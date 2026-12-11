@@ -1,4 +1,3 @@
-import { createDialogController } from "@ui-sdk/react/dialog";
 import { pairPersons } from "@urahn/core";
 import type {
   IncomingTree,
@@ -9,9 +8,11 @@ import type {
 } from "@urahn/core";
 import { create } from "zustand";
 
+import { openFileChoice } from "../shell/file-choice-dialog";
 import {
   importFile,
   isArchiveFile,
+  mayLeaveProject,
   mergeFile,
   pickImportFile,
   readToMerge,
@@ -45,14 +46,6 @@ export interface Merging {
 export const useMerging = create<{ merging: Merging | null }>(() => ({
   merging: null,
 }));
-
-/** How a file that comes while a tree is open is opened. */
-type FileChoice = "merge" | "project";
-
-export const fileChoice = createDialogController<
-  { name: string },
-  FileChoice
->();
 
 /** A tree is open that this family file can be merged into. */
 const mergeOffered = (file: PickedFile): boolean =>
@@ -102,26 +95,26 @@ export const setCiteFile = (citeFile: boolean): void => {
   }
 };
 
-/** Whether the user said that this pair is two persons. */
-export const isApart = (
-  pair: PersonPair,
+/** The persons of the file the user said are no one here, by row id. */
+const apartIds = (
   incoming: TreeSnapshot,
   apart: ReadonlySet<string>
-): boolean => {
-  const xref = incoming.persons.get(pair.incomingId)?.gedcomXref;
-  return Boolean(xref && apart.has(xref));
-};
+): Set<string> =>
+  new Set(
+    [...incoming.persons.values()].flatMap((person) =>
+      person.gedcomXref && apart.has(person.gedcomXref) ? [person.id] : []
+    )
+  );
 
-/** What the merge is handed: the pairs as the user left them, the source. */
-export const mergeOptions = (
-  proposed: readonly PersonPair[],
+/**
+ * The pairs as the user left them: a person set apart is paired with no
+ * one, and nobody is found through them (`pairPersons`).
+ */
+export const pairsLeft = (
+  here: TreeSnapshot,
   incoming: TreeSnapshot,
-  merging: Pick<Merging, "apart" | "citeFile">,
-  fileSource: MergeOptions["fileSource"]
-): MergeOptions => ({
-  fileSource: merging.citeFile ? fileSource : null,
-  pairs: proposed.filter((pair) => !isApart(pair, incoming, merging.apart)),
-});
+  apart: ReadonlySet<string>
+): PersonPair[] => pairPersons(here, incoming, apartIds(incoming, apart));
 
 /** Merges the file of the page into the tree, as one step. */
 export const finishMerge = async (
@@ -131,14 +124,10 @@ export const finishMerge = async (
   if (!merging) {
     return;
   }
-  await mergeFile(merging.file, (here, incoming) =>
-    mergeOptions(
-      pairPersons(here, incoming.snapshot),
-      incoming.snapshot,
-      merging,
-      fileSource
-    )
-  );
+  await mergeFile(merging.file, (here, incoming) => ({
+    fileSource: merging.citeFile ? fileSource : null,
+    pairs: pairsLeft(here, incoming.snapshot, merging.apart),
+  }));
   endMerge();
 };
 
@@ -150,10 +139,12 @@ export const openFile = async (file: PickedFile): Promise<boolean> => {
   if (!mergeOffered(file)) {
     return await importFile(file);
   }
-  const { returnValue } = await fileChoice.open({
-    payload: { name: file.name },
-  });
+  const returnValue = await openFileChoice(file.name);
   if (returnValue === "merge") {
+    // An edit page open with changes is asked about first, as on import.
+    if (!(await mayLeaveProject())) {
+      return false;
+    }
     await beginMerge(file);
     return true;
   }

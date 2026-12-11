@@ -181,7 +181,7 @@ export const keepProject = (): void => {
  * Asks the page being edited, if any, whether it may be left for another
  * project: its changes are saved or dropped first, or nothing happens.
  */
-const mayLeaveProject = async (): Promise<boolean> =>
+export const mayLeaveProject = async (): Promise<boolean> =>
   useApp.getState().project === null || (await canLeavePage());
 const EXTENSION = /\.[^.]+$/u;
 export const IMPORT_EXTENSIONS = [URAHN_ARCHIVE_EXTENSION, "ged", "gdz", "zip"];
@@ -1008,21 +1008,27 @@ export const mergeFile = async (
   if (!project) {
     return;
   }
-  const incoming = await readIncoming(
-    { derivatives: requirePlatform().derivatives, files: project.media, store },
-    file.bytes,
-    { fileName: file.name, now: Date.now() }
-  );
-  const here = await store.snapshot();
-  const plan = planMerge(here, incoming, choose(here, incoming));
-  // The index is built anew after it, as after an import.
-  await store.write(
-    (tx) => {
-      writeMerge(tx, plan);
-    },
-    { reindex: false }
-  );
-  await store.rebuildSearchIndex();
+  await asLongWork(async () => {
+    const incoming = await readIncoming(
+      {
+        derivatives: requirePlatform().derivatives,
+        files: project.media,
+        store,
+      },
+      file.bytes,
+      { fileName: file.name, now: Date.now() }
+    );
+    const here = await store.snapshot();
+    const plan = planMerge(here, incoming, choose(here, incoming));
+    // The index is built anew after it, as after an import.
+    await store.write(
+      (tx) => {
+        writeMerge(tx, plan);
+      },
+      { reindex: false }
+    );
+    await store.rebuildSearchIndex();
+  });
   await refresh();
 };
 

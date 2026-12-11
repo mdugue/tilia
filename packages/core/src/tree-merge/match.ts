@@ -142,10 +142,17 @@ class Pairing {
   private readonly sketches = new Map<string, Sketch>();
   readonly here: TreeSnapshot;
   readonly incoming: TreeSnapshot;
+  /** Persons of the file the user said are no one here. */
+  readonly apart: ReadonlySet<string>;
 
-  constructor(here: TreeSnapshot, incoming: TreeSnapshot) {
+  constructor(
+    here: TreeSnapshot,
+    incoming: TreeSnapshot,
+    apart: ReadonlySet<string>
+  ) {
     this.here = here;
     this.incoming = incoming;
+    this.apart = apart;
   }
 
   sketch(side: "here" | "incoming", personId: string): Sketch {
@@ -159,7 +166,11 @@ class Pairing {
   }
 
   isFree(incomingId: string, hereId: string): boolean {
-    return !(this.hereOf.has(incomingId) || this.taken.has(hereId));
+    return !(
+      this.hereOf.has(incomingId) ||
+      this.taken.has(hereId) ||
+      this.apart.has(incomingId)
+    );
   }
 
   add(incomingId: string, hereId: string, basis: PairBasis): void {
@@ -178,7 +189,11 @@ class Pairing {
     for (const person of this.here.persons.values()) {
       for (const key of keysHere(person)) {
         // A key two persons share here tells nothing.
-        index.set(key, index.has(key) ? null : person.id);
+        const known = index.get(key);
+        index.set(
+          key,
+          known === undefined || known === person.id ? person.id : null
+        );
       }
     }
     for (const person of this.incoming.persons.values()) {
@@ -207,7 +222,7 @@ class Pairing {
         this.incoming,
         fromIncoming
       )) {
-        if (this.hereOf.has(incomingId)) {
+        if (this.hereOf.has(incomingId) || this.apart.has(incomingId)) {
           continue;
         }
         const theirs = this.sketch("incoming", incomingId);
@@ -238,7 +253,7 @@ class Pairing {
       }
     }
     for (const personId of this.incoming.persons.keys()) {
-      if (this.hereOf.has(personId)) {
+      if (this.hereOf.has(personId) || this.apart.has(personId)) {
         continue;
       }
       const theirs = this.sketch("incoming", personId);
@@ -272,12 +287,15 @@ class Pairing {
  * at most, and only where one candidate stands out: two that fit as well
  * leave the person unpaired, so it comes in as new and can still be merged
  * by hand (D-96). Relatives of a pair are tried before similar strangers.
+ * Persons of the file in `apart` are paired with no one, and nobody is
+ * found through them.
  */
 export const pairPersons = (
   here: TreeSnapshot,
-  incoming: TreeSnapshot
+  incoming: TreeSnapshot,
+  apart: ReadonlySet<string> = new Set()
 ): PersonPair[] => {
-  const pairing = new Pairing(here, incoming);
+  const pairing = new Pairing(here, incoming, apart);
   pairing.byKeys(identitiesOf, fileIdentitiesOf, "identity");
   pairing.byKeys(referenceKeysOf, referenceKeysOf, "reference");
   pairing.walkFamilies(pairing.pairs);

@@ -17,7 +17,6 @@ import {
   identitiesOf,
   personTakingIn,
 } from "../store/merge";
-import { META_KEYS } from "../store/store";
 import type { PatchValues, Tx } from "../store/tx";
 import type { IncomingTree } from "./incoming";
 import type { PersonPair } from "./match";
@@ -268,6 +267,10 @@ const nameOf = (name: {
   language?: string | null;
 }) => `${name.placeId}|${norm(name.name)}|${name.language ?? ""}`;
 
+/** The one id found, if exactly one was. */
+const onlyOne = (found: readonly string[]): string | undefined =>
+  found.length === 1 ? found[0] : undefined;
+
 class Planner {
   readonly rows = emptyRows();
   readonly media: Row<typeof mediaItems>[] = [];
@@ -432,21 +435,45 @@ class Planner {
     );
   }
 
-  /** A family here with just these partners, when there is one. */
-  familyWith(partnerIds: readonly string[]): string | undefined {
+  /**
+   * The family here that a family of the file is: the one with just these
+   * partners, else the only one with them all (a file often names one
+   * parent of a couple), else the only such one a child of it is in.
+   */
+  familyWith(
+    partnerIds: readonly string[],
+    childIds: readonly string[]
+  ): string | undefined {
     const [first] = partnerIds;
     if (!first) {
       return undefined;
     }
-    const wanted = [...partnerIds].toSorted().join("|");
-    const found = (this.here.familiesByPartner.get(first) ?? []).filter(
-      (familyId) =>
-        (this.here.partnersByFamily.get(familyId) ?? [])
-          .map((partner) => partner.personId)
-          .toSorted()
-          .join("|") === wanted
+    const partnersOf = (familyId: string) =>
+      (this.here.partnersByFamily.get(familyId) ?? []).map(
+        (partner) => partner.personId
+      );
+    const withAll = (this.here.familiesByPartner.get(first) ?? []).filter(
+      (familyId) => {
+        const theirs = partnersOf(familyId);
+        return partnerIds.every((id) => theirs.includes(id));
+      }
     );
-    return found.length === 1 ? found[0] : undefined;
+    const exact = withAll.filter(
+      (familyId) => partnersOf(familyId).length === partnerIds.length
+    );
+    if (exact.length > 0) {
+      return onlyOne(exact);
+    }
+    if (withAll.length === 1) {
+      return withAll[0];
+    }
+    return onlyOne(
+      withAll.filter((familyId) =>
+        (this.here.childrenByFamily.get(familyId) ?? []).some((link) =>
+          childIds.includes(link.childId)
+        )
+      )
+    );
   }
 
   families(): void {
@@ -456,12 +483,21 @@ class Planner {
       list.push(row.personId);
       partnersOf.set(row.familyId, list);
     }
+    const childrenOf = new Map<string, string[]>();
+    for (const row of this.reading.rows.children) {
+      const list = childrenOf.get(row.familyId) ?? [];
+      list.push(this.to(row.childId));
+      childrenOf.set(row.familyId, list);
+    }
     for (const row of this.reading.rows.families) {
       const partnerIds = partnersOf.get(row.id) ?? [];
       const allPaired =
         partnerIds.length > 0 && partnerIds.every((id) => this.isPaired(id));
       const hereId = allPaired
-        ? this.familyWith(partnerIds.map((id) => this.to(id)))
+        ? this.familyWith(
+            partnerIds.map((id) => this.to(id)),
+            childrenOf.get(row.id) ?? []
+          )
         : undefined;
       if (hereId) {
         this.same.set(row.id, hereId);
@@ -734,19 +770,25 @@ class Planner {
     }
   }
 
+  /**
+   * Records of the file Urahn keeps without showing them, once each. The
+   * file's home person is not taken: the tree has persons and its own way
+   * of being looked at, and the change history could not take it back.
+   */
   metaRows(): void {
-    const { extraRecords, homePersonId } = this.reading;
-    if (extraRecords.length > 0) {
-      const kept: GedcomNode[] = parseStoredNodes(
-        this.here.meta.get(EXTRA_RECORDS_META_KEY)
-      );
+    const { extraRecords } = this.reading;
+    const kept: GedcomNode[] = parseStoredNodes(
+      this.here.meta.get(EXTRA_RECORDS_META_KEY)
+    );
+    const known = new Set(kept.map((node) => JSON.stringify(node)));
+    const added = extraRecords.filter(
+      (node) => !known.has(JSON.stringify(node))
+    );
+    if (added.length > 0) {
       this.meta.set(
         EXTRA_RECORDS_META_KEY,
-        JSON.stringify([...kept, ...extraRecords])
+        JSON.stringify([...kept, ...added])
       );
-    }
-    if (homePersonId && !this.here.meta.get(META_KEYS.homePersonId)) {
-      this.meta.set(META_KEYS.homePersonId, this.to(homePersonId));
     }
   }
 }

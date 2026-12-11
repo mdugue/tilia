@@ -298,6 +298,76 @@ describe("merging a file into the open tree (D-106)", () => {
     expect(births.toSorted()).toEqual(["1880", "1881"]);
   });
 
+  test("a family the file knows by one parent is the couple's here", async () => {
+    const { ids, store } = await family();
+    const foreign = encoder.encode(
+      [
+        "0 HEAD",
+        "1 GEDC",
+        "2 VERS 5.5.1",
+        "0 @I1@ INDI",
+        "1 NAME Anna /Meier/",
+        "1 SEX F",
+        "1 BIRT",
+        "2 DATE 1852",
+        "1 FAMS @F1@",
+        "0 @I2@ INDI",
+        "1 NAME Grete /Meier/",
+        "1 SEX F",
+        "1 FAMC @F1@",
+        "0 @F1@ FAM",
+        "1 WIFE @I1@",
+        "1 CHIL @I2@",
+        "0 TRLR",
+        "",
+      ].join("\n")
+    );
+    const { after } = await merge(store, foreign, null);
+    expect(after.families.size).toBe(1);
+    const children = (after.childrenByFamily.get(ids.marriage) ?? []).map(
+      (link) => after.persons.get(link.childId)?.id
+    );
+    expect(children).toHaveLength(2);
+    expect(children).toContain(ids.karl);
+  });
+
+  test("a person set apart takes the relatives found through them along", async () => {
+    const { ids, store } = await family();
+    const foreign = encoder.encode(
+      [
+        "0 HEAD",
+        "1 GEDC",
+        "2 VERS 5.5.1",
+        "0 @I1@ INDI",
+        "1 NAME Johann /Meier/",
+        "1 SEX M",
+        "1 BIRT",
+        "2 DATE 1850",
+        "1 FAMS @F1@",
+        "0 @I2@ INDI",
+        "1 NAME Anna /Schulz/",
+        "1 SEX F",
+        "1 FAMS @F1@",
+        "0 @F1@ FAM",
+        "1 HUSB @I1@",
+        "1 WIFE @I2@",
+        "0 TRLR",
+        "",
+      ].join("\n")
+    );
+    const here = await store.snapshot();
+    const incoming = await readIncoming(null, foreign, { now: NOW });
+    const pairs = pairPersons(here, incoming.snapshot);
+    expect(pairs.map((pair) => pair.hereId).toSorted()).toEqual(
+      [ids.anna, ids.johann].toSorted()
+    );
+    const johann = pairs.find((pair) => pair.hereId === ids.johann);
+    // Anna was found only through Johann: without him she is no one here.
+    expect(
+      pairPersons(here, incoming.snapshot, new Set([johann?.incomingId ?? ""]))
+    ).toEqual([]);
+  });
+
   test("two persons that fit as well leave the person unpaired", async () => {
     const { store } = await family();
     await store.write((tx) => {

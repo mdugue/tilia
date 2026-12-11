@@ -14,7 +14,7 @@ import type {
   PersonPair,
   TreeSnapshot,
 } from "@urahn/core";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { VirtualList } from "../../components/data-table/virtual-list";
 import { Page, Section } from "../../components/page";
@@ -29,8 +29,7 @@ import { useStoredSnapshot } from "../../state/app";
 import {
   endMerge,
   finishMerge,
-  isApart,
-  mergeOptions,
+  pairsLeft,
   setApart,
   setCiteFile,
   useMerging,
@@ -76,8 +75,13 @@ const additionsOf = (
   return [...names, ...events];
 };
 
-/** Today as a date value, for the day the file was merged. */
-const todayValue = (): string => new Date().toISOString().slice(0, 10);
+/** Today on the user's calendar, as a date value: the day of the merge. */
+const two = (value: number): string => String(value).padStart(2, "0");
+
+const todayValue = (): string => {
+  const now = new Date();
+  return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+};
 
 const leave = (): void => {
   endMerge();
@@ -252,43 +256,62 @@ const MergePage = ({ merging }: { merging: Merging }) => {
   const here = useStoredSnapshot();
   const fileSource = useFileSource(merging);
   const { incoming } = merging;
+  // Pairs found as the file came, to show the ones set apart, and pairs
+  // as the user left them, which the merge takes.
   const proposed = useMemo(
     () => pairPersons(here, incoming.snapshot),
     [here, incoming]
   );
+  const pairs = useMemo(
+    () => pairsLeft(here, incoming.snapshot, merging.apart),
+    [here, incoming, merging.apart]
+  );
   const plan = useMemo(
     () =>
-      planMerge(
-        here,
-        incoming,
-        mergeOptions(proposed, incoming.snapshot, merging, fileSource)
-      ),
-    [here, incoming, proposed, merging, fileSource]
+      planMerge(here, incoming, {
+        fileSource: merging.citeFile ? fileSource : null,
+        pairs,
+      }),
+    [here, incoming, pairs, merging.citeFile, fileSource]
   );
   const view = useMemo(() => {
-    const shown = proposed.map((pair): ShownPair => ({
-      additions: additionsOf(
-        plan,
-        incoming.snapshot,
-        pair.hereId,
-        locale,
-        translate
-      ),
-      apart: isApart(pair, incoming.snapshot, merging.apart),
-      pair,
-    }));
+    const kept = new Set(pairs.map((pair) => pair.incomingId));
+    const shown = [
+      ...pairs.map((pair): ShownPair => ({
+        additions: additionsOf(
+          plan,
+          incoming.snapshot,
+          pair.hereId,
+          locale,
+          translate
+        ),
+        apart: false,
+        pair,
+      })),
+      ...proposed
+        .filter((pair) => {
+          const xref = incoming.snapshot.persons.get(
+            pair.incomingId
+          )?.gedcomXref;
+          return (
+            !kept.has(pair.incomingId) &&
+            Boolean(xref && merging.apart.has(xref))
+          );
+        })
+        .map((pair): ShownPair => ({ additions: [], apart: true, pair })),
+    ];
     const sure = shown.filter(({ pair }) => isSure(pair));
     const sourcesAdded = plan.rows.sources.length - (plan.fileSourceId ? 1 : 0);
     return {
       likely: shown.filter(({ pair }) => !isSure(pair)),
       newIds: plan.rows.persons.map((person) => person.id),
-      onlyHere: here.persons.size - shown.filter(({ apart }) => !apart).length,
+      onlyHere: here.persons.size - pairs.length,
       sourcesAdded,
       sourcesKnown: incoming.reading.rows.sources.length - sourcesAdded,
       sure,
       sureWithNew: sure.filter(({ additions }) => additions.length > 0),
     };
-  }, [proposed, plan, incoming, here, merging.apart, locale, translate]);
+  }, [proposed, pairs, plan, incoming, here, merging.apart, locale, translate]);
   const {
     likely,
     newIds,
@@ -299,7 +322,10 @@ const MergePage = ({ merging }: { merging: Merging }) => {
     sureWithNew,
   } = view;
 
+  const [working, setWorking] = useState(false);
   const merge = async () => {
+    setWorking(true);
+    // `run` shows a failure itself, so the button comes back either way.
     await run(
       async () => {
         await finishMerge(fileSource);
@@ -307,6 +333,7 @@ const MergePage = ({ merging }: { merging: Merging }) => {
       },
       { success: t("merge.done", { name: merging.file.name }) }
     );
+    setWorking(false);
   };
 
   return (
@@ -316,7 +343,7 @@ const MergePage = ({ merging }: { merging: Merging }) => {
           <Button data-variant="ghost" onClick={leave}>
             {translate("common:actions.cancel")}
           </Button>
-          <Button data-variant="solid" onClick={merge}>
+          <Button data-variant="solid" disabled={working} onClick={merge}>
             {t("merge.action")}
           </Button>
         </>

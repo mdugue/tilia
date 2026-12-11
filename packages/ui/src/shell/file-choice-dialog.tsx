@@ -1,4 +1,5 @@
 import {
+  createDialogController,
   Dialog,
   DialogBackdrop,
   DialogClose,
@@ -8,7 +9,19 @@ import {
 } from "@ui-sdk/react/dialog";
 
 import { useTranslation } from "../i18n";
-import { fileChoice } from "../state/merging";
+
+/** How a file that comes while a tree is open is opened. */
+type FileChoice = "merge" | "project";
+
+const fileChoice = createDialogController<{ name: string }, FileChoice>();
+
+/** Asks how a file is opened; undefined when cancelled. */
+export const openFileChoice = async (
+  name: string
+): Promise<FileChoice | undefined> => {
+  const { returnValue } = await fileChoice.open({ payload: { name } });
+  return returnValue;
+};
 
 /**
  * A family file opened while a tree is open: a project of its own, or

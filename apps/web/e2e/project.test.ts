@@ -936,3 +936,34 @@ e2e("a file is merged into the open tree", async (app) => {
   await expect(pageTitle(page, "Sabine Wolf")).toBeVisible();
   await expect(byRole(page, "link", "Kuno Wolf")).toBeVisible();
 });
+
+// A person found by name can be someone else: set apart, they come in as a
+// person of their own, and so does everyone found through them.
+e2e("a person set apart is merged as someone new", async (app) => {
+  const settings = await openSettings(app);
+  const choice = settings.getByRole("radiogroup", {
+    exact: true,
+    name: t("settings:preview.features.zusammenfuehren.label"),
+  });
+  await byRole(choice, "radio", t("settings:switch.on")).click();
+  const page = await openOverview(app);
+  const projects = await openProjects(page);
+  await pickFiles(button(projects, t("start:import.action")), [COUSIN_FILE]);
+  await button(
+    dialog(page, t("transfer:merge.choice.title", { name: "wolf.ged" })),
+    t("transfer:merge.choice.merge")
+  ).click();
+  await expect(
+    pageTitle(page, t("transfer:merge.title", { name: "wolf.ged" }))
+  ).toBeVisible();
+
+  await button(page, t("transfer:merge.apart")).click();
+  await expect(button(page, t("transfer:merge.same"))).toBeVisible();
+  await expect(
+    region(page, t("transfer:merge.new", { count: 2 }))
+  ).toContainText("Sabine Wolf");
+  await button(page, t("transfer:merge.action")).click();
+
+  await expect(pageTitle(page, t("shell:nav.overview"))).toBeVisible();
+  await expect(personCount(page, DEMO_PERSONS + 2)).toBeVisible();
+});
