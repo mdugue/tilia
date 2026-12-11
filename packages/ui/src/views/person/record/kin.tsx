@@ -114,13 +114,17 @@ interface KinRowProps {
   removed?: boolean;
   /** How the open draft differs in this row, see `useRowState`. */
   state?: RowState;
-  /** What stands after the person while editing: a select, a button. */
+  /** What stands after the person while editing: a select, a field. */
   children?: ReactNode;
+  /** The row's one button while editing, in the group's last column. */
+  end?: ReactNode;
+  /** What moves the row, in front of the person (`SortableHandle`). */
+  handle?: ReactNode;
   /** A second line that belongs to the person, e.g. how they are related. */
   below?: ReactNode;
   /**
    * The row is an item of a `SortableList` under this key, moved by a
-   * `SortableHandle` among its `children`.
+   * `SortableHandle` in `handle`.
    */
   sortKey?: string;
 }
@@ -132,24 +136,39 @@ export const KinRow = ({
   removed = false,
   state,
   children,
+  end,
+  handle,
   below,
   sortKey,
 }: KinRowProps) => {
+  const person = (
+    <div className="flex min-w-0 flex-wrap items-center gap-1">
+      {handle ? <span className="-ms-2 flex shrink-0">{handle}</span> : null}
+      <span
+        className={`-ms-2 min-w-0 flex-1 basis-56 ${removed ? "line-through opacity-50" : ""}`}
+      >
+        <PersonChip
+          className="w-full"
+          detail={detail}
+          morphSlot={morphSlot}
+          personId={personId}
+        />
+      </span>
+      {children}
+    </div>
+  );
   const content = (
     <>
-      <div className="flex min-w-0 flex-wrap items-center gap-1">
-        <span
-          className={`-ms-2 min-w-0 flex-1 basis-56 ${removed ? "line-through opacity-50" : ""}`}
-        >
-          <PersonChip
-            className="w-full"
-            detail={detail}
-            morphSlot={morphSlot}
-            personId={personId}
-          />
-        </span>
-        {children}
-      </div>
+      {end === undefined ? (
+        person
+      ) : (
+        <div className={KIN_ROW_END}>
+          {person}
+          <span className="col-start-2 flex justify-center @2xl:col-start-3">
+            {end}
+          </span>
+        </div>
+      )}
       {below ? (
         <div className="text-muted-foreground ps-8 pb-1 text-xs">{below}</div>
       ) : null}
@@ -186,25 +205,40 @@ export const KinList = ({ stacked = false, children }: KinListProps) => (
   <ul className={kinListClass(stacked)}>{children}</ul>
 );
 
-/**
- * Label, persons, and what ends the row while editing. Where there is no
- * room for three side by side, the label and what ends the row share the
- * first line and the persons follow below.
+/*
+ * Label, persons, the citation column and one button (D-99): the last two
+ * are the columns every edited row of the page ends in. Where there is no
+ * room for all side by side, label, mark and button share the first line
+ * and the persons follow below. A group without mark and button lends
+ * those columns to its rows, so a row's own button stands there too.
  */
 const ROW =
-  "grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-6 @2xl:grid-cols-[8rem_minmax(0,1fr)_auto] @2xl:items-start";
-const ROW_LABEL = "col-start-1 row-start-1 flex min-w-0 flex-col";
+  "grid min-w-0 grid-cols-[minmax(0,1fr)_auto_auto] @2xl:grid-cols-[8rem_minmax(0,1fr)_var(--row-evidence)_var(--row-end)] @2xl:items-start";
+const ROW_LABEL = "col-start-1 row-start-1 flex min-w-0 flex-col @2xl:pe-6";
 const ROW_PERSONS =
-  "col-span-2 col-start-1 row-start-2 flex min-w-0 flex-col @2xl:col-span-1 @2xl:col-start-2 @2xl:row-start-1";
-const ROW_END = "col-start-2 row-start-1 @2xl:col-start-3";
+  "col-span-3 col-start-1 row-start-2 flex min-w-0 flex-col @2xl:col-start-2 @2xl:row-start-1";
+const ROW_PERSONS_SHORT = `${ROW_PERSONS} @2xl:col-span-1 @2xl:pe-(--row-gap)`;
+const ROW_EVIDENCE =
+  "col-start-2 row-start-1 flex min-h-9 items-center justify-center @2xl:col-start-3";
+const ROW_END =
+  "col-start-3 row-start-1 flex min-h-9 items-center justify-center @2xl:col-start-4";
+const ROW_PANEL = "col-span-3 col-start-1 @2xl:col-start-2";
+
+/** A person's row that ends in a button of its own, in the group's last column. */
+const KIN_ROW_END =
+  "grid min-w-0 grid-cols-[minmax(0,1fr)_var(--row-end)] items-center @2xl:grid-cols-[minmax(0,1fr)_var(--row-evidence)_var(--row-end)] [&>:first-child]:pe-(--row-gap)";
 
 interface KinGroupProps extends Termed {
   /** How these persons are related: "Eltern", "Kinder". */
   title: string;
   /** A quiet line under the title, e.g. when the wedding was. */
   facts?: string;
-  /** What ends the row while editing. */
+  /** The count of the group's citations (`useClaimEvidence`). */
+  evidence?: ReactNode;
+  /** The one button that ends the group's row while editing. */
   action?: ReactNode;
+  /** What the citation mark unfolds, as wide as persons and both columns. */
+  panel?: ReactNode;
   /** Under the persons: the way to the family, or what adds to it. */
   foot?: ReactNode;
   children: ReactNode;
@@ -215,11 +249,14 @@ export const KinGroup = ({
   title,
   term,
   facts,
+  evidence,
   action,
+  panel,
   foot,
   children,
 }: KinGroupProps) => {
   const id = useId();
+  const ends = Boolean(evidence) || Boolean(action);
   return (
     <section aria-labelledby={id} className={ROW}>
       <div className={ROW_LABEL}>
@@ -238,11 +275,13 @@ export const KinGroup = ({
           </p>
         ) : null}
       </div>
-      <div className={ROW_PERSONS}>
+      <div className={ends ? ROW_PERSONS_SHORT : ROW_PERSONS}>
         {children}
         {foot}
       </div>
+      {evidence ? <div className={ROW_EVIDENCE}>{evidence}</div> : null}
       {action ? <div className={ROW_END}>{action}</div> : null}
+      {panel ? <div className={ROW_PANEL}>{panel}</div> : null}
     </section>
   );
 };
@@ -265,8 +304,7 @@ const ParentsOf = ({ family, draft, patch }: ParentsProps) => {
     .join(" & ");
   const evidence = useClaimEvidence(
     { id: family.link.id, kind: "family_child" },
-    t("evidence.claim.parents"),
-    { compact: true }
+    t("evidence.claim.parents")
   );
   return (
     <Morph at={kinMorph(family.familyId)} part="surface">
@@ -274,32 +312,24 @@ const ParentsOf = ({ family, draft, patch }: ParentsProps) => {
         <KinGroup
           action={
             editing ? (
-              <span className="flex items-center">
-                {removed ? null : evidence.add}
-                <StageButton
-                  onToggle={() => {
-                    patch({
-                      removedChildLinks: toggled(
-                        draft.removedChildLinks,
-                        family.link.id
-                      ),
-                    });
-                  }}
-                  removed={removed}
-                  removeLabel={t("edit.family.leaveParents", { names })}
-                  restoreLabel={t("edit.family.restore", { name: names })}
-                />
-              </span>
-            ) : (
-              evidence.mark
-            )
+              <StageButton
+                onToggle={() => {
+                  patch({
+                    removedChildLinks: toggled(
+                      draft.removedChildLinks,
+                      family.link.id
+                    ),
+                  });
+                }}
+                removed={removed}
+                removeLabel={t("edit.family.leaveParents", { names })}
+                restoreLabel={t("edit.family.restore", { name: names })}
+              />
+            ) : null
           }
-          foot={
-            <>
-              {evidence.panel}
-              {editing ? null : <FamilyLink familyId={family.familyId} />}
-            </>
-          }
+          evidence={removed ? null : evidence.mark}
+          foot={editing ? null : <FamilyLink familyId={family.familyId} />}
+          panel={removed ? null : evidence.panel}
           title={t("family.parents")}
         >
           {/* With the relation beside each name, one parent fills a line. */}
@@ -562,21 +592,22 @@ const UnionOf = ({ personId, union, draft, patch, ask }: UnionProps) => {
         key={child.id}
         morphSlot={`children:${union.familyId}`}
         personId={child.childId}
+        end={
+          editing ? (
+            <StageButton
+              onToggle={() => {
+                patch({
+                  removedChildLinks: toggled(draft.removedChildLinks, child.id),
+                });
+              }}
+              removed={gone}
+              removeLabel={t("family.removeChild.label", { name })}
+              restoreLabel={t("edit.family.restore", { name })}
+            />
+          ) : undefined
+        }
         removed={gone}
-      >
-        {editing ? (
-          <StageButton
-            onToggle={() => {
-              patch({
-                removedChildLinks: toggled(draft.removedChildLinks, child.id),
-              });
-            }}
-            removed={gone}
-            removeLabel={t("family.removeChild.label", { name })}
-            restoreLabel={t("edit.family.restore", { name })}
-          />
-        ) : null}
-      </KinRow>
+      />
     );
   };
   // A child's relation to the person, and a line where they are the
@@ -612,36 +643,30 @@ const UnionOf = ({ personId, union, draft, patch, ask }: UnionProps) => {
   const foot = editing ? adds : <FamilyLink familyId={union.familyId} />;
   const evidence = useClaimEvidence(
     { id: union.familyId, kind: "family" },
-    t("evidence.claim.union", { name: partner }),
-    { compact: true }
+    t("evidence.claim.union", { name: partner })
   );
-  let action: ReactNode = evidence.mark;
-  if (editing) {
-    action = (
-      <span className="flex items-center">
-        {left ? null : evidence.add}
-        {rowId ? (
-          <StageButton
-            onToggle={() => {
-              patch({
-                removedPartnerRows: toggled(draft.removedPartnerRows, rowId),
-              });
-            }}
-            removed={left}
-            removeLabel={t("edit.family.leaveUnion", { name: partner })}
-            restoreLabel={t("edit.family.restore", { name: partner })}
-          />
-        ) : null}
-      </span>
-    );
-  }
+  const action =
+    editing && rowId ? (
+      <StageButton
+        onToggle={() => {
+          patch({
+            removedPartnerRows: toggled(draft.removedPartnerRows, rowId),
+          });
+        }}
+        removed={left}
+        removeLabel={t("edit.family.leaveUnion", { name: partner })}
+        restoreLabel={t("edit.family.restore", { name: partner })}
+      />
+    ) : null;
   return (
     <Morph at={kinMorph(union.familyId)} part="surface">
       <div className={BLOCK}>
         <KinGroup
           action={action}
+          evidence={left ? null : evidence.mark}
           facts={facts.join(", ")}
           foot={showChildren ? null : foot}
+          panel={left ? null : evidence.panel}
           title={t(`domain:familyType.${union.type}`)}
         >
           <KinList>
@@ -655,11 +680,10 @@ const UnionOf = ({ personId, union, draft, patch, ask }: UnionProps) => {
               <li className="record-label text-muted-foreground">{partner}</li>
             )}
           </KinList>
-          {evidence.panel}
         </KinGroup>
         {showChildren ? (
           <KinGroup foot={foot} title={t("family.children")}>
-            <KinList>{kids.map(kidRow)}</KinList>
+            <KinList stacked={editing}>{kids.map(kidRow)}</KinList>
           </KinGroup>
         ) : null}
         {stepChildren.length > 0 || raised.length > 0 ? (

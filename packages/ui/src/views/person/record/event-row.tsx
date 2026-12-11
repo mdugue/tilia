@@ -7,13 +7,7 @@ import {
 } from "@ui-sdk/react/menu";
 import { deleteEvent, updateEvent, yearOf } from "@urahn/core";
 import type { EventType, LifeEvent, TreeSnapshot } from "@urahn/core";
-import {
-  BookOpenIcon,
-  EllipsisIcon,
-  TextIcon,
-  Trash2Icon,
-  UserPlusIcon,
-} from "lucide-react";
+import { EllipsisIcon, TextIcon, Trash2Icon, UserPlusIcon } from "lucide-react";
 import { useState } from "react";
 import type { ReactNode } from "react";
 
@@ -32,8 +26,7 @@ import { EventTypeSelect } from "../../../components/editors/event-type-select";
 import { useClaimEvidence } from "../../../components/panels/evidence";
 import { PlacePicker } from "../../../components/pickers";
 import {
-  Fact,
-  Facts,
+  EDIT_ROW_SHORT,
   TextValue,
   useRowState,
 } from "../../../components/record-field";
@@ -42,7 +35,6 @@ import type { RowEdits, RowKind } from "../../../components/row-edits";
 import {
   TIMELINE_CONTROLS,
   TIMELINE_INDENT,
-  TIMELINE_ROW,
   TimelineMark,
 } from "../../../components/timeline";
 import { useTranslation } from "../../../i18n";
@@ -106,13 +98,13 @@ interface EventEditRowProps {
 
 interface RowMenuProps {
   name: string;
-  /** What the event can still take: people and sources need a stored event. */
+  /** What the event can still take: people need a stored event. */
   stored: boolean;
   addWord: string;
   description: boolean;
   /** The word for "add a cause", or `null` where none is offered. */
   cause: string | null;
-  onAdd: (what: Extra | "people" | "citation") => void;
+  onAdd: (what: Extra | "people") => void;
   onRemove: () => void;
 }
 
@@ -128,7 +120,7 @@ const RowMenu = ({
 }: RowMenuProps) => {
   const { t } = useTranslation("persons");
   const items: {
-    key: Extra | "people" | "citation";
+    key: Extra | "people";
     icon: ReactNode;
     word: string;
   }[] = [];
@@ -151,13 +143,6 @@ const RowMenu = ({
       icon: <TextIcon aria-hidden="true" />,
       key: "cause",
       word: cause,
-    });
-  }
-  if (stored) {
-    items.push({
-      icon: <BookOpenIcon aria-hidden="true" />,
-      key: "citation",
-      word: t("evidence.addCitation"),
     });
   }
   return (
@@ -192,6 +177,22 @@ const RowMenu = ({
     </Menu>
   );
 };
+
+/**
+ * What an event holds besides kind, date and place, under the row in its
+ * columns (D-99): the label under the kind, the value as wide as date and
+ * place together.
+ */
+const Fact = ({ label, children }: { label: string; children: ReactNode }) => (
+  <div className={EDIT_ROW_SHORT}>
+    <dt className="record-label text-muted-foreground">{label}</dt>
+    <dd className="m-0 min-w-0">{children}</dd>
+  </div>
+);
+
+const Facts = ({ children }: { children: ReactNode }) => (
+  <dl className="m-0 flex flex-col gap-1">{children}</dl>
+);
 
 interface FactsProps {
   fields: EventFields;
@@ -266,6 +267,20 @@ const NoteFacts = ({
   return notes.length > 0 ? <Facts>{notes}</Facts> : null;
 };
 
+/*
+ * An event row's columns while editing (D-99): year, line, kind, date,
+ * place, the citation column, one button. What the row holds besides
+ * stands under it from the kind on, in the same columns (`EDIT_ROW`).
+ * Where the page is narrow, the three fields wrap in one column.
+ */
+const EVENT_ROW =
+  "grid min-w-0 grid-cols-[var(--timeline-year)_var(--timeline-rail)_minmax(0,1fr)_var(--row-evidence)_var(--row-end)] items-start";
+
+const EVENT_FIELDS = `${TIMELINE_CONTROLS} flex-wrap gap-x-(--row-gap) gap-y-1 py-1 pe-(--row-gap) @2xl:grid @2xl:grid-cols-[var(--row-type)_var(--row-date)_minmax(0,1fr)]`;
+
+/** A cell at the end of an event row, on the line of its point. */
+const EVENT_END = `${TIMELINE_CONTROLS} justify-center py-1`;
+
 interface MainFieldsProps {
   fields: EventFields;
   name: string;
@@ -286,13 +301,13 @@ const MainFields = ({
 }: MainFieldsProps) => {
   const { t } = useTranslation("persons");
   return (
-    <span className={`${TIMELINE_CONTROLS} flex-wrap gap-x-2 gap-y-1 py-1.5`}>
+    <span className={EVENT_FIELDS}>
       {fixedType ? (
-        <span className="w-40 shrink-0 text-sm font-medium max-md:basis-full">
+        <span className="flex min-h-(--urahn-control-height) items-center text-sm font-medium @max-2xl:basis-full">
           {name}
         </span>
       ) : (
-        <span className="w-40 shrink-0 max-md:flex-1">
+        <span className="min-w-0 @max-2xl:flex-1">
           <EventTypeSelect
             family={family}
             omit={omit}
@@ -303,7 +318,7 @@ const MainFields = ({
           />
         </span>
       )}
-      <span className="w-36 shrink-0 max-md:flex-1">
+      <span className="min-w-0 @max-2xl:flex-1">
         <DateField
           className="w-full"
           label={t("domain:date.label")}
@@ -314,7 +329,7 @@ const MainFields = ({
           variant="inline"
         />
       </span>
-      <span className="min-w-40 flex-1 max-md:basis-full">
+      <span className="min-w-0 @max-2xl:basis-full">
         <PlacePicker
           label={t("eventEditor.place")}
           onChange={(placeId) => {
@@ -365,11 +380,9 @@ export const EventEditRow = ({
   const causeKey = fields.type === "death" ? "death" : "generic";
   const causeOffered =
     hasCauseField({ cause: "", type: fields.type }) && !shows("cause");
-  const add = (what: Extra | "people" | "citation") => {
+  const add = (what: Extra | "people") => {
     if (what === "people") {
       setPicking(true);
-    } else if (what === "citation") {
-      evidence.startAdding();
     } else {
       setAsked((current) => [...current, what]);
     }
@@ -381,7 +394,7 @@ export const EventEditRow = ({
       className="timeline-row flex flex-col"
       data-row={state}
     >
-      <div className={TIMELINE_ROW} data-quiet-labels="">
+      <div className={EVENT_ROW} data-quiet-labels="">
         <TimelineMark year={year === undefined ? yearOf(fields.date) : year} />
         <MainFields
           family={family}
@@ -391,7 +404,8 @@ export const EventEditRow = ({
           omit={omit}
           patch={patch}
         />
-        <span className={`${TIMELINE_CONTROLS} shrink-0 ps-1`}>
+        <span className={EVENT_END}>{evidence.mark}</span>
+        <span className={EVENT_END}>
           <RowMenu
             addWord={addWord}
             cause={causeOffered ? t(`edit.events.addCause.${causeKey}`) : null}
@@ -404,7 +418,7 @@ export const EventEditRow = ({
         </span>
       </div>
       <div
-        className={`flex flex-col gap-1 pe-2 empty:hidden ${TIMELINE_INDENT} [&:not(:empty)]:pb-2`}
+        className={`flex flex-col gap-1 empty:hidden ${TIMELINE_INDENT} [&:not(:empty)]:pb-3`}
       >
         {sharedWith ? (
           <p className="text-muted-foreground m-0 text-xs">

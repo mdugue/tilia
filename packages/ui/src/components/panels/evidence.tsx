@@ -50,7 +50,14 @@ import { useSnapshot, useStoredSnapshot } from "../../state/app";
 import { useSteppedChange } from "../../state/draft-steps";
 import { OptionSelect } from "../editors/form-parts";
 import { MorphLink } from "../morph";
-import { GoneRow, RemoveButton, useGone, useRowState } from "../record-field";
+import {
+  EDIT_END,
+  EDIT_ROW_LONG,
+  GoneRow,
+  RemoveButton,
+  useGone,
+  useRowState,
+} from "../record-field";
 import { useEditing } from "../record-page";
 import type { Target } from "./target-label";
 
@@ -120,7 +127,11 @@ export const useCitationName = (): ((citation: Citation) => string) => {
       .join(", ");
 };
 
-/** The quiet count of citations beside a statement, which unfolds them. */
+/**
+ * The quiet count of citations beside a statement, which unfolds them.
+ * It stands in the same column in both states (D-99); while editing a
+ * statement without a citation it is the way to cite it ("book +").
+ */
 export const EvidenceMark = ({
   count,
   claim,
@@ -136,18 +147,30 @@ export const EvidenceMark = ({
   onToggle: () => void;
 }) => {
   const { t } = useTranslation("persons");
+  const empty = count === 0;
   return (
     <Button
       aria-controls={controls}
       aria-expanded={open}
-      aria-label={t("evidence.mark", { claim, count })}
+      aria-label={
+        empty
+          ? t("evidence.addFor", { claim })
+          : t("evidence.mark", { claim, count })
+      }
       className="text-muted-foreground shrink-0 gap-1 px-1.5 text-xs tabular-nums"
+      data-empty={empty ? "" : undefined}
       data-slot="evidence-mark"
       data-variant="ghost"
       onClick={onToggle}
     >
-      <BookOpenIcon aria-hidden="true" className="size-3.5" />
-      {count}
+      {empty ? (
+        <BookPlusIcon aria-hidden="true" className="size-3.5" />
+      ) : (
+        <>
+          <BookOpenIcon aria-hidden="true" className="size-3.5" />
+          {count}
+        </>
+      )}
     </Button>
   );
 };
@@ -391,9 +414,15 @@ const CitationEditRow = ({
   ].filter((word) => word !== null);
   return (
     <li className="flex min-w-0 flex-col" data-row={state}>
-      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="min-w-0 basis-48 truncate text-sm">{source}</span>
-        <span className="flex min-w-0 flex-1 basis-56 items-center gap-1">
+      <div className={EDIT_ROW_LONG}>
+        <span className="flex min-h-(--urahn-control-height) min-w-0 items-center gap-2 text-sm">
+          <BookOpenIcon
+            aria-hidden="true"
+            className="text-muted-foreground size-3.5 shrink-0"
+          />
+          <span className="min-w-0 truncate">{source}</span>
+        </span>
+        <span className="flex min-w-0 items-center gap-1">
           <PageField
             autoFocus={autoFocus}
             citation={row.citation}
@@ -410,6 +439,8 @@ const CitationEditRow = ({
           >
             {answered.length > 0 ? answered.join(" · ") : t("evidence.assess")}
           </Button>
+        </span>
+        <span className={EDIT_END}>
           <RemoveButton
             label={t("evidence.remove", { name })}
             onClick={() => {
@@ -607,6 +638,8 @@ interface ClaimCitationsProps {
   /** Whether the way to add a citation is open. */
   adding: boolean;
   onAddingChange: (adding: boolean) => void;
+  /** The search was left without a citation. */
+  onCancel?: () => void;
 }
 
 /**
@@ -619,6 +652,7 @@ export const ClaimCitations = ({
   claim,
   adding,
   onAddingChange,
+  onCancel,
 }: ClaimCitationsProps) => {
   const snapshot = useSnapshot();
   const stored = useStoredSnapshot();
@@ -654,17 +688,20 @@ export const ClaimCitations = ({
         </ul>
       ) : null}
       {adding ? (
-        <AddCitation
-          claim={claim}
-          onAdded={(citationId, isNew) => {
-            onAddingChange(false);
-            setFocus(isNew ? citationId : null);
-          }}
-          onCancel={() => {
-            onAddingChange(false);
-          }}
-          target={target}
-        />
+        <div className="@2xl:pe-(--row-ends)">
+          <AddCitation
+            claim={claim}
+            onAdded={(citationId, isNew) => {
+              onAddingChange(false);
+              setFocus(isNew ? citationId : null);
+            }}
+            onCancel={() => {
+              onAddingChange(false);
+              onCancel?.();
+            }}
+            target={target}
+          />
+        </div>
       ) : null}
     </div>
   );
@@ -683,31 +720,18 @@ export const CitationLines = ({ target }: { target: Target }) => {
   );
 };
 
-/** The way to cite a statement, at the end of its line while editing. */
+/** The way to cite a statement once more, under its citations. */
 export const AddCitationButton = ({
   claim,
   onAdd,
-  compact = false,
 }: {
   claim: string;
   onAdd: () => void;
-  /** Only the icon, where the line has no room for the word. */
-  compact?: boolean;
 }) => {
   const { t } = useTranslation("persons");
-  const label = t("evidence.addFor", { claim });
-  return compact ? (
+  return (
     <Button
-      aria-label={label}
-      className="text-muted-foreground shrink-0"
-      data-variant="ghost"
-      onClick={onAdd}
-    >
-      <BookPlusIcon aria-hidden="true" />
-    </Button>
-  ) : (
-    <Button
-      aria-label={label}
+      aria-label={t("evidence.addFor", { claim })}
       className="text-muted-foreground shrink-0"
       data-variant="ghost"
       onClick={onAdd}
@@ -718,29 +742,25 @@ export const AddCitationButton = ({
   );
 };
 
-/** What a statement without a record yet offers to cite: nothing. */
-const nothingToAdd = (): void => undefined;
-
 export interface ClaimEvidence {
-  /** Reading: the count that unfolds the citations; else nothing. */
+  /**
+   * The count of citations in the statement's citation column, in both
+   * states; it unfolds them. While editing it is there without citations
+   * too, as the way to cite the statement.
+   */
   mark: ReactNode;
-  /** Editing: the way to add a citation; else nothing. */
-  add: ReactNode;
-  /** The citations, unfolded while reading, as rows while editing. */
+  /** What the mark unfolds: the citations, and while editing their rows. */
   panel: ReactNode;
-  /** Opens the way to add a citation, for a menu that offers it. */
-  startAdding: () => void;
 }
 
 /**
- * Everything a statement needs to carry its evidence, in three parts its
- * page places itself: the mark beside the statement, the button to cite
- * it, and the panel under it.
+ * Everything a statement needs to carry its evidence, in two parts its
+ * page places itself: the mark in the citation column and the panel under
+ * the statement (D-98, D-99).
  */
 export const useClaimEvidence = (
   target: Target | null,
-  claim: string,
-  { compact = false }: { compact?: boolean } = {}
+  claim: string
 ): ClaimEvidence => {
   const editing = useEditing();
   const snapshot = useSnapshot();
@@ -751,59 +771,66 @@ export const useClaimEvidence = (
     setAdding(false);
   }
   if (target === null) {
-    return { add: null, mark: null, panel: null, startAdding: nothingToAdd };
+    return { mark: null, panel: null };
   }
   const count =
     snapshot.citationLinksByTarget.get(targetKey(target.kind, target.id))
       ?.length ?? 0;
-  const startAdding = () => {
-    setAdding(true);
-  };
-  if (editing) {
-    return {
-      add: (
-        <AddCitationButton
-          claim={claim}
-          compact={compact}
-          onAdd={startAdding}
-        />
-      ),
-      mark: null,
-      panel: (
-        <ClaimCitations
-          adding={adding}
-          claim={claim}
-          onAddingChange={setAdding}
-          target={target}
-        />
-      ),
-      startAdding,
-    };
-  }
+  const shown = editing || count > 0;
+  const mark = shown ? (
+    <EvidenceMark
+      claim={claim}
+      controls={id}
+      count={count}
+      onToggle={() => {
+        if (!open && editing && count === 0) {
+          setAdding(true);
+        }
+        if (open) {
+          setAdding(false);
+        }
+        setOpen(!open);
+      }}
+      open={open}
+    />
+  ) : null;
+  const rows = editing ? (
+    <div className="flex min-w-0 flex-col gap-1 pt-1 pb-2">
+      <ClaimCitations
+        adding={adding}
+        claim={claim}
+        onAddingChange={setAdding}
+        onCancel={() => {
+          if (count === 0) {
+            setOpen(false);
+          }
+        }}
+        target={target}
+      />
+      {adding ? null : (
+        <div>
+          <AddCitationButton
+            claim={claim}
+            onAdd={() => {
+              setAdding(true);
+            }}
+          />
+        </div>
+      )}
+    </div>
+  ) : (
+    <div className="pt-1 pb-2">
+      <CitationLines target={target} />
+    </div>
+  );
   return {
-    add: null,
-    mark:
-      count > 0 ? (
-        <EvidenceMark
-          claim={claim}
-          controls={id}
-          count={count}
-          onToggle={() => {
-            setOpen((now) => !now);
-          }}
-          open={open}
-        />
-      ) : null,
-    panel:
-      count > 0 ? (
-        <Collapsible open={open}>
-          <CollapsiblePanel hiddenUntilFound id={id}>
-            <div className="pt-1 pb-2">
-              <CitationLines target={target} />
-            </div>
-          </CollapsiblePanel>
-        </Collapsible>
-      ) : null,
-    startAdding,
+    mark,
+    panel: shown ? (
+      <Collapsible open={open}>
+        <CollapsiblePanel hiddenUntilFound id={id}>
+          {rows}
+        </CollapsiblePanel>
+      </Collapsible>
+    ) : null,
   };
 };

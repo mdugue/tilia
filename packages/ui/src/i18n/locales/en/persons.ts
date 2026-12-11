@@ -325,11 +325,11 @@ export default {
     sourceCount_other: "{{count}} citations",
     title: "Timeline",
     undated: "No exact date",
+    undatedMark: "n.d.",
     with: "with",
   },
   evidence: {
     add: "Citation",
-    addCitation: "Add a citation",
     addFor: "Add a citation for {{claim}}",
     assess: "Assess",
     claim: {

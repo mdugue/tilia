@@ -160,9 +160,9 @@ const useNamesEvidence = (names: readonly NameEntry[]) => {
 const NameEvidence = ({ id, claim }: { id: string; claim: string }) => {
   const evidence = useClaimEvidence({ id, kind: "name" }, claim);
   return (
-    <div className="flex flex-col gap-1 pb-2">
+    <div className="flex flex-col pb-2">
+      <div className="-ms-1.5">{evidence.mark}</div>
       {evidence.panel}
-      <div>{evidence.add}</div>
     </div>
   );
 };

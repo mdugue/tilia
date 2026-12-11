@@ -25,6 +25,7 @@ import {
   Fact,
   Facts,
   GoneRow,
+  RemoveButton,
   TextValue,
   useGone,
   useRowState,
@@ -152,6 +153,74 @@ const Proves = ({ citation, links }: ProvesProps) => {
   );
 };
 
+interface CitationHeadProps {
+  citation: Citation;
+  fields: CitationFields;
+  stored: CitationFields;
+  name: string;
+  fresh: boolean;
+  patch: (changes: Partial<CitationFields>) => void;
+}
+
+/**
+ * Page and date of a citation, and while editing its one button at the
+ * end of the line (D-100).
+ */
+const CitationHead = ({
+  citation,
+  fields,
+  stored,
+  name,
+  fresh,
+  patch,
+}: CitationHeadProps) => {
+  const { t } = useTranslation("sources");
+  const editing = useEditing();
+  return (
+    <div
+      className={`grid gap-x-3 ${editing ? "grid-cols-[minmax(0,3fr)_minmax(0,2fr)_var(--row-end)]" : "grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"}`}
+    >
+      {editing ? (
+        <TextValue
+          autoFocus={fresh}
+          className="font-medium"
+          label={t("persons:citationEditor.page")}
+          onChange={(page) => {
+            patch({ page });
+          }}
+          placeholder={t("persons:citationEditor.pagePlaceholder")}
+          saved={stored.page}
+          value={fields.page}
+        />
+      ) : (
+        <Value>
+          <span className="font-medium">{name}</span>
+        </Value>
+      )}
+      <DateValue
+        label={t("persons:citationEditor.date")}
+        onChange={(date) => {
+          patch({ date });
+        }}
+        saved={stored.date}
+        value={fields.date}
+      />
+      {editing ? (
+        <span className="flex items-center justify-center">
+          <RemoveButton
+            label={t("persons:evidence.remove", { name })}
+            onClick={() => {
+              void change((tx) => {
+                deleteCitation(tx, citation.id);
+              });
+            }}
+          />
+        </span>
+      ) : null}
+    </div>
+  );
+};
+
 interface CitationRowProps {
   citation: Citation;
   edits: RowEdits<CitationFields>;
@@ -190,33 +259,14 @@ const CitationRow = ({ citation, edits, fresh }: CitationRowProps) => {
       className="flex flex-col gap-0.5 py-3 first:pt-0"
       data-row={state ?? (edited ? "changed" : undefined)}
     >
-      <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-x-3">
-        {editing ? (
-          <TextValue
-            autoFocus={fresh}
-            className="font-medium"
-            label={t("persons:citationEditor.page")}
-            onChange={(page) => {
-              patch({ page });
-            }}
-            placeholder={t("persons:citationEditor.pagePlaceholder")}
-            saved={stored.page}
-            value={fields.page}
-          />
-        ) : (
-          <Value>
-            <span className="font-medium">{name}</span>
-          </Value>
-        )}
-        <DateValue
-          label={t("persons:citationEditor.date")}
-          onChange={(date) => {
-            patch({ date });
-          }}
-          saved={stored.date}
-          value={fields.date}
-        />
-      </div>
+      <CitationHead
+        citation={citation}
+        fields={fields}
+        fresh={fresh}
+        name={name}
+        patch={patch}
+        stored={stored}
+      />
       <TextValue
         label={t("persons:citationEditor.transcription")}
         look="quote"
@@ -319,31 +369,17 @@ const CitationRow = ({ citation, edits, fresh }: CitationRowProps) => {
           </Fact>
         ) : null}
       </Facts>
-      {editing ? (
-        <div className="flex items-center justify-between gap-2">
-          {hidden && !more ? (
-            <Button
-              className="-ms-2"
-              data-variant="ghost"
-              onClick={() => {
-                setMore(true);
-              }}
-            >
-              <ChevronDownIcon aria-hidden="true" />
-              {t("citations.more")}
-            </Button>
-          ) : (
-            <span />
-          )}
+      {editing && hidden && !more ? (
+        <div>
           <Button
+            className="-ms-2"
             data-variant="ghost"
             onClick={() => {
-              void change((tx) => {
-                deleteCitation(tx, citation.id);
-              });
+              setMore(true);
             }}
           >
-            {t("common:actions.remove")}
+            <ChevronDownIcon aria-hidden="true" />
+            {t("citations.more")}
           </Button>
         </div>
       ) : null}

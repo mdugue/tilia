@@ -315,12 +315,8 @@ const ChildRow = ({ child, partners }: ChildRowProps) => {
       detail={editing || special.length === 0 ? undefined : special.join(", ")}
       morphSlot="family-children"
       personId={child.childId}
-      sortKey={child.id}
-      state={state}
-    >
-      {editing ? (
-        <>
-          <SortableHandle label={t("detail.move", { name })} value={child.id} />
+      end={
+        editing ? (
           <RemoveButton
             label={t("detail.removeChild.label", { name })}
             onClick={() => {
@@ -329,9 +325,16 @@ const ChildRow = ({ child, partners }: ChildRowProps) => {
               });
             }}
           />
-        </>
-      ) : null}
-    </KinRow>
+        ) : undefined
+      }
+      handle={
+        editing ? (
+          <SortableHandle label={t("detail.move", { name })} value={child.id} />
+        ) : undefined
+      }
+      sortKey={child.id}
+      state={state}
+    />
   );
 };
 

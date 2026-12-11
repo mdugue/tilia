@@ -332,11 +332,11 @@ export default {
     sourceCount_other: "{{count}} citações",
     title: "Linha do tempo",
     undated: "Sem data exata",
+    undatedMark: "s.d.",
     with: "com",
   },
   evidence: {
     add: "Citação",
-    addCitation: "Adicionar uma citação",
     addFor: "Adicionar uma citação para {{claim}}",
     assess: "Avaliar",
     claim: {

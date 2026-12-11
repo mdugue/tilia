@@ -293,6 +293,27 @@ interface LinkButtonProps {
 }
 
 /** Takes a link off the page; it stays there, struck through, until saved. */
+/*
+ * A row under a statement while editing (D-99): what it is in the lead
+ * column, its fields, the citation column, one button at the end. The
+ * columns are those of the page (styles.css, "record-column"), so a row
+ * under an event row keeps the event's columns: a short lead under the
+ * kind (a role, a label), a long lead under kind and date (a source).
+ * Where the page is narrow the lead takes a line of its own.
+ */
+const EDIT_ROW =
+  "grid min-w-0 grid-cols-[minmax(0,1fr)_var(--row-end)] items-center gap-y-1 @max-2xl:[&>:first-child]:col-span-2 [&>:nth-child(-n+2)]:pe-(--row-gap)";
+
+/** A row whose lead stands under an event's kind. */
+export const EDIT_ROW_SHORT = `${EDIT_ROW} @2xl:grid-cols-[var(--row-short)_minmax(0,1fr)_var(--row-evidence)_var(--row-end)]`;
+
+/** A row whose lead stands under an event's kind and date. */
+export const EDIT_ROW_LONG = `${EDIT_ROW} @2xl:grid-cols-[var(--row-lead)_minmax(0,1fr)_var(--row-evidence)_var(--row-end)]`;
+
+/** The last column of such a row: its one button. */
+export const EDIT_END =
+  "col-start-2 flex items-center justify-center @2xl:col-start-4";
+
 export const RemoveButton = ({ label, onClick }: LinkButtonProps) => (
   <Button
     aria-label={label}

@@ -333,11 +333,11 @@ export default {
     sourceCount_other: "{{count}} citations",
     title: "Chronologie",
     undated: "Sans date précise",
+    undatedMark: "s. d.",
     with: "avec",
   },
   evidence: {
     add: "Citation",
-    addCitation: "Ajouter une citation",
     addFor: "Ajouter une citation pour {{claim}}",
     assess: "Évaluer",
     claim: {

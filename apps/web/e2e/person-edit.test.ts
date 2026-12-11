@@ -725,12 +725,16 @@ e2e(
       )
     ).toBeFocused();
     await page.keyboard.type("S. 7");
-    // The birth is cited from the same entry with one press.
-    await fromEventMenu(
+    // The birth, already cited once, unfolds its citations at its mark and
+    // takes the same entry with one press.
+    await button(
       eventRow(page, BIRTH),
-      BIRTH,
-      t("persons:evidence.addCitation")
-    );
+      t("persons:evidence.mark", { claim: BIRTH, count: 1 })
+    ).click();
+    await button(
+      eventRow(page, BIRTH),
+      t("persons:evidence.addFor", { claim: BIRTH })
+    ).click();
     await byRoleStarting(
       eventRow(page, BIRTH),
       "button",

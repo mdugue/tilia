@@ -326,11 +326,11 @@ export default {
     sourceCount_other: "{{count}} Fundstellen",
     title: "Lebenslauf",
     undated: "Ohne genaues Datum",
+    undatedMark: "o. J.",
     with: "mit",
   },
   evidence: {
     add: "Fundstelle",
-    addCitation: "Fundstelle angeben",
     addFor: "Fundstelle für {{claim}} angeben",
     assess: "Einschätzen",
     claim: {

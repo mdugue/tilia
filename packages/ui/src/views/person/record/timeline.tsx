@@ -11,7 +11,6 @@ import {
   Timeline,
   TIMELINE_INDENT,
   TimelineGone,
-  TimelineHeading,
   TimelineList,
   yearsOnce,
 } from "../../../components/timeline";
@@ -91,6 +90,7 @@ interface EditListProps extends DraftProps {
   onToggle: (eventId: string) => void;
   /** Takes an empty birth or death row off the page again. */
   onDismiss: (type: VitalType) => void;
+  undated?: { mark: string; hint: string };
 }
 
 /** The timeline while editing: own events are fields, the rest steps back. */
@@ -104,6 +104,7 @@ const EditList = ({
   openId,
   onToggle,
   onDismiss,
+  undated,
 }: EditListProps) => {
   const { t } = useTranslation("persons");
   const labels = useLabels();
@@ -272,20 +273,31 @@ const EditList = ({
       <DerivedRowView key={entry.key} row={entry.row} year={year} />
     );
   };
-  return <TimelineList label={label}>{entries.map(renderEntry)}</TimelineList>;
+  return (
+    <TimelineList label={label} undated={undated}>
+      {entries.map(renderEntry)}
+    </TimelineList>
+  );
 };
 
 interface ReadListProps {
   label: string;
+  undated?: { mark: string; hint: string };
   rows: readonly TimelineRow[];
   openId: string | null;
   onToggle: (eventId: string) => void;
 }
 
-const ReadList = ({ label, rows, openId, onToggle }: ReadListProps) => {
+const ReadList = ({
+  label,
+  rows,
+  openId,
+  onToggle,
+  undated,
+}: ReadListProps) => {
   const years = yearsOnce(rows.map((row) => yearOfEvent(row.event)));
   return (
-    <TimelineList label={label}>
+    <TimelineList label={label} undated={undated}>
       {rows.map((row, index) =>
         row.kind === "event" ? (
           <EventRowView
@@ -361,9 +373,10 @@ export const PersonTimeline = ({
     setOpenId((current) => (current === eventId ? null : eventId));
   };
   const title = t("timeline.title");
-  const undatedTitle = (
-    <TimelineHeading>{t("timeline.undated")}</TimelineHeading>
-  );
+  const undatedMark = {
+    hint: t("timeline.undated"),
+    mark: t("timeline.undatedMark"),
+  };
 
   if (!editing) {
     const isEmpty =
@@ -385,15 +398,13 @@ export const PersonTimeline = ({
               />
             ) : null}
             {timeline.undated.length > 0 ? (
-              <>
-                {undatedTitle}
-                <ReadList
-                  label={t("timeline.undated")}
-                  onToggle={toggle}
-                  openId={openId}
-                  rows={timeline.undated}
-                />
-              </>
+              <ReadList
+                label={t("timeline.undated")}
+                onToggle={toggle}
+                openId={openId}
+                rows={timeline.undated}
+                undated={undatedMark}
+              />
             ) : null}
           </Timeline>
         )}
@@ -494,16 +505,14 @@ export const PersonTimeline = ({
           />
         ) : null}
         {undated.length > 0 ? (
-          <>
-            {undatedTitle}
-            <EditList
-              {...lists}
-              entries={undated}
-              label={t("timeline.undated")}
-              onToggle={toggle}
-              openId={openId}
-            />
-          </>
+          <EditList
+            {...lists}
+            entries={undated}
+            label={t("timeline.undated")}
+            onToggle={toggle}
+            openId={openId}
+            undated={undatedMark}
+          />
         ) : null}
         {goneUnions.length > 0 ? (
           <TimelineList>

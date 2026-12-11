@@ -246,7 +246,7 @@ e2e("a removed citation can be brought back before saving", async (app) => {
   const page = await openEdit(app);
   await button(
     citation(page, "Vorsatzblatt"),
-    t("common:actions.remove")
+    t("persons:evidence.remove", { name: "Vorsatzblatt" })
   ).click();
   await expect(
     page.getByText(t("registers:record.changes", { count: 1 }))
@@ -262,7 +262,7 @@ e2e("a citation is deleted", async (app) => {
   const page = await openEdit(app);
   await button(
     citation(page, "Vorsatzblatt"),
-    t("common:actions.remove")
+    t("persons:evidence.remove", { name: "Vorsatzblatt" })
   ).click();
   await saveRecord(page, BIBLE);
 
@@ -335,7 +335,7 @@ e2e("what was changed on one source does not go to the next", async (app) => {
   const page = await openEdit(app);
   await button(
     citation(page, "Vorsatzblatt"),
-    t("common:actions.remove")
+    t("persons:evidence.remove", { name: "Vorsatzblatt" })
   ).click();
   await expectChanges(page, 1);
 
