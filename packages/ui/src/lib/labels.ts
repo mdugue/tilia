@@ -18,6 +18,15 @@ export const formatDateValue = (
   style: "long" | "short" = "long"
 ): string => (value ? formatDate(fromCanonical(value), locale, { style }) : "");
 
+/** Event title: the type label, or the custom label when set. */
+export const eventTitle = (
+  event: Pick<LifeEvent, "type" | "customLabel">,
+  translate: (key: string) => string
+): string =>
+  event.type === "custom" && event.customLabel
+    ? event.customLabel
+    : translate(`domain:eventType.${event.type}`);
+
 /**
  * Display helpers bound to the current snapshot and language. Use these
  * instead of formatting names, dates and events by hand.
@@ -30,12 +39,8 @@ export const useLabels = () => {
     () => ({
       date: (value: string | null | undefined, style?: "long" | "short") =>
         formatDateValue(value, locale, style),
-      /** Event title: the type label, or the custom label when set. */
-      event: (event: LifeEvent): string =>
-        event.type === "custom" && event.customLabel
-          ? event.customLabel
-          : t(`domain:eventType.${event.type}`),
-      lifespan: (personId: string) => lifespanOf(snapshot, personId),
+      event: (event: LifeEvent): string => eventTitle(event, t),
+      lifespan: (personId: string) => lifespanOf(snapshot, personId, locale),
       locale,
       person: (personId: string | null | undefined, style?: NameStyle) =>
         (personId && displayName(snapshot, personId, style)) || t("unnamed"),

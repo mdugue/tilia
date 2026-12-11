@@ -3,6 +3,7 @@
 // archive is fetched from the test server and imported, and the app then
 // opens it like any project that was open when it was last left.
 import { importUrahnArchive } from "@urahn/core";
+import { STORAGE_KEYS } from "@urahn/ui/storage-keys";
 
 import type {
   FileSlot,
@@ -14,8 +15,6 @@ import type {
 
 const FIXTURE_NAME = /^[a-z0-9-]+$/u;
 const FIXTURE_ROOT = "/__e2e__/";
-const LAST_PROJECT_KEY = "tilia.lastProject";
-const SEEDED_KEY = "tilia.e2e.seeded";
 
 export const seedE2eProject = async (
   platform: WebPlatform,
@@ -24,7 +23,7 @@ export const seedE2eProject = async (
   if (!FIXTURE_NAME.test(fixture)) {
     return;
   }
-  if (localStorage.getItem(SEEDED_KEY) !== null) {
+  if (localStorage.getItem(STORAGE_KEYS.e2eSeeded) !== null) {
     // A reload inside a test: keep what the test has done so far, also
     // when it has deleted the project.
     return;
@@ -38,8 +37,8 @@ export const seedE2eProject = async (
   const archive = new Uint8Array(await response.arrayBuffer());
   const project = await importUrahnArchive(platform, archive);
   await project.db.close();
-  localStorage.setItem(LAST_PROJECT_KEY, project.ref.id);
-  localStorage.setItem(SEEDED_KEY, fixture);
+  localStorage.setItem(STORAGE_KEYS.lastProject, project.ref.id);
+  localStorage.setItem(STORAGE_KEYS.e2eSeeded, fixture);
 };
 
 /** A file "on the computer": what was written last, and a clock for it. */

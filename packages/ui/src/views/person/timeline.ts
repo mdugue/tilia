@@ -6,6 +6,7 @@ import {
   EVENT_TYPES,
   eventsOfPerson,
   fromCanonical,
+  isWideDate,
   parentsOf,
   partnersOf,
   targetKey,
@@ -79,7 +80,13 @@ export interface Timeline {
 
 const typeRank = (event: LifeEvent): number => EVENT_TYPES.indexOf(event.type);
 
-const isDated = (event: LifeEvent): boolean => event.dateSortMin !== null;
+/** A date such as "between 1800 and 1899" has no place in a year's order. */
+const isWide = (event: LifeEvent): boolean =>
+  event.dateValue !== null && isWideDate(fromCanonical(event.dateValue));
+
+/** Whether an event stands in the dated part of a life, at its year. */
+const isDated = (event: LifeEvent): boolean =>
+  event.dateSortMin !== null && !isWide(event);
 
 /**
  * Where an event belongs in a chronology. "Before 1768" has an open start,
@@ -189,7 +196,12 @@ const relativeEvents = (
   personId: string
 ): Relative[] => {
   const result: Relative[] = [];
+  // A step-child or step-parent is family, but their birth or death is not
+  // the birth of a son or the death of a mother in this life.
   for (const child of childrenOf(snapshot, personId)) {
+    if (child.relation === "step") {
+      continue;
+    }
     result.push({
       event: birthOf(snapshot, child.childId),
       relation: "child_birth",
@@ -206,6 +218,9 @@ const relativeEvents = (
     }
   }
   for (const parent of parentsOf(snapshot, personId)) {
+    if (parent.relation === "step") {
+      continue;
+    }
     result.push({
       event: deathOf(snapshot, parent.parentId),
       relation: "parent_death",
@@ -217,8 +232,8 @@ const relativeEvents = (
 
 /**
  * Context rows from relatives: births of children, deaths of partners and
- * parents. Only dated events; deaths after the person's own death are
- * left out, as they are not part of this life.
+ * parents. Only events dated to a year (`isDated`); deaths after the
+ * person's own death are left out, as they are not part of this life.
  */
 const derivedRows = (
   snapshot: TreeSnapshot,
@@ -235,7 +250,7 @@ const derivedRows = (
     const key = `${relation}:${relativeId}`;
     const start = event?.dateSortMin ?? null;
     const outsideLife = relation !== "child_birth" && (start ?? 0) > lifeEnd;
-    if (!event || start === null || outsideLife || rows.has(key)) {
+    if (!(event && isDated(event)) || outsideLife || rows.has(key)) {
       continue;
     }
     rows.set(key, {
@@ -260,7 +275,8 @@ const compareRows = (a: TimelineRow, b: TimelineRow): number =>
 /**
  * The life of one person in chronological order: own events in any role,
  * the events of their unions and context rows from close relatives.
- * Events without a sortable date form a separate group, in type order.
+ * Events without a date that names a year form a separate group, in type
+ * order.
  */
 export const buildTimeline = (
   snapshot: TreeSnapshot,

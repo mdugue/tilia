@@ -23,13 +23,14 @@ import {
   TextAreaField,
   TextField,
 } from "../../components/editors/form-parts";
-import { EmptyState, Page } from "../../components/page";
+import { Page } from "../../components/page";
 import { PersonText } from "../../components/person-text";
 import { PlacePicker } from "../../components/pickers";
 import { RecordMissing } from "../../components/record-page";
 import { useLocale, useTranslation } from "../../i18n";
 import { useDraftDiff, useSnapshot } from "../../state/app";
 import { useRoute } from "../../state/router";
+import { EmptyState } from "../empty-state";
 import { isImage, effectiveMimeType } from "../media/logic";
 import { RegionCropper } from "../media/region-cropper";
 import { mediaTitleOf } from "../media/thumb";
@@ -152,7 +153,7 @@ const Scan = ({ item, region, onRegion }: ScanProps) => {
     <div className="flex flex-col gap-2">
       <RegionCropper
         alt={mediaTitleOf(item)}
-        initial={region}
+        region={region}
         label={t("frame")}
         onCommit={onRegion}
         onError={() => {

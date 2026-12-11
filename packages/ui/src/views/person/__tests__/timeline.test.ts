@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { addEvent, addPerson } from "@urahn/core";
+import { addChild, addEvent, addPerson } from "@urahn/core";
 
 import {
   date,
@@ -80,6 +80,19 @@ describe("life timeline", () => {
       "occupation@-",
       "residence@-",
     ]);
+  });
+
+  test("a date that only names its century stands with the undated", async () => {
+    const { store, ids } = await seededStore();
+    await store.write((tx) => {
+      fact(tx, ids.anna, "occupation", "zwischen 1700 und 1799");
+    });
+    const snapshot = await store.snapshot();
+    const timeline = buildTimeline(snapshot, ids.anna);
+    expect(timeline.dated.map((row) => row.event.type)).not.toContain(
+      "occupation"
+    );
+    expect(timeline.undated.map(summary)).toEqual(["occupation@-"]);
   });
 
   test("places a 'before' date at its known end", async () => {
@@ -197,5 +210,21 @@ describe("relatives", () => {
       ids.anna,
       ids.karl,
     ]);
+  });
+  test("a step-child's birth and a step-parent's death are not this life's", async () => {
+    const { store, ids } = await seededStore();
+    await store.write((tx) => {
+      addChild(tx, ids.secondFamily, ids.anna, {
+        relationToPartner1: "biological",
+        relationToPartner2: "step",
+      });
+    });
+    const snapshot = await store.snapshot();
+    const relatives = (personId: string) =>
+      buildTimeline(snapshot, personId).dated.flatMap((row) =>
+        row.kind === "derived" ? [`${row.relation}:${row.relativeId}`] : []
+      );
+    expect(relatives(ids.secondWife)).not.toContain(`child_birth:${ids.anna}`);
+    expect(relatives(ids.anna)).not.toContain(`parent_death:${ids.secondWife}`);
   });
 });

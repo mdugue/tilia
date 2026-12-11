@@ -8,14 +8,73 @@ import type { ErrorEvent, Exception, StackFrame } from "@sentry/browser";
  * report; the report is built anew from the few parts listed here, and
  * everything else stays behind:
  *
- * - the kind of error: its class name and, from SQLite, the result code
- * - the place in the program: file of the app, function, line and column
+ * - the kind of error: its class name, from SQLite the result code, and
+ *   for a failed load one of a few fixed phrases (`BROWSER_PHRASES`)
+ * - the place in the program: file of the app, function, line and column;
+ *   where the error itself names none (the browser made it, as Safari does
+ *   for a failed load or a view transition), the place that reported it
+ * - how the app came to notice it (`ReportSource`)
  * - the version of Urahn, web or desktop, the language of the interface
  * - browser and operating system, as the browser names them
  *
  * No message text: it is the one part of an error that is written at
  * runtime, by the browser or by a library, out of whatever was at hand.
+ * Of a message only a phrase from the list below is kept, and it is sent
+ * as the list writes it, never as the message did.
  */
+
+/** How the app came to notice a failure. */
+export type ReportSource =
+  /** Something the user asked for, run through `run`. */
+  | "action"
+  /** A view that could not be drawn: the crash page. */
+  | "crash"
+  /** The app could not start. */
+  | "start"
+  /** React went on after it: a view transition, a hydration. */
+  | "recovered"
+  /** Nothing caught it: the window's `error` event. */
+  | "uncaught"
+  /** A promise nobody waited for. */
+  | "rejection";
+
+/** What the reporting side adds to one report. */
+export interface ReportOrigin {
+  source: ReportSource;
+  /**
+   * The frames of the place that reported the error, read only when the
+   * error names no place of its own.
+   */
+  reportedAt: () => StackFrame[];
+}
+
+/** Whether the app went on as if nothing had happened. */
+const HANDLED: Record<ReportSource, boolean> = {
+  action: true,
+  crash: false,
+  recovered: true,
+  rejection: false,
+  start: false,
+  uncaught: false,
+};
+
+export const isReportSource = (value: unknown): value is ReportSource =>
+  typeof value === "string" && Object.hasOwn(HANDLED, value);
+
+/**
+ * How browsers begin the message of a failed load, before anything of the
+ * page appears in it. The type and the place of an error tell the rest;
+ * these failures look alike there and differ only in their words.
+ */
+const BROWSER_PHRASES = [
+  // Before "Failed to fetch", which it starts with.
+  "Failed to fetch dynamically imported module",
+  "Failed to fetch",
+  "Load failed",
+  "NetworkError when attempting to fetch resource",
+  "Importing a module script failed",
+  "error loading dynamically imported module",
+] as const;
 
 /** What the app itself knows about the moment and adds to a report. */
 export interface ReportContext {
@@ -75,22 +134,28 @@ const safeFrame = (frame: StackFrame): StackFrame => {
   return safe;
 };
 
-/** The one thing kept of a message: the result codes SQLite put into it. */
+/**
+ * What is kept of a message: the result codes SQLite put into it, or the
+ * phrase of the list that it starts with, as the list writes it.
+ */
 const safeValue = (value: string | undefined): string => {
-  const codes = new Set(value?.match(SQLITE_CODE));
-  return [...codes].join(" ");
+  if (value === undefined) {
+    return "";
+  }
+  const codes = new Set(value.match(SQLITE_CODE));
+  if (codes.size > 0) {
+    return [...codes].join(" ");
+  }
+  return BROWSER_PHRASES.find((phrase) => value.startsWith(phrase)) ?? "";
 };
 
-const safeException = (exception: Exception): Exception => ({
-  mechanism: {
-    handled: exception.mechanism?.handled ?? true,
-    type: "generic",
-  },
-  stacktrace: {
-    frames: (exception.stacktrace?.frames ?? []).map((frame) =>
-      safeFrame(frame)
-    ),
-  },
+const safeException = (
+  exception: Exception,
+  source: ReportSource,
+  frames: StackFrame[]
+): Exception => ({
+  mechanism: { handled: HANDLED[source], type: source },
+  stacktrace: { frames: frames.map((frame) => safeFrame(frame)) },
   type:
     exception.type !== undefined && TYPE_NAME.test(exception.type)
       ? exception.type
@@ -123,20 +188,52 @@ const safeDebugMeta = (event: ErrorEvent): ErrorEvent["debug_meta"] => {
  */
 export const safeErrorEvent = (
   event: ErrorEvent,
-  context: ReportContext
+  context: ReportContext,
+  origin: ReportOrigin
 ): ErrorEvent => {
+  const exceptions = event.exception?.values ?? [];
+  // Only a frame in a file counts: `[native code]` alone names no place.
+  const thrown = exceptions.some((exception) =>
+    (exception.stacktrace?.frames ?? []).some(
+      (frame) =>
+        frame.filename !== undefined && !PLACEHOLDER_FILE.test(frame.filename)
+    )
+  );
+  // An error the browser made itself names no place in the program; then
+  // the report names the place that reported it.
+  const reportedAt = thrown ? [] : origin.reportedAt();
+  let stack = "none";
+  if (thrown) {
+    stack = "thrown";
+  } else if (reportedAt.length > 0) {
+    stack = "reported";
+  }
+  const values = exceptions.map((exception) =>
+    safeException(
+      exception,
+      origin.source,
+      thrown ? (exception.stacktrace?.frames ?? []) : reportedAt
+    )
+  );
   const safe: ErrorEvent = {
-    exception: {
-      values: (event.exception?.values ?? []).map((exception) =>
-        safeException(exception)
-      ),
-    },
+    exception: { values },
     level: "error",
     platform: "javascript",
     request: { headers: { "User-Agent": context.userAgent } },
-    tags: { app: context.app, locale: context.locale },
+    tags: {
+      app: context.app,
+      locale: context.locale,
+      source: origin.source,
+      stack,
+    },
     type: undefined,
   };
+  // Without frames of its own, Sentry would put failures that differ only
+  // in the phrase of the list into one issue.
+  const phrase = values.find((value) => value.value)?.value;
+  if (!thrown && phrase) {
+    safe.fingerprint = ["{{ default }}", phrase];
+  }
   if (event.event_id !== undefined) {
     safe.event_id = event.event_id;
   }

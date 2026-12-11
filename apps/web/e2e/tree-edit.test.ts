@@ -6,6 +6,7 @@ import { DEMO_PERSONS } from "./harness/fixtures";
 import {
   button,
   byRole,
+  dialog,
   escapeRegExp,
   linkStarting,
   pageTitle,
@@ -126,6 +127,24 @@ e2e("a fan shows empty places only while the tree is edited", async (app) => {
   await expect(pageTitle(page, t("shell:tree.editTitle"))).toBeVisible();
   await expect(parentPlace(page, PAUL)).toHaveCount(2);
 });
+
+e2e(
+  "the arrow keys reach an empty place in a fan, and Enter fills it",
+  async (app) => {
+    const page = await openTreeEdit(app, "fan", SABINE);
+    const paul = chartPerson(page, PAUL);
+    await expect(paul).toBeVisible();
+    await paul.focus();
+
+    await page.keyboard.press("ArrowUp");
+    // Up leads to the father's place, the first of the two above him.
+    await expect(
+      parentPlace(page, PAUL).and(page.locator(":focus"))
+    ).toHaveCount(1);
+    await page.keyboard.press("Enter");
+    await expect(dialog(page, t("families:link.title.parent"))).toBeVisible();
+  }
+);
 
 e2e("godparents added in the Umfeld are stored with Save", async (app) => {
   const page = await openTreeEdit(app, "circle", SABINE);

@@ -5,12 +5,12 @@ import { addFamily, addPerson, parentsOf, partnersOf } from "@urahn/core";
 import {
   applyFamilyPlan,
   freeSlotOf,
+  orderChildren,
   planAddChild,
   planAddParent,
   planAddPartner,
   planChildOfFamily,
   planJoinFamily,
-  reorderChildren,
 } from "../family-plan";
 import { seededStore } from "./fixture";
 
@@ -151,14 +151,21 @@ describe("family link planning", () => {
       { childId: "b", id: "2", sortOrder: 0 },
       { childId: "c", id: "3", sortOrder: 2 },
     ];
-    expect(reorderChildren(children, "b", -1)).toEqual([
+    expect(orderChildren(children, ["2", "1", "3"])).toEqual([
       { id: "1", sortOrder: 1 },
     ]);
-    expect(reorderChildren(children, "b", 1)).toEqual([
+    expect(orderChildren(children, ["1", "3", "2"])).toEqual([
       { id: "3", sortOrder: 1 },
       { id: "2", sortOrder: 2 },
     ]);
-    expect(reorderChildren(children, "a", -1)).toEqual([]);
-    expect(reorderChildren(children, "c", 1)).toEqual([]);
+    expect(orderChildren(children, ["3", "1", "2"])).toEqual([
+      { id: "3", sortOrder: 0 },
+      { id: "1", sortOrder: 1 },
+      { id: "2", sortOrder: 2 },
+    ]);
+    // A child the order does not name keeps its place after the others.
+    expect(orderChildren(children, ["2", "1"])).toEqual([
+      { id: "1", sortOrder: 1 },
+    ]);
   });
 });

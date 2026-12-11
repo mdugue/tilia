@@ -8,8 +8,7 @@ export default {
         "Die Ereignisse der Familie werden mitgelöscht. Die Personen bleiben erhalten.",
       title: "Diese Familie löschen?",
     },
-    moveDown: "{{name}} nach unten verschieben",
-    moveUp: "{{name}} nach oben verschieben",
+    move: "{{name}} verschieben",
     relationTo: "Verhältnis von {{child}} zu {{parent}}",
     removeChild: {
       label: "{{name}} aus der Familie entfernen",
@@ -20,8 +19,6 @@ export default {
   link: {
     description:
       "Suche die Person im Projekt oder lege sie mit ihrem Namen neu an.",
-    existingPerson: "Vorhandene Person verknüpfen …",
-    newPerson: "Neue Person …",
     person: "Person",
     placeholder: "Person suchen …",
     refused: {

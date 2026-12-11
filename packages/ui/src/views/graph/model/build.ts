@@ -1,4 +1,4 @@
-import { displayName } from "@urahn/core";
+import { displayName, relationIn } from "@urahn/core";
 import type { FamilyChild, ParentRelation, TreeSnapshot } from "@urahn/core";
 
 import { lifespanOf, yearOfEvent } from "../../../lib/event-year";
@@ -74,7 +74,7 @@ const toPerson = (
   hiddenChildren: hiddenChildrenOf(snapshot, selection, personId),
   id: personNodeId(personId),
   isFocus: personId === options.focusId,
-  lifespan: lifespanOf(snapshot, personId),
+  lifespan: lifespanOf(snapshot, personId, options.locale ?? "de"),
   name: displayName(snapshot, personId),
   parentsOpened: openedByHand(options, "up", personId),
   personId,
@@ -98,8 +98,7 @@ const relationsOf = (
   }
   return partners.map((partner) => ({
     personId: partner.personId,
-    relation:
-      partner.slot === 1 ? link.relationToPartner1 : link.relationToPartner2,
+    relation: relationIn(link, partner.slot),
   }));
 };
 

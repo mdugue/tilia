@@ -25,8 +25,8 @@ export const citedRecordsOf = (
     .filter((id) => hasCitations(snapshot, "name", id)),
 });
 
-export const PANEL_IDS = ["media", "sources", "notes"] as const;
-export type PanelId = (typeof PANEL_IDS)[number];
+const PANEL_IDS = ["media", "sources", "notes"] as const;
+type PanelId = (typeof PANEL_IDS)[number];
 
 /** How many entries each panel of a person holds, for the tab labels. */
 export const panelCounts = (

@@ -4,6 +4,13 @@ import { useDeferredValue, useEffect, useMemo } from "react";
 import { openContextMenu } from "../../components/context-menu";
 import { SearchField } from "../../components/data-table/toolbar";
 import { VirtualList } from "../../components/data-table/virtual-list";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "../../components/empty";
 import { FilterBar, PresetBar } from "../../components/filters/filter-bar";
 import {
   updateRegisterFilter,
@@ -18,7 +25,6 @@ import {
   REGISTER_SLOT,
   registerMorph,
 } from "../../components/morph";
-import { EmptyState } from "../../components/page";
 import { recordMenuActions } from "../../components/record-actions";
 import { useLocale, useTranslation } from "../../i18n";
 import { foundRows } from "../../lib/search";
@@ -41,6 +47,10 @@ const SOURCE_HEIGHT = 52;
 const SOURCE_HEIGHT_MOBILE = 60;
 
 const itemKey = (item: SourceListItem): string => item.key;
+const sourceItemText = (item: SourceListItem): string =>
+  item.kind === "group"
+    ? (item.repository?.name ?? "")
+    : item.entry.source.title;
 
 const SourceRow = ({ entry }: { entry: SourceEntry }) => {
   const { t } = useTranslation("sources");
@@ -113,10 +123,8 @@ export const useVisibleSources = () => {
   const state = useRegisterFilter(SOURCES_REGISTER);
   const query = useDeferredValue(state.query);
   const search = useRegisterSearch(snapshot, query, buildSourceSearchIndex);
-  const found = useMemo(
-    () => foundRows(sourceEntries(snapshot), search),
-    [snapshot, search]
-  );
+  const entries = useMemo(() => sourceEntries(snapshot), [snapshot]);
+  const found = useMemo(() => foundRows(entries, search), [entries, search]);
   const fields = useMemo(
     () => sourceFilterFields(t, snapshot.repositories),
     [t, snapshot.repositories]
@@ -172,16 +180,23 @@ export const SourceList = ({
   return (
     <nav aria-label={t("title")} className="min-h-0 flex-1">
       {items.length === 0 ? (
-        <EmptyState
-          description={
-            canReset ? t("noMatch.description") : t("empty.description")
-          }
-          icon={<BookOpenIcon />}
-          title={canReset ? t("noMatch.title") : t("empty.title")}
-        />
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia>
+              <BookOpenIcon />
+            </EmptyMedia>
+            <EmptyTitle>
+              {canReset ? t("noMatch.title") : t("empty.title")}
+            </EmptyTitle>
+            <EmptyDescription>
+              {canReset ? t("noMatch.description") : t("empty.description")}
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       ) : (
         <SearchHighlight search={search}>
           <VirtualList
+            findText={sourceItemText}
             glideKey={glideKey}
             itemHeight={(item) =>
               item.kind === "group" ? GROUP_HEIGHT : sourceHeight

@@ -54,7 +54,6 @@ import { useCommand, useLiveCommands } from "../keys/commands";
 import { GO_COMMAND } from "../keys/go-keys";
 import { Keys } from "../keys/keys";
 import { runBackup } from "../lib/backup-action";
-import { lifespanOf } from "../lib/event-year";
 import { useLabels } from "../lib/labels";
 import { searchWords } from "../lib/search";
 import { stepWithKeys } from "../lib/undo-keys";
@@ -64,16 +63,12 @@ import type { VisitKind } from "../state/history";
 import { navigate } from "../state/router";
 import type { Route } from "../state/router";
 import { themePreference } from "../state/settings";
-import {
-  openNewPerson,
-  openPalette,
-  openExport,
-  openWelcome,
-  useUi,
-} from "../state/ui";
+import { openNewPerson, openPalette, useUi } from "../state/ui";
+import { openExport } from "./export-dialog";
 import { NAV_ITEMS } from "./nav";
 import { openProjects } from "./projects-dialog";
 import { openShortcutHelp } from "./shortcut-help";
+import { openWelcome } from "./welcome-dialog";
 
 interface Entry {
   value: string;
@@ -136,7 +131,7 @@ const useRecentEntries = (query: string): Entry[] => {
     return liveVisits(snapshot, visits, MAX_RECENT).map((visit) => ({
       detail:
         visit.kind === "person"
-          ? lifespanOf(snapshot, visit.id)
+          ? labels.lifespan(visit.id)
           : t(`recent.kind.${visit.kind}`),
       icon: VISIT_ICON[visit.kind],
       label: titleOf[visit.kind](visit.id),
@@ -176,7 +171,7 @@ const usePersonEntries = (query: string): Entry[] => {
       .filter((person) => words.every((word) => person.key.includes(word)))
       .slice(0, MAX_PERSONS)
       .map((person) => ({
-        detail: lifespanOf(snapshot, person.id),
+        detail: labels.lifespan(person.id),
         icon: UserIcon,
         label: labels.person(person.id, "surname-first"),
         run: () => {
@@ -184,7 +179,7 @@ const usePersonEntries = (query: string): Entry[] => {
         },
         value: `person:${person.id}`,
       }));
-  }, [index, query, snapshot, labels]);
+  }, [index, query, labels]);
 };
 
 /** Where a full-text hit should take the user. */
@@ -299,7 +294,7 @@ const useActionEntries = (): Entry[] => {
       icon: ArrowLeftRightIcon,
       label: t("palette.exportProject"),
       run: () => {
-        openExport();
+        afterClose = openExport;
       },
       command: "app.export",
       value: "action:transfer",
@@ -330,7 +325,7 @@ const useActionEntries = (): Entry[] => {
       keywords: t("palette.welcomeKeywords"),
       label: t("palette.welcome"),
       run: () => {
-        openWelcome();
+        afterClose = openWelcome;
       },
       value: "action:welcome",
     },

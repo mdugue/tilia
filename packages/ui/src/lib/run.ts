@@ -7,20 +7,29 @@ import { reportError } from "./error-reports";
 import { knownProblemOf, problemText } from "./problem";
 
 /**
- * Says that something the user asked for did not happen. A cause the app
- * knows gets its own words; anything else is not shown in its technical
- * text, which helps nobody, and goes to the console and into an error
- * report instead.
+ * The words for a failure whose cause the app knows (D-64). Anything else
+ * is not shown in its technical text, which helps nobody: it goes to the
+ * console and into an error report, and there are no words for it.
  */
-export const reportFailure = (error: unknown): void => {
+export const knownFailure = (
+  error: unknown
+): ReturnType<typeof problemText> | null => {
   const known = knownProblemOf(error);
   if (known) {
-    const { text, title } = problemText(known);
-    toast.error(title, { description: text });
-    return;
+    return problemText(known);
   }
   console.error(error);
-  reportError(error);
+  reportError(error, "action");
+  return null;
+};
+
+/** Says in a toast that something the user asked for did not happen. */
+export const reportFailure = (error: unknown): void => {
+  const known = knownFailure(error);
+  if (known) {
+    toast.error(known.title, { description: known.text });
+    return;
+  }
   toast.error(i18n.t("errors.generic"));
 };
 

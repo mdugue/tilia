@@ -200,7 +200,7 @@ export const breadcrumbData = (
 });
 
 /** The crumbs of an article: the guides, then the article itself. */
-const articleCrumbs = (
+export const articleCrumbs = (
   text: SiteText,
   locale: SiteLocale,
   title: string,

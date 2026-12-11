@@ -1,14 +1,16 @@
 import { BAND_STEP, birthYears, familyBand } from "@urahn/core";
 import type { BandGroup, FamilyBand } from "@urahn/core";
 import { useEffect, useMemo, useState } from "react";
+import type { MouseEvent } from "react";
 
+import { hashLinkOf } from "../../components/edit-guards";
 import { updateRegisterFilter } from "../../components/filters/store";
 import { DrillSource, markDrill } from "../../components/morph";
 import { useLocale, useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
-import { formatRoute, navigate } from "../../state/router";
+import { formatRoute } from "../../state/router";
 import { PERSONS_REGISTER } from "../persons/filters";
-import { showInTree } from "../tree/root";
+import { followTreeLink } from "../tree/root";
 import { clearPointedMark, usePointedMark } from "./point";
 
 /** The drawing's own units; the band is stretched to its box. */
@@ -97,21 +99,30 @@ const yearsUnder = (band: FamilyBand): number[] => {
 /** A name of the band as the place its register opens from. */
 const bandSlot = (group: BandGroup): string => `band:${group.key}`;
 
-/** Where the group leads: a line to its founder's tree, a name to the register. */
-const openGroup = (group: BandGroup): void => {
+const PERSONS_HREF = formatRoute({ view: "persons" });
+
+/**
+ * Where the group leads: a line to its founder's tree, a name to the
+ * register narrowed to it. A press that opens another tab is left alone.
+ */
+const followGroup = (
+  group: BandGroup,
+  event: MouseEvent<HTMLAnchorElement>
+) => {
   if (group.founderId) {
-    showInTree(group.founderId);
+    followTreeLink(event);
     return;
   }
-  const persons = formatRoute({ view: "persons" });
-  markDrill(bandSlot(group), persons, "surname");
+  if (!hashLinkOf(event.nativeEvent)) {
+    return;
+  }
+  markDrill(bandSlot(group), PERSONS_HREF, "surname");
   updateRegisterFilter(PERSONS_REGISTER, {
     filters: [
       { field: "surname", kind: "values", op: "is", values: [group.label] },
     ],
     query: "",
   });
-  navigate({ view: "persons" });
 };
 
 interface FamilyBandProps {
@@ -285,14 +296,13 @@ export const FamilyBandChart = ({
                   href={
                     group.founderId
                       ? formatRoute({ id: group.founderId, view: "tree" })
-                      : formatRoute({ view: "persons" })
+                      : PERSONS_HREF
                   }
                   onBlur={() => {
                     setHot(null);
                   }}
                   onClick={(event) => {
-                    event.preventDefault();
-                    openGroup(group);
+                    followGroup(group, event);
                   }}
                   onFocus={() => {
                     setHot(group.key);

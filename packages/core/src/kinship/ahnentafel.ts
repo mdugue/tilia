@@ -1,3 +1,4 @@
+import type { ParentRelation } from "../schema";
 import type {
   FamilyChild,
   FamilyPartner,
@@ -8,20 +9,35 @@ import type { ImplexGeneration } from "./types";
 /** 2^21 slots; deeper charts are clamped to keep the array bounded. */
 export const MAX_AHNENTAFEL_GENERATIONS = 20;
 
-const isBiologicalLink = (link: FamilyChild): boolean =>
-  link.relationToPartner1 === "biological" ||
-  link.relationToPartner2 === "biological";
+/** A birth link weighs most, an unknown one less, any other nothing. */
+const BIRTH_WEIGHT: Partial<Record<ParentRelation, number>> = {
+  biological: 2,
+  unknown: 1,
+};
+
+const biologicalCount = (link: FamilyChild): number =>
+  (BIRTH_WEIGHT[link.relationToPartner1] ?? 0) +
+  (BIRTH_WEIGHT[link.relationToPartner2] ?? 0);
 
 /**
- * The family a person's ancestors are taken from: the first child link with
- * a biological relation to at least one partner, else the first link.
+ * The family a person's ancestors are taken from: the first child link
+ * with the most biological relations, so a family the person grew up in
+ * as a step-child yields to the one they were born into.
  */
 const preferredFamilyId = (
   snapshot: TreeSnapshot,
   personId: string
 ): string | null => {
-  const links = snapshot.familiesByChild.get(personId) ?? [];
-  return (links.find(isBiologicalLink) ?? links[0])?.familyId ?? null;
+  let best: FamilyChild | undefined;
+  let bestCount = -1;
+  for (const link of snapshot.familiesByChild.get(personId) ?? []) {
+    const count = biologicalCount(link);
+    if (count > bestCount) {
+      best = link;
+      bestCount = count;
+    }
+  }
+  return best?.familyId ?? null;
 };
 
 interface ParentSlots {

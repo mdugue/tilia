@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { LOCALES } from "../../locale";
 import { fromCanonical } from "../canonical";
-import { formatDate } from "../format";
+import { formatDate, formatYears } from "../format";
 import { toJdn } from "../jdn";
 import { parseDate } from "../parse";
 import type { HistoricalDate } from "../types";
@@ -250,5 +250,35 @@ describe("formatDate", () => {
     expect(formatDate(date, "es", { style: "short" })).toBe("~12 feb 1743");
     expect(formatDate(date, "fr", { style: "short" })).toBe("~12 févr. 1743");
     expect(formatDate(date, "pt", { style: "short" })).toBe("~12 fev. 1743");
+  });
+});
+
+const years = (canonical: string, locale: (typeof LOCALES)[number] = "de") =>
+  formatYears(fromCanonical(canonical), locale);
+
+describe("formatYears", () => {
+  test("a date that names a year gives that year", () => {
+    expect(years("12 MAR 1743")).toBe("1743");
+    expect(years("ABT 1750")).toBe("1750");
+    expect(years("BET 1883 AND 1885")).toBe("1884");
+    expect(formatYears(null, "de")).toBe("");
+  });
+
+  test("a wide date gives its century, in every language", () => {
+    expect(LOCALES.map((locale) => years("BET 1800 AND 1899", locale))).toEqual(
+      ["19. Jh.", "19th c.", "s.\u00A0XIX", "XIXe\u00A0s.", "séc.\u00A0XIX"]
+    );
+    expect(LOCALES.map((locale) => years("BET 1790 AND 1820", locale))).toEqual(
+      [
+        "18./19. Jh.",
+        "18th/19th c.",
+        "s.\u00A0XVIII/XIX",
+        "XVIIIe/XIXe\u00A0s.",
+        "séc.\u00A0XVIII/XIX",
+      ]
+    );
+    expect(years("BET 1650 AND 1850")).toBe("17.–19. Jh.");
+    expect(years("BET 1900 AND 1999", "en")).toBe("20th c.");
+    expect(years("BET 2000 AND 2099", "en")).toBe("21st c.");
   });
 });

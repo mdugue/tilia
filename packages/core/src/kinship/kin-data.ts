@@ -18,7 +18,7 @@ import type {
 import { fromCanonical, fromJdn, toJdn } from "../dates";
 import type { DatePoint, DateQualifier, HistoricalDate } from "../dates";
 import type { FamilyType, ParentRelation, Sex } from "../schema";
-import { principalEvent } from "../snapshot/selectors";
+import { principalEvent, relationIn } from "../snapshot/selectors";
 import type { LifeEvent, TreeSnapshot } from "../snapshot/types";
 
 /*
@@ -202,10 +202,7 @@ const collectParentLinks = (
     }
     for (const child of children) {
       for (const partner of partners) {
-        const relation =
-          partner.slot === 1
-            ? child.relationToPartner1
-            : child.relationToPartner2;
+        const relation = relationIn(child, partner.slot);
         add(partner.personId, child.childId, PARENT_LINKS[relation]);
       }
     }

@@ -81,6 +81,11 @@ export default {
         "{{count}} people without a year of birth are not in the band.",
     },
     continue: "Pick up where you left off",
+    continueEmpty: {
+      title: "No profiles viewed yet",
+      description:
+        "The profiles you view will appear here, so you can get back to them quickly.",
+    },
     figures: {
       shuffle: "Show other figures",
       ancestors: {
@@ -134,17 +139,17 @@ export default {
       },
       lead: "Four steps, and the first three generations are together.",
       open: "To do:",
+      person: {
+        action: "Add",
+        text: "You or anyone in the family: the tree grows from there.",
+        title: "Add a first person",
+      },
       photo: {
         action: "Add a photo",
         text: "A portrait brings the tree to life.",
         title: "Add a photo",
       },
       progress: "{{done}} of {{total}} done",
-      self: {
-        action: "Add",
-        text: "Your family tree starts with you.",
-        title: "Add yourself",
-      },
       title: "First steps",
     },
     lineageDescendants_one: "{{count}} descendant",

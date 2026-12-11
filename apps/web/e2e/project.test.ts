@@ -13,6 +13,7 @@ import {
   combobox,
   dialog,
   escapeRegExp,
+  linkStarting,
   menuItem,
   pageTitle,
   question,
@@ -117,6 +118,20 @@ e2e("the project is renamed", async (app) => {
   await expect(button(page, t("shell:project.menu"))).toHaveText(
     "Lindner und Brandt"
   );
+});
+
+e2e("the overview offers only the profiles that were opened", async (app) => {
+  const before = region(await openOverview(app), t("shell:overview.continue"));
+  await expect(
+    before.getByText(t("shell:overview.continueEmpty.title"))
+  ).toBeVisible();
+  await expect(before.getByRole("link")).toHaveCount(0);
+
+  const sabine = "Sabine Wolf";
+  await openRoute(app, `/person/${app.demo.personId(sabine)}`, sabine);
+  const after = region(await openOverview(app), t("shell:overview.continue"));
+  await expect(linkStarting(after, sabine)).toBeVisible();
+  await expect(after.getByRole("link")).toHaveCount(1);
 });
 
 e2e("the home person is changed in the settings", async (app) => {
@@ -253,7 +268,7 @@ e2e(
     await expect(stepsDone(page, 0)).toBeVisible();
     await button(
       region(page, t("shell:overview.firstSteps.title")),
-      t("shell:overview.firstSteps.self.action")
+      t("shell:overview.firstSteps.person.action")
     ).click();
     await expect(pageTitle(page, t("persons:edit.newTitle"))).toBeVisible();
     await textbox(page, t("persons:name.given")).fill("Lena");
@@ -262,6 +277,14 @@ e2e(
 
     await openOverview(app);
     await expect(stepsDone(page, 1)).toBeVisible();
+    // Lena is not the home person; the next steps work from her all the same.
+    await button(
+      region(page, t("shell:overview.firstSteps.title")),
+      t("shell:overview.firstSteps.ancestors.action")
+    ).click();
+    await expect(pageTitle(page, t("shell:tree.editTitle"))).toBeVisible();
+
+    await openOverview(app);
     await button(page, t("shell:overview.firstSteps.hide")).click();
     await expect(personCount(page, 1)).toBeVisible();
     await expect(

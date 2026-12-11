@@ -7,12 +7,14 @@ import {
   dialog,
   byRole,
   byRoleStarting,
+  combobox,
   linkStarting,
   pageTitle,
   region,
   textbox,
 } from "./harness/query";
 import {
+  choose,
   openEditPage,
   openRoute,
   pickPerson,
@@ -146,6 +148,25 @@ e2e(
     await expect(mode("fan")).toBeVisible();
   }
 );
+
+e2e("a link to a fan chart shows the generations it names", async (app) => {
+  const page = await openRoute(
+    app,
+    `/tree/fan/${app.demo.personId("Sabine Wolf")}?generations=7`,
+    t("shell:nav.tree")
+  );
+  await button(page, t("graph:toolbar.options")).click();
+  const generations = combobox(page, t("fan:generations.label"));
+  await expect(generations).toHaveText(
+    t("fan:generations.option", { count: 7 })
+  );
+  // Another choice goes into the address, so a link shows it as well.
+  await choose(generations, t("fan:generations.option", { count: 4 }));
+  await expect(generations).toHaveText(
+    t("fan:generations.option", { count: 4 })
+  );
+  await expect(page).toHaveURL(/[?&]generations=4(?:&|$)/u);
+});
 
 e2e(
   "the check offers only the views that find something",
@@ -303,4 +324,21 @@ e2e("a name on the figures page shows its bearers", async (app) => {
       )
       .first()
   ).toBeVisible();
+});
+
+e2e("find in page reaches persons the register has not drawn", async (app) => {
+  const page = await openRoute(app, "/persons", t("shell:nav.persons"));
+  // A person far down the register stands in for the browser's find in
+  // page, though no row of theirs is drawn yet.
+  const standIn = page
+    .locator('[hidden="until-found"]:not(:has([hidden]))')
+    .last();
+  const name = (await standIn.textContent()) ?? "";
+  expect(name).not.toBe("");
+  const row = page.getByRole("row").filter({ hasText: name });
+  await expect(row).toHaveCount(0);
+  // What the browser does when its find bar matches that text.
+  await standIn.dispatchEvent("beforematch");
+  await expect(row).toBeInViewport();
+  await expect(row).toHaveAttribute("data-found", "");
 });

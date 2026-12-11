@@ -4,12 +4,10 @@ import type { MediaServices } from "@urahn/core";
 
 import { i18n } from "../../i18n";
 import { startLongWork } from "../../lib/long-work";
+import { knownFailure } from "../../lib/run";
 import { refresh } from "../../state/app";
 
 const PERCENT = 100;
-
-const messageOf = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error);
 
 const percentOf = (fraction: number): number =>
   Math.round(Math.min(Math.max(fraction, 0), 1) * PERCENT);
@@ -51,7 +49,7 @@ export const createPlaybackCopiesInBackground = async (
   } catch (error) {
     longWork.end();
     toast.update(id, {
-      description: messageOf(error),
+      description: knownFailure(error)?.text,
       title: i18n.t("media:playback.failed"),
       type: "error",
     });

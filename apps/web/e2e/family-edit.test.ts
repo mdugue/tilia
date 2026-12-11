@@ -194,11 +194,36 @@ e2e("a family event is removed, or kept after all", async (app) => {
   await expect(page.getByText("17. Mai 1785")).toHaveCount(0);
 });
 
-e2e("children are reordered", async (app) => {
+e2e("children are reordered with the keyboard", async (app) => {
   const page = await openEdit(app);
   const rows = children(page).getByRole("listitem");
   await expect(rows).toContainText([AUGUST, FRIEDERIKE]);
-  await button(page, t("families:detail.moveDown", { name: AUGUST })).click();
+  await button(page, t("families:detail.move", { name: AUGUST })).focus();
+  await page.keyboard.press("Space");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Space");
+  await expect(rows).toContainText([FRIEDERIKE, AUGUST]);
+  await saveRecord(page, FAMILY);
+
+  await app.reopen();
+  await expect(rows).toContainText([FRIEDERIKE, AUGUST]);
+});
+
+e2e("a child is dragged to another place", async (app) => {
+  const page = await openEdit(app);
+  const rows = children(page).getByRole("listitem");
+  const grip = await button(
+    page,
+    t("families:detail.move", { name: FRIEDERIKE })
+  ).boundingBox();
+  const first = await rows.first().boundingBox();
+  if (!(grip && first)) {
+    throw new Error("The children are not laid out");
+  }
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(grip.x + grip.width / 2, first.y + 2, { steps: 8 });
+  await page.mouse.up();
   await expect(rows).toContainText([FRIEDERIKE, AUGUST]);
   await saveRecord(page, FAMILY);
 

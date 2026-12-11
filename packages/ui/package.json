@@ -10,6 +10,7 @@
     "./i18n": "./src/i18n/index.ts",
     "./licenses": "./scripts/licenses.ts",
     "./outdated": "./scripts/outdated.ts",
+    "./storage-keys": "./src/state/storage-keys.ts",
     "./styles.css": "./src/styles.css",
     "./error-reports": "./scripts/error-reports.ts"
   },

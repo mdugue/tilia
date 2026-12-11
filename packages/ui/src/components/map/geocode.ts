@@ -1,3 +1,5 @@
+import { isRecord } from "../../lib/stored";
+
 export interface GeocodeHit {
   label: string;
   lat: number;
@@ -6,9 +8,6 @@ export interface GeocodeHit {
 
 const ENDPOINT = "https://nominatim.openstreetmap.org/search";
 const LIMIT = 5;
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null;
 
 /** Reads Nominatim's answer defensively; anything unexpected is dropped. */
 export const parseGeocodeHits = (payload: unknown): GeocodeHit[] => {

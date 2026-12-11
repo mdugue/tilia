@@ -3,9 +3,14 @@ import {
   defaultStackParser,
   makeFetchTransport,
 } from "@sentry/browser";
+import type { EventHint } from "@sentry/browser";
 
-import { safeErrorEvent } from "./error-report-event";
-import type { ReportContext } from "./error-report-event";
+import { isReportSource, safeErrorEvent } from "./error-report-event";
+import type {
+  ReportContext,
+  ReportOrigin,
+  ReportSource,
+} from "./error-report-event";
 
 /*
  * The one file that imports the Sentry client at runtime, and only these
@@ -22,6 +27,32 @@ interface ReportClientOptions {
   switchedOn: () => boolean;
 }
 
+/** What `error-reports.ts` hands to `captureException` beside the error. */
+export interface ReportHint extends EventHint {
+  data: { source: ReportSource };
+  /**
+   * Made where the error was reported, for its place in the program; not
+   * made by a listener on the window, whose place says nothing.
+   */
+  syntheticException?: Error;
+}
+
+const sourceOf = (hint: EventHint): ReportSource => {
+  const data: unknown = hint.data;
+  if (typeof data === "object" && data !== null && "source" in data) {
+    const { source } = data;
+    if (isReportSource(source)) {
+      return source;
+    }
+  }
+  return "uncaught";
+};
+
+const originOf = (hint: EventHint): ReportOrigin => ({
+  reportedAt: () => defaultStackParser(hint.syntheticException?.stack ?? ""),
+  source: sourceOf(hint),
+});
+
 /**
  * A client without integrations: nothing listens to clicks, requests, the
  * console or the address of the page.
@@ -34,8 +65,8 @@ export const createReportClient = ({
 }: ReportClientOptions): BrowserClient => {
   const client = new BrowserClient({
     beforeBreadcrumb: () => null,
-    beforeSend: (event) =>
-      switchedOn() ? safeErrorEvent(event, context()) : null,
+    beforeSend: (event, hint) =>
+      switchedOn() ? safeErrorEvent(event, context(), originOf(hint)) : null,
     // The client collects a good deal unless told otherwise, the sender's
     // IP address among it. All of it is off; `safeErrorEvent` then builds
     // the report anew, so neither of the two is relied on alone.

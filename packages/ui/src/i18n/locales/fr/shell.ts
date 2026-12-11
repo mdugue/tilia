@@ -81,6 +81,11 @@ export default {
         "{{count}} personnes sans année de naissance ne figurent pas dans la bande.",
     },
     continue: "Reprendre là où vous en étiez",
+    continueEmpty: {
+      title: "Aucun profil consulté pour l’instant",
+      description:
+        "Les profils que vous consultez apparaîtront ici, pour y revenir rapidement.",
+    },
     figures: {
       shuffle: "Afficher d’autres chiffres",
       ancestors: {
@@ -134,17 +139,17 @@ export default {
       },
       lead: "Quatre étapes, et les trois premières générations sont réunies.",
       open: "À faire\u00A0:",
+      person: {
+        action: "Ajouter",
+        text: "Vous ou n’importe qui de la famille\u00A0: l’arbre grandit à partir de là.",
+        title: "Ajouter une première personne",
+      },
       photo: {
         action: "Ajouter une photo",
         text: "Un portrait donne tout de suite vie à l’arbre.",
         title: "Ajouter une photo",
       },
       progress: "{{done}} sur {{total}} faites",
-      self: {
-        action: "Ajouter",
-        text: "Votre arbre commence par vous.",
-        title: "Vous ajouter",
-      },
       title: "Premiers pas",
     },
     lineageDescendants_one: "{{count}} descendant",

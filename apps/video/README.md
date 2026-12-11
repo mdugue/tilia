@@ -2,9 +2,9 @@
 
 Short tutorial videos of Urahn, made from code so a changed interface means a new render, not a new shoot.
 
-Each video is made in English first; German can stand beside it (`src/parts/lang.ts`). Every command takes `--video <id>` for the tutorial (the first one without it) and `--lang de` for German.
+Each video is made in English first and then in the other languages of the app: German, Spanish, French and Brazilian Portuguese (`src/parts/lang.ts`); every language is recorded on its own, so the app, the captions and the voice agree. Every command takes `--video <id>` for the tutorial (the first one without it) and `--lang de|es|fr|pt` for another language. Kokoro speaks English, Spanish, French and Portuguese, not German.
 
-Each video has two halves:
+Each video has three parts:
 
 1. **Recording** (`scripts/record.ts`, the steps of each tutorial in `scripts/steps/<video>.ts`): Playwright opens the production build of the web app in a fresh Chromium in the video's language, either empty or with the demo family already open (served as a project the app's e2e hook imports), and clicks through the steps, finding buttons by their i18n key. It writes the recording to `public/recordings/<video>.<lang>.mp4` (not committed) and, next to the video's code, `src/<video>/marks.<lang>.json`: when each step happened and where on the page. The page is laid out at 1280 × 720 and recorded twice as sharp, so the video can zoom in.
 2. **Opening shot** (`scripts/opener.ts`): a still of the drawing the tutorial is about (a tree, the fan chart, a kinship path), dark, laid out at 2560 × 1440 and taken three times as sharp, with a blurred copy, in `public/openers/` (not committed). Under the title the camera glides low over it in a steep perspective (`src/parts/opener.tsx`); the `tutorial-videos` skill has the rules.
@@ -16,8 +16,9 @@ Only the demo family appears; no real data goes into a recording.
 
 ## Voice, music and subtitles
 
-- **Voice**: one file per spoken line in `public/voice/<video>/<lang>/<line>.wav` (not committed). `bun run voice` makes them on this computer, with no service involved:
-  - [Kokoro](https://github.com/thewh1teagle/kokoro-onnx) (English, open weights under Apache 2.0, the most natural): download `kokoro-v1.0.onnx` and `voices-v1.0.bin` from its release "model-files-v1.0" into a folder and set `KOKORO_DIR` to it; needs [uv](https://docs.astral.sh/uv/). `KOKORO_VOICE` picks the voice (default `af_heart`), `KOKORO_SPEED` the pace. "Urahn" is left to its own reading; `URAHN_IPA` tries another one (IPA).
+- **Voice**: one file per spoken line in `public/voice/<video>/<lang>/<line>.wav` (not committed). `bun run voice` makes them on this computer. A speech service would be fine too: the rule that nothing goes to a service covers family data while the app runs, not the making of videos (Manuel, 2026-12-06), and the scripts only hold the demo family anyway.
+  - [Azure Speech](https://learn.microsoft.com/azure/ai-services/speech-service/) for German, Spanish, French and Brazilian Portuguese: set `AZURE_SPEECH_KEY` and `AZURE_SPEECH_REGION` (the endpoint is built from the region). The voices per language are in `AZURE` in `scripts/voice.ts` (`AZURE_VOICE` tries another). An HD voice gets the text as it is; a standard one gets English program names marked as English and "Urahn" as a phoneme. A line longer than its slot is said up to 25 % faster; one that still does not fit is named and wants shorter words. An HD voice reads a little differently on every run.
+  - [Kokoro](https://github.com/thewh1teagle/kokoro-onnx) (English, and Spanish, French, Brazilian Portuguese without Azure; no German; open weights under Apache 2.0, the most natural): download `kokoro-v1.0.onnx` and `voices-v1.0.bin` from its release "model-files-v1.0" into a folder and set `KOKORO_DIR` to it; needs [uv](https://docs.astral.sh/uv/). `KOKORO_VOICE` picks the voice (default `af_heart`), `KOKORO_SPEED` the pace. "Urahn" is left to its own reading; `URAHN_IPA` tries another one (IPA).
   - [Piper](https://github.com/rhasspy/piper) with `PIPER_MODEL`, for German for example the voice Thorsten (CC0).
   - macOS `say` otherwise (`SAY_VOICE`; a Premium voice from the system settings sounds far better, but Apple's terms for published videos are unclear).
 
@@ -53,4 +54,4 @@ The recording needs the Chromium of Playwright 1.65 (`bunx playwright install ch
 
 ## Licence
 
-Remotion is free for individuals and companies of up to three people; above that it needs a company licence (`remotion-license` skill).
+Remotion is free for individuals and companies of up to three people; above that it needs a company licence (see "Remotion License" in the `remotion-best-practices` skill).

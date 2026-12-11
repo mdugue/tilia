@@ -16,10 +16,11 @@ import type {
   AtlasLabel,
 } from "../../components/map/atlas-canvas";
 import { useMapReason, useMapScheme } from "../../components/map/map-frame";
-import { EmptyState, Page } from "../../components/page";
+import { Page } from "../../components/page";
 import { PersonChip } from "../../components/person-chip";
 import { useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
+import { EmptyState } from "../empty-state";
 import { ActivityStrip } from "./activity";
 import {
   activityOf,

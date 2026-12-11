@@ -2,7 +2,7 @@ import { FilterSelect } from "../../components/data-table/toolbar";
 import { TermHint } from "../../components/term-hint";
 import { useTranslation } from "../../i18n";
 import { ImplexLegend } from "./implex-legend";
-import { generationRange, useFanSettings } from "./settings";
+import { generationRange, setGenerations } from "./settings";
 import type { ChartMode } from "./settings";
 import type { useChart } from "./use-chart";
 
@@ -31,7 +31,7 @@ export const ChartOptions = ({
       <FilterSelect
         label={t("generations.label")}
         onChange={(value) => {
-          useFanSettings.setState({ generations: Number(value) });
+          setGenerations(Number(value));
         }}
         options={options}
         value={String(generations)}

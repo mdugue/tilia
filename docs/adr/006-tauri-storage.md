@@ -1,4 +1,4 @@
-# ADR 004 — Tauri storage: own SQLite commands instead of `tauri-plugin-sql`
+# ADR 006 — Tauri storage: own SQLite commands instead of `tauri-plugin-sql`
 
 **Context.** `DatabaseAdapter.batch` must be atomic on one connection. Reading `tauri-plugin-sql` 2.6.0 / `sqlx-sqlite` 0.8.6 showed: every `execute` takes any pooled connection; one `execute("BEGIN; …; COMMIT")` does bind parameters sequentially across statements (`ExecuteIter.args_used`), but a failure mid-string leaves `BEGIN` open on a connection that goes back to the pool (rollback exists only for sqlx's own `Transaction`), and a follow-up `ROLLBACK` may reach another connection. The plugin also binds every number as `f64`.
 

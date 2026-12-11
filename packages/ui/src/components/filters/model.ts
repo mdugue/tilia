@@ -1,6 +1,7 @@
 import { normalizeName } from "@urahn/core";
 
 import { searchWords } from "../../lib/search";
+import { isRecord } from "../../lib/stored";
 
 /**
  * Filter model of the registers (D-31): a register declares its filterable
@@ -398,9 +399,6 @@ export const activePresetId = (
   filters: readonly ActiveFilter[]
 ): string | null =>
   presets.find((preset) => sameFilters(preset.filters, filters))?.id ?? null;
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null;
 
 const isBound = (value: unknown): value is number | null =>
   value === null || (typeof value === "number" && Number.isFinite(value));

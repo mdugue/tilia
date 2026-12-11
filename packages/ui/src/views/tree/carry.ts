@@ -3,7 +3,7 @@ import type { RefObject } from "react";
 
 import { prefersReducedMotion } from "../../components/canvas/canvas";
 import { PERSON_ATTRIBUTE } from "../../components/person-card";
-import { currentRoute } from "../../state/router";
+import { currentRoute, treeModeOf } from "../../state/router";
 import type { TreeMode } from "../../state/router";
 import { appearing, glide, MOTION_LIMIT } from "./glide";
 import type { Point } from "./glide";
@@ -59,10 +59,7 @@ const remember = (root: Element, to: TreeMode): void => {
 };
 
 /** The variant the address names; `null` away from the tree. */
-const variantNow = (): TreeMode | null => {
-  const route = currentRoute();
-  return route.view === "tree" ? (route.mode ?? "graph") : null;
-};
+const variantNow = (): TreeMode | null => treeModeOf(currentRoute());
 
 /**
  * Where the persons stood in the variant that was just left for this

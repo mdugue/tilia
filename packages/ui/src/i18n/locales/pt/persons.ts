@@ -155,7 +155,6 @@ export default {
     },
   },
   eventEditor: {
-    cancelNewPlace: "Escolher um lugar existente",
     cause: {
       death: "Causa da morte",
       generic: "Motivo",
@@ -170,10 +169,6 @@ export default {
       rites: "Religião e ritos",
       union: "União",
     },
-    newPlace: "Novo lugar",
-    newPlaceHint: "O lugar é salvo junto com o evento.",
-    newPlaceName: "Nome do lugar",
-    newPlaceParent: "Fica em",
     participants: {
       detailPlaceholder: "p.\u00A0ex. testemunha do noivo",
       detailPlaceholderAny: "Detalhe (opcional)",
@@ -216,6 +211,12 @@ export default {
     stepParents: "Padrastos",
     stepSiblings: "Irmãos por afinidade",
     stepVia: "por {{name}}",
+    stepByMarriage: "por casamento {{date}}",
+    stepByMarriageAdult: "por casamento {{date}}, já com {{age}}",
+    stepRaised: "cresceu nesta família",
+    stepOf: "enteado de {{name}}",
+    raise: "Cresceu nesta família",
+    raiseLabel: "{{name}} cresceu nesta família",
     title: "Família",
     unknownPartner: "Cônjuge desconhecido",
   },
@@ -234,6 +235,8 @@ export default {
     homeSetHint: "Só muda o ponto de vista, não os dados.",
     isHome: "É a pessoa principal",
     noVitals: "Ainda sem dados vitais.",
+    numberShort: "Nº",
+    numbers: "Números",
     setHome: "Usar como pessoa principal",
   },
   name: {
@@ -351,7 +354,7 @@ export default {
     sourceCount_one: "{{count}} citação",
     sourceCount_other: "{{count}} citações",
     title: "Linha do tempo",
-    undated: "Sem data",
+    undated: "Sem data exata",
     with: "com",
   },
 } as const;

@@ -11,6 +11,7 @@ export default {
     more: "Mais ações",
     edit: "Editar",
     open: "Abrir",
+    options: "Opções",
     view: "Ver",
     remove: "Remover",
     save: "Salvar",
@@ -72,6 +73,10 @@ export default {
     "library-denied": {
       text: "É lá que o Urahn cria os projetos novos. Permita o acesso nos ajustes do seu computador ou crie o projeto como pasta em outro local.",
       title: "O Urahn não tem acesso a “Documentos”",
+    },
+    "media-missing": {
+      text: "Importe-o em “Mídias” ou solte-o lá: o Urahn o reconhece pelo nome do arquivo.",
+      title: "O arquivo original não está no projeto",
     },
     "not-allowed": {
       text: "Sem a sua permissão, o projeto não pode ser aberto. Tente de novo e permita o acesso quando o navegador pedir.",
@@ -142,6 +147,13 @@ export default {
     placeholder: "Sobrenome, nome ou nome usual…",
     soundsAlike: "Grafia parecida",
     suggested: "Sugestão",
+  },
+  sortable: {
+    cancel: "{{name}} voltou ao lugar.",
+    drop: "{{name}} solto, posição {{position}} de {{total}}.",
+    grab: "{{name}} pego, posição {{position}} de {{total}}.",
+    hint: "Espaço pega, as setas movem, Espaço solta, Esc cancela.",
+    move: "{{name}}, posição {{position}} de {{total}}.",
   },
   unknown: "Desconhecido",
   unnamed: "Sem nome",

@@ -3,6 +3,7 @@ import { lineagesOf, originalMedia } from "@urahn/core";
 import type { Lineage } from "@urahn/core";
 import {
   FileUpIcon,
+  HistoryIcon,
   NetworkIcon,
   TreeDeciduousIcon,
   UserPlusIcon,
@@ -10,7 +11,15 @@ import {
 import { useMemo } from "react";
 
 import { BackupStrip } from "../../components/backup-card";
-import { EmptyState, Page, Section } from "../../components/page";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "../../components/empty";
+import { Page, Section } from "../../components/page";
 import { PersonChip } from "../../components/person-chip";
 import { useLocale, useTranslation } from "../../i18n";
 import { KeyTip } from "../../keys/key-tip";
@@ -33,7 +42,7 @@ import { homeIdOf } from "./figure-list";
 import { Figures } from "./figures";
 import { Upcoming } from "./upcoming";
 
-/** People offered to go on with: visited last, else changed last. */
+/** How many persons the block "Weiter, wo du warst" offers. */
 const CONTINUE_COUNT = 6;
 const CONTINUE_SLOT = "overview-continue";
 const LINEAGE_SLOT = "overview-lineages";
@@ -131,22 +140,19 @@ const Lineages = ({ lineages }: { lineages: readonly Lineage[] }) => {
   );
 };
 
-/** Who to go on with: the persons visited last, else those changed last. */
+/**
+ * Who to go on with: the persons whose profile was opened last. A
+ * project nobody has looked around in yet has none; the block then says
+ * so instead of filling itself with persons nobody chose.
+ */
 const useContinue = (): string[] => {
   const snapshot = useSnapshot();
   const visits = useHistory((state) => state.visits);
-  const visited = liveVisits(
+  return liveVisits(
     snapshot,
     visits.filter((visit) => visit.kind === "person"),
     CONTINUE_COUNT
   ).map((visit) => visit.id);
-  if (visited.length > 0) {
-    return visited;
-  }
-  return [...snapshot.persons.values()]
-    .toSorted((a, b) => b.updatedAt - a.updatedAt)
-    .slice(0, CONTINUE_COUNT)
-    .map((person) => person.id);
 };
 
 export const OverviewView = () => {
@@ -186,32 +192,34 @@ export const OverviewView = () => {
   if (snapshot.persons.size === 0) {
     return (
       <Page title={t("nav.overview")}>
-        <EmptyState
-          action={
-            <div className="flex flex-wrap justify-center gap-2">
-              <Button
-                data-variant="solid"
-                onClick={() => {
-                  openNewPerson();
-                }}
-              >
-                <UserPlusIcon aria-hidden="true" />
-                {t("overview.quickAdd")}
-              </Button>
-              <Button
-                onClick={async () => {
-                  await run(pickAndImport);
-                }}
-              >
-                <FileUpIcon aria-hidden="true" />
-                {t("start:import.action")}
-              </Button>
-            </div>
-          }
-          description={t("overview.noPersonsHint")}
-          icon={<TreeDeciduousIcon />}
-          title={t("overview.noPersons")}
-        />
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia>
+              <TreeDeciduousIcon />
+            </EmptyMedia>
+            <EmptyTitle>{t("overview.noPersons")}</EmptyTitle>
+            <EmptyDescription>{t("overview.noPersonsHint")}</EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button
+              data-variant="solid"
+              onClick={() => {
+                openNewPerson();
+              }}
+            >
+              <UserPlusIcon aria-hidden="true" />
+              {t("overview.quickAdd")}
+            </Button>
+            <Button
+              onClick={async () => {
+                await run(pickAndImport);
+              }}
+            >
+              <FileUpIcon aria-hidden="true" />
+              {t("start:import.action")}
+            </Button>
+          </EmptyContent>
+        </Empty>
       </Page>
     );
   }
@@ -266,18 +274,32 @@ export const OverviewView = () => {
         <Figures homeId={homeId} />
         <OnThisDay />
         <Section title={t("overview.continue")}>
-          <ul className="grid grid-cols-1 gap-x-6 sm:grid-cols-3">
-            {people.map((id) => (
-              <li className="flex min-w-0" key={id}>
-                <PersonChip
-                  className="-mx-2 py-1.5"
-                  lifespan={false}
-                  morphSlot={CONTINUE_SLOT}
-                  personId={id}
-                />
-              </li>
-            ))}
-          </ul>
+          {people.length > 0 ? (
+            <ul className="grid grid-cols-1 gap-x-6 sm:grid-cols-3">
+              {people.map((id) => (
+                <li className="flex min-w-0" key={id}>
+                  <PersonChip
+                    className="-mx-2 py-1.5"
+                    lifespan={false}
+                    morphSlot={CONTINUE_SLOT}
+                    personId={id}
+                  />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <Empty size="section">
+              <EmptyHeader>
+                <EmptyMedia>
+                  <HistoryIcon />
+                </EmptyMedia>
+                <EmptyTitle>{t("overview.continueEmpty.title")}</EmptyTitle>
+                <EmptyDescription>
+                  {t("overview.continueEmpty.description")}
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          )}
         </Section>
         {lineages.length > 0 ? (
           <Section title={t("overview.lineages")}>

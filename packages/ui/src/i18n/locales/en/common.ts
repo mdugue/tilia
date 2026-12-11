@@ -12,6 +12,7 @@ export default {
     more: "More actions",
     edit: "Edit",
     open: "Open",
+    options: "Options",
     view: "View",
     remove: "Remove",
     save: "Save",
@@ -72,6 +73,10 @@ export default {
     "library-denied": {
       text: "That’s where Urahn creates new projects. Allow access in your computer’s settings, or create the project as a folder somewhere else.",
       title: "Urahn isn’t allowed to use “Documents”",
+    },
+    "media-missing": {
+      text: "Import it under “Media” or drop it there: Urahn recognises it by its file name.",
+      title: "The original file is missing from the project",
     },
     "not-allowed": {
       text: "The project can’t be opened without your permission. Try again and allow access when the browser asks.",
@@ -138,6 +143,13 @@ export default {
     placeholder: "Surname, given name or call name…",
     soundsAlike: "Similar spelling",
     suggested: "Suggestion",
+  },
+  sortable: {
+    cancel: "{{name}} put back.",
+    drop: "{{name}} dropped, position {{position}} of {{total}}.",
+    grab: "{{name}} picked up, position {{position}} of {{total}}.",
+    hint: "Space picks up, arrow keys move, Space drops, Escape cancels.",
+    move: "{{name}}, position {{position}} of {{total}}.",
   },
   unknown: "Unknown",
   unnamed: "Unnamed",

@@ -1,4 +1,9 @@
-import { hasMediaFile, readMedia, TRANSCRIPTION_STATUSES } from "@urahn/core";
+import {
+  hasMediaFile,
+  KnownProblemError,
+  readMedia,
+  TRANSCRIPTION_STATUSES,
+} from "@urahn/core";
 import type { MediaItem } from "@urahn/core";
 import { DownloadIcon, ScanTextIcon } from "lucide-react";
 
@@ -40,7 +45,7 @@ import {
   kindOfItem,
   shortHash,
 } from "./logic";
-import { useMediaDraft } from "./media-form";
+import { useMediaDraft } from "./media-draft";
 import { MediaLinks } from "./media-links";
 import { Preview } from "./preview";
 import { mediaTitleOf } from "./thumb";
@@ -115,7 +120,7 @@ export const MediaRecord = ({ item, editing }: MediaRecordProps) => {
     await run(async () => {
       const file = await readMedia(services, item.id);
       if (!file) {
-        throw new Error(t("preview.missing"));
+        throw new KnownProblemError("media-missing");
       }
       await platform.files.saveFile({
         ...file,

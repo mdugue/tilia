@@ -40,5 +40,12 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   90: "Große Stammbäume mit Tausenden Personen öffnen in etwa der halben Zeit, und Speichern geht dort schneller",
   93: "Die Seite „Zahlen“ ist ruhiger und führt mit einem Klick zu den gezählten Personen, zeigt Geburtsorte, Frauen und Männer und wie vollständig der Stammbaum ist, und das Zeitband bleibt beim Scrollen sichtbar",
   94: "Die Anleitungsvideos laufen in deiner Sprache: in der App auf Deutsch, Englisch, Spanisch, Französisch und Portugiesisch, auf der deutschen Website auf Deutsch",
+  96: "Ein Stiefkind sagt, seit wann: „durch Heirat 1925, damals schon 47 J.“, und wer in der neuen Familie aufgewachsen ist, lässt sich beim Bearbeiten mit einem Klick so eintragen",
   97: "Alle Seiten sehen gleich aus und bewegen sich gleich: Löschen liegt immer im Menü „…“, Fächer und Ahnentafel stellen ihre Generationen unter „Ansicht“ ein, Quellen lassen sich filtern wie Personen, die Einstellungen sind ruhiger, statt Grün hebt ein ruhiges Graphit hervor, und wer eine Zahl anklickt oder eine Liste filtert, sieht, wohin die Einträge gehen",
+  98: "Ein Tippen auf eine Person lässt auf Handy und Tablet keine Vorschau mehr aufblitzen",
+  99: "Die Suche des Browsers (Strg/Cmd+F) findet in Personen, Familien, Orten, Quellen und Medien jeden Eintrag, auch in großen Stammbäumen, die Kinder einer Familie lassen sich per Ziehen ordnen, und Bilder lassen sich in die Medien einfügen",
+  100: "„Weiter, wo du warst“ zeigt nur Profile, die du dir wirklich angesehen hast, und sagt in einem neuen Projekt, was dort einmal stehen wird",
+  104: "Vorfahren, die nur mit ihrem Jahrhundert bekannt sind, stehen als „19. Jh.“ statt mit einem erfundenen Jahr da, eine GEDCOM-Datei mit Bildern bringt Porträts mit, und Nummern aus einem Familienbuch stehen im Profil und lassen sich suchen",
+  105: "Ein Bildausschnitt wird mit der Medienseite gespeichert und lässt sich mit Cmd/Strg+Z zurücknehmen. Die ersten Schritte beginnen mit irgendeiner Person aus der Familie, Fächer und Ahnentafel lassen sich ganz mit den Pfeiltasten durchgehen, und ein Link auf einen Fächer behält die gewählten Generationen",
+  107: "Der Importbericht zählt Adoptionen nicht mehr als unbekannte Einträge",
 };

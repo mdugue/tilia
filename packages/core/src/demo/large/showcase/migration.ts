@@ -93,7 +93,7 @@ export const migration: ShowcaseModule = {
         "Johann Heinrich Müller emigrates in 1856 as a widower, becomes John Henry Miller (name type „immigrant“), serves in the Civil War, is naturalised and founds a second family in Wisconsin. Emigration, immigration, three censuses and a passenger list with transcription.",
       id: "emigrant-name-change",
       kinship: [{ from: "heinrichMue2", term: "Halbbruder", to: "williamMi" }],
-      lookAt: "Person Johann Heinrich Müller → Namen, Zeitleiste, Karte",
+      lookAt: "Person Johann Heinrich Müller → Namen, Lebenslauf, Lebensorte",
       persons: [
         "heinrichMue",
         "sophiaPe",
@@ -115,9 +115,9 @@ export const migration: ShowcaseModule = {
     {
       demonstrates:
         "Last seen with the army in 1812; no death is recorded and it is unknown whether he was alive later (isLiving = unknown).",
-      expected: "Hinweis probably_dead_no_death.",
+      expected: "Anregung probably_dead_no_death.",
       id: "lost-person",
-      lookAt: "Person Carl Gottlob Seifert → Ereignisse, Plausibilität",
+      lookAt: "Person Carl Gottlob Seifert → Lebenslauf, Prüfung",
       persons: ["sf05"],
       sanity: [{ code: "probably_dead_no_death", persons: ["sf05"] }],
       title: "Lost person without a death",
@@ -135,7 +135,7 @@ export const migration: ShowcaseModule = {
       demonstrates:
         "A negated emigration: family lore says he went to America, the registers prove that he never left.",
       id: "negated-emigration",
-      lookAt: "Person Heinrich Müller (1846) → Ereignisse",
+      lookAt: "Person Heinrich Müller (1846) → Lebenslauf",
       persons: ["heinrichMue2"],
       title: "Negated event: did not emigrate",
     },

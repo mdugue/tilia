@@ -4,12 +4,13 @@ import { BookHeartIcon, PencilLineIcon, PrinterIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { OptionSelect } from "../../components/editors/form-parts";
-import { ActionLabel, EmptyState, Page } from "../../components/page";
+import { ActionLabel, Page } from "../../components/page";
 import { RootPersonButton } from "../../components/person-picker/root-button";
 import { PrintSheet, printNow } from "../../components/print";
 import { useLocale, useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
 import { navigate, useRoute } from "../../state/router";
+import { EmptyState } from "../empty-state";
 import { setBookStyle, useBookText } from "./adjust";
 import { BookPages } from "./pages";
 import type { BookFont } from "./pages";

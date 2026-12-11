@@ -8,8 +8,7 @@ export default {
         "Os eventos da família também serão excluídos. As pessoas são mantidas.",
       title: "Excluir esta família?",
     },
-    moveDown: "Mover {{name}} para baixo",
-    moveUp: "Mover {{name}} para cima",
+    move: "Mover {{name}}",
     relationTo: "Relação de {{child}} com {{parent}}",
     removeChild: {
       label: "Remover {{name}} da família",
@@ -19,8 +18,6 @@ export default {
   },
   link: {
     description: "Procure a pessoa no projeto ou crie-a com o nome dela.",
-    existingPerson: "Vincular pessoa existente…",
-    newPerson: "Nova pessoa…",
     person: "Pessoa",
     placeholder: "Buscar pessoa…",
     refused: {

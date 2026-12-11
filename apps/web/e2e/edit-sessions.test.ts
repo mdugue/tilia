@@ -45,6 +45,8 @@ const RENATE = "Renate Brandt";
 const LINDENTHAL = "Lindenthal";
 const BIBLE = "Familienbibel Lindner";
 const VILLAGE = "Lindenthal, um 1902";
+const FAMILY_PICTURE = "Familie Lindner, 1867";
+const CARL_AND_CLARA = "Carl August Lindner & Clara Therese Neumann";
 const TREE_KINDS = ["graph", "fan", "pedigree"] as const;
 
 /** An answers file as the answer page of a question sheet writes it. */
@@ -298,6 +300,25 @@ for (const address of ADDRESSES) {
     }
   );
 }
+
+e2e(
+  "a picture region marked while editing is dropped with Cancel",
+  { fixture: "lindner-media" },
+  async (app) => {
+    const route = `/media/${app.demo.mediaId(FAMILY_PICTURE)}`;
+    const page = await openEditPage(app, route, FAMILY_PICTURE);
+    const row = region(page, t("media:links.title"))
+      .getByRole("listitem")
+      .filter({ has: byRole(page, "link", CARL_AND_CLARA) });
+    await button(row, t("media:regions.add")).click();
+    await expect(button(row, t("media:regions.remove"))).toBeVisible();
+    await expectChanges(page, 1);
+    await cancelEdit(page, FAMILY_PICTURE);
+
+    await openEditPage(app, route, FAMILY_PICTURE);
+    await expect(button(row, t("media:regions.add"))).toBeVisible();
+  }
+);
 
 e2e(
   "a file added while editing is not kept with Cancel",

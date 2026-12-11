@@ -161,12 +161,9 @@ export default {
       w: "Bord gauche",
     },
     height: "Hauteur\u00A0%",
-    hint: "Cadre en pourcentage de la taille de l’image, mesuré depuis le coin supérieur gauche.",
-    invalid:
-      "Saisissez des valeurs de 0 à 100. Le cadre doit rester à l’intérieur de l’image.",
+    hint: "Cadre en pourcentage de la taille de l’image, mesuré depuis le coin supérieur gauche. Ce qui dépasse de l’image est rogné.",
     markOnPicture: "Tracer sur l’image",
     remove: "Retirer le cadrage",
-    save: "Appliquer le cadrage",
     selection: "Cadre",
     typeValues: "Saisir les valeurs",
     width: "Largeur\u00A0%",

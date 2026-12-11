@@ -32,9 +32,10 @@ import {
 import { useRowEdits } from "../../components/row-edits";
 import { useLocale, useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
+import { CoordinateLookup } from "./coordinate-lookup";
+import { usePlaceDraft } from "./place-draft";
+import type { PlaceDraft } from "./place-draft";
 import { PlaceEvents } from "./place-events";
-import { CoordinateLookup, usePlaceDraft } from "./place-form";
-import type { PlaceDraft } from "./place-form";
 import { PlaceMap } from "./place-map";
 import { nameFieldsOf, nameRows, PlaceNames } from "./place-names";
 import type { NameFields } from "./place-names";

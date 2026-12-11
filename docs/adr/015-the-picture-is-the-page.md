@@ -16,4 +16,4 @@
 - No view gets a column beside its picture that lists what the picture shows. A new glance at a record over a picture uses `LifeCard`.
 - An empty area of a picture is drawn as the shape it would have, with words on it where they help, not as a sentence in a box.
 - The Umfeld is editable like the other kinds of tree (`EDITABLE_TREE_MODES` is gone); its places live in `views/circle/edit.tsx`.
-- Not built: the fit of a tree keeping the card's corner free; Escape folding the card; the card on the overview's fan.
+- Not built: the fit of a tree keeping the card's corner free; Escape folding the card. (The card on the overview's fan is moot: D-86 replaced that fan with the "Zeitband".)

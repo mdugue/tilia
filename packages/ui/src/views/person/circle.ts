@@ -132,8 +132,23 @@ const byDate = (left: CircleOccasion, right: CircleOccasion): number =>
   (right.event.dateSortMin ?? Number.POSITIVE_INFINITY);
 
 /** Names written differently only in case and spacing are the same name. */
-export const foldPhrase = (phrase: string): string =>
+const foldPhrase = (phrase: string): string =>
   phrase.trim().replaceAll(/\s+/gu, " ").toLocaleLowerCase();
+
+/** Adds everyone tied to the person by hand, in either direction. */
+const addTiedIds = (
+  snapshot: TreeSnapshot,
+  personId: string,
+  into: Set<string>
+): Set<string> => {
+  for (const tie of snapshot.associationsByPerson.get(personId) ?? []) {
+    into.add(tie.associateId);
+  }
+  for (const tie of snapshot.associationsByAssociate.get(personId) ?? []) {
+    into.add(tie.personId);
+  }
+  return into;
+};
 
 /**
  * Everyone the entries name next to the person, outside the close family:
@@ -145,16 +160,14 @@ export const personCircle = (
   snapshot: TreeSnapshot,
   personId: string
 ): PersonCircle => {
-  const close = new Set([
+  const close = addTiedIds(
+    snapshot,
     personId,
-    ...familyOf(snapshot, personId).map((entry) => entry.id),
-  ]);
-  for (const tie of snapshot.associationsByPerson.get(personId) ?? []) {
-    close.add(tie.associateId);
-  }
-  for (const tie of snapshot.associationsByAssociate.get(personId) ?? []) {
-    close.add(tie.personId);
-  }
+    new Set([
+      personId,
+      ...familyOf(snapshot, personId).map((entry) => entry.id),
+    ])
+  );
   const persons = new Map<string, CircleOccasion[]>();
   const names = new Map<
     string,
@@ -383,13 +396,11 @@ export const circleSizeOf = (
   personId: string,
   circle: PersonCircle = personCircle(snapshot, personId)
 ): CircleSize | null => {
-  const known = new Set(circle.persons.map((entry) => entry.personId));
-  for (const tie of snapshot.associationsByPerson.get(personId) ?? []) {
-    known.add(tie.associateId);
-  }
-  for (const tie of snapshot.associationsByAssociate.get(personId) ?? []) {
-    known.add(tie.personId);
-  }
+  const known = addTiedIds(
+    snapshot,
+    personId,
+    new Set(circle.persons.map((entry) => entry.personId))
+  );
   return known.size + circle.names.length > 0
     ? { known: known.size, names: circle.names.length }
     : null;

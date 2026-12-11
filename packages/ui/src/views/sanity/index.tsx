@@ -3,11 +3,19 @@ import { CircleCheckIcon, FilterXIcon } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 
 import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "../../components/empty";
+import {
   updateRegisterFilter,
   useFilteredRows,
   useRegisterFilter,
 } from "../../components/filters/store";
-import { EmptyState, Page } from "../../components/page";
+import { Page } from "../../components/page";
 import { useLocale, useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useOpenProject, useSnapshot } from "../../state/app";
@@ -78,10 +86,9 @@ export const SanityView = () => {
   );
   const ignoredCount = issues.filter((issue) => ignored.has(issue.id)).length;
 
-  const glide = useMemo(() => [glideKey, groupMode], [glideKey, groupMode]);
   let body = (
     <IssueList
-      glideKey={glide}
+      glideKey={[glideKey, groupMode]}
       ignored={ignored}
       onToggleIgnored={(issueId) => {
         toggleIssueIgnored(projectId, issueId);
@@ -97,28 +104,34 @@ export const SanityView = () => {
     );
   } else if (listed.length === 0) {
     body = (
-      <EmptyState
-        description={
-          ignoredCount > 0
-            ? t("allClear.ignoredHint", { count: ignoredCount })
-            : t("allClear.hint")
-        }
-        icon={<CircleCheckIcon />}
-        title={t("allClear.title")}
-      />
+      <Empty>
+        <EmptyHeader>
+          <EmptyMedia>
+            <CircleCheckIcon />
+          </EmptyMedia>
+          <EmptyTitle>{t("allClear.title")}</EmptyTitle>
+          <EmptyDescription>
+            {ignoredCount > 0
+              ? t("allClear.ignoredHint", { count: ignoredCount })
+              : t("allClear.hint")}
+          </EmptyDescription>
+        </EmptyHeader>
+      </Empty>
     );
   } else if (rows.length === 0) {
     body = (
-      <EmptyState
-        action={
+      <Empty>
+        <EmptyHeader>
+          <EmptyTitle>{t("noMatch.title")}</EmptyTitle>
+          <EmptyDescription>{t("noMatch.hint")}</EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
           <Button onClick={reset}>
             <FilterXIcon aria-hidden="true" />
             {t("noMatch.reset")}
           </Button>
-        }
-        description={t("noMatch.hint")}
-        title={t("noMatch.title")}
-      />
+        </EmptyContent>
+      </Empty>
     );
   }
 
