@@ -84,14 +84,14 @@ const unpack = (zipBytes: Uint8Array, name = ""): Unzipped => {
 };
 
 /**
- * Imports a GEDZIP archive: `gedcom.ged` (or the first `*.ged`) is the
- * dataset, every other entry is offered to it as a media file.
+ * The GEDCOM file of a GEDZIP archive and the other files in it: `gedcom.ged`
+ * (or the first `*.ged`) is the dataset, every other entry is offered to it
+ * as a media file.
  */
-export const importGedzip = async (
-  services: ImportServices,
+export const unpackGedzip = (
   zipBytes: Uint8Array,
   options: GedcomImportOptions = {}
-): Promise<GedcomImportReport> => {
+): { bytes: Uint8Array; options: GedcomImportOptions } => {
   const entries = unpack(zipBytes, options.fileName);
   const names = Object.keys(entries).filter((name) => !name.endsWith("/"));
   const dataset = datasetName(names);
@@ -106,7 +106,17 @@ export const importGedzip = async (
       mediaFiles.set(name, entry);
     }
   }
-  return await importGedcom(services, bytes, { ...options, mediaFiles });
+  return { bytes, options: { ...options, mediaFiles } };
+};
+
+/** Imports a GEDZIP archive (`unpackGedzip`). */
+export const importGedzip = async (
+  services: ImportServices,
+  zipBytes: Uint8Array,
+  options: GedcomImportOptions = {}
+): Promise<GedcomImportReport> => {
+  const unpacked = unpackGedzip(zipBytes, options);
+  return await importGedcom(services, unpacked.bytes, unpacked.options);
 };
 
 export interface GedzipExportInput {

@@ -1,3 +1,4 @@
+import { isGedzip, unpackGedzip } from "../gedcom/gedzip.ts";
 import { readGedcom } from "../gedcom/import/index.ts";
 import type {
   GedcomImportOptions,
@@ -70,7 +71,7 @@ export const incomingRows = (reading: GedcomReading, now: number): TreeRows => {
 };
 
 /**
- * Reads a file to merge into the open tree. Without `services` nothing is
+ * Reads a GEDCOM file or a GEDZIP to merge into the open tree. Without `services` nothing is
  * stored, not even the files of a GEDZIP: that is how the page reads it
  * before the user decides. With them, as on saving, its files are stored.
  */
@@ -79,9 +80,33 @@ export const readIncoming = async (
   bytes: Uint8Array,
   options: GedcomImportOptions & { now: number }
 ): Promise<IncomingTree> => {
-  const reading = await readGedcom(services, bytes, options);
+  const file = isGedzip(bytes)
+    ? unpackGedzip(bytes, options)
+    : { bytes, options };
+  const reading = await readGedcom(services, file.bytes, file.options);
   return {
     reading,
     snapshot: buildSnapshot(incomingRows(reading, options.now)),
+  };
+};
+
+/** What the head of a file says about where it comes from. */
+export interface FileFacts {
+  /** The program that wrote it, with its version. */
+  program: string | null;
+  /** When it was written, as the file says (`HEAD.DATE`). */
+  written: string | null;
+}
+
+export const fileFactsOf = (reading: GedcomReading): FileFacts => {
+  const head = reading.header?.children ?? [];
+  const system = head.find((node) => node.tag === "SOUR");
+  const name =
+    system?.children.find((node) => node.tag === "NAME")?.value ??
+    system?.value;
+  const version = system?.children.find((node) => node.tag === "VERS")?.value;
+  return {
+    program: name ? [name, version].filter(Boolean).join(" ") : null,
+    written: head.find((node) => node.tag === "DATE")?.value ?? null,
   };
 };

@@ -166,6 +166,28 @@ const eventKey = (
     event.isNegated ? "no" : "",
   ].join("|");
 
+/** A detail of the file that is missing or the same as the one here. */
+const fits = (value: string, here: string): boolean =>
+  value === "" || value === here;
+
+/**
+ * Whether an event of the file says nothing that one here does not: same
+ * kind, and each of its details either missing or the same. A birth with a
+ * date and no place is then the birth here with that date and a place.
+ */
+const saysNoMore = (
+  theirs: Parameters<typeof eventKey>[0],
+  placeId: string | null,
+  ours: Parameters<typeof eventKey>[0] & { placeId?: string | null }
+): boolean =>
+  theirs.type === ours.type &&
+  Boolean(theirs.isNegated) === Boolean(ours.isNegated) &&
+  (theirs.type !== "custom" ||
+    fits(norm(theirs.customLabel), norm(ours.customLabel))) &&
+  fits(norm(theirs.dateValue), norm(ours.dateValue)) &&
+  fits(placeId ?? "", ours.placeId ?? "") &&
+  fits(norm(theirs.value), norm(ours.value));
+
 /** Places of the file, each after the place it lies in. */
 const placesInOrder = (
   rows: readonly Row<typeof places>[]
@@ -566,11 +588,12 @@ class Planner {
       const placeId = this.to(row.placeId);
       const candidates = this.eventsHereFor(row);
       const key = eventKey(row, placeId);
-      const hereEvent = candidates?.find(
-        (ours) =>
-          !this.matchedEvents.has(ours.id) &&
-          eventKey(ours, ours.placeId) === key
+      const open = candidates?.filter(
+        (ours) => !this.matchedEvents.has(ours.id)
       );
+      const hereEvent =
+        open?.find((ours) => eventKey(ours, ours.placeId) === key) ??
+        open?.find((ours) => saysNoMore(row, placeId, ours));
       if (hereEvent) {
         this.same.set(row.id, hereEvent.id);
         this.matchedEvents.add(hereEvent.id);

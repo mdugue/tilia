@@ -29,14 +29,13 @@ import { formatDay } from "../lib/format-day";
 import { run } from "../lib/run";
 import {
   deleteProject,
-  importDropped,
   openFolder,
   openProject,
-  pickAndImport,
   useApp,
   usePlatform,
   useReplaceable,
 } from "../state/app";
+import { openDropped, pickAndOpen } from "../state/merging";
 import { useStorageKind } from "../state/storage";
 import { CreateProjectDialog } from "./project-actions";
 import { openWelcome } from "./welcome-dialog";
@@ -200,7 +199,7 @@ const ProjectActions = ({ onCreate }: { onCreate: () => void }) => {
         <PlusIcon aria-hidden="true" />
         {t("create.action")}
       </Button>
-      <Button onClick={leaveFor(pickAndImport)}>
+      <Button onClick={leaveFor(pickAndOpen)}>
         <FileUpIcon aria-hidden="true" />
         {t("import.action")}
       </Button>
@@ -230,7 +229,7 @@ const importFirst = ([file]: File[]) => {
   if (file) {
     closeProjects();
     void run(async () => {
-      await importDropped(file);
+      await openDropped(file);
     });
   }
 };

@@ -15,6 +15,7 @@ import {
   addEvent,
   addFamily,
   addPerson,
+  addPlace,
   addSource,
 } from "../../store/commands";
 import { openTreeStore } from "../../store/store";
@@ -255,6 +256,46 @@ describe("merging a file into the open tree (D-106)", () => {
     ]);
     const register = after.citationsBySource.get(ids.register) ?? [];
     expect(register.map((citation) => citation.page)).toEqual(["S. 12"]);
+  });
+
+  test("an event with fewer details is the one here", async () => {
+    const store = await openStore();
+    const karl = await store.write((tx) => {
+      const person = addPerson(tx, {
+        name: { given: "Karl", surname: "Meier" },
+        sex: "M",
+      });
+      const lindenau = addPlace(tx, { name: "Lindenau" });
+      addEvent(tx, {
+        date: parseDate("1880"),
+        placeId: lindenau,
+        principalId: person,
+        type: "birth",
+      });
+      return person;
+    });
+    // The same birth without its place, then a birth on another date.
+    const foreign = encoder.encode(
+      [
+        "0 HEAD",
+        "1 GEDC",
+        "2 VERS 5.5.1",
+        "0 @I1@ INDI",
+        "1 NAME Karl /Meier/",
+        "1 BIRT",
+        "2 DATE 1880",
+        "1 BIRT",
+        "2 DATE 1881",
+        "0 TRLR",
+        "",
+      ].join("\n")
+    );
+    const { after, plan } = await merge(store, foreign, null);
+    expect(plan.addedTo.get(karl)?.events).toHaveLength(1);
+    const births = eventsOfPerson(after, karl)
+      .filter(({ event }) => event.type === "birth")
+      .map(({ event }) => event.dateValue ?? "");
+    expect(births.toSorted()).toEqual(["1880", "1881"]);
   });
 
   test("two persons that fit as well leave the person unpaired", async () => {

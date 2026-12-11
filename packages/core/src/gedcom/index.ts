@@ -12,6 +12,7 @@ export {
   isGenealogyFile,
   GEDZIP_DATASET,
   importGedzip,
+  unpackGedzip,
   isGedzip,
 } from "./gedzip.ts";
 export type { GedzipExportInput } from "./gedzip.ts";

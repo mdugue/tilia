@@ -22,7 +22,9 @@ import {
   META_KEYS,
   NO_DIFF,
   openTreeStore,
+  planMerge,
   pruneOrphanMedia,
+  readIncoming,
   recordAction,
   replayActions,
   URAHN_ARCHIVE_EXTENSION,
@@ -30,6 +32,7 @@ import {
   URAHN_ARCHIVE_MIME,
   UnsupportedFileTypeError,
   withoutAdded,
+  writeMerge,
 } from "@urahn/core";
 import type {
   ChangeEntry,
@@ -37,7 +40,9 @@ import type {
   DraftDiff,
   GedcomImportReport,
   GedcomVersion,
+  IncomingTree,
   MediaFileRef,
+  MergeOptions,
   OpenProject,
   PickedFile,
   ProjectRef,
@@ -648,7 +653,7 @@ export const importDropped = async (file: File): Promise<boolean> =>
     name: file.name,
   });
 
-const pickImportFile = async (): Promise<PickedFile[]> => {
+export const pickImportFile = async (): Promise<PickedFile[]> => {
   try {
     return await requirePlatform().files.pickFile({
       extensions: IMPORT_EXTENSIONS,
@@ -986,6 +991,48 @@ const storeAtOnce = (what: string): TreeStore => {
     throw new DraftUnsupportedError(what);
   }
   return requireStore();
+};
+
+/** A family file read to be merged into the open tree; nothing is stored. */
+export const readToMerge = async (file: PickedFile): Promise<IncomingTree> => {
+  if (!isGenealogyFile(file.bytes)) {
+    throw new KnownProblemError("not-family-file", {
+      params: { name: file.name },
+    });
+  }
+  return await readIncoming(null, file.bytes, {
+    fileName: file.name,
+    now: Date.now(),
+  });
+};
+
+/**
+ * Merges a family file into the open tree as one step of the change
+ * history (D-106). The file is read again, now keeping the files of a
+ * GEDZIP, and `choose` pairs it with the tree as it is at that moment.
+ * Not while an edit page is open, whose Save is the only thing that writes.
+ */
+export const mergeFile = async (
+  file: PickedFile,
+  choose: (here: TreeSnapshot, incoming: IncomingTree) => MergeOptions
+): Promise<void> => {
+  const store = storeAtOnce("Merging a file");
+  const { project } = useApp.getState();
+  if (!project) {
+    return;
+  }
+  const incoming = await readIncoming(
+    { derivatives: requirePlatform().derivatives, files: project.media, store },
+    file.bytes,
+    { fileName: file.name, now: Date.now() }
+  );
+  const here = await store.snapshot();
+  const plan = planMerge(here, incoming, choose(here, incoming));
+  await store.write((tx) => {
+    writeMerge(tx, plan);
+  });
+  await store.rebuildSearchIndex();
+  await refresh();
 };
 
 export const undo = async (): Promise<boolean> => {

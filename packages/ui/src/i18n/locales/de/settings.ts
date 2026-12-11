@@ -61,6 +61,10 @@ export default {
         label: "Gestalten",
         hint: "Poster und Karten aus deinem Stammbaum gestalten und drucken.",
       },
+      zusammenfuehren: {
+        label: "Stammbäume zusammenführen",
+        hint: "Eine GEDCOM-Datei mit dem offenen Stammbaum zusammenführen, statt ein neues Projekt daraus zu machen.",
+      },
     },
     hint: "Woran wir gerade arbeiten, kannst du hier schon ausprobieren. Es kann sich noch ändern oder wieder verschwinden. Was du einschaltest, gilt nur auf diesem Gerät.",
     section: "Vorschau-Funktionen",

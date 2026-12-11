@@ -865,3 +865,74 @@ e2e(
       .toEqual(["Erika Maria Muster"]);
   }
 );
+
+/** A cousin's file: Sabine as the demo has her, and a son the demo lacks. */
+const COUSIN_FILE = {
+  buffer: Buffer.from(
+    [
+      "0 HEAD",
+      "1 SOUR Ahnenblatt",
+      "1 GEDC",
+      "2 VERS 5.5.1",
+      "2 FORM LINEAGE-LINKED",
+      "1 CHAR UTF-8",
+      "0 @I1@ INDI",
+      "1 NAME Sabine /Wolf/",
+      "1 SEX F",
+      "1 BIRT",
+      "2 DATE 27 JUN 1965",
+      "1 FAMS @F1@",
+      "0 @I2@ INDI",
+      "1 NAME Kuno /Wolf/",
+      "1 SEX M",
+      "1 BIRT",
+      "2 DATE 4 MAY 1996",
+      "1 FAMC @F1@",
+      "0 @F1@ FAM",
+      "1 WIFE @I1@",
+      "1 CHIL @I2@",
+      "0 TRLR",
+      "",
+    ].join("\n")
+  ),
+  mimeType: "text/plain",
+  name: "wolf.ged",
+};
+
+// Merging is a preview feature: switched on first, then a file is opened
+// from the projects and merged into the open tree after its page has shown
+// who is already here.
+e2e("a file is merged into the open tree", async (app) => {
+  const settings = await openSettings(app);
+  const choice = settings.getByRole("radiogroup", {
+    exact: true,
+    name: t("settings:preview.features.zusammenfuehren.label"),
+  });
+  const on = byRole(choice, "radio", t("settings:switch.on"));
+  await on.click();
+  await expect(on).toBeChecked();
+  const page = await openOverview(app);
+  const projects = await openProjects(page);
+  await pickFiles(button(projects, t("start:import.action")), [COUSIN_FILE]);
+  const asking = dialog(
+    page,
+    t("transfer:merge.choice.title", { name: "wolf.ged" })
+  );
+  await button(asking, t("transfer:merge.choice.merge")).click();
+
+  await expect(
+    pageTitle(page, t("transfer:merge.title", { name: "wolf.ged" }))
+  ).toBeVisible();
+  const likely = region(page, t("transfer:merge.likely", { count: 1 }));
+  await expect(likely).toContainText("Sabine Wolf");
+  await expect(
+    region(page, t("transfer:merge.new", { count: 1 }))
+  ).toContainText("Kuno Wolf");
+  await button(page, t("transfer:merge.action")).click();
+
+  await expect(pageTitle(page, t("shell:nav.overview"))).toBeVisible();
+  await expect(personCount(page, DEMO_PERSONS + 1)).toBeVisible();
+  await app.goto(`/person/${app.demo.personId("Sabine Wolf")}`);
+  await expect(pageTitle(page, "Sabine Wolf")).toBeVisible();
+  await expect(byRole(page, "link", "Kuno Wolf")).toBeVisible();
+});
