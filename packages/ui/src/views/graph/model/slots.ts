@@ -218,7 +218,9 @@ const addPartner = (
   const { personId } = focus;
   const pending: GraphUnion = {
     childIds: [],
+    childrenOpened: false,
     familyId: "",
+    hiddenChildren: 0,
     id: unionNodeId(`new:${personId}`),
     marriageYear: null,
     partnerIds: [focus.id],

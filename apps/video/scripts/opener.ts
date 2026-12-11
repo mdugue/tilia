@@ -37,9 +37,11 @@ const wholeTree = async ({ page, t }: OpenApp, root: string) => {
   });
   await canvas.waitFor();
   // "Show the children of …", "Show the parents of …", in any language.
-  const opens = ["graph:node.expandChildren", "graph:node.expandParents"].map(
-    (key) => t(key, { name: "\u0000" }).split("\u0000")[0] ?? key
-  );
+  const opens = [
+    "graph:node.expandChildren",
+    "graph:node.expandFamily",
+    "graph:node.expandParents",
+  ].map((key) => t(key, { name: "\u0000" }).split("\u0000")[0] ?? key);
   const closed = canvas.getByRole("button", {
     name: new RegExp(
       `^(${opens.map((text) => RegExp.escape(text)).join("|")})`,
