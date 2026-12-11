@@ -38,7 +38,9 @@ const MODEL: GraphModel = {
   unions: [
     {
       childIds: ["p:kid"],
+      childrenOpened: false,
       familyId: "f",
+      hiddenChildren: 0,
       id: "u:f",
       marriageYear: 1900,
       partnerIds: ["p:dad", "p:mum"],

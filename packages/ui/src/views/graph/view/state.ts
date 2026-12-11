@@ -7,7 +7,7 @@ import { storedRecord } from "../../../lib/stored";
 import { currentRoute, navigate, useRoute } from "../../../state/router";
 import type { Route, TreeLook } from "../../../state/router";
 import { STORAGE_KEYS } from "../../../state/storage-keys";
-import { branchKey, personNodeId } from "../model/types";
+import { branchKey, personNodeId, unionNodeId } from "../model/types";
 import type { BranchDirection, GraphModelOptions } from "../model/types";
 
 interface GraphSettings {
@@ -188,6 +188,23 @@ export const setBranch = (
   navigate({
     ...route,
     open: withBranch(route.open ?? [], branchKey(direction, personId), open),
+  });
+};
+
+/**
+ * Opens or closes the children of a shown union at its own handle; the
+ * union keeps its place on screen. A step in the history, like `setBranch`.
+ */
+export const setUnionBranch = (familyId: string, open: boolean): void => {
+  const route = treeRoute();
+  if (!route) {
+    return;
+  }
+  const id = unionNodeId(familyId);
+  useGraphView.setState({ anchorNodeId: id });
+  navigate({
+    ...route,
+    open: withBranch(route.open ?? [], branchKey("down", id), open),
   });
 };
 

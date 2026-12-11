@@ -3,9 +3,10 @@ import { memo } from "react";
 
 import { CanvasItem } from "../../../components/canvas/canvas-parts";
 import { useTranslation } from "../../../i18n";
+import { BRANCH, BranchHandle } from "./branch-handle";
 import { NodeShell } from "./node-shell";
 import type { NodeProps } from "./node-shell";
-import { selectUnion } from "./state";
+import { selectUnion, setUnionBranch } from "./state";
 
 type Glyph = "rings" | "pair" | "dot";
 
@@ -90,6 +91,18 @@ const UnionNodeView = ({
           </span>
         )}
       </CanvasItem>
+      <BranchHandle
+        closed={union.hiddenChildren > 0}
+        count={union.hiddenChildren}
+        direction="down"
+        name={partners || t("node.unknownPartner")}
+        nodeId={node.id}
+        onToggle={(open) => {
+          setUnionBranch(union.familyId, open);
+        }}
+        opened={union.childrenOpened}
+        text={BRANCH.down}
+      />
     </NodeShell>
   );
 };

@@ -84,6 +84,10 @@ export interface GraphUnion {
   partnerIds: string[];
   /** Person node ids of the shown children, family order. */
   childIds: string[];
+  /** Children not shown: the union's own handle opens them. */
+  hiddenChildren: number;
+  /** The children were opened at the union's handle. */
+  childrenOpened: boolean;
   /** Not recorded: the union a new partner of the focus person would found. */
   pending?: boolean;
 }

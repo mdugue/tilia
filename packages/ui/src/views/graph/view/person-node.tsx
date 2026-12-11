@@ -1,6 +1,4 @@
 import { HoverCardTrigger } from "@ui-sdk/react/hover-card";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/react/tooltip";
-import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { memo } from "react";
 import type { MouseEvent } from "react";
 
@@ -18,101 +16,38 @@ import { DatesLine } from "../../../components/person-text";
 import { useTranslation } from "../../../i18n";
 import type { CircleSize } from "../../person/circle";
 import type { BranchDirection, GraphPerson } from "../model/types";
+import { BRANCH, BranchHandle, FAMILY } from "./branch-handle";
 import { CircleDots } from "./circle";
 import { NodeShell } from "./node-shell";
 import type { NodeProps } from "./node-shell";
 import { setBranch, setPointed } from "./state";
 
-/**
- * What differs between a person's two branches. The handle sits just
- * outside the edge the branch's line leaves through, on that line: the
- * card is filled by a name of two lines and the dates.
- */
-const BRANCH = {
-  down: {
-    collapse: "node.collapseChildren",
-    expand: "node.expandChildren",
-    fold: "card.collapseChildren",
-    position: "top-full mt-0.5",
-    show: "node.showChildren",
-  },
-  up: {
-    collapse: "node.collapseParents",
-    expand: "node.expandParents",
-    fold: "card.collapseParents",
-    position: "bottom-full mb-0.5",
-    show: "node.showParents",
-  },
-} as const;
-
-/** The children's handle when it also brings in partners. */
-const FAMILY = {
-  ...BRANCH.down,
-  expand: "node.expandFamily",
-  show: "node.showFamily",
-} as const;
-
-/*
- * A tooltip trigger starts out as ui-sdk's square icon button; both states
- * set their own width.
- */
-const BRANCH_BUTTON =
-  "border-border bg-elevated absolute left-1/2 flex -translate-x-1/2 items-center justify-center border before:absolute before:-inset-x-2.5 before:-inset-y-1.5 before:content-['']";
-/** Hidden relatives: an arrow and how many there are, in the look of a button. */
-const BRANCH_CLOSED =
-  "text-foreground h-5.5 w-auto min-w-5.5 gap-0.5 rounded-ui ps-1 pe-1.5 text-xs font-semibold tabular-nums shadow-[0_1px_2px_var(--urahn-shadow-near)] hover:bg-muted";
-/** Shown relatives: a quiet bead on the line that folds them away again. */
-const BRANCH_OPEN =
-  "text-muted-foreground hover:bg-muted hover:text-foreground size-5 rounded-full";
-
-interface BranchButtonProps {
+interface PersonBranchProps {
   direction: BranchDirection;
   person: GraphPerson;
   /** The person's name as their card shows it. */
   name: string;
 }
 
-/**
- * A branch has a handle where the tree ends (an arrow away from the card
- * and how many relatives it hides) and where it was opened by hand (a bead
- * that folds it away again), nowhere inside what the tree shows by itself.
- */
-const BranchButton = ({ direction, person, name }: BranchButtonProps) => {
-  const { t } = useTranslation("graph");
+/** A person's parents' or children's handle. */
+const PersonBranch = ({ direction, person, name }: PersonBranchProps) => {
   const up = direction === "up";
   const count = up
     ? person.hiddenParents
     : person.hiddenChildren + person.hiddenPartners;
-  const closed = up ? person.hasHiddenParents : count > 0;
-  const opened = up ? person.parentsOpened : person.childrenOpened;
-  if (!(closed || opened)) {
-    return null;
-  }
-  const text = !up && person.hiddenPartners > 0 ? FAMILY : BRANCH[direction];
-  // Away from the card while closed, back towards it once opened.
-  const Icon = closed === up ? ChevronUpIcon : ChevronDownIcon;
   return (
-    <Tooltip>
-      <TooltipTrigger
-        aria-label={t(closed ? text.expand : text.collapse, { name })}
-        className={`${BRANCH_BUTTON} ${text.position} ${closed ? BRANCH_CLOSED : BRANCH_OPEN}`}
-        onClick={() => {
-          setBranch(direction, person.personId, closed);
-        }}
-        render={
-          <CanvasItem of={person.id} value={`${person.id}:${direction}`} />
-        }
-      >
-        <Icon
-          aria-hidden="true"
-          className={closed ? "text-muted-foreground size-3.5" : "size-3"}
-        />
-        {closed && count > 0 ? `+${count}` : null}
-      </TooltipTrigger>
-      <TooltipContent side={up ? "top" : "bottom"}>
-        {closed ? t(text.show, { count }) : t(text.fold)}
-      </TooltipContent>
-    </Tooltip>
+    <BranchHandle
+      closed={up ? person.hasHiddenParents : count > 0}
+      count={count}
+      direction={direction}
+      name={name}
+      nodeId={person.id}
+      onToggle={(open) => {
+        setBranch(direction, person.personId, open);
+      }}
+      opened={up ? person.parentsOpened : person.childrenOpened}
+      text={!up && person.hiddenPartners > 0 ? FAMILY : BRANCH[direction]}
+    />
   );
 };
 
@@ -207,8 +142,8 @@ const PersonNodeView = ({ node, leaving, href, circle }: PersonNodeProps) => {
         </CanvasItem>
       </Morph>
       {circle ? <CircleDots size={circle} /> : null}
-      <BranchButton direction="up" name={name} person={person} />
-      <BranchButton direction="down" name={name} person={person} />
+      <PersonBranch direction="up" name={name} person={person} />
+      <PersonBranch direction="down" name={name} person={person} />
     </NodeShell>
   );
 };

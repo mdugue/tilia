@@ -1,6 +1,6 @@
 import type { TreeSnapshot } from "@urahn/core";
 
-import { EMPTY, openedByHand } from "./types";
+import { EMPTY, openedByHand, unionNodeId } from "./types";
 import type { BranchDirection, GraphModelOptions } from "./types";
 
 export interface Visit {
@@ -50,6 +50,12 @@ const addUnion = (ctx: Context, familyId: string, rank: number): void => {
   ctx.families.add(familyId);
   for (const partner of ctx.snapshot.partnersByFamily.get(familyId) ?? EMPTY) {
     visit(ctx, partner.personId, rank);
+  }
+  // A shown union whose children were opened at its own handle.
+  if (openedByHand(ctx.options, "down", unionNodeId(familyId))) {
+    for (const child of ctx.snapshot.childrenByFamily.get(familyId) ?? EMPTY) {
+      visit(ctx, child.childId, rank + 1);
+    }
   }
 };
 

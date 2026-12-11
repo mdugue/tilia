@@ -272,6 +272,44 @@ describe("buildGraphModel on special shapes", () => {
     );
   });
 
+  test("a shown union holds the one handle for its hidden children", () => {
+    const snapshot = syntheticSnapshot(
+      ["father", "mother", "focus", "uncle", "aunt", "c1", "c2"],
+      [
+        {
+          children: ["uncle", "focus"],
+          id: "p",
+          partners: ["father", "mother"],
+        },
+        { children: ["c1", "c2"], id: "u", partners: ["uncle", "aunt"] },
+      ]
+    );
+    const options = {
+      down: 1,
+      focusId: "focus",
+      includePartners: true,
+      includeSiblings: true,
+      up: 1,
+    };
+    const closed = buildGraphModel(snapshot, options);
+    const uncle = closed.persons.find((person) => person.personId === "uncle");
+    expect(uncle?.hiddenChildren).toBe(0);
+    expect(closed.unions.find((union) => union.familyId === "u")).toMatchObject(
+      { childrenOpened: false, hiddenChildren: 2 }
+    );
+    const opened = buildGraphModel(snapshot, {
+      ...options,
+      expanded: new Set([branchKey("down", unionNodeId("u"))]),
+    });
+    expect(opened.unions.find((union) => union.familyId === "u")).toMatchObject(
+      {
+        childIds: [personNodeId("c1"), personNodeId("c2")],
+        childrenOpened: true,
+        hiddenChildren: 0,
+      }
+    );
+  });
+
   test("puts cousins below their parents, not after the focus person", () => {
     const snapshot = syntheticSnapshot(
       ["gf", "gm", "uncle", "aunt", "c1", "c2", "father", "mother", "focus"],
