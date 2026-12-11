@@ -95,13 +95,25 @@ export default {
       repositories: "Repositorios",
       sources: "Fuentes",
     },
+    kept: {
+      groups: {
+        contact: "Direcciones y datos de contacto: {{count}}",
+        languages: "Traducciones y datos de idioma: {{count}}",
+        ordinances:
+          "Ordenanzas de La Iglesia de Jesucristo de los Santos de los Últimos Días: {{count}}",
+        other: "Otros datos GEDCOM: {{count}}",
+        programs: "Datos propios de otros programas: {{count}}",
+        submitter: "Remitente del archivo: {{count}}",
+      },
+      hint: "Urahn los guarda en el proyecto y los vuelve a escribir en el archivo al exportar. Puedes eliminarlos en «Revisión».",
+      summary_one: "Urahn no muestra un dato del archivo",
+      summary_other: "Urahn no muestra {{count}} datos del archivo",
+    },
     format: "GEDCOM {{version}} · {{encoding}}",
     missingMedia_one:
       "Un elemento multimedia está registrado sin su archivo. Puedes añadirlo más tarde en Medios.",
     missingMedia_other:
       "{{count}} elementos multimedia están registrados sin sus archivos. Puedes añadirlos más tarde en Medios.",
-    preserved_one: "{{count}} etiqueta desconocida conservada tal cual",
-    preserved_other: "{{count}} etiquetas desconocidas conservadas tal cual",
     surnamePrefixes: {
       hint_one:
         "En un nombre, «von», «zu» o «van der» es ahora una partícula: «von Siemens» se ordena por la S.",

@@ -42,7 +42,7 @@ export const uuidv7 = (now: number = Date.now()): string => {
 /**
  * The identity a record shows to other files: the `UID` it came with, else
  * its own id. Every GEDCOM export writes it, so a file that comes back, or a
- * copy someone kept working on, is recognised record by record (D-103).
+ * copy someone kept working on, is recognised record by record (D-104).
  */
 export const identityOf = (row: { id: string; uid: string | null }): string =>
   row.uid ?? row.id;

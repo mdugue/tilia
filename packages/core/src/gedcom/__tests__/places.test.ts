@@ -311,6 +311,7 @@ describe("place records: GEDCOM 7 structures of other programs", () => {
             value: "12345",
           },
         ],
+        shell: true,
         tag: "PLAC",
       },
     ]);

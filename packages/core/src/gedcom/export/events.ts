@@ -85,11 +85,37 @@ const participantNodes = (
   return nodes;
 };
 
+/**
+ * A description of one line goes out as the event's own descriptor (`TYPE`)
+ * where the event has no label there: GEDCOM's place for "Hausgeburt" or
+ * "Dr. phil.". A longer one is a note marked `_DESC`.
+ */
+const MAX_TYPE_LENGTH = 90;
+
+const typeDescription = (event: LifeEvent, tag: string): string | undefined => {
+  const { description } = event;
+  // TYPE stands once under an event and not under NO, and 5.5.1 allows
+  // 90 characters; anything else stays a note marked `_DESC`.
+  const fits =
+    !isGenericEventTag(tag) &&
+    event.type !== "custom" &&
+    !event.isNegated &&
+    description !== null &&
+    description.length <= MAX_TYPE_LENGTH &&
+    !description.includes("\n") &&
+    !event.extensions?.some((extension) => extension.tag === "TYPE");
+  return fits ? description : undefined;
+};
+
 /** TYPE: the label of a generic event, or of a custom tag that has one. */
 const typeNode = (event: LifeEvent, tag: string): GedcomNode | undefined => {
   if (isGenericEventTag(tag)) {
     const label = event.customLabel ?? eventLabelOfType(event.type);
     return label ? node("TYPE", label) : undefined;
+  }
+  const description = typeDescription(event, tag);
+  if (description) {
+    return node("TYPE", description);
   }
   const hasLabel =
     event.type === "custom" && event.customLabel && event.customLabel !== tag;
@@ -133,7 +159,7 @@ export const eventNode = (
       principal?.age ? node("AGE", principal.age) : undefined,
       event.uid ? node("UID", event.uid) : undefined,
       scope.needsPrimaryFlag ? node("_PRIM", "Y") : undefined,
-      event.description
+      event.description && !typeDescription(event, tag)
         ? node("NOTE", event.description, [node("_DESC", "Y")])
         : undefined,
       ...participantNodes(ctx, others),
