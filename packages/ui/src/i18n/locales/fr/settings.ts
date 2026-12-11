@@ -27,20 +27,14 @@ export default {
   errorReports: {
     hint: "En cas de problème, Urahn envoie un rapport d’erreur anonyme afin que le défaut puisse être corrigé. Il indique l’endroit du programme, la version d’Urahn, le navigateur et le système d’exploitation, mais rien de votre arbre généalogique.",
     label: "Rapports d’erreur",
-    off: "Non",
-    on: "Oui",
   },
   maps: {
     hint: "Urahn charge les images des cartes depuis OpenFreeMap. Si vous désactivez les cartes, aucune connexion n’est établie pour cela.",
     label: "Cartes",
-    off: "Non",
-    on: "Oui",
   },
   keys: {
     label: "Raccourcis à une seule touche",
     hint: "Des touches comme E ou N agissent à elles seules. Avec la commande vocale ou une main peu sûre, mieux vaut les désactiver ; les raccourcis avec {{key}} restent actifs.",
-    on: "Oui",
-    off: "Non",
     overview: "Tous les raccourcis clavier",
   },
   language: { label: "Langue" },
@@ -54,6 +48,15 @@ export default {
   section: "Affichage",
   storage: { section: "Emplacement et sauvegarde" },
   title: "Paramètres",
+  preview: {
+    features: {},
+    hint: "Essayez ce sur quoi nous travaillons encore. Cela peut changer ou disparaître à nouveau. Ce que vous activez ne vaut que sur cet appareil.",
+    section: "Fonctions en avant-première",
+  },
+  switch: {
+    off: "Non",
+    on: "Oui",
+  },
   welcome: {
     hint: "Les trois façons de commencer, de courtes vidéos et l’endroit où vos données sont conservées.",
     section: "Accueil",

@@ -26,20 +26,14 @@ export default {
   errorReports: {
     hint: "If something goes wrong, Urahn sends an anonymous error report so the fault can be fixed. It names the place in the program, the version of Urahn, your browser and operating system, and nothing from your family tree.",
     label: "Error reports",
-    off: "Off",
-    on: "On",
   },
   maps: {
     hint: "Urahn loads map images from OpenFreeMap. With maps switched off, it makes no connection for them.",
     label: "Maps",
-    off: "Off",
-    on: "On",
   },
   keys: {
     label: "Single-key shortcuts",
     hint: "Keys like E or N do something on their own. With voice control or an unsteady hand, it is better to switch them off; shortcuts with {{key}} keep working.",
-    on: "On",
-    off: "Off",
     overview: "All keyboard shortcuts",
   },
   language: { label: "Language" },
@@ -53,6 +47,15 @@ export default {
   section: "Display",
   storage: { section: "Storage and backup" },
   title: "Settings",
+  preview: {
+    features: {},
+    hint: "Try out what we are still working on. It may change or disappear again. What you switch on applies to this device only.",
+    section: "Preview features",
+  },
+  switch: {
+    off: "Off",
+    on: "On",
+  },
   welcome: {
     hint: "The three ways to begin, short videos and where your data is kept.",
     section: "Welcome",

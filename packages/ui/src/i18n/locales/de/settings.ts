@@ -27,20 +27,14 @@ export default {
   errorReports: {
     hint: "Geht etwas schief, schickt Urahn einen anonymen Fehlerbericht, damit sich der Fehler beheben lässt. Er nennt die Stelle im Programm, die Version von Urahn, Browser und Betriebssystem, aber nichts aus deinem Stammbaum.",
     label: "Fehlerberichte",
-    off: "Aus",
-    on: "An",
   },
   maps: {
     hint: "Kartenbilder lädt Urahn von OpenFreeMap. Sind Karten ausgeschaltet, stellt Urahn dafür keine Verbindung her.",
     label: "Karten",
-    off: "Aus",
-    on: "An",
   },
   keys: {
     label: "Kürzel mit einzelnen Tasten",
     hint: "Tasten wie E oder N lösen allein etwas aus. Bei Sprachsteuerung oder unruhiger Hand schaltest du sie besser aus; Kürzel mit {{key}} gelten weiter.",
-    on: "An",
-    off: "Aus",
     overview: "Alle Tastenkürzel",
   },
   language: { label: "Sprache" },
@@ -54,6 +48,15 @@ export default {
   section: "Darstellung",
   storage: { section: "Speicherort und Sicherung" },
   title: "Einstellungen",
+  preview: {
+    features: {},
+    hint: "Woran wir gerade arbeiten, kannst du hier schon ausprobieren. Es kann sich noch ändern oder wieder verschwinden. Was du einschaltest, gilt nur auf diesem Gerät.",
+    section: "Vorschau-Funktionen",
+  },
+  switch: {
+    off: "Aus",
+    on: "An",
+  },
   welcome: {
     hint: "Die drei Wege zum Anfangen, kurze Videos und wo deine Daten liegen.",
     section: "Willkommen",

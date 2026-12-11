@@ -1,3 +1,4 @@
+import type { createPreference } from "@ui-sdk/core";
 import { Button } from "@ui-sdk/react/button";
 import { Field, FieldLabel } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
@@ -8,8 +9,9 @@ import {
   SegmentedControlItem,
 } from "@ui-sdk/react/segmented-control";
 import { META_KEYS } from "@urahn/core";
+import type { TFunction } from "i18next";
 import { KeyboardIcon } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { ReactNode } from "react";
 
 import { LanguageSelect } from "../components/language-select";
@@ -22,6 +24,8 @@ import { Keys } from "../keys/keys";
 import { run } from "../lib/run";
 import { openShortcutHelp } from "../shell/shortcut-help";
 import { projectName, renameProject, useApp, useSnapshot } from "../state/app";
+import { PREVIEW_FEATURES, previewSwitch } from "../state/preview-features";
+import type { PreviewFeature, PreviewTexts } from "../state/preview-features";
 import {
   characterKeysPreference,
   errorReportsPreference,
@@ -109,44 +113,124 @@ const WelcomeSection = () => {
   );
 };
 
-/** Keys that act alone, such as E or N (WCAG 2.1.4), and where all keys are listed. */
-const KeysSetting = () => {
+type OnOffPreference = ReturnType<typeof createPreference<"on" | "off">>;
+
+interface OnOffSettingProps {
+  preference: OnOffPreference;
+  label: string;
+  hint: string;
+  /** What follows the hint in the same row. */
+  children?: ReactNode;
+}
+
+/** A setting that is on or off: its name, "An / Aus" and what it does. */
+const OnOffSetting = ({
+  preference,
+  label,
+  hint,
+  children,
+}: OnOffSettingProps) => {
   const { t } = useTranslation("settings");
-  const { value } = usePreference(characterKeysPreference);
-  const key = useModifierName();
+  const { value } = usePreference(preference);
+  const labelId = useId();
   return (
     <SettingRow>
-      <span data-slot="field-label" id="settings-keys">
-        {t("keys.label")}
+      <span data-slot="field-label" id={labelId}>
+        {label}
       </span>
       <SegmentedControl
-        aria-labelledby="settings-keys"
+        aria-labelledby={labelId}
         onValueChange={(next: string | null) => {
           if (next === "on" || next === "off") {
-            characterKeysPreference.set(next);
+            preference.set(next);
           }
         }}
         value={value}
       >
         <SegmentedControlIndicator />
-        <SegmentedControlItem value="on">{t("keys.on")}</SegmentedControlItem>
-        <SegmentedControlItem value="off">{t("keys.off")}</SegmentedControlItem>
+        <SegmentedControlItem value="on">{t("switch.on")}</SegmentedControlItem>
+        <SegmentedControlItem value="off">
+          {t("switch.off")}
+        </SegmentedControlItem>
       </SegmentedControl>
-      <SettingHint>{t("keys.hint", { key })}</SettingHint>
+      <SettingHint>{hint}</SettingHint>
+      {children}
+    </SettingRow>
+  );
+};
+
+/** Keys that act alone, such as E or N (WCAG 2.1.4), and where all keys are listed. */
+const KeysSetting = () => {
+  const { t } = useTranslation("settings");
+  const key = useModifierName();
+  return (
+    <OnOffSetting
+      hint={t("keys.hint", { key })}
+      label={t("keys.label")}
+      preference={characterKeysPreference}
+    >
       <Button className="-ms-2" data-variant="ghost" onClick={openShortcutHelp}>
         <KeyboardIcon aria-hidden="true" />
         {t("keys.overview")}
         <Keys command="app.shortcuts" />
       </Button>
-    </SettingRow>
+    </OnOffSetting>
+  );
+};
+
+/**
+ * A feature's name or sentence. The key is put together at run time, since
+ * the list may be empty; `preview-features.test.ts` checks that each exists,
+ * and a missing one shows the id rather than nothing.
+ */
+const previewText = (
+  t: TFunction<"settings">,
+  feature: PreviewFeature,
+  part: keyof PreviewTexts
+): string =>
+  t(["preview", "features", feature, part].join("."), {
+    defaultValue: feature,
+  });
+
+/** One preview feature: its name, on or off, and what it is. */
+const PreviewSetting = ({ feature }: { feature: PreviewFeature }) => {
+  const { t } = useTranslation("settings");
+  return (
+    <OnOffSetting
+      hint={previewText(t, feature, "hint")}
+      label={previewText(t, feature, "label")}
+      preference={previewSwitch(feature)}
+    />
+  );
+};
+
+/**
+ * What is in the app but not finished (`state/preview-features.ts`). The
+ * section is there only while something is in preview.
+ */
+const PreviewSection = () => {
+  const { t } = useTranslation("settings");
+  const features: readonly PreviewFeature[] = PREVIEW_FEATURES;
+  if (features.length === 0) {
+    return null;
+  }
+  return (
+    <Section title={t("preview.section")}>
+      <SettingRows>
+        <SettingRow>
+          <SettingHint>{t("preview.hint")}</SettingHint>
+        </SettingRow>
+        {features.map((feature) => (
+          <PreviewSetting feature={feature} key={feature} />
+        ))}
+      </SettingRows>
+    </Section>
   );
 };
 
 export const SettingsView = () => {
   const { t } = useTranslation("settings");
   const { value: theme } = usePreference(themePreference);
-  const { value: maps } = usePreference(mapsPreference);
-  const { value: errorReports } = usePreference(errorReportsPreference);
   const snapshot = useSnapshot();
 
   const homeId = snapshot.meta.get(META_KEYS.homePersonId) ?? null;
@@ -182,53 +266,17 @@ export const SettingsView = () => {
                 ))}
               </SegmentedControl>
             </SettingRow>
-            <SettingRow>
-              <span data-slot="field-label" id="settings-maps">
-                {t("maps.label")}
-              </span>
-              <SegmentedControl
-                aria-labelledby="settings-maps"
-                onValueChange={(next: string | null) => {
-                  if (next === "on" || next === "off") {
-                    mapsPreference.set(next);
-                  }
-                }}
-                value={maps}
-              >
-                <SegmentedControlIndicator />
-                <SegmentedControlItem value="on">
-                  {t("maps.on")}
-                </SegmentedControlItem>
-                <SegmentedControlItem value="off">
-                  {t("maps.off")}
-                </SegmentedControlItem>
-              </SegmentedControl>
-              <SettingHint>{t("maps.hint")}</SettingHint>
-            </SettingRow>
+            <OnOffSetting
+              hint={t("maps.hint")}
+              label={t("maps.label")}
+              preference={mapsPreference}
+            />
             <KeysSetting />
-            <SettingRow>
-              <span data-slot="field-label" id="settings-error-reports">
-                {t("errorReports.label")}
-              </span>
-              <SegmentedControl
-                aria-labelledby="settings-error-reports"
-                onValueChange={(next: string | null) => {
-                  if (next === "on" || next === "off") {
-                    errorReportsPreference.set(next);
-                  }
-                }}
-                value={errorReports}
-              >
-                <SegmentedControlIndicator />
-                <SegmentedControlItem value="on">
-                  {t("errorReports.on")}
-                </SegmentedControlItem>
-                <SegmentedControlItem value="off">
-                  {t("errorReports.off")}
-                </SegmentedControlItem>
-              </SegmentedControl>
-              <SettingHint>{t("errorReports.hint")}</SettingHint>
-            </SettingRow>
+            <OnOffSetting
+              hint={t("errorReports.hint")}
+              label={t("errorReports.label")}
+              preference={errorReportsPreference}
+            />
           </SettingRows>
         </Section>
 
@@ -253,6 +301,7 @@ export const SettingsView = () => {
           </SettingRows>
         </Section>
 
+        <PreviewSection />
         <WelcomeSection />
         <BetaSection />
         <AboutSection />
