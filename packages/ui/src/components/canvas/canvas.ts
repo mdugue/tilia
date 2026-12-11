@@ -11,7 +11,6 @@ import {
 } from "@ui-sdk/core";
 import type { CanvasRect, Viewport } from "@ui-sdk/core";
 
-import { canvasScrollPreference } from "../../state/settings";
 import {
   coastStep,
   keepInView,
@@ -86,7 +85,14 @@ export interface CanvasOptions {
    */
   onHold?: (target: Element) => boolean;
   controller?: CanvasController;
+  /**
+   * What scrolling does: `auto` zooms with a mouse wheel and pans with a
+   * trackpad (`wheelSource`); `zoom` and `pan` do so whatever the device.
+   */
+  scroll?: CanvasScroll;
 }
+
+export type CanvasScroll = "auto" | "zoom" | "pan";
 
 export interface CanvasState {
   viewport: Viewport;
@@ -473,7 +479,7 @@ export const canvas = definePrimitive({
        */
       wheel: (event: WheelEvent): void => {
         stopCoast();
-        const scroll = canvasScrollPreference.get().value;
+        const scroll = context.options().scroll ?? "auto";
         if (event.ctrlKey || event.metaKey || scroll === "pan") {
           viewport.wheel(event);
           return;
@@ -482,29 +488,23 @@ export const canvas = definePrimitive({
         lastWheel = { source, timeStamp: event.timeStamp };
         // Worked out before the distance is read here: Firefox only says
         // that a wheel counts in lines when its mode is asked for first.
-        const factor = wheelZoomFactor(event);
         // A wheel that only moves sideways (tilted, or with Shift) has
-        // nothing to zoom by: it pans like the trackpad.
-        if (factor === 1) {
-          viewport.wheel(event);
-          return;
-        }
-        if (source === "mouse") {
+        // nothing to zoom by (1) and pans like the trackpad.
+        const factor = wheelZoomFactor(event);
+        const at = { x: event.clientX, y: event.clientY };
+        if (factor !== 1 && source === "mouse") {
           event.preventDefault();
-          zoomBy(factor, { x: event.clientX, y: event.clientY });
-          return;
-        }
-        if (scroll === "zoom") {
+          zoomBy(factor, at);
+        } else if (factor !== 1 && scroll === "zoom") {
           // A stream of small steps follows the fingers, like a pinch.
           event.preventDefault();
-          viewport.zoomBy(
-            smoothZoomFactor(event),
-            { x: event.clientX, y: event.clientY },
-            { event, reason: "wheel" }
-          );
-          return;
+          viewport.zoomBy(smoothZoomFactor(event), at, {
+            event,
+            reason: "wheel",
+          });
+        } else {
+          viewport.wheel(event);
         }
-        viewport.wheel(event);
       },
       zoomAt: (at: ScreenPoint): void => {
         zoomBy(DOUBLE_PRESS_ZOOM, at);
@@ -528,6 +528,7 @@ export const canvas = definePrimitive({
     minZoom: "number",
     onBackgroundPress: "callback",
     onHold: "callback",
+    scroll: "value",
     zoomMessage: "action",
   },
   slots: (slot) => ({

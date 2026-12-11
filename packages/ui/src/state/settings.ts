@@ -73,5 +73,3 @@ export const canvasScrollPreference = createPreference({
   storage: createLocalStorage("urahn.canvas-scroll"),
   values: ["auto", "zoom", "pan"],
 });
-
-export type CanvasScrollChoice = "auto" | "zoom" | "pan";

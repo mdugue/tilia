@@ -41,22 +41,14 @@ const ROUNDING = 1e-6;
 const isWhole = (value: number): boolean =>
   Math.abs(value - Math.round(value)) < ROUNDING;
 
-/**
- * Chromium's legacy value counts a wheel's notches in multiples of 120,
- * while for a trackpad it is three times the pixels. A notch of one line
- * (40 pixels) looks the same in both ways; at the start of a gesture it is
- * a notch, since two fingers start with a few pixels.
- */
 const hasLegacyNotches = ({ deltaY, wheelDeltaY }: WheelSample): boolean => {
   if (wheelDeltaY === undefined || wheelDeltaY === 0) {
     return false;
   }
-  if (wheelDeltaY % LEGACY_NOTCH !== 0) {
-    return false;
-  }
+  const whole = wheelDeltaY % LEGACY_NOTCH === 0;
   const fromPixels =
     Math.abs(Math.abs(deltaY) * LEGACY_PIXEL_RATIO - Math.abs(wheelDeltaY)) < 1;
-  return !fromPixels || Math.abs(deltaY) >= MAC_LINE_PIXELS;
+  return whole && !fromPixels;
 };
 
 /**
@@ -64,14 +56,15 @@ const hasLegacyNotches = ({ deltaY, wheelDeltaY }: WheelSample): boolean => {
  * as lines in 16.16 fixed point times 40, so a slow notch is 4.000244…
  * pixels and a full one 40. A trackpad or a Magic Mouse moves in whole
  * pixels, and its legacy value says nothing in WebKit, which makes this
- * the one sign there.
+ * the one sign there. A full line at the start of a gesture counts as a
+ * notch, since two fingers start with a few pixels (larger steps are
+ * notches anyway, `NOTCH_PIXELS`).
  */
 const isMacNotch = ({ deltaY }: WheelSample): boolean => {
   const pixels = Math.abs(deltaY);
-  if (!isWhole((pixels * MAC_LINE_STEPS) / MAC_LINE_PIXELS)) {
-    return false;
-  }
-  return !isWhole(pixels) || pixels % MAC_LINE_PIXELS === 0;
+  return isWhole(pixels)
+    ? pixels === MAC_LINE_PIXELS
+    : isWhole((pixels * MAC_LINE_STEPS) / MAC_LINE_PIXELS);
 };
 
 /**
@@ -126,7 +119,7 @@ export const wheelZoomFactor = ({ deltaMode, deltaY }: WheelSample): number => {
   return NOTCH_ZOOM ** (deltaY < 0 ? notches : -notches);
 };
 
-/** The most pixels one smooth event zooms by, like the viewport's pinch. */
+/** The viewport's own pinch (`viewport.wheel` with Ctrl), borrowed. */
 const SMOOTH_LIMIT = 50;
 const SMOOTH_RATE = 0.01;
 
