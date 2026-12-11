@@ -92,4 +92,20 @@ describe("family story", () => {
     expect(story.end).toEqual({ reason: "annulment" });
     expect(story.years).toBe(5);
   });
+
+  test("a dated end stands before one without a date", async () => {
+    const { store, ids } = await seededStore();
+    await store.write((tx) => {
+      addEvent(tx, { familyId: ids.family, type: "divorce" });
+      addEvent(tx, {
+        date: date("1735"),
+        familyId: ids.family,
+        type: "separation",
+      });
+    });
+    const story = buildFamilyStory(await store.snapshot(), ids.family);
+    expect(story.ending?.type).toBe("separation");
+    expect(story.end).toEqual({ reason: "separation" });
+    expect(story.years).toBe(10);
+  });
 });

@@ -251,11 +251,9 @@ e2e("a civil union begins and ends in its own words", async (app) => {
 
   await app.reopen();
   await expect(
-    page
-      .getByRole("definition")
-      .filter({
-        hasText: t("domain:eventType.divorce", { context: "civil_union" }),
-      })
+    page.getByRole("definition").filter({
+      hasText: t("domain:eventType.divorce", { context: "civil_union" }),
+    })
   ).toContainText("1786");
 });
 

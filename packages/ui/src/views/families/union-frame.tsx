@@ -70,7 +70,9 @@ export const UnionFacts = ({ story }: { story: FamilyStory }) => {
   const { t } = useTranslation("families");
   const labels = useLabels();
   const snapshot = useSnapshot();
-  const { start, ending, end } = story;
+  const { ending, end } = story;
+  // A union known only from its banns or engagement begins with them.
+  const start = story.start ?? story.marriage;
   const deathId = end?.reason === "death" ? end.personId : null;
   const death = deathId ? deathOf(snapshot, deathId) : undefined;
   let endLine = null;

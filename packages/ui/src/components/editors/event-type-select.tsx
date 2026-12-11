@@ -60,14 +60,14 @@ export const EventTypeSelect = ({
     })).filter((group) => group.items.length > 0);
   }, [family, familyType, omit, value, t]);
   const custom = { label: t("domain:eventType.custom"), value: "custom" };
+  const offersCustom = value === "custom" || !omit.includes("custom");
   const items: ListData = [
     ...groups.map((group) => ({
       items: group.items,
       label: group.label,
       type: "group" as const,
     })),
-    { type: "separator" },
-    custom,
+    ...(offersCustom ? [{ type: "separator" as const }, custom] : []),
   ];
 
   return (
@@ -101,8 +101,12 @@ export const EventTypeSelect = ({
                 ))}
               </SelectGroup>
             ))}
-            <SelectSeparator />
-            <SelectItem value={custom.value}>{custom.label}</SelectItem>
+            {offersCustom ? (
+              <>
+                <SelectSeparator />
+                <SelectItem value={custom.value}>{custom.label}</SelectItem>
+              </>
+            ) : null}
           </SelectList>
           <SelectScrollDownArrow>
             <ChevronDownIcon aria-hidden />

@@ -28,9 +28,10 @@ const WEDDING_TYPES: readonly EventType[] = [
 const EMPTY: readonly never[] = [];
 
 /**
- * The event of a family that stands for one of the kinds: the first kind
- * that occurs, the preferred one among several of it, else the earliest
- * (a family's events come in date order).
+ * The event of a family that stands for one of the kinds: a dated one
+ * before one without a date, then the first kind that occurs, the
+ * preferred one among several of it, else the earliest (a family's events
+ * come in date order).
  */
 const unionEvent = (
   snapshot: TreeSnapshot,
@@ -40,10 +41,11 @@ const unionEvent = (
   let best: LifeEvent | undefined;
   let bestRank = Number.POSITIVE_INFINITY;
   for (const event of snapshot.eventsByFamily.get(familyId) ?? EMPTY) {
-    const rank = types.indexOf(event.type);
-    if (rank === -1 || event.isNegated) {
+    const kind = types.indexOf(event.type);
+    if (kind === -1 || event.isNegated) {
       continue;
     }
+    const rank = (event.dateSortMin === null ? types.length : 0) + kind;
     const preferred = rank === bestRank && event.isPrimary && !best?.isPrimary;
     if (rank < bestRank || preferred) {
       best = event;
@@ -80,12 +82,13 @@ export const marriageOf = (
 ): LifeEvent | undefined => unionEvent(snapshot, familyId, WEDDING_TYPES);
 
 /**
- * The kinds a new start and end of a union get: a married couple marries
- * and divorces, any other couple comes together and separates.
+ * The kinds a new start and end of a union get: a couple not married
+ * comes together and separates, any other marries and divorces (most
+ * unions of unknown kind come from files that only leave out `_STAT`).
  */
 export const unionTypesOf = (
   type: FamilyType
 ): { start: EventType; end: EventType } =>
-  type === "marriage" || type === "civil_union"
-    ? { end: "divorce", start: "marriage" }
-    : { end: "separation", start: "partnership" };
+  type === "unmarried"
+    ? { end: "separation", start: "partnership" }
+    : { end: "divorce", start: "marriage" };
