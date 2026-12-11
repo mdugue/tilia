@@ -90,13 +90,20 @@ const participantNodes = (
  * where the event has no label there: GEDCOM's place for "Hausgeburt" or
  * "Dr. phil.". A longer one is a note marked `_DESC`.
  */
+const MAX_TYPE_LENGTH = 90;
+
 const typeDescription = (event: LifeEvent, tag: string): string | undefined => {
   const { description } = event;
+  // TYPE stands once under an event and not under NO, and 5.5.1 allows
+  // 90 characters; anything else stays a note marked `_DESC`.
   const fits =
     !isGenericEventTag(tag) &&
     event.type !== "custom" &&
+    !event.isNegated &&
     description !== null &&
-    !description.includes("\n");
+    description.length <= MAX_TYPE_LENGTH &&
+    !description.includes("\n") &&
+    !event.extensions?.some((extension) => extension.tag === "TYPE");
   return fits ? description : undefined;
 };
 

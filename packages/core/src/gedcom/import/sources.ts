@@ -60,6 +60,11 @@ const textField =
     field.children.length === 0 &&
     set(state.row, field.value);
 
+const WORD_SEPARATOR = /[\s,]+/u;
+
+const wordsOf = (text: string): string[] =>
+  text.split(WORD_SEPARATOR).filter(Boolean);
+
 /** Address as one string; the structured parts stay as a shell. */
 export const readAddress = (
   ctx: ImportContext,
@@ -70,15 +75,18 @@ export const readAddress = (
     .filter((value) => value !== undefined);
   const address = addr.value ?? (parts.join(ADDRESS_SEPARATOR) || null);
   // The parts stay as written so export gives them back; those the address
-  // text already shows (a city, a postal code) are read, not unknown.
+  // text already shows word for word (a city, a postal code) are read.
+  const shown = new Set(wordsOf(address ?? ""));
   readAndKept(
     ctx,
-    addr.children.filter(
-      (child) =>
-        child.value !== undefined &&
+    addr.children.filter((child) => {
+      const words = wordsOf(child.value ?? "");
+      return (
         child.children.length === 0 &&
-        (address ?? "").includes(child.value)
-    )
+        words.length > 0 &&
+        words.every((word) => shown.has(word))
+      );
+    })
   );
   return { address, extensions: preserveShell(ctx, addr, addr.children) };
 };

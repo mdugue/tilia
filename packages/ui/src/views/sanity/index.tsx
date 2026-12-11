@@ -28,11 +28,12 @@ import {
   searchIssues,
   flattenGroups,
   groupIssues,
+  keptLeftAt,
   toSanityOptions,
   withoutIgnored,
 } from "./logic";
 import { MergeDialog } from "./merge-dialog";
-import { toggleIssueIgnored, useSanityStore } from "./store";
+import { setKeptLeft, toggleIssueIgnored, useSanityStore } from "./store";
 import { SanityToolbar } from "./toolbar";
 import { useSanityIssues } from "./use-issues";
 
@@ -89,9 +90,7 @@ export const SanityView = () => {
     [visible, groupMode, nameOf]
   );
   const kept = useMemo(() => summarizeKept(keptDetails(snapshot)), [snapshot]);
-  // Left as it is until more comes in with the next import.
-  const keptId = `kept-details:${kept.total}`;
-  const keptIgnored = ignored.has(keptId);
+  const keptIgnored = kept.total > 0 && kept.total <= keptLeftAt(ignoredIds);
   const ignoredCount =
     issues.filter((issue) => ignored.has(issue.id)).length +
     Number(keptIgnored);
@@ -104,7 +103,7 @@ export const SanityView = () => {
         ignored={keptIgnored}
         kept={kept}
         onToggleIgnored={() => {
-          toggleIgnored(keptId);
+          setKeptLeft(projectId, keptIgnored ? null : kept.total);
         }}
       />
     ) : null;

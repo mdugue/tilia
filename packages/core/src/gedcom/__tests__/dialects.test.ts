@@ -352,6 +352,52 @@ describe("import dialects: events", () => {
     expect(report.preservedTags).toEqual({ CTRY: 1 });
   });
 
+  test("a description is written as TYPE only where GEDCOM allows one", async () => {
+    const long =
+      "Starb nach langer Krankheit im Kreiskrankenhaus, beigesetzt auf dem alten Friedhof neben seiner Frau";
+    const { snapshot } = await importText(`${HEADER}0 @I1@ INDI
+1 NAME Kind /Probe/
+1 RESI
+2 NOTE Bei den Eltern
+3 _DESC Y
+2 TYPE Mietwohnung
+1 DEAT
+2 NOTE ${long}
+3 _DESC Y
+`);
+    const { text } = exportGedcom(snapshot, {
+      now: fixedNow,
+      version: "5.5.1",
+    });
+    // A kept TYPE stays the only one; a long text stays a note.
+    expect(text.match(/2 TYPE /gu)).toHaveLength(1);
+    expect(text).toContain("2 TYPE Mietwohnung\n");
+    expect(text).toContain(`2 NOTE ${long}\n3 _DESC Y`);
+  });
+
+  test("a negated event keeps its description as a note", async () => {
+    const { snapshot } = await importText(`${HEADER_7}0 @I1@ INDI
+1 NAME Kind /Probe/
+1 NO BAPM
+2 NOTE laut Pfarrer
+3 _DESC Y
+`);
+    const { text } = exportGedcom(snapshot, { now: fixedNow, version: "7.0" });
+    expect(text).toContain("1 NO BAPM\n2 NOTE laut Pfarrer\n");
+    expect(text).not.toContain("2 TYPE laut Pfarrer");
+  });
+
+  test("address parts count as shown only word for word", async () => {
+    const { report } = await importText(`${HEADER}0 @I1@ INDI
+1 NAME Kind /Probe/
+1 RESI
+2 ADDR Dessauer Str. 4, Musterstadt
+3 CITY Musterstadt
+3 CTRY De
+`);
+    expect(report.preservedTags).toEqual({ CTRY: 1 });
+  });
+
   test("godparents by name and address parts make the round trip", async () => {
     await expectStable(GODPARENTS);
   });
