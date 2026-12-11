@@ -245,7 +245,56 @@ describe("buildGraphModel on the demo tree", () => {
   });
 });
 
+const father = (model: GraphModel) =>
+  model.persons.find((person) => person.personId === "father");
+
 describe("buildGraphModel on special shapes", () => {
+  test("counts a partner without children for the children's handle", () => {
+    const snapshot = syntheticSnapshot(
+      ["father", "mother", "second", "focus"],
+      [
+        { children: ["focus"], id: "p", partners: ["father", "mother"] },
+        { children: [], id: "s", partners: ["father", "second"] },
+      ]
+    );
+    const options = { down: 1, focusId: "focus", up: 1 };
+    expect(father(buildGraphModel(snapshot, options))).toMatchObject({
+      hiddenChildren: 0,
+      hiddenPartners: 1,
+    });
+    const opened = buildGraphModel(snapshot, {
+      ...options,
+      expanded: new Set(["down:father"]),
+    });
+    expect(father(opened)?.hiddenPartners).toBe(0);
+    expect(opened.persons.some((person) => person.personId === "second")).toBe(
+      true
+    );
+  });
+
+  test("puts cousins below their parents, not after the focus person", () => {
+    const snapshot = syntheticSnapshot(
+      ["gf", "gm", "uncle", "aunt", "c1", "c2", "father", "mother", "focus"],
+      [
+        { children: ["uncle", "father"], id: "g", partners: ["gf", "gm"] },
+        { children: ["c1", "c2"], id: "u", partners: ["uncle", "aunt"] },
+        { children: ["focus"], id: "p", partners: ["father", "mother"] },
+      ]
+    );
+    const model = buildGraphModel(snapshot, {
+      down: 2,
+      expanded: new Set(["down:uncle"]),
+      focusId: "focus",
+      includePartners: true,
+      includeSiblings: true,
+      up: 2,
+    });
+    const row = (rank: number) =>
+      model.persons.filter((p) => p.rank === rank).map((p) => p.personId);
+    expect(row(-1)).toEqual(["uncle", "aunt", "father", "mother"]);
+    expect(row(0)).toEqual(["c1", "c2", "focus"]);
+  });
+
   test("says which parent a differing relation applies to", () => {
     const snapshot = syntheticSnapshot(
       ["mother", "stepfather", "child"],
