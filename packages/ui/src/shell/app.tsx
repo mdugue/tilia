@@ -20,7 +20,6 @@ import { watchTouchHover } from "../lib/touch-hover";
 import { initApp, openFolder, useApp } from "../state/app";
 import { watchLinkedFile } from "../state/linked-file";
 import { watchOtherTabs } from "../state/other-tabs";
-import { watchPreviewFeatures } from "../state/preview-features";
 import { watchProjectWrites } from "../state/project-writes";
 import { RouteProvider } from "../state/router";
 import {
@@ -94,8 +93,6 @@ export const App = ({ platform }: AppProps) => {
   useEffect(() => (ready ? watchProjectWrites() : undefined), [ready]);
   // What another tab of the browser stores in the same project.
   useEffect(() => (ready ? watchOtherTabs() : undefined), [ready]);
-  // A preview feature switched in another tab.
-  useEffect(watchPreviewFeatures, []);
   // A finger does not hover: see `touch-hover.ts`.
   useEffect(watchTouchHover, []);
   useEffect(() => {

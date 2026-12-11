@@ -1,5 +1,5 @@
-import { createLocalStorage } from "@ui-sdk/core";
-import { create } from "zustand";
+import { createLocalStorage, createPreference } from "@ui-sdk/core";
+import { usePreference } from "@ui-sdk/react/preferences";
 
 /**
  * Preview features (D-91): parts of the app that are in `main` but not yet
@@ -16,76 +16,48 @@ import { create } from "zustand";
  *
  * When it is finished or dropped, delete the id: TypeScript then names every
  * place that still asks for it, and `preview-features.test.ts` the texts.
- * A choice someone stored for an id that is gone is ignored.
  */
 export const PREVIEW_FEATURES = [] as const satisfies readonly string[];
 
 export type PreviewFeature = (typeof PREVIEW_FEATURES)[number];
 
-const storage = createLocalStorage("urahn.preview-features");
-
-/**
- * The features switched on in a stored value, in the order of `known`.
- * Anything else (an id no longer known, a broken value) is left out.
- */
-export const switchedOnIn = <Id extends string>(
-  raw: string | null,
-  known: readonly Id[]
-): Id[] => {
-  if (!raw) {
-    return [];
-  }
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) {
-      return [];
-    }
-    return known.filter((id) => parsed.includes(id));
-  } catch {
-    return [];
-  }
-};
-
-/** The features switched on once `feature` is switched on or off. */
-export const withSwitch = <Id extends string>(
-  on: readonly Id[],
-  known: readonly Id[],
-  feature: Id,
-  value: boolean
-): Id[] => known.filter((id) => (id === feature ? value : on.includes(id)));
-
-interface PreviewState {
-  on: readonly PreviewFeature[];
+/** The words of a feature in the settings. */
+export interface PreviewTexts {
+  hint: string;
+  label: string;
 }
 
-const usePreviewState = create<PreviewState>(() => ({
-  on: switchedOnIn(storage.get(), PREVIEW_FEATURES),
-}));
+const switchFor = (feature: string) =>
+  createPreference({
+    attribute: `data-preview-${feature}`,
+    defaultValue: "off",
+    global: true,
+    storage: createLocalStorage(`urahn.preview.${feature}`),
+    values: ["on", "off"],
+  });
+
+export type PreviewSwitch = ReturnType<typeof switchFor>;
+
+const switches = new Map<string, PreviewSwitch>();
+
+/**
+ * A feature's switch: a preference like those in `settings.ts`, so it is
+ * kept, read back and heard from other tabs the same way.
+ */
+export const previewSwitch = (feature: PreviewFeature): PreviewSwitch => {
+  const known = switches.get(feature);
+  if (known) {
+    return known;
+  }
+  const created = switchFor(feature);
+  switches.set(feature, created);
+  return created;
+};
 
 /** Whether a preview feature is switched on; re-renders when it changes. */
 export const usePreviewFeature = (feature: PreviewFeature): boolean =>
-  usePreviewState((state) => state.on.includes(feature));
+  usePreference(previewSwitch(feature)).value === "on";
 
 /** The same, outside React. */
 export const previewFeatureOn = (feature: PreviewFeature): boolean =>
-  usePreviewState.getState().on.includes(feature);
-
-export const setPreviewFeature = (
-  feature: PreviewFeature,
-  value: boolean
-): void => {
-  const on = withSwitch(
-    usePreviewState.getState().on,
-    PREVIEW_FEATURES,
-    feature,
-    value
-  );
-  usePreviewState.setState({ on });
-  storage.set(JSON.stringify(on));
-};
-
-/** A switch flipped in another tab reaches this one. Started once in `App`. */
-export const watchPreviewFeatures = (): (() => void) =>
-  storage.subscribe((raw) => {
-    usePreviewState.setState({ on: switchedOnIn(raw, PREVIEW_FEATURES) });
-  });
+  previewSwitch(feature).get().value === "on";
