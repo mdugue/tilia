@@ -83,6 +83,56 @@ export default {
       },
     },
   },
+  merge: {
+    action: "Combinar",
+    added: "Nuevo del archivo: {{items}}",
+    apart: "Personas distintas",
+    basis: {
+      family: "Encontrada a través de la familia",
+      identity: "Mismo identificador",
+      reference: "Mismo número en la misma lista",
+      similar: "Mismo nombre, fechas que coinciden",
+    },
+    choice: {
+      description:
+        "Puedes convertirlo en un proyecto propio o combinarlo con el árbol abierto. Al combinar, primero ves lo que se añade.",
+      merge: "Combinar con este árbol",
+      project: "Abrir como proyecto nuevo",
+      title: "¿Cómo quieres abrir «{{name}}»?",
+    },
+    citeFile: "Añadir el archivo como fuente",
+    citeFileHint:
+      "Todo lo que añade el archivo queda respaldado con una fuente «{{name}}». Las fuentes del archivo se mantienen como están.",
+    done: "«{{name}}» se ha combinado",
+    fileSource: {
+      merged: "Combinado el {{date}}.",
+      program: "Escrito con {{program}}.",
+      written: "El archivo es del {{date}}.",
+    },
+    known_one: "{{count}} persona ya está aquí",
+    known_other: "{{count}} personas ya están aquí",
+    knownNothing: "El archivo no aporta nada nuevo sobre ellas.",
+    knownWithNew_one: "Datos nuevos sobre {{count}} persona conocida",
+    knownWithNew_other: "Datos nuevos sobre {{count}} personas conocidas",
+    likely_one: "Probablemente la misma persona ({{count}})",
+    likely_other: "Probablemente las mismas personas ({{count}})",
+    likelyHint:
+      "Urahn reconoció a estas personas solo por nombre, fechas y familia. Quien no coincida se añade como persona propia.",
+    new_one: "Nuevo en este árbol ({{count}})",
+    new_other: "Nuevo en este árbol ({{count}})",
+    newNone: "El archivo no trae personas nuevas.",
+    onlyHere_one:
+      "{{count}} persona solo existe en este árbol. Se queda como está.",
+    onlyHere_other:
+      "{{count}} personas solo existen en este árbol. Se quedan como están.",
+    same: "Sí es la misma persona",
+    sameAs: "está aquí",
+    sourcesAdded_one: "Se añade {{count}} fuente del archivo.",
+    sourcesAdded_other: "Se añaden {{count}} fuentes del archivo.",
+    sourcesKnown_one: "{{count}} fuente del archivo ya está aquí.",
+    sourcesKnown_other: "{{count}} fuentes del archivo ya están aquí.",
+    title: "Combinar con {{name}}",
+  },
   report: {
     counts: {
       citations: "Citas",

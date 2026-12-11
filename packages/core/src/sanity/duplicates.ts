@@ -5,7 +5,7 @@ import { report, yearOfJdn } from "./context";
 import type { SanityContext } from "./context";
 
 /** Birth years (whole ranges) must lie within this many years. */
-const MAX_YEAR_DISTANCE = 2;
+export const MAX_YEAR_DISTANCE = 2;
 /** Neighbours compared per person inside one bucket: keeps it linear. */
 const NEIGHBOUR_WINDOW = 8;
 
@@ -48,12 +48,14 @@ export const duplicateEntryOf = (
 
 const isDefinite = (sex: Sex): boolean => sex === "M" || sex === "F";
 
+/** Both sexes are known and differ: the two are not one person. */
+export const sexesConflict = (a: Sex, b: Sex): boolean =>
+  isDefinite(a) && isDefinite(b) && a !== b;
+
 const isCandidatePair = (a: DuplicateEntry, b: DuplicateEntry): boolean => {
-  const sexesConflict =
-    isDefinite(a.sex) && isDefinite(b.sex) && a.sex !== b.sex;
   const distance =
     Math.max(a.yearMax, b.yearMax) - Math.min(a.yearMin, b.yearMin);
-  return !sexesConflict && distance <= MAX_YEAR_DISTANCE;
+  return !sexesConflict(a.sex, b.sex) && distance <= MAX_YEAR_DISTANCE;
 };
 
 const reportPair = (

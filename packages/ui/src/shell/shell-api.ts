@@ -9,15 +9,14 @@ import { runBackup } from "../lib/backup-action";
 import { run } from "../lib/run";
 import { stepWithKeys } from "../lib/undo-keys";
 import {
-  importFile,
   loadDemoProject,
   openFolder,
   openProject,
-  pickAndImport,
   projectName,
   useApp,
   whenStarted,
 } from "../state/app";
+import { openFile, pickAndOpen } from "../state/merging";
 import { subscribePreviewFeatures } from "../state/preview-features";
 import { goBack, goForward, goUp, navigate } from "../state/router";
 import { themePreference } from "../state/settings";
@@ -124,7 +123,7 @@ const SIMPLE: Record<string, () => void> = {
     void run(async () => await openFolder("create"));
   },
   "import-file": () => {
-    void run(pickAndImport);
+    void run(pickAndOpen);
   },
   "load-demo": () => {
     void run(async () => {
@@ -223,7 +222,7 @@ export const openFromSystem = async (
     if (item?.kind === "project") {
       await openProject(item.ref);
     } else if (item?.kind === "file") {
-      await importFile(item.file);
+      await openFile(item.file);
     }
   });
 };

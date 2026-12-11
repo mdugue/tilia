@@ -18,3 +18,4 @@ export * from "./sanity";
 export * from "./schema";
 export * from "./snapshot";
 export * from "./store";
+export * from "./tree-merge";

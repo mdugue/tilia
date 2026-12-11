@@ -3,6 +3,7 @@ export { importGedcom } from "./import/index.ts";
 export type {
   GedcomImportOptions,
   GedcomImportReport,
+  GedcomReading,
 } from "./import/index.ts";
 export { exportGedcom } from "./export/index.ts";
 export type { GedcomExport, GedcomExportOptions } from "./export/index.ts";

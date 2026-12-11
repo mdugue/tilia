@@ -61,6 +61,10 @@ export default {
         label: "Créer",
         hint: "Concevez et imprimez des affiches et des cartes à partir de votre arbre.",
       },
+      zusammenfuehren: {
+        label: "Fusionner des arbres",
+        hint: "Fusionnez un fichier GEDCOM avec l’arbre ouvert au lieu d’en faire un nouveau projet.",
+      },
     },
     hint: "Essayez ce sur quoi nous travaillons encore. Cela peut changer ou disparaître à nouveau. Ce que vous activez ne vaut que sur cet appareil.",
     section: "Fonctions en avant-première",

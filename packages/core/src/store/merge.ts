@@ -16,7 +16,7 @@ import { targetKey } from "../snapshot/types";
 import type { Person, TreeSnapshot } from "../snapshot/types";
 import { addEvent } from "./commands";
 import { META_KEYS } from "./store";
-import type { Tx } from "./tx";
+import type { PatchValues, Tx } from "./tx";
 
 /*
  * Two records of the same person become one. Nothing that was recorded is
@@ -244,43 +244,95 @@ export const canMergePersons = (
   !areParentAndChild(snapshot, first, second);
 
 /** Label of the fact that keeps a second line; the `TYPE` GEDCOM writes. */
-const SECOND_LINEAGE_LABEL = "Lineage";
+export const SECOND_LINEAGE_LABEL = "Lineage";
 
 /** A record's identity and the further `UID`s it answers to. */
-const identitiesOf = (
-  row: Identified & Pick<Person, "extensions">
-): string[] => [
-  identityOf(row),
-  ...(row.extensions ?? [])
+const uidValues = (extensions: readonly GedcomExtensionNode[] | null) =>
+  (extensions ?? [])
     .filter((node) => node.tag === "UID" && node.value)
-    .map((node) => node.value ?? ""),
-];
+    .map((node) => node.value ?? "");
+
+/** Every identity a record answers to: its own and the further `UID`s. */
+export const identitiesOf = (
+  row: Identified & Pick<Person, "extensions">
+): string[] => [identityOf(row), ...uidValues(row.extensions)];
 
 /**
- * The record that stays keeps the identities of the one merged into it as
- * further `UID`s, so a file that still names the other record finds this
- * one (D-105). What else was kept of the other record's file comes along
- * too, once.
+ * The extensions of a record that takes in another one: the identities it
+ * did not know yet as further `UID`s, read and not merely kept, so a file
+ * that still names the other record finds this one (D-105); and what else
+ * was kept of the other record's file, once.
  */
-const mergedExtensions = (
-  keep: Person,
-  other: Person
+export const extensionsTakingIn = (
+  keep: Identified & Pick<Person, "extensions">,
+  identities: Iterable<string>,
+  carried: readonly GedcomExtensionNode[] | null
 ): GedcomExtensionNode[] | null => {
   const known = new Set(identitiesOf(keep));
-  const identities = [...new Set(identitiesOf(other))]
-    .filter((value) => !known.has(value))
-    .map((value): GedcomExtensionNode => ({ read: true, tag: "UID", value }));
+  const added: GedcomExtensionNode[] = [...new Set(identities)]
+    .filter((value) => value && !known.has(value))
+    .map((value) => ({ read: true, tag: "UID", value }));
   const kept = new Set(
     (keep.extensions ?? []).map((node) => JSON.stringify(node))
   );
-  const carried = (other.extensions ?? []).filter(
-    (node) => node.tag !== "UID" && !kept.has(JSON.stringify(node))
-  );
-  const added = [...identities, ...carried];
+  for (const node of carried ?? []) {
+    if (node.tag !== "UID" && !kept.has(JSON.stringify(node))) {
+      added.push(node);
+    }
+  }
   return added.length > 0
     ? [...(keep.extensions ?? []), ...added]
     : keep.extensions;
 };
+
+/** The identities a file gave a record: none it did not write itself. */
+export const fileIdentitiesOf = (row: {
+  uid?: string | null;
+  extensions?: GedcomExtensionNode[] | null;
+}): string[] => [
+  ...(row.uid ? [row.uid] : []),
+  ...uidValues(row.extensions ?? null),
+];
+
+type TakenIn = Partial<
+  Pick<
+    Person,
+    | "extensions"
+    | "isLiving"
+    | "isPrivate"
+    | "lineage"
+    | "primaryMediaId"
+    | "sex"
+  >
+>;
+
+/**
+ * What a person that stays takes in from another record of them: what it
+ * does not know yet (sex, living, portrait, line, identities), and the
+ * other's line where both begin one, which only one person can found and
+ * so stays as a fact of theirs.
+ */
+export const personTakingIn = (
+  keep: Person,
+  other: TakenIn,
+  identities: Iterable<string>
+): {
+  patch: PatchValues<typeof persons>;
+  secondLineage: string | null;
+} => ({
+  patch: {
+    extensions: extensionsTakingIn(keep, identities, other.extensions ?? null),
+    isLiving: keep.isLiving ?? other.isLiving ?? null,
+    isPrivate: keep.isPrivate || (other.isPrivate ?? false),
+    lineage: keep.lineage ?? other.lineage ?? null,
+    primaryMediaId: keep.primaryMediaId ?? other.primaryMediaId ?? null,
+    sex: keep.sex === "U" ? (other.sex ?? "U") : keep.sex,
+  },
+  secondLineage:
+    keep.lineage && other.lineage && keep.lineage !== other.lineage
+      ? other.lineage
+      : null,
+});
 
 /**
  * Merges `otherId` into `keepId` as one undoable change. What the person
@@ -306,24 +358,20 @@ export const mergePersons = (
   moveFamilies(tx, snapshot, keepId, otherId);
   moveAssociations(tx, snapshot, keepId, otherId);
   moveLinks(tx, snapshot, keepId, otherId);
-  if (keep.lineage && other.lineage && keep.lineage !== other.lineage) {
-    // Only one line can begin with a person: the other name stays as a
-    // fact of theirs.
+  const { patch, secondLineage } = personTakingIn(
+    keep,
+    other,
+    identitiesOf(other)
+  );
+  if (secondLineage) {
     addEvent(tx, {
       customLabel: SECOND_LINEAGE_LABEL,
       principalId: keepId,
       type: "custom",
-      value: other.lineage,
+      value: secondLineage,
     });
   }
-  tx.update(persons, keepId, {
-    extensions: mergedExtensions(keep, other),
-    isLiving: keep.isLiving ?? other.isLiving,
-    isPrivate: keep.isPrivate || other.isPrivate,
-    lineage: keep.lineage ?? other.lineage,
-    primaryMediaId: keep.primaryMediaId ?? other.primaryMediaId,
-    sex: keep.sex === "U" ? other.sex : keep.sex,
-  });
+  tx.update(persons, keepId, patch);
   if (snapshot.meta.get(META_KEYS.homePersonId) === otherId) {
     tx.setMeta(META_KEYS.homePersonId, keepId);
   }

@@ -22,7 +22,9 @@ import {
   META_KEYS,
   NO_DIFF,
   openTreeStore,
+  planMerge,
   pruneOrphanMedia,
+  readIncoming,
   recordAction,
   replayActions,
   URAHN_ARCHIVE_EXTENSION,
@@ -30,6 +32,7 @@ import {
   URAHN_ARCHIVE_MIME,
   UnsupportedFileTypeError,
   withoutAdded,
+  writeMerge,
 } from "@urahn/core";
 import type {
   ChangeEntry,
@@ -37,7 +40,9 @@ import type {
   DraftDiff,
   GedcomImportReport,
   GedcomVersion,
+  IncomingTree,
   MediaFileRef,
+  MergeOptions,
   OpenProject,
   PickedFile,
   ProjectRef,
@@ -176,7 +181,7 @@ export const keepProject = (): void => {
  * Asks the page being edited, if any, whether it may be left for another
  * project: its changes are saved or dropped first, or nothing happens.
  */
-const mayLeaveProject = async (): Promise<boolean> =>
+export const mayLeaveProject = async (): Promise<boolean> =>
   useApp.getState().project === null || (await canLeavePage());
 const EXTENSION = /\.[^.]+$/u;
 export const IMPORT_EXTENSIONS = [URAHN_ARCHIVE_EXTENSION, "ged", "gdz", "zip"];
@@ -541,6 +546,22 @@ export const openFolder = async (mode: "open" | "create"): Promise<boolean> => {
 const extensionOfFile = (name: string): string =>
   name.toLowerCase().split(".").at(-1) ?? "";
 
+/** A project backup of Urahn's own, not a family file of any program. */
+export const isArchiveFile = (file: PickedFile): boolean =>
+  extensionOfFile(file.name) === URAHN_ARCHIVE_EXTENSION;
+
+/**
+ * The GEDCOM reader refuses nothing, so it is asked first whether this is
+ * a family file at all: a picture would become an empty project.
+ */
+const requireGenealogyFile = (file: PickedFile): void => {
+  if (!isGenealogyFile(file.bytes)) {
+    throw new KnownProblemError("not-family-file", {
+      params: { name: file.name },
+    });
+  }
+};
+
 /**
  * Opens a project that was just made for a file. If that fails, the
  * project goes again, so a file that cannot be read leaves nothing behind.
@@ -563,13 +584,7 @@ const activateNew = async <T>(
 const importGenealogyFile = async (
   file: PickedFile
 ): Promise<GedcomImportReport> => {
-  // The GEDCOM reader refuses nothing, so it is asked first whether this is
-  // a family file at all: a picture would become an empty project.
-  if (!isGenealogyFile(file.bytes)) {
-    throw new KnownProblemError("not-family-file", {
-      params: { name: file.name },
-    });
-  }
+  requireGenealogyFile(file);
   const platform = requirePlatform();
   const name = file.name.replace(EXTENSION, "");
   const project = await platform.createProject(name);
@@ -599,7 +614,7 @@ const importGenealogyFile = async (
 const importAsProject = async (
   file: PickedFile
 ): Promise<GedcomImportReport | null> => {
-  if (extensionOfFile(file.name) !== URAHN_ARCHIVE_EXTENSION) {
+  if (!isArchiveFile(file)) {
     return await importGenealogyFile(file);
   }
   try {
@@ -641,14 +656,7 @@ const importAsked = async (file: PickedFile): Promise<boolean> => {
 export const importFile = async (file: PickedFile): Promise<boolean> =>
   (await mayLeaveProject()) && (await importAsked(file));
 
-/** Imports a tree file that was dropped on the app. */
-export const importDropped = async (file: File): Promise<boolean> =>
-  await importFile({
-    bytes: new Uint8Array(await file.arrayBuffer()),
-    name: file.name,
-  });
-
-const pickImportFile = async (): Promise<PickedFile[]> => {
+export const pickImportFile = async (): Promise<PickedFile[]> => {
   try {
     return await requirePlatform().files.pickFile({
       extensions: IMPORT_EXTENSIONS,
@@ -660,18 +668,6 @@ const pickImportFile = async (): Promise<PickedFile[]> => {
     }
     throw error;
   }
-};
-
-/** Lets the user choose a file to import. False when cancelled. */
-export const pickAndImport = async (): Promise<boolean> => {
-  if (!(await mayLeaveProject())) {
-    return false;
-  }
-  const [file] = await pickImportFile();
-  if (!file) {
-    return false;
-  }
-  return await importAsked(file);
 };
 
 /** How many other tabs have `project` open, as far as this one knows. */
@@ -986,6 +982,54 @@ const storeAtOnce = (what: string): TreeStore => {
     throw new DraftUnsupportedError(what);
   }
   return requireStore();
+};
+
+/** A family file read to be merged into the open tree; nothing is stored. */
+export const readToMerge = async (file: PickedFile): Promise<IncomingTree> => {
+  requireGenealogyFile(file);
+  return await readIncoming(null, file.bytes, {
+    fileName: file.name,
+    now: Date.now(),
+  });
+};
+
+/**
+ * Merges a family file into the open tree as one step of the change
+ * history (D-106). The file is read again, now keeping the files of a
+ * GEDZIP, and `choose` pairs it with the tree as it is at that moment.
+ * Not while an edit page is open, whose Save is the only thing that writes.
+ */
+export const mergeFile = async (
+  file: PickedFile,
+  choose: (here: TreeSnapshot, incoming: IncomingTree) => MergeOptions
+): Promise<void> => {
+  const store = storeAtOnce("Merging a file");
+  const { project } = useApp.getState();
+  if (!project) {
+    return;
+  }
+  await asLongWork(async () => {
+    const incoming = await readIncoming(
+      {
+        derivatives: requirePlatform().derivatives,
+        files: project.media,
+        store,
+      },
+      file.bytes,
+      { fileName: file.name, now: Date.now() }
+    );
+    const here = await store.snapshot();
+    const plan = planMerge(here, incoming, choose(here, incoming));
+    // The index is built anew after it, as after an import.
+    await store.write(
+      (tx) => {
+        writeMerge(tx, plan);
+      },
+      { reindex: false }
+    );
+    await store.rebuildSearchIndex();
+  });
+  await refresh();
 };
 
 export const undo = async (): Promise<boolean> => {
