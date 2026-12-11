@@ -229,6 +229,17 @@ export const STORY_0_4_0: Story = {
       },
     },
     {
+      area: "projects",
+      pr: 118,
+      text: {
+        de: "Zum Ausprobieren unter „Vorschau-Funktionen“: eine GEDCOM-Datei in den offenen Stammbaum zusammenführen, ohne dass etwas überschrieben wird",
+        en: "To try under “Preview features”: merge a GEDCOM file into the open tree, without anything being overwritten",
+        es: "Para probar en «Funciones en vista previa»: fusionar un archivo GEDCOM con el árbol abierto sin sobrescribir nada",
+        fr: "À essayer sous « Fonctions en avant-première » : fusionner un fichier GEDCOM dans l'arbre ouvert, sans rien écraser",
+        pt: "Para experimentar em “Recursos em prévia”: unir um arquivo GEDCOM à árvore aberta, sem sobrescrever nada",
+      },
+    },
+    {
       area: "handling",
       pr: 97,
       text: {
