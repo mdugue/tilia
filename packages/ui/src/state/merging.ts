@@ -53,10 +53,10 @@ export interface Merging {
   citeFile: boolean;
   /**
    * Persons here, by id, that stay as they are although the base says the
-   * file changed or deleted them (D-110).
+   * file changed or deleted them (D-111).
    */
   keep: ReadonlySet<string>;
-  /** The stands the project keeps, read when the file was (D-110). */
+  /** The stands the project keeps, read when the file was (D-111). */
   bases: readonly MergeBase[];
 }
 
@@ -128,7 +128,7 @@ export const setKeep = (personId: string, keep: boolean): void => {
   useMerging.setState({ merging: { ...merging, keep: next } });
 };
 
-/** The base the file and the tree share, and what it says (D-110). */
+/** The base the file and the tree share, and what it says (D-111). */
 export interface SharedBase {
   base: MergeBase;
   comparison: BaseComparison;
@@ -155,7 +155,7 @@ export const setCiteFile = (citeFile: boolean): void => {
 /**
  * The persons of the file that are no one here, by row id: the ones the
  * user set apart, and the ones deleted here that the file left as they
- * were (D-110).
+ * were (D-111).
  */
 const apartIds = (
   incoming: TreeSnapshot,

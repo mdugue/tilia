@@ -12,15 +12,18 @@ import {
 } from "@ui-sdk/react/color-picker";
 import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/react/popover";
 import { useMemo, useState } from "react";
+import type { ReactNode } from "react";
 
 import { OptionSelect } from "../../components/editors/form-parts";
 import { useLocale, useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
 import { hueOf, huesOf, OTHER, PALETTES, POSTER_PALETTES } from "./colours";
 import type { Hues, LegendEntry, PosterPalette } from "./colours";
-import { choosesColouring } from "./layout";
+import { choosesColouring, coloursInTime } from "./layout";
 import type { PosterKind, PosterPart } from "./layout";
 import type { PosterLook } from "./look";
+import { POSTER_PERIODS } from "./periods";
+import type { PosterPeriod } from "./periods";
 import { SUN_COLOURINGS } from "./sun";
 import type { SunColouring } from "./sun";
 
@@ -74,10 +77,60 @@ export const ColourChooser = ({
   );
 };
 
-/** One group of the legend: its colour, which opens a picker. */
 /** Groups listed before "show all". */
 const LISTED = 40;
 
+/**
+ * A button with a colour's swatch and `name`, which opens a picker for it;
+ * `children` follow the name (a group's count).
+ */
+const SwatchPicker = ({
+  label,
+  name,
+  hue,
+  onChange,
+  variant,
+  children,
+}: {
+  label: string;
+  name: string;
+  hue: string;
+  onChange: (hue: string) => void;
+  variant: "ghost" | "outline";
+  children?: ReactNode;
+}) => (
+  <ColorPicker
+    aria-label={label}
+    defaultValue={hue}
+    format="hex"
+    // A new value from outside (another set, reset) starts afresh.
+    key={hue}
+    onValueCommit={(next: string) => {
+      onChange(next);
+    }}
+  >
+    <Popover>
+      <PopoverTrigger
+        aria-label={label}
+        render={
+          <Button
+            className="w-full justify-start gap-2"
+            data-variant={variant}
+          />
+        }
+      >
+        <ColorPickerSwatch aria-hidden="true" />
+        <span className="min-w-0 flex-1 truncate text-start">{name}</span>
+        {children}
+      </PopoverTrigger>
+      <PopoverContent data-kind="poster-colour">
+        <ColourParts />
+      </PopoverContent>
+    </Popover>
+  </ColorPicker>
+);
+
+/** One group of the legend: its colour, which opens a picker. */
 const GroupColour = ({
   item,
   hue,
@@ -91,46 +144,51 @@ const GroupColour = ({
   const locale = useLocale();
   return (
     <li>
-      <ColorPicker
-        aria-label={t("colours.of", { name: item.label })}
-        defaultValue={hue}
-        format="hex"
-        // A new value from outside (another set, reset) starts afresh.
-        key={hue}
-        onValueCommit={(next: string) => {
-          onChange(next);
-        }}
+      <SwatchPicker
+        hue={hue}
+        label={t("colours.of", { name: item.label })}
+        name={item.label}
+        onChange={onChange}
+        variant="ghost"
       >
-        <Popover>
-          <PopoverTrigger
-            aria-label={t("colours.of", { name: item.label })}
-            render={
-              <Button
-                className="w-full justify-start gap-2"
-                data-variant="ghost"
-              />
-            }
-          >
-            <ColorPickerSwatch aria-hidden="true" />
-            <span className="min-w-0 flex-1 truncate text-start">
-              {item.label}
-            </span>
-            <span className="text-muted-foreground text-xs tabular-nums">
-              {item.persons.toLocaleString(locale)}
-            </span>
-          </PopoverTrigger>
-          <PopoverContent data-kind="poster-colour">
-            <ColourParts />
-          </PopoverContent>
-        </Popover>
-      </ColorPicker>
+        <span className="text-muted-foreground text-xs tabular-nums">
+          {item.persons.toLocaleString(locale)}
+        </span>
+      </SwatchPicker>
     </li>
+  );
+};
+
+/** The one colour of a one-colour poster, which opens a picker. */
+const ToneChoice = ({
+  tone,
+  onChange,
+}: {
+  tone: string;
+  onChange: (tone: string) => void;
+}) => {
+  const { t } = useTranslation("poster");
+  return (
+    <div className="flex flex-col gap-1">
+      <SwatchPicker
+        hue={tone}
+        label={t("colours.tone")}
+        name={t("colours.tone")}
+        onChange={onChange}
+        variant="outline"
+      />
+      <p className="text-muted-foreground m-0 text-xs">
+        {t("colours.toneHint")}
+      </p>
+    </div>
   );
 };
 
 /** A group's own colour, kept by what the group is (its label). */
 export interface GroupHues {
   hues: Hues;
+  /** The one colour of a one-colour poster, else null. */
+  tone: string | null;
   changed: boolean;
   /** Whether this group has a colour of its own. */
   isOwn: (label: string) => boolean;
@@ -145,10 +203,11 @@ export interface GroupHues {
  * colours are kept with the look, so a group keeps its colour next time.
  */
 export const useGroupHues = (
-  palette: PosterPalette,
+  { palette, tone, own }: Pick<PosterLook, "palette" | "tone" | "own">,
   legend: readonly LegendEntry[],
-  own: Readonly<Record<string, string>>,
-  onOwn: (own: Readonly<Record<string, string>>) => void
+  onOwn: (own: Readonly<Record<string, string>>) => void,
+  /** The groups follow each other in time (colours by time of birth). */
+  ordered = false
 ): GroupHues => {
   const chosen = useMemo(() => {
     const found = new Map<number, string>();
@@ -165,13 +224,16 @@ export const useGroupHues = (
       huesOf(
         palette,
         Math.max(0, ...legend.map((item) => item.group + 1)),
-        chosen
+        chosen,
+        tone,
+        ordered
       ),
-    [palette, legend, chosen]
+    [palette, legend, chosen, tone, ordered]
   );
   return {
     changed: chosen.size > 0,
     hues,
+    tone: palette === "mono" ? tone : null,
     isOwn: (label) => own[label] !== undefined,
     reset: () => {
       const shown = new Set(legend.map((item) => item.label));
@@ -200,16 +262,20 @@ export const ColoursSection = ({
   kind,
   part,
   colouring,
+  period,
   onChange,
   palette,
+  tone,
   legend,
   groups,
 }: {
   kind: PosterKind;
   part: PosterPart;
   colouring: SunColouring;
+  period: PosterPeriod;
   onChange: (change: Partial<PosterLook>) => void;
   palette: PosterPalette;
+  tone: string;
   legend: readonly LegendEntry[];
   groups: GroupHues;
 }) => {
@@ -243,6 +309,19 @@ export const ColoursSection = ({
           value={colouring}
         />
       ) : null}
+      {coloursInTime(kind, part, colouring) ? (
+        <OptionSelect
+          label={t("period.label")}
+          onChange={(next) => {
+            onChange({ period: next });
+          }}
+          options={POSTER_PERIODS.map((value) => ({
+            label: t(`period.${value}`),
+            value,
+          }))}
+          value={period}
+        />
+      ) : null}
       <OptionSelect
         label={t("colours.palette")}
         onChange={(next) => {
@@ -254,6 +333,14 @@ export const ColoursSection = ({
         }))}
         value={palette}
       />
+      {palette === "mono" ? (
+        <ToneChoice
+          onChange={(next) => {
+            onChange({ tone: next });
+          }}
+          tone={tone}
+        />
+      ) : null}
       {legend.length > 0 ? (
         <>
           <ul className="m-0 flex list-none flex-col p-0">

@@ -98,6 +98,9 @@ export default {
       "Chaque vie est une barre de la naissance à la mort. Les enfants sont près de leurs parents, les couples côte à côte, et derrière défile l'époque qu'ils ont vécue. Quand une naissance ou un décès n'est qu'estimé, la barre s'estompe de ce côté ; qui peut être encore en vie va en couleur pleine jusqu'à aujourd'hui.",
   },
   colours: {
+    tone: "Teinte",
+    toneHint:
+      "Les éventails et les souches pâlissent vers l’extérieur, comme des cimes vues d’en haut.",
     showAll: "Afficher les {{count}} groupes",
     palette: "Jeu de couleurs",
     palettes: {
@@ -105,6 +108,7 @@ export default {
       vivid: "Vives",
       cool: "Froides",
       warm: "Chaudes",
+      mono: "Monochrome",
     },
     of: "Couleur de {{name}}",
     presets: "Suggestions",
@@ -118,7 +122,15 @@ export default {
     stem: "Souche de naissance",
     lineage: "Lignée",
     surname: "Nom de famille",
-    century: "Siècle de naissance",
+    born: "Époque de naissance",
+  },
+  period: {
+    label: "Périodes",
+    auto: "Selon la famille",
+    "100": "Siècles",
+    "50": "Demi-siècles",
+    "25": "Quarts de siècle",
+    "10": "Décennies",
   },
   legend: {
     branch: "Descendants de {{name}}",
@@ -213,8 +225,7 @@ export default {
         "La couleur indique la lignée de chacun : la sienne ou celle d’un parent, par les fils comme par les filles. Ainsi chaque lignée garde sa couleur jusque dans les autres éventails.",
       surname:
         "La couleur indique le nom de famille. Qui est entré par mariage garde sa couleur, on voit ainsi quelles familles se sont unies.",
-      century:
-        "La couleur indique le siècle de naissance, les anneaux deviennent ainsi une frise.",
+      born: "La couleur indique quand chacun est né, les anneaux deviennent ainsi une frise. La durée d’une période suit l’étendue de la famille et se change sous les couleurs.",
     },
   },
   tiles: {

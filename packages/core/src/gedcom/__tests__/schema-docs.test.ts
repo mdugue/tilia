@@ -10,7 +10,7 @@ import { LOCATION_TAG } from "../shared/places.ts";
  */
 const EXPORTER = new URL("../export/", import.meta.url);
 const EVENT_TAGS = new URL("../shared/events.ts", import.meta.url);
-/** The stand in the header of a file written in full (D-110). */
+/** The stand in the header of a file written in full (D-111). */
 const STAND_TAGS = new URL("../../tree-merge/base.ts", import.meta.url);
 const SITE_LIST = new URL(
   "../../../../../apps/site/src/gedcom.ts",

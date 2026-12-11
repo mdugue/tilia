@@ -44,6 +44,7 @@ const poster = (
     kind,
     legend: true,
     part,
+    period: "auto",
     rootId,
     words: WORDS,
   });

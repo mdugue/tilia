@@ -1,5 +1,10 @@
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
-import { referenceNumbersOf, SEXES, toCanonical } from "@urahn/core";
+import {
+  outdatedRecordYearOf,
+  referenceNumbersOf,
+  SEXES,
+  toCanonical,
+} from "@urahn/core";
 import { CameraIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -102,6 +107,28 @@ const ReferenceNumbers = ({ personId }: { personId: string }) => {
         </li>
       ))}
     </ul>
+  );
+};
+
+/**
+ * For a person who may still live, the year their sources end (a family
+ * book "as of 2012"): what the tree says of them may be out of date.
+ * Shown the same while editing, so nothing below it moves.
+ */
+const RecordedUntil = ({ personId }: { personId: string }) => {
+  const { t } = useTranslation("persons");
+  const snapshot = useSnapshot();
+  const year = useMemo(
+    () => outdatedRecordYearOf(snapshot, personId),
+    [snapshot, personId]
+  );
+  if (year === null) {
+    return null;
+  }
+  return (
+    <p className="text-muted-foreground m-0 text-xs">
+      {t("header.recordedUntil", { year })}
+    </p>
   );
 };
 
@@ -420,6 +447,7 @@ export const PersonHead = ({
           >
             <Identity draft={draft} patch={patch} stored={stored} />
             <VitalLines vitals={vitals} />
+            <RecordedUntil personId={personId} />
             <ReferenceNumbers personId={personId} />
             <Lineage
               autoFocus={lineageAsked && draft.lineage === ""}

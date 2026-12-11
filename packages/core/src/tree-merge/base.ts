@@ -7,7 +7,7 @@ import type { TreeSnapshot } from "../snapshot/types";
 import { eventKey, nameKey, norm } from "./keys";
 
 /**
- * The shared base of two copies of a tree (D-110). A file Urahn writes in
+ * The shared base of two copies of a tree (D-111). A file Urahn writes in
  * full carries a stand id in its header; the project keeps a fingerprint
  * of every person and family as they were in that file, and so does a
  * project made from it. When a file that grew from a known stand is merged

@@ -51,7 +51,7 @@ export const useChart = ({ rootId, generations, mode }: ChartRequest) => {
         title: t(pedigree ? "chart.pedigreeTitle" : "chart.fanTitle", {
           name: rootName,
         }),
-        unnamed: t("common:unnamed"),
+        unnamed: t("common:unnamedPerson"),
       }),
     [snapshot, slots, generations, pedigree, rootName, locale, t]
   );
