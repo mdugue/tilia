@@ -186,7 +186,7 @@ const Couple = ({ familyId, story, ask }: CoupleProps) => {
   const { marriage } = story;
   const hero: MorphAt = { hero: true, id: familyId, section: "families" };
   const facts = [
-    t(`domain:familyType.${type}`),
+    type === "unknown" ? null : t(`domain:familyType.${type}`),
     labels.date(marriage?.dateValue),
     labels.place(marriage?.placeId, 2),
   ].filter(Boolean);

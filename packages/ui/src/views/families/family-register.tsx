@@ -99,7 +99,10 @@ export const FamilyRegister = ({
         sortValue: partnersSortValue,
       },
       {
-        cell: (row) => t(`domain:familyType.${row.type}`),
+        // Unknown is what most imported families are: an empty cell, like a
+        // missing date, rather than the same word down thousands of rows.
+        cell: (row) =>
+          row.type === "unknown" ? "" : t(`domain:familyType.${row.type}`),
         header: t("register.type"),
         hideOnMobile: true,
         id: "type",
