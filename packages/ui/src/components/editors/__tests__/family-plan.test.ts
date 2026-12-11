@@ -131,12 +131,14 @@ describe("family link planning", () => {
     expect(
       planAddChild(snapshot, ids.mother, ids.secondWife, ids.family)
     ).toEqual({ familyId: ids.family, kind: "add-child", sortOrder: 2 });
-    expect(
-      planAddChild(snapshot, ids.father, ids.mother, ids.secondFamily)
-    ).toEqual({ familyId: ids.secondFamily, kind: "add-child", sortOrder: 1 });
     expect(planAddChild(snapshot, ids.father, ids.anna)).toEqual({
       kind: "none",
       reason: "already-linked",
+    });
+    // A partner of the parent is never their child.
+    expect(planAddChild(snapshot, ids.mother, ids.father)).toEqual({
+      kind: "none",
+      reason: "self",
     });
     expect(planChildOfFamily(snapshot, ids.family, ids.father)).toEqual({
       kind: "none",

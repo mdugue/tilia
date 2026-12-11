@@ -188,6 +188,9 @@ export const planAddChild = (
   if (unions.some((id) => isChildIn(snapshot, id, childId))) {
     return { kind: "none", reason: "already-linked" };
   }
+  if (unions.some((id) => isPartnerIn(snapshot, id, childId))) {
+    return { kind: "none", reason: "self" };
+  }
   if (familyId) {
     return planChildOfFamily(snapshot, familyId, childId);
   }

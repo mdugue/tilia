@@ -708,6 +708,10 @@ export const PersonKin = ({
     () => stepSiblingsOf(snapshot, personId, stepParents, siblings),
     [snapshot, personId, stepParents, siblings]
   );
+  // The unions the draft keeps: beside them a child is of another one.
+  const kept = unions.filter(
+    (union) => !draft.removedPartnerRows.includes(union.partnerRowId ?? "")
+  );
   const isEmpty = families.length === 0 && unions.length === 0;
   if (isEmpty && !editing) {
     return null;
@@ -764,7 +768,7 @@ export const PersonKin = ({
           />
           <Add
             label={t(
-              unions.length === 0 ? "family.addChild" : "family.addChildApart"
+              kept.length === 0 ? "family.addChild" : "family.addChildApart"
             )}
             onAdd={() => {
               setRequest({ kind: "child", personId });
