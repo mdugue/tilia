@@ -2,6 +2,7 @@ import {
   birthOf,
   displayName,
   formatName,
+  isBiological,
   parentsOf,
   primaryName,
 } from "@urahn/core";
@@ -75,7 +76,7 @@ export const familyOf = (
   const line = new Map<string, string>();
   for (const id of snapshot.persons.keys()) {
     for (const link of parentsOf(snapshot, id)) {
-      if (link.relation !== "biological" && link.relation !== "unknown") {
+      if (!isBiological(link.relation)) {
         continue;
       }
       add(children, link.parentId, id);
@@ -214,7 +215,7 @@ const circle = (cx: number, cy: number, radius: number, sweep: 0 | 1) =>
   `M${round(cx + radius)},${round(cy)}a${round(radius)},${round(radius)} 0 1 ${sweep} ${round(-2 * radius)},0a${round(radius)},${round(radius)} 0 1 ${sweep} ${round(2 * radius)},0Z`;
 
 /** A ring sector between two radii and two angles (radians). */
-export const sectorPath = (
+const sectorPath = (
   cx: number,
   cy: number,
   inner: number,
@@ -300,7 +301,7 @@ export interface RingSegment {
   centre: readonly [number, number];
 }
 
-export interface SegmentInput {
+interface SegmentInput {
   personId: string;
   depth: number;
   married: boolean;

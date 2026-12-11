@@ -39,7 +39,6 @@ import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { run } from "../../lib/run";
 import { projectName, useApp, useSnapshot } from "../../state/app";
-import { usePreviewFeature } from "../../state/preview-features";
 import { formatRoute, navigate, useRoute } from "../../state/router";
 import type { PosterStep, Route } from "../../state/router";
 import { PosterArt, POSTER_THEMES } from "./art";
@@ -818,7 +817,7 @@ const usePosterOptions = (
  * gets advice from how large the names become, on one sheet or on A4 or A3
  * sheets with crop marks; a card is one A4 sheet folded to A5.
  */
-const PosterPage = () => {
+export const PosterView = () => {
   const { t } = useTranslation("poster");
   const { format, kind, part, step, plain } = usePosterRoute();
   const [look, changeLook] = usePosterLook();
@@ -913,7 +912,7 @@ const PosterPage = () => {
   const stage = (
     <Stage
       card={greeting === null ? null : { greeting, sheet: printing }}
-      drawing={`${format}:${printing}:${kind}:${part}:${rootId}:${generations}:${colouring}:${descent}`}
+      drawing={`${format}:${kind}:${part}:${rootId}:${generations}:${colouring}:${descent}`}
       laid={ready}
       onPress={
         printing
@@ -1039,18 +1038,4 @@ const PosterPage = () => {
       ) : null}
     </Page>
   );
-};
-
-/**
- * Gestalten is a preview feature (D-91): while it is switched off, its
- * address leads to the overview instead.
- */
-export const PosterView = () => {
-  const on = usePreviewFeature("gestalten");
-  useEffect(() => {
-    if (!on) {
-      navigate({ view: "overview" }, { replace: true });
-    }
-  }, [on]);
-  return on ? <PosterPage /> : null;
 };

@@ -349,7 +349,7 @@ const AboutPanel = ({
   );
 };
 
-export interface DesignProps {
+interface DesignProps {
   format: Format;
   kind: PosterKind;
   part: PosterPart;

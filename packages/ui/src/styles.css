@@ -875,6 +875,7 @@
 
   /* What a press on the poster opens. */
   [data-slot="popover-content"][data-kind="poster-panel"] {
+    position: relative;
     display: flex;
     width: min(22rem, calc(100vw - 1.5rem));
     max-height: min(36rem, var(--available-height, 36rem));
@@ -885,10 +886,6 @@
     color: var(--ui-muted-foreground);
     font-size: 0.875rem;
     text-wrap: pretty;
-  }
-
-  [data-slot="popover-content"][data-kind="poster-panel"] {
-    position: relative;
   }
 
   [data-kind="poster-panel-close"] {

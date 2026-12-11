@@ -1,6 +1,7 @@
 import { birthOf, placeLabel, primaryName } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 
+import { yearOfEvent } from "../../lib/event-year";
 import { groupsOf, OTHER } from "./colours";
 import type { LegendEntry } from "./colours";
 import {
@@ -80,7 +81,7 @@ export interface SunBridge {
   to: readonly [number, number];
 }
 
-export interface SunLabel {
+interface SunLabel {
   name: string;
   group: number;
   x: number;
@@ -198,16 +199,8 @@ const stemsOf = (snapshot: TreeSnapshot, family: Family): Stem[] => {
 const YEARS_PER_CENTURY = 100;
 /** No family goes up further than this; deeper is a loop in the data. */
 const MAX_DEPTH = 200;
-/** Julian day of 1 January of year 1. */
-const JD_YEAR_ONE = 1_721_426;
-const DAYS_PER_YEAR = 365.2425;
-
-const birthYear = (snapshot: TreeSnapshot, id: string): number | null => {
-  const day = birthOf(snapshot, id)?.dateSortMin;
-  return day === undefined || day === null
-    ? null
-    : Math.floor((day - JD_YEAR_ONE) / DAYS_PER_YEAR) + 1;
-};
+const birthYear = (snapshot: TreeSnapshot, id: string): number | null =>
+  yearOfEvent(birthOf(snapshot, id));
 
 /**
  * The named line a person belongs to: their own, else the line of a
@@ -247,7 +240,7 @@ const lineageFinder = (snapshot: TreeSnapshot, family: Family) => {
  * person. Who married into a stem keeps the colour of the stem they come
  * from.
  */
-const stemFinder = (family: Family) => {
+export const stemFinder = (family: Family) => {
   const known = new Map<string, string>();
   const find = (id: string, depth: number): string => {
     const cached = known.get(id);

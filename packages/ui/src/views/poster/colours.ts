@@ -49,7 +49,7 @@ export type PosterPalette = keyof typeof PALETTES;
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the keys of a const object are its key type
 export const POSTER_PALETTES = Object.keys(PALETTES) as PosterPalette[];
 
-export const OTHER_HUE = "#8c8577";
+const OTHER_HUE = "#8c8577";
 
 /** Groups that get a colour of their own; the rest share `OTHER_HUE`. */
 const GROUPS = PALETTES.earth.length;

@@ -200,6 +200,10 @@ const CardBack = ({ fit, style }: { fit: PaperFit; style: PosterStyle }) => {
  * the front is outside. A card that is across folds at the top, so its
  * back stands upside down above the front.
  */
+/** Where the front lies on the printed sheet. */
+export const cardFrontAt = (fit: PaperFit): readonly [number, number] =>
+  fit.landscape ? [0, fit.height] : [fit.width, 0];
+
 export const CardSheetArt = (props: {
   fit: PaperFit;
   greeting: string;
@@ -210,9 +214,8 @@ export const CardSheetArt = (props: {
   const back = fit.landscape
     ? `rotate(180 ${fit.width / 2} ${fit.height / 2})`
     : undefined;
-  const front = fit.landscape
-    ? `translate(0 ${fit.height})`
-    : `translate(${fit.width} 0)`;
+  const [x, y] = cardFrontAt(fit);
+  const front = `translate(${x} ${y})`;
   return (
     <>
       <g transform={back}>

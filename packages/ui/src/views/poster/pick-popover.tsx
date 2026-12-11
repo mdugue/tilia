@@ -33,7 +33,7 @@ import type { Pick } from "./pick";
  * person with the ways on from them. On a phone it comes up as a sheet.
  */
 
-export interface PickContext {
+interface PickContext {
   kind: PosterKind;
   part: PosterPart;
   rootId: string;

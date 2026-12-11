@@ -71,7 +71,7 @@ import {
   openWelcome,
   useUi,
 } from "../state/ui";
-import { NAV_ITEMS, useNavItemShown } from "./nav";
+import { NAV_ITEMS, useShownNavItems } from "./nav";
 import { openProjects } from "./projects-dialog";
 import { openShortcutHelp } from "./shortcut-help";
 
@@ -430,7 +430,7 @@ const EntryGroup = ({ label, entries }: { label: string; entries: Entry[] }) =>
 
 const PaletteBody = () => {
   const { t } = useTranslation("shell");
-  const shown = useNavItemShown();
+  const shownItems = useShownNavItems(NAV_ITEMS);
   const [query, setQuery] = useState("");
   const recent = useRecentEntries(query);
   const persons = usePersonEntries(query);
@@ -448,7 +448,7 @@ const PaletteBody = () => {
     matchesQuery(entry, query)
   );
   const page = usePageEntries().filter((entry) => matchesQuery(entry, query));
-  const views = NAV_ITEMS.filter(shown)
+  const views = shownItems
     .map((item): Entry => ({
       command: GO_COMMAND.get(item.view),
       icon: item.icon,

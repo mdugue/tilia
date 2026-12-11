@@ -18,6 +18,7 @@ import {
   useApp,
   whenStarted,
 } from "../state/app";
+import { subscribePreviewFeatures } from "../state/preview-features";
 import { goBack, goForward, goUp, navigate } from "../state/router";
 import { themePreference } from "../state/settings";
 import type { ThemeChoice } from "../state/settings";
@@ -27,7 +28,7 @@ import {
   openExport,
   openWelcome,
 } from "../state/ui";
-import { NAV_ITEMS, shownViews, subscribePreviews } from "./nav";
+import { NAV_ITEMS, shownViews } from "./nav";
 import type { NavView } from "./nav";
 import { openProjects } from "./projects-dialog";
 import { toggleSidebar } from "./sidebar-layout";
@@ -235,7 +236,7 @@ export const subscribeShell = (listener: () => void): (() => void) => {
   const stopApp = useApp.subscribe(listener);
   const stopTheme = themePreference.subscribe(listener);
   const stopCommands = useLiveCommands.subscribe(listener);
-  const stopPreviews = subscribePreviews(listener);
+  const stopPreviews = subscribePreviewFeatures(listener);
   i18n.on("languageChanged", listener);
   return () => {
     stopApp();

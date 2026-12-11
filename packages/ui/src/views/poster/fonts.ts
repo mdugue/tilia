@@ -86,9 +86,20 @@ const embedded = async (face: CSSFontFaceRule): Promise<string> => {
   }
 };
 
+/** Faces read once, for the next file in the same font. */
+const readFaces = new Map<string, string>();
+
 /** CSS with the app's faces of `fontFamily`, ready to go into an SVG. */
 export const fontFacesFor = async (fontFamily: string): Promise<string> => {
+  const known = readFaces.get(fontFamily);
+  if (known !== undefined) {
+    return known;
+  }
   const faces = facesOf(familiesOf(fontFamily));
   const parts = await Promise.all(faces.map(embedded));
+  // A face that could not be read is tried again next time.
+  if (parts.every(Boolean)) {
+    readFaces.set(fontFamily, parts.join(""));
+  }
   return parts.join("");
 };

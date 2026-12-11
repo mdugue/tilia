@@ -1,10 +1,11 @@
-import { birthOf, parentsOf } from "@urahn/core";
+import { isBiological, parentsOf } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 
 import type { LegendEntry } from "./colours";
 import { layoutFanPoster } from "./fan";
 import type { FanPoster, FanWords } from "./fan";
 import { NAME_SIZE } from "./paper";
+import { birthKey } from "./rings";
 import type { Descent } from "./rings";
 import { layoutSun } from "./sun";
 import type { SunColouring, SunLayout, SunWords } from "./sun";
@@ -160,8 +161,7 @@ interface TreeNode {
 }
 
 const byBirth = (snapshot: TreeSnapshot) => (a: string, b: string) =>
-  (birthOf(snapshot, a)?.dateSortMin ?? Number.MAX_SAFE_INTEGER) -
-  (birthOf(snapshot, b)?.dateSortMin ?? Number.MAX_SAFE_INTEGER);
+  birthKey(snapshot, a) - birthKey(snapshot, b);
 
 const partnersAndChildren = (snapshot: TreeSnapshot, personId: string) => {
   const partners: string[] = [];
@@ -225,10 +225,7 @@ const ancestorTree = (
     return node;
   }
   const parents = parentsOf(snapshot, personId)
-    .filter(
-      (parent) =>
-        parent.relation === "biological" || parent.relation === "unknown"
-    )
+    .filter((parent) => isBiological(parent.relation))
     .toSorted((a, b) => {
       const sexA = snapshot.persons.get(a.parentId)?.sex === "F" ? 1 : 0;
       const sexB = snapshot.persons.get(b.parentId)?.sex === "F" ? 1 : 0;

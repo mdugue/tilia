@@ -8,7 +8,6 @@ import {
   PrinterIcon,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { useRef } from "react";
 import type { RefObject } from "react";
 
 import { OptionSelect } from "../../components/editors/form-parts";
@@ -19,10 +18,9 @@ import { run } from "../../lib/run";
 import { usePlatform } from "../../state/app";
 import { POSTER_THEMES } from "./art";
 import type { PosterStyle } from "./art";
-import { CardFront, cardSheet } from "./card";
+import { cardFrontAt, cardSheet } from "./card";
 import { dpiFor, EXPORT_FORMATS, exportPoster } from "./export";
 import type { ExportFormat } from "./export";
-import type { PosterLayout } from "./layout";
 import { READABLE } from "./paper";
 import type { PaperFit, TilePlan } from "./paper";
 import { SectionTitle } from "./section-title";
@@ -197,6 +195,7 @@ const useSaveFile = () => {
     format: ExportFormat;
     width: number;
     height: number;
+    origin?: readonly [number, number];
     title: string;
     background: string;
   }): Promise<void> => {
@@ -368,20 +367,18 @@ export const CardPrintPanel = ({
 }: {
   greeting: string;
   /** The card once laid out; until then there is nothing to say. */
-  laid: { fit: PaperFit; layout: PosterLayout } | null;
+  laid: { fit: PaperFit } | null;
   style: PosterStyle;
   /** The whole sheet, as the preview shows it. */
   svgRef: RefObject<SVGSVGElement | null>;
 }) => {
   const { t } = useTranslation("poster");
   const saveFile = useSaveFile();
-  const frontRef = useRef<SVGSVGElement>(null);
   if (!laid) {
     return null;
   }
-  const { fit, layout } = laid;
+  const { fit } = laid;
   const { background } = POSTER_THEMES[style.theme];
-  const title = greeting;
   const sheet = cardSheet(fit);
   const files = [
     {
@@ -389,7 +386,6 @@ export const CardPrintPanel = ({
       hint: t("card.files.pdfHint"),
       icon: FileTextIcon,
       label: t("card.files.pdf"),
-      ref: svgRef,
       size: sheet,
     },
     {
@@ -397,8 +393,7 @@ export const CardPrintPanel = ({
       hint: t("card.files.pictureHint"),
       icon: FileImageIcon,
       label: t("card.files.picture"),
-      ref: frontRef,
-      size: { height: fit.height, width: fit.width },
+      size: { height: fit.height, origin: cardFrontAt(fit), width: fit.width },
     },
   ] as const;
   return (
@@ -420,7 +415,7 @@ export const CardPrintPanel = ({
       <section className="flex flex-col gap-2">
         <SectionTitle>{t("export.label")}</SectionTitle>
         <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
-          {files.map(({ format, hint, icon: Icon, label, ref, size }) => (
+          {files.map(({ format, hint, icon: Icon, label, size }) => (
             <li key={label}>
               <Button
                 className="h-auto w-full items-start justify-start py-1.5 text-start"
@@ -430,8 +425,8 @@ export const CardPrintPanel = ({
                     ...size,
                     background,
                     format,
-                    svg: ref.current,
-                    title,
+                    svg: svgRef.current,
+                    title: greeting,
                   });
                 }}
               >
@@ -447,17 +442,6 @@ export const CardPrintPanel = ({
           ))}
         </ul>
       </section>
-      {/* The front alone, out of sight, for the picture to send. */}
-      <div className="hidden">
-        <svg ref={frontRef} viewBox={`0 0 ${fit.width} ${fit.height}`}>
-          <CardFront
-            fit={fit}
-            greeting={greeting}
-            layout={layout}
-            style={style}
-          />
-        </svg>
-      </div>
     </>
   );
 };

@@ -14,7 +14,7 @@ const ALONG_LONG_SIDE = 12;
 /** No more columns than letters. */
 const MOST_COLUMNS = 26;
 
-export interface PosterGrid {
+interface PosterGrid {
   /** Where the squares begin and end on the sheet. */
   left: number;
   top: number;
@@ -110,7 +110,7 @@ export const placesOf = (layout: PosterLayout): Place[] => {
   return places;
 };
 
-export interface RegisterEntry {
+interface RegisterEntry {
   personId: string;
   /** The squares the name stands in, in reading order. */
   squares: string[];

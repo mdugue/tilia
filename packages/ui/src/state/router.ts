@@ -406,9 +406,7 @@ export const isRecordPage = (
 ): route is Extract<Route, { edit?: boolean }> & { id: string } =>
   "id" in route &&
   Boolean(route.id) &&
-  route.view !== "tree" &&
-  route.view !== "kinship" &&
-  route.view !== "poster";
+  (route.view === "person" || isRecordSection(route.view));
 
 /** The page one level up in the hierarchy, or `null` at a section's top. */
 export const parentRoute = (route: Route): Route | null => {

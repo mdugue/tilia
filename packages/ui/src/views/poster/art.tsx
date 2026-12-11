@@ -365,16 +365,18 @@ const DrawingParts = ({
       {layout.timeline ? (
         <TimelineArt colours={colours} timeline={layout.timeline} />
       ) : null}
-      {layout.lines.map((points) => (
-        <polyline
-          fill="none"
-          key={points.map((point) => point.join(",")).join(" ")}
-          points={points.map((point) => point.join(",")).join(" ")}
-          stroke={colours.line}
-          strokeLinecap="round"
-          strokeWidth={0.45}
-        />
-      ))}
+      {layout.lines
+        .map((points) => points.map((point) => point.join(",")).join(" "))
+        .map((points) => (
+          <polyline
+            fill="none"
+            key={points}
+            points={points}
+            stroke={colours.line}
+            strokeLinecap="round"
+            strokeWidth={0.45}
+          />
+        ))}
       {layout.boxes.map((box) => (
         <Box box={box} colours={colours} key={box.key} />
       ))}

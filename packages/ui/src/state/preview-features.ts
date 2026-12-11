@@ -1,5 +1,6 @@
 import { createLocalStorage, createPreference } from "@ui-sdk/core";
 import { usePreference } from "@ui-sdk/react/preferences";
+import { useSyncExternalStore } from "react";
 
 /**
  * Preview features (D-91): parts of the app that are in `main` but not yet
@@ -73,3 +74,28 @@ export const usePreviewFeature = (feature: PreviewFeature): boolean =>
 /** The same, outside React. */
 export const previewFeatureOn = (feature: PreviewFeature): boolean =>
   previewSwitch(feature).get().value === "on";
+
+/** Calls `listener` whenever any preview feature is switched. */
+export const subscribePreviewFeatures = (
+  listener: () => void
+): (() => void) => {
+  const stops = PREVIEW_FEATURES.map((feature) =>
+    previewSwitch(feature).subscribe(listener)
+  );
+  return () => {
+    for (const stop of stops) {
+      stop();
+    }
+  };
+};
+
+const featuresOn = (): string =>
+  PREVIEW_FEATURES.filter(previewFeatureOn).join(" ");
+
+/**
+ * Renders a component anew whenever any preview feature is switched, for
+ * one that asks `previewFeatureOn` about features it does not name.
+ */
+export const usePreviewFeatures = (): void => {
+  useSyncExternalStore(subscribePreviewFeatures, featuresOn);
+};

@@ -257,7 +257,8 @@ export const canvas = definePrimitive({
         context.store.set(
           byUser ? { gliding: false, viewport: kept } : { viewport: kept }
         );
-        if (byUser) {
+        // Only a surface of `wheelZooms` keeps its picture while it moves.
+        if (byUser && context.options().wheelZooms === true) {
           rest();
         }
         return true;

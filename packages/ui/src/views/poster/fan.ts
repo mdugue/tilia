@@ -11,7 +11,7 @@ import type { RingSegment } from "./rings";
  * around, each field as wide as the descendants it leads to and partners
  * beside the person they married. In millimetres at scale 1.
  */
-export type FanPart = "ancestors" | "descendants" | "both";
+type FanPart = "ancestors" | "descendants" | "both";
 
 /** Radius of the middle disc. */
 const DISC = 20;
@@ -33,7 +33,7 @@ export interface FanWords {
   branch: (name: string) => string;
 }
 
-export interface FanCentre {
+interface FanCentre {
   personId: string;
   x: number;
   y: number;
@@ -56,7 +56,7 @@ export interface FanPoster {
 }
 
 /** Inner and outer radius of ring `depth` (the disc is depth 0). */
-export const fanRing = (depth: number): [number, number] => {
+const fanRing = (depth: number): [number, number] => {
   let inner = DISC;
   for (let ring = 1; ring < depth; ring += 1) {
     inner += RINGS[Math.min(ring, RINGS.length) - 1] ?? 0;

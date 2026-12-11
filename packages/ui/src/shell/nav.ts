@@ -13,12 +13,10 @@ import {
   UsersRoundIcon,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { useSyncExternalStore } from "react";
 
 import {
-  PREVIEW_FEATURES,
   previewFeatureOn,
-  previewSwitch,
+  usePreviewFeatures,
 } from "../state/preview-features";
 import type { PreviewFeature } from "../state/preview-features";
 import type { ViewName } from "../state/router";
@@ -76,30 +74,18 @@ export const NAV_ITEMS: NavItem[] = [
 export const navItemShown = (item: NavItem): boolean =>
   item.preview === undefined || previewFeatureOn(item.preview);
 
+/** Whether a view may be shown now; a view outside the sidebar always may. */
+export const viewShown = (view: ViewName): boolean => {
+  const item = NAV_ITEMS.find((candidate) => candidate.view === view);
+  return item === undefined || navItemShown(item);
+};
+
 /** The sections that show now, in the order of the sidebar. */
 export const shownViews = (): NavView[] =>
   NAV_ITEMS.filter(navItemShown).map((item) => item.view);
 
-const featuresNow = (): string =>
-  PREVIEW_FEATURES.filter(previewFeatureOn).join(" ");
-
-/** Calls `listener` whenever a preview feature is switched. */
-export const subscribePreviews = (listener: () => void): (() => void) => {
-  const stops = PREVIEW_FEATURES.map((feature) =>
-    previewSwitch(feature).subscribe(listener)
-  );
-  return () => {
-    for (const stop of stops) {
-      stop();
-    }
-  };
-};
-
-/**
- * `navItemShown`, for a component: it renders anew when a feature is
- * switched, so a section comes and goes with its switch.
- */
-export const useNavItemShown = (): ((item: NavItem) => boolean) => {
-  useSyncExternalStore(subscribePreviews, featuresNow);
-  return navItemShown;
+/** Of `items`, those that show now; renders anew when a switch changes. */
+export const useShownNavItems = (items: readonly NavItem[]): NavItem[] => {
+  usePreviewFeatures();
+  return items.filter(navItemShown);
 };
