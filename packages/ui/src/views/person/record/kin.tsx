@@ -617,7 +617,7 @@ const UnionOf = ({ personId, union, draft, patch, ask }: UnionProps) => {
           }
           facts={facts.join(", ")}
           foot={showChildren ? null : foot}
-          title={t(`domain:familyType.${union.type}`)}
+          title={t(`domain:familyTitle.${union.type}`)}
         >
           <KinList>
             {union.partnerId ? (

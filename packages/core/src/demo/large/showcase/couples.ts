@@ -80,9 +80,9 @@ export const couples: ShowcaseModule = {
       { at: B }
     ),
     family("ssHistoric", "elisabethRo", "hannaVo", null, [], {
-      type: "partnership",
+      type: "unmarried",
     }),
-    family("ssDiverse", "alexK", "robinMa", null, [], { type: "partnership" }),
+    family("ssDiverse", "alexK", "robinMa", null, [], { type: "unmarried" }),
   ],
   home: L,
   persons: [

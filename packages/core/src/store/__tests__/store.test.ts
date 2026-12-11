@@ -313,17 +313,17 @@ describe("addEvent", () => {
     const ids = await store.write((tx) => {
       const partner = addPerson(tx, { name: { given: "Max" } });
       const unknown = addFamily(tx, { partner1Id: partner });
-      const partnership = addFamily(tx, { type: "partnership" });
-      addPartner(tx, partnership, partner, 1);
-      return { partnership, unknown };
+      const civil = addFamily(tx, { type: "civil_union" });
+      addPartner(tx, civil, partner, 1);
+      return { civil, unknown };
     });
     await store.write((tx) => {
       addEvent(tx, { familyId: ids.unknown, type: "marriage" });
-      addEvent(tx, { familyId: ids.partnership, type: "marriage" });
+      addEvent(tx, { familyId: ids.civil, type: "marriage" });
     });
     const snapshot = await store.snapshot();
     expect(snapshot.families.get(ids.unknown)?.type).toBe("marriage");
-    expect(snapshot.families.get(ids.partnership)?.type).toBe("partnership");
+    expect(snapshot.families.get(ids.civil)?.type).toBe("civil_union");
   });
 });
 
