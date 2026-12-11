@@ -1,9 +1,9 @@
-import { jdnOfDate } from "../../sanity/context";
 import type { NameForm } from "../../schema";
 import {
   languageOfMethod,
   methodOfLanguage,
 } from "../../snapshot/name-order.ts";
+import type { NameText } from "../../snapshot/name-order.ts";
 import type {
   EventParticipant,
   FamilyChild,
@@ -17,7 +17,11 @@ import {
   legacyCarrier,
   modernCarrier,
 } from "../shared/name-forms.ts";
-import { formatNameValue, parseNameValue } from "../shared/names.ts";
+import {
+  formatNameValue,
+  NAME_PIECES,
+  parseNameValue,
+} from "../shared/names.ts";
 import { encodeRoleCode, encodeRoleText } from "../shared/roles.ts";
 import {
   decodeNameType,
@@ -86,14 +90,9 @@ const valueSaysAll = (form: NameForm, value: string): boolean => {
   );
 };
 
-const formPieceNodes = (form: NameForm): (GedcomNode | undefined)[] => [
-  piece("NPFX", form.prefix ?? null),
-  piece("GIVN", form.given ?? null),
-  piece("NICK", form.nickname ?? null),
-  piece("SPFX", form.surnamePrefix ?? null),
-  piece("SURN", form.surname ?? null),
-  piece("NSFX", form.suffix ?? null),
-];
+/** `NPFX` … `NSFX` of a name or of one of its forms. */
+const pieceNodes = (name: NameText): (GedcomNode | undefined)[] =>
+  NAME_PIECES.map(([tag, key]) => piece(tag, name[key] ?? null));
 
 /**
  * 7.0: `TRAN` with its `LANG`. 5.5.1: `ROMN` or `FONE` with the method in
@@ -101,7 +100,7 @@ const formPieceNodes = (form: NameForm): (GedcomNode | undefined)[] => [
  */
 const formNode = (ctx: ExportContext, form: NameForm): GedcomNode => {
   const value = formatNameValue(form);
-  const pieces = valueSaysAll(form, value) ? [] : formPieceNodes(form);
+  const pieces = valueSaysAll(form, value) ? [] : pieceNodes(form);
   const carrier = isModern(ctx) ? modernCarrier(form) : legacyCarrier(form);
   if (carrier === "TRAN") {
     return node("TRAN", value, [
@@ -132,12 +131,7 @@ const nameNode = (ctx: ExportContext, name: PersonName): GedcomNode => {
   );
   markWritten(ctx, name.id);
   const children = present([
-    piece("NPFX", name.prefix),
-    piece("GIVN", name.given),
-    piece("NICK", name.nickname),
-    piece("SPFX", name.surnamePrefix),
-    piece("SURN", name.surname),
-    piece("NSFX", name.suffix),
+    ...pieceNodes(name),
     piece("_RUFNAME", name.callName),
     nameTypeNode(ctx, name, taken[0]?.value),
     dateNode(ctx, name.dateValue, "_DATE"),
@@ -356,9 +350,8 @@ export const personRecord = (
     (extension) => extension.tag === "RESN" && extension.value !== undefined
   );
   const events = eventsOf(ctx, id);
-  const today = ctx.options.now ? jdnOfDate(ctx.options.now()) : undefined;
   const names = (ctx.snapshot.namesByPerson.get(id) ?? []).filter(
-    (name) => !isNameWithheld(ctx.snapshot, name, today)
+    (name) => !isNameWithheld(ctx.snapshot, name, ctx.todayJdn)
   );
   const partnerFamilies = (ctx.snapshot.familiesByPartner.get(id) ?? [])
     .toSorted((left, right) => left.localeCompare(right))

@@ -1,4 +1,4 @@
-import { fromCanonical, joinSurnameFirst } from "@urahn/core";
+import { formatName, fromCanonical } from "@urahn/core";
 import type {
   HistoricalDate,
   NameForm,
@@ -88,18 +88,4 @@ export const hasNameParts = (draft: NameDraft): boolean =>
   NAME_PARTS.some((part) => draft[part].trim() !== "");
 
 /** How a name that is being typed reads in a list, like a stored one would. */
-export const nameDraftLabel = (draft: NameDraft): string => {
-  const surname = [draft.surnamePrefix, draft.surname]
-    .map((part) => part.trim())
-    .filter((part) => part !== "")
-    .join(" ");
-  const core = draft.surnameFirst
-    ? [joinSurnameFirst(surname, draft.given.trim())]
-    : [draft.given, surname];
-  return (
-    [draft.prefix, ...core, draft.suffix]
-      .map((part) => part.trim())
-      .filter((part) => part !== "")
-      .join(" ") || draft.nickname.trim()
-  );
-};
+export const nameDraftLabel = (draft: NameDraft): string => formatName(draft);

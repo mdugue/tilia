@@ -56,6 +56,7 @@ import { Keys } from "../keys/keys";
 import { runBackup } from "../lib/backup-action";
 import { useLabels } from "../lib/labels";
 import { searchWords } from "../lib/search";
+import { namePartsWithForms } from "../lib/search-texts";
 import { stepWithKeys } from "../lib/undo-keys";
 import { useSnapshot, useTreeStore } from "../state/app";
 import { liveVisits, routeOfVisit, useHistory } from "../state/history";
@@ -152,13 +153,8 @@ const usePersonEntries = (query: string): Entry[] => {
         id: person.id,
         key: normalizeName(
           (snapshot.namesByPerson.get(person.id) ?? [])
-            .flatMap((name) =>
-              [name, ...(name.forms ?? [])].map((form) =>
-                [form.given, form.nickname, form.surnamePrefix, form.surname]
-                  .filter(Boolean)
-                  .join(" ")
-              )
-            )
+            .flatMap(namePartsWithForms)
+            .map((parts) => parts.filter(Boolean).join(" "))
             .join(" ")
         ),
       })),

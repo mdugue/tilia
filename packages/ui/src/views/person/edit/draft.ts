@@ -400,14 +400,14 @@ const FIELD_KEYS = [
   "prefix",
   "suffix",
   "surname",
+  "surnameFirst",
   "surnamePrefix",
   "type",
+  "withhold",
 ] as const;
 
 const sameFields = (stored: PersonName, fields: NameFields): boolean =>
   FIELD_KEYS.every((key) => (stored[key] ?? null) === fields[key]) &&
-  stored.surnameFirst === fields.surnameFirst &&
-  stored.withhold === fields.withhold &&
   (stored.dateValue ?? null) ===
     (fields.date ? toCanonical(fields.date) : null) &&
   JSON.stringify(stored.forms ?? null) === JSON.stringify(fields.forms);

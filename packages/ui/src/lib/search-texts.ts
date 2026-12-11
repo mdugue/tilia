@@ -2,6 +2,7 @@ import { citationsFor, targetKey } from "@urahn/core";
 import type {
   Citation,
   LifeEvent,
+  NameLike,
   PersonName,
   TargetKind,
   TreeSnapshot,
@@ -20,12 +21,21 @@ const present = (parts: readonly (string | null | undefined)[]): string[] =>
   parts.filter((part): part is string => Boolean(part?.trim()));
 
 /** The parts of a name a person is searched by, in the order they are read. */
-export const nameParts = (name: PersonName): (string | null)[] => [
-  name.given,
-  name.callName,
-  name.nickname,
-  name.surnamePrefix,
-  name.surname,
+export const nameParts = (name: NameLike): (string | null)[] => [
+  name.given ?? null,
+  name.callName ?? null,
+  name.nickname ?? null,
+  name.surnamePrefix ?? null,
+  name.surname ?? null,
+];
+
+/**
+ * A name and its forms in other scripts, each searched by its parts:
+ * "Kong" finds 孔德庸.
+ */
+export const namePartsWithForms = (name: PersonName): (string | null)[][] => [
+  nameParts(name),
+  ...(name.forms ?? []).map(nameParts),
 ];
 
 /** Every name of the person as one text each, the primary name first. */
@@ -41,15 +51,7 @@ export const personNames = (
     const parts = nameParts(repeated ? { ...name, callName: null } : name);
     // The same name in other scripts is found as well: "Kong" finds 孔德庸.
     const forms = (name.forms ?? []).flatMap((form) =>
-      fact(
-        "name",
-        present([
-          form.given,
-          form.nickname,
-          form.surnamePrefix,
-          form.surname,
-        ]).join(" ")
-      )
+      fact("name", present(nameParts(form)).join(" "))
     );
     return [...fact("name", present(parts).join(" ")), ...forms];
   });

@@ -213,10 +213,10 @@ export const refreshProjects = async (): Promise<void> => {
   useApp.setState({ projects });
 };
 
-/** The stored tree and, with a draft's actions, the tree the views show. */
 /** How names are shown on this device (`nameScriptPreference`). */
 const nameScript = () => nameScriptPreference.get().value;
 
+/** The stored tree and, with a draft's actions, the tree the views show. */
 const snapshotsOf = (
   rows: TreeRows,
   draft: readonly DraftAction[] | null,

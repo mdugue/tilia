@@ -1,10 +1,10 @@
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
 import {
-  displayName,
+  formatName,
+  primaryName,
   referenceNumbersOf,
   SEXES,
   toCanonical,
-  withNameScript,
 } from "@urahn/core";
 import { CameraIcon } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -320,8 +320,7 @@ const Name = ({ personId, draft, saved, onChange }: NameProps) => {
   const snapshot = useSnapshot();
   // The page shows the name as entered; its other scripts stand under it.
   const full =
-    displayName(withNameScript(snapshot, "as-entered"), personId) ||
-    labels.person(personId);
+    formatName(primaryName(snapshot, personId)) || labels.person(personId);
   if (editing && draft) {
     const given = (
       <TextValue

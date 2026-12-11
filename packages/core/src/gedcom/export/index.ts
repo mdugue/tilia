@@ -9,7 +9,7 @@ import {
 } from "../shared/meta.ts";
 import { encodeGedcom, node, serializeGedcom } from "../syntax/index.ts";
 import type { GedcomNode } from "../syntax/index.ts";
-import { inIdOrder } from "./context.ts";
+import { inIdOrder, todayOf } from "./context.ts";
 import type { ExportContext, GedcomExportOptions } from "./context.ts";
 import { sharedNoteRecords } from "./details.ts";
 import { familyRecord } from "./families.ts";
@@ -69,6 +69,7 @@ const createExportContext = (
     sharedNoteXrefs: new Set(),
     sharedNotes: new Map(),
     snapshot,
+    todayJdn: todayOf(options),
     version: options.version,
     warnings: [],
     written: new Set(),

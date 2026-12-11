@@ -31,10 +31,11 @@ const LATIN_ONLY = /^[\p{Script=Latin}\p{M}\p{Zs}\p{P}\d]*$/u;
 const HAS_LETTER = /\p{L}/u;
 
 /** Written in Latin letters: what "Namen in lateinischer Schrift" shows. */
-export const isLatinText = (text: string): boolean =>
+const isLatinText = (text: string): boolean =>
   HAS_LETTER.test(text) && LATIN_ONLY.test(text);
 
-type NameText = Pick<
+/** The typed parts of a name or of one of its forms. */
+export type NameText = Pick<
   NameForm,
   "prefix" | "given" | "nickname" | "surnamePrefix" | "surname" | "suffix"
 >;
@@ -62,12 +63,14 @@ export type NameScript = "as-entered" | "latin";
  * The parts to show for a name: its Latin form when that is asked for and
  * the name itself is in another script.
  */
-export const shownForm = <
-  T extends NameText & {
-    forms?: readonly NameForm[] | null;
-    surnameFirst?: boolean;
-  },
->(
+/** A name as `formatName` and `shownForm` read it: a row, a form, a draft. */
+export type NameLike = NameText & {
+  callName?: string | null;
+  forms?: readonly NameForm[] | null;
+  surnameFirst?: boolean;
+};
+
+export const shownForm = <T extends NameLike>(
   name: T,
   script: NameScript
 ): T => {
@@ -94,40 +97,67 @@ export const shownForm = <
  * The methods GEDCOM 5.5.1 names under `ROMN` and `FONE` (`TYPE pinyin`),
  * as the language tag GEDCOM 7 asks for under `TRAN`.
  */
-const LANGUAGE_BY_METHOD: ReadonlyMap<string, string> = new Map([
-  ["pinyin", "zh-Latn-pinyin"],
-  ["wadegiles", "zh-Latn-wadegile"],
-  ["wade-giles", "zh-Latn-wadegile"],
-  ["romaji", "ja-Latn"],
-  ["romanji", "ja-Latn"],
-  ["hepburn", "ja-Latn-hepburn"],
-  ["kana", "ja-Kana"],
-  ["hangul", "ko-Hang"],
-]);
+interface Method {
+  /** The word 5.5.1 writes in `TYPE`, with other spellings files use. */
+  words: readonly string[];
+  /** The language tag GEDCOM 7 asks for, with other tags files use. */
+  languages: readonly string[];
+  /** As people know it. */
+  label: string;
+  /** Writes how a name sounds in another non-Latin script (`FONE`). */
+  phonetic?: true;
+}
 
-const METHOD_BY_LANGUAGE: ReadonlyMap<string, string> = new Map([
-  ["zh-latn-pinyin", "pinyin"],
-  ["zh-pinyin", "pinyin"],
-  ["zh-latn-wadegile", "wadegiles"],
-  ["ja-latn", "romaji"],
-  ["ja-latn-hepburn", "hepburn"],
-  ["ja-kana", "kana"],
-  ["ja-hrkt", "kana"],
-  ["ko-hang", "hangul"],
-]);
+const METHODS: readonly Method[] = [
+  {
+    label: "Pinyin",
+    languages: ["zh-Latn-pinyin", "zh-pinyin"],
+    words: ["pinyin"],
+  },
+  {
+    label: "Wade-Giles",
+    languages: ["zh-Latn-wadegile"],
+    words: ["wadegiles", "wade-giles"],
+  },
+  { label: "Rōmaji", languages: ["ja-Latn"], words: ["romaji", "romanji"] },
+  { label: "Hepburn", languages: ["ja-Latn-hepburn"], words: ["hepburn"] },
+  {
+    label: "Kana",
+    languages: ["ja-Kana", "ja-Hrkt"],
+    phonetic: true,
+    words: ["kana"],
+  },
+  {
+    label: "Hangul",
+    languages: ["ko-Hang"],
+    phonetic: true,
+    words: ["hangul"],
+  },
+];
+
+const BY_WORD: ReadonlyMap<string, Method> = new Map(
+  METHODS.flatMap((method) =>
+    method.words.map((word): [string, Method] => [word, method])
+  )
+);
+
+const BY_LANGUAGE: ReadonlyMap<string, Method> = new Map(
+  METHODS.flatMap((method) =>
+    method.languages.map((tag): [string, Method] => [tag.toLowerCase(), method])
+  )
+);
 
 /** Methods that write how a name sounds in another non-Latin script. */
-export const PHONETIC_METHODS: ReadonlySet<string> = new Set([
-  "kana",
-  "hangul",
-]);
+export const PHONETIC_METHODS: ReadonlySet<string> = new Set(
+  METHODS.flatMap((method) => (method.phonetic ? method.words : []))
+);
 
 export const languageOfMethod = (method: string): string | undefined =>
-  LANGUAGE_BY_METHOD.get(method.toLowerCase());
+  BY_WORD.get(method.toLowerCase())?.languages[0];
 
 /** The 5.5.1 method word for a language tag, if 5.5.1 has one. */
 export const methodOfLanguage = (language: string): string | undefined =>
-  METHOD_BY_LANGUAGE.get(language.toLowerCase());
+  BY_LANGUAGE.get(language.toLowerCase())?.words[0];
 
 /**
  * What someone types as the script of a form, as a language tag: "Pinyin"
@@ -136,20 +166,9 @@ export const methodOfLanguage = (language: string): string | undefined =>
 export const normalizeFormLanguage = (typed: string): string =>
   languageOfMethod(typed.trim()) ?? typed.trim();
 
-const METHOD_LABELS: ReadonlyMap<string, string> = new Map([
-  ["pinyin", "Pinyin"],
-  ["wadegiles", "Wade-Giles"],
-  ["romaji", "Rōmaji"],
-  ["hepburn", "Hepburn"],
-  ["kana", "Kana"],
-  ["hangul", "Hangul"],
-]);
-
 /**
  * The name of a transcription method for a form's language, as people
  * know it ("Pinyin"); none for a plain language.
  */
-export const methodLabel = (language: string | null): string | undefined => {
-  const method = language ? methodOfLanguage(language) : undefined;
-  return method ? METHOD_LABELS.get(method) : undefined;
-};
+export const methodLabel = (language: string | null): string | undefined =>
+  language ? BY_LANGUAGE.get(language.toLowerCase())?.label : undefined;

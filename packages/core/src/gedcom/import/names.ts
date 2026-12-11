@@ -11,6 +11,7 @@ import { foldLabel } from "../shared/extensions.ts";
 import {
   extractCallName,
   joinMarkedSurname,
+  NAME_PIECES,
   parseNameValue,
   splitSurnamePrefix,
 } from "../shared/names.ts";
@@ -106,14 +107,7 @@ const readType: Handler<NameState> = (ctx, state, type) => {
   return true;
 };
 
-const FORM_PIECES: ReadonlyMap<string, keyof NameForm> = new Map([
-  ["NPFX", "prefix"],
-  ["GIVN", "given"],
-  ["NICK", "nickname"],
-  ["SPFX", "surnamePrefix"],
-  ["SURN", "surname"],
-  ["NSFX", "suffix"],
-]);
+const FORM_PIECES: ReadonlyMap<string, keyof NameForm> = new Map(NAME_PIECES);
 
 /** The pieces of a form and its language or method; null if anything else. */
 const formPieces = (
@@ -190,12 +184,10 @@ const readDate: Handler<NameState> = (_ctx, state, date) => {
 };
 
 const NAME_HANDLERS: Handlers<NameState> = new Map([
-  ["NPFX", piece("prefix")],
-  ["GIVN", piece("given")],
-  ["NICK", piece("nickname")],
-  ["SPFX", piece("surnamePrefix")],
-  ["SURN", piece("surname")],
-  ["NSFX", piece("suffix")],
+  ...NAME_PIECES.map(([tag, key]): [string, Handler<NameState>] => [
+    tag,
+    piece(key),
+  ]),
   ["_RUFNAME", piece("callName")],
   ["_USED", piece("callName")],
   ["_LANG", piece("language")],

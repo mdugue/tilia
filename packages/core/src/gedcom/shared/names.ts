@@ -1,5 +1,15 @@
 import { isWrittenTogether } from "../../snapshot/name-order.ts";
 
+/** The tags of a name's pieces and the part each holds, in GEDCOM order. */
+export const NAME_PIECES = [
+  ["NPFX", "prefix"],
+  ["GIVN", "given"],
+  ["NICK", "nickname"],
+  ["SPFX", "surnamePrefix"],
+  ["SURN", "surname"],
+  ["NSFX", "suffix"],
+] as const;
+
 export interface NameParts {
   surnameFirst?: boolean | null;
   prefix?: string | null;

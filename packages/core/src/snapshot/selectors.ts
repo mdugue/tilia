@@ -1,6 +1,6 @@
 import type { EventType, ParentRelation, Sex, TargetKind } from "../schema";
 import { joinSurnameFirst, shownForm } from "./name-order";
-import type { NameScript } from "./name-order";
+import type { NameLike, NameScript } from "./name-order";
 import { targetKey } from "./types";
 import type {
   Citation,
@@ -40,7 +40,7 @@ export type NameStyle = "full" | "surname-first" | "short";
 
 /** "孔德庸", "Nagy Imre": the family name leads in every style. */
 const formatSurnameFirst = (
-  name: PersonName,
+  name: NameLike,
   style: NameStyle,
   callName: string | null
 ): string => {
@@ -54,9 +54,12 @@ const formatSurnameFirst = (
   return joinParts([prefix, joinSurnameFirst(surname, given), suffix]);
 };
 
-/** Formats one name row. Returns "" when the name has no usable parts. */
+/**
+ * Formats a name: a stored row, one of its forms, a name being typed.
+ * Returns "" when the name has no usable parts.
+ */
 export const formatName = (
-  name: PersonName | undefined,
+  name: NameLike | undefined,
   style: NameStyle = "full",
   script: NameScript = "as-entered"
 ): string => {
@@ -64,7 +67,7 @@ export const formatName = (
     return "";
   }
   const shown = shownForm(name, script);
-  const callName = shown === name ? name.callName : null;
+  const callName = shown === name ? (name.callName ?? null) : null;
   const surname = joinParts([shown.surnamePrefix, shown.surname]);
   const nickname = shown.nickname || "";
   if (shown.surnameFirst) {
@@ -107,31 +110,6 @@ export interface PersonEvent {
   /** Set when the event belongs to one of the person's unions. */
   familyId?: string;
 }
-
-/**
- * The person's gender entry was changed once (an event of type
- * `gender_change` they are the principal of): their recorded sex then says
- * how they live or lived, not what earlier records wrote.
- */
-export const hasGenderChange = (
-  snapshot: TreeSnapshot,
-  personId: string
-): boolean =>
-  (snapshot.participationsByPerson.get(personId) ?? EMPTY).some(
-    (participation) =>
-      participation.role === "principal" &&
-      snapshot.events.get(participation.eventId)?.type === "gender_change"
-  );
-
-/**
- * The sex to compare when asking whether two entries are one person:
- * unknown after a change of the gender entry, since records from before it
- * may name the other.
- */
-export const comparableSex = (snapshot: TreeSnapshot, personId: string): Sex =>
-  hasGenderChange(snapshot, personId)
-    ? "U"
-    : (snapshot.persons.get(personId)?.sex ?? "U");
 
 /**
  * Everything a person takes part in: own events (any role) plus the events
@@ -188,6 +166,28 @@ export const principalEvent = (
   }
   return best;
 };
+
+const GENDER_CHANGE: readonly EventType[] = ["gender_change"];
+
+/**
+ * The person's gender entry was changed once (an event of type
+ * `gender_change` they are the principal of): their recorded sex then says
+ * how they live or lived, not what earlier records wrote.
+ */
+export const hasGenderChange = (
+  snapshot: TreeSnapshot,
+  personId: string
+): boolean => principalEvent(snapshot, personId, GENDER_CHANGE) !== undefined;
+
+/**
+ * The sex to compare when asking whether two entries are one person:
+ * unknown after a change of the gender entry, since records from before it
+ * may name the other.
+ */
+export const comparableSex = (snapshot: TreeSnapshot, personId: string): Sex =>
+  hasGenderChange(snapshot, personId)
+    ? "U"
+    : (snapshot.persons.get(personId)?.sex ?? "U");
 
 /** Birth, falling back to baptism — the usual "born" fact for displays. */
 export const birthOf = (snapshot: TreeSnapshot, personId: string) =>
