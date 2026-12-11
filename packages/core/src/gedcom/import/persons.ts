@@ -8,6 +8,7 @@ import {
   newId,
   orNull,
   preserve,
+  readAndKept,
   stampField,
   uidField,
 } from "./context.ts";
@@ -185,6 +186,11 @@ export const mapPerson = (
     record.children,
     PERSON_HANDLERS,
     (_ctx, owner, node) => mapEvent(ctx, ownerOf(owner), node)
+  );
+  // A person's numbers are shown on their page (`referenceNumbersOf`).
+  readAndKept(
+    ctx,
+    leftover.filter((node) => node.tag === "REFN")
   );
   state.extensions.push(...preserve(ctx, leftover));
   ctx.persons.push(state);
