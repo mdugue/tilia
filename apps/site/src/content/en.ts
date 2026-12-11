@@ -664,7 +664,7 @@ export const en: SiteText = {
             parts: [
               {
                 kind: "text",
-                text: "Urahn fetches only two things from the network: the pictures of the map, which you can switch off in the settings, and, when you click for it, the coordinates of a place. For that the place name goes to OpenStreetMap's search service, and nothing else. The links under “Search elsewhere” open a search at genealogy.net, FamilySearch or Matricula in your browser when you click them.",
+                text: "Urahn fetches only two things from the network: the pictures of the map, which you can switch off in the settings, and, when you click for it, the coordinates of a place. For that the place name, with the places it lies in, goes to OpenStreetMap's search service, and nothing else. The links under “Search elsewhere” open a page at genealogy.net, GEDBAS, FamilySearch, the GOV, Matricula or OpenStreetMap in your browser when you click them.",
               },
               {
                 browser:
@@ -1428,7 +1428,7 @@ export const en: SiteText = {
         title: "Files that belong to you",
       },
       {
-        text: "Urahn works without the internet. It goes online only for the map, when you look up the coordinates of a place, and for an anonymous error report if something goes wrong. Map and error reports can be switched off.",
+        text: "Urahn works without the internet. It goes online only for the map, when you look up the coordinates of a place, when you click a link under “Search elsewhere”, and for an anonymous error report if something goes wrong. Map and error reports can be switched off.",
         title: "Works offline",
       },
       {

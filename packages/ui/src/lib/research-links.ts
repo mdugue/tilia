@@ -17,6 +17,7 @@ export type SentField =
   | "birthYear"
   | "place"
   | "placeName"
+  | "placeWithParents"
   | "coordinates"
   | "govId";
 
@@ -48,6 +49,9 @@ const SETTLEMENTS: ReadonlySet<string> = new Set([
 ]);
 
 const WORDS = /\s+/u;
+
+/** Names that carry the surname a person was born with. */
+const BIRTH_NAME_TYPES: ReadonlySet<string> = new Set(["birth", "maiden"]);
 
 /** One field of a search address: what it is, its parameter, its value. */
 type Param = readonly [SentField, string, string | number | null];
@@ -209,7 +213,7 @@ export const placeResearchLinks = ({
  * The town of a place: the first village, municipality or city on its way
  * up (a church is searched by its town), else the place itself.
  */
-const townOf = (snapshot: TreeSnapshot, placeId: string): string => {
+export const townOf = (snapshot: TreeSnapshot, placeId: string): string => {
   const chain = placeChain(snapshot, placeId);
   const town = chain.find((place) => SETTLEMENTS.has(place.type));
   return (town ?? chain[0])?.name ?? "";
@@ -221,8 +225,8 @@ export interface SearchFacts {
   names: readonly SearchName[];
   /** The year of birth, if the tree knows one. */
   birthYear: number | null;
-  /** The place of birth. */
-  birthPlaceId: string | null;
+  /** The town of birth (`townOf`), or "". */
+  birthTown: string;
 }
 
 interface SearchName {
@@ -237,18 +241,20 @@ interface SearchName {
  * tree knows it (records of their early life carry it), the first given
  * name, the year and town of birth.
  */
-export const searchOfFacts = (
-  snapshot: TreeSnapshot,
-  { names, birthYear, birthPlaceId }: SearchFacts
-): PersonSearch => {
+export const searchOfFacts = ({
+  names,
+  birthYear,
+  birthTown,
+}: SearchFacts): PersonSearch => {
   const primary = names.find((name) => name.isPrimary) ?? names[0];
-  const born = names.find(
-    (name) => name.type === "birth" && name.surname?.trim()
+  const birthNames = names.filter(
+    (name) => BIRTH_NAME_TYPES.has(name.type) && name.surname?.trim()
   );
+  const born = birthNames.find((name) => name.isPrimary) ?? birthNames[0];
   return {
     birthYear,
     given: primary?.given?.trim().split(WORDS)[0] ?? "",
-    place: birthPlaceId ? townOf(snapshot, birthPlaceId) : "",
+    place: birthTown,
     surname: (born ?? primary)?.surname?.trim() ?? "",
   };
 };

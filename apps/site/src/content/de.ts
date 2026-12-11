@@ -662,7 +662,7 @@ export const de: SiteText = {
             parts: [
               {
                 kind: "text",
-                text: "Aus dem Netz holt Urahn nur zweierlei: die Bilder der Landkarte, was sich in den Einstellungen abschalten lässt, und auf deinen Klick die Koordinaten eines Ortes. Dabei geht der Ortsname an den Suchdienst von OpenStreetMap, sonst nichts. Die Links unter „Weitersuchen“ öffnen auf deinen Klick eine Suche bei genealogy.net, FamilySearch oder Matricula in deinem Browser.",
+                text: "Aus dem Netz holt Urahn nur zweierlei: die Bilder der Landkarte, was sich in den Einstellungen abschalten lässt, und auf deinen Klick die Koordinaten eines Ortes. Dabei geht der Ortsname mit den Orten, in denen er liegt, an den Suchdienst von OpenStreetMap, sonst nichts. Die Links unter „Weitersuchen“ öffnen auf deinen Klick eine Seite bei genealogy.net, GEDBAS, FamilySearch, dem GOV, Matricula oder OpenStreetMap in deinem Browser.",
               },
               {
                 browser:
@@ -1421,7 +1421,7 @@ export const de: SiteText = {
         title: "Dateien, die dir gehören",
       },
       {
-        text: "Urahn arbeitet ohne Internet. Ins Netz geht es nur für die Landkarte, wenn du die Koordinaten eines Ortes nachschlägst, und für einen anonymen Fehlerbericht, falls etwas schiefgeht. Karte und Fehlerberichte lassen sich abschalten.",
+        text: "Urahn arbeitet ohne Internet. Ins Netz geht es nur für die Landkarte, wenn du die Koordinaten eines Ortes nachschlägst, wenn du einen Link unter „Weitersuchen“ anklickst, und für einen anonymen Fehlerbericht, falls etwas schiefgeht. Karte und Fehlerberichte lassen sich abschalten.",
         title: "Funktioniert offline",
       },
       {

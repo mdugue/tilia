@@ -62,6 +62,7 @@ export default {
       govId: "GOV-Kennung",
       place: "Geburtsort",
       placeName: "Ortsname",
+      placeWithParents: "Ortsname mit den Orten, in denen er liegt",
       surname: "Nachname",
     },
     opens: "Öffnet {{host}} mit: {{fields}}",

@@ -4,6 +4,7 @@ import {
   govUrl,
   personResearchLinks,
   placeResearchLinks,
+  searchOfFacts,
 } from "../research-links";
 
 const KURT = {
@@ -113,4 +114,32 @@ test("a place with a position and a GOV id opens both", () => {
   );
   expect(known[1]?.sends).toEqual(["govId"]);
   expect(govUrl("a/b")).toBe("https://gov.genealogy.net/item/show/a%2Fb");
+});
+
+test("a married woman is searched by the surname she was born with", () => {
+  const search = searchOfFacts({
+    birthTown: "",
+    birthYear: 1890,
+    names: [
+      {
+        given: "Anna Maria",
+        isPrimary: true,
+        surname: "Müller",
+        type: "married",
+      },
+      { given: "Anna", surname: "Mueller", type: "birth" },
+      { given: "Anna", isPrimary: false, surname: "Schmidt", type: "maiden" },
+    ],
+  });
+  expect(search.given).toBe("Anna");
+  expect(search.surname).toBe("Mueller");
+  const primaryBirth = searchOfFacts({
+    birthTown: "",
+    birthYear: null,
+    names: [
+      { given: "Hans", surname: "Mueller", type: "birth" },
+      { given: "Hans", isPrimary: true, surname: "Müller", type: "birth" },
+    ],
+  });
+  expect(primaryBirth.surname).toBe("Müller");
 });

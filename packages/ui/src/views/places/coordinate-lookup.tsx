@@ -18,7 +18,8 @@ type LookupState =
 
 const COORDINATE_DIGITS = 5;
 
-const PLACE_NAME = ["placeName"] as const;
+/** The name goes out with the places around it (`query`). */
+const PLACE_NAME = ["placeWithParents"] as const;
 
 /** Finds coordinates by the place name; the user picks the right match. */
 export const CoordinateLookup = ({ query, onPick }: CoordinateLookupProps) => {

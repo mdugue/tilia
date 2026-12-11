@@ -7,6 +7,7 @@ import { useTranslation } from "../../../i18n";
 import {
   personResearchLinks,
   searchOfFacts,
+  townOf,
 } from "../../../lib/research-links";
 import { useSnapshot } from "../../../state/app";
 import type { PersonDraft } from "../edit/draft";
@@ -26,8 +27,8 @@ export const PersonResearch = ({ draft }: { draft: PersonDraft }) => {
       draft.isPrivate
         ? []
         : personResearchLinks(
-            searchOfFacts(snapshot, {
-              birthPlaceId: birth.placeId,
+            searchOfFacts({
+              birthTown: birth.placeId ? townOf(snapshot, birth.placeId) : "",
               birthYear: birth.date ? yearOf(birth.date) : null,
               names: draft.names,
             })
