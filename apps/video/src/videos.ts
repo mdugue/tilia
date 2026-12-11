@@ -4,6 +4,7 @@
 import { ADD_RELATIVES } from "./add-relatives";
 import { BACKUP } from "./backup";
 import { KINSHIP } from "./kinship";
+import { NAME_VIDEO } from "./name";
 import { OPEN_GEDCOM } from "./open-gedcom";
 import type { Lang } from "./parts/lang";
 import type { Line } from "./parts/timing";
@@ -42,8 +43,17 @@ export interface Spoken {
   lines: Line[];
 }
 
-/** The lines of `--video <id>`. */
+/** The lines of `--video <id>`: a tutorial, or the video about the name. */
 export const spokenFromArgs = (args: string[], lang: Lang): Spoken => {
+  const id = args.includes("--video")
+    ? args[args.indexOf("--video") + 1]
+    : undefined;
+  if (id === NAME_VIDEO.id) {
+    if (lang !== "en") {
+      throw new Error("The video about the name is made in English only.");
+    }
+    return NAME_VIDEO;
+  }
   const tutorial = tutorialFromArgs(args);
   return { id: tutorial.id, lines: plan(tutorial, lang).lines };
 };
