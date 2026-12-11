@@ -54,6 +54,13 @@ export default {
   section: "Affichage",
   storage: { section: "Emplacement et sauvegarde" },
   title: "Paramètres",
+  preview: {
+    features: {},
+    hint: "Essayez ce sur quoi nous travaillons encore. Cela peut changer ou disparaître à nouveau. Ce que vous activez ne vaut que sur cet appareil.",
+    off: "Non",
+    on: "Oui",
+    section: "Fonctions en avant-première",
+  },
   welcome: {
     hint: "Les trois façons de commencer, de courtes vidéos et l’endroit où vos données sont conservées.",
     section: "Accueil",

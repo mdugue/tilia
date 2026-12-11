@@ -54,6 +54,13 @@ export default {
   section: "Darstellung",
   storage: { section: "Speicherort und Sicherung" },
   title: "Einstellungen",
+  preview: {
+    features: {},
+    hint: "Woran wir gerade arbeiten, kannst du hier schon ausprobieren. Es kann sich noch ändern oder wieder verschwinden. Was du einschaltest, gilt nur auf diesem Gerät.",
+    off: "Aus",
+    on: "An",
+    section: "Vorschau-Funktionen",
+  },
   welcome: {
     hint: "Die drei Wege zum Anfangen, kurze Videos und wo deine Daten liegen.",
     section: "Willkommen",

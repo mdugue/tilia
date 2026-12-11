@@ -8,8 +8,9 @@ import {
   SegmentedControlItem,
 } from "@ui-sdk/react/segmented-control";
 import { META_KEYS } from "@urahn/core";
+import type { TFunction } from "i18next";
 import { KeyboardIcon } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { ReactNode } from "react";
 
 import { LanguageSelect } from "../components/language-select";
@@ -22,6 +23,12 @@ import { Keys } from "../keys/keys";
 import { run } from "../lib/run";
 import { openShortcutHelp } from "../shell/shortcut-help";
 import { projectName, renameProject, useApp, useSnapshot } from "../state/app";
+import {
+  PREVIEW_FEATURES,
+  setPreviewFeature,
+  usePreviewFeature,
+} from "../state/preview-features";
+import type { PreviewFeature } from "../state/preview-features";
 import {
   characterKeysPreference,
   errorReportsPreference,
@@ -142,6 +149,73 @@ const KeysSetting = () => {
   );
 };
 
+/**
+ * A feature's name or sentence. The key is put together at run time, since
+ * the list may be empty; `preview-features.test.ts` checks that each exists.
+ */
+const previewText = (
+  t: TFunction<"settings">,
+  feature: PreviewFeature,
+  part: "hint" | "label"
+): string =>
+  t(["preview", "features", feature, part].join("."), { defaultValue: "" });
+
+/** One preview feature: its name, on or off, and what it is. */
+const PreviewSetting = ({ feature }: { feature: PreviewFeature }) => {
+  const { t } = useTranslation("settings");
+  const on = usePreviewFeature(feature);
+  const labelId = useId();
+  return (
+    <SettingRow>
+      <span data-slot="field-label" id={labelId}>
+        {previewText(t, feature, "label")}
+      </span>
+      <SegmentedControl
+        aria-labelledby={labelId}
+        onValueChange={(next: string | null) => {
+          if (next === "on" || next === "off") {
+            setPreviewFeature(feature, next === "on");
+          }
+        }}
+        value={on ? "on" : "off"}
+      >
+        <SegmentedControlIndicator />
+        <SegmentedControlItem value="on">
+          {t("preview.on")}
+        </SegmentedControlItem>
+        <SegmentedControlItem value="off">
+          {t("preview.off")}
+        </SegmentedControlItem>
+      </SegmentedControl>
+      <SettingHint>{previewText(t, feature, "hint")}</SettingHint>
+    </SettingRow>
+  );
+};
+
+/**
+ * What is in the app but not finished (`state/preview-features.ts`). The
+ * section is there only while something is in preview.
+ */
+const PreviewSection = () => {
+  const { t } = useTranslation("settings");
+  const features: readonly PreviewFeature[] = PREVIEW_FEATURES;
+  if (features.length === 0) {
+    return null;
+  }
+  return (
+    <Section title={t("preview.section")}>
+      <SettingRows>
+        <SettingRow>
+          <SettingHint>{t("preview.hint")}</SettingHint>
+        </SettingRow>
+        {features.map((feature) => (
+          <PreviewSetting feature={feature} key={feature} />
+        ))}
+      </SettingRows>
+    </Section>
+  );
+};
+
 export const SettingsView = () => {
   const { t } = useTranslation("settings");
   const { value: theme } = usePreference(themePreference);
@@ -253,6 +327,7 @@ export const SettingsView = () => {
           </SettingRows>
         </Section>
 
+        <PreviewSection />
         <WelcomeSection />
         <BetaSection />
         <AboutSection />

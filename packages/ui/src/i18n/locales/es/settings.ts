@@ -53,6 +53,13 @@ export default {
   section: "Visualización",
   storage: { section: "Ubicación y copia de seguridad" },
   title: "Configuración",
+  preview: {
+    features: {},
+    hint: "Prueba lo que todavía estamos preparando. Puede cambiar o volver a desaparecer. Lo que actives se aplica solo a este dispositivo.",
+    off: "No",
+    on: "Sí",
+    section: "Funciones en vista previa",
+  },
   welcome: {
     hint: "Las tres formas de empezar, vídeos cortos y dónde se guardan tus datos.",
     section: "Bienvenida",

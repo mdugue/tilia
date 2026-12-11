@@ -53,6 +53,13 @@ export default {
   section: "Display",
   storage: { section: "Storage and backup" },
   title: "Settings",
+  preview: {
+    features: {},
+    hint: "Try out what we are still working on. It may change or disappear again. What you switch on applies to this device only.",
+    off: "Off",
+    on: "On",
+    section: "Preview features",
+  },
   welcome: {
     hint: "The three ways to begin, short videos and where your data is kept.",
     section: "Welcome",
