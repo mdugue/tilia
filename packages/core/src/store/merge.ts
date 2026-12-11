@@ -1,3 +1,5 @@
+import { identityOf } from "../ids";
+import type { Identified } from "../ids";
 import {
   citationLinks,
   eventParticipants,
@@ -9,9 +11,9 @@ import {
   persons,
   researchNotes,
 } from "../schema";
-import type { TargetKind } from "../schema";
+import type { GedcomExtensionNode, TargetKind } from "../schema";
 import { targetKey } from "../snapshot/types";
-import type { TreeSnapshot } from "../snapshot/types";
+import type { Person, TreeSnapshot } from "../snapshot/types";
 import { addEvent } from "./commands";
 import { META_KEYS } from "./store";
 import type { Tx } from "./tx";
@@ -244,6 +246,42 @@ export const canMergePersons = (
 /** Label of the fact that keeps a second line; the `TYPE` GEDCOM writes. */
 const SECOND_LINEAGE_LABEL = "Lineage";
 
+/** A record's identity and the further `UID`s it answers to. */
+const identitiesOf = (
+  row: Identified & Pick<Person, "extensions">
+): string[] => [
+  identityOf(row),
+  ...(row.extensions ?? [])
+    .filter((node) => node.tag === "UID" && node.value)
+    .map((node) => node.value ?? ""),
+];
+
+/**
+ * The record that stays keeps the identities of the one merged into it as
+ * further `UID`s, so a file that still names the other record finds this
+ * one (D-105). What else was kept of the other record's file comes along
+ * too, once.
+ */
+const mergedExtensions = (
+  keep: Person,
+  other: Person
+): GedcomExtensionNode[] | null => {
+  const known = new Set(identitiesOf(keep));
+  const identities = [...new Set(identitiesOf(other))]
+    .filter((value) => !known.has(value))
+    .map((value): GedcomExtensionNode => ({ read: true, tag: "UID", value }));
+  const kept = new Set(
+    (keep.extensions ?? []).map((node) => JSON.stringify(node))
+  );
+  const carried = (other.extensions ?? []).filter(
+    (node) => node.tag !== "UID" && !kept.has(JSON.stringify(node))
+  );
+  const added = [...identities, ...carried];
+  return added.length > 0
+    ? [...(keep.extensions ?? []), ...added]
+    : keep.extensions;
+};
+
 /**
  * Merges `otherId` into `keepId` as one undoable change. What the person
  * that stays does not know yet (sex, living, portrait) is taken over.
@@ -279,6 +317,7 @@ export const mergePersons = (
     });
   }
   tx.update(persons, keepId, {
+    extensions: mergedExtensions(keep, other),
     isLiving: keep.isLiving ?? other.isLiving,
     isPrivate: keep.isPrivate || other.isPrivate,
     lineage: keep.lineage ?? other.lineage,

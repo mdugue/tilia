@@ -14,6 +14,7 @@ import {
   preserve,
   preserveShell,
   shellNode,
+  takeUid,
   warn,
 } from "./context.ts";
 import type {
@@ -52,16 +53,7 @@ const readTitle: Handler<ItemState> = (_ctx, state, titl) => {
 const OBJECT_HANDLERS: Handlers<ItemState> = new Map([
   ["TITL", readTitle],
   ["FORM", (_ctx, _state, form) => form.children.length === 0],
-  [
-    "UID",
-    (_ctx, state, uid) => {
-      if (state.patch.uid || !uid.value || uid.children.length > 0) {
-        return false;
-      }
-      state.patch.uid = uid.value;
-      return true;
-    },
-  ],
+  ["UID", (ctx, state, uid) => takeUid(ctx, state.patch, uid)],
   [
     "_DATE",
     (_ctx, state, date) => {
