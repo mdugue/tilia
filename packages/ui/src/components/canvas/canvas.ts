@@ -79,11 +79,22 @@ export interface CanvasOptions {
   /** A press on empty space that was not a drag. */
   onBackgroundPress?: () => void;
   /**
+   * A press on the world that was not a drag, and where it was on screen:
+   * for a picture whose parts are not items (the poster).
+   */
+  onWorldPress?: (target: Element, at: ScreenPoint) => void;
+  /**
    * A finger resting on something in the world: touch has no hover, so
    * this is where a preview opens. `true` says the hold did something:
    * then the press that ends it does nothing more.
    */
   onHold?: (target: Element) => boolean;
+  /**
+   * Every scroll zooms, also two fingers on a trackpad, whatever `scroll`
+   * says, and the pointer is a hand that pans: for a picture to look at,
+   * where nothing is clicked.
+   */
+  wheelZooms?: boolean;
   /**
    * Where an arrow key leads from the item with this `value`, for a picture
    * whose order is not where its items stand (the generations of a chart):
@@ -111,6 +122,11 @@ export interface CanvasState {
   focused: string | null;
   /** Whether the canvas has items: then one of them is the tab stop. */
   hasItems: boolean;
+  /**
+   * The hand is moving the view: a surface of `wheelZooms` keeps its picture
+   * as it is until the hand rests, then draws it sharp once.
+   */
+  moving: boolean;
 }
 
 /** Something on the canvas that can take the focus. */
@@ -138,6 +154,8 @@ export const prefersReducedMotion = (): boolean =>
  * the systems take for their own long press, so a context menu comes first.
  */
 const HOLD_TIME = 600;
+/** A hand that stopped moving the view this long has let it rest, in ms. */
+const REST_TIME = 160;
 
 const centreOf = (el: Element): ScreenPoint => {
   const box = el.getBoundingClientRect();
@@ -221,6 +239,22 @@ export const canvas = definePrimitive({
     let coasting = 0;
     let lastWheel: WheelMemory | null = null;
 
+    // While the hand moves the view, the picture is moved as it is; it is
+    // drawn sharp again once the hand has rested this long.
+    let resting = 0;
+    const rest = (): void => {
+      if (!context.store.get().moving) {
+        context.store.set({ moving: true });
+      }
+      clearTimeout(resting);
+      resting = window.setTimeout(() => {
+        context.store.set({ moving: false });
+      }, REST_TIME);
+    };
+    context.onDestroy(() => {
+      clearTimeout(resting);
+    });
+
     const stopCoast = (): void => {
       cancelAnimationFrame(coasting);
       coasting = 0;
@@ -247,6 +281,10 @@ export const canvas = definePrimitive({
         context.store.set(
           byUser ? { gliding: false, viewport: kept } : { viewport: kept }
         );
+        // Only a surface of `wheelZooms` keeps its picture while it moves.
+        if (byUser && context.options().wheelZooms === true) {
+          rest();
+        }
         return true;
       },
       surface: () => context.element("root"),
@@ -397,6 +435,14 @@ export const canvas = definePrimitive({
       backgroundPress: () => {
         context.options().onBackgroundPress?.();
       },
+      worldPress: (event: MouseEvent): void => {
+        if (event.target instanceof Element && inWorld(event.target)) {
+          context.options().onWorldPress?.(event.target, {
+            x: event.clientX,
+            y: event.clientY,
+          });
+        }
+      },
       /** Centres the view on a point of the minimap, given in client pixels. */
       centreFromMinimap: (el: HTMLElement, at: ScreenPoint): void => {
         const map = el.getBoundingClientRect();
@@ -463,6 +509,8 @@ export const canvas = definePrimitive({
         !event.defaultPrevented &&
         ZOOM_KEYS.has(event.key) &&
         inWorld(event.target),
+      /** A surface that is only looked at pans with a hand. */
+      handPointer: (): boolean => context.options().wheelZooms === true,
       inWorld,
       resize: (width: number, height: number): void => {
         const { frame } = context.store.get();
@@ -504,7 +552,9 @@ export const canvas = definePrimitive({
        */
       wheel: (event: WheelEvent): void => {
         stopCoast();
-        const scroll = context.options().scroll ?? "auto";
+        const { scroll: setting = "auto", wheelZooms } = context.options();
+        // A picture to look at zooms on every scroll, whatever the setting.
+        const scroll = wheelZooms === true ? "zoom" : setting;
         if (event.ctrlKey || event.metaKey || scroll === "pan") {
           viewport.wheel(event);
           return;
@@ -542,7 +592,7 @@ export const canvas = definePrimitive({
       },
     };
   },
-  live: ["viewport", "bounds", "frame", "gliding"],
+  live: ["viewport", "bounds", "frame", "gliding", "moving"],
   name: "canvas",
   options: {
     bounds: "value",
@@ -553,7 +603,9 @@ export const canvas = definePrimitive({
     maxZoom: "number",
     minZoom: "number",
     onBackgroundPress: "callback",
+    onWorldPress: "callback",
     onHold: "callback",
+    wheelZooms: "boolean",
     scroll: "value",
     zoomMessage: "action",
   },
@@ -622,7 +674,8 @@ export const canvas = definePrimitive({
       bind: (el, { api }) => api.viewport.bindFindable(el),
     }),
     root: slot({
-      attrs: (state) => ({
+      attrs: (state, { api }) => ({
+        "data-hand": api.handPointer() ? "" : undefined,
         style: css({
           overflow: "clip",
           "touch-action": "none",
@@ -726,11 +779,10 @@ export const canvas = definePrimitive({
           if (ends) {
             event.stopPropagation();
             event.preventDefault();
-          } else if (
-            event.target === el &&
-            pressAt &&
-            !isDrag(pressAt, event)
-          ) {
+            return;
+          }
+          api.worldPress(event);
+          if (event.target === el && pressAt && !isDrag(pressAt, event)) {
             api.backgroundPress();
           }
         };
@@ -783,6 +835,7 @@ export const canvas = definePrimitive({
       }),
       live: live((state, { api }) => ({
         "data-gliding": state.gliding ? "" : undefined,
+        "data-moving": state.moving ? "" : undefined,
         style: api.viewport.style(state),
       })),
       on: {
@@ -800,6 +853,7 @@ export const canvas = definePrimitive({
     frame: { height: 0, width: 0 },
     gliding: false,
     hasItems: false,
+    moving: false,
     viewport: { x: 0, y: 0, zoom: 1 },
   }),
   sync: ({ bounds }) => ({ bounds }),

@@ -1,5 +1,6 @@
 import {
   BookOpenTextIcon,
+  FrameIcon,
   ChartColumnIcon,
   CircleCheckBigIcon,
   ImagesIcon,
@@ -13,6 +14,11 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
+import {
+  previewFeatureOn,
+  usePreviewFeatures,
+} from "../state/preview-features";
+import type { PreviewFeature } from "../state/preview-features";
 import type { ViewName } from "../state/router";
 
 export type NavView = Exclude<ViewName, "person">;
@@ -20,6 +26,8 @@ export type NavView = Exclude<ViewName, "person">;
 export interface NavItem {
   view: NavView;
   icon: LucideIcon;
+  /** Shown only while this preview feature is switched on. */
+  preview?: PreviewFeature;
 }
 
 export const NAV_GROUPS: {
@@ -48,6 +56,7 @@ export const NAV_GROUPS: {
       { icon: SplitIcon, view: "kinship" },
       { icon: ChartColumnIcon, view: "numbers" },
       { icon: CircleCheckBigIcon, view: "sanity" },
+      { icon: FrameIcon, preview: "gestalten", view: "poster" },
     ],
     key: "groupTools",
   },
@@ -60,3 +69,23 @@ export const NAV_ITEMS: NavItem[] = [
   ...NAV_GROUPS.flatMap((group) => group.items),
   SETTINGS_ITEM,
 ];
+
+/** Whether a section shows now: always, or while its preview feature is on. */
+export const navItemShown = (item: NavItem): boolean =>
+  item.preview === undefined || previewFeatureOn(item.preview);
+
+/** Whether a view may be shown now; a view outside the sidebar always may. */
+export const viewShown = (view: ViewName): boolean => {
+  const item = NAV_ITEMS.find((candidate) => candidate.view === view);
+  return item === undefined || navItemShown(item);
+};
+
+/** The sections that show now, in the order of the sidebar. */
+export const shownViews = (): NavView[] =>
+  NAV_ITEMS.filter(navItemShown).map((item) => item.view);
+
+/** Of `items`, those that show now; renders anew when a switch changes. */
+export const useShownNavItems = (items: readonly NavItem[]): NavItem[] => {
+  usePreviewFeatures();
+  return items.filter(navItemShown);
+};

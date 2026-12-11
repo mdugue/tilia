@@ -596,7 +596,7 @@ export const de: SiteText = {
         title: "Daten, wie die Quellen sie nennen",
       },
       {
-        text: "Zu jedem Ereignis hältst du fest, woher du es weißt, zum Beispiel aus einem Kirchenbuch oder einer Urkunde vom Standesamt. Was noch keinen Beleg hat, findest du mit einem Klick.",
+        text: "Zu jedem Ereignis hältst du fest, woher du es weißt, zum Beispiel aus einem Kirchenbuch oder einer Urkunde vom Standesamt. Was noch keinen Beleg hat, findest du mit einem Klick. Urahn ist nach dem Genealogical Proof Standard gebaut, Pflicht ist davon nichts.",
         title: "Quellen und Belege",
       },
       {
@@ -816,6 +816,24 @@ export const de: SiteText = {
             short:
               "Nein. Ein Programm auf deinem eigenen Gerät führt einen Stammbaum ohne Konto und ohne laufende Kosten.",
             title: "Brauche ich für einen Stammbaum ein Konto oder ein Abo?",
+          },
+          {
+            parts: [
+              {
+                kind: "text",
+                text: "Urahn ist nach dem Genealogical Proof Standard gebaut. Das ist der Maßstab, den das amerikanische Board for Certification of Genealogists für gründliche Familienforschung beschreibt. Er verlangt unter anderem, dass jede Angabe ihre Quelle nennt und dass Widersprüche zwischen Quellen bleiben, bis jemand sie begründet auflöst.",
+              },
+              {
+                kind: "text",
+                text: "In Urahn hängst du an ein Ereignis die Stelle im Kirchenbuch oder in der Urkunde, aus der du es hast. Der Filter „Ohne Belege“ in der Personenliste zeigt, wo noch etwas fehlt. Beim Export als GEDCOM-Datei gehen die Belege mit.",
+              },
+              {
+                kind: "note",
+                text: "Wer nur Namen und Daten eintragen will, braucht nichts davon. Urahn fragt nicht nach und warnt nicht.",
+              },
+            ],
+            short: "Ja, wenn du möchtest. Pflicht ist nichts davon.",
+            title: "Hilft Urahn, sauber zu belegen?",
           },
         ],
         title: "GEDCOM und andere Programme",

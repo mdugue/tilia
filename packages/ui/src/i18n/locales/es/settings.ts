@@ -55,7 +55,12 @@ export default {
   storage: { section: "Ubicación y copia de seguridad" },
   title: "Configuración",
   preview: {
-    features: {},
+    features: {
+      gestalten: {
+        label: "Crear",
+        hint: "Diseña e imprime pósteres y tarjetas a partir de tu árbol.",
+      },
+    },
     hint: "Prueba lo que todavía estamos preparando. Puede cambiar o volver a desaparecer. Lo que actives se aplica solo a este dispositivo.",
     section: "Funciones en vista previa",
   },

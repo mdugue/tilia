@@ -1,0 +1,211 @@
+import { hueOf, inkOn, mix } from "./colours";
+import { personMark } from "./pick";
+import { DiscText, FAINT, RingField, RingName } from "./ring-art";
+import type { PaperColours } from "./ring-art";
+import { CORE } from "./rings";
+import type { RingSegment } from "./rings";
+import type { SunBridge, SunFan, SunLayout } from "./sun";
+
+/** Persons marked on the poster; without a mark everyone shows as laid out. */
+type Marked = ReadonlySet<string> | null;
+
+/** The founder in the middle of a fan: name, and who they married. */
+const Founder = ({
+  fan,
+  colours,
+  marked,
+}: {
+  fan: SunFan;
+  colours: PaperColours;
+  marked: Marked;
+}) => {
+  const strong = marked ? marked.has(fan.founderId) : fan.ancestor;
+  const fill = mix(
+    hueOf(fan.group, colours.hues),
+    colours.box,
+    strong ? 0.05 : 0.2
+  );
+  const { lines, partner, fontSize } = fan.founder;
+  const rows = [
+    ...lines.map((text) => ({ bold: true, text })),
+    ...(partner ? [{ bold: false, text: `∞ ${partner}` }] : []),
+  ];
+  const faint = marked !== null && !strong;
+  return (
+    <g
+      {...personMark(fan.founderId, fan.group)}
+      opacity={faint ? FAINT : undefined}
+    >
+      <circle
+        cx={fan.x}
+        cy={fan.y}
+        fill={fill}
+        r={CORE}
+        stroke={colours.background}
+        strokeWidth={1.5}
+      />
+      <DiscText
+        fill={inkOn(fill, colours.ink, colours.box)}
+        fontSize={fontSize}
+        rows={rows}
+        x={fan.x}
+        y={fan.y}
+      />
+    </g>
+  );
+};
+
+/** A field as it shows under a mark: marked ones strong, the rest faint. */
+const underMark = (
+  segment: RingSegment,
+  marked: Marked
+): { segment: RingSegment; faint: boolean } => {
+  if (!marked) {
+    return { faint: false, segment };
+  }
+  const strong = marked.has(segment.personId);
+  return { faint: !strong, segment: { ...segment, strong } };
+};
+
+/**
+ * One fan: first its shape in the colour of the paper and a little wider,
+ * so that where it lies over an earlier fan it cuts that one off cleanly,
+ * then its fields and names.
+ */
+export const SunFanArt = ({
+  fan,
+  colours,
+  marked = null,
+}: {
+  fan: SunFan;
+  colours: PaperColours;
+  marked?: Marked;
+}) => {
+  const shown = fan.segments.map((segment) => underMark(segment, marked));
+  return (
+    <g>
+      {fan.segments.map((segment) => (
+        <path
+          d={segment.path}
+          fill={colours.background}
+          key={`edge-${segment.personId}`}
+          stroke={colours.background}
+          strokeLinejoin="round"
+          strokeWidth={4}
+        />
+      ))}
+      {shown.map(({ segment, faint }) => (
+        <RingField
+          colours={colours}
+          faint={faint}
+          key={segment.personId}
+          segment={segment}
+        />
+      ))}
+      <Founder colours={colours} fan={fan} marked={marked} />
+      {shown.map(({ segment, faint }) => (
+        <RingName
+          colours={colours}
+          faint={faint}
+          key={segment.personId}
+          segment={segment}
+        />
+      ))}
+    </g>
+  );
+};
+
+/** How far a bridge bows out, as a share of its length. */
+const BOW = 0.18;
+const BRIDGE_WIDTH = 0.35;
+const BRIDGE_DASH = "1.4 1.6";
+const BRIDGE_END = 0.8;
+const BRIDGE_OPACITY = 0.45;
+
+/**
+ * A soft dashed curve from a parent's field to the field their children
+ * go on from, in a muted ink, so that many of them stay in the background.
+ */
+const Bridge = ({
+  bridge,
+  colours,
+  faint,
+}: {
+  bridge: SunBridge;
+  colours: PaperColours;
+  faint: boolean;
+}) => {
+  const [x1, y1] = bridge.from;
+  const [x2, y2] = bridge.to;
+  const cx = (x1 + x2) / 2 - (y2 - y1) * BOW;
+  const cy = (y1 + y2) / 2 + (x2 - x1) * BOW;
+  const stroke = mix(hueOf(bridge.group, colours.hues), colours.muted, 0.6);
+  return (
+    <g
+      fill={stroke}
+      opacity={faint ? FAINT * BRIDGE_OPACITY : BRIDGE_OPACITY}
+      pointerEvents="none"
+      stroke={stroke}
+      strokeLinecap="round"
+      strokeWidth={BRIDGE_WIDTH}
+    >
+      <path
+        d={`M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`}
+        fill="none"
+        strokeDasharray={BRIDGE_DASH}
+      />
+      <circle cx={x1} cy={y1} r={BRIDGE_END} stroke="none" />
+      <circle cx={x2} cy={y2} r={BRIDGE_END} stroke="none" />
+    </g>
+  );
+};
+
+const LABEL_SIZE = 30;
+
+/** Every stem as a fan, with the places of origin written large behind. */
+export const SunArt = ({
+  sun,
+  colours,
+  bridges = false,
+  marked = null,
+}: {
+  sun: SunLayout;
+  colours: PaperColours;
+  bridges?: boolean;
+  marked?: Marked;
+}) => (
+  <g>
+    {sun.fans.map((fan) => (
+      <SunFanArt
+        colours={colours}
+        fan={fan}
+        key={fan.founderId}
+        marked={marked}
+      />
+    ))}
+    {sun.labels.map((label) => (
+      <text
+        fill={hueOf(label.group, colours.hues)}
+        fillOpacity={0.3}
+        fontSize={LABEL_SIZE}
+        fontWeight={700}
+        key={label.name}
+        textAnchor="middle"
+        x={label.x}
+        y={label.y}
+      >
+        {label.name}
+      </text>
+    ))}
+    {bridges
+      ? sun.bridges.map((bridge) => (
+          <Bridge
+            bridge={bridge}
+            colours={colours}
+            faint={marked !== null && !marked.has(bridge.fromId)}
+            key={`${bridge.fromId}:${bridge.toId}`}
+          />
+        ))
+      : null}
+  </g>
+);

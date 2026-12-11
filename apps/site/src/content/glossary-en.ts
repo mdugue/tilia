@@ -409,6 +409,17 @@ export const glossaryEn: Glossary = {
       fact: "“Proband” comes from the Latin “probandus”, the one to be examined.",
       term: "Proband",
     },
+    proofStandard: {
+      also: "GPS",
+      definition:
+        "The Genealogical Proof Standard is the yardstick the Board for Certification of Genealogists sets for careful family history. It has five parts: a reasonably exhaustive search, complete and accurate citations, analysis and correlation of the evidence, resolution of conflicting evidence, and a soundly reasoned, written conclusion. A conclusion that meets all five counts as proved.",
+      example:
+        "Johann Gottlieb Lindner's baptism entry names his birth, his baptism and his parents. By the standard it is cited for all three.",
+      fact: "The Board for Certification of Genealogists certifies people who work to the standard. It doesn't certify software.",
+      inUrahn:
+        "Urahn is built to the standard and never asks for it. The filter “No citations” in the list of people shows what has no source yet, and two different birth dates from a GEDCOM file are both kept.",
+      term: "Genealogical Proof Standard",
+    },
     quelle: {
       also: "Quelle",
       definition:

@@ -128,6 +128,7 @@ export const GLOSSARY_IDS = [
   "personenstandsregister",
   "primaerquelle",
   "proband",
+  "proofStandard",
   "quelle",
   "rufname",
   "schwaegerschaft",
