@@ -14,6 +14,11 @@ interface VirtualListProps<Item> {
   className?: string;
   /** Changes when the items are narrowed or sorted by a click (`useRowGlide`). */
   glideKey?: unknown;
+  /**
+   * The text of an item that find in page (Cmd/Ctrl+F) should find, like
+   * its name: items that are not rendered are found too.
+   */
+  findText?: (item: Item) => string;
 }
 
 const OVERSCAN = 8;
@@ -27,6 +32,7 @@ export const VirtualList = <Item,>({
   renderItem,
   className = "",
   glideKey,
+  findText,
 }: VirtualListProps<Item>) => {
   const scrollRef = useRef<HTMLDivElement>(null);
   useRowGlide(scrollRef, glideKey);
@@ -38,13 +44,15 @@ export const VirtualList = <Item,>({
     [items, itemHeight]
   );
   const virtualizer = useListVirtualizer({
-    count: items.length,
     estimateSize: (index) =>
       typeof sizes === "number" ? sizes : (sizes[index] ?? 0),
+    findText,
+    items,
     overscan: OVERSCAN,
     // Back from a record, the list stands where it was left.
     restoreKey: label,
     scrollRef,
+    sizes,
   });
 
   return (
@@ -66,6 +74,7 @@ export const VirtualList = <Item,>({
           return (
             <li
               className="absolute inset-x-0 top-0"
+              data-found={virtual.found ? "" : undefined}
               key={itemKey(item)}
               {...{ [GLIDE_ATTRIBUTE]: itemKey(item) }}
               style={{

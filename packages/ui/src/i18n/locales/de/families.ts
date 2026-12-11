@@ -8,8 +8,7 @@ export default {
         "Die Ereignisse der Familie werden mitgelöscht. Die Personen bleiben erhalten.",
       title: "Diese Familie löschen?",
     },
-    moveDown: "{{name}} nach unten verschieben",
-    moveUp: "{{name}} nach oben verschieben",
+    move: "{{name}} verschieben",
     relationTo: "Verhältnis von {{child}} zu {{parent}}",
     removeChild: {
       label: "{{name}} aus der Familie entfernen",

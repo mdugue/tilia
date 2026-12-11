@@ -102,6 +102,8 @@ interface GalleryGridProps {
 }
 
 const rowKey = (row: readonly MediaItem[]): string => row[0]?.id ?? "";
+const rowTitles = (row: readonly MediaItem[]): string =>
+  row.map(mediaTitleOf).join("\n");
 
 const GalleryGrid = ({ items, withFinds }: GalleryGridProps) => {
   const { t } = useTranslation("media");
@@ -115,6 +117,7 @@ const GalleryGrid = ({ items, withFinds }: GalleryGridProps) => {
     <div className="h-full pt-3" ref={ref}>
       {width > 0 ? (
         <VirtualList
+          findText={rowTitles}
           itemHeight={Math.ceil(tile + caption + GAP)}
           itemKey={rowKey}
           items={rows}
