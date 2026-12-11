@@ -25,6 +25,8 @@ import type {
 import type { DomainTable } from "../../store/tables";
 import type { InsertValues, PatchValues, RowStamps } from "../../store/tx";
 import { toExtension } from "../shared/extensions.ts";
+import { countKept } from "../shared/kept-nodes.ts";
+import { isOwnSubmitter } from "../shared/meta.ts";
 import { readStamp } from "../shared/stamps.ts";
 import type {
   GedcomDocument,
@@ -123,7 +125,7 @@ export interface PendingFamilyRef {
 export interface ImportContext {
   version: GedcomVersion;
   warnings: { line?: number; message: string }[];
-  preserved: Map<string, number>;
+  preserved: Record<string, number>;
   rows: ImportRows;
   personIds: Map<string, string>;
   familyIds: Map<string, string>;
@@ -236,7 +238,7 @@ export const createContext = (
   marksPortraits: false,
   readAndKept: new Set(),
   primaryMedia: new Map(),
-  preserved: new Map(),
+  preserved: {},
   repositoryIds: new Map(),
   rows: emptyRows(),
   skippedMedia: 0,
@@ -272,31 +274,44 @@ export const readAndKept = (
 };
 
 /**
- * Counts each kept structure once by its tag, together with everything
- * under it: a submitter record is one thing kept, not its every line.
+ * Converts unmapped structures for an `extensions` column and counts what
+ * Urahn does not read (`countKept`): each structure once, by its tag.
  */
-const countTags = (ctx: ImportContext, nodes: readonly GedcomNode[]): void => {
-  for (const node of nodes) {
-    if (!ctx.readAndKept.has(node)) {
-      ctx.preserved.set(node.tag, (ctx.preserved.get(node.tag) ?? 0) + 1);
-    }
-  }
-};
-
-/** Converts unmapped structures for an `extensions` column and counts them. */
 export const preserve = (
   ctx: ImportContext,
   nodes: readonly GedcomNode[]
 ): GedcomExtensionNode[] => {
-  countTags(ctx, nodes);
-  return nodes.map((node) => {
+  const extensions = nodes.map((node) => {
     const extension = toExtension(node);
     if (ctx.readAndKept.has(node)) {
       extension.read = true;
     }
     return extension;
   });
+  countKept(extensions, ctx.preserved);
+  return extensions;
 };
+
+/**
+ * A stand-in for a structure read into fields, holding its children that
+ * were kept (already through `preserve`). Export merges it back.
+ */
+export const shellNode = (
+  owner: { tag: string; pointer?: string },
+  children: GedcomExtensionNode[]
+): GedcomExtensionNode => {
+  const shell: GedcomExtensionNode = { children, shell: true, tag: owner.tag };
+  if (owner.pointer !== undefined) {
+    shell.pointer = owner.pointer;
+  }
+  return shell;
+};
+
+/** A structure Urahn read, kept only to be written back as it was. */
+export const readExtension = (
+  tag: string,
+  value: string
+): GedcomExtensionNode => ({ read: true, tag, value });
 
 /**
  * Keeps the unmapped children of a mapped structure as a shell: a node
@@ -306,20 +321,8 @@ export const preserveShell = (
   ctx: ImportContext,
   owner: GedcomNode,
   leftover: readonly GedcomNode[]
-): GedcomExtensionNode[] => {
-  if (leftover.length === 0) {
-    return [];
-  }
-  const shell: GedcomExtensionNode = {
-    children: preserve(ctx, leftover),
-    shell: true,
-    tag: owner.tag,
-  };
-  if (owner.pointer !== undefined) {
-    shell.pointer = owner.pointer;
-  }
-  return [shell];
-};
+): GedcomExtensionNode[] =>
+  leftover.length === 0 ? [] : [shellNode(owner, preserve(ctx, leftover))];
 
 export const orNull = (
   extensions: readonly GedcomExtensionNode[]
@@ -328,7 +331,10 @@ export const orNull = (
 
 /** Keeps whole level-0 records nothing else maps (SUBM, `_LOC`, ...). */
 export const keepRecord = (ctx: ImportContext, record: GedcomNode): void => {
-  countTags(ctx, [record]);
+  // The submitter Urahn writes into its own files is nothing to report.
+  if (!isOwnSubmitter(record)) {
+    ctx.preserved[record.tag] = (ctx.preserved[record.tag] ?? 0) + 1;
+  }
   ctx.extraRecords.push(record);
 };
 

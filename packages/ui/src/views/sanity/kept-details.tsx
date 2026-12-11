@@ -1,17 +1,17 @@
 import { Button } from "@ui-sdk/react/button";
 import { removeKeptDetails } from "@urahn/core";
-import { ArchiveIcon, EyeIcon, Trash2Icon } from "lucide-react";
+import { ArchiveIcon, Trash2Icon } from "lucide-react";
 
 import { KeptList } from "../../components/kept-list";
 import { useTranslation } from "../../i18n";
 import { confirm } from "../../lib/confirm";
-import type { KeptSummary } from "../../lib/kept-structures";
+import type { KeptOverview } from "../../lib/kept-structures";
 import { run } from "../../lib/run";
 import { mutate, useSnapshot } from "../../state/app";
+import { IgnoreToggle } from "./issue-list";
 
 interface KeptDetailsProps {
-  groups: readonly KeptSummary[];
-  total: number;
+  kept: KeptOverview;
   ignored: boolean;
   onToggleIgnored: () => void;
 }
@@ -21,8 +21,7 @@ interface KeptDetailsProps {
  * quiet card above the findings, to leave as it is or to remove.
  */
 export const KeptDetails = ({
-  groups,
-  total,
+  kept: { groups, total },
   ignored,
   onToggleIgnored,
 }: KeptDetailsProps) => {
@@ -74,10 +73,11 @@ export const KeptDetails = ({
           <Trash2Icon aria-hidden="true" />
           {t("kept.remove")}
         </Button>
-        <Button data-variant="ghost" onClick={onToggleIgnored}>
-          {ignored ? <EyeIcon aria-hidden="true" /> : null}
-          {ignored ? t("actions.restore") : t("kept.keep")}
-        </Button>
+        <IgnoreToggle
+          ignored={ignored}
+          label={t("kept.keep")}
+          onToggle={onToggleIgnored}
+        />
       </div>
     </article>
   );

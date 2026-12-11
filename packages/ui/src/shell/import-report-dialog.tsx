@@ -12,7 +12,7 @@ import { useId, useState } from "react";
 import { KeptList } from "../components/kept-list";
 import { useTranslation } from "../i18n";
 import { summarizeKept } from "../lib/kept-structures";
-import type { KeptSummary } from "../lib/kept-structures";
+import type { KeptOverview } from "../lib/kept-structures";
 import { run } from "../lib/run";
 import { splitImportedSurnames, useApp } from "../state/app";
 
@@ -80,9 +80,8 @@ const SurnamePrefixes = ({ nameIds }: { nameIds: readonly string[] }) => {
 };
 
 /** What the file holds that Urahn keeps for the export but does not show. */
-const KeptStructures = ({ groups }: { groups: readonly KeptSummary[] }) => {
+const KeptStructures = ({ groups, total }: KeptOverview) => {
   const { t } = useTranslation("transfer");
-  const total = groups.reduce((sum, group) => sum + group.count, 0);
   return (
     <details className="text-sm">
       <summary className="cursor-default font-medium">
@@ -146,7 +145,7 @@ export const ImportReportDialog = () => {
             {report.splitSurnameIds.length > 0 ? (
               <SurnamePrefixes nameIds={report.splitSurnameIds} />
             ) : null}
-            {kept.length > 0 ? <KeptStructures groups={kept} /> : null}
+            {kept.total > 0 ? <KeptStructures {...kept} /> : null}
             {report.warnings.length > 0 ? (
               <details className="text-sm">
                 <summary className="cursor-default font-medium">

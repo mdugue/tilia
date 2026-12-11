@@ -57,10 +57,15 @@ const LISTS_TAGS: ReadonlySet<KeptGroup> = new Set(["programs", "other"]);
 const groupOf = (tag: string): KeptGroup =>
   tag.startsWith("_") ? "programs" : (GROUP_OF_TAG[tag] ?? "other");
 
-/** Groups the report's counts by tag (`preservedTags`) for the summary. */
+export interface KeptOverview {
+  groups: KeptSummary[];
+  total: number;
+}
+
+/** Groups the counts by tag (`preservedTags`, `keptDetails`) in words. */
 export const summarizeKept = (
   preservedTags: Readonly<Record<string, number>>
-): KeptSummary[] => {
+): KeptOverview => {
   const groups = new Map<KeptGroup, KeptSummary>();
   for (const [tag, count] of Object.entries(preservedTags)) {
     const group = groupOf(tag);
@@ -71,8 +76,10 @@ export const summarizeKept = (
     }
     groups.set(group, summary);
   }
-  return GROUP_ORDER.flatMap((group) => {
+  const ordered = GROUP_ORDER.flatMap((group) => {
     const summary = groups.get(group);
     return summary ? [{ ...summary, tags: summary.tags.toSorted() }] : [];
   });
+  const total = ordered.reduce((sum, summary) => sum + summary.count, 0);
+  return { groups: ordered, total };
 };

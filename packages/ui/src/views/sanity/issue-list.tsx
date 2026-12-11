@@ -9,7 +9,7 @@ import {
   ImagesIcon,
   UsersIcon,
 } from "lucide-react";
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import type { ReactNode } from "react";
 
 import { useRowGlide } from "../../components/data-table/row-glide";
@@ -55,6 +55,32 @@ const GroupHeader = ({ group }: { group: IssueGroup }) => {
         {group.issues.length}
       </span>
     </div>
+  );
+};
+
+interface IgnoreToggleProps {
+  ignored: boolean;
+  /** What the button says while the finding is shown. */
+  label: string;
+  onToggle: () => void;
+}
+
+/** Hides a finding, or shows it again. */
+export const IgnoreToggle = ({
+  ignored,
+  label,
+  onToggle,
+}: IgnoreToggleProps) => {
+  const { t } = useTranslation("sanity");
+  return (
+    <Button data-variant="ghost" onClick={onToggle}>
+      {ignored ? (
+        <EyeIcon aria-hidden="true" />
+      ) : (
+        <EyeOffIcon aria-hidden="true" />
+      )}
+      {ignored ? t("actions.restore") : label}
+    </Button>
   );
 };
 
@@ -157,19 +183,13 @@ const IssueCard = ({ issue, ignored, onToggleIgnored }: IssueCardProps) => {
             {t("actions.openMedia")}
           </Button>
         ) : null}
-        <Button
-          data-variant="ghost"
-          onClick={() => {
+        <IgnoreToggle
+          ignored={ignored}
+          label={t("actions.ignore")}
+          onToggle={() => {
             onToggleIgnored(issue.id);
           }}
-        >
-          {ignored ? (
-            <EyeIcon aria-hidden="true" />
-          ) : (
-            <EyeOffIcon aria-hidden="true" />
-          )}
-          {ignored ? t("actions.restore") : t("actions.ignore")}
-        </Button>
+        />
       </div>
     </article>
   );
@@ -206,7 +226,12 @@ export const IssueList = ({
   const { t } = useTranslation("sanity");
   const scrollRef = useRef<HTMLDivElement>(null);
   useRowGlide(scrollRef, glideKey);
-  const rows = lead ? [LEAD_ROW, ...findings] : findings;
+  const hasLead = Boolean(lead);
+  // A new array refreshes the virtualizer, so it is built only when needed.
+  const rows = useMemo(
+    () => (hasLead ? [LEAD_ROW, ...findings] : findings),
+    [hasLead, findings]
+  );
   const virtualizer = useListVirtualizer({
     estimateSize: (index) => rowHeight(rows[index]),
     overscan: OVERSCAN,

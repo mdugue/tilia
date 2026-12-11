@@ -23,6 +23,7 @@ import {
   preserve,
   preserveShell,
   readAndKept,
+  shellNode,
   stampField,
   uidField,
   warn,
@@ -189,12 +190,9 @@ const readShelfMark: Handler<RecordState<SourceRow>> = (ctx, state, repo) => {
     ...preserveShell(ctx, caln, caln.children),
   ];
   if (inner.length > 0) {
-    state.extensions.push({
-      children: inner,
-      pointer: VOID_POINTER,
-      shell: true,
-      tag: "REPO",
-    });
+    state.extensions.push(
+      shellNode({ pointer: VOID_POINTER, tag: "REPO" }, inner)
+    );
   }
   return true;
 };
@@ -221,12 +219,7 @@ const readRepository: Handler<RecordState<SourceRow>> = (ctx, state, repo) => {
     inner.push(...preserve(ctx, [caln]));
   }
   if (inner.length > 0 && repo.pointer !== undefined) {
-    state.extensions.push({
-      children: inner,
-      pointer: repo.pointer,
-      shell: true,
-      tag: "REPO",
-    });
+    state.extensions.push(shellNode(repo, inner));
   }
   return true;
 };

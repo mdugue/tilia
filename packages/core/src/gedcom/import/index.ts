@@ -27,7 +27,6 @@ import {
   IMPORT_TIMES_META_KEY,
   parseImportTimes,
   parseStoredNodes,
-  isOwnSubmitter,
 } from "../shared/meta.ts";
 import { parseGedcom } from "../syntax/index.ts";
 import type {
@@ -36,13 +35,7 @@ import type {
   GedcomNode,
   GedcomVersion,
 } from "../syntax/index.ts";
-import {
-  createContext,
-  keepRecord,
-  newId,
-  readAndKept,
-  warn,
-} from "./context.ts";
+import { createContext, keepRecord, newId, warn } from "./context.ts";
 import type { ImportContext } from "./context.ts";
 import { finishFamilies, mapFamily } from "./families.ts";
 import { homePersonOf, readHeader } from "./header.ts";
@@ -179,9 +172,6 @@ const keepOtherRecords = (
   for (const record of records) {
     if (isMappedElsewhere(ctx, record)) {
       continue;
-    }
-    if (isOwnSubmitter(record)) {
-      readAndKept(ctx, [record]);
     }
     keepRecord(ctx, record);
   }
@@ -324,7 +314,9 @@ const buildReport = (
   homePersonId: ctx.homePersonId,
   missingMediaFiles: ctx.missingMedia.size,
   preservedTags: Object.fromEntries(
-    [...ctx.preserved].toSorted(([left], [right]) => left.localeCompare(right))
+    Object.entries(ctx.preserved).toSorted(([left], [right]) =>
+      left.localeCompare(right)
+    )
   ),
   rawVersion: document.rawVersion,
   splitSurnameIds: ctx.splitNameIds,

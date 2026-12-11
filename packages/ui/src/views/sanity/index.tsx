@@ -89,29 +89,27 @@ export const SanityView = () => {
     [visible, groupMode, nameOf]
   );
   const kept = useMemo(() => summarizeKept(keptDetails(snapshot)), [snapshot]);
-  const keptTotal = kept.reduce((sum, group) => sum + group.count, 0);
   // Left as it is until more comes in with the next import.
-  const keptId = `kept-details:${keptTotal}`;
+  const keptId = `kept-details:${kept.total}`;
   const keptIgnored = ignored.has(keptId);
   const ignoredCount =
     issues.filter((issue) => ignored.has(issue.id)).length +
-    (keptTotal > 0 && keptIgnored ? 1 : 0);
+    Number(keptIgnored);
   const toggleIgnored = (issueId: string) => {
     toggleIssueIgnored(projectId, issueId);
   };
   const lead =
-    keptTotal > 0 && (showIgnored || !keptIgnored) ? (
+    kept.total > 0 && (showIgnored || !keptIgnored) ? (
       <KeptDetails
-        groups={kept}
         ignored={keptIgnored}
+        kept={kept}
         onToggleIgnored={() => {
           toggleIgnored(keptId);
         }}
-        total={keptTotal}
       />
     ) : null;
 
-  let body = (
+  const list = (
     <IssueList
       glideKey={[glideKey, groupMode]}
       ignored={ignored}
@@ -120,7 +118,7 @@ export const SanityView = () => {
       rows={rows}
     />
   );
-  const showsList = !(pending && issues.length === 0) && rows.length > 0;
+  let body = list;
   if (pending && issues.length === 0) {
     body = (
       <output className="text-muted-foreground block px-4 py-12 text-center">
@@ -160,7 +158,7 @@ export const SanityView = () => {
     );
   }
 
-  if (lead && !showsList) {
+  if (lead && body !== list) {
     body = (
       <div className="urahn-scroll absolute inset-0">
         <div className="mx-auto max-w-3xl px-4 pt-3 md:px-6">{lead}</div>

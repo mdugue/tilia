@@ -1,6 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
+import { getColumns } from "drizzle-orm";
+
+import { DOMAIN_TABLES } from "../../store/tables.ts";
 import { exportGedcom, keptDetails, removeKeptDetails } from "../index.ts";
+import { EXTENSION_TABLES } from "../kept.ts";
 import { AHNENBLATT_GED } from "./fixtures/ahnenblatt.ts";
 import { FAMILY_HISTORIAN_GED } from "./fixtures/family-historian.ts";
 import { FAMILY_TREE_MAKER_GED } from "./fixtures/family-tree-maker.ts";
@@ -19,6 +23,13 @@ const FIXTURES: [string, string][] = [
 ];
 
 describe("details kept without being shown", () => {
+  test("every table with an extensions column is looked at", () => {
+    const withExtensions = DOMAIN_TABLES.filter(
+      (table) => "extensions" in getColumns(table)
+    );
+    expect(EXTENSION_TABLES.map(([table]) => table)).toEqual(withExtensions);
+  });
+
   test.each(FIXTURES)(
     "%s: the project names what the import summary named",
     async (_name, text) => {
