@@ -189,7 +189,12 @@ const relativeEvents = (
   personId: string
 ): Relative[] => {
   const result: Relative[] = [];
+  // A step-child or step-parent is family, but their birth or death is not
+  // the birth of a son or the death of a mother in this life.
   for (const child of childrenOf(snapshot, personId)) {
+    if (child.relation === "step") {
+      continue;
+    }
     result.push({
       event: birthOf(snapshot, child.childId),
       relation: "child_birth",
@@ -206,6 +211,9 @@ const relativeEvents = (
     }
   }
   for (const parent of parentsOf(snapshot, personId)) {
+    if (parent.relation === "step") {
+      continue;
+    }
     result.push({
       event: deathOf(snapshot, parent.parentId),
       relation: "parent_death",
