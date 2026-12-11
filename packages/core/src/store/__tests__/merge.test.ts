@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { parseDate } from "../../dates";
+import { keptDetails } from "../../gedcom/kept";
 import {
   childrenOf,
   citationsFor,
@@ -96,6 +97,29 @@ describe("mergePersons", () => {
     // The finding cited both records: it is linked once afterwards.
     expect(citationsFor(after, "person", ids.anna)).toHaveLength(1);
     expect(after.meta.get(META_KEYS.homePersonId)).toBe(ids.anna);
+  });
+
+  test("the person that stays answers to both identities", async () => {
+    const { ids, store } = await setup();
+    await store.write((tx) => {
+      updatePerson(tx, ids.duplicate, {
+        extensions: [{ tag: "_FSFTID", value: "LZ12-ABC" }],
+        uid: "uid-from-a-file",
+      });
+    });
+    const withUid = await store.snapshot();
+    await store.write((tx) => {
+      mergePersons(tx, withUid, ids.anna, ids.duplicate);
+    });
+    const after = await store.snapshot();
+    const kept = after.persons.get(ids.anna);
+    expect(kept?.uid).toBeNull();
+    expect(kept?.extensions).toEqual([
+      { read: true, tag: "UID", value: "uid-from-a-file" },
+      { tag: "_FSFTID", value: "LZ12-ABC" },
+    ]);
+    // The further identity is read, not a detail Urahn merely keeps.
+    expect(keptDetails(after)).toEqual({ _FSFTID: 1 });
   });
 
   test("the citations of a shared parentage stay at the row that is kept", async () => {

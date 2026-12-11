@@ -391,15 +391,28 @@ export const readRecordStamp = (
 export const stampField: Handler<{ row: { id: string } }> = (ctx, state, at) =>
   readRecordStamp(ctx, state.row.id, at);
 
-/** `UID`: the first one is the record's, a further one stays as it is. */
-export const uidField: Handler<{ row: { uid?: string | null } }> = (
-  _ctx,
-  state,
-  uid
-) => {
-  if (state.row.uid || !uid.value || uid.children.length > 0) {
+/**
+ * `UID`: the first one is the record's; a further one stays as it is and
+ * counts as read, since it is another identity of the same record (D-105).
+ */
+export const takeUid = (
+  ctx: ImportContext,
+  holder: { uid?: string | null },
+  uid: GedcomNode
+): boolean => {
+  if (!uid.value || uid.children.length > 0) {
     return false;
   }
-  state.row.uid = uid.value;
+  if (holder.uid) {
+    readAndKept(ctx, [uid]);
+    return false;
+  }
+  holder.uid = uid.value;
   return true;
 };
+
+export const uidField: Handler<{ row: { uid?: string | null } }> = (
+  ctx,
+  state,
+  uid
+) => takeUid(ctx, state.row, uid);

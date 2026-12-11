@@ -13,7 +13,7 @@ import {
 } from "./context.ts";
 import type { ExportContext, GedcomExportOptions } from "./context.ts";
 import { dateNode, mediaNodes, noteNodes } from "./details.ts";
-import { stampNodes } from "./stamps.ts";
+import { stampNodes, uidNode } from "./stamps.ts";
 
 const VOID_POINTER = "@VOID@";
 
@@ -68,7 +68,7 @@ export const sourceRecord = (
     piece("TEXT", source.text),
     repositoryLink(ctx, source),
     sourceTypeNode(source),
-    piece("UID", source.uid),
+    uidNode(source),
     piece("NOTE", source.note),
     ...mediaNodes(ctx, "source", id),
     ...noteNodes(ctx, "source", id),
@@ -95,7 +95,7 @@ export const repositoryRecord = (
     piece("PHON", repository.phone),
     piece("EMAIL", repository.email),
     piece("WWW", repository.url),
-    piece("UID", repository.uid),
+    uidNode(repository),
     piece("NOTE", repository.note),
     ...noteNodes(ctx, "repository", id),
     ...stampNodes(ctx, repository),
@@ -159,7 +159,7 @@ export const mediaRecord = (
       piece("TITL", item.title),
       originalName,
     ]),
-    piece("UID", item.uid),
+    uidNode(item),
     dateNode(ctx, item.dateValue, "_DATE"),
     piece("NOTE", item.description),
     item.transcription

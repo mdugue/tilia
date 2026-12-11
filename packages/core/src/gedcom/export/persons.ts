@@ -32,7 +32,7 @@ import {
   noteNodes,
 } from "./details.ts";
 import { eventNodes } from "./events.ts";
-import { stampNodes } from "./stamps.ts";
+import { stampNodes, uidNode } from "./stamps.ts";
 
 const PRIVATE_RESTRICTIONS: ReadonlySet<string> = new Set([
   "PRIVACY",
@@ -304,7 +304,7 @@ export const personRecord = (
     ...names.map((name) => nameNode(ctx, name)),
     ...sexNodes(ctx, person),
     restrictionNode(ctx, person, taken[0]?.value),
-    piece("UID", person.uid),
+    uidNode(person),
     livingNode(person, events),
     lineageNode(person),
     ...eventNodes(ctx, events, false),

@@ -20,7 +20,7 @@ import {
 import type { ExportContext } from "./context.ts";
 import { attachmentNodes } from "./details.ts";
 import { eventNodes } from "./events.ts";
-import { stampNodes } from "./stamps.ts";
+import { stampNodes, uidNode } from "./stamps.ts";
 
 type PartnerTag = "HUSB" | "WIFE";
 
@@ -178,7 +178,7 @@ export const familyRecord = (
       childNode(ctx, link, tags)
     ),
     statusNode(ctx, family, marriages),
-    family.uid ? node("UID", family.uid) : undefined,
+    uidNode(family),
     ...eventNodes(
       ctx,
       events.map((event) => ({ event })),

@@ -57,4 +57,5 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   114: "Nach einem Import nennt Urahn verständlich, welche Angaben der Datei es aufbewahrt, aber nicht anzeigt; Paten mit Namen, die Art eines Ereignisses und Anschriften übernimmt es selbst, und unter „Prüfung“ lassen sich die übrigen Angaben entfernen",
   115: "Einen Treffer bei GEDBAS, FamilySearch oder Matricula belegst du, indem du seine Adresse in die Quellensuche einfügst: Urahn legt die Fundstelle mit Quelle und Link an",
   116: "Gestalten: Namen passen in jeder Schrift in ihre Kästchen, drei neue Schriften, jede Gruppe bekommt eine eigene Farbe, und der Zeitstrahl zeigt Geschätztes blass und kann nach Stamm, Ort, Linie oder Namen färben",
+  117: "Personen, Familien, Orte und Quellen behalten in einer GEDCOM-Datei eine feste Kennung, damit Urahn sie wiedererkennt, wenn die Datei zurückkommt",
 };

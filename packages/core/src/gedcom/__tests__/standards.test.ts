@@ -18,6 +18,7 @@ import {
   importBytes,
   importText,
   lookups,
+  withoutUids,
 } from "./helpers.ts";
 
 const HEADER = "0 HEAD\n1 GEDC\n2 VERS 5.5.1\n1 CHAR UTF-8\n";
@@ -183,13 +184,13 @@ describe("creation and change dates", () => {
     });
     const snapshot = await store.snapshot();
     const modern = exportGedcom(snapshot, { now: fixedNow, version: "7.0" });
-    expect(modern.text).toContain(
+    expect(withoutUids(modern.text)).toContain(
       "0 @I1@ INDI\n1 NAME Anna\n2 GIVN Anna\n1 SEX F\n1 CHAN\n2 DATE 17 MAY 2020\n3 TIME 09:30:15Z\n"
     );
-    expect(modern.text).toContain(
+    expect(withoutUids(modern.text)).toContain(
       "1 SEX X\n1 CREA\n2 DATE 17 MAY 2020\n3 TIME 09:30:15Z\n1 CHAN\n2 DATE 2 NOV 2024\n3 TIME 18:05:59Z\n"
     );
-    expect(modern.text).toContain(
+    expect(withoutUids(modern.text)).toContain(
       "0 @L1@ _LOC\n1 NAME Lindenthal\n1 CHAN\n2 DATE 17 MAY 2020\n"
     );
     const legacy = exportGedcom(snapshot, { now: fixedNow, version: "5.5.1" });
@@ -228,7 +229,7 @@ describe("creation and change dates", () => {
       now: fixedNow,
       version: "5.5.1",
     });
-    expect(exported.text).toContain(
+    expect(withoutUids(exported.text)).toContain(
       "1 NAME Anna\n2 GIVN Anna\n1 CHAN\n2 DATE 3 MAR 2019\n0 "
     );
     expect(exported.text).toContain(

@@ -23,6 +23,7 @@ import {
   fixedNow,
   importBytes,
   importText,
+  withoutUids,
 } from "./helpers.ts";
 
 const HEADER = "0 HEAD\n1 GEDC\n2 VERS 5.5.1\n1 CHAR UTF-8\n";
@@ -235,7 +236,7 @@ describe("place records: a tree made in Urahn", () => {
         "",
       ].join("\n")
     );
-    expect(text).toContain(
+    expect(withoutUids(text)).toContain(
       [
         "0 @L2@ _LOC",
         "1 NAME Lindenthal",

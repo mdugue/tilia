@@ -15,6 +15,7 @@ import {
   preserveShell,
   readAndKept,
   readRecordStamp,
+  takeUid,
   warn,
 } from "./context.ts";
 import type {
@@ -117,17 +118,7 @@ const FAMILY_HANDLERS: Handlers<FamilyMapping> = new Map([
   ["HUSB", readPartner(0)],
   ["WIFE", readPartner(1)],
   ["CHIL", readChild],
-  [
-    "UID",
-    (_ctx, state, uid) => {
-      const { row } = state.family;
-      if (row.uid || !uid.value || uid.children.length > 0) {
-        return false;
-      }
-      row.uid = uid.value;
-      return true;
-    },
-  ],
+  ["UID", (ctx, state, uid) => takeUid(ctx, state.family.row, uid)],
   ["CHAN", (ctx, state, at) => readRecordStamp(ctx, state.family.row.id, at)],
   ["CREA", (ctx, state, at) => readRecordStamp(ctx, state.family.row.id, at)],
   ["NO", (ctx, state, node) => mapEvent(ctx, ownerOf(state), node, true)],
