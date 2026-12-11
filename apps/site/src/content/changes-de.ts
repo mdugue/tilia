@@ -50,5 +50,6 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   107: "Der Importbericht zählt Adoptionen nicht mehr als unbekannte Einträge",
   108: "Das Mausrad zoomt die Stammbäume auch auf dem Mac, und in den Einstellungen wählst du, ob Scrollen zoomt oder verschiebt",
   109: "Mögliche Duplikate in der Prüfung stehen nebeneinander und lassen sich zu einer Person zusammenführen",
+  112: "Die Art einer Familie sagt nur, was bekannt ist: Ehe, eingetragene Partnerschaft, nicht verheiratet oder unbekannt",
   113: "Ein Kind aus einer anderen Beziehung trägst du direkt auf der Seite der Person ein, auch wenn der andere Elternteil unbekannt ist",
 };

@@ -95,7 +95,6 @@ export const personNames = sqliteTable(
 export const FAMILY_TYPES = [
   "marriage",
   "civil_union",
-  "partnership",
   "unmarried",
   "unknown",
 ] as const;

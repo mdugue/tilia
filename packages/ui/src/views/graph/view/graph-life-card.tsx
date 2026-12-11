@@ -25,7 +25,7 @@ const UnionDetails = ({ familyId }: { familyId: string }) => {
     <div className="flex flex-col gap-3 px-1 pb-1">
       <div className="flex items-start gap-2">
         <h2 className="min-w-0 flex-1 text-base leading-snug font-semibold">
-          {t(`domain:familyType.${family?.type ?? "unknown"}`)}
+          {t(`domain:familyTitle.${family?.type ?? "unknown"}`)}
         </h2>
         <Button
           aria-label={t("common:actions.close")}

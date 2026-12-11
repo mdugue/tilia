@@ -139,7 +139,8 @@ export const GEDCOM_EXTENSIONS: readonly GedcomExtension[] = [
     meaning:
       "The kind of union, where it does not follow from the events of the family. GEDCOM 7 files say “never married” with NO MARR instead.",
     origin: VENDORS,
-    payload: "Married, Civil Union, Partners, Never Married or Unknown",
+    payload:
+      "Married, Civil Union, Never Married or Unknown; Partners from other programs is read as never married",
     tag: "_STAT",
     under: "FAM",
   },
