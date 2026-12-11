@@ -186,7 +186,7 @@ Candidates are in the list at the end.
 | ahnentafel, ahnentafel numbering, pedigree collapse | `/en/guides/ahnentafel-numbering/` |
 | german genealogy, research german ancestors, german church records | `/en/guides/research-german-ancestors/` |
 | ahnenblatt mac, ahnenblatt for mac | `/en/guides/ahnenblatt-for-mac/` |
-| genealogy terms, genealogy glossary, proband genealogy, pedigree collapse, second cousin, ahnenpass, ortsfamilienbuch | `/en/glossary/`, one anchor per term |
+| genealogy terms, genealogy glossary, proband genealogy, pedigree collapse, second cousin, ahnenpass, ortsfamilienbuch, genealogical proof standard | `/en/glossary/`, one anchor per term |
 | macfamilytree for windows, macfamilytree windows | `/en/guides/macfamilytree-for-windows/` |
 
 ## Page candidates

@@ -408,6 +408,17 @@ export const glossaryDe: Glossary = {
       fact: "„Proband“ kommt vom lateinischen „probandus“, der zu Prüfende.",
       term: "Proband",
     },
+    proofStandard: {
+      also: "GPS, genealogischer Beweisstandard",
+      definition:
+        "Der Genealogical Proof Standard ist der Maßstab, den das amerikanische Board for Certification of Genealogists für gründliche Familienforschung beschreibt. Er hat fünf Teile: gründlich suchen, jede Angabe mit ihrer Quelle belegen, die Belege prüfen und miteinander vergleichen, Widersprüche auflösen und das Ergebnis schriftlich begründen. Erst wenn alle fünf erfüllt sind, gilt eine Angabe nach ihm als bewiesen.",
+      example:
+        "Der Taufeintrag von Johann Gottlieb Lindner nennt Geburt, Taufe und Eltern. Nach dem Standard verknüpft man ihn deshalb mit allen drei Angaben.",
+      fact: "Das Board for Certification of Genealogists zertifiziert Menschen, die nach dem Standard arbeiten. Programme zertifiziert es nicht.",
+      inUrahn:
+        "Urahn ist nach dem Standard gebaut und verlangt ihn nicht. Der Filter „Ohne Belege“ in der Personenliste zeigt, was noch keine Quelle hat, und zwei verschiedene Geburtsdaten aus einer GEDCOM-Datei bleiben beide erhalten.",
+      term: "Genealogical Proof Standard",
+    },
     quelle: {
       also: "Quellenangabe",
       definition:

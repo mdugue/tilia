@@ -599,7 +599,7 @@ export const en: SiteText = {
         title: "Dates as the sources state them",
       },
       {
-        text: "For every event you record how you know it, from a parish register, say, or a certificate from the registry office. One click shows what has no citation yet.",
+        text: "For every event you record how you know it, from a parish register, say, or a certificate from the registry office. One click shows what has no citation yet. Urahn is built to the Genealogical Proof Standard, and none of it is required.",
         title: "Sources and citations",
       },
       {
@@ -816,6 +816,24 @@ export const en: SiteText = {
             short:
               "No. A program on your own device keeps a family tree without an account and without running costs.",
             title: "Do I need an account or a subscription for a family tree?",
+          },
+          {
+            parts: [
+              {
+                kind: "text",
+                text: "Urahn is built to the Genealogical Proof Standard, the yardstick the Board for Certification of Genealogists sets for careful research. Among other things it asks that every fact names its source, and that conflicting evidence is kept until someone resolves it with reasons.",
+              },
+              {
+                kind: "text",
+                text: "In Urahn you attach to an event the entry in the parish register or the certificate you have it from. The filter “No citations” in the list of people shows what is still missing. When you export a GEDCOM file, the citations go with it.",
+              },
+              {
+                kind: "note",
+                text: "If you only want to enter names and dates, you need none of this. Urahn doesn't ask and doesn't warn.",
+              },
+            ],
+            short: "Yes, if you want it to. None of it is required.",
+            title: "Does Urahn help me cite my sources properly?",
           },
         ],
         title: "GEDCOM and other programs",
