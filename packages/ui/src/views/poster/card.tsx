@@ -150,7 +150,7 @@ export const CardFront = ({
   layout: PosterLayout;
   style: PosterStyle;
 }) => {
-  const colours = paperColours(style.theme, style.hues);
+  const colours = paperColours(style.theme, style.hues, style.mono);
   const { width, height, scale } = fit;
   // Greeting and drawing stay together, the pair centred on the card.
   const drawn = layout.height * scale;
@@ -174,6 +174,7 @@ export const CardFront = ({
         <Drawing
           bridges={style.bridges}
           hues={style.hues}
+          mono={style.mono}
           layout={layout}
           marked={style.marked}
           measure={style.measure}
@@ -186,7 +187,7 @@ export const CardFront = ({
 
 /** The back of the card: the credit at its foot, or nothing. */
 const CardBack = ({ fit, style }: { fit: PaperFit; style: PosterStyle }) => {
-  const colours = paperColours(style.theme, style.hues);
+  const colours = paperColours(style.theme, style.hues, style.mono);
   return (
     <g fontFamily={POSTER_FONTS[style.font]}>
       <rect fill={colours.background} height={fit.height} width={fit.width} />

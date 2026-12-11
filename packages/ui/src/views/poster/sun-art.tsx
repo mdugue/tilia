@@ -20,11 +20,10 @@ const Founder = ({
   marked: Marked;
 }) => {
   const strong = marked ? marked.has(fan.founderId) : fan.ancestor;
-  const fill = mix(
-    hueOf(fan.group, colours.hues),
-    colours.box,
-    strong ? 0.05 : 0.2
-  );
+  // In one colour the founder is the colour itself, the top of the crown.
+  const fill = colours.mono
+    ? hueOf(fan.group, colours.hues)
+    : mix(hueOf(fan.group, colours.hues), colours.box, strong ? 0.05 : 0.2);
   const { lines, partner, fontSize } = fan.founder;
   const rows = [
     ...lines.map((text) => ({ bold: true, text })),

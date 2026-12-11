@@ -98,6 +98,9 @@ export default {
       "Cada vida é uma barra do nascimento à morte. Os filhos ficam perto dos pais, os casais lado a lado, e ao fundo corre a época que viveram. Quando um nascimento ou uma morte é apenas estimado, a barra se apaga aos poucos nessa ponta; quem ainda pode estar vivo segue em cor cheia até hoje.",
   },
   colours: {
+    tone: "Tom",
+    toneHint:
+      "Leques e troncos ficam mais claros para fora, como copas de árvores vistas de cima.",
     showAll: "Mostrar todos os {{count}} grupos",
     palette: "Conjunto de cores",
     palettes: {
@@ -105,6 +108,7 @@ export default {
       vivid: "Vivas",
       cool: "Frias",
       warm: "Quentes",
+      mono: "Uma só cor",
     },
     of: "Cor de {{name}}",
     presets: "Sugestões",

@@ -74,10 +74,10 @@ export const ColourChooser = ({
   );
 };
 
-/** One group of the legend: its colour, which opens a picker. */
 /** Groups listed before "show all". */
 const LISTED = 40;
 
+/** One group of the legend: its colour, which opens a picker. */
 const GroupColour = ({
   item,
   hue,
@@ -128,6 +128,53 @@ const GroupColour = ({
   );
 };
 
+/** The one colour of a one-colour poster, which opens a picker. */
+const ToneChoice = ({
+  tone,
+  onChange,
+}: {
+  tone: string;
+  onChange: (tone: string) => void;
+}) => {
+  const { t } = useTranslation("poster");
+  return (
+    <div className="flex flex-col gap-1">
+      <ColorPicker
+        aria-label={t("colours.tone")}
+        defaultValue={tone}
+        format="hex"
+        // A new value from outside starts afresh.
+        key={tone}
+        onValueCommit={(next: string) => {
+          onChange(next);
+        }}
+      >
+        <Popover>
+          <PopoverTrigger
+            render={
+              <Button
+                className="w-full justify-start gap-2"
+                data-variant="outline"
+              />
+            }
+          >
+            <ColorPickerSwatch aria-hidden="true" />
+            <span className="min-w-0 flex-1 truncate text-start">
+              {t("colours.tone")}
+            </span>
+          </PopoverTrigger>
+          <PopoverContent data-kind="poster-colour">
+            <ColourParts />
+          </PopoverContent>
+        </Popover>
+      </ColorPicker>
+      <p className="text-muted-foreground m-0 text-xs">
+        {t("colours.toneHint")}
+      </p>
+    </div>
+  );
+};
+
 /** A group's own colour, kept by what the group is (its label). */
 export interface GroupHues {
   hues: Hues;
@@ -145,9 +192,8 @@ export interface GroupHues {
  * colours are kept with the look, so a group keeps its colour next time.
  */
 export const useGroupHues = (
-  palette: PosterPalette,
+  { palette, tone, own }: Pick<PosterLook, "palette" | "tone" | "own">,
   legend: readonly LegendEntry[],
-  own: Readonly<Record<string, string>>,
   onOwn: (own: Readonly<Record<string, string>>) => void
 ): GroupHues => {
   const chosen = useMemo(() => {
@@ -165,9 +211,10 @@ export const useGroupHues = (
       huesOf(
         palette,
         Math.max(0, ...legend.map((item) => item.group + 1)),
-        chosen
+        chosen,
+        tone
       ),
-    [palette, legend, chosen]
+    [palette, legend, chosen, tone]
   );
   return {
     changed: chosen.size > 0,
@@ -202,6 +249,7 @@ export const ColoursSection = ({
   colouring,
   onChange,
   palette,
+  tone,
   legend,
   groups,
 }: {
@@ -210,6 +258,7 @@ export const ColoursSection = ({
   colouring: SunColouring;
   onChange: (change: Partial<PosterLook>) => void;
   palette: PosterPalette;
+  tone: string;
   legend: readonly LegendEntry[];
   groups: GroupHues;
 }) => {
@@ -254,6 +303,14 @@ export const ColoursSection = ({
         }))}
         value={palette}
       />
+      {palette === "mono" ? (
+        <ToneChoice
+          onChange={(next) => {
+            onChange({ tone: next });
+          }}
+          tone={tone}
+        />
+      ) : null}
       {legend.length > 0 ? (
         <>
           <ul className="m-0 flex list-none flex-col p-0">

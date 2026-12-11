@@ -885,14 +885,9 @@ export const PosterView = () => {
     measured
   );
   const { layout, progress } = usePosterLayout(options, metrics);
-  const groups = useGroupHues(
-    palette,
-    layout?.groups ?? [],
-    look.own,
-    (own) => {
-      changeLook({ own });
-    }
-  );
+  const groups = useGroupHues(look, layout?.groups ?? [], (own) => {
+    changeLook({ own });
+  });
   const defaultTitle = usePosterTitle(kind, part, rootId);
   const subtitle = useSubtitle(layout);
   const { fits, recommended, ready, tiles } = usePaper(
@@ -935,6 +930,7 @@ export const PosterView = () => {
     grid,
     hues: groups.hues,
     measure,
+    mono: palette === "mono",
     subtitle,
     theme,
     title: ownTitle ?? defaultTitle,

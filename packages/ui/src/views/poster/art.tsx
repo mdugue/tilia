@@ -101,6 +101,8 @@ export interface PosterStyle {
   subtitle: string;
   /** The colour of each group. */
   hues: Hues;
+  /** One colour in shades: fields grow paler outwards, like a crown from above. */
+  mono: boolean;
   /** Squares named like a map, for the name register. */
   grid: boolean;
   /** "urahn.app" small in the lower corner, so a reader sees what made it. */
@@ -125,12 +127,20 @@ const fitted = (
   measure: Measure
 ): number => Math.min(size, room / Math.max(measure(text), 1));
 
-type Colours = (typeof POSTER_THEMES)[PosterTheme] & { hues: Hues };
+type Colours = (typeof POSTER_THEMES)[PosterTheme] & {
+  hues: Hues;
+  mono: boolean;
+};
 
 /** The colours of a sheet: its background's, with the groups' hues. */
-export const paperColours = (theme: PosterTheme, hues: Hues): Colours => ({
+export const paperColours = (
+  theme: PosterTheme,
+  hues: Hues,
+  mono = false
+): Colours => ({
   ...POSTER_THEMES[theme],
   hues,
+  mono,
 });
 
 const sexColour = (sex: Sex | undefined, colours: Colours): string => {
@@ -352,6 +362,7 @@ const DrawingParts = ({
   layout,
   theme,
   hues,
+  mono,
   bridges,
   marked,
   measure,
@@ -359,11 +370,12 @@ const DrawingParts = ({
   layout: PosterLayout;
   theme: PosterTheme;
   hues: Hues;
+  mono: boolean;
   bridges: boolean;
   marked: ReadonlySet<string> | null;
   measure: Measure;
 }) => {
-  const colours = paperColours(theme, hues);
+  const colours = paperColours(theme, hues, mono);
   return (
     <>
       {layout.fan ? (
@@ -557,7 +569,7 @@ export const PosterArt = ({
   height: number;
   scale: number;
 }) => {
-  const colours = paperColours(style.theme, style.hues);
+  const colours = paperColours(style.theme, style.hues, style.mono);
   const { left, top } = drawingOrigin(layout, width, height, scale);
   return (
     <g fontFamily={POSTER_FONTS[style.font]}>
@@ -589,6 +601,7 @@ export const PosterArt = ({
           <Drawing
             bridges={style.bridges}
             hues={style.hues}
+            mono={style.mono}
             layout={layout}
             marked={style.marked}
             measure={style.measure}

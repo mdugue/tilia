@@ -12,12 +12,24 @@ import {
 describe("poster colours", () => {
   test("every group gets a colour of its own, the set's first", () => {
     for (const palette of POSTER_PALETTES) {
+      if (palette === "mono") {
+        continue;
+      }
       const hues = huesOf(palette, 40).slice(0, 40);
       expect(hues.slice(0, 8)).toEqual([...PALETTES[palette]]);
       expect(new Set(hues).size).toBe(40);
       for (const hue of hues) {
         expect(hue).toMatch(/^#[0-9a-f]{6}$/u);
       }
+    }
+  });
+
+  test("one colour gives shades of itself, the colour first", () => {
+    const hues = huesOf("mono", 12, new Map(), "#2f6b4a").slice(0, 12);
+    expect(hues[0]).toBe("#2f6b4a");
+    expect(new Set(hues).size).toBe(12);
+    for (const hue of hues) {
+      expect(hue).toMatch(/^#[0-9a-f]{6}$/u);
     }
   });
 

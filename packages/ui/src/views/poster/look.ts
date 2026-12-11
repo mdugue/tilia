@@ -5,7 +5,7 @@ import { useRoute } from "../../state/router";
 import type { PosterStep } from "../../state/router";
 import { FONT_NAMES, THEME_NAMES } from "./art";
 import type { PosterFont, PosterTheme } from "./art";
-import { POSTER_PALETTES } from "./colours";
+import { DEFAULT_TONE, POSTER_PALETTES } from "./colours";
 import type { PosterPalette } from "./colours";
 import { POSTER_KINDS, POSTER_PARTS } from "./layout";
 import type { PosterKind, PosterPart } from "./layout";
@@ -37,6 +37,8 @@ export interface PosterLook {
   greeting: string;
   /** Colours chosen for groups, by the group's name in the legend. */
   own: Readonly<Record<string, string>>;
+  /** The one colour of the palette "mono", in shades. */
+  tone: string;
 }
 
 const DEFAULT_LOOK: PosterLook = {
@@ -53,6 +55,7 @@ const DEFAULT_LOOK: PosterLook = {
   own: {},
   palette: "earth",
   theme: "parchment",
+  tone: DEFAULT_TONE,
 };
 
 export const GENERATIONS = [3, 4, 5, 6, 7, 8, 10] as const;
@@ -74,12 +77,16 @@ const ownHues = (value: unknown): Record<string, string> => {
     return own;
   }
   for (const [label, hue] of Object.entries(value)) {
-    if (typeof hue === "string" && HEX.test(hue)) {
-      own[label] = hue;
+    const colour = colourOf(hue);
+    if (colour) {
+      own[label] = colour;
     }
   }
   return own;
 };
+
+const colourOf = (value: unknown): string | null =>
+  typeof value === "string" && HEX.test(value) ? value : null;
 
 const textOf = (value: unknown): string =>
   typeof value === "string" ? value : "";
@@ -111,6 +118,7 @@ const read = (): PosterLook => {
       own: ownHues(field("own")),
       palette: oneOf(field("palette"), POSTER_PALETTES, DEFAULT_LOOK.palette),
       theme: oneOf(field("theme"), THEME_NAMES, DEFAULT_LOOK.theme),
+      tone: colourOf(field("tone")) ?? DEFAULT_LOOK.tone,
     };
   } catch {
     return DEFAULT_LOOK;

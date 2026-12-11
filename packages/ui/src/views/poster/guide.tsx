@@ -70,6 +70,7 @@ export const StemsGuide = ({
   colouring,
   theme,
   hues,
+  mono,
   highlightId,
   descent,
 }: {
@@ -77,6 +78,7 @@ export const StemsGuide = ({
   colouring: SunColouring;
   theme: PosterTheme;
   hues: Hues;
+  mono: boolean;
   /** No one's ancestors stand out where this is empty. */
   highlightId: string;
   descent: Descent;
@@ -97,7 +99,7 @@ export const StemsGuide = ({
   );
   const married = fan.segments.find((segment) => segment.married);
   const radius = CORE + fan.depth * RING + 4;
-  const colours = paperColours(theme, hues);
+  const colours = paperColours(theme, hues, mono);
   const steps = [
     {
       at: [fan.x, fan.y - CORE * 0.6] as const,

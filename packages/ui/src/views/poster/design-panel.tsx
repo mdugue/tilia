@@ -421,6 +421,7 @@ const AboutPanel = ({
           descent={look.descent}
           highlightId={rootId}
           hues={groups.hues}
+          mono={look.palette === "mono"}
           sun={layout.sun}
           theme={look.theme}
         />
@@ -549,6 +550,7 @@ export const DesignPanel = ({
             part={part}
             onChange={onLook}
             palette={look.palette}
+            tone={look.tone}
           />
         </TabsPanel>
         <TabsPanel className="flex flex-col gap-3" value="look">

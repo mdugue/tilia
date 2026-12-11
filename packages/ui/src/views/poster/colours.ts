@@ -45,9 +45,17 @@ export const PALETTES = {
     "#7a5a2a",
   ],
 } as const satisfies Record<string, readonly string[]>;
-export type PosterPalette = keyof typeof PALETTES;
-// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the keys of a const object are its key type
-export const POSTER_PALETTES = Object.keys(PALETTES) as PosterPalette[];
+type SetPalette = keyof typeof PALETTES;
+/** A set of colours, or "mono": shades of one colour the user picks. */
+export type PosterPalette = SetPalette | "mono";
+export const POSTER_PALETTES: readonly PosterPalette[] = [
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the keys of a const object are its key type
+  ...(Object.keys(PALETTES) as SetPalette[]),
+  "mono",
+];
+
+/** The colour a one-colour poster starts with: the green of a forest. */
+export const DEFAULT_TONE = "#2f6b4a";
 
 const OTHER_HUE = "#8c8577";
 
@@ -126,7 +134,7 @@ const ROUND_LIGHT = 0.07;
  * further round its colours turned a little on the colour wheel, lighter
  * and darker by turns, so no group is left without a colour of its own.
  */
-const setHue = (palette: PosterPalette, index: number): string => {
+const setHue = (palette: SetPalette, index: number): string => {
   const colours = PALETTES[palette];
   const base = colours[index % colours.length] ?? OTHER_HUE;
   const round = Math.floor(index / colours.length);
@@ -140,20 +148,49 @@ const setHue = (palette: PosterPalette, index: number): string => {
   return fromHsl((turned + 360) % 360, saturation, lighter);
 };
 
+/** Steps in lightness of the shades of one colour, by turns lighter and darker. */
+const SHADE_STEPS = [0, 0.12, -0.08, 0.2, -0.14, 0.27] as const;
+/** Each further round of shades loses this much of the colour's saturation. */
+const SHADE_GREY = 0.18;
+
 /**
- * The colours of a poster's `count` groups and of `OTHER`: its set, with
- * what the user chose instead for a group (by the group's index).
+ * Shade `index` of one colour: the colour itself first, then lighter and
+ * darker by turns, each round a little greyer, so groups stay apart while
+ * the poster keeps to one colour.
+ */
+export const shadeOf = (tone: string, index: number): string => {
+  const [hue, saturation, light] = hsl(tone);
+  const step = SHADE_STEPS[index % SHADE_STEPS.length] ?? 0;
+  const round = Math.floor(index / SHADE_STEPS.length);
+  const lighter = Math.min(0.8, Math.max(0.15, light + step));
+  const greyer = saturation * Math.max(0.25, 1 - round * SHADE_GREY);
+  return index === 0 ? tone : fromHsl(hue, greyer, lighter);
+};
+
+/** The unknown in one colour: the colour itself, pale and nearly grey. */
+const greyShadeOf = (tone: string): string => {
+  const [hue, saturation, light] = hsl(tone);
+  return fromHsl(hue, saturation * SHADE_GREY, Math.min(0.8, light + 0.22));
+};
+
+/**
+ * The colours of a poster's `count` groups and of `OTHER`: its set (or the
+ * shades of `tone`), with what the user chose instead for a group (by the
+ * group's index).
  */
 export const huesOf = (
   palette: PosterPalette,
   count: number,
-  own: ReadonlyMap<number, string> = new Map()
+  own: ReadonlyMap<number, string> = new Map(),
+  tone = DEFAULT_TONE
 ): Hues => [
   ...Array.from(
     { length: count },
-    (_, group) => own.get(group) ?? setHue(palette, group)
+    (_, group) =>
+      own.get(group) ??
+      (palette === "mono" ? shadeOf(tone, group) : setHue(palette, group))
   ),
-  own.get(OTHER) ?? OTHER_HUE,
+  own.get(OTHER) ?? (palette === "mono" ? greyShadeOf(tone) : OTHER_HUE),
 ];
 
 /** A group's colour; `OTHER` (-1) is the last of `hues`. */

@@ -16,7 +16,10 @@ export const FanPosterArt = ({
   accent: string;
 }) => {
   const { centre } = fan;
-  const fill = mix(accent, colours.box, 0.85);
+  // In one colour the person in the middle is the colour itself.
+  const fill = colours.mono
+    ? (colours.hues[0] ?? accent)
+    : mix(accent, colours.box, 0.85);
   const rows = [
     ...centre.lines.map((text) => ({ bold: true, text })),
     ...(centre.years ? [{ bold: false, small: true, text: centre.years }] : []),

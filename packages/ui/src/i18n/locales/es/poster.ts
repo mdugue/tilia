@@ -98,6 +98,9 @@ export default {
       "Cada vida es una barra desde el nacimiento hasta la muerte. Los hijos quedan cerca de sus padres, las parejas una junto a otra, y detrás corre la época que vivieron. Si un nacimiento o una muerte solo se estima, la barra se desvanece en ese extremo; quien aún puede estar vivo llega en color pleno hasta hoy.",
   },
   colours: {
+    tone: "Tono",
+    toneHint:
+      "Los abanicos y los troncos se aclaran hacia fuera, como copas de árboles vistas desde arriba.",
     showAll: "Mostrar los {{count}} grupos",
     palette: "Juego de colores",
     palettes: {
@@ -105,6 +108,7 @@ export default {
       vivid: "Intensos",
       cool: "Fríos",
       warm: "Cálidos",
+      mono: "Un solo color",
     },
     of: "Color de {{name}}",
     presets: "Sugerencias",
