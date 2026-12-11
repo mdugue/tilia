@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { citationFromLink } from "../citation-from-link";
+import { citationFromLink, linkKey } from "../citation-from-link";
 
 const WORDS = { image: (number: string) => `Bild ${number}` };
 
@@ -64,4 +64,23 @@ test("what is not the address of a web page is no link", () => {
   expect(read("mailto:hello@urahn.app")).toBeNull();
   expect(read("http://localhost/x")).toBeNull();
   expect(read("")).toBeNull();
+});
+
+test("two ways of writing the same address have one key", () => {
+  expect(
+    linkKey("http://www.gedbas.genealogy.net/person/show/12/?b=2&a=1")
+  ).toBe(linkKey("https://gedbas.genealogy.net/person/show/12?a=1&b=2"));
+  expect(linkKey("https://gedbas.genealogy.net/person/show/12")).not.toBe(
+    linkKey("https://gedbas.genealogy.net/person/show/13")
+  );
+  expect(linkKey("Kirchenbuch")).toBeNull();
+});
+
+test("a GOV entry is cited by its id", () => {
+  expect(
+    read("https://gov.genealogy.net/item/show/LINTHAJO61AA")
+  ).toMatchObject({
+    page: "LINTHAJO61AA",
+    source: { title: "GOV", type: "website" },
+  });
 });

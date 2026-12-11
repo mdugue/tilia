@@ -1,5 +1,7 @@
 import type { SourceType } from "@urahn/core";
 
+import { GOV_ITEM_PATH, SITES } from "./research-links";
+
 /*
  * A citation made from the address of a page found elsewhere (D-103): a
  * hit at GEDBAS, FamilySearch or Matricula is pasted where a source is
@@ -32,11 +34,12 @@ const GEDBAS_PERSON = /^\/person\/show\/(?<id>\d+)/u;
 const FAMILYSEARCH_TREE =
   /^\/tree\/person\/[a-z]+\/(?<id>[A-Z0-9]{4}-[A-Z0-9]{3,4})/u;
 const FAMILYSEARCH_ARK = /^\/ark:\/61903\/(?<id>[0-9]:[0-9]:[A-Z0-9-]+)/u;
-const GOV_ITEM = /^\/item\/show\/(?<id>[^/]+)/u;
 const SLUG_DASHES = /[-_]+/gu;
 const WORD_START = /(?<start>^|\s)\p{L}/gu;
+const WWW = /^www\./u;
+const TRAILING_SLASH = /\/+$/u;
 
-const words = (slug: string): string =>
+const titleCase = (slug: string): string =>
   decodeURIComponent(slug)
     .replaceAll(SLUG_DASHES, " ")
     .trim()
@@ -47,20 +50,22 @@ const matriculaPage = (url: URL, linkWords: LinkWords): string | null => {
   const parts = url.pathname.split("/").filter(Boolean);
   // Language, country, diocese, parish, book.
   const [parish, book] = parts.slice(3);
-  const where = [parish, book].filter(Boolean).map((part) => words(part ?? ""));
+  const where = [parish, book]
+    .filter((part): part is string => Boolean(part))
+    .map(titleCase);
   const image = url.searchParams.get("pg");
   const line = [where.join(" "), image ? linkWords.image(image) : ""]
     .filter(Boolean)
     .join(", ");
-  return line === "" ? null : line;
+  return line || null;
 };
 
 const READERS: Readonly<Record<string, Reader>> = {
-  "data.matricula-online.eu": (url, linkWords) => ({
+  [SITES.matricula]: (url, linkWords) => ({
     page: matriculaPage(url, linkWords),
     source: { title: "Matricula", type: "church_book" },
   }),
-  "familysearch.org": (url) => {
+  [SITES.familysearch]: (url) => {
     const tree = FAMILYSEARCH_TREE.exec(url.pathname)?.groups?.id;
     if (tree) {
       return {
@@ -74,15 +79,17 @@ const READERS: Readonly<Record<string, Reader>> = {
       source: { title: "FamilySearch", type: "website" },
     };
   },
-  "gedbas.genealogy.net": (url) => {
+  [SITES.gedbas]: (url) => {
     const person = GEDBAS_PERSON.exec(url.pathname)?.groups?.id;
     return {
       page: person ? `Person ${person}` : null,
       source: { title: "GEDBAS", type: "online_tree" },
     };
   },
-  "gov.genealogy.net": (url) => ({
-    page: GOV_ITEM.exec(url.pathname)?.groups?.id ?? null,
+  [SITES.gov]: (url) => ({
+    page: url.pathname.startsWith(GOV_ITEM_PATH)
+      ? decodeURIComponent(url.pathname.slice(GOV_ITEM_PATH.length)) || null
+      : null,
     source: { title: "GOV", type: "website" },
   }),
   "online-ofb.de": (url) => {
@@ -91,14 +98,30 @@ const READERS: Readonly<Record<string, Reader>> = {
     return {
       page: entry ? `ID ${entry}` : null,
       source: {
-        title: book ? `Online-OFB ${words(book)}` : "Online-OFB",
+        title: book ? `Online-OFB ${titleCase(book)}` : "Online-OFB",
         type: "family_book",
       },
     };
   },
 };
 
-const hostOf = (url: URL): string => url.hostname.replace(/^www\./u, "");
+const hostOf = (url: URL): string => url.hostname.replace(WWW, "");
+
+/**
+ * What two addresses of the same page have in common, whatever way they
+ * were written: without the scheme, "www.", a slash at the end and the
+ * order of the query. `null` for what is no web address.
+ */
+export const linkKey = (address: string): string | null => {
+  const trimmed = address.trim();
+  if (!URL.canParse(trimmed)) {
+    return null;
+  }
+  const url = new URL(trimmed);
+  url.searchParams.sort();
+  const path = url.pathname.replace(TRAILING_SLASH, "");
+  return `${hostOf(url)}${path}${url.search}`;
+};
 
 /**
  * The citation a pasted address stands for, or `null` when the text is
