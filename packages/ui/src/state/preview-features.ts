@@ -8,7 +8,7 @@ import { usePreference } from "@ui-sdk/react/preferences";
  * only and is not part of a project.
  *
  * To put a feature behind a switch:
- * 1. add its id here (the settings list them in this order),
+ * 1. add its id here, in kebab-case (the settings list them in this order),
  * 2. write its name and one sentence in `settings:preview.features.<id>`
  *    (`label`, `hint`) in all five languages,
  * 3. ask `usePreviewFeature(id)` in a component, or `previewFeatureOn(id)`
@@ -27,11 +27,14 @@ export interface PreviewTexts {
   label: string;
 }
 
+/**
+ * The attribute is required by ui-sdk; it is not put on the page, since
+ * these switches are not handed to `Preferences`, so CSS cannot ask for it.
+ */
 const switchFor = (feature: string) =>
   createPreference({
     attribute: `data-preview-${feature}`,
     defaultValue: "off",
-    global: true,
     storage: createLocalStorage(`urahn.preview.${feature}`),
     values: ["on", "off"],
   });
@@ -39,6 +42,10 @@ const switchFor = (feature: string) =>
 export type PreviewSwitch = ReturnType<typeof switchFor>;
 
 const switches = new Map<string, PreviewSwitch>();
+
+const keepListening = (): void => {
+  // Nothing to do: being subscribed is the point.
+};
 
 /**
  * A feature's switch: a preference like those in `settings.ts`, so it is
@@ -50,6 +57,9 @@ export const previewSwitch = (feature: PreviewFeature): PreviewSwitch => {
     return known;
   }
   const created = switchFor(feature);
+  // A preference hears other tabs only while it has a listener. This one
+  // stays, so `previewFeatureOn` is current even where no component asks.
+  created.subscribe(keepListening);
   switches.set(feature, created);
   return created;
 };

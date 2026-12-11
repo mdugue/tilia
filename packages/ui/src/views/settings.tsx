@@ -180,14 +180,17 @@ const KeysSetting = () => {
 
 /**
  * A feature's name or sentence. The key is put together at run time, since
- * the list may be empty; `preview-features.test.ts` checks that each exists.
+ * the list may be empty; `preview-features.test.ts` checks that each exists,
+ * and a missing one shows the id rather than nothing.
  */
 const previewText = (
   t: TFunction<"settings">,
   feature: PreviewFeature,
   part: keyof PreviewTexts
 ): string =>
-  t(["preview", "features", feature, part].join("."), { defaultValue: "" });
+  t(["preview", "features", feature, part].join("."), {
+    defaultValue: feature,
+  });
 
 /** One preview feature: its name, on or off, and what it is. */
 const PreviewSetting = ({ feature }: { feature: PreviewFeature }) => {
