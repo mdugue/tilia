@@ -293,7 +293,7 @@ interface LinkButtonProps {
 }
 
 /*
- * A row under a statement while editing (D-101): what it is in the lead
+ * A row under a statement while editing (D-102): what it is in the lead
  * column, its fields, the citation column, one button at the end. The
  * columns are those of the page (styles.css, "record-column"), so a row
  * under an event row keeps the event's columns: a short lead under the

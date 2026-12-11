@@ -28,6 +28,15 @@ const excludedFor = (
     return [];
   }
   const ids = "personId" in request ? [request.personId] : [];
+  // A child of the person's own: none of their partners.
+  if (request.kind === "child" && !request.familyId) {
+    for (const familyId of snapshot.familiesByPartner.get(request.personId) ??
+      []) {
+      for (const partner of snapshot.partnersByFamily.get(familyId) ?? []) {
+        ids.push(partner.personId);
+      }
+    }
+  }
   if (request.familyId) {
     for (const partner of snapshot.partnersByFamily.get(request.familyId) ??
       []) {

@@ -180,7 +180,7 @@ const RowMenu = ({
 
 /**
  * What an event holds besides kind, date and place, under the row in its
- * columns (D-101): the label under the kind, the value as wide as date and
+ * columns (D-102): the label under the kind, the value as wide as date and
  * place together.
  */
 const EventFact = ({
@@ -274,7 +274,7 @@ const NoteFacts = ({
 };
 
 /*
- * An event row's columns while editing (D-101): year, line, kind, date,
+ * An event row's columns while editing (D-102): year, line, kind, date,
  * place, the citation column, one button. What the row holds besides
  * stands under it from the kind on, in the same columns (`EDIT_ROW`).
  * Where the page is narrow, the three fields wrap in one column.

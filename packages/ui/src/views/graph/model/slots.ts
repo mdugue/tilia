@@ -4,6 +4,7 @@ import {
   freeSlotOf,
   missingParent,
 } from "../../../components/editors/family-plan";
+import type { LinkRequest } from "../../../components/editors/family-plan";
 import { byRow } from "./order";
 import { EMPTY, slotNodeId, unionNodeId } from "./types";
 import type {
@@ -249,11 +250,19 @@ const addPartner = (
     pending.id
   );
   if (own.length === 0) {
+    // A union this view leaves out still takes the child, as on the
+    // person's page; without one, a family of its own is founded.
+    const [only, ...more] =
+      builder.snapshot.familiesByPartner.get(personId) ?? EMPTY;
+    const request: LinkRequest =
+      only && more.length === 0
+        ? { familyId: only, kind: "child", personId }
+        : { kind: "child", personId };
     place(
       builder,
       {
         beside: null,
-        request: { kind: "child", personId },
+        request,
         id: slotNodeId("child", personId),
         ofPersonId: personId,
         rank: focus.rank + 1,

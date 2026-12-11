@@ -51,7 +51,7 @@ interface TimelineListProps {
   /**
    * The entries have no date: the line runs on dashed, and the column of
    * the years says so once, in a few letters ("o. J."), with `undatedHint`
-   * in words (D-101).
+   * in words (D-102).
    */
   undated?: { mark: string; hint: string };
   children: ReactNode;

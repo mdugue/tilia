@@ -167,7 +167,7 @@ interface CitationHeadProps {
 
 /**
  * Page and date of a citation, and while editing its one button at the
- * end of the line (D-101).
+ * end of the line (D-102).
  */
 const CitationHead = ({
   citation,

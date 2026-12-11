@@ -137,7 +137,7 @@ export const useCitationName = (): ((citation: Citation) => string) => {
 
 /**
  * The quiet count of citations beside a statement, which unfolds them.
- * It stands in the same column in both states (D-101); while editing a
+ * It stands in the same column in both states (D-102); while editing a
  * statement without a citation it is the way to cite it ("book +").
  */
 export const EvidenceMark = ({
@@ -824,7 +824,7 @@ export interface ClaimEvidence {
 /**
  * Everything a statement needs to carry its evidence, in two parts its
  * page places itself: the mark in the citation column and the panel under
- * the statement (D-98, D-101).
+ * the statement (D-98, D-102).
  */
 export const useClaimEvidence = (
   target: Target | null,
