@@ -1539,7 +1539,7 @@ export const en: SiteText = {
       {
         paragraphs: [
           "If something goes wrong in Urahn that points to a fault in the program, the app sends an error report to Sentry (Functional Software, Inc., 45 Fremont Street, San Francisco, CA 94105, USA). The reports are stored in the EU, in Frankfurt am Main. This is how I learn of faults and can fix them (Art. 6 (1) (f) GDPR). Sentry acts as a processor.",
-          "A report holds the kind of error, the place in the program code, the version of Urahn, the language of the interface, and browser and operating system. It holds no names, dates, places, notes or pictures from your family tree, no file names, and not the address of the page that was open. Urahn also leaves out the text of the error message, because it might quote content.",
+          "A report holds the kind of error, how Urahn noticed it, the place in the program code, the version of Urahn, the language of the interface, and browser and operating system. It holds no names, dates, places, notes or pictures from your family tree, no file names, and not the address of the page that was open. Urahn also leaves out the text of the error message, because it might quote content. Only a few fixed phrases of the browser such as “Load failed” are kept, taken from a list of Urahn’s own, not from the message.",
           "When a report is sent, Sentry learns your IP address but does not store it. No identifier links several reports to each other or to you. Your session is not recorded.",
           "You can switch error reports off in Urahn’s settings under “Error reports”. Urahn then makes no connection for them.",
         ],
