@@ -484,6 +484,7 @@ export const attachPhoto = (
     return false;
   }
   ctx.primaryMedia.set(personId, media.mediaId);
+  ctx.marksPortraits = true;
   return true;
 };
 
@@ -511,11 +512,7 @@ const picturesOf = (ctx: ImportContext): Set<string> => {
  * chosen.
  */
 export const choosePortraits = (ctx: ImportContext): void => {
-  if (
-    ctx.marksPortraits ||
-    ctx.primaryMedia.size > 0 ||
-    ctx.sourceSystem === URAHN_SYSTEM
-  ) {
+  if (ctx.marksPortraits || ctx.sourceSystem === URAHN_SYSTEM) {
     return;
   }
   const pictures = picturesOf(ctx);

@@ -18,7 +18,7 @@ export const usePlaceVisits = (personId: string): PlaceVisit[] => {
       eventsOfPerson(snapshot, personId)
         .filter(({ role, event }) => role === "principal" && event.placeId)
         .map(({ event }): PlaceVisit => {
-          const year = event.dateValue ? yearOfEvent(event) : null;
+          const year = yearOfEvent(event);
           return {
             placeId: event.placeId,
             sort: event.dateSortMin,

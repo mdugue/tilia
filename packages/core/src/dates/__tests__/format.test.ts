@@ -266,15 +266,15 @@ describe("formatYears", () => {
 
   test("a wide date gives its century, in every language", () => {
     expect(LOCALES.map((locale) => years("BET 1800 AND 1899", locale))).toEqual(
-      ["19. Jh.", "19th c.", "s. XIX", "XIXe s.", "séc. XIX"]
+      ["19. Jh.", "19th c.", "s.\u00A0XIX", "XIXe\u00A0s.", "séc.\u00A0XIX"]
     );
     expect(LOCALES.map((locale) => years("BET 1790 AND 1820", locale))).toEqual(
       [
         "18./19. Jh.",
         "18th/19th c.",
-        "s. XVIII/XIX",
-        "XVIIIe/XIXe s.",
-        "séc. XVIII/XIX",
+        "s.\u00A0XVIII/XIX",
+        "XVIIIe/XIXe\u00A0s.",
+        "séc.\u00A0XVIII/XIX",
       ]
     );
     expect(years("BET 1900 AND 1999", "en")).toBe("20th c.");

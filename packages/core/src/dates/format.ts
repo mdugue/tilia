@@ -14,7 +14,7 @@ import {
   HEBREW_NAMES,
 } from "./months";
 import { toRoman } from "./roman";
-import { isWideDate, yearOf, yearSpanOf } from "./sort";
+import { yearOf, yearSpanOf } from "./sort";
 import type {
   Calendar,
   DateLocale,
@@ -405,30 +405,23 @@ const englishOrdinal = (value: number): string => {
   return `${value}${suffix}`;
 };
 
-/** "XIXe", and "Ier" for the first. */
-const frenchOrdinal = (value: number): string =>
-  value === 1 ? "Ier" : `${toRoman(value)}e`;
-
-/** A century, or two that a date reaches across, in a lifespan's words. */
-const CENTURIES: Record<DateLocale, (first: number, last: number) => string> = {
-  de: (first, last) =>
-    first === last ? `${first}. Jh.` : `${first}./${last}. Jh.`,
-  en: (first, last) =>
-    first === last
-      ? `${englishOrdinal(first)} c.`
-      : `${englishOrdinal(first)}/${englishOrdinal(last)} c.`,
-  es: (first, last) =>
-    first === last
-      ? `s. ${toRoman(first)}`
-      : `s. ${toRoman(first)}/${toRoman(last)}`,
-  fr: (first, last) =>
-    first === last
-      ? `${frenchOrdinal(first)} s.`
-      : `${frenchOrdinal(first)}/${frenchOrdinal(last)} s.`,
-  pt: (first, last) =>
-    first === last
-      ? `séc. ${toRoman(first)}`
-      : `séc. ${toRoman(first)}/${toRoman(last)}`,
+/**
+ * How each language writes a century in a lifespan, in the words of the
+ * register's century filter (`registers:filters.years.century`): one
+ * century's number, and the word around one or two of them ("18./19. Jh.").
+ */
+const CENTURY_WORDS: Record<
+  DateLocale,
+  { number: (century: number) => string; around: (numbers: string) => string }
+> = {
+  de: { around: (numbers) => `${numbers} Jh.`, number: (n) => `${n}.` },
+  en: { around: (numbers) => `${numbers} c.`, number: englishOrdinal },
+  es: { around: (numbers) => `s.\u00A0${numbers}`, number: toRoman },
+  fr: {
+    around: (numbers) => `${numbers}\u00A0s.`,
+    number: (n) => (n === 1 ? "Ier" : `${toRoman(n)}e`),
+  },
+  pt: { around: (numbers) => `séc.\u00A0${numbers}`, number: toRoman },
 };
 
 /** The 1800s are the 19th century, as people count them. */
@@ -447,11 +440,18 @@ export const formatYears = (
   if (span === null) {
     return "";
   }
-  if (!isWideDate(date)) {
-    return String(yearOf(date));
+  const year = yearOf(date);
+  if (year !== null) {
+    return String(year);
   }
   if (span.from <= 0) {
     return `${span.from}–${span.to}`;
   }
-  return CENTURIES[locale](centuryOf(span.from), centuryOf(span.to));
+  const words = CENTURY_WORDS[locale];
+  const [first, last] = [centuryOf(span.from), centuryOf(span.to)];
+  return words.around(
+    first === last
+      ? words.number(first)
+      : `${words.number(first)}/${words.number(last)}`
+  );
 };

@@ -1,4 +1,4 @@
-import { addEvent, deleteEvent, partnersOf } from "@urahn/core";
+import { addEvent, deleteEvent, partnersOf, yearOf } from "@urahn/core";
 import type { EventType, FamilyType, LifeEvent } from "@urahn/core";
 import { TriangleAlertIcon } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -16,7 +16,7 @@ import {
   yearsOnce,
 } from "../../../components/timeline";
 import { useTranslation } from "../../../i18n";
-import { yearOfDate, yearOfEvent } from "../../../lib/event-year";
+import { yearOfEvent } from "../../../lib/event-year";
 import { useLabels } from "../../../lib/labels";
 import { change } from "../../../lib/run";
 import { useSnapshot, useStoredSnapshot } from "../../../state/app";
@@ -113,15 +113,15 @@ const EditList = ({
   const years = yearsOnce(
     entries.map((entry) => {
       if (entry.kind === "vital") {
-        return yearOfDate(draft.vitals[entry.type].date);
+        return yearOf(draft.vitals[entry.type].date);
       }
       if (entry.kind === "union") {
-        return yearOfDate(
+        return yearOf(
           unions.of(entry.event.id, eventFieldsOf(entry.event)).date
         );
       }
       return entry.kind === "own"
-        ? yearOfDate(fieldsOf(entry.event).date)
+        ? yearOf(fieldsOf(entry.event).date)
         : yearOfEvent(entry.row.event);
     })
   );

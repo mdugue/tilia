@@ -54,7 +54,6 @@ import { useCommand, useLiveCommands } from "../keys/commands";
 import { GO_COMMAND } from "../keys/go-keys";
 import { Keys } from "../keys/keys";
 import { runBackup } from "../lib/backup-action";
-import { lifespanOf } from "../lib/event-year";
 import { useLabels } from "../lib/labels";
 import { searchWords } from "../lib/search";
 import { stepWithKeys } from "../lib/undo-keys";
@@ -136,7 +135,7 @@ const useRecentEntries = (query: string): Entry[] => {
     return liveVisits(snapshot, visits, MAX_RECENT).map((visit) => ({
       detail:
         visit.kind === "person"
-          ? lifespanOf(snapshot, visit.id, labels.locale)
+          ? labels.lifespan(visit.id)
           : t(`recent.kind.${visit.kind}`),
       icon: VISIT_ICON[visit.kind],
       label: titleOf[visit.kind](visit.id),
@@ -176,7 +175,7 @@ const usePersonEntries = (query: string): Entry[] => {
       .filter((person) => words.every((word) => person.key.includes(word)))
       .slice(0, MAX_PERSONS)
       .map((person) => ({
-        detail: lifespanOf(snapshot, person.id, labels.locale),
+        detail: labels.lifespan(person.id),
         icon: UserIcon,
         label: labels.person(person.id, "surname-first"),
         run: () => {
@@ -184,7 +183,7 @@ const usePersonEntries = (query: string): Entry[] => {
         },
         value: `person:${person.id}`,
       }));
-  }, [index, query, snapshot, labels]);
+  }, [index, query, labels]);
 };
 
 /** Where a full-text hit should take the user. */

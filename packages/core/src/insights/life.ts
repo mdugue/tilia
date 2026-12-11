@@ -1,4 +1,4 @@
-import { isWideDate, yearOf } from "../dates";
+import { yearOf } from "../dates";
 import { fromCanonical } from "../dates/canonical";
 import { livingStatusOf } from "../snapshot/living";
 import { birthOf } from "../snapshot/selectors";
@@ -12,8 +12,7 @@ export const yearOfEvent = (event: LifeEvent | undefined): number | null => {
   if (!event?.dateValue || event.isNegated) {
     return null;
   }
-  const date = fromCanonical(event.dateValue);
-  return isWideDate(date) ? null : yearOf(date);
+  return yearOf(fromCanonical(event.dateValue));
 };
 
 /** Alive on `today`: known to be, or presumed from the dates around them. */

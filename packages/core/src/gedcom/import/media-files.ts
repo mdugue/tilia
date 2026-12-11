@@ -1,5 +1,6 @@
 import { inArray } from "drizzle-orm";
 
+import { mediaKindOf } from "../../media/formats";
 import { fileNameOfPath, importMedia } from "../../media/service";
 import type { MediaDerivativeAdapter, MediaStoreAdapter } from "../../ports";
 import { mediaItems } from "../../schema";
@@ -80,7 +81,7 @@ const loadFacts = async (
     for (const row of rows) {
       facts.set(row.id, {
         height: row.height,
-        isPicture: row.mimeType.startsWith("image/"),
+        isPicture: mediaKindOf(row.mimeType) === "image",
         width: row.width,
       });
     }

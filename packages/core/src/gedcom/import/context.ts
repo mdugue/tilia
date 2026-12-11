@@ -142,7 +142,7 @@ export interface ImportContext {
   mediaLinksByPerson: Map<string, Row<typeof mediaLinks>[]>;
   /** Preferred media item per person (`_PRIM`, `_PHOTO`). */
   primaryMedia: Map<string, string>;
-  /** The file says `_PRIM` somewhere, Y or N: it marks its portraits. */
+  /** The file says `_PRIM` (Y or N) or `_PHOTO` somewhere: it marks its portraits. */
   marksPortraits: boolean;
   /** Items for files that are named but did not come along, by path. */
   missingMedia: Map<string, ResolvedMedia>;

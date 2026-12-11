@@ -123,25 +123,36 @@ export const yearSpanOf = (
     : null;
 };
 
+const isWideSpan = (span: { from: number; to: number }): boolean =>
+  span.to - span.from > WIDE_DATE_YEARS;
+
 /** Whether a date leaves more than `WIDE_DATE_YEARS` years open. */
 export const isWideDate = (
   date: HistoricalDate | null | undefined
 ): boolean => {
   const span = yearSpanOf(date);
-  return span !== null && span.to - span.from > WIDE_DATE_YEARS;
+  return span !== null && isWideSpan(span);
 };
 
 /**
  * Proleptic Gregorian year of a date, for lifespans like "1743–1810": the
  * year at the midpoint of a point or of a "between" range, the year of the
  * given bound for "before"/"after", and the starting year of a period.
- * Years BCE are negative (44 BCE is -44); `null` without a date.
+ * Years BCE are negative (44 BCE is -44). `null` without a date, and for
+ * one that names no year ("between 1800 and 1899", `isWideDate`), so no
+ * view shows a year the date does not give.
  */
 export const yearOf = (
   date: HistoricalDate | null | undefined
 ): number | null => {
   const anchor = date ? yearAnchor(date) : null;
-  if (!anchor) {
+  if (
+    !anchor ||
+    isWideSpan({
+      from: gregorianYear(anchor.min),
+      to: gregorianYear(anchor.max),
+    })
+  ) {
     return null;
   }
   return gregorianYear(midpoint(anchor));

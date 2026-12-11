@@ -11,9 +11,7 @@ export {
   isWideDate,
   OPEN_BOUND_WINDOW_DAYS,
   sortRange,
-  WIDE_DATE_YEARS,
   yearOf,
-  yearSpanOf,
 } from "./sort";
 export type {
   Calendar,
