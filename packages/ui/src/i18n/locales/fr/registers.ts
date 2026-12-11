@@ -174,6 +174,7 @@ export default {
       linked: "Lié à",
       name: "Nom",
       note: "Note",
+      number: "Numéro",
       publication: "Publication",
       text: "Texte",
       transcription: "Transcription",

@@ -1,3 +1,5 @@
+import { fromCanonical } from "../dates/canonical";
+import { yearSpanOf } from "../dates/sort";
 import { descendantsOf } from "../kinship/graph";
 import { todayAsJdn, yearOfJdn } from "../sanity/context";
 import {
@@ -6,7 +8,7 @@ import {
   partnersOf,
   primaryName,
 } from "../snapshot/selectors";
-import type { TreeSnapshot } from "../snapshot/types";
+import type { LifeEvent, TreeSnapshot } from "../snapshot/types";
 import { isAlive, yearOfEvent } from "./life";
 
 /** Groups drawn on their own; the rest are counted together. */
@@ -28,7 +30,10 @@ export interface BandGroup {
   label: string;
   /** For a line: the person it begins with. */
   founderId: string | null;
-  /** Persons alive in each decade, from `from` on. */
+  /**
+   * Persons alive in each decade, from `from` on. Someone whose dates only
+   * name a century counts in part, so a count need not be whole.
+   */
   counts: number[];
   /** Persons in the group whose lifetime is known well enough to draw. */
   persons: number;
@@ -115,11 +120,29 @@ const linesOf = (
   return line;
 };
 
+/** The first and the last year something may have happened in. */
+interface Span {
+  from: number;
+  to: number;
+}
+
 interface Life {
   personId: string;
-  born: number;
-  ended: number;
+  born: Span;
+  ended: Span;
 }
+
+const spanOfEvent = (event: LifeEvent | undefined): Span | null =>
+  event?.dateValue && !event.isNegated
+    ? yearSpanOf(fromCanonical(event.dateValue))
+    : null;
+
+const shifted = (span: Span, years: number): Span => ({
+  from: span.from + years,
+  to: span.to + years,
+});
+
+const point = (year: number): Span => ({ from: year, to: year });
 
 const livesOf = (
   snapshot: TreeSnapshot,
@@ -129,22 +152,42 @@ const livesOf = (
   const lives: Life[] = [];
   let undated = 0;
   for (const personId of snapshot.persons.keys()) {
-    const born = yearOfEvent(birthOf(snapshot, personId));
-    if (born === null || born > year) {
+    const born = spanOfEvent(birthOf(snapshot, personId));
+    if (born === null || born.from > year) {
       undated += 1;
       continue;
     }
-    const died = yearOfEvent(deathOf(snapshot, personId));
-    let ended = Math.min(born + ASSUMED_LIFE, year);
-    if (died !== null && died >= born) {
+    const died = spanOfEvent(deathOf(snapshot, personId));
+    let ended = shifted(born, ASSUMED_LIFE);
+    if (died !== null && died.to >= born.from) {
       ended = died;
     } else if (isAlive(snapshot, personId, today)) {
-      ended = year;
+      ended = point(year);
     }
-    lives.push({ born, ended, personId });
+    lives.push({
+      born,
+      ended: { from: Math.min(ended.from, year), to: Math.min(ended.to, year) },
+      personId,
+    });
   }
   return { lives, undated };
 };
+
+/** The share of a span's years that lie in `[from, to]`, from 0 to 1. */
+const shareWithin = (span: Span, from: number, to: number): number => {
+  const overlap = Math.min(span.to, to) - Math.max(span.from, from) + 1;
+  return Math.max(0, Math.min(1, overlap / (span.to - span.from + 1)));
+};
+
+/**
+ * How much of a person counts in a decade: whether they were born by its
+ * end and had not died before it began. A date that only names a century
+ * ("between 1800 and 1899") counts in part, spread over its years, so a
+ * tree of such dates does not pile up in one decade.
+ */
+const presence = (life: Life, decade: number): number =>
+  shareWithin(life.born, Number.NEGATIVE_INFINITY, decade + BAND_STEP - 1) *
+  shareWithin(life.ended, decade, Number.POSITIVE_INFINITY);
 
 const decadeOf = (year: number): number =>
   Math.floor(year / BAND_STEP) * BAND_STEP;
@@ -209,7 +252,7 @@ export const familyBand = (
   // A loop, not a spread: a tree may hold more persons than a call takes arguments.
   let first = Number.POSITIVE_INFINITY;
   for (const life of lives) {
-    first = Math.min(first, life.born);
+    first = Math.min(first, life.born.from);
   }
   const from = decadeOf(first);
   const to = decadeOf(yearOfJdn(today));
@@ -221,12 +264,12 @@ export const familyBand = (
     const key = shown.has(found) ? found : "other";
     const row = counts.get(key) ?? Array.from({ length }, () => 0);
     for (
-      let decade = decadeOf(life.born);
-      decade <= Math.min(life.ended, to);
+      let decade = decadeOf(life.born.from);
+      decade <= Math.min(life.ended.to, to);
       decade += BAND_STEP
     ) {
       const at = (decade - from) / BAND_STEP;
-      row[at] = (row[at] ?? 0) + 1;
+      row[at] = (row[at] ?? 0) + presence(life, decade);
     }
     counts.set(key, row);
     persons.set(key, (persons.get(key) ?? 0) + 1);

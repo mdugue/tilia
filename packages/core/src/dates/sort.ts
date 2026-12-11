@@ -98,20 +98,64 @@ const yearAnchor = (date: HistoricalDate): JdnRange | null => {
 };
 
 /**
+ * More years than this between the first and the last year a date allows,
+ * and it names no year: "between 1800 and 1899" is the 19th century, not
+ * 1849. Such a date is shown by its century and gives no age.
+ */
+export const WIDE_DATE_YEARS = 10;
+
+const gregorianYear = (jdn: number): number => {
+  const { year } = gregorianFromJdn(jdn);
+  return year > 0 ? year : year - 1;
+};
+
+/**
+ * The first and the last proleptic Gregorian year a date names: the same
+ * year for a point, "before" or "after", the years of both ends for
+ * "between", the years of the start of a period. `null` without a date.
+ */
+export const yearSpanOf = (
+  date: HistoricalDate | null | undefined
+): { from: number; to: number } | null => {
+  const anchor = date ? yearAnchor(date) : null;
+  return anchor
+    ? { from: gregorianYear(anchor.min), to: gregorianYear(anchor.max) }
+    : null;
+};
+
+const isWideSpan = (span: { from: number; to: number }): boolean =>
+  span.to - span.from > WIDE_DATE_YEARS;
+
+/** Whether a date leaves more than `WIDE_DATE_YEARS` years open. */
+export const isWideDate = (
+  date: HistoricalDate | null | undefined
+): boolean => {
+  const span = yearSpanOf(date);
+  return span !== null && isWideSpan(span);
+};
+
+/**
  * Proleptic Gregorian year of a date, for lifespans like "1743–1810": the
  * year at the midpoint of a point or of a "between" range, the year of the
  * given bound for "before"/"after", and the starting year of a period.
- * Years BCE are negative (44 BCE is -44); `null` without a date.
+ * Years BCE are negative (44 BCE is -44). `null` without a date, and for
+ * one that names no year ("between 1800 and 1899", `isWideDate`), so no
+ * view shows a year the date does not give.
  */
 export const yearOf = (
   date: HistoricalDate | null | undefined
 ): number | null => {
   const anchor = date ? yearAnchor(date) : null;
-  if (!anchor) {
+  if (
+    !anchor ||
+    isWideSpan({
+      from: gregorianYear(anchor.min),
+      to: gregorianYear(anchor.max),
+    })
+  ) {
     return null;
   }
-  const { year } = gregorianFromJdn(midpoint(anchor));
-  return year > 0 ? year : year - 1;
+  return gregorianYear(midpoint(anchor));
 };
 
 /** Whole years from one day to another, by birthday arithmetic. */
@@ -134,7 +178,8 @@ const isExactDay = (date: HistoricalDate, range: JdnRange): boolean =>
  * `minYears`/`maxYears` follow from the sort ranges; `years` is exact for
  * two exact full dates and otherwise the estimate between the midpoints of
  * the ranges (`approximate` is then true). `null` when either date has no
- * range or `to` lies entirely before `from`.
+ * range, is wide (`isWideDate`: an age of "0–199" says nothing) or `to`
+ * lies entirely before `from`.
  */
 export const ageBetween = (
   from: HistoricalDate,
@@ -147,7 +192,12 @@ export const ageBetween = (
 } | null => {
   const start = sortRange(from);
   const end = sortRange(to);
-  if (!(start && end) || end.max < start.min) {
+  if (
+    !(start && end) ||
+    end.max < start.min ||
+    isWideDate(from) ||
+    isWideDate(to)
+  ) {
     return null;
   }
   const maxYears = completedYears(start.min, end.max);

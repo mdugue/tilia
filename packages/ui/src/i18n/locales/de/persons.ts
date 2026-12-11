@@ -232,6 +232,8 @@ export default {
     homeSetHint: "Nur der Blickwinkel ändert sich, an den Daten nichts.",
     isHome: "Ist die Startperson",
     noVitals: "Noch keine Lebensdaten.",
+    numberShort: "Nr.",
+    numbers: "Nummern",
     setHome: "Zur Startperson machen",
   },
   name: {
@@ -354,7 +356,7 @@ export default {
     sourceCount_one: "{{count}} Beleg",
     sourceCount_other: "{{count}} Belege",
     title: "Lebenslauf",
-    undated: "Ohne Datum",
+    undated: "Ohne genaues Datum",
     with: "mit",
   },
 } as const;

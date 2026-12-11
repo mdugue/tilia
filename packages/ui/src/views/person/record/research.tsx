@@ -11,7 +11,7 @@ import { useStoredSnapshot } from "../../../state/app";
 
 /**
  * Searches for the person at other websites, filled with their name, year
- * and town of birth (D-92). Only while reading: what a search carries is
+ * and town of birth (D-93). Only while reading: what a search carries is
  * what is saved, never a draft.
  */
 export const PersonResearch = ({ personId }: { personId: string }) => {

@@ -71,6 +71,7 @@ export const GraphPage = ({
   const labels = useLabels();
   const { expanded, includeSiblings, includePartners } = useGraphLook();
   const editing = useTreeEditing();
+  const { locale } = labels;
   useEffect(() => {
     startTree(focusId);
   }, [focusId]);
@@ -82,10 +83,19 @@ export const GraphPage = ({
         graphOptions(
           focusId,
           { expanded, includePartners, includeSiblings },
-          editing
+          editing,
+          locale
         )
       ),
-    [snapshot, focusId, expanded, includeSiblings, includePartners, editing]
+    [
+      snapshot,
+      focusId,
+      expanded,
+      includeSiblings,
+      includePartners,
+      editing,
+      locale,
+    ]
   );
   const { graph, status, retry, late } = useGraphLayout(model);
   const viewMenu = useViewMenu(<ViewOptions />, chrome.actions);

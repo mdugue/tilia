@@ -41,7 +41,7 @@ import { finishFamilies, mapFamily } from "./families.ts";
 import { homePersonOf, readHeader } from "./header.ts";
 import { storeMediaFiles } from "./media-files.ts";
 import type { ImportServices } from "./media-files.ts";
-import { mapMediaRecords } from "./media.ts";
+import { choosePortraits, mapMediaRecords } from "./media.ts";
 import { finishPerson, mapPerson } from "./persons.ts";
 import { mapPlaceRecords } from "./place-records.ts";
 import { mapRepository, mapSource } from "./sources.ts";
@@ -188,6 +188,7 @@ const mapDocument = (ctx: ImportContext, document: GedcomDocument): void => {
     }
   }
   finishFamilies(ctx);
+  choosePortraits(ctx);
   for (const person of ctx.persons) {
     finishPerson(ctx, person);
   }

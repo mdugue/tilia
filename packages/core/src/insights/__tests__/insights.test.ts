@@ -382,3 +382,25 @@ test("upcoming dates put the living and round years first", () => {
   );
   expect(more).toBe(2);
 });
+
+test("a person dated only by the century is spread over it in the band", async () => {
+  const store = await openTreeStore(createBunSqliteTestAdapter());
+  await store.write((tx) => {
+    const person = addPerson(tx, { name: { given: "Ahn" }, sex: "M" });
+    born(tx, person, "zwischen 1800 und 1899");
+    died(tx, person, "zwischen 1900 und 1999");
+  });
+  const snapshot = await store.snapshot();
+  const band = familyBand(snapshot, gregorianSystem.toJdn(2026, 12, 10));
+  const counts = band?.groups[0]?.counts ?? [];
+  expect(band?.from).toBe(1800);
+  // Born by the end of the 1800s in a tenth of the cases, of the 1850s in
+  // six tenths; certainly alive in 1900, gone by 2000.
+  expect(counts[0]).toBeCloseTo(0.1);
+  expect(counts[5]).toBeCloseTo(0.6);
+  expect(counts[10]).toBeCloseTo(1);
+  expect(counts[15]).toBeCloseTo(0.5);
+  expect(counts[20] ?? 0).toBe(0);
+  // It never names a year: no figure takes 1849 as the person's birth.
+  expect(birthYears(snapshot, snapshot.persons.keys())).toEqual([]);
+});
