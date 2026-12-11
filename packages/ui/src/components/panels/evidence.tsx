@@ -670,7 +670,10 @@ const AddCitation = ({
                     (tx) => citeNewLink(tx, snapshot, link, target),
                     true
                   );
-                } else if (!linked.has(existing.id)) {
+                } else if (linked.has(existing.id)) {
+                  // Already cited here: close the search on that citation.
+                  onAdded(existing.id, false);
+                } else {
                   await cite((tx) => {
                     linkCitation(tx, existing.id, target);
                     return existing.id;

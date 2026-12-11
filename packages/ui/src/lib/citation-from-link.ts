@@ -38,9 +38,19 @@ const SLUG_DASHES = /[-_]+/gu;
 const WORD_START = /(?<start>^|\s)\p{L}/gu;
 const WWW = /^www\./u;
 const TRAILING_SLASH = /\/+$/u;
+const HAS_SCHEME = /^[a-z][a-z0-9+.-]*:/iu;
+
+/** `decodeURIComponent` that leaves text with a stray "%" as it is. */
+const decoded = (text: string): string => {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
+  }
+};
 
 const titleCase = (slug: string): string =>
-  decodeURIComponent(slug)
+  decoded(slug)
     .replaceAll(SLUG_DASHES, " ")
     .trim()
     .replaceAll(WORD_START, (letter) => letter.toUpperCase());
@@ -88,7 +98,8 @@ const READERS: Readonly<Record<string, Reader>> = {
   },
   [SITES.gov]: (url) => ({
     page: url.pathname.startsWith(GOV_ITEM_PATH)
-      ? decodeURIComponent(url.pathname.slice(GOV_ITEM_PATH.length)) || null
+      ? decoded(url.pathname.slice(GOV_ITEM_PATH.length).split("/")[0] ?? "") ||
+        null
       : null,
     source: { title: "GOV", type: "website" },
   }),
@@ -110,17 +121,29 @@ const hostOf = (url: URL): string => url.hostname.replace(WWW, "");
 /**
  * What two addresses of the same page have in common, whatever way they
  * were written: without the scheme, "www.", a slash at the end and the
- * order of the query. `null` for what is no web address.
+ * order of the query, and what only says how it is shown (the language,
+ * tracking). `null` for what is no web address.
  */
 export const linkKey = (address: string): string | null => {
   const trimmed = address.trim();
-  if (!URL.canParse(trimmed)) {
+  const full = HAS_SCHEME.test(trimmed) ? trimmed : `https://${trimmed}`;
+  if (!URL.canParse(full)) {
     return null;
   }
-  const url = new URL(trimmed);
-  url.searchParams.sort();
+  const url = new URL(full);
+  if (!hostOf(url).includes(".")) {
+    return null;
+  }
+  const kept = new URLSearchParams();
+  for (const [key, value] of url.searchParams) {
+    if (key !== "lang" && !key.startsWith("utm_")) {
+      kept.append(key, value);
+    }
+  }
+  kept.sort();
   const path = url.pathname.replace(TRAILING_SLASH, "");
-  return `${hostOf(url)}${path}${url.search}`;
+  const query = kept.size > 0 ? `?${kept}` : "";
+  return `${hostOf(url)}${path}${query}`;
 };
 
 /**

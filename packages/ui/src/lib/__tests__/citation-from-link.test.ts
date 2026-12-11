@@ -73,10 +73,25 @@ test("two ways of writing the same address have one key", () => {
   expect(linkKey("https://gedbas.genealogy.net/person/show/12")).not.toBe(
     linkKey("https://gedbas.genealogy.net/person/show/13")
   );
+  expect(
+    linkKey("https://www.familysearch.org/ark:/61903/1:1:NBV9-K2P?lang=de")
+  ).toBe(linkKey("familysearch.org/ark:/61903/1:1:NBV9-K2P"));
   expect(linkKey("Kirchenbuch")).toBeNull();
 });
 
+test("a stray % in an address is kept, not a failure", () => {
+  expect(read("https://gov.genealogy.net/item/show/%")).toMatchObject({
+    page: "%",
+  });
+  expect(
+    read("https://online-ofb.de/famreport.php?ofb=%25&ID=I1")
+  ).toMatchObject({ source: { title: "Online-OFB %" } });
+});
+
 test("a GOV entry is cited by its id", () => {
+  expect(
+    read("https://gov.genealogy.net/item/show/LINTHAJO61AA/")
+  ).toMatchObject({ page: "LINTHAJO61AA" });
   expect(
     read("https://gov.genealogy.net/item/show/LINTHAJO61AA")
   ).toMatchObject({
