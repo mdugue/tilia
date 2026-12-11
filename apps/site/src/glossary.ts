@@ -126,6 +126,7 @@ export const GLOSSARY_SAME_AS: Readonly<
     `${WIKI_EN}Parish_family_book`,
   ],
   passagierliste: [`${WIKI_EN}Passenger_list`],
+  proofStandard: [`${WIKI_EN}Genealogical_Proof_Standard`],
   personenstandsregister: [
     `${WIKI_DE}Personenstandsregister`,
     `${WIKI_EN}Civil_registration`,

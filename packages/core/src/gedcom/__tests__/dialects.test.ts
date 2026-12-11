@@ -215,12 +215,15 @@ describe("import dialects: events", () => {
       ["EDUC", "education", null, "Lateinschule", true],
       ["CENS", "census", null, null, true],
     ]);
-    expect(events[1]?.extensions).toEqual([
-      { tag: "TYPE", value: "Hausgeburt" },
-      { tag: "TIME", value: "03:00" },
-    ]);
+    // A plain TYPE on a standard event is its description ("Art").
+    expect(events[1]?.description).toBe("Hausgeburt");
+    expect(events[1]?.extensions).toEqual([{ tag: "TIME", value: "03:00" }]);
     expect(events[2]?.extensions).toEqual([
-      { children: [{ tag: "NOTE", value: "Ortsnotiz" }], tag: "PLAC" },
+      {
+        children: [{ tag: "NOTE", value: "Ortsnotiz" }],
+        shell: true,
+        tag: "PLAC",
+      },
     ]);
     expect(events[2] && tree.participants(events[2])).toEqual([
       {
@@ -275,8 +278,10 @@ describe("import dialects: events", () => {
       now: fixedNow,
       version: "5.5.1",
     });
-    expect(text).toContain("1 BIRT Y\n1 BIRT\n2 DATE 1 JAN 1800\n2 _PRIM Y\n");
-    expect(text).toContain("1 GRAD\n2 DATE 1825\n2 TYPE Dr. phil.\n");
+    expect(text).toContain(
+      "1 BIRT Y\n1 BIRT\n2 TYPE Hausgeburt\n2 DATE 1 JAN 1800\n2 _PRIM Y\n"
+    );
+    expect(text).toContain("1 GRAD\n2 TYPE Dr. phil.\n2 DATE 1825\n");
     expect(text).toContain("1 RETI\n2 DATE 1860\n");
     expect(text).toContain("1 _DEG Magister\n2 DATE 1823\n");
     expect(text).toContain("1 FACT Linkshänder\n2 TYPE Besonderheit\n");
@@ -300,6 +305,101 @@ describe("import dialects: events", () => {
 
   test("round trip", async () => {
     await expectStable(EVENTS);
+  });
+
+  const GODPARENTS = `${HEADER}0 @I1@ INDI
+1 NAME Kind /Probe/
+1 CHR
+2 DATE 10 APR 1851
+2 _GODP Otto Beispiel
+2 _GODP Erna Muster
+1 RESI
+2 ADDR Hauptstraße 1, 12345 Musterstadt
+3 ADR1 Hauptstraße 1
+3 POST 12345
+3 CITY Musterstadt
+3 CTRY Deutschland
+`;
+
+  test("godparents by name join the baptism, address parts are not counted", async () => {
+    const { report, snapshot } = await importText(GODPARENTS);
+    const tree = lookups(snapshot);
+    const baptism = [...snapshot.events.values()].find(
+      (event) => event.type === "baptism"
+    );
+    expect(baptism && tree.participants(baptism)).toEqual([
+      {
+        person: "@I1@",
+        personPhrase: null,
+        role: "principal",
+        roleDetail: null,
+      },
+      {
+        person: null,
+        personPhrase: "Otto Beispiel",
+        role: "godparent",
+        roleDetail: null,
+      },
+      {
+        person: null,
+        personPhrase: "Erna Muster",
+        role: "godparent",
+        roleDetail: null,
+      },
+    ]);
+    // The parts the address line already says are kept without a count;
+    // the country it leaves out is named.
+    expect(report.preservedTags).toEqual({ CTRY: 1 });
+  });
+
+  test("a description is written as TYPE only where GEDCOM allows one", async () => {
+    const long =
+      "Starb nach langer Krankheit im Kreiskrankenhaus, beigesetzt auf dem alten Friedhof neben seiner Frau";
+    const { snapshot } = await importText(`${HEADER}0 @I1@ INDI
+1 NAME Kind /Probe/
+1 RESI
+2 NOTE Bei den Eltern
+3 _DESC Y
+2 TYPE Mietwohnung
+1 DEAT
+2 NOTE ${long}
+3 _DESC Y
+`);
+    const { text } = exportGedcom(snapshot, {
+      now: fixedNow,
+      version: "5.5.1",
+    });
+    // A kept TYPE stays the only one; a long text stays a note.
+    expect(text.match(/2 TYPE /gu)).toHaveLength(1);
+    expect(text).toContain("2 TYPE Mietwohnung\n");
+    expect(text).toContain(`2 NOTE ${long}\n3 _DESC Y`);
+  });
+
+  test("a negated event keeps its description as a note", async () => {
+    const { snapshot } = await importText(`${HEADER_7}0 @I1@ INDI
+1 NAME Kind /Probe/
+1 NO BAPM
+2 NOTE laut Pfarrer
+3 _DESC Y
+`);
+    const { text } = exportGedcom(snapshot, { now: fixedNow, version: "7.0" });
+    expect(text).toContain("1 NO BAPM\n2 NOTE laut Pfarrer\n");
+    expect(text).not.toContain("2 TYPE laut Pfarrer");
+  });
+
+  test("address parts count as shown only word for word", async () => {
+    const { report } = await importText(`${HEADER}0 @I1@ INDI
+1 NAME Kind /Probe/
+1 RESI
+2 ADDR Dessauer Str. 4, Musterstadt
+3 CITY Musterstadt
+3 CTRY De
+`);
+    expect(report.preservedTags).toEqual({ CTRY: 1 });
+  });
+
+  test("godparents by name and address parts make the round trip", async () => {
+    await expectStable(GODPARENTS);
   });
 });
 
@@ -365,14 +465,18 @@ describe("import dialects: families, sources and records", () => {
           {
             children: [{ tag: "PEDI", value: "sealing" }],
             pointer: "@F2@",
+            shell: true,
             tag: "FAMC",
           },
         ],
         relations: ["guardian", "unknown"],
       },
     ]);
-    expect(tree.family("@F1@").type).toBe("partnership");
+    // "Partners" is no type of Urahn's own: it reads as not married and
+    // stays as the other program's hint, so it is written back unchanged.
+    expect(tree.family("@F1@").type).toBe("unmarried");
     expect(tree.family("@F1@").extensions).toEqual([
+      { read: true, tag: "_STAT", value: "Partners" },
       { tag: "NCHI", value: "1" },
     ]);
     expect(

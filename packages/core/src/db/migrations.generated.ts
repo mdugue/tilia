@@ -118,5 +118,12 @@ export const MIGRATIONS: readonly Migration[] = [
       "CREATE INDEX `person_associations_person_idx` ON `person_associations` (`person_id`);",
       "CREATE INDEX `person_associations_associate_idx` ON `person_associations` (`associate_id`);"
     ]
+  },
+  {
+    "id": "20261211111148_citation_evaluation",
+    "statements": [
+      "ALTER TABLE `citation_links` ADD `informant` text;",
+      "ALTER TABLE `citations` ADD `source_kind` text;"
+    ]
   }
 ];

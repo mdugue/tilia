@@ -7,17 +7,20 @@ import {
   TRANSCRIPTION_STATUSES,
   updateCitation,
 } from "@urahn/core";
-import type { Citation, CitationLink, TranscriptionStatus } from "@urahn/core";
+import type {
+  Citation,
+  CitationLink,
+  CitationSourceKind,
+  TranscriptionStatus,
+} from "@urahn/core";
 import { ChevronDownIcon, XIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { countChanges } from "../../components/edit-page";
 import {
-  QUALITY_VALUES,
-  qualityOf,
-  qualityValueOf,
-} from "../../components/editors/citation-draft";
-import type { QualityValue } from "../../components/editors/citation-draft";
+  OPEN_ANSWER,
+  useSourceKindOptions,
+} from "../../components/panels/evidence";
 import {
   Add,
   ChoiceValue,
@@ -25,6 +28,7 @@ import {
   Fact,
   Facts,
   GoneRow,
+  RemoveButton,
   TextValue,
   useGone,
   useRowState,
@@ -46,7 +50,8 @@ export interface CitationFields {
   date: string;
   transcription: string;
   transcriptionStatus: TranscriptionStatus;
-  quality: QualityValue;
+  /** What was read: the original, a copy or a compiled work; `none` open. */
+  sourceKind: CitationSourceKind | typeof OPEN_ANSWER;
   url: string;
   note: string;
 }
@@ -55,7 +60,7 @@ const citationFieldsOf = (citation: Citation): CitationFields => ({
   date: citation.dateValue ?? "",
   note: citation.note ?? "",
   page: citation.page ?? "",
-  quality: qualityValueOf(citation.quality),
+  sourceKind: citation.sourceKind ?? OPEN_ANSWER,
   transcription: citation.transcription ?? "",
   transcriptionStatus: citation.transcriptionStatus,
   url: citation.url ?? "",
@@ -72,7 +77,10 @@ export const CITATION_ROWS: RowKind<CitationFields> = {
       date: fields.date ? fromCanonical(fields.date) : null,
       note: fields.note.trim() || null,
       page: fields.page.trim() || null,
-      quality: qualityOf(fields.quality),
+      // An answer replaces what a file said about the citation (D-98).
+      ...(fields.sourceKind === OPEN_ANSWER
+        ? { sourceKind: null }
+        : { quality: null, sourceKind: fields.sourceKind }),
       transcription: fields.transcription.trim() || null,
       transcriptionStatus: fields.transcriptionStatus,
       url: fields.url.trim() || null,
@@ -117,6 +125,11 @@ const Proves = ({ citation, links }: ProvesProps) => {
               className="text-sm"
               target={{ id: link.targetId, kind: link.targetKind }}
             />
+            {link.informant ? (
+              <span className="text-muted-foreground text-xs">
+                {t(`domain:informant.${link.informant}`)}
+              </span>
+            ) : null}
             {editing ? (
               <Button
                 aria-label={t("citations.unlink", { name: nameOf(link) })}
@@ -143,6 +156,74 @@ const Proves = ({ citation, links }: ProvesProps) => {
   );
 };
 
+interface CitationHeadProps {
+  citation: Citation;
+  fields: CitationFields;
+  stored: CitationFields;
+  name: string;
+  fresh: boolean;
+  patch: (changes: Partial<CitationFields>) => void;
+}
+
+/**
+ * Page and date of a citation, and while editing its one button at the
+ * end of the line (D-102).
+ */
+const CitationHead = ({
+  citation,
+  fields,
+  stored,
+  name,
+  fresh,
+  patch,
+}: CitationHeadProps) => {
+  const { t } = useTranslation("sources");
+  const editing = useEditing();
+  return (
+    <div
+      className={`grid gap-x-3 ${editing ? "grid-cols-[minmax(0,3fr)_minmax(0,2fr)_var(--row-end)]" : "grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"}`}
+    >
+      {editing ? (
+        <TextValue
+          autoFocus={fresh}
+          className="font-medium"
+          label={t("persons:citationEditor.page")}
+          onChange={(page) => {
+            patch({ page });
+          }}
+          placeholder={t("persons:citationEditor.pagePlaceholder")}
+          saved={stored.page}
+          value={fields.page}
+        />
+      ) : (
+        <Value>
+          <span className="font-medium">{name}</span>
+        </Value>
+      )}
+      <DateValue
+        label={t("persons:citationEditor.date")}
+        onChange={(date) => {
+          patch({ date });
+        }}
+        saved={stored.date}
+        value={fields.date}
+      />
+      {editing ? (
+        <span className="flex items-center justify-center">
+          <RemoveButton
+            label={t("persons:evidence.remove", { name })}
+            onClick={() => {
+              void change((tx) => {
+                deleteCitation(tx, citation.id);
+              });
+            }}
+          />
+        </span>
+      ) : null}
+    </div>
+  );
+};
+
 interface CitationRowProps {
   citation: Citation;
   edits: RowEdits<CitationFields>;
@@ -155,6 +236,7 @@ const CitationRow = ({ citation, edits, fresh }: CitationRowProps) => {
   const editing = useEditing();
   const snapshot = useSnapshot();
   const [more, setMore] = useState(false);
+  const sourceKindOptions = useSourceKindOptions();
   const stored = citationFieldsOf(citation);
   const fields = edits.of(citation.id, stored);
   const links = snapshot.citationLinksByCitation.get(citation.id) ?? [];
@@ -181,33 +263,14 @@ const CitationRow = ({ citation, edits, fresh }: CitationRowProps) => {
       className="flex flex-col gap-0.5 py-3 first:pt-0"
       data-row={state ?? (edited ? "changed" : undefined)}
     >
-      <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-x-3">
-        {editing ? (
-          <TextValue
-            autoFocus={fresh}
-            className="font-medium"
-            label={t("persons:citationEditor.page")}
-            onChange={(page) => {
-              patch({ page });
-            }}
-            placeholder={t("persons:citationEditor.pagePlaceholder")}
-            saved={stored.page}
-            value={fields.page}
-          />
-        ) : (
-          <Value>
-            <span className="font-medium">{name}</span>
-          </Value>
-        )}
-        <DateValue
-          label={t("persons:citationEditor.date")}
-          onChange={(date) => {
-            patch({ date });
-          }}
-          saved={stored.date}
-          value={fields.date}
-        />
-      </div>
+      <CitationHead
+        citation={citation}
+        fields={fields}
+        fresh={fresh}
+        name={name}
+        patch={patch}
+        stored={stored}
+      />
       <TextValue
         label={t("persons:citationEditor.transcription")}
         look="quote"
@@ -220,20 +283,30 @@ const CitationRow = ({ citation, edits, fresh }: CitationRowProps) => {
         value={fields.transcription}
       />
       <Facts>
-        <Fact empty={fields.quality === "none"} label={t("citations.quality")}>
-          <ChoiceValue
-            label={t("citations.quality")}
-            onChange={(quality) => {
-              patch({ quality });
-            }}
-            options={QUALITY_VALUES.map((value) => ({
-              label: t(`domain:quality.${value}`),
-              value,
-            }))}
-            saved={stored.quality}
-            silent="none"
-            value={fields.quality}
-          />
+        <Fact
+          empty={fields.sourceKind === OPEN_ANSWER && citation.quality === null}
+          label={t("persons:evidence.sourceKind")}
+        >
+          {!editing &&
+          fields.sourceKind === OPEN_ANSWER &&
+          citation.quality !== null ? (
+            <Value>
+              {t("persons:evidence.fromFile", {
+                quality: t(`domain:quality.${citation.quality}`),
+              })}
+            </Value>
+          ) : (
+            <ChoiceValue
+              label={t("persons:evidence.sourceKind")}
+              onChange={(sourceKind) => {
+                patch({ sourceKind });
+              }}
+              options={sourceKindOptions}
+              saved={stored.sourceKind}
+              silent={OPEN_ANSWER}
+              value={fields.sourceKind}
+            />
+          )}
         </Fact>
         <Fact label={t("citations.proves")}>
           <Proves citation={citation} links={links} />
@@ -294,31 +367,17 @@ const CitationRow = ({ citation, edits, fresh }: CitationRowProps) => {
           </Fact>
         ) : null}
       </Facts>
-      {editing ? (
-        <div className="flex items-center justify-between gap-2">
-          {hidden && !more ? (
-            <Button
-              className="-ms-2"
-              data-variant="ghost"
-              onClick={() => {
-                setMore(true);
-              }}
-            >
-              <ChevronDownIcon aria-hidden="true" />
-              {t("citations.more")}
-            </Button>
-          ) : (
-            <span />
-          )}
+      {editing && hidden && !more ? (
+        <div>
           <Button
+            className="-ms-2"
             data-variant="ghost"
             onClick={() => {
-              void change((tx) => {
-                deleteCitation(tx, citation.id);
-              });
+              setMore(true);
             }}
           >
-            {t("common:actions.remove")}
+            <ChevronDownIcon aria-hidden="true" />
+            {t("citations.more")}
           </Button>
         </div>
       ) : null}

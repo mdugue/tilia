@@ -21,6 +21,12 @@ export const yearOfEvent = (event: LifeEvent | undefined): number | null =>
 const dateOf = (event: LifeEvent | undefined): HistoricalDate | null =>
   event?.dateValue ? fromCanonical(event.dateValue) : null;
 
+/** The event's date names one day, month or year, without "about" or "before". */
+export const isExactEvent = (event: LifeEvent | undefined): boolean => {
+  const date = dateOf(event);
+  return date?.kind === "point" && date.qualifier === "EXACT";
+};
+
 /**
  * The year a register's year filter finds an event by: its year, and for a
  * date that names none ("between 1800 and 1899") the middle of the years it

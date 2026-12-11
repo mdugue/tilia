@@ -302,6 +302,11 @@ export const deleteFamily = (tx: Tx, familyId: string): void => {
   tx.remove(families, familyId);
   const byFamily = { params: [familyId], sql: "family_id = ?" };
   tx.removeWhere(familyPartners, byFamily);
+  tx.removeWhere(citationLinks, {
+    params: [familyId],
+    sql: `target_kind = 'family_child'
+      AND target_id IN (SELECT id FROM family_children WHERE family_id = ?)`,
+  });
   tx.removeWhere(familyChildren, byFamily);
   tx.removeWhere(eventParticipants, {
     params: [familyId],
@@ -339,6 +344,11 @@ export const deletePerson = (tx: Tx, personId: string): void => {
     sql: "associate_id = ?",
   });
   tx.removeWhere(familyPartners, byPerson);
+  tx.removeWhere(citationLinks, {
+    params: [personId],
+    sql: `target_kind = 'family_child'
+      AND target_id IN (SELECT id FROM family_children WHERE child_id = ?)`,
+  });
   tx.removeWhere(familyChildren, { params: [personId], sql: "child_id = ?" });
   tx.removeLinksTo("person", personId);
   tx.remove(persons, personId);

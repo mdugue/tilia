@@ -1,5 +1,6 @@
 export default {
   actions: {
+    compare: "Comparar",
     ignore: "Ocultar",
     openFamily: "Ver familia",
     openMedia: "Ver medios",
@@ -28,6 +29,42 @@ export default {
     noPerson: "Sin persona",
     person: "Por persona",
     severity: "Por importancia",
+  },
+  kept: {
+    detail:
+      "Urahn los guarda en el proyecto y los vuelve a escribir en el archivo al exportar. Si no los necesitas, puedes eliminarlos.",
+    keep: "Dejar así",
+    remove: "Eliminar",
+    removeDescription_one:
+      "El dato se elimina del proyecto y ya no se escribe al exportar. Todo lo que Urahn muestra se queda.",
+    removeDescription_other:
+      "Los {{count}} datos se eliminan del proyecto y ya no se escriben al exportar. Todo lo que Urahn muestra se queda.",
+    removeTitle: "¿Eliminar los datos que Urahn no muestra?",
+    removed: "Eliminado",
+    title_one: "Urahn no muestra un dato de archivos GEDCOM",
+    title_other: "Urahn no muestra {{count}} datos de archivos GEDCOM",
+  },
+  merge: {
+    action: "Unir",
+    description:
+      "Los dos registros, uno al lado del otro. Si son la misma persona, únelos en uno solo.",
+    different: "Son personas distintas",
+    done: "Unidos en: {{name}}",
+    keep: "Conservar",
+    keepName: "Conservar a {{name}}",
+    keepQuestion: "¿Qué registro se queda?",
+    parentAndChild:
+      "Los dos están vinculados como padre o madre e hijo, así que no se pueden unir.",
+    rows: {
+      born: "Nacimiento",
+      children: "Hijos",
+      died: "Defunción",
+      parents: "Padres",
+      partners: "Parejas",
+    },
+    summary:
+      "Los nombres, eventos, familias, citas, notas y multimedia de {{other}} pasan a {{keep}}. Después solo queda un registro.",
+    title: "¿La misma persona?",
   },
   noMatch: {
     hint: "Ningún aviso coincide con los filtros.",

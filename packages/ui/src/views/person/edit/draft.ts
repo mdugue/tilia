@@ -1038,6 +1038,7 @@ const applyPersonOp = (tx: Tx, personId: string, op: PersonOp): void => {
     }
     case "remove-child-link": {
       tx.remove(familyChildren, op.linkId);
+      tx.removeLinksTo("family_child", op.linkId);
       break;
     }
     case "remove-partner-row": {

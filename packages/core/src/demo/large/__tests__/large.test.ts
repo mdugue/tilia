@@ -268,7 +268,6 @@ describe("showcase cases", () => {
     expect([...types].toSorted()).toEqual([
       "civil_union",
       "marriage",
-      "partnership",
       "unknown",
       "unmarried",
     ]);

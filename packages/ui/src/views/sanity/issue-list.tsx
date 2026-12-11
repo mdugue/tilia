@@ -5,10 +5,12 @@ import {
   EyeIcon,
   EyeOffIcon,
   FileTextIcon,
+  GitCompareArrowsIcon,
   ImagesIcon,
   UsersIcon,
 } from "lucide-react";
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
+import type { ReactNode } from "react";
 
 import { useRowGlide } from "../../components/data-table/row-glide";
 import { useListVirtualizer } from "../../components/data-table/use-list-virtualizer";
@@ -18,7 +20,9 @@ import { useLocale, useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
 import { navigate } from "../../state/router";
 import { showMissingMedia } from "../media/filters";
+import { comparisonOf } from "./compare";
 import type { IssueGroup, ListRow } from "./logic";
+import { openMergeDialog } from "./merge-dialog";
 import { SeverityIcon } from "./severity";
 
 const HEADER_HEIGHT = 44;
@@ -54,6 +58,32 @@ const GroupHeader = ({ group }: { group: IssueGroup }) => {
   );
 };
 
+interface IgnoreToggleProps {
+  ignored: boolean;
+  /** What the button says while the finding is shown. */
+  label: string;
+  onToggle: () => void;
+}
+
+/** Hides a finding, or shows it again. */
+export const IgnoreToggle = ({
+  ignored,
+  label,
+  onToggle,
+}: IgnoreToggleProps) => {
+  const { t } = useTranslation("sanity");
+  return (
+    <Button data-variant="ghost" onClick={onToggle}>
+      {ignored ? (
+        <EyeIcon aria-hidden="true" />
+      ) : (
+        <EyeOffIcon aria-hidden="true" />
+      )}
+      {ignored ? t("actions.restore") : label}
+    </Button>
+  );
+};
+
 interface IssueCardProps {
   issue: SanityIssue;
   ignored: boolean;
@@ -66,8 +96,17 @@ const IssueCard = ({ issue, ignored, onToggleIgnored }: IssueCardProps) => {
   const locale = useLocale();
   const message = formatSanityIssue(issue, snapshot, locale);
   const check = sanityCodeLabel(issue.code, locale);
-  const [primaryId] = issue.personIds;
+  const [primaryId, secondId] = issue.personIds;
   const { familyId } = issue;
+  // A duplicate is about two records alike: neither is the one to show.
+  const pair =
+    issue.code === "duplicate_candidate" && primaryId && secondId
+      ? { first: primaryId, second: secondId }
+      : null;
+  // A finding between relatives is seen whole on their family's page; each
+  // of them is still a link in the row above.
+  const showProfile =
+    primaryId !== undefined && !pair && !(familyId && secondId);
   return (
     <article
       className={`border-border bg-elevated flex flex-col gap-2 rounded-lg border p-3 ${ignored ? "opacity-60" : ""}`}
@@ -98,7 +137,27 @@ const IssueCard = ({ issue, ignored, onToggleIgnored }: IssueCardProps) => {
         ))}
       </ul>
       <div className="flex flex-wrap gap-2">
-        {primaryId ? (
+        {pair ? (
+          <Button
+            onClick={() => {
+              openMergeDialog({
+                ...comparisonOf(
+                  snapshot,
+                  pair.first,
+                  pair.second,
+                  locale,
+                  t("common:unnamed")
+                ),
+                ignored,
+                issueId: issue.id,
+              });
+            }}
+          >
+            <GitCompareArrowsIcon aria-hidden="true" />
+            {t("actions.compare")}
+          </Button>
+        ) : null}
+        {showProfile ? (
           <Button
             onClick={() => {
               openPerson(primaryId, `issue:${issue.id}`);
@@ -124,19 +183,13 @@ const IssueCard = ({ issue, ignored, onToggleIgnored }: IssueCardProps) => {
             {t("actions.openMedia")}
           </Button>
         ) : null}
-        <Button
-          data-variant="ghost"
-          onClick={() => {
+        <IgnoreToggle
+          ignored={ignored}
+          label={t("actions.ignore")}
+          onToggle={() => {
             onToggleIgnored(issue.id);
           }}
-        >
-          {ignored ? (
-            <EyeIcon aria-hidden="true" />
-          ) : (
-            <EyeOffIcon aria-hidden="true" />
-          )}
-          {ignored ? t("actions.restore") : t("actions.ignore")}
-        </Button>
+        />
       </div>
     </article>
   );
@@ -148,21 +201,39 @@ interface IssueListProps {
   onToggleIgnored: (issueId: string) => void;
   /** Changes when the findings are narrowed or grouped anew (`useRowGlide`). */
   glideKey?: unknown;
+  /** Shown above the findings and scrolled with them. */
+  lead?: ReactNode;
 }
+
+const LEAD_ROW: ListRow = { key: "lead", kind: "lead" };
+const LEAD_HEIGHT = 220;
+
+const rowHeight = (row: ListRow | undefined): number => {
+  if (row?.kind === "lead") {
+    return LEAD_HEIGHT;
+  }
+  return row?.kind === "header" ? HEADER_HEIGHT : ISSUE_HEIGHT;
+};
 
 /** Grouped findings; only the rows in view are mounted. */
 export const IssueList = ({
-  rows,
+  rows: findings,
   ignored,
   onToggleIgnored,
   glideKey,
+  lead,
 }: IssueListProps) => {
   const { t } = useTranslation("sanity");
   const scrollRef = useRef<HTMLDivElement>(null);
   useRowGlide(scrollRef, glideKey);
+  const hasLead = Boolean(lead);
+  // A new array refreshes the virtualizer, so it is built only when needed.
+  const rows = useMemo(
+    () => (hasLead ? [LEAD_ROW, ...findings] : findings),
+    [hasLead, findings]
+  );
   const virtualizer = useListVirtualizer({
-    estimateSize: (index) =>
-      rows[index]?.kind === "header" ? HEADER_HEIGHT : ISSUE_HEIGHT,
+    estimateSize: (index) => rowHeight(rows[index]),
     overscan: OVERSCAN,
     restoreKey: "sanity",
     items: rows,
@@ -181,23 +252,27 @@ export const IssueList = ({
           if (!row) {
             return null;
           }
+          let content: ReactNode = lead;
+          if (row.kind === "header") {
+            content = <GroupHeader group={row.group} />;
+          } else if (row.kind === "issue") {
+            content = (
+              <IssueCard
+                ignored={ignored.has(row.issue.id)}
+                issue={row.issue}
+                onToggleIgnored={onToggleIgnored}
+              />
+            );
+          }
           return (
             <li
-              className="absolute inset-x-0 top-0 px-4 pb-2 md:px-6"
+              className={`absolute inset-x-0 top-0 px-4 pb-2 md:px-6 ${row.kind === "lead" ? "pt-3" : ""}`}
               key={row.key}
               data-glide={row.key}
               ref={(element) => virtualizer.measure(item.index, element)}
               style={{ transform: `translateY(${item.start}px)` }}
             >
-              {row.kind === "header" ? (
-                <GroupHeader group={row.group} />
-              ) : (
-                <IssueCard
-                  ignored={ignored.has(row.issue.id)}
-                  issue={row.issue}
-                  onToggleIgnored={onToggleIgnored}
-                />
-              )}
+              {content}
             </li>
           );
         })}

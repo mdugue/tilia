@@ -64,7 +64,7 @@ export default {
     valueCount_other: "{{count}} valores",
   },
   panels: {
-    citations: "Citas",
+    citations: "Fuentes",
     media: "Multimedia",
     notes: "Notas",
   },
@@ -139,6 +139,7 @@ export default {
     restore: "Recuperar",
     draftOnly: "Podrás hacerlo cuando hayas guardado o descartado los cambios.",
     eventOf: "{{event}} de {{who}}",
+    parentsOf: "Padres de {{who}}",
     missing: "Este registro ya no existe.",
     breadcrumb: "Ruta de navegación",
     delete: "Eliminar…",

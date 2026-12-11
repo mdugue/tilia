@@ -4,6 +4,8 @@
 @import "@ui-sdk/core/web.css" layer(components);
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/bricolage-grotesque/opsz.css";
+@import "@fontsource-variable/fraunces";
+@import "@fontsource-variable/playfair-display";
 @import "maplibre-gl/dist/maplibre-gl.css";
 
 /*
@@ -663,6 +665,7 @@
     --timeline-year: 2.75rem;
     --timeline-rail: 2rem;
     --timeline-line: 2.5rem;
+    --timeline-gap: 0.75rem;
     --timeline-stroke: color-mix(
       in srgb,
       var(--ui-foreground) 16%,
@@ -670,18 +673,43 @@
     );
   }
 
-  .timeline-heading {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    margin: 0.75rem 0 0;
+  /*
+   * The columns every edited row of a record page keeps (D-102): what ends
+   * a row stands in the last two, the citations and one button, at the same
+   * place on every row, so the right edge of the fields is one line. The
+   * line of a section's title is here too, for content that aligns to it.
+   */
+  [data-slot="record-column"] {
+    --section-title-line: 1.75rem;
+    --row-type: 11rem;
+    --row-date: 9rem;
+    --row-gap: 0.5rem;
+    --row-evidence: 3rem;
+    --row-end: 2.25rem;
+    --row-ends: calc(var(--row-evidence) + var(--row-end));
+    --row-short: calc(var(--row-type) + var(--row-gap));
+    --row-lead: calc(var(--row-type) + var(--row-date) + 2 * var(--row-gap));
+  }
 
-    &::after {
-      content: "";
-      flex: 1;
-      height: 1px;
-      background: var(--ui-border);
-    }
+  /*
+   * Entries without a date run on after the dated ones, on a dashed line
+   * that reaches up to the list before (D-99).
+   */
+  .timeline-undated > .timeline-row::after {
+    background: repeating-linear-gradient(
+      to bottom,
+      var(--timeline-stroke) 0 3px,
+      transparent 3px 7px
+    );
+  }
+
+  * + .timeline-undated > .timeline-row:first-child::after {
+    inset-block-start: calc(-1 * var(--timeline-gap));
+  }
+
+  * + .timeline-undated > .timeline-row:only-child::after {
+    display: block;
+    height: calc(var(--timeline-line) / 2 + var(--timeline-gap));
   }
 
   .timeline-row {

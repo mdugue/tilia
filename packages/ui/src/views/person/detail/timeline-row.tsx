@@ -8,8 +8,9 @@ import type { Sex, TreeSnapshot } from "@urahn/core";
 import { BookOpenIcon, MapPinIcon } from "lucide-react";
 
 import { EventPeopleLine } from "../../../components/editors/event-people";
-import { CitationList } from "../../../components/panels/citation-list";
+import { CitationLines } from "../../../components/panels/evidence";
 import { PersonChip } from "../../../components/person-chip";
+import { PlaceLink } from "../../../components/place-link";
 import {
   TIMELINE_INDENT,
   TIMELINE_ROW,
@@ -109,7 +110,9 @@ const EventDetails = ({ row }: { row: EventRow }) => {
       {place ? (
         <p className="text-muted-foreground flex items-start gap-1.5 text-sm">
           <MapPinIcon aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
-          {place}
+          {event.placeId ? (
+            <PlaceLink placeId={event.placeId} slot={`event:${event.id}`} />
+          ) : null}
         </p>
       ) : null}
       {note ? <p className="text-sm text-pretty">{note}</p> : null}
@@ -124,7 +127,7 @@ const EventDetails = ({ row }: { row: EventRow }) => {
           ))}
         </div>
       ) : null}
-      <CitationList readOnly target={{ id: event.id, kind: "event" }} />
+      <CitationLines target={{ id: event.id, kind: "event" }} />
     </div>
   );
 };

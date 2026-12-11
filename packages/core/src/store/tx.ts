@@ -133,6 +133,8 @@ const liveFilter = <T extends DomainTable>(
 const SEQUENCE_WIDTH = 6;
 /** SQLite's default limit is 32766 bound parameters per statement. */
 const MAX_PARAMS_PER_STATEMENT = 30_000;
+/** Values of one change log row. */
+const LOG_PARAMS = 5;
 
 /**
  * One atomic user action in the making. Commands only know this contract;
@@ -223,9 +225,10 @@ export class SqlTx implements Tx {
   }
 
   /**
-   * Bulk insert without change log; ids must be provided by the caller.
-   * `stamps` gives rows the creation and change times they bring along
-   * (an import); every other row is stamped with now.
+   * Bulk insert; ids must be provided by the caller. Logged for undo like
+   * single inserts when the write is (an import is not). `stamps` gives
+   * rows the creation and change times they bring along (an import);
+   * every other row is stamped with now.
    */
   insertMany<T extends DomainTable>(
     table: T,
@@ -249,6 +252,7 @@ export class SqlTx implements Tx {
         toStatement(this.db.insert(table).values(chunk as never))
       );
     }
+    this.logInserts(table, rows);
   }
 
   update<T extends DomainTable>(
@@ -372,20 +376,33 @@ export class SqlTx implements Tx {
   }
 
   private logInsert(table: DomainTable, id: string): void {
+    this.logInserts(table, [{ id }]);
+  }
+
+  /** Inserts for the undo history, in statements of bounded size. */
+  private logInserts(
+    table: DomainTable,
+    rows: readonly { id: string }[]
+  ): void {
     if (!this.options.log) {
       return;
     }
-    this.statements.push({
-      params: [
-        this.nextLogPrefix() + id,
-        this.now,
-        this.id,
-        tableInfo(table).name,
-        id,
-      ],
-      sql: `INSERT INTO change_log (id, at, transaction_id, table_name, entity_id, operation, before)
-        VALUES (?, ?, ?, ?, ?, 'insert', NULL)`,
-    });
+    const { name } = tableInfo(table);
+    const chunkSize = Math.floor(MAX_PARAMS_PER_STATEMENT / LOG_PARAMS);
+    for (let start = 0; start < rows.length; start += chunkSize) {
+      const chunk = rows.slice(start, start + chunkSize);
+      this.statements.push({
+        params: chunk.flatMap(({ id }) => [
+          this.nextLogPrefix() + id,
+          this.now,
+          this.id,
+          name,
+          id,
+        ]),
+        sql: `INSERT INTO change_log (id, at, transaction_id, table_name, entity_id, operation, before)
+        VALUES ${chunk.map(() => "(?, ?, ?, ?, ?, 'insert', NULL)").join(", ")}`,
+      });
+    }
   }
 
   private logBefore(

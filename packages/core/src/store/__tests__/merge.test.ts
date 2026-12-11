@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { parseDate } from "../../dates";
+import { keptDetails } from "../../gedcom/kept";
 import {
   childrenOf,
   citationsFor,
@@ -20,7 +21,7 @@ import {
   linkCitation,
   updatePerson,
 } from "../commands";
-import { mergePersons, personWeight } from "../merge";
+import { canMergePersons, mergePersons, personWeight } from "../merge";
 import { META_KEYS, openTreeStore } from "../store";
 
 const setup = async () => {
@@ -98,6 +99,56 @@ describe("mergePersons", () => {
     expect(after.meta.get(META_KEYS.homePersonId)).toBe(ids.anna);
   });
 
+  test("the person that stays answers to both identities", async () => {
+    const { ids, store } = await setup();
+    await store.write((tx) => {
+      updatePerson(tx, ids.duplicate, {
+        extensions: [{ tag: "_FSFTID", value: "LZ12-ABC" }],
+        uid: "uid-from-a-file",
+      });
+    });
+    const withUid = await store.snapshot();
+    await store.write((tx) => {
+      mergePersons(tx, withUid, ids.anna, ids.duplicate);
+    });
+    const after = await store.snapshot();
+    const kept = after.persons.get(ids.anna);
+    expect(kept?.uid).toBeNull();
+    expect(kept?.extensions).toEqual([
+      { read: true, tag: "UID", value: "uid-from-a-file" },
+      { tag: "_FSFTID", value: "LZ12-ABC" },
+    ]);
+    // The further identity is read, not a detail Urahn merely keeps.
+    expect(keptDetails(after)).toEqual({ _FSFTID: 1 });
+  });
+
+  test("the citations of a shared parentage stay at the row that is kept", async () => {
+    const { ids, store } = await setup();
+    const { citation } = await store.write((tx) => {
+      const parents = addFamily(tx, {});
+      addChild(tx, parents, ids.anna);
+      const cited = addChild(tx, parents, ids.duplicate);
+      const source = addSource(tx, { title: "Kirchenbuch Lindenau" });
+      return {
+        citation: addCitation(tx, {
+          sourceId: source,
+          targets: [{ id: cited, kind: "family_child" }],
+        }),
+      };
+    });
+    const before = await store.snapshot();
+    await store.write((tx) => {
+      mergePersons(tx, before, ids.anna, ids.duplicate);
+    });
+    const after = await store.snapshot();
+    const links = after.citationLinksByCitation.get(citation) ?? [];
+    expect(links).toHaveLength(1);
+    const kept = (after.familiesByChild.get(ids.anna) ?? []).map(
+      (link) => link.id
+    );
+    expect(kept).toContain(links[0]?.targetId ?? "");
+  });
+
   test("keeps the line of each: one as the line, the other as a fact", async () => {
     const { ids, store } = await setup();
     await store.write((tx) => {
@@ -149,6 +200,9 @@ describe("mergePersons", () => {
   test("refuses to merge a parent with their child", async () => {
     const { ids, store } = await setup();
     const snapshot = await store.snapshot();
+    expect(canMergePersons(snapshot, ids.child, ids.anna)).toBe(false);
+    expect(canMergePersons(snapshot, ids.anna, ids.anna)).toBe(false);
+    expect(canMergePersons(snapshot, ids.anna, ids.duplicate)).toBe(true);
     let message = "";
     try {
       await store.write((tx) => {

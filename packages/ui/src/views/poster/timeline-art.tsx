@@ -1,6 +1,7 @@
 import { useTranslation } from "../../i18n";
 import { hueOf, inkOn, mix } from "./colours";
 import type { Hues } from "./colours";
+import type { Measure } from "./metrics";
 import { personMark } from "./pick";
 import { AXIS, BAR, ROW, rowY, TIMELINE_FONT } from "./timeline";
 import type { TimelineBar, TimelineLayout } from "./timeline";
@@ -16,7 +17,7 @@ interface TimelineColours {
 }
 
 const PAD = 0.8;
-/** The end of a life without a known death fades out over this length. */
+/** A guessed or rough birth fades in, a death fades out, over this length. */
 const FADE = 12;
 const YEAR_FONT = 2.8;
 
@@ -28,10 +29,13 @@ const barHeight = (pitch: number): number =>
 const barFill = (bar: TimelineBar, colours: TimelineColours): string => {
   const hue = hueOf(bar.group, colours.hues);
   if (bar.strong) {
-    return mix(hue, colours.box, 0.2);
+    return mix(hue, colours.box, 0.35);
   }
   return mix(hue, colours.box, bar.married ? 0.75 : 0.5);
 };
+
+/** The steps a guessed start or end fades through, from the solid bar out. */
+const FADE_STEPS = [0.55, 0.25] as const;
 
 const Bar = ({
   bar,
@@ -45,62 +49,112 @@ const Bar = ({
   const height = barHeight(pitch);
   const y = rowY(bar.row, pitch) - height / 2;
   const fill = barFill(bar, colours);
-  const fade = bar.openEnd ? Math.min(FADE, (bar.x1 - bar.x0) / 2) : 0;
-  const solid = bar.x1 - bar.x0 - fade;
-  return (
-    <g
-      {...personMark(bar.personId, bar.group)}
-      opacity={bar.guessedStart ? 0.75 : 1}
-    >
+  const length = bar.x1 - bar.x0;
+  const ends = Number(bar.fadeIn) + Number(bar.fadeOut);
+  const fade = ends > 0 ? Math.min(FADE, length / (2 * ends)) : 0;
+  const step = fade / FADE_STEPS.length;
+  const from = bar.x0 + (bar.fadeIn ? fade : 0);
+  const solid = length - fade * ends;
+  const steps = (edge: number, outwards: 1 | -1) =>
+    FADE_STEPS.map((opacity, index) => (
       <rect
         fill={fill}
+        fillOpacity={opacity}
         height={height}
-        rx={0.6}
-        width={solid}
-        x={bar.x0}
+        key={opacity}
+        width={step}
+        x={outwards === 1 ? edge + index * step : edge - (index + 1) * step}
         y={y}
       />
-      {fade > 0 ? (
-        <>
-          <rect
-            fill={fill}
-            fillOpacity={0.55}
-            height={height}
-            width={fade / 2}
-            x={bar.x0 + solid}
-            y={y}
-          />
-          <rect
-            fill={fill}
-            fillOpacity={0.25}
-            height={height}
-            width={fade / 2}
-            x={bar.x0 + solid + fade / 2}
-            y={y}
-          />
-        </>
-      ) : null}
-      <text
-        dominantBaseline="central"
-        fill={inkOn(fill, colours.ink, colours.box)}
-        fontSize={TIMELINE_FONT}
-        fontWeight={bar.strong ? 600 : 400}
-        x={bar.x0 + PAD}
-        y={y + height / 2}
-      >
-        {bar.text}
-      </text>
+    ));
+  return (
+    <g {...personMark(bar.personId, bar.group)}>
+      {bar.fadeIn ? steps(from, -1) : null}
+      <rect fill={fill} height={height} width={solid} x={from} y={y} />
+      {bar.fadeOut ? steps(from + solid, 1) : null}
     </g>
   );
+};
+
+/** The name on a bar, drawn above the lines between parents and children. */
+const BarName = ({
+  bar,
+  colours,
+  pitch,
+}: {
+  bar: TimelineBar;
+  colours: TimelineColours;
+  pitch: number;
+}) => (
+  <text
+    {...personMark(bar.personId, bar.group)}
+    dominantBaseline="central"
+    // A name that starts on a fading bar is read against the paper.
+    fill={inkOn(
+      bar.fadeIn ? colours.box : barFill(bar, colours),
+      colours.ink,
+      colours.box
+    )}
+    fontSize={TIMELINE_FONT}
+    fontWeight={bar.strong ? 600 : 400}
+    x={bar.x0 + PAD}
+    y={rowY(bar.row, pitch)}
+  >
+    {bar.text}
+  </text>
+);
+
+/** Where the name of an era stands: over the axis, and under it where the one before would be in the way. */
+const ERA_ABOVE = 1.5;
+const ERA_BELOW = 3.6;
+/** Room kept between two names of eras, in mm. */
+const ERA_GAP = 2;
+/** Italic letters run a little wider than the upright ones measured. */
+const ITALIC = 1.06;
+
+interface EraLabel {
+  id: string;
+  text: string;
+  x: number;
+  below: boolean;
+}
+
+/**
+ * The names of the eras, each over the axis where it begins; a name that
+ * would run into the one before goes under the axis instead.
+ */
+const eraLabels = (
+  timeline: TimelineLayout,
+  nameOf: (id: string) => string,
+  measure: Measure
+): EraLabel[] => {
+  const ends = {
+    above: Number.NEGATIVE_INFINITY,
+    below: Number.NEGATIVE_INFINITY,
+  };
+  return timeline.eras.map((era) => {
+    const text = nameOf(era.id);
+    const x = era.x0 + 0.8;
+    const below = ends.above + ERA_GAP > x && ends.below < ends.above;
+    const end = x + measure(text) * YEAR_FONT * ITALIC;
+    if (below) {
+      ends.below = end;
+    } else {
+      ends.above = end;
+    }
+    return { below, id: era.id, text, x };
+  });
 };
 
 /** Lives on a time axis, with the times the family lived through behind. */
 export const TimelineArt = ({
   timeline,
   colours,
+  measure,
 }: {
   timeline: TimelineLayout;
   colours: TimelineColours;
+  measure: Measure;
 }) => {
   const { t } = useTranslation("poster");
   const bottom = timeline.height - AXIS;
@@ -116,15 +170,6 @@ export const TimelineArt = ({
             x={era.x0}
             y={AXIS}
           />
-          <text
-            fill={colours.muted}
-            fontSize={YEAR_FONT}
-            fontStyle="italic"
-            x={era.x0 + 0.8}
-            y={AXIS - 1.5}
-          >
-            {t(`era.${era.id}`)}
-          </text>
         </g>
       ))}
       {timeline.ticks.map((tick) => (
@@ -164,6 +209,31 @@ export const TimelineArt = ({
           ) : null}
         </g>
       ))}
+      {eraLabels(timeline, (id) => t(`era.${id}`), measure).map((label) => (
+        <text
+          fill={colours.muted}
+          fontSize={YEAR_FONT}
+          fontStyle="italic"
+          key={label.id}
+          // A halo in the paper's colour lifts the words off the lines.
+          paintOrder="stroke"
+          stroke={colours.background}
+          strokeLinejoin="round"
+          strokeWidth={0.8}
+          x={label.x}
+          y={label.below ? bottom + ERA_BELOW : AXIS - ERA_ABOVE}
+        >
+          {label.text}
+        </text>
+      ))}
+      {timeline.bars.map((bar) => (
+        <Bar
+          bar={bar}
+          colours={colours}
+          key={bar.personId}
+          pitch={timeline.pitch}
+        />
+      ))}
       {timeline.links.map((link) => (
         <g key={`${link.x}:${link.from}:${link.to}`}>
           <line
@@ -183,7 +253,7 @@ export const TimelineArt = ({
         </g>
       ))}
       {timeline.bars.map((bar) => (
-        <Bar
+        <BarName
           bar={bar}
           colours={colours}
           key={bar.personId}

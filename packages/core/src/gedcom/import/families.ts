@@ -13,7 +13,9 @@ import {
   orNull,
   preserve,
   preserveShell,
+  readAndKept,
   readRecordStamp,
+  takeUid,
   warn,
 } from "./context.ts";
 import type {
@@ -116,17 +118,7 @@ const FAMILY_HANDLERS: Handlers<FamilyMapping> = new Map([
   ["HUSB", readPartner(0)],
   ["WIFE", readPartner(1)],
   ["CHIL", readChild],
-  [
-    "UID",
-    (_ctx, state, uid) => {
-      const { row } = state.family;
-      if (row.uid || !uid.value || uid.children.length > 0) {
-        return false;
-      }
-      row.uid = uid.value;
-      return true;
-    },
-  ],
+  ["UID", (ctx, state, uid) => takeUid(ctx, state.family.row, uid)],
   ["CHAN", (ctx, state, at) => readRecordStamp(ctx, state.family.row.id, at)],
   ["CREA", (ctx, state, at) => readRecordStamp(ctx, state.family.row.id, at)],
   ["NO", (ctx, state, node) => mapEvent(ctx, ownerOf(state), node, true)],
@@ -190,12 +182,23 @@ export const mapFamily = (
   const isDenied = denial !== undefined || marriages.length > 0;
   const derived = isDenied ? "unmarried" : "unknown";
   family.row.type = hinted ?? (isMarried ? "marriage" : derived);
+  // Another program's spelling ("Partners") gives the type and is kept so
+  // export writes it back as it was: read, not unknown.
+  if (hinted !== undefined && hint && hint.children.length === 0) {
+    readAndKept(ctx, [hint]);
+  }
   family.extensions.push(...preserve(ctx, leftover));
   commitEvents(ctx, ownerOf(state));
   ctx.families.set(id, family);
 };
 
 // --- Reconciling INDI.FAMC / FAMS with FAM.CHIL / HUSB / WIFE ---------------
+
+/**
+ * Citations of a parentage: Urahn's `_SOUR`, and the `SOUR` some programs
+ * write there although GEDCOM has none under FAMC.
+ */
+const PARENTAGE_CITATION_TAGS: ReadonlySet<string> = new Set(["SOUR", "_SOUR"]);
 
 const familyOf = (
   ctx: ImportContext,
@@ -229,9 +232,15 @@ const resolveChildRef = (ctx: ImportContext, ref: PendingFamilyRef): void => {
   if (isMapped) {
     link.pedigree = pedigree;
   }
-  const leftover = ref.node.children.filter(
-    (child) => !(isMapped && child === pedi)
-  );
+  const leftover = ref.node.children.filter((child) => {
+    if (isMapped && child === pedi) {
+      return false;
+    }
+    return !(
+      PARENTAGE_CITATION_TAGS.has(child.tag) &&
+      attachCitation(ctx, { id: link.id, kind: "family_child" }, child)
+    );
+  });
   link.childExtensions.push(...preserveShell(ctx, ref.node, leftover));
 };
 

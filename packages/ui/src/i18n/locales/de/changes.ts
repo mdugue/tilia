@@ -6,8 +6,8 @@ export default {
   count: "{{count}} Einträge",
   empty: "Noch keine Änderungen in diesem Projekt.",
   kind: {
-    citation_links: "Belegverknüpfung",
-    citations: "Beleg",
+    citation_links: "Verknüpfung einer Fundstelle",
+    citations: "Fundstelle",
     event_participants: "Beteiligte",
     events: "Ereignis",
     families: "Familie",

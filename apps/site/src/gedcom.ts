@@ -139,7 +139,8 @@ export const GEDCOM_EXTENSIONS: readonly GedcomExtension[] = [
     meaning:
       "The kind of union, where it does not follow from the events of the family. GEDCOM 7 files say “never married” with NO MARR instead.",
     origin: VENDORS,
-    payload: "Married, Civil Union, Partners, Never Married or Unknown",
+    payload:
+      "Married, Civil Union, Never Married or Unknown; Partners from other programs is read as never married",
     tag: "_STAT",
     under: "FAM",
   },
@@ -170,6 +171,27 @@ export const GEDCOM_EXTENSIONS: readonly GedcomExtension[] = [
     payload: "A web address",
     tag: "_URL",
     under: "SOUR (citation)",
+  },
+  {
+    meaning:
+      "What the researcher worked from, in the terms of Evidence Explained: the original record (also as a scan), a derivative of it (transcript, index, abstract) or an authored work that draws conclusions from other sources. QUAY is then worked out from this and _INFO.",
+    payload: "ORIGINAL, DERIVATIVE or AUTHORED",
+    tag: "_KIND",
+    under: "SOUR (citation)",
+  },
+  {
+    meaning:
+      "Who knew what the cited entry says about the structure it stands under: someone who was there (primary), someone who heard of it (secondary), or nobody can tell. It belongs to this one use: the same burial entry is primary for the death and secondary for the age.",
+    payload: "PRIMARY, SECONDARY or UNKNOWN",
+    tag: "_INFO",
+    under: "SOUR (citation)",
+  },
+  {
+    meaning:
+      "A source citation for the parentage itself: the entry that names these parents of this child. GEDCOM has no SOUR under FAMC, so the structure is that of a SOUR citation under another tag. Urahn also reads a plain SOUR there, which some programs write.",
+    payload: "A pointer to a SOUR record, with the substructures of a citation",
+    tag: "_SOUR",
+    under: "INDI.FAMC",
   },
   {
     meaning:

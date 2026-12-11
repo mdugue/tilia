@@ -1,3 +1,4 @@
+import { identityOf } from "../../ids";
 import type { GedcomExtensionNode, TargetKind } from "../../schema";
 import type { Citation, LifeEvent, TreeSnapshot } from "../../snapshot/types";
 import { openTreeStore } from "../../store/store";
@@ -13,6 +14,12 @@ import { parseStoredNode, parseStoredNodes } from "../shared/meta.ts";
 
 /** Fixed export time, so two exports of the same tree are byte-identical. */
 export const fixedNow = (): Date => new Date(Date.UTC(2026, 0, 2, 3, 4, 5));
+
+const UID_LINE = /^1 _?UID .*\n/gmu;
+
+/** The text of an export without its `UID` lines, for tests about other parts. */
+export const withoutUids = (text: string): string =>
+  text.replaceAll(UID_LINE, "");
 
 export const encode = (text: string): Uint8Array =>
   new TextEncoder().encode(text);
@@ -171,6 +178,7 @@ export const describeTree = (
     page: row.page,
     quality: row.quality,
     source: sourceKeys.get(row.sourceId),
+    sourceKind: row.sourceKind,
     transcription: row.transcription,
     transcriptionStatus: row.transcriptionStatus,
     url: row.url,
@@ -179,7 +187,7 @@ export const describeTree = (
   const citations = (kind: TargetKind, id: string) =>
     sorted(snapshot.citationLinksByTarget.get(`${kind}:${id}`)).map((link) => {
       const row = snapshot.citations.get(link.citationId);
-      return row ? citation(row) : null;
+      return row ? { ...citation(row), informant: link.informant } : null;
     });
 
   const attachments = (kind: TargetKind, id: string) => ({
@@ -239,6 +247,7 @@ export const describeTree = (
       children: bySortOrder(snapshot.childrenByFamily.get(family.id)).map(
         (child) => ({
           child: personKeys.get(child.childId),
+          citations: citations("family_child", child.id),
           extensions: ext(child.extensions),
           relationToPartner1: child.relationToPartner1,
           relationToPartner2: child.relationToPartner2,
@@ -251,7 +260,7 @@ export const describeTree = (
         (partner) => `${partner.slot}:${personKeys.get(partner.personId)}`
       ),
       type: family.type,
-      uid: family.uid,
+      uid: identityOf(family),
       xref: xref(family.gedcomXref),
     })),
     header: headerChildren(snapshot),
@@ -270,7 +279,7 @@ export const describeTree = (
       title: item.title,
       transcription: item.transcription,
       transcriptionStatus: item.transcriptionStatus,
-      uid: item.uid,
+      uid: identityOf(item),
       width: item.width,
       xref: xref(item.gedcomXref),
     })),
@@ -309,7 +318,7 @@ export const describeTree = (
       })),
       primaryMedia: snapshot.media.get(person.primaryMediaId ?? "")?.sha256,
       sex: person.sex,
-      uid: person.uid,
+      uid: identityOf(person),
       xref: xref(person.gedcomXref),
     })),
     places: [...snapshot.places.values()]
@@ -321,7 +330,7 @@ export const describeTree = (
           language: name.language,
           name: name.name,
         })),
-        uid: place.uid,
+        uid: identityOf(place),
         xref: xref(place.gedcomXref),
         govId: place.govId,
         lat: place.lat,
@@ -341,7 +350,7 @@ export const describeTree = (
       name: repository.name,
       note: repository.note,
       phone: repository.phone,
-      uid: repository.uid,
+      uid: identityOf(repository),
       url: repository.url,
       xref: xref(repository.gedcomXref),
     })),
@@ -358,7 +367,7 @@ export const describeTree = (
       text: source.text,
       title: source.title,
       type: source.type,
-      uid: source.uid,
+      uid: identityOf(source),
       xref: xref(source.gedcomXref),
     })),
   };

@@ -4,6 +4,7 @@ import type { TreeSnapshot } from "@urahn/core";
 import { yearOfEvent } from "../../lib/event-year";
 import { groupsOf, OTHER } from "./colours";
 import type { LegendEntry } from "./colours";
+import type { Measure } from "./metrics";
 import {
   ancestorsOf,
   CORE,
@@ -34,7 +35,7 @@ const CELL = 4;
 const BINS = 72;
 const TURNS = 8;
 const MARGIN = 20;
-const LETTER = 0.5;
+const MOST_FOUNDER_FONT = 5;
 
 /** What the colours of the fans stand for. */
 export type SunColouring =
@@ -105,10 +106,14 @@ export interface SunLayout {
 /** Words the layout cannot know itself. */
 export interface SunWords {
   unnamed: string;
+  /** How wide a text is in the poster's font, in font heights. */
+  width: Measure;
   /** "18. Jh." for 18. */
   century: (century: number) => string;
   /** "Stamm Johann Lindner" for the stem a founder begins. */
   stem: (name: string) => string;
+  /** Legend for everyone whose key is not known (no place, no line). */
+  unknown: string;
 }
 
 interface Stem {
@@ -202,13 +207,17 @@ const MAX_DEPTH = 200;
 const birthYear = (snapshot: TreeSnapshot, id: string): number | null =>
   yearOfEvent(birthOf(snapshot, id));
 
+/** The century a year falls in: 1900 in the 19th, 1901 in the 20th. */
+export const centuryOf = (year: number): number =>
+  Math.floor((year - 1) / YEARS_PER_CENTURY) + 1;
+
 /**
  * The named line a person belongs to: their own, else the line of a
  * parent, through sons and daughters alike (a line is carried on by every
  * descendant of its founder). Where both parents belong to a line, the
  * parent the stems follow wins.
  */
-const lineageFinder = (snapshot: TreeSnapshot, family: Family) => {
+export const lineageFinder = (snapshot: TreeSnapshot, family: Family) => {
   const known = new Map<string, string | null>();
   const find = (id: string, depth: number): string | null => {
     const cached = known.get(id);
@@ -289,9 +298,7 @@ const keyOf = (
   }
   return (id) => {
     const year = birthYear(snapshot, id);
-    return year === null
-      ? null
-      : String(Math.floor((year - 1) / YEARS_PER_CENTURY) + 1);
+    return year === null ? null : String(centuryOf(year));
   };
 };
 
@@ -589,6 +596,7 @@ export const layoutSun = (
   const fans: SunFan[] = placed.map((fan) => {
     const surname = names.surname(fan.stem.founderId);
     const segments = fan.stem.fields.map((field) => {
+      const bold = ancestors.has(field.personId);
       const text = field.married
         ? names.full(field.personId)
         : names.without(field.personId, surname);
@@ -602,12 +610,16 @@ export const layoutSun = (
           strong: ancestors.has(field.personId),
           text,
           to: fan.turn + field.to * 2 * Math.PI,
+          measure: (line) => words.width(line, bold),
           years: "",
         },
         fan.x,
         fan.y
       );
-      nameSizes.push(segment.fontSize);
+      // Only the names that are drawn count for the paper advice.
+      if (segment.lines.length > 0) {
+        nameSizes.push(segment.fontSize);
+      }
       return segment;
     });
     const lines = twoLines(names.full(fan.stem.founderId));
@@ -615,11 +627,11 @@ export const layoutSun = (
     const partnerName = partner
       ? (names.full(partner).split(" ")[0] ?? null)
       : null;
-    const longest = Math.max(
-      ...lines.map((line) => line.length),
-      (partnerName?.length ?? 0) + 2
+    const widest = Math.max(
+      ...lines.map((line) => words.width(line, true)),
+      partnerName ? words.width(`∞ ${partnerName}`) : 0
     );
-    const fontSize = Math.min((2 * CORE * 0.85) / (LETTER * longest), 5);
+    const fontSize = Math.min((2 * CORE * 0.85) / widest, MOST_FOUNDER_FONT);
     nameSizes.push(fontSize);
     shown += fan.stem.persons;
     return {
@@ -650,6 +662,10 @@ export const layoutSun = (
       label: labelOf(found),
       persons: counts.get(found) ?? 0,
     }));
+  const unknown = counts.get(null) ?? 0;
+  if (unknown > 0) {
+    legend.push({ group: OTHER, label: words.unknown, persons: unknown });
+  }
   const labels: SunLabel[] = [];
   if (colouring === "origin") {
     const sums = new Map<number, [number, number, number]>();
@@ -664,7 +680,7 @@ export const layoutSun = (
     }
     for (const entry of legend) {
       const [x, y, weight] = sums.get(entry.group) ?? [0, 0, 0];
-      if (weight >= LABEL_MIN_PERSONS) {
+      if (weight >= LABEL_MIN_PERSONS && entry.group !== OTHER) {
         labels.push({
           group: entry.group,
           name: entry.label,

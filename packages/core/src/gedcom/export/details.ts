@@ -1,8 +1,10 @@
 import { fromCanonical, toGedcom } from "../../dates";
+import { quayOf } from "../../evidence/quality";
 import type { TargetKind } from "../../schema";
 import { placeChain } from "../../snapshot/selectors";
 import type {
   Citation,
+  CitationLink,
   MediaLink,
   Person,
   Place,
@@ -148,18 +150,21 @@ export const placeNode = (
 
 // --- Notes -----------------------------------------------------------------
 
-const sharedKey = (note: ResearchNote): string =>
+const sharedNoteKey = (note: ResearchNote): string =>
   JSON.stringify([note.gedcomXref, note.body, note.extensions]);
 
-/** Pointer to the shared record of a note, registering it on first use. */
-const sharedNoteXref = (
-  ctx: ExportContext,
+/**
+ * Pointer to the shared record of a note, registering it on first use.
+ * Notes of the project with the same record and content are written once.
+ */
+export const sharedNoteXref = (
+  ctx: Pick<ExportContext, "sharedNotes" | "sharedNoteXrefs">,
   note: ResearchNote
 ): string | undefined => {
   if (!isUsableXref(note.gedcomXref)) {
     return undefined;
   }
-  const key = sharedKey(note);
+  const key = sharedNoteKey(note);
   const known = ctx.sharedNotes.get(key);
   if (known) {
     return known.xref;
@@ -290,7 +295,9 @@ export const mediaNodes = (
 
 const citationNode = (
   ctx: ExportContext,
-  citation: Citation
+  citation: Citation,
+  link: CitationLink,
+  tag: string
 ): GedcomNode | undefined => {
   const xref = xrefOf(ctx, "source", citation.sourceId);
   if (!xref) {
@@ -304,19 +311,26 @@ const citationNode = (
   const text = citation.transcription
     ? node("TEXT", citation.transcription, [status])
     : undefined;
+  const quay = quayOf({
+    informant: link.informant,
+    quality: citation.quality,
+    sourceKind: citation.sourceKind,
+  });
   const children = [
     citation.page ? node("PAGE", citation.page) : undefined,
     date || text ? node("DATA", undefined, [date, text]) : undefined,
-    citation.quality === null
-      ? undefined
-      : node("QUAY", String(citation.quality)),
+    quay === null ? undefined : node("QUAY", String(quay)),
+    citation.sourceKind
+      ? node("_KIND", citation.sourceKind.toUpperCase())
+      : undefined,
+    link.informant ? node("_INFO", link.informant.toUpperCase()) : undefined,
     citation.url ? node("_URL", citation.url) : undefined,
     citation.note ? node("NOTE", citation.note) : undefined,
     ...mediaNodes(ctx, "citation", citation.id),
     ...noteNodes(ctx, "citation", citation.id),
   ].filter((child) => child !== undefined);
   return pointerNode(
-    "SOUR",
+    tag,
     xref,
     withExtensions(ctx, children, citation.extensions)
   );
@@ -326,13 +340,15 @@ const citationNode = (
 export const citationNodes = (
   ctx: ExportContext,
   kind: TargetKind,
-  id: string
+  id: string,
+  /** `_SOUR` where GEDCOM has no SOUR, as under FAMC. */
+  tag = "SOUR"
 ): GedcomNode[] => {
   const links = ctx.snapshot.citationLinksByTarget.get(targetKeyOf(kind, id));
   const nodes: GedcomNode[] = [];
   for (const link of inIdOrder(links)) {
     const citation = ctx.snapshot.citations.get(link.citationId);
-    const built = citation ? citationNode(ctx, citation) : undefined;
+    const built = citation ? citationNode(ctx, citation, link, tag) : undefined;
     if (built) {
       markWritten(ctx, link.id);
       nodes.push(...withExtensions(ctx, [built], link.extensions));

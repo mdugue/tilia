@@ -1,5 +1,6 @@
 export default {
   actions: {
+    compare: "Compare",
     ignore: "Hide",
     openFamily: "View family",
     openMedia: "View media",
@@ -27,6 +28,42 @@ export default {
     noPerson: "No person",
     person: "By person",
     severity: "By importance",
+  },
+  kept: {
+    detail:
+      "Urahn keeps them in the project and writes them back into the file when you export. If you don’t need them, you can remove them.",
+    keep: "Leave as is",
+    remove: "Remove",
+    removeDescription_one:
+      "The detail is removed from the project and no longer written when you export. Everything Urahn shows stays.",
+    removeDescription_other:
+      "The {{count}} details are removed from the project and no longer written when you export. Everything Urahn shows stays.",
+    removeTitle: "Remove the details Urahn doesn’t show?",
+    removed: "Removed",
+    title_one: "One detail from GEDCOM files is not shown in Urahn",
+    title_other: "{{count}} details from GEDCOM files are not shown in Urahn",
+  },
+  merge: {
+    action: "Merge",
+    description:
+      "Both records side by side. If they are the same person, merge them into one.",
+    different: "Different people",
+    done: "Merged: {{name}}",
+    keep: "Keep",
+    keepName: "Keep {{name}}",
+    keepQuestion: "Which record stays?",
+    parentAndChild:
+      "The two are linked as parent and child, so they cannot be merged.",
+    rows: {
+      born: "Birth",
+      children: "Children",
+      died: "Death",
+      parents: "Parents",
+      partners: "Partners",
+    },
+    summary:
+      "Names, events, families, citations, notes and media of {{other}} move to {{keep}}. After that there is only one record.",
+    title: "The same person?",
   },
   noMatch: {
     hint: "No finding matches the filters.",

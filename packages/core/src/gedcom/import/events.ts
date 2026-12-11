@@ -196,6 +196,12 @@ const readType: Handler<EventState> = (_ctx, state, type) => {
   const tag = state.row.gedcomTag ?? "";
   const takesLabel = isGenericEventTag(tag) || state.row.type === "custom";
   const isPlain = type.value !== undefined && type.children.length === 0;
+  if (isPlain && !takesLabel && !state.row.description) {
+    // The descriptor of a known event ("Type of residence") has no field of
+    // its own in Urahn: it becomes the event's description, which is shown.
+    state.row.description = type.value ?? null;
+    return true;
+  }
   if (!(takesLabel && isPlain) || state.label !== undefined) {
     return false;
   }
@@ -251,6 +257,20 @@ const readNote: Handler<EventState> = (ctx, state, note) => {
   return attachNote(ctx, state.target, note);
 };
 
+/** Ahnenblatt / GEDCOM-L `_GODP Name`: a godparent known by name. */
+const addGodparent: Handler<EventState> = (ctx, state, godparent) => {
+  if (godparent.pointer !== undefined || !godparent.value) {
+    return false;
+  }
+  const row = buildParticipant(ctx, state.event, godparent, {
+    personId: null,
+    personPhrase: godparent.value,
+  });
+  row.role = "godparent";
+  row.roleDetail = null;
+  return true;
+};
+
 const EVENT_HANDLERS: Handlers<EventState> = new Map([
   ["DATE", readDate],
   ["PLAC", readPlace],
@@ -264,6 +284,7 @@ const EVENT_HANDLERS: Handlers<EventState> = new Map([
   ["_SHAR", addLinkedParticipant],
   ["ASSO", addLinkedParticipant],
   ["_SHAN", addNamedParticipant],
+  ["_GODP", addGodparent],
   ["FAMC", noteAdoptiveFamily],
   ["NOTE", readNote],
   ["SNOTE", (ctx, state, note) => attachNote(ctx, state.target, note)],

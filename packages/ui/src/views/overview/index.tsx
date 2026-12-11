@@ -24,13 +24,9 @@ import { PersonChip } from "../../components/person-chip";
 import { useLocale, useTranslation } from "../../i18n";
 import { KeyTip } from "../../keys/key-tip";
 import { run } from "../../lib/run";
-import {
-  pickAndImport,
-  projectName,
-  useApp,
-  useSnapshot,
-} from "../../state/app";
+import { projectName, useApp, useSnapshot } from "../../state/app";
 import { liveVisits, useHistory } from "../../state/history";
+import { pickAndOpen } from "../../state/merging";
 import { formatRoute, navigate } from "../../state/router";
 import type { ViewName } from "../../state/router";
 import { openNewPerson } from "../../state/ui";
@@ -212,7 +208,7 @@ export const OverviewView = () => {
             </Button>
             <Button
               onClick={async () => {
-                await run(pickAndImport);
+                await run(pickAndOpen);
               }}
             >
               <FileUpIcon aria-hidden="true" />

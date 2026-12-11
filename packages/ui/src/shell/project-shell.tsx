@@ -79,6 +79,7 @@ import { BetaText } from "../views/settings-about";
 import { ChangeHistory } from "./change-history";
 import { CommandPalette } from "./command-palette";
 import { ExportDialog, openExport } from "./export-dialog";
+import { FileChoiceDialog } from "./file-choice-dialog";
 import { ImportReportDialog } from "./import-report-dialog";
 import { Logo } from "./logo";
 import { NAV_GROUPS, navItemShown, SETTINGS_ITEM } from "./nav";
@@ -583,6 +584,7 @@ export const ProjectShell = () => {
       <ContextMenu />
       <PersonCard />
       <ExportDialog />
+      <FileChoiceDialog />
       <ProjectsDialog />
       <WelcomeDialog />
       <TutorialPlayer />

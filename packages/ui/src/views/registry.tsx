@@ -11,6 +11,7 @@ import { FamiliesView } from "./families";
 import { KinshipView } from "./kinship";
 import { MediaView } from "./media";
 import { MemoriesView } from "./memories";
+import { MergeView } from "./merge";
 import { NumbersView } from "./numbers";
 import { OverviewView } from "./overview";
 import { PersonView } from "./person";
@@ -32,6 +33,7 @@ const VIEWS: Record<ViewName, ComponentType> = {
   families: FamiliesView,
   kinship: KinshipView,
   media: MediaView,
+  merge: MergeView,
   numbers: NumbersView,
   overview: OverviewView,
   person: PersonView,

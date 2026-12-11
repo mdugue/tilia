@@ -32,6 +32,7 @@ export type Route =
   | { view: "kinship"; id?: string; other?: string }
   | { view: "numbers" }
   | { view: "sanity" }
+  | { view: "merge" }
   | { view: "settings" }
   | { view: "book"; id?: string }
   | { view: "atlas" }
@@ -97,6 +98,7 @@ const VIEWS: readonly ViewName[] = [
   "atlas",
   "memories",
   "workbench",
+  "merge",
 ];
 
 const DEFAULT_ROUTE: Route = { view: "overview" };

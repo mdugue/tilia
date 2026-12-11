@@ -4,9 +4,9 @@ import { useMemo } from "react";
 
 import { mergeFields } from "../../components/edit-session";
 import type { FieldDraft } from "../../components/edit-session";
-import { ExternalLink } from "../../components/external-link";
 import { coordinatesOf } from "../../components/map/geo";
 import { Morph, MorphLink } from "../../components/morph";
+import { ResearchLinks } from "../../components/outbound";
 import {
   RecordCitations,
   RecordMedia,
@@ -31,6 +31,7 @@ import {
 } from "../../components/record-page";
 import { useRowEdits } from "../../components/row-edits";
 import { useLocale, useTranslation } from "../../i18n";
+import { placeResearchLinks } from "../../lib/research-links";
 import { useSnapshot } from "../../state/app";
 import { CoordinateLookup } from "./coordinate-lookup";
 import { usePlaceDraft } from "./place-draft";
@@ -41,8 +42,6 @@ import { nameFieldsOf, nameRows, PlaceNames } from "./place-names";
 import type { NameFields } from "./place-names";
 import {
   buildPlaceTree,
-  govUrl,
-  openStreetMapUrl,
   parseCoordinate,
   placeAncestors,
   placeOrder,
@@ -124,24 +123,27 @@ const Within = ({ placeId }: { placeId: string }) => {
   );
 };
 
+/** Where the draft puts the place, once both coordinates read. */
+const locationOf = (draft: PlaceDraft): { lat: number; lng: number } | null => {
+  const lat = parseCoordinate(draft.lat, "lat");
+  const lng = parseCoordinate(draft.lng, "lng");
+  return lat.ok && lng.ok && lat.value !== null && lng.value !== null
+    ? { lat: lat.value, lng: lng.value }
+    : null;
+};
+
 interface DetailsProps {
-  place: Place;
   draft: PlaceDraft;
   saved: PlaceDraft;
   patch: (changes: Partial<PlaceDraft>) => void;
 }
 
 /** Where the place lies on the globe and how registers know it. */
-const Details = ({ place, draft, saved, patch }: DetailsProps) => {
+const Details = ({ draft, saved, patch }: DetailsProps) => {
   const { t } = useTranslation("places");
   const editing = useEditing();
   const snapshot = useSnapshot();
-  const lat = parseCoordinate(draft.lat, "lat");
-  const lng = parseCoordinate(draft.lng, "lng");
-  const located =
-    lat.ok && lng.ok && lat.value !== null && lng.value !== null
-      ? { lat: lat.value, lng: lng.value }
-      : null;
+  const located = locationOf(draft);
   const govId = draft.govId.trim();
   if (!editing && !located && govId === "") {
     return null;
@@ -192,19 +194,28 @@ const Details = ({ place, draft, saved, patch }: DetailsProps) => {
             .filter(Boolean)
             .join(", ")}
         />
-      ) : (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-          {located ? (
-            <ExternalLink
-              href={openStreetMapUrl(located.lat, located.lng)}
-              label={t("links.osm")}
-            />
-          ) : null}
-          {place.govId ? (
-            <ExternalLink href={govUrl(place.govId)} label={t("links.gov")} />
-          ) : null}
-        </div>
-      )}
+      ) : null}
+    </RecordSection>
+  );
+};
+
+/**
+ * Searches for the place at other websites, filled with its name as the
+ * page shows it, a draft included (D-100).
+ */
+const PlaceResearch = ({ draft }: { draft: PlaceDraft }) => {
+  const { t } = useTranslation("places");
+  const links = placeResearchLinks({
+    govId: draft.govId,
+    location: locationOf(draft),
+    name: draft.name,
+  });
+  if (links.length === 0) {
+    return null;
+  }
+  return (
+    <RecordSection title={t("research.title")}>
+      <ResearchLinks label={(link) => t(`research.${link.id}`)} links={links} />
     </RecordSection>
   );
 };
@@ -328,13 +339,14 @@ export const PlaceRecord = ({ place, editing }: PlaceRecordProps) => {
         </header>
       </RecordBlock>
       {onMap || editing ? <PlaceMap place={place} /> : null}
-      <Details draft={draft} patch={patch} place={place} saved={saved} />
+      <Details draft={draft} patch={patch} saved={saved} />
       <PlaceNames edits={nameEdits} placeId={place.id} />
       <PlaceEvents placeId={place.id} />
       <Within placeId={place.id} />
       <RecordMedia target={target} />
       <RecordCitations target={target} />
       <RecordNotes target={target} />
+      <PlaceResearch draft={draft} />
     </RecordPage>
   );
 };

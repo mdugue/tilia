@@ -28,6 +28,15 @@ test("a tree that fits nowhere is offered at a readable size, not advised", () =
   expect(recommendedPaper(fits)?.paper.id).toBe(READABLE);
 });
 
+test("names too small to draw leave the readable size finite", () => {
+  // A fan of many generations: most fields too narrow for any name.
+  const sizes = [...Array.from({ length: 40 }, () => 0), 0.5, 1, 2];
+  const readable = fitPapers(600, 600, sizes).at(-1);
+  expect(readable?.paper.id).toBe(READABLE);
+  expect(Number.isFinite(readable?.width)).toBe(true);
+  expect(Number.isFinite(readable?.scale)).toBe(true);
+});
+
 test("an A1 poster takes several A4 sheets that cover it with overlap", () => {
   const a4 = PAPERS.find((paper) => paper.id === "A4");
   if (!a4) {

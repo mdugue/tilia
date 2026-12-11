@@ -82,6 +82,56 @@ export default {
       },
     },
   },
+  merge: {
+    action: "Mesclar",
+    added: "Novo no arquivo: {{items}}",
+    apart: "Pessoas diferentes",
+    basis: {
+      family: "Encontrada pela família",
+      identity: "Mesmo identificador",
+      reference: "Mesmo número na mesma lista",
+      similar: "Mesmo nome, datas que batem",
+    },
+    choice: {
+      description:
+        "Você pode transformá-lo em um projeto próprio ou mesclá-lo com a árvore aberta. Ao mesclar, você vê primeiro o que será adicionado.",
+      merge: "Mesclar com esta árvore",
+      project: "Abrir como novo projeto",
+      title: "Como abrir “{{name}}”?",
+    },
+    citeFile: "Adicionar o arquivo como fonte",
+    citeFileHint:
+      "Tudo o que o arquivo adiciona é comprovado com uma fonte “{{name}}”. As fontes do arquivo continuam como estão.",
+    done: "“{{name}}” foi mesclado",
+    fileSource: {
+      merged: "Mesclado em {{date}}.",
+      program: "Escrito com {{program}}.",
+      written: "O arquivo é de {{date}}.",
+    },
+    known_one: "{{count}} pessoa já está aqui",
+    known_other: "{{count}} pessoas já estão aqui",
+    knownNothing: "O arquivo não traz nada de novo sobre elas.",
+    knownWithNew_one: "Dados novos sobre {{count}} pessoa conhecida",
+    knownWithNew_other: "Dados novos sobre {{count}} pessoas conhecidas",
+    likely_one: "Provavelmente a mesma pessoa ({{count}})",
+    likely_other: "Provavelmente as mesmas pessoas ({{count}})",
+    likelyHint:
+      "O Urahn reconheceu essas pessoas apenas pelo nome, pelas datas e pela família. Quem não corresponder é adicionado como pessoa própria.",
+    new_one: "Novo nesta árvore ({{count}})",
+    new_other: "Novos nesta árvore ({{count}})",
+    newNone: "O arquivo não traz pessoas novas.",
+    onlyHere_one:
+      "{{count}} pessoa existe só nesta árvore. Ela continua como está.",
+    onlyHere_other:
+      "{{count}} pessoas existem só nesta árvore. Elas continuam como estão.",
+    same: "É a mesma pessoa, sim",
+    sameAs: "está aqui",
+    sourcesAdded_one: "{{count}} fonte do arquivo será adicionada.",
+    sourcesAdded_other: "{{count}} fontes do arquivo serão adicionadas.",
+    sourcesKnown_one: "{{count}} fonte do arquivo já está aqui.",
+    sourcesKnown_other: "{{count}} fontes do arquivo já estão aqui.",
+    title: "Mesclar com {{name}}",
+  },
   report: {
     counts: {
       citations: "Citações",
@@ -94,13 +144,25 @@ export default {
       repositories: "Acervos",
       sources: "Fontes",
     },
+    kept: {
+      groups: {
+        contact: "Endereços e contatos: {{count}}",
+        languages: "Traduções e indicações de idioma: {{count}}",
+        ordinances:
+          "Ordenanças de A Igreja de Jesus Cristo dos Santos dos Últimos Dias: {{count}}",
+        other: "Outros dados GEDCOM: {{count}}",
+        programs: "Dados próprios de outros programas: {{count}}",
+        submitter: "Remetente do arquivo: {{count}}",
+      },
+      hint: "O Urahn guarda esses dados no projeto e os escreve de volta no arquivo ao exportar. Você pode removê-los em “Verificação”.",
+      summary_one: "O Urahn não mostra um dado do arquivo",
+      summary_other: "O Urahn não mostra {{count}} dados do arquivo",
+    },
     format: "GEDCOM {{version}} · {{encoding}}",
     missingMedia_one:
       "Uma mídia está registrada sem o arquivo dela. Você pode adicioná-lo depois em Mídias.",
     missingMedia_other:
       "{{count}} mídias estão registradas sem os arquivos delas. Você pode adicioná-los depois em Mídias.",
-    preserved_one: "{{count}} tag desconhecida mantida sem alteração",
-    preserved_other: "{{count}} tags desconhecidas mantidas sem alteração",
     surnamePrefixes: {
       hint_one:
         "Em um nome, “von”, “zu” ou “van der” agora é uma partícula: “von Siemens” é ordenado pelo S.",

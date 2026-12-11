@@ -1,12 +1,14 @@
-import { birthOf, deathOf } from "@urahn/core";
+import { birthOf, deathOf, placeLabel, primaryName } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 
-import { yearOfEvent } from "../../lib/event-year";
+import { isExactEvent, yearOfEvent } from "../../lib/event-year";
 import { groupsOf, OTHER } from "./colours";
 import type { LegendEntry } from "./colours";
+import type { Measure } from "./metrics";
 import { ancestorsOf, familyOf, namesOf } from "./rings";
-import type { Family, Names } from "./rings";
-import { stemFinder } from "./sun";
+import type { Descent, Family, Names } from "./rings";
+import { centuryOf, lineageFinder, stemFinder } from "./sun";
+import type { SunColouring, SunWords } from "./sun";
 
 /**
  * Lives on a time axis: every person a bar from birth to death, one row
@@ -21,7 +23,6 @@ const YEAR = 2;
 export const ROW = 3.6;
 export const BAR = 2.8;
 export const TIMELINE_FONT = 2.2;
-const LETTER = 0.52;
 const PAD = 0.8;
 const GAP = 1.5;
 /** Room above and below the rows for the years. */
@@ -35,8 +36,8 @@ const GENERATION = 30;
 const GUESSED_LIFE = 65;
 const OLDEST = 100;
 const GUESS_ROUNDS = 6;
-/** Parent and child further apart than this are not joined by a line. */
-const LINK_ROWS = 6;
+/** A family takes new rows under its own up to this far, then right under the parent. */
+const FAMILY_ROWS = 6;
 
 /** Times every family lived through: shown where the poster reaches them. */
 const ERAS = [
@@ -56,10 +57,11 @@ export interface TimelineBar {
   row: number;
   x0: number;
   x1: number;
-  /** The birth was guessed from relatives. */
-  guessedStart: boolean;
-  /** No death is known: the bar fades out (or runs to today). */
-  openEnd: boolean;
+  /** The birth is guessed or only roughly known: the bar fades in. */
+  fadeIn: boolean;
+  /** The death is guessed or only roughly known: the bar fades out. A life
+   * that may still go on runs solid to today. */
+  fadeOut: boolean;
   text: string;
   group: number;
   married: boolean;
@@ -97,8 +99,10 @@ export interface TimelineLayout {
   legend: LegendEntry[];
 }
 
-export interface TimelineWords {
+export interface TimelineWords extends Pick<SunWords, "century" | "unknown"> {
   unnamed: string;
+  /** How wide a text is in the poster's font, in font heights. */
+  width: Measure;
   /** Legend for a stem, a grandparent's side or a child's branch. */
   stem: (name: string) => string;
   side: (name: string) => string;
@@ -140,8 +144,8 @@ interface Life {
   id: string;
   born: number;
   end: number;
-  guessedStart: boolean;
-  openEnd: boolean;
+  fadeIn: boolean;
+  fadeOut: boolean;
 }
 
 const shifted = (year: number | undefined, by: number) =>
@@ -174,14 +178,23 @@ const livesOf = (
 ): Life[] => {
   const known = new Map<string, number>();
   const died = new Map<string, number>();
+  const exact = new Set<string>();
   for (const id of ids) {
-    const born = yearOfEvent(birthOf(snapshot, id));
-    const death = yearOfEvent(deathOf(snapshot, id));
+    const birth = birthOf(snapshot, id);
+    const death = deathOf(snapshot, id);
+    const born = yearOfEvent(birth);
+    const end = yearOfEvent(death);
     if (born !== null) {
       known.set(id, born);
     }
-    if (death !== null) {
-      died.set(id, death);
+    if (end !== null) {
+      died.set(id, end);
+    }
+    if (isExactEvent(birth)) {
+      exact.add(`${id}:birth`);
+    }
+    if (isExactEvent(death)) {
+      exact.add(`${id}:death`);
     }
   }
   const guessed = new Map<string, number>();
@@ -205,13 +218,18 @@ const livesOf = (
       continue;
     }
     const death = died.get(id);
-    const end = death ?? (born + OLDEST > now ? now : born + GUESSED_LIFE);
+    // Someone with a death recorded, even without a year, is not living.
+    const living =
+      deathOf(snapshot, id) === undefined &&
+      death === undefined &&
+      born + OLDEST > now;
+    const end = death ?? (living ? now : born + GUESSED_LIFE);
     lives.push({
       born,
       end: Math.max(end, born + 1),
-      guessedStart: !known.has(id),
+      fadeIn: !exact.has(`${id}:birth`),
+      fadeOut: !(living || exact.has(`${id}:death`)),
       id,
-      openEnd: death === undefined,
     });
   }
   return lives.toSorted((a, b) => a.born - b.born);
@@ -256,35 +274,74 @@ const branchKeys = (family: Family, rootId: string): Map<string, string> => {
   return keys;
 };
 
-/** Colours and their legend: stems for everyone, sides or branches otherwise. */
-const colouring = (
+/** The key of a person's colour when everyone is shown, by the colouring. */
+const everyoneKey = (
+  snapshot: TreeSnapshot,
   family: Family,
-  part: TimelinePart,
-  rootId: string,
+  colouring: SunColouring,
+  names: Names
+): ((id: string) => string | null) => {
+  const founder = stemFinder(family);
+  if (colouring === "stem") {
+    // Stems go by their surname here: many small stems share one.
+    return (id) => names.surname(founder(id)) || null;
+  }
+  if (colouring === "origin") {
+    // Where the stem's founder was born, else who married them from
+    // outside the tree, as on the stems poster.
+    const born = (id: string) =>
+      placeLabel(snapshot, birthOf(snapshot, id)?.placeId, 1) || null;
+    const outside = (id: string) =>
+      !(family.father.has(id) || family.mother.has(id));
+    return (id) => {
+      const first = founder(id);
+      const partners = (family.partners.get(first) ?? []).filter(outside);
+      return (
+        [first, ...partners].map(born).find((place) => place !== null) ?? null
+      );
+    };
+  }
+  if (colouring === "lineage") {
+    return lineageFinder(snapshot, family);
+  }
+  if (colouring === "surname") {
+    return (id) => primaryName(snapshot, id)?.surname?.trim() || null;
+  }
+  return (id) => {
+    const year = yearOfEvent(birthOf(snapshot, id));
+    return year === null ? null : String(centuryOf(year));
+  };
+};
+
+/** The key of every person's colour, and how a key is named in the legend. */
+const keysOf = (
+  snapshot: TreeSnapshot,
+  family: Family,
+  { part, rootId, colouring }: TimelineColouring,
   ids: readonly string[],
   words: TimelineWords,
   names: Names
-): { groupOf: (id: string) => number; legend: LegendEntry[] } => {
+): { keyOf: Map<string, string | null>; labelOf: (key: string) => string } => {
   const keyOf = new Map<string, string | null>();
   if (part === "ancestors") {
     for (const [id, key] of sideKeys(family, rootId)) {
       keyOf.set(id, key);
     }
-  } else {
-    const founder = stemFinder(family);
-    const branches = branchKeys(family, rootId);
+    return { keyOf, labelOf: (key) => words.side(names.full(key)) };
+  }
+  const branches = branchKeys(family, rootId);
+  const own =
+    part === "descendants"
+      ? (id: string) => branches.get(id) ?? null
+      : everyoneKey(snapshot, family, colouring, names);
+  for (const id of ids) {
+    keyOf.set(id, own(id));
+  }
+  if (part === "descendants") {
+    // Who married in takes the branch of their partner.
     const inSet = new Set(ids);
-    // The stems of everyone go by their surname: many small stems share one.
-    const own = (id: string) =>
-      part === "descendants"
-        ? (branches.get(id) ?? null)
-        : names.surname(founder(id)) || null;
     const marriedIn = (id: string) =>
       id !== rootId && !(family.father.has(id) || family.mother.has(id));
-    for (const id of ids) {
-      keyOf.set(id, own(id));
-    }
-    // Who married in takes the colour of their partner.
     for (const id of ids) {
       if (marriedIn(id)) {
         const partner = (family.partners.get(id) ?? []).find(
@@ -293,23 +350,62 @@ const colouring = (
         keyOf.set(id, partner ? own(partner) : null);
       }
     }
+    return { keyOf, labelOf: (key) => words.branch(names.full(key)) };
   }
+  // When everyone is shown, who married in keeps the colour of where they
+  // come from, as on the stems poster: so one sees where two stems meet.
+  const labels: Record<SunColouring, (key: string) => string> = {
+    century: (key) => words.century(Number(key)),
+    lineage: (key) => key,
+    origin: (key) => key,
+    stem: (key) => words.stem(key),
+    surname: (key) => key,
+  };
+  return { keyOf, labelOf: labels[colouring] };
+};
+
+/** How everyone is coloured: what the colours stand for, whose line. */
+interface TimelineChoice {
+  colouring?: SunColouring;
+  descent?: Descent;
+}
+
+/** What decides the colours of a timeline. */
+interface TimelineColouring {
+  part: TimelinePart;
+  rootId: string;
+  colouring: SunColouring;
+}
+
+/** Colours and their legend: sides, branches, or stems and the like. */
+const colouring = (
+  snapshot: TreeSnapshot,
+  family: Family,
+  how: TimelineColouring,
+  ids: readonly string[],
+  words: TimelineWords,
+  names: Names
+): { groupOf: (id: string) => number; legend: LegendEntry[] } => {
+  const { keyOf, labelOf } = keysOf(snapshot, family, how, ids, words, names);
   const counts = new Map<string | null, number>();
   for (const id of ids) {
     const key = keyOf.get(id) ?? null;
     counts.set(key, (counts.get(key) ?? 0) + 1);
   }
-  const groups = groupsOf(counts);
-  const labelOf: Record<TimelinePart, (key: string) => string> = {
-    ancestors: (key) => words.side(names.full(key)),
-    descendants: (key) => words.branch(names.full(key)),
-    everyone: (key) => words.stem(key),
-  };
-  const legend = [...groups.entries()].map(([key, group]) => ({
+  const byCentury =
+    how.part === "everyone" && how.colouring === "century"
+      ? (a: string, b: string) => Number(a) - Number(b)
+      : undefined;
+  const groups = groupsOf(counts, byCentury);
+  const legend: LegendEntry[] = [...groups.entries()].map(([key, group]) => ({
     group,
-    label: labelOf[part](key),
+    label: labelOf(key),
     persons: counts.get(key) ?? 0,
   }));
+  const unknown = counts.get(null) ?? 0;
+  if (unknown > 0 && how.part === "everyone") {
+    legend.push({ group: OTHER, label: words.unknown, persons: unknown });
+  }
   return {
     groupOf: (id) => {
       const key = keyOf.get(id) ?? null;
@@ -326,80 +422,159 @@ interface Rows {
   ends: number[];
 }
 
+/** A child or partner takes a free row at most this far from its own. */
+const NEAR_ROWS = 15;
+
+/** One row of the timeline; rows are inserted between others as lives need them. */
+interface Lane {
+  end: number;
+}
+
 /**
- * Puts every life, oldest first, in the free row nearest to where it
- * belongs: just under a parent, next to a partner, else near the last of
- * its colour. A partner who married in follows right away.
+ * Puts every life, oldest first, in a free row near where it belongs: just
+ * under the parent whose line it carries on, next to a partner, else near
+ * the last of its colour. Where no row is free close by, a new one is put
+ * in under the family, so a child never stands far from its parent.
  */
 const placeRows = (
   lives: readonly Life[],
   family: Family,
   draw: (life: Life, row: number) => TimelineBar
 ): Rows => {
-  const rowOf = new Map<string, number>();
-  const ends: number[] = [];
-  const bars: TimelineBar[] = [];
-  const groupRows = new Map<number, number>();
+  const lanes: Lane[] = [];
+  const laneOf = new Map<string, Lane>();
+  /** The lowest row a family has taken so far, to put the next one under. */
+  const lastOf = new Map<Lane, Lane>();
+  const groupLanes = new Map<number, Lane>();
+  const sketches: TimelineBar[] = [];
   const byId = new Map(lives.map((life) => [life.id, life]));
   const marriedIn = (id: string) =>
     !(family.father.has(id) || family.mother.has(id));
-  const target = (id: string, group: number): number => {
-    const parent = family.father.get(id) ?? family.mother.get(id);
-    const parentRow = parent === undefined ? undefined : rowOf.get(parent);
-    if (parentRow !== undefined) {
-      return parentRow + 0.4;
+  const kin = (id: string): Lane | undefined => {
+    const parent =
+      family.line.get(id) ?? family.father.get(id) ?? family.mother.get(id);
+    const parentLane = parent === undefined ? undefined : laneOf.get(parent);
+    if (parentLane) {
+      return parentLane;
     }
     for (const partner of family.partners.get(id) ?? []) {
-      const row = rowOf.get(partner);
-      if (row !== undefined) {
-        return row + 0.6;
+      const lane = laneOf.get(partner);
+      if (lane) {
+        return lane;
       }
     }
-    return groupRows.get(group) ?? 0;
+    return undefined;
+  };
+  /** Where a new row goes: under the family, unless it has grown too far. */
+  const below = (near: Lane | undefined): number => {
+    if (!near) {
+      return lanes.length;
+    }
+    const top = lanes.indexOf(near);
+    const last = lanes.indexOf(lastOf.get(near) ?? near);
+    return (last - top < FAMILY_ROWS ? last : top) + 1;
+  };
+  /** The free row nearest `wanted`, less than `limit` away; the upper one on a tie. */
+  const freeNear = (
+    wanted: number,
+    limit: number,
+    x0: number
+  ): Lane | undefined => {
+    const free = (index: number) => {
+      const lane = lanes[index];
+      return lane && lane.end + GAP <= x0 ? lane : undefined;
+    };
+    const first = Math.ceil(wanted);
+    for (let step = 0; ; step += 1) {
+      const up = first - 1 - step;
+      const down = first + step;
+      if (Math.min(wanted - up, down - wanted) >= limit) {
+        return undefined;
+      }
+      if (up < 0 && down >= lanes.length) {
+        return undefined;
+      }
+      const found =
+        (wanted - up < limit ? free(up) : undefined) ??
+        (down - wanted < limit ? free(down) : undefined);
+      if (found) {
+        return found;
+      }
+    }
   };
   const put = (life: Life): void => {
     const sketch = draw(life, 0);
-    const wanted = target(life.id, sketch.group);
-    let row = ends.length;
-    let best = Math.abs(row - wanted);
-    for (let index = 0; index < ends.length; index += 1) {
-      const distance = Math.abs(index - wanted);
-      if (distance < best && (ends[index] ?? 0) + GAP <= sketch.x0) {
-        best = distance;
-        row = index;
+    const near = kin(life.id);
+    const home = near ?? groupLanes.get(sketch.group);
+    const wanted = home ? lanes.indexOf(home) + 0.5 : lanes.length;
+    let lane = freeNear(
+      wanted,
+      near ? NEAR_ROWS + 0.5 : Number.POSITIVE_INFINITY,
+      sketch.x0
+    );
+    if (!lane) {
+      lane = { end: Number.NEGATIVE_INFINITY };
+      lanes.splice(below(near), 0, lane);
+    }
+    if (near) {
+      const last = lastOf.get(near) ?? near;
+      if (lanes.indexOf(lane) > lanes.indexOf(last)) {
+        lastOf.set(near, lane);
       }
     }
-    ends[row] = sketch.reach;
-    rowOf.set(life.id, row);
-    groupRows.set(sketch.group, row);
-    bars.push({ ...sketch, row });
+    lane.end = sketch.reach;
+    laneOf.set(life.id, lane);
+    groupLanes.set(sketch.group, lane);
+    sketches.push(sketch);
   };
   for (const life of lives) {
-    if (rowOf.has(life.id)) {
+    if (laneOf.has(life.id)) {
       continue;
     }
     put(life);
     for (const partner of family.partners.get(life.id) ?? []) {
       const other = byId.get(partner);
-      if (other && !rowOf.has(partner) && marriedIn(partner)) {
+      if (other && !laneOf.has(partner) && marriedIn(partner)) {
         put(other);
       }
     }
   }
-  return { bars, ends, rowOf };
+  const rowOfLane = new Map(lanes.map((lane, index) => [lane, index]));
+  const rowOf = new Map<string, number>();
+  for (const [id, lane] of laneOf) {
+    rowOf.set(id, rowOfLane.get(lane) ?? 0);
+  }
+  return {
+    bars: sketches.map((sketch) => ({
+      ...sketch,
+      row: rowOf.get(sketch.personId) ?? 0,
+    })),
+    ends: lanes.map((lane) => lane.end),
+    rowOf,
+  };
 };
 
-/** Lines from a parent's row down to a child's, at the child's birth. */
+/** The other parent further away than this is not joined by a line. */
+const LINK_ROWS = 6;
+
+/**
+ * Lines from a parent's row down to a child's, at the child's birth: always
+ * from the parent whose line the child carries on, from the other one where
+ * it stands close by (a long line would only cross out the lives between).
+ */
 const linksOf = (rows: Rows, family: Family): TimelineLink[] => {
   const links: TimelineLink[] = [];
   for (const bar of rows.bars) {
+    const line = family.line.get(bar.personId);
     for (const parent of [
       family.father.get(bar.personId),
       family.mother.get(bar.personId),
     ]) {
       const row = parent === undefined ? undefined : rows.rowOf.get(parent);
-      // A line across many rows would only cross out the lives between.
-      if (row !== undefined && Math.abs(row - bar.row) <= LINK_ROWS) {
+      if (
+        row !== undefined &&
+        (parent === line || Math.abs(row - bar.row) <= LINK_ROWS)
+      ) {
         links.push({ from: row, to: bar.row, x: bar.x0 });
       }
     }
@@ -437,17 +612,19 @@ export const layoutTimeline = (
   rootId: string,
   part: TimelinePart,
   words: TimelineWords,
+  { colouring: how = "stem", descent = "father" }: TimelineChoice = {},
   now = new Date().getFullYear()
 ): TimelineLayout => {
-  const family = familyOf(snapshot);
+  // The choice of father or mother line is offered for everyone only.
+  const family = familyOf(snapshot, part === "everyone" ? descent : undefined);
   const names = namesOf(snapshot, words.unnamed);
   const ids = personsOf(snapshot, family, part, rootId);
   const lives = livesOf(snapshot, family, ids, now);
   const strong = ancestorsOf(family, rootId);
   const { groupOf, legend } = colouring(
+    snapshot,
     family,
-    part,
-    rootId,
+    { colouring: how, part, rootId },
     ids,
     words,
     names
@@ -459,15 +636,15 @@ export const layoutTimeline = (
     const x0 = xOf(life.born);
     return {
       group: groupOf(life.id),
-      guessedStart: life.guessedStart,
+      fadeIn: life.fadeIn,
+      fadeOut: life.fadeOut,
       married:
         life.id !== rootId &&
         !(family.father.has(life.id) || family.mother.has(life.id)),
-      openEnd: life.openEnd,
       personId: life.id,
       reach: Math.max(
         xOf(life.end),
-        x0 + PAD + text.length * LETTER * TIMELINE_FONT + PAD
+        x0 + PAD + words.width(text, strong.has(life.id)) * TIMELINE_FONT + PAD
       ),
       row,
       strong: strong.has(life.id),

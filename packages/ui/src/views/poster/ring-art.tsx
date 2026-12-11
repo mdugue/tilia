@@ -1,6 +1,7 @@
 import { hueOf, inkOn, mix } from "./colours";
 import type { Hues } from "./colours";
 import { personMark } from "./pick";
+import { YEARS_SIZE } from "./rings";
 import type { RingSegment } from "./rings";
 
 /** The colours of the paper a round chart is printed on. */
@@ -62,11 +63,16 @@ export const RingName = ({
   colours: PaperColours;
   faint?: boolean;
 }) => {
-  if (segment.text === null) {
+  if (segment.lines.length === 0) {
     return null;
   }
   const ink = inkOn(fillOf(segment, colours), colours.ink, colours.box);
   const x = segment.x.toFixed(2);
+  const y = segment.y.toFixed(2);
+  const rows = [
+    ...segment.lines.map((line) => ({ line, small: false })),
+    ...(segment.years ? [{ line: segment.years, small: true }] : []),
+  ];
   return (
     <text
       dominantBaseline="central"
@@ -74,23 +80,23 @@ export const RingName = ({
       fontSize={segment.fontSize}
       fontWeight={segment.strong ? 600 : 400}
       opacity={faint ? FAINT : undefined}
-      textAnchor={segment.anchor}
-      transform={`rotate(${segment.rotate.toFixed(1)} ${x} ${segment.y.toFixed(2)})`}
-      x={segment.x}
-      y={segment.y}
+      textAnchor="middle"
+      transform={`rotate(${segment.rotate.toFixed(1)} ${x} ${y})`}
     >
-      {segment.years ? (
-        <>
-          <tspan dy="-0.5em" x={x}>
-            {segment.text}
-          </tspan>
-          <tspan dy="1.25em" fillOpacity={0.75} fontSize="0.78em" x={x}>
-            {segment.years}
-          </tspan>
-        </>
-      ) : (
-        segment.text
-      )}
+      {rows.map((row, index) => (
+        <tspan
+          fillOpacity={row.small ? 0.75 : undefined}
+          fontSize={row.small ? `${YEARS_SIZE}em` : undefined}
+          key={`${index}:${row.line}`}
+          x={x}
+          y={(
+            segment.y +
+            (segment.offsets[index] ?? 0) * segment.fontSize
+          ).toFixed(2)}
+        >
+          {row.line}
+        </tspan>
+      ))}
     </text>
   );
 };

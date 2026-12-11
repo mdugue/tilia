@@ -12,6 +12,7 @@ import {
 } from "./art";
 import type { PosterStyle } from "./art";
 import type { PosterLayout } from "./layout";
+import type { Measure } from "./metrics";
 import { readabilityOf, readableShare } from "./paper";
 import type { PaperFit } from "./paper";
 
@@ -87,6 +88,7 @@ const Greeting = ({
   width,
   ink,
   muted,
+  measure,
 }: {
   greeting: string;
   line: string;
@@ -95,9 +97,15 @@ const Greeting = ({
   width: number;
   ink: string;
   muted: string;
+  measure: Measure;
 }) => {
   const room = width - 2 * CARD_MARGIN;
-  const { lines, fontSize } = titleLines(greeting, room, GREETING_SIZE);
+  const { lines, fontSize } = titleLines(
+    greeting,
+    room,
+    measure,
+    GREETING_SIZE
+  );
   const step = fontSize * TITLE_LINE_HEIGHT;
   const last = top + fontSize + (lines.length - 1) * step;
   return (
@@ -157,6 +165,7 @@ export const CardFront = ({
         greeting={greeting}
         ink={colours.ink}
         line={style.title}
+        measure={style.measure}
         muted={colours.muted}
         top={top}
         width={width}
@@ -167,6 +176,7 @@ export const CardFront = ({
           hues={style.hues}
           layout={layout}
           marked={style.marked}
+          measure={style.measure}
           theme={style.theme}
         />
       </g>

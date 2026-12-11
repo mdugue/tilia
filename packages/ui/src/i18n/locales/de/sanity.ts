@@ -1,5 +1,6 @@
 export default {
   actions: {
+    compare: "Vergleichen",
     ignore: "Ausblenden",
     openFamily: "Familie anzeigen",
     openMedia: "Medien anzeigen",
@@ -20,7 +21,7 @@ export default {
   },
   filter: {
     duplicates: "Mögliche Duplikate",
-    missingSources: "Fehlende Belege",
+    missingSources: "Nicht belegt",
     person: "Nach Person filtern",
     showIgnored: "Ausgeblendete zeigen ({{count}})",
   },
@@ -29,6 +30,42 @@ export default {
     noPerson: "Ohne Person",
     person: "Nach Person",
     severity: "Nach Wichtigkeit",
+  },
+  kept: {
+    detail:
+      "Urahn bewahrt sie im Projekt auf und schreibt sie beim Export wieder in die Datei. Brauchst du sie nicht, kannst du sie entfernen.",
+    keep: "Belassen",
+    remove: "Entfernen",
+    removeDescription_one:
+      "Die Angabe wird aus dem Projekt entfernt und beim Export nicht mehr geschrieben. Alles, was Urahn anzeigt, bleibt.",
+    removeDescription_other:
+      "Die {{count}} Angaben werden aus dem Projekt entfernt und beim Export nicht mehr geschrieben. Alles, was Urahn anzeigt, bleibt.",
+    removeTitle: "Angaben entfernen, die Urahn nicht anzeigt?",
+    removed: "Entfernt",
+    title_one: "Eine Angabe aus GEDCOM-Dateien zeigt Urahn nicht an",
+    title_other: "{{count}} Angaben aus GEDCOM-Dateien zeigt Urahn nicht an",
+  },
+  merge: {
+    action: "Zusammenführen",
+    description:
+      "Beide Einträge nebeneinander. Ist es derselbe Mensch, führe sie zu einem zusammen.",
+    different: "Verschiedene Personen",
+    done: "Zusammengeführt: {{name}}",
+    keep: "Behalten",
+    keepName: "{{name}} behalten",
+    keepQuestion: "Welcher Eintrag bleibt?",
+    parentAndChild:
+      "Die beiden sind als Elternteil und Kind verbunden. Deshalb lassen sie sich nicht zusammenführen.",
+    rows: {
+      born: "Geburt",
+      children: "Kinder",
+      died: "Tod",
+      parents: "Eltern",
+      partners: "Partner",
+    },
+    summary:
+      "Namen, Ereignisse, Familien, Belege, Notizen und Medien von {{other}} kommen zu {{keep}}. Danach gibt es nur noch einen Eintrag.",
+    title: "Dieselbe Person?",
   },
   noMatch: {
     hint: "Kein Hinweis passt zu den Filtern.",

@@ -1,5 +1,6 @@
 export default {
   actions: {
+    compare: "Comparer",
     ignore: "Masquer",
     openFamily: "Afficher la famille",
     openMedia: "Afficher les médias",
@@ -29,6 +30,42 @@ export default {
     noPerson: "Sans personne",
     person: "Par personne",
     severity: "Par importance",
+  },
+  kept: {
+    detail:
+      "Urahn les conserve dans le projet et les réécrit dans le fichier lors de l’export. Si vous n’en avez pas besoin, vous pouvez les supprimer.",
+    keep: "Laisser tel quel",
+    remove: "Supprimer",
+    removeDescription_one:
+      "La donnée est retirée du projet et n’est plus écrite lors de l’export. Tout ce qu’Urahn affiche reste.",
+    removeDescription_other:
+      "Les {{count}} données sont retirées du projet et ne sont plus écrites lors de l’export. Tout ce qu’Urahn affiche reste.",
+    removeTitle: "Supprimer les données qu’Urahn n’affiche pas\u00A0?",
+    removed: "Supprimé",
+    title_one: "Urahn n’affiche pas une donnée de fichiers GEDCOM",
+    title_other: "Urahn n’affiche pas {{count}} données de fichiers GEDCOM",
+  },
+  merge: {
+    action: "Fusionner",
+    description:
+      "Les deux fiches côte à côte. S’il s’agit de la même personne, fusionnez-les en une seule.",
+    different: "Personnes différentes",
+    done: "Fusionné : {{name}}",
+    keep: "Conserver",
+    keepName: "Conserver {{name}}",
+    keepQuestion: "Quelle fiche est conservée ?",
+    parentAndChild:
+      "Ces deux personnes sont liées comme parent et enfant ; elles ne peuvent donc pas être fusionnées.",
+    rows: {
+      born: "Naissance",
+      children: "Enfants",
+      died: "Décès",
+      parents: "Parents",
+      partners: "Conjoints",
+    },
+    summary:
+      "Les noms, événements, familles, citations, notes et médias de {{other}} passent à {{keep}}. Il ne reste ensuite qu’une seule fiche.",
+    title: "La même personne ?",
   },
   noMatch: {
     hint: "Aucune remarque ne correspond aux filtres.",

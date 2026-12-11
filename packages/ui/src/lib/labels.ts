@@ -4,7 +4,7 @@ import {
   fromCanonical,
   placeLabel,
 } from "@urahn/core";
-import type { LifeEvent, NameStyle } from "@urahn/core";
+import type { LifeEvent, NameStyle, TreeSnapshot } from "@urahn/core";
 import { useMemo } from "react";
 
 import { useLocale, useTranslation } from "../i18n";
@@ -18,6 +18,21 @@ export const formatDateValue = (
   style: "long" | "short" = "long"
 ): string => (value ? formatDate(fromCanonical(value), locale, { style }) : "");
 
+/** "12.3.1743, Lindenau": when and where an event happened, "" for neither. */
+export const whenAndWhere = (
+  snapshot: TreeSnapshot,
+  event: Pick<LifeEvent, "dateValue" | "placeId"> | undefined,
+  locale: Locale
+): string =>
+  event
+    ? [
+        formatDateValue(event.dateValue, locale, "short"),
+        placeLabel(snapshot, event.placeId, 2),
+      ]
+        .filter(Boolean)
+        .join(", ")
+    : "";
+
 /** Event title: the type label, or the custom label when set. */
 export const eventTitle = (
   event: Pick<LifeEvent, "type" | "customLabel">,
@@ -26,6 +41,32 @@ export const eventTitle = (
   event.type === "custom" && event.customLabel
     ? event.customLabel
     : translate(`domain:eventType.${event.type}`);
+
+/** How many persons of a tree carry each name, worked out once a tree. */
+const nameCounts = new WeakMap<TreeSnapshot, Map<string, number>>();
+
+/**
+ * Whether another person of the tree has the same name, so that the name
+ * alone does not say who is meant (D-102): there the dates follow it.
+ */
+export const nameIsShared = (
+  snapshot: TreeSnapshot,
+  personId: string
+): boolean => {
+  let counts = nameCounts.get(snapshot);
+  if (!counts) {
+    counts = new Map();
+    for (const id of snapshot.persons.keys()) {
+      const name = displayName(snapshot, id);
+      if (name) {
+        counts.set(name, (counts.get(name) ?? 0) + 1);
+      }
+    }
+    nameCounts.set(snapshot, counts);
+  }
+  const name = displayName(snapshot, personId);
+  return name ? (counts.get(name) ?? 0) > 1 : false;
+};
 
 /**
  * Display helpers bound to the current snapshot and language. Use these

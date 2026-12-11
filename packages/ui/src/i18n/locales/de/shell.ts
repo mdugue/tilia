@@ -55,7 +55,7 @@ export default {
     coverage: "Vollständigkeit",
     withBirthDate: "Geburtsdatum bekannt",
     withParents: "Eltern eingetragen",
-    withSources: "Mit Beleg",
+    withSources: "Belegt",
     withPortrait: "Mit Porträt",
     implexValue_one: "{{count}} Vorfahre, bis zu {{times}}-mal",
     implexValue_other: "{{count}} Vorfahren, bis zu {{times}}-mal",

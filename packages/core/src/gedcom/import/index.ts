@@ -20,7 +20,7 @@ import {
 } from "../../schema";
 import { META_KEYS } from "../../store/store";
 import type { TreeStore } from "../../store/store";
-import type { Tx } from "../../store/tx";
+import type { PatchValues, RowStamps, Tx } from "../../store/tx";
 import { canonicaliseTags } from "../shared/extensions.ts";
 import {
   EXTRA_RECORDS_META_KEY,
@@ -36,7 +36,12 @@ import type {
   GedcomVersion,
 } from "../syntax/index.ts";
 import { createContext, keepRecord, newId, warn } from "./context.ts";
-import type { ImportContext } from "./context.ts";
+import type {
+  ImportContext,
+  ImportRows,
+  ResolvedMedia,
+  Row,
+} from "./context.ts";
 import { finishFamilies, mapFamily } from "./families.ts";
 import { homePersonOf, readHeader } from "./header.ts";
 import { storeMediaFiles } from "./media-files.ts";
@@ -78,7 +83,7 @@ export interface GedcomImportReport {
   splitSurnameIds: string[];
   /** Syntax warnings and mapping warnings. */
   warnings: { line?: number; message: string }[];
-  /** Tag -> number of structures kept only in `extensions`. */
+  /** Tag -> number of structures kept as written but not read (each counted once, with what is under it). */
   preservedTags: Record<string, number>;
   /** `HEAD._HOME` / `_ROOT` if present, else the first INDI. */
   homePersonId: string | null;
@@ -170,9 +175,10 @@ const keepOtherRecords = (
   records: readonly GedcomNode[]
 ): void => {
   for (const record of records) {
-    if (!isMappedElsewhere(ctx, record)) {
-      keepRecord(ctx, record);
+    if (isMappedElsewhere(ctx, record)) {
+      continue;
     }
+    keepRecord(ctx, record);
   }
 };
 
@@ -229,7 +235,7 @@ const readExistingMeta = async (store: TreeStore): Promise<ExistingMeta> => {
 
 const writeMeta = (
   tx: Tx,
-  ctx: ImportContext,
+  ctx: GedcomReading,
   existing: ExistingMeta
 ): void => {
   // The time the records without a change date of their own are stamped with.
@@ -251,42 +257,67 @@ const writeMeta = (
   }
 };
 
+/** Rows for the items whose file did not come along: they are new. */
+const missingMediaRows = (ctx: ImportContext): Row<typeof mediaItems>[] =>
+  [...ctx.missingMedia].map(([path, { mediaId }]) => ({
+    byteSize: 0,
+    fileExtension: extensionOf(path),
+    mimeType: mimeTypeOf(path),
+    sha256: MISSING_FILE,
+    ...ctx.mediaUpdates.get(mediaId),
+    id: mediaId,
+  }));
+
+/**
+ * What a file holds, mapped to rows with new ids, before anything is
+ * written: `importGedcom` writes it as it is, merging a file into an open
+ * tree (`tree-merge`) pairs it with what is there first.
+ */
+export interface GedcomReading {
+  rows: ImportRows;
+  /** Items whose file did not come along, as new rows. */
+  media: Row<typeof mediaItems>[];
+  /** What the file says about items whose file was stored. */
+  mediaUpdates: ReadonlyMap<string, PatchValues<typeof mediaItems>>;
+  /** `CHAN` / `CREA` of the records, by row id. */
+  stamps: ReadonlyMap<string, RowStamps>;
+  header: GedcomNode | null;
+  extraRecords: GedcomNode[];
+  homePersonId: string | null;
+  report: GedcomImportReport;
+}
+
+/** Rows to add, as a file reading or a merge plan holds them. */
+export interface RowsToWrite {
+  rows: ImportRows;
+  media: readonly Row<typeof mediaItems>[];
+  mediaUpdates: ReadonlyMap<string, PatchValues<typeof mediaItems>>;
+  /** `CHAN` / `CREA` of the records, by row id. */
+  stamps?: ReadonlyMap<string, RowStamps>;
+}
+
 /** One atomic batch; parents before the rows that reference them. */
-const writeRows = (tx: Tx, ctx: ImportContext): void => {
-  const { rows } = ctx;
-  // An item without a file is new: what describes it goes into its row.
-  const missing = new Set<string>();
-  tx.insertMany(
-    mediaItems,
-    [...ctx.missingMedia].map(([path, { mediaId }]) => {
-      missing.add(mediaId);
-      return {
-        byteSize: 0,
-        fileExtension: extensionOf(path),
-        mimeType: mimeTypeOf(path),
-        sha256: MISSING_FILE,
-        ...ctx.mediaUpdates.get(mediaId),
-        id: mediaId,
-      };
-    })
-  );
-  for (const [mediaId, patch] of ctx.mediaUpdates) {
+export const writeRows = (tx: Tx, reading: RowsToWrite): void => {
+  const { rows } = reading;
+  const missing = new Set(reading.media.map((item) => item.id));
+  tx.insertMany(mediaItems, reading.media);
+  for (const [mediaId, patch] of reading.mediaUpdates) {
     if (!missing.has(mediaId)) {
       tx.update(mediaItems, mediaId, patch);
     }
   }
-  tx.insertMany(persons, rows.persons, ctx.stamps);
+  tx.insertMany(persons, rows.persons, reading.stamps);
   tx.insertMany(personNames, rows.names);
-  tx.insertMany(families, rows.families, ctx.stamps);
+  tx.insertMany(families, rows.families, reading.stamps);
   tx.insertMany(familyPartners, rows.partners);
   tx.insertMany(familyChildren, rows.children);
-  tx.insertMany(places, rows.places, ctx.stamps);
+  tx.insertMany(places, rows.places, reading.stamps);
   tx.insertMany(placeNames, rows.placeNames);
   tx.insertMany(events, rows.events);
   tx.insertMany(eventParticipants, rows.participants);
   tx.insertMany(personAssociations, rows.associations);
-  tx.insertMany(repositories, rows.repositories, ctx.stamps);
-  tx.insertMany(sources, rows.sources, ctx.stamps);
+  tx.insertMany(repositories, rows.repositories, reading.stamps);
+  tx.insertMany(sources, rows.sources, reading.stamps);
   tx.insertMany(citations, rows.citations);
   tx.insertMany(citationLinks, rows.citationLinks);
   tx.insertMany(researchNotes, rows.notes);
@@ -313,13 +344,47 @@ const buildReport = (
   homePersonId: ctx.homePersonId,
   missingMediaFiles: ctx.missingMedia.size,
   preservedTags: Object.fromEntries(
-    [...ctx.preserved].toSorted(([left], [right]) => left.localeCompare(right))
+    Object.entries(ctx.preserved).toSorted(([left], [right]) =>
+      left.localeCompare(right)
+    )
   ),
   rawVersion: document.rawVersion,
   splitSurnameIds: ctx.splitNameIds,
   version: document.version,
   warnings: ctx.warnings,
 });
+
+/**
+ * Reads a GEDCOM 5.5.1 or 7.0 file into rows. With `services` the files of
+ * a GEDZIP are stored in the media store (they are committed on their own);
+ * without, every item is read as one whose file did not come along.
+ */
+export const readGedcom = async (
+  services: ImportServices | null,
+  bytes: Uint8Array,
+  options: GedcomImportOptions = {}
+): Promise<GedcomReading> => {
+  const document = parseGedcom(bytes);
+  canonicaliseTags(document.records);
+  const mediaByPath = services
+    ? await storeMediaFiles(services, document.records, options.mediaFiles)
+    : new Map<string, ResolvedMedia>();
+  const ctx = createContext(document, mediaByPath, options);
+  mapDocument(ctx, document);
+  const mediaIds = new Set(
+    [...mediaByPath.values()].map((item) => item.mediaId)
+  );
+  return {
+    extraRecords: ctx.extraRecords,
+    header: ctx.header,
+    homePersonId: ctx.homePersonId,
+    media: missingMediaRows(ctx),
+    mediaUpdates: ctx.mediaUpdates,
+    report: buildReport(ctx, document, mediaIds.size),
+    rows: ctx.rows,
+    stamps: ctx.stamps,
+  };
+};
 
 /**
  * Imports a GEDCOM 5.5.1 or 7.0 file into the tree, appending to what is
@@ -332,26 +397,15 @@ export const importGedcom = async (
   options: GedcomImportOptions = {}
 ): Promise<GedcomImportReport> => {
   const { store } = services;
-  const document = parseGedcom(bytes);
-  canonicaliseTags(document.records);
-  const mediaByPath = await storeMediaFiles(
-    services,
-    document.records,
-    options.mediaFiles
-  );
+  const reading = await readGedcom(services, bytes, options);
   const existing = await readExistingMeta(store);
-  const ctx = createContext(document, mediaByPath, options);
-  mapDocument(ctx, document);
   await store.write(
     (tx) => {
-      writeRows(tx, ctx);
-      writeMeta(tx, ctx, existing);
+      writeRows(tx, reading);
+      writeMeta(tx, reading, existing);
     },
     { log: false, reindex: false }
   );
   await store.rebuildSearchIndex();
-  const mediaIds = new Set(
-    [...mediaByPath.values()].map((item) => item.mediaId)
-  );
-  return buildReport(ctx, document, mediaIds.size);
+  return reading.report;
 };

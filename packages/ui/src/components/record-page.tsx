@@ -332,7 +332,7 @@ export const RecordPage = ({
               className={
                 layout === "side"
                   ? "urahn-scroll urahn-page xl:min-h-0"
-                  : "mx-auto w-full max-w-5xl"
+                  : "mx-auto w-full max-w-7xl"
               }
               ref={columnRef}
             >
@@ -430,13 +430,13 @@ export const RecordSection = ({
     <RecordBlock>
       <section
         aria-labelledby={id}
-        className="grid gap-x-8 gap-y-3 py-6 @3xl:grid-cols-[9.5rem_minmax(0,1fr)]"
+        className="grid gap-x-8 gap-y-3 py-6 @3xl:grid-cols-[11rem_minmax(0,1fr)]"
         data-foreign={foreign ? "" : undefined}
         data-slot="record-section"
       >
         <div className="flex min-w-0 flex-col gap-0.5 self-start @3xl:sticky @3xl:top-5">
           <div className="flex items-center">
-            <h2 className="font-display text-lg leading-7 font-semibold tracking-tight">
+            <h2 className="font-display text-lg leading-[var(--section-title-line,1.75rem)] font-semibold tracking-tight">
               <span id={id}>{title}</span>
               {count === undefined ? null : (
                 <>

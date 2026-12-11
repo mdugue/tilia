@@ -22,6 +22,7 @@ import { previewFeatureKey } from "./storage-keys";
  */
 export const PREVIEW_FEATURES = [
   "gestalten",
+  "zusammenfuehren",
 ] as const satisfies readonly string[];
 
 export type PreviewFeature = (typeof PREVIEW_FEATURES)[number];

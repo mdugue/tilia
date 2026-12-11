@@ -238,6 +238,7 @@ export const checkFamily = (context: SanityContext, familyId: string): void => {
 interface DatedChild {
   childId: string;
   birth: Span;
+  familyId: string;
 }
 
 /** Biological children with a real (non-substituted) birth, oldest first. */
@@ -249,7 +250,11 @@ const datedChildren = (
   for (const link of childrenOf(context.snapshot, motherId)) {
     const { birth } = context.factsOf(link.childId);
     if (link.relation === "biological" && birth && !birth.proxy) {
-      result.set(link.childId, { birth, childId: link.childId });
+      result.set(link.childId, {
+        birth,
+        childId: link.childId,
+        familyId: link.familyId,
+      });
     }
   }
   return [...result.values()].toSorted(
@@ -277,11 +282,14 @@ export const checkBirthSpacing = (
     const shortest = later.birth.min - earlier.birth.max;
     const longest = later.birth.max - earlier.birth.min;
     if (shortest > TWIN_WINDOW_DAYS && longest < MIN_BIRTH_SPACING_DAYS) {
+      // Children of one union are seen together on its family page.
+      const sameFamily = later.familyId === earlier.familyId;
       report(
         context,
         "sibling_too_close",
         [later.childId, earlier.childId, motherId],
-        { days: longest }
+        { days: longest },
+        sameFamily ? { familyId: later.familyId } : {}
       );
     }
   }

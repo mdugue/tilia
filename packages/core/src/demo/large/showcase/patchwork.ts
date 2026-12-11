@@ -113,7 +113,7 @@ export const patchwork: ShowcaseModule = {
       }
     ),
     family("pwPartner", "oliverBr", "katrinHo", null, ["finnHo"], {
-      type: "partnership",
+      type: "unmarried",
     }),
     family(
       "pwBlended",

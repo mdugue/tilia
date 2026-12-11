@@ -1,7 +1,10 @@
 import { dateToColumns, fromGedcom } from "../../dates";
+import { CITATION_SOURCE_KINDS, INFORMANT_KINDS } from "../../schema";
 import type {
+  CitationSourceKind,
   citations,
   GedcomExtensionNode,
+  InformantKind,
   repositories,
   sources,
 } from "../../schema";
@@ -19,6 +22,8 @@ import {
   orNull,
   preserve,
   preserveShell,
+  readAndKept,
+  shellNode,
   stampField,
   uidField,
   warn,
@@ -55,6 +60,11 @@ const textField =
     field.children.length === 0 &&
     set(state.row, field.value);
 
+const WORD_SEPARATOR = /[\s,]+/u;
+
+const wordsOf = (text: string): string[] =>
+  text.split(WORD_SEPARATOR).filter(Boolean);
+
 /** Address as one string; the structured parts stay as a shell. */
 export const readAddress = (
   ctx: ImportContext,
@@ -63,10 +73,22 @@ export const readAddress = (
   const parts = addr.children
     .map((child) => child.value)
     .filter((value) => value !== undefined);
-  return {
-    address: addr.value ?? (parts.join(ADDRESS_SEPARATOR) || null),
-    extensions: preserveShell(ctx, addr, addr.children),
-  };
+  const address = addr.value ?? (parts.join(ADDRESS_SEPARATOR) || null);
+  // The parts stay as written so export gives them back; those the address
+  // text already shows word for word (a city, a postal code) are read.
+  const shown = new Set(wordsOf(address ?? ""));
+  readAndKept(
+    ctx,
+    addr.children.filter((child) => {
+      const words = wordsOf(child.value ?? "");
+      return (
+        child.children.length === 0 &&
+        words.length > 0 &&
+        words.every((word) => shown.has(word))
+      );
+    })
+  );
+  return { address, extensions: preserveShell(ctx, addr, addr.children) };
 };
 
 const noteField =
@@ -176,11 +198,9 @@ const readShelfMark: Handler<RecordState<SourceRow>> = (ctx, state, repo) => {
     ...preserveShell(ctx, caln, caln.children),
   ];
   if (inner.length > 0) {
-    state.extensions.push({
-      children: inner,
-      pointer: VOID_POINTER,
-      tag: "REPO",
-    });
+    state.extensions.push(
+      shellNode({ pointer: VOID_POINTER, tag: "REPO" }, inner)
+    );
   }
   return true;
 };
@@ -207,11 +227,7 @@ const readRepository: Handler<RecordState<SourceRow>> = (ctx, state, repo) => {
     inner.push(...preserve(ctx, [caln]));
   }
   if (inner.length > 0 && repo.pointer !== undefined) {
-    state.extensions.push({
-      children: inner,
-      pointer: repo.pointer,
-      tag: "REPO",
-    });
+    state.extensions.push(shellNode(repo, inner));
   }
   return true;
 };
@@ -339,6 +355,16 @@ const readQuality: Handler<CitationState> = (_ctx, state, quay) => {
   return true;
 };
 
+const readSourceKind: Handler<CitationState> = (_ctx, state, kind) => {
+  const value = kind.value?.trim().toLowerCase();
+  const known = CITATION_SOURCE_KINDS.find((entry) => entry === value);
+  if (!known || state.row.sourceKind || kind.children.length > 0) {
+    return false;
+  }
+  state.row.sourceKind = known satisfies CitationSourceKind;
+  return true;
+};
+
 const CITATION_HANDLERS: Handlers<CitationState> = new Map([
   ["PAGE", textField<CitationRow>((row, value) => setOnce(row, "page", value))],
   [
@@ -351,6 +377,7 @@ const CITATION_HANDLERS: Handlers<CitationState> = new Map([
   ],
   ["TEXT", readTranscription],
   ["QUAY", readQuality],
+  ["_KIND", readSourceKind],
   ["_URL", textField<CitationRow>((row, value) => setOnce(row, "url", value))],
   ["NOTE", noteField<CitationRow>()],
   ["SNOTE", (ctx, state, note) => attachNote(ctx, state.target, note)],
@@ -391,9 +418,58 @@ const sourceOfCitation = (
   return sourceId;
 };
 
+/** Urahn's `_INFO`: the node read and who knew what this use says. */
+const informantOf = (
+  citation: GedcomNode
+): { node: GedcomNode; informant: InformantKind } | undefined => {
+  const node = findChild(citation, "_INFO");
+  const value = node?.value?.trim().toLowerCase();
+  const informant =
+    node?.children.length === 0
+      ? INFORMANT_KINDS.find((entry) => entry === value)
+      : undefined;
+  return node && informant ? { informant, node } : undefined;
+};
+
+/** Whether the citation carries a `_KIND` that is read as its source kind. */
+const hasSourceKind = (citation: GedcomNode): boolean => {
+  const node = findChild(citation, "_KIND");
+  const value = node?.value?.trim().toLowerCase();
+  return (
+    node?.children.length === 0 &&
+    CITATION_SOURCE_KINDS.some((entry) => entry === value)
+  );
+};
+
+/** The QUAY of a citation when it is the only one and plain, else nothing. */
+const plainQuality = (citation: GedcomNode): number | null | undefined => {
+  const quays = citation.children.filter((child) => child.tag === "QUAY");
+  if (quays.length === 0) {
+    return null;
+  }
+  const [quay] = quays;
+  const quality = Number(quay?.value?.trim() || Number.NaN);
+  return quays.length === 1 &&
+    quay?.children.length === 0 &&
+    Number.isInteger(quality) &&
+    quality >= 0 &&
+    quality <= MAX_QUALITY
+    ? quality
+    : undefined;
+};
+
+const keyOf = (citation: GedcomNode): string =>
+  JSON.stringify(toExtension({ ...citation, tag: "SOUR" }));
+
 /**
  * Links a source citation to its owner. Citations with an identical
  * structure (same source, page, text, quality, ...) share one row.
+ *
+ * What belongs to one use of a citation is left out of that structure:
+ * the `_INFO` that was read, and where the use was answered (`_KIND` or
+ * `_INFO`), the QUAY Urahn worked out from the answers. Such a use joins
+ * the row of the same citation without QUAY; a use that keeps the file's
+ * QUAY gives it to a row that an answered use made without one.
  */
 export const attachCitation = (
   ctx: ImportContext,
@@ -404,15 +480,56 @@ export const attachCitation = (
   if (!sourceId) {
     return false;
   }
-  const key = JSON.stringify(toExtension(citation));
+  const info = informantOf(citation);
+  const withoutInfo = info
+    ? {
+        ...citation,
+        children: citation.children.filter((child) => child !== info.node),
+      }
+    : citation;
+  const base = {
+    ...withoutInfo,
+    children: withoutInfo.children.filter((child) => child.tag !== "QUAY"),
+  };
+  const baseKey = `base:${keyOf(base)}`;
+  const assessed = info !== undefined || hasSourceKind(citation);
+  const fileQuality = plainQuality(withoutInfo);
+  const key = assessed ? baseKey : keyOf(withoutInfo);
   let citationId = ctx.citationIds.get(key);
   if (!citationId) {
-    citationId = createCitation(ctx, sourceId, citation);
+    const joined = ctx.citationIds.get(baseKey);
+    const row =
+      joined === undefined
+        ? undefined
+        : ctx.rows.citations.find((entry) => entry.id === joined);
+    if (assessed && joined) {
+      citationId = joined;
+    } else if (
+      row &&
+      !assessed &&
+      ctx.citationIds.get(`answered:${baseKey}`) === row.id &&
+      (row.quality ?? null) === null &&
+      fileQuality !== undefined
+    ) {
+      citationId = row.id;
+      row.quality = fileQuality;
+    } else {
+      citationId = createCitation(ctx, sourceId, assessed ? base : withoutInfo);
+      if (!joined) {
+        ctx.citationIds.set(baseKey, citationId);
+      }
+      if (assessed) {
+        // Its QUAY was worked out from the answers: a use that kept the
+        // file's QUAY may still bring it.
+        ctx.citationIds.set(`answered:${baseKey}`, citationId);
+      }
+    }
     ctx.citationIds.set(key, citationId);
   }
   ctx.rows.citationLinks.push({
     citationId,
     id: newId(),
+    informant: info?.informant ?? null,
     targetId: target.id,
     targetKind: target.kind,
   });

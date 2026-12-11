@@ -596,7 +596,7 @@ export const de: SiteText = {
         title: "Daten, wie die Quellen sie nennen",
       },
       {
-        text: "Zu jedem Ereignis hältst du fest, woher du es weißt, zum Beispiel aus einem Kirchenbuch oder einer Urkunde vom Standesamt. Was noch keinen Beleg hat, findest du mit einem Klick.",
+        text: "Woher du etwas weißt, trägst du direkt an der Angabe ein: an den Eltern, an der Ehe, an jedem Ereignis, zum Beispiel mit Seite und Nummer im Kirchenbuch. Was noch nicht belegt ist, findest du mit einem Klick. Urahn ist nach dem Genealogical Proof Standard gebaut, Pflicht ist davon nichts.",
         title: "Quellen und Belege",
       },
       {
@@ -662,7 +662,7 @@ export const de: SiteText = {
             parts: [
               {
                 kind: "text",
-                text: "Aus dem Netz holt Urahn nur zweierlei: die Bilder der Landkarte, was sich in den Einstellungen abschalten lässt, und auf deinen Klick die Koordinaten eines Ortes. Dabei geht der Ortsname an den Suchdienst von OpenStreetMap, sonst nichts.",
+                text: "Aus dem Netz holt Urahn nur zweierlei: die Bilder der Landkarte, was sich in den Einstellungen abschalten lässt, und auf deinen Klick die Koordinaten eines Ortes. Dabei geht der Ortsname mit den Orten, in denen er liegt, an den Suchdienst von OpenStreetMap, sonst nichts. Die Links unter „Weitersuchen“ öffnen auf deinen Klick eine Seite bei genealogy.net, GEDBAS, FamilySearch, dem GOV, Matricula oder OpenStreetMap in deinem Browser.",
               },
               {
                 browser:
@@ -816,6 +816,24 @@ export const de: SiteText = {
             short:
               "Nein. Ein Programm auf deinem eigenen Gerät führt einen Stammbaum ohne Konto und ohne laufende Kosten.",
             title: "Brauche ich für einen Stammbaum ein Konto oder ein Abo?",
+          },
+          {
+            parts: [
+              {
+                kind: "text",
+                text: "Urahn ist nach dem Genealogical Proof Standard gebaut. Das ist der Maßstab, den das amerikanische Board for Certification of Genealogists für gründliche Familienforschung beschreibt. Er verlangt unter anderem, dass jede Angabe ihre Quelle nennt und dass Widersprüche zwischen Quellen bleiben, bis jemand sie begründet auflöst.",
+              },
+              {
+                kind: "text",
+                text: "In Urahn trägst du an der Angabe selbst die Stelle im Kirchenbuch oder in der Urkunde ein, aus der du sie hast. Der Filter „Nicht belegt“ in der Personenliste zeigt, wo noch etwas fehlt. Beim Export als GEDCOM-Datei gehen die Belege mit.",
+              },
+              {
+                kind: "note",
+                text: "Wer nur Namen und Daten eintragen will, braucht nichts davon. Urahn fragt nicht nach und warnt nicht.",
+              },
+            ],
+            short: "Ja, wenn du möchtest. Pflicht ist nichts davon.",
+            title: "Hilft Urahn, sauber zu belegen?",
           },
         ],
         title: "GEDCOM und andere Programme",
@@ -1282,7 +1300,7 @@ export const de: SiteText = {
             figure: {
               alt: "Die Belege einer Quelle in Urahn: Seite und Nummer, Datum, der abgeschriebene Eintrag und die Ereignisse, die er belegt.",
               caption:
-                "Einen abgeschriebenen Eintrag legst du in Urahn als Beleg an. Dort steht auch, welche Ereignisse er belegt.",
+                "Einen abgeschriebenen Eintrag legst du in Urahn als Fundstelle seiner Quelle an. Dort steht auch, was er belegt.",
               shot: "citations",
             },
             text: "Vor den Standesämtern haben die Pfarrer Taufen, Trauungen und Beerdigungen in Kirchenbücher eingetragen. Katholische Kirchenbücher vieler Bistümer in Deutschland und Österreich siehst du kostenlos bei Matricula. Evangelische stehen vor allem bei Archion, wo du einen Pass brauchst. 30 Tage kosten dort 19,90 € (Stand Dezember 2026).",
@@ -1403,7 +1421,7 @@ export const de: SiteText = {
         title: "Dateien, die dir gehören",
       },
       {
-        text: "Urahn arbeitet ohne Internet. Ins Netz geht es nur für die Landkarte, wenn du die Koordinaten eines Ortes nachschlägst, und für einen anonymen Fehlerbericht, falls etwas schiefgeht. Karte und Fehlerberichte lassen sich abschalten.",
+        text: "Urahn arbeitet ohne Internet. Ins Netz geht es nur für die Landkarte, wenn du die Koordinaten eines Ortes nachschlägst, wenn du einen Link unter „Weitersuchen“ anklickst, und für einen anonymen Fehlerbericht, falls etwas schiefgeht. Karte und Fehlerberichte lassen sich abschalten.",
         title: "Funktioniert offline",
       },
       {
@@ -1525,6 +1543,7 @@ export const de: SiteText = {
           "Die Web-App unter app.urahn.app wird wie diese Website von Vercel ausgeliefert. Deine Projekte liegen im Speicher deines Browsers auf deinem Gerät und werden nicht hochgeladen.",
           "Zeigt Urahn eine Landkarte, lädt es die Kartenbilder von OpenFreeMap (tiles.openfreemap.org). Dabei erfährt der Dienst deine IP-Adresse und den gezeigten Kartenausschnitt, aber nichts über deinen Stammbaum. In den Einstellungen von Urahn kannst du die Karten abschalten.",
           "Wenn du bei einem Ort auf „Koordinaten suchen“ klickst, schickt Urahn den Ortsnamen an Nominatim, den Suchdienst von OpenStreetMap (nominatim.openstreetmap.org). Der Dienst erfährt dabei deine IP-Adresse und den gesuchten Namen. Das geschieht nur auf deinen Klick, nie von selbst.",
+          "Auf dem Profil einer Person und auf der Seite eines Ortes stehen unter „Weitersuchen“ Links zu anderen Websites: zur Suche von genealogy.net, zu GEDBAS, FamilySearch, dem GOV und Matricula. Ein solcher Link enthält Nachname, Vorname, Geburtsjahr oder Geburtsort, damit die Suche dort schon ausgefüllt ist. Er öffnet sich erst auf deinen Klick in deinem Browser, und die Website erfährt, was in der Adresse steht, so als hättest du es selbst eingetippt. Welche Angaben ein Link mitnimmt, sagt das kleine Globus-Zeichen daneben, wenn du darauf zeigst. Personen, die als privat markiert sind, bekommen keine solchen Links.",
           "Die Desktop-App fragt nach dem Start bei GitHub (github.com) nach, ob es eine neue Version gibt, und lädt sie von dort, wenn du zustimmst. GitHub erfährt dabei deine IP-Adresse, aber nichts über deinen Stammbaum.",
         ],
         title: "Die App",

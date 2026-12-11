@@ -1,68 +1,70 @@
-import { formatName } from "@urahn/core";
+import type { TreeSnapshot } from "@urahn/core";
 import { useMemo } from "react";
 
-import { CitationList } from "../../components/panels/citation-list";
+import { MorphLink } from "../../components/morph";
 import { useTranslation } from "../../i18n";
-import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
-import { citedRecordsOf } from "./panel-counts";
+import { useClaimLabel } from "./claim-label";
+import { citationLinksOfPerson } from "./claims";
+import type { PersonClaim } from "./claims";
 
-/**
- * Evidence for a person: citations on the person itself, then those on
- * individual names and events, grouped by record.
- */
-interface SourcesSectionProps {
-  personId: string;
-  /** Show the citations without adding, editing or unlinking. */
-  readOnly?: boolean;
+interface SourceUse {
+  sourceId: string;
+  uses: { linkId: string; claim: PersonClaim; page: string | null }[];
 }
 
-export const SourcesSection = ({
-  personId,
-  readOnly = false,
-}: SourcesSectionProps) => {
+/** The sources a person's statements rest on, each with what it proves. */
+const sourcesOf = (snapshot: TreeSnapshot, personId: string): SourceUse[] => {
+  const bySource = new Map<string, SourceUse>();
+  for (const { claim, link } of citationLinksOfPerson(snapshot, personId)) {
+    const citation = snapshot.citations.get(link.citationId);
+    if (citation) {
+      const entry = bySource.get(citation.sourceId) ?? {
+        sourceId: citation.sourceId,
+        uses: [],
+      };
+      entry.uses.push({ claim, linkId: link.id, page: citation.page });
+      bySource.set(citation.sourceId, entry);
+    }
+  }
+  return [...bySource.values()];
+};
+
+/**
+ * The sources of a person at one glance (D-98): every source the profile's
+ * statements are cited from, with what each one proves there. It only
+ * reads; a citation is added and changed where its statement stands.
+ */
+export const SourcesSection = ({ personId }: { personId: string }) => {
   const { t } = useTranslation("persons");
   const snapshot = useSnapshot();
-  const labels = useLabels();
-  const cited = useMemo(
-    () => citedRecordsOf(snapshot, personId),
+  const claimLabel = useClaimLabel();
+  const sources = useMemo(
+    () => sourcesOf(snapshot, personId),
     [snapshot, personId]
   );
   return (
-    <div className="flex flex-col gap-4">
-      <CitationList
-        readOnly={readOnly}
-        target={{ id: personId, kind: "person" }}
-      />
-      {cited.nameIds.map((nameId) => (
-        <div className="flex flex-col gap-1.5" key={nameId}>
-          <h3 className="text-muted-foreground text-xs font-medium">
-            {t("sources.forName", {
-              name: formatName(snapshot.names.get(nameId)),
-            })}
-          </h3>
-          <CitationList
-            readOnly={readOnly}
-            target={{ id: nameId, kind: "name" }}
-          />
-        </div>
+    <ul className="m-0 flex list-none flex-col gap-3 p-0">
+      {sources.map(({ sourceId, uses }) => (
+        <li className="flex min-w-0 flex-col gap-0.5" key={sourceId}>
+          <MorphLink
+            className="text-primary min-w-0 truncate text-sm hover:underline"
+            id={sourceId}
+            section="sources"
+            slot={`overview:${sourceId}`}
+          >
+            {snapshot.sources.get(sourceId)?.title ??
+              t("evidence.unknownSource")}
+          </MorphLink>
+          <ul className="text-muted-foreground m-0 flex list-none flex-col p-0 text-xs">
+            {uses.map(({ linkId, claim, page }) => (
+              <li key={linkId}>
+                {[claimLabel(claim), page].filter(Boolean).join(", ")}
+              </li>
+            ))}
+          </ul>
+        </li>
       ))}
-      {cited.eventIds.map((eventId) => {
-        const event = snapshot.events.get(eventId);
-        return event ? (
-          <div className="flex flex-col gap-1.5" key={eventId}>
-            <h3 className="text-muted-foreground text-xs font-medium">
-              {[labels.event(event), labels.date(event.dateValue, "short")]
-                .filter(Boolean)
-                .join(" · ")}
-            </h3>
-            <CitationList
-              readOnly={readOnly}
-              target={{ id: eventId, kind: "event" }}
-            />
-          </div>
-        ) : null;
-      })}
-    </div>
+    </ul>
   );
 };

@@ -1,4 +1,5 @@
 import { Button } from "@ui-sdk/react/button";
+import { keptDetails } from "@urahn/core";
 import { CircleCheckIcon, FilterXIcon } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 
@@ -17,18 +18,22 @@ import {
 } from "../../components/filters/store";
 import { Page } from "../../components/page";
 import { useLocale, useTranslation } from "../../i18n";
+import { summarizeKept } from "../../lib/kept-structures";
 import { useLabels } from "../../lib/labels";
 import { useOpenProject, useSnapshot } from "../../state/app";
 import { SANITY_REGISTER, sanityFilterFields, sanityPresets } from "./filters";
 import { IssueList } from "./issue-list";
+import { KeptDetails } from "./kept-details";
 import {
   searchIssues,
   flattenGroups,
   groupIssues,
+  keptLeftAt,
   toSanityOptions,
   withoutIgnored,
 } from "./logic";
-import { toggleIssueIgnored, useSanityStore } from "./store";
+import { MergeDialog } from "./merge-dialog";
+import { setKeptLeft, toggleIssueIgnored, useSanityStore } from "./store";
 import { SanityToolbar } from "./toolbar";
 import { useSanityIssues } from "./use-issues";
 
@@ -84,18 +89,35 @@ export const SanityView = () => {
     () => flattenGroups(groupIssues(visible, groupMode, nameOf)),
     [visible, groupMode, nameOf]
   );
-  const ignoredCount = issues.filter((issue) => ignored.has(issue.id)).length;
+  const kept = useMemo(() => summarizeKept(keptDetails(snapshot)), [snapshot]);
+  const keptIgnored = kept.total > 0 && kept.total <= keptLeftAt(ignoredIds);
+  const ignoredCount =
+    issues.filter((issue) => ignored.has(issue.id)).length +
+    Number(keptIgnored);
+  const toggleIgnored = (issueId: string) => {
+    toggleIssueIgnored(projectId, issueId);
+  };
+  const lead =
+    kept.total > 0 && (showIgnored || !keptIgnored) ? (
+      <KeptDetails
+        ignored={keptIgnored}
+        kept={kept}
+        onToggleIgnored={() => {
+          setKeptLeft(projectId, keptIgnored ? null : kept.total);
+        }}
+      />
+    ) : null;
 
-  let body = (
+  const list = (
     <IssueList
       glideKey={[glideKey, groupMode]}
       ignored={ignored}
-      onToggleIgnored={(issueId) => {
-        toggleIssueIgnored(projectId, issueId);
-      }}
+      lead={lead}
+      onToggleIgnored={toggleIgnored}
       rows={rows}
     />
   );
+  let body = list;
   if (pending && issues.length === 0) {
     body = (
       <output className="text-muted-foreground block px-4 py-12 text-center">
@@ -135,6 +157,15 @@ export const SanityView = () => {
     );
   }
 
+  if (lead && body !== list) {
+    body = (
+      <div className="urahn-scroll absolute inset-0">
+        <div className="mx-auto max-w-3xl px-4 pt-3 md:px-6">{lead}</div>
+        {body}
+      </div>
+    );
+  }
+
   return (
     <Page
       subtitle={
@@ -164,6 +195,7 @@ export const SanityView = () => {
       variant="flush"
     >
       {body}
+      <MergeDialog onDifferent={toggleIgnored} />
     </Page>
   );
 };

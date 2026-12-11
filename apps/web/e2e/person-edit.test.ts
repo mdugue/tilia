@@ -12,6 +12,7 @@ import {
   pageTitle,
   question,
   region,
+  status,
   textbox,
   titleField,
 } from "./harness/query";
@@ -642,5 +643,157 @@ e2e(
     await page.keyboard.press("ControlOrMeta+z");
     await expect(surname).toHaveValue(storedSurname);
     await expectNoChanges(page);
+  }
+);
+
+e2e(
+  "the searches at other websites follow the name being typed",
+  async (app) => {
+    const page = await openEdit(app);
+    const searches = region(page, t("persons:research.title"));
+    const gedbas = byRole(searches, "link", "GEDBAS");
+    await expect(gedbas).toHaveAttribute("href", /lastname=Lindner/u);
+
+    await titleField(page, t("persons:name.surname")).fill("Lindtner");
+    await expect(gedbas).toHaveAttribute("href", /lastname=Lindtner/u);
+  }
+);
+
+// The small demo family has no duplicates; the large one has some.
+e2e.alone(
+  "two records of one person are compared and merged from the check",
+  { fixture: "hartmann" },
+  async (app) => {
+    const { page } = app;
+    const search = byRole(page, "searchbox", t("sanity:filter.person"));
+    const compare = button(page, t("sanity:actions.compare"));
+    await openRoute(app, "/sanity", t("sanity:title"));
+    await search.fill("Johann Tobias Behrens");
+    // Wait for the search: until then every duplicate offers a comparison.
+    await expect(compare).toHaveCount(1);
+    await compare.click();
+
+    const comparison = dialog(page, t("sanity:merge.title"));
+    await expect(
+      byRole(
+        comparison,
+        "radio",
+        t("sanity:merge.keepName", { name: "Tobias Behrens" })
+      )
+    ).toBeVisible();
+    const keep = byRole(
+      comparison,
+      "radio",
+      t("sanity:merge.keepName", { name: "Johann Tobias Behrens" })
+    );
+    await keep.click();
+    await expect(keep).toBeChecked();
+    await button(comparison, t("sanity:merge.action")).click();
+    await expect(comparison).toHaveCount(0);
+    await expect(search).toBeVisible();
+    await expect(compare).toHaveCount(0);
+
+    // One record fewer; the name of the other stays with the one kept.
+    const left = app.demo.snapshot.persons.size - 1;
+    await openRoute(app, "/persons", t("shell:nav.persons"));
+    await expect(
+      status(page, t("registers:persons.count", { shown: left, total: left }))
+    ).toBeVisible();
+    await openRoute(
+      app,
+      `/person/${app.demo.personId("Johann Tobias Behrens")}`,
+      "Johann Tobias Behrens"
+    );
+    await expect(
+      region(page, "Johann Tobias Behrens").getByText(
+        `${t("domain:nameType.birth")} Tobias Behrens`
+      )
+    ).toBeVisible();
+  }
+);
+
+e2e(
+  "an address found elsewhere becomes a citation of that website",
+  async (app) => {
+    const page = await openEdit(app);
+    const parents = t("persons:evidence.claim.parents");
+    await button(
+      page,
+      t("persons:evidence.addFor", { claim: parents })
+    ).click();
+    await combobox(
+      page,
+      t("persons:evidence.searchFor", { claim: parents })
+    ).fill("https://gedbas.genealogy.net/person/show/1234567890");
+    await byRole(
+      page,
+      "option",
+      t("persons:evidence.fromLink", { title: "GEDBAS" })
+    ).click();
+    await expect(
+      textbox(page, t("persons:evidence.pageOf", { source: "GEDBAS" }))
+    ).toHaveValue("Person 1234567890");
+    await saveRecord(page, WALTER);
+
+    await app.reopen();
+    const sources = region(page, t("persons:panels.tab.sources"));
+    await expect(sources.getByText("GEDBAS")).toBeVisible();
+    await expect(
+      sources.getByText(`${parents}, Person 1234567890`)
+    ).toBeVisible();
+  }
+);
+
+e2e(
+  "a source is cited at the parents and offered again at the birth",
+  async (app) => {
+    const page = await openEdit(app);
+    const parents = t("persons:evidence.claim.parents");
+    await button(
+      page,
+      t("persons:evidence.addFor", { claim: parents })
+    ).click();
+    await combobox(
+      page,
+      t("persons:evidence.searchFor", { claim: parents })
+    ).fill("Kirchenbuch Testdorf");
+    await byRole(
+      page,
+      "option",
+      t("persons:evidence.create", { title: "Kirchenbuch Testdorf" })
+    ).click();
+    // The new citation waits for its page, with the cursor in the field.
+    await expect(
+      textbox(
+        page,
+        t("persons:evidence.pageOf", { source: "Kirchenbuch Testdorf" })
+      )
+    ).toBeFocused();
+    await page.keyboard.type("S. 7");
+    // The birth, already cited once, unfolds its citations at its mark and
+    // takes the same entry with one press.
+    await button(
+      eventRow(page, BIRTH),
+      t("persons:evidence.mark", { claim: BIRTH, count: 1 })
+    ).click();
+    await button(
+      eventRow(page, BIRTH),
+      t("persons:evidence.addFor", { claim: BIRTH })
+    ).click();
+    await byRoleStarting(
+      eventRow(page, BIRTH),
+      "button",
+      t("persons:evidence.sameAs", { claim: parents })
+    ).click();
+    await saveRecord(page, WALTER);
+
+    await app.reopen();
+    await expect(
+      button(page, t("persons:evidence.mark", { claim: parents, count: 1 }))
+    ).toBeVisible();
+    const sources = region(page, t("persons:panels.tab.sources"));
+    await expect(sources.getByText("Kirchenbuch Testdorf")).toBeVisible();
+    await expect(sources.getByText(`${parents}, S. 7`)).toBeVisible();
+    await expect(sources.getByText(`${BIRTH}, S. 7`)).toBeVisible();
   }
 );

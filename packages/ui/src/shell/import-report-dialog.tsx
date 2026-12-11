@@ -9,7 +9,10 @@ import {
 } from "@ui-sdk/react/dialog";
 import { useId, useState } from "react";
 
+import { KeptList } from "../components/kept-list";
 import { useTranslation } from "../i18n";
+import { summarizeKept } from "../lib/kept-structures";
+import type { KeptOverview } from "../lib/kept-structures";
 import { run } from "../lib/run";
 import { splitImportedSurnames, useApp } from "../state/app";
 
@@ -76,14 +79,27 @@ const SurnamePrefixes = ({ nameIds }: { nameIds: readonly string[] }) => {
   );
 };
 
+/** What the file holds that Urahn keeps for the export but does not show. */
+const KeptStructures = ({ groups, total }: KeptOverview) => {
+  const { t } = useTranslation("transfer");
+  return (
+    <details className="text-sm">
+      <summary className="cursor-default font-medium">
+        {t("report.kept.summary", { count: total })}
+      </summary>
+      <div className="text-muted-foreground mt-2 flex flex-col gap-2">
+        <p className="text-pretty">{t("report.kept.hint")}</p>
+        <KeptList groups={groups} />
+      </div>
+    </details>
+  );
+};
+
 /** Summary shown once after a GEDCOM / GEDZIP import. */
 export const ImportReportDialog = () => {
   const { t } = useTranslation("transfer");
   const report = useApp((state) => state.lastImport);
-  const preserved = Object.values(report?.preservedTags ?? {}).reduce(
-    (sum, count) => sum + count,
-    0
-  );
+  const kept = summarizeKept(report?.preservedTags ?? {});
   return (
     <Dialog
       onOpenChange={(open: boolean) => {
@@ -129,11 +145,7 @@ export const ImportReportDialog = () => {
             {report.splitSurnameIds.length > 0 ? (
               <SurnamePrefixes nameIds={report.splitSurnameIds} />
             ) : null}
-            {preserved > 0 ? (
-              <p className="text-muted-foreground text-sm">
-                {t("report.preserved", { count: preserved })}
-              </p>
-            ) : null}
+            {kept.total > 0 ? <KeptStructures {...kept} /> : null}
             {report.warnings.length > 0 ? (
               <details className="text-sm">
                 <summary className="cursor-default font-medium">

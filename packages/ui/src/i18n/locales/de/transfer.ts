@@ -82,9 +82,59 @@ export default {
       },
     },
   },
+  merge: {
+    action: "Zusammenführen",
+    added: "Neu aus der Datei: {{items}}",
+    apart: "Verschiedene Personen",
+    basis: {
+      family: "Gefunden über die Familie",
+      identity: "Dieselbe Kennung",
+      reference: "Dieselbe Nummer in derselben Liste",
+      similar: "Gleicher Name, passende Daten",
+    },
+    choice: {
+      description:
+        "Du kannst daraus ein eigenes Projekt machen oder sie mit dem offenen Stammbaum zusammenführen. Beim Zusammenführen siehst du zuerst, was dazukommt.",
+      merge: "Mit diesem Baum zusammenführen",
+      project: "Als neues Projekt öffnen",
+      title: "Wie soll „{{name}}“ geöffnet werden?",
+    },
+    citeFile: "Datei als Quelle anlegen",
+    citeFileHint:
+      "Alles, was aus der Datei dazukommt, wird mit einer Quelle „{{name}}“ belegt. Die Quellen in der Datei bleiben, wie sie sind.",
+    done: "„{{name}}“ ist zusammengeführt",
+    fileSource: {
+      program: "Geschrieben mit {{program}}.",
+      merged: "Zusammengeführt am {{date}}.",
+      written: "Die Datei ist vom {{date}}.",
+    },
+    known_one: "{{count}} Person ist hier schon",
+    known_other: "{{count}} Personen sind hier schon",
+    knownNothing: "Die Datei bringt zu ihnen nichts Neues.",
+    knownWithNew_one: "Neue Angaben zu {{count}} bekannten Person",
+    knownWithNew_other: "Neue Angaben zu {{count}} bekannten Personen",
+    likely_one: "Vermutlich dieselbe Person ({{count}})",
+    likely_other: "Vermutlich dieselbe Person ({{count}})",
+    likelyHint:
+      "Urahn hat diese Personen nur an Namen, Daten und Familie erkannt. Was nicht stimmt, kommt als eigene Person dazu.",
+    new_one: "Neu in diesem Baum ({{count}})",
+    new_other: "Neu in diesem Baum ({{count}})",
+    newNone: "Die Datei bringt keine neuen Personen mit.",
+    onlyHere_one:
+      "{{count}} Person gibt es nur in diesem Baum. Sie bleibt, wie sie ist.",
+    onlyHere_other:
+      "{{count}} Personen gibt es nur in diesem Baum. Sie bleiben, wie sie sind.",
+    same: "Doch dieselbe Person",
+    sameAs: "ist hier",
+    sourcesAdded_one: "{{count}} Quelle aus der Datei kommt dazu.",
+    sourcesAdded_other: "{{count}} Quellen aus der Datei kommen dazu.",
+    sourcesKnown_one: "{{count}} Quelle aus der Datei gibt es hier schon.",
+    sourcesKnown_other: "{{count}} Quellen aus der Datei gibt es hier schon.",
+    title: "Zusammenführen mit {{name}}",
+  },
   report: {
     counts: {
-      citations: "Belege",
+      citations: "Fundstellen",
       events: "Ereignisse",
       families: "Familien",
       media: "Medien",
@@ -94,13 +144,24 @@ export default {
       repositories: "Archive",
       sources: "Quellen",
     },
+    kept: {
+      groups: {
+        contact: "Anschriften und Kontaktdaten: {{count}}",
+        languages: "Übersetzungen und Sprachangaben: {{count}}",
+        ordinances: "Verordnungen der Kirche Jesu Christi (HLT): {{count}}",
+        other: "Weitere GEDCOM-Angaben: {{count}}",
+        programs: "Eigene Angaben anderer Programme: {{count}}",
+        submitter: "Einsender der Datei: {{count}}",
+      },
+      hint: "Urahn bewahrt sie im Projekt auf und schreibt sie beim Export wieder in die Datei. Unter „Prüfung“ lassen sie sich entfernen.",
+      summary_one: "Eine Angabe aus der Datei zeigt Urahn nicht an",
+      summary_other: "{{count}} Angaben aus der Datei zeigt Urahn nicht an",
+    },
     format: "GEDCOM {{version}} · {{encoding}}",
     missingMedia_one:
       "Ein Medium ist ohne seine Datei eingetragen. Du kannst sie bei den Medien nachreichen.",
     missingMedia_other:
       "{{count}} Medien sind ohne ihre Dateien eingetragen. Du kannst sie bei den Medien nachreichen.",
-    preserved_one: "{{count}} unbekanntes Tag unverändert übernommen",
-    preserved_other: "{{count}} unbekannte Tags unverändert übernommen",
     surnamePrefixes: {
       hint_one:
         "Bei einem Namen steht „von“, „zu“ oder „van der“ jetzt als Vorsatz: „von Siemens“ wird unter S einsortiert.",

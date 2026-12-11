@@ -32,7 +32,7 @@ import {
   noteNodes,
 } from "./details.ts";
 import { eventNodes } from "./events.ts";
-import { stampNodes } from "./stamps.ts";
+import { stampNodes, uidNode } from "./stamps.ts";
 
 const PRIVATE_RESTRICTIONS: ReadonlySet<string> = new Set([
   "PRIVACY",
@@ -164,6 +164,15 @@ const eventsOf = (ctx: ExportContext, personId: string): PersonEvent[] => {
   );
 };
 
+/**
+ * Citations of a parentage. GEDCOM has no SOUR under FAMC, so Urahn writes
+ * the same structure as `_SOUR`.
+ */
+const parentageCitationNodes = (
+  ctx: ExportContext,
+  link: FamilyChild
+): GedcomNode[] => citationNodes(ctx, "family_child", link.id, "_SOUR");
+
 /** `FAMC` with PEDI when both parents share a relation GEDCOM can name. */
 const childFamilyNode = (
   ctx: ExportContext,
@@ -188,7 +197,11 @@ const childFamilyNode = (
   return pointerNode(
     "FAMC",
     xref,
-    withExtensions(ctx, present([pedi]), shellChildren)
+    withExtensions(
+      ctx,
+      [...present([pedi]), ...parentageCitationNodes(ctx, link)],
+      shellChildren
+    )
   );
 };
 
@@ -291,7 +304,7 @@ export const personRecord = (
     ...names.map((name) => nameNode(ctx, name)),
     ...sexNodes(ctx, person),
     restrictionNode(ctx, person, taken[0]?.value),
-    piece("UID", person.uid),
+    uidNode(person),
     livingNode(person, events),
     lineageNode(person),
     ...eventNodes(ctx, events, false),

@@ -270,3 +270,22 @@ e2e(
     await expect(byRole(page, "table", t("places:tree.label"))).toBeVisible();
   }
 );
+
+e2e(
+  "the searches at other websites follow the name being typed",
+  async (app) => {
+    const page = await openEdit(app);
+    const searches = region(page, t("places:research.title"));
+    const matricula = byRole(searches, "link", t("places:research.matricula"));
+    await expect(matricula).toHaveAttribute(
+      "href",
+      "https://data.matricula-online.eu/de/suchen/?place=Lindenthal"
+    );
+
+    await nameField(page).fill("Lindenau");
+    await expect(matricula).toHaveAttribute(
+      "href",
+      "https://data.matricula-online.eu/de/suchen/?place=Lindenau"
+    );
+  }
+);

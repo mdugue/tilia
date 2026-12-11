@@ -44,9 +44,25 @@ export default {
   familyType: {
     civil_union: "Unión civil",
     marriage: "Matrimonio",
-    partnership: "Pareja de hecho",
+    unknown: "Desconocido",
+    unmarried: "No casados",
+  },
+  familyTitle: {
+    civil_union: "Unión civil",
+    marriage: "Matrimonio",
     unknown: "Pareja",
-    unmarried: "Padres no casados",
+    unmarried: "Pareja",
+  },
+  informant: {
+    primary: "de primera mano",
+    secondary: "de oídas",
+    unknown: "origen desconocido",
+  },
+  informantHint: {
+    primary: "Quien lo declaró estaba presente, como el padre en el bautizo.",
+    secondary:
+      "Se basa en lo que alguien oyó o supo después, como la edad en un registro de defunción.",
+    unknown: "No se sabe de dónde viene el dato.",
   },
   lifespan: {
     born: "* {{year}}",
@@ -88,11 +104,10 @@ export default {
     village: "Pueblo",
   },
   quality: {
-    "0": "0 · poco fiable",
-    "1": "1 · dudosa",
-    "2": "2 · fuente secundaria",
-    "3": "3 · fuente primaria",
-    none: "sin valorar",
+    "0": "poco fiable o estimada",
+    "1": "dudosa",
+    "2": "registrada más tarde",
+    "3": "directa y de primera mano",
   },
   role: {
     friend: "Amigo/amiga",
@@ -117,14 +132,28 @@ export default {
     witness_male: "Testigo",
   },
   sex: { F: "Femenino", M: "Masculino", U: "Desconocido", X: "Otro" },
+  sourceKind: {
+    authored: "Obra elaborada",
+    derivative: "Copia",
+    original: "Original",
+  },
+  sourceKindHint: {
+    authored:
+      "Reunida por alguien, como un libro de familias local o un árbol en línea.",
+    derivative:
+      "Copiada, traducida o extractada, como un duplicado del registro o una base de datos.",
+    original: "La partida misma o una foto de ella.",
+  },
   sourceType: {
     book: "Libro",
     census: "Censo",
     church_book: "Libro parroquial",
     civil_register: "Registro civil",
+    family_book: "Libro de familias local",
     gravestone: "Lápida",
     letter: "Carta",
     newspaper: "Periódico",
+    online_tree: "Árbol en línea",
     oral: "Tradición oral",
     other: "Otra fuente",
     photo: "Fotografía",
@@ -134,7 +163,7 @@ export default {
     citation: "Cita",
     event: "Evento",
     family: "Familia",
-    family_child: "Vínculo entre padres e hijo",
+    family_child: "Padres",
     media: "Elemento multimedia",
     name: "Nombre",
     person: "Persona",

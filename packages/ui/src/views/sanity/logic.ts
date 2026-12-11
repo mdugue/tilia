@@ -216,6 +216,7 @@ export const groupIssues = (
     : groupByPerson(issues, nameOf);
 
 export type ListRow =
+  | { kind: "lead"; key: string }
   | { kind: "header"; key: string; group: IssueGroup }
   | { kind: "issue"; key: string; issue: SanityIssue };
 
@@ -238,3 +239,26 @@ export const toggleIgnored = (
   ignored.includes(issueId)
     ? ignored.filter((id) => id !== issueId)
     : [...ignored, issueId];
+
+const KEPT_PREFIX = "kept-details:";
+
+/**
+ * "Belassen" on the kept details remembers how many there were, as an id
+ * among the ignored ones: the card stays away until there are more.
+ */
+export const keptLeftAt = (ignored: readonly string[]): number =>
+  Math.max(
+    0,
+    ...ignored
+      .filter((id) => id.startsWith(KEPT_PREFIX))
+      .map((id) => Number(id.slice(KEPT_PREFIX.length)) || 0)
+  );
+
+/** The ignored ids with the kept details left at `total`, or shown again. */
+export const withKeptLeft = (
+  ignored: readonly string[],
+  total: number | null
+): string[] => {
+  const others = ignored.filter((id) => !id.startsWith(KEPT_PREFIX));
+  return total === null ? others : [...others, `${KEPT_PREFIX}${total}`];
+};

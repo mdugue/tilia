@@ -35,28 +35,10 @@ export default {
     phrase: "«\u00A0{{name}}\u00A0»",
   },
   citationEditor: {
-    cancelNewSource: "Choisir plutôt une source existante",
     date: "Date de l’acte",
-    deleteDescription:
-      "La citation sera retirée partout où elle est liée. La source est conservée.",
-    deleteTitle: "Supprimer cette citation\u00A0?",
-    description:
-      "Une citation est un passage précis d’une source, par exemple l’acte de baptême à la page\u00A042 d’un registre paroissial.",
-    editTitle: "Modifier la citation",
-    links: "Atteste",
-    newSource: "Nouvelle source",
-    newSourceHint: "La source est enregistrée en même temps que la citation.",
-    newSourceTitle: "Titre de la nouvelle source",
-    newTitle: "Nouvelle citation",
-    noLinks: "N’atteste encore rien.",
-    noSources: "Aucune source ne correspond",
     note: "Remarque",
     page: "Page ou acte",
     pagePlaceholder: "p.\u00A0ex. p.\u00A042, n°\u00A017",
-    quality: "Fiabilité",
-    removeLink: "Retirer le lien\u00A0: {{name}}",
-    source: "Source",
-    sourcePlaceholder: "Rechercher une source…",
     transcription: "Transcription",
     transcriptionPlaceholder: "Texte de l’acte, mot pour mot",
     transcriptionStatus: "État de la transcription",
@@ -193,6 +175,7 @@ export default {
   },
   family: {
     addChild: "Ajouter un enfant",
+    addChildApart: "Enfant d’une autre relation",
     addParent: "Ajouter un parent",
     addPartner: "Ajouter un conjoint",
     addShort: {
@@ -266,12 +249,6 @@ export default {
     title: "Noms",
   },
   panels: {
-    citations: {
-      add: "Ajouter une citation",
-      empty: "Pas encore de citations.",
-      unknownSource: "Source inconnue",
-      unlink: "Retirer la citation\u00A0: {{name}}",
-    },
     media: {
       add: "Ajouter un fichier",
       importing: "Importation…",
@@ -290,16 +267,21 @@ export default {
     },
     tab: {
       media: "Médias",
-      sources: "Citations",
+      sources: "Sources",
     },
+  },
+  research: {
+    sources: {
+      compgen: "genealogy.net, toutes les bases",
+      familysearch: "FamilySearch",
+      gedbas: "GEDBAS",
+    },
+    title: "Chercher ailleurs",
   },
   sanity: {
     label: "Remarques de la vérification",
   },
   sex: "Sexe",
-  sources: {
-    forName: "Nom\u00A0: {{name}}",
-  },
   places: {
     mapLabel: "Lieux de vie\u00A0: {{name}}",
     noCoordinates:
@@ -357,6 +339,40 @@ export default {
     sourceCount_other: "{{count}} citations",
     title: "Chronologie",
     undated: "Sans date précise",
+    undatedMark: "s. d.",
     with: "avec",
+  },
+  evidence: {
+    add: "Citation",
+    addFor: "Ajouter une citation pour {{claim}}",
+    assess: "Évaluer",
+    claim: {
+      general: "Sur la personne en général",
+      name: "Nom",
+      parents: "Parents",
+      union: "Union avec {{name}}",
+    },
+    create: "Nouvelle source «\u00A0{{title}}\u00A0»",
+    fromLink: "Citer depuis le lien\u00A0: {{title}}",
+    fromFile: "d’après le fichier\u00A0: {{quality}}",
+    image: "image {{number}}",
+    informant: "Qui le savait\u00A0?",
+    informantHint:
+      "Si l’information est de première main. Vous pouvez laisser ouvert.",
+    informantOf: "Qui le savait\u00A0? ({{name}})",
+    mark_one: "{{claim}}\u00A0: {{count}} citation",
+    mark_other: "{{claim}}\u00A0: {{count}} citations",
+    noSources: "Aucune source ne correspond",
+    open: "ouvert",
+    pageOf: "Page, numéro dans {{source}}",
+    pagePlaceholder: "Page, numéro",
+    remove: "Retirer la citation {{name}}",
+    sameAs: "Comme pour {{claim}}\u00A0:",
+    search: "Chercher ou créer une source…",
+    searchFor: "Chercher une source pour {{claim}}",
+    sourceKind: "Que possédez-vous\u00A0?",
+    sourceKindHint: "Si vous avez vu l’original. Vous pouvez laisser ouvert.",
+    sourceKindOf: "Que possédez-vous\u00A0? ({{name}})",
+    unknownSource: "Source inconnue",
   },
 } as const;
