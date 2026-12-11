@@ -3,7 +3,14 @@ import { META_KEYS } from "@urahn/core";
 import { NetworkIcon, UsersIcon } from "lucide-react";
 import { useState } from "react";
 
-import { ActionLabel, EmptyState, Page } from "../../components/page";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "../../components/empty";
+import { ActionLabel, Page } from "../../components/page";
 import { useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
 import { navigate, useRoute } from "../../state/router";
@@ -42,11 +49,15 @@ export const KinshipView = () => {
   if (snapshot.persons.size === 0) {
     return (
       <Page title={t("title")}>
-        <EmptyState
-          description={t("empty.noPersonsHint")}
-          icon={<UsersIcon />}
-          title={t("empty.noPersons")}
-        />
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia>
+              <UsersIcon />
+            </EmptyMedia>
+            <EmptyTitle>{t("empty.noPersons")}</EmptyTitle>
+            <EmptyDescription>{t("empty.noPersonsHint")}</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       </Page>
     );
   }

@@ -1,4 +1,4 @@
-import { ViewTransition } from "react";
+import { useId, ViewTransition } from "react";
 import type { ReactNode } from "react";
 
 import { HistoryButtons } from "./history-buttons";
@@ -121,36 +121,6 @@ export const ActionLabel = ({ children }: { children: ReactNode }) => (
   <span className="max-md:in-data-[slot=page-header]:sr-only">{children}</span>
 );
 
-interface EmptyStateProps {
-  icon?: ReactNode;
-  title: string;
-  description?: string;
-  action?: ReactNode;
-}
-
-export const EmptyState = ({
-  icon,
-  title,
-  description,
-  action,
-}: EmptyStateProps) => (
-  <div className="mx-auto flex max-w-sm flex-col items-center gap-3 px-4 py-16 text-center">
-    {icon ? (
-      <div
-        aria-hidden="true"
-        className="bg-control text-muted-foreground mb-1 flex size-12 items-center justify-center rounded-full [&_svg]:size-5 [&_svg]:stroke-[1.75]"
-      >
-        {icon}
-      </div>
-    ) : null}
-    <p className="font-display text-xl">{title}</p>
-    {description ? (
-      <p className="text-muted-foreground leading-relaxed">{description}</p>
-    ) : null}
-    {action ? <div className="mt-2">{action}</div> : null}
-  </div>
-);
-
 interface SectionProps extends Termed {
   title: string;
   actions?: ReactNode;
@@ -158,17 +128,23 @@ interface SectionProps extends Termed {
 }
 
 /** A titled block inside a page or detail panel. */
-export const Section = ({ title, term, actions, children }: SectionProps) => (
-  <section className="flex flex-col gap-3">
-    <div className="flex items-center gap-2">
-      <div className="flex min-w-0 flex-1 items-center">
-        <h2 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-          {title}
-        </h2>
-        <TermHint term={term} />
+export const Section = ({ title, term, actions, children }: SectionProps) => {
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className="flex flex-col gap-3">
+      <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-1 items-center">
+          <h2
+            className="text-muted-foreground text-xs font-medium tracking-wide uppercase"
+            id={id}
+          >
+            {title}
+          </h2>
+          <TermHint term={term} />
+        </div>
+        {actions}
       </div>
-      {actions}
-    </div>
-    {children}
-  </section>
-);
+      {children}
+    </section>
+  );
+};

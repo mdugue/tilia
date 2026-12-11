@@ -6,6 +6,14 @@ import type { ReactNode } from "react";
 
 import { openContextMenu } from "../../components/context-menu";
 import { VirtualList } from "../../components/data-table/virtual-list";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "../../components/empty";
 import { FoundText } from "../../components/found-text";
 import { Highlight, SearchHighlight } from "../../components/highlight";
 import {
@@ -14,7 +22,6 @@ import {
   REGISTER_SLOT,
   registerMorph,
 } from "../../components/morph";
-import { EmptyState } from "../../components/page";
 import { recordMenuActions } from "../../components/record-actions";
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
@@ -174,27 +181,35 @@ export const Gallery = ({
   let body = <GalleryGrid items={items} withFinds={withFinds} />;
   if (total === 0) {
     body = (
-      <EmptyState
-        action={importAction}
-        description={t("empty.description")}
-        icon={<ImagesIcon />}
-        title={t("empty.title")}
-      />
+      <Empty>
+        <EmptyHeader>
+          <EmptyMedia>
+            <ImagesIcon />
+          </EmptyMedia>
+          <EmptyTitle>{t("empty.title")}</EmptyTitle>
+          <EmptyDescription>{t("empty.description")}</EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>{importAction}</EmptyContent>
+      </Empty>
     );
   } else if (items.length === 0) {
     body = (
-      <EmptyState
-        action={
-          onReset ? (
+      <Empty>
+        <EmptyHeader>
+          <EmptyMedia>
+            <ImagesIcon />
+          </EmptyMedia>
+          <EmptyTitle>{t("noMatch.title")}</EmptyTitle>
+          <EmptyDescription>{t("noMatch.description")}</EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
+          {onReset ? (
             <Button onClick={onReset}>
               {t("registers:table.resetFilters")}
             </Button>
-          ) : null
-        }
-        description={t("noMatch.description")}
-        icon={<ImagesIcon />}
-        title={t("noMatch.title")}
-      />
+          ) : null}
+        </EmptyContent>
+      </Empty>
     );
   }
   return (

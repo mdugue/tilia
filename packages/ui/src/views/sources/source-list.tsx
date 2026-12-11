@@ -4,6 +4,13 @@ import { useDeferredValue, useEffect, useMemo } from "react";
 import { openContextMenu } from "../../components/context-menu";
 import { SearchField } from "../../components/data-table/toolbar";
 import { VirtualList } from "../../components/data-table/virtual-list";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "../../components/empty";
 import { FilterBar, PresetBar } from "../../components/filters/filter-bar";
 import {
   updateRegisterFilter,
@@ -18,7 +25,6 @@ import {
   REGISTER_SLOT,
   registerMorph,
 } from "../../components/morph";
-import { EmptyState } from "../../components/page";
 import { recordMenuActions } from "../../components/record-actions";
 import { useLocale, useTranslation } from "../../i18n";
 import { foundRows } from "../../lib/search";
@@ -176,13 +182,19 @@ export const SourceList = ({
   return (
     <nav aria-label={t("title")} className="min-h-0 flex-1">
       {items.length === 0 ? (
-        <EmptyState
-          description={
-            canReset ? t("noMatch.description") : t("empty.description")
-          }
-          icon={<BookOpenIcon />}
-          title={canReset ? t("noMatch.title") : t("empty.title")}
-        />
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia>
+              <BookOpenIcon />
+            </EmptyMedia>
+            <EmptyTitle>
+              {canReset ? t("noMatch.title") : t("empty.title")}
+            </EmptyTitle>
+            <EmptyDescription>
+              {canReset ? t("noMatch.description") : t("empty.description")}
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       ) : (
         <SearchHighlight search={search}>
           <VirtualList
