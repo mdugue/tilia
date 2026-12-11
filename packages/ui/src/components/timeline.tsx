@@ -34,9 +34,16 @@ export const yearsOnce = (
 ): (number | null)[] =>
   years.map((year, index) => (year === years[index - 1] ? null : year));
 
-/** What a timeline is made of: its lists, a heading between them, more. */
+/**
+ * What a timeline is made of: its lists and what follows them. Its first
+ * row is taller than the section title's line (1.75rem), so the timeline
+ * moves up by half the difference and the first year sits on the title's
+ * line (where the title stands beside it, not above).
+ */
 export const Timeline = ({ children }: { children: ReactNode }) => (
-  <div className="timeline flex min-w-0 flex-col gap-3">{children}</div>
+  <div className="timeline flex min-w-0 flex-col gap-3 @3xl:-mt-[calc((var(--timeline-line)-1.75rem)/2)]">
+    {children}
+  </div>
 );
 
 interface TimelineListProps {
