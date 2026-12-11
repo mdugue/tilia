@@ -544,6 +544,7 @@ export const DesignPanel = ({
         <TabsPanel className="flex flex-col gap-3" value="colours">
           <ColoursSection
             colouring={look.colouring}
+            period={look.period}
             groups={groups}
             kind={kind}
             legend={layout?.groups ?? []}

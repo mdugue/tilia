@@ -122,7 +122,15 @@ export default {
     stem: "Tronco de nascimento",
     lineage: "Linhagem",
     surname: "Sobrenome",
-    century: "Século de nascimento",
+    born: "Época de nascimento",
+  },
+  period: {
+    label: "Períodos",
+    auto: "Conforme a família",
+    "100": "Séculos",
+    "50": "Meios séculos",
+    "25": "Quartos de século",
+    "10": "Décadas",
   },
   legend: {
     branch: "Descendentes de {{name}}",
@@ -217,8 +225,7 @@ export default {
         "A cor mostra a linhagem de cada um: a própria ou a de um dos pais, tanto pelos filhos quanto pelas filhas. Assim cada linhagem leva sua cor também a outros leques.",
       surname:
         "A cor mostra o sobrenome. Quem entrou pelo casamento mantém sua cor, e assim se vê quais famílias se uniram.",
-      century:
-        "A cor mostra o século de nascimento, e os anéis viram uma linha do tempo.",
+      born: "A cor mostra quando cada pessoa nasceu, e os anéis viram uma linha do tempo. A duração de cada período acompanha a amplitude da família e pode ser mudada nas cores.",
     },
   },
   tiles: {

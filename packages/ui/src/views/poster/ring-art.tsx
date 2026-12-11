@@ -18,23 +18,32 @@ export interface PaperColours {
 
 const DEEPEST_TINT = 5;
 
-/** In one colour, the first ring is nearly the colour itself and each further one this much paler. */
+/** In one colour, how much of the paper the first ring takes in. */
 const MONO_FIRST = 0.06;
-const MONO_STEP = 0.17;
-const MONO_PALEST = 0.9;
+/**
+ * The most of the paper any ring takes in: the fading nears it ring by ring
+ * but never reaches it, so even the outer rings of a deep stem keep their
+ * colour and never turn white.
+ */
+const MONO_PALEST = 0.58;
+/** Rings over which the fading covers about two thirds of its way. */
+const MONO_REACH = 3;
 /** Who married in stands this much paler than their ring. */
-const MONO_MARRIED = 0.14;
+const MONO_MARRIED = 0.12;
 /** Who stands out keeps this share of the fading, so the crown still shows. */
 const MONO_STRONG = 0.75;
 
 /**
  * One colour like a crown seen from above: strong in the middle, paler ring
- * by ring outwards; who stands out keeps more of the colour.
+ * by ring outwards, quickly at first and then less, so a stem of three
+ * generations and one of twelve both fade and neither turns white; who
+ * stands out keeps more of the colour.
  */
 const monoFill = (segment: RingSegment, hue: string, box: string): string => {
-  const ring = MONO_FIRST + MONO_STEP * Math.max(0, segment.depth - 1);
-  const married = segment.married ? MONO_MARRIED : 0;
-  const share = Math.min(MONO_PALEST, ring + married);
+  const rings = Math.max(0, segment.depth - 1);
+  const fade = 1 - Math.exp(-rings / MONO_REACH);
+  const ring = MONO_FIRST + (MONO_PALEST - MONO_FIRST) * fade;
+  const share = ring + (segment.married ? MONO_MARRIED : 0);
   return mix(hue, box, segment.strong ? share * MONO_STRONG : share);
 };
 

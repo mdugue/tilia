@@ -52,7 +52,12 @@ import {
 } from "./card";
 import { useGroupHues } from "./colour-choice";
 import { DesignPanel } from "./design-panel";
-import { layoutPoster, POSTER_PARTS, timelineLegend } from "./layout";
+import {
+  coloursInTime,
+  layoutPoster,
+  POSTER_PARTS,
+  timelineLegend,
+} from "./layout";
 import type {
   PosterKind,
   PosterLayout,
@@ -814,7 +819,7 @@ const usePosterOptions = (
   { metrics, ready }: { metrics: FontMetrics; ready: boolean }
 ): PosterOptions | null => {
   const words = usePosterWords(metrics);
-  const { colouring, descent, families, generations, legend } = look;
+  const { colouring, descent, families, generations, legend, period } = look;
   const { kind, part, plain, rootId } = shown;
   return useMemo(
     () =>
@@ -827,6 +832,7 @@ const usePosterOptions = (
             kind,
             legend,
             part,
+            period,
             // Plain stems: no one's ancestors stand out.
             rootId: plain ? "" : rootId,
             words,
@@ -840,6 +846,7 @@ const usePosterOptions = (
       kind,
       legend,
       part,
+      period,
       plain,
       ready,
       rootId,
@@ -885,9 +892,14 @@ export const PosterView = () => {
     measured
   );
   const { layout, progress } = usePosterLayout(options, metrics);
-  const groups = useGroupHues(look, layout?.groups ?? [], (own) => {
-    changeLook({ own });
-  });
+  const groups = useGroupHues(
+    look,
+    layout?.groups ?? [],
+    (own) => {
+      changeLook({ own });
+    },
+    coloursInTime(kind, part, look.colouring)
+  );
   const defaultTitle = usePosterTitle(kind, part, rootId);
   const subtitle = useSubtitle(layout);
   const { fits, recommended, ready, tiles } = usePaper(
@@ -951,7 +963,7 @@ export const PosterView = () => {
   const stage = (
     <Stage
       card={greeting === null ? null : { greeting, sheet: printing }}
-      drawing={`${format}:${kind}:${part}:${rootId}:${generations}:${colouring}:${descent}:${font}:${look.legend}:${look.families}`}
+      drawing={`${format}:${kind}:${part}:${rootId}:${generations}:${colouring}:${look.period}:${descent}:${font}:${look.legend}:${look.families}`}
       laid={ready}
       onPress={
         printing

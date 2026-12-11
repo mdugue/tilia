@@ -122,7 +122,15 @@ export default {
     stem: "Tronco de nacimiento",
     lineage: "Linaje",
     surname: "Apellido",
-    century: "Siglo de nacimiento",
+    born: "Época de nacimiento",
+  },
+  period: {
+    label: "Períodos",
+    auto: "Según la familia",
+    "100": "Siglos",
+    "50": "Medios siglos",
+    "25": "Cuartos de siglo",
+    "10": "Décadas",
   },
   legend: {
     branch: "Descendientes de {{name}}",
@@ -217,8 +225,7 @@ export default {
         "El color indica el linaje de cada persona: el propio o el de uno de sus padres, tanto por hijos como por hijas. Así cada linaje lleva su color también a otros abanicos.",
       surname:
         "El color indica el apellido. Quien entró por matrimonio conserva su color, así se ve qué familias se unieron.",
-      century:
-        "El color indica el siglo de nacimiento, así los anillos se vuelven una cronología.",
+      born: "El color indica cuándo nació cada persona, así los anillos se vuelven una cronología. La duración de cada período depende de la amplitud de la familia y puedes cambiarla en los colores.",
     },
   },
   tiles: {

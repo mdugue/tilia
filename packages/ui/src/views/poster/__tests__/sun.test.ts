@@ -33,7 +33,15 @@ test(
     const store = await openTreeStore(createBunSqliteTestAdapter());
     const { homePersonId } = await createLargeDemoTree(store, {});
     const snapshot = await loadSnapshot(store.db);
-    const layout = layoutSun(snapshot, homePersonId, WORDS, "century");
+    const layout = layoutSun(
+      snapshot,
+      homePersonId,
+      WORDS,
+      "born",
+      "father",
+      undefined,
+      "100"
+    );
     const centuries = layout.legend.map((item) =>
       Number(item.label.replace("Century ", ""))
     );

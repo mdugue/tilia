@@ -1,10 +1,11 @@
 import { birthOf, placeLabel, primaryName } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 
-import { yearOfEvent } from "../../lib/event-year";
 import { groupsOf, OTHER } from "./colours";
 import type { LegendEntry } from "./colours";
 import type { Measure } from "./metrics";
+import { periodsOf } from "./periods";
+import type { Periods, PosterPeriod } from "./periods";
 import {
   ancestorsOf,
   CORE,
@@ -38,18 +39,13 @@ const MARGIN = 20;
 const MOST_FOUNDER_FONT = 5;
 
 /** What the colours of the fans stand for. */
-export type SunColouring =
-  | "origin"
-  | "stem"
-  | "lineage"
-  | "surname"
-  | "century";
+export type SunColouring = "origin" | "stem" | "lineage" | "surname" | "born";
 export const SUN_COLOURINGS: readonly SunColouring[] = [
   "origin",
   "stem",
   "lineage",
   "surname",
-  "century",
+  "born",
 ];
 
 export interface SunFan {
@@ -201,15 +197,8 @@ const stemsOf = (snapshot: TreeSnapshot, family: Family): Stem[] => {
   return stems;
 };
 
-const YEARS_PER_CENTURY = 100;
 /** No family goes up further than this; deeper is a loop in the data. */
 const MAX_DEPTH = 200;
-const birthYear = (snapshot: TreeSnapshot, id: string): number | null =>
-  yearOfEvent(birthOf(snapshot, id));
-
-/** The century a year falls in: 1900 in the 19th, 1901 in the 20th. */
-export const centuryOf = (year: number): number =>
-  Math.floor((year - 1) / YEARS_PER_CENTURY) + 1;
 
 /**
  * The named line a person belongs to: their own, else the line of a
@@ -268,7 +257,8 @@ export const stemFinder = (family: Family) => {
 const keyOf = (
   snapshot: TreeSnapshot,
   family: Family,
-  colouring: SunColouring
+  colouring: SunColouring,
+  born: Periods
 ): ((id: string, stem: Stem) => string | null) => {
   if (colouring === "origin") {
     const origins = new Map<Stem, string | null>();
@@ -296,10 +286,7 @@ const keyOf = (
   if (colouring === "surname") {
     return (id) => primaryName(snapshot, id)?.surname?.trim() || null;
   }
-  return (id) => {
-    const year = birthYear(snapshot, id);
-    return year === null ? null : String(centuryOf(year));
-  };
+  return (id) => born.keyOf(id);
 };
 
 /** Cells a fan covers, turned by `turn`, relative to its middle cell. */
@@ -556,13 +543,15 @@ export const layoutSun = (
   words: SunWords,
   colouring: SunColouring = "origin",
   descent: Descent = "father",
-  onProgress?: (share: number) => void
+  onProgress?: (share: number) => void,
+  period: PosterPeriod = "auto"
 ): SunLayout => {
   const family = familyOf(snapshot, descent);
   const ancestors = ancestorsOf(family, personId);
   const names = namesOf(snapshot, words.unnamed);
   const stems = stemsOf(snapshot, family);
-  const key = keyOf(snapshot, family, colouring);
+  const born = periodsOf(snapshot, period, words.century);
+  const key = keyOf(snapshot, family, colouring, born);
   const counts = new Map<string | null, number>();
   const stemKeys = new Map<Stem, string | null>();
   for (const stem of stems) {
@@ -580,7 +569,7 @@ export const layoutSun = (
   }
   const groups = groupsOf(
     counts,
-    colouring === "century" ? (a, b) => Number(a) - Number(b) : undefined
+    colouring === "born" ? (a, b) => Number(a) - Number(b) : undefined
   );
   const groupOfKey = (found: string | null): number =>
     found === null ? OTHER : (groups.get(found) ?? OTHER);
@@ -650,8 +639,8 @@ export const layoutSun = (
   const bridges = bridgesOf(family, fans);
 
   const labelOf = (found: string): string => {
-    if (colouring === "century") {
-      return words.century(Number(found));
+    if (colouring === "born") {
+      return born.labelOf(found);
     }
     return colouring === "stem" ? words.stem(names.full(found)) : found;
   };

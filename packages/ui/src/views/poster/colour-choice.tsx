@@ -21,6 +21,8 @@ import type { Hues, LegendEntry, PosterPalette } from "./colours";
 import { choosesColouring } from "./layout";
 import type { PosterKind, PosterPart } from "./layout";
 import type { PosterLook } from "./look";
+import { POSTER_PERIODS } from "./periods";
+import type { PosterPeriod } from "./periods";
 import { SUN_COLOURINGS } from "./sun";
 import type { SunColouring } from "./sun";
 
@@ -194,7 +196,9 @@ export interface GroupHues {
 export const useGroupHues = (
   { palette, tone, own }: Pick<PosterLook, "palette" | "tone" | "own">,
   legend: readonly LegendEntry[],
-  onOwn: (own: Readonly<Record<string, string>>) => void
+  onOwn: (own: Readonly<Record<string, string>>) => void,
+  /** The groups follow each other in time (colours by time of birth). */
+  ordered = false
 ): GroupHues => {
   const chosen = useMemo(() => {
     const found = new Map<number, string>();
@@ -212,9 +216,10 @@ export const useGroupHues = (
         palette,
         Math.max(0, ...legend.map((item) => item.group + 1)),
         chosen,
-        tone
+        tone,
+        ordered
       ),
-    [palette, legend, chosen, tone]
+    [palette, legend, chosen, tone, ordered]
   );
   return {
     changed: chosen.size > 0,
@@ -247,6 +252,7 @@ export const ColoursSection = ({
   kind,
   part,
   colouring,
+  period,
   onChange,
   palette,
   tone,
@@ -256,6 +262,7 @@ export const ColoursSection = ({
   kind: PosterKind;
   part: PosterPart;
   colouring: SunColouring;
+  period: PosterPeriod;
   onChange: (change: Partial<PosterLook>) => void;
   palette: PosterPalette;
   tone: string;
@@ -290,6 +297,19 @@ export const ColoursSection = ({
             value,
           }))}
           value={colouring}
+        />
+      ) : null}
+      {choosesColouring(kind, part) && colouring === "born" ? (
+        <OptionSelect
+          label={t("period.label")}
+          onChange={(next) => {
+            onChange({ period: next });
+          }}
+          options={POSTER_PERIODS.map((value) => ({
+            label: t(`period.${value}`),
+            value,
+          }))}
+          value={period}
         />
       ) : null}
       <OptionSelect

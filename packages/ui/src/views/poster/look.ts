@@ -9,6 +9,8 @@ import { DEFAULT_TONE, POSTER_PALETTES } from "./colours";
 import type { PosterPalette } from "./colours";
 import { POSTER_KINDS, POSTER_PARTS } from "./layout";
 import type { PosterKind, PosterPart } from "./layout";
+import { POSTER_PERIODS } from "./periods";
+import type { PosterPeriod } from "./periods";
 import { DESCENTS } from "./rings";
 import type { Descent } from "./rings";
 import { SUN_COLOURINGS } from "./sun";
@@ -20,6 +22,8 @@ export interface PosterLook {
   font: PosterFont;
   palette: PosterPalette;
   colouring: SunColouring;
+  /** Periods of birth for the colouring "born": by the family's span, or chosen. */
+  period: PosterPeriod;
   /** Stems follow the father or the mother. */
   descent: Descent;
   /** Lines from a parent to the fan their children stand in. */
@@ -54,6 +58,7 @@ const DEFAULT_LOOK: PosterLook = {
   grid: false,
   own: {},
   palette: "earth",
+  period: "auto",
   theme: "parchment",
   tone: DEFAULT_TONE,
 };
@@ -104,6 +109,7 @@ const read = (): PosterLook => {
         DEFAULT_LOOK.colouring
       ),
       credit: field("credit") !== false,
+      period: oneOf(field("period"), POSTER_PERIODS, DEFAULT_LOOK.period),
       families: field("families") === true,
       legend: field("legend") !== false,
       descent: oneOf(field("descent"), DESCENTS, DEFAULT_LOOK.descent),

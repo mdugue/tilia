@@ -121,7 +121,15 @@ export default {
     stem: "Erbstamm",
     lineage: "Linie",
     surname: "Nachname",
-    century: "Jahrhundert der Geburt",
+    born: "Zeit der Geburt",
+  },
+  period: {
+    label: "Zeitabschnitte",
+    auto: "Passend zur Familie",
+    "100": "Jahrhunderte",
+    "50": "Halbe Jahrhunderte",
+    "25": "Vierteljahrhunderte",
+    "10": "Jahrzehnte",
   },
   legend: {
     branch: "Nachkommen von {{name}}",
@@ -215,8 +223,7 @@ export default {
         "Die Farbe zeigt die Linie, zu der jemand gehört: die eigene oder die eines Elternteils, über Söhne wie Töchter. So trägt jede Linie ihre Farbe auch in fremde Fächer.",
       surname:
         "Die Farbe zeigt den Nachnamen. Wer eingeheiratet hat, behält seine Farbe, so sieht man, welche Familien sich verbunden haben.",
-      century:
-        "Die Farbe zeigt das Jahrhundert der Geburt, so wird aus den Ringen eine Zeitleiste.",
+      born: "Die Farbe zeigt, wann jemand geboren ist, so wird aus den Ringen eine Zeitleiste. Wie lang ein Abschnitt ist, richtet sich nach der Spanne der Familie und lässt sich unter den Farben ändern.",
     },
   },
   tiles: {

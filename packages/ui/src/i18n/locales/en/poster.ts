@@ -122,7 +122,15 @@ export default {
     stem: "Stem by birth",
     lineage: "Line",
     surname: "Surname",
-    century: "Century of birth",
+    born: "Time of birth",
+  },
+  period: {
+    label: "Periods",
+    auto: "To suit the family",
+    "100": "Centuries",
+    "50": "Half centuries",
+    "25": "Quarter centuries",
+    "10": "Decades",
   },
   legend: {
     branch: "Descendants of {{name}}",
@@ -218,8 +226,7 @@ export default {
         "The colour shows the line someone belongs to: their own or a parent's, through sons and daughters alike. So every line keeps its colour in other fans too.",
       surname:
         "The colour shows the surname. Whoever married in keeps their colour, so you can see which families joined.",
-      century:
-        "The colour shows the century of birth, which turns the rings into a timeline.",
+      born: "The colour shows when someone was born, which turns the rings into a timeline. How long a period is follows the span of the family and can be changed under the colours.",
     },
   },
   tiles: {

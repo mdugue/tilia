@@ -9,6 +9,11 @@ import {
   POSTER_PALETTES,
 } from "../colours";
 
+const lightness = (hex: string) => {
+  const value = Number.parseInt(hex.slice(1), 16);
+  // oxlint-disable-next-line no-bitwise -- the channels of a colour
+  return Math.max(value >> 16, (value >> 8) & 255, value & 255);
+};
 describe("poster colours", () => {
   test("every group gets a colour of its own, the set's first", () => {
     for (const palette of POSTER_PALETTES) {
@@ -54,4 +59,11 @@ describe("poster colours", () => {
     expect(groups.size).toBe(30);
     expect(groups.get("place 29")).toBe(0);
   });
+});
+
+test("one colour for periods of time runs from dark to light", () => {
+  const hues = huesOf("mono", 6, new Map(), "#2f6b4a", true).slice(0, 6);
+  const steps = hues.map(lightness);
+  expect(steps).toEqual(steps.toSorted((a, b) => a - b));
+  expect(new Set(hues).size).toBe(6);
 });

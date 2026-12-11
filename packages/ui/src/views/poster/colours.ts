@@ -167,6 +167,22 @@ export const shadeOf = (tone: string, index: number): string => {
   return index === 0 ? tone : fromHsl(hue, greyer, lighter);
 };
 
+/** How far an ordered ramp of one colour reaches, darker and lighter. */
+const RAMP_DARKER = 0.14;
+const RAMP_LIGHTER = 0.3;
+
+/**
+ * Shade `index` of `count` groups that follow each other (periods of
+ * time): from a little darker than the colour to much lighter, the earliest
+ * darkest, so the order reads at a glance.
+ */
+export const rampOf = (tone: string, index: number, count: number): string => {
+  const [hue, saturation, light] = hsl(tone);
+  const share = count > 1 ? index / (count - 1) : 0;
+  const lighter = light - RAMP_DARKER + (RAMP_DARKER + RAMP_LIGHTER) * share;
+  return fromHsl(hue, saturation, Math.min(0.85, Math.max(0.12, lighter)));
+};
+
 /** The unknown in one colour: the colour itself, pale and nearly grey. */
 const greyShadeOf = (tone: string): string => {
   const [hue, saturation, light] = hsl(tone);
@@ -175,23 +191,28 @@ const greyShadeOf = (tone: string): string => {
 
 /**
  * The colours of a poster's `count` groups and of `OTHER`: its set (or the
- * shades of `tone`), with what the user chose instead for a group (by the
- * group's index).
+ * shades of `tone`, as a ramp where the groups are `ordered` in time), with
+ * what the user chose instead for a group (by the group's index).
  */
 export const huesOf = (
   palette: PosterPalette,
   count: number,
   own: ReadonlyMap<number, string> = new Map(),
-  tone = DEFAULT_TONE
-): Hues => [
-  ...Array.from(
-    { length: count },
-    (_, group) =>
-      own.get(group) ??
-      (palette === "mono" ? shadeOf(tone, group) : setHue(palette, group))
-  ),
-  own.get(OTHER) ?? (palette === "mono" ? greyShadeOf(tone) : OTHER_HUE),
-];
+  tone = DEFAULT_TONE,
+  ordered = false
+): Hues => {
+  const mono = (group: number) =>
+    ordered ? rampOf(tone, group, count) : shadeOf(tone, group);
+  return [
+    ...Array.from(
+      { length: count },
+      (_, group) =>
+        own.get(group) ??
+        (palette === "mono" ? mono(group) : setHue(palette, group))
+    ),
+    own.get(OTHER) ?? (palette === "mono" ? greyShadeOf(tone) : OTHER_HUE),
+  ];
+};
 
 /** A group's colour; `OTHER` (-1) is the last of `hues`. */
 export const hueOf = (group: number, hues: Hues): string =>
