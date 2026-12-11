@@ -1,18 +1,18 @@
 import {
   birthOf,
+  canMergePersons,
   childrenOf,
   deathOf,
   displayName,
   parentsOf,
   partnersOf,
   personWeight,
-  placeLabel,
 } from "@urahn/core";
-import type { LifeEvent, Sex, TreeSnapshot } from "@urahn/core";
+import type { Sex, TreeSnapshot } from "@urahn/core";
 
 import type { Locale } from "../../i18n";
 import { lifespanOf } from "../../lib/event-year";
-import { formatDateValue } from "../../lib/labels";
+import { whenAndWhere } from "../../lib/labels";
 
 /** One of the two records of a possible duplicate, as the comparison shows it. */
 export interface CompareSide {
@@ -36,21 +36,6 @@ export const keptByDefault = (
   personWeight(snapshot, second) > personWeight(snapshot, first)
     ? second
     : first;
-
-/** "12.3.1743, Lindenau" or "" when the event says neither. */
-const whenAndWhere = (
-  snapshot: TreeSnapshot,
-  event: LifeEvent | undefined,
-  locale: Locale
-): string =>
-  event
-    ? [
-        formatDateValue(event.dateValue, locale, "short"),
-        placeLabel(snapshot, event.placeId, 2),
-      ]
-        .filter(Boolean)
-        .join(", ")
-    : "";
 
 const uniqueNames = (
   snapshot: TreeSnapshot,
@@ -92,4 +77,31 @@ export const describeSide = (
   ),
   personId,
   sex: snapshot.persons.get(personId)?.sex ?? "U",
+});
+
+/** What the comparison of a possible duplicate shows, taken when it opens. */
+export interface Comparison {
+  sides: readonly [CompareSide, CompareSide];
+  /** The record that stays unless the user picks the other. */
+  keepId: string;
+  mergeable: boolean;
+}
+
+/**
+ * Both records as they are now: after the merge one of them is gone, and
+ * the dialog still shows both while it fades out.
+ */
+export const comparisonOf = (
+  snapshot: TreeSnapshot,
+  first: string,
+  second: string,
+  locale: Locale,
+  unnamed: string
+): Comparison => ({
+  keepId: keptByDefault(snapshot, first, second),
+  mergeable: canMergePersons(snapshot, first, second),
+  sides: [
+    describeSide(snapshot, first, locale, unnamed),
+    describeSide(snapshot, second, locale, unnamed),
+  ],
 });

@@ -19,6 +19,7 @@ import { useLocale, useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
 import { navigate } from "../../state/router";
 import { showMissingMedia } from "../media/filters";
+import { comparisonOf } from "./compare";
 import type { IssueGroup, ListRow } from "./logic";
 import { openMergeDialog } from "./merge-dialog";
 import { SeverityIcon } from "./severity";
@@ -113,10 +114,15 @@ const IssueCard = ({ issue, ignored, onToggleIgnored }: IssueCardProps) => {
           <Button
             onClick={() => {
               openMergeDialog({
-                ...pair,
+                ...comparisonOf(
+                  snapshot,
+                  pair.first,
+                  pair.second,
+                  locale,
+                  t("common:unnamed")
+                ),
                 ignored,
                 issueId: issue.id,
-                snapshot,
               });
             }}
           >

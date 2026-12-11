@@ -652,13 +652,13 @@ e2e.alone(
   { fixture: "hartmann" },
   async (app) => {
     const { page } = app;
+    const search = byRole(page, "searchbox", t("sanity:filter.person"));
+    const compare = button(page, t("sanity:actions.compare"));
     await openRoute(app, "/sanity", t("sanity:title"));
-    await byRole(page, "searchbox", t("sanity:filter.person")).fill(
-      "Johann Tobias Behrens"
-    );
+    await search.fill("Johann Tobias Behrens");
     // Wait for the search: until then every duplicate offers a comparison.
-    await expect(button(page, t("sanity:actions.compare"))).toHaveCount(1);
-    await button(page, t("sanity:actions.compare")).click();
+    await expect(compare).toHaveCount(1);
+    await compare.click();
 
     const comparison = dialog(page, t("sanity:merge.title"));
     await expect(
@@ -677,10 +677,8 @@ e2e.alone(
     await expect(keep).toBeChecked();
     await button(comparison, t("sanity:merge.action")).click();
     await expect(comparison).toHaveCount(0);
-    await expect(
-      byRole(page, "searchbox", t("sanity:filter.person"))
-    ).toBeVisible();
-    await expect(button(page, t("sanity:actions.compare"))).toHaveCount(0);
+    await expect(search).toBeVisible();
+    await expect(compare).toHaveCount(0);
 
     // One record fewer; the name of the other stays with the one kept.
     const left = app.demo.snapshot.persons.size - 1;

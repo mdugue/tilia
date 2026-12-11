@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  addChild,
   addFamily,
   addPerson,
   createDemoTree,
@@ -8,9 +9,10 @@ import {
   openTreeStore,
   personWeight,
 } from "@urahn/core";
+import type { TreeSnapshot } from "@urahn/core";
 import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 
-import { describeSide, keptByDefault } from "../compare";
+import { comparisonOf, describeSide, keptByDefault } from "../compare";
 
 const demo = async () => {
   const store = await openTreeStore(createBunSqliteTestAdapter());
@@ -18,10 +20,7 @@ const demo = async () => {
   return store;
 };
 
-const idOf = (
-  snapshot: Awaited<ReturnType<Awaited<ReturnType<typeof demo>>["snapshot"]>>,
-  name: string
-): string => {
+const idOf = (snapshot: TreeSnapshot, name: string): string => {
   const id = [...snapshot.persons.keys()].find(
     (personId) => displayName(snapshot, personId) === name
   );
@@ -55,6 +54,29 @@ describe("keptByDefault", () => {
     const snapshot = await store.snapshot();
     expect(keptByDefault(snapshot, first, second)).toBe(first);
     expect(keptByDefault(snapshot, second, first)).toBe(second);
+  });
+});
+
+describe("comparisonOf", () => {
+  test("a parent and their child are compared but cannot be merged", async () => {
+    const store = await openTreeStore(createBunSqliteTestAdapter());
+    const [mother, daughter, stranger] = await store.write((tx) => {
+      const anna = addPerson(tx, { name: { given: "Anna" }, sex: "F" });
+      const child = addPerson(tx, { name: { given: "Anna" }, sex: "F" });
+      addChild(tx, addFamily(tx, { partner1Id: anna }), child);
+      return [anna, child, addPerson(tx, { name: { given: "Anna" } })];
+    });
+    const snapshot = await store.snapshot();
+    const family = comparisonOf(snapshot, mother, daughter, "de", "–");
+    expect(family.mergeable).toBe(false);
+    expect(family.sides.map((side) => side.personId)).toEqual([
+      mother,
+      daughter,
+    ]);
+    expect(comparisonOf(snapshot, mother, stranger, "de", "–")).toMatchObject({
+      keepId: mother,
+      mergeable: true,
+    });
   });
 });
 

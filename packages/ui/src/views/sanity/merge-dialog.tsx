@@ -9,30 +9,21 @@ import {
   DialogTitle,
 } from "@ui-sdk/react/dialog";
 import { Radio, RadioGroup, RadioIndicator } from "@ui-sdk/react/radio";
-import { canMergePersons, mergePersons } from "@urahn/core";
-import type { TreeSnapshot } from "@urahn/core";
-import { useId, useMemo, useState } from "react";
+import { mergePersons } from "@urahn/core";
+import { useId, useState } from "react";
 
 import { PersonAvatar } from "../../components/person-avatar";
 import { DatesLine } from "../../components/person-text";
-import { useLocale, useTranslation } from "../../i18n";
+import { useTranslation } from "../../i18n";
 import { run } from "../../lib/run";
-import { mutate } from "../../state/app";
-import { describeSide, keptByDefault } from "./compare";
-import type { CompareSide } from "./compare";
+import { mutate, useSnapshot } from "../../state/app";
+import type { Comparison as Compared, CompareSide } from "./compare";
 
-/** The finding a comparison was opened from and the two persons it names. */
-export interface MergePayload {
+/** The finding a comparison was opened from and what it shows. */
+export interface MergePayload extends Compared {
   issueId: string;
-  first: string;
-  second: string;
   /** An ignored finding is not offered to be set aside again. */
   ignored: boolean;
-  /**
-   * The tree when the dialog opened: after the merge one of the two is
-   * gone, and the dialog still shows both while it fades out.
-   */
-  snapshot: TreeSnapshot;
 }
 
 /** Each opening compares afresh, also for the same finding. */
@@ -47,14 +38,14 @@ export const openMergeDialog = (payload: MergePayload): void => {
   void mergeDialog.open({ payload: { ...payload, opening: openings } });
 };
 
-type RowKey = "born" | "died" | "parents" | "partners" | "children";
-const ROWS: readonly RowKey[] = [
+const ROWS = [
   "born",
   "died",
   "parents",
   "partners",
   "children",
-];
+] as const satisfies readonly (keyof CompareSide)[];
+type RowKey = (typeof ROWS)[number];
 
 const valueOf = (side: CompareSide, row: RowKey): string => {
   const value = side[row];
@@ -101,35 +92,23 @@ interface ComparisonProps extends MergePayload {
 /** The two records side by side, the one that stays marked. */
 const Comparison = ({
   issueId,
-  first,
-  second,
   ignored,
-  snapshot,
+  sides,
+  keepId: keptFirst,
+  mergeable,
   onDifferent,
 }: ComparisonProps) => {
   const { t } = useTranslation("sanity");
-  const locale = useLocale();
-  const [keepId, setKeepId] = useState(() =>
-    keptByDefault(snapshot, first, second)
-  );
-  const sides = useMemo(
-    () =>
-      [first, second].map((personId) =>
-        describeSide(snapshot, personId, locale, t("common:unnamed"))
-      ),
-    [snapshot, first, second, locale, t]
-  );
-  const kept = sides.find((side) => side.personId === keepId) ?? sides[0];
-  const other = sides.find((side) => side.personId !== keepId) ?? sides[1];
-  if (!kept || !other) {
-    return null;
-  }
-  const mergeable = canMergePersons(snapshot, first, second);
+  // The merge goes by the tree as it is now, the view by the payload.
+  const snapshot = useSnapshot();
+  const [keepId, setKeepId] = useState(keptFirst);
+  const [first, second] = sides;
+  const [kept, other] =
+    keepId === second.personId ? [second, first] : [first, second];
   // Two records often carry the same name: the dates tell them apart.
+  const sameName = kept.name === other.name;
   const named = (side: CompareSide) =>
-    kept.name === other.name && side.lifespan
-      ? `${side.name} (${side.lifespan})`
-      : side.name;
+    sameName && side.lifespan ? `${side.name} (${side.lifespan})` : side.name;
   const merge = async () => {
     mergeDialog.close();
     await run(
@@ -252,13 +231,9 @@ export const MergeDialog = ({
       {({ payload }) =>
         payload ? (
           <Comparison
-            first={payload.first}
-            ignored={payload.ignored}
-            issueId={payload.issueId}
+            {...payload}
             key={payload.opening}
             onDifferent={onDifferent}
-            second={payload.second}
-            snapshot={payload.snapshot}
           />
         ) : null
       }
