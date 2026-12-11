@@ -6,9 +6,15 @@ import { useSnapshot } from "../../state/app";
 import { hueOf, mix } from "./colours";
 import type { Hues } from "./colours";
 import { FanPosterArt } from "./fan-art";
-import { BOX_WIDTH, LEGEND_FONT } from "./layout";
+import {
+  BOX_PAD as PAD,
+  BOX_WIDTH,
+  boxName,
+  LEGEND_FONT,
+  NAME_INSET,
+  NAME_ROOM,
+} from "./layout";
 import type { LegendItem, PosterBox, PosterLayout } from "./layout";
-import { narrowestSplit } from "./metrics";
 import type { Measure } from "./metrics";
 import { columnName, NAME_SIZE, POSTER_MARGIN, TITLE_BAND } from "./paper";
 import { groupMark, personMark, TITLE_MARK } from "./pick";
@@ -107,34 +113,9 @@ export interface PosterStyle {
   measure: Measure;
 }
 
-const PAD = 3;
-/** Where a name starts in its box, after the sex dot. */
-const NAME_INSET = PAD + 3;
-/** Room for a name in a box, in mm. */
-const NAME_ROOM = BOX_WIDTH - NAME_INSET - PAD;
 const NAME_LINE = 1.2;
 const PARTNER_SIZE = 2.7;
 const NOTE_SIZE = 2.5;
-
-/**
- * A name in a box: on one line where it fits, else in the two lines that
- * leave the wider one narrowest, and smaller where even they do not fit.
- */
-const boxName = (
-  text: string,
-  measure: Measure
-): { lines: string[]; fontSize: number } => {
-  const bold = (line: string) => measure(line, true);
-  const whole = bold(text);
-  const two = whole * NAME_SIZE > NAME_ROOM ? narrowestSplit(text, bold) : null;
-  const better = two !== null && two.width < whole;
-  const lines = better ? two.lines : [text];
-  const widest = better ? two.width : whole;
-  return {
-    fontSize: Math.min(NAME_SIZE, NAME_ROOM / Math.max(widest, 1)),
-    lines,
-  };
-};
 
 /** The size a line of `size` takes to fit `room`, in mm. */
 const fitted = (

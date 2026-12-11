@@ -218,7 +218,11 @@ const livesOf = (
       continue;
     }
     const death = died.get(id);
-    const living = death === undefined && born + OLDEST > now;
+    // Someone with a death recorded, even without a year, is not living.
+    const living =
+      deathOf(snapshot, id) === undefined &&
+      death === undefined &&
+      born + OLDEST > now;
     const end = death ?? (living ? now : born + GUESSED_LIFE);
     lives.push({
       born,
@@ -611,7 +615,8 @@ export const layoutTimeline = (
   { colouring: how = "stem", descent = "father" }: TimelineChoice = {},
   now = new Date().getFullYear()
 ): TimelineLayout => {
-  const family = familyOf(snapshot, descent);
+  // The choice of father or mother line is offered for everyone only.
+  const family = familyOf(snapshot, part === "everyone" ? descent : undefined);
   const names = namesOf(snapshot, words.unnamed);
   const ids = personsOf(snapshot, family, part, rootId);
   const lives = livesOf(snapshot, family, ids, now);

@@ -955,7 +955,7 @@ export const PosterView = () => {
   const stage = (
     <Stage
       card={greeting === null ? null : { greeting, sheet: printing }}
-      drawing={`${format}:${kind}:${part}:${rootId}:${generations}:${colouring}:${descent}`}
+      drawing={`${format}:${kind}:${part}:${rootId}:${generations}:${colouring}:${descent}:${font}:${look.legend}:${look.families}`}
       laid={ready}
       onPress={
         printing

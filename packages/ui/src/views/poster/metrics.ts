@@ -70,7 +70,10 @@ const REGULAR = 400;
 const COMMON = (() => {
   let letters = "";
   for (let code = 32; code < 0x2_80; code += 1) {
-    letters += String.fromCodePoint(code);
+    // Not the control characters between ASCII and Latin-1.
+    if (code < 0x7f || code > 0x9f) {
+      letters += String.fromCodePoint(code);
+    }
   }
   return `${letters}–—‘’‚“”„…†∞•·`;
 })();
@@ -84,30 +87,33 @@ const measureNow = async (fontFamily: string): Promise<FontMetrics> => {
       document.fonts.load(`${REGULAR} ${SIZE}px ${fontFamily}`),
       document.fonts.load(`${BOLD} ${SIZE}px ${fontFamily}`),
     ]);
+    const context =
+      typeof OffscreenCanvas === "undefined"
+        ? document.createElement("canvas").getContext("2d")
+        : new OffscreenCanvas(1, 1).getContext("2d");
+    if (!context) {
+      return GUESSED_METRICS;
+    }
+    // Letters by code point, as `measureWith` reads a text.
+    const read = (weight: number): Record<string, number> => {
+      context.font = `${weight} ${SIZE}px ${fontFamily}`;
+      const widths: Record<string, number> = {};
+      for (const letter of COMMON) {
+        widths[letter] = context.measureText(letter).width / SIZE;
+      }
+      return widths;
+    };
+    const regular = read(REGULAR);
+    const values = Object.values(regular);
+    return {
+      average: values.reduce((sum, value) => sum + value, 0) / values.length,
+      bold: read(BOLD),
+      regular,
+    };
   } catch {
-    // A font that does not load is measured as the browser draws it instead.
-  }
-  const context = new OffscreenCanvas(1, 1).getContext("2d");
-  if (!context) {
+    // Where fonts cannot be measured, names keep the guessed widths.
     return GUESSED_METRICS;
   }
-  // Letters by code point, as `measureWith` reads a text.
-  const letters = new Set(COMMON);
-  const read = (weight: number): Record<string, number> => {
-    context.font = `${weight} ${SIZE}px ${fontFamily}`;
-    const widths: Record<string, number> = {};
-    for (const letter of letters) {
-      widths[letter] = context.measureText(letter).width / SIZE;
-    }
-    return widths;
-  };
-  const regular = read(REGULAR);
-  const values = Object.values(regular);
-  return {
-    average: values.reduce((sum, value) => sum + value, 0) / values.length,
-    bold: read(BOLD),
-    regular,
-  };
 };
 
 /** The widths of `fontFamily`, when they were measured before; else `undefined`. */

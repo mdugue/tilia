@@ -146,6 +146,26 @@ const ancestorDrafts = (
   return drafts;
 };
 
+/** `rootId` and their descendants down to `maxDepth` generations. */
+const descendantsWithin = (
+  family: ReturnType<typeof familyOf>,
+  rootId: string,
+  maxDepth: number
+): Set<string> => {
+  const found = new Set<string>();
+  const gather = (id: string, depth: number): void => {
+    if (depth > maxDepth || found.has(id)) {
+      return;
+    }
+    found.add(id);
+    for (const kid of family.children.get(id) ?? []) {
+      gather(kid, depth + 1);
+    }
+  };
+  gather(rootId, 0);
+  return found;
+};
+
 /**
  * Families as one: a descendant spans the inner part of their ring over
  * all their children, and each partner the outer part over the children
@@ -158,11 +178,28 @@ const familyFields = (
 ): (Omit<Draft, "hue"> & { branch: string | null })[] => {
   const fields: (Omit<Draft, "hue"> & { branch: string | null })[] = [];
   const seen = new Set<string>();
+  // Descendants still to come keep their own field when they married in.
+  const descendants = descendantsWithin(family, rootId, maxDepth);
   let slots = 0;
   const otherParent = (kid: string, parent: string) =>
     [family.father.get(kid), family.mother.get(kid)].find(
       (other) => other !== undefined && other !== parent
     );
+  /** The partners of `id` not drawn yet; those who are no descendants are drawn here. */
+  const claimPartners = (id: string, depth: number): string[] => {
+    if (depth === 0) {
+      return [];
+    }
+    const partners = (family.partners.get(id) ?? []).filter(
+      (other) => !seen.has(other)
+    );
+    for (const partner of partners) {
+      if (!descendants.has(partner)) {
+        seen.add(partner);
+      }
+    }
+    return partners;
+  };
   const visit = (id: string, depth: number, branch: string | null): void => {
     seen.add(id);
     const start = slots;
@@ -170,13 +207,7 @@ const familyFields = (
       depth >= maxDepth
         ? []
         : (family.children.get(id) ?? []).filter((kid) => !seen.has(kid));
-    const partners =
-      depth === 0
-        ? []
-        : (family.partners.get(id) ?? []).filter((other) => !seen.has(other));
-    for (const partner of partners) {
-      seen.add(partner);
-    }
+    const partners = claimPartners(id, depth);
     const withPartner = new Set(partners);
     const alone = kids.filter((kid) => {
       const other = otherParent(kid, id);
@@ -367,8 +398,13 @@ export const layoutFanPoster = (
   const fontSize = Math.min((2 * DISC * 0.8) / widest, MAX_ROOT_FONT);
 
   const legend: LegendEntry[] = [];
+  // Persons, not fields: in families a descendant may stand in two.
   const count = (hue: number) =>
-    segments.filter((segment) => segment.hue === hue).length;
+    new Set(
+      segments
+        .filter((segment) => segment.hue === hue)
+        .map((segment) => segment.personId)
+    ).size;
   if (sweep.up) {
     for (let side = 0; side < SIDES; side += 1) {
       const grandparent = up.find(

@@ -4,7 +4,8 @@ import type { TreeSnapshot } from "@urahn/core";
 import type { LegendEntry } from "./colours";
 import { layoutFanPoster } from "./fan";
 import type { FanPoster, FanWords } from "./fan";
-import { GUESSED_LETTER } from "./metrics";
+import { GUESSED_LETTER, narrowestSplit } from "./metrics";
+import type { Measure } from "./metrics";
 import { NAME_SIZE } from "./paper";
 import { birthKey } from "./rings";
 import type { Descent } from "./rings";
@@ -74,6 +75,32 @@ export interface PosterOptions {
 type Progress = (share: number) => void;
 
 export const BOX_WIDTH = 48;
+/** Room inside a box, around its contents. */
+export const BOX_PAD = 3;
+/** Where a name starts in its box, after the sex dot. */
+export const NAME_INSET = BOX_PAD + 3;
+/** Room for a name in a box, in mm. */
+export const NAME_ROOM = BOX_WIDTH - NAME_INSET - BOX_PAD;
+
+/**
+ * A name in a box: on one line where it fits, else in the two lines that
+ * leave the wider one narrowest, and smaller where even they do not fit.
+ */
+export const boxName = (
+  text: string,
+  measure: Measure
+): { lines: string[]; fontSize: number } => {
+  const bold = (line: string) => measure(line, true);
+  const whole = bold(text);
+  const two = whole * NAME_SIZE > NAME_ROOM ? narrowestSplit(text, bold) : null;
+  const better = two !== null && two.width < whole;
+  const lines = better ? two.lines : [text];
+  const widest = better ? two.width : whole;
+  return {
+    fontSize: Math.min(NAME_SIZE, NAME_ROOM / Math.max(widest, 1)),
+    lines,
+  };
+};
 const BASE_HEIGHT = 17;
 const PARTNER_HEIGHT = 8;
 const NOTE_HEIGHT = 5;
@@ -279,8 +306,6 @@ const everyoneTrees = (snapshot: TreeSnapshot): TreeNode[] => {
   return trees;
 };
 
-/** How far in from a box's left edge its names start (as `art.tsx` draws them). */
-const NAME_INSET = 6;
 /** The first line of a box's name, from the box's top. */
 const NAME_LINE = 5;
 
@@ -894,7 +919,21 @@ export const layoutPoster = (
   options: PosterOptions,
   onProgress?: Progress
 ): PosterLayout => {
-  const built = BUILDERS[options.kind](snapshot, options, onProgress);
+  const laid = BUILDERS[options.kind](snapshot, options, onProgress);
+  // A name too long for its box is set smaller: the paper advice counts it so.
+  const built =
+    laid.boxes.length > 0
+      ? {
+          ...laid,
+          nameSizes: laid.boxes
+            .map(
+              (box) =>
+                boxName(options.words.name(box.personId), options.words.width)
+                  .fontSize
+            )
+            .toSorted((a, b) => a - b),
+        }
+      : laid;
   const groups = built.groups.map((entry) => ({
     ...entry,
     width: options.words.width(entry.label),
