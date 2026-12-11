@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 import type { RefObject } from "react";
 
-import { cssMs, cssToken } from "../../lib/css-token";
+import { motionTokens } from "../../lib/css-token";
 import { prefersReducedMotion } from "../canvas/canvas";
 
 /*
@@ -53,10 +53,7 @@ const glideRows = (
   rows: readonly Measured[],
   before: ReadonlyMap<string, number>
 ): void => {
-  const root = getComputedStyle(document.documentElement);
-  const easing = cssToken(root, "--urahn-ease", "ease-out");
-  const glide = cssMs(root, "--urahn-glide");
-  const fade = cssMs(root, "--urahn-fade");
+  const { ease: easing, easeMove: moving, fade, glide } = motionTokens();
   const still = prefersReducedMotion();
   for (const { at, id, row } of rows) {
     const was = before.get(id);
@@ -71,7 +68,7 @@ const glideRows = (
       // `translate`, not `transform`: a list places its rows with a transform.
       row.animate([{ translate: `0 ${was - at}px` }, { translate: "0 0" }], {
         duration: glide,
-        easing,
+        easing: moving,
       });
     }
   }

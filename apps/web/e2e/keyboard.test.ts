@@ -1,5 +1,13 @@
+import type { Locator, Page } from "@playwright/test";
+
 import { e2e, expect } from "./harness/e2e";
-import { button, byRole, dialog, pageTitle } from "./harness/query";
+import {
+  button,
+  byRole,
+  dialog,
+  escapeRegExp,
+  pageTitle,
+} from "./harness/query";
 import { openRoute } from "./harness/steps";
 import { t } from "./harness/text";
 
@@ -7,6 +15,33 @@ import { t } from "./harness/text";
 // lists what a page offers, and the overview behind `?`.
 
 const SABINE = "Sabine Wolf";
+const FATHER = "Dieter Wolf";
+const MOTHER = "Renate Brandt";
+
+/**
+ * A person in a fan chart or pedigree. Their link leads with how they are
+ * related to the person in the middle, which the test does not spell out.
+ */
+const chartPerson = (chart: Locator, name: string): Locator =>
+  chart.getByRole("link", {
+    name: new RegExp(`: ${escapeRegExp(name)}(,|$)`, "u"),
+  });
+
+/** Sabine's chart of this kind, with the keyboard on her and nowhere else. */
+const chartOfSabine = async (
+  page: Page,
+  title: "fan:chart.fanTitle" | "fan:chart.pedigreeTitle"
+): Promise<Locator> => {
+  const chart = byRole(page, "group", t(title, { name: SABINE }));
+  const sabine = chartPerson(chart, SABINE);
+  await expect(sabine).toBeVisible();
+  // One stop for Tab in the whole chart: Sabine's slot, not the surface.
+  await expect(sabine).toHaveAttribute("tabindex", "0");
+  await expect(chartPerson(chart, FATHER)).toHaveAttribute("tabindex", "-1");
+  await expect(chart).toHaveAttribute("tabindex", "-1");
+  await sabine.focus();
+  return chart;
+};
 
 e2e("G, then P leads to the persons", async (app) => {
   const { page } = app;
@@ -100,4 +135,36 @@ e2e("the kinds of tree carry their keys, and 2 picks the fan", async (app) => {
 
   await page.keyboard.press("2");
   await expect(fan).toBeChecked();
+});
+
+e2e("the arrow keys go through the generations of a fan", async (app) => {
+  const page = await openRoute(
+    app,
+    `/tree/fan/${app.demo.personId(SABINE)}`,
+    t("shell:nav.tree")
+  );
+  const chart = await chartOfSabine(page, "fan:chart.fanTitle");
+
+  await page.keyboard.press("ArrowUp");
+  await expect(chartPerson(chart, FATHER)).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(chartPerson(chart, MOTHER)).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(chartPerson(chart, SABINE)).toBeFocused();
+});
+
+e2e("the arrow keys go through the generations of a pedigree", async (app) => {
+  const page = await openRoute(
+    app,
+    `/tree/pedigree/${app.demo.personId(SABINE)}`,
+    t("shell:nav.tree")
+  );
+  const chart = await chartOfSabine(page, "fan:chart.pedigreeTitle");
+
+  await page.keyboard.press("ArrowRight");
+  await expect(chartPerson(chart, FATHER)).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(chartPerson(chart, MOTHER)).toBeFocused();
+  await page.keyboard.press("Home");
+  await expect(chartPerson(chart, SABINE)).toBeFocused();
 });

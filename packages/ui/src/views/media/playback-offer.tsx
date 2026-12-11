@@ -12,7 +12,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { useTranslation } from "../../i18n";
 import { startLongWork } from "../../lib/long-work";
-import { storesNow } from "../../lib/run";
+import { storesNow, knownFailure } from "../../lib/run";
 import {
   refresh,
   useOpenProject,
@@ -27,10 +27,8 @@ type CopyState =
   /** `progress` is a fraction 0..1, `null` while it is unknown. */
   | { status: "running"; progress: number | null }
   | { status: "unavailable" }
-  | { status: "failed"; message: string };
-
-const messageOf = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error);
+  /** `problem` says a cause the app knows; anything else is reported. */
+  | { status: "failed"; problem: string | null };
 
 /** Runs `createPlaybackCopy` for one item, with progress and cancel. */
 const usePlaybackCopy = (item: MediaItem) => {
@@ -85,7 +83,10 @@ const usePlaybackCopy = (item: MediaItem) => {
       );
     } catch (error) {
       if (!running.signal.aborted) {
-        setState({ message: messageOf(error), status: "failed" });
+        setState({
+          problem: knownFailure(error)?.text ?? null,
+          status: "failed",
+        });
       }
     }
     longWork.end();
@@ -137,9 +138,10 @@ export const PlaybackCopyOffer = ({ item }: { item: MediaItem }) => {
   return (
     <div className="flex flex-col items-center gap-2">
       {state.status === "failed" ? (
-        <p className="text-destructive m-0" role="alert">
-          {t("playback.failed")} {state.message}
-        </p>
+        <output className="text-muted-foreground block">
+          {t("playback.failed")}
+          {state.problem ? ` ${state.problem}` : null}
+        </output>
       ) : null}
       <Button
         data-variant="solid"

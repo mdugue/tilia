@@ -13,18 +13,38 @@ import { RecordSection, useEditing } from "../../components/record-page";
 import { useTranslation } from "../../i18n";
 import { change } from "../../lib/run";
 import { useSnapshot } from "../../state/app";
+import { useSteppedChange } from "../../state/draft-steps";
 import { RecordLink, useRecordWording } from "../sources/record-link";
 import { describeRecord } from "../sources/record-ref";
 import {
   DEFAULT_REGION,
-  parseRegion,
+  fitRegion,
   REGION_FIELDS,
   regionDraftOf,
 } from "./logic";
-import type { RegionDraft } from "./logic";
+import type { RegionDraft, RegionField } from "./logic";
 import { RegionCropper } from "./region-cropper";
 
-const saveRegion = async (
+const sameDraft = (a: RegionDraft, b: RegionDraft): boolean =>
+  REGION_FIELDS.every((field) => a[field].trim() === b[field].trim());
+
+/** What the fields show once the region changed from `before` to `after`. */
+const followStored = (
+  text: RegionDraft,
+  before: RegionDraft,
+  after: RegionDraft
+): RegionDraft => {
+  const next = { ...after };
+  for (const field of REGION_FIELDS) {
+    if (text[field].trim() !== before[field].trim()) {
+      next[field] = text[field];
+    }
+  }
+  return next;
+};
+
+/** Sets or clears the region of a link; on the edit page, in its draft. */
+const setRegion = async (
   linkId: string,
   cropRect: CropRect | null
 ): Promise<void> => {
@@ -39,148 +59,83 @@ const unlink = async (link: MediaLink): Promise<void> => {
   });
 };
 
-const sameDraft = (a: RegionDraft, b: RegionDraft): boolean =>
-  REGION_FIELDS.every((field) => a[field].trim() === b[field].trim());
-
-interface RegionEditorProps {
-  link: MediaLink;
-  /** The stored region, or the suggested one for a link that has none yet. */
-  initial: CropRect;
-  onClose: () => void;
-}
-
-/** Region buttons: remove a stored region or leave, and save. */
-const RegionButtons = ({
-  link,
-  canSave,
-  onClose,
-}: {
-  link: MediaLink;
-  canSave: boolean;
-  onClose: () => void;
-}) => {
-  const { t } = useTranslation("media");
-  return (
-    <div className="flex flex-wrap justify-end gap-2">
-      {link.cropRect ? (
-        <Button
-          onClick={() => {
-            void saveRegion(link.id, null);
-            onClose();
-          }}
-        >
-          {t("regions.remove")}
-        </Button>
-      ) : (
-        <Button onClick={onClose}>{t("common:actions.cancel")}</Button>
-      )}
-      <Button data-variant="solid" disabled={!canSave} type="submit">
-        {t("regions.save")}
-      </Button>
-    </div>
-  );
-};
-
 /** A rendition of the picture to mark regions on, and what it shows. */
 export interface RegionImage {
   source: string;
   alt: string;
 }
 
-interface RegionDragProps extends RegionEditorProps {
-  image: RegionImage;
-  /** Called when the picture cannot be shown. */
-  onError: () => void;
+interface RegionEditorProps {
+  linkId: string;
+  /** The region as the page holds it, draft included. */
+  region: CropRect;
 }
 
-/** The region marked directly on the picture. */
-const RegionDrag = ({
-  link,
-  initial,
-  image,
-  onClose,
-  onError,
-}: RegionDragProps) => {
+/**
+ * The region typed in as percentages, for a picture that cannot be shown
+ * and for regions finer than a drag allows. Typing is a step of the
+ * page's draft; a field hands its numbers over when it is left, made to
+ * fit the picture (`fitRegion`), and then shows them as they were taken.
+ */
+const RegionFields = ({ linkId, region }: RegionEditorProps) => {
   const { t } = useTranslation("media");
-  // `null` until the selection has been moved; a new region can be saved as offered.
-  const [region, setRegion] = useState<CropRect | null>(null);
-  const canSave = !link.cropRect || region !== null;
+  const stored = useMemo(() => regionDraftOf(region), [region]);
+  const [text, setText] = useState(stored);
+  const type = useSteppedChange(text, setText);
+  const [synced, setSynced] = useState(stored);
+  if (!sameDraft(stored, synced)) {
+    // The region changed in the draft (a field handed over, a step back):
+    // fields show it, except one typed into since that has not been left.
+    setSynced(stored);
+    setText(followStored(text, synced, stored));
+  }
+  const handOver = (field: RegionField) => {
+    const next = fitRegion(text, region);
+    if (sameDraft(regionDraftOf(next), stored)) {
+      // Nothing that could be taken: the field shows the region again, and
+      // the typing it undoes is no step of its own.
+      type(field, () => stored);
+      return;
+    }
+    // The fields show at once what is taken, cut to fit where it had to be.
+    type(field, () => regionDraftOf(next));
+    void setRegion(linkId, next);
+  };
   return (
-    <form
-      className="flex flex-col gap-2"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (canSave) {
-          void saveRegion(link.id, region ?? initial);
-        }
-      }}
-    >
-      <RegionCropper
-        alt={image.alt}
-        initial={initial}
-        label={t("regions.add")}
-        onCommit={setRegion}
-        onError={onError}
-        source={image.source}
-      />
-      <p className="text-muted-foreground text-xs">{t("regions.dragHint")}</p>
-      <RegionButtons canSave={canSave} link={link} onClose={onClose} />
-    </form>
-  );
-};
-
-/** The region typed in as percentages, for a picture that cannot be shown. */
-const RegionFields = ({ link, initial, onClose }: RegionEditorProps) => {
-  const { t } = useTranslation("media");
-  const saved = useMemo(() => regionDraftOf(initial), [initial]);
-  const [draft, setDraft] = useState(saved);
-  const result = parseRegion(draft);
-  const invalid = new Set(result.ok ? [] : result.invalid);
-  const canSave = result.ok && !(link.cropRect && sameDraft(draft, saved));
-
-  return (
-    <form
-      className="flex flex-col gap-2"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (result.ok && canSave) {
-          void saveRegion(link.id, result.rect);
-        }
-      }}
-    >
+    <div className="flex flex-col gap-2">
       <div className="grid grid-cols-4 gap-2">
         {REGION_FIELDS.map((field) => (
-          <Field invalid={invalid.has(field) ? true : undefined} key={field}>
+          <Field key={field}>
             <FieldLabel>{t(`regions.${field}`)}</FieldLabel>
             <Input
               autoComplete="off"
               className="w-full tabular-nums"
               inputMode="decimal"
-              onValueChange={(value: string) => {
-                setDraft((current) => ({ ...current, [field]: value }));
+              onBlur={() => {
+                handOver(field);
               }}
-              value={draft[field]}
+              onValueChange={(value: string) => {
+                type(field, (current) => ({ ...current, [field]: value }));
+              }}
+              value={text[field]}
             />
           </Field>
         ))}
       </div>
-      <p
-        className={`text-xs ${result.ok ? "text-muted-foreground" : "text-destructive"}`}
-      >
-        {result.ok ? t("regions.hint") : t("regions.invalid")}
-      </p>
-      <RegionButtons canSave={canSave} link={link} onClose={onClose} />
-    </form>
+      <p className="text-muted-foreground text-xs">{t("regions.hint")}</p>
+    </div>
   );
 };
 
 /**
  * Drag on the picture when there is one to show. The numbers are for a
  * picture that cannot be shown, and for regions finer than a drag allows.
+ * Either way the region is part of the page's draft at once.
  */
 const RegionEditor = ({
   image,
-  ...props
+  linkId,
+  region,
 }: RegionEditorProps & { image: RegionImage | null }) => {
   const { t } = useTranslation("media");
   const [mode, setMode] = useState<"drag" | "type" | "failed">(
@@ -189,27 +144,50 @@ const RegionEditor = ({
   return (
     <>
       {image && mode === "drag" ? (
-        <RegionDrag
-          image={image}
-          onError={() => {
-            setMode("failed");
-          }}
-          {...props}
-        />
+        <div className="flex flex-col gap-2">
+          <RegionCropper
+            alt={image.alt}
+            label={t("regions.add")}
+            onCommit={(next) => {
+              void setRegion(linkId, next);
+            }}
+            onError={() => {
+              setMode("failed");
+            }}
+            region={region}
+            source={image.source}
+          />
+          <p className="text-muted-foreground text-xs">
+            {t("regions.dragHint")}
+          </p>
+        </div>
       ) : (
-        <RegionFields {...props} />
+        <RegionFields linkId={linkId} region={region} />
       )}
-      {mode === "failed" ? null : (
+      <div className="flex flex-wrap items-center gap-3">
+        {mode === "failed" ? null : (
+          <button
+            className="text-primary text-xs font-medium hover:underline"
+            onClick={() => {
+              setMode(mode === "drag" ? "type" : "drag");
+            }}
+            type="button"
+          >
+            {t(
+              mode === "drag" ? "regions.typeValues" : "regions.markOnPicture"
+            )}
+          </button>
+        )}
         <button
-          className="text-primary self-start text-xs font-medium hover:underline"
+          className="text-muted-foreground text-xs font-medium hover:underline"
           onClick={() => {
-            setMode(mode === "drag" ? "type" : "drag");
+            void setRegion(linkId, null);
           }}
           type="button"
         >
-          {t(mode === "drag" ? "regions.typeValues" : "regions.markOnPicture")}
+          {t("regions.remove")}
         </button>
-      )}
+      </div>
     </>
   );
 };
@@ -228,23 +206,18 @@ const LinkRow = ({ link, image, regions }: LinkRowProps) => {
   const snapshot = useSnapshot();
   const wording = useRecordWording();
   const state = useRowState(link.id);
-  const [adding, setAdding] = useState(false);
-  if (adding && !editing) {
-    // The page keeps its rows when it leaves the edit state.
-    setAdding(false);
-  }
   const target = { id: link.targetId, kind: link.targetKind };
-  const showEditor = editing && regions && (link.cropRect !== null || adding);
+  const region = editing && regions ? link.cropRect : null;
   const name = describeRecord(snapshot, target, wording).label;
   return (
     <li className="flex flex-col gap-2" data-row={state}>
       <div className="flex min-h-(--urahn-control-height) items-center gap-1">
         <RecordLink className="-ms-2 flex-1 text-sm" target={target} />
-        {editing && regions && !showEditor ? (
+        {editing && regions && !region ? (
           <Button
             data-variant="ghost"
             onClick={() => {
-              setAdding(true);
+              void setRegion(link.id, DEFAULT_REGION);
             }}
           >
             <ScanIcon aria-hidden="true" />
@@ -263,16 +236,8 @@ const LinkRow = ({ link, image, regions }: LinkRowProps) => {
           </Button>
         ) : null}
       </div>
-      {showEditor ? (
-        <RegionEditor
-          image={image}
-          initial={link.cropRect ?? DEFAULT_REGION}
-          key={`${link.id}:${link.updatedAt}`}
-          link={link}
-          onClose={() => {
-            setAdding(false);
-          }}
-        />
+      {region ? (
+        <RegionEditor image={image} linkId={link.id} region={region} />
       ) : null}
     </li>
   );

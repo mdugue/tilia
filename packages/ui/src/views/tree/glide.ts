@@ -1,6 +1,7 @@
 import { useLayoutEffect, useState } from "react";
 
 import { prefersReducedMotion } from "../../components/canvas/canvas";
+import { motionTokens } from "../../lib/css-token";
 
 /*
  * How every tree variant gets from one picture to the next: what leaves
@@ -11,9 +12,12 @@ import { prefersReducedMotion } from "../../components/canvas/canvas";
  */
 
 /** How long the glide takes: `--urahn-glide`. */
-const GLIDE_MS = 240;
-/** What leaves fades for this long before the rest moves. */
-const EXIT_MS = 110;
+const glideMs = (): number => motionTokens().glide;
+/**
+ * What leaves fades for this long before the rest moves: `--urahn-quick`,
+ * as long as the fade of `[data-figure="leaving"]` in styles.css.
+ */
+const exitMs = (): number => motionTokens().quick;
 /** New parts appear over the last part of the move. */
 const ENTER_FROM = 0.45;
 
@@ -170,7 +174,7 @@ export const useStaged = <Value, Gone>(
         : setTimeout(() => {
             setLeaving(none);
             setShown(target);
-          }, EXIT_MS);
+          }, exitMs());
     return () => {
       clearTimeout(timer);
     };
@@ -188,15 +192,16 @@ export const useStaged = <Value, Gone>(
 export const glide = (
   show: (progress: number, time: number) => void,
   arrive: () => void,
-  duration = GLIDE_MS
+  duration = glideMs()
 ): (() => void) => {
   const start = performance.now();
+  const ease = motionTokens().moveAt;
   let frame = 0;
   const step = (now: number): void => {
     // A frame can carry a time from before the start.
     const time = Math.min(1, Math.max(0, now - start) / duration);
     if (time < 1) {
-      show(easeOut(time), time);
+      show(ease(time), time);
       frame = requestAnimationFrame(step);
     } else {
       arrive();

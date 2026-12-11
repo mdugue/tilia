@@ -60,6 +60,7 @@ export const TutorialVideo = ({ video, lang }: TutorialProps) => {
             seconds={scene("title").to - scene("title").from}
             subline={copy.subline}
             title={copy.title}
+            tone={tutorial.tone}
           />
         </TransitionSeries.Sequence>
         <TransitionSeries.Sequence
@@ -70,6 +71,7 @@ export const TutorialVideo = ({ video, lang }: TutorialProps) => {
             chips={copy.chips}
             lead={copy.lead}
             question={copy.question}
+            tone={tutorial.tone}
           />
         </TransitionSeries.Sequence>
         <TransitionSeries.Transition
@@ -84,6 +86,7 @@ export const TutorialVideo = ({ video, lang }: TutorialProps) => {
             marks={marks}
             recording={recordingOf(tutorial.id, lang)}
             shots={tutorial.shots(at)}
+            tone={tutorial.tone}
           />
         </TransitionSeries.Sequence>
         <TransitionSeries.Transition
@@ -94,13 +97,18 @@ export const TutorialVideo = ({ video, lang }: TutorialProps) => {
           durationInFrames={span("gains")}
           name="Gains"
         >
-          <Gains beat={beat} fadeIn={scene("gains").fade} gains={copy.gains} />
+          <Gains
+            beat={beat}
+            fadeIn={scene("gains").fade}
+            gains={copy.gains}
+            tone={tutorial.tone}
+          />
         </TransitionSeries.Sequence>
         <TransitionSeries.Sequence
           durationInFrames={span("closing")}
           name="Closing"
         >
-          <Closing beat={beat} claim={claim} />
+          <Closing beat={beat} claim={claim} tone={tutorial.tone} />
         </TransitionSeries.Sequence>
       </TransitionSeries>
       <Sound

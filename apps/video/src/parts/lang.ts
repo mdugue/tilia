@@ -1,7 +1,7 @@
-// The languages a video is made in. English comes first: it reaches the most
-// people; German is kept beside it.
+// The languages a video is made in: those of the app. English comes first:
+// it reaches the most people.
 
-export const LANGS = ["en", "de"] as const;
+export const LANGS = ["en", "de", "es", "fr", "pt"] as const;
 export type Lang = (typeof LANGS)[number];
 
 const isLang = (value: string | undefined): value is Lang =>

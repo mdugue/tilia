@@ -1,15 +1,20 @@
 // "Add relatives": a partner and a child for Sabine Wolf, added in the
 // tree's edit mode and saved in one step.
+import { TONES } from "../parts/brand";
 import { TRACKS } from "../parts/music";
 import type { Tutorial } from "../parts/tutorial";
 import { COPY } from "./copy";
 import type { StepId } from "./copy";
+import de from "./marks.de.json";
 import en from "./marks.en.json";
+import es from "./marks.es.json";
+import fr from "./marks.fr.json";
+import pt from "./marks.pt.json";
 
 export const ADD_RELATIVES: Tutorial<StepId> = {
   copy: COPY,
   id: "add-relatives",
-  marks: { en },
+  marks: { de, en, es, fr, pt },
   opener: { from: { x: 1010, y: 560 }, to: { x: 900, y: 230 }, turn: 12 },
   shots: (at) => [
     { at: 0, x: 640, y: 360, zoom: "wide" },
@@ -27,5 +32,6 @@ export const ADD_RELATIVES: Tutorial<StepId> = {
     { from: "saved", id: "done", say: { after: 2.4 } },
   ],
   thumb: { after: 1.5, at: "saved", scale: 1.45, x: 640, y: 520 },
-  track: TRACKS.blesk,
+  tone: TONES.petrol,
+  track: TRACKS.prettyjohn,
 };

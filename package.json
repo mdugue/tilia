@@ -32,7 +32,6 @@
     "fmt": "oxfmt",
     "lint": "oxlint",
     "fix": "ultracite fix",
-    "typecheck": "bun check --no-script",
     "test": "bun test",
     "e2e": "bun run --cwd apps/web e2e",
     "e2e:only": "bun run --cwd apps/web e2e:only",

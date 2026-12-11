@@ -1,6 +1,7 @@
 import { PaneSwap } from "../../components/morph";
 import { Page } from "../../components/page";
 import { useIsMobile } from "../../lib/use-media-query";
+import { useRoute } from "../../state/router";
 import type { TreeChrome } from "../tree";
 import { LifeCard } from "../tree/life-card";
 import { useTreeAhead } from "../tree/root";
@@ -20,8 +21,13 @@ interface ChartPageProps {
 /** Ancestor charts: fan chart and compact pedigree. */
 export const ChartPage = ({ chrome, mode, rootId }: ChartPageProps) => {
   const isMobile = useIsMobile();
+  const route = useRoute();
   const storedGenerations = useFanSettings((state) => state.generations);
-  const generations = effectiveGenerations(storedGenerations, mode, isMobile);
+  // The address first, then the viewer's setting.
+  const asked =
+    (route.view === "tree" ? route.generations : undefined) ??
+    storedGenerations;
+  const generations = effectiveGenerations(asked, mode, isMobile);
   const chart = useChart({ generations, mode, rootId });
   // The family graph is one press away: it is laid out by then.
   useTreeAhead(rootId);

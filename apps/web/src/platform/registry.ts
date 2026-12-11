@@ -1,4 +1,5 @@
 import type { ProjectRef } from "@urahn/core";
+import { STORAGE_KEYS } from "@urahn/ui/storage-keys";
 
 /** A stored OPFS project. Folder projects live in IndexedDB (handles). */
 export interface RegistryEntry {
@@ -13,7 +14,7 @@ export interface KeyValueStore {
   setItem: (key: string, value: string) => void;
 }
 
-export const REGISTRY_KEY = "tilia.projects.v1";
+export const REGISTRY_KEY = STORAGE_KEYS.projects;
 const REGISTRY_VERSION = 1;
 
 const isEntry = (value: unknown): value is RegistryEntry => {
