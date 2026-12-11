@@ -182,7 +182,7 @@ export interface ImportContext {
   homePersonId: string | null;
 }
 
-const emptyRows = (): ImportRows => ({
+export const emptyRows = (): ImportRows => ({
   associations: [],
   children: [],
   citationLinks: [],

@@ -5,6 +5,7 @@ import type {
   GedcomReading,
 } from "../gedcom/import/index.ts";
 import type { ImportServices } from "../gedcom/import/media-files.ts";
+import { pathValue } from "../gedcom/syntax/tree.ts";
 import {
   citationLinks,
   citations,
@@ -46,7 +47,7 @@ const filled = <T>(
   rows.map((row) => newRow(table, { ...row }, now) as unknown as T);
 
 /** The rows of a reading as a tree of its own. */
-export const incomingRows = (reading: GedcomReading, now: number): TreeRows => {
+const incomingRows = (reading: GedcomReading, now: number): TreeRows => {
   const { rows } = reading;
   return {
     associations: filled(personAssociations, rows.associations, now),
@@ -99,14 +100,14 @@ export interface FileFacts {
 }
 
 export const fileFactsOf = (reading: GedcomReading): FileFacts => {
-  const head = reading.header?.children ?? [];
-  const system = head.find((node) => node.tag === "SOUR");
-  const name =
-    system?.children.find((node) => node.tag === "NAME")?.value ??
-    system?.value;
-  const version = system?.children.find((node) => node.tag === "VERS")?.value;
+  const head = reading.header;
+  if (!head) {
+    return { program: null, written: null };
+  }
+  const name = pathValue(head, "SOUR", "NAME") ?? pathValue(head, "SOUR");
+  const version = pathValue(head, "SOUR", "VERS");
   return {
     program: name ? [name, version].filter(Boolean).join(" ") : null,
-    written: head.find((node) => node.tag === "DATE")?.value ?? null,
+    written: pathValue(head, "DATE") ?? null,
   };
 };

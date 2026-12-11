@@ -12,14 +12,10 @@ import type { TutorialId } from "../components/tutorials/tutorials";
 import { useTranslation } from "../i18n";
 import { runBackup } from "../lib/backup-action";
 import { run } from "../lib/run";
-import {
-  importDropped,
-  pickAndImport,
-  useApp,
-  useSnapshot,
-} from "../state/app";
+import { useApp, useSnapshot } from "../state/app";
 import { useLastBackup } from "../state/backup";
 import { useLinkedFile } from "../state/linked-file";
+import { openDropped, pickAndOpen } from "../state/merging";
 import { navigate } from "../state/router";
 import { projectKey } from "../state/storage-keys";
 import { openNewPerson } from "../state/ui";
@@ -281,7 +277,7 @@ export const FirstSteps = ({
 const importFirst = ([file]: File[]) => {
   if (file) {
     void run(async () => {
-      await importDropped(file);
+      await openDropped(file);
     });
   }
 };
@@ -315,7 +311,7 @@ export const ImportOffer = () => {
       <TutorialLink id="openGedcom" />
       <Button
         onClick={async () => {
-          await run(pickAndImport);
+          await run(pickAndOpen);
         }}
       >
         {t("overview.firstSteps.import.action")}

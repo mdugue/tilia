@@ -1,4 +1,5 @@
 import { yearOfJdn } from "../sanity/context";
+import { MAX_YEAR_DISTANCE, sexesConflict } from "../sanity/duplicates";
 import type { Sex } from "../schema";
 import {
   birthOf,
@@ -28,9 +29,6 @@ export interface PersonPair {
   hereId: string;
   basis: PairBasis;
 }
-
-/** Years compared for a pair: dates on both sides must lie this close. */
-const MAX_YEAR_DISTANCE = 2;
 
 interface Sketch {
   sex: Sex;
@@ -69,8 +67,6 @@ const sketchOf = (snapshot: TreeSnapshot, personId: string): Sketch => {
   };
 };
 
-const isDefinite = (sex: Sex): boolean => sex === "M" || sex === "F";
-
 const near = (
   a: readonly [number, number] | null,
   b: readonly [number, number] | null
@@ -83,7 +79,7 @@ const near = (
 
 /** Nothing speaks against the two being one person. */
 const fits = (a: Sketch, b: Sketch): boolean =>
-  !(isDefinite(a.sex) && isDefinite(b.sex) && a.sex !== b.sex) &&
+  !sexesConflict(a.sex, b.sex) &&
   near(a.birth, b.birth) !== false &&
   near(a.death, b.death) !== false;
 
@@ -200,16 +196,16 @@ class Pairing {
 
   /** From these pairs on, relatives of the same kind and given name. */
   walkFamilies(start: readonly PersonPair[]): void {
-    const queue = [...start];
-    while (queue.length > 0) {
-      const pair = queue.shift();
-      if (!pair) {
-        break;
-      }
-      const hereRelatives = relativesOf(this.here, pair.hereId);
+    const queue: [string, string][] = start.map((pair) => [
+      pair.incomingId,
+      pair.hereId,
+    ]);
+    // The queue grows while it is walked; an array's iterator follows.
+    for (const [fromIncoming, fromHere] of queue) {
+      const hereRelatives = relativesOf(this.here, fromHere);
       for (const [relation, incomingId] of relativesOf(
         this.incoming,
-        pair.incomingId
+        fromIncoming
       )) {
         if (this.hereOf.has(incomingId)) {
           continue;
@@ -225,7 +221,7 @@ class Pairing {
         const [only] = fitting;
         if (fitting.length === 1 && only) {
           this.add(incomingId, only[1], "family");
-          queue.push({ basis: "family", hereId: only[1], incomingId });
+          queue.push([incomingId, only[1]]);
         }
       }
     }

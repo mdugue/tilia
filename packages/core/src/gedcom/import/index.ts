@@ -281,16 +281,23 @@ export interface GedcomReading {
   mediaUpdates: ReadonlyMap<string, PatchValues<typeof mediaItems>>;
   /** `CHAN` / `CREA` of the records, by row id. */
   stamps: ReadonlyMap<string, RowStamps>;
-  /** Row id of each `INDI` record, by its xref. */
-  personIds: ReadonlyMap<string, string>;
   header: GedcomNode | null;
   extraRecords: GedcomNode[];
   homePersonId: string | null;
   report: GedcomImportReport;
 }
 
+/** Rows to add, as a file reading or a merge plan holds them. */
+export interface RowsToWrite {
+  rows: ImportRows;
+  media: readonly Row<typeof mediaItems>[];
+  mediaUpdates: ReadonlyMap<string, PatchValues<typeof mediaItems>>;
+  /** `CHAN` / `CREA` of the records, by row id. */
+  stamps?: ReadonlyMap<string, RowStamps>;
+}
+
 /** One atomic batch; parents before the rows that reference them. */
-export const writeRows = (tx: Tx, reading: GedcomReading): void => {
+export const writeRows = (tx: Tx, reading: RowsToWrite): void => {
   const { rows } = reading;
   const missing = new Set(reading.media.map((item) => item.id));
   tx.insertMany(mediaItems, reading.media);
@@ -373,7 +380,6 @@ export const readGedcom = async (
     homePersonId: ctx.homePersonId,
     media: missingMediaRows(ctx),
     mediaUpdates: ctx.mediaUpdates,
-    personIds: ctx.personIds,
     report: buildReport(ctx, document, mediaIds.size),
     rows: ctx.rows,
     stamps: ctx.stamps,

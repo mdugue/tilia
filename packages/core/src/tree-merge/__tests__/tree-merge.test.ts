@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { parseDate } from "../../dates";
 import { exportGedcom } from "../../gedcom";
+import { readGedcom, writeRows } from "../../gedcom/import/index.ts";
 import {
   birthOf,
   childrenOf,
@@ -125,7 +126,6 @@ describe("merging a file into the open tree (D-106)", () => {
   test("a copy someone kept working on brings only what is new", async () => {
     const { ids, store } = await family();
     const copy = await openStore();
-    const { readGedcom, writeRows } = await import("../../gedcom");
     const reading = await readGedcom(null, fileOf(await store.snapshot()));
     await copy.write((tx) => {
       writeRows(tx, reading);

@@ -29,6 +29,7 @@ import { useStoredSnapshot } from "../../state/app";
 import {
   endMerge,
   finishMerge,
+  isApart,
   mergeOptions,
   setApart,
   setCiteFile,
@@ -41,6 +42,9 @@ import { navigate } from "../../state/router";
 /** Above this many new persons the list is drawn as far as it is seen. */
 const LONG_LIST = 200;
 const ROW_HEIGHT = 44;
+/** A pair's row, and the line of what it gains. */
+const PAIR_ROW_HEIGHT = 64;
+const ADDITIONS_HEIGHT = 20;
 
 const isSure = (pair: PersonPair): boolean =>
   pair.basis === "identity" || pair.basis === "reference";
@@ -102,11 +106,15 @@ const useFileSource = (merging: Merging): FileSourceInput => {
   }, [merging, t, locale]);
 };
 
-interface PairRowProps {
+/** A pair as the page shows it: what it gains, and whether it is apart. */
+interface ShownPair {
   pair: PersonPair;
-  incoming: IncomingTree;
   additions: string[];
   apart: boolean;
+}
+
+interface PairRowProps extends ShownPair {
+  incoming: IncomingTree;
 }
 
 /** A person of the file next to the person here they were found to be. */
@@ -116,7 +124,7 @@ const PairRow = ({ pair, incoming, additions, apart }: PairRowProps) => {
   const theirs = incoming.snapshot;
   const xref = theirs.persons.get(pair.incomingId)?.gedcomXref;
   return (
-    <li className="border-border flex flex-wrap items-center gap-x-3 gap-y-1 border-b py-2 last:border-b-0">
+    <div className="border-border flex flex-wrap items-center gap-x-3 gap-y-1 border-b py-2">
       <div
         className={`flex min-w-0 flex-1 flex-col ${apart ? "opacity-60" : ""}`}
       >
@@ -151,7 +159,45 @@ const PairRow = ({ pair, incoming, additions, apart }: PairRowProps) => {
           {apart ? t("merge.same") : t("merge.apart")}
         </Button>
       ) : null}
-    </li>
+    </div>
+  );
+};
+
+interface PairListProps {
+  pairs: readonly ShownPair[];
+  incoming: IncomingTree;
+  label: string;
+}
+
+/** Pairs as a list; a long one is drawn as far as it is seen. */
+const PairList = ({ pairs, incoming, label }: PairListProps) => {
+  const row = (shown: ShownPair) => <PairRow {...shown} incoming={incoming} />;
+  if (pairs.length > LONG_LIST) {
+    return (
+      <div className="h-96">
+        <VirtualList
+          findText={(shown: ShownPair) =>
+            displayName(incoming.snapshot, shown.pair.incomingId)
+          }
+          itemHeight={(shown: ShownPair) =>
+            shown.additions.length > 0 && !shown.apart
+              ? PAIR_ROW_HEIGHT + ADDITIONS_HEIGHT
+              : PAIR_ROW_HEIGHT
+          }
+          itemKey={(shown: ShownPair) => shown.pair.incomingId}
+          items={pairs}
+          label={label}
+          renderItem={row}
+        />
+      </div>
+    );
+  }
+  return (
+    <ul className="m-0 list-none p-0">
+      {pairs.map((shown) => (
+        <li key={shown.pair.incomingId}>{row(shown)}</li>
+      ))}
+    </ul>
   );
 };
 
@@ -215,26 +261,43 @@ const MergePage = ({ merging }: { merging: Merging }) => {
       planMerge(
         here,
         incoming,
-        mergeOptions(here, incoming, merging, fileSource)
+        mergeOptions(proposed, incoming.snapshot, merging, fileSource)
       ),
-    [here, incoming, merging, fileSource]
+    [here, incoming, proposed, merging, fileSource]
   );
-  const isApart = (pair: PersonPair): boolean => {
-    const xref = incoming.snapshot.persons.get(pair.incomingId)?.gedcomXref;
-    return Boolean(xref && merging.apart.has(xref));
-  };
-  const additions = (pair: PersonPair) =>
-    additionsOf(plan, incoming.snapshot, pair.hereId, locale, translate);
-  const likely = proposed.filter((pair) => !isSure(pair));
-  const sure = proposed.filter(isSure);
-  const sureWithNew = sure.filter((pair) => additions(pair).length > 0);
-  const paired = proposed.filter((pair) => !isApart(pair)).length;
-  const onlyHere = here.persons.size - paired;
-  const newIds = plan.rows.persons.map((person) => person.id);
-  const sourcesAdded = plan.rows.sources.filter(
-    (source) => source.title !== fileSource.title || !merging.citeFile
-  ).length;
-  const sourcesKnown = incoming.reading.rows.sources.length - sourcesAdded;
+  const view = useMemo(() => {
+    const shown = proposed.map((pair): ShownPair => ({
+      additions: additionsOf(
+        plan,
+        incoming.snapshot,
+        pair.hereId,
+        locale,
+        translate
+      ),
+      apart: isApart(pair, incoming.snapshot, merging.apart),
+      pair,
+    }));
+    const sure = shown.filter(({ pair }) => isSure(pair));
+    const sourcesAdded = plan.rows.sources.length - (plan.fileSourceId ? 1 : 0);
+    return {
+      likely: shown.filter(({ pair }) => !isSure(pair)),
+      newIds: plan.rows.persons.map((person) => person.id),
+      onlyHere: here.persons.size - shown.filter(({ apart }) => !apart).length,
+      sourcesAdded,
+      sourcesKnown: incoming.reading.rows.sources.length - sourcesAdded,
+      sure,
+      sureWithNew: sure.filter(({ additions }) => additions.length > 0),
+    };
+  }, [proposed, plan, incoming, here, merging.apart, locale, translate]);
+  const {
+    likely,
+    newIds,
+    onlyHere,
+    sourcesAdded,
+    sourcesKnown,
+    sure,
+    sureWithNew,
+  } = view;
 
   const merge = async () => {
     await run(
@@ -267,17 +330,11 @@ const MergePage = ({ merging }: { merging: Merging }) => {
             <p className="text-muted-foreground m-0 text-sm text-pretty">
               {t("merge.likelyHint")}
             </p>
-            <ul className="m-0 list-none p-0">
-              {likely.map((pair) => (
-                <PairRow
-                  additions={additions(pair)}
-                  apart={isApart(pair)}
-                  incoming={incoming}
-                  key={pair.incomingId}
-                  pair={pair}
-                />
-              ))}
-            </ul>
+            <PairList
+              incoming={incoming}
+              label={t("merge.likely", { count: likely.length })}
+              pairs={likely}
+            />
           </Section>
         ) : null}
         {sure.length > 0 ? (
@@ -289,17 +346,11 @@ const MergePage = ({ merging }: { merging: Merging }) => {
             }
           >
             {sureWithNew.length > 0 ? (
-              <ul className="m-0 list-none p-0">
-                {sureWithNew.map((pair) => (
-                  <PairRow
-                    additions={additions(pair)}
-                    apart={isApart(pair)}
-                    incoming={incoming}
-                    key={pair.incomingId}
-                    pair={pair}
-                  />
-                ))}
-              </ul>
+              <PairList
+                incoming={incoming}
+                label={t("merge.knownWithNew", { count: sureWithNew.length })}
+                pairs={sureWithNew}
+              />
             ) : (
               <p className="text-muted-foreground m-0 text-sm">
                 {t("merge.knownNothing")}

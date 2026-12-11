@@ -1,5 +1,5 @@
 export * from "./syntax/index.ts";
-export { importGedcom, readGedcom, writeRows } from "./import/index.ts";
+export { importGedcom } from "./import/index.ts";
 export type {
   GedcomImportOptions,
   GedcomImportReport,
@@ -12,7 +12,6 @@ export {
   isGenealogyFile,
   GEDZIP_DATASET,
   importGedzip,
-  unpackGedzip,
   isGedzip,
 } from "./gedzip.ts";
 export type { GedzipExportInput } from "./gedzip.ts";

@@ -1,4 +1,6 @@
+import { emptyRows } from "../gedcom/import/context.ts";
 import type { ImportRows, Row } from "../gedcom/import/context.ts";
+import { writeRows } from "../gedcom/import/index.ts";
 import type { GedcomReading } from "../gedcom/import/index.ts";
 import {
   EXTRA_RECORDS_META_KEY,
@@ -6,31 +8,14 @@ import {
 } from "../gedcom/shared/meta.ts";
 import type { GedcomNode } from "../gedcom/syntax/index.ts";
 import { uuidv7 } from "../ids";
-import {
-  citationLinks,
-  citations,
-  eventParticipants,
-  events,
-  families,
-  familyChildren,
-  familyPartners,
-  mediaItems,
-  mediaLinks,
-  personAssociations,
-  personNames,
-  persons,
-  placeNames,
-  places,
-  repositories,
-  researchNotes,
-  sources,
-} from "../schema";
-import type { TargetKind } from "../schema";
+import { persons } from "../schema";
+import type { TargetKind, events, mediaItems, places } from "../schema";
 import type { LifeEvent, Person, TreeSnapshot } from "../snapshot/types";
 import {
-  extensionsTakingIn,
+  SECOND_LINEAGE_LABEL,
   fileIdentitiesOf,
   identitiesOf,
+  personTakingIn,
 } from "../store/merge";
 import { META_KEYS } from "../store/store";
 import type { PatchValues, Tx } from "../store/tx";
@@ -74,16 +59,14 @@ export interface MergePlan {
   mediaUpdates: ReadonlyMap<string, PatchValues<typeof mediaItems>>;
   personPatches: ReadonlyMap<string, PatchValues<typeof persons>>;
   meta: ReadonlyMap<string, string>;
-  /** Row of the file → the row here that it is. */
-  same: ReadonlyMap<string, string>;
+  /** The source that stands for the file, when one is added. */
+  fileSourceId: string | null;
   /** Per paired person here: the names and events the file adds. */
   addedTo: ReadonlyMap<string, AddedToPerson>;
 }
 
 const norm = (value: string | null | undefined): string =>
   (value ?? "").trim().toLocaleLowerCase("de").replaceAll(/\s+/gu, " ");
-
-const SECOND_LINEAGE_LABEL = "Lineage";
 
 interface UniqueIndex {
   add: (key: string, id: string) => void;
@@ -103,24 +86,62 @@ const uniqueIndex = (): UniqueIndex => {
   };
 };
 
-const emptyRows = (): ImportRows => ({
-  associations: [],
-  children: [],
-  citationLinks: [],
-  citations: [],
-  events: [],
-  families: [],
-  mediaLinks: [],
-  names: [],
-  notes: [],
-  participants: [],
-  partners: [],
-  persons: [],
-  placeNames: [],
-  places: [],
-  repositories: [],
-  sources: [],
-});
+/**
+ * Rows of the file that are a row here by identity or by their words
+ * (`wordKeys`); the others are returned to be added.
+ */
+const matchRows = <
+  T extends Parameters<typeof fileIdentitiesOf>[0] & { id: string },
+>(
+  hereRows: Iterable<T & Parameters<typeof identitiesOf>[0]>,
+  fileRows: readonly T[],
+  wordKeys: (row: T) => string[],
+  same: Map<string, string>
+): T[] => {
+  const index = uniqueIndex();
+  for (const row of hereRows) {
+    for (const key of [...identitiesOf(row).map(uidKey), ...wordKeys(row)]) {
+      index.add(key, row.id);
+    }
+  }
+  return fileRows.filter((row) => {
+    const hereId = index.find([...identityKeys(row), ...wordKeys(row)]);
+    if (hereId) {
+      same.set(row.id, hereId);
+    }
+    return !hereId;
+  });
+};
+
+const uidKey = (identity: string): string => `uid|${identity}`;
+
+/** Keys under which a row of the file is found here by its identities. */
+const identityKeys = (row: Parameters<typeof fileIdentitiesOf>[0]) =>
+  fileIdentitiesOf(row).map(uidKey);
+
+/**
+ * Rows of the file that are not here yet, by a key both sides share: each
+ * row is first moved onto the rows here (`remap`), then kept when its key
+ * is new. Links, names of places, notes and the like are matched this way.
+ */
+const unseen = <T>(
+  hereKeys: Iterable<string>,
+  fileRows: readonly T[],
+  remap: (row: T) => T,
+  keyOf: (row: T) => string
+): T[] => {
+  const seen = new Set(hereKeys);
+  const added: T[] = [];
+  for (const row of fileRows) {
+    const moved = remap(row);
+    const key = keyOf(moved);
+    if (!seen.has(key)) {
+      seen.add(key);
+      added.push(moved);
+    }
+  }
+  return added;
+};
 
 const nameKey = (name: {
   type?: string | null;
@@ -213,6 +234,40 @@ const placesInOrder = (
   return ordered;
 };
 
+/** Keys of rows that are the same when their keys are. */
+const participantKey = (row: {
+  eventId: string;
+  personId?: string | null;
+  role?: string | null;
+}) => `${row.eventId}|${row.personId ?? ""}|${row.role ?? "principal"}`;
+
+const tieKey = (row: {
+  personId: string;
+  associateId: string;
+  role?: string | null;
+}) => `${row.personId}|${row.associateId}|${row.role ?? "other"}`;
+
+const linkKey = (row: {
+  citationId: string;
+  targetKind: string;
+  targetId: string;
+}) => `${row.citationId}|${row.targetKind}|${row.targetId}`;
+
+const noteKey = (row: { targetKind: string; targetId: string; body: string }) =>
+  `${row.targetKind}|${row.targetId}|${norm(row.body)}`;
+
+const shownKey = (row: {
+  mediaId: string;
+  targetKind: string;
+  targetId: string;
+}) => `${row.mediaId}|${row.targetKind}|${row.targetId}`;
+
+const nameOf = (name: {
+  placeId: string;
+  name: string;
+  language?: string | null;
+}) => `${name.placeId}|${norm(name.name)}|${name.language ?? ""}`;
+
 class Planner {
   readonly rows = emptyRows();
   readonly media: Row<typeof mediaItems>[] = [];
@@ -257,11 +312,13 @@ class Planner {
     return entry;
   }
 
+  /** After `mediaItems`, so a portrait points at the item it is here. */
   persons(pairs: readonly PersonPair[]): void {
     for (const pair of pairs) {
       this.same.set(pair.incomingId, pair.hereId);
     }
-    for (const row of this.reading.rows.persons) {
+    for (const file of this.reading.rows.persons) {
+      const row = { ...file, primaryMediaId: this.to(file.primaryMediaId) };
       const hereId = this.same.get(row.id);
       const ours = hereId ? this.here.persons.get(hereId) : undefined;
       if (!ours) {
@@ -269,28 +326,24 @@ class Planner {
         this.cited.push({ id: row.id, kind: "person" });
         continue;
       }
-      if (ours.lineage && row.lineage && ours.lineage !== row.lineage) {
+      const { patch, secondLineage } = personTakingIn(
+        ours,
+        row,
+        fileIdentitiesOf(row)
+      );
+      if (secondLineage) {
         this.addEvent(
           {
             customLabel: SECOND_LINEAGE_LABEL,
             id: uuidv7(),
             type: "custom",
-            value: row.lineage,
+            value: secondLineage,
           },
-          ours.id
+          ours.id,
+          { principal: true }
         );
       }
-      this.patchPerson(ours, {
-        extensions: extensionsTakingIn(
-          ours,
-          fileIdentitiesOf(row),
-          row.extensions ?? null
-        ),
-        isLiving: ours.isLiving ?? row.isLiving ?? null,
-        isPrivate: ours.isPrivate || (row.isPrivate ?? false),
-        lineage: ours.lineage ?? row.lineage ?? null,
-        sex: ours.sex === "U" ? (row.sex ?? "U") : ours.sex,
-      });
+      this.patchPerson(ours, patch);
     }
   }
 
@@ -310,44 +363,25 @@ class Planner {
 
   /** Repositories and sources: by identity, else by their words. */
   sourcesAndRepositories(): void {
-    const repositoryIndex = uniqueIndex();
-    for (const row of this.here.repositories.values()) {
-      for (const identity of identitiesOf(row)) {
-        repositoryIndex.add(`uid|${identity}`, row.id);
-      }
-      repositoryIndex.add(`name|${norm(row.name)}`, row.id);
-    }
-    for (const row of this.reading.rows.repositories) {
-      const hereId = repositoryIndex.find([
-        ...fileIdentitiesOf(row).map((identity) => `uid|${identity}`),
-        `name|${norm(row.name)}`,
-      ]);
-      if (hereId) {
-        this.same.set(row.id, hereId);
-      } else {
-        this.rows.repositories.push(row);
-      }
-    }
-    const sourceIndex = uniqueIndex();
-    for (const row of this.here.sources.values()) {
-      for (const identity of identitiesOf(row)) {
-        sourceIndex.add(`uid|${identity}`, row.id);
-      }
-      sourceIndex.add(`title|${norm(row.title)}|${norm(row.author)}`, row.id);
-    }
-    for (const row of this.reading.rows.sources) {
-      const hereId = sourceIndex.find([
-        ...fileIdentitiesOf(row).map((identity) => `uid|${identity}`),
-        `title|${norm(row.title)}|${norm(row.author)}`,
-      ]);
-      if (hereId) {
-        this.same.set(row.id, hereId);
-      } else {
-        this.rows.sources.push({
-          ...row,
-          repositoryId: this.to(row.repositoryId),
-        });
-      }
+    this.rows.repositories.push(
+      ...matchRows(
+        this.here.repositories.values(),
+        this.reading.rows.repositories,
+        (row) => [`name|${norm(row.name)}`],
+        this.same
+      )
+    );
+    const added = matchRows(
+      this.here.sources.values(),
+      this.reading.rows.sources,
+      (row) => [`title|${norm(row.title)}|${norm(row.author)}`],
+      this.same
+    );
+    for (const row of added) {
+      this.rows.sources.push({
+        ...row,
+        repositoryId: this.to(row.repositoryId),
+      });
     }
   }
 
@@ -356,7 +390,7 @@ class Planner {
     const index = uniqueIndex();
     for (const row of this.here.places.values()) {
       for (const identity of identitiesOf(row)) {
-        index.add(`uid|${identity}`, row.id);
+        index.add(uidKey(identity), row.id);
       }
       if (row.govId) {
         index.add(`gov|${row.govId}`, row.id);
@@ -366,7 +400,7 @@ class Planner {
     for (const row of placesInOrder(this.reading.rows.places)) {
       const parentId = this.to(row.parentId);
       const hereId = index.find([
-        ...fileIdentitiesOf(row).map((identity) => `uid|${identity}`),
+        ...identityKeys(row),
         ...(row.govId ? [`gov|${row.govId}`] : []),
         `in|${parentId ?? ""}|${norm(row.name)}`,
       ]);
@@ -376,53 +410,26 @@ class Planner {
         this.rows.places.push({ ...row, parentId });
       }
     }
-    const named = new Set(
-      [...this.here.placeNamesByPlace.values()]
-        .flat()
-        .map(
-          (name) => `${name.placeId}|${norm(name.name)}|${name.language ?? ""}`
-        )
+    this.rows.placeNames.push(
+      ...unseen(
+        [...this.here.placeNamesByPlace.values()].flat().map(nameOf),
+        this.reading.rows.placeNames,
+        (row) => ({ ...row, placeId: this.to(row.placeId) }),
+        nameOf
+      )
     );
-    for (const row of this.reading.rows.placeNames) {
-      const placeId = this.to(row.placeId);
-      const key = `${placeId}|${norm(row.name)}|${row.language ?? ""}`;
-      if (!named.has(key)) {
-        named.add(key);
-        this.rows.placeNames.push({ ...row, placeId });
-      }
-    }
   }
 
   /** Items whose file did not come along: by identity; stored ones are here. */
   mediaItems(): void {
-    const index = uniqueIndex();
-    for (const row of this.here.media.values()) {
-      for (const identity of identitiesOf(row)) {
-        index.add(`uid|${identity}`, row.id);
-      }
-    }
-    for (const row of this.reading.media) {
-      const hereId = index.find(
-        fileIdentitiesOf(row).map((identity) => `uid|${identity}`)
-      );
-      if (hereId) {
-        this.same.set(row.id, hereId);
-      } else {
-        this.media.push(row);
-      }
-    }
-    for (const row of this.reading.rows.persons) {
-      const hereId = this.same.get(row.id);
-      const ours = hereId ? this.here.persons.get(hereId) : undefined;
-      if (ours && !ours.primaryMediaId && row.primaryMediaId) {
-        this.patchPerson(ours, {
-          ...this.personPatches.get(ours.id),
-          primaryMediaId: this.to(row.primaryMediaId),
-        });
-      } else if (!hereId && row.primaryMediaId) {
-        row.primaryMediaId = this.to(row.primaryMediaId);
-      }
-    }
+    this.media.push(
+      ...matchRows(
+        this.here.media.values(),
+        this.reading.media,
+        () => [],
+        this.same
+      )
+    );
   }
 
   /** A family here with just these partners, when there is one. */
@@ -536,24 +543,30 @@ class Planner {
     }
   }
 
-  /** The events here that an event of the file could be. */
-  eventsHereFor(event: Row<typeof events>): readonly LifeEvent[] | null {
-    if (event.familyId) {
-      const familyId = this.same.get(event.familyId);
-      return familyId ? (this.here.eventsByFamily.get(familyId) ?? []) : null;
-    }
+  /** The paired person who is the only principal of an event of the file. */
+  ownerHere(event: Row<typeof events>): string | undefined {
     const principals = (
       this.incoming.snapshot.participantsByEvent.get(event.id) ?? []
     ).filter((participant) => participant.role === "principal");
     const [only] = principals;
-    const personId =
-      principals.length === 1 && only?.personId
-        ? this.same.get(only.personId)
-        : undefined;
-    if (!personId) {
+    return principals.length === 1 && only?.personId
+      ? this.same.get(only.personId)
+      : undefined;
+  }
+
+  /** The events here that an event of the file could be. */
+  eventsHereFor(
+    event: Row<typeof events>,
+    owner: string | undefined
+  ): readonly LifeEvent[] | null {
+    if (event.familyId) {
+      const familyId = this.same.get(event.familyId);
+      return familyId ? (this.here.eventsByFamily.get(familyId) ?? []) : null;
+    }
+    if (!owner) {
       return null;
     }
-    return (this.here.participationsByPerson.get(personId) ?? []).flatMap(
+    return (this.here.participationsByPerson.get(owner) ?? []).flatMap(
       (participation) => {
         const ours = this.here.events.get(participation.eventId);
         return participation.role === "principal" && ours ? [ours] : [];
@@ -561,32 +574,36 @@ class Planner {
     );
   }
 
-  /** The paired person an event of the file belongs to, if any. */
-  ownerHere(event: Row<typeof events>): string | undefined {
-    const principal = (
-      this.incoming.snapshot.participantsByEvent.get(event.id) ?? []
-    ).find((participant) => participant.role === "principal");
-    return principal?.personId ? this.same.get(principal.personId) : undefined;
-  }
-
-  addEvent(row: Row<typeof events>, principalId: string | null): void {
+  /**
+   * An event the file adds, cited and counted for the person here it
+   * belongs to; `principal` only for an event that needs its participant.
+   */
+  addEvent(
+    row: Row<typeof events>,
+    owner: string | undefined,
+    { principal = false } = {}
+  ): void {
     this.rows.events.push(row);
     this.cited.push({ id: row.id, kind: "event" });
-    if (principalId) {
+    if (!owner) {
+      return;
+    }
+    if (principal) {
       this.rows.participants.push({
         eventId: row.id,
         id: uuidv7(),
-        personId: principalId,
+        personId: owner,
         role: "principal",
       });
-      this.added(principalId).events.push(row.id);
     }
+    this.added(owner).events.push(row.id);
   }
 
   events(): void {
     for (const row of this.reading.rows.events) {
       const placeId = this.to(row.placeId);
-      const candidates = this.eventsHereFor(row);
+      const owner = this.ownerHere(row);
+      const candidates = this.eventsHereFor(row, owner);
       const key = eventKey(row, placeId);
       const open = candidates?.filter(
         (ours) => !this.matchedEvents.has(ours.id)
@@ -600,46 +617,40 @@ class Planner {
         continue;
       }
       const sameType = candidates?.some((ours) => ours.type === row.type);
-      this.rows.events.push({
-        ...row,
-        familyId: this.to(row.familyId),
-        isPrimary: sameType ? false : row.isPrimary,
-        placeId,
-      });
-      this.cited.push({ id: row.id, kind: "event" });
-      const owner = this.ownerHere(row);
-      if (owner) {
-        this.added(owner).events.push(row.id);
-      }
+      this.addEvent(
+        {
+          ...row,
+          familyId: this.to(row.familyId),
+          isPrimary: sameType ? false : row.isPrimary,
+          placeId,
+        },
+        owner
+      );
     }
-    const taken = new Set(
-      [...this.here.participantsByEvent.values()]
-        .flat()
-        .map((row) => `${row.eventId}|${row.personId ?? ""}|${row.role}`)
+    this.rows.participants.push(
+      ...unseen(
+        [...this.here.participantsByEvent.values()].flat().map(participantKey),
+        this.reading.rows.participants,
+        (row) => ({
+          ...row,
+          eventId: this.to(row.eventId),
+          personId: this.to(row.personId),
+        }),
+        participantKey
+      )
     );
-    for (const row of this.reading.rows.participants) {
-      const eventId = this.to(row.eventId);
-      const personId = this.to(row.personId);
-      const key = `${eventId}|${personId ?? ""}|${row.role ?? "principal"}`;
-      if (!taken.has(key)) {
-        taken.add(key);
-        this.rows.participants.push({ ...row, eventId, personId });
-      }
-    }
-    const tied = new Set(
-      [...this.here.associationsByPerson.values()]
-        .flat()
-        .map((row) => `${row.personId}|${row.associateId}|${row.role}`)
+    this.rows.associations.push(
+      ...unseen(
+        [...this.here.associationsByPerson.values()].flat().map(tieKey),
+        this.reading.rows.associations,
+        (row) => ({
+          ...row,
+          associateId: this.to(row.associateId),
+          personId: this.to(row.personId),
+        }),
+        tieKey
+      ).filter((row) => row.personId !== row.associateId)
     );
-    for (const row of this.reading.rows.associations) {
-      const personId = this.to(row.personId);
-      const associateId = this.to(row.associateId);
-      const key = `${personId}|${associateId}|${row.role ?? "other"}`;
-      if (!tied.has(key) && personId !== associateId) {
-        tied.add(key);
-        this.rows.associations.push({ ...row, associateId, personId });
-      }
-    }
   }
 
   citationsAndLinks(): void {
@@ -663,54 +674,48 @@ class Planner {
         this.rows.citations.push({ ...row, sourceId });
       }
     }
-    const cited = new Set(
-      [...this.here.citationLinksByCitation.values()]
-        .flat()
-        .map((row) => `${row.citationId}|${row.targetKind}|${row.targetId}`)
-    );
-    for (const row of this.reading.rows.citationLinks) {
-      const citationId = this.to(row.citationId);
-      const targetId = this.to(row.targetId);
-      const key = `${citationId}|${row.targetKind}|${targetId}`;
-      if (!cited.has(key)) {
-        cited.add(key);
-        this.rows.citationLinks.push({ ...row, citationId, targetId });
-      }
-    }
-    const noted = new Set(
-      [...this.here.notes.values()].map(
-        (row) => `${row.targetKind}|${row.targetId}|${norm(row.body)}`
+    this.rows.citationLinks.push(
+      ...unseen(
+        [...this.here.citationLinksByCitation.values()].flat().map(linkKey),
+        this.reading.rows.citationLinks,
+        (row) => ({
+          ...row,
+          citationId: this.to(row.citationId),
+          targetId: this.to(row.targetId),
+        }),
+        linkKey
       )
     );
-    for (const row of this.reading.rows.notes) {
-      const targetId = this.to(row.targetId);
-      const key = `${row.targetKind}|${targetId}|${norm(row.body)}`;
-      if (!noted.has(key)) {
-        noted.add(key);
-        this.rows.notes.push({ ...row, targetId });
-      }
-    }
-    const shown = new Set(
-      [...this.here.mediaLinksByMedia.values()]
-        .flat()
-        .map((row) => `${row.mediaId}|${row.targetKind}|${row.targetId}`)
+    this.rows.notes.push(
+      ...unseen(
+        [...this.here.notes.values()].map(noteKey),
+        this.reading.rows.notes,
+        (row) => ({ ...row, targetId: this.to(row.targetId) }),
+        noteKey
+      )
     );
-    for (const row of this.reading.rows.mediaLinks) {
-      const mediaId = this.to(row.mediaId);
-      const targetId = this.to(row.targetId);
-      const key = `${mediaId}|${row.targetKind}|${targetId}`;
-      if (!shown.has(key)) {
-        shown.add(key);
-        this.rows.mediaLinks.push({ ...row, mediaId, targetId });
-      }
-    }
+    this.rows.mediaLinks.push(
+      ...unseen(
+        [...this.here.mediaLinksByMedia.values()].flat().map(shownKey),
+        this.reading.rows.mediaLinks,
+        (row) => ({
+          ...row,
+          mediaId: this.to(row.mediaId),
+          targetId: this.to(row.targetId),
+        }),
+        shownKey
+      )
+    );
   }
+
+  fileSourceId: string | null = null;
 
   fileSource(input: FileSourceInput | null): void {
     if (!input || this.cited.length === 0) {
       return;
     }
     const sourceId = uuidv7();
+    this.fileSourceId = sourceId;
     const citationId = uuidv7();
     this.rows.sources.push({
       id: sourceId,
@@ -753,10 +758,10 @@ export const planMerge = (
   options: MergeOptions
 ): MergePlan => {
   const planner = new Planner(here, incoming);
+  planner.mediaItems();
   planner.persons(options.pairs);
   planner.sourcesAndRepositories();
   planner.places();
-  planner.mediaItems();
   planner.families();
   planner.names();
   planner.events();
@@ -766,6 +771,7 @@ export const planMerge = (
   const fresh = new Set(planner.media.map((row) => row.id));
   return {
     addedTo: planner.addedTo,
+    fileSourceId: planner.fileSourceId,
     media: planner.media,
     // A stored file that was here already keeps what it says here.
     mediaUpdates: new Map(
@@ -776,37 +782,15 @@ export const planMerge = (
     meta: planner.meta,
     personPatches: planner.personPatches,
     rows: planner.rows,
-    same: planner.same,
   };
 };
 
 /** Writes a plan: one write, so one step to undo. */
 export const writeMerge = (tx: Tx, plan: MergePlan): void => {
-  const { rows } = plan;
-  tx.insertMany(mediaItems, plan.media);
-  for (const [id, patch] of plan.mediaUpdates) {
-    tx.update(mediaItems, id, patch);
-  }
-  tx.insertMany(persons, rows.persons);
+  writeRows(tx, plan);
   for (const [id, patch] of plan.personPatches) {
     tx.update(persons, id, patch);
-    tx.reindexLater("person", id);
   }
-  tx.insertMany(personNames, rows.names);
-  tx.insertMany(families, rows.families);
-  tx.insertMany(familyPartners, rows.partners);
-  tx.insertMany(familyChildren, rows.children);
-  tx.insertMany(places, rows.places);
-  tx.insertMany(placeNames, rows.placeNames);
-  tx.insertMany(events, rows.events);
-  tx.insertMany(eventParticipants, rows.participants);
-  tx.insertMany(personAssociations, rows.associations);
-  tx.insertMany(repositories, rows.repositories);
-  tx.insertMany(sources, rows.sources);
-  tx.insertMany(citations, rows.citations);
-  tx.insertMany(citationLinks, rows.citationLinks);
-  tx.insertMany(researchNotes, rows.notes);
-  tx.insertMany(mediaLinks, rows.mediaLinks);
   for (const [key, value] of plan.meta) {
     tx.setMeta(key, value);
   }

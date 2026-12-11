@@ -376,23 +376,10 @@ export class SqlTx implements Tx {
   }
 
   private logInsert(table: DomainTable, id: string): void {
-    if (!this.options.log) {
-      return;
-    }
-    this.statements.push({
-      params: [
-        this.nextLogPrefix() + id,
-        this.now,
-        this.id,
-        tableInfo(table).name,
-        id,
-      ],
-      sql: `INSERT INTO change_log (id, at, transaction_id, table_name, entity_id, operation, before)
-        VALUES (?, ?, ?, ?, ?, 'insert', NULL)`,
-    });
+    this.logInserts(table, [{ id }]);
   }
 
-  /** `logInsert` for many rows, in statements of bounded size. */
+  /** Inserts for the undo history, in statements of bounded size. */
   private logInserts(
     table: DomainTable,
     rows: readonly { id: string }[]

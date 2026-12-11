@@ -1,5 +1,5 @@
 import { createDialogController } from "@ui-sdk/react/dialog";
-import { pairPersons, URAHN_ARCHIVE_EXTENSION } from "@urahn/core";
+import { pairPersons } from "@urahn/core";
 import type {
   IncomingTree,
   MergeOptions,
@@ -11,14 +11,14 @@ import { create } from "zustand";
 
 import {
   importFile,
+  isArchiveFile,
   mergeFile,
-  pickAndImport,
   pickImportFile,
   readToMerge,
   useApp,
 } from "./app";
 import { previewFeatureOn } from "./preview-features";
-import { navigate } from "./router";
+import { currentRoute, navigate } from "./router";
 
 /*
  * Merging a family file into the open tree (D-106): a file that is opened
@@ -47,39 +47,38 @@ export const useMerging = create<{ merging: Merging | null }>(() => ({
 }));
 
 /** How a file that comes while a tree is open is opened. */
-export type FileChoice = "merge" | "project";
+type FileChoice = "merge" | "project";
 
 export const fileChoice = createDialogController<
   { name: string },
   FileChoice
 >();
 
-/** A tree is open that a file can be merged into. */
-const mergeOffered = (file: PickedFile): boolean => {
-  const snapshot = useApp.getState().stored;
-  const isArchive = file.name
-    .toLowerCase()
-    .endsWith(`.${URAHN_ARCHIVE_EXTENSION}`);
-  return (
-    previewFeatureOn("zusammenfuehren") &&
-    (snapshot?.persons.size ?? 0) > 0 &&
-    !isArchive
-  );
-};
+/** A tree is open that this family file can be merged into. */
+const mergeOffered = (file: PickedFile): boolean =>
+  previewFeatureOn("zusammenfuehren") &&
+  (useApp.getState().stored?.persons.size ?? 0) > 0 &&
+  !isArchiveFile(file);
 
 /** Reads a file for the page and goes there. */
-export const beginMerge = async (file: PickedFile): Promise<boolean> => {
+const beginMerge = async (file: PickedFile): Promise<void> => {
   const incoming = await readToMerge(file);
   useMerging.setState({
     merging: { apart: new Set(), citeFile: true, file, incoming },
   });
   navigate({ view: "merge" });
-  return true;
 };
 
 export const endMerge = (): void => {
   useMerging.setState({ merging: null });
 };
+
+// A page left another way than by Cancel lets the file read for it go.
+globalThis.addEventListener?.("hashchange", () => {
+  if (currentRoute().view !== "merge") {
+    endMerge();
+  }
+});
 
 /** Says that a person of the file is someone else, or the same after all. */
 export const setApart = (xref: string, apart: boolean): void => {
@@ -103,26 +102,25 @@ export const setCiteFile = (citeFile: boolean): void => {
   }
 };
 
-/** The pairs of a file as the user left them. */
-export const pairsFor = (
-  here: TreeSnapshot,
+/** Whether the user said that this pair is two persons. */
+export const isApart = (
+  pair: PersonPair,
   incoming: TreeSnapshot,
   apart: ReadonlySet<string>
-): PersonPair[] =>
-  pairPersons(here, incoming).filter((pair) => {
-    const xref = incoming.persons.get(pair.incomingId)?.gedcomXref;
-    return !(xref && apart.has(xref));
-  });
+): boolean => {
+  const xref = incoming.persons.get(pair.incomingId)?.gedcomXref;
+  return Boolean(xref && apart.has(xref));
+};
 
-/** What the page hands to the merge, with the words of the file's source. */
+/** What the merge is handed: the pairs as the user left them, the source. */
 export const mergeOptions = (
-  here: TreeSnapshot,
-  incoming: IncomingTree,
+  proposed: readonly PersonPair[],
+  incoming: TreeSnapshot,
   merging: Pick<Merging, "apart" | "citeFile">,
   fileSource: MergeOptions["fileSource"]
 ): MergeOptions => ({
   fileSource: merging.citeFile ? fileSource : null,
-  pairs: pairsFor(here, incoming.snapshot, merging.apart),
+  pairs: proposed.filter((pair) => !isApart(pair, incoming, merging.apart)),
 });
 
 /** Merges the file of the page into the tree, as one step. */
@@ -134,7 +132,12 @@ export const finishMerge = async (
     return;
   }
   await mergeFile(merging.file, (here, incoming) =>
-    mergeOptions(here, incoming, merging, fileSource)
+    mergeOptions(
+      pairPersons(here, incoming.snapshot),
+      incoming.snapshot,
+      merging,
+      fileSource
+    )
   );
   endMerge();
 };
@@ -151,7 +154,8 @@ export const openFile = async (file: PickedFile): Promise<boolean> => {
     payload: { name: file.name },
   });
   if (returnValue === "merge") {
-    return await beginMerge(file);
+    await beginMerge(file);
+    return true;
   }
   return returnValue === "project" ? await importFile(file) : false;
 };
@@ -165,12 +169,6 @@ export const openDropped = async (file: File): Promise<boolean> =>
 
 /** Lets the user choose a file and opens it. False when cancelled. */
 export const pickAndOpen = async (): Promise<boolean> => {
-  const snapshot = useApp.getState().stored;
-  if (!(
-    previewFeatureOn("zusammenfuehren") && (snapshot?.persons.size ?? 0) > 0
-  )) {
-    return await pickAndImport();
-  }
   const [file] = await pickImportFile();
   return file ? await openFile(file) : false;
 };
