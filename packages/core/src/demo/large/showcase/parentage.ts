@@ -133,7 +133,7 @@ export const parentage: ShowcaseModule = {
   extras,
   families: [
     family("adBio", "arthurZi", "friedaLe", null, ["herbertSc"], {
-      type: "partnership",
+      type: "unmarried",
     }),
     family(
       "adAdoptive",

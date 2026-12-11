@@ -151,7 +151,7 @@ const FAMILY_STATUS_KEYWORDS: readonly (readonly [string, FamilyType])[] = [
   ["unmarried", "unmarried"],
   ["unverheiratet", "unmarried"],
   ["civil", "civil_union"],
-  ["partner", "partnership"],
+  ["partner", "unmarried"],
   ["unknown", "unknown"],
   ["married", "marriage"],
   ["marriage", "marriage"],
@@ -161,7 +161,6 @@ const FAMILY_STATUS_KEYWORDS: readonly (readonly [string, FamilyType])[] = [
 const FAMILY_STATUS_LABELS: Readonly<Record<FamilyType, string>> = {
   civil_union: "Civil Union",
   marriage: "Married",
-  partnership: "Partners",
   unknown: "Unknown",
   unmarried: "Never Married",
 };

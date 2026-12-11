@@ -44,9 +44,14 @@ export default {
   familyType: {
     civil_union: "Eingetragene Partnerschaft",
     marriage: "Ehe",
-    partnership: "Lebensgemeinschaft",
+    unknown: "Unbekannt",
+    unmarried: "Nicht verheiratet",
+  },
+  familyTitle: {
+    civil_union: "Eingetragene Partnerschaft",
+    marriage: "Ehe",
     unknown: "Partnerschaft",
-    unmarried: "Unverheiratete Eltern",
+    unmarried: "Partnerschaft",
   },
   informant: {
     primary: "aus erster Hand",

@@ -46,9 +46,8 @@ const PARENT_LINKS: Record<ParentRelation, ParentLink> = {
 const COUPLE_TYPES: Record<FamilyType, CoupleType> = {
   civil_union: "civilUnion",
   marriage: "marriage",
-  partnership: "partnership",
   unknown: "unknown",
-  unmarried: "cohabitation",
+  unmarried: "partnership",
 };
 
 /** Closest bond first; used when one child–parent pair has several links. */

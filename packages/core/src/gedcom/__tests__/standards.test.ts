@@ -64,7 +64,7 @@ describe("standard before extension: never married", () => {
 2 DATE TO 1900
 0 @F2@ FAM
 1 NO MARR
-1 _STAT Partners
+1 _STAT Civil Union
 0 @F3@ FAM
 1 MARR
 2 DATE 1901
@@ -76,7 +76,7 @@ describe("standard before extension: never married", () => {
     expect(tree.familyEvents("@F1@")).toMatchObject([
       { dateValue: "TO 1900", isNegated: true, type: "marriage" },
     ]);
-    expect(tree.family("@F2@").type).toBe("partnership");
+    expect(tree.family("@F2@").type).toBe("civil_union");
     expect(tree.familyEvents("@F2@")).toMatchObject([{ isNegated: true }]);
     expect(tree.family("@F3@").type).toBe("marriage");
     expect(tree.familyEvents("@F3@")).toHaveLength(2);

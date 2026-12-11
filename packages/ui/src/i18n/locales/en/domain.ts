@@ -44,9 +44,14 @@ export default {
   familyType: {
     civil_union: "Civil union",
     marriage: "Marriage",
-    partnership: "Domestic partnership",
+    unknown: "Unknown",
+    unmarried: "Not married",
+  },
+  familyTitle: {
+    civil_union: "Civil union",
+    marriage: "Marriage",
     unknown: "Partnership",
-    unmarried: "Unmarried parents",
+    unmarried: "Partnership",
   },
   informant: {
     primary: "first-hand",

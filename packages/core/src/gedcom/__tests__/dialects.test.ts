@@ -371,8 +371,11 @@ describe("import dialects: families, sources and records", () => {
         relations: ["guardian", "unknown"],
       },
     ]);
-    expect(tree.family("@F1@").type).toBe("partnership");
+    // "Partners" is no type of Urahn's own: it reads as not married and
+    // stays as the other program's hint, so it is written back unchanged.
+    expect(tree.family("@F1@").type).toBe("unmarried");
     expect(tree.family("@F1@").extensions).toEqual([
+      { tag: "_STAT", value: "Partners" },
       { tag: "NCHI", value: "1" },
     ]);
     expect(

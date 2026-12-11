@@ -12,7 +12,6 @@ type Glyph = "rings" | "pair" | "dot";
 const GLYPHS: Record<FamilyType, Glyph> = {
   civil_union: "rings",
   marriage: "rings",
-  partnership: "pair",
   unknown: "dot",
   unmarried: "pair",
 };
@@ -72,7 +71,7 @@ const UnionNodeView = ({
             : "node.unionLabelYear",
           {
             partners: partners || t("node.unknownPartner"),
-            type: t(`domain:familyType.${union.type}`),
+            type: t(`domain:familyTitle.${union.type}`),
             year: union.marriageYear,
           }
         )}
