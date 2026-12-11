@@ -95,7 +95,8 @@ export const STORY_0_4_0: Story = {
         person: "Maria Elisabeth Kühn",
         route: "#/person/{person}",
         scheme: "light",
-        shows: "Profile, section Weitersuchen with genealogy.net, GEDBAS and FamilySearch, the small globe with its tooltip",
+        shows:
+          "Profile, section Weitersuchen with genealogy.net, GEDBAS and FamilySearch, the small globe with its tooltip",
       },
       prs: [106, 115],
       text: {
@@ -118,7 +119,8 @@ export const STORY_0_4_0: Story = {
         person: "Sabine Wolf",
         route: "#/poster/{person}",
         scheme: "light",
-        shows: "Gestalten: the fan as a poster with the side panel, colours by origin",
+        shows:
+          "Gestalten: the fan as a poster with the side panel, colours by origin",
       },
       prs: [71, 116],
       text: {
