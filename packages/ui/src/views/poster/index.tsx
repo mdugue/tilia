@@ -150,7 +150,7 @@ const useWordTemplates = (
       side: t("legend.side", { name: SLOT }),
       stem: t("legend.stem", { name: SLOT }),
       unknown: t("legend.unknown"),
-      unnamed: t("common:unnamed"),
+      unnamed: t("common:unnamedPerson"),
     }),
     [t, metrics]
   );

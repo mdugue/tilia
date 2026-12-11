@@ -1,6 +1,10 @@
 import { formatYearSpan } from "../dates/format";
 import type { Sex } from "../schema";
-import { primaryName, referenceNumbersOf } from "../snapshot/selectors";
+import {
+  comparableSex,
+  primaryName,
+  referenceNumbersOf,
+} from "../snapshot/selectors";
 import type { TreeSnapshot } from "../snapshot/types";
 import { report, yearOfJdn } from "./context";
 import type { SanityContext } from "./context";
@@ -58,7 +62,7 @@ export const duplicateEntryOf = (
   return {
     numbers: numbersByList(context.snapshot, personId),
     personId,
-    sex: person.sex,
+    sex: comparableSex(context.snapshot, personId),
     yearMax: yearOfJdn(birth.max),
     yearMin: yearOfJdn(birth.min),
   };

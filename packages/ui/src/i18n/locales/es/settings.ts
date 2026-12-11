@@ -31,6 +31,12 @@ export default {
     hint: "Urahn carga las imágenes de los mapas desde OpenFreeMap. Si desactivas los mapas, no establece ninguna conexión para ello.",
     label: "Mapas",
   },
+  nameScript: {
+    "as-entered": "Como se escribieron",
+    hint: "Si un nombre está escrito, por ejemplo, en caracteres chinos y además en pinyin, los árboles, las listas y los diagramas pueden mostrar la forma latina. La página de la persona siempre muestra las dos.",
+    label: "Nombres en otras escrituras",
+    latin: "En escritura latina",
+  },
   keys: {
     label: "Atajos de una sola tecla",
     hint: "Teclas como E o N hacen algo por sí solas. Si usas control por voz o tienes el pulso inestable, mejor desactívalas; los atajos con {{key}} siguen funcionando.",

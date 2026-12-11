@@ -50,6 +50,7 @@ export const spanish: SanityTexts = {
     emigration: "Emigración",
     engagement: "Compromiso",
     first_communion: "Primera comunión",
+    gender_change: "Cambio de sexo registral",
     graduation: "Graduación",
     immigration: "Inmigración",
     marriage: "Matrimonio",

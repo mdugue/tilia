@@ -171,6 +171,8 @@ export default {
   },
   unknown: "Desconocido",
   unnamed: "Sin nombre",
+  /** A person without a name. */
+  unnamedPerson: "Sin nombre",
   yesNo: {
     no: "No",
     yes: "Sí",

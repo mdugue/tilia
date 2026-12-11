@@ -128,7 +128,9 @@ export const PersonRecord = ({ personId, editing }: PersonRecordProps) => {
   return (
     <RecordPage
       crumb={<PersonsCrumb />}
-      defaultOrder={() => personOrder(snapshot, t("common:unnamed"), locale)}
+      defaultOrder={() =>
+        personOrder(snapshot, t("common:unnamedPerson"), locale)
+      }
       editing={editing}
       extra={[
         {

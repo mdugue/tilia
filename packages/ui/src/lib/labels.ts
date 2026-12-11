@@ -84,7 +84,8 @@ export const useLabels = () => {
       lifespan: (personId: string) => lifespanOf(snapshot, personId, locale),
       locale,
       person: (personId: string | null | undefined, style?: NameStyle) =>
-        (personId && displayName(snapshot, personId, style)) || t("unnamed"),
+        (personId && displayName(snapshot, personId, style)) ||
+        t("unnamedPerson"),
       place: (placeId: string | null | undefined, maxLevels?: number) =>
         placeLabel(snapshot, placeId, maxLevels),
     }),

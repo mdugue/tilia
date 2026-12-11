@@ -1,5 +1,6 @@
 import { ahnentafel } from "../kinship/ahnentafel";
 import { todayAsJdn, yearOfJdn } from "../sanity/context";
+import { outdatedRecordYearOf } from "../snapshot/living";
 import {
   birthOf,
   deathOf,
@@ -34,6 +35,11 @@ export interface PersonYears {
   personId: string;
   years: number;
   span: FigureSpan;
+  /**
+   * For a living person whose sources end before this year: the year they
+   * were last recorded ("as of 2012"), since when nothing is known.
+   */
+  recordedYear?: number;
 }
 
 /** A few numbers that describe a tree, for its overview and its figures. */
@@ -219,12 +225,25 @@ const livingFigures = (
     if (born === null || born > year) {
       continue;
     }
-    const entry = { personId, span: [born, year] as const, years: year - born };
+    const entry: PersonYears = {
+      personId,
+      span: [born, year],
+      years: year - born,
+    };
     if (!oldestLiving || entry.years > oldestLiving.years) {
       oldestLiving = entry;
     }
     if (!youngestLiving || entry.years < youngestLiving.years) {
       youngestLiving = entry;
+    }
+  }
+  // Only the two named ones say how old their sources are.
+  for (const entry of [oldestLiving, youngestLiving]) {
+    const recorded = entry
+      ? outdatedRecordYearOf(snapshot, entry.personId, today)
+      : null;
+    if (entry && recorded !== null) {
+      entry.recordedYear = recorded;
     }
   }
   return { oldestLiving, youngestLiving };
