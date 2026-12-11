@@ -409,7 +409,7 @@ export const importGedcom = async (
     { log: false, reindex: false }
   );
   await store.rebuildSearchIndex();
-  // A file Urahn wrote in full is a stand both copies share (D-111).
+  // A file Urahn wrote in full is a stand both copies share (D-113).
   await rememberStand(store, fileStandOf(reading.header), Date.now());
   return reading.report;
 };

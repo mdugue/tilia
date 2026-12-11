@@ -222,6 +222,15 @@ export default {
     setHome: "Zur Startperson machen",
   },
   name: {
+    passOn: "Weitergeben",
+    period: "Zeitraum",
+    share: "Ja",
+    withhold: "Nein, nur in diesem Projekt",
+    form: "Andere Schrift",
+    formScript: "Schrift oder Umschrift",
+    givenFirst: "Vorname zuerst",
+    order: "Reihenfolge",
+    surnameFirst: "Nachname zuerst",
     callName: "Rufname",
     given: "Vornamen",
     language: "Sprache",
@@ -234,6 +243,11 @@ export default {
     type: "Art des Namens",
   },
   nameEditor: {
+    withheldHint:
+      "Ein früherer Name einer lebenden Person wird nach einer Änderung des Geschlechtseintrags nicht weitergegeben, weder in Dateien noch auf Postern.",
+    formAdd: "Andere Schreibweise hinzufügen",
+    formRemove: "{{name}} entfernen",
+    formScriptPlaceholder: "Pinyin, ja-Latn …",
     callNameHint: "Der Vorname, mit dem die Person gerufen wurde.",
     callNameWarning: "Der Rufname sollte einer der Vornamen sein.",
     languageHint: "Für fremdsprachige oder historische Schreibweisen.",

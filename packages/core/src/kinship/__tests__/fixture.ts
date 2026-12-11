@@ -117,6 +117,8 @@ const addName = (rows: TreeRows, personId: string, input: PersonInput) => {
     cologneSurname: surname?.toLowerCase() ?? null,
     dateValue: null,
     extensions: null,
+    forms: null,
+    withhold: null,
     given,
     isPrimary: true,
     language: null,
@@ -128,6 +130,7 @@ const addName = (rows: TreeRows, personId: string, input: PersonInput) => {
     soundexSurname: null,
     suffix: null,
     surname,
+    surnameFirst: false,
     surnamePrefix: null,
     type: "birth",
   });

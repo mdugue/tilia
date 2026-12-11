@@ -49,10 +49,11 @@ export const GEDCOM_EXTENSIONS: readonly GedcomExtension[] = [
     under: "INDI.NAME",
   },
   {
-    meaning: "The language of this form of the name.",
-    payload: "A BCP 47 language tag, for example pl",
+    meaning:
+      "The language of this form of the name. Under ROMN and FONE in GEDCOM 5.5.1, the language a transcription is written in, where TYPE does not say it.",
+    payload: "A BCP 47 language tag, for example pl or zh-Latn-pinyin",
     tag: "_LANG",
-    under: "INDI.NAME",
+    under: "INDI.NAME, ROMN, FONE",
   },
   {
     meaning:

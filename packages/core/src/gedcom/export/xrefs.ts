@@ -1,9 +1,8 @@
 import { originalMedia } from "../../media/playback";
-import { jdnOfDate } from "../../sanity/context";
 import { isTreatedAsLiving } from "../../snapshot/living";
 import type { Person, TreeSnapshot } from "../../snapshot/types";
 import type { GedcomNode } from "../syntax/index.ts";
-import { inIdOrder } from "./context.ts";
+import { inIdOrder, todayOf } from "./context.ts";
 import type { GedcomExportOptions, XrefKind } from "./context.ts";
 
 const XREF = /^@[^@#\s][^@\s]*@$/u;
@@ -39,11 +38,7 @@ export const isExcludedPerson = (
 ): boolean =>
   Boolean(options.excludeLiving) &&
   (person.isPrivate ||
-    isTreatedAsLiving(
-      snapshot,
-      person.id,
-      options.now ? jdnOfDate(options.now()) : undefined
-    ));
+    isTreatedAsLiving(snapshot, person.id, todayOf(options)));
 
 export interface XrefTable {
   xrefs: Record<XrefKind, Map<string, string>>;

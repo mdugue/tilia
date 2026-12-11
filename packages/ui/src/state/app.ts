@@ -2,6 +2,7 @@ import { createLocalStorage } from "@ui-sdk/core";
 import {
   applyActions,
   buildSnapshot,
+  withNameScript,
   createDemoTree,
   diffRows,
   DraftUnsupportedError,
@@ -76,6 +77,7 @@ import { loadHistory } from "./history";
 import { resetLists } from "./lists";
 import { useMorphSources } from "./morph-sources";
 import { canLeavePage, navigate, resetSections } from "./router";
+import { nameScriptPreference } from "./settings";
 import { forgetProjectKeys, projectKey, STORAGE_KEYS } from "./storage-keys";
 
 export type AppPhase = "start" | "opening" | "ready";
@@ -215,11 +217,14 @@ export const refreshProjects = async (): Promise<void> => {
   useApp.setState({ projects });
 };
 
+/** How names are shown on this device (`nameScriptPreference`). */
+const nameScript = () => nameScriptPreference.get().value;
+
 /** The stored tree and, with a draft's actions, the tree the views show. */
 const snapshotsOf = (
   rows: TreeRows,
   draft: readonly DraftAction[] | null,
-  stored: TreeSnapshot = buildSnapshot(rows)
+  stored: TreeSnapshot = buildSnapshot(rows, nameScript())
 ): {
   draftDiff: DraftDiff;
   rows: TreeRows;
@@ -233,10 +238,27 @@ const snapshotsOf = (
   return {
     draftDiff: diffRows(rows, shown, draft),
     rows,
-    snapshot: buildSnapshot(shown),
+    snapshot: buildSnapshot(shown, stored.nameScript),
     stored,
   };
 };
+
+// Another script for names changes no data: the snapshots only show them
+// differently, here and in every other tab of this device.
+nameScriptPreference.subscribe(() => {
+  const script = nameScript();
+  useApp.setState((state) => {
+    if (!(state.snapshot && state.stored)) {
+      return {};
+    }
+    const stored = withNameScript(state.stored, script);
+    const snapshot =
+      state.snapshot === state.stored
+        ? stored
+        : withNameScript(state.snapshot, script);
+    return { snapshot, stored };
+  });
+});
 
 /** Reloads the snapshot after a write. An open draft stays on top of it. */
 export const refresh = async (): Promise<void> => {
@@ -989,7 +1011,7 @@ const storeAtOnce = (what: string): TreeStore => {
 };
 
 /** A family file read to be merged into the open tree; nothing is stored. */
-/** The stands the open project keeps, as stored now (D-111). */
+/** The stands the open project keeps, as stored now (D-113). */
 export const storedMergeBases = async (): Promise<MergeBase[]> =>
   await storedBases(requireStore());
 
@@ -1233,7 +1255,7 @@ const GEDCOM_VERSION: Record<"gedcom-7.0" | "gedcom-5.5.1", GedcomVersion> = {
 };
 
 /**
- * The stand a family file of the whole tree is (D-111): the project keeps
+ * The stand a family file of the whole tree is (D-113): the project keeps
  * its fingerprints, so the file that comes back from it is merged three
  * ways. Not for a file without the living, and not while an edit page is
  * open, whose changes the file would carry but the project not yet.

@@ -2,7 +2,7 @@ import { colognePhonetic, sortedPersons } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 
 import { searchWords } from "../../lib/search";
-import { nameParts } from "../../lib/search-texts";
+import { namePartsWithForms } from "../../lib/search-texts";
 
 export interface PickerEntry {
   id: string;
@@ -44,7 +44,7 @@ export const buildPickerIndex = (
     const words = new Set<string>();
     const keys = new Set<string>();
     for (const name of snapshot.namesByPerson.get(person.id) ?? []) {
-      for (const part of nameParts(name)) {
+      for (const part of namePartsWithForms(name).flat()) {
         for (const word of searchWords(part ?? "")) {
           words.add(word);
         }

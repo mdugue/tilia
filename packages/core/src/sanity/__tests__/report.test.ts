@@ -171,6 +171,19 @@ describe("duplicates", () => {
       []
     );
   });
+
+  test("a recorded change of the gender entry lets the sexes differ", () => {
+    const tree = createTree()
+      .person("a", "F", { given: "Anna", surname: "Meier" })
+      .person("b", "M", { given: "Anna", surname: "Meier" })
+      .event({ date: jdn(1850, 3, 1), personId: "a", type: "birth" })
+      .event({ date: jdn(1850, 3, 1), personId: "b", type: "birth" })
+      .event({ date: jdn(1880, 1, 1), personId: "b", type: "gender_change" })
+      .build();
+    expect(idsOf(tree, "duplicate_candidate", DUPLICATES)).toEqual([
+      "duplicate_candidate:a:b",
+    ]);
+  });
 });
 
 describe("sources", () => {

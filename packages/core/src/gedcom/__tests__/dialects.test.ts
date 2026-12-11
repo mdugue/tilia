@@ -82,12 +82,13 @@ describe("import dialects: persons and names", () => {
     });
     expect(tree.names("@I2@")[0]).toMatchObject({
       callName: "Mia",
-      extensions: [
-        { tag: "TYPE", value: "Spitzname" },
+      extensions: [{ tag: "TYPE", value: "Spitzname" }],
+      forms: [
         {
-          children: [{ tag: "TYPE", value: "phonetic" }],
-          tag: "FONE",
-          value: "Maria fon Hagen",
+          given: "Maria fon Hagen",
+          language: null,
+          method: "phonetic",
+          origin: "phonetic",
         },
       ],
       given: "Maria",

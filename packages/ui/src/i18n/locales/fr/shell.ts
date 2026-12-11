@@ -202,6 +202,8 @@ export default {
       "Rechercher des personnes, des lieux, des sources ou des commandes…",
     results: "Résultats de la recherche",
     title: "Recherche et commandes",
+    latinNames: "Afficher les noms en écriture latine",
+    enteredNames: "Afficher les noms tels que saisis",
     toggleTheme: "Basculer entre clair et sombre",
     undo: "Annuler la dernière modification",
     welcome: "Afficher l’accueil",
