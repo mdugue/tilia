@@ -761,3 +761,29 @@ test("a person's REFN numbers are read where they are kept, not reported as unkn
   ]);
   expect(report.preservedTags).toEqual({ _UNKNOWN: 1 });
 });
+
+test("an adoption's family is read where it is kept; numbers of a family still count as kept", async () => {
+  const { report } = await importText(
+    [
+      "0 HEAD",
+      "1 GEDC",
+      "2 VERS 5.5.1",
+      "0 @I1@ INDI",
+      "1 NAME Eberhard /Schmidt/",
+      "1 FAMS @F1@",
+      "0 @I2@ INDI",
+      "1 NAME Nicol /Schmidt/",
+      "1 FAMC @F1@",
+      "1 ADOP",
+      "2 FAMC @F1@",
+      "3 ADOP HUSB",
+      "0 @F1@ FAM",
+      "1 HUSB @I1@",
+      "1 CHIL @I2@",
+      "1 REFN 7",
+      "0 TRLR",
+      "",
+    ].join("\n")
+  );
+  expect(report.preservedTags).toEqual({ REFN: 1 });
+});
