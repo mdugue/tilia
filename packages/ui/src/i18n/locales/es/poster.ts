@@ -98,6 +98,9 @@ export default {
       "Cada vida es una barra desde el nacimiento hasta la muerte. Los hijos quedan cerca de sus padres, las parejas una junto a otra, y detrás corre la época que vivieron. Si un nacimiento o una muerte solo se estima, la barra se desvanece en ese extremo; quien aún puede estar vivo llega en color pleno hasta hoy.",
   },
   colours: {
+    tone: "Tono",
+    toneHint:
+      "Los abanicos y los troncos se aclaran hacia fuera, como copas de árboles vistas desde arriba.",
     showAll: "Mostrar los {{count}} grupos",
     palette: "Juego de colores",
     palettes: {
@@ -105,6 +108,7 @@ export default {
       vivid: "Intensos",
       cool: "Fríos",
       warm: "Cálidos",
+      mono: "Un solo color",
     },
     of: "Color de {{name}}",
     presets: "Sugerencias",
@@ -118,7 +122,15 @@ export default {
     stem: "Tronco de nacimiento",
     lineage: "Linaje",
     surname: "Apellido",
-    century: "Siglo de nacimiento",
+    born: "Época de nacimiento",
+  },
+  period: {
+    label: "Períodos",
+    auto: "Según la familia",
+    "100": "Siglos",
+    "50": "Medios siglos",
+    "25": "Cuartos de siglo",
+    "10": "Décadas",
   },
   legend: {
     branch: "Descendientes de {{name}}",
@@ -213,8 +225,7 @@ export default {
         "El color indica el linaje de cada persona: el propio o el de uno de sus padres, tanto por hijos como por hijas. Así cada linaje lleva su color también a otros abanicos.",
       surname:
         "El color indica el apellido. Quien entró por matrimonio conserva su color, así se ve qué familias se unieron.",
-      century:
-        "El color indica el siglo de nacimiento, así los anillos se vuelven una cronología.",
+      born: "El color indica cuándo nació cada persona, así los anillos se vuelven una cronología. La duración de cada período depende de la amplitud de la familia y puedes cambiarla en los colores.",
     },
   },
   tiles: {
