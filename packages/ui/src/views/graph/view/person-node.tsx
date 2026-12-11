@@ -16,7 +16,7 @@ import { DatesLine } from "../../../components/person-text";
 import { useTranslation } from "../../../i18n";
 import type { CircleSize } from "../../person/circle";
 import type { BranchDirection, GraphPerson } from "../model/types";
-import { BRANCH, BranchHandle, FAMILY } from "./branch-handle";
+import { BranchHandle, FAMILY } from "./branch-handle";
 import { CircleDots } from "./circle";
 import { NodeShell } from "./node-shell";
 import type { NodeProps } from "./node-shell";
@@ -37,7 +37,7 @@ const PersonBranch = ({ direction, person, name }: PersonBranchProps) => {
     : person.hiddenChildren + person.hiddenPartners;
   return (
     <BranchHandle
-      closed={up ? person.hasHiddenParents : count > 0}
+      closed={up ? person.hasHiddenParents : undefined}
       count={count}
       direction={direction}
       name={name}
@@ -46,7 +46,7 @@ const PersonBranch = ({ direction, person, name }: PersonBranchProps) => {
         setBranch(direction, person.personId, open);
       }}
       opened={up ? person.parentsOpened : person.childrenOpened}
-      text={!up && person.hiddenPartners > 0 ? FAMILY : BRANCH[direction]}
+      text={!up && person.hiddenPartners > 0 ? FAMILY : undefined}
     />
   );
 };

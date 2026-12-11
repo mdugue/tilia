@@ -310,6 +310,60 @@ describe("buildGraphModel on special shapes", () => {
     );
   });
 
+  test("the parents' union opens the brothers and sisters at its handle", () => {
+    const snapshot = syntheticSnapshot(
+      ["father", "mother", "focus", "b1", "b2"],
+      [
+        {
+          children: ["b1", "focus", "b2"],
+          id: "p",
+          partners: ["father", "mother"],
+        },
+      ]
+    );
+    const options = { down: 0, focusId: "focus", up: 1 };
+    const closed = buildGraphModel(snapshot, options);
+    expect(closed.unions.find((union) => union.familyId === "p")).toMatchObject(
+      { childrenOpened: false, hiddenChildren: 2 }
+    );
+    const opened = buildGraphModel(snapshot, {
+      ...options,
+      expanded: new Set([branchKey("down", unionNodeId("p"))]),
+    });
+    expect(opened.unions.find((union) => union.familyId === "p")).toMatchObject(
+      { childrenOpened: true, hiddenChildren: 0 }
+    );
+  });
+
+  test("a person's children handle opens only what it counted", () => {
+    const snapshot = syntheticSnapshot(
+      ["father", "mother", "focus", "b1", "b2", "second", "h1", "h2"],
+      [
+        {
+          children: ["b1", "focus", "b2"],
+          id: "p",
+          partners: ["father", "mother"],
+        },
+        { children: ["h1", "h2"], id: "q", partners: ["father", "second"] },
+      ]
+    );
+    const options = { down: 0, focusId: "focus", up: 1 };
+    const closed = buildGraphModel(snapshot, options);
+    expect(
+      closed.persons.find((person) => person.personId === "father")
+    ).toMatchObject({
+      hiddenChildren: 2,
+      hiddenPartners: 1,
+    });
+    const opened = buildGraphModel(snapshot, {
+      ...options,
+      expanded: new Set([branchKey("down", "father")]),
+    });
+    const shown = new Set(opened.persons.map((person) => person.personId));
+    expect(["second", "h1", "h2"].every((id) => shown.has(id))).toBe(true);
+    expect(shown.has("b1") || shown.has("b2")).toBe(false);
+  });
+
   test("puts cousins below their parents, not after the focus person", () => {
     const snapshot = syntheticSnapshot(
       ["gf", "gm", "uncle", "aunt", "c1", "c2", "father", "mother", "focus"],
@@ -321,7 +375,7 @@ describe("buildGraphModel on special shapes", () => {
     );
     const model = buildGraphModel(snapshot, {
       down: 2,
-      expanded: new Set(["down:uncle"]),
+      expanded: new Set([branchKey("down", unionNodeId("u"))]),
       focusId: "focus",
       includePartners: true,
       includeSiblings: true,

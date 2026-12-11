@@ -67,9 +67,11 @@ const hiddenBelowOf = (
       }
     }
     // A shown union counts its children at its own handle.
-    const ownHandle = selection.families.has(familyId);
+    if (selection.families.has(familyId)) {
+      continue;
+    }
     for (const child of snapshot.childrenByFamily.get(familyId) ?? EMPTY) {
-      if (!(ownHandle || selection.visits.has(child.childId))) {
+      if (!selection.visits.has(child.childId)) {
         children.add(child.childId);
       }
     }

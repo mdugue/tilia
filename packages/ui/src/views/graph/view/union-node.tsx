@@ -3,7 +3,7 @@ import { memo } from "react";
 
 import { CanvasItem } from "../../../components/canvas/canvas-parts";
 import { useTranslation } from "../../../i18n";
-import { BRANCH, BranchHandle } from "./branch-handle";
+import { BranchHandle } from "./branch-handle";
 import { NodeShell } from "./node-shell";
 import type { NodeProps } from "./node-shell";
 import { selectUnion, setUnionBranch } from "./state";
@@ -63,6 +63,8 @@ const UnionNodeView = ({
 }: UnionNodeProps) => {
   const { t } = useTranslation("graph");
   const { union } = node;
+  const names = partners || t("node.unknownPartner");
+  const hasHandle = union.hiddenChildren > 0 || union.childrenOpened;
   return (
     <NodeShell box={node.box} leaving={leaving}>
       <CanvasItem
@@ -71,7 +73,7 @@ const UnionNodeView = ({
             ? "node.unionLabel"
             : "node.unionLabelYear",
           {
-            partners: partners || t("node.unknownPartner"),
+            partners: names,
             type: t(`domain:familyTitle.${union.type}`),
             year: union.marriageYear,
           }
@@ -91,18 +93,18 @@ const UnionNodeView = ({
           </span>
         )}
       </CanvasItem>
-      <BranchHandle
-        closed={union.hiddenChildren > 0}
-        count={union.hiddenChildren}
-        direction="down"
-        name={partners || t("node.unknownPartner")}
-        nodeId={node.id}
-        onToggle={(open) => {
-          setUnionBranch(union.familyId, open);
-        }}
-        opened={union.childrenOpened}
-        text={BRANCH.down}
-      />
+      {hasHandle ? (
+        <BranchHandle
+          count={union.hiddenChildren}
+          direction="down"
+          name={names}
+          nodeId={node.id}
+          onToggle={(open) => {
+            setUnionBranch(union.familyId, open);
+          }}
+          opened={union.childrenOpened}
+        />
+      ) : null}
     </NodeShell>
   );
 };

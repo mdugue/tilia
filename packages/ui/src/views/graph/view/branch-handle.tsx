@@ -10,7 +10,7 @@ import type { BranchDirection } from "../model/types";
  * outside the edge the branch's line leaves through, on that line: the
  * card is filled by a name of two lines and the dates.
  */
-export const BRANCH = {
+const BRANCH = {
   down: {
     collapse: "node.collapseChildren",
     expand: "node.expandChildren",
@@ -55,10 +55,12 @@ interface BranchHandleProps {
   nodeId: string;
   /** Relatives it would bring in. */
   count: number;
-  closed: boolean;
+  /** Relatives are hidden; by default when it would bring some in. */
+  closed?: boolean;
   /** The branch was opened by hand. */
   opened: boolean;
-  text: BranchText;
+  /** By default the words of its direction. */
+  text?: BranchText;
   /** Who the branch belongs to, for its label. */
   name: string;
   onToggle: (open: boolean) => void;
@@ -77,35 +79,36 @@ export const BranchHandle = ({
   count,
   closed,
   opened,
-  text,
+  text = BRANCH[direction],
   name,
   onToggle,
 }: BranchHandleProps) => {
   const { t } = useTranslation("graph");
-  if (!(closed || opened)) {
+  const hidden = closed ?? count > 0;
+  if (!(hidden || opened)) {
     return null;
   }
   const up = direction === "up";
-  // Away from the node while closed, back towards it once opened.
-  const Icon = closed === up ? ChevronUpIcon : ChevronDownIcon;
+  // Away from the node while hidden, back towards it once opened.
+  const Icon = hidden === up ? ChevronUpIcon : ChevronDownIcon;
   return (
     <Tooltip>
       <TooltipTrigger
-        aria-label={t(closed ? text.expand : text.collapse, { name })}
-        className={`${BRANCH_BUTTON} ${text.position} ${closed ? BRANCH_CLOSED : BRANCH_OPEN}`}
+        aria-label={t(hidden ? text.expand : text.collapse, { name })}
+        className={`${BRANCH_BUTTON} ${text.position} ${hidden ? BRANCH_CLOSED : BRANCH_OPEN}`}
         onClick={() => {
-          onToggle(closed);
+          onToggle(hidden);
         }}
         render={<CanvasItem of={nodeId} value={`${nodeId}:${direction}`} />}
       >
         <Icon
           aria-hidden="true"
-          className={closed ? "text-muted-foreground size-3.5" : "size-3"}
+          className={hidden ? "text-muted-foreground size-3.5" : "size-3"}
         />
-        {closed && count > 0 ? `+${count}` : null}
+        {hidden && count > 0 ? `+${count}` : null}
       </TooltipTrigger>
       <TooltipContent side={up ? "top" : "bottom"}>
-        {closed ? t(text.show, { count }) : t(text.fold)}
+        {hidden ? t(text.show, { count }) : t(text.fold)}
       </TooltipContent>
     </Tooltip>
   );
