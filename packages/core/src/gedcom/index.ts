@@ -1,8 +1,9 @@
 export * from "./syntax/index.ts";
-export { importGedcom } from "./import/index.ts";
+export { importGedcom, readGedcom, writeRows } from "./import/index.ts";
 export type {
   GedcomImportOptions,
   GedcomImportReport,
+  GedcomReading,
 } from "./import/index.ts";
 export { exportGedcom } from "./export/index.ts";
 export type { GedcomExport, GedcomExportOptions } from "./export/index.ts";

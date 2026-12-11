@@ -251,7 +251,11 @@ const rowKeyOf = (table: DomainTable): RowKey => {
 const LINK_ROWS: readonly RowKey[] = LINK_TABLES.map(rowKeyOf);
 
 /** A new row as the database would hold it: defaults filled in, alive. */
-const newRow = (table: DomainTable, values: Values, now: number): Row => {
+export const newRow = (
+  table: DomainTable,
+  values: Values,
+  now: number
+): Row => {
   const columns: Record<string, { default?: unknown; hasDefault: boolean }> =
     getTableColumns(table);
   const row: Values = {};

@@ -1,0 +1,280 @@
+import { describe, expect, test } from "bun:test";
+
+import { parseDate } from "../../dates";
+import { exportGedcom } from "../../gedcom";
+import {
+  birthOf,
+  childrenOf,
+  citationsFor,
+  eventsOfPerson,
+} from "../../snapshot";
+import type { TreeSnapshot } from "../../snapshot";
+import {
+  addChild,
+  addCitation,
+  addEvent,
+  addFamily,
+  addPerson,
+  addSource,
+} from "../../store/commands";
+import { openTreeStore } from "../../store/store";
+import type { TreeStore } from "../../store/store";
+import { createBunSqliteTestAdapter } from "../../testing";
+import { readIncoming } from "../incoming";
+import { pairPersons } from "../match";
+import { planMerge, writeMerge } from "../plan";
+import type { FileSourceInput } from "../plan";
+
+const NOW = 1_700_000_000_000;
+const encoder = new TextEncoder();
+
+const openStore = async (): Promise<TreeStore> => {
+  let clock = NOW;
+  return await openTreeStore(createBunSqliteTestAdapter(), {
+    name: "Test",
+    now: () => {
+      clock += 1000;
+      return clock;
+    },
+  });
+};
+
+/** A small family: Johann and Anna Meier with their son Karl. */
+const family = async () => {
+  const store = await openStore();
+  const ids = await store.write((tx) => {
+    const johann = addPerson(tx, {
+      name: { given: "Johann", surname: "Meier" },
+      sex: "M",
+    });
+    const anna = addPerson(tx, {
+      name: { given: "Anna", surname: "Meier" },
+      sex: "F",
+    });
+    const karl = addPerson(tx, {
+      name: { given: "Karl", surname: "Meier" },
+      sex: "M",
+    });
+    const marriage = addFamily(tx, { partner1Id: johann, partner2Id: anna });
+    addChild(tx, marriage, karl);
+    addEvent(tx, {
+      date: parseDate("1850"),
+      principalId: johann,
+      type: "birth",
+    });
+    addEvent(tx, { date: parseDate("1852"), principalId: anna, type: "birth" });
+    addEvent(tx, { date: parseDate("1880"), principalId: karl, type: "birth" });
+    const register = addSource(tx, { title: "Kirchenbuch Lindenau" });
+    addCitation(tx, {
+      page: "S. 12",
+      sourceId: register,
+      targets: [{ id: karl, kind: "person" }],
+    });
+    return { anna, johann, karl, marriage, register };
+  });
+  return { ids, store };
+};
+
+const fileOf = (snapshot: TreeSnapshot): Uint8Array =>
+  exportGedcom(snapshot, { now: () => new Date(NOW), version: "7.0" }).bytes;
+
+const PETER: FileSourceInput = {
+  text: "Von Peter, geschrieben mit Urahn",
+  title: "peter.ged",
+};
+
+const merge = async (
+  store: TreeStore,
+  bytes: Uint8Array,
+  fileSource: FileSourceInput | null = PETER
+) => {
+  const here = await store.snapshot();
+  const incoming = await readIncoming(null, bytes, { now: NOW });
+  const pairs = pairPersons(here, incoming.snapshot);
+  const plan = planMerge(here, incoming, { fileSource, pairs });
+  await store.write((tx) => {
+    writeMerge(tx, plan);
+  });
+  return { after: await store.snapshot(), incoming, pairs, plan };
+};
+
+const counts = (snapshot: TreeSnapshot) => ({
+  citations: snapshot.citations.size,
+  events: snapshot.events.size,
+  families: snapshot.families.size,
+  names: snapshot.names.size,
+  persons: snapshot.persons.size,
+  sources: snapshot.sources.size,
+});
+
+describe("merging a file into the open tree (D-106)", () => {
+  test("a file that came from here and back adds nothing", async () => {
+    const { store } = await family();
+    const before = await store.snapshot();
+    const { after, pairs, plan } = await merge(store, fileOf(before));
+    expect(pairs.map((pair) => pair.basis)).toEqual([
+      "identity",
+      "identity",
+      "identity",
+    ]);
+    expect(plan.rows.persons).toHaveLength(0);
+    expect(counts(after)).toEqual(counts(before));
+  });
+
+  test("a copy someone kept working on brings only what is new", async () => {
+    const { ids, store } = await family();
+    const copy = await openStore();
+    const { readGedcom, writeRows } = await import("../../gedcom");
+    const reading = await readGedcom(null, fileOf(await store.snapshot()));
+    await copy.write((tx) => {
+      writeRows(tx, reading);
+    });
+    const theirs = await copy.snapshot();
+    const karlThere = [...theirs.persons.values()].find(
+      (person) => person.uid === ids.karl
+    );
+    const [marriageThere] = theirs.families.values();
+    await copy.write((tx) => {
+      const grete = addPerson(tx, {
+        name: { given: "Grete", surname: "Meier" },
+        sex: "F",
+      });
+      addChild(tx, marriageThere?.id ?? "", grete);
+      // Peter read the register differently.
+      addEvent(tx, {
+        date: parseDate("1881"),
+        principalId: karlThere?.id ?? "",
+        type: "birth",
+      });
+    });
+
+    const { after, plan } = await merge(store, fileOf(await copy.snapshot()));
+    expect(after.persons.size).toBe(4);
+    const children = childrenOf(after, ids.johann).map((link) => link.childId);
+    expect(children).toHaveLength(2);
+    // Both births of Karl stay; the one here is still the preferred one.
+    const births = eventsOfPerson(after, ids.karl).filter(
+      ({ event }) => event.type === "birth"
+    );
+    expect(
+      births
+        .map(({ event }) => event.dateValue ?? "")
+        .toSorted((a, b) => a.localeCompare(b))
+    ).toEqual(["1880", "1881"]);
+    expect(birthOf(after, ids.karl)?.dateValue).toBe("1880");
+    expect(plan.addedTo.get(ids.karl)?.events).toHaveLength(1);
+
+    // What came in is cited with the file; what was here is not.
+    const fileSource = [...after.sources.values()].find(
+      (source) => source.title === "peter.ged"
+    );
+    expect(fileSource?.text).toBe(PETER.text);
+    const added = births.find(({ event }) => event.dateValue === "1881");
+    const citedBy = (kind: "event" | "person", id: string) =>
+      citationsFor(after, kind, id).map((citation) => citation.sourceId);
+    expect(citedBy("event", added?.event.id ?? "")).toEqual([
+      fileSource?.id ?? "",
+    ]);
+    const kept = births.find(({ event }) => event.dateValue === "1880");
+    expect(citedBy("event", kept?.event.id ?? "")).toEqual([]);
+    // The register is still one source, cited once on Karl.
+    expect(citedBy("person", ids.karl)).toEqual([ids.register]);
+  });
+
+  test("is one step to undo", async () => {
+    const { store } = await family();
+    const before = await store.snapshot();
+    const foreign = encoder.encode(
+      "0 HEAD\n1 GEDC\n2 VERS 5.5.1\n0 @I1@ INDI\n1 NAME Paul /Krause/\n1 BIRT\n2 DATE 1900\n0 TRLR\n"
+    );
+    const { after } = await merge(store, foreign);
+    expect(after.persons.size).toBe(before.persons.size + 1);
+    expect(await store.undo()).toBe(true);
+    expect(counts(await store.snapshot())).toEqual(counts(before));
+  });
+
+  test("a stranger's file is paired by names, dates and family", async () => {
+    const { ids, store } = await family();
+    // Peter's own research: other ids, his own source, a wife not called
+    // Meier, and a date that differs.
+    const foreign = encoder.encode(
+      [
+        "0 HEAD",
+        "1 GEDC",
+        "2 VERS 5.5.1",
+        "0 @S1@ SOUR",
+        "1 TITL Kirchenbuch Lindenau",
+        "0 @S2@ SOUR",
+        "1 TITL Standesamt Lindenau, Geburten",
+        "0 @I1@ INDI",
+        "1 NAME Johann /Meyer/",
+        "1 SEX M",
+        "1 BIRT",
+        "2 DATE ABT 1850",
+        "1 FAMS @F1@",
+        "0 @I2@ INDI",
+        "1 NAME Anna /Schulz/",
+        "1 SEX F",
+        "1 FAMS @F1@",
+        "0 @I3@ INDI",
+        "1 NAME Karl /Meier/",
+        "1 BIRT",
+        "2 DATE 12 MAR 1880",
+        "2 SOUR @S2@",
+        "3 PAGE Nr. 41",
+        "2 SOUR @S1@",
+        "3 PAGE S. 12",
+        "1 FAMC @F1@",
+        "0 @F1@ FAM",
+        "1 HUSB @I1@",
+        "1 WIFE @I2@",
+        "1 CHIL @I3@",
+        "0 TRLR",
+        "",
+      ].join("\n")
+    );
+    const { after, pairs } = await merge(store, foreign);
+    const basis = new Map(pairs.map((pair) => [pair.hereId, pair.basis]));
+    expect(basis.get(ids.johann)).toBe("similar");
+    expect(basis.get(ids.karl)).toBe("family");
+    expect(basis.get(ids.anna)).toBe("family");
+    expect(after.persons.size).toBe(3);
+    expect(after.families.size).toBe(1);
+    // Anna keeps her name and gains the one in Peter's file.
+    const annaNames = (after.namesByPerson.get(ids.anna) ?? []).map(
+      (name) => name.surname
+    );
+    expect(annaNames).toEqual(["Meier", "Schulz"]);
+    // Peter's sources: the register is the one here, the registry office
+    // is new, and his citation of the register is the one here.
+    const titles = [...after.sources.values()].map((source) => source.title);
+    expect(titles.toSorted((a, b) => a.localeCompare(b))).toEqual([
+      "Kirchenbuch Lindenau",
+      "peter.ged",
+      "Standesamt Lindenau, Geburten",
+    ]);
+    const register = after.citationsBySource.get(ids.register) ?? [];
+    expect(register.map((citation) => citation.page)).toEqual(["S. 12"]);
+  });
+
+  test("two persons that fit as well leave the person unpaired", async () => {
+    const { store } = await family();
+    await store.write((tx) => {
+      const second = addPerson(tx, {
+        name: { given: "Karl", surname: "Meier" },
+        sex: "M",
+      });
+      addEvent(tx, {
+        date: parseDate("1881"),
+        principalId: second,
+        type: "birth",
+      });
+    });
+    const foreign = encoder.encode(
+      "0 HEAD\n1 GEDC\n2 VERS 5.5.1\n0 @I1@ INDI\n1 NAME Karl /Meier/\n1 BIRT\n2 DATE 1880\n0 TRLR\n"
+    );
+    const here = await store.snapshot();
+    const incoming = await readIncoming(null, foreign, { now: NOW });
+    expect(pairPersons(here, incoming.snapshot)).toEqual([]);
+  });
+});

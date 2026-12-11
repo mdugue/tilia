@@ -247,40 +247,52 @@ export const canMergePersons = (
 const SECOND_LINEAGE_LABEL = "Lineage";
 
 /** A record's identity and the further `UID`s it answers to. */
-const identitiesOf = (
-  row: Identified & Pick<Person, "extensions">
-): string[] => [
-  identityOf(row),
-  ...(row.extensions ?? [])
+const uidValues = (extensions: readonly GedcomExtensionNode[] | null) =>
+  (extensions ?? [])
     .filter((node) => node.tag === "UID" && node.value)
-    .map((node) => node.value ?? ""),
-];
+    .map((node) => node.value ?? "");
+
+/** Every identity a record answers to: its own and the further `UID`s. */
+export const identitiesOf = (
+  row: Identified & Pick<Person, "extensions">
+): string[] => [identityOf(row), ...uidValues(row.extensions)];
 
 /**
- * The record that stays keeps the identities of the one merged into it as
- * further `UID`s, so a file that still names the other record finds this
- * one (D-105). What else was kept of the other record's file comes along
- * too, once.
+ * The extensions of a record that takes in another one: the identities it
+ * did not know yet as further `UID`s, read and not merely kept, so a file
+ * that still names the other record finds this one (D-105); and what else
+ * was kept of the other record's file, once.
  */
-const mergedExtensions = (
-  keep: Person,
-  other: Person
+export const extensionsTakingIn = (
+  keep: Identified & Pick<Person, "extensions">,
+  identities: Iterable<string>,
+  carried: readonly GedcomExtensionNode[] | null
 ): GedcomExtensionNode[] | null => {
   const known = new Set(identitiesOf(keep));
-  const identities = [...new Set(identitiesOf(other))]
-    .filter((value) => !known.has(value))
-    .map((value): GedcomExtensionNode => ({ read: true, tag: "UID", value }));
+  const added: GedcomExtensionNode[] = [...new Set(identities)]
+    .filter((value) => value && !known.has(value))
+    .map((value) => ({ read: true, tag: "UID", value }));
   const kept = new Set(
     (keep.extensions ?? []).map((node) => JSON.stringify(node))
   );
-  const carried = (other.extensions ?? []).filter(
-    (node) => node.tag !== "UID" && !kept.has(JSON.stringify(node))
-  );
-  const added = [...identities, ...carried];
+  for (const node of carried ?? []) {
+    if (node.tag !== "UID" && !kept.has(JSON.stringify(node))) {
+      added.push(node);
+    }
+  }
   return added.length > 0
     ? [...(keep.extensions ?? []), ...added]
     : keep.extensions;
 };
+
+/** The identities a file gave a record: none it did not write itself. */
+export const fileIdentitiesOf = (row: {
+  uid?: string | null;
+  extensions?: GedcomExtensionNode[] | null;
+}): string[] => [
+  ...(row.uid ? [row.uid] : []),
+  ...uidValues(row.extensions ?? null),
+];
 
 /**
  * Merges `otherId` into `keepId` as one undoable change. What the person
@@ -317,7 +329,7 @@ export const mergePersons = (
     });
   }
   tx.update(persons, keepId, {
-    extensions: mergedExtensions(keep, other),
+    extensions: extensionsTakingIn(keep, identitiesOf(other), other.extensions),
     isLiving: keep.isLiving ?? other.isLiving,
     isPrivate: keep.isPrivate || other.isPrivate,
     lineage: keep.lineage ?? other.lineage,
