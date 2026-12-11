@@ -22,6 +22,8 @@ import {
   orNull,
   preserve,
   preserveShell,
+  readAndKept,
+  shellNode,
   stampField,
   uidField,
   warn,
@@ -58,6 +60,11 @@ const textField =
     field.children.length === 0 &&
     set(state.row, field.value);
 
+const WORD_SEPARATOR = /[\s,]+/u;
+
+const wordsOf = (text: string): string[] =>
+  text.split(WORD_SEPARATOR).filter(Boolean);
+
 /** Address as one string; the structured parts stay as a shell. */
 export const readAddress = (
   ctx: ImportContext,
@@ -66,10 +73,22 @@ export const readAddress = (
   const parts = addr.children
     .map((child) => child.value)
     .filter((value) => value !== undefined);
-  return {
-    address: addr.value ?? (parts.join(ADDRESS_SEPARATOR) || null),
-    extensions: preserveShell(ctx, addr, addr.children),
-  };
+  const address = addr.value ?? (parts.join(ADDRESS_SEPARATOR) || null);
+  // The parts stay as written so export gives them back; those the address
+  // text already shows word for word (a city, a postal code) are read.
+  const shown = new Set(wordsOf(address ?? ""));
+  readAndKept(
+    ctx,
+    addr.children.filter((child) => {
+      const words = wordsOf(child.value ?? "");
+      return (
+        child.children.length === 0 &&
+        words.length > 0 &&
+        words.every((word) => shown.has(word))
+      );
+    })
+  );
+  return { address, extensions: preserveShell(ctx, addr, addr.children) };
 };
 
 const noteField =
@@ -179,11 +198,9 @@ const readShelfMark: Handler<RecordState<SourceRow>> = (ctx, state, repo) => {
     ...preserveShell(ctx, caln, caln.children),
   ];
   if (inner.length > 0) {
-    state.extensions.push({
-      children: inner,
-      pointer: VOID_POINTER,
-      tag: "REPO",
-    });
+    state.extensions.push(
+      shellNode({ pointer: VOID_POINTER, tag: "REPO" }, inner)
+    );
   }
   return true;
 };
@@ -210,11 +227,7 @@ const readRepository: Handler<RecordState<SourceRow>> = (ctx, state, repo) => {
     inner.push(...preserve(ctx, [caln]));
   }
   if (inner.length > 0 && repo.pointer !== undefined) {
-    state.extensions.push({
-      children: inner,
-      pointer: repo.pointer,
-      tag: "REPO",
-    });
+    state.extensions.push(shellNode(repo, inner));
   }
   return true;
 };

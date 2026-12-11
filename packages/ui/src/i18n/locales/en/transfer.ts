@@ -94,13 +94,25 @@ export default {
       repositories: "Archives",
       sources: "Sources",
     },
+    kept: {
+      groups: {
+        contact: "Addresses and contact details: {{count}}",
+        languages: "Translations and language details: {{count}}",
+        ordinances:
+          "Ordinances of The Church of Jesus Christ of Latter-day Saints: {{count}}",
+        other: "Other GEDCOM details: {{count}}",
+        programs: "Details of other programs: {{count}}",
+        submitter: "Submitter of the file: {{count}}",
+      },
+      hint: "Urahn keeps them in the project and writes them back into the file when you export. You can remove them under “Checks”.",
+      summary_one: "One detail from the file is not shown in Urahn",
+      summary_other: "{{count}} details from the file are not shown in Urahn",
+    },
     format: "GEDCOM {{version}} · {{encoding}}",
     missingMedia_one:
       "One media item is listed without its file. You can add it later under Media.",
     missingMedia_other:
       "{{count}} media items are listed without their files. You can add them later under Media.",
-    preserved_one: "{{count}} unknown tag kept unchanged",
-    preserved_other: "{{count}} unknown tags kept unchanged",
     surnamePrefixes: {
       hint_one:
         "In one name, “von”, “zu” or “van der” is now a prefix: “von Siemens” is filed under S.",

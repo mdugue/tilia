@@ -39,7 +39,6 @@ describe("import: Family Historian 5.5.1", () => {
     expect(snapshot.meta.get("home_person_id")).toBe(tree.person("@I4@").id);
     expect(report.warnings).toEqual([]);
     expect(report.preservedTags).toMatchObject({
-      __NOTABLE: 1,
       _AREA: 1,
       _FLGS: 1,
       _PLAC: 1,
@@ -237,6 +236,7 @@ describe("import: Family Historian 5.5.1", () => {
               },
             ],
             pointer: "@F2@",
+            shell: true,
             tag: "FAMC",
           },
         ],
@@ -250,6 +250,7 @@ describe("import: Family Historian 5.5.1", () => {
       {
         children: [{ tag: "ADOP", value: "BOTH" }],
         pointer: "@F2@",
+        read: true,
         tag: "FAMC",
       },
     ]);
@@ -294,9 +295,14 @@ describe("import: Family Historian 5.5.1", () => {
     expect(source.extensions).toEqual([
       {
         children: [
-          { children: [{ tag: "MEDI", value: "Manuscript" }], tag: "CALN" },
+          {
+            children: [{ tag: "MEDI", value: "Manuscript" }],
+            shell: true,
+            tag: "CALN",
+          },
         ],
         pointer: "@R1@",
+        shell: true,
         tag: "REPO",
       },
       { tag: "_TYPE", value: "Kirchenbuch" },
@@ -589,7 +595,7 @@ describe("import: GEDCOM 7.0", () => {
       "JULIAN 4 MAR 1700 (4. März 1699/1700 alten Stils)"
     );
     expect(birth?.extensions).toEqual([
-      { children: [{ tag: "LANG", value: "de" }], tag: "PLAC" },
+      { children: [{ tag: "LANG", value: "de" }], shell: true, tag: "PLAC" },
     ]);
     expect(death?.dateValue).toBe(
       "FRENCH_R 3 VEND 3 (am dritten Tage des Weinmonats)"
@@ -691,6 +697,7 @@ describe("import: GEDCOM 7.0", () => {
       {
         children: [{ tag: "PHRASE", value: "der Bräutigam" }],
         pointer: "@I1@",
+        shell: true,
         tag: "HUSB",
       },
     ]);
@@ -745,9 +752,9 @@ test("a person's REFN numbers are read where they are kept, not reported as unkn
       "1 GEDC",
       "2 VERS 7.0",
       "0 @I1@ INDI",
-      "1 NAME Heinz /Till/",
-      "1 REFN 319",
-      "2 TYPE Familienbuch",
+      "1 NAME Max /Muster/",
+      "1 REFN 12",
+      "2 TYPE Ortsfamilienbuch",
       "1 REFN 1",
       "1 _UNKNOWN x",
       "0 TRLR",
@@ -756,7 +763,7 @@ test("a person's REFN numbers are read where they are kept, not reported as unkn
   );
   const person = lookups(snapshot).person("@I1@");
   expect(referenceNumbersOf(snapshot, person.id)).toEqual([
-    { type: "Familienbuch", value: "319" },
+    { type: "Ortsfamilienbuch", value: "12" },
     { type: null, value: "1" },
   ]);
   expect(report.preservedTags).toEqual({ _UNKNOWN: 1 });
@@ -769,10 +776,10 @@ test("an adoption's family is read where it is kept; numbers of a family still c
       "1 GEDC",
       "2 VERS 5.5.1",
       "0 @I1@ INDI",
-      "1 NAME Eberhard /Schmidt/",
+      "1 NAME Karl /Beispiel/",
       "1 FAMS @F1@",
       "0 @I2@ INDI",
-      "1 NAME Nicol /Schmidt/",
+      "1 NAME Lena /Beispiel/",
       "1 FAMC @F1@",
       "1 ADOP",
       "2 FAMC @F1@",
@@ -786,4 +793,31 @@ test("an adoption's family is read where it is kept; numbers of a family still c
     ].join("\n")
   );
   expect(report.preservedTags).toEqual({ REFN: 1 });
+});
+
+test("a family's _STAT in another program's spelling gives the type and is not reported as unknown", async () => {
+  const { report, snapshot } = await importText(
+    [
+      "0 HEAD",
+      "1 GEDC",
+      "2 VERS 7.0",
+      "0 @I1@ INDI",
+      "1 NAME Jonas /Probe/",
+      "1 FAMS @F1@",
+      "0 @I2@ INDI",
+      "1 NAME Mia /Probe/",
+      "1 FAMS @F1@",
+      "0 @F1@ FAM",
+      "1 _STAT Partners",
+      "1 HUSB @I1@",
+      "1 WIFE @I2@",
+      "0 @F2@ FAM",
+      "1 _STAT Partners",
+      "2 _NOTE x",
+      "0 TRLR",
+      "",
+    ].join("\n")
+  );
+  expect(lookups(snapshot).family("@F1@").type).toBe("unmarried");
+  expect(report.preservedTags).toEqual({ _STAT: 1 });
 });

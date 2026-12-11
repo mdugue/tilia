@@ -609,9 +609,13 @@ const FOREIGN_FILE = {
       "1 DEAT",
       "2 DATE 9 OCT 1921",
       "1 OBJE @M1@",
+      "1 _APID 1,7602::1",
       "0 @M1@ OBJE",
       "1 FILE C:\\Bilder\\kuno-1890.png",
       "2 FORM png",
+      "0 @U1@ SUBM",
+      "1 NAME Kuno Tannfeld",
+      "2 _ALT x",
       "0 TRLR",
       "",
     ].join("\n")
@@ -647,6 +651,48 @@ e2e("a title in a surname is set apart, or left as written", async (app) => {
   await button(report, t("common:actions.close")).click();
   await app.reopen();
   await expect(page.getByText("von Tannfeld, Kuno")).toBeVisible();
+});
+
+e2e(
+  "what the file holds and Urahn does not show is named by kind",
+  async (app) => {
+    const page = await importForeignFile(app);
+    const report = dialog(page, t("transfer:report.title"));
+    await page
+      .getByText(t("transfer:report.kept.summary", { count: 2 }))
+      .click();
+    await expect(report).toContainText(
+      t("transfer:report.kept.groups.submitter", { count: 1 })
+    );
+    await expect(report).toContainText(
+      `${t("transfer:report.kept.groups.programs", { count: 1 })} (_APID)`
+    );
+  }
+);
+
+e2e("what Urahn does not show can be removed under Prüfung", async (app) => {
+  const page = await importForeignFile(app);
+  await button(
+    dialog(page, t("transfer:report.title")),
+    t("common:actions.close")
+  ).click();
+
+  await app.goto("/sanity");
+  await expect(pageTitle(page, t("sanity:title"))).toBeVisible();
+  const title = t("sanity:kept.title", { count: 2 });
+  await expect(page.getByRole("article", { name: title })).toContainText(
+    `${t("transfer:report.kept.groups.programs", { count: 1 })} (_APID)`
+  );
+  await button(page, t("sanity:kept.remove")).click();
+  await button(
+    question(page, t("sanity:kept.removeTitle")),
+    t("sanity:kept.remove")
+  ).click();
+  await expect(page.getByRole("article", { name: title })).toBeHidden();
+
+  await app.reopen();
+  await expect(pageTitle(page, t("sanity:title"))).toBeVisible();
+  await expect(page.getByRole("article", { name: title })).toBeHidden();
 });
 
 e2e("a picture that did not come along is handed in later", async (app) => {

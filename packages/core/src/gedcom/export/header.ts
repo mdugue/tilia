@@ -1,5 +1,9 @@
 import { META_KEYS } from "../../store/store";
-import { HOME_PERSON_TAGS, parseStoredNode } from "../shared/meta.ts";
+import {
+  HOME_PERSON_TAGS,
+  parseStoredNode,
+  URAHN_SUBMITTER_NAME,
+} from "../shared/meta.ts";
 import { stampDateNode } from "../shared/stamps.ts";
 import { findChild, findChildren, node, pointerNode } from "../syntax/index.ts";
 import type { GedcomNode } from "../syntax/index.ts";
@@ -12,7 +16,6 @@ const DEFAULT_SOURCE_SYSTEM = "Urahn";
 const SOURCE_VERSION = "0.3.0";
 // x-release-please-end
 const EXTENSION_URI_BASE = "https://urahn.app/gedcom/ext/";
-const SUBMITTER_NAME = "Urahn";
 /** Header structures the exporter writes itself. */
 const GENERATED_TAGS: ReadonlySet<string> = new Set([
   "GEDC",
@@ -109,7 +112,10 @@ export const submitterOf = (
   const xref = nextXref();
   return {
     pointer: xref,
-    stub: { ...node("SUBM", undefined, [node("NAME", SUBMITTER_NAME)]), xref },
+    stub: {
+      ...node("SUBM", undefined, [node("NAME", URAHN_SUBMITTER_NAME)]),
+      xref,
+    },
   };
 };
 
