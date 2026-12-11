@@ -161,11 +161,11 @@ export const IssueList = ({
   const scrollRef = useRef<HTMLDivElement>(null);
   useRowGlide(scrollRef, glideKey);
   const virtualizer = useListVirtualizer({
-    count: rows.length,
     estimateSize: (index) =>
       rows[index]?.kind === "header" ? HEADER_HEIGHT : ISSUE_HEIGHT,
     overscan: OVERSCAN,
     restoreKey: "sanity",
+    items: rows,
     rowKey: (index) => rows[index]?.key ?? String(index),
     scrollRef,
   });

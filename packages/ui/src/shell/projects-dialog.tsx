@@ -20,8 +20,8 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useState } from "react";
-import type { DragEvent } from "react";
 
+import { FileDrop } from "../components/file-drop";
 import { STORAGE_ICON } from "../components/storage-info";
 import { useLocale, useTranslation } from "../i18n";
 import { confirm } from "../lib/confirm";
@@ -29,7 +29,7 @@ import { formatDay } from "../lib/format-day";
 import { run } from "../lib/run";
 import {
   deleteProject,
-  importFile,
+  importDropped,
   openFolder,
   openProject,
   pickAndImport,
@@ -226,14 +226,13 @@ const ProjectActions = ({ onCreate }: { onCreate: () => void }) => {
   );
 };
 
-const readDropped = async (event: DragEvent): Promise<void> => {
-  const [file] = event.dataTransfer.files;
-  if (!file) {
-    return;
+const importFirst = ([file]: File[]) => {
+  if (file) {
+    closeProjects();
+    void run(async () => {
+      await importDropped(file);
+    });
   }
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  closeProjects();
-  await importFile({ bytes, name: file.name });
 };
 
 /**
@@ -245,28 +244,14 @@ export const ProjectsDialog = () => {
   const projects = useApp((state) => state.projects);
   const opening = useApp((state) => state.phase === "opening");
   const [creating, setCreating] = useState(false);
-  const [dragging, setDragging] = useState(false);
   return (
     <>
       <Dialog controller={projectsDialog}>
         <DialogBackdrop />
-        <DialogContent
-          aria-busy={opening}
-          data-size="projects"
-          onDragLeave={() => {
-            setDragging(false);
-          }}
-          onDragOver={(event) => {
-            event.preventDefault();
-            setDragging(true);
-          }}
-          onDrop={(event) => {
-            event.preventDefault();
-            setDragging(false);
-            void run(async () => {
-              await readDropped(event);
-            });
-          }}
+        <FileDrop
+          className="group"
+          onFiles={importFirst}
+          render={<DialogContent aria-busy={opening} data-size="projects" />}
         >
           <div className="flex items-start justify-between gap-3">
             <DialogTitle>{t("projects.title")}</DialogTitle>
@@ -279,26 +264,23 @@ export const ProjectsDialog = () => {
             </DialogClose>
           </div>
           <StorageNote />
-          {dragging ? (
-            <p className="border-accent text-accent rounded-2xl border-2 border-dashed px-4 py-8 text-center text-sm font-medium">
-              {t("import.drop")}
-            </p>
-          ) : (
-            <ul
-              className="urahn-scroll -mx-2 flex max-h-[50svh] flex-col gap-0.5"
-              data-ring="inset"
-            >
-              {projects.map((project) => (
-                <ProjectRow key={project.id} project={project} />
-              ))}
-            </ul>
-          )}
+          <p className="border-accent text-accent hidden rounded-2xl border-2 border-dashed px-4 py-8 text-center text-sm font-medium group-data-[dragging]:block">
+            {t("import.drop")}
+          </p>
+          <ul
+            className="urahn-scroll -mx-2 flex max-h-[50svh] flex-col gap-0.5 group-data-[dragging]:hidden"
+            data-ring="inset"
+          >
+            {projects.map((project) => (
+              <ProjectRow key={project.id} project={project} />
+            ))}
+          </ul>
           <ProjectActions
             onCreate={() => {
               setCreating(true);
             }}
           />
-        </DialogContent>
+        </FileDrop>
       </Dialog>
       <CreateProjectDialog
         onCreated={closeProjects}

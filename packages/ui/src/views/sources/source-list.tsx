@@ -41,6 +41,10 @@ const SOURCE_HEIGHT = 52;
 const SOURCE_HEIGHT_MOBILE = 60;
 
 const itemKey = (item: SourceListItem): string => item.key;
+const sourceItemText = (item: SourceListItem): string =>
+  item.kind === "group"
+    ? (item.repository?.name ?? "")
+    : item.entry.source.title;
 
 const SourceRow = ({ entry }: { entry: SourceEntry }) => {
   const { t } = useTranslation("sources");
@@ -180,6 +184,7 @@ export const SourceList = ({
       ) : (
         <SearchHighlight search={search}>
           <VirtualList
+            findText={sourceItemText}
             glideKey={glideKey}
             itemHeight={(item) =>
               item.kind === "group" ? GROUP_HEIGHT : sourceHeight

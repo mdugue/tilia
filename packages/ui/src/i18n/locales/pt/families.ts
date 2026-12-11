@@ -8,8 +8,7 @@ export default {
         "Os eventos da família também serão excluídos. As pessoas são mantidas.",
       title: "Excluir esta família?",
     },
-    moveDown: "Mover {{name}} para baixo",
-    moveUp: "Mover {{name}} para cima",
+    move: "Mover {{name}}",
     relationTo: "Relação de {{child}} com {{parent}}",
     removeChild: {
       label: "Remover {{name}} da família",

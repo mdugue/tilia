@@ -5,14 +5,19 @@ import type { TreeSnapshot } from "@urahn/core";
 import { CheckIcon, FileUpIcon } from "lucide-react";
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 
+import { FileDrop } from "../components/file-drop";
 import { PersonText } from "../components/person-text";
 import { TutorialLink } from "../components/tutorials/tutorial-video";
 import type { TutorialId } from "../components/tutorials/tutorials";
 import { useTranslation } from "../i18n";
 import { runBackup } from "../lib/backup-action";
 import { run } from "../lib/run";
-import { useFileDrop } from "../lib/use-file-drop";
-import { importFile, pickAndImport, useApp, useSnapshot } from "../state/app";
+import {
+  importDropped,
+  pickAndImport,
+  useApp,
+  useSnapshot,
+} from "../state/app";
 import { useLastBackup } from "../state/backup";
 import { useLinkedFile } from "../state/linked-file";
 import { navigate } from "../state/router";
@@ -264,30 +269,26 @@ export const FirstSteps = ({
   );
 };
 
-/** For an empty project: the way to bring a tree from another program. */
+/** A tree file dropped on the offer is imported. */
+const importFirst = ([file]: File[]) => {
+  if (file) {
+    void run(async () => {
+      await importDropped(file);
+    });
+  }
+};
+
 /**
  * The way in for a tree from another program: a file is chosen, or dropped
  * on the offer itself.
  */
 export const ImportOffer = () => {
   const { t } = useTranslation("shell");
-  const drop = useFileDrop(([file]) => {
-    if (!file) {
-      return;
-    }
-    void run(async () => {
-      await importFile({
-        bytes: new Uint8Array(await file.arrayBuffer()),
-        name: file.name,
-      });
-    });
-  });
   return (
-    <section
-      aria-labelledby="import-offer"
+    <FileDrop
       className="border-input data-[dragging]:border-accent data-[dragging]:bg-accent-soft flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-dashed px-4 py-3.5"
-      data-dragging={drop.active ? "" : undefined}
-      {...drop.handlers}
+      onFiles={importFirst}
+      render={<section aria-labelledby="import-offer" />}
     >
       <span
         aria-hidden="true"
@@ -311,6 +312,6 @@ export const ImportOffer = () => {
       >
         {t("overview.firstSteps.import.action")}
       </Button>
-    </section>
+    </FileDrop>
   );
 };

@@ -640,6 +640,13 @@ const importAsked = async (file: PickedFile): Promise<boolean> => {
 export const importFile = async (file: PickedFile): Promise<boolean> =>
   (await mayLeaveProject()) && (await importAsked(file));
 
+/** Imports a tree file that was dropped on the app. */
+export const importDropped = async (file: File): Promise<boolean> =>
+  await importFile({
+    bytes: new Uint8Array(await file.arrayBuffer()),
+    name: file.name,
+  });
+
 const pickImportFile = async (): Promise<PickedFile[]> => {
   try {
     return await requirePlatform().files.pickFile({

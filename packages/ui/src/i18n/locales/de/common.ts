@@ -139,6 +139,13 @@ export default {
     soundsAlike: "Ähnliche Schreibweise",
     suggested: "Vorschlag",
   },
+  sortable: {
+    cancel: "{{name}} zurückgelegt.",
+    drop: "{{name}} abgelegt, Platz {{position}} von {{total}}.",
+    grab: "{{name}} aufgenommen, Platz {{position}} von {{total}}.",
+    hint: "Leertaste nimmt auf, Pfeiltasten verschieben, Leertaste legt ab, Escape bricht ab.",
+    move: "{{name}}, Platz {{position}} von {{total}}.",
+  },
   unknown: "Unbekannt",
   unnamed: "Ohne Namen",
   yesNo: { no: "Nein", yes: "Ja" },

@@ -143,6 +143,13 @@ export default {
     soundsAlike: "Grafía parecida",
     suggested: "Sugerencia",
   },
+  sortable: {
+    cancel: "{{name}} vuelve a su sitio.",
+    drop: "{{name}} soltado, posición {{position}} de {{total}}.",
+    grab: "{{name}} tomado, posición {{position}} de {{total}}.",
+    hint: "La barra espaciadora toma el elemento, las flechas lo mueven, la barra espaciadora lo suelta y Escape cancela.",
+    move: "{{name}}, posición {{position}} de {{total}}.",
+  },
   unknown: "Desconocido",
   unnamed: "Sin nombre",
   yesNo: {
