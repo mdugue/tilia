@@ -221,6 +221,11 @@ export default {
     setHome: "Zur Startperson machen",
   },
   name: {
+    form: "Andere Schrift",
+    formScript: "Schrift oder Umschrift",
+    givenFirst: "Vorname zuerst",
+    order: "Reihenfolge",
+    surnameFirst: "Nachname zuerst",
     callName: "Rufname",
     given: "Vornamen",
     language: "Sprache",
@@ -233,6 +238,9 @@ export default {
     type: "Art des Namens",
   },
   nameEditor: {
+    formAdd: "Andere Schreibweise hinzufügen",
+    formRemove: "{{name}} entfernen",
+    formScriptPlaceholder: "Pinyin, ja-Latn …",
     callNameHint: "Der Vorname, mit dem die Person gerufen wurde.",
     callNameWarning: "Der Rufname sollte einer der Vornamen sein.",
     languageHint: "Für fremdsprachige oder historische Schreibweisen.",

@@ -62,7 +62,7 @@ import { liveVisits, routeOfVisit, useHistory } from "../state/history";
 import type { VisitKind } from "../state/history";
 import { navigate } from "../state/router";
 import type { Route } from "../state/router";
-import { themePreference } from "../state/settings";
+import { nameScriptPreference, themePreference } from "../state/settings";
 import { openNewPerson, openPalette, useUi } from "../state/ui";
 import { openExport } from "./export-dialog";
 import { NAV_ITEMS, useShownNavItems } from "./nav";
@@ -152,10 +152,12 @@ const usePersonEntries = (query: string): Entry[] => {
         id: person.id,
         key: normalizeName(
           (snapshot.namesByPerson.get(person.id) ?? [])
-            .map((name) =>
-              [name.given, name.nickname, name.surnamePrefix, name.surname]
-                .filter(Boolean)
-                .join(" ")
+            .flatMap((name) =>
+              [name, ...(name.forms ?? [])].map((form) =>
+                [form.given, form.nickname, form.surnamePrefix, form.surname]
+                  .filter(Boolean)
+                  .join(" ")
+              )
             )
             .join(" ")
         ),
@@ -311,6 +313,19 @@ const useActionEntries = (): Entry[] => {
         themePreference.set(dark ? "light" : "dark");
       },
       value: "action:theme",
+    },
+    {
+      icon: LanguagesIcon,
+      label: t(
+        nameScriptPreference.get().value === "latin"
+          ? "palette.enteredNames"
+          : "palette.latinNames"
+      ),
+      run: () => {
+        const latin = nameScriptPreference.get().value === "latin";
+        nameScriptPreference.set(latin ? "as-entered" : "latin");
+      },
+      value: "action:name-script",
     },
     ...LOCALES.filter((option) => option !== locale).map((option) => ({
       icon: LanguagesIcon,

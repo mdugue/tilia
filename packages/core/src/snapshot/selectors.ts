@@ -1,4 +1,6 @@
 import type { EventType, ParentRelation, TargetKind } from "../schema";
+import { joinSurnameFirst, shownForm } from "./name-order";
+import type { NameScript } from "./name-order";
 import { targetKey } from "./types";
 import type {
   Citation,
@@ -36,41 +38,66 @@ const joinParts = (parts: (string | null | undefined)[]): string =>
 
 export type NameStyle = "full" | "surname-first" | "short";
 
+/** "孔德庸", "Nagy Imre": the family name leads in every style. */
+const formatSurnameFirst = (
+  name: PersonName,
+  style: NameStyle,
+  callName: string | null
+): string => {
+  const surname = joinParts([name.surnamePrefix, name.surname]);
+  const given =
+    style === "short"
+      ? (callName ?? name.given?.split(WORDS)[0])
+      : name.given?.trim();
+  const prefix = style === "full" ? name.prefix : null;
+  const suffix = style === "short" ? null : name.suffix;
+  return joinParts([prefix, joinSurnameFirst(surname, given), suffix]);
+};
+
 /** Formats one name row. Returns "" when the name has no usable parts. */
 export const formatName = (
   name: PersonName | undefined,
-  style: NameStyle = "full"
+  style: NameStyle = "full",
+  script: NameScript = "as-entered"
 ): string => {
   if (!name) {
     return "";
   }
-  const surname = joinParts([name.surnamePrefix, name.surname]);
+  const shown = shownForm(name, script);
+  const callName = shown === name ? name.callName : null;
+  const surname = joinParts([shown.surnamePrefix, shown.surname]);
+  const nickname = shown.nickname || "";
+  if (shown.surnameFirst) {
+    return formatSurnameFirst(shown, style, callName) || nickname;
+  }
   if (style === "surname-first") {
     // "Siemens, Werner von": a list by surname files the particle behind.
-    const given = joinParts([name.given, name.suffix, name.surnamePrefix]);
-    if (name.surname && given) {
-      return `${name.surname}, ${given}`;
+    const given = joinParts([shown.given, shown.suffix, shown.surnamePrefix]);
+    if (shown.surname && given) {
+      return `${shown.surname}, ${given}`;
     }
     // Without a surname there is nothing to file by: as in the full form.
-    return joinParts([name.given, surname, name.suffix]) || name.nickname || "";
+    return joinParts([shown.given, surname, shown.suffix]) || nickname;
   }
   if (style === "short") {
-    const first = name.callName ?? name.given?.split(/\s+/u)[0];
-    return joinParts([first, surname]) || name.nickname || "";
+    const first = callName ?? shown.given?.split(WORDS)[0];
+    return joinParts([first, surname]) || nickname;
   }
   return (
-    joinParts([name.prefix, name.given, surname, name.suffix]) ||
-    name.nickname ||
-    ""
+    joinParts([shown.prefix, shown.given, surname, shown.suffix]) || nickname
   );
 };
 
-/** Display name of a person, or "" if no name is recorded. */
+/**
+ * Display name of a person, or "" if no name is recorded. Names are shown
+ * in the script the snapshot asks for (`nameScript`).
+ */
 export const displayName = (
   snapshot: TreeSnapshot,
   personId: string,
   style: NameStyle = "full"
-): string => formatName(primaryName(snapshot, personId), style);
+): string =>
+  formatName(primaryName(snapshot, personId), style, snapshot.nameScript);
 
 export interface PersonEvent {
   event: LifeEvent;

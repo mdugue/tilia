@@ -151,6 +151,56 @@ e2e("a further name is added and can become the main name", async (app) => {
   ).toBeVisible();
 });
 
+e2e("a name is written with the family name first", async (app) => {
+  const page = await openEdit(app);
+  const parts = await openNameParts(page);
+  await byRole(parts, "radio", t("persons:name.surnameFirst")).click();
+  await saveRecord(page, "Lindner Walter Hermann");
+
+  await app.reopen();
+  await expect(pageTitle(page, "Lindner Walter Hermann")).toBeVisible();
+});
+
+e2e("a name gets its form in another script", async (app) => {
+  const page = await openEdit(app);
+  const parts = await openNameParts(page);
+  await button(parts, t("persons:nameEditor.formAdd")).click();
+  const form = t("persons:name.form");
+  await textbox(parts, `${form}: ${t("persons:name.given")}`).fill("Вальтер");
+  await textbox(parts, `${form}: ${t("persons:name.surname")}`).fill("Линднер");
+  await textbox(parts, t("persons:name.formScript")).fill("ru");
+  await saveRecord(page, WALTER);
+
+  await app.reopen();
+  await expect(pageTitle(page, WALTER)).toBeVisible();
+  await expect(
+    page.getByText("Russisch Вальтер Линднер", { exact: true })
+  ).toBeVisible();
+});
+
+e2e("names in another script are shown in Latin letters", async (app) => {
+  const page = await openEdit(app);
+  await titleField(page, t("persons:name.given")).fill("Вальтер");
+  await titleField(page, t("persons:name.surname")).fill("Линднер");
+  const parts = await openNameParts(page);
+  await button(parts, t("persons:nameEditor.formAdd")).click();
+  const form = t("persons:name.form");
+  await textbox(parts, `${form}: ${t("persons:name.given")}`).fill("Walter");
+  await textbox(parts, `${form}: ${t("persons:name.surname")}`).fill("Lindner");
+  await saveRecord(page, "Вальтер Линднер");
+
+  await openRoute(app, "/settings", t("settings:title"));
+  await byRole(page, "radio", t("settings:nameScript.latin")).click();
+  await app.goto("/persons");
+  await expect(byRole(page, "cell", "Lindner, Walter")).toBeVisible();
+  await expect(byRole(page, "cell", "Линднер, Вальтер")).toHaveCount(0);
+
+  // The person's own record keeps the name as it was entered.
+  await app.goto(`/person/${app.demo.personId(WALTER)}`);
+  await expect(pageTitle(page, "Walter Lindner")).toBeVisible();
+  await expect(byRole(page, "heading", "Вальтер Линднер")).toBeVisible();
+});
+
 e2e("a name that was added and left empty is not kept", async (app) => {
   const page = await openEdit(app);
   await button(page, t("persons:edit.name.add")).click();

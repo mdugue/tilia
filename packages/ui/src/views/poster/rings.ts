@@ -5,8 +5,9 @@ import {
   isBiological,
   parentsOf,
   primaryName,
+  shownForm,
 } from "@urahn/core";
-import type { TreeSnapshot } from "@urahn/core";
+import type { PersonName, TreeSnapshot } from "@urahn/core";
 
 import { narrowestSplit } from "./metrics";
 
@@ -253,19 +254,26 @@ export interface Names {
   surname: (id: string) => string;
 }
 
-export const namesOf = (snapshot: TreeSnapshot, unnamed: string): Names => ({
-  full: (id) => displayName(snapshot, id) || unnamed,
-  surname: (id) => primaryName(snapshot, id)?.surname?.trim() ?? "",
-  without: (id, surname) => {
+export const namesOf = (snapshot: TreeSnapshot, unnamed: string): Names => {
+  /** The primary name in the script names are shown in on this device. */
+  const shownName = (id: string): PersonName | undefined => {
     const name = primaryName(snapshot, id);
-    const full = formatName(name) || unnamed;
-    if (!(name && surname) || name.surname?.trim() !== surname) {
-      return full;
-    }
-    const given = formatName({ ...name, surname: null, surnamePrefix: null });
-    return given || full;
-  },
-});
+    return name && { ...shownForm(name, snapshot.nameScript), forms: null };
+  };
+  return {
+    full: (id) => displayName(snapshot, id) || unnamed,
+    surname: (id) => shownName(id)?.surname?.trim() ?? "",
+    without: (id, surname) => {
+      const name = shownName(id);
+      const full = formatName(name) || unnamed;
+      if (!(name && surname) || name.surname?.trim() !== surname) {
+        return full;
+      }
+      const given = formatName({ ...name, surname: null, surnamePrefix: null });
+      return given || full;
+    },
+  };
+};
 
 /** A name in two lines when it has more than one word. */
 export const twoLines = (name: string): string[] => {

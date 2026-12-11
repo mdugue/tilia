@@ -1,4 +1,4 @@
-import { ancestorTerm, displayName, primaryName } from "@urahn/core";
+import { ancestorTerm, displayName, primaryName, shownForm } from "@urahn/core";
 import type { KinLocale, TreeSnapshot } from "@urahn/core";
 
 import { lifespanOf } from "../../lib/event-year";
@@ -36,7 +36,8 @@ const slotLabel = (
   circle: CircleSize | null,
   texts: LabelTexts
 ): SlotLabel => {
-  const name = primaryName(snapshot, personId);
+  const stored = primaryName(snapshot, personId);
+  const name = stored && shownForm(stored, snapshot.nameScript);
   const sex = snapshot.persons.get(personId)?.sex ?? "U";
   const full = displayName(snapshot, personId) || texts.unnamed;
   const years = lifespanOf(snapshot, personId, texts.locale);

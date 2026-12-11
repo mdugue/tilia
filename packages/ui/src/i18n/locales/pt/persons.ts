@@ -224,6 +224,11 @@ export default {
     setHome: "Usar como pessoa principal",
   },
   name: {
+    form: "Outra escrita",
+    formScript: "Escrita ou transcrição",
+    givenFirst: "Nome primeiro",
+    order: "Ordem",
+    surnameFirst: "Sobrenome primeiro",
     callName: "Nome usual",
     given: "Prenomes",
     language: "Idioma",
@@ -236,6 +241,9 @@ export default {
     type: "Tipo de nome",
   },
   nameEditor: {
+    formAdd: "Adicionar outra escrita",
+    formRemove: "Remover {{name}}",
+    formScriptPlaceholder: "Pinyin, ja-Latn…",
     callNameHint: "O prenome pelo qual a pessoa era chamada.",
     callNameWarning: "O nome usual deveria ser um dos prenomes.",
     languageHint: "Para grafias históricas ou em outros idiomas.",

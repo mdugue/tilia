@@ -8,8 +8,14 @@ import {
 } from "../gedcom/shared/meta.ts";
 import type { GedcomNode } from "../gedcom/syntax/index.ts";
 import { uuidv7 } from "../ids";
-import { persons } from "../schema";
-import type { TargetKind, events, mediaItems, places } from "../schema";
+import { personNames, persons } from "../schema";
+import type {
+  NameForm,
+  TargetKind,
+  events,
+  mediaItems,
+  places,
+} from "../schema";
 import type { LifeEvent, Person, TreeSnapshot } from "../snapshot/types";
 import {
   SECOND_LINEAGE_LABEL,
@@ -57,6 +63,8 @@ export interface MergePlan {
   media: Row<typeof mediaItems>[];
   mediaUpdates: ReadonlyMap<string, PatchValues<typeof mediaItems>>;
   personPatches: ReadonlyMap<string, PatchValues<typeof persons>>;
+  /** Names here that take in forms in other scripts from the file. */
+  namePatches: ReadonlyMap<string, PatchValues<typeof personNames>>;
   meta: ReadonlyMap<string, string>;
   /** The source that stands for the file, when one is added. */
   fileSourceId: string | null;
@@ -276,6 +284,7 @@ class Planner {
   readonly media: Row<typeof mediaItems>[] = [];
   readonly same = new Map<string, string>();
   readonly personPatches = new Map<string, PatchValues<typeof persons>>();
+  readonly namePatches = new Map<string, PatchValues<typeof personNames>>();
   readonly meta = new Map<string, string>();
   readonly addedTo = new Map<string, AddedToPerson>();
   /** Events here that an event of the file was found to be. */
@@ -568,6 +577,7 @@ class Planner {
       const hereId = keys.get(key);
       if (hereId) {
         this.same.set(row.id, hereId);
+        this.takeInForms(hereId, row.forms);
         continue;
       }
       keys.set(key, row.id);
@@ -576,6 +586,18 @@ class Planner {
       this.rows.names.push({ ...row, isPrimary: false, personId, sortOrder });
       this.cited.push({ id: row.id, kind: "name" });
       this.added(personId).names.push(row.id);
+    }
+  }
+
+  /** The same name here gains the file's forms it does not have yet. */
+  takeInForms(hereId: string, theirs: readonly NameForm[] | null | undefined) {
+    const ours = this.here.names.get(hereId)?.forms ?? [];
+    const known = new Set(ours.map((form) => JSON.stringify(form)));
+    const added = (theirs ?? []).filter(
+      (form) => !known.has(JSON.stringify(form))
+    );
+    if (added.length > 0) {
+      this.namePatches.set(hereId, { forms: [...ours, ...added] });
     }
   }
 
@@ -822,6 +844,7 @@ export const planMerge = (
       )
     ),
     meta: planner.meta,
+    namePatches: planner.namePatches,
     personPatches: planner.personPatches,
     rows: planner.rows,
   };
@@ -832,6 +855,9 @@ export const writeMerge = (tx: Tx, plan: MergePlan): void => {
   writeRows(tx, plan);
   for (const [id, patch] of plan.personPatches) {
     tx.update(persons, id, patch);
+  }
+  for (const [id, patch] of plan.namePatches) {
+    tx.update(personNames, id, patch);
   }
   for (const [key, value] of plan.meta) {
     tx.setMeta(key, value);

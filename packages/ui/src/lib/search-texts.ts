@@ -39,7 +39,19 @@ export const personNames = (
       name.callName &&
       searchKey(name.given ?? "").includes(searchKey(name.callName));
     const parts = nameParts(repeated ? { ...name, callName: null } : name);
-    return fact("name", present(parts).join(" "));
+    // The same name in other scripts is found as well: "Kong" finds 孔德庸.
+    const forms = (name.forms ?? []).flatMap((form) =>
+      fact(
+        "name",
+        present([
+          form.given,
+          form.nickname,
+          form.surnamePrefix,
+          form.surname,
+        ]).join(" ")
+      )
+    );
+    return [...fact("name", present(parts).join(" ")), ...forms];
   });
 
 const SEPARATOR = ", ";

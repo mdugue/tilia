@@ -10,6 +10,7 @@ import {
   fromCanonical,
   linkMedia,
   mediaLinks,
+  normalizeFormLanguage,
   personNames,
   principalEvent,
   relationIn,
@@ -27,6 +28,7 @@ import type {
   EventType,
   HistoricalDate,
   LifeEvent,
+  NameForm,
   NameInput,
   ParentRelation,
   PersonName,
@@ -359,14 +361,29 @@ export type PersonOp =
 
 const text = (value: string): string | null => value.trim() || null;
 
+/** A form keeps what it holds, with empty parts as `null`; empty forms go. */
+const cleanForms = (forms: readonly NameForm[]): NameForm[] | null => {
+  const kept = forms
+    .map((form) => ({
+      ...form,
+      given: form.given?.trim() || null,
+      language: normalizeFormLanguage(form.language?.trim() ?? "") || null,
+      surname: form.surname?.trim() || null,
+    }))
+    .filter((form) => form.given || form.surname || form.nickname);
+  return kept.length > 0 ? kept : null;
+};
+
 const nameFields = (entry: NameDraft) => ({
   callName: text(entry.callName),
+  forms: cleanForms(entry.forms),
   given: text(entry.given),
   language: text(entry.language),
   nickname: text(entry.nickname),
   prefix: text(entry.prefix),
   suffix: text(entry.suffix),
   surname: text(entry.surname),
+  surnameFirst: entry.surnameFirst,
   surnamePrefix: text(entry.surnamePrefix),
   type: entry.type,
 });
@@ -386,7 +403,9 @@ const FIELD_KEYS = [
 ] as const;
 
 const sameFields = (stored: PersonName, fields: NameFields): boolean =>
-  FIELD_KEYS.every((key) => (stored[key] ?? null) === fields[key]);
+  FIELD_KEYS.every((key) => (stored[key] ?? null) === fields[key]) &&
+  stored.surnameFirst === fields.surnameFirst &&
+  JSON.stringify(stored.forms ?? null) === JSON.stringify(fields.forms);
 
 /**
  * The entries that end up stored, primary first: named ones, plus a stored

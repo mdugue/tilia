@@ -1,4 +1,5 @@
-import type { NameType, PersonName } from "@urahn/core";
+import { joinSurnameFirst } from "@urahn/core";
+import type { NameForm, NameType, PersonName } from "@urahn/core";
 
 export interface NameDraft {
   type: NameType;
@@ -11,6 +12,10 @@ export interface NameDraft {
   suffix: string;
   language: string;
   isPrimary: boolean;
+  /** The family name comes first ("孔德庸", "Nagy Imre"). */
+  surnameFirst: boolean;
+  /** The same name in other scripts, as stored. */
+  forms: NameForm[];
 }
 
 export const emptyNameDraft = (isFirst: boolean): NameDraft => ({
@@ -22,7 +27,9 @@ export const emptyNameDraft = (isFirst: boolean): NameDraft => ({
   prefix: "",
   suffix: "",
   surname: "",
+  surnameFirst: false,
   surnamePrefix: "",
+  forms: [],
   type: isFirst ? "birth" : "married",
 });
 
@@ -35,7 +42,9 @@ export const draftFromName = (name: PersonName): NameDraft => ({
   prefix: name.prefix ?? "",
   suffix: name.suffix ?? "",
   surname: name.surname ?? "",
+  surnameFirst: name.surnameFirst,
   surnamePrefix: name.surnamePrefix ?? "",
+  forms: name.forms ?? [],
   type: name.type,
 });
 
@@ -66,8 +75,18 @@ export const hasNameParts = (draft: NameDraft): boolean =>
   NAME_PARTS.some((part) => draft[part].trim() !== "");
 
 /** How a name that is being typed reads in a list, like a stored one would. */
-export const nameDraftLabel = (draft: NameDraft): string =>
-  [draft.prefix, draft.given, draft.surnamePrefix, draft.surname, draft.suffix]
+export const nameDraftLabel = (draft: NameDraft): string => {
+  const surname = [draft.surnamePrefix, draft.surname]
     .map((part) => part.trim())
     .filter((part) => part !== "")
-    .join(" ") || draft.nickname.trim();
+    .join(" ");
+  const core = draft.surnameFirst
+    ? [joinSurnameFirst(surname, draft.given.trim())]
+    : [draft.given, surname];
+  return (
+    [draft.prefix, ...core, draft.suffix]
+      .map((part) => part.trim())
+      .filter((part) => part !== "")
+      .join(" ") || draft.nickname.trim()
+  );
+};

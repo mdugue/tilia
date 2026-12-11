@@ -220,6 +220,11 @@ export default {
     setHome: "Make home person",
   },
   name: {
+    form: "Other script",
+    formScript: "Script or transcription",
+    givenFirst: "Given name first",
+    order: "Order",
+    surnameFirst: "Surname first",
     callName: "Call name",
     given: "Given names",
     language: "Language",
@@ -232,6 +237,9 @@ export default {
     type: "Type of name",
   },
   nameEditor: {
+    formAdd: "Add another script",
+    formRemove: "Remove {{name}}",
+    formScriptPlaceholder: "Pinyin, ja-Latn…",
     callNameHint: "The given name the person actually went by.",
     callNameWarning: "The call name should be one of the given names.",
     languageHint: "For foreign-language or historical spellings.",

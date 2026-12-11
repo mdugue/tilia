@@ -224,6 +224,11 @@ export default {
     setHome: "Usar como persona principal",
   },
   name: {
+    form: "Otra escritura",
+    formScript: "Escritura o transcripción",
+    givenFirst: "Nombre primero",
+    order: "Orden",
+    surnameFirst: "Apellido primero",
     callName: "Nombre habitual",
     given: "Nombres",
     language: "Idioma",
@@ -236,6 +241,9 @@ export default {
     type: "Tipo de nombre",
   },
   nameEditor: {
+    formAdd: "Añadir otra escritura",
+    formRemove: "Quitar {{name}}",
+    formScriptPlaceholder: "Pinyin, ja-Latn…",
     callNameHint: "El nombre de pila por el que se llamaba a la persona.",
     callNameWarning:
       "El nombre habitual debería ser uno de los nombres de pila.",

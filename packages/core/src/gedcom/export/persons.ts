@@ -1,3 +1,8 @@
+import type { NameForm } from "../../schema";
+import {
+  languageOfMethod,
+  methodOfLanguage,
+} from "../../snapshot/name-order.ts";
 import type {
   EventParticipant,
   FamilyChild,
@@ -5,7 +10,12 @@ import type {
   Person,
   PersonName,
 } from "../../snapshot/types";
-import { formatNameValue } from "../shared/names.ts";
+import {
+  languageForTran,
+  legacyCarrier,
+  modernCarrier,
+} from "../shared/name-forms.ts";
+import { formatNameValue, parseNameValue } from "../shared/names.ts";
 import { encodeRoleCode, encodeRoleText } from "../shared/roles.ts";
 import {
   decodeNameType,
@@ -63,6 +73,56 @@ const nameTypeNode = (
   return node("TYPE", code, [phrase ? node("PHRASE", phrase) : undefined]);
 };
 
+/** The value alone says it all: no pieces needed under the form. */
+const valueSaysAll = (form: NameForm, value: string): boolean => {
+  const parsed = parseNameValue(value);
+  return (
+    !(form.prefix || form.nickname || form.surnamePrefix) &&
+    (form.given ?? null) === parsed.given &&
+    (form.surname ?? null) === parsed.surname &&
+    (form.suffix ?? null) === parsed.suffix
+  );
+};
+
+const formPieceNodes = (form: NameForm): (GedcomNode | undefined)[] => [
+  piece("NPFX", form.prefix ?? null),
+  piece("GIVN", form.given ?? null),
+  piece("NICK", form.nickname ?? null),
+  piece("SPFX", form.surnamePrefix ?? null),
+  piece("SURN", form.surname ?? null),
+  piece("NSFX", form.suffix ?? null),
+];
+
+/**
+ * 7.0: `TRAN` with its `LANG`. 5.5.1: `ROMN` or `FONE` with the method in
+ * `TYPE` (and the exact language in `_LANG`), else `TRAN` as `_TRAN`.
+ */
+const formNode = (ctx: ExportContext, form: NameForm): GedcomNode => {
+  const value = formatNameValue(form);
+  const pieces = valueSaysAll(form, value) ? [] : formPieceNodes(form);
+  const carrier = isModern(ctx) ? modernCarrier(form) : legacyCarrier(form);
+  if (carrier === "TRAN") {
+    return node("TRAN", value, [
+      ...pieces,
+      node("LANG", languageForTran(form)),
+    ]);
+  }
+  const method =
+    form.method ??
+    (form.language ? methodOfLanguage(form.language) : undefined);
+  // The method alone may not say the exact language ("zh-pinyin").
+  const exactLanguage =
+    form.language &&
+    (method ? languageOfMethod(method) : undefined) !== form.language
+      ? form.language
+      : null;
+  return node(carrier, value, [
+    ...pieces,
+    method ? node("TYPE", method) : undefined,
+    piece("_LANG", exactLanguage),
+  ]);
+};
+
 const nameNode = (ctx: ExportContext, name: PersonName): GedcomNode => {
   const { rest, taken } = takeExtensions(
     name.extensions,
@@ -80,6 +140,7 @@ const nameNode = (ctx: ExportContext, name: PersonName): GedcomNode => {
     nameTypeNode(ctx, name, taken[0]?.value),
     dateNode(ctx, name.dateValue, "_DATE"),
     piece("_LANG", name.language),
+    ...(name.forms ?? []).map((form) => formNode(ctx, form)),
     ...citationNodes(ctx, "name", name.id),
     ...noteNodes(ctx, "name", name.id),
   ]);

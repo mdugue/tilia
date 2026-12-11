@@ -195,6 +195,8 @@ export default {
     placeholder: "Personen, Orte, Quellen oder Befehle suchen …",
     results: "Suchergebnisse",
     title: "Suche und Befehle",
+    latinNames: "Namen in lateinischer Schrift zeigen",
+    enteredNames: "Namen wie eingetragen zeigen",
     toggleTheme: "Zwischen Hell und Dunkel wechseln",
     undo: "Letzte Änderung rückgängig machen",
     welcome: "Willkommen zeigen",

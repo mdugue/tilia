@@ -26,6 +26,30 @@ export const NAME_TYPES = [
 ] as const;
 export type NameType = (typeof NAME_TYPES)[number];
 
+/**
+ * The same name in another script or transcription (GEDCOM 7 `NAME.TRAN`,
+ * 5.5.1 `ROMN` and `FONE`): "Kǒng Déyōng" for "孔德庸". Not a further name
+ * of the person and no claim of its own, so it has no citations.
+ */
+export interface NameForm {
+  /** BCP 47 tag such as `zh-Latn-pinyin`; `null` when the file named none. */
+  language: string | null;
+  prefix?: string | null;
+  given?: string | null;
+  nickname?: string | null;
+  surnamePrefix?: string | null;
+  surname?: string | null;
+  suffix?: string | null;
+  /** Family name before the given names, as in the name it renders. */
+  surnameFirst?: boolean;
+  /**
+   * Where a 5.5.1 file had it: `romanized` (`ROMN`) or `phonetic` (`FONE`),
+   * with the method its `TYPE` named (`pinyin`, `kana` …).
+   */
+  origin?: "romanized" | "phonetic";
+  method?: string | null;
+}
+
 export const persons = sqliteTable(
   "persons",
   {
@@ -74,6 +98,15 @@ export const personNames = sqliteTable(
     surnamePrefix: text("surname_prefix"),
     surname: text("surname"),
     suffix: text("suffix"),
+    /**
+     * The family name comes first, as in Chinese, Japanese, Korean or
+     * Hungarian names: "孔德庸", "Nagy Imre".
+     */
+    surnameFirst: integer("surname_first", { mode: "boolean" })
+      .notNull()
+      .default(false),
+    /** The same name in other scripts or transcriptions. */
+    forms: text("forms", { mode: "json" }).$type<NameForm[]>(),
     /** BCP 47 tag for foreign-language / historical spellings. */
     language: text("language"),
     /** Free-text validity, as a canonical HistoricalDate string. */
