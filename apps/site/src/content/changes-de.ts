@@ -44,5 +44,5 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   98: "Ein Tippen auf eine Person lässt auf Handy und Tablet keine Vorschau mehr aufblitzen",
   99: "Die Suche des Browsers (Strg/Cmd+F) findet in Personen, Familien, Orten, Quellen und Medien jeden Eintrag, auch in großen Stammbäumen, die Kinder einer Familie lassen sich per Ziehen ordnen, und Bilder lassen sich in die Medien einfügen",
   100: "„Weiter, wo du warst“ zeigt nur Profile, die du dir wirklich angesehen hast, und sagt in einem neuen Projekt, was dort einmal stehen wird",
-  105: "Ein Bildausschnitt wird mit der Medienseite gespeichert und lässt sich mit Cmd/Strg+Z zurücknehmen, und wenn sich ein Video nicht umwandeln lässt, sagt Urahn das ruhig und verständlich",
+  105: "Ein Bildausschnitt wird mit der Medienseite gespeichert und lässt sich mit Cmd/Strg+Z zurücknehmen. Die ersten Schritte beginnen mit irgendeiner Person aus der Familie, Fächer und Ahnentafel lassen sich ganz mit den Pfeiltasten durchgehen, und ein Link auf einen Fächer behält die gewählten Generationen",
 };
