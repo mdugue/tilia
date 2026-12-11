@@ -163,25 +163,25 @@ const addInducedUnions = (ctx: Context): boolean => {
 };
 
 /**
- * A person's children opened by hand: the unions not shown yet, the ones
- * their handle counted. A shown union opens its children at its own handle.
+ * A person's children opened by hand: those of every union that shows none
+ * of its children yet. A union with a shown child (the parents of someone
+ * in the tree) opens its other children at its own handle.
  */
 const openHandBranches = (ctx: Context): boolean => {
-  let changed = false;
+  const before = ctx.visits.size + ctx.families.size;
   for (const [personId, self] of ctx.visits) {
     if (self.down > 0 || !openedByHand(ctx.options, "down", personId)) {
       continue;
     }
     for (const familyId of ctx.snapshot.familiesByPartner.get(personId) ??
       EMPTY) {
-      if (!ctx.families.has(familyId)) {
+      if (!hasShownChild(ctx, familyId)) {
         addUnion(ctx, familyId, self.rank);
         visitChildren(ctx, familyId, self.rank);
-        changed = true;
       }
     }
   }
-  return changed;
+  return ctx.visits.size + ctx.families.size > before;
 };
 
 /** Chooses the persons and unions around the focus person. */

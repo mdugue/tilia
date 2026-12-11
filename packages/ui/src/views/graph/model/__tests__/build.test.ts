@@ -364,6 +364,24 @@ describe("buildGraphModel on special shapes", () => {
     expect(shown.has("b1") || shown.has("b2")).toBe(false);
   });
 
+  test("children opened at a person stay when all partners are shown", () => {
+    const snapshot = syntheticSnapshot(
+      ["focus", "partner", "c1", "c2"],
+      [{ children: ["c1", "c2"], id: "u", partners: ["focus", "partner"] }]
+    );
+    const model = buildGraphModel(snapshot, {
+      down: 0,
+      expanded: new Set([branchKey("down", "focus")]),
+      focusId: "focus",
+      includePartners: true,
+      up: 0,
+    });
+    expect(model.unions.find((union) => union.familyId === "u")).toMatchObject({
+      childIds: [personNodeId("c1"), personNodeId("c2")],
+      hiddenChildren: 0,
+    });
+  });
+
   test("puts cousins below their parents, not after the focus person", () => {
     const snapshot = syntheticSnapshot(
       ["gf", "gm", "uncle", "aunt", "c1", "c2", "father", "mother", "focus"],
