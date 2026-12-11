@@ -4,7 +4,7 @@ import type { TreeSnapshot } from "@urahn/core";
 import { groupsOf, OTHER } from "./colours";
 import type { LegendEntry } from "./colours";
 import type { Measure } from "./metrics";
-import { periodsOf } from "./periods";
+import { inTimeOrder, periodsOf } from "./periods";
 import type { Periods, PosterPeriod } from "./periods";
 import {
   ancestorsOf,
@@ -258,7 +258,7 @@ const keyOf = (
   snapshot: TreeSnapshot,
   family: Family,
   colouring: SunColouring,
-  born: Periods
+  born: Periods | null
 ): ((id: string, stem: Stem) => string | null) => {
   if (colouring === "origin") {
     const origins = new Map<Stem, string | null>();
@@ -286,7 +286,7 @@ const keyOf = (
   if (colouring === "surname") {
     return (id) => primaryName(snapshot, id)?.surname?.trim() || null;
   }
-  return (id) => born.keyOf(id);
+  return born ? born.keyOf : () => null;
 };
 
 /** Cells a fan covers, turned by `turn`, relative to its middle cell. */
@@ -537,20 +537,27 @@ const bridgesOf = (family: Family, fans: readonly SunFan[]): SunBridge[] => {
   return bridges;
 };
 
+/** What the colours of the fans go by, and whose line the stems follow. */
+export interface SunChoice {
+  colouring?: SunColouring;
+  descent?: Descent;
+  /** Periods of birth, for the colouring "born". */
+  period?: PosterPeriod;
+}
+
 export const layoutSun = (
   snapshot: TreeSnapshot,
   personId: string,
   words: SunWords,
-  colouring: SunColouring = "origin",
-  descent: Descent = "father",
-  onProgress?: (share: number) => void,
-  period: PosterPeriod = "auto"
+  { colouring = "origin", descent = "father", period = "auto" }: SunChoice = {},
+  onProgress?: (share: number) => void
 ): SunLayout => {
   const family = familyOf(snapshot, descent);
   const ancestors = ancestorsOf(family, personId);
   const names = namesOf(snapshot, words.unnamed);
   const stems = stemsOf(snapshot, family);
-  const born = periodsOf(snapshot, period, words.century);
+  const born =
+    colouring === "born" ? periodsOf(snapshot, period, words.century) : null;
   const key = keyOf(snapshot, family, colouring, born);
   const counts = new Map<string | null, number>();
   const stemKeys = new Map<Stem, string | null>();
@@ -569,7 +576,7 @@ export const layoutSun = (
   }
   const groups = groupsOf(
     counts,
-    colouring === "born" ? (a, b) => Number(a) - Number(b) : undefined
+    colouring === "born" ? inTimeOrder : undefined
   );
   const groupOfKey = (found: string | null): number =>
     found === null ? OTHER : (groups.get(found) ?? OTHER);
@@ -639,7 +646,7 @@ export const layoutSun = (
   const bridges = bridgesOf(family, fans);
 
   const labelOf = (found: string): string => {
-    if (colouring === "born") {
+    if (born) {
       return born.labelOf(found);
     }
     return colouring === "stem" ? words.stem(names.full(found)) : found;

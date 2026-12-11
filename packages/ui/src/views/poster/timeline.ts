@@ -5,7 +5,7 @@ import { isExactEvent, yearOfEvent } from "../../lib/event-year";
 import { groupsOf, OTHER } from "./colours";
 import type { LegendEntry } from "./colours";
 import type { Measure } from "./metrics";
-import { periodsOf } from "./periods";
+import { inTimeOrder, periodsOf } from "./periods";
 import type { Periods, PosterPeriod } from "./periods";
 import { ancestorsOf, familyOf, namesOf } from "./rings";
 import type { Descent, Family, Names } from "./rings";
@@ -282,7 +282,7 @@ const everyoneKey = (
   family: Family,
   colouring: SunColouring,
   names: Names,
-  born: Periods
+  born: Periods | null
 ): ((id: string) => string | null) => {
   const founder = stemFinder(family);
   if (colouring === "stem") {
@@ -311,7 +311,7 @@ const everyoneKey = (
   if (colouring === "surname") {
     return (id) => primaryName(snapshot, id)?.surname?.trim() || null;
   }
-  return born.keyOf;
+  return born ? born.keyOf : () => null;
 };
 
 /** The key of every person's colour, and how a key is named in the legend. */
@@ -331,7 +331,10 @@ const keysOf = (
     return { keyOf, labelOf: (key) => words.side(names.full(key)) };
   }
   const branches = branchKeys(family, rootId);
-  const born = periodsOf(snapshot, period, words.century);
+  const born =
+    part === "everyone" && colouring === "born"
+      ? periodsOf(snapshot, period, words.century)
+      : null;
   const own =
     part === "descendants"
       ? (id: string) => branches.get(id) ?? null
@@ -357,7 +360,7 @@ const keysOf = (
   // When everyone is shown, who married in keeps the colour of where they
   // come from, as on the stems poster: so one sees where two stems meet.
   const labels: Record<SunColouring, (key: string) => string> = {
-    born: born.labelOf,
+    born: (key) => born?.labelOf(key) ?? key,
     lineage: (key) => key,
     origin: (key) => key,
     stem: (key) => words.stem(key),
@@ -396,11 +399,8 @@ const colouring = (
     const key = keyOf.get(id) ?? null;
     counts.set(key, (counts.get(key) ?? 0) + 1);
   }
-  const byCentury =
-    how.part === "everyone" && how.colouring === "born"
-      ? (a: string, b: string) => Number(a) - Number(b)
-      : undefined;
-  const groups = groupsOf(counts, byCentury);
+  const inTime = how.part === "everyone" && how.colouring === "born";
+  const groups = groupsOf(counts, inTime ? inTimeOrder : undefined);
   const legend: LegendEntry[] = [...groups.entries()].map(([key, group]) => ({
     group,
     label: labelOf(key),

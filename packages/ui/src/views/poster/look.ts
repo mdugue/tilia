@@ -75,6 +75,10 @@ const oneOf = <T extends string | number>(
 
 const HEX = /^#[\da-f]{6}$/iu;
 
+/** A stored colour, if it is one. */
+const colourOf = (value: unknown): string | null =>
+  typeof value === "string" && HEX.test(value) ? value : null;
+
 /** The colours of their own that a stored look names, as far as they are colours. */
 const ownHues = (value: unknown): Record<string, string> => {
   const own: Record<string, string> = {};
@@ -89,9 +93,6 @@ const ownHues = (value: unknown): Record<string, string> => {
   }
   return own;
 };
-
-const colourOf = (value: unknown): string | null =>
-  typeof value === "string" && HEX.test(value) ? value : null;
 
 const textOf = (value: unknown): string =>
   typeof value === "string" ? value : "";

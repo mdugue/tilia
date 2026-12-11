@@ -12,8 +12,8 @@ export interface PaperColours {
   muted: string;
   /** The colour of each group. */
   hues: Hues;
-  /** One colour in shades: strong in the middle, paler ring by ring. */
-  mono?: boolean;
+  /** The one colour, in shades: strong in the middle, paler ring by ring. */
+  tone: string | null;
 }
 
 const DEEPEST_TINT = 5;
@@ -50,7 +50,7 @@ const monoFill = (segment: RingSegment, hue: string, box: string): string => {
 /** Strong for the persons that stand out, pale for who married in. */
 const fillOf = (segment: RingSegment, colours: PaperColours): string => {
   const hue = hueOf(segment.hue, colours.hues);
-  if (colours.mono) {
+  if (colours.tone) {
     return monoFill(segment, hue, colours.box);
   }
   if (segment.strong) {

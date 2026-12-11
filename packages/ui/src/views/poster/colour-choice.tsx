@@ -12,13 +12,14 @@ import {
 } from "@ui-sdk/react/color-picker";
 import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/react/popover";
 import { useMemo, useState } from "react";
+import type { ReactNode } from "react";
 
 import { OptionSelect } from "../../components/editors/form-parts";
 import { useLocale, useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
 import { hueOf, huesOf, OTHER, PALETTES, POSTER_PALETTES } from "./colours";
 import type { Hues, LegendEntry, PosterPalette } from "./colours";
-import { choosesColouring } from "./layout";
+import { choosesColouring, coloursInTime } from "./layout";
 import type { PosterKind, PosterPart } from "./layout";
 import type { PosterLook } from "./look";
 import { POSTER_PERIODS } from "./periods";
@@ -79,6 +80,56 @@ export const ColourChooser = ({
 /** Groups listed before "show all". */
 const LISTED = 40;
 
+/**
+ * A button with a colour's swatch and `name`, which opens a picker for it;
+ * `children` follow the name (a group's count).
+ */
+const SwatchPicker = ({
+  label,
+  name,
+  hue,
+  onChange,
+  variant,
+  children,
+}: {
+  label: string;
+  name: string;
+  hue: string;
+  onChange: (hue: string) => void;
+  variant: "ghost" | "outline";
+  children?: ReactNode;
+}) => (
+  <ColorPicker
+    aria-label={label}
+    defaultValue={hue}
+    format="hex"
+    // A new value from outside (another set, reset) starts afresh.
+    key={hue}
+    onValueCommit={(next: string) => {
+      onChange(next);
+    }}
+  >
+    <Popover>
+      <PopoverTrigger
+        aria-label={label}
+        render={
+          <Button
+            className="w-full justify-start gap-2"
+            data-variant={variant}
+          />
+        }
+      >
+        <ColorPickerSwatch aria-hidden="true" />
+        <span className="min-w-0 flex-1 truncate text-start">{name}</span>
+        {children}
+      </PopoverTrigger>
+      <PopoverContent data-kind="poster-colour">
+        <ColourParts />
+      </PopoverContent>
+    </Popover>
+  </ColorPicker>
+);
+
 /** One group of the legend: its colour, which opens a picker. */
 const GroupColour = ({
   item,
@@ -93,39 +144,17 @@ const GroupColour = ({
   const locale = useLocale();
   return (
     <li>
-      <ColorPicker
-        aria-label={t("colours.of", { name: item.label })}
-        defaultValue={hue}
-        format="hex"
-        // A new value from outside (another set, reset) starts afresh.
-        key={hue}
-        onValueCommit={(next: string) => {
-          onChange(next);
-        }}
+      <SwatchPicker
+        hue={hue}
+        label={t("colours.of", { name: item.label })}
+        name={item.label}
+        onChange={onChange}
+        variant="ghost"
       >
-        <Popover>
-          <PopoverTrigger
-            aria-label={t("colours.of", { name: item.label })}
-            render={
-              <Button
-                className="w-full justify-start gap-2"
-                data-variant="ghost"
-              />
-            }
-          >
-            <ColorPickerSwatch aria-hidden="true" />
-            <span className="min-w-0 flex-1 truncate text-start">
-              {item.label}
-            </span>
-            <span className="text-muted-foreground text-xs tabular-nums">
-              {item.persons.toLocaleString(locale)}
-            </span>
-          </PopoverTrigger>
-          <PopoverContent data-kind="poster-colour">
-            <ColourParts />
-          </PopoverContent>
-        </Popover>
-      </ColorPicker>
+        <span className="text-muted-foreground text-xs tabular-nums">
+          {item.persons.toLocaleString(locale)}
+        </span>
+      </SwatchPicker>
     </li>
   );
 };
@@ -141,35 +170,13 @@ const ToneChoice = ({
   const { t } = useTranslation("poster");
   return (
     <div className="flex flex-col gap-1">
-      <ColorPicker
-        aria-label={t("colours.tone")}
-        defaultValue={tone}
-        format="hex"
-        // A new value from outside starts afresh.
-        key={tone}
-        onValueCommit={(next: string) => {
-          onChange(next);
-        }}
-      >
-        <Popover>
-          <PopoverTrigger
-            render={
-              <Button
-                className="w-full justify-start gap-2"
-                data-variant="outline"
-              />
-            }
-          >
-            <ColorPickerSwatch aria-hidden="true" />
-            <span className="min-w-0 flex-1 truncate text-start">
-              {t("colours.tone")}
-            </span>
-          </PopoverTrigger>
-          <PopoverContent data-kind="poster-colour">
-            <ColourParts />
-          </PopoverContent>
-        </Popover>
-      </ColorPicker>
+      <SwatchPicker
+        hue={tone}
+        label={t("colours.tone")}
+        name={t("colours.tone")}
+        onChange={onChange}
+        variant="outline"
+      />
       <p className="text-muted-foreground m-0 text-xs">
         {t("colours.toneHint")}
       </p>
@@ -180,6 +187,8 @@ const ToneChoice = ({
 /** A group's own colour, kept by what the group is (its label). */
 export interface GroupHues {
   hues: Hues;
+  /** The one colour of a one-colour poster, else null. */
+  tone: string | null;
   changed: boolean;
   /** Whether this group has a colour of its own. */
   isOwn: (label: string) => boolean;
@@ -224,6 +233,7 @@ export const useGroupHues = (
   return {
     changed: chosen.size > 0,
     hues,
+    tone: palette === "mono" ? tone : null,
     isOwn: (label) => own[label] !== undefined,
     reset: () => {
       const shown = new Set(legend.map((item) => item.label));
@@ -299,7 +309,7 @@ export const ColoursSection = ({
           value={colouring}
         />
       ) : null}
-      {choosesColouring(kind, part) && colouring === "born" ? (
+      {coloursInTime(kind, part, colouring) ? (
         <OptionSelect
           label={t("period.label")}
           onChange={(next) => {

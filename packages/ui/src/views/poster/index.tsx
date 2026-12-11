@@ -868,7 +868,7 @@ export const PosterView = () => {
   const { t } = useTranslation("poster");
   const { format, kind, part, step, plain } = usePosterRoute();
   const [look, changeLook] = usePosterLook();
-  const { colouring, descent, generations, theme, font, palette, grid } = look;
+  const { colouring, descent, generations, theme, font, grid } = look;
   const rootId = useRootId();
   // Another poster starts with its own title and the paper advised for it.
   const shownAs = `${kind}:${part}:${rootId}`;
@@ -942,7 +942,7 @@ export const PosterView = () => {
     grid,
     hues: groups.hues,
     measure,
-    mono: palette === "mono",
+    tone: groups.tone,
     subtitle,
     theme,
     title: ownTitle ?? defaultTitle,

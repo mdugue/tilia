@@ -19,9 +19,9 @@ export const FanPosterArt = ({
   // In one colour the person in the middle is the colour itself, and the
   // rings before the branches part (no group of their own) carry it on
   // instead of grey, so the crown fades from the middle unbroken.
-  const tone = colours.hues[0] ?? accent;
-  const fill = colours.mono ? tone : mix(accent, colours.box, 0.85);
-  const rings = colours.mono
+  const { tone } = colours;
+  const fill = tone ?? mix(accent, colours.box, 0.85);
+  const rings = tone
     ? { ...colours, hues: [...colours.hues.slice(0, -1), tone] }
     : colours;
   const rows = [

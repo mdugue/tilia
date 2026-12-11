@@ -1,7 +1,7 @@
-import { birthOf, fromCanonical, yearSpanOf } from "@urahn/core";
-import type { LifeEvent, TreeSnapshot } from "@urahn/core";
+import { birthOf, centuryOf } from "@urahn/core";
+import type { TreeSnapshot } from "@urahn/core";
 
-import { yearOfEvent } from "../../lib/event-year";
+import { yearsOfEvent } from "../../lib/event-year";
 
 /**
  * How births are put into periods when a poster is coloured by when its
@@ -22,41 +22,33 @@ const FEWEST = 5;
 const KEPT = 0.9;
 const CENTURY = 100;
 
-/** The century a year falls in, as people count it: 1800–1899 is the 19th. */
-export const centuryOf = (year: number): number =>
-  Math.floor(year / CENTURY) + 1;
-
-/** The period a year falls in, counted from year 0. */
-const indexIn = (year: number, step: number): number => Math.floor(year / step);
-
-/** A period's key: the number of its century, else its first year. */
-const keyIn = (year: number, step: number): number =>
-  step === CENTURY ? centuryOf(year) : indexIn(year, step) * step;
-
 /** The years a birth may fall in: one year, or the span a date leaves open. */
-export interface BirthSpan {
+interface BirthSpan {
   from: number;
   to: number;
 }
 
-/** The period a birth falls in at `step`, if all its years lie in one. */
-const periodOf = (span: BirthSpan, step: number): number | null =>
-  indexIn(span.from, step) === indexIn(span.to, step)
-    ? keyIn(span.from, step)
-    : null;
+/** The first year of the period a birth falls in, if all its years lie in one. */
+const periodOf = (span: BirthSpan, step: number): number | null => {
+  const start = Math.floor(span.from / step);
+  return start === Math.floor(span.to / step) ? start * step : null;
+};
 
-/** How many births a step places, and in how many periods. */
-const reach = (spans: readonly BirthSpan[], step: number) => {
-  const placed = spans.filter((span) => periodOf(span, step) !== null);
-  if (placed.length === 0) {
-    return { colours: 0, placed: 0 };
+/** How many births a step places, and over how many periods they spread. */
+const reach = (spans: Iterable<BirthSpan>, step: number) => {
+  let placed = 0;
+  let first = Infinity;
+  let last = -Infinity;
+  for (const span of spans) {
+    if (periodOf(span, step) !== null) {
+      placed += 1;
+      first = Math.min(first, span.from);
+      last = Math.max(last, span.to);
+    }
   }
-  const first = Math.min(...placed.map((span) => span.from));
-  const last = Math.max(...placed.map((span) => span.to));
-  return {
-    colours: indexIn(last, step) - indexIn(first, step) + 1,
-    placed: placed.length,
-  };
+  const colours =
+    placed === 0 ? 0 : Math.floor(last / step) - Math.floor(first / step) + 1;
+  return { colours, placed };
 };
 
 /**
@@ -79,6 +71,10 @@ export const stepOf = (
   );
 };
 
+/** Periods follow each other: their keys, first years, sort in time. */
+export const inTimeOrder = (a: string, b: string): number =>
+  Number(a) - Number(b);
+
 /** Births by period: each person's key, and how a key is named. */
 export interface Periods {
   keyOf: (id: string) => string | null;
@@ -86,20 +82,9 @@ export interface Periods {
 }
 
 /**
- * A birth's years: the year it names, else the years a wide date leaves
- * open ("between 1800 and 1899"), which fit a century but not a decade.
- */
-const birthSpan = (event: LifeEvent | undefined): BirthSpan | null => {
-  const year = yearOfEvent(event);
-  if (year !== null) {
-    return { from: year, to: year };
-  }
-  return event?.dateValue ? yearSpanOf(fromCanonical(event.dateValue)) : null;
-};
-
-/**
- * Every person's period of birth, where its date fits one. A century is named in words ("19th
- * century"); shorter periods by their years ("1850–1874").
+ * Every person's period of birth, where its date fits one; the key is the
+ * period's first year. A century is named in words ("19th century"),
+ * shorter periods by their years ("1850–1874").
  */
 export const periodsOf = (
   snapshot: TreeSnapshot,
@@ -108,7 +93,7 @@ export const periodsOf = (
 ): Periods => {
   const born = new Map<string, BirthSpan>();
   for (const id of snapshot.persons.keys()) {
-    const span = birthSpan(birthOf(snapshot, id));
+    const span = yearsOfEvent(birthOf(snapshot, id));
     if (span) {
       born.set(id, span);
     }
@@ -117,12 +102,14 @@ export const periodsOf = (
   return {
     keyOf: (id) => {
       const span = born.get(id);
-      const key = span ? periodOf(span, step) : null;
-      return key === null ? null : String(key);
+      const start = span ? periodOf(span, step) : null;
+      return start === null ? null : String(start);
     },
     labelOf: (key) => {
       const start = Number(key);
-      return step === CENTURY ? century(start) : `${start}–${start + step - 1}`;
+      return step === CENTURY
+        ? century(centuryOf(start))
+        : `${start}–${start + step - 1}`;
     },
   };
 };

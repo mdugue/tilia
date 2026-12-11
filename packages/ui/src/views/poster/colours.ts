@@ -158,13 +158,16 @@ const SHADE_GREY = 0.18;
  * darker by turns, each round a little greyer, so groups stay apart while
  * the poster keeps to one colour.
  */
-export const shadeOf = (tone: string, index: number): string => {
+const shadeOf = (tone: string, index: number): string => {
+  if (index === 0) {
+    return tone;
+  }
   const [hue, saturation, light] = hsl(tone);
   const step = SHADE_STEPS[index % SHADE_STEPS.length] ?? 0;
   const round = Math.floor(index / SHADE_STEPS.length);
   const lighter = Math.min(0.8, Math.max(0.15, light + step));
   const greyer = saturation * Math.max(0.25, 1 - round * SHADE_GREY);
-  return index === 0 ? tone : fromHsl(hue, greyer, lighter);
+  return fromHsl(hue, greyer, lighter);
 };
 
 /** How far an ordered ramp of one colour reaches, darker and lighter. */
@@ -176,7 +179,7 @@ const RAMP_LIGHTER = 0.3;
  * time): from a little darker than the colour to much lighter, the earliest
  * darkest, so the order reads at a glance.
  */
-export const rampOf = (tone: string, index: number, count: number): string => {
+const rampOf = (tone: string, index: number, count: number): string => {
   const [hue, saturation, light] = hsl(tone);
   const share = count > 1 ? index / (count - 1) : 0;
   const lighter = light - RAMP_DARKER + (RAMP_DARKER + RAMP_LIGHTER) * share;
@@ -201,16 +204,17 @@ export const huesOf = (
   tone = DEFAULT_TONE,
   ordered = false
 ): Hues => {
-  const mono = (group: number) =>
-    ordered ? rampOf(tone, group, count) : shadeOf(tone, group);
+  const mono = palette === "mono";
+  const shade = ordered ? rampOf : shadeOf;
+  const colourAt = (group: number): string =>
+    mono ? shade(tone, group, count) : setHue(palette, group);
+  const other = mono ? greyShadeOf(tone) : OTHER_HUE;
   return [
     ...Array.from(
       { length: count },
-      (_, group) =>
-        own.get(group) ??
-        (palette === "mono" ? mono(group) : setHue(palette, group))
+      (_, group) => own.get(group) ?? colourAt(group)
     ),
-    own.get(OTHER) ?? (palette === "mono" ? greyShadeOf(tone) : OTHER_HUE),
+    own.get(OTHER) ?? other,
   ];
 };
 

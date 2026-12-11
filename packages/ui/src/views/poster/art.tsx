@@ -101,8 +101,8 @@ export interface PosterStyle {
   subtitle: string;
   /** The colour of each group. */
   hues: Hues;
-  /** One colour in shades: fields grow paler outwards, like a crown from above. */
-  mono: boolean;
+  /** The palette's one colour, in shades (fields paler outwards); else null. */
+  tone: string | null;
   /** Squares named like a map, for the name register. */
   grid: boolean;
   /** "urahn.app" small in the lower corner, so a reader sees what made it. */
@@ -129,18 +129,18 @@ const fitted = (
 
 type Colours = (typeof POSTER_THEMES)[PosterTheme] & {
   hues: Hues;
-  mono: boolean;
+  tone: string | null;
 };
 
 /** The colours of a sheet: its background's, with the groups' hues. */
 export const paperColours = (
   theme: PosterTheme,
   hues: Hues,
-  mono = false
+  tone: string | null
 ): Colours => ({
   ...POSTER_THEMES[theme],
   hues,
-  mono,
+  tone,
 });
 
 const sexColour = (sex: Sex | undefined, colours: Colours): string => {
@@ -362,7 +362,7 @@ const DrawingParts = ({
   layout,
   theme,
   hues,
-  mono,
+  tone,
   bridges,
   marked,
   measure,
@@ -370,12 +370,12 @@ const DrawingParts = ({
   layout: PosterLayout;
   theme: PosterTheme;
   hues: Hues;
-  mono: boolean;
+  tone: string | null;
   bridges: boolean;
   marked: ReadonlySet<string> | null;
   measure: Measure;
 }) => {
-  const colours = paperColours(theme, hues, mono);
+  const colours = paperColours(theme, hues, tone);
   return (
     <>
       {layout.fan ? (
@@ -569,7 +569,7 @@ export const PosterArt = ({
   height: number;
   scale: number;
 }) => {
-  const colours = paperColours(style.theme, style.hues, style.mono);
+  const colours = paperColours(style.theme, style.hues, style.tone);
   const { left, top } = drawingOrigin(layout, width, height, scale);
   return (
     <g fontFamily={POSTER_FONTS[style.font]}>
@@ -601,7 +601,7 @@ export const PosterArt = ({
           <Drawing
             bridges={style.bridges}
             hues={style.hues}
-            mono={style.mono}
+            tone={style.tone}
             layout={layout}
             marked={style.marked}
             measure={style.measure}

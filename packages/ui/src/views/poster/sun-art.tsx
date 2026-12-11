@@ -21,7 +21,7 @@ const Founder = ({
 }) => {
   const strong = marked ? marked.has(fan.founderId) : fan.ancestor;
   // In one colour the founder is the colour itself, the top of the crown.
-  const fill = colours.mono
+  const fill = colours.tone
     ? hueOf(fan.group, colours.hues)
     : mix(hueOf(fan.group, colours.hues), colours.box, strong ? 0.05 : 0.2);
   const { lines, partner, fontSize } = fan.founder;

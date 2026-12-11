@@ -1,15 +1,9 @@
 import { expect, test } from "bun:test";
 
-import { centuryOf, stepOf } from "../periods";
+import { stepOf } from "../periods";
 
 const years = (...list: number[]) =>
   list.map((year) => ({ from: year, to: year }));
-
-test("a century runs as people count it, 1800 to 1899 the 19th", () => {
-  expect(centuryOf(1800)).toBe(19);
-  expect(centuryOf(1899)).toBe(19);
-  expect(centuryOf(1900)).toBe(20);
-});
 
 test("by itself, the period is the longest that still gives five colours", () => {
   // Five centuries: they are enough.

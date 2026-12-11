@@ -870,10 +870,8 @@ const sunPoster = (
     snapshot,
     options.rootId,
     options.words,
-    options.colouring,
-    options.descent,
-    onProgress,
-    options.period
+    options,
+    onProgress
   );
   return {
     boxes: [],

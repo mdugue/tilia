@@ -421,7 +421,7 @@ const AboutPanel = ({
           descent={look.descent}
           highlightId={rootId}
           hues={groups.hues}
-          mono={look.palette === "mono"}
+          tone={groups.tone}
           sun={layout.sun}
           theme={look.theme}
         />
