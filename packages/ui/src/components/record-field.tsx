@@ -302,17 +302,17 @@ interface LinkButtonProps {
  * Where the page is narrow the lead takes a line of its own.
  */
 const EDIT_ROW =
-  "grid min-w-0 grid-cols-[minmax(0,1fr)_var(--row-end)] items-center gap-y-1 @max-2xl:[&>:first-child]:col-span-2 [&>:nth-child(-n+2)]:pe-(--row-gap)";
+  "grid min-w-0 items-center gap-y-1 [&>:nth-child(-n+2)]:pe-(--row-gap)";
 
-/** A row whose lead stands under an event's kind. */
-export const EDIT_ROW_SHORT = `${EDIT_ROW} @2xl:grid-cols-[var(--row-short)_minmax(0,1fr)_var(--row-evidence)_var(--row-end)]`;
+/** A row whose lead stands under an event's kind; narrow, lead and field share the line. */
+export const EDIT_ROW_SHORT = `${EDIT_ROW} grid-cols-[auto_minmax(0,1fr)_var(--row-end)] @2xl:grid-cols-[var(--row-short)_minmax(0,1fr)_var(--row-evidence)_var(--row-end)]`;
 
-/** A row whose lead stands under an event's kind and date. */
-export const EDIT_ROW_LONG = `${EDIT_ROW} @2xl:grid-cols-[var(--row-lead)_minmax(0,1fr)_var(--row-evidence)_var(--row-end)]`;
+/** A row whose lead stands under an event's kind and date; narrow, the lead has a line of its own. */
+export const EDIT_ROW_LONG = `${EDIT_ROW} grid-cols-[minmax(0,1fr)_minmax(0,1fr)_var(--row-end)] @max-2xl:[&>:first-child]:col-span-3 @2xl:grid-cols-[var(--row-lead)_minmax(0,1fr)_var(--row-evidence)_var(--row-end)]`;
 
 /** The last column of such a row: its one button. */
 export const EDIT_END =
-  "col-start-2 flex items-center justify-center @2xl:col-start-4";
+  "col-start-3 flex items-center justify-center @2xl:col-start-4";
 
 export const RemoveButton = ({ label, onClick }: LinkButtonProps) => (
   <Button

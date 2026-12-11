@@ -737,7 +737,8 @@ export const AddCitationButton = ({
       onClick={onAdd}
     >
       <PlusIcon aria-hidden="true" />
-      {t("evidence.add")}
+      {/* In a span, or the icon alone would make the button a square. */}
+      <span>{t("evidence.add")}</span>
     </Button>
   );
 };
