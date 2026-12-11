@@ -82,6 +82,56 @@ export default {
       },
     },
   },
+  merge: {
+    action: "Merge",
+    added: "New from the file: {{items}}",
+    apart: "Different people",
+    basis: {
+      family: "Found through the family",
+      identity: "Same identifier",
+      reference: "Same number in the same list",
+      similar: "Same name, matching dates",
+    },
+    choice: {
+      description:
+        "You can make it a project of its own or merge it into the open tree. When merging, you first see what will be added.",
+      merge: "Merge into this tree",
+      project: "Open as a new project",
+      title: "How should “{{name}}” be opened?",
+    },
+    citeFile: "Add the file as a source",
+    citeFileHint:
+      "Everything the file adds is cited with a source “{{name}}”. The sources in the file stay as they are.",
+    done: "“{{name}}” has been merged",
+    fileSource: {
+      merged: "Merged on {{date}}.",
+      program: "Written with {{program}}.",
+      written: "The file is dated {{date}}.",
+    },
+    known_one: "{{count}} person is already here",
+    known_other: "{{count}} people are already here",
+    knownNothing: "The file adds nothing new about them.",
+    knownWithNew_one: "New details about {{count}} known person",
+    knownWithNew_other: "New details about {{count}} known people",
+    likely_one: "Probably the same person ({{count}})",
+    likely_other: "Probably the same people ({{count}})",
+    likelyHint:
+      "Urahn recognised these people only by name, dates and family. Anyone who doesn’t match is added as a person of their own.",
+    new_one: "New in this tree ({{count}})",
+    new_other: "New in this tree ({{count}})",
+    newNone: "The file brings no new people.",
+    onlyHere_one:
+      "{{count}} person exists only in this tree. They stay as they are.",
+    onlyHere_other:
+      "{{count}} people exist only in this tree. They stay as they are.",
+    same: "The same person after all",
+    sameAs: "is here",
+    sourcesAdded_one: "{{count}} source from the file will be added.",
+    sourcesAdded_other: "{{count}} sources from the file will be added.",
+    sourcesKnown_one: "{{count}} source from the file is already here.",
+    sourcesKnown_other: "{{count}} sources from the file are already here.",
+    title: "Merge with {{name}}",
+  },
   report: {
     counts: {
       citations: "Citations",

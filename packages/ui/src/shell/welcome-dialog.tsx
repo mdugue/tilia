@@ -40,7 +40,8 @@ import type { TutorialId } from "../components/tutorials/tutorials";
 import { useTranslation } from "../i18n";
 import { run } from "../lib/run";
 import { MOBILE_QUERY, useIsMobile } from "../lib/use-media-query";
-import { pickAndImport, usePlatform, useReplaceable } from "../state/app";
+import { usePlatform, useReplaceable } from "../state/app";
+import { pickAndOpen } from "../state/merging";
 import { navigate } from "../state/router";
 import { welcomePreference } from "../state/settings";
 import { useStorageKind } from "../state/storage";
@@ -179,7 +180,7 @@ interface WelcomeBodyProps {
 
 /** Imports a file as a new project; the welcome goes once it is open. */
 const importAndClose = async (): Promise<void> => {
-  if (await run(pickAndImport)) {
+  if (await run(pickAndOpen)) {
     closeWelcome();
   }
 };
