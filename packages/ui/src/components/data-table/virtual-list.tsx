@@ -1,7 +1,7 @@
 import { useMemo, useRef } from "react";
 import type { ReactNode } from "react";
 
-import { GLIDE_ATTRIBUTE, useRowGlide } from "./row-glide";
+import { useRowGlide } from "./row-glide";
 import { useListVirtualizer } from "./use-list-virtualizer";
 
 interface VirtualListProps<Item> {
@@ -76,7 +76,7 @@ export const VirtualList = <Item,>({
               className="absolute inset-x-0 top-0"
               data-found={virtual.found ? "" : undefined}
               key={itemKey(item)}
-              {...{ [GLIDE_ATTRIBUTE]: itemKey(item) }}
+              data-glide={itemKey(item)}
               style={{
                 height: virtual.size,
                 transform: `translateY(${virtual.start}px)`,

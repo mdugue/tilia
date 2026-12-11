@@ -1,4 +1,10 @@
-import { birthOf, childrenOf, deathOf, parentsOf } from "@urahn/core";
+import {
+  birthOf,
+  childrenOf,
+  deathOf,
+  parentsOf,
+  relationIn,
+} from "@urahn/core";
 import type {
   ChildOptions,
   FamilyChild,
@@ -26,10 +32,6 @@ export interface ParentFamily {
   link: FamilyChild;
   parents: ParentSlot[];
 }
-
-/** How a child is related to the partner in `slot` of its family. */
-export const relationIn = (link: FamilyChild, slot: number): ParentRelation =>
-  slot === 1 ? link.relationToPartner1 : link.relationToPartner2;
 
 /** The families a person grew up in, with the relation to each parent. */
 export const parentFamiliesOf = (
@@ -314,8 +316,8 @@ export interface StepParent {
   personId: string;
   /** The parents whose partner they were. */
   viaParentIds: string[];
-  /** The unions with those parents, the first being the earliest found. */
-  familyIds: string[];
+  /** The first union with those parents that was found. */
+  familyId: string;
 }
 
 /**
@@ -328,10 +330,14 @@ export const stepParentsOf = (
   personId: string
 ): StepParent[] => {
   const parents = parentsOf(snapshot, personId);
-  const own = ownParentIdsOf(snapshot, personId);
+  const own = new Set(
+    parents
+      .filter((link) => link.relation !== "step")
+      .map((link) => link.parentId)
+  );
   const ownFamilies = new Set(parents.map((link) => link.familyId));
   const recorded = new Set(parents.map((link) => link.parentId));
-  const found = new Map<string, { via: Set<string>; families: string[] }>();
+  const found = new Map<string, { via: Set<string>; familyId: string }>();
   for (const parentId of own) {
     for (const familyId of snapshot.familiesByPartner.get(parentId) ?? []) {
       if (ownFamilies.has(familyId)) {
@@ -345,19 +351,18 @@ export const stepParentsOf = (
           unionMetChild(snapshot, familyId, partner.personId, personId);
         if (isStep) {
           const entry = found.get(partner.personId) ?? {
-            families: [],
+            familyId,
             via: new Set<string>(),
           };
           entry.via.add(parentId);
-          entry.families.push(familyId);
           found.set(partner.personId, entry);
         }
       }
     }
   }
   return [...found.entries()]
-    .map(([id, { via, families }]) => ({
-      familyIds: families,
+    .map(([id, { via, familyId }]) => ({
+      familyId,
       personId: id,
       viaParentIds: [...via],
     }))

@@ -1,5 +1,5 @@
 import { Button } from "@ui-sdk/react/button";
-import { addChild } from "@urahn/core";
+import { addChild, relationIn } from "@urahn/core";
 import type { FamilyChild, LifeEvent } from "@urahn/core";
 import { ChevronRightIcon, HouseIcon } from "lucide-react";
 import { useId, useMemo, useState } from "react";
@@ -35,7 +35,6 @@ import {
   parentFamiliesOf,
   raisedIn,
   raisedLink,
-  relationIn,
   siblingGroupsOf,
   stepParentsOf,
   stepChildrenOf,
@@ -475,7 +474,7 @@ const StepRelatives = ({
                     <Via ids={parent.viaParentIds} />
                     <RaiseButton
                       childId={personId}
-                      familyId={parent.familyIds[0]}
+                      familyId={parent.familyId}
                       stepParentId={parent.personId}
                     />
                   </>

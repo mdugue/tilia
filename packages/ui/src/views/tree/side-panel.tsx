@@ -5,13 +5,7 @@ import {
   DrawerContent,
   DrawerTitle,
 } from "@ui-sdk/react/drawer";
-import {
-  birthOf,
-  deathOf,
-  findRelation,
-  META_KEYS,
-  relationTerm,
-} from "@urahn/core";
+import { birthOf, deathOf, findRelation, relationTerm } from "@urahn/core";
 import type { LifeEvent } from "@urahn/core";
 import { FileTextIcon, PencilIcon } from "lucide-react";
 import { useMemo } from "react";
@@ -29,6 +23,7 @@ import { KeyTip } from "../../keys/key-tip";
 import { useLabels } from "../../lib/labels";
 import { useDraftDiff, useSnapshot } from "../../state/app";
 import { formatRoute, navigate } from "../../state/router";
+import { homeIdOf } from "../overview/figure-list";
 import { usePlaceVisits } from "../person/detail/places-section";
 import { treePlace, useTreeEditing, useTreeMode } from "./root";
 
@@ -60,18 +55,14 @@ export const EventFact = ({
 export const FACTS =
   "m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm empty:hidden";
 
-/** How the person is related to the project's home person, if they are. */
 /** How the home person is related to a person; `null` when not, or unknown. */
 export const useHomeRelation = (
   personId: string
 ): { homeId: string; term: string } | null => {
   const snapshot = useSnapshot();
   const locale = useLocale();
-  const homeId = snapshot.meta.get(META_KEYS.homePersonId);
-  const known =
-    homeId !== undefined && homeId !== personId && snapshot.persons.has(homeId)
-      ? homeId
-      : null;
+  const homeId = homeIdOf(snapshot);
+  const known = homeId === personId ? null : homeId;
   return useMemo(() => {
     const relation = known ? findRelation(snapshot, known, personId) : null;
     return known && relation

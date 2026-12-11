@@ -17,9 +17,14 @@ import { useIsMobile } from "../../lib/use-media-query";
  * the whole page and does not move when the variant changes. A phone has
  * no room for it in the header; there it floats in the top corner.
  */
-const ViewMenu = ({ children }: { children: ReactNode }) => {
+const ViewMenu = ({
+  mobile,
+  children,
+}: {
+  mobile: boolean;
+  children: ReactNode;
+}) => {
   const { t } = useTranslation("graph");
-  const mobile = useIsMobile();
   return (
     <Popover>
       <PopoverTrigger
@@ -41,28 +46,36 @@ const ViewMenu = ({ children }: { children: ReactNode }) => {
   );
 };
 
-/** The header's actions with the view menu in front of them. */
-export const withViewMenu = (
+/**
+ * Places the view menu: in front of the header's `actions`, or on a phone
+ * as `floating`, which the variant puts above its picture.
+ */
+export const useViewMenu = (
   options: ReactNode,
-  actions: ReactNode,
-  mobile: boolean
-): ReactNode =>
-  mobile ? (
-    actions
-  ) : (
-    <>
-      <ViewMenu>{options}</ViewMenu>
-      {actions}
-    </>
-  );
-
-/** The view menu on a phone: in the corner above the picture. */
-export const FloatingViewMenu = ({ children }: { children: ReactNode }) =>
-  useIsMobile() ? (
-    <div
-      className="absolute end-3 top-3 z-10 flex gap-2"
-      data-slot="tree-actions"
-    >
-      <ViewMenu>{children}</ViewMenu>
-    </div>
-  ) : null;
+  actions: ReactNode
+): { actions: ReactNode; floating: ReactNode } => {
+  const mobile = useIsMobile();
+  const menu = <ViewMenu mobile={mobile}>{options}</ViewMenu>;
+  if (!mobile) {
+    return {
+      actions: (
+        <>
+          {menu}
+          {actions}
+        </>
+      ),
+      floating: null,
+    };
+  }
+  return {
+    actions,
+    floating: (
+      <div
+        className="absolute end-3 top-3 z-10 flex gap-2"
+        data-slot="tree-actions"
+      >
+        {menu}
+      </div>
+    ),
+  };
+};

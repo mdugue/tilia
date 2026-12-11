@@ -152,7 +152,6 @@ export default {
     },
   },
   eventEditor: {
-    cancelNewPlace: "Lieber einen vorhandenen Ort wählen",
     cause: {
       death: "Todesursache",
       generic: "Grund",
@@ -167,10 +166,6 @@ export default {
       rites: "Religion & Riten",
       union: "Partnerschaft",
     },
-    newPlace: "Neuer Ort",
-    newPlaceHint: "Der Ort wird zusammen mit dem Ereignis gespeichert.",
-    newPlaceName: "Name des Ortes",
-    newPlaceParent: "Liegt in",
     participants: {
       detailPlaceholder: "z.\u00A0B. Trauzeuge des Bräutigams",
       detailPlaceholderAny: "Zusatz (optional)",

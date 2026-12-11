@@ -102,7 +102,8 @@ export const GraphCanvas = ({ graph: latest, focusName }: GraphCanvasProps) => {
       ),
     [model, t]
   );
-  const focusId = model.persons.find((person) => person.isFocus)?.id;
+  const focus = model.persons.find((person) => person.isFocus);
+  const focusId = focus?.id;
   const home = useMemo(() => {
     const box = nodes.find((node) => node.id === focusId)?.box;
     return box && rectOf(box);
@@ -132,7 +133,6 @@ export const GraphCanvas = ({ graph: latest, focusName }: GraphCanvasProps) => {
 
   // Drawn where the tree has arrived, not while it glides there.
   const showThreads = leaving.size === 0 && threads.length > 0;
-  const rootPersonId = model.persons.find((person) => person.isFocus)?.personId;
   return (
     <Canvas
       bounds={bounds}
@@ -170,7 +170,7 @@ export const GraphCanvas = ({ graph: latest, focusName }: GraphCanvasProps) => {
           part="line"
           height={layout.height}
           nodes={nodes}
-          rootId={rootPersonId}
+          rootId={focus?.personId}
           arcs={arcs}
           threads={threads}
           width={layout.width}
@@ -182,7 +182,7 @@ export const GraphCanvas = ({ graph: latest, focusName }: GraphCanvasProps) => {
           part="words"
           height={layout.height}
           nodes={nodes}
-          rootId={rootPersonId}
+          rootId={focus?.personId}
           arcs={arcs}
           threads={threads}
           width={layout.width}

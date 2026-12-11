@@ -18,7 +18,7 @@ import { useIsMobile } from "../../lib/use-media-query";
 import type { ListSection } from "../../state/router";
 import { markRegister, Morph, REGISTER_SLOT } from "../morph";
 import type { MorphAt } from "../morph";
-import { GLIDE_ATTRIBUTE, useRowGlide } from "./row-glide";
+import { useRowGlide } from "./row-glide";
 import { moveRowIndex, nextSort, rankRows, sortRows } from "./sort";
 import type { SortState, SortValue } from "./sort";
 import { FilterSelect } from "./toolbar";
@@ -357,7 +357,7 @@ const DesktopTable = <Row,>({
                     data-found={item.found ? "" : undefined}
                     data-index={item.index}
                     data-ring="inset"
-                    {...{ [GLIDE_ATTRIBUTE]: id }}
+                    data-glide={id}
                     onClick={() => {
                       setActiveIndex(item.index);
                       onRowAction?.(row);
@@ -551,8 +551,6 @@ export const DataTable = <Row,>({
   const onSort = (columnId: string) => {
     setSort((current) => nextSort(current, columnId));
   };
-  // A new sort glides as a new filter does.
-  const glide = useMemo(() => [glideKey, sort], [glideKey, sort]);
   const Body = isMobile ? MobileList : DesktopTable;
 
   const openRow = onRowAction
@@ -572,7 +570,8 @@ export const DataTable = <Row,>({
         <Body
           columns={columns}
           findText={findText}
-          glideKey={glide}
+          // A new sort glides as a new filter does.
+          glideKey={[glideKey, sort]}
           label={label}
           minWidth={minWidth}
           morphSection={morphSection}

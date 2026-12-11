@@ -282,7 +282,7 @@ export const useCommand = (
   // held keys stay taken so they do not reach the browser.
   const enabledNow = () => latest.current.disabled !== true;
   const fire = () => {
-    if (latest.current.disabled !== true) {
+    if (enabledNow()) {
       latest.current.run();
     }
   };

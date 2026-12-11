@@ -23,10 +23,7 @@ const firstLetter = (value: string | null | undefined): string => {
   return point === undefined ? "" : String.fromCodePoint(point).toUpperCase();
 };
 
-export const initialsOf = (
-  snapshot: TreeSnapshot,
-  personId: string
-): string => {
+const initialsOf = (snapshot: TreeSnapshot, personId: string): string => {
   const name = primaryName(snapshot, personId);
   const given = firstLetter(name?.callName ?? name?.given ?? name?.nickname);
   return `${given}${firstLetter(name?.surname)}`;

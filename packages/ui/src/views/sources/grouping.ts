@@ -8,8 +8,6 @@ export interface SourceEntry {
   id: string;
   source: Source;
   citationCount: number;
-  /** Name of the archive that holds it, `null` without one. */
-  repository: string | null;
 }
 
 export interface SourceGroup {
@@ -18,7 +16,11 @@ export interface SourceGroup {
   sources: SourceEntry[];
 }
 
-const archiveOf = (snapshot: TreeSnapshot, source: Source): Repository | null =>
+/** The archive that holds a source, or `null` when none does. */
+export const archiveOf = (
+  snapshot: TreeSnapshot,
+  source: Source
+): Repository | null =>
   source.repositoryId
     ? (snapshot.repositories.get(source.repositoryId) ?? null)
     : null;
@@ -28,7 +30,6 @@ export const sourceEntries = (snapshot: TreeSnapshot): SourceEntry[] =>
   [...snapshot.sources.values()].map((source) => ({
     citationCount: snapshot.citationsBySource.get(source.id)?.length ?? 0,
     id: source.id,
-    repository: archiveOf(snapshot, source)?.name ?? null,
     source,
   }));
 
@@ -48,19 +49,17 @@ export const groupSources = (
 ): SourceGroup[] => {
   const collator = collatorFor(locale);
   const byHit = byRank(search);
-  const byRepository = new Map<string | null, SourceEntry[]>();
+  const byRepository = new Map<Repository | null, SourceEntry[]>();
   for (const entry of entries) {
-    const key = archiveOf(snapshot, entry.source)?.id ?? null;
+    const key = archiveOf(snapshot, entry.source);
     const group = byRepository.get(key) ?? [];
     group.push(entry);
     byRepository.set(key, group);
   }
   const groups: SourceGroup[] = [];
-  for (const [repositoryId, grouped] of byRepository) {
+  for (const [repository, grouped] of byRepository) {
     groups.push({
-      repository: repositoryId
-        ? (snapshot.repositories.get(repositoryId) ?? null)
-        : null,
+      repository,
       sources: grouped.toSorted(
         (a, b) =>
           byHit(a.source, b.source) ||

@@ -11,11 +11,10 @@ import {
 import { Page } from "../../components/page";
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
-import { useIsMobile } from "../../lib/use-media-query";
 import { useSnapshot } from "../../state/app";
 import type { TreeChrome } from "../tree";
 import { useTreeEditing } from "../tree/root";
-import { FloatingViewMenu, withViewMenu } from "../tree/view-menu";
+import { useViewMenu } from "../tree/view-menu";
 import { graphModelOf } from "./model/remember";
 import { GraphCanvas } from "./view/canvas";
 import { GraphLifeCard } from "./view/side-panel";
@@ -70,7 +69,6 @@ export const GraphPage = ({
 }) => {
   const snapshot = useSnapshot();
   const labels = useLabels();
-  const mobile = useIsMobile();
   const { expanded, includeSiblings, includePartners } = useGraphLook();
   const editing = useTreeEditing();
   useEffect(() => {
@@ -90,13 +88,10 @@ export const GraphPage = ({
     [snapshot, focusId, expanded, includeSiblings, includePartners, editing]
   );
   const { graph, status, retry, late } = useGraphLayout(model);
+  const viewMenu = useViewMenu(<ViewOptions />, chrome.actions);
 
   return (
-    <Page
-      {...chrome}
-      actions={withViewMenu(<ViewOptions />, chrome.actions, mobile)}
-      variant="flush"
-    >
+    <Page {...chrome} actions={viewMenu.actions} variant="flush">
       <div className="absolute inset-0 flex">
         <div className="relative min-w-0 flex-1">
           {graph ? (
@@ -106,9 +101,7 @@ export const GraphPage = ({
               <GraphCanvas graph={graph} focusName={labels.person(focusId)} />
             </div>
           ) : null}
-          <FloatingViewMenu>
-            <ViewOptions />
-          </FloatingViewMenu>
+          {viewMenu.floating}
           <StatusNote status={status} onRetry={retry} />
           <GraphLifeCard focusId={focusId} />
         </div>

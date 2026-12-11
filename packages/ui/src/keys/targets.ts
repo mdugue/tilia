@@ -63,7 +63,3 @@ export const useListTarget = (focus: () => void): void => {
     };
   }, []);
 };
-
-/** Whether the page has a search field, so `/` has somewhere to go. */
-export const hasSearchTarget = (): boolean =>
-  (search?.current ?? null) !== null;

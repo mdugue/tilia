@@ -12,6 +12,7 @@ import {
   mediaLinks,
   personNames,
   principalEvent,
+  relationIn,
   researchNotes,
   targetKey,
   toCanonical,
@@ -55,7 +56,7 @@ const LIVING_FLAG: Record<LivingValue, boolean | null> = {
   unknown: null,
 };
 
-export const livingValueOf = (isLiving: boolean | null): LivingValue => {
+const livingValueOf = (isLiving: boolean | null): LivingValue => {
   if (isLiving === null) {
     return "unknown";
   }
@@ -391,7 +392,7 @@ const sameFields = (stored: PersonName, fields: NameFields): boolean =>
  * The entries that end up stored, primary first: named ones, plus a stored
  * primary name even when it was emptied (the person then has no name).
  */
-export const effectiveNames = (
+const effectiveNames = (
   draft: PersonDraft,
   storedIds: ReadonlySet<string> | null
 ): NameEntry[] => {
@@ -749,7 +750,7 @@ export const effectivePortrait = (
 };
 
 /** Added files that are not linked already, each media item once. */
-export const newMediaOf = (
+const newMediaOf = (
   draft: PersonDraft,
   linkedIds: ReadonlySet<string>
 ): MediaAddition[] => {
@@ -920,8 +921,7 @@ const planFamily = (
     }
     for (const slot of [1, 2] as const) {
       const relation = draft.relations[relationKey(link.id, slot)];
-      const current =
-        slot === 1 ? link.relationToPartner1 : link.relationToPartner2;
+      const current = relationIn(link, slot);
       if (relation && relation !== current) {
         ops.push({ linkId: link.id, op: "set-relation", relation, slot });
       }

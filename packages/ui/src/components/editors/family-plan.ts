@@ -333,22 +333,3 @@ export const swapPartners = (
     }
   }
 };
-
-/** Puts another person into the slot of an existing partner. */
-export const replacePartner = (
-  tx: Tx,
-  snapshot: TreeSnapshot,
-  familyId: string,
-  partnerRowId: string,
-  personId: string
-): boolean => {
-  const partners = snapshot.partnersByFamily.get(familyId) ?? [];
-  const current = partners.find((partner) => partner.id === partnerRowId);
-  const taken = partners.some((partner) => partner.personId === personId);
-  if (!current || taken) {
-    return false;
-  }
-  tx.remove(familyPartners, current.id);
-  addPartner(tx, familyId, personId, current.slot === 1 ? 1 : 2);
-  return true;
-};

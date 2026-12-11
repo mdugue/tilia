@@ -12,34 +12,45 @@ import { prefersReducedMotion } from "../canvas/canvas";
  * key and stays still: a list that moves under every letter only flickers.
  */
 
-/** The attribute that names a row for the glide: its record's id. */
-export const GLIDE_ATTRIBUTE = "data-glide";
+/** The attribute that names a row for the glide (`data-glide`): its record's id. */
+const GLIDE_ATTRIBUTE = "data-glide";
 
-const rowsIn = (scroller: HTMLElement): HTMLElement[] => [
-  ...scroller.querySelectorAll<HTMLElement>(`[${GLIDE_ATTRIBUTE}]`),
-];
+interface Measured {
+  id: string;
+  row: HTMLElement;
+  /** Where the row stands, measured from the top of the content. */
+  at: number;
+  /** Whether the row is in sight, not only kept by the overscan. */
+  seen: boolean;
+}
 
-/**
- * Where each named row stands, measured from the top of the content. Rows
- * the overscan keeps out of sight are left out: one that comes from there
- * appears in place instead of flying in from afar.
- */
-const placesOf = (scroller: HTMLElement): Map<string, number> => {
-  const places = new Map<string, number>();
+/** Every named row with its place, all read before anything moves. */
+const measure = (scroller: HTMLElement): Measured[] => {
   const frame = scroller.getBoundingClientRect();
   const top = frame.top - scroller.scrollTop;
-  for (const row of rowsIn(scroller)) {
-    const id = row.getAttribute(GLIDE_ATTRIBUTE);
+  return [
+    ...scroller.querySelectorAll<HTMLElement>(`[${GLIDE_ATTRIBUTE}]`),
+  ].map((row) => {
     const box = row.getBoundingClientRect();
-    if (id && box.bottom > frame.top && box.top < frame.bottom) {
-      places.set(id, box.top - top);
-    }
-  }
-  return places;
+    return {
+      at: box.top - top,
+      id: row.getAttribute(GLIDE_ATTRIBUTE) ?? "",
+      row,
+      seen: box.bottom > frame.top && box.top < frame.bottom,
+    };
+  });
 };
 
+/**
+ * Where each row in sight stands. Rows the overscan keeps out of sight are
+ * left out: one that comes from there appears in place instead of flying in
+ * from afar.
+ */
+const placesOf = (rows: readonly Measured[]): Map<string, number> =>
+  new Map(rows.filter((row) => row.seen).map((row) => [row.id, row.at]));
+
 const glideRows = (
-  scroller: HTMLElement,
+  rows: readonly Measured[],
   before: ReadonlyMap<string, number>
 ): void => {
   const root = getComputedStyle(document.documentElement);
@@ -47,14 +58,8 @@ const glideRows = (
   const glide = cssMs(root, "--urahn-glide");
   const fade = cssMs(root, "--urahn-fade");
   const still = prefersReducedMotion();
-  const top = scroller.getBoundingClientRect().top - scroller.scrollTop;
-  // All places are read before the first animation starts.
-  const rows = rowsIn(scroller).map((row) => ({
-    at: row.getBoundingClientRect().top - top,
-    row,
-    was: before.get(row.getAttribute(GLIDE_ATTRIBUTE) ?? ""),
-  }));
-  for (const { at, row, was } of rows) {
+  for (const { at, id, row } of rows) {
+    const was = before.get(id);
     if (was === undefined) {
       row.animate([{ opacity: 0 }, { opacity: 1 }], {
         delay: still ? 0 : glide / 3,
@@ -72,28 +77,57 @@ const glideRows = (
   }
 };
 
+/** Where each row in sight stands now, or nothing while there is no list. */
+const placesNow = (scroller: HTMLElement | null): Map<string, number> | null =>
+  scroller ? placesOf(measure(scroller)) : null;
+
+/** Whether two glide keys name the same list; an array is compared item by item. */
+const sameKey = (one: unknown, other: unknown): boolean => {
+  if (Object.is(one, other)) {
+    return true;
+  }
+  if (!(Array.isArray(one) && Array.isArray(other))) {
+    return false;
+  }
+  return (
+    one.length === other.length &&
+    one.every((item, index) => Object.is(item, other[index]))
+  );
+};
+
 /**
- * Glides the rows named with `GLIDE_ATTRIBUTE` inside `scrollRef` whenever
+ * Glides the rows named with `data-glide` inside `scrollRef` whenever
  * `key` changes. Pass a value that changes only on a deliberate change of
- * what the list shows, never on a keystroke.
+ * what the list shows, never on a keystroke; an array counts as changed
+ * when one of its items does, so it need not be memoised.
  */
 export const useRowGlide = (
   scrollRef: RefObject<HTMLElement | null>,
   key: unknown
 ): void => {
-  const places = useRef<Map<string, number> | null>(null);
   const shownKey = useRef(key);
-  // After every commit: the next change compares with what stands now. The
-  // old places cannot be read later, once React has put the new rows in.
+  const before = useRef<Map<string, number> | null>(null);
+  // The old places are read while the change renders, when the rows still
+  // stand where they were: once React commits, they are gone. Reading them
+  // only then spares every other commit (a scroll renders the list too) a
+  // read of every row. A render that React throws away reads nothing wrong:
+  // the next one reads again, and the rows have not moved in between.
+  // oxlint-disable-next-line react/refs -- compares with the key of the last commit
+  const changed = !sameKey(shownKey.current, key);
+  if (changed) {
+    // oxlint-disable-next-line react/refs -- the rows as committed, like getSnapshotBeforeUpdate
+    before.current = placesNow(scrollRef.current);
+  }
   useLayoutEffect(() => {
-    const scroller = scrollRef.current;
-    if (!scroller) {
+    if (!changed) {
       return;
     }
-    if (shownKey.current !== key && places.current) {
-      glideRows(scroller, places.current);
-    }
     shownKey.current = key;
-    places.current = placesOf(scroller);
+    const places = before.current;
+    before.current = null;
+    const scroller = scrollRef.current;
+    if (places && scroller) {
+      glideRows(measure(scroller), places);
+    }
   });
 };

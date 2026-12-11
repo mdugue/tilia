@@ -42,7 +42,7 @@ describe("step relatives", () => {
     const { ids, snapshot } = await withLena();
     expect(stepParentsOf(snapshot, ids.anna)).toEqual([
       {
-        familyIds: [ids.secondFamily],
+        familyId: ids.secondFamily,
         personId: ids.secondWife,
         viaParentIds: [ids.father],
       },
