@@ -17,6 +17,21 @@ export const OutboundMark = () => (
   <GlobeIcon aria-hidden="true" className="text-muted-foreground size-3.5" />
 );
 
+const listFormats = new Map<string, Intl.ListFormat>();
+
+/** "Nachname, Vorname und Geburtsort", one formatter per language. */
+const listOf = (locale: string, words: readonly string[]): string => {
+  let format = listFormats.get(locale);
+  if (!format) {
+    format = new Intl.ListFormat(locale, {
+      style: "long",
+      type: "conjunction",
+    });
+    listFormats.set(locale, format);
+  }
+  return format.format(words);
+};
+
 /** "Öffnet gedbas.genealogy.net mit: Nachname, Vorname und Geburtsort". */
 const useOutboundText = (
   how: "opens" | "sends",
@@ -25,10 +40,10 @@ const useOutboundText = (
 ): string => {
   const { t } = useTranslation("common");
   const locale = useLocale();
-  const fields = new Intl.ListFormat(locale, {
-    style: "long",
-    type: "conjunction",
-  }).format(sends.map((field) => t(`outbound.fields.${field}`)));
+  const fields = listOf(
+    locale,
+    sends.map((field) => t(`outbound.fields.${field}`))
+  );
   return t(`outbound.${how}`, { fields, host });
 };
 
@@ -60,12 +75,7 @@ interface OutboundLinkProps {
 }
 
 /** A link to another website that carries something of the tree. */
-export const OutboundLink = ({
-  href,
-  host,
-  sends,
-  children,
-}: OutboundLinkProps) => (
+const OutboundLink = ({ href, host, sends, children }: OutboundLinkProps) => (
   <Outbound host={host} how="opens" sends={sends}>
     <a
       className="text-primary inline-flex items-center gap-1 text-sm leading-7 no-underline hover:underline"

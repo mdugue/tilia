@@ -1,7 +1,5 @@
-import { birthOf, placeChain } from "@urahn/core";
+import { placeChain } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
-
-import { yearOfEvent } from "./event-year";
 
 /*
  * Searches at other websites, opened in the browser with their fields
@@ -51,23 +49,33 @@ const SETTLEMENTS: ReadonlySet<string> = new Set([
 
 const WORDS = /\s+/u;
 
-const address = (
+/** One field of a search address: what it is, its parameter, its value. */
+type Param = readonly [SentField, string, string | number | null];
+
+/**
+ * A search link, its address and its tooltip made from the same list, so
+ * the tooltip names exactly what the address carries. Empty values are
+ * left out of both.
+ */
+const search = (
+  id: string,
+  host: string,
   base: string,
-  params: Record<string, string | null | undefined>
-): string => {
+  params: readonly Param[]
+): ResearchLink => {
   const url = new URL(base);
-  for (const [key, value] of Object.entries(params)) {
-    if (value) {
-      url.searchParams.set(key, value);
+  const sends: SentField[] = [];
+  for (const [field, key, value] of params) {
+    if (value === null || value === "") {
+      continue;
+    }
+    url.searchParams.set(key, String(value));
+    if (!sends.includes(field)) {
+      sends.push(field);
     }
   }
-  return url.toString();
+  return { host, href: url.toString(), id, sends };
 };
-
-const fields = (
-  candidates: readonly [SentField, boolean][]
-): readonly SentField[] =>
-  candidates.filter(([, present]) => present).map(([field]) => field);
 
 /**
  * The searches for a person. Without a surname there is nothing to search
@@ -84,85 +92,116 @@ export const personResearchLinks = (
   const place = person.place.trim();
   const year = person.birthYear;
   return [
-    {
-      // One search over the databases of genealogy.net and its partners:
-      // GEDBAS, Ortsfamilienbücher, Verlustlisten 1914–1919, Grabsteine,
-      // Adressbücher, Passagierlisten. It knows no given names.
-      host: "meta.genealogy.net",
-      href: address("https://meta.genealogy.net/search", {
-        lastname: surname,
-        placename: place,
-      }),
-      id: "compgen",
-      sends: fields([
-        ["surname", true],
-        ["place", place !== ""],
-      ]),
-    },
-    {
-      host: "gedbas.genealogy.net",
-      href: address("https://gedbas.genealogy.net/search/simple", {
-        firstname: given,
-        lastname: surname,
-        placename: place,
-      }),
-      id: "gedbas",
-      sends: fields([
-        ["surname", true],
-        ["given", given !== ""],
-        ["place", place !== ""],
-      ]),
-    },
-    {
-      host: "familysearch.org",
-      href: address("https://www.familysearch.org/search/record/results", {
-        "q.birthLikeDate.from":
-          year === null ? null : String(year - BIRTH_YEAR_SLACK),
-        "q.birthLikeDate.to":
-          year === null ? null : String(year + BIRTH_YEAR_SLACK),
-        "q.birthLikePlace": place,
-        "q.givenName": given,
-        "q.surname": surname,
-      }),
-      id: "familysearch",
-      sends: fields([
-        ["surname", true],
-        ["given", given !== ""],
-        ["birthYear", year !== null],
-        ["place", place !== ""],
-      ]),
-    },
+    // One search over the databases of genealogy.net and its partners:
+    // GEDBAS, Ortsfamilienbücher, Verlustlisten 1914–1919, Grabsteine,
+    // Adressbücher, Passagierlisten. It knows no given names.
+    search(
+      "compgen",
+      "meta.genealogy.net",
+      "https://meta.genealogy.net/search",
+      [
+        ["surname", "lastname", surname],
+        ["place", "placename", place],
+      ]
+    ),
+    search(
+      "gedbas",
+      "gedbas.genealogy.net",
+      "https://gedbas.genealogy.net/search/simple",
+      [
+        ["surname", "lastname", surname],
+        ["given", "firstname", given],
+        ["place", "placename", place],
+      ]
+    ),
+    search(
+      "familysearch",
+      "familysearch.org",
+      "https://www.familysearch.org/search/record/results",
+      [
+        ["surname", "q.surname", surname],
+        ["given", "q.givenName", given],
+        [
+          "birthYear",
+          "q.birthLikeDate.from",
+          year === null ? null : year - BIRTH_YEAR_SLACK,
+        ],
+        [
+          "birthYear",
+          "q.birthLikeDate.to",
+          year === null ? null : year + BIRTH_YEAR_SLACK,
+        ],
+        ["place", "q.birthLikePlace", place],
+      ]
+    ),
   ];
 };
 
-/** The searches for a place, by its name. */
-export const placeResearchLinks = (
-  name: string,
-  { hasGovId }: { hasGovId: boolean }
-): readonly ResearchLink[] => {
-  const trimmed = name.trim();
-  if (trimmed === "") {
-    return [];
-  }
-  const sends: readonly SentField[] = ["placeName"];
-  const links: ResearchLink[] = [
-    {
-      host: "data.matricula-online.eu",
-      href: address("https://data.matricula-online.eu/de/suchen/", {
-        place: trimmed,
-      }),
-      id: "matricula",
-      sends,
-    },
-  ];
-  if (!hasGovId) {
-    links.unshift({
-      host: "gov.genealogy.net",
-      href: address("https://gov.genealogy.net/search/name", { name: trimmed }),
-      id: "gov",
-      sends,
+const OSM_ZOOM = 12;
+
+export const openStreetMapUrl = (lat: number, lng: number): string =>
+  `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=${OSM_ZOOM}/${lat}/${lng}`;
+
+export const govUrl = (govId: string): string =>
+  `https://gov.genealogy.net/item/show/${encodeURIComponent(govId.trim())}`;
+
+/** What a place is looked up by. */
+export interface PlaceSearch {
+  name: string;
+  govId: string;
+  location: { lat: number; lng: number } | null;
+}
+
+/**
+ * The links for a place: the map at its position, its GOV entry, else a
+ * search for it in the GOV by name, and church books by name. Their names
+ * are `places:research.<id>`.
+ */
+export const placeResearchLinks = ({
+  name,
+  govId,
+  location,
+}: PlaceSearch): readonly ResearchLink[] => {
+  const links: ResearchLink[] = [];
+  if (location) {
+    links.push({
+      host: "openstreetmap.org",
+      href: openStreetMapUrl(location.lat, location.lng),
+      id: "osm",
+      sends: ["coordinates"],
     });
   }
+  const gov = govId.trim();
+  if (gov !== "") {
+    links.push({
+      host: "gov.genealogy.net",
+      href: govUrl(gov),
+      id: "govEntry",
+      sends: ["govId"],
+    });
+  }
+  const trimmed = name.trim();
+  if (trimmed === "") {
+    return links;
+  }
+  if (gov === "") {
+    links.push(
+      search(
+        "gov",
+        "gov.genealogy.net",
+        "https://gov.genealogy.net/search/name",
+        [["placeName", "name", trimmed]]
+      )
+    );
+  }
+  links.push(
+    search(
+      "matricula",
+      "data.matricula-online.eu",
+      "https://data.matricula-online.eu/de/suchen/",
+      [["placeName", "place", trimmed]]
+    )
+  );
   return links;
 };
 
@@ -212,17 +251,4 @@ export const searchOfFacts = (
     place: birthPlaceId ? townOf(snapshot, birthPlaceId) : "",
     surname: (born ?? primary)?.surname?.trim() ?? "",
   };
-};
-
-/** `searchOfFacts` for a person as the tree holds them. */
-export const personSearchOf = (
-  snapshot: TreeSnapshot,
-  personId: string
-): PersonSearch => {
-  const birth = birthOf(snapshot, personId);
-  return searchOfFacts(snapshot, {
-    birthPlaceId: birth?.placeId ?? null,
-    birthYear: yearOfEvent(birth),
-    names: snapshot.namesByPerson.get(personId) ?? [],
-  });
 };

@@ -14,6 +14,8 @@ interface PlaceLinkProps {
   placeId: string;
   /** How many levels of the place's chain the words name. */
   levels?: number;
+  /** The words, where the caller already has them. */
+  text?: string;
   /** Where on the page the link stands, for the morph (ADR 009). */
   slot: string;
 }
@@ -22,10 +24,10 @@ interface PlaceLinkProps {
  * A place named on another record's page, as a link to the place's own
  * page. Quiet like the words around it; underlined under the pointer.
  */
-export const PlaceLink = ({ placeId, levels, slot }: PlaceLinkProps) => {
+export const PlaceLink = ({ placeId, levels, text, slot }: PlaceLinkProps) => {
   const labels = useLabels();
-  const text = labels.place(placeId, levels);
-  if (text === "") {
+  const words = text ?? labels.place(placeId, levels);
+  if (words === "") {
     return null;
   }
   return (
@@ -35,10 +37,21 @@ export const PlaceLink = ({ placeId, levels, slot }: PlaceLinkProps) => {
       section="places"
       slot={slot}
     >
-      {text}
+      {words}
     </MorphLink>
   );
 };
+
+type Shown = string | { placeId: string; text: string };
+
+interface PlaceLineProps {
+  parts: readonly LinePart[];
+  slot: string;
+  /** Shown when none of the parts has words; nothing by default. */
+  fallback?: string;
+  /** Wraps the line in a span with this class, when it shows. */
+  className?: string;
+}
 
 /**
  * Words joined by commas, where a place is a link to its page: the line
@@ -47,40 +60,37 @@ export const PlaceLink = ({ placeId, levels, slot }: PlaceLinkProps) => {
 export const PlaceLine = ({
   parts,
   slot,
-}: {
-  parts: readonly LinePart[];
-  slot: string;
-}) => {
+  fallback,
+  className,
+}: PlaceLineProps) => {
   const labels = useLabels();
-  const shown = parts.filter(
-    (part): part is string | { placeId: string; levels?: number } => {
-      if (typeof part === "string") {
-        return part !== "";
+  const shown: Shown[] = [];
+  for (const part of parts) {
+    if (typeof part === "string") {
+      if (part !== "") {
+        shown.push(part);
       }
-      return (
-        Boolean(part?.placeId) &&
-        labels.place(part?.placeId, part?.levels) !== ""
-      );
+    } else if (part?.placeId) {
+      const text = labels.place(part.placeId, part.levels);
+      if (text !== "") {
+        shown.push({ placeId: part.placeId, text });
+      }
     }
-  );
-  return (
-    <>
-      {shown.map((part, index) => (
-        <Fragment
-          key={typeof part === "string" ? `${index}:${part}` : `place:${index}`}
-        >
-          {index > 0 ? ", " : null}
-          {typeof part === "string" ? (
-            part
-          ) : (
-            <PlaceLink
-              levels={part.levels}
-              placeId={part.placeId}
-              slot={slot}
-            />
-          )}
-        </Fragment>
-      ))}
-    </>
-  );
+  }
+  if (shown.length === 0) {
+    return fallback ?? null;
+  }
+  const line = shown.map((part, index) => (
+    <Fragment
+      key={typeof part === "string" ? `${index}:${part}` : `place:${index}`}
+    >
+      {index > 0 ? ", " : null}
+      {typeof part === "string" ? (
+        part
+      ) : (
+        <PlaceLink placeId={part.placeId} slot={slot} text={part.text} />
+      )}
+    </Fragment>
+  ));
+  return className ? <span className={className}>{line}</span> : line;
 };

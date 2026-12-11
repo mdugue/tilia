@@ -57,9 +57,6 @@ const TimeRow = ({ row, year }: TimeRowProps) => {
   const { t } = useTranslation("families");
   const labels = useLabels();
   const yearsIn = useYearsIn()(row);
-  const where = Boolean(
-    labels.date(row.event.dateValue) || labels.place(row.event.placeId, 2)
-  );
   const title =
     row.kind === "event"
       ? labels.event(row.event)
@@ -86,17 +83,14 @@ const TimeRow = ({ row, year }: TimeRowProps) => {
           ) : (
             <span className="font-medium">{title}</span>
           )}
-          {where ? (
-            <span className="text-muted-foreground">
-              <PlaceLine
-                parts={[
-                  labels.date(row.event.dateValue),
-                  { levels: 2, placeId: row.event.placeId },
-                ]}
-                slot={`time:${row.key}`}
-              />
-            </span>
-          ) : null}
+          <PlaceLine
+            className="text-muted-foreground"
+            parts={[
+              labels.date(row.event.dateValue),
+              { levels: 2, placeId: row.event.placeId },
+            ]}
+            slot={`time:${row.key}`}
+          />
           {yearsIn ? (
             <span className="text-muted-foreground text-xs">{yearsIn}</span>
           ) : null}

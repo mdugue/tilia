@@ -218,11 +218,3 @@ export const parseCoordinate = (
     ? { ok: true, value }
     : { ok: false };
 };
-
-const OSM_ZOOM = 12;
-
-export const openStreetMapUrl = (lat: number, lng: number): string =>
-  `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=${OSM_ZOOM}/${lat}/${lng}`;
-
-export const govUrl = (govId: string): string =>
-  `https://gov.genealogy.net/item/show/${encodeURIComponent(govId.trim())}`;

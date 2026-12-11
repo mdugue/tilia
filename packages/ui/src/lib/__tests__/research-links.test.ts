@@ -1,6 +1,10 @@
 import { expect, test } from "bun:test";
 
-import { personResearchLinks, placeResearchLinks } from "../research-links";
+import {
+  govUrl,
+  personResearchLinks,
+  placeResearchLinks,
+} from "../research-links";
 
 const KURT = {
   birthYear: 1903,
@@ -79,10 +83,34 @@ test("names with umlauts and spaces are encoded", () => {
 });
 
 test("a place is searched at Matricula, and at the GOV while it has no GOV id", () => {
-  const without = placeResearchLinks("Lindenau", { hasGovId: false });
+  const without = placeResearchLinks({
+    govId: "",
+    location: null,
+    name: "Lindenau",
+  });
   expect(without.map((link) => link.id)).toEqual(["gov", "matricula"]);
   expect(paramsOf(without[0]?.href ?? "")).toEqual({ name: "Lindenau" });
   expect(paramsOf(without[1]?.href ?? "")).toEqual({ place: "Lindenau" });
-  const known = placeResearchLinks("Lindenau", { hasGovId: true });
-  expect(known.map((link) => link.id)).toEqual(["matricula"]);
+  expect(without[0]?.sends).toEqual(["placeName"]);
+});
+
+test("a place with a position and a GOV id opens both", () => {
+  const known = placeResearchLinks({
+    govId: " LINTHAJO61AA ",
+    location: { lat: 51.03, lng: 13.58 },
+    name: "Lindenau",
+  });
+  expect(known.map((link) => link.id)).toEqual([
+    "osm",
+    "govEntry",
+    "matricula",
+  ]);
+  expect(known[0]?.href).toBe(
+    "https://www.openstreetmap.org/?mlat=51.03&mlon=13.58#map=12/51.03/13.58"
+  );
+  expect(known[1]?.href).toBe(
+    "https://gov.genealogy.net/item/show/LINTHAJO61AA"
+  );
+  expect(known[1]?.sends).toEqual(["govId"]);
+  expect(govUrl("a/b")).toBe("https://gov.genealogy.net/item/show/a%2Fb");
 });

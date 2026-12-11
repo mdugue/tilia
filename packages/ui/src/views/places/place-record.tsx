@@ -32,7 +32,6 @@ import {
 import { useRowEdits } from "../../components/row-edits";
 import { useLocale, useTranslation } from "../../i18n";
 import { placeResearchLinks } from "../../lib/research-links";
-import type { ResearchLink } from "../../lib/research-links";
 import { useSnapshot } from "../../state/app";
 import { CoordinateLookup } from "./coordinate-lookup";
 import { usePlaceDraft } from "./place-draft";
@@ -43,8 +42,6 @@ import { nameFieldsOf, nameRows, PlaceNames } from "./place-names";
 import type { NameFields } from "./place-names";
 import {
   buildPlaceTree,
-  govUrl,
-  openStreetMapUrl,
   parseCoordinate,
   placeAncestors,
   placeOrder,
@@ -125,9 +122,6 @@ const Within = ({ placeId }: { placeId: string }) => {
     </RecordSection>
   );
 };
-
-const COORDINATES = ["coordinates"] as const;
-const GOV_ID = ["govId"] as const;
 
 /** Where the draft puts the place, once both coordinates read. */
 const locationOf = (draft: PlaceDraft): { lat: number; lng: number } | null => {
@@ -211,38 +205,17 @@ const Details = ({ draft, saved, patch }: DetailsProps) => {
  */
 const PlaceResearch = ({ draft }: { draft: PlaceDraft }) => {
   const { t } = useTranslation("places");
-  const located = locationOf(draft);
-  const govId = draft.govId.trim();
-  const labels = new Map<string, string>();
-  const links: ResearchLink[] = [];
-  if (located) {
-    links.push({
-      host: "openstreetmap.org",
-      href: openStreetMapUrl(located.lat, located.lng),
-      id: "osm",
-      sends: COORDINATES,
-    });
-    labels.set("osm", t("links.osm"));
-  }
-  if (govId !== "") {
-    links.push({
-      host: "gov.genealogy.net",
-      href: govUrl(govId),
-      id: "govEntry",
-      sends: GOV_ID,
-    });
-    labels.set("govEntry", t("links.gov"));
-  }
-  links.push(...placeResearchLinks(draft.name, { hasGovId: govId !== "" }));
+  const links = placeResearchLinks({
+    govId: draft.govId,
+    location: locationOf(draft),
+    name: draft.name,
+  });
   if (links.length === 0) {
     return null;
   }
   return (
     <RecordSection title={t("research.title")}>
-      <ResearchLinks
-        label={(link) => labels.get(link.id) ?? t(`research.${link.id}`)}
-        links={links}
-      />
+      <ResearchLinks label={(link) => t(`research.${link.id}`)} links={links} />
     </RecordSection>
   );
 };

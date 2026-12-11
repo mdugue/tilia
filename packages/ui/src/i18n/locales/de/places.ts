@@ -44,10 +44,6 @@ export default {
     results: "Treffer",
     search: "Koordinaten suchen",
   },
-  links: {
-    gov: "Im GOV öffnen",
-    osm: "In OpenStreetMap öffnen",
-  },
   map: {
     approximate:
       "Ungefähre Lage: Dieser Ort hat keine eigenen Koordinaten, gezeigt wird der übergeordnete Ort.",
@@ -89,7 +85,9 @@ export default {
   },
   research: {
     gov: "Im GOV suchen",
+    govEntry: "Im GOV öffnen",
     matricula: "Kirchenbücher bei Matricula",
+    osm: "In OpenStreetMap öffnen",
     title: "Weitersuchen",
   },
   search: "Orte suchen",

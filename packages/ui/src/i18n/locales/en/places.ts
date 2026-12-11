@@ -42,10 +42,6 @@ export default {
     results: "Matches",
     search: "Look up coordinates",
   },
-  links: {
-    gov: "Open in GOV",
-    osm: "Open in OpenStreetMap",
-  },
   map: {
     approximate:
       "Approximate position: this place has no coordinates of its own, so the enclosing place is shown.",
@@ -87,7 +83,9 @@ export default {
   },
   research: {
     gov: "Search GOV",
+    govEntry: "Open in GOV",
     matricula: "Church books at Matricula",
+    osm: "Open in OpenStreetMap",
     title: "Search elsewhere",
   },
   search: "Search places",

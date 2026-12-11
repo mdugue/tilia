@@ -29,9 +29,9 @@ const EventRow = ({ entry }: { entry: PlaceEvent }) => {
           <span className="text-muted-foreground ms-2 text-xs">
             {event.placeId ? (
               <PlaceLink
-                levels={1}
                 placeId={event.placeId}
                 slot={`event:${event.id}`}
+                text={labels.place(event.placeId, 1)}
               />
             ) : null}
           </span>

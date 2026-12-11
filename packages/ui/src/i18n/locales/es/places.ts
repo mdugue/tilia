@@ -42,10 +42,6 @@ export default {
     results: "Resultados",
     search: "Buscar coordenadas",
   },
-  links: {
-    gov: "Abrir en GOV",
-    osm: "Abrir en OpenStreetMap",
-  },
   map: {
     approximate:
       "Ubicación aproximada: este lugar no tiene coordenadas propias y se muestra el lugar al que pertenece.",
@@ -82,7 +78,9 @@ export default {
   },
   research: {
     gov: "Buscar en GOV",
+    govEntry: "Abrir en GOV",
     matricula: "Libros parroquiales en Matricula",
+    osm: "Abrir en OpenStreetMap",
     title: "Buscar en otros sitios",
   },
   search: "Buscar lugares",

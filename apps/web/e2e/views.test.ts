@@ -355,7 +355,7 @@ e2e(
     const gedbas = byRole(searches, "link", "GEDBAS");
     await expect(gedbas).toHaveAttribute(
       "href",
-      "https://gedbas.genealogy.net/search/simple?firstname=Maria&lastname=K%C3%BChn&placename=Lindenthal"
+      "https://gedbas.genealogy.net/search/simple?lastname=K%C3%BChn&firstname=Maria&placename=Lindenthal"
     );
     await expect(
       byRole(searches, "link", t("persons:research.sources.compgen"))

@@ -42,10 +42,6 @@ export default {
     results: "Résultats",
     search: "Rechercher les coordonnées",
   },
-  links: {
-    gov: "Ouvrir dans le GOV",
-    osm: "Ouvrir dans OpenStreetMap",
-  },
   map: {
     approximate:
       "Position approximative\u00A0: ce lieu n’a pas de coordonnées propres. La carte montre le lieu qui le contient.",
@@ -82,7 +78,9 @@ export default {
   },
   research: {
     gov: "Chercher dans le GOV",
+    govEntry: "Ouvrir dans le GOV",
     matricula: "Registres paroissiaux sur Matricula",
+    osm: "Ouvrir dans OpenStreetMap",
     title: "Chercher ailleurs",
   },
   search: "Rechercher des lieux",

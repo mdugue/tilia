@@ -59,22 +59,15 @@ const VitalLines = ({ vitals }: { vitals: readonly Vital[] }) => {
             <span className="sr-only">{vital.label}</span>
           </dt>
           <dd className="m-0 min-w-0">
-            {[
-              labels.date(vital.date),
-              labels.place(vital.placeId, 2),
-              vital.extra,
-            ].some(Boolean) ? (
-              <PlaceLine
-                parts={[
-                  labels.date(vital.date),
-                  { levels: 2, placeId: vital.placeId },
-                  vital.extra,
-                ]}
-                slot={`head:${vital.label}`}
-              />
-            ) : (
-              "–"
-            )}
+            <PlaceLine
+              fallback="–"
+              parts={[
+                labels.date(vital.date),
+                { levels: 2, placeId: vital.placeId },
+                vital.extra,
+              ]}
+              slot={`head:${vital.label}`}
+            />
           </dd>
         </div>
       ))}
