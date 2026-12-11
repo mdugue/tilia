@@ -23,6 +23,7 @@ import {
   newId,
   orNull,
   preserve,
+  readAndKept,
   preserveShell,
   warn,
 } from "./context.ts";
@@ -235,6 +236,7 @@ const noteAdoptiveFamily: Handler<EventState> = (ctx, state, famc) => {
   const { person } = state.owner;
   if (person && state.row.gedcomTag === "ADOP" && famc.pointer !== undefined) {
     ctx.adoptionRefs.push({ node: famc, person });
+    readAndKept(ctx, [famc]);
   }
   return false;
 };
