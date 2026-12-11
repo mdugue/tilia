@@ -10,6 +10,7 @@ import {
 import {
   ADULT_YEARS,
   ageAtUnion,
+  marriageOf,
   raisedIn,
   raisedLink,
   siblingGroupsOf,
@@ -157,9 +158,15 @@ describe("step relatives", () => {
       });
     });
     const snapshot = await store.snapshot();
-    const age = ageAtUnion(snapshot, ids.secondFamily, ids.anna);
+    const age = ageAtUnion(
+      snapshot,
+      marriageOf(snapshot, ids.secondFamily),
+      ids.anna
+    );
     expect(age?.years).toBe(22);
     expect((age?.minYears ?? 0) >= ADULT_YEARS).toBe(true);
-    expect(ageAtUnion(snapshot, ids.family, ids.anna)).toBeNull();
+    expect(
+      ageAtUnion(snapshot, marriageOf(snapshot, ids.family), ids.anna)
+    ).toBeNull();
   });
 });

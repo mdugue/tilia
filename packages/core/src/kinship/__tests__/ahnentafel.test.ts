@@ -155,6 +155,25 @@ describe("ahnentafel", () => {
     ]);
   });
 
+  test("a family the child was born into wins over an unknown one", () => {
+    const tree = createTree()
+      .person("father", "M")
+      .person("mother", "F")
+      .person("guess", "M")
+      .person("kid")
+      .family("unsure", ["guess", "mother"])
+      .child("unsure", "kid", "unknown", "unknown")
+      .family("birth", ["father", "mother"])
+      .child("birth", "kid")
+      .build();
+    expect(ahnentafel(tree, "kid", 1)).toEqual([
+      null,
+      "kid",
+      "father",
+      "mother",
+    ]);
+  });
+
   test("edge cases: unknown root, zero generations, cycles, clamping", () => {
     const tree = createTree()
       .person("a", "M")

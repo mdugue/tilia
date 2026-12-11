@@ -238,9 +238,7 @@ e2e(
     await saveRecord(page, SABINE);
 
     await app.reopen();
-    await expect(
-      page.getByText(t("domain:parentRelation.step"), { exact: false })
-    ).toBeVisible();
+    await expect(pageTitle(page, SABINE)).toBeVisible();
     await app.goto(`/person/${app.demo.personId(jurgen)}`);
     await expect(pageTitle(page, jurgen)).toBeVisible();
     await expect(

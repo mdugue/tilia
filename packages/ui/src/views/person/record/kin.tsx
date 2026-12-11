@@ -1,6 +1,6 @@
 import { Button } from "@ui-sdk/react/button";
 import { addChild } from "@urahn/core";
-import type { FamilyChild } from "@urahn/core";
+import type { FamilyChild, LifeEvent } from "@urahn/core";
 import { ChevronRightIcon, HouseIcon } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import type { ReactNode } from "react";
@@ -31,7 +31,6 @@ import type { PersonDraft } from "../edit/draft";
 import {
   ADULT_YEARS,
   ageAtUnion,
-  marriageOf,
   parentFamiliesOf,
   raisedIn,
   raisedLink,
@@ -360,13 +359,17 @@ const RaiseButton = ({
   childId,
   stepParentId,
 }: {
-  familyId: string;
+  familyId: string | undefined;
   childId: string;
   stepParentId: string;
 }) => {
   const { t } = useTranslation("persons");
+  const editing = useEditing();
   const labels = useLabels();
   const snapshot = useSnapshot();
+  if (!(editing && familyId)) {
+    return null;
+  }
   return (
     <Button
       aria-label={t("family.raiseLabel", { name: labels.person(childId) })}
@@ -394,22 +397,21 @@ const RaiseButton = ({
  * and the age then where the child was already grown up.
  */
 const ByMarriage = ({
-  familyId,
+  marriage,
   childId,
 }: {
-  familyId: string;
+  marriage: LifeEvent | undefined;
   childId: string;
 }) => {
   const { t } = useTranslation("persons");
   const labels = useLabels();
   const snapshot = useSnapshot();
   const ageLabel = useAgeLabel();
-  const marriage = marriageOf(snapshot, familyId);
   if (marriage?.type !== "marriage") {
     return null;
   }
   const date = labels.date(marriage.dateValue);
-  const age = ageAtUnion(snapshot, familyId, childId);
+  const age = ageAtUnion(snapshot, marriage, childId);
   const adult = age !== null && age.minYears >= ADULT_YEARS;
   return (
     <p className="m-0 -mt-1">
@@ -447,7 +449,6 @@ const StepRelatives = ({
   siblings: readonly string[];
 }) => {
   const { t } = useTranslation("persons");
-  const editing = useEditing();
   return (
     <div className={BLOCK}>
       {parents.length > 0 ? (
@@ -458,13 +459,11 @@ const StepRelatives = ({
                 below={
                   <>
                     <Via ids={parent.viaParentIds} />
-                    {editing && parent.familyIds[0] ? (
-                      <RaiseButton
-                        childId={personId}
-                        familyId={parent.familyIds[0]}
-                        stepParentId={parent.personId}
-                      />
-                    ) : null}
+                    <RaiseButton
+                      childId={personId}
+                      familyId={parent.familyIds[0]}
+                      stepParentId={parent.personId}
+                    />
                   </>
                 }
                 key={parent.personId}
@@ -507,8 +506,10 @@ const UnionOf = ({ personId, union, draft, patch, ask }: UnionProps) => {
     () => stepChildrenOf(snapshot, personId, union),
     [snapshot, personId, union]
   );
-  const raised = raisedIn(union);
-  const kids = union.children.filter((child) => !raised.includes(child));
+  const [raised, kids] = useMemo(() => {
+    const step = raisedIn(union);
+    return [step, union.children.filter((child) => !step.includes(child))];
+  }, [union]);
   const otherSlot = union.slot === 1 ? 2 : 1;
   const rowId = union.partnerRowId ?? "";
   const left = draft.removedPartnerRows.includes(rowId);
@@ -548,6 +549,18 @@ const UnionOf = ({ personId, union, draft, patch, ask }: UnionProps) => {
         ) : null}
       </KinRow>
     );
+  };
+  // A child's relation to the person, and a line where they are the
+  // partner's step-child.
+  const kidRow = (child: FamilyChild) => {
+    const own = relationIn(child, union.slot);
+    const stepOfPartner =
+      union.partnerId && relationIn(child, otherSlot) === "step" ? (
+        <p className="m-0 -mt-1">{t("family.stepOf", { name: partner })}</p>
+      ) : null;
+    const detail =
+      own === "biological" ? undefined : t(`domain:parentRelation.${own}`);
+    return linkRow(child, stepOfPartner, detail);
   };
   const adds = left ? null : (
     <div className="flex flex-wrap gap-x-3">
@@ -607,25 +620,7 @@ const UnionOf = ({ personId, union, draft, patch, ask }: UnionProps) => {
         </KinGroup>
         {showChildren ? (
           <KinGroup foot={foot} title={t("family.children")}>
-            <KinList>
-              {kids.map((child) => {
-                const own = relationIn(child, union.slot);
-                const theirs = relationIn(child, otherSlot);
-                const stepOfPartner =
-                  union.partnerId && theirs === "step" ? (
-                    <p className="m-0 -mt-1">
-                      {t("family.stepOf", { name: partner })}
-                    </p>
-                  ) : null;
-                return linkRow(
-                  child,
-                  stepOfPartner,
-                  own === "biological"
-                    ? undefined
-                    : t(`domain:parentRelation.${own}`)
-                );
-              })}
-            </KinList>
+            <KinList>{kids.map(kidRow)}</KinList>
           </KinGroup>
         ) : null}
         {stepChildren.length > 0 || raised.length > 0 ? (
@@ -641,14 +636,12 @@ const UnionOf = ({ personId, union, draft, patch, ask }: UnionProps) => {
                 <KinRow
                   below={
                     <>
-                      <ByMarriage childId={childId} familyId={union.familyId} />
-                      {editing && !left ? (
-                        <RaiseButton
-                          childId={childId}
-                          familyId={union.familyId}
-                          stepParentId={personId}
-                        />
-                      ) : null}
+                      <ByMarriage childId={childId} marriage={marriage} />
+                      <RaiseButton
+                        childId={childId}
+                        familyId={left ? undefined : union.familyId}
+                        stepParentId={personId}
+                      />
                     </>
                   }
                   key={childId}
