@@ -24,11 +24,14 @@ export default {
     cremation: "Cremación",
     custom: "Evento personalizado",
     death: "Defunción",
+    // In a civil union (D-113), as i18next context.
+    divorce_civil_union: "Disolución",
     divorce: "Divorcio",
     education: "Estudios",
     emigration: "Emigración",
     engagement: "Compromiso",
     immigration: "Inmigración",
+    marriage_civil_union: "Unión civil",
     marriage: "Matrimonio",
     marriage_banns: "Amonestaciones",
     military: "Servicio militar",
@@ -43,11 +46,6 @@ export default {
     annulment: "Anulación",
     partnership: "Inicio de la relación",
     separation: "Separación",
-  },
-  /** What a marriage and a divorce are called in a civil union. */
-  civilUnionEvent: {
-    divorce: "Disolución",
-    marriage: "Unión civil",
   },
   familyType: {
     civil_union: "Unión civil",

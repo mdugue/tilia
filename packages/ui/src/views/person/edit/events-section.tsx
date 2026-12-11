@@ -21,6 +21,7 @@ import { useMemo, useState } from "react";
 import { DateField } from "../../../components/date-field";
 import {
   EVENT_TYPE_GROUPS,
+  UNION_TYPES,
   hasCauseField,
   hasValueField,
   VALUE_LABELS,
@@ -36,17 +37,6 @@ import { useEventName } from "../record/event-row";
 import { newEvent, suggestedEventTypes } from "./draft";
 import type { EventFields } from "./draft";
 import type { SectionProps } from "./identity-section";
-
-/** Events of a union are edited with the family, not with one partner. */
-export const UNION_TYPES: readonly EventType[] = [
-  "engagement",
-  "marriage_banns",
-  "marriage",
-  "partnership",
-  "separation",
-  "divorce",
-  "annulment",
-];
 
 const ROW_CLASS =
   "grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 md:grid-cols-[minmax(0,10rem)_minmax(0,10rem)_minmax(0,1fr)_4.25rem]";

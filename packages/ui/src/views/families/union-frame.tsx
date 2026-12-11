@@ -99,6 +99,18 @@ export const UnionFacts = ({ story }: { story: FamilyStory }) => {
   );
 };
 
+interface FrameSlot {
+  key: "start" | "end";
+  event: LifeEvent | undefined;
+  /** The kind a new one gets. */
+  kind: EventType;
+  omit: readonly EventType[];
+  add: string;
+}
+
+const isFilled = (slot: FrameSlot): slot is FrameSlot & { event: LifeEvent } =>
+  slot.event !== undefined;
+
 interface UnionFrameProps {
   familyId: string;
   story: FamilyStory;
@@ -118,7 +130,7 @@ export const UnionFrame = ({ familyId, story, edits }: UnionFrameProps) => {
     snapshot.families.get(familyId)?.type ?? "unknown"
   );
   const title = t("detail.frame.title");
-  const slots = [
+  const slots: FrameSlot[] = [
     {
       add: t("detail.frame.addStart"),
       event: story.start,
@@ -134,23 +146,21 @@ export const UnionFrame = ({ familyId, story, edits }: UnionFrameProps) => {
       omit: END_OMITS,
     },
   ];
-  const shown = slots.filter((slot) => slot.event);
+  const shown = slots.filter(isFilled);
   const missing = slots.filter((slot) => !slot.event);
   return (
     <RecordSection title={title}>
       <Timeline>
         {shown.length > 0 ? (
           <TimelineList label={title}>
-            {shown.map((slot) =>
-              slot.event ? (
-                <UnionEventRow
-                  edits={edits}
-                  event={slot.event}
-                  key={slot.key}
-                  omit={slot.omit}
-                />
-              ) : null
-            )}
+            {shown.map((slot) => (
+              <UnionEventRow
+                edits={edits}
+                event={slot.event}
+                key={slot.key}
+                omit={slot.omit}
+              />
+            ))}
           </TimelineList>
         ) : null}
         {missing.length > 0 ? (

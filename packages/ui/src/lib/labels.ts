@@ -5,7 +5,6 @@ import {
   placeLabel,
 } from "@urahn/core";
 import type {
-  EventType,
   FamilyType,
   LifeEvent,
   NameStyle,
@@ -39,28 +38,19 @@ export const whenAndWhere = (
         .join(", ")
     : "";
 
-const CIVIL_UNION_WORDS: ReadonlySet<EventType> = new Set([
-  "marriage",
-  "divorce",
-]);
-
 /**
- * Event title: the type label, or the custom label when set. In a civil
- * union a marriage and a divorce have words of their own (D-113).
+ * Event title: the type label, or the custom label when set. The kind of
+ * the union picks its words where it has some of its own, a civil union
+ * for its marriage and divorce (D-113, i18next context).
  */
 export const eventTitle = (
   event: Pick<LifeEvent, "type" | "customLabel">,
-  translate: (key: string) => string,
+  translate: (key: string, options: { context?: string }) => string,
   familyType?: FamilyType
-): string => {
-  if (event.type === "custom" && event.customLabel) {
-    return event.customLabel;
-  }
-  if (familyType === "civil_union" && CIVIL_UNION_WORDS.has(event.type)) {
-    return translate(`domain:civilUnionEvent.${event.type}`);
-  }
-  return translate(`domain:eventType.${event.type}`);
-};
+): string =>
+  event.type === "custom" && event.customLabel
+    ? event.customLabel
+    : translate(`domain:eventType.${event.type}`, { context: familyType });
 
 /** The type of the family an event belongs to, for its wording. */
 export const familyTypeOfEvent = (

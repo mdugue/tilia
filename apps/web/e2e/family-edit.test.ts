@@ -234,13 +234,17 @@ e2e("a civil union begins and ends in its own words", async (app) => {
     t("domain:familyType.civil_union")
   ).click();
   await expect(
-    byRole(frame(page), "listitem", t("domain:civilUnionEvent.marriage"))
+    byRole(
+      frame(page),
+      "listitem",
+      t("domain:eventType.marriage", { context: "civil_union" })
+    )
   ).toBeVisible();
   await button(frame(page), t("families:detail.frame.addEnd")).click();
   const dissolution = byRole(
     frame(page),
     "listitem",
-    t("domain:civilUnionEvent.divorce")
+    t("domain:eventType.divorce", { context: "civil_union" })
   );
   await textbox(dissolution, t("domain:date.label")).fill("1786");
   await saveRecord(page, FAMILY);
@@ -249,7 +253,9 @@ e2e("a civil union begins and ends in its own words", async (app) => {
   await expect(
     page
       .getByRole("definition")
-      .filter({ hasText: t("domain:civilUnionEvent.divorce") })
+      .filter({
+        hasText: t("domain:eventType.divorce", { context: "civil_union" }),
+      })
   ).toContainText("1786");
 });
 

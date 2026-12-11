@@ -210,14 +210,6 @@ const collectParentLinks = (
   return [...links.values()];
 };
 
-const END_REASONS: Partial<
-  Record<LifeEvent["type"], "divorce" | "annulment" | "separation">
-> = {
-  annulment: "annulment",
-  divorce: "divorce",
-  separation: "separation",
-};
-
 const collectCouples = (snapshot: TreeSnapshot): CoupleInput<string>[] => {
   const couples: CoupleInput<string>[] = [];
   for (const family of snapshot.families.values()) {
@@ -227,15 +219,16 @@ const collectCouples = (snapshot: TreeSnapshot): CoupleInput<string>[] => {
     }
     const start = dateOf(unionStartOf(snapshot, family.id));
     const ending = unionEndOf(snapshot, family.id);
-    const reason = ending ? END_REASONS[ending.type] : undefined;
     const endDate = dateOf(ending);
     couples.push({
       id: family.id,
       partners: [first.personId, second.personId],
       type: COUPLE_TYPES[family.type],
       ...(start ? { start } : {}),
-      ...(reason
-        ? { end: { reason, ...(endDate ? { date: endDate } : {}) } }
+      ...(ending
+        ? {
+            end: { reason: ending.type, ...(endDate ? { date: endDate } : {}) },
+          }
         : {}),
     });
   }

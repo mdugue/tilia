@@ -15,17 +15,22 @@ export const UNION_START_TYPES: readonly EventType[] = [
 ];
 
 /** What ends a union while both live, the legal end before the parting. */
-export const UNION_END_TYPES: readonly EventType[] = [
-  "divorce",
-  "annulment",
-  "separation",
+export const UNION_END_TYPES = ["divorce", "annulment", "separation"] as const;
+export type UnionEndType = (typeof UNION_END_TYPES)[number];
+
+/** The wedding of a union, else what announced it. */
+const WEDDING_TYPES: readonly EventType[] = [
+  "marriage",
+  "marriage_banns",
+  "engagement",
 ];
 
 const EMPTY: readonly never[] = [];
 
 /**
  * The event of a family that stands for one of the kinds: the first kind
- * that occurs, the preferred one among several, else the earliest.
+ * that occurs, the preferred one among several of it, else the earliest
+ * (a family's events come in date order).
  */
 const unionEvent = (
   snapshot: TreeSnapshot,
@@ -39,16 +44,8 @@ const unionEvent = (
     if (rank === -1 || event.isNegated) {
       continue;
     }
-    const earlier =
-      (event.dateSortMin ?? Number.MAX_SAFE_INTEGER) <
-      (best?.dateSortMin ?? Number.MAX_SAFE_INTEGER);
-    const better =
-      rank < bestRank ||
-      (rank === bestRank &&
-        (event.isPrimary === best?.isPrimary
-          ? earlier
-          : event.isPrimary && !best?.isPrimary));
-    if (better) {
+    const preferred = rank === bestRank && event.isPrimary && !best?.isPrimary;
+    if (rank < bestRank || preferred) {
       best = event;
       bestRank = rank;
     }
@@ -62,11 +59,25 @@ export const unionStartOf = (
   familyId: string
 ): LifeEvent | undefined => unionEvent(snapshot, familyId, UNION_START_TYPES);
 
+const isEnd = (
+  event: LifeEvent | undefined
+): event is LifeEvent & { type: UnionEndType } =>
+  event !== undefined && UNION_END_TYPES.some((type) => type === event.type);
+
 /** The event a union ended with while both lived, if one is recorded. */
 export const unionEndOf = (
   snapshot: TreeSnapshot,
   familyId: string
-): LifeEvent | undefined => unionEvent(snapshot, familyId, UNION_END_TYPES);
+): (LifeEvent & { type: UnionEndType }) | undefined => {
+  const event = unionEvent(snapshot, familyId, UNION_END_TYPES);
+  return isEnd(event) ? event : undefined;
+};
+
+/** The wedding of a union: its marriage, else the banns or the engagement. */
+export const marriageOf = (
+  snapshot: TreeSnapshot,
+  familyId: string
+): LifeEvent | undefined => unionEvent(snapshot, familyId, WEDDING_TYPES);
 
 /**
  * The kinds a new start and end of a union get: a married couple marries

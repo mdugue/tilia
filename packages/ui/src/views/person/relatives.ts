@@ -3,6 +3,7 @@ import {
   childrenOf,
   deathOf,
   parentsOf,
+  marriageOf,
   relationIn,
   unionEndOf,
   unionStartOf,
@@ -157,34 +158,6 @@ export interface Union {
   marriage: LifeEvent | undefined;
   children: FamilyChild[];
 }
-
-const MARRIAGE_TYPES: readonly string[] = [
-  "marriage",
-  "marriage_banns",
-  "engagement",
-];
-
-/** The preferred "wedding" fact of a union: marriage, else banns, … */
-export const marriageOf = (
-  snapshot: TreeSnapshot,
-  familyId: string
-): LifeEvent | undefined => {
-  let best: LifeEvent | undefined;
-  for (const event of snapshot.eventsByFamily.get(familyId) ?? []) {
-    const rank = MARRIAGE_TYPES.indexOf(event.type);
-    if (rank === -1) {
-      continue;
-    }
-    const bestRank = best ? MARRIAGE_TYPES.indexOf(best.type) : Infinity;
-    const better =
-      rank < bestRank ||
-      (rank === bestRank && event.isPrimary && !best?.isPrimary);
-    if (better) {
-      best = event;
-    }
-  }
-  return best;
-};
 
 // --- Step relatives ---------------------------------------------------------
 
