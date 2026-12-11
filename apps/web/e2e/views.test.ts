@@ -321,3 +321,38 @@ e2e("find in page reaches persons the register has not drawn", async (app) => {
   await expect(row).toBeInViewport();
   await expect(row).toHaveAttribute("data-found", "");
 });
+
+e2e(
+  "a profile offers searches at other websites, filled from the tree",
+  async (app) => {
+    const page = await openRoute(
+      app,
+      `/person/${app.demo.personId("Maria Elisabeth Kühn")}`,
+      "Maria Elisabeth Kühn"
+    );
+    const searches = region(page, t("persons:research.title"));
+    const gedbas = byRole(searches, "link", "GEDBAS");
+    await expect(gedbas).toHaveAttribute(
+      "href",
+      "https://gedbas.genealogy.net/search/simple?firstname=Maria&lastname=K%C3%BChn&placename=Lindenthal"
+    );
+    await expect(
+      byRole(searches, "link", t("persons:research.sources.compgen"))
+    ).toHaveAttribute(
+      "href",
+      "https://meta.genealogy.net/search?lastname=K%C3%BChn&placename=Lindenthal"
+    );
+
+    await gedbas.hover();
+    await expect(
+      byRole(
+        page,
+        "tooltip",
+        t("common:outbound.opens", {
+          fields: "Nachname, Vorname und Geburtsort",
+          host: "gedbas.genealogy.net",
+        })
+      )
+    ).toBeVisible();
+  }
+);

@@ -53,6 +53,19 @@ export default {
     unplaced_one: "{{count}} event is at a place without coordinates.",
     unplaced_other: "{{count}} events are at places without coordinates.",
   },
+  outbound: {
+    fields: {
+      birthYear: "year of birth",
+      coordinates: "coordinates",
+      given: "given name",
+      govId: "GOV ID",
+      place: "place of birth",
+      placeName: "place name",
+      surname: "surname",
+    },
+    opens: "Opens {{host}} with: {{fields}}",
+    sends: "Sends to {{host}}: {{fields}}",
+  },
   none: "–",
   optional: "optional",
   problems: {

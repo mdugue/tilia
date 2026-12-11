@@ -4,9 +4,9 @@ import { useMemo } from "react";
 
 import { mergeFields } from "../../components/edit-session";
 import type { FieldDraft } from "../../components/edit-session";
-import { ExternalLink } from "../../components/external-link";
 import { coordinatesOf } from "../../components/map/geo";
 import { Morph, MorphLink } from "../../components/morph";
+import { OutboundLink } from "../../components/outbound";
 import {
   RecordCitations,
   RecordMedia,
@@ -31,6 +31,7 @@ import {
 } from "../../components/record-page";
 import { useRowEdits } from "../../components/row-edits";
 import { useLocale, useTranslation } from "../../i18n";
+import { placeResearchLinks } from "../../lib/research-links";
 import { useSnapshot } from "../../state/app";
 import { PlaceEvents } from "./place-events";
 import { CoordinateLookup, usePlaceDraft } from "./place-form";
@@ -123,6 +124,9 @@ const Within = ({ placeId }: { placeId: string }) => {
   );
 };
 
+const COORDINATES = ["coordinates"] as const;
+const GOV_ID = ["govId"] as const;
+
 interface DetailsProps {
   place: Place;
   draft: PlaceDraft;
@@ -142,7 +146,10 @@ const Details = ({ place, draft, saved, patch }: DetailsProps) => {
       ? { lat: lat.value, lng: lng.value }
       : null;
   const govId = draft.govId.trim();
-  if (!editing && !located && govId === "") {
+  const research = placeResearchLinks(place.name, {
+    hasGovId: (place.govId ?? "").trim() !== "",
+  });
+  if (!editing && !located && govId === "" && research.length === 0) {
     return null;
   }
   return (
@@ -194,14 +201,33 @@ const Details = ({ place, draft, saved, patch }: DetailsProps) => {
       ) : (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
           {located ? (
-            <ExternalLink
+            <OutboundLink
+              host="openstreetmap.org"
               href={openStreetMapUrl(located.lat, located.lng)}
-              label={t("links.osm")}
-            />
+              sends={COORDINATES}
+            >
+              {t("links.osm")}
+            </OutboundLink>
           ) : null}
           {place.govId ? (
-            <ExternalLink href={govUrl(place.govId)} label={t("links.gov")} />
+            <OutboundLink
+              host="gov.genealogy.net"
+              href={govUrl(place.govId)}
+              sends={GOV_ID}
+            >
+              {t("links.gov")}
+            </OutboundLink>
           ) : null}
+          {research.map((link) => (
+            <OutboundLink
+              host={link.host}
+              href={link.href}
+              key={link.id}
+              sends={link.sends}
+            >
+              {t(`research.${link.id}`)}
+            </OutboundLink>
+          ))}
         </div>
       )}
     </RecordSection>

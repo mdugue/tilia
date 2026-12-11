@@ -1,0 +1,88 @@
+import { expect, test } from "bun:test";
+
+import { personResearchLinks, placeResearchLinks } from "../research-links";
+
+const KURT = {
+  birthYear: 1903,
+  given: "Kurt",
+  place: "Bielefeld",
+  surname: "Wolf",
+};
+
+const paramsOf = (href: string): Record<string, string> =>
+  Object.fromEntries(new URL(href).searchParams);
+
+test("a person is searched in three places, each filled from the tree", () => {
+  const links = personResearchLinks(KURT);
+  expect(links.map((link) => link.id)).toEqual([
+    "compgen",
+    "gedbas",
+    "familysearch",
+  ]);
+  const [compgen, gedbas, familysearch] = links;
+  expect(paramsOf(compgen?.href ?? "")).toEqual({
+    lastname: "Wolf",
+    placename: "Bielefeld",
+  });
+  expect(paramsOf(gedbas?.href ?? "")).toEqual({
+    firstname: "Kurt",
+    lastname: "Wolf",
+    placename: "Bielefeld",
+  });
+  expect(paramsOf(familysearch?.href ?? "")).toEqual({
+    "q.birthLikeDate.from": "1901",
+    "q.birthLikeDate.to": "1905",
+    "q.birthLikePlace": "Bielefeld",
+    "q.givenName": "Kurt",
+    "q.surname": "Wolf",
+  });
+});
+
+test("every link names exactly what its address carries", () => {
+  const [compgen, gedbas, familysearch] = personResearchLinks(KURT);
+  expect(compgen?.sends).toEqual(["surname", "place"]);
+  expect(gedbas?.sends).toEqual(["surname", "given", "place"]);
+  expect(familysearch?.sends).toEqual([
+    "surname",
+    "given",
+    "birthYear",
+    "place",
+  ]);
+});
+
+test("what the tree does not know stays out of the address and the tooltip", () => {
+  const [, gedbas, familysearch] = personResearchLinks({
+    birthYear: null,
+    given: "",
+    place: "",
+    surname: "Wolf",
+  });
+  expect(paramsOf(gedbas?.href ?? "")).toEqual({ lastname: "Wolf" });
+  expect(gedbas?.sends).toEqual(["surname"]);
+  expect(paramsOf(familysearch?.href ?? "")).toEqual({ "q.surname": "Wolf" });
+});
+
+test("a person without a surname gets no searches", () => {
+  expect(personResearchLinks({ ...KURT, surname: "  " })).toEqual([]);
+});
+
+test("names with umlauts and spaces are encoded", () => {
+  const [compgen] = personResearchLinks({
+    ...KURT,
+    place: "Bad Münstereifel",
+    surname: "Müller-Lüdenscheidt",
+  });
+  expect(paramsOf(compgen?.href ?? "")).toEqual({
+    lastname: "Müller-Lüdenscheidt",
+    placename: "Bad Münstereifel",
+  });
+});
+
+test("a place is searched at Matricula, and at the GOV while it has no GOV id", () => {
+  const without = placeResearchLinks("Lindenau", { hasGovId: false });
+  expect(without.map((link) => link.id)).toEqual(["gov", "matricula"]);
+  expect(paramsOf(without[0]?.href ?? "")).toEqual({ name: "Lindenau" });
+  expect(paramsOf(without[1]?.href ?? "")).toEqual({ place: "Lindenau" });
+  const known = placeResearchLinks("Lindenau", { hasGovId: true });
+  expect(known.map((link) => link.id)).toEqual(["matricula"]);
+});

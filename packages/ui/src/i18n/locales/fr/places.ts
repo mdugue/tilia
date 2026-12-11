@@ -38,7 +38,6 @@ export default {
   },
   geocode: {
     failed: "La recherche a échoué. Êtes-vous en ligne\u00A0?",
-    hint: "Interroge OpenStreetMap (Nominatim) sur le nom du lieu.",
     none: "Aucun lieu trouvé sous ce nom.",
     results: "Résultats",
     search: "Rechercher les coordonnées",
@@ -80,6 +79,10 @@ export default {
   noMatch: {
     description: "Aucun lieu ni nom historique ne correspond à la recherche.",
     title: "Aucun lieu trouvé",
+  },
+  research: {
+    gov: "Chercher dans le GOV",
+    matricula: "Registres paroissiaux sur Matricula",
   },
   search: "Rechercher des lieux",
   sections: {
