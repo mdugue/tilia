@@ -44,4 +44,5 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   98: "Ein Tippen auf eine Person lässt auf Handy und Tablet keine Vorschau mehr aufblitzen",
   99: "Die Suche des Browsers (Strg/Cmd+F) findet in Personen, Familien, Orten, Quellen und Medien jeden Eintrag, auch in großen Stammbäumen, die Kinder einer Familie lassen sich per Ziehen ordnen, und Bilder lassen sich in die Medien einfügen",
   100: "„Weiter, wo du warst“ zeigt nur Profile, die du dir wirklich angesehen hast, und sagt in einem neuen Projekt, was dort einmal stehen wird",
+  106: "Auf dem Profil einer Person sucht „Weitersuchen“ mit einem Klick bei genealogy.net, GEDBAS und FamilySearch, schon ausgefüllt, und ein Ort führt zu seinen Kirchenbüchern bei Matricula. Ein kleiner Globus zeigt, wo etwas an eine Website geht, und sagt beim Zeigen, was",
 };
