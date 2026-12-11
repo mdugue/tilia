@@ -1,12 +1,12 @@
 import { Button } from "@ui-sdk/react/button";
 import { familyChildren, familyPartners, families } from "@urahn/core";
 import type { FamilyChild, FamilyPartner, ParentRelation } from "@urahn/core";
-import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon } from "lucide-react";
-import { useState } from "react";
+import { ArrowUpDownIcon } from "lucide-react";
+import { useMemo, useState } from "react";
 
 import { FamilyLinkDialog } from "../../components/editors/family-link-dialog";
 import {
-  reorderChildren,
+  orderChildren,
   swapPartners,
 } from "../../components/editors/family-plan";
 import type { LinkRequest } from "../../components/editors/family-plan";
@@ -31,11 +31,12 @@ import {
   RecordSection,
   useEditing,
 } from "../../components/record-page";
+import { SortableHandle, SortableList } from "../../components/sortable-list";
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { change } from "../../lib/run";
 import { useSnapshot, useStoredSnapshot } from "../../state/app";
-import { KinList, KinRow } from "../person/record/kin";
+import { kinListClass, KinRow } from "../person/record/kin";
 import { useFamilyTypeOptions } from "./new-family-dialog";
 import type { FamilyStory } from "./story";
 
@@ -260,21 +261,12 @@ const Couple = ({ familyId, story, ask }: CoupleProps) => {
 interface ChildRowProps {
   child: FamilyChild;
   partners: readonly FamilyPartner[];
-  onMove: ((direction: -1 | 1) => void) | null;
-  isFirst: boolean;
-  isLast: boolean;
 }
 
 const relationOf = (child: FamilyChild, slot: Slot): ParentRelation =>
   slot === 1 ? child.relationToPartner1 : child.relationToPartner2;
 
-const ChildRow = ({
-  child,
-  partners,
-  onMove,
-  isFirst,
-  isLast,
-}: ChildRowProps) => {
+const ChildRow = ({ child, partners }: ChildRowProps) => {
   const { t } = useTranslation("families");
   const editing = useEditing();
   const labels = useLabels();
@@ -321,32 +313,12 @@ const ChildRow = ({
       detail={editing || special.length === 0 ? undefined : special.join(", ")}
       morphSlot="family-children"
       personId={child.childId}
+      sortKey={child.id}
       state={state}
     >
-      {editing && onMove ? (
+      {editing ? (
         <>
-          <Button
-            aria-label={t("detail.moveUp", { name })}
-            className="shrink-0"
-            data-variant="ghost"
-            disabled={isFirst}
-            onClick={() => {
-              onMove(-1);
-            }}
-          >
-            <ArrowUpIcon aria-hidden="true" />
-          </Button>
-          <Button
-            aria-label={t("detail.moveDown", { name })}
-            className="shrink-0"
-            data-variant="ghost"
-            disabled={isLast}
-            onClick={() => {
-              onMove(1);
-            }}
-          >
-            <ArrowDownIcon aria-hidden="true" />
-          </Button>
+          <SortableHandle label={t("detail.move", { name })} value={child.id} />
           <RemoveButton
             label={t("detail.removeChild.label", { name })}
             onClick={() => {
@@ -372,11 +344,17 @@ export const FamilyChildren = ({ familyId }: { familyId: string }) => {
   const editing = useEditing();
   const snapshot = useSnapshot();
   const labels = useLabels();
-  const children = snapshot.childrenByFamily.get(familyId) ?? [];
+  const stored = snapshot.childrenByFamily.get(familyId);
+  const children = stored ?? [];
   const partners = snapshot.partnersByFamily.get(familyId) ?? [];
   const gone = useGone("familyChildren", (row) => row.familyId === familyId);
-  const move = (childId: string, direction: -1 | 1) => {
-    const changes = reorderChildren(children, childId, direction);
+  const byId = new Map(children.map((child) => [child.id, child]));
+  const childIds = useMemo(
+    () => (stored ?? []).map((child) => child.id),
+    [stored]
+  );
+  const reorder = (next: readonly string[]) => {
+    const changes = orderChildren(children, next);
     if (changes.length > 0) {
       void change((tx) => {
         for (const step of changes) {
@@ -395,20 +373,8 @@ export const FamilyChildren = ({ familyId }: { familyId: string }) => {
       title={t("detail.children")}
     >
       {isEmpty ? null : (
-        <KinList ordered stacked={editing}>
-          {children.map((child, index) => (
-            <ChildRow
-              child={child}
-              isFirst={index === 0}
-              isLast={index === children.length - 1}
-              key={child.id}
-              onMove={(direction) => {
-                move(child.childId, direction);
-              }}
-              partners={partners}
-            />
-          ))}
-          {gone.map(({ row, restore }) => (
+        <SortableList
+          after={gone.map(({ row, restore }) => (
             <KinRow
               key={row.id}
               morphSlot="family-children"
@@ -423,7 +389,20 @@ export const FamilyChildren = ({ familyId }: { familyId: string }) => {
               />
             </KinRow>
           ))}
-        </KinList>
+          className={kinListClass(editing)}
+          itemLabel={(id) => labels.person(byId.get(id)?.childId ?? "")}
+          onOrderChange={reorder}
+          order={childIds}
+        >
+          {(order) =>
+            order.map((id) => {
+              const child = byId.get(id);
+              return child ? (
+                <ChildRow child={child} key={id} partners={partners} />
+              ) : null;
+            })
+          }
+        </SortableList>
       )}
       {editing ? (
         <Add

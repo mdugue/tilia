@@ -190,7 +190,8 @@ export const EventRowView = ({
         people={row.companions}
         type={event.type}
       />
-      <CollapsiblePanel>
+      {/* Find in page (Cmd/Ctrl+F) reaches notes and sources and unfolds them. */}
+      <CollapsiblePanel hiddenUntilFound>
         <EventDetails row={row} />
       </CollapsiblePanel>
     </Collapsible>

@@ -25,8 +25,9 @@ import { ActionBar } from "./action-bar";
 import type { PageAction } from "./action-bar";
 import { useChangesLine, useEditSession } from "./edit-session";
 import type { FieldDraft } from "./edit-session";
+import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "./empty";
 import { Morph } from "./morph";
-import { EmptyState, Page } from "./page";
+import { Page } from "./page";
 import { TermHint } from "./term-hint";
 import type { Termed } from "./term-hint";
 
@@ -192,7 +193,12 @@ export const RecordMissing = ({ section, icon }: RecordMissingProps) => {
       breadcrumb={<SectionCrumb section={section} />}
       title={t("record.missing")}
     >
-      <EmptyState icon={icon} title={t("record.missing")} />
+      <Empty>
+        <EmptyHeader>
+          <EmptyMedia>{icon}</EmptyMedia>
+          <EmptyTitle>{t("record.missing")}</EmptyTitle>
+        </EmptyHeader>
+      </Empty>
     </Page>
   );
 };

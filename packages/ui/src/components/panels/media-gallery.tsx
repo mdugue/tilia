@@ -1,10 +1,10 @@
 import { targetKey } from "@urahn/core";
 import type { MediaItem, TreeSnapshot } from "@urahn/core";
 import { FileTextIcon, ImagePlusIcon } from "lucide-react";
-import { useState } from "react";
-import type { DragEvent, ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import { useTranslation } from "../../i18n";
+import { FileDrop } from "../file-drop";
 import { Morph, MorphLink } from "../morph";
 import type { Target } from "./target-label";
 
@@ -113,39 +113,33 @@ export const MediaAdd = ({
   id,
 }: MediaAddProps) => {
   const { t } = useTranslation("persons");
-  const [over, setOver] = useState(false);
-  const drop = onDropFiles
-    ? {
-        onDragLeave: () => {
-          setOver(false);
-        },
-        onDragOver: (event: DragEvent<HTMLLIElement>) => {
-          event.preventDefault();
-          event.stopPropagation();
-          setOver(true);
-        },
-        onDrop: (event: DragEvent<HTMLLIElement>) => {
-          event.preventDefault();
-          event.stopPropagation();
-          setOver(false);
-          onDropFiles([...event.dataTransfer.files]);
-        },
-      }
-    : {};
-  return (
-    <li
-      className={`media-add ${alone ? "flex-1" : "shrink-0"}`}
-      data-alone={alone ? "" : undefined}
-      data-dropzone={onDropFiles ? "media" : undefined}
-      data-over={over ? "" : undefined}
-      id={id}
-      {...drop}
-    >
+  const content = (
+    <>
       <button disabled={busy} onClick={onPick} type="button">
         <ImagePlusIcon aria-hidden="true" className="size-4 shrink-0" />
         {t(busy ? "panels.media.importing" : "panels.media.add")}
       </button>
       {alone && onDropFiles ? <span>{t("edit.media.drop")}</span> : null}
+    </>
+  );
+  const alonePart = alone ? "" : undefined;
+  // The zone is the tile itself, inside the item: a list holds only items.
+  return (
+    <li className={alone ? "flex flex-1" : "shrink-0"} id={id}>
+      {onDropFiles ? (
+        <FileDrop
+          className="media-add flex-1"
+          multiple
+          onFiles={onDropFiles}
+          render={<div data-alone={alonePart} />}
+        >
+          {content}
+        </FileDrop>
+      ) : (
+        <div className="media-add flex-1" data-alone={alonePart}>
+          {content}
+        </div>
+      )}
     </li>
   );
 };

@@ -11,6 +11,13 @@ import type { ReactNode } from "react";
 
 import { hashLinkOf } from "../../components/edit-guards";
 import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "../../components/empty";
+import {
   applyFilters,
   EMPTY_VALUE,
   facetOptions,
@@ -22,7 +29,7 @@ import {
   updateRegisterFilter,
 } from "../../components/filters/store";
 import { DrillSource, markDrill, MorphLink } from "../../components/morph";
-import { EmptyState, Page, Section } from "../../components/page";
+import { Page, Section } from "../../components/page";
 import { PersonChip } from "../../components/person-chip";
 import { useLocale, useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
@@ -453,7 +460,7 @@ const ImplexPersons = ({ personIds }: { personIds: readonly string[] }) => {
       </ul>
       {rest > 0 ? (
         <Collapsible onOpenChange={setOpen} open={open}>
-          <CollapsiblePanel>
+          <CollapsiblePanel hiddenUntilFound>
             <ul className={IMPLEX_LIST}>
               {personIds.slice(IMPLEX_SHOWN).map(implexChip)}
             </ul>
@@ -500,11 +507,15 @@ export const NumbersView = () => {
   if (snapshot.persons.size === 0) {
     return (
       <Page title={t("numbers.title")}>
-        <EmptyState
-          description={t("numbers.empty")}
-          icon={<ChartColumnIcon />}
-          title={t("numbers.title")}
-        />
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia>
+              <ChartColumnIcon />
+            </EmptyMedia>
+            <EmptyTitle>{t("numbers.title")}</EmptyTitle>
+            <EmptyDescription>{t("numbers.empty")}</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       </Page>
     );
   }

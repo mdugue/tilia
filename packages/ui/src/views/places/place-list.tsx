@@ -19,10 +19,16 @@ import { openContextMenu } from "../../components/context-menu";
 import { DataTable } from "../../components/data-table/data-table";
 import type { DataTableColumn } from "../../components/data-table/data-table";
 import { SearchField } from "../../components/data-table/toolbar";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "../../components/empty";
 import { FoundText } from "../../components/found-text";
 import { Highlight, SearchHighlight } from "../../components/highlight";
 import { markRegister, Morph, registerMorph } from "../../components/morph";
-import { EmptyState } from "../../components/page";
 import { recordMenuActions } from "../../components/record-actions";
 import { useLocale, useTranslation } from "../../i18n";
 import { foundRows } from "../../lib/search";
@@ -160,6 +166,7 @@ const PlaceTree = ({ nodes, expanded, searching }: PlaceTreeProps) => {
 };
 
 const rowId = (node: PlaceNode): string => node.id;
+const placeName = (node: PlaceNode): string => node.name;
 
 const placeColumns = (t: TFunction<"places">): DataTableColumn<PlaceNode>[] => [
   {
@@ -216,6 +223,7 @@ const PlaceTable = ({ nodes, search }: PlaceTableProps) => {
     <DataTable
       columns={columns}
       countLabel={t("count", { count: rows.length })}
+      findText={placeName}
       defaultSort={{ columnId: "name", direction: "asc" }}
       label={t("tree.label")}
       morphSection="places"
@@ -304,13 +312,19 @@ export const PlaceList = () => {
   }, [mode, result]);
 
   let body = (
-    <EmptyState
-      description={
-        searching ? t("noMatch.description") : t("empty.description")
-      }
-      icon={<MapPinIcon />}
-      title={searching ? t("noMatch.title") : t("empty.title")}
-    />
+    <Empty>
+      <EmptyHeader>
+        <EmptyMedia>
+          <MapPinIcon />
+        </EmptyMedia>
+        <EmptyTitle>
+          {searching ? t("noMatch.title") : t("empty.title")}
+        </EmptyTitle>
+        <EmptyDescription>
+          {searching ? t("noMatch.description") : t("empty.description")}
+        </EmptyDescription>
+      </EmptyHeader>
+    </Empty>
   );
   if (result.roots.length > 0 && mode === "tree") {
     body = (

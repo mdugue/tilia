@@ -9,7 +9,7 @@ Read the root `AGENTS.md` first. Before using a ui-sdk component read its page i
 - **Global dialogs** `src/state/ui.ts`: `openNewPerson()`, `openPalette()`, `openExport()`.
 - **Labels** `src/lib/labels.ts`: `useLabels()` → `person(id)`, `lifespan(id)`, `date(dateValue)`, `event(event)`, `place(placeId)`; never format names/dates by hand. Core selectors (`eventsOfPerson`, `parentsOf`, `childrenOf`, `partnersOf`, `birthOf`, `citationsFor`, …) come from `@urahn/core`.
 - **Async actions** `src/lib/run.ts`: `await run(async () => …, { success })` → error toast instead of unhandled rejection. Confirm destructive actions with `confirm({ title, description, destructive: true })` from `src/lib/confirm.ts`, see "Questions" in the root guide.
-- **Layout** `src/components/page.tsx`: `Page` (title, subtitle, actions, toolbar, `variant="flush"`), `Section`, `EmptyState`. `PersonChip`, `SexDot`, `PersonPicker`, `PlacePicker`, `DateField` (HistoricalDate in/out) in `src/components/`.
+- **Layout** `src/components/page.tsx`: `Page` (title, subtitle, actions, toolbar, `variant="flush"`), `Section`. What has nothing to show says so with `Empty` (`src/components/empty.tsx`, like shadcn: `EmptyHeader`, `EmptyMedia`, `EmptyTitle`, `EmptyDescription`, `EmptyContent`); `size="section"` inside a block of a page that shows more. `PersonChip`, `SexDot`, `PersonPicker`, `PlacePicker`, `DateField` (HistoricalDate in/out) in `src/components/`.
 - **Responsive** `useIsMobile()` (`src/lib/use-media-query.ts`, < 768px): stack panes, no hover-only actions, 44px touch targets, no horizontal page scroll.
 
 ## Rules

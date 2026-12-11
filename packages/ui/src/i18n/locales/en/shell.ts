@@ -77,6 +77,11 @@ export default {
         "{{count}} people without a year of birth are not in the band.",
     },
     continue: "Pick up where you left off",
+    continueEmpty: {
+      title: "No profiles viewed yet",
+      description:
+        "The profiles you view will appear here, so you can get back to them quickly.",
+    },
     figures: {
       shuffle: "Show other figures",
       ancestors: {
