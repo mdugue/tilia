@@ -14,7 +14,7 @@ import {
   HEBREW_NAMES,
 } from "./months";
 import { toRoman } from "./roman";
-import { yearOf, yearSpanOf } from "./sort";
+import { WIDE_DATE_YEARS, yearSpanOf } from "./sort";
 import type {
   Calendar,
   DateLocale,
@@ -427,8 +427,29 @@ const CENTURY_WORDS: Record<
 /** The 1800s are the 19th century, as people count them. */
 const centuryOf = (year: number): number => Math.floor(year / 100) + 1;
 
+const YEARS_PER_CENTURY = 100;
+const SHORT_YEAR_DIGITS = 2;
+
 /**
- * The year of a date for a lifespan or a timeline: "1743", or the century
+ * The years a date leaves open, as people write them: "1884" for one year,
+ * "1883/85" for "between 1883 and 1885", "1899/1901" across a century.
+ */
+export const formatYearSpan = (from: number, to: number): string => {
+  if (from === to) {
+    return String(from);
+  }
+  const sameCentury =
+    from > 0 &&
+    Math.floor(from / YEARS_PER_CENTURY) === Math.floor(to / YEARS_PER_CENTURY);
+  const last = sameCentury
+    ? String(to % YEARS_PER_CENTURY).padStart(SHORT_YEAR_DIGITS, "0")
+    : String(to);
+  return `${from}/${last}`;
+};
+
+/**
+ * The years of a date for a lifespan or a timeline: "1743", "1883/85" for a
+ * date that leaves a few years open, or the century
  * ("19. Jh.") of a date that leaves more than `WIDE_DATE_YEARS` open, so
  * no year is shown that the date does not name. "" without a date.
  */
@@ -440,9 +461,8 @@ export const formatYears = (
   if (span === null) {
     return "";
   }
-  const year = yearOf(date);
-  if (year !== null) {
-    return String(year);
+  if (span.to - span.from <= WIDE_DATE_YEARS) {
+    return formatYearSpan(span.from, span.to);
   }
   if (span.from <= 0) {
     return `${span.from}–${span.to}`;
