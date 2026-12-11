@@ -79,7 +79,7 @@ import { CommandPalette } from "./command-palette";
 import { ExportDialog } from "./export-dialog";
 import { ImportReportDialog } from "./import-report-dialog";
 import { Logo } from "./logo";
-import { NAV_GROUPS, SETTINGS_ITEM } from "./nav";
+import { NAV_GROUPS, SETTINGS_ITEM, useNavItemShown } from "./nav";
 import type { NavItem } from "./nav";
 import {
   openProjects,
@@ -397,6 +397,7 @@ const BetaBadge = () => {
 
 const Sidebar = ({ route }: { route: Route }) => {
   const { t } = useTranslation("shell");
+  const shown = useNavItemShown();
   return (
     <aside
       className="flex h-full min-w-0 flex-col gap-3 p-2"
@@ -416,7 +417,7 @@ const Sidebar = ({ route }: { route: Route }) => {
             <p className="text-muted-foreground px-2 pb-1 text-[0.6875rem] font-medium tracking-wide uppercase opacity-80">
               {t(`nav.${group.key}`)}
             </p>
-            {group.items.map((item) => (
+            {group.items.filter(shown).map((item) => (
               <NavLink item={item} key={item.view} route={route} />
             ))}
           </div>

@@ -49,7 +49,12 @@ export default {
   storage: { section: "Emplacement et sauvegarde" },
   title: "Paramètres",
   preview: {
-    features: {},
+    features: {
+      gestalten: {
+        label: "Créer",
+        hint: "Concevez et imprimez des affiches et des cartes à partir de votre arbre.",
+      },
+    },
     hint: "Essayez ce sur quoi nous travaillons encore. Cela peut changer ou disparaître à nouveau. Ce que vous activez ne vaut que sur cet appareil.",
     section: "Fonctions en avant-première",
   },

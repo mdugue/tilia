@@ -1,8 +1,8 @@
 export default {
-  title: "Pôster",
-  empty: "Ainda não há ninguém para um pôster",
+  title: "Criar",
+  empty: "Ainda não há ninguém na árvore",
   emptyHint:
-    "Assim que houver pessoas na árvore, você pode criar um pôster aqui.",
+    "Assim que houver pessoas na árvore, você pode criar pôsteres e cartões aqui.",
   print: "Imprimir ou salvar como PDF",
   aroundWhom: "Em torno de",
   previewLabel: "Prévia do pôster “{{title}}”",
@@ -222,8 +222,44 @@ export default {
   dock: "Criar o pôster",
   step: {
     label: "Etapa",
-    design: "Criar",
+    design: "Montar",
     print: "Imprimir",
+  },
+  format: {
+    label: "O que criar",
+    poster: "Pôster",
+    card: "Cartão",
+  },
+  card: {
+    christmas: "Feliz Natal",
+    greeting: "Um abraço carinhoso",
+    greetingField: "Saudação",
+    lineField: "Linha abaixo",
+    credit: "“urahn.app” pequeno no verso",
+    fold: {
+      title: "Cartão dobrado",
+      across:
+        "Uma folha A4 é impressa na vertical. Dobrada uma vez ao meio, vira um cartão A5 com a dobra em cima. A parte de dentro fica livre para suas palavras.",
+      upright:
+        "Uma folha A4 é impressa na horizontal. Dobrada uma vez ao meio, vira um cartão A5 com a dobra à esquerda. A parte de dentro fica livre para suas palavras.",
+      paper:
+        "Fica mais bonito em papel mais grosso (de 160 a 250 g/m²), impresso em tamanho real (100%).",
+    },
+    readability: {
+      roomy: "Todos os nomes ficam legíveis.",
+      good: "Todos os nomes ficam legíveis.",
+      partly:
+        "{{percent}}% dos nomes ficam bem legíveis. Com menos gerações, eles ficam maiores.",
+      tooSmall:
+        "Só dá para ler {{percent}}% dos nomes. Com menos gerações ou outro tipo, o cartão fica mais claro.",
+    },
+    files: {
+      pdf: "Cartão em PDF",
+      pdfHint:
+        "A folha A4 com frente e verso, para imprimir em casa ou numa copiadora.",
+      picture: "Frente como imagem",
+      pictureHint: "Em PNG, para enviar por mensagem ou e-mail.",
+    },
   },
   pick: {
     hint: "Clique no pôster para mudá-lo ali mesmo: num nome ou tronco para a cor dele e para seguir dali, na legenda para a cor de um grupo, no título para reescrevê-lo.",

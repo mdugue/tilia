@@ -76,7 +76,7 @@ export const readableShare = (
   return (sizes.length - low) / sizes.length;
 };
 
-const readabilityOf = (share: number, capped: boolean): Readability => {
+export const readabilityOf = (share: number, capped: boolean): Readability => {
   if (share >= GOOD_SHARE) {
     return capped ? "roomy" : "good";
   }

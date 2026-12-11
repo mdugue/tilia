@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 
 import { DEMO_PROJECT_NAME } from "@urahn/core";
 
+import type { App } from "./harness/app";
 import { e2e, expect } from "./harness/e2e";
 import {
   button,
@@ -14,6 +15,22 @@ import {
 import { choose, openRoute, saveFile } from "./harness/steps";
 import { t } from "./harness/text";
 
+/**
+ * Gestalten is a preview feature: switched on in the settings first, as a
+ * user would, then opened at `route`.
+ */
+const openGestalten = async (app: App, route: string) => {
+  const settings = await openRoute(app, "/settings", t("settings:title"));
+  const choice = settings.getByRole("radiogroup", {
+    exact: true,
+    name: t("settings:preview.features.gestalten.label"),
+  });
+  const on = byRole(choice, "radio", t("settings:switch.on"));
+  await on.click();
+  await expect(on).toBeChecked();
+  return await openRoute(app, route, t("poster:title"));
+};
+
 // The poster shows the family in four kinds, each with the parts it can
 // show, on a surface that zooms; its panels are tabs in the side panel
 // beside it, and in the second step it is saved as a file for a print shop.
@@ -21,7 +38,7 @@ e2e(
   "a poster is switched between kinds and parts and saved as SVG",
   { fixture: "lindner-media" },
   async (app) => {
-    const page = await openRoute(app, "/poster", t("poster:title"));
+    const page = await openGestalten(app, "/poster");
     const kinds = page.getByRole("radiogroup", {
       name: t("poster:kind.label"),
     });
@@ -79,7 +96,7 @@ e2e(
   "a poster's name register lists its names with their squares",
   { fixture: "lindner-media" },
   async (app) => {
-    const page = await openRoute(app, "/poster", t("poster:title"));
+    const page = await openGestalten(app, "/poster");
     const steps = page.getByRole("radiogroup", {
       name: t("poster:step.label"),
     });
@@ -102,11 +119,7 @@ e2e(
   "a press on the poster changes a group's colour and the title",
   { fixture: "lindner-media" },
   async (app) => {
-    const page = await openRoute(
-      app,
-      "/poster?kind=fan&part=both",
-      t("poster:title")
-    );
+    const page = await openGestalten(app, "/poster?kind=fan&part=both");
     const title = t("poster:defaultTitle.both", { name: "Sabine Wolf" });
     const poster = page.getByRole("img", {
       name: t("poster:previewLabel", { title }),
@@ -149,11 +162,7 @@ e2e(
   "stems follow the chosen line and mark a person's descendants",
   { fixture: "lindner-media" },
   async (app) => {
-    const page = await openRoute(
-      app,
-      "/poster?kind=stems&part=everyone",
-      t("poster:title")
-    );
+    const page = await openGestalten(app, "/poster?kind=stems&part=everyone");
     const descent = page.getByRole("radiogroup", {
       name: t("poster:descent.label"),
     });
@@ -178,5 +187,54 @@ e2e(
     await expect(
       poster.getByText("Sabine Wolf", { exact: true })
     ).toBeVisible();
+  }
+);
+
+// A card is the other format: a greeting over a small drawing, printed on
+// one A4 sheet that is folded once; its front alone goes out as a picture.
+// While Gestalten is switched off, the sidebar does not offer it.
+e2e(
+  "a card gets a greeting and is saved as a PDF and a picture",
+  { fixture: "lindner-media" },
+  async (app) => {
+    await openRoute(app, "/overview", t("shell:nav.overview"));
+    await expect(
+      app.page.getByRole("link", { exact: true, name: t("shell:nav.poster") })
+    ).toHaveCount(0);
+
+    const page = await openGestalten(app, "/poster?kind=fan&part=ancestors");
+    const formats = page.getByRole("radiogroup", {
+      name: t("poster:format.label"),
+    });
+    const card = byRole(formats, "radio", t("poster:format.card"));
+    await card.click();
+    await expect(card).toBeChecked();
+    await byRole(page, "tab", t("poster:sections.look")).click();
+    await textbox(page, t("poster:card.greetingField")).fill(
+      "Grüße aus Leipzig"
+    );
+    const title = t("poster:defaultTitle.ancestors", { name: "Sabine Wolf" });
+    const front = page.getByRole("img", {
+      name: t("poster:previewLabel", { title }),
+    });
+    await expect(
+      front.getByText("Grüße aus Leipzig", { exact: true })
+    ).toBeVisible();
+
+    const steps = page.getByRole("radiogroup", {
+      name: t("poster:step.label"),
+    });
+    await byRole(steps, "radio", t("poster:step.print")).click();
+    await expect(page.getByText(t("poster:card.fold.paper"))).toBeVisible();
+    const pdf = await readFile(
+      await saveFile(byRoleStarting(page, "button", t("poster:card.files.pdf")))
+    );
+    expect(pdf.subarray(0, 4).toString()).toBe("%PDF");
+    const png = await readFile(
+      await saveFile(
+        byRoleStarting(page, "button", t("poster:card.files.picture"))
+      )
+    );
+    expect(png.subarray(1, 4).toString()).toBe("PNG");
   }
 );

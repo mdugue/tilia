@@ -1,8 +1,8 @@
 export default {
-  title: "Affiche",
-  empty: "Personne pour une affiche pour l'instant",
+  title: "Créer",
+  empty: "Personne dans l’arbre pour l’instant",
   emptyHint:
-    "Dès que l'arbre contient des personnes, vous pouvez concevoir une affiche ici.",
+    "Dès que l’arbre contient des personnes, vous pouvez concevoir ici des affiches et des cartes.",
   print: "Imprimer ou enregistrer en PDF",
   aroundWhom: "Autour de",
   previewLabel: "Aperçu de l'affiche « {{title}} »",
@@ -224,6 +224,42 @@ export default {
     label: "Étape",
     design: "Concevoir",
     print: "Imprimer",
+  },
+  format: {
+    label: "Que créer",
+    poster: "Affiche",
+    card: "Carte",
+  },
+  card: {
+    christmas: "Joyeux Noël",
+    greeting: "Bien chaleureusement",
+    greetingField: "Message",
+    lineField: "Ligne en dessous",
+    credit: "« urahn.app » en petit au dos",
+    fold: {
+      title: "Carte pliée",
+      across:
+        "Une feuille A4 s’imprime en portrait. Pliée une fois au milieu, elle devient une carte A5 avec le pli en haut. L’intérieur reste libre pour vos mots.",
+      upright:
+        "Une feuille A4 s’imprime en paysage. Pliée une fois au milieu, elle devient une carte A5 avec le pli à gauche. L’intérieur reste libre pour vos mots.",
+      paper:
+        "Elle est plus belle sur un papier épais (160 à 250 g/m²), imprimée à taille réelle (100 %).",
+    },
+    readability: {
+      roomy: "Tous les noms se lisent bien.",
+      good: "Tous les noms se lisent bien.",
+      partly:
+        "{{percent}} % des noms se lisent bien. Avec moins de générations, ils deviennent plus grands.",
+      tooSmall:
+        "Seuls {{percent}} % des noms sont lisibles. Avec moins de générations ou un autre type, la carte gagne en clarté.",
+    },
+    files: {
+      pdf: "Carte en PDF",
+      pdfHint:
+        "La feuille A4 avec le recto et le verso, à imprimer chez vous ou dans une boutique de reprographie.",
+      picture: "Recto en image",
+      pictureHint: "En PNG, à envoyer par message ou par e-mail.",
+    },
   },
   pick: {
     hint: "Cliquez sur l’affiche pour la modifier sur place : sur un nom ou une souche pour sa couleur et la suite, sur la légende pour la couleur d’un groupe, sur le titre pour le réécrire.",

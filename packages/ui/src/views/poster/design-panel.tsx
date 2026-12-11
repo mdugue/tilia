@@ -7,7 +7,9 @@ import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
 import {
   ChartGanttIcon,
+  FrameIcon,
   InfoIcon,
+  MailIcon,
   NetworkIcon,
   PaletteIcon,
   RainbowIcon,
@@ -20,13 +22,14 @@ import { OptionSelect, TextField } from "../../components/editors/form-parts";
 import { RootPersonButton } from "../../components/person-picker/root-button";
 import { useLocale, useTranslation } from "../../i18n";
 import { FONT_NAMES, THEME_NAMES } from "./art";
+import { useSeasonGreeting } from "./card";
 import { ColoursSection } from "./colour-choice";
 import type { GroupHues } from "./colour-choice";
 import { StemsGuide } from "./guide";
 import { POSTER_KINDS, POSTER_PARTS } from "./layout";
 import type { PosterKind, PosterLayout, PosterPart } from "./layout";
-import { GENERATIONS } from "./look";
-import type { PosterLook } from "./look";
+import { FORMATS, GENERATIONS } from "./look";
+import type { Format, PosterLook } from "./look";
 import { POSTER_MARGIN, TITLE_BAND } from "./paper";
 import { centimetres } from "./print-step";
 import { DESCENTS } from "./rings";
@@ -42,6 +45,46 @@ const KIND_ICONS: Record<PosterKind, LucideIcon> = {
   stems: SunIcon,
   timeline: ChartGanttIcon,
   tree: NetworkIcon,
+};
+
+const FORMAT_ICONS: Record<Format, LucideIcon> = {
+  card: MailIcon,
+  poster: FrameIcon,
+};
+
+/** What is made: a poster, or a card. */
+const FormatChoice = ({
+  format,
+  onChange,
+}: {
+  format: Format;
+  onChange: (format: Format) => void;
+}) => {
+  const { t } = useTranslation("poster");
+  return (
+    <SegmentedControl
+      aria-label={t("format.label")}
+      className="w-full"
+      onValueChange={(next: unknown) => {
+        const found = FORMATS.find((value) => value === next);
+        if (found) {
+          onChange(found);
+        }
+      }}
+      value={format}
+    >
+      <SegmentedControlIndicator />
+      {FORMATS.map((value) => {
+        const Icon = FORMAT_ICONS[value];
+        return (
+          <SegmentedControlItem className="flex-1" key={value} value={value}>
+            <Icon aria-hidden="true" />
+            {t(`format.${value}`)}
+          </SegmentedControlItem>
+        );
+      })}
+    </SegmentedControl>
+  );
 };
 
 /** The four kinds of poster, each with its icon above its name. */
@@ -166,14 +209,19 @@ const PartChoice = ({
   );
 };
 
-/** Title, background, font, how many generations, and the credit line. */
+/**
+ * Title (on a card the greeting and the line under it), background, font,
+ * how many generations, and the credit line.
+ */
 const LookPanel = ({
+  card,
   deep,
   look,
   onChange,
   onTitle,
   title,
 }: {
+  card: boolean;
   deep: boolean;
   look: PosterLook;
   onChange: (change: Partial<PosterLook>) => void;
@@ -181,9 +229,24 @@ const LookPanel = ({
   title: string;
 }) => {
   const { t } = useTranslation("poster");
+  const season = useSeasonGreeting();
   return (
     <>
-      <TextField label={t("titleField")} onChange={onTitle} value={title} />
+      {card ? (
+        <TextField
+          label={t("card.greetingField")}
+          onChange={(greeting) => {
+            onChange({ greeting });
+          }}
+          placeholder={season}
+          value={look.greeting}
+        />
+      ) : null}
+      <TextField
+        label={card ? t("card.lineField") : t("titleField")}
+        onChange={onTitle}
+        value={title}
+      />
       <div className="grid grid-cols-2 gap-2">
         <OptionSelect
           label={t("theme.label")}
@@ -230,7 +293,7 @@ const LookPanel = ({
         >
           <SwitchThumb />
         </Switch>
-        {t("credit")}
+        {card ? t("card.credit") : t("credit")}
       </label>
     </>
   );
@@ -287,6 +350,7 @@ const AboutPanel = ({
 };
 
 export interface DesignProps {
+  format: Format;
   kind: PosterKind;
   part: PosterPart;
   rootId: string;
@@ -297,6 +361,7 @@ export interface DesignProps {
   onTitle: (title: string) => void;
   onLook: (change: Partial<PosterLook>) => void;
   onShow: (next: {
+    format?: Format;
     id?: string;
     kind?: PosterKind;
     part?: PosterPart;
@@ -311,6 +376,7 @@ export interface DesignProps {
  * part first, then colours, design and what the poster shows as tabs.
  */
 export const DesignPanel = ({
+  format,
   kind,
   part,
   rootId,
@@ -329,6 +395,12 @@ export const DesignPanel = ({
   return (
     <>
       <section className="flex flex-col gap-2">
+        <FormatChoice
+          format={format}
+          onChange={(next) => {
+            onShow({ format: next });
+          }}
+        />
         <KindChoice
           kind={kind}
           onChange={(next) => {
@@ -396,6 +468,7 @@ export const DesignPanel = ({
         </TabsPanel>
         <TabsPanel className="flex flex-col gap-3" value="look">
           <LookPanel
+            card={format === "card"}
             deep={deep}
             look={look}
             onChange={onLook}

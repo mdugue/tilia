@@ -1,7 +1,8 @@
 export default {
-  title: "Poster",
-  empty: "No one for a poster yet",
-  emptyHint: "Once there are people in the tree, you can design a poster here.",
+  title: "Create",
+  empty: "No one in the tree yet",
+  emptyHint:
+    "Once there are people in the tree, you can design posters and cards here.",
   print: "Print or save as PDF",
   aroundWhom: "Around",
   previewLabel: "Preview of the poster “{{title}}”",
@@ -224,6 +225,42 @@ export default {
     label: "Step",
     design: "Design",
     print: "Print",
+  },
+  format: {
+    label: "What to make",
+    poster: "Poster",
+    card: "Card",
+  },
+  card: {
+    christmas: "Merry Christmas",
+    greeting: "Warm wishes",
+    greetingField: "Greeting",
+    lineField: "Line below",
+    credit: "“urahn.app” small on the back",
+    fold: {
+      title: "Folded card",
+      across:
+        "This prints one A4 sheet in portrait. Folded once in the middle, it makes an A5 card with the fold at the top. The inside stays blank for your own words.",
+      upright:
+        "This prints one A4 sheet in landscape. Folded once in the middle, it makes an A5 card with the fold on the left. The inside stays blank for your own words.",
+      paper:
+        "It looks best on heavier paper (160 to 250 g/m²), printed at actual size (100%).",
+    },
+    readability: {
+      roomy: "Every name is easy to read.",
+      good: "Every name is easy to read.",
+      partly:
+        "{{percent}}% of the names are easy to read. Fewer generations make them larger.",
+      tooSmall:
+        "Only {{percent}}% of the names can be read. Fewer generations or another kind make the card clearer.",
+    },
+    files: {
+      pdf: "Card as PDF",
+      pdfHint:
+        "The A4 sheet with front and back, to print at home or at a copy shop.",
+      picture: "Front as a picture",
+      pictureHint: "As a PNG, to send in a message or by email.",
+    },
   },
   pick: {
     hint: "Click the poster to change it in place: a name or stem for its colour and where to go from there, the legend for the colour of a group, the title to rewrite it.",

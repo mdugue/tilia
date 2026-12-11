@@ -48,7 +48,12 @@ export default {
   storage: { section: "Storage and backup" },
   title: "Settings",
   preview: {
-    features: {},
+    features: {
+      gestalten: {
+        label: "Create",
+        hint: "Design and print posters and cards from your tree.",
+      },
+    },
     hint: "Try out what we are still working on. It may change or disappear again. What you switch on applies to this device only.",
     section: "Preview features",
   },

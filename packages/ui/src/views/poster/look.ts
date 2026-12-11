@@ -29,6 +29,8 @@ export interface PosterLook {
   grid: boolean;
   /** The address of Urahn, small in a corner of the sheet. */
   credit: boolean;
+  /** A card's greeting; empty for the one of the season. */
+  greeting: string;
   /** Colours chosen for groups, by the group's name in the legend. */
   own: Readonly<Record<string, string>>;
 }
@@ -40,6 +42,7 @@ const DEFAULT_LOOK: PosterLook = {
   descent: "father",
   font: "classic",
   generations: 4,
+  greeting: "",
   grid: false,
   own: {},
   palette: "earth",
@@ -72,6 +75,9 @@ const ownHues = (value: unknown): Record<string, string> => {
   return own;
 };
 
+const textOf = (value: unknown): string =>
+  typeof value === "string" ? value : "";
+
 const read = (): PosterLook => {
   try {
     const raw: unknown = JSON.parse(storage.get() ?? "{}");
@@ -92,6 +98,7 @@ const read = (): PosterLook => {
         GENERATIONS,
         DEFAULT_LOOK.generations
       ),
+      greeting: textOf(field("greeting")),
       grid: field("grid") === true,
       own: ownHues(field("own")),
       palette: oneOf(field("palette"), POSTER_PALETTES, DEFAULT_LOOK.palette),
@@ -118,8 +125,13 @@ export const usePosterLook = (): [
   return [look, change];
 };
 
+/** What can be made: a poster, or a card folded from an A4 sheet. */
+export const FORMATS = ["poster", "card"] as const;
+export type Format = (typeof FORMATS)[number];
+
 /** What the address asks the poster to show, as far as it can be shown. */
 export const usePosterRoute = (): {
+  format: Format;
   kind: PosterKind;
   part: PosterPart;
   step: PosterStep | undefined;
@@ -130,6 +142,7 @@ export const usePosterRoute = (): {
   const kind = oneOf(poster?.kind, POSTER_KINDS, "tree");
   const parts = POSTER_PARTS[kind];
   return {
+    format: oneOf(poster?.format, FORMATS, "poster"),
     kind,
     part: oneOf(poster?.part, parts, parts[0] ?? "ancestors"),
     // Only the stems mark someone's ancestors without being about them.

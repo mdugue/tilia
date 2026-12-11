@@ -382,14 +382,14 @@ const DrawingParts = ({
     </>
   );
 };
-const Drawing = memo(DrawingParts);
+export const Drawing = memo(DrawingParts);
 
 const TITLE_SIZE = 11;
 /** Below this a title breaks into two lines rather than shrink further. */
 const TITLE_SMALLEST_LINE = 7;
 /** Width of an average letter of the title, in font heights. */
 const TITLE_LETTER = 0.55;
-const TITLE_LINE_HEIGHT = 1.15;
+export const TITLE_LINE_HEIGHT = 1.15;
 const SUBTITLE_SIZE = 3.6;
 
 /** Splits a title at the space nearest its middle. */
@@ -414,12 +414,13 @@ const halves = (title: string): string[] => {
  */
 export const titleLines = (
   title: string,
-  width: number
+  width: number,
+  largest = TITLE_SIZE
 ): { lines: string[]; fontSize: number } => {
   const room = width * 0.92;
   const sizeFor = (lines: string[]) =>
     Math.min(
-      TITLE_SIZE,
+      largest,
       room / (TITLE_LETTER * Math.max(1, ...lines.map((line) => line.length)))
     );
   const one = [title];
@@ -480,8 +481,8 @@ const TitleArt = ({
   );
 };
 
-const CREDIT = "urahn.app";
-const CREDIT_FONT = 2.4;
+export const CREDIT = "urahn.app";
+export const CREDIT_FONT = 2.4;
 
 /**
  * Where the poster was made: small in the lower end corner of the sheet,

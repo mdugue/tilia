@@ -49,7 +49,12 @@ export default {
   storage: { section: "Speicherort und Sicherung" },
   title: "Einstellungen",
   preview: {
-    features: {},
+    features: {
+      gestalten: {
+        label: "Gestalten",
+        hint: "Poster und Karten aus deinem Stammbaum gestalten und drucken.",
+      },
+    },
     hint: "Woran wir gerade arbeiten, kannst du hier schon ausprobieren. Es kann sich noch ändern oder wieder verschwinden. Was du einschaltest, gilt nur auf diesem Gerät.",
     section: "Vorschau-Funktionen",
   },

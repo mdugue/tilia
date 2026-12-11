@@ -13,6 +13,7 @@ import { i18n } from "../i18n";
 import { confirm } from "../lib/confirm";
 import { run, storesNow } from "../lib/run";
 import { setHomePerson, useApp } from "../state/app";
+import { previewFeatureOn } from "../state/preview-features";
 import { currentRoute, navigate } from "../state/router";
 import { showInTree } from "../views/tree/root";
 import type { MenuAction } from "./context-menu";
@@ -128,14 +129,18 @@ export const personMenuActions = (personId: string): MenuAction[] => {
         showInTree(personId, "graph");
       },
     },
-    {
-      icon: FrameIcon,
-      id: "poster",
-      label: i18n.t("persons:detail.showAsPoster"),
-      run: () => {
-        navigate({ id: personId, view: "poster" });
-      },
-    },
+    ...(previewFeatureOn("gestalten")
+      ? [
+          {
+            icon: FrameIcon,
+            id: "poster",
+            label: i18n.t("persons:detail.showAsPoster"),
+            run: () => {
+              navigate({ id: personId, view: "poster" });
+            },
+          },
+        ]
+      : []),
     {
       disabled: isHome,
       icon: HouseIcon,

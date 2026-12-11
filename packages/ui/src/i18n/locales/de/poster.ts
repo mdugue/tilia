@@ -1,8 +1,8 @@
 export default {
-  title: "Poster",
-  empty: "Noch niemand für ein Poster",
+  title: "Gestalten",
+  empty: "Noch niemand im Stammbaum",
   emptyHint:
-    "Sobald Personen im Stammbaum stehen, lässt sich hier ein Poster gestalten.",
+    "Sobald Personen im Stammbaum stehen, lassen sich hier Poster und Karten gestalten.",
   print: "Drucken oder als PDF sichern",
   aroundWhom: "Rund um",
   previewLabel: "Vorschau des Posters „{{title}}“",
@@ -220,8 +220,44 @@ export default {
   dock: "Poster gestalten",
   step: {
     label: "Schritt",
-    design: "Gestalten",
+    design: "Entwerfen",
     print: "Drucken",
+  },
+  format: {
+    label: "Was entsteht",
+    poster: "Poster",
+    card: "Karte",
+  },
+  card: {
+    christmas: "Frohe Weihnachten",
+    greeting: "Herzliche Grüße",
+    greetingField: "Gruß",
+    lineField: "Zeile darunter",
+    credit: "„urahn.app“ klein auf der Rückseite",
+    fold: {
+      title: "Klappkarte",
+      across:
+        "Gedruckt wird ein A4-Blatt im Hochformat. Einmal in der Mitte gefaltet, wird daraus eine Karte in A5 mit dem Falz oben. Innen bleibt Platz für deine Zeilen.",
+      upright:
+        "Gedruckt wird ein A4-Blatt im Querformat. Einmal in der Mitte gefaltet, wird daraus eine Karte in A5 mit dem Falz links. Innen bleibt Platz für deine Zeilen.",
+      paper:
+        "Schöner wird sie auf festerem Papier (160 bis 250 g/m²) und in Originalgröße (100 %) gedruckt.",
+    },
+    readability: {
+      roomy: "Alle Namen sind gut lesbar.",
+      good: "Alle Namen sind gut lesbar.",
+      partly:
+        "{{percent}} % der Namen sind gut lesbar. Mit weniger Generationen werden sie größer.",
+      tooSmall:
+        "Nur {{percent}} % der Namen sind lesbar. Mit weniger Generationen oder einer anderen Darstellung wird die Karte klarer.",
+    },
+    files: {
+      pdf: "Karte als PDF",
+      pdfHint:
+        "Das A4-Blatt mit Vorder- und Rückseite, für den Drucker zu Hause oder den Copyshop.",
+      picture: "Vorderseite als Bild",
+      pictureHint: "Als PNG, zum Verschicken per Nachricht oder Mail.",
+    },
   },
   pick: {
     hint: "Ein Klick aufs Poster ändert es an Ort und Stelle: auf einen Namen oder Stamm für seine Farbe und den Weg weiter, auf die Legende für die Farbe einer Gruppe, auf den Titel, um ihn umzuschreiben.",

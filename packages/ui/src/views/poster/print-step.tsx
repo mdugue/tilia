@@ -8,6 +8,7 @@ import {
   PrinterIcon,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { useRef } from "react";
 import type { RefObject } from "react";
 
 import { OptionSelect } from "../../components/editors/form-parts";
@@ -16,8 +17,12 @@ import { useLocale, useTranslation } from "../../i18n";
 import { asLongWork } from "../../lib/long-work";
 import { run } from "../../lib/run";
 import { usePlatform } from "../../state/app";
+import { POSTER_THEMES } from "./art";
+import type { PosterStyle } from "./art";
+import { CardFront, cardSheet } from "./card";
 import { dpiFor, EXPORT_FORMATS, exportPoster } from "./export";
 import type { ExportFormat } from "./export";
+import type { PosterLayout } from "./layout";
 import { READABLE } from "./paper";
 import type { PaperFit, TilePlan } from "./paper";
 import { SectionTitle } from "./section-title";
@@ -180,6 +185,36 @@ const RegisterSection = ({
   );
 };
 
+/** Saves what an SVG on the page draws as a file of the chosen format. */
+const useSaveFile = () => {
+  const { t } = useTranslation("poster");
+  const platform = usePlatform();
+  return async ({
+    svg,
+    ...drawn
+  }: {
+    svg: SVGSVGElement | null;
+    format: ExportFormat;
+    width: number;
+    height: number;
+    title: string;
+    background: string;
+  }): Promise<void> => {
+    if (!svg) {
+      return;
+    }
+    await run(
+      async () => {
+        const file = await asLongWork(
+          async () => await exportPoster({ ...drawn, svg })
+        );
+        await platform.files.saveFile(file);
+      },
+      { success: t("export.done") }
+    );
+  };
+};
+
 /** The poster as a file: PDF, SVG, PNG or JPEG. */
 const FileSection = ({
   svgRef,
@@ -193,29 +228,16 @@ const FileSection = ({
   background: string;
 }) => {
   const { t } = useTranslation("poster");
-  const platform = usePlatform();
+  const saveFile = useSaveFile();
   const save = async (format: ExportFormat) => {
-    const svg = svgRef.current;
-    if (!svg) {
-      return;
-    }
-    await run(
-      async () => {
-        const file = await asLongWork(
-          async () =>
-            await exportPoster({
-              background,
-              format,
-              height: fit.height,
-              svg,
-              title,
-              width: fit.width,
-            })
-        );
-        await platform.files.saveFile(file);
-      },
-      { success: t("export.done") }
-    );
+    await saveFile({
+      background,
+      format,
+      height: fit.height,
+      svg: svgRef.current,
+      title,
+      width: fit.width,
+    });
   };
   return (
     <section className="flex flex-col gap-2">
@@ -331,5 +353,111 @@ export const PrintButton = () => {
       </Button>
       <p className="text-muted-foreground m-0 text-xs">{t("printHint")}</p>
     </div>
+  );
+};
+
+/**
+ * A card's way out: how the sheet is folded, how readable the names are,
+ * the sheet as a PDF and the front alone as a picture to send.
+ */
+export const CardPrintPanel = ({
+  greeting,
+  laid,
+  style,
+  svgRef,
+}: {
+  greeting: string;
+  /** The card once laid out; until then there is nothing to say. */
+  laid: { fit: PaperFit; layout: PosterLayout } | null;
+  style: PosterStyle;
+  /** The whole sheet, as the preview shows it. */
+  svgRef: RefObject<SVGSVGElement | null>;
+}) => {
+  const { t } = useTranslation("poster");
+  const saveFile = useSaveFile();
+  const frontRef = useRef<SVGSVGElement>(null);
+  if (!laid) {
+    return null;
+  }
+  const { fit, layout } = laid;
+  const { background } = POSTER_THEMES[style.theme];
+  const title = greeting;
+  const sheet = cardSheet(fit);
+  const files = [
+    {
+      format: "pdf",
+      hint: t("card.files.pdfHint"),
+      icon: FileTextIcon,
+      label: t("card.files.pdf"),
+      ref: svgRef,
+      size: sheet,
+    },
+    {
+      format: "png",
+      hint: t("card.files.pictureHint"),
+      icon: FileImageIcon,
+      label: t("card.files.picture"),
+      ref: frontRef,
+      size: { height: fit.height, width: fit.width },
+    },
+  ] as const;
+  return (
+    <>
+      <section className="flex flex-col gap-2">
+        <SectionTitle>{t("card.fold.title")}</SectionTitle>
+        <p className="text-muted-foreground m-0 text-xs">
+          {t(fit.landscape ? "card.fold.across" : "card.fold.upright")}
+        </p>
+        <p className="text-muted-foreground m-0 text-xs">
+          {t("card.fold.paper")}
+        </p>
+        <p className="text-muted-foreground m-0 text-xs">
+          {t(`card.readability.${fit.readability}`, {
+            percent: Math.floor(fit.share * PERCENT),
+          })}
+        </p>
+      </section>
+      <section className="flex flex-col gap-2">
+        <SectionTitle>{t("export.label")}</SectionTitle>
+        <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+          {files.map(({ format, hint, icon: Icon, label, ref, size }) => (
+            <li key={label}>
+              <Button
+                className="h-auto w-full items-start justify-start py-1.5 text-start"
+                data-variant="ghost"
+                onClick={() => {
+                  void saveFile({
+                    ...size,
+                    background,
+                    format,
+                    svg: ref.current,
+                    title,
+                  });
+                }}
+              >
+                <Icon aria-hidden="true" className="mt-0.5" />
+                <span className="flex min-w-0 flex-col gap-0.5">
+                  <span className="font-medium">{label}</span>
+                  <span className="text-muted-foreground text-xs leading-snug font-normal whitespace-normal">
+                    {hint}
+                  </span>
+                </span>
+              </Button>
+            </li>
+          ))}
+        </ul>
+      </section>
+      {/* The front alone, out of sight, for the picture to send. */}
+      <div className="hidden">
+        <svg ref={frontRef} viewBox={`0 0 ${fit.width} ${fit.height}`}>
+          <CardFront
+            fit={fit}
+            greeting={greeting}
+            layout={layout}
+            style={style}
+          />
+        </svg>
+      </div>
+    </>
   );
 };

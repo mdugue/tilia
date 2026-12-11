@@ -25,17 +25,32 @@ import type { ReactNode, RefObject } from "react";
 import { createCanvasController } from "../../components/canvas/canvas";
 import type { ScreenPoint } from "../../components/canvas/canvas";
 import { Canvas } from "../../components/canvas/canvas-parts";
-import { ActionLabel, EmptyState, Page } from "../../components/page";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "../../components/empty";
+import { ActionLabel, Page } from "../../components/page";
 import { PrintSheet, printNow } from "../../components/print";
 import { Crumb } from "../../components/record-page";
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { run } from "../../lib/run";
 import { projectName, useApp, useSnapshot } from "../../state/app";
+import { usePreviewFeature } from "../../state/preview-features";
 import { formatRoute, navigate, useRoute } from "../../state/router";
 import type { PosterStep, Route } from "../../state/router";
 import { PosterArt, POSTER_THEMES } from "./art";
 import type { PosterStyle } from "./art";
+import {
+  CardFront,
+  cardFit,
+  cardSheet,
+  CardSheetArt,
+  useSeasonGreeting,
+} from "./card";
 import { useGroupHues } from "./colour-choice";
 import { DesignPanel } from "./design-panel";
 import { layoutPoster, POSTER_PARTS, timelineLegend } from "./layout";
@@ -52,7 +67,7 @@ import {
   releaseLayoutWorker,
 } from "./layout-client";
 import { usePosterLook, usePosterRoute } from "./look";
-import type { PosterLook } from "./look";
+import type { Format, PosterLook } from "./look";
 import {
   fitPapers,
   PAPERS,
@@ -65,7 +80,7 @@ import type { PaperFit, TilePlan } from "./paper";
 import { pickAt } from "./pick";
 import type { Pick } from "./pick";
 import { PickPopover } from "./pick-popover";
-import { PrintButton, PrintPanel } from "./print-step";
+import { CardPrintPanel, PrintButton, PrintPanel } from "./print-step";
 import type { Output } from "./print-step";
 import { useRegister, RegisterDocument } from "./register-page";
 import { PosterTiles, TileGrid } from "./tiles";
@@ -245,20 +260,21 @@ const usePosterLayout = (options: PosterOptions | null): Laying => {
     : { layout: null, progress };
 };
 
-/** The poster on its paper, on a surface that pans and zooms. */
+/** The poster or card on its paper, on a surface that pans and zooms. */
 const Preview = ({
-  layout,
-  style,
-  fit,
-  tiles,
+  art,
+  width,
+  height,
+  title,
   svgRef,
   drawing,
   onPress,
 }: {
-  layout: PosterLayout;
-  style: PosterStyle;
-  fit: PaperFit;
-  tiles: TilePlan | null;
+  /** What is drawn on the sheet, in millimetres. */
+  art: ReactNode;
+  width: number;
+  height: number;
+  title: string;
   svgRef: RefObject<SVGSVGElement | null>;
   /** Names what is drawn: another drawing starts whole again. */
   drawing: string;
@@ -267,12 +283,11 @@ const Preview = ({
 }) => {
   const { t } = useTranslation("poster");
   const controller = useMemo(() => createCanvasController(), []);
-  const { width, height } = fit;
   const bounds = useMemo(
     () => ({ bottom: height, left: 0, right: width, top: 0 }),
     [width, height]
   );
-  const label = t("previewLabel", { title: style.title });
+  const label = t("previewLabel", { title });
   return (
     <Canvas
       bounds={bounds}
@@ -294,18 +309,7 @@ const Preview = ({
         style={{ height, width }}
         viewBox={`0 0 ${width} ${height}`}
       >
-        <PosterArt
-          height={height}
-          layout={layout}
-          scale={fit.scale}
-          style={style}
-          width={width}
-        />
-        {tiles ? (
-          <g data-export="skip">
-            <TileGrid plan={tiles} />
-          </g>
-        ) : null}
+        {art}
       </svg>
     </Canvas>
   );
@@ -317,12 +321,34 @@ const PrintOut = ({
   layout,
   style,
   tiles,
+  greeting,
 }: {
   fit: PaperFit;
   layout: PosterLayout;
   style: PosterStyle;
   tiles: TilePlan | null;
+  /** A card's greeting; a poster has none. */
+  greeting: string | null;
 }) => {
+  if (greeting !== null) {
+    const sheet = cardSheet(fit);
+    return (
+      <PrintSheet page={`${sheet.width}mm ${sheet.height}mm`}>
+        <svg
+          height={`${sheet.height}mm`}
+          viewBox={`0 0 ${sheet.width} ${sheet.height}`}
+          width={`${sheet.width}mm`}
+        >
+          <CardSheetArt
+            fit={fit}
+            greeting={greeting}
+            layout={layout}
+            style={style}
+          />
+        </svg>
+      </PrintSheet>
+    );
+  }
   if (tiles) {
     return (
       <PrintSheet page={`${tiles.sheetWidth}mm ${tiles.sheetHeight}mm`}>
@@ -373,17 +399,29 @@ const onPaper = (layout: PosterLayout, fit: PaperFit): PosterLayout => {
   };
 };
 
+/** Said while the tree has no one to draw. */
+const NoOne = () => {
+  const { t } = useTranslation("poster");
+  return (
+    <Empty>
+      <EmptyHeader>
+        <EmptyMedia>
+          <FrameIcon />
+        </EmptyMedia>
+        <EmptyTitle>{t("empty")}</EmptyTitle>
+        <EmptyDescription>{t("emptyHint")}</EmptyDescription>
+      </EmptyHeader>
+    </Empty>
+  );
+};
+
 /** While a large poster is laid out: how far it has come. */
 const Waiting = ({ progress }: { progress: number | null }) => {
   const { t } = useTranslation("poster");
   if (progress === null) {
     return (
       <div className="grid h-full place-items-center">
-        <EmptyState
-          description={t("emptyHint")}
-          icon={<FrameIcon />}
-          title={t("empty")}
-        />
+        <NoOne />
       </div>
     );
   }
@@ -473,37 +511,48 @@ const RegisterPage = ({
 const usePaper = (
   layout: PosterLayout | null,
   paperId: string,
-  output: Output
+  output: Output,
+  format: Format
 ) => {
+  const card = format === "card";
   const fits = useMemo(
     () =>
-      layout ? fitPapers(layout.width, layout.height, layout.nameSizes) : [],
-    [layout]
+      layout && !card
+        ? fitPapers(layout.width, layout.height, layout.nameSizes)
+        : [],
+    [layout, card]
   );
   const recommended = recommendedPaper(fits);
-  const fit =
+  const chosen =
     fits.find((candidate) => candidate.paper.id === paperId) ?? recommended;
+  const front = useMemo(
+    () => (card && layout ? cardFit(layout) : undefined),
+    [card, layout]
+  );
+  const fit = front ?? chosen;
   const sheet = PAPERS.find((paper) => paper.id === output);
-  const tiles = fit && sheet ? planTiles(fit.width, fit.height, sheet) : null;
+  const tiles =
+    fit && sheet && !card ? planTiles(fit.width, fit.height, sheet) : null;
   const ready = useMemo(
     () =>
       layout && fit && layout.shown > 0
-        ? { fit, layout: onPaper(layout, fit) }
+        ? { fit, layout: card ? layout : onPaper(layout, fit) }
         : null,
-    [layout, fit]
+    [layout, fit, card]
   );
   return { fits, ready, recommended, tiles };
 };
 
 /** The two steps of a poster, as a switch in the header. */
 const StepSwitch = ({
-  step,
+  printing,
   onChange,
 }: {
-  step: "design" | "print";
+  printing: boolean;
   onChange: (step: "design" | "print") => void;
 }) => {
   const { t } = useTranslation("poster");
+  const step = printing ? "print" : "design";
   return (
     <SegmentedControl
       aria-label={t("step.label")}
@@ -547,21 +596,69 @@ const AloneNotice = ({
 const Stage = ({
   laid,
   progress,
+  card,
   ...preview
 }: {
   laid: { fit: PaperFit; layout: PosterLayout } | null;
   progress: number | null;
+  /** A card: its greeting, and whether the whole sheet is shown. */
+  card: { greeting: string; sheet: boolean } | null;
   drawing: string;
   onPress?: (target: Element, at: ScreenPoint) => void;
   style: PosterStyle;
   svgRef: RefObject<SVGSVGElement | null>;
   tiles: TilePlan | null;
-}) =>
-  laid ? (
-    <Preview {...preview} fit={laid.fit} layout={laid.layout} />
-  ) : (
-    <Waiting progress={progress} />
+}) => {
+  if (!laid) {
+    return <Waiting progress={progress} />;
+  }
+  const { fit, layout } = laid;
+  const { style, tiles, ...rest } = preview;
+  const shown = { ...rest, title: style.title };
+  if (card) {
+    const drawn = { fit, greeting: card.greeting, layout, style };
+    if (card.sheet) {
+      return (
+        <Preview
+          {...shown}
+          {...cardSheet(fit)}
+          art={<CardSheetArt {...drawn} />}
+        />
+      );
+    }
+    return (
+      <Preview
+        {...shown}
+        art={<CardFront {...drawn} />}
+        height={fit.height}
+        width={fit.width}
+      />
+    );
+  }
+  return (
+    <Preview
+      {...shown}
+      art={
+        <>
+          <PosterArt
+            height={fit.height}
+            layout={layout}
+            scale={fit.scale}
+            style={style}
+            width={fit.width}
+          />
+          {tiles ? (
+            <g data-export="skip">
+              <TileGrid plan={tiles} />
+            </g>
+          ) : null}
+        </>
+      }
+      height={fit.height}
+      width={fit.width}
+    />
   );
+};
 
 /**
  * The poster beside its panel (below it on a phone): the panel scrolls,
@@ -619,6 +716,7 @@ const useKeyed = <T,>(key: string, initial: T): [T, (value: T) => void] => {
 };
 
 interface Shown {
+  format?: Format;
   kind?: PosterKind;
   part?: PosterPart;
   id?: string;
@@ -670,6 +768,21 @@ const MarkNotice = ({
   );
 };
 
+/** A card's greeting, the season's while none is written; a poster has none. */
+const useGreeting = (format: Format, written: string): string | null => {
+  const season = useSeasonGreeting();
+  if (format !== "card") {
+    return null;
+  }
+  return written || season;
+};
+
+/** How many persons the poster shows, under its title. */
+const useSubtitle = (layout: PosterLayout | null): string => {
+  const { t } = useTranslation("poster");
+  return layout ? t("subtitle", { count: layout.shown }) : "";
+};
+
 /** What the layout is asked for; the same object as long as nothing changed. */
 const usePosterOptions = (
   look: PosterLook,
@@ -697,16 +810,17 @@ const usePosterOptions = (
 };
 
 /**
- * The family as a poster: four kinds (a tree, one fan around a person,
- * every stem as a fan, lives on a time axis), each showing the ancestors,
- * the descendants, both or everyone as far as it can. Two steps: first the
- * poster fills the page and is designed on itself and in a floating bar;
- * then paper, files and printing, with advice from how large the names
- * become, on one sheet or on A4 or A3 sheets with crop marks.
+ * "Gestalten": the family as a poster or a card. Four kinds (a tree, one
+ * fan around a person, every stem as a fan, lives on a time axis), each
+ * showing the ancestors, the descendants, both or everyone as far as it
+ * can. Two steps: first the drawing fills the page and is designed on
+ * itself and in the side panel; then paper, files and printing. A poster
+ * gets advice from how large the names become, on one sheet or on A4 or A3
+ * sheets with crop marks; a card is one A4 sheet folded to A5.
  */
-export const PosterView = () => {
+const PosterPage = () => {
   const { t } = useTranslation("poster");
-  const { kind, part, step, plain } = usePosterRoute();
+  const { format, kind, part, step, plain } = usePosterRoute();
   const [look, changeLook] = usePosterLook();
   const { colouring, descent, generations, theme, font, palette, grid } = look;
   const rootId = useRootId();
@@ -721,6 +835,7 @@ export const PosterView = () => {
   const pickPopover = useMemo(() => createPopoverController<Pick>(), []);
   const { markId, marked, setMarkId } = useMarked(shownAs);
   const svgRef = useRef<SVGSVGElement>(null);
+  const greeting = useGreeting(format, look.greeting);
   const options = usePosterOptions(look, { kind, part, plain, rootId });
   const { layout, progress } = usePosterLayout(options);
   const groups = useGroupHues(
@@ -732,16 +847,18 @@ export const PosterView = () => {
     }
   );
   const defaultTitle = usePosterTitle(kind, part, rootId);
-  const { fits, recommended, ready, tiles } = usePaper(layout, paperId, output);
+  const subtitle = useSubtitle(layout);
+  const { fits, recommended, ready, tiles } = usePaper(
+    layout,
+    paperId,
+    output,
+    format
+  );
 
   if (!rootId) {
     return (
       <Page title={t("title")}>
-        <EmptyState
-          description={t("emptyHint")}
-          icon={<FrameIcon />}
-          title={t("empty")}
-        />
+        <NoOne />
       </Page>
     );
   }
@@ -749,7 +866,9 @@ export const PosterView = () => {
   /** Another kind, part, person or step is another address: Back returns. */
   const routeOf = (next: Shown): Route => {
     const nextKind = next.kind ?? kind;
+    const nextFormat = next.format ?? format;
     return {
+      ...(nextFormat === "card" ? { format: nextFormat } : {}),
       id: next.id ?? rootId,
       kind: nextKind,
       part: partFor(nextKind, next.part ?? part),
@@ -768,7 +887,7 @@ export const PosterView = () => {
     marked,
     grid,
     hues: groups.hues,
-    subtitle: layout ? t("subtitle", { count: layout.shown }) : "",
+    subtitle,
     theme,
     title: ownTitle ?? defaultTitle,
   };
@@ -793,7 +912,8 @@ export const PosterView = () => {
   const printing = step === "print";
   const stage = (
     <Stage
-      drawing={`${kind}:${part}:${rootId}:${generations}:${colouring}:${descent}`}
+      card={greeting === null ? null : { greeting, sheet: printing }}
+      drawing={`${format}:${printing}:${kind}:${part}:${rootId}:${generations}:${colouring}:${descent}`}
       laid={ready}
       onPress={
         printing
@@ -808,29 +928,41 @@ export const PosterView = () => {
       tiles={printing ? tiles : null}
     />
   );
+  const printPanel =
+    greeting === null ? (
+      <PrintPanel
+        background={POSTER_THEMES[theme].background}
+        fit={ready?.fit}
+        fits={fits}
+        grid={grid}
+        onChoosePaper={setPaperId}
+        onGrid={(next) => {
+          changeLook({ grid: next });
+        }}
+        onOpenRegister={() => {
+          changeLook({ grid: true });
+          show({ step: "register" });
+        }}
+        onOutput={setOutput}
+        output={output}
+        recommended={recommended}
+        svgRef={svgRef}
+        tiles={tiles}
+        title={style.title}
+      />
+    ) : (
+      <CardPrintPanel
+        greeting={greeting}
+        laid={ready}
+        style={style}
+        svgRef={svgRef}
+      />
+    );
   const panel = printing ? (
-    <PrintPanel
-      background={POSTER_THEMES[theme].background}
-      fit={ready?.fit}
-      fits={fits}
-      grid={grid}
-      onChoosePaper={setPaperId}
-      onGrid={(next) => {
-        changeLook({ grid: next });
-      }}
-      onOpenRegister={() => {
-        changeLook({ grid: true });
-        show({ step: "register" });
-      }}
-      onOutput={setOutput}
-      output={output}
-      recommended={recommended}
-      svgRef={svgRef}
-      tiles={tiles}
-      title={style.title}
-    />
+    printPanel
   ) : (
     <DesignPanel
+      format={format}
       groups={groups}
       kind={kind}
       layout={ready ? layout : null}
@@ -870,7 +1002,7 @@ export const PosterView = () => {
           onChange={(next) => {
             show({ step: next === "print" ? "print" : undefined });
           }}
-          step={printing ? "print" : "design"}
+          printing={printing}
         />
       }
       stack
@@ -899,6 +1031,7 @@ export const PosterView = () => {
       {ready ? (
         <PrintOut
           fit={ready.fit}
+          greeting={greeting}
           layout={ready.layout}
           style={style}
           tiles={tiles}
@@ -906,4 +1039,18 @@ export const PosterView = () => {
       ) : null}
     </Page>
   );
+};
+
+/**
+ * Gestalten is a preview feature (D-91): while it is switched off, its
+ * address leads to the overview instead.
+ */
+export const PosterView = () => {
+  const on = usePreviewFeature("gestalten");
+  useEffect(() => {
+    if (!on) {
+      navigate({ view: "overview" }, { replace: true });
+    }
+  }, [on]);
+  return on ? <PosterPage /> : null;
 };

@@ -1,8 +1,8 @@
 export default {
-  title: "Póster",
-  empty: "Aún no hay nadie para un póster",
+  title: "Crear",
+  empty: "Aún no hay nadie en el árbol",
   emptyHint:
-    "En cuanto haya personas en el árbol, podrás diseñar aquí un póster.",
+    "En cuanto haya personas en el árbol, podrás diseñar aquí pósteres y tarjetas.",
   print: "Imprimir o guardar como PDF",
   aroundWhom: "En torno a",
   previewLabel: "Vista previa del póster «{{title}}»",
@@ -224,6 +224,42 @@ export default {
     label: "Paso",
     design: "Diseñar",
     print: "Imprimir",
+  },
+  format: {
+    label: "Qué crear",
+    poster: "Póster",
+    card: "Tarjeta",
+  },
+  card: {
+    christmas: "Feliz Navidad",
+    greeting: "Un abrazo",
+    greetingField: "Saludo",
+    lineField: "Línea debajo",
+    credit: "«urahn.app» en pequeño en el reverso",
+    fold: {
+      title: "Tarjeta plegada",
+      across:
+        "Se imprime una hoja A4 en vertical. Doblada una vez por la mitad, se convierte en una tarjeta A5 con el pliegue arriba. El interior queda libre para tus palabras.",
+      upright:
+        "Se imprime una hoja A4 en horizontal. Doblada una vez por la mitad, se convierte en una tarjeta A5 con el pliegue a la izquierda. El interior queda libre para tus palabras.",
+      paper:
+        "Queda más bonita en papel grueso (de 160 a 250 g/m²) e impresa a tamaño real (100 %).",
+    },
+    readability: {
+      roomy: "Todos los nombres se leen bien.",
+      good: "Todos los nombres se leen bien.",
+      partly:
+        "El {{percent}} % de los nombres se lee bien. Con menos generaciones se ven más grandes.",
+      tooSmall:
+        "Solo se puede leer el {{percent}} % de los nombres. Con menos generaciones u otro tipo, la tarjeta queda más clara.",
+    },
+    files: {
+      pdf: "Tarjeta en PDF",
+      pdfHint:
+        "La hoja A4 con anverso y reverso, para imprimir en casa o en una copistería.",
+      picture: "Portada como imagen",
+      pictureHint: "En PNG, para enviarla por mensaje o correo.",
+    },
   },
   pick: {
     hint: "Haz clic en el póster para cambiarlo ahí mismo: en un nombre o un tronco para su color y para seguir desde ahí, en la leyenda para el color de un grupo, en el título para reescribirlo.",
