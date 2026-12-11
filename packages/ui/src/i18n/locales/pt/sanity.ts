@@ -1,5 +1,6 @@
 export default {
   actions: {
+    compare: "Comparar",
     ignore: "Ocultar",
     openFamily: "Ver família",
     openMedia: "Ver mídias",
@@ -27,6 +28,28 @@ export default {
     noPerson: "Sem pessoa",
     person: "Por pessoa",
     severity: "Por importância",
+  },
+  merge: {
+    action: "Mesclar",
+    description:
+      "Os dois registros lado a lado. Se forem a mesma pessoa, mescle-os em um só.",
+    different: "São pessoas diferentes",
+    done: "Mesclado em: {{name}}",
+    keep: "Manter",
+    keepName: "Manter {{name}}",
+    keepQuestion: "Qual registro fica?",
+    parentAndChild:
+      "Os dois estão ligados como pai ou mãe e filho, por isso não podem ser mesclados.",
+    rows: {
+      born: "Nascimento",
+      children: "Filhos",
+      died: "Falecimento",
+      parents: "Pais",
+      partners: "Cônjuges",
+    },
+    summary:
+      "Nomes, eventos, famílias, citações, notas e mídias de {{other}} passam para {{keep}}. Depois disso, resta só um registro.",
+    title: "A mesma pessoa?",
   },
   noMatch: {
     hint: "Nenhum aviso corresponde aos filtros.",

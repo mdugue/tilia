@@ -5,6 +5,7 @@ import {
   EyeIcon,
   EyeOffIcon,
   FileTextIcon,
+  GitCompareArrowsIcon,
   ImagesIcon,
   UsersIcon,
 } from "lucide-react";
@@ -19,6 +20,7 @@ import { useSnapshot } from "../../state/app";
 import { navigate } from "../../state/router";
 import { showMissingMedia } from "../media/filters";
 import type { IssueGroup, ListRow } from "./logic";
+import { openMergeDialog } from "./merge-dialog";
 import { SeverityIcon } from "./severity";
 
 const HEADER_HEIGHT = 44;
@@ -66,8 +68,13 @@ const IssueCard = ({ issue, ignored, onToggleIgnored }: IssueCardProps) => {
   const locale = useLocale();
   const message = formatSanityIssue(issue, snapshot, locale);
   const check = sanityCodeLabel(issue.code, locale);
-  const [primaryId] = issue.personIds;
+  const [primaryId, secondId] = issue.personIds;
   const { familyId } = issue;
+  // A duplicate is about two records alike: neither is the one to show.
+  const pair =
+    issue.code === "duplicate_candidate" && primaryId && secondId
+      ? { first: primaryId, second: secondId }
+      : null;
   return (
     <article
       className={`border-border bg-elevated flex flex-col gap-2 rounded-lg border p-3 ${ignored ? "opacity-60" : ""}`}
@@ -98,7 +105,22 @@ const IssueCard = ({ issue, ignored, onToggleIgnored }: IssueCardProps) => {
         ))}
       </ul>
       <div className="flex flex-wrap gap-2">
-        {primaryId ? (
+        {pair ? (
+          <Button
+            onClick={() => {
+              openMergeDialog({
+                ...pair,
+                ignored,
+                issueId: issue.id,
+                snapshot,
+              });
+            }}
+          >
+            <GitCompareArrowsIcon aria-hidden="true" />
+            {t("actions.compare")}
+          </Button>
+        ) : null}
+        {primaryId && !pair ? (
           <Button
             onClick={() => {
               openPerson(primaryId, `issue:${issue.id}`);

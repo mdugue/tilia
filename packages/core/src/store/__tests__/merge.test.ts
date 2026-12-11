@@ -20,7 +20,7 @@ import {
   linkCitation,
   updatePerson,
 } from "../commands";
-import { mergePersons, personWeight } from "../merge";
+import { canMergePersons, mergePersons, personWeight } from "../merge";
 import { META_KEYS, openTreeStore } from "../store";
 
 const setup = async () => {
@@ -149,6 +149,9 @@ describe("mergePersons", () => {
   test("refuses to merge a parent with their child", async () => {
     const { ids, store } = await setup();
     const snapshot = await store.snapshot();
+    expect(canMergePersons(snapshot, ids.child, ids.anna)).toBe(false);
+    expect(canMergePersons(snapshot, ids.anna, ids.anna)).toBe(false);
+    expect(canMergePersons(snapshot, ids.anna, ids.duplicate)).toBe(true);
     let message = "";
     try {
       await store.write((tx) => {

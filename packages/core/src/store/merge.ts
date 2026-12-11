@@ -207,6 +207,20 @@ const areParentAndChild = (
 ): boolean =>
   isChildOf(snapshot, first, second) || isChildOf(snapshot, second, first);
 
+/**
+ * Whether `mergePersons` takes these two: both exist, they are two, and
+ * neither is a child of the other (one record would become its own parent).
+ */
+export const canMergePersons = (
+  snapshot: TreeSnapshot,
+  first: string,
+  second: string
+): boolean =>
+  first !== second &&
+  snapshot.persons.has(first) &&
+  snapshot.persons.has(second) &&
+  !areParentAndChild(snapshot, first, second);
+
 /** Label of the fact that keeps a second line; the `TYPE` GEDCOM writes. */
 const SECOND_LINEAGE_LABEL = "Lineage";
 

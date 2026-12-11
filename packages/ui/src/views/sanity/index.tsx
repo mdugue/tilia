@@ -28,6 +28,7 @@ import {
   toSanityOptions,
   withoutIgnored,
 } from "./logic";
+import { MergeDialog } from "./merge-dialog";
 import { toggleIssueIgnored, useSanityStore } from "./store";
 import { SanityToolbar } from "./toolbar";
 import { useSanityIssues } from "./use-issues";
@@ -85,14 +86,15 @@ export const SanityView = () => {
     [visible, groupMode, nameOf]
   );
   const ignoredCount = issues.filter((issue) => ignored.has(issue.id)).length;
+  const toggleIgnored = (issueId: string) => {
+    toggleIssueIgnored(projectId, issueId);
+  };
 
   let body = (
     <IssueList
       glideKey={[glideKey, groupMode]}
       ignored={ignored}
-      onToggleIgnored={(issueId) => {
-        toggleIssueIgnored(projectId, issueId);
-      }}
+      onToggleIgnored={toggleIgnored}
       rows={rows}
     />
   );
@@ -164,6 +166,7 @@ export const SanityView = () => {
       variant="flush"
     >
       {body}
+      <MergeDialog onDifferent={toggleIgnored} />
     </Page>
   );
 };

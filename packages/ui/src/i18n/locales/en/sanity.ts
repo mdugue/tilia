@@ -1,5 +1,6 @@
 export default {
   actions: {
+    compare: "Compare",
     ignore: "Hide",
     openFamily: "View family",
     openMedia: "View media",
@@ -27,6 +28,28 @@ export default {
     noPerson: "No person",
     person: "By person",
     severity: "By importance",
+  },
+  merge: {
+    action: "Merge",
+    description:
+      "Both records side by side. If they are the same person, merge them into one.",
+    different: "Different people",
+    done: "Merged: {{name}}",
+    keep: "Keep",
+    keepName: "Keep {{name}}",
+    keepQuestion: "Which record stays?",
+    parentAndChild:
+      "The two are linked as parent and child, so they cannot be merged.",
+    rows: {
+      born: "Birth",
+      children: "Children",
+      died: "Death",
+      parents: "Parents",
+      partners: "Partners",
+    },
+    summary:
+      "Names, events, families, citations, notes and media of {{other}} move to {{keep}}. After that there is only one record.",
+    title: "The same person?",
   },
   noMatch: {
     hint: "No finding matches the filters.",

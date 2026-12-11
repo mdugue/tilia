@@ -1,5 +1,6 @@
 export default {
   actions: {
+    compare: "Vergleichen",
     ignore: "Ausblenden",
     openFamily: "Familie anzeigen",
     openMedia: "Medien anzeigen",
@@ -29,6 +30,28 @@ export default {
     noPerson: "Ohne Person",
     person: "Nach Person",
     severity: "Nach Wichtigkeit",
+  },
+  merge: {
+    action: "Zusammenführen",
+    description:
+      "Beide Einträge nebeneinander. Ist es derselbe Mensch, führe sie zu einem zusammen.",
+    different: "Verschiedene Personen",
+    done: "Zusammengeführt: {{name}}",
+    keep: "Behalten",
+    keepName: "{{name}} behalten",
+    keepQuestion: "Welcher Eintrag bleibt?",
+    parentAndChild:
+      "Die beiden sind als Elternteil und Kind verbunden. Deshalb lassen sie sich nicht zusammenführen.",
+    rows: {
+      born: "Geburt",
+      children: "Kinder",
+      died: "Tod",
+      parents: "Eltern",
+      partners: "Partner",
+    },
+    summary:
+      "Namen, Ereignisse, Familien, Belege, Notizen und Medien von {{other}} kommen zu {{keep}}. Danach gibt es nur noch einen Eintrag.",
+    title: "Dieselbe Person?",
   },
   noMatch: {
     hint: "Kein Hinweis passt zu den Filtern.",
