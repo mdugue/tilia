@@ -3,7 +3,7 @@ import type { SourceType } from "@urahn/core";
 import { GOV_ITEM_PATH, SITES } from "./research-links";
 
 /*
- * A citation made from the address of a page found elsewhere (D-103): a
+ * A citation made from the address of a page found elsewhere (D-104): a
  * hit at GEDBAS, FamilySearch or Matricula is pasted where a source is
  * searched, and becomes a citation of that website as a source, with the
  * entry's number as the place in it and the address kept. Nothing is

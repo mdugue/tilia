@@ -9,6 +9,7 @@ import {
   GROUP_MODES,
   normalizeThresholds,
   toggleIgnored,
+  withKeptLeft,
 } from "./logic";
 import type { CheckPreferences, GroupMode, ThresholdKey } from "./logic";
 
@@ -84,6 +85,16 @@ export const toggleIssueIgnored = (
     ignored: {
       ...state.ignored,
       [projectId]: toggleIgnored(state.ignored[projectId] ?? [], issueId),
+    },
+  }));
+};
+
+/** Leaves the kept details as they are at `total`, or shows them again. */
+export const setKeptLeft = (projectId: string, total: number | null): void => {
+  useSanityStore.setState((state) => ({
+    ignored: {
+      ...state.ignored,
+      [projectId]: withKeptLeft(state.ignored[projectId] ?? [], total),
     },
   }));
 };

@@ -41,7 +41,7 @@ export interface PersonSearch {
 
 /**
  * The websites Urahn searches (D-100) and reads entry addresses of
- * (D-103, `citation-from-link.ts`), by the host their addresses carry.
+ * (D-104, `citation-from-link.ts`), by the host their addresses carry.
  */
 export const SITES = {
   familysearch: "familysearch.org",

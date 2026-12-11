@@ -150,18 +150,21 @@ export const placeNode = (
 
 // --- Notes -----------------------------------------------------------------
 
-const sharedKey = (note: ResearchNote): string =>
+const sharedNoteKey = (note: ResearchNote): string =>
   JSON.stringify([note.gedcomXref, note.body, note.extensions]);
 
-/** Pointer to the shared record of a note, registering it on first use. */
-const sharedNoteXref = (
-  ctx: ExportContext,
+/**
+ * Pointer to the shared record of a note, registering it on first use.
+ * Notes of the project with the same record and content are written once.
+ */
+export const sharedNoteXref = (
+  ctx: Pick<ExportContext, "sharedNotes" | "sharedNoteXrefs">,
   note: ResearchNote
 ): string | undefined => {
   if (!isUsableXref(note.gedcomXref)) {
     return undefined;
   }
-  const key = sharedKey(note);
+  const key = sharedNoteKey(note);
   const known = ctx.sharedNotes.get(key);
   if (known) {
     return known.xref;

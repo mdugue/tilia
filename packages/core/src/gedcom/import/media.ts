@@ -13,6 +13,7 @@ import {
   orNull,
   preserve,
   preserveShell,
+  shellNode,
   warn,
 } from "./context.ts";
 import type {
@@ -127,7 +128,7 @@ const readFile = (
       inner.push(...preserve(ctx, [child]));
     }
   }
-  return inner.length === 0 ? [] : [{ children: inner, tag: "FILE" }];
+  return inner.length === 0 ? [] : [shellNode(file, inner)];
 };
 
 interface ResolvedFile {

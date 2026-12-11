@@ -527,7 +527,7 @@ const sourceOf = (
 };
 
 /**
- * Cites `target` with the entry a pasted address stands for (D-103), in
+ * Cites `target` with the entry a pasted address stands for (D-104), in
  * the source of that website, which is made where the tree has none.
  */
 const citeNewLink = (

@@ -78,7 +78,7 @@ export interface GedcomImportReport {
   splitSurnameIds: string[];
   /** Syntax warnings and mapping warnings. */
   warnings: { line?: number; message: string }[];
-  /** Tag -> number of structures kept only in `extensions`. */
+  /** Tag -> number of structures kept as written but not read (each counted once, with what is under it). */
   preservedTags: Record<string, number>;
   /** `HEAD._HOME` / `_ROOT` if present, else the first INDI. */
   homePersonId: string | null;
@@ -170,9 +170,10 @@ const keepOtherRecords = (
   records: readonly GedcomNode[]
 ): void => {
   for (const record of records) {
-    if (!isMappedElsewhere(ctx, record)) {
-      keepRecord(ctx, record);
+    if (isMappedElsewhere(ctx, record)) {
+      continue;
     }
+    keepRecord(ctx, record);
   }
 };
 
@@ -313,7 +314,9 @@ const buildReport = (
   homePersonId: ctx.homePersonId,
   missingMediaFiles: ctx.missingMedia.size,
   preservedTags: Object.fromEntries(
-    [...ctx.preserved].toSorted(([left], [right]) => left.localeCompare(right))
+    Object.entries(ctx.preserved).toSorted(([left], [right]) =>
+      left.localeCompare(right)
+    )
   ),
   rawVersion: document.rawVersion,
   splitSurnameIds: ctx.splitNameIds,
