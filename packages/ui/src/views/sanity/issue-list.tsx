@@ -75,6 +75,10 @@ const IssueCard = ({ issue, ignored, onToggleIgnored }: IssueCardProps) => {
     issue.code === "duplicate_candidate" && primaryId && secondId
       ? { first: primaryId, second: secondId }
       : null;
+  // A finding between relatives is seen whole on their family's page; each
+  // of them is still a link in the row above.
+  const showProfile =
+    primaryId !== undefined && !pair && !(familyId && secondId);
   return (
     <article
       className={`border-border bg-elevated flex flex-col gap-2 rounded-lg border p-3 ${ignored ? "opacity-60" : ""}`}
@@ -120,7 +124,7 @@ const IssueCard = ({ issue, ignored, onToggleIgnored }: IssueCardProps) => {
             {t("actions.compare")}
           </Button>
         ) : null}
-        {primaryId && !pair ? (
+        {showProfile ? (
           <Button
             onClick={() => {
               openPerson(primaryId, `issue:${issue.id}`);
