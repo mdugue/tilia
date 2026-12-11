@@ -2,6 +2,7 @@ import { createLocalStorage } from "@ui-sdk/core";
 import { useCallback, useDeferredValue, useMemo } from "react";
 import { create } from "zustand";
 
+import { isRecord } from "../../lib/stored";
 import { useHistory } from "../../state/history";
 import { projectKey } from "../../state/storage-keys";
 import { applyFilters, completeFilters, parseFilters } from "./model";
@@ -27,9 +28,6 @@ interface FilterStoreState {
 
 const filtersOf = (projectId: string) =>
   createLocalStorage(projectKey("filters", projectId));
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 /**
  * What goes to storage: the filters. The search text is

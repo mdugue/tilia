@@ -1,6 +1,7 @@
 import { createLocalStorage } from "@ui-sdk/core";
 import { create } from "zustand";
 
+import { storedRecord } from "../../lib/stored";
 import { currentRoute, navigate } from "../../state/router";
 import type { TreeMode } from "../../state/router";
 import { STORAGE_KEYS } from "../../state/storage-keys";
@@ -20,25 +21,11 @@ export interface FanSettings {
 
 const storage = createLocalStorage(STORAGE_KEYS.fan);
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
-/**
- * Accepts whatever is in storage and falls back to the default. Earlier
- * versions kept the settings inside `{ state, version }`.
- */
+/** Accepts whatever is in storage and falls back to the default. */
 export const parseFanSettings = (
   raw: string | null | undefined
 ): FanSettings => {
-  let parsed: unknown = null;
-  try {
-    parsed = JSON.parse(raw ?? "null");
-  } catch {
-    // Unreadable storage: use the default.
-  }
-  const outer = isRecord(parsed) ? parsed : {};
-  const stored = isRecord(outer.state) ? outer.state : outer;
-  const { generations } = stored;
+  const { generations } = storedRecord(raw);
   return {
     generations:
       typeof generations === "number" && Number.isFinite(generations)

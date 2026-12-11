@@ -4,16 +4,13 @@ import { DEFAULT_THRESHOLDS } from "../logic";
 import { parseSanityState } from "../store";
 
 describe("parseSanityState", () => {
-  test("reads what the persist middleware stored", () => {
+  test("reads its state field by field", () => {
     const raw = JSON.stringify({
-      state: {
-        groupMode: "person",
-        ignored: { project: ["a", 1, "b"] },
-        includeDuplicates: false,
-        includeMissingSources: true,
-        thresholds: { ...DEFAULT_THRESHOLDS, maxAge: 999 },
-      },
-      version: 0,
+      groupMode: "person",
+      ignored: { project: ["a", 1, "b"] },
+      includeDuplicates: false,
+      includeMissingSources: true,
+      thresholds: { ...DEFAULT_THRESHOLDS, maxAge: 999 },
     });
     expect(parseSanityState(raw)).toEqual({
       groupMode: "person",

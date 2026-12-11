@@ -3,6 +3,7 @@ import type { Locale } from "@urahn/core";
 import { useMemo } from "react";
 import { create } from "zustand";
 
+import { storedRecord } from "../../../lib/stored";
 import { currentRoute, navigate, useRoute } from "../../../state/router";
 import type { Route, TreeLook } from "../../../state/router";
 import { STORAGE_KEYS } from "../../../state/storage-keys";
@@ -66,15 +67,7 @@ const settingsStorage = createLocalStorage(STORAGE_KEYS.graphSettings);
 export const parseSettings = (
   raw: string | null | undefined
 ): GraphSettings => {
-  let stored: Partial<Record<keyof GraphSettings, unknown>> = {};
-  try {
-    const parsed: unknown = JSON.parse(raw ?? "{}");
-    if (typeof parsed === "object" && parsed !== null) {
-      stored = parsed;
-    }
-  } catch {
-    // Unreadable storage: use the defaults.
-  }
+  const stored = storedRecord(raw);
   return {
     includeCircle: stored.includeCircle === true,
     includePartners: stored.includePartners === true,

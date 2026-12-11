@@ -73,22 +73,66 @@ export const cubicBezier = (
   };
 };
 
-/**
- * A curve token such as `--urahn-ease-move` as a function of time, for
- * motion that is drawn frame by frame; `fallback` where the token is not a
- * `cubic-bezier(…)`.
- */
-export const cssEasing = (
-  style: CSSStyleDeclaration,
-  name: string,
-  fallback: (time: number) => number
-): ((time: number) => number) => {
-  const numbers = BEZIER.exec(cssToken(style, name, ""))
-    ?.groups?.points?.split(",")
-    .map(Number);
+/** A `cubic-bezier(…)` as a function of time, or null for anything else. */
+const curveOf = (value: string): ((time: number) => number) | null => {
+  const numbers = BEZIER.exec(value)?.groups?.points?.split(",").map(Number);
   if (numbers?.length !== 4 || numbers.some(Number.isNaN)) {
-    return fallback;
+    return null;
   }
   const [x1 = 0, y1 = 0, x2 = 1, y2 = 1] = numbers;
   return cubicBezier(x1, y1, x2, y2);
+};
+
+/** The motion tokens of styles.css (D-87, D-94), for motion run in script. */
+export interface MotionTokens {
+  quick: number;
+  fade: number;
+  glide: number;
+  /** `--urahn-ease`, for what answers or appears. */
+  ease: string;
+  /** `--urahn-ease-move`, for what travels or changes size. */
+  easeMove: string;
+  /** `easeMove` as a function of time, for motion drawn frame by frame. */
+  moveAt: (time: number) => number;
+}
+
+/** Their values in styles.css, for where no style sheet is (tests, a server). */
+const FALLBACK: MotionTokens = {
+  ease: "cubic-bezier(0.23, 1, 0.32, 1)",
+  easeMove: "cubic-bezier(0.2, 0, 0, 1)",
+  fade: 160,
+  glide: 240,
+  moveAt: cubicBezier(0.2, 0, 0, 1),
+  quick: 120,
+};
+
+let tokens: MotionTokens | undefined;
+
+/**
+ * The motion tokens, read from the root once: reading a computed style at
+ * the start of a glide, after its first frame was written, would make the
+ * browser lay out the whole page.
+ */
+export const motionTokens = (): MotionTokens => {
+  if (tokens) {
+    return tokens;
+  }
+  if (typeof document === "undefined") {
+    return FALLBACK;
+  }
+  const style = getComputedStyle(document.documentElement);
+  if (!cssToken(style, "--urahn-glide", "")) {
+    // The style sheet is not there yet.
+    return FALLBACK;
+  }
+  const easeMove = cssToken(style, "--urahn-ease-move", FALLBACK.easeMove);
+  tokens = {
+    ease: cssToken(style, "--urahn-ease", FALLBACK.ease),
+    easeMove,
+    fade: cssMs(style, "--urahn-fade") || FALLBACK.fade,
+    glide: cssMs(style, "--urahn-glide") || FALLBACK.glide,
+    moveAt: curveOf(easeMove) ?? FALLBACK.moveAt,
+    quick: cssMs(style, "--urahn-quick") || FALLBACK.quick,
+  };
+  return tokens;
 };

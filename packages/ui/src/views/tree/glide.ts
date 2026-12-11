@@ -1,7 +1,7 @@
 import { useLayoutEffect, useState } from "react";
 
 import { prefersReducedMotion } from "../../components/canvas/canvas";
-import { cssEasing, cssMs } from "../../lib/css-token";
+import { motionTokens } from "../../lib/css-token";
 
 /*
  * How every tree variant gets from one picture to the next: what leaves
@@ -11,22 +11,13 @@ import { cssEasing, cssMs } from "../../lib/css-token";
  * the same for all of them.
  */
 
-/**
- * A length token of styles.css in milliseconds, read where the motion
- * starts; `fallback` where no style sheet is (tests, a server).
- */
-const tokenMs = (name: string, fallback: number): number =>
-  typeof document === "undefined"
-    ? fallback
-    : cssMs(getComputedStyle(document.documentElement), name) || fallback;
-
 /** How long the glide takes: `--urahn-glide`. */
-const glideMs = (): number => tokenMs("--urahn-glide", 240);
+const glideMs = (): number => motionTokens().glide;
 /**
  * What leaves fades for this long before the rest moves: `--urahn-quick`,
  * as long as the fade of `[data-figure="leaving"]` in styles.css.
  */
-const exitMs = (): number => tokenMs("--urahn-quick", 120);
+const exitMs = (): number => motionTokens().quick;
 /** New parts appear over the last part of the move. */
 const ENTER_FROM = 0.45;
 
@@ -34,16 +25,6 @@ const ENTER_FROM = 0.45;
 export const MOTION_LIMIT = 900;
 
 const easeOut = (time: number): number => 1 - (1 - time) ** 3;
-
-/** The curve of the glide: `--urahn-ease-move`, as the canvas moves. */
-const moveEasing = (): ((time: number) => number) =>
-  typeof document === "undefined"
-    ? easeOut
-    : cssEasing(
-        getComputedStyle(document.documentElement),
-        "--urahn-ease-move",
-        easeOut
-      );
 
 /** How far a new part has appeared at `time` (0 to 1) of the glide. */
 const enterOpacity = (
@@ -214,7 +195,7 @@ export const glide = (
   duration = glideMs()
 ): (() => void) => {
   const start = performance.now();
-  const ease = moveEasing();
+  const ease = motionTokens().moveAt;
   let frame = 0;
   const step = (now: number): void => {
     // A frame can carry a time from before the start.

@@ -1,5 +1,6 @@
 import { create } from "zustand";
 
+import { sidebarDrawer } from "../shell/sidebar-layout";
 import { navigate } from "./router";
 
 interface UiState {
@@ -14,7 +15,11 @@ export const useUi = create<UiState>(() => ({
   paletteOpen: false,
 }));
 
+/** Opens the palette; like every app-wide dialog it leaves the phone's sidebar sheet behind. */
 export const openPalette = (open = true): void => {
+  if (open) {
+    sidebarDrawer.close();
+  }
   useUi.setState({ paletteOpen: open });
 };
 

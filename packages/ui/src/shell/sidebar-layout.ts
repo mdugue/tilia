@@ -4,7 +4,6 @@ import { createResizableController } from "@ui-sdk/react/resizable";
 import { prefersReducedMotion } from "../components/canvas/canvas";
 import { cssMs, cssToken } from "../lib/css-token";
 import { MOBILE_QUERY } from "../lib/use-media-query";
-import { useUi } from "../state/ui";
 
 /** The id of the navigation panel inside the project shell's split. */
 export const SIDEBAR_PANEL = "urahn-sidebar";
@@ -17,14 +16,6 @@ export const sidebarLayout = createResizableController();
 
 /** The sheet that carries the sidebar on a phone (`MobileChrome`). */
 export const sidebarDrawer = createDrawerController();
-
-// The palette, opened from the sheet, leaves the sheet behind (the other
-// app-wide dialogs close it in their own `open…()`).
-useUi.subscribe((state, previous) => {
-  if (state.paletteOpen && !previous.paletteOpen) {
-    sidebarDrawer.close();
-  }
-});
 
 /**
  * The changes that hide or show the sidebar at once; a drag or a window

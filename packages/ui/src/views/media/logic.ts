@@ -191,8 +191,10 @@ const DECIMAL = /^\d+(?:[.,]\d+)?$/u;
 const toPercent = (fraction: number): number =>
   Math.round(fraction * PERCENT * PERCENT_PRECISION) / PERCENT_PRECISION;
 
-const clampFraction = (value: number): number =>
-  Math.min(Math.max(value, 0), 1);
+const clamp = (value: number, min: number, max: number): number =>
+  Math.min(Math.max(value, min), max);
+
+const clampFraction = (value: number): number => clamp(value, 0, 1);
 
 /** Stored fractions (0..1) as percentages with one decimal, clamped. */
 export const cropToPercent = (rect: CropRect): Record<RegionField, number> => {
@@ -266,9 +268,6 @@ const parsePercent = (text: string): number | null => {
 /** The smallest side a typed region keeps, in percent. */
 const MIN_PERCENT = 1 / PERCENT_PRECISION;
 
-const clampPercent = (value: number, min: number, max: number): number =>
-  Math.min(Math.max(value, min), max);
-
 /**
  * The region typed in percent, made to fit the picture: a value that is
  * not a number from 0 to 100 keeps what `fallback` holds, and a width or
@@ -279,10 +278,10 @@ export const fitRegion = (draft: RegionDraft, fallback: CropRect): CropRect => {
   const before = cropToPercent(fallback);
   const typed = (field: RegionField): number =>
     parsePercent(draft[field]) ?? before[field];
-  const x = clampPercent(typed("x"), 0, PERCENT - MIN_PERCENT);
-  const y = clampPercent(typed("y"), 0, PERCENT - MIN_PERCENT);
-  const width = clampPercent(typed("width"), MIN_PERCENT, PERCENT - x);
-  const height = clampPercent(typed("height"), MIN_PERCENT, PERCENT - y);
+  const x = clamp(typed("x"), 0, PERCENT - MIN_PERCENT);
+  const y = clamp(typed("y"), 0, PERCENT - MIN_PERCENT);
+  const width = clamp(typed("width"), MIN_PERCENT, PERCENT - x);
+  const height = clamp(typed("height"), MIN_PERCENT, PERCENT - y);
   return {
     height: height / PERCENT,
     width: width / PERCENT,

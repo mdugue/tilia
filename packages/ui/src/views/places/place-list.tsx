@@ -1,11 +1,5 @@
 import { Field, FieldLabel } from "@ui-sdk/react/field";
 import {
-  Popover,
-  PopoverContent,
-  PopoverTitle,
-  PopoverTrigger,
-} from "@ui-sdk/react/popover";
-import {
   SegmentedControl,
   SegmentedControlIndicator,
   SegmentedControlItem,
@@ -19,7 +13,7 @@ import {
 } from "@ui-sdk/react/tree";
 import type { TreeItemData } from "@ui-sdk/react/tree";
 import type { TFunction } from "i18next";
-import { MapPinIcon, SlidersHorizontalIcon } from "lucide-react";
+import { MapPinIcon } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 
 import { openContextMenu } from "../../components/context-menu";
@@ -41,6 +35,7 @@ import { FoundText } from "../../components/found-text";
 import { Highlight, SearchHighlight } from "../../components/highlight";
 import { markRegister, Morph, registerMorph } from "../../components/morph";
 import { recordMenuActions } from "../../components/record-actions";
+import { RegisterOptions } from "../../components/register-options";
 import { useLocale, useTranslation } from "../../i18n";
 import { foundRows } from "../../lib/search";
 import type { SearchResult } from "../../lib/search";
@@ -259,38 +254,34 @@ const PlaceOptions = () => {
   const { t } = useTranslation("places");
   const mode = usePlaceList((state) => state.mode);
   return (
-    <Popover>
-      <PopoverTrigger className="w-auto shrink-0 gap-1.5 px-2.5">
-        <SlidersHorizontalIcon aria-hidden="true" />
-        <span className="max-md:sr-only">{t("common:actions.options")}</span>
-      </PopoverTrigger>
-      <PopoverContent className="w-72">
-        <PopoverTitle>{t("common:actions.options")}</PopoverTitle>
-        <Field>
-          <FieldLabel>{t("mode.label")}</FieldLabel>
-          <SegmentedControl
-            aria-label={t("mode.label")}
-            onValueChange={(next: string | null) => {
-              if (isMode(next)) {
-                usePlaceList.setState({ mode: next });
-              }
-            }}
-            value={mode}
-          >
-            <SegmentedControlIndicator />
-            {MODES.map((option) => (
-              <SegmentedControlItem
-                className="flex-1"
-                key={option}
-                value={option}
-              >
-                {t(`mode.${option}`)}
-              </SegmentedControlItem>
-            ))}
-          </SegmentedControl>
-        </Field>
-      </PopoverContent>
-    </Popover>
+    <RegisterOptions
+      label={t("common:actions.options")}
+      title={t("common:actions.options")}
+    >
+      <Field>
+        <FieldLabel>{t("mode.label")}</FieldLabel>
+        <SegmentedControl
+          aria-label={t("mode.label")}
+          onValueChange={(next: string | null) => {
+            if (isMode(next)) {
+              usePlaceList.setState({ mode: next });
+            }
+          }}
+          value={mode}
+        >
+          <SegmentedControlIndicator />
+          {MODES.map((option) => (
+            <SegmentedControlItem
+              className="flex-1"
+              key={option}
+              value={option}
+            >
+              {t(`mode.${option}`)}
+            </SegmentedControlItem>
+          ))}
+        </SegmentedControl>
+      </Field>
+    </RegisterOptions>
   );
 };
 

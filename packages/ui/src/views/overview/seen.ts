@@ -11,9 +11,6 @@ export interface SeenFigures {
   changed: string[];
 }
 
-/** One record per project and language, under `figuresKey(project, locale)`. */
-const seenOf = (key: string) => createLocalStorage(key);
-
 const isSeen = (value: unknown): value is SeenFigures =>
   typeof value === "object" &&
   value !== null &&
@@ -25,9 +22,10 @@ const isSeen = (value: unknown): value is SeenFigures =>
   value.values !== null &&
   Array.isArray(value.changed);
 
+/** One record per project and language, under `figuresKey(project, locale)`. */
 export const readSeen = (key: string): SeenFigures | null => {
   try {
-    const raw = seenOf(key).get();
+    const raw = createLocalStorage(key).get();
     const parsed: unknown = raw ? JSON.parse(raw) : null;
     return isSeen(parsed) ? parsed : null;
   } catch {
@@ -36,7 +34,7 @@ export const readSeen = (key: string): SeenFigures | null => {
 };
 
 export const writeSeen = (key: string, seen: SeenFigures): void => {
-  seenOf(key).set(JSON.stringify(seen));
+  createLocalStorage(key).set(JSON.stringify(seen));
 };
 
 /**

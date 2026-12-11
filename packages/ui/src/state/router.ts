@@ -241,7 +241,6 @@ export const formatRoute = (route: Route): string => {
  * buttons can be disabled like in Finder or Safari.
  */
 const INDEX_KEY = "urahnIndex";
-const TOP_KEY = SESSION_KEYS.historyTop;
 
 const indexOfState = (state: unknown): number | null => {
   if (typeof state !== "object" || state === null || !(INDEX_KEY in state)) {
@@ -256,7 +255,7 @@ let position = indexOfState(globalThis.history?.state) ?? 0;
 let shownPosition = position;
 let top = Math.max(
   position,
-  Number(globalThis.sessionStorage?.getItem(TOP_KEY) ?? 0) || 0
+  Number(globalThis.sessionStorage?.getItem(SESSION_KEYS.historyTop) ?? 0) || 0
 );
 const historyListeners = new Set<() => void>();
 /** The hash of each history entry seen in this session, by position. */
@@ -286,7 +285,7 @@ const trackHistory = (): void => {
     top = Math.max(top, position);
   }
   hashAt.set(position, globalThis.location.hash);
-  globalThis.sessionStorage?.setItem(TOP_KEY, String(top));
+  globalThis.sessionStorage?.setItem(SESSION_KEYS.historyTop, String(top));
   for (const listener of historyListeners) {
     listener();
   }

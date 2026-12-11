@@ -1,6 +1,7 @@
 import { createLocalStorage } from "@ui-sdk/core";
 import { create } from "zustand";
 
+import { isRecord, storedRecord } from "../../lib/stored";
 import { STORAGE_KEYS } from "../../state/storage-keys";
 import {
   DEFAULT_PREFERENCES,
@@ -19,9 +20,6 @@ export interface SanityState extends CheckPreferences {
 
 const storage = createLocalStorage(STORAGE_KEYS.sanity);
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
 const ignoredOf = (stored: unknown): Record<string, string[]> => {
   const ignored: Record<string, string[]> = {};
   if (!isRecord(stored)) {
@@ -35,21 +33,11 @@ const ignoredOf = (stored: unknown): Record<string, string[]> => {
   return ignored;
 };
 
-/**
- * Accepts whatever is in storage and falls back field by field. Earlier
- * versions kept the state inside `{ state, version }`.
- */
+/** Accepts whatever is in storage and falls back field by field. */
 export const parseSanityState = (
   raw: string | null | undefined
 ): SanityState => {
-  let parsed: unknown = null;
-  try {
-    parsed = JSON.parse(raw ?? "null");
-  } catch {
-    // Unreadable storage: use the defaults.
-  }
-  const outer = isRecord(parsed) ? parsed : {};
-  const stored = isRecord(outer.state) ? outer.state : outer;
+  const stored = storedRecord(raw);
   const groupMode = GROUP_MODES.find((mode) => mode === stored.groupMode);
   return {
     groupMode: groupMode ?? "severity",

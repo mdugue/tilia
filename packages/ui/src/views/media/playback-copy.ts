@@ -3,26 +3,11 @@ import { createPlaybackCopy } from "@urahn/core";
 import type { MediaServices } from "@urahn/core";
 
 import { i18n } from "../../i18n";
-import { reportError } from "../../lib/error-reports";
 import { startLongWork } from "../../lib/long-work";
-import { knownProblemOf, problemText } from "../../lib/problem";
+import { knownFailure } from "../../lib/run";
 import { refresh } from "../../state/app";
 
 const PERCENT = 100;
-
-/**
- * The words for a cause the app knows; anything else is not shown in its
- * technical text but goes into an error report.
- */
-const problemOf = (error: unknown): string | undefined => {
-  const known = knownProblemOf(error);
-  if (known) {
-    return problemText(known).text;
-  }
-  console.error(error);
-  reportError(error, "action");
-  return undefined;
-};
 
 const percentOf = (fraction: number): number =>
   Math.round(Math.min(Math.max(fraction, 0), 1) * PERCENT);
@@ -64,7 +49,7 @@ export const createPlaybackCopiesInBackground = async (
   } catch (error) {
     longWork.end();
     toast.update(id, {
-      description: problemOf(error),
+      description: knownFailure(error)?.text,
       title: i18n.t("media:playback.failed"),
       type: "error",
     });

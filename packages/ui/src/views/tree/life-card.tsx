@@ -26,7 +26,7 @@ import {
 } from "../../components/morph";
 import { personMedia } from "../../components/panels/media-gallery";
 import { useTranslation } from "../../i18n";
-import { cssMs, cssToken } from "../../lib/css-token";
+import { motionTokens } from "../../lib/css-token";
 import { useLabels } from "../../lib/labels";
 import { useMediaQuery } from "../../lib/use-media-query";
 import { useSnapshot } from "../../state/app";
@@ -374,15 +374,15 @@ const nearestCorner = (
 const settleFrom = (element: HTMLElement, from: DOMRect): void => {
   element.style.removeProperty("translate");
   const to = element.getBoundingClientRect();
-  const root = getComputedStyle(document.documentElement);
+  const { easeMove, glide } = motionTokens();
   element.animate(
     [
       { translate: `${from.left - to.left}px ${from.top - to.top}px` },
       { translate: "0 0" },
     ],
     {
-      duration: cssMs(root, "--urahn-glide"),
-      easing: cssToken(root, "--urahn-ease-move", "ease-out"),
+      duration: glide,
+      easing: easeMove,
     }
   );
 };

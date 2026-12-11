@@ -11,10 +11,8 @@ import type { MediaItem } from "@urahn/core";
 import { useEffect, useRef, useState } from "react";
 
 import { useTranslation } from "../../i18n";
-import { reportError } from "../../lib/error-reports";
 import { startLongWork } from "../../lib/long-work";
-import { knownProblemOf, problemText } from "../../lib/problem";
-import { storesNow } from "../../lib/run";
+import { storesNow, knownFailure } from "../../lib/run";
 import {
   refresh,
   useOpenProject,
@@ -31,17 +29,6 @@ type CopyState =
   | { status: "unavailable" }
   /** `problem` says a cause the app knows; anything else is reported. */
   | { status: "failed"; problem: string | null };
-
-/** The words for a known cause; an unknown one goes into an error report. */
-const problemOf = (error: unknown): string | null => {
-  const known = knownProblemOf(error);
-  if (known) {
-    return problemText(known).text;
-  }
-  console.error(error);
-  reportError(error, "action");
-  return null;
-};
 
 /** Runs `createPlaybackCopy` for one item, with progress and cancel. */
 const usePlaybackCopy = (item: MediaItem) => {
@@ -96,7 +83,10 @@ const usePlaybackCopy = (item: MediaItem) => {
       );
     } catch (error) {
       if (!running.signal.aborted) {
-        setState({ problem: problemOf(error), status: "failed" });
+        setState({
+          problem: knownFailure(error)?.text ?? null,
+          status: "failed",
+        });
       }
     }
     longWork.end();
