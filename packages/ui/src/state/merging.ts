@@ -1,6 +1,15 @@
-import { pairPersons } from "@urahn/core";
+import {
+  baseFor,
+  basesOf,
+  compareWithBase,
+  fileStandOf,
+  pairPersons,
+  recordKey,
+} from "@urahn/core";
 import type {
+  BaseComparison,
   IncomingTree,
+  MergeBase,
   MergeOptions,
   PersonPair,
   PickedFile,
@@ -16,6 +25,7 @@ import {
   mergeFile,
   pickImportFile,
   readToMerge,
+  storedMergeBases,
   useApp,
 } from "./app";
 import { previewFeatureOn } from "./preview-features";
@@ -41,6 +51,13 @@ export interface Merging {
   apart: ReadonlySet<string>;
   /** Whether a source for the file cites what it adds. */
   citeFile: boolean;
+  /**
+   * Persons here, by id, that stay as they are although the base says the
+   * file changed or deleted them (D-107).
+   */
+  keep: ReadonlySet<string>;
+  /** The stands the project keeps, read when the file was (D-107). */
+  bases: readonly MergeBase[];
 }
 
 export const useMerging = create<{ merging: Merging | null }>(() => ({
@@ -56,8 +73,16 @@ const mergeOffered = (file: PickedFile): boolean =>
 /** Reads a file for the page and goes there. */
 const beginMerge = async (file: PickedFile): Promise<void> => {
   const incoming = await readToMerge(file);
+  const bases = await storedMergeBases();
   useMerging.setState({
-    merging: { apart: new Set(), citeFile: true, file, incoming },
+    merging: {
+      apart: new Set(),
+      bases,
+      citeFile: true,
+      file,
+      incoming,
+      keep: new Set(),
+    },
   });
   navigate({ view: "merge" });
 };
@@ -88,6 +113,38 @@ export const setApart = (xref: string, apart: boolean): void => {
   useMerging.setState({ merging: { ...merging, apart: next } });
 };
 
+/** Keeps a person here as they are, or takes the file's change after all. */
+export const setKeep = (personId: string, keep: boolean): void => {
+  const { merging } = useMerging.getState();
+  if (!merging) {
+    return;
+  }
+  const next = new Set(merging.keep);
+  if (keep) {
+    next.add(personId);
+  } else {
+    next.delete(personId);
+  }
+  useMerging.setState({ merging: { ...merging, keep: next } });
+};
+
+/** The base the file and the tree share, and what it says (D-107). */
+export interface SharedBase {
+  base: MergeBase;
+  comparison: BaseComparison;
+}
+
+export const sharedBase = (
+  here: TreeSnapshot,
+  incoming: IncomingTree,
+  bases: readonly MergeBase[] = basesOf(here.meta)
+): SharedBase | null => {
+  const base = baseFor(bases, fileStandOf(incoming.reading.header));
+  return base
+    ? { base, comparison: compareWithBase(here, incoming.snapshot, base) }
+    : null;
+};
+
 export const setCiteFile = (citeFile: boolean): void => {
   const { merging } = useMerging.getState();
   if (merging) {
@@ -95,14 +152,22 @@ export const setCiteFile = (citeFile: boolean): void => {
   }
 };
 
-/** The persons of the file the user said are no one here, by row id. */
+/**
+ * The persons of the file that are no one here, by row id: the ones the
+ * user set apart, and the ones deleted here that the file left as they
+ * were (D-107).
+ */
 const apartIds = (
   incoming: TreeSnapshot,
-  apart: ReadonlySet<string>
+  apart: ReadonlySet<string>,
+  comparison: BaseComparison | null
 ): Set<string> =>
   new Set(
     [...incoming.persons.values()].flatMap((person) =>
-      person.gedcomXref && apart.has(person.gedcomXref) ? [person.id] : []
+      (person.gedcomXref && apart.has(person.gedcomXref)) ||
+      comparison?.stayDeleted.has(recordKey("person", person))
+        ? [person.id]
+        : []
     )
   );
 
@@ -113,8 +178,10 @@ const apartIds = (
 export const pairsLeft = (
   here: TreeSnapshot,
   incoming: TreeSnapshot,
-  apart: ReadonlySet<string>
-): PersonPair[] => pairPersons(here, incoming, apartIds(incoming, apart));
+  apart: ReadonlySet<string>,
+  comparison: BaseComparison | null
+): PersonPair[] =>
+  pairPersons(here, incoming, apartIds(incoming, apart, comparison));
 
 /** Merges the file of the page into the tree, as one step. */
 export const finishMerge = async (
@@ -124,10 +191,15 @@ export const finishMerge = async (
   if (!merging) {
     return;
   }
-  await mergeFile(merging.file, (here, incoming) => ({
-    fileSource: merging.citeFile ? fileSource : null,
-    pairs: pairsLeft(here, incoming.snapshot, merging.apart),
-  }));
+  await mergeFile(merging.file, (here, incoming) => {
+    const comparison = sharedBase(here, incoming)?.comparison ?? null;
+    return {
+      base: comparison,
+      fileSource: merging.citeFile ? fileSource : null,
+      keep: merging.keep,
+      pairs: pairsLeft(here, incoming.snapshot, merging.apart, comparison),
+    };
+  });
   endMerge();
 };
 

@@ -33,9 +33,13 @@ import {
   UnsupportedFileTypeError,
   withoutAdded,
   writeMerge,
+  standForExport,
+  storedBases,
 } from "@urahn/core";
 import type {
   ChangeEntry,
+  FileStand,
+  MergeBase,
   DraftAction,
   DraftDiff,
   GedcomImportReport,
@@ -985,6 +989,10 @@ const storeAtOnce = (what: string): TreeStore => {
 };
 
 /** A family file read to be merged into the open tree; nothing is stored. */
+/** The stands the open project keeps, as stored now (D-107). */
+export const storedMergeBases = async (): Promise<MergeBase[]> =>
+  await storedBases(requireStore());
+
 export const readToMerge = async (file: PickedFile): Promise<IncomingTree> => {
   requireGenealogyFile(file);
   return await readIncoming(null, file.bytes, {
@@ -1224,6 +1232,20 @@ const GEDCOM_VERSION: Record<"gedcom-7.0" | "gedcom-5.5.1", GedcomVersion> = {
   "gedcom-7.0": "7.0",
 };
 
+/**
+ * The stand a family file of the whole tree is (D-107): the project keeps
+ * its fingerprints, so the file that comes back from it is merged three
+ * ways. Not for a file without the living, and not while an edit page is
+ * open, whose changes the file would carry but the project not yet.
+ */
+const standOfExport = async (
+  snapshot: TreeSnapshot,
+  options: ExportOptions
+): Promise<FileStand | undefined> =>
+  options.excludeLiving || isDrafting()
+    ? undefined
+    : await standForExport(requireStore(), snapshot, Date.now());
+
 const buildExport = async (
   kind: ExportKind,
   options: ExportOptions
@@ -1245,15 +1267,21 @@ const buildExport = async (
       name,
     };
   }
+  const stand = await standOfExport(snapshot, options);
   if (kind === "gedzip") {
     return {
-      bytes: await exportGedzip({ files: project.media, options, snapshot }),
+      bytes: await exportGedzip({
+        files: project.media,
+        options: { ...options, stand },
+        snapshot,
+      }),
       mimeType: "application/zip",
       name,
     };
   }
   const { bytes } = exportGedcom(snapshot, {
     ...options,
+    stand,
     version: GEDCOM_VERSION[kind],
   });
   return {

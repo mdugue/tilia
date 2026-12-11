@@ -86,12 +86,14 @@ export default {
     action: "Mesclar",
     added: "Novo no arquivo: {{items}}",
     apart: "Pessoas diferentes",
+    base: "O arquivo veio de uma versão desta árvore de {{date}}. O que desde então mudou só de um lado é adotado, inclusive o que foi excluído.",
     basis: {
       family: "Encontrada pela família",
       identity: "Mesmo identificador",
       reference: "Mesmo número na mesma lista",
       similar: "Mesmo nome, datas que batem",
     },
+    changedInFile: "Alterada só no arquivo",
     choice: {
       description:
         "Você pode transformá-lo em um projeto próprio ou mesclá-lo com a árvore aberta. Ao mesclar, você vê primeiro o que será adicionado.",
@@ -102,12 +104,21 @@ export default {
     citeFile: "Adicionar o arquivo como fonte",
     citeFileHint:
       "Tudo o que o arquivo adiciona é comprovado com uma fonte “{{name}}”. As fontes do arquivo continuam como estão.",
+    deletedInFile_one: "Excluída no arquivo ({{count}})",
+    deletedInFile_other: "Excluídas no arquivo ({{count}})",
+    deletedInFileHint:
+      "Estas pessoas foram excluídas no arquivo e não mudaram aqui desde então. Ao mesclar, elas são removidas, a menos que você as mantenha.",
     done: "“{{name}}” foi mesclado",
+    familiesRemoved_one: "{{count}} família excluída no arquivo será removida.",
+    familiesRemoved_other:
+      "{{count}} famílias excluídas no arquivo serão removidas.",
     fileSource: {
       merged: "Mesclado em {{date}}.",
       program: "Escrito com {{program}}.",
       written: "O arquivo é de {{date}}.",
     },
+    keepHere: "Deixar como está aqui",
+    keepPerson: "Manter",
     known_one: "{{count}} pessoa já está aqui",
     known_other: "{{count}} pessoas já estão aqui",
     knownNothing: "O arquivo não traz nada de novo sobre elas.",
@@ -124,12 +135,17 @@ export default {
       "{{count}} pessoa existe só nesta árvore. Ela continua como está.",
     onlyHere_other:
       "{{count}} pessoas existem só nesta árvore. Elas continuam como estão.",
+    removed: "Sai: {{items}}",
+    removePerson: "Remover mesmo assim",
     same: "É a mesma pessoa, sim",
     sameAs: "está aqui",
     sourcesAdded_one: "{{count}} fonte do arquivo será adicionada.",
     sourcesAdded_other: "{{count}} fontes do arquivo serão adicionadas.",
     sourcesKnown_one: "{{count}} fonte do arquivo já está aqui.",
     sourcesKnown_other: "{{count}} fontes do arquivo já estão aqui.",
+    stayDeleted_one: "{{count}} pessoa excluída aqui não volta.",
+    stayDeleted_other: "{{count}} pessoas excluídas aqui não voltam.",
+    takeChange: "Adotar a mudança",
     title: "Mesclar com {{name}}",
   },
   report: {

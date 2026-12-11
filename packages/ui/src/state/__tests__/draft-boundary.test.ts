@@ -140,6 +140,15 @@ const WAYS: Way[] = [
     what: "fills a project from a file or the demo",
   },
   {
+    allowed: {
+      "state/app.ts":
+        "standOfExport, never while a draft is open; it stores only the stand, as no step",
+    },
+    pattern: /\bstandForExport\(/u,
+    root: UI,
+    what: "keeps the stand of a file written in full",
+  },
+  {
     // The list above names the functions of core that write on their own.
     // One that is added in a new file fails here first, and then gets its
     // own entry above.
@@ -150,6 +159,7 @@ const WAYS: Way[] = [
       "media/playback.ts": "createPlaybackCopy",
       "media/service.ts": "importMedia, supplyMissingMedia",
       "store/surname-prefixes.ts": "setSurnamePrefixSplit",
+      "tree-merge/remember.ts": "standForExport, rememberStand",
     },
     pattern: /\bstore\s*\.write\(/u,
     root: CORE,

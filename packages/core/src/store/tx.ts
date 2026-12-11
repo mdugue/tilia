@@ -37,6 +37,12 @@ export interface WriteOptions {
   log?: boolean;
   /** Refresh search documents of touched records. Default true. */
   reindex?: boolean;
+  /**
+   * Count the write as a step of the change history, which says what a
+   * backup lacks (`changeSteps`). Off only for what the project notes for
+   * itself, such as the stand of an export (D-107). Default true.
+   */
+  step?: boolean;
 }
 
 /** How a write to a table maps to the search documents it affects. */
@@ -197,6 +203,7 @@ export class SqlTx implements Tx {
     this.options = {
       log: options.log ?? true,
       reindex: options.reindex ?? true,
+      step: options.step ?? true,
     };
   }
 

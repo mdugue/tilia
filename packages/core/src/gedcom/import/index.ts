@@ -21,6 +21,8 @@ import {
 import { META_KEYS } from "../../store/store";
 import type { TreeStore } from "../../store/store";
 import type { PatchValues, RowStamps, Tx } from "../../store/tx";
+import { fileStandOf } from "../../tree-merge/base.ts";
+import { rememberStand } from "../../tree-merge/remember.ts";
 import { canonicaliseTags } from "../shared/extensions.ts";
 import {
   EXTRA_RECORDS_META_KEY,
@@ -407,5 +409,7 @@ export const importGedcom = async (
     { log: false, reindex: false }
   );
   await store.rebuildSearchIndex();
+  // A file Urahn wrote in full is a stand both copies share (D-107).
+  await rememberStand(store, fileStandOf(reading.header), Date.now());
   return reading.report;
 };

@@ -234,14 +234,16 @@ export const openTreeStore = async (
         (writeOptions?.log ?? true)
           ? [{ sql: "DELETE FROM change_log WHERE undone_at IS NOT NULL" }]
           : [];
-      await adapter.batch([
-        ...dropped,
-        {
-          params: [tx.id, tx.now],
-          sql: "INSERT INTO change_steps (id, at) VALUES (?, ?)",
-        },
-        ...tx.build(),
-      ]);
+      const step: SqlStatement[] =
+        (writeOptions?.step ?? true)
+          ? [
+              {
+                params: [tx.id, tx.now],
+                sql: "INSERT INTO change_steps (id, at) VALUES (?, ?)",
+              },
+            ]
+          : [];
+      await adapter.batch([...dropped, ...step, ...tx.build()]);
     }
     return result;
   };

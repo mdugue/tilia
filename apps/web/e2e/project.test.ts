@@ -967,3 +967,85 @@ e2e("a person set apart is merged as someone new", async (app) => {
   await expect(pageTitle(page, t("shell:nav.overview"))).toBeVisible();
   await expect(personCount(page, DEMO_PERSONS + 2)).toBeVisible();
 });
+
+/** A family file with one person and every pointer to them taken out. */
+const withoutPerson = (text: string, name: string): string => {
+  const records = text.split(/\n(?=0 )/u);
+  const record = records.find((lines) => lines.includes(`\n1 NAME ${name}\n`));
+  const xref = record?.split(" ")[1];
+  if (!xref) {
+    throw new Error(`No person ${name} in the file`);
+  }
+  return records
+    .filter((lines) => lines !== record)
+    .join("\n")
+    .split("\n")
+    .filter((line) => !line.endsWith(` ${xref}`))
+    .join("\n");
+};
+
+// A file written here and worked on elsewhere comes back: what changed only
+// there is taken, a deletion included, and each can still be left as it is.
+e2e(
+  "a file that grew from this tree takes its one-sided changes",
+  async (app) => {
+    const settings = await openSettings(app);
+    const choice = settings.getByRole("radiogroup", {
+      exact: true,
+      name: t("settings:preview.features.zusammenfuehren.label"),
+    });
+    await byRole(choice, "radio", t("settings:switch.on")).click();
+    const page = await openOverview(app);
+    const exporting = await openExport(page);
+    const written = await Bun.file(
+      await saveFile(button(exporting, t("transfer:export.action")))
+    ).text();
+    expect(written).toContain("1 _STAND ");
+    const worked = withoutPerson(
+      written.replace("2 DATE 27 JUN 1965", "2 DATE 27 JUN 1966"),
+      "Johanna Christiana /Lindner/"
+    );
+    const projects = await openProjects(page);
+    await pickFiles(button(projects, t("start:import.action")), [
+      {
+        buffer: Buffer.from(worked),
+        mimeType: "text/plain",
+        name: "zurueck.ged",
+      },
+    ]);
+    await button(
+      dialog(page, t("transfer:merge.choice.title", { name: "zurueck.ged" })),
+      t("transfer:merge.choice.merge")
+    ).click();
+    await expect(
+      pageTitle(page, t("transfer:merge.title", { name: "zurueck.ged" }))
+    ).toBeVisible();
+
+    const changed = region(
+      page,
+      t("transfer:merge.knownWithNew", { count: 1 })
+    );
+    await expect(changed).toContainText("Sabine Wolf");
+    await expect(changed).toContainText(t("transfer:merge.changedInFile"));
+    const deleted = region(
+      page,
+      t("transfer:merge.deletedInFile", { count: 1 })
+    );
+    await expect(deleted).toContainText("Johanna Christiana Lindner");
+    const keep = button(deleted, t("transfer:merge.keepPerson"));
+    await keep.click();
+    await expect(
+      button(deleted, t("transfer:merge.removePerson"))
+    ).toBeVisible();
+    await button(deleted, t("transfer:merge.removePerson")).click();
+    await expect(keep).toBeVisible();
+    await button(page, t("transfer:merge.action")).click();
+
+    await expect(pageTitle(page, t("shell:nav.overview"))).toBeVisible();
+    await expect(personCount(page, DEMO_PERSONS - 1)).toBeVisible();
+    await app.goto(`/person/${app.demo.personId("Sabine Wolf")}`);
+    await expect(pageTitle(page, "Sabine Wolf")).toBeVisible();
+    await expect(page.getByText("1966").first()).toBeVisible();
+    await expect(page.getByText("1965")).toHaveCount(0);
+  }
+);
