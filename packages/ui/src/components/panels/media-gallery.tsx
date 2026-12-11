@@ -122,20 +122,24 @@ export const MediaAdd = ({
       {alone && onDropFiles ? <span>{t("edit.media.drop")}</span> : null}
     </>
   );
-  const className = `media-add ${alone ? "flex-1" : "shrink-0"}`;
   const alonePart = alone ? "" : undefined;
-  return onDropFiles ? (
-    <FileDrop
-      className={className}
-      multiple
-      onFiles={onDropFiles}
-      render={<li data-alone={alonePart} id={id} />}
-    >
-      {content}
-    </FileDrop>
-  ) : (
-    <li className={className} data-alone={alonePart} id={id}>
-      {content}
+  // The zone is the tile itself, inside the item: a list holds only items.
+  return (
+    <li className={alone ? "flex flex-1" : "shrink-0"} id={id}>
+      {onDropFiles ? (
+        <FileDrop
+          className="media-add flex-1"
+          multiple
+          onFiles={onDropFiles}
+          render={<div data-alone={alonePart} />}
+        >
+          {content}
+        </FileDrop>
+      ) : (
+        <div className="media-add flex-1" data-alone={alonePart}>
+          {content}
+        </div>
+      )}
     </li>
   );
 };

@@ -29,7 +29,7 @@ interface ListVirtualizerOptions<Item> {
   findText?: (item: Item) => string;
   /**
    * Changes when the estimated sizes change without new `items` (a memo of
-   * them); the rows are only measured anew when this, `items` or
+   * them); the rows are only read anew when this, `items`, `findText` or
    * `keepIndex` changes.
    */
   sizes?: unknown;
@@ -161,6 +161,7 @@ const createList = <Item>(initial: ListVirtualizerOptions<Item>) => {
     update: (options: ListVirtualizerOptions<Item>) => {
       const changed =
         options.items !== latest.items ||
+        options.findText !== latest.findText ||
         options.keepIndex !== latest.keepIndex ||
         options.sizes !== latest.sizes;
       latest = options;

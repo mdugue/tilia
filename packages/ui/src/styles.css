@@ -837,6 +837,11 @@
    * there, not ui-sdk's dashed box. Without weight of its own, so the
    * place's own look (`.media-add`) wins.
    */
+  /* The root of a `FileDrop` only holds the zone: it takes no room. */
+  :where([data-slot="file-input"][data-name="file-drop"]) {
+    display: contents;
+  }
+
   :where([data-slot="file-input-dropzone"][data-name="file-drop"]) {
     display: block;
     flex-direction: row;

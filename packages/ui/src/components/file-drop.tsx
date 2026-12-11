@@ -33,6 +33,7 @@ export const FileDrop = ({
   children,
 }: FileDropProps) => (
   <FileInput
+    data-name="file-drop"
     multiple={multiple}
     onValueChange={(_value, details) => {
       if (details.added.length > 0) {
