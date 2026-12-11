@@ -109,6 +109,16 @@ const HeldTie = ({ tie, edits, fresh, titled }: HeldTieProps) => {
   }
   return (
     <KinRow
+      end={
+        <RemoveButton
+          label={t("ties.remove", { name })}
+          onClick={() => {
+            void change((tx) => {
+              tx.remove(personAssociations, tie.id);
+            });
+          }}
+        />
+      }
       morphSlot={`ties:${tie.id}`}
       personId={tie.associateId}
       state={state ?? (edited ? "changed" : undefined)}
@@ -136,14 +146,6 @@ const HeldTie = ({ tie, edits, fresh, titled }: HeldTieProps) => {
           value={fields.roleDetail}
         />
       </span>
-      <RemoveButton
-        label={t("ties.remove", { name })}
-        onClick={() => {
-          void change((tx) => {
-            tx.remove(personAssociations, tie.id);
-          });
-        }}
-      />
     </KinRow>
   );
 };

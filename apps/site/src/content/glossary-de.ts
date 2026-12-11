@@ -176,13 +176,13 @@ export const glossaryDe: Glossary = {
       term: "Aufgebot",
     },
     beleg: {
-      also: "Quellenangabe, Zitat",
+      also: "Fundstelle, Quellenangabe, Zitat",
       definition:
-        "Ein Beleg sagt, wo genau eine Angabe steht: in welcher Quelle, auf welcher Seite, unter welcher Nummer. Ohne Beleg kann niemand eine Angabe nachprüfen, auch du selbst nicht nach ein paar Jahren.",
+        "Ein Beleg sagt, wo genau eine Angabe steht: in welcher Quelle, auf welcher Seite, unter welcher Nummer. Diese Stelle heißt Fundstelle. Ohne Beleg kann niemand eine Angabe nachprüfen, auch du selbst nicht nach ein paar Jahren.",
       example:
         "Die Taufe von Johann Gottlieb Lindner ist mit Seite und Nummer im Kirchenbuch Lindenthal belegt.",
       inUrahn:
-        "Jeder Beleg gehört zu einer Quelle und nennt die Ereignisse, die er belegt, auf Wunsch mit abgeschriebenem Eintrag.",
+        "Den Beleg trägst du an der Angabe selbst ein: am Namen, an den Eltern, an der Ehe oder am Ereignis. Jede Fundstelle gehört zu einer Quelle, auf Wunsch mit abgeschriebenem Eintrag.",
       term: "Beleg",
     },
     centimorgan: {
@@ -395,7 +395,9 @@ export const glossaryDe: Glossary = {
     primaerquelle: {
       also: "Originalquelle, Sekundärquelle",
       definition:
-        "Eine Primärquelle ist zur Zeit des Ereignisses entstanden, von jemandem, der dabei war oder es amtlich festhielt, etwa ein Taufeintrag. Eine Sekundärquelle gibt eine andere Quelle wieder, etwa ein Ortsfamilienbuch oder ein Stammbaum im Internet. Sekundärquellen sind gute Hinweise, belegt ist eine Angabe erst mit der Primärquelle.",
+        "Eine Primärquelle ist zur Zeit des Ereignisses entstanden, von jemandem, der dabei war oder es amtlich festhielt, etwa ein Taufeintrag. Eine Sekundärquelle gibt eine andere Quelle wieder, etwa ein Ortsfamilienbuch oder ein Stammbaum im Internet. Genau genommen stecken darin zwei Fragen: Liegt dir das Original vor oder eine Abschrift? Und wusste, wer die Angabe machte, es aus erster Hand? Ein Sterbeeintrag ist ein Original, das Alter darin hat der Pfarrer aber oft nur gehört.",
+      inUrahn:
+        "Urahn stellt beide Fragen einzeln, und beide darfst du offen lassen: „Was liegt vor?“ und „Wer wusste es?“.",
       term: "Primärquelle",
     },
     proband: {
@@ -416,7 +418,7 @@ export const glossaryDe: Glossary = {
         "Der Taufeintrag von Johann Gottlieb Lindner nennt Geburt, Taufe und Eltern. Nach dem Standard verknüpft man ihn deshalb mit allen drei Angaben.",
       fact: "Das Board for Certification of Genealogists zertifiziert Menschen, die nach dem Standard arbeiten. Programme zertifiziert es nicht.",
       inUrahn:
-        "Urahn ist nach dem Standard gebaut und verlangt ihn nicht. Der Filter „Ohne Belege“ in der Personenliste zeigt, was noch keine Quelle hat, und zwei verschiedene Geburtsdaten aus einer GEDCOM-Datei bleiben beide erhalten.",
+        "Urahn ist nach dem Standard gebaut und verlangt ihn nicht. Der Filter „Nicht belegt“ in der Personenliste zeigt, was noch keine Quelle hat, und zwei verschiedene Geburtsdaten aus einer GEDCOM-Datei bleiben beide erhalten.",
       term: "Genealogical Proof Standard",
     },
     quelle: {
@@ -424,7 +426,7 @@ export const glossaryDe: Glossary = {
       definition:
         "Eine Quelle ist alles, woraus du eine Angabe hast: ein Kirchenbuch, eine Urkunde, ein Brief, ein Grabstein, ein Gespräch mit der Großmutter. Notiere zu jeder Quelle, wo sie liegt, damit du oder andere sie wiederfinden.",
       inUrahn:
-        "Quellen haben ein eigenes Verzeichnis. Jede nennt ihr Archiv und ihre Belege.",
+        "Quellen haben ein eigenes Verzeichnis. Jede nennt ihr Archiv und ihre Fundstellen.",
       term: "Quelle",
     },
     rufname: {
@@ -503,7 +505,7 @@ export const glossaryDe: Glossary = {
         "Eine Transkription ist eine buchstabengetreue Abschrift eines alten Textes in heutiger Schrift. Sie behält Schreibweisen und Abkürzungen bei, eine Übersetzung oder Zusammenfassung kommt getrennt dazu.",
       example:
         "Der Brief von Alfred Kunze beginnt in der Abschrift mit „Liebe Frau Lindner, schweren Herzens muss ich Ihnen schreiben …“.",
-      inUrahn: "Ein Beleg kann die Abschrift des Eintrags enthalten.",
+      inUrahn: "Eine Fundstelle kann die Abschrift des Eintrags enthalten.",
       term: "Transkription",
     },
     trauzeuge: {

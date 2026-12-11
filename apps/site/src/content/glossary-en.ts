@@ -184,7 +184,7 @@ export const glossaryEn: Glossary = {
       example:
         "Johann Gottlieb Lindner's baptism is cited with page and entry number in the church book of Lindenthal.",
       inUrahn:
-        "Every citation belongs to a source and names the events it supports, with a transcription of the entry if you like.",
+        "You cite a fact right where it stands: at the name, the parents, the marriage or the event. Every citation belongs to a source, with a transcription of the entry if you like.",
       term: "Source citation",
     },
     centimorgan: {
@@ -396,7 +396,9 @@ export const glossaryEn: Glossary = {
     primaerquelle: {
       also: "original source, secondary source",
       definition:
-        "A primary source was made at the time of an event, by someone who was there or recorded it officially, such as a baptism entry. A secondary source repeats another source, such as a village family book or a tree online. Secondary sources are good leads; a fact is proven by the primary one.",
+        "A primary source was made at the time of an event, by someone who was there or recorded it officially, such as a baptism entry. A secondary source repeats another source, such as a village family book or a tree online. Strictly, these are two questions: do you have the original or a copy? And did whoever gave the fact know it first-hand? A burial entry is an original, but the age in it is often hearsay.",
+      inUrahn:
+        "Urahn asks both questions separately, and you may leave either open: “What do you have?” and “Who knew it?”.",
       term: "Primary source",
     },
     proband: {

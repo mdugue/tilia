@@ -9,6 +9,7 @@ import {
   persons,
   researchNotes,
 } from "../schema";
+import type { TargetKind } from "../schema";
 import { targetKey } from "../snapshot/types";
 import type { TreeSnapshot } from "../snapshot/types";
 import { addEvent } from "./commands";
@@ -123,6 +124,30 @@ const moveAssociations = (
   }
 };
 
+/** Moves the citations of one row to another; one already there stays. */
+const moveCitations = (
+  tx: Tx,
+  snapshot: TreeSnapshot,
+  kind: TargetKind,
+  fromId: string,
+  toId: string
+): void => {
+  const cited = new Set(
+    (snapshot.citationLinksByTarget.get(targetKey(kind, toId)) ?? []).map(
+      (link) => link.citationId
+    )
+  );
+  for (const link of snapshot.citationLinksByTarget.get(
+    targetKey(kind, fromId)
+  ) ?? []) {
+    if (cited.has(link.citationId)) {
+      tx.remove(citationLinks, link.id);
+    } else {
+      tx.update(citationLinks, link.id, { targetId: toId });
+    }
+  }
+};
+
 const moveFamilies = (
   tx: Tx,
   snapshot: TreeSnapshot,
@@ -142,11 +167,17 @@ const moveFamilies = (
       }
     }
   }
-  const childIn = new Set(
-    (snapshot.familiesByChild.get(keepId) ?? []).map((child) => child.familyId)
+  const childIn = new Map(
+    (snapshot.familiesByChild.get(keepId) ?? []).map((child) => [
+      child.familyId,
+      child.id,
+    ])
   );
   for (const child of snapshot.familiesByChild.get(otherId) ?? []) {
-    if (childIn.has(child.familyId)) {
+    const kept = childIn.get(child.familyId);
+    if (kept) {
+      // The citations of the parentage stay, at the row that is kept.
+      moveCitations(tx, snapshot, "family_child", child.id, kept);
       tx.remove(familyChildren, child.id);
     } else {
       tx.update(familyChildren, child.id, { childId: keepId });
@@ -162,18 +193,7 @@ const moveLinks = (
 ): void => {
   const from = targetKey("person", otherId);
   const to = targetKey("person", keepId);
-  const cited = new Set(
-    (snapshot.citationLinksByTarget.get(to) ?? []).map(
-      (link) => link.citationId
-    )
-  );
-  for (const link of snapshot.citationLinksByTarget.get(from) ?? []) {
-    if (cited.has(link.citationId)) {
-      tx.remove(citationLinks, link.id);
-    } else {
-      tx.update(citationLinks, link.id, { targetId: keepId });
-    }
-  }
+  moveCitations(tx, snapshot, "person", otherId, keepId);
   const shown = new Set(
     (snapshot.mediaLinksByTarget.get(to) ?? []).map((link) => link.mediaId)
   );

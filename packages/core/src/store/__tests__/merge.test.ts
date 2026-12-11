@@ -98,6 +98,33 @@ describe("mergePersons", () => {
     expect(after.meta.get(META_KEYS.homePersonId)).toBe(ids.anna);
   });
 
+  test("the citations of a shared parentage stay at the row that is kept", async () => {
+    const { ids, store } = await setup();
+    const { citation } = await store.write((tx) => {
+      const parents = addFamily(tx, {});
+      addChild(tx, parents, ids.anna);
+      const cited = addChild(tx, parents, ids.duplicate);
+      const source = addSource(tx, { title: "Kirchenbuch Lindenau" });
+      return {
+        citation: addCitation(tx, {
+          sourceId: source,
+          targets: [{ id: cited, kind: "family_child" }],
+        }),
+      };
+    });
+    const before = await store.snapshot();
+    await store.write((tx) => {
+      mergePersons(tx, before, ids.anna, ids.duplicate);
+    });
+    const after = await store.snapshot();
+    const links = after.citationLinksByCitation.get(citation) ?? [];
+    expect(links).toHaveLength(1);
+    const kept = (after.familiesByChild.get(ids.anna) ?? []).map(
+      (link) => link.id
+    );
+    expect(kept).toContain(links[0]?.targetId ?? "");
+  });
+
   test("keeps the line of each: one as the line, the other as a fact", async () => {
     const { ids, store } = await setup();
     await store.write((tx) => {

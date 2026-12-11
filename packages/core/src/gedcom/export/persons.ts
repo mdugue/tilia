@@ -164,6 +164,15 @@ const eventsOf = (ctx: ExportContext, personId: string): PersonEvent[] => {
   );
 };
 
+/**
+ * Citations of a parentage. GEDCOM has no SOUR under FAMC, so Urahn writes
+ * the same structure as `_SOUR`.
+ */
+const parentageCitationNodes = (
+  ctx: ExportContext,
+  link: FamilyChild
+): GedcomNode[] => citationNodes(ctx, "family_child", link.id, "_SOUR");
+
 /** `FAMC` with PEDI when both parents share a relation GEDCOM can name. */
 const childFamilyNode = (
   ctx: ExportContext,
@@ -188,7 +197,11 @@ const childFamilyNode = (
   return pointerNode(
     "FAMC",
     xref,
-    withExtensions(ctx, present([pedi]), shellChildren)
+    withExtensions(
+      ctx,
+      [...present([pedi]), ...parentageCitationNodes(ctx, link)],
+      shellChildren
+    )
   );
 };
 

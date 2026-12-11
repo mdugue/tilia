@@ -65,7 +65,7 @@ export default {
     valueCount_other: "{{count}} valeurs",
   },
   panels: {
-    citations: "Citations",
+    citations: "Sources",
     media: "Médias",
     notes: "Notes",
   },
@@ -142,6 +142,7 @@ export default {
     draftOnly:
       "Vous pourrez le faire après avoir enregistré ou abandonné vos modifications.",
     eventOf: "{{event}}\u00A0: {{who}}",
+    parentsOf: "Parents de {{who}}",
     missing: "Cette fiche n’existe plus.",
     breadcrumb: "Fil d’Ariane",
     delete: "Supprimer…",

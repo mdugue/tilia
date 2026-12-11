@@ -33,28 +33,10 @@ export default {
     phrase: "“{{name}}”",
   },
   citationEditor: {
-    cancelNewSource: "Choose an existing source instead",
     date: "Date of the entry",
-    deleteDescription:
-      "The citation is removed everywhere it is linked. The source stays.",
-    deleteTitle: "Delete this citation?",
-    description:
-      "A citation is a single entry in a source, for example the baptism entry on page\u00A042 of a parish register.",
-    editTitle: "Edit citation",
-    links: "Evidence for",
-    newSource: "New source",
-    newSourceHint: "The source is saved together with the citation.",
-    newSourceTitle: "Title of the new source",
-    newTitle: "New citation",
-    noLinks: "Not used as evidence yet.",
-    noSources: "No matching source",
     note: "Comment",
     page: "Page or entry",
     pagePlaceholder: "e.g. p.\u00A042, no.\u00A017",
-    quality: "Reliability",
-    removeLink: "Remove the link to {{name}}",
-    source: "Source",
-    sourcePlaceholder: "Search sources…",
     transcription: "Transcription",
     transcriptionPlaceholder: "Wording of the entry",
     transcriptionStatus: "Transcription status",
@@ -262,12 +244,6 @@ export default {
     title: "Names",
   },
   panels: {
-    citations: {
-      add: "Add citation",
-      empty: "No citations yet.",
-      unknownSource: "Unknown source",
-      unlink: "Remove the citation from {{name}}",
-    },
     media: {
       add: "Add file",
       importing: "Importing…",
@@ -286,7 +262,7 @@ export default {
     },
     tab: {
       media: "Media",
-      sources: "Citations",
+      sources: "Sources",
     },
   },
   research: {
@@ -301,9 +277,6 @@ export default {
     label: "Findings from the checks",
   },
   sex: "Sex",
-  sources: {
-    forName: "Name: {{name}}",
-  },
   places: {
     mapLabel: "Places in the life of {{name}}",
     noCoordinates:
@@ -358,6 +331,38 @@ export default {
     sourceCount_other: "{{count}} citations",
     title: "Timeline",
     undated: "No exact date",
+    undatedMark: "n.d.",
     with: "with",
+  },
+  evidence: {
+    add: "Citation",
+    addFor: "Add a citation for {{claim}}",
+    assess: "Assess",
+    claim: {
+      general: "About the person in general",
+      name: "Name",
+      parents: "Parents",
+      union: "Union with {{name}}",
+    },
+    create: "New source “{{title}}”",
+    fromFile: "from the file: {{quality}}",
+    informant: "Who knew it?",
+    informantHint:
+      "Whether the information is first-hand. You can leave it open.",
+    informantOf: "Who knew it? ({{name}})",
+    mark_one: "{{claim}}: {{count}} citation",
+    mark_other: "{{claim}}: {{count}} citations",
+    noSources: "No matching source",
+    open: "open",
+    pageOf: "Page, entry in {{source}}",
+    pagePlaceholder: "Page, entry",
+    remove: "Remove citation {{name}}",
+    sameAs: "As for {{claim}}:",
+    search: "Find or create a source…",
+    searchFor: "Find a source for {{claim}}",
+    sourceKind: "What do you have?",
+    sourceKindHint: "Whether you saw the original. You can leave it open.",
+    sourceKindOf: "What do you have? ({{name}})",
+    unknownSource: "Unknown source",
   },
 } as const;

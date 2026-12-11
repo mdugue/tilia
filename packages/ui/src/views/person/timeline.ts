@@ -160,9 +160,9 @@ const ownRows = (
     const principals = principalsOf(snapshot, event);
     rows.set(event.id, {
       age: age(event),
-      citationCount: (
-        snapshot.citationLinksByTarget.get(targetKey("event", event.id)) ?? []
-      ).length,
+      citationCount:
+        snapshot.citationLinksByTarget.get(targetKey("event", event.id))
+          ?.length ?? 0,
       companions: (snapshot.participantsByEvent.get(event.id) ?? []).filter(
         (participant) =>
           participant.role !== "principal" && participant.personId !== personId

@@ -197,6 +197,12 @@ export const mapFamily = (
 
 // --- Reconciling INDI.FAMC / FAMS with FAM.CHIL / HUSB / WIFE ---------------
 
+/**
+ * Citations of a parentage: Urahn's `_SOUR`, and the `SOUR` some programs
+ * write there although GEDCOM has none under FAMC.
+ */
+const PARENTAGE_CITATION_TAGS: ReadonlySet<string> = new Set(["SOUR", "_SOUR"]);
+
 const familyOf = (
   ctx: ImportContext,
   ref: PendingFamilyRef
@@ -229,9 +235,15 @@ const resolveChildRef = (ctx: ImportContext, ref: PendingFamilyRef): void => {
   if (isMapped) {
     link.pedigree = pedigree;
   }
-  const leftover = ref.node.children.filter(
-    (child) => !(isMapped && child === pedi)
-  );
+  const leftover = ref.node.children.filter((child) => {
+    if (isMapped && child === pedi) {
+      return false;
+    }
+    return !(
+      PARENTAGE_CITATION_TAGS.has(child.tag) &&
+      attachCitation(ctx, { id: link.id, kind: "family_child" }, child)
+    );
+  });
   link.childExtensions.push(...preserveShell(ctx, ref.node, leftover));
 };
 

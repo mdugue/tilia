@@ -8,7 +8,7 @@ import type { Sex, TreeSnapshot } from "@urahn/core";
 import { BookOpenIcon, MapPinIcon } from "lucide-react";
 
 import { EventPeopleLine } from "../../../components/editors/event-people";
-import { CitationList } from "../../../components/panels/citation-list";
+import { CitationLines } from "../../../components/panels/evidence";
 import { PersonChip } from "../../../components/person-chip";
 import { PlaceLink } from "../../../components/place-link";
 import {
@@ -127,7 +127,7 @@ const EventDetails = ({ row }: { row: EventRow }) => {
           ))}
         </div>
       ) : null}
-      <CitationList readOnly target={{ id: event.id, kind: "event" }} />
+      <CitationLines target={{ id: event.id, kind: "event" }} />
     </div>
   );
 };

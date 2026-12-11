@@ -596,7 +596,7 @@ export const de: SiteText = {
         title: "Daten, wie die Quellen sie nennen",
       },
       {
-        text: "Zu jedem Ereignis hältst du fest, woher du es weißt, zum Beispiel aus einem Kirchenbuch oder einer Urkunde vom Standesamt. Was noch keinen Beleg hat, findest du mit einem Klick. Urahn ist nach dem Genealogical Proof Standard gebaut, Pflicht ist davon nichts.",
+        text: "Woher du etwas weißt, trägst du direkt an der Angabe ein: an den Eltern, an der Ehe, an jedem Ereignis, zum Beispiel mit Seite und Nummer im Kirchenbuch. Was noch nicht belegt ist, findest du mit einem Klick. Urahn ist nach dem Genealogical Proof Standard gebaut, Pflicht ist davon nichts.",
         title: "Quellen und Belege",
       },
       {
@@ -825,7 +825,7 @@ export const de: SiteText = {
               },
               {
                 kind: "text",
-                text: "In Urahn hängst du an ein Ereignis die Stelle im Kirchenbuch oder in der Urkunde, aus der du es hast. Der Filter „Ohne Belege“ in der Personenliste zeigt, wo noch etwas fehlt. Beim Export als GEDCOM-Datei gehen die Belege mit.",
+                text: "In Urahn trägst du an der Angabe selbst die Stelle im Kirchenbuch oder in der Urkunde ein, aus der du sie hast. Der Filter „Nicht belegt“ in der Personenliste zeigt, wo noch etwas fehlt. Beim Export als GEDCOM-Datei gehen die Belege mit.",
               },
               {
                 kind: "note",
@@ -1300,7 +1300,7 @@ export const de: SiteText = {
             figure: {
               alt: "Die Belege einer Quelle in Urahn: Seite und Nummer, Datum, der abgeschriebene Eintrag und die Ereignisse, die er belegt.",
               caption:
-                "Einen abgeschriebenen Eintrag legst du in Urahn als Beleg an. Dort steht auch, welche Ereignisse er belegt.",
+                "Einen abgeschriebenen Eintrag legst du in Urahn als Fundstelle seiner Quelle an. Dort steht auch, was er belegt.",
               shot: "citations",
             },
             text: "Vor den Standesämtern haben die Pfarrer Taufen, Trauungen und Beerdigungen in Kirchenbücher eingetragen. Katholische Kirchenbücher vieler Bistümer in Deutschland und Österreich siehst du kostenlos bei Matricula. Evangelische stehen vor allem bei Archion, wo du einen Pass brauchst. 30 Tage kosten dort 19,90 € (Stand Dezember 2026).",

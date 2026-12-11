@@ -21,7 +21,6 @@ export default {
     count_other: "{{count}} citas",
     empty: "Aún no hay ninguna cita de esta fuente.",
     noPage: "Sin página ni asiento",
-    quality: "Fiabilidad",
     title: "Citas",
     unlinked: "Aún no documenta nada",
   },

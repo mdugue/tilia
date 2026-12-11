@@ -7,7 +7,7 @@ export default {
       title: "Ahnenschwund",
     },
     beleg: {
-      text: "Ein Beleg sagt, wo genau eine Angabe steht: in welcher Quelle, auf welcher Seite, unter welcher Nummer. So lässt sich jede Angabe später nachprüfen.",
+      text: "Ein Beleg ist die Fundstelle einer Angabe: in welcher Quelle, auf welcher Seite, unter welcher Nummer sie steht. So lässt sich jede Angabe später nachprüfen.",
       title: "Belege",
     },
     fanClub: {

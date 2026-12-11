@@ -34,29 +34,46 @@ export const yearsOnce = (
 ): (number | null)[] =>
   years.map((year, index) => (year === years[index - 1] ? null : year));
 
-/** What a timeline is made of: its lists, a heading between them, more. */
-export const Timeline = ({ children }: { children: ReactNode }) => (
-  <div className="timeline flex min-w-0 flex-col gap-3">{children}</div>
-);
-
 /**
- * Names the list that follows it (the entries without a date). It starts
- * at the edge of the years and draws a rule across, so it reads as a
- * heading and not as one more entry.
+ * What a timeline is made of: its lists and what follows them. Its first
+ * row is taller than the section title's line (--section-title-line), so the timeline
+ * moves up by half the difference and the first year sits on the title's
+ * line (where the title stands beside it, not above).
  */
-export const TimelineHeading = ({ children }: { children: ReactNode }) => (
-  <h3 className="timeline-heading text-muted-foreground text-xs font-medium tracking-wide uppercase">
+export const Timeline = ({ children }: { children: ReactNode }) => (
+  <div className="timeline flex min-w-0 flex-col gap-(--timeline-gap) @3xl:-mt-[calc((var(--timeline-line)-var(--section-title-line))/2)]">
     {children}
-  </h3>
+  </div>
 );
 
 interface TimelineListProps {
   label?: string;
+  /**
+   * The entries have no date: the line runs on dashed, and the column of
+   * the years says so once, in a few letters ("o. J."), with `undatedHint`
+   * in words (D-102).
+   */
+  undated?: { mark: string; hint: string };
   children: ReactNode;
 }
 
-export const TimelineList = ({ label, children }: TimelineListProps) => (
-  <ol aria-label={label} className="m-0 flex list-none flex-col p-0">
+export const TimelineList = ({
+  label,
+  undated,
+  children,
+}: TimelineListProps) => (
+  <ol
+    aria-label={label}
+    className={`relative m-0 flex list-none flex-col p-0 ${undated ? "timeline-undated" : ""}`}
+  >
+    {undated ? (
+      <span
+        className="text-muted-foreground absolute start-0 top-0 flex h-[var(--timeline-line)] w-[var(--timeline-year)] items-center justify-end text-xs whitespace-nowrap"
+        title={undated.hint}
+      >
+        {undated.mark}
+      </span>
+    ) : null}
     {children}
   </ol>
 );

@@ -21,7 +21,6 @@ export default {
     count_other: "{{count}} citations",
     empty: "Aucune citation n’est encore tirée de cette source.",
     noPage: "Sans page ni acte",
-    quality: "Fiabilité",
     title: "Citations",
     unlinked: "N’atteste encore rien",
   },
