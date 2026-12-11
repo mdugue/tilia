@@ -24,10 +24,22 @@ export interface WheelMemory {
 const WHEEL_GESTURE_GAP = 200;
 /** Pixels per event that only a wheel notch reaches at the start of a gesture. */
 const NOTCH_PIXELS = 50;
+/**
+ * Pixels per line of a wheel on macOS, in Safari, WebKit and Chromium
+ * alike: a notch of one line is 40 pixels.
+ */
+const MAC_LINE_PIXELS = 40;
+/** macOS counts wheel lines in 16.16 fixed point. */
+const MAC_LINE_STEPS = 65_536;
 const LEGACY_NOTCH = 120;
 /** A trackpad's legacy value is its pixel delta times this. */
 const LEGACY_PIXEL_RATIO = 3;
 const PIXEL_MODE = 0;
+/** Slack for float rounding when a delta is checked for a pattern. */
+const ROUNDING = 1e-6;
+
+const isWhole = (value: number): boolean =>
+  Math.abs(value - Math.round(value)) < ROUNDING;
 
 const hasLegacyNotches = ({ deltaY, wheelDeltaY }: WheelSample): boolean => {
   if (wheelDeltaY === undefined || wheelDeltaY === 0) {
@@ -40,10 +52,27 @@ const hasLegacyNotches = ({ deltaY, wheelDeltaY }: WheelSample): boolean => {
 };
 
 /**
+ * A wheel on macOS: Safari, the desktop app's WebKit and Chromium give it
+ * as lines in 16.16 fixed point times 40, so a slow notch is 4.000244…
+ * pixels and a full one 40. A trackpad or a Magic Mouse moves in whole
+ * pixels, and its legacy value says nothing in WebKit, which makes this
+ * the one sign there. A full line at the start of a gesture counts as a
+ * notch, since two fingers start with a few pixels (larger steps are
+ * notches anyway, `NOTCH_PIXELS`).
+ */
+const isMacNotch = ({ deltaY }: WheelSample): boolean => {
+  const pixels = Math.abs(deltaY);
+  return isWhole(pixels)
+    ? pixels === MAC_LINE_PIXELS
+    : isWhole((pixels * MAC_LINE_STEPS) / MAC_LINE_PIXELS);
+};
+
+/**
  * Whether a wheel event comes from a mouse wheel or from two fingers on a
  * trackpad. Browsers do not say, so this reads the signs: a wheel moves in
- * lines or in large, even steps along one axis; a trackpad starts with a
- * few pixels and may move sideways. One gesture keeps its first answer.
+ * lines, in large or even steps along one axis, or on macOS in its own
+ * fractions of a line; a trackpad starts with a few whole pixels and may
+ * move sideways. One gesture keeps its first answer.
  */
 export const wheelSource = (
   sample: WheelSample,
@@ -58,9 +87,11 @@ export const wheelSource = (
   if (sample.deltaX !== 0) {
     return "trackpad";
   }
-  return Math.abs(sample.deltaY) >= NOTCH_PIXELS || hasLegacyNotches(sample)
-    ? "mouse"
-    : "trackpad";
+  const notch =
+    Math.abs(sample.deltaY) >= NOTCH_PIXELS ||
+    hasLegacyNotches(sample) ||
+    isMacNotch(sample);
+  return notch ? "mouse" : "trackpad";
 };
 
 /** How much one full notch of a mouse wheel zooms. */
@@ -86,6 +117,20 @@ export const wheelZoomFactor = ({ deltaMode, deltaY }: WheelSample): number => {
     Math.max(SMALLEST_NOTCH, Math.abs(deltaY) / perNotch)
   );
   return NOTCH_ZOOM ** (deltaY < 0 ? notches : -notches);
+};
+
+/** The viewport's own pinch (`viewport.wheel` with Ctrl), borrowed. */
+const SMOOTH_LIMIT = 50;
+const SMOOTH_RATE = 0.01;
+
+/**
+ * The zoom factor of a smooth wheel event (a trackpad, a Magic Mouse) when
+ * scrolling is set to zoom: as gentle as a pinch, since such a device sends
+ * a stream of small steps.
+ */
+export const smoothZoomFactor = ({ deltaY }: WheelSample): number => {
+  const pixels = Math.max(-SMOOTH_LIMIT, Math.min(SMOOTH_LIMIT, deltaY));
+  return Math.exp(-pixels * SMOOTH_RATE);
 };
 
 /** Where the view was at a moment of a drag, in screen pixels. */

@@ -114,6 +114,35 @@ describe("routes", () => {
     expect(formatRoute({ edit: true, view: "tree" })).toBe("#/tree");
   });
 
+  test("the poster's address says what it shows and around whom", () => {
+    const route = parseRoute("#/poster/p1?kind=fan&part=both");
+    expect(route).toEqual({
+      id: "p1",
+      kind: "fan",
+      part: "both",
+      view: "poster",
+    });
+    expect(parseRoute(formatRoute(route))).toEqual(route);
+    expect(formatRoute({ view: "poster" })).toBe("#/poster");
+    expect(sectionOf(route)).toBe("poster");
+    const register = parseRoute("#/poster/p1/register?kind=fan&part=both");
+    expect(register).toEqual({
+      id: "p1",
+      kind: "fan",
+      part: "both",
+      step: "register",
+      view: "poster",
+    });
+    expect(formatRoute(register)).toBe(
+      "#/poster/p1/register?kind=fan&part=both"
+    );
+    expect(parseRoute("#/poster/p1/print")).toMatchObject({ step: "print" });
+    expect(parseRoute("#/poster/p1/other")).not.toHaveProperty("step", "print");
+    const plain = parseRoute("#/poster/p1?kind=stems&highlight=none");
+    expect(plain).toMatchObject({ plain: true });
+    expect(formatRoute(plain)).toBe("#/poster/p1?kind=stems&highlight=none");
+  });
+
   test("links to the former graph and fan pages still work", () => {
     expect(parseRoute("#/graph/p1")).toEqual({ id: "p1", view: "tree" });
     expect(parseRoute("#/fan")).toEqual({ mode: "fan", view: "tree" });

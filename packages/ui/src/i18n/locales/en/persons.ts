@@ -67,6 +67,7 @@ export default {
     notFound: "This person no longer exists",
     persons: "People",
     showInTree: "Show in family tree",
+    showAsPoster: "Make a poster",
     showProfile: "View profile",
   },
   edit: {

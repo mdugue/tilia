@@ -13,7 +13,7 @@ import type { PersonDraft } from "../edit/draft";
 
 /**
  * Searches for the person at other websites, filled with their name, year
- * and town of birth as the page shows them, a draft included (D-95):
+ * and town of birth as the page shows them, a draft included (D-100):
  * what is found elsewhere is often what one is about to type in.
  */
 export const PersonResearch = ({ draft }: { draft: PersonDraft }) => {

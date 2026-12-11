@@ -1,0 +1,249 @@
+import { readFile } from "node:fs/promises";
+
+import { DEMO_PROJECT_NAME } from "@urahn/core";
+
+import type { App } from "./harness/app";
+import { e2e, expect } from "./harness/e2e";
+import {
+  button,
+  byRole,
+  byRoleStarting,
+  combobox,
+  pageTitle,
+  textbox,
+} from "./harness/query";
+import { choose, openRoute, saveFile } from "./harness/steps";
+import { t } from "./harness/text";
+
+/**
+ * Gestalten is a preview feature: switched on in the settings first, as a
+ * user would, then opened at `route`.
+ */
+const openGestalten = async (app: App, route: string) => {
+  const settings = await openRoute(app, "/settings", t("settings:title"));
+  const choice = settings.getByRole("radiogroup", {
+    exact: true,
+    name: t("settings:preview.features.gestalten.label"),
+  });
+  const on = byRole(choice, "radio", t("settings:switch.on"));
+  await on.click();
+  await expect(on).toBeChecked();
+  return await openRoute(app, route, t("poster:title"));
+};
+
+// The poster shows the family in four kinds, each with the parts it can
+// show, on a surface that zooms; its panels are tabs in the side panel
+// beside it, and in the second step it is saved as a file for a print shop.
+e2e(
+  "a poster is switched between kinds and parts and saved as SVG",
+  { fixture: "lindner-media" },
+  async (app) => {
+    const page = await openGestalten(app, "/poster");
+    const kinds = page.getByRole("radiogroup", {
+      name: t("poster:kind.label"),
+    });
+    const parts = page.getByRole("radiogroup", {
+      name: t("poster:part.label"),
+    });
+
+    const title = pageTitle(page, t("poster:title"));
+    const fan = byRole(kinds, "radio", t("poster:kind.fan"));
+    await fan.click();
+    // Another kind is another address: wait for it before picking a part.
+    await expect(title).toBeVisible();
+    await expect(fan).toBeChecked();
+    await byRole(parts, "radio", t("poster:part.both")).click();
+    const tab = (name: string) => byRole(page, "tab", name);
+    await tab(t("poster:sections.about")).click();
+    await expect(page.getByText(t("poster:about.fan"))).toBeVisible();
+    // The fan has no "everyone": that part is not offered.
+    await expect(byRole(parts, "radio", t("poster:part.everyone"))).toHaveCount(
+      0
+    );
+
+    await byRole(kinds, "radio", t("poster:kind.stems")).click();
+    await expect(title).toBeVisible();
+    await expect(parts).toHaveCount(0);
+    await tab(t("poster:sections.about")).click();
+    await expect(button(page, t("poster:guide.title"))).toBeVisible();
+    // Every stem in a colour of its own; who married in keeps theirs.
+    await tab(t("poster:sections.colours")).click();
+    const colouring = combobox(page, t("poster:colouring.label"));
+    await choose(colouring, t("poster:colouring.stem"));
+    await expect(colouring).toHaveText(t("poster:colouring.stem"));
+
+    await byRole(kinds, "radio", t("poster:kind.timeline")).click();
+    await expect(title).toBeVisible();
+    await expect(
+      byRole(parts, "radio", t("poster:part.everyone"))
+    ).toBeChecked();
+
+    await byRole(kinds, "radio", t("poster:kind.tree")).click();
+    await expect(title).toBeVisible();
+    const steps = page.getByRole("radiogroup", {
+      name: t("poster:step.label"),
+    });
+    await byRole(steps, "radio", t("poster:step.print")).click();
+    await expect(pageTitle(page, t("poster:title"))).toBeVisible();
+    const file = await saveFile(
+      byRoleStarting(page, "button", t("poster:export.svg"))
+    );
+    const svg = await readFile(file, "utf-8");
+    expect(svg).toContain("<svg");
+    // Who made it stands small in a corner, unless it is switched off.
+    expect(svg).toContain("urahn.app");
+    expect(svg).not.toContain("aria-label");
+  }
+);
+
+// The name register is a document of its own: every name of the poster
+// with the square where it stands, the squares drawn on the poster.
+e2e(
+  "a poster's name register lists its names with their squares",
+  { fixture: "lindner-media" },
+  async (app) => {
+    const page = await openGestalten(app, "/poster");
+    const steps = page.getByRole("radiogroup", {
+      name: t("poster:step.label"),
+    });
+    await byRole(steps, "radio", t("poster:step.print")).click();
+    await expect(pageTitle(page, t("poster:title"))).toBeVisible();
+    await button(page, t("poster:register.open")).click();
+    await expect(pageTitle(page, t("poster:register.title"))).toBeVisible();
+    await expect(page.getByText(t("poster:register.howTo"))).toBeVisible();
+    await expect(page.getByText("Wolf, Sabine")).toBeVisible();
+    await page.goBack();
+    await expect(pageTitle(page, t("poster:title"))).toBeVisible();
+    await expect(
+      page.getByRole("switch", { name: t("poster:register.grid") })
+    ).toBeChecked();
+  }
+);
+
+// The poster is changed where it is looked at: a press on its legend
+// gives that group a colour of its own, a press on its title rewrites it;
+// the small "urahn.app" in its corner can be switched off.
+e2e(
+  "a press on the poster changes a group's colour and the title",
+  { fixture: "lindner-media" },
+  async (app) => {
+    const page = await openGestalten(app, "/poster?kind=fan&part=both");
+    const title = t("poster:defaultTitle.both", { name: "Sabine Wolf" });
+    const poster = page.getByRole("img", {
+      name: t("poster:previewLabel", { title }),
+    });
+    const group = t("poster:legend.side", { name: "Ilse Margarete Winkler" });
+    await poster.getByText(group, { exact: true }).click();
+    const presets = page.getByRole("listbox", {
+      name: t("poster:colours.presets"),
+    });
+    await presets.getByRole("option").first().click();
+    const back = button(page, t("poster:pick.setColour"));
+    await expect(back).toBeVisible();
+    await back.click();
+    await expect(back).toHaveCount(0);
+    await button(page, t("common:actions.close")).click();
+    await expect(presets).toHaveCount(0);
+
+    await poster.getByText(title, { exact: true }).click();
+    await textbox(page, t("poster:titleField")).fill("Unsere Familie");
+    await expect(
+      page.getByRole("img", {
+        name: t("poster:previewLabel", { title: "Unsere Familie" }),
+      })
+    ).toBeVisible();
+
+    const shown = page.getByRole("img", {
+      name: t("poster:previewLabel", { title: "Unsere Familie" }),
+    });
+    const credit = shown.getByText("urahn.app", { exact: true });
+    await expect(credit).toHaveCount(1);
+    await byRole(page, "tab", t("poster:sections.look")).click();
+    await page.getByRole("switch", { name: t("poster:credit") }).click();
+    await expect(credit).toHaveCount(0);
+  }
+);
+
+// Stems follow the father unless the mother is chosen; a press on a person
+// marks their descendants on the whole poster until the mark is taken off.
+e2e(
+  "stems follow the chosen line and mark a person's descendants",
+  { fixture: "lindner-media" },
+  async (app) => {
+    const page = await openGestalten(app, "/poster?kind=stems&part=everyone");
+    const descent = page.getByRole("radiogroup", {
+      name: t("poster:descent.label"),
+    });
+    await expect(
+      byRole(descent, "radio", t("poster:descent.father"))
+    ).toBeChecked();
+    const poster = page.getByRole("img", {
+      name: t("poster:previewLabel", { title: DEMO_PROJECT_NAME }),
+    });
+    await poster.getByText("Hans Friedrich", { exact: true }).click();
+    await button(
+      page,
+      t("poster:pick.descendants", { name: "Hans Brandt" })
+    ).click();
+    const clear = button(page.getByRole("status"), t("poster:mark.clear"));
+    await clear.click();
+    await expect(clear).toHaveCount(0);
+
+    const mother = byRole(descent, "radio", t("poster:descent.mother"));
+    await mother.click();
+    await expect(mother).toBeChecked();
+    await expect(
+      poster.getByText("Sabine Wolf", { exact: true })
+    ).toBeVisible();
+  }
+);
+
+// A card is the other format: a greeting over a small drawing, printed on
+// one A4 sheet that is folded once; its front alone goes out as a picture.
+// While Gestalten is switched off, the sidebar does not offer it.
+e2e(
+  "a card gets a greeting and is saved as a PDF and a picture",
+  { fixture: "lindner-media" },
+  async (app) => {
+    await openRoute(app, "/overview", t("shell:nav.overview"));
+    await expect(
+      app.page.getByRole("link", { exact: true, name: t("shell:nav.poster") })
+    ).toHaveCount(0);
+
+    const page = await openGestalten(app, "/poster?kind=fan&part=ancestors");
+    const formats = page.getByRole("radiogroup", {
+      name: t("poster:format.label"),
+    });
+    const card = byRole(formats, "radio", t("poster:format.card"));
+    await card.click();
+    await expect(card).toBeChecked();
+    await byRole(page, "tab", t("poster:sections.look")).click();
+    await textbox(page, t("poster:card.greetingField")).fill(
+      "Grüße aus Leipzig"
+    );
+    const title = t("poster:defaultTitle.ancestors", { name: "Sabine Wolf" });
+    const front = page.getByRole("img", {
+      name: t("poster:previewLabel", { title }),
+    });
+    await expect(
+      front.getByText("Grüße aus Leipzig", { exact: true })
+    ).toBeVisible();
+
+    const steps = page.getByRole("radiogroup", {
+      name: t("poster:step.label"),
+    });
+    await byRole(steps, "radio", t("poster:step.print")).click();
+    await expect(pageTitle(page, t("poster:title"))).toBeVisible();
+    await expect(page.getByText(t("poster:card.fold.paper"))).toBeVisible();
+    const pdf = await readFile(
+      await saveFile(byRoleStarting(page, "button", t("poster:card.files.pdf")))
+    );
+    expect(pdf.subarray(0, 4).toString()).toBe("%PDF");
+    const png = await readFile(
+      await saveFile(
+        byRoleStarting(page, "button", t("poster:card.files.picture"))
+      )
+    );
+    expect(png.subarray(1, 4).toString()).toBe("PNG");
+  }
+);

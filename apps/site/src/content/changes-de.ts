@@ -21,6 +21,7 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   66: "Das Video zum Öffnen einer GEDCOM-Datei zeigt den neuen Start",
   68: "Ein ruhigerer Start, und beim Öffnen, Importieren oder Löschen eines Projekts siehst du, dass Urahn arbeitet",
   69: "Die Seite „Neu in Urahn“ auf urahn.app, erreichbar aus den Einstellungen",
+  71: "„Gestalten“: die Familie als Poster oder als Klappkarte mit eigenem Gruß, als Stammbaum, Fächer, Stämme oder Zeitstrahl, zum Drucken oder als Datei (zuerst in den Vorschau-Funktionen)",
   72: "Das Umfeld einer Person: Paten, Zeugen und Namen aus den Einträgen stehen auf dem Profil und im Stammbaum, Paten und Zeugen trägst du direkt unter dem Ereignis ein, auch eine Heirat bearbeitest du im Lebenslauf beider Partner, und die Personenliste filtert nach Verwandtschaft",
   73: "Ein Projekt lässt sich in mehreren Tabs zugleich bearbeiten",
   74: "Die Ahnentafel braucht nur so viel Platz, wie Vorfahren bekannt sind, und zeigt beim Öffnen die Person mit ihren Eltern",
@@ -48,4 +49,7 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   105: "Ein Bildausschnitt wird mit der Medienseite gespeichert und lässt sich mit Cmd/Strg+Z zurücknehmen. Die ersten Schritte beginnen mit irgendeiner Person aus der Familie, Fächer und Ahnentafel lassen sich ganz mit den Pfeiltasten durchgehen, und ein Link auf einen Fächer behält die gewählten Generationen",
   106: "Auf dem Profil einer Person sucht „Weitersuchen“ mit einem Klick bei genealogy.net, GEDBAS und FamilySearch, schon ausgefüllt, und ein Ort führt zu seinen Kirchenbüchern bei Matricula. Ein kleiner Globus zeigt, wo etwas an eine Website geht, und sagt beim Zeigen, was",
   107: "Der Importbericht zählt Adoptionen nicht mehr als unbekannte Einträge",
+  108: "Das Mausrad zoomt die Stammbäume auch auf dem Mac, und in den Einstellungen wählst du, ob Scrollen zoomt oder verschiebt",
+  109: "Mögliche Duplikate in der Prüfung stehen nebeneinander und lassen sich zu einer Person zusammenführen",
+  112: "Die Art einer Familie sagt nur, was bekannt ist: Ehe, eingetragene Partnerschaft, nicht verheiratet oder unbekannt",
 };

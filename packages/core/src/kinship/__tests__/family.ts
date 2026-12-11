@@ -76,7 +76,7 @@ export const referenceFamily = (): TreeBuilder =>
     .child("f-parents", "sibling")
     .family("f-ex", ["father", "exWife"])
     .child("f-ex", "halfBrother")
-    .family("f-step", ["father", "stepMother"], "partnership")
+    .family("f-step", ["father", "stepMother"], "unmarried")
     .family("f-step-ex", ["stepMotherEx", "stepMother"])
     .child("f-step-ex", "stepSister")
     .family("f-uncle", ["uncle", "uncleWife"])

@@ -16,6 +16,8 @@ import { LOCALES } from "@urahn/core";
 export const STORAGE_KEYS = {
   /** The empty project the app made by itself. */
   blankProject: "tilia.blankProject",
+  /** What scrolling does on a tree's canvas. */
+  canvasScroll: "tilia.canvas-scroll",
   /** `urahn.*` from before the rule: kept so the setting survives. */
   characterKeys: "urahn.character-keys",
   /** Set by the e2e hook once its fixture is imported (`apps/web`). */

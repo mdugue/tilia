@@ -1,0 +1,291 @@
+export default {
+  title: "Gestalten",
+  empty: "Noch niemand im Stammbaum",
+  emptyHint:
+    "Sobald Personen im Stammbaum stehen, lassen sich hier Poster und Karten gestalten.",
+  print: "Drucken oder als PDF sichern",
+  aroundWhom: "Rund um",
+  previewLabel: "Vorschau des Posters „{{title}}“",
+  sections: {
+    about: "Erklärung",
+    colours: "Farben",
+    look: "Gestaltung",
+    paper: "Papierformat",
+    print: "Druck",
+  },
+  highlight: "Vorfahren hervorheben von",
+  credit: "„urahn.app“ klein in der Ecke",
+  generations: "Generationen",
+  generationCount_one: "{{count}} Generation",
+  generationCount_other: "{{count}} Generationen",
+  natural_one:
+    "{{count}} Person, in Originalgröße etwa {{width}} × {{height}} cm.",
+  natural_other:
+    "{{count}} Personen, in Originalgröße etwa {{width}} × {{height}} cm.",
+  titleField: "Titel",
+  theme: {
+    label: "Hintergrund",
+    parchment: "Pergament",
+    white: "Weiß",
+    sage: "Salbei",
+    night: "Nachtblau",
+  },
+  font: {
+    label: "Schrift",
+    classic: "Klassisch",
+    modern: "Modern",
+    typewriter: "Schreibmaschine",
+  },
+  subtitle_one: "{{count}} Person",
+  subtitle_other: "{{count}} Personen",
+  paper: {
+    A4: "A4",
+    A3: "A3",
+    A2: "A2",
+    A1: "A1",
+    A0: "A0",
+    "2A0": "2A0",
+    readable: "Lesbare Größe",
+    "50x70": "50 × 70 cm",
+    "70x100": "70 × 100 cm",
+  },
+  recommended: "Empfehlung",
+  output: {
+    label: "Ausgabe",
+    sheet: "Ein Blatt in voller Größe",
+    A4: "Auf A4-Blätter verteilen",
+    A3: "Auf A3-Blätter verteilen",
+  },
+  readableInfo:
+    "In dieser Größe ({{width}} × {{height}} cm) sind die Namen gut lesbar. Verteile das Poster auf A4- oder A3-Blätter, oder frag eine Druckerei nach einem Druck von der Rolle.",
+  sheetInfo: "Ein PDF im Format {{paper}}, so wie es eine Druckerei braucht.",
+  tilesInfo_one: "{{count}} Blatt {{paper}}.",
+  tilesInfo_other:
+    "{{count}} Blätter {{paper}} ({{columns}} × {{rows}}), mit Schnittmarken und 1 cm Klebefläche. Vorne liegt eine Seite, die zeigt, welches Blatt wohin gehört.",
+  printHint:
+    "Im Druckdialog „Tatsächliche Größe“ bzw. 100 % wählen, sonst stimmen die Maße nicht.",
+  laying: "Einen Moment, das Poster wird gelegt.",
+  layingHint: "Bei großen Familien dauert das ein, zwei Sekunden.",
+  previewHint: "Ziehen verschiebt das Poster, Mausrad oder zwei Finger zoomen.",
+  kind: {
+    label: "Darstellung",
+    tree: "Stammbaum",
+    fan: "Fächer",
+    stems: "Stämme",
+    timeline: "Zeitstrahl",
+  },
+  part: {
+    label: "Wer aufs Poster kommt",
+    ancestors: "Vorfahren",
+    descendants: "Nachkommen",
+    both: "Beides",
+    everyone: "Alle",
+  },
+  about: {
+    tree: "Jede Person in einem Kästchen, Generation für Generation. Bei „Beides“ stehen die Vorfahren oben und die Nachkommen unten, verbunden über die Person in der Mitte.",
+    fan: "Eine Person in der Mitte, ihre Vorfahren nach oben, ihre Nachkommen nach unten. Jeder Ring ist eine Generation.",
+    stems:
+      "Jeder Stamm ein eigener Fächer: in der Mitte, wer ihn begründet, nach außen die Nachkommen. Alle Fächer liegen dicht beieinander, so passt die ganze Familie auf ein Blatt.",
+    timeline:
+      "Jedes Leben ein Balken von der Geburt bis zum Tod. Kinder stehen nah bei ihren Eltern, Paare nebeneinander, und dahinter läuft die Zeit, die sie erlebt haben.",
+  },
+  colours: {
+    palette: "Farbset",
+    palettes: {
+      earth: "Erdtöne",
+      vivid: "Kräftig",
+      cool: "Kühl",
+      warm: "Warm",
+    },
+    of: "Farbe für {{name}}",
+    presets: "Vorschläge",
+    hex: "Farbwert",
+    hint: "Ein Klick auf eine Gruppe gibt ihr eine eigene Farbe.",
+    reset: "Eigene Farben zurücksetzen",
+  },
+  colouring: {
+    label: "Farben nach",
+    origin: "Herkunftsort",
+    stem: "Erbstamm",
+    lineage: "Linie",
+    surname: "Nachname",
+    century: "Jahrhundert der Geburt",
+  },
+  legend: {
+    branch: "Nachkommen von {{name}}",
+    century: "{{century}}. Jahrhundert",
+    side: "Vorfahren von {{name}}",
+    stem: "Stamm {{name}}",
+  },
+  childOf: "Kind von {{name}}",
+  childrenApart_one: "{{count}} Kind in eigenem Baum",
+  childrenApart_other: "{{count}} Kinder in eigenen Bäumen",
+  defaultTitle: {
+    ancestors: "Die Vorfahren von {{name}}",
+    descendants: "Die Nachkommen von {{name}}",
+    both: "Die Familie von {{name}}",
+    timeline: "{{name}} im Lauf der Zeit",
+  },
+  readability: {
+    roomy: "großzügig",
+    good: "gut lesbar",
+    partly: "{{percent}} % lesbar",
+    tooSmall: "zu klein",
+  },
+  paperHint:
+    "Gut lesbar heißt: fast alle Namen sind mindestens 6 pt groß. A4 und A3 druckt fast jeder Drucker, größere Formate eine Druckerei oder ein Copyshop.",
+  alone: {
+    ancestors:
+      "Von dieser Person sind noch keine Vorfahren eingetragen. In der Seitenleiste lässt sich eine andere Person wählen.",
+    both: "Von dieser Person sind noch keine Verwandten eingetragen. In der Seitenleiste lässt sich eine andere Person wählen.",
+    descendants:
+      "Von dieser Person sind noch keine Nachkommen eingetragen. In der Seitenleiste lässt sich eine andere Person wählen.",
+  },
+  register: {
+    about:
+      "Ein Verzeichnis aller Namen auf dem Poster, auf eigenen Seiten zum Ausdrucken. Zu jedem Namen steht das Planquadrat, in dem er auf dem Poster zu finden ist.",
+    grid: "Planquadrate auf dem Poster",
+    howTo:
+      "Die Planquadrate stehen am Rand des Posters: Buchstaben oben und unten, Zahlen links und rechts.",
+    open: "Namensregister ansehen",
+    section: "Namensregister",
+    subtitle_one: "{{count}} Name, nach Nachnamen geordnet",
+    subtitle_other: "{{count}} Namen, nach Nachnamen geordnet",
+    title: "Namensregister",
+  },
+  undated_one: "{{count}} Person fehlt, weil von ihr kein Jahr bekannt ist.",
+  undated_other:
+    "{{count}} Personen fehlen, weil von ihnen kein Jahr bekannt ist.",
+  era: {
+    thirtyYears: "Dreißigjähriger Krieg",
+    sevenYears: "Siebenjähriger Krieg",
+    napoleon: "Napoleonische Kriege",
+    noSummer: "Jahr ohne Sommer",
+    revolution: "Revolution 1848/49",
+    worldWar1: "Erster Weltkrieg",
+    worldWar2: "Zweiter Weltkrieg",
+    wall: "Berliner Mauer",
+  },
+  export: {
+    label: "Exportieren",
+    pdf: "PDF",
+    svg: "SVG",
+    png: "PNG",
+    jpg: "JPEG",
+    pdfHint:
+      "In voller Größe als Bild mit {{dpi}} dpi. Gestochen scharf wird es über „Drucken“ und „Als PDF sichern“.",
+    svgHint:
+      "Vektorgrafik zum Weiterbearbeiten, etwa in Illustrator, Inkscape oder Affinity",
+    pictureHint: "Bild in voller Größe mit {{dpi}} dpi",
+    done: "Poster exportiert",
+  },
+  guide: {
+    title: "So liest man die Stämme",
+    exampleLabel: "Beispiel: der Stamm von {{name}}",
+    founder:
+      "In der Mitte steht {{name}}, die früheste bekannte Person dieses Stamms. Wer keine Eltern im Stammbaum hat, begründet einen Stamm und bekommt einen eigenen Fächer.",
+    width:
+      "Jeder Ring nach außen ist eine Generation. Ein Feld ist so breit, wie Nachkommen von ihm ausgehen: bei {{name}} sind es die meisten.",
+    rings:
+      "Die Enkel stehen im zweiten Ring, direkt über ihren Eltern. Den Nachnamen des Stamms lässt der Fächer weg, er steht schon in der Mitte.",
+    married: "Blass: {{name}} hat eingeheiratet und steht neben dem Partner.",
+    childrenFather:
+      "Kinder gehören zum Stamm des Vaters, ohne Vater zu dem der Mutter.",
+    childrenMother:
+      "Kinder gehören zum Stamm der Mutter, ohne Mutter zu dem des Vaters.",
+    strong: "Kräftig gefärbt sind die Vorfahren von {{name}}.",
+    colour: {
+      stem: "Die Farbe zeigt den Stamm, in den jemand geboren ist, der gewählten Linie nach bis ganz nach oben. Wer eingeheiratet hat, trägt die Farbe seines eigenen Stamms, so sieht man, wo zwei Stämme zusammenkommen.",
+      origin:
+        "Die Farbe zeigt, woher ein Stamm kommt: den Geburtsort der Person in der Mitte. Stämme vom selben Ort liegen nah beieinander.",
+      lineage:
+        "Die Farbe zeigt die Linie, zu der jemand gehört: die eigene oder die eines Elternteils, über Söhne wie Töchter. So trägt jede Linie ihre Farbe auch in fremde Fächer.",
+      surname:
+        "Die Farbe zeigt den Nachnamen. Wer eingeheiratet hat, behält seine Farbe, so sieht man, welche Familien sich verbunden haben.",
+      century:
+        "Die Farbe zeigt das Jahrhundert der Geburt, so wird aus den Ringen eine Zeitleiste.",
+    },
+  },
+  tiles: {
+    heading: "{{title}}: so setzt du das Poster zusammen",
+    step1:
+      "Leg die Blätter nach ihren Namen aus: Buchstaben von links nach rechts, Zahlen von oben nach unten.",
+    step2:
+      "Schneide bei jedem Blatt außer denen ganz links den linken Rand an den Marken ab, bei jedem Blatt außer der obersten Reihe auch den oberen Rand.",
+    step3:
+      "Leg jedes Blatt {{overlap}} cm über seinen Nachbarn, bis die gestrichelten Marken auf der Kante liegen, und kleb es fest.",
+    label:
+      "Blatt {{name}} · Reihe {{row}} von {{rows}}, Spalte {{column}} von {{columns}}",
+  },
+  dock: "Poster gestalten",
+  step: {
+    label: "Schritt",
+    design: "Entwerfen",
+    print: "Drucken",
+  },
+  format: {
+    label: "Was entsteht",
+    poster: "Poster",
+    card: "Karte",
+  },
+  card: {
+    christmas: "Frohe Weihnachten",
+    greeting: "Herzliche Grüße",
+    greetingField: "Gruß",
+    lineField: "Zeile darunter",
+    credit: "„urahn.app“ klein auf der Rückseite",
+    fold: {
+      title: "Klappkarte",
+      across:
+        "Gedruckt wird ein A4-Blatt im Hochformat. Einmal in der Mitte gefaltet, wird daraus eine Karte in A5 mit dem Falz oben. Innen bleibt Platz für deine Zeilen.",
+      upright:
+        "Gedruckt wird ein A4-Blatt im Querformat. Einmal in der Mitte gefaltet, wird daraus eine Karte in A5 mit dem Falz links. Innen bleibt Platz für deine Zeilen.",
+      paper:
+        "Schöner wird sie auf festerem Papier (160 bis 250 g/m²) und in Originalgröße (100 %) gedruckt.",
+    },
+    readability: {
+      roomy: "Alle Namen sind gut lesbar.",
+      good: "Alle Namen sind gut lesbar.",
+      partly:
+        "{{percent}} % der Namen sind gut lesbar. Mit weniger Generationen werden sie größer.",
+      tooSmall:
+        "Nur {{percent}} % der Namen sind lesbar. Mit weniger Generationen oder einer anderen Darstellung wird die Karte klarer.",
+    },
+    files: {
+      pdf: "Karte als PDF",
+      pdfHint:
+        "Das A4-Blatt mit Vorder- und Rückseite, für den Drucker zu Hause oder den Copyshop.",
+      picture: "Vorderseite als Bild",
+      pictureHint: "Als PNG, zum Verschicken per Nachricht oder Mail.",
+    },
+  },
+  pick: {
+    hint: "Ein Klick aufs Poster ändert es an Ort und Stelle: auf einen Namen oder Stamm für seine Farbe und den Weg weiter, auf die Legende für die Farbe einer Gruppe, auf den Titel, um ihn umzuschreiben.",
+    previewHint:
+      "Ziehen verschiebt das Poster, Mausrad oder zwei Finger zoomen. Ein Klick auf einen Namen, die Legende oder den Titel ändert ihn.",
+    setColour: "Farbe aus dem Farbset",
+    defaultTitle: "Vorgegebener Titel",
+    highlight: "Vorfahren von {{name}} hervorheben",
+    descendants: "Nachkommen von {{name}} hervorheben",
+    around: "Poster rund um {{name}}",
+    asFan: "Als Fächer zeigen",
+    colourOf: "Farbe der Gruppe „{{name}}“",
+  },
+  highlightAncestors: "Vorfahren einer Person hervorheben",
+  descent: {
+    label: "Stämme folgen",
+    father: "Vaterlinie",
+    mother: "Mutterlinie",
+  },
+  bridges: {
+    label: "Brücken zeigen",
+    father:
+      "Eine feine Linie führt von einer Tochter zum Fächer ihres Mannes, in dem ihre Kinder stehen.",
+    mother:
+      "Eine feine Linie führt von einem Sohn zum Fächer seiner Frau, in dem seine Kinder stehen.",
+  },
+  mark: {
+    notice: "Nachkommen von {{name}} hervorgehoben",
+    clear: "Hervorhebung aufheben",
+  },
+};

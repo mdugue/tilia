@@ -224,7 +224,7 @@ const Details = ({ place, draft, saved, patch }: DetailsProps) => {
 
 /**
  * Searches for the place at other websites, filled with its name as the
- * page shows it, a draft included (D-95).
+ * page shows it, a draft included (D-100).
  */
 const PlaceResearch = ({ draft }: { draft: PlaceDraft }) => {
   const { t } = useTranslation("places");
