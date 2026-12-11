@@ -174,7 +174,7 @@ export const familyRecord = (
   const marriages = events.filter((event) => event.type === "marriage");
   const children = present([
     ...partnerNodes(ctx, family, taken),
-    ...inSortOrder(ctx.snapshot.childrenByFamily.get(id)).map((link) =>
+    ...(ctx.snapshot.childrenByFamily.get(id) ?? []).map((link) =>
       childNode(ctx, link, tags)
     ),
     statusNode(ctx, family, marriages),

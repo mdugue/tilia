@@ -6,7 +6,7 @@
 
 **Decision.** Three layers in `packages/ui/src/views/graph`, each depending only on the one above it:
 
-- `model/` (pure, tested): `buildGraphModel(snapshot, options)` → persons, union nodes, edges (partner → union → child only), stable ids `p:<id>` / `u:<id>`, ranks (focus 0), display data. It also fixes the left-to-right order: pedigree order upwards, partners adjacent (several unions: person in the middle), children by parent position.
+- `model/` (pure, tested): `buildGraphModel(snapshot, options)` → persons, union nodes, edges (partner → union → child only), stable ids `p:<id>` / `u:<id>`, ranks (focus 0), display data. It also fixes the left-to-right order: pedigree order upwards, partners adjacent (several unions: person in the middle), children by parent position: each row's sibling groups follow the place of their parents in the row above, also for the focus person's own siblings (D-108). Siblings come in the order of the snapshot, which is their birth order.
 - `layout/` (pure + worker): `toElkGraph` / `fromElkGraph` give a renderer-neutral `GraphLayout` (boxes, polyline routes); `routePath` turns a route into SVG. `LayoutClient` posts to `elk.worker.ts` (`new Worker(new URL("elk.worker.ts", import.meta.url), { type: "module" })`, its own chunk in both apps), which imports `elkjs/lib/elk.bundled.js` and so runs ELK's in-thread engine inside the worker.
 - `view/`: draws the layout on the shared canvas (ADR 010); `layout/scene.ts` pairs model and layout for it. Nodes are not draggable, the layout is authoritative.
 

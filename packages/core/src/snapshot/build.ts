@@ -21,6 +21,7 @@ import {
   sources,
   treeMeta,
 } from "../schema";
+import { inLifeOrder } from "./order";
 import { targetKey } from "./types";
 import type { PersonName, TreeRows, TreeSnapshot } from "./types";
 
@@ -101,7 +102,7 @@ export const buildSnapshot = (rows: TreeRows): TreeSnapshot => {
     familiesByPartner.set(partner.personId, list);
   }
 
-  return {
+  return inLifeOrder({
     associationsByAssociate: groupBy(associations, (row) => row.associateId),
     associationsByPerson: groupBy(associations, (row) => row.personId),
     childrenByFamily: groupBy(children, (row) => row.familyId),
@@ -145,7 +146,7 @@ export const buildSnapshot = (rows: TreeRows): TreeSnapshot => {
     repositories: byId(rows.repositories),
     sources: byId(rows.sources),
     sourcesByRepository: groupBy(rows.sources, (row) => row.repositoryId),
-  };
+  });
 };
 
 /** Reads all live rows. One query per table, issued concurrently. */

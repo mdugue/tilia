@@ -1,14 +1,27 @@
+import { orderByKey } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 
 import type { Selection } from "./select";
 import { EMPTY } from "./types";
 import type { GraphUnion } from "./types";
 
+/**
+ * Persons placed together in a row: the children of one union with the
+ * partners that came along, or a person placed on their own.
+ */
+interface Block {
+  /** The union whose children these are. */
+  familyId: string | null;
+  ids: string[];
+}
+
 interface Placer {
   snapshot: TreeSnapshot;
   selection: Selection;
-  /** Persons per generation, left to right. */
-  rows: Map<number, string[]>;
+  /** Blocks per generation, left to right. */
+  rows: Map<number, Block[]>;
+  /** The block that persons of a generation are added to right now. */
+  open: Map<number, Block>;
   placed: Set<string>;
   /** Unions whose children have been placed. */
   unionsDone: Set<string>;
@@ -27,7 +40,13 @@ const append = (placer: Placer, personId: string): boolean => {
     return false;
   }
   placer.placed.add(personId);
-  placer.rows.get(visit.rank)?.push(personId);
+  const row = placer.rows.get(visit.rank);
+  const open = placer.open.get(visit.rank);
+  if (open) {
+    open.ids.push(personId);
+  } else {
+    row?.push({ familyId: null, ids: [personId] });
+  }
   return true;
 };
 
@@ -94,8 +113,24 @@ const placeChildrenOfUnion = (placer: Placer, familyId: string): void => {
     return;
   }
   placer.unionsDone.add(familyId);
-  for (const child of placer.snapshot.childrenByFamily.get(familyId) ?? EMPTY) {
+  const children = placer.snapshot.childrenByFamily.get(familyId) ?? EMPTY;
+  const rank = children
+    .map((child) => placer.selection.visits.get(child.childId)?.rank)
+    .find((value) => value !== undefined);
+  if (rank === undefined) {
+    return;
+  }
+  const block: Block = { familyId, ids: [] };
+  const before = placer.open.get(rank);
+  placer.rows.get(rank)?.push(block);
+  placer.open.set(rank, block);
+  for (const child of children) {
     placeRow(placer, child.childId);
+  }
+  if (before) {
+    placer.open.set(rank, before);
+  } else {
+    placer.open.delete(rank);
   }
 };
 
@@ -130,12 +165,51 @@ const placeRank = (placer: Placer, rank: number): void => {
       placeRow(placer, personId);
     }
   }
-  // The row can grow while it is walked; the iterator picks that up.
-  for (const personId of placer.rows.get(rank) ?? EMPTY) {
-    for (const familyId of shownUnionsOf(placer, personId)) {
-      placeChildrenOfUnion(placer, familyId);
+  // The row can grow while it is walked; the iterators pick that up.
+  for (const block of placer.rows.get(rank) ?? EMPTY) {
+    for (const personId of block.ids) {
+      for (const familyId of shownUnionsOf(placer, personId)) {
+        placeChildrenOfUnion(placer, familyId);
+      }
     }
   }
+};
+
+/** Where the parents of a block stand in the row above, if they do. */
+const parentPlace =
+  (snapshot: TreeSnapshot, above: ReadonlyMap<string, number>) =>
+  (block: Block): number | null => {
+    if (block.familyId === null) {
+      return null;
+    }
+    const places = (
+      snapshot.partnersByFamily.get(block.familyId) ?? EMPTY
+    ).flatMap((partner) => above.get(partner.personId) ?? []);
+    return places.length > 0 ? Math.min(...places) : null;
+  };
+
+/**
+ * Puts the children of each union below their parents. The line of the
+ * focus person is placed first so that its ancestors stand in pedigree
+ * order, which would leave the focus and their siblings at the left of
+ * their row even where their parents stand further right, and the lines
+ * to their cousins would cross. So each row's blocks follow the place of
+ * their parents in the row above; a block without parents there keeps
+ * its place.
+ */
+const underParents = (placer: Placer, ranks: readonly number[]): string[][] => {
+  const rows: string[][] = [];
+  let above = new Map<string, number>();
+  for (const rank of ranks) {
+    const blocks = orderByKey(
+      placer.rows.get(rank) ?? [],
+      parentPlace(placer.snapshot, above)
+    );
+    const row = blocks.flatMap((block) => block.ids);
+    above = new Map(row.map((personId, index) => [personId, index]));
+    rows.push(row);
+  }
+  return rows;
 };
 
 /**
@@ -153,6 +227,7 @@ export const orderPersons = (
   ].toSorted((a, b) => a - b);
   const placer: Placer = {
     ancestryDone: new Set(),
+    open: new Map(),
     placed: new Set(),
     rows: new Map(ranks.map((rank) => [rank, []])),
     selection,
@@ -163,7 +238,7 @@ export const orderPersons = (
   for (const rank of ranks) {
     placeRank(placer, rank);
   }
-  return ranks.flatMap((rank) => placer.rows.get(rank) ?? []);
+  return underParents(placer, ranks).flat();
 };
 
 /** Where a union stands in its row: at its left-most partner (or child). */

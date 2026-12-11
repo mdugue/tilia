@@ -3,6 +3,7 @@ import {
   familyChildren,
   familyPartners,
   families,
+  birthOrderKey,
   relationIn,
 } from "@urahn/core";
 import type { FamilyChild, FamilyPartner } from "@urahn/core";
@@ -267,9 +268,11 @@ const Couple = ({ familyId, story, ask }: CoupleProps) => {
 interface ChildRowProps {
   child: FamilyChild;
   partners: readonly FamilyPartner[];
+  /** The child's place is not set by its birth, so a hand may move it. */
+  movable: boolean;
 }
 
-const ChildRow = ({ child, partners }: ChildRowProps) => {
+const ChildRow = ({ child, partners, movable }: ChildRowProps) => {
   const { t } = useTranslation("families");
   const editing = useEditing();
   const labels = useLabels();
@@ -330,7 +333,7 @@ const ChildRow = ({ child, partners }: ChildRowProps) => {
         ) : undefined
       }
       handle={
-        editing ? (
+        editing && movable ? (
           <SortableHandle label={t("detail.move", { name })} value={child.id} />
         ) : undefined
       }
@@ -360,6 +363,19 @@ export const FamilyChildren = ({ familyId }: { familyId: string }) => {
     () => (stored ?? []).map((child) => child.id),
     [stored]
   );
+  // Children stand in the order of their births (D-108): only those whose
+  // birth does not decide their place can be moved, the undated ones and
+  // those born the same day.
+  const keys = new Map(
+    children.map((child) => [child.id, birthOrderKey(snapshot, child.childId)])
+  );
+  const movable = (id: string): boolean => {
+    const key = keys.get(id) ?? null;
+    return (
+      key === null ||
+      children.some((other) => other.id !== id && keys.get(other.id) === key)
+    );
+  };
   const reorder = (next: readonly string[]) => {
     const changes = orderChildren(children, next);
     if (changes.length > 0) {
@@ -405,7 +421,12 @@ export const FamilyChildren = ({ familyId }: { familyId: string }) => {
             order.map((id) => {
               const child = byId.get(id);
               return child ? (
-                <ChildRow child={child} key={id} partners={partners} />
+                <ChildRow
+                  child={child}
+                  key={id}
+                  movable={movable(id)}
+                  partners={partners}
+                />
               ) : null;
             })
           }
