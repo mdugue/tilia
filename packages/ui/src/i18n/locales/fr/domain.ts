@@ -109,7 +109,6 @@ export default {
     "1": "douteuse",
     "2": "consignée plus tard",
     "3": "directe et de première main",
-    none: "non évaluée",
   },
   role: {
     friend: "Ami/amie",

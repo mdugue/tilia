@@ -1,7 +1,7 @@
 import { targetKey } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 
-import { citationCountOf, claimsOfPerson } from "./claims";
+import { citationLinksOfPerson } from "./claims";
 
 const PANEL_IDS = ["media", "sources", "notes"] as const;
 type PanelId = (typeof PANEL_IDS)[number];
@@ -12,13 +12,9 @@ export const panelCounts = (
   personId: string
 ): Record<PanelId, number> => {
   const key = targetKey("person", personId);
-  let sourceCount = 0;
-  for (const claim of claimsOfPerson(snapshot, personId)) {
-    sourceCount += citationCountOf(snapshot, claim.target);
-  }
   return {
     media: snapshot.mediaLinksByTarget.get(key)?.length ?? 0,
     notes: snapshot.notesByTarget.get(key)?.length ?? 0,
-    sources: sourceCount,
+    sources: citationLinksOfPerson(snapshot, personId).length,
   };
 };

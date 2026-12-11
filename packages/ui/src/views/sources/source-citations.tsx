@@ -1,7 +1,6 @@
 import { Button } from "@ui-sdk/react/button";
 import {
   addCitation,
-  CITATION_SOURCE_KINDS,
   citationLinks,
   deleteCitation,
   fromCanonical,
@@ -18,6 +17,10 @@ import { ChevronDownIcon, XIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { countChanges } from "../../components/edit-page";
+import {
+  OPEN_ANSWER,
+  useSourceKindOptions,
+} from "../../components/panels/evidence";
 import {
   Add,
   ChoiceValue,
@@ -48,7 +51,7 @@ export interface CitationFields {
   transcription: string;
   transcriptionStatus: TranscriptionStatus;
   /** What was read: the original, a copy or a compiled work; `none` open. */
-  sourceKind: CitationSourceKind | "none";
+  sourceKind: CitationSourceKind | typeof OPEN_ANSWER;
   url: string;
   note: string;
 }
@@ -57,7 +60,7 @@ const citationFieldsOf = (citation: Citation): CitationFields => ({
   date: citation.dateValue ?? "",
   note: citation.note ?? "",
   page: citation.page ?? "",
-  sourceKind: citation.sourceKind ?? "none",
+  sourceKind: citation.sourceKind ?? OPEN_ANSWER,
   transcription: citation.transcription ?? "",
   transcriptionStatus: citation.transcriptionStatus,
   url: citation.url ?? "",
@@ -75,7 +78,7 @@ export const CITATION_ROWS: RowKind<CitationFields> = {
       note: fields.note.trim() || null,
       page: fields.page.trim() || null,
       // An answer replaces what a file said about the citation (D-98).
-      ...(fields.sourceKind === "none"
+      ...(fields.sourceKind === OPEN_ANSWER
         ? { sourceKind: null }
         : { quality: null, sourceKind: fields.sourceKind }),
       transcription: fields.transcription.trim() || null,
@@ -233,6 +236,7 @@ const CitationRow = ({ citation, edits, fresh }: CitationRowProps) => {
   const editing = useEditing();
   const snapshot = useSnapshot();
   const [more, setMore] = useState(false);
+  const sourceKindOptions = useSourceKindOptions();
   const stored = citationFieldsOf(citation);
   const fields = edits.of(citation.id, stored);
   const links = snapshot.citationLinksByCitation.get(citation.id) ?? [];
@@ -280,11 +284,11 @@ const CitationRow = ({ citation, edits, fresh }: CitationRowProps) => {
       />
       <Facts>
         <Fact
-          empty={fields.sourceKind === "none" && citation.quality === null}
+          empty={fields.sourceKind === OPEN_ANSWER && citation.quality === null}
           label={t("persons:evidence.sourceKind")}
         >
           {!editing &&
-          fields.sourceKind === "none" &&
+          fields.sourceKind === OPEN_ANSWER &&
           citation.quality !== null ? (
             <Value>
               {t("persons:evidence.fromFile", {
@@ -297,15 +301,9 @@ const CitationRow = ({ citation, edits, fresh }: CitationRowProps) => {
               onChange={(sourceKind) => {
                 patch({ sourceKind });
               }}
-              options={[
-                { label: t("persons:evidence.open"), value: "none" as const },
-                ...CITATION_SOURCE_KINDS.map((value) => ({
-                  label: t(`domain:sourceKind.${value}`),
-                  value,
-                })),
-              ]}
+              options={sourceKindOptions}
               saved={stored.sourceKind}
-              silent="none"
+              silent={OPEN_ANSWER}
               value={fields.sourceKind}
             />
           )}

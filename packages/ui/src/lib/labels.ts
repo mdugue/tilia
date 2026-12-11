@@ -47,7 +47,7 @@ const nameCounts = new WeakMap<TreeSnapshot, Map<string, number>>();
 
 /**
  * Whether another person of the tree has the same name, so that the name
- * alone does not say who is meant (D-99): there the dates follow it.
+ * alone does not say who is meant (D-101): there the dates follow it.
  */
 export const nameIsShared = (
   snapshot: TreeSnapshot,

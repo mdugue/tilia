@@ -180,17 +180,23 @@ const RowMenu = ({
 
 /**
  * What an event holds besides kind, date and place, under the row in its
- * columns (D-99): the label under the kind, the value as wide as date and
+ * columns (D-101): the label under the kind, the value as wide as date and
  * place together.
  */
-const Fact = ({ label, children }: { label: string; children: ReactNode }) => (
+const EventFact = ({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) => (
   <div className={EDIT_ROW_SHORT}>
     <dt className="record-label text-muted-foreground">{label}</dt>
     <dd className="m-0 min-w-0">{children}</dd>
   </div>
 );
 
-const Facts = ({ children }: { children: ReactNode }) => (
+const EventFacts = ({ children }: { children: ReactNode }) => (
   <dl className="m-0 flex flex-col gap-1">{children}</dl>
 );
 
@@ -205,7 +211,7 @@ const ValueFacts = ({ fields, patch }: FactsProps) => {
   const valueKey = VALUE_LABELS.has(fields.type) ? fields.type : "generic";
   const facts = [
     fields.type === "custom" ? (
-      <Fact key="label" label={t("eventEditor.customLabel")}>
+      <EventFact key="label" label={t("eventEditor.customLabel")}>
         <TextValue
           label={t("eventEditor.customLabel")}
           onChange={(customLabel) => {
@@ -214,10 +220,10 @@ const ValueFacts = ({ fields, patch }: FactsProps) => {
           placeholder={t("eventEditor.customLabelPlaceholder")}
           value={fields.customLabel}
         />
-      </Fact>
+      </EventFact>
     ) : null,
     hasValueField(fields) ? (
-      <Fact key="value" label={t(`eventEditor.value.${valueKey}`)}>
+      <EventFact key="value" label={t(`eventEditor.value.${valueKey}`)}>
         <TextValue
           label={t(`eventEditor.value.${valueKey}`)}
           onChange={(value) => {
@@ -225,10 +231,10 @@ const ValueFacts = ({ fields, patch }: FactsProps) => {
           }}
           value={fields.value}
         />
-      </Fact>
+      </EventFact>
     ) : null,
   ].filter(Boolean);
-  return facts.length > 0 ? <Facts>{facts}</Facts> : null;
+  return facts.length > 0 ? <EventFacts>{facts}</EventFacts> : null;
 };
 
 /** Description and cause, each once it holds something or was asked for. */
@@ -241,7 +247,7 @@ const NoteFacts = ({
   const causeKey = fields.type === "death" ? "death" : "generic";
   const notes = [
     shows("description") ? (
-      <Fact key="description" label={t("eventEditor.description")}>
+      <EventFact key="description" label={t("eventEditor.description")}>
         <TextValue
           label={t("eventEditor.description")}
           multiline
@@ -250,10 +256,10 @@ const NoteFacts = ({
           }}
           value={fields.description}
         />
-      </Fact>
+      </EventFact>
     ) : null,
     shows("cause") ? (
-      <Fact key="cause" label={t(`eventEditor.cause.${causeKey}`)}>
+      <EventFact key="cause" label={t(`eventEditor.cause.${causeKey}`)}>
         <TextValue
           label={t(`eventEditor.cause.${causeKey}`)}
           onChange={(cause) => {
@@ -261,14 +267,14 @@ const NoteFacts = ({
           }}
           value={fields.cause}
         />
-      </Fact>
+      </EventFact>
     ) : null,
   ].filter(Boolean);
-  return notes.length > 0 ? <Facts>{notes}</Facts> : null;
+  return notes.length > 0 ? <EventFacts>{notes}</EventFacts> : null;
 };
 
 /*
- * An event row's columns while editing (D-99): year, line, kind, date,
+ * An event row's columns while editing (D-101): year, line, kind, date,
  * place, the citation column, one button. What the row holds besides
  * stands under it from the kind on, in the same columns (`EDIT_ROW`).
  * Where the page is narrow, the three fields wrap in one column.

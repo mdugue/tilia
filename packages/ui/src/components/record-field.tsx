@@ -292,9 +292,8 @@ interface LinkButtonProps {
   onClick: () => void;
 }
 
-/** Takes a link off the page; it stays there, struck through, until saved. */
 /*
- * A row under a statement while editing (D-99): what it is in the lead
+ * A row under a statement while editing (D-101): what it is in the lead
  * column, its fields, the citation column, one button at the end. The
  * columns are those of the page (styles.css, "record-column"), so a row
  * under an event row keeps the event's columns: a short lead under the
@@ -314,6 +313,7 @@ export const EDIT_ROW_LONG = `${EDIT_ROW} grid-cols-[minmax(0,1fr)_minmax(0,1fr)
 export const EDIT_END =
   "col-start-3 flex items-center justify-center @2xl:col-start-4";
 
+/** Takes a link off the page; it stays there, struck through, until saved. */
 export const RemoveButton = ({ label, onClick }: LinkButtonProps) => (
   <Button
     aria-label={label}

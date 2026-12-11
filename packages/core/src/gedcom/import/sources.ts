@@ -405,10 +405,6 @@ const sourceOfCitation = (
   return sourceId;
 };
 
-/**
- * Links a source citation to its owner. Citations with an identical
- * structure (same source, page, text, quality, ...) share one row.
- */
 /** Urahn's `_INFO`: who knew what this use of the citation says. */
 const informantOf = (citation: GedcomNode): InformantKind | undefined => {
   const info = findChild(citation, "_INFO");
@@ -442,6 +438,10 @@ const sharedPart = (
   };
 };
 
+/**
+ * Links a source citation to its owner. Citations with an identical
+ * structure (same source, page, text, quality, ...) share one row.
+ */
 export const attachCitation = (
   ctx: ImportContext,
   target: Target,

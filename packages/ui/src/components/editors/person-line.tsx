@@ -8,7 +8,7 @@ interface PersonLineProps {
   className?: string;
   /**
    * The person is part of something else, e.g. a godparent of a baptism
-   * (D-99): name and sex dot only, the dates only where the name is not
+   * (D-101): name and sex dot only, the dates only where the name is not
    * enough to tell who is meant.
    */
   slim?: boolean;

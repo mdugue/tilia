@@ -108,7 +108,6 @@ export default {
     "1": "duvidosa",
     "2": "registrada mais tarde",
     "3": "direta e de primeira mão",
-    none: "sem avaliação",
   },
   role: {
     friend: "Amigo/amiga",

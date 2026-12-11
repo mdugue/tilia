@@ -281,9 +281,6 @@ export default {
     label: "Remarques de la vérification",
   },
   sex: "Sexe",
-  sources: {
-    forName: "Nom\u00A0: {{name}}",
-  },
   places: {
     mapLabel: "Lieux de vie\u00A0: {{name}}",
     noCoordinates:

@@ -276,9 +276,6 @@ export default {
     label: "Findings from the checks",
   },
   sex: "Sex",
-  sources: {
-    forName: "Name: {{name}}",
-  },
   places: {
     mapLabel: "Places in the life of {{name}}",
     noCoordinates:

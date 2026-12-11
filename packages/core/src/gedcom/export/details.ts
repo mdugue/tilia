@@ -293,7 +293,8 @@ export const mediaNodes = (
 const citationNode = (
   ctx: ExportContext,
   citation: Citation,
-  link: CitationLink
+  link: CitationLink,
+  tag: string
 ): GedcomNode | undefined => {
   const xref = xrefOf(ctx, "source", citation.sourceId);
   if (!xref) {
@@ -326,7 +327,7 @@ const citationNode = (
     ...noteNodes(ctx, "citation", citation.id),
   ].filter((child) => child !== undefined);
   return pointerNode(
-    "SOUR",
+    tag,
     xref,
     withExtensions(ctx, children, citation.extensions)
   );
@@ -336,13 +337,15 @@ const citationNode = (
 export const citationNodes = (
   ctx: ExportContext,
   kind: TargetKind,
-  id: string
+  id: string,
+  /** `_SOUR` where GEDCOM has no SOUR, as under FAMC. */
+  tag = "SOUR"
 ): GedcomNode[] => {
   const links = ctx.snapshot.citationLinksByTarget.get(targetKeyOf(kind, id));
   const nodes: GedcomNode[] = [];
   for (const link of inIdOrder(links)) {
     const citation = ctx.snapshot.citations.get(link.citationId);
-    const built = citation ? citationNode(ctx, citation, link) : undefined;
+    const built = citation ? citationNode(ctx, citation, link, tag) : undefined;
     if (built) {
       markWritten(ctx, link.id);
       nodes.push(...withExtensions(ctx, [built], link.extensions));

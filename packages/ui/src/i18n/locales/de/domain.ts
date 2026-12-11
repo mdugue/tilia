@@ -108,7 +108,6 @@ export default {
     "1": "fragwürdig",
     "2": "später aufgezeichnet",
     "3": "direkt und aus erster Hand",
-    none: "nicht bewertet",
   },
   role: {
     friend: "Freund/Freundin",

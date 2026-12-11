@@ -75,6 +75,14 @@ export interface CitationRow {
   source: Source | undefined;
 }
 
+/** How many citations stand at a statement. */
+export const citationCountOf = (
+  snapshot: TreeSnapshot,
+  target: Target
+): number =>
+  snapshot.citationLinksByTarget.get(targetKey(target.kind, target.id))
+    ?.length ?? 0;
+
 export const citationRowsOf = (
   snapshot: TreeSnapshot,
   target: Target
@@ -129,7 +137,7 @@ export const useCitationName = (): ((citation: Citation) => string) => {
 
 /**
  * The quiet count of citations beside a statement, which unfolds them.
- * It stands in the same column in both states (D-99); while editing a
+ * It stands in the same column in both states (D-101); while editing a
  * statement without a citation it is the way to cite it ("book +").
  */
 export const EvidenceMark = ({
@@ -175,14 +183,21 @@ export const EvidenceMark = ({
   );
 };
 
+/** The answers given about a citation, in words. */
+const useAnswerWords = (): ((row: CitationRow) => string[]) => {
+  const { t } = useTranslation("domain");
+  return ({ citation, link }) =>
+    [
+      citation.sourceKind ? t(`sourceKind.${citation.sourceKind}`) : null,
+      link.informant ? t(`informant.${link.informant}`) : null,
+    ].filter((word) => word !== null);
+};
+
 /** What was answered about a citation, in words; nothing when nothing was. */
 const Assessment = ({ row }: { row: CitationRow }) => {
   const { t } = useTranslation("domain");
-  const { citation, link } = row;
-  const words = [
-    citation.sourceKind ? t(`sourceKind.${citation.sourceKind}`) : null,
-    link.informant ? t(`informant.${link.informant}`) : null,
-  ].filter((word) => word !== null);
+  const { citation } = row;
+  const words = useAnswerWords()(row);
   if (words.length === 0 && citation.quality !== null) {
     words.push(
       t("persons:evidence.fromFile", {
@@ -293,8 +308,32 @@ const PageField = ({
   );
 };
 
-const OPEN = "open" as const;
+/** The choice for a question not answered yet. */
+export const OPEN_ANSWER = "open" as const;
+const OPEN = OPEN_ANSWER;
 type Answer<T extends string> = T | typeof OPEN;
+
+/** The answers to one of the two questions, "offen" first. */
+const answerOptions = <T extends string>(
+  open: string,
+  values: readonly T[],
+  label: (value: T) => string
+): { label: string; value: Answer<T> }[] => [
+  { label: open, value: OPEN },
+  ...values.map((value) => ({ label: label(value), value })),
+];
+
+/** What was read: original, copy or index, account; or open. */
+export const useSourceKindOptions = () => {
+  const { t } = useTranslation("persons");
+  return useMemo(
+    () =>
+      answerOptions(t("evidence.open"), CITATION_SOURCE_KINDS, (kind) =>
+        t(`domain:sourceKind.${kind}`)
+      ),
+    [t]
+  );
+};
 
 /**
  * The two questions about a citation, each optional: what was read (it
@@ -310,24 +349,12 @@ const AssessmentFields = ({
 }) => {
   const { t } = useTranslation("persons");
   const { citation, link } = row;
-  const kinds = useMemo(
-    (): { label: string; value: Answer<CitationSourceKind> }[] => [
-      { label: t("evidence.open"), value: OPEN },
-      ...CITATION_SOURCE_KINDS.map((kind) => ({
-        label: t(`domain:sourceKind.${kind}`),
-        value: kind,
-      })),
-    ],
-    [t]
-  );
+  const kinds = useSourceKindOptions();
   const informants = useMemo(
-    (): { label: string; value: Answer<InformantKind> }[] => [
-      { label: t("evidence.open"), value: OPEN },
-      ...INFORMANT_KINDS.map((informant) => ({
-        label: t(`domain:informant.${informant}`),
-        value: informant,
-      })),
-    ],
+    () =>
+      answerOptions(t("evidence.open"), INFORMANT_KINDS, (informant) =>
+        t(`domain:informant.${informant}`)
+      ),
     [t]
   );
   const answer = (patch: {
@@ -405,13 +432,8 @@ const CitationEditRow = ({
   const [assessing, setAssessing] = useState(false);
   const panel = useId();
   const source = row.source?.title ?? t("evidence.unknownSource");
-  const name = [source, row.citation.page].filter(Boolean).join(", ");
-  const answered = [
-    row.citation.sourceKind
-      ? t(`domain:sourceKind.${row.citation.sourceKind}`)
-      : null,
-    row.link.informant ? t(`domain:informant.${row.link.informant}`) : null,
-  ].filter((word) => word !== null);
+  const name = useCitationName()(row.citation);
+  const answered = useAnswerWords()(row);
   return (
     <li className="flex min-w-0 flex-col" data-row={state}>
       <div className={EDIT_ROW_LONG}>
@@ -469,6 +491,8 @@ const MAX_SOURCES = 60;
  * one from what was typed, and the citations already used on the page,
  * each one press away.
  */
+const byTitle = new Intl.Collator();
+
 const AddCitation = ({
   target,
   claim,
@@ -484,11 +508,13 @@ const AddCitation = ({
   const snapshot = useSnapshot();
   const suggestions = use(SuggestionsContext);
   const citationName = useCitationName();
-  const linked = useMemo(
-    () =>
-      new Set(citationRowsOf(snapshot, target).map((row) => row.citation.id)),
-    [snapshot, target]
+  const linked = new Set(
+    (
+      snapshot.citationLinksByTarget.get(targetKey(target.kind, target.id)) ??
+      []
+    ).map((link) => link.citationId)
   );
+  const { sources } = snapshot;
   // One offer per entry as it reads: two citations of the same place in
   // the same source look alike and would only be told apart by the claim.
   const named = new Set<string>();
@@ -506,7 +532,7 @@ const AddCitation = ({
   });
   const options = useMemo(
     () =>
-      [...snapshot.sources.values()]
+      [...sources.values()]
         .map((source) => ({
           detail: source.abbreviation ?? t(`domain:sourceType.${source.type}`),
           keywords: [
@@ -519,8 +545,8 @@ const AddCitation = ({
           label: source.title,
           value: source.id,
         }))
-        .toSorted((left, right) => left.label.localeCompare(right.label)),
-    [snapshot, t]
+        .toSorted((left, right) => byTitle.compare(left.label, right.label)),
+    [sources, t]
   );
   const cite = async (build: (tx: Tx) => string, isNew: boolean) => {
     const citationId = await change(build);
@@ -647,7 +673,7 @@ interface ClaimCitationsProps {
  * removed rows struck through until Save, and the search to add one when
  * `adding`. Nothing at all while there is nothing to show.
  */
-export const ClaimCitations = ({
+const ClaimCitations = ({
   target,
   claim,
   adding,
@@ -721,7 +747,7 @@ export const CitationLines = ({ target }: { target: Target }) => {
 };
 
 /** The way to cite a statement once more, under its citations. */
-export const AddCitationButton = ({
+const AddCitationButton = ({
   claim,
   onAdd,
 }: {
@@ -743,6 +769,44 @@ export const AddCitationButton = ({
   );
 };
 
+/**
+ * The citations of one statement: read as lines; while editing, as rows
+ * of the page's draft with the way to cite it once more.
+ */
+export const ClaimEvidencePanel = ({
+  target,
+  claim,
+  adding,
+  onAddingChange,
+  onCancel,
+}: ClaimCitationsProps) => {
+  const editing = useEditing();
+  if (!editing) {
+    return <CitationLines target={target} />;
+  }
+  return (
+    <>
+      <ClaimCitations
+        adding={adding}
+        claim={claim}
+        onAddingChange={onAddingChange}
+        onCancel={onCancel}
+        target={target}
+      />
+      {adding ? null : (
+        <div>
+          <AddCitationButton
+            claim={claim}
+            onAdd={() => {
+              onAddingChange(true);
+            }}
+          />
+        </div>
+      )}
+    </>
+  );
+};
+
 export interface ClaimEvidence {
   /**
    * The count of citations in the statement's citation column, in both
@@ -757,7 +821,7 @@ export interface ClaimEvidence {
 /**
  * Everything a statement needs to carry its evidence, in two parts its
  * page places itself: the mark in the citation column and the panel under
- * the statement (D-98, D-99).
+ * the statement (D-98, D-101).
  */
 export const useClaimEvidence = (
   target: Target | null,
@@ -774,9 +838,7 @@ export const useClaimEvidence = (
   if (target === null) {
     return { mark: null, panel: null };
   }
-  const count =
-    snapshot.citationLinksByTarget.get(targetKey(target.kind, target.id))
-      ?.length ?? 0;
+  const count = citationCountOf(snapshot, target);
   const shown = editing || count > 0;
   const mark = shown ? (
     <EvidenceMark
@@ -795,9 +857,9 @@ export const useClaimEvidence = (
       open={open}
     />
   ) : null;
-  const rows = editing ? (
+  const rows = (
     <div className="flex min-w-0 flex-col gap-1 pt-1 pb-2">
-      <ClaimCitations
+      <ClaimEvidencePanel
         adding={adding}
         claim={claim}
         onAddingChange={setAdding}
@@ -808,20 +870,6 @@ export const useClaimEvidence = (
         }}
         target={target}
       />
-      {adding ? null : (
-        <div>
-          <AddCitationButton
-            claim={claim}
-            onAdd={() => {
-              setAdding(true);
-            }}
-          />
-        </div>
-      )}
-    </div>
-  ) : (
-    <div className="pt-1 pb-2">
-      <CitationLines target={target} />
     </div>
   );
   return {

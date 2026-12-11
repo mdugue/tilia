@@ -171,10 +171,7 @@ const eventsOf = (ctx: ExportContext, personId: string): PersonEvent[] => {
 const parentageCitationNodes = (
   ctx: ExportContext,
   link: FamilyChild
-): GedcomNode[] =>
-  citationNodes(ctx, "family_child", link.id).map((citation) =>
-    citation.tag === "SOUR" ? { ...citation, tag: "_SOUR" } : citation
-  );
+): GedcomNode[] => citationNodes(ctx, "family_child", link.id, "_SOUR");
 
 /** `FAMC` with PEDI when both parents share a relation GEDCOM can name. */
 const childFamilyNode = (

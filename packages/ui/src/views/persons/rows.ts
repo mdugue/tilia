@@ -23,7 +23,7 @@ import type {
 import { sortRows } from "../../components/data-table/sort";
 import { filterYearOfEvent } from "../../lib/event-year";
 import { placePathsOf } from "../../lib/place-path";
-import { claimsOfPerson } from "../person/claims";
+import { citationLinksOfPerson } from "../person/claims";
 import { kinGroupsOf } from "./kin-group";
 import type { KinGroup } from "./kin-group";
 
@@ -91,15 +91,10 @@ const ageAtDeath = (
 
 /** Distinct citations at the statements of a person's profile. */
 const citationCountOf = (snapshot: TreeSnapshot, personId: string): number => {
-  const seen = new Set<string>();
-  for (const claim of claimsOfPerson(snapshot, personId)) {
-    for (const link of snapshot.citationLinksByTarget.get(
-      targetKey(claim.target.kind, claim.target.id)
-    ) ?? []) {
-      seen.add(link.citationId);
-    }
-  }
-  return seen.size;
+  const ids = citationLinksOfPerson(snapshot, personId).map(
+    ({ link }) => link.citationId
+  );
+  return new Set(ids).size;
 };
 
 const unique = (ids: (string | null)[]): string[] => [

@@ -199,10 +199,7 @@ export const PersonRecord = ({ personId, editing }: PersonRecordProps) => {
         />
         <PlacesSection personId={personId} />
         {counts.sources > 0 ? (
-          <RecordSection
-            count={counts.sources || undefined}
-            title={t("panels.tab.sources")}
-          >
+          <RecordSection count={counts.sources} title={t("panels.tab.sources")}>
             <SourcesSection personId={personId} />
           </RecordSection>
         ) : null}

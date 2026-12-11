@@ -36,12 +36,12 @@ export const yearsOnce = (
 
 /**
  * What a timeline is made of: its lists and what follows them. Its first
- * row is taller than the section title's line (1.75rem), so the timeline
+ * row is taller than the section title's line (--section-title-line), so the timeline
  * moves up by half the difference and the first year sits on the title's
  * line (where the title stands beside it, not above).
  */
 export const Timeline = ({ children }: { children: ReactNode }) => (
-  <div className="timeline flex min-w-0 flex-col gap-3 @3xl:-mt-[calc((var(--timeline-line)-1.75rem)/2)]">
+  <div className="timeline flex min-w-0 flex-col gap-(--timeline-gap) @3xl:-mt-[calc((var(--timeline-line)-var(--section-title-line))/2)]">
     {children}
   </div>
 );
@@ -51,7 +51,7 @@ interface TimelineListProps {
   /**
    * The entries have no date: the line runs on dashed, and the column of
    * the years says so once, in a few letters ("o. J."), with `undatedHint`
-   * in words (D-99).
+   * in words (D-101).
    */
   undated?: { mark: string; hint: string };
   children: ReactNode;

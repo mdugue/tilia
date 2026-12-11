@@ -1,6 +1,5 @@
 import { Button } from "@ui-sdk/react/button";
 import { Collapsible, CollapsiblePanel } from "@ui-sdk/react/collapsible";
-import { targetKey } from "@urahn/core";
 import { useId, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -10,6 +9,7 @@ import {
 } from "../../../components/editors/name-draft";
 import type { NameDraft } from "../../../components/editors/name-draft";
 import {
+  citationCountOf,
   CitationLines,
   EvidenceMark,
   useClaimEvidence,
@@ -111,9 +111,7 @@ const useNamesEvidence = (names: readonly NameEntry[]) => {
     if (entry.id === null) {
       return [];
     }
-    const count =
-      snapshot.citationLinksByTarget.get(targetKey("name", entry.id))?.length ??
-      0;
+    const count = citationCountOf(snapshot, { id: entry.id, kind: "name" });
     return count > 0
       ? [{ count, id: entry.id, label: nameLabel(entry, index === 0, t) }]
       : [];

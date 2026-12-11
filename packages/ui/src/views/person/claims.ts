@@ -1,5 +1,5 @@
 import { eventsOfPerson, targetKey } from "@urahn/core";
-import type { TreeSnapshot } from "@urahn/core";
+import type { CitationLink, TreeSnapshot } from "@urahn/core";
 
 import type { Target } from "../../components/panels/target-label";
 
@@ -16,7 +16,7 @@ export type PersonClaim =
   | { kind: "event"; target: Target; eventId: string };
 
 /** Every statement of the profile, in the order the profile shows them. */
-export const claimsOfPerson = (
+const buildClaims = (
   snapshot: TreeSnapshot,
   personId: string
 ): PersonClaim[] => {
@@ -63,10 +63,38 @@ export const claimsOfPerson = (
   return claims;
 };
 
-/** How many citations stand at a statement. */
-export const citationCountOf = (
+const claimsCache = new WeakMap<TreeSnapshot, Map<string, PersonClaim[]>>();
+
+/**
+ * Every statement of the profile, in the order the profile shows them;
+ * worked out once per snapshot, as a page asks for it several times.
+ */
+export const claimsOfPerson = (
   snapshot: TreeSnapshot,
-  target: Target
-): number =>
-  snapshot.citationLinksByTarget.get(targetKey(target.kind, target.id))
-    ?.length ?? 0;
+  personId: string
+): PersonClaim[] => {
+  let byPerson = claimsCache.get(snapshot);
+  if (!byPerson) {
+    byPerson = new Map();
+    claimsCache.set(snapshot, byPerson);
+  }
+  let claims = byPerson.get(personId);
+  if (!claims) {
+    claims = buildClaims(snapshot, personId);
+    byPerson.set(personId, claims);
+  }
+  return claims;
+};
+
+/** Each citation link at a statement of the profile, with its statement. */
+export const citationLinksOfPerson = (
+  snapshot: TreeSnapshot,
+  personId: string
+): { claim: PersonClaim; link: CitationLink }[] =>
+  claimsOfPerson(snapshot, personId).flatMap((claim) =>
+    (
+      snapshot.citationLinksByTarget.get(
+        targetKey(claim.target.kind, claim.target.id)
+      ) ?? []
+    ).map((link) => ({ claim, link }))
+  );

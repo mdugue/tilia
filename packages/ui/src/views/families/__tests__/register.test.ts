@@ -17,9 +17,10 @@ import {
   activePresetId,
   applyFilters,
 } from "../../../components/filters/model";
+import { citationCountOf } from "../../../components/panels/evidence";
 import { i18n, initI18n } from "../../../i18n";
 import { RANK, searchEntries } from "../../../lib/search";
-import { citationCountOf, claimsOfPerson } from "../../person/claims";
+import { claimsOfPerson } from "../../person/claims";
 import { panelCounts } from "../../person/panel-counts";
 import { familyFilterFields, familyPresets } from "../filters";
 import { buildFamilyRows, familyOrder, sortFamilyEvents } from "../register";

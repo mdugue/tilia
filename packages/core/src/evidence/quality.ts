@@ -2,7 +2,7 @@ import type { CitationSourceKind, InformantKind } from "../schema/evidence";
 
 /** GEDCOM QUAY: 0 unreliable or estimated .. 3 direct and primary. */
 const QUAYS = [0, 1, 2, 3] as const;
-export type Quay = (typeof QUAYS)[number];
+type Quay = (typeof QUAYS)[number];
 
 interface Assessment {
   /** QUAY a file brought, kept until someone answers the questions. */

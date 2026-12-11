@@ -277,9 +277,6 @@ export default {
     label: "Hinweise aus der Prüfung",
   },
   sex: "Geschlecht",
-  sources: {
-    forName: "Name: {{name}}",
-  },
   places: {
     mapLabel: "Lebensorte von {{name}}",
     noCoordinates:

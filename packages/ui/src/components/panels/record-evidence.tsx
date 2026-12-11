@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
 import { RecordSection, useEditing } from "../record-page";
-import { AddCitationButton, CitationLines, ClaimCitations } from "./evidence";
+import { citationCountOf, ClaimEvidencePanel } from "./evidence";
 import { linkedMedia, MediaTiles } from "./media-gallery";
 import { MediaStrip } from "./media-strip";
 import { NoteList } from "./note-list";
@@ -75,37 +75,19 @@ export const RecordCitations = ({ target }: { target: Target }) => {
   if (!editing && adding) {
     setAdding(false);
   }
-  const count =
-    snapshot.citationLinksByTarget.get(targetKey(target.kind, target.id))
-      ?.length ?? 0;
+  const count = citationCountOf(snapshot, target);
   if (!editing && count === 0) {
     return null;
   }
   const claim = t(`domain:targetKind.${target.kind}`);
   return (
     <RecordSection count={count || undefined} title={t("panels.citations")}>
-      {editing ? (
-        <>
-          <ClaimCitations
-            adding={adding}
-            claim={claim}
-            onAddingChange={setAdding}
-            target={target}
-          />
-          {adding ? null : (
-            <div>
-              <AddCitationButton
-                claim={claim}
-                onAdd={() => {
-                  setAdding(true);
-                }}
-              />
-            </div>
-          )}
-        </>
-      ) : (
-        <CitationLines target={target} />
-      )}
+      <ClaimEvidencePanel
+        adding={adding}
+        claim={claim}
+        onAddingChange={setAdding}
+        target={target}
+      />
     </RecordSection>
   );
 };

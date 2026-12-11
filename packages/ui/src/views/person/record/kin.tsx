@@ -207,7 +207,7 @@ export const KinList = ({ stacked = false, children }: KinListProps) => (
 );
 
 /*
- * Label, persons, the citation column and one button (D-99): the last two
+ * Label, persons, the citation column and one button (D-101): the last two
  * are the columns every edited row of the page ends in. Where there is no
  * room for all side by side, label, mark and button share the first line
  * and the persons follow below. A group without mark and button lends
@@ -304,7 +304,7 @@ const ParentsOf = ({ family, draft, patch }: ParentsProps) => {
     .map((parent) => labels.person(parent.personId, "short"))
     .join(" & ");
   const evidence = useClaimEvidence(
-    { id: family.link.id, kind: "family_child" },
+    removed ? null : { id: family.link.id, kind: "family_child" },
     t("evidence.claim.parents")
   );
   return (
@@ -328,9 +328,9 @@ const ParentsOf = ({ family, draft, patch }: ParentsProps) => {
               />
             ) : null
           }
-          evidence={removed ? null : evidence.mark}
+          evidence={evidence.mark}
           foot={editing ? null : <FamilyLink familyId={family.familyId} />}
-          panel={removed ? null : evidence.panel}
+          panel={evidence.panel}
           title={t("family.parents")}
         >
           {/* With the relation beside each name, one parent fills a line. */}
@@ -648,7 +648,7 @@ const UnionOf = ({ personId, union, draft, patch, ask }: UnionProps) => {
   );
   const foot = editing ? adds : <FamilyLink familyId={union.familyId} />;
   const evidence = useClaimEvidence(
-    { id: union.familyId, kind: "family" },
+    left ? null : { id: union.familyId, kind: "family" },
     t("evidence.claim.union", { name: partner })
   );
   const action =
@@ -669,10 +669,10 @@ const UnionOf = ({ personId, union, draft, patch, ask }: UnionProps) => {
       <div className={BLOCK}>
         <KinGroup
           action={action}
-          evidence={left ? null : evidence.mark}
+          evidence={evidence.mark}
           facts={facts}
           foot={showChildren ? null : foot}
-          panel={left ? null : evidence.panel}
+          panel={evidence.panel}
           title={t(`domain:familyTitle.${union.type}`)}
         >
           <KinList>

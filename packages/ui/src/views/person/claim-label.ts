@@ -1,10 +1,10 @@
-import { formatName, targetKey } from "@urahn/core";
+import { formatName } from "@urahn/core";
 
 import type { Suggestion } from "../../components/panels/evidence";
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
-import { claimsOfPerson } from "./claims";
+import { citationLinksOfPerson } from "./claims";
 import type { PersonClaim } from "./claims";
 
 /** A statement of the profile in the words the profile uses for it. */
@@ -49,18 +49,10 @@ export const useClaimLabel = (): ((claim: PersonClaim) => string) => {
 export const usePersonSuggestions = (personId: string): Suggestion[] => {
   const snapshot = useSnapshot();
   const claimLabel = useClaimLabel();
-  const suggestions: Suggestion[] = [];
-  for (const claim of claimsOfPerson(snapshot, personId)) {
-    if (claim.kind !== "person") {
-      for (const link of snapshot.citationLinksByTarget.get(
-        targetKey(claim.target.kind, claim.target.id)
-      ) ?? []) {
-        suggestions.push({
-          citationId: link.citationId,
-          claim: claimLabel(claim),
-        });
-      }
-    }
-  }
-  return suggestions;
+  return citationLinksOfPerson(snapshot, personId)
+    .filter(({ claim }) => claim.kind !== "person")
+    .map(({ claim, link }) => ({
+      citationId: link.citationId,
+      claim: claimLabel(claim),
+    }));
 };
