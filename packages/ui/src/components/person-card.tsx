@@ -8,7 +8,7 @@ import type { LifeEvent } from "@urahn/core";
 import { ArrowRightIcon } from "lucide-react";
 
 import { useTranslation } from "../i18n";
-import { useLabels } from "../lib/labels";
+import { useLabels, whenAndWhere } from "../lib/labels";
 import { useSnapshot } from "../state/app";
 import { currentRoute, formatRoute } from "../state/router";
 import { markMorph } from "./morph";
@@ -83,16 +83,8 @@ const Row = ({ label, value }: { label: string; value: string }) => (
 
 const Fact = ({ event }: { event: LifeEvent | undefined }) => {
   const labels = useLabels();
-  if (!event) {
-    return null;
-  }
-  const where = [
-    labels.date(event.dateValue, "short"),
-    labels.place(event.placeId, 2),
-  ]
-    .filter(Boolean)
-    .join(", ");
-  if (!where) {
+  const where = whenAndWhere(useSnapshot(), event, labels.locale);
+  if (!event || !where) {
     return null;
   }
   return <Row label={labels.event(event)} value={where} />;

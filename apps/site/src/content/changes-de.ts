@@ -49,5 +49,6 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   105: "Ein Bildausschnitt wird mit der Medienseite gespeichert und lässt sich mit Cmd/Strg+Z zurücknehmen. Die ersten Schritte beginnen mit irgendeiner Person aus der Familie, Fächer und Ahnentafel lassen sich ganz mit den Pfeiltasten durchgehen, und ein Link auf einen Fächer behält die gewählten Generationen",
   107: "Der Importbericht zählt Adoptionen nicht mehr als unbekannte Einträge",
   108: "Das Mausrad zoomt die Stammbäume auch auf dem Mac, und in den Einstellungen wählst du, ob Scrollen zoomt oder verschiebt",
+  109: "Mögliche Duplikate in der Prüfung stehen nebeneinander und lassen sich zu einer Person zusammenführen",
   111: "Belege stehen dort, wo die Angabe steht: an den Eltern, an der Ehe, an jedem Ereignis, ohne Dialog. Am Ende des Profils siehst du, auf welchen Quellen eine Person beruht, und ob eine Quelle verlässlich ist, beantwortest du mit zwei einfachen Fragen",
 };

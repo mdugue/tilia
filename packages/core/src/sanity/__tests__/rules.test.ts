@@ -366,6 +366,8 @@ describe("parent and child rules", () => {
     const [issue] = runSanityChecks(bad, QUIET);
     expect(issue).toMatchObject({
       code: "sibling_too_close",
+      // Both children are of one union: its page shows them side by side.
+      familyId: "f",
       id: "sibling_too_close:second:first:mother",
       params: { days: 151 },
       severity: "warning",
