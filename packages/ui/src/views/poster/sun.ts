@@ -88,7 +88,6 @@ interface SunLabel {
   group: number;
   x: number;
   y: number;
-  persons: number;
 }
 
 export interface SunLayout {
@@ -305,8 +304,9 @@ interface Placed extends Spot {
 const AXIS_GAP = 10;
 const AXIS_ROOM = 16;
 /** Steps between the years named on a time axis; the first that gives no more than `MOST_TICKS`. */
-const TICK_STEPS = [10, 25, 50, 100, 200, 500, 1000] as const;
+const TICK_STEPS = [10, 25, 50, 100, 200, 500] as const;
 const MOST_TICKS = 12;
+const LONGEST_TICK = 1000;
 
 /** A time axis under fans laid along time. */
 export interface SunAxis {
@@ -321,9 +321,7 @@ export interface SunAxis {
 const axisOf = (scale: TimeScale, dx: number, y: number): SunAxis => {
   const span = Math.max(scale.last - scale.first, 1);
   const step =
-    TICK_STEPS.find((each) => span / each <= MOST_TICKS) ??
-    TICK_STEPS.at(-1) ??
-    100;
+    TICK_STEPS.find((each) => span / each <= MOST_TICKS) ?? LONGEST_TICK;
   const ticks: SunAxis["ticks"] = [];
   for (
     let year = Math.ceil(scale.first / step) * step;
@@ -428,7 +426,6 @@ const originLabels = (
       labels.push({
         group: entry.group,
         name: entry.label,
-        persons: weight,
         size: LABEL_SIZE,
         x: x / weight,
         y: y / weight,
@@ -624,7 +621,6 @@ export const layoutSun = (
     groupLabels.set(group, labelOf(found));
   }
   groupLabels.set(OTHER, words.unknown);
-  const islandNames = new Map<number, { name: string; size: number }>();
   const heaped = arrangement === "fill" || arrangement === "round";
   const arranged = arrange(
     stems,
@@ -637,8 +633,12 @@ export const layoutSun = (
           return null;
         }
         const size = islandNameSize(width);
-        islandNames.set(group, { name, size });
-        return { height: size, width: words.width(name, true) * size };
+        return {
+          height: size,
+          name,
+          size,
+          width: words.width(name, true) * size,
+        };
       },
       yearOf: (stem) => yearOfStem(snapshot, stem),
     },
@@ -719,21 +719,13 @@ export const layoutSun = (
   if (unknown > 0) {
     legend.push({ group: OTHER, label: words.unknown, persons: unknown });
   }
-  const labels: SunLabel[] = arranged.islands.flatMap((island) => {
-    const name = islandNames.get(island.group);
-    return name
-      ? [
-          {
-            group: island.group,
-            name: name.name,
-            persons: island.persons,
-            size: name.size,
-            x: island.x + dx,
-            y: island.y + dy,
-          },
-        ]
-      : [];
-  });
+  const labels: SunLabel[] = arranged.islands.map((island) => ({
+    group: island.group,
+    name: island.name,
+    size: island.size,
+    x: island.x + dx,
+    y: island.y + dy,
+  }));
   if (colouring === "origin" && heaped) {
     labels.push(...originLabels(fans, legend));
   }

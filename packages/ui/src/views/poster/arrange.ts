@@ -62,7 +62,17 @@ const UPRIGHT: Walk = {
 /** Along time a fan keeps its year and moves up or down. */
 const ALONG_TIME: Walk = { across: 0.15, corners: 2, down: 1 };
 
-/** How far an outline reaches at `share` of a full turn. */
+/** A spot at the middle, not turned. */
+const AT_MIDDLE: Spot = Object.freeze({ turn: 0, x: 0, y: 0 });
+
+/** The step of an outline that an angle falls in. */
+const binOf = (angle: number): number => {
+  const full = 2 * Math.PI;
+  const turned = ((angle % full) + full) % full;
+  return Math.floor((turned / full) * BINS) % BINS;
+};
+
+/** How far an outline reaches in its step `bin`. */
 const reachAt = (outline: Outline, bin: number): number =>
   Math.max(outline.profile[bin % BINS] ?? 0, CORE);
 
@@ -122,10 +132,7 @@ const footprint = (outline: Outline, turn: number): Cells => {
   for (let dy = -reach; dy <= reach; dy += 1) {
     for (let dx = -reach; dx <= reach; dx += 1) {
       const distance = Math.hypot(dx, dy) * CELL;
-      const angle =
-        (((Math.atan2(dy, dx) - turn) % (2 * Math.PI)) + 2 * Math.PI) %
-        (2 * Math.PI);
-      const bin = Math.floor((angle / (2 * Math.PI)) * BINS) % BINS;
+      const bin = binOf(Math.atan2(dy, dx) - turn);
       const edge = Math.max(
         (outline.profile[bin] ?? 0) - OVERLAP / 2,
         CORE + 1
@@ -197,13 +204,20 @@ interface Shape {
   turn: number;
 }
 
+/** The raster, and where an outline's middle may go on it. */
+interface Room {
+  grid: Uint8Array;
+  size: number;
+  holds: (cx: number, cy: number) => boolean;
+}
+
 /** The first place on the walk out from `prefer` where one of the shapes fits. */
 const search = (
   walk: Walk,
   limit: number,
   prefer: readonly [number, number],
   shapes: readonly Shape[],
-  fits: (cx: number, cy: number, cells: Cells) => boolean
+  room: Room
 ): (Shape & { cx: number; cy: number }) | null => {
   const stretch = Math.max(walk.across, walk.down);
   const corners = walk.corners > 2 ? 1.3 : 1;
@@ -212,15 +226,26 @@ const search = (
       1,
       Math.round(2 * Math.PI * ring * stretch * corners)
     );
+    let inside = false;
     for (let step = 0; step < steps; step += 1) {
       const [dx, dy] = stepOn(walk, ring, step, steps);
       const cx = prefer[0] + dx;
       const cy = prefer[1] + dy;
+      // Every shape covers its own middle: a taken middle rules out all turns.
+      if (!room.holds(cx, cy) || room.grid[cy * room.size + cx]) {
+        inside ||= room.holds(cx, cy);
+        continue;
+      }
+      inside = true;
       for (const shape of shapes) {
-        if (fits(cx, cy, shape.cells)) {
+        if (isFree(room.grid, room.size, cx, cy, shape.cells)) {
           return { ...shape, cx, cy };
         }
       }
+    }
+    // A whole ring outside the raster: every further ring is too.
+    if (!inside && ring > 0) {
+      return null;
     }
   }
   return null;
@@ -250,7 +275,7 @@ const pack = (
   const grid = new Uint8Array(size * size);
   const middle = Math.floor(size / 2);
   const sums = new Map<number, [number, number, number]>();
-  const spots: Spot[] = stones.map(() => ({ turn: 0, x: 0, y: 0 }));
+  const spots: Spot[] = stones.map(() => AT_MIDDLE);
   const order = stones
     .map((stone, index) => ({ index, stone }))
     .toSorted((a, b) => b.stone.outline.persons - a.stone.outline.persons);
@@ -260,15 +285,21 @@ const pack = (
     0
   );
   const limit = Math.ceil(size / Math.min(walk.across, walk.down));
+  const shapesOf = new Map<string, Shape[]>();
   let done = 0;
   for (const { index, stone } of order) {
     const { outline } = stone;
     onProgress?.(total > 0 ? done / total : 0);
     done += outline.radius ** 2;
-    const shapes = Array.from({ length: turns }, (_, step) => {
-      const turn = (step / turns) * 2 * Math.PI;
-      return { cells: footprint(outline, turn), turn };
-    });
+    // Many small fans have the same outline: their shapes are made once.
+    const key = outline.profile.join(",");
+    const shapes =
+      shapesOf.get(key) ??
+      Array.from({ length: turns }, (_, step) => {
+        const turn = (step / turns) * 2 * Math.PI;
+        return { cells: footprint(outline, turn), turn };
+      });
+    shapesOf.set(key, shapes);
     const sum = stone.pull === null ? undefined : sums.get(stone.pull);
     const [wishX, wishY] = stone.wish ?? [0, 0];
     const toward = (wish: number, axis: 0 | 1) => {
@@ -279,13 +310,12 @@ const pack = (
     };
     const prefer = [toward(wishX, 0), toward(wishY, 1)] as const;
     const reach = Math.ceil(outline.radius / CELL) + 1;
-    const fits = (cx: number, cy: number, cells: Cells): boolean =>
+    const holds = (cx: number, cy: number): boolean =>
       cx - reach >= 0 &&
       cy - reach >= 0 &&
       cx + reach < size &&
-      cy + reach < size &&
-      isFree(grid, size, cx, cy, cells);
-    const found = search(walk, limit, prefer, shapes, fits);
+      cy + reach < size;
+    const found = search(walk, limit, prefer, shapes, { grid, holds, size });
     const spot = found ?? {
       cells: { xs: new Int32Array(), ys: new Int32Array() },
       cx: middle,
@@ -336,61 +366,57 @@ const ROW_GAP = 4;
  * as an upright sheet wants and centred.
  */
 export const inRows = (outlines: readonly Outline[]): Spot[] => {
-  const boxes = outlines.map((outline) =>
-    boxOf([outline], [{ turn: 0, x: 0, y: 0 }])
-  );
+  const items = outlines
+    .map((outline, index) => {
+      const box = boxOf([outline], [AT_MIDDLE]);
+      return {
+        box,
+        height: box.maxY - box.minY,
+        index,
+        radius: outline.radius,
+        width: box.maxX - box.minX,
+      };
+    })
+    // By how large a fan is drawn, so that a row holds fans of one size.
+    .toSorted((a, b) => b.radius - a.radius);
   let area = 0;
   let widest = 0;
-  for (const box of boxes) {
-    const width = box.maxX - box.minX + ROW_GAP;
-    area += width * (box.maxY - box.minY + ROW_GAP);
-    widest = Math.max(widest, width);
+  for (const item of items) {
+    area += (item.width + ROW_GAP) * (item.height + ROW_GAP);
+    widest = Math.max(widest, item.width + ROW_GAP);
   }
   const width = Math.max(Math.sqrt(area * SHEET), widest);
-  const order = outlines
-    .map((outline, index) => ({ index, outline }))
-    // By how large a fan is drawn, so that a row holds fans of one size.
-    .toSorted((a, b) => b.outline.radius - a.outline.radius);
-  const rows: number[][] = [[]];
+  const rows: (typeof items)[] = [[]];
   let used = 0;
-  for (const { index } of order) {
-    const box = boxes[index];
-    const need = box ? box.maxX - box.minX + ROW_GAP : 0;
+  for (const item of items) {
+    const need = item.width + ROW_GAP;
     const row = rows.at(-1);
     if (row && row.length > 0 && used + need > width) {
-      rows.push([index]);
+      rows.push([item]);
       used = need;
     } else {
-      row?.push(index);
+      row?.push(item);
       used += need;
     }
   }
-  const spots: Spot[] = outlines.map(() => ({ turn: 0, x: 0, y: 0 }));
+  const spots: Spot[] = outlines.map(() => AT_MIDDLE);
   let top = 0;
   for (const row of rows) {
     let filled = 0;
     let height = 0;
-    for (const index of row) {
-      const box = boxes[index];
-      if (box) {
-        filled += box.maxX - box.minX;
-        height = Math.max(height, box.maxY - box.minY);
-      }
+    for (const item of row) {
+      filled += item.width;
+      height = Math.max(height, item.height);
     }
     // Each row is centred, its fans at the same distance.
-    const length = filled + ROW_GAP * (row.length - 1);
-    let left = (width - length) / 2;
-    for (const index of row) {
-      const box = boxes[index];
-      if (!box) {
-        continue;
-      }
+    let left = (width - filled - ROW_GAP * (row.length - 1)) / 2;
+    for (const { box, index, width: wide, height: high } of row) {
       spots[index] = {
         turn: 0,
         x: left - box.minX,
-        y: top + (height - (box.maxY - box.minY)) / 2 - box.minY,
+        y: top + (height - high) / 2 - box.minY,
       };
-      left += box.maxX - box.minX + ROW_GAP;
+      left += wide + ROW_GAP;
     }
     top += height + ROW_GAP;
   }
@@ -401,18 +427,21 @@ const ISLAND_GAP = 18;
 /** Room between an island and its name above it. */
 const NAME_GAP = 3;
 
-/** The name of an island, as wide and high as it is drawn. */
+/** The name of an island, its height, and how wide and high it is drawn. */
 export interface IslandName {
+  name: string;
+  size: number;
   width: number;
   height: number;
 }
 
 export interface Island {
   group: number;
+  name: string;
+  size: number;
   /** Where its name stands: the middle of the name's foot. */
   x: number;
   y: number;
-  persons: number;
 }
 
 /** The outline of points around (x, y). */
@@ -424,10 +453,7 @@ const outlineAround = (
 ): Outline => {
   const profile = new Float64Array(BINS);
   for (const [px, py] of points) {
-    const angle =
-      ((Math.atan2(py - y, px - x) % (2 * Math.PI)) + 2 * Math.PI) %
-      (2 * Math.PI);
-    const bin = Math.floor((angle / (2 * Math.PI)) * BINS) % BINS;
+    const bin = binOf(Math.atan2(py - y, px - x));
     profile[bin] = Math.max(profile[bin] ?? 0, Math.hypot(px - x, py - y));
   }
   for (let bin = 0; bin < BINS; bin += 1) {
@@ -506,7 +532,8 @@ export const inIslands = (
     return {
       group,
       indices,
-      nameFoot: name ? nameFoot : null,
+      name,
+      nameFoot,
       outline: outlineAround(points, x, y, persons),
       spots,
       x,
@@ -519,22 +546,23 @@ export const inIslands = (
     1,
     (share) => onProgress?.(0.8 + 0.2 * share)
   );
-  const spots: Spot[] = outlines.map(() => ({ turn: 0, x: 0, y: 0 }));
+  const spots: Spot[] = outlines.map(() => AT_MIDDLE);
   const islands: Island[] = [];
   for (const [number, part] of parts.entries()) {
-    const place = places[number] ?? { turn: 0, x: 0, y: 0 };
+    const place = places[number] ?? AT_MIDDLE;
     for (const [own, index] of part.indices.entries()) {
-      const spot = part.spots[own] ?? { turn: 0, x: 0, y: 0 };
+      const spot = part.spots[own] ?? AT_MIDDLE;
       spots[index] = {
         turn: spot.turn,
         x: place.x + spot.x - part.x,
         y: place.y + spot.y - part.y,
       };
     }
-    if (part.nameFoot !== null) {
+    if (part.name) {
       islands.push({
         group: part.group,
-        persons: part.outline.persons,
+        name: part.name.name,
+        size: part.name.size,
         x: place.x,
         y: place.y + part.nameFoot - part.y,
       });

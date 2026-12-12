@@ -176,6 +176,8 @@ const TimeAxis = ({
   colours: PaperColours;
 }) => {
   const { t } = useTranslation("poster");
+  const tickEnd = axis.y + 2;
+  const yearY = tickEnd + YEAR_SIZE * 1.4;
   return (
     <g pointerEvents="none">
       {axis.ticks.map((tick) => (
@@ -187,7 +189,7 @@ const TimeAxis = ({
             x1={tick.x}
             x2={tick.x}
             y1={0}
-            y2={axis.y + 2}
+            y2={tickEnd}
           />
           <text
             fill={colours.ink}
@@ -195,7 +197,7 @@ const TimeAxis = ({
             fontWeight={600}
             textAnchor="middle"
             x={tick.x}
-            y={axis.y + 2 + YEAR_SIZE * 1.4}
+            y={yearY}
           >
             {tick.year}
           </text>
@@ -215,7 +217,7 @@ const TimeAxis = ({
           fontSize={YEAR_SIZE}
           textAnchor="middle"
           x={axis.undated}
-          y={axis.y + 2 + YEAR_SIZE * 1.4}
+          y={yearY}
         >
           {t("arrangement.undated")}
         </text>

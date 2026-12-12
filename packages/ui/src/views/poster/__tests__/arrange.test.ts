@@ -52,7 +52,9 @@ describe("arrangements of the stems", () => {
 
   test("islands keep the fans of a colour together and apart from the others", () => {
     const groups = outlines.map((_, index) => index % 2);
-    const { spots, islands } = inIslands(outlines, groups, () => ({
+    const { spots, islands } = inIslands(outlines, groups, (group) => ({
+      name: `${group}`,
+      size: 8,
       height: 8,
       width: 40,
     }));
