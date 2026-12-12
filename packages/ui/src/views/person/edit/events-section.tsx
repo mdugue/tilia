@@ -13,13 +13,15 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "@ui-sdk/react/menu";
-import type { EventType } from "@urahn/core";
+import { unionTypesOf } from "@urahn/core";
+import type { EventType, FamilyType } from "@urahn/core";
 import { ChevronRightIcon, PlusIcon, XIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { DateField } from "../../../components/date-field";
 import {
   EVENT_TYPE_GROUPS,
+  UNION_TYPES,
   hasCauseField,
   hasValueField,
   VALUE_LABELS,
@@ -29,20 +31,12 @@ import { TextField } from "../../../components/editors/form-parts";
 import { FormSection } from "../../../components/form-section";
 import { PlacePicker } from "../../../components/pickers";
 import { useTranslation } from "../../../i18n";
-import { useLabels } from "../../../lib/labels";
+import { eventTitle, useLabels } from "../../../lib/labels";
 import { useSnapshot } from "../../../state/app";
 import { useEventName } from "../record/event-row";
 import { newEvent, suggestedEventTypes } from "./draft";
 import type { EventFields } from "./draft";
 import type { SectionProps } from "./identity-section";
-
-/** Events of a union are edited with the family, not with one partner. */
-export const UNION_TYPES: readonly EventType[] = [
-  "engagement",
-  "marriage_banns",
-  "marriage",
-  "divorce",
-];
 
 const ROW_CLASS =
   "grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 md:grid-cols-[minmax(0,10rem)_minmax(0,10rem)_minmax(0,1fr)_4.25rem]";
@@ -199,6 +193,7 @@ const EventRow = (props: EventRowProps) => {
 /** A union of the person, to add an event of the couple to. */
 export interface UnionChoice {
   familyId: string;
+  familyType: FamilyType;
   partnerId: string | null;
   /** Whether the union has a marriage already; else one is suggested. */
   married: boolean;
@@ -213,6 +208,18 @@ interface AddEventProps {
 }
 
 const NO_UNIONS: readonly UnionChoice[] = [];
+
+/**
+ * What a union offers to add from a partner's life: how it began and how
+ * it ended, in the words of its kind (D-113), a wedding with what came
+ * before it. Anything else is chosen in the row.
+ */
+const unionMenuTypes = (type: FamilyType): readonly EventType[] => {
+  const { start, end } = unionTypesOf(type);
+  return start === "marriage"
+    ? ["engagement", "marriage_banns", start, end]
+    : [start, end];
+};
 
 const CHIP =
   "border-border text-muted-foreground hover:text-foreground hover:bg-muted rounded-full border px-2.5 py-0.5 text-[0.8125rem] leading-6 max-md:min-h-10 max-md:px-4";
@@ -258,7 +265,7 @@ export const AddEvent = ({
                         name: partnerName(union),
                       })}
                     </MenuGroupLabel>
-                    {UNION_TYPES.map((type) => (
+                    {unionMenuTypes(union.familyType).map((type) => (
                       <MenuItem
                         key={type}
                         onSelect={() => {
@@ -266,7 +273,11 @@ export const AddEvent = ({
                         }}
                         value={`${union.familyId}:${type}`}
                       >
-                        {t(`domain:eventType.${type}`)}
+                        {eventTitle(
+                          { customLabel: null, type },
+                          t,
+                          union.familyType
+                        )}
                       </MenuItem>
                     ))}
                   </MenuGroup>

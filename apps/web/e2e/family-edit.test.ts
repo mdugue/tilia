@@ -45,6 +45,8 @@ const reopenPage = async (app: App, title = FAMILY): Promise<Page> =>
 
 const children = (page: Page) => region(page, t("families:detail.children"));
 const sharedTime = (page: Page) => region(page, t("families:page.story.title"));
+/** While editing: the places of the union's start and end. */
+const frame = (page: Page) => region(page, t("families:detail.frame.title"));
 const removeFromFamily = (page: Page, name: string) =>
   button(page, t("families:detail.removeChild.label", { name }));
 
@@ -63,8 +65,10 @@ e2e("the kind of partnership is changed", async (app) => {
 
   await app.reopen();
   await expect(
-    page.getByRole("paragraph").filter({ hasText: "17. Mai 1785" })
-  ).toContainText(t("domain:familyType.unmarried"));
+    page
+      .getByRole("definition")
+      .filter({ hasText: t("domain:familyType.unmarried") })
+  ).toBeVisible();
 });
 
 e2e("the partners swap places", async (app) => {
@@ -137,7 +141,7 @@ e2e("a family event is added with date and place", async (app) => {
 e2e("a family event is changed and gets a witness", async (app) => {
   const page = await openEdit(app);
   const marriage = byRole(
-    sharedTime(page),
+    frame(page),
     "listitem",
     t("domain:eventType.marriage")
   );
@@ -180,12 +184,16 @@ e2e("a family event is removed, or kept after all", async (app) => {
   const marriage = t("domain:eventType.marriage");
   const remove = async () => {
     await fromEventMenu(
-      byRole(time, "listitem", marriage),
+      byRole(frame(page), "listitem", marriage),
       marriage,
       t("persons:edit.events.remove", { event: marriage })
     );
   };
   await remove();
+  // The start's place is empty again and offers a new one.
+  await expect(
+    button(frame(page), t("families:detail.frame.addStart"))
+  ).toBeVisible();
   await button(time, t("registers:record.restore")).click();
   await expect(page.getByText(t("registers:record.noChanges"))).toBeVisible();
   await remove();
@@ -194,6 +202,59 @@ e2e("a family event is removed, or kept after all", async (app) => {
   await app.reopen();
   await expect(time.getByText("7. Juli 1788")).toBeVisible();
   await expect(page.getByText("17. Mai 1785")).toHaveCount(0);
+});
+
+e2e("the end of a marriage is added in its place", async (app) => {
+  const page = await openEdit(app);
+  await button(frame(page), t("families:detail.frame.addEnd")).click();
+  const divorce = byRole(
+    frame(page),
+    "listitem",
+    t("domain:eventType.divorce")
+  );
+  await textbox(divorce, t("domain:date.label")).fill("3.3.1786");
+  await saveRecord(page, FAMILY);
+
+  await app.reopen();
+  const end = page
+    .getByRole("definition")
+    .filter({ hasText: t("domain:eventType.divorce") });
+  await expect(end).toContainText("3. März 1786");
+  // The years together now end with the divorce, not with a death.
+  await expect(
+    page.getByText(t("families:page.figures.until.married.divorce"))
+  ).toBeVisible();
+});
+
+e2e("a civil union begins and ends in its own words", async (app) => {
+  const page = await openEdit(app);
+  await byRole(
+    byRole(page, "radiogroup", t("families:detail.type")),
+    "radio",
+    t("domain:familyType.civil_union")
+  ).click();
+  await expect(
+    byRole(
+      frame(page),
+      "listitem",
+      t("domain:eventType.marriage", { context: "civil_union" })
+    )
+  ).toBeVisible();
+  await button(frame(page), t("families:detail.frame.addEnd")).click();
+  const dissolution = byRole(
+    frame(page),
+    "listitem",
+    t("domain:eventType.divorce", { context: "civil_union" })
+  );
+  await textbox(dissolution, t("domain:date.label")).fill("1786");
+  await saveRecord(page, FAMILY);
+
+  await app.reopen();
+  await expect(
+    page.getByRole("definition").filter({
+      hasText: t("domain:eventType.divorce", { context: "civil_union" }),
+    })
+  ).toContainText("1786");
 });
 
 const ERNST = "Ernst Lindner";

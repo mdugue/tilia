@@ -1,11 +1,10 @@
-import { displayName, placeLabel } from "@urahn/core";
+import { displayName, marriageOf, placeLabel } from "@urahn/core";
 import type { FamilyType, LifeEvent, TreeSnapshot } from "@urahn/core";
 
 import { sortRows } from "../../components/data-table/sort";
 import { partnerSlots } from "../../components/editors/family-label";
 import { filterYearOfEvent } from "../../lib/event-year";
 import { placePathsOf } from "../../lib/place-path";
-import { marriageOf } from "../person/relatives";
 import { chronoKey } from "../person/timeline";
 
 export interface FamilyRow {

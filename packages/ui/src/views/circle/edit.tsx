@@ -3,6 +3,7 @@ import {
   addEvent,
   addParticipant,
   addPerson,
+  marriageOf,
   principalEvent,
 } from "@urahn/core";
 import type { ParticipantRole, TreeSnapshot } from "@urahn/core";
@@ -19,7 +20,6 @@ import { yearOfEvent } from "../../lib/event-year";
 import { useLabels } from "../../lib/labels";
 import { change } from "../../lib/run";
 import { useSnapshot } from "../../state/app";
-import { marriageOf } from "../person/relatives";
 import { useTreeEditing } from "../tree/root";
 
 /*
