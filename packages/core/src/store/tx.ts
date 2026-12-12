@@ -32,12 +32,26 @@ export interface RowStamps {
   updatedAt?: number;
 }
 
-export interface WriteOptions {
-  /** Record before-images for undo. Off for bulk imports. Default true. */
-  log?: boolean;
+export type WriteOptions = {
   /** Refresh search documents of touched records. Default true. */
   reindex?: boolean;
-}
+} & (
+  | {
+      /** Record before-images for undo. Off for bulk imports. Default true. */
+      log?: boolean;
+      step?: true;
+    }
+  | {
+      log: false;
+      /**
+       * Count the write as a step of the change history, which says what a
+       * backup lacks (`changeSteps`). Off only for what the project notes
+       * for itself, such as the stand of an export (D-115), and then never
+       * logged for undo either. Default true.
+       */
+      step: false;
+    }
+);
 
 /** How a write to a table maps to the search documents it affects. */
 const REINDEX_RULES: Record<string, { kind: SearchKind; sql: string }[]> = {
@@ -186,7 +200,7 @@ export class SqlTx implements Tx {
   readonly id = uuidv7();
   readonly now: number;
   private readonly db: UrahnDb;
-  private readonly options: Required<WriteOptions>;
+  private readonly options: { log: boolean; reindex: boolean };
   private readonly statements: SqlStatement[] = [];
   private readonly reindex = new Map<string, SqlStatement[]>();
   private sequence = 0;

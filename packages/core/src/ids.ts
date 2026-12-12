@@ -42,7 +42,7 @@ export const uuidv7 = (now: number = Date.now()): string => {
 /** A record that can be recognised in another file. */
 export interface Identified {
   id: string;
-  uid: string | null;
+  uid?: string | null;
 }
 
 /**

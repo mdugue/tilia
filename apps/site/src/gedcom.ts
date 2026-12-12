@@ -221,6 +221,20 @@ export const GEDCOM_EXTENSIONS: readonly GedcomExtension[] = [
     tag: "_HOME",
     under: "HEAD",
   },
+  {
+    meaning:
+      "The version of the tree this file was written from. A copy made from the file keeps it, so the file that later comes back from that copy is merged three ways: what changed on one side only is taken over.",
+    payload: "A UUID",
+    tag: "_STAND",
+    under: "HEAD",
+  },
+  {
+    meaning:
+      "An earlier version of the tree the file grew from, one line for each that the project still knows.",
+    payload: "A UUID",
+    tag: "_FROM",
+    under: "HEAD._STAND",
+  },
 ];
 
 /**

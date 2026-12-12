@@ -35,9 +35,14 @@ import {
   UnsupportedFileTypeError,
   withoutAdded,
   writeMerge,
+  exportStand,
+  keepStand,
+  storedBases,
 } from "@urahn/core";
 import type {
   ChangeEntry,
+  FileStand,
+  MergeBase,
   DraftAction,
   DraftDiff,
   GedcomImportReport,
@@ -1010,6 +1015,10 @@ const storeAtOnce = (what: string): TreeStore => {
   return requireStore();
 };
 
+/** The stands the open project keeps, as stored now (D-115). */
+export const storedMergeBases = async (): Promise<MergeBase[]> =>
+  await storedBases(requireStore());
+
 /**
  * A file to merge as a GEDCOM file or GEDZIP: a `.urahn` file is turned
  * into the GEDZIP its tree makes once, every other family file stays.
@@ -1280,10 +1289,31 @@ const GEDCOM_VERSION: Record<"gedcom-7.0" | "gedcom-5.5.1", GedcomVersion> = {
   "gedcom-7.0": "7.0",
 };
 
+/**
+ * The stand a family file of the whole tree is (D-115): the project keeps
+ * its fingerprints, so the file that comes back from it is merged three
+ * ways. Not for a file without the living, and not while an edit page is
+ * open, whose changes the file would carry but the project not yet.
+ */
+const standOfExport = async (
+  options: ExportOptions
+): Promise<FileStand | undefined> =>
+  options.excludeLiving || isDrafting()
+    ? undefined
+    : await exportStand(requireStore());
+
+interface BuiltExport {
+  name: string;
+  bytes: Uint8Array;
+  mimeType: string;
+  /** The stand the file is, kept once it is saved; and the tree it is of. */
+  stand?: { stand: FileStand; snapshot: TreeSnapshot };
+}
+
 const buildExport = async (
   kind: ExportKind,
   options: ExportOptions
-): Promise<{ name: string; bytes: Uint8Array; mimeType: string }> => {
+): Promise<BuiltExport> => {
   const state = useApp.getState();
   const { project, snapshot } = state;
   if (!project || !snapshot) {
@@ -1302,21 +1332,30 @@ const buildExport = async (
       name,
     };
   }
+  const stand = await standOfExport(options);
+  const kept = stand ? { stand, snapshot } : undefined;
   if (kind === "gedzip") {
     return {
-      bytes: await exportGedzip({ files: project.media, options, snapshot }),
+      bytes: await exportGedzip({
+        files: project.media,
+        options: { ...options, stand },
+        snapshot,
+      }),
       mimeType: "application/zip",
       name,
+      stand: kept,
     };
   }
   const { bytes } = exportGedcom(snapshot, {
     ...options,
+    stand,
     version: GEDCOM_VERSION[kind],
   });
   return {
     bytes,
     mimeType: "text/vnd.familysearch.gedcom",
     name,
+    stand: kept,
   };
 };
 
@@ -1331,11 +1370,16 @@ export const exportProject = async (
   kind: ExportKind,
   options: ExportOptions = {}
 ): Promise<boolean> => {
-  const file = await whileBusy(
+  const { stand, ...file } = await whileBusy(
     "preparing",
     async () => await buildExport(kind, options)
   );
-  return await requirePlatform().files.saveFile(file);
+  const saved = await requirePlatform().files.saveFile(file);
+  // Only a file that was saved is a stand a copy can grow from.
+  if (saved && stand) {
+    await keepStand(requireStore(), stand.stand, stand.snapshot, Date.now());
+  }
+  return saved;
 };
 
 /** The loaded snapshot. Only call inside the project shell. */

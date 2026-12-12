@@ -6,11 +6,12 @@ import {
   formatName,
   pairPersons,
   planMerge,
+  recordKey,
 } from "@urahn/core";
 import type {
+  AddedToPerson,
   FileSourceInput,
   IncomingTree,
-  MergePlan,
   PersonPair,
   TreeSnapshot,
 } from "@urahn/core";
@@ -23,7 +24,8 @@ import { PersonTextView } from "../../components/person-text";
 import { useLocale, useTranslation } from "../../i18n";
 import type { Locale } from "../../i18n";
 import { lifespanOf } from "../../lib/event-year";
-import { eventTitle, formatDateValue, whenAndWhere } from "../../lib/labels";
+import { formatDay } from "../../lib/format-day";
+import { eventTitle, whenAndWhere } from "../../lib/labels";
 import { run } from "../../lib/run";
 import { useStoredSnapshot } from "../../state/app";
 import {
@@ -32,6 +34,8 @@ import {
   pairsLeft,
   setApart,
   setCiteFile,
+  setKeep,
+  sharedBase,
   useMerging,
 } from "../../state/merging";
 import type { Merging } from "../../state/merging";
@@ -48,40 +52,33 @@ const ADDITIONS_HEIGHT = 20;
 const isSure = (pair: PersonPair): boolean =>
   pair.basis === "identity" || pair.basis === "reference";
 
-/** What the file adds to a person here, in words. */
-const additionsOf = (
-  plan: MergePlan,
-  incoming: TreeSnapshot,
-  hereId: string,
+/** Names and events of a tree, in words. */
+const itemsIn = (
+  items: AddedToPerson | undefined,
+  snapshot: TreeSnapshot,
   locale: Locale,
   translate: (key: string) => string
 ): string[] => {
-  const added = plan.addedTo.get(hereId);
-  if (!added) {
+  if (!items) {
     return [];
   }
-  const names = added.names.flatMap((id) => {
-    const name = incoming.names.get(id);
+  const names = items.names.flatMap((id) => {
+    const name = snapshot.names.get(id);
     return name ? [formatName(name, "full")] : [];
   });
-  const events = added.events.flatMap((id) => {
-    const event = incoming.events.get(id);
+  const events = items.events.flatMap((id) => {
+    const event = snapshot.events.get(id);
     if (!event) {
       return [];
     }
-    const when = whenAndWhere(incoming, event, locale);
+    const when = whenAndWhere(snapshot, event, locale);
     return [[eventTitle(event, translate), when].filter(Boolean).join(" ")];
   });
   return [...names, ...events];
 };
 
-/** Today on the user's calendar, as a date value: the day of the merge. */
-const two = (value: number): string => String(value).padStart(2, "0");
-
-const todayValue = (): string => {
-  const now = new Date();
-  return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
-};
+/** Today on the user's calendar: the day of the merge. */
+const todayIn = (locale: Locale): string => formatDay(Date.now(), locale);
 
 const leave = (): void => {
   endMerge();
@@ -94,7 +91,6 @@ const useFileSource = (merging: Merging): FileSourceInput => {
   const locale = useLocale();
   return useMemo(() => {
     const facts = fileFactsOf(merging.incoming.reading);
-    const today = todayValue();
     const lines = [
       facts.program
         ? t("merge.fileSource.program", { program: facts.program })
@@ -103,18 +99,24 @@ const useFileSource = (merging: Merging): FileSourceInput => {
         ? t("merge.fileSource.written", { date: facts.written })
         : "",
       t("merge.fileSource.merged", {
-        date: formatDateValue(today, locale),
+        date: todayIn(locale),
       }),
     ].filter(Boolean);
     return { text: lines.join(" "), title: merging.file.name };
   }, [merging, t, locale]);
 };
 
-/** A pair as the page shows it: what it gains, and whether it is apart. */
+/**
+ * A pair as the page shows it: what it gains and loses, whether it is
+ * apart, and whether the file changed it alone and the change is taken.
+ */
 interface ShownPair {
   pair: PersonPair;
   additions: string[];
+  removals: string[];
   apart: boolean;
+  /** Changed only in the file (D-115); null without a base that says so. */
+  changed: { taken: boolean } | null;
 }
 
 interface PairRowProps extends ShownPair {
@@ -122,7 +124,14 @@ interface PairRowProps extends ShownPair {
 }
 
 /** A person of the file next to the person here they were found to be. */
-const PairRow = ({ pair, incoming, additions, apart }: PairRowProps) => {
+const PairRow = ({
+  pair,
+  incoming,
+  additions,
+  removals,
+  apart,
+  changed,
+}: PairRowProps) => {
   const { t } = useTranslation("transfer");
   const locale = useLocale();
   const theirs = incoming.snapshot;
@@ -144,14 +153,32 @@ const PairRow = ({ pair, incoming, additions, apart }: PairRowProps) => {
           <PersonChip personId={pair.hereId} />
         </span>
         <span className="text-muted-foreground text-xs">
-          {t(`merge.basis.${pair.basis}`)}
+          {changed?.taken && !apart
+            ? `${t(`merge.basis.${pair.basis}`)} · ${t("merge.changedInFile")}`
+            : t(`merge.basis.${pair.basis}`)}
         </span>
         {additions.length > 0 && !apart ? (
           <span className="text-sm text-pretty">
             {t("merge.added", { items: additions.join(", ") })}
           </span>
         ) : null}
+        {removals.length > 0 && !apart ? (
+          <span className="text-sm text-pretty">
+            {t("merge.removed", { items: removals.join(", ") })}
+          </span>
+        ) : null}
       </div>
+      {changed && !apart ? (
+        <Button
+          aria-pressed={!changed.taken}
+          data-variant="ghost"
+          onClick={() => {
+            setKeep(pair.hereId, changed.taken);
+          }}
+        >
+          {changed.taken ? t("merge.keepHere") : t("merge.takeChange")}
+        </Button>
+      ) : null}
       {xref ? (
         <Button
           aria-pressed={apart}
@@ -184,9 +211,12 @@ const PairList = ({ pairs, incoming, label }: PairListProps) => {
             displayName(incoming.snapshot, shown.pair.incomingId)
           }
           itemHeight={(shown: ShownPair) =>
-            shown.additions.length > 0 && !shown.apart
-              ? PAIR_ROW_HEIGHT + ADDITIONS_HEIGHT
-              : PAIR_ROW_HEIGHT
+            shown.apart
+              ? PAIR_ROW_HEIGHT
+              : PAIR_ROW_HEIGHT +
+                ADDITIONS_HEIGHT *
+                  (Number(shown.additions.length > 0) +
+                    Number(shown.removals.length > 0))
           }
           itemKey={(shown: ShownPair) => shown.pair.incomingId}
           items={pairs}
@@ -249,13 +279,61 @@ const NewPersons = ({ incoming, ids }: NewPersonsProps) => {
   );
 };
 
+interface DeletedInFileProps {
+  ids: readonly string[];
+  keep: ReadonlySet<string>;
+}
+
+/** Persons here the file deleted, each kept or removed by the user. */
+const DeletedInFile = ({ ids, keep }: DeletedInFileProps) => {
+  const { t } = useTranslation("transfer");
+  return (
+    <Section title={t("merge.deletedInFile", { count: ids.length })}>
+      <p className="text-muted-foreground m-0 text-sm text-pretty">
+        {t("merge.deletedInFileHint")}
+      </p>
+      <ul className="m-0 flex list-none flex-col p-0">
+        {ids.map((id) => {
+          const kept = keep.has(id);
+          return (
+            <li
+              className="border-border flex items-center gap-3 border-b py-2"
+              key={id}
+            >
+              <span className={`min-w-0 flex-1 ${kept ? "" : "line-through"}`}>
+                <PersonChip personId={id} />
+              </span>
+              <Button
+                aria-pressed={kept}
+                data-variant="ghost"
+                onClick={() => {
+                  setKeep(id, !kept);
+                }}
+              >
+                {kept ? t("merge.removePerson") : t("merge.keepPerson")}
+              </Button>
+            </li>
+          );
+        })}
+      </ul>
+    </Section>
+  );
+};
+
 const MergePage = ({ merging }: { merging: Merging }) => {
   const { t } = useTranslation("transfer");
   const { t: translate } = useTranslation();
   const locale = useLocale();
   const here = useStoredSnapshot();
   const fileSource = useFileSource(merging);
-  const { incoming } = merging;
+  const { incoming, keep } = merging;
+  // The stands as read with the file: the snapshot here may not have the
+  // one the last export kept, which leaves no change to refresh it.
+  const shared = useMemo(
+    () => sharedBase(here, incoming, merging.bases),
+    [here, incoming, merging.bases]
+  );
+  const comparison = shared?.comparison ?? null;
   // Pairs found as the file came, to show the ones set apart, and pairs
   // as the user left them, which the merge takes.
   const proposed = useMemo(
@@ -263,30 +341,44 @@ const MergePage = ({ merging }: { merging: Merging }) => {
     [here, incoming]
   );
   const pairs = useMemo(
-    () => pairsLeft(here, incoming.snapshot, merging.apart),
-    [here, incoming, merging.apart]
+    () => pairsLeft(here, incoming.snapshot, merging.apart, comparison),
+    [here, incoming, merging.apart, comparison]
   );
   const plan = useMemo(
     () =>
       planMerge(here, incoming, {
+        base: comparison,
         fileSource: merging.citeFile ? fileSource : null,
+        keep,
         pairs,
       }),
-    [here, incoming, pairs, merging.citeFile, fileSource]
+    [here, incoming, pairs, merging.citeFile, fileSource, comparison, keep]
   );
   const view = useMemo(() => {
     const kept = new Set(pairs.map((pair) => pair.incomingId));
+    const changedInFile = (hereId: string): ShownPair["changed"] => {
+      const person = here.persons.get(hereId);
+      return person && comparison?.theirs.has(recordKey("person", person))
+        ? { taken: !keep.has(hereId) }
+        : null;
+    };
     const shown = [
       ...pairs.map((pair): ShownPair => ({
-        additions: additionsOf(
-          plan,
+        additions: itemsIn(
+          plan.addedTo.get(pair.hereId),
           incoming.snapshot,
-          pair.hereId,
           locale,
           translate
         ),
         apart: false,
+        changed: changedInFile(pair.hereId),
         pair,
+        removals: itemsIn(
+          plan.removedFrom.get(pair.hereId),
+          here,
+          locale,
+          translate
+        ),
       })),
       ...proposed
         .filter((pair) => {
@@ -298,26 +390,58 @@ const MergePage = ({ merging }: { merging: Merging }) => {
             Boolean(xref && merging.apart.has(xref))
           );
         })
-        .map((pair): ShownPair => ({ additions: [], apart: true, pair })),
+        .map((pair): ShownPair => ({
+          additions: [],
+          apart: true,
+          changed: null,
+          pair,
+          removals: [],
+        })),
     ];
+    const paired = new Set(pairs.map((pair) => pair.hereId));
+    const deletedInFile = (comparison?.deletedInFile.persons ?? []).filter(
+      (id) => !paired.has(id)
+    );
     const sure = shown.filter(({ pair }) => isSure(pair));
     const sourcesAdded = plan.rows.sources.length - (plan.fileSourceId ? 1 : 0);
     return {
+      deletedInFile,
+      familiesRemoved: plan.removals.families.length,
       likely: shown.filter(({ pair }) => !isSure(pair)),
       newIds: plan.rows.persons.map((person) => person.id),
-      onlyHere: here.persons.size - pairs.length,
+      onlyHere: here.persons.size - pairs.length - deletedInFile.length,
       sourcesAdded,
       sourcesKnown: incoming.reading.rows.sources.length - sourcesAdded,
+      stayDeleted: [...(comparison?.stayDeleted ?? [])].filter((key) =>
+        key.startsWith("person:")
+      ).length,
       sure,
-      sureWithNew: sure.filter(({ additions }) => additions.length > 0),
+      sureWithNew: sure.filter(
+        ({ additions, removals, changed }) =>
+          additions.length > 0 || removals.length > 0 || changed !== null
+      ),
     };
-  }, [proposed, pairs, plan, incoming, here, merging.apart, locale, translate]);
+  }, [
+    proposed,
+    pairs,
+    plan,
+    incoming,
+    here,
+    merging.apart,
+    locale,
+    translate,
+    comparison,
+    keep,
+  ]);
   const {
+    deletedInFile,
+    familiesRemoved,
     likely,
     newIds,
     onlyHere,
     sourcesAdded,
     sourcesKnown,
+    stayDeleted,
     sure,
     sureWithNew,
   } = view;
@@ -352,6 +476,13 @@ const MergePage = ({ merging }: { merging: Merging }) => {
       title={t("merge.title", { name: merging.file.name })}
     >
       <div className="flex max-w-3xl flex-col gap-8">
+        {shared ? (
+          <p className="m-0 text-sm text-pretty">
+            {t("merge.base", {
+              date: formatDay(shared.base.at, locale),
+            })}
+          </p>
+        ) : null}
         {likely.length > 0 ? (
           <Section title={t("merge.likely", { count: likely.length })}>
             <p className="text-muted-foreground m-0 text-sm text-pretty">
@@ -388,7 +519,20 @@ const MergePage = ({ merging }: { merging: Merging }) => {
         <Section title={t("merge.new", { count: newIds.length })}>
           <NewPersons ids={newIds} incoming={incoming.snapshot} />
         </Section>
+        {deletedInFile.length > 0 ? (
+          <DeletedInFile ids={deletedInFile} keep={keep} />
+        ) : null}
         <div className="flex flex-col gap-2 text-sm">
+          {stayDeleted > 0 ? (
+            <p className="m-0">
+              {t("merge.stayDeleted", { count: stayDeleted })}
+            </p>
+          ) : null}
+          {familiesRemoved > 0 ? (
+            <p className="m-0">
+              {t("merge.familiesRemoved", { count: familiesRemoved })}
+            </p>
+          ) : null}
           {onlyHere > 0 ? (
             <p className="m-0">{t("merge.onlyHere", { count: onlyHere })}</p>
           ) : null}

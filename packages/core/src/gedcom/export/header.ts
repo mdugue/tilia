@@ -1,4 +1,5 @@
 import { META_KEYS } from "../../store/store";
+import { standNode, STAND_TAG } from "../../tree-merge/base.ts";
 import {
   HOME_PERSON_TAGS,
   parseStoredNode,
@@ -25,6 +26,7 @@ const GENERATED_TAGS: ReadonlySet<string> = new Set([
   "SUBM",
   "SCHMA",
   "FILE",
+  STAND_TAG,
 ]);
 const SCHEMA_TAG = /^(?<tag>_\S+)\s+(?<uri>\S+)$/u;
 
@@ -145,6 +147,10 @@ export const headerRecord = (
   ]);
   const date = stampDateNode((ctx.options.now ?? (() => new Date()))(), false);
   const submitterNode = submitter ? pointerNode("SUBM", submitter) : undefined;
+  const { stand, excludeLiving } = ctx.options;
+  if (stand && !excludeLiving) {
+    tail.push(standNode(stand));
+  }
   const schema = schemaNode(stored, [...records, ...tail], isModern(ctx));
   const children = isModern(ctx)
     ? [gedc, schema, source, date, submitterNode]

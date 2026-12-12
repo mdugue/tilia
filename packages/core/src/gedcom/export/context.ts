@@ -5,6 +5,7 @@ import type {
   ResearchNote,
   TreeSnapshot,
 } from "../../snapshot/types";
+import type { FileStand } from "../../tree-merge/base.ts";
 import { fromExtension } from "../shared/extensions.ts";
 import type { GedcomNode, GedcomVersion } from "../syntax/index.ts";
 
@@ -20,6 +21,12 @@ export interface GedcomExportOptions {
   /** File name per media item, for FILE paths; default: `mediaPath()`. */
   mediaFileName?: (item: MediaItem) => string;
   now?: () => Date;
+  /**
+   * The stand this file is, and the stands it grew from (D-115). Only a
+   * file with every person can be one: a file without the living would
+   * read as if they had been deleted.
+   */
+  stand?: FileStand;
 }
 
 export type XrefKind =

@@ -60,6 +60,7 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   117: "Personen, Familien, Orte und Quellen behalten in einer GEDCOM-Datei eine feste Kennung, damit Urahn sie wiedererkennt, wenn die Datei zurückkommt",
   118: "Eine GEDCOM-Datei lässt sich mit dem offenen Stammbaum zusammenführen: Urahn zeigt zuerst, wer schon da ist und was dazukommt, und überschreibt nichts (zuerst in den Vorschau-Funktionen)",
   120: "Ein Datum wie „zwischen 1883 und 1885“ steht als „1883/85“ da, und Personen mit verschiedenen Nummern im selben Familienbuch gelten nicht mehr als mögliches Duplikat",
+  121: "Kommt eine Datei zurück, die aus diesem Stammbaum stammt, übernimmt das Zusammenführen, was nur dort geändert oder gelöscht wurde, und lässt, was nur hier geändert wurde; jede solche Änderung lässt sich vorher ablehnen",
   122: "Geschwister stehen in der Reihenfolge ihrer Geburt, Ehen in der ihrer Heirat, im Stammbaum kreuzen sich die Zweige von Vettern und Cousinen nicht mehr, und Partner ohne gemeinsame Kinder lassen sich einblenden",
   123: "Ein eingeklapptes Paar im Stammbaum hat einen einzigen Knopf für seine Kinder, direkt unter dem Ring",
   124: "Poster und Karten gibt es auch in einer Farbe deiner Wahl: kräftig in der Mitte, nach außen immer blasser, wie Baumkronen von oben; Farben nach der Zeit der Geburt passen ihre Zeitabschnitte der Familie an, von Jahrhunderten bis zu Jahrzehnten",
