@@ -1,6 +1,7 @@
 import { isBiological, parentsOf } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 
+import type { Arrangement } from "./arrange";
 import type { LegendEntry } from "./colours";
 import { layoutFanPoster } from "./fan";
 import type { FanPoster, FanWords } from "./fan";
@@ -74,6 +75,8 @@ export interface PosterOptions {
   /** The periods of birth when the colours go by it. */
   period: PosterPeriod;
   descent: Descent;
+  /** How the stems are laid on the sheet. */
+  arrangement: Arrangement;
   /** Whether the poster names what its colours stand for. */
   legend: boolean;
   /** A fan's children under both parents (`layoutFanPoster`). */

@@ -301,6 +301,23 @@ export default {
     timelineHint:
       "Todas las personas aparecen. Esto solo decide bajo qué progenitor aparece cada hijo y qué tronco continúa.",
   },
+  arrangement: {
+    label: "Disposición",
+    fill: "Llenar la hoja",
+    round: "Redonda",
+    rows: "Filas",
+    islands: "Islas por color",
+    time: "Línea de tiempo",
+    undated: "sin año",
+    hint: {
+      fill: "Los troncos llenan una hoja vertical.",
+      round:
+        "Los troncos se juntan alrededor del centro, como un montón redondo de piedras.",
+      rows: "Los troncos se ordenan en filas, los más grandes arriba.",
+      islands: "Cada color forma una isla con su nombre encima.",
+      time: "Cada tronco aparece en el año en que nació su fundador, de izquierda a derecha.",
+    },
+  },
   bridges: {
     label: "Mostrar puentes",
     father:

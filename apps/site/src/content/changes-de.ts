@@ -66,5 +66,6 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   125: "Das Foto der Buchseite steht direkt beim Beleg, und Angaben aus einem Familienbuch nennen ihren Stand, etwa „Stand 2012“",
   126: "Chinesische, japanische oder ungarische Namen kommen aus GEDCOM richtig an, können mit dem Familiennamen zuerst stehen und ihre lateinische Schreibweise mitbringen; eine Einstellung zeigt alle Namen in lateinischer Schrift. Dazu das Ereignis „Änderung des Geschlechtseintrags“, ein Zeitraum für jeden Namen und die Wahl, ob ein Name weitergegeben wird",
   127: "Jede Familie zeigt, wann sie begann und wie sie endete, auch ohne Heirat: Trennung und Annullierung sind eigene Ereignisse, und eine eingetragene Partnerschaft nennt Beginn und Ende in ihren eigenen Worten",
+  128: "Das Stämme-Poster füllt jetzt das Blatt und lässt sich auch rund, in Reihen, als Inseln je Farbe oder entlang der Zeit anordnen",
   129: "Eine Projektdatei für andere enthält nichts mehr, was du gelöscht hast, ein älteres Urahn bittet um ein Update statt eine neuere Datei halb zu öffnen, und eine Projektdatei lässt sich mit deinem Stammbaum zusammenführen",
 };
