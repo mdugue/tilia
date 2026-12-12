@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.5.0](https://github.com/mdugue/tilia/compare/v0.4.0...v0.5.0) (2026-12-12)
+
+
+### New
+
+* create a missing place right in the place field ([#134](https://github.com/mdugue/tilia/issues/134)) ([a6dfcbc](https://github.com/mdugue/tilia/commit/a6dfcbc24a131f6ccf18a147d93dd73da40062f5))
+
+
+### Fixed
+
+* partner lines in the tree no longer run on top of each other ([#136](https://github.com/mdugue/tilia/issues/136)) ([24bab7a](https://github.com/mdugue/tilia/commit/24bab7aff87fe853cccfdeafe84343c83e81e8a6))
+
 ## [0.4.0](https://github.com/mdugue/tilia/compare/v0.3.0...v0.4.0) (2026-12-12)
 
 
