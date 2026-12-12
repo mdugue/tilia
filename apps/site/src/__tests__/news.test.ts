@@ -27,6 +27,12 @@ const UNRELEASED = {
   since: newest?.version ?? "0.0.0",
 };
 const NEWS: News = { releases, unreleased: UNRELEASED };
+/** The stories of released versions, as if the next one were not written yet. */
+const RELEASED_STORIES = STORIES.filter((story) =>
+  releases.some((release) => release.version === story.version)
+);
+/** What the web app has ahead, told by the next story once it is written. */
+const [AHEAD] = newsEntries(NEWS);
 
 const fileAt = (files: readonly SiteFile[], path: string): string => {
   const file = files.find((entry) => `/${entry.path}` === path);
@@ -78,6 +84,10 @@ describe("the page of all versions", () => {
     });
 
     test(`${locale}: shows what only the web app has as one list to open`, () => {
+      if (AHEAD?.story !== undefined) {
+        expect(page).toContain(escapeHtml(AHEAD.story.headline[locale]));
+        return;
+      }
       expect(page).toContain('<details class="news-details">');
       expect(page).toContain("A fix only the web app has");
     });
@@ -150,7 +160,7 @@ describe("the page of a version", () => {
 
 describe("the next version", () => {
   const next = nextStory("99.0.0");
-  const entries = newsEntries(NEWS, [next, ...STORIES]);
+  const entries = newsEntries(NEWS, [next, ...RELEASED_STORIES]);
 
   test("gets its story and a page once the story is written", () => {
     expect(entries[0]?.version).toBe("99.0.0");
@@ -158,7 +168,7 @@ describe("the next version", () => {
   });
 
   test("has no page while no story is written", () => {
-    expect(newsEntries(NEWS)[0]?.version).toBeUndefined();
+    expect(newsEntries(NEWS, RELEASED_STORIES)[0]?.version).toBeUndefined();
   });
 });
 
