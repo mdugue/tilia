@@ -142,9 +142,9 @@ const WAYS: Way[] = [
   {
     allowed: {
       "state/app.ts":
-        "standOfExport, never while a draft is open; it stores only the stand, as no step",
+        "exportProject, for a stand standOfExport made, never while a draft is open; it stores only the stand, as no step",
     },
-    pattern: /\bstandForExport\(/u,
+    pattern: /\bkeepStand\(/u,
     root: UI,
     what: "keeps the stand of a file written in full",
   },
@@ -159,7 +159,7 @@ const WAYS: Way[] = [
       "media/playback.ts": "createPlaybackCopy",
       "media/service.ts": "importMedia, supplyMissingMedia",
       "store/surname-prefixes.ts": "setSurnamePrefixSplit",
-      "tree-merge/remember.ts": "standForExport, rememberStand",
+      "tree-merge/remember.ts": "keepStand",
     },
     pattern: /\bstore\s*\.write\(/u,
     root: CORE,

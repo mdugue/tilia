@@ -1,6 +1,7 @@
 import { findChild, findChildren, node } from "../gedcom/syntax/index.ts";
 import type { GedcomNode } from "../gedcom/syntax/index.ts";
 import { identityOf, uuidv7 } from "../ids";
+import type { Identified } from "../ids";
 import type { GedcomExtensionNode, TargetKind } from "../schema";
 import { targetKey } from "../snapshot/types";
 import type { TreeSnapshot } from "../snapshot/types";
@@ -83,22 +84,28 @@ const extensionsKey = (
  */
 class Reader {
   readonly snapshot: TreeSnapshot;
+  readonly records: Readonly<
+    Record<
+      "person" | "family" | "place" | "source",
+      ReadonlyMap<string, Identified>
+    >
+  >;
 
   constructor(snapshot: TreeSnapshot) {
     this.snapshot = snapshot;
+    this.records = {
+      family: snapshot.families,
+      person: snapshot.persons,
+      place: snapshot.places,
+      source: snapshot.sources,
+    };
   }
 
   identity(kind: "person" | "family" | "place" | "source", id: string | null) {
     if (!id) {
       return "";
     }
-    const maps = {
-      family: this.snapshot.families,
-      person: this.snapshot.persons,
-      place: this.snapshot.places,
-      source: this.snapshot.sources,
-    };
-    const row = maps[kind].get(id);
+    const row = this.records[kind].get(id);
     return row ? identityOf(row) : "";
   }
 
@@ -216,17 +223,24 @@ class Reader {
   }
 }
 
-/** The fingerprint of every person and family of a tree, by identity. */
+/** The kinds of record a base keeps a fingerprint of. */
+export type BaseRecordKind = "person" | "family";
+
+/** The key of a record in a base: its kind and its identity. */
+export const recordKey = (kind: BaseRecordKind, row: Identified): string =>
+  `${kind}:${identityOf(row)}`;
+
+/** The fingerprint of every person and family of a tree, by `recordKey`. */
 export const fingerprintsOf = (
   snapshot: TreeSnapshot
 ): Record<string, string> => {
   const reader = new Reader(snapshot);
   const records: Record<string, string> = {};
   for (const person of snapshot.persons.values()) {
-    records[`person:${identityOf(person)}`] = hashOf(reader.person(person.id));
+    records[recordKey("person", person)] = hashOf(reader.person(person.id));
   }
   for (const family of snapshot.families.values()) {
-    records[`family:${identityOf(family)}`] = hashOf(reader.family(family.id));
+    records[recordKey("family", family)] = hashOf(reader.family(family.id));
   }
   return records;
 };
@@ -238,10 +252,6 @@ const isBase = (value: unknown): value is MergeBase =>
   typeof value.stand === "string" &&
   "records" in value &&
   typeof value.records === "object";
-
-/** The stands a project keeps, newest first. */
-export const basesOf = (meta: ReadonlyMap<string, string>): MergeBase[] =>
-  parseBases(meta.get(MERGE_BASES_META_KEY));
 
 /** Stands as stored. */
 export const parseBases = (stored: string | undefined): MergeBase[] => {
@@ -296,21 +306,13 @@ export const standNode = (stand: FileStand): GedcomNode =>
   );
 
 /**
- * A new stand for a file written in full from `snapshot`: the stand for
- * its header, naming the stands the project keeps, and the base the
- * project keeps for it.
+ * A new stand for a file written in full, naming the stands the project
+ * keeps: the file names it in its header.
  */
-export const newStand = (
-  snapshot: TreeSnapshot,
-  at: number,
-  kept: readonly MergeBase[] = basesOf(snapshot.meta)
-): { stand: FileStand; base: MergeBase } => {
-  const id = uuidv7();
-  return {
-    base: { at, records: fingerprintsOf(snapshot), stand: id },
-    stand: { from: kept.map((base) => base.stand), stand: id },
-  };
-};
+export const newStand = (kept: readonly MergeBase[]): FileStand => ({
+  from: kept.map((base) => base.stand),
+  stand: uuidv7(),
+});
 
 /** The stands kept with one more in front, as stored text. */
 export const withBase = (kept: readonly MergeBase[], base: MergeBase): string =>

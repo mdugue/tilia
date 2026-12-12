@@ -1,6 +1,5 @@
 import {
   baseFor,
-  basesOf,
   compareWithBase,
   fileStandOf,
   pairPersons,
@@ -74,8 +73,10 @@ const mergeOffered = (): boolean =>
 
 /** Reads a file for the page and goes there. */
 const beginMerge = async (file: PickedFile): Promise<void> => {
-  const { family, incoming } = await readToMerge(file);
-  const bases = await storedMergeBases();
+  const [{ family, incoming }, bases] = await Promise.all([
+    readToMerge(file),
+    storedMergeBases(),
+  ]);
   useMerging.setState({
     merging: {
       apart: new Set(),
@@ -100,34 +101,29 @@ globalThis.addEventListener?.("hashchange", () => {
   }
 });
 
-/** Says that a person of the file is someone else, or the same after all. */
-export const setApart = (xref: string, apart: boolean): void => {
+/** Adds a value to one of the sets of the page, or takes it out. */
+const toggle = (field: "apart" | "keep", value: string, on: boolean): void => {
   const { merging } = useMerging.getState();
   if (!merging) {
     return;
   }
-  const next = new Set(merging.apart);
-  if (apart) {
-    next.add(xref);
+  const next = new Set(merging[field]);
+  if (on) {
+    next.add(value);
   } else {
-    next.delete(xref);
+    next.delete(value);
   }
-  useMerging.setState({ merging: { ...merging, apart: next } });
+  useMerging.setState({ merging: { ...merging, [field]: next } });
+};
+
+/** Says that a person of the file is someone else, or the same after all. */
+export const setApart = (xref: string, apart: boolean): void => {
+  toggle("apart", xref, apart);
 };
 
 /** Keeps a person here as they are, or takes the file's change after all. */
 export const setKeep = (personId: string, keep: boolean): void => {
-  const { merging } = useMerging.getState();
-  if (!merging) {
-    return;
-  }
-  const next = new Set(merging.keep);
-  if (keep) {
-    next.add(personId);
-  } else {
-    next.delete(personId);
-  }
-  useMerging.setState({ merging: { ...merging, keep: next } });
+  toggle("keep", personId, keep);
 };
 
 /** The base the file and the tree share, and what it says (D-115). */
@@ -139,7 +135,7 @@ export interface SharedBase {
 export const sharedBase = (
   here: TreeSnapshot,
   incoming: IncomingTree,
-  bases: readonly MergeBase[] = basesOf(here.meta)
+  bases: readonly MergeBase[]
 ): SharedBase | null => {
   const base = baseFor(bases, fileStandOf(incoming.reading.header));
   return base
@@ -194,7 +190,8 @@ export const finishMerge = async (
     return;
   }
   await mergeFile(merging.file, (here, incoming) => {
-    const comparison = sharedBase(here, incoming)?.comparison ?? null;
+    const comparison =
+      sharedBase(here, incoming, merging.bases)?.comparison ?? null;
     return {
       base: comparison,
       fileSource: merging.citeFile ? fileSource : null,

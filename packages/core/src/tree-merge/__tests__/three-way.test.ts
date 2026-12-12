@@ -18,12 +18,12 @@ import {
 import { openTreeStore } from "../../store/store";
 import type { TreeStore } from "../../store/store";
 import { createBunSqliteTestAdapter } from "../../testing";
-import { baseFor, basesOf, fileStandOf, newStand } from "../base";
+import { baseFor, fileStandOf, newStand, recordKey } from "../base";
 import { readIncoming } from "../incoming";
 import { pairPersons } from "../match";
 import { planMerge, writeMerge } from "../plan";
-import { standForExport } from "../remember";
-import { compareWithBase, recordKey } from "../three-way";
+import { exportStand, keepStand, storedBases } from "../remember";
+import { compareWithBase } from "../three-way";
 
 const NOW = 1_700_000_000_000;
 
@@ -100,8 +100,9 @@ const birthOf = (snapshot: TreeSnapshot, name: string): string => {
 const sharedStand = async () => {
   const here = await family();
   const snapshot = await here.snapshot();
-  const stand = await standForExport(here, snapshot, NOW);
+  const stand = await exportStand(here);
   const { bytes } = exportGedcom(snapshot, { stand, version: "7.0" });
+  await keepStand(here, stand, snapshot, NOW);
   const copy = await openStore();
   await importGedcom({ store: copy }, bytes);
   return { copy, here };
@@ -114,12 +115,12 @@ const mergeBack = async (
   keep: ReadonlySet<string> = new Set()
 ) => {
   const theirs = await copy.snapshot();
-  const { stand } = newStand(theirs, NOW);
+  const stand = newStand(await storedBases(copy));
   const { bytes } = exportGedcom(theirs, { stand, version: "7.0" });
   const ours = await here.snapshot();
   const incoming = await readIncoming(null, bytes, { now: NOW });
   const base = baseFor(
-    basesOf(ours.meta),
+    await storedBases(here),
     fileStandOf(incoming.reading.header)
   );
   if (!base) {
@@ -141,10 +142,8 @@ const mergeBack = async (
 describe("merging with a shared base (D-115)", () => {
   test("a file Urahn writes in full names its stand, and its copy keeps it", async () => {
     const { copy, here } = await sharedStand();
-    const hereNow = await here.snapshot();
-    const copyNow = await copy.snapshot();
-    const [ours] = basesOf(hereNow.meta);
-    const [theirs] = basesOf(copyNow.meta);
+    const [ours] = await storedBases(here);
+    const [theirs] = await storedBases(copy);
     expect(ours?.stand).toBeString();
     expect(theirs?.stand).toBe(ours?.stand ?? "");
     expect(theirs?.records).toEqual(ours?.records ?? {});
@@ -154,7 +153,7 @@ describe("merging with a shared base (D-115)", () => {
     const here = await family();
     const before = await here.changesSince(0);
     const depth = await here.undoDepth();
-    await standForExport(here, await here.snapshot(), NOW);
+    await keepStand(here, await exportStand(here), await here.snapshot(), NOW);
     const after = await here.changesSince(0);
     expect(await here.undoDepth()).toBe(depth);
     expect(after.count).toBe(before.count);
@@ -163,7 +162,7 @@ describe("merging with a shared base (D-115)", () => {
   test("a file without living persons names no stand", async () => {
     const here = await family();
     const snapshot = await here.snapshot();
-    const { stand } = newStand(snapshot, NOW);
+    const stand = newStand([]);
     const { bytes } = exportGedcom(snapshot, {
       excludeLiving: true,
       stand,

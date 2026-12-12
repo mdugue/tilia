@@ -1,15 +1,6 @@
-import { identityOf } from "../ids";
-import type { Identified } from "../ids";
 import type { TreeSnapshot } from "../snapshot/types";
-import { fingerprintsOf } from "./base";
+import { fingerprintsOf, recordKey } from "./base";
 import type { MergeBase } from "./base";
-
-/** The kinds of record a base keeps a fingerprint of. */
-export type BaseRecordKind = "person" | "family";
-
-/** The key of a record in a base: its kind and its identity. */
-export const recordKey = (kind: BaseRecordKind, row: Identified): string =>
-  `${kind}:${identityOf(row)}`;
 
 /**
  * What a shared base says about each person and family (D-115), by

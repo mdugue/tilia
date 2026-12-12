@@ -1,4 +1,4 @@
-import { isNull } from "drizzle-orm";
+import { isNull, ne } from "drizzle-orm";
 
 import type { UrahnDb } from "../db/client";
 import {
@@ -21,6 +21,7 @@ import {
   sources,
   treeMeta,
 } from "../schema";
+import { MERGE_BASES_META_KEY } from "../tree-merge/base";
 import type { NameScript } from "./name-order";
 import { inLifeOrder } from "./order";
 import { targetKey } from "./types";
@@ -176,7 +177,12 @@ export const loadRows = async (db: UrahnDb): Promise<TreeRows> => {
     media,
     mediaLinkRows,
   ] = await Promise.all([
-    db.select({ key: treeMeta.key, value: treeMeta.value }).from(treeMeta),
+    // The stands a project keeps are large and read only where they are
+    // used (tree-merge/remember.ts), never carried in a snapshot.
+    db
+      .select({ key: treeMeta.key, value: treeMeta.value })
+      .from(treeMeta)
+      .where(ne(treeMeta.key, MERGE_BASES_META_KEY)),
     db.select().from(persons).where(isNull(persons.deletedAt)),
     db.select().from(personNames).where(isNull(personNames.deletedAt)),
     db.select().from(families).where(isNull(families.deletedAt)),

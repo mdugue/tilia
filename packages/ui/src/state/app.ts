@@ -35,7 +35,8 @@ import {
   UnsupportedFileTypeError,
   withoutAdded,
   writeMerge,
-  standForExport,
+  exportStand,
+  keepStand,
   storedBases,
 } from "@urahn/core";
 import type {
@@ -1295,17 +1296,24 @@ const GEDCOM_VERSION: Record<"gedcom-7.0" | "gedcom-5.5.1", GedcomVersion> = {
  * open, whose changes the file would carry but the project not yet.
  */
 const standOfExport = async (
-  snapshot: TreeSnapshot,
   options: ExportOptions
 ): Promise<FileStand | undefined> =>
   options.excludeLiving || isDrafting()
     ? undefined
-    : await standForExport(requireStore(), snapshot, Date.now());
+    : await exportStand(requireStore());
+
+interface BuiltExport {
+  name: string;
+  bytes: Uint8Array;
+  mimeType: string;
+  /** The stand the file is, kept once it is saved; and the tree it is of. */
+  stand?: { stand: FileStand; snapshot: TreeSnapshot };
+}
 
 const buildExport = async (
   kind: ExportKind,
   options: ExportOptions
-): Promise<{ name: string; bytes: Uint8Array; mimeType: string }> => {
+): Promise<BuiltExport> => {
   const state = useApp.getState();
   const { project, snapshot } = state;
   if (!project || !snapshot) {
@@ -1324,7 +1332,8 @@ const buildExport = async (
       name,
     };
   }
-  const stand = await standOfExport(snapshot, options);
+  const stand = await standOfExport(options);
+  const kept = stand ? { stand, snapshot } : undefined;
   if (kind === "gedzip") {
     return {
       bytes: await exportGedzip({
@@ -1334,6 +1343,7 @@ const buildExport = async (
       }),
       mimeType: "application/zip",
       name,
+      stand: kept,
     };
   }
   const { bytes } = exportGedcom(snapshot, {
@@ -1345,6 +1355,7 @@ const buildExport = async (
     bytes,
     mimeType: "text/vnd.familysearch.gedcom",
     name,
+    stand: kept,
   };
 };
 
@@ -1359,11 +1370,16 @@ export const exportProject = async (
   kind: ExportKind,
   options: ExportOptions = {}
 ): Promise<boolean> => {
-  const file = await whileBusy(
+  const { stand, ...file } = await whileBusy(
     "preparing",
     async () => await buildExport(kind, options)
   );
-  return await requirePlatform().files.saveFile(file);
+  const saved = await requirePlatform().files.saveFile(file);
+  // Only a file that was saved is a stand a copy can grow from.
+  if (saved && stand) {
+    await keepStand(requireStore(), stand.stand, stand.snapshot, Date.now());
+  }
+  return saved;
 };
 
 /** The loaded snapshot. Only call inside the project shell. */
