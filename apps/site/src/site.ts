@@ -4,8 +4,10 @@ import { de } from "./content/de";
 import { en } from "./content/en";
 import { SITE_LOCALES } from "./content/types";
 import type { SiteLocale, SiteText } from "./content/types";
+import { newsFeed } from "./feed";
 import { GEDCOM_EXTENSIONS, GEDCOM_EXTENSIONS_PATH } from "./gedcom";
 import { SITE_ORIGIN } from "./links";
+import { feedPath, hasPage, newsEntries, versionAddress } from "./news";
 import {
   GEDCOM_LOCALE,
   extensionIndexPage,
@@ -24,10 +26,10 @@ import { faqPage, pressPage } from "./pages/info";
 import { layout } from "./pages/layout";
 import type { Assets, PageContent } from "./pages/layout";
 import { imprintPage, notFoundPage, privacyPage } from "./pages/legal";
-import { newsPage } from "./pages/news";
+import { newsPage, versionPage } from "./pages/news";
 import { termPage } from "./pages/term-page";
 import { ADDRESSES, PAGE_IDS, alternates } from "./routes";
-import type { PageId } from "./routes";
+import type { Address, PageId } from "./routes";
 
 export const TEXTS: Readonly<Record<SiteLocale, SiteText>> = { de, en };
 
@@ -79,10 +81,25 @@ export interface SiteFile {
   path: string;
 }
 
+/** The pages of the versions, below "Neu in Urahn". */
+const versionAddresses = (
+  news: News
+): { address: Address; version: string }[] =>
+  newsEntries(news)
+    .filter(hasPage)
+    .map((entry) => ({
+      address: versionAddress(entry.version),
+      version: entry.version,
+    }));
+
 /** Every address with its other languages, so they are found together. */
-const sitemap = (): string => {
-  const urls = PAGE_IDS.flatMap((page) => {
-    const languages = alternates(ADDRESSES[page]);
+const sitemap = (news: News): string => {
+  const addresses = [
+    ...PAGE_IDS.map((page) => ADDRESSES[page]),
+    ...versionAddresses(news).map(({ address }) => address),
+  ];
+  const urls = addresses.flatMap((address) => {
+    const languages = alternates(address);
     const links = languages
       .map(
         ({ href, hreflang }) =>
@@ -106,7 +123,7 @@ const TITLE_SUFFIX = / – Urahn$/u;
  * The site for language models (llmstxt.org): what Urahn is, then every
  * page with its title and description, one list per language.
  */
-const llmsTxt = (byPage: ReturnType<typeof pages>): string => {
+const llmsTxt = (byPage: ReturnType<typeof pages>, news: News): string => {
   const home = byPage.home(TEXTS.en, "en");
   const lists = SITE_LOCALES.map((locale) => {
     const text = TEXTS[locale];
@@ -115,7 +132,11 @@ const llmsTxt = (byPage: ReturnType<typeof pages>): string => {
       const name = title.replace(TITLE_SUFFIX, "");
       return `- [${name}](${SITE_ORIGIN}${ADDRESSES[page][locale]}): ${description}`;
     });
-    return `## ${LANGUAGE_NAMES[locale]}\n\n${lines.join("\n")}`;
+    const versions = versionAddresses(news).map(({ address, version }) => {
+      const { description, title } = versionPage(news, version)(text, locale);
+      return `- [${title}](${SITE_ORIGIN}${address[locale]}): ${description}`;
+    });
+    return `## ${LANGUAGE_NAMES[locale]}\n\n${[...lines, ...versions].join("\n")}`;
   });
   return `# Urahn\n\n> ${home.description}\n\n${lists.join("\n\n")}\n`;
 };
@@ -162,6 +183,21 @@ export const buildSite = (assets: Assets, news: News = NO_NEWS): SiteFile[] => {
       };
     })
   );
+  const versionFiles = SITE_LOCALES.flatMap((locale) =>
+    versionAddresses(news).map(({ address, version }): SiteFile => {
+      const text = TEXTS[locale];
+      return {
+        content: layout({
+          ...versionPage(news, version)(text, locale),
+          address,
+          assets,
+          locale,
+          text,
+        }),
+        path: `${address[locale].slice(1)}index.html`,
+      };
+    })
+  );
   const text = TEXTS[NOT_FOUND_LOCALE];
   return [
     ...files,
@@ -175,7 +211,12 @@ export const buildSite = (assets: Assets, news: News = NO_NEWS): SiteFile[] => {
       }),
       path: "404.html",
     },
-    { content: sitemap(), path: "sitemap.xml" },
-    { content: llmsTxt(byPage), path: "llms.txt" },
+    ...versionFiles,
+    ...SITE_LOCALES.map((locale) => ({
+      content: newsFeed(news, TEXTS[locale], locale),
+      path: feedPath(locale).slice(1),
+    })),
+    { content: sitemap(news), path: "sitemap.xml" },
+    { content: llmsTxt(byPage, news), path: "llms.txt" },
   ];
 };

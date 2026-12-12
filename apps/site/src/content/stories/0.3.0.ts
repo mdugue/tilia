@@ -53,6 +53,13 @@ export const STORY_0_3_0: Story = {
           "Profile, section Umfeld: godparent of two baptisms, witness at a wedding",
       },
       prs: [72],
+      shot: {
+        alt: {
+          de: "Das Profil von Carl Friedrich Lindner, Abschnitt Umfeld: seine Patenkinder mit ihrer Taufe und die Braut, bei deren Heirat er Trauzeuge war",
+          en: "The profile of Carl Friedrich Lindner, section Associates: his godchildren with their baptisms and the bride at whose wedding he was a witness",
+        },
+        name: "news-umfeld",
+      },
       text: {
         de: "In Kirchenbüchern stehen oft mehr Menschen als nur die Familie. Paten und Zeugen trägst du jetzt direkt unter der Taufe oder Heirat ein. Das Profil zeigt sie mit allen anderen Namen aus den Einträgen als Umfeld der Person, und der Stammbaum zeigt auf Wunsch, wo sich die Umfelder zweier Menschen berühren. Oft führt so ein Pate zur nächsten Spur.",
         en: "Church records often name more people than the family. You can now enter godparents and witnesses right under the baptism or wedding. The profile shows them, with every other name from the entries, as the person's associates, and the tree can show where two people's circles meet. A godparent is often the next lead.",
@@ -77,6 +84,13 @@ export const STORY_0_3_0: Story = {
           "Umfeld with its rings, the life card floating in a corner with places and pictures",
       },
       prs: [87],
+      shot: {
+        alt: {
+          de: "Die Ansicht Umfeld mit Hans Friedrich Brandt in der Mitte, Familie und Umfeld auf Ringen, rechts unten die Lebenskarte mit Karte und Bildern",
+          en: "The Associates view with Hans Friedrich Brandt in the middle, family and associates on rings, the life card with map and pictures at the bottom right",
+        },
+        name: "news-circle",
+      },
       text: {
         de: "Neben dem Stammbaum steht keine Spalte mehr. Eine kleine Lebenskarte mit Orten, Bildern und dem Weg zum Profil schwebt in einer Ecke, und du kannst sie einklappen oder verschieben. Ins Umfeld und zurück geht es in einer einzigen Bewegung, und Paten, Zeugen, Freunde und Nachbarn trägst du beim Bearbeiten direkt auf seinem Ring ein.",
         en: "The column beside the tree is gone. A small life card with places, pictures and the way to the profile floats in a corner, and you can fold it or move it. Going to the associates and back is one smooth motion, and while you edit the tree you add godparents, witnesses, friends and neighbours right on their ring.",
@@ -101,6 +115,13 @@ export const STORY_0_3_0: Story = {
           "Overview: the band Through time with the births of the persons duplicated by pedigree collapse marked while pointing at that figure, the next 30 days beside it",
       },
       prs: [83],
+      shot: {
+        alt: {
+          de: "Die Übersicht der Familie Lindner: das Band durch die Zeit nach Linien und Nachnamen, daneben die nächsten Jahrestage und Zahlen",
+          en: "The overview of the Lindner family: the band through time by lines and surnames, beside it the coming anniversaries and figures",
+        },
+        name: "news-overview",
+      },
       text: {
         de: "Die Übersicht zeigt jetzt die Familie auf einen Blick: ein Band durch die Zeit nach Linien und Nachnamen, ein paar Zahlen, die neugierig machen, und die Geburts- und Jahrestage der nächsten 30 Tage. Zeigst du auf eine Zahl, etwa den Ahnenschwund, markiert das Band die Menschen, um die es geht. Alles Weitere steht unter „Familie in Zahlen“.",
         en: "The overview now shows the family at a glance: a band through time by lines and surnames, a few figures worth a closer look, and the birthdays and anniversaries of the next 30 days. Point at a figure, such as pedigree collapse, and the band marks the people it is about. The rest is under “The family in figures”.",
