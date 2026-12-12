@@ -1,5 +1,46 @@
 # Changelog
 
+## [0.4.0](https://github.com/mdugue/tilia/compare/v0.3.0...v0.4.0) (2026-12-12)
+
+
+### New
+
+* "Gestalten": the family as a poster or a folded card with a greeting, to print or save as a file ([#71](https://github.com/mdugue/tilia/issues/71)) ([384e5e3](https://github.com/mdugue/tilia/commit/384e5e3be16f7bbbd6b8f01789e56ed1c5575ec0))
+* a child from another relationship can be added to a person who already has a partner ([#113](https://github.com/mdugue/tilia/issues/113)) ([9387c7a](https://github.com/mdugue/tilia/commit/9387c7a8921c14e015359755153533242575532d))
+* a file that comes back from a copy of this tree takes its one-sided changes ([#121](https://github.com/mdugue/tilia/issues/121)) ([07aacd2](https://github.com/mdugue/tilia/commit/07aacd24000a6891e4b5d668080e14430d83b153))
+* a mouse wheel zooms the trees on macOS too, and scrolling can be set to zoom or move ([#108](https://github.com/mdugue/tilia/issues/108)) ([c21c015](https://github.com/mdugue/tilia/commit/c21c01555b35f27f7a0ce7b2145b961936022814))
+* a possible duplicate is compared side by side and can be merged ([#109](https://github.com/mdugue/tilia/issues/109)) ([30afe23](https://github.com/mdugue/tilia/commit/30afe2321257b594fafe6ffb96135a907b2faf40))
+* a step-child who grew up in the family is recorded, one by marriage says when ([#96](https://github.com/mdugue/tilia/issues/96)) ([5f97359](https://github.com/mdugue/tilia/commit/5f97359167c9d1b2ee319cd9c95fa3c47a756a22))
+* arrange the stems to fill the sheet, in rows, as islands or along time ([#128](https://github.com/mdugue/tilia/issues/128)) ([6a92332](https://github.com/mdugue/tilia/commit/6a92332249afbbb37f5e731b6d69a91835f2d82d))
+* book pages at their citations, and the "as of" year of a family book ([#125](https://github.com/mdugue/tilia/issues/125)) ([4d41aed](https://github.com/mdugue/tilia/commit/4d41aedb9715e45ba1f4147e73668ef409ce38d2))
+* centuries instead of made-up years, portraits from imported pictures, book numbers on the profile ([#104](https://github.com/mdugue/tilia/issues/104)) ([8e4ce72](https://github.com/mdugue/tilia/commit/8e4ce7297a25f88c648ccd5471ebf2b5626bc639))
+* cite each statement where it stands ([#111](https://github.com/mdugue/tilia/issues/111)) ([7b1e244](https://github.com/mdugue/tilia/commit/7b1e24439137e854bfb060f8c6c5cb277048d86b))
+* clearer poster names, colours for every group and a calmer timeline ([#116](https://github.com/mdugue/tilia/issues/116)) ([b5efa87](https://github.com/mdugue/tilia/commit/b5efa87b36ee41779ad260d007b83f5b434cd658))
+* every family shows when it began and how it ended ([#127](https://github.com/mdugue/tilia/issues/127)) ([8fa30c9](https://github.com/mdugue/tilia/commit/8fa30c91929314f566e077a265db9303e544f427))
+* every person, family, place and source keeps its identity when a file is passed on ([#117](https://github.com/mdugue/tilia/issues/117)) ([9a87f3d](https://github.com/mdugue/tilia/commit/9a87f3de586924849f31e16df3a55a6619156686))
+* find every person with the browser's search, drag children into order, paste pictures into the media ([#99](https://github.com/mdugue/tilia/issues/99)) ([19db515](https://github.com/mdugue/tilia/commit/19db515e50c020614e934b51e6948f576aef409b))
+* merge a family file into the open tree ([#118](https://github.com/mdugue/tilia/issues/118)) ([fa0090b](https://github.com/mdugue/tilia/commit/fa0090bafc44d457b689410531843cc851a955b7))
+* names in other scripts and family name first, and a recorded change of the gender entry ([#126](https://github.com/mdugue/tilia/issues/126)) ([ad8070d](https://github.com/mdugue/tilia/commit/ad8070db573c57142e37703ddf103c61bd4dda81))
+* one look for every page: Delete in one place, the charts' options in Ansicht, calmer settings and registers ([#97](https://github.com/mdugue/tilia/issues/97)) ([5998891](https://github.com/mdugue/tilia/commit/5998891447b684c391ed7407d1e0d8f0ab114332))
+* one-colour palette for posters and cards, and periods of birth that suit the family ([#124](https://github.com/mdugue/tilia/issues/124)) ([c332877](https://github.com/mdugue/tilia/commit/c332877c87b0e8821bf472b4b4dc203fa5d1a33c))
+* paste the address of a page found elsewhere to cite a statement with it ([#115](https://github.com/mdugue/tilia/issues/115)) ([7237a9c](https://github.com/mdugue/tilia/commit/7237a9c5964c85df0857f31a2e859e3fc9157b0a))
+* project files refuse a newer Urahn, can be passed on without what was deleted, and can be merged ([#129](https://github.com/mdugue/tilia/issues/129)) ([86fa022](https://github.com/mdugue/tilia/commit/86fa022952e1ce322806633bc2bddeb709d08b64))
+* search for a person or place at genealogy.net, GEDBAS, FamilySearch, the GOV and Matricula, and see what a link sends ([#106](https://github.com/mdugue/tilia/issues/106)) ([db96fd8](https://github.com/mdugue/tilia/commit/db96fd8353b4b230d6237bb3558d3af8a8d31168))
+* siblings stand in birth order, cousins below their parents, and childless partners can be shown ([#122](https://github.com/mdugue/tilia/issues/122)) ([5957ff6](https://github.com/mdugue/tilia/commit/5957ff6bc99cf548e3f2a063172921e746037423))
+* the import names what Urahn keeps but does not show, and Prüfung can remove it ([#114](https://github.com/mdugue/tilia/issues/114)) ([c4c65a5](https://github.com/mdugue/tilia/commit/c4c65a569fcc39a8d4eaff352d8512a8b5976fcc))
+* tutorial videos in your language, and a shorter home page title ([#94](https://github.com/mdugue/tilia/issues/94)) ([1dd323c](https://github.com/mdugue/tilia/commit/1dd323caa25afb2f8d13b4e2fb53aa1d5acdf32a))
+
+
+### Fixed
+
+* "Weiter, wo du warst" shows only profiles you viewed ([#100](https://github.com/mdugue/tilia/issues/100)) ([f34083c](https://github.com/mdugue/tilia/commit/f34083c8222394e896d529dbcb02f7ff1e772696))
+* a family is a marriage, a civil union, not married or of unknown kind ([#112](https://github.com/mdugue/tilia/issues/112)) ([57b549e](https://github.com/mdugue/tilia/commit/57b549e83cd42a44af68e0f56eef42f8c94ec4f3))
+* a folded couple in the tree has one handle for its children, below their ring ([#123](https://github.com/mdugue/tilia/issues/123)) ([c4b7174](https://github.com/mdugue/tilia/commit/c4b717462f678d0d628ae5b48378a66a9ebf9aaf))
+* date ranges show all their years, and a family book's numbers tell two persons apart ([#120](https://github.com/mdugue/tilia/issues/120)) ([bb1ba92](https://github.com/mdugue/tilia/commit/bb1ba9262d8b93180ae8a3eaced23a2d17243f2b))
+* picture regions saved with the media page, first steps with any person, fan and pedigree by keyboard ([#105](https://github.com/mdugue/tilia/issues/105)) ([6edd454](https://github.com/mdugue/tilia/commit/6edd454ced0abd568696339571beda28b6dfde22))
+* tapping a person on a touch screen no longer makes the preview flash ([#98](https://github.com/mdugue/tilia/issues/98)) ([4195361](https://github.com/mdugue/tilia/commit/41953611ef43c7054dcbae937cdb0e4f2e3e996a))
+* the import report no longer lists adoptions as unknown entries ([#107](https://github.com/mdugue/tilia/issues/107)) ([0e3e15d](https://github.com/mdugue/tilia/commit/0e3e15dcda28cd30ee2bd44810ab7c922ed2ee3f))
+
 ## [0.3.0](https://github.com/mdugue/tilia/compare/v0.2.0...v0.3.0) (2026-12-10)
 
 
