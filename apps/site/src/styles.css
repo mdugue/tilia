@@ -1747,3 +1747,851 @@ html[data-os] .calc {
   display: block;
   font-size: 0.6875rem;
 }
+
+/* Companions of the lexicon: a drawing, a switch, a source that explains itself. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.companion {
+  max-width: 30rem;
+  margin-block-start: 1.25rem;
+}
+
+.companion-wide {
+  max-width: 40rem;
+}
+
+.prose .companion p.companion-title {
+  margin: 0 0 0.5rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.companion .term-drawing {
+  max-width: none;
+}
+
+.companion-plain {
+  padding: 0.875rem 1rem;
+  border-radius: 0.75rem;
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 0.9375rem;
+}
+
+.companion .fig-line,
+.widget-drawing .fig-line {
+  fill: none;
+}
+
+.fig-halo {
+  paint-order: stroke;
+  stroke: var(--raised);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.fig-small {
+  font-size: 9.5px;
+  font-weight: 400;
+}
+
+.fig-name {
+  font-weight: 500;
+}
+
+.fig-number {
+  font-variant-numeric: tabular-nums;
+}
+
+.fig-number-big {
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.fig-muted {
+  fill: var(--muted);
+}
+
+.fig-faint {
+  opacity: 0.45;
+}
+
+.fig-dashed {
+  stroke-dasharray: 4 3;
+}
+
+.fig-couple {
+  stroke-width: 1.5;
+}
+
+.fig-tie {
+  fill: none;
+  stroke: var(--text);
+  stroke-dasharray: 4 3;
+  stroke-width: 1;
+}
+
+.fig-tie-label {
+  paint-order: stroke;
+  stroke: var(--raised);
+  stroke-width: 4px;
+  font-size: 10px;
+  font-style: italic;
+}
+
+.fig-ring {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.fig-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.fig-bar {
+  fill: color-mix(in srgb, var(--text) 22%, var(--page));
+}
+
+.fig-dot {
+  fill: color-mix(in srgb, var(--text) 60%, var(--page));
+}
+
+.fig-soft {
+  fill: color-mix(in srgb, var(--text) 8%, var(--page));
+  stroke: color-mix(in srgb, var(--text) 35%, var(--page));
+  stroke-width: 1;
+}
+
+.fig-pin {
+  stroke: var(--text);
+  stroke-width: 1.5;
+}
+
+.fig-female {
+  stroke-dasharray: none;
+}
+
+/* A switch above a drawing: one choice at a time, done by the page alone. */
+.toggle-choice {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.125rem;
+  margin: 0 0 0.625rem;
+  padding: 0.1875rem;
+  border: 0;
+  border-radius: 0.625rem;
+  background: color-mix(in srgb, var(--text) 6%, var(--page));
+  font-size: 0.875rem;
+}
+
+.toggle-choice label {
+  position: relative;
+  cursor: pointer;
+}
+
+.toggle-choice input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.toggle-choice span {
+  display: block;
+  padding: 0.3125rem 0.75rem;
+  border-radius: 0.4375rem;
+  color: var(--muted);
+  transition:
+    background-color 160ms ease-out,
+    color 160ms ease-out;
+}
+
+.toggle-choice input:checked + span {
+  background: var(--raised);
+  box-shadow: 0 1px 2px light-dark(rgb(29 28 26 / 0.12), rgb(0 0 0 / 0.5));
+  color: var(--text);
+}
+
+.toggle-choice input:focus-visible + span {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+
+.toggle-fig [data-in] {
+  transition: opacity 200ms ease-out;
+}
+
+.toggle-fig:has(input[value="1"]:checked) [data-in]:not([data-in~="1"]),
+.toggle-fig:has(input[value="2"]:checked) [data-in]:not([data-in~="2"]),
+.toggle-fig:has(input[value="3"]:checked) [data-in]:not([data-in~="3"]),
+.toggle-fig:has(input[value="4"]:checked) [data-in]:not([data-in~="4"]) {
+  opacity: 0.2;
+}
+
+.toggle-fig:has(input[value="1"]:checked)
+  :is([data-for], [data-only]):not([data-for="1"], [data-only="1"]),
+.toggle-fig:has(input[value="2"]:checked)
+  :is([data-for], [data-only]):not([data-for="2"], [data-only="2"]),
+.toggle-fig:has(input[value="3"]:checked)
+  :is([data-for], [data-only]):not([data-for="3"], [data-only="3"]),
+.toggle-fig:has(input[value="4"]:checked)
+  :is([data-for], [data-only]):not([data-for="4"], [data-only="4"]) {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toggle-fig [data-in],
+  .toggle-choice span {
+    transition: none;
+  }
+}
+
+/* A source whose words explain themselves: tap one, read its meaning below. */
+.gloss-source {
+  padding: 0.875rem 1rem;
+  border-radius: 0.75rem;
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.prose .gloss-source p {
+  margin: 0;
+  line-height: 1.75;
+  white-space: pre-line;
+}
+
+.gloss-code pre {
+  margin: 0;
+  overflow-x: auto;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.8125rem;
+  line-height: 1.7;
+}
+
+.gloss-word {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline dotted
+    color-mix(in srgb, var(--text) 45%, transparent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.22em;
+  cursor: pointer;
+}
+
+.gloss-tie {
+  white-space: nowrap;
+}
+
+.gloss-word:hover {
+  text-decoration-style: solid;
+}
+
+.gloss-word[aria-pressed="true"] {
+  border-radius: 0.25rem;
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--text) 10%, transparent);
+  text-decoration-style: solid;
+}
+
+.gloss-word:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+  border-radius: 0.125rem;
+}
+
+.prose .gloss .gloss-out {
+  display: none;
+  min-height: 3em;
+  margin: 0.625rem 0 0;
+  padding-inline-start: 0.75rem;
+  border-inline-start: 2px solid var(--text);
+  font-size: 0.9375rem;
+}
+
+html[data-os] .prose .gloss .gloss-out {
+  display: block;
+}
+
+html[data-os] .gloss-list {
+  display: none;
+}
+
+.gloss-list {
+  margin: 0.75rem 0 0;
+  font-size: 0.875rem;
+}
+
+.gloss-list div {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.gloss-list dt {
+  font-weight: 600;
+}
+
+.gloss-list dd {
+  margin: 0;
+  color: var(--muted);
+}
+
+/* Old texts in Kurrent beside their transcription. */
+.old-text {
+  padding: 0.875rem 1rem;
+  border-radius: 0.75rem;
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.old-text + .old-text {
+  margin-block-start: 0.5rem;
+}
+
+.prose .old-text p {
+  margin: 0;
+}
+
+.prose .old-text .old-heading {
+  margin-block-end: 0.375rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.old-kurrent {
+  font-size: 1.5rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.old-plain {
+  font-size: 0.9375rem;
+}
+
+/* The lexicon's widgets: a calculator with examples to tap and a drawing. */
+.calc.widget {
+  max-width: 32rem;
+}
+
+.prose .calc p.calc-intro {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.calc-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-block-start: 0.75rem;
+}
+
+.calc-chip {
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--page);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+  transition:
+    border-color 160ms ease-out,
+    transform 120ms ease-out;
+}
+
+.calc-chip:hover {
+  border-color: color-mix(in srgb, var(--text) 40%, var(--page));
+}
+
+.calc-chip:active {
+  transform: scale(0.97);
+}
+
+.calc-chip:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+
+.calc-range input {
+  width: 100%;
+  accent-color: var(--text);
+}
+
+.calc-range-value {
+  display: inline;
+  margin: 0;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.calc .calc-big {
+  font-family: var(--display);
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.widget-drawing {
+  margin-block-start: 0.875rem;
+  padding: 0.625rem;
+  border-radius: 0.625rem;
+  background: var(--page);
+}
+
+.widget-drawing svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.kekule-drawing svg {
+  max-height: 34rem;
+}
+
+.kt-off {
+  opacity: 0.5;
+}
+
+.kt-way {
+  stroke: var(--text);
+  stroke-width: 1.5;
+}
+
+.kt-number {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.kt-name {
+  font-size: 10px;
+}
+
+/* Kölner Phonetik, letter by letter. */
+.sound-rows {
+  display: grid;
+  gap: 0.5rem;
+  margin-block-start: 0.75rem;
+}
+
+.sound-letters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.prose .sound-letters li + li {
+  margin-block-start: 0;
+}
+
+.sound-letters li {
+  display: grid;
+  min-width: 1.75rem;
+  padding: 0.25rem 0.375rem;
+  border-radius: 0.375rem;
+  background: var(--page);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.sound-letters li span:last-child {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.sound-letters .sound-none {
+  opacity: 0.5;
+}
+
+.sound-letters .sound-code {
+  background: var(--text);
+  color: var(--page);
+  font-weight: 600;
+}
+
+.sound-letters .sound-code span:last-child {
+  color: var(--page);
+}
+
+.urahn-word {
+  font-family: var(--display);
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  hyphens: manual;
+}
+
+.sources-year {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.sources-year div {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr;
+  gap: 0.75rem;
+}
+
+.sources-year dt {
+  font-weight: 600;
+}
+
+.sources-year dd {
+  margin: 0;
+  color: var(--muted);
+}
+
+/* Little calendars: banns, the days that fell out in 1700. */
+.mini-calendar {
+  table-layout: fixed;
+  width: 100%;
+  max-width: 20rem;
+  border-collapse: separate;
+  border-spacing: 0.1875rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.mini-calendar th {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.mini-calendar td {
+  position: relative;
+  height: 2.375rem;
+  padding: 0.125rem;
+  border-radius: 0.375rem;
+  background: var(--page);
+  vertical-align: middle;
+}
+
+.mini-calendar td:empty {
+  background: none;
+}
+
+.day-number {
+  display: block;
+  font-size: 0.875rem;
+}
+
+.day-month,
+.day-note {
+  display: block;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.5625rem;
+  text-overflow: clip;
+  line-height: 1;
+}
+
+.mini-calendar .day-mark {
+  background: var(--text);
+  color: var(--page);
+  font-weight: 600;
+}
+
+.mini-calendar .day-mark :is(.day-month, .day-note) {
+  color: var(--page);
+}
+
+.mini-calendar .day-soft {
+  box-shadow: inset 0 0 0 1.5px var(--text);
+  font-weight: 600;
+}
+
+.mini-calendar .day-gone {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.prose .mini-calendar-gone {
+  margin: 0.5rem 0 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+/* Lists and tables of facts. */
+.companion-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.companion-table th {
+  color: var(--muted);
+  font-weight: 500;
+  text-align: start;
+}
+
+.companion-table :is(th, td) {
+  padding: 0.375rem 0.5rem 0.375rem 0;
+  border-block-end: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.companion-table tr:last-child td {
+  border-block-end: 0;
+}
+
+.companion-table td:first-child {
+  font-variant-numeric: tabular-nums;
+}
+
+.prose .rufnamen {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.prose .rufnamen li + li {
+  margin-block-start: 0;
+}
+
+.rufnamen u {
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.2em;
+}
+
+.prose .proof-steps {
+  display: grid;
+  gap: 0.625rem;
+  margin: 0;
+  padding: 0;
+  counter-reset: proof;
+  list-style: none;
+}
+
+.prose .proof-steps li {
+  position: relative;
+  margin: 0;
+  padding-inline-start: 2rem;
+  counter-increment: proof;
+}
+
+.proof-steps li::before {
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0.0625rem;
+  display: grid;
+  width: 1.375rem;
+  height: 1.375rem;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--text);
+  color: var(--page);
+  content: counter(proof);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.proof-step {
+  display: block;
+  font-weight: 600;
+}
+
+.ofb {
+  font-size: 0.875rem;
+}
+
+.prose .ofb p {
+  margin: 0;
+}
+
+.prose .ofb .ofb-entry {
+  padding: 0.5rem 0.625rem;
+  border-radius: 0.5rem;
+  scroll-margin-block: 6rem;
+  transition: background-color 400ms ease-out;
+}
+
+.prose .ofb .ofb-entry + .ofb-entry {
+  margin-block-start: 0.25rem;
+}
+
+.ofb-entry:target {
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+}
+
+.ofb-number {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.ofb a {
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.prose .ofb .ofb-legend {
+  margin-block-start: 0.75rem;
+  padding-inline: 0.625rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.citation-parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.prose .citation-parts {
+  margin: 0;
+}
+
+.citation-part {
+  display: grid;
+  padding: 0.375rem 0.625rem;
+  border-radius: 0.5rem;
+  background: var(--page);
+}
+
+.citation-text {
+  font-size: 0.875rem;
+}
+
+.citation-role {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.prose .file-tree {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+}
+
+.prose .file-tree li {
+  margin: 0;
+  padding-block: 0.1875rem;
+  padding-inline-start: calc(var(--depth, 0) * 1.25rem);
+}
+
+.file-tree code {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.8125rem;
+}
+
+.file-tree span {
+  color: var(--muted);
+}
+
+.prose .patronym-chain {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.prose .patronym-chain li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  justify-content: space-between;
+  margin: 0;
+  padding: 0.375rem 0.625rem;
+  border-radius: 0.5rem;
+  background: var(--page);
+}
+
+.patronym-note {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.prose .lookalikes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.prose .lookalikes li {
+  display: flex;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0.25rem;
+  border-radius: 0.625rem;
+  background: var(--page);
+}
+
+.lookalike {
+  display: grid;
+  justify-items: center;
+  min-width: 2.75rem;
+}
+
+.lookalike .kurrent {
+  font-size: 2.75rem;
+}
+
+.ahnenliste {
+  display: grid;
+  gap: 0.75rem;
+  font-size: 0.875rem;
+}
+
+.prose .ahnenliste p {
+  margin: 0;
+}
+
+.ahnenliste-generation {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.prose .ahnenliste ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 0.125rem 1rem;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.prose .ahnenliste li {
+  margin: 0;
+}
+
+.ahnenliste-number {
+  display: inline-block;
+  min-width: 2.25rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.ahnenliste-years,
+.ahnenliste-same {
+  color: var(--muted);
+}

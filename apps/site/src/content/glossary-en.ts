@@ -1,7 +1,9 @@
+import { companionsEn } from "./companions-en";
 import { termPagesEn } from "./term-pages-en";
 import type { Glossary } from "./types";
 
 export const glossaryEn: Glossary = {
+  ...companionsEn,
   calculators: {
     calendar: {
       before:

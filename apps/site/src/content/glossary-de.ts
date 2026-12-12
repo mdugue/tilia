@@ -1,7 +1,9 @@
+import { companionsDe } from "./companions-de";
 import { termPagesDe } from "./term-pages-de";
 import type { Glossary } from "./types";
 
 export const glossaryDe: Glossary = {
+  ...companionsDe,
   calculators: {
     calendar: {
       before: "Vor dem 15. Oktober 1582 galt überall der julianische Kalender.",

@@ -3,7 +3,6 @@ import type { CalendarDay } from "../calendar";
 import type { GlossaryId, SiteLocale, SiteText } from "../content/types";
 import { html } from "../html";
 import type { Markup } from "../html";
-import { kekuleAnswer } from "../kekule";
 import { toKurrent } from "../kurrent";
 
 /**
@@ -24,42 +23,6 @@ const answer = (result = "", facts = ""): Markup =>
     <span class="calc-result">${result}</span>
     <span class="calc-facts">${facts}</span>
   </output>`;
-
-const kekuleCalculator = (text: SiteText, locale: SiteLocale): Markup => {
-  const texts = text.glossary.calculators.kekule;
-  const [result, facts] = kekuleAnswer(KEKULE_START, texts, locale);
-  return html`<form
-    class="calc"
-    data-calc="kekule"
-    data-facts="${texts.facts}"
-    data-invalid="${texts.invalid}"
-    data-one="${texts.one}"
-    data-order="${texts.order}"
-    data-result="${texts.result}"
-    data-father="${texts.words.father}"
-    data-father-of="${texts.words.fatherOf}"
-    data-mother="${texts.words.mother}"
-    data-mother-of="${texts.words.motherOf}"
-    aria-labelledby="calc-kekule"
-  >
-    <p class="calc-title" id="calc-kekule">${texts.title}</p>
-    <div class="calc-fields">
-      <label>
-        <span>${texts.label}</span>
-        <input
-          name="number"
-          type="text"
-          inputmode="numeric"
-          autocomplete="off"
-          maxlength="10"
-          size="10"
-          value="${KEKULE_START}"
-        />
-      </label>
-    </div>
-    ${answer(result, facts)}
-  </form>`;
-};
 
 const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
 
@@ -223,9 +186,6 @@ export const glossaryCalculator = (
   text: SiteText,
   locale: SiteLocale
 ): Markup | null => {
-  if (id === "kekule") {
-    return kekuleCalculator(text, locale);
-  }
   if (id === "kalender") {
     return calendarCalculator(text, locale);
   }

@@ -27,7 +27,7 @@ import { html } from "../html";
 import type { Markup } from "../html";
 import { SITE_ORIGIN, WEB_APP_URL } from "../links";
 import { pagePath, socialImagePath } from "../routes";
-import { glossaryCalculator } from "./glossary-calculators";
+import { glossaryCompanions } from "./glossary-companions";
 import { glossaryFigure } from "./glossary-figures";
 import { articleCrumbs, articleData, authorBox, byline } from "./guides";
 import { titled } from "./layout";
@@ -178,9 +178,7 @@ const entry = (item: Entry, text: SiteText, locale: SiteLocale): Markup => {
       <div class="term-body">
         <p>${definition}</p>
         ${termFigure(item.id, text, locale)}
-        ${
-          isTermPage(item.id) ? null : glossaryCalculator(item.id, text, locale)
-        }
+        ${glossaryCompanions(item.id, text, locale, "lexicon")}
         ${note(labels.example, example)} ${note(labels.fact, fact)}
         ${note(labels.inUrahn, inUrahn)} ${morePage(item.id, text, locale)}
         ${seeAlso(item.id, text)}
@@ -283,6 +281,7 @@ export const glossaryPage = (
       </article>
     `,
     description: glossary.description,
+    lexicon: true,
     structured: {
       "@context": "https://schema.org",
       "@graph": [
