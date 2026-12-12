@@ -13,7 +13,7 @@ import { buildSite } from "../site";
 import type { SiteFile } from "../site";
 import type { Story } from "../stories";
 
-const ASSETS = { css: "", script: "" };
+const ASSETS = { css: "", lexicon: "", script: "" };
 const INTERNAL_LINK = /href="(?<path>\/[^"#]*)(?:#[^"]*)?"/gu;
 const PUBLIC_FILE = /\.[a-z0-9]+$/u;
 

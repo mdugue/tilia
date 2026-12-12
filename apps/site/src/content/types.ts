@@ -1,5 +1,18 @@
 import type { ChangeKind } from "../changes";
+import type { KekuleTexts } from "../kekule";
 import type { Channel, VideoId } from "../links";
+import type { YearWords } from "../pages/companion-kit";
+import type {
+  DatesTexts,
+  DoublingTexts,
+  KekuleWidgetTexts,
+  KinshipTexts,
+  NamesTexts,
+  RegisterTexts,
+  SchoolTexts,
+  SourcesTexts,
+  UrahnTexts,
+} from "../widgets";
 
 export const SITE_LOCALES = ["de", "en"] as const;
 export type SiteLocale = (typeof SITE_LOCALES)[number];
@@ -280,6 +293,89 @@ export interface KurrentWriter {
   title: string;
 }
 
+/** The companions of the lexicon that are drawn on the build (`pages/glossary-companions.ts`). */
+export const COMPANION_IDS = [
+  "adoption",
+  "adressbuch",
+  "ahnenliste",
+  "ahnentafel",
+  "aufgebot",
+  "beleg",
+  "cousinOnceRemoved",
+  "descendants",
+  "dnaTest",
+  "fanClub",
+  "februar1700",
+  "gedcom",
+  "gedzip",
+  "geburtsname",
+  "grossonkel",
+  "halbgeschwister",
+  "kirchenbuch",
+  "latein",
+  "lookalikes",
+  "mannesstamm",
+  "ortsfamilienbuch",
+  "passagierliste",
+  "pate",
+  "patronym",
+  "primaerquelle",
+  "proband",
+  "proofStandard",
+  "quelle",
+  "rufname",
+  "schwaegerschaft",
+  "seitenlinie",
+  "stiefeltern",
+  "taufe",
+  "toterPunkt",
+  "transkription",
+  "trauzeuge",
+  "volkszaehlung",
+] as const;
+export type CompanionId = (typeof COMPANION_IDS)[number];
+
+/**
+ * The words of one companion. Which fields it uses depends on what it is:
+ * a drawing takes `alt` and `labels`, a switch `choices` and one note per
+ * choice, a source `text` with `[[word|meaning]]`, a list `items`.
+ */
+export interface CompanionText {
+  alt?: string;
+  caption: string;
+  choices?: readonly string[];
+  /** Lines of a list or table; parts are separated by " | ". */
+  items?: readonly string[];
+  /** Words written into a drawing, by what they stand for. */
+  labels?: Readonly<Record<string, string>>;
+  /** Under a switch, one for each choice. */
+  notes?: readonly string[];
+  text?: string;
+  title?: string;
+}
+
+/** A shortcut under a companion's fields that fills them in. */
+export interface WidgetChip {
+  label: string;
+  values: Readonly<Record<string, string>>;
+}
+
+/** The fields of a companion that answers in the browser. */
+export interface WidgetForm {
+  chips?: readonly WidgetChip[];
+  /** Names the group of shortcuts for screen readers. */
+  chipsLabel?: string;
+  /** The label of each field, by its name. */
+  fields: Readonly<Record<string, string>>;
+  intro?: string;
+  note?: string;
+  /** The words of choices in a select or of radio buttons, by value. */
+  options?: Readonly<Record<string, string>>;
+  title: string;
+}
+
+type WithForm<T> = T & { form: WidgetForm };
+
 /** The lexicon: one page with every term, from A to Z. */
 export interface Glossary {
   /** Small calculators that answer under their terms, in the browser. */
@@ -288,8 +384,30 @@ export interface Glossary {
     kekule: KekuleCalculator;
     kurrent: KurrentWriter;
   };
+  /** Drawings, lists and switches under the terms, mostly from the demo family. */
+  companions: Readonly<Record<CompanionId, CompanionText>>;
   description: string;
   figures: Readonly<Record<GlossaryFigureId, GlossaryFigure>>;
+  /** Words the companions share. */
+  kit: {
+    /** Under a source with words that explain themselves. */
+    hint: string;
+    /** The switch of an old text: in Kurrent, transcribed. */
+    kurrent: readonly string[];
+    years: YearWords;
+  };
+  /** The companions that answer in the browser (`widgets.ts`). */
+  widgets: {
+    dates: WithForm<DatesTexts>;
+    doubling: WithForm<DoublingTexts>;
+    kekule: WithForm<Omit<KekuleWidgetTexts, keyof KekuleTexts | "invalid">>;
+    kinship: WithForm<KinshipTexts>;
+    names: WithForm<NamesTexts>;
+    register: WithForm<RegisterTexts>;
+    school: WithForm<SchoolTexts>;
+    sources: WithForm<SourcesTexts>;
+    urahn: WithForm<UrahnTexts>;
+  };
   labels: {
     /** Before the terms an article explains, at its end. */
     explained: string;

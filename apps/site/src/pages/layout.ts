@@ -23,6 +23,8 @@ export interface Assets {
   css: string;
   /** Marks the visitor's system on `<html>` before the page is painted. */
   script: string;
+  /** Answers the calculators and companions of the lexicon (`lexicon.ts`). */
+  lexicon: string;
 }
 
 /** What a page brings itself; the layout adds everything around it. */
@@ -31,6 +33,8 @@ export interface PageContent {
   description: string;
   /** The address of a feed of the page, for feed readers. */
   feed?: string;
+  /** The page has companions of the lexicon that answer in the browser. */
+  lexicon?: boolean;
   /** Data for search engines (schema.org), where a page has some. */
   structured?: object;
   title: string;
@@ -283,6 +287,13 @@ export const layout = (input: PageInput): string => {
         <script>
           ${trusted(assets.script)};
         </script>
+        ${
+          input.lexicon
+            ? html`<script>
+                ${trusted(assets.lexicon)};
+              </script>`
+            : null
+        }
         <script defer src="${VISITS_SCRIPT}"></script>
       </head>
       <body>
