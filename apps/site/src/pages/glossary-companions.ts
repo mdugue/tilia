@@ -168,67 +168,47 @@ const grossonkel = ({ text, words }: Context): Markup => {
   });
 };
 
-/** Renate Brandt's two marriages, the drawing for half and step relations. */
-const renateFamily = (
+/**
+ * One parent between two spouses, with a child from each marriage: the
+ * drawing for half and step relations. Keys left to right: first spouse,
+ * parent, second spouse, then the child of each marriage.
+ */
+interface TwoMarriages {
+  first: DemoKey;
+  parent: DemoKey;
+  second: DemoKey;
+  firstChild: DemoKey;
+  secondChild: DemoKey;
+}
+
+const twoMarriages = (
   { text, words }: Context,
+  family: TwoMarriages,
   mark: readonly string[],
   tie: KinEdge
 ): Markup => {
   const { years } = text.glossary.kit;
-  const tone = (id: string): KinNode["tone"] =>
-    mark.includes(id) ? "mark" : "plain";
+  const place = (key: DemoKey, x: number, y: number): KinNode => ({
+    id: key,
+    name: shortName(key),
+    sub: lifespan(key, years),
+    tone: mark.includes(key) ? "mark" : "plain",
+    width: 112,
+    x,
+    y,
+  });
   const nodes: KinNode[] = [
-    {
-      id: "dw",
-      name: name("dw"),
-      sub: lifespan("dw", years),
-      tone: tone("dw"),
-      x: 0,
-      y: 0,
-      width: 112,
-    },
-    {
-      id: "rb",
-      name: name("rb"),
-      sub: lifespan("rb", years),
-      tone: tone("rb"),
-      x: 144,
-      y: 0,
-      width: 112,
-    },
-    {
-      id: "jp",
-      name: name("jp"),
-      sub: lifespan("jp", years),
-      tone: tone("jp"),
-      x: 288,
-      y: 0,
-      width: 112,
-    },
-    {
-      id: "sw",
-      name: name("sw"),
-      sub: lifespan("sw", years),
-      tone: tone("sw"),
-      x: 72,
-      y: 96,
-      width: 112,
-    },
-    {
-      id: "sp",
-      name: name("sp"),
-      sub: lifespan("sp", years),
-      tone: tone("sp"),
-      x: 216,
-      y: 96,
-      width: 112,
-    },
+    place(family.first, 0, 0),
+    place(family.parent, 144, 0),
+    place(family.second, 288, 0),
+    place(family.firstChild, 72, 96),
+    place(family.secondChild, 216, 96),
   ];
   const edges: KinEdge[] = [
-    { from: "dw", kind: "couple", to: "rb" },
-    { from: "rb", kind: "couple", to: "jp" },
-    { from: ["dw", "rb"], to: "sw" },
-    { from: ["rb", "jp"], to: "sp" },
+    { from: family.first, kind: "couple", to: family.parent },
+    { from: family.parent, kind: "couple", to: family.second },
+    { from: [family.first, family.parent], to: family.firstChild },
+    { from: [family.parent, family.second], to: family.secondChild },
     tie,
   ];
   return companionFigure(kinDrawing(nodes, edges), words.caption, {
@@ -236,21 +216,35 @@ const renateFamily = (
   });
 };
 
+/** Carl August Lindner's two marriages: his first wife died in childbed. */
 const halbgeschwister = (context: Context): Markup =>
-  renateFamily(context, ["rb"], {
-    from: "sw",
-    kind: "tie",
-    label: label(context.words, "tie"),
-    to: "sp",
-  });
+  twoMarriages(
+    context,
+    {
+      first: "lb",
+      firstChild: "ho",
+      parent: "ca",
+      second: "ct",
+      secondChild: "pr",
+    },
+    ["ca"],
+    { from: "ho", kind: "tie", label: label(context.words, "tie"), to: "pr" }
+  );
 
+/** Renate Brandt's two marriages. */
 const stiefeltern = (context: Context): Markup =>
-  renateFamily(context, ["jp", "sw"], {
-    from: "jp",
-    kind: "tie",
-    label: label(context.words, "tie"),
-    to: "sw",
-  });
+  twoMarriages(
+    context,
+    {
+      first: "dw",
+      firstChild: "sw",
+      parent: "rb",
+      second: "jp",
+      secondChild: "sp",
+    },
+    ["jp", "sw"],
+    { from: "jp", kind: "tie", label: label(context.words, "tie"), to: "sw" }
+  );
 
 const schwaegerschaft = ({ text, words }: Context): Markup => {
   const { years } = text.glossary.kit;
@@ -455,59 +449,96 @@ const trauzeuge = ({ words }: Context): Markup => {
 
 /* ------------------------------------------------- Rings and fans */
 
+/**
+ * The people around Johann Gottlieb Lindner (born 1758) in three half
+ * rings: family, godparents, neighbours. The neighbour Krause is known only
+ * by name from the wedding of 1785, so he has no key and a hollow dot.
+ */
 const fanClub = ({ words }: Context): Markup => {
-  const center = { x: 200, y: 172 };
-  const rings = [72, 150] as const;
+  const center = { x: 220, y: 206 };
+  const rings = [60, 118, 176] as const;
   const point = (radius: number, degrees: number): [number, number] => [
     center.x + radius * Math.cos((degrees * Math.PI) / 180),
     center.y - radius * Math.sin((degrees * Math.PI) / 180),
   ];
   const half = (radius: number): string =>
     `M${center.x - radius} ${center.y}A${radius} ${radius} 0 0 1 ${center.x + radius} ${center.y}`;
-  const people: { key: DemoKey; ring: number; angle: number; role: string }[] =
-    [
-      { angle: 152, key: "ho", ring: rings[0], role: label(words, "father") },
-      { angle: 90, key: "im", ring: rings[0], role: label(words, "mother") },
-      { angle: 28, key: "em", ring: rings[0], role: label(words, "sister") },
-      { angle: 124, key: "ak", ring: rings[1], role: label(words, "friend") },
-    ];
+  const people: {
+    angle: number;
+    name: string;
+    nameOnly?: boolean;
+    ring: number;
+    role: string;
+  }[] = [
+    {
+      angle: 150,
+      name: shortName("jg"),
+      ring: rings[0],
+      role: label(words, "father"),
+    },
+    {
+      angle: 30,
+      name: shortName("cs"),
+      ring: rings[0],
+      role: label(words, "mother"),
+    },
+    {
+      angle: 128,
+      name: shortName("cf"),
+      ring: rings[1],
+      role: label(words, "godfather"),
+    },
+    {
+      angle: 52,
+      name: shortName("ad"),
+      ring: rings[1],
+      role: label(words, "godmother"),
+    },
+    {
+      angle: 152,
+      name: shortName("gh"),
+      ring: rings[2],
+      role: label(words, "miller"),
+    },
+    {
+      angle: 28,
+      name: label(words, "krause"),
+      nameOnly: true,
+      ring: rings[2],
+      role: label(words, "neighbor"),
+    },
+  ];
+  const ringNames = ["family", "godparents", "neighbors"] as const;
   return companionFigure(
-    html`<svg viewBox="0 0 400 200">
+    html`<svg viewBox="0 0 440 236">
       ${rings.map((radius) => html`<path class="fig-ring" d="${half(radius)}" />`)}
       <line
         class="fig-grid"
-        x1="${center.x - rings[1] - 10}"
+        x1="${center.x - rings[2] - 10}"
         y1="${center.y}"
-        x2="${center.x + rings[1] + 10}"
+        x2="${center.x + rings[2] + 10}"
         y2="${center.y}"
       />
-      <text
-        class="fig-text fig-small fig-muted"
-        x="${center.x + rings[0]}"
-        y="${center.y + 14}"
-        text-anchor="middle"
-      >
-        ${label(words, "family")}
-      </text>
-      <text
-        class="fig-text fig-small fig-muted"
-        x="${center.x + rings[1]}"
-        y="${center.y + 14}"
-        text-anchor="middle"
-      >
-        ${label(words, "around")}
-      </text>
-      ${people.map(({ angle, key, ring, role }) => {
+      ${rings.map(
+        (radius, index) =>
+          html`<text
+            class="fig-text fig-small fig-muted"
+            x="${center.x}"
+            y="${center.y - radius - 6}"
+            text-anchor="middle"
+            >${label(words, ringNames[index] ?? "")}</text
+          >`
+      )}
+      ${people.map(({ angle, name: who, nameOnly, ring, role }) => {
         const [x, y] = point(ring, angle);
-        const mark = key === "ak";
         return html`<circle
-            class="${mark ? "fig-mark" : "fig-box"}"
+            class="${nameOnly ? "fig-box fig-dashed" : "fig-box"}"
             cx="${x}"
             cy="${y}"
-            r="${mark ? 6.5 : 5.5}"
+            r="5.5"
           />
           <text class="fig-text" x="${x}" y="${y - 12}" text-anchor="middle"
-            >${shortName(key)}</text
+            >${who}</text
           >
           <text
             class="fig-text fig-small fig-muted"
@@ -521,10 +552,10 @@ const fanClub = ({ words }: Context): Markup => {
       <text
         class="fig-text"
         x="${center.x}"
-        y="${center.y + 22}"
+        y="${center.y + 24}"
         text-anchor="middle"
       >
-        ${shortName("wh")}
+        ${shortName("jgl")}, ${DEMO_PERSONS.jgl.born}
       </text>
     </svg>`,
     words.caption,
@@ -800,37 +831,52 @@ const descendants = ({ words }: Context, id: string): Markup => {
 
 /* --------------------------------------------- The men of the name */
 
-const mannesstamm = ({ text, words }: Context): Markup => {
+/** The year a living person's bar runs to. */
+const NOW = new Date().getFullYear();
+
+/**
+ * Life bars of one line of the family, oldest at the top, with each
+ * person's word from the texts under the name. `open` draws a dashed lead
+ * before the first bar: the line goes on, nobody knows to whom.
+ */
+const lifeLines = (
+  keys: readonly DemoKey[],
+  { text, words }: Context,
+  options: {
+    mark: DemoKey;
+    range: readonly [number, number];
+    ticks: readonly number[];
+    open?: boolean;
+  }
+): Markup => {
   const { years } = text.glossary.kit;
-  const men = [...WALTER_LINE].toReversed();
-  const from = 1690;
-  const to = 1930;
+  const [from, to] = options.range;
   const x = (year: number): number => 150 + ((year - from) / (to - from)) * 244;
   const rowHeight = 30;
   return companionFigure(
-    html`<svg viewBox="0 0 400 ${men.length * rowHeight + 20}">
-      ${[1700, 1750, 1800, 1850, 1900].map(
+    html`<svg viewBox="0 0 400 ${keys.length * rowHeight + 20}">
+      ${options.ticks.map(
         (year) =>
           html`<line
               class="fig-grid"
               x1="${x(year)}"
               y1="0"
               x2="${x(year)}"
-              y2="${men.length * rowHeight}"
+              y2="${keys.length * rowHeight}"
             />
             <text
               class="fig-text fig-small"
               x="${x(year)}"
-              y="${men.length * rowHeight + 14}"
+              y="${keys.length * rowHeight + 14}"
               text-anchor="middle"
               >${year}</text
             >`
       )}
-      ${men.map((key, index) => {
+      ${keys.map((key, index) => {
         const person: DemoPerson = DEMO_PERSONS[key];
         const y = index * rowHeight;
         const born = person.born ?? from;
-        const died = person.died ?? born;
+        const died = person.died ?? NOW;
         return html`<g>
           <text
             class="fig-text fig-name"
@@ -846,8 +892,19 @@ const mannesstamm = ({ text, words }: Context): Markup => {
             dominant-baseline="central"
             >${label(words, key)}</text
           >
+          ${
+            options.open && index === 0
+              ? html`<line
+                  class="fig-line fig-dashed"
+                  x1="${x(from)}"
+                  y1="${y + 12}"
+                  x2="${x(born)}"
+                  y2="${y + 12}"
+                />`
+              : null
+          }
           <rect
-            class="${key === "wh" ? "fig-mark" : "fig-bar"}"
+            class="${key === options.mark ? "fig-mark" : "fig-bar"}"
             x="${x(born)}"
             y="${y + 6}"
             width="${x(died) - x(born)}"
@@ -859,10 +916,26 @@ const mannesstamm = ({ text, words }: Context): Markup => {
     </svg>`,
     words.caption,
     {
-      alt: `${words.alt ?? ""} ${men.map((key) => `${name(key)} (${lifespan(key, years)})`).join(", ")}`,
+      alt: `${words.alt ?? ""} ${keys.map((key) => `${name(key)} (${lifespan(key, years)})`).join(", ")}`,
     }
   );
 };
+
+const mannesstamm = (context: Context): Markup =>
+  lifeLines([...WALTER_LINE].toReversed(), context, {
+    mark: "wh",
+    range: [1690, 1930],
+    ticks: [1700, 1750, 1800, 1850, 1900],
+  });
+
+/** Sabine Wolf's mothers, mother by mother: four women, then nobody knows. */
+const mutterlinie = (context: Context): Markup =>
+  lifeLines(["hl", "iw", "rb", "sw"], context, {
+    mark: "sw",
+    open: true,
+    range: [1690, NOW],
+    ticks: [1700, 1750, 1800, 1850, 1900, 1950, 2000],
+  });
 
 /* ----------------------------------------------- Dead ends of the tree */
 
@@ -1767,6 +1840,7 @@ const STATIC: Readonly<Record<CompanionId, Build>> = {
   latein: (context) => glossed(context),
   lookalikes,
   mannesstamm,
+  mutterlinie,
   ortsfamilienbuch,
   passagierliste,
   pate,
@@ -1848,6 +1922,7 @@ const PLACEMENTS: Readonly<Partial<Record<GlossaryId, readonly Placement[]>>> =
     ],
     latein: [{ companion: "latein" }],
     mannesstamm: [{ companion: "mannesstamm" }],
+    mutterlinie: [{ companion: "mutterlinie" }],
     nachfahrentafel: [{ companion: "descendants" }],
     namensvariante: [{ widget: widgetOf("names") }],
     ortsfamilienbuch: [{ companion: "ortsfamilienbuch" }],

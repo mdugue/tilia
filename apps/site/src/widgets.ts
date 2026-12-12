@@ -721,6 +721,17 @@ export interface SourcesTexts {
   ships: { before: string; hamburg: string };
   census: { heads: string; names: string; lost: string; closed: string };
   ahnenpass: string;
+  /** The census of May 1939, with its cards on descent. */
+  census1939: string;
+  /**
+   * Civil registration outside Germany: each country with the year its
+   * registers began, and the sentences that list those begun by the year.
+   */
+  abroad: {
+    countries: readonly { from: number; name: string }[];
+    none: string;
+    some: string;
+  };
   /** Before each sentence: the name of the source. */
   names: Readonly<Record<string, string>>;
 }
@@ -743,10 +754,27 @@ const censusLine = (
   return fill(census < 1850 ? texts.heads : texts.names, { census });
 };
 
+const abroadLine = (
+  year: number,
+  texts: SourcesTexts["abroad"],
+  locale: string
+): string => {
+  const begun = texts.countries
+    .filter(({ from }) => from <= year)
+    .map(({ from, name }) => `${name} (${from})`);
+  if (begun.length === 0) {
+    return texts.none;
+  }
+  const list = new Intl.ListFormat(locale, { type: "conjunction" }).format(
+    begun
+  );
+  return fill(texts.some, { list });
+};
+
 const sourcesView = (
   values: Values,
   texts: SourcesTexts,
-  _locale: string,
+  locale: string,
   now: number
 ): Markup => {
   const year = numberIn(values.year, 1500, now);
@@ -777,6 +805,7 @@ const sourcesView = (
     civil = texts.civil.prussia;
   }
   add("civil", civil);
+  add("abroad", abroadLine(year, texts.abroad, locale));
   let calendar = texts.calendar.gregorian;
   if (year < 1582) {
     calendar = texts.calendar.julian;
@@ -791,6 +820,9 @@ const sourcesView = (
     add("ships", texts.ships.hamburg);
   }
   add("census", censusLine(year, texts.census, now));
+  if (year === 1939) {
+    add("census1939", texts.census1939);
+  }
   if (year >= 1933 && year <= 1945) {
     add("ahnenpass", texts.ahnenpass);
   }

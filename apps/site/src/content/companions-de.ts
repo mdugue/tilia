@@ -68,8 +68,8 @@ export const companionsDe: Pick<Glossary, "companions" | "kit" | "widgets"> = {
       choices: ["Nachfahrentafel", "Stammtafel", "Mannesstamm"],
       notes: [
         "Alle bekannten Nachkommen über elf Generationen, auch die Kinder der Töchter. Johann Gottlieb und Maria Rosina sind Cousins, ihr Sohn August Wilhelm stammt zweimal von Johann Christoph ab. Gestrichelt ist Anna Martha, die angenommene Tochter.",
-        "Nur über die Söhne, also alle, die den Namen Lindner trugen. Die Tafel endet mit Walter, gefallen 1916, seiner Schwester Elsa und Paul Richard, von dessen Kindern die Familie nichts weiß.",
-        "Von Walter Lindner Vater für Vater zurück bis Johann Christoph, sieben Männer von 1702 bis 1916. Denselben Weg nahm das Y-Chromosom.",
+        "Nur über die Söhne, also alle, die den Namen Lindner trugen. Die Tafel endet mit Walter, gefallen 1916, seiner Schwester Elsa und Paul Richard, von dessen Kindern die Familie nichts weiß. Elsas Kinder und Enkel fehlen hier, obwohl sie genauso von den Lindner abstammen.",
+        "Von Walter Lindner Vater für Vater zurück bis Johann Christoph, sieben Männer von 1702 bis 1916. Denselben Weg nahm das Y-Chromosom. Ihre Mütter kommen darin nicht vor, obwohl jeder der sieben von seiner Mutter genauso viel hat wie vom Vater.",
       ],
       title: "Die Nachkommen von Johann Christoph Lindner",
     },
@@ -86,16 +86,20 @@ export const companionsDe: Pick<Glossary, "companions" | "kit" | "widgets"> = {
       title: "Welche DNA von wem kommt",
     },
     fanClub: {
-      alt: "Walter Lindner in der Mitte, im inneren Ring Vater, Mutter und Schwester, im äußeren Ring sein Freund Alfred Kunze.",
+      alt: "Johann Gottlieb Lindner, geboren 1758, in der Mitte. Im inneren Ring seine Eltern, im mittleren seine Paten Carl Friedrich und Anna Dorothea Lindner, im äußeren die Nachbarn Georg Heinrich Richter und Johann Samuel Krause.",
       caption:
-        "Was die Familie über Walters Tod weiß, steht in einem Brief seines Freundes Alfred Kunze, in keiner Urkunde.",
+        "Der Müller von gegenüber war 1758 Zeuge bei Johann Gottliebs Taufe und 1785 der Brautvater bei seiner Hochzeit, sein Pate Carl Friedrich war Trauzeuge. Von Johann Samuel Krause, dem zweiten Trauzeugen, kennt das Kirchenbuch nur den Namen.",
       labels: {
-        around: "Umfeld",
         family: "Familie",
         father: "Vater",
-        friend: "Freund, Setzerei und Regiment",
+        godfather: "Onkel und Pate",
+        godmother: "Tante und Patin",
+        godparents: "Paten",
+        krause: "Johann Krause",
+        miller: "Müller gegenüber",
         mother: "Mutter",
-        sister: "Schwester",
+        neighbor: "Nachbar",
+        neighbors: "Nachbarn",
       },
     },
     februar1700: {
@@ -135,10 +139,10 @@ export const companionsDe: Pick<Glossary, "companions" | "kit" | "widgets"> = {
       labels: { ge: "1911–1999", tie: "Taufpatin" },
     },
     halbgeschwister: {
-      alt: "Renate Brandt zwischen ihren beiden Ehemännern Dieter Wolf und Jürgen Peschel. Darunter Sabine aus der ersten und Stefan aus der zweiten Ehe.",
+      alt: "Carl August Lindner zwischen seinen beiden Ehefrauen Louise Bertha Franke und Clara Therese Neumann. Darunter Hermann Otto aus der ersten und Paul Richard aus der zweiten Ehe.",
       caption:
-        "Sabine und Stefan haben dieselbe Mutter und verschiedene Väter.",
-      labels: { tie: "Halbgeschwister" },
+        "Louise Bertha starb 1851 am Kindbettfieber, Hermann Otto war vier. Carl August heiratete wieder, 1856 kam Paul Richard zur Welt. Die beiden haben denselben Vater und verschiedene Mütter.",
+      labels: { tie: "Halbbrüder" },
     },
     kirchenbuch: {
       caption:
@@ -174,6 +178,17 @@ export const companionsDe: Pick<Glossary, "companions" | "kit" | "widgets"> = {
         jg: "Schmiedemeister",
         jgl: "Schmied und Kirchvater",
         wh: "Schriftsetzer",
+      },
+    },
+    mutterlinie: {
+      alt: "Vier Lebenslinien auf einer Zeitachse von 1700 bis heute, davor eine gestrichelte Linie ohne Namen:",
+      caption:
+        "Vier Frauen, Mutter für Mutter. Vor Hedwig Lorenz verliert sich die Spur, während der Mannesstamm der Lindner in derselben Familie bis 1702 zurückreicht. Mütter gab es vor ihr natürlich genauso, nur sind ihre Namen nicht überliefert.",
+      labels: {
+        hl: "Urgroßmutter",
+        iw: "Großmutter",
+        rb: "Mutter",
+        sw: "Ausgangsperson",
       },
     },
     ortsfamilienbuch: {
@@ -217,7 +232,7 @@ export const companionsDe: Pick<Glossary, "companions" | "kit" | "widgets"> = {
     },
     patronym: {
       caption:
-        "Ein ausgedachtes Beispiel: In vier Generationen trägt jeder Mann einen anderen Familiennamen als sein Vater, der Urenkel heißt wieder wie der Urgroßvater.",
+        "Ein ausgedachtes Beispiel: In vier Generationen trägt jeder Mann einen anderen Familiennamen als sein Vater, der Urenkel heißt wieder wie der Urgroßvater. Die Töchter bekamen eigene Namen, die Tochter von Jan hieß in Dänemark Jansdatter, in Schweden Jansdotter.",
       items: [
         "Jan | Hansen | Sohn von Hans",
         "Peter | Jansen | Sohn von Jan",
@@ -565,7 +580,24 @@ export const companionsDe: Pick<Glossary, "companions" | "kit" | "widgets"> = {
         "Ab dem Schuljahr 1941/42 lernten alle die lateinische Schrift, dieser Jahrgang im {grade}. Schuljahr.",
     },
     sources: {
-      ahnenpass: "Viele Familien legten in diesen Jahren einen Ahnenpass an.",
+      abroad: {
+        countries: [
+          { from: 1792, name: "Frankreich" },
+          { from: 1796, name: "Belgien" },
+          { from: 1811, name: "den Niederlanden" },
+          { from: 1837, name: "England und Wales" },
+          { from: 1855, name: "Schottland" },
+          { from: 1864, name: "Irland" },
+          { from: 1866, name: "Italien" },
+          { from: 1876, name: "der Schweiz" },
+        ],
+        none: "Auch im übrigen Europa führten nur die Kirchen Buch.",
+        some: "Staatliche Register gab es schon in {list}.",
+      },
+      ahnenpass:
+        "Die Behörden verlangten den Nachweis einer „arischen Abstammung“. Wer ihn nicht erbringen konnte, wurde ausgegrenzt und verfolgt. Aus diesen Jahren stammen die Ahnenpässe, die viele Familien noch haben.",
+      census1939:
+        "Die Volkszählung vom 17. Mai 1939 fragte nach jüdischen Großeltern. Die Karten der jüdischen Menschen liegen im Bundesarchiv, für viele sind sie eine der letzten Spuren.",
       calendar: {
         gregorian: "Gregorianisch, in ganz Deutschland seit 1700.",
         julian: "Julianisch, überall.",
@@ -605,7 +637,9 @@ export const companionsDe: Pick<Glossary, "companions" | "kit" | "widgets"> = {
       },
       invalid: "Gib ein Jahr ab 1500 ein, höchstens das laufende.",
       names: {
-        ahnenpass: "Ahnenpass",
+        abroad: "Anderswo",
+        ahnenpass: "NS-Zeit",
+        census1939: "Volkszählung",
         calendar: "Kalender",
         census: "Zensus der USA",
         church: "Kirchenbuch",
