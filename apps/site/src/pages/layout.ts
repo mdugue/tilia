@@ -23,12 +23,18 @@ export interface Assets {
   css: string;
   /** Marks the visitor's system on `<html>` before the page is painted. */
   script: string;
+  /** Answers the calculators and companions of the lexicon (`lexicon.ts`). */
+  lexicon: string;
 }
 
 /** What a page brings itself; the layout adds everything around it. */
 export interface PageContent {
   body: Markup;
   description: string;
+  /** The address of a feed of the page, for feed readers. */
+  feed?: string;
+  /** The page has companions of the lexicon that answer in the browser. */
+  lexicon?: boolean;
   /** Data for search engines (schema.org), where a page has some. */
   structured?: object;
   title: string;
@@ -252,6 +258,16 @@ export const layout = (input: PageInput): string => {
             : html`<meta name="robots" content="noindex" />`
         }
         ${input.structured ? jsonLd(input.structured) : null}
+        ${
+          input.feed
+            ? html`<link
+                rel="alternate"
+                type="application/atom+xml"
+                title="${text.news.feed.title}"
+                href="${input.feed}"
+              />`
+            : null
+        }
         <link rel="icon" href="/favicon.ico" sizes="32x32" />
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -271,6 +287,13 @@ export const layout = (input: PageInput): string => {
         <script>
           ${trusted(assets.script)};
         </script>
+        ${
+          input.lexicon
+            ? html`<script>
+                ${trusted(assets.lexicon)};
+              </script>`
+            : null
+        }
         <script defer src="${VISITS_SCRIPT}"></script>
       </head>
       <body>

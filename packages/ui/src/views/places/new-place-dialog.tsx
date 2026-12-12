@@ -100,6 +100,7 @@ const NewPlaceForm = ({
         />
       </div>
       <PlacePicker
+        canCreate={false}
         label={t("fields.parent")}
         onChange={(next) => {
           patch({ parentId: next });

@@ -16,22 +16,29 @@ const ROOT = path.join(import.meta.dir, "..");
 export const PUBLIC = path.join(ROOT, "public");
 const OUT = path.join(ROOT, "dist");
 
-/** The style sheet and the script that travel in the head of every page. */
-export const loadAssets = async (): Promise<Assets> => {
-  const [css, bundle] = await Promise.all([
-    Bun.file(path.join(ROOT, "src/styles.css")).text(),
-    Bun.build({
-      entrypoints: [path.join(ROOT, "src/client.ts")],
-      format: "iife",
-      minify: true,
-      target: "browser",
-    }),
-  ]);
-  const [output] = bundle.outputs;
-  if (!(bundle.success && output)) {
-    throw new Error("The script for the page head could not be built.");
+/** One script for the browser, as a single minified file. */
+const bundle = async (entry: string): Promise<string> => {
+  const built = await Bun.build({
+    entrypoints: [path.join(ROOT, entry)],
+    format: "iife",
+    minify: true,
+    target: "browser",
+  });
+  const [output] = built.outputs;
+  if (!(built.success && output)) {
+    throw new Error(`The script ${entry} could not be built.`);
   }
-  return { css, script: await output.text() };
+  return await output.text();
+};
+
+/** The style sheet and the scripts that travel in the head of the pages. */
+export const loadAssets = async (): Promise<Assets> => {
+  const [css, script, lexicon] = await Promise.all([
+    Bun.file(path.join(ROOT, "src/styles.css")).text(),
+    bundle("src/client.ts"),
+    bundle("src/lexicon.ts"),
+  ]);
+  return { css, lexicon, script };
 };
 
 const build = async (): Promise<number> => {

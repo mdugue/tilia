@@ -8,13 +8,13 @@ export const termPagesDe: Readonly<Record<TermPageId, TermPage>> = {
   ahnenpass: {
     description:
       "Was ein Ahnenpass ist, wer ihn in der NS-Zeit brauchte und wie du die Angaben im Ahnenpass deiner Familie heute für die Ahnenforschung nutzt.",
-    lead: "Der Ahnenpass ist ein Heft aus der NS-Zeit, in dem Vorfahren mit Daten und Orten eingetragen und von Standes- oder Pfarrämtern beglaubigt wurden. Für die Ahnenforschung ist er ein guter Anfang, weil er die Pfarreien und Standesämter nennt, in denen die Urkunden liegen.",
+    lead: "Der Ahnenpass ist ein Heft aus der NS-Zeit. Mit ihm wiesen Menschen ihre „arische Abstammung“ nach, und wer das nicht konnte, wurde ausgegrenzt und verfolgt, viele wurden ermordet. Wer heute einen in der Familie findet, hält deshalb mehr in der Hand als eine Liste von Vorfahren. Für die Ahnenforschung ist er trotzdem ein guter Anfang, weil Standes- und Pfarrämter die Angaben darin beglaubigt haben und er nennt, wo die Urkunden liegen.",
     sections: [
       {
         paragraphs: [
           "Mit dem Gesetz zur Wiederherstellung des Berufsbeamtentums vom 7. April 1933 mussten Beamte ihre „arische Abstammung“ nachweisen. Bald galt das auch für Ärzte, Anwälte und viele andere Berufe, nach den Nürnberger Gesetzen von 1935 für fast alle im Deutschen Reich.",
           "Der Nachweis reichte meist bis zu den Großeltern, für Mitglieder der NSDAP bis 1800. Man konnte ihn mit den einzelnen Urkunden führen, mit einer beglaubigten Ahnentafel oder mit einem Ahnenpass, den verschiedene Verlage als Formularheft druckten.",
-          "Wer keine „arische“ Abstammung nachweisen konnte, verlor seine Stelle und wurde ausgegrenzt und verfolgt. Auch daran erinnert ein Ahnenpass.",
+          "Wer keine „arische“ Abstammung nachweisen konnte, verlor seine Stelle, wurde ausgegrenzt und verfolgt, viele wurden ermordet. Jeder Ahnenpass erinnert auch an sie.",
         ],
         title: "Wofür brauchte man einen Ahnenpass?",
       },
@@ -25,6 +25,13 @@ export const termPagesDe: Readonly<Record<TermPageId, TermPage>> = {
           "Ist ein Kirchenbuch inzwischen verloren, bleibt der beglaubigte Eintrag im Ahnenpass ein Beleg dafür, was darin stand.",
         ],
         title: "Wie nutzt man einen Ahnenpass für die Ahnenforschung?",
+      },
+      {
+        paragraphs: [
+          "Ein Ahnenpass in der eigenen Familie wirft Fragen auf, und es ist gut, sie zu stellen. Er zeigt zuerst nur, dass jemand den Nachweis führen musste, wie Millionen andere auch. Über die Haltung eines Menschen sagt er wenig. Was er oder sie in diesen Jahren tat, erzählen andere Quellen, etwa Briefe, Personalakten, die Mitgliederkartei der NSDAP im Bundesarchiv oder die Entnazifizierungsakten in den Landesarchiven.",
+          "Manchmal führt die Forschung zu Vorfahren, die den Nachweis nicht erbringen konnten. Ihre Spuren finden sich in den Arolsen Archives, im Gedenkbuch des Bundesarchivs und in der Namensdatenbank von Yad Vashem, alle drei online frei durchsuchbar. Ein Stammbaum ist ein guter Ort, an sie zu erinnern.",
+        ],
+        title: "Was, wenn der Ahnenpass Fragen aufwirft?",
       },
       {
         paragraphs: [
@@ -504,7 +511,7 @@ export const termPagesDe: Readonly<Record<TermPageId, TermPage>> = {
   volkszaehlung: {
     description:
       "Was die Volkszählung vom 17. Mai 1939 erfasste, was davon erhalten ist, wo die Ergänzungskarten liegen und wie du darin nach jüdischen Vorfahren suchst.",
-    lead: "Bei der Volkszählung vom 17. Mai 1939 füllte jeder Haushalt eine Ergänzungskarte über die Abstammung aus, mit der das NS-Regime Juden erfassen wollte. Erhalten sind die Karten der jüdischen Menschen, im Bundesarchiv im Bestand R 1509.",
+    lead: "Bei der Volkszählung vom 17. Mai 1939 füllte jeder Haushalt eine Ergänzungskarte über die Abstammung aus. Das NS-Regime wollte damit jüdische Menschen erfassen, und für viele von ihnen ist die Karte heute eine der letzten Spuren vor Deportation und Mord. Erhalten sind die Karten der jüdischen Menschen, im Bundesarchiv im Bestand R 1509.",
     sections: [
       {
         paragraphs: [
@@ -522,6 +529,7 @@ export const termPagesDe: Readonly<Record<TermPageId, TermPage>> = {
         paragraphs: [
           "Seit 2001 kannst du die Daten auf Antrag im Lesesaal des Bundesarchivs in Berlin-Lichterfelde einsehen; die Originalkarten werden nicht mehr vorgelegt.",
           "Online zeigt die Datenbank Mapping the Lives (mappingthelives.org) über 406.000 Menschen aus dieser Zählung und weiteren Quellen, mit ihren Adressen von 1939. Wer ermordet wurde, steht oft auch im Gedenkbuch des Bundesarchivs, das online frei durchsuchbar ist.",
+          "Hinter jeder Karte steht ein Mensch mit Adresse, Beruf und Familie. Wer hier einen Vorfahren findet, kann ihm im Stammbaum seinen Platz zurückgeben, mit Namen, Daten und der Karte als Quelle.",
         ],
         title: "Wie sucht man in der Volkszählung 1939?",
       },

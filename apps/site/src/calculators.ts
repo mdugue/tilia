@@ -1,7 +1,5 @@
 import { calendarAnswer } from "./calendar";
 import type { CalendarTexts } from "./calendar";
-import { kekuleAnswer, kekuleNumber } from "./kekule";
-import type { KekuleTexts } from "./kekule";
 import { toKurrent } from "./kurrent";
 
 /**
@@ -9,19 +7,6 @@ import { toKurrent } from "./kurrent";
  * something is typed. Their texts stand on the form
  * (`pages/glossary-calculators.ts`); nothing leaves the page.
  */
-
-const kekuleTexts = (data: DOMStringMap): KekuleTexts => ({
-  facts: data.facts ?? "",
-  one: data.one ?? "",
-  order: data.order === "outward" ? "outward" : "inward",
-  result: data.result ?? "",
-  words: {
-    father: data.father ?? "",
-    fatherOf: data.fatherOf ?? "",
-    mother: data.mother ?? "",
-    motherOf: data.motherOf ?? "",
-  },
-});
 
 const calendarTexts = (data: DOMStringMap): CalendarTexts => ({
   before: data.before ?? "",
@@ -56,12 +41,6 @@ const chosen = (form: HTMLFormElement, name: string): string => {
 /** The sentences a form answers with as it stands now. */
 const answerOf = (form: HTMLFormElement): readonly string[] => {
   const { lang } = document.documentElement;
-  if (form.dataset.calc === "kekule") {
-    const number = kekuleNumber(typed(form, "number"));
-    return number === null
-      ? [form.dataset.invalid ?? ""]
-      : kekuleAnswer(number, kekuleTexts(form.dataset), lang);
-  }
   const day = {
     day: whole(form, "day"),
     month: whole(form, "month"),
@@ -97,7 +76,11 @@ const answer = (event: Event): void => {
 
 /** Enter in a calculator stays on the page. */
 const stay = (event: SubmitEvent): void => {
-  if (event.target instanceof HTMLFormElement && event.target.dataset.calc) {
+  const form = event.target;
+  if (
+    form instanceof HTMLFormElement &&
+    (form.dataset.calc || form.dataset.widget)
+  ) {
     event.preventDefault();
   }
 };

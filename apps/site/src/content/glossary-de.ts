@@ -1,7 +1,9 @@
+import { companionsDe } from "./companions-de";
 import { termPagesDe } from "./term-pages-de";
 import type { Glossary } from "./types";
 
 export const glossaryDe: Glossary = {
+  ...companionsDe,
   calculators: {
     calendar: {
       before: "Vor dem 15. Oktober 1582 galt überall der julianische Kalender.",
@@ -117,7 +119,7 @@ export const glossaryDe: Glossary = {
     adoption: {
       also: "Annahme an Kindes statt",
       definition:
-        "Bei einer Adoption nimmt jemand ein fremdes Kind rechtlich als eigenes an. Ältere Urkunden nennen das „Annahme an Kindes statt“. Für die Forschung zählen beide Elternpaare, die leiblichen und die Adoptiveltern.",
+        "Was eine Adoption ist, muss hier niemand lernen. Sie steht im Lexikon, weil sie in alten Quellen leicht übersehen wird: Urkunden sprechen von „Annahme an Kindes statt“, und das Kind trägt danach meist den neuen Namen, sodass spätere Einträge nichts mehr von seiner Herkunft verraten. Für die Familiengeschichte zählen die Adoptiveltern, für die Abstammung und jeden DNA-Test die leiblichen. Ein Stammbaum sollte beide festhalten.",
       example:
         "Anna Martha Krause, geboren um 1860 in Dresden, wurde 1861 von Carl August und Clara Lindner angenommen. Ihre leibliche Mutter war laut Adoptionsakte die Dienstmagd Wilhelmine Krause.",
       inUrahn:
@@ -127,7 +129,8 @@ export const glossaryDe: Glossary = {
     adressbuch: {
       also: "Einwohnerbuch",
       definition:
-        "Ein Adressbuch listet die Haushaltsvorstände einer Stadt mit Beruf und Wohnung, in vielen Städten jedes Jahr neu. Wer mehrere Jahrgänge nebeneinanderlegt, sieht Umzüge, Berufswechsel und das Jahr, in dem jemand nicht mehr genannt wird. Viele historische Adressbücher sind digitalisiert.",
+        "Kirchenbuch und Standesamt halten Geburt, Heirat und Tod fest. Was in den Jahrzehnten dazwischen geschah, steht oft nur im Adressbuch. Es listet die Haushaltsvorstände einer Stadt mit Beruf und Wohnung, in vielen Städten jedes Jahr neu, Witwen meist mit „Wwe.“ unter dem Namen ihres Mannes. Wer mehrere Jahrgänge nebeneinanderlegt, sieht Umzüge, Berufswechsel und das Jahr, in dem jemand fehlt. Das ist oft der erste Hinweis auf einen Tod oder einen Wegzug und damit darauf, wo du als Nächstes suchen solltest.",
+      fact: "Paris hatte schon 1691 ein Adressbuch, New York bekam sein erstes 1786. Viele historische Adressbücher sind heute digitalisiert und durchsuchbar.",
       term: "Adressbuch",
     },
     ahnenforschung: {
@@ -145,7 +148,7 @@ export const glossaryDe: Glossary = {
     ahnenpass: {
       also: "Ariernachweis",
       definition:
-        "Der Ahnenpass ist ein Heft aus der NS-Zeit, in das Vorfahren mit Daten und Orten eingetragen und von Standesämtern oder Pfarrämtern beglaubigt wurden. Er diente dem Nachweis der „arischen Abstammung“. Viele Familien haben noch einen, und er ist ein guter Anfang, doch seine Angaben sind abgeschrieben und gehören an den Urkunden geprüft.",
+        "Der Ahnenpass ist ein Heft aus der NS-Zeit und gehört zu ihren dunklen Seiten. Mit ihm wiesen Menschen ihre „arische Abstammung“ nach. Wer das nicht konnte, verlor Arbeit und Rechte und wurde verfolgt, viele wurden ermordet. In vielen Familien liegt trotzdem noch einer in der Schublade, und für die Forschung ist er wertvoll, weil Standes- und Pfarrämter die Vorfahren darin mit Daten und Orten beglaubigt haben. Seine Angaben sind abgeschrieben und gehören an den Urkunden geprüft.",
       term: "Ahnenpass",
     },
     ahnenschwund: {
@@ -229,7 +232,7 @@ export const glossaryDe: Glossary = {
       definition:
         "FAN steht für „friends, associates, neighbors“, also Freunde, Kollegen und Nachbarn. Die Methode geht auf die amerikanische Genealogin Elizabeth Shown Mills zurück. Wer bei einem Vorfahren nicht weiterkommt, sucht nach den Menschen um ihn herum, weil sie oft mit ihm umzogen, Pate standen oder Zeugen waren.",
       example:
-        "Alfred Kunze war ein Freund von Walter Lindner. Er schrieb der Familie 1916 den Brief, der sagt, wo Walter vor Verdun fiel.",
+        "Bei der Taufe von Johann Gottlieb Lindner 1758 war der Müller Georg Heinrich Richter Zeuge, seine Mühle lag gegenüber der Schmiede. 1785 heiratete Johann Gottlieb dessen Tochter. Und wo Walter Lindner 1916 vor Verdun fiel, weiß die Familie nur aus dem Brief seines Freundes Alfred Kunze.",
       inUrahn:
         "Das „Umfeld“ einer Person zeigt Freunde, Nachbarn, Kollegen, Paten und Zeugen.",
       term: "FAN-Club",
@@ -268,7 +271,7 @@ export const glossaryDe: Glossary = {
     grossonkel: {
       also: "Großtante",
       definition:
-        "Dein Großonkel ist der Bruder eines Großelternteils, deine Großtante die Schwester. Ihr habt dieselben Urgroßeltern und seid im vierten Grad verwandt.",
+        "Dein Großonkel ist der Bruder eines Großelternteils, deine Großtante die Schwester. Ihr habt dieselben Urgroßeltern und seid im vierten Grad verwandt. Für die Forschung sind sie oft ein Glücksfall: Großtanten und Großonkel haben Fotos, Briefe und Erinnerungen an die Urgroßeltern aufbewahrt, die in der eigenen Linie längst verloren sind. Und ihre Nachkommen sind die Verwandten, die bei einem DNA-Test als Cousins zweiten Grades auftauchen.",
       example:
         "Gertrud Elsa Brandt ist die Schwester von Sabines Großvater, also ihre Großtante, und zugleich ihre Taufpatin.",
       term: "Großonkel",
@@ -276,9 +279,9 @@ export const glossaryDe: Glossary = {
     halbgeschwister: {
       also: "Halbbruder, Halbschwester",
       definition:
-        "Halbgeschwister haben einen Elternteil gemeinsam. Früher waren sie häufig, weil viele Mütter im Kindbett starben und der Witwer wieder heiratete.",
+        "Halbgeschwister haben einen Elternteil gemeinsam. Früher waren sie in fast jeder Familie, weil viele Mütter im Kindbett starben und der Witwer bald wieder heiratete, oft schon nach wenigen Monaten. Für die Forschung heißt das, bei jedem Kind genau zu prüfen, welche Frau seine Mutter war. Wer zwei Ehen zu einer zusammenzieht, hängt Kinder an die falsche Mutter und deren ganze Vorfahren gleich mit. Ein DNA-Test kann helfen: Halbgeschwister teilen etwa ein Viertel ihrer DNA, volle Geschwister etwa die Hälfte.",
       example:
-        "Stefan Peschel ist der Sohn von Renate Brandt aus ihrer zweiten Ehe und damit Sabines Halbbruder.",
+        "Carl August Lindners erste Frau Louise Bertha starb 1851 am Kindbettfieber. Ihr Sohn Hermann Otto und Paul Richard aus der zweiten Ehe mit Clara Therese Neumann sind Halbbrüder. Aus jüngerer Zeit: Sabine Wolf und Stefan Peschel haben dieselbe Mutter und verschiedene Väter.",
       inUrahn:
         "Die Verwandtschaft nennt Halbgeschwister so und unterscheidet sie von Stiefgeschwistern.",
       term: "Halbgeschwister",
@@ -307,7 +310,7 @@ export const glossaryDe: Glossary = {
       also: "Kirchenregister, Matrikel, Matriken",
       definition:
         "Im Kirchenbuch trug der Pfarrer Taufen, Trauungen und Beerdigungen seiner Gemeinde ein. Vor den Standesämtern, also vor 1874 bis 1876, sind Kirchenbücher die wichtigste Quelle der Ahnenforschung. Viele beginnen erst nach dem Dreißigjährigen Krieg, weil ältere verbrannten oder verloren gingen.",
-      fact: "Für katholische Pfarreien schrieb das Konzil von Trient 1563 Tauf- und Traubücher vor.",
+      fact: "Für katholische Pfarreien schrieb das Konzil von Trient 1563 Tauf- und Traubücher vor. In England verlangte Thomas Cromwell schon 1538 von jeder Pfarrei ein Register.",
       term: "Kirchenbuch",
     },
     kurrent: {
@@ -327,8 +330,19 @@ export const glossaryDe: Glossary = {
     mannesstamm: {
       also: "Stammlinie, agnatische Linie",
       definition:
-        "Der Mannesstamm führt vom Sohn zum Vater, zu dessen Vater und so weiter, also über die Männer, die den Familiennamen weitergaben. Agnaten sind die Verwandten über diese Linie. Die Y-DNA folgt demselben Weg.",
+        "Der Mannesstamm führt vom Sohn zum Vater, zu dessen Vater und so weiter, also über die Männer, die den Familiennamen weitergaben. Agnaten sind die Verwandten über diese Linie. Die Y-DNA folgt demselben Weg. In vielen Stammbäumen ist er die längste Linie, weil an ihm der Name hängt. Wichtiger als die Linie der Mütter macht ihn das nicht, nur leichter zu finden.",
       term: "Mannesstamm",
+    },
+    mutterlinie: {
+      also: "Spindelseite, matrilineare Linie",
+      definition:
+        "Die Mutterlinie führt von der Tochter zur Mutter, zu deren Mutter und so weiter. Sie ist so alt wie der Mannesstamm, in den meisten Stammbäumen aber viel kürzer: Frauen wechselten bei der Heirat den Namen, und die Quellen nennen sie oft nur als „Ehefrau des …“. Die Ahnenforschung ist deshalb lange vor allem den Vätern nachgegangen. Weitergegeben haben die Mütter genauso viel, die mitochondriale DNA sogar ganz allein.",
+      example:
+        "Sabine Wolfs Mutterlinie führt über Renate Brandt und Ilse Winkler zu Hedwig Lorenz, geboren 1886. Wer Hedwigs Mutter war, ist offen. Der Mannesstamm der Lindner in derselben Beispielfamilie reicht sieben Generationen zurück, bis 1702.",
+      fact: "Das alte deutsche Recht kannte beide Seiten: Schwertmagen waren die Verwandten über die Männer, Spindel- oder Spillmagen die über die Frauen. Im Englischen heißen sie bis heute spear side und distaff side.",
+      inUrahn:
+        "In der Ahnentafel hat jede Mutter ihren eigenen Platz neben dem Vater, und bei jeder Frau lässt sich der Geburtsname eintragen. So bleibt sie auffindbar, unter welchem Namen sie später auch geführt wurde.",
+      term: "Mutterlinie",
     },
     nachfahrentafel: {
       also: "Nachkommentafel",
@@ -357,7 +371,7 @@ export const glossaryDe: Glossary = {
     ortsfamilienbuch: {
       also: "Ortssippenbuch, Dorfsippenbuch",
       definition:
-        "Ein Ortsfamilienbuch fasst die Kirchenbücher einer Gemeinde nach Familien zusammen: jedes Paar mit seinen Kindern, Daten und Verweisen auf Eltern und Kinder. Ältere heißen Ortssippenbuch. Viele sind gedruckt, viele stehen beim Verein für Computergenealogie (CompGen) kostenlos online.",
+        "Ein Ortsfamilienbuch fasst die Kirchenbücher einer Gemeinde nach Familien zusammen: jedes Paar mit seinen Kindern, Daten und Verweisen auf Eltern und Kinder. Ältere heißen Ortssippenbuch, ein Name aus den 1930er Jahren, als solche Bücher auch der Rassenforschung der Nationalsozialisten dienen sollten. Heute sagt man Ortsfamilienbuch. Viele sind gedruckt, viele stehen beim Verein für Computergenealogie (CompGen) kostenlos online.",
       term: "Ortsfamilienbuch",
     },
     passagierliste: {
@@ -390,6 +404,7 @@ export const glossaryDe: Glossary = {
         "Seit 1874 in Preußen und seit 1876 im ganzen Deutschen Reich tragen Standesämter Geburten, Ehen und Sterbefälle in Register ein. Nach 110 Jahren (Geburten), 80 Jahren (Ehen) und 30 Jahren (Sterbefälle) gehen die Register an ein Archiv. Urkunden daraus bekommen die Person selbst, ihre Vorfahren und ihre Nachkommen.",
       example:
         "Die Geburtsurkunde von Kurt Wolf aus dem Standesamt Breslau III von 1907 kam 2009 als Abschrift aus dem Staatsarchiv Wrocław.",
+      fact: "Frankreich führte Standesämter schon 1792 ein, England und Wales 1837. Links des Rheins, unter französischer Verwaltung, gibt es deshalb Register schon ab 1798.",
       term: "Personenstandsregister",
     },
     primaerquelle: {
@@ -463,13 +478,13 @@ export const glossaryDe: Glossary = {
     stammtafel: {
       also: "Stammliste",
       definition:
-        "Eine Stammtafel zeigt die Nachkommen eines Mannes, die seinen Familiennamen tragen, also nur über die Söhne. Die Kinder der Töchter fehlen, sie stehen in der Nachfahrentafel.",
+        "Eine Stammtafel zeigt die Nachkommen eines Mannes, die seinen Familiennamen tragen, also nur über die Söhne. Die Kinder der Töchter fehlen, sie stehen in der Nachfahrentafel. Die Töchter fallen wegen des Namens heraus, nicht weil sie weniger verwandt wären. Mit ihren Kindern sind sie so eng verwandt wie die Söhne mit ihren.",
       term: "Stammtafel",
     },
     stiefeltern: {
       also: "Stiefvater, Stiefmutter, Stiefgeschwister",
       definition:
-        "Stiefeltern sind die Ehepartner deiner Eltern, die nicht selbst deine Eltern sind. Stiefgeschwister haben keinen Elternteil gemeinsam, ihre Eltern sind miteinander verheiratet.",
+        "Stiefeltern sind die Ehepartner deiner Eltern, die nicht selbst deine Eltern sind. Stiefgeschwister haben keinen Elternteil gemeinsam, ihre Eltern sind miteinander verheiratet. In der Forschung tauchen sie ständig auf, weil früher so oft wieder geheiratet wurde. Ein Kind wuchs dann beim Stiefvater auf, trug manchmal seinen Namen und steht in Volkszählungen und Adressbüchern in seinem Haushalt. Wer den Haushalt für die Familie hält, sucht den leiblichen Vater am falschen Ort.",
       example:
         "Jürgen Peschel heiratete 1975 Sabines Mutter Renate und ist Sabines Stiefvater.",
       inUrahn:
@@ -479,7 +494,7 @@ export const glossaryDe: Glossary = {
     suetterlin: {
       also: "Sütterlinschrift",
       definition:
-        "Sütterlin ist eine Schulschrift, die Ludwig Sütterlin 1911 für Preußen entwarf, eine vereinfachte Form der Kurrent. Ab 1915 lernten Kinder sie in preußischen Schulen, 1941 wurde sie verboten. Im Alltag heißt oft jede alte deutsche Schrift Sütterlin.",
+        "Sütterlin ist eine Schulschrift, die Ludwig Sütterlin 1911 für Preußen entwarf, eine vereinfachte Form der Kurrent. Ab 1915 lernten Kinder sie in preußischen Schulen, 1941 schaffte das NS-Regime sie per Erlass ab. Im Alltag heißt oft jede alte deutsche Schrift Sütterlin.",
       fact: "Ludwig Sütterlin war Grafiker in Berlin. Von ihm stammt auch das Plakat der Berliner Gewerbeausstellung von 1896.",
       term: "Sütterlin",
     },
@@ -562,7 +577,7 @@ export const glossaryDe: Glossary = {
     vorfahren: {
       also: "Ahnen, Aszendenz",
       definition:
-        "Vorfahren sind die Menschen, von denen du abstammst: Eltern, Großeltern, Urgroßeltern und weiter zurück. Mit jeder Generation verdoppelt sich ihre Zahl, bis der Ahnenschwund sie bremst.",
+        "Vorfahren sind die Menschen, von denen du abstammst: Eltern, Großeltern, Urgroßeltern und weiter zurück. Mit jeder Generation verdoppelt sich ihre Zahl, bis der Ahnenschwund sie bremst. Zehn Generationen zurück sind es schon bis zu 1024 Menschen, Frauen und Männer zu gleichen Teilen. Kein Stammbaum findet sie alle, und darum heißt Ahnenforschung vor allem, sich zu entscheiden, welcher Spur man folgt.",
       inUrahn: "„Fächer“ und „Ahnentafel“ zeigen die Vorfahren einer Person.",
       term: "Vorfahren",
     },

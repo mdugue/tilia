@@ -45,7 +45,7 @@ import {
 import { ANCHORS, PAGE_IDS, pagePath, socialImagePath } from "../routes";
 import { TEXTS, buildSite } from "../site";
 
-const ASSETS = { css: "", script: "" };
+const ASSETS = { css: "", lexicon: "", script: "" };
 const RELEASE_WORKFLOW = new URL(
   "../../../../.github/workflows/release.yml",
   import.meta.url

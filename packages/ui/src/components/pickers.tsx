@@ -2,6 +2,7 @@ import {
   Combobox,
   ComboboxClear,
   ComboboxContent,
+  ComboboxCreate,
   ComboboxEmpty,
   ComboboxInput,
   ComboboxItem,
@@ -10,10 +11,13 @@ import {
   ComboboxList,
 } from "@ui-sdk/react/combobox";
 import { normalizeName, placeLabel } from "@urahn/core";
-import { XIcon } from "lucide-react";
+import { MapPinPlusIcon, XIcon } from "lucide-react";
 import { useMemo } from "react";
+import type { ReactElement } from "react";
 
 import { useTranslation } from "../i18n";
+import { addNewPlace, newPlaceOf } from "../lib/new-place";
+import { change } from "../lib/run";
 import { useSnapshot } from "../state/app";
 
 interface Option {
@@ -39,6 +43,17 @@ interface PickerProps {
   clearable?: boolean;
 }
 
+/**
+ * The last entry of a picker, which makes a record from what was typed and
+ * chooses it: Enter takes it when nothing in the list matches.
+ */
+interface CreateOffer {
+  /** What the entry says for the text typed so far. */
+  render: (query: string) => ReactElement | null;
+  /** Makes the record; its id, or undefined when nothing was made. */
+  create: (query: string) => Promise<string | undefined>;
+}
+
 const MAX_VISIBLE = 60;
 
 const OptionPicker = ({
@@ -49,7 +64,11 @@ const OptionPicker = ({
   options,
   required,
   clearable = true,
-}: Omit<PickerProps, "exclude"> & { options: Option[] }) => {
+  offer,
+}: Omit<PickerProps, "exclude"> & {
+  options: Option[];
+  offer?: CreateOffer;
+}) => {
   const { t } = useTranslation();
   const showClear = Boolean(value) && clearable;
   const details = useMemo(
@@ -61,10 +80,10 @@ const OptionPicker = ({
       autoHighlight
       filter="contains"
       items={options}
-      onValueChange={(next: string | string[] | null, change) => {
+      onValueChange={(next: string | string[] | null, event) => {
         const id = typeof next === "string" ? next : null;
         if (id === null && !clearable) {
-          change.cancel();
+          event.cancel();
           return;
         }
         onChange(id);
@@ -87,7 +106,10 @@ const OptionPicker = ({
         </div>
       </div>
       <ComboboxContent>
-        <ComboboxEmpty>{t("shell:palette.empty")}</ComboboxEmpty>
+        {/* With an offer to make the record, the list is never empty. */}
+        {offer ? null : (
+          <ComboboxEmpty>{t("shell:palette.empty")}</ComboboxEmpty>
+        )}
         <ComboboxList>
           {(state) =>
             state.items.slice(0, MAX_VISIBLE).map((entry) =>
@@ -108,13 +130,59 @@ const OptionPicker = ({
             )
           }
         </ComboboxList>
+        {offer ? (
+          <ComboboxCreate
+            onCreate={async (query: string) => {
+              const id = await offer.create(query);
+              if (id) {
+                onChange(id);
+              }
+            }}
+          >
+            {(state: { query: string }) => offer.render(state.query)}
+          </ComboboxCreate>
+        ) : null}
       </ComboboxContent>
     </Combobox>
   );
 };
 
-/** Searchable place selector showing the full hierarchy. */
-export const PlacePicker = ({ exclude, ...props }: PickerProps) => {
+const NewPlaceEntry = ({ query }: { query: string }) => {
+  const { t } = useTranslation("places");
+  const snapshot = useSnapshot();
+  const plan = newPlaceOf(snapshot, query);
+  if (!plan) {
+    return null;
+  }
+  return (
+    <>
+      <MapPinPlusIcon aria-hidden="true" />
+      <span className="min-w-0 flex-1 truncate">
+        {t("picker.create", { name: plan.name })}
+      </span>
+      {plan.within ? (
+        <span className="text-muted-foreground shrink-0 truncate text-xs">
+          {t("picker.within", { place: plan.within })}
+        </span>
+      ) : null}
+    </>
+  );
+};
+
+/**
+ * Searchable place selector showing the full hierarchy. A place the tree
+ * does not know yet is made from what was typed ("Neustadt, Bayern" inside
+ * the Bayern it knows) and chosen at once; on an edit page it joins the
+ * draft like every other change.
+ */
+export const PlacePicker = ({
+  exclude,
+  canCreate = true,
+  ...props
+}: PickerProps & {
+  /** False where a new place would be stored at once (a dialog). */
+  canCreate?: boolean;
+}) => {
   const snapshot = useSnapshot();
   const options = useMemo(() => {
     const hidden = new Set(exclude);
@@ -134,5 +202,14 @@ export const PlacePicker = ({ exclude, ...props }: PickerProps) => {
       })
       .toSorted((a, b) => a.label.localeCompare(b.label));
   }, [snapshot, exclude]);
-  return <OptionPicker {...props} options={options} />;
+  const offer: CreateOffer | undefined = canCreate
+    ? {
+        create: async (query) => {
+          const plan = newPlaceOf(snapshot, query);
+          return plan ? await change((tx) => addNewPlace(tx, plan)) : undefined;
+        },
+        render: (query) => <NewPlaceEntry query={query} />,
+      }
+    : undefined;
+  return <OptionPicker {...props} offer={offer} options={options} />;
 };

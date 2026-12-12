@@ -1,7 +1,9 @@
+import { companionsEn } from "./companions-en";
 import { termPagesEn } from "./term-pages-en";
 import type { Glossary } from "./types";
 
 export const glossaryEn: Glossary = {
+  ...companionsEn,
   calculators: {
     calendar: {
       before:
@@ -120,7 +122,7 @@ export const glossaryEn: Glossary = {
     adoption: {
       also: "Annahme an Kindes statt",
       definition:
-        "Adoption makes a child legally the child of people who aren't its birth parents. Older German records call it „Annahme an Kindes statt“. For research, both pairs of parents count, the birth parents and the adoptive ones.",
+        "Nobody needs to learn here what adoption is. It's in the glossary because it's easy to miss in old records. German documents call it „Annahme an Kindes statt“, and the child usually carries the new name afterwards, so later records say nothing of where it came from. For the family story the adoptive parents count, for descent and any DNA test the birth parents. A family tree should keep both.",
       example:
         "Anna Martha Krause, born about 1860 in Dresden, was adopted in 1861 by Carl August and Clara Lindner. The adoption file names her birth mother, the maid Wilhelmine Krause.",
       inUrahn:
@@ -130,7 +132,8 @@ export const glossaryEn: Glossary = {
     adressbuch: {
       also: "Adressbuch",
       definition:
-        "A city directory lists the heads of household in a town with their occupation and address, in many towns once a year. Laid side by side, several years show moves, changes of trade and the year someone is no longer listed. Many historical directories have been digitised.",
+        "Church books and civil records note birth, marriage and death. What happened in the decades between is often only in the city directory. It lists the heads of household in a town with their occupation and address, in many towns once a year, widows usually as \"widow of\" under their husband's name. Laid side by side, several years show moves, changes of trade and the year someone is missing. That's often the first hint of a death or a move, and so of where to look next.",
+      fact: "Paris had a directory as early as 1691; New York got its first in 1786. Many historical directories are now digitised and searchable.",
       term: "City directory",
     },
     ahnenforschung: {
@@ -148,7 +151,7 @@ export const glossaryEn: Glossary = {
     ahnenpass: {
       also: "ancestral passport",
       definition:
-        "The Ahnenpass is a booklet from the Nazi era in which ancestors were entered with dates and places and certified by registry offices or parishes. It served to prove „Aryan descent“. Many German families still have one, and it's a good start, but its entries were copied and should be checked against the records.",
+        "The Ahnenpass is a booklet from the Nazi era and belongs to its darkest pages. People used it to prove „Aryan descent“. Those who couldn't lost their work and their rights and were persecuted; many were murdered. Many German families still keep one in a drawer, and for research it's valuable, because registry offices and parishes certified the ancestors in it with dates and places. Its entries were copied, though, and should be checked against the records.",
       term: "Ahnenpass",
     },
     ahnenschwund: {
@@ -231,7 +234,7 @@ export const glossaryEn: Glossary = {
       definition:
         "FAN stands for friends, associates and neighbours. The method goes back to the American genealogist Elizabeth Shown Mills. When an ancestor leads nowhere, research the people around them, who often moved with them, stood as godparents or witnessed their records.",
       example:
-        "Alfred Kunze was a friend of Walter Lindner. In 1916 he wrote the letter that tells the family where Walter fell at Verdun.",
+        "At Johann Gottlieb Lindner's baptism in 1758 the miller Georg Heinrich Richter was a witness; his mill stood across from the smithy. In 1785 Johann Gottlieb married his daughter. And where Walter Lindner fell at Verdun in 1916, the family knows only from a letter by his friend Alfred Kunze.",
       inUrahn:
         "A person's “Associates” shows friends, neighbours, colleagues, godparents and witnesses.",
       term: "FAN club",
@@ -270,7 +273,7 @@ export const glossaryEn: Glossary = {
     grossonkel: {
       also: "great-aunt, grand-uncle, Großonkel",
       definition:
-        "Your great-uncle is a brother of one of your grandparents, your great-aunt a sister. You share great-grandparents and are related in the fourth degree.",
+        "Your great-uncle is a brother of one of your grandparents, your great-aunt a sister. You share great-grandparents and are related in the fourth degree. For research they're often a stroke of luck: great-aunts and great-uncles kept photos, letters and memories of the great-grandparents that were lost long ago in your own line. And their descendants are the relatives who turn up as second cousins in a DNA test.",
       example:
         "Gertrud Elsa Brandt is the sister of Sabine's grandfather, so her great-aunt, and also her godmother.",
       term: "Great-uncle",
@@ -278,9 +281,9 @@ export const glossaryEn: Glossary = {
     halbgeschwister: {
       also: "half-brother, half-sister",
       definition:
-        "Half-siblings share one parent. They used to be common, because many mothers died in childbirth and the widower married again.",
+        "Half-siblings share one parent. They used to turn up in almost every family, because many mothers died in childbirth and the widower soon married again, often within months. For research that means checking for every child which wife was its mother. Merge two marriages into one and you hang children on the wrong mother, and her whole ancestry along with them. A DNA test can help: half-siblings share about a quarter of their DNA, full siblings about half.",
       example:
-        "Stefan Peschel is the son of Renate Brandt's second marriage, which makes him Sabine's half-brother.",
+        "Carl August Lindner's first wife Louise Bertha died of childbed fever in 1851. Her son Hermann Otto and Paul Richard, from the second marriage with Clara Therese Neumann, are half-brothers. A more recent case: Sabine Wolf and Stefan Peschel have the same mother and different fathers.",
       inUrahn:
         "Kinship calls half-siblings by that name and tells them apart from step-siblings.",
       term: "Half-sibling",
@@ -309,7 +312,7 @@ export const glossaryEn: Glossary = {
       also: "parish register, Kirchenbuch, Matrikel",
       definition:
         "In the church book a pastor recorded the baptisms, marriages and burials of the parish. Before civil registration, which began in Germany between 1874 and 1876, church books are the main source for German genealogy. Many start only after the Thirty Years' War, because older ones burned or were lost.",
-      fact: "The Council of Trent made baptism and marriage registers compulsory for Catholic parishes in 1563.",
+      fact: "The Council of Trent made baptism and marriage registers compulsory for Catholic parishes in 1563. In England, Thomas Cromwell had already required a register in every parish in 1538.",
       term: "Church book",
     },
     kurrent: {
@@ -329,8 +332,19 @@ export const glossaryEn: Glossary = {
     mannesstamm: {
       also: "paternal line, agnatic line, Mannesstamm",
       definition:
-        "The male line runs from son to father to his father, through the men who passed on the surname. Agnates are the relatives along this line. Y-DNA follows the same path.",
+        "The male line runs from son to father to his father, through the men who passed on the surname. Agnates are the relatives along this line. Y-DNA follows the same path. In many family trees it's the longest line, because the name hangs on it. That doesn't make it more important than the mothers' line, only easier to find.",
       term: "Male line",
+    },
+    mutterlinie: {
+      also: "distaff side, matrilineal line, Mutterlinie",
+      definition:
+        "The maternal line runs from daughter to mother to her mother and so on. It's as old as the male line, but in most family trees it's much shorter: women changed their surname at marriage, and records often name them only as \"wife of …\". So for a long time genealogy mostly followed the fathers. The mothers passed on just as much, and mitochondrial DNA they pass on entirely alone.",
+      example:
+        "Sabine Wolf's maternal line runs through Renate Brandt and Ilse Winkler to Hedwig Lorenz, born 1886. Who Hedwig's mother was is still open. The Lindner male line in the same demo family goes back seven generations, to 1702.",
+      fact: "Old German law named both sides: Schwertmagen were kin through the men, Spindelmagen or Spillmagen kin through the women. English still calls them the spear side and the distaff side.",
+      inUrahn:
+        "In the ahnentafel every mother has her own place next to the father, and every woman can carry her birth name. She stays findable under whatever name she was listed later.",
+      term: "Maternal line",
     },
     nachfahrentafel: {
       also: "descendancy chart, Nachfahrentafel",
@@ -358,7 +372,7 @@ export const glossaryEn: Glossary = {
     ortsfamilienbuch: {
       also: "village family book, Ortssippenbuch",
       definition:
-        "An Ortsfamilienbuch arranges the church books of one parish by family: each couple with their children, dates and references to parents and children. Older ones are called Ortssippenbuch. Many are in print, and many are free online at the German genealogy society CompGen.",
+        "An Ortsfamilienbuch arranges the church books of one parish by family: each couple with their children, dates and references to parents and children. Older ones are called Ortssippenbuch, a name from the 1930s, when such books were also meant to serve Nazi racial research. Today they're called Ortsfamilienbuch. Many are in print, and many are free online at the German genealogy society CompGen.",
       term: "Ortsfamilienbuch",
     },
     passagierliste: {
@@ -391,6 +405,7 @@ export const glossaryEn: Glossary = {
         "German registry offices have recorded births, marriages and deaths since 1874 in Prussia and since 1876 in the whole German Empire. After 110 years (births), 80 years (marriages) and 30 years (deaths) the registers go to an archive. Certificates are issued to the person, their ancestors and their descendants.",
       example:
         "Kurt Wolf's birth certificate from the registry office Breslau III, 1907, came as a copy from the State Archive in Wrocław in 2009.",
+      fact: "France introduced civil registration as early as 1792, England and Wales in 1837. West of the Rhine, under French rule, German registers therefore start in 1798.",
       term: "Civil registration",
     },
     primaerquelle: {
@@ -464,13 +479,13 @@ export const glossaryEn: Glossary = {
     stammtafel: {
       also: "male-line chart",
       definition:
-        "A Stammtafel shows the descendants of a man who bear his surname, through the sons only. The daughters' children are left out; they're in the descendant chart.",
+        "A Stammtafel shows the descendants of a man who bear his surname, through the sons only. The daughters' children are left out; they're in the descendant chart. The daughters drop out because of the name, not because they're less related. They're as close to their children as the sons are to theirs.",
       term: "Stammtafel",
     },
     stiefeltern: {
       also: "stepfather, stepmother, step-sibling",
       definition:
-        "Step-parents are your parents' spouses who aren't your parents themselves. Step-siblings share no parent; their parents are married to each other.",
+        "Step-parents are your parents' spouses who aren't your parents themselves. Step-siblings share no parent; their parents are married to each other. They turn up all the time in research, because people remarried so often. A child then grew up with the stepfather, sometimes took his name and appears in his household in censuses and directories. Take the household for the family and you look for the birth father in the wrong place.",
       example:
         "Jürgen Peschel married Sabine's mother Renate in 1975 and is Sabine's stepfather.",
       inUrahn:
@@ -480,7 +495,7 @@ export const glossaryEn: Glossary = {
     suetterlin: {
       also: "Sütterlinschrift",
       definition:
-        "Sütterlin is a school handwriting that Ludwig Sütterlin designed for Prussia in 1911, a simpler form of Kurrent. Prussian schools taught it from 1915, and it was banned in 1941. In everyday speech any old German handwriting is often called Sütterlin.",
+        "Sütterlin is a school handwriting that Ludwig Sütterlin designed for Prussia in 1911, a simpler form of Kurrent. Prussian schools taught it from 1915, and the Nazi regime abolished it by decree in 1941. In everyday speech any old German handwriting is often called Sütterlin.",
       fact: "Ludwig Sütterlin was a graphic artist in Berlin. He also drew the poster of the Berlin Trade Exhibition of 1896.",
       term: "Sütterlin",
     },
@@ -563,7 +578,7 @@ export const glossaryEn: Glossary = {
     vorfahren: {
       also: "forebear, Ahnen",
       definition:
-        "Your ancestors are the people you descend from: parents, grandparents, great-grandparents and further back. Their number doubles with each generation until pedigree collapse slows it down.",
+        "Your ancestors are the people you descend from: parents, grandparents, great-grandparents and further back. Their number doubles with each generation until pedigree collapse slows it down. Ten generations back there are already up to 1,024 people, women and men in equal numbers. No family tree finds them all, so much of genealogy is choosing which trail to follow.",
       inUrahn: "“Fan” and “Pedigree” show a person's ancestors.",
       term: "Ancestor",
     },

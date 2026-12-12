@@ -8,13 +8,13 @@ export const termPagesEn: Readonly<Record<TermPageId, TermPage>> = {
   ahnenpass: {
     description:
       "What an Ahnenpass is, who needed one in Nazi Germany, and how to use the entries in your family’s Ahnenpass for genealogy research today.",
-    lead: "An Ahnenpass is a booklet from the Nazi era in which ancestors were entered with dates and places and certified by registry offices or parishes. It’s a good start for research, because it names the parishes and registry offices that hold the records.",
+    lead: "An Ahnenpass is a booklet from the Nazi era. People used it to prove “Aryan descent”, and those who couldn’t were excluded and persecuted; many were murdered. If you find one in your family today, you’re holding more than a list of ancestors. For research it’s still a good start, because registry offices and parishes certified its entries and it names where the records are.",
     sections: [
       {
         paragraphs: [
           "Under the civil service law of 7 April 1933, civil servants had to prove “Aryan descent”. Doctors, lawyers and many other professions soon followed, and after the Nuremberg Laws of 1935 almost everyone in the German Reich.",
           "The proof usually went back to the grandparents, for members of the Nazi party back to 1800. It could be made with the individual certificates, a certified pedigree chart or an Ahnenpass, which several publishers printed as a form booklet.",
-          "Anyone who couldn’t prove “Aryan” descent lost their job and was excluded and persecuted. An Ahnenpass is a reminder of that too.",
+          "Anyone who couldn’t prove “Aryan” descent lost their job and was excluded and persecuted; many were murdered. Every Ahnenpass is a reminder of them too.",
         ],
         title: "What was an Ahnenpass for?",
       },
@@ -25,6 +25,13 @@ export const termPagesEn: Readonly<Record<TermPageId, TermPage>> = {
           "If a church book has since been lost, the certified entry in the Ahnenpass remains evidence of what it said.",
         ],
         title: "How do you use an Ahnenpass for genealogy?",
+      },
+      {
+        paragraphs: [
+          "An Ahnenpass in your own family raises questions, and it’s right to ask them. At first it shows only that someone had to provide the proof, like millions of others. It says little about what a person thought. What they did in those years is told by other sources, such as letters, personnel files, the Nazi party membership files at the German Federal Archives or the denazification files in the state archives.",
+          "Sometimes research leads to ancestors who couldn’t provide the proof. Their traces are in the Arolsen Archives, the Federal Archives’ memorial book and Yad Vashem’s names database, all three searchable online for free. A family tree is a good place to remember them.",
+        ],
+        title: "What if the Ahnenpass raises questions?",
       },
       {
         paragraphs: [
@@ -508,7 +515,7 @@ export const termPagesEn: Readonly<Record<TermPageId, TermPage>> = {
   volkszaehlung: {
     description:
       "What the German census of 17 May 1939 recorded, what survives, where the supplementary cards are kept and how to search them for Jewish ancestors.",
-    lead: "In the census of 17 May 1939 every household filled in a supplementary card on descent, which the Nazi regime used to register Jews. The cards of Jewish people survive, at the German Federal Archives in collection R 1509.",
+    lead: "In the census of 17 May 1939 every household filled in a supplementary card on descent. The Nazi regime used it to register Jewish people, and for many of them the card is now one of the last traces before deportation and murder. The cards of Jewish people survive, at the German Federal Archives in collection R 1509.",
     sections: [
       {
         paragraphs: [
@@ -526,6 +533,7 @@ export const termPagesEn: Readonly<Record<TermPageId, TermPage>> = {
         paragraphs: [
           "Since 2001 the data can be consulted on application in the reading room of the Federal Archives in Berlin-Lichterfelde; the original cards are no longer produced.",
           "Online, the database Mapping the Lives (mappingthelives.org) shows more than 406,000 people from this census and other sources, with their addresses in 1939. Those who were murdered often also appear in the Federal Archives’ memorial book, which can be searched online for free.",
+          "Behind every card is a person with an address, a trade and a family. If you find an ancestor here, you can give them back their place in the family tree, with name, dates and the card as a source.",
         ],
         title: "How do you search the 1939 census?",
       },

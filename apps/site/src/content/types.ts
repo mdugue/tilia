@@ -1,5 +1,18 @@
 import type { ChangeKind } from "../changes";
+import type { KekuleTexts } from "../kekule";
 import type { Channel, VideoId } from "../links";
+import type { YearWords } from "../pages/companion-kit";
+import type {
+  DatesTexts,
+  DoublingTexts,
+  KekuleWidgetTexts,
+  KinshipTexts,
+  NamesTexts,
+  RegisterTexts,
+  SchoolTexts,
+  SourcesTexts,
+  UrahnTexts,
+} from "../widgets";
 
 export const SITE_LOCALES = ["de", "en"] as const;
 export type SiteLocale = (typeof SITE_LOCALES)[number];
@@ -118,6 +131,7 @@ export const GLOSSARY_IDS = [
   "kurrent",
   "latein",
   "mannesstamm",
+  "mutterlinie",
   "nachfahrentafel",
   "nachkommen",
   "namensvariante",
@@ -280,6 +294,90 @@ export interface KurrentWriter {
   title: string;
 }
 
+/** The companions of the lexicon that are drawn on the build (`pages/glossary-companions.ts`). */
+export const COMPANION_IDS = [
+  "adoption",
+  "adressbuch",
+  "ahnenliste",
+  "ahnentafel",
+  "aufgebot",
+  "beleg",
+  "cousinOnceRemoved",
+  "descendants",
+  "dnaTest",
+  "fanClub",
+  "februar1700",
+  "gedcom",
+  "gedzip",
+  "geburtsname",
+  "grossonkel",
+  "halbgeschwister",
+  "kirchenbuch",
+  "latein",
+  "lookalikes",
+  "mannesstamm",
+  "mutterlinie",
+  "ortsfamilienbuch",
+  "passagierliste",
+  "pate",
+  "patronym",
+  "primaerquelle",
+  "proband",
+  "proofStandard",
+  "quelle",
+  "rufname",
+  "schwaegerschaft",
+  "seitenlinie",
+  "stiefeltern",
+  "taufe",
+  "toterPunkt",
+  "transkription",
+  "trauzeuge",
+  "volkszaehlung",
+] as const;
+export type CompanionId = (typeof COMPANION_IDS)[number];
+
+/**
+ * The words of one companion. Which fields it uses depends on what it is:
+ * a drawing takes `alt` and `labels`, a switch `choices` and one note per
+ * choice, a source `text` with `[[word|meaning]]`, a list `items`.
+ */
+export interface CompanionText {
+  alt?: string;
+  caption: string;
+  choices?: readonly string[];
+  /** Lines of a list or table; parts are separated by " | ". */
+  items?: readonly string[];
+  /** Words written into a drawing, by what they stand for. */
+  labels?: Readonly<Record<string, string>>;
+  /** Under a switch, one for each choice. */
+  notes?: readonly string[];
+  text?: string;
+  title?: string;
+}
+
+/** A shortcut under a companion's fields that fills them in. */
+export interface WidgetChip {
+  label: string;
+  values: Readonly<Record<string, string>>;
+}
+
+/** The fields of a companion that answers in the browser. */
+export interface WidgetForm {
+  chips?: readonly WidgetChip[];
+  /** Names the group of shortcuts for screen readers. */
+  chipsLabel?: string;
+  /** The label of each field, by its name. */
+  fields: Readonly<Record<string, string>>;
+  intro?: string;
+  note?: string;
+  /** The words of choices in a select or of radio buttons, by value. */
+  options?: Readonly<Record<string, string>>;
+  title: string;
+}
+
+type WithForm<T> = T & { form: WidgetForm };
+
 /** The lexicon: one page with every term, from A to Z. */
 export interface Glossary {
   /** Small calculators that answer under their terms, in the browser. */
@@ -288,8 +386,30 @@ export interface Glossary {
     kekule: KekuleCalculator;
     kurrent: KurrentWriter;
   };
+  /** Drawings, lists and switches under the terms, mostly from the demo family. */
+  companions: Readonly<Record<CompanionId, CompanionText>>;
   description: string;
   figures: Readonly<Record<GlossaryFigureId, GlossaryFigure>>;
+  /** Words the companions share. */
+  kit: {
+    /** Under a source with words that explain themselves. */
+    hint: string;
+    /** The switch of an old text: in Kurrent, transcribed. */
+    kurrent: readonly string[];
+    years: YearWords;
+  };
+  /** The companions that answer in the browser (`widgets.ts`). */
+  widgets: {
+    dates: WithForm<DatesTexts>;
+    doubling: WithForm<DoublingTexts>;
+    kekule: WithForm<Omit<KekuleWidgetTexts, keyof KekuleTexts | "invalid">>;
+    kinship: WithForm<KinshipTexts>;
+    names: WithForm<NamesTexts>;
+    register: WithForm<RegisterTexts>;
+    school: WithForm<SchoolTexts>;
+    sources: WithForm<SourcesTexts>;
+    urahn: WithForm<UrahnTexts>;
+  };
   labels: {
     /** Before the terms an article explains, at its end. */
     explained: string;
@@ -554,7 +674,36 @@ export interface SiteText {
   };
   /** The page "Neu in Urahn": what changed, per version and before it. */
   news: {
+    /**
+     * The link from a version on the page of all versions to its own page.
+     * `{count}` is the number of its changes, `{version}` its number.
+     */
+    all: { one: string; other: string };
     description: string;
+    /**
+     * The description of the page of a version. `{headline}` is the gist of
+     * its story, `{version}` its number, `{date}` the day of the release.
+     */
+    detailDescription: string;
+    /** The same for the next version, which the web app already has. */
+    detailUpcomingDescription: string;
+    /** The feed of the versions: its title and the link on the page. */
+    feed: { link: string; title: string };
+    /** Between the pages of two versions. */
+    neighbours: { label: string; newer: string; older: string };
+    /**
+     * Over what the web app has, before a story is written: opens the list.
+     * `{count}` is the number of changes, `{version}` the last version.
+     */
+    /** On the page of a version, over changes its story has no line for yet. */
+    others: string;
+    showAll: string;
+    /** Beside what the web app has before a story is written. `{version}` is the last version. */
+    since: string;
+    /** The title of the page of a version: `{version}`, then `{headline}`. */
+    detailTitle: string;
+    /** Where the next version is named before its release. `{version}` is its number. */
+    upcoming: string;
     /** Under the versions: where the newest desktop app is. */
     download: { link: string; text: string };
     /** Under the title: how web and desktop app get a change. */

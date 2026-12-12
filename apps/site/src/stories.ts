@@ -12,7 +12,7 @@
  */
 import { CHANGE_KINDS } from "./changes";
 import type { Change, ChangeKind } from "./changes";
-import type { SiteText } from "./content/types";
+import type { SiteLocale, SiteText } from "./content/types";
 
 /** The languages of the app (`LOCALES` in `packages/core/src/locale.ts`). */
 export const STORY_LOCALES = ["de", "en", "es", "fr", "pt"] as const;
@@ -99,10 +99,22 @@ export interface Picture {
   shows: string;
 }
 
+/**
+ * The screenshot a highlight shows on the site: `public/shots/<name>-<locale>-<scheme>.webp`
+ * in German and English, light and dark, each also 960 wide, as every
+ * screenshot of the site. The alt text is only needed where the site is.
+ */
+export interface HighlightShot {
+  alt: Readonly<Record<SiteLocale, string>>;
+  name: string;
+}
+
 export interface Highlight {
   picture?: Picture;
   /** The pull requests it came in. */
   prs: readonly number[];
+  /** Taken from `picture` once it was shot. */
+  shot?: HighlightShot;
   /** Two or three sentences: what one can do now, and what it is good for. */
   text: Told;
   title: Told;

@@ -1,11 +1,9 @@
-import { watchCalculators } from "./calculators";
-
 /**
  * Runs in the visitor's browser, before the page is painted: names the
  * system on `<html>`, so the download that fits stands first. Without it
  * both downloads are shown side by side. It also turns a click on a video
- * poster into the player; without it the poster links to YouTube. In the
- * lexicon it answers the calculators, which stay hidden without it.
+ * poster into the player; without it the poster links to YouTube. The
+ * lexicon brings a script of its own (`lexicon.ts`).
  */
 const system = (): string => {
   const hint = `${navigator.userAgent} ${navigator.platform}`.toLowerCase();
@@ -51,5 +49,3 @@ const playVideo = (event: MouseEvent): void => {
 };
 
 document.addEventListener("click", playVideo);
-
-watchCalculators();

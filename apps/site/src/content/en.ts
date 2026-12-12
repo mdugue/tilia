@@ -1394,8 +1394,30 @@ export const en: SiteText = {
     skip: "Skip to content",
   },
   news: {
+    all: {
+      one: "The change in version {version}",
+      other: "All {count} changes in version {version}",
+    },
     description:
       "What has changed in Urahn: new features and fixes in the web app and the desktop app, newest version first.",
+    detailDescription:
+      "{headline}: Urahn version {version} of {date}, with every new feature and fix.",
+    detailTitle: "Urahn {version}: {headline}",
+    detailUpcomingDescription:
+      "{headline}: what Urahn version {version} brings and the web app already has, with every change.",
+    feed: {
+      link: "Subscribe to the RSS feed",
+      title: "What's new in Urahn",
+    },
+    neighbours: {
+      label: "More versions",
+      newer: "Newer version",
+      older: "Older version",
+    },
+    others: "More",
+    showAll: "The {count} changes since version {version}",
+    since: "Since version {version}",
+    upcoming: "Coming with version {version}",
     download: {
       link: "Go to the download",
       text: "You can download the newest desktop app for macOS and Windows from the home page.",

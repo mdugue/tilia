@@ -11,7 +11,7 @@ import { html } from "../html";
 import { SITE_ORIGIN, WEB_APP_URL } from "../links";
 import { pagePath, socialImagePath } from "../routes";
 import { termFigure } from "./glossary";
-import { glossaryCalculator } from "./glossary-calculators";
+import { glossaryCompanions } from "./glossary-companions";
 import { glossaryFigure } from "./glossary-figures";
 import { glossaryLinks } from "./glossary-links";
 import {
@@ -65,7 +65,7 @@ export const termPage =
           ${byline(text, locale, ARTICLE_DATES[id])}
           <p class="lead">${page.lead}</p>
           ${pageFigure(id, text, locale)}
-          ${glossaryCalculator(id, text, locale)}
+          ${glossaryCompanions(id, text, locale, "page")}
           ${page.sections.map((item, index) =>
             explainerSection(item, locale, `${id}-table-${index + 1}`)
           )}
@@ -82,6 +82,7 @@ export const termPage =
         </article>
       `,
       description: page.description,
+      lexicon: true,
       structured: {
         "@context": "https://schema.org",
         "@graph": [
