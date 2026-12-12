@@ -1,4 +1,5 @@
 import type { DatabaseAdapter, SqlStatement } from "../ports";
+import { KnownProblemError } from "../problem";
 import { MIGRATIONS } from "./migrations.generated";
 
 export interface Migration {
@@ -11,7 +12,13 @@ const BOOKKEEPING_TABLE = `CREATE TABLE IF NOT EXISTS tilia_migrations (
   applied_at INTEGER NOT NULL
 )`;
 
-/** Applies all pending migrations, each one atomically. Returns their ids. */
+/**
+ * Applies all pending migrations, each one atomically. Returns their ids.
+ * A database that already holds a migration not in `migrations` comes from
+ * a newer Urahn: it is refused (`KnownProblemError` "newer-version"), since
+ * this version would read and write it as if its newer columns and tables
+ * were not there.
+ */
 export const migrate = async (
   db: DatabaseAdapter,
   migrations: readonly Migration[] = MIGRATIONS
@@ -26,6 +33,10 @@ export const migrate = async (
   } else {
     const { rows } = await db.query({ sql: "SELECT id FROM tilia_migrations" });
     applied = new Set(rows.map((row) => String(row[0])));
+  }
+  const known = new Set(migrations.map((migration) => migration.id));
+  if ([...applied].some((id) => !known.has(id))) {
+    throw new KnownProblemError("newer-version");
   }
   const newlyApplied: string[] = [];
   for (const migration of migrations) {
@@ -44,6 +55,11 @@ export const migrate = async (
   }
   return newlyApplied;
 };
+
+const KNOWN_IDS = new Set(MIGRATIONS.map((migration) => migration.id));
+
+/** Whether this version of Urahn knows the migration `id`. */
+export const isKnownMigration = (id: string): boolean => KNOWN_IDS.has(id);
 
 /** Id of the newest known migration; stored in `.urahn` manifests. */
 export const latestMigrationId = (): string => MIGRATIONS.at(-1)?.id ?? "";

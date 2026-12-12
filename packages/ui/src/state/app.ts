@@ -15,6 +15,7 @@ import {
   setSurnamePrefixSplit,
   importGedzip,
   importUrahnArchive,
+  urahnArchiveAsGedzip,
   LARGE_DEMO_PROJECT_NAME,
   isGedzip,
   isGenealogyFile,
@@ -1006,14 +1007,33 @@ const storeAtOnce = (what: string): TreeStore => {
   return requireStore();
 };
 
+/**
+ * The bytes of a file to merge: a `.urahn` file is read as the GEDZIP its
+ * tree makes, every other family file as it is.
+ */
+const familyFileBytes = async (file: PickedFile): Promise<Uint8Array> => {
+  if (!isArchiveFile(file)) {
+    requireGenealogyFile(file);
+    return file.bytes;
+  }
+  try {
+    return await urahnArchiveAsGedzip(requirePlatform(), file.bytes);
+  } catch (error) {
+    throw error instanceof UrahnArchiveError
+      ? new KnownProblemError("unreadable-file", {
+          cause: error,
+          params: { name: file.name },
+        })
+      : error;
+  }
+};
+
 /** A family file read to be merged into the open tree; nothing is stored. */
-export const readToMerge = async (file: PickedFile): Promise<IncomingTree> => {
-  requireGenealogyFile(file);
-  return await readIncoming(null, file.bytes, {
+export const readToMerge = async (file: PickedFile): Promise<IncomingTree> =>
+  await readIncoming(null, await familyFileBytes(file), {
     fileName: file.name,
     now: Date.now(),
   });
-};
 
 /**
  * Merges a family file into the open tree as one step of the change
@@ -1037,7 +1057,7 @@ export const mergeFile = async (
         files: project.media,
         store,
       },
-      file.bytes,
+      await familyFileBytes(file),
       { fileName: file.name, now: Date.now() }
     );
     const here = await store.snapshot();
@@ -1237,6 +1257,11 @@ export const datedBackupName = (project: string, time: number): string =>
 
 export interface ExportOptions {
   excludeLiving?: boolean;
+  /**
+   * A project file to pass on: without deleted records, the change
+   * history and media nothing uses (`exportUrahnArchive`).
+   */
+  forSharing?: boolean;
   /** Offered instead of the usual name of the export. */
   fileName?: string;
 }
@@ -1260,6 +1285,7 @@ const buildExport = async (
     return {
       bytes: await exportUrahnArchive({
         db: project.db,
+        forSharing: options.forSharing ? requirePlatform() : undefined,
         media: project.media,
         name: projectName(state),
       }),

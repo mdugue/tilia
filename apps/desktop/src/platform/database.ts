@@ -86,6 +86,32 @@ export const toBytes = (raw: unknown): Uint8Array => {
   throw new TypeError("Malformed binary response");
 };
 
+/** The port for a connection the Rust backend holds under `databasePath`. */
+const connectionAt = (
+  invoke: Invoke,
+  databasePath: string,
+  closeCommand: "db_close" | "db_close_copy"
+): DatabaseAdapter => ({
+  batch: async (statements) => {
+    await invoke("db_batch", {
+      path: databasePath,
+      statements: toBatchPayload(statements),
+    });
+  },
+  close: async () => {
+    await invoke(closeCommand, { path: databasePath });
+  },
+  exportBytes: async () =>
+    toBytes(await invoke("db_export", { path: databasePath })),
+  query: async (statement) =>
+    toSqlResult(
+      await invoke("db_query", {
+        path: databasePath,
+        statement: toStatementPayload(statement),
+      })
+    ),
+});
+
 /** Opens `tree.sqlite` in the Rust backend (one connection per file). */
 export const openDatabase = async (
   invoke: Invoke,
@@ -93,24 +119,20 @@ export const openDatabase = async (
   options: { create: boolean }
 ): Promise<DatabaseAdapter> => {
   await invoke("db_open", { create: options.create, path: databasePath });
-  return {
-    batch: async (statements) => {
-      await invoke("db_batch", {
-        path: databasePath,
-        statements: toBatchPayload(statements),
-      });
-    },
-    close: async () => {
-      await invoke("db_close", { path: databasePath });
-    },
-    exportBytes: async () =>
-      toBytes(await invoke("db_export", { path: databasePath })),
-    query: async (statement) =>
-      toSqlResult(
-        await invoke("db_query", {
-          path: databasePath,
-          statement: toStatementPayload(statement),
-        })
-      ),
-  };
+  return connectionAt(invoke, databasePath, "db_close");
+};
+
+/**
+ * Database bytes opened as a copy that belongs to no project: the backend
+ * keeps it in a temporary folder and removes it on close.
+ */
+export const openDatabaseCopy = async (
+  invoke: Invoke,
+  sqlite: Uint8Array
+): Promise<DatabaseAdapter> => {
+  const path = await invoke("db_open_copy", sqlite);
+  if (typeof path !== "string") {
+    throw new TypeError("Malformed database copy path");
+  }
+  return connectionAt(invoke, path, "db_close_copy");
 };

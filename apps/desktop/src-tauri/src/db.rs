@@ -7,6 +7,7 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
@@ -17,6 +18,9 @@ use serde_json::Value as JsonValue;
 
 pub const DATABASE_FILE_NAME: &str = "tree.sqlite";
 pub const PROJECT_FOLDER_SUFFIX: &str = ".urahn";
+/// Below the system's temporary folder: copies made by `db_open_copy`.
+const COPY_DIRECTORY: &str = "urahn-copies";
+static COPY_COUNTER: AtomicU64 = AtomicU64::new(0);
 const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 
 #[derive(Debug, Deserialize)]
@@ -231,6 +235,64 @@ pub fn db_export(
     Ok(tauri::ipc::Response::new(bytes))
 }
 
+/// Writes database bytes to a project folder of its own below `parent` and
+/// opens it: a copy that belongs to no project. Returns the database path.
+pub fn create_copy(parent: &Path, bytes: &[u8]) -> Result<(PathBuf, Connection), String> {
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_err(message)?
+        .as_nanos();
+    let count = COPY_COUNTER.fetch_add(1, Ordering::Relaxed);
+    let folder = parent.join(format!(
+        "{}-{stamp}-{count}{PROJECT_FOLDER_SUFFIX}",
+        std::process::id()
+    ));
+    std::fs::create_dir_all(&folder).map_err(message)?;
+    let path = folder.join(DATABASE_FILE_NAME);
+    std::fs::write(&path, bytes).map_err(message)?;
+    let conn = open_connection(&path, false)?;
+    Ok((path, conn))
+}
+
+/// Removes the folder `create_copy` made for a copy, and nothing else.
+pub fn remove_copy(parent: &Path, path: &Path) -> Result<(), String> {
+    let Some(folder) = path.parent() else {
+        return Ok(());
+    };
+    if folder.parent() != Some(parent) || !is_project_folder_name(folder) {
+        return Err(format!("not a database copy: {}", path.display()));
+    }
+    std::fs::remove_dir_all(folder).map_err(message)
+}
+
+fn copies_folder() -> PathBuf {
+    std::env::temp_dir().join(COPY_DIRECTORY)
+}
+
+/// Opens the database bytes in the request body as a copy that belongs to
+/// no project (`UrahnPlatform.openDatabaseCopy`); returns the path that the
+/// other commands take. `db_close_copy` closes and removes it.
+#[tauri::command(async)]
+pub fn db_open_copy(
+    state: tauri::State<'_, DbState>,
+    request: tauri::ipc::Request<'_>,
+) -> Result<String, String> {
+    let tauri::ipc::InvokeBody::Raw(body) = request.body() else {
+        return Err("expected the database bytes as raw body".to_owned());
+    };
+    let (path, conn) = create_copy(&copies_folder(), body)?;
+    let key = path.to_string_lossy().into_owned();
+    lock(&state.0).insert(key.clone(), Arc::new(Mutex::new(conn)));
+    Ok(key)
+}
+
+#[tauri::command(async)]
+pub fn db_close_copy(state: tauri::State<'_, DbState>, path: String) -> Result<(), String> {
+    // The connection has to be gone before its file can be removed on Windows.
+    drop(lock(&state.0).remove(&path));
+    remove_copy(&copies_folder(), Path::new(&path))
+}
+
 #[tauri::command(async)]
 pub fn db_close(state: tauri::State<'_, DbState>, path: String) -> Result<(), String> {
     let removed = lock(&state.0).remove(&path);
@@ -436,6 +498,34 @@ mod tests {
         )
         .expect("fts5 query");
         assert_eq!(hits.rows, vec![vec![json!("p1")]]);
+    }
+
+    #[test]
+    fn a_copy_lives_in_a_folder_of_its_own_and_goes_with_it() {
+        let (dir, mut conn) = temp_database();
+        run_batch(
+            &mut conn,
+            &[
+                statement("CREATE TABLE t (v TEXT)", json!([])),
+                statement("INSERT INTO t VALUES (?)", json!(["copied"])),
+            ],
+        )
+        .expect("setup");
+        let bytes = export_bytes(&conn).expect("export");
+        let parent = dir.path().join("copies");
+        let (path, copy) = create_copy(&parent, &bytes).expect("copy");
+        let rows = run_query(&copy, &statement("SELECT v FROM t", json!([]))).expect("read");
+        assert_eq!(rows.rows, vec![vec![json!("copied")]]);
+        drop(copy);
+        assert!(
+            remove_copy(
+                &parent,
+                &dir.path().join("Other.urahn").join(DATABASE_FILE_NAME)
+            )
+            .is_err()
+        );
+        remove_copy(&parent, &path).expect("remove");
+        assert!(!path.exists());
     }
 
     #[test]

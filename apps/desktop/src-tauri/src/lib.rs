@@ -123,6 +123,8 @@ pub fn run() {
             db::db_batch,
             db::db_export,
             db::db_close,
+            db::db_open_copy,
+            db::db_close_copy,
             project_allow,
             app_quit,
             app_restart,

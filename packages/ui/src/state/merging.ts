@@ -11,7 +11,6 @@ import { create } from "zustand";
 import { openFileChoice } from "../shell/file-choice-dialog";
 import {
   importFile,
-  isArchiveFile,
   mayLeaveProject,
   mergeFile,
   pickImportFile,
@@ -47,11 +46,13 @@ export const useMerging = create<{ merging: Merging | null }>(() => ({
   merging: null,
 }));
 
-/** A tree is open that this family file can be merged into. */
-const mergeOffered = (file: PickedFile): boolean =>
+/**
+ * A tree is open that this family file can be merged into; a `.urahn`
+ * file is merged as the GEDZIP its tree makes.
+ */
+const mergeOffered = (): boolean =>
   previewFeatureOn("zusammenfuehren") &&
-  (useApp.getState().stored?.persons.size ?? 0) > 0 &&
-  !isArchiveFile(file);
+  (useApp.getState().stored?.persons.size ?? 0) > 0;
 
 /** Reads a file for the page and goes there. */
 const beginMerge = async (file: PickedFile): Promise<void> => {
@@ -136,7 +137,7 @@ export const finishMerge = async (
  * merged into it if the user says so. False when nothing happened.
  */
 export const openFile = async (file: PickedFile): Promise<boolean> => {
-  if (!mergeOffered(file)) {
+  if (!mergeOffered()) {
     return await importFile(file);
   }
   const returnValue = await openFileChoice(file.name);
