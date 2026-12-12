@@ -1,11 +1,10 @@
-import { displayName, placeLabel } from "@urahn/core";
+import { displayName, marriageOf, placeLabel } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 
 import { partnerSlots } from "../../components/editors/family-label";
 import { fact, searchEntry } from "../../lib/search";
 import type { SearchEntry, SearchText } from "../../lib/search";
 import { eventFact, personNames, remarkReader } from "../../lib/search-texts";
-import { marriageOf } from "../person/relatives";
 
 /**
  * What the families register is searched by: every name of both partners,

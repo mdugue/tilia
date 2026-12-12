@@ -1,8 +1,7 @@
-import { displayName, relationIn } from "@urahn/core";
+import { displayName, marriageOf, relationIn } from "@urahn/core";
 import type { FamilyChild, ParentRelation, TreeSnapshot } from "@urahn/core";
 
 import { lifespanOf, yearOfEvent } from "../../../lib/event-year";
-import { marriageOf } from "../../person/relatives";
 import { byRow, orderPersons } from "./order";
 import { settleRanks } from "./rank";
 import { selectNeighbourhood } from "./select";

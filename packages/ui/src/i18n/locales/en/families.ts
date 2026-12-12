@@ -7,6 +7,14 @@ export default {
       description: "The family’s events are deleted with it. The people stay.",
       title: "Delete this family?",
     },
+    frame: {
+      addEnd: "Add end",
+      addStart: "Add start",
+      death: "Death of {{name}}",
+      end: "End",
+      start: "Start",
+      title: "Start and end",
+    },
     move: "Move {{name}}",
     relationTo: "Relation of {{child}} to {{parent}}",
     removeChild: {
@@ -51,8 +59,26 @@ export default {
       diedYoung_other: "{{count}} died in childhood",
       inFamily: "in this family",
       span: "between first and last child",
-      untilDeath: "married until {{name}} died",
-      untilDivorce: "married until the divorce",
+      until: {
+        civil: {
+          annulment: "in a civil union until the annulment",
+          death: "in a civil union until {{name}} died",
+          divorce: "in a civil union until its dissolution",
+          separation: "in a civil union until the separation",
+        },
+        married: {
+          annulment: "married until the annulment",
+          death: "married until {{name}} died",
+          divorce: "married until the divorce",
+          separation: "married until the separation",
+        },
+        together: {
+          annulment: "together until the annulment",
+          death: "together until {{name}} died",
+          divorce: "together until the divorce",
+          separation: "together until the separation",
+        },
+      },
       years_one: "{{count}} year",
       years_other: "{{count}} years",
     },

@@ -32,6 +32,7 @@ import { FamilyTime } from "./family-time";
 import { familyOrder } from "./register";
 import { buildFamilyStory } from "./story";
 import type { FamilyStory } from "./story";
+import { UnionFrame } from "./union-frame";
 
 /** What one would otherwise work out in one's head, when the dates allow it. */
 const useFigures = (story: FamilyStory): Figure[] => {
@@ -39,14 +40,13 @@ const useFigures = (story: FamilyStory): Figure[] => {
   const labels = useLabels();
   const figures: Figure[] = [];
   if (story.years !== null && story.end) {
+    const { end } = story;
     figures.push({
       key: "years",
-      label:
-        story.end.reason === "divorce"
-          ? t("page.figures.untilDivorce")
-          : t("page.figures.untilDeath", {
-              name: labels.person(story.end.personId, "short"),
-            }),
+      label: t(`page.figures.until.${story.bond}.${end.reason}`, {
+        name:
+          end.reason === "death" ? labels.person(end.personId, "short") : "",
+      }),
       value: t("page.figures.years", { count: story.years }),
     });
   }
@@ -264,7 +264,11 @@ export const FamilyRecord = ({ familyId, editing }: FamilyRecordProps) => {
       title={familyLabel(familyId)}
     >
       <FamilyHead familyId={familyId} story={story} />
-      <StoryFigures story={story} />
+      {editing ? (
+        <UnionFrame edits={eventEdits} familyId={familyId} story={story} />
+      ) : (
+        <StoryFigures story={story} />
+      )}
       <FamilyChildren familyId={familyId} />
       <FamilyTime edits={eventEdits} familyId={familyId} story={story} />
       <Parents story={story} />
