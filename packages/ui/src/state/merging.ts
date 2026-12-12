@@ -30,6 +30,7 @@ import { currentRoute, navigate } from "./router";
 
 /** A file read for the page, and what the user has said about it. */
 export interface Merging {
+  /** The file as a GEDCOM file or GEDZIP (`readToMerge`). */
   file: PickedFile;
   incoming: IncomingTree;
   /**
@@ -56,9 +57,9 @@ const mergeOffered = (): boolean =>
 
 /** Reads a file for the page and goes there. */
 const beginMerge = async (file: PickedFile): Promise<void> => {
-  const incoming = await readToMerge(file);
+  const { family, incoming } = await readToMerge(file);
   useMerging.setState({
-    merging: { apart: new Set(), citeFile: true, file, incoming },
+    merging: { apart: new Set(), citeFile: true, file: family, incoming },
   });
   navigate({ view: "merge" });
 };

@@ -3,7 +3,6 @@ import { describe, expect, test } from "bun:test";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 
 import { migrate } from "../../db/migrate";
-import { MIGRATIONS } from "../../db/migrations.generated";
 import { createDemoTree } from "../../demo";
 import { importGedzip } from "../../gedcom/gedzip";
 import { identityOf } from "../../ids";
@@ -67,9 +66,11 @@ const buildProject = async () => {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
 
-const manifestOf = (archive: Uint8Array): Record<string, unknown> => {
+const manifestIn = (
+  files: Record<string, Uint8Array>
+): Record<string, unknown> => {
   const parsed: unknown = JSON.parse(
-    strFromU8(unzipSync(archive)[MANIFEST_FILE] ?? new Uint8Array())
+    strFromU8(files[MANIFEST_FILE] ?? new Uint8Array())
   );
   if (!isRecord(parsed)) {
     throw new Error("The manifest is not an object");
@@ -90,7 +91,7 @@ const withManifest = async (
   const files = unzipSync(
     await exportUrahnArchive({ db, media, name: "Demo" })
   );
-  const manifest = manifestOf(zipSync(files));
+  const manifest = manifestIn(files);
   change(manifest);
   files[MANIFEST_FILE] = strToU8(JSON.stringify(manifest));
   return await readUrahnArchive(zipSync(files)).catch(
@@ -110,7 +111,7 @@ describe("a copy to pass on", () => {
     const backup = await exportUrahnArchive({ db, media, name: "Demo" });
     const shared = await exportUrahnArchive({
       db,
-      forSharing: copies,
+      sharingCopies: copies,
       media,
       name: "Demo",
     });
@@ -144,11 +145,18 @@ describe("a copy to pass on", () => {
 
   test("names the tree and the state it is at", async () => {
     const { db, media } = await buildProject();
-    const backup = manifestOf(
-      await exportUrahnArchive({ db, media, name: "Demo" })
+    const backup = manifestIn(
+      unzipSync(await exportUrahnArchive({ db, media, name: "Demo" }))
     );
-    const shared = manifestOf(
-      await exportUrahnArchive({ db, forSharing: copies, media, name: "Demo" })
+    const shared = manifestIn(
+      unzipSync(
+        await exportUrahnArchive({
+          db,
+          sharingCopies: copies,
+          media,
+          name: "Demo",
+        })
+      )
     );
     const { rows } = await db.query({
       sql: "SELECT value FROM tree_meta WHERE key = 'tree_id'",
@@ -164,16 +172,10 @@ describe("a copy to pass on", () => {
 
 describe("a newer Urahn", () => {
   test("wrote a file this version refuses instead of opening half", async () => {
-    for (const change of [
-      (manifest: Record<string, unknown>) => {
-        manifest.schemaVersion = "29991231000000_later";
-      },
-      (manifest: Record<string, unknown>) => {
-        manifest.formatVersion = 3;
-      },
-    ]) {
-      expect(problemCodeOf(await withManifest(change))).toBe("newer-version");
-    }
+    const read = await withManifest((manifest) => {
+      manifest.formatVersion = 3;
+    });
+    expect(problemCodeOf(read)).toBe("newer-version");
   });
 
   test("still reads a file of the first format", async () => {
@@ -197,7 +199,6 @@ describe("a newer Urahn", () => {
     ]);
     const error = await migrate(db).catch((error_: unknown) => error_);
     expect(problemCodeOf(error)).toBe("newer-version");
-    expect(MIGRATIONS.length).toBeGreaterThan(0);
   });
 });
 

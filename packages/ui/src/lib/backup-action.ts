@@ -15,8 +15,7 @@ import { run } from "./run";
 
 /**
  * Saves a project file and confirms it; silent when the user cancels. Beside
- * a project file of its own, the backup carries the day in its name. A copy
- * `forSharing` is made to be passed on (`ExportOptions.forSharing`).
+ * a project file of its own, the backup carries the day in its name.
  */
 const saveProjectFile = async (forSharing: boolean): Promise<boolean> => {
   const dated = useLinkedFile.getState().file !== null;

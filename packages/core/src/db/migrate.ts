@@ -56,10 +56,5 @@ export const migrate = async (
   return newlyApplied;
 };
 
-const KNOWN_IDS = new Set(MIGRATIONS.map((migration) => migration.id));
-
-/** Whether this version of Urahn knows the migration `id`. */
-export const isKnownMigration = (id: string): boolean => KNOWN_IDS.has(id);
-
 /** Id of the newest known migration; stored in `.urahn` manifests. */
 export const latestMigrationId = (): string => MIGRATIONS.at(-1)?.id ?? "";

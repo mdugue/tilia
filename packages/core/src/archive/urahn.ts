@@ -1,7 +1,7 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import type { Zippable } from "fflate";
 
-import { isKnownMigration, latestMigrationId } from "../db/migrate";
+import { latestMigrationId } from "../db/migrate";
 import { exportGedzip } from "../gedcom/gedzip";
 import { mediaPath, parseMediaPath, sha256Hex } from "../media/service";
 import type {
@@ -42,22 +42,11 @@ export interface UrahnManifest {
   exportedAt: string;
   /** Newest migration applied to `tree.sqlite`. */
   schemaVersion: string;
-  /**
-   * The tree this file is a state of (`tree_meta.tree_id`): the same in
-   * every copy of a project, however far they grew apart. Absent in
-   * archives of format version 1.
-   */
+  /** `tree_meta.tree_id`, the same in every copy; absent in format 1. */
   treeId?: string | null;
-  /**
-   * The state the file holds: its newest step (`change_steps.id`, a
-   * UUIDv7). Two copies whose steps both hold a state grew apart from it;
-   * null for a tree nobody changed yet.
-   */
+  /** The newest `change_steps.id`; null for a tree nobody changed yet. */
   stateId?: string | null;
-  /**
-   * True for a copy made to be passed on: deleted records, the change
-   * history and media no record uses are left out.
-   */
+  /** True for a copy to pass on (`UrahnArchiveSource.sharingCopies`). */
   forSharing?: boolean;
   database: { path: string; sha256: string; byteSize: number };
   media: UrahnManifestMedia[];
@@ -72,11 +61,11 @@ export interface UrahnArchiveSource {
   db: Pick<DatabaseAdapter, "exportBytes" | "query">;
   media: Pick<MediaStoreAdapter, "list" | "get">;
   /**
-   * Makes a copy to be passed on (`UrahnPlatform.openDatabaseCopy`): it
-   * leaves out what was deleted, the change history and unused media.
-   * Without it the archive is the project as it is, for a backup.
+   * Where a copy to pass on is cleaned: given, the archive leaves out what
+   * was deleted, the change history and unused media. Without it the
+   * archive is the project as it is, for a backup.
    */
-  forSharing?: Pick<UrahnPlatform, "openDatabaseCopy">;
+  sharingCopies?: Pick<UrahnPlatform, "openDatabaseCopy">;
   /** Injectable clock for reproducible tests. */
   now?: () => Date;
 }
@@ -91,30 +80,31 @@ const firstValue = async (
   return typeof value === "string" ? value : null;
 };
 
-/** The tree and the state a database holds (see `UrahnManifest`). */
+/**
+ * The tree and the state a database holds (see `UrahnManifest`). Step ids
+ * are UUIDv7, so the newest is the greatest, found along the primary key.
+ */
 const stateOf = async (
   db: Pick<DatabaseAdapter, "query">
-): Promise<{ treeId: string | null; stateId: string | null }> => ({
-  stateId: await firstValue(
-    db,
-    "SELECT id FROM change_steps ORDER BY at DESC, id DESC LIMIT 1"
-  ),
-  treeId: await firstValue(db, "SELECT value FROM tree_meta WHERE key = ?", [
-    META_KEYS.treeId,
-  ]),
-});
-
-const keyOf = (ref: MediaFileRef): string => `${ref.sha256}.${ref.extension}`;
+): Promise<{ treeId: string | null; stateId: string | null }> => {
+  const [stateId, treeId] = await Promise.all([
+    firstValue(db, "SELECT max(id) FROM change_steps"),
+    firstValue(db, "SELECT value FROM tree_meta WHERE key = ?", [
+      META_KEYS.treeId,
+    ]),
+  ]);
+  return { stateId, treeId };
+};
 
 /**
  * The database cleaned for passing on (`sharingPruneStatements`), and the
  * media files its records still use.
  */
 const sharedCopy = async (
-  source: UrahnArchiveSource,
-  platform: Pick<UrahnPlatform, "openDatabaseCopy">
+  platform: Pick<UrahnPlatform, "openDatabaseCopy">,
+  sqlite: Uint8Array
 ): Promise<{ sqlite: Uint8Array; used: Set<string> }> => {
-  const copy = await platform.openDatabaseCopy(await source.db.exportBytes());
+  const copy = await platform.openDatabaseCopy(sqlite);
   try {
     await copy.batch(sharingPruneStatements());
     // Outside a transaction, so it is a query; it rewrites the file
@@ -125,7 +115,7 @@ const sharedCopy = async (
     });
     const used = new Set(
       rows.map(([sha256, extension]) =>
-        keyOf({ extension: String(extension), sha256: String(sha256) })
+        mediaPath({ extension: String(extension), sha256: String(sha256) })
       )
     );
     return { sqlite: await copy.exportBytes(), used };
@@ -144,14 +134,17 @@ export const exportUrahnArchive = async (
   source: UrahnArchiveSource
 ): Promise<Uint8Array> => {
   const state = await stateOf(source.db);
-  const shared = source.forSharing
-    ? await sharedCopy(source, source.forSharing)
+  const exported = await source.db.exportBytes();
+  const shared = source.sharingCopies
+    ? await sharedCopy(source.sharingCopies, exported)
     : null;
-  const sqlite = shared?.sqlite ?? (await source.db.exportBytes());
+  const sqlite = shared?.sqlite ?? exported;
   const entries: Zippable = {};
   const media: UrahnManifestMedia[] = [];
   const stored = await source.media.list();
-  const refs = stored.filter((ref) => !shared || shared.used.has(keyOf(ref)));
+  const refs = stored.filter(
+    (ref) => !shared || shared.used.has(mediaPath(ref))
+  );
   for (const ref of refs.toSorted((a, b) => a.sha256.localeCompare(b.sha256))) {
     const bytes = await source.media.get(ref);
     if (bytes) {
@@ -214,14 +207,9 @@ const parseManifest = (raw: Uint8Array | undefined): UrahnManifest => {
   if (typeof parsed.formatVersion !== "number") {
     throw new UrahnArchiveError(`${MANIFEST_FILE} is incomplete`);
   }
-  // A newer archive, or a tree with a migration this version does not
-  // know, would open as if nothing were missing; it is refused instead.
-  if (
-    parsed.formatVersion > FORMAT_VERSION ||
-    (typeof parsed.schemaVersion === "string" &&
-      parsed.schemaVersion !== "" &&
-      !isKnownMigration(parsed.schemaVersion))
-  ) {
+  // A newer archive would open as if nothing were missing; it is refused
+  // instead. A newer schema is refused by `migrate` when the tree opens.
+  if (parsed.formatVersion > FORMAT_VERSION) {
     throw new KnownProblemError("newer-version");
   }
   if (!isRecord(parsed.database) || !Array.isArray(parsed.media)) {
@@ -301,7 +289,7 @@ export const urahnArchiveAsGedzip = async (
 ): Promise<Uint8Array> => {
   const contents = await readUrahnArchive(archive);
   const files = new Map(
-    contents.media.map(({ ref, bytes }) => [keyOf(ref), bytes])
+    contents.media.map(({ ref, bytes }) => [mediaPath(ref), bytes])
   );
   const copy = await platform.openDatabaseCopy(contents.sqlite);
   try {
@@ -309,7 +297,7 @@ export const urahnArchiveAsGedzip = async (
     return await exportGedzip({
       files: {
         get: async (ref) =>
-          await Promise.resolve(files.get(keyOf(ref)) ?? null),
+          await Promise.resolve(files.get(mediaPath(ref)) ?? null),
       },
       snapshot: await store.snapshot(),
     });

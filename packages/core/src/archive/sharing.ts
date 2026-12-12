@@ -15,6 +15,7 @@ import {
   sources,
   events,
 } from "../schema";
+import { rebuildSearchStatements } from "../store/search";
 import { DOMAIN_TABLES, LINK_TABLES } from "../store/tables";
 import type { DomainTable } from "../store/tables";
 
@@ -71,7 +72,7 @@ const danglingLinks = (): SqlStatement[] =>
  * What leaves a copy of a project before it is passed on to someone else:
  * the deleted records (kept for undo, never removed in the project), the
  * change history with the earlier state of every changed record, and the
- * deleted words still lying in the search index. The steps themselves
+ * words of removed records in the search index (built anew, then compacted). The steps themselves
  * (`change_steps`: an id and a time each) stay, since they name the state
  * the copy is at. One batch; `VACUUM` afterwards drops the freed pages.
  */
@@ -85,6 +86,7 @@ export const sharingPruneStatements = (): SqlStatement[] => {
     })),
     ...Array.from({ length: REPAIR_ROUNDS }, () => repair).flat(),
     { sql: "DELETE FROM change_log" },
+    ...rebuildSearchStatements(),
     { sql: "INSERT INTO search_index (search_index) VALUES ('optimize')" },
   ];
 };
