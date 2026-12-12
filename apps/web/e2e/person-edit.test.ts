@@ -287,6 +287,32 @@ e2e("birth date and place are changed, the death is removed", async (app) => {
   await expect(told(page, DEATH)).toHaveCount(0);
 });
 
+e2e(
+  "a place the tree does not know yet is made right in the field",
+  async (app) => {
+    const page = await openEdit(app);
+    const place = combobox(
+      eventRow(page, BIRTH),
+      t("persons:eventEditor.place")
+    );
+    await place.fill("Neustadt, Sachsen");
+    // The known Sachsen becomes the parent; Enter takes the offer.
+    await expect(
+      byRoleStarting(
+        page,
+        "option",
+        t("places:picker.create", { name: "Neustadt" })
+      )
+    ).toBeVisible();
+    await place.press("Enter");
+    await expect(place).toHaveValue("Neustadt, Sachsen, Deutschland");
+    await saveRecord(page, WALTER);
+
+    await app.reopen();
+    await expect(told(page, BIRTH)).toContainText("Neustadt");
+  }
+);
+
 e2e("a removed death can be brought back before saving", async (app) => {
   const page = await openEdit(app);
   await removeEvent(page, DEATH);

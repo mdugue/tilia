@@ -1,4 +1,8 @@
 export default {
+  picker: {
+    create: "Add “{{name}}” as a new place",
+    within: "in {{place}}",
+  },
   problems: {
     name: "A place needs a name.",
     emptyName:
