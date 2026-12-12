@@ -304,7 +304,7 @@ interface Placed extends Spot {
 const AXIS_GAP = 10;
 const AXIS_ROOM = 16;
 /** Steps between the years named on a time axis; the first that gives no more than `MOST_TICKS`. */
-const TICK_STEPS = [10, 25, 50, 100, 200, 500] as const;
+const TICK_STEPS = [1, 2, 5, 10, 25, 50, 100, 200, 500] as const;
 const MOST_TICKS = 12;
 const LONGEST_TICK = 1000;
 
@@ -332,6 +332,10 @@ const axisOf = (scale: TimeScale, dx: number, y: number): SunAxis => {
       x: scale.start + (year - scale.first) * scale.perYear + dx,
       year,
     });
+  }
+  // A short span between two steps still names its first year.
+  if (ticks.length === 0) {
+    ticks.push({ x: scale.start + dx, year: scale.first });
   }
   return {
     from: scale.start + dx,

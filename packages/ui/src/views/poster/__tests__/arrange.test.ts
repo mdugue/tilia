@@ -73,8 +73,25 @@ describe("arrangements of the stems", () => {
     );
     const { spots, scale } = alongTime(outlines, years);
     expect(spots[12]?.x ?? 0).toBeGreaterThan(spots[1]?.x ?? 0);
-    expect(scale.first).toBe(1700);
-    expect(scale.undated).not.toBeNull();
+    expect(scale?.first).toBe(1700);
+    expect(scale?.undated ?? null).not.toBeNull();
     expect(spots[3]?.x ?? 0).toBeGreaterThan(spots[12]?.x ?? 0);
+  });
+
+  test("along time without any year the fans fill the sheet instead", () => {
+    const { spots, scale } = alongTime(
+      outlines,
+      outlines.map(() => null)
+    );
+    expect(scale).toBeNull();
+    expect(overlap(spots)).toBeLessThanOrEqual(8);
+  });
+
+  test("along time fans that share a year still do not land on each other", () => {
+    const { spots } = alongTime(
+      outlines,
+      outlines.map((_, index) => (index === 0 ? 1800 : null))
+    );
+    expect(overlap(spots)).toBeLessThanOrEqual(8);
   });
 });

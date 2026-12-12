@@ -221,6 +221,7 @@ const search = (
 ): (Shape & { cx: number; cy: number }) | null => {
   const stretch = Math.max(walk.across, walk.down);
   const corners = walk.corners > 2 ? 1.3 : 1;
+  let reached = false;
   for (let ring = 0; ring < limit; ring += 1) {
     const steps = Math.max(
       1,
@@ -243,8 +244,11 @@ const search = (
         }
       }
     }
-    // A whole ring outside the raster: every further ring is too.
-    if (!inside && ring > 0) {
+    // Once the walk has been on the raster, a whole ring off it means
+    // every further ring is off it too.
+    if (inside) {
+      reached = true;
+    } else if (reached) {
       return null;
     }
   }
@@ -315,7 +319,12 @@ const pack = (
       cy - reach >= 0 &&
       cx + reach < size &&
       cy + reach < size;
-    const found = search(walk, limit, prefer, shapes, { grid, holds, size });
+    const room = { grid, holds, size };
+    // Where the walk finds no room (a full column of a time axis), the
+    // nearest free place in any direction.
+    const found =
+      search(walk, limit, prefer, shapes, room) ??
+      search(ROUND, 2 * size, prefer, shapes, room);
     const spot = found ?? {
       cells: { xs: new Int32Array(), ys: new Int32Array() },
       cx: middle,
@@ -594,7 +603,7 @@ export const alongTime = (
   outlines: readonly Outline[],
   years: readonly (number | null)[],
   onProgress?: (share: number) => void
-): { spots: Spot[]; scale: TimeScale } => {
+): { spots: Spot[]; scale: TimeScale | null } => {
   let first = Number.POSITIVE_INFINITY;
   let last = Number.NEGATIVE_INFINITY;
   let area = 0;
@@ -606,9 +615,17 @@ export const alongTime = (
       last = Math.max(last, year);
     }
   }
+  // Without any year there is no time to lay the fans along.
   if (first > last) {
-    first = 0;
-    last = 0;
+    return {
+      scale: null,
+      spots: inHeap(
+        outlines,
+        outlines.map(() => null),
+        true,
+        onProgress
+      ),
+    };
   }
   const width = Math.sqrt(area * TIME_BAND);
   const perYear = width / Math.max(last - first, 1);
