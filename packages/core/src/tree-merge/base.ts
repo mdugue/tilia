@@ -5,6 +5,7 @@ import type { Identified } from "../ids";
 import type { GedcomExtensionNode, TargetKind } from "../schema";
 import { targetKey } from "../snapshot/types";
 import type { TreeSnapshot } from "../snapshot/types";
+import { isNameWithheld } from "../snapshot/withheld";
 import { eventKey, nameKey, norm } from "./keys";
 
 /**
@@ -157,7 +158,9 @@ class Reader {
     if (!person) {
       return "";
     }
+    // As the file has them: without the names it leaves out (D-112).
     const names = (this.snapshot.namesByPerson.get(personId) ?? [])
+      .filter((name) => !isNameWithheld(this.snapshot, name))
       .map((name) =>
         [nameKey(name), ...this.attached("name", name.id)].join("~")
       )
@@ -250,6 +253,8 @@ const isBase = (value: unknown): value is MergeBase =>
   value !== null &&
   "stand" in value &&
   typeof value.stand === "string" &&
+  "at" in value &&
+  typeof value.at === "number" &&
   "records" in value &&
   typeof value.records === "object";
 

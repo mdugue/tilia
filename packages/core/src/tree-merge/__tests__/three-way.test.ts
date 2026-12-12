@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { parseDate } from "../../dates";
 import { exportGedcom } from "../../gedcom";
 import { importGedcom } from "../../gedcom/import/index.ts";
+import { personNames } from "../../schema";
 import { displayName, eventsOfPerson } from "../../snapshot";
 import type { TreeSnapshot } from "../../snapshot";
 import {
@@ -10,8 +11,13 @@ import {
   addEvent,
   addFamily,
   addName,
+  addPartner,
   addPerson,
+  addSource,
+  addCitation,
+  deleteCitation,
   deleteEvent,
+  setPrimaryName,
   deletePerson,
   updateEvent,
 } from "../../store/commands";
@@ -97,8 +103,9 @@ const birthOf = (snapshot: TreeSnapshot, name: string): string => {
  * The tree here, written to a file with a stand, and a copy made from that
  * file that someone kept working on.
  */
-const sharedStand = async () => {
+const sharedStand = async (before?: (store: TreeStore) => Promise<void>) => {
   const here = await family();
+  await before?.(here);
   const snapshot = await here.snapshot();
   const stand = await exportStand(here);
   const { bytes } = exportGedcom(snapshot, { stand, version: "7.0" });
@@ -137,6 +144,23 @@ const mergeBack = async (
     writeMerge(tx, plan);
   });
   return { after: await here.snapshot(), comparison, plan };
+};
+
+/** Kim Meier, living, whose earlier name the file does not pass on. */
+const withKim = async (store: TreeStore): Promise<void> => {
+  await store.write((tx) => {
+    const kim = addPerson(tx, {
+      name: { given: "Kim", surname: "Meier" },
+      sex: "F",
+    });
+    addName(tx, kim, { given: "Tim", surname: "Meier" });
+    addEvent(tx, {
+      date: parseDate("1990"),
+      principalId: kim,
+      type: "birth",
+    });
+    addEvent(tx, { principalId: kim, type: "gender_change" });
+  });
 };
 
 describe("merging with a shared base (D-115)", () => {
@@ -230,6 +254,14 @@ describe("merging with a shared base (D-115)", () => {
     expect(kept.after.persons.has(karl)).toBe(true);
     expect(kept.plan.removals.persons).toEqual([]);
 
+    // Kept, he stays the child of his parents.
+    expect(kept.plan.removals.children).toEqual([]);
+    expect(
+      [...kept.after.childrenByFamily.values()]
+        .flat()
+        .map((link) => link.childId)
+    ).toContain(karl);
+
     const gone = await mergeBack(here, copy);
     expect(gone.plan.removals.persons).toEqual([karl]);
     expect(gone.after.persons.has(karl)).toBe(false);
@@ -278,5 +310,152 @@ describe("merging with a shared base (D-115)", () => {
     // The base knows records, not their parts: the birth of the file comes
     // in again next to the one changed here, as without a base (D-106).
     expect(birthYears(after, "Anna Meier")).toEqual(["1852", "1853"]);
+  });
+
+  test("a change kept as here stays as it is", async () => {
+    const { copy, here } = await sharedStand();
+    const theirs = await copy.snapshot();
+    await copy.write((tx) => {
+      updateEvent(tx, birthOf(theirs, "Karl Meier"), {
+        date: parseDate("1881"),
+      });
+    });
+    const karl = idOf(await here.snapshot(), "Karl Meier");
+    const { after } = await mergeBack(here, copy, new Set([karl]));
+    expect(birthYears(after, "Karl Meier")).toEqual(["1880"]);
+  });
+
+  test("a partner the file adds to a family here comes along", async () => {
+    const { copy, here } = await sharedStand(async (store) => {
+      const snapshot = await store.snapshot();
+      await store.write((tx) => {
+        addFamily(tx, { partner1Id: idOf(snapshot, "Karl Meier") });
+      });
+    });
+    const theirs = await copy.snapshot();
+    const karl = idOf(theirs, "Karl Meier");
+    const own = [...theirs.partnersByFamily].find(
+      ([, partners]) => partners.length === 1 && partners[0]?.personId === karl
+    )?.[0];
+    if (!own) {
+      throw new Error("no family of Karl alone");
+    }
+    await copy.write((tx) => {
+      const marie = addPerson(tx, {
+        name: { given: "Marie", surname: "Koch" },
+        sex: "F",
+      });
+      addPartner(tx, own, marie, 2);
+    });
+    const { after } = await mergeBack(here, copy);
+    const marie = idOf(after, "Marie Koch");
+    const karlHere = idOf(after, "Karl Meier");
+    const together = [...after.partnersByFamily.values()].some((partners) => {
+      const ids = new Set(partners.map((partner) => partner.personId));
+      return ids.has(marie) && ids.has(karlHere);
+    });
+    expect(together).toBe(true);
+    expect(after.families.size).toBe(2);
+  });
+
+  test("when the first name goes, the file's first name comes first", async () => {
+    const { copy, here } = await sharedStand(async (store) => {
+      const snapshot = await store.snapshot();
+      await store.write((tx) => {
+        addName(tx, idOf(snapshot, "Anna Meier"), {
+          given: "Anna",
+          surname: "Schulz",
+        });
+      });
+    });
+    const theirs = await copy.snapshot();
+    const anna = idOf(theirs, "Anna Meier");
+    const names = theirs.namesByPerson.get(anna) ?? [];
+    const schulz = names.find((name) => name.surname === "Schulz");
+    const meier = names.find((name) => name.surname === "Meier");
+    if (!(schulz && meier)) {
+      throw new Error("Anna's names are missing");
+    }
+    await copy.write((tx) => {
+      setPrimaryName(tx, [schulz.id, meier.id], schulz.id);
+      tx.remove(personNames, meier.id);
+    });
+    const { after } = await mergeBack(here, copy);
+    const annaHere = idOf(after, "Anna Schulz");
+    expect(
+      (after.namesByPerson.get(annaHere) ?? []).map(
+        (name) => `${name.surname}${name.isPrimary ? "*" : ""}`
+      )
+    ).toEqual(["Schulz*"]);
+  });
+
+  test("a description changed only in the file is taken", async () => {
+    const { copy, here } = await sharedStand();
+    const theirs = await copy.snapshot();
+    await copy.write((tx) => {
+      updateEvent(tx, birthOf(theirs, "Karl Meier"), {
+        description: "im Pfarrhaus",
+      });
+    });
+    const { after } = await mergeBack(here, copy);
+    expect(after.events.get(birthOf(after, "Karl Meier"))?.description).toBe(
+      "im Pfarrhaus"
+    );
+  });
+
+  test("what cited only a person deleted here does not come in", async () => {
+    const { copy, here } = await sharedStand(async (store) => {
+      const snapshot = await store.snapshot();
+      await store.write((tx) => {
+        const sourceId = addSource(tx, { title: "Kirchenbuch Hof" });
+        addCitation(tx, {
+          page: "12",
+          sourceId,
+          targets: [{ id: birthOf(snapshot, "Anna Meier"), kind: "event" }],
+        });
+      });
+    });
+    const ours = await here.snapshot();
+    await here.write((tx) => {
+      deletePerson(tx, idOf(ours, "Anna Meier"));
+      for (const citationId of ours.citations.keys()) {
+        deleteCitation(tx, citationId);
+      }
+    });
+    const { after, plan } = await mergeBack(here, copy);
+    expect(after.persons.size).toBe(2);
+    expect(plan.rows.citations).toEqual([]);
+    expect(after.citations.size).toBe(0);
+  });
+
+  test("a file sent back unchanged is unchanged, a name it leaves out too", async () => {
+    const { copy, here } = await sharedStand(withKim);
+    const { after, comparison } = await mergeBack(here, copy);
+    expect(comparison.theirs.size).toBe(0);
+    expect(
+      (after.namesByPerson.get(idOf(after, "Kim Meier")) ?? []).length
+    ).toBe(2);
+  });
+
+  test("an earlier name the file leaves out stays here", async () => {
+    const { copy, here } = await sharedStand(withKim);
+    const theirs = await copy.snapshot();
+    const kimThere = idOf(theirs, "Kim Meier");
+    expect((theirs.namesByPerson.get(kimThere) ?? []).length).toBe(1);
+    await copy.write((tx) => {
+      updateEvent(tx, birthOf(theirs, "Kim Meier"), {
+        date: parseDate("1991"),
+      });
+    });
+    const { after, comparison } = await mergeBack(here, copy);
+    const kim = idOf(after, "Kim Meier");
+    const kimHere = after.persons.get(kim);
+    expect(kimHere && comparison.theirs.has(recordKey("person", kimHere))).toBe(
+      true
+    );
+    expect(birthYears(after, "Kim Meier")).toEqual(["1991"]);
+    expect(
+      (after.namesByPerson.get(kim) ?? []).map((name) => name.given)
+    ).toEqual(["Kim", "Tim"]);
   });
 });
