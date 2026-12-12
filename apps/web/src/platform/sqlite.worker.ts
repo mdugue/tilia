@@ -588,6 +588,20 @@ const readFile = async (path: readonly string[]): Promise<Uint8Array> => {
 const exportBytes = async (id: number): Promise<Uint8Array> =>
   exportDatabase(await getSqlite(), getConnection(id).db);
 
+/**
+ * A database in memory from raw bytes that belongs to no project file:
+ * closing it lets it go (`UrahnPlatform.openDatabaseCopy`).
+ */
+const openCopy = async (id: number, bytes: Uint8Array): Promise<null> => {
+  assertFree(id);
+  register(id, {
+    db: openMemoryDatabase(await getSqlite(), bytes),
+    folder: null,
+    memoryFile: null,
+  });
+  return null;
+};
+
 const handle = async (request: WorkerRequest): Promise<unknown> => {
   switch (request.type) {
     case "init": {
@@ -608,6 +622,9 @@ const handle = async (request: WorkerRequest): Promise<unknown> => {
     }
     case "import": {
       return await importFile(request.file, request.bytes);
+    }
+    case "openCopy": {
+      return await openCopy(request.db, request.bytes);
     }
     case "deleteFile": {
       return await deleteFile(request.file);

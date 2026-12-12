@@ -99,6 +99,7 @@ pub fn run() {
             }
         })
         .setup(|app| {
+            db::remove_stale_copies();
             // A file that started the app (Windows, Linux); macOS sends
             // `RunEvent::Opened` instead.
             opened::accept(app.handle(), std::env::args_os().skip(1).map(PathBuf::from));
@@ -123,6 +124,8 @@ pub fn run() {
             db::db_batch,
             db::db_export,
             db::db_close,
+            db::db_open_copy,
+            db::db_close_copy,
             project_allow,
             app_quit,
             app_restart,

@@ -15,6 +15,7 @@ import {
   setSurnamePrefixSplit,
   importGedzip,
   importUrahnArchive,
+  urahnArchiveAsGedzip,
   LARGE_DEMO_PROJECT_NAME,
   isGedzip,
   isGenealogyFile,
@@ -632,6 +633,15 @@ const importGenealogyFile = async (
   });
 };
 
+/** What an archive itself lacks is a damaged file; the rest is not. */
+const asUnreadable = (error: unknown, file: PickedFile): unknown =>
+  error instanceof UrahnArchiveError
+    ? new KnownProblemError("unreadable-file", {
+        cause: error,
+        params: { name: file.name },
+      })
+    : error;
+
 /** Imports a file as a new project; a GEDCOM file comes with its report. */
 const importAsProject = async (
   file: PickedFile
@@ -645,13 +655,7 @@ const importAsProject = async (
       nothingToPrepare
     );
   } catch (error) {
-    // What the archive itself lacks is a damaged file; the rest is not.
-    throw error instanceof UrahnArchiveError
-      ? new KnownProblemError("unreadable-file", {
-          cause: error,
-          params: { name: file.name },
-        })
-      : error;
+    throw asUnreadable(error, file);
   }
 };
 
@@ -1006,13 +1010,38 @@ const storeAtOnce = (what: string): TreeStore => {
   return requireStore();
 };
 
-/** A family file read to be merged into the open tree; nothing is stored. */
-export const readToMerge = async (file: PickedFile): Promise<IncomingTree> => {
-  requireGenealogyFile(file);
-  return await readIncoming(null, file.bytes, {
-    fileName: file.name,
+/**
+ * A file to merge as a GEDCOM file or GEDZIP: a `.urahn` file is turned
+ * into the GEDZIP its tree makes once, every other family file stays.
+ */
+const asFamilyFile = async (file: PickedFile): Promise<PickedFile> => {
+  if (!isArchiveFile(file)) {
+    requireGenealogyFile(file);
+    return file;
+  }
+  try {
+    return {
+      bytes: await urahnArchiveAsGedzip(requirePlatform(), file.bytes),
+      name: file.name,
+    };
+  } catch (error) {
+    throw asUnreadable(error, file);
+  }
+};
+
+/**
+ * A family file read to be merged into the open tree; nothing is stored.
+ * `family` is what `mergeFile` takes later.
+ */
+export const readToMerge = async (
+  file: PickedFile
+): Promise<{ family: PickedFile; incoming: IncomingTree }> => {
+  const family = await asFamilyFile(file);
+  const incoming = await readIncoming(null, family.bytes, {
+    fileName: family.name,
     now: Date.now(),
   });
+  return { family, incoming };
 };
 
 /**
@@ -1022,7 +1051,7 @@ export const readToMerge = async (file: PickedFile): Promise<IncomingTree> => {
  * Not while an edit page is open, whose Save is the only thing that writes.
  */
 export const mergeFile = async (
-  file: PickedFile,
+  family: PickedFile,
   choose: (here: TreeSnapshot, incoming: IncomingTree) => MergeOptions
 ): Promise<void> => {
   const store = storeAtOnce("Merging a file");
@@ -1037,8 +1066,8 @@ export const mergeFile = async (
         files: project.media,
         store,
       },
-      file.bytes,
-      { fileName: file.name, now: Date.now() }
+      family.bytes,
+      { fileName: family.name, now: Date.now() }
     );
     const here = await store.snapshot();
     const plan = planMerge(here, incoming, choose(here, incoming));
@@ -1237,6 +1266,11 @@ export const datedBackupName = (project: string, time: number): string =>
 
 export interface ExportOptions {
   excludeLiving?: boolean;
+  /**
+   * A project file to pass on: without deleted records, the change
+   * history and media nothing uses (`exportUrahnArchive`).
+   */
+  forSharing?: boolean;
   /** Offered instead of the usual name of the export. */
   fileName?: string;
 }
@@ -1260,6 +1294,7 @@ const buildExport = async (
     return {
       bytes: await exportUrahnArchive({
         db: project.db,
+        sharingCopies: options.forSharing ? requirePlatform() : undefined,
         media: project.media,
         name: projectName(state),
       }),

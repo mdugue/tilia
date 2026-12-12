@@ -21,6 +21,8 @@
  * - `project-unavailable`: the project `name` did not open at the start, so
  *   another one did.
  * - `media-missing`: the original file of a media item is not in the project.
+ * - `newer-version`: a project or `.urahn` file was saved by a newer version
+ *   of Urahn, which this one cannot read without losing what it adds.
  */
 export type ProblemCode =
   | "not-allowed"
@@ -36,7 +38,8 @@ export type ProblemCode =
   | "unreadable-file"
   | "not-family-file"
   | "project-unavailable"
-  | "media-missing";
+  | "media-missing"
+  | "newer-version";
 
 export interface ProblemOptions {
   /** Names the texts mention (`name`, `folder`). */

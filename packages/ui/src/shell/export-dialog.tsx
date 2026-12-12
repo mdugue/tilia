@@ -14,7 +14,6 @@ import { useId, useState } from "react";
 import type { ReactNode } from "react";
 
 import { useTranslation } from "../i18n";
-import { runBackup } from "../lib/backup-action";
 import { run } from "../lib/run";
 import {
   exportFileName,
@@ -133,15 +132,20 @@ const Option = ({
   </label>
 );
 
-/** A project file is a full copy, so it is saved as the backup it is. */
+/**
+ * A project file made here is passed on: it leaves out what was deleted and
+ * the change history, so it is no backup (the backup card saves those).
+ */
 const saveExport = async (choices: Choices): Promise<boolean> => {
   const kind = exportKindOf(choices);
-  if (kind === "urahn") {
-    return await runBackup();
-  }
   const saved = await run(
     async () =>
-      await exportProject(kind, { excludeLiving: choices.excludeLiving })
+      await exportProject(
+        kind,
+        kind === "urahn"
+          ? { forSharing: true }
+          : { excludeLiving: choices.excludeLiving }
+      )
   );
   return saved === true;
 };

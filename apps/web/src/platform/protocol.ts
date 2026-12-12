@@ -20,6 +20,7 @@ export type WorkerRequest =
   | { type: "openFolder"; db: number; folder: FileSystemDirectoryHandle }
   | { type: "flush"; db: number }
   | { type: "import"; file: string; bytes: Uint8Array }
+  | { type: "openCopy"; db: number; bytes: Uint8Array }
   | { type: "deleteFile"; file: string }
   | { type: "query"; db: number; statement: SqlStatement }
   | { type: "batch"; db: number; statements: readonly SqlStatement[] }
@@ -35,6 +36,7 @@ export interface WorkerResults {
   openFolder: null;
   flush: null;
   import: null;
+  openCopy: null;
   deleteFile: null;
   query: SqlResult;
   batch: null;
