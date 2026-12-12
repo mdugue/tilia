@@ -70,4 +70,5 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   128: "Das Stämme-Poster füllt jetzt das Blatt und lässt sich auch rund, in Reihen, als Inseln je Farbe oder entlang der Zeit anordnen",
   129: "Eine Projektdatei für andere enthält nichts mehr, was du gelöscht hast, ein älteres Urahn bittet um ein Update statt eine neuere Datei halb zu öffnen, und eine Projektdatei lässt sich mit deinem Stammbaum zusammenführen",
   134: "Einen Ort, den der Stammbaum noch nicht kennt, legst du direkt im Ortsfeld an: „Neustadt, Sachsen“ und Enter genügen",
+  136: "Bei zweiten und dritten Ehen liegen die Linien der Partner im Stammbaum nicht mehr übereinander: Jede führt sichtbar zu ihrer Ehe",
 };

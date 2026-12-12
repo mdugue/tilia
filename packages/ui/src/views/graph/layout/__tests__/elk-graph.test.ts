@@ -7,6 +7,7 @@ import {
   ELK_ROOT_OPTIONS,
   fromElkGraph,
   northPort,
+  partnerPort,
   southPort,
   toElkGraph,
 } from "../elk-graph";
@@ -104,20 +105,32 @@ describe("toElkGraph", () => {
 
   test("gives every node a north and a south port and wires edges to them", () => {
     for (const child of graph.children ?? []) {
-      expect(child.layoutOptions?.["elk.portConstraints"]).toBe("FIXED_SIDE");
-      expect(
-        child.ports?.map((port) => [
-          port.id,
-          port.layoutOptions?.["elk.port.side"],
-        ])
-      ).toEqual([
-        [northPort(child.id), "NORTH"],
-        [southPort(child.id), "SOUTH"],
+      const ports = child.ports?.map((port) => [
+        port.id,
+        port.layoutOptions?.["elk.port.side"],
       ]);
+      if (child.id.startsWith("u:")) {
+        expect(child.layoutOptions?.["elk.portConstraints"]).toBe("FIXED_POS");
+        expect(ports).toEqual([
+          [partnerPort(child.id, "p:dad"), "NORTH"],
+          [partnerPort(child.id, "p:mum"), "NORTH"],
+          [southPort(child.id), "SOUTH"],
+        ]);
+        // All of a union's ports sit at the middle of its edge.
+        for (const port of child.ports ?? []) {
+          expect(port.x).toBe((SIZES.union.width - 1) / 2);
+        }
+      } else {
+        expect(child.layoutOptions?.["elk.portConstraints"]).toBe("FIXED_SIDE");
+        expect(ports).toEqual([
+          [northPort(child.id), "NORTH"],
+          [southPort(child.id), "SOUTH"],
+        ]);
+      }
     }
     expect(graph.edges).toEqual([
-      { id: "e:f:p:dad", sources: ["p:dad:s"], targets: ["u:f:n"] },
-      { id: "e:f:p:mum", sources: ["p:mum:s"], targets: ["u:f:n"] },
+      { id: "e:f:p:dad", sources: ["p:dad:s"], targets: ["u:f:n:p:dad"] },
+      { id: "e:f:p:mum", sources: ["p:mum:s"], targets: ["u:f:n:p:mum"] },
       { id: "e:f:c:kid", sources: ["u:f:s"], targets: ["p:kid:n"] },
     ]);
   });

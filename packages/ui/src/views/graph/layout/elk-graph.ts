@@ -35,6 +35,9 @@ export const ELK_ROOT_OPTIONS: LayoutOptions = {
 const ROOT_ID = "root";
 export const northPort = (nodeId: string): string => `${nodeId}:n`;
 export const southPort = (nodeId: string): string => `${nodeId}:s`;
+/** The port of one partner's line into a union. */
+export const partnerPort = (unionId: string, sourceId: string): string =>
+  `${northPort(unionId)}:${sourceId}`;
 
 const port = (id: string, side: "NORTH" | "SOUTH"): ElkPort => ({
   height: 1,
@@ -68,6 +71,42 @@ interface Neighbours {
   /** Places right after a node, the nearest last. */
   after: ElkNode[];
 }
+
+const PORT_SIZE = 1;
+
+/**
+ * A union takes each partner's line at a port of its own, all at the middle
+ * of its top: ELK merges every line that meets at one port into one
+ * hyperedge with one horizontal track, so with a shared port a person with
+ * several unions drew all partners' lines on a single track, where nobody
+ * could tell who belongs to which union (docs/adr/005-graph-layout.md).
+ */
+const unionNode = (
+  id: string,
+  size: Size,
+  partition: number,
+  sources: readonly string[]
+): ElkNode => {
+  const middle = (size.width - PORT_SIZE) / 2;
+  const at = (portId: string, side: "NORTH" | "SOUTH"): ElkPort => ({
+    ...port(portId, side),
+    x: middle,
+    y: side === "NORTH" ? -PORT_SIZE : size.height,
+  });
+  return {
+    height: size.height,
+    id,
+    layoutOptions: {
+      "elk.partitioning.partition": String(partition),
+      "elk.portConstraints": "FIXED_POS",
+    },
+    ports: [
+      ...sources.map((source) => at(partnerPort(id, source), "NORTH")),
+      at(southPort(id), "SOUTH"),
+    ],
+    width: size.width,
+  };
+};
 
 /**
  * Persons and empty places in the order ELK keeps within a row: each
@@ -119,19 +158,34 @@ const rowNodes = (model: GraphModel, base: number): ElkNode[] => {
  */
 export const toElkGraph = (model: GraphModel): ElkNode => {
   const base = lowestRank(model);
-  const edges: ElkExtendedEdge[] = model.edges.map((edge) => ({
-    id: edge.id,
-    sources: [southPort(edge.source)],
-    targets: [northPort(edge.target)],
-  }));
+  const unions = new Set(model.unions.map((union) => union.id));
+  const sourcesOf = new Map<string, string[]>();
+  const edges: ElkExtendedEdge[] = model.edges.map((edge) => {
+    const intoUnion = unions.has(edge.target);
+    if (intoUnion) {
+      const sources = sourcesOf.get(edge.target) ?? [];
+      sources.push(edge.source);
+      sourcesOf.set(edge.target, sources);
+    }
+    return {
+      id: edge.id,
+      sources: [southPort(edge.source)],
+      targets: [
+        intoUnion
+          ? partnerPort(edge.target, edge.source)
+          : northPort(edge.target),
+      ],
+    };
+  });
   return {
     children: [
       ...rowNodes(model, base),
       ...model.unions.map((union) =>
-        node(
+        unionNode(
           union.id,
           union.pending ? SIZES.joint : SIZES.union,
-          (union.rank - base) * 2 + 1
+          (union.rank - base) * 2 + 1,
+          sourcesOf.get(union.id) ?? EMPTY
         )
       ),
     ],
