@@ -69,8 +69,8 @@ export const companionsEn: Pick<Glossary, "companions" | "kit" | "widgets"> = {
       choices: ["Descendant chart", "Stammtafel", "Male line"],
       notes: [
         "All known descendants over eleven generations, the daughters' children included. Johann Gottlieb and Maria Rosina are first cousins, so their son August Wilhelm descends from Johann Christoph twice. The dashed dot is Anna Martha, the adopted daughter.",
-        "Through the sons only, that is everyone who carried the name Lindner. The chart ends with Walter, killed in 1916, his sister Elsa and Paul Richard, of whose children the family knows nothing.",
-        "From Walter Lindner back father by father to Johann Christoph, seven men from 1702 to 1916. The Y chromosome took the same path.",
+        "Through the sons only, that is everyone who carried the name Lindner. The chart ends with Walter, killed in 1916, his sister Elsa and Paul Richard, of whose children the family knows nothing. Elsa's children and grandchildren are missing here, though they descend from the Lindners just the same.",
+        "From Walter Lindner back father by father to Johann Christoph, seven men from 1702 to 1916. The Y chromosome took the same path. Their mothers don't appear in it, though each of the seven got as much from his mother as from his father.",
       ],
       title: "The descendants of Johann Christoph Lindner",
     },
@@ -92,16 +92,20 @@ export const companionsEn: Pick<Glossary, "companions" | "kit" | "widgets"> = {
       title: "Which DNA comes from whom",
     },
     fanClub: {
-      alt: "Walter Lindner in the centre; in the inner ring his father, mother and sister, in the outer ring his friend Alfred Kunze.",
+      alt: "Johann Gottlieb Lindner, born 1758, in the centre. In the inner ring his parents, in the middle ring his godparents Carl Friedrich and Anna Dorothea Lindner, in the outer ring the neighbours Georg Heinrich Richter and Johann Samuel Krause.",
       caption:
-        "What the family knows about Walter's death comes from a letter by his friend Alfred Kunze, not from any certificate.",
+        "The miller across the road witnessed Johann Gottlieb's baptism in 1758 and was the bride's father at his wedding in 1785, where his godfather Carl Friedrich was a witness. Of Johann Samuel Krause, the other witness, the church book gives only the name.",
       labels: {
-        around: "Associates",
         family: "Family",
         father: "Father",
-        friend: "Friend, print shop and regiment",
+        godfather: "Uncle, godfather",
+        godmother: "Aunt, godmother",
+        godparents: "Godparents",
+        krause: "Johann Krause",
+        miller: "Miller opposite",
         mother: "Mother",
-        sister: "Sister",
+        neighbor: "Neighbour",
+        neighbors: "Neighbours",
       },
     },
     februar1700: {
@@ -141,9 +145,10 @@ export const companionsEn: Pick<Glossary, "companions" | "kit" | "widgets"> = {
       labels: { ge: "1911–1999", tie: "Godmother" },
     },
     halbgeschwister: {
-      alt: "Renate Brandt between her two husbands, Dieter Wolf and Jürgen Peschel. Below, Sabine from the first marriage and Stefan from the second.",
-      caption: "Sabine and Stefan have the same mother and different fathers.",
-      labels: { tie: "Half-siblings" },
+      alt: "Carl August Lindner between his two wives, Louise Bertha Franke and Clara Therese Neumann. Below, Hermann Otto from the first marriage and Paul Richard from the second.",
+      caption:
+        "Louise Bertha died of childbed fever in 1851, when Hermann Otto was four. Carl August married again, and Paul Richard was born in 1856. The two have the same father and different mothers.",
+      labels: { tie: "Half-brothers" },
     },
     kirchenbuch: {
       caption:
@@ -179,6 +184,17 @@ export const companionsEn: Pick<Glossary, "companions" | "kit" | "widgets"> = {
         jg: "Master smith",
         jgl: "Smith and churchwarden",
         wh: "Typesetter",
+      },
+    },
+    mutterlinie: {
+      alt: "Four lifelines on a timeline from 1700 to today, with a dashed line without a name before them:",
+      caption:
+        "Four women, mother by mother. Before Hedwig Lorenz the trail goes cold, while the Lindner male line in the same family reaches back to 1702. There were mothers before her, of course; their names just weren't passed down.",
+      labels: {
+        hl: "Great-grandmother",
+        iw: "Grandmother",
+        rb: "Mother",
+        sw: "Starting person",
       },
     },
     ortsfamilienbuch: {
@@ -222,7 +238,7 @@ export const companionsEn: Pick<Glossary, "companions" | "kit" | "widgets"> = {
     },
     patronym: {
       caption:
-        "A made-up example: over four generations each man has a different surname from his father, and the great-grandson is named like his great-grandfather again.",
+        "A made-up example: over four generations each man has a different surname from his father, and the great-grandson is named like his great-grandfather again. Daughters got names of their own: Jan's daughter was Jansdatter in Denmark, Jansdotter in Sweden.",
       items: [
         "Jan | Hansen | son of Hans",
         "Peter | Jansen | son of Jan",
@@ -569,7 +585,24 @@ export const companionsEn: Pick<Glossary, "companions" | "kit" | "widgets"> = {
         "From the school year 1941/42 everyone learnt the Latin script, this year group in year {grade} of school.",
     },
     sources: {
-      ahnenpass: "Many families put together an Ahnenpass in these years.",
+      abroad: {
+        countries: [
+          { from: 1792, name: "France" },
+          { from: 1796, name: "Belgium" },
+          { from: 1811, name: "the Netherlands" },
+          { from: 1837, name: "England and Wales" },
+          { from: 1855, name: "Scotland" },
+          { from: 1864, name: "Ireland" },
+          { from: 1866, name: "Italy" },
+          { from: 1876, name: "Switzerland" },
+        ],
+        none: "Elsewhere in Europe, too, only the churches kept records.",
+        some: "State registers already existed in {list}.",
+      },
+      ahnenpass:
+        "The authorities demanded proof of “Aryan descent”. Those who couldn't provide it were excluded and persecuted. The Ahnenpass booklets many families still have date from these years.",
+      census1939:
+        "The census of 17 May 1939 asked about Jewish grandparents. The cards of Jewish people are at the German Federal Archives; for many they are one of the last traces.",
       calendar: {
         gregorian: "Gregorian, in all of Germany since 1700.",
         julian: "Julian, everywhere.",
@@ -604,7 +637,9 @@ export const companionsEn: Pick<Glossary, "companions" | "kit" | "widgets"> = {
       },
       invalid: "Enter a year from 1500 up to this year.",
       names: {
-        ahnenpass: "Ahnenpass",
+        abroad: "Elsewhere",
+        ahnenpass: "Nazi era",
+        census1939: "Census 1939",
         calendar: "Calendar",
         census: "US census",
         church: "Church book",
