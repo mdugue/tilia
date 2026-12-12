@@ -340,6 +340,11 @@ export const createWebPlatform = (
     },
     kind: "web",
     ...linkedFilesOf(options.fileHost),
+    openDatabaseCopy: async (sqlite) => {
+      const connectionId = allocateConnectionId();
+      await rpc.call({ bytes: sqlite, db: connectionId, type: "openCopy" });
+      return createWorkerDatabase(rpc, connectionId);
+    },
     listProjects: async () => {
       const backend = await backendPromise;
       const stored = backend.registry

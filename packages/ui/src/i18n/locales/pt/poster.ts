@@ -301,6 +301,23 @@ export default {
     timelineHint:
       "Todas as pessoas aparecem. Isso só decide sob qual dos pais cada filho fica e qual tronco ele continua.",
   },
+  arrangement: {
+    label: "Disposição",
+    fill: "Preencher a folha",
+    round: "Redonda",
+    rows: "Linhas",
+    islands: "Ilhas por cor",
+    time: "Linha do tempo",
+    undated: "sem ano",
+    hint: {
+      fill: "Os troncos preenchem uma folha em pé.",
+      round:
+        "Os troncos ficam juntos ao redor do centro, como um monte redondo de pedras.",
+      rows: "Os troncos ficam em linhas, os maiores em cima.",
+      islands: "Cada cor forma uma ilha com o nome acima.",
+      time: "Cada tronco fica no ano em que seu fundador nasceu, da esquerda para a direita.",
+    },
+  },
   bridges: {
     label: "Mostrar pontes",
     father:

@@ -22,7 +22,7 @@ export interface GedcomExportOptions {
   mediaFileName?: (item: MediaItem) => string;
   now?: () => Date;
   /**
-   * The stand this file is, and the stands it grew from (D-114). Only a
+   * The stand this file is, and the stands it grew from (D-115). Only a
    * file with every person can be one: a file without the living would
    * read as if they had been deleted.
    */

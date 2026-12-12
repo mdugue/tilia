@@ -301,6 +301,23 @@ export default {
     timelineHint:
       "Toutes les personnes y figurent. Ce choix décide seulement sous quel parent se place un enfant et quelle souche il prolonge.",
   },
+  arrangement: {
+    label: "Disposition",
+    fill: "Remplir la feuille",
+    round: "Ronde",
+    rows: "Rangées",
+    islands: "Îles par couleur",
+    time: "Frise chronologique",
+    undated: "sans année",
+    hint: {
+      fill: "Les souches remplissent une feuille verticale.",
+      round:
+        "Les souches se serrent autour du centre, comme un tas de pierres rond.",
+      rows: "Les souches sont rangées en lignes, les plus grandes en haut.",
+      islands: "Chaque couleur forme une île, avec son nom au-dessus.",
+      time: "Chaque souche se place à l’année de naissance de son fondateur, de gauche à droite.",
+    },
+  },
   bridges: {
     label: "Afficher les ponts",
     father:

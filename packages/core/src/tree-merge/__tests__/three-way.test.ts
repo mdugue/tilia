@@ -138,7 +138,7 @@ const mergeBack = async (
   return { after: await here.snapshot(), comparison, plan };
 };
 
-describe("merging with a shared base (D-114)", () => {
+describe("merging with a shared base (D-115)", () => {
   test("a file Urahn writes in full names its stand, and its copy keeps it", async () => {
     const { copy, here } = await sharedStand();
     const hereNow = await here.snapshot();

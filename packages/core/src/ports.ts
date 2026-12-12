@@ -221,6 +221,12 @@ export interface UrahnPlatform {
   openProject: (ref: ProjectRef) => Promise<OpenProject>;
   /** Creates a project from raw `tree.sqlite` bytes (`.urahn` import). */
   importProject: (name: string, sqlite: Uint8Array) => Promise<OpenProject>;
+  /**
+   * Opens raw `tree.sqlite` bytes as a database in memory that belongs to
+   * no project and is gone when closed: to clean a copy before it is
+   * passed on, or to read a `.urahn` file that is merged.
+   */
+  openDatabaseCopy: (sqlite: Uint8Array) => Promise<DatabaseAdapter>;
   deleteProject: (ref: ProjectRef) => Promise<void>;
   /** Absent where a project cannot be tied to a file (see the adapter). */
   linkedFiles?: LinkedFileAdapter;

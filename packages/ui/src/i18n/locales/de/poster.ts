@@ -299,6 +299,23 @@ export default {
     timelineHint:
       "Alle Personen sind dabei. Hier geht es nur darum, unter welchem Elternteil ein Kind steht und welchen Stamm es fortsetzt.",
   },
+  arrangement: {
+    label: "Anordnung",
+    fill: "Format füllen",
+    round: "Rund",
+    rows: "Reihen",
+    islands: "Inseln nach Farbe",
+    time: "Zeitachse",
+    undated: "ohne Jahr",
+    hint: {
+      fill: "Die Stämme füllen ein hohes Blatt.",
+      round:
+        "Die Stämme liegen eng um die Mitte, wie ein runder Haufen Steine.",
+      rows: "Die Stämme stehen in Reihen, die größten oben.",
+      islands: "Jede Farbe bildet eine Insel mit ihrem Namen darüber.",
+      time: "Jeder Stamm steht beim Geburtsjahr seines Gründers, von links nach rechts.",
+    },
+  },
   bridges: {
     label: "Brücken zeigen",
     father:

@@ -92,6 +92,7 @@ const createWorker = (tab: string) => {
         return { persistence: "opfs", reason: "" };
       }
       case "open":
+      case "openCopy":
       case "openFolder": {
         open.add(request.db);
         return null;

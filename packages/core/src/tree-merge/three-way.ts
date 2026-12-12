@@ -12,7 +12,7 @@ export const recordKey = (kind: BaseRecordKind, row: Identified): string =>
   `${kind}:${identityOf(row)}`;
 
 /**
- * What a shared base says about each person and family (D-114), by
+ * What a shared base says about each person and family (D-115), by
  * `recordKey`. A record changed on one side only is taken from that side;
  * one changed on both sides, or not known to the base, is merged as without
  * a base (D-106).

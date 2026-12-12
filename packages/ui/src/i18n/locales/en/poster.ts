@@ -302,6 +302,23 @@ export default {
     timelineHint:
       "Everyone is on the timeline. This only decides which parent a child stands under and whose stem it carries on.",
   },
+  arrangement: {
+    label: "Arrangement",
+    fill: "Fill the sheet",
+    round: "Round",
+    rows: "Rows",
+    islands: "Islands by colour",
+    time: "Timeline",
+    undated: "no year",
+    hint: {
+      fill: "The stems fill an upright sheet.",
+      round:
+        "The stems lie close around the middle, like a round heap of stones.",
+      rows: "The stems stand in rows, the largest at the top.",
+      islands: "Each colour forms an island with its name above it.",
+      time: "Each stem stands at the year its founder was born, from left to right.",
+    },
+  },
   bridges: {
     label: "Show bridges",
     father:

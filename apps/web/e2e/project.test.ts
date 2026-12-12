@@ -22,6 +22,7 @@ import {
   titleField,
 } from "./harness/query";
 import {
+  askToDelete,
   changeOnComputer,
   choose,
   discardChanges,
@@ -1049,3 +1050,50 @@ e2e(
     await expect(page.getByText("1965")).toHaveCount(0);
   }
 );
+
+// A project file made to be passed on carries the tree as it is when made.
+// Merged back after a person was deleted here, that person is the one who
+// comes in new: the file was read with every identity it holds.
+e2e("a project file to pass on is merged back into its tree", async (app) => {
+  const settings = await openSettings(app);
+  const choice = settings.getByRole("radiogroup", {
+    exact: true,
+    name: t("settings:preview.features.zusammenfuehren.label"),
+  });
+  await byRole(choice, "radio", t("settings:switch.on")).click();
+  let page = await openOverview(app);
+  const exporting = await openExport(page);
+  await byRoleStarting(
+    exporting,
+    "radio",
+    t("transfer:export.urahn.title")
+  ).click();
+  const file = await saveFile(button(exporting, t("transfer:export.action")));
+  expect(path.basename(file)).toBe(DEMO_FILE);
+
+  const name = "Walter Hermann Lindner";
+  page = await openRoute(app, `/person/${app.demo.personId(name)}`, name);
+  await askToDelete(page);
+  await button(
+    question(page, t("persons:header.deleteTitle", { name })),
+    t("common:actions.delete")
+  ).click();
+  await expect(pageTitle(page, name)).toBeHidden();
+
+  const projects = await openProjects(page);
+  await pickFiles(button(projects, t("start:import.action")), file);
+  await button(
+    dialog(page, t("transfer:merge.choice.title", { name: DEMO_FILE })),
+    t("transfer:merge.choice.merge")
+  ).click();
+  await expect(
+    pageTitle(page, t("transfer:merge.title", { name: DEMO_FILE }))
+  ).toBeVisible();
+  await expect(
+    region(page, t("transfer:merge.new", { count: 1 }))
+  ).toContainText(name);
+  await button(page, t("transfer:merge.action")).click();
+
+  await expect(pageTitle(page, t("shell:nav.overview"))).toBeVisible();
+  await expect(personCount(page, DEMO_PERSONS)).toBeVisible();
+});

@@ -31,7 +31,7 @@ export default {
     title: "Exportar",
     urahn: {
       description:
-        "En un archivo de proyecto con todos los datos, los archivos multimedia y el historial de cambios. También para familiares que usan Urahn.",
+        "En un archivo de proyecto con todos los datos y los archivos multimedia, también para familiares que usan Urahn. Las entradas eliminadas y el historial de cambios se quedan aquí.",
       title: "Para Urahn en otro dispositivo",
     },
     withMedia: "Incluir los archivos multimedia",
