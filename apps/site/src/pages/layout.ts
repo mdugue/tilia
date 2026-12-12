@@ -31,6 +31,8 @@ export interface Assets {
 export interface PageContent {
   body: Markup;
   description: string;
+  /** The address of a feed of the page, for feed readers. */
+  feed?: string;
   /** The page has companions of the lexicon that answer in the browser. */
   lexicon?: boolean;
   /** Data for search engines (schema.org), where a page has some. */
@@ -256,6 +258,16 @@ export const layout = (input: PageInput): string => {
             : html`<meta name="robots" content="noindex" />`
         }
         ${input.structured ? jsonLd(input.structured) : null}
+        ${
+          input.feed
+            ? html`<link
+                rel="alternate"
+                type="application/atom+xml"
+                title="${text.news.feed.title}"
+                href="${input.feed}"
+              />`
+            : null
+        }
         <link rel="icon" href="/favicon.ico" sizes="32x32" />
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
