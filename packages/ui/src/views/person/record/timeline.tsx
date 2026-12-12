@@ -1,8 +1,15 @@
-import { addEvent, deleteEvent, partnersOf, yearOf } from "@urahn/core";
+import {
+  addEvent,
+  deleteEvent,
+  partnersOf,
+  unionStartOf,
+  yearOf,
+} from "@urahn/core";
 import type { EventType, FamilyType, LifeEvent } from "@urahn/core";
 import { TriangleAlertIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import { UNION_TYPES } from "../../../components/editors/event-draft";
 import { useGone } from "../../../components/record-field";
 import type { RowState } from "../../../components/record-field";
 import { RecordSection, useEditing } from "../../../components/record-page";
@@ -34,7 +41,7 @@ import type {
   VitalDraft,
   VitalType,
 } from "../edit/draft";
-import { AddEvent, UNION_TYPES } from "../edit/events-section";
+import { AddEvent } from "../edit/events-section";
 import type { UnionChoice } from "../edit/events-section";
 import { buildTimeline } from "../timeline";
 import type { TimelineRow } from "../timeline";
@@ -484,11 +491,10 @@ export const PersonTimeline = ({
   };
   const choices: UnionChoice[] = links.map((link) => ({
     familyId: link.familyId,
-    // A couple that is not married offers no wedding.
+    familyType: snapshot.families.get(link.familyId)?.type ?? "unknown",
+    // A couple that is not married, or whose start is known, offers no wedding.
     married:
-      (snapshot.eventsByFamily.get(link.familyId) ?? []).some(
-        (event) => event.type === "marriage"
-      ) ||
+      unionStartOf(snapshot, link.familyId) !== undefined ||
       !MARRYING.has(snapshot.families.get(link.familyId)?.type ?? "unknown"),
     partnerId: link.partnerId,
   }));

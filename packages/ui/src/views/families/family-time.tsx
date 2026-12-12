@@ -27,12 +27,15 @@ import { eventFieldsOf } from "../person/edit/draft";
 import type { EventFields } from "../person/edit/draft";
 import { UnionEventRow } from "../person/record/event-row";
 import type { FamilyStory, StoryRow } from "./story";
+import { framedIds } from "./union-frame";
 
+const NONE: ReadonlySet<string> = new Set();
+
+/** Start and end have their own places while editing (`UnionFrame`). */
 const QUICK_TYPES: readonly EventType[] = [
-  "marriage",
-  "marriage_banns",
   "engagement",
-  "divorce",
+  "marriage_banns",
+  "separation",
   "custom",
 ];
 
@@ -156,10 +159,13 @@ export const FamilyTime = ({ familyId, story, edits }: FamilyTimeProps) => {
   const labels = useLabels();
   const gone = useGone("events", (row) => row.familyId === familyId);
   const title = t("page.story.title");
-  const isEmpty = story.rows.length === 0 && gone.length === 0;
-  const foreign = story.rows.some((row) => row.kind !== "event");
+  // While editing, start and end stand above in their own places.
+  const framed = editing ? framedIds(story) : NONE;
+  const rows = story.rows.filter((row) => !framed.has(row.event.id));
+  const isEmpty = rows.length === 0 && gone.length === 0;
+  const foreign = rows.some((row) => row.kind !== "event");
   const years = yearsOnce(
-    story.rows.map((row) =>
+    rows.map((row) =>
       editing && row.kind === "event"
         ? yearOf(edits.of(row.event.id, eventFieldsOf(row.event)).date)
         : yearOfEvent(row.event)
@@ -175,7 +181,7 @@ export const FamilyTime = ({ familyId, story, edits }: FamilyTimeProps) => {
         <Timeline>
           {isEmpty ? null : (
             <TimelineList label={title}>
-              {story.rows.map((row, index) =>
+              {rows.map((row, index) =>
                 editing && row.kind === "event" ? (
                   <UnionEventRow
                     edits={edits}

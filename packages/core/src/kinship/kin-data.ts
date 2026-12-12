@@ -20,6 +20,7 @@ import type { DatePoint, DateQualifier, HistoricalDate } from "../dates";
 import type { FamilyType, ParentRelation, Sex } from "../schema";
 import { principalEvent, relationIn } from "../snapshot/selectors";
 import type { LifeEvent, TreeSnapshot } from "../snapshot/types";
+import { unionEndOf, unionStartOf } from "../snapshot/union";
 
 /*
  * Urahn's tree as input for the tree-utile kinship library: persons with
@@ -209,8 +210,6 @@ const collectParentLinks = (
   return [...links.values()];
 };
 
-const ENDING_EVENTS = new Set<LifeEvent["type"]>(["divorce"]);
-
 const collectCouples = (snapshot: TreeSnapshot): CoupleInput<string>[] => {
   const couples: CoupleInput<string>[] = [];
   for (const family of snapshot.families.values()) {
@@ -218,9 +217,8 @@ const collectCouples = (snapshot: TreeSnapshot): CoupleInput<string>[] => {
     if (!(first && second) || first.personId === second.personId) {
       continue;
     }
-    const events = snapshot.eventsByFamily.get(family.id) ?? [];
-    const start = dateOf(events.find((event) => event.type === "marriage"));
-    const ending = events.find((event) => ENDING_EVENTS.has(event.type));
+    const start = dateOf(unionStartOf(snapshot, family.id));
+    const ending = unionEndOf(snapshot, family.id);
     const endDate = dateOf(ending);
     couples.push({
       id: family.id,
@@ -228,7 +226,9 @@ const collectCouples = (snapshot: TreeSnapshot): CoupleInput<string>[] => {
       type: COUPLE_TYPES[family.type],
       ...(start ? { start } : {}),
       ...(ending
-        ? { end: { reason: "divorce", ...(endDate ? { date: endDate } : {}) } }
+        ? {
+            end: { reason: ending.type, ...(endDate ? { date: endDate } : {}) },
+          }
         : {}),
     });
   }

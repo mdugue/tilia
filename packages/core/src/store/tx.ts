@@ -40,7 +40,7 @@ export interface WriteOptions {
   /**
    * Count the write as a step of the change history, which says what a
    * backup lacks (`changeSteps`). Off only for what the project notes for
-   * itself, such as the stand of an export (D-113). Default true.
+   * itself, such as the stand of an export (D-114). Default true.
    */
   step?: boolean;
 }

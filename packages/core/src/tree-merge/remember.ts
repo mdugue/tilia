@@ -10,7 +10,7 @@ import {
 import type { FileStand, MergeBase } from "./base";
 
 /*
- * Keeping stands in a project (D-113). The stands are read from the
+ * Keeping stands in a project (D-114). The stands are read from the
  * database, not from a snapshot, which may be older than the last one
  * written; and they are written without a step in the change history, so
  * a file written or read in leaves nothing to undo or save.

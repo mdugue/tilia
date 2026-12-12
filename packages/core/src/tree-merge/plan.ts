@@ -59,7 +59,7 @@ export interface MergeOptions {
   pairs: readonly PersonPair[];
   /** A source for the file, cited by everything it adds. */
   fileSource: FileSourceInput | null;
-  /** What the base the file and the tree share says (D-113), if there is one. */
+  /** What the base the file and the tree share says (D-114), if there is one. */
   base?: BaseComparison | null;
   /**
    * Persons and families here, by id, that stay as they are although the
@@ -68,7 +68,7 @@ export interface MergeOptions {
   keep?: ReadonlySet<string>;
 }
 
-/** Rows here that merging removes, by id (D-113). */
+/** Rows here that merging removes, by id (D-114). */
 export interface MergeRemovals {
   persons: string[];
   families: string[];

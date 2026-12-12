@@ -1,6 +1,7 @@
 import { WIDE_DATE_YEARS } from "../dates/sort";
 import { birthOf } from "./selectors";
 import type { FamilyChild, LifeEvent, TreeSnapshot } from "./types";
+import { unionStartOf } from "./union";
 
 const EMPTY: readonly never[] = [];
 const DAYS_PER_YEAR = 365.25;
@@ -57,25 +58,9 @@ export const orderByKey = <T>(
   });
 };
 
-const marriageOf = (
-  snapshot: TreeSnapshot,
-  familyId: string
-): LifeEvent | undefined => {
-  let best: LifeEvent | undefined;
-  for (const event of snapshot.eventsByFamily.get(familyId) ?? EMPTY) {
-    if (
-      event.type === "marriage" &&
-      !event.isNegated &&
-      (!best || (event.isPrimary && !best.isPrimary))
-    ) {
-      best = event;
-    }
-  }
-  return best;
-};
-
 /**
- * Where a union stands among a person's unions: its marriage, else the
+ * Where a union stands among a person's unions: its start (the marriage,
+ * else the beginning of the partnership), else the
  * birth of its first child (children are in birth order already).
  */
 const unionKey = (
@@ -83,9 +68,9 @@ const unionKey = (
   childrenByFamily: ReadonlyMap<string, readonly FamilyChild[]>,
   familyId: string
 ): number | null => {
-  const marriage = orderKeyOf(marriageOf(snapshot, familyId));
-  if (marriage !== null) {
-    return marriage;
+  const start = orderKeyOf(unionStartOf(snapshot, familyId));
+  if (start !== null) {
+    return start;
   }
   for (const child of childrenByFamily.get(familyId) ?? EMPTY) {
     const key = birthOrderKey(snapshot, child.childId);
