@@ -92,6 +92,10 @@ export default {
       text: "Importiere sie unter „Medien“ oder ziehe sie dorthin: Urahn erkennt sie am Dateinamen.",
       title: "Die Originaldatei fehlt im Projekt",
     },
+    "newer-version": {
+      text: "Diese Daten wurden mit einer neueren Version von Urahn gespeichert. Aktualisiere Urahn, dann lassen sie sich öffnen. Bis dahin bleiben sie unverändert.",
+      title: "Dafür ist ein neueres Urahn nötig",
+    },
     "not-allowed": {
       text: "Ohne deine Erlaubnis lässt sich das Projekt nicht öffnen. Versuche es noch einmal und erlaube den Zugriff, wenn der Browser fragt.",
       title: "Urahn darf nicht in „{{name}}“ schreiben",
@@ -167,5 +171,7 @@ export default {
   },
   unknown: "Unbekannt",
   unnamed: "Ohne Namen",
+  /** A person without a name. */
+  unnamedPerson: "N. N.",
   yesNo: { no: "Nein", yes: "Ja" },
 } as const;

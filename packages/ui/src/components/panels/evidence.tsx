@@ -61,6 +61,7 @@ import {
   useRowState,
 } from "../record-field";
 import { useEditing } from "../record-page";
+import { linkedMedia, MediaRail, MediaTile } from "./media-gallery";
 import type { Target } from "./target-label";
 
 /*
@@ -212,12 +213,35 @@ const Assessment = ({ row }: { row: CitationRow }) => {
   );
 };
 
+/**
+ * The pictures of a citation, such as the photo of the book page its entry
+ * stands on, large enough to read the entry where the statement stands.
+ */
+const CitationPictures = ({ row }: { row: CitationRow }) => {
+  const snapshot = useSnapshot();
+  const items = linkedMedia(snapshot, {
+    id: row.citation.id,
+    kind: "citation",
+  });
+  return items.length === 0 ? null : (
+    <MediaRail>
+      {items.map((item) => (
+        <MediaTile
+          item={item}
+          key={item.id}
+          place={`citation:${row.link.id}:${item.id}`}
+        />
+      ))}
+    </MediaRail>
+  );
+};
+
 /** A citation for reading: it leads to its source. */
 const CitationLine = ({ row }: { row: CitationRow }) => {
   const { t } = useTranslation("persons");
   const { citation, source } = row;
   return (
-    <li>
+    <li className="flex flex-col gap-1">
       <MorphLink
         className="hover:bg-muted -mx-2 flex flex-col gap-0.5 rounded-lg px-2 py-1.5"
         id={citation.sourceId}
@@ -241,6 +265,7 @@ const CitationLine = ({ row }: { row: CitationRow }) => {
           </span>
         ) : null}
       </MorphLink>
+      <CitationPictures row={row} />
     </li>
   );
 };

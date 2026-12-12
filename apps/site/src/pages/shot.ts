@@ -1,4 +1,4 @@
-import type { Figure, ShotName, SiteLocale } from "../content/types";
+import type { Figure, SiteLocale } from "../content/types";
 import { html } from "../html";
 import type { Markup } from "../html";
 
@@ -30,12 +30,12 @@ const shotSet = (name: string): string =>
   imageSet(`/shots/${name}`, SHOT_SMALL, SHOT_WIDTH);
 
 /** The address of a screenshot, for structured data and shared links. */
-export const shotUrl = (name: ShotName, locale: SiteLocale): string =>
+export const shotUrl = (name: string, locale: SiteLocale): string =>
   `/shots/${name}-${locale}-light.webp`;
 
 /** A screenshot in a window frame; the dark one where the system is dark. */
 export const shot = (
-  name: ShotName,
+  name: string,
   locale: SiteLocale,
   alt: string,
   place: Place,

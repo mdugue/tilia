@@ -31,7 +31,7 @@ export default {
     title: "Exportar",
     urahn: {
       description:
-        "En un archivo de proyecto con todos los datos, los archivos multimedia y el historial de cambios. También para familiares que usan Urahn.",
+        "En un archivo de proyecto con todos los datos y los archivos multimedia, también para familiares que usan Urahn. Las entradas eliminadas y el historial de cambios se quedan aquí.",
       title: "Para Urahn en otro dispositivo",
     },
     withMedia: "Incluir los archivos multimedia",
@@ -87,12 +87,14 @@ export default {
     action: "Combinar",
     added: "Nuevo del archivo: {{items}}",
     apart: "Personas distintas",
+    base: "El archivo procede de una versión de este árbol del {{date}}. Lo que desde entonces solo cambió en un lado se adopta, también lo eliminado.",
     basis: {
       family: "Encontrada a través de la familia",
       identity: "Mismo identificador",
       reference: "Mismo número en la misma lista",
       similar: "Mismo nombre, fechas que coinciden",
     },
+    changedInFile: "Cambiado solo en el archivo",
     choice: {
       description:
         "Puedes convertirlo en un proyecto propio o combinarlo con el árbol abierto. Al combinar, primero ves lo que se añade.",
@@ -103,12 +105,22 @@ export default {
     citeFile: "Añadir el archivo como fuente",
     citeFileHint:
       "Todo lo que añade el archivo queda respaldado con una fuente «{{name}}». Las fuentes del archivo se mantienen como están.",
+    deletedInFile_one: "Eliminada en el archivo ({{count}})",
+    deletedInFile_other: "Eliminadas en el archivo ({{count}})",
+    deletedInFileHint:
+      "Estas personas se eliminaron en el archivo y aquí no han cambiado desde entonces. Al combinar se quitan, salvo que las conserves.",
     done: "«{{name}}» se ha combinado",
+    familiesRemoved_one:
+      "Se quitará {{count}} familia eliminada en el archivo.",
+    familiesRemoved_other:
+      "Se quitarán {{count}} familias eliminadas en el archivo.",
     fileSource: {
       merged: "Combinado el {{date}}.",
       program: "Escrito con {{program}}.",
       written: "El archivo es del {{date}}.",
     },
+    keepHere: "Dejar como está aquí",
+    keepPerson: "Conservar",
     known_one: "{{count}} persona ya está aquí",
     known_other: "{{count}} personas ya están aquí",
     knownNothing: "El archivo no aporta nada nuevo sobre ellas.",
@@ -125,12 +137,17 @@ export default {
       "{{count}} persona solo existe en este árbol. Se queda como está.",
     onlyHere_other:
       "{{count}} personas solo existen en este árbol. Se quedan como están.",
+    removed: "Se quita: {{items}}",
+    removePerson: "Quitar de todos modos",
     same: "Sí es la misma persona",
     sameAs: "está aquí",
     sourcesAdded_one: "Se añade {{count}} fuente del archivo.",
     sourcesAdded_other: "Se añaden {{count}} fuentes del archivo.",
     sourcesKnown_one: "{{count}} fuente del archivo ya está aquí.",
     sourcesKnown_other: "{{count}} fuentes del archivo ya están aquí.",
+    stayDeleted_one: "{{count}} persona eliminada aquí no vuelve.",
+    stayDeleted_other: "{{count}} personas eliminadas aquí no vuelven.",
+    takeChange: "Adoptar el cambio",
     title: "Combinar con {{name}}",
   },
   report: {

@@ -7,7 +7,7 @@ import { storedRecord } from "../../../lib/stored";
 import { currentRoute, navigate, useRoute } from "../../../state/router";
 import type { Route, TreeLook } from "../../../state/router";
 import { STORAGE_KEYS } from "../../../state/storage-keys";
-import { branchKey, personNodeId } from "../model/types";
+import { branchKey, personNodeId, unionNodeId } from "../model/types";
 import type { BranchDirection, GraphModelOptions } from "../model/types";
 
 interface GraphSettings {
@@ -170,6 +170,16 @@ export const withBranch = (
   return opened ? [...rest, key] : rest;
 };
 
+/** Opens or closes one branch; its node keeps its place on screen. */
+const toggleBranch = (key: string, anchorNodeId: string, open: boolean) => {
+  const route = treeRoute();
+  if (!route) {
+    return;
+  }
+  useGraphView.setState({ anchorNodeId });
+  navigate({ ...route, open: withBranch(route.open ?? [], key, open) });
+};
+
 /**
  * Opens (`open`) or closes one person's parents / children branch; the
  * person keeps their place on screen. A step in the history: Back closes
@@ -180,15 +190,16 @@ export const setBranch = (
   personId: string,
   open: boolean
 ): void => {
-  const route = treeRoute();
-  if (!route) {
-    return;
-  }
-  useGraphView.setState({ anchorNodeId: personNodeId(personId) });
-  navigate({
-    ...route,
-    open: withBranch(route.open ?? [], branchKey(direction, personId), open),
-  });
+  toggleBranch(branchKey(direction, personId), personNodeId(personId), open);
+};
+
+/**
+ * Opens or closes the children of a shown union at its own handle, a step
+ * in the history like `setBranch`.
+ */
+export const setUnionBranch = (familyId: string, open: boolean): void => {
+  const id = unionNodeId(familyId);
+  toggleBranch(branchKey("down", id), id, open);
 };
 
 /** Folds every branch opened by hand away again. */

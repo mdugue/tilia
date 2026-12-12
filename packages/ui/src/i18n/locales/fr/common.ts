@@ -93,6 +93,10 @@ export default {
       text: "Importez-le dans «\u00A0Médias\u00A0» ou déposez-le là\u00A0: Urahn le reconnaît à son nom de fichier.",
       title: "Le fichier original est absent du projet",
     },
+    "newer-version": {
+      text: "Ces données ont été enregistrées avec une version plus récente d’Urahn. Mettez Urahn à jour et elles s’ouvriront. D’ici là, rien n’est modifié.",
+      title: "Une version plus récente d’Urahn est nécessaire",
+    },
     "not-allowed": {
       text: "Sans votre autorisation, le projet ne peut pas être ouvert. Réessayez et autorisez l’accès lorsque le navigateur le demande.",
       title: "Urahn n’a pas le droit d’écrire dans «\u00A0{{name}}\u00A0»",
@@ -172,6 +176,8 @@ export default {
   },
   unknown: "Inconnu",
   unnamed: "Sans nom",
+  /** A person without a name. */
+  unnamedPerson: "Sans nom",
   yesNo: {
     no: "Non",
     yes: "Oui",

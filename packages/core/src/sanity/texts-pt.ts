@@ -46,10 +46,14 @@ export const portuguese: SanityTexts = {
     custom: "Evento",
     death: "Falecimento",
     divorce: "Divórcio",
+    annulment: "Anulação",
+    separation: "Separação",
+    partnership: "Início do relacionamento",
     education: "Estudos",
     emigration: "Emigração",
     engagement: "Noivado",
     first_communion: "Primeira comunhão",
+    gender_change: "Alteração do gênero no registro",
     graduation: "Formatura",
     immigration: "Imigração",
     marriage: "Casamento",
@@ -101,7 +105,7 @@ export const portuguese: SanityTexts = {
       title: "Ascendência circular",
     }),
     duplicate_candidate: (a) => ({
-      detail: `${name(a, 0)} (n. ${a.num("birthYear")}) e ${name(a, 1)} (n. ${a.num("otherBirthYear")}) podem ser a mesma pessoa.`,
+      detail: `${name(a, 0)} (n. ${a.text("birthYears")}) e ${name(a, 1)} (n. ${a.text("otherBirthYears")}) podem ser a mesma pessoa.`,
       title: "Possível duplicata",
     }),
     event_after_death: (a) => ({

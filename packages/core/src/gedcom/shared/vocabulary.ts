@@ -54,6 +54,7 @@ const NAME_TYPE_SYNONYMS: readonly (readonly [string, NameType])[] = [
   ["adelsname", "nobility"],
   ["ordensname", "religious"],
   ["variation", "variant"],
+  ["name nach änderung", "changed"],
 ];
 
 const NAME_TYPE_BY_TEXT: ReadonlyMap<string, NameType> = new Map<

@@ -97,11 +97,64 @@ describe("duplicates", () => {
     );
     expect(issue).toMatchObject({
       id: "duplicate_candidate:anna:anna2",
-      params: { birthYear: 1850, otherBirthYear: 1851 },
+      params: { birthYears: "1850", otherBirthYears: "1851" },
       personIds: ["anna", "anna2"],
       severity: "info",
     });
     expect(idsOf(tree, "duplicate_candidate", QUIET)).toEqual([]);
+  });
+
+  test("numbers in the same list tell two persons apart", () => {
+    const BOOK = "Familienbuch";
+    const numbered = (a: string | null, b: string | null, type = BOOK) => {
+      const tree = createTree()
+        .person("a", "M", { given: "Alois", surname: "Huber" })
+        .person("b", "M", { given: "Alois", surname: "Huber" })
+        .event({ date: inYear(1883), personId: "a", type: "birth" })
+        .event({ date: jdn(1884, 9, 23), personId: "b", type: "birth" })
+        .build();
+      for (const [id, value, listType] of [
+        ["a", a, BOOK],
+        ["b", b, type],
+      ] as const) {
+        const person = tree.persons.get(id);
+        if (person && value !== null) {
+          person.extensions = [
+            {
+              children: [{ tag: "TYPE", value: listType }],
+              tag: "REFN",
+              value,
+            },
+          ];
+        }
+      }
+      return idsOf(tree, "duplicate_candidate", DUPLICATES);
+    };
+    expect(numbered("203", "213")).toEqual([]);
+    expect(numbered("203", "203")).toEqual(["duplicate_candidate:a:b"]);
+    expect(numbered("203", null)).toEqual(["duplicate_candidate:a:b"]);
+    expect(numbered("203", "213", "Ahnentafel")).toEqual([
+      "duplicate_candidate:a:b",
+    ]);
+  });
+
+  test("a birth that leaves years open is named by its span", () => {
+    const tree = createTree()
+      .person("a", "M", { given: "Alois", surname: "Huber" })
+      .person("b", "M", { given: "Alois", surname: "Huber" })
+      .event({
+        date: { max: jdn(1885, 12, 31), min: jdn(1883, 1, 1) },
+        personId: "a",
+        type: "birth",
+      })
+      .event({ date: jdn(1884, 9, 23), personId: "b", type: "birth" })
+      .build();
+    const issue = runSanityChecks(tree, DUPLICATES).find(
+      (candidate) => candidate.code === "duplicate_candidate"
+    );
+    expect(issue && formatSanityIssue(issue, tree, "de").detail).toBe(
+      "Alois Huber (geboren 1883/85) und Alois Huber (geboren 1884) könnten dieselbe Person sein."
+    );
   });
 
   test("near misses", () => {
@@ -117,6 +170,19 @@ describe("duplicates", () => {
     expect(nearMiss({ given: "Anna", surname: "Schulz" }, "F", 1850)).toEqual(
       []
     );
+  });
+
+  test("a recorded change of the gender entry lets the sexes differ", () => {
+    const tree = createTree()
+      .person("a", "F", { given: "Anna", surname: "Meier" })
+      .person("b", "M", { given: "Anna", surname: "Meier" })
+      .event({ date: jdn(1850, 3, 1), personId: "a", type: "birth" })
+      .event({ date: jdn(1850, 3, 1), personId: "b", type: "birth" })
+      .event({ date: jdn(1880, 1, 1), personId: "b", type: "gender_change" })
+      .build();
+    expect(idsOf(tree, "duplicate_candidate", DUPLICATES)).toEqual([
+      "duplicate_candidate:a:b",
+    ]);
   });
 });
 

@@ -1,7 +1,7 @@
 import type { TreeSnapshot } from "@urahn/core";
 
-import { EMPTY, openedByHand } from "./types";
-import type { BranchDirection, GraphModelOptions } from "./types";
+import { EMPTY, openedByHand, unionNodeId } from "./types";
+import type { GraphModelOptions } from "./types";
 
 export interface Visit {
   rank: number;
@@ -46,25 +46,43 @@ const visit = (
   }
 };
 
-const addUnion = (ctx: Context, familyId: string, rank: number): void => {
+const visitChildren = (
+  ctx: Context,
+  familyId: string,
+  rank: number,
+  down = 0
+): void => {
+  for (const child of ctx.snapshot.childrenByFamily.get(familyId) ?? EMPTY) {
+    visit(ctx, child.childId, rank + 1, 0, down);
+  }
+};
+
+/**
+ * Every union joins the tree here, so children opened at the union's own
+ * handle come with it, however the union came to be shown.
+ */
+const showUnion = (ctx: Context, familyId: string, rank: number): void => {
+  if (ctx.families.has(familyId)) {
+    return;
+  }
   ctx.families.add(familyId);
+  if (openedByHand(ctx.options, "down", unionNodeId(familyId))) {
+    visitChildren(ctx, familyId, rank);
+  }
+};
+
+const addUnion = (ctx: Context, familyId: string, rank: number): void => {
+  showUnion(ctx, familyId, rank);
   for (const partner of ctx.snapshot.partnersByFamily.get(familyId) ?? EMPTY) {
     visit(ctx, partner.personId, rank);
   }
 };
 
-const isOpen = (
-  ctx: Context,
-  direction: BranchDirection,
-  personId: string,
-  budget: number
-): boolean => budget > 0 || openedByHand(ctx.options, direction, personId);
-
 const openParents = (ctx: Context, personId: string, self: Visit): void => {
   const budget = Math.max(self.up - 1, 0);
   for (const { familyId } of ctx.snapshot.familiesByChild.get(personId) ??
     EMPTY) {
-    ctx.families.add(familyId);
+    showUnion(ctx, familyId, self.rank - 1);
     for (const partner of ctx.snapshot.partnersByFamily.get(familyId) ??
       EMPTY) {
       visit(ctx, partner.personId, self.rank - 1, budget);
@@ -85,9 +103,7 @@ const openChildren = (ctx: Context, personId: string, self: Visit): void => {
   for (const familyId of ctx.snapshot.familiesByPartner.get(personId) ??
     EMPTY) {
     addUnion(ctx, familyId, self.rank);
-    for (const child of ctx.snapshot.childrenByFamily.get(familyId) ?? EMPTY) {
-      visit(ctx, child.childId, self.rank + 1, 0, budget);
-    }
+    visitChildren(ctx, familyId, self.rank, budget);
   }
 };
 
@@ -103,10 +119,11 @@ const processPerson = (ctx: Context, personId: string): void => {
   if (!self) {
     return;
   }
-  if (isOpen(ctx, "up", personId, self.up)) {
+  if (self.up > 0 || openedByHand(ctx.options, "up", personId)) {
     openParents(ctx, personId, self);
   }
-  if (isOpen(ctx, "down", personId, self.down)) {
+  // Children opened by hand wait for `openHandBranches`.
+  if (self.down > 0) {
     openChildren(ctx, personId, self);
   }
   if (ctx.options.includePartners || personId === ctx.options.focusId) {
@@ -145,6 +162,28 @@ const addInducedUnions = (ctx: Context): boolean => {
   return changed;
 };
 
+/**
+ * A person's children opened by hand: those of every union that shows none
+ * of its children yet. A union with a shown child (the parents of someone
+ * in the tree) opens its other children at its own handle.
+ */
+const openHandBranches = (ctx: Context): boolean => {
+  const before = ctx.visits.size + ctx.families.size;
+  for (const [personId, self] of ctx.visits) {
+    if (self.down > 0 || !openedByHand(ctx.options, "down", personId)) {
+      continue;
+    }
+    for (const familyId of ctx.snapshot.familiesByPartner.get(personId) ??
+      EMPTY) {
+      if (!hasShownChild(ctx, familyId)) {
+        addUnion(ctx, familyId, self.rank);
+        visitChildren(ctx, familyId, self.rank);
+      }
+    }
+  }
+  return ctx.visits.size + ctx.families.size > before;
+};
+
 /** Chooses the persons and unions around the focus person. */
 export const selectNeighbourhood = (
   snapshot: TreeSnapshot,
@@ -158,8 +197,11 @@ export const selectNeighbourhood = (
     visits: new Map(),
   };
   visit(ctx, options.focusId, 0, options.up, options.down);
-  do {
+  let changed = true;
+  while (changed) {
     drain(ctx);
-  } while (addInducedUnions(ctx));
+    const induced = addInducedUnions(ctx);
+    changed = openHandBranches(ctx) || induced;
+  }
   return { families: ctx.families, visits: ctx.visits };
 };

@@ -33,7 +33,10 @@ test(
     const store = await openTreeStore(createBunSqliteTestAdapter());
     const { homePersonId } = await createLargeDemoTree(store, {});
     const snapshot = await loadSnapshot(store.db);
-    const layout = layoutSun(snapshot, homePersonId, WORDS, "century");
+    const layout = layoutSun(snapshot, homePersonId, WORDS, {
+      colouring: "born",
+      period: "100",
+    });
     const centuries = layout.legend.map((item) =>
       Number(item.label.replace("Century ", ""))
     );
@@ -49,7 +52,9 @@ test(
     const store = await openTreeStore(createBunSqliteTestAdapter());
     const { homePersonId } = await createLargeDemoTree(store, {});
     const snapshot = await loadSnapshot(store.db);
-    const layout = layoutSun(snapshot, homePersonId, WORDS, "stem");
+    const layout = layoutSun(snapshot, homePersonId, WORDS, {
+      colouring: "stem",
+    });
     expect(layout.legend.length).toBeGreaterThan(1);
     expect(layout.legend.every((item) => item.label.startsWith("Stem "))).toBe(
       true
@@ -89,13 +94,18 @@ test(
         [daughter.id, { ...daughter, lineage: "Testlinie" }],
       ]),
     };
-    const layout = layoutSun(lined, homePersonId, WORDS, "lineage");
+    const layout = layoutSun(lined, homePersonId, WORDS, {
+      colouring: "lineage",
+    });
     const line = layout.legend.find((item) => item.label === "Testlinie");
     const fansWithLine = layout.fans.filter((fan) =>
       fan.segments.some((segment) => segment.hue === line?.group)
     );
     expect(fansWithLine.length).toBeGreaterThan(1);
-    const byMother = layoutSun(lined, homePersonId, WORDS, "lineage", "mother");
+    const byMother = layoutSun(lined, homePersonId, WORDS, {
+      colouring: "lineage",
+      descent: "mother",
+    });
     expect(byMother.shown).toBe(layout.shown);
   },
   { timeout: 120_000 }

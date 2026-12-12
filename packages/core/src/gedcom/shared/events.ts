@@ -58,11 +58,13 @@ const FAMILY_TAGS: ReadonlyMap<string, EventType> = new Map<string, EventType>([
   ["DIV", "divorce"],
   ["CENS", "census"],
   ["RESI", "residence"],
-  ["ANUL", "custom"],
+  ["ANUL", "annulment"],
   ["MARC", "custom"],
   ["MARL", "custom"],
   ["MARS", "custom"],
   ["DIVF", "custom"],
+  // Legacy's separation; other programs write `EVEN` with TYPE.
+  ["_SEPR", "separation"],
   ["EVEN", "custom"],
   ["FACT", "custom"],
   ["_ATTR", "custom"],
@@ -108,6 +110,7 @@ const OCCURRENCE_TAGS: ReadonlySet<string> = new Set([
 
 const DEFAULT_INDIVIDUAL_TAG: Readonly<Record<EventType, string>> = {
   adoption: "ADOP",
+  annulment: "EVEN",
   baptism: "CHR",
   bar_mitzvah: "BARM",
   bat_mitzvah: "BASM",
@@ -125,6 +128,7 @@ const DEFAULT_INDIVIDUAL_TAG: Readonly<Record<EventType, string>> = {
   emigration: "EMIG",
   engagement: "EVEN",
   first_communion: "FCOM",
+  gender_change: "EVEN",
   graduation: "GRAD",
   immigration: "IMMI",
   marriage: "EVEN",
@@ -135,15 +139,18 @@ const DEFAULT_INDIVIDUAL_TAG: Readonly<Record<EventType, string>> = {
   naturalization: "NATU",
   occupation: "OCCU",
   ordination: "ORDN",
+  partnership: "EVEN",
   probate: "PROB",
   religion: "RELI",
   residence: "RESI",
   retirement: "RETI",
+  separation: "EVEN",
   title: "TITL",
   will: "WILL",
 };
 
 const DEFAULT_FAMILY_TAG: Readonly<Partial<Record<EventType, string>>> = {
+  annulment: "ANUL",
   census: "CENS",
   divorce: "DIV",
   engagement: "ENGA",
@@ -155,6 +162,7 @@ const DEFAULT_FAMILY_TAG: Readonly<Partial<Record<EventType, string>>> = {
 /** TYPE labels of `EVEN`/`FACT`; the first one is written on export. */
 const TYPE_LABELS: Readonly<Record<BuiltInType, readonly string[]>> = {
   adoption: ["Adoption"],
+  annulment: ["Annulment", "Annullierung", "Nichtigerklärung"],
   baptism: ["Baptism", "Taufe", "Christening"],
   bar_mitzvah: ["Bar Mitzvah", "Bar Mizwa"],
   bat_mitzvah: ["Bat Mitzvah", "Bas Mitzvah", "Bat Mizwa"],
@@ -171,6 +179,12 @@ const TYPE_LABELS: Readonly<Record<BuiltInType, readonly string[]>> = {
   emigration: ["Emigration", "Auswanderung"],
   engagement: ["Engagement", "Verlobung"],
   first_communion: ["First Communion", "Erstkommunion", "Kommunion"],
+  gender_change: [
+    "Gender Change",
+    "Change of Gender",
+    "Änderung des Geschlechtseintrags",
+    "Geschlechtsänderung",
+  ],
   graduation: ["Graduation", "Abschluss", "Schulabschluss"],
   immigration: ["Immigration", "Einwanderung"],
   marriage: ["Marriage", "Heirat", "Eheschließung", "Hochzeit"],
@@ -187,10 +201,12 @@ const TYPE_LABELS: Readonly<Record<BuiltInType, readonly string[]>> = {
   naturalization: ["Naturalization", "Einbürgerung"],
   occupation: ["Occupation", "Beruf"],
   ordination: ["Ordination", "Weihe", "Priesterweihe"],
+  partnership: ["Partnership", "Beginn der Partnerschaft"],
   probate: ["Probate", "Testamentseröffnung"],
   religion: ["Religion", "Konfession"],
   residence: ["Residence", "Wohnort"],
   retirement: ["Retirement", "Ruhestand", "Pensionierung"],
+  separation: ["Separation", "Trennung"],
   title: ["Title", "Titel"],
   will: ["Will", "Testament"],
 };

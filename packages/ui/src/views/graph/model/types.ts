@@ -61,6 +61,8 @@ export interface GraphPerson {
   /** How many parents / children showing the branch would bring in. */
   hiddenParents: number;
   hiddenChildren: number;
+  /** Partners of unions not shown, which open with the children. */
+  hiddenPartners: number;
   /**
    * The parents' / children's branch was opened by hand. Part of the model,
    * so a handle shows what the drawn tree was built with, not what the
@@ -82,6 +84,10 @@ export interface GraphUnion {
   partnerIds: string[];
   /** Person node ids of the shown children, family order. */
   childIds: string[];
+  /** Children not shown: the union's own handle opens them. */
+  hiddenChildren: number;
+  /** The children were opened at the union's handle. */
+  childrenOpened: boolean;
   /** Not recorded: the union a new partner of the focus person would found. */
   pending?: boolean;
 }

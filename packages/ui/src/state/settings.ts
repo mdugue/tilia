@@ -75,3 +75,16 @@ export const canvasScrollPreference = createPreference({
   storage: createLocalStorage(STORAGE_KEYS.canvasScroll),
   values: ["auto", "zoom", "pan"],
 });
+
+/**
+ * Names written in another script ("孔德庸"): shown as entered, or in their
+ * Latin form ("Kǒng Déyōng") wherever a name stands for a person. A setting
+ * of this device, not of the tree; the person's page shows both.
+ */
+export const nameScriptPreference = createPreference({
+  attribute: "data-name-script",
+  defaultValue: "as-entered",
+  global: true,
+  storage: createLocalStorage(STORAGE_KEYS.nameScript),
+  values: ["as-entered", "latin"],
+});

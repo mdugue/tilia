@@ -441,7 +441,7 @@ describe("import: Family Tree Maker 5.5.1", () => {
       tree.familyEvents("@F2@").map((event) => [event.type, event.gedcomTag])
     ).toEqual([
       ["marriage", "MARR"],
-      ["custom", "_SEPR"],
+      ["separation", "_SEPR"],
       ["divorce", "DIV"],
     ]);
   });
@@ -533,8 +533,8 @@ describe("import: GEDCOM 7.0", () => {
       CROP: 1,
       EXID: 1,
       MIME: 1,
-      TRAN: 1,
     });
+    expect(report.preservedTags).not.toHaveProperty("TRAN");
   });
 
   test("structured names, name types and translations", () => {
@@ -548,11 +548,17 @@ describe("import: GEDCOM 7.0", () => {
       surnamePrefix: "von",
       type: "birth",
     });
-    expect(birth?.extensions).toEqual([
+    expect(birth?.extensions).toBeNull();
+    expect(birth?.forms).toEqual([
       {
-        children: [{ tag: "LANG", value: "en" }],
-        tag: "TRAN",
-        value: "Frederick William /of Brandt/",
+        given: "Frederick William",
+        language: "en",
+        nickname: null,
+        prefix: null,
+        suffix: null,
+        surname: "of Brandt",
+        surnameFirst: false,
+        surnamePrefix: null,
       },
     ]);
     expect(immigrant).toMatchObject({ given: "Frédéric", type: "immigrant" });

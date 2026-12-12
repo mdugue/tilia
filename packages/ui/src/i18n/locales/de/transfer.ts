@@ -31,7 +31,7 @@ export default {
     title: "Exportieren",
     urahn: {
       description:
-        "Als Projektdatei mit allen Daten, Medien und dem Änderungsverlauf. Auch für Verwandte, die Urahn nutzen.",
+        "Als Projektdatei mit allen Daten und Medien, auch für Verwandte, die Urahn nutzen. Gelöschte Einträge und der Änderungsverlauf bleiben hier.",
       title: "Für Urahn auf einem anderen Gerät",
     },
     withMedia: "Mediendateien mitgeben",
@@ -86,12 +86,14 @@ export default {
     action: "Zusammenführen",
     added: "Neu aus der Datei: {{items}}",
     apart: "Verschiedene Personen",
+    base: "Die Datei ist aus einem Stand dieses Baums vom {{date}} entstanden. Was seitdem nur auf einer Seite geändert wurde, wird übernommen, auch Gelöschtes.",
     basis: {
       family: "Gefunden über die Familie",
       identity: "Dieselbe Kennung",
       reference: "Dieselbe Nummer in derselben Liste",
       similar: "Gleicher Name, passende Daten",
     },
+    changedInFile: "Nur in der Datei geändert",
     choice: {
       description:
         "Du kannst daraus ein eigenes Projekt machen oder sie mit dem offenen Stammbaum zusammenführen. Beim Zusammenführen siehst du zuerst, was dazukommt.",
@@ -102,12 +104,22 @@ export default {
     citeFile: "Datei als Quelle anlegen",
     citeFileHint:
       "Alles, was aus der Datei dazukommt, wird mit einer Quelle „{{name}}“ belegt. Die Quellen in der Datei bleiben, wie sie sind.",
+    deletedInFile_one: "In der Datei gelöscht ({{count}})",
+    deletedInFile_other: "In der Datei gelöscht ({{count}})",
+    deletedInFileHint:
+      "Diese Personen wurden in der Datei gelöscht und sind hier seitdem unverändert. Beim Zusammenführen werden sie entfernt, außer du behältst sie.",
     done: "„{{name}}“ ist zusammengeführt",
+    familiesRemoved_one:
+      "{{count}} Familie, die in der Datei gelöscht wurde, wird entfernt.",
+    familiesRemoved_other:
+      "{{count}} Familien, die in der Datei gelöscht wurden, werden entfernt.",
     fileSource: {
       program: "Geschrieben mit {{program}}.",
       merged: "Zusammengeführt am {{date}}.",
       written: "Die Datei ist vom {{date}}.",
     },
+    keepHere: "Wie hier lassen",
+    keepPerson: "Behalten",
     known_one: "{{count}} Person ist hier schon",
     known_other: "{{count}} Personen sind hier schon",
     knownNothing: "Die Datei bringt zu ihnen nichts Neues.",
@@ -124,12 +136,19 @@ export default {
       "{{count}} Person gibt es nur in diesem Baum. Sie bleibt, wie sie ist.",
     onlyHere_other:
       "{{count}} Personen gibt es nur in diesem Baum. Sie bleiben, wie sie sind.",
+    removed: "Entfällt: {{items}}",
+    removePerson: "Doch entfernen",
     same: "Doch dieselbe Person",
     sameAs: "ist hier",
     sourcesAdded_one: "{{count}} Quelle aus der Datei kommt dazu.",
     sourcesAdded_other: "{{count}} Quellen aus der Datei kommen dazu.",
     sourcesKnown_one: "{{count}} Quelle aus der Datei gibt es hier schon.",
     sourcesKnown_other: "{{count}} Quellen aus der Datei gibt es hier schon.",
+    stayDeleted_one:
+      "{{count}} Person, die hier gelöscht wurde, kommt nicht wieder.",
+    stayDeleted_other:
+      "{{count}} Personen, die hier gelöscht wurden, kommen nicht wieder.",
+    takeChange: "Änderung übernehmen",
     title: "Zusammenführen mit {{name}}",
   },
   report: {

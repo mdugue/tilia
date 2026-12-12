@@ -31,7 +31,7 @@ export default {
     title: "Exporter",
     urahn: {
       description:
-        "Dans un fichier de projet avec toutes les données, les médias et l’historique des modifications. Convient aussi aux proches qui utilisent Urahn.",
+        "Dans un fichier de projet avec toutes les données et les médias, aussi pour les proches qui utilisent Urahn. Les entrées supprimées et l’historique des modifications restent ici.",
       title: "Pour Urahn sur un autre appareil",
     },
     withMedia: "Joindre les fichiers de médias",
@@ -87,12 +87,14 @@ export default {
     action: "Fusionner",
     added: "Nouveau dans le fichier : {{items}}",
     apart: "Personnes différentes",
+    base: "Le fichier provient d’une version de cet arbre du {{date}}. Ce qui n’a changé que d’un côté depuis est repris, suppressions comprises.",
     basis: {
       family: "Trouvée par la famille",
       identity: "Même identifiant",
       reference: "Même numéro dans la même liste",
       similar: "Même nom, dates concordantes",
     },
+    changedInFile: "Modifiée seulement dans le fichier",
     choice: {
       description:
         "Vous pouvez en faire un projet à part ou le fusionner avec l’arbre ouvert. Avant de fusionner, vous voyez ce qui s’ajoute.",
@@ -103,12 +105,22 @@ export default {
     citeFile: "Ajouter le fichier comme source",
     citeFileHint:
       "Tout ce que le fichier ajoute est attesté par une source « {{name}} ». Les sources du fichier restent telles quelles.",
+    deletedInFile_one: "Supprimée dans le fichier ({{count}})",
+    deletedInFile_other: "Supprimées dans le fichier ({{count}})",
+    deletedInFileHint:
+      "Ces personnes ont été supprimées dans le fichier et n’ont pas changé ici depuis. La fusion les retire, sauf si vous les gardez.",
     done: "« {{name}} » a été fusionné",
+    familiesRemoved_one:
+      "{{count}} famille supprimée dans le fichier sera retirée.",
+    familiesRemoved_other:
+      "{{count}} familles supprimées dans le fichier seront retirées.",
     fileSource: {
       merged: "Fusionné le {{date}}.",
       program: "Écrit avec {{program}}.",
       written: "Le fichier date du {{date}}.",
     },
+    keepHere: "Laisser comme ici",
+    keepPerson: "Garder",
     known_one: "{{count}} personne est déjà ici",
     known_other: "{{count}} personnes sont déjà ici",
     knownNothing: "Le fichier n’apporte rien de nouveau à leur sujet.",
@@ -126,12 +138,17 @@ export default {
       "{{count}} personne n’existe que dans cet arbre. Elle reste telle quelle.",
     onlyHere_other:
       "{{count}} personnes n’existent que dans cet arbre. Elles restent telles quelles.",
+    removed: "Retiré : {{items}}",
+    removePerson: "Retirer quand même",
     same: "C’est bien la même personne",
     sameAs: "est ici",
     sourcesAdded_one: "{{count}} source du fichier s’ajoute.",
     sourcesAdded_other: "{{count}} sources du fichier s’ajoutent.",
     sourcesKnown_one: "{{count}} source du fichier existe déjà ici.",
     sourcesKnown_other: "{{count}} sources du fichier existent déjà ici.",
+    stayDeleted_one: "{{count}} personne supprimée ici ne revient pas.",
+    stayDeleted_other: "{{count}} personnes supprimées ici ne reviennent pas.",
+    takeChange: "Reprendre la modification",
     title: "Fusionner avec {{name}}",
   },
   report: {

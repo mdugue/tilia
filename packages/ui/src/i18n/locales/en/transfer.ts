@@ -31,7 +31,7 @@ export default {
     title: "Export",
     urahn: {
       description:
-        "As a project file with all data, media and the change history. Also for relatives who use Urahn.",
+        "As a project file with all data and media, also for relatives who use Urahn. Deleted entries and the change history stay here.",
       title: "For Urahn on another device",
     },
     withMedia: "Include media files",
@@ -86,12 +86,14 @@ export default {
     action: "Merge",
     added: "New from the file: {{items}}",
     apart: "Different people",
+    base: "The file grew from a version of this tree dated {{date}}. Whatever changed on one side only since then is taken over, deletions included.",
     basis: {
       family: "Found through the family",
       identity: "Same identifier",
       reference: "Same number in the same list",
       similar: "Same name, matching dates",
     },
+    changedInFile: "Changed only in the file",
     choice: {
       description:
         "You can make it a project of its own or merge it into the open tree. When merging, you first see what will be added.",
@@ -102,12 +104,22 @@ export default {
     citeFile: "Add the file as a source",
     citeFileHint:
       "Everything the file adds is cited with a source “{{name}}”. The sources in the file stay as they are.",
+    deletedInFile_one: "Deleted in the file ({{count}})",
+    deletedInFile_other: "Deleted in the file ({{count}})",
+    deletedInFileHint:
+      "These people were deleted in the file and haven’t changed here since. Merging removes them unless you keep them.",
     done: "“{{name}}” has been merged",
+    familiesRemoved_one:
+      "{{count}} family deleted in the file will be removed.",
+    familiesRemoved_other:
+      "{{count}} families deleted in the file will be removed.",
     fileSource: {
       merged: "Merged on {{date}}.",
       program: "Written with {{program}}.",
       written: "The file is dated {{date}}.",
     },
+    keepHere: "Leave it as it is here",
+    keepPerson: "Keep",
     known_one: "{{count}} person is already here",
     known_other: "{{count}} people are already here",
     knownNothing: "The file adds nothing new about them.",
@@ -124,12 +136,17 @@ export default {
       "{{count}} person exists only in this tree. They stay as they are.",
     onlyHere_other:
       "{{count}} people exist only in this tree. They stay as they are.",
+    removed: "Dropped: {{items}}",
+    removePerson: "Remove after all",
     same: "The same person after all",
     sameAs: "is here",
     sourcesAdded_one: "{{count}} source from the file will be added.",
     sourcesAdded_other: "{{count}} sources from the file will be added.",
     sourcesKnown_one: "{{count}} source from the file is already here.",
     sourcesKnown_other: "{{count}} sources from the file are already here.",
+    stayDeleted_one: "{{count}} person deleted here won’t come back.",
+    stayDeleted_other: "{{count}} people deleted here won’t come back.",
+    takeChange: "Take the change",
     title: "Merge with {{name}}",
   },
   report: {

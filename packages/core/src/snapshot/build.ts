@@ -1,4 +1,4 @@
-import { isNull } from "drizzle-orm";
+import { isNull, ne } from "drizzle-orm";
 
 import type { UrahnDb } from "../db/client";
 import {
@@ -21,6 +21,9 @@ import {
   sources,
   treeMeta,
 } from "../schema";
+import { MERGE_BASES_META_KEY } from "../tree-merge/base";
+import type { NameScript } from "./name-order";
+import { inLifeOrder } from "./order";
 import { targetKey } from "./types";
 import type { PersonName, TreeRows, TreeSnapshot } from "./types";
 
@@ -66,7 +69,10 @@ const byEventDate = (
     (b.dateSortMin ?? Number.MAX_SAFE_INTEGER) || a.sortOrder - b.sortOrder;
 
 /** Builds the indexed snapshot from plain rows. Dangling rows are dropped. */
-export const buildSnapshot = (rows: TreeRows): TreeSnapshot => {
+export const buildSnapshot = (
+  rows: TreeRows,
+  nameScript: NameScript = "as-entered"
+): TreeSnapshot => {
   const personMap = byId(rows.persons);
   const familyMap = byId(rows.families);
   const eventMap = byId(rows.events);
@@ -101,7 +107,7 @@ export const buildSnapshot = (rows: TreeRows): TreeSnapshot => {
     familiesByPartner.set(partner.personId, list);
   }
 
-  return {
+  return inLifeOrder({
     associationsByAssociate: groupBy(associations, (row) => row.associateId),
     associationsByPerson: groupBy(associations, (row) => row.personId),
     childrenByFamily: groupBy(children, (row) => row.familyId),
@@ -126,6 +132,7 @@ export const buildSnapshot = (rows: TreeRows): TreeSnapshot => {
       targetKey(row.targetKind, row.targetId)
     ),
     meta: new Map(rows.meta.map((row) => [row.key, row.value])),
+    nameScript,
     names: byId(names),
     namesByPerson: groupBy(names.toSorted(byName), (row) => row.personId),
     notes: byId(rows.notes),
@@ -145,7 +152,7 @@ export const buildSnapshot = (rows: TreeRows): TreeSnapshot => {
     repositories: byId(rows.repositories),
     sources: byId(rows.sources),
     sourcesByRepository: groupBy(rows.sources, (row) => row.repositoryId),
-  };
+  });
 };
 
 /** Reads all live rows. One query per table, issued concurrently. */
@@ -170,7 +177,12 @@ export const loadRows = async (db: UrahnDb): Promise<TreeRows> => {
     media,
     mediaLinkRows,
   ] = await Promise.all([
-    db.select({ key: treeMeta.key, value: treeMeta.value }).from(treeMeta),
+    // The stands a project keeps are large and read only where they are
+    // used (tree-merge/remember.ts), never carried in a snapshot.
+    db
+      .select({ key: treeMeta.key, value: treeMeta.value })
+      .from(treeMeta)
+      .where(ne(treeMeta.key, MERGE_BASES_META_KEY)),
     db.select().from(persons).where(isNull(persons.deletedAt)),
     db.select().from(personNames).where(isNull(personNames.deletedAt)),
     db.select().from(families).where(isNull(families.deletedAt)),
@@ -219,3 +231,10 @@ export const loadRows = async (db: UrahnDb): Promise<TreeRows> => {
 
 export const loadSnapshot = async (db: UrahnDb): Promise<TreeSnapshot> =>
   buildSnapshot(await loadRows(db));
+
+/** The same tree with names shown in another script; nothing is rebuilt. */
+export const withNameScript = (
+  snapshot: TreeSnapshot,
+  nameScript: NameScript
+): TreeSnapshot =>
+  snapshot.nameScript === nameScript ? snapshot : { ...snapshot, nameScript };

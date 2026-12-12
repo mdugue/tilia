@@ -1,12 +1,14 @@
 import { isBiological, parentsOf } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 
+import type { Arrangement } from "./arrange";
 import type { LegendEntry } from "./colours";
 import { layoutFanPoster } from "./fan";
 import type { FanPoster, FanWords } from "./fan";
 import { GUESSED_LETTER, narrowestSplit } from "./metrics";
 import type { Measure } from "./metrics";
 import { NAME_SIZE } from "./paper";
+import type { PosterPeriod } from "./periods";
 import { birthKey } from "./rings";
 import type { Descent } from "./rings";
 import { layoutSun } from "./sun";
@@ -57,13 +59,24 @@ export interface PosterWords extends SunWords, FanWords, TimelineWords {
 export const choosesColouring = (kind: PosterKind, part: PosterPart) =>
   kind === "stems" || (kind === "timeline" && part === "everyone");
 
+/** Whether the colours follow each other in time: by time of birth, where chosen. */
+export const coloursInTime = (
+  kind: PosterKind,
+  part: PosterPart,
+  colouring: SunColouring
+) => choosesColouring(kind, part) && colouring === "born";
+
 export interface PosterOptions {
   kind: PosterKind;
   part: PosterPart;
   rootId: string;
   generations: number;
   colouring: SunColouring;
+  /** The periods of birth when the colours go by it. */
+  period: PosterPeriod;
   descent: Descent;
+  /** How the stems are laid on the sheet. */
+  arrangement: Arrangement;
   /** Whether the poster names what its colours stand for. */
   legend: boolean;
   /** A fan's children under both parents (`layoutFanPoster`). */
@@ -860,8 +873,7 @@ const sunPoster = (
     snapshot,
     options.rootId,
     options.words,
-    options.colouring,
-    options.descent,
+    options,
     onProgress
   );
   return {

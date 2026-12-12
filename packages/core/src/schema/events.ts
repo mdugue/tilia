@@ -77,7 +77,10 @@ export const EVENT_TYPES = [
   "marriage_banns",
   "engagement",
   "marriage",
+  "partnership",
   "divorce",
+  "annulment",
+  "separation",
   "death",
   "burial",
   "cremation",
@@ -97,6 +100,7 @@ export const EVENT_TYPES = [
   "adoption",
   "title",
   "nationality",
+  "gender_change",
   "custom",
 ] as const;
 export type EventType = (typeof EVENT_TYPES)[number];

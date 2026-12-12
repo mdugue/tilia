@@ -3,6 +3,7 @@ import { MAX_YEAR_DISTANCE, sexesConflict } from "../sanity/duplicates";
 import type { Sex } from "../schema";
 import {
   birthOf,
+  comparableSex,
   childrenOf,
   deathOf,
   parentsOf,
@@ -63,7 +64,7 @@ const sketchOf = (snapshot: TreeSnapshot, personId: string): Sketch => {
     death: yearsOf(deathOf(snapshot, personId)),
     full,
     given,
-    sex: snapshot.persons.get(personId)?.sex ?? "U",
+    sex: comparableSex(snapshot, personId),
   };
 };
 

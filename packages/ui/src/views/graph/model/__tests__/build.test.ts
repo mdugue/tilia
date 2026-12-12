@@ -245,7 +245,166 @@ describe("buildGraphModel on the demo tree", () => {
   });
 });
 
+const father = (model: GraphModel) =>
+  model.persons.find((person) => person.personId === "father");
+
 describe("buildGraphModel on special shapes", () => {
+  test("counts a partner without children for the children's handle", () => {
+    const snapshot = syntheticSnapshot(
+      ["father", "mother", "second", "focus"],
+      [
+        { children: ["focus"], id: "p", partners: ["father", "mother"] },
+        { children: [], id: "s", partners: ["father", "second"] },
+      ]
+    );
+    const options = { down: 1, focusId: "focus", up: 1 };
+    expect(father(buildGraphModel(snapshot, options))).toMatchObject({
+      hiddenChildren: 0,
+      hiddenPartners: 1,
+    });
+    const opened = buildGraphModel(snapshot, {
+      ...options,
+      expanded: new Set(["down:father"]),
+    });
+    expect(father(opened)?.hiddenPartners).toBe(0);
+    expect(opened.persons.some((person) => person.personId === "second")).toBe(
+      true
+    );
+  });
+
+  test("a shown union holds the one handle for its hidden children", () => {
+    const snapshot = syntheticSnapshot(
+      ["father", "mother", "focus", "uncle", "aunt", "c1", "c2"],
+      [
+        {
+          children: ["uncle", "focus"],
+          id: "p",
+          partners: ["father", "mother"],
+        },
+        { children: ["c1", "c2"], id: "u", partners: ["uncle", "aunt"] },
+      ]
+    );
+    const options = {
+      down: 1,
+      focusId: "focus",
+      includePartners: true,
+      includeSiblings: true,
+      up: 1,
+    };
+    const closed = buildGraphModel(snapshot, options);
+    const uncle = closed.persons.find((person) => person.personId === "uncle");
+    expect(uncle?.hiddenChildren).toBe(0);
+    expect(closed.unions.find((union) => union.familyId === "u")).toMatchObject(
+      { childrenOpened: false, hiddenChildren: 2 }
+    );
+    const opened = buildGraphModel(snapshot, {
+      ...options,
+      expanded: new Set([branchKey("down", unionNodeId("u"))]),
+    });
+    expect(opened.unions.find((union) => union.familyId === "u")).toMatchObject(
+      {
+        childIds: [personNodeId("c1"), personNodeId("c2")],
+        childrenOpened: true,
+        hiddenChildren: 0,
+      }
+    );
+  });
+
+  test("the parents' union opens the brothers and sisters at its handle", () => {
+    const snapshot = syntheticSnapshot(
+      ["father", "mother", "focus", "b1", "b2"],
+      [
+        {
+          children: ["b1", "focus", "b2"],
+          id: "p",
+          partners: ["father", "mother"],
+        },
+      ]
+    );
+    const options = { down: 0, focusId: "focus", up: 1 };
+    const closed = buildGraphModel(snapshot, options);
+    expect(closed.unions.find((union) => union.familyId === "p")).toMatchObject(
+      { childrenOpened: false, hiddenChildren: 2 }
+    );
+    const opened = buildGraphModel(snapshot, {
+      ...options,
+      expanded: new Set([branchKey("down", unionNodeId("p"))]),
+    });
+    expect(opened.unions.find((union) => union.familyId === "p")).toMatchObject(
+      { childrenOpened: true, hiddenChildren: 0 }
+    );
+  });
+
+  test("a person's children handle opens only what it counted", () => {
+    const snapshot = syntheticSnapshot(
+      ["father", "mother", "focus", "b1", "b2", "second", "h1", "h2"],
+      [
+        {
+          children: ["b1", "focus", "b2"],
+          id: "p",
+          partners: ["father", "mother"],
+        },
+        { children: ["h1", "h2"], id: "q", partners: ["father", "second"] },
+      ]
+    );
+    const options = { down: 0, focusId: "focus", up: 1 };
+    const closed = buildGraphModel(snapshot, options);
+    expect(
+      closed.persons.find((person) => person.personId === "father")
+    ).toMatchObject({
+      hiddenChildren: 2,
+      hiddenPartners: 1,
+    });
+    const opened = buildGraphModel(snapshot, {
+      ...options,
+      expanded: new Set([branchKey("down", "father")]),
+    });
+    const shown = new Set(opened.persons.map((person) => person.personId));
+    expect(["second", "h1", "h2"].every((id) => shown.has(id))).toBe(true);
+    expect(shown.has("b1") || shown.has("b2")).toBe(false);
+  });
+
+  test("children opened at a person stay when all partners are shown", () => {
+    const snapshot = syntheticSnapshot(
+      ["focus", "partner", "c1", "c2"],
+      [{ children: ["c1", "c2"], id: "u", partners: ["focus", "partner"] }]
+    );
+    const model = buildGraphModel(snapshot, {
+      down: 0,
+      expanded: new Set([branchKey("down", "focus")]),
+      focusId: "focus",
+      includePartners: true,
+      up: 0,
+    });
+    expect(model.unions.find((union) => union.familyId === "u")).toMatchObject({
+      childIds: [personNodeId("c1"), personNodeId("c2")],
+      hiddenChildren: 0,
+    });
+  });
+
+  test("puts cousins below their parents, not after the focus person", () => {
+    const snapshot = syntheticSnapshot(
+      ["gf", "gm", "uncle", "aunt", "c1", "c2", "father", "mother", "focus"],
+      [
+        { children: ["uncle", "father"], id: "g", partners: ["gf", "gm"] },
+        { children: ["c1", "c2"], id: "u", partners: ["uncle", "aunt"] },
+        { children: ["focus"], id: "p", partners: ["father", "mother"] },
+      ]
+    );
+    const model = buildGraphModel(snapshot, {
+      down: 2,
+      expanded: new Set([branchKey("down", unionNodeId("u"))]),
+      focusId: "focus",
+      includePartners: true,
+      includeSiblings: true,
+      up: 2,
+    });
+    const row = (rank: number) =>
+      model.persons.filter((p) => p.rank === rank).map((p) => p.personId);
+    expect(row(-1)).toEqual(["uncle", "aunt", "father", "mother"]);
+    expect(row(0)).toEqual(["c1", "c2", "focus"]);
+  });
+
   test("says which parent a differing relation applies to", () => {
     const snapshot = syntheticSnapshot(
       ["mother", "stepfather", "child"],

@@ -97,7 +97,7 @@ export const GraphCanvas = ({ graph: latest, focusName }: GraphCanvasProps) => {
       new Map(
         model.persons.map((person) => [
           person.id,
-          person.name || t("common:unnamed"),
+          person.name || t("common:unnamedPerson"),
         ])
       ),
     [model, t]

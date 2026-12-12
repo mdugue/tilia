@@ -111,6 +111,7 @@ const RUNS_IN: Record<WorkerRequest["type"], "leader" | "here"> = {
   import: "leader",
   init: "leader",
   open: "leader",
+  openCopy: "leader",
   openFolder: "leader",
   query: "leader",
   readFile: "here",

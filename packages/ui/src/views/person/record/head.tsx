@@ -1,5 +1,12 @@
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
-import { referenceNumbersOf, SEXES, toCanonical } from "@urahn/core";
+import {
+  formatName,
+  outdatedRecordYearOf,
+  primaryName,
+  referenceNumbersOf,
+  SEXES,
+  toCanonical,
+} from "@urahn/core";
 import { CameraIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -102,6 +109,28 @@ const ReferenceNumbers = ({ personId }: { personId: string }) => {
         </li>
       ))}
     </ul>
+  );
+};
+
+/**
+ * For a person who may still live, the year their sources end (a family
+ * book "as of 2012"): what the tree says of them may be out of date.
+ * Shown the same while editing, so nothing below it moves.
+ */
+const RecordedUntil = ({ personId }: { personId: string }) => {
+  const { t } = useTranslation("persons");
+  const snapshot = useSnapshot();
+  const year = useMemo(
+    () => outdatedRecordYearOf(snapshot, personId),
+    [snapshot, personId]
+  );
+  if (year === null) {
+    return null;
+  }
+  return (
+    <p className="text-muted-foreground m-0 text-xs">
+      {t("header.recordedUntil", { year })}
+    </p>
   );
 };
 
@@ -311,38 +340,53 @@ const Name = ({ personId, draft, saved, onChange }: NameProps) => {
   const { t } = useTranslation("persons");
   const editing = useEditing();
   const labels = useLabels();
-  const full = labels.person(personId);
+  const snapshot = useSnapshot();
+  // The page shows the name as entered; its other scripts stand under it.
+  const full =
+    formatName(primaryName(snapshot, personId)) || labels.person(personId);
   if (editing && draft) {
+    const given = (
+      <TextValue
+        key="given"
+        label={t("name.given")}
+        look="title"
+        onChange={(next) => {
+          onChange({ given: next });
+        }}
+        saved={saved?.given}
+        value={draft.given}
+      />
+    );
+    const surname = (
+      <TextValue
+        key="surname"
+        label={t("name.surname")}
+        look="title"
+        onChange={(next) => {
+          onChange({ surname: next });
+        }}
+        saved={saved?.surname}
+        value={draft.surname}
+      />
+    );
     return (
       <span data-slot="record-name">
-        <TextValue
-          label={t("name.given")}
-          look="title"
-          onChange={(given) => {
-            onChange({ given });
-          }}
-          saved={saved?.given}
-          value={draft.given}
-        />
-        <TextValue
-          label={t("name.surname")}
-          look="title"
-          onChange={(surname) => {
-            onChange({ surname });
-          }}
-          saved={saved?.surname}
-          value={draft.surname}
-        />
+        {draft.surnameFirst ? [surname, given] : [given, surname]}
       </span>
     );
   }
   const given = saved?.given.trim() ?? "";
   const surname = saved?.surname.trim() ?? "";
-  if (given && surname && full === `${given} ${surname}`) {
+  const parts = saved?.surnameFirst ? [surname, given] : [given, surname];
+  if (given && surname && full === parts.join(" ")) {
     return (
       <span data-slot="record-name">
-        <Value look="title">{given}</Value>
-        <Value look="title">{surname}</Value>
+        {parts.map((part, index) => (
+          // oxlint-disable-next-line react/no-array-index-key -- two fixed places
+          <Value key={index} look="title">
+            {part}
+          </Value>
+        ))}
       </span>
     );
   }
@@ -420,6 +464,7 @@ export const PersonHead = ({
           >
             <Identity draft={draft} patch={patch} stored={stored} />
             <VitalLines vitals={vitals} />
+            <RecordedUntil personId={personId} />
             <ReferenceNumbers personId={personId} />
             <Lineage
               autoFocus={lineageAsked && draft.lineage === ""}

@@ -1,9 +1,11 @@
+import { jdnOfDate } from "../../sanity/context";
 import type { GedcomExtensionNode, TargetKind } from "../../schema";
 import type {
   MediaItem,
   ResearchNote,
   TreeSnapshot,
 } from "../../snapshot/types";
+import type { FileStand } from "../../tree-merge/base.ts";
 import { fromExtension } from "../shared/extensions.ts";
 import type { GedcomNode, GedcomVersion } from "../syntax/index.ts";
 
@@ -19,6 +21,12 @@ export interface GedcomExportOptions {
   /** File name per media item, for FILE paths; default: `mediaPath()`. */
   mediaFileName?: (item: MediaItem) => string;
   now?: () => Date;
+  /**
+   * The stand this file is, and the stands it grew from (D-115). Only a
+   * file with every person can be one: a file without the living would
+   * read as if they had been deleted.
+   */
+  stand?: FileStand;
 }
 
 export type XrefKind =
@@ -61,7 +69,13 @@ export interface ExportContext {
   importTimes: ReadonlySet<number>;
   /** Rows written so far, to report what GEDCOM had no place for. */
   written: Set<string>;
+  /** Today for the living checks (`todayOf`); `undefined` = the clock. */
+  todayJdn: number | undefined;
 }
+
+/** Today as the options give it, for whether someone may be alive. */
+export const todayOf = (options: GedcomExportOptions): number | undefined =>
+  options.now ? jdnOfDate(options.now()) : undefined;
 
 export const isModern = (ctx: ExportContext): boolean => ctx.version === "7.0";
 

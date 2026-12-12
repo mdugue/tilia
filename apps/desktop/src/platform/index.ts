@@ -1,6 +1,7 @@
 import type { UrahnPlatform } from "@urahn/core";
 
 import { createArchiveAdapter } from "./archive";
+import { openDatabaseCopy } from "./database";
 import type { DesktopDeps } from "./deps";
 import { createPlaybackDerive } from "./playback";
 import { createProjectManager } from "./projects";
@@ -23,5 +24,7 @@ export const createDesktopPlatform = (
   },
   files: createArchiveAdapter(deps.dialog, deps.fs, deps.text),
   kind: "desktop",
+  openDatabaseCopy: async (sqlite) =>
+    await openDatabaseCopy(deps.invoke, sqlite),
   supportsFolders: true,
 });

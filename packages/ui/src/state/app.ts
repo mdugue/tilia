@@ -2,6 +2,7 @@ import { createLocalStorage } from "@ui-sdk/core";
 import {
   applyActions,
   buildSnapshot,
+  withNameScript,
   createDemoTree,
   diffRows,
   DraftUnsupportedError,
@@ -14,6 +15,7 @@ import {
   setSurnamePrefixSplit,
   importGedzip,
   importUrahnArchive,
+  urahnArchiveAsGedzip,
   LARGE_DEMO_PROJECT_NAME,
   isGedzip,
   isGenealogyFile,
@@ -33,9 +35,14 @@ import {
   UnsupportedFileTypeError,
   withoutAdded,
   writeMerge,
+  exportStand,
+  keepStand,
+  storedBases,
 } from "@urahn/core";
 import type {
   ChangeEntry,
+  FileStand,
+  MergeBase,
   DraftAction,
   DraftDiff,
   GedcomImportReport,
@@ -72,6 +79,7 @@ import { loadHistory } from "./history";
 import { resetLists } from "./lists";
 import { useMorphSources } from "./morph-sources";
 import { canLeavePage, navigate, resetSections } from "./router";
+import { nameScriptPreference } from "./settings";
 import { forgetProjectKeys, projectKey, STORAGE_KEYS } from "./storage-keys";
 
 export type AppPhase = "start" | "opening" | "ready";
@@ -211,11 +219,14 @@ export const refreshProjects = async (): Promise<void> => {
   useApp.setState({ projects });
 };
 
+/** How names are shown on this device (`nameScriptPreference`). */
+const nameScript = () => nameScriptPreference.get().value;
+
 /** The stored tree and, with a draft's actions, the tree the views show. */
 const snapshotsOf = (
   rows: TreeRows,
   draft: readonly DraftAction[] | null,
-  stored: TreeSnapshot = buildSnapshot(rows)
+  stored: TreeSnapshot = buildSnapshot(rows, nameScript())
 ): {
   draftDiff: DraftDiff;
   rows: TreeRows;
@@ -229,10 +240,27 @@ const snapshotsOf = (
   return {
     draftDiff: diffRows(rows, shown, draft),
     rows,
-    snapshot: buildSnapshot(shown),
+    snapshot: buildSnapshot(shown, stored.nameScript),
     stored,
   };
 };
+
+// Another script for names changes no data: the snapshots only show them
+// differently, here and in every other tab of this device.
+nameScriptPreference.subscribe(() => {
+  const script = nameScript();
+  useApp.setState((state) => {
+    if (!(state.snapshot && state.stored)) {
+      return {};
+    }
+    const stored = withNameScript(state.stored, script);
+    const snapshot =
+      state.snapshot === state.stored
+        ? stored
+        : withNameScript(state.snapshot, script);
+    return { snapshot, stored };
+  });
+});
 
 /** Reloads the snapshot after a write. An open draft stays on top of it. */
 export const refresh = async (): Promise<void> => {
@@ -610,6 +638,15 @@ const importGenealogyFile = async (
   });
 };
 
+/** What an archive itself lacks is a damaged file; the rest is not. */
+const asUnreadable = (error: unknown, file: PickedFile): unknown =>
+  error instanceof UrahnArchiveError
+    ? new KnownProblemError("unreadable-file", {
+        cause: error,
+        params: { name: file.name },
+      })
+    : error;
+
 /** Imports a file as a new project; a GEDCOM file comes with its report. */
 const importAsProject = async (
   file: PickedFile
@@ -623,13 +660,7 @@ const importAsProject = async (
       nothingToPrepare
     );
   } catch (error) {
-    // What the archive itself lacks is a damaged file; the rest is not.
-    throw error instanceof UrahnArchiveError
-      ? new KnownProblemError("unreadable-file", {
-          cause: error,
-          params: { name: file.name },
-        })
-      : error;
+    throw asUnreadable(error, file);
   }
 };
 
@@ -984,13 +1015,42 @@ const storeAtOnce = (what: string): TreeStore => {
   return requireStore();
 };
 
-/** A family file read to be merged into the open tree; nothing is stored. */
-export const readToMerge = async (file: PickedFile): Promise<IncomingTree> => {
-  requireGenealogyFile(file);
-  return await readIncoming(null, file.bytes, {
-    fileName: file.name,
+/** The stands the open project keeps, as stored now (D-115). */
+export const storedMergeBases = async (): Promise<MergeBase[]> =>
+  await storedBases(requireStore());
+
+/**
+ * A file to merge as a GEDCOM file or GEDZIP: a `.urahn` file is turned
+ * into the GEDZIP its tree makes once, every other family file stays.
+ */
+const asFamilyFile = async (file: PickedFile): Promise<PickedFile> => {
+  if (!isArchiveFile(file)) {
+    requireGenealogyFile(file);
+    return file;
+  }
+  try {
+    return {
+      bytes: await urahnArchiveAsGedzip(requirePlatform(), file.bytes),
+      name: file.name,
+    };
+  } catch (error) {
+    throw asUnreadable(error, file);
+  }
+};
+
+/**
+ * A family file read to be merged into the open tree; nothing is stored.
+ * `family` is what `mergeFile` takes later.
+ */
+export const readToMerge = async (
+  file: PickedFile
+): Promise<{ family: PickedFile; incoming: IncomingTree }> => {
+  const family = await asFamilyFile(file);
+  const incoming = await readIncoming(null, family.bytes, {
+    fileName: family.name,
     now: Date.now(),
   });
+  return { family, incoming };
 };
 
 /**
@@ -1000,7 +1060,7 @@ export const readToMerge = async (file: PickedFile): Promise<IncomingTree> => {
  * Not while an edit page is open, whose Save is the only thing that writes.
  */
 export const mergeFile = async (
-  file: PickedFile,
+  family: PickedFile,
   choose: (here: TreeSnapshot, incoming: IncomingTree) => MergeOptions
 ): Promise<void> => {
   const store = storeAtOnce("Merging a file");
@@ -1015,8 +1075,8 @@ export const mergeFile = async (
         files: project.media,
         store,
       },
-      file.bytes,
-      { fileName: file.name, now: Date.now() }
+      family.bytes,
+      { fileName: family.name, now: Date.now() }
     );
     const here = await store.snapshot();
     const plan = planMerge(here, incoming, choose(here, incoming));
@@ -1215,6 +1275,11 @@ export const datedBackupName = (project: string, time: number): string =>
 
 export interface ExportOptions {
   excludeLiving?: boolean;
+  /**
+   * A project file to pass on: without deleted records, the change
+   * history and media nothing uses (`exportUrahnArchive`).
+   */
+  forSharing?: boolean;
   /** Offered instead of the usual name of the export. */
   fileName?: string;
 }
@@ -1224,10 +1289,31 @@ const GEDCOM_VERSION: Record<"gedcom-7.0" | "gedcom-5.5.1", GedcomVersion> = {
   "gedcom-7.0": "7.0",
 };
 
+/**
+ * The stand a family file of the whole tree is (D-115): the project keeps
+ * its fingerprints, so the file that comes back from it is merged three
+ * ways. Not for a file without the living, and not while an edit page is
+ * open, whose changes the file would carry but the project not yet.
+ */
+const standOfExport = async (
+  options: ExportOptions
+): Promise<FileStand | undefined> =>
+  options.excludeLiving || isDrafting()
+    ? undefined
+    : await exportStand(requireStore());
+
+interface BuiltExport {
+  name: string;
+  bytes: Uint8Array;
+  mimeType: string;
+  /** The stand the file is, kept once it is saved; and the tree it is of. */
+  stand?: { stand: FileStand; snapshot: TreeSnapshot };
+}
+
 const buildExport = async (
   kind: ExportKind,
   options: ExportOptions
-): Promise<{ name: string; bytes: Uint8Array; mimeType: string }> => {
+): Promise<BuiltExport> => {
   const state = useApp.getState();
   const { project, snapshot } = state;
   if (!project || !snapshot) {
@@ -1238,6 +1324,7 @@ const buildExport = async (
     return {
       bytes: await exportUrahnArchive({
         db: project.db,
+        sharingCopies: options.forSharing ? requirePlatform() : undefined,
         media: project.media,
         name: projectName(state),
       }),
@@ -1245,21 +1332,30 @@ const buildExport = async (
       name,
     };
   }
+  const stand = await standOfExport(options);
+  const kept = stand ? { stand, snapshot } : undefined;
   if (kind === "gedzip") {
     return {
-      bytes: await exportGedzip({ files: project.media, options, snapshot }),
+      bytes: await exportGedzip({
+        files: project.media,
+        options: { ...options, stand },
+        snapshot,
+      }),
       mimeType: "application/zip",
       name,
+      stand: kept,
     };
   }
   const { bytes } = exportGedcom(snapshot, {
     ...options,
+    stand,
     version: GEDCOM_VERSION[kind],
   });
   return {
     bytes,
     mimeType: "text/vnd.familysearch.gedcom",
     name,
+    stand: kept,
   };
 };
 
@@ -1274,11 +1370,16 @@ export const exportProject = async (
   kind: ExportKind,
   options: ExportOptions = {}
 ): Promise<boolean> => {
-  const file = await whileBusy(
+  const { stand, ...file } = await whileBusy(
     "preparing",
     async () => await buildExport(kind, options)
   );
-  return await requirePlatform().files.saveFile(file);
+  const saved = await requirePlatform().files.saveFile(file);
+  // Only a file that was saved is a stand a copy can grow from.
+  if (saved && stand) {
+    await keepStand(requireStore(), stand.stand, stand.snapshot, Date.now());
+  }
+  return saved;
 };
 
 /** The loaded snapshot. Only call inside the project shell. */

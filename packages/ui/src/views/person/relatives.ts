@@ -3,7 +3,10 @@ import {
   childrenOf,
   deathOf,
   parentsOf,
+  marriageOf,
   relationIn,
+  unionEndOf,
+  unionStartOf,
 } from "@urahn/core";
 import type {
   ChildOptions,
@@ -156,34 +159,6 @@ export interface Union {
   children: FamilyChild[];
 }
 
-const MARRIAGE_TYPES: readonly string[] = [
-  "marriage",
-  "marriage_banns",
-  "engagement",
-];
-
-/** The preferred "wedding" fact of a union: marriage, else banns, … */
-export const marriageOf = (
-  snapshot: TreeSnapshot,
-  familyId: string
-): LifeEvent | undefined => {
-  let best: LifeEvent | undefined;
-  for (const event of snapshot.eventsByFamily.get(familyId) ?? []) {
-    const rank = MARRIAGE_TYPES.indexOf(event.type);
-    if (rank === -1) {
-      continue;
-    }
-    const bestRank = best ? MARRIAGE_TYPES.indexOf(best.type) : Infinity;
-    const better =
-      rank < bestRank ||
-      (rank === bestRank && event.isPrimary && !best?.isPrimary);
-    if (better) {
-      best = event;
-    }
-  }
-  return best;
-};
-
 // --- Step relatives ---------------------------------------------------------
 
 /** Earliest and latest day a fact can fall on, `null` where it is open. */
@@ -194,11 +169,6 @@ const latest = (event: LifeEvent | undefined): number | null =>
 
 const isBefore = (first: number | null, second: number | null): boolean =>
   first !== null && second !== null && first < second;
-
-const endOf = (snapshot: TreeSnapshot, familyId: string) =>
-  (snapshot.eventsByFamily.get(familyId) ?? []).find(
-    (event) => event.type === "divorce"
-  );
 
 /**
  * Whether the partner of a parent in `familyId` was a step-parent of
@@ -216,10 +186,12 @@ const unionMetChild = (
   const born = earliest(birthOf(snapshot, childId));
   return !(
     isBefore(latest(deathOf(snapshot, stepParentId)), born) ||
-    isBefore(latest(endOf(snapshot, familyId)), born) ||
+    isBefore(latest(unionEndOf(snapshot, familyId)), born) ||
     isBefore(
       latest(deathOf(snapshot, childId)),
-      earliest(marriageOf(snapshot, familyId))
+      earliest(
+        unionStartOf(snapshot, familyId) ?? marriageOf(snapshot, familyId)
+      )
     )
   );
 };

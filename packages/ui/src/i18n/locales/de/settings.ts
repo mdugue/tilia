@@ -32,6 +32,12 @@ export default {
     hint: "Kartenbilder lädt Urahn von OpenFreeMap. Sind Karten ausgeschaltet, stellt Urahn dafür keine Verbindung her.",
     label: "Karten",
   },
+  nameScript: {
+    "as-entered": "Wie eingetragen",
+    hint: "Ist ein Name etwa in chinesischen Zeichen und dazu in Pinyin eingetragen, zeigen Stammbaum, Listen und Diagramme auf Wunsch die lateinische Form. Auf der Seite der Person stehen immer beide.",
+    label: "Namen in anderen Schriften",
+    latin: "In lateinischer Schrift",
+  },
   keys: {
     label: "Kürzel mit einzelnen Tasten",
     hint: "Tasten wie E oder N lösen allein etwas aus. Bei Sprachsteuerung oder unruhiger Hand schaltest du sie besser aus; Kürzel mit {{key}} gelten weiter.",

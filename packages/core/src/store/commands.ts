@@ -22,6 +22,7 @@ import {
   sources,
 } from "../schema";
 import type {
+  NameForm,
   EventType,
   FamilyType,
   ParentRelation,
@@ -29,6 +30,7 @@ import type {
   Sex,
   TargetKind,
 } from "../schema";
+import { shownForm } from "../snapshot/name-order";
 import type { InsertValues, PatchValues, Tx } from "./tx";
 
 /*
@@ -59,13 +61,19 @@ const matchGiven = (name: {
 }): string | null =>
   name.callName ?? name.given?.trim().split(/\s+/u)[0] ?? null;
 
+/**
+ * Phonetic keys work on Latin letters: a name in another script ("孔德庸")
+ * is matched by its Latin form ("Kǒng Déyōng"), when it has one.
+ */
 export const phoneticColumns = (name: {
   callName?: string | null;
   given?: string | null;
   surname?: string | null;
+  forms?: readonly NameForm[] | null;
 }) => {
-  const surname = phoneticKeys(name.surname);
-  const given = phoneticKeys(matchGiven(name));
+  const shown = shownForm(name, "latin");
+  const surname = phoneticKeys(shown.surname);
+  const given = phoneticKeys(matchGiven(shown));
   return {
     cologneGiven: given.cologne,
     cologneSurname: surname.cologne,

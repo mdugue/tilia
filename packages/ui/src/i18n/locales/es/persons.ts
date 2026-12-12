@@ -221,9 +221,19 @@ export default {
     noVitals: "Aún sin datos vitales.",
     numberShort: "N.º",
     numbers: "Números",
+    recordedUntil: "Datos a fecha de {{year}}",
     setHome: "Usar como persona principal",
   },
   name: {
+    passOn: "Compartir",
+    period: "Período",
+    share: "Sí",
+    withhold: "No, solo en este proyecto",
+    form: "Otra escritura",
+    formScript: "Escritura o transcripción",
+    givenFirst: "Nombre primero",
+    order: "Orden",
+    surnameFirst: "Apellido primero",
     callName: "Nombre habitual",
     given: "Nombres",
     language: "Idioma",
@@ -236,6 +246,11 @@ export default {
     type: "Tipo de nombre",
   },
   nameEditor: {
+    withheldHint:
+      "Tras un cambio de sexo registral, el nombre anterior de una persona viva no se comparte, ni en archivos ni en pósteres.",
+    formAdd: "Añadir otra escritura",
+    formRemove: "Quitar {{name}}",
+    formScriptPlaceholder: "Pinyin, ja-Latn…",
     callNameHint: "El nombre de pila por el que se llamaba a la persona.",
     callNameWarning:
       "El nombre habitual debería ser uno de los nombres de pila.",

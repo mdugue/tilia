@@ -1,13 +1,18 @@
-import { DAYS_PER_YEAR, todayAsJdn } from "../sanity/context";
+import { yearOf } from "../dates";
+import { fromCanonical } from "../dates/canonical";
+import { DAYS_PER_YEAR, todayAsJdn, yearOfJdn } from "../sanity/context";
+import type { TargetKind } from "../schema";
 import {
   birthOf,
   childrenOf,
+  citationsFor,
   deathOf,
+  eventsOfPerson,
   parentsOf,
   partnersOf,
   siblingsOf,
 } from "./selectors";
-import type { TreeSnapshot } from "./types";
+import type { Citation, TreeSnapshot } from "./types";
 
 /**
  * Whether a person is alive, as far as the tree can tell. `living` and
@@ -109,4 +114,73 @@ export const isTreatedAsLiving = (
 ): boolean => {
   const status = livingStatusOf(snapshot, personId, todayJdn);
   return status !== "deceased" && status !== "presumed-deceased";
+};
+
+/**
+ * The year of the latest dated citation about a person: when a source last
+ * recorded them (a family book "as of 2012"). Null without a dated citation.
+ * It reads what the profile cites (D-98): the person, names, parents,
+ * unions and events of their own.
+ */
+export const lastRecordedYearOf = (
+  snapshot: TreeSnapshot,
+  personId: string
+): number | null => {
+  const targets: [TargetKind, string][] = [
+    ["person", personId],
+    ...(snapshot.namesByPerson.get(personId) ?? []).map(
+      (name): [TargetKind, string] => ["name", name.id]
+    ),
+    ...(snapshot.familiesByChild.get(personId) ?? []).map(
+      (link): [TargetKind, string] => ["family_child", link.id]
+    ),
+    ...(snapshot.familiesByPartner.get(personId) ?? []).map(
+      (familyId): [TargetKind, string] => ["family", familyId]
+    ),
+    ...eventsOfPerson(snapshot, personId)
+      .filter((entry) => entry.role === "principal")
+      .map((entry): [TargetKind, string] => ["event", entry.event.id]),
+  ];
+  let newest: Citation | null = null;
+  for (const [kind, id] of targets) {
+    for (const citation of citationsFor(snapshot, kind, id)) {
+      const day = citation.dateSortMin;
+      if (day !== null && day > (newest?.dateSortMin ?? -Infinity)) {
+        newest = citation;
+      }
+    }
+  }
+  if (!newest?.dateValue || newest.dateSortMin === null) {
+    return null;
+  }
+  // The year the date names: "after 1990" says 1990, whatever window a
+  // sort key adds to an open end.
+  return (
+    yearOf(fromCanonical(newest.dateValue)) ?? yearOfJdn(newest.dateSortMin)
+  );
+};
+
+/** Sources this many years old may no longer tell how a person lives. */
+export const STALE_RECORD_YEARS = 10;
+
+/**
+ * For a person who may still live: the year their sources end, when that
+ * lies ten years or more back ("as of 2012"), so what the tree says of them may
+ * be out of date. Null otherwise.
+ */
+export const outdatedRecordYearOf = (
+  snapshot: TreeSnapshot,
+  personId: string,
+  todayJdn: number = todayAsJdn()
+): number | null => {
+  if (!isTreatedAsLiving(snapshot, personId, todayJdn)) {
+    return null;
+  }
+  const year = lastRecordedYearOf(snapshot, personId);
+  const born = birthOf(snapshot, personId)?.dateSortMax ?? null;
+  // A record of the birth itself (a birth certificate) says nothing of later.
+  const afterBirth = born === null || (year !== null && year > yearOfJdn(born));
+  const isStale =
+    year !== null && yearOfJdn(todayJdn) - year >= STALE_RECORD_YEARS;
+  return isStale && afterBirth ? year : null;
 };

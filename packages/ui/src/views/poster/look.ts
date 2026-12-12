@@ -3,12 +3,16 @@ import { useState } from "react";
 
 import { useRoute } from "../../state/router";
 import type { PosterStep } from "../../state/router";
+import { ARRANGEMENTS } from "./arrange";
+import type { Arrangement } from "./arrange";
 import { FONT_NAMES, THEME_NAMES } from "./art";
 import type { PosterFont, PosterTheme } from "./art";
-import { POSTER_PALETTES } from "./colours";
+import { DEFAULT_TONE, POSTER_PALETTES } from "./colours";
 import type { PosterPalette } from "./colours";
 import { POSTER_KINDS, POSTER_PARTS } from "./layout";
 import type { PosterKind, PosterPart } from "./layout";
+import { POSTER_PERIODS } from "./periods";
+import type { PosterPeriod } from "./periods";
 import { DESCENTS } from "./rings";
 import type { Descent } from "./rings";
 import { SUN_COLOURINGS } from "./sun";
@@ -20,8 +24,12 @@ export interface PosterLook {
   font: PosterFont;
   palette: PosterPalette;
   colouring: SunColouring;
+  /** Periods of birth for the colouring "born": by the family's span, or chosen. */
+  period: PosterPeriod;
   /** Stems follow the father or the mother. */
   descent: Descent;
+  /** How the stems are laid on the sheet. */
+  arrangement: Arrangement;
   /** Lines from a parent to the fan their children stand in. */
   bridges: boolean;
   generations: number;
@@ -37,9 +45,12 @@ export interface PosterLook {
   greeting: string;
   /** Colours chosen for groups, by the group's name in the legend. */
   own: Readonly<Record<string, string>>;
+  /** The one colour of the palette "mono", in shades. */
+  tone: string;
 }
 
 const DEFAULT_LOOK: PosterLook = {
+  arrangement: "fill",
   bridges: true,
   colouring: "origin",
   credit: true,
@@ -52,7 +63,9 @@ const DEFAULT_LOOK: PosterLook = {
   grid: false,
   own: {},
   palette: "earth",
+  period: "auto",
   theme: "parchment",
+  tone: DEFAULT_TONE,
 };
 
 export const GENERATIONS = [3, 4, 5, 6, 7, 8, 10] as const;
@@ -67,6 +80,10 @@ const oneOf = <T extends string | number>(
 
 const HEX = /^#[\da-f]{6}$/iu;
 
+/** A stored colour, if it is one. */
+const colourOf = (value: unknown): string | null =>
+  typeof value === "string" && HEX.test(value) ? value : null;
+
 /** The colours of their own that a stored look names, as far as they are colours. */
 const ownHues = (value: unknown): Record<string, string> => {
   const own: Record<string, string> = {};
@@ -74,8 +91,9 @@ const ownHues = (value: unknown): Record<string, string> => {
     return own;
   }
   for (const [label, hue] of Object.entries(value)) {
-    if (typeof hue === "string" && HEX.test(hue)) {
-      own[label] = hue;
+    const colour = colourOf(hue);
+    if (colour) {
+      own[label] = colour;
     }
   }
   return own;
@@ -90,6 +108,11 @@ const read = (): PosterLook => {
     const stored = typeof raw === "object" && raw !== null ? raw : {};
     const field = (key: keyof PosterLook): unknown => Reflect.get(stored, key);
     return {
+      arrangement: oneOf(
+        field("arrangement"),
+        ARRANGEMENTS,
+        DEFAULT_LOOK.arrangement
+      ),
       bridges: field("bridges") !== false,
       colouring: oneOf(
         field("colouring"),
@@ -97,6 +120,7 @@ const read = (): PosterLook => {
         DEFAULT_LOOK.colouring
       ),
       credit: field("credit") !== false,
+      period: oneOf(field("period"), POSTER_PERIODS, DEFAULT_LOOK.period),
       families: field("families") === true,
       legend: field("legend") !== false,
       descent: oneOf(field("descent"), DESCENTS, DEFAULT_LOOK.descent),
@@ -111,6 +135,7 @@ const read = (): PosterLook => {
       own: ownHues(field("own")),
       palette: oneOf(field("palette"), POSTER_PALETTES, DEFAULT_LOOK.palette),
       theme: oneOf(field("theme"), THEME_NAMES, DEFAULT_LOOK.theme),
+      tone: colourOf(field("tone")) ?? DEFAULT_LOOK.tone,
     };
   } catch {
     return DEFAULT_LOOK;

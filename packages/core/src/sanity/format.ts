@@ -53,7 +53,7 @@ const GERMAN: Record<SanityCode, Template> = {
     title: "Abstammung im Kreis",
   }),
   duplicate_candidate: (a) => ({
-    detail: `${name(a, 0)} (geboren ${a.num("birthYear")}) und ${name(a, 1)} (geboren ${a.num("otherBirthYear")}) könnten dieselbe Person sein.`,
+    detail: `${name(a, 0)} (geboren ${a.text("birthYears")}) und ${name(a, 1)} (geboren ${a.text("otherBirthYears")}) könnten dieselbe Person sein.`,
     title: "Mögliches Duplikat",
   }),
   event_after_death: (a) => ({
@@ -158,7 +158,7 @@ const ENGLISH: Record<SanityCode, Template> = {
     title: "Circular ancestry",
   }),
   duplicate_candidate: (a) => ({
-    detail: `${name(a, 0)} (born ${a.num("birthYear")}) and ${name(a, 1)} (born ${a.num("otherBirthYear")}) may be the same person.`,
+    detail: `${name(a, 0)} (born ${a.text("birthYears")}) and ${name(a, 1)} (born ${a.text("otherBirthYears")}) may be the same person.`,
     title: "Possible duplicate",
   }),
   event_after_death: (a) => ({
@@ -257,4 +257,5 @@ export const formatSanityIssue = (
       (personId) => displayName(snapshot, personId) || UNNAMED[locale]
     ),
     num: (key) => Number(issue.params[key] ?? 0),
+    text: (key) => String(issue.params[key] ?? ""),
   });

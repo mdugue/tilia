@@ -4,6 +4,28 @@ export const STORY_0_4_0: Story = {
   fixed: [
     {
       area: "profile",
+      pr: 120,
+      text: {
+        de: "Ein Datum wie „zwischen 1883 und 1885“ steht als „1883/85“ da, und verschiedene Nummern im Familienbuch gelten nicht als Duplikat",
+        en: "A date like “between 1883 and 1885” shows as “1883/85”, and different family book numbers no longer count as a duplicate",
+        es: "Una fecha como «entre 1883 y 1885» aparece como «1883/85», y números distintos del libro de familia ya no cuentan como duplicado",
+        fr: "Une date comme « entre 1883 et 1885 » s'affiche « 1883/85 », et des numéros différents du livre de famille ne comptent plus comme doublon",
+        pt: "Uma data como “entre 1883 e 1885” aparece como “1883/85”, e números diferentes do livro de família não contam mais como duplicata",
+      },
+    },
+    {
+      area: "tree",
+      pr: 123,
+      text: {
+        de: "Ein eingeklapptes Paar im Stammbaum hat einen einzigen Knopf für seine Kinder, direkt unter dem Ring",
+        en: "A folded couple in the tree has a single button for its children, right below the ring",
+        es: "Una pareja plegada en el árbol tiene un solo botón para sus hijos, justo debajo del anillo",
+        fr: "Un couple replié dans l'arbre n'a plus qu'un bouton pour ses enfants, juste sous l'anneau",
+        pt: "Um casal recolhido na árvore tem um só botão para os filhos, logo abaixo do anel",
+      },
+    },
+    {
+      area: "profile",
       pr: 112,
       text: {
         de: "Die Art einer Familie sagt nur, was bekannt ist: Ehe, eingetragene Partnerschaft, nicht verheiratet oder unbekannt",
@@ -122,7 +144,7 @@ export const STORY_0_4_0: Story = {
         shows:
           "Gestalten: the fan as a poster with the side panel, colours by origin",
       },
-      prs: [71, 116],
+      prs: [71, 116, 124, 128],
       text: {
         de: "Unter „Gestalten“ wird die Familie zum Poster oder zur Klappkarte mit eigenem Gruß: als Stammbaum, Fächer, Stämme oder Zeitstrahl, in deinen Farben und Schriften, zum Drucken oder als Datei. Wer es ausprobieren will, schaltet es in den Einstellungen unter „Vorschau-Funktionen“ ein.",
         en: "Under “Create”, the family becomes a poster or a folded card with your own greeting: as a tree, fan, stems or timeline, in your colours and fonts, to print or save as a file. To try it, switch it on in the settings under “Preview features”.",
@@ -140,6 +162,72 @@ export const STORY_0_4_0: Story = {
     },
   ],
   more: [
+    {
+      area: "tree",
+      pr: 122,
+      text: {
+        de: "Geschwister stehen in der Reihenfolge ihrer Geburt, und im Stammbaum kreuzen sich die Zweige von Cousins nicht mehr",
+        en: "Siblings stand in the order they were born, and cousins' branches no longer cross in the tree",
+        es: "Los hermanos aparecen en el orden en que nacieron, y las ramas de los primos ya no se cruzan en el árbol",
+        fr: "Les frères et sœurs apparaissent dans l'ordre de naissance, et les branches des cousins ne se croisent plus dans l'arbre",
+        pt: "Irmãos aparecem na ordem em que nasceram, e os galhos dos primos não se cruzam mais na árvore",
+      },
+    },
+    {
+      area: "profile",
+      pr: 127,
+      text: {
+        de: "Jede Familie zeigt, wann sie begann und wie sie endete, auch ohne Heirat, mit Trennung und Annullierung als eigenen Ereignissen",
+        en: "Every family shows when it began and how it ended, also without a wedding, with separation and annulment as events of their own",
+        es: "Cada familia muestra cuándo empezó y cómo terminó, también sin boda, con la separación y la anulación como eventos propios",
+        fr: "Chaque famille montre quand elle a commencé et comment elle a fini, même sans mariage, avec séparation et annulation comme événements à part",
+        pt: "Cada família mostra quando começou e como terminou, também sem casamento, com separação e anulação como eventos próprios",
+      },
+    },
+    {
+      area: "profile",
+      pr: 126,
+      text: {
+        de: "Namen in anderen Schriften kommen richtig an, mit dem Familiennamen zuerst und ihrer lateinischen Schreibweise",
+        en: "Names in other scripts come in correctly, family name first and with their Latin spelling",
+        es: "Los nombres en otras escrituras llegan bien, con el apellido primero y su grafía latina",
+        fr: "Les noms dans d'autres écritures arrivent correctement, nom de famille en premier et avec leur graphie latine",
+        pt: "Nomes em outras escritas chegam certos, com o sobrenome primeiro e sua grafia latina",
+      },
+    },
+    {
+      area: "profile",
+      pr: 125,
+      text: {
+        de: "Das Foto der Buchseite steht direkt beim Beleg, und Angaben aus einem Familienbuch nennen ihren Stand",
+        en: "The photo of the book page sits right at the citation, and data from a family book says how old it is",
+        es: "La foto de la página del libro está junto a la cita, y los datos de un libro de familia dicen de cuándo son",
+        fr: "La photo de la page du livre se trouve à côté de la citation, et les données d'un livre de famille disent de quand elles datent",
+        pt: "A foto da página do livro fica junto da citação, e os dados de um livro de família dizem de quando são",
+      },
+    },
+    {
+      area: "files",
+      pr: 121,
+      text: {
+        de: "Kommt eine Datei aus diesem Stammbaum zurück, übernimmt das Zusammenführen, was nur dort geändert oder gelöscht wurde",
+        en: "When a file from this tree comes back, merging takes what was changed or deleted only there",
+        es: "Cuando vuelve un archivo de este árbol, la fusión toma lo que solo se cambió o borró allí",
+        fr: "Quand un fichier issu de cet arbre revient, la fusion reprend ce qui n'a été modifié ou supprimé que là-bas",
+        pt: "Quando volta um arquivo desta árvore, a união traz o que só foi alterado ou apagado lá",
+      },
+    },
+    {
+      area: "files",
+      pr: 129,
+      text: {
+        de: "Eine Projektdatei für andere enthält nichts, was du gelöscht hast, und ein älteres Urahn bittet um ein Update",
+        en: "A project file for others holds nothing you deleted, and an older Urahn asks for an update",
+        es: "Un archivo de proyecto para otros no contiene nada que hayas borrado, y un Urahn más antiguo pide actualizarse",
+        fr: "Un fichier de projet destiné à d'autres ne contient rien de ce que vous avez supprimé, et un Urahn plus ancien demande une mise à jour",
+        pt: "Um arquivo de projeto para outras pessoas não contém nada que você apagou, e um Urahn mais antigo pede atualização",
+      },
+    },
     {
       area: "tree",
       pr: 108,

@@ -97,6 +97,9 @@ export default {
       "Jedes Leben ein Balken von der Geburt bis zum Tod. Kinder stehen nah bei ihren Eltern, Paare nebeneinander, und dahinter läuft die Zeit, die sie erlebt haben. Ist eine Geburt oder ein Tod nur geschätzt, läuft der Balken dort blass aus; wer noch leben kann, reicht kräftig bis heute.",
   },
   colours: {
+    tone: "Farbton",
+    toneHint:
+      "Fächer und Stämme werden nach außen blasser, wie Baumkronen von oben.",
     showAll: "Alle {{count}} Gruppen zeigen",
     palette: "Farbset",
     palettes: {
@@ -104,6 +107,7 @@ export default {
       vivid: "Kräftig",
       cool: "Kühl",
       warm: "Warm",
+      mono: "Einfarbig",
     },
     of: "Farbe für {{name}}",
     presets: "Vorschläge",
@@ -117,7 +121,15 @@ export default {
     stem: "Erbstamm",
     lineage: "Linie",
     surname: "Nachname",
-    century: "Jahrhundert der Geburt",
+    born: "Zeit der Geburt",
+  },
+  period: {
+    label: "Zeitabschnitte",
+    auto: "Passend zur Familie",
+    "100": "Jahrhunderte",
+    "50": "Halbe Jahrhunderte",
+    "25": "Vierteljahrhunderte",
+    "10": "Jahrzehnte",
   },
   legend: {
     branch: "Nachkommen von {{name}}",
@@ -211,8 +223,7 @@ export default {
         "Die Farbe zeigt die Linie, zu der jemand gehört: die eigene oder die eines Elternteils, über Söhne wie Töchter. So trägt jede Linie ihre Farbe auch in fremde Fächer.",
       surname:
         "Die Farbe zeigt den Nachnamen. Wer eingeheiratet hat, behält seine Farbe, so sieht man, welche Familien sich verbunden haben.",
-      century:
-        "Die Farbe zeigt das Jahrhundert der Geburt, so wird aus den Ringen eine Zeitleiste.",
+      born: "Die Farbe zeigt, wann jemand geboren ist, so wird aus den Ringen eine Zeitleiste. Wie lang ein Abschnitt ist, richtet sich nach der Spanne der Familie und lässt sich unter den Farben ändern.",
     },
   },
   tiles: {
@@ -287,6 +298,23 @@ export default {
     mother: "Mutterlinie",
     timelineHint:
       "Alle Personen sind dabei. Hier geht es nur darum, unter welchem Elternteil ein Kind steht und welchen Stamm es fortsetzt.",
+  },
+  arrangement: {
+    label: "Anordnung",
+    fill: "Format füllen",
+    round: "Rund",
+    rows: "Reihen",
+    islands: "Inseln nach Farbe",
+    time: "Zeitachse",
+    undated: "ohne Jahr",
+    hint: {
+      fill: "Die Stämme füllen ein hohes Blatt.",
+      round:
+        "Die Stämme liegen eng um die Mitte, wie ein runder Haufen Steine.",
+      rows: "Die Stämme stehen in Reihen, die größten oben.",
+      islands: "Jede Farbe bildet eine Insel mit ihrem Namen darüber.",
+      time: "Jeder Stamm steht beim Geburtsjahr seines Gründers, von links nach rechts.",
+    },
   },
   bridges: {
     label: "Brücken zeigen",

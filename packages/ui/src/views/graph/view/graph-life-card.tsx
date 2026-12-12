@@ -1,10 +1,10 @@
 import { Button } from "@ui-sdk/react/button";
+import { marriageOf } from "@urahn/core";
 import { XIcon } from "lucide-react";
 
 import { useTranslation } from "../../../i18n";
 import { useSnapshot } from "../../../state/app";
 import { navigate } from "../../../state/router";
-import { marriageOf } from "../../person/relatives";
 import { LifeCard } from "../../tree/life-card";
 import { EventFact, FACTS, TOUCH } from "../../tree/life-card-parts";
 import { useTreeEditing } from "../../tree/root";

@@ -136,7 +136,7 @@ jobs:
           id="$(gh api "repos/${RELEASES_REPOSITORY}/releases?per_page=100" \
             --jq "[.[] | select(.draft and .tag_name == \"${TAG}\")][0].id // empty")"
           if [ -z "${id}" ]; then
-            body="$(printf 'Beta. Installationshinweise: https://urahn.app/#download\nNeu in dieser Version: https://urahn.app/neu/#%s\n\n%s\n' "${TAG}" "${NOTES}")"
+            body="$(printf 'Beta. Installationshinweise: https://urahn.app/#download\nNeu in dieser Version: https://urahn.app/neu/%s/\n\n%s\n' "${VERSION}" "${NOTES}")"
             id="$(gh api "repos/${RELEASES_REPOSITORY}/releases" \
               -f tag_name="${TAG}" \
               -f target_commitish=main \
