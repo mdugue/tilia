@@ -3,6 +3,8 @@ import { useState } from "react";
 
 import { useRoute } from "../../state/router";
 import type { PosterStep } from "../../state/router";
+import { ARRANGEMENTS } from "./arrange";
+import type { Arrangement } from "./arrange";
 import { FONT_NAMES, THEME_NAMES } from "./art";
 import type { PosterFont, PosterTheme } from "./art";
 import { DEFAULT_TONE, POSTER_PALETTES } from "./colours";
@@ -26,6 +28,8 @@ export interface PosterLook {
   period: PosterPeriod;
   /** Stems follow the father or the mother. */
   descent: Descent;
+  /** How the stems are laid on the sheet. */
+  arrangement: Arrangement;
   /** Lines from a parent to the fan their children stand in. */
   bridges: boolean;
   generations: number;
@@ -46,6 +50,7 @@ export interface PosterLook {
 }
 
 const DEFAULT_LOOK: PosterLook = {
+  arrangement: "fill",
   bridges: true,
   colouring: "origin",
   credit: true,
@@ -103,6 +108,11 @@ const read = (): PosterLook => {
     const stored = typeof raw === "object" && raw !== null ? raw : {};
     const field = (key: keyof PosterLook): unknown => Reflect.get(stored, key);
     return {
+      arrangement: oneOf(
+        field("arrangement"),
+        ARRANGEMENTS,
+        DEFAULT_LOOK.arrangement
+      ),
       bridges: field("bridges") !== false,
       colouring: oneOf(
         field("colouring"),

@@ -22,6 +22,7 @@ import type { ReactNode } from "react";
 import { OptionSelect, TextField } from "../../components/editors/form-parts";
 import { RootPersonButton } from "../../components/person-picker/root-button";
 import { useLocale, useTranslation } from "../../i18n";
+import { ARRANGEMENTS } from "./arrange";
 import { FONT_NAMES, THEME_NAMES } from "./art";
 import { useSeasonGreeting } from "./card";
 import { ColoursSection } from "./colour-choice";
@@ -188,6 +189,35 @@ const StemsChoice = ({
           {t("descent.timelineHint")}
         </p>
       )}
+    </>
+  );
+};
+
+/** Stems: how the fans are laid on the sheet. */
+const ArrangementChoice = ({
+  look,
+  onChange,
+}: {
+  look: PosterLook;
+  onChange: (change: Partial<PosterLook>) => void;
+}) => {
+  const { t } = useTranslation("poster");
+  return (
+    <>
+      <OptionSelect
+        label={t("arrangement.label")}
+        onChange={(next) => {
+          onChange({ arrangement: next });
+        }}
+        options={ARRANGEMENTS.map((value) => ({
+          label: t(`arrangement.${value}`),
+          value,
+        }))}
+        value={look.arrangement}
+      />
+      <p className="text-muted-foreground m-0 text-xs">
+        {t(`arrangement.hint.${look.arrangement}`)}
+      </p>
     </>
   );
 };
@@ -517,6 +547,9 @@ export const DesignPanel = ({
         />
         {kind === "fan" && part !== "ancestors" ? (
           <FamiliesChoice look={look} onChange={onLook} />
+        ) : null}
+        {kind === "stems" ? (
+          <ArrangementChoice look={look} onChange={onLook} />
         ) : null}
         {choosesColouring(kind, part) ? (
           <StemsChoice
