@@ -6,6 +6,7 @@ import {
   generatedTree,
   idByName,
   loadDemo,
+  syntheticSnapshot,
 } from "../../model/__tests__/fixtures";
 import { buildGraphModel } from "../../model/build";
 import type { GraphModel } from "../../model/types";
@@ -26,6 +27,98 @@ const overlaps = (a: LayoutNode, b: LayoutNode): boolean =>
   b.x < a.x + a.width &&
   a.y < b.y + b.height &&
   b.y < a.y + a.height;
+
+interface Run {
+  /** The person or union the line starts at. */
+  source: string;
+  y: number;
+  from: number;
+  to: number;
+}
+
+/** The horizontal stretches of every line, with where the line starts. */
+const horizontalRuns = (model: GraphModel, layout: GraphLayout): Run[] => {
+  const sources = new Map(model.edges.map((edge) => [edge.id, edge.source]));
+  const runs: Run[] = [];
+  for (const edge of layout.edges) {
+    for (const [index, point] of edge.points.entries()) {
+      const next = edge.points[index + 1];
+      if (next && point.y === next.y && point.x !== next.x) {
+        runs.push({
+          from: Math.min(point.x, next.x),
+          source: sources.get(edge.id) ?? edge.id,
+          to: Math.max(point.x, next.x),
+          y: point.y,
+        });
+      }
+    }
+  }
+  return runs;
+};
+
+/**
+ * Pairs of lines from different persons that run on top of each other for
+ * a stretch: there nobody can tell which line goes where. Lines from one
+ * person may share their way, as the trunk of that person's unions.
+ */
+const sharedRuns = (model: GraphModel, layout: GraphLayout): string[] => {
+  const runs = horizontalRuns(model, layout);
+  const shared: string[] = [];
+  for (const [index, a] of runs.entries()) {
+    for (const b of runs.slice(index + 1)) {
+      const apart = a.source === b.source || a.y !== b.y;
+      if (!apart && Math.min(a.to, b.to) > Math.max(a.from, b.from)) {
+        shared.push(`${a.source} / ${b.source} at y ${a.y}`);
+      }
+    }
+  }
+  return shared;
+};
+
+describe("ELK layout of a woman married three times", () => {
+  // Katharina's first two husbands each gave her a son; her third husband
+  // has a son of his own and the first husband of the second one a daughter.
+  const snapshot = syntheticSnapshot(
+    [
+      "johann",
+      "maria",
+      "anna",
+      "georg",
+      "kath",
+      "emil",
+      "paul",
+      "wilhelm",
+      "otto",
+    ],
+    [
+      { children: ["anna"], id: "jm", partners: ["johann", "maria"] },
+      { children: ["paul"], id: "jk", partners: ["johann", "kath"] },
+      { children: ["emil"], id: "gk", partners: ["georg", "kath"] },
+      { children: [], id: "wk", partners: ["wilhelm", "kath"] },
+      { children: ["otto"], id: "w", partners: ["wilhelm"] },
+    ]
+  );
+
+  test.each([
+    ["her own tree", "kath", false],
+    ["her own tree with every union", "kath", true],
+    ["the tree of her last husband", "wilhelm", true],
+    ["the tree of her second husband", "johann", true],
+  ])(
+    "draws no partner's line over another's in %s",
+    async (_, focusId, includePartners) => {
+      const model = buildGraphModel(snapshot, {
+        down: 2,
+        focusId,
+        includePartners,
+        includeSiblings: true,
+        up: 3,
+      });
+      expect(model.unions.length).toBeGreaterThan(1);
+      expect(sharedRuns(model, await run(model))).toEqual([]);
+    }
+  );
+});
 
 describe("ELK layout of the demo tree", () => {
   let model: GraphModel;
@@ -104,6 +197,10 @@ describe("ELK layout of the demo tree", () => {
         expect(overlaps(a, b)).toBe(false);
       }
     }
+  });
+
+  test("draws no line over another person's line", () => {
+    expect(sharedRuns(model, layout)).toEqual([]);
   });
 
   test("routes edges orthogonally from a south port to a north port", () => {
