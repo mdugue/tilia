@@ -554,7 +554,36 @@ export interface SiteText {
   };
   /** The page "Neu in Urahn": what changed, per version and before it. */
   news: {
+    /**
+     * The link from a version on the page of all versions to its own page.
+     * `{count}` is the number of its changes, `{version}` its number.
+     */
+    all: { one: string; other: string };
     description: string;
+    /**
+     * The description of the page of a version. `{headline}` is the gist of
+     * its story, `{version}` its number, `{date}` the day of the release.
+     */
+    detailDescription: string;
+    /** The same for the next version, which the web app already has. */
+    detailUpcomingDescription: string;
+    /** The feed of the versions: its title and the link on the page. */
+    feed: { link: string; title: string };
+    /** Between the pages of two versions. */
+    neighbours: { label: string; newer: string; older: string };
+    /**
+     * Over what the web app has, before a story is written: opens the list.
+     * `{count}` is the number of changes, `{version}` the last version.
+     */
+    /** On the page of a version, over changes its story has no line for yet. */
+    others: string;
+    showAll: string;
+    /** Beside what the web app has before a story is written. `{version}` is the last version. */
+    since: string;
+    /** The title of the page of a version: `{version}`, then `{headline}`. */
+    detailTitle: string;
+    /** Where the next version is named before its release. `{version}` is its number. */
+    upcoming: string;
     /** Under the versions: where the newest desktop app is. */
     download: { link: string; text: string };
     /** Under the title: how web and desktop app get a change. */
