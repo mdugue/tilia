@@ -69,4 +69,5 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   127: "Jede Familie zeigt, wann sie begann und wie sie endete, auch ohne Heirat: Trennung und Annullierung sind eigene Ereignisse, und eine eingetragene Partnerschaft nennt Beginn und Ende in ihren eigenen Worten",
   128: "Das Stämme-Poster füllt jetzt das Blatt und lässt sich auch rund, in Reihen, als Inseln je Farbe oder entlang der Zeit anordnen",
   129: "Eine Projektdatei für andere enthält nichts mehr, was du gelöscht hast, ein älteres Urahn bittet um ein Update statt eine neuere Datei halb zu öffnen, und eine Projektdatei lässt sich mit deinem Stammbaum zusammenführen",
+  130: "Nach einem Update lädt die Web-App die neue Version, statt beim Öffnen einer Seite mit einem Fehler stehen zu bleiben",
 };
