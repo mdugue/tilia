@@ -27,7 +27,7 @@ const useOnline = (): boolean =>
     () => true
   );
 
-const useScheme = (): "light" | "dark" => {
+export const useMapScheme = (): "light" | "dark" => {
   const { value } = usePreference(themePreference);
   const systemDark = useMediaQuery("(prefers-color-scheme: dark)");
   if (value === "system") {
@@ -46,21 +46,24 @@ type MapFrameProps = Omit<MapCanvasProps, "scheme" | "onError"> & {
  * explains itself instead when maps are switched off, the device is offline
  * or the map cannot start (no WebGL).
  */
-export const MapFrame = ({ className = "h-64", ...canvas }: MapFrameProps) => {
+/** Why no map can be shown (switched off, offline, failed), or `null`. */
+export const useMapReason = (failed: boolean): string | null => {
   const { t } = useTranslation();
   const { value: maps } = usePreference(mapsPreference);
   const online = useOnline();
-  const scheme = useScheme();
-  const [failed, setFailed] = useState(false);
-
-  let reason: string | null = null;
   if (maps === "off") {
-    reason = t("map.off");
-  } else if (!online) {
-    reason = t("map.offline");
-  } else if (failed) {
-    reason = t("map.failed");
+    return t("map.off");
   }
+  if (!online) {
+    return t("map.offline");
+  }
+  return failed ? t("map.failed") : null;
+};
+
+export const MapFrame = ({ className = "h-64", ...canvas }: MapFrameProps) => {
+  const scheme = useMapScheme();
+  const [failed, setFailed] = useState(false);
+  const reason = useMapReason(failed);
 
   return (
     <div

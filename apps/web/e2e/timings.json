@@ -14,6 +14,8 @@
     "place-edit.test.ts": 12335,
     "poster.test.ts": 15000,
     "keyboard.test.ts": 4985,
-    "tree-edit.test.ts": 4431
+    "tree-edit.test.ts": 4431,
+    "poster.test.ts": 3590,
+    "book.test.ts": 2670
   }
 }

@@ -1,0 +1,22 @@
+export default {
+  titleToday: "An diesem Tag",
+  titleAhead: "In den nächsten Tagen",
+  today: "heute",
+  inDays_one: "morgen",
+  inDays_other: "in {{count}} Tagen",
+  years_one: "vor {{count}} Jahr",
+  years_other: "vor {{count}} Jahren",
+  inPlace: "Das war in {{place}}.",
+  sentence: {
+    birth: "Heute vor {{years}} Jahren wurde {{name}} geboren.",
+    baptism: "Heute vor {{years}} Jahren wurde {{name}} getauft.",
+    marriage: "Heute vor {{years}} Jahren heiratete {{name}}.",
+    death: "Heute vor {{years}} Jahren starb {{name}}.",
+    burial: "Heute vor {{years}} Jahren wurde {{name}} begraben.",
+    emigration: "Heute vor {{years}} Jahren wanderte {{name}} aus.",
+    immigration: "Heute vor {{years}} Jahren kam {{name}} im neuen Land an.",
+    other: "Heute vor {{years}} Jahren: {{event}}, {{name}}.",
+  },
+  span_one: "{{count}} Jahr",
+  span_other: "{{count}} Jahre",
+};

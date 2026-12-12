@@ -1,6 +1,9 @@
 import {
+  BookHeartIcon,
   BookOpenTextIcon,
   FrameIcon,
+  MapIcon,
+  MessageCircleQuestionIcon,
   ChartColumnIcon,
   CircleCheckBigIcon,
   ImagesIcon,
@@ -21,7 +24,7 @@ import {
 import type { PreviewFeature } from "../state/preview-features";
 import type { ViewName } from "../state/router";
 
-export type NavView = Exclude<ViewName, "person">;
+export type NavView = Exclude<ViewName, "person" | "workbench">;
 
 export interface NavItem {
   view: NavView;
@@ -38,6 +41,7 @@ export const NAV_GROUPS: {
     items: [
       { icon: LayoutDashboardIcon, view: "overview" },
       { icon: NetworkIcon, view: "tree" },
+      { icon: MapIcon, view: "atlas" },
     ],
     key: "groupTree",
   },
@@ -56,7 +60,9 @@ export const NAV_GROUPS: {
       { icon: SplitIcon, view: "kinship" },
       { icon: ChartColumnIcon, view: "numbers" },
       { icon: CircleCheckBigIcon, view: "sanity" },
+      { icon: BookHeartIcon, view: "book" },
       { icon: FrameIcon, preview: "gestalten", view: "poster" },
+      { icon: MessageCircleQuestionIcon, view: "memories" },
     ],
     key: "groupTools",
   },

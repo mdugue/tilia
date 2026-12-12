@@ -34,6 +34,10 @@ export type Route =
   | { view: "sanity" }
   | { view: "merge" }
   | { view: "settings" }
+  | { view: "book"; id?: string }
+  | { view: "atlas" }
+  | { view: "memories"; id?: "answers"; edit?: boolean }
+  | { view: "workbench"; id: string; edit?: boolean }
   | {
       view: "poster";
       id?: string;
@@ -89,7 +93,11 @@ const VIEWS: readonly ViewName[] = [
   "numbers",
   "sanity",
   "settings",
+  "book",
   "poster",
+  "atlas",
+  "memories",
+  "workbench",
   "merge",
 ];
 
@@ -190,6 +198,24 @@ const treeRoute = (
   return route;
 };
 
+type ToolView = "book" | "memories" | "workbench";
+
+const isToolView = (view: ViewName): view is ToolView =>
+  view === "book" || view === "memories" || view === "workbench";
+
+/** The tool pages: book, memories and the church-book workbench. */
+const toolRoute = (view: ToolView, id?: string, other?: string): Route => {
+  if (view === "book") {
+    return id ? { id, view } : { view };
+  }
+  if (view === "memories") {
+    return id === "answers" && other === EDIT
+      ? { edit: true, id, view }
+      : { view };
+  }
+  return id ? { edit: true, id, view } : { view: "media" };
+};
+
 type PosterRoute = Extract<Route, { view: "poster" }>;
 
 /** `#/poster/<id>[/print|/register]?format=…&kind=…&part=…`. */
@@ -259,6 +285,9 @@ export const parseRoute = (hash: string): Route => {
   }
   if (view === "poster") {
     return posterRoute(id, other, query);
+  }
+  if (isToolView(view)) {
+    return toolRoute(view, id, other);
   }
   if (view === "person" || isRecordSection(view)) {
     if (!id) {
@@ -417,7 +446,9 @@ export const goForward = (): void => {
 /** A record below a register; the tree and kinship take an id but have none. */
 export const isRecordPage = (
   route: Route
-): route is Extract<Route, { edit?: boolean }> & { id: string } =>
+): route is Extract<Route, { view: "person" | RecordSectionName }> & {
+  id: string;
+} =>
   "id" in route &&
   Boolean(route.id) &&
   (route.view === "person" || isRecordSection(route.view));
@@ -567,10 +598,15 @@ let cachedHash = "";
 let cachedRoute: Route = DEFAULT_ROUTE;
 
 /** The sidebar section a route belongs to (a person page is "persons"). */
-export type Section = Exclude<ViewName, "person">;
+export type Section = Exclude<ViewName, "person" | "workbench">;
 
-export const sectionOf = (route: Route): Section =>
-  route.view === "person" ? "persons" : route.view;
+export const sectionOf = (route: Route): Section => {
+  if (route.view === "person") {
+    return "persons";
+  }
+  // Reading a scan into the tree belongs to the scan's register.
+  return route.view === "workbench" ? "media" : route.view;
+};
 
 /**
  * Every section keeps its own place: where the user last was inside

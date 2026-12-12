@@ -5,9 +5,12 @@ import { viewShown } from "../shell/nav";
 import { usePreviewFeatures } from "../state/preview-features";
 import { formatRoute, isRecordPage, navigate } from "../state/router";
 import type { Route, ViewName } from "../state/router";
+import { AtlasView } from "./atlas";
+import { BookView } from "./book";
 import { FamiliesView } from "./families";
 import { KinshipView } from "./kinship";
 import { MediaView } from "./media";
+import { MemoriesView } from "./memories";
 import { MergeView } from "./merge";
 import { NumbersView } from "./numbers";
 import { OverviewView } from "./overview";
@@ -19,9 +22,14 @@ import { SanityView } from "./sanity";
 import { SettingsView } from "./settings";
 import { SourcesView } from "./sources";
 import { TreeView } from "./tree";
+import { WorkbenchView } from "./workbench";
 
 /** Every view reads its parameters from `useRoute()`; none takes props. */
 const VIEWS: Record<ViewName, ComponentType> = {
+  atlas: AtlasView,
+  book: BookView,
+  memories: MemoriesView,
+  workbench: WorkbenchView,
   families: FamiliesView,
   kinship: KinshipView,
   media: MediaView,

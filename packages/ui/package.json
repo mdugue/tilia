@@ -6,6 +6,7 @@
     ".": "./src/index.ts",
     "./brand/ico": "./src/brand/ico.ts",
     "./brand/mark": "./src/brand/mark.ts",
+    "./answer": "./src/views/memories/answer-page.tsx",
     "./i18n": "./src/i18n/index.ts",
     "./licenses": "./scripts/licenses.ts",
     "./outdated": "./scripts/outdated.ts",

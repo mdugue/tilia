@@ -31,6 +31,7 @@ import { formatRoute, navigate } from "../../state/router";
 import type { ViewName } from "../../state/router";
 import { openNewPerson } from "../../state/ui";
 import { FirstSteps, ImportOffer, useFirstSteps } from "../first-steps";
+import { OnThisDay } from "../on-this-day";
 import { followTreeLink, showInTree, useTreeAhead } from "../tree/root";
 import { FamilyBandChart } from "./band";
 import { homeIdOf } from "./figure-list";
@@ -267,6 +268,7 @@ export const OverviewView = () => {
         </div>
         {firstSteps ? <FirstSteps model={firstSteps} /> : null}
         <Figures homeId={homeId} />
+        <OnThisDay />
         <Section title={t("overview.continue")}>
           {people.length > 0 ? (
             <ul className="grid grid-cols-1 gap-x-6 sm:grid-cols-3">

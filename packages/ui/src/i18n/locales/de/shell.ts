@@ -1,5 +1,8 @@
 export default {
   nav: {
+    atlas: "Atlas",
+    book: "Familienbuch",
+    memories: "Erinnerungen",
     back: "Zurück",
     forward: "Vorwärts",
     families: "Familien",

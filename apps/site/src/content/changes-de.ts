@@ -13,6 +13,7 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   52: "Flüssiger auf dem Handy, und jede Liste filtert auf dieselbe Weise",
   53: "Eine übersichtlichere Seite zur Verwandtschaft, die auch lange und verschlungene Wege zeichnet",
   55: "Links zu Urahn auf YouTube, X und Instagram in den Einstellungen und auf der Website",
+  57: "Zum Ausprobieren: Familienbuch, Atlas, Kirchenbuch-Werkbank, Erinnerungen sammeln und „Heute vor 200 Jahren“",
   59: "Ein Link zu Urahn auf Bluesky in den Einstellungen und auf der Website",
   60: "Der Start fragt, was du vorhast, und Urahn öffnet immer ein Projekt",
   62: "Ein Klick auf das Porträt öffnet die Bildauswahl",
