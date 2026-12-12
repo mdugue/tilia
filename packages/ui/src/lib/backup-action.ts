@@ -17,24 +17,15 @@ import { run } from "./run";
  * Saves a project file and confirms it; silent when the user cancels. Beside
  * a project file of its own, the backup carries the day in its name.
  */
-const saveProjectFile = async (forSharing: boolean): Promise<boolean> => {
+export const runBackup = async (): Promise<boolean> => {
   const dated = useLinkedFile.getState().file !== null;
   const saved =
-    (await run(async () => await backupProject({ dated, forSharing }))) ===
-    true;
+    (await run(async () => await backupProject({ dated }))) === true;
   if (saved) {
     toast.success(i18n.t("transfer:backup.done"));
   }
   return saved;
 };
-
-/** Saves the project as it is, history included, as a backup. */
-export const runBackup = async (): Promise<boolean> =>
-  await saveProjectFile(false);
-
-/** Saves a project file to pass on to someone who uses Urahn. */
-export const runSharedCopy = async (): Promise<boolean> =>
-  await saveProjectFile(true);
 
 /** Chooses a file on the computer for the open project and confirms it. */
 export const runLinkFile = async (): Promise<void> => {

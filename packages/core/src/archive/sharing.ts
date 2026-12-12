@@ -16,6 +16,7 @@ import {
   events,
 } from "../schema";
 import { rebuildSearchStatements } from "../store/search";
+import { META_KEYS } from "../store/store";
 import { DOMAIN_TABLES, LINK_TABLES } from "../store/tables";
 import type { DomainTable } from "../store/tables";
 
@@ -58,6 +59,25 @@ const danglingReferences = (): SqlStatement[] =>
     });
   });
 
+/** References the schema declares without a foreign key, emptied alike. */
+const UNDECLARED_REFERENCES: readonly [DomainTable, string, DomainTable][] = [
+  [places, "parent_id", places],
+  [persons, "primary_media_id", mediaItems],
+  [mediaItems, "derived_from_id", mediaItems],
+];
+
+const undeclaredReferences = (): SqlStatement[] => [
+  ...UNDECLARED_REFERENCES.map(([table, column, target]): SqlStatement => ({
+    sql: `UPDATE ${getTableName(table)} SET ${column} = NULL
+          WHERE ${column} IS NOT NULL
+          AND ${column} NOT IN (SELECT id FROM ${getTableName(target)})`,
+  })),
+  {
+    params: [META_KEYS.homePersonId],
+    sql: "DELETE FROM tree_meta WHERE key = ? AND value NOT IN (SELECT id FROM persons)",
+  },
+];
+
 /** Citation links, media links and notes whose record is gone. */
 const danglingLinks = (): SqlStatement[] =>
   LINK_TABLES.flatMap((table) =>
@@ -77,7 +97,11 @@ const danglingLinks = (): SqlStatement[] =>
  * the copy is at. One batch; `VACUUM` afterwards drops the freed pages.
  */
 export const sharingPruneStatements = (): SqlStatement[] => {
-  const repair = [...danglingReferences(), ...danglingLinks()];
+  const repair = [
+    ...danglingReferences(),
+    ...undeclaredReferences(),
+    ...danglingLinks(),
+  ];
   return [
     // The rows are removed parent first; the checks wait for the commit.
     { sql: "PRAGMA defer_foreign_keys = ON" },

@@ -249,9 +249,17 @@ pub fn create_copy(parent: &Path, bytes: &[u8]) -> Result<(PathBuf, Connection),
     ));
     std::fs::create_dir_all(&folder).map_err(message)?;
     let path = folder.join(DATABASE_FILE_NAME);
-    std::fs::write(&path, bytes).map_err(message)?;
-    let conn = open_connection(&path, false)?;
-    Ok((path, conn))
+    let opened = std::fs::write(&path, bytes)
+        .map_err(message)
+        .and_then(|()| open_connection(&path, false));
+    match opened {
+        Ok(conn) => Ok((path, conn)),
+        Err(error) => {
+            // A half-made copy holds the whole tree; it goes at once.
+            let _ = std::fs::remove_dir_all(&folder);
+            Err(error)
+        }
+    }
 }
 
 /// Removes the folder `create_copy` made for a copy, and nothing else.
@@ -267,6 +275,13 @@ pub fn remove_copy(parent: &Path, path: &Path) -> Result<(), String> {
 
 fn copies_folder() -> PathBuf {
     std::env::temp_dir().join(COPY_DIRECTORY)
+}
+
+/// Removes the copies an earlier run left behind (a crash, a forced quit,
+/// a folder another program held). Only one Urahn runs at a time
+/// (single-instance plugin), so at start every copy there is stale.
+pub fn remove_stale_copies() {
+    let _ = std::fs::remove_dir_all(copies_folder());
 }
 
 /// Opens the database bytes in the request body as a copy that belongs to

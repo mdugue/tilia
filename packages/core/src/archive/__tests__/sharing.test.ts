@@ -14,6 +14,7 @@ import {
   addPerson,
   deleteMedia,
   deletePerson,
+  META_KEYS,
   openTreeStore,
 } from "../../store";
 import {
@@ -166,7 +167,53 @@ describe("a copy to pass on", () => {
     expect(shared.treeId).toBe(backup.treeId);
     expect(shared.stateId).toBe(backup.stateId);
     expect(backup.forSharing).toBe(false);
-    expect(backup.format).toBe("urahn-project");
+    expect(backup.format).toBe("tilia-project");
+  });
+});
+
+describe("what points at a deleted record", () => {
+  test("goes with it in a copy to pass on", async () => {
+    const { db, media, store } = await buildProject();
+    const gone = await store.write((tx) =>
+      addPerson(tx, { name: { given: "Ida", surname: "Fort" } })
+    );
+    await store.write((tx) => {
+      tx.setMeta(META_KEYS.homePersonId, gone);
+    });
+    await store.write((tx) => {
+      deletePerson(tx, gone);
+    });
+    const shared = await readUrahnArchive(
+      await exportUrahnArchive({
+        db,
+        sharingCopies: copies,
+        media,
+        name: "Demo",
+      })
+    );
+    const copy = createBunSqliteTestAdapter(shared.sqlite);
+    const { rows } = await copy.query({
+      params: [META_KEYS.homePersonId],
+      sql: "SELECT value FROM tree_meta WHERE key = ?",
+    });
+    expect(rows).toEqual([]);
+  });
+});
+
+describe("the state a file names", () => {
+  test("is the one before a step that was undone", async () => {
+    const { db, media, store } = await buildProject();
+    const before = manifestIn(
+      unzipSync(await exportUrahnArchive({ db, media, name: "Demo" }))
+    );
+    await store.write((tx) =>
+      addPerson(tx, { name: { given: "Ida", surname: "Fort" } })
+    );
+    await store.undo();
+    const after = manifestIn(
+      unzipSync(await exportUrahnArchive({ db, media, name: "Demo" }))
+    );
+    expect(after.stateId).toBe(before.stateId);
   });
 });
 

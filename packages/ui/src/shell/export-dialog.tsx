@@ -14,7 +14,6 @@ import { useId, useState } from "react";
 import type { ReactNode } from "react";
 
 import { useTranslation } from "../i18n";
-import { runSharedCopy } from "../lib/backup-action";
 import { run } from "../lib/run";
 import {
   exportFileName,
@@ -134,17 +133,19 @@ const Option = ({
 );
 
 /**
- * A project file holds every record, so it counts as a backup; made to be
- * passed on, it leaves out what was deleted and the change history.
+ * A project file made here is passed on: it leaves out what was deleted and
+ * the change history, so it is no backup (the backup card saves those).
  */
 const saveExport = async (choices: Choices): Promise<boolean> => {
   const kind = exportKindOf(choices);
-  if (kind === "urahn") {
-    return await runSharedCopy();
-  }
   const saved = await run(
     async () =>
-      await exportProject(kind, { excludeLiving: choices.excludeLiving })
+      await exportProject(
+        kind,
+        kind === "urahn"
+          ? { forSharing: true }
+          : { excludeLiving: choices.excludeLiving }
+      )
   );
   return saved === true;
 };

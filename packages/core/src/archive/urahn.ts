@@ -19,10 +19,9 @@ export const URAHN_ARCHIVE_EXTENSION = "urahn";
 export const URAHN_ARCHIVE_MIME = "application/vnd.urahn.project+zip";
 export const MANIFEST_FILE = "urahn-manifest.json";
 export const DATABASE_FILE = "tree.sqlite";
-const FORMAT = "urahn-project";
+/** A persisted name: it keeps "tilia" for good (packages/ui/AGENTS.md). */
+const FORMAT = "tilia-project";
 const FORMAT_VERSION = 2;
-/** What the first archives called themselves; their contents are the same. */
-const EARLIER_FORMAT = "tilia-project";
 const SQLITE_MAGIC = "SQLite format 3\u0000";
 const DEFLATE_LEVEL = 6;
 const STORE_LEVEL = 0;
@@ -34,7 +33,7 @@ export interface UrahnManifestMedia {
 }
 
 export interface UrahnManifest {
-  format: typeof FORMAT | typeof EARLIER_FORMAT;
+  format: typeof FORMAT;
   formatVersion: number;
   /** Project name as shown to the user. */
   name: string;
@@ -82,18 +81,34 @@ const firstValue = async (
 
 /**
  * The tree and the state a database holds (see `UrahnManifest`). Step ids
- * are UUIDv7, so the newest is the greatest, found along the primary key.
+ * are UUIDv7, so the newest step in effect is the greatest of them.
  */
 const stateOf = async (
   db: Pick<DatabaseAdapter, "query">
 ): Promise<{ treeId: string | null; stateId: string | null }> => {
   const [stateId, treeId] = await Promise.all([
-    firstValue(db, "SELECT max(id) FROM change_steps"),
+    // A step undone now (an odd number of toggles) is not the state.
+    firstValue(
+      db,
+      "SELECT max(id) FROM change_steps WHERE json_array_length(toggles) % 2 = 0"
+    ),
     firstValue(db, "SELECT value FROM tree_meta WHERE key = ?", [
       META_KEYS.treeId,
     ]),
   ]);
   return { stateId, treeId };
+};
+
+/**
+ * A copy that fails to close (on desktop its folder is removed then) does
+ * not undo what was read from it; the app clears stale copies at start.
+ */
+const closeCopy = async (copy: DatabaseAdapter): Promise<void> => {
+  try {
+    await copy.close();
+  } catch {
+    // Nothing of the result depends on it.
+  }
 };
 
 /**
@@ -120,7 +135,7 @@ const sharedCopy = async (
     );
     return { sqlite: await copy.exportBytes(), used };
   } finally {
-    await copy.close();
+    await closeCopy(copy);
   }
 };
 
@@ -198,10 +213,7 @@ const parseManifest = (raw: Uint8Array | undefined): UrahnManifest => {
   } catch {
     throw new UrahnArchiveError(`${MANIFEST_FILE} is not valid JSON`);
   }
-  if (
-    !isRecord(parsed) ||
-    (parsed.format !== FORMAT && parsed.format !== EARLIER_FORMAT)
-  ) {
+  if (!isRecord(parsed) || parsed.format !== FORMAT) {
     throw new UrahnArchiveError(`${MANIFEST_FILE} has an unknown format`);
   }
   if (typeof parsed.formatVersion !== "number") {
@@ -302,6 +314,6 @@ export const urahnArchiveAsGedzip = async (
       snapshot: await store.snapshot(),
     });
   } finally {
-    await copy.close();
+    await closeCopy(copy);
   }
 };

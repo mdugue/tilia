@@ -64,18 +64,15 @@ export const noteBackup = (projectId: string, now = Date.now()): void => {
 /**
  * Saves the open project as a `.urahn` project file (data and media) and
  * notes the time. False when the user cancelled the save dialog. `dated`
- * puts the day into the name it is offered under. A copy `forSharing`
- * (`ExportOptions.forSharing`) counts too: it holds every record.
+ * puts the day into the name it is offered under.
  */
 export const backupProject = async ({
   dated = false,
-  forSharing = false,
 } = {}): Promise<boolean> => {
   const state = useApp.getState();
   const projectId = state.project?.ref.id;
   const startedAt = Date.now();
   const saved = await exportProject("urahn", {
-    forSharing,
     fileName: dated
       ? datedBackupName(projectName(state), startedAt)
       : undefined,
