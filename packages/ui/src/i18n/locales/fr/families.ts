@@ -8,6 +8,14 @@ export default {
         "Les événements de la famille seront supprimés avec elle. Les personnes sont conservées.",
       title: "Supprimer cette famille\u00A0?",
     },
+    frame: {
+      addEnd: "Ajouter la fin",
+      addStart: "Ajouter le début",
+      death: "Décès de {{name}}",
+      end: "Fin",
+      start: "Début",
+      title: "Début et fin",
+    },
     move: "Déplacer {{name}}",
     relationTo: "Lien entre {{child}} et {{parent}}",
     removeChild: {
@@ -66,8 +74,26 @@ export default {
       diedYoung_other: "{{count}} sont morts en bas âge",
       inFamily: "dans cette famille",
       span: "entre le premier et le dernier enfant",
-      untilDeath: "de mariage, jusqu’au décès ({{name}})",
-      untilDivorce: "de mariage, jusqu’au divorce",
+      until: {
+        civil: {
+          annulment: "d’union civile, jusqu’à l’annulation",
+          death: "d’union civile, jusqu’au décès ({{name}})",
+          divorce: "d’union civile, jusqu’à la dissolution",
+          separation: "d’union civile, jusqu’à la séparation",
+        },
+        married: {
+          annulment: "de mariage, jusqu’à l’annulation",
+          death: "de mariage, jusqu’au décès ({{name}})",
+          divorce: "de mariage, jusqu’au divorce",
+          separation: "de mariage, jusqu’à la séparation",
+        },
+        together: {
+          annulment: "de vie commune, jusqu’à l’annulation",
+          death: "de vie commune, jusqu’au décès ({{name}})",
+          divorce: "de vie commune, jusqu’au divorce",
+          separation: "de vie commune, jusqu’à la séparation",
+        },
+      },
       years_one: "{{count}} an",
       years_other: "{{count}} ans",
     },

@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
 
-import { addChild, addEvent, addFamily, addPerson } from "@urahn/core";
+import {
+  addChild,
+  addEvent,
+  addFamily,
+  addPerson,
+  marriageOf,
+} from "@urahn/core";
 
 import {
   date,
@@ -10,7 +16,6 @@ import {
 import {
   ADULT_YEARS,
   ageAtUnion,
-  marriageOf,
   raisedIn,
   raisedLink,
   siblingGroupsOf,

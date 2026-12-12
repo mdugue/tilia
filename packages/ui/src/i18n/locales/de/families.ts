@@ -8,6 +8,14 @@ export default {
         "Die Ereignisse der Familie werden mitgelöscht. Die Personen bleiben erhalten.",
       title: "Diese Familie löschen?",
     },
+    frame: {
+      addEnd: "Ende eintragen",
+      addStart: "Beginn eintragen",
+      death: "Tod von {{name}}",
+      end: "Ende",
+      start: "Beginn",
+      title: "Beginn und Ende",
+    },
     move: "{{name}} verschieben",
     relationTo: "Verhältnis von {{child}} zu {{parent}}",
     removeChild: {
@@ -52,8 +60,26 @@ export default {
       diedYoung_other: "{{count}} starben als Kind",
       inFamily: "in dieser Familie",
       span: "zwischen erstem und letztem Kind",
-      untilDeath: "verheiratet, bis {{name}} starb",
-      untilDivorce: "verheiratet bis zur Scheidung",
+      until: {
+        civil: {
+          annulment: "verpartnert bis zur Annullierung",
+          death: "verpartnert, bis {{name}} starb",
+          divorce: "verpartnert bis zur Aufhebung",
+          separation: "verpartnert bis zur Trennung",
+        },
+        married: {
+          annulment: "verheiratet bis zur Annullierung",
+          death: "verheiratet, bis {{name}} starb",
+          divorce: "verheiratet bis zur Scheidung",
+          separation: "verheiratet bis zur Trennung",
+        },
+        together: {
+          annulment: "zusammen bis zur Annullierung",
+          death: "zusammen, bis {{name}} starb",
+          divorce: "zusammen bis zur Scheidung",
+          separation: "zusammen bis zur Trennung",
+        },
+      },
       years_one: "{{count}} Jahr",
       years_other: "{{count}} Jahre",
     },

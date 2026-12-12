@@ -20,7 +20,6 @@ import { RelationSelect } from "../../components/editors/relation-select";
 import { Morph, MorphLink } from "../../components/morph";
 import type { MorphAt } from "../../components/morph";
 import { PersonAvatar } from "../../components/person-avatar";
-import { PlaceLine } from "../../components/place-link";
 import {
   Add,
   ChoiceValue,
@@ -46,6 +45,7 @@ import { useSnapshot, useStoredSnapshot } from "../../state/app";
 import { kinListClass, KinRow } from "../person/record/kin";
 import { useFamilyTypeOptions } from "./new-family-dialog";
 import type { FamilyStory } from "./story";
+import { UnionFacts } from "./union-frame";
 
 const SLOTS = [1, 2] as const;
 type Slot = (typeof SLOTS)[number];
@@ -180,18 +180,11 @@ const Couple = ({ familyId, story, ask }: CoupleProps) => {
   const editing = useEditing();
   const snapshot = useSnapshot();
   const stored = useStoredSnapshot();
-  const labels = useLabels();
   const types = useFamilyTypeOptions();
   const partners = snapshot.partnersByFamily.get(familyId) ?? [];
   const gone = useGone("familyPartners", (row) => row.familyId === familyId);
   const type = snapshot.families.get(familyId)?.type ?? "unknown";
-  const { marriage } = story;
   const hero: MorphAt = { hero: true, id: familyId, section: "families" };
-  const facts = [
-    type === "unknown" ? null : t(`domain:familyType.${type}`),
-    labels.date(marriage?.dateValue),
-    { levels: 2, placeId: marriage?.placeId },
-  ];
   return (
     <div className="flex min-w-0 flex-col gap-2">
       {/* A phone gives both names the whole line, the faces stand above. */}
@@ -256,9 +249,12 @@ const Couple = ({ familyId, story, ask }: CoupleProps) => {
             ) : null}
           </>
         ) : (
-          <p className="text-muted-foreground m-0 text-sm">
-            <PlaceLine parts={facts} slot="family-head" />
-          </p>
+          <Facts>
+            <Fact empty={type === "unknown"} label={t("register.type")}>
+              <Value>{t(`domain:familyType.${type}`)}</Value>
+            </Fact>
+            <UnionFacts story={story} />
+          </Facts>
         )}
       </div>
     </div>

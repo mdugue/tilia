@@ -4,7 +4,12 @@ import {
   fromCanonical,
   placeLabel,
 } from "@urahn/core";
-import type { LifeEvent, NameStyle, TreeSnapshot } from "@urahn/core";
+import type {
+  FamilyType,
+  LifeEvent,
+  NameStyle,
+  TreeSnapshot,
+} from "@urahn/core";
 import { useMemo } from "react";
 
 import { useLocale, useTranslation } from "../i18n";
@@ -33,14 +38,26 @@ export const whenAndWhere = (
         .join(", ")
     : "";
 
-/** Event title: the type label, or the custom label when set. */
+/**
+ * Event title: the type label, or the custom label when set. The kind of
+ * the union picks its words where it has some of its own, a civil union
+ * for its marriage and divorce (D-113, i18next context).
+ */
 export const eventTitle = (
   event: Pick<LifeEvent, "type" | "customLabel">,
-  translate: (key: string) => string
+  translate: (key: string, options: { context?: string }) => string,
+  familyType?: FamilyType
 ): string =>
   event.type === "custom" && event.customLabel
     ? event.customLabel
-    : translate(`domain:eventType.${event.type}`);
+    : translate(`domain:eventType.${event.type}`, { context: familyType });
+
+/** The type of the family an event belongs to, for its wording. */
+export const familyTypeOfEvent = (
+  snapshot: TreeSnapshot,
+  event: Pick<LifeEvent, "familyId">
+): FamilyType | undefined =>
+  event.familyId ? snapshot.families.get(event.familyId)?.type : undefined;
 
 /** How many persons of a tree carry each name, worked out once a tree. */
 const nameCounts = new WeakMap<TreeSnapshot, Map<string, number>>();
@@ -80,7 +97,8 @@ export const useLabels = () => {
     () => ({
       date: (value: string | null | undefined, style?: "long" | "short") =>
         formatDateValue(value, locale, style),
-      event: (event: LifeEvent): string => eventTitle(event, t),
+      event: (event: LifeEvent): string =>
+        eventTitle(event, t, familyTypeOfEvent(snapshot, event)),
       lifespan: (personId: string) => lifespanOf(snapshot, personId, locale),
       locale,
       person: (personId: string | null | undefined, style?: NameStyle) =>
