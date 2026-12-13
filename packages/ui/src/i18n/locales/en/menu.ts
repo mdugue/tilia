@@ -27,7 +27,7 @@ export default {
     createFolder: "New Project Folder…",
     backup: "Save a Backup…",
     export: "Export…",
-    import: "Import…",
+    import: "Open File…",
     loadDemo: "Load Example Family",
     newPerson: "New Person…",
     openFolder: "Open Project Folder…",

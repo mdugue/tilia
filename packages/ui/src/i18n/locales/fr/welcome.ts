@@ -14,8 +14,8 @@ export default {
       "Sur votre ordinateur. Chaque projet est un dossier ordinaire qui contient la base de données et vos médias. Il se trouve dans Documents › Urahn, ou à l’endroit où vous le créez.",
     evictable:
       "Si l’espace vient à manquer, le navigateur peut aussi les supprimer de lui-même.",
-    folderTip:
-      "Avec un dossier de projet, vous travaillez directement dans un dossier de votre disque.",
+    fileTip:
+      "Dans Chrome et Edge, un projet peut aussi se trouver dans un fichier sur votre ordinateur, qu’Urahn met à jour après chaque modification.",
     memory:
       "Ce navigateur n’accorde pas de stockage durable à Urahn pour l’instant, par exemple en navigation privée. Rien ne subsiste après la fermeture ou le rechargement de l’onglet.",
     persisted: "Le navigateur s’est engagé à ne pas les supprimer de lui-même.",

@@ -14,8 +14,8 @@ export default {
       "No seu computador. Cada projeto é uma pasta comum com o banco de dados e as suas mídias. Ela fica em Documentos › Urahn ou onde você a criar.",
     evictable:
       "Se o espaço ficar curto, o navegador também pode removê-los por conta própria.",
-    folderTip:
-      "Com uma pasta de projeto, você trabalha diretamente em uma pasta do seu disco.",
+    fileTip:
+      "No Chrome e no Edge, um projeto também pode ficar em um arquivo no seu computador, que o Urahn atualiza a cada alteração.",
     memory:
       "No momento, este navegador não dá armazenamento permanente ao Urahn, por exemplo no modo privado. Tudo só dura até você fechar ou recarregar a aba.",
     persisted: "O navegador se comprometeu a não removê-los por conta própria.",

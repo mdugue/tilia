@@ -14,8 +14,8 @@ export default {
       "On your computer. Each project is an ordinary folder with the database and your media. It’s in Documents › Urahn, or wherever you create it.",
     evictable:
       "If storage runs low, the browser may also remove them on its own.",
-    folderTip:
-      "With a project folder you work directly in a folder on your disk instead.",
+    fileTip:
+      "In Chrome and Edge a project can live in a file on your computer instead, which Urahn keeps up to date after every change.",
     memory:
       "This browser isn’t giving Urahn any lasting storage right now, for example in a private window. Everything stays only until you close or reload the tab.",
     persisted: "The browser has agreed not to remove them on its own.",

@@ -185,6 +185,22 @@ export interface LinkedFileChoice {
 export interface LinkedFileAdapter {
   /** Asks where the file should be; `null` when the user cancels. Needs a user gesture. */
   choose: (suggestedName: string) => Promise<LinkedFileChoice | null>;
+  /**
+   * Lets the user pick a file that is already there, read with the place
+   * it lies in, so a project can be tied to it; `null` when cancelled.
+   * Tied, the file counts as the app's own until it changes. Needs a user
+   * gesture.
+   */
+  pick: (
+    extensions: readonly string[]
+  ) => Promise<{ file: PickedFile; place: LinkedFileChoice } | null>;
+  /**
+   * Reads the file a project is tied to, with its place as it is now (to
+   * tie the project that takes its state); `null` where it cannot be read.
+   */
+  read: (
+    projectId: string
+  ) => Promise<{ file: PickedFile; place: LinkedFileChoice } | null>;
   get: (projectId: string) => Promise<LinkedFile | null>;
   /** Asks the user to allow writing again. Needs a user gesture. */
   allow: (projectId: string) => Promise<boolean>;

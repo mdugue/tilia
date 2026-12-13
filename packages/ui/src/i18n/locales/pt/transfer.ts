@@ -44,7 +44,8 @@ export default {
       "changed-outside": {
         action: "Substituir o arquivo",
         line: "Arquivo alterado fora do Urahn",
-        text: "“{{name}}” foi alterado fora do Urahn. Se você substituir o arquivo, o que está neste navegador toma o lugar do conteúdo dele.",
+        load: "Carregar o estado do arquivo",
+        text: "“{{name}}” foi alterado fora do Urahn, talvez em outro dispositivo. Você pode carregar o estado dele ou substituir o arquivo pelo que está neste navegador.",
       },
       failed: {
         action: "Tentar de novo",
@@ -62,6 +63,31 @@ export default {
         text: "Depois que o navegador é reiniciado, o Urahn precisa da sua permissão para continuar gravando “{{name}}”. Até lá, as novas alterações ficam só no navegador.",
       },
     },
+  },
+  fileState: {
+    apart: {
+      text: "O arquivo pertence ao projeto “{{project}}”. Desde que se separaram, cada um foi alterado por conta própria; o arquivo, pela última vez em {{date}}.",
+      textUndated:
+        "O arquivo pertence ao projeto “{{project}}”. Desde que se separaram, cada um foi alterado por conta própria.",
+      title: "“{{name}}” seguiu seu próprio caminho",
+    },
+    newer: {
+      text: "O arquivo pertence ao projeto “{{project}}” e avançou em relação ao estado daqui. Foi salvo pela última vez em {{date}}. Se você adotar o estado dele, ele substitui o daqui.",
+      textUndated:
+        "O arquivo pertence ao projeto “{{project}}” e avançou em relação ao estado daqui. Se você adotar o estado dele, ele substitui o daqui.",
+      title: "“{{name}}” tem um estado mais recente",
+    },
+    older: {
+      text: "O arquivo pertence ao projeto “{{project}}”, mas é de {{date}}. O projeto daqui avançou desde então.",
+      textUndated:
+        "O arquivo pertence ao projeto “{{project}}”, mas o projeto daqui já avançou.",
+      title: "“{{name}}” tem um estado mais antigo",
+    },
+    copy: "Abrir como projeto separado",
+    keep: "Manter o estado daqui",
+    merge: "Mesclar…",
+    stay: "Continuar trabalhando aqui",
+    take: "Adotar o estado do arquivo",
   },
   folder: {
     problem: {

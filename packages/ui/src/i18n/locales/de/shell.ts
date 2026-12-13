@@ -319,7 +319,7 @@ export default {
       newPerson: "Neue Person …",
       openFolder: "Projektordner öffnen …",
       createFolder: "Neuer Projektordner …",
-      importFile: "Importieren …",
+      importFile: "Datei öffnen …",
       projects: "Alle Projekte …",
       views: "Bereiche der Seitenleiste, 1 bis 8",
       back: "Zurück",

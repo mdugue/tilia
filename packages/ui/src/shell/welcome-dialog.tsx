@@ -41,7 +41,7 @@ import { useTranslation } from "../i18n";
 import { run } from "../lib/run";
 import { MOBILE_QUERY, useIsMobile } from "../lib/use-media-query";
 import { usePlatform, useReplaceable } from "../state/app";
-import { pickAndOpen } from "../state/merging";
+import { pickAndOpen } from "../state/opening";
 import { navigate } from "../state/router";
 import { welcomePreference } from "../state/settings";
 import { useStorageKind } from "../state/storage";
@@ -160,8 +160,8 @@ const Kept = () => {
         <div className="text-muted-foreground flex flex-col gap-1.5 ps-5.5 text-[0.8125rem] text-pretty">
           <p>{t(`data.${storage}`)}</p>
           {storage === "browser" ? <PersistenceNote /> : null}
-          {platform.kind === "web" && platform.supportsFolders ? (
-            <p>{t("data.folderTip")}</p>
+          {storage === "browser" && platform.linkedFiles ? (
+            <p>{t("data.fileTip")}</p>
           ) : null}
           <p>{t(`backup.${storage}`)}</p>
           <p>{t("videos.consent")}</p>

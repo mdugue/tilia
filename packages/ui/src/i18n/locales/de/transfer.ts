@@ -44,7 +44,8 @@ export default {
       "changed-outside": {
         action: "Datei überschreiben",
         line: "Datei außerhalb geändert",
-        text: "„{{name}}“ wurde außerhalb von Urahn geändert. Überschreibst du die Datei, ersetzt der Stand aus diesem Browser ihren Inhalt.",
+        load: "Stand der Datei laden",
+        text: "„{{name}}“ wurde außerhalb von Urahn geändert, vielleicht auf einem anderen Gerät. Du kannst ihren Stand laden oder die Datei mit dem Stand aus diesem Browser überschreiben.",
       },
       failed: {
         action: "Erneut versuchen",
@@ -62,6 +63,31 @@ export default {
         text: "Nach einem Neustart des Browsers braucht Urahn deine Erlaubnis, „{{name}}“ weiter zu schreiben. Bis dahin bleiben neue Änderungen nur im Browser.",
       },
     },
+  },
+  fileState: {
+    apart: {
+      text: "Die Datei gehört zum Projekt „{{project}}“. Seit beide auseinandergingen, wurden sie jeweils für sich geändert, die Datei zuletzt am {{date}}.",
+      textUndated:
+        "Die Datei gehört zum Projekt „{{project}}“. Seit beide auseinandergingen, wurden sie jeweils für sich geändert.",
+      title: "„{{name}}“ wurde getrennt weitergeführt",
+    },
+    newer: {
+      text: "Die Datei gehört zum Projekt „{{project}}“ und ist weiter als der Stand hier. Gespeichert wurde sie zuletzt am {{date}}. Übernimmst du ihren Stand, ersetzt er den hier.",
+      textUndated:
+        "Die Datei gehört zum Projekt „{{project}}“ und ist weiter als der Stand hier. Übernimmst du ihren Stand, ersetzt er den hier.",
+      title: "In „{{name}}“ steht ein neuerer Stand",
+    },
+    older: {
+      text: "Die Datei gehört zum Projekt „{{project}}“, ist aber vom {{date}}. Hier ist das Projekt seitdem weitergegangen.",
+      textUndated:
+        "Die Datei gehört zum Projekt „{{project}}“, hier ist das Projekt aber schon weiter.",
+      title: "„{{name}}“ hält einen älteren Stand",
+    },
+    copy: "Als eigenes Projekt öffnen",
+    keep: "Stand hier behalten",
+    merge: "Zusammenführen …",
+    stay: "Hier weiterarbeiten",
+    take: "Stand der Datei übernehmen",
   },
   folder: {
     problem: {

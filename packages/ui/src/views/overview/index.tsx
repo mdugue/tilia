@@ -26,7 +26,7 @@ import { KeyTip } from "../../keys/key-tip";
 import { run } from "../../lib/run";
 import { projectName, useApp, useSnapshot } from "../../state/app";
 import { liveVisits, useHistory } from "../../state/history";
-import { pickAndOpen } from "../../state/merging";
+import { pickAndOpen } from "../../state/opening";
 import { formatRoute, navigate } from "../../state/router";
 import type { ViewName } from "../../state/router";
 import { openNewPerson } from "../../state/ui";

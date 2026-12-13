@@ -321,7 +321,7 @@ export default {
       newPerson: "Nouvelle personne…",
       openFolder: "Ouvrir un dossier de projet…",
       createFolder: "Nouveau dossier de projet…",
-      importFile: "Importer…",
+      importFile: "Ouvrir un fichier…",
       projects: "Tous les projets…",
       views: "Sections de la barre latérale, 1 à 8",
       back: "Précédent",

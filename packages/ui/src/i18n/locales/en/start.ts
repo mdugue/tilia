@@ -40,7 +40,7 @@ export default {
     open: "Open project folder…",
   },
   import: {
-    action: "Import a file…",
+    action: "Open a file…",
     drop: "Drop file here",
   },
   native: {
@@ -64,7 +64,7 @@ export default {
     updateUnknown: "Checking for a new version failed",
     updateUnknownText: "Check your internet connection and try again later.",
   },
-  location: { folder: "Folder", opfs: "In this browser" },
+  location: { folder: "Folder", file: "{{name}}", opfs: "In this browser" },
   projects: {
     current: "Open",
     title: "Your projects",

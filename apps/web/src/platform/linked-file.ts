@@ -1,7 +1,17 @@
 import { URAHN_ARCHIVE_EXTENSION, URAHN_ARCHIVE_MIME } from "@urahn/core";
-import type { LinkedFile, LinkedFileAdapter } from "@urahn/core";
+import type {
+  LinkedFile,
+  LinkedFileAdapter,
+  LinkedFileChoice,
+  PickedFile,
+} from "@urahn/core";
 
-import { isAbort, saveFilePickerHost } from "./files";
+import {
+  isAbort,
+  openFilePickerHost,
+  requireExtensions,
+  saveFilePickerHost,
+} from "./files";
 import { hasPermissionApi } from "./folder";
 import { isNamed } from "./fs-entries";
 import { forgetFile, getFile, saveFileRecord } from "./handle-store";
@@ -11,7 +21,11 @@ import { toArrayBuffer } from "./media-store";
 /** What keeping a file up to date needs of a file handle. */
 export interface FileSlot {
   name: string;
-  getFile: () => Promise<{ lastModified: number; size: number }>;
+  getFile: () => Promise<{
+    lastModified: number;
+    size: number;
+    arrayBuffer: () => Promise<ArrayBuffer>;
+  }>;
   createWritable: () => Promise<{
     write: (data: ArrayBuffer) => Promise<unknown>;
     close: () => Promise<unknown>;
@@ -30,6 +44,8 @@ export interface FileSlot {
 export interface LinkedFileHost<Handle extends FileSlot> {
   /** Asks for the place of a file; `null` when the user cancels. */
   choose: (suggestedName: string) => Promise<Handle | null>;
+  /** Asks for a file that is already there; `null` when the user cancels. */
+  pick: (extensions: readonly string[]) => Promise<Handle | null>;
   get: (projectId: string) => Promise<LinkRecord<Handle> | null>;
   save: (record: LinkRecord<Handle>) => Promise<void>;
   forget: (projectId: string) => Promise<void>;
@@ -55,6 +71,34 @@ const chooseWithSystemDialog = async (
         { accept: { [URAHN_ARCHIVE_MIME]: [`.${URAHN_ARCHIVE_EXTENSION}`] } },
       ],
     });
+  } catch (error) {
+    if (isAbort(error)) {
+      return null;
+    }
+    throw error;
+  }
+};
+
+const pickWithSystemDialog = async (
+  extensions: readonly string[]
+): Promise<FileSystemFileHandle | null> => {
+  const host = openFilePickerHost();
+  if (!host) {
+    return null;
+  }
+  try {
+    const [handle] = await host.showOpenFilePicker({
+      types: [
+        {
+          accept: {
+            "application/octet-stream": extensions.map(
+              (extension) => `.${extension}`
+            ),
+          },
+        },
+      ],
+    });
+    return handle ?? null;
   } catch (error) {
     if (isAbort(error)) {
       return null;
@@ -136,7 +180,23 @@ export const systemFileHost: LinkedFileHost<FileSystemFileHandle> = {
   choose: chooseWithSystemDialog,
   forget: forgetFile,
   get: getFile,
+  pick: pickWithSystemDialog,
   save: saveFileRecord,
+};
+
+/**
+ * Asks for writing right away, while the click that picked the file may
+ * still count as one. Where it does not, the status asks later.
+ */
+const askToWrite = async (handle: FileSlot): Promise<void> => {
+  if (hasPermissionApi(handle)) {
+    await handle.requestPermission(READ_WRITE).catch(() => null);
+  }
+};
+
+const readSlot = async (handle: FileSlot): Promise<PickedFile> => {
+  const file = await handle.getFile();
+  return { bytes: new Uint8Array(await file.arrayBuffer()), name: handle.name };
 };
 
 export const createLinkedFileAdapter = <Handle extends FileSlot>(
@@ -144,10 +204,29 @@ export const createLinkedFileAdapter = <Handle extends FileSlot>(
 ): LinkedFileAdapter => {
   // Nothing written yet: the first write must not mistake the file the
   // dialog has just created for one that was changed outside.
-  const link = async (handle: Handle, id: string): Promise<LinkedFile> => {
-    const record = { handle, id, writtenAt: 0 };
+  // A file picked to be opened is the app's own as it was read.
+  const link = async (
+    handle: Handle,
+    id: string,
+    writtenAt = 0
+  ): Promise<LinkedFile> => {
+    const record = { handle, id, writtenAt };
     await host.save(record);
     return await describe(record);
+  };
+  /** A file read as it is now, and its place, to be tied as it was read. */
+  const opened = async (handle: Handle) => {
+    const { lastModified } = await handle.getFile();
+    const file = await readSlot(handle);
+    const place: LinkedFileChoice = {
+      // The file holds a project: it is never removed.
+      discard: async () => {
+        await Promise.resolve();
+      },
+      linkTo: async (projectId) => await link(handle, projectId, lastModified),
+      name: handle.name,
+    };
+    return { file, place };
   };
   return {
     allow: async (projectId) => {
@@ -176,6 +255,30 @@ export const createLinkedFileAdapter = <Handle extends FileSlot>(
     get: async (projectId) => {
       const record = await host.get(projectId);
       return record ? await describe(record) : null;
+    },
+    pick: async (extensions) => {
+      const handle = await host.pick(extensions);
+      if (!handle) {
+        return null;
+      }
+      requireExtensions([handle.name], extensions);
+      // Only a project file is kept up to date; a GEDCOM file is read once.
+      if (handle.name.toLowerCase().endsWith(`.${URAHN_ARCHIVE_EXTENSION}`)) {
+        await askToWrite(handle);
+      }
+      return await opened(handle);
+    },
+    read: async (projectId) => {
+      const record = await host.get(projectId);
+      if (!record) {
+        return null;
+      }
+      try {
+        return await opened(record.handle);
+      } catch {
+        // Moved, deleted or not allowed: there is nothing to read.
+        return null;
+      }
     },
     unlink: async (projectId) => {
       await host.forget(projectId);

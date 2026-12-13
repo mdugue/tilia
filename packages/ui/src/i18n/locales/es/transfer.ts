@@ -45,7 +45,8 @@ export default {
       "changed-outside": {
         action: "Sobrescribir el archivo",
         line: "Archivo modificado fuera de Urahn",
-        text: "«{{name}}» se ha modificado fuera de Urahn. Si sobrescribes el archivo, lo que hay en este navegador sustituye su contenido.",
+        load: "Cargar el estado del archivo",
+        text: "«{{name}}» se ha modificado fuera de Urahn, quizá en otro dispositivo. Puedes cargar su estado o sobrescribir el archivo con lo que hay en este navegador.",
       },
       failed: {
         action: "Reintentar",
@@ -63,6 +64,31 @@ export default {
         text: "Después de reiniciar el navegador, Urahn necesita tu permiso para seguir escribiendo «{{name}}». Hasta entonces, los cambios nuevos se quedan solo en el navegador.",
       },
     },
+  },
+  fileState: {
+    apart: {
+      text: "El archivo pertenece al proyecto «{{project}}». Desde que se separaron, cada uno se modificó por su cuenta; el archivo, por última vez el {{date}}.",
+      textUndated:
+        "El archivo pertenece al proyecto «{{project}}». Desde que se separaron, cada uno se modificó por su cuenta.",
+      title: "«{{name}}» siguió su propio camino",
+    },
+    newer: {
+      text: "El archivo pertenece al proyecto «{{project}}» y ha avanzado desde el estado de aquí. Se guardó por última vez el {{date}}. Si tomas su estado, sustituye al de aquí.",
+      textUndated:
+        "El archivo pertenece al proyecto «{{project}}» y ha avanzado desde el estado de aquí. Si tomas su estado, sustituye al de aquí.",
+      title: "«{{name}}» tiene un estado más reciente",
+    },
+    older: {
+      text: "El archivo pertenece al proyecto «{{project}}», pero es del {{date}}. El proyecto de aquí ha avanzado desde entonces.",
+      textUndated:
+        "El archivo pertenece al proyecto «{{project}}», pero el proyecto de aquí ya ha avanzado.",
+      title: "«{{name}}» tiene un estado anterior",
+    },
+    copy: "Abrir como proyecto aparte",
+    keep: "Mantener el estado de aquí",
+    merge: "Combinar…",
+    stay: "Seguir trabajando aquí",
+    take: "Tomar el estado del archivo",
   },
   folder: {
     problem: {
