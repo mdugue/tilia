@@ -5,7 +5,8 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@ui-sdk/react/dialog";
-import { addFamily, FAMILY_TYPES } from "@urahn/core";
+import { toast } from "@ui-sdk/react/toast";
+import { addFamily, FAMILY_TYPES, familiesOfCouple } from "@urahn/core";
 import type { FamilyType } from "@urahn/core";
 import { useMemo, useState } from "react";
 
@@ -17,8 +18,9 @@ import {
 import type { Option } from "../../components/editors/form-parts";
 import { PersonPicker } from "../../components/person-picker/field";
 import { useTranslation } from "../../i18n";
+import { useLabels } from "../../lib/labels";
 import { run } from "../../lib/run";
-import { mutate } from "../../state/app";
+import { mutate, useSnapshot } from "../../state/app";
 
 export const useFamilyTypeOptions = (): Option<FamilyType>[] => {
   const { t } = useTranslation("domain");
@@ -47,7 +49,25 @@ const NewFamilyForm = ({ onDone }: { onDone: (familyId: string) => void }) => {
     [partner1Id]
   );
 
+  const snapshot = useSnapshot();
+  const labels = useLabels();
+
   const submit = async () => {
+    // A couple is one family: theirs opens instead of a second one.
+    const [existing] =
+      partner1Id && partner2Id
+        ? familiesOfCouple(snapshot, partner1Id, partner2Id)
+        : [];
+    if (existing) {
+      toast.info(
+        t("new.coupleExists", {
+          first: labels.person(partner1Id, "short"),
+          second: labels.person(partner2Id, "short"),
+        })
+      );
+      onDone(existing);
+      return;
+    }
     const familyId = await run(
       async () =>
         await mutate((tx) => addFamily(tx, { partner1Id, partner2Id, type }))

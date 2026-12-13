@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   index,
   integer,
@@ -206,6 +207,9 @@ export const familyChildren = sqliteTable(
   (table) => [
     index("family_children_family_idx").on(table.familyId),
     index("family_children_child_idx").on(table.childId),
-    uniqueIndex("family_children_unique_idx").on(table.familyId, table.childId),
+    // Live rows only: a child taken out of a family can be put back.
+    uniqueIndex("family_children_unique_idx")
+      .on(table.familyId, table.childId)
+      .where(sql`${table.deletedAt} IS NULL`),
   ]
 );

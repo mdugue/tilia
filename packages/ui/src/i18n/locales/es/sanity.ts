@@ -44,6 +44,10 @@ export default {
     title_one: "Urahn no muestra un dato de archivos GEDCOM",
     title_other: "Urahn no muestra {{count}} datos de archivos GEDCOM",
   },
+  mergeFamilies: {
+    action: "Unir",
+    done: "Una sola familia: {{first}} y {{second}}",
+  },
   merge: {
     action: "Unir",
     description:

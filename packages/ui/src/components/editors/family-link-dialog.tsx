@@ -4,6 +4,7 @@ import type { TreeSnapshot } from "@urahn/core";
 import { useMemo } from "react";
 
 import { useTranslation } from "../../i18n";
+import { useLabels } from "../../lib/labels";
 import { run } from "../../lib/run";
 import { mutate, useSnapshot } from "../../state/app";
 import { nameFromText } from "../person-picker/create";
@@ -17,6 +18,7 @@ const TITLE_KEY: Record<LinkRequest["kind"], string> = {
   "family-partner": "link.title.partner",
   parent: "link.title.parent",
   partner: "link.title.partner",
+  sibling: "link.title.sibling",
 };
 
 /** People who must not be offered: the person and the family's members. */
@@ -66,6 +68,7 @@ export const FamilyLinkDialog = ({
 }: FamilyLinkDialogProps) => {
   const { t } = useTranslation("families");
   const snapshot = useSnapshot();
+  const labels = useLabels();
   const exclude = useMemo(
     () => excludedFor(snapshot, request),
     [snapshot, request]
@@ -80,9 +83,18 @@ export const FamilyLinkDialog = ({
       toast.error(t(`link.refused.${plan.reason}`));
       return;
     }
-    await run(async () => {
-      await mutate((tx) => applyFamilyPlan(tx, plan, pickedId));
+    const done = await run(async () => {
+      await mutate((tx) => applyFamilyPlan(tx, plan, pickedId, snapshot));
+      return true;
     });
+    if (done && plan.kind === "merge-family") {
+      const [first, second] = (
+        snapshot.partnersByFamily.get(plan.keepId) ?? []
+      ).map((partner) => labels.person(partner.personId, "short"));
+      toast.success(
+        t("link.merged", { first, second: second ?? labels.person(pickedId) })
+      );
+    }
     onClose();
   };
 

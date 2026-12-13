@@ -177,6 +177,7 @@ export default {
     addChildApart: "Filho de outro relacionamento",
     addParent: "Adicionar pai ou mãe",
     addPartner: "Adicionar cônjuge",
+    addSibling: "Adicionar irmão ou irmã",
     addShort: {
       child: "Filho",
       parent: "Pai ou mãe",

@@ -1,5 +1,9 @@
 import { Button } from "@ui-sdk/react/button";
-import { formatSanityIssue, sanityCodeLabel } from "@urahn/core";
+import {
+  formatSanityIssue,
+  mergeCoupleFamilies,
+  sanityCodeLabel,
+} from "@urahn/core";
 import type { SanityIssue } from "@urahn/core";
 import {
   EyeIcon,
@@ -7,6 +11,7 @@ import {
   FileTextIcon,
   GitCompareArrowsIcon,
   ImagesIcon,
+  MergeIcon,
   UsersIcon,
 } from "lucide-react";
 import { useMemo, useRef } from "react";
@@ -17,7 +22,9 @@ import { useListVirtualizer } from "../../components/data-table/use-list-virtual
 import { openPerson } from "../../components/morph";
 import { PersonChip } from "../../components/person-chip";
 import { useLocale, useTranslation } from "../../i18n";
-import { useSnapshot } from "../../state/app";
+import { useLabels } from "../../lib/labels";
+import { run } from "../../lib/run";
+import { mutate, useSnapshot } from "../../state/app";
 import { navigate } from "../../state/router";
 import { showMissingMedia } from "../media/filters";
 import { comparisonOf } from "./compare";
@@ -90,6 +97,39 @@ interface IssueCardProps {
   onToggleIgnored: (issueId: string) => void;
 }
 
+/** Makes one family of a couple's families; the oldest one stays. */
+const MergeFamiliesButton = ({ couple }: { couple: [string, string] }) => {
+  const { t } = useTranslation("sanity");
+  const snapshot = useSnapshot();
+  const labels = useLabels();
+  const [first, second] = couple;
+  const merge = async () => {
+    await run(
+      async () => {
+        await mutate((tx) => {
+          mergeCoupleFamilies(tx, snapshot, first, second);
+        });
+      },
+      {
+        success: t("mergeFamilies.done", {
+          first: labels.person(first, "short"),
+          second: labels.person(second, "short"),
+        }),
+      }
+    );
+  };
+  return (
+    <Button
+      onClick={() => {
+        void merge();
+      }}
+    >
+      <MergeIcon aria-hidden="true" />
+      {t("mergeFamilies.action")}
+    </Button>
+  );
+};
+
 const IssueCard = ({ issue, ignored, onToggleIgnored }: IssueCardProps) => {
   const { t } = useTranslation("sanity");
   const snapshot = useSnapshot();
@@ -102,6 +142,10 @@ const IssueCard = ({ issue, ignored, onToggleIgnored }: IssueCardProps) => {
   const pair =
     issue.code === "duplicate_candidate" && primaryId && secondId
       ? { first: primaryId, second: secondId }
+      : null;
+  const couple: [string, string] | null =
+    issue.code === "duplicate_family" && primaryId && secondId
+      ? [primaryId, secondId]
       : null;
   // A finding between relatives is seen whole on their family's page; each
   // of them is still a link in the row above.
@@ -157,6 +201,7 @@ const IssueCard = ({ issue, ignored, onToggleIgnored }: IssueCardProps) => {
             {t("actions.compare")}
           </Button>
         ) : null}
+        {couple ? <MergeFamiliesButton couple={couple} /> : null}
         {showProfile ? (
           <Button
             onClick={() => {

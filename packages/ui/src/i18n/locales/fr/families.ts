@@ -29,7 +29,10 @@ export default {
       "Cherchez la personne dans le projet ou créez-la à partir de son nom.",
     person: "Personne",
     placeholder: "Rechercher une personne…",
+    merged:
+      "{{first}} et {{second}} avaient déjà une famille commune. Tous les enfants y figurent maintenant.",
     refused: {
+      "couple-exists": "Ces deux personnes ont déjà une famille commune.",
       "already-linked": "Ces deux personnes sont déjà liées.",
       "family-full": "Cette famille compte déjà deux conjoints.",
       self: "Une personne ne peut pas être liée à elle-même.",
@@ -39,9 +42,12 @@ export default {
       child: "Ajouter un enfant",
       parent: "Ajouter un parent",
       partner: "Ajouter un conjoint",
+      sibling: "Ajouter un frère ou une sœur",
     },
   },
   new: {
+    coupleExists:
+      "{{first}} et {{second}} ont déjà une famille commune. La voici.",
     action: "Nouvelle famille",
     description:
       "Choisissez les conjoints qui existent déjà. Les autres pourront être ajoutés ensuite, directement dans la famille.",

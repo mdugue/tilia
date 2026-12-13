@@ -173,6 +173,7 @@ export default {
     addChildApart: "Child from another relationship",
     addParent: "Add parent",
     addPartner: "Add partner",
+    addSibling: "Add sibling",
     addShort: {
       child: "Child",
       parent: "Parent",

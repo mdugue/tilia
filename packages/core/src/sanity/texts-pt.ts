@@ -15,6 +15,7 @@ export const portuguese: SanityTexts = {
     child_before_parent_birth: "Filho mais velho que o pai ou a mãe",
     cycle_in_ancestry: "Ascendência circular",
     duplicate_candidate: "Possível duplicata",
+    duplicate_family: "Família duplicada",
     event_after_death: "Evento depois da morte",
     event_before_birth: "Evento antes do nascimento",
     event_no_source: "Evento sem citação",
@@ -107,6 +108,10 @@ export const portuguese: SanityTexts = {
     duplicate_candidate: (a) => ({
       detail: `${name(a, 0)} (n. ${a.text("birthYears")}) e ${name(a, 1)} (n. ${a.text("otherBirthYears")}) podem ser a mesma pessoa.`,
       title: "Possível duplicata",
+    }),
+    duplicate_family: (a) => ({
+      detail: `${name(a, 0)} e ${name(a, 1)} têm ${a.num("count") === 2 ? "duas" : a.num("count")} famílias. Um casal é uma só família, mesmo depois de um divórcio e de um novo casamento. Depois de mesclá-las, todos os filhos aparecem juntos.`,
+      title: "Família duplicada",
     }),
     event_after_death: (a) => ({
       detail: `${a.event} (${a.num("eventYear")}) de ${name(a, 0)} é posterior à morte (${a.num("deathYear")}).`,
