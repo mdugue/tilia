@@ -387,3 +387,17 @@ e2e("a place named on a profile leads to the place's page", async (app) => {
   await byRole(page, "link", "Lindenthal, Amt Lindenthal").first().click();
   await expect(pageTitle(page, "Lindenthal")).toBeVisible();
 });
+
+// The tab, and with it the browser's history, names the page: the record
+// first, then the project and the app; the settings belong to the app.
+e2e("the tab names the page and its record", async (app) => {
+  const name = "Sabine Wolf";
+  await openRoute(app, `/person/${app.demo.personId(name)}`, name);
+  await expect(app.page).toHaveTitle(new RegExp(`^${name} – .+ – Urahn$`, "u"));
+  await openEditPage(app, `/person/${app.demo.personId(name)}`, name);
+  await expect(app.page).toHaveTitle(
+    new RegExp(`^${t("shell:pageTitle.edit", { name })} – .+ – Urahn$`, "u")
+  );
+  await openRoute(app, "/settings", t("shell:nav.settings"));
+  await expect(app.page).toHaveTitle(`${t("shell:nav.settings")} – Urahn`);
+});

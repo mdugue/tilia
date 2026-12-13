@@ -12,6 +12,7 @@ const STATE: ShellState = {
   recent: [],
   theme: "system",
   views: ["overview", "tree", "persons", "settings"],
+  windowTitle: "Meier",
 };
 
 const recentOf = (state: ShellState) => {

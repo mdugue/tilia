@@ -73,5 +73,6 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   136: "Bei zweiten und dritten Ehen liegen die Linien der Partner im Stammbaum nicht mehr übereinander: Jede führt sichtbar zu ihrer Ehe",
   137: "Die Einstellungen zeigen, welche Version von Urahn läuft, und kopieren sie mit einem Klick für eine Nachricht an uns",
   138: "Eine Projektdatei öffnest du wieder und arbeitest in ihr weiter, statt jedes Mal eine Kopie zu bekommen. Ist die Datei weiter als das Projekt, übernimmst du ihren Stand",
+  139: "Der Tab im Browser und der Verlauf nennen die Seite, auf der du bist: „Anna Lindner – Meine Familie – Urahn“ statt nur „Urahn“",
   140: "Gibst du Geschwistern nacheinander dieselben Eltern, stehen sie in einer Familie. Doppelt angelegte Familien findet die Prüfung und führt sie mit einem Klick zusammen",
 };

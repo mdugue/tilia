@@ -85,6 +85,7 @@ import { ImportReportDialog } from "./import-report-dialog";
 import { Logo } from "./logo";
 import { NAV_GROUPS, navItemShown, SETTINGS_ITEM } from "./nav";
 import type { NavItem } from "./nav";
+import { usePageTitle } from "./page-title";
 import {
   openProjects,
   PROJECT_ICON,
@@ -524,6 +525,7 @@ const MobileChrome = ({
 export const ProjectShell = () => {
   const route = useRoute();
   const mobile = useIsMobile();
+  usePageTitle(route);
   useCommand("app.sidebar", toggleSidebar);
   // In a text field the keys undo typing first (`stepWithKeys`).
   useCommand("app.undo", () => {

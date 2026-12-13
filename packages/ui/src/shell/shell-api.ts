@@ -25,6 +25,7 @@ import { openNewPerson, openPalette } from "../state/ui";
 import { openExport } from "./export-dialog";
 import { NAV_ITEMS, shownViews } from "./nav";
 import type { NavView } from "./nav";
+import { currentWindowTitle, subscribePageTitle } from "./page-title";
 import { openProjects } from "./projects-dialog";
 import { toggleSidebar } from "./sidebar-layout";
 import { openWelcome } from "./welcome-dialog";
@@ -61,6 +62,8 @@ export type ShellCommand =
 export interface ShellState {
   hasProject: boolean;
   projectName: string;
+  /** The page, then the project: "Anna Lindner – Meine Familie". */
+  windowTitle: string;
   locale: Locale;
   theme: ThemeChoice;
   /** What the page offers of `RECORD_MENU`; the rest is greyed out. */
@@ -198,6 +201,7 @@ export const getShellState = (): ShellState => {
       .slice(0, RECENT_LIMIT),
     theme: isTheme(theme) ? theme : "system",
     views: shownViews(),
+    windowTitle: currentWindowTitle(),
   };
 };
 
@@ -233,10 +237,12 @@ export const subscribeShell = (listener: () => void): (() => void) => {
   const stopTheme = themePreference.subscribe(listener);
   const stopCommands = useLiveCommands.subscribe(listener);
   const stopPreviews = subscribePreviewFeatures(listener);
+  const stopTitle = subscribePageTitle(listener);
   i18n.on("languageChanged", listener);
   return () => {
     stopApp();
     stopPreviews();
+    stopTitle();
     stopCommands();
     stopTheme();
     i18n.off("languageChanged", listener);

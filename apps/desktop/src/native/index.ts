@@ -12,13 +12,13 @@ let lastTitle = "";
 
 /** Title bar, alerts and the window material follow the chosen appearance. */
 const syncWindow = (): void => {
-  const { theme, projectName } = getShellState();
+  const { theme, windowTitle } = getShellState();
   const appWindow = getCurrentWindow();
   if (theme !== lastTheme) {
     lastTheme = theme;
     void appWindow.setTheme(theme === "system" ? null : theme);
   }
-  const title = projectName || "Urahn";
+  const title = windowTitle;
   if (title !== lastTitle) {
     lastTitle = title;
     void appWindow.setTitle(title);
