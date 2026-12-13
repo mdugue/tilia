@@ -1,0 +1,2 @@
+DROP INDEX `family_children_unique_idx`;--> statement-breakpoint
+CREATE UNIQUE INDEX `family_children_unique_idx` ON `family_children` (`family_id`,`child_id`) WHERE "family_children"."deleted_at" IS NULL;

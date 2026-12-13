@@ -2,8 +2,11 @@ import {
   addChild,
   addFamily,
   addPartner,
+  canMergeFamilies,
+  familiesOfCouple,
   familyChildren,
   familyPartners,
+  mergeFamilies,
 } from "@urahn/core";
 import type { FamilyType, TreeSnapshot, Tx } from "@urahn/core";
 
@@ -22,7 +25,15 @@ export type FamilyPlan =
       childId: string | null;
       type?: FamilyType;
     }
-  | { kind: "none"; reason: "family-full" | "already-linked" | "self" };
+  /**
+   * The person would make a couple that already has a family: the two
+   * families become one instead (D-120).
+   */
+  | { kind: "merge-family"; keepId: string; otherId: string }
+  | {
+      kind: "none";
+      reason: "family-full" | "already-linked" | "self" | "couple-exists";
+    };
 
 /** The free partner slot of a family, or `null` when both are taken. */
 export const freeSlotOf = (
@@ -71,8 +82,51 @@ export const nextChildOrder = (
 };
 
 /**
+ * The family `partnerId` already has with the partner of `familyId`, a
+ * family with one partner: filling its free place would double the couple.
+ */
+const coupleFamilyOf = (
+  snapshot: TreeSnapshot,
+  familyId: string,
+  partnerId: string
+): string | null => {
+  const [partner] = snapshot.partnersByFamily.get(familyId) ?? [];
+  if (!partner) {
+    return null;
+  }
+  const [existing] = familiesOfCouple(snapshot, partner.personId, partnerId);
+  return existing ?? null;
+};
+
+/**
+ * Fills the free place of `familyId` with `partnerId`. Where the two
+ * partners are already a couple elsewhere, the families become one
+ * instead: `keepCouple` keeps the couple's family, otherwise `familyId`
+ * stays (the page that asked shows it).
+ */
+const fillPlace = (
+  snapshot: TreeSnapshot,
+  familyId: string,
+  partnerId: string,
+  slot: PartnerSlot,
+  keepCouple: boolean
+): FamilyPlan => {
+  const existing = coupleFamilyOf(snapshot, familyId, partnerId);
+  if (!existing) {
+    return { familyId, kind: "fill-slot", slot };
+  }
+  if (!canMergeFamilies(snapshot, familyId, existing)) {
+    return { kind: "none", reason: "couple-exists" };
+  }
+  return keepCouple
+    ? { keepId: existing, kind: "merge-family", otherId: familyId }
+    : { keepId: familyId, kind: "merge-family", otherId: existing };
+};
+
+/**
  * Adds `partnerId` to a specific union. A family holds at most two
- * partners, so a full one is refused.
+ * partners, so a full one is refused; a couple has one family, so a
+ * couple that has one elsewhere is merged with this one.
  */
 export const planJoinFamily = (
   snapshot: TreeSnapshot,
@@ -87,14 +141,16 @@ export const planJoinFamily = (
   }
   const slot = freeSlotOf(snapshot, familyId);
   return slot
-    ? { familyId, kind: "fill-slot", slot }
+    ? fillPlace(snapshot, familyId, partnerId, slot, false)
     : { kind: "none", reason: "family-full" };
 };
 
 /**
  * A parent for `childId`. Fills the free slot of the given parent family,
  * or of the first parent family that still has one; otherwise the child
- * gets a further parent family (e.g. adoptive parents).
+ * gets a further parent family (e.g. adoptive parents). When the parent
+ * and the one already there are a couple with a family of their own (the
+ * child's siblings), the child's family joins theirs.
  */
 export const planAddParent = (
   snapshot: TreeSnapshot,
@@ -115,7 +171,7 @@ export const planAddParent = (
   for (const link of links) {
     const slot = freeSlotOf(snapshot, link.familyId);
     if (slot) {
-      return { familyId: link.familyId, kind: "fill-slot", slot };
+      return fillPlace(snapshot, link.familyId, parentId, slot, true);
     }
   }
   return { as: "partner", childId, kind: "new-family", partnerId: null };
@@ -213,7 +269,9 @@ export type LinkRequest =
   /** A partner for a family, independent of any person. */
   | { kind: "family-partner"; familyId: string }
   /** A child for a family. */
-  | { kind: "family-child"; familyId: string };
+  | { kind: "family-child"; familyId: string }
+  /** A brother or sister of `personId`: a child of their parent family. */
+  | { kind: "sibling"; personId: string; familyId: string };
 
 /** A relative somebody can add, through the person search. */
 export interface RelativeSlot {
@@ -258,14 +316,25 @@ export const planLink = (
 /**
  * Writes a plan for `personId` (the person being linked). Returns the
  * family the person now belongs to, or `null` when nothing was written.
+ * A merge reads the tree the plan was made from.
  */
 export const applyFamilyPlan = (
   tx: Tx,
   plan: FamilyPlan,
-  personId: string
+  personId: string,
+  snapshot?: TreeSnapshot
 ): string | null => {
   if (plan.kind === "none") {
     return null;
+  }
+  if (plan.kind === "merge-family") {
+    if (!snapshot) {
+      throw new Error(
+        "A merge of two families needs the tree it was planned on"
+      );
+    }
+    mergeFamilies(tx, snapshot, plan.keepId, [plan.otherId]);
+    return plan.keepId;
   }
   if (plan.kind === "fill-slot") {
     addPartner(tx, plan.familyId, personId, plan.slot);

@@ -26,6 +26,7 @@ export const french: SanityTexts = {
     child_before_parent_birth: "Enfant plus âgé que son parent",
     cycle_in_ancestry: "Ascendance en boucle",
     duplicate_candidate: "Doublon possible",
+    duplicate_family: "Famille en double",
     event_after_death: "Événement après le décès",
     event_before_birth: "Événement avant la naissance",
     event_no_source: "Événement sans citation",
@@ -118,6 +119,10 @@ export const french: SanityTexts = {
     duplicate_candidate: (a) => ({
       detail: `${name(a, 0)} (naissance en ${a.text("birthYears")}) et ${name(a, 1)} (naissance en ${a.text("otherBirthYears")}) pourraient être une seule et même personne.`,
       title: "Doublon possible",
+    }),
+    duplicate_family: (a) => ({
+      detail: `${name(a, 0)} et ${name(a, 1)} ont ${a.num("count") === 2 ? "deux" : a.num("count")} familles. Un couple forme une seule famille, même après un divorce et un remariage. Une fois les familles fusionnées, tous leurs enfants apparaissent ensemble.`,
+      title: "Famille en double",
     }),
     event_after_death: (a) => ({
       detail: `${name(a, 0)}\u00A0: l’événement «\u00A0${a.event}\u00A0» (${a.num("eventYear")}) est postérieur au décès (${a.num("deathYear")}).`,

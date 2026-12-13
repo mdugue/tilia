@@ -56,6 +56,10 @@ const GERMAN: Record<SanityCode, Template> = {
     detail: `${name(a, 0)} (geboren ${a.text("birthYears")}) und ${name(a, 1)} (geboren ${a.text("otherBirthYears")}) könnten dieselbe Person sein.`,
     title: "Mögliches Duplikat",
   }),
+  duplicate_family: (a) => ({
+    detail: `Für ${name(a, 0)} und ${name(a, 1)} sind ${a.num("count") === 2 ? "zwei" : a.num("count")} Familien angelegt. Ein Paar ist eine Familie, auch nach einer Scheidung und einer zweiten Heirat. Zusammengeführt stehen alle Kinder beieinander.`,
+    title: "Doppelte Familie",
+  }),
   event_after_death: (a) => ({
     detail: `${a.event} (${a.num("eventYear")}) von ${name(a, 0)} liegt nach dem Tod (${a.num("deathYear")}).`,
     title: `${a.event} nach dem Tod`,
@@ -160,6 +164,10 @@ const ENGLISH: Record<SanityCode, Template> = {
   duplicate_candidate: (a) => ({
     detail: `${name(a, 0)} (born ${a.text("birthYears")}) and ${name(a, 1)} (born ${a.text("otherBirthYears")}) may be the same person.`,
     title: "Possible duplicate",
+  }),
+  duplicate_family: (a) => ({
+    detail: `${name(a, 0)} and ${name(a, 1)} have ${a.num("count") === 2 ? "two" : a.num("count")} families. A couple is one family, even after a divorce and a second marriage. Once merged, all their children appear together.`,
+    title: "Duplicate family",
   }),
   event_after_death: (a) => ({
     detail: `${a.event} (${a.num("eventYear")}) of ${name(a, 0)} is after the death (${a.num("deathYear")}).`,

@@ -28,7 +28,10 @@ export default {
       "Search the project for the person, or create them from their name.",
     person: "Person",
     placeholder: "Search people…",
+    merged:
+      "{{first}} and {{second}} already had a family together. All the children are in it now.",
     refused: {
+      "couple-exists": "These two already have a family together.",
       "already-linked": "These two are already linked.",
       "family-full": "This family already has two partners.",
       self: "A person can’t be linked to themselves.",
@@ -38,9 +41,12 @@ export default {
       child: "Add child",
       parent: "Add parent",
       partner: "Add partner",
+      sibling: "Add sibling",
     },
   },
   new: {
+    coupleExists:
+      "{{first}} and {{second}} already have a family together. Here it is.",
     action: "New family",
     description:
       "Choose the partners who already exist. Anyone missing can be added in the family afterwards.",

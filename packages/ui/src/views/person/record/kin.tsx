@@ -293,9 +293,11 @@ export const BLOCK =
 
 interface ParentsProps extends DraftProps {
   family: ParentFamily;
+  personId: string;
+  ask: Ask;
 }
 
-const ParentsOf = ({ family, draft, patch }: ParentsProps) => {
+const ParentsOf = ({ family, draft, patch, personId, ask }: ParentsProps) => {
   const { t } = useTranslation("persons");
   const editing = useEditing();
   const labels = useLabels();
@@ -307,6 +309,18 @@ const ParentsOf = ({ family, draft, patch }: ParentsProps) => {
     removed ? null : { id: family.link.id, kind: "family_child" },
     t("evidence.claim.parents")
   );
+  let foot: ReactNode = <FamilyLink familyId={family.familyId} />;
+  if (editing) {
+    // A brother or sister joins these parents, not a family of their own.
+    foot = removed ? null : (
+      <Add
+        label={t("family.addSibling")}
+        onAdd={() => {
+          ask({ familyId: family.familyId, kind: "sibling", personId });
+        }}
+      />
+    );
+  }
   return (
     <Morph at={kinMorph(family.familyId)} part="surface">
       <div className={BLOCK}>
@@ -329,7 +343,7 @@ const ParentsOf = ({ family, draft, patch }: ParentsProps) => {
             ) : null
           }
           evidence={evidence.mark}
-          foot={editing ? null : <FamilyLink familyId={family.familyId} />}
+          foot={foot}
           panel={evidence.panel}
           title={t("family.parents")}
         >
@@ -778,10 +792,12 @@ export const PersonKin = ({
         <div className="flex min-w-0 flex-col gap-3">
           {families.map((family) => (
             <ParentsOf
+              ask={setRequest}
               draft={draft}
               family={family}
               key={family.familyId}
               patch={patch}
+              personId={personId}
             />
           ))}
           {siblings.full.length > 0 || siblings.half.length > 0 ? (

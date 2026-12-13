@@ -43,6 +43,10 @@ export default {
     title_one: "One detail from GEDCOM files is not shown in Urahn",
     title_other: "{{count}} details from GEDCOM files are not shown in Urahn",
   },
+  mergeFamilies: {
+    action: "Merge",
+    done: "One family: {{first}} and {{second}}",
+  },
   merge: {
     action: "Merge",
     description:

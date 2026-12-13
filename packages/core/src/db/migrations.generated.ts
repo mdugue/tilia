@@ -138,5 +138,12 @@ export const MIGRATIONS: readonly Migration[] = [
     "statements": [
       "ALTER TABLE `person_names` ADD `withhold` integer;"
     ]
+  },
+  {
+    "id": "20261213115112_live_family_children",
+    "statements": [
+      "DROP INDEX `family_children_unique_idx`;",
+      "CREATE UNIQUE INDEX `family_children_unique_idx` ON `family_children` (`family_id`,`child_id`) WHERE \"family_children\".\"deleted_at\" IS NULL;"
+    ]
   }
 ];

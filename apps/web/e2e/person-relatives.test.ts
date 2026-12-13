@@ -92,6 +92,48 @@ e2e(
   }
 );
 
+const WOLF_FAMILY = "Dieter Wolf ∞ Renate Brandt";
+
+e2e("a sibling joins the parents' family", async (app) => {
+  const page = await openEdit(app, SABINE);
+  await button(page, t("persons:family.addSibling")).click();
+  await createPerson(page, t("families:link.title.sibling"), "Thomas Wolf");
+  await expect(linkStarting(page, "Thomas Wolf")).toBeVisible();
+  await saveRecord(page, SABINE);
+
+  await app.reopen();
+  // Her parents come first, before her own union.
+  await byRole(page, "link", t("persons:family.openFamily")).first().click();
+  await expect(pageTitle(page, WOLF_FAMILY)).toBeVisible();
+  await expect(linkStarting(page, "Thomas Wolf")).toBeVisible();
+  await expect(linkStarting(page, SABINE).first()).toBeVisible();
+});
+
+e2e(
+  "a person given both parents one by one joins their family",
+  { route: "/persons" },
+  async (app) => {
+    const { page } = app;
+    await button(page, t("registers:persons.new")).click();
+    await fillNewPerson(page, "Thomas", "Wolf");
+    await expect(pageTitle(page, "Thomas Wolf")).toBeVisible();
+    await button(page, t("registers:record.edit")).click();
+    await button(page, t("persons:family.addParent")).click();
+    await pickPerson(page, t("families:link.title.parent"), "Wolf, Dieter");
+    await expect(dialog(page, t("families:link.title.parent"))).toBeHidden();
+    await button(page, t("persons:family.addParent")).click();
+    await pickPerson(page, t("families:link.title.parent"), "Brandt, Renate");
+    await expect(dialog(page, t("families:link.title.parent"))).toBeHidden();
+    await saveRecord(page, "Thomas Wolf");
+
+    await app.reopen();
+    await byRole(page, "link", t("persons:family.openFamily")).click();
+    await expect(pageTitle(page, WOLF_FAMILY)).toBeVisible();
+    await expect(linkStarting(page, SABINE).first()).toBeVisible();
+    await expect(linkStarting(page, "Thomas Wolf")).toBeVisible();
+  }
+);
+
 e2e("a new partner is added to a person", async (app) => {
   const page = await openEdit(app, SABINE);
   await button(page, t("persons:family.addPartner")).click();

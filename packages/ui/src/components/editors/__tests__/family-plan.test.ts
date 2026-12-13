@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
 
-import { addFamily, addPerson, parentsOf, partnersOf } from "@urahn/core";
+import {
+  addFamily,
+  addPerson,
+  familiesOfCouple,
+  parentsOf,
+  partnersOf,
+} from "@urahn/core";
 
 import {
   applyFamilyPlan,
@@ -58,6 +64,65 @@ describe("family link planning", () => {
         .toSorted()
     ).toEqual([ids.karl, orphanParent].toSorted());
     expect(freeSlotOf(after, family)).toBeNull();
+  });
+
+  test("siblings entered one by one share their parents' family", async () => {
+    const { store, ids } = await seededStore();
+    // Ernst is entered on his own and gets the father first: a family
+    // of his own, waiting for the second parent.
+    const ernst = await store.write((tx) =>
+      addPerson(tx, { name: { given: "Ernst" } })
+    );
+    let snapshot = await store.snapshot();
+    const first = planAddParent(snapshot, ernst, ids.father);
+    await store.write((tx) => applyFamilyPlan(tx, first, ids.father));
+    snapshot = await store.snapshot();
+    const second = planAddParent(snapshot, ernst, ids.mother);
+    expect(second).toMatchObject({ keepId: ids.family, kind: "merge-family" });
+    const kept = await store.write((tx) =>
+      applyFamilyPlan(tx, second, ids.mother, snapshot)
+    );
+    expect(kept).toBe(ids.family);
+    const after = await store.snapshot();
+    expect(familiesOfCouple(after, ids.father, ids.mother)).toEqual([
+      ids.family,
+    ]);
+    expect(
+      (after.familiesByChild.get(ernst) ?? []).map((link) => link.familyId)
+    ).toEqual([ids.family]);
+  });
+
+  test("a half-sibling keeps a family of their own", async () => {
+    const { store, ids } = await seededStore();
+    const { ernst, lena } = await store.write((tx) => ({
+      ernst: addPerson(tx, { name: { given: "Ernst" } }),
+      lena: addPerson(tx, { name: { given: "Lena" } }),
+    }));
+    let snapshot = await store.snapshot();
+    await store.write((tx) =>
+      applyFamilyPlan(
+        tx,
+        planAddParent(snapshot, ernst, ids.father),
+        ids.father
+      )
+    );
+    snapshot = await store.snapshot();
+    // With someone the father has no family with, the free place is filled.
+    const plan = planAddParent(snapshot, ernst, lena);
+    expect(plan.kind).toBe("fill-slot");
+  });
+
+  test("a couple's family on its own page takes in their other one", async () => {
+    const { store, ids } = await seededStore();
+    const lone = await store.write((tx) =>
+      addFamily(tx, { partner1Id: ids.mother })
+    );
+    const snapshot = await store.snapshot();
+    expect(planJoinFamily(snapshot, lone, ids.father)).toEqual({
+      keepId: lone,
+      kind: "merge-family",
+      otherId: ids.family,
+    });
   });
 
   test("a third parent gets a further parent family", async () => {

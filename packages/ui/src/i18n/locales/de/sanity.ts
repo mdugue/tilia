@@ -45,6 +45,10 @@ export default {
     title_one: "Eine Angabe aus GEDCOM-Dateien zeigt Urahn nicht an",
     title_other: "{{count}} Angaben aus GEDCOM-Dateien zeigt Urahn nicht an",
   },
+  mergeFamilies: {
+    action: "Zusammenführen",
+    done: "Eine Familie: {{first}} und {{second}}",
+  },
   merge: {
     action: "Zusammenführen",
     description:

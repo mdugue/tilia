@@ -4,6 +4,7 @@ import type { TreeSnapshot } from "../snapshot/types";
 import { createContext, report } from "./context";
 import type { SanityContext } from "./context";
 import { findCyclePersons, isOwnAncestor } from "./cycles";
+import { checkDuplicateFamily } from "./duplicate-families";
 import {
   checkDuplicateBucket,
   duplicateBucketOf,
@@ -68,6 +69,7 @@ const checkPersonUnit = (context: SanityContext, personId: string): void => {
 
 const checkFamilyUnit = (context: SanityContext, familyId: string): void => {
   checkFamily(context, familyId);
+  checkDuplicateFamily(context, familyId);
   if (context.limits.includeMissingSources) {
     checkFamilySources(context, familyId);
   }
