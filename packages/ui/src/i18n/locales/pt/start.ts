@@ -40,11 +40,12 @@ export default {
     open: "Abrir pasta de projeto…",
   },
   import: {
-    action: "Importar um arquivo…",
+    action: "Abrir um arquivo…",
     drop: "Solte o arquivo aqui",
   },
   location: {
     folder: "Pasta",
+    file: "{{name}}",
     opfs: "Neste navegador",
   },
   projects: {

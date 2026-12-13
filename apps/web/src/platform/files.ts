@@ -16,6 +16,13 @@ interface SaveFilePicker {
   }) => Promise<FileSystemFileHandle>;
 }
 
+interface OpenFilePicker {
+  showOpenFilePicker: (options: {
+    excludeAcceptAllOption?: boolean;
+    types?: { description?: string; accept: Record<string, string[]> }[];
+  }) => Promise<FileSystemFileHandle[]>;
+}
+
 const REVOKE_DELAY_MS = 60_000;
 
 const hasSaveFilePicker = (target: object): target is SaveFilePicker =>
@@ -25,6 +32,14 @@ const hasSaveFilePicker = (target: object): target is SaveFilePicker =>
 export const saveFilePickerHost = (): SaveFilePicker | null => {
   const host: object = globalThis;
   return hasSaveFilePicker(host) ? host : null;
+};
+
+const hasOpenFilePicker = (target: object): target is OpenFilePicker =>
+  "showOpenFilePicker" in target;
+
+export const openFilePickerHost = (): OpenFilePicker | null => {
+  const host: object = globalThis;
+  return hasOpenFilePicker(host) ? host : null;
 };
 
 export const isAbort = (error: unknown): boolean =>
@@ -59,21 +74,29 @@ const chooseFiles = async (
   }
 };
 
+/** Refuses files of another kind, named, so the UI can say which. */
+export const requireExtensions = (
+  names: readonly string[],
+  extensions: readonly string[]
+): void => {
+  const rejected = names.filter(
+    (name) => !hasAllowedExtension(name, extensions)
+  );
+  if (rejected.length > 0) {
+    // Typed, so the UI can name the files in the user's language.
+    throw new UnsupportedFileTypeError(rejected, extensions);
+  }
+};
+
 const pickFile: ArchiveAdapter["pickFile"] = async ({
   extensions,
   multiple = false,
 }) => {
   const files = await chooseFiles(acceptAttribute(extensions), multiple);
-  const rejected = files.filter(
-    (file) => !hasAllowedExtension(file.name, extensions)
+  requireExtensions(
+    files.map((file) => file.name),
+    extensions
   );
-  if (rejected.length > 0) {
-    // Typed, so the UI can name the files in the user's language.
-    throw new UnsupportedFileTypeError(
-      rejected.map((file) => file.name),
-      extensions
-    );
-  }
   const picked: PickedFile[] = [];
   for (const file of files) {
     picked.push({

@@ -263,6 +263,36 @@ export const linkFile = async (choice: LinkedFileChoice): Promise<void> => {
   await write();
 };
 
+/** The file a project is kept in step with, if any. */
+export const linkedFileOf = async (
+  projectId: string
+): Promise<{ name: string } | null> =>
+  (await adapter()
+    ?.get(projectId)
+    .catch(() => null)) ?? null;
+
+/**
+ * Ties the open project to a file it was opened with or made from, which
+ * holds its state already. `behind`: the project went on since, and the
+ * file is brought up to it.
+ */
+export const tieOpenedFile = async (
+  place: LinkedFileChoice,
+  { behind }: { behind: boolean }
+): Promise<void> => {
+  const projectId = openProjectId();
+  if (!projectId) {
+    return;
+  }
+  const file = await place.linkTo(projectId);
+  keepProject();
+  useLinkedFile.setState({ file: { name: file.name }, problem: file.problem });
+  if (behind) {
+    markBehind(projectId);
+    await write();
+  }
+};
+
 /** Chooses a file for the open project and writes it. False when cancelled. */
 export const linkProjectFile = async (): Promise<boolean> => {
   const state = useApp.getState();

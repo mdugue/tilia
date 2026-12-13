@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 import type { Locator, Page } from "@playwright/test";
+import { readUrahnArchive } from "@urahn/core";
 
 import type { App } from "./app";
 import { expect } from "./e2e";
@@ -273,34 +274,62 @@ export const changeOnComputer = async (
   }, name);
 };
 
+/** Copies such a file under another name, as a copy kept elsewhere. */
+export const copyOnComputer = async (
+  page: Page,
+  from: string,
+  to: string
+): Promise<void> => {
+  await page.evaluate(
+    ({ source, target }) => {
+      const files = globalThis.urahnE2eFiles;
+      const file = files?.get(source);
+      if (file) {
+        files?.set(target, { ...file, bytes: new Uint8Array(file.bytes) });
+      }
+    },
+    { source: from, target: to }
+  );
+};
+
 /**
- * The names of the persons in the project folder of the folder picker's
- * stand-in (`folderDialog`), read from its `tree.sqlite` as another
- * program on the computer would: what the app has written there.
+ * Opens a file of the save dialog's stand-in through the open dialog's
+ * stand-in, which answers with the file named in `urahnE2ePick`.
  */
-export const namesInFolder = async (page: Page): Promise<string[]> => {
-  const bytes = await page.evaluate(async () => {
-    let folder = await navigator.storage.getDirectory();
-    // `E2E_FOLDER` in the app's e2e hook.
-    for (const name of ["e2e-folders", "Familie.urahn"]) {
-      folder = await folder.getDirectoryHandle(name);
-    }
-    const handle = await folder.getFileHandle("tree.sqlite");
-    const file = await handle.getFile();
-    return [...new Uint8Array(await file.arrayBuffer())];
-  });
-  const copy = path.join(await scratchFolder(), "tree.sqlite");
-  await Bun.write(copy, new Uint8Array(bytes));
-  const database = new Database(copy, { readonly: true });
+export const openOnComputer = async (
+  opener: Locator,
+  name: string
+): Promise<void> => {
+  await opener.page().evaluate((fileName) => {
+    Object.assign(globalThis, { urahnE2ePick: fileName });
+  }, name);
+  await opener.click();
+};
+
+/**
+ * The names of the places in such a file, read from its `tree.sqlite` as
+ * another program on the computer would: what the app has written there.
+ */
+export const placeNamesInFile = async (
+  page: Page,
+  name: string
+): Promise<string[]> => {
+  const copy = await fileOnComputer(page, name);
+  const { sqlite } = await readUrahnArchive(
+    new Uint8Array(await Bun.file(copy).arrayBuffer())
+  );
+  const database = path.join(await scratchFolder(), "tree.sqlite");
+  await Bun.write(database, sqlite);
+  const opened = new Database(database, { readonly: true });
   try {
-    return database
+    return opened
       .query<{ name: string }, []>(
-        "SELECT given || ' ' || surname AS name FROM person_names WHERE deleted_at IS NULL ORDER BY name"
+        "SELECT name FROM places WHERE deleted_at IS NULL ORDER BY name"
       )
       .all()
-      .map(({ name }) => name);
+      .map((row) => row.name);
   } finally {
-    database.close();
+    opened.close();
   }
 };
 

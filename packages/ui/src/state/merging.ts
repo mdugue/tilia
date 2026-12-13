@@ -16,16 +16,7 @@ import type {
 } from "@urahn/core";
 import { create } from "zustand";
 
-import { openFileChoice } from "../shell/file-choice-dialog";
-import {
-  importFile,
-  mayLeaveProject,
-  mergeFile,
-  pickImportFile,
-  readToMerge,
-  storedMergeBases,
-  useApp,
-} from "./app";
+import { mergeFile, readToMerge, storedMergeBases, useApp } from "./app";
 import { previewFeatureOn } from "./preview-features";
 import { currentRoute, navigate } from "./router";
 
@@ -67,12 +58,12 @@ export const useMerging = create<{ merging: Merging | null }>(() => ({
  * A tree is open that this family file can be merged into; a `.urahn`
  * file is merged as the GEDZIP its tree makes.
  */
-const mergeOffered = (): boolean =>
+export const mergeOffered = (): boolean =>
   previewFeatureOn("zusammenfuehren") &&
   (useApp.getState().stored?.persons.size ?? 0) > 0;
 
 /** Reads a file for the page and goes there. */
-const beginMerge = async (file: PickedFile): Promise<void> => {
+export const beginMerge = async (file: PickedFile): Promise<void> => {
   const [{ family, incoming }, bases] = await Promise.all([
     readToMerge(file),
     storedMergeBases(),
@@ -200,37 +191,4 @@ export const finishMerge = async (
     };
   });
   endMerge();
-};
-
-/**
- * Opens a family file: as a project of its own, or, while a tree is open,
- * merged into it if the user says so. False when nothing happened.
- */
-export const openFile = async (file: PickedFile): Promise<boolean> => {
-  if (!mergeOffered()) {
-    return await importFile(file);
-  }
-  const returnValue = await openFileChoice(file.name);
-  if (returnValue === "merge") {
-    // An edit page open with changes is asked about first, as on import.
-    if (!(await mayLeaveProject())) {
-      return false;
-    }
-    await beginMerge(file);
-    return true;
-  }
-  return returnValue === "project" ? await importFile(file) : false;
-};
-
-/** Opens a file that was dropped on the app. */
-export const openDropped = async (file: File): Promise<boolean> =>
-  await openFile({
-    bytes: new Uint8Array(await file.arrayBuffer()),
-    name: file.name,
-  });
-
-/** Lets the user choose a file and opens it. False when cancelled. */
-export const pickAndOpen = async (): Promise<boolean> => {
-  const [file] = await pickImportFile();
-  return file ? await openFile(file) : false;
 };

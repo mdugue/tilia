@@ -81,6 +81,7 @@ import { useMorphSources } from "./morph-sources";
 import { canLeavePage, navigate, resetSections } from "./router";
 import { nameScriptPreference } from "./settings";
 import { forgetProjectKeys, projectKey, STORAGE_KEYS } from "./storage-keys";
+import { rememberTree } from "./trees";
 
 export type AppPhase = "start" | "opening" | "ready";
 
@@ -194,7 +195,7 @@ export const mayLeaveProject = async (): Promise<boolean> =>
 const EXTENSION = /\.[^.]+$/u;
 export const IMPORT_EXTENSIONS = [URAHN_ARCHIVE_EXTENSION, "ged", "gdz", "zip"];
 
-const requirePlatform = (): UrahnPlatform => {
+export const requirePlatform = (): UrahnPlatform => {
   const { platform } = useApp.getState();
   if (!platform) {
     throw new Error("Urahn has not been initialised with a platform");
@@ -356,6 +357,8 @@ const activate = async <T>(
       "opening",
       async () => await openTreeStore(project.db, { name: project.ref.name })
     );
+    // Only what is known of the project's files depends on it.
+    await rememberTree(project.ref.id, project.db).catch(() => null);
     const prepared = await prepare(store);
     openedAt = Date.now();
     const [rows, depths] = await whileBusy(
@@ -702,7 +705,7 @@ export const pickImportFile = async (): Promise<PickedFile[]> => {
 };
 
 /** How many other tabs have `project` open, as far as this one knows. */
-const othersOn = (project: OpenProject): number => {
+export const othersOn = (project: OpenProject): number => {
   let others = 0;
   const leave = project.visitors?.((count) => {
     others = count;

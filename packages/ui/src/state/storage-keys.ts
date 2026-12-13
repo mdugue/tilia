@@ -76,6 +76,8 @@ const PROJECT_KEY_PREFIXES = {
   picked: "tilia.picked.",
   /** Records visited, newest first. */
   recent: "tilia.recent.",
+  /** The tree the project holds (`tree_meta.tree_id`), to know its files. */
+  tree: "tilia.tree.",
 } as const;
 
 export type ProjectKeyKind = keyof typeof PROJECT_KEY_PREFIXES;

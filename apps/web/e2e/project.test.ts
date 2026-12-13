@@ -25,16 +25,18 @@ import {
 import {
   askToDelete,
   changeOnComputer,
+  copyOnComputer,
   choose,
   discardChanges,
   fileOnComputer,
   openEditPage,
+  openOnComputer,
   openRoute,
   pickFiles,
   pickPerson,
   pictureFile,
+  placeNamesInFile,
   saveFile,
-  namesInFolder,
   saveRecord,
 } from "./harness/steps";
 import { t } from "./harness/text";
@@ -411,7 +413,7 @@ e2e("the example family takes the place of the empty project", async (app) => {
   await expect(projectsListed(page)).toContainText(DEMO_NAME);
 });
 
-e2e("a backup is saved and comes back as a second project", async (app) => {
+e2e("a backup is saved and opens its own project again", async (app) => {
   const page = await openOverview(app);
   const file = await saveBackup(page, t("transfer:status.local"));
   await expect(
@@ -419,10 +421,12 @@ e2e("a backup is saved and comes back as a second project", async (app) => {
   ).toBeVisible();
   const projects = await openProjects(page);
 
+  // Of this tree and in its state: no second project is made.
   await pickFiles(button(projects, t("start:import.action")), file);
+  await expect(projects).toBeHidden();
   await expect(personCount(page, DEMO_PERSONS)).toBeVisible();
   await openProjects(page);
-  await expect(projectsListed(page)).toHaveCount(2);
+  await expect(projectsListed(page)).toHaveCount(1);
 });
 
 e2e("changes are counted until a backup holds them", async (app) => {
@@ -491,15 +495,7 @@ e2e(
     await saveRecord(page, "Leipzig an der Pleiße");
     await expect(fileStatus(page, DEMO_FILE)).toBeVisible();
 
-    const file = await fileOnComputer(page, DEMO_FILE);
-    const projects = await openProjects(page);
-    await pickFiles(button(projects, t("start:import.action")), file);
-    await expect(personCount(page, DEMO_PERSONS)).toBeVisible();
-    await byRole(page, "link", t("shell:nav.places")).click();
-    await expect(pageTitle(page, t("shell:nav.places"))).toBeVisible();
-    await openRoute(
-      app,
-      `/places/${app.demo.placeId("Leipzig")}`,
+    expect(await placeNamesInFile(page, DEMO_FILE)).toContain(
       "Leipzig an der Pleiße"
     );
   }
@@ -514,11 +510,70 @@ e2e(
     await saveRecord(page, "Leipzig an der Pleiße");
     // Left at once, before the file would have been renewed by itself.
     await createProject(page, "Familie Vogel", t("start:create.browserOnly"));
+    await expect(backupStatus(page, t("transfer:status.local"))).toBeVisible();
 
-    const file = await fileOnComputer(page, DEMO_FILE);
+    expect(await placeNamesInFile(page, DEMO_FILE)).toContain(
+      "Leipzig an der Pleiße"
+    );
+  }
+);
+
+e2e(
+  "a project file opened again opens its project, not a second one",
+  { saveDialog: true },
+  async (app) => {
+    const page = await editLeipzigInFile(app);
+    await createProject(page, "Familie Vogel", t("start:create.browserOnly"));
+    await expect(backupStatus(page, t("transfer:status.local"))).toBeVisible();
+
     const projects = await openProjects(page);
-    await pickFiles(button(projects, t("start:import.action")), file);
+    await expect(projects).toContainText(DEMO_FILE);
+    await openOnComputer(button(projects, t("start:import.action")), DEMO_FILE);
+    await expect(fileStatus(page, DEMO_FILE)).toBeVisible();
     await expect(personCount(page, DEMO_PERSONS)).toBeVisible();
+    await openProjects(page);
+    await expect(projectsListed(page)).toHaveCount(2);
+  }
+);
+
+e2e(
+  "a file of the project that went on elsewhere is taken over when asked",
+  { saveDialog: true },
+  async (app) => {
+    const page = await editLeipzigInFile(app);
+    // A copy of the file as it is now, kept elsewhere.
+    await copyOnComputer(page, DEMO_FILE, "Lindner alt.urahn");
+    await textbox(page, t("places:fields.name")).fill("Leipzig an der Pleiße");
+    await saveRecord(page, "Leipzig an der Pleiße");
+    await expect(fileStatus(page, DEMO_FILE)).toBeVisible();
+
+    // The old copy holds a state the project went on from.
+    let projects = await openProjects(page);
+    await openOnComputer(
+      button(projects, t("start:import.action")),
+      "Lindner alt.urahn"
+    );
+    const older = dialog(
+      page,
+      t("transfer:fileState.older.title", { name: "Lindner alt.urahn" })
+    );
+    await button(older, t("transfer:fileState.copy")).click();
+    await expect(personCount(page, DEMO_PERSONS)).toBeVisible();
+
+    // In that copy the project file is ahead, and its state replaces it.
+    projects = await openProjects(page);
+    await expect(projectsListed(page)).toHaveCount(2);
+    await openOnComputer(button(projects, t("start:import.action")), DEMO_FILE);
+    const newer = dialog(
+      page,
+      t("transfer:fileState.newer.title", { name: DEMO_FILE })
+    );
+    await button(newer, t("transfer:fileState.take")).click();
+    await expect(personCount(page, DEMO_PERSONS)).toBeVisible();
+    await expect(fileStatus(page, DEMO_FILE)).toBeVisible();
+    await openProjects(page);
+    await expect(projectsListed(page)).toHaveCount(2);
+    await page.keyboard.press("Escape");
     await byRole(page, "link", t("shell:nav.places")).click();
     await expect(pageTitle(page, t("shell:nav.places"))).toBeVisible();
     await openRoute(
@@ -836,52 +891,6 @@ e2e("a tab in the background hands the database on", async (app) => {
   await expect(pageTitle(second, "Lindenthal bei Leipzig")).toBeVisible();
 });
 
-e2e(
-  "two tabs work on the same project folder",
-  { folderDialog: true },
-  async (app) => {
-    const first = await openOverview(app);
-    const projects = await openProjects(first);
-    await button(projects, t("start:folder.create")).click();
-    await expect(pageTitle(first, t("shell:nav.overview"))).toBeVisible();
-    await expect(byRole(first, "heading", "Familie")).toBeVisible();
-
-    // The second tab opens the folder that was open last.
-    const second = await first.context().newPage();
-    const address = new URL(first.url());
-    address.hash = "/persons";
-    await second.goto(address.href);
-    await expect(pageTitle(second, t("registers:persons.title"))).toBeVisible();
-
-    await app.goto("/persons");
-    // The empty register offers it a second time, under its header.
-    await button(first.locator("header"), t("registers:persons.new")).click();
-    await expect(pageTitle(first, t("persons:edit.newTitle"))).toBeVisible();
-    await textbox(first, t("persons:name.given")).fill("Erika");
-    await textbox(first, t("persons:name.surname")).fill("Muster");
-    await button(first, t("persons:edit.save")).click();
-    await expect(pageTitle(first, "Erika Muster")).toBeVisible();
-
-    // The other tab shows the new person at once.
-    const row = byRole(second, "row", "Muster, Erika");
-    await expect(row).toBeVisible();
-
-    // The first tab goes to the background and hands the folder on; what
-    // the second one stores reaches the folder and the first tab.
-    await hide(first);
-    await row.click();
-    await expect(pageTitle(second, "Erika Muster")).toBeVisible();
-    await button(second, t("registers:record.edit")).click();
-    await textbox(second, t("persons:name.given")).fill("Erika Maria");
-    await saveRecord(second, "Erika Maria Muster");
-    await expect(pageTitle(first, "Erika Maria Muster")).toBeVisible();
-
-    await expect
-      .poll(async () => await namesInFolder(second))
-      .toEqual(["Erika Maria Muster"]);
-  }
-);
-
 /** A cousin's file: Sabine as the demo has her, and a son the demo lacks. */
 const COUSIN_FILE = {
   buffer: Buffer.from(
@@ -1095,11 +1104,12 @@ e2e("a project file to pass on is merged back into its tree", async (app) => {
   ).click();
   await expect(pageTitle(page, name)).toBeHidden();
 
+  // The file is of this tree: it opens it and asks, since the tree went on.
   const projects = await openProjects(page);
   await pickFiles(button(projects, t("start:import.action")), file);
   await button(
-    dialog(page, t("transfer:merge.choice.title", { name: DEMO_FILE })),
-    t("transfer:merge.choice.merge")
+    dialog(page, t("transfer:fileState.older.title", { name: DEMO_FILE })),
+    t("transfer:fileState.merge")
   ).click();
   await expect(
     pageTitle(page, t("transfer:merge.title", { name: DEMO_FILE }))

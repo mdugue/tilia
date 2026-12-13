@@ -1,0 +1,278 @@
+import {
+  compareWithArchive,
+  KnownProblemError,
+  readUrahnManifest,
+  UnsupportedFileTypeError,
+} from "@urahn/core";
+import type { LinkedFileChoice, PickedFile, ProjectRef } from "@urahn/core";
+
+import { openFileChoice } from "../shell/file-choice-dialog";
+import { askFileState } from "../shell/file-state-dialog";
+import {
+  deleteProject,
+  IMPORT_EXTENSIONS,
+  importFile,
+  isArchiveFile,
+  mayLeaveProject,
+  openProject,
+  othersOn,
+  pickImportFile,
+  projectName,
+  requirePlatform,
+  useApp,
+} from "./app";
+import { linkedFileOf, tieOpenedFile, useLinkedFile } from "./linked-file";
+import { beginMerge, mergeOffered } from "./merging";
+import { projectOfTree } from "./trees";
+
+/*
+ * Opening a file (D-119). A project file (`.urahn`) of a tree that is
+ * already here opens that project, and its state is compared with the
+ * file's; any other file becomes a project of its own, or is merged into
+ * the open tree if the user says so (D-106). Where the browser hands out
+ * the file's place, a project made from or opened with a project file is
+ * kept in step with it from then on (D-62).
+ */
+
+/** A file of another kind, in the words the app has for it. */
+const asFamilyFileProblem = (error: unknown): unknown => {
+  if (error instanceof UnsupportedFileTypeError) {
+    const [name = ""] = error.fileNames;
+    return new KnownProblemError("not-family-file", { params: { name } });
+  }
+  return error;
+};
+
+/** Where a picked file lies, and whether it is the project's own file. */
+interface Place {
+  place: LinkedFileChoice;
+  /** The file the project is already kept in step with. */
+  own: boolean;
+}
+
+/** The project here that holds the tree of a project file, if any. */
+const projectOfFile = (file: PickedFile): ProjectRef | null => {
+  if (!isArchiveFile(file)) {
+    return null;
+  }
+  let treeId: string | null | undefined = null;
+  try {
+    ({ treeId } = readUrahnManifest(file.bytes));
+  } catch {
+    // Not readable: the import says what is wrong with it.
+    return null;
+  }
+  return treeId ? projectOfTree(treeId, useApp.getState().projects) : null;
+};
+
+const writtenAt = (file: PickedFile): string | null => {
+  try {
+    return readUrahnManifest(file.bytes).exportedAt;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Ties the open project to the file it was opened with, unless it is kept
+ * in another file already. `behind`: the project went on since, and the
+ * file is brought up to its state.
+ */
+const tieIfFree = async (
+  at: Place | null,
+  options: { behind: boolean }
+): Promise<void> => {
+  const projectId = useApp.getState().project?.ref.id;
+  if (!(at && projectId)) {
+    return;
+  }
+  if (at.own || (await linkedFileOf(projectId)) === null) {
+    await tieOpenedFile(at.place, options);
+  }
+};
+
+/**
+ * The project gives way to the file's state: the file becomes a project,
+ * kept in step with the file where its place is known, and the old one
+ * goes. Asked for only where the file holds the project's state.
+ */
+const takeFileState = async (
+  old: ProjectRef,
+  file: PickedFile,
+  at: Place | null
+): Promise<boolean> => {
+  const { project } = useApp.getState();
+  // Refused before anything is made: another tab works on the project.
+  if (project?.ref.id === old.id && othersOn(project) > 0) {
+    throw new KnownProblemError("open-in-tab");
+  }
+  // A file opened without its place (dropped, double-clicked) leaves the
+  // project's own file where it was: the new project is kept in it.
+  const kept =
+    at ??
+    (await requirePlatform()
+      .linkedFiles?.read(old.id)
+      .catch(() => null));
+  if (!(await importFile(file))) {
+    return false;
+  }
+  if (kept) {
+    // The project's own file may hold an older state than the one taken.
+    await tieOpenedFile(kept.place, { behind: at === null });
+  }
+  await deleteProject(old);
+  return true;
+};
+
+/**
+ * Opens the project that holds the file's tree and, where the two differ,
+ * asks what becomes of the file's state.
+ */
+const openKnown = async (
+  ref: ProjectRef,
+  file: PickedFile,
+  at: Place | null
+): Promise<boolean> => {
+  if (
+    useApp.getState().project?.ref.id !== ref.id &&
+    !(await openProject(ref))
+  ) {
+    return false;
+  }
+  const { project } = useApp.getState();
+  if (!project) {
+    return false;
+  }
+  const compared = await compareWithArchive(
+    requirePlatform(),
+    project.db,
+    file.bytes
+  );
+  // A copy to pass on holds neither what was deleted nor the change
+  // history: it does not take the project's place, though it is ahead.
+  const relation =
+    compared === "newer" && readUrahnManifest(file.bytes).forSharing === true
+      ? "apart"
+      : compared;
+  if (relation === "same") {
+    await tieIfFree(at, { behind: false });
+    return true;
+  }
+  const answer = await askFileState({
+    // A file the project is ahead of is merged to bring back what was
+    // deleted here since; one ahead of the project is simply taken.
+    canMerge: relation !== "newer" && mergeOffered(),
+    file: file.name,
+    project: projectName(useApp.getState()),
+    relation,
+    writtenAt: writtenAt(file),
+  });
+  if (answer === "take") {
+    return await takeFileState(ref, file, at);
+  }
+  if (answer === "copy") {
+    return await importFile(file);
+  }
+  if (answer === "merge") {
+    // An edit page open with changes is asked about first, as on import.
+    if (!(await mayLeaveProject())) {
+      return false;
+    }
+    await beginMerge(file);
+    return true;
+  }
+  // The project stays as it is. A file it went on from catches up with it.
+  if (relation === "older") {
+    await tieIfFree(at, { behind: true });
+  }
+  return true;
+};
+
+/**
+ * Opens a family file: as a project of its own, or, while a tree is open,
+ * merged into it if the user says so. False when nothing happened.
+ */
+const openOther = async (
+  file: PickedFile,
+  at: Place | null
+): Promise<boolean> => {
+  let made = false;
+  if (mergeOffered()) {
+    const returnValue = await openFileChoice(file.name);
+    if (returnValue === "merge") {
+      // An edit page open with changes is asked about first, as on import.
+      if (!(await mayLeaveProject())) {
+        return false;
+      }
+      await beginMerge(file);
+      return true;
+    }
+    made = returnValue === "project" && (await importFile(file));
+  } else {
+    made = await importFile(file);
+  }
+  if (made && isArchiveFile(file)) {
+    await tieIfFree(at, { behind: false });
+  }
+  return made;
+};
+
+/**
+ * Opens a file: a project file of a tree that is here opens that project,
+ * any other becomes a project or is merged. `at` is where the file lies,
+ * where the platform knows it. False when nothing happened.
+ */
+export const openFile = async (
+  file: PickedFile,
+  at: Place | null = null
+): Promise<boolean> => {
+  const known = projectOfFile(file);
+  return known ? await openKnown(known, file, at) : await openOther(file, at);
+};
+
+/** Opens a file that was dropped on the app. */
+export const openDropped = async (file: File): Promise<boolean> =>
+  await openFile({
+    bytes: new Uint8Array(await file.arrayBuffer()),
+    name: file.name,
+  });
+
+/**
+ * Lets the user choose a file and opens it. Where the browser hands out the
+ * file's place, it is asked for with it. False when cancelled.
+ */
+export const pickAndOpen = async (): Promise<boolean> => {
+  const files = requirePlatform().linkedFiles;
+  if (files) {
+    const picked = await files
+      .pick(IMPORT_EXTENSIONS)
+      .catch((error: unknown) => {
+        throw asFamilyFileProblem(error);
+      });
+    return picked
+      ? await openFile(picked.file, { own: false, place: picked.place })
+      : false;
+  }
+  const [file] = await pickImportFile();
+  return file ? await openFile(file) : false;
+};
+
+/**
+ * Reads the open project's file, changed outside, and asks what becomes of
+ * its state, as when it is opened.
+ */
+export const loadLinkedFile = async (): Promise<void> => {
+  const { project } = useApp.getState();
+  const read = project
+    ? await requirePlatform().linkedFiles?.read(project.ref.id)
+    : null;
+  if (!project) {
+    return;
+  }
+  if (!read) {
+    // Moved or not allowed since: the status offers a new place.
+    useLinkedFile.setState({ problem: "missing" });
+    return;
+  }
+  await openKnown(project.ref, read.file, { own: true, place: read.place });
+};

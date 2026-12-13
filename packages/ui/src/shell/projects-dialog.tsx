@@ -11,6 +11,7 @@ import type { ProjectRef } from "@urahn/core";
 import {
   CheckIcon,
   FileUpIcon,
+  FileCheckIcon,
   FolderOpenIcon,
   FolderPlusIcon,
   HardDriveIcon,
@@ -19,7 +20,7 @@ import {
   XIcon,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { FileDrop } from "../components/file-drop";
 import { STORAGE_ICON } from "../components/storage-info";
@@ -35,7 +36,8 @@ import {
   usePlatform,
   useReplaceable,
 } from "../state/app";
-import { openDropped, pickAndOpen } from "../state/merging";
+import { linkedFileOf } from "../state/linked-file";
+import { openDropped, pickAndOpen } from "../state/opening";
 import { useStorageKind } from "../state/storage";
 import { CreateProjectDialog } from "./project-actions";
 import { openWelcome } from "./welcome-dialog";
@@ -82,6 +84,25 @@ export const switchTo = async (ref: ProjectRef): Promise<void> => {
   });
 };
 
+/** The name of the file a project is kept in step with, once it is read. */
+const useLinkedName = (projectId: string): string | null => {
+  const [name, setName] = useState<string | null>(null);
+  useEffect(() => {
+    let current = true;
+    const read = async () => {
+      const file = await linkedFileOf(projectId);
+      if (current) {
+        setName(file?.name ?? null);
+      }
+    };
+    void read();
+    return () => {
+      current = false;
+    };
+  }, [projectId]);
+  return name;
+};
+
 const ProjectRow = ({ project }: { project: ProjectRef }) => {
   const { t } = useTranslation("start");
   const locale = useLocale();
@@ -102,7 +123,8 @@ const ProjectRow = ({ project }: { project: ProjectRef }) => {
       });
     }
   };
-  const Icon = PROJECT_ICON[project.location];
+  const file = useLinkedName(project.id);
+  const Icon = file ? FileCheckIcon : PROJECT_ICON[project.location];
   return (
     <li className="flex items-center gap-1 pe-1" data-slot="project-row">
       <button
@@ -120,7 +142,9 @@ const ProjectRow = ({ project }: { project: ProjectRef }) => {
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium">{project.name}</span>
           <span className="text-muted-foreground block truncate text-xs">
-            {t(`location.${project.location}`)}
+            {file
+              ? t("location.file", { name: file })
+              : t(`location.${project.location}`)}
             {project.updatedAt
               ? ` · ${formatDay(project.updatedAt, locale)}`
               : ""}
@@ -203,7 +227,8 @@ const ProjectActions = ({ onCreate }: { onCreate: () => void }) => {
         <FileUpIcon aria-hidden="true" />
         {t("import.action")}
       </Button>
-      {platform.supportsFolders ? (
+      {/* In the browser a project file does what a folder did (D-119). */}
+      {platform.kind === "desktop" && platform.supportsFolders ? (
         <>
           <Button
             data-variant="ghost"

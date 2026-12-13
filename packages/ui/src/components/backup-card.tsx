@@ -24,6 +24,7 @@ import {
   useLinkedFile,
 } from "../state/linked-file";
 import type { LinkProblem } from "../state/linked-file";
+import { loadLinkedFile } from "../state/opening";
 import { retryProjectWrites, useProjectWrites } from "../state/project-writes";
 import {
   needsBackup,
@@ -114,18 +115,33 @@ const SOLVE: Record<LinkProblem, () => Promise<void>> = {
   "not-allowed": allowLinkedFile,
 };
 
-/** What is in the way, in a sentence, and the one way out. */
+/**
+ * What is in the way, in a sentence, and the way out; a file changed
+ * outside has a second one, its own state.
+ */
 const WayOut = ({
   text,
   action,
   solve,
+  other,
 }: {
   text: string;
   action: string;
   solve: () => Promise<void>;
+  other?: { action: string; solve: () => Promise<void> };
 }) => (
   <div className="flex flex-col gap-2">
     <p className="text-sm text-pretty">{text}</p>
+    {other ? (
+      <Button
+        className="w-full"
+        onClick={async () => {
+          await run(other.solve);
+        }}
+      >
+        {other.action}
+      </Button>
+    ) : null}
     <Button
       className="w-full"
       data-variant="solid"
@@ -175,6 +191,14 @@ const WriteProblem = () => {
     return (
       <WayOut
         action={t(`file.problem.${problem}.action`)}
+        other={
+          problem === "changed-outside"
+            ? {
+                action: t("file.problem.changed-outside.load"),
+                solve: loadLinkedFile,
+              }
+            : undefined
+        }
         solve={SOLVE[problem]}
         text={t(`file.problem.${problem}.text`, { name: file.name })}
       />

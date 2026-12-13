@@ -14,8 +14,8 @@ export default {
       "En tu equipo. Cada proyecto es una carpeta normal con la base de datos y tus archivos multimedia. Está en Documentos › Urahn o donde tú la crees.",
     evictable:
       "Si falta espacio, el navegador también puede eliminarlos por su cuenta.",
-    folderTip:
-      "Con una carpeta de proyecto trabajas directamente en una carpeta de tu disco.",
+    fileTip:
+      "En Chrome y Edge, un proyecto también puede estar en un archivo de tu ordenador, que Urahn mantiene al día tras cada cambio.",
     memory:
       "Ahora mismo este navegador no le da a Urahn almacenamiento permanente, por ejemplo en el modo privado. Todo se conserva solo hasta que cierres o recargues la pestaña.",
     persisted:

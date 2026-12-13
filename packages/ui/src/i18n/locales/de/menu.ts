@@ -27,7 +27,7 @@ export default {
     createFolder: "Neuer Projektordner …",
     backup: "Sicherungskopie speichern …",
     export: "Exportieren …",
-    import: "Importieren …",
+    import: "Datei öffnen …",
     loadDemo: "Beispielfamilie laden",
     newPerson: "Neue Person …",
     openFolder: "Projektordner öffnen …",

@@ -48,7 +48,7 @@ interface StoredFile {
 }
 
 /**
- * Stands in for the save dialog of the system: it answers at once, and its
+ * Stands in for the save and open dialogs of the system: they answer at once, and their
  * files live in `globalThis.urahnE2eFiles` by name, where a test reads them
  * and changes them as another program would.
  */
@@ -76,9 +76,15 @@ const memoryFileHost = (): LinkedFileHost<FileSlot> => {
       if (!file) {
         throw new DOMException("The file is gone.", "NotFoundError");
       }
+      const { bytes } = file;
       return await Promise.resolve({
+        arrayBuffer: async () => {
+          const copy = new Uint8Array(bytes.length);
+          copy.set(bytes);
+          return await Promise.resolve(copy.buffer);
+        },
         lastModified: file.lastModified,
-        size: file.bytes.length,
+        size: bytes.length,
       });
     },
     name,
@@ -98,6 +104,13 @@ const memoryFileHost = (): LinkedFileHost<FileSlot> => {
     },
     get: async (projectId) =>
       await Promise.resolve(links.get(projectId) ?? null),
+    // The open dialog answers with the file a test named in `urahnE2ePick`.
+    pick: async () => {
+      const name: unknown = Reflect.get(globalThis, "urahnE2ePick");
+      return await Promise.resolve(
+        typeof name === "string" && files.has(name) ? slot(name) : null
+      );
+    },
     save: async (record) => {
       links.set(record.id, record);
       await Promise.resolve();
@@ -105,25 +118,7 @@ const memoryFileHost = (): LinkedFileHost<FileSlot> => {
   };
 };
 
-/** Where the folder picker's stand-in keeps its project folder. */
-const E2E_FOLDER = ["e2e-folders", "Familie.urahn"] as const;
-
-/**
- * Stands in for the folder picker of the system: it answers at once with
- * a folder in the browser's own storage, the same one every time, where a
- * test reads `tree.sqlite` as the computer would.
- */
-const storageFolder = async (): Promise<FileSystemDirectoryHandle> => {
-  let folder = await navigator.storage.getDirectory();
-  for (const name of E2E_FOLDER) {
-    folder = await folder.getDirectoryHandle(name, { create: true });
-  }
-  return folder;
-};
-
 export const e2ePlatformOptions = (
   params: URLSearchParams
-): WebPlatformOptions => ({
-  ...(params.has("saveDialog") ? { fileHost: memoryFileHost() } : {}),
-  ...(params.has("folderDialog") ? { pickDirectory: storageFolder } : {}),
-});
+): WebPlatformOptions =>
+  params.has("saveDialog") ? { fileHost: memoryFileHost() } : {};

@@ -1233,7 +1233,7 @@ export const en: SiteText = {
             title: "Open Urahn",
           },
           {
-            text: "When Urahn welcomes you, click “Bring your family tree” and pick the file. In a new, empty project the overview has the same under “Already have a tree in another program?”. Click “Choose a file…” there or drop the file on it. Once you have projects, the project menu leads to it through “All projects…” and “Import a file…”.",
+            text: "When Urahn welcomes you, click “Bring your family tree” and pick the file. In a new, empty project the overview has the same under “Already have a tree in another program?”. Click “Choose a file…” there or drop the file on it. Once you have projects, the project menu leads to it through “All projects…” and “Open a file…”.",
             title: "Choose the file",
           },
           {

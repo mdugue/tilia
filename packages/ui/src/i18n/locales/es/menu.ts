@@ -31,7 +31,7 @@ export default {
     createFolder: "Nueva carpeta de proyecto…",
     backup: "Guardar copia de seguridad…",
     export: "Exportar…",
-    import: "Importar…",
+    import: "Abrir archivo…",
     loadDemo: "Cargar la familia de ejemplo",
     newPerson: "Nueva persona…",
     openFolder: "Abrir carpeta de proyecto…",

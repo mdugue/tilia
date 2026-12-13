@@ -45,7 +45,8 @@ export default {
       "changed-outside": {
         action: "Remplacer le fichier",
         line: "Fichier modifié hors d’Urahn",
-        text: "«\u00A0{{name}}\u00A0» a été modifié en dehors d’Urahn. Si vous remplacez le fichier, son contenu cède la place à ce que contient ce navigateur.",
+        load: "Charger l’état du fichier",
+        text: "«\u00A0{{name}}\u00A0» a été modifié en dehors d’Urahn, peut-être sur un autre appareil. Vous pouvez charger son état ou remplacer le fichier par ce que contient ce navigateur.",
       },
       failed: {
         action: "Réessayer",
@@ -63,6 +64,31 @@ export default {
         text: "Après un redémarrage du navigateur, Urahn a besoin de votre autorisation pour continuer à écrire «\u00A0{{name}}\u00A0». D’ici là, les nouvelles modifications restent uniquement dans le navigateur.",
       },
     },
+  },
+  fileState: {
+    apart: {
+      text: "Le fichier appartient au projet «\u00A0{{project}}\u00A0». Depuis leur séparation, chacun a été modifié de son côté, le fichier pour la dernière fois le {{date}}.",
+      textUndated:
+        "Le fichier appartient au projet «\u00A0{{project}}\u00A0». Depuis leur séparation, chacun a été modifié de son côté.",
+      title: "«\u00A0{{name}}\u00A0» a évolué de son côté",
+    },
+    newer: {
+      text: "Le fichier appartient au projet «\u00A0{{project}}\u00A0» et a évolué depuis l’état d’ici. Il a été enregistré pour la dernière fois le {{date}}. Si vous reprenez son état, il remplace celui d’ici.",
+      textUndated:
+        "Le fichier appartient au projet «\u00A0{{project}}\u00A0» et a évolué depuis l’état d’ici. Si vous reprenez son état, il remplace celui d’ici.",
+      title: "«\u00A0{{name}}\u00A0» contient un état plus récent",
+    },
+    older: {
+      text: "Le fichier appartient au projet «\u00A0{{project}}\u00A0», mais il date du {{date}}. Le projet d’ici a évolué depuis.",
+      textUndated:
+        "Le fichier appartient au projet «\u00A0{{project}}\u00A0», mais le projet d’ici a évolué depuis.",
+      title: "«\u00A0{{name}}\u00A0» contient un état plus ancien",
+    },
+    copy: "Ouvrir comme projet distinct",
+    keep: "Garder l’état d’ici",
+    merge: "Fusionner…",
+    stay: "Continuer ici",
+    take: "Reprendre l’état du fichier",
   },
   folder: {
     problem: {

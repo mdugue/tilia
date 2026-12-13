@@ -80,6 +80,7 @@ import { ChangeHistory } from "./change-history";
 import { CommandPalette } from "./command-palette";
 import { ExportDialog, openExport } from "./export-dialog";
 import { FileChoiceDialog } from "./file-choice-dialog";
+import { FileStateDialog } from "./file-state-dialog";
 import { ImportReportDialog } from "./import-report-dialog";
 import { Logo } from "./logo";
 import { NAV_GROUPS, navItemShown, SETTINGS_ITEM } from "./nav";
@@ -585,6 +586,7 @@ export const ProjectShell = () => {
       <PersonCard />
       <ExportDialog />
       <FileChoiceDialog />
+      <FileStateDialog />
       <ProjectsDialog />
       <WelcomeDialog />
       <TutorialPlayer />

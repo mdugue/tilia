@@ -28,18 +28,12 @@ export interface AppOptions {
    */
   transitions?: boolean;
   /**
-   * Gives the app a save dialog of the system that answers at once
-   * (`e2ePlatformOptions` in the app's e2e hook): the file is kept in the
-   * page under its suggested name, where `fileOnComputer` reads it. For
-   * projects kept in a file.
+   * Gives the app save and open dialogs of the system that answer at once
+   * (`e2ePlatformOptions` in the app's e2e hook): a file is kept in the
+   * page under its name, where `fileOnComputer` reads it and
+   * `openOnComputer` opens it. For projects kept in a file.
    */
   saveDialog?: boolean;
-  /**
-   * Gives the app a folder picker that answers at once with the same
-   * folder in the browser's storage (`e2ePlatformOptions`), where
-   * `namesInFolder` reads it. For project folders.
-   */
-  folderDialog?: boolean;
 }
 
 export interface App {
@@ -304,10 +298,7 @@ export const openApp = async (options: AppOptions = {}): Promise<Session> => {
     },
     problems,
     start: async () => {
-      const dialogs = [
-        options.saveDialog ? "&saveDialog" : "",
-        options.folderDialog ? "&folderDialog" : "",
-      ].join("");
+      const dialogs = options.saveDialog ? "&saveDialog" : "";
       app.startMs = await started(
         page,
         async () =>

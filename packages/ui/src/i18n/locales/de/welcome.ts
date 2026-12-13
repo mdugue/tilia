@@ -14,8 +14,8 @@ export default {
       "Auf deinem Computer. Jedes Projekt ist ein gewöhnlicher Ordner mit der Datenbank und deinen Medien. Er liegt unter Dokumente › Urahn oder dort, wo du ihn anlegst.",
     evictable:
       "Wird der Speicherplatz knapp, darf der Browser sie auch von sich aus entfernen.",
-    folderTip:
-      "Mit einem Projektordner arbeitest du stattdessen direkt in einem Ordner auf deiner Festplatte.",
+    fileTip:
+      "In Chrome und Edge kann ein Projekt stattdessen als Datei auf deinem Computer liegen, die Urahn nach jeder Änderung aktuell hält.",
     memory:
       "Dieser Browser gibt Urahn gerade keinen dauerhaften Speicher, etwa im privaten Modus. Alles bleibt nur, bis du den Tab schließt oder neu lädst.",
     persisted: "Der Browser hat zugesagt, sie nicht von sich aus zu entfernen.",

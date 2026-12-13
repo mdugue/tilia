@@ -40,10 +40,10 @@ export default {
     open: "Projektordner öffnen …",
   },
   import: {
-    action: "Datei importieren …",
+    action: "Datei öffnen …",
     drop: "Datei hier ablegen",
   },
-  location: { folder: "Ordner", opfs: "In diesem Browser" },
+  location: { folder: "Ordner", file: "{{name}}", opfs: "In diesem Browser" },
   native: {
     createFolderTitle: "Neuen Projektordner anlegen",
     kindGedcom: "GEDCOM-Datei",

@@ -16,7 +16,7 @@ import {
   useApp,
   whenStarted,
 } from "../state/app";
-import { openFile, pickAndOpen } from "../state/merging";
+import { openFile, pickAndOpen } from "../state/opening";
 import { subscribePreviewFeatures } from "../state/preview-features";
 import { goBack, goForward, goUp, navigate } from "../state/router";
 import { themePreference } from "../state/settings";
@@ -208,7 +208,7 @@ export type SystemItem =
 
 /**
  * Opens what the system handed the app: a project folder as it is, a
- * family file or a `.urahn` file as a new project, as "Importieren" does.
+ * file as "Datei öffnen …" does (D-119).
  * Waits until the app has started, so a double-click that started the app
  * opens the file after the last project, not before it. `load` reads the
  * file; what goes wrong there is reported like any failed import.

@@ -79,13 +79,19 @@ const firstValue = async (
   return typeof value === "string" ? value : null;
 };
 
+/** Which tree a database holds and how far it has come (see `UrahnManifest`). */
+export interface TreeState {
+  treeId: string | null;
+  stateId: string | null;
+}
+
 /**
  * The tree and the state a database holds (see `UrahnManifest`). Step ids
  * are UUIDv7, so the newest step in effect is the greatest of them.
  */
-const stateOf = async (
+export const treeStateOf = async (
   db: Pick<DatabaseAdapter, "query">
-): Promise<{ treeId: string | null; stateId: string | null }> => {
+): Promise<TreeState> => {
   const [stateId, treeId] = await Promise.all([
     // A step undone now (an odd number of toggles) is not the state.
     firstValue(
@@ -148,7 +154,7 @@ const sharedCopy = async (
 export const exportUrahnArchive = async (
   source: UrahnArchiveSource
 ): Promise<Uint8Array> => {
-  const state = await stateOf(source.db);
+  const state = await treeStateOf(source.db);
   const exported = await source.db.exportBytes();
   const shared = source.sharingCopies
     ? await sharedCopy(source.sharingCopies, exported)
@@ -230,6 +236,22 @@ const parseManifest = (raw: Uint8Array | undefined): UrahnManifest => {
   // SAFETY: format, version and the structural fields were checked above.
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- validated just above
   return parsed as unknown as UrahnManifest;
+};
+
+/**
+ * The manifest of a `.urahn` archive alone, without unpacking the database
+ * and the media: enough to tell which tree a file holds.
+ */
+export const readUrahnManifest = (archive: Uint8Array): UrahnManifest => {
+  let files: Record<string, Uint8Array>;
+  try {
+    files = unzipSync(archive, {
+      filter: (file) => file.name === MANIFEST_FILE,
+    });
+  } catch {
+    throw new UrahnArchiveError("The file is not a readable ZIP archive");
+  }
+  return parseManifest(files[MANIFEST_FILE]);
 };
 
 const startsWithSqliteMagic = (bytes: Uint8Array): boolean =>
@@ -316,4 +338,85 @@ export const urahnArchiveAsGedzip = async (
   } finally {
     await closeCopy(copy);
   }
+};
+
+/**
+ * How the state in a `.urahn` file of the same tree stands to the state of
+ * a project here. `same`: nothing to tell apart. `older`: the project holds
+ * the file's state in effect and went on from it. `newer`: the file holds
+ * the project's state in effect and went on from it. `apart`: both went on
+ * since they parted (a step one side took back counts), or that cannot be
+ * told.
+ */
+export type FileStateRelation = "same" | "older" | "newer" | "apart";
+
+/**
+ * Whether a database holds a step and has it in effect. An undone step
+ * keeps its row (with an odd number of toggles), so a state that was undone
+ * on one side is not one that side went on from.
+ */
+const stepOf = async (
+  db: Pick<DatabaseAdapter, "query">,
+  stepId: string
+): Promise<"in-effect" | "undone" | "missing"> => {
+  const { rows } = await db.query({
+    params: [stepId],
+    sql: "SELECT json_array_length(toggles) % 2 FROM change_steps WHERE id = ?",
+  });
+  const [row] = rows;
+  if (!row) {
+    return "missing";
+  }
+  return Number(row[0]) === 0 ? "in-effect" : "undone";
+};
+
+/** A step as the file's database holds it; a file from before the steps holds none. */
+const stepInFile = async (
+  platform: Pick<UrahnPlatform, "openDatabaseCopy">,
+  archive: Uint8Array,
+  stepId: string
+): Promise<"in-effect" | "undone" | "missing"> => {
+  const contents = await readUrahnArchive(archive);
+  const copy = await platform.openDatabaseCopy(contents.sqlite);
+  try {
+    return await stepOf(copy, stepId);
+  } catch {
+    return "missing";
+  } finally {
+    await closeCopy(copy);
+  }
+};
+
+/**
+ * Compares the state of a project (`local`) with the state of a `.urahn`
+ * file of the same tree. Steps are never removed from `change_steps`, so a
+ * state one side holds in effect was reached on the way there. The file's
+ * database is opened as a copy unless the project alone can tell.
+ */
+export const compareWithArchive = async (
+  platform: Pick<UrahnPlatform, "openDatabaseCopy">,
+  local: Pick<DatabaseAdapter, "query">,
+  archive: Uint8Array
+): Promise<FileStateRelation> => {
+  const here = await treeStateOf(local);
+  const { stateId } = readUrahnManifest(archive);
+  const there = stateId ?? null;
+  if (there === here.stateId) {
+    return "same";
+  }
+  const thereHere = there === null ? "in-effect" : await stepOf(local, there);
+  if (thereHere === "undone") {
+    // Taken back here: both went on since.
+    return "apart";
+  }
+  const hereThere =
+    here.stateId === null
+      ? "in-effect"
+      : await stepInFile(platform, archive, here.stateId);
+  if (thereHere === "in-effect") {
+    // The file's state was reached here; unless the file took back the
+    // project's state since, the project went on from it.
+    return hereThere === "undone" ? "apart" : "older";
+  }
+  return hereThere === "in-effect" ? "newer" : "apart";
 };

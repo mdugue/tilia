@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
+import { UnsupportedFileTypeError } from "@urahn/core";
+
 import { createLinkedFileAdapter } from "../linked-file";
 import type { FileSlot, LinkedFileHost } from "../linked-file";
 
@@ -25,7 +27,11 @@ const createHost = (options: { removable: boolean }) => {
       if (size === undefined) {
         throw new DOMException("The file is gone.", "NotFoundError");
       }
-      return await Promise.resolve({ lastModified: 1, size });
+      return await Promise.resolve({
+        arrayBuffer: async () => await Promise.resolve(new ArrayBuffer(size)),
+        lastModified: 1,
+        size,
+      });
     },
     name,
     remove: options.removable
@@ -48,6 +54,11 @@ const createHost = (options: { removable: boolean }) => {
     },
     get: async (projectId) =>
       await Promise.resolve(links.get(projectId) ?? null),
+    // As if the user picked the one file there is.
+    pick: async () => {
+      const [name] = sizes.keys();
+      return await Promise.resolve(name === undefined ? null : slot(name));
+    },
     save: async (record) => {
       links.set(record.id, record);
       await Promise.resolve();
@@ -88,5 +99,48 @@ describe("a chosen place that is given up", () => {
 
     await choice?.discard();
     expect(sizes.get(FILE)).toBe(0);
+  });
+});
+
+describe("a file picked to be opened", () => {
+  test("is read, and tied to a project as the app's own", async () => {
+    const { host, sizes } = createHost({ removable: true });
+    sizes.set(FILE, 5);
+    const files = createLinkedFileAdapter(host);
+    const picked = await files.pick(["urahn"]);
+    expect(picked?.file.bytes.length).toBe(5);
+
+    await picked?.place.linkTo("project");
+    const written = await files.write(
+      "project",
+      async () => await Promise.resolve(new Uint8Array(7))
+    );
+    expect(written).toBe("written");
+    const read = await files.read("project");
+    expect(read?.file.bytes.length).toBe(7);
+  });
+
+  test("of another kind is refused", () => {
+    const { host, sizes } = createHost({ removable: true });
+    sizes.set("Foto.jpg", 5);
+    const files = createLinkedFileAdapter(host);
+    expect(files.pick(["urahn", "ged"])).rejects.toThrow(
+      UnsupportedFileTypeError
+    );
+  });
+
+  test("changed outside is the app's own again once read and tied anew", async () => {
+    const { host, sizes } = createHost({ removable: true });
+    sizes.set(FILE, 5);
+    const files = createLinkedFileAdapter(host);
+    const picked = await files.pick(["urahn"]);
+    await picked?.place.linkTo("old");
+    const read = await files.read("old");
+    await read?.place.linkTo("new");
+    const written = await files.write(
+      "new",
+      async () => await Promise.resolve(new Uint8Array(7))
+    );
+    expect(written).toBe("written");
   });
 });

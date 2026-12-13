@@ -44,7 +44,8 @@ export default {
       "changed-outside": {
         action: "Overwrite file",
         line: "File changed outside Urahn",
-        text: "“{{name}}” was changed outside Urahn. If you overwrite the file, what this browser holds replaces its contents.",
+        load: "Load the file’s state",
+        text: "“{{name}}” was changed outside Urahn, perhaps on another device. You can load its state, or overwrite the file with what this browser holds.",
       },
       failed: {
         action: "Try again",
@@ -62,6 +63,31 @@ export default {
         text: "After the browser restarts, Urahn needs your permission to keep writing “{{name}}”. Until then, new changes stay in the browser only.",
       },
     },
+  },
+  fileState: {
+    apart: {
+      text: "The file belongs to the project “{{project}}”. Since the two parted, each was changed on its own, the file last on {{date}}.",
+      textUndated:
+        "The file belongs to the project “{{project}}”. Since the two parted, each was changed on its own.",
+      title: "“{{name}}” went its own way",
+    },
+    newer: {
+      text: "The file belongs to the project “{{project}}” and has moved on from the state here. It was last saved on {{date}}. If you take its state, it replaces the one here.",
+      textUndated:
+        "The file belongs to the project “{{project}}” and has moved on from the state here. If you take its state, it replaces the one here.",
+      title: "“{{name}}” holds a newer state",
+    },
+    older: {
+      text: "The file belongs to the project “{{project}}” but dates from {{date}}. The project here has moved on since.",
+      textUndated:
+        "The file belongs to the project “{{project}}”, but the project here has moved on since.",
+      title: "“{{name}}” holds an older state",
+    },
+    copy: "Open as a separate project",
+    keep: "Keep the state here",
+    merge: "Merge…",
+    stay: "Keep working here",
+    take: "Take the file’s state",
   },
   folder: {
     problem: {

@@ -15,7 +15,7 @@ import { run } from "../lib/run";
 import { useApp, useSnapshot } from "../state/app";
 import { useLastBackup } from "../state/backup";
 import { useLinkedFile } from "../state/linked-file";
-import { openDropped, pickAndOpen } from "../state/merging";
+import { openDropped, pickAndOpen } from "../state/opening";
 import { navigate } from "../state/router";
 import { projectKey } from "../state/storage-keys";
 import { openNewPerson } from "../state/ui";
