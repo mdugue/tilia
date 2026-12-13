@@ -52,6 +52,9 @@ export const STORY_0_2_0: Story = {
         alt: {
           de: "Die Seite Verwandtschaft: zwei Personen einander gegenüber, dazwischen der Weg über ihre gemeinsamen Vorfahren",
           en: "The kinship page: two people facing each other, the path through their common ancestors between them",
+          es: "La página Parentesco: dos personas frente a frente y, entre ellas, el camino a través de sus antepasados comunes",
+          fr: "La page Parenté : deux personnes face à face et, entre elles, le chemin qui passe par leurs ancêtres communs",
+          pt: "A página Parentesco: duas pessoas frente a frente e, entre elas, o caminho pelos antepassados em comum",
         },
         name: "kinship",
       },
@@ -81,6 +84,9 @@ export const STORY_0_2_0: Story = {
         alt: {
           de: "Die Begrüßung beim ersten Start: mit der eigenen Familie beginnen, einen Stammbaum mitbringen oder die Beispielfamilie ansehen",
           en: "The welcome on first start: start with your own family, bring your family tree or look at the example family",
+          es: "La bienvenida al abrir Urahn por primera vez: empezar con tu propia familia, traer tu árbol genealógico o ver la familia de ejemplo",
+          fr: "L'accueil au premier lancement : commencer par votre propre famille, importer votre arbre généalogique ou découvrir la famille d'exemple",
+          pt: "As boas-vindas na primeira abertura: começar pela sua própria família, trazer sua árvore genealógica ou ver a família de exemplo",
         },
         name: "news-welcome",
       },

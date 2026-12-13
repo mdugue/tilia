@@ -1425,7 +1425,7 @@ export const de: SiteText = {
     menuClose: "Menü schließen",
     news: "Neuigkeiten",
     openApp: "Im Browser öffnen",
-    otherLanguage: "English",
+    language: "Sprache",
     skip: "Zum Inhalt springen",
   },
   news: {

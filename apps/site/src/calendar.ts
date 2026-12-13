@@ -103,8 +103,12 @@ const fill = (template: string, values: Record<string, string>): string =>
   );
 
 /** English dates on the site are written "3 February 1700". */
-const dateLocale = (locale: string): string =>
-  locale === "en" ? "en-GB" : locale;
+const dateLocale = (locale: string): string => {
+  if (locale === "en") {
+    return "en-GB";
+  }
+  return locale === "pt" ? "pt-BR" : locale;
+};
 
 /**
  * A day written out, "3. Februar 1700", kept on one line. The numbers need

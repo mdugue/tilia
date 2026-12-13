@@ -9,6 +9,7 @@ import { kekuleTree } from "./kekule-tree";
 import type { KekuleTreeTexts } from "./kekule-tree";
 import { isDirectLine, kinDegree, kinTermDe, kinTermEn } from "./kinship";
 import type { KinSex } from "./kinship";
+import { KINSHIP_TERMS } from "./kinship-terms";
 import { soundCode, soundSteps } from "./phonetic";
 
 /**
@@ -42,6 +43,14 @@ const numberIn = (
 };
 
 const isGerman = (locale: string): boolean => locale.startsWith("de");
+
+/** The languages whose kinship terms come from the table of tree-utile. */
+const tableOf = (locale: string) => {
+  const language = locale.slice(0, 2);
+  return language === "es" || language === "fr" || language === "pt"
+    ? KINSHIP_TERMS[language]
+    : undefined;
+};
 
 const formatNumber = (locale: string, number: number): string =>
   new Intl.NumberFormat(locale).format(number);
@@ -120,10 +129,15 @@ export const kinshipTerm = (
   down: number,
   sex: KinSex,
   locale: string
-): string =>
-  isGerman(locale)
+): string => {
+  const table = tableOf(locale);
+  if (table !== undefined) {
+    return table.kin[`${up}.${down}.${sex}`] ?? "";
+  }
+  return isGerman(locale)
     ? kinTermDe({ down, up }, sex)
     : kinTermEn({ down, up }, sex);
+};
 
 const ROW = 30;
 
@@ -593,7 +607,7 @@ export const urWordEn = (generations: number): string => {
 
 const shortWord = (generations: number, locale: string): string => {
   const greats = generations - 2;
-  if (greats < 3) {
+  if (greats < 3 || tableOf(locale) !== undefined) {
     return "";
   }
   return isGerman(locale)
@@ -615,7 +629,9 @@ const urahnView = (
   locale: string
 ): Markup => {
   const generations = numberIn(values.generations, 1, 12) ?? 1;
-  const word = isGerman(locale) ? urWordDe(generations) : urWordEn(generations);
+  const word =
+    tableOf(locale)?.back[generations - 1] ??
+    (isGerman(locale) ? urWordDe(generations) : urWordEn(generations));
   const short = shortWord(generations, locale);
   const first = 2 ** generations;
   const names: string[] = [];

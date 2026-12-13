@@ -1,3 +1,4 @@
+import { SITE_LOCALES } from "../content/types";
 import type { SiteLocale, SiteText } from "../content/types";
 import { html, trusted } from "../html";
 import type { Markup } from "../html";
@@ -12,7 +13,8 @@ import type { Channel } from "../links";
 import {
   ANCHORS,
   alternates,
-  otherLocale,
+  LANGUAGE_NAMES,
+  LANGUAGE_TAGS,
   pagePath,
   socialImagePath,
 } from "../routes";
@@ -203,17 +205,52 @@ const navLinks = (input: PageInput, homePath: string): Markup => html`
 
 const MENU_ID = "menu";
 
-const languageLink = ({ address, locale, text }: PageInput): Markup => {
-  const other = otherLocale(locale);
-  const otherPath = address?.[other] ?? pagePath(other, "home");
-  return html`<a
-    class="language"
-    href="${otherPath}"
-    hreflang="${other}"
-    lang="${other}"
-    >${text.nav.otherLanguage}</a
-  >`;
-};
+/** The same page in every language, the current one marked. */
+const languageLinks = ({ address, locale }: PageInput): Markup =>
+  html`${SITE_LOCALES.map(
+    (other) =>
+      html`<li>
+        <a
+          href="${address?.[other] ?? pagePath(other, "home")}"
+          hreflang="${LANGUAGE_TAGS[other]}"
+          lang="${LANGUAGE_TAGS[other]}"
+          ${other === locale ? trusted('aria-current="page"') : null}
+          >${LANGUAGE_NAMES[other]}</a
+        >
+      </li>`
+  )}`;
+
+/**
+ * The languages in the header: the current one, which opens the others.
+ * A `<details>` needs no script; the script only closes it on a click
+ * elsewhere.
+ */
+const languageMenu = (input: PageInput): Markup => html`
+  <details class="languages">
+    <summary aria-label="${input.text.nav.language}">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+        <circle
+          cx="12"
+          cy="12"
+          r="8.5"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+        />
+        <path
+          d="M3.5 12h17M12 3.5c2.4 2.6 3.5 5.4 3.5 8.5s-1.1 5.9-3.5 8.5M12 3.5C9.6 6.1 8.5 8.9 8.5 12s1.1 5.9 3.5 8.5"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+        />
+      </svg>
+      <span>${LANGUAGE_NAMES[input.locale]}</span>
+    </summary>
+    <ul>
+      ${languageLinks(input)}
+    </ul>
+  </details>
+`;
 
 /**
  * The menu of small screens: a sheet from the side with the same links as
@@ -250,7 +287,9 @@ const menu = (input: PageInput, homePath: string): Markup => html`
       <a class="button button-primary" href="${WEB_APP_URL}"
         >${input.text.nav.openApp}</a
       >
-      ${languageLink(input)}
+      <ul class="sheet-languages" aria-label="${input.text.nav.language}">
+        ${languageLinks(input)}
+      </ul>
     </div>
   </div>
 `;
@@ -264,7 +303,7 @@ const header = (input: PageInput, homePath: string): Markup => html`
       </ul>
     </nav>
     <div class="nav-tools">
-      ${languageLink(input)}
+      ${languageMenu(input)}
       <a class="button button-quiet" href="${WEB_APP_URL}"
         >${input.text.nav.openApp}</a
       >
@@ -371,7 +410,7 @@ export const layout = (input: PageInput): string => {
   const homePath = pagePath(locale, "home");
   const structured = structuredOf(input);
   const document = html`<!doctype html>
-    <html lang="${locale}">
+    <html lang="${LANGUAGE_TAGS[locale]}">
       <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />

@@ -2,6 +2,9 @@ import { NO_NEWS } from "./changes";
 import type { News } from "./changes";
 import { de } from "./content/de";
 import { en } from "./content/en";
+import { es } from "./content/es";
+import { fr } from "./content/fr";
+import { pt } from "./content/pt";
 import { SITE_LOCALES } from "./content/types";
 import type { SiteLocale, SiteText } from "./content/types";
 import { newsFeed } from "./feed";
@@ -28,10 +31,16 @@ import type { Assets, PageContent } from "./pages/layout";
 import { imprintPage, notFoundPage, privacyPage } from "./pages/legal";
 import { newsPage, versionPage } from "./pages/news";
 import { termPage } from "./pages/term-page";
-import { ADDRESSES, PAGE_IDS, alternates } from "./routes";
+import { ADDRESSES, LANGUAGE_NAMES, PAGE_IDS, alternates } from "./routes";
 import type { Address, PageId } from "./routes";
 
-export const TEXTS: Readonly<Record<SiteLocale, SiteText>> = { de, en };
+export const TEXTS: Readonly<Record<SiteLocale, SiteText>> = {
+  de,
+  en,
+  es,
+  fr,
+  pt,
+};
 
 /** The hosting serves the page for a missing address in one language. */
 const NOT_FOUND_LOCALE: SiteLocale = "de";
@@ -113,10 +122,6 @@ const sitemap = (news: News): string => {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${urls.join("")}</urlset>\n`;
 };
 
-const LANGUAGE_NAMES: Readonly<Record<SiteLocale, string>> = {
-  de: "Deutsch",
-  en: "English",
-};
 const TITLE_SUFFIX = / – Urahn$/u;
 
 /**

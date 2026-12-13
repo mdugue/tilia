@@ -14,7 +14,7 @@ import type {
   UrahnTexts,
 } from "../widgets";
 
-export const SITE_LOCALES = ["de", "en"] as const;
+export const SITE_LOCALES = ["de", "en", "es", "fr", "pt"] as const;
 export type SiteLocale = (typeof SITE_LOCALES)[number];
 
 export interface Feature {
@@ -695,7 +695,8 @@ export interface SiteText {
     menuClose: string;
     news: string;
     openApp: string;
-    otherLanguage: string;
+    /** Names the list of languages. */
+    language: string;
     skip: string;
   };
   /** The page "Neu in Urahn": what changed, per version and before it. */

@@ -29,7 +29,7 @@ import { articleEntries } from "./guides";
 import { titled } from "./layout";
 import type { PageContent } from "./layout";
 import { headlineOf } from "./news";
-import { shot } from "./shot";
+import { shot, shotUrl } from "./shot";
 import { poster, videoData } from "./video";
 
 const downloadButton = (system: DownloadSystem, guide: InstallGuide): Markup =>
@@ -323,7 +323,7 @@ const structured = (text: SiteText, locale: SiteLocale): object => ({
       operatingSystem: DOWNLOAD_SYSTEMS.map(
         (system) => SYSTEM_NAMES[system]
       ).join(", "),
-      screenshot: `${SITE_ORIGIN}/shots/tree-${locale}-light.webp`,
+      screenshot: `${SITE_ORIGIN}${shotUrl("tree", locale)}`,
       url: `${SITE_ORIGIN}${pagePath(locale, "home")}`,
     },
     ...videosIn(locale).map((id) =>
