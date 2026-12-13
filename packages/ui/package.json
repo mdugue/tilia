@@ -11,7 +11,8 @@
     "./outdated": "./scripts/outdated.ts",
     "./storage-keys": "./src/state/storage-keys.ts",
     "./styles.css": "./src/styles.css",
-    "./error-reports": "./scripts/error-reports.ts"
+    "./error-reports": "./scripts/error-reports.ts",
+    "./build-info": "./scripts/build-info.ts"
   },
   "scripts": {
     "test": "bun test"
