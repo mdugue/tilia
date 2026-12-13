@@ -94,7 +94,7 @@ const Actions = ({ question }: { question: FileStateQuestion }) => {
 
 /**
  * A project file of a tree that is open here, with another state than the
- * project (D-118): newer, older, or both went on since they parted.
+ * project (D-119): newer, older, or both went on since they parted.
  */
 export const FileStateDialog = () => {
   const { t } = useTranslation("transfer");

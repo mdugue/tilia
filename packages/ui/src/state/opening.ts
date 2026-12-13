@@ -25,7 +25,7 @@ import { beginMerge, mergeOffered } from "./merging";
 import { projectOfTree } from "./trees";
 
 /*
- * Opening a file (D-118). A project file (`.urahn`) of a tree that is
+ * Opening a file (D-119). A project file (`.urahn`) of a tree that is
  * already here opens that project, and its state is compared with the
  * file's; any other file becomes a project of its own, or is merged into
  * the open tree if the user says so (D-106). Where the browser hands out

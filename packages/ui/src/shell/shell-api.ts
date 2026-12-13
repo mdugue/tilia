@@ -208,7 +208,7 @@ export type SystemItem =
 
 /**
  * Opens what the system handed the app: a project folder as it is, a
- * file as "Datei öffnen …" does (D-118).
+ * file as "Datei öffnen …" does (D-119).
  * Waits until the app has started, so a double-click that started the app
  * opens the file after the last project, not before it. `load` reads the
  * file; what goes wrong there is reported like any failed import.

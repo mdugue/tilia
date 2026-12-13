@@ -16,6 +16,12 @@ export default {
     section: "Sobre o Urahn",
     website: "Site",
     whatsNew: "Novidades",
+    version: "Versão",
+    builtOn: "de {{day}}",
+    copyVersion: "Copiar versão",
+    versionCopied: "Copiada",
+    versionWeb:
+      "O app web está sempre atualizado e se atualiza sozinho. Os caracteres depois do número indicam a versão exata. Se você nos escrever sobre um erro, é só copiar a versão na sua mensagem.",
   },
   appearance: {
     dark: "Escuro",

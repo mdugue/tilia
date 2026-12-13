@@ -1,4 +1,5 @@
 import tailwindcss from "@tailwindcss/vite";
+import { buildInfoDefine } from "@urahn/ui/build-info";
 import { errorReportsPlugin, releaseName } from "@urahn/ui/error-reports";
 import { licensesPlugin } from "@urahn/ui/licenses";
 import { outdatedPlugin } from "@urahn/ui/outdated";
@@ -13,8 +14,11 @@ const DEV_SERVER_PORT = 1420;
 // prints Rust errors itself, so Vite must not clear the terminal.
 export default defineConfig({
   clearScreen: false,
-  // The version an error report (D-67) is about.
+  // The version an error report (D-67) is about stays the version alone, as
+  // the updater knows it; the settings also show the commit the release
+  // workflow built.
   define: {
+    ...buildInfoDefine({ commit: process.env.GITHUB_SHA, version }),
     "import.meta.env.VITE_URAHN_RELEASE": JSON.stringify(
       releaseName({ version })
     ),

@@ -11,7 +11,7 @@ import type { ProjectManager } from "./projects";
  * Explorer, "Open with", a file dropped on the app icon) into what the app
  * opens: a project folder as it is, any other file as its bytes, which the
  * app opens like "Datei öffnen …": a `.urahn` file of a tree that is here
- * opens that project, any other becomes a new one (D-118).
+ * opens that project, any other becomes a new one (D-119).
  */
 export const createSystemOpener =
   (fs: FsApi, projects: Pick<ProjectManager, "adoptFolder">) =>

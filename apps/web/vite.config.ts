@@ -1,4 +1,5 @@
 import tailwindcss from "@tailwindcss/vite";
+import { buildInfoDefine } from "@urahn/ui/build-info";
 import { errorReportsPlugin, releaseName } from "@urahn/ui/error-reports";
 import { licensesPlugin } from "@urahn/ui/licenses";
 import { outdatedPlugin } from "@urahn/ui/outdated";
@@ -28,6 +29,7 @@ const build = { commit: process.env.VERCEL_GIT_COMMIT_SHA, version };
 export default defineConfig({
   build: { target: "es2023" },
   define: {
+    ...buildInfoDefine(build),
     "import.meta.env.VITE_URAHN_RELEASE": JSON.stringify(releaseName(build)),
   },
   optimizeDeps: { exclude: ["@sqlite.org/sqlite-wasm"] },
