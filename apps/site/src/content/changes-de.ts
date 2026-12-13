@@ -75,4 +75,5 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   138: "Eine Projektdatei öffnest du wieder und arbeitest in ihr weiter, statt jedes Mal eine Kopie zu bekommen. Ist die Datei weiter als das Projekt, übernimmst du ihren Stand",
   139: "Der Tab im Browser und der Verlauf nennen die Seite, auf der du bist: „Anna Lindner – Meine Familie – Urahn“ statt nur „Urahn“",
   140: "Gibst du Geschwistern nacheinander dieselben Eltern, stehen sie in einer Familie. Doppelt angelegte Familien findet die Prüfung und führt sie mit einem Klick zusammen",
+  142: "Eine Quelle, etwa das Foto eines Stammbaums, belegt auf ihrer Seite in einem Schritt alle Angaben einer Person, ihrer Nachkommen oder ihrer Vorfahren, und beim Belegen einzelner Angaben bietet Urahn die zuletzt genutzte Fundstelle an",
 };
