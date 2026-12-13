@@ -98,6 +98,9 @@ const OTHER_COMPARISON: Readonly<Record<ComparisonId, ComparisonId>> = {
 const DATE_LOCALES: Readonly<Record<SiteLocale, string>> = {
   de: "de-DE",
   en: "en-GB",
+  es: "es",
+  fr: "fr-FR",
+  pt: "pt-BR",
 };
 
 export const longDate = (day: string, locale: SiteLocale): string =>

@@ -42,7 +42,14 @@ import {
   KEKULE_START,
   KURRENT_START,
 } from "../pages/glossary-calculators";
-import { ANCHORS, PAGE_IDS, pagePath, socialImagePath } from "../routes";
+import { shotLocale } from "../pages/shot";
+import {
+  ANCHORS,
+  LANGUAGE_TAGS,
+  PAGE_IDS,
+  pagePath,
+  socialImagePath,
+} from "../routes";
 import { TEXTS, buildSite } from "../site";
 
 const ASSETS = { css: "", lexicon: "", script: "" };
@@ -118,7 +125,9 @@ const expectExplainers = (
     for (const item of [explainer.hero, ...explainer.sections]) {
       const shown = item && "shot" in item ? item : item?.figure;
       if (shown) {
-        expect(page).toContain(`/shots/${shown.shot}-${locale}-light.webp`);
+        expect(page).toContain(
+          `/shots/${shown.shot}-${shotLocale(locale)}-light.webp`
+        );
       }
     }
     for (const table of explainer.sections.flatMap((s) => s.table ?? [])) {
@@ -151,14 +160,16 @@ describe("site", () => {
     for (const locale of SITE_LOCALES) {
       for (const page of PAGE_IDS) {
         const content = pages.get(pagePath(locale, page));
-        expect(content).toContain(`<html lang="${locale}">`);
+        expect(content).toContain(`<html lang="${LANGUAGE_TAGS[locale]}">`);
         expect(content).toContain("</html>");
       }
     }
   });
 
-  test("says the same things in both languages", () => {
-    expect(shape(TEXTS.en)).toEqual(shape(TEXTS.de));
+  test("says the same things in every language", () => {
+    for (const locale of SITE_LOCALES) {
+      expect(shape(TEXTS[locale])).toEqual(shape(TEXTS.de));
+    }
   });
 
   test("links only to pages and files it has", () => {
@@ -322,7 +333,7 @@ describe("site", () => {
       }
       expect(faq).toContain(`mailto:${OPERATOR.email}?subject=`);
       const press = pages.get(pagePath(locale, "press")) ?? "";
-      expect(press).toContain(`/shots/tree-${locale}-light.webp`);
+      expect(press).toContain(`/shots/tree-${shotLocale(locale)}-light.webp`);
       expect(press).toContain(`mailto:${OPERATOR.email}?subject=`);
     }
   });
@@ -455,12 +466,16 @@ describe("site", () => {
         const { shot } = heroOf(text, id);
         const page = pages.get(pagePath(locale, id)) ?? "";
         expect(page).toContain(`class="figure article-hero"`);
-        expect(page).toContain(`/shots/${shot}-${locale}-light.webp`);
-        expect(index).toContain(`/shots/${shot}-${locale}-light-960.webp`);
+        expect(page).toContain(
+          `/shots/${shot}-${shotLocale(locale)}-light.webp`
+        );
+        expect(index).toContain(
+          `/shots/${shot}-${shotLocale(locale)}-light-960.webp`
+        );
         for (const scheme of ["light", "dark"]) {
           for (const size of ["", "-960"]) {
             const file = new URL(
-              `../../public/shots/${shot}-${locale}-${scheme}${size}.webp`,
+              `../../public/shots/${shot}-${shotLocale(locale)}-${scheme}${size}.webp`,
               import.meta.url
             );
             // oxlint-disable-next-line no-await-in-loop -- a handful of files
@@ -484,7 +499,9 @@ describe("site", () => {
         });
         for (const item of [guide.hero, ...guide.steps.map((s) => s.figure)]) {
           if (item) {
-            expect(page).toContain(`/shots/${item.shot}-${locale}-light.webp`);
+            expect(page).toContain(
+              `/shots/${item.shot}-${shotLocale(locale)}-light.webp`
+            );
           }
         }
       }

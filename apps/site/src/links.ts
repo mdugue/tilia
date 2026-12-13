@@ -75,22 +75,46 @@ const TUTORIALS: Readonly<Record<VideoId, Tutorial>> = {
   backup: {
     poster: "backup",
     seconds: 65,
-    youtube: { de: "k3KsCaJ-y0E", en: "D8XxgK-6Cl8" },
+    youtube: {
+      de: "k3KsCaJ-y0E",
+      en: "D8XxgK-6Cl8",
+      es: "9IQAb5XIFCw",
+      fr: "L4owec2wV_g",
+      pt: "j0956xOwK6U",
+    },
   },
   kinship: {
     poster: "kinship",
     seconds: 70,
-    youtube: { de: "tRCoRsULruQ", en: "DI_g0SiVEWA" },
+    youtube: {
+      de: "tRCoRsULruQ",
+      en: "DI_g0SiVEWA",
+      es: "fB89jBPJoQY",
+      fr: "tt4s5WrzXsg",
+      pt: "h9mzKH1U5Xw",
+    },
   },
   openGedcom: {
     poster: "open-gedcom",
     seconds: 52,
-    youtube: { de: "ANh0b6LBd78", en: "1KH7kCC8FJk" },
+    youtube: {
+      de: "ANh0b6LBd78",
+      en: "1KH7kCC8FJk",
+      es: "bZEQXdwxf9M",
+      fr: "jBPU5y7JKNE",
+      pt: "w2BdPc5aaio",
+    },
   },
   views: {
     poster: "views",
     seconds: 53,
-    youtube: { de: "MGxNrQxiCFA", en: "j9YQck5qYDA" },
+    youtube: {
+      de: "MGxNrQxiCFA",
+      en: "j9YQck5qYDA",
+      es: "Ynel4dR3uZU",
+      fr: "a26kGFsWxAs",
+      pt: "Gh9fpxrTBbo",
+    },
   },
 };
 

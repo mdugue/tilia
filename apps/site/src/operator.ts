@@ -13,7 +13,13 @@ export interface Operator {
 
 export const OPERATOR: Operator = {
   city: "01099 Dresden",
-  country: { de: "Deutschland", en: "Germany" },
+  country: {
+    de: "Deutschland",
+    en: "Germany",
+    es: "Alemania",
+    fr: "Allemagne",
+    pt: "Alemanha",
+  },
   email: "hello@urahn.app",
   name: "Manuel Dugué",
   street: "Görlitzer Straße 23",

@@ -1432,7 +1432,7 @@ export const en: SiteText = {
     menuClose: "Close menu",
     news: "What's new",
     openApp: "Open in the browser",
-    otherLanguage: "Deutsch",
+    language: "Language",
     skip: "Skip to content",
   },
   news: {

@@ -66,3 +66,14 @@ const closeMenu = (event: MouseEvent): void => {
 };
 
 document.addEventListener("click", closeMenu);
+
+/** A click outside the open language list closes it, as a menu would. */
+const closeLanguages = (event: MouseEvent): void => {
+  for (const list of document.querySelectorAll("details.languages[open]")) {
+    if (!(event.target instanceof Node && list.contains(event.target))) {
+      list.removeAttribute("open");
+    }
+  }
+};
+
+document.addEventListener("click", closeLanguages);

@@ -23,7 +23,7 @@ const fill = (template: string, values: Record<string, string>): string =>
     (whole, name: string) => values[name] ?? whole
   );
 
-/** A change in the page's language; in English where no German line exists yet. */
+/** A change in the page's language: German has its own lines, the other languages read the English one. */
 const changeItem = (change: Change, locale: SiteLocale): Markup => {
   const german =
     locale === "de" && change.pr !== undefined
@@ -32,7 +32,7 @@ const changeItem = (change: Change, locale: SiteLocale): Markup => {
   if (german !== undefined) {
     return html`<li>${german}</li>`;
   }
-  const lang = locale === "de" && html` lang="en"`;
+  const lang = locale !== "en" && html` lang="en"`;
   return html`<li${lang}>${sentence(change.text)}</li>`;
 };
 
