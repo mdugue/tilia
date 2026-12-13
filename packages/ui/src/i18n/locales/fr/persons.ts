@@ -384,6 +384,7 @@ export default {
     pagePlaceholder: "Page, numéro",
     remove: "Retirer la citation {{name}}",
     sameAs: "Comme pour {{claim}}\u00A0:",
+    lastUsed: "Comme la dernière fois\u00A0:",
     search: "Chercher ou créer une source…",
     searchFor: "Chercher une source pour {{claim}}",
     sourceKind: "Que possédez-vous\u00A0?",

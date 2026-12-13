@@ -40,6 +40,7 @@ import { useLocale, useTranslation } from "../../i18n";
 import { change } from "../../lib/run";
 import { useSnapshot } from "../../state/app";
 import { citationsInPageOrder } from "./grouping";
+import { ProveFromPerson } from "./prove-panel";
 import { RecordLink, useRecordWording } from "./record-link";
 import { describeRecord } from "./record-ref";
 
@@ -88,6 +89,9 @@ export const CITATION_ROWS: RowKind<CitationFields> = {
   },
 };
 
+/** How many statements a citation names before the rest is asked for. */
+const PROVES_SHOWN = 12;
+
 interface ProvesProps {
   citation: Citation;
   links: readonly CitationLink[];
@@ -109,17 +113,28 @@ const Proves = ({ citation, links }: ProvesProps) => {
       { id: link.targetId, kind: link.targetKind },
       wording
     ).label;
+  const [all, setAll] = useState(false);
+  const adding = editing ? <ProveFromPerson citation={citation} /> : null;
   if (links.length === 0 && gone.length === 0) {
     return (
-      <Value>
-        <span className="text-muted-foreground">{t("citations.unlinked")}</span>
-      </Value>
+      <div className="flex flex-col">
+        <Value>
+          <span className="text-muted-foreground">
+            {t("citations.unlinked")}
+          </span>
+        </Value>
+        {adding}
+      </div>
     );
   }
+  // A chart can prove hundreds of statements: the first stand, the rest
+  // follow on request, with their number on the button.
+  const shown = all ? links : links.slice(0, PROVES_SHOWN);
+  const more = links.length - shown.length;
   return (
     <div className="flex min-h-(--urahn-control-height) flex-col justify-center gap-1 py-1">
       <ul className="m-0 flex list-none flex-wrap items-center gap-x-3 gap-y-1 p-0">
-        {links.map((link) => (
+        {shown.map((link) => (
           <li className="flex min-w-0 items-center gap-0.5" key={link.id}>
             <RecordLink
               className="text-sm"
@@ -146,12 +161,26 @@ const Proves = ({ citation, links }: ProvesProps) => {
             ) : null}
           </li>
         ))}
+        {more > 0 ? (
+          <li>
+            <Button
+              className="h-auto px-1 py-0 text-sm"
+              data-variant="ghost"
+              onClick={() => {
+                setAll(true);
+              }}
+            >
+              {t("citations.moreProves", { count: more })}
+            </Button>
+          </li>
+        ) : null}
       </ul>
       {gone.map(({ row, restore }) => (
         <GoneRow as="div" key={row.id} restore={restore}>
           {nameOf(row)}
         </GoneRow>
       ))}
+      {adding}
     </div>
   );
 };

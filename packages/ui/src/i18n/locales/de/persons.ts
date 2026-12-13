@@ -376,6 +376,7 @@ export default {
     pagePlaceholder: "Seite, Nummer",
     remove: "Fundstelle {{name}} entfernen",
     sameAs: "Wie bei {{claim}}:",
+    lastUsed: "Wie zuletzt:",
     search: "Quelle suchen oder neu anlegen …",
     searchFor: "Quelle für {{claim}} suchen",
     sourceKind: "Was liegt vor?",
