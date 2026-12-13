@@ -623,6 +623,11 @@ export interface SiteText {
   glossary: Glossary;
   guides: {
     description: string;
+    /** Under the list of articles: where terms and questions about Urahn are answered. */
+    elsewhere: {
+      faq: { link: string; text: string };
+      glossary: { link: string; text: string };
+    };
     intro: string;
     items: Readonly<Record<GuideId, Guide>>;
     /** What follows a guide that ends with a file: now open it. */
@@ -663,11 +668,32 @@ export interface SiteText {
   channels: { label: string } & Record<Channel, string>;
   /** The footer's link to Ko-fi, where someone can buy us a coffee. */
   support: string;
+  /** The links at the foot of every page, in three groups with a heading each. */
+  footer: { legal: string; product: string; read: string };
+  /** The block on the home page that leads to the guides, the lexicon, the news and the questions. */
+  more: {
+    faq: { link: string; text: string; title: string };
+    glossary: { link: string; text: string; title: string };
+    guides: { link: string; text: string; title: string };
+    news: { link: string; text: string; title: string };
+    title: string;
+  };
   nav: {
+    /** Names the trail of pages above a page's title. */
+    crumbs: string;
     download: string;
+    faq: string;
     features: string;
+    glossary: string;
+    guides: string;
     home: string;
+    /** The first step of the trail of pages: the home page. */
+    homeCrumb: string;
     main: string;
+    /** Opens and closes the menu on small screens. */
+    menu: string;
+    menuClose: string;
+    news: string;
     openApp: string;
     otherLanguage: string;
     skip: string;

@@ -933,6 +933,16 @@ export const en: SiteText = {
   guides: {
     description:
       "Guides to family history: family tree software and online sites compared, how to open a GEDCOM file, and how to export a tree from Ancestry or MyHeritage.",
+    elsewhere: {
+      faq: {
+        link: "questions and answers",
+        text: "Where Urahn stores your family tree and how you get it out again is in the",
+      },
+      glossary: {
+        link: "glossary",
+        text: "Words like proband, pedigree collapse and godparent are explained in the",
+      },
+    },
     intro:
       "Comparisons and step-by-step guides for anyone starting a family tree or taking one to another program. The steps use the words you see on the screen.",
     items: {
@@ -1384,11 +1394,43 @@ export const en: SiteText = {
     text: "There is nothing at this address. Perhaps the page has moved.",
     title: "Page not found",
   },
+  footer: { legal: "Legal", product: "Urahn", read: "Learn" },
+  more: {
+    faq: {
+      link: "All questions",
+      text: "Where your family tree is stored, how it gets into Urahn and what the beta means.",
+      title: "Questions and answers",
+    },
+    glossary: {
+      link: "Open the glossary",
+      text: "{count} genealogy terms from A to Z, each explained in two or three sentences.",
+      title: "Glossary",
+    },
+    guides: {
+      link: "All guides",
+      text: "How-tos and comparisons for starting your research and for moving over from another program.",
+      title: "Guides",
+    },
+    news: {
+      link: "All versions",
+      text: "What the latest versions added, newest first.",
+      title: "What's new in Urahn",
+    },
+    title: "Further reading",
+  },
   nav: {
+    crumbs: "Breadcrumb",
     download: "Download",
+    faq: "FAQ",
     features: "Features",
+    glossary: "Glossary",
+    guides: "Guides",
     home: "Urahn, to the home page",
+    homeCrumb: "Home",
     main: "Main navigation",
+    menu: "Menu",
+    menuClose: "Close menu",
+    news: "What's new",
     openApp: "Open in the browser",
     otherLanguage: "Deutsch",
     skip: "Skip to content",
