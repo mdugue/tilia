@@ -300,7 +300,7 @@ ol {
  * Below this width the links of the header no longer fit in one row: they
  * move into the menu, a sheet that slides in from the side.
  */
-@media (max-width: 66rem) {
+@media (max-width: 70rem) {
   .nav-main,
   .nav-tools .languages {
     display: none;

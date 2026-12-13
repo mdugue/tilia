@@ -4,586 +4,585 @@ import type { SiteText } from "./types";
 export const pt: SiteText = {
   byline: {
     about:
-      "I'm Manuel Dugué. I've been building software for over twenty years, now as a product engineer in Dresden, often for research institutes. Urahn is my own project, and I build it with as few parts as I can. The data stays with the people it belongs to. If something here is missing or out of date, write to me.",
-    by: "By",
+      "Sou Manuel Dugué. Desenvolvo software há mais de vinte anos, hoje como engenheiro de produto em Dresden, muitas vezes para institutos de pesquisa. O Urahn é um projeto meu, e eu o construo com o menor número de peças possível. Os dados ficam com as pessoas a quem pertencem. Se algo aqui estiver faltando ou desatualizado, me escreva.",
+    by: "Por",
     home: "manuel.fyi",
-    mail: "Send an email",
-    published: "Published",
-    title: "About me",
+    mail: "Enviar um e-mail",
+    published: "Publicado em",
+    title: "Sobre mim",
   },
   channels: {
-    bluesky: "Urahn on Bluesky",
-    instagram: "Urahn on Instagram",
-    label: "Follow Urahn",
-    x: "Urahn on X",
-    youtube: "Urahn on YouTube",
+    bluesky: "Urahn no Bluesky",
+    instagram: "Urahn no Instagram",
+    label: "Siga o Urahn",
+    x: "Urahn no X",
+    youtube: "Urahn no YouTube",
   },
-  support: "Buy us a coffee",
+  support: "Pague um café para a gente",
   comparisons: {
     items: {
       compareLocal: {
         choose: {
           items: [
             {
-              text: "Urahn runs in the browser and needs no account.",
-              title: "Start without installing anything",
+              text: "O Urahn roda no navegador e não precisa de conta.",
+              title: "Começar sem instalar nada",
             },
             {
-              text: "Gramps on your own computer, webtrees on your own server.",
-              title: "Free software",
+              text: "Gramps no seu próprio computador, webtrees no seu próprio servidor.",
+              title: "Software livre",
             },
             {
               text: "Ahnenblatt.",
-              title: "On Windows, with charts to print",
+              title: "No Windows, com gráficos para imprimir",
             },
             {
               text: "MacFamilyTree.",
-              title: "Apple devices only, synced through iCloud",
+              title: "Só em aparelhos Apple, sincronizado pelo iCloud",
             },
             {
               text: "RootsMagic.",
-              title: "With hints from Ancestry and FamilySearch",
+              title: "Com dicas do Ancestry e do FamilySearch",
             },
             {
               text: "webtrees.",
-              title: "Online, together with the family",
+              title: "On-line, junto com a família",
             },
           ],
-          title: "Which program suits whom",
+          title: "Qual programa serve para quem",
         },
-        columns: ["Runs on", "Price", "Where the tree is kept"],
+        columns: ["Roda em", "Preço", "Onde a árvore fica guardada"],
         description:
-          "Six family tree programs that keep your data on your own computer: Urahn, Ahnenblatt, Gramps, MacFamilyTree, RootsMagic and webtrees, with prices and systems as of December 2026.",
+          "Seis programas de árvore genealógica que guardam seus dados no seu próprio computador: Urahn, Ahnenblatt, Gramps, MacFamilyTree, RootsMagic e webtrees, com preços e sistemas de dezembro de 2026.",
         hero: {
-          alt: "The overview of a project in Urahn with 34 people, 14 families, 11 places, 6 sources and 73 media items, and Sabine Wolf as the home person.",
+          alt: "A visão geral de um projeto no Urahn com 34 pessoas, 14 famílias, 11 lugares, 6 fontes e 73 mídias, e Sabine Wolf como pessoa principal.",
           caption:
-            "The overview of the sample family in Urahn. The bottom left corner says where the project is kept, here in this browser only.",
+            "A visão geral da família de exemplo no Urahn. No canto inferior esquerdo aparece onde o projeto está guardado, aqui só neste navegador.",
           shot: "overview",
         },
         intro:
-          "These six family tree programs keep your tree on your own computer or server. Two of them are free software, one runs only on Windows and one only on the Mac.",
+          "Estes seis programas de árvore genealógica guardam sua árvore no seu próprio computador ou servidor. Dois deles são software livre, um roda só no Windows e outro só no Mac.",
         method: {
           paragraphs: [
-            "Prices and systems come from the makers' websites, as of December 2026.",
-            "Urahn is my own program, so it comes first. The others follow in alphabetical order.",
-            "All six read and write GEDCOM. So you can change programs later and take your data with you.",
+            "Preços e sistemas vêm dos sites dos fabricantes, em dezembro de 2026.",
+            "O Urahn é o meu próprio programa, por isso ele vem primeiro. Os outros seguem em ordem alfabética.",
+            "Os seis leem e gravam GEDCOM. Assim você pode trocar de programa mais tarde e levar seus dados junto.",
           ],
-          title: "How this comparison was made",
+          title: "Como este comparativo foi feito",
         },
-        nav: "Software without the cloud",
-        overview: "The six programs at a glance",
+        nav: "Programas sem nuvem",
+        overview: "Os seis programas lado a lado",
         programs: [
           {
             facts: [
-              "macOS, Windows, browser",
-              "Free during the beta",
-              "As a folder on your disk or in the browser's storage",
+              "macOS, Windows, navegador",
+              "Grátis durante o beta",
+              "Como uma pasta no seu disco ou no armazenamento do navegador",
             ],
-            good: "Starting without an install or an account, moving between Mac, Windows and the browser, or working with GEDCOM 7.",
+            good: "Começar sem instalação e sem conta, alternar entre Mac, Windows e navegador ou trabalhar com GEDCOM 7.",
             limit:
-              "Urahn is in beta. Printing and reports aren't there yet, and Urahn doesn't search online archives.",
+              "O Urahn está em beta. Impressão e relatórios ainda não existem, e o Urahn não pesquisa em arquivos on-line.",
             name: "Urahn",
             summary:
-              "Urahn is the program this website belongs to. It needs no account and runs on the Mac, on Windows and in the browser.",
-            url: "https://urahn.app/en/",
+              "O Urahn é o programa a que este site pertence. Ele não precisa de conta e roda no Mac, no Windows e no navegador.",
+            url: "https://urahn.app/pt/",
           },
           {
             facts: [
               "Windows",
-              "Version 2.99 free, full version €59",
-              "As a file on your own computer",
+              "Versão 2.99 grátis, versão completa € 59",
+              "Como um arquivo no seu próprio computador",
             ],
-            good: "Anyone on Windows who wants to print charts and lists. Maker and interface are German.",
+            good: "Quem usa Windows e quer imprimir gráficos e listas. O fabricante e a interface são alemães.",
             limit:
-              "Ahnenblatt runs on Windows only. The free version 2.99 is an older release with fewer features.",
+              "O Ahnenblatt roda só no Windows. A versão gratuita 2.99 é uma versão mais antiga, com menos recursos.",
             name: "Ahnenblatt",
             summary:
-              "Ahnenblatt is a Windows program from Germany that many German-speaking researchers use.",
+              "O Ahnenblatt é um programa alemão para Windows, usado por muitos pesquisadores de língua alemã.",
             url: "https://www.ahnenblatt.de/",
           },
           {
             facts: [
               "Linux, Windows, macOS",
-              "Free, open source",
-              "In a database on your own computer",
+              "Grátis, código aberto",
+              "Em um banco de dados no seu próprio computador",
             ],
-            good: "Anyone who researches thoroughly and needs many reports and analyses.",
-            limit: "Gramps does a great deal, so it takes a while to learn.",
+            good: "Quem pesquisa a fundo e precisa de muitos relatórios e análises.",
+            limit:
+              "O Gramps faz muita coisa, por isso leva um tempo para aprender.",
             name: "Gramps",
-            summary: "Gramps is free genealogy software made by volunteers.",
+            summary:
+              "O Gramps é um software de genealogia gratuito, feito por voluntários.",
             url: "https://gramps-project.org/",
           },
           {
             facts: [
               "macOS",
-              "US$69.99",
-              "On the Mac, synced through iCloud if you like",
+              "US$ 69,99",
+              "No Mac, sincronizado pelo iCloud se você quiser",
             ],
-            good: "People who use only Apple devices, like working with charts and want their devices kept in step through iCloud.",
+            good: "Quem usa só aparelhos Apple, gosta de trabalhar com gráficos e quer os aparelhos sincronizados pelo iCloud.",
             limit:
-              "MacFamilyTree exists for Apple devices only, and syncing needs an iCloud account.",
+              "O MacFamilyTree existe só para aparelhos Apple, e a sincronização exige uma conta do iCloud.",
             name: "MacFamilyTree",
             summary:
-              "MacFamilyTree is a Mac program with many charts and reports.",
+              "O MacFamilyTree é um programa para Mac com muitos gráficos e relatórios.",
             url: "https://www.syniumsoftware.com/macfamilytree",
           },
           {
             facts: [
               "Windows, macOS",
-              "Essentials free, full version US$39.95 with no subscription",
-              "As a file on your own computer",
+              "Essentials grátis, versão completa US$ 39,95 sem assinatura",
+              "Como um arquivo no seu próprio computador",
             ],
-            good: "Anyone who works on their own computer and wants hints from Ancestry and FamilySearch.",
+            good: "Quem trabalha no próprio computador e quer dicas do Ancestry e do FamilySearch.",
             limit:
-              "For those hints you need an account with Ancestry or FamilySearch.",
+              "Para essas dicas você precisa de uma conta no Ancestry ou no FamilySearch.",
             name: "RootsMagic",
             summary:
-              "RootsMagic is an American program for Windows and Mac that works with Ancestry and FamilySearch.",
+              "O RootsMagic é um programa americano para Windows e Mac que funciona com o Ancestry e o FamilySearch.",
             url: "https://rootsmagic.com/",
           },
           {
             facts: [
-              "Your own web server",
-              "Free, open source",
-              "In a database on your own server",
+              "Seu próprio servidor web",
+              "Grátis, código aberto",
+              "Em um banco de dados no seu próprio servidor",
             ],
-            good: "Families and societies who work on one tree together and run their own server.",
+            good: "Famílias e associações que trabalham juntas em uma árvore e mantêm um servidor próprio.",
             limit:
-              "webtrees needs a web server with PHP and MySQL, and someone who keeps it up to date.",
+              "O webtrees precisa de um servidor web com PHP e MySQL, e de alguém que o mantenha atualizado.",
             name: "webtrees",
             summary:
-              "webtrees is free software that runs on your own web server and is used in the browser.",
+              "O webtrees é um software livre que roda no seu próprio servidor web e é usado pelo navegador.",
             url: "https://webtrees.net/",
           },
         ],
         related: {
-          link: "Ancestry, MyHeritage and other online family tree sites compared",
-          text: "Wondering whether an online family tree site would suit you better?",
+          link: "Ancestry, MyHeritage e outros sites de árvore genealógica on-line comparados",
+          text: "Quer saber se um site de árvore genealógica on-line combinaria mais com você?",
         },
-        title: "Family tree software without the cloud, compared",
+        title: "Programas de árvore genealógica sem nuvem, comparados",
       },
       compareOnline: {
         choose: {
           items: [
             {
               text: "Ancestry.",
-              title: "Lots of German records",
+              title: "Muitos registros alemães",
             },
             {
-              text: "FamilySearch and WikiTree. Both keep one shared tree for everyone.",
-              title: "Free, no subscription",
+              text: "FamilySearch e WikiTree. Os dois mantêm uma única árvore compartilhada por todos.",
+              title: "Grátis, sem assinatura",
             },
             {
-              text: "MyHeritage, free up to 250 people.",
-              title: "A small tree to try things out",
+              text: "MyHeritage, grátis até 250 pessoas.",
+              title: "Uma árvore pequena para experimentar",
             },
             {
-              text: "Geneanet stores it for free, at any size.",
-              title: "A large tree of your own at no cost",
+              text: "O Geneanet guarda de graça, de qualquer tamanho.",
+              title: "Uma árvore própria grande sem custo",
             },
             {
-              text: "Ancestry and MyHeritage both sell one.",
-              title: "With a DNA test",
+              text: "Ancestry e MyHeritage vendem um.",
+              title: "Com teste de DNA",
             },
           ],
-          title: "Which site suits whom",
+          title: "Qual site serve para quem",
         },
-        columns: ["Cost", "Who owns it", "Tree as GEDCOM"],
+        columns: ["Custo", "A quem pertence", "Árvore como GEDCOM"],
         description:
-          "Ancestry, MyHeritage, FamilySearch, Geneanet and WikiTree compared: what they cost, who owns them and whether you can take your tree with you as a GEDCOM file. As of December 2026.",
+          "Ancestry, MyHeritage, FamilySearch, Geneanet e WikiTree comparados: quanto custam, a quem pertencem e se você pode levar sua árvore como arquivo GEDCOM. Dados de dezembro de 2026.",
         hero: {
-          alt: "List of people with dates, parents and partners, with filters such as “No citations” and “No parents” above it.",
+          alt: "Lista de pessoas com datas, pais e parceiros, com filtros como “Sem citações” e “Sem pais” em cima.",
           caption:
-            "The list of people of the sample family in Urahn. A tree from Ancestry or MyHeritage opens there as a GEDCOM file.",
+            "A lista de pessoas da família de exemplo no Urahn. Uma árvore do Ancestry ou do MyHeritage abre ali como arquivo GEDCOM.",
           shot: "persons",
         },
         intro:
-          "On an online family tree site your tree lives on the company's servers, and you search its records and other people's trees directly. The five sites here differ in what they cost, who owns them and whether you can get your tree out again.",
+          "Em um site de árvore genealógica on-line, sua árvore fica nos servidores da empresa, e você pesquisa os registros dela e as árvores de outras pessoas diretamente. Os cinco sites aqui se diferenciam no preço, no dono e na possibilidade de tirar sua árvore de lá de novo.",
         method: {
           paragraphs: [
-            "Prices and offers come from the sites themselves, the owners from Wikipedia, as of December 2026. The prices are those shown in Germany, in euros, and introductory offers change often.",
-            "The sites are in alphabetical order. Urahn isn't an online site, so it's not on the list. I build Urahn, so I'm not neutral.",
-            "If you keep your tree online, download it as a GEDCOM file now and then. Then you have a copy on your own computer.",
+            "Preços e ofertas vêm dos próprios sites, os donos da Wikipédia, em dezembro de 2026. Os preços são os mostrados na Alemanha, em euros, e as ofertas de entrada mudam com frequência.",
+            "Os sites estão em ordem alfabética. O Urahn não é um site on-line, por isso não está na lista. Eu desenvolvo o Urahn, então não sou neutro.",
+            "Se você mantém sua árvore on-line, baixe-a de vez em quando como arquivo GEDCOM. Assim você tem uma cópia no seu próprio computador.",
           ],
-          title: "How this comparison was made",
+          title: "Como este comparativo foi feito",
         },
-        nav: "Online family tree sites",
-        overview: "The five sites at a glance",
+        nav: "Sites de árvore genealógica on-line",
+        overview: "Os cinco sites lado a lado",
         programs: [
           {
             facts: [
-              "From €9.99 a month (Germany Premium), 14-day trial",
-              "Ancestry, Lehi (USA), owned by the investment firm Blackstone",
-              "Yes, without photos and documents",
+              "A partir de € 9,99 por mês (Germany Premium), 14 dias de teste",
+              "Ancestry, Lehi (EUA), pertence ao fundo de investimentos Blackstone",
+              "Sim, sem fotos e documentos",
             ],
-            good: "Searching a lot of records, German ones included, and paying a subscription for it.",
+            good: "Pesquisar muitos registros, inclusive alemães, e pagar uma assinatura por isso.",
             limit:
-              "Searching the records needs a subscription. A GEDCOM export leaves photos and documents behind.",
+              "Pesquisar os registros exige assinatura. Uma exportação GEDCOM deixa fotos e documentos de fora.",
             name: "Ancestry",
             summary:
-              "Ancestry is an American site with over 30 billion records, more than 700 million of them in German by its own count.",
+              "O Ancestry é um site americano com mais de 30 bilhões de registros, mais de 700 milhões deles em alemão, segundo a própria empresa.",
             url: "https://www.ancestry.com/",
           },
           {
             facts: [
-              "Free, account required",
-              "Non-profit, part of the Church of Jesus Christ of Latter-day Saints, Salt Lake City (USA)",
-              "Not directly, only through other companies' programs",
+              "Grátis, exige conta",
+              "Sem fins lucrativos, parte de A Igreja de Jesus Cristo dos Santos dos Últimos Dias, Salt Lake City (EUA)",
+              "Não diretamente, só por programas de outras empresas",
             ],
-            good: "Anyone who wants to search for free and is fine with a shared tree.",
+            good: "Quem quer pesquisar de graça e aceita uma árvore compartilhada.",
             limit:
-              "Everyone edits the shared tree, including what you entered. Living people are visible only to whoever added them.",
+              "Todos editam a árvore compartilhada, inclusive o que você inseriu. Pessoas vivas ficam visíveis só para quem as adicionou.",
             name: "FamilySearch",
             summary:
-              "FamilySearch is a free site run by the Church of Jesus Christ of Latter-day Saints, with a single tree for everyone.",
+              "O FamilySearch é um site gratuito mantido por A Igreja de Jesus Cristo dos Santos dos Últimos Dias, com uma única árvore para todos.",
             url: "https://www.familysearch.org/",
           },
           {
             facts: [
-              "Free, Premium from €4.13 a month",
-              "Geneanet, Paris, owned by Ancestry since 2021",
-              "Yes, also without Premium",
+              "Grátis, Premium a partir de € 4,13 por mês",
+              "Geneanet, Paris, pertence ao Ancestry desde 2021",
+              "Sim, também sem Premium",
             ],
-            good: "A large tree that should be online at no cost, especially with ancestors in France.",
+            good: "Uma árvore grande que deve ficar on-line sem custo, principalmente com antepassados na França.",
             limit:
-              "Private photos and documents are limited to 1 GB without Premium and 10 GB with it.",
+              "Fotos e documentos particulares têm limite de 1 GB sem Premium e de 10 GB com Premium.",
             name: "Geneanet",
             summary:
-              "Geneanet is a site from Paris where people publish their family trees. Ancestry has owned it since 2021.",
+              "O Geneanet é um site de Paris onde as pessoas publicam suas árvores genealógicas. Pertence ao Ancestry desde 2021.",
             url: "https://en.geneanet.org/",
           },
           {
             facts: [
-              "Free up to 250 people, subscriptions from €99 a year, from €59 in the first year",
-              "MyHeritage, Or Yehuda (Israel), owned by the investment firm Francisco Partners",
-              "Yes, with links to the photos, sent by email",
+              "Grátis até 250 pessoas, assinaturas a partir de € 99 por ano, a partir de € 59 no primeiro ano",
+              "MyHeritage, Or Yehuda (Israel), pertence ao fundo de investimentos Francisco Partners",
+              "Sim, com links para as fotos, enviado por e-mail",
             ],
-            good: "A small tree to start with, perhaps together with a DNA test.",
+            good: "Uma árvore pequena para começar, talvez junto com um teste de DNA.",
             limit:
-              "Beyond 250 people, and to search the records, you need a subscription. It costs noticeably more in the second year than in the first.",
+              "Acima de 250 pessoas, e para pesquisar os registros, você precisa de uma assinatura. No segundo ano ela custa bem mais do que no primeiro.",
             name: "MyHeritage",
             summary:
-              "MyHeritage is a site from Israel with over 43 billion records and its own DNA test. It also owns Geni.",
+              "O MyHeritage é um site de Israel com mais de 43 bilhões de registros e um teste de DNA próprio. A empresa também é dona do Geni.",
             url: "https://www.myheritage.com/",
           },
           {
             facts: [
-              "Free, no subscription",
-              "WikiTree (USA), paid for by ads",
-              "Yes",
+              "Grátis, sem assinatura",
+              "WikiTree (EUA), pago com anúncios",
+              "Sim",
             ],
-            good: "Anyone who wants to research together with others for free.",
+            good: "Quem quer pesquisar de graça junto com outras pessoas.",
             limit:
-              "What you enter becomes part of the shared tree that everyone works on. Public pages carry ads.",
+              "O que você insere passa a fazer parte da árvore compartilhada em que todos trabalham. As páginas públicas têm anúncios.",
             name: "WikiTree",
             summary:
-              "WikiTree is one shared tree of the whole world, worked on by volunteers like a wiki.",
+              "O WikiTree é uma única árvore compartilhada do mundo inteiro, mantida por voluntários como um wiki.",
             url: "https://www.wikitree.com/",
           },
         ],
         related: {
-          link: "Family tree software without the cloud, compared",
-          text: "Would you rather keep your tree on your own computer?",
+          link: "Programas de árvore genealógica sem nuvem, comparados",
+          text: "Prefere guardar sua árvore no seu próprio computador?",
         },
         title:
-          "Ancestry, MyHeritage and other online family tree sites compared",
+          "Ancestry, MyHeritage e outros sites de árvore genealógica on-line comparados",
       },
     },
     labels: {
-      good: "Suits",
-      limit: "Good to know",
-      program: "Name",
-      site: "Website",
+      good: "Serve para",
+      limit: "Bom saber",
+      program: "Nome",
+      site: "Site",
     },
   },
   download: {
-    allReleases: "All versions and changes",
+    allReleases: "Todas as versões e mudanças",
     browser: {
-      link: "Open Urahn in the browser",
-      text: "Urahn also runs in the browser without installing anything, on a computer or a phone. Your data then lives in this browser on this device.",
-      title: "Rather try it first?",
+      link: "Abrir o Urahn no navegador",
+      text: "O Urahn também roda no navegador sem instalar nada, no computador ou no celular. Seus dados ficam então neste navegador, neste aparelho.",
+      title: "Prefere experimentar primeiro?",
     },
     guides: {
       mac: {
-        button: "Download for macOS",
-        requirement: "For Macs with Apple silicon and with Intel processors",
+        button: "Baixar para macOS",
+        requirement: "Para Macs com Apple silicon e com processadores Intel",
         steps: [
-          "Open the downloaded file and drag Urahn into the Applications folder.",
-          "Start Urahn. macOS says it could not verify the app. Close the message with “Done”.",
-          "Open System Settings, go to “Privacy & Security” and click “Open Anyway” next to Urahn further down.",
-          "Up to macOS 14 there is a shorter way: right-click Urahn, then choose “Open”.",
+          "Abra o arquivo baixado e arraste o Urahn para a pasta Aplicativos.",
+          "Inicie o Urahn. O macOS diz que não conseguiu verificar o app. Feche a mensagem com “OK”.",
+          "Abra os Ajustes do Sistema, vá em “Privacidade e Segurança” e clique em “Abrir Mesmo Assim” ao lado do Urahn, mais abaixo.",
+          "Até o macOS 14 há um caminho mais curto: clique com o botão direito no Urahn e escolha “Abrir”.",
         ],
-        stepsTitle: "Starting Urahn for the first time",
+        stepsTitle: "Iniciar o Urahn pela primeira vez",
       },
       windows: {
-        button: "Download for Windows",
-        requirement: "For Windows 10 and 11 (64-bit)",
+        button: "Baixar para Windows",
+        requirement: "Para Windows 10 e 11 (64 bits)",
         steps: [
-          "Open the downloaded file.",
-          "Windows says “Windows protected your PC”. Click “More info” and then “Run anyway”.",
-          "Follow the installer. Afterwards you find Urahn in the Start menu.",
+          "Abra o arquivo baixado.",
+          "O Windows diz “O Windows protegeu o computador”. Clique em “Mais informações” e depois em “Executar assim mesmo”.",
+          "Siga o instalador. Depois você encontra o Urahn no menu Iniciar.",
         ],
-        stepsTitle: "Installing Urahn",
+        stepsTitle: "Instalar o Urahn",
       },
     },
     intro:
-      "Urahn is in beta. You can work with it, but things still change. So export your family tree as a backup from time to time.",
-    title: "Download Urahn",
+      "O Urahn está em beta. Você já pode trabalhar com ele, mas as coisas ainda mudam. Por isso, exporte sua árvore genealógica de vez em quando como backup.",
+    title: "Baixar o Urahn",
     unsigned:
-      "The beta is not yet signed with Apple and Microsoft, so both systems ask before the first start. The steps are listed under each download.",
+      "O beta ainda não é assinado junto à Apple e à Microsoft, por isso os dois sistemas perguntam antes da primeira inicialização. Os passos estão embaixo de cada download.",
   },
   explainers: {
     ahnentafel: {
       description:
-        "An ahnentafel lists a person’s ancestors with fixed numbers, the Sosa–Stradonitz or Kekulé numbering. How the numbers work, where they come from and what pedigree collapse is.",
+        "Uma Ahnentafel lista os antepassados de uma pessoa com números fixos, a numeração de Sosa-Stradonitz ou de Kekulé. Como os números funcionam, de onde vêm e o que é implexo.",
       hero: {
-        alt: "Sabine Wolf’s pedigree in Urahn, from her back to her great-great-grandparents. Each box has a number: Sabine 1, her father Dieter Wolf 2, her mother Renate Brandt 3, Renate’s parents 6 and 7.",
+        alt: "A ascendência de Sabine Wolf no Urahn, dela até os trisavós. Cada caixa tem um número: Sabine 1, o pai Dieter Wolf 2, a mãe Renate Brandt 3, os pais de Renate 6 e 7.",
         caption:
-          "The pedigree of the sample family in Urahn. The small figure on the right of each box is the ahnentafel number.",
+          "A ascendência da família de exemplo no Urahn. O pequeno número à direita de cada caixa é o número da Ahnentafel.",
         shot: "pedigree",
       },
-      lead: "An ahnentafel lists the ancestors of one person: parents, grandparents, great-grandparents and further back. Every ancestor has a fixed number that tells you where they stand in the list.",
+      lead: "A numeração Ahnentafel lista os antepassados de uma pessoa: pais, avós, bisavós e assim por diante. Cada antepassado tem um número fixo que diz onde ele fica na lista.",
       related: {
-        link: "What is a second cousin?",
+        link: "Como contar os graus de parentesco?",
         page: "kinshipTerms",
-        text: "What to call great-aunts, second cousins and cousins once removed is explained in",
+        text: "Como se chamam tios-avôs, primos de segundo grau e sobrinhos de segundo grau está explicado em",
       },
       sections: [
         {
           paragraphs: [
-            "The person whose ancestors the list shows is number 1. If a person has number n, their father is 2n and their mother 2n + 1.",
-            "So fathers have even numbers and mothers odd ones, except for number 1. The parents of number 6 are 12 and 13, and the parents of number 13 are 26 and 27.",
+            "A pessoa cujos antepassados a lista mostra é o número 1. Se uma pessoa tem o número n, o pai dela é 2n e a mãe 2n + 1.",
+            "Por isso os pais têm números pares e as mães ímpares, com exceção do número 1. Os pais do número 6 são 12 e 13, e os pais do número 13 são 26 e 27.",
           ],
           table: {
-            caption: "The numbers of the first six generations",
-            head: ["Generation", "Who", "Numbers"],
+            caption: "Os números das seis primeiras gerações",
+            head: ["Geração", "Quem", "Números"],
             rows: [
-              ["1", "The person", "1"],
-              ["2", "Parents", "2 and 3"],
-              ["3", "Grandparents", "4 to 7"],
-              ["4", "Great-grandparents", "8 to 15"],
-              ["5", "Great-great-grandparents", "16 to 31"],
-              ["6", "3× great-grandparents", "32 to 63"],
+              ["1", "A pessoa", "1"],
+              ["2", "Pais", "2 e 3"],
+              ["3", "Avós", "4 a 7"],
+              ["4", "Bisavós", "8 a 15"],
+              ["5", "Trisavós", "16 a 31"],
+              ["6", "Tetravós", "32 a 63"],
             ],
           },
-          title: "How does ahnentafel numbering work?",
+          title: "Como funciona a numeração Ahnentafel?",
         },
         {
           paragraphs: [
-            "Each generation starts at a power of two: 1, 2, 4, 8, 16, 32. Number 27 lies between 16 and 31, so it belongs to the fifth generation, the great-great-grandparents.",
-            "Halve a number and drop the remainder, and you have the child. In the pedigree above, number 27 is Ida Marie Hoffmann. Half of 27, rounded down, is 13, and number 13 is her daughter Elsa Marie Lindner.",
+            "Cada geração começa em uma potência de dois: 1, 2, 4, 8, 16, 32. O número 27 fica entre 16 e 31, portanto pertence à quinta geração, a dos trisavós.",
+            "Divida um número por dois e descarte o resto, e você tem o filho ou a filha. Na ascendência acima, o número 27 é Ida Marie Hoffmann. A metade de 27, arredondada para baixo, é 13, e o número 13 é a filha dela, Elsa Marie Lindner.",
           ],
-          title: "How do I find the generation and the child of a number?",
+          title: "Como encontro a geração e o filho de um número?",
         },
         {
           paragraphs: [
-            "Stephan Kekulé von Stradonitz used the numbering in his “Ahnentafel-Atlas” of 1898 and made it widely known. He built on earlier work by Michael Eytzinger and Jerónimo de Sosa, which is why it is also called the Sosa–Stradonitz system.",
+            "Stephan Kekulé von Stradonitz usou a numeração no seu “Ahnentafel-Atlas” de 1898 e a tornou conhecida. Ele se baseou em trabalhos anteriores de Michael Eytzinger e Jerónimo de Sosa, e por isso ela também se chama sistema de Sosa-Stradonitz.",
           ],
-          title: "Where does the numbering come from?",
+          title: "De onde vem a numeração?",
         },
         {
           paragraphs: [
-            "An ahnentafel goes from one person back to their ancestors. A descendant chart goes the other way, from a couple to all their children, grandchildren and great-grandchildren. In everyday English both are called a family tree.",
-            "In Urahn, the “Tree” shows a person’s ancestors and descendants together. “Fan” and “Pedigree” show only the ancestors.",
+            "Uma Ahnentafel vai de uma pessoa até os antepassados dela. Uma árvore de descendentes vai no sentido contrário, de um casal até todos os filhos, netos e bisnetos. No dia a dia, as duas se chamam árvore genealógica.",
+            "No Urahn, a “Árvore” mostra os antepassados e os descendentes de uma pessoa juntos. “Leque” e “Ascendência” mostram só os antepassados.",
           ],
-          title: "Ahnentafel or family tree?",
+          title: "Ahnentafel ou árvore genealógica?",
         },
         {
           paragraphs: [
-            "The number of places doubles with each generation. Ten generations back there are 1,024. There are fewer people than places, because relatives married each other. Then the same person stands in the list more than once, which is called pedigree collapse.",
-            "In Urahn’s sample family, Johann Gottlieb Lindner and Maria Rosina Richter marry in 1785. Both are grandchildren of Johann Christoph and Anna Rosina Lindner, so these two appear twice in the pedigree of every descendant of the couple.",
+            "O número de lugares dobra a cada geração. Dez gerações atrás são 1.024. Há menos pessoas do que lugares, porque parentes se casaram entre si. Então a mesma pessoa aparece mais de uma vez na lista, e isso se chama implexo.",
+            "Na família de exemplo do Urahn, Johann Gottlieb Lindner e Maria Rosina Richter se casam em 1785. Os dois são netos de Johann Christoph e Anna Rosina Lindner, por isso esses dois aparecem duas vezes na ascendência de cada descendente do casal.",
           ],
-          title: "What is pedigree collapse?",
+          title: "O que é implexo?",
         },
       ],
-      title: "What is an ahnentafel?",
+      title: "O que é a numeração Ahnentafel?",
       tryIt: {
-        link: "Open Urahn in your browser",
-        text: "Urahn shows the pedigree with these numbers for every person in your tree.",
+        link: "Abrir o Urahn no navegador",
+        text: "O Urahn mostra a ascendência com esses números para cada pessoa da sua árvore.",
       },
     },
     kinshipTerms: {
       description:
-        "Second cousins share great-grandparents. What once removed means, a chart from siblings to third cousins, and the degree of kinship.",
+        "Graus de parentesco: conte os nascimentos entre duas pessoas. Com tabela dos pais aos primos de terceiro grau, e o que significa primo de segundo grau.",
       hero: {
-        alt: "Urahn’s kinship calculator with Sabine Wolf as person A and Gertrud Elsa Brandt as person B. It says “Gertrud Elsa Brandt is the great-aunt of Sabine Wolf”, with the path through their shared great-grandparents and degree of kinship 4.",
+        alt: "A calculadora de parentesco do Urahn com Sabine Wolf como pessoa A e Gertrud Elsa Brandt como pessoa B. Ela diz que Gertrud Elsa Brandt é tia-avó de Sabine Wolf, com o caminho pelos bisavós em comum e o grau de parentesco 4.",
         caption:
-          "Gertrud Elsa Brandt is the sister of Sabine’s grandfather, so she is her great-aunt, related in the fourth degree.",
+          "Gertrud Elsa Brandt é irmã do avô de Sabine, portanto tia-avó dela, parente em quarto grau.",
         shot: "kinship",
       },
-      lead: "Second cousins share great-grandparents; their parents are first cousins. “Once removed” means one generation apart, so your first cousin’s child is your first cousin once removed, and so is your parent’s first cousin.",
+      lead: "Os graus de parentesco entre duas pessoas se contam pelos nascimentos que há entre elas, subindo até o antepassado em comum e descendo de novo. Pais e filhos são parentes em primeiro grau, irmãos em segundo e primos-irmãos em quarto.",
       related: {
-        link: "What is an ahnentafel?",
+        link: "O que é a numeração Ahnentafel?",
         page: "ahnentafel",
-        text: "How ancestors are numbered in a pedigree is explained in",
+        text: "Como os antepassados são numerados em uma ascendência está explicado em",
       },
       sections: [
         {
           paragraphs: [
-            "Count the generations from each person up to the nearest shared ancestor. Take the smaller count and subtract one, and you have the cousin number. Two generations up to shared grandparents makes first cousins, three up to great-grandparents makes second cousins.",
-            "The difference between the two counts is how many times removed. Your first cousin’s grandchild is four generations below your shared grandparents and you are two, so they are your first cousin twice removed.",
+            "Suba de uma pessoa até o antepassado em comum mais próximo e de lá desça até a outra. Cada passo é um nascimento. De você até seu primo-irmão são dois passos até os avós e dois para baixo, quatro no total.",
+            "A diferença entre as duas contagens diz quantas gerações separam as duas pessoas. O filho do seu primo-irmão está três gerações abaixo dos avós em comum e você duas, por isso ele é seu sobrinho de 2.º grau, e você é tio ou tia de 2.º grau dele.",
           ],
-          title: "How do I work out the cousin number?",
+          title: "Como conto o grau?",
         },
         {
           paragraphs: [
-            "In a direct line, where one person descends from the other, the degree is the number of generations between them.",
+            "Em linha reta, quando uma pessoa descende da outra, o grau é o número de gerações entre elas.",
           ],
           table: {
-            caption: "Degrees of kinship in a direct line",
-            head: ["Relative", "Degree"],
+            caption: "Graus de parentesco em linha reta",
+            head: ["Parente", "Grau"],
             rows: [
-              ["Father, mother, son, daughter", "1"],
-              ["Grandparents, grandchildren", "2"],
-              ["Great-grandparents, great-grandchildren", "3"],
-              ["Great-great-grandparents, great-great-grandchildren", "4"],
+              ["Pai, mãe, filho, filha", "1"],
+              ["Avós, netos", "2"],
+              ["Bisavós, bisnetos", "3"],
+              ["Trisavós, trinetos", "4"],
             ],
           },
-          title: "Direct line",
+          title: "Linha reta",
         },
         {
           paragraphs: [
-            "The degree of kinship is the number of births between two people, counted up to the shared ancestor and down again. This is how civil law counts, German law among it (§ 1589 BGB). First cousins are related in the fourth degree.",
+            "Na linha colateral, o grau de parentesco é o número de nascimentos entre duas pessoas, contados até o antepassado em comum e de volta para baixo. É assim que o direito civil conta, o alemão também (§ 1589 BGB). Primos-irmãos são parentes em quarto grau.",
           ],
           table: {
-            caption: "Cousins and other relatives, with their shared ancestors",
-            head: ["Relative", "Shared ancestors", "Degree"],
+            caption: "Primos e outros parentes, com os antepassados em comum",
+            head: ["Parente", "Antepassados em comum", "Grau"],
             rows: [
-              ["Brother, sister", "Parents", "2"],
-              ["Uncle, aunt", "Grandparents", "3"],
-              ["Nephew, niece", "Parents", "3"],
-              ["First cousin", "Grandparents", "4"],
-              ["Great-uncle, great-aunt", "Great-grandparents", "4"],
-              ["Great-nephew, great-niece", "Parents", "4"],
+              ["Irmão, irmã", "Pais", "2"],
+              ["Tio, tia", "Avós", "3"],
+              ["Sobrinho, sobrinha", "Pais", "3"],
+              ["Primo-irmão, prima-irmã", "Avós", "4"],
+              ["Tio-avô, tia-avó", "Bisavós", "4"],
+              ["Sobrinho-neto, sobrinha-neta", "Pais", "4"],
               [
-                "First cousin once removed (your cousin’s child)",
-                "Grandparents",
+                "Sobrinho, sobrinha de 2.º grau (filho do seu primo)",
+                "Avós",
                 "5",
               ],
+              ["Tio, tia de 2.º grau (primo dos seus pais)", "Bisavós", "5"],
+              ["Primo, prima de 2.º grau", "Bisavós", "6"],
               [
-                "First cousin once removed (your parent’s cousin)",
-                "Great-grandparents",
-                "5",
-              ],
-              ["Second cousin", "Great-grandparents", "6"],
-              [
-                "Second cousin once removed (your second cousin’s child)",
-                "Great-grandparents",
+                "Sobrinho, sobrinha de 3.º grau (filho do seu primo de 2.º grau)",
+                "Bisavós",
                 "7",
               ],
-              ["Third cousin", "Great-great-grandparents", "8"],
+              ["Primo, prima de 3.º grau", "Trisavós", "8"],
             ],
           },
-          title: "Cousin chart",
+          title: "Linha colateral",
         },
         {
           paragraphs: [
-            "A second cousin is a Cousin 2. Grades, in some regions a Großcousin. A first cousin once removed is a Neffe 2. Grades or an Onkel 2. Grades, depending on the direction.",
-            "The number in the German name is not the degree of kinship. Second cousins are related in the sixth degree.",
+            "Primos de segundo grau têm os mesmos bisavós; os pais deles são primos-irmãos. Nos registros alemães, eles aparecem como Cousin 2. Grades, em algumas regiões como Großcousin.",
+            "Pela lei, eles são parentes em sexto grau. O número no nome não é, portanto, o grau de parentesco do direito civil.",
           ],
-          title: "What are these called in German records?",
+          title: "O que é um primo de segundo grau?",
         },
         {
           paragraphs: [
-            "Your first cousin’s child is your first cousin once removed. Your children and your cousin’s children are second cousins.",
+            "O filho do seu primo-irmão é seu sobrinho de 2.º grau, parente seu em quinto grau. Para ele, você é tio ou tia de 2.º grau. Seus filhos e os filhos do seu primo são primos de segundo grau entre si.",
           ],
-          title: "What is my cousin’s child to me?",
+          title: "O que é o filho do meu primo para mim?",
         },
         {
           paragraphs: [
-            "Not by blood. Your spouse’s relatives are your in-laws. German law calls this Schwägerschaft and gives it degrees of its own (§ 1590 BGB), so your spouse’s brother is your in-law in the second degree.",
+            "Não por sangue. Os parentes do seu cônjuge são seus parentes por afinidade. A lei alemã chama isso de Schwägerschaft e dá a ela graus próprios (§ 1590 BGB), por isso o irmão do seu cônjuge é seu parente por afinidade em segundo grau.",
           ],
-          title: "Is my brother-in-law a relative?",
+          title: "Meu cunhado é meu parente?",
         },
         {
           paragraphs: [
-            "Urahn’s kinship calculator finds the path between two people in your tree. It names the relationship in both directions, the shared ancestors and the degree of kinship. When two people are related in more than one way, it shows each path.",
+            "A calculadora de parentesco do Urahn encontra o caminho entre duas pessoas da sua árvore. Ela nomeia o parentesco nas duas direções, os antepassados em comum e o grau de parentesco. Quando duas pessoas são parentes por mais de um caminho, ela mostra cada um deles.",
           ],
-          title: "Working it out in Urahn",
+          title: "Calcular o parentesco no Urahn",
         },
       ],
-      title: "What is a second cousin, and what does once removed mean?",
+      title: "Graus de parentesco: como contar, com tabela",
       tryIt: {
-        link: "Open Urahn in your browser",
-        text: "The kinship calculator is part of the web app and needs no account.",
+        link: "Abrir o Urahn no navegador",
+        text: "A calculadora de parentesco faz parte do app web e não precisa de conta.",
       },
     },
     viewGedcom: {
       description:
-        "A GEDCOM viewer online: Urahn shows a .ged file in your browser as a tree, fan chart and pedigree. No account, and the file is not uploaded.",
+        "Visualizador GEDCOM on-line: o Urahn mostra um arquivo .ged no navegador como árvore, leque e ascendência. Sem conta, e o arquivo não é enviado.",
       hero: {
-        alt: "Urahn showing the family tree of the sample family: four generations as a tree, next to it the selected person with parents and pictures.",
+        alt: "O Urahn mostrando a árvore genealógica da família de exemplo: quatro gerações como árvore, ao lado a pessoa selecionada com pais e imagens.",
         caption:
-          "A GEDCOM file of the sample Lindner family, shown as a tree in the web app.",
+          "Um arquivo GEDCOM da família de exemplo Lindner, mostrado como árvore no app web.",
         shot: "tree",
       },
-      lead: "Urahn’s web app is a GEDCOM viewer that runs in your browser without uploading the file. It reads the .ged file on your device and shows the family as a tree, a fan chart and a pedigree.",
+      lead: "O app web do Urahn é um visualizador GEDCOM que roda no seu navegador sem enviar o arquivo. Ele lê o arquivo .ged no seu aparelho e mostra a família como árvore, leque e ascendência.",
       related: {
-        link: "How to open a GEDCOM file",
+        link: "Como abrir um arquivo GEDCOM",
         page: "openGedcom",
-        text: "Every step of the import, with pictures, is in the guide",
+        text: "Cada passo da importação, com imagens, está no guia",
       },
       sections: [
         {
           paragraphs: [
-            "Go to app.urahn.app, click “Bring your family tree” when Urahn welcomes you and pick the file. After the import, Urahn lists what the file held, such as the number of people, families and sources.",
-            "Urahn reads GEDCOM 5.5.1 and 7.0 and GEDZIP archives (.gdz), which carry the pictures as well.",
+            "Acesse app.urahn.app, clique em “Trazer sua árvore” quando o Urahn der as boas-vindas e escolha o arquivo. Depois da importação, o Urahn lista o que havia no arquivo, como o número de pessoas, famílias e fontes.",
+            "O Urahn lê GEDCOM 5.5.1 e 7.0 e arquivos GEDZIP (.gdz), que trazem as imagens também.",
           ],
-          title: "How do I open the file?",
+          title: "Como abro o arquivo?",
         },
         {
           paragraphs: [
-            "No. The web app reads the file in the browser and keeps what it read in the browser’s storage on your device. There is no account, and your family tree goes to no server.",
-            "This storage belongs to one browser on one device. If you clear the browser’s site data, the project is deleted as well. Urahn does not change the .ged file itself.",
+            "Não. O app web lê o arquivo no navegador e guarda o que leu no armazenamento do navegador, no seu aparelho. Não há conta, e sua árvore genealógica não vai para nenhum servidor.",
+            "Esse armazenamento pertence a um navegador em um aparelho. Se você apagar os dados do site no navegador, o projeto também é apagado. O Urahn não altera o próprio arquivo .ged.",
           ],
-          title: "Is the file uploaded?",
+          title: "O arquivo é enviado?",
         },
         {
           figure: {
-            alt: "Fan chart with five generations of ancestors around one person.",
+            alt: "Leque com cinco gerações de antepassados em volta de uma pessoa.",
             caption:
-              "The fan chart shows a person’s ancestors, one generation per ring.",
+              "O leque mostra os antepassados de uma pessoa, uma geração por anel.",
             shot: "fan",
           },
           paragraphs: [
-            "The tree shows a person with parents, partners and children. One click puts another person in the centre. The fan chart shows at a glance where ancestors are still missing.",
+            "A árvore mostra uma pessoa com pais, parceiros e filhos. Um clique coloca outra pessoa no centro. O leque mostra de relance onde ainda faltam antepassados.",
           ],
-          title: "Tree and fan chart",
+          title: "Árvore e leque",
         },
         {
           figure: {
-            alt: "Sabine Wolf’s pedigree in Urahn, from her back to her great-great-grandparents, each person with their ahnentafel number.",
-            caption: "The pedigree numbers the ancestors the ahnentafel way.",
+            alt: "A ascendência de Sabine Wolf no Urahn, dela até os trisavós, cada pessoa com seu número da Ahnentafel.",
+            caption:
+              "A ascendência numera os antepassados no sistema Ahnentafel.",
             shot: "pedigree",
           },
           paragraphs: [
-            "The pedigree lists a person’s ancestors generation by generation, each with their ahnentafel number. You choose above it how many generations it shows.",
+            "A ascendência lista os antepassados de uma pessoa geração por geração, cada um com seu número da Ahnentafel. Acima dela você escolhe quantas gerações ela mostra.",
           ],
-          title: "Pedigree",
+          title: "Ascendência",
         },
         {
           figure: {
-            alt: "Profile of a person with portrait, pictures, life story, parents and places.",
+            alt: "Perfil de uma pessoa com retrato, imagens, linha do tempo, pais e lugares.",
             caption:
-              "The profile shows everything the file holds about a person.",
+              "O perfil mostra tudo o que o arquivo traz sobre uma pessoa.",
             shot: "person",
           },
           paragraphs: [
-            "For each person the profile shows the events of their life, parents, partners and children, pictures, places and the sources the file names. The search also finds words in notes and events.",
+            "Para cada pessoa, o perfil mostra os eventos da vida, pais, parceiros e filhos, imagens, lugares e as fontes que o arquivo cita. A busca também encontra palavras em notas e eventos.",
           ],
-          title: "People and sources",
+          title: "Pessoas e fontes",
         },
         {
           paragraphs: [
-            "Yes. Urahn is family history software, not only a viewer. You can add people, attach sources and export the tree as a GEDCOM file again.",
+            "Sim. O Urahn é um programa de genealogia, e o visualizador é só uma parte dele. Você pode adicionar pessoas, anexar fontes e exportar a árvore de novo como arquivo GEDCOM.",
           ],
-          title: "Can I edit the tree too?",
+          title: "Também posso editar a árvore?",
         },
       ],
-      title: "View a GEDCOM file online without uploading it",
+      title: "Visualizador GEDCOM on-line, sem enviar o arquivo",
       tryIt: {
-        link: "Open Urahn in your browser",
-        text: "The web app works without signing up.",
+        link: "Abrir o Urahn no navegador",
+        text: "O app web funciona sem cadastro.",
       },
     },
   },
@@ -591,40 +590,40 @@ export const pt: SiteText = {
   facts: {
     items: [
       {
-        text: "Urahn reads and writes GEDCOM 5.5.1 and 7.0, with pictures as GEDZIP. You bring your tree over from another program and can export it again at any time.",
-        title: "GEDCOM import and export",
+        text: "O Urahn lê e grava GEDCOM 5.5.1 e 7.0, com imagens como GEDZIP. Você traz sua árvore de outro programa e pode exportá-la de novo a qualquer momento.",
+        title: "Importação e exportação GEDCOM",
       },
       {
-        text: "Urahn records a date the way the source gives it, such as “about 1740”, “before 1788” or a day in the Julian calendar, and sorts it correctly.",
-        title: "Dates as the sources state them",
+        text: "O Urahn registra uma data do jeito que a fonte a dá, como “por volta de 1740”, “antes de 1788” ou um dia no calendário juliano, e a ordena corretamente.",
+        title: "Datas como as fontes as trazem",
       },
       {
-        text: "You record how you know something right where it stands: at the parents, the marriage, each event, with the page and entry in the parish register, say. One click shows what has no citation yet. Urahn is built to the Genealogical Proof Standard, and none of it is required.",
-        title: "Sources and citations",
+        text: "Você registra como sabe algo bem onde a informação está: nos pais, no casamento, em cada evento, com a página e o assento do registro paroquial, por exemplo. Um clique mostra o que ainda não tem citação. O Urahn segue o Genealogical Proof Standard, e nada disso é obrigatório.",
+        title: "Fontes e citações",
       },
       {
-        text: "Pick two people. Urahn names their relationship and shows the path that connects them.",
-        title: "How are these two related?",
+        text: "Escolha duas pessoas. O Urahn diz qual é o parentesco entre elas e mostra o caminho que as liga.",
+        title: "Qual é o parentesco entre estas duas?",
       },
       {
-        text: "The checks find contradictions, such as a child said to be born before its mother, and take you to the spot.",
-        title: "Checks for contradictions",
+        text: "As verificações encontram contradições, como um filho que teria nascido antes da mãe, e levam você direto ao ponto.",
+        title: "Verificação de contradições",
       },
       {
-        text: "Photos, certificates, sound and film belong to the project. Cut a person’s portrait out of a group picture, and see places on the map.",
-        title: "Pictures, documents, places",
+        text: "Fotos, certidões, áudio e vídeo fazem parte do projeto. Recorte o retrato de uma pessoa de uma foto de grupo e veja os lugares no mapa.",
+        title: "Imagens, documentos, lugares",
       },
     ],
-    title: "What else is inside",
+    title: "O que mais tem dentro",
   },
   faq: {
     contact: {
-      subject: "Feedback on Urahn",
-      text: "Tell me what does not work, what is missing or what gets in your way. Describe briefly what you did and what happened then. There is no need to send real family data.",
-      title: "Found a bug or have a wish?",
+      subject: "Comentários sobre o Urahn",
+      text: "Conte o que não funciona, o que está faltando ou o que atrapalha você. Descreva rapidamente o que você fez e o que aconteceu em seguida. Não é preciso enviar dados reais da família.",
+      title: "Encontrou um erro ou tem um pedido?",
     },
     description:
-      "Questions and answers about Urahn: where your family tree lives, how it gets in and out again, and what the beta means.",
+      "Perguntas e respostas sobre o Urahn: onde fica sua árvore genealógica, como ela entra e sai de novo e o que significa o beta.",
     groups: [
       {
         icon: "data",
@@ -633,66 +632,66 @@ export const pt: SiteText = {
           {
             parts: [
               {
-                browser: "In the storage of this browser on this device.",
+                browser: "No armazenamento deste navegador, neste aparelho.",
                 desktop:
-                  "As a folder on your disk that you create yourself: a SQLite database and your pictures as originals. You back it up, copy it and move it like any other folder.",
+                  "Como uma pasta no seu disco que você mesmo cria: um banco de dados SQLite e suas imagens como originais. Você faz backup, copia e move essa pasta como qualquer outra.",
                 kind: "pair",
               },
             ],
-            short: "On your device. It is not uploaded anywhere.",
-            title: "Where does my family tree live?",
+            short: "No seu aparelho. Ela não é enviada para lugar nenhum.",
+            title: "Onde fica minha árvore genealógica?",
           },
           {
             parts: [
               {
                 kind: "text",
-                text: "On your next visit you carry on where you left off.",
+                text: "Na próxima visita você continua de onde parou.",
               },
               {
                 kind: "important",
-                text: "The storage belongs to the browser. Clearing its site data removes the project too, and when space gets very tight a browser can, in rare cases, tidy up on its own. So save your project as a project file (.urahn) now and then.",
+                text: "O armazenamento pertence ao navegador. Apagar os dados do site apaga o projeto também, e quando o espaço fica muito apertado um navegador pode, em casos raros, fazer uma limpeza por conta própria. Por isso, salve seu projeto de vez em quando como arquivo de projeto (.urahn).",
               },
               {
                 kind: "text",
-                text: "For research over many years, the desktop app is the better choice. There the project is a folder on your disk.",
+                text: "Para pesquisas ao longo de muitos anos, o app para desktop é a melhor escolha. Nele, o projeto é uma pasta no seu disco.",
               },
             ],
-            short: "Yes, even when you close the tab or restart the device.",
-            title: "Does my family tree stay saved in the browser?",
+            short: "Sim, mesmo quando você fecha a aba ou reinicia o aparelho.",
+            title: "Minha árvore genealógica fica salva no navegador?",
           },
           {
             parts: [
               {
                 kind: "text",
-                text: "Urahn fetches only two things from the network: the pictures of the map, which you can switch off in the settings, and, when you click for it, the coordinates of a place. For that the place name, with the places it lies in, goes to OpenStreetMap's search service, and nothing else. The links under “Search elsewhere” open a page at genealogy.net, GEDBAS, FamilySearch, the GOV, Matricula or OpenStreetMap in your browser when you click them.",
+                text: "O Urahn busca só duas coisas na rede: as imagens do mapa, que você pode desligar nas configurações, e, quando você pede com um clique, as coordenadas de um lugar. Para isso, o nome do lugar, com os lugares em que ele fica, vai para o serviço de busca do OpenStreetMap, e nada mais. Os links em “Procurar em outros sites” abrem uma página do genealogy.net, GEDBAS, FamilySearch, GOV, Matricula ou OpenStreetMap no seu navegador quando você clica neles.",
               },
               {
                 browser:
-                  "Your browser loads the web app once from the server, like any website. After that it runs offline.",
+                  "Seu navegador carrega o app web uma vez do servidor, como qualquer site. Depois disso ele funciona off-line.",
                 desktop:
-                  "It is installed on your computer and works entirely without the internet.",
+                  "Ele fica instalado no seu computador e funciona totalmente sem internet.",
                 kind: "pair",
               },
               {
                 kind: "text",
-                text: "If something goes wrong in Urahn, it sends an anonymous error report so that I can fix the fault. It names the place in the program, the version of Urahn, your browser and operating system, and nothing from your family tree. You can switch this off in the settings, too.",
+                text: "Se algo der errado no Urahn, ele envia um relatório de erro anônimo para que eu possa corrigir a falha. O relatório informa o ponto no programa, a versão do Urahn, seu navegador e sistema operacional, e nada da sua árvore genealógica. Você também pode desligar isso nas configurações.",
               },
             ],
-            short: "No. Your family tree never leaves your device.",
-            title: "Does Urahn send my data to the internet?",
+            short: "Não. Sua árvore genealógica nunca sai do seu aparelho.",
+            title: "O Urahn envia meus dados para a internet?",
           },
           {
             parts: [
               {
                 kind: "text",
-                text: "Urahn sends no details about persons to an AI model or to any other service.",
+                text: "O Urahn não envia dados de pessoas a nenhum modelo de IA nem a nenhum outro serviço.",
               },
             ],
-            short: "No.",
-            title: "Does an AI read my data?",
+            short: "Não.",
+            title: "Uma IA lê meus dados?",
           },
         ],
-        title: "Your data",
+        title: "Seus dados",
       },
       {
         icon: "exchange",
@@ -702,40 +701,39 @@ export const pt: SiteText = {
             parts: [
               {
                 kind: "text",
-                text: "Export your tree from your current program as a GEDCOM file and open it in Urahn with “Bring your family tree”.",
+                text: "Exporte sua árvore do programa atual como arquivo GEDCOM e abra-a no Urahn com “Trazer sua árvore”.",
               },
             ],
-            short:
-              "Yes. Urahn reads GEDCOM 5.5.1 and 7.0, and GEDZIP with pictures.",
-            title: "Can I bring my family tree from another program?",
+            short: "Sim. O Urahn lê GEDCOM 5.5.1 e 7.0, e GEDZIP com imagens.",
+            title: "Posso trazer minha árvore genealógica de outro programa?",
           },
           {
             parts: [
               {
                 kind: "text",
-                text: "Urahn writes GEDCOM 5.5.1 and 7.0 as well as GEDZIP with all pictures. There is also the project file (.urahn), which holds a project completely.",
+                text: "O Urahn grava GEDCOM 5.5.1 e 7.0 e também GEDZIP com todas as imagens. Há ainda o arquivo de projeto (.urahn), que guarda um projeto por completo.",
               },
             ],
-            short: "At any time.",
-            title: "And can I get out again?",
+            short: "A qualquer momento.",
+            title: "E posso sair de novo?",
           },
           {
             parts: [
               {
                 kind: "text",
-                text: "That is how a tree moves from the browser to the desktop app, from a Mac to a Windows PC or to a phone.",
+                text: "É assim que uma árvore passa do navegador para o app para desktop, de um Mac para um PC com Windows ou para um celular.",
               },
               {
                 kind: "note",
-                text: "There is no automatic sync between devices.",
+                text: "Não há sincronização automática entre aparelhos.",
               },
             ],
             short:
-              "With a project file (.urahn) that you open on the other device.",
-            title: "How do I get my project onto another device?",
+              "Com um arquivo de projeto (.urahn), que você abre no outro aparelho.",
+            title: "Como levo meu projeto para outro aparelho?",
           },
         ],
-        title: "Import and export",
+        title: "Importação e exportação",
       },
       {
         icon: "basics",
@@ -745,98 +743,100 @@ export const pt: SiteText = {
             parts: [
               {
                 kind: "text",
-                text: "The format is maintained by FamilySearch. Versions 5.5.1 and 7.0 are the common ones; Urahn reads and writes both.",
+                text: "O formato é mantido pelo FamilySearch. As versões 5.5.1 e 7.0 são as mais comuns; o Urahn lê e grava as duas.",
               },
               {
                 kind: "link",
                 page: "openGedcom",
-                text: "Guide to opening a GEDCOM file",
+                text: "Guia para abrir um arquivo GEDCOM",
               },
             ],
             short:
-              "A text file ending in .ged that stores a family tree in a way nearly every family history program can read.",
-            title: "What is a GEDCOM file?",
+              "Um arquivo de texto terminado em .ged que guarda uma árvore genealógica de um jeito que quase todo programa de genealogia consegue ler.",
+            title: "O que é um arquivo GEDCOM?",
           },
           {
             parts: [
               {
                 kind: "text",
-                text: "A GEDZIP (.gdz) packs the GEDCOM file and the pictures into one archive. Urahn reads and writes GEDZIP, but not every program does.",
+                text: "Um GEDZIP (.gdz) junta o arquivo GEDCOM e as imagens em um único pacote. O Urahn lê e grava GEDZIP, mas nem todo programa faz isso.",
               },
             ],
             short:
-              "No. It only holds references to the pictures, not the pictures themselves.",
-            title: "Does a GEDCOM file include the pictures?",
+              "Não. Ele só tem referências às imagens, não as imagens em si.",
+            title: "Um arquivo GEDCOM inclui as imagens?",
           },
           {
             parts: [
               {
                 kind: "text",
-                text: "With Ancestry, photos and documents are not in the file. MyHeritage includes references to the photos.",
+                text: "No Ancestry, fotos e documentos não vão no arquivo. O MyHeritage inclui referências às fotos.",
               },
               {
                 kind: "link",
                 page: "ancestry",
-                text: "Guide to exporting from Ancestry",
+                text: "Guia para exportar do Ancestry",
               },
               {
                 kind: "link",
                 page: "myHeritage",
-                text: "Guide to exporting from MyHeritage",
+                text: "Guia para exportar do MyHeritage",
               },
             ],
             short:
-              "As a GEDCOM file, which you export in the settings of your tree.",
-            title: "How do I get my family tree out of Ancestry or MyHeritage?",
+              "Como arquivo GEDCOM, que você exporta nas configurações da sua árvore.",
+            title:
+              "Como tiro minha árvore genealógica do Ancestry ou do MyHeritage?",
           },
           {
             parts: [
               {
                 kind: "link",
                 page: "compareLocal",
-                text: "Six programs compared",
+                text: "Seis programas comparados",
               },
             ],
             short:
-              "Any program that you install and that keeps your tree on your computer, for example Urahn, Ahnenblatt, Gramps, MacFamilyTree and RootsMagic.",
-            title: "Which family tree software works without the cloud?",
+              "Qualquer programa que você instala e que guarda sua árvore no seu computador, por exemplo Urahn, Ahnenblatt, Gramps, MacFamilyTree e RootsMagic.",
+            title: "Qual programa de árvore genealógica funciona sem nuvem?",
           },
           {
             parts: [
               {
                 kind: "text",
-                text: "Websites like Ancestry and MyHeritage require an account, and usually a subscription to search their archives. To record, organise and pass on your own research you need neither.",
+                text: "Sites como Ancestry e MyHeritage exigem uma conta e, em geral, uma assinatura para pesquisar nos seus acervos. Para registrar, organizar e passar adiante a sua própria pesquisa, você não precisa de nenhuma das duas.",
               },
               {
                 kind: "link",
                 page: "compareOnline",
-                text: "Online family tree sites compared",
+                text: "Sites de árvore genealógica on-line comparados",
               },
             ],
             short:
-              "No. A program on your own device keeps a family tree without an account and without running costs.",
-            title: "Do I need an account or a subscription for a family tree?",
+              "Não. Um programa no seu próprio aparelho guarda uma árvore genealógica sem conta e sem custo mensal.",
+            title:
+              "Preciso de conta ou assinatura para ter uma árvore genealógica?",
           },
           {
             parts: [
               {
                 kind: "text",
-                text: "Urahn is built to the Genealogical Proof Standard, the yardstick the Board for Certification of Genealogists sets for careful research. Among other things it asks that every fact names its source, and that conflicting evidence is kept until someone resolves it with reasons.",
+                text: "O Urahn segue o Genealogical Proof Standard, o padrão que o Board for Certification of Genealogists define para uma pesquisa cuidadosa. Entre outras coisas, ele pede que cada fato cite sua fonte e que provas contraditórias sejam mantidas até que alguém as resolva com argumentos.",
               },
               {
                 kind: "text",
-                text: "In Urahn you add the entry in the parish register or the certificate right at the fact you have from it. The filter “No citations” in the list of people shows what is still missing. When you export a GEDCOM file, the citations go with it.",
+                text: "No Urahn você adiciona o assento do registro paroquial ou a certidão bem no fato que tirou dali. O filtro “Sem citações” na lista de pessoas mostra o que ainda falta. Quando você exporta um arquivo GEDCOM, as citações vão junto.",
               },
               {
                 kind: "note",
-                text: "If you only want to enter names and dates, you need none of this. Urahn doesn't ask and doesn't warn.",
+                text: "Se você só quer inserir nomes e datas, não precisa de nada disso. O Urahn não pergunta e não avisa.",
               },
             ],
-            short: "Yes, if you want it to. None of it is required.",
-            title: "Does Urahn help me cite my sources properly?",
+            short: "Sim, se você quiser. Nada disso é obrigatório.",
+            title: "O Urahn me ajuda a citar minhas fontes direito?",
           },
         ],
-        title: "GEDCOM and other programs",
+        title: "GEDCOM e outros programas",
       },
       {
         icon: "apps",
@@ -846,34 +846,33 @@ export const pt: SiteText = {
             parts: [
               {
                 kind: "text",
-                text: "There is nothing to install. Urahn also comes as a desktop app for macOS (Apple silicon and Intel) and for Windows 10 and 11. The interface comes in German, English, Spanish, French and Portuguese.",
+                text: "Não há nada para instalar. O Urahn também existe como app para desktop para macOS (Apple silicon e Intel) e para Windows 10 e 11. A interface está em alemão, inglês, espanhol, francês e português.",
               },
             ],
             short:
-              "On any device with a current browser: computer, tablet and phone.",
-            title: "Which devices does Urahn run on?",
+              "Em qualquer aparelho com um navegador atual: computador, tablet e celular.",
+            title: "Em quais aparelhos o Urahn roda?",
           },
           {
             parts: [
               {
                 browser:
-                  "The project lives in the browser's storage. That is the quickest way to get to know Urahn, and it works on a phone as well.",
+                  "O projeto fica no armazenamento do navegador. É o jeito mais rápido de conhecer o Urahn, e funciona também no celular.",
                 desktop:
-                  "The project is a folder on your disk. The app feels like a program of your system and copes with large collections of pictures and videos. For lasting work it is the better choice.",
+                  "O projeto é uma pasta no seu disco. O app se comporta como um programa do seu sistema e lida bem com grandes coleções de fotos e vídeos. Para um trabalho duradouro, é a melhor escolha.",
                 kind: "pair",
               },
               {
                 kind: "note",
-                text: "You can switch at any time. Save your project as a project file (.urahn) and open it in the other app.",
+                text: "Você pode trocar a qualquer momento. Salve seu projeto como arquivo de projeto (.urahn) e abra-o no outro app.",
               },
             ],
             short:
-              "Both do the same. They differ in where your project is stored.",
-            title:
-              "What is the difference between the web app and the desktop app?",
+              "Os dois fazem o mesmo. A diferença é onde seu projeto fica guardado.",
+            title: "Qual é a diferença entre o app web e o app para desktop?",
           },
         ],
-        title: "Web app and desktop app",
+        title: "App web e app para desktop",
       },
       {
         icon: "beta",
@@ -883,824 +882,836 @@ export const pt: SiteText = {
             parts: [
               {
                 kind: "important",
-                text: "Back up your project regularly during the beta.",
+                text: "Faça backup do seu projeto com regularidade durante o beta.",
               },
               {
                 kind: "text",
-                text: "Urahn tells you when there is a new version and installs it at your click. Your projects stay where they are. Only version 0.1.0 still has to be replaced by hand with the new one.",
+                text: "O Urahn avisa quando há uma versão nova e a instala com um clique seu. Seus projetos ficam onde estão. Só a versão 0.1.0 ainda precisa ser substituída à mão pela nova.",
               },
             ],
             short:
-              "You can work with Urahn, but things are still changing, and there may be bugs.",
-            title: "What does “beta” mean?",
+              "Você já pode trabalhar com o Urahn, mas as coisas ainda estão mudando, e pode haver erros.",
+            title: "O que significa “beta”?",
           },
           {
             parts: [
               {
                 kind: "text",
-                text: "Both systems therefore ask on the first start. The steps are on the home page below each download.",
+                text: "Por isso os dois sistemas perguntam na primeira inicialização. Os passos estão na página inicial, embaixo de cada download.",
               },
             ],
             short:
-              "The beta versions are not yet signed with Apple and Microsoft.",
-            title: "Why do macOS and Windows warn during installation?",
+              "As versões beta ainda não são assinadas junto à Apple e à Microsoft.",
+            title: "Por que o macOS e o Windows dão um aviso na instalação?",
           },
           {
             parts: [
               {
                 kind: "text",
-                text: "What applies after that has not been decided yet.",
+                text: "O que vale depois disso ainda não foi decidido.",
               },
             ],
-            short: "The beta is free.",
-            title: "What does Urahn cost?",
+            short: "O beta é grátis.",
+            title: "Quanto custa o Urahn?",
           },
         ],
-        title: "Beta and price",
+        title: "Beta e preço",
       },
     ],
     intro:
-      "The essentials about Urahn, answered briefly. If your question is missing, write to me.",
+      "O essencial sobre o Urahn, em respostas curtas. Se a sua pergunta não estiver aqui, me escreva.",
     labels: {
-      browser: "In the browser",
-      desktop: "Desktop app",
-      important: "Important:",
-      note: "Good to know:",
-      topics: "Topics",
+      browser: "No navegador",
+      desktop: "App para desktop",
+      important: "Importante:",
+      note: "Bom saber:",
+      topics: "Temas",
     },
-    title: "Questions and answers",
+    title: "Perguntas e respostas",
   },
   guides: {
     description:
-      "Guides to family history: family tree software and online sites compared, how to open a GEDCOM file, and how to export a tree from Ancestry or MyHeritage.",
+      "Guias de genealogia: programas e sites de árvore genealógica comparados, como abrir um arquivo GEDCOM e como exportar uma árvore do Ancestry ou do MyHeritage.",
     elsewhere: {
       faq: {
-        link: "questions and answers",
-        text: "Where Urahn stores your family tree and how you get it out again is in the",
+        link: "perguntas e respostas",
+        text: "Onde o Urahn guarda sua árvore genealógica e como você a tira de lá de novo está nas",
       },
       glossary: {
-        link: "glossary",
-        text: "Words like proband, pedigree collapse and godparent are explained in the",
+        link: "glossário",
+        text: "Palavras como probando, implexo e padrinho estão explicadas no",
       },
     },
     intro:
-      "Comparisons and step-by-step guides for anyone starting a family tree or taking one to another program. The steps use the words you see on the screen.",
+      "Comparativos e guias passo a passo para quem está começando uma árvore genealógica ou levando uma para outro programa. Os passos usam as palavras que você vê na tela.",
     items: {
       ahnenblattMac: {
         description:
-          "Ahnenblatt only runs on Windows. How to take your family tree to a Mac as a GEDCOM file, with sources and pictures, in five steps.",
+          "O Ahnenblatt roda só no Windows. Como levar sua árvore genealógica para um Mac como arquivo GEDCOM, com fontes e imagens, em cinco passos.",
         hero: {
-          alt: "Sabine Wolf’s pedigree in Urahn, from her back to her great-great-grandparents. Each box has a number: Sabine 1, her father Dieter Wolf 2, her mother Renate Brandt 3, Renate’s parents 6 and 7.",
+          alt: "A ascendência de Sabine Wolf no Urahn, dela até os trisavós. Cada caixa tem um número: Sabine 1, o pai Dieter Wolf 2, a mãe Renate Brandt 3, os pais de Renate 6 e 7.",
           caption:
-            "The pedigree in Urahn, here with the sample family. After the import you’ll see your own tree the same way.",
+            "A ascendência no Urahn, aqui com a família de exemplo. Depois da importação, você vê sua própria árvore do mesmo jeito.",
           shot: "pedigree",
         },
-        lead: "No. According to its manual, Ahnenblatt only runs on Windows. You save your tree in Ahnenblatt as a GEDCOM file and open it on the Mac in another program, for example in Urahn.",
+        lead: "Não. Segundo o manual, não existe Ahnenblatt para Mac, porque o programa roda só no Windows. Você salva sua árvore no Ahnenblatt como arquivo GEDCOM e a abre no Mac em outro programa, por exemplo no Urahn.",
         sections: [
           {
             paragraphs: [
-              "The manual says Ahnenblatt saves all data in a GEDCOM file. It rewrites dates in GEDCOM’s notation as it does so, which can turn “ca. 1900” into “um 1900” (about 1900).",
-              "Things only Ahnenblatt knows about, such as the start person in the navigator, aren’t in the file.",
+              "O manual diz que o Ahnenblatt salva todos os dados em um arquivo GEDCOM. Ao fazer isso, ele reescreve as datas na notação do GEDCOM, o que pode transformar “ca. 1900” em “um 1900” (por volta de 1900).",
+              "O que só o Ahnenblatt conhece, como a pessoa inicial no navegador de pessoas, não vai para o arquivo.",
             ],
-            title: "What the GEDCOM file holds",
+            title: "O que o arquivo GEDCOM traz",
           },
           {
             paragraphs: [
-              "Urahn reads GEDCOM 5.5.1 and 7.0 in the UTF-8, ANSI and ANSEL character sets. It also knows the additions German programs write under the GEDCOM-L addendum, such as call names, godparents and places with a GOV id.",
-              "Anything Urahn doesn’t know, it keeps unchanged and writes back to the file on the next export.",
+              "O Urahn lê GEDCOM 5.5.1 e 7.0 nos conjuntos de caracteres UTF-8, ANSI e ANSEL. Ele também conhece os acréscimos que programas alemães gravam segundo o adendo GEDCOM-L, como nomes de chamada, padrinhos e lugares com um código GOV.",
+              "O que o Urahn não conhece ele guarda sem alterar e grava de volta no arquivo na próxima exportação.",
             ],
-            title: "What Urahn reads from the file",
+            title: "O que o Urahn lê do arquivo",
           },
           {
             paragraphs: [
-              "“Speichern unter …” (Save as) creates a new file. Your Ahnenblatt file (.ahn) stays unchanged, and you can go on using Ahnenblatt on the Windows computer.",
-              "Urahn runs on Windows too, so you can try it next to Ahnenblatt before you move.",
+              "“Speichern unter …” (Salvar como) cria um arquivo novo. Seu arquivo do Ahnenblatt (.ahn) fica como estava, e você pode continuar usando o Ahnenblatt no computador com Windows.",
+              "O Urahn também roda no Windows, então você pode experimentá-lo ao lado do Ahnenblatt antes de mudar.",
             ],
-            title: "Can I keep using Ahnenblatt?",
+            title: "Posso continuar usando o Ahnenblatt?",
           },
           {
             paragraphs: [
-              "The labels are the German ones from the Ahnenblatt 4 manual. If something has a different name for you, look under “Datei” (File) for saving in another format.",
-              "Urahn has no connection with Ahnenblatt.",
+              "Os nomes são os alemães do manual do Ahnenblatt 4. Se algo tiver outro nome para você, procure em “Datei” (Arquivo) a opção de salvar em outro formato.",
+              "O Urahn não tem nenhuma ligação com o Ahnenblatt.",
             ],
-            title: "Good to know",
+            title: "Bom saber",
           },
         ],
         steps: [
           {
             path: ["Datei", "Speichern unter …", "GEDCOM-Datei (*.ged)"],
-            text: "Open your family file in Ahnenblatt and click “Datei” (File), then “Speichern unter …” (Save as). Choose “GEDCOM-Datei (*.ged)” as the file type and save.",
-            title: "Save as a GEDCOM file",
+            text: "Abra seu arquivo de família no Ahnenblatt e clique em “Datei” (Arquivo) e depois em “Speichern unter …” (Salvar como). Escolha “GEDCOM-Datei (*.ged)” como tipo de arquivo e salve.",
+            title: "Salvar como arquivo GEDCOM",
           },
           {
-            text: "Ahnenblatt can create a new media folder as it saves and copy all pictures and files into it. If you’ve added pictures to people, accept that. The GEDCOM file itself only refers to the pictures.",
-            title: "Take the pictures along",
+            text: "Ao salvar, o Ahnenblatt pode criar uma pasta de mídias nova e copiar para ela todas as imagens e arquivos. Se você adicionou imagens às pessoas, aceite. O arquivo GEDCOM em si só faz referência às imagens.",
+            title: "Levar as imagens junto",
           },
           {
-            text: "Copy the .ged file and the media folder to the Mac, for example on a USB stick.",
-            title: "Copy to the Mac",
+            text: "Copie o arquivo .ged e a pasta de mídias para o Mac, por exemplo em um pendrive.",
+            title: "Copiar para o Mac",
           },
           {
-            text: "Open app.urahn.app in the browser or start the desktop app for the Mac. Click “Bring your family tree” on the welcome screen and choose the .ged file. The report that follows lists what Urahn read.",
-            title: "Open in Urahn",
+            text: "Abra app.urahn.app no navegador ou inicie o app para desktop no Mac. Clique em “Trazer sua árvore” na tela de boas-vindas e escolha o arquivo .ged. O relatório que aparece em seguida lista o que o Urahn leu.",
+            title: "Abrir no Urahn",
           },
           {
-            text: "Pictures whose file is still missing are marked “File missing” under Media in Urahn. Drag the files from the media folder there. Urahn recognises them by their file name.",
-            title: "Match the pictures",
+            text: "Imagens cujo arquivo ainda falta aparecem marcadas com “Arquivo ausente” em Mídias no Urahn. Arraste os arquivos da pasta de mídias para lá. O Urahn os reconhece pelo nome do arquivo.",
+            title: "Associar as imagens",
           },
         ],
-        stepsTitle: "In five steps",
-        title: "Is there a Mac version of Ahnenblatt?",
+        stepsTitle: "Em cinco passos",
+        title: "Existe Ahnenblatt para Mac?",
       },
       ancestry: {
         description:
-          "How to export your family tree from Ancestry as a GEDCOM file: five steps through Tree Settings, with the click path. What the file leaves out.",
+          "Como exportar sua árvore genealógica do Ancestry como arquivo GEDCOM: cinco passos pelas Tree Settings, com o caminho de cliques. O que fica fora do arquivo.",
         hero: {
-          alt: "The sources in Urahn, sorted by archive: three parish registers from Lindenthal, a birth register from Dresden, a family Bible and Hamburg passenger lists.",
+          alt: "As fontes no Urahn, ordenadas por acervo: três registros paroquiais de Lindenthal, um registro de nascimentos de Dresden, uma Bíblia da família e listas de passageiros de Hamburgo.",
           caption:
-            "The source citations from the file get a list of their own in Urahn, sorted by archive. These are the sources of the sample family.",
+            "As citações de fontes do arquivo ganham uma lista própria no Urahn, ordenada por acervo. Estas são as fontes da família de exemplo.",
           shot: "sources",
         },
-        lead: "Ancestry lets you download your family tree as a GEDCOM file. The export is in Tree Settings; photos and documents aren't in the file.",
+        lead: "O Ancestry permite baixar sua árvore genealógica como arquivo GEDCOM. Para exportar a árvore do Ancestry, vá às Tree Settings; fotos e documentos não vão no arquivo.",
         sections: [
           {
             paragraphs: [
-              "The GEDCOM file holds people, families, events, places and source citations. According to Ancestry, photos, documents and other media aren't included.",
-              "Download the pictures that matter to you one by one from each person's page.",
+              "O arquivo GEDCOM traz pessoas, famílias, eventos, lugares e citações de fontes. Segundo o Ancestry, fotos, documentos e outras mídias não estão incluídos.",
+              "Baixe as imagens que importam para você uma por uma, na página de cada pessoa.",
             ],
-            title: "What's in the file and what's missing",
+            title: "O que está no arquivo e o que falta",
           },
           {
             paragraphs: [
-              "Only the owner of a tree can export it. Someone who sees it as a guest, contributor or editor won't find the export.",
-              "You don't need a paid membership for it, so you can still download the file after cancelling, as long as your account exists.",
+              "Só o dono de uma árvore pode exportá-la. Quem a vê como convidado, colaborador ou editor não encontra a exportação.",
+              "Você não precisa de uma assinatura paga para isso, então pode baixar o arquivo mesmo depois de cancelar, enquanto sua conta existir.",
             ],
-            title: "Who can export",
+            title: "Quem pode exportar",
           },
           {
             paragraphs: [
-              "The labels are those of December 2026. If something has a different name for you, look for the export in your tree's settings.",
-              "Urahn has no connection with Ancestry.",
+              "Os nomes são os de dezembro de 2026, na versão em inglês do site. Se algo tiver outro nome para você, procure a exportação nas configurações da sua árvore.",
+              "O Urahn não tem nenhuma ligação com o Ancestry.",
             ],
-            title: "Good to know",
+            title: "Bom saber",
           },
         ],
         steps: [
           {
-            path: ["Trees", "Your tree"],
-            text: "Sign in to Ancestry, click the “Trees” tab and select the tree you want to export.",
-            title: "Open the tree",
+            path: ["Trees", "Sua árvore"],
+            text: "Entre no Ancestry, clique na aba “Trees” e selecione a árvore que você quer exportar.",
+            title: "Abrir a árvore",
           },
           {
             path: ["More", "Tree Settings"],
-            text: "In the toolbar on the left, click “More” (the three dots) and select “Tree Settings”.",
-            title: "Go to Tree Settings",
+            text: "Na barra de ferramentas à esquerda, clique em “More” (os três pontos) e selecione “Tree Settings”.",
+            title: "Ir às Tree Settings",
           },
           {
             path: ["Export tree", "Export"],
-            text: "Under “Manage your tree”, click “Export tree” and then “Export”.",
-            title: "Start the export",
+            text: "Em “Manage your tree”, clique em “Export tree” e depois em “Export”.",
+            title: "Iniciar a exportação",
           },
           {
-            text: "Ancestry puts the file together. For a large tree this takes a few minutes. If nothing has happened after ten, reload the page and click again.",
-            title: "Wait for the file",
+            text: "O Ancestry monta o arquivo. Para uma árvore grande, isso leva alguns minutos. Se nada tiver acontecido depois de dez, recarregue a página e clique de novo.",
+            title: "Esperar pelo arquivo",
           },
           {
             path: ["Download Your GEDCOM File"],
-            text: "Click “Download Your GEDCOM File”. The file comes as a ZIP archive; unpack it and you have a file ending in .ged.",
-            title: "Download the file",
+            text: "Clique em “Download Your GEDCOM File”. O arquivo vem como pacote ZIP; descompacte-o e você terá um arquivo terminado em .ged.",
+            title: "Baixar o arquivo",
           },
         ],
-        stepsTitle: "In five steps",
-        title: "How do I export my family tree from Ancestry?",
+        stepsTitle: "Em cinco passos",
+        title: "Como exporto minha árvore genealógica do Ancestry?",
       },
       macFamilyTreeWindows: {
         description:
-          "MacFamilyTree only runs on Apple devices. How to take your family tree to a Windows computer as a GEDCOM file, with sources and pictures, in five steps.",
+          "O MacFamilyTree roda só em aparelhos Apple. Como levar sua árvore genealógica para um computador com Windows como arquivo GEDCOM, com fontes e imagens, em cinco passos.",
         hero: {
-          alt: "Fan chart with five generations of ancestors around one person.",
+          alt: "Leque com cinco gerações de antepassados em volta de uma pessoa.",
           caption:
-            "The fan chart in Urahn, here with the sample family. Fan chart, tree and pedigree work on the Mac, on Windows and in the browser.",
+            "O leque no Urahn, aqui com a família de exemplo. Leque, árvore e ascendência funcionam no Mac, no Windows e no navegador.",
           shot: "fan",
         },
-        lead: "No. MacFamilyTree only exists for the Mac, with MobileFamilyTree for iPhone and iPad. To move to Windows, you export your tree as a GEDCOM file and open it there in another program, for example in Urahn.",
+        lead: "Não. O MacFamilyTree para Windows não existe; há só a versão para Mac, com o MobileFamilyTree para iPhone e iPad. Para mudar para o Windows, você exporta sua árvore como arquivo GEDCOM e a abre lá em outro programa, por exemplo no Urahn.",
         sections: [
           {
             paragraphs: [
-              "The GEDCOM file holds people, families, events, places, sources and notes. It holds no pictures, only references to them. If you take the pictures along, MacFamilyTree puts them in a folder of their own during the export.",
-              "GEDCOM has no place for saved charts and books. They stay in MacFamilyTree.",
+              "O arquivo GEDCOM traz pessoas, famílias, eventos, lugares, fontes e notas. Ele não traz imagens, só referências a elas. Se você levar as imagens junto, o MacFamilyTree as coloca em uma pasta própria durante a exportação.",
+              "O GEDCOM não tem lugar para gráficos e livros salvos. Eles ficam no MacFamilyTree.",
             ],
-            title: "What comes along",
+            title: "O que vai junto",
           },
           {
             paragraphs: [
-              "Urahn reads GEDCOM 5.5.1 and 7.0 in the UTF-8, ANSI and ANSEL character sets. Anything Urahn doesn’t know, it keeps unchanged and writes back to the file on the next export.",
-              "On Windows, Urahn runs as a desktop app for Windows 10 and 11 or in the browser.",
+              "O Urahn lê GEDCOM 5.5.1 e 7.0 nos conjuntos de caracteres UTF-8, ANSI e ANSEL. O que o Urahn não conhece ele guarda sem alterar e grava de volta no arquivo na próxima exportação.",
+              "No Windows, o Urahn roda como app para desktop para Windows 10 e 11 ou no navegador.",
             ],
-            title: "What Urahn reads from the file",
+            title: "O que o Urahn lê do arquivo",
           },
           {
             paragraphs: [
-              "Urahn runs on the Mac, on Windows and in the browser. You take a project from one computer to another as a project file (.urahn), for example from your parents’ Mac to your own Windows laptop.",
+              "O Urahn roda no Mac, no Windows e no navegador. Você leva um projeto de um computador para outro como arquivo de projeto (.urahn), por exemplo do Mac dos seus pais para o seu notebook com Windows.",
             ],
-            title: "Mac and Windows in one family",
+            title: "Mac e Windows na mesma família",
           },
           {
             paragraphs: [
-              "The steps describe MacFamilyTree 11. If something has a different name for you, look for the export in the “File” menu.",
-              "Urahn has no connection with Synium Software, the maker of MacFamilyTree.",
+              "Os passos descrevem o MacFamilyTree 11 em inglês. Se algo tiver outro nome para você, procure a exportação no menu “File” (Arquivo).",
+              "O Urahn não tem nenhuma ligação com a Synium Software, fabricante do MacFamilyTree.",
             ],
-            title: "Good to know",
+            title: "Bom saber",
           },
         ],
         steps: [
           {
-            text: "Open your tree in MacFamilyTree and choose “File”, “Export” and “GEDCOM”.",
-            title: "Open the export",
+            text: "Abra sua árvore no MacFamilyTree e escolha “File”, “Export” e “GEDCOM”.",
+            title: "Abrir a exportação",
           },
           {
-            text: "In the export window, choose all persons and UTF-8 as the format. Under media, you choose which kinds of files come along. For a move, take all of them.",
-            title: "Choose the settings",
+            text: "Na janela de exportação, escolha todas as pessoas e UTF-8 como formato. Em mídias, você escolhe quais tipos de arquivo vão junto. Para uma mudança, leve todos.",
+            title: "Escolher as opções",
           },
           {
-            text: "Click “Start GEDCOM Export”, choose a folder and save the file. Copy the .ged file and the pictures to the Windows computer, for example on a USB stick.",
-            title: "Save and copy",
+            text: "Clique em “Start GEDCOM Export”, escolha uma pasta e salve o arquivo. Copie o arquivo .ged e as imagens para o computador com Windows, por exemplo em um pendrive.",
+            title: "Salvar e copiar",
           },
           {
-            text: "Open app.urahn.app in the browser or start the desktop app for Windows. Click “Bring your family tree” on the welcome screen and choose the .ged file. The report that follows lists what Urahn read.",
-            title: "Open in Urahn",
+            text: "Abra app.urahn.app no navegador ou inicie o app para desktop no Windows. Clique em “Trazer sua árvore” na tela de boas-vindas e escolha o arquivo .ged. O relatório que aparece em seguida lista o que o Urahn leu.",
+            title: "Abrir no Urahn",
           },
           {
-            text: "Pictures whose file is still missing are marked “File missing” under Media in Urahn. Drag the files from the export folder there. Urahn recognises them by their file name.",
-            title: "Match the pictures",
+            text: "Imagens cujo arquivo ainda falta aparecem marcadas com “Arquivo ausente” em Mídias no Urahn. Arraste os arquivos da pasta de exportação para lá. O Urahn os reconhece pelo nome do arquivo.",
+            title: "Associar as imagens",
           },
         ],
-        stepsTitle: "In five steps",
-        title: "Is MacFamilyTree available for Windows?",
+        stepsTitle: "Em cinco passos",
+        title: "Existe MacFamilyTree para Windows?",
       },
       myHeritage: {
         description:
-          "How to export your family tree from MyHeritage as a GEDCOM file: four steps through “Manage Trees”, with the click path. What happens to the photos.",
+          "Como exportar sua árvore genealógica do MyHeritage como arquivo GEDCOM: quatro passos por “Manage Trees”, com o caminho de cliques. O que acontece com as fotos.",
         hero: {
-          alt: "The media in Urahn: drawings of a church and of towns, and painted portraits from the 18th century.",
+          alt: "As mídias no Urahn: desenhos de uma igreja e de cidades e retratos pintados do século XVIII.",
           caption:
-            "Photos you saved from your family site can be added back in Urahn and linked to the people in them. These are the media of the sample family.",
+            "Fotos que você salvou do seu site de família podem ser adicionadas de novo no Urahn e ligadas às pessoas que aparecem nelas. Estas são as mídias da família de exemplo.",
           shot: "media",
         },
-        lead: "MyHeritage lets you export your family tree as a GEDCOM file. You start the export under “Manage Trees”, and the link to the file comes by email.",
+        lead: "O MyHeritage permite exportar sua árvore genealógica como arquivo GEDCOM. Você inicia a exportação em “Manage Trees”, e o link para o arquivo chega por e-mail.",
         sections: [
           {
             paragraphs: [
-              "A GEDCOM file is a text file and holds no photos. If you like, the file from MyHeritage refers to the photos on your family site.",
-              "Save the pictures themselves separately while you still have access to your family site.",
+              "Um arquivo GEDCOM é um arquivo de texto e não traz fotos. Se você quiser, o arquivo do MyHeritage faz referência às fotos no seu site de família.",
+              "Salve as imagens em si separadamente enquanto você ainda tem acesso ao seu site de família.",
             ],
-            title: "What happens to the photos",
+            title: "O que acontece com as fotos",
           },
           {
             paragraphs: [
-              "Download the file before you delete your account. When the account goes, the tree goes with it.",
+              "Baixe o arquivo antes de excluir sua conta. Quando a conta some, a árvore some junto.",
             ],
-            title: "Before you delete your account",
+            title: "Antes de excluir sua conta",
           },
           {
             paragraphs: [
-              "If you work with MyHeritage's program Family Tree Builder, export from the program's own menu, not from the website.",
+              "Se você trabalha com o programa Family Tree Builder, do MyHeritage, exporte pelo menu do próprio programa, e não pelo site.",
             ],
             title: "Family Tree Builder",
           },
           {
             paragraphs: [
-              "The labels are those of December 2026. If something has a different name for you, look for the export where your trees are managed.",
-              "Urahn has no connection with MyHeritage.",
+              "Os nomes são os de dezembro de 2026, na versão em inglês do site. Se algo tiver outro nome para você, procure a exportação onde suas árvores são gerenciadas.",
+              "O Urahn não tem nenhuma ligação com o MyHeritage.",
             ],
-            title: "Good to know",
+            title: "Bom saber",
           },
         ],
         steps: [
           {
-            text: "Log in to your family site at MyHeritage.",
-            title: "Log in",
+            text: "Entre no seu site de família no MyHeritage.",
+            title: "Entrar",
           },
           {
             path: ["Family tree", "Manage Trees"],
-            text: "Move the mouse over “Family tree” and click “Manage Trees”.",
+            text: "Passe o mouse sobre “Family tree” e clique em “Manage Trees”.",
             title: "Manage Trees",
           },
           {
             path: ["Export to GEDCOM", "Begin the export"],
-            text: "Click “Export to GEDCOM” next to the name of the tree. On the next page, choose whether the file should refer to your photos, and click “Begin the export”.",
-            title: "Start the export",
+            text: "Clique em “Export to GEDCOM” ao lado do nome da árvore. Na página seguinte, escolha se o arquivo deve fazer referência às suas fotos e clique em “Begin the export”.",
+            title: "Iniciar a exportação",
           },
           {
-            text: "MyHeritage sends you an email with a link to download the file ending in .ged.",
-            title: "Download the file",
+            text: "O MyHeritage envia um e-mail com um link para baixar o arquivo terminado em .ged.",
+            title: "Baixar o arquivo",
           },
         ],
-        stepsTitle: "In four steps",
-        title: "How do I export my family tree from MyHeritage?",
+        stepsTitle: "Em quatro passos",
+        title: "Como exporto minha árvore genealógica do MyHeritage?",
       },
       openGedcom: {
         description:
-          "How to open a GEDCOM file (.ged): with a family history program, for example Urahn, right in the browser, with no account and no upload.",
+          "Como abrir um arquivo GEDCOM (.ged): com um programa de genealogia, por exemplo o Urahn, direto no navegador, sem conta e sem enviar nada.",
         hero: {
-          alt: "Urahn's welcome. One of three ways to start is “Bring your family tree”, for a GEDCOM file from Ancestry, MyHeritage or another program.",
+          alt: "As boas-vindas do Urahn. Uma das três formas de começar é “Trazer sua árvore”, para um arquivo GEDCOM do Ancestry, do MyHeritage ou de outro programa.",
           caption:
-            "The welcome in the web app. The import starts with “Bring your family tree”.",
+            "As boas-vindas no app web. A importação começa com “Trazer sua árvore”.",
           shot: "import",
         },
-        lead: "You open a GEDCOM file (.ged) with a family history program. In Urahn that works right in the browser, with nothing to install and no account, and the file doesn't leave your device.",
+        lead: "Você abre um arquivo GEDCOM (.ged) com um programa de genealogia. No Urahn, isso funciona direto no navegador, sem instalar nada e sem conta, e o arquivo não sai do seu aparelho.",
         sections: [
           {
             paragraphs: [
-              "A GEDCOM file is a text file that stores a family tree in a way nearly every family history program can read. Its name ends in .ged.",
-              "Versions 5.5.1 and 7.0 are the common ones. Urahn reads both.",
+              "Um arquivo GEDCOM é um arquivo de texto que guarda uma árvore genealógica de um jeito que quase todo programa de genealogia consegue ler. O nome dele termina em .ged.",
+              "As versões 5.5.1 e 7.0 são as mais comuns. O Urahn lê as duas.",
             ],
-            title: "What is a GEDCOM file?",
+            title: "O que é um arquivo GEDCOM?",
           },
           {
             paragraphs: [
-              "A GEDCOM file holds no pictures, only references to them. A GEDZIP (.gdz) packs the GEDCOM file and the pictures into one archive; Urahn opens it the same way.",
+              "Um arquivo GEDCOM não traz imagens, só referências a elas. Um GEDZIP (.gdz) junta o arquivo GEDCOM e as imagens em um único pacote; o Urahn o abre do mesmo jeito.",
             ],
-            title: "And the pictures?",
+            title: "E as imagens?",
           },
           {
             paragraphs: [
-              "Yes, because it's a text file. You'll see lines with codes such as INDI for a person or BIRT for a birth, but no family tree.",
-              "To read and edit it, you need a family history program.",
+              "Sim, porque é um arquivo de texto. Você vai ver linhas com códigos como INDI para uma pessoa ou BIRT para um nascimento, mas nenhuma árvore genealógica.",
+              "Para ler e editar o arquivo, você precisa de um programa de genealogia.",
             ],
-            title: "Can I open the file in a text editor?",
+            title: "Posso abrir o arquivo em um editor de texto?",
           },
           {
             paragraphs: [
-              "Urahn reads the file on your device and uploads it nowhere. That's true of the web app and of the desktop app.",
+              "O Urahn lê o arquivo no seu aparelho e não o envia para lugar nenhum. Isso vale para o app web e para o app para desktop.",
             ],
-            title: "Does the file stay private?",
+            title: "O arquivo continua privado?",
           },
         ],
         steps: [
           {
-            text: "Open app.urahn.app in your browser or start the desktop app. You don't need an account.",
-            title: "Open Urahn",
+            text: "Abra app.urahn.app no navegador ou inicie o app para desktop. Você não precisa de conta.",
+            title: "Abrir o Urahn",
           },
           {
-            text: "When Urahn welcomes you, click “Bring your family tree” and pick the file. In a new, empty project the overview has the same under “Already have a tree in another program?”. Click “Choose a file…” there or drop the file on it. Once you have projects, the project menu leads to it through “All projects…” and “Open a file…”.",
-            title: "Choose the file",
+            text: "Quando o Urahn der as boas-vindas, clique em “Trazer sua árvore” e escolha o arquivo. Em um projeto novo e vazio, a visão geral tem o mesmo em “Já tem uma árvore em outro programa?”. Clique ali em “Escolher arquivo…” ou solte o arquivo em cima. Quando você já tem projetos, o menu de projetos leva até lá por “Todos os projetos…” e “Abrir um arquivo…”.",
+            title: "Escolher o arquivo",
           },
           {
             figure: {
-              alt: "The “Import complete” report: 34 people, 14 families, 107 events, 11 places, 6 sources, 11 citations, 2 archives, 3 notes, 0 media.",
+              alt: "O relatório “Importação concluída”: 34 pessoas, 14 famílias, 107 eventos, 11 lugares, 6 fontes, 11 citações, 2 acervos, 3 notas, 0 mídias.",
               caption:
-                "The report after importing a GEDCOM file of the Lindner sample family.",
+                "O relatório depois de importar um arquivo GEDCOM da família de exemplo Lindner.",
               shot: "import-report",
             },
-            text: "Urahn reads the file and lists what it found: people, families, events, places, sources. Details only another program knows about are kept unchanged.",
-            title: "Read the report",
+            text: "O Urahn lê o arquivo e lista o que encontrou: pessoas, famílias, eventos, lugares, fontes. Dados que só outro programa conhece são mantidos sem alteração.",
+            title: "Ler o relatório",
           },
           {
-            text: "Close the report. You'll then see your family tree as a tree, a fan chart or a pedigree. Urahn doesn't change the file itself.",
-            title: "Look at the tree",
+            text: "Feche o relatório. Você verá então sua árvore genealógica como árvore, leque ou ascendência. O Urahn não altera o próprio arquivo.",
+            title: "Ver a árvore",
           },
         ],
-        stepsTitle: "In four steps",
-        title: "How do I open a GEDCOM file?",
+        stepsTitle: "Em quatro passos",
+        title: "Como abro um arquivo GEDCOM?",
       },
       startResearch: {
         description:
-          "How to research German ancestors: what to write down first, which certificates a German Standesamt issues, and where church books before 1874 are.",
+          "Como pesquisar antepassados alemães: o que anotar primeiro, quais certidões um Standesamt alemão emite e onde estão os registros paroquiais de antes de 1874.",
         hero: {
-          alt: "A baptism entry from 1758 in the Lindenthal parish register, as a source in Urahn with page and entry number.",
+          alt: "Um assento de batismo de 1758 no registro paroquial de Lindenthal, como fonte no Urahn, com página e número do assento.",
           caption:
-            "Every source has a page of its own in Urahn. This is a baptism entry from the sample family.",
+            "Cada fonte tem uma página própria no Urahn. Este é um assento de batismo da família de exemplo.",
           shot: "source",
         },
-        lead: "Researching German ancestors starts with what you know. Write down your parents and grandparents, collect the family’s documents, then ask German register offices, archives and church book portals.",
+        lead: "Pesquisar antepassados alemães começa pelo que você já sabe. Anote seus pais e avós, junte os documentos da família e depois consulte os cartórios de registro civil, arquivos e portais de registros paroquiais da Alemanha.",
         sections: [
           {
             paragraphs: [
-              "Civil records take you back to the 1870s, church books often to the 17th century. Many church books only begin after the Thirty Years’ War (1618 to 1648), because older ones were lost.",
-              "Church book entries are mostly written in the old German Kurrent script, Catholic ones often in Latin.",
+              "O registro civil leva você de volta até a década de 1870, os registros paroquiais muitas vezes até o século XVII. Muitos registros paroquiais só começam depois da Guerra dos Trinta Anos (1618 a 1648), porque os mais antigos se perderam.",
+              "Os assentos dos registros paroquiais estão quase sempre na antiga escrita alemã Kurrent, os católicos muitas vezes em latim.",
             ],
-            title: "How far back can I get?",
+            title: "Até quando consigo voltar?",
           },
           {
             paragraphs: [
-              "No. Sites such as Ancestry and MyHeritage have large collections and DNA tests, but they cost money, and your tree then lives on their servers. To begin with, the family’s papers, the register offices, the archives and the church book portals are enough.",
+              "Não. Sites como Ancestry e MyHeritage têm grandes acervos e testes de DNA, mas custam dinheiro, e sua árvore passa a ficar nos servidores deles. Para começar, bastam os papéis da família, os cartórios de registro civil, os arquivos e os portais de registros paroquiais.",
             ],
-            title: "Do I need an account with a genealogy site?",
+            title: "Preciso de conta em um site de genealogia?",
           },
         ],
         steps: [
           {
-            text: "Write down your name, date and place of birth, then the same for your parents and grandparents. Note where each fact comes from. A memory is a clue; only a record is evidence.",
-            title: "Start with yourself",
+            text: "Anote seu nome, data e local de nascimento, depois o mesmo dos seus pais e avós. Registre de onde vem cada dado. Uma lembrança é uma pista; só um documento é prova.",
+            title: "Comece por você",
           },
           {
-            text: "Older relatives know names, places and occupations that no record holds. Ask about birthplaces, moves, your grandparents’ brothers and sisters, and photos. Write down the answers with the date you asked.",
-            title: "Ask the family",
+            text: "Parentes mais velhos sabem nomes, lugares e profissões que nenhum documento traz. Pergunte por locais de nascimento, mudanças, os irmãos e irmãs dos seus avós e fotos. Anote as respostas com a data em que perguntou.",
+            title: "Pergunte à família",
           },
           {
-            text: "Many German families kept a Familienstammbuch, a family book with certificates or copies from the register office. From the Nazi period there is often an Ahnenpass listing ancestors with dates and places. Its entries were copied, so check them against the records. Letters, funeral cards and photos with names on the back help too.",
-            title: "Look for papers at home",
+            text: "Muitas famílias alemãs guardavam um Familienstammbuch, um livro de família com certidões ou cópias do cartório de registro civil. Da época nazista, muitas vezes há um Ahnenpass com os antepassados, datas e lugares. Os assentos dele foram copiados, por isso confira-os nos registros. Cartas, santinhos de falecimento e fotos com nomes no verso também ajudam.",
+            title: "Procure papéis em casa",
           },
           {
-            text: "Register offices (Standesämter) have recorded births, marriages and deaths in Prussia since 1 October 1874 and in the whole German Empire since 1 January 1876. You ask the office of the district where the event took place. The person concerned, their spouse, ancestors and descendants may apply; anyone else must show a legal interest (§ 62 PStG).",
-            title: "Order certificates from the Standesamt",
+            text: "Os cartórios de registro civil (Standesämter) registram nascimentos, casamentos e óbitos na Prússia desde 1.º de outubro de 1874 e em todo o Império Alemão desde 1.º de janeiro de 1876. Você faz o pedido ao cartório do distrito onde o evento aconteceu. Podem pedir a própria pessoa, o cônjuge, os antepassados e os descendentes; qualquer outra pessoa precisa demonstrar um interesse legítimo (§ 62 PStG).",
+            title: "Peça certidões ao Standesamt",
           },
           {
-            text: "A register office keeps its registers only for a set time: births 110 years, marriages 80 years and deaths 30 years (§ 5 PStG). After that it offers them to the public archive in charge, usually the town or district archive (§ 7 PStG). So for a birth in 1910, look in the archive first.",
-            title: "Find older registers in the archives",
+            text: "Um cartório de registro civil guarda seus livros só por um prazo fixo: nascimentos 110 anos, casamentos 80 anos e óbitos 30 anos (§ 5 PStG). Depois disso, ele os oferece ao arquivo público responsável, em geral o arquivo municipal ou distrital (§ 7 PStG). Para um nascimento de 1910, procure primeiro no arquivo.",
+            title: "Encontre os livros antigos nos arquivos",
           },
           {
             figure: {
-              alt: "The citations of a source in Urahn: page and entry number, date, the transcribed entry and the events it proves.",
+              alt: "As citações de uma fonte no Urahn: página e número do assento, data, o assento transcrito e os eventos que ele comprova.",
               caption:
-                "A transcribed entry becomes a citation in Urahn, together with the events it proves.",
+                "Um assento transcrito vira uma citação no Urahn, junto com os eventos que ele comprova.",
               shot: "citations",
             },
-            text: "Before register offices, parish priests entered baptisms, marriages and burials in church books. Catholic church books of many dioceses in Germany and Austria are free to view on Matricula. Protestant ones are mostly on Archion, which needs a pass. 30 days cost €19.90 (December 2026).",
-            title: "Read church books before 1874",
+            text: "Antes dos cartórios de registro civil, os párocos anotavam batismos, casamentos e sepultamentos nos registros paroquiais (Kirchenbücher). Os registros católicos de muitas dioceses da Alemanha e da Áustria podem ser vistos de graça no Matricula. Os protestantes estão em sua maioria no Archion, que exige um passe. 30 dias custam € 19,90 (dezembro de 2026).",
+            title: "Leia os registros paroquiais de antes de 1874",
           },
           {
             figure: {
-              alt: "List of people with life dates, parents and partners, with filters such as “No citations” and “No parents” above it.",
+              alt: "Lista de pessoas com datas de vida, pais e parceiros, com filtros como “Sem citações” e “Sem pais” em cima.",
               caption:
-                "The filters of the list of people show who still lacks parents or citations.",
+                "Os filtros da lista de pessoas mostram quem ainda não tem pais ou citações.",
               shot: "persons",
             },
-            text: "Enter every person with their dates in family history software, and attach to each fact the source it comes from. In Urahn the list of people shows who still lacks parents or citations.",
-            title: "Keep everything in one place",
+            text: "Insira cada pessoa com suas datas em um programa de genealogia e anexe a cada fato a fonte de onde ele vem. No Urahn, a lista de pessoas mostra quem ainda não tem pais ou citações.",
+            title: "Mantenha tudo em um só lugar",
           },
         ],
-        stepsTitle: "The first steps",
-        title: "How to start researching your German ancestors",
+        stepsTitle: "Os primeiros passos",
+        title: "Como começar a pesquisar seus antepassados alemães",
       },
     },
     next: {
       figure: {
-        alt: "Urahn's welcome. One of three ways to start is “Bring your family tree”, for a GEDCOM file from Ancestry, MyHeritage or another program.",
-        caption: "In Urahn, “Bring your family tree” reads the file.",
+        alt: "As boas-vindas do Urahn. Uma das três formas de começar é “Trazer sua árvore”, para um arquivo GEDCOM do Ancestry, do MyHeritage ou de outro programa.",
+        caption: "No Urahn, “Trazer sua árvore” lê o arquivo.",
         shot: "import",
       },
-      link: "How do I open a GEDCOM file?",
-      text: "With the file you can open your family tree in any family history program, for example in Urahn, right in the browser.",
-      title: "And then?",
+      link: "Como abro um arquivo GEDCOM?",
+      text: "Com o arquivo, você pode abrir sua árvore genealógica em qualquer programa de genealogia, por exemplo no Urahn, direto no navegador.",
+      title: "E depois?",
     },
-    path: "Click path",
-    shortWay: "All the clicks at a glance",
-    title: "Guides",
+    path: "Caminho de cliques",
+    shortWay: "Todos os cliques de uma vez",
+    title: "Guias",
   },
   hero: {
-    browser: "Or try it in the browser right away.",
-    lead: "Urahn is an app for your family tree: people, families, sources and pictures in one place. Everything is stored on your own device, with no account and no cloud.",
-    note: "Urahn is in beta and runs on macOS and Windows.",
+    browser: "Ou experimente agora mesmo no navegador.",
+    lead: "O Urahn é um app para a sua árvore genealógica: pessoas, famílias, fontes e imagens em um só lugar. Tudo fica guardado no seu próprio aparelho, sem conta e sem nuvem.",
+    note: "O Urahn está em beta e roda no macOS e no Windows.",
     shotAlt:
-      "Urahn showing the family tree of the sample family: four generations as a tree, next to it the selected person with parents and pictures.",
-    title: "Family history that stays with you.",
+      "O Urahn mostrando a árvore genealógica da família de exemplo: quatro gerações como árvore, ao lado a pessoa selecionada com pais e imagens.",
+    title: "A história da família que fica com você.",
   },
   imprint: {
-    description: "Legal notice for Urahn: provider, address and contact.",
-    contact: "Contact",
+    description: "Aviso legal do Urahn: responsável, endereço e contato.",
+    contact: "Contato",
     credits: {
       paragraphs: [
-        "The screenshots show an invented sample family. The historical portraits in them are works in the public domain or released under CC0, from the Rijksmuseum Amsterdam, the Metropolitan Museum of Art and the State Library of New South Wales. They do not show the invented persons they are assigned to. All other pictures of the sample family are illustrations.",
-        "The typefaces Inter and Bricolage Grotesque are licensed under the SIL Open Font License 1.1. The Kurrent in the glossary is set in Wiegel Kurrent by Peter Wiegel (peter-wiegel.de), free also for commercial use.",
+        "As capturas de tela mostram uma família de exemplo inventada. Os retratos históricos nelas são obras em domínio público ou liberadas sob CC0, do Rijksmuseum Amsterdam, do Metropolitan Museum of Art e da State Library of New South Wales. Eles não mostram as pessoas inventadas a que estão atribuídos. Todas as outras imagens da família de exemplo são ilustrações.",
+        "As fontes tipográficas Inter e Bricolage Grotesque estão licenciadas sob a SIL Open Font License 1.1. A Kurrent do glossário é composta em Wiegel Kurrent, de Peter Wiegel (peter-wiegel.de), gratuita também para uso comercial.",
       ],
-      title: "Picture credits",
+      title: "Créditos das imagens",
     },
     liability: {
       paragraphs: [
-        "The content of these pages was written with care. I cannot guarantee that it is correct, complete and up to date.",
-        "This website links to pages of other providers. Their operators alone are responsible for the content there. When the links were set, no violations of law were apparent.",
+        "O conteúdo destas páginas foi escrito com cuidado. Não posso garantir que esteja correto, completo e atualizado.",
+        "Este site tem links para páginas de outros provedores. Só os responsáveis por elas respondem pelo conteúdo de lá. Quando os links foram colocados, nenhuma violação da lei era aparente.",
       ],
-      title: "Liability for content and links",
+      title: "Responsabilidade por conteúdo e links",
     },
-    provider: "Information according to § 5 DDG (German Digital Services Act)",
+    provider: "Informações conforme o § 5 DDG (lei alemã de serviços digitais)",
     responsible:
-      "Responsible for the content according to § 18 (2) MStV (German Interstate Media Treaty)",
-    title: "Legal notice",
+      "Responsável pelo conteúdo conforme o § 18 (2) MStV (tratado interestadual alemão sobre mídia)",
+    title: "Aviso legal",
     vatId:
-      "VAT identification number according to § 27 a of the German VAT Act",
+      "Número de identificação para o IVA conforme o § 27 a da lei alemã do IVA",
   },
   meta: {
     description:
-      "Urahn is family tree software for macOS, Windows and the browser. People, sources and pictures stay on your device, with no account and no cloud. Reads GEDCOM from Ancestry, MyHeritage and other programs.",
+      "O Urahn é um programa de árvore genealógica para macOS, Windows e navegador. Pessoas, fontes e imagens ficam no seu aparelho, sem conta e sem nuvem. Lê GEDCOM do Ancestry, do MyHeritage e de outros programas.",
     imageAlt:
-      "Urahn showing the family tree of a family across four generations.",
-    locale: "en_GB",
-    title: "Genealogy software without the cloud",
+      "O Urahn mostrando a árvore genealógica de uma família ao longo de quatro gerações.",
+    locale: "pt_BR",
+    title: "Programa de genealogia sem nuvem",
   },
   notFound: {
-    home: "To the home page",
-    text: "There is nothing at this address. Perhaps the page has moved.",
-    title: "Page not found",
+    home: "Para a página inicial",
+    text: "Não há nada neste endereço. Talvez a página tenha mudado de lugar.",
+    title: "Página não encontrada",
   },
-  footer: { legal: "Legal", product: "Urahn", read: "Learn" },
+  footer: { legal: "Legal", product: "Urahn", read: "Saiba mais" },
   more: {
     faq: {
-      link: "All questions",
-      text: "Where your family tree is stored, how it gets into Urahn and what the beta means.",
-      title: "Questions and answers",
+      link: "Todas as perguntas",
+      text: "Onde sua árvore genealógica fica guardada, como ela entra no Urahn e o que significa o beta.",
+      title: "Perguntas e respostas",
     },
     glossary: {
-      link: "Open the glossary",
-      text: "{count} genealogy terms from A to Z, each explained in two or three sentences.",
-      title: "Glossary",
+      link: "Abrir o glossário",
+      text: "{count} termos de genealogia de A a Z, cada um explicado em duas ou três frases.",
+      title: "Glossário",
     },
     guides: {
-      link: "All guides",
-      text: "How-tos and comparisons for starting your research and for moving over from another program.",
-      title: "Guides",
+      link: "Todos os guias",
+      text: "Tutoriais e comparativos para começar sua pesquisa e para mudar de outro programa.",
+      title: "Guias",
     },
     news: {
-      link: "All versions",
-      text: "What the latest versions added, newest first.",
-      title: "What's new in Urahn",
+      link: "Todas as versões",
+      text: "O que as últimas versões trouxeram, da mais nova para a mais antiga.",
+      title: "Novidades no Urahn",
     },
-    title: "Further reading",
+    title: "Para ler mais",
   },
   nav: {
-    crumbs: "Breadcrumb",
+    crumbs: "Trilha de navegação",
     download: "Download",
-    faq: "FAQ",
-    features: "Features",
-    glossary: "Glossary",
-    guides: "Guides",
-    home: "Urahn, to the home page",
-    homeCrumb: "Home",
-    main: "Main navigation",
+    faq: "Perguntas",
+    features: "Recursos",
+    glossary: "Glossário",
+    guides: "Guias",
+    home: "Urahn, para a página inicial",
+    homeCrumb: "Início",
+    main: "Navegação principal",
     menu: "Menu",
-    menuClose: "Close menu",
-    news: "What's new",
-    openApp: "Open in the browser",
-    language: "Language",
-    skip: "Skip to content",
+    menuClose: "Fechar menu",
+    news: "Novidades",
+    openApp: "Abrir no navegador",
+    language: "Idioma",
+    skip: "Pular para o conteúdo",
   },
   news: {
     all: {
-      one: "The change in version {version}",
-      other: "All {count} changes in version {version}",
+      one: "A mudança da versão {version}",
+      other: "Todas as {count} mudanças da versão {version}",
     },
     description:
-      "What has changed in Urahn: new features and fixes in the web app and the desktop app, newest version first.",
+      "O que mudou no Urahn: recursos novos e correções no app web e no app para desktop, da versão mais nova para a mais antiga.",
     detailDescription:
-      "{headline}: Urahn version {version} of {date}, with every new feature and fix.",
+      "{headline}: versão {version} do Urahn, de {date}, com cada recurso novo e cada correção.",
     detailTitle: "Urahn {version}: {headline}",
     detailUpcomingDescription:
-      "{headline}: what Urahn version {version} brings and the web app already has, with every change.",
+      "{headline}: o que a versão {version} do Urahn traz e o app web já tem, com cada mudança.",
     feed: {
-      link: "Subscribe to the RSS feed",
-      title: "What's new in Urahn",
+      link: "Assinar o feed RSS",
+      title: "Novidades no Urahn",
     },
     neighbours: {
-      label: "More versions",
-      newer: "Newer version",
-      older: "Older version",
+      label: "Mais versões",
+      newer: "Versão mais nova",
+      older: "Versão mais antiga",
     },
-    others: "More",
-    showAll: "The {count} changes since version {version}",
-    since: "Since version {version}",
-    upcoming: "Coming with version {version}",
+    others: "Mais",
+    showAll: "As {count} mudanças desde a versão {version}",
+    since: "Desde a versão {version}",
+    upcoming: "Vem com a versão {version}",
     download: {
-      link: "Go to the download",
-      text: "You can download the newest desktop app for macOS and Windows from the home page.",
+      link: "Ir para o download",
+      text: "Você pode baixar o app para desktop mais recente para macOS e Windows na página inicial.",
     },
     intro:
-      "The web app gets every change as soon as it's ready. The desktop app gets it with the next version and asks at start-up whether to update.",
+      "O app web recebe cada mudança assim que ela fica pronta. O app para desktop a recebe com a próxima versão e pergunta ao iniciar se deve atualizar.",
     kinds: {
-      feat: "New",
-      fix: "Fixed",
-      perf: "Faster",
-      revert: "Taken back",
+      feat: "Novo",
+      fix: "Corrigido",
+      perf: "Mais rápido",
+      revert: "Desfeito",
     },
-    lead: "What has changed in Urahn, newest version first.",
-    more: "Also new",
-    title: "What's new in Urahn",
+    lead: "O que mudou no Urahn, da versão mais nova para a mais antiga.",
+    more: "Também novo",
+    title: "Novidades no Urahn",
     unreleased: {
-      text: "This came after version {version}. You can use it in the web app now; the desktop app gets it with the next version.",
-      title: "Already in the web app",
+      text: "Isto veio depois da versão {version}. Você já pode usar no app web; o app para desktop recebe com a próxima versão.",
+      title: "Já no app web",
     },
-    version: "Version {version}",
+    version: "Versão {version}",
   },
   ownership: {
     items: [
       {
-        text: "You download Urahn and start. Nobody asks for your email address.",
-        title: "No account",
+        text: "Você baixa o Urahn e começa. Ninguém pede seu endereço de e-mail.",
+        title: "Sem conta",
       },
       {
-        text: "A project is a folder on your disk: a SQLite database and your pictures as they are. You can back it up, copy it and pass it on like any other file.",
-        title: "Files that belong to you",
+        text: "Um projeto é uma pasta no seu disco: um banco de dados SQLite e suas imagens como elas são. Você pode fazer backup, copiar e passar adiante como qualquer outro arquivo.",
+        title: "Arquivos que pertencem a você",
       },
       {
-        text: "Urahn works without the internet. It goes online only for the map, when you look up the coordinates of a place, when you click a link under “Search elsewhere”, and for an anonymous error report if something goes wrong. Map and error reports can be switched off.",
-        title: "Works offline",
+        text: "O Urahn funciona sem internet. Ele só se conecta para o mapa, quando você busca as coordenadas de um lugar, quando você clica em um link de “Procurar em outros sites” e para um relatório de erro anônimo se algo der errado. Mapa e relatórios de erro podem ser desligados.",
+        title: "Funciona off-line",
       },
       {
-        text: "Details about people are not sent to any AI model or to any other service.",
-        title: "No AI, no profiling",
+        text: "Dados de pessoas não são enviados a nenhum modelo de IA nem a nenhum outro serviço.",
+        title: "Sem IA, sem criação de perfis",
       },
     ],
-    lead: "A family tree holds your family’s data, including that of the living. So it stays on your device.",
-    title: "Your data stays with you",
+    lead: "Uma árvore genealógica traz os dados da sua família, inclusive os dos vivos. Por isso ela fica no seu aparelho.",
+    title: "Seus dados ficam com você",
   },
   press: {
     contact: {
-      subject: "Press enquiry about Urahn",
-      text: "For questions, a conversation or a demonstration, reach me by email. I usually answer within two working days.",
-      title: "Contact",
+      subject: "Pedido de imprensa sobre o Urahn",
+      text: "Para perguntas, uma conversa ou uma demonstração, fale comigo por e-mail. Costumo responder em até dois dias úteis.",
+      title: "Contato",
     },
     description:
-      "Urahn for press, blogs and societies: summary, facts, screenshots and contact.",
+      "O Urahn para imprensa, blogs e associações: resumo, fatos, capturas de tela e contato.",
     facts: {
       items: [
-        { text: "Program for family history research", title: "What" },
+        { text: "Programa de pesquisa genealógica", title: "O quê" },
         {
-          text: "macOS, Windows and in the browser, also on a phone",
-          title: "Where it runs",
+          text: "macOS, Windows e no navegador, também no celular",
+          title: "Onde roda",
         },
         {
-          text: "German, English, Spanish, French, Portuguese",
-          title: "Languages",
+          text: "Alemão, inglês, espanhol, francês, português",
+          title: "Idiomas",
         },
         {
-          text: "GEDCOM 5.5.1 and 7.0, GEDZIP, its own project file (.urahn)",
-          title: "Formats",
+          text: "GEDCOM 5.5.1 e 7.0, GEDZIP, arquivo de projeto próprio (.urahn)",
+          title: "Formatos",
         },
         {
-          text: "On your own device. No account, no cloud, no transfer of personal data.",
-          title: "Where the data lives",
+          text: "No seu próprio aparelho. Sem conta, sem nuvem, sem envio de dados pessoais.",
+          title: "Onde ficam os dados",
         },
-        { text: "Public beta since December 2026, free", title: "Status" },
-        { text: "Manuel Dugué, Dresden, Germany", title: "Developer" },
+        {
+          text: "Beta público desde dezembro de 2026, grátis",
+          title: "Situação",
+        },
+        { text: "Manuel Dugué, Dresden, Alemanha", title: "Desenvolvedor" },
       ],
-      title: "Facts",
+      title: "Fatos",
     },
     images: {
       items: [
-        { file: "/shots/tree-en-light.webp", label: "Family tree, light" },
-        { file: "/shots/tree-en-dark.webp", label: "Family tree, dark" },
-        { file: "/shots/fan-en-light.webp", label: "Fan chart, light" },
-        { file: "/shots/fan-en-dark.webp", label: "Fan chart, dark" },
+        {
+          file: "/shots/tree-en-light.webp",
+          label: "Árvore genealógica, claro",
+        },
+        {
+          file: "/shots/tree-en-dark.webp",
+          label: "Árvore genealógica, escuro",
+        },
+        { file: "/shots/fan-en-light.webp", label: "Leque, claro" },
+        { file: "/shots/fan-en-dark.webp", label: "Leque, escuro" },
         {
           file: "/shots/person-en-light.webp",
-          label: "A person's profile, light",
+          label: "Perfil de uma pessoa, claro",
         },
         {
           file: "/shots/person-en-dark.webp",
-          label: "A person's profile, dark",
+          label: "Perfil de uma pessoa, escuro",
         },
         {
           file: "/shots/persons-en-light.webp",
-          label: "List of persons, light",
+          label: "Lista de pessoas, claro",
         },
-        { file: "/shots/persons-en-dark.webp", label: "List of persons, dark" },
-        { file: "/og-en.png", label: "Picture for shared links" },
-        { file: "/favicon.svg", label: "Mark (SVG)" },
+        {
+          file: "/shots/persons-en-dark.webp",
+          label: "Lista de pessoas, escuro",
+        },
+        { file: "/og-en.png", label: "Imagem para links compartilhados" },
+        { file: "/favicon.svg", label: "Marca (SVG)" },
       ],
-      text: "The pictures show an invented sample family and may be used for reports about Urahn.",
-      title: "Pictures",
+      text: "As imagens mostram uma família de exemplo inventada e podem ser usadas em reportagens sobre o Urahn. As capturas de tela mostram a interface em inglês.",
+      title: "Imagens",
     },
     intro:
-      "Everything you need to write about Urahn. You can try Urahn in the browser without signing up, with a sample family spanning eleven generations.",
+      "Tudo o que você precisa para escrever sobre o Urahn. Você pode experimentar o Urahn no navegador sem cadastro, com uma família de exemplo de onze gerações.",
     summary: {
       paragraphs: [
-        "Urahn is a program for family history research that keeps the family tree on your own device: no account and no cloud.",
-        "Persons, families, places, sources and pictures live in one project, stored as a folder on disk or in the browser's storage. Urahn shows the tree as a graph, a fan chart and a pedigree, takes dates the way the sources give them, checks for contradictions and names how two persons are related. Through GEDCOM 5.5.1 and 7.0 a tree moves in from other programs and out again at any time.",
+        "O Urahn é um programa de pesquisa genealógica que guarda a árvore genealógica no seu próprio aparelho: sem conta e sem nuvem.",
+        "Pessoas, famílias, lugares, fontes e imagens ficam em um único projeto, guardado como pasta no disco ou no armazenamento do navegador. O Urahn mostra a árvore como gráfico, leque e ascendência, aceita as datas do jeito que as fontes as trazem, verifica contradições e diz qual é o parentesco entre duas pessoas. Com GEDCOM 5.5.1 e 7.0, uma árvore vem de outros programas e sai de novo a qualquer momento.",
       ],
-      title: "Urahn in brief",
+      title: "O Urahn em poucas palavras",
     },
-    title: "Press",
+    title: "Imprensa",
   },
   privacy: {
     description:
-      "Privacy at Urahn: no cookies, no accounts, no advertising. Your family tree never leaves your device.",
-    controller: "Controller",
+      "Privacidade no Urahn: sem cookies, sem contas, sem publicidade. Sua árvore genealógica nunca sai do seu aparelho.",
+    controller: "Controlador",
     intro:
-      "Your family tree does not leave your device. Website and app set no cookies and have no accounts. Only anonymous page views are counted. If something goes wrong in the app, it sends an error report that holds nothing from your family tree.",
+      "Sua árvore genealógica não sai do seu aparelho. Site e app não usam cookies e não têm contas. Só visualizações de página anônimas são contadas. Se algo der errado no app, ele envia um relatório de erro que não traz nada da sua árvore genealógica.",
     sections: [
       {
         paragraphs: [
-          "This website is hosted by Vercel Inc., 440 N Barranca Avenue #4133, Covina, CA 91723, USA. When you open a page, Vercel processes the connection data needed for it: your IP address, date and time, the address requested and what your browser says about itself.",
-          "This is necessary to deliver the page and to protect it against attacks (Art. 6 (1) (f) GDPR). Vercel acts as a processor. For the transfer to the USA, Vercel is certified under the EU-U.S. Data Privacy Framework.",
-          "Fonts and pictures are served by this website itself. The only third-party content is the YouTube videos on the home page and in some guides, and each loads only once you click it (see “Videos”).",
+          "Este site é hospedado pela Vercel Inc., 440 N Barranca Avenue #4133, Covina, CA 91723, EUA. Quando você abre uma página, a Vercel processa os dados de conexão necessários para isso: seu endereço IP, data e hora, o endereço solicitado e o que seu navegador informa sobre si mesmo.",
+          "Isso é necessário para entregar a página e protegê-la contra ataques (art. 6 (1) (f) do RGPD). A Vercel atua como operadora. Para a transferência aos EUA, a Vercel é certificada pelo EU-U.S. Data Privacy Framework.",
+          "Fontes tipográficas e imagens são servidas pelo próprio site. O único conteúdo de terceiros são os vídeos do YouTube na página inicial e em alguns guias, e cada um só carrega quando você clica nele (veja “Vídeos”).",
         ],
-        title: "Visiting the website",
+        title: "Visita ao site",
       },
       {
         paragraphs: [
-          "To see how many people visit this website and the web app, I use Vercel Web Analytics. The service sets no cookies and stores nothing on your device. It records the page requested, the page you came from, the country, and the kind of device, browser and operating system.",
-          "To count visits, Vercel computes a short code from IP address and browser identification and discards it after 24 hours. The IP address itself is not stored, and the service does not recognise you across several days or websites. The basis is my legitimate interest in knowing the reach of the site without following its visitors (Art. 6 (1) (f) GDPR).",
-          "In the web app only the fact that it was opened is counted, not what you look at in it. The desktop app counts nothing.",
+          "Para saber quantas pessoas visitam este site e o app web, uso o Vercel Web Analytics. O serviço não usa cookies e não guarda nada no seu aparelho. Ele registra a página solicitada, a página de onde você veio, o país e o tipo de aparelho, navegador e sistema operacional.",
+          "Para contar as visitas, a Vercel calcula um código curto a partir do endereço IP e da identificação do navegador e o descarta depois de 24 horas. O endereço IP em si não é guardado, e o serviço não reconhece você ao longo de vários dias nem em vários sites. A base é meu interesse legítimo em conhecer o alcance do site sem seguir seus visitantes (art. 6 (1) (f) do RGPD).",
+          "No app web, só se conta o fato de ele ter sido aberto, não o que você vê nele. O app para desktop não conta nada.",
         ],
-        title: "Counting visits",
+        title: "Contagem de visitas",
       },
       {
         paragraphs: [
-          "The installers are hosted by GitHub (GitHub Inc., 88 Colin P Kelly Jr Street, San Francisco, CA 94107, USA). When you click a download, your browser fetches the file there and GitHub learns your IP address. GitHub’s privacy statement applies.",
+          "Os instaladores ficam hospedados no GitHub (GitHub Inc., 88 Colin P Kelly Jr Street, San Francisco, CA 94107, EUA). Quando você clica em um download, seu navegador busca o arquivo lá e o GitHub fica sabendo do seu endereço IP. Vale a declaração de privacidade do GitHub.",
         ],
         title: "Downloads",
       },
       {
         paragraphs: [
-          "The home page and some guides show videos hosted by YouTube (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Ireland). Until you start one, the page only shows a preview picture it serves itself and makes no connection to YouTube.",
-          "Only when you click “Play video” does your browser load the player from youtube-nocookie.com, YouTube’s privacy-enhanced mode. Google then learns your IP address and details of your browser. YouTube may also store data on your device, and Google may transfer the data to the USA. By clicking you consent to this (Art. 6(1)(a) GDPR, § 25(1) TDDDG). Google’s privacy policy applies.",
-          "The app shows the same videos at the first start and in a new project, there too only as a preview picture until you click one. In the desktop app the player loads through the page urahn.app/play, which loads nothing else and counts nothing. Nothing from your family tree goes to YouTube.",
+          "A página inicial e alguns guias mostram vídeos hospedados no YouTube (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irlanda). Até você iniciar um deles, a página mostra só uma imagem de prévia servida por ela mesma e não faz nenhuma conexão com o YouTube.",
+          "Só quando você clica em “Reproduzir vídeo” seu navegador carrega o player de youtube-nocookie.com, o modo de privacidade aprimorada do YouTube. O Google fica então sabendo do seu endereço IP e de dados do seu navegador. O YouTube também pode guardar dados no seu aparelho, e o Google pode transferir os dados para os EUA. Ao clicar, você consente com isso (art. 6(1)(a) do RGPD, § 25(1) TDDDG). Vale a política de privacidade do Google.",
+          "O app mostra os mesmos vídeos na primeira inicialização e em um projeto novo, lá também só como imagem de prévia até você clicar em um. No app para desktop, o player carrega pela página urahn.app/play, que não carrega mais nada e não conta nada. Nada da sua árvore genealógica vai para o YouTube.",
         ],
-        title: "Videos",
+        title: "Vídeos",
       },
       {
         paragraphs: [
-          "The desktop app stores your projects on your device only. It transmits nothing about the people in your family tree, neither to me nor to anyone else.",
-          "The web app at app.urahn.app is delivered by Vercel like this website. Your projects are kept in your browser’s storage on your device and are not uploaded.",
-          "When Urahn shows a map, it loads the map tiles from OpenFreeMap (tiles.openfreemap.org). The service learns your IP address and the section of the map shown, but nothing about your family tree. You can switch maps off in Urahn’s settings.",
-          "When you click “Look up coordinates” on a place, Urahn sends the name of the place to Nominatim, the search service of OpenStreetMap (nominatim.openstreetmap.org). The service learns your IP address and the name you searched for. This happens only on your click, never by itself.",
-          "On a person's profile and on the page of a place, “Search elsewhere” has links to other websites: the search of genealogy.net, GEDBAS, FamilySearch, the GOV and Matricula. Such a link carries the surname, given name, year of birth or place of birth, so that the search there is already filled in. It opens in your browser only when you click it, and the website learns what is in the address, as if you had typed it yourself. Point at the small globe next to a link to see what it carries. People marked as private get no such links.",
-          "After it starts, the desktop app asks GitHub (github.com) whether there is a new version, and downloads it from there if you agree. GitHub learns your IP address, but nothing about your family tree.",
+          "O app para desktop guarda seus projetos só no seu aparelho. Ele não transmite nada sobre as pessoas da sua árvore genealógica, nem para mim nem para ninguém.",
+          "O app web em app.urahn.app é entregue pela Vercel, como este site. Seus projetos ficam no armazenamento do navegador, no seu aparelho, e não são enviados.",
+          "Quando o Urahn mostra um mapa, ele carrega os blocos do mapa do OpenFreeMap (tiles.openfreemap.org). O serviço fica sabendo do seu endereço IP e do trecho do mapa mostrado, mas nada sobre sua árvore genealógica. Você pode desligar os mapas nas configurações do Urahn.",
+          "Quando você clica em “Buscar coordenadas” em um lugar, o Urahn envia o nome do lugar ao Nominatim, o serviço de busca do OpenStreetMap (nominatim.openstreetmap.org). O serviço fica sabendo do seu endereço IP e do nome que você buscou. Isso só acontece com o seu clique, nunca sozinho.",
+          "No perfil de uma pessoa e na página de um lugar, “Procurar em outros sites” tem links para outros sites: a busca do genealogy.net, GEDBAS, FamilySearch, GOV e Matricula. Um link desses leva o sobrenome, o prenome, o ano de nascimento ou o local de nascimento, para que a busca de lá já venha preenchida. Ele só abre no seu navegador quando você clica, e o site fica sabendo do que está no endereço, como se você mesmo tivesse digitado. Aponte para o pequeno globo ao lado de um link para ver o que ele leva. Pessoas marcadas como privadas não ganham esses links.",
+          "Depois de iniciar, o app para desktop pergunta ao GitHub (github.com) se há uma versão nova e a baixa de lá se você concordar. O GitHub fica sabendo do seu endereço IP, mas nada sobre sua árvore genealógica.",
         ],
-        title: "The app",
+        title: "O app",
       },
       {
         paragraphs: [
-          "If something goes wrong in Urahn that points to a fault in the program, the app sends an error report to Sentry (Functional Software, Inc., 45 Fremont Street, San Francisco, CA 94105, USA). The reports are stored in the EU, in Frankfurt am Main. This is how I learn of faults and can fix them (Art. 6 (1) (f) GDPR). Sentry acts as a processor.",
-          "A report holds the kind of error, how Urahn noticed it, the place in the program code, the version of Urahn, the language of the interface, and browser and operating system. It holds no names, dates, places, notes or pictures from your family tree, no file names, and not the address of the page that was open. Urahn also leaves out the text of the error message, because it might quote content. Only a few fixed phrases of the browser such as “Load failed” are kept, taken from a list of Urahn’s own, not from the message.",
-          "When a report is sent, Sentry learns your IP address but does not store it. No identifier links several reports to each other or to you. Your session is not recorded.",
-          "You can switch error reports off in Urahn’s settings under “Error reports”. Urahn then makes no connection for them.",
+          "Se algo der errado no Urahn que indique uma falha no programa, o app envia um relatório de erro à Sentry (Functional Software, Inc., 45 Fremont Street, San Francisco, CA 94105, EUA). Os relatórios ficam guardados na UE, em Frankfurt am Main. É assim que fico sabendo das falhas e posso corrigi-las (art. 6 (1) (f) do RGPD). A Sentry atua como operadora.",
+          "Um relatório traz o tipo de erro, como o Urahn o percebeu, o ponto no código do programa, a versão do Urahn, o idioma da interface e o navegador e o sistema operacional. Ele não traz nomes, datas, lugares, notas nem imagens da sua árvore genealógica, nenhum nome de arquivo e nem o endereço da página que estava aberta. O Urahn também deixa de fora o texto da mensagem de erro, porque ele poderia citar conteúdo. Só algumas frases fixas do navegador, como “Load failed”, são mantidas, tiradas de uma lista do próprio Urahn, e não da mensagem.",
+          "Quando um relatório é enviado, a Sentry fica sabendo do seu endereço IP, mas não o guarda. Nenhum identificador liga vários relatórios entre si ou a você. Sua sessão não é gravada.",
+          "Você pode desligar os relatórios de erro nas configurações do Urahn, em “Relatórios de erro”. O Urahn então não faz nenhuma conexão para eles.",
         ],
-        title: "Error reports",
+        title: "Relatórios de erro",
       },
       {
         paragraphs: [
-          "If you send me an email, I use your details to answer you (Art. 6 (1) (f) GDPR) and delete them once the matter is settled.",
+          "Se você me enviar um e-mail, uso seus dados para responder (art. 6 (1) (f) do RGPD) e os apago quando o assunto estiver resolvido.",
         ],
-        title: "Contact by email",
+        title: "Contato por e-mail",
       },
       {
         paragraphs: [
-          "You have the right to access the data processed about you, to have it corrected, erased or its processing restricted, to data portability and to object to the processing. Write to me at the address above.",
-          "You can also lodge a complaint with a data protection supervisory authority, for example the one where you live.",
+          "Você tem direito de acesso aos dados tratados sobre você, de corrigi-los, apagá-los ou restringir seu tratamento, à portabilidade dos dados e de se opor ao tratamento. Escreva para mim no endereço acima.",
+          "Você também pode apresentar uma reclamação a uma autoridade de proteção de dados, por exemplo a do lugar onde você mora.",
         ],
-        title: "Your rights",
+        title: "Seus direitos",
       },
     ],
-    title: "Privacy",
-    updated: "Last updated: December 2026",
+    title: "Privacidade",
+    updated: "Última atualização: dezembro de 2026",
   },
   showcases: [
     {
-      alt: "Fan chart with five generations of ancestors around one person.",
+      alt: "Leque com cinco gerações de antepassados em volta de uma pessoa.",
       shot: "fan",
-      text: "Switch between tree, fan chart and pedigree. One click puts another person in the centre, and in edit mode you add parents, partners and children right in the tree.",
-      title: "One family tree, three views",
+      text: "Alterne entre árvore, leque e ascendência. Um clique coloca outra pessoa no centro, e no modo de edição você adiciona pais, parceiros e filhos direto na árvore.",
+      title: "Uma árvore genealógica, três vistas",
     },
     {
-      alt: "Profile of a person with portrait, pictures, life story, parents and places.",
+      alt: "Perfil de uma pessoa com retrato, imagens, linha do tempo, pais e lugares.",
       shot: "person",
-      text: "Birth, marriage, occupation, a move: events add up to a life story. Next to it are family, pictures and places, and for every detail the source it comes from.",
-      title: "Every person with their story",
+      text: "Nascimento, casamento, profissão, uma mudança: os eventos formam uma linha do tempo. Ao lado estão a família, as imagens e os lugares, e para cada dado a fonte de onde ele vem.",
+      title: "Cada pessoa com sua história",
     },
     {
-      alt: "List of people with life dates, parents and partners, with filters such as “No citations” and “No parents” above it.",
+      alt: "Lista de pessoas com datas de vida, pais e parceiros, com filtros como “Sem citações” e “Sem pais” em cima.",
       shot: "persons",
-      text: "Who has no parents yet, whose date of birth is missing, what is not backed by a source? The lists show where to continue, and the search also finds what is written in notes and events.",
-      title: "See what is still missing",
+      text: "Quem ainda não tem pais, de quem falta a data de nascimento, o que não está apoiado em uma fonte? As listas mostram onde continuar, e a busca também encontra o que está escrito em notas e eventos.",
+      title: "Veja o que ainda falta",
     },
   ],
   videos: {
     items: {
       addRelatives: {
-        alt: "Video title card: “Add relatives, right in the tree” next to a family tree with Sabine Wolf.",
+        alt: "Capa do vídeo, em inglês: “Add relatives, right in the tree” ao lado de uma árvore genealógica com Sabine Wolf.",
         caption:
-          "Switch the tree to editing and click the empty place where a parent, partner or child belongs.",
-        title: "Add relatives",
+          "Coloque a árvore em modo de edição e clique no lugar vazio onde entra um pai ou mãe, um parceiro ou um filho.",
+        title: "Adicionar parentes",
       },
       backup: {
-        alt: "Video title card: “Back up your tree” next to the backup card of the app.",
+        alt: "Capa do vídeo: “Backup da sua árvore” ao lado do arquivo “wolf-family.urahn”.",
         caption:
-          "Save the whole project as one file, and export a GEDCOM file with the photos for other programs.",
-        title: "Back up your tree",
+          "Salve o projeto inteiro como um único arquivo e exporte um arquivo GEDCOM com as fotos para outros programas.",
+        title: "Fazer backup da sua árvore",
       },
       kinship: {
-        alt: "Video title card: “How are we related?” next to the kinship page, with Sabine Wolf and the word “uncle”.",
+        alt: "Capa do vídeo: “Qual é o nosso parentesco?” ao lado do caminho de Richard Wolf a Otto Wolf, com a palavra “Tio-avô”.",
         caption:
-          "Pick two people. Urahn names the relationship and shows the path from one to the other.",
-        title: "How are we related?",
+          "Escolha duas pessoas. O Urahn diz qual é o parentesco e mostra o caminho de uma até a outra.",
+        title: "Qual é o nosso parentesco?",
       },
       openGedcom: {
-        alt: "Video title card: “Open a GEDCOM file” next to a family tree.",
+        alt: "Capa do vídeo: “Abrir um arquivo GEDCOM” ao lado do começo de um arquivo GEDCOM.",
         caption:
-          "How to open a GEDCOM file from Ancestry, MyHeritage or another program in Urahn, without an account and right in your browser.",
-        title: "Open a GEDCOM file",
+          "Como abrir no Urahn um arquivo GEDCOM do Ancestry, do MyHeritage ou de outro programa, sem conta e direto no navegador.",
+        title: "Abrir um arquivo GEDCOM",
       },
       views: {
-        alt: "Video title card: “Tree, fan & pedigree” next to a family tree.",
-        caption: "The same family as a tree, a fan chart and a pedigree chart.",
-        title: "Tree, fan chart or pedigree",
+        alt: "Capa do vídeo: “Três jeitos de ver sua família” ao lado de um leque.",
+        caption: "A mesma família como árvore, leque e ascendência.",
+        title: "Árvore, leque ou ascendência",
       },
     },
-    lead: "In under a minute: open a GEDCOM file from Ancestry, MyHeritage or another program in Urahn, without an account and right in your browser.",
-    more: "More short videos",
-    note: "In English, with captions. Nothing loads from YouTube until you click “Play video”.",
-    play: "Play video",
-    title: "Bring your family tree along",
+    lead: "Em menos de um minuto: abrir no Urahn um arquivo GEDCOM do Ancestry, do MyHeritage ou de outro programa, sem conta e direto no navegador.",
+    more: "Mais vídeos curtos",
+    note: "Com legendas. Nada carrega do YouTube até você clicar em “Reproduzir vídeo”.",
+    play: "Reproduzir vídeo",
+    title: "Traga sua árvore genealógica",
   },
 };

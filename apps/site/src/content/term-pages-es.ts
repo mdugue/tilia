@@ -1,550 +1,556 @@
 import type { TermPage, TermPageId } from "./types";
 
 /**
- * The terms with a page of their own, in English, for people researching
- * German ancestors. Same facts and the same shape as `term-pages-de.ts`.
+ * The terms with a page of their own, in Spanish, for people researching
+ * German ancestors. Same facts and the same shape as `term-pages-en.ts`.
  */
 export const termPagesEs: Readonly<Record<TermPageId, TermPage>> = {
   ahnenpass: {
     description:
-      "What an Ahnenpass is, who needed one in Nazi Germany, and how to use the entries in your family’s Ahnenpass for genealogy research today.",
-    lead: "An Ahnenpass is a booklet from the Nazi era. People used it to prove “Aryan descent”, and those who couldn’t were excluded and persecuted; many were murdered. If you find one in your family today, you’re holding more than a list of ancestors. For research it’s still a good start, because registry offices and parishes certified its entries and it names where the records are.",
+      "Qué es un Ahnenpass, quién lo necesitaba en la Alemania nazi y cómo usar hoy los datos del Ahnenpass de tu familia para la investigación genealógica.",
+    lead: "Un Ahnenpass es un cuadernillo de la época nazi. Servía para demostrar la «ascendencia aria», y quien no podía era excluido y perseguido; muchos fueron asesinados. Si hoy encuentras uno en tu familia, tienes en las manos algo más que una lista de antepasados. Para la investigación sigue siendo un buen punto de partida, porque los registros civiles y las parroquias certificaban sus datos y dice dónde están los documentos.",
     sections: [
       {
         paragraphs: [
-          "Under the civil service law of 7 April 1933, civil servants had to prove “Aryan descent”. Doctors, lawyers and many other professions soon followed, and after the Nuremberg Laws of 1935 almost everyone in the German Reich.",
-          "The proof usually went back to the grandparents, for members of the Nazi party back to 1800. It could be made with the individual certificates, a certified pedigree chart or an Ahnenpass, which several publishers printed as a form booklet.",
-          "Anyone who couldn’t prove “Aryan” descent lost their job and was excluded and persecuted; many were murdered. Every Ahnenpass is a reminder of them too.",
+          "Según la ley del funcionariado del 7 de abril de 1933, los funcionarios tenían que demostrar su «ascendencia aria». Pronto les siguieron médicos, abogados y muchas otras profesiones, y tras las Leyes de Núremberg de 1935, casi todo el mundo en el Reich alemán.",
+          "La prueba solía llegar hasta los abuelos; para los miembros del partido nazi, hasta 1800. Podía hacerse con las actas sueltas, con un árbol de ascendencia certificado o con un Ahnenpass, que varias editoriales imprimían como cuadernillo con formularios.",
+          "Quien no podía demostrar una ascendencia «aria» perdía su trabajo y era excluido y perseguido; muchos fueron asesinados. Cada Ahnenpass recuerda también a esas personas.",
         ],
-        title: "What was an Ahnenpass for?",
+        title: "¿Para qué servía un Ahnenpass?",
       },
       {
         paragraphs: [
-          "An Ahnenpass gives each ancestor’s birth or baptism, marriage and death with the place, often with the parish or registry office and the number of the entry. That tells you where to order the certificate and which church book to look in.",
-          "The entries were copied by hand, and copying caused mistakes. Check every entry against the original record before you take it over, and cite the Ahnenpass as a source in your tree.",
-          "If a church book has since been lost, the certified entry in the Ahnenpass remains evidence of what it said.",
+          "Un Ahnenpass da de cada antepasado el nacimiento o bautismo, el matrimonio y la defunción con el lugar, a menudo con la parroquia o el registro civil y el número de la partida. Así sabes dónde pedir el acta y en qué libro parroquial buscar.",
+          "Los datos se copiaron a mano, y al copiar se cometían errores. Comprueba cada dato con el documento original antes de pasarlo a tu árbol, y cita el Ahnenpass como fuente.",
+          "Si un libro parroquial se ha perdido desde entonces, la partida certificada en el Ahnenpass sigue siendo una prueba de lo que decía.",
         ],
-        title: "How do you use an Ahnenpass for genealogy?",
+        title: "¿Cómo se usa un Ahnenpass en genealogía?",
       },
       {
         paragraphs: [
-          "An Ahnenpass in your own family raises questions, and it’s right to ask them. At first it shows only that someone had to provide the proof, like millions of others. It says little about what a person thought. What they did in those years is told by other sources, such as letters, personnel files, the Nazi party membership files at the German Federal Archives or the denazification files in the state archives.",
-          "Sometimes research leads to ancestors who couldn’t provide the proof. Their traces are in the Arolsen Archives, the Federal Archives’ memorial book and Yad Vashem’s names database, all three searchable online for free. A family tree is a good place to remember them.",
+          "Un Ahnenpass en tu propia familia plantea preguntas, y está bien hacérselas. En principio solo muestra que alguien tuvo que presentar la prueba, como millones de personas. Dice poco de lo que pensaba. Lo que hizo en esos años lo cuentan otras fuentes, como cartas, expedientes de personal, el fichero de afiliados del partido nazi en el Archivo Federal alemán o los expedientes de desnazificación de los archivos de los estados federados.",
+          "A veces la investigación lleva a antepasados que no pudieron presentar la prueba. Sus huellas están en los Arolsen Archives, en el libro conmemorativo del Archivo Federal y en la base de datos de nombres de Yad Vashem, las tres consultables gratis en línea. Un árbol genealógico es un buen lugar para recordarlos.",
         ],
-        title: "What if the Ahnenpass raises questions?",
+        title: "¿Y si el Ahnenpass plantea preguntas?",
       },
       {
         paragraphs: [
-          "Scan every page, including the stamped ones and blank backs with notes. Paper from the 1930s is often brittle; an acid-free paper sleeve protects it better than a plastic pocket.",
+          "Escanea todas las páginas, también las selladas y los reversos en blanco con anotaciones. El papel de los años treinta suele estar quebradizo; una funda de papel sin ácido lo protege mejor que una funda de plástico.",
         ],
-        title: "How should you store an Ahnenpass?",
+        title: "¿Cómo se guarda un Ahnenpass?",
       },
     ],
     title: "Ahnenpass",
   },
   dnaTest: {
     description:
-      "Which DNA test suits genealogy: autosomal DNA, Y-DNA and mtDNA explained, how many centimorgans relatives share and what to think about before you test.",
-    lead: "For genealogy an autosomal DNA test is usually the right one, because it finds relatives on both sides over about five generations. Y-DNA and mtDNA follow only the direct paternal or maternal line, but much further back.",
+      "Qué test de ADN sirve para la genealogía: ADN autosómico, ADN-Y y ADNmt explicados, cuántos centimorgans comparten los parientes y qué pensar antes de hacerte el test.",
+    lead: "Para la genealogía, lo adecuado suele ser un test de ADN autosómico, porque encuentra parientes por los dos lados hasta unas cinco generaciones. El ADN-Y y el ADNmt siguen solo la línea directa paterna o materna, pero mucho más atrás.",
     sections: [
       {
         paragraphs: [
-          "Only men carry Y-DNA. A woman who wants to test her paternal line asks her father, a brother or a male cousin from the same line to take the test.",
+          "Solo los hombres tienen ADN-Y. Una mujer que quiera estudiar su línea paterna pide a su padre, a un hermano o a un primo varón de la misma línea que se haga el test.",
         ],
         table: {
-          caption: "The three kinds of DNA test",
-          head: ["Test", "Inherited", "Reaches about", "Helps with"],
+          caption: "Los tres tipos de test de ADN",
+          head: ["Test", "Se hereda", "Llega a unas", "Sirve para"],
           rows: [
             [
-              "Autosomal DNA",
-              "from both parents, mixed anew each time",
-              "five to six generations",
-              "finding cousins, confirming parents and grandparents",
+              "ADN autosómico",
+              "de los dos progenitores, mezclado de nuevo cada vez",
+              "cinco a seis generaciones",
+              "encontrar primos, confirmar padres y abuelos",
             ],
             [
-              "Y-DNA",
-              "from father to son",
-              "many centuries",
-              "the direct male line, families with the same surname",
+              "ADN-Y",
+              "de padre a hijo",
+              "muchos siglos",
+              "la línea masculina directa, familias con el mismo apellido",
             ],
             [
-              "mtDNA",
-              "from the mother to all her children",
-              "many centuries",
-              "the direct maternal line",
+              "ADNmt",
+              "de la madre a todos sus hijos",
+              "muchos siglos",
+              "la línea materna directa",
             ],
           ],
         },
-        title: "What kinds of DNA test are there?",
+        title: "¿Qué tipos de test de ADN hay?",
       },
       {
         paragraphs: [
-          "A test measures how much DNA you share with a match, in centimorgans (cM). The figures come from Blaine Bettinger’s Shared cM Project, where thousands of people pooled their results with known relatives (2020 edition).",
-          "The ranges show why one number rarely proves a relationship. 250 cM fits a second cousin, and just as well a half first cousin or a first cousin twice removed. Only the match’s tree shows which path is right.",
+          "Un test mide cuánto ADN compartes con una coincidencia, en centimorgans (cM). Las cifras vienen del Shared cM Project de Blaine Bettinger, en el que miles de personas reunieron sus resultados con parientes conocidos (edición de 2020).",
+          "Los rangos muestran por qué una sola cifra rara vez prueba un parentesco. 250 cM encaja con un primo segundo, y lo mismo con un medio primo hermano o con un sobrino nieto segundo. Solo el árbol de la coincidencia muestra qué camino es el correcto.",
         ],
         table: {
-          caption: "Shared DNA according to the Shared cM Project",
-          head: ["Relationship", "Average", "Range"],
+          caption: "ADN compartido según el Shared cM Project",
+          head: ["Parentesco", "Media", "Rango"],
           rows: [
-            ["Parent and child", "3,485 cM", "2,376 to 3,720 cM"],
-            ["Full siblings", "2,613 cM", "1,613 to 3,488 cM"],
-            ["First cousins", "866 cM", "396 to 1,397 cM"],
-            ["Second cousins", "229 cM", "41 to 592 cM"],
-            ["Third cousins", "73 cM", "0 to 234 cM"],
-            ["Fourth cousins", "35 cM", "0 to 139 cM"],
+            ["Padre o madre e hijo", "3485 cM", "2376 a 3720 cM"],
+            ["Hermanos de padre y madre", "2613 cM", "1613 a 3488 cM"],
+            ["Primos hermanos", "866 cM", "396 a 1397 cM"],
+            ["Primos segundos", "229 cM", "41 a 592 cM"],
+            ["Primos terceros", "73 cM", "0 a 234 cM"],
+            ["Primos cuartos", "35 cM", "0 a 139 cM"],
           ],
         },
-        title: "How much DNA do relatives share?",
+        title: "¿Cuánto ADN comparten los parientes?",
       },
       {
         paragraphs: [
-          "The big companies are AncestryDNA, MyHeritage DNA and FamilyTreeDNA. The database matters more than the test, because you only find relatives who tested with the same company.",
-          "Most companies let you download your raw data. Some accept raw data from others, so you appear in several databases without a second test.",
+          "Las grandes empresas son AncestryDNA, MyHeritage DNA y FamilyTreeDNA. La base de datos importa más que el test, porque solo encuentras a parientes que se hicieron el test con la misma empresa.",
+          "La mayoría de las empresas te dejan descargar tus datos en bruto. Algunas aceptan datos en bruto de otras, así apareces en varias bases de datos sin un segundo test.",
         ],
-        title: "Which company should you test with?",
+        title: "¿Con qué empresa hacerse el test?",
       },
       {
         paragraphs: [
-          "A DNA test can show that someone isn’t the father everyone thought, or turn up half-siblings nobody knew about. Decide beforehand whether you want to know.",
-          "Your DNA also says something about relatives who weren’t asked. Before you test, read what the company does with the data and how you delete it.",
-          "Urahn stores no DNA. What a test tells you about a relationship goes into a source on the people concerned.",
+          "Un test de ADN puede mostrar que alguien no es el padre que todos creían, o descubrir medios hermanos de los que nadie sabía. Decide antes si quieres saberlo.",
+          "Tu ADN dice algo también de parientes a los que nadie preguntó. Antes de hacerte el test, lee qué hace la empresa con los datos y cómo se borran.",
+          "Urahn no guarda ADN. Lo que un test te dice sobre un parentesco va como fuente en las personas afectadas.",
         ],
-        title: "What should you think about before testing?",
+        title: "¿Qué pensar antes de hacerte el test?",
       },
     ],
-    title: "DNA tests for genealogy",
+    title: "Test de ADN para la genealogía",
   },
   familienstammbuch: {
     description:
-      "What a German Familienstammbuch (family register book) is, what’s inside, how to get or replace one, and how it differs from the registry office’s Familienbuch.",
-    lead: "A Familienstammbuch is a folder in which a German family keeps its certificates: the marriage, the children’s births, deaths. It’s voluntary and private; the registry office offers one at the wedding.",
+      "Qué es un Familienstammbuch alemán (libro de familia), qué contiene, cómo conseguirlo o reponerlo y en qué se diferencia del Familienbuch del registro civil.",
+    lead: "Un Familienstammbuch es una carpeta en la que una familia alemana guarda sus actas: el matrimonio, los nacimientos de los hijos, las defunciones. Es voluntario y privado; el registro civil lo ofrece en la boda.",
     sections: [
       {
         paragraphs: [
-          "It holds the family’s certificates: the marriage certificate, the children’s birth certificates and later death certificates. Many folders also have pages for baptism, confirmation or communion and a small pedigree chart.",
-          "Older books, such as those from the 1930s, often contain notes from the parish and details of the couple’s parents. For research they’re usually the first find in your own home, with dates, places and the names of registry offices.",
+          "Contiene las actas de la familia: el acta de matrimonio, las actas de nacimiento de los hijos y, más tarde, las de defunción. Muchas carpetas tienen además páginas para el bautismo, la confirmación o la comunión y un pequeño árbol de ascendencia.",
+          "Los libros más antiguos, como los de los años treinta, suelen contener anotaciones de la parroquia y datos de los padres de la pareja. Para la investigación suelen ser el primer hallazgo en tu propia casa, con fechas, lugares y los nombres de los registros civiles.",
         ],
-        title: "What’s in a Familienstammbuch?",
+        title: "¿Qué hay en un Familienstammbuch?",
       },
       {
         paragraphs: [
-          "Most couples get one from the registry office when they give notice of marriage or marry. Depending on the binding they cost about 20 to 50 euros, and shops sell them too.",
-          "A Familienstammbuch isn’t compulsory. Authorities want to see the certificates, not the folder.",
+          "La mayoría de las parejas lo reciben del registro civil al solicitar el matrimonio o al casarse. Según la encuadernación cuestan unos 20 a 50 euros, y también se venden en tiendas.",
+          "Un Familienstammbuch no es obligatorio. Las autoridades quieren ver las actas, no la carpeta.",
         ],
-        title: "How do you get a Familienstammbuch?",
+        title: "¿Cómo se consigue un Familienstammbuch?",
       },
       {
         paragraphs: [
-          "Buy a new folder and order the certificates from the registry offices that issued them: the marriage certificate from the office where the wedding took place, a birth certificate from the office of the place of birth. In Berlin a certificate costs 12 euros, each further one ordered at the same time 6 euros (December 2026).",
+          "Compra una carpeta nueva y pide las actas a los registros civiles que las expidieron: el acta de matrimonio, al registro donde se celebró la boda; un acta de nacimiento, al registro del lugar de nacimiento. En Berlín un acta cuesta 12 euros, y cada una más pedida a la vez, 6 euros (diciembre de 2026).",
         ],
-        title: "What if the Familienstammbuch is lost?",
+        title: "¿Y si se pierde el Familienstammbuch?",
       },
       {
         paragraphs: [
-          "The Familienbuch was a register kept by the registry office for each marriage until the end of 2008. Since 1 January 2009 registry offices have opened no new ones, and the registers are kept electronically.",
-          "The Familienstammbuch is the folder the family keeps itself. It existed alongside the register and still does.",
+          "El Familienbuch era un libro que el registro civil llevaba de cada matrimonio hasta finales de 2008. Desde el 1 de enero de 2009 los registros civiles no abren ninguno nuevo, y los libros se llevan en formato electrónico.",
+          "El Familienstammbuch es la carpeta que guarda la propia familia. Existía junto al libro del registro y sigue existiendo.",
         ],
         title:
-          "What’s the difference between Familienstammbuch and Familienbuch?",
+          "¿Qué diferencia hay entre el Familienstammbuch y el Familienbuch?",
       },
     ],
     title: "Familienstammbuch",
   },
   kalender: {
     description:
-      "Convert a Julian date to Gregorian: when the German states changed calendars, how many days apart the two are, and what “3/13 February” means in a church book.",
-    lead: "The Gregorian calendar replaced the Julian in Catholic countries in 1582 and in the Protestant parts of Germany in 1700. To convert a date from that time, add 10 to 13 days, depending on the century.",
+      "Convertir una fecha del calendario juliano al gregoriano: cuándo cambiaron de calendario los estados alemanes, cuántos días los separan y qué significa «3/13 de febrero» en un libro parroquial.",
+    lead: "El calendario gregoriano sustituyó al juliano en los países católicos en 1582 y en las zonas protestantes de Alemania en 1700. Para convertir una fecha de esa época, suma de 10 a 13 días, según el siglo.",
     sections: [
       {
         paragraphs: [
-          "Pope Gregory XIII introduced the new calendar in 1582. In Rome, Thursday 4 October was followed by Friday 15 October. The Catholic territories of the Holy Roman Empire followed by 1585.",
-          "The Protestant states kept the Julian calendar until 1700. There, 18 February 1700 was followed by 1 March. Great Britain changed in 1752, Russia not until 1918.",
+          "El papa Gregorio XIII introdujo el nuevo calendario en 1582. En Roma, al jueves 4 de octubre le siguió el viernes 15 de octubre. Los territorios católicos del Sacro Imperio Romano Germánico lo siguieron hasta 1585.",
+          "Los estados protestantes mantuvieron el calendario juliano hasta 1700. Allí, al 18 de febrero de 1700 le siguió el 1 de marzo. Gran Bretaña cambió en 1752, Rusia no hasta 1918.",
         ],
-        title: "When did Germany change calendars?",
+        title: "¿Cuándo cambió Alemania de calendario?",
       },
       {
         paragraphs: [
-          "The gap grows because the Julian calendar has a leap day every fourth year, while the Gregorian skips it in full centuries not divisible by 400. So 1700, 1800 and 1900 weren’t leap years in the Gregorian calendar, but 2000 was.",
+          "La diferencia crece porque el calendario juliano tiene un día bisiesto cada cuatro años, mientras que el gregoriano se lo salta en los años de siglo que no son divisibles por 400. Así, 1700, 1800 y 1900 no fueron bisiestos en el calendario gregoriano, pero 2000 sí.",
         ],
         table: {
-          caption: "Gap between Julian and Gregorian dates",
-          head: ["Julian date", "Gregorian date is later by"],
+          caption: "Diferencia entre fechas julianas y gregorianas",
+          head: ["Fecha juliana", "La fecha gregoriana va por delante"],
           rows: [
-            ["5 October 1582 to 28 February 1700", "10 days"],
-            ["29 February 1700 to 28 February 1800", "11 days"],
-            ["29 February 1800 to 28 February 1900", "12 days"],
-            ["29 February 1900 to 28 February 2100", "13 days"],
+            ["5 de octubre de 1582 a 28 de febrero de 1700", "10 días"],
+            ["29 de febrero de 1700 a 28 de febrero de 1800", "11 días"],
+            ["29 de febrero de 1800 a 28 de febrero de 1900", "12 días"],
+            ["29 de febrero de 1900 a 28 de febrero de 2100", "13 días"],
           ],
         },
-        title: "How many days apart are the calendars?",
+        title: "¿Cuántos días separan los dos calendarios?",
       },
       {
         paragraphs: [
-          "Where both calendars were in use side by side, some priests wrote both dates, Julian first, then Gregorian. “3/13 February 1690” is one single day, the 3rd in the old style and the 13th in the new.",
-          "English and American records before 1752 often show double years such as “1731/32”. There the year began on 25 March until 1752, so a day in January still belonged to the old year.",
+          "Donde se usaban los dos calendarios a la vez, algunos párrocos escribían las dos fechas, primero la juliana y luego la gregoriana. «3/13 de febrero de 1690» es un solo día, el 3 en el estilo antiguo y el 13 en el nuevo.",
+          "Los documentos ingleses y estadounidenses anteriores a 1752 muestran a menudo años dobles como «1731/32». Allí el año empezaba el 25 de marzo hasta 1752, así que un día de enero pertenecía todavía al año anterior.",
         ],
-        title: "What does “3/13 February” mean in a church book?",
+        title: "¿Qué significa «3/13 de febrero» en un libro parroquial?",
       },
       {
         paragraphs: [
-          "Copy the date as the source gives it and note the calendar. Nobody can spot a silent conversion later.",
-          "GEDCOM puts @#DJULIAN@ (version 5.5.1) or JULIAN (version 7) in front of such a date. Urahn reads these dates and places them correctly in time.",
+          "Copia la fecha tal como la da la fuente y anota el calendario. Nadie podrá detectar más tarde una conversión hecha en silencio.",
+          "GEDCOM pone @#DJULIAN@ (versión 5.5.1) o JULIAN (versión 7) delante de una fecha así. Urahn lee estas fechas y las coloca correctamente en el tiempo.",
         ],
-        title: "Which date goes into your tree?",
+        title: "¿Qué fecha va en tu árbol?",
       },
     ],
-    title: "Julian and Gregorian calendar",
+    title: "Calendario juliano y gregoriano",
   },
   kirchenbuch: {
     description:
-      "German church records online: Matricula for Catholic and Archion for Protestant parishes, FamilySearch, prices (December 2026) and the Latin words you’ll read there.",
-    lead: "Many Catholic church books from Germany are free on Matricula, Protestant ones on Archion, which costs from 19.90 euros for 30 days. What’s missing there is held by the diocesan or regional church archive.",
+      "Registros parroquiales alemanes online: Matricula para las parroquias católicas y Archion para las protestantes, FamilySearch, precios (diciembre de 2026) y las palabras latinas que leerás allí.",
+    lead: "Muchos registros parroquiales alemanes están online: los católicos, gratis en Matricula; los protestantes, en Archion, que cuesta desde 19,90 euros por 30 días. Lo que falta allí lo guarda el archivo diocesano o el de la iglesia regional.",
     sections: [
       {
         paragraphs: [
-          "Matricula (data.matricula-online.eu) shows church books of Catholic dioceses in Germany, Austria, Poland and other countries. Browsing is free.",
-          "Archion (archion.de) is the portal of the Protestant church archives in Germany. You view the pages with a pass: 19.90 euros for 30 days, 52.20 euros for 90 days or 178.80 euros for a year (December 2026).",
-          "FamilySearch has filmed many church books since the 1950s. Some can be viewed online for free, others only at a FamilySearch centre; you need a free account for both.",
+          "Matricula (data.matricula-online.eu) muestra libros parroquiales de diócesis católicas de Alemania, Austria, Polonia y otros países. Consultarlos es gratis.",
+          "Archion (archion.de) es el portal de los archivos eclesiásticos protestantes de Alemania. Las páginas se ven con un pase: 19,90 euros por 30 días, 52,20 euros por 90 días o 178,80 euros por un año (diciembre de 2026).",
+          "FamilySearch ha microfilmado muchos libros parroquiales desde los años cincuenta. Algunos se pueden ver gratis en línea, otros solo en un centro de FamilySearch; para las dos cosas necesitas una cuenta gratuita.",
         ],
-        title: "Where can you find German church records online?",
+        title:
+          "¿Dónde se encuentran los registros parroquiales alemanes online?",
       },
       {
         paragraphs: [
-          "Then ask the archive of the diocese (Catholic) or the regional church (Protestant). Older books are usually kept there, more recent ones often still at the parish office.",
-          "From 1874 in Prussia and 1876 elsewhere in the Reich, the civil registers are often the easier route. They’re written in German and, once their closure periods end, kept in town and district archives.",
+          "Entonces pregunta en el archivo de la diócesis (católica) o de la iglesia regional (protestante). Allí suelen guardarse los libros más antiguos; los más recientes, a menudo todavía en la oficina parroquial.",
+          "Desde 1874 en Prusia y desde 1876 en el resto del Reich, el registro civil suele ser el camino más fácil. Está escrito en alemán y, cuando terminan sus plazos de reserva, se guarda en los archivos municipales y de distrito.",
         ],
-        title: "What if the church book isn’t online?",
+        title: "¿Y si el libro parroquial no está en línea?",
       },
       {
         paragraphs: [
-          "Catholic books are often kept in Latin, with the same words again and again. Knowing these gets you through most entries.",
+          "Los libros católicos se llevan a menudo en latín, con las mismas palabras una y otra vez. Con estas te las arreglas en la mayoría de las partidas.",
         ],
         table: {
-          caption: "Common Latin words in church books",
-          head: ["Latin", "English"],
+          caption: "Palabras latinas frecuentes en los libros parroquiales",
+          head: ["Latín", "Español"],
           rows: [
-            ["natus, nata", "born"],
-            ["baptizatus, baptizata", "baptised"],
-            ["copulati", "married"],
-            ["obiit, denatus", "died"],
-            ["sepultus, sepulta", "buried"],
-            ["filius, filia", "son, daughter"],
-            ["legitimus, illegitimus", "legitimate, illegitimate"],
-            ["viduus, vidua", "widower, widow"],
-            ["patrini", "godparents"],
-            ["testes", "witnesses"],
+            ["natus, nata", "nacido, nacida"],
+            ["baptizatus, baptizata", "bautizado, bautizada"],
+            ["copulati", "casados"],
+            ["obiit, denatus", "falleció, fallecido"],
+            ["sepultus, sepulta", "enterrado, enterrada"],
+            ["filius, filia", "hijo, hija"],
+            ["legitimus, illegitimus", "legítimo, ilegítimo"],
+            ["viduus, vidua", "viudo, viuda"],
+            ["patrini", "padrinos"],
+            ["testes", "testigos"],
             [
               "7bris, 8bris, 9bris, Xbris",
-              "September, October, November, December",
+              "septiembre, octubre, noviembre, diciembre",
             ],
           ],
         },
-        title: "Which Latin words appear in church books?",
+        title: "¿Qué palabras latinas aparecen en los libros parroquiales?",
       },
       {
         paragraphs: [
-          "For Catholic parishes, the Council of Trent required baptism and marriage books in 1563. Protestant church ordinances also demanded them from the 16th century.",
-          "Many books still begin only after the Thirty Years’ War (1618 to 1648), because older ones burned or were lost.",
+          "Para las parroquias católicas, el Concilio de Trento exigió en 1563 libros de bautismos y matrimonios. Las ordenanzas eclesiásticas protestantes también los exigían desde el siglo XVI.",
+          "Aun así, muchos libros empiezan solo después de la Guerra de los Treinta Años (1618 a 1648), porque los más antiguos se quemaron o se perdieron.",
         ],
-        title: "How far back do church books go?",
+        title: "¿Hasta cuándo se remontan los libros parroquiales?",
       },
     ],
-    title: "German church records online",
+    title: "Registros parroquiales alemanes online",
   },
   kurrent: {
     description:
-      "Learn to read old German handwriting: the Kurrent alphabet, the letters that are easy to confuse, how it differs from Sütterlin, and your name written in Kurrent.",
-    lead: "Kurrent is the German handwriting in which church books, certificates and letters were written until 1941. You learn to read it fastest with the alphabet and with names you already know.",
+      "Aprende a leer la escritura Kurrent, la antigua letra alemana: el alfabeto, las letras que se confunden con facilidad, en qué se diferencia de la Sütterlin y tu nombre escrito en Kurrent.",
+    lead: "La escritura Kurrent es la letra manuscrita alemana en la que se escribieron libros parroquiales, actas y cartas hasta 1941. Se aprende a leer más deprisa con el alfabeto y con nombres que ya conoces.",
     sections: [
       {
         paragraphs: [
-          "Start with a name you know. Write it in Kurrent above, then look for its letters in an entry whose content you can guess, such as a grandparent’s baptism.",
-          "Copy letters you’re unsure of instead of guessing, and compare them with other places on the same page. Every priest had his own hand, and after a page or two it reads much more easily.",
-          "Entries follow fixed formulas. If you know that the date is usually followed by the father, then the mother and then the godparents, you can read a badly written word from its context.",
+          "Empieza por un nombre que conozcas. Escríbelo en Kurrent arriba y luego busca sus letras en una partida cuyo contenido puedas adivinar, como el bautismo de un abuelo.",
+          "Copia las letras de las que no estés seguro en lugar de adivinar, y compáralas con otros sitios de la misma página. Cada párroco tenía su propia letra, y después de una o dos páginas se lee mucho mejor.",
+          "Las partidas siguen fórmulas fijas. Si sabes que a la fecha suele seguirle el padre, luego la madre y luego los padrinos, puedes leer una palabra mal escrita por el contexto.",
         ],
-        title: "How do you learn to read Kurrent?",
+        title: "¿Cómo se aprende a leer Kurrent?",
       },
       {
         paragraphs: [
-          "Most misreadings come from a few letters. The e is two short strokes and looks like a modern n. The n in turn looks like the u, which is why the u carries a curved mark.",
-          "The h and the long s reach far below the line. The long s stands at the start and in the middle of a syllable, the round s at its end.",
+          "La mayoría de los errores de lectura vienen de unas pocas letras. La e son dos trazos cortos y parece una n moderna. La n, a su vez, se parece a la u, y por eso la u lleva un signo curvo encima.",
+          "La h y la s larga bajan mucho por debajo de la línea. La s larga va al principio y en medio de una sílaba; la s redonda, al final.",
         ],
-        title: "Which letters are easy to confuse?",
+        title: "¿Qué letras se confunden con facilidad?",
       },
       {
         paragraphs: [
-          "Sütterlin is a school script that the Berlin graphic artist Ludwig Sütterlin designed in 1911 for the Prussian ministry of education. It’s a simplified Kurrent, upright instead of slanted and with round curves instead of sharp angles. Prussian schools introduced it in 1915, and from 1935 it was the German script taught in schools.",
-          "In everyday speech any old German handwriting is often called Sütterlin. But church books before 1915 are in Kurrent, and even later most adults kept writing the way they had learned.",
+          "La Sütterlin es una letra escolar que el artista gráfico berlinés Ludwig Sütterlin diseñó en 1911 para el ministerio de educación prusiano. Es una Kurrent simplificada, vertical en lugar de inclinada y con curvas redondas en lugar de ángulos agudos. Las escuelas prusianas la introdujeron en 1915, y desde 1935 fue la letra alemana que se enseñaba en las escuelas.",
+          "En el habla corriente, cualquier letra alemana antigua se llama a menudo Sütterlin. Pero los libros parroquiales anteriores a 1915 están en Kurrent, e incluso después la mayoría de los adultos siguió escribiendo como había aprendido.",
         ],
-        title: "What’s the difference between Kurrent and Sütterlin?",
+        title: "¿Qué diferencia hay entre Kurrent y Sütterlin?",
       },
       {
         paragraphs: [
-          "In 1941 the Nazis banned the German scripts. From the 1941/42 school year children learned only the Latin “Normalschrift”.",
-          "Many older people kept writing Kurrent or Sütterlin for decades. That’s why letters from the 1950s are often written in it too.",
+          "En 1941 los nazis prohibieron las letras alemanas. Desde el curso 1941/42 los niños solo aprendieron la «Normalschrift» latina.",
+          "Muchas personas mayores siguieron escribiendo en Kurrent o Sütterlin durante décadas. Por eso también las cartas de los años cincuenta están a menudo escritas así.",
         ],
-        title: "When was the German script abolished?",
+        title: "¿Cuándo se abolió la letra alemana?",
       },
     ],
-    title: "How to read old German handwriting",
+    title: "Cómo leer la escritura Kurrent",
   },
   ortsfamilienbuch: {
     description:
-      "What a German Ortsfamilienbuch (village family book) is, how to read one, where to find it online and in print, and why to check it against the church book.",
-    lead: "An Ortsfamilienbuch arranges the church books of one German village or town by family, often with the civil registers too. Many are free online at the German genealogy society CompGen, many more exist in print.",
+      "Qué es un Ortsfamilienbuch alemán (libro de familias del pueblo), cómo se lee, dónde encontrarlo en línea e impreso y por qué conviene comprobarlo con el libro parroquial.",
+    lead: "Un Ortsfamilienbuch ordena por familias los libros parroquiales de un pueblo o una ciudad alemana, a menudo también el registro civil. Muchos están gratis en línea en CompGen, la sociedad alemana de genealogía, y muchos más existen impresos.",
     sections: [
       {
         paragraphs: [
-          "Every family has a number. Under it stand husband and wife with birth, marriage and death, and below them the children. When a child marries in the same place, a number points to the family it founds, and from there back to the parents.",
-          "That lets you follow a line over generations without leafing through the church book year by year. The symbols are the usual genealogical ones: * born, ~ baptised, ⚭ married, † died.",
+          "Cada familia tiene un número. Bajo él figuran el marido y la mujer con nacimiento, matrimonio y defunción, y debajo los hijos. Cuando un hijo se casa en el mismo lugar, un número remite a la familia que funda, y desde allí de vuelta a los padres.",
+          "Así puedes seguir una línea a lo largo de generaciones sin hojear el libro parroquial año por año. Los símbolos son los genealógicos habituales: * nacido, ~ bautizado, ⚭ casado, † fallecido.",
         ],
-        title: "How is an Ortsfamilienbuch organised?",
+        title: "¿Cómo está organizado un Ortsfamilienbuch?",
       },
       {
         paragraphs: [
-          "The Verein für Computergenealogie (CompGen) publishes many village family books for free at online-ofb.de, with one search across all of them.",
-          "Printed ones are held by genealogical societies, the German National Library and often district libraries. The GenWiki says for many places whether an Ortsfamilienbuch exists.",
+          "El Verein für Computergenealogie (CompGen) publica muchos libros de familias gratis en online-ofb.de, con una búsqueda que abarca todos.",
+          "Los impresos los tienen las sociedades genealógicas, la Biblioteca Nacional Alemana y a menudo las bibliotecas de distrito. El GenWiki indica para muchos lugares si existe un Ortsfamilienbuch.",
         ],
-        title: "Where can you find an Ortsfamilienbuch?",
+        title: "¿Dónde se encuentra un Ortsfamilienbuch?",
       },
       {
         paragraphs: [
-          "An Ortsfamilienbuch is a derivative source. Someone read the church books, copied them and assigned the entries to families, and that can bring misreadings and wrong assignments, for example when two men of the same name lived in the village.",
-          "Use it as a signpost, check every entry against the church book and cite both. Older books are called Ortssippenbuch, a name from the 1930s.",
+          "Un Ortsfamilienbuch es una fuente derivada. Alguien leyó los libros parroquiales, los copió y asignó las partidas a familias, y eso puede traer errores de lectura y asignaciones equivocadas, por ejemplo cuando en el pueblo vivían dos hombres con el mismo nombre.",
+          "Úsalo como indicador de camino, comprueba cada dato con el libro parroquial y cita los dos. Los libros más antiguos se llaman Ortssippenbuch, un nombre de los años treinta.",
         ],
-        title: "Is an Ortsfamilienbuch a reliable source?",
+        title: "¿Es un Ortsfamilienbuch una fuente fiable?",
       },
     ],
     title: "Ortsfamilienbuch",
   },
   passagierliste: {
     description:
-      "Where to find passenger lists of German emigrants: the Hamburg lists from 1850 to 1934, what survives of the Bremen lists, and the New York arrival lists.",
-    lead: "The Hamburg passenger lists from 1850 to 1934 survive, while most of the Bremen lists are lost. Emigrants who left from Bremen often appear in the US arrival lists, which FamilySearch shows for free.",
+      "Dónde encontrar las listas de pasajeros de emigrantes alemanes: las listas de Hamburgo de 1850 a 1934, lo que se conserva de las de Bremen y las listas de llegada de Nueva York.",
+    lead: "Las listas de pasajeros de emigrantes alemanes que salieron de Hamburgo se conservan de 1850 a 1934, mientras que la mayoría de las de Bremen se perdieron. Quien salió de Bremen aparece a menudo en las listas de llegada de Estados Unidos, que FamilySearch muestra gratis.",
     sections: [
       {
         paragraphs: [
-          "The Hamburg State Archives hold the lists of emigrant ships from 1850 to 1934. They give name, age, occupation, place of origin and destination. You can search them on Ancestry (paid) and FamilySearch.",
+          "El Archivo Estatal de Hamburgo guarda las listas de los barcos de emigrantes de 1850 a 1934. Dan el nombre, la edad, el oficio, el lugar de origen y el destino. Se pueden consultar en Ancestry (de pago) y en FamilySearch.",
         ],
-        title: "Where are the Hamburg passenger lists?",
+        title: "¿Dónde están las listas de pasajeros de Hamburgo?",
       },
       {
         paragraphs: [
-          "Bremen required passenger lists from 1832. Lists before 1907 were destroyed after a few years for lack of space, and those from 1898 to 1919 burned in a bombing raid in the Second World War. Only 1907/08, 1913/14 and 1920 to 1939 survive in full.",
-          "All surviving lists can be searched at passagierlisten.de. The originals from 1920 to 1939 are held by the archive of the Bremen Chamber of Commerce.",
+          "Bremen exigió listas de pasajeros desde 1832. Las anteriores a 1907 se destruyeron al cabo de pocos años por falta de espacio, y las de 1898 a 1919 ardieron en un bombardeo de la Segunda Guerra Mundial. Solo se conservan completas las de 1907/08, 1913/14 y de 1920 a 1939.",
+          "Todas las listas conservadas se pueden consultar en passagierlisten.de. Los originales de 1920 a 1939 los guarda el archivo de la Cámara de Comercio de Bremen.",
         ],
-        title: "What survives of the Bremen lists?",
+        title: "¿Qué se conserva de las listas de Bremen?",
       },
       {
         paragraphs: [
-          "Ships arriving in New York had to hand in a list of their passengers. FamilySearch shows them for free, from 1820 to 1891 (Castle Garden), 1892 to 1924 (Ellis Island) and 1925 to 1957.",
-          "The arrival list often stands in for a lost Bremen list. From 1907 it also names a close relative back home, often with their town.",
+          "Los barcos que llegaban a Nueva York tenían que entregar una lista de sus pasajeros. FamilySearch las muestra gratis, de 1820 a 1891 (Castle Garden), de 1892 a 1924 (Ellis Island) y de 1925 a 1957.",
+          "La lista de llegada sustituye a menudo a una lista de Bremen perdida. Desde 1907 nombra también a un pariente cercano en el lugar de origen, a menudo con su localidad.",
         ],
-        title: "Where do emigrants appear in US arrival lists?",
+        title:
+          "¿Dónde aparecen los emigrantes en las listas de llegada de Estados Unidos?",
       },
       {
         paragraphs: [
-          "Emilie Auguste Lindner from Urahn’s example family emigrated via Hamburg in 1848, two years before the Hamburg lists begin. She appears in the 1850 US census.",
-          "If a list is missing, try the emigration files in the archive of the home town, newspaper notices and the censuses of the new country.",
+          "Emilie Auguste Lindner, de la familia de ejemplo de Urahn, emigró por Hamburgo en 1848, dos años antes de que empiecen las listas de Hamburgo. Aparece en el censo de Estados Unidos de 1850.",
+          "Si falta una lista, prueba con los expedientes de emigración del archivo del lugar de origen, los anuncios de periódico y los censos del nuevo país.",
         ],
-        title: "What if the passenger list is missing?",
+        title: "¿Y si falta la lista de pasajeros?",
       },
     ],
-    title: "German emigrant passenger lists",
+    title: "Listas de pasajeros de emigrantes alemanes",
   },
   personenstandsregister: {
     description:
-      "How to get German birth, marriage and death certificates of your ancestors: the closure periods, who may order certificates, what they cost and where older registers are.",
-    lead: "German birth, marriage and death registers stay with the registry office for 110, 80 and 30 years and then go to an archive. Certificates from the registry office go to the person, their spouse, their ancestors and their descendants.",
+      "Cómo conseguir del registro civil alemán las actas de nacimiento, matrimonio y defunción de tus antepasados: los plazos de reserva, quién puede pedir actas, cuánto cuestan y dónde están los libros más antiguos.",
+    lead: "En el registro civil alemán, los libros de nacimientos, matrimonios y defunciones se quedan 110, 80 y 30 años y después pasan a un archivo. Las actas del registro civil se expiden a la persona interesada, a su cónyuge, a sus antepasados y a sus descendientes.",
     sections: [
       {
         paragraphs: [
-          "In Prussia registry offices have recorded births, marriages and deaths since 1 October 1874, in the rest of the German Reich since 1 January 1876. West of the Rhine there were civil registers from the French period around 1800.",
+          "En Prusia, los registros civiles anotan nacimientos, matrimonios y defunciones desde el 1 de octubre de 1874; en el resto del Reich alemán, desde el 1 de enero de 1876. Al oeste del Rin hubo registros civiles desde la época francesa, hacia 1800.",
         ],
-        title: "When did civil registration start in Germany?",
+        title: "¿Cuándo empezó el registro civil en Alemania?",
       },
       {
         paragraphs: [
-          "While an entry is with the registry office, section 62 of the Civil Status Act applies. Certificates go to the person concerned, their spouse or civil partner, their ancestors and their descendants. Anyone else must show a legal interest.",
-          "Apply to the registry office that recorded the event, at the place of birth, marriage or death. In Berlin a certificate costs 12 euros, each further one ordered at the same time 6 euros (December 2026); other states set their own fees.",
+          "Mientras una partida está en el registro civil, se aplica el artículo 62 de la Ley del Estado Civil (PStG). Las actas se expiden a la persona interesada, a su cónyuge o pareja registrada, a sus antepasados y a sus descendientes. Cualquier otra persona debe acreditar un interés legítimo.",
+          "La solicitud se dirige al registro civil que anotó el hecho, en el lugar de nacimiento, matrimonio o defunción. En Berlín un acta cuesta 12 euros, y cada una más pedida a la vez, 6 euros (diciembre de 2026); los demás estados federados fijan sus propias tasas.",
         ],
-        title: "Who can get a certificate from a German registry office?",
+        title: "¿Quién puede obtener un acta de un registro civil alemán?",
       },
       {
         paragraphs: [
-          "Under section 5 of the Civil Status Act the registry office keeps the registers for a fixed time and then offers them to the responsible archive, usually the town or district archive. There archive law applies, and as a rule anyone may consult them for research.",
+          "Según el artículo 5 de la Ley del Estado Civil, el registro civil conserva los libros durante un plazo fijo y después los ofrece al archivo competente, normalmente el archivo municipal o de distrito. Allí se aplica la ley de archivos, y por regla general cualquiera puede consultarlos para investigar.",
         ],
         table: {
-          caption: "How long registers stay with the registry office",
-          head: ["Register", "Period", "In the archive (2026)"],
+          caption: "Cuánto tiempo se quedan los libros en el registro civil",
+          head: ["Libro", "Plazo", "En el archivo (2026)"],
           rows: [
-            ["Births", "110 years", "births up to 1916"],
-            ["Marriages", "80 years", "marriages up to 1946"],
-            ["Deaths", "30 years", "deaths up to 1996"],
+            ["Nacimientos", "110 años", "nacimientos hasta 1916"],
+            ["Matrimonios", "80 años", "matrimonios hasta 1946"],
+            ["Defunciones", "30 años", "defunciones hasta 1996"],
           ],
         },
-        title: "When do the registers go to an archive?",
+        title: "¿Cuándo pasan los libros a un archivo?",
       },
       {
         paragraphs: [
-          "Registers from Silesia, Pomerania, East and West Prussia are now mostly in Polish or Russian archives. What came west in 1945 is kept by Standesamt I in Berlin.",
-          "The birth certificate of Kurt Wolf from the example family, issued in 1907 by the registry office Breslau III, came as a copy from the State Archive in Wrocław in 2009.",
+          "Los libros de Silesia, Pomerania y Prusia Oriental y Occidental están hoy en su mayoría en archivos polacos o rusos. Lo que llegó al oeste en 1945 lo guarda el Standesamt I de Berlín.",
+          "El acta de nacimiento de Kurt Wolf, de la familia de ejemplo, expedida en 1907 por el registro civil Breslau III, llegó en 2009 como copia del Archivo Estatal de Breslavia (Wrocław).",
         ],
-        title: "Where are the registers of the former eastern territories?",
+        title: "¿Dónde están los libros de los antiguos territorios del este?",
       },
     ],
-    title: "German civil registration records",
+    title: "Registro civil alemán",
   },
   stammbaum: {
     description:
-      "What a family tree is and how it differs from a pedigree chart, a descendant chart and a male-line chart, with a drawing of the forms and first steps to your own tree.",
-    lead: "Strictly speaking, a family tree shows the descendants of a couple and a pedigree chart the ancestors of one person. In everyday speech any picture of a family is called a family tree.",
+      "Qué es un árbol genealógico y en qué se diferencia de una tabla de ascendientes, un árbol de descendientes y una Stammtafel, con un dibujo de las formas y los primeros pasos hacia tu propio árbol.",
+    lead: "En sentido estricto, un árbol genealógico muestra los descendientes de una pareja y una tabla de ascendientes, los antepasados de una persona. En el habla corriente, cualquier imagen de una familia se llama árbol genealógico.",
     sections: [
       {
         paragraphs: [
-          "To be exact, the forms differ in direction. A pedigree chart goes up from one person to their parents, grandparents and beyond, descendant and male-line charts go down from a couple.",
+          "Para ser exactos, las formas se diferencian en la dirección. Una tabla de ascendientes sube desde una persona hacia sus padres, abuelos y más allá; el árbol de descendientes y la Stammtafel bajan desde una pareja.",
         ],
         table: {
-          caption: "Ways to draw a family",
-          head: ["Form", "Starts from", "Shows"],
+          caption: "Formas de dibujar una familia",
+          head: ["Forma", "Parte de", "Muestra"],
           rows: [
             [
-              "Family tree (everyday sense)",
-              "a person or a couple",
-              "ancestors and descendants together",
-            ],
-            ["Pedigree chart (Ahnentafel)", "one person", "all ancestors"],
-            [
-              "Descendant chart",
-              "a couple",
-              "all descendants, through daughters too",
+              "Árbol genealógico (sentido corriente)",
+              "una persona o una pareja",
+              "antepasados y descendientes juntos",
             ],
             [
-              "Male-line chart (Stammtafel)",
-              "a couple",
-              "the descendants through sons, one surname line",
+              "Tabla de ascendientes (Ahnentafel)",
+              "una persona",
+              "todos los antepasados",
+            ],
+            [
+              "Árbol de descendientes",
+              "una pareja",
+              "todos los descendientes, también a través de las hijas",
+            ],
+            [
+              "Tabla de la línea masculina (Stammtafel)",
+              "una pareja",
+              "los descendientes a través de los hijos varones, una línea de apellido",
             ],
           ],
         },
         title:
-          "What’s the difference between a family tree and a pedigree chart?",
+          "¿Qué diferencia hay entre un árbol genealógico y una tabla de ascendientes?",
       },
       {
         paragraphs: [
-          "The image goes back to the Tree of Jesse, a medieval picture. A tree grows from the sleeping Jesse and carries the ancestors of Jesus.",
-          "Noble families took the image over for their trees, with the oldest couple at the trunk and the descendants in the branches.",
+          "La imagen se remonta al árbol de Jesé, una representación medieval. Del cuerpo dormido de Jesé crece un árbol que lleva a los antepasados de Jesús.",
+          "Las familias nobles adoptaron la imagen para sus árboles, con la pareja más antigua en el tronco y los descendientes en las ramas.",
         ],
-        title: "Where does the picture of a tree come from?",
+        title: "¿De dónde viene la imagen del árbol?",
       },
       {
         paragraphs: [
-          "Start with yourself and go back one generation at a time, to parents, grandparents and great-grandparents. Note where each fact comes from, whether a certificate, the family register book or a story.",
-          "After four generations paper gets crowded. A program draws the same family as a tree, a pedigree or a fan chart and keeps the sources with the people. In Urahn the “Tree” shows a person with ancestors, partners and descendants, while “Fan” and “Pedigree” show only ancestors.",
+          "Empieza por ti y retrocede de generación en generación, a padres, abuelos y bisabuelos. Anota de dónde viene cada dato, ya sea un acta, el libro de familia o un relato.",
+          "Después de cuatro generaciones el papel se queda corto. Un programa dibuja la misma familia como árbol, como ascendencia o como abanico y guarda las fuentes con las personas. En Urahn, el «Árbol» muestra a una persona con sus antepasados, parejas y descendientes, mientras que «Abanico» y «Ascendencia» muestran solo antepasados.",
         ],
-        title: "How do you start a family tree?",
+        title: "¿Cómo se empieza un árbol genealógico?",
       },
       {
         paragraphs: [
-          "Each generation doubles the number: 2 parents, 4 grandparents, 8 great-grandparents, 1,024 ancestors in the tenth generation. Because relatives married each other, some ancestors appear more than once, which is called pedigree collapse.",
+          "Cada generación duplica el número: 2 padres, 4 abuelos, 8 bisabuelos, 1024 antepasados en la décima generación. Como hubo parientes que se casaron entre sí, algunos antepasados aparecen más de una vez, y eso se llama implexo.",
         ],
-        title: "How many ancestors do you have?",
+        title: "¿Cuántos antepasados tienes?",
       },
     ],
-    title: "Family tree, pedigree chart and descendant chart",
+    title: "Árbol genealógico, tabla de ascendientes y árbol de descendientes",
   },
   toterPunkt: {
     description:
-      "What to do when your family history research hits a brick wall: name variants, neighbouring parishes, godparents and witnesses, village family books, emigration and DNA.",
-    lead: "A brick wall is an ancestor whose parents no source names. It often helps to search more widely around them, in other spellings, in neighbouring villages, among godparents and witnesses or with a DNA test.",
+      "Qué hacer cuando tu investigación genealógica llega a un callejón sin salida: variantes del nombre, parroquias vecinas, padrinos y testigos, libros de familias del pueblo, emigración y ADN.",
+    lead: "En genealogía, un callejón sin salida es un antepasado cuyos padres no nombra ninguna fuente. A menudo ayuda buscar más ampliamente a su alrededor, con otras grafías, en los pueblos vecinos, entre padrinos y testigos o con un test de ADN.",
     sections: [
       {
         paragraphs: [
-          "Often the church book burned, the name was spelled differently, or the family moved in and had its children baptised elsewhere. Women often lack a maiden name, children born outside marriage a father.",
+          "A menudo el libro parroquial se quemó, el nombre se escribía de otra manera o la familia llegó de fuera y bautizó a sus hijos en otro sitio. A las mujeres les falta a menudo el apellido de soltera; a los hijos nacidos fuera del matrimonio, el padre.",
         ],
-        title: "Why does a line end?",
+        title: "¿Por qué termina una línea?",
       },
       {
         paragraphs: [
-          "In the US, searching through friends, associates and neighbours is called the “FAN club”, after the genealogist Elizabeth Shown Mills. Whoever stood godparent with an ancestor, moved with them or lived next door often came from the same place.",
+          "En Estados Unidos, buscar a través de amigos, socios y vecinos se llama «FAN club», por la genealogista Elizabeth Shown Mills. Quien fue padrino junto con un antepasado, se mudó con él o vivía al lado venía a menudo del mismo lugar.",
         ],
         table: {
-          caption: "Ways past a brick wall",
-          head: ["Route", "What you look for"],
+          caption: "Caminos para salir de un callejón sin salida",
+          head: ["Camino", "Qué buscas"],
           rows: [
             [
-              "Name variants",
-              "spellings by ear, Latin forms, Lindner and Lintner",
+              "Variantes del nombre",
+              "grafías de oído, formas latinas, Lindner y Lintner",
             ],
             [
-              "Marriage and death",
-              "the marriage entry often names parents and home town, the burial entry the age",
+              "Matrimonio y defunción",
+              "la partida de matrimonio suele nombrar a los padres y el lugar de origen; la de entierro, la edad",
             ],
             [
-              "Neighbouring villages",
-              "church books of the surrounding parishes",
+              "Pueblos vecinos",
+              "libros parroquiales de las parroquias de alrededor",
             ],
             [
-              "Godparents and witnesses",
-              "relatives who lead to the family’s origin",
+              "Padrinos y testigos",
+              "parientes que llevan al origen de la familia",
             ],
             [
               "Ortsfamilienbuch",
-              "families of the same name across the whole village",
+              "familias del mismo apellido en todo el pueblo",
             ],
-            ["Emigration", "passenger lists and censuses in the new country"],
-            ["DNA test", "descendants of the unknown parents"],
+            ["Emigración", "listas de pasajeros y censos en el nuevo país"],
+            ["Test de ADN", "descendientes de los padres desconocidos"],
           ],
         },
-        title: "What helps with a brick wall?",
+        title: "¿Qué ayuda en un callejón sin salida?",
       },
       {
         paragraphs: [
-          "The Lindner line in Urahn’s example family ends with Johann Christoph Lindner, born about 1702. His parents are unknown. The next steps would be the church books of neighbouring villages and the godparents of his children.",
+          "La línea Lindner de la familia de ejemplo de Urahn termina con Johann Christoph Lindner, nacido hacia 1702. Sus padres son desconocidos. Los siguientes pasos serían los libros parroquiales de los pueblos vecinos y los padrinos de sus hijos.",
         ],
-        title: "What does a brick wall look like?",
+        title: "¿Cómo es un callejón sin salida?",
       },
       {
         paragraphs: [
-          "Write down where you have already searched and what you found, even when it was nothing. A note like “baptisms 1695 to 1710 checked, no Johann Christoph” saves you and others the same search years later.",
+          "Anota dónde has buscado ya y qué has encontrado, aunque no fuera nada. Una nota como «bautismos de 1695 a 1710 revisados, ningún Johann Christoph» os ahorra a ti y a otros la misma búsqueda años después.",
         ],
-        title: "How do you record a brick wall?",
+        title: "¿Cómo se documenta un callejón sin salida?",
       },
     ],
-    title: "Brick walls in genealogy",
+    title: "Callejones sin salida en genealogía",
   },
   volkszaehlung: {
     description:
-      "What the German census of 17 May 1939 recorded, what survives, where the supplementary cards are kept and how to search them for Jewish ancestors.",
-    lead: "In the census of 17 May 1939 every household filled in a supplementary card on descent. The Nazi regime used it to register Jewish people, and for many of them the card is now one of the last traces before deportation and murder. The cards of Jewish people survive, at the German Federal Archives in collection R 1509.",
+      "Qué registró el censo alemán del 17 de mayo de 1939, qué se conserva, dónde se guardan las fichas complementarias y cómo buscar en ellas antepasados judíos.",
+    lead: "En el censo alemán de 1939, del 17 de mayo, cada hogar rellenó una ficha complementaria sobre su ascendencia. El régimen nazi la usó para registrar a las personas judías, y para muchas de ellas la ficha es hoy una de las últimas huellas antes de la deportación y el asesinato. Las fichas de las personas judías se conservan en el Archivo Federal alemán, en el fondo R 1509.",
     sections: [
       {
         paragraphs: [
-          "Each person stated whether any of their four grandparents was Jewish, along with their schooling and training. Hence the card’s name, “supplementary card for details of descent and education”.",
+          "Cada persona indicaba si alguno de sus cuatro abuelos era judío, además de su escolarización y formación. De ahí el nombre de la ficha, «ficha complementaria para datos sobre ascendencia y formación».",
         ],
-        title: "What did the supplementary card ask?",
+        title: "¿Qué preguntaba la ficha complementaria?",
       },
       {
         paragraphs: [
-          "The Federal Archives hold cards of about 130,000 households with 277,531 Jewish people, around 87 per cent of the 318,320 recorded at the time. Thuringia, the Rhine Province, the districts of Erfurt and Minden and some Bavarian districts are missing.",
+          "El Archivo Federal guarda fichas de unos 130 000 hogares con 277 531 personas judías, alrededor del 87 por ciento de las 318 320 registradas entonces. Faltan Turingia, la provincia del Rin, los distritos de Erfurt y Minden y algunos distritos bávaros.",
         ],
-        title: "What survives of the 1939 census?",
+        title: "¿Qué se conserva del censo de 1939?",
       },
       {
         paragraphs: [
-          "Since 2001 the data can be consulted on application in the reading room of the Federal Archives in Berlin-Lichterfelde; the original cards are no longer produced.",
-          "Online, the database Mapping the Lives (mappingthelives.org) shows more than 406,000 people from this census and other sources, with their addresses in 1939. Those who were murdered often also appear in the Federal Archives’ memorial book, which can be searched online for free.",
-          "Behind every card is a person with an address, a trade and a family. If you find an ancestor here, you can give them back their place in the family tree, with name, dates and the card as a source.",
+          "Desde 2001 los datos se pueden consultar, previa solicitud, en la sala de lectura del Archivo Federal en Berlín-Lichterfelde; las fichas originales ya no se muestran.",
+          "En línea, la base de datos Mapping the Lives (mappingthelives.org) muestra más de 406 000 personas de este censo y de otras fuentes, con sus direcciones en 1939. Las personas asesinadas aparecen a menudo también en el libro conmemorativo del Archivo Federal, que se puede consultar gratis en línea.",
+          "Detrás de cada ficha hay una persona con una dirección, un oficio y una familia. Si encuentras aquí a un antepasado, puedes devolverle su lugar en el árbol genealógico, con nombre, fechas y la ficha como fuente.",
         ],
-        title: "How do you search the 1939 census?",
+        title: "¿Cómo se busca en el censo de 1939?",
       },
       {
         paragraphs: [
-          "In Germany the name lists of censuses were mostly destroyed. Some survive, such as those of Mecklenburg-Schwerin from 1819, 1867, 1890 and 1900.",
-          "US censuses since 1790 survive almost completely, except that of 1890, which burned almost entirely in 1921. They are released after 72 years, the latest being that of 1950.",
+          "En Alemania, las listas nominales de los censos se destruyeron en su mayoría. Se conservan algunas, como las de Mecklemburgo-Schwerin de 1819, 1867, 1890 y 1900.",
+          "Los censos de Estados Unidos desde 1790 se conservan casi completos, salvo el de 1890, que ardió casi por completo en 1921. Se hacen públicos a los 72 años; el último es el de 1950.",
         ],
-        title: "Are there name lists from other censuses?",
+        title: "¿Hay listas nominales de otros censos?",
       },
     ],
-    title: "German census of 1939",
+    title: "El censo alemán de 1939",
   },
 };

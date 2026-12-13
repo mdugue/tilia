@@ -7,585 +7,591 @@ export const glossaryFr: Glossary = {
   calculators: {
     calendar: {
       before:
-        "Before 15 October 1582 every country still used the Julian calendar.",
-      day: "Day",
+        "Avant le 15 octobre 1582, tous les pays utilisaient encore le calendrier julien.",
+      day: "Jour",
       fromGregorian:
-        "{date} in the Gregorian calendar is {other} in the Julian one.",
+        "Le {date} du calendrier grégorien est le {other} du calendrier julien.",
       fromJulian:
-        "{date} in the Julian calendar is {other} in the Gregorian one.",
-      gap: "The two dates are {days} days apart, and the weekday is a {weekday} in both.",
-      given: "The date is",
-      gregorian: "Gregorian",
+        "Le {date} du calendrier julien est le {other} du calendrier grégorien.",
+      gap: "Les deux dates ont {days} jours d’écart, et c’est un {weekday} dans les deux calendriers.",
+      given: "La date est",
+      gregorian: "Grégorien",
       invalid:
-        "This day doesn't exist in that calendar. The year has to be between 1000 and 2500.",
-      julian: "Julian",
-      month: "Month",
-      title: "Convert a date",
-      year: "Year",
+        "Ce jour n’existe pas dans ce calendrier. L’année doit être comprise entre 1000 et 2500.",
+      julian: "Julien",
+      month: "Mois",
+      title: "Convertir une date",
+      year: "Année",
     },
     kekule: {
       facts:
-        "Generation {generation}. The child has number {child}, the parents have {father} and {mother}.",
-      invalid: "Enter a whole number from 1 up.",
-      label: "Ahnentafel number",
-      one: "Number 1 is the person the ahnentafel starts from.",
-      order: "outward",
-      result: "Number {n} is number 1's {path}.",
-      title: "Look up a number",
+        "Génération {generation}. L’enfant a le numéro {child}, les parents ont les numéros {father} et {mother}.",
+      invalid: "Saisissez un nombre entier à partir de 1.",
+      label: "Numéro Sosa",
+      one: "Le numéro 1 est la personne dont part l’ascendance.",
+      order: "inward",
+      result: "Le numéro {n} est {path} de la personne numéro 1.",
+      title: "Chercher un numéro",
       words: {
-        father: "father",
-        fatherOf: "father's",
-        mother: "mother",
-        motherOf: "mother's",
+        father: "le père",
+        fatherOf: "du père",
+        mother: "la mère",
+        motherOf: "de la mère",
       },
     },
     kurrent: {
-      alphabet: "The Kurrent alphabet",
-      credit: "The typeface {font} is by Peter Wiegel.",
-      label: "Name or word",
-      longS: "long s",
-      note: "A round s ends a syllable, a long s stands everywhere else. In compound words like “Haustür” it may come out wrong here.",
-      roundS: "round s",
-      title: "Your name in Kurrent",
+      alphabet: "L’alphabet Kurrent",
+      credit: "La police {font} est de Peter Wiegel.",
+      label: "Nom ou mot",
+      longS: "s long",
+      note: "Un s rond termine une syllabe, un s long se place partout ailleurs. Dans les mots composés comme « Haustür », il peut sortir faux ici.",
+      roundS: "s rond",
+      title: "Votre nom en Kurrent",
     },
   },
   description:
-    "What's a proband, an ahnentafel number or pedigree collapse? Genealogy terms from A to Z, each explained in two or three sentences, with the German words you'll meet in old records.",
+    "Qu’est-ce qu’un de cujus, un numéro Sosa ou l’implexe ? Les termes de la généalogie de A à Z, chacun expliqué en deux ou trois phrases, avec les mots allemands que vous rencontrerez dans les documents anciens.",
   figures: {
     ahnenschwund: {
-      alt: "An ahnentafel over four generations. Places 8 and 12, and 9 and 13, are highlighted.",
+      alt: "Une ascendance sur quatre générations. Les places 8 et 12, ainsi que 9 et 13, sont mises en évidence.",
       caption:
-        "If the parents are first cousins, the same great-grandparents appear twice, as 8 and 12 and as 9 and 13.",
+        "Si les parents sont cousins germains, les mêmes arrière-grands-parents apparaissent deux fois, comme 8 et 12 et comme 9 et 13.",
       labels: [],
     },
     centimorgan: {
-      alt: "Bars with the average amount of shared DNA: parent and child 3,485 cM, siblings 2,613, grandparents 1,754, first cousins 866, second cousins 229, third cousins 73.",
+      alt: "Barres avec la quantité moyenne d’ADN partagé : parent et enfant 3 485 cM, frères et sœurs 2 613, grands-parents 1 754, cousins germains 866, cousins issus de germains 229, cousins au 3e degré 73.",
       caption:
-        "Averages from the Shared cM Project. The more distant the relationship, the wider the spread.",
+        "Moyennes du Shared cM Project. Plus le lien est éloigné, plus l’écart est grand.",
       labels: [
-        "Parent, child",
-        "Sibling",
-        "Grandparent",
-        "First cousin",
-        "Second cousin",
-        "Third cousin",
+        "Parent, enfant",
+        "Frère, sœur",
+        "Grand-parent",
+        "Cousin germain",
+        "Cousin issu de germains",
+        "Cousin au 3e degré",
       ],
     },
     cousin2: {
-      alt: "Two lines lead down from the great-grandparents, through grandparents and parents to you, and through a great-uncle or great-aunt and a parent's cousin to a second cousin.",
-      caption: "Second cousins share great-grandparents.",
+      alt: "Deux lignes descendent des arrière-grands-parents, l’une par les grands-parents et les parents jusqu’à vous, l’autre par un grand-oncle ou une grand-tante et un oncle au 2e degré jusqu’à un cousin issu de germains.",
+      caption:
+        "Les cousins issus de germains partagent des arrière-grands-parents.",
       labels: [
-        "Great-grandparents",
-        "Grandparent",
+        "Arrière-grands-parents",
+        "Grand-parent",
         "Parent",
-        "You",
-        "Great-uncle or aunt",
-        "Parent's cousin",
-        "Second cousin",
+        "Vous",
+        "Grand-oncle ou tante",
+        "Oncle au 2e degré",
+        "Cousin issu de germains",
       ],
     },
     faecher: {
-      alt: "A fan chart with the person in the middle and three rings for parents, grandparents and great-grandparents. Three places in the outer ring are empty.",
-      caption: "Empty places show at once where ancestors are missing.",
+      alt: "Un éventail avec la personne au centre et trois anneaux pour les parents, les grands-parents et les arrière-grands-parents. Trois places de l’anneau extérieur sont vides.",
+      caption:
+        "Les places vides montrent tout de suite où des ancêtres manquent.",
       labels: [],
     },
     forms: {
-      alt: "Three diagrams side by side. The ahnentafel branches upwards from one person, the descendant chart downwards from a couple to all grandchildren, the Stammtafel through the sons only.",
+      alt: "Trois schémas côte à côte. L’ascendance se ramifie vers le haut à partir d’une personne, le tableau de descendance vers le bas à partir d’un couple jusqu’à tous les petits-enfants, la Stammtafel par les fils seulement.",
       caption:
-        "The ahnentafel goes up, descendant chart and Stammtafel go down.",
-      labels: ["Ahnentafel", "Descendants", "Stammtafel"],
+        "L’ascendance monte, le tableau de descendance et la Stammtafel descendent.",
+      labels: ["Ascendance", "Descendance", "Stammtafel"],
     },
     kekule: {
-      alt: "An ahnentafel over three generations, with 1 at the bottom, the parents 2 and 3 above, the grandparents 4 to 7 at the top.",
+      alt: "Une ascendance sur trois générations, avec le 1 en bas, les parents 2 et 3 au-dessus, les grands-parents 4 à 7 en haut.",
       caption:
-        "A father has twice his child's number, a mother one more than that.",
+        "Un père a le double du numéro de son enfant, une mère ce nombre plus un.",
       labels: [],
     },
   },
   labels: {
-    also: "Also:",
-    explained: "Explained in the glossary:",
-    example: "Example:",
-    fact: "Good to know:",
-    featured: "Six terms in pictures",
-    inUrahn: "In Urahn:",
-    letters: "Terms by first letter",
-    more: "In depth:",
-    see: "See also:",
-    pages: "Explained at length",
-    entry: "In brief in the glossary:",
+    also: "Aussi :",
+    explained: "Expliqué dans le glossaire :",
+    example: "Exemple :",
+    fact: "Bon à savoir :",
+    featured: "Six termes en images",
+    inUrahn: "Dans Urahn :",
+    letters: "Termes par initiale",
+    more: "En détail :",
+    see: "Voir aussi :",
+    pages: "Expliqués en détail",
+    entry: "En bref dans le glossaire :",
   },
-  lead: "Genealogy has its own words, taken from church books, civil registers and family law, and some of them are Latin or German. Each term is explained in two or three sentences, many with an example from the Lindner family, the made-up family that comes with Urahn.",
-  nav: "Glossary",
+  lead: "La généalogie a ses propres mots, tirés des registres paroissiaux, de l’état civil et du droit de la famille, et certains sont latins ou allemands. Chaque terme est expliqué en deux ou trois phrases, souvent avec un exemple de la famille Lindner, la famille inventée qui accompagne Urahn.",
+  nav: "Glossaire",
   pages: termPagesFr,
   terms: {
     adoption: {
       also: "Annahme an Kindes statt",
       definition:
-        "Nobody needs to learn here what adoption is. It's in the glossary because it's easy to miss in old records. German documents call it „Annahme an Kindes statt“, and the child usually carries the new name afterwards, so later records say nothing of where it came from. For the family story the adoptive parents count, for descent and any DNA test the birth parents. A family tree should keep both.",
+        "Personne n’a besoin d’apprendre ici ce qu’est une adoption. Elle figure dans le glossaire parce qu’on la manque facilement dans les documents anciens. Les documents allemands l’appellent « Annahme an Kindes statt », et l’enfant porte en général ensuite le nouveau nom, si bien que les actes plus tardifs ne disent rien de son origine. Pour l’histoire de la famille, ce sont les parents adoptifs qui comptent, pour l’ascendance et un éventuel test ADN, les parents biologiques. Un arbre généalogique devrait garder les deux.",
       example:
-        "Anna Martha Krause, born about 1860 in Dresden, was adopted in 1861 by Carl August and Clara Lindner. The adoption file names her birth mother, the maid Wilhelmine Krause.",
+        "Anna Martha Krause, née vers 1860 à Dresde, a été adoptée en 1861 par Carl August et Clara Lindner. Le dossier d’adoption nomme sa mère biologique, la servante Wilhelmine Krause.",
       inUrahn:
-        "A child can belong to two families in Urahn, and each says whether the child is biological, adopted, in care or a stepchild.",
+        "Dans Urahn, un enfant peut appartenir à deux familles, et chacune indique si l’enfant est biologique, adopté, placé ou un enfant du conjoint.",
       term: "Adoption",
     },
     adressbuch: {
       also: "Adressbuch",
       definition:
-        "Church books and civil records note birth, marriage and death. What happened in the decades between is often only in the city directory. It lists the heads of household in a town with their occupation and address, in many towns once a year, widows usually as \"widow of\" under their husband's name. Laid side by side, several years show moves, changes of trade and the year someone is missing. That's often the first hint of a death or a move, and so of where to look next.",
-      fact: "Paris had a directory as early as 1691; New York got its first in 1786. Many historical directories are now digitised and searchable.",
-      term: "City directory",
+        "Les registres paroissiaux et l’état civil notent la naissance, le mariage et le décès. Ce qui s’est passé dans les décennies entre les deux ne se trouve souvent que dans l’annuaire de la ville. Il liste les chefs de foyer d’une ville avec leur métier et leur adresse, dans beaucoup de villes une fois par an, les veuves en général comme « veuve de » sous le nom de leur mari. Mises côte à côte, plusieurs années montrent les déménagements, les changements de métier et l’année où quelqu’un manque. C’est souvent le premier indice d’un décès ou d’un départ, et donc de l’endroit où chercher ensuite.",
+      fact: "Paris avait un annuaire dès 1691 ; New York a eu le sien en 1786. Beaucoup d’annuaires historiques sont aujourd’hui numérisés et consultables.",
+      term: "Annuaire d’adresses",
     },
     ahnenforschung: {
-      also: "family history, Ahnenforschung, Genealogie",
+      also: "histoire familiale, Ahnenforschung, Genealogie",
       definition:
-        "Genealogy is the search for your ancestors and the facts of their lives. Family history often means the same, but takes in siblings, descendants and how people lived.",
-      term: "Genealogy",
+        "La généalogie est la recherche de vos ancêtres et des faits de leur vie. L’histoire familiale veut souvent dire la même chose, mais inclut aussi les frères et sœurs, les descendants et la façon dont les gens vivaient.",
+      term: "Généalogie",
     },
     ahnenliste: {
       also: "Ahnenliste",
       definition:
-        "An ancestor list holds the same people as an ahnentafel, as a list instead of a chart. It's ordered by ahnentafel number, generation by generation. Over many generations it's easier to read than a chart that doubles in width with each one.",
-      term: "Ancestor list",
+        "Une liste d’ascendance contient les mêmes personnes qu’un tableau d’ascendance, sous forme de liste au lieu d’un schéma. Elle est classée par numéro Sosa, génération par génération. Sur beaucoup de générations, elle se lit plus facilement qu’un schéma qui double de largeur à chaque génération.",
+      term: "Liste d’ascendance",
     },
     ahnenpass: {
-      also: "ancestral passport",
+      also: "passeport d’ascendance",
       definition:
-        "The Ahnenpass is a booklet from the Nazi era and belongs to its darkest pages. People used it to prove „Aryan descent“. Those who couldn't lost their work and their rights and were persecuted; many were murdered. Many German families still keep one in a drawer, and for research it's valuable, because registry offices and parishes certified the ancestors in it with dates and places. Its entries were copied, though, and should be checked against the records.",
+        "L’Ahnenpass est un livret de l’époque nazie et appartient à ses pages les plus sombres. On s’en servait pour prouver une « ascendance aryenne ». Celles et ceux qui ne le pouvaient pas perdaient leur travail et leurs droits et étaient persécutés ; beaucoup ont été assassinés. Beaucoup de familles allemandes en gardent encore un dans un tiroir, et pour la recherche il est précieux, parce que les bureaux d’état civil et les paroisses y ont certifié les ancêtres avec dates et lieux. Ses mentions ont cependant été recopiées et doivent être vérifiées dans les registres.",
       term: "Ahnenpass",
     },
     ahnenschwund: {
-      also: "implex, Ahnenschwund",
+      also: "perte d’ancêtres, Ahnenschwund",
       definition:
-        "Pedigree collapse means the same person appears more than once among your ancestors, because relatives married each other. On paper you'd have 1,024 ancestors ten generations back; in fact you have fewer.",
+        "L’implexe signifie que la même personne apparaît plusieurs fois parmi vos ancêtres, parce que des parents se sont mariés entre eux. Sur le papier, vous auriez 1 024 ancêtres dix générations en arrière ; en réalité, vous en avez moins.",
       example:
-        "In 1785 Johann Gottlieb Lindner married Maria Rosina Richter, both grandchildren of Johann Christoph Lindner. He therefore appears twice in their descendants' ahnentafel.",
+        "En 1785, Johann Gottlieb Lindner a épousé Maria Rosina Richter, tous deux petits-enfants de Johann Christoph Lindner. Celui-ci apparaît donc deux fois dans l’ascendance de leurs descendants.",
       inUrahn:
-        "Fan and pedigree show how often a person appears and under which numbers, and the pedigree collapse as a percentage.",
-      fact: "Thirty generations back, around the year 1100, you'd on paper have over a billion ancestors, more people than lived at the time.",
-      term: "Pedigree collapse",
+        "« Éventail » et « Ascendance » montrent combien de fois une personne apparaît et sous quels numéros, et l’implexe en pourcentage.",
+      fact: "Trente générations en arrière, vers l’an 1100, vous auriez sur le papier plus d’un milliard d’ancêtres, plus de personnes qu’il n’en vivait à l’époque.",
+      term: "Implexe",
     },
     ahnentafel: {
-      also: "ancestor table",
+      also: "Ahnentafel, arbre d’ascendance",
       definition:
-        "An ahnentafel shows the ancestors of a single person: parents, grandparents, great-grandparents and further back. Every place has a fixed number. Siblings, aunts and uncles aren't in it.",
+        "Un tableau d’ascendance montre les ancêtres d’une seule personne : parents, grands-parents, arrière-grands-parents et au-delà. Chaque place a un numéro fixe. Les frères et sœurs, les tantes et les oncles n’y figurent pas.",
       example:
-        "In Sabine Wolf's ahnentafel she is number 1, her father Dieter Wolf number 2 and her mother Renate Brandt number 3.",
-      inUrahn: "“Pedigree” is one of the views of the family tree, for anyone.",
-      term: "Ahnentafel",
+        "Dans le tableau d’ascendance de Sabine Wolf, elle porte le numéro 1, son père Dieter Wolf le numéro 2 et sa mère Renate Brandt le numéro 3.",
+      inUrahn:
+        "« Ascendance » est l’une des vues de l’arbre généalogique, pour n’importe quelle personne.",
+      term: "Tableau d’ascendance",
     },
     aufgebot: {
-      also: "marriage banns, Aufgebot",
+      also: "publication des bans, Aufgebot",
       definition:
-        "Banns are the public announcement of a coming marriage, so that any obstacle is known beforehand. Churches read them on three Sundays before the wedding, often in the parishes of both bride and groom. German registry offices posted them until 1998.",
-      term: "Banns",
+        "Les bans sont l’annonce publique d’un mariage à venir, pour que tout empêchement soit connu à l’avance. Les Églises les lisaient trois dimanches avant le mariage, souvent dans les paroisses des deux fiancés. Les bureaux d’état civil allemands les ont affichés jusqu’en 1998.",
+      term: "Bans",
     },
     beleg: {
       also: "citation, Beleg",
       definition:
-        "A source citation says exactly where a fact comes from: which source, which page, which entry. Without one nobody can check the fact, and that includes you a few years later.",
+        "Une citation de source dit exactement d’où vient un fait : quelle source, quelle page, quel acte. Sans elle, personne ne peut vérifier le fait, et cela vous inclut, quelques années plus tard.",
       example:
-        "Johann Gottlieb Lindner's baptism is cited with page and entry number in the church book of Lindenthal.",
+        "Le baptême de Johann Gottlieb Lindner est cité avec la page et le numéro d’acte dans le registre paroissial de Lindenthal.",
       inUrahn:
-        "You cite a fact right where it stands: at the name, the parents, the marriage or the event. Every citation belongs to a source, with a transcription of the entry if you like.",
-      term: "Source citation",
+        "Vous citez un fait à l’endroit même où il figure : au nom, aux parents, au mariage ou à l’événement. Chaque citation appartient à une source, avec une transcription de l’acte si vous le souhaitez.",
+      term: "Citation de source",
     },
     centimorgan: {
       also: "cM",
       definition:
-        "The centimorgan (cM) is the unit DNA tests use for how much DNA two people share. The more centimorgans, the closer the relationship. A parent and child share about 3,500 cM, first cousins about 870 cM on average, with a wide spread.",
-      fact: "The unit is named after the American geneticist Thomas Hunt Morgan, who won the Nobel Prize in 1933.",
+        "Le centimorgan (cM) est l’unité qu’utilisent les tests ADN pour dire combien d’ADN deux personnes partagent. Plus il y a de centimorgans, plus le lien est proche. Un parent et son enfant partagent environ 3 500 cM, des cousins germains environ 870 cM en moyenne, avec un grand écart.",
+      fact: "L’unité porte le nom du généticien américain Thomas Hunt Morgan, prix Nobel en 1933.",
       term: "Centimorgan",
     },
     cousin2: {
       also: "Cousin 2. Grades",
       definition:
-        "Second cousins share great-grandparents; their parents are first cousins. Under German law they're related in the sixth degree.",
-      fact: "If every family has two children, you have on paper 4 first cousins and 16 second cousins.",
-      term: "Second cousin",
+        "Les cousins issus de germains partagent des arrière-grands-parents ; leurs parents sont cousins germains. En droit allemand, ils sont parents au sixième degré.",
+      fact: "Si chaque famille a deux enfants, vous avez sur le papier 4 cousins germains et 16 cousins issus de germains.",
+      term: "Cousin issu de germains",
     },
     cousinOnceRemoved: {
-      also: "Neffe 2. Grades, Onkel 2. Grades",
+      also: "à la mode de Bretagne, Neffe 2. Grades, Onkel 2. Grades",
       definition:
-        "Your first cousin's child is your first cousin once removed, and so are your parents' first cousins. “Removed” counts the generations between two cousins. German calls the child a nephew or niece of the second degree.",
-      term: "First cousin once removed",
+        "L’enfant de votre cousin germain est votre neveu ou votre nièce au 2e degré, et le cousin germain de votre père ou de votre mère est votre oncle ou votre tante au 2e degré. On dit aussi « à la mode de Bretagne ». L’allemand appelle aussi l’enfant un neveu ou une nièce du deuxième degré, Neffe 2. Grades.",
+      term: "Neveu et oncle au 2e degré",
     },
     dnaTest: {
-      also: "autosomal DNA, Y-DNA, mtDNA",
+      also: "ADN autosomal, ADN-Y, ADNmt",
       definition:
-        "A DNA test compares your DNA with that of other testers and suggests relatives. Autosomal DNA comes from both parents and finds relatives over about five generations. Y-DNA passes from father to son along the male line; mitochondrial DNA (mtDNA) passes from a mother to all her children.",
-      term: "DNA test",
+        "Un test ADN compare votre ADN à celui d’autres personnes testées et propose des parents. L’ADN autosomal vient des deux parents et trouve des parents sur environ cinq générations. L’ADN-Y passe de père en fils le long de la lignée masculine ; l’ADN mitochondrial (ADNmt) passe d’une mère à tous ses enfants.",
+      term: "Test ADN",
     },
     faecher: {
-      also: "fan",
+      also: "roue, éventail généalogique",
       definition:
-        "A fan chart shows a person's ancestors as a half circle, the person in the middle and older generations further out. At a glance you see which lines go far back and where the gaps are.",
-      inUrahn: "“Fan” is one of the views of the family tree.",
-      term: "Fan chart",
+        "Un éventail montre les ancêtres d’une personne en demi-cercle, la personne au centre et les générations plus anciennes vers l’extérieur. Vous voyez d’un coup d’œil quelles lignées remontent loin et où sont les lacunes.",
+      inUrahn: "« Éventail » est l’une des vues de l’arbre généalogique.",
+      term: "Éventail",
     },
     familienstammbuch: {
-      also: "Stammbuch, family register book",
+      also: "Stammbuch, livret de famille",
       definition:
-        "The Familienstammbuch is a folder in which a German couple keeps the certificates of their family: marriage, births and baptisms of the children, deaths. Many couples got one from the registry office at their wedding. It's often the first thing to look for at home.",
+        "Le Familienstammbuch est un classeur dans lequel un couple allemand garde les actes de sa famille : mariage, naissances et baptêmes des enfants, décès. Beaucoup de couples en recevaient un du bureau d’état civil à leur mariage. C’est souvent la première chose à chercher à la maison.",
       term: "Familienstammbuch",
     },
     fanClub: {
-      also: "FAN principle, cluster research",
+      also: "méthode FAN, recherche par grappes",
       definition:
-        "FAN stands for friends, associates and neighbours. The method goes back to the American genealogist Elizabeth Shown Mills. When an ancestor leads nowhere, research the people around them, who often moved with them, stood as godparents or witnessed their records.",
+        "FAN signifie friends, associates and neighbours, les amis, les relations et les voisins. La méthode remonte à la généalogiste américaine Elizabeth Shown Mills. Quand un ancêtre ne mène nulle part, cherchez les personnes autour de lui, qui ont souvent déménagé avec lui, ont été parrains ou témoins de ses actes.",
       example:
-        "At Johann Gottlieb Lindner's baptism in 1758 the miller Georg Heinrich Richter was a witness; his mill stood across from the smithy. In 1785 Johann Gottlieb married his daughter. And where Walter Lindner fell at Verdun in 1916, the family knows only from a letter by his friend Alfred Kunze.",
+        "Au baptême de Johann Gottlieb Lindner en 1758, le meunier Georg Heinrich Richter était témoin ; son moulin se trouvait en face de la forge. En 1785, Johann Gottlieb a épousé sa fille. Et où Walter Lindner est tombé à Verdun en 1916, la famille ne le sait que par une lettre de son ami Alfred Kunze.",
       inUrahn:
-        "A person's “Associates” shows friends, neighbours, colleagues, godparents and witnesses.",
+        "L’« Entourage » d’une personne montre ses amis, voisins, collègues, parrains, marraines et témoins.",
       term: "FAN club",
     },
     gedcom: {
-      also: ".ged file, GEDCOM file",
+      also: "fichier .ged, fichier GEDCOM",
       definition:
-        "GEDCOM is the file format family tree programs use to exchange trees. The files end in .ged and are plain text. The versions in use are 5.5.1 from 1999 and 7.0 from 2021.",
-      inUrahn: "Urahn reads GEDCOM 5.5.1 and 7.0 and writes both versions.",
-      fact: "The first version came out in 1984 from The Church of Jesus Christ of Latter-day Saints, which runs FamilySearch to this day.",
+        "GEDCOM est le format de fichier qu’utilisent les logiciels de généalogie pour échanger des arbres. Les fichiers se terminent par .ged et sont du texte brut. Les versions en usage sont la 5.5.1 de 1999 et la 7.0 de 2021.",
+      inUrahn: "Urahn lit GEDCOM 5.5.1 et 7.0 et écrit les deux versions.",
+      fact: "La première version est sortie en 1984, publiée par l’Église de Jésus-Christ des saints des derniers jours, qui gère encore aujourd’hui FamilySearch.",
       term: "GEDCOM",
     },
     gedzip: {
       also: ".gdz",
       definition:
-        "GEDZIP is a ZIP archive holding a GEDCOM 7 file with the pictures and documents it refers to. The extension is .gdz. A tree and its photos stay together in one file.",
-      inUrahn: "Urahn reads and writes GEDZIP files.",
+        "GEDZIP est une archive ZIP qui contient un fichier GEDCOM 7 avec les images et les documents auxquels il renvoie. L’extension est .gdz. Un arbre et ses photos restent ensemble dans un seul fichier.",
+      inUrahn: "Urahn lit et écrit les fichiers GEDZIP.",
       term: "GEDZIP",
     },
     geburtsname: {
-      also: "birth name, née, geb.",
+      also: "nom de jeune fille, née, geb.",
       definition:
-        "A maiden name is the surname a woman was born with. German records write it after „geb.“, short for „geboren“. Look for women in older records under their maiden name, because church books often list them that way.",
+        "Le nom de naissance est le nom de famille avec lequel une femme est née. Les documents allemands l’écrivent après « geb. », abréviation de « geboren », née. Cherchez les femmes dans les documents anciens sous leur nom de naissance, car les registres paroissiaux les mentionnent souvent ainsi.",
       example:
-        "After her marriage, Sabine's mother is Renate Wolf, née Brandt.",
+        "Après son mariage, la mère de Sabine s’appelle Renate Wolf, née Brandt.",
       inUrahn:
-        "A person can have several names, each with its kind, such as birth name or married name.",
-      term: "Maiden name",
+        "Une personne peut avoir plusieurs noms, chacun avec son type, comme nom de naissance ou nom d’épouse.",
+      term: "Nom de naissance",
     },
     genanntName: {
-      also: "genannt name, Hofname, Vulgoname",
+      also: "genannt, Hofname, Vulgoname",
       definition:
-        "A farm name is a second name, usually that of a farm. In Westphalia and Lower Saxony a man who married onto a farm often took its name, as in „Schulte genannt Brinkmann“. In Bavaria and Austria it's called a Vulgoname or house name.",
-      term: "Farm name",
+        "Un nom de ferme est un second nom, en général celui d’une ferme. En Westphalie et en Basse-Saxe, un homme qui épousait l’héritière d’une ferme en prenait souvent le nom, comme dans « Schulte genannt Brinkmann ». En Bavière et en Autriche, on parle de Vulgoname ou de nom de maison.",
+      term: "Nom de ferme",
     },
     grossonkel: {
-      also: "great-aunt, grand-uncle, Großonkel",
+      also: "grand-tante, Großonkel",
       definition:
-        "Your great-uncle is a brother of one of your grandparents, your great-aunt a sister. You share great-grandparents and are related in the fourth degree. For research they're often a stroke of luck: great-aunts and great-uncles kept photos, letters and memories of the great-grandparents that were lost long ago in your own line. And their descendants are the relatives who turn up as second cousins in a DNA test.",
+        "Votre grand-oncle est un frère de l’un de vos grands-parents, votre grand-tante une sœur. Vous partagez des arrière-grands-parents et êtes parents au quatrième degré. Pour la recherche, ils sont souvent une chance : grands-oncles et grands-tantes ont gardé des photos, des lettres et des souvenirs des arrière-grands-parents perdus depuis longtemps dans votre propre lignée. Et leurs descendants sont les parents qui apparaissent comme cousins issus de germains dans un test ADN.",
       example:
-        "Gertrud Elsa Brandt is the sister of Sabine's grandfather, so her great-aunt, and also her godmother.",
-      term: "Great-uncle",
+        "Gertrud Elsa Brandt est la sœur du grand-père de Sabine, donc sa grand-tante, et aussi sa marraine.",
+      term: "Grand-oncle",
     },
     halbgeschwister: {
-      also: "half-brother, half-sister",
+      also: "demi-frère, demi-sœur",
       definition:
-        "Half-siblings share one parent. They used to turn up in almost every family, because many mothers died in childbirth and the widower soon married again, often within months. For research that means checking for every child which wife was its mother. Merge two marriages into one and you hang children on the wrong mother, and her whole ancestry along with them. A DNA test can help: half-siblings share about a quarter of their DNA, full siblings about half.",
+        "Les demi-frères et demi-sœurs ont un seul parent en commun. Il y en avait autrefois dans presque chaque famille, parce que beaucoup de mères mouraient en couches et que le veuf se remariait vite, souvent en quelques mois. Pour la recherche, cela veut dire vérifier pour chaque enfant quelle épouse était sa mère. Si vous fondez deux mariages en un seul, vous rattachez des enfants à la mauvaise mère, et toute son ascendance avec. Un test ADN peut aider : des demi-frères et sœurs partagent environ un quart de leur ADN, des frères et sœurs germains environ la moitié.",
       example:
-        "Carl August Lindner's first wife Louise Bertha died of childbed fever in 1851. Her son Hermann Otto and Paul Richard, from the second marriage with Clara Therese Neumann, are half-brothers. A more recent case: Sabine Wolf and Stefan Peschel have the same mother and different fathers.",
+        "La première épouse de Carl August Lindner, Louise Bertha, est morte de fièvre puerpérale en 1851. Son fils Hermann Otto et Paul Richard, issu du second mariage avec Clara Therese Neumann, sont demi-frères. Un cas plus récent : Sabine Wolf et Stefan Peschel ont la même mère et des pères différents.",
       inUrahn:
-        "Kinship calls half-siblings by that name and tells them apart from step-siblings.",
-      term: "Half-sibling",
+        "La parenté appelle les demi-frères et demi-sœurs par ce nom et les distingue des quasi-frères et quasi-sœurs.",
+      term: "Demi-frère, demi-sœur",
     },
     kalender: {
-      also: "Julian calendar, Old Style, New Style",
+      also: "calendrier julien, ancien style, nouveau style",
       definition:
-        "The Gregorian calendar replaced the Julian one in Catholic countries in 1582, in the Protestant parts of Germany in 1700 and in Britain and its colonies in 1752. The two calendars are 10 to 11 days apart in that time. Some clerks wrote both dates, as in “3/13 February”.",
+        "Le calendrier grégorien a remplacé le calendrier julien dans les pays catholiques en 1582, dans les régions protestantes d’Allemagne en 1700 et en Grande-Bretagne et dans ses colonies en 1752. Pendant cette période, les deux calendriers ont 10 à 11 jours d’écart. Certains scribes écrivaient les deux dates, comme dans « 3/13 février ».",
       inUrahn:
-        "Urahn takes Julian dates from GEDCOM files and puts them in the right place in time.",
-      fact: "In Rome, Thursday 4 October 1582 was followed by Friday 15 October. Ten days simply didn't happen.",
-      term: "Gregorian calendar",
+        "Urahn reprend les dates juliennes des fichiers GEDCOM et les place au bon endroit dans le temps.",
+      fact: "À Rome, le jeudi 4 octobre 1582 a été suivi du vendredi 15 octobre. Dix jours n’ont tout simplement pas existé.",
+      term: "Calendrier grégorien",
     },
     kekule: {
-      also: "Kekulé number, Sosa-Stradonitz number",
+      also: "numéro de Kekulé, numéro Sosa-Stradonitz",
       definition:
-        "An ahnentafel number gives every ancestor a fixed place. The starting person is 1; if a person has number n, their father has 2n and their mother 2n + 1. Fathers therefore have even numbers and mothers odd ones.",
+        "Un numéro Sosa donne à chaque ancêtre une place fixe. La personne de départ porte le 1 ; si une personne a le numéro n, son père a 2n et sa mère 2n + 1. Les pères ont donc des numéros pairs et les mères des numéros impairs.",
       example:
-        "Ida Marie Hoffmann is number 27 in Sabine's ahnentafel. 27 divided by 2 is 13, and number 13 is her daughter Elsa Marie Lindner.",
+        "Ida Marie Hoffmann porte le numéro 27 dans l’ascendance de Sabine. 27 divisé par 2 donne 13, et le numéro 13 est sa fille Elsa Marie Lindner.",
       inUrahn:
-        "Pedigree and fan show each person's number. Someone who appears more than once is shown with all their numbers.",
-      fact: "Stephan Kekulé von Stradonitz was the son of the chemist August Kekulé, who described the benzene ring.",
-      term: "Ahnentafel number",
+        "« Ascendance » et « Éventail » montrent le numéro de chaque personne. Quelqu’un qui apparaît plusieurs fois est montré avec tous ses numéros.",
+      fact: "Stephan Kekulé von Stradonitz était le fils du chimiste August Kekulé, qui a décrit le cycle du benzène.",
+      term: "Numéro Sosa",
     },
     kirchenbuch: {
-      also: "parish register, Kirchenbuch, Matrikel",
+      also: "registre paroissial, Kirchenbuch, Matrikel",
       definition:
-        "In the church book a pastor recorded the baptisms, marriages and burials of the parish. Before civil registration, which began in Germany between 1874 and 1876, church books are the main source for German genealogy. Many start only after the Thirty Years' War, because older ones burned or were lost.",
-      fact: "The Council of Trent made baptism and marriage registers compulsory for Catholic parishes in 1563. In England, Thomas Cromwell had already required a register in every parish in 1538.",
-      term: "Church book",
+        "Dans le registre paroissial (Kirchenbuch), le curé ou le pasteur notait les baptêmes, mariages et sépultures de la paroisse. Avant l’état civil, qui a commencé en Allemagne entre 1874 et 1876, les registres paroissiaux sont la principale source de la généalogie allemande. Beaucoup ne commencent qu’après la guerre de Trente Ans, parce que les plus anciens ont brûlé ou ont été perdus.",
+      fact: "Le concile de Trente a rendu obligatoires les registres de baptêmes et de mariages pour les paroisses catholiques en 1563. En Angleterre, Thomas Cromwell avait déjà exigé un registre dans chaque paroisse en 1538.",
+      term: "Registre paroissial",
     },
     kurrent: {
-      also: "German script, Kurrentschrift",
+      also: "écriture allemande, Kurrentschrift",
       definition:
-        "Kurrent is the German handwriting in which most church books, certificates and letters were written from the 16th century until 1941. Many letters look unlike today's; the e, for one, looks like an n. It's easiest to learn with an alphabet chart and names you already know.",
-      fact: "The name comes from the Latin “currere”, to run, because the pen hardly leaves the paper.",
+        "Le Kurrent est l’écriture manuscrite allemande dans laquelle la plupart des registres paroissiaux, des actes et des lettres ont été écrits du XVIe siècle jusqu’en 1941. Beaucoup de lettres ne ressemblent pas à celles d’aujourd’hui ; le e, par exemple, ressemble à un n. On l’apprend le plus facilement avec un tableau de l’alphabet et des noms que l’on connaît déjà.",
+      fact: "Le nom vient du latin « currere », courir, parce que la plume quitte à peine le papier.",
       term: "Kurrent",
     },
     latein: {
       also: "natus, baptizatus, copulati, obiit",
       definition:
-        "Catholic church books are often kept in Latin, with the same words again and again. natus or nata means born, baptizatus baptised, copulati married, obiit or denatus died, sepultus buried. patrini are the godparents, testes the witnesses.",
-      fact: "Months are often written as a number with an ending: 7bris is September, 8bris October, 9bris November and Xbris December, after the Latin numbers.",
-      term: "Latin in church records",
+        "Les registres paroissiaux catholiques sont souvent tenus en latin, avec toujours les mêmes mots. natus ou nata veut dire né ou née, baptizatus baptisé, copulati mariés, obiit ou denatus décédé, sepultus inhumé. patrini sont les parrains et marraines, testes les témoins.",
+      fact: "Les mois sont souvent écrits avec un chiffre et une terminaison : 7bris est septembre, 8bris octobre, 9bris novembre et Xbris décembre, d’après les nombres latins.",
+      term: "Le latin des registres paroissiaux",
     },
     mannesstamm: {
-      also: "paternal line, agnatic line, Mannesstamm",
+      also: "ligne agnatique, Mannesstamm",
       definition:
-        "The male line runs from son to father to his father, through the men who passed on the surname. Agnates are the relatives along this line. Y-DNA follows the same path. In many family trees it's the longest line, because the name hangs on it. That doesn't make it more important than the mothers' line, only easier to find.",
-      term: "Male line",
+        "La lignée paternelle va du fils au père, puis au père de celui-ci, par les hommes qui ont transmis le nom de famille. Les agnats sont les parents le long de cette lignée. L’ADN-Y suit le même chemin. Dans beaucoup d’arbres, c’est la lignée la plus longue, parce que le nom y est attaché. Cela ne la rend pas plus importante que la lignée des mères, seulement plus facile à trouver.",
+      term: "Lignée paternelle",
     },
     mutterlinie: {
-      also: "distaff side, matrilineal line, Mutterlinie",
+      also: "ligne utérine, lignée matrilinéaire, Mutterlinie",
       definition:
-        "The maternal line runs from daughter to mother to her mother and so on. It's as old as the male line, but in most family trees it's much shorter: women changed their surname at marriage, and records often name them only as \"wife of …\". So for a long time genealogy mostly followed the fathers. The mothers passed on just as much, and mitochondrial DNA they pass on entirely alone.",
+        "La lignée maternelle va de la fille à la mère, puis à la mère de celle-ci, et ainsi de suite. Elle est aussi ancienne que la lignée paternelle, mais dans la plupart des arbres elle est beaucoup plus courte : les femmes changeaient de nom au mariage, et les documents ne les nomment souvent que comme « épouse de … ». Longtemps, la généalogie a donc surtout suivi les pères. Les mères ont transmis tout autant, et l’ADN mitochondrial, elles le transmettent entièrement seules.",
       example:
-        "Sabine Wolf's maternal line runs through Renate Brandt and Ilse Winkler to Hedwig Lorenz, born 1886. Who Hedwig's mother was is still open. The Lindner male line in the same demo family goes back seven generations, to 1702.",
-      fact: "Old German law named both sides: Schwertmagen were kin through the men, Spindelmagen or Spillmagen kin through the women. English still calls them the spear side and the distaff side.",
+        "La lignée maternelle de Sabine Wolf passe par Renate Brandt et Ilse Winkler jusqu’à Hedwig Lorenz, née en 1886. Qui était la mère de Hedwig reste ouvert. La lignée paternelle des Lindner, dans la même famille d’exemple, remonte sept générations, jusqu’en 1702.",
+      fact: "L’ancien droit allemand nommait les deux côtés : les Schwertmagen étaient les parents par les hommes, les Spindelmagen ou Spillmagen les parents par les femmes. L’anglais dit encore spear side et distaff side, le côté de la lance et le côté de la quenouille.",
       inUrahn:
-        "In the ahnentafel every mother has her own place next to the father, and every woman can carry her birth name. She stays findable under whatever name she was listed later.",
-      term: "Maternal line",
+        "Dans l’ascendance, chaque mère a sa propre place à côté du père, et chaque femme peut porter son nom de naissance. Elle reste trouvable sous n’importe quel nom qu’elle a porté plus tard.",
+      term: "Lignée maternelle",
     },
     nachfahrentafel: {
-      also: "descendancy chart, Nachfahrentafel",
+      also: "arbre de descendance, Nachfahrentafel",
       definition:
-        "A descendant chart starts with a couple and shows all their children, grandchildren and great-grandchildren, the daughters' children included. It's the opposite direction of an ahnentafel.",
-      term: "Descendant chart",
+        "Un tableau de descendance part d’un couple et montre tous ses enfants, petits-enfants et arrière-petits-enfants, y compris les enfants des filles. C’est le sens inverse d’un tableau d’ascendance.",
+      term: "Tableau de descendance",
     },
     nachkommen: {
-      also: "descendancy",
+      also: "descendance",
       definition:
-        "Your descendants are everyone who descends from you: children, grandchildren, great-grandchildren and further.",
+        "Vos descendants sont toutes les personnes qui descendent de vous : enfants, petits-enfants, arrière-petits-enfants et au-delà.",
       inUrahn:
-        "The “Tree” shows a person's ancestors and descendants together.",
+        "La vue « Arbre » montre ensemble les ancêtres et les descendants d’une personne.",
       term: "Descendant",
     },
     namensvariante: {
-      also: "spelling variant",
+      also: "variante orthographique",
       definition:
-        "Until the 19th century every clerk wrote a name the way he heard it. The same man is Meyer, Meier, Mayr or Mair in different records. Always search for every spelling that sounds alike.",
+        "Jusqu’au XIXe siècle, chaque scribe écrivait un nom comme il l’entendait. Le même homme s’appelle Meyer, Meier, Mayr ou Mair selon les documents. Cherchez toujours toutes les graphies qui se prononcent de la même façon.",
       example:
-        "Johann Christoph Lindner appears in one entry as „Hans Christoff Lindtner“.",
-      inUrahn: "Search finds names by how they sound, so “Meier” finds “Mayr”.",
-      term: "Name variant",
+        "Johann Christoph Lindner apparaît dans un acte sous la forme « Hans Christoff Lindtner ».",
+      inUrahn:
+        "La recherche trouve les noms d’après leur prononciation, si bien que « Meier » trouve « Mayr ».",
+      term: "Variante de nom",
     },
     ortsfamilienbuch: {
-      also: "village family book, Ortssippenbuch",
+      also: "livre des familles d’un village, Ortssippenbuch",
       definition:
-        "An Ortsfamilienbuch arranges the church books of one parish by family: each couple with their children, dates and references to parents and children. Older ones are called Ortssippenbuch, a name from the 1930s, when such books were also meant to serve Nazi racial research. Today they're called Ortsfamilienbuch. Many are in print, and many are free online at the German genealogy society CompGen.",
+        "Un Ortsfamilienbuch range par famille les registres paroissiaux d’une paroisse : chaque couple avec ses enfants, ses dates et des renvois vers les parents et les enfants. Les plus anciens s’appellent Ortssippenbuch, un nom des années 1930, quand ces livres devaient aussi servir la recherche raciale nazie. Aujourd’hui, on dit Ortsfamilienbuch. Beaucoup sont imprimés, et beaucoup sont gratuits en ligne chez CompGen, l’association généalogique allemande.",
       term: "Ortsfamilienbuch",
     },
     passagierliste: {
-      also: "ship manifest, emigration list",
+      also: "manifeste de navire, liste d’émigrants",
       definition:
-        "Passenger lists name the people on a ship, often with age, occupation and home town. The Hamburg lists from 1850 to 1934 survive; most of the Bremen lists are lost. Emigrants who left from Bremen can often be found in the arrival lists of the United States.",
-      term: "Passenger list",
+        "Les listes de passagers nomment les personnes à bord d’un navire, souvent avec l’âge, le métier et la ville d’origine. Les listes de Hambourg de 1850 à 1934 sont conservées ; la plupart des listes de Brême sont perdues. Les émigrants partis de Brême se trouvent souvent dans les listes d’arrivée des États-Unis.",
+      term: "Liste de passagers",
     },
     pate: {
-      also: "sponsor, godmother, godfather",
+      also: "parrain, marraine, Pate",
       definition:
-        "Godparents stand for the child at baptism, and the church book names them. They were often relatives, neighbours or friends of the parents, and the child was often given a godparent's first name. That's why it pays to follow godparents like relatives.",
+        "Le parrain et la marraine représentent l’enfant au baptême, et le registre paroissial les nomme. C’étaient souvent des parents, des voisins ou des amis des parents, et l’enfant recevait souvent le prénom de l’un d’eux. C’est pourquoi il vaut la peine de suivre les parrains et marraines comme des parents.",
       example:
-        "At Johann Gottlieb Lindner's baptism in 1758, Carl Friedrich and Anna Dorothea Lindner were the godparents.",
+        "Au baptême de Johann Gottlieb Lindner en 1758, Carl Friedrich et Anna Dorothea Lindner étaient parrain et marraine.",
       inUrahn:
-        "Godparents are listed under the baptism and in the person's “Associates”.",
-      fact: "The old German word „Gevatter“ means co-father, after the Latin “compater”.",
-      term: "Godparent",
+        "Les parrains et marraines figurent sous le baptême et dans l’« Entourage » de la personne.",
+      fact: "Le vieux mot allemand « Gevatter » veut dire co-père, d’après le latin « compater ».",
+      term: "Parrain et marraine",
     },
     patronym: {
-      also: "patronym",
+      also: "nom patronymique",
       definition:
-        "A patronymic is a name formed from the father's first name, such as Jansen for the son of Jan. In Scandinavia, East Frisia and Schleswig the surname changed this way with every generation until well into the 19th century, when fixed surnames became law.",
-      fact: "In Iceland the custom lives on, and Jón's daughter is Jónsdóttir, his son Jónsson.",
-      term: "Patronymic",
+        "Au sens strict, un patronyme est un nom formé sur le prénom du père, comme Jansen pour le fils de Jan. En Scandinavie, en Frise orientale et dans le Schleswig, le nom changeait ainsi à chaque génération jusque tard dans le XIXe siècle, quand des noms de famille fixes sont devenus obligatoires par la loi.",
+      fact: "En Islande, l’usage existe toujours, et la fille de Jón s’appelle Jónsdóttir, son fils Jónsson.",
+      term: "Patronyme",
     },
     personenstandsregister: {
-      also: "civil register, vital records, Standesamt",
+      also: "registres d’état civil, Standesamt",
       definition:
-        "German registry offices have recorded births, marriages and deaths since 1874 in Prussia and since 1876 in the whole German Empire. After 110 years (births), 80 years (marriages) and 30 years (deaths) the registers go to an archive. Certificates are issued to the person, their ancestors and their descendants.",
+        "Les bureaux d’état civil allemands enregistrent naissances, mariages et décès depuis 1874 en Prusse et depuis 1876 dans tout l’Empire allemand. Au bout de 110 ans (naissances), 80 ans (mariages) et 30 ans (décès), les registres vont aux archives. Les actes sont délivrés à la personne, à ses ascendants et à ses descendants.",
       example:
-        "Kurt Wolf's birth certificate from the registry office Breslau III, 1907, came as a copy from the State Archive in Wrocław in 2009.",
-      fact: "France introduced civil registration as early as 1792, England and Wales in 1837. West of the Rhine, under French rule, German registers therefore start in 1798.",
-      term: "Civil registration",
+        "L’acte de naissance de Kurt Wolf, du bureau d’état civil Breslau III, 1907, est arrivé en 2009 en copie des Archives d’État de Wrocław.",
+      fact: "La France a introduit l’état civil dès 1792, l’Angleterre et le pays de Galles en 1837. À l’ouest du Rhin, sous domination française, les registres allemands commencent donc en 1798.",
+      term: "État civil allemand",
     },
     primaerquelle: {
-      also: "original source, secondary source",
+      also: "source originale, source secondaire",
       definition:
-        "A primary source was made at the time of an event, by someone who was there or recorded it officially, such as a baptism entry. A secondary source repeats another source, such as a village family book or a tree online. Strictly, these are two questions: do you have the original or a copy? And did whoever gave the fact know it first-hand? A burial entry is an original, but the age in it is often hearsay.",
+        "Une source primaire a été établie au moment d’un événement, par quelqu’un qui était présent ou l’a enregistré officiellement, comme un acte de baptême. Une source secondaire reprend une autre source, comme un Ortsfamilienbuch ou un arbre en ligne. À strictement parler, ce sont deux questions : avez-vous l’original ou une copie ? Et celui qui a donné l’information la tenait-il de première main ? Un acte de sépulture est un original, mais l’âge qu’il donne est souvent un ouï-dire.",
       inUrahn:
-        "Urahn asks both questions separately, and you may leave either open: “What do you have?” and “Who knew it?”.",
-      term: "Primary source",
+        "Urahn pose les deux questions séparément, et vous pouvez laisser l’une ou l’autre ouverte : « Qu’avez-vous ? » et « Qui le savait ? ».",
+      term: "Source primaire",
     },
     proband: {
-      also: "home person, root person",
+      also: "Proband, personne principale",
       definition:
-        "The proband is the person an ahnentafel starts from, number 1. Usually it's the researcher or a child of the family.",
-      example: "Sabine Wolf is the home person of the example family.",
+        "Le de cujus est la personne dont part un tableau d’ascendance, le numéro 1. C’est en général le chercheur ou un enfant de la famille.",
+      example:
+        "Sabine Wolf est la personne principale de la famille d’exemple.",
       inUrahn:
-        "The family tree opens with the home person, and kinship is calculated from them. Anyone can be made the home person.",
-      fact: "“Proband” comes from the Latin “probandus”, the one to be examined.",
-      term: "Proband",
+        "L’arbre généalogique s’ouvre sur la personne principale, et la parenté est calculée à partir d’elle. N’importe qui peut devenir la personne principale.",
+      fact: "Le mot allemand « Proband » vient du latin « probandus », celui qu’il faut examiner.",
+      term: "De cujus",
     },
     proofStandard: {
       also: "GPS",
       definition:
-        "The Genealogical Proof Standard is the yardstick the Board for Certification of Genealogists sets for careful family history. It has five parts: a reasonably exhaustive search, complete and accurate citations, analysis and correlation of the evidence, resolution of conflicting evidence, and a soundly reasoned, written conclusion. A conclusion that meets all five counts as proved.",
+        "Le Genealogical Proof Standard est la référence que le Board for Certification of Genealogists fixe pour une généalogie soigneuse. Il a cinq parties : une recherche raisonnablement exhaustive, des citations complètes et exactes, l’analyse et la mise en relation des preuves, la résolution des preuves contradictoires, et une conclusion écrite et bien argumentée. Une conclusion qui remplit les cinq est considérée comme prouvée.",
       example:
-        "Johann Gottlieb Lindner's baptism entry names his birth, his baptism and his parents. By the standard it is cited for all three.",
-      fact: "The Board for Certification of Genealogists certifies people who work to the standard. It doesn't certify software.",
+        "L’acte de baptême de Johann Gottlieb Lindner nomme sa naissance, son baptême et ses parents. Selon le standard, il est cité pour les trois.",
+      fact: "Le Board for Certification of Genealogists certifie des personnes qui travaillent selon le standard. Il ne certifie pas de logiciels.",
       inUrahn:
-        "Urahn is built to the standard and never asks for it. The filter “No citations” in the list of people shows what has no source yet, and two different birth dates from a GEDCOM file are both kept.",
+        "Urahn est construit selon le standard et ne l’exige jamais. Le filtre « Sans citations » de la liste des personnes montre ce qui n’a pas encore de source, et deux dates de naissance différentes venues d’un fichier GEDCOM sont gardées toutes les deux.",
       term: "Genealogical Proof Standard",
     },
     quelle: {
       also: "Quelle",
       definition:
-        "A source is anything a fact comes from: a church book, a certificate, a letter, a gravestone, a talk with your grandmother. Note where each source is kept, so that you or others can find it again.",
+        "Une source est tout ce dont vient un fait : un registre paroissial, un acte, une lettre, une pierre tombale, une conversation avec votre grand-mère. Notez où chaque source est conservée, pour que vous ou d’autres puissiez la retrouver.",
       inUrahn:
-        "Sources have a list of their own. Each names its archive and its citations.",
+        "Les sources ont leur propre liste. Chacune indique son dépôt et ses citations.",
       term: "Source",
     },
     rufname: {
       also: "Rufname",
       definition:
-        "The call name is the first name a person was actually called by. With several first names it often wasn't the first; Johann Gottlob was called Gottlob. German certificates of the 20th century often underline it.",
+        "Le prénom usuel est le prénom sous lequel une personne était réellement appelée. Avec plusieurs prénoms, ce n’était souvent pas le premier ; Johann Gottlob se faisait appeler Gottlob. Les actes allemands du XXe siècle le soulignent souvent.",
       inUrahn:
-        "When a call name is entered, the family tree uses it as the short name.",
-      term: "Call name",
+        "Quand un prénom usuel est saisi, l’arbre généalogique l’utilise comme nom court.",
+      term: "Prénom usuel",
     },
     schwaegerschaft: {
-      also: "affinity, related by marriage",
+      also: "alliance, parenté par alliance",
       definition:
-        "You're related by marriage to your spouse's relatives and to your relatives' spouses. Brothers- and sisters-in-law, parents-in-law and stepchildren are in-laws, not blood relatives. Under German law the tie remains after a divorce.",
-      term: "In-law",
+        "Vous êtes allié aux parents de votre conjoint et aux conjoints de vos parents. Beaux-frères et belles-sœurs, beaux-parents et enfants du conjoint sont des alliés, pas des parents par le sang. En droit allemand, le lien subsiste après un divorce.",
+      term: "Allié",
     },
     seitenlinie: {
-      also: "direct line, lineal",
+      also: "ligne directe",
       definition:
-        "Lineal relatives descend from one another, such as grandfather and grandchild. Collateral relatives descend from the same ancestors without descending from each other: siblings, uncles, cousins.",
+        "Les parents en ligne directe descendent les uns des autres, comme le grand-père et le petit-enfant. Les parents en ligne collatérale descendent des mêmes ancêtres sans descendre les uns des autres : frères et sœurs, oncles, cousins.",
       example:
-        "Gertrud Elsa Brandt, the sister of Sabine's grandfather, belongs to Sabine's collateral line.",
-      term: "Collateral line",
+        "Gertrud Elsa Brandt, la sœur du grand-père de Sabine, appartient à la ligne collatérale de Sabine.",
+      term: "Ligne collatérale",
     },
     stammbaum: {
       also: "Stammbaum",
       definition:
-        "Any drawing of a family is called a family tree. Strictly, a family tree shows descendants and grows downwards, with the oldest couple as the trunk. The chart of ancestors is an ahnentafel or pedigree.",
+        "On appelle arbre généalogique tout dessin d’une famille. Au sens strict, un arbre généalogique montre les descendants et pousse vers le bas, avec le couple le plus ancien comme tronc. Le schéma des ancêtres est un tableau d’ascendance.",
       inUrahn:
-        "The “Tree” shows a person with ancestors, partners and descendants; “Fan” and “Pedigree” show ancestors only.",
-      fact: "The picture goes back to the medieval Tree of Jesse, which shows the ancestors of Jesus as a tree.",
-      term: "Family tree",
+        "La vue « Arbre » montre une personne avec ses ancêtres, ses conjoints et ses descendants ; « Éventail » et « Ascendance » ne montrent que les ancêtres.",
+      fact: "L’image remonte à l’arbre de Jessé du Moyen Âge, qui montre les ancêtres de Jésus sous forme d’arbre.",
+      term: "Arbre généalogique",
     },
     stammtafel: {
-      also: "male-line chart",
+      also: "tableau de la lignée masculine",
       definition:
-        "A Stammtafel shows the descendants of a man who bear his surname, through the sons only. The daughters' children are left out; they're in the descendant chart. The daughters drop out because of the name, not because they're less related. They're as close to their children as the sons are to theirs.",
+        "Une Stammtafel montre les descendants d’un homme qui portent son nom de famille, par les fils seulement. Les enfants des filles n’y figurent pas ; ils sont dans le tableau de descendance. Les filles en sortent à cause du nom, pas parce qu’elles seraient moins parentes. Elles sont aussi proches de leurs enfants que les fils des leurs.",
       term: "Stammtafel",
     },
     stiefeltern: {
-      also: "stepfather, stepmother, step-sibling",
+      also: "beau-père, belle-mère, quasi-frère, quasi-sœur",
       definition:
-        "Step-parents are your parents' spouses who aren't your parents themselves. Step-siblings share no parent; their parents are married to each other. They turn up all the time in research, because people remarried so often. A child then grew up with the stepfather, sometimes took his name and appears in his household in censuses and directories. Take the household for the family and you look for the birth father in the wrong place.",
+        "Les beaux-parents, au sens de la famille recomposée, sont les conjoints de vos parents qui ne sont pas eux-mêmes vos parents. Les quasi-frères et quasi-sœurs n’ont aucun parent commun ; leurs parents sont mariés ensemble. On les rencontre sans cesse en recherche, parce qu’on se remariait très souvent. Un enfant grandissait alors chez son beau-père, prenait parfois son nom et figure dans son foyer dans les recensements et les annuaires. Si vous prenez le foyer pour la famille, vous cherchez le père biologique au mauvais endroit.",
       example:
-        "Jürgen Peschel married Sabine's mother Renate in 1975 and is Sabine's stepfather.",
+        "Jürgen Peschel a épousé Renate, la mère de Sabine, en 1975, et il est le beau-père de Sabine.",
       inUrahn:
-        "Kinship knows step-parents, stepchildren and step-siblings without them being entered separately.",
-      term: "Step-parent",
+        "La parenté connaît beaux-parents, enfants du conjoint et quasi-frères et sœurs sans qu’il faille les saisir à part.",
+      term: "Beaux-parents",
     },
     suetterlin: {
       also: "Sütterlinschrift",
       definition:
-        "Sütterlin is a school handwriting that Ludwig Sütterlin designed for Prussia in 1911, a simpler form of Kurrent. Prussian schools taught it from 1915, and the Nazi regime abolished it by decree in 1941. In everyday speech any old German handwriting is often called Sütterlin.",
-      fact: "Ludwig Sütterlin was a graphic artist in Berlin. He also drew the poster of the Berlin Trade Exhibition of 1896.",
+        "Le Sütterlin est une écriture scolaire que Ludwig Sütterlin a conçue pour la Prusse en 1911, une forme simplifiée du Kurrent. Les écoles prussiennes l’ont enseignée à partir de 1915, et le régime nazi l’a abolie par décret en 1941. Dans la langue courante, on appelle souvent Sütterlin toute ancienne écriture manuscrite allemande.",
+      fact: "Ludwig Sütterlin était graphiste à Berlin. Il a aussi dessiné l’affiche de l’Exposition industrielle de Berlin de 1896.",
       term: "Sütterlin",
     },
     taufe: {
-      also: "christening",
+      also: "Taufe",
       definition:
-        "Until the 19th century children were usually baptised a few days after birth, and the church book often gives only the baptism date. Birth and baptism are two events with dates of their own. If only the baptism is known, the birth was shortly before.",
+        "Jusqu’au XIXe siècle, les enfants étaient en général baptisés quelques jours après la naissance, et le registre paroissial ne donne souvent que la date du baptême. Naissance et baptême sont deux événements avec leurs propres dates. Si seul le baptême est connu, la naissance a eu lieu peu avant.",
       example:
-        "Johann Gottlieb Lindner was born on 12 March 1758 and baptised two days later.",
-      term: "Baptism",
+        "Johann Gottlieb Lindner est né le 12 mars 1758 et a été baptisé deux jours plus tard.",
+      term: "Baptême",
     },
     toterPunkt: {
-      also: "dead end",
+      also: "mur, blocage",
       definition:
-        "A brick wall is an ancestor you can't get past, because no source names their parents. Name variants, the neighbouring parishes, the godparents and witnesses or a DNA test often help.",
+        "Une impasse généalogique est un ancêtre au-delà duquel vous ne pouvez pas remonter, parce qu’aucune source ne nomme ses parents. Les variantes de nom, les paroisses voisines, les parrains et les témoins ou un test ADN aident souvent.",
       example:
-        "The Lindner line ends with Johann Christoph Lindner, born about 1702. His parents are unknown.",
-      term: "Brick wall",
+        "La lignée Lindner s’arrête à Johann Christoph Lindner, né vers 1702. Ses parents sont inconnus.",
+      term: "Impasse généalogique",
     },
     transkription: {
       also: "Abschrift",
       definition:
-        "A transcription is a letter-by-letter copy of an old text in modern script. It keeps the spellings and abbreviations; a translation or summary comes separately.",
+        "Une transcription est la copie lettre par lettre d’un texte ancien en écriture moderne. Elle garde les graphies et les abréviations ; une traduction ou un résumé vient à part.",
       example:
-        "The transcription of Alfred Kunze's letter begins „Liebe Frau Lindner, schweren Herzens muss ich Ihnen schreiben …“.",
-      inUrahn: "A citation can hold the transcription of its entry.",
+        "La transcription de la lettre d’Alfred Kunze commence par « Liebe Frau Lindner, schweren Herzens muss ich Ihnen schreiben … ».",
+      inUrahn: "Une citation peut contenir la transcription de son acte.",
       term: "Transcription",
     },
     trauzeuge: {
       also: "Trauzeuge",
       definition:
-        "Marriage witnesses confirm a wedding and are named in the church book or the marriage certificate. They were often relatives or neighbours, sometimes with occupation and residence.",
+        "Les témoins de mariage confirment un mariage et sont nommés dans le registre paroissial ou l’acte de mariage. C’étaient souvent des parents ou des voisins, parfois avec leur métier et leur domicile.",
       example:
-        "At Johann Gottlieb Lindner's wedding in 1785, Carl Friedrich Lindner witnessed for the groom, together with the neighbour Johann Samuel Krause, of whom only the name is known.",
+        "Au mariage de Johann Gottlieb Lindner en 1785, Carl Friedrich Lindner était témoin pour le marié, avec le voisin Johann Samuel Krause, dont on ne connaît que le nom.",
       inUrahn:
-        "Witnesses are listed under the marriage, even when only their name is known.",
-      term: "Marriage witness",
+        "Les témoins figurent sous le mariage, même quand seul leur nom est connu.",
+      term: "Témoin de mariage",
     },
     unehelich: {
-      also: "born out of wedlock, legitimation, unehelich",
+      also: "né hors mariage, légitimation, unehelich",
       definition:
-        "An illegitimate child was born to parents who weren't married. German church books mark it „unehelich“, „illeg.“ or „spurius“, often without naming the father. If the parents married later, the child was legitimised and often took the father's name.",
-      term: "Illegitimate birth",
+        "Un enfant illégitime est né de parents qui n’étaient pas mariés. Les registres paroissiaux allemands le marquent « unehelich », « illeg. » ou « spurius », souvent sans nommer le père. Si les parents se mariaient plus tard, l’enfant était légitimé et prenait souvent le nom du père.",
+      term: "Naissance illégitime",
     },
     unsicheresDatum: {
       also: "abt., bef., aft., circa",
       definition:
-        "Often a date is known only roughly: about 1702, before 1768, between 1740 and 1742. A rough date is better than none, as long as it's recognisable as rough. GEDCOM writes ABT, BEF, AFT and BET … AND.",
+        "Souvent, une date n’est connue qu’approximativement : vers 1702, avant 1768, entre 1740 et 1742. Une date approximative vaut mieux que pas de date du tout, tant qu’on la reconnaît comme approximative. GEDCOM écrit ABT, BEF, AFT et BET … AND.",
       example:
-        "Johann Christoph Lindner was born about 1702 and died before 3 May 1768.",
+        "Johann Christoph Lindner est né vers 1702 et mort avant le 3 mai 1768.",
       inUrahn:
-        "Any date can be about, before, after, between or estimated, and is still sorted in the right place.",
-      term: "Approximate date",
+        "Toute date peut être « vers », « avant », « après », « entre » ou estimée, et elle est quand même classée au bon endroit.",
+      term: "Date approximative",
     },
     urahn: {
       also: "Urahne",
       definition:
-        "Urahn is German for an ancestor from long ago, in some regions a great-grandfather. The prefix Ur- means origin, as in Urgroßvater, great-grandfather.",
-      fact: "The program Urahn is named after this word.",
+        "Urahn est le mot allemand pour un ancêtre d’il y a très longtemps, dans certaines régions pour un arrière-grand-père. Le préfixe Ur- signifie origine, comme dans Urgroßvater, arrière-grand-père.",
+      fact: "Le logiciel Urahn tient son nom de ce mot.",
       term: "Urahn",
     },
     verwandtschaftsgrad: {
-      also: "degree of relationship, consanguinity",
+      also: "degré de consanguinité",
       definition:
-        "Under German law the degree of kinship is the number of births that connect two people. Parents and children are related in the first degree, siblings in the second, first cousins in the fourth.",
+        "En droit allemand, le degré de parenté est le nombre de naissances qui relient deux personnes. Parents et enfants sont parents au premier degré, frères et sœurs au deuxième, cousins germains au quatrième.",
       inUrahn:
-        "“Kinship” gives the term, the path and the degree for any two people.",
-      fact: "Under German law, lineal relatives and siblings may not marry each other; first cousins may.",
-      term: "Degree of kinship",
+        "« Parenté » donne le terme, le chemin et le degré pour deux personnes quelconques.",
+      fact: "En droit allemand, les parents en ligne directe et les frères et sœurs ne peuvent pas se marier entre eux ; les cousins germains le peuvent.",
+      term: "Degré de parenté",
     },
     volkszaehlung: {
       also: "Volkszählung",
       definition:
-        "A census recorded everyone in a household with age, occupation and birthplace. In Germany most name lists were destroyed; those of Mecklenburg-Schwerin from 1819, 1867, 1890 and 1900 survive. The United States censuses since 1790 survive almost completely and are a key source for emigrants.",
+        "Un recensement enregistrait chaque personne d’un foyer avec son âge, son métier et son lieu de naissance. En Allemagne, la plupart des listes nominatives ont été détruites ; celles du Mecklembourg-Schwerin de 1819, 1867, 1890 et 1900 sont conservées. Les recensements des États-Unis depuis 1790 sont conservés presque en entier et sont une source majeure pour les émigrants.",
       example:
-        "Emilie Auguste Lindner emigrated to New York by way of Hamburg in 1848 and appears in the 1850 United States census.",
-      fact: "The 1890 United States census was almost entirely lost in a fire in 1921.",
-      term: "Census",
+        "Emilie Auguste Lindner a émigré à New York par Hambourg en 1848 et figure dans le recensement américain de 1850.",
+      fact: "Le recensement américain de 1890 a été presque entièrement perdu dans un incendie en 1921.",
+      term: "Recensement",
     },
     vorfahren: {
-      also: "forebear, Ahnen",
+      also: "aïeul, Ahnen",
       definition:
-        "Your ancestors are the people you descend from: parents, grandparents, great-grandparents and further back. Their number doubles with each generation until pedigree collapse slows it down. Ten generations back there are already up to 1,024 people, women and men in equal numbers. No family tree finds them all, so much of genealogy is choosing which trail to follow.",
-      inUrahn: "“Fan” and “Pedigree” show a person's ancestors.",
-      term: "Ancestor",
+        "Vos ancêtres sont les personnes dont vous descendez : parents, grands-parents, arrière-grands-parents et au-delà. Leur nombre double à chaque génération jusqu’à ce que l’implexe le ralentisse. Dix générations en arrière, il y a déjà jusqu’à 1 024 personnes, autant de femmes que d’hommes. Aucun arbre ne les retrouve toutes, et une grande partie de la généalogie consiste donc à choisir quelle piste suivre.",
+      inUrahn:
+        "« Éventail » et « Ascendance » montrent les ancêtres d’une personne.",
+      term: "Ancêtre",
     },
   },
-  title: "Genealogy terms from A to Z",
+  title: "Les termes de la généalogie de A à Z",
   tryIt: {
-    link: "Open Urahn in your browser",
-    text: "The Lindner family, with every example on this page, loads into Urahn in one click.",
+    link: "Ouvrir Urahn dans votre navigateur",
+    text: "La famille Lindner, avec tous les exemples de cette page, se charge dans Urahn en un clic.",
   },
 };
