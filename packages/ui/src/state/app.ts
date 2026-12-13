@@ -705,7 +705,7 @@ export const pickImportFile = async (): Promise<PickedFile[]> => {
 };
 
 /** How many other tabs have `project` open, as far as this one knows. */
-const othersOn = (project: OpenProject): number => {
+export const othersOn = (project: OpenProject): number => {
   let others = 0;
   const leave = project.visitors?.((count) => {
     others = count;

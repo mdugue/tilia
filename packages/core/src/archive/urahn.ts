@@ -343,28 +343,55 @@ export const urahnArchiveAsGedzip = async (
 /**
  * How the state in a `.urahn` file of the same tree stands to the state of
  * a project here. `same`: nothing to tell apart. `older`: the project holds
- * the file's state and went on from it. `newer`: the file holds the
- * project's state and went on from it. `apart`: both went on since they
- * parted, or that cannot be told.
+ * the file's state in effect and went on from it. `newer`: the file holds
+ * the project's state in effect and went on from it. `apart`: both went on
+ * since they parted (a step one side took back counts), or that cannot be
+ * told.
  */
 export type FileStateRelation = "same" | "older" | "newer" | "apart";
 
-const hasStep = async (
+/**
+ * Whether a database holds a step and has it in effect. An undone step
+ * keeps its row (with an odd number of toggles), so a state that was undone
+ * on one side is not one that side went on from.
+ */
+const stepOf = async (
   db: Pick<DatabaseAdapter, "query">,
   stepId: string
-): Promise<boolean> => {
+): Promise<"in-effect" | "undone" | "missing"> => {
   const { rows } = await db.query({
     params: [stepId],
-    sql: "SELECT 1 FROM change_steps WHERE id = ?",
+    sql: "SELECT json_array_length(toggles) % 2 FROM change_steps WHERE id = ?",
   });
-  return rows.length > 0;
+  const [row] = rows;
+  if (!row) {
+    return "missing";
+  }
+  return Number(row[0]) === 0 ? "in-effect" : "undone";
+};
+
+/** A step as the file's database holds it; a file from before the steps holds none. */
+const stepInFile = async (
+  platform: Pick<UrahnPlatform, "openDatabaseCopy">,
+  archive: Uint8Array,
+  stepId: string
+): Promise<"in-effect" | "undone" | "missing"> => {
+  const contents = await readUrahnArchive(archive);
+  const copy = await platform.openDatabaseCopy(contents.sqlite);
+  try {
+    return await stepOf(copy, stepId);
+  } catch {
+    return "missing";
+  } finally {
+    await closeCopy(copy);
+  }
 };
 
 /**
  * Compares the state of a project (`local`) with the state of a `.urahn`
  * file of the same tree. Steps are never removed from `change_steps`, so a
- * state one side holds was reached on the way there. The file's database
- * is opened as a copy only when the project alone cannot tell.
+ * state one side holds in effect was reached on the way there. The file's
+ * database is opened as a copy unless the project alone can tell.
  */
 export const compareWithArchive = async (
   platform: Pick<UrahnPlatform, "openDatabaseCopy">,
@@ -377,20 +404,19 @@ export const compareWithArchive = async (
   if (there === here.stateId) {
     return "same";
   }
-  if (there === null || (await hasStep(local, there))) {
-    return "older";
-  }
-  if (here.stateId === null) {
-    return "newer";
-  }
-  const contents = await readUrahnArchive(archive);
-  const copy = await platform.openDatabaseCopy(contents.sqlite);
-  try {
-    return (await hasStep(copy, here.stateId)) ? "newer" : "apart";
-  } catch {
-    // A file from before the change steps cannot tell.
+  const thereHere = there === null ? "in-effect" : await stepOf(local, there);
+  if (thereHere === "undone") {
+    // Taken back here: both went on since.
     return "apart";
-  } finally {
-    await closeCopy(copy);
   }
+  const hereThere =
+    here.stateId === null
+      ? "in-effect"
+      : await stepInFile(platform, archive, here.stateId);
+  if (thereHere === "in-effect") {
+    // The file's state was reached here; unless the file took back the
+    // project's state since, the project went on from it.
+    return hereThere === "undone" ? "apart" : "older";
+  }
+  return hereThere === "in-effect" ? "newer" : "apart";
 };

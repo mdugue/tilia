@@ -194,9 +194,18 @@ const askToWrite = async (handle: FileSlot): Promise<void> => {
   }
 };
 
-const readSlot = async (handle: FileSlot): Promise<PickedFile> => {
-  const file = await handle.getFile();
-  return { bytes: new Uint8Array(await file.arrayBuffer()), name: handle.name };
+/** The bytes and the time of one reading, so the two belong together. */
+const readSlot = async (
+  handle: FileSlot
+): Promise<{ file: PickedFile; lastModified: number }> => {
+  const read = await handle.getFile();
+  return {
+    file: {
+      bytes: new Uint8Array(await read.arrayBuffer()),
+      name: handle.name,
+    },
+    lastModified: read.lastModified,
+  };
 };
 
 export const createLinkedFileAdapter = <Handle extends FileSlot>(
@@ -216,8 +225,7 @@ export const createLinkedFileAdapter = <Handle extends FileSlot>(
   };
   /** A file read as it is now, and its place, to be tied as it was read. */
   const opened = async (handle: Handle) => {
-    const { lastModified } = await handle.getFile();
-    const file = await readSlot(handle);
+    const { file, lastModified } = await readSlot(handle);
     const place: LinkedFileChoice = {
       // The file holds a project: it is never removed.
       discard: async () => {

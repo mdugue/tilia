@@ -113,17 +113,16 @@ export const App = ({ platform }: AppProps) => {
   if (failure) {
     // Where no project can be made in the usual place, one in a folder
     // elsewhere lets the app start after all.
-    const toFolder =
-      platform.kind === "desktop" && platform.supportsFolders
-        ? (mode: "open" | "create") => {
-            void run(async () => {
-              if (await openFolder(mode)) {
-                setFailure(null);
-                setReady(true);
-              }
-            });
-          }
-        : undefined;
+    const toFolder = platform.supportsFolders
+      ? (mode: "open" | "create") => {
+          void run(async () => {
+            if (await openFolder(mode)) {
+              setFailure(null);
+              setReady(true);
+            }
+          });
+        }
+      : undefined;
     return <StartProblem error={failure.error} onFolder={toFolder} />;
   }
   if (!ready) {

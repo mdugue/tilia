@@ -15,12 +15,13 @@ import {
   isArchiveFile,
   mayLeaveProject,
   openProject,
+  othersOn,
   pickImportFile,
   projectName,
   requirePlatform,
   useApp,
 } from "./app";
-import { linkedFileOf, tieOpenedFile } from "./linked-file";
+import { linkedFileOf, tieOpenedFile, useLinkedFile } from "./linked-file";
 import { beginMerge, mergeOffered } from "./merging";
 import { projectOfTree } from "./trees";
 
@@ -100,11 +101,24 @@ const takeFileState = async (
   file: PickedFile,
   at: Place | null
 ): Promise<boolean> => {
+  const { project } = useApp.getState();
+  // Refused before anything is made: another tab works on the project.
+  if (project?.ref.id === old.id && othersOn(project) > 0) {
+    throw new KnownProblemError("open-in-tab");
+  }
+  // A file opened without its place (dropped, double-clicked) leaves the
+  // project's own file where it was: the new project is kept in it.
+  const kept =
+    at ??
+    (await requirePlatform()
+      .linkedFiles?.read(old.id)
+      .catch(() => null));
   if (!(await importFile(file))) {
     return false;
   }
-  if (at) {
-    await tieOpenedFile(at.place, { behind: false });
+  if (kept) {
+    // The project's own file may hold an older state than the one taken.
+    await tieOpenedFile(kept.place, { behind: at === null });
   }
   await deleteProject(old);
   return true;
@@ -129,11 +143,17 @@ const openKnown = async (
   if (!project) {
     return false;
   }
-  const relation = await compareWithArchive(
+  const compared = await compareWithArchive(
     requirePlatform(),
     project.db,
     file.bytes
   );
+  // A copy to pass on holds neither what was deleted nor the change
+  // history: it does not take the project's place, though it is ahead.
+  const relation =
+    compared === "newer" && readUrahnManifest(file.bytes).forSharing === true
+      ? "apart"
+      : compared;
   if (relation === "same") {
     await tieIfFree(at, { behind: false });
     return true;
@@ -154,6 +174,10 @@ const openKnown = async (
     return await importFile(file);
   }
   if (answer === "merge") {
+    // An edit page open with changes is asked about first, as on import.
+    if (!(await mayLeaveProject())) {
+      return false;
+    }
     await beginMerge(file);
     return true;
   }
@@ -242,7 +266,12 @@ export const loadLinkedFile = async (): Promise<void> => {
   const read = project
     ? await requirePlatform().linkedFiles?.read(project.ref.id)
     : null;
-  if (!(project && read)) {
+  if (!project) {
+    return;
+  }
+  if (!read) {
+    // Moved or not allowed since: the status offers a new place.
+    useLinkedFile.setState({ problem: "missing" });
     return;
   }
   await openKnown(project.ref, read.file, { own: true, place: read.place });

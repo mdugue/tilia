@@ -72,3 +72,21 @@ test("a file and a project that both went on are apart", async () => {
     "apart"
   );
 });
+
+test("a file whose newest step was undone elsewhere is apart, not older", async () => {
+  const { here, there } = await twoCopies();
+  await addSomeone(here, "Kurt");
+  const { sqlite } = await readUrahnArchive(await pack(here));
+  const elsewhere = createBunSqliteTestAdapter(sqlite);
+  const store = await openTreeStore(elsewhere);
+  await store.undo();
+  expect(await compareWithArchive(copies, here, await pack(elsewhere))).toBe(
+    "apart"
+  );
+  // Undone here instead, the file holds a step this side took back.
+  const hereStore = await openTreeStore(here);
+  await hereStore.undo();
+  expect(await compareWithArchive(copies, here, await pack(there))).toBe(
+    "same"
+  );
+});
