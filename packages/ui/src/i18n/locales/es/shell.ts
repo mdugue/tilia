@@ -19,6 +19,12 @@ export default {
     sources: "Fuentes",
     tree: "Árbol",
   },
+  /** The title of the tab and the window, before the project's name. */
+  pageTitle: {
+    edit: "Editar {{name}}",
+    merge: "Combinar",
+    pair: "{{first}} y {{second}}",
+  },
   numbers: {
     title: "La familia en cifras",
     life: "Vidas",
