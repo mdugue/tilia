@@ -42,7 +42,7 @@ const pages = (
 ): Readonly<
   Record<PageId, (text: SiteText, locale: SiteLocale) => PageContent>
 > => ({
-  home: homePage,
+  home: homePage(news),
   faq: faqPage,
   guides: guidesPage,
   openGedcom: guidePage("openGedcom"),

@@ -29,7 +29,7 @@ import { SITE_ORIGIN, WEB_APP_URL } from "../links";
 import { pagePath, socialImagePath } from "../routes";
 import { glossaryCompanions } from "./glossary-companions";
 import { glossaryFigure } from "./glossary-figures";
-import { articleCrumbs, articleData, authorBox, byline } from "./guides";
+import { articleData, authorBox, byline } from "./guides";
 import { titled } from "./layout";
 import type { PageContent } from "./layout";
 
@@ -243,9 +243,6 @@ export const glossaryPage = (
   return {
     body: html`
       <article class="prose glossary">
-        <p class="crumb">
-          <a href="${pagePath(locale, "guides")}">${text.guides.title}</a>
-        </p>
         <h1>${glossary.title}</h1>
         ${byline(text, locale, GLOSSARY_DATES)}
         <p class="lead">${glossary.lead}</p>
@@ -295,7 +292,6 @@ export const glossaryPage = (
           }),
           about: { "@id": url },
         },
-        articleCrumbs(text, locale, glossary.title, url),
       ],
     },
     title: titled(glossary.title),

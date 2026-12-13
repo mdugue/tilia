@@ -235,6 +235,72 @@ describe("site", () => {
     }
   });
 
+  test("leads from every page to the sections and marks where it is", () => {
+    const pages = pagesByPath();
+    for (const locale of SITE_LOCALES) {
+      const sections = (["guides", "glossary", "news", "faq"] as const).map(
+        (section) => pagePath(locale, section)
+      );
+      for (const page of PAGE_IDS) {
+        const content = pages.get(pagePath(locale, page)) ?? "";
+        const header = content.slice(0, content.indexOf("<main"));
+        for (const section of sections) {
+          expect(header).toContain(`href="${section}"`);
+        }
+        expect(header).toContain('popovertarget="menu"');
+      }
+      expect(pages.get(pagePath(locale, "guides"))).toContain(
+        `href="${pagePath(locale, "guides")}" aria-current="page"`
+      );
+      expect(pages.get(pagePath(locale, "kurrent"))).toContain(
+        `href="${pagePath(locale, "glossary")}" aria-current="true"`
+      );
+    }
+  });
+
+  test("gives every page but the home page a trail back to it", () => {
+    const pages = pagesByPath();
+    for (const locale of SITE_LOCALES) {
+      const home = `${SITE_ORIGIN}${pagePath(locale, "home")}`;
+      for (const page of PAGE_IDS.filter((id) => id !== "home")) {
+        const url = `${SITE_ORIGIN}${pagePath(locale, page)}`;
+        const trail = graphOf(pages.get(pagePath(locale, page)) ?? "").find(
+          (entry) =>
+            typeof entry === "object" &&
+            entry !== null &&
+            "@type" in entry &&
+            entry["@type"] === "BreadcrumbList"
+        );
+        const json = JSON.stringify(trail);
+        expect(json).toContain('"@type":"BreadcrumbList"');
+        expect(json).toContain(
+          `"item":"${home}","name":"${TEXTS[locale].nav.homeCrumb}","position":1`
+        );
+        expect(json).toContain(`"item":"${url}"`);
+      }
+      const article = pages.get(pagePath(locale, "openGedcom")) ?? "";
+      expect(article).toContain('class="crumbs"');
+      expect(article).toContain(`href="${pagePath(locale, "guides")}"`);
+    }
+  });
+
+  test("leads from the home page to the guides, the lexicon, the news and the questions", () => {
+    const pages = pagesByPath();
+    for (const locale of SITE_LOCALES) {
+      const home = pages.get(pagePath(locale, "home")) ?? "";
+      const main = home.slice(home.indexOf("<main"), home.indexOf("</main>"));
+      for (const page of [
+        "guides",
+        "glossary",
+        "news",
+        "faq",
+        "kurrent",
+      ] as const) {
+        expect(main).toContain(`href="${pagePath(locale, page)}"`);
+      }
+    }
+  });
+
   test("names who runs the site", () => {
     expect(missingOperatorFields(OPERATOR)).toEqual([]);
     expect(missingOperatorFields({ ...OPERATOR, street: " " })).toEqual([
@@ -249,8 +315,7 @@ describe("site", () => {
     const pages = pagesByPath();
     for (const locale of SITE_LOCALES) {
       const faq = pages.get(pagePath(locale, "faq")) ?? "";
-      const data: unknown = JSON.parse(JSON_LD.exec(faq)?.groups?.json ?? "");
-      expect(data).toMatchObject({ "@type": "FAQPage" });
+      expect(graphOf(faq)[0]).toMatchObject({ "@type": "FAQPage" });
       for (const group of TEXTS[locale].faq.groups) {
         expect(faq).toContain(`href="#${group.id}"`);
         expect(faq).toContain(`id="${group.id}"`);

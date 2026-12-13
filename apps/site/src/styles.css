@@ -233,57 +233,244 @@ ol {
   letter-spacing: -0.03em;
 }
 
+.nav-main {
+  margin-inline: 1rem auto;
+}
+
 .nav-list {
   display: flex;
   align-items: center;
-  gap: clamp(0.75rem, 2.5vw, 1.75rem);
+  gap: clamp(0.25rem, 1vw, 0.75rem);
   list-style: none;
   font-size: 0.9375rem;
 }
 
-.nav-list a:not(.button) {
+.nav-list a,
+.language {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding-inline: 0.5rem;
+  border-radius: 0.5rem;
+  color: var(--muted);
   text-decoration: none;
+  white-space: nowrap;
 }
 
-.nav-list a:not(.button):hover {
-  text-decoration: underline;
+.nav-list a[aria-current],
+.sheet-links a[aria-current] {
+  color: var(--text);
+  font-weight: 600;
 }
 
-@media (max-width: 40rem) {
-  .nav-wide {
+@media (hover: hover) {
+  .nav-list a:hover,
+  .language:hover {
+    color: var(--text);
+  }
+}
+
+.nav-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.menu-button,
+.sheet-close {
+  display: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  /* The icon lines up with the edge, its touch area reaches past it. */
+  margin-inline-end: -0.625rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.75rem;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.sheet-close {
+  display: grid;
+}
+
+/*
+ * Below this width the links of the header no longer fit in one row: they
+ * move into the menu, a sheet that slides in from the side.
+ */
+@media (max-width: 66rem) {
+  .nav-main,
+  .nav-tools .language {
+    display: none;
+  }
+
+  .menu-button {
+    display: grid;
+  }
+}
+
+@media (max-width: 24rem) {
+  .nav-tools .button {
     display: none;
   }
 }
 
-.site-footer {
+.sheet {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(20rem, 100% - 3rem);
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 1.25rem var(--gutter) 2rem;
+  overflow-y: auto;
+  border: 0;
+  border-inline-start: 1px solid var(--line);
+  background: var(--page);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  transform: translateX(100%);
+  transition:
+    transform 320ms cubic-bezier(0.32, 0.72, 0, 1),
+    overlay 320ms allow-discrete,
+    display 320ms allow-discrete;
+}
+
+.sheet:popover-open {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  transform: none;
+}
+
+@starting-style {
+  .sheet:popover-open {
+    transform: translateX(100%);
+  }
+}
+
+.sheet::backdrop {
+  background: rgb(15 15 14 / 0);
+  transition:
+    background-color 320ms ease-out,
+    overlay 320ms allow-discrete,
+    display 320ms allow-discrete;
+}
+
+.sheet:popover-open::backdrop {
+  background: rgb(15 15 14 / 0.35);
+}
+
+@starting-style {
+  .sheet:popover-open::backdrop {
+    background: rgb(15 15 14 / 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet,
+  .sheet::backdrop {
+    transition-duration: 0s;
+  }
+}
+
+.sheet-head {
+  display: flex;
   align-items: center;
-  gap: 0.75rem 1.5rem;
+  justify-content: space-between;
+  min-height: 2.75rem;
+}
+
+.sheet-links {
+  display: grid;
+  margin-block: 1.5rem;
+  list-style: none;
+}
+
+.sheet-links a {
+  display: block;
+  padding-block: 0.75rem;
+  border-block-end: 1px solid var(--line);
+  font-family: var(--display);
+  font-size: 1.375rem;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+
+.sheet-foot {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  margin-block-start: auto;
+}
+
+.sheet-foot .button {
+  justify-self: stretch;
+}
+
+.sheet-foot .language {
+  padding-inline: 0;
+}
+
+.site-footer {
+  display: grid;
+  grid-template-columns: minmax(14rem, 1fr) minmax(0, 2fr);
+  gap: 2.5rem clamp(2rem, 6vw, 5rem);
   margin-block-start: clamp(4rem, 10vw, 7rem);
-  padding-block: 2rem 3rem;
+  padding-block: 2.5rem 3rem;
   border-block-start: 1px solid var(--line);
   color: var(--muted);
   font-size: 0.9375rem;
+}
+
+@media (max-width: 48rem) {
+  .site-footer {
+    grid-template-columns: 1fr;
+  }
 }
 
 .site-footer .brand {
   color: var(--text);
 }
 
-.footer-tagline {
-  flex: 1 1 14rem;
+.footer-about {
+  display: grid;
+  gap: 0.75rem;
+  align-content: start;
+  justify-items: start;
 }
 
-.footer-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1.5rem;
+.footer-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 2rem 1.5rem;
+}
+
+.footer-groups h2 {
+  margin: 0 0 0.75rem;
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.footer-groups ul {
+  display: grid;
+  gap: 0.5rem;
   list-style: none;
 }
 
-.footer-links a {
-  white-space: nowrap;
+.footer-groups a {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.footer-groups a:hover {
+  color: var(--text);
+  text-decoration: underline;
 }
 
 .footer-channels {
@@ -619,6 +806,50 @@ main {
   margin-block-start: 0.5rem;
   color: var(--muted);
   font-size: 1rem;
+}
+
+/* Further reading on the home page */
+
+.more-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 2rem clamp(1.5rem, 4vw, 3rem);
+  margin-block-start: 2.5rem;
+  list-style: none;
+}
+
+.more-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-block-start: 1.25rem;
+  border-block-start: 1px solid var(--line);
+}
+
+.more-card > p {
+  color: var(--muted);
+  font-size: 1rem;
+}
+
+.more-links {
+  display: grid;
+  gap: 0.5rem;
+  margin-block: 0.5rem;
+  list-style: none;
+  font-size: 1rem;
+}
+
+.more-links span {
+  display: block;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.more-all {
+  margin-block-start: auto;
+  font-size: 0.9375rem;
+  font-weight: 600;
 }
 
 /* Download */
@@ -993,17 +1224,30 @@ main {
  * a numbered line with its own short heading, so each can be read alone.
  */
 
-.crumb {
+.crumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  margin-block-end: 0.75rem;
+  gap: 0.25rem 0;
+  list-style: none;
   font-size: 0.9375rem;
 }
 
-.crumb a {
+.crumbs li + li::before {
+  margin-inline: 0.5rem;
   color: var(--muted);
+  content: "/";
 }
 
-.crumb span {
-  margin-inline: 0.375rem;
+.crumbs a {
   color: var(--muted);
+  text-decoration: none;
+}
+
+.crumbs a:hover {
+  color: var(--text);
+  text-decoration: underline;
 }
 
 .steps {
