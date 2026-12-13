@@ -16,6 +16,12 @@ export default {
     section: "About Urahn",
     website: "Website",
     whatsNew: "What’s new",
+    version: "Version",
+    builtOn: "built {{day}}",
+    copyVersion: "Copy version",
+    versionCopied: "Copied",
+    versionWeb:
+      "The web app is always up to date and updates itself. The characters after the number name the exact build. If you write to us about a problem, just copy the version into your message.",
   },
   appearance: {
     dark: "Dark",

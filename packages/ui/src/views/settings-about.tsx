@@ -1,13 +1,20 @@
+import { Button } from "@ui-sdk/react/button";
 import {
   Collapsible,
   CollapsiblePanel,
   CollapsibleTrigger,
 } from "@ui-sdk/react/collapsible";
-import { ArrowUpRightIcon, ChevronRightIcon } from "lucide-react";
+import {
+  ArrowUpRightIcon,
+  CheckIcon,
+  ChevronRightIcon,
+  CopyIcon,
+} from "lucide-react";
 import { useState } from "react";
 
 import { Section } from "../components/page";
 import { useLocale, useTranslation } from "../i18n";
+import { buildInfo, buildLine } from "../lib/build-info";
 import {
   CHANNELS,
   CONTACT_ADDRESS,
@@ -15,6 +22,8 @@ import {
   WEBSITE_URL,
   whatsNewUrl,
 } from "../lib/channels";
+import { formatDay } from "../lib/format-day";
+import { useApp } from "../state/app";
 
 /** Written next to the app by the build (`packages/ui/scripts/licenses.ts`). */
 const LICENSES_URL = "licenses.txt";
@@ -58,6 +67,66 @@ const OutLink = ({ href, label }: { href: string; label: string }) => (
     </a>
   </li>
 );
+
+/** How long "Kopiert" stays before the button reads "Kopieren" again. */
+const COPIED_MS = 2000;
+
+/**
+ * Which build is running: the version of the last release, the commit and
+ * the day of the build. One click copies it as one line for a mail about
+ * a problem; that line is the same in every language.
+ */
+const VersionRow = () => {
+  const { t } = useTranslation("settings");
+  const locale = useLocale();
+  const kind = useApp((state) => state.platform?.kind) ?? "web";
+  const [copied, setCopied] = useState(false);
+
+  if (!buildInfo) {
+    return null;
+  }
+  const info = buildInfo;
+  const copy = async (): Promise<void> => {
+    try {
+      await navigator.clipboard.writeText(buildLine(info, kind));
+      setCopied(true);
+      setTimeout(setCopied, COPIED_MS, false);
+    } catch {
+      // Without the clipboard the line can still be selected and copied.
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <p>
+          <span className="text-foreground font-medium">
+            {t("about.version")}
+          </span>{" "}
+          <span className="text-foreground tabular-nums select-all">
+            {[info.version, info.commit].filter(Boolean).join(" · ")}
+          </span>{" "}
+          {t("about.builtOn", { day: formatDay(info.day, locale) })}
+        </p>
+        <Button
+          aria-live="polite"
+          data-variant="ghost"
+          onClick={() => {
+            void copy();
+          }}
+        >
+          {copied ? (
+            <CheckIcon aria-hidden="true" />
+          ) : (
+            <CopyIcon aria-hidden="true" />
+          )}
+          {copied ? t("about.versionCopied") : t("about.copyVersion")}
+        </Button>
+      </div>
+      {kind === "web" ? <p>{t("about.versionWeb")}</p> : null}
+    </div>
+  );
+};
 
 /** What "Beta" means: in the settings and behind the badge in the sidebar. */
 export const BetaText = () => {
@@ -104,6 +173,7 @@ export const AboutSection = () => {
   return (
     <Section title={t("about.section")}>
       <div className="text-muted-foreground flex flex-col gap-3 text-sm text-pretty">
+        <VersionRow />
         <div className="flex flex-col gap-2">
           <p className="text-foreground font-medium">{t("about.follow")}</p>
           <ul className="flex flex-wrap gap-2">

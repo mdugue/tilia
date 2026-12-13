@@ -3,6 +3,7 @@ import path from "node:path";
 import type { Page } from "@playwright/test";
 import { DEMO_PROJECT_NAME } from "@urahn/core";
 
+import { version } from "../../../package.json" with { type: "json" };
 import type { App } from "./harness/app";
 import { e2e, expect } from "./harness/e2e";
 import { DEMO_PERSONS } from "./harness/fixtures";
@@ -118,6 +119,20 @@ e2e("the project is renamed", async (app) => {
   await app.reload();
   await expect(button(page, t("shell:project.menu"))).toHaveText(
     "Lindner und Brandt"
+  );
+});
+
+e2e("the settings name the version and copy it", async (app) => {
+  const page = await openSettings(app);
+  await expect(page.getByText(version, { exact: true })).toBeVisible();
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await button(page, t("settings:about.copyVersion")).click();
+  await expect(button(page, t("settings:about.versionCopied"))).toBeVisible();
+  const copied = await page.evaluate(
+    async () => await navigator.clipboard.readText()
+  );
+  expect(copied).toMatch(
+    new RegExp(`^Urahn ${escapeRegExp(version)} · .+ · web$`, "u")
   );
 });
 
