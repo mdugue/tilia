@@ -991,7 +991,8 @@ export const saveDraft = async <T = void>(
 /** Takes one action of the open draft back, e.g. to restore a removed row. */
 export const takeBack = (actionId: string): void => {
   const { draft } = useApp.getState();
-  if (draft) {
+  // Several rows taken off in one step each offer it back: once is enough.
+  if (draft?.some((action) => action.id === actionId)) {
     changeDraft(
       draft,
       draft.filter((action) => action.id !== actionId)

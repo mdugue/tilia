@@ -328,7 +328,7 @@ const MainFields = ({
           {name}
         </span>
       ) : (
-        <span className="min-w-0 @max-2xl:flex-1">
+        <span className="min-w-0 @max-2xl:flex-[1_1_7rem]">
           <EventTypeSelect
             family={family}
             familyType={familyType}
@@ -340,7 +340,7 @@ const MainFields = ({
           />
         </span>
       )}
-      <span className="min-w-0 @max-2xl:flex-1">
+      <span className="min-w-0 @max-2xl:flex-[1_1_9.5rem]">
         <DateField
           className="w-full"
           label={t("domain:date.label")}

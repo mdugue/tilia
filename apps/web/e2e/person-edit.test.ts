@@ -900,3 +900,39 @@ e2e(
     await expect(sources.getByText(`${BIRTH}, S. 7`)).toBeVisible();
   }
 );
+
+e2e("the citation used last is offered on the next person", async (app) => {
+  const page = await openEdit(app);
+  const parents = t("persons:evidence.claim.parents");
+  await button(page, t("persons:evidence.addFor", { claim: parents })).click();
+  await combobox(
+    page,
+    t("persons:evidence.searchFor", { claim: parents })
+  ).fill("Stammbaum Testdorf");
+  await byRole(
+    page,
+    "option",
+    t("persons:evidence.create", { title: "Stammbaum Testdorf" })
+  ).click();
+  await page.keyboard.type("linker Ast");
+  await saveRecord(page, WALTER);
+
+  await openEdit(app, "Johann Gottlieb Lindner");
+  await button(page, t("persons:evidence.addFor", { claim: parents })).click();
+  await byRoleStarting(page, "button", t("persons:evidence.lastUsed")).click();
+  await saveRecord(page, "Johann Gottlieb Lindner");
+
+  await app.reopen();
+  const sources = region(page, t("persons:panels.tab.sources"));
+  await expect(sources.getByText(`${parents}, linker Ast`)).toBeVisible();
+  // One entry in the source, proving both.
+  await sources
+    .getByRole("link", { exact: true, name: "Stammbaum Testdorf" })
+    .click();
+  await expect(pageTitle(page, "Stammbaum Testdorf")).toBeVisible();
+  const entries = region(page, t("sources:citations.title"));
+  await expect(byRole(entries, "listitem", "linker Ast")).toHaveCount(1);
+  await expect(
+    byRole(entries, "listitem", "linker Ast").getByRole("link")
+  ).toHaveCount(2);
+});

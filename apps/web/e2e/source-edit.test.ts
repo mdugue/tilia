@@ -21,6 +21,7 @@ import {
   expectNoChanges,
   openEditPage,
   openRoute,
+  pickPerson,
   saveRecord,
 } from "./harness/steps";
 import { t } from "./harness/text";
@@ -368,3 +369,78 @@ e2e(
     await expect(linkStarting(register, BAPTISMS)).toBeVisible();
   }
 );
+
+e2e("a citation proves what it says of a person, kind by kind", async (app) => {
+  const page = await openEdit(app);
+  const row = citation(page, "Vorsatzblatt");
+  await button(row, t("sources:prove.start")).click();
+  await pickPerson(page, t("sources:prove.pick"), "Lindner, Johann Gottlieb");
+  const panel = byRole(
+    row,
+    "group",
+    t("sources:prove.panel", { name: "Johann Gottlieb Lindner" })
+  );
+  await byRole(
+    panel,
+    "checkbox",
+    `${t("sources:prove.kind.union")} (1)`
+  ).click();
+  await button(
+    panel,
+    t("sources:prove.action", { count: 7, formatted: "7" })
+  ).click();
+  await saveRecord(page, BIBLE);
+
+  await app.reopen();
+  // The three persons it named before, then his statements by person and
+  // his wedding at the union.
+  const stored = citation(page, "Vorsatzblatt");
+  await expect(stored.getByRole("link")).toHaveText([
+    "August Wilhelm Lindner",
+    "Friederike Wilhelmine Lindner",
+    "Carl August Lindner",
+    "Johann Gottlieb Lindner",
+    "Johann Gottlieb Lindner & Maria Rosina Richter",
+  ]);
+  await expect(stored).toContainText(
+    [
+      t("persons:evidence.claim.name"),
+      t("persons:evidence.claim.parents"),
+      t("domain:eventType.birth"),
+      t("domain:eventType.baptism"),
+      t("domain:eventType.death"),
+      t("domain:eventType.occupation"),
+    ].join(" · ")
+  );
+});
+
+e2e("a citation can prove a whole line below a person", async (app) => {
+  const page = await openEdit(app);
+  const row = citation(page, "Vorsatzblatt");
+  await button(row, t("sources:prove.start")).click();
+  await pickPerson(page, t("sources:prove.pick"), "Lindner, Johann Gottlieb");
+  const panel = byRole(
+    row,
+    "group",
+    t("sources:prove.panel", { name: "Johann Gottlieb Lindner" })
+  );
+  await byRole(panel, "radio", t("sources:prove.scope.descendants")).click();
+  await expect(
+    panel.getByText(
+      `${t("sources:prove.persons", { count: 29, formatted: "29" })}, ${t("sources:prove.partners")}`
+    )
+  ).toBeVisible();
+  await button(
+    panel,
+    t("sources:prove.action", { count: 158, formatted: "158" })
+  ).click();
+  await saveRecord(page, BIBLE);
+
+  await app.reopen();
+  await expect(
+    button(
+      citation(page, "Vorsatzblatt"),
+      t("sources:citations.moreProves", { count: 32 })
+    )
+  ).toBeVisible();
+});

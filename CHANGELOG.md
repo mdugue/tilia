@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.4.1](https://github.com/mdugue/tilia/compare/v0.4.0...v0.4.1) (2026-12-14)
+
+
+### New
+
+* browser tabs and the history name the page you are on ([#139](https://github.com/mdugue/tilia/issues/139)) ([2033bf6](https://github.com/mdugue/tilia/commit/2033bf64337b25dcfc50606b0b392cd9ef572571))
+* create a missing place right in the place field ([#134](https://github.com/mdugue/tilia/issues/134)) ([a6dfcbc](https://github.com/mdugue/tilia/commit/a6dfcbc24a131f6ccf18a147d93dd73da40062f5))
+* open a project file again instead of importing it ([#138](https://github.com/mdugue/tilia/issues/138)) ([701b25e](https://github.com/mdugue/tilia/commit/701b25e02c57f724a23cb4c61dc190b35241eced))
+* the settings show which version of Urahn is running ([#137](https://github.com/mdugue/tilia/issues/137)) ([03974b7](https://github.com/mdugue/tilia/commit/03974b765191628eeeb2177dedd382cbd33b01e5))
+
+
+### Fixed
+
+* partner lines in the tree no longer run on top of each other ([#136](https://github.com/mdugue/tilia/issues/136)) ([24bab7a](https://github.com/mdugue/tilia/commit/24bab7aff87fe853cccfdeafe84343c83e81e8a6))
+* siblings given the same parents stay in one family ([#140](https://github.com/mdugue/tilia/issues/140)) ([68c873c](https://github.com/mdugue/tilia/commit/68c873ccc211852f6c88dff4b6a9a60746cfc56f))
+
+
+### Documentation
+
+* release story 0.4.1 ([#145](https://github.com/mdugue/tilia/issues/145)) ([cebf52c](https://github.com/mdugue/tilia/commit/cebf52cf5ed48bf750ee034735e7617aa920785e))
+
 ## [0.4.0](https://github.com/mdugue/tilia/compare/v0.3.0...v0.4.0) (2026-12-12)
 
 
