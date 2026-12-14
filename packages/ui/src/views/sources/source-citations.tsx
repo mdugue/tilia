@@ -148,12 +148,18 @@ const Proves = ({ citation, links }: ProvesProps) => {
   );
   const wordsOf = (items: (typeof groups)[number]["items"]) =>
     items
-      .filter(({ claim }) => claim.kind !== "self" || items.length > 1)
-      .map(({ claim, link }) =>
-        link.informant
-          ? `${claimWord(claim)} (${t(`domain:informant.${link.informant}`)})`
-          : claimWord(claim)
-      )
+      .map(({ claim, link }) => {
+        const who = link.informant
+          ? t(`domain:informant.${link.informant}`)
+          : null;
+        // A record cited as a whole needs no word of its own when it is
+        // all that is cited of it; who knew it still shows.
+        if (claim.kind === "self" && items.length === 1) {
+          return who;
+        }
+        return who ? `${claimWord(claim)} (${who})` : claimWord(claim);
+      })
+      .filter(Boolean)
       .join(" · ");
   return (
     <div className="flex min-h-(--urahn-control-height) flex-col justify-center gap-1 py-1">

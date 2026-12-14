@@ -571,6 +571,9 @@ const citeNewLink = (
     url: link.url,
   });
 
+/** How many citations used on the page the search offers at most. */
+const MAX_OFFERS = 3;
+
 const AddCitation = ({
   target,
   claim,
@@ -615,7 +618,15 @@ const AddCitation = ({
   // a chart typed up person by person keeps citing the same place.
   const lastId = lastUsedCitation(snapshot, target);
   const last = lastId ? snapshot.citations.get(lastId) : undefined;
-  const lastOffer = last && !named.has(citationName(last)) ? last : undefined;
+  const shownOffers = offers.slice(0, MAX_OFFERS);
+  const shownNames = new Set(
+    shownOffers.flatMap((offer) => {
+      const citation = snapshot.citations.get(offer.citationId);
+      return citation ? [citationName(citation)] : [];
+    })
+  );
+  const lastOffer =
+    last && !shownNames.has(citationName(last)) ? last : undefined;
   const options = useMemo(
     () =>
       [...sources.values()]
@@ -761,7 +772,7 @@ const AddCitation = ({
               </Button>
             </li>
           ) : null}
-          {offers.slice(0, 3).map((offer) => {
+          {shownOffers.map((offer) => {
             const citation = snapshot.citations.get(offer.citationId);
             return citation ? (
               <li key={offer.citationId}>
