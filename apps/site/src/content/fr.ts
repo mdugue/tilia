@@ -318,12 +318,13 @@ export const fr: SiteText = {
         stepsTitle: "Lancer Urahn pour la première fois",
       },
       windows: {
-        button: "Télécharger pour Windows",
+        button: "Obtenir sur le Microsoft Store",
+        installer: "Ou télécharger le programme d’installation sans le Store",
         requirement: "Pour Windows 10 et 11 (64 bits)",
         steps: [
-          "Ouvrez le fichier téléchargé.",
-          "Windows affiche « Windows a protégé votre ordinateur ». Cliquez sur « Informations complémentaires », puis sur « Exécuter quand même ».",
-          "Suivez l’installation. Vous trouverez ensuite Urahn dans le menu Démarrer.",
+          "Le bouton ouvre Urahn dans le Microsoft Store. Installez Urahn depuis cette page.",
+          "Vous trouverez ensuite Urahn dans le menu Démarrer. Windows installe les nouvelles versions via le Store.",
+          "Avec le programme d’installation hors du Store, Windows affiche « Windows a protégé votre ordinateur ». Cliquez sur « Informations complémentaires », puis sur « Exécuter quand même ».",
         ],
         stepsTitle: "Installer Urahn",
       },
@@ -332,7 +333,7 @@ export const fr: SiteText = {
       "Urahn est en bêta. Vous pouvez travailler avec, mais des choses changent encore. Exportez donc votre arbre généalogique de temps en temps pour en avoir une sauvegarde.",
     title: "Télécharger Urahn",
     unsigned:
-      "La bêta n’est pas encore signée auprès d’Apple et de Microsoft, les deux systèmes demandent donc une confirmation au premier lancement. Les étapes figurent sous chaque téléchargement.",
+      "La bêta pour Mac n’est pas encore signée auprès d’Apple, macOS demande donc une confirmation au premier lancement. Les étapes figurent sous le téléchargement. Dans le Microsoft Store, Microsoft a vérifié et signé Urahn.",
   },
   explainers: {
     ahnentafel: {
@@ -917,13 +918,12 @@ export const fr: SiteText = {
             parts: [
               {
                 kind: "text",
-                text: "Les deux systèmes demandent donc une confirmation au premier lancement. Les étapes se trouvent sur la page d’accueil, sous chaque téléchargement.",
+                text: "macOS demande donc une confirmation au premier lancement. Les étapes se trouvent sur la page d’accueil, sous le téléchargement. Sous Windows, seul le programme d’installation hors du Store affiche un avertissement ; Urahn depuis le Microsoft Store est signé par Microsoft.",
               },
             ],
-            short:
-              "Les versions bêta ne sont pas encore signées auprès d’Apple et de Microsoft.",
+            short: "La bêta pour Mac n’est pas encore signée auprès d’Apple.",
             title:
-              "Pourquoi macOS et Windows affichent-ils un avertissement à l’installation ?",
+              "Pourquoi macOS affiche-t-il un avertissement à l’installation ?",
           },
           {
             parts: [
@@ -1486,7 +1486,7 @@ export const fr: SiteText = {
       text: "Vous pouvez télécharger la dernière app de bureau pour macOS et Windows depuis la page d’accueil.",
     },
     intro:
-      "L’app web reçoit chaque modification dès qu’elle est prête. L’app de bureau la reçoit avec la version suivante et demande au démarrage s’il faut la mettre à jour.",
+      "L’app web reçoit chaque modification dès qu’elle est prête. L’app de bureau la reçoit avec la version suivante et demande au démarrage s’il faut la mettre à jour. Si vous l’avez installée depuis le Microsoft Store, Windows la met à jour via le Store.",
     kinds: {
       feat: "Nouveau",
       fix: "Corrigé",

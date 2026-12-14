@@ -36,6 +36,18 @@ export const DOWNLOADS = {
 
 export type DownloadSystem = keyof typeof DOWNLOADS;
 
+/** Urahn in the Microsoft Store (Store ID reserved in Partner Center, D-80). */
+export const MICROSOFT_STORE_URL =
+  "https://apps.microsoft.com/detail/9NSV9J93B25T";
+
+/**
+ * Where a system's button leads when a store has Urahn: the store signs the
+ * app, so it installs without a warning. The installer stays as a link.
+ */
+export const STORE_LINKS: Readonly<Partial<Record<DownloadSystem, string>>> = {
+  windows: MICROSOFT_STORE_URL,
+};
+
 /** What the visitor sees for each system, the same in every language. */
 export const SYSTEM_NAMES: Readonly<Record<DownloadSystem, string>> = {
   mac: "macOS",

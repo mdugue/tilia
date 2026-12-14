@@ -17,6 +17,7 @@ import {
   DOWNLOAD_SYSTEMS,
   RELEASES_URL,
   SITE_ORIGIN,
+  STORE_LINKS,
   SYSTEM_NAMES,
   videosIn,
   WEB_APP_URL,
@@ -36,9 +37,17 @@ const downloadButton = (system: DownloadSystem, guide: InstallGuide): Markup =>
   html`<a
     class="button button-primary"
     data-system="${system}"
-    href="${DOWNLOADS[system]}"
+    href="${STORE_LINKS[system] ?? DOWNLOADS[system]}"
     >${guide.button}</a
   >`;
+
+/** The installer file, for a system whose button leads to a store. */
+const installerLink = (system: DownloadSystem, guide: InstallGuide): Markup =>
+  STORE_LINKS[system] && guide.installer
+    ? html`<a class="download-installer" href="${DOWNLOADS[system]}"
+        >${guide.installer}</a
+      >`
+    : html``;
 
 const RING_COUNT = 9;
 const RING_BOX = 600;
@@ -143,7 +152,7 @@ const guide = (system: DownloadSystem, item: InstallGuide): Markup => html`
   <article class="download-card" data-system="${system}">
     <h3>${SYSTEM_NAMES[system]}</h3>
     <p class="muted">${item.requirement}</p>
-    ${downloadButton(system, item)}
+    ${downloadButton(system, item)} ${installerLink(system, item)}
     <details>
       <summary>${item.stepsTitle}</summary>
       <ol>
@@ -315,7 +324,9 @@ const structured = (text: SiteText, locale: SiteLocale): object => ({
       applicationCategory: "LifestyleApplication",
       applicationSubCategory: "Genealogy",
       description: text.meta.description,
-      downloadUrl: DOWNLOAD_SYSTEMS.map((system) => DOWNLOADS[system]),
+      downloadUrl: DOWNLOAD_SYSTEMS.map(
+        (system) => STORE_LINKS[system] ?? DOWNLOADS[system]
+      ),
       image: `${SITE_ORIGIN}${socialImagePath(locale)}`,
       inLanguage: [...APP_LOCALES],
       installUrl: WEB_APP_URL,

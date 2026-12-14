@@ -945,6 +945,11 @@ main {
   font-size: 0.9375rem;
 }
 
+.download-card .download-installer {
+  margin-block-start: 0.75rem;
+  font-size: 0.9375rem;
+}
+
 .download-card details {
   align-self: stretch;
   margin-block-start: 1.5rem;

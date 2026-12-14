@@ -318,12 +318,13 @@ export const es: SiteText = {
         stepsTitle: "Iniciar Urahn por primera vez",
       },
       windows: {
-        button: "Descargar para Windows",
+        button: "Descargar en Microsoft Store",
+        installer: "O descarga el instalador sin la Store",
         requirement: "Para Windows 10 y 11 (64 bits)",
         steps: [
-          "Abre el archivo descargado.",
-          "Windows dice «Windows protegió su PC». Haz clic en «Más información» y luego en «Ejecutar de todas formas».",
-          "Sigue el instalador. Después encontrarás Urahn en el menú Inicio.",
+          "El botón abre Urahn en Microsoft Store. Instala Urahn allí.",
+          "Después encontrarás Urahn en el menú Inicio. Windows instala las nuevas versiones a través de la Store.",
+          "Con el instalador de fuera de la Store, Windows dice «Windows protegió su PC». Haz clic en «Más información» y luego en «Ejecutar de todas formas».",
         ],
         stepsTitle: "Instalar Urahn",
       },
@@ -332,7 +333,7 @@ export const es: SiteText = {
       "Urahn está en beta. Puedes trabajar con él, pero todavía cambian cosas. Por eso, exporta de vez en cuando tu árbol genealógico como copia de seguridad.",
     title: "Descargar Urahn",
     unsigned:
-      "La beta aún no está firmada con Apple ni con Microsoft, así que los dos sistemas preguntan antes del primer inicio. Los pasos aparecen debajo de cada descarga.",
+      "La beta para Mac aún no está firmada con Apple, así que macOS pregunta antes del primer inicio. Los pasos aparecen debajo de la descarga. En Microsoft Store, Microsoft ha revisado y firmado Urahn.",
   },
   explainers: {
     ahnentafel: {
@@ -899,12 +900,11 @@ export const es: SiteText = {
             parts: [
               {
                 kind: "text",
-                text: "Por eso los dos sistemas preguntan en el primer inicio. Los pasos están en la página de inicio, debajo de cada descarga.",
+                text: "Por eso macOS pregunta en el primer inicio. Los pasos están en la página de inicio, debajo de la descarga. En Windows solo avisa el instalador de fuera de la Store; Urahn desde Microsoft Store está firmado por Microsoft.",
               },
             ],
-            short:
-              "Las versiones beta aún no están firmadas con Apple ni con Microsoft.",
-            title: "¿Por qué avisan macOS y Windows durante la instalación?",
+            short: "La beta para Mac aún no está firmada con Apple.",
+            title: "¿Por qué avisa macOS durante la instalación?",
           },
           {
             parts: [
@@ -1467,7 +1467,7 @@ export const es: SiteText = {
       text: "Puedes descargar la aplicación de escritorio más reciente para macOS y Windows en la página de inicio.",
     },
     intro:
-      "La aplicación web recibe cada cambio en cuanto está listo. La aplicación de escritorio lo recibe con la siguiente versión y pregunta al iniciarse si quieres actualizar.",
+      "La aplicación web recibe cada cambio en cuanto está listo. La aplicación de escritorio lo recibe con la siguiente versión y pregunta al iniciarse si quieres actualizar. Si la tienes de Microsoft Store, Windows la actualiza a través de la Store.",
     kinds: {
       feat: "Nuevo",
       fix: "Corregido",

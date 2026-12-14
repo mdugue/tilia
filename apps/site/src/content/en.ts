@@ -316,12 +316,13 @@ export const en: SiteText = {
         stepsTitle: "Starting Urahn for the first time",
       },
       windows: {
-        button: "Download for Windows",
+        button: "Get it from the Microsoft Store",
+        installer: "Or download the installer without the Store",
         requirement: "For Windows 10 and 11 (64-bit)",
         steps: [
-          "Open the downloaded file.",
-          "Windows says “Windows protected your PC”. Click “More info” and then “Run anyway”.",
-          "Follow the installer. Afterwards you find Urahn in the Start menu.",
+          "The button opens Urahn in the Microsoft Store. Install Urahn there.",
+          "Afterwards you find Urahn in the Start menu. Windows installs new versions through the Store.",
+          "With the installer from outside the Store, Windows says “Windows protected your PC”. Click “More info” and then “Run anyway”.",
         ],
         stepsTitle: "Installing Urahn",
       },
@@ -330,7 +331,7 @@ export const en: SiteText = {
       "Urahn is in beta. You can work with it, but things still change. So export your family tree as a backup from time to time.",
     title: "Download Urahn",
     unsigned:
-      "The beta is not yet signed with Apple and Microsoft, so both systems ask before the first start. The steps are listed under each download.",
+      "The Mac beta is not yet signed with Apple, so macOS asks before the first start. The steps are listed under the download. In the Microsoft Store, Microsoft has checked and signed Urahn.",
   },
   explainers: {
     ahnentafel: {
@@ -898,12 +899,11 @@ export const en: SiteText = {
             parts: [
               {
                 kind: "text",
-                text: "Both systems therefore ask on the first start. The steps are on the home page below each download.",
+                text: "macOS therefore asks on the first start. The steps are on the home page below the download. On Windows only the installer from outside the Store warns; Urahn from the Microsoft Store is signed by Microsoft.",
               },
             ],
-            short:
-              "The beta versions are not yet signed with Apple and Microsoft.",
-            title: "Why do macOS and Windows warn during installation?",
+            short: "The Mac beta is not yet signed with Apple.",
+            title: "Why does macOS warn during installation?",
           },
           {
             parts: [
@@ -1465,7 +1465,7 @@ export const en: SiteText = {
       text: "You can download the newest desktop app for macOS and Windows from the home page.",
     },
     intro:
-      "The web app gets every change as soon as it's ready. The desktop app gets it with the next version and asks at start-up whether to update.",
+      "The web app gets every change as soon as it's ready. The desktop app gets it with the next version and asks at start-up whether to update. If you got it from the Microsoft Store, Windows updates it through the Store.",
     kinds: {
       feat: "New",
       fix: "Fixed",
