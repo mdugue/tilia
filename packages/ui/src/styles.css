@@ -1818,6 +1818,7 @@ mark {
   border-color: var(--urahn-overlay-edge);
   border-radius: var(--urahn-radius-overlay);
   background: var(--urahn-overlay-surface);
+  -webkit-backdrop-filter: var(--urahn-overlay-material);
   backdrop-filter: var(--urahn-overlay-material);
   /* Popups open in place, also inside a heading: they take nothing of its type. */
   font-family: var(--font-sans);
@@ -2982,12 +2983,15 @@ html[data-platform="macos"][data-os-version="26"] {
  * a solid dialog over black smoke, a 1 px stroke around each.
  */
 html[data-platform="windows"] {
+  --urahn-font-display:
+    "Bricolage Grotesque Variable", "Bricolage Grotesque",
+    "Segoe UI Variable Display", var(--ui-font-sans);
   --ui-radius: 0.25rem;
   --urahn-radius-overlay: 0.5rem;
   --urahn-radius-dialog: 0.5rem;
   --urahn-overlay-surface: color-mix(
     in srgb,
-    var(--urahn-elevated) 78%,
+    var(--urahn-elevated) 94%,
     transparent
   );
   --urahn-overlay-material: blur(30px) saturate(125%);
@@ -2997,6 +3001,55 @@ html[data-platform="windows"] {
     transparent
   );
   --ui-overlay: rgb(0 0 0 / 0.3);
+}
+
+/*
+ * Windows 11 (WinUI 3 / NavigationView): pure Mica behind the sidebar and the
+ * top header so there is no hard cut at the title; the page body sits on a
+ * crisp content layer with a subtle 8 px rounded top-left corner.
+ */
+html[data-platform="windows"][data-os-version="11"]:not(
+    [data-reduce-transparency]
+  ),
+html[data-platform="windows"][data-os-version="11"]:not(
+    [data-reduce-transparency]
+  )
+  body {
+  background: transparent;
+}
+
+html[data-platform="windows"][data-os-version="11"]:not(
+    [data-reduce-transparency]
+  )
+  [data-slot="app-sidebar"] {
+  border-inline-end-color: transparent;
+  background: transparent;
+}
+
+html[data-platform="windows"][data-os-version="11"]:not(
+    [data-reduce-transparency]
+  )
+  [data-slot="page-header"] {
+  border-bottom-color: transparent;
+}
+
+html[data-platform="windows"][data-os-version="11"]:not(
+    [data-reduce-transparency]
+  )
+  [data-slot="page-header"]
+  ~ * {
+  border-inline-start: 1px solid
+    color-mix(in srgb, var(--ui-foreground) 7%, transparent);
+  background: var(--ui-background);
+}
+
+html[data-platform="windows"][data-os-version="11"]:not(
+    [data-reduce-transparency]
+  )
+  [data-slot="page-header"]
+  + * {
+  border-top: 1px solid color-mix(in srgb, var(--ui-foreground) 7%, transparent);
+  border-start-start-radius: 0.5rem;
 }
 
 /* Windows 10 has square flyouts and no acrylic menus. */
@@ -3020,6 +3073,15 @@ html[data-reduce-transparency][data-platform] {
     --urahn-overlay-surface: var(--urahn-elevated);
     --urahn-dialog-surface: var(--urahn-elevated);
     --urahn-overlay-material: none;
+  }
+
+  html[data-platform="windows"],
+  html[data-platform="windows"] body {
+    background: var(--ui-background);
+  }
+
+  html[data-platform="windows"] [data-slot="app-sidebar"] {
+    background: var(--urahn-surface);
   }
 }
 
@@ -3051,16 +3113,155 @@ html[data-platform="macos"]
   }
 }
 
-/* Windows: a plain, high-contrast focus frame. */
+/*
+ * Windows integrated title bar: the 3 caption buttons sit at the top-right
+ * edge, and the page header leaves room for them so actions never collide.
+ */
+html[data-chrome="windows-overlay"] [data-slot="page-header"] {
+  padding-inline-end: 9.25rem;
+}
+
+[data-slot="windows-caption-controls"] {
+  position: fixed;
+  top: 0;
+  inset-inline-end: 0;
+  z-index: 60;
+  display: flex;
+  height: 2rem;
+}
+
+[data-slot="windows-caption-button"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.875rem;
+  height: 2rem;
+  border: 0;
+  background: transparent;
+  color: var(--ui-foreground);
+  transition:
+    background-color var(--urahn-quick) var(--urahn-ease),
+    color var(--urahn-quick) var(--urahn-ease);
+}
+
+[data-slot="windows-caption-button"] svg {
+  width: 0.625rem;
+  height: 0.625rem;
+  flex-shrink: 0;
+}
+
+html[data-window-inactive] [data-slot="windows-caption-button"] {
+  color: var(--ui-muted-foreground);
+}
+
+[data-slot="windows-caption-button"]:hover {
+  background: color-mix(in srgb, var(--ui-foreground) 8%, transparent);
+  color: var(--ui-foreground);
+}
+
+[data-slot="windows-caption-button"]:active {
+  background: color-mix(in srgb, var(--ui-foreground) 12%, transparent);
+}
+
+[data-slot="windows-caption-button"][data-kind="close"]:hover {
+  background: #c42b1c;
+  color: #ffffff;
+}
+
+[data-slot="windows-caption-button"][data-kind="close"]:active {
+  background: #b02518;
+  color: #ffffff;
+}
+
+/* Windows Explorer uses square scrollbars rather than rounded overlay pills. */
+html[data-platform="windows"] .urahn-scroll {
+  scrollbar-width: auto;
+  scrollbar-color: auto;
+}
+
+html[data-platform="windows"] .urahn-scroll::-webkit-scrollbar {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+html[data-platform="windows"] .urahn-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+html[data-platform="windows"] .urahn-scroll::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 0;
+  background: var(--urahn-control-hover);
+  background-clip: padding-box;
+}
+
+html[data-platform="windows"] .urahn-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--ui-muted-foreground);
+  background-clip: padding-box;
+}
+
+/* Windows: a plain, high-contrast focus frame and WinUI-style accents. */
 html[data-platform="windows"] {
   --urahn-ring-offset: 1px;
   --urahn-ring-color: var(--ui-foreground);
+}
+
+html[data-platform="windows"]
+  [data-slot="app-sidebar"]
+  nav
+  a[aria-current="page"] {
+  position: relative;
+}
+
+html[data-platform="windows"]
+  [data-slot="app-sidebar"]
+  nav
+  a[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 50%;
+  width: 3px;
+  height: 1rem;
+  border-radius: 999px;
+  background: var(--urahn-accent);
+  transform: translateY(-50%);
+}
+
+html[data-platform="windows"]
+  :is(
+    input:not([type="checkbox"], [type="radio"]),
+    textarea,
+    [data-slot="input"]
+  ):focus-visible {
+  box-shadow: inset 0 -2px 0 0 var(--urahn-accent);
 }
 
 /* Windows puts the main button first and Cancel last, at the same edge. */
 html[data-platform="windows"] [data-slot="form-actions"] {
   flex-direction: row-reverse;
   justify-content: flex-start;
+}
+
+/* Windows High Contrast themes: keep borders, focus frames and map pins legible. */
+@media (forced-colors: active) {
+  :root {
+    --urahn-ring-color: Highlight;
+    --urahn-overlay-edge: CanvasText;
+  }
+
+  .urahn-map-pin {
+    forced-color-adjust: none;
+    background: Canvas;
+    color: CanvasText;
+    border-color: ButtonText;
+  }
+
+  .urahn-map-pin[data-selected] {
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
 }
 
 /* Map pins: used on the map and, identically, in the list next to it. */
@@ -3279,6 +3480,7 @@ button.urahn-map-pin {
   border: 1px solid var(--urahn-overlay-edge);
   border-radius: var(--urahn-radius-overlay);
   background: var(--urahn-overlay-surface);
+  -webkit-backdrop-filter: var(--urahn-overlay-material);
   backdrop-filter: var(--urahn-overlay-material);
   box-shadow: var(--urahn-shadow);
   font-size: 0.8125rem;

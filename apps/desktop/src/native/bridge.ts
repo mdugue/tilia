@@ -103,11 +103,14 @@ const showContextMenu = async (
 
 /**
  * Questions and context menus are drawn by the system, not the webview;
- * long work shows on the app icon.
+ * long work shows on the app icon. On Windows, the in-page dialog matches
+ * Windows 11 geometry, dark mode and destructive actions better than the
+ * legacy Win32 MessageBox.
  */
 export const installNativeBridge = (): void => {
+  const platform = hostPlatform();
   setNativeBridge({
-    confirm: askSystem,
+    ...(platform === "windows" ? {} : { confirm: askSystem }),
     contextMenu: (entries, at) => {
       void showContextMenu(entries, at);
     },

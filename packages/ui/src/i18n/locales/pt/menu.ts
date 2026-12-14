@@ -54,7 +54,11 @@ export default {
     sidebar: "Mostrar ou ocultar a barra lateral",
   },
   window: {
+    closeWin: "Fechar",
+    maximizeWin: "Maximizar",
     minimize: "Minimizar",
+    minimizeWin: "Minimizar",
+    restoreWin: "Restaurar",
     title: "Janela",
     zoom: "Zoom",
   },

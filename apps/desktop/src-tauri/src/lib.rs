@@ -106,6 +106,8 @@ pub fn run() {
             // Safety net: if the page never finishes loading, show the
             // window anyway instead of leaving an invisible app.
             if let Some(window) = app.get_webview_window("main") {
+                #[cfg(windows)]
+                let _ = window.set_decorations(false);
                 std::thread::spawn(move || {
                     std::thread::sleep(REVEAL_FALLBACK);
                     if !window.is_visible().unwrap_or(true) {

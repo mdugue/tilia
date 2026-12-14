@@ -49,7 +49,11 @@ export default {
     title: "View",
   },
   window: {
+    closeWin: "Close",
+    maximizeWin: "Maximise",
     minimize: "Minimise",
+    minimizeWin: "Minimise",
+    restoreWin: "Restore",
     title: "Window",
     zoom: "Zoom",
   },

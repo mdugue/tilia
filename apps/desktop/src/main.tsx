@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 
 import { installNativeShell } from "./native/index";
 import { installOpenedFiles } from "./native/opened";
+import { WindowsCaptionControls } from "./native/window-controls";
 import { createDesktopPlatform } from "./platform/index";
 import { createSystemOpener } from "./platform/opened";
 import { createProjectManager } from "./platform/projects";
@@ -32,6 +33,7 @@ if (container === null) {
 createRoot(container, rootOptions).render(
   <StrictMode>
     <App platform={platform} />
+    <WindowsCaptionControls />
   </StrictMode>
 );
 

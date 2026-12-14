@@ -1,0 +1,24 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Urahn",
+        "width": 1280,
+        "height": 800,
+        "minWidth": 880,
+        "minHeight": 600,
+        "visible": false,
+        "dragDropEnabled": false,
+        "decorations": false,
+        "shadow": true,
+        "transparent": true,
+        "windowEffects": {
+          "effects": ["mica"],
+          "state": "followsWindowActiveState"
+        }
+      }
+    ]
+  }
+}

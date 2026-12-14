@@ -88,6 +88,28 @@ const installDropGuard = (): void => {
   }
 };
 
+const toggleFullscreen = async (): Promise<void> => {
+  const appWindow = getCurrentWindow();
+  await appWindow.setFullscreen(!(await appWindow.isFullscreen()));
+};
+
+/** F11 toggles fullscreen on Windows, where no menu bar holds the shortcut. */
+const installFullscreenShortcut = (): void => {
+  document.addEventListener("keydown", (event) => {
+    if (
+      event.key !== "F11" ||
+      event.ctrlKey ||
+      event.altKey ||
+      event.metaKey ||
+      event.shiftKey
+    ) {
+      return;
+    }
+    event.preventDefault();
+    void toggleFullscreen();
+  });
+};
+
 /**
  * Makes the webview behave like a native window: tells the UI which system
  * and chrome it runs in (through attributes on `<html>`) and wires up
@@ -100,8 +122,11 @@ export const installWindowChrome = (): void => {
   root.dataset.platform = platform;
   if (platform === "macos") {
     root.dataset.chrome = "macos-overlay";
-    void trackFullscreen();
+  } else if (platform === "windows") {
+    root.dataset.chrome = "windows-overlay";
+    installFullscreenShortcut();
   }
+  void trackFullscreen();
   void trackFocus();
   void syncSystemLook();
   installWindowDragging();
