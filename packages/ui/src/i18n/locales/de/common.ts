@@ -121,6 +121,10 @@ export default {
       title: "„{{name}}“ ließ sich nicht öffnen",
     },
     reload: "Neu laden",
+    stalled: {
+      text: "Das dauert viel länger als sonst. Lade Urahn neu: Deine Stammbäume bleiben, wie sie sind.",
+      title: "Urahn startet nicht",
+    },
     start: {
       text: "Lade Urahn neu. Wenn das nicht hilft, schick uns die Einzelheiten an hello@urahn.app.",
       title: "Urahn konnte nicht starten",
