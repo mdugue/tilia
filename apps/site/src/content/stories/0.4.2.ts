@@ -1,7 +1,19 @@
 import type { Story } from "../../stories";
 
 export const STORY_0_4_2: Story = {
-  fixed: [],
+  fixed: [
+    {
+      area: "handling",
+      pr: 147,
+      text: {
+        de: "Nach einem Update bleibt die Web-App nicht mehr weiß, sondern lädt sich selbst neu",
+        en: "After an update, the web app no longer stays white but reloads itself",
+        es: "Tras una actualización, la aplicación web ya no se queda en blanco, sino que se recarga sola",
+        fr: "Après une mise à jour, l'application web ne reste plus blanche et se recharge d'elle-même",
+        pt: "Depois de uma atualização, o app web não fica mais em branco e se recarrega sozinho",
+      },
+    },
+  ],
   headline: {
     de: "Windows 11 wie zu Hause, eine Quelle für viele Angaben",
     en: "At home on Windows 11, one source for many details",
