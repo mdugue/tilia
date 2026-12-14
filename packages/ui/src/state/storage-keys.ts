@@ -49,8 +49,13 @@ export const STORAGE_KEYS = {
 export const SESSION_KEYS = {
   /** How far forward the tab's history reaches (`state/router.ts`). */
   historyTop: "tilia.historyTop",
-  /** When the web app last loaded itself anew for an update (`apps/web`). */
+  /** The version that last loaded itself anew for a missing part (`apps/web`). */
   reloadForUpdate: "tilia.reloadForUpdate",
+  /**
+   * Set while the web app loads anew because its own files failed to load
+   * (`apps/web/index.html`); the app removes it once it runs.
+   */
+  startAfresh: "tilia.startAfresh",
 } as const;
 
 /** The switch of a preview feature (`state/preview-features.ts`). */

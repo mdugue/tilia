@@ -1,5 +1,6 @@
 import "./index.css";
 import { App, rootOptions, startErrorReports } from "@urahn/ui";
+import { SESSION_KEYS } from "@urahn/ui/storage-keys";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
@@ -15,7 +16,9 @@ startErrorReports({
   release: import.meta.env.VITE_URAHN_RELEASE,
 });
 countVisit();
-reloadWhenPartsAreMissing();
+// The app's own files loaded: the guard in index.html may help again.
+sessionStorage.removeItem(SESSION_KEYS.startAfresh);
+reloadWhenPartsAreMissing(import.meta.env.VITE_URAHN_RELEASE ?? "dev");
 
 // Test hook for `scripts/smoke.ts`: dev builds and `?smoke` only. With
 // `?smoke` the folder picker is replaced by a scratch directory in OPFS.

@@ -48,9 +48,11 @@
       files that no longer fit together: the app itself then fails to load
       and the window stays white. Then the page loads once more as a
       private window would, without the service worker and its files (see
-      packages/ui/src/lib/reload-afresh.ts). The time of that reload is kept
-      under the session key `reloadForUpdate` (packages/ui/src/state/storage-keys.ts),
-      so a release that is broken itself does not reload forever.
+      packages/ui/src/lib/reload-afresh.ts). Only before the app shows
+      anything: once it runs, a missing part is apps/web/src/missing-parts.ts's
+      to handle, which knows whether a reload would lose the open project.
+      The session key `startAfresh` (packages/ui/src/state/storage-keys.ts)
+      marks the attempt until the app runs, so it is made once.
     -->
     <script>
       addEventListener(
@@ -64,13 +66,19 @@
             address = part.href;
           }
           // Only the app's own built files: a blocked counter is no reason.
-          var failed = address.indexOf(location.origin + "/assets/") === 0;
-          var key = "tilia.reloadForUpdate";
-          var last = Number(sessionStorage.getItem(key));
-          if (!failed || !navigator.onLine || Date.now() - last < 10000) {
+          var own = address.indexOf(location.origin + "/assets/") === 0;
+          var root = document.getElementById("root");
+          var started = root !== null && root.childElementCount > 0;
+          var key = "tilia.startAfresh";
+          if (
+            !own ||
+            started ||
+            !navigator.onLine ||
+            sessionStorage.getItem(key) !== null
+          ) {
             return;
           }
-          sessionStorage.setItem(key, String(Date.now()));
+          sessionStorage.setItem(key, "1");
           var drop = function (list, each) {
             return Promise.all(list.map(each));
           };
