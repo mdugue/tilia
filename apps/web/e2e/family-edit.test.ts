@@ -363,7 +363,7 @@ e2e("a new person is added as a child by typing a name", async (app) => {
   await expect(linkStarting(children(page), "Ernst Lindner")).toBeVisible();
   await openRoute(app, "/persons", t("registers:persons.title"));
   await expect(
-    status(page, t("registers:persons.count", { shown: 49, total: 49 }))
+    status(page, t("registers:persons.count", { shown: 54, total: 54 }))
   ).toBeVisible();
 });
 

@@ -31,6 +31,7 @@ import { kekuleAnswer } from "../kekule";
 import { toKurrent } from "../kurrent";
 import {
   DOWNLOADS,
+  MICROSOFT_STORE_URL,
   DOWNLOAD_SYSTEMS,
   RELEASES_URL,
   SITE_ORIGIN,
@@ -191,6 +192,7 @@ describe("site", () => {
       const content = pages.get(pagePath(locale, "home")) ?? "";
       expect(content).toContain(DOWNLOADS.mac);
       expect(content).toContain(DOWNLOADS.windows);
+      expect(content).toContain(`href="${MICROSOFT_STORE_URL}"`);
       expect(content).toContain(WEB_APP_URL);
     }
   });

@@ -318,12 +318,13 @@ export const pt: SiteText = {
         stepsTitle: "Iniciar o Urahn pela primeira vez",
       },
       windows: {
-        button: "Baixar para Windows",
+        button: "Baixar na Microsoft Store",
+        installer: "Ou baixe o instalador sem a Store",
         requirement: "Para Windows 10 e 11 (64 bits)",
         steps: [
-          "Abra o arquivo baixado.",
-          "O Windows diz “O Windows protegeu o computador”. Clique em “Mais informações” e depois em “Executar assim mesmo”.",
-          "Siga o instalador. Depois você encontra o Urahn no menu Iniciar.",
+          "O botão abre o Urahn na Microsoft Store. Instale o Urahn por lá.",
+          "Depois você encontra o Urahn no menu Iniciar. O Windows instala as novas versões pela Store.",
+          "Com o instalador de fora da Store, o Windows diz “O Windows protegeu o computador”. Clique em “Mais informações” e depois em “Executar assim mesmo”.",
         ],
         stepsTitle: "Instalar o Urahn",
       },
@@ -332,7 +333,7 @@ export const pt: SiteText = {
       "O Urahn está em beta. Você já pode trabalhar com ele, mas as coisas ainda mudam. Por isso, exporte sua árvore genealógica de vez em quando como backup.",
     title: "Baixar o Urahn",
     unsigned:
-      "O beta ainda não é assinado junto à Apple e à Microsoft, por isso os dois sistemas perguntam antes da primeira inicialização. Os passos estão embaixo de cada download.",
+      "O beta para Mac ainda não é assinado junto à Apple, por isso o macOS pergunta antes da primeira inicialização. Os passos estão embaixo do download. Na Microsoft Store, a Microsoft verificou e assinou o Urahn.",
   },
   explainers: {
     ahnentafel: {
@@ -897,12 +898,11 @@ export const pt: SiteText = {
             parts: [
               {
                 kind: "text",
-                text: "Por isso os dois sistemas perguntam na primeira inicialização. Os passos estão na página inicial, embaixo de cada download.",
+                text: "Por isso o macOS pergunta na primeira inicialização. Os passos estão na página inicial, embaixo do download. No Windows, só o instalador de fora da Store dá aviso; o Urahn da Microsoft Store é assinado pela Microsoft.",
               },
             ],
-            short:
-              "As versões beta ainda não são assinadas junto à Apple e à Microsoft.",
-            title: "Por que o macOS e o Windows dão um aviso na instalação?",
+            short: "O beta para Mac ainda não é assinado junto à Apple.",
+            title: "Por que o macOS dá um aviso na instalação?",
           },
           {
             parts: [
@@ -1350,11 +1350,11 @@ export const pt: SiteText = {
   },
   hero: {
     browser: "Ou experimente agora mesmo no navegador.",
-    lead: "O Urahn é um app para a sua árvore genealógica: pessoas, famílias, fontes e imagens em um só lugar. Tudo fica guardado no seu próprio aparelho, sem conta e sem nuvem.",
+    lead: "No Urahn você guarda o que sabe sobre a sua família. Você simplesmente começa, sem precisar de manual. E a sua árvore fica com você: sem conta, sem nuvem.",
     note: "O Urahn está em beta e roda no macOS e no Windows.",
     shotAlt:
       "O Urahn mostrando a árvore genealógica da família de exemplo: quatro gerações como árvore, ao lado a pessoa selecionada com pais e imagens.",
-    title: "A história da família que fica com você.",
+    title: "Genealogia que se explica sozinha.",
   },
   imprint: {
     description: "Aviso legal do Urahn: responsável, endereço e contato.",
@@ -1382,7 +1382,7 @@ export const pt: SiteText = {
   },
   meta: {
     description:
-      "O Urahn é um programa de árvore genealógica para macOS, Windows e navegador. Pessoas, fontes e imagens ficam no seu aparelho, sem conta e sem nuvem. Lê GEDCOM do Ancestry, do MyHeritage e de outros programas.",
+      "O Urahn é um programa de árvore genealógica para macOS, Windows e navegador em que você simplesmente começa. A sua árvore fica com você: sem conta, sem nuvem. Lê GEDCOM do Ancestry, do MyHeritage e de outros programas.",
     imageAlt:
       "O Urahn mostrando a árvore genealógica de uma família ao longo de quatro gerações.",
     locale: "pt_BR",
@@ -1464,7 +1464,7 @@ export const pt: SiteText = {
       text: "Você pode baixar o app para desktop mais recente para macOS e Windows na página inicial.",
     },
     intro:
-      "O app web recebe cada mudança assim que ela fica pronta. O app para desktop a recebe com a próxima versão e pergunta ao iniciar se deve atualizar.",
+      "O app web recebe cada mudança assim que ela fica pronta. O app para desktop a recebe com a próxima versão e pergunta ao iniciar se deve atualizar. Se você o instalou pela Microsoft Store, o Windows o atualiza pela Store.",
     kinds: {
       feat: "Novo",
       fix: "Corrigido",
@@ -1487,7 +1487,7 @@ export const pt: SiteText = {
         title: "Sem conta",
       },
       {
-        text: "Um projeto é uma pasta no seu disco: um banco de dados SQLite e suas imagens como elas são. Você pode fazer backup, copiar e passar adiante como qualquer outro arquivo.",
+        text: "Você faz o backup da sua árvore como arquivo e repassa para quem quiser: como arquivo de projeto (.urahn) com todas as imagens ou como GEDCOM.",
         title: "Arquivos que pertencem a você",
       },
       {
@@ -1499,8 +1499,8 @@ export const pt: SiteText = {
         title: "Sem IA, sem criação de perfis",
       },
     ],
-    lead: "Uma árvore genealógica traz os dados da sua família, inclusive os dos vivos. Por isso ela fica no seu aparelho.",
-    title: "Seus dados ficam com você",
+    lead: "Uma árvore genealógica traz os dados da sua família, inclusive os dos vivos. Por isso ela fica com você: sem conta, sem nuvem.",
+    title: "A sua árvore fica com você",
   },
   press: {
     contact: {

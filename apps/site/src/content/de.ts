@@ -317,12 +317,13 @@ export const de: SiteText = {
         stepsTitle: "So startest du Urahn zum ersten Mal",
       },
       windows: {
-        button: "Für Windows laden",
+        button: "Im Microsoft Store laden",
+        installer: "Oder die Installationsdatei ohne Store laden",
         requirement: "Für Windows 10 und 11 (64 Bit)",
         steps: [
-          "Öffne die geladene Datei.",
-          "Windows meldet „Der Computer wurde durch Windows geschützt“. Klick auf „Weitere Informationen“ und dann auf „Trotzdem ausführen“.",
-          "Folge der Installation. Danach findest du Urahn im Startmenü.",
+          "Der Knopf öffnet Urahn im Microsoft Store. Installiere Urahn dort.",
+          "Danach findest du Urahn im Startmenü. Neue Versionen installiert Windows über den Store.",
+          "Mit der Installationsdatei ohne Store meldet Windows „Der Computer wurde durch Windows geschützt“. Klick dann auf „Weitere Informationen“ und auf „Trotzdem ausführen“.",
         ],
         stepsTitle: "So installierst du Urahn",
       },
@@ -331,7 +332,7 @@ export const de: SiteText = {
       "Urahn ist in der Beta. Du kannst damit arbeiten, aber es ändert sich noch einiges. Exportiere deinen Stammbaum deshalb ab und zu als Sicherung.",
     title: "Urahn laden",
     unsigned:
-      "Die Beta ist noch nicht bei Apple und Microsoft signiert. Beide Systeme fragen deshalb beim ersten Start nach. Die Schritte stehen unter dem jeweiligen Download.",
+      "Die Beta für den Mac ist noch nicht bei Apple signiert. macOS fragt deshalb beim ersten Start nach, die Schritte stehen unter dem Download. Im Microsoft Store hat Microsoft Urahn geprüft und signiert.",
   },
   explainers: {
     ahnentafel: {
@@ -897,12 +898,11 @@ export const de: SiteText = {
             parts: [
               {
                 kind: "text",
-                text: "Beide Systeme fragen deshalb beim ersten Start nach. Die Schritte stehen auf der Startseite unter dem jeweiligen Download.",
+                text: "macOS fragt deshalb beim ersten Start nach. Die Schritte stehen auf der Startseite unter dem Download. Unter Windows warnt nur die Installationsdatei ohne Store, Urahn aus dem Microsoft Store ist von Microsoft signiert.",
               },
             ],
-            short:
-              "Die Beta-Versionen sind noch nicht bei Apple und Microsoft signiert.",
-            title: "Warum warnen macOS und Windows bei der Installation?",
+            short: "Die Beta für den Mac ist noch nicht bei Apple signiert.",
+            title: "Warum warnt macOS bei der Installation?",
           },
           {
             parts: [
@@ -1347,11 +1347,11 @@ export const de: SiteText = {
   },
   hero: {
     browser: "Oder probier es gleich im Browser aus.",
-    lead: "Urahn ist ein Programm für deinen Stammbaum: Personen, Familien, Quellen und Bilder an einem Ort. Alles liegt auf deinem Gerät, ohne Konto und ohne Cloud.",
+    lead: "Mit Urahn hältst du fest, was du über deine Familie weißt. Du legst einfach los, ein Handbuch brauchst du nicht. Und dein Stammbaum bleibt bei dir: kein Konto, keine Cloud.",
     note: "Urahn ist in der Beta und läuft auf macOS und Windows.",
     shotAlt:
       "Urahn mit dem Stammbaum der Beispielfamilie: vier Generationen als Baum, daneben die ausgewählte Person mit Eltern und Bildern.",
-    title: "Familienforschung, die bei dir bleibt.",
+    title: "Ahnenforschung, die sich von selbst erklärt.",
   },
   imprint: {
     description: "Impressum von Urahn: Anbieter, Anschrift und Kontakt.",
@@ -1377,7 +1377,7 @@ export const de: SiteText = {
   },
   meta: {
     description:
-      "Urahn ist ein Stammbaum-Programm für macOS, Windows und den Browser. Personen, Quellen und Bilder liegen auf deinem Gerät, ohne Konto und ohne Cloud. Liest GEDCOM aus Ancestry, MyHeritage und anderen Programmen.",
+      "Urahn ist ein Stammbaum-Programm für macOS, Windows und den Browser, mit dem du einfach loslegst. Dein Stammbaum bleibt bei dir: kein Konto, keine Cloud. Liest GEDCOM aus Ancestry, MyHeritage und anderen Programmen.",
     imageAlt: "Urahn mit dem Stammbaum einer Familie über vier Generationen.",
     locale: "de_DE",
     title: "Stammbaum und Ahnenforschung ohne Cloud",
@@ -1458,7 +1458,7 @@ export const de: SiteText = {
       text: "Die neueste Desktop-App für macOS und Windows lädst du auf der Startseite.",
     },
     intro:
-      "Die Web-App bekommt jede Änderung, sobald sie fertig ist. Die Desktop-App bekommt sie mit der nächsten Version und fragt beim Start, ob sie sich aktualisieren soll.",
+      "Die Web-App bekommt jede Änderung, sobald sie fertig ist. Die Desktop-App bekommt sie mit der nächsten Version und fragt beim Start, ob sie sich aktualisieren soll. Hast du sie aus dem Microsoft Store, aktualisiert Windows sie über den Store.",
     kinds: {
       feat: "Neu",
       fix: "Behoben",
@@ -1481,7 +1481,7 @@ export const de: SiteText = {
         title: "Kein Konto",
       },
       {
-        text: "Ein Projekt ist ein Ordner auf deiner Festplatte: eine SQLite-Datenbank und deine Bilder im Original. Du kannst ihn sichern, kopieren und weitergeben wie jede andere Datei.",
+        text: "Deinen Stammbaum sicherst du als Datei und gibst ihn weiter, an wen du willst: als Projektdatei (.urahn) mit allen Bildern oder als GEDCOM.",
         title: "Dateien, die dir gehören",
       },
       {
@@ -1493,8 +1493,8 @@ export const de: SiteText = {
         title: "Keine KI, keine Auswertung",
       },
     ],
-    lead: "Ein Stammbaum enthält die Daten deiner Familie, auch die der Lebenden. Deshalb bleibt er auf deinem Gerät.",
-    title: "Deine Daten bleiben bei dir",
+    lead: "Ein Stammbaum enthält die Daten deiner Familie, auch die der Lebenden. Deshalb bleibt er bei dir: kein Konto, keine Cloud.",
+    title: "Dein Stammbaum bleibt bei dir",
   },
   press: {
     contact: {
