@@ -2,7 +2,8 @@
  * Runs in the visitor's browser, before the page is painted: names the
  * system on `<html>`, so the download that fits stands first. Without it
  * both downloads are shown side by side. It also turns a click on a video
- * poster into the player; without it the poster links to YouTube. The
+ * poster into the player; without it the poster links to YouTube, and
+ * closes the menu when one of its links is followed. The
  * lexicon brings a script of its own (`lexicon.ts`).
  */
 const system = (): string => {
@@ -49,3 +50,30 @@ const playVideo = (event: MouseEvent): void => {
 };
 
 document.addEventListener("click", playVideo);
+
+/**
+ * A link in the menu that leads to a place on the same page (the features,
+ * the download) closes the menu, so the place is not hidden behind it.
+ */
+const closeMenu = (event: MouseEvent): void => {
+  if (!(event.target instanceof Element)) {
+    return;
+  }
+  const sheet = event.target.closest("a")?.closest("[popover]");
+  if (sheet instanceof HTMLElement && sheet.matches(":popover-open")) {
+    sheet.hidePopover();
+  }
+};
+
+document.addEventListener("click", closeMenu);
+
+/** A click outside the open language list closes it, as a menu would. */
+const closeLanguages = (event: MouseEvent): void => {
+  for (const list of document.querySelectorAll("details.languages[open]")) {
+    if (!(event.target instanceof Node && list.contains(event.target))) {
+      list.removeAttribute("open");
+    }
+  }
+};
+
+document.addEventListener("click", closeLanguages);

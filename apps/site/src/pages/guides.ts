@@ -22,6 +22,7 @@ import { SITE_ORIGIN, WEB_APP_URL, hasVideo } from "../links";
 import type { VideoId } from "../links";
 import { OPERATOR } from "../operator";
 import { pagePath } from "../routes";
+import { crumbs } from "./crumbs";
 import { glossaryLinks } from "./glossary-links";
 import { titled } from "./layout";
 import type { PageContent } from "./layout";
@@ -97,6 +98,9 @@ const OTHER_COMPARISON: Readonly<Record<ComparisonId, ComparisonId>> = {
 const DATE_LOCALES: Readonly<Record<SiteLocale, string>> = {
   de: "de-DE",
   en: "en-GB",
+  es: "es",
+  fr: "fr-FR",
+  pt: "pt-BR",
 };
 
 export const longDate = (day: string, locale: SiteLocale): string =>
@@ -186,34 +190,6 @@ export const articleData = (
   publisher: { "@type": "Organization", name: "Urahn", url: SITE_ORIGIN },
 });
 
-/** Where a page stands on the site, for search engines: one crumb per step. */
-export const breadcrumbData = (
-  crumbs: readonly { name: string; url: string }[]
-): object => ({
-  "@type": "BreadcrumbList",
-  itemListElement: crumbs.map((crumb, index) => ({
-    "@type": "ListItem",
-    item: crumb.url,
-    name: crumb.name,
-    position: index + 1,
-  })),
-});
-
-/** The crumbs of an article: the guides, then the article itself. */
-export const articleCrumbs = (
-  text: SiteText,
-  locale: SiteLocale,
-  title: string,
-  url: string
-): object =>
-  breadcrumbData([
-    {
-      name: text.guides.title,
-      url: `${SITE_ORIGIN}${pagePath(locale, "guides")}`,
-    },
-    { name: title, url },
-  ]);
-
 /** The labels to click on another site, one after the other. */
 const clickPath = (labels: readonly string[], name: string): Markup => html`
   <ol class="path" aria-label="${name}">
@@ -252,9 +228,7 @@ export const guidePage =
     return {
       body: html`
         <article class="prose guide">
-          <p class="crumb">
-            <a href="${pagePath(locale, "guides")}">${text.guides.title}</a>
-          </p>
+          ${crumbs(text, locale, "guides")}
           <h1>${guide.title}</h1>
           ${byline(text, locale, ARTICLE_DATES[id])}
           <p class="lead">${guide.lead}</p>
@@ -286,6 +260,7 @@ export const guidePage =
         </article>
       `,
       description: guide.description,
+      parent: "guides",
       structured: {
         "@context": "https://schema.org",
         "@graph": [
@@ -297,7 +272,6 @@ export const guidePage =
           }),
           { ...stepsData(guide), inLanguage: locale, url },
           ...articleVideoData(id, text, locale),
-          articleCrumbs(text, locale, guide.title, url),
         ],
       },
       title: titled(guide.title),
@@ -313,7 +287,7 @@ interface Entry {
 }
 
 /** Every article, the newest first. */
-const entries = (text: SiteText): Entry[] =>
+export const articleEntries = (text: SiteText): Entry[] =>
   [
     ...COMPARISON_IDS.map((id) => {
       const item = text.comparisons.items[id];
@@ -347,8 +321,20 @@ export const guidesPage = (
       <h1>${text.guides.title}</h1>
       <p class="lead">${text.guides.intro}</p>
       <ul class="article-cards">
-        ${entries(text).map((item, index) => card(item, locale, index))}
+        ${articleEntries(text).map((item, index) => card(item, locale, index))}
       </ul>
+      <p class="related">
+        ${text.guides.elsewhere.glossary.text}
+        <a href="${pagePath(locale, "glossary")}"
+          >${text.guides.elsewhere.glossary.link}</a
+        >.
+      </p>
+      <p class="related">
+        ${text.guides.elsewhere.faq.text}
+        <a href="${pagePath(locale, "faq")}"
+          >${text.guides.elsewhere.faq.link}</a
+        >.
+      </p>
     </article>
   `,
   description: text.guides.description,
@@ -433,9 +419,7 @@ export const comparisonPage =
     return {
       body: html`
         <article class="prose compare">
-          <p class="crumb">
-            <a href="${pagePath(locale, "guides")}">${text.guides.title}</a>
-          </p>
+          ${crumbs(text, locale, "guides")}
           <h1>${comparison.title}</h1>
           ${byline(text, locale, ARTICLE_DATES[id])}
           <p class="lead">${comparison.intro}</p>
@@ -478,6 +462,7 @@ export const comparisonPage =
         </article>
       `,
       description: comparison.description,
+      parent: "guides",
       structured: {
         "@context": "https://schema.org",
         "@graph": [
@@ -488,7 +473,6 @@ export const comparisonPage =
             url,
           }),
           listData(comparison, id, url),
-          articleCrumbs(text, locale, comparison.title, url),
         ],
       },
       title: titled(comparison.title),
@@ -539,9 +523,7 @@ export const explainerPage =
     return {
       body: html`
         <article class="prose guide">
-          <p class="crumb">
-            <a href="${pagePath(locale, "guides")}">${text.guides.title}</a>
-          </p>
+          ${crumbs(text, locale, "guides")}
           <h1>${explainer.title}</h1>
           ${byline(text, locale, ARTICLE_DATES[id])}
           <p class="lead">${explainer.lead}</p>
@@ -568,6 +550,7 @@ export const explainerPage =
         </article>
       `,
       description: explainer.description,
+      parent: "guides",
       structured: {
         "@context": "https://schema.org",
         "@graph": [
@@ -578,7 +561,6 @@ export const explainerPage =
             url,
           }),
           ...articleVideoData(id, text, locale),
-          articleCrumbs(text, locale, explainer.title, url),
         ],
       },
       title: titled(explainer.title),

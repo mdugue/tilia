@@ -75,6 +75,9 @@ export const hasPage = (entry: NewsEntry): entry is VersionEntry =>
 export const versionAddress = (version: string): Address => ({
   de: `${ADDRESSES.news.de}${version}/`,
   en: `${ADDRESSES.news.en}${version}/`,
+  es: `${ADDRESSES.news.es}${version}/`,
+  fr: `${ADDRESSES.news.fr}${version}/`,
+  pt: `${ADDRESSES.news.pt}${version}/`,
 });
 
 export const versionPath = (locale: SiteLocale, version: string): string =>

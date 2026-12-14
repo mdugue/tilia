@@ -10,7 +10,8 @@ import type { NewsEntry, VersionEntry } from "../news";
 import { ANCHORS, pagePath, socialImagePath } from "../routes";
 import { AREA_NAMES, AREAS, groupHeading, storySections } from "../stories";
 import type { Highlight, StoryGroup, StoryLine } from "../stories";
-import { breadcrumbData, longDate } from "./guides";
+import { crumbs } from "./crumbs";
+import { longDate } from "./guides";
 import { titled } from "./layout";
 import type { PageContent } from "./layout";
 import { shot, shotUrl } from "./shot";
@@ -22,7 +23,7 @@ const fill = (template: string, values: Record<string, string>): string =>
     (whole, name: string) => values[name] ?? whole
   );
 
-/** A change in the page's language; in English where no German line exists yet. */
+/** A change in the page's language: German has its own lines, the other languages read the English one. */
 const changeItem = (change: Change, locale: SiteLocale): Markup => {
   const german =
     locale === "de" && change.pr !== undefined
@@ -31,7 +32,7 @@ const changeItem = (change: Change, locale: SiteLocale): Markup => {
   if (german !== undefined) {
     return html`<li>${german}</li>`;
   }
-  const lang = locale === "de" && html` lang="en"`;
+  const lang = locale !== "en" && html` lang="en"`;
   return html`<li${lang}>${sentence(change.text)}</li>`;
 };
 
@@ -252,7 +253,11 @@ const download = (text: SiteText, locale: SiteLocale): Markup => html`
   </p>
 `;
 
-const headlineOf = (entry: VersionEntry, text: SiteText, locale: SiteLocale) =>
+export const headlineOf = (
+  entry: VersionEntry,
+  text: SiteText,
+  locale: SiteLocale
+) =>
   entry.story?.headline[locale] ??
   fill(text.news.version, { version: entry.version });
 
@@ -318,13 +323,6 @@ const versionData = (
         mainEntityOfPage: url,
         publisher: { "@type": "Organization", name: "Urahn", url: SITE_ORIGIN },
       },
-      breadcrumbData([
-        {
-          name: text.news.title,
-          url: `${SITE_ORIGIN}${pagePath(locale, "news")}`,
-        },
-        { name: title, url },
-      ]),
     ],
   };
 };
@@ -346,10 +344,7 @@ export const versionPage =
     return {
       body: html`
         <article class="prose news news-release-page">
-          <p class="crumb">
-            <a href="${pagePath(locale, "news")}">${text.news.title}</a>
-          </p>
-          ${meta(entry, text, locale)}
+          ${crumbs(text, locale, "news")} ${meta(entry, text, locale)}
           <h1>${headlineOf(entry, text, locale)}</h1>
           ${
             entry.since === undefined
@@ -387,6 +382,7 @@ export const versionPage =
         </article>
       `,
       description: versionDescription(entry, text, locale),
+      parent: "news",
       structured: versionData(entry, text, locale),
       title: versionTitle(entry, text, locale),
     };

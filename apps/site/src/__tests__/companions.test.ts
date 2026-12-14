@@ -87,6 +87,15 @@ describe("approximate dates", () => {
     ["about 1702", "ABT 1702"],
     ["before 3 May 1768", "BEF 3 MAY 1768"],
     ["14.2.1730", "14 FEB 1730"],
+    ["hacia 1702", "ABT 1702"],
+    ["antes del 3 de mayo de 1768", "BEF 3 MAY 1768"],
+    ["entre 1740 y 1742", "BET 1740 AND 1742"],
+    ["avant le 3 mai 1768", "BEF 3 MAY 1768"],
+    ["calculée 1706", "CAL 1706"],
+    ["1er mai 1768", "1 MAY 1768"],
+    ["por volta de 1702", "ABT 1702"],
+    ["depois de 1788", "AFT 1788"],
+    ["de 1740 a 1742", "FROM 1740 TO 1742"],
   ])("%s is %s in GEDCOM", (input, gedcom) => {
     const date = parseFuzzy(input);
     expect(date).not.toBeNull();

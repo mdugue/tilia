@@ -57,6 +57,9 @@ export const STORY_0_3_0: Story = {
         alt: {
           de: "Das Profil von Carl Friedrich Lindner, Abschnitt Umfeld: seine Patenkinder mit ihrer Taufe und die Braut, bei deren Heirat er Trauzeuge war",
           en: "The profile of Carl Friedrich Lindner, section Associates: his godchildren with their baptisms and the bride at whose wedding he was a witness",
+          es: "El perfil de Carl Friedrich Lindner, sección Entorno: sus ahijados con sus bautismos y la novia en cuya boda fue testigo",
+          fr: "Le profil de Carl Friedrich Lindner, section Entourage : ses filleuls avec leur baptême et la mariée dont il fut le témoin",
+          pt: "O perfil de Carl Friedrich Lindner, seção Círculo social: seus afilhados com os batismos e a noiva de cujo casamento ele foi testemunha",
         },
         name: "news-umfeld",
       },
@@ -88,6 +91,9 @@ export const STORY_0_3_0: Story = {
         alt: {
           de: "Die Ansicht Umfeld mit Hans Friedrich Brandt in der Mitte, Familie und Umfeld auf Ringen, rechts unten die Lebenskarte mit Karte und Bildern",
           en: "The Associates view with Hans Friedrich Brandt in the middle, family and associates on rings, the life card with map and pictures at the bottom right",
+          es: "La vista Entorno con Hans Friedrich Brandt en el centro, la familia y el entorno en anillos y, abajo a la derecha, la ficha de vida con mapa e imágenes",
+          fr: "La vue Entourage avec Hans Friedrich Brandt au centre, la famille et l'entourage sur des anneaux et, en bas à droite, la fiche de vie avec carte et images",
+          pt: "A vista Círculo social com Hans Friedrich Brandt no centro, a família e o círculo social em anéis e, no canto inferior direito, o cartão da vida com mapa e imagens",
         },
         name: "news-circle",
       },
@@ -119,6 +125,9 @@ export const STORY_0_3_0: Story = {
         alt: {
           de: "Die Übersicht der Familie Lindner: das Band durch die Zeit nach Linien und Nachnamen, daneben die nächsten Jahrestage und Zahlen",
           en: "The overview of the Lindner family: the band through time by lines and surnames, beside it the coming anniversaries and figures",
+          es: "La vista general de la familia Lindner: la franja del tiempo por linajes y apellidos y, al lado, los próximos aniversarios y las cifras",
+          fr: "L'accueil de la famille Lindner : la frise du temps par lignées et par noms de famille et, à côté, les prochains anniversaires et les chiffres",
+          pt: "A visão geral da família Lindner: a faixa do tempo por linhagens e sobrenomes e, ao lado, os próximos aniversários e os números",
         },
         name: "news-overview",
       },

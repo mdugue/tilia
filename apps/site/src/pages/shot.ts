@@ -26,12 +26,20 @@ type Place = keyof typeof SIZES;
 export const imageSet = (base: string, small: number, large: number): string =>
   `${base}-${small}.webp ${small}w, ${base}.webp ${large}w`;
 
+/**
+ * The languages the screenshots were taken in. A page in another language
+ * shows the English ones until its own are taken.
+ */
+const SHOT_LOCALES: ReadonlySet<SiteLocale> = new Set(["de", "en"]);
+export const shotLocale = (locale: SiteLocale): SiteLocale =>
+  SHOT_LOCALES.has(locale) ? locale : "en";
+
 const shotSet = (name: string): string =>
   imageSet(`/shots/${name}`, SHOT_SMALL, SHOT_WIDTH);
 
 /** The address of a screenshot, for structured data and shared links. */
 export const shotUrl = (name: string, locale: SiteLocale): string =>
-  `/shots/${name}-${locale}-light.webp`;
+  `/shots/${name}-${shotLocale(locale)}-light.webp`;
 
 /** A screenshot in a window frame; the dark one where the system is dark. */
 export const shot = (
@@ -43,14 +51,14 @@ export const shot = (
 ): Markup => html`
   <picture class="shot">
     <source
-      srcset="${shotSet(`${name}-${locale}-dark`)}"
+      srcset="${shotSet(`${name}-${shotLocale(locale)}-dark`)}"
       sizes="${SIZES[place]}"
       media="(prefers-color-scheme: dark)"
       type="image/webp"
     />
     <img
       src="${shotUrl(name, locale)}"
-      srcset="${shotSet(`${name}-${locale}-light`)}"
+      srcset="${shotSet(`${name}-${shotLocale(locale)}-light`)}"
       sizes="${SIZES[place]}"
       width="${SHOT_WIDTH}"
       height="${SHOT_HEIGHT}"

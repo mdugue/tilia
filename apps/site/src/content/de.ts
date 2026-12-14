@@ -929,6 +929,16 @@ export const de: SiteText = {
   guides: {
     description:
       "Ratgeber zur Familienforschung: Stammbaum-Programme und Online-Portale im Vergleich, GEDCOM-Datei öffnen, Stammbaum aus Ancestry oder MyHeritage exportieren.",
+    elsewhere: {
+      faq: {
+        link: "Fragen und Antworten",
+        text: "Wo Urahn deinen Stammbaum speichert und wie du ihn wieder herausholst, steht unter",
+      },
+      glossary: {
+        link: "Lexikon",
+        text: "Was Wörter wie Proband, Ahnenschwund oder Trauzeuge bedeuten, erklärt das",
+      },
+    },
     intro:
       "Vergleiche und Anleitungen für alle, die einen Stammbaum anfangen oder ihn in ein anderes Programm mitnehmen wollen. Die Schritte nennen die Bezeichnungen, die du auf dem Bildschirm siehst.",
     items: {
@@ -1377,13 +1387,45 @@ export const de: SiteText = {
     text: "Unter dieser Adresse gibt es nichts. Vielleicht ist die Seite umgezogen.",
     title: "Seite nicht gefunden",
   },
+  footer: { legal: "Rechtliches", product: "Urahn", read: "Wissen" },
+  more: {
+    faq: {
+      link: "Alle Fragen",
+      text: "Wo dein Stammbaum gespeichert ist, wie er in Urahn kommt und was die Beta bedeutet.",
+      title: "Fragen und Antworten",
+    },
+    glossary: {
+      link: "Zum Lexikon",
+      text: "{count} Begriffe der Ahnenforschung von A bis Z, jeder in zwei, drei Sätzen erklärt.",
+      title: "Lexikon",
+    },
+    guides: {
+      link: "Alle Ratgeber",
+      text: "Anleitungen und Vergleiche für den Anfang der Forschung und für den Wechsel aus einem anderen Programm.",
+      title: "Ratgeber",
+    },
+    news: {
+      link: "Alle Versionen",
+      text: "Was in den letzten Versionen dazugekommen ist, die neueste zuerst.",
+      title: "Neu in Urahn",
+    },
+    title: "Zum Weiterlesen",
+  },
   nav: {
+    crumbs: "Pfad",
     download: "Download",
+    faq: "Fragen",
     features: "Funktionen",
+    glossary: "Lexikon",
+    guides: "Ratgeber",
     home: "Urahn, zur Startseite",
+    homeCrumb: "Start",
     main: "Hauptnavigation",
+    menu: "Menü",
+    menuClose: "Menü schließen",
+    news: "Neuigkeiten",
     openApp: "Im Browser öffnen",
-    otherLanguage: "English",
+    language: "Sprache",
     skip: "Zum Inhalt springen",
   },
   news: {

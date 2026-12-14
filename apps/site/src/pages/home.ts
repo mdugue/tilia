@@ -1,4 +1,5 @@
-import { SITE_LOCALES } from "../content/types";
+import type { News } from "../changes";
+import { GLOSSARY_IDS, SITE_LOCALES } from "../content/types";
 import type {
   Feature,
   InstallGuide,
@@ -21,10 +22,14 @@ import {
   WEB_APP_URL,
 } from "../links";
 import type { DownloadSystem } from "../links";
+import { hasPage, newsEntries, versionPath } from "../news";
 import { ANCHORS, pagePath, socialImagePath } from "../routes";
+import type { PageId } from "../routes";
+import { articleEntries } from "./guides";
 import { titled } from "./layout";
 import type { PageContent } from "./layout";
-import { shot } from "./shot";
+import { headlineOf } from "./news";
+import { shot, shotUrl } from "./shot";
 import { poster, videoData } from "./video";
 
 const downloadButton = (system: DownloadSystem, guide: InstallGuide): Markup =>
@@ -148,7 +153,94 @@ const guide = (system: DownloadSystem, item: InstallGuide): Markup => html`
   </article>
 `;
 
-const body = (text: SiteText, locale: SiteLocale): Markup => html`
+/** How many links each card of "Zum Weiterlesen" shows. */
+const MORE_LINKS = 3;
+/** Pages of the lexicon the home page names: what people look up most. */
+const MORE_TERMS = ["kurrent", "kirchenbuch", "toterPunkt"] as const;
+
+interface MoreLink {
+  href: string;
+  label: string;
+  /** A day or a version, quietly after the label. */
+  note?: string;
+}
+
+const moreCard = (
+  item: { link: string; text: string; title: string },
+  all: string,
+  links: readonly MoreLink[]
+): Markup => html`
+  <li class="more-card">
+    <h3>${item.title}</h3>
+    <p>${item.text}</p>
+    ${
+      links.length > 0
+        ? html`<ul class="more-links">
+            ${links.map(
+              (link) =>
+                html`<li>
+                  <a href="${link.href}">${link.label}</a>
+                  ${link.note ? html`<span>${link.note}</span>` : null}
+                </li>`
+            )}
+          </ul>`
+        : null
+    }
+    <a class="more-all" href="${all}">${item.link}</a>
+  </li>
+`;
+
+/**
+ * Where the site goes on after the app: the newest guides, a few pages of
+ * the lexicon, the latest versions and the topics of the questions.
+ */
+const more = (text: SiteText, locale: SiteLocale, news: News): Markup => {
+  const path = (page: PageId): string => pagePath(locale, page);
+  const articles = articleEntries(text)
+    .slice(0, MORE_LINKS)
+    .map((entry) => ({ href: path(entry.id), label: entry.title }));
+  const terms = MORE_TERMS.map((id) => ({
+    href: path(id),
+    label: text.glossary.pages[id].title,
+  }));
+  const versions = newsEntries(news)
+    .filter(hasPage)
+    .filter((entry) => entry.date !== undefined)
+    .slice(0, MORE_LINKS)
+    .map((entry) => ({
+      href: versionPath(locale, entry.version),
+      label: headlineOf(entry, text, locale),
+      note: text.news.version.replace("{version}", entry.version),
+    }));
+  const topics = text.faq.groups.slice(0, MORE_LINKS).map((group) => ({
+    href: `${path("faq")}#${group.id}`,
+    label: group.title,
+  }));
+  const { more: words } = text;
+  return html`
+    <section class="section more" aria-labelledby="more-title">
+      <h2 id="more-title">${words.title}</h2>
+      <ul class="more-cards">
+        ${moreCard(words.guides, path("guides"), articles)}
+        ${moreCard(
+          {
+            ...words.glossary,
+            text: words.glossary.text.replace(
+              "{count}",
+              String(GLOSSARY_IDS.length)
+            ),
+          },
+          path("glossary"),
+          terms
+        )}
+        ${moreCard(words.news, path("news"), versions)}
+        ${moreCard(words.faq, path("faq"), topics)}
+      </ul>
+    </section>
+  `;
+};
+
+const body = (text: SiteText, locale: SiteLocale, news: News): Markup => html`
   ${hero(text, locale)}
   <section class="showcases" id="${ANCHORS.features}">
     ${text.showcases.map((item) => showcase(item, locale))}
@@ -169,6 +261,7 @@ const body = (text: SiteText, locale: SiteLocale): Markup => html`
       ${text.facts.items.map((item) => card(item))}
     </ul>
   </section>
+  ${more(text, locale, news)}
   <section class="section" id="${ANCHORS.download}">
     <h2>${text.download.title}</h2>
     <p class="lead">${text.download.intro}</p>
@@ -230,7 +323,7 @@ const structured = (text: SiteText, locale: SiteLocale): object => ({
       operatingSystem: DOWNLOAD_SYSTEMS.map(
         (system) => SYSTEM_NAMES[system]
       ).join(", "),
-      screenshot: `${SITE_ORIGIN}/shots/tree-${locale}-light.webp`,
+      screenshot: `${SITE_ORIGIN}${shotUrl("tree", locale)}`,
       url: `${SITE_ORIGIN}${pagePath(locale, "home")}`,
     },
     ...videosIn(locale).map((id) =>
@@ -239,9 +332,11 @@ const structured = (text: SiteText, locale: SiteLocale): object => ({
   ],
 });
 
-export const homePage = (text: SiteText, locale: SiteLocale): PageContent => ({
-  body: body(text, locale),
-  description: text.meta.description,
-  structured: structured(text, locale),
-  title: titled(text.meta.title),
-});
+export const homePage =
+  (news: News) =>
+  (text: SiteText, locale: SiteLocale): PageContent => ({
+    body: body(text, locale, news),
+    description: text.meta.description,
+    structured: structured(text, locale),
+    title: titled(text.meta.title),
+  });

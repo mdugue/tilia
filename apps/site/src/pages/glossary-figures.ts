@@ -117,9 +117,16 @@ const cousin2 = ([top, ...rest]: readonly string[]): Markup => {
 /** Average shared centimorgans (Shared cM Project, version 4). */
 const SHARED_CM = [3485, 2613, 1754, 866, 229, 73] as const;
 const MOST_CM = 3485;
+const NUMBER_LOCALES: Readonly<Record<SiteLocale, string>> = {
+  de: "de-DE",
+  en: "en-GB",
+  es: "es",
+  fr: "fr-FR",
+  pt: "pt-BR",
+};
 
 const centimorgan = (labels: readonly string[], locale: SiteLocale): Markup => {
-  const format = new Intl.NumberFormat(locale === "de" ? "de-DE" : "en-GB");
+  const format = new Intl.NumberFormat(NUMBER_LOCALES[locale]);
   const labelWidth = 128;
   const barWidth = 140;
   return html`

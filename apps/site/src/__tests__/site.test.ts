@@ -42,7 +42,14 @@ import {
   KEKULE_START,
   KURRENT_START,
 } from "../pages/glossary-calculators";
-import { ANCHORS, PAGE_IDS, pagePath, socialImagePath } from "../routes";
+import { shotLocale } from "../pages/shot";
+import {
+  ANCHORS,
+  LANGUAGE_TAGS,
+  PAGE_IDS,
+  pagePath,
+  socialImagePath,
+} from "../routes";
 import { TEXTS, buildSite } from "../site";
 
 const ASSETS = { css: "", lexicon: "", script: "" };
@@ -118,7 +125,9 @@ const expectExplainers = (
     for (const item of [explainer.hero, ...explainer.sections]) {
       const shown = item && "shot" in item ? item : item?.figure;
       if (shown) {
-        expect(page).toContain(`/shots/${shown.shot}-${locale}-light.webp`);
+        expect(page).toContain(
+          `/shots/${shown.shot}-${shotLocale(locale)}-light.webp`
+        );
       }
     }
     for (const table of explainer.sections.flatMap((s) => s.table ?? [])) {
@@ -151,14 +160,16 @@ describe("site", () => {
     for (const locale of SITE_LOCALES) {
       for (const page of PAGE_IDS) {
         const content = pages.get(pagePath(locale, page));
-        expect(content).toContain(`<html lang="${locale}">`);
+        expect(content).toContain(`<html lang="${LANGUAGE_TAGS[locale]}">`);
         expect(content).toContain("</html>");
       }
     }
   });
 
-  test("says the same things in both languages", () => {
-    expect(shape(TEXTS.en)).toEqual(shape(TEXTS.de));
+  test("says the same things in every language", () => {
+    for (const locale of SITE_LOCALES) {
+      expect(shape(TEXTS[locale])).toEqual(shape(TEXTS.de));
+    }
   });
 
   test("links only to pages and files it has", () => {
@@ -235,6 +246,72 @@ describe("site", () => {
     }
   });
 
+  test("leads from every page to the sections and marks where it is", () => {
+    const pages = pagesByPath();
+    for (const locale of SITE_LOCALES) {
+      const sections = (["guides", "glossary", "news", "faq"] as const).map(
+        (section) => pagePath(locale, section)
+      );
+      for (const page of PAGE_IDS) {
+        const content = pages.get(pagePath(locale, page)) ?? "";
+        const header = content.slice(0, content.indexOf("<main"));
+        for (const section of sections) {
+          expect(header).toContain(`href="${section}"`);
+        }
+        expect(header).toContain('popovertarget="menu"');
+      }
+      expect(pages.get(pagePath(locale, "guides"))).toContain(
+        `href="${pagePath(locale, "guides")}" aria-current="page"`
+      );
+      expect(pages.get(pagePath(locale, "kurrent"))).toContain(
+        `href="${pagePath(locale, "glossary")}" aria-current="true"`
+      );
+    }
+  });
+
+  test("gives every page but the home page a trail back to it", () => {
+    const pages = pagesByPath();
+    for (const locale of SITE_LOCALES) {
+      const home = `${SITE_ORIGIN}${pagePath(locale, "home")}`;
+      for (const page of PAGE_IDS.filter((id) => id !== "home")) {
+        const url = `${SITE_ORIGIN}${pagePath(locale, page)}`;
+        const trail = graphOf(pages.get(pagePath(locale, page)) ?? "").find(
+          (entry) =>
+            typeof entry === "object" &&
+            entry !== null &&
+            "@type" in entry &&
+            entry["@type"] === "BreadcrumbList"
+        );
+        const json = JSON.stringify(trail);
+        expect(json).toContain('"@type":"BreadcrumbList"');
+        expect(json).toContain(
+          `"item":"${home}","name":"${TEXTS[locale].nav.homeCrumb}","position":1`
+        );
+        expect(json).toContain(`"item":"${url}"`);
+      }
+      const article = pages.get(pagePath(locale, "openGedcom")) ?? "";
+      expect(article).toContain('class="crumbs"');
+      expect(article).toContain(`href="${pagePath(locale, "guides")}"`);
+    }
+  });
+
+  test("leads from the home page to the guides, the lexicon, the news and the questions", () => {
+    const pages = pagesByPath();
+    for (const locale of SITE_LOCALES) {
+      const home = pages.get(pagePath(locale, "home")) ?? "";
+      const main = home.slice(home.indexOf("<main"), home.indexOf("</main>"));
+      for (const page of [
+        "guides",
+        "glossary",
+        "news",
+        "faq",
+        "kurrent",
+      ] as const) {
+        expect(main).toContain(`href="${pagePath(locale, page)}"`);
+      }
+    }
+  });
+
   test("names who runs the site", () => {
     expect(missingOperatorFields(OPERATOR)).toEqual([]);
     expect(missingOperatorFields({ ...OPERATOR, street: " " })).toEqual([
@@ -249,15 +326,14 @@ describe("site", () => {
     const pages = pagesByPath();
     for (const locale of SITE_LOCALES) {
       const faq = pages.get(pagePath(locale, "faq")) ?? "";
-      const data: unknown = JSON.parse(JSON_LD.exec(faq)?.groups?.json ?? "");
-      expect(data).toMatchObject({ "@type": "FAQPage" });
+      expect(graphOf(faq)[0]).toMatchObject({ "@type": "FAQPage" });
       for (const group of TEXTS[locale].faq.groups) {
         expect(faq).toContain(`href="#${group.id}"`);
         expect(faq).toContain(`id="${group.id}"`);
       }
       expect(faq).toContain(`mailto:${OPERATOR.email}?subject=`);
       const press = pages.get(pagePath(locale, "press")) ?? "";
-      expect(press).toContain(`/shots/tree-${locale}-light.webp`);
+      expect(press).toContain(`/shots/tree-${shotLocale(locale)}-light.webp`);
       expect(press).toContain(`mailto:${OPERATOR.email}?subject=`);
     }
   });
@@ -390,12 +466,16 @@ describe("site", () => {
         const { shot } = heroOf(text, id);
         const page = pages.get(pagePath(locale, id)) ?? "";
         expect(page).toContain(`class="figure article-hero"`);
-        expect(page).toContain(`/shots/${shot}-${locale}-light.webp`);
-        expect(index).toContain(`/shots/${shot}-${locale}-light-960.webp`);
+        expect(page).toContain(
+          `/shots/${shot}-${shotLocale(locale)}-light.webp`
+        );
+        expect(index).toContain(
+          `/shots/${shot}-${shotLocale(locale)}-light-960.webp`
+        );
         for (const scheme of ["light", "dark"]) {
           for (const size of ["", "-960"]) {
             const file = new URL(
-              `../../public/shots/${shot}-${locale}-${scheme}${size}.webp`,
+              `../../public/shots/${shot}-${shotLocale(locale)}-${scheme}${size}.webp`,
               import.meta.url
             );
             // oxlint-disable-next-line no-await-in-loop -- a handful of files
@@ -419,7 +499,9 @@ describe("site", () => {
         });
         for (const item of [guide.hero, ...guide.steps.map((s) => s.figure)]) {
           if (item) {
-            expect(page).toContain(`/shots/${item.shot}-${locale}-light.webp`);
+            expect(page).toContain(
+              `/shots/${item.shot}-${shotLocale(locale)}-light.webp`
+            );
           }
         }
       }

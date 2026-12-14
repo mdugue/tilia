@@ -8,6 +8,7 @@ import { SITE_LOCALES } from "../content/types";
 import { escapeHtml } from "../html";
 import { SITE_ORIGIN } from "../links";
 import { feedPath, newsEntries, versionPath } from "../news";
+import { shotLocale } from "../pages/shot";
 import { pagePath } from "../routes";
 import { buildSite } from "../site";
 import type { SiteFile } from "../site";
@@ -114,7 +115,7 @@ describe("the page of a version", () => {
           expect(page).toContain(escapeHtml(highlight.title[locale]));
           if (highlight.shot !== undefined) {
             expect(page).toContain(
-              `/shots/${highlight.shot.name}-${locale}-light.webp`
+              `/shots/${highlight.shot.name}-${shotLocale(locale)}-light.webp`
             );
           }
         }
@@ -201,7 +202,9 @@ describe("the pictures of the highlights", () => {
     test(`${name}: exists in both languages, light and dark, in both sizes`, () => {
       const missing = SITE_LOCALES.flatMap((locale) =>
         ["light", "dark"].flatMap((scheme) =>
-          ["", "-960"].map((size) => `${name}-${locale}-${scheme}${size}.webp`)
+          ["", "-960"].map(
+            (size) => `${name}-${shotLocale(locale)}-${scheme}${size}.webp`
+          )
         )
       ).filter(
         (file) =>

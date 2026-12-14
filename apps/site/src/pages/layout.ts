@@ -1,3 +1,4 @@
+import { SITE_LOCALES } from "../content/types";
 import type { SiteLocale, SiteText } from "../content/types";
 import { html, trusted } from "../html";
 import type { Markup } from "../html";
@@ -12,11 +13,14 @@ import type { Channel } from "../links";
 import {
   ANCHORS,
   alternates,
-  otherLocale,
+  LANGUAGE_NAMES,
+  LANGUAGE_TAGS,
   pagePath,
   socialImagePath,
 } from "../routes";
 import type { Address } from "../routes";
+import { crumbData } from "./crumbs";
+import type { CrumbParent } from "./crumbs";
 
 export interface Assets {
   /** The whole style sheet; it is small enough to travel with the page. */
@@ -35,6 +39,8 @@ export interface PageContent {
   feed?: string;
   /** The page has companions of the lexicon that answer in the browser. */
   lexicon?: boolean;
+  /** The section the page stands below, for its trail of pages. */
+  parent?: CrumbParent;
   /** Data for search engines (schema.org), where a page has some. */
   structured?: object;
   title: string;
@@ -52,10 +58,11 @@ export interface PageInput extends PageContent {
 }
 
 const SITE_NAME = "Urahn";
+const TITLE_SUFFIX = ` – ${SITE_NAME}`;
 
 /** Page titles end with the name of the site, unless they already name it ("Neu in Urahn"). */
 export const titled = (title: string): string =>
-  title.includes(SITE_NAME) ? title : `${title} – ${SITE_NAME}`;
+  title.includes(SITE_NAME) ? title : `${title}${TITLE_SUFFIX}`;
 
 /** The two files nearly every visitor needs: headings and running text. */
 const PRELOADED_FONTS = [
@@ -70,6 +77,38 @@ const CLOSING_TAG = /</gu;
  * hosting from the site's own address. The privacy page says what it records.
  */
 const VISITS_SCRIPT = "/_vercel/insights/script.js";
+
+/**
+ * The page's data for search engines with its trail of pages added: every
+ * page with an address has one, except the home page, where every trail
+ * starts.
+ */
+const structuredOf = (input: PageInput): object | undefined => {
+  const { address, locale, structured, text, title } = input;
+  if (address === undefined || address[locale] === pagePath(locale, "home")) {
+    return structured;
+  }
+  const trail = crumbData(text, locale, input.parent, {
+    name: title.endsWith(TITLE_SUFFIX)
+      ? title.slice(0, -TITLE_SUFFIX.length)
+      : title,
+    path: address[locale],
+  });
+  if (structured === undefined) {
+    return { "@context": "https://schema.org", "@graph": [trail] };
+  }
+  const fields = new Map<string, unknown>(Object.entries(structured));
+  const graph = fields.get("@graph");
+  if (Array.isArray(graph)) {
+    const entries: unknown[] = graph;
+    return { ...structured, "@graph": [...entries, trail] };
+  }
+  fields.delete("@context");
+  return {
+    "@context": "https://schema.org",
+    "@graph": [Object.fromEntries(fields), trail],
+  };
+};
 
 /** JSON inside a script element must not be able to end it. */
 const jsonLd = (data: object): Markup =>
@@ -125,38 +164,168 @@ const brand = (text: SiteText, homePath: string): Markup => html`
   </a>
 `;
 
-const header = (
-  { address, locale, text }: PageInput,
-  homePath: string
-): Markup => {
-  const other = otherLocale(locale);
-  const otherPath = address?.[other] ?? pagePath(other, "home");
-  return html`
-    <header class="site-header">
-      ${brand(text, homePath)}
-      <nav aria-label="${text.nav.main}">
-        <ul class="nav-list">
-          <li class="nav-wide">
-            <a href="${homePath}#${ANCHORS.features}">${text.nav.features}</a>
-          </li>
-          <li class="nav-wide">
-            <a href="${homePath}#${ANCHORS.download}">${text.nav.download}</a>
-          </li>
-          <li>
-            <a href="${otherPath}" hreflang="${other}" lang="${other}"
-              >${text.nav.otherLanguage}</a
-            >
-          </li>
-          <li>
-            <a class="button button-quiet" href="${WEB_APP_URL}"
-              >${text.nav.openApp}</a
-            >
-          </li>
-        </ul>
-      </nav>
-    </header>
-  `;
+/** The sections every page leads to, in the header and in the menu. */
+const SECTIONS = ["guides", "glossary", "news", "faq"] as const;
+type Section = (typeof SECTIONS)[number];
+
+/**
+ * How a link of the header relates to the page it is on: the page itself,
+ * a page below it (an article below the guides), or neither.
+ */
+const currentOf = (
+  section: Section,
+  { address, locale }: PageInput
+): Markup | null => {
+  const path = address?.[locale];
+  const own = pagePath(locale, section);
+  if (path === own) {
+    return trusted('aria-current="page"');
+  }
+  return path?.startsWith(own) ? trusted('aria-current="true"') : null;
 };
+
+const sectionLink = (section: Section, input: PageInput): Markup => html`
+  <li>
+    <a href="${pagePath(input.locale, section)}" ${currentOf(section, input)}
+      >${input.text.nav[section]}</a
+    >
+  </li>
+`;
+
+/** Features and download live on the home page, the sections on their own. */
+const navLinks = (input: PageInput, homePath: string): Markup => html`
+  <li>
+    <a href="${homePath}#${ANCHORS.features}">${input.text.nav.features}</a>
+  </li>
+  ${SECTIONS.map((section) => sectionLink(section, input))}
+  <li>
+    <a href="${homePath}#${ANCHORS.download}">${input.text.nav.download}</a>
+  </li>
+`;
+
+const MENU_ID = "menu";
+
+/** The same page in every language, the current one marked. */
+const languageLinks = ({ address, locale }: PageInput): Markup =>
+  html`${SITE_LOCALES.map(
+    (other) =>
+      html`<li>
+        <a
+          href="${address?.[other] ?? pagePath(other, "home")}"
+          hreflang="${LANGUAGE_TAGS[other]}"
+          lang="${LANGUAGE_TAGS[other]}"
+          ${other === locale ? trusted('aria-current="page"') : null}
+          >${LANGUAGE_NAMES[other]}</a
+        >
+      </li>`
+  )}`;
+
+/**
+ * The languages in the header: the current one, which opens the others.
+ * A `<details>` needs no script; the script only closes it on a click
+ * elsewhere.
+ */
+const languageMenu = (input: PageInput): Markup => html`
+  <details class="languages">
+    <summary aria-label="${input.text.nav.language}">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+        <circle
+          cx="12"
+          cy="12"
+          r="8.5"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+        />
+        <path
+          d="M3.5 12h17M12 3.5c2.4 2.6 3.5 5.4 3.5 8.5s-1.1 5.9-3.5 8.5M12 3.5C9.6 6.1 8.5 8.9 8.5 12s1.1 5.9 3.5 8.5"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+        />
+      </svg>
+      <span>${LANGUAGE_NAMES[input.locale]}</span>
+    </summary>
+    <ul>
+      ${languageLinks(input)}
+    </ul>
+  </details>
+`;
+
+/**
+ * The menu of small screens: a sheet from the side with the same links as
+ * the header. It is a popover, so it opens, closes on Escape or a click
+ * beside it, and needs no script.
+ */
+const menu = (input: PageInput, homePath: string): Markup => html`
+  <div class="sheet" id="${MENU_ID}" popover>
+    <div class="sheet-head">
+      ${brand(input.text, homePath)}
+      <button
+        class="sheet-close"
+        type="button"
+        popovertarget="${MENU_ID}"
+        popovertargetaction="hide"
+        aria-label="${input.text.nav.menuClose}"
+      >
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <path
+            d="M6 6l12 12M18 6 6 18"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+          />
+        </svg>
+      </button>
+    </div>
+    <nav aria-label="${input.text.nav.main}">
+      <ul class="sheet-links">
+        ${navLinks(input, homePath)}
+      </ul>
+    </nav>
+    <div class="sheet-foot">
+      <a class="button button-primary" href="${WEB_APP_URL}"
+        >${input.text.nav.openApp}</a
+      >
+      <ul class="sheet-languages" aria-label="${input.text.nav.language}">
+        ${languageLinks(input)}
+      </ul>
+    </div>
+  </div>
+`;
+
+const header = (input: PageInput, homePath: string): Markup => html`
+  <header class="site-header">
+    ${brand(input.text, homePath)}
+    <nav class="nav-main" aria-label="${input.text.nav.main}">
+      <ul class="nav-list">
+        ${navLinks(input, homePath)}
+      </ul>
+    </nav>
+    <div class="nav-tools">
+      ${languageMenu(input)}
+      <a class="button button-quiet" href="${WEB_APP_URL}"
+        >${input.text.nav.openApp}</a
+      >
+      <button
+        class="menu-button"
+        type="button"
+        popovertarget="${MENU_ID}"
+        aria-label="${input.text.nav.menu}"
+      >
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <path
+            d="M4 8h16M4 16h16"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+          />
+        </svg>
+      </button>
+    </div>
+    ${menu(input, homePath)}
+  </header>
+`;
 
 /** Simple marks of the services, drawn in the text colour. */
 const CHANNEL_ICONS: Readonly<Record<Channel, string>> = {
@@ -187,55 +356,61 @@ const channels = (text: SiteText): Markup => html`
   </ul>
 `;
 
+const footerLink = (href: string, label: string): Markup =>
+  html`<li><a href="${href}">${label}</a></li>`;
+
+/** Every page of the site that is not an article, in three groups. */
 const footer = ({ locale, text }: PageInput, homePath: string): Markup => html`
   <footer class="site-footer">
-    ${brand(text, homePath)}
-    <p class="footer-tagline">${text.hero.title}</p>
-    <ul class="footer-links">
-      <li>
-        <a href="${pagePath(locale, "faq")}">${text.faq.title}</a>
-      </li>
-      <li>
-        <a href="${pagePath(locale, "guides")}">${text.guides.title}</a>
-      </li>
-      <li>
-        <a href="${pagePath(locale, "glossary")}">${text.glossary.nav}</a>
-      </li>
-      <li>
-        <a href="${pagePath(locale, "compareLocal")}"
-          >${text.comparisons.items.compareLocal.nav}</a
-        >
-      </li>
-      <li>
-        <a href="${pagePath(locale, "compareOnline")}"
-          >${text.comparisons.items.compareOnline.nav}</a
-        >
-      </li>
-      <li>
-        <a href="${pagePath(locale, "news")}">${text.news.title}</a>
-      </li>
-      <li>
-        <a href="${pagePath(locale, "press")}">${text.press.title}</a>
-      </li>
-      <li>
-        <a href="${SUPPORT_URL}" rel="noopener">${text.support}</a>
-      </li>
-      <li>
-        <a href="${pagePath(locale, "imprint")}">${text.imprint.title}</a>
-      </li>
-      <li>
-        <a href="${pagePath(locale, "privacy")}">${text.privacy.title}</a>
-      </li>
-    </ul>
-    ${channels(text)}
+    <div class="footer-about">
+      ${brand(text, homePath)}
+      <p class="footer-tagline">${text.hero.title}</p>
+      ${channels(text)}
+    </div>
+    <div class="footer-groups">
+      <section aria-labelledby="footer-product">
+        <h2 id="footer-product">${text.footer.product}</h2>
+        <ul>
+          ${footerLink(`${homePath}#${ANCHORS.features}`, text.nav.features)}
+          ${footerLink(`${homePath}#${ANCHORS.download}`, text.nav.download)}
+          ${footerLink(pagePath(locale, "news"), text.news.title)}
+          ${footerLink(pagePath(locale, "press"), text.press.title)}
+          <li><a href="${SUPPORT_URL}" rel="noopener">${text.support}</a></li>
+        </ul>
+      </section>
+      <section aria-labelledby="footer-read">
+        <h2 id="footer-read">${text.footer.read}</h2>
+        <ul>
+          ${footerLink(pagePath(locale, "guides"), text.guides.title)}
+          ${footerLink(pagePath(locale, "glossary"), text.glossary.nav)}
+          ${footerLink(
+            pagePath(locale, "compareLocal"),
+            text.comparisons.items.compareLocal.nav
+          )}
+          ${footerLink(
+            pagePath(locale, "compareOnline"),
+            text.comparisons.items.compareOnline.nav
+          )}
+          ${footerLink(pagePath(locale, "faq"), text.faq.title)}
+        </ul>
+      </section>
+      <section aria-labelledby="footer-legal">
+        <h2 id="footer-legal">${text.footer.legal}</h2>
+        <ul>
+          ${footerLink(pagePath(locale, "imprint"), text.imprint.title)}
+          ${footerLink(pagePath(locale, "privacy"), text.privacy.title)}
+        </ul>
+      </section>
+    </div>
   </footer>
 `;
 
 export const layout = (input: PageInput): string => {
   const { assets, body, description, locale, text, title } = input;
   const homePath = pagePath(locale, "home");
+  const structured = structuredOf(input);
   const document = html`<!doctype html>
-    <html lang="${locale}">
+    <html lang="${LANGUAGE_TAGS[locale]}">
       <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -257,7 +432,7 @@ export const layout = (input: PageInput): string => {
             ? addressTags(input.address, input)
             : html`<meta name="robots" content="noindex" />`
         }
-        ${input.structured ? jsonLd(input.structured) : null}
+        ${structured ? jsonLd(structured) : null}
         ${
           input.feed
             ? html`<link

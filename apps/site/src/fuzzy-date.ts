@@ -1,6 +1,7 @@
 /**
- * Reads a date as genealogists write it, in German or English ("um 1702",
- * "vor 3. Mai 1768", "between 1740 and 1742"), and says how GEDCOM writes
+ * Reads a date as genealogists write it, in German, English, Spanish,
+ * French or Portuguese ("um 1702", "vor 3. Mai 1768", "between 1740 and
+ * 1742", "hacia 1702", "avant le 3 mai 1768"), and says how GEDCOM writes
  * it and which days Urahn sorts it into. The days follow the app
  * (`packages/core/src/dates/sort.ts`): "um 1702" covers the year 1702,
  * "vor" and "nach" reach 25 years to their open side.
@@ -36,18 +37,58 @@ export interface SortRange {
 }
 
 const MONTHS: readonly (readonly string[])[] = [
-  ["januar", "jan", "january", "jänner"],
-  ["februar", "feb", "february"],
-  ["märz", "mär", "maerz", "march", "mar"],
-  ["april", "apr"],
-  ["mai", "may"],
-  ["juni", "jun", "june"],
-  ["juli", "jul", "july"],
-  ["august", "aug"],
-  ["september", "sep", "sept"],
-  ["oktober", "okt", "october", "oct"],
-  ["november", "nov"],
-  ["dezember", "dez", "december", "dec"],
+  [
+    "januar",
+    "jan",
+    "january",
+    "jänner",
+    "enero",
+    "ene",
+    "janvier",
+    "janv",
+    "janeiro",
+  ],
+  [
+    "februar",
+    "feb",
+    "february",
+    "febrero",
+    "février",
+    "fevrier",
+    "févr",
+    "fevereiro",
+    "fev",
+  ],
+  ["märz", "mär", "maerz", "march", "mar", "marzo", "mars", "março", "marco"],
+  ["april", "apr", "abril", "abr", "avril", "avr"],
+  ["mai", "may", "mayo", "maio"],
+  ["juni", "jun", "june", "junio", "juin", "junho"],
+  ["juli", "jul", "july", "julio", "juillet", "juil", "julho"],
+  ["august", "aug", "agosto", "ago", "août", "aout"],
+  [
+    "september",
+    "sep",
+    "sept",
+    "septiembre",
+    "setiembre",
+    "septembre",
+    "setembro",
+    "set",
+  ],
+  ["oktober", "okt", "october", "oct", "octubre", "octobre", "outubro", "out"],
+  ["november", "nov", "noviembre", "novembre", "novembro"],
+  [
+    "dezember",
+    "dez",
+    "december",
+    "dec",
+    "diciembre",
+    "dic",
+    "décembre",
+    "decembre",
+    "déc",
+    "dezembro",
+  ],
 ];
 
 const monthOf = (word: string): number | undefined => {
@@ -63,10 +104,16 @@ const NUMERIC = /^(?<day>\d{1,2})\.(?<month>\d{1,2})\.(?<year>\d{3,4})$/u;
 const WORDS =
   /^(?:(?<day>\d{1,2})\.?\s+)?(?<month>[\p{L}.]+)\s+(?<year>\d{3,4})$/u;
 const YEAR = /^\d{3,4}$/u;
+const LINKING_DE = /\s+de\s+/giu;
+const FIRST_OF_MONTH = /^1er\s+/iu;
 
 /** One day, month or year as written, or null. */
 export const parseDay = (input: string): DayOf | null => {
-  const text = input.trim();
+  // "3 de mayo de 1768", "1er mai 1768": the joining words carry nothing.
+  const text = input
+    .trim()
+    .replaceAll(LINKING_DE, " ")
+    .replace(FIRST_OF_MONTH, "1 ");
   if (YEAR.test(text)) {
     return { year: Number(text) };
   }
@@ -90,19 +137,80 @@ export const parseDay = (input: string): DayOf | null => {
   return day >= 1 && day <= daysIn(year, month) ? { day, month, year } : null;
 };
 
+/** Longer words first, so that "antes del" is not read as "antes". */
 const PREFIXES: readonly (readonly [FuzzyKind, readonly string[]])[] = [
   [
     "about",
-    ["um", "ca.", "ca", "circa", "etwa", "about", "abt", "c.", "approx."],
+    [
+      "um",
+      "ca.",
+      "ca",
+      "circa",
+      "etwa",
+      "about",
+      "abt",
+      "c.",
+      "approx.",
+      "alrededor de",
+      "hacia",
+      "aprox.",
+      "aprox",
+      "environ",
+      "vers",
+      "por volta de",
+      "cerca de",
+    ],
   ],
-  ["calculated", ["errechnet", "berechnet", "calculated", "cal"]],
-  ["estimated", ["geschätzt", "geschaetzt", "estimated", "est"]],
-  ["before", ["vor", "before", "bef"]],
-  ["after", ["nach", "after", "aft"]],
+  [
+    "calculated",
+    [
+      "errechnet",
+      "berechnet",
+      "calculated",
+      "cal",
+      "calculado",
+      "calculada",
+      "calculée",
+      "calculé",
+    ],
+  ],
+  [
+    "estimated",
+    [
+      "geschätzt",
+      "geschaetzt",
+      "estimated",
+      "est",
+      "estimado",
+      "estimada",
+      "estimée",
+      "estimé",
+    ],
+  ],
+  [
+    "before",
+    ["vor", "before", "bef", "antes del", "antes de", "avant le", "avant"],
+  ],
+  [
+    "after",
+    [
+      "nach",
+      "after",
+      "aft",
+      "después del",
+      "después de",
+      "depois de",
+      "après le",
+      "après",
+    ],
+  ],
 ];
 
 const RANGE =
-  /^(?<word>zwischen|between|bet|von|from)\s+(?<from>.+?)\s+(?<joint>und|and|bis|to)\s+(?<to>.+)$/iu;
+  /^(?<word>zwischen|between|bet|von|from|entre|desde|de)\s+(?<from>.+?)\s+(?<joint>und|and|bis|to|y|e|et|hasta|a|à|até)\s+(?<to>.+)$/iu;
+
+/** The words that open a period rather than a span: "von 1740 bis 1742". */
+const PERIOD_WORDS = new Set(["von", "from", "desde", "de"]);
 
 /** A date as genealogists write it, or null when it cannot be read. */
 export const parseFuzzy = (input: string): FuzzyDate | null => {
@@ -111,7 +219,7 @@ export const parseFuzzy = (input: string): FuzzyDate | null => {
   if (range?.from && range.to && range.word) {
     const from = parseDay(range.from);
     const to = parseDay(range.to);
-    const isPeriod = ["von", "from"].includes(range.word.toLowerCase());
+    const isPeriod = PERIOD_WORDS.has(range.word.toLowerCase());
     return from && to
       ? { from, kind: isPeriod ? "period" : "between", to }
       : null;

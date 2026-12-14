@@ -10,17 +10,12 @@ import type { Markup } from "../html";
 import { html } from "../html";
 import { SITE_ORIGIN, WEB_APP_URL } from "../links";
 import { pagePath, socialImagePath } from "../routes";
+import { crumbs } from "./crumbs";
 import { termFigure } from "./glossary";
 import { glossaryCompanions } from "./glossary-companions";
 import { glossaryFigure } from "./glossary-figures";
 import { glossaryLinks } from "./glossary-links";
-import {
-  articleData,
-  authorBox,
-  breadcrumbData,
-  byline,
-  explainerSection,
-} from "./guides";
+import { articleData, authorBox, byline, explainerSection } from "./guides";
 import { titled } from "./layout";
 import type { PageContent } from "./layout";
 
@@ -56,11 +51,7 @@ export const termPage =
     return {
       body: html`
         <article class="prose guide term-page">
-          <p class="crumb">
-            <a href="${pagePath(locale, "guides")}">${text.guides.title}</a>
-            <span aria-hidden="true">/</span>
-            <a href="${lexicon}">${text.glossary.title}</a>
-          </p>
+          ${crumbs(text, locale, "glossary")}
           <h1>${page.title}</h1>
           ${byline(text, locale, ARTICLE_DATES[id])}
           <p class="lead">${page.lead}</p>
@@ -83,6 +74,7 @@ export const termPage =
       `,
       description: page.description,
       lexicon: true,
+      parent: "glossary",
       structured: {
         "@context": "https://schema.org",
         "@graph": [
@@ -105,14 +97,6 @@ export const termPage =
             ...sameAs(id),
             url: entry,
           },
-          breadcrumbData([
-            {
-              name: text.guides.title,
-              url: `${SITE_ORIGIN}${pagePath(locale, "guides")}`,
-            },
-            { name: text.glossary.title, url: `${SITE_ORIGIN}${lexicon}` },
-            { name: page.title, url },
-          ]),
         ],
       },
       title: titled(page.title),
