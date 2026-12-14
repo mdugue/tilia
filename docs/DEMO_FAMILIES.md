@@ -28,27 +28,27 @@ The media counts in this document are those of the generators alone, where every
 
 The small demo: eleven generations of the fictional Lindner / Brandt family from Lindenthal in Saxony, down to the home person Sabine Wolf and her children. It is small enough to read completely and is used by most tests. It contains two marriages of one person, a cousin marriage, godparents and witnesses, an adoption next to biological parents, a same-sex civil union, uncertain dates, a place hierarchy with historical names and sources with transcriptions. Sabine's father's family came from Breslau and fled to Dresden in 1945, so both sides of her pedigree are filled; her mother's second marriage gives her a stepfather and a half-brother; friends, a neighbour and a godmother stand in the „Umfeld“; a field-post letter tells of a death at Verdun.
 
-- Persons: 48 (7 living, 0 private)
+- Persons: 53 (7 living, 0 private)
 - Families: 20
-- Events: 154
+- Events: 167
 - Places: 16
 - Repositories: 3, sources: 8, citations: 13
 - Research notes: 7
 
 Media (only with a media store):
 
-- Portraits (profile pictures): 47
+- Portraits (profile pictures): 52
 - Wedding photos: 12
 - Family group photos with face regions: 11
 - Pictures of places (church, village, house, town): 5
-- Gravestones: 12
+- Gravestones: 16
 - Register index cards (PNG raster): 2
 - Typed transcripts (PDF): 1
 - Church-book facsimiles: 8
 - Civil-register certificates: 3
 - Passenger-list pages: 1
 - Letters: 1
-- Total: 103 media items, 126 KiB of files
+- Total: 112 media items, 131 KiB of files
 
 ## 2. Großfamilie Hartmann–Keller (Demo)
 
