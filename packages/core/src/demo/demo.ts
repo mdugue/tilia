@@ -1606,6 +1606,12 @@ const UMFELD_TIES: readonly (readonly [string, ParticipantRole, string])[] = [
 const seedUmfeld = (builder: DemoBuilder, ids: Ids): void => {
   for (const seed of UMFELD_PERSONS) {
     seedPerson(builder, ids, seed);
+    // No generated pictures for them: the media of everyone else stay as
+    // they were, and people known only from the edge of a record rarely
+    // have a portrait.
+    const personId = need(ids.persons, seed.key);
+    ids.catalog.persons.delete(personId);
+    ids.catalog.deathEvents.delete(personId);
   }
   const gottlieb = need(ids.persons, "jgl");
   for (const [key, role, roleDetail] of UMFELD_TIES) {

@@ -37,18 +37,18 @@ The small demo: eleven generations of the fictional Lindner / Brandt family from
 
 Media (only with a media store):
 
-- Portraits (profile pictures): 52
+- Portraits (profile pictures): 47
 - Wedding photos: 12
 - Family group photos with face regions: 11
 - Pictures of places (church, village, house, town): 5
-- Gravestones: 16
+- Gravestones: 12
 - Register index cards (PNG raster): 2
 - Typed transcripts (PDF): 1
 - Church-book facsimiles: 8
 - Civil-register certificates: 3
 - Passenger-list pages: 1
 - Letters: 1
-- Total: 112 media items, 131 KiB of files
+- Total: 103 media items, 126 KiB of files
 
 ## 2. Großfamilie Hartmann–Keller (Demo)
 
