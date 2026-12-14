@@ -54,7 +54,11 @@ export default {
     title: "Darstellung",
   },
   window: {
+    closeWin: "Schließen",
+    maximizeWin: "Maximieren",
     minimize: "Im Dock ablegen",
+    minimizeWin: "Minimieren",
+    restoreWin: "Wiederherstellen",
     title: "Fenster",
     zoom: "Zoomen",
   },

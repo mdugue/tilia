@@ -5,6 +5,7 @@ import type {
   PredefinedMenuItemOptions,
   SubmenuOptions,
 } from "@tauri-apps/api/menu";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
   canLeavePage,
   getShellState,
@@ -47,6 +48,11 @@ const command = (
   id,
   text,
 });
+
+const toggleFullscreen = async (): Promise<void> => {
+  const appWindow = getCurrentWindow();
+  await appWindow.setFullscreen(!(await appWindow.isFullscreen()));
+};
 
 const REDO_KEYS: Record<Platform, string> = {
   linux: "Ctrl+Shift+Z",
@@ -267,15 +273,24 @@ const viewMenu = (state: ShellState, platform: Platform): SubmenuOptions => {
         ),
         text: shellLabel("view.language"),
       },
+      SEPARATOR,
       ...(platform === "macos"
         ? [
-            SEPARATOR,
             {
               item: "Fullscreen",
               text: shellLabel("view.fullscreen"),
             } as const,
           ]
-        : []),
+        : [
+            {
+              accelerator: "F11",
+              action: () => {
+                void toggleFullscreen();
+              },
+              id: "fullscreen",
+              text: shellLabel("view.fullscreen"),
+            } satisfies MenuItemOptions,
+          ]),
     ],
     text: shellLabel("view.title"),
   };
@@ -388,6 +403,9 @@ const applyMenu = async (): Promise<void> => {
 
 /** Installs the native menu bar, or refreshes it after a state change. */
 export const syncMenu = (): void => {
+  if (hostPlatform() === "windows") {
+    return;
+  }
   // Serialised, so two quick state changes cannot interleave their rebuilds.
   pending = pending.then(applyMenu).catch(() => {
     currentKey = "";

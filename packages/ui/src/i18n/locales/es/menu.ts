@@ -54,7 +54,11 @@ export default {
     sidebar: "Mostrar u ocultar la barra lateral",
   },
   window: {
+    closeWin: "Cerrar",
+    maximizeWin: "Maximizar",
     minimize: "Minimizar",
+    minimizeWin: "Minimizar",
+    restoreWin: "Restaurar",
     title: "Ventana",
     zoom: "Zoom",
   },

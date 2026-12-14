@@ -54,7 +54,11 @@ export default {
     sidebar: "Afficher ou masquer la barre latérale",
   },
   window: {
+    closeWin: "Fermer",
+    maximizeWin: "Agrandir",
     minimize: "Réduire",
+    minimizeWin: "Réduire",
+    restoreWin: "Restaurer",
     title: "Fenêtre",
     zoom: "Réduire/agrandir",
   },
