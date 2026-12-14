@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.4.2](https://github.com/mdugue/tilia/compare/v0.4.1...v0.4.2) (2026-12-14)
+
+
+### New
+
+* cite a whole family chart from its source in one step ([#142](https://github.com/mdugue/tilia/issues/142)) ([3682097](https://github.com/mdugue/tilia/commit/36820973cf94fdc04a67af641f43f7edadf71ab3))
+* native Windows 11 Mica chrome, integrated titlebar, and Fluent styling ([#148](https://github.com/mdugue/tilia/issues/148)) ([a9c4d5c](https://github.com/mdugue/tilia/commit/a9c4d5c3f07dae26dabbc77e984be623a2517f44))
+
+
+### Fixed
+
+* the web app no longer stays white after an update ([#147](https://github.com/mdugue/tilia/issues/147)) ([d0161f3](https://github.com/mdugue/tilia/commit/d0161f3c701bf0bfd684c4e5fa7650d8eb737789))
+
+
+### Documentation
+
+* release story 0.4.2 ([#149](https://github.com/mdugue/tilia/issues/149)) ([0021b5b](https://github.com/mdugue/tilia/commit/0021b5bd153c0299f6ee19e3f1b079665a4b43bc))
+
 ## [0.4.1](https://github.com/mdugue/tilia/compare/v0.4.0...v0.4.1) (2026-12-14)
 
 
