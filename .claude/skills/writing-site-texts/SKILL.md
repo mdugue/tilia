@@ -9,6 +9,8 @@ The site speaks for one person who builds Urahn and does family history. A reade
 
 ## The voice
 
+What Urahn says first and how it words privacy is set for all outgoing texts in the `outgoing-voice-and-visuals` skill (ADR 017); read it before a hero, a meta description or any text that pitches.
+
 - German: "du", plain and friendly, no slang. English: British spelling, contractions ("you'll", "it's"), sentence case in headings.
 - Say what a thing is or does: "ist", "hat", "liegt", "kostet". Not "dient als", "stellt … dar", "bietet", "verfügt über", "serves as", "boasts", "features".
 - Concrete beats grand. A number, a price with its date, a button label, a file extension, a place. If a sentence would fit any product, delete it or make it specific.

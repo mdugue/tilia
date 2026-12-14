@@ -318,12 +318,13 @@ export const fr: SiteText = {
         stepsTitle: "Lancer Urahn pour la première fois",
       },
       windows: {
-        button: "Télécharger pour Windows",
+        button: "Obtenir sur le Microsoft Store",
+        installer: "Ou télécharger le programme d’installation sans le Store",
         requirement: "Pour Windows 10 et 11 (64 bits)",
         steps: [
-          "Ouvrez le fichier téléchargé.",
-          "Windows affiche « Windows a protégé votre ordinateur ». Cliquez sur « Informations complémentaires », puis sur « Exécuter quand même ».",
-          "Suivez l’installation. Vous trouverez ensuite Urahn dans le menu Démarrer.",
+          "Le bouton ouvre Urahn dans le Microsoft Store. Installez Urahn depuis cette page.",
+          "Vous trouverez ensuite Urahn dans le menu Démarrer. Windows installe les nouvelles versions via le Store.",
+          "Avec le programme d’installation hors du Store, Windows affiche « Windows a protégé votre ordinateur ». Cliquez sur « Informations complémentaires », puis sur « Exécuter quand même ».",
         ],
         stepsTitle: "Installer Urahn",
       },
@@ -332,7 +333,7 @@ export const fr: SiteText = {
       "Urahn est en bêta. Vous pouvez travailler avec, mais des choses changent encore. Exportez donc votre arbre généalogique de temps en temps pour en avoir une sauvegarde.",
     title: "Télécharger Urahn",
     unsigned:
-      "La bêta n’est pas encore signée auprès d’Apple et de Microsoft, les deux systèmes demandent donc une confirmation au premier lancement. Les étapes figurent sous chaque téléchargement.",
+      "La bêta pour Mac n’est pas encore signée auprès d’Apple, macOS demande donc une confirmation au premier lancement. Les étapes figurent sous le téléchargement. Dans le Microsoft Store, Microsoft a vérifié et signé Urahn.",
   },
   explainers: {
     ahnentafel: {
@@ -917,13 +918,12 @@ export const fr: SiteText = {
             parts: [
               {
                 kind: "text",
-                text: "Les deux systèmes demandent donc une confirmation au premier lancement. Les étapes se trouvent sur la page d’accueil, sous chaque téléchargement.",
+                text: "macOS demande donc une confirmation au premier lancement. Les étapes se trouvent sur la page d’accueil, sous le téléchargement. Sous Windows, seul le programme d’installation hors du Store affiche un avertissement ; Urahn depuis le Microsoft Store est signé par Microsoft.",
               },
             ],
-            short:
-              "Les versions bêta ne sont pas encore signées auprès d’Apple et de Microsoft.",
+            short: "La bêta pour Mac n’est pas encore signée auprès d’Apple.",
             title:
-              "Pourquoi macOS et Windows affichent-ils un avertissement à l’installation ?",
+              "Pourquoi macOS affiche-t-il un avertissement à l’installation ?",
           },
           {
             parts: [
@@ -1371,11 +1371,11 @@ export const fr: SiteText = {
   },
   hero: {
     browser: "Ou essayez-le tout de suite dans le navigateur.",
-    lead: "Urahn est une app pour votre arbre généalogique : personnes, familles, sources et images au même endroit. Tout est enregistré sur votre propre appareil, sans compte et sans cloud.",
+    lead: "Dans Urahn, vous gardez ce que vous savez de votre famille. Vous commencez tout simplement, sans mode d’emploi. Et votre arbre reste chez vous : sans compte, sans cloud.",
     note: "Urahn est en bêta et fonctionne sous macOS et Windows.",
     shotAlt:
       "Urahn montre l’arbre de la famille d’exemple : quatre générations en arbre, et à côté la personne sélectionnée avec ses parents et ses images.",
-    title: "Une généalogie qui reste chez vous.",
+    title: "La généalogie qui s’explique toute seule.",
   },
   imprint: {
     description: "Mentions légales d’Urahn : éditeur, adresse et contact.",
@@ -1404,7 +1404,7 @@ export const fr: SiteText = {
   },
   meta: {
     description:
-      "Urahn est un logiciel de généalogie pour macOS, Windows et le navigateur. Personnes, sources et images restent sur votre appareil, sans compte et sans cloud. Lit le GEDCOM d’Ancestry, de MyHeritage et d’autres logiciels.",
+      "Urahn est un logiciel de généalogie pour macOS, Windows et le navigateur, avec lequel vous commencez tout simplement. Votre arbre reste chez vous : sans compte, sans cloud. Lit le GEDCOM d’Ancestry, de MyHeritage et d’autres logiciels.",
     imageAlt:
       "Urahn montre l’arbre généalogique d’une famille sur quatre générations.",
     locale: "fr_FR",
@@ -1486,7 +1486,7 @@ export const fr: SiteText = {
       text: "Vous pouvez télécharger la dernière app de bureau pour macOS et Windows depuis la page d’accueil.",
     },
     intro:
-      "L’app web reçoit chaque modification dès qu’elle est prête. L’app de bureau la reçoit avec la version suivante et demande au démarrage s’il faut la mettre à jour.",
+      "L’app web reçoit chaque modification dès qu’elle est prête. L’app de bureau la reçoit avec la version suivante et demande au démarrage s’il faut la mettre à jour. Si vous l’avez installée depuis le Microsoft Store, Windows la met à jour via le Store.",
     kinds: {
       feat: "Nouveau",
       fix: "Corrigé",
@@ -1509,7 +1509,7 @@ export const fr: SiteText = {
         title: "Pas de compte",
       },
       {
-        text: "Un projet est un dossier sur votre disque : une base de données SQLite et vos images telles qu’elles sont. Vous pouvez le sauvegarder, le copier et le transmettre comme n’importe quel autre fichier.",
+        text: "Vous sauvegardez votre arbre comme un fichier et vous le transmettez à qui vous voulez : en fichier de projet (.urahn) avec toutes ses images, ou en GEDCOM.",
         title: "Des fichiers qui vous appartiennent",
       },
       {
@@ -1521,8 +1521,8 @@ export const fr: SiteText = {
         title: "Pas d’IA, pas de profilage",
       },
     ],
-    lead: "Un arbre généalogique contient les données de votre famille, y compris celles des vivants. Il reste donc sur votre appareil.",
-    title: "Vos données restent chez vous",
+    lead: "Un arbre généalogique contient les données de votre famille, y compris celles des vivants. Il reste donc chez vous : sans compte, sans cloud.",
+    title: "Votre arbre reste chez vous",
   },
   press: {
     contact: {

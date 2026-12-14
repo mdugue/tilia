@@ -1534,6 +1534,95 @@ const seedLaterPlaces = (builder: DemoBuilder, ids: Ids): void => {
   }
 };
 
+/*
+ * The people around Johann Gottlieb Lindner who are no relatives: added
+ * after everything else, from an id stream of their own, so that no earlier
+ * id moves.
+ */
+const UMFELD_ID_SEED = 1758;
+const UMFELD_ID_OFFSET_MS = 2_000_000;
+
+const UMFELD_PERSONS: PersonSeed[] = [
+  {
+    born: "um 1752",
+    bornAt: L,
+    died: "1819",
+    diedAt: L,
+    facts: [{ type: "occupation", value: "Stellmacher" }],
+    given: "Christian Gottfried",
+    key: "cb",
+    sex: "M",
+    surname: "Böhme",
+  },
+  {
+    born: "1761",
+    bornAt: L,
+    died: "1834",
+    diedAt: L,
+    given: "Johanna Sophia",
+    key: "jk",
+    sex: "F",
+    surname: "Keller",
+  },
+  {
+    born: "um 1725",
+    died: "1790",
+    diedAt: L,
+    facts: [{ type: "occupation", value: "Schmiedemeister" }],
+    given: "Tobias",
+    key: "th",
+    sex: "M",
+    surname: "Hahn",
+  },
+  {
+    born: "1757",
+    bornAt: L,
+    died: "1813",
+    facts: [{ type: "occupation", value: "Schulmeister" }],
+    given: "Ernst Wilhelm",
+    key: "ev",
+    sex: "M",
+    surname: "Vogel",
+  },
+  {
+    born: "um 1765",
+    died: "1841",
+    diedAt: L,
+    given: "Anna Regina",
+    key: "as",
+    sex: "F",
+    surname: "Scholz",
+  },
+];
+
+const UMFELD_TIES: readonly (readonly [string, ParticipantRole, string])[] = [
+  ["cb", "neighbor", "Stellmacher, die Werkstatt neben der Schmiede"],
+  ["jk", "friend", "Freundin der Familie"],
+  ["th", "other", "Lehrmeister"],
+  ["ev", "friend", "Schulfreund, später Schulmeister im Ort"],
+  ["as", "neighbor", "Nachbarin"],
+];
+
+const seedUmfeld = (builder: DemoBuilder, ids: Ids): void => {
+  for (const seed of UMFELD_PERSONS) {
+    seedPerson(builder, ids, seed);
+    // No generated pictures for them: the media of everyone else stay as
+    // they were, and people known only from the edge of a record rarely
+    // have a portrait.
+    const personId = need(ids.persons, seed.key);
+    ids.catalog.persons.delete(personId);
+    ids.catalog.deathEvents.delete(personId);
+  }
+  const gottlieb = need(ids.persons, "jgl");
+  for (const [key, role, roleDetail] of UMFELD_TIES) {
+    builder.addAssociation(gottlieb, {
+      associateId: need(ids.persons, key),
+      role,
+      roleDetail,
+    });
+  }
+};
+
 /** Ties outside the family, the "Umfeld" of a person. */
 const seedTies = (builder: DemoBuilder, ids: Ids): void => {
   const person = (key: string) => need(ids.persons, key);
@@ -1678,6 +1767,10 @@ const buildDemo = (): SmallDemoBuild => {
   }
   seedTies(builder, ids);
   seedLaterEvidence(builder, ids);
+  builder.useIds(
+    createIdFactory(UMFELD_ID_SEED, DEMO_BASE_MS + UMFELD_ID_OFFSET_MS)
+  );
+  seedUmfeld(builder, ids);
   return { builder, homePersonId: need(ids.persons, "sw"), ids };
 };
 
@@ -1736,6 +1829,6 @@ export const createDemoTree = async (
   return {
     homePersonId,
     mediaCount: builder.media.length,
-    personCount: PERSONS.length + LATER_PERSONS.length,
+    personCount: PERSONS.length + LATER_PERSONS.length + UMFELD_PERSONS.length,
   };
 };

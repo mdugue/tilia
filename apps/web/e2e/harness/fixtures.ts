@@ -26,7 +26,7 @@ import {
 export type FixtureName = "lindner" | "lindner-media" | "hartmann" | "empty";
 
 /** Persons of the small demo family. */
-export const DEMO_PERSONS = 48;
+export const DEMO_PERSONS = 53;
 /** Files of the small demo family (`lindner-media`). */
 export const DEMO_MEDIA = 103;
 

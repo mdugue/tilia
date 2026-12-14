@@ -63,6 +63,8 @@ export interface Figure {
 
 export interface InstallGuide {
   button: string;
+  /** Under the button of a system whose button leads to a store: the installer file. */
+  installer?: string;
   /** Shown under the name of the system. */
   requirement: string;
   steps: readonly string[];
