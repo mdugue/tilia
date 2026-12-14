@@ -121,6 +121,10 @@ export default {
       title: "“{{name}}” could not be opened",
     },
     reload: "Reload",
+    stalled: {
+      text: "This is taking much longer than usual. Reload Urahn: your family trees stay as they are.",
+      title: "Urahn isn’t starting",
+    },
     start: {
       text: "Reload Urahn. If that doesn’t help, send the details to hello@urahn.app.",
       title: "Urahn couldn’t start",

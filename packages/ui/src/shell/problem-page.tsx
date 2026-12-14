@@ -11,10 +11,13 @@ import type { ReactNode } from "react";
 import { useTranslation } from "../i18n";
 import { reportError } from "../lib/error-reports";
 import { knownProblemOf, problemText, technicalText } from "../lib/problem";
+import { reloadAfresh } from "../lib/reload-afresh";
 import { Logo } from "./logo";
 
+// Afresh: where a service worker kept stale files, a plain reload would
+// only show the same page again.
 const reload = (): void => {
-  globalThis.location.reload();
+  void reloadAfresh();
 };
 
 interface ProblemPageProps {
@@ -143,6 +146,22 @@ export const StartProblem = ({
         </>
       ) : null}
     </ProblemPage>
+  );
+};
+
+/**
+ * Shown while a start takes far longer than it ever should, in place of an
+ * empty window. The start goes on behind it: if it still gets there, the
+ * app replaces this page.
+ */
+export const StartStalled = () => {
+  const { t } = useTranslation();
+  return (
+    <ProblemPage
+      onReload={reload}
+      text={t("problems.stalled.text")}
+      title={t("problems.stalled.title")}
+    />
   );
 };
 

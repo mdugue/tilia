@@ -43,6 +43,62 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>Urahn</title>
+    <!--
+      After a new version is published, a service worker can be left with
+      files that no longer fit together: the app itself then fails to load
+      and the window stays white. Then the page loads once more as a
+      private window would, without the service worker and its files (see
+      packages/ui/src/lib/reload-afresh.ts). The time of that reload is kept
+      under the session key `reloadForUpdate` (packages/ui/src/state/storage-keys.ts),
+      so a release that is broken itself does not reload forever.
+    -->
+    <script>
+      addEventListener(
+        "error",
+        function (event) {
+          var part = event.target;
+          var address = "";
+          if (part instanceof HTMLScriptElement) {
+            address = part.src;
+          } else if (part instanceof HTMLLinkElement) {
+            address = part.href;
+          }
+          // Only the app's own built files: a blocked counter is no reason.
+          var failed = address.indexOf(location.origin + "/assets/") === 0;
+          var key = "tilia.reloadForUpdate";
+          var last = Number(sessionStorage.getItem(key));
+          if (!failed || !navigator.onLine || Date.now() - last < 10000) {
+            return;
+          }
+          sessionStorage.setItem(key, String(Date.now()));
+          var drop = function (list, each) {
+            return Promise.all(list.map(each));
+          };
+          var workers =
+            "serviceWorker" in navigator
+              ? navigator.serviceWorker
+                  .getRegistrations()
+                  .then(function (list) {
+                    return drop(list, function (one) {
+                      return one.unregister();
+                    });
+                  })
+              : Promise.resolve();
+          var files =
+            "caches" in window
+              ? caches.keys().then(function (list) {
+                  return drop(list, function (name) {
+                    return caches.delete(name);
+                  });
+                })
+              : Promise.resolve();
+          Promise.all([workers, files]).finally(function () {
+            location.reload();
+          });
+        },
+        true
+      );
+    </script>
   </head>
   <body>
     <div id="root"></div>

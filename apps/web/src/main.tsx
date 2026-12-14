@@ -3,6 +3,7 @@ import { App, rootOptions, startErrorReports } from "@urahn/ui";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
+import { reloadWhenPartsAreMissing } from "./missing-parts";
 import { createWebPlatform } from "./platform";
 import { countVisit } from "./visits";
 
@@ -14,6 +15,7 @@ startErrorReports({
   release: import.meta.env.VITE_URAHN_RELEASE,
 });
 countVisit();
+reloadWhenPartsAreMissing();
 
 // Test hook for `scripts/smoke.ts`: dev builds and `?smoke` only. With
 // `?smoke` the folder picker is replaced by a scratch directory in OPFS.
