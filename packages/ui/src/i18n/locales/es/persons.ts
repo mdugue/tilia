@@ -383,6 +383,7 @@ export default {
     pagePlaceholder: "Página, número",
     remove: "Quitar la cita {{name}}",
     sameAs: "Como en {{claim}}:",
+    lastUsed: "Como la última vez:",
     search: "Busca o crea una fuente…",
     searchFor: "Buscar una fuente para {{claim}}",
     sourceKind: "¿Qué tienes?",

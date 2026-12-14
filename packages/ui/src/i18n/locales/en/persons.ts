@@ -376,6 +376,7 @@ export default {
     pagePlaceholder: "Page, entry",
     remove: "Remove citation {{name}}",
     sameAs: "As for {{claim}}:",
+    lastUsed: "As last time:",
     search: "Find or create a source…",
     searchFor: "Find a source for {{claim}}",
     sourceKind: "What do you have?",

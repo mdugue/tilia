@@ -61,6 +61,7 @@ import {
   useRowState,
 } from "../record-field";
 import { useEditing } from "../record-page";
+import { lastUsedCitation } from "./last-citation";
 import { linkedMedia, MediaRail, MediaTile } from "./media-gallery";
 import type { Target } from "./target-label";
 
@@ -570,6 +571,9 @@ const citeNewLink = (
     url: link.url,
   });
 
+/** How many citations used on the page the search offers at most. */
+const MAX_OFFERS = 3;
+
 const AddCitation = ({
   target,
   claim,
@@ -610,6 +614,19 @@ const AddCitation = ({
     named.add(name);
     return true;
   });
+  // The citation used last anywhere, unless the page offers it already:
+  // a chart typed up person by person keeps citing the same place.
+  const lastId = lastUsedCitation(snapshot, target);
+  const last = lastId ? snapshot.citations.get(lastId) : undefined;
+  const shownOffers = offers.slice(0, MAX_OFFERS);
+  const shownNames = new Set(
+    shownOffers.flatMap((offer) => {
+      const citation = snapshot.citations.get(offer.citationId);
+      return citation ? [citationName(citation)] : [];
+    })
+  );
+  const lastOffer =
+    last && !shownNames.has(citationName(last)) ? last : undefined;
   const options = useMemo(
     () =>
       [...sources.values()]
@@ -732,9 +749,30 @@ const AddCitation = ({
           </ComboboxCreate>
         </ComboboxContent>
       </Combobox>
-      {offers.length > 0 ? (
+      {offers.length > 0 || lastOffer ? (
         <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
-          {offers.slice(0, 3).map((offer) => {
+          {lastOffer ? (
+            <li>
+              <Button
+                className="-ms-2 h-auto min-h-8 max-w-full justify-start text-start text-sm"
+                data-variant="ghost"
+                onClick={() => {
+                  void cite((tx) => {
+                    linkCitation(tx, lastOffer.id, target);
+                    return lastOffer.id;
+                  }, false);
+                }}
+              >
+                <span className="text-muted-foreground shrink-0">
+                  {t("evidence.lastUsed")}
+                </span>
+                <span className="text-primary min-w-0 truncate">
+                  {citationName(lastOffer)}
+                </span>
+              </Button>
+            </li>
+          ) : null}
+          {shownOffers.map((offer) => {
             const citation = snapshot.citations.get(offer.citationId);
             return citation ? (
               <li key={offer.citationId}>

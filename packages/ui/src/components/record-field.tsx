@@ -16,7 +16,7 @@ import { Textarea } from "@ui-sdk/react/textarea";
 import { fromCanonical, toCanonical } from "@urahn/core";
 import type { TreeRows } from "@urahn/core";
 import { PlusIcon, Undo2Icon, XIcon } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import { useTranslation } from "../i18n";
@@ -153,8 +153,9 @@ const SIDE_BY_SIDE = 4;
 
 /**
  * One of a few. Reading: the choice as text. Editing: all choices side by
- * side when there are up to four, a list to pick from beyond that. There
- * is no third way to choose one of several on a record page.
+ * side when there are up to four and they fit on the line, a list to pick
+ * from otherwise (`ChoiceControl`). There is no third way to choose one of
+ * several on a record page.
  */
 export const ChoiceValue = <Value extends string>({
   label,
@@ -174,16 +175,91 @@ export const ChoiceValue = <Value extends string>({
       </span>
     );
   }
+  return (
+    <ChoiceControl
+      changed={saved !== undefined && saved !== value}
+      label={label}
+      list={open}
+      onChange={onChange}
+      options={options}
+      value={value}
+    />
+  );
+};
+
+interface ChoiceControlProps<Value extends string> {
+  label: string;
+  value: Value;
+  options: readonly Choice<Value>[];
+  onChange: (value: Value) => void;
+  /** The value differs from what is stored. */
+  changed?: boolean;
+  /** Always a list to pick from, as for records. */
+  list?: boolean;
+}
+
+/**
+ * The control that picks one of a few: the choices side by side where all
+ * of them fit on the line, whole; a list to pick from where they do not, on
+ * a phone or in a narrow column, and beyond four choices. It measures the
+ * line it stands on, so a choice is never cut off or squeezed.
+ */
+export const ChoiceControl = <Value extends string>({
+  label,
+  value,
+  options,
+  onChange,
+  changed = false,
+  list = false,
+}: ChoiceControlProps<Value>) => {
+  const box = useRef<HTMLSpanElement>(null);
+  // The width the choices need side by side, once they were shown, and
+  // whether they fit, for the words they were measured with.
+  const needed = useRef(0);
+  const sideBySide = !list && options.length <= SIDE_BY_SIDE;
+  const words = options.map((option) => option.label).join("\n");
+  const [fit, setFit] = useState({ fits: true, words });
+  // New words are shown side by side first, to be measured.
+  const fits = fit.words !== words || fit.fits;
+  useLayoutEffect(() => {
+    const element = box.current;
+    const line = element?.parentElement;
+    const measure = () => {
+      if (!(element && line)) {
+        return;
+      }
+      const track = element.querySelector('[data-slot="segmented-control"]');
+      if (track instanceof HTMLElement && track.scrollWidth > 0) {
+        needed.current = track.scrollWidth;
+      }
+      const room =
+        line.getBoundingClientRect().right -
+        Number(getComputedStyle(line).paddingRight.replace("px", "")) -
+        element.getBoundingClientRect().left;
+      setFit({ fits: needed.current <= Math.ceil(room), words });
+    };
+    const observer = new ResizeObserver(measure);
+    if (sideBySide && line) {
+      observer.observe(line);
+    }
+    return () => {
+      observer.disconnect();
+    };
+  }, [sideBySide, words]);
+  const chosen = options.find((option) => option.value === value);
   const choose = (next: unknown) => {
     const match = options.find((option) => option.value === next);
     if (match) {
       onChange(match.value);
     }
   };
-  const changed = saved !== undefined && saved !== value ? "" : undefined;
-  if (!open && options.length <= SIDE_BY_SIDE) {
-    return (
-      <span className="record-control" data-changed={changed}>
+  return (
+    <span
+      className="record-control"
+      data-changed={changed ? "" : undefined}
+      ref={box}
+    >
+      {sideBySide && fits ? (
         <SegmentedControl
           aria-label={label}
           onValueChange={choose}
@@ -196,23 +272,20 @@ export const ChoiceValue = <Value extends string>({
             </SegmentedControlItem>
           ))}
         </SegmentedControl>
-      </span>
-    );
-  }
-  return (
-    <span className="record-control" data-changed={changed}>
-      <Select onValueChange={choose} value={value}>
-        <SelectTrigger aria-label={label}>
-          <SelectValue>{chosen?.label}</SelectValue>
-        </SelectTrigger>
-        <SelectContent>
-          {options.map((option) => (
-            <SelectItem key={option.value} value={option.value}>
-              {option.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      ) : (
+        <Select onValueChange={choose} value={value}>
+          <SelectTrigger aria-label={label}>
+            <SelectValue>{chosen?.label}</SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            {options.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
     </span>
   );
 };
@@ -367,12 +440,20 @@ export const Add = ({ label, short, expanded, onAdd }: AddProps) => (
   </div>
 );
 
-/** The facts of a record, label and value in two columns. */
+/** The facts of a record, label and value in two columns (one on a phone). */
 export const Facts = ({ children }: { children: ReactNode }) => (
   <dl className="m-0 flex flex-col gap-0.5" data-slot="record-facts">
     {children}
   </dl>
 );
+
+/**
+ * The columns of a fact, label and value; one column on a narrow page.
+ * Something that belongs to the facts but is no fact of its own (a way to
+ * add one) takes them too, to start where the values start.
+ */
+export const FACT_COLUMNS =
+  "grid grid-cols-[minmax(4.5rem,7.5rem)_minmax(0,1fr)] gap-x-3 @max-md:grid-cols-[minmax(0,1fr)]";
 
 interface FactProps {
   label: string;
@@ -383,7 +464,9 @@ interface FactProps {
 
 /**
  * One fact with its label. The row has the height of a control in both
- * states, so a value that becomes a field stays on its line.
+ * states, so a value that becomes a field stays on its line. On a narrow
+ * page (a phone) the label stands small above its value, which then has
+ * the whole width, in both states.
  */
 export const Fact = ({ label, empty = false, children }: FactProps) => {
   const editing = useEditing();
@@ -391,8 +474,10 @@ export const Fact = ({ label, empty = false, children }: FactProps) => {
     return null;
   }
   return (
-    <div className="grid grid-cols-[minmax(4.5rem,7.5rem)_minmax(0,1fr)] gap-x-3">
-      <dt className="record-label text-muted-foreground">{label}</dt>
+    <div className={FACT_COLUMNS}>
+      <dt className="record-label text-muted-foreground @max-md:min-h-0 @max-md:pt-2 @max-md:pb-0.5 @max-md:text-xs">
+        {label}
+      </dt>
       <dd className="m-0 min-w-0">{children}</dd>
     </div>
   );

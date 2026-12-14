@@ -1673,8 +1673,8 @@ mark {
 }
 
 /*
- * Choices side by side on a record page never run past the page edge: on
- * a narrow line every choice gives up some of its padding first.
+ * Choices side by side on a record page stand whole, never cut off: where
+ * they do not fit on the line, `ChoiceControl` shows a list instead.
  */
 .record-control:has(> [data-slot="segmented-control"]) {
   max-width: 100%;
@@ -1685,15 +1685,7 @@ mark {
   max-width: 100%;
 
   & > [data-slot="segmented-control-item"] {
-    flex: 0 1 auto;
-    min-width: 0;
-    padding-inline: clamp(
-      calc(var(--ui-spacing) * 1.5),
-      2.5cqi,
-      calc(var(--ui-spacing) * 3)
-    );
-    overflow: hidden;
-    text-overflow: ellipsis;
+    flex: none;
     white-space: nowrap;
   }
 }

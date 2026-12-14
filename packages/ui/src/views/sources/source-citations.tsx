@@ -37,11 +37,14 @@ import {
 import { RecordSection, useEditing } from "../../components/record-page";
 import type { RowEdits, RowKind } from "../../components/row-edits";
 import { useLocale, useTranslation } from "../../i18n";
+import { useLabels } from "../../lib/labels";
 import { change } from "../../lib/run";
 import { useSnapshot } from "../../state/app";
 import { citationsInPageOrder } from "./grouping";
+import { ProveFromPerson } from "./prove-panel";
 import { RecordLink, useRecordWording } from "./record-link";
-import { describeRecord } from "./record-ref";
+import { describeRecord, groupProved } from "./record-ref";
+import type { ProvedClaim } from "./record-ref";
 
 /** What a citation holds itself, as the fields of its row. */
 export interface CitationFields {
@@ -88,6 +91,9 @@ export const CITATION_ROWS: RowKind<CitationFields> = {
   },
 };
 
+/** How many records a citation names before the rest is asked for. */
+const PROVES_SHOWN = 8;
+
 interface ProvesProps {
   citation: Citation;
   links: readonly CitationLink[];
@@ -103,12 +109,22 @@ const Proves = ({ citation, links }: ProvesProps) => {
     "citationLinks",
     (row) => row.citationId === citation.id
   );
-  const nameOf = (link: Pick<CitationLink, "targetId" | "targetKind">) =>
-    describeRecord(
-      snapshot,
-      { id: link.targetId, kind: link.targetKind },
-      wording
-    ).label;
+  const labels = useLabels();
+  const claimWord = (claim: ProvedClaim): string => {
+    if (claim.kind === "event") {
+      return labels.event(claim.event);
+    }
+    if (claim.kind === "name") {
+      return claim.primary || !claim.label
+        ? t("persons:evidence.claim.name")
+        : claim.label;
+    }
+    if (claim.kind === "parents") {
+      return t("persons:evidence.claim.parents");
+    }
+    return t("citations.general");
+  };
+  const [all, setAll] = useState(false);
   if (links.length === 0 && gone.length === 0) {
     return (
       <Value>
@@ -116,40 +132,98 @@ const Proves = ({ citation, links }: ProvesProps) => {
       </Value>
     );
   }
+  // A chart can prove hundreds of statements: they stand by person, the
+  // first persons at once, the rest on request with their number.
+  const groups = groupProved(snapshot, links);
+  const shown = all ? groups : groups.slice(0, PROVES_SHOWN);
+  const more = groups.length - shown.length;
+  // What the draft takes off, by record too, each brought back as a whole.
+  const goneGroups = groupProved(
+    snapshot,
+    gone.map(({ row, restore }) => ({
+      restore,
+      targetId: row.targetId,
+      targetKind: row.targetKind,
+    }))
+  );
+  const wordsOf = (items: (typeof groups)[number]["items"]) =>
+    items
+      .map(({ claim, link }) => {
+        const who = link.informant
+          ? t(`domain:informant.${link.informant}`)
+          : null;
+        // A record cited as a whole needs no word of its own when it is
+        // all that is cited of it; who knew it still shows.
+        if (claim.kind === "self" && items.length === 1) {
+          return who;
+        }
+        return who ? `${claimWord(claim)} (${who})` : claimWord(claim);
+      })
+      .filter(Boolean)
+      .join(" · ");
   return (
     <div className="flex min-h-(--urahn-control-height) flex-col justify-center gap-1 py-1">
-      <ul className="m-0 flex list-none flex-wrap items-center gap-x-3 gap-y-1 p-0">
-        {links.map((link) => (
-          <li className="flex min-w-0 items-center gap-0.5" key={link.id}>
-            <RecordLink
-              className="text-sm"
-              target={{ id: link.targetId, kind: link.targetKind }}
-            />
-            {link.informant ? (
-              <span className="text-muted-foreground text-xs">
-                {t(`domain:informant.${link.informant}`)}
+      <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+        {shown.map(({ head, items }) => {
+          const headName = describeRecord(snapshot, head, wording).label;
+          const words = wordsOf(items);
+          return (
+            <li
+              className={`grid min-w-0 items-start gap-x-2 ${editing ? "grid-cols-[minmax(0,1fr)_auto]" : ""}`}
+              key={`${head.kind}:${head.id}`}
+            >
+              <span className="flex min-w-0 flex-col">
+                <RecordLink className="text-sm" target={head} />
+                {words ? (
+                  <span className="text-muted-foreground ps-[1.125rem] text-xs leading-5 text-pretty">
+                    {words}
+                  </span>
+                ) : null}
               </span>
-            ) : null}
-            {editing ? (
-              <Button
-                aria-label={t("citations.unlink", { name: nameOf(link) })}
-                className="size-6 p-0"
-                data-variant="ghost"
-                onClick={() => {
-                  void change((tx) => {
-                    tx.remove(citationLinks, link.id);
-                  });
-                }}
-              >
-                <XIcon aria-hidden="true" />
-              </Button>
-            ) : null}
+              {editing ? (
+                <Button
+                  aria-label={t("citations.unlink", { name: headName })}
+                  className="size-6 shrink-0 p-0"
+                  data-variant="ghost"
+                  onClick={() => {
+                    void change((tx) => {
+                      for (const { link } of items) {
+                        tx.remove(citationLinks, link.id);
+                      }
+                    });
+                  }}
+                >
+                  <XIcon aria-hidden="true" />
+                </Button>
+              ) : null}
+            </li>
+          );
+        })}
+        {more > 0 ? (
+          <li>
+            <Button
+              className="h-auto px-1 py-0 text-sm"
+              data-variant="ghost"
+              onClick={() => {
+                setAll(true);
+              }}
+            >
+              {t("citations.moreProves", { count: more })}
+            </Button>
           </li>
-        ))}
+        ) : null}
       </ul>
-      {gone.map(({ row, restore }) => (
-        <GoneRow as="div" key={row.id} restore={restore}>
-          {nameOf(row)}
+      {goneGroups.map(({ head, items }) => (
+        <GoneRow
+          as="div"
+          key={`${head.kind}:${head.id}`}
+          restore={() => {
+            for (const { link } of items) {
+              link.restore();
+            }
+          }}
+        >
+          {describeRecord(snapshot, head, wording).label}
         </GoneRow>
       ))}
     </div>
@@ -181,7 +255,7 @@ const CitationHead = ({
   const editing = useEditing();
   return (
     <div
-      className={`grid gap-x-3 ${editing ? "grid-cols-[minmax(0,3fr)_minmax(0,2fr)_var(--row-end)]" : "grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"}`}
+      className={`grid gap-x-3 gap-y-1 ${editing ? "grid-cols-[minmax(0,3fr)_minmax(0,2fr)_var(--row-end)] @max-md:grid-cols-[minmax(0,1fr)_var(--row-end)] @max-md:[&>:nth-child(2)]:order-last" : "grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"}`}
     >
       {editing ? (
         <TextValue
@@ -367,6 +441,7 @@ const CitationRow = ({ citation, edits, fresh }: CitationRowProps) => {
           </Fact>
         ) : null}
       </Facts>
+      {editing ? <ProveFromPerson citation={citation} /> : null}
       {editing && hidden && !more ? (
         <div>
           <Button
