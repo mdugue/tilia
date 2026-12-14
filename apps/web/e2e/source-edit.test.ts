@@ -392,9 +392,25 @@ e2e("a citation proves what it says of a person, kind by kind", async (app) => {
   await saveRecord(page, BIBLE);
 
   await app.reopen();
-  // The three persons it named before, and seven statements of his.
-  await expect(citation(page, "Vorsatzblatt").getByRole("link")).toHaveCount(
-    10
+  // The three persons it named before, then his statements by person and
+  // his wedding at the union.
+  const stored = citation(page, "Vorsatzblatt");
+  await expect(stored.getByRole("link")).toHaveText([
+    "August Wilhelm Lindner",
+    "Friederike Wilhelmine Lindner",
+    "Carl August Lindner",
+    "Johann Gottlieb Lindner",
+    "Johann Gottlieb Lindner & Maria Rosina Richter",
+  ]);
+  await expect(stored).toContainText(
+    [
+      t("persons:evidence.claim.name"),
+      t("persons:evidence.claim.parents"),
+      t("domain:eventType.birth"),
+      t("domain:eventType.baptism"),
+      t("domain:eventType.death"),
+      t("domain:eventType.occupation"),
+    ].join(" · ")
   );
 });
 
@@ -424,7 +440,7 @@ e2e("a citation can prove a whole line below a person", async (app) => {
   await expect(
     button(
       citation(page, "Vorsatzblatt"),
-      t("sources:citations.moreProves", { count: 149 })
+      t("sources:citations.moreProves", { count: 32 })
     )
   ).toBeVisible();
 });

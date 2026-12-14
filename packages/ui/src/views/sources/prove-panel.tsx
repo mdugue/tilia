@@ -1,11 +1,6 @@
 import { Button } from "@ui-sdk/react/button";
 import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox";
 import { Collapsible, CollapsiblePanel } from "@ui-sdk/react/collapsible";
-import {
-  SegmentedControl,
-  SegmentedControlIndicator,
-  SegmentedControlItem,
-} from "@ui-sdk/react/segmented-control";
 import { linkCitation } from "@urahn/core";
 import type { Citation } from "@urahn/core";
 import { ListChecksIcon } from "lucide-react";
@@ -14,17 +9,17 @@ import { useId, useMemo, useState } from "react";
 import { PersonAvatar } from "../../components/person-avatar";
 import { PersonPickerDialog } from "../../components/person-picker/dialog";
 import { PersonText } from "../../components/person-text";
-import { RemoveButton } from "../../components/record-field";
+import {
+  ChoiceControl,
+  FACT_COLUMNS,
+  RemoveButton,
+} from "../../components/record-field";
 import { useLocale, useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { change } from "../../lib/run";
 import { useSnapshot } from "../../state/app";
 import { PROVE_SCOPES, proveCandidates } from "./prove";
 import type { ClaimGroup, ProveScope } from "./prove";
-
-const isScope = (value: unknown): value is ProveScope =>
-  typeof value === "string" &&
-  (PROVE_SCOPES as readonly string[]).includes(value);
 
 interface PanelProps {
   citation: Citation;
@@ -79,7 +74,7 @@ const ProvePanel = ({ citation, personId, onDone }: PanelProps) => {
   return (
     <fieldset
       aria-label={t("prove.panel", { name })}
-      className="border-border m-0 flex min-w-0 flex-col gap-3 rounded-(--ui-radius) border p-3"
+      className="border-border m-0 flex min-w-0 flex-col gap-3 rounded-(--ui-radius) border p-3 [&_.record-control]:ms-0"
     >
       <div className="flex items-center gap-2">
         <PersonAvatar personId={personId} size="sm" />
@@ -89,22 +84,15 @@ const ProvePanel = ({ citation, personId, onDone }: PanelProps) => {
         />
         <RemoveButton label={t("prove.close")} onClick={onDone} />
       </div>
-      <SegmentedControl
-        aria-label={t("prove.scopeLabel")}
-        onValueChange={(next: unknown) => {
-          if (isScope(next)) {
-            setScope(next);
-          }
-        }}
+      <ChoiceControl
+        label={t("prove.scopeLabel")}
+        onChange={setScope}
+        options={PROVE_SCOPES.map((option) => ({
+          label: t(`prove.scope.${option}`),
+          value: option,
+        }))}
         value={scope}
-      >
-        <SegmentedControlIndicator />
-        {PROVE_SCOPES.map((value) => (
-          <SegmentedControlItem key={value} value={value}>
-            {t(`prove.scope.${value}`)}
-          </SegmentedControlItem>
-        ))}
-      </SegmentedControl>
+      />
       <p className="text-muted-foreground m-0 text-sm">
         {[
           t("prove.persons", {
@@ -181,8 +169,8 @@ export const ProveFromPerson = ({ citation }: { citation: Citation }) => {
   const [picking, setPicking] = useState(false);
   const [personId, setPersonId] = useState<string | null>(null);
   return (
-    <div className="flex flex-col gap-2">
-      <div>
+    <div className={`${FACT_COLUMNS} gap-y-2`}>
+      <div className="col-start-2 @max-md:col-start-1">
         <Button
           aria-controls={id}
           aria-expanded={personId !== null}
@@ -196,7 +184,7 @@ export const ProveFromPerson = ({ citation }: { citation: Citation }) => {
           {t("prove.start")}
         </Button>
       </div>
-      <Collapsible open={personId !== null}>
+      <Collapsible className="col-span-full" open={personId !== null}>
         <CollapsiblePanel id={id}>
           {personId ? (
             <ProvePanel

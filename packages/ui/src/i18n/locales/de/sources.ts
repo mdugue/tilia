@@ -23,6 +23,7 @@ export default {
     noPage: "Ohne Seite und Nummer",
     title: "Fundstellen",
     unlinked: "Belegt noch nichts",
+    general: "allgemein",
     moreProves_one: "und {{count}} weitere",
     moreProves_other: "und {{count}} weitere",
   },

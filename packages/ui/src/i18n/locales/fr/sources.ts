@@ -23,6 +23,7 @@ export default {
     noPage: "Sans page ni acte",
     title: "Citations",
     unlinked: "N’atteste encore rien",
+    general: "en général",
     moreProves_one: "et {{count}} autre",
     moreProves_other: "et {{count}} autres",
   },

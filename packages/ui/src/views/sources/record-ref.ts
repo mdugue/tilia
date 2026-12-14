@@ -184,3 +184,87 @@ export const describeRecord = (
     route: resolved?.route ?? null,
   };
 };
+
+/** What one link says about the record it is grouped under. */
+export type ProvedClaim =
+  | { kind: "self" }
+  | { kind: "name"; primary: boolean; label: string }
+  | { kind: "parents" }
+  | { kind: "event"; event: LifeEvent };
+
+/** The links of a citation that concern one record, a person mostly. */
+export interface ProvedGroup<Link> {
+  head: RecordRef;
+  items: { link: Link; claim: ProvedClaim }[];
+}
+
+const headOf = (
+  snapshot: TreeSnapshot,
+  ref: RecordRef
+): { head: RecordRef; claim: ProvedClaim } => {
+  if (ref.kind === "name") {
+    const name = snapshot.names.get(ref.id);
+    if (name) {
+      const primary =
+        snapshot.namesByPerson.get(name.personId)?.[0]?.id === name.id;
+      return {
+        claim: { kind: "name", label: formatName(name), primary },
+        head: { id: name.personId, kind: "person" },
+      };
+    }
+  }
+  if (ref.kind === "family_child") {
+    const link = findFamilyChild(snapshot, ref.id);
+    if (link) {
+      return {
+        claim: { kind: "parents" },
+        head: { id: link.childId, kind: "person" },
+      };
+    }
+  }
+  if (ref.kind === "event") {
+    const event = snapshot.events.get(ref.id);
+    if (event) {
+      const [first] = eventPersonIds(snapshot, event);
+      if (event.familyId) {
+        return {
+          claim: { event, kind: "event" },
+          head: { id: event.familyId, kind: "family" },
+        };
+      }
+      if (first) {
+        return {
+          claim: { event, kind: "event" },
+          head: { id: first, kind: "person" },
+        };
+      }
+    }
+  }
+  return { claim: { kind: "self" }, head: ref };
+};
+
+/**
+ * The links of a citation by the record they speak of: a person with their
+ * name, parents and events, a union with its events. A chart proves
+ * hundreds of statements, and a list of them one by one would repeat each
+ * name as often as its person has statements.
+ */
+export const groupProved = <
+  Link extends { targetKind: TargetKind; targetId: string },
+>(
+  snapshot: TreeSnapshot,
+  links: readonly Link[]
+): ProvedGroup<Link>[] => {
+  const groups = new Map<string, ProvedGroup<Link>>();
+  for (const link of links) {
+    const { head, claim } = headOf(snapshot, {
+      id: link.targetId,
+      kind: link.targetKind,
+    });
+    const key = `${head.kind}:${head.id}`;
+    const group = groups.get(key) ?? { head, items: [] };
+    group.items.push({ claim, link });
+    groups.set(key, group);
+  }
+  return [...groups.values()];
+};
