@@ -76,4 +76,5 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   139: "Der Tab im Browser und der Verlauf nennen die Seite, auf der du bist: „Anna Lindner – Meine Familie – Urahn“ statt nur „Urahn“",
   140: "Gibst du Geschwistern nacheinander dieselben Eltern, stehen sie in einer Familie. Doppelt angelegte Familien findet die Prüfung und führt sie mit einem Klick zusammen",
   142: "Eine Quelle, etwa das Foto eines Stammbaums, belegt auf ihrer Seite in einem Schritt alle Angaben einer Person, ihrer Nachkommen oder ihrer Vorfahren, und beim Belegen einzelner Angaben bietet Urahn die zuletzt genutzte Fundstelle an",
+  147: "Die Web-App bleibt nach einem Update nicht mehr weiß stehen: Sie lädt die neue Version von selbst, und hängt der Start doch einmal, sagt sie es und hilft weiter",
 };

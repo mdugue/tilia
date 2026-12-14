@@ -121,6 +121,10 @@ export default {
       title: "Não foi possível abrir “{{name}}”",
     },
     reload: "Recarregar",
+    stalled: {
+      text: "Está demorando muito mais do que o normal. Recarregue o Urahn: suas árvores genealógicas continuam como estão.",
+      title: "O Urahn não está iniciando",
+    },
     start: {
       text: "Recarregue o Urahn. Se não adiantar, envie os detalhes para hello@urahn.app.",
       title: "O Urahn não conseguiu iniciar",

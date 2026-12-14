@@ -29,7 +29,7 @@ import {
   welcomePreference,
 } from "../state/settings";
 import { ConfirmDialog } from "./confirm-dialog";
-import { CrashBoundary, StartProblem } from "./problem-page";
+import { CrashBoundary, StartProblem, StartStalled } from "./problem-page";
 import { ProjectShell } from "./project-shell";
 
 interface AppProps {
@@ -44,10 +44,22 @@ const PREFERENCES = [
   errorReportsPreference,
 ];
 
+/**
+ * How long a start may take before the window says so. A large family on a
+ * slow phone opens in a few seconds; this is well past that.
+ */
+const START_STALLED_MS = 8000;
+
+/** A start that did not finish in time; reported by its name alone. */
+class StartStalledError extends Error {
+  override name = "StartStalledError";
+}
+
 /** The complete Urahn UI. Each shell mounts it with its own platform. */
 export const App = ({ platform }: AppProps) => {
   const [ready, setReady] = useState(false);
   const [failure, setFailure] = useState<{ error: unknown } | null>(null);
+  const [stalled, setStalled] = useState(false);
   const hasProject = useApp((state) => state.project !== null);
 
   useEffect(() => {
@@ -69,6 +81,25 @@ export const App = ({ platform }: AppProps) => {
       cancelled = true;
     };
   }, [platform]);
+
+  // A start that hangs would leave the window empty: say so instead.
+  const starting = !ready && !failure;
+  useEffect(() => {
+    const timer = starting
+      ? setTimeout(() => {
+          setStalled(true);
+          reportError(
+            new StartStalledError("The start did not finish."),
+            "start"
+          );
+        }, START_STALLED_MS)
+      : null;
+    return () => {
+      if (timer) {
+        clearTimeout(timer);
+      }
+    };
+  }, [starting]);
 
   // The project that was open last did not open this time: say so once.
   useEffect(() => {
@@ -126,7 +157,7 @@ export const App = ({ platform }: AppProps) => {
     return <StartProblem error={failure.error} onFolder={toFolder} />;
   }
   if (!ready) {
-    return null;
+    return stalled ? <StartStalled /> : null;
   }
   return (
     <CrashBoundary>
