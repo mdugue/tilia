@@ -1347,11 +1347,11 @@ export const de: SiteText = {
   },
   hero: {
     browser: "Oder probier es gleich im Browser aus.",
-    lead: "Urahn ist ein Programm für deinen Stammbaum: Personen, Familien, Quellen und Bilder an einem Ort. Alles liegt auf deinem Gerät, ohne Konto und ohne Cloud.",
+    lead: "Mit Urahn hältst du fest, was du über deine Familie weißt. Du legst einfach los, ein Handbuch brauchst du nicht. Und dein Stammbaum bleibt bei dir: kein Konto, keine Cloud.",
     note: "Urahn ist in der Beta und läuft auf macOS und Windows.",
     shotAlt:
       "Urahn mit dem Stammbaum der Beispielfamilie: vier Generationen als Baum, daneben die ausgewählte Person mit Eltern und Bildern.",
-    title: "Familienforschung, die bei dir bleibt.",
+    title: "Ahnenforschung, die sich von selbst erklärt.",
   },
   imprint: {
     description: "Impressum von Urahn: Anbieter, Anschrift und Kontakt.",
@@ -1377,7 +1377,7 @@ export const de: SiteText = {
   },
   meta: {
     description:
-      "Urahn ist ein Stammbaum-Programm für macOS, Windows und den Browser. Personen, Quellen und Bilder liegen auf deinem Gerät, ohne Konto und ohne Cloud. Liest GEDCOM aus Ancestry, MyHeritage und anderen Programmen.",
+      "Urahn ist ein Stammbaum-Programm für macOS, Windows und den Browser, mit dem du einfach loslegst. Dein Stammbaum bleibt bei dir: kein Konto, keine Cloud. Liest GEDCOM aus Ancestry, MyHeritage und anderen Programmen.",
     imageAlt: "Urahn mit dem Stammbaum einer Familie über vier Generationen.",
     locale: "de_DE",
     title: "Stammbaum und Ahnenforschung ohne Cloud",
@@ -1481,7 +1481,7 @@ export const de: SiteText = {
         title: "Kein Konto",
       },
       {
-        text: "Ein Projekt ist ein Ordner auf deiner Festplatte: eine SQLite-Datenbank und deine Bilder im Original. Du kannst ihn sichern, kopieren und weitergeben wie jede andere Datei.",
+        text: "Deinen Stammbaum sicherst du als Datei und gibst ihn weiter, an wen du willst: als Projektdatei (.urahn) mit allen Bildern oder als GEDCOM.",
         title: "Dateien, die dir gehören",
       },
       {
@@ -1493,8 +1493,8 @@ export const de: SiteText = {
         title: "Keine KI, keine Auswertung",
       },
     ],
-    lead: "Ein Stammbaum enthält die Daten deiner Familie, auch die der Lebenden. Deshalb bleibt er auf deinem Gerät.",
-    title: "Deine Daten bleiben bei dir",
+    lead: "Ein Stammbaum enthält die Daten deiner Familie, auch die der Lebenden. Deshalb bleibt er bei dir: kein Konto, keine Cloud.",
+    title: "Dein Stammbaum bleibt bei dir",
   },
   press: {
     contact: {

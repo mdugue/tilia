@@ -1352,11 +1352,11 @@ export const es: SiteText = {
   },
   hero: {
     browser: "O pruébalo ahora mismo en el navegador.",
-    lead: "Urahn es una aplicación para tu árbol genealógico: personas, familias, fuentes e imágenes en un solo sitio. Todo se guarda en tu propio dispositivo, sin cuenta y sin nube.",
+    lead: "En Urahn guardas lo que sabes de tu familia. Empiezas sin más, no hace falta manual. Y tu árbol se queda contigo: sin cuenta, sin nube.",
     note: "Urahn está en beta y funciona en macOS y Windows.",
     shotAlt:
       "Urahn mostrando el árbol de la familia de ejemplo: cuatro generaciones en forma de árbol y, al lado, la persona seleccionada con sus padres y sus imágenes.",
-    title: "Una genealogía que se queda contigo.",
+    title: "Genealogía que se explica sola.",
   },
   imprint: {
     description: "Aviso legal de Urahn: responsable, dirección y contacto.",
@@ -1385,7 +1385,7 @@ export const es: SiteText = {
   },
   meta: {
     description:
-      "Urahn es un programa de árbol genealógico para macOS, Windows y el navegador. Personas, fuentes e imágenes se quedan en tu dispositivo, sin cuenta y sin nube. Lee GEDCOM de Ancestry, MyHeritage y otros programas.",
+      "Urahn es un programa de árbol genealógico para macOS, Windows y el navegador con el que empiezas sin más. Tu árbol se queda contigo: sin cuenta, sin nube. Lee GEDCOM de Ancestry, MyHeritage y otros programas.",
     imageAlt:
       "Urahn mostrando el árbol genealógico de una familia a lo largo de cuatro generaciones.",
     locale: "es_ES",
@@ -1490,7 +1490,7 @@ export const es: SiteText = {
         title: "Sin cuenta",
       },
       {
-        text: "Un proyecto es una carpeta en tu disco, con una base de datos SQLite y tus imágenes tal como son. Puedes respaldarla, copiarla y pasarla a otra persona como cualquier otro archivo.",
+        text: "Guardas tu árbol como archivo y lo compartes con quien quieras: como archivo de proyecto (.urahn) con todas sus imágenes o como GEDCOM.",
         title: "Archivos que te pertenecen",
       },
       {
@@ -1502,8 +1502,8 @@ export const es: SiteText = {
         title: "Sin IA, sin perfiles",
       },
     ],
-    lead: "Un árbol genealógico contiene los datos de tu familia, también los de personas vivas. Por eso se queda en tu dispositivo.",
-    title: "Tus datos se quedan contigo",
+    lead: "Un árbol genealógico contiene los datos de tu familia, también los de personas vivas. Por eso se queda contigo: sin cuenta, sin nube.",
+    title: "Tu árbol se queda contigo",
   },
   press: {
     contact: {

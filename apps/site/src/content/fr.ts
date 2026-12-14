@@ -1371,11 +1371,11 @@ export const fr: SiteText = {
   },
   hero: {
     browser: "Ou essayez-le tout de suite dans le navigateur.",
-    lead: "Urahn est une app pour votre arbre généalogique : personnes, familles, sources et images au même endroit. Tout est enregistré sur votre propre appareil, sans compte et sans cloud.",
+    lead: "Dans Urahn, vous gardez ce que vous savez de votre famille. Vous commencez tout simplement, sans mode d’emploi. Et votre arbre reste chez vous : sans compte, sans cloud.",
     note: "Urahn est en bêta et fonctionne sous macOS et Windows.",
     shotAlt:
       "Urahn montre l’arbre de la famille d’exemple : quatre générations en arbre, et à côté la personne sélectionnée avec ses parents et ses images.",
-    title: "Une généalogie qui reste chez vous.",
+    title: "La généalogie qui s’explique toute seule.",
   },
   imprint: {
     description: "Mentions légales d’Urahn : éditeur, adresse et contact.",
@@ -1404,7 +1404,7 @@ export const fr: SiteText = {
   },
   meta: {
     description:
-      "Urahn est un logiciel de généalogie pour macOS, Windows et le navigateur. Personnes, sources et images restent sur votre appareil, sans compte et sans cloud. Lit le GEDCOM d’Ancestry, de MyHeritage et d’autres logiciels.",
+      "Urahn est un logiciel de généalogie pour macOS, Windows et le navigateur, avec lequel vous commencez tout simplement. Votre arbre reste chez vous : sans compte, sans cloud. Lit le GEDCOM d’Ancestry, de MyHeritage et d’autres logiciels.",
     imageAlt:
       "Urahn montre l’arbre généalogique d’une famille sur quatre générations.",
     locale: "fr_FR",
@@ -1509,7 +1509,7 @@ export const fr: SiteText = {
         title: "Pas de compte",
       },
       {
-        text: "Un projet est un dossier sur votre disque : une base de données SQLite et vos images telles qu’elles sont. Vous pouvez le sauvegarder, le copier et le transmettre comme n’importe quel autre fichier.",
+        text: "Vous sauvegardez votre arbre comme un fichier et vous le transmettez à qui vous voulez : en fichier de projet (.urahn) avec toutes ses images, ou en GEDCOM.",
         title: "Des fichiers qui vous appartiennent",
       },
       {
@@ -1521,8 +1521,8 @@ export const fr: SiteText = {
         title: "Pas d’IA, pas de profilage",
       },
     ],
-    lead: "Un arbre généalogique contient les données de votre famille, y compris celles des vivants. Il reste donc sur votre appareil.",
-    title: "Vos données restent chez vous",
+    lead: "Un arbre généalogique contient les données de votre famille, y compris celles des vivants. Il reste donc chez vous : sans compte, sans cloud.",
+    title: "Votre arbre reste chez vous",
   },
   press: {
     contact: {

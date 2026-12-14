@@ -1823,7 +1823,6 @@ export const createDemoTree = async (
   return {
     homePersonId,
     mediaCount: builder.media.length,
-    personCount:
-      PERSONS.length + LATER_PERSONS.length + UMFELD_PERSONS.length,
+    personCount: PERSONS.length + LATER_PERSONS.length + UMFELD_PERSONS.length,
   };
 };

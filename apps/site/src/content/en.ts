@@ -1351,11 +1351,11 @@ export const en: SiteText = {
   },
   hero: {
     browser: "Or try it in the browser right away.",
-    lead: "Urahn is an app for your family tree: people, families, sources and pictures in one place. Everything is stored on your own device, with no account and no cloud.",
+    lead: "Urahn is where you keep what you know about your family. You simply start; you won’t need a manual. And your tree stays with you: no account, no cloud.",
     note: "Urahn is in beta and runs on macOS and Windows.",
     shotAlt:
       "Urahn showing the family tree of the sample family: four generations as a tree, next to it the selected person with parents and pictures.",
-    title: "Family history that stays with you.",
+    title: "Family history that explains itself.",
   },
   imprint: {
     description: "Legal notice for Urahn: provider, address and contact.",
@@ -1383,7 +1383,7 @@ export const en: SiteText = {
   },
   meta: {
     description:
-      "Urahn is family tree software for macOS, Windows and the browser. People, sources and pictures stay on your device, with no account and no cloud. Reads GEDCOM from Ancestry, MyHeritage and other programs.",
+      "Urahn is family tree software for macOS, Windows and the browser that you can simply start with. Your tree stays with you: no account, no cloud. Reads GEDCOM from Ancestry, MyHeritage and other programs.",
     imageAlt:
       "Urahn showing the family tree of a family across four generations.",
     locale: "en_GB",
@@ -1488,7 +1488,7 @@ export const en: SiteText = {
         title: "No account",
       },
       {
-        text: "A project is a folder on your disk: a SQLite database and your pictures as they are. You can back it up, copy it and pass it on like any other file.",
+        text: "You back up your tree as a file and pass it on to whoever you like: as a project file (.urahn) with all its pictures, or as GEDCOM.",
         title: "Files that belong to you",
       },
       {
@@ -1500,8 +1500,8 @@ export const en: SiteText = {
         title: "No AI, no profiling",
       },
     ],
-    lead: "A family tree holds your family’s data, including that of the living. So it stays on your device.",
-    title: "Your data stays with you",
+    lead: "A family tree holds your family’s data, including that of the living. So it stays with you: no account, no cloud.",
+    title: "Your tree stays with you",
   },
   press: {
     contact: {
