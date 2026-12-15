@@ -235,15 +235,46 @@ e2e(
     await byRole(steps, "radio", t("poster:step.print")).click();
     await expect(pageTitle(page, t("poster:title"))).toBeVisible();
     await expect(page.getByText(t("poster:card.fold.paper"))).toBeVisible();
-    const pdf = await readFile(
-      await saveFile(byRoleStarting(page, "button", t("poster:card.files.pdf")))
-    );
+    // The print step shows the front as it was designed, not the sheet.
+    await expect(
+      front.getByText("Grüße aus Leipzig", { exact: true })
+    ).toBeVisible();
+    const savePdf = button(page, t("poster:savePdf"));
+    const pdf = await readFile(await saveFile(savePdf));
     expect(pdf.subarray(0, 4).toString()).toBe("%PDF");
+    // Not folded, the PDF is the front alone, in A5 (420 × 595 points).
+    const folded = byRole(page, "switch", t("poster:card.fold.title"));
+    await expect(folded).toBeChecked();
+    await folded.click();
+    await expect(page.getByText(t("poster:card.fold.single"))).toBeVisible();
+    const single = await readFile(await saveFile(savePdf));
+    expect(single.toString("latin1")).toContain(
+      "/MediaBox [0 0 420.945 595.276]"
+    );
     const png = await readFile(
       await saveFile(
         byRoleStarting(page, "button", t("poster:card.files.picture"))
       )
     );
     expect(png.subarray(1, 4).toString()).toBe("PNG");
+  }
+);
+
+// Short names make the names larger: the name a person went by and the
+// surname, in place of every given name.
+e2e(
+  "a poster shows short names when asked to",
+  { fixture: "lindner-media" },
+  async (app) => {
+    const page = await openGestalten(app, "/poster?kind=tree&part=ancestors");
+    await byRole(page, "tab", t("poster:sections.look")).click();
+    const title = t("poster:defaultTitle.ancestors", { name: "Sabine Wolf" });
+    const poster = page.getByRole("img", {
+      name: t("poster:previewLabel", { title }),
+    });
+    const short = poster.getByText("Hans Brandt", { exact: true });
+    await expect(short).toHaveCount(0);
+    await byRole(page, "switch", t("poster:shortNames.label")).click();
+    await expect(short).toBeVisible();
   }
 );

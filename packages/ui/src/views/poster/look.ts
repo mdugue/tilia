@@ -43,6 +43,12 @@ export interface PosterLook {
   families: boolean;
   /** A card's greeting; empty for the one of the season. */
   greeting: string;
+  /** A card folded from an A4 sheet; otherwise the front alone, in A5. */
+  folded: boolean;
+  /** Short marks at the ends of a folded card's fold. */
+  foldMarks: boolean;
+  /** Names in full, or the name a person went by with the surname. */
+  shortNames: boolean;
   /** Colours chosen for groups, by the group's name in the legend. */
   own: Readonly<Record<string, string>>;
   /** The one colour of the palette "mono", in shades. */
@@ -56,6 +62,8 @@ const DEFAULT_LOOK: PosterLook = {
   credit: true,
   descent: "father",
   families: false,
+  folded: true,
+  foldMarks: true,
   font: "classic",
   generations: 4,
   greeting: "",
@@ -64,6 +72,7 @@ const DEFAULT_LOOK: PosterLook = {
   own: {},
   palette: "earth",
   period: "auto",
+  shortNames: false,
   theme: "parchment",
   tone: DEFAULT_TONE,
 };
@@ -122,6 +131,8 @@ const read = (): PosterLook => {
       credit: field("credit") !== false,
       period: oneOf(field("period"), POSTER_PERIODS, DEFAULT_LOOK.period),
       families: field("families") === true,
+      folded: field("folded") !== false,
+      foldMarks: field("foldMarks") !== false,
       legend: field("legend") !== false,
       descent: oneOf(field("descent"), DESCENTS, DEFAULT_LOOK.descent),
       font: oneOf(field("font"), FONT_NAMES, DEFAULT_LOOK.font),
@@ -134,6 +145,7 @@ const read = (): PosterLook => {
       grid: field("grid") === true,
       own: ownHues(field("own")),
       palette: oneOf(field("palette"), POSTER_PALETTES, DEFAULT_LOOK.palette),
+      shortNames: field("shortNames") === true,
       theme: oneOf(field("theme"), THEME_NAMES, DEFAULT_LOOK.theme),
       tone: colourOf(field("tone")) ?? DEFAULT_LOOK.tone,
     };

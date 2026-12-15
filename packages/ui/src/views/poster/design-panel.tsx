@@ -389,6 +389,19 @@ const LookPanel = ({
           value={String(look.generations)}
         />
       ) : null}
+      <div className="flex flex-col gap-1">
+        <SwitchRow
+          checked={look.shortNames}
+          onChange={(next) => {
+            onChange({ shortNames: next });
+          }}
+        >
+          {t("shortNames.label")}
+        </SwitchRow>
+        <p className="text-muted-foreground m-0 text-xs">
+          {t("shortNames.hint")}
+        </p>
+      </div>
       <SwitchRow
         checked={look.legend}
         onChange={(next) => {

@@ -3,7 +3,12 @@ export default {
   empty: "No one in the tree yet",
   emptyHint:
     "Once there are people in the tree, you can design posters and cards here.",
-  print: "Print or save as PDF",
+  print: "Print",
+  savePdf: "Save as PDF",
+  shortNames: {
+    label: "Only call name and surname",
+    hint: "“Gottlieb Lindner” instead of “Johann Gottlieb Lindner”, so the names get larger. Without a call name, the first given name counts.",
+  },
   aroundWhom: "Around",
   previewLabel: "Preview of the poster “{{title}}”",
   sections: {
@@ -71,6 +76,8 @@ export default {
     "{{count}} sheets of {{paper}} ({{columns}} × {{rows}}), with crop marks and a 1 cm strip for glueing. A first page shows where each sheet goes.",
   printHint:
     "In the print dialog choose “Actual size” or 100 %, or the measurements will be off.",
+  printHintTiles:
+    "The PDF shows the whole poster on one sheet, the way a print shop needs it. The single sheets with crop marks come from “Print”; choose “Actual size” or 100 % there.",
   laying: "One moment, laying out the poster.",
   layingHint: "For a large family this takes a second or two.",
   previewHint:
@@ -190,13 +197,10 @@ export default {
     wall: "Berlin Wall",
   },
   export: {
-    label: "Export",
-    pdf: "PDF",
+    label: "More formats",
     svg: "SVG",
     png: "PNG",
     jpg: "JPEG",
-    pdfHint:
-      "Full size, as a picture at {{dpi}} dpi. For crisp type, use “Print” and save as PDF.",
     svgHint:
       "Vector graphic to edit further, in Illustrator, Inkscape or Affinity",
     pictureHint: "Full-size picture at {{dpi}} dpi",
@@ -258,7 +262,13 @@ export default {
     lineField: "Line below",
     credit: "“urahn.app” small on the back",
     fold: {
-      title: "Folded card",
+      section: "Card",
+      title: "Print as a folded card",
+      front: "Front",
+      back: "Back",
+      marks: "Fold marks at the edge",
+      single:
+        "Only the front is printed, on an A5 sheet, for example on card stock.",
       across:
         "This prints one A4 sheet in portrait. Folded once in the middle, it makes an A5 card with the fold at the top. The inside stays blank for your own words.",
       upright:
@@ -275,9 +285,6 @@ export default {
         "Only {{percent}}% of the names can be read. Fewer generations or another kind make the card clearer.",
     },
     files: {
-      pdf: "Card as PDF",
-      pdfHint:
-        "The A4 sheet with front and back, to print at home or at a copy shop.",
       picture: "Front as a picture",
       pictureHint: "As a PNG, to send in a message or by email.",
     },
