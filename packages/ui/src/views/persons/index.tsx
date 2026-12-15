@@ -95,10 +95,11 @@ export const PersonsView = () => {
     searched
   );
   const columns = useMemo(() => personColumns(t, labels), [t, labels]);
-  const countLabel = t("persons.count", {
-    shown: visible.length,
-    total: rows.length,
-  });
+  // The number stands once, in the header: "412 von 2.963" only when narrowed.
+  const countLabel =
+    visible.length === rows.length
+      ? t("common:count.persons", { count: rows.length })
+      : t("persons.count", { shown: visible.length, total: rows.length });
 
   const newPerson = (
     <CommandButton
@@ -170,7 +171,6 @@ export const PersonsView = () => {
             glideKey={glideKey}
             columns={columns}
             findText={personName}
-            countLabel={countLabel}
             defaultSort={{ columnId: "name", direction: "asc" }}
             empty={empty}
             label={t("persons.title")}

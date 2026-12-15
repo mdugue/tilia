@@ -5,6 +5,7 @@ import { e2e, expect } from "./harness/e2e";
 import {
   button,
   byRole,
+  byRoleStarting,
   combobox,
   dialog,
   pageTitle,
@@ -244,6 +245,20 @@ e2e("the place register says which older name it found", async (app) => {
     page.getByText(t("places:matches", { count: 1 }), { exact: true })
   ).toBeVisible();
 });
+
+e2e(
+  "the place register opens every branch, down to the churches",
+  async (app) => {
+    const page = await openRoute(app, "/places", t("places:title"));
+    const tree = byRole(page, "tree", t("places:tree.label"));
+    // Four levels down, without a click: country, state, village, church.
+    const church = byRoleStarting(tree, "treeitem", "Kirche St. Nikolai");
+    await expect(church).toBeVisible();
+
+    await church.getByText("Kirche St. Nikolai", { exact: true }).click();
+    await expect(pageTitle(page, "Kirche St. Nikolai")).toBeVisible();
+  }
+);
 
 e2e(
   "the place register shows a flat list from its options and keeps it",

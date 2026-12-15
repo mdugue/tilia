@@ -16,6 +16,7 @@ import { useLocale, useTranslation } from "../i18n";
 import type { Locale } from "../i18n";
 import { useSnapshot } from "../state/app";
 import { lifespanOf } from "./event-year";
+import { shortPlaceLabel } from "./place-path";
 
 export const formatDateValue = (
   value: string | null | undefined,
@@ -106,6 +107,8 @@ export const useLabels = () => {
         t("unnamedPerson"),
       place: (placeId: string | null | undefined, maxLevels?: number) =>
         placeLabel(snapshot, placeId, maxLevels),
+      shortPlace: (placeId: string | null | undefined) =>
+        shortPlaceLabel(snapshot, placeId),
     }),
     [snapshot, locale, t]
   );

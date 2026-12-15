@@ -363,7 +363,7 @@ e2e("a new person is added as a child by typing a name", async (app) => {
   await expect(linkStarting(children(page), "Ernst Lindner")).toBeVisible();
   await openRoute(app, "/persons", t("registers:persons.title"));
   await expect(
-    status(page, t("registers:persons.count", { shown: 54, total: 54 }))
+    status(page, t("common:count.persons", { count: 54 }))
   ).toBeVisible();
 });
 
@@ -495,7 +495,7 @@ e2e(
     await expect(pageTitle(page, "Sabine Wolf ∞ Michael Sommer")).toBeVisible();
     await app.goto("/families");
     await expect(
-      status(page, t("registers:table.count", { count: 21 }))
+      status(page, t("common:count.families", { count: 21 }))
     ).toBeVisible();
   }
 );

@@ -24,3 +24,27 @@ export const placePathsOf = (
     return path;
   };
 };
+
+/** Places that lie inside a village or town and are known by it. */
+const INSIDE_SETTLEMENT = new Set(["building", "district"]);
+
+/**
+ * A place as a column names it: the village or town first, so a church reads
+ * "Hirschbronn, Pfarrkirche St. Georg" and a cut-off end still says where.
+ * Anything else is its own name; the full chain belongs in a title.
+ */
+export const shortPlaceLabel = (
+  snapshot: TreeSnapshot,
+  placeId: string | null | undefined
+): string => {
+  const place = placeId ? snapshot.places.get(placeId) : undefined;
+  if (!place) {
+    return "";
+  }
+  const parent = place.parentId
+    ? snapshot.places.get(place.parentId)
+    : undefined;
+  return parent && INSIDE_SETTLEMENT.has(place.type)
+    ? `${parent.name}, ${place.name}`
+    : place.name;
+};

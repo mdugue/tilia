@@ -76,6 +76,9 @@ export default {
     type: "Tipo",
   },
   list: {
+    citations: "Citas",
+    count_one: "{{count, number}} fuente",
+    count_other: "{{count, number}} fuentes",
     all: "Todas",
     cited: "Con citas",
     search: "Buscar fuentes",
@@ -116,6 +119,6 @@ export default {
     facts: "Datos",
     details: "Datos de la fuente",
   },
-  subtitle: "{{sources}} fuentes · {{citations}} citas",
+  subtitle: "{{sources, number}} fuentes · {{citations, number}} citas",
   title: "Fuentes",
 } as const;

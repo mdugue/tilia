@@ -1,4 +1,5 @@
 import { Field, FieldLabel } from "@ui-sdk/react/field";
+import { usePreference } from "@ui-sdk/react/preferences";
 import {
   SegmentedControl,
   SegmentedControlIndicator,
@@ -39,11 +40,15 @@ import { RegisterOptions } from "../../components/register-options";
 import { useLocale, useTranslation } from "../../i18n";
 import { foundRows } from "../../lib/search";
 import type { SearchResult } from "../../lib/search";
-import { useIsMobile } from "../../lib/use-media-query";
+import { useMediaQuery } from "../../lib/use-media-query";
 import { useRegisterSearch } from "../../lib/use-register-search";
 import { useSnapshot } from "../../state/app";
 import { createListState, rememberOrder } from "../../state/lists";
 import { navigate } from "../../state/router";
+import { mapsPreference } from "../../state/settings";
+import { BandTicks, bandAxis, YearBand } from "./place-band";
+import type { BandAxis } from "./place-band";
+import { RegisterMap } from "./register-map";
 import { buildPlaceSearchIndex } from "./search";
 import { buildPlaceTree, placeOrder, searchPlaceTree } from "./tree";
 import type { PlaceNode } from "./tree";
@@ -90,47 +95,166 @@ const selectPlace = (id: string): void => {
   navigate({ id, view: "places" });
 };
 
-const PlaceItems = ({ nodes }: { nodes: readonly PlaceNode[] }) => {
+/** Wide enough for the map beside the list. */
+const WIDE_QUERY = "(min-width: 80rem)";
+
+/** The ids of every place that has places below it. */
+const branchIds = (nodes: readonly PlaceNode[], out: string[] = []) => {
+  for (const node of nodes) {
+    if (node.children.length > 0) {
+      out.push(node.id);
+      branchIds(node.children, out);
+    }
+  }
+  return out;
+};
+
+const countBelow = (node: PlaceNode): number =>
+  node.children.reduce((sum, child) => sum + 1 + countBelow(child), 0);
+
+interface PlaceItemsProps {
+  nodes: readonly PlaceNode[];
+  /** 0 for the places at the top. */
+  depth: number;
+  axis: BandAxis | null;
+  onHighlight: (id: string | null) => void;
+}
+
+/** A country leads its places like a heading: how many, and who was there. */
+const TopLabel = ({ node }: { node: PlaceNode }) => {
   const { t } = useTranslation("places");
-  return nodes.map((node) => {
+  return (
+    <>
+      <Morph at={registerMorph("places", node.id)} part="title">
+        <span className="truncate font-semibold">
+          <Highlight text={node.name} />
+        </span>
+      </Morph>
+      <span className="text-muted-foreground shrink-0 text-xs">
+        {[
+          t("count", { count: countBelow(node) }),
+          node.persons > 0
+            ? t("common:count.persons", { count: node.persons })
+            : "",
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      </span>
+      <span className="min-w-0 flex-1">
+        <FoundText id={node.id} />
+      </span>
+    </>
+  );
+};
+
+const PlaceLabel = ({
+  node,
+  axis,
+}: {
+  node: PlaceNode;
+  axis: BandAxis | null;
+}) => {
+  const { t } = useTranslation("places");
+  const locale = useLocale();
+  // A place that only holds others is quiet; where things happened is not.
+  const holdsOnly = node.ownEvents === 0;
+  return (
+    <>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="flex min-w-0 items-baseline gap-2">
+          <Morph at={registerMorph("places", node.id)} part="title">
+            <span
+              className={`truncate ${holdsOnly ? "text-muted-foreground" : ""}`}
+            >
+              <Highlight text={node.name} />
+            </span>
+          </Morph>
+          <span className="text-muted-foreground hidden shrink-0 text-xs sm:inline">
+            {t(`domain:placeType.${node.type}`)}
+          </span>
+        </span>
+        <FoundText id={node.id} />
+      </span>
+      {axis ? (
+        <span className="urahn-place-band max-sm:hidden">
+          <YearBand axis={axis} quiet={holdsOnly} years={node.years} />
+        </span>
+      ) : null}
+      <span
+        className={`w-20 shrink-0 text-end text-sm tabular-nums ${holdsOnly ? "text-muted-foreground" : ""}`}
+      >
+        {node.persons > 0 ? (
+          <>
+            <span aria-hidden="true">
+              {node.persons.toLocaleString(locale)}
+            </span>
+            <span className="sr-only">
+              {t("common:count.persons", { count: node.persons })}
+            </span>
+          </>
+        ) : null}
+      </span>
+    </>
+  );
+};
+
+const PlaceItems = ({ nodes, depth, axis, onHighlight }: PlaceItemsProps) =>
+  nodes.map((node) => {
     const isBranch = node.children.length > 0;
     return (
       <TreeItem key={node.id} label={node.name} value={node.id}>
         <Morph at={registerMorph("places", node.id)} part="surface">
           <TreeItemLabel
-            className="h-11 rounded-xl md:h-10"
+            data-top={depth === 0 && isBranch ? "" : undefined}
             onContextMenu={(event) => {
               openContextMenu(recordMenuActions("place", node.id), event);
             }}
+            onPointerEnter={() => {
+              onHighlight(node.id);
+            }}
+            onPointerLeave={() => {
+              onHighlight(null);
+            }}
           >
             {isBranch ? <TreeItemIndicator /> : null}
-            <span className="flex min-w-0 flex-1 flex-col">
-              <Morph at={registerMorph("places", node.id)} part="title">
-                <span className="truncate">
-                  <Highlight text={node.name} />
-                </span>
-              </Morph>
-              <FoundText id={node.id} />
-            </span>
-            <span className="text-muted-foreground hidden w-40 shrink-0 truncate text-sm sm:inline">
-              {t(`domain:placeType.${node.type}`)}
-            </span>
-            <span
-              className="text-muted-foreground w-14 shrink-0 text-end text-sm tabular-nums"
-              title={t("tree.eventCount", { count: node.totalEvents })}
-            >
-              {node.totalEvents > 0 ? node.totalEvents : ""}
-            </span>
+            {depth === 0 && isBranch ? (
+              <TopLabel node={node} />
+            ) : (
+              <PlaceLabel axis={axis} node={node} />
+            )}
           </TreeItemLabel>
         </Morph>
         {isBranch ? (
           <TreeGroup>
-            <PlaceItems nodes={node.children} />
+            <PlaceItems
+              axis={axis}
+              depth={depth + 1}
+              nodes={node.children}
+              onHighlight={onHighlight}
+            />
           </TreeGroup>
         ) : null}
       </TreeItem>
     );
   });
+
+/** What the columns of the tree hold, over the tree. */
+const PlaceHeader = ({ axis }: { axis: BandAxis | null }) => {
+  const { t } = useTranslation("places");
+  return (
+    <div
+      aria-hidden="true"
+      className="border-border bg-background text-muted-foreground sticky top-0 z-10 flex h-8 items-center gap-2 border-b px-4 text-xs md:px-5"
+    >
+      <span className="min-w-0 flex-1">{t("fields.place")}</span>
+      {axis ? (
+        <span className="urahn-place-band max-sm:hidden">
+          <BandTicks axis={axis} />
+        </span>
+      ) : null}
+      <span className="w-20 shrink-0 text-end">{t("fields.persons")}</span>
+    </div>
+  );
 };
 
 interface PlaceTreeProps {
@@ -139,9 +263,17 @@ interface PlaceTreeProps {
   expanded: readonly string[];
   /** A search opens the branches of its hits and leaves the user's alone. */
   searching: boolean;
+  axis: BandAxis | null;
+  onHighlight: (id: string | null) => void;
 }
 
-const PlaceTree = ({ nodes, expanded, searching }: PlaceTreeProps) => {
+const PlaceTree = ({
+  nodes,
+  expanded,
+  searching,
+  axis,
+  onHighlight,
+}: PlaceTreeProps) => {
   const { t } = useTranslation("places");
   const [open, setOpen] = useState(() => [
     // Without a search, the branches are as the user last left them.
@@ -151,7 +283,8 @@ const PlaceTree = ({ nodes, expanded, searching }: PlaceTreeProps) => {
   return (
     <Tree
       aria-label={t("tree.label")}
-      className="w-full max-w-none px-2 py-2 md:px-3"
+      className="w-full max-w-none px-2 pb-4 md:px-3"
+      data-variant="register"
       expandOnPress={false}
       expanded={open}
       items={items}
@@ -168,7 +301,12 @@ const PlaceTree = ({ nodes, expanded, searching }: PlaceTreeProps) => {
       }}
       value={null}
     >
-      <PlaceItems nodes={nodes} />
+      <PlaceItems
+        axis={axis}
+        depth={0}
+        nodes={nodes}
+        onHighlight={onHighlight}
+      />
     </Tree>
   );
 };
@@ -176,7 +314,18 @@ const PlaceTree = ({ nodes, expanded, searching }: PlaceTreeProps) => {
 const rowId = (node: PlaceNode): string => node.id;
 const placeName = (node: PlaceNode): string => node.name;
 
-const placeColumns = (t: TFunction<"places">): DataTableColumn<PlaceNode>[] => [
+const yearsText = (node: PlaceNode): string => {
+  if (!node.years) {
+    return "";
+  }
+  const { from, to } = node.years;
+  return from === to ? String(from) : `${from}–${to}`;
+};
+
+const placeColumns = (
+  t: TFunction<"places">,
+  locale: string
+): DataTableColumn<PlaceNode>[] => [
   {
     cell: (node) => (
       <span className="flex min-w-0 flex-col">
@@ -197,19 +346,27 @@ const placeColumns = (t: TFunction<"places">): DataTableColumn<PlaceNode>[] => [
     header: t("fields.type"),
     id: "type",
     sortValue: (node) => t(`domain:placeType.${node.type}`),
-    width: "32%",
+    width: "12rem",
+  },
+  {
+    cell: (node) => <span className="tabular-nums">{yearsText(node)}</span>,
+    header: t("fields.years"),
+    hideOnMobile: true,
+    id: "years",
+    sortValue: (node) => node.years?.from ?? null,
+    width: "9rem",
   },
   {
     align: "end",
     cell: (node) => (
       <span className="tabular-nums">
-        {node.totalEvents > 0 ? node.totalEvents : ""}
+        {node.persons > 0 ? node.persons.toLocaleString(locale) : ""}
       </span>
     ),
-    header: t("fields.events"),
-    id: "events",
-    sortValue: (node) => node.totalEvents,
-    width: "5.5rem",
+    header: t("fields.persons"),
+    id: "persons",
+    sortValue: (node) => node.persons,
+    width: "6.5rem",
   },
 ];
 
@@ -226,11 +383,11 @@ const PlaceTable = ({ nodes, search }: PlaceTableProps) => {
     () => foundRows(flatten(nodes), search),
     [nodes, search]
   );
-  const columns = useMemo(() => placeColumns(t), [t]);
+  const locale = useLocale();
+  const columns = useMemo(() => placeColumns(t, locale), [t, locale]);
   return (
     <DataTable
       columns={columns}
-      countLabel={t("count", { count: rows.length })}
       findText={placeName}
       defaultSort={{ columnId: "name", direction: "asc" }}
       label={t("tree.label")}
@@ -326,13 +483,15 @@ export const PlaceList = () => {
     [tree, search]
   );
   const searching = search !== null;
-  const isMobile = useIsMobile();
-  const expanded = useMemo(() => {
-    if (searching) {
-      return result.expanded;
-    }
-    return tree.roots.map((root) => root.id);
-  }, [searching, result, tree]);
+  const axis = useMemo(() => bandAxis(tree.roots), [tree]);
+  const [highlighted, setHighlighted] = useState<string | null>(null);
+  const { value: maps } = usePreference(mapsPreference);
+  const wide = useMediaQuery(WIDE_QUERY);
+  const withMap = wide && maps === "on" && result.roots.length > 0;
+  const expanded = useMemo(
+    () => (searching ? result.expanded : branchIds(tree.roots)),
+    [searching, result, tree]
+  );
   useEffect(() => {
     if (mode === "tree") {
       rememberOrder("places", placeOrder(result.roots));
@@ -356,11 +515,14 @@ export const PlaceList = () => {
   );
   if (result.roots.length > 0 && mode === "tree") {
     body = (
-      <div className="urahn-scroll h-full">
+      <div className="urahn-scroll h-full" data-ring="inset">
+        <PlaceHeader axis={axis} />
         <PlaceTree
+          axis={axis}
           expanded={expanded}
           nodes={result.roots}
           key={deferredQuery.trim()}
+          onHighlight={setHighlighted}
           searching={searching}
         />
       </div>
@@ -370,16 +532,28 @@ export const PlaceList = () => {
   }
 
   return (
-    <>
-      <div className="min-h-0 flex-1">
-        <SearchHighlight search={search}>{body}</SearchHighlight>
+    <div className="flex min-h-0 flex-1">
+      <div
+        className={`flex min-h-0 flex-col ${withMap ? "border-border w-[36rem] shrink-0 border-e" : "flex-1"}`}
+      >
+        <div className="min-h-0 flex-1">
+          <SearchHighlight search={search}>{body}</SearchHighlight>
+        </div>
+        {searching ? (
+          <output className="border-border text-muted-foreground block shrink-0 border-t px-4 py-1.5 text-xs">
+            {t("matches", { count: result.matchCount })}
+          </output>
+        ) : null}
       </div>
-      {/* A phone shows no count under the list, so the hits are said here. */}
-      {searching && (mode === "tree" || isMobile) ? (
-        <output className="border-border text-muted-foreground block shrink-0 border-t px-4 py-1.5 text-xs">
-          {t("matches", { count: result.matchCount })}
-        </output>
+      {withMap ? (
+        <div className="min-w-0 flex-1">
+          <RegisterMap
+            highlighted={highlighted}
+            onSelect={selectPlace}
+            roots={result.roots}
+          />
+        </div>
       ) : null}
-    </>
+    </div>
   );
 };

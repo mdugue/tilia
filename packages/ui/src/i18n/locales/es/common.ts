@@ -33,10 +33,10 @@ export default {
     zoomOut: "Alejar",
   },
   count: {
-    families_one: "{{count}} familia",
-    families_other: "{{count}} familias",
-    persons_one: "{{count}} persona",
-    persons_other: "{{count}} personas",
+    families_one: "{{count, number}} familia",
+    families_other: "{{count, number}} familias",
+    persons_one: "{{count, number}} persona",
+    persons_other: "{{count, number}} personas",
   },
   errors: {
     generic: "Algo salió mal",

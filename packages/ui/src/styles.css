@@ -15,6 +15,74 @@
  */
 @layer components {
   /*
+   * The register of places (D-125): rows with a hairline, a deeper indent
+   * with a guide line per level, the places at the top as headings.
+   */
+  [data-slot="tree"][data-variant="register"] {
+    gap: 0;
+    --register-indent: 1.25rem;
+  }
+  [data-slot="tree"][data-variant="register"] [data-slot="tree-group"] {
+    gap: 0;
+    margin-top: 0;
+  }
+  [data-slot="tree"][data-variant="register"] [data-slot="tree-label"] {
+    --ui-tree-indent: calc((var(--tree-level, 1) - 1) * var(--register-indent));
+    height: 2.5rem;
+    border-radius: 0;
+    border-bottom: 1px solid var(--ui-border);
+    background-image: repeating-linear-gradient(
+      to right,
+      var(--ui-border) 0 1px,
+      transparent 1px var(--register-indent)
+    );
+    background-repeat: no-repeat;
+    background-size: max(var(--ui-tree-indent) - var(--register-indent), 0px)
+      100%;
+    background-position: calc(
+        var(--ui-spacing) * 2 + var(--register-indent) + 0.5rem
+      )
+      0;
+    font-weight: 400;
+  }
+  [data-slot="tree"][data-variant="register"]
+    [data-slot="tree-label"][data-top] {
+    height: 3rem;
+    padding-top: 0.75rem;
+  }
+  [data-slot="tree"][data-variant="register"]
+    [data-slot="tree-label"]:is([data-selected], [data-current]) {
+    font-weight: 400;
+  }
+  @media (pointer: coarse) {
+    [data-slot="tree"][data-variant="register"]
+      [data-slot="tree-label"]:not([data-top]) {
+      height: 2.75rem;
+    }
+  }
+
+  /* When the family was at a place: one bar on the axis the list shares. */
+  .urahn-place-band {
+    flex-shrink: 0;
+    width: clamp(7rem, 30%, 22rem);
+    font-size: 0.6875rem;
+  }
+  .urahn-year-band {
+    position: relative;
+    display: block;
+    height: 0.375rem;
+  }
+  .urahn-year-band > [aria-hidden] {
+    position: absolute;
+    inset-block: 0;
+    min-width: 0.375rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--ui-foreground) 62%, transparent);
+  }
+  .urahn-year-band > [data-quiet] {
+    background: color-mix(in srgb, var(--ui-foreground) 16%, transparent);
+  }
+  /*
    * The family band on the overview: each line or surname in a quiet tone
    * of its own, the rest muted. The group pointed at keeps its tone while
    * the others recede; a figure marks its years with the accent.

@@ -172,6 +172,34 @@ describe("groupSources", () => {
     expect(first?.kind === "group" ? first.count : -1).toBe(1);
   });
 
+  test("says a kind every source of a group shares once, at its head", async () => {
+    const { snapshot } = await loadDemo();
+    const items = flattenGroups(grouped(snapshot, ALL));
+    let head: (typeof items)[number] | undefined;
+    for (const item of items) {
+      if (item.kind === "group") {
+        head = item;
+        const sources = items.filter(
+          (other) =>
+            other.kind === "source" &&
+            (other.entry.source.repositoryId ?? "") ===
+              (item.repository?.id ?? "")
+        );
+        const kinds = new Set(
+          sources.map((other) =>
+            other.kind === "source" ? other.entry.source.type : null
+          )
+        );
+        const shared = sources.length > 1 && kinds.size === 1;
+        expect(item.sharedType !== null).toBe(shared);
+      } else {
+        expect(item.typeAtHead).toBe(
+          head?.kind === "group" && head.sharedType !== null
+        );
+      }
+    }
+  });
+
   test("treats a dangling archive reference as unassigned", async () => {
     const { snapshot, store } = await loadDemo();
     const [repository] = snapshot.repositories.values();

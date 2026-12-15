@@ -155,7 +155,7 @@ e2e("an archive is renamed for all its sources", async (app) => {
   // The archive's row is its name and the number of its sources.
   await expect(
     page.getByRole("listitem").filter({ hasText: "Ephoralarchiv Lindenthal" })
-  ).toHaveText(/^Ephoralarchiv Lindenthal\s*3$/u);
+  ).toContainText(t("sources:list.count", { count: 3 }));
   await expect(page.getByText(ARCHIVE)).toHaveCount(0);
 });
 

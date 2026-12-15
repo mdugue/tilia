@@ -12,11 +12,19 @@ import type { PersonRow } from "./rows";
 
 type Labels = ReturnType<typeof useLabels>;
 
-const DateAndPlace = ({ date, place }: { date: string; place: string }) => (
+const DateAndPlace = ({
+  date,
+  place,
+  title,
+}: {
+  date: string;
+  place: string;
+  title: string;
+}) => (
   <>
     <span className="tabular-nums">{date}</span>
     {place ? (
-      <span className="text-muted-foreground">
+      <span className="text-muted-foreground" title={title}>
         {date ? " · " : ""}
         <Highlight text={place} />
       </span>
@@ -54,25 +62,27 @@ export const personColumns = (
     cell: (row) => (
       <DateAndPlace
         date={labels.date(row.birthDate, "short")}
-        place={labels.place(row.birthPlaceId, 1)}
+        place={labels.shortPlace(row.birthPlaceId)}
+        title={labels.place(row.birthPlaceId)}
       />
     ),
     header: t("persons.columns.born"),
     id: "born",
     sortValue: (row) => row.birthSort,
-    width: "17%",
+    width: "20%",
   },
   {
     cell: (row) => (
       <DateAndPlace
         date={labels.date(row.deathDate, "short")}
-        place={labels.place(row.deathPlaceId, 1)}
+        place={labels.shortPlace(row.deathPlaceId)}
+        title={labels.place(row.deathPlaceId)}
       />
     ),
     header: t("persons.columns.died"),
     id: "died",
     sortValue: (row) => row.deathSort,
-    width: "17%",
+    width: "20%",
   },
   {
     align: "end",

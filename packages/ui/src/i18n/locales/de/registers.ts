@@ -20,7 +20,7 @@ export default {
     addLabel: "Filter hinzufügen",
     back: "Zurück zur Auswahl",
     clearAll: "Alle zurücksetzen",
-    count: "{{shown}} von {{total}}",
+    count: "{{shown, number}} von {{total, number}}",
     custom: "Eigene Auswahl",
     done: "Fertig",
     edit: "{{label}}: {{value}}, ändern",
@@ -78,7 +78,7 @@ export default {
       name: "Name",
       relatives: "Eltern / Partner",
     },
-    count: "{{shown}} von {{total}}",
+    count: "{{shown, number}} von {{total, number}}",
     empty: {
       description:
         "Füge die erste Person hinzu oder importiere eine GEDCOM-Datei.",

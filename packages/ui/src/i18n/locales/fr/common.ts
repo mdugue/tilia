@@ -33,10 +33,10 @@ export default {
     zoomOut: "Zoom arrière",
   },
   count: {
-    families_one: "{{count}} famille",
-    families_other: "{{count}} familles",
-    persons_one: "{{count}} personne",
-    persons_other: "{{count}} personnes",
+    families_one: "{{count, number}} famille",
+    families_other: "{{count, number}} familles",
+    persons_one: "{{count, number}} personne",
+    persons_other: "{{count, number}} personnes",
   },
   errors: {
     generic: "Une erreur s’est produite",

@@ -52,8 +52,6 @@ export interface DataTableProps<Row> {
   defaultSort?: SortState;
   /** Shown instead of the rows when there are none. */
   empty?: ReactNode;
-  /** Replaces the default "n entries" status line. */
-  countLabel?: string;
   /** CSS min-width of the desktop table before it scrolls sideways. */
   minWidth?: string;
   /**
@@ -84,7 +82,7 @@ export interface DataTableProps<Row> {
   findText?: (row: Row) => string;
 }
 
-const ROW_HEIGHT = 52;
+const ROW_HEIGHT = 48;
 const HEADER_HEIGHT = 44;
 const MOBILE_ROW_HEIGHT = 68;
 const OVERSCAN = 12;
@@ -371,7 +369,7 @@ const DesktopTable = <Row,>({
                   >
                     {columns.map((column) => (
                       <td
-                        className={`group-hover:bg-muted/70 group-active:bg-muted group-aria-[current]:bg-accent-soft truncate px-3 transition-colors first:rounded-s-xl first:ps-4 last:rounded-e-xl last:pe-4 ${ALIGN_CLASS[column.align ?? "start"]}`}
+                        className={`border-border/70 group-hover:bg-muted/70 group-active:bg-muted group-aria-[current]:bg-accent-soft truncate border-b px-3 transition-colors first:ps-4 last:pe-4 ${ALIGN_CLASS[column.align ?? "start"]}`}
                         key={column.id}
                       >
                         {column.cell(row)}
@@ -408,7 +406,7 @@ const MobileRow = <Row,>({
   return (
     <button
       aria-current={selected ? "true" : undefined}
-      className="hover:bg-muted/70 active:bg-muted aria-[current]:bg-accent-soft flex h-full w-full flex-col justify-center gap-1 rounded-xl px-4 text-start"
+      className="border-border/70 hover:bg-muted/70 active:bg-muted aria-[current]:bg-accent-soft flex h-full w-full flex-col justify-center gap-1 border-b px-4 text-start"
       onClick={() => {
         onRowAction?.(row);
       }}
@@ -529,7 +527,6 @@ export const DataTable = <Row,>({
   selectedId,
   defaultSort,
   empty,
-  countLabel,
   minWidth,
   onOrder,
   rank,
@@ -537,7 +534,6 @@ export const DataTable = <Row,>({
   glideKey,
   findText,
 }: DataTableProps<Row>) => {
-  const { t } = useTranslation("registers");
   const locale = useLocale();
   const isMobile = useIsMobile();
   const [sort, setSort] = useState<SortState | null>(defaultSort ?? null);
@@ -583,12 +579,6 @@ export const DataTable = <Row,>({
           selectedId={selectedId}
           sort={sort}
         />
-      )}
-      {/* On a phone the header of the page says it. */}
-      {isMobile ? null : (
-        <output className="border-border text-muted-foreground block shrink-0 border-t px-4 py-1.5 text-xs tabular-nums md:px-6">
-          {countLabel ?? t("table.count", { count: sorted.length })}
-        </output>
       )}
     </div>
   );

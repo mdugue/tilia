@@ -78,9 +78,10 @@ export const Page = ({
                 {title}
               </h1>
               {subtitle ? (
-                <p className="text-muted-foreground m-0 min-w-0 truncate text-xs tabular-nums md:shrink-[2]">
+                // A count that a filter changes is said, like a status.
+                <output className="text-muted-foreground m-0 block min-w-0 truncate text-xs tabular-nums md:shrink-[2]">
                   {subtitle}
-                </p>
+                </output>
               ) : null}
             </div>
             {lead}
