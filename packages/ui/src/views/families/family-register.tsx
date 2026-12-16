@@ -31,7 +31,7 @@ const rememberFamilies = (rows: readonly FamilyRow[]): void => {
 };
 
 /** Both partners' faces, overlapping, in front of their names. */
-const partnersCell = (row: FamilyRow, text: string) => (
+const partnersCell = (row: FamilyRow, text: string, kind: string) => (
   <span className="flex min-w-0 items-center gap-3">
     <Morph at={registerMorph("families", row.id)} part="figure">
       <span className="flex shrink-0 -space-x-2">
@@ -57,17 +57,27 @@ const partnersCell = (row: FamilyRow, text: string) => (
       </span>
     </Morph>
     <span className="flex min-w-0 flex-col">
-      <Morph at={registerMorph("families", row.id)} part="title">
-        <span className="truncate font-medium">
-          <Highlight text={text} />
-        </span>
-      </Morph>
+      <span className="flex min-w-0 items-baseline gap-2">
+        <Morph at={registerMorph("families", row.id)} part="title">
+          <span className="truncate font-medium">
+            <Highlight text={text} />
+          </span>
+        </Morph>
+        {kind ? (
+          <span className="text-muted-foreground shrink-0 text-xs">{kind}</span>
+        ) : null}
+      </span>
       <FoundText id={row.id} />
     </span>
   </span>
 );
 
-const placeCell = (row: FamilyRow) => <Highlight text={row.place} />;
+/** The village first; the whole chain of places in its title. */
+const placeCell = (row: FamilyRow, chain: string) => (
+  <span title={chain}>
+    <Highlight text={row.place} />
+  </span>
+);
 
 /** Sortable, virtualised list of all families. */
 export const FamilyRegister = ({
@@ -93,21 +103,19 @@ export const FamilyRegister = ({
   const columns = useMemo(
     (): DataTableColumn<FamilyRow>[] => [
       {
-        cell: (row) => partnersCell(row, partners(row)),
+        // A marriage is what almost every family is, and "unknown" what most
+        // imported ones are: only another kind is said, beside the names.
+        cell: (row) =>
+          partnersCell(
+            row,
+            partners(row),
+            row.type === "marriage" || row.type === "unknown"
+              ? ""
+              : t(`domain:familyType.${row.type}`)
+          ),
         header: t("register.partners"),
         id: "partners",
         sortValue: partnersSortValue,
-      },
-      {
-        // Unknown is what most imported families are: an empty cell, like a
-        // missing date, rather than the same word down thousands of rows.
-        cell: (row) =>
-          row.type === "unknown" ? "" : t(`domain:familyType.${row.type}`),
-        header: t("register.type"),
-        hideOnMobile: true,
-        id: "type",
-        sortValue: (row) => t(`domain:familyType.${row.type}`),
-        width: "13rem",
       },
       {
         cell: (row) => labels.date(row.marriage?.dateValue, "short"),
@@ -117,11 +125,11 @@ export const FamilyRegister = ({
         width: "8rem",
       },
       {
-        cell: placeCell,
+        cell: (row) => placeCell(row, labels.place(row.marriage?.placeId)),
         header: t("register.place"),
         id: "place",
         sortValue: (row) => row.place || null,
-        width: "13rem",
+        width: "16rem",
       },
       {
         align: "end",

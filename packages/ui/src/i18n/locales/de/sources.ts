@@ -77,6 +77,9 @@ export default {
     type: "Art",
   },
   list: {
+    citations: "Fundstellen",
+    count_one: "{{count, number}} Quelle",
+    count_other: "{{count, number}} Quellen",
     all: "Alle",
     cited: "Mit Fundstellen",
     search: "Quellen suchen",
@@ -118,6 +121,6 @@ export default {
     facts: "Angaben",
     details: "Angaben zur Quelle",
   },
-  subtitle: "{{sources}} Quellen · {{citations}} Fundstellen",
+  subtitle: "{{sources, number}} Quellen · {{citations, number}} Fundstellen",
   title: "Quellen",
 } as const;

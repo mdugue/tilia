@@ -1,6 +1,8 @@
 import type { LifeEvent, Place, PlaceType, TreeSnapshot } from "@urahn/core";
 
+import { yearsOfEvent } from "../../lib/event-year";
 import type { SearchResult } from "../../lib/search";
+import { eventPersonIds } from "../sources/record-ref";
 
 export interface PlaceNode {
   id: string;
@@ -10,6 +12,10 @@ export interface PlaceNode {
   ownEvents: number;
   /** Own events plus those of all places below. */
   totalEvents: number;
+  /** Persons with an event here or at a place below, each counted once. */
+  persons: number;
+  /** First and last year of a dated event here or below; `null`: none. */
+  years: { from: number; to: number } | null;
   children: PlaceNode[];
 }
 
@@ -46,19 +52,46 @@ export const buildPlaceTree = (
     sensitivity: "base",
   });
   const byId = new Map<string, PlaceNode>();
-  const build = (place: Place): PlaceNode => {
+  // Built bottom up: who was at a place is who was there or anywhere below.
+  const build = (place: Place): { node: PlaceNode; persons: Set<string> } => {
+    const events = snapshot.eventsByPlace.get(place.id) ?? [];
+    const persons = new Set<string>();
+    let years: PlaceNode["years"] = null;
+    const widen = (span: PlaceNode["years"]): void => {
+      if (span) {
+        years = years
+          ? {
+              from: Math.min(years.from, span.from),
+              to: Math.max(years.to, span.to),
+            }
+          : { ...span };
+      }
+    };
+    for (const event of events) {
+      for (const personId of eventPersonIds(snapshot, event)) {
+        persons.add(personId);
+      }
+      widen(yearsOfEvent(event));
+    }
     const node: PlaceNode = {
       children: [],
       id: place.id,
       name: place.name,
-      ownEvents: snapshot.eventsByPlace.get(place.id)?.length ?? 0,
+      ownEvents: events.length,
+      persons: 0,
       totalEvents: 0,
       type: place.type,
+      years: null,
     };
     byId.set(place.id, node);
     for (const child of snapshot.placeChildren.get(place.id) ?? []) {
       if (!byId.has(child.id)) {
-        node.children.push(build(child));
+        const built = build(child);
+        node.children.push(built.node);
+        for (const personId of built.persons) {
+          persons.add(personId);
+        }
+        widen(built.node.years);
       }
     }
     node.children.sort(byName(collator));
@@ -66,20 +99,22 @@ export const buildPlaceTree = (
       (sum, child) => sum + child.totalEvents,
       node.ownEvents
     );
-    return node;
+    node.persons = persons.size;
+    node.years = years;
+    return { node, persons };
   };
 
   const roots: PlaceNode[] = [];
   for (const place of snapshot.places.values()) {
     const isRoot = !(place.parentId && snapshot.places.has(place.parentId));
     if (isRoot && !byId.has(place.id)) {
-      roots.push(build(place));
+      roots.push(build(place).node);
     }
   }
   // Whatever is left sits in a parent cycle: surface it instead of hiding it.
   for (const place of snapshot.places.values()) {
     if (!byId.has(place.id)) {
-      roots.push(build(place));
+      roots.push(build(place).node);
     }
   }
   return { byId, roots: roots.toSorted(byName(collator)) };

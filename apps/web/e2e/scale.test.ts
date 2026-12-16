@@ -47,7 +47,7 @@ e2e.alone(
     const opening = await timed(async () => {
       await openRegister(app);
       await expect(
-        status(page, t("registers:persons.count", { shown: total, total }))
+        status(page, t("common:count.persons", { count: total }))
       ).toBeVisible({ timeout: OPEN_BUDGET_MS });
     });
     expect(opening).toBeLessThan(OPEN_BUDGET_MS);
@@ -57,7 +57,7 @@ e2e.alone(
       // First the list has to have become shorter: the family's name may
       // stand in the first row of the whole register, too.
       await expect(
-        status(page, t("registers:persons.count", { shown: total, total }))
+        status(page, t("common:count.persons", { count: total }))
       ).toBeHidden();
       await expect(
         byRole(page, "table", t("shell:nav.persons")).getByRole("row").nth(1)

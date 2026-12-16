@@ -8,8 +8,8 @@ export default {
     emptyName:
       "L’un des autres noms est vide. Saisissez le nom ou retirez la ligne.",
   },
-  count_one: "{{count}} lieu",
-  count_other: "{{count}} lieux",
+  count_one: "{{count, number}} lieu",
+  count_other: "{{count, number}} lieux",
   delete: {
     title: "Supprimer «\u00A0{{name}}\u00A0»\u00A0?",
     children_one: "Le lieu subordonné remonte d’un niveau.",
@@ -29,7 +29,9 @@ export default {
     title: "Événements",
   },
   fields: {
-    events: "Événements",
+    persons: "Personnes",
+    place: "Lieu",
+    years: "Période",
     govId: "Identifiant GOV",
     lat: "Latitude",
     latInvalid: "Un nombre de −90 à 90",
@@ -47,6 +49,8 @@ export default {
     search: "Rechercher les coordonnées",
   },
   map: {
+    all: "Carte des lieux",
+    regions: "Zone de la carte",
     approximate:
       "Position approximative\u00A0: ce lieu n’a pas de coordonnées propres. La carte montre le lieu qui le contient.",
     label: "Carte\u00A0: {{name}}",
@@ -93,8 +97,6 @@ export default {
   },
   title: "Lieux",
   tree: {
-    eventCount_one: "{{count}} événement (lieux contenus compris)",
-    eventCount_other: "{{count}} événements (lieux contenus compris)",
     label: "Tous les lieux",
   },
   page: {

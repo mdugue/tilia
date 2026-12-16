@@ -108,7 +108,7 @@ export const expectNoChanges = async (page: Page): Promise<void> => {
 export const expectPersons = async (app: App, count: number): Promise<Page> => {
   const page = await openRoute(app, "/persons", t("registers:persons.title"));
   await expect(
-    status(page, t("registers:persons.count", { shown: count, total: count }))
+    status(page, t("common:count.persons", { count }))
   ).toBeVisible();
   return page;
 };

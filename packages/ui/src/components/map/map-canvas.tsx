@@ -27,6 +27,8 @@ export interface MapCanvasProps {
   path?: readonly [number, number][];
   scheme: "light" | "dark";
   selectedKey?: string | null;
+  /** The points the map is framed on; all of them when not given. */
+  frameKeys?: readonly string[];
   onSelect?: (key: string) => void;
   onError: () => void;
   label: string;
@@ -182,6 +184,7 @@ const MapCanvas = ({
   path,
   scheme,
   selectedKey = null,
+  frameKeys,
   onSelect,
   onError,
   label,
@@ -249,7 +252,10 @@ const MapCanvas = ({
       : [];
     if (map) {
       drawPath(map, path ?? []);
-      frame(map, points);
+      const framed = frameKeys
+        ? points.filter((point) => frameKeys.includes(point.key))
+        : points;
+      frame(map, framed.length > 0 ? framed : points);
     }
     markSelected(
       markers.map((marker) => marker.getElement()),
@@ -260,7 +266,7 @@ const MapCanvas = ({
         marker.remove();
       }
     };
-  }, [map, points, path, selectable]);
+  }, [map, points, path, selectable, frameKeys]);
 
   useEffect(() => {
     markSelected(

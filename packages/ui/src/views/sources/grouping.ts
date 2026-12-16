@@ -76,8 +76,32 @@ export const groupSources = (
 };
 
 export type SourceListItem =
-  | { kind: "group"; key: string; repository: Repository | null; count: number }
-  | { kind: "source"; key: string; entry: SourceEntry };
+  | {
+      kind: "group";
+      key: string;
+      repository: Repository | null;
+      count: number;
+      /** The kind every source of the group is, said once at its head. */
+      sharedType: Source["type"] | null;
+    }
+  | {
+      kind: "source";
+      key: string;
+      entry: SourceEntry;
+      /** Its kind stands at the head of its group, not on the row. */
+      typeAtHead: boolean;
+    };
+
+const sharedTypeOf = (
+  sources: readonly SourceEntry[]
+): Source["type"] | null => {
+  const [first, ...rest] = sources;
+  if (!first || rest.length === 0) {
+    return null;
+  }
+  const { type } = first.source;
+  return rest.every((entry) => entry.source.type === type) ? type : null;
+};
 
 /** Groups as one flat list (header, sources, header, …) for a windowed list. */
 export const flattenGroups = (
@@ -85,14 +109,21 @@ export const flattenGroups = (
 ): SourceListItem[] => {
   const items: SourceListItem[] = [];
   for (const group of groups) {
+    const sharedType = sharedTypeOf(group.sources);
     items.push({
       count: group.sources.length,
       key: `group:${group.repository?.id ?? ""}`,
       kind: "group",
       repository: group.repository,
+      sharedType,
     });
     for (const entry of group.sources) {
-      items.push({ entry, key: entry.source.id, kind: "source" });
+      items.push({
+        entry,
+        key: entry.source.id,
+        kind: "source",
+        typeAtHead: sharedType !== null,
+      });
     }
   }
   return items;

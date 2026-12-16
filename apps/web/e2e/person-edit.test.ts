@@ -800,7 +800,7 @@ e2e.alone(
     const left = app.demo.snapshot.persons.size - 1;
     await openRoute(app, "/persons", t("shell:nav.persons"));
     await expect(
-      status(page, t("registers:persons.count", { shown: left, total: left }))
+      status(page, t("common:count.persons", { count: left }))
     ).toBeVisible();
     await openRoute(
       app,
