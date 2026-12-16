@@ -3,7 +3,12 @@ export default {
   empty: "Noch niemand im Stammbaum",
   emptyHint:
     "Sobald Personen im Stammbaum stehen, lassen sich hier Poster und Karten gestalten.",
-  print: "Drucken oder als PDF sichern",
+  print: "Drucken",
+  savePdf: "Als PDF sichern",
+  shortNames: {
+    label: "Nur Rufname und Nachname",
+    hint: "„Gottlieb Lindner“ statt „Johann Gottlieb Lindner“, so werden die Namen größer. Ohne Rufname zählt der erste Vorname.",
+  },
   aroundWhom: "Rund um",
   previewLabel: "Vorschau des Posters „{{title}}“",
   sections: {
@@ -71,6 +76,8 @@ export default {
     "{{count}} Blätter {{paper}} ({{columns}} × {{rows}}), mit Schnittmarken und 1 cm Klebefläche. Vorne liegt eine Seite, die zeigt, welches Blatt wohin gehört.",
   printHint:
     "Im Druckdialog „Tatsächliche Größe“ bzw. 100 % wählen, sonst stimmen die Maße nicht.",
+  printHintTiles:
+    "Das PDF zeigt das ganze Poster auf einem Blatt, so wie es eine Druckerei braucht. Die einzelnen Blätter mit Schnittmarken kommen über „Drucken“; dort „Tatsächliche Größe“ bzw. 100 % wählen.",
   laying: "Einen Moment, das Poster wird gelegt.",
   layingHint: "Bei großen Familien dauert das ein, zwei Sekunden.",
   previewHint: "Ziehen verschiebt das Poster, Mausrad oder zwei Finger zoomen.",
@@ -188,13 +195,10 @@ export default {
     wall: "Berliner Mauer",
   },
   export: {
-    label: "Exportieren",
-    pdf: "PDF",
+    label: "Weitere Formate",
     svg: "SVG",
     png: "PNG",
     jpg: "JPEG",
-    pdfHint:
-      "In voller Größe als Bild mit {{dpi}} dpi. Gestochen scharf wird es über „Drucken“ und „Als PDF sichern“.",
     svgHint:
       "Vektorgrafik zum Weiterbearbeiten, etwa in Illustrator, Inkscape oder Affinity",
     pictureHint: "Bild in voller Größe mit {{dpi}} dpi",
@@ -255,7 +259,13 @@ export default {
     lineField: "Zeile darunter",
     credit: "„urahn.app“ klein auf der Rückseite",
     fold: {
-      title: "Klappkarte",
+      section: "Karte",
+      title: "Als Klappkarte drucken",
+      front: "Vorderseite",
+      back: "Rückseite",
+      marks: "Falzmarken am Rand",
+      single:
+        "Gedruckt wird nur die Vorderseite auf ein A5-Blatt, etwa auf festen Karton.",
       across:
         "Gedruckt wird ein A4-Blatt im Hochformat. Einmal in der Mitte gefaltet, wird daraus eine Karte in A5 mit dem Falz oben. Innen bleibt Platz für deine Zeilen.",
       upright:
@@ -272,9 +282,6 @@ export default {
         "Nur {{percent}} % der Namen sind lesbar. Mit weniger Generationen oder einer anderen Darstellung wird die Karte klarer.",
     },
     files: {
-      pdf: "Karte als PDF",
-      pdfHint:
-        "Das A4-Blatt mit Vorder- und Rückseite, für den Drucker zu Hause oder den Copyshop.",
       picture: "Vorderseite als Bild",
       pictureHint: "Als PNG, zum Verschicken per Nachricht oder Mail.",
     },

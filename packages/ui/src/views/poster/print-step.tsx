@@ -2,8 +2,8 @@ import { Button } from "@ui-sdk/react/button";
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
 import {
   FileCodeIcon,
+  FileDownIcon,
   FileImageIcon,
-  FileTextIcon,
   ListIcon,
   PrinterIcon,
 } from "lucide-react";
@@ -18,30 +18,34 @@ import { run } from "../../lib/run";
 import { usePlatform } from "../../state/app";
 import { POSTER_THEMES } from "./art";
 import type { PosterStyle } from "./art";
-import { cardFrontAt, cardSheet } from "./card";
+import { cardSheet, SheetSketch } from "./card";
+import type { CardSetup } from "./card";
 import { dpiFor, EXPORT_FORMATS, exportPoster } from "./export";
 import type { ExportFormat } from "./export";
 import { READABLE } from "./paper";
 import type { PaperFit, TilePlan } from "./paper";
-import { SectionTitle } from "./section-title";
+import { SectionTitle, SwitchRow } from "./section-title";
 
 /*
  * The second step of a poster, after designing it: which paper, one sheet
  * or many, the name register, and the poster as a file or on the printer.
  */
 
-const FORMAT_ICONS: Record<ExportFormat, LucideIcon> = {
+/** Besides the PDF at the panel's foot, the poster as these files. */
+type OtherFormat = Exclude<ExportFormat, "pdf">;
+const OTHER_FORMATS = EXPORT_FORMATS.filter(
+  (format): format is OtherFormat => format !== "pdf"
+);
+const FORMAT_ICONS: Record<OtherFormat, LucideIcon> = {
   jpg: FileImageIcon,
-  pdf: FileTextIcon,
   png: FileImageIcon,
   svg: FileCodeIcon,
 };
 const FORMAT_HINTS = {
   jpg: "export.pictureHint",
-  pdf: "export.pdfHint",
   png: "export.pictureHint",
   svg: "export.svgHint",
-} as const satisfies Record<ExportFormat, string>;
+} as const satisfies Record<OtherFormat, string>;
 export type Output = "sheet" | "A4" | "A3";
 const OUTPUTS: readonly Output[] = ["sheet", "A4", "A3"];
 const PERCENT = 100;
@@ -214,7 +218,36 @@ const useSaveFile = () => {
   };
 };
 
-/** The poster as a file: PDF, SVG, PNG or JPEG. */
+/** One way out as a file: an icon, its name and what it is good for. */
+const FileButton = ({
+  icon: Icon,
+  label,
+  hint,
+  onSave,
+}: {
+  icon: LucideIcon;
+  label: string;
+  hint: string;
+  onSave: () => void;
+}) => (
+  <li>
+    <Button
+      className="h-auto w-full items-start justify-start py-1.5 text-start"
+      data-variant="ghost"
+      onClick={onSave}
+    >
+      <Icon aria-hidden="true" className="mt-0.5" />
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <span className="font-medium">{label}</span>
+        <span className="text-muted-foreground text-xs leading-snug font-normal whitespace-normal">
+          {hint}
+        </span>
+      </span>
+    </Button>
+  </li>
+);
+
+/** The poster as a file besides the PDF: SVG, PNG or JPEG. */
 const FileSection = ({
   svgRef,
   fit,
@@ -228,47 +261,30 @@ const FileSection = ({
 }) => {
   const { t } = useTranslation("poster");
   const saveFile = useSaveFile();
-  const save = async (format: ExportFormat) => {
-    await saveFile({
-      background,
-      format,
-      height: fit.height,
-      svg: svgRef.current,
-      title,
-      width: fit.width,
-    });
-  };
   return (
     <section className="flex flex-col gap-2">
       <SectionTitle>{t("export.label")}</SectionTitle>
       <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
-        {EXPORT_FORMATS.map((format) => {
-          const Icon = FORMAT_ICONS[format];
-          return (
-            <li key={format}>
-              <Button
-                className="h-auto w-full items-start justify-start py-1.5 text-start"
-                data-variant="ghost"
-                onClick={() => {
-                  void save(format);
-                }}
-              >
-                <Icon aria-hidden="true" className="mt-0.5" />
-                <span className="flex min-w-0 flex-col gap-0.5">
-                  <span className="font-medium">{t(`export.${format}`)}</span>
-                  <span className="text-muted-foreground text-xs leading-snug font-normal whitespace-normal">
-                    {t(FORMAT_HINTS[format], {
-                      dpi:
-                        format === "svg"
-                          ? 0
-                          : dpiFor(format, fit.width, fit.height),
-                    })}
-                  </span>
-                </span>
-              </Button>
-            </li>
-          );
-        })}
+        {OTHER_FORMATS.map((format) => (
+          <FileButton
+            hint={t(FORMAT_HINTS[format], {
+              dpi: format === "svg" ? 0 : dpiFor(format, fit.width, fit.height),
+            })}
+            icon={FORMAT_ICONS[format]}
+            key={format}
+            label={t(`export.${format}`)}
+            onSave={() => {
+              void saveFile({
+                background,
+                format,
+                height: fit.height,
+                svg: svgRef.current,
+                title,
+                width: fit.width,
+              });
+            }}
+          />
+        ))}
       </ul>
     </section>
   );
@@ -341,35 +357,90 @@ export const PrintPanel = ({
   );
 };
 
-/** The way out at the foot of the panel, always in reach. */
-export const PrintButton = () => {
+/**
+ * The way out at the foot of the panel, always in reach: the PDF made
+ * here, and the printer. The PDF is the poster as previewed, a folded
+ * card's whole sheet (drawn out of sight) or a card's front alone.
+ */
+export const PrintFoot = ({
+  background,
+  card,
+  fit,
+  sheetRef,
+  svgRef,
+  tiled,
+  title,
+}: {
+  background: string;
+  card: CardSetup | null;
+  /** Until the poster is laid out there is nothing to save. */
+  fit: PaperFit | undefined;
+  sheetRef: RefObject<SVGSVGElement | null>;
+  svgRef: RefObject<SVGSVGElement | null>;
+  /** Sheets to glue come only from the printer. */
+  tiled: boolean;
+  title: string;
+}) => {
   const { t } = useTranslation("poster");
+  const saveFile = useSaveFile();
+  const savePdf = async () => {
+    if (!fit) {
+      return;
+    }
+    const { width, height } = card ? cardSheet(fit, card.folded) : fit;
+    await saveFile({
+      background,
+      format: "pdf",
+      height,
+      svg: (card?.folded ? sheetRef : svgRef).current,
+      title: card ? card.greeting : title,
+      width,
+    });
+  };
   return (
     <div className="flex flex-col gap-2">
-      <Button data-variant="solid" onClick={printNow}>
-        <PrinterIcon aria-hidden="true" />
-        {t("print")}
-      </Button>
-      <p className="text-muted-foreground m-0 text-xs">{t("printHint")}</p>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          className="flex-1"
+          data-variant="solid"
+          disabled={!fit}
+          onClick={() => {
+            void savePdf();
+          }}
+        >
+          <FileDownIcon aria-hidden="true" />
+          {t("savePdf")}
+        </Button>
+        <Button onClick={printNow}>
+          <PrinterIcon aria-hidden="true" />
+          {t("print")}
+        </Button>
+      </div>
+      <p className="text-muted-foreground m-0 text-xs">
+        {t(tiled ? "printHintTiles" : "printHint")}
+      </p>
     </div>
   );
 };
 
 /**
- * A card's way out: how the sheet is folded, how readable the names are,
- * the sheet as a PDF and the front alone as a picture to send.
+ * A card's way out: folded or not, how the sheet is folded, how readable
+ * the names are, and the front alone as a picture to send; the PDF is at
+ * the panel's foot.
  */
 export const CardPrintPanel = ({
-  greeting,
+  card: { folded, foldMarks, greeting },
   laid,
+  onLook,
   style,
   svgRef,
 }: {
-  greeting: string;
+  card: CardSetup;
   /** The card once laid out; until then there is nothing to say. */
   laid: { fit: PaperFit } | null;
+  onLook: (change: { folded?: boolean; foldMarks?: boolean }) => void;
   style: PosterStyle;
-  /** The whole sheet, as the preview shows it. */
+  /** The front, as the preview shows it. */
   svgRef: RefObject<SVGSVGElement | null>;
 }) => {
   const { t } = useTranslation("poster");
@@ -379,30 +450,42 @@ export const CardPrintPanel = ({
   }
   const { fit } = laid;
   const { background } = POSTER_THEMES[style.theme];
-  const sheet = cardSheet(fit);
-  const files = [
-    {
-      format: "pdf",
-      hint: t("card.files.pdfHint"),
-      icon: FileTextIcon,
-      label: t("card.files.pdf"),
-      size: sheet,
-    },
-    {
-      format: "png",
-      hint: t("card.files.pictureHint"),
-      icon: FileImageIcon,
-      label: t("card.files.picture"),
-      size: { height: fit.height, origin: cardFrontAt(fit), width: fit.width },
-    },
-  ] as const;
   return (
     <>
       <section className="flex flex-col gap-2">
-        <SectionTitle>{t("card.fold.title")}</SectionTitle>
-        <p className="text-muted-foreground m-0 text-xs">
-          {t(fit.landscape ? "card.fold.across" : "card.fold.upright")}
-        </p>
+        <SectionTitle>{t("card.fold.section")}</SectionTitle>
+        <SwitchRow
+          checked={folded}
+          onChange={(next) => {
+            onLook({ folded: next });
+          }}
+        >
+          {t("card.fold.title")}
+        </SwitchRow>
+        {folded ? (
+          <>
+            <SheetSketch
+              back={t("card.fold.back")}
+              fit={fit}
+              front={t("card.fold.front")}
+            />
+            <p className="text-muted-foreground m-0 text-xs">
+              {t(fit.landscape ? "card.fold.across" : "card.fold.upright")}
+            </p>
+            <SwitchRow
+              checked={foldMarks}
+              onChange={(next) => {
+                onLook({ foldMarks: next });
+              }}
+            >
+              {t("card.fold.marks")}
+            </SwitchRow>
+          </>
+        ) : (
+          <p className="text-muted-foreground m-0 text-xs">
+            {t("card.fold.single")}
+          </p>
+        )}
         <p className="text-muted-foreground m-0 text-xs">
           {t("card.fold.paper")}
         </p>
@@ -415,31 +498,21 @@ export const CardPrintPanel = ({
       <section className="flex flex-col gap-2">
         <SectionTitle>{t("export.label")}</SectionTitle>
         <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
-          {files.map(({ format, hint, icon: Icon, label, size }) => (
-            <li key={label}>
-              <Button
-                className="h-auto w-full items-start justify-start py-1.5 text-start"
-                data-variant="ghost"
-                onClick={() => {
-                  void saveFile({
-                    ...size,
-                    background,
-                    format,
-                    svg: svgRef.current,
-                    title: greeting,
-                  });
-                }}
-              >
-                <Icon aria-hidden="true" className="mt-0.5" />
-                <span className="flex min-w-0 flex-col gap-0.5">
-                  <span className="font-medium">{label}</span>
-                  <span className="text-muted-foreground text-xs leading-snug font-normal whitespace-normal">
-                    {hint}
-                  </span>
-                </span>
-              </Button>
-            </li>
-          ))}
+          <FileButton
+            hint={t("card.files.pictureHint")}
+            icon={FileImageIcon}
+            label={t("card.files.picture")}
+            onSave={() => {
+              void saveFile({
+                background,
+                format: "png",
+                height: fit.height,
+                svg: svgRef.current,
+                title: greeting,
+                width: fit.width,
+              });
+            }}
+          />
         </ul>
       </section>
     </>

@@ -1,3 +1,5 @@
+import type { NameStyle } from "@urahn/core";
+
 import type { PosterWords } from "./layout";
 import { measureWith } from "./metrics";
 import type { FontMetrics } from "./metrics";
@@ -11,6 +13,8 @@ export interface PosterWordsData {
   names: ReadonlyMap<string, string>;
   years: ReadonlyMap<string, string>;
   unnamed: string;
+  /** How the names above were written: in full or short. */
+  nameStyle: NameStyle;
   branch: string;
   century: string;
   childOf: string;
@@ -38,6 +42,7 @@ export const wordsFromData = (data: PosterWordsData): PosterWords => ({
   childOf: (name) => fill(data.childOf, name),
   childrenApart: (count) => data.childrenApart[count] ?? String(count),
   name: (personId) => data.names.get(personId) ?? data.unnamed,
+  nameStyle: data.nameStyle,
   side: (name) => fill(data.side, name),
   stem: (name) => fill(data.stem, name),
   unknown: data.unknown,

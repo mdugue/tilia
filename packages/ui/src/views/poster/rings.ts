@@ -7,7 +7,7 @@ import {
   primaryName,
   shownForm,
 } from "@urahn/core";
-import type { PersonName, TreeSnapshot } from "@urahn/core";
+import type { NameStyle, PersonName, TreeSnapshot } from "@urahn/core";
 
 import { narrowestSplit } from "./metrics";
 
@@ -254,22 +254,42 @@ export interface Names {
   surname: (id: string) => string;
 }
 
-export const namesOf = (snapshot: TreeSnapshot, unnamed: string): Names => {
+/** The words every layout needs for names: how they are shown, and none. */
+export interface NameWords {
+  unnamed: string;
+  /** In full, or the name a person went by with the surname ("short"). */
+  nameStyle: NameStyle;
+}
+
+export const namesOf = (
+  snapshot: TreeSnapshot,
+  { unnamed, nameStyle }: NameWords
+): Names => {
   /** The primary name in the script names are shown in on this device. */
   const shownName = (id: string): PersonName | undefined => {
     const name = primaryName(snapshot, id);
-    return name && { ...shownForm(name, snapshot.nameScript), forms: null };
+    if (!name) {
+      return undefined;
+    }
+    const shown = shownForm(name, snapshot.nameScript);
+    // A call name belongs to the script it was written in: a Latin form
+    // swapped in has none of its own.
+    const callName = shown === name ? name.callName : null;
+    return { ...shown, callName, forms: null };
   };
   return {
-    full: (id) => displayName(snapshot, id) || unnamed,
+    full: (id) => displayName(snapshot, id, nameStyle) || unnamed,
     surname: (id) => shownName(id)?.surname?.trim() ?? "",
     without: (id, surname) => {
       const name = shownName(id);
-      const full = formatName(name) || unnamed;
+      const full = formatName(name, nameStyle) || unnamed;
       if (!(name && surname) || name.surname?.trim() !== surname) {
         return full;
       }
-      const given = formatName({ ...name, surname: null, surnamePrefix: null });
+      const given = formatName(
+        { ...name, surname: null, surnamePrefix: null },
+        nameStyle
+      );
       return given || full;
     },
   };

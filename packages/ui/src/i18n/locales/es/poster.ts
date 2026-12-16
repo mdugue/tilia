@@ -3,7 +3,12 @@ export default {
   empty: "Aún no hay nadie en el árbol",
   emptyHint:
     "En cuanto haya personas en el árbol, podrás diseñar aquí pósteres y tarjetas.",
-  print: "Imprimir o guardar como PDF",
+  print: "Imprimir",
+  savePdf: "Guardar como PDF",
+  shortNames: {
+    label: "Solo nombre habitual y apellido",
+    hint: "«Gottlieb Lindner» en lugar de «Johann Gottlieb Lindner», así los nombres se ven más grandes. Sin nombre habitual cuenta el primer nombre.",
+  },
   aroundWhom: "En torno a",
   previewLabel: "Vista previa del póster «{{title}}»",
   sections: {
@@ -71,6 +76,8 @@ export default {
     "{{count}} hojas {{paper}} ({{columns}} × {{rows}}), con marcas de corte y 1 cm para pegar. La primera página muestra dónde va cada hoja.",
   printHint:
     "En el diálogo de impresión elige «Tamaño real» o 100 %, o las medidas no coincidirán.",
+  printHintTiles:
+    "El PDF muestra el póster entero en una sola hoja, tal como lo necesita una imprenta. Las hojas sueltas con marcas de corte salen con «Imprimir»; ahí elige «Tamaño real» o 100 %.",
   laying: "Un momento, se está componiendo el póster.",
   layingHint: "Con una familia grande tarda uno o dos segundos.",
   previewHint:
@@ -189,13 +196,10 @@ export default {
     wall: "Muro de Berlín",
   },
   export: {
-    label: "Exportar",
-    pdf: "PDF",
+    label: "Más formatos",
     svg: "SVG",
     png: "PNG",
     jpg: "JPEG",
-    pdfHint:
-      "A tamaño real, como imagen de {{dpi}} ppp. Para un texto nítido, usa «Imprimir» y guarda como PDF.",
     svgHint:
       "Gráfico vectorial para seguir editando, por ejemplo en Illustrator, Inkscape o Affinity",
     pictureHint: "Imagen a tamaño real de {{dpi}} ppp",
@@ -257,7 +261,13 @@ export default {
     lineField: "Línea debajo",
     credit: "«urahn.app» en pequeño en el reverso",
     fold: {
-      title: "Tarjeta plegada",
+      section: "Tarjeta",
+      title: "Imprimir como tarjeta plegada",
+      front: "Portada",
+      back: "Reverso",
+      marks: "Marcas de plegado en el borde",
+      single:
+        "Solo se imprime la portada, en una hoja A5, por ejemplo en cartulina.",
       across:
         "Se imprime una hoja A4 en vertical. Doblada una vez por la mitad, se convierte en una tarjeta A5 con el pliegue arriba. El interior queda libre para tus palabras.",
       upright:
@@ -274,9 +284,6 @@ export default {
         "Solo se puede leer el {{percent}} % de los nombres. Con menos generaciones u otro tipo, la tarjeta queda más clara.",
     },
     files: {
-      pdf: "Tarjeta en PDF",
-      pdfHint:
-        "La hoja A4 con anverso y reverso, para imprimir en casa o en una copistería.",
       picture: "Portada como imagen",
       pictureHint: "En PNG, para enviarla por mensaje o correo.",
     },

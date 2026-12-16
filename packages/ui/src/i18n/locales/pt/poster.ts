@@ -3,7 +3,12 @@ export default {
   empty: "Ainda não há ninguém na árvore",
   emptyHint:
     "Assim que houver pessoas na árvore, você pode criar pôsteres e cartões aqui.",
-  print: "Imprimir ou salvar como PDF",
+  print: "Imprimir",
+  savePdf: "Salvar como PDF",
+  shortNames: {
+    label: "Só nome usual e sobrenome",
+    hint: "“Gottlieb Lindner” em vez de “Johann Gottlieb Lindner”, assim os nomes ficam maiores. Sem nome usual, vale o primeiro nome.",
+  },
   aroundWhom: "Em torno de",
   previewLabel: "Prévia do pôster “{{title}}”",
   sections: {
@@ -71,6 +76,8 @@ export default {
     "{{count}} folhas {{paper}} ({{columns}} × {{rows}}), com marcas de corte e 1 cm para colar. A primeira página mostra onde vai cada folha.",
   printHint:
     "Na janela de impressão, escolha “Tamanho real” ou 100 %, senão as medidas não batem.",
+  printHintTiles:
+    "O PDF mostra o pôster inteiro em uma só folha, como uma gráfica precisa. As folhas separadas com marcas de corte saem por “Imprimir”; lá, escolha “Tamanho real” ou 100 %.",
   laying: "Um momento, o pôster está sendo montado.",
   layingHint: "Com uma família grande, isso leva um ou dois segundos.",
   previewHint:
@@ -189,13 +196,10 @@ export default {
     wall: "Muro de Berlim",
   },
   export: {
-    label: "Exportar",
-    pdf: "PDF",
+    label: "Mais formatos",
     svg: "SVG",
     png: "PNG",
     jpg: "JPEG",
-    pdfHint:
-      "Em tamanho real, como imagem de {{dpi}} dpi. Para um texto nítido, use “Imprimir” e salve como PDF.",
     svgHint:
       "Gráfico vetorial para continuar editando, por exemplo no Illustrator, Inkscape ou Affinity",
     pictureHint: "Imagem em tamanho real de {{dpi}} dpi",
@@ -257,7 +261,13 @@ export default {
     lineField: "Linha abaixo",
     credit: "“urahn.app” pequeno no verso",
     fold: {
-      title: "Cartão dobrado",
+      section: "Cartão",
+      title: "Imprimir como cartão dobrado",
+      front: "Frente",
+      back: "Verso",
+      marks: "Marcas de dobra na borda",
+      single:
+        "Só a frente é impressa, em uma folha A5, por exemplo em papel cartão.",
       across:
         "Uma folha A4 é impressa na vertical. Dobrada uma vez ao meio, vira um cartão A5 com a dobra em cima. A parte de dentro fica livre para suas palavras.",
       upright:
@@ -274,9 +284,6 @@ export default {
         "Só dá para ler {{percent}}% dos nomes. Com menos gerações ou outro tipo, o cartão fica mais claro.",
     },
     files: {
-      pdf: "Cartão em PDF",
-      pdfHint:
-        "A folha A4 com frente e verso, para imprimir em casa ou numa copiadora.",
       picture: "Frente como imagem",
       pictureHint: "Em PNG, para enviar por mensagem ou e-mail.",
     },

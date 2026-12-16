@@ -1,4 +1,4 @@
-import type { Sex } from "@urahn/core";
+import type { NameStyle, Sex } from "@urahn/core";
 import { memo } from "react";
 
 import { useLabels } from "../../lib/labels";
@@ -113,6 +113,8 @@ export interface PosterStyle {
   marked: ReadonlySet<string> | null;
   /** How wide a text is in `font`, in font heights. */
   measure: Measure;
+  /** Names in full, or the name a person went by with the surname. */
+  nameStyle: NameStyle;
 }
 
 const NAME_LINE = 1.2;
@@ -154,14 +156,19 @@ const Box = ({
   box,
   colours,
   measure,
+  nameStyle,
 }: {
   box: PosterBox;
   colours: Colours;
   measure: Measure;
+  nameStyle: NameStyle;
 }) => {
   const labels = useLabels();
   const snapshot = useSnapshot();
-  const { lines, fontSize } = boxName(labels.person(box.personId), measure);
+  const { lines, fontSize } = boxName(
+    labels.person(box.personId, nameStyle),
+    measure
+  );
   const sex = snapshot.persons.get(box.personId)?.sex;
   const nameTop = box.y + PAD + NAME_SIZE;
   const datesY = nameTop + (lines.length - 1) * (fontSize * NAME_LINE) + 4.6;
@@ -366,6 +373,7 @@ const DrawingParts = ({
   bridges,
   marked,
   measure,
+  nameStyle,
 }: {
   layout: PosterLayout;
   theme: PosterTheme;
@@ -374,6 +382,7 @@ const DrawingParts = ({
   bridges: boolean;
   marked: ReadonlySet<string> | null;
   measure: Measure;
+  nameStyle: NameStyle;
 }) => {
   const colours = paperColours(theme, hues, tone);
   return (
@@ -413,7 +422,13 @@ const DrawingParts = ({
           />
         ))}
       {layout.boxes.map((box) => (
-        <Box box={box} colours={colours} key={box.key} measure={measure} />
+        <Box
+          box={box}
+          colours={colours}
+          key={box.key}
+          measure={measure}
+          nameStyle={nameStyle}
+        />
       ))}
       <Legend colours={colours} items={layout.legend} />
     </>
@@ -605,6 +620,7 @@ export const PosterArt = ({
             layout={layout}
             marked={style.marked}
             measure={style.measure}
+            nameStyle={style.nameStyle}
             theme={style.theme}
           />
         </g>

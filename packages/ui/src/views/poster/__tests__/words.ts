@@ -11,6 +11,7 @@ export const WORDS: PosterWords = {
   side: (name) => `Side ${name}`,
   stem: (name) => `Stem ${name}`,
   unknown: "Not recorded",
+  nameStyle: "full",
   unnamed: "?",
   width: measureWith(GUESSED_METRICS),
   years: () => "1800–1870",

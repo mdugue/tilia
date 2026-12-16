@@ -25,7 +25,7 @@ import {
   ringSegment,
   twoLines,
 } from "./rings";
-import type { Descent, Family, Field, RingSegment } from "./rings";
+import type { Descent, Family, Field, NameWords, RingSegment } from "./rings";
 
 /**
  * Everyone as sun fans: every stem (a person without parents in the tree
@@ -106,8 +106,7 @@ export interface SunLayout {
 }
 
 /** Words the layout cannot know itself. */
-export interface SunWords {
-  unnamed: string;
+export interface SunWords extends NameWords {
   /** How wide a text is in the poster's font, in font heights. */
   width: Measure;
   /** "18. Jh." for 18. */
@@ -587,7 +586,7 @@ export const layoutSun = (
 ): SunLayout => {
   const family = familyOf(snapshot, descent);
   const ancestors = ancestorsOf(family, personId);
-  const names = namesOf(snapshot, words.unnamed);
+  const names = namesOf(snapshot, words);
   const stems = stemsOf(snapshot, family);
   const born =
     colouring === "born" ? periodsOf(snapshot, period, words.century) : null;

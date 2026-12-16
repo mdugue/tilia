@@ -4,7 +4,7 @@ import { OTHER } from "./colours";
 import type { LegendEntry } from "./colours";
 import type { Measure } from "./metrics";
 import { familyOf, fieldsBelow, namesOf, ringSegment, twoLines } from "./rings";
-import type { RingSegment } from "./rings";
+import type { NameWords, RingSegment } from "./rings";
 
 /**
  * A person in the middle of one round chart: the ancestors above in rings
@@ -26,8 +26,7 @@ const MAX_ROOT_FONT = 5.5;
 /** Grandparents give the four sides of the ancestors their colours. */
 const SIDES = 4;
 
-export interface FanWords {
-  unnamed: string;
+export interface FanWords extends NameWords {
   /** How wide a text is in the poster's font, in font heights. */
   width: Measure;
   /** Lifespan as printed under a name. */
@@ -335,7 +334,7 @@ export const layoutFanPoster = (
   families = false
 ): FanPoster => {
   const family = familyOf(snapshot);
-  const names = namesOf(snapshot, words.unnamed);
+  const names = namesOf(snapshot, words);
   const sweep = SWEEPS[part];
   const up = sweep.up ? ancestorDrafts(rootId, family, generations) : [];
   const children = family.children.get(rootId) ?? [];

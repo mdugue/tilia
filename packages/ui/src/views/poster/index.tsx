@@ -12,6 +12,7 @@ import {
   SegmentedControlItem,
 } from "@ui-sdk/react/segmented-control";
 import { descendantsOf, META_KEYS } from "@urahn/core";
+import type { NameStyle } from "@urahn/core";
 import {
   FrameIcon,
   LoaderCircleIcon,
@@ -48,8 +49,10 @@ import {
   cardFit,
   cardSheet,
   CardSheetArt,
+  useCardSetup,
   useSeasonGreeting,
 } from "./card";
+import type { CardSetup } from "./card";
 import { useGroupHues } from "./colour-choice";
 import { DesignPanel } from "./design-panel";
 import {
@@ -86,7 +89,7 @@ import type { PaperFit, TilePlan } from "./paper";
 import { pickAt } from "./pick";
 import type { Pick } from "./pick";
 import { PickPopover } from "./pick-popover";
-import { CardPrintPanel, PrintButton, PrintPanel } from "./print-step";
+import { CardPrintPanel, PrintFoot, PrintPanel } from "./print-step";
 import type { Output } from "./print-step";
 import { useRegister, RegisterDocument } from "./register-page";
 import { PosterTiles, TileGrid } from "./tiles";
@@ -135,12 +138,14 @@ const usePosterTitle = (
 
 /** The poster's sentences as templates, the one list of its words. */
 const useWordTemplates = (
-  metrics: FontMetrics
+  metrics: FontMetrics,
+  nameStyle: NameStyle
 ): Omit<PosterWordsData, "names" | "years"> => {
   const { t } = useTranslation("poster");
   return useMemo(
     () => ({
       metrics,
+      nameStyle,
       branch: t("legend.branch", { name: SLOT }),
       century: t("legend.century", { century: SLOT }),
       childOf: t("childOf", { name: SLOT }),
@@ -152,23 +157,26 @@ const useWordTemplates = (
       unknown: t("legend.unknown"),
       unnamed: t("common:unnamedPerson"),
     }),
-    [t, metrics]
+    [t, metrics, nameStyle]
   );
 };
 
 const NO_ONE: ReadonlyMap<string, string> = new Map();
 
 /** The words for a layout on this page: names looked up as they are needed. */
-const usePosterWords = (metrics: FontMetrics): PosterWords => {
-  const templates = useWordTemplates(metrics);
+const usePosterWords = (
+  metrics: FontMetrics,
+  nameStyle: NameStyle
+): PosterWords => {
+  const templates = useWordTemplates(metrics, nameStyle);
   const labels = useLabels();
   return useMemo(
     () => ({
       ...wordsFromData({ ...templates, names: NO_ONE, years: NO_ONE }),
-      name: (personId: string) => labels.person(personId),
+      name: (personId: string) => labels.person(personId, nameStyle),
       years: (personId: string) => labels.lifespan(personId),
     }),
-    [templates, labels]
+    [templates, labels, nameStyle]
   );
 };
 
@@ -185,8 +193,11 @@ const once = <T,>(make: () => T): (() => T) => {
  * The words as data for the worker, every name and lifespan looked up:
  * only when a layout goes there, and once for each tree.
  */
-const useWordsData = (metrics: FontMetrics): (() => PosterWordsData) => {
-  const templates = useWordTemplates(metrics);
+const useWordsData = (
+  metrics: FontMetrics,
+  nameStyle: NameStyle
+): (() => PosterWordsData) => {
+  const templates = useWordTemplates(metrics, nameStyle);
   const labels = useLabels();
   const snapshot = useSnapshot();
   const lookedUp = useMemo(
@@ -195,12 +206,12 @@ const useWordsData = (metrics: FontMetrics): (() => PosterWordsData) => {
         const names = new Map<string, string>();
         const years = new Map<string, string>();
         for (const id of snapshot.persons.keys()) {
-          names.set(id, labels.person(id));
+          names.set(id, labels.person(id, nameStyle));
           years.set(id, labels.lifespan(id));
         }
         return { names, years };
       }),
-    [labels, snapshot]
+    [labels, snapshot, nameStyle]
   );
   return useMemo(
     () => once(() => ({ ...templates, ...lookedUp() })),
@@ -224,7 +235,7 @@ const usePosterLayout = (
   metrics: FontMetrics
 ): Laying => {
   const snapshot = useSnapshot();
-  const wordsData = useWordsData(metrics);
+  const wordsData = useWordsData(metrics, options?.words.nameStyle ?? "full");
   const heavy =
     options !== null &&
     (options.kind === "stems" || options.part === "everyone");
@@ -342,37 +353,53 @@ const Preview = ({
   );
 };
 
+/** A card's sheet as it is printed, in millimetres. */
+const CardSheetSvg = ({
+  card,
+  fit,
+  layout,
+  style,
+  svgRef,
+}: {
+  card: CardSetup;
+  fit: PaperFit;
+  layout: PosterLayout;
+  style: PosterStyle;
+  svgRef?: RefObject<SVGSVGElement | null>;
+}) => {
+  const sheet = cardSheet(fit, card.folded);
+  return (
+    <svg
+      height={`${sheet.height}mm`}
+      ref={svgRef}
+      viewBox={`0 0 ${sheet.width} ${sheet.height}`}
+      width={`${sheet.width}mm`}
+    >
+      <CardSheetArt {...card} fit={fit} layout={layout} style={style} />
+    </svg>
+  );
+};
+
 /** What the printer gets: the whole sheet, or the sheets to glue. */
 const PrintOut = ({
   fit,
   layout,
   style,
   tiles,
-  greeting,
+  card,
 }: {
   fit: PaperFit;
   layout: PosterLayout;
   style: PosterStyle;
   tiles: TilePlan | null;
-  /** A card's greeting; a poster has none. */
-  greeting: string | null;
+  /** A card; a poster is none. */
+  card: CardSetup | null;
 }) => {
-  if (greeting !== null) {
-    const sheet = cardSheet(fit);
+  if (card) {
+    const sheet = cardSheet(fit, card.folded);
     return (
       <PrintSheet page={`${sheet.width}mm ${sheet.height}mm`}>
-        <svg
-          height={`${sheet.height}mm`}
-          viewBox={`0 0 ${sheet.width} ${sheet.height}`}
-          width={`${sheet.width}mm`}
-        >
-          <CardSheetArt
-            fit={fit}
-            greeting={greeting}
-            layout={layout}
-            style={style}
-          />
-        </svg>
+        <CardSheetSvg card={card} fit={fit} layout={layout} style={style} />
       </PrintSheet>
     );
   }
@@ -626,14 +653,26 @@ const Stage = ({
   laid,
   progress,
   card,
+  printing,
+  sheetRef,
+  onPress,
+  tiles,
+  style,
   ...preview
 }: {
   laid: { fit: PaperFit; layout: PosterLayout } | null;
   progress: number | null;
-  /** A card: its greeting, and whether the whole sheet is shown. */
-  card: { greeting: string; sheet: boolean } | null;
+  /** A card; a poster is none. */
+  card: CardSetup | null;
+  /**
+   * The print step: the drawing is not pressed but shown with its sheets,
+   * and a card's printed sheet is drawn out of sight for the PDF, since the
+   * preview shows its front as it is seen.
+   */
+  printing: boolean;
+  sheetRef: RefObject<SVGSVGElement | null>;
   drawing: string;
-  onPress?: (target: Element, at: ScreenPoint) => void;
+  onPress: (target: Element, at: ScreenPoint) => void;
   style: PosterStyle;
   svgRef: RefObject<SVGSVGElement | null>;
   tiles: TilePlan | null;
@@ -642,26 +681,39 @@ const Stage = ({
     return <Waiting progress={progress} />;
   }
   const { fit, layout } = laid;
-  const { style, tiles, ...rest } = preview;
-  const shown = { ...rest, title: style.title };
+  const shown = {
+    ...preview,
+    height: fit.height,
+    onPress: printing ? undefined : onPress,
+    title: style.title,
+    width: fit.width,
+  };
   if (card) {
-    const drawn = { fit, greeting: card.greeting, layout, style };
-    if (card.sheet) {
-      return (
+    return (
+      <>
         <Preview
           {...shown}
-          {...cardSheet(fit)}
-          art={<CardSheetArt {...drawn} />}
+          art={
+            <CardFront
+              fit={fit}
+              greeting={card.greeting}
+              layout={layout}
+              style={style}
+            />
+          }
         />
-      );
-    }
-    return (
-      <Preview
-        {...shown}
-        art={<CardFront {...drawn} />}
-        height={fit.height}
-        width={fit.width}
-      />
+        {printing && card.folded ? (
+          <div hidden>
+            <CardSheetSvg
+              card={card}
+              fit={fit}
+              layout={layout}
+              style={style}
+              svgRef={sheetRef}
+            />
+          </div>
+        ) : null}
+      </>
     );
   }
   return (
@@ -676,15 +728,13 @@ const Stage = ({
             style={style}
             width={fit.width}
           />
-          {tiles ? (
+          {printing && tiles ? (
             <g data-export="skip">
               <TileGrid plan={tiles} />
             </g>
           ) : null}
         </>
       }
-      height={fit.height}
-      width={fit.width}
     />
   );
 };
@@ -815,10 +865,11 @@ const useSubtitle = (layout: PosterLayout | null): string => {
 /** What the layout is asked for; the same object as long as nothing changed. */
 const usePosterOptions = (
   look: PosterLook,
+  nameStyle: NameStyle,
   shown: { kind: PosterKind; part: PosterPart; plain: boolean; rootId: string },
   { metrics, ready }: { metrics: FontMetrics; ready: boolean }
 ): PosterOptions | null => {
-  const words = usePosterWords(metrics);
+  const words = usePosterWords(metrics, nameStyle);
   const {
     arrangement,
     colouring,
@@ -891,13 +942,17 @@ export const PosterView = () => {
   const pickPopover = useMemo(() => createPopoverController<Pick>(), []);
   const { markId, marked, setMarkId } = useMarked(shownAs);
   const svgRef = useRef<SVGSVGElement>(null);
+  const sheetRef = useRef<SVGSVGElement>(null);
   const greeting = useGreeting(format, look.greeting);
+  const card = useCardSetup(greeting, look);
   // No layout until the font is measured: names are fitted once, to the widths they print at.
   const measured = useFontMetrics(POSTER_FONTS[font]);
   const { metrics } = measured;
   const measure = useMemo(() => measureWith(metrics), [metrics]);
+  const nameStyle: NameStyle = look.shortNames ? "short" : "full";
   const options = usePosterOptions(
     look,
+    nameStyle,
     { kind, part, plain, rootId },
     measured
   );
@@ -952,6 +1007,7 @@ export const PosterView = () => {
     grid,
     hues: groups.hues,
     measure,
+    nameStyle,
     tone: groups.tone,
     subtitle,
     theme,
@@ -972,52 +1028,50 @@ export const PosterView = () => {
   const printing = step === "print";
   const stage = (
     <Stage
-      card={greeting === null ? null : { greeting, sheet: printing }}
-      drawing={`${format}:${kind}:${part}:${rootId}:${generations}:${colouring}:${look.period}:${descent}:${font}:${look.legend}:${look.families}:${look.arrangement}`}
+      card={card}
+      drawing={`${format}:${kind}:${part}:${rootId}:${generations}:${colouring}:${look.period}:${descent}:${font}:${look.legend}:${look.families}:${look.arrangement}:${look.shortNames}`}
       laid={ready}
-      onPress={
-        printing
-          ? undefined
-          : (target, at) => {
-              openPick(target, pickPopover, at);
-            }
-      }
+      onPress={(target, at) => {
+        openPick(target, pickPopover, at);
+      }}
+      printing={printing}
       progress={progress}
+      sheetRef={sheetRef}
       style={style}
       svgRef={svgRef}
-      tiles={printing ? tiles : null}
+      tiles={tiles}
     />
   );
-  const printPanel =
-    greeting === null ? (
-      <PrintPanel
-        background={POSTER_THEMES[theme].background}
-        fit={ready?.fit}
-        fits={fits}
-        grid={grid}
-        onChoosePaper={setPaperId}
-        onGrid={(next) => {
-          changeLook({ grid: next });
-        }}
-        onOpenRegister={() => {
-          changeLook({ grid: true });
-          show({ step: "register" });
-        }}
-        onOutput={setOutput}
-        output={output}
-        recommended={recommended}
-        svgRef={svgRef}
-        tiles={tiles}
-        title={style.title}
-      />
-    ) : (
-      <CardPrintPanel
-        greeting={greeting}
-        laid={ready}
-        style={style}
-        svgRef={svgRef}
-      />
-    );
+  const printPanel = card ? (
+    <CardPrintPanel
+      card={card}
+      laid={ready}
+      onLook={changeLook}
+      style={style}
+      svgRef={svgRef}
+    />
+  ) : (
+    <PrintPanel
+      background={POSTER_THEMES[theme].background}
+      fit={ready?.fit}
+      fits={fits}
+      grid={grid}
+      onChoosePaper={setPaperId}
+      onGrid={(next) => {
+        changeLook({ grid: next });
+      }}
+      onOpenRegister={() => {
+        changeLook({ grid: true });
+        show({ step: "register" });
+      }}
+      onOutput={setOutput}
+      output={output}
+      recommended={recommended}
+      svgRef={svgRef}
+      tiles={tiles}
+      title={style.title}
+    />
+  );
   const panel = printing ? (
     printPanel
   ) : (
@@ -1038,7 +1092,19 @@ export const PosterView = () => {
   );
   const body = (
     <Workspace
-      foot={printing ? <PrintButton /> : undefined}
+      foot={
+        printing ? (
+          <PrintFoot
+            background={POSTER_THEMES[theme].background}
+            card={card}
+            fit={ready?.fit}
+            sheetRef={sheetRef}
+            svgRef={svgRef}
+            tiled={tiles !== null}
+            title={style.title}
+          />
+        ) : undefined
+      }
       panel={panel}
       stage={
         <>
@@ -1090,8 +1156,8 @@ export const PosterView = () => {
       )}
       {ready ? (
         <PrintOut
+          card={card}
           fit={ready.fit}
-          greeting={greeting}
           layout={ready.layout}
           style={style}
           tiles={tiles}

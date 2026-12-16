@@ -3,7 +3,12 @@ export default {
   empty: "Personne dans l’arbre pour l’instant",
   emptyHint:
     "Dès que l’arbre contient des personnes, vous pouvez concevoir ici des affiches et des cartes.",
-  print: "Imprimer ou enregistrer en PDF",
+  print: "Imprimer",
+  savePdf: "Enregistrer en PDF",
+  shortNames: {
+    label: "Seulement le prénom usuel et le nom",
+    hint: "« Gottlieb Lindner » au lieu de « Johann Gottlieb Lindner », ainsi les noms sont plus grands. Sans prénom usuel, le premier prénom compte.",
+  },
   aroundWhom: "Autour de",
   previewLabel: "Aperçu de l'affiche « {{title}} »",
   sections: {
@@ -71,6 +76,8 @@ export default {
     "{{count}} feuilles {{paper}} ({{columns}} × {{rows}}), avec traits de coupe et 1 cm de collage. Une première page montre où va chaque feuille.",
   printHint:
     "Dans la boîte de dialogue d'impression, choisissez « Taille réelle » ou 100 %, sinon les dimensions seront fausses.",
+  printHintTiles:
+    "Le PDF montre l’affiche entière sur une seule feuille, comme l’attend un imprimeur. Les feuilles séparées avec traits de coupe passent par « Imprimer » ; choisissez-y « Taille réelle » ou 100 %.",
   laying: "Un instant, l'affiche se met en place.",
   layingHint: "Pour une grande famille, cela prend une ou deux secondes.",
   previewHint:
@@ -189,13 +196,10 @@ export default {
     wall: "Mur de Berlin",
   },
   export: {
-    label: "Exporter",
-    pdf: "PDF",
+    label: "Autres formats",
     svg: "SVG",
     png: "PNG",
     jpg: "JPEG",
-    pdfHint:
-      "En taille réelle, sous forme d'image à {{dpi}} dpi. Pour un texte net, passez par « Imprimer » et enregistrez en PDF.",
     svgHint:
       "Graphique vectoriel à retravailler, par exemple dans Illustrator, Inkscape ou Affinity",
     pictureHint: "Image en taille réelle à {{dpi}} dpi",
@@ -257,7 +261,13 @@ export default {
     lineField: "Ligne en dessous",
     credit: "« urahn.app » en petit au dos",
     fold: {
-      title: "Carte pliée",
+      section: "Carte",
+      title: "Imprimer en carte pliée",
+      front: "Recto",
+      back: "Verso",
+      marks: "Repères de pliage au bord",
+      single:
+        "Seul le recto est imprimé, sur une feuille A5, par exemple sur du papier cartonné.",
       across:
         "Une feuille A4 s’imprime en portrait. Pliée une fois au milieu, elle devient une carte A5 avec le pli en haut. L’intérieur reste libre pour vos mots.",
       upright:
@@ -274,9 +284,6 @@ export default {
         "Seuls {{percent}} % des noms sont lisibles. Avec moins de générations ou un autre type, la carte gagne en clarté.",
     },
     files: {
-      pdf: "Carte en PDF",
-      pdfHint:
-        "La feuille A4 avec le recto et le verso, à imprimer chez vous ou dans une boutique de reprographie.",
       picture: "Recto en image",
       pictureHint: "En PNG, à envoyer par message ou par e-mail.",
     },

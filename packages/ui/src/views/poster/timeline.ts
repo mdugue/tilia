@@ -8,7 +8,7 @@ import type { Measure } from "./metrics";
 import { inTimeOrder, periodsOf } from "./periods";
 import type { Periods, PosterPeriod } from "./periods";
 import { ancestorsOf, familyOf, namesOf } from "./rings";
-import type { Descent, Family, Names } from "./rings";
+import type { Descent, Family, Names, NameWords } from "./rings";
 import { lineageFinder, stemFinder } from "./sun";
 import type { SunColouring, SunWords } from "./sun";
 
@@ -101,8 +101,8 @@ export interface TimelineLayout {
   legend: LegendEntry[];
 }
 
-export interface TimelineWords extends Pick<SunWords, "century" | "unknown"> {
-  unnamed: string;
+export interface TimelineWords
+  extends NameWords, Pick<SunWords, "century" | "unknown"> {
   /** How wide a text is in the poster's font, in font heights. */
   width: Measure;
   /** Legend for a stem, a grandparent's side or a child's branch. */
@@ -625,7 +625,7 @@ export const layoutTimeline = (
 ): TimelineLayout => {
   // The choice of father or mother line is offered for everyone only.
   const family = familyOf(snapshot, part === "everyone" ? descent : undefined);
-  const names = namesOf(snapshot, words.unnamed);
+  const names = namesOf(snapshot, words);
   const ids = personsOf(snapshot, family, part, rootId);
   const lives = livesOf(snapshot, family, ids, now);
   const strong = ancestorsOf(family, rootId);
