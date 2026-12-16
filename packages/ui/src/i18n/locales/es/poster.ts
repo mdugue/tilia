@@ -84,6 +84,7 @@ export default {
     "Arrastra para mover el póster; la rueda del ratón o dos dedos hacen zoom.",
   kind: {
     label: "Tipo de póster",
+    circle: "Entorno",
     tree: "Árbol",
     fan: "Abanico",
     stems: "Troncos",
@@ -97,6 +98,8 @@ export default {
     everyone: "Todos",
   },
   about: {
+    circle:
+      "La persona en el centro y, a su alrededor, su familia y la gente de sus registros: padrinos, testigos, vecinos. Cuanto más cerca el anillo, más estrecho el vínculo.",
     tree: "Cada persona en una casilla, generación tras generación. Con «Ambos», los antepasados quedan arriba y los descendientes abajo, unidos por la persona del centro.",
     fan: "Una persona en el centro, sus antepasados arriba y sus descendientes abajo. Cada anillo es una generación.",
     stems:
@@ -150,6 +153,7 @@ export default {
   childrenApart_one: "{{count}} hijo en un árbol propio",
   childrenApart_other: "{{count}} hijos en árboles propios",
   defaultTitle: {
+    circle: "En torno a {{name}}",
     ancestors: "Los antepasados de {{name}}",
     descendants: "Los descendientes de {{name}}",
     both: "La familia de {{name}}",

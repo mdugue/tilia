@@ -13,6 +13,7 @@ const box = (
   generation: 0,
   height: 17,
   key: personId,
+  from: null,
   note: null,
   partners,
   personId,

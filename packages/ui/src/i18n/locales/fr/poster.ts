@@ -84,6 +84,7 @@ export default {
     "Faites glisser pour déplacer l'affiche ; la molette ou deux doigts zooment.",
   kind: {
     label: "Type d'affiche",
+    circle: "Entourage",
     tree: "Arbre",
     fan: "Éventail",
     stems: "Souches",
@@ -97,6 +98,8 @@ export default {
     everyone: "Tous",
   },
   about: {
+    circle:
+      "La personne au centre, autour d’elle sa famille et les gens de ses actes : parrains, témoins, voisins. Plus l’anneau est proche, plus le lien est étroit.",
     tree: "Chaque personne dans une case, génération après génération. Avec « Les deux », les ancêtres sont en haut et les descendants en bas, reliés par la personne au centre.",
     fan: "Une personne au centre, ses ancêtres au-dessus, ses descendants en dessous. Chaque anneau est une génération.",
     stems:
@@ -150,6 +153,7 @@ export default {
   childrenApart_one: "{{count}} enfant dans son propre arbre",
   childrenApart_other: "{{count}} enfants dans leurs propres arbres",
   defaultTitle: {
+    circle: "Autour de {{name}}",
     ancestors: "Les ancêtres de {{name}}",
     descendants: "Les descendants de {{name}}",
     both: "La famille de {{name}}",

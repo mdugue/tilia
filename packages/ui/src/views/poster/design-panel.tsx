@@ -11,6 +11,7 @@ import {
   MailIcon,
   NetworkIcon,
   PaletteIcon,
+  OrbitIcon,
   RainbowIcon,
   SunIcon,
   TypeIcon,
@@ -42,6 +43,7 @@ import { SwitchRow } from "./section-title";
  */
 
 const KIND_ICONS: Record<PosterKind, LucideIcon> = {
+  circle: OrbitIcon,
   fan: RainbowIcon,
   stems: SunIcon,
   timeline: ChartGanttIcon,

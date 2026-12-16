@@ -84,6 +84,7 @@ export default {
     "Arraste para mover o pôster; a roda do mouse ou dois dedos dão zoom.",
   kind: {
     label: "Tipo de pôster",
+    circle: "Círculo social",
     tree: "Árvore",
     fan: "Leque",
     stems: "Troncos",
@@ -97,6 +98,8 @@ export default {
     everyone: "Todos",
   },
   about: {
+    circle:
+      "A pessoa no meio e, ao redor, a família e as pessoas dos seus registros: padrinhos, testemunhas, vizinhos. Quanto mais perto o anel, mais estreito o laço.",
     tree: "Cada pessoa em uma caixa, geração após geração. Em “Ambos”, os antepassados ficam em cima e os descendentes embaixo, ligados pela pessoa do meio.",
     fan: "Uma pessoa no centro, os antepassados em cima, os descendentes embaixo. Cada anel é uma geração.",
     stems:
@@ -150,6 +153,7 @@ export default {
   childrenApart_one: "{{count}} filho em árvore própria",
   childrenApart_other: "{{count}} filhos em árvores próprias",
   defaultTitle: {
+    circle: "Em torno de {{name}}",
     ancestors: "Os antepassados de {{name}}",
     descendants: "Os descendentes de {{name}}",
     both: "A família de {{name}}",

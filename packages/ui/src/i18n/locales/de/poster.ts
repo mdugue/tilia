@@ -83,6 +83,7 @@ export default {
   previewHint: "Ziehen verschiebt das Poster, Mausrad oder zwei Finger zoomen.",
   kind: {
     label: "Darstellung",
+    circle: "Umfeld",
     tree: "Stammbaum",
     fan: "Fächer",
     stems: "Stämme",
@@ -96,6 +97,8 @@ export default {
     everyone: "Alle",
   },
   about: {
+    circle:
+      "Die Person in der Mitte, um sie herum ihre Familie und die Menschen aus ihren Einträgen: Paten, Trauzeugen, Nachbarn. Je näher ein Ring, desto enger die Verbindung.",
     tree: "Jede Person in einem Kästchen, Generation für Generation. Bei „Beides“ stehen die Vorfahren oben und die Nachkommen unten, verbunden über die Person in der Mitte.",
     fan: "Eine Person in der Mitte, ihre Vorfahren nach oben, ihre Nachkommen nach unten. Jeder Ring ist eine Generation.",
     stems:
@@ -149,6 +152,7 @@ export default {
   childrenApart_one: "{{count}} Kind in eigenem Baum",
   childrenApart_other: "{{count}} Kinder in eigenen Bäumen",
   defaultTitle: {
+    circle: "Rund um {{name}}",
     ancestors: "Die Vorfahren von {{name}}",
     descendants: "Die Nachkommen von {{name}}",
     both: "Die Familie von {{name}}",

@@ -1,6 +1,8 @@
 import { isBiological, parentsOf } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 
+import { circleLayout } from "../circle/layout";
+import type { CircleMember } from "../circle/layout";
 import type { Arrangement } from "./arrange";
 import type { LegendEntry } from "./colours";
 import { layoutFanPoster } from "./fan";
@@ -24,7 +26,7 @@ import type { TimelineLayout, TimelineWords } from "./timeline";
  * can. The tree is a tidy layout: every leaf takes the next free column and
  * a box stands centred over the boxes it leads to.
  */
-export type PosterKind = "tree" | "fan" | "stems" | "timeline";
+export type PosterKind = "tree" | "fan" | "stems" | "timeline" | "circle";
 export type PosterPart = "ancestors" | "descendants" | "both" | "everyone";
 
 export const POSTER_KINDS: readonly PosterKind[] = [
@@ -32,6 +34,7 @@ export const POSTER_KINDS: readonly PosterKind[] = [
   "fan",
   "stems",
   "timeline",
+  "circle",
 ];
 
 /** The parts each kind can show, the first one where it starts. */
@@ -39,6 +42,8 @@ export const POSTER_PARTS: Record<PosterKind, readonly PosterPart[]> = {
   fan: ["ancestors", "descendants", "both"],
   stems: ["everyone"],
   timeline: ["ancestors", "descendants", "everyone"],
+  // The circle is one drawing: the person, their family and who stood by them.
+  circle: ["both"],
   tree: ["ancestors", "descendants", "both", "everyone"],
 };
 
@@ -50,6 +55,8 @@ export interface PosterWords extends SunWords, FanWords, TimelineWords {
   childrenApart: (count: number) => string;
   /** The name of a person as printed. */
   name: (personId: string) => string;
+  /** What someone in a person's circle is to them: "Mutter", "Patin". */
+  circleRole: (member: CircleMember, middle: string) => string;
 }
 
 /**
@@ -128,6 +135,11 @@ export interface PosterBox {
   partners: readonly string[];
   /** A line at the foot of the box: where the rest of the family went. */
   note: string | null;
+  /**
+   * Whose child the person is, as the number of the partner in the
+   * parent's box (from 1), where the parent had children with several.
+   */
+  from: number | null;
   x: number;
   y: number;
   height: number;
@@ -156,6 +168,8 @@ export interface PosterLayout {
   sun?: SunLayout;
   /** Lives on a time axis (kind "timeline"). */
   timeline?: TimelineLayout;
+  /** The orbits of a person's circle (kind "circle"), dotted ellipses. */
+  orbits?: { cx: number; cy: number; rx: number; ry: number }[];
 }
 
 export const LEGEND_FONT = 3.2;
@@ -211,30 +225,52 @@ interface TreeNode {
   partners: string[];
   children: TreeNode[];
   note: string | null;
+  /** The number of the parent's partner this child is from, or none. */
+  from: number | null;
 }
 
 const byBirth = (snapshot: TreeSnapshot) => (a: string, b: string) =>
   birthKey(snapshot, a) - birthKey(snapshot, b);
 
+/**
+ * A person's partners, and their children by family: the children of one
+ * union together, in order of birth, each with the number of the partner
+ * they are from where there are children with more than one.
+ */
 const partnersAndChildren = (snapshot: TreeSnapshot, personId: string) => {
   const partners: string[] = [];
-  const children: string[] = [];
+  const families: { partner: string | null; children: string[] }[] = [];
+  const placed = new Set<string>();
   for (const familyId of snapshot.familiesByPartner.get(personId) ?? []) {
-    for (const partner of snapshot.partnersByFamily.get(familyId) ?? []) {
-      if (
-        partner.personId !== personId &&
-        !partners.includes(partner.personId)
-      ) {
-        partners.push(partner.personId);
-      }
+    const partner =
+      (snapshot.partnersByFamily.get(familyId) ?? []).find(
+        (entry) => entry.personId !== personId
+      )?.personId ?? null;
+    if (partner !== null && !partners.includes(partner)) {
+      partners.push(partner);
     }
+    const children: string[] = [];
     for (const child of snapshot.childrenByFamily.get(familyId) ?? []) {
-      if (!children.includes(child.childId)) {
+      if (!placed.has(child.childId)) {
+        placed.add(child.childId);
         children.push(child.childId);
       }
     }
+    families.push({ children: children.toSorted(byBirth(snapshot)), partner });
   }
-  return { children: children.toSorted(byBirth(snapshot)), partners };
+  const withChildren = new Set(
+    families
+      .filter((family) => family.partner !== null && family.children.length > 0)
+      .map((family) => family.partner)
+  );
+  const numbered = withChildren.size > 1;
+  const children = families.flatMap(({ partner, children: ids }) =>
+    ids.map((id) => ({
+      from: numbered && partner !== null ? partners.indexOf(partner) + 1 : null,
+      id,
+    }))
+  );
+  return { children, partners };
 };
 
 const descendantTree = (
@@ -248,14 +284,23 @@ const descendantTree = (
   for (const partner of partners) {
     seen.add(partner);
   }
-  const node: TreeNode = { children: [], note: null, partners, personId };
+  const node: TreeNode = {
+    children: [],
+    from: null,
+    note: null,
+    partners,
+    personId,
+  };
   if (depth <= 1) {
     return node;
   }
-  for (const childId of children) {
+  for (const { id, from } of children) {
     // A person met twice (cousins who married) is drawn once.
-    if (!seen.has(childId)) {
-      node.children.push(descendantTree(snapshot, childId, depth - 1, seen));
+    if (!seen.has(id)) {
+      node.children.push({
+        ...descendantTree(snapshot, id, depth - 1, seen),
+        from,
+      });
     }
   }
   return node;
@@ -270,6 +315,7 @@ const ancestorTree = (
   seen.add(personId);
   const node: TreeNode = {
     children: [],
+    from: null,
     note: null,
     partners: [],
     personId,
@@ -424,6 +470,7 @@ const stackBoxes = (item: Placed, rowTop: number): PosterBox[] => {
       generation: item.depth + 1,
       height,
       key: `${node.personId}:${item.depth + 1}:s${item.stackColumn}`,
+      from: node.from,
       note: node.note,
       partners: node.partners,
       personId: node.personId,
@@ -468,6 +515,7 @@ const drawTree = (root: Placed, upward: boolean): Drawing => {
       generation: item.depth,
       height: boxHeight,
       key: `${item.node.personId}:${item.depth}:${item.column}`,
+      from: item.node.from,
       note: item.node.note,
       partners: item.node.partners,
       personId: item.node.personId,
@@ -842,6 +890,80 @@ const treePoster = (snapshot: TreeSnapshot, options: PosterOptions) => {
   );
 };
 
+/**
+ * The circle of a person, as in the app's view "Umfeld": the person in
+ * the middle, the close family on the inner orbit, everyone their entries
+ * and ties name on the next, each with what they are to the person. Names
+ * that no person stands for yet are left out: a card is for people.
+ */
+// The app's circle spaces cards of 200 × 52; a poster box is taller for its
+// size, so the scale follows whichever side needs more room.
+const CIRCLE_SCALE = Math.max(
+  (BOX_WIDTH + GAP_X) / 220,
+  (BASE_HEIGHT + NOTE_HEIGHT + GAP_X) / 64
+);
+
+const circlePoster = (
+  snapshot: TreeSnapshot,
+  { rootId, words }: PosterOptions
+): Built => {
+  const laid = circleLayout(snapshot, rootId);
+  const reach = {
+    x: laid.reach.x * CIRCLE_SCALE,
+    y: laid.reach.y * CIRCLE_SCALE + BASE_HEIGHT,
+  };
+  const boxAt = (
+    personId: string,
+    x: number,
+    y: number,
+    note: string | null
+  ): PosterBox => {
+    const height = BASE_HEIGHT + (note ? NOTE_HEIGHT : 0);
+    return {
+      from: null,
+      generation: 0,
+      height,
+      key: personId,
+      note,
+      partners: [],
+      personId,
+      x: reach.x + x * CIRCLE_SCALE - BOX_WIDTH / 2,
+      y: reach.y + y * CIRCLE_SCALE - height / 2,
+    };
+  };
+  const boxes = [
+    boxAt(rootId, 0, 0, null),
+    ...laid.members.flatMap((member) =>
+      member.personId === null
+        ? []
+        : [
+            boxAt(
+              member.personId,
+              member.x,
+              member.y,
+              words.circleRole(member, rootId) || null
+            ),
+          ]
+    ),
+  ];
+  const orbits = Object.values(laid.radii).map(({ rx, ry }) => ({
+    cx: reach.x,
+    cy: reach.y,
+    rx: rx * CIRCLE_SCALE,
+    ry: ry * CIRCLE_SCALE,
+  }));
+  return {
+    boxes,
+    groups: [],
+    height: 2 * reach.y,
+    lines: [],
+    nameSizes: [NAME_SIZE],
+    orbits,
+    shown: shownOf(boxes),
+    width: 2 * reach.x,
+  };
+};
+
 const fanPoster = (snapshot: TreeSnapshot, options: PosterOptions): Built => {
   const part = options.part === "everyone" ? "both" : options.part;
   const fan = layoutFanPoster(
@@ -920,6 +1042,7 @@ const BUILDERS: Record<
     onProgress?: Progress
   ) => Built
 > = {
+  circle: circlePoster,
   fan: fanPoster,
   stems: sunPoster,
   timeline: timelinePoster,

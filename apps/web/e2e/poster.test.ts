@@ -278,3 +278,46 @@ e2e(
     await expect(short).toBeVisible();
   }
 );
+
+// Children with more than one partner stand together by union: the
+// partners in the parent's box are numbered, each child carries the number.
+e2e(
+  "a descendant tree shows which partner each child is from",
+  { fixture: "hartmann" },
+  async (app) => {
+    const stefan = "018cc251-f693-755a-80e2-dd77ec6ed6bd";
+    const page = await openGestalten(
+      app,
+      `/poster/${stefan}?kind=tree&part=descendants`
+    );
+    const title = t("poster:defaultTitle.descendants", {
+      name: "Stefan Krüger",
+    });
+    const poster = page.getByRole("img", {
+      name: t("poster:previewLabel", { title }),
+    });
+    await expect(poster.getByText("∞1", { exact: true }).first()).toBeVisible();
+    await expect(poster.getByText("∞2", { exact: true }).first()).toBeVisible();
+    await page.screenshot({
+      path: "/mnt/project-files/gestalten-drucken/patchwork.png",
+    });
+  }
+);
+
+e2e("a poster shows the circle of a person", async (app) => {
+  const name = "Johann Gottlieb Lindner";
+  const page = await openGestalten(
+    app,
+    `/poster/${app.demo.personId(name)}?kind=circle`
+  );
+  const title = t("poster:defaultTitle.circle", { name });
+  const poster = page.getByRole("img", {
+    name: t("poster:previewLabel", { title }),
+  });
+  await expect(
+    poster.getByText("Carl Friedrich Lindner", { exact: true }).first()
+  ).toBeVisible();
+  await page.screenshot({
+    path: "/mnt/project-files/gestalten-drucken/umfeld.png",
+  });
+});

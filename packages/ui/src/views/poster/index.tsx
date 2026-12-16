@@ -42,6 +42,7 @@ import { run } from "../../lib/run";
 import { projectName, useApp, useSnapshot } from "../../state/app";
 import { formatRoute, navigate, useRoute } from "../../state/router";
 import type { PosterStep, Route } from "../../state/router";
+import { useRoleLine } from "../circle/index";
 import { PosterArt, POSTER_FONTS, POSTER_THEMES } from "./art";
 import type { PosterStyle } from "./art";
 import {
@@ -128,6 +129,9 @@ const usePosterTitle = (
   const { t } = useTranslation("poster");
   const labels = useLabels();
   const project = useApp(projectName);
+  if (kind === "circle") {
+    return t("defaultTitle.circle", { name: labels.person(rootId) });
+  }
   if (part === "everyone") {
     return kind === "timeline"
       ? t("defaultTitle.timeline", { name: project })
@@ -170,13 +174,15 @@ const usePosterWords = (
 ): PosterWords => {
   const templates = useWordTemplates(metrics, nameStyle);
   const labels = useLabels();
+  const circleRole = useRoleLine();
   return useMemo(
     () => ({
       ...wordsFromData({ ...templates, names: NO_ONE, years: NO_ONE }),
+      circleRole,
       name: (personId: string) => labels.person(personId, nameStyle),
       years: (personId: string) => labels.lifespan(personId),
     }),
-    [templates, labels, nameStyle]
+    [templates, labels, nameStyle, circleRole]
   );
 };
 

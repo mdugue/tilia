@@ -170,6 +170,9 @@ const Box = ({
     measure
   );
   const sex = snapshot.persons.get(box.personId)?.sex;
+  // Children with several partners: each partner gets a number, and each
+  // child the number of the one it is from.
+  const numbered = box.partners.length > 1;
   const nameTop = box.y + PAD + NAME_SIZE;
   const datesY = nameTop + (lines.length - 1) * (fontSize * NAME_LINE) + 4.6;
   return (
@@ -210,6 +213,17 @@ const Box = ({
       <text fill={colours.muted} fontSize={2.8} x={box.x + PAD + 3} y={datesY}>
         {labels.lifespan(box.personId)}
       </text>
+      {box.from === null ? null : (
+        <text
+          fill={colours.line}
+          fontSize={2.6}
+          textAnchor="end"
+          x={box.x + BOX_WIDTH - PAD}
+          y={box.y + box.height - PAD}
+        >
+          {`∞${box.from}`}
+        </text>
+      )}
       {box.partners.map((partnerId, index) => (
         <text
           fill={colours.ink}
@@ -223,7 +237,9 @@ const Box = ({
           x={box.x + NAME_INSET}
           y={datesY + 6.5 + index * 8}
         >
-          <tspan fill={colours.line}>∞ </tspan>
+          <tspan fill={colours.line}>
+            {numbered ? `∞${index + 1} ` : "∞ "}
+          </tspan>
           {labels.person(partnerId, "short")}
           <tspan
             dy={3.3}
@@ -409,6 +425,20 @@ const DrawingParts = ({
           timeline={layout.timeline}
         />
       ) : null}
+      {layout.orbits?.map(({ cx, cy, rx, ry }) => (
+        <ellipse
+          cx={cx}
+          cy={cy}
+          fill="none"
+          key={`${rx}-${ry}`}
+          rx={rx}
+          ry={ry}
+          stroke={colours.line}
+          strokeDasharray="0.6 1.6"
+          strokeLinecap="round"
+          strokeWidth={0.35}
+        />
+      ))}
       {layout.lines
         .map((points) => points.map((point) => point.join(",")).join(" "))
         .map((points) => (

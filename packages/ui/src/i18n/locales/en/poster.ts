@@ -84,6 +84,7 @@ export default {
     "Drag to move the poster, use the mouse wheel or two fingers to zoom.",
   kind: {
     label: "Kind of poster",
+    circle: "Associates",
     tree: "Family tree",
     fan: "Fan",
     stems: "Stems",
@@ -97,6 +98,8 @@ export default {
     everyone: "Everyone",
   },
   about: {
+    circle:
+      "The person in the middle, around them their family and the people from their entries: godparents, witnesses, neighbours. The closer the ring, the closer the tie.",
     tree: "Every person in a box, generation by generation. With “Both”, the ancestors stand above and the descendants below, joined by the person in the middle.",
     fan: "One person in the middle, their ancestors above, their descendants below. Every ring is a generation.",
     stems:
@@ -150,6 +153,7 @@ export default {
   childrenApart_one: "{{count}} child in a tree of its own",
   childrenApart_other: "{{count}} children in trees of their own",
   defaultTitle: {
+    circle: "Around {{name}}",
     ancestors: "The ancestors of {{name}}",
     descendants: "The descendants of {{name}}",
     both: "The family of {{name}}",
