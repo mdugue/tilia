@@ -24,7 +24,7 @@ import { dpiFor, EXPORT_FORMATS, exportPoster } from "./export";
 import type { ExportFormat } from "./export";
 import { READABLE } from "./paper";
 import type { PaperFit, TilePlan } from "./paper";
-import { SectionTitle } from "./section-title";
+import { SectionTitle, SwitchRow } from "./section-title";
 
 /*
  * The second step of a poster, after designing it: which paper, one sheet
@@ -454,17 +454,14 @@ export const CardPrintPanel = ({
     <>
       <section className="flex flex-col gap-2">
         <SectionTitle>{t("card.fold.section")}</SectionTitle>
-        <label className="flex items-center gap-3 text-sm">
-          <Switch
-            checked={folded}
-            onCheckedChange={(next: boolean) => {
-              onLook({ folded: next });
-            }}
-          >
-            <SwitchThumb />
-          </Switch>
+        <SwitchRow
+          checked={folded}
+          onChange={(next) => {
+            onLook({ folded: next });
+          }}
+        >
           {t("card.fold.title")}
-        </label>
+        </SwitchRow>
         {folded ? (
           <>
             <SheetSketch
@@ -475,17 +472,14 @@ export const CardPrintPanel = ({
             <p className="text-muted-foreground m-0 text-xs">
               {t(fit.landscape ? "card.fold.across" : "card.fold.upright")}
             </p>
-            <label className="flex items-center gap-3 text-sm">
-              <Switch
-                checked={foldMarks}
-                onCheckedChange={(next: boolean) => {
-                  onLook({ foldMarks: next });
-                }}
-              >
-                <SwitchThumb />
-              </Switch>
+            <SwitchRow
+              checked={foldMarks}
+              onChange={(next) => {
+                onLook({ foldMarks: next });
+              }}
+            >
               {t("card.fold.marks")}
-            </label>
+            </SwitchRow>
           </>
         ) : (
           <p className="text-muted-foreground m-0 text-xs">

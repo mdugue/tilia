@@ -3,7 +3,6 @@ import {
   SegmentedControlIndicator,
   SegmentedControlItem,
 } from "@ui-sdk/react/segmented-control";
-import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
 import {
   ChartGanttIcon,
@@ -17,7 +16,6 @@ import {
   TypeIcon,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
 
 import { OptionSelect, TextField } from "../../components/editors/form-parts";
 import { RootPersonButton } from "../../components/person-picker/root-button";
@@ -35,6 +33,7 @@ import type { Format, PosterLook } from "./look";
 import { POSTER_MARGIN, TITLE_BAND } from "./paper";
 import { centimetres } from "./print-step";
 import { DESCENTS } from "./rings";
+import { SwitchRow } from "./section-title";
 
 /*
  * The panel beside the poster while it is designed. Most of it can also be
@@ -124,29 +123,6 @@ const KindChoice = ({
     </SegmentedControl>
   );
 };
-
-/** A switch with its label, the whole row pressable. */
-const SwitchRow = ({
-  checked,
-  onChange,
-  children,
-}: {
-  checked: boolean;
-  onChange: (next: boolean) => void;
-  children: ReactNode;
-}) => (
-  <label className="flex items-center gap-3 text-sm">
-    <Switch
-      checked={checked}
-      onCheckedChange={(next: boolean) => {
-        onChange(next);
-      }}
-    >
-      <SwitchThumb />
-    </Switch>
-    {children}
-  </label>
-);
 
 /**
  * Stems: whose line a child carries on, and the bridges between fans; on a

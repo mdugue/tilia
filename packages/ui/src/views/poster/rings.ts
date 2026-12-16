@@ -258,12 +258,12 @@ export interface Names {
 export interface NameWords {
   unnamed: string;
   /** In full, or the name a person went by with the surname ("short"). */
-  nameStyle?: NameStyle;
+  nameStyle: NameStyle;
 }
 
 export const namesOf = (
   snapshot: TreeSnapshot,
-  { unnamed, nameStyle = "full" }: NameWords
+  { unnamed, nameStyle }: NameWords
 ): Names => {
   /** The primary name in the script names are shown in on this device. */
   const shownName = (id: string): PersonName | undefined => {

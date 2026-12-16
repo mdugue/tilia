@@ -235,7 +235,7 @@ const CardBack = ({ fit, style }: { fit: PaperFit; style: PosterStyle }) => {
 };
 
 /** Where the front lies on the printed sheet. */
-export const cardFrontAt = (fit: PaperFit): readonly [number, number] =>
+const cardFrontAt = (fit: PaperFit): readonly [number, number] =>
   fit.landscape ? [0, fit.height] : [fit.width, 0];
 
 /**

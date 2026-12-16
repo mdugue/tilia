@@ -702,7 +702,7 @@ const Stage = ({
             />
           }
         />
-        {printing ? (
+        {printing && card.folded ? (
           <div hidden>
             <CardSheetSvg
               card={card}
@@ -865,10 +865,11 @@ const useSubtitle = (layout: PosterLayout | null): string => {
 /** What the layout is asked for; the same object as long as nothing changed. */
 const usePosterOptions = (
   look: PosterLook,
+  nameStyle: NameStyle,
   shown: { kind: PosterKind; part: PosterPart; plain: boolean; rootId: string },
   { metrics, ready }: { metrics: FontMetrics; ready: boolean }
 ): PosterOptions | null => {
-  const words = usePosterWords(metrics, look.shortNames ? "short" : "full");
+  const words = usePosterWords(metrics, nameStyle);
   const {
     arrangement,
     colouring,
@@ -948,8 +949,10 @@ export const PosterView = () => {
   const measured = useFontMetrics(POSTER_FONTS[font]);
   const { metrics } = measured;
   const measure = useMemo(() => measureWith(metrics), [metrics]);
+  const nameStyle: NameStyle = look.shortNames ? "short" : "full";
   const options = usePosterOptions(
     look,
+    nameStyle,
     { kind, part, plain, rootId },
     measured
   );
@@ -1004,7 +1007,7 @@ export const PosterView = () => {
     grid,
     hues: groups.hues,
     measure,
-    nameStyle: look.shortNames ? "short" : "full",
+    nameStyle,
     tone: groups.tone,
     subtitle,
     theme,
