@@ -329,6 +329,10 @@ export default {
       time: "Cada tronco fica no ano em que seu fundador nasceu, da esquerda para a direita.",
     },
   },
+  ties: {
+    label: "Mostrar círculo social",
+    hint: "Linhas pontilhadas ligam padrinhos, testemunhas e outros laços que unem dois troncos.",
+  },
   bridges: {
     label: "Mostrar pontes",
     father:

@@ -32,6 +32,8 @@ export interface PosterLook {
   arrangement: Arrangement;
   /** Lines from a parent to the fan their children stand in. */
   bridges: boolean;
+  /** Dotted lines for godparents, witnesses and ties between fans. */
+  ties: boolean;
   generations: number;
   /** Squares and a name register. */
   grid: boolean;
@@ -58,6 +60,7 @@ export interface PosterLook {
 const DEFAULT_LOOK: PosterLook = {
   arrangement: "fill",
   bridges: true,
+  ties: false,
   colouring: "origin",
   credit: true,
   descent: "father",
@@ -123,6 +126,7 @@ const read = (): PosterLook => {
         DEFAULT_LOOK.arrangement
       ),
       bridges: field("bridges") !== false,
+      ties: field("ties") === true,
       colouring: oneOf(
         field("colouring"),
         SUN_COLOURINGS,

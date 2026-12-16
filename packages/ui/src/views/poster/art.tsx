@@ -109,6 +109,8 @@ export interface PosterStyle {
   credit: boolean;
   /** Stems: lines from a parent to the fan of their children. */
   bridges: boolean;
+  /** Stems: dotted lines for godparents, witnesses and ties between fans. */
+  ties: boolean;
   /** Stems: the persons that stand out, all others pale; none marks no one. */
   marked: ReadonlySet<string> | null;
   /** How wide a text is in `font`, in font heights. */
@@ -387,6 +389,7 @@ const DrawingParts = ({
   hues,
   tone,
   bridges,
+  ties,
   marked,
   measure,
   nameStyle,
@@ -396,6 +399,7 @@ const DrawingParts = ({
   hues: Hues;
   tone: string | null;
   bridges: boolean;
+  ties: boolean;
   marked: ReadonlySet<string> | null;
   measure: Measure;
   nameStyle: NameStyle;
@@ -416,6 +420,7 @@ const DrawingParts = ({
           colours={colours}
           marked={marked}
           sun={layout.sun}
+          ties={ties}
         />
       ) : null}
       {layout.timeline ? (
@@ -645,6 +650,7 @@ export const PosterArt = ({
         <g transform={`translate(0 ${TITLE_BAND})`}>
           <Drawing
             bridges={style.bridges}
+            ties={style.ties}
             hues={style.hues}
             tone={style.tone}
             layout={layout}

@@ -3,7 +3,14 @@ import type { TreeSnapshot } from "@urahn/core";
 import { OTHER } from "./colours";
 import type { LegendEntry } from "./colours";
 import type { Measure } from "./metrics";
-import { familyOf, fieldsBelow, namesOf, ringSegment, twoLines } from "./rings";
+import {
+  familyOf,
+  fieldsBelow,
+  namesOf,
+  otherParentIn,
+  ringSegment,
+  twoLines,
+} from "./rings";
 import type { NameWords, RingSegment } from "./rings";
 
 /**
@@ -180,10 +187,7 @@ const familyFields = (
   // Descendants still to come keep their own field when they married in.
   const descendants = descendantsWithin(family, rootId, maxDepth);
   let slots = 0;
-  const otherParent = (kid: string, parent: string) =>
-    [family.father.get(kid), family.mother.get(kid)].find(
-      (other) => other !== undefined && other !== parent
-    );
+  const otherParent = otherParentIn(family);
   /** The partners of `id` not drawn yet; those who are no descendants are drawn here. */
   const claimPartners = (id: string, depth: number): string[] => {
     if (depth === 0) {
@@ -210,7 +214,7 @@ const familyFields = (
     const withPartner = new Set(partners);
     const alone = kids.filter((kid) => {
       const other = otherParent(kid, id);
-      return other === undefined || !withPartner.has(other);
+      return other === null || !withPartner.has(other);
     });
     for (const kid of alone) {
       visit(kid, depth + 1, branch ?? kid);
@@ -286,7 +290,8 @@ const descendantDrafts = (
         (id) => family.children.get(id) ?? [],
         (id) => family.partners.get(id) ?? [],
         generations - 1,
-        new Set()
+        new Set(),
+        otherParentIn(family)
       ).map((field) => ({
         ...field,
         band: field.married ? ([PARTNER_INSET, 1] as const) : undefined,

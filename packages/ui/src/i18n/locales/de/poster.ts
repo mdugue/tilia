@@ -327,6 +327,10 @@ export default {
       time: "Jeder Stamm steht beim Geburtsjahr seines Gründers, von links nach rechts.",
     },
   },
+  ties: {
+    label: "Umfeld zeigen",
+    hint: "Gepunktete Linien verbinden Paten, Trauzeugen und andere Verbindungen, die zwei Stämme miteinander verknüpfen.",
+  },
   bridges: {
     label: "Brücken zeigen",
     father:

@@ -315,3 +315,16 @@ e2e("a poster shows the circle of a person", async (app) => {
     poster.getByText("Carl Friedrich Lindner", { exact: true }).first()
   ).toBeVisible();
 });
+
+e2e("stems can show the ties between them", async (app) => {
+  const name = "Johann Gottlieb Lindner";
+  const page = await openGestalten(
+    app,
+    `/poster/${app.demo.personId(name)}?kind=stems&part=everyone`
+  );
+  const ties = page.getByRole("switch", { name: t("poster:ties.label") });
+  await expect(ties).not.toBeChecked();
+  await ties.click();
+  await expect(ties).toBeChecked();
+  await expect(page.getByText(t("poster:ties.hint"))).toBeVisible();
+});

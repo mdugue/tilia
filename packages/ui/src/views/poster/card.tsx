@@ -200,6 +200,7 @@ export const CardFront = ({
       <g transform={`translate(${left} ${down}) scale(${scale})`}>
         <Drawing
           bridges={style.bridges}
+          ties={style.ties}
           hues={style.hues}
           tone={style.tone}
           layout={layout}

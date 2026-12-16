@@ -20,6 +20,7 @@ import {
   CORE,
   familyOf,
   fieldsBelow,
+  otherParentIn,
   namesOf,
   radii,
   ringSegment,
@@ -93,6 +94,8 @@ interface SunLabel {
 export interface SunLayout {
   fans: SunFan[];
   bridges: SunBridge[];
+  /** Godparents, witnesses and other ties between persons of two fans. */
+  ties: SunBridge[];
   /** Names written large behind the fans of a group (places of origin), or above its island. */
   labels: SunLabel[];
   /** The years under fans laid along time. */
@@ -138,7 +141,8 @@ const stemOf = (
     (id) => family.lineChildren.get(id) ?? [],
     (id) => marriedIn.get(id) ?? [],
     Number.POSITIVE_INFINITY,
-    seen
+    seen,
+    otherParentIn(family)
   ).filter((field) => field.depth > 0);
   const profile = new Float64Array(BINS);
   let depth = 0;
@@ -562,6 +566,69 @@ const bridgesOf = (family: Family, fans: readonly SunFan[]): SunBridge[] => {
   return bridges;
 };
 
+/** Who is named with whom: in each other's entries, or by a tie. */
+const tiedPairs = (snapshot: TreeSnapshot): [string, string][] => {
+  const pairs: [string, string][] = [];
+  for (const event of snapshot.events.values()) {
+    const people = snapshot.participantsByEvent.get(event.id) ?? [];
+    const holders: string[] = [];
+    for (const one of people) {
+      if (one.role === "principal" && one.personId) {
+        holders.push(one.personId);
+      }
+    }
+    if (event.familyId) {
+      for (const partner of snapshot.partnersByFamily.get(event.familyId) ??
+        []) {
+        holders.push(partner.personId);
+      }
+    }
+    for (const one of people) {
+      if (one.role !== "principal" && one.personId) {
+        for (const holder of holders) {
+          pairs.push([holder, one.personId]);
+        }
+      }
+    }
+  }
+  for (const ties of snapshot.associationsByPerson.values()) {
+    for (const tie of ties) {
+      pairs.push([tie.personId, tie.associateId]);
+    }
+  }
+  return pairs;
+};
+
+/** A line between two persons who stand in different fans and are tied. */
+const tiesOf = (snapshot: TreeSnapshot, fans: readonly SunFan[]) => {
+  const places = placesOf(fans);
+  const fanOf = new Map<string, string>();
+  for (const fan of fans) {
+    fanOf.set(fan.founderId, fan.founderId);
+    for (const segment of fan.segments) {
+      fanOf.set(segment.personId, fan.founderId);
+    }
+  }
+  const ties: SunBridge[] = [];
+  const drawn = new Set<string>();
+  for (const [fromId, toId] of tiedPairs(snapshot)) {
+    const from = places.get(fromId);
+    const to = places.get(toId);
+    const key = [fromId, toId].toSorted().join(":");
+    if (
+      !from ||
+      !to ||
+      fanOf.get(fromId) === fanOf.get(toId) ||
+      drawn.has(key)
+    ) {
+      continue;
+    }
+    drawn.add(key);
+    ties.push({ from: from.at, fromId, group: from.group, to: to.at, toId });
+  }
+  return ties;
+};
+
 /** What the colours of the fans go by, and whose line the stems follow. */
 export interface SunChoice {
   colouring?: SunColouring;
@@ -710,6 +777,7 @@ export const layoutSun = (
   });
 
   const bridges = bridgesOf(family, fans);
+  const ties = tiesOf(snapshot, fans);
 
   const legend: LegendEntry[] = [...groups.entries()]
     .toSorted((a, b) => a[1] - b[1])
@@ -741,6 +809,7 @@ export const layoutSun = (
     legend,
     nameSizes: nameSizes.toSorted((a, b) => a - b),
     shown,
+    ties,
     width,
   };
 };

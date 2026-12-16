@@ -329,6 +329,10 @@ export default {
       time: "Chaque souche se place à l’année de naissance de son fondateur, de gauche à droite.",
     },
   },
+  ties: {
+    label: "Montrer l’entourage",
+    hint: "Des lignes pointillées relient parrains, témoins et autres liens qui unissent deux souches.",
+  },
   bridges: {
     label: "Afficher les ponts",
     father:

@@ -330,6 +330,10 @@ export default {
       time: "Each stem stands at the year its founder was born, from left to right.",
     },
   },
+  ties: {
+    label: "Show associates",
+    hint: "Dotted lines join godparents, witnesses and other ties that link two stems.",
+  },
   bridges: {
     label: "Show bridges",
     father:

@@ -146,7 +146,8 @@ export const fieldsBelow = (
   childrenOf: (id: string) => readonly string[],
   partnersOf: (id: string) => readonly string[],
   maxDepth: number,
-  seen: Set<string>
+  seen: Set<string>,
+  otherParentOf: (kid: string, parent: string) => string | null = () => null
 ): Field[] => {
   const fields: Field[] = [];
   let slots = 0;
@@ -155,29 +156,28 @@ export const fieldsBelow = (
     const start = slots;
     const kids =
       depth >= maxDepth ? [] : childrenOf(id).filter((kid) => !seen.has(kid));
-    if (kids.length === 0) {
-      slots += 1;
+    const partners =
+      depth === 0 ? [] : partnersOf(id).filter((partner) => !seen.has(partner));
+    for (const partner of partners) {
+      seen.add(partner);
     }
-    for (const kid of kids) {
+    // Patchwork: the children of each partner stand together, the partner
+    // beside them; children with no partner drawn here come first.
+    const withPartner = new Set(partners);
+    const alone = kids.filter(
+      (kid) => !withPartner.has(otherParentOf(kid, id) ?? "")
+    );
+    for (const kid of alone) {
       visit(kid, depth + 1, branch ?? kid);
     }
-    fields.push({
-      branch,
-      depth,
-      from: start,
-      married: false,
-      personId: id,
-      to: slots,
-    });
-    if (depth === 0) {
-      return;
-    }
-    for (const partner of partnersOf(id)) {
-      if (seen.has(partner)) {
-        continue;
+    const beside: Field[] = [];
+    for (const partner of partners) {
+      for (const kid of kids) {
+        if (!seen.has(kid) && otherParentOf(kid, id) === partner) {
+          visit(kid, depth + 1, branch ?? kid);
+        }
       }
-      seen.add(partner);
-      fields.push({
+      beside.push({
         branch,
         depth,
         from: slots,
@@ -187,6 +187,20 @@ export const fieldsBelow = (
       });
       slots += 1;
     }
+    if (slots === start) {
+      slots += 1;
+    }
+    fields.push(
+      {
+        branch,
+        depth,
+        from: start,
+        married: false,
+        personId: id,
+        to: slots,
+      },
+      ...beside
+    );
   };
   visit(rootId, 0, null);
   const total = Math.max(1, slots);
@@ -196,6 +210,14 @@ export const fieldsBelow = (
   }
   return fields;
 };
+
+/** The parent of `kid` other than `parent`, as `family` knows them. */
+export const otherParentIn =
+  (family: Family) =>
+  (kid: string, parent: string): string | null =>
+    [family.father.get(kid), family.mother.get(kid)].find(
+      (other) => other !== undefined && other !== parent
+    ) ?? null;
 
 export const radii = (depth: number): [number, number] =>
   depth === 0 ? [0, CORE] : [CORE + (depth - 1) * RING, CORE + depth * RING];

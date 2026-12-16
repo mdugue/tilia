@@ -329,6 +329,10 @@ export default {
       time: "Cada tronco aparece en el año en que nació su fundador, de izquierda a derecha.",
     },
   },
+  ties: {
+    label: "Mostrar entorno",
+    hint: "Líneas punteadas unen padrinos, testigos y otros vínculos que enlazan dos troncos.",
+  },
   bridges: {
     label: "Mostrar puentes",
     father:

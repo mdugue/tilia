@@ -251,6 +251,17 @@ const BridgesChoice = ({
           {t(`bridges.${look.descent}`)}
         </p>
       ) : null}
+      <SwitchRow
+        checked={look.ties}
+        onChange={(next) => {
+          onChange({ ties: next });
+        }}
+      >
+        {t("ties.label")}
+      </SwitchRow>
+      {look.ties ? (
+        <p className="text-muted-foreground m-0 text-xs">{t("ties.hint")}</p>
+      ) : null}
     </>
   );
 };
