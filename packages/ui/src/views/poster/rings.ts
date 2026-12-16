@@ -268,7 +268,14 @@ export const namesOf = (
   /** The primary name in the script names are shown in on this device. */
   const shownName = (id: string): PersonName | undefined => {
     const name = primaryName(snapshot, id);
-    return name && { ...shownForm(name, snapshot.nameScript), forms: null };
+    if (!name) {
+      return undefined;
+    }
+    const shown = shownForm(name, snapshot.nameScript);
+    // A call name belongs to the script it was written in: a Latin form
+    // swapped in has none of its own.
+    const callName = shown === name ? name.callName : null;
+    return { ...shown, callName, forms: null };
   };
   return {
     full: (id) => displayName(snapshot, id, nameStyle) || unnamed,
