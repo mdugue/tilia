@@ -298,9 +298,6 @@ e2e(
     });
     await expect(poster.getByText("∞1", { exact: true }).first()).toBeVisible();
     await expect(poster.getByText("∞2", { exact: true }).first()).toBeVisible();
-    await page.screenshot({
-      path: "/mnt/project-files/gestalten-drucken/patchwork.png",
-    });
   }
 );
 
@@ -317,7 +314,4 @@ e2e("a poster shows the circle of a person", async (app) => {
   await expect(
     poster.getByText("Carl Friedrich Lindner", { exact: true }).first()
   ).toBeVisible();
-  await page.screenshot({
-    path: "/mnt/project-files/gestalten-drucken/umfeld.png",
-  });
 });
