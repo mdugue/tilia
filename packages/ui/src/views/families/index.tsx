@@ -87,9 +87,10 @@ const FamiliesRegister = () => {
     </CommandButton>
   );
 
-  const countLabel = canReset
-    ? tr("filters.count", { shown: visible.length, total: rows.length })
-    : t("common:count.families", { count: rows.length });
+  const countLabel =
+    visible.length < rows.length
+      ? tr("filters.count", { shown: visible.length, total: rows.length })
+      : t("common:count.families", { count: rows.length });
 
   if (rows.length === 0) {
     return (

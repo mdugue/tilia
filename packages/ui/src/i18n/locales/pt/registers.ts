@@ -20,7 +20,7 @@ export default {
     addLabel: "Adicionar filtro",
     back: "Voltar à seleção",
     clearAll: "Redefinir tudo",
-    count: "{{shown}} de {{total}}",
+    count: "{{shown, number}} de {{total, number}}",
     custom: "Seleção personalizada",
     done: "Concluir",
     edit: "{{label}}: {{value}} (alterar)",
@@ -78,7 +78,7 @@ export default {
       name: "Nome",
       relatives: "Pais / cônjuge",
     },
-    count: "{{shown}} de {{total}}",
+    count: "{{shown, number}} de {{total, number}}",
     empty: {
       description: "Adicione a primeira pessoa ou importe um arquivo GEDCOM.",
       title: "Ainda não há pessoas",

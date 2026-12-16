@@ -8,8 +8,8 @@ export default {
     emptyName:
       "One of the further names is empty. Enter the name or remove the row.",
   },
-  count_one: "{{count}} place",
-  count_other: "{{count}} places",
+  count_one: "{{count, number}} place",
+  count_other: "{{count, number}} places",
   delete: {
     children_one: "The place below it moves up one level.",
     children_other: "The {{count}} places below it move up one level.",
@@ -29,7 +29,9 @@ export default {
     title: "Events",
   },
   fields: {
-    events: "Events",
+    persons: "Persons",
+    place: "Place",
+    years: "Years",
     govId: "GOV ID",
     lat: "Latitude",
     latInvalid: "A number from −90 to 90",
@@ -47,6 +49,8 @@ export default {
     search: "Look up coordinates",
   },
   map: {
+    all: "Map of the places",
+    regions: "Part of the map",
     approximate:
       "Approximate position: this place has no coordinates of its own, so the enclosing place is shown.",
     label: "Map of {{name}}",
@@ -98,8 +102,6 @@ export default {
   },
   title: "Places",
   tree: {
-    eventCount_one: "{{count}} event (including places below)",
-    eventCount_other: "{{count}} events (including places below)",
     label: "All places",
   },
 } as const;

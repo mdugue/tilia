@@ -42,8 +42,8 @@ import {
 import type { SourceEntry, SourceListItem } from "./grouping";
 import { buildSourceSearchIndex } from "./search";
 
-const GROUP_HEIGHT = 40;
-const SOURCE_HEIGHT = 52;
+const GROUP_HEIGHT = 48;
+const SOURCE_HEIGHT = 48;
 const SOURCE_HEIGHT_MOBILE = 60;
 
 const itemKey = (item: SourceListItem): string => item.key;
@@ -52,12 +52,25 @@ const sourceItemText = (item: SourceListItem): string =>
     ? (item.repository?.name ?? "")
     : item.entry.source.title;
 
-const SourceRow = ({ entry }: { entry: SourceEntry }) => {
+/** The widths of the columns, shared by the rows and their header. */
+const TYPE_COLUMN = "w-40 shrink-0 truncate max-md:hidden";
+const CALL_NUMBER_COLUMN = "w-32 shrink-0 truncate max-md:hidden";
+const CITATIONS_COLUMN = "w-24 shrink-0 text-end tabular-nums";
+
+const SourceRow = ({
+  entry,
+  typeAtHead,
+}: {
+  entry: SourceEntry;
+  typeAtHead: boolean;
+}) => {
   const { t } = useTranslation("sources");
+  const locale = useLocale();
   const { source } = entry;
+  const type = t(`domain:sourceType.${source.type}`);
   return (
     <MorphLink
-      className="hover:bg-muted mx-2 flex h-full items-center gap-4 rounded-xl px-3 no-underline transition-colors md:mx-3 md:px-4"
+      className="hover:bg-muted border-border/70 mx-2 flex h-full items-center gap-4 border-b px-3 no-underline transition-colors md:mx-3 md:px-4"
       id={source.id}
       onContextMenu={(event) => {
         openContextMenu(recordMenuActions("source", source.id), event);
@@ -74,28 +87,31 @@ const SourceRow = ({ entry }: { entry: SourceEntry }) => {
         {/* The line under the title is the find's, where the search has one. */}
         <FoundText id={source.id}>
           <span className="text-muted-foreground truncate text-xs md:hidden">
-            {[t(`domain:sourceType.${source.type}`), source.callNumber]
+            {[typeAtHead ? "" : type, source.callNumber]
               .filter(Boolean)
               .join(" · ")}
           </span>
         </FoundText>
       </span>
-      <span className="text-muted-foreground w-40 shrink-0 truncate text-sm max-md:hidden">
-        {t(`domain:sourceType.${source.type}`)}
+      <span className={`text-muted-foreground text-sm ${TYPE_COLUMN}`}>
+        {typeAtHead ? "" : type}
       </span>
-      <span className="text-muted-foreground w-32 shrink-0 truncate text-sm max-md:hidden">
+      <span className={`text-muted-foreground text-sm ${CALL_NUMBER_COLUMN}`}>
         <Highlight text={source.callNumber ?? ""} />
       </span>
       <span
-        className="text-muted-foreground w-10 shrink-0 text-end text-sm tabular-nums"
+        className={`text-muted-foreground text-sm ${CITATIONS_COLUMN}`}
         title={t("citations.count", { count: entry.citationCount })}
       >
-        {entry.citationCount}
+        {entry.citationCount > 0
+          ? entry.citationCount.toLocaleString(locale)
+          : ""}
       </span>
     </MorphLink>
   );
 };
 
+/** An archive leads its sources: in plain words, with their number and kind. */
 const GroupHeader = ({
   item,
 }: {
@@ -103,15 +119,38 @@ const GroupHeader = ({
 }) => {
   const { t } = useTranslation("sources");
   return (
-    <div className="text-muted-foreground mx-2 flex h-full items-end gap-2 px-3 pb-1.5 text-xs font-medium tracking-wide uppercase md:mx-3 md:px-4">
-      <span className="min-w-0 flex-1 truncate">
+    <div className="border-border/70 mx-2 flex h-full items-end gap-2 border-b px-3 pb-2 md:mx-3 md:px-4">
+      <span className="min-w-0 truncate text-sm font-semibold">
         {item.repository ? (
           <Highlight text={item.repository.name} />
         ) : (
           t("list.withoutRepository")
         )}
       </span>
-      <span className="tabular-nums">{item.count}</span>
+      <span className="text-muted-foreground shrink-0 text-xs">
+        {[
+          t("list.count", { count: item.count }),
+          item.sharedType ? t(`domain:sourceType.${item.sharedType}`) : "",
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      </span>
+    </div>
+  );
+};
+
+/** What the columns hold, over the list. */
+const SourceHeader = () => {
+  const { t } = useTranslation("sources");
+  return (
+    <div
+      aria-hidden="true"
+      className="border-border text-muted-foreground flex h-8 shrink-0 items-center gap-4 border-b px-5 text-xs max-md:hidden md:px-7"
+    >
+      <span className="min-w-0 flex-1">{t("fields.title")}</span>
+      <span className={TYPE_COLUMN}>{t("fields.type")}</span>
+      <span className={CALL_NUMBER_COLUMN}>{t("fields.callNumber")}</span>
+      <span className={CITATIONS_COLUMN}>{t("list.citations")}</span>
     </div>
   );
 };
@@ -178,7 +217,7 @@ export const SourceList = ({
   const sourceHeight = isMobile ? SOURCE_HEIGHT_MOBILE : SOURCE_HEIGHT;
 
   return (
-    <nav aria-label={t("title")} className="min-h-0 flex-1">
+    <nav aria-label={t("title")} className="flex min-h-0 flex-1 flex-col">
       {items.length === 0 ? (
         <Empty>
           <EmptyHeader>
@@ -195,23 +234,26 @@ export const SourceList = ({
         </Empty>
       ) : (
         <SearchHighlight search={search}>
-          <VirtualList
-            findText={sourceItemText}
-            glideKey={glideKey}
-            itemHeight={(item) =>
-              item.kind === "group" ? GROUP_HEIGHT : sourceHeight
-            }
-            itemKey={itemKey}
-            items={items}
-            label={t("title")}
-            renderItem={(item) =>
-              item.kind === "group" ? (
-                <GroupHeader item={item} />
-              ) : (
-                <SourceRow entry={item.entry} />
-              )
-            }
-          />
+          <SourceHeader />
+          <div className="min-h-0 flex-1">
+            <VirtualList
+              findText={sourceItemText}
+              glideKey={glideKey}
+              itemHeight={(item) =>
+                item.kind === "group" ? GROUP_HEIGHT : sourceHeight
+              }
+              itemKey={itemKey}
+              items={items}
+              label={t("title")}
+              renderItem={(item) =>
+                item.kind === "group" ? (
+                  <GroupHeader item={item} />
+                ) : (
+                  <SourceRow entry={item.entry} typeAtHead={item.typeAtHead} />
+                )
+              }
+            />
+          </div>
         </SearchHighlight>
       )}
     </nav>

@@ -23,7 +23,7 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
-import { useTranslation } from "../../i18n";
+import { useLocale, useTranslation } from "../../i18n";
 import { DrillTarget } from "../morph";
 import { FieldEditor } from "./editors";
 import {
@@ -332,6 +332,7 @@ interface PresetBarProps<Row> {
  */
 export const PresetBar = <Row,>({ context, presets }: PresetBarProps<Row>) => {
   const { t } = useTranslation("registers");
+  const locale = useLocale();
   const { fields, rows } = context;
   const counts = useMemo(
     () =>
@@ -369,7 +370,7 @@ export const PresetBar = <Row,>({ context, presets }: PresetBarProps<Row>) => {
           >
             {preset.label}
             <span className="text-muted-foreground text-xs font-normal tabular-nums">
-              {counts.get(preset.id) ?? 0}
+              {(counts.get(preset.id) ?? 0).toLocaleString(locale)}
             </span>
           </Toggle>
         ))}

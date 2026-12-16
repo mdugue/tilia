@@ -11,6 +11,7 @@ import type { TreeSnapshot } from "@urahn/core";
 import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 
 import { RANK, searchEntries } from "../../../lib/search";
+import { eventPersonIds } from "../../sources/record-ref";
 import { buildPlaceSearchIndex } from "../search";
 import {
   buildPlaceTree,
@@ -67,6 +68,42 @@ describe("buildPlaceTree", () => {
     const village = tree.byId.get(idOf(snapshot, "Lindenthal"));
     expect(names(village?.children ?? [])).toEqual(["Kirche St. Nikolai"]);
     expect(village?.type).toBe("village");
+  });
+
+  test("counts each person at a place once, with the places below", async () => {
+    const { snapshot } = await loadDemo();
+    const tree = buildPlaceTree(snapshot);
+    const village = tree.byId.get(idOf(snapshot, "Lindenthal"));
+    const church = tree.byId.get(idOf(snapshot, "Kirche St. Nikolai"));
+    const saxony = tree.byId.get(idOf(snapshot, "Sachsen"));
+    // Someone baptised in the church and buried in the village counts once.
+    expect(village?.persons).toBeGreaterThanOrEqual(church?.persons ?? 0);
+    expect(village?.persons).toBeLessThan(
+      (church?.persons ?? 0) + (village?.persons ?? 0) + 1
+    );
+    expect(saxony?.ownEvents).toBe(0);
+    expect(saxony?.persons).toBeGreaterThanOrEqual(village?.persons ?? 0);
+    const people = new Set<string>();
+    for (const id of placeWithDescendants(snapshot, saxony?.id ?? "")) {
+      for (const event of snapshot.eventsByPlace.get(id) ?? []) {
+        for (const personId of eventPersonIds(snapshot, event)) {
+          people.add(personId);
+        }
+      }
+    }
+    expect(saxony?.persons).toBe(people.size);
+  });
+
+  test("spans the years of the events at a place and below it", async () => {
+    const { snapshot } = await loadDemo();
+    const tree = buildPlaceTree(snapshot);
+    const village = tree.byId.get(idOf(snapshot, "Lindenthal"));
+    const church = tree.byId.get(idOf(snapshot, "Kirche St. Nikolai"));
+    expect(village?.years).not.toBeNull();
+    expect(village?.years?.from).toBeLessThanOrEqual(church?.years?.from ?? 0);
+    expect(village?.years?.to).toBeGreaterThanOrEqual(church?.years?.to ?? 0);
+    const germany = tree.byId.get(idOf(snapshot, "Deutschland"));
+    expect(germany?.years?.from).toBeLessThanOrEqual(village?.years?.from ?? 0);
   });
 
   test("rolls event counts up to every ancestor", async () => {

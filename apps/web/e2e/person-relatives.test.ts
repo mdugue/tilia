@@ -33,7 +33,7 @@ const openEdit = async (app: App, fullName: string): Promise<Page> =>
 
 /** The register's count of shown and existing rows, below the table. */
 const registerCount = (page: Page, count: number) =>
-  status(page, t("registers:persons.count", { shown: count, total: count }));
+  status(page, t("common:count.persons", { count }));
 
 const fillNewPerson = async (page: Page, given: string, surname: string) => {
   await expect(pageTitle(page, t("persons:edit.newTitle"))).toBeVisible();

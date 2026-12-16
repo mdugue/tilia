@@ -20,7 +20,7 @@ export default {
     addLabel: "Add filter",
     back: "Back to the list",
     clearAll: "Reset all",
-    count: "{{shown}} of {{total}}",
+    count: "{{shown, number}} of {{total, number}}",
     custom: "Custom selection",
     done: "Done",
     edit: "{{label}}: {{value}}, change",
@@ -80,7 +80,7 @@ export default {
       name: "Name",
       relatives: "Parents / partner",
     },
-    count: "{{shown}} of {{total}}",
+    count: "{{shown, number}} of {{total, number}}",
     empty: {
       description: "Add the first person or import a GEDCOM file.",
       title: "No people yet",

@@ -8,8 +8,8 @@ export default {
     emptyName:
       "Bei den weiteren Namen ist eine Zeile leer. Trage den Namen ein oder entferne die Zeile.",
   },
-  count_one: "{{count}} Ort",
-  count_other: "{{count}} Orte",
+  count_one: "{{count, number}} Ort",
+  count_other: "{{count, number}} Orte",
   delete: {
     children_one: "Der untergeordnete Ort rückt eine Ebene nach oben.",
     children_other:
@@ -31,7 +31,9 @@ export default {
     title: "Ereignisse",
   },
   fields: {
-    events: "Ereignisse",
+    persons: "Personen",
+    place: "Ort",
+    years: "Zeitraum",
     govId: "GOV-Kennung",
     lat: "Breitengrad",
     latInvalid: "Eine Zahl von −90 bis 90",
@@ -49,6 +51,8 @@ export default {
     search: "Koordinaten suchen",
   },
   map: {
+    all: "Karte der Orte",
+    regions: "Ausschnitt der Karte",
     approximate:
       "Ungefähre Lage: Dieser Ort hat keine eigenen Koordinaten, gezeigt wird der übergeordnete Ort.",
     label: "Karte von {{name}}",
@@ -100,8 +104,6 @@ export default {
   },
   title: "Orte",
   tree: {
-    eventCount_one: "{{count}} Ereignis (mit untergeordneten Orten)",
-    eventCount_other: "{{count}} Ereignisse (mit untergeordneten Orten)",
     label: "Alle Orte",
   },
 } as const;

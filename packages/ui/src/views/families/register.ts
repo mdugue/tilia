@@ -1,10 +1,10 @@
-import { displayName, marriageOf, placeLabel } from "@urahn/core";
+import { displayName, marriageOf } from "@urahn/core";
 import type { FamilyType, LifeEvent, TreeSnapshot } from "@urahn/core";
 
 import { sortRows } from "../../components/data-table/sort";
 import { partnerSlots } from "../../components/editors/family-label";
 import { filterYearOfEvent } from "../../lib/event-year";
-import { placePathsOf } from "../../lib/place-path";
+import { placePathsOf, shortPlaceLabel } from "../../lib/place-path";
 import { chronoKey } from "../person/timeline";
 
 export interface FamilyRow {
@@ -35,7 +35,7 @@ export const buildFamilyRows = (snapshot: TreeSnapshot): FamilyRow[] => {
       nameOf(snapshot, partnerIds[1]),
     ];
     const marriage = marriageOf(snapshot, family.id);
-    const place = placeLabel(snapshot, marriage?.placeId, 2);
+    const place = shortPlaceLabel(snapshot, marriage?.placeId);
     return {
       childCount: snapshot.childrenByFamily.get(family.id)?.length ?? 0,
       id: family.id,
