@@ -9,6 +9,8 @@ import { useLocale, useTranslation } from "../../i18n";
 
 interface CoordinateLookupProps {
   query: string;
+  /** A building is looked for among all places, not settlements first. */
+  building: boolean;
   onPick: (hit: GeocodeHit) => void;
 }
 
@@ -22,14 +24,21 @@ const COORDINATE_DIGITS = 5;
 const PLACE_NAME = ["placeWithParents"] as const;
 
 /** Finds coordinates by the place name; the user picks the right match. */
-export const CoordinateLookup = ({ query, onPick }: CoordinateLookupProps) => {
+export const CoordinateLookup = ({
+  query,
+  building,
+  onPick,
+}: CoordinateLookupProps) => {
   const { t } = useTranslation("places");
   const locale = useLocale();
   const [state, setState] = useState<LookupState>({ status: "idle" });
   const search = async () => {
     setState({ status: "busy" });
     try {
-      setState({ hits: await geocode(query, locale), status: "done" });
+      setState({
+        hits: await geocode(query, locale, { building }),
+        status: "done",
+      });
     } catch {
       setState({ status: "failed" });
     }

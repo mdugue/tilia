@@ -187,6 +187,7 @@ const Details = ({ draft, saved, patch }: DetailsProps) => {
       </Facts>
       {editing ? (
         <CoordinateLookup
+          building={draft.type === "building"}
           onPick={(hit) => {
             patch({ lat: String(hit.lat), lng: String(hit.lng) });
           }}
