@@ -91,7 +91,7 @@ import type { PaperFit, TilePlan } from "./paper";
 import { pickAt } from "./pick";
 import type { Pick } from "./pick";
 import { PickPopover } from "./pick-popover";
-import { CardPrintPanel, ExportHead, PrintPanel } from "./print-step";
+import { CardPrintPanel, ExportFoot, PrintPanel } from "./print-step";
 import type { Output } from "./print-step";
 import { useRegister, RegisterDocument } from "./register-page";
 import { PosterTiles, TileGrid } from "./tiles";
@@ -748,24 +748,28 @@ const Stage = ({
 
 /**
  * The poster beside its panel (below it on a phone): the panel scrolls,
- * and what it ends in (the PDF) stays in reach at its head.
+ * and what it ends in (the PDF) stays in reach at its foot.
  */
 const Workspace = ({
   stage,
   panel,
-  head,
+  foot,
 }: {
   stage: ReactNode;
   panel: ReactNode;
-  head?: ReactNode;
+  foot?: ReactNode;
 }) => (
   <div className="grid h-full min-h-0 grid-rows-[minmax(0,1fr)_minmax(0,1.2fr)] md:grid-cols-[minmax(0,1fr)_22rem] md:grid-rows-1">
     <div className="bg-muted relative overflow-hidden">{stage}</div>
     <aside className="border-border flex min-h-0 flex-col border-t md:border-s md:border-t-0">
-      {head ? <div className="border-border border-b p-4">{head}</div> : null}
       <div className="urahn-scroll flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
         {panel}
       </div>
+      {foot ? (
+        <div className="border-border border-t p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+          {foot}
+        </div>
+      ) : null}
     </aside>
   </div>
 );
@@ -1090,7 +1094,6 @@ export const PosterView = () => {
     />
   ) : (
     <PrintPanel
-      background={POSTER_THEMES[theme].background}
       fit={ready?.fit}
       fits={fits}
       grid={grid}
@@ -1105,9 +1108,7 @@ export const PosterView = () => {
       onOutput={setOutput}
       output={output}
       recommended={recommended}
-      svgRef={svgRef}
       tiles={tiles}
-      title={style.title}
     />
   );
   const panel = printing ? (
@@ -1130,9 +1131,9 @@ export const PosterView = () => {
   );
   const body = (
     <Workspace
-      head={
+      foot={
         printing ? (
-          <ExportHead
+          <ExportFoot
             background={POSTER_THEMES[theme].background}
             card={card}
             fit={ready?.fit}

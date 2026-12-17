@@ -4,6 +4,7 @@ export default {
   emptyHint:
     "Dès que l’arbre contient des personnes, vous pouvez concevoir ici des affiches et des cartes.",
   print: "Imprimer",
+  moreWays: "Imprimer et autres formats",
   savePdf: "Enregistrer en PDF",
   smallest: "Plus petit texte : {{points}} pt",
   smallestSmall: "Plus petit texte : {{points}} pt, difficile à lire sous 6 pt",

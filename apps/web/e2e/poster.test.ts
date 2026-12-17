@@ -85,8 +85,10 @@ e2e(
     });
     await byRole(steps, "radio", t("poster:step.print")).click();
     await expect(pageTitle(page, t("poster:title"))).toBeVisible();
+    // Besides the PDF, printing and the other formats sit in its menu.
+    await button(page, t("poster:moreWays")).click();
     const file = await saveFile(
-      byRoleStarting(page, "button", t("poster:export.svg"))
+      byRoleStarting(page, "menuitem", t("poster:export.svg"))
     );
     const svg = await readFile(file, "utf-8");
     expect(svg).toContain("<svg");

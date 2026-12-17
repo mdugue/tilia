@@ -4,6 +4,7 @@ export default {
   emptyHint:
     "Once there are people in the tree, you can design posters and cards here.",
   print: "Print",
+  moreWays: "Print and other formats",
   savePdf: "Save as PDF",
   smallest: "Smallest text: {{points}} pt",
   smallestSmall: "Smallest text: {{points}} pt, hard to read below 6 pt",

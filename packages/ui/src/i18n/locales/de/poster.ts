@@ -4,6 +4,7 @@ export default {
   emptyHint:
     "Sobald Personen im Stammbaum stehen, lassen sich hier Poster und Karten gestalten.",
   print: "Drucken",
+  moreWays: "Drucken und weitere Formate",
   savePdf: "Als PDF sichern",
   smallest: "Kleinste Schrift: {{points}} pt",
   smallestSmall: "Kleinste Schrift: {{points}} pt, unter 6 pt schwer lesbar",

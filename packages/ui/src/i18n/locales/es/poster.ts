@@ -4,6 +4,7 @@ export default {
   emptyHint:
     "En cuanto haya personas en el árbol, podrás diseñar aquí pósteres y tarjetas.",
   print: "Imprimir",
+  moreWays: "Imprimir y otros formatos",
   savePdf: "Guardar como PDF",
   smallest: "Letra más pequeña: {{points}} pt",
   smallestSmall:

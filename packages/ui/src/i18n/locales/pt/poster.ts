@@ -4,6 +4,7 @@ export default {
   emptyHint:
     "Assim que houver pessoas na árvore, você pode criar pôsteres e cartões aqui.",
   print: "Imprimir",
+  moreWays: "Imprimir e outros formatos",
   savePdf: "Salvar como PDF",
   smallest: "Menor texto: {{points}} pt",
   smallestSmall: "Menor texto: {{points}} pt, difícil de ler abaixo de 6 pt",
