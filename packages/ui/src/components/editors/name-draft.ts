@@ -87,5 +87,14 @@ const NAME_PARTS = [
 export const hasNameParts = (draft: NameDraft): boolean =>
   NAME_PARTS.some((part) => draft[part].trim() !== "");
 
+/**
+ * A name that holds nothing but a nickname: "Klausi" typed into the
+ * nickname field of a further name. It is a nickname, whatever kind the
+ * name was given, and reads as one.
+ */
+export const isNicknameOnly = (draft: NameDraft): boolean =>
+  draft.nickname.trim() !== "" &&
+  NAME_PARTS.every((part) => part === "nickname" || draft[part].trim() === "");
+
 /** How a name that is being typed reads in a list, like a stored one would. */
 export const nameDraftLabel = (draft: NameDraft): string => formatName(draft);

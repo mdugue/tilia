@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 
 import {
   hasNameParts,
+  isNicknameOnly,
   nameDraftLabel,
 } from "../../../components/editors/name-draft";
 import type { NameDraft } from "../../../components/editors/name-draft";
@@ -100,7 +101,10 @@ const useItems = (
       items.push({
         entry,
         key: entry.key,
-        label: t(`domain:nameType.${entry.type}`),
+        // A name of nothing but a nickname is one, whatever its kind says.
+        label: isNicknameOnly(entry)
+          ? t("name.nickname")
+          : t(`domain:nameType.${entry.type}`),
         part: "given",
         value: nameDraftLabel(entry) || t("edit.name.blank"),
       });

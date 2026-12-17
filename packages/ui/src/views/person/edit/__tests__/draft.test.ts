@@ -136,6 +136,41 @@ describe("person draft: names", () => {
     expect(names[1]?.type).toBe("married");
   });
 
+  test("a further name with only a nickname becomes the primary nickname", async () => {
+    const { store, ids } = await seededStore();
+    const before = await store.snapshot();
+    const draft = draftFromSnapshot(before, ids.mother);
+    const nickname = { ...newNameEntry(false), nickname: "Mia" };
+    const after = await save(store, ids.mother, {
+      ...draft,
+      names: [...draft.names, nickname],
+    });
+    const names = after.namesByPerson.get(ids.mother) ?? [];
+    expect(names).toHaveLength(1);
+    expect(names[0]?.nickname).toBe("Mia");
+    expect(names[0]?.type).toBe("birth");
+  });
+
+  test("a second nickname stays a name of its own", async () => {
+    const { store, ids } = await seededStore();
+    const before = await store.snapshot();
+    const draft = draftFromSnapshot(before, ids.mother);
+    const [primary, ...rest] = draft.names;
+    if (!primary) {
+      throw new Error("The mother has a name.");
+    }
+    const after = await save(store, ids.mother, {
+      ...draft,
+      names: [
+        { ...primary, nickname: "Mia" },
+        ...rest,
+        { ...newNameEntry(false), nickname: "Mimi" },
+      ],
+    });
+    const names = after.namesByPerson.get(ids.mother) ?? [];
+    expect(names.map((name) => name.nickname)).toEqual(["Mia", "Mimi"]);
+  });
+
   test("choosing another primary name swaps the flags in one plan", async () => {
     const { store, ids } = await seededStore();
     await store.write((tx) =>

@@ -151,6 +151,20 @@ e2e("a further name is added and can become the main name", async (app) => {
   ).toBeVisible();
 });
 
+e2e("a nickname typed into a further name stays a nickname", async (app) => {
+  const page = await openEdit(app);
+  await button(page, t("persons:edit.name.add")).click();
+  await textbox(furtherName(page), t("persons:name.nickname")).fill("Walli");
+  const nickname = `${t("persons:name.nickname")} Walli`;
+  await expect(button(page, nickname)).toBeVisible();
+  await saveRecord(page, WALTER);
+
+  await app.reopen();
+  await expect(pageTitle(page, WALTER)).toBeVisible();
+  await expect(page.getByText(nickname, { exact: true })).toBeVisible();
+  await expect(page.getByText(t("domain:nameType.married"))).toHaveCount(0);
+});
+
 e2e("a name is written with the family name first", async (app) => {
   const page = await openEdit(app);
   const parts = await openNameParts(page);
