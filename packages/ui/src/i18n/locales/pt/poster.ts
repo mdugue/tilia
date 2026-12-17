@@ -342,6 +342,10 @@ export default {
     mother:
       "Uma linha fina leva de um filho ao leque da esposa, onde estão os filhos dele.",
   },
+  umfeld: {
+    label: "Círculo social como anel",
+    hint: "Padrinhos, testemunhas, amigos e vizinhos da pessoa no centro ficam num anel ao redor do leque, sem cor, porque não são parentes.",
+  },
   reach: {
     label: "Alcance",
     all: "Todos os parentes",

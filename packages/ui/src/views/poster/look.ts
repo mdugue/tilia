@@ -34,6 +34,8 @@ export interface PosterLook {
   bridges: boolean;
   /** Dotted lines for godparents, witnesses and ties between fans. */
   ties: boolean;
+  /** Fan: a ring around it with the person's circle (godparents, friends). */
+  umfeld: boolean;
   generations: number;
   /** Squares and a name register. */
   grid: boolean;
@@ -61,6 +63,7 @@ const DEFAULT_LOOK: PosterLook = {
   arrangement: "fill",
   bridges: true,
   ties: false,
+  umfeld: false,
   colouring: "origin",
   credit: true,
   descent: "father",
@@ -127,6 +130,7 @@ const read = (): PosterLook => {
       ),
       bridges: field("bridges") !== false,
       ties: field("ties") === true,
+      umfeld: field("umfeld") === true,
       colouring: oneOf(
         field("colouring"),
         SUN_COLOURINGS,

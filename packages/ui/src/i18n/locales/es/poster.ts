@@ -343,6 +343,10 @@ export default {
     mother:
       "Una línea fina lleva de un hijo al abanico de su mujer, donde están sus hijos.",
   },
+  umfeld: {
+    label: "Entorno como anillo",
+    hint: "Padrinos, testigos, amigos y vecinos de la persona del centro aparecen en un anillo alrededor del abanico, sin color, porque no son parientes.",
+  },
   reach: {
     label: "Alcance",
     all: "Todos los parientes",

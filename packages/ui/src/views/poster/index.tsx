@@ -911,6 +911,7 @@ const usePosterOptions = (
     generations,
     legend,
     period,
+    umfeld,
   } = look;
   const { kind, part, plain, rootId, cut, reach } = shown;
   return useMemo(
@@ -928,6 +929,7 @@ const usePosterOptions = (
             part,
             period,
             reach,
+            umfeld,
             // Plain stems: no one's ancestors stand out.
             rootId: plain ? "" : rootId,
             words,
@@ -946,6 +948,7 @@ const usePosterOptions = (
       period,
       plain,
       reach,
+      umfeld,
       ready,
       rootId,
       words,
@@ -1069,7 +1072,7 @@ export const PosterView = () => {
   const stage = (
     <Stage
       card={card}
-      drawing={`${format}:${kind}:${part}:${rootId}:${generations}:${colouring}:${look.period}:${descent}:${font}:${look.legend}:${look.families}:${look.arrangement}:${look.shortNames}:${cut.join(",")}:${reach}`}
+      drawing={`${format}:${kind}:${part}:${rootId}:${generations}:${colouring}:${look.period}:${descent}:${font}:${look.legend}:${look.families}:${look.arrangement}:${look.shortNames}:${cut.join(",")}:${reach}:${look.umfeld}`}
       laid={ready}
       onPress={(target, at) => {
         openPick(target, pickPopover, at);

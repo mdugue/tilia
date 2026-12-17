@@ -229,6 +229,32 @@ const FamiliesChoice = ({
   );
 };
 
+/** Fan: the person's circle on a ring of paper around the family. */
+const UmfeldChoice = ({
+  look,
+  onChange,
+}: {
+  look: PosterLook;
+  onChange: (change: Partial<PosterLook>) => void;
+}) => {
+  const { t } = useTranslation("poster");
+  return (
+    <>
+      <SwitchRow
+        checked={look.umfeld}
+        onChange={(next) => {
+          onChange({ umfeld: next });
+        }}
+      >
+        {t("umfeld.label")}
+      </SwitchRow>
+      {look.umfeld ? (
+        <p className="text-muted-foreground m-0 text-xs">{t("umfeld.hint")}</p>
+      ) : null}
+    </>
+  );
+};
+
 const BridgesChoice = ({
   look,
   onChange,
@@ -489,6 +515,7 @@ const buildOf = (kind: PosterKind, part: PosterPart) => ({
   deep: (kind === "tree" || kind === "fan") && part !== "everyone",
   families: kind === "fan" && part !== "ancestors",
   stems: kind === "stems",
+  umfeld: kind === "fan",
 });
 
 /** What the drawing is built of: generations, families, arrangement, lines. */
@@ -503,11 +530,12 @@ const BuildPanel = ({
   look: PosterLook;
   onChange: (change: Partial<PosterLook>) => void;
 }) => {
-  const { deep, families, stems, colouring } = buildOf(kind, part);
+  const { deep, families, stems, colouring, umfeld } = buildOf(kind, part);
   return (
     <>
       {deep ? <GenerationsChoice look={look} onChange={onChange} /> : null}
       {families ? <FamiliesChoice look={look} onChange={onChange} /> : null}
+      {umfeld ? <UmfeldChoice look={look} onChange={onChange} /> : null}
       {stems ? <ArrangementChoice look={look} onChange={onChange} /> : null}
       {colouring ? (
         <StemsChoice bridges={stems} look={look} onChange={onChange} />

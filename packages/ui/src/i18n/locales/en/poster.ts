@@ -343,6 +343,10 @@ export default {
     mother:
       "A fine line leads from a son to his wife's fan, where his children stand.",
   },
+  umfeld: {
+    label: "Associates as a ring",
+    hint: "Godparents, witnesses, friends and neighbours of the person in the middle stand on a ring around the fan, without colour, as they are not kin.",
+  },
   reach: {
     label: "Reach",
     all: "All relatives",

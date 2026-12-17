@@ -340,6 +340,10 @@ export default {
     mother:
       "Eine feine Linie führt von einem Sohn zum Fächer seiner Frau, in dem seine Kinder stehen.",
   },
+  umfeld: {
+    label: "Umfeld als Ring",
+    hint: "Paten, Trauzeugen, Freunde und Nachbarn der Person in der Mitte stehen auf einem Ring um den Fächer, ohne Farbe, weil sie nicht verwandt sind.",
+  },
   reach: {
     label: "Umfang",
     all: "Alle Verwandten",

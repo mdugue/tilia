@@ -21,6 +21,7 @@ import { groupMark, personMark, TITLE_MARK } from "./pick";
 import { drawingOrigin, posterGrid } from "./register";
 import { SunArt } from "./sun-art";
 import { TimelineArt } from "./timeline-art";
+import { UmfeldArt } from "./umfeld-art";
 
 /*
  * The colours of a poster are those of the paper it is printed on, not of
@@ -410,11 +411,27 @@ const DrawingParts = ({
   return (
     <>
       {layout.fan ? (
-        <FanPosterArt
-          accent={colours.line}
-          colours={colours}
-          fan={layout.fan}
-        />
+        <g
+          transform={
+            layout.umfeld
+              ? `translate(${layout.umfeld.shift.x} ${layout.umfeld.shift.y})`
+              : undefined
+          }
+        >
+          <FanPosterArt
+            accent={colours.line}
+            colours={colours}
+            fan={layout.fan}
+          />
+          {layout.umfeld ? (
+            <UmfeldArt
+              colours={colours}
+              line={colours.line}
+              middle={layout.fan.centre.personId}
+              ring={layout.umfeld}
+            />
+          ) : null}
+        </g>
       ) : null}
       {layout.sun ? (
         <SunArt

@@ -16,6 +16,8 @@ import { layoutSun } from "./sun";
 import type { SunColouring, SunLayout, SunWords } from "./sun";
 import { AXIS, layoutTimeline, TIMELINE_EDGE, TIMELINE_FONT } from "./timeline";
 import type { TimelineLayout, TimelineWords } from "./timeline";
+import { umfeldRing } from "./umfeld";
+import type { UmfeldRing } from "./umfeld";
 
 /**
  * Lays a poster out, in millimetres at scale 1. Four kinds: a family tree
@@ -86,6 +88,8 @@ export interface PosterOptions {
   cut: readonly string[];
   /** Only relatives this many degrees from the person (`reachTree`); null: all. */
   reach: number | null;
+  /** Fan: the person's circle on a ring around it. */
+  umfeld: boolean;
   words: PosterWords;
 }
 
@@ -170,6 +174,8 @@ export interface PosterLayout {
   sun?: SunLayout;
   /** Lives on a time axis (kind "timeline"). */
   timeline?: TimelineLayout;
+  /** The circle of the fan's person on a ring around it. */
+  umfeld?: UmfeldRing;
 }
 
 export const LEGEND_FONT = 3.2;
@@ -900,15 +906,21 @@ const fanPoster = (snapshot: TreeSnapshot, options: PosterOptions): Built => {
     options.words,
     options.families
   );
+  const ring = options.umfeld
+    ? umfeldRing(snapshot, options.rootId, fan, options.words.name, (text) =>
+        options.words.width(text)
+      )
+    : null;
   return {
     boxes: [],
     fan,
-    height: fan.height,
+    height: ring?.height ?? fan.height,
     groups: fan.legend,
     lines: [],
     nameSizes: fan.nameSizes,
-    shown: fan.shown,
-    width: fan.width,
+    shown: fan.shown + (ring?.entries.length ?? 0),
+    ...(ring ? { umfeld: ring } : {}),
+    width: ring?.width ?? fan.width,
   };
 };
 

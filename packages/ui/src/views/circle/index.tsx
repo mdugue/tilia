@@ -48,7 +48,7 @@ const PLAIN = "border-border bg-elevated hover:border-input cursor-pointer";
 const NAME_ONLY = "border-border bg-background border-dashed";
 
 /** What a member is to the person in the middle, in a word or two. */
-const useRoleLine = () => {
+export const useRoleLine = () => {
   const { t } = useTranslation("persons");
   const snapshot = useSnapshot();
   return (member: CircleMember, middle: string): string => {

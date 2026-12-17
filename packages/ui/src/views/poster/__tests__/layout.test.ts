@@ -41,6 +41,7 @@ const poster = (
     colouring: "origin",
     cut: [],
     reach: null,
+    umfeld: false,
     descent: "father",
     families: false,
     generations,
@@ -158,6 +159,7 @@ test("a cut branch leaves the poster and names how many it hides", () => {
     colouring: "origin",
     cut: [child],
     reach: null,
+    umfeld: false,
     descent: "father",
     families: false,
     generations: 4,
@@ -189,6 +191,7 @@ const reachOptions = (reach: number | null) => ({
   part: "both" as const,
   period: "auto" as const,
   reach,
+  umfeld: false,
   rootId: home,
   words: WORDS,
 });
@@ -199,4 +202,21 @@ test("a reach holds the poster to near relatives and counts the rest", () => {
   expect(near.boxes.length).toBeLessThan(all.boxes.length);
   expect(near.left).toBeGreaterThan(0);
   expect(all.left).toBe(0);
+});
+
+test("a fan can carry the circle of its person on a ring", () => {
+  const plain = layoutPoster(snapshot, {
+    ...reachOptions(null),
+    kind: "fan",
+  });
+  const ringed = layoutPoster(snapshot, {
+    ...reachOptions(null),
+    kind: "fan",
+    umfeld: true,
+  });
+  expect(plain.umfeld).toBeUndefined();
+  if (ringed.umfeld) {
+    expect(ringed.width).toBeGreaterThan(plain.width);
+    expect(ringed.umfeld.radius).toBeGreaterThan(ringed.umfeld.from);
+  }
 });

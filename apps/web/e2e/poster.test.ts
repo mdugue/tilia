@@ -353,3 +353,23 @@ e2e("a poster is held to near relatives", async (app) => {
   // The hint gives way to how many relatives the reach leaves out.
   await expect(page.getByText(t("poster:reach.hint"))).toHaveCount(0);
 });
+
+e2e("a fan carries the circle of its person on a ring", async (app) => {
+  const name = "Johann Gottlieb Lindner";
+  const page = await openGestalten(
+    app,
+    `/poster/${app.demo.personId(name)}?kind=fan&part=both`
+  );
+  const title = t("poster:defaultTitle.both", { name });
+  const poster = page.getByRole("img", {
+    name: t("poster:previewLabel", { title }),
+  });
+  const ring = page.getByRole("switch", { name: t("poster:umfeld.label") });
+  await expect(ring).not.toBeChecked();
+  await ring.click();
+  await expect(ring).toBeChecked();
+  // A witness the church book names without a person stands on the ring.
+  await expect(
+    poster.getByText("Johann Samuel Krause", { exact: true })
+  ).toBeVisible();
+});

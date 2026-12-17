@@ -342,6 +342,10 @@ export default {
     mother:
       "Un trait fin mène d’un fils à l’éventail de sa femme, où se trouvent ses enfants.",
   },
+  umfeld: {
+    label: "Entourage en anneau",
+    hint: "Parrains, témoins, amis et voisins de la personne au centre figurent sur un anneau autour de l’éventail, sans couleur, car ils ne sont pas de la famille.",
+  },
   reach: {
     label: "Étendue",
     all: "Tous les parents",
