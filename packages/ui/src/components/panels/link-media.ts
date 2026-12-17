@@ -9,7 +9,8 @@ import {
   useSnapshot,
   whileFilesArrive,
 } from "../../state/app";
-import { pickMediaFiles } from "../../views/media/pick";
+import { readDroppedFiles } from "../../views/media/import";
+import { notifyUnsupported, pickMediaFiles } from "../../views/media/pick";
 import { useTakeIn } from "../../views/media/take-in";
 import type { Target } from "./target-label";
 
@@ -26,11 +27,16 @@ export const unlinkMedia = async (link: MediaLink): Promise<void> => {
 
 /**
  * Lets the user pick files, takes them into the project and links them to
- * one record. `add` resolves to the ids that were newly linked.
+ * one record. `add` (picked) and `drop` (dropped or pasted) resolve to the
+ * ids that were newly linked.
  */
 export const useLinkMedia = (
   target: Target
-): { busy: boolean; add: () => Promise<string[]> } => {
+): {
+  busy: boolean;
+  add: () => Promise<string[]>;
+  drop: (files: File[]) => Promise<string[]>;
+} => {
   const snapshot = useSnapshot();
   const platform = usePlatform();
   const takeIn = useTakeIn();
@@ -60,12 +66,14 @@ export const useLinkMedia = (
     return added;
   };
 
-  const add = async (): Promise<string[]> => {
+  const takeInFrom = async (
+    choose: () => Promise<readonly PickedFile[]>
+  ): Promise<string[]> => {
     setBusy(true);
     // Save waits for the whole of it, reading the files included.
     const added = await whileFilesArrive(
       run(async () => {
-        const files = await pickMediaFiles(platform.files);
+        const files = await choose();
         return files.length > 0 ? await importFiles(files) : [];
       })
     );
@@ -73,5 +81,15 @@ export const useLinkMedia = (
     return added ?? [];
   };
 
-  return { add, busy };
+  const add = async (): Promise<string[]> =>
+    await takeInFrom(async () => await pickMediaFiles(platform.files));
+
+  const drop = async (dropped: File[]): Promise<string[]> =>
+    await takeInFrom(async () => {
+      const read = await readDroppedFiles(dropped);
+      notifyUnsupported(read.unsupported);
+      return read.files;
+    });
+
+  return { add, busy, drop };
 };

@@ -21,7 +21,9 @@ import {
   expectNoChanges,
   openEditPage,
   openRoute,
+  pickFiles,
   pickPerson,
+  pictureFile,
   saveRecord,
 } from "./harness/steps";
 import { t } from "./harness/text";
@@ -443,4 +445,45 @@ e2e("a citation can prove a whole line below a person", async (app) => {
       t("sources:citations.moreProves", { count: 32 })
     )
   ).toBeVisible();
+});
+
+e2e("a scan is added to a source and kept on Save", async (app) => {
+  const page = await openEdit(app);
+  const scans = region(page, t("sources:scan.label"));
+  await pickFiles(button(scans, t("sources:scan.add")), [
+    pictureFile("bibel-seite-1.png"),
+  ]);
+  await expect(scans.getByRole("img", { name: "bibel-seite-1" })).toBeVisible();
+  await expectChanges(page, 1);
+  await saveRecord(page, BIBLE);
+
+  await app.reopen();
+  await expect(
+    region(page, t("sources:scan.label")).getByRole("img", {
+      name: "bibel-seite-1",
+    })
+  ).toBeVisible();
+});
+
+e2e("a scan dropped on the source while editing is added", async (app) => {
+  const page = await openEdit(app);
+  const scans = region(page, t("sources:scan.label"));
+  // Without a scan the pane shows the source as a card with its title.
+  const card = scans.getByText(BIBLE, { exact: true });
+  const transfer = await page.evaluateHandle(
+    ({ bytes, name }) => {
+      const files = new DataTransfer();
+      const data = Uint8Array.from(atob(bytes), (char) => char.charCodeAt(0));
+      files.items.add(new File([data], name, { type: "image/png" }));
+      return files;
+    },
+    {
+      bytes: pictureFile("x.png").buffer.toString("base64"),
+      name: "bibel-seite-2.png",
+    }
+  );
+  await card.dispatchEvent("dragover", { dataTransfer: transfer });
+  await card.dispatchEvent("drop", { dataTransfer: transfer });
+  await expect(scans.getByRole("img", { name: "bibel-seite-2" })).toBeVisible();
+  await expectChanges(page, 1);
 });

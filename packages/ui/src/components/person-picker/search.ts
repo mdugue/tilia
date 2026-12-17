@@ -60,12 +60,13 @@ export const buildPickerIndex = (
     const keys = new Set<string>();
     const whole = new Set<string>();
     for (const name of snapshot.namesByPerson.get(person.id) ?? []) {
-      for (const form of [name, ...(name.forms ?? [])]) {
-        const surname = [form.surnamePrefix, form.surname];
-        whole.add(wholeName([form.given, ...surname]));
-        if (form.callName) {
-          whole.add(wholeName([form.callName, ...surname]));
-        }
+      const surname = [name.surnamePrefix, name.surname];
+      whole.add(wholeName([name.given, ...surname]));
+      if (name.callName) {
+        whole.add(wholeName([name.callName, ...surname]));
+      }
+      for (const form of name.forms ?? []) {
+        whole.add(wholeName([form.given, form.surnamePrefix, form.surname]));
       }
       for (const part of namePartsWithForms(name).flat()) {
         for (const word of searchWords(part ?? "")) {
