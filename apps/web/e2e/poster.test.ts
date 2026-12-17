@@ -344,9 +344,6 @@ e2e("a branch is cut off a tree and shown again", async (app) => {
   const notice = page.getByText(t("poster:cut.notice", { count: 1 }));
   await expect(notice).toBeVisible();
   await expect(poster.getByText(/\+\d+$/u).first()).toBeVisible();
-  await page.screenshot({
-    path: "/mnt/project-files/gestalten-drucken/zweig-gekuerzt.png",
-  });
   await button(page, t("poster:cut.clear")).click();
   await expect(notice).toHaveCount(0);
 });
