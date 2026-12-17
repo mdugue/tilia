@@ -8,7 +8,7 @@ import {
   escapeRegExp,
   pageTitle,
 } from "./harness/query";
-import { openRoute } from "./harness/steps";
+import { openEditPage, openRoute } from "./harness/steps";
 import { t } from "./harness/text";
 
 // The app by keyboard (D-79): the keys of the catalog, the palette that
@@ -51,6 +51,24 @@ e2e("G, then P leads to the persons", async (app) => {
   await expect(byRole(page, "status", t("shell:keys.goBar"))).toBeVisible();
   await page.keyboard.press("p");
   await expect(pageTitle(page, t("shell:nav.persons"))).toBeVisible();
+});
+
+e2e("G rests while a page is edited", async (app) => {
+  const page = await openEditPage(
+    app,
+    `/person/${app.demo.personId(SABINE)}`,
+    SABINE
+  );
+  // The focus on a button, not in a field: letters typed now reach the page.
+  await button(page, t("persons:family.addPartner")).focus();
+  await page.keyboard.press("g");
+  await expect(byRole(page, "status", t("shell:keys.goBar"))).toHaveCount(0);
+  await page.keyboard.press("p");
+  // Escape after them ends the editing: it lands on Sabine's page, not on
+  // the persons G, then P would have led to.
+  await page.keyboard.press("Escape");
+  await expect(button(page, t("registers:record.edit"))).toBeVisible();
+  await expect(pageTitle(page, SABINE)).toBeVisible();
 });
 
 e2e("slash and Arrow Down lead from the search into the list", async (app) => {
