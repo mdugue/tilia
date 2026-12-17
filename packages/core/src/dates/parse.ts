@@ -307,8 +307,14 @@ const parseBare: HeadParser = (tokens, locale) => {
   return range && { ...range, kind: "between" };
 };
 
+/**
+ * "27,06,1942": the decimal key of a German number pad types a comma, so a
+ * date typed there has commas where the dots belong.
+ */
+const NUMPAD_DATE = /^\s*(\d{1,2}),(\d{1,2}),(\d{1,4})\s*$/u;
+
 const parseBody = (body: string, locale: DateLocale): DateBody | null => {
-  const tokens = tokenize(normalize(body));
+  const tokens = tokenize(normalize(body.replace(NUMPAD_DATE, "$1.$2.$3")));
   const [head = "", ...rest] = tokens;
   const parser = HEAD_PARSERS.get(head);
   return parser ? parser(rest, locale) : parseBare(tokens, locale);
