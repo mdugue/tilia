@@ -250,7 +250,7 @@ const Box = ({
             fontSize={2.4}
             x={box.x + PAD + 6}
           >
-            {labels.lifespan(partnerId)}
+            {box.partnerYears?.[index] ?? labels.lifespan(partnerId)}
           </tspan>
         </text>
       ))}

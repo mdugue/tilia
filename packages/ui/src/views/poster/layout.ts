@@ -147,6 +147,8 @@ export interface PosterBox {
   behind?: number;
   /** The lifespan as printed, the count a cut leaves out included. */
   years?: string;
+  /** The partners' lifespans as printed, in the order of `partners`. */
+  partnerYears?: readonly string[];
   /**
    * Whose child the person is, as the number of the partner in the
    * parent's box (from 1), where the parent had children with several.
@@ -1040,6 +1042,7 @@ export const layoutPoster = (
           return {
             ...box,
             ...(behind === undefined ? {} : { behind }),
+            partnerYears: box.partners.map((id) => years(id)),
             years: years(box.personId),
           };
         });
