@@ -17,7 +17,7 @@ import type { TitleAlign } from "./fan";
 import type { PosterLayout } from "./layout";
 import type { Measure } from "./metrics";
 import { readabilityOf, readableShare, smallestPoints } from "./paper";
-import type { PaperFit } from "./paper";
+import type { PaperFit, SheetSide } from "./paper";
 
 /*
  * A card: an A4 sheet folded once, so its front is half the sheet (A5).
@@ -76,17 +76,23 @@ const scaleOn = (layout: PosterLayout, width: number, height: number) =>
   );
 
 /**
- * The front of the card, upright or across, whichever lets the drawing be
- * larger; the readability says how many names can still be read on it.
+ * The front of the card, upright or across as asked, else whichever lets
+ * the drawing be larger; the readability says how many names can still be read on it.
  */
-export const cardFit = (layout: PosterLayout): PaperFit => {
+export const cardFit = (
+  layout: PosterLayout,
+  side: SheetSide = "auto"
+): PaperFit => {
   const [short, long] = HALF_A4;
   const upright = scaleOn(layout, short, long);
   const across = scaleOn(layout, long, short);
   // Where both reach full size, the shape of the drawing decides.
   const wide = layout.width > layout.height + greetingBand(layout);
-  const landscape = across > upright || (across === upright && wide);
-  const scale = Math.max(upright, across);
+  const landscape =
+    side === "auto"
+      ? across > upright || (across === upright && wide)
+      : side === "across";
+  const scale = landscape ? across : upright;
   const share = readableShare(layout.nameSizes, scale);
   return {
     height: landscape ? short : long,

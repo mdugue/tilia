@@ -348,6 +348,8 @@ export default {
     tight: "Ajustado",
     side: "Girado",
     corner: "A partir do canto",
+    ancestorsOnly:
+      "“Girado” e “A partir do canto” estão disponíveis para os antepassados.",
     hint: {
       centred:
         "A pessoa fica no meio da folha, como se o círculo estivesse completo.",
@@ -357,6 +359,12 @@ export default {
       corner:
         "Um quarto de círculo a partir do canto inferior, com o título no canto livre em frente.",
     },
+  },
+  sheet: {
+    label: "Folha",
+    auto: "A que encaixar melhor",
+    upright: "Retrato",
+    across: "Paisagem",
   },
   frame: "Moldura fina ao redor da folha",
   umfeld: {

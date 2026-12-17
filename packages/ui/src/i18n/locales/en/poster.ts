@@ -349,6 +349,7 @@ export default {
     tight: "Close fit",
     side: "Turned",
     corner: "From the corner",
+    ancestorsOnly: "“Turned” and “From the corner” are offered for ancestors.",
     hint: {
       centred:
         "The person stands in the middle of the sheet, as if the circle were whole.",
@@ -358,6 +359,12 @@ export default {
       corner:
         "A quarter circle from the lower corner, with the title in the free corner opposite.",
     },
+  },
+  sheet: {
+    label: "Sheet",
+    auto: "Best fit",
+    upright: "Portrait",
+    across: "Landscape",
   },
   frame: "Fine frame around the sheet",
   umfeld: {

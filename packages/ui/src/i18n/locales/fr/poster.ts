@@ -348,6 +348,7 @@ export default {
     tight: "Resserré",
     side: "Pivoté",
     corner: "Depuis le coin",
+    ancestorsOnly: "Pivoté et Depuis le coin sont proposés pour les ancêtres.",
     hint: {
       centred:
         "La personne est au milieu de la feuille, comme si le cercle était complet.",
@@ -357,6 +358,12 @@ export default {
       corner:
         "Un quart de cercle depuis le coin inférieur, le titre dans le coin libre en face.",
     },
+  },
+  sheet: {
+    label: "Feuille",
+    auto: "Au mieux",
+    upright: "Portrait",
+    across: "Paysage",
   },
   frame: "Fin cadre autour de la feuille",
   umfeld: {

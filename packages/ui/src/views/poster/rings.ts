@@ -257,8 +257,6 @@ const sectorPath = (
   return `M${round(ax)},${round(ay)}A${round(outer)},${round(outer)} 0 ${large} 1 ${round(bx)},${round(by)}L${round(px)},${round(py)}A${round(inner)},${round(inner)} 0 ${large} 0 ${round(qx)},${round(qy)}Z`;
 };
 
-const BOTH_ENDS = { from: true, to: true } as const;
-
 /** Corners are rounded by at most this share of a field's width or length. */
 const MOST_ROUNDING = 0.4;
 
@@ -268,9 +266,7 @@ const MOST_ROUNDING = 0.4;
  */
 export const roundedSectorPath = (
   { cx, cy, inner, outer, from, to }: Sector,
-  corner: number,
-  /** Which ends get rounded corners: a half of a split field keeps its seam square. */
-  ends: { from: boolean; to: boolean } = BOTH_ENDS
+  corner: number
 ): string => {
   const span = to - from;
   const room = Math.min(outer - inner, span * Math.max(inner, 0));
@@ -288,16 +284,9 @@ export const roundedSectorPath = (
       .map((value) => round(value))
       .join(",");
   const r = round(radius);
-  const fromOuter = ends.from
-    ? `L${at(outerSide, from)}A${r},${r} 0 0 1 ${at(outer, from + outerTurn)}`
-    : `L${at(outer, from)}`;
-  const toOuter = ends.to
-    ? `A${round(outer)},${round(outer)} 0 ${large} 1 ${at(outer, to - outerTurn)}A${r},${r} 0 0 1 ${at(outerSide, to)}L${at(innerSide, to)}A${r},${r} 0 0 1 ${at(inner, to - innerTurn)}`
-    : `A${round(outer)},${round(outer)} 0 ${large} 1 ${at(outer, to)}L${at(inner, to)}`;
-  const back = ends.from
-    ? `A${round(inner)},${round(inner)} 0 ${large} 0 ${at(inner, from + innerTurn)}A${r},${r} 0 0 1 ${at(innerSide, from)}Z`
-    : `A${round(inner)},${round(inner)} 0 ${large} 0 ${at(inner, from)}Z`;
-  return `M${at(ends.from ? innerSide : inner, from)}${fromOuter}${toOuter}${back}`;
+  const sides = `L${at(outerSide, from)}A${r},${r} 0 0 1 ${at(outer, from + outerTurn)}A${round(outer)},${round(outer)} 0 ${large} 1 ${at(outer, to - outerTurn)}A${r},${r} 0 0 1 ${at(outerSide, to)}L${at(innerSide, to)}A${r},${r} 0 0 1 ${at(inner, to - innerTurn)}`;
+  const back = `A${round(inner)},${round(inner)} 0 ${large} 0 ${at(inner, from + innerTurn)}A${r},${r} 0 0 1 ${at(innerSide, from)}Z`;
+  return `M${at(innerSide, from)}${sides}${back}`;
 };
 
 const degrees = (angle: number): number => (angle * 180) / Math.PI;
@@ -392,7 +381,7 @@ export interface RingSegment {
   centre: readonly [number, number];
   /** Where the field lies, to draw it again with rounded corners. */
   sector: Sector;
-  /** A parent's two sides, whose colours the field mixes (`hue` stays the group). */
+  /** A parent's two sides, whose colours the field blends (`hue` stays the group). */
   pair?: readonly [number, number];
 }
 

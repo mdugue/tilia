@@ -399,10 +399,20 @@ e2e("a fan of ancestors is turned aside and framed", async (app) => {
   const poster = page.getByRole("img", {
     name: t("poster:previewLabel", { title }),
   });
-  const form = combobox(page, t("poster:fanForm.label"));
-  await expect(form).toHaveText(t("poster:fanForm.tight"));
-  await choose(form, t("poster:fanForm.side"));
-  await expect(form).toHaveText(t("poster:fanForm.side"));
+  const forms = page.getByRole("radiogroup", {
+    exact: true,
+    name: t("poster:fanForm.label"),
+  });
+  await expect(byRole(forms, "radio", t("poster:fanForm.tight"))).toBeChecked();
+  const side = byRole(forms, "radio", t("poster:fanForm.side"));
+  await side.click();
+  await expect(side).toBeChecked();
+  // The sheet stays upright until it is turned by hand.
+  const sheet = page.getByRole("radiogroup", {
+    exact: true,
+    name: t("poster:sheet.label"),
+  });
+  await expect(byRole(sheet, "radio", t("poster:sheet.upright"))).toBeChecked();
   await expect(page.getByText(t("poster:fanForm.hint.side"))).toBeVisible();
   // A poster of ancestors counts its generations at the rim.
   await expect(poster.getByText("II", { exact: true })).toBeVisible();

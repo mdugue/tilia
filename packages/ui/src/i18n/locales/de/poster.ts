@@ -346,6 +346,7 @@ export default {
     tight: "Eng gefasst",
     side: "Zur Seite",
     corner: "Aus der Ecke",
+    ancestorsOnly: "„Zur Seite“ und „Aus der Ecke“ gibt es bei den Vorfahren.",
     hint: {
       centred:
         "Die Person steht mitten auf dem Blatt, als wäre der Kreis ganz.",
@@ -355,6 +356,12 @@ export default {
       corner:
         "Ein Viertelkreis aus der unteren Ecke, der Titel steht in der freien Ecke gegenüber.",
     },
+  },
+  sheet: {
+    label: "Blatt",
+    auto: "Passend",
+    upright: "Hochformat",
+    across: "Querformat",
   },
   frame: "Feiner Rahmen um das Blatt",
   umfeld: {

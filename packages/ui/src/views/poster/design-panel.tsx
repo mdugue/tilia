@@ -27,12 +27,13 @@ import { useSeasonGreeting } from "./card";
 import { ColoursSection } from "./colour-choice";
 import type { GroupHues } from "./colour-choice";
 import { FAN_FORMS, SHAPED_FORMS } from "./fan";
+import type { FanForm } from "./fan";
 import { StemsGuide } from "./guide";
 import { choosesColouring, POSTER_KINDS, POSTER_PARTS } from "./layout";
 import type { PosterKind, PosterLayout, PosterPart } from "./layout";
-import { FORMATS, GENERATIONS } from "./look";
+import { FORMATS, GENERATIONS, sideOf } from "./look";
 import type { Format, PosterLook } from "./look";
-import { POSTER_MARGIN, TITLE_BAND } from "./paper";
+import { POSTER_MARGIN, SHEET_SIDES, TITLE_BAND } from "./paper";
 import { centimetres } from "./print-step";
 import { ReachChoice } from "./reach-choice";
 import type { Scope } from "./reach-choice";
@@ -231,6 +232,36 @@ const FamiliesChoice = ({
 };
 
 /** Fan: how it lies on the sheet; turned and from a corner for the ancestors alone. */
+/** A small sheet with the fan drawn the way each form lays it. */
+const FORM_SHAPES: Record<FanForm, string> = {
+  centred: "M7 11a5 5 0 0 1 10 0Z",
+  corner: "M4 16V4a12 12 0 0 1 12 12Z",
+  side: "M5.5 15.5a8 8 0 0 1 11-11.3L11 11Z",
+  tight: "M4 14a8 8 0 0 1 16 0Z",
+};
+
+const FormPicture = ({ form }: { form: FanForm }) => (
+  <svg
+    aria-hidden="true"
+    fill="none"
+    height="20"
+    viewBox="0 0 24 20"
+    width="24"
+  >
+    <rect
+      height="18"
+      rx="1.5"
+      stroke="currentColor"
+      strokeOpacity="0.45"
+      width="22"
+      x="1"
+      y="1"
+    />
+    <path d={FORM_SHAPES[form]} fill="currentColor" />
+  </svg>
+);
+
+/** Fan: where it lies on the sheet, as four small pictures to choose from. */
 const FanFormChoice = ({
   look,
   part,
@@ -241,29 +272,82 @@ const FanFormChoice = ({
   onChange: (change: Partial<PosterLook>) => void;
 }) => {
   const { t } = useTranslation("poster");
-  const forms =
-    part === "ancestors"
-      ? FAN_FORMS
-      : FAN_FORMS.filter((form) => !SHAPED_FORMS.includes(form));
-  // A turned fan of descendants lies close fitted, as the layout draws it.
-  const shown = forms.includes(look.fanForm) ? look.fanForm : "tight";
+  const shaped = part === "ancestors";
+  // Turned and corner forms are drawn for ancestors; elsewhere the fan lies close fitted.
+  const shown =
+    shaped || !SHAPED_FORMS.includes(look.fanForm) ? look.fanForm : "tight";
   return (
-    <>
-      <OptionSelect
-        label={t("fanForm.label")}
-        onChange={(next) => {
-          onChange({ fanForm: next });
+    <div className="flex flex-col gap-1.5">
+      <span className="text-sm font-medium">{t("fanForm.label")}</span>
+      <SegmentedControl
+        aria-label={t("fanForm.label")}
+        className="w-full"
+        data-kind="poster-kinds"
+        onValueChange={(next: unknown) => {
+          const found = FAN_FORMS.find((value) => value === next);
+          if (found) {
+            onChange({ fanForm: found });
+          }
         }}
-        options={forms.map((value) => ({
-          label: t(`fanForm.${value}`),
-          value,
-        }))}
         value={shown}
-      />
+      >
+        <SegmentedControlIndicator />
+        {FAN_FORMS.map((value) => (
+          <SegmentedControlItem
+            className="flex-1"
+            disabled={!shaped && SHAPED_FORMS.includes(value)}
+            key={value}
+            value={value}
+          >
+            <FormPicture form={value} />
+            {t(`fanForm.${value}`)}
+          </SegmentedControlItem>
+        ))}
+      </SegmentedControl>
       <p className="text-muted-foreground m-0 text-xs">
-        {t(`fanForm.hint.${shown}`)}
+        {shaped ? t(`fanForm.hint.${shown}`) : t("fanForm.ancestorsOnly")}
       </p>
-    </>
+    </div>
+  );
+};
+
+/** Upright, across, or (not for a fan) whichever lets the drawing be larger. */
+const SheetChoice = ({
+  kind,
+  look,
+  onChange,
+}: {
+  kind: PosterKind;
+  look: PosterLook;
+  onChange: (change: Partial<PosterLook>) => void;
+}) => {
+  const { t } = useTranslation("poster");
+  const sides =
+    kind === "fan"
+      ? SHEET_SIDES.filter((side) => side !== "auto")
+      : SHEET_SIDES;
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-sm font-medium">{t("sheet.label")}</span>
+      <SegmentedControl
+        aria-label={t("sheet.label")}
+        className="w-full"
+        onValueChange={(next: unknown) => {
+          const found = SHEET_SIDES.find((value) => value === next);
+          if (found) {
+            onChange({ sheet: found });
+          }
+        }}
+        value={sideOf(kind, look.sheet)}
+      >
+        <SegmentedControlIndicator />
+        {sides.map((value) => (
+          <SegmentedControlItem className="flex-1" key={value} value={value}>
+            {t(`sheet.${value}`)}
+          </SegmentedControlItem>
+        ))}
+      </SegmentedControl>
+    </div>
   );
 };
 
@@ -561,6 +645,7 @@ const buildOf = (kind: PosterKind, part: PosterPart) => ({
   deep: (kind === "tree" || kind === "fan") && part !== "everyone",
   families: kind === "fan" && part !== "ancestors",
   fanForm: kind === "fan",
+  sheet: true,
   stems: kind === "stems",
   umfeld: kind === "fan",
 });
@@ -586,6 +671,7 @@ const BuildPanel = ({
       {fanForm ? (
         <FanFormChoice look={look} onChange={onChange} part={part} />
       ) : null}
+      <SheetChoice kind={kind} look={look} onChange={onChange} />
       {deep ? <GenerationsChoice look={look} onChange={onChange} /> : null}
       {families ? <FamiliesChoice look={look} onChange={onChange} /> : null}
       {umfeld ? <UmfeldChoice look={look} onChange={onChange} /> : null}

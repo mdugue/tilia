@@ -349,6 +349,8 @@ export default {
     tight: "Ajustado",
     side: "Girado",
     corner: "Desde la esquina",
+    ancestorsOnly:
+      "“Girado” y “Desde la esquina” están disponibles para los antepasados.",
     hint: {
       centred:
         "La persona queda en el centro de la hoja, como si el círculo estuviera completo.",
@@ -358,6 +360,12 @@ export default {
       corner:
         "Un cuarto de círculo desde la esquina inferior, con el título en la esquina libre de enfrente.",
     },
+  },
+  sheet: {
+    label: "Hoja",
+    auto: "La que mejor encaje",
+    upright: "Vertical",
+    across: "Horizontal",
   },
   frame: "Marco fino alrededor de la hoja",
   umfeld: {

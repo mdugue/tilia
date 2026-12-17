@@ -1,4 +1,4 @@
-import { hueOf, inkOn, mix } from "./colours";
+import { blend, hueOf, inkOn, mix } from "./colours";
 import type { Hues } from "./colours";
 import { personMark } from "./pick";
 import { roundedSectorPath, YEARS_SIZE } from "./rings";
@@ -51,8 +51,8 @@ const monoFill = (segment: RingSegment, hue: string, box: string): string => {
   return mix(hue, box, segment.strong ? share * MONO_STRONG : share);
 };
 
-/** A parent's field: each half in the colour of the side it stands over, a little stronger than that side's own ring. */
-const PAIR_PALENESS = 0.36;
+/** A parent's field: the blend of the two sides it stands over, a little stronger than their own rings. */
+const PAIR_PALENESS = 0.45;
 
 /** Strong for the persons that stand out, pale for who married in. */
 const fillOf = (segment: RingSegment, colours: PaperColours): string => {
@@ -61,9 +61,9 @@ const fillOf = (segment: RingSegment, colours: PaperColours): string => {
     return monoFill(segment, hue, colours.box);
   }
   if (segment.pair) {
-    // The name stands on both halves: its ink is judged on the first.
+    const [first, second] = segment.pair;
     return mix(
-      hueOf(segment.pair[0], colours.hues),
+      blend(hueOf(first, colours.hues), hueOf(second, colours.hues)),
       colours.box,
       PAIR_PALENESS
     );
@@ -84,44 +84,6 @@ const fillOf = (segment: RingSegment, colours: PaperColours): string => {
 /** How much of a field shows when others are marked and it is not. */
 export const FAINT = 0.28;
 
-/** The two halves of a parent's field, seamless in the middle; the outline is drawn over them. */
-const PairHalves = ({
-  segment,
-  colours,
-  pair: [first, second],
-}: {
-  segment: RingSegment;
-  colours: PaperColours;
-  pair: readonly [number, number];
-}) => {
-  const { sector } = segment;
-  const middle = (sector.from + sector.to) / 2;
-  const corner = colours.corner ?? 0;
-  const halves = [
-    {
-      ends: { from: true, to: false },
-      hue: first,
-      part: { ...sector, to: middle },
-    },
-    {
-      ends: { from: false, to: true },
-      hue: second,
-      part: { ...sector, from: middle },
-    },
-  ];
-  return (
-    <>
-      {halves.map(({ ends, hue, part }) => (
-        <path
-          d={roundedSectorPath(part, corner, ends)}
-          fill={mix(hueOf(hue, colours.hues), colours.box, PAIR_PALENESS)}
-          key={hue === first ? "first" : "second"}
-        />
-      ))}
-    </>
-  );
-};
-
 export const RingField = ({
   segment,
   colours,
@@ -139,18 +101,6 @@ export const RingField = ({
     strokeLinejoin: "round" as const,
     strokeWidth: colours.gap ?? 0.5,
   };
-  // In one colour the whole crown is one hue: a parent's field stays whole.
-  if (segment.pair && !colours.tone) {
-    return (
-      <g
-        {...personMark(segment.personId, segment.hue)}
-        opacity={faint ? FAINT : undefined}
-      >
-        <PairHalves colours={colours} pair={segment.pair} segment={segment} />
-        <path {...outline} d={path} fill="none" />
-      </g>
-    );
-  }
   return (
     <path
       {...personMark(segment.personId, segment.hue)}

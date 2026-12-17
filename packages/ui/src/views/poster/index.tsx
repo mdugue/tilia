@@ -75,7 +75,7 @@ import {
   layoutInWorker,
   releaseLayoutWorker,
 } from "./layout-client";
-import { usePosterLook, usePosterRoute } from "./look";
+import { sideOf, usePosterLook, usePosterRoute } from "./look";
 import type { Format, PosterLook } from "./look";
 import { measureWith } from "./metrics";
 import type { FontMetrics } from "./metrics";
@@ -87,7 +87,7 @@ import {
   recommendedPaper,
   TITLE_BAND,
 } from "./paper";
-import type { PaperFit, TilePlan } from "./paper";
+import type { PaperFit, SheetSide, TilePlan } from "./paper";
 import { pickAt } from "./pick";
 import type { Pick } from "./pick";
 import { PickPopover } from "./pick-popover";
@@ -570,22 +570,23 @@ const usePaper = (
   layout: PosterLayout | null,
   paperId: string,
   output: Output,
-  format: Format
+  format: Format,
+  side: SheetSide
 ) => {
   const card = format === "card";
   const fits = useMemo(
     () =>
       layout && !card
-        ? fitPapers(layout.width, layout.height, layout.nameSizes)
+        ? fitPapers(layout.width, layout.height, layout.nameSizes, side)
         : [],
-    [layout, card]
+    [layout, card, side]
   );
   const recommended = recommendedPaper(fits);
   const chosen =
     fits.find((candidate) => candidate.paper.id === paperId) ?? recommended;
   const front = useMemo(
-    () => (card && layout ? cardFit(layout) : undefined),
-    [card, layout]
+    () => (card && layout ? cardFit(layout, side) : undefined),
+    [card, layout, side]
   );
   const fit = front ?? chosen;
   const sheet = PAPERS.find((paper) => paper.id === output);
@@ -1038,7 +1039,8 @@ export const PosterView = () => {
     layout,
     paperId,
     output,
-    format
+    format,
+    sideOf(kind, look.sheet)
   );
 
   if (!rootId) {

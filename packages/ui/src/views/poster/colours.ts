@@ -83,6 +83,67 @@ export const mix = (hex: string, towards: string, share: number): string => {
   return `#${parts.join("")}`;
 };
 
+const linear = (value: number): number => {
+  const share = value / 255;
+  return share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
+};
+
+const gamma = (value: number): number => {
+  const share =
+    value <= 0.0031308 ? value * 12.92 : 1.055 * value ** (1 / 2.4) - 0.055;
+  return Math.round(Math.min(Math.max(share, 0), 1) * 255);
+};
+
+/** Lightness, chroma and hue (radians) in OKLCH, where mixing keeps colours bright. */
+const oklch = (hex: string): [number, number, number] => {
+  const [r8, g8, b8] = channels(hex);
+  const [red, green, blue] = [linear(r8), linear(g8), linear(b8)];
+  const l = Math.cbrt(
+    0.4122214708 * red + 0.5363325363 * green + 0.0514459929 * blue
+  );
+  const m = Math.cbrt(
+    0.2119034982 * red + 0.6806995451 * green + 0.1073969566 * blue
+  );
+  const s = Math.cbrt(
+    0.0883024619 * red + 0.2817188376 * green + 0.6299787005 * blue
+  );
+  const light = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
+  const a = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
+  const b = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+  return [light, Math.hypot(a, b), Math.atan2(b, a)];
+};
+
+const fromOklch = (light: number, chroma: number, hue: number): string => {
+  const a = chroma * Math.cos(hue);
+  const b = chroma * Math.sin(hue);
+  const l = (light + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m = (light - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s = (light - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  const parts = [
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+  ];
+  return `#${parts.map((part) => gamma(part).toString(16).padStart(2, "0")).join("")}`;
+};
+
+/**
+ * The colour halfway between two others on the colour wheel, as bright as
+ * they are: blue and orange give a clear green or rose, not the grey a mix
+ * of their light would.
+ */
+export const blend = (first: string, second: string): string => {
+  const [lightA, chromaA, hueA] = oklch(first);
+  const [lightB, chromaB, hueB] = oklch(second);
+  // The shorter way round the wheel.
+  const turn = Math.atan2(Math.sin(hueB - hueA), Math.cos(hueB - hueA));
+  return fromOklch(
+    (lightA + lightB) / 2,
+    (chromaA + chromaB) / 2,
+    hueA + turn / 2
+  );
+};
+
 const sectorOf = (
   [red, green, blue]: readonly [number, number, number],
   high: number,
