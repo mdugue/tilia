@@ -36,6 +36,14 @@ export interface PosterLook {
   ties: boolean;
   /** Fan: a ring around it with the person's circle (godparents, friends). */
   umfeld: boolean;
+  /** Who comes on besides the line of blood. */
+  formerPartners: boolean;
+  inLawAncestors: boolean;
+  stepChildren: boolean;
+  infants: boolean;
+  unnamed: boolean;
+  /** The years of the living; off, only their name is printed. */
+  livingDates: boolean;
   generations: number;
   /** Squares and a name register. */
   grid: boolean;
@@ -64,6 +72,12 @@ const DEFAULT_LOOK: PosterLook = {
   bridges: true,
   ties: false,
   umfeld: false,
+  formerPartners: false,
+  inLawAncestors: false,
+  stepChildren: false,
+  infants: true,
+  unnamed: false,
+  livingDates: false,
   colouring: "origin",
   credit: true,
   descent: "father",
@@ -131,6 +145,12 @@ const read = (): PosterLook => {
       bridges: field("bridges") !== false,
       ties: field("ties") === true,
       umfeld: field("umfeld") === true,
+      formerPartners: field("formerPartners") === true,
+      inLawAncestors: field("inLawAncestors") === true,
+      stepChildren: field("stepChildren") === true,
+      infants: field("infants") !== false,
+      unnamed: field("unnamed") === true,
+      livingDates: field("livingDates") === true,
       colouring: oneOf(
         field("colouring"),
         SUN_COLOURINGS,

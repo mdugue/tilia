@@ -344,6 +344,16 @@ export default {
     label: "Umfeld als Ring",
     hint: "Paten, Trauzeugen, Freunde und Nachbarn der Person in der Mitte stehen auf einem Ring um den Fächer, ohne Farbe, weil sie nicht verwandt sind.",
   },
+  include: {
+    title: "Wer noch dazugehört",
+    formerPartners: "Frühere Partner ohne gemeinsame Kinder",
+    inLawAncestors: "Vorfahren der Angeheirateten",
+    stepChildren: "Stief- und Pflegekinder",
+    infants: "Als Säugling verstorbene Kinder",
+    unnamed: "Personen ohne Namen",
+    livingDates: "Lebensdaten Lebender zeigen",
+    hint: "Die Zahl sagt, wie viele Personen es betrifft. Ohne Lebensdaten steht bei Lebenden nur der Name, denn ein Poster hängt oft offen.",
+  },
   reach: {
     label: "Umfang",
     all: "Alle Verwandten",

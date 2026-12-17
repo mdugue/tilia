@@ -14,6 +14,15 @@ import type { PosterKind, PosterPart } from "../layout";
 import { fitPapers, recommendedPaper } from "../paper";
 import { WORDS } from "./words";
 
+/** Everyone the tree holds, as before the switches came. */
+const ALL_IN = {
+  formerPartners: true,
+  inLawAncestors: true,
+  infants: true,
+  stepChildren: true,
+  unnamed: true,
+};
+
 let snapshot: TreeSnapshot;
 let home = "";
 /** A great-great-grandparent of the home person: someone with descendants. */
@@ -42,6 +51,8 @@ const poster = (
     cut: [],
     reach: null,
     umfeld: false,
+    include: ALL_IN,
+    livingDates: true,
     descent: "father",
     families: false,
     generations,
@@ -160,6 +171,8 @@ test("a cut branch leaves the poster and names how many it hides", () => {
     cut: [child],
     reach: null,
     umfeld: false,
+    include: ALL_IN,
+    livingDates: true,
     descent: "father",
     families: false,
     generations: 4,
@@ -192,6 +205,8 @@ const reachOptions = (reach: number | null) => ({
   period: "auto" as const,
   reach,
   umfeld: false,
+  include: ALL_IN,
+  livingDates: true,
   rootId: home,
   words: WORDS,
 });

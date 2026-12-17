@@ -347,6 +347,16 @@ export default {
     label: "Entorno como anillo",
     hint: "Padrinos, testigos, amigos y vecinos de la persona del centro aparecen en un anillo alrededor del abanico, sin color, porque no son parientes.",
   },
+  include: {
+    title: "Quién más pertenece",
+    formerPartners: "Parejas anteriores sin hijos en común",
+    inLawAncestors: "Antepasados de quienes entraron por matrimonio",
+    stepChildren: "Hijastros e hijos de acogida",
+    infants: "Hijos fallecidos de bebés",
+    unnamed: "Personas sin nombre",
+    livingDates: "Mostrar fechas de personas vivas",
+    hint: "El número indica a cuántas personas afecta. Sin fechas, de las personas vivas solo aparece el nombre, porque un póster suele estar a la vista de todos.",
+  },
   reach: {
     label: "Alcance",
     all: "Todos los parientes",

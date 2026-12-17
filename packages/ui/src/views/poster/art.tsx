@@ -214,9 +214,7 @@ const Box = ({
         ))}
       </text>
       <text fill={colours.muted} fontSize={2.8} x={box.x + PAD + 3} y={datesY}>
-        {box.behind === undefined
-          ? labels.lifespan(box.personId)
-          : `${labels.lifespan(box.personId)} · +${box.behind}`}
+        {box.years ?? labels.lifespan(box.personId)}
       </text>
       {box.from === null ? null : (
         <text

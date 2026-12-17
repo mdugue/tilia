@@ -56,6 +56,7 @@ import {
 import type { CardSetup } from "./card";
 import { useGroupHues } from "./colour-choice";
 import { DesignPanel } from "./design-panel";
+import type { Include } from "./include";
 import {
   coloursInTime,
   layoutPoster,
@@ -824,6 +825,19 @@ const useMarked = (shownAs: string) => {
   return { markId: marked ? markId : null, marked, setMarkId };
 };
 
+/** The switches of who comes on, as one value that keeps while they do. */
+const useIncludeOf = ({
+  formerPartners,
+  inLawAncestors,
+  stepChildren,
+  infants,
+  unnamed,
+}: PosterLook): Include =>
+  useMemo(
+    () => ({ formerPartners, infants, inLawAncestors, stepChildren, unnamed }),
+    [formerPartners, infants, inLawAncestors, stepChildren, unnamed]
+  );
+
 const NO_CUT: readonly string[] = [];
 
 /** Said over the poster while branches are cut off it, with the way back. */
@@ -912,7 +926,9 @@ const usePosterOptions = (
     legend,
     period,
     umfeld,
+    livingDates,
   } = look;
+  const include = useIncludeOf(look);
   const { kind, part, plain, rootId, cut, reach } = shown;
   return useMemo(
     () =>
@@ -930,6 +946,8 @@ const usePosterOptions = (
             period,
             reach,
             umfeld,
+            include,
+            livingDates,
             // Plain stems: no one's ancestors stand out.
             rootId: plain ? "" : rootId,
             words,
@@ -949,6 +967,8 @@ const usePosterOptions = (
       plain,
       reach,
       umfeld,
+      include,
+      livingDates,
       ready,
       rootId,
       words,
@@ -1072,7 +1092,7 @@ export const PosterView = () => {
   const stage = (
     <Stage
       card={card}
-      drawing={`${format}:${kind}:${part}:${rootId}:${generations}:${colouring}:${look.period}:${descent}:${font}:${look.legend}:${look.families}:${look.arrangement}:${look.shortNames}:${cut.join(",")}:${reach}:${look.umfeld}`}
+      drawing={`${format}:${kind}:${part}:${rootId}:${generations}:${colouring}:${look.period}:${descent}:${font}:${look.legend}:${look.families}:${look.arrangement}:${look.shortNames}:${cut.join(",")}:${reach}:${look.umfeld}:${look.formerPartners}${look.inLawAncestors}${look.stepChildren}${look.infants}${look.unnamed}${look.livingDates}`}
       laid={ready}
       onPress={(target, at) => {
         openPick(target, pickPopover, at);
@@ -1129,7 +1149,9 @@ export const PosterView = () => {
       rootId={rootId}
       scope={{
         cut,
-        left: ready?.layout.left,
+        laid: ready?.layout,
+        look,
+        onLook: changeLook,
         onReach: setReach,
         onRestore: (personId) => {
           setCut(cut.filter((id) => id !== personId));

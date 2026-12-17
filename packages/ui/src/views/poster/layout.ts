@@ -1,4 +1,4 @@
-import { isBiological, parentsOf } from "@urahn/core";
+import { isBiological, isTreatedAsLiving, parentsOf } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 
 import type { Arrangement } from "./arrange";
@@ -6,6 +6,8 @@ import type { LegendEntry } from "./colours";
 import { cutTree, reachTree } from "./cut";
 import { layoutFanPoster } from "./fan";
 import type { FanPoster, FanWords } from "./fan";
+import { includeTree } from "./include";
+import type { Include, IncludeCounts } from "./include";
 import { GUESSED_LETTER, narrowestSplit } from "./metrics";
 import type { Measure } from "./metrics";
 import { NAME_SIZE } from "./paper";
@@ -90,6 +92,10 @@ export interface PosterOptions {
   reach: number | null;
   /** Fan: the person's circle on a ring around it. */
   umfeld: boolean;
+  /** Who comes on besides the line of blood (`includeTree`). */
+  include: Include;
+  /** The years of the living; off, a living person shows the name only. */
+  livingDates: boolean;
   words: PosterWords;
 }
 
@@ -139,6 +145,8 @@ export interface PosterBox {
   note: string | null;
   /** How many persons a cut branch leaves out past this one (`cutTree`). */
   behind?: number;
+  /** The lifespan as printed, the count a cut leaves out included. */
+  years?: string;
   /**
    * Whose child the person is, as the number of the partner in the
    * parent's box (from 1), where the parent had children with several.
@@ -161,6 +169,8 @@ export interface PosterLayout {
   shown: number;
   /** Blood relatives left out by the reach (`PosterOptions.reach`). */
   left?: number;
+  /** How many persons each switch of `PosterOptions.include` is about. */
+  included?: IncludeCounts;
   /** Height of every name at scale 1, in mm, smallest first. */
   nameSizes: number[];
   /** What the colours stand for, on the poster: the largest groups, placed
@@ -991,17 +1001,26 @@ export const layoutPoster = (
   options: PosterOptions,
   onProgress?: Progress
 ): PosterLayout => {
-  const reached = reachTree(snapshot, options.rootId, options.reach);
+  const included = includeTree(
+    snapshot,
+    options.rootId,
+    options.include,
+    options.part !== "everyone" && options.kind !== "stems"
+  );
+  const reached = reachTree(included.snapshot, options.rootId, options.reach);
   const { snapshot: shown, hidden } = cutTree(
     reached.snapshot,
     options.rootId,
     options.cut
   );
   const years =
-    hidden.size === 0
+    hidden.size === 0 && options.livingDates
       ? options.words.years
       : (personId: string) => {
-          const own = options.words.years(personId);
+          const own =
+            options.livingDates || !isTreatedAsLiving(snapshot, personId)
+              ? options.words.years(personId)
+              : "";
           const behind = hidden.get(personId);
           if (behind === undefined) {
             return own;
@@ -1014,11 +1033,15 @@ export const layoutPoster = (
     onProgress
   );
   const boxes =
-    hidden.size === 0
+    years === options.words.years
       ? laid.boxes
       : laid.boxes.map((box) => {
           const behind = hidden.get(box.personId);
-          return behind === undefined ? box : { ...box, behind };
+          return {
+            ...box,
+            ...(behind === undefined ? {} : { behind }),
+            years: years(box.personId),
+          };
         });
   // A name too long for its box is set smaller: the paper advice counts it so.
   const built =
@@ -1040,7 +1063,17 @@ export const layoutPoster = (
     width: options.words.width(entry.label),
   }));
   if (!options.legend) {
-    return { ...built, groups, left: reached.left, legend: [] };
+    return {
+      ...built,
+      groups,
+      included: included.counts,
+      left: reached.left,
+      legend: [],
+    };
   }
-  return { ...withLegend({ ...built, groups }), left: reached.left };
+  return {
+    ...withLegend({ ...built, groups }),
+    included: included.counts,
+    left: reached.left,
+  };
 };

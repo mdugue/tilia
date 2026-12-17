@@ -373,3 +373,18 @@ e2e("a fan carries the circle of its person on a ring", async (app) => {
     poster.getByText("Johann Samuel Krause", { exact: true })
   ).toBeVisible();
 });
+
+e2e("who else belongs is switched in a folded section", async (app) => {
+  const name = "Johann Gottlieb Lindner";
+  const page = await openGestalten(
+    app,
+    `/poster/${app.demo.personId(name)}?kind=tree&part=descendants`
+  );
+  await button(page, t("poster:include.title")).click();
+  const living = page.getByRole("switch", {
+    name: t("poster:include.livingDates"),
+  });
+  await expect(living).not.toBeChecked();
+  await living.click();
+  await expect(living).toBeChecked();
+});

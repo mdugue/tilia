@@ -346,6 +346,16 @@ export default {
     label: "Círculo social como anel",
     hint: "Padrinhos, testemunhas, amigos e vizinhos da pessoa no centro ficam num anel ao redor do leque, sem cor, porque não são parentes.",
   },
+  include: {
+    title: "Quem mais faz parte",
+    formerPartners: "Parceiros anteriores sem filhos em comum",
+    inLawAncestors: "Antepassados de quem entrou por casamento",
+    stepChildren: "Enteados e filhos de criação",
+    infants: "Filhos que morreram bebês",
+    unnamed: "Pessoas sem nome",
+    livingDates: "Mostrar datas de pessoas vivas",
+    hint: "O número diz quantas pessoas são afetadas. Sem datas, das pessoas vivas aparece só o nome, porque um pôster costuma ficar à vista de todos.",
+  },
   reach: {
     label: "Alcance",
     all: "Todos os parentes",

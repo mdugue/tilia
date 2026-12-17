@@ -346,6 +346,16 @@ export default {
     label: "Entourage en anneau",
     hint: "Parrains, témoins, amis et voisins de la personne au centre figurent sur un anneau autour de l’éventail, sans couleur, car ils ne sont pas de la famille.",
   },
+  include: {
+    title: "Qui d’autre en fait partie",
+    formerPartners: "Anciens partenaires sans enfants communs",
+    inLawAncestors: "Ancêtres des personnes entrées par alliance",
+    stepChildren: "Beaux-enfants et enfants placés",
+    infants: "Enfants morts en bas âge",
+    unnamed: "Personnes sans nom",
+    livingDates: "Afficher les dates des vivants",
+    hint: "Le nombre indique combien de personnes sont concernées. Sans dates, seuls les noms des vivants figurent, car une affiche est souvent visible de tous.",
+  },
   reach: {
     label: "Étendue",
     all: "Tous les parents",

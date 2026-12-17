@@ -347,6 +347,16 @@ export default {
     label: "Associates as a ring",
     hint: "Godparents, witnesses, friends and neighbours of the person in the middle stand on a ring around the fan, without colour, as they are not kin.",
   },
+  include: {
+    title: "Who else belongs",
+    formerPartners: "Earlier partners without shared children",
+    inLawAncestors: "Forebears of those who married in",
+    stepChildren: "Step and foster children",
+    infants: "Children who died as infants",
+    unnamed: "Persons without a name",
+    livingDates: "Show dates of the living",
+    hint: "The number says how many persons it is about. Without dates, the living show their name only, since a poster often hangs where anyone can read it.",
+  },
   reach: {
     label: "Reach",
     all: "All relatives",

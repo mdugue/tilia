@@ -1,10 +1,19 @@
 import { Button } from "@ui-sdk/react/button";
-import { XIcon } from "lucide-react";
+import {
+  Collapsible,
+  CollapsiblePanel,
+  CollapsibleTrigger,
+} from "@ui-sdk/react/collapsible";
+import { ChevronRightIcon, XIcon } from "lucide-react";
 
 import { OptionSelect } from "../../components/editors/form-parts";
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
-import { SectionTitle } from "./section-title";
+import { INCLUDE_KEYS } from "./include";
+import type { IncludeCounts } from "./include";
+import type { PosterLayout } from "./layout";
+import type { PosterLook } from "./look";
+import { SectionTitle, SwitchRow } from "./section-title";
 
 /** The degrees of kinship a poster can be held to; 0 stands for all. */
 const REACHES = [0, 1, 2, 3, 4, 5, 6] as const;
@@ -16,21 +25,78 @@ export interface Scope {
   /** Persons whose branch is cut off. */
   cut: readonly string[];
   onRestore: (personId: string) => void;
-  /** Blood relatives the reach leaves out, once the poster is laid out. */
-  left: number | undefined;
+  /** The poster as laid out: who the reach and the switches leave out. */
+  laid: PosterLayout | undefined;
+  look: PosterLook;
+  onLook: (change: Partial<PosterLook>) => void;
 }
+
+/**
+ * Who comes on besides the line of blood, folded away: earlier partners,
+ * in-laws' forebears, step children, infants, the unnamed, and whether the
+ * living show their years. A switch that is about no one is left out.
+ */
+const IncludeChoice = ({
+  counts,
+  look,
+  onLook,
+}: {
+  counts: IncludeCounts | undefined;
+  look: PosterLook;
+  onLook: (change: Partial<PosterLook>) => void;
+}) => {
+  const { t } = useTranslation("poster");
+  return (
+    <Collapsible className="flex flex-col gap-2">
+      <CollapsibleTrigger
+        className="justify-start px-0"
+        data-variant="ghost"
+        render={<Button />}
+      >
+        <ChevronRightIcon aria-hidden="true" className="urahn-disclosure" />
+        {t("include.title")}
+      </CollapsibleTrigger>
+      <CollapsiblePanel className="flex flex-col gap-2">
+        {INCLUDE_KEYS.filter((key) => (counts?.[key] ?? 0) > 0).map((key) => (
+          <SwitchRow
+            checked={look[key]}
+            key={key}
+            onChange={(next) => {
+              onLook({ [key]: next });
+            }}
+          >
+            <span className="flex-1">{t(`include.${key}`)}</span>
+            <span className="text-muted-foreground tabular-nums">
+              {counts?.[key]}
+            </span>
+          </SwitchRow>
+        ))}
+        <SwitchRow
+          checked={look.livingDates}
+          onChange={(next) => {
+            onLook({ livingDates: next });
+          }}
+        >
+          {t("include.livingDates")}
+        </SwitchRow>
+        <p className="text-muted-foreground m-0 text-xs">{t("include.hint")}</p>
+      </CollapsiblePanel>
+    </Collapsible>
+  );
+};
 
 /**
  * How far a poster reaches, the same for every kind: a degree of kinship
  * for the whole, and the branches cut by hand, each with its way back.
  */
 export const ReachChoice = ({
-  scope: { reach, onReach, cut, onRestore, left },
+  scope: { reach, onReach, cut, onRestore, laid, look, onLook },
 }: {
   scope: Scope;
 }) => {
   const { t } = useTranslation("poster");
   const labels = useLabels();
+  const left = laid?.left;
   return (
     <>
       <OptionSelect
@@ -49,6 +115,7 @@ export const ReachChoice = ({
           ? t("reach.hint")
           : t("reach.left", { count: left })}
       </p>
+      <IncludeChoice counts={laid?.included} look={look} onLook={onLook} />
       <SectionTitle>{t("cut.title")}</SectionTitle>
       {cut.length === 0 ? (
         <p className="text-muted-foreground m-0 text-xs">{t("cut.hint")}</p>
