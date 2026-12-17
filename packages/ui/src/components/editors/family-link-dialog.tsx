@@ -7,7 +7,7 @@ import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { run } from "../../lib/run";
 import { mutate, useSnapshot } from "../../state/app";
-import { nameFromText } from "../person-picker/create";
+import { namesFromText } from "../person-picker/create";
 import { applyFamilyPlan, planLink } from "./family-plan";
 import type { LinkRequest } from "./family-plan";
 import { LinkPersonDialog } from "./link-person-dialog";
@@ -104,7 +104,7 @@ export const FamilyLinkDialog = ({
     }
     await run(async () => {
       await mutate((tx) => {
-        const personId = addPerson(tx, { name: nameFromText(name) });
+        const personId = addPerson(tx, { names: namesFromText(name) });
         applyFamilyPlan(tx, planLink(snapshot, request, personId), personId);
       });
     });

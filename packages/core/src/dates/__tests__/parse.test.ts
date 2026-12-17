@@ -27,6 +27,10 @@ const CASES: readonly (readonly [string, string])[] = [
   ["bis 1910", "TO 1910"],
   ["12.3.1743", "12 MAR 1743"],
   ["12.03.1743", "12 MAR 1743"],
+  // Typed on a German number pad, whose decimal key gives a comma.
+  ["27,06,1942", "27 JUN 1942"],
+  ["vor 27,06,1942", "BEF 27 JUN 1942"],
+  ["zwischen 1,2,1900 und 3,4,1901", "BET 1 FEB 1900 AND 3 APR 1901"],
   ["03.1743", "MAR 1743"],
   ["März 1743", "MAR 1743"],
   ["am 12. März 1743", "12 MAR 1743"],

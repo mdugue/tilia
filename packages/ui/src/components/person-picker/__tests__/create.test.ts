@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { nameFromText } from "../create";
+import { nameFromText, namesFromText } from "../create";
 
 test("reads a typed name as given names and surname", () => {
   expect(nameFromText("Anna Maria Wolf")).toEqual({
@@ -12,4 +12,34 @@ test("reads a typed name as given names and surname", () => {
     surname: "Wolf",
   });
   expect(nameFromText("Anna")).toEqual({ given: "Anna", surname: null });
+});
+
+test("a name with geb. gives the birth name first and the married name", () => {
+  const born = { given: "Maria", surname: "Müller", type: "birth" } as const;
+  const married = {
+    given: "Maria",
+    surname: "Schröder",
+    type: "married",
+  } as const;
+  expect(namesFromText("Maria Schröder geb. Müller")).toEqual([born, married]);
+  expect(namesFromText("Schröder, Maria geb. Müller")).toEqual([born, married]);
+  expect(namesFromText("Maria Schröder geborene Müller")).toEqual([
+    born,
+    married,
+  ]);
+  expect(namesFromText("Marie Dupont née Martin")).toEqual([
+    { given: "Marie", surname: "Martin", type: "birth" },
+    { given: "Marie", surname: "Dupont", type: "married" },
+  ]);
+  expect(namesFromText("Anna Wolf")).toEqual([
+    { given: "Anna", surname: "Wolf" },
+  ]);
+  // One word before the marker is her given name, as church books write.
+  expect(namesFromText("Anna geb. Lang")).toEqual([
+    { given: "Anna", surname: "Lang", type: "birth" },
+  ]);
+  // "Gebhard" is a name, not the word.
+  expect(namesFromText("Gebhard Wolf")).toEqual([
+    { given: "Gebhard", surname: "Wolf" },
+  ]);
 });

@@ -4,7 +4,7 @@ import { createDemoTree, displayName, openTreeStore } from "@urahn/core";
 import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 
 import { withPick } from "../recent";
-import { buildPickerIndex, searchPersons } from "../search";
+import { buildPickerIndex, preferredEntry, searchPersons } from "../search";
 
 const load = async () => {
   const store = await openTreeStore(createBunSqliteTestAdapter());
@@ -63,5 +63,92 @@ describe("searchPersons", () => {
 describe("withPick", () => {
   test("moves a person to the front without duplicates", () => {
     expect(withPick(["a", "b", "c"], "b")).toEqual(["b", "a", "c"]);
+  });
+});
+
+describe("preferredEntry", () => {
+  test("a whole name typed picks that person, in either order", async () => {
+    const { index, snapshot } = await load();
+    const forward = searchPersons(index, "Sabine Wolf", { limit: 50 });
+    const preferred = preferredEntry(forward.hits, "+");
+    expect(preferred && displayName(snapshot, preferred)).toBe("Sabine Wolf");
+    const sorted = searchPersons(index, "Wolf, Sabine", { limit: 50 });
+    expect(preferredEntry(sorted.hits, "+")).toBe(preferred);
+  });
+
+  test("a name that only begins someone else's offers a new person", async () => {
+    const { index, snapshot } = await load();
+    // Johann Gottlieb Lindner matches, but is not "Johann Lindner".
+    const { hits } = searchPersons(index, "Johann Lindner", { limit: 50 });
+    expect(hits.map((hit) => displayName(snapshot, hit.id))).toContain(
+      "Johann Gottlieb Lindner"
+    );
+    expect(preferredEntry(hits, "+")).toBe("+");
+  });
+
+  test("without a way to create, the best match is taken", async () => {
+    const { index } = await load();
+    const { hits } = searchPersons(index, "Johann Lindner", { limit: 50 });
+    expect(preferredEntry(hits)).toBe(hits[0]?.id ?? null);
+    expect(preferredEntry([], "+")).toBe("+");
+    expect(preferredEntry([])).toBeNull();
+  });
+
+  test("two persons of the same whole name leave the choice open", () => {
+    const hits = [
+      { exact: true, id: "a", match: "name" as const },
+      { exact: true, id: "b", match: "name" as const },
+    ];
+    expect(preferredEntry(hits, "+")).toBeNull();
+  });
+
+  test("a name typed with geb. finds her by both surnames", () => {
+    const index = [
+      {
+        id: "anna",
+        phoneticKeys: [],
+        wholeNames: ["anna lang", "anna wolf"],
+        words: ["anna", "lang", "wolf"],
+      },
+    ];
+    const { hits } = searchPersons(index, "Anna Wolf geb. Lang", {
+      limit: 10,
+    });
+    expect(hits).toEqual([{ exact: true, id: "anna", match: "name" }]);
+    expect(preferredEntry(hits, "+")).toBe("anna");
+  });
+
+  test("one of the two names is enough to find her", () => {
+    const index = [
+      {
+        id: "anna",
+        phoneticKeys: [],
+        wholeNames: ["anna wolf"],
+        words: ["anna", "wolf"],
+      },
+    ];
+    const { hits } = searchPersons(index, "Anna Wolf geb. Lang", {
+      limit: 10,
+    });
+    expect(preferredEntry(hits, "+")).toBe("anna");
+  });
+
+  test("the person of the whole name leads even a long list", () => {
+    const others = Array.from({ length: 5 }, (_, at) => ({
+      id: `other${at}`,
+      phoneticKeys: [],
+      wholeNames: ["anna maria wolf"],
+      words: ["anna", "maria", "wolf"],
+    }));
+    const anna = {
+      id: "anna",
+      phoneticKeys: [],
+      wholeNames: ["anna wolf"],
+      words: ["anna", "wolf"],
+    };
+    const { hits } = searchPersons([...others, anna], "Anna Wolf", {
+      limit: 2,
+    });
+    expect(preferredEntry(hits, "+")).toBe("anna");
   });
 });

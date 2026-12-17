@@ -166,7 +166,9 @@ const Proves = ({ citation, links }: ProvesProps) => {
       <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
         {shown.map(({ head, items }) => {
           const headName = describeRecord(snapshot, head, wording).label;
-          const words = wordsOf(items);
+          // While editing, each of several statements is taken off alone.
+          const oneByOne = editing && items.length > 1;
+          const words = oneByOne ? "" : wordsOf(items);
           return (
             <li
               className={`grid min-w-0 items-start gap-x-2 ${editing ? "grid-cols-[minmax(0,1fr)_auto]" : ""}`}
@@ -174,6 +176,30 @@ const Proves = ({ citation, links }: ProvesProps) => {
             >
               <span className="flex min-w-0 flex-col">
                 <RecordLink className="text-sm" target={head} />
+                {oneByOne ? (
+                  // The cross at the end of the row takes off all of them.
+                  <span className="flex flex-wrap gap-x-1 ps-[1.125rem]">
+                    {items.map(({ claim, link }) => (
+                      <Button
+                        aria-label={t("citations.unlinkOne", {
+                          claim: claimWord(claim),
+                          name: headName,
+                        })}
+                        className="text-muted-foreground hover:text-foreground h-5 gap-0.5 px-1 text-xs"
+                        data-variant="ghost"
+                        key={link.id}
+                        onClick={() => {
+                          void change((tx) => {
+                            tx.remove(citationLinks, link.id);
+                          });
+                        }}
+                      >
+                        {wordsOf([{ claim, link }])}
+                        <XIcon aria-hidden="true" className="size-3" />
+                      </Button>
+                    ))}
+                  </span>
+                ) : null}
                 {words ? (
                   <span className="text-muted-foreground ps-[1.125rem] text-xs leading-5 text-pretty">
                     {words}
@@ -223,7 +249,12 @@ const Proves = ({ citation, links }: ProvesProps) => {
             }
           }}
         >
-          {describeRecord(snapshot, head, wording).label}
+          {[
+            describeRecord(snapshot, head, wording).label,
+            items.map(({ claim }) => claimWord(claim)).join(" · "),
+          ]
+            .filter(Boolean)
+            .join(" · ")}
         </GoneRow>
       ))}
     </div>

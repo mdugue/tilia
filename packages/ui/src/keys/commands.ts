@@ -6,6 +6,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { create } from "zustand";
 
 import { useTranslation } from "../i18n";
+import { isDrafting } from "../state/app";
 import { characterKeysPreference } from "../state/settings";
 import {
   hasModifier,
@@ -302,7 +303,12 @@ export const useCommand = (
   useBind(plain, fire, {
     allowInInput: false,
     description: label,
-    when: () => characterKeysOn() && !goPending() && enabledNow() && allowed(),
+    when: () =>
+      characterKeysOn() &&
+      !goPending() &&
+      !(spec.leavesPage === true && isDrafting()) &&
+      enabledNow() &&
+      allowed(),
   });
   useBind(held.join(" ") || null, fire, {
     allowInInput: spec.allowInInput,

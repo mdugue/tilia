@@ -10,7 +10,7 @@ import { countChanges } from "../../../components/edit-page";
 import { OptionSelect } from "../../../components/editors/form-parts";
 import type { Option } from "../../../components/editors/form-parts";
 import { LinkPersonDialog } from "../../../components/editors/link-person-dialog";
-import { nameFromText } from "../../../components/person-picker/create";
+import { namesFromText } from "../../../components/person-picker/create";
 import {
   Add,
   GoneRow,
@@ -261,7 +261,7 @@ export const PersonTies = ({ personId, edits }: PersonTiesProps) => {
   const add = async (associateId: string | null, name?: string) => {
     const id = await change((tx) => {
       const other =
-        associateId ?? addPerson(tx, { name: nameFromText(name ?? "") });
+        associateId ?? addPerson(tx, { names: namesFromText(name ?? "") });
       return addAssociation(tx, personId, {
         associateId: other,
         sortOrder: held.length,
