@@ -4,7 +4,11 @@ export default {
   emptyHint:
     "Assim que houver pessoas na árvore, você pode criar pôsteres e cartões aqui.",
   print: "Imprimir",
+  moreWays: "Imprimir e outros formatos",
   savePdf: "Salvar como PDF",
+  smallest: "Menor texto: {{points}} pt",
+  smallestSmall: "Menor texto: {{points}} pt, difícil de ler abaixo de 6 pt",
+  sheetSize: "{{width}} × {{height}} cm",
   shortNames: {
     label: "Só nome usual e sobrenome",
     hint: "“Gottlieb Lindner” em vez de “Johann Gottlieb Lindner”, assim os nomes ficam maiores. Sem nome usual, vale o primeiro nome.",
@@ -12,9 +16,11 @@ export default {
   aroundWhom: "Em torno de",
   previewLabel: "Prévia do pôster “{{title}}”",
   sections: {
+    build: "Estrutura",
+    who: "Quem aparece",
     about: "Guia",
     colours: "Cores",
-    look: "Visual",
+    look: "Texto",
     paper: "Tamanho do papel",
     print: "Impressão",
   },
@@ -247,7 +253,7 @@ export default {
   step: {
     label: "Etapa",
     design: "Montar",
-    print: "Imprimir",
+    print: "Exportar",
   },
   format: {
     label: "O que criar",
@@ -325,12 +331,52 @@ export default {
       time: "Cada tronco fica no ano em que seu fundador nasceu, da esquerda para a direita.",
     },
   },
+  ties: {
+    label: "Mostrar círculo social",
+    hint: "Linhas pontilhadas ligam padrinhos, testemunhas e outros laços que unem dois troncos.",
+  },
   bridges: {
     label: "Mostrar pontes",
     father:
       "Uma linha fina leva de uma filha ao leque do marido, onde estão os filhos dela.",
     mother:
       "Uma linha fina leva de um filho ao leque da esposa, onde estão os filhos dele.",
+  },
+  umfeld: {
+    label: "Círculo social como anel",
+    hint: "Padrinhos, testemunhas, amigos e vizinhos da pessoa no centro ficam num anel ao redor do leque, sem cor, porque não são parentes.",
+  },
+  include: {
+    title: "Quem mais faz parte",
+    formerPartners: "Parceiros anteriores sem filhos em comum",
+    inLawAncestors: "Antepassados de quem entrou por casamento",
+    stepChildren: "Enteados e filhos de criação",
+    infants: "Filhos que morreram bebês",
+    unnamed: "Pessoas sem nome",
+    livingDates: "Mostrar datas de pessoas vivas",
+    hint: "O número diz quantas pessoas são afetadas. Sem datas, das pessoas vivas aparece só o nome, porque um pôster costuma ficar à vista de todos.",
+  },
+  reach: {
+    label: "Alcance",
+    all: "Todos os parentes",
+    d1: "1º grau: pais e filhos",
+    d2: "2º grau: mais avós, irmãos, netos",
+    d3: "3º grau: mais tios, sobrinhos",
+    d4: "4º grau: mais primos de primeiro grau",
+    d5: "5º grau: mais os filhos deles",
+    d6: "6º grau: mais primos de segundo grau",
+    left_one: "{{count}} parente mais distante fica de fora.",
+    left_other: "{{count}} parentes mais distantes ficam de fora.",
+    hint: "Graus como a lei conta: um passo para cada nascimento entre eles.",
+  },
+  cut: {
+    branch: "Cortar o ramo aqui",
+    restore: "Mostrar o ramo de novo",
+    notice_one: "{{count}} ramo cortado",
+    notice_other: "{{count}} ramos cortados",
+    clear: "Mostrar todos os ramos",
+    title: "Ramos cortados",
+    hint: "Toque em uma pessoa no pôster para cortar o ramo dela.",
   },
   mark: {
     notice: "Descendentes de {{name}} destacados",

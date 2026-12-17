@@ -85,8 +85,10 @@ e2e(
     });
     await byRole(steps, "radio", t("poster:step.print")).click();
     await expect(pageTitle(page, t("poster:title"))).toBeVisible();
+    // Besides the PDF, printing and the other formats sit in its menu.
+    await button(page, t("poster:moreWays")).click();
     const file = await saveFile(
-      byRoleStarting(page, "button", t("poster:export.svg"))
+      byRoleStarting(page, "menuitem", t("poster:export.svg"))
     );
     const svg = await readFile(file, "utf-8");
     expect(svg).toContain("<svg");
@@ -278,3 +280,111 @@ e2e(
     await expect(short).toBeVisible();
   }
 );
+
+// Children with more than one partner stand together by union: the
+// partners in the parent's box are numbered, each child carries the number.
+e2e(
+  "a descendant tree shows which partner each child is from",
+  { fixture: "hartmann" },
+  async (app) => {
+    const stefan = "018cc251-f693-755a-80e2-dd77ec6ed6bd";
+    const page = await openGestalten(
+      app,
+      `/poster/${stefan}?kind=tree&part=descendants`
+    );
+    const title = t("poster:defaultTitle.descendants", {
+      name: "Stefan Krüger",
+    });
+    const poster = page.getByRole("img", {
+      name: t("poster:previewLabel", { title }),
+    });
+    await expect(poster.getByText("∞1", { exact: true }).first()).toBeVisible();
+    await expect(poster.getByText("∞2", { exact: true }).first()).toBeVisible();
+  }
+);
+
+e2e("stems can show the ties between them", async (app) => {
+  const name = "Johann Gottlieb Lindner";
+  const page = await openGestalten(
+    app,
+    `/poster/${app.demo.personId(name)}?kind=stems&part=everyone`
+  );
+  const ties = page.getByRole("switch", { name: t("poster:ties.label") });
+  await expect(ties).not.toBeChecked();
+  await ties.click();
+  await expect(ties).toBeChecked();
+  await expect(page.getByText(t("poster:ties.hint"))).toBeVisible();
+});
+
+e2e("a branch is cut off a tree and shown again", async (app) => {
+  const name = "Johann Gottlieb Lindner";
+  const page = await openGestalten(
+    app,
+    `/poster/${app.demo.personId(name)}?kind=tree&part=descendants`
+  );
+  const title = t("poster:defaultTitle.descendants", { name });
+  const poster = page.getByRole("img", {
+    name: t("poster:previewLabel", { title }),
+  });
+  await poster.getByText("August Wilhelm Lindner", { exact: true }).click();
+  await button(page, t("poster:cut.branch")).click();
+  const notice = page.getByText(t("poster:cut.notice", { count: 1 }));
+  await expect(notice).toBeVisible();
+  await expect(poster.getByText(/\+\d+$/u).first()).toBeVisible();
+  // The panel lists the cut branch, each with its way back.
+  const chip = button(
+    page,
+    `August Wilhelm Lindner: ${t("poster:cut.restore")}`
+  );
+  await expect(chip).toBeVisible();
+  await chip.click();
+  await expect(notice).toHaveCount(0);
+});
+
+e2e("a poster is held to near relatives", async (app) => {
+  const name = "Johann Gottlieb Lindner";
+  const page = await openGestalten(
+    app,
+    `/poster/${app.demo.personId(name)}?kind=fan&part=descendants`
+  );
+  const reach = combobox(page, t("poster:reach.label"));
+  await choose(reach, t("poster:reach.d1"));
+  await expect(reach).toHaveText(t("poster:reach.d1"));
+  // The hint gives way to how many relatives the reach leaves out.
+  await expect(page.getByText(t("poster:reach.hint"))).toHaveCount(0);
+});
+
+e2e("a fan carries the circle of its person on a ring", async (app) => {
+  const name = "Johann Gottlieb Lindner";
+  const page = await openGestalten(
+    app,
+    `/poster/${app.demo.personId(name)}?kind=fan&part=both`
+  );
+  const title = t("poster:defaultTitle.both", { name });
+  const poster = page.getByRole("img", {
+    name: t("poster:previewLabel", { title }),
+  });
+  const ring = page.getByRole("switch", { name: t("poster:umfeld.label") });
+  await expect(ring).not.toBeChecked();
+  await ring.click();
+  await expect(ring).toBeChecked();
+  // A witness the church book names without a person stands on the ring.
+  await expect(
+    poster.getByText("Johann Samuel Krause", { exact: true })
+  ).toBeVisible();
+});
+
+e2e("who else belongs is switched in a folded section", async (app) => {
+  const name = "Johann Gottlieb Lindner";
+  const page = await openGestalten(
+    app,
+    `/poster/${app.demo.personId(name)}?kind=tree&part=descendants`
+  );
+  await button(page, t("poster:include.title")).click();
+  const living = page.getByRole("switch", {
+    name: t("poster:include.livingDates"),
+  });
+  await expect(living).not.toBeChecked();
+  await living.click();
+  await expect(living).toBeChecked();
+});

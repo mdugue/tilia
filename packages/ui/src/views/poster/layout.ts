@@ -1,10 +1,13 @@
-import { isBiological, parentsOf } from "@urahn/core";
+import { isBiological, isTreatedAsLiving, parentsOf } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 
 import type { Arrangement } from "./arrange";
 import type { LegendEntry } from "./colours";
+import { cutTree, reachTree } from "./cut";
 import { layoutFanPoster } from "./fan";
 import type { FanPoster, FanWords } from "./fan";
+import { includeTree } from "./include";
+import type { Include, IncludeCounts } from "./include";
 import { GUESSED_LETTER, narrowestSplit } from "./metrics";
 import type { Measure } from "./metrics";
 import { NAME_SIZE } from "./paper";
@@ -15,6 +18,8 @@ import { layoutSun } from "./sun";
 import type { SunColouring, SunLayout, SunWords } from "./sun";
 import { AXIS, layoutTimeline, TIMELINE_EDGE, TIMELINE_FONT } from "./timeline";
 import type { TimelineLayout, TimelineWords } from "./timeline";
+import { umfeldRing } from "./umfeld";
+import type { UmfeldRing } from "./umfeld";
 
 /**
  * Lays a poster out, in millimetres at scale 1. Four kinds: a family tree
@@ -81,6 +86,16 @@ export interface PosterOptions {
   legend: boolean;
   /** A fan's children under both parents (`layoutFanPoster`). */
   families: boolean;
+  /** Persons past whom the drawing stops (`cutTree`). */
+  cut: readonly string[];
+  /** Only relatives this many degrees from the person (`reachTree`); null: all. */
+  reach: number | null;
+  /** Fan: the person's circle on a ring around it. */
+  umfeld: boolean;
+  /** Who comes on besides the line of blood (`includeTree`). */
+  include: Include;
+  /** The years of the living; off, a living person shows the name only. */
+  livingDates: boolean;
   words: PosterWords;
 }
 
@@ -128,6 +143,17 @@ export interface PosterBox {
   partners: readonly string[];
   /** A line at the foot of the box: where the rest of the family went. */
   note: string | null;
+  /** How many persons a cut branch leaves out past this one (`cutTree`). */
+  behind?: number;
+  /** The lifespan as printed, the count a cut leaves out included. */
+  years?: string;
+  /** The partners' lifespans as printed, in the order of `partners`. */
+  partnerYears?: readonly string[];
+  /**
+   * Whose child the person is, as the number of the partner in the
+   * parent's box (from 1), where the parent had children with several.
+   */
+  from: number | null;
   x: number;
   y: number;
   height: number;
@@ -143,6 +169,10 @@ export interface PosterLayout {
   height: number;
   /** Persons drawn, partners included, each counted once. */
   shown: number;
+  /** Blood relatives left out by the reach (`PosterOptions.reach`). */
+  left?: number;
+  /** How many persons each switch of `PosterOptions.include` is about. */
+  included?: IncludeCounts;
   /** Height of every name at scale 1, in mm, smallest first. */
   nameSizes: number[];
   /** What the colours stand for, on the poster: the largest groups, placed
@@ -156,6 +186,8 @@ export interface PosterLayout {
   sun?: SunLayout;
   /** Lives on a time axis (kind "timeline"). */
   timeline?: TimelineLayout;
+  /** The circle of the fan's person on a ring around it. */
+  umfeld?: UmfeldRing;
 }
 
 export const LEGEND_FONT = 3.2;
@@ -211,30 +243,52 @@ interface TreeNode {
   partners: string[];
   children: TreeNode[];
   note: string | null;
+  /** The number of the parent's partner this child is from, or none. */
+  from: number | null;
 }
 
 const byBirth = (snapshot: TreeSnapshot) => (a: string, b: string) =>
   birthKey(snapshot, a) - birthKey(snapshot, b);
 
+/**
+ * A person's partners, and their children by family: the children of one
+ * union together, in order of birth, each with the number of the partner
+ * they are from where there are children with more than one.
+ */
 const partnersAndChildren = (snapshot: TreeSnapshot, personId: string) => {
   const partners: string[] = [];
-  const children: string[] = [];
+  const families: { partner: string | null; children: string[] }[] = [];
+  const placed = new Set<string>();
   for (const familyId of snapshot.familiesByPartner.get(personId) ?? []) {
-    for (const partner of snapshot.partnersByFamily.get(familyId) ?? []) {
-      if (
-        partner.personId !== personId &&
-        !partners.includes(partner.personId)
-      ) {
-        partners.push(partner.personId);
-      }
+    const partner =
+      (snapshot.partnersByFamily.get(familyId) ?? []).find(
+        (entry) => entry.personId !== personId
+      )?.personId ?? null;
+    if (partner !== null && !partners.includes(partner)) {
+      partners.push(partner);
     }
+    const children: string[] = [];
     for (const child of snapshot.childrenByFamily.get(familyId) ?? []) {
-      if (!children.includes(child.childId)) {
+      if (!placed.has(child.childId)) {
+        placed.add(child.childId);
         children.push(child.childId);
       }
     }
+    families.push({ children: children.toSorted(byBirth(snapshot)), partner });
   }
-  return { children: children.toSorted(byBirth(snapshot)), partners };
+  const withChildren = new Set(
+    families
+      .filter((family) => family.partner !== null && family.children.length > 0)
+      .map((family) => family.partner)
+  );
+  const numbered = withChildren.size > 1;
+  const children = families.flatMap(({ partner, children: ids }) =>
+    ids.map((id) => ({
+      from: numbered && partner !== null ? partners.indexOf(partner) + 1 : null,
+      id,
+    }))
+  );
+  return { children, partners };
 };
 
 const descendantTree = (
@@ -248,14 +302,23 @@ const descendantTree = (
   for (const partner of partners) {
     seen.add(partner);
   }
-  const node: TreeNode = { children: [], note: null, partners, personId };
+  const node: TreeNode = {
+    children: [],
+    from: null,
+    note: null,
+    partners,
+    personId,
+  };
   if (depth <= 1) {
     return node;
   }
-  for (const childId of children) {
+  for (const { id, from } of children) {
     // A person met twice (cousins who married) is drawn once.
-    if (!seen.has(childId)) {
-      node.children.push(descendantTree(snapshot, childId, depth - 1, seen));
+    if (!seen.has(id)) {
+      node.children.push({
+        ...descendantTree(snapshot, id, depth - 1, seen),
+        from,
+      });
     }
   }
   return node;
@@ -270,6 +333,7 @@ const ancestorTree = (
   seen.add(personId);
   const node: TreeNode = {
     children: [],
+    from: null,
     note: null,
     partners: [],
     personId,
@@ -424,6 +488,7 @@ const stackBoxes = (item: Placed, rowTop: number): PosterBox[] => {
       generation: item.depth + 1,
       height,
       key: `${node.personId}:${item.depth + 1}:s${item.stackColumn}`,
+      from: node.from,
       note: node.note,
       partners: node.partners,
       personId: node.personId,
@@ -468,6 +533,7 @@ const drawTree = (root: Placed, upward: boolean): Drawing => {
       generation: item.depth,
       height: boxHeight,
       key: `${item.node.personId}:${item.depth}:${item.column}`,
+      from: item.node.from,
       note: item.node.note,
       partners: item.node.partners,
       personId: item.node.personId,
@@ -852,15 +918,21 @@ const fanPoster = (snapshot: TreeSnapshot, options: PosterOptions): Built => {
     options.words,
     options.families
   );
+  const ring = options.umfeld
+    ? umfeldRing(snapshot, options.rootId, fan, options.words.name, (text) =>
+        options.words.width(text)
+      )
+    : null;
   return {
     boxes: [],
     fan,
-    height: fan.height,
+    height: ring?.height ?? fan.height,
     groups: fan.legend,
     lines: [],
     nameSizes: fan.nameSizes,
-    shown: fan.shown,
-    width: fan.width,
+    shown: fan.shown + (ring?.entries.length ?? 0),
+    ...(ring ? { umfeld: ring } : {}),
+    width: ring?.width ?? fan.width,
   };
 };
 
@@ -931,13 +1003,56 @@ export const layoutPoster = (
   options: PosterOptions,
   onProgress?: Progress
 ): PosterLayout => {
-  const laid = BUILDERS[options.kind](snapshot, options, onProgress);
+  const included = includeTree(
+    snapshot,
+    options.rootId,
+    options.include,
+    options.part !== "everyone" && options.kind !== "stems"
+  );
+  const reached = reachTree(included.snapshot, options.rootId, options.reach);
+  const { snapshot: shown, hidden } = cutTree(
+    reached.snapshot,
+    options.rootId,
+    options.cut
+  );
+  const years =
+    hidden.size === 0 && options.livingDates
+      ? options.words.years
+      : (personId: string) => {
+          const own =
+            options.livingDates || !isTreatedAsLiving(snapshot, personId)
+              ? options.words.years(personId)
+              : "";
+          const behind = hidden.get(personId);
+          if (behind === undefined) {
+            return own;
+          }
+          return own ? `${own} · +${behind}` : `+${behind}`;
+        };
+  const laid = BUILDERS[options.kind](
+    shown,
+    { ...options, words: { ...options.words, years } },
+    onProgress
+  );
+  const boxes =
+    years === options.words.years
+      ? laid.boxes
+      : laid.boxes.map((box) => {
+          const behind = hidden.get(box.personId);
+          return {
+            ...box,
+            ...(behind === undefined ? {} : { behind }),
+            partnerYears: box.partners.map((id) => years(id)),
+            years: years(box.personId),
+          };
+        });
   // A name too long for its box is set smaller: the paper advice counts it so.
   const built =
-    laid.boxes.length > 0
+    boxes.length > 0
       ? {
           ...laid,
-          nameSizes: laid.boxes
+          boxes,
+          nameSizes: boxes
             .map(
               (box) =>
                 boxName(options.words.name(box.personId), options.words.width)
@@ -951,7 +1066,17 @@ export const layoutPoster = (
     width: options.words.width(entry.label),
   }));
   if (!options.legend) {
-    return { ...built, groups, legend: [] };
+    return {
+      ...built,
+      groups,
+      included: included.counts,
+      left: reached.left,
+      legend: [],
+    };
   }
-  return withLegend({ ...built, groups });
+  return {
+    ...withLegend({ ...built, groups }),
+    included: included.counts,
+    left: reached.left,
+  };
 };

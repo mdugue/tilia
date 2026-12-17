@@ -30,7 +30,7 @@ export const TITLE_BAND = 30;
 export const NAME_SIZE = 3.6;
 const MM_PER_POINT = 0.3528;
 /** A name this high can be read at arm's length. */
-const READABLE_POINTS = 6;
+export const READABLE_POINTS = 6;
 /** The readable size makes the smallest wanted names a little larger. */
 const READABLE_MARGIN = 1.03;
 /** Share of names that must be readable for a paper to be good. */
@@ -50,7 +50,18 @@ export interface PaperFit {
   /** Share of the names, 0 to 1, that are at least `READABLE_POINTS` high. */
   share: number;
   readability: Readability;
+  /** Height of the smallest name drawn, in points; null without names. */
+  smallest: number | null;
 }
+
+/** The smallest of `sizes` (mm at scale 1, smallest first) drawn, in points at `scale`. */
+export const smallestPoints = (
+  sizes: readonly number[],
+  scale: number
+): number | null => {
+  const least = sizes.find((size) => size > 0);
+  return least === undefined ? null : (least * scale) / MM_PER_POINT;
+};
 
 const MAX_SCALE = 1.6;
 
@@ -116,6 +127,7 @@ const paperFits = (
       readability: readabilityOf(share, fitted > MAX_SCALE),
       scale,
       share,
+      smallest: smallestPoints(sizes, scale),
       width: landscape ? long : short,
     };
   });
@@ -150,6 +162,7 @@ const readableFit = (
     readability: readabilityOf(share, false),
     scale,
     share,
+    smallest: smallestPoints(sizes, scale),
     width: sheetW,
   };
 };

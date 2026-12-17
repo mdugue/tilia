@@ -13,7 +13,7 @@ import {
 import type { PosterStyle } from "./art";
 import type { PosterLayout } from "./layout";
 import type { Measure } from "./metrics";
-import { readabilityOf, readableShare } from "./paper";
+import { readabilityOf, readableShare, smallestPoints } from "./paper";
 import type { PaperFit } from "./paper";
 
 /*
@@ -87,6 +87,7 @@ export const cardFit = (layout: PosterLayout): PaperFit => {
     readability: readabilityOf(share, false),
     scale,
     share,
+    smallest: smallestPoints(layout.nameSizes, scale),
     width: landscape ? long : short,
   };
 };
@@ -200,6 +201,7 @@ export const CardFront = ({
       <g transform={`translate(${left} ${down}) scale(${scale})`}>
         <Drawing
           bridges={style.bridges}
+          ties={style.ties}
           hues={style.hues}
           tone={style.tone}
           layout={layout}

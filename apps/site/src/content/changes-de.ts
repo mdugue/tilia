@@ -78,5 +78,6 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   142: "Eine Quelle, etwa das Foto eines Stammbaums, belegt auf ihrer Seite in einem Schritt alle Angaben einer Person, ihrer Nachkommen oder ihrer Vorfahren, und beim Belegen einzelner Angaben bietet Urahn die zuletzt genutzte Fundstelle an",
   147: "Die Web-App bleibt nach einem Update nicht mehr weiß stehen: Sie lädt die neue Version von selbst, und hängt der Start doch einmal, sagt sie es und hilft weiter",
   150: "Gestalten: ein Klick sichert Poster oder Karte als PDF, die Karte gibt es auch ungefaltet in A5, mit Falzmarken, und Namen lassen sich kurz zeigen, nur Rufname und Nachname",
+  153: "Gestalten zeigt bei den Nachkommen, von welchem Partner jedes Kind ist, ein Poster lässt sich auf nahe Verwandte begrenzen oder Zweig für Zweig kürzen, und das PDF sicherst du mit einem Klick",
   151: "Die Listen lesen sich ruhiger, und die Ortsliste zeigt, wo die Familie wann gelebt hat, auf breiten Fenstern mit Karte daneben",
 };

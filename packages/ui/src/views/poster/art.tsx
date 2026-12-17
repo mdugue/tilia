@@ -21,6 +21,7 @@ import { groupMark, personMark, TITLE_MARK } from "./pick";
 import { drawingOrigin, posterGrid } from "./register";
 import { SunArt } from "./sun-art";
 import { TimelineArt } from "./timeline-art";
+import { UmfeldArt } from "./umfeld-art";
 
 /*
  * The colours of a poster are those of the paper it is printed on, not of
@@ -109,6 +110,8 @@ export interface PosterStyle {
   credit: boolean;
   /** Stems: lines from a parent to the fan of their children. */
   bridges: boolean;
+  /** Stems: dotted lines for godparents, witnesses and ties between fans. */
+  ties: boolean;
   /** Stems: the persons that stand out, all others pale; none marks no one. */
   marked: ReadonlySet<string> | null;
   /** How wide a text is in `font`, in font heights. */
@@ -170,6 +173,9 @@ const Box = ({
     measure
   );
   const sex = snapshot.persons.get(box.personId)?.sex;
+  // Children with several partners: each partner gets a number, and each
+  // child the number of the one it is from.
+  const numbered = box.partners.length > 1;
   const nameTop = box.y + PAD + NAME_SIZE;
   const datesY = nameTop + (lines.length - 1) * (fontSize * NAME_LINE) + 4.6;
   return (
@@ -208,8 +214,19 @@ const Box = ({
         ))}
       </text>
       <text fill={colours.muted} fontSize={2.8} x={box.x + PAD + 3} y={datesY}>
-        {labels.lifespan(box.personId)}
+        {box.years ?? labels.lifespan(box.personId)}
       </text>
+      {box.from === null ? null : (
+        <text
+          fill={colours.line}
+          fontSize={2.6}
+          textAnchor="end"
+          x={box.x + BOX_WIDTH - PAD}
+          y={box.y + box.height - PAD}
+        >
+          {`∞${box.from}`}
+        </text>
+      )}
       {box.partners.map((partnerId, index) => (
         <text
           fill={colours.ink}
@@ -223,7 +240,9 @@ const Box = ({
           x={box.x + NAME_INSET}
           y={datesY + 6.5 + index * 8}
         >
-          <tspan fill={colours.line}>∞ </tspan>
+          <tspan fill={colours.line}>
+            {numbered ? `∞${index + 1} ` : "∞ "}
+          </tspan>
           {labels.person(partnerId, "short")}
           <tspan
             dy={3.3}
@@ -231,7 +250,7 @@ const Box = ({
             fontSize={2.4}
             x={box.x + PAD + 6}
           >
-            {labels.lifespan(partnerId)}
+            {box.partnerYears?.[index] ?? labels.lifespan(partnerId)}
           </tspan>
         </text>
       ))}
@@ -371,6 +390,7 @@ const DrawingParts = ({
   hues,
   tone,
   bridges,
+  ties,
   marked,
   measure,
   nameStyle,
@@ -380,6 +400,7 @@ const DrawingParts = ({
   hues: Hues;
   tone: string | null;
   bridges: boolean;
+  ties: boolean;
   marked: ReadonlySet<string> | null;
   measure: Measure;
   nameStyle: NameStyle;
@@ -388,11 +409,27 @@ const DrawingParts = ({
   return (
     <>
       {layout.fan ? (
-        <FanPosterArt
-          accent={colours.line}
-          colours={colours}
-          fan={layout.fan}
-        />
+        <g
+          transform={
+            layout.umfeld
+              ? `translate(${layout.umfeld.shift.x} ${layout.umfeld.shift.y})`
+              : undefined
+          }
+        >
+          <FanPosterArt
+            accent={colours.line}
+            colours={colours}
+            fan={layout.fan}
+          />
+          {layout.umfeld ? (
+            <UmfeldArt
+              colours={colours}
+              line={colours.line}
+              middle={layout.fan.centre.personId}
+              ring={layout.umfeld}
+            />
+          ) : null}
+        </g>
       ) : null}
       {layout.sun ? (
         <SunArt
@@ -400,6 +437,7 @@ const DrawingParts = ({
           colours={colours}
           marked={marked}
           sun={layout.sun}
+          ties={ties}
         />
       ) : null}
       {layout.timeline ? (
@@ -615,6 +653,7 @@ export const PosterArt = ({
         <g transform={`translate(0 ${TITLE_BAND})`}>
           <Drawing
             bridges={style.bridges}
+            ties={style.ties}
             hues={style.hues}
             tone={style.tone}
             layout={layout}

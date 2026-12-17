@@ -1,6 +1,14 @@
 import { Button } from "@ui-sdk/react/button";
+import {
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuSeparator,
+  MenuTrigger,
+} from "@ui-sdk/react/menu";
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
 import {
+  ChevronDownIcon,
   FileCodeIcon,
   FileDownIcon,
   FileImageIcon,
@@ -22,7 +30,7 @@ import { cardSheet, SheetSketch } from "./card";
 import type { CardSetup } from "./card";
 import { dpiFor, EXPORT_FORMATS, exportPoster } from "./export";
 import type { ExportFormat } from "./export";
-import { READABLE } from "./paper";
+import { READABLE, READABLE_POINTS } from "./paper";
 import type { PaperFit, TilePlan } from "./paper";
 import { SectionTitle, SwitchRow } from "./section-title";
 
@@ -247,55 +255,11 @@ const FileButton = ({
   </li>
 );
 
-/** The poster as a file besides the PDF: SVG, PNG or JPEG. */
-const FileSection = ({
-  svgRef,
-  fit,
-  title,
-  background,
-}: {
-  svgRef: RefObject<SVGSVGElement | null>;
-  fit: PaperFit;
-  title: string;
-  background: string;
-}) => {
-  const { t } = useTranslation("poster");
-  const saveFile = useSaveFile();
-  return (
-    <section className="flex flex-col gap-2">
-      <SectionTitle>{t("export.label")}</SectionTitle>
-      <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
-        {OTHER_FORMATS.map((format) => (
-          <FileButton
-            hint={t(FORMAT_HINTS[format], {
-              dpi: format === "svg" ? 0 : dpiFor(format, fit.width, fit.height),
-            })}
-            icon={FORMAT_ICONS[format]}
-            key={format}
-            label={t(`export.${format}`)}
-            onSave={() => {
-              void saveFile({
-                background,
-                format,
-                height: fit.height,
-                svg: svgRef.current,
-                title,
-                width: fit.width,
-              });
-            }}
-          />
-        ))}
-      </ul>
-    </section>
-  );
-};
-
 /**
  * Everything about paper, files and printing, in the order it is decided:
  * the size, how it is printed, the register, then out it goes.
  */
 export const PrintPanel = ({
-  background,
   fit,
   fits,
   grid,
@@ -305,11 +269,8 @@ export const PrintPanel = ({
   onOutput,
   output,
   recommended,
-  svgRef,
   tiles,
-  title,
 }: {
-  background: string;
   /** The paper chosen; until the poster is laid out there is none. */
   fit: PaperFit | undefined;
   fits: readonly PaperFit[];
@@ -320,9 +281,7 @@ export const PrintPanel = ({
   onOutput: (output: Output) => void;
   output: Output;
   recommended: PaperFit | undefined;
-  svgRef: RefObject<SVGSVGElement | null>;
   tiles: TilePlan | null;
-  title: string;
 }) => {
   const { t } = useTranslation("poster");
   if (!fit) {
@@ -338,6 +297,7 @@ export const PrintPanel = ({
           onChoose={onChoosePaper}
           recommended={recommended}
         />
+        <SmallestNote fit={fit} />
         <p className="text-muted-foreground m-0 text-xs">{t("paperHint")}</p>
       </section>
       <OutputSection
@@ -347,22 +307,37 @@ export const PrintPanel = ({
         tiles={tiles}
       />
       <RegisterSection grid={grid} onGrid={onGrid} onOpen={onOpenRegister} />
-      <FileSection
-        background={background}
-        fit={fit}
-        svgRef={svgRef}
-        title={title}
-      />
     </>
   );
 };
 
+/** The smallest name on the chosen paper, and whether it is still easy to read. */
+const useSmallestLine = (fit: PaperFit | undefined): string | null => {
+  const { t } = useTranslation("poster");
+  const locale = useLocale();
+  if (!fit || fit.smallest === null) {
+    return null;
+  }
+  const points = fit.smallest.toLocaleString(locale, {
+    maximumFractionDigits: 1,
+  });
+  return t(fit.smallest < READABLE_POINTS ? "smallestSmall" : "smallest", {
+    points,
+  });
+};
+
+/** Under the papers: how small the smallest name comes out on the chosen one. */
+const SmallestNote = ({ fit }: { fit: PaperFit }) => {
+  const line = useSmallestLine(fit);
+  return line ? <p className="m-0 text-sm font-medium">{line}</p> : null;
+};
+
 /**
- * The way out at the foot of the panel, always in reach: the PDF made
- * here, and the printer. The PDF is the poster as previewed, a folded
+ * The way out, at the head of the panel where it is seen first: the PDF
+ * made here, and the printer. The PDF is the poster as previewed, a folded
  * card's whole sheet (drawn out of sight) or a card's front alone.
  */
-export const PrintFoot = ({
+export const ExportFoot = ({
   background,
   card,
   fit,
@@ -382,28 +357,56 @@ export const PrintFoot = ({
   title: string;
 }) => {
   const { t } = useTranslation("poster");
+  const locale = useLocale();
   const saveFile = useSaveFile();
+  const sheet = fit && (card ? cardSheet(fit, card.folded) : fit);
+  const smallest = useSmallestLine(fit);
   const savePdf = async () => {
-    if (!fit) {
+    if (!sheet) {
       return;
     }
-    const { width, height } = card ? cardSheet(fit, card.folded) : fit;
     await saveFile({
       background,
       format: "pdf",
-      height,
+      height: sheet.height,
       svg: (card?.folded ? sheetRef : svgRef).current,
       title: card ? card.greeting : title,
-      width,
+      width: sheet.width,
+    });
+  };
+  const saveAs = (format: OtherFormat) => {
+    if (!fit) {
+      return;
+    }
+    void saveFile({
+      background,
+      format,
+      height: fit.height,
+      svg: svgRef.current,
+      title,
+      width: fit.width,
     });
   };
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap gap-2">
+      {sheet ? (
+        <p className="text-muted-foreground m-0 text-xs tabular-nums">
+          {[
+            t("sheetSize", {
+              height: centimetres(sheet.height, locale),
+              width: centimetres(sheet.width, locale),
+            }),
+            smallest,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+      ) : null}
+      <div className="flex">
         <Button
-          className="flex-1"
+          className="min-w-0 flex-1 rounded-e-none"
           data-variant="solid"
-          disabled={!fit}
+          disabled={!sheet}
           onClick={() => {
             void savePdf();
           }}
@@ -411,15 +414,74 @@ export const PrintFoot = ({
           <FileDownIcon aria-hidden="true" />
           {t("savePdf")}
         </Button>
-        <Button onClick={printNow}>
-          <PrinterIcon aria-hidden="true" />
-          {t("print")}
-        </Button>
+        <Menu>
+          <MenuTrigger
+            render={
+              <Button
+                aria-label={t("moreWays")}
+                className="border-background/30 rounded-s-none border-s"
+                data-variant="solid"
+                disabled={!fit}
+              />
+            }
+          >
+            <ChevronDownIcon aria-hidden="true" />
+          </MenuTrigger>
+          <MenuContent>
+            <MenuItem onSelect={printNow} value="print">
+              <PrinterIcon aria-hidden="true" />
+              {t("print")}
+            </MenuItem>
+            <MenuSeparator />
+            {OTHER_FORMATS.map((format) => (
+              <FormatItem
+                dpi={
+                  format === "svg" || !fit
+                    ? 0
+                    : dpiFor(format, fit.width, fit.height)
+                }
+                format={format}
+                key={format}
+                onSave={saveAs}
+              />
+            ))}
+          </MenuContent>
+        </Menu>
       </div>
       <p className="text-muted-foreground m-0 text-xs">
         {t(tiled ? "printHintTiles" : "printHint")}
       </p>
     </div>
+  );
+};
+
+/** One more file format in the export menu, with what it is good for. */
+const FormatItem = ({
+  format,
+  dpi,
+  onSave,
+}: {
+  format: OtherFormat;
+  dpi: number;
+  onSave: (format: OtherFormat) => void;
+}) => {
+  const { t } = useTranslation("poster");
+  const Icon = FORMAT_ICONS[format];
+  return (
+    <MenuItem
+      onSelect={() => {
+        onSave(format);
+      }}
+      value={format}
+    >
+      <Icon aria-hidden="true" />
+      <span className="flex flex-col">
+        <span>{t(`export.${format}`)}</span>
+        <span className="text-muted-foreground text-xs">
+          {t(FORMAT_HINTS[format], { dpi })}
+        </span>
+      </span>
+    </MenuItem>
   );
 };
 

@@ -4,7 +4,11 @@ export default {
   emptyHint:
     "Dès que l’arbre contient des personnes, vous pouvez concevoir ici des affiches et des cartes.",
   print: "Imprimer",
+  moreWays: "Imprimer et autres formats",
   savePdf: "Enregistrer en PDF",
+  smallest: "Plus petit texte : {{points}} pt",
+  smallestSmall: "Plus petit texte : {{points}} pt, difficile à lire sous 6 pt",
+  sheetSize: "{{width}} × {{height}} cm",
   shortNames: {
     label: "Seulement le prénom usuel et le nom",
     hint: "« Gottlieb Lindner » au lieu de « Johann Gottlieb Lindner », ainsi les noms sont plus grands. Sans prénom usuel, le premier prénom compte.",
@@ -12,9 +16,11 @@ export default {
   aroundWhom: "Autour de",
   previewLabel: "Aperçu de l'affiche « {{title}} »",
   sections: {
+    build: "Structure",
+    who: "Qui y figure",
     about: "Guide",
     colours: "Couleurs",
-    look: "Présentation",
+    look: "Texte",
     paper: "Format du papier",
     print: "Impression",
   },
@@ -247,7 +253,7 @@ export default {
   step: {
     label: "Étape",
     design: "Concevoir",
-    print: "Imprimer",
+    print: "Exporter",
   },
   format: {
     label: "Que créer",
@@ -325,12 +331,52 @@ export default {
       time: "Chaque souche se place à l’année de naissance de son fondateur, de gauche à droite.",
     },
   },
+  ties: {
+    label: "Montrer l’entourage",
+    hint: "Des lignes pointillées relient parrains, témoins et autres liens qui unissent deux souches.",
+  },
   bridges: {
     label: "Afficher les ponts",
     father:
       "Un trait fin mène d’une fille à l’éventail de son mari, où se trouvent ses enfants.",
     mother:
       "Un trait fin mène d’un fils à l’éventail de sa femme, où se trouvent ses enfants.",
+  },
+  umfeld: {
+    label: "Entourage en anneau",
+    hint: "Parrains, témoins, amis et voisins de la personne au centre figurent sur un anneau autour de l’éventail, sans couleur, car ils ne sont pas de la famille.",
+  },
+  include: {
+    title: "Qui d’autre en fait partie",
+    formerPartners: "Anciens partenaires sans enfants communs",
+    inLawAncestors: "Ancêtres des personnes entrées par alliance",
+    stepChildren: "Beaux-enfants et enfants placés",
+    infants: "Enfants morts en bas âge",
+    unnamed: "Personnes sans nom",
+    livingDates: "Afficher les dates des vivants",
+    hint: "Le nombre indique combien de personnes sont concernées. Sans dates, seuls les noms des vivants figurent, car une affiche est souvent visible de tous.",
+  },
+  reach: {
+    label: "Étendue",
+    all: "Tous les parents",
+    d1: "1er degré : parents et enfants",
+    d2: "2e degré : avec grands-parents, frères et sœurs, petits-enfants",
+    d3: "3e degré : avec oncles, tantes, neveux, nièces",
+    d4: "4e degré : avec cousins germains",
+    d5: "5e degré : avec leurs enfants",
+    d6: "6e degré : avec cousins issus de germains",
+    left_one: "{{count}} parent plus éloigné est laissé de côté.",
+    left_other: "{{count}} parents plus éloignés sont laissés de côté.",
+    hint: "Les degrés comme les compte la loi : un pas par naissance entre les deux.",
+  },
+  cut: {
+    branch: "Couper la branche ici",
+    restore: "Réafficher la branche",
+    notice_one: "{{count}} branche coupée",
+    notice_other: "{{count}} branches coupées",
+    clear: "Afficher toutes les branches",
+    title: "Branches coupées",
+    hint: "Touchez une personne sur l’affiche pour couper sa branche.",
   },
   mark: {
     notice: "Descendants de {{name}} mis en valeur",

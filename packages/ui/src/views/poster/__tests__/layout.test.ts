@@ -14,6 +14,15 @@ import type { PosterKind, PosterPart } from "../layout";
 import { fitPapers, recommendedPaper } from "../paper";
 import { WORDS } from "./words";
 
+/** Everyone the tree holds, as before the switches came. */
+const ALL_IN = {
+  formerPartners: true,
+  inLawAncestors: true,
+  infants: true,
+  stepChildren: true,
+  unnamed: true,
+};
+
 let snapshot: TreeSnapshot;
 let home = "";
 /** A great-great-grandparent of the home person: someone with descendants. */
@@ -39,6 +48,11 @@ const poster = (
   layoutPoster(snapshot, {
     arrangement: "fill",
     colouring: "origin",
+    cut: [],
+    reach: null,
+    umfeld: false,
+    include: ALL_IN,
+    livingDates: true,
     descent: "father",
     families: false,
     generations,
@@ -142,4 +156,82 @@ test("lives on a time axis share rows where they do not overlap", () => {
     }
   }
   expect(timeline?.eras.length).toBeGreaterThan(0);
+});
+
+test("a cut branch leaves the poster and names how many it hides", () => {
+  const full = poster("tree", "descendants", elder);
+  // The child of the elder on the way down to the home person.
+  let child = home;
+  for (let step = 0; step < 3; step += 1) {
+    child = parentsOf(snapshot, child)[0]?.parentId ?? child;
+  }
+  const cut = layoutPoster(snapshot, {
+    arrangement: "fill",
+    colouring: "origin",
+    cut: [child],
+    reach: null,
+    umfeld: false,
+    include: ALL_IN,
+    livingDates: true,
+    descent: "father",
+    families: false,
+    generations: 4,
+    kind: "tree",
+    legend: true,
+    part: "descendants",
+    period: "auto",
+    rootId: elder,
+    words: WORDS,
+  });
+  expect(cut.boxes.length).toBeLessThan(full.boxes.length);
+  expect(
+    cut.boxes.some((box) =>
+      parentsOf(snapshot, box.personId).some((link) => link.parentId === child)
+    )
+  ).toBe(false);
+  expect(cut.boxes.some((box) => box.personId === child)).toBe(true);
+});
+
+const reachOptions = (reach: number | null) => ({
+  arrangement: "fill" as const,
+  colouring: "origin" as const,
+  cut: [],
+  descent: "father" as const,
+  families: false,
+  generations: 8,
+  kind: "tree" as const,
+  legend: true,
+  part: "both" as const,
+  period: "auto" as const,
+  reach,
+  umfeld: false,
+  include: ALL_IN,
+  livingDates: true,
+  rootId: home,
+  words: WORDS,
+});
+
+test("a reach holds the poster to near relatives and counts the rest", () => {
+  const all = layoutPoster(snapshot, reachOptions(null));
+  const near = layoutPoster(snapshot, reachOptions(1));
+  expect(near.boxes.length).toBeLessThan(all.boxes.length);
+  expect(near.left).toBeGreaterThan(0);
+  expect(all.left).toBe(0);
+});
+
+test("a fan can carry the circle of its person on a ring", () => {
+  const plain = layoutPoster(snapshot, {
+    ...reachOptions(null),
+    kind: "fan",
+  });
+  const ringed = layoutPoster(snapshot, {
+    ...reachOptions(null),
+    kind: "fan",
+    umfeld: true,
+  });
+  expect(plain.umfeld).toBeUndefined();
+  if (ringed.umfeld) {
+    expect(ringed.width).toBeGreaterThan(plain.width);
+    expect(ringed.umfeld.radius).toBeGreaterThan(ringed.umfeld.from);
+  }
 });

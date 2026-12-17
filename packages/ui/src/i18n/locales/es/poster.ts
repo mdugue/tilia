@@ -4,7 +4,12 @@ export default {
   emptyHint:
     "En cuanto haya personas en el árbol, podrás diseñar aquí pósteres y tarjetas.",
   print: "Imprimir",
+  moreWays: "Imprimir y otros formatos",
   savePdf: "Guardar como PDF",
+  smallest: "Letra más pequeña: {{points}} pt",
+  smallestSmall:
+    "Letra más pequeña: {{points}} pt, por debajo de 6 pt cuesta leer",
+  sheetSize: "{{width}} × {{height}} cm",
   shortNames: {
     label: "Solo nombre habitual y apellido",
     hint: "«Gottlieb Lindner» en lugar de «Johann Gottlieb Lindner», así los nombres se ven más grandes. Sin nombre habitual cuenta el primer nombre.",
@@ -12,9 +17,11 @@ export default {
   aroundWhom: "En torno a",
   previewLabel: "Vista previa del póster «{{title}}»",
   sections: {
+    build: "Estructura",
+    who: "Quién aparece",
     about: "Guía",
     colours: "Colores",
-    look: "Diseño",
+    look: "Texto",
     paper: "Tamaño de papel",
     print: "Impresión",
   },
@@ -247,7 +254,7 @@ export default {
   step: {
     label: "Paso",
     design: "Diseñar",
-    print: "Imprimir",
+    print: "Exportar",
   },
   format: {
     label: "Qué crear",
@@ -325,12 +332,52 @@ export default {
       time: "Cada tronco aparece en el año en que nació su fundador, de izquierda a derecha.",
     },
   },
+  ties: {
+    label: "Mostrar entorno",
+    hint: "Líneas punteadas unen padrinos, testigos y otros vínculos que enlazan dos troncos.",
+  },
   bridges: {
     label: "Mostrar puentes",
     father:
       "Una línea fina lleva de una hija al abanico de su marido, donde están sus hijos.",
     mother:
       "Una línea fina lleva de un hijo al abanico de su mujer, donde están sus hijos.",
+  },
+  umfeld: {
+    label: "Entorno como anillo",
+    hint: "Padrinos, testigos, amigos y vecinos de la persona del centro aparecen en un anillo alrededor del abanico, sin color, porque no son parientes.",
+  },
+  include: {
+    title: "Quién más pertenece",
+    formerPartners: "Parejas anteriores sin hijos en común",
+    inLawAncestors: "Antepasados de quienes entraron por matrimonio",
+    stepChildren: "Hijastros e hijos de acogida",
+    infants: "Hijos fallecidos de bebés",
+    unnamed: "Personas sin nombre",
+    livingDates: "Mostrar fechas de personas vivas",
+    hint: "El número indica a cuántas personas afecta. Sin fechas, de las personas vivas solo aparece el nombre, porque un póster suele estar a la vista de todos.",
+  },
+  reach: {
+    label: "Alcance",
+    all: "Todos los parientes",
+    d1: "1.er grado: padres e hijos",
+    d2: "2.º grado: además abuelos, hermanos, nietos",
+    d3: "3.er grado: además tíos, sobrinos",
+    d4: "4.º grado: además primos hermanos",
+    d5: "5.º grado: además sus hijos",
+    d6: "6.º grado: además primos segundos",
+    left_one: "Queda fuera {{count}} pariente más lejano.",
+    left_other: "Quedan fuera {{count}} parientes más lejanos.",
+    hint: "Grados como los cuenta la ley: un paso por cada nacimiento entre medias.",
+  },
+  cut: {
+    branch: "Recortar la rama aquí",
+    restore: "Volver a mostrar la rama",
+    notice_one: "{{count}} rama recortada",
+    notice_other: "{{count}} ramas recortadas",
+    clear: "Mostrar todas las ramas",
+    title: "Ramas recortadas",
+    hint: "Toca a una persona en el póster para recortar su rama.",
   },
   mark: {
     notice: "Descendientes de {{name}} resaltados",

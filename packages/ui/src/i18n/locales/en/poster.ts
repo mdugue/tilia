@@ -4,7 +4,11 @@ export default {
   emptyHint:
     "Once there are people in the tree, you can design posters and cards here.",
   print: "Print",
+  moreWays: "Print and other formats",
   savePdf: "Save as PDF",
+  smallest: "Smallest text: {{points}} pt",
+  smallestSmall: "Smallest text: {{points}} pt, hard to read below 6 pt",
+  sheetSize: "{{width}} × {{height}} cm",
   shortNames: {
     label: "Only call name and surname",
     hint: "“Gottlieb Lindner” instead of “Johann Gottlieb Lindner”, so the names get larger. Without a call name, the first given name counts.",
@@ -12,9 +16,11 @@ export default {
   aroundWhom: "Around",
   previewLabel: "Preview of the poster “{{title}}”",
   sections: {
+    build: "Layout",
+    who: "Who is on it",
     about: "Guide",
     colours: "Colours",
-    look: "Design",
+    look: "Text",
     paper: "Paper size",
     print: "Printing",
   },
@@ -248,7 +254,7 @@ export default {
   step: {
     label: "Step",
     design: "Design",
-    print: "Print",
+    print: "Export",
   },
   format: {
     label: "What to make",
@@ -326,12 +332,52 @@ export default {
       time: "Each stem stands at the year its founder was born, from left to right.",
     },
   },
+  ties: {
+    label: "Show associates",
+    hint: "Dotted lines join godparents, witnesses and other ties that link two stems.",
+  },
   bridges: {
     label: "Show bridges",
     father:
       "A fine line leads from a daughter to her husband's fan, where her children stand.",
     mother:
       "A fine line leads from a son to his wife's fan, where his children stand.",
+  },
+  umfeld: {
+    label: "Associates as a ring",
+    hint: "Godparents, witnesses, friends and neighbours of the person in the middle stand on a ring around the fan, without colour, as they are not kin.",
+  },
+  include: {
+    title: "Who else belongs",
+    formerPartners: "Earlier partners without shared children",
+    inLawAncestors: "Forebears of those who married in",
+    stepChildren: "Step and foster children",
+    infants: "Children who died as infants",
+    unnamed: "Persons without a name",
+    livingDates: "Show dates of the living",
+    hint: "The number says how many persons it is about. Without dates, the living show their name only, since a poster often hangs where anyone can read it.",
+  },
+  reach: {
+    label: "Reach",
+    all: "All relatives",
+    d1: "1st degree: parents and children",
+    d2: "2nd degree: plus grandparents, siblings, grandchildren",
+    d3: "3rd degree: plus uncles, aunts, nieces, nephews",
+    d4: "4th degree: plus first cousins",
+    d5: "5th degree: plus their children",
+    d6: "6th degree: plus second cousins",
+    left_one: "{{count}} more distant relative is left out.",
+    left_other: "{{count}} more distant relatives are left out.",
+    hint: "Degrees as the law counts them: one step for every birth in between.",
+  },
+  cut: {
+    branch: "Cut the branch here",
+    restore: "Show the branch again",
+    notice_one: "{{count}} branch cut",
+    notice_other: "{{count}} branches cut",
+    clear: "Show all branches",
+    title: "Cut branches",
+    hint: "Tap a person on the poster to cut their branch.",
   },
   mark: {
     notice: "Descendants of {{name}} highlighted",

@@ -8,6 +8,7 @@ import {
   ChartGanttIcon,
   FrameIcon,
   InfoIcon,
+  LayoutGridIcon,
   MailIcon,
   NetworkIcon,
   PaletteIcon,
@@ -32,8 +33,10 @@ import { FORMATS, GENERATIONS } from "./look";
 import type { Format, PosterLook } from "./look";
 import { POSTER_MARGIN, TITLE_BAND } from "./paper";
 import { centimetres } from "./print-step";
+import { ReachChoice } from "./reach-choice";
+import type { Scope } from "./reach-choice";
 import { DESCENTS } from "./rings";
-import { SwitchRow } from "./section-title";
+import { SectionTitle, SwitchRow } from "./section-title";
 
 /*
  * The panel beside the poster while it is designed. Most of it can also be
@@ -226,6 +229,32 @@ const FamiliesChoice = ({
   );
 };
 
+/** Fan: the person's circle on a ring of paper around the family. */
+const UmfeldChoice = ({
+  look,
+  onChange,
+}: {
+  look: PosterLook;
+  onChange: (change: Partial<PosterLook>) => void;
+}) => {
+  const { t } = useTranslation("poster");
+  return (
+    <>
+      <SwitchRow
+        checked={look.umfeld}
+        onChange={(next) => {
+          onChange({ umfeld: next });
+        }}
+      >
+        {t("umfeld.label")}
+      </SwitchRow>
+      {look.umfeld ? (
+        <p className="text-muted-foreground m-0 text-xs">{t("umfeld.hint")}</p>
+      ) : null}
+    </>
+  );
+};
+
 const BridgesChoice = ({
   look,
   onChange,
@@ -248,6 +277,17 @@ const BridgesChoice = ({
         <p className="text-muted-foreground m-0 text-xs">
           {t(`bridges.${look.descent}`)}
         </p>
+      ) : null}
+      <SwitchRow
+        checked={look.ties}
+        onChange={(next) => {
+          onChange({ ties: next });
+        }}
+      >
+        {t("ties.label")}
+      </SwitchRow>
+      {look.ties ? (
+        <p className="text-muted-foreground m-0 text-xs">{t("ties.hint")}</p>
       ) : null}
     </>
   );
@@ -291,19 +331,17 @@ const PartChoice = ({
 };
 
 /**
- * Title (on a card the greeting and the line under it), background, font,
- * how many generations, and the credit line.
+ * The words on it: title (on a card the greeting and the line under it),
+ * font, short names, legend and the credit line.
  */
 const LookPanel = ({
   card,
-  deep,
   look,
   onChange,
   onTitle,
   title,
 }: {
   card: boolean;
-  deep: boolean;
   look: PosterLook;
   onChange: (change: Partial<PosterLook>) => void;
   onTitle: (title: string) => void;
@@ -328,43 +366,17 @@ const LookPanel = ({
         onChange={onTitle}
         value={title}
       />
-      <div className="grid grid-cols-2 gap-2">
-        <OptionSelect
-          label={t("theme.label")}
-          onChange={(next) => {
-            onChange({ theme: next });
-          }}
-          options={THEME_NAMES.map((value) => ({
-            label: t(`theme.${value}`),
-            value,
-          }))}
-          value={look.theme}
-        />
-        <OptionSelect
-          label={t("font.label")}
-          onChange={(next) => {
-            onChange({ font: next });
-          }}
-          options={FONT_NAMES.map((value) => ({
-            label: t(`font.${value}`),
-            value,
-          }))}
-          value={look.font}
-        />
-      </div>
-      {deep ? (
-        <OptionSelect
-          label={t("generations")}
-          onChange={(next) => {
-            onChange({ generations: Number(next) });
-          }}
-          options={GENERATIONS.map((value) => ({
-            label: t("generationCount", { count: value }),
-            value: String(value),
-          }))}
-          value={String(look.generations)}
-        />
-      ) : null}
+      <OptionSelect
+        label={t("font.label")}
+        onChange={(next) => {
+          onChange({ font: next });
+        }}
+        options={FONT_NAMES.map((value) => ({
+          label: t(`font.${value}`),
+          value,
+        }))}
+        value={look.font}
+      />
       <div className="flex flex-col gap-1">
         <SwitchRow
           checked={look.shortNames}
@@ -449,6 +461,89 @@ const AboutPanel = ({
   );
 };
 
+/** The background of the paper, beside the colours of the drawing. */
+const ThemeChoice = ({
+  look,
+  onChange,
+}: {
+  look: PosterLook;
+  onChange: (change: Partial<PosterLook>) => void;
+}) => {
+  const { t } = useTranslation("poster");
+  return (
+    <OptionSelect
+      label={t("theme.label")}
+      onChange={(next) => {
+        onChange({ theme: next });
+      }}
+      options={THEME_NAMES.map((value) => ({
+        label: t(`theme.${value}`),
+        value,
+      }))}
+      value={look.theme}
+    />
+  );
+};
+
+/** How far the drawing reaches, for a tree or a fan of one person. */
+const GenerationsChoice = ({
+  look,
+  onChange,
+}: {
+  look: PosterLook;
+  onChange: (change: Partial<PosterLook>) => void;
+}) => {
+  const { t } = useTranslation("poster");
+  return (
+    <OptionSelect
+      label={t("generations")}
+      onChange={(next) => {
+        onChange({ generations: Number(next) });
+      }}
+      options={GENERATIONS.map((value) => ({
+        label: t("generationCount", { count: value }),
+        value: String(value),
+      }))}
+      value={String(look.generations)}
+    />
+  );
+};
+
+/** Which choices of how it is built a kind and part offer. */
+const buildOf = (kind: PosterKind, part: PosterPart) => ({
+  colouring: choosesColouring(kind, part),
+  deep: (kind === "tree" || kind === "fan") && part !== "everyone",
+  families: kind === "fan" && part !== "ancestors",
+  stems: kind === "stems",
+  umfeld: kind === "fan",
+});
+
+/** What the drawing is built of: generations, families, arrangement, lines. */
+const BuildPanel = ({
+  kind,
+  part,
+  look,
+  onChange,
+}: {
+  kind: PosterKind;
+  part: PosterPart;
+  look: PosterLook;
+  onChange: (change: Partial<PosterLook>) => void;
+}) => {
+  const { deep, families, stems, colouring, umfeld } = buildOf(kind, part);
+  return (
+    <>
+      {deep ? <GenerationsChoice look={look} onChange={onChange} /> : null}
+      {families ? <FamiliesChoice look={look} onChange={onChange} /> : null}
+      {umfeld ? <UmfeldChoice look={look} onChange={onChange} /> : null}
+      {stems ? <ArrangementChoice look={look} onChange={onChange} /> : null}
+      {colouring ? (
+        <StemsChoice bridges={stems} look={look} onChange={onChange} />
+      ) : null}
+    </>
+  );
+};
+
 interface DesignProps {
   format: Format;
   kind: PosterKind;
@@ -469,6 +564,8 @@ interface DesignProps {
   }) => void;
   /** Stems: no one's ancestors stand out. */
   plain: boolean;
+  /** How far the poster reaches from the person. */
+  scope: Scope;
 }
 
 /**
@@ -488,10 +585,11 @@ export const DesignPanel = ({
   onLook,
   onShow,
   plain,
+  scope,
 }: DesignProps) => {
   const { t } = useTranslation("poster");
   const showsPerson = part !== "everyone" || kind === "stems";
-  const deep = (kind === "tree" || kind === "fan") && part !== "everyone";
+  const builds = Object.values(buildOf(kind, part)).some(Boolean);
   return (
     <>
       <section className="flex flex-col gap-2">
@@ -507,6 +605,9 @@ export const DesignPanel = ({
             onShow({ kind: next });
           }}
         />
+      </section>
+      <section className="flex flex-col gap-2">
+        <SectionTitle>{t("sections.who")}</SectionTitle>
         {kind === "stems" ? (
           <SwitchRow
             checked={!plain}
@@ -534,22 +635,20 @@ export const DesignPanel = ({
           }}
           part={part}
         />
-        {kind === "fan" && part !== "ancestors" ? (
-          <FamiliesChoice look={look} onChange={onLook} />
-        ) : null}
-        {kind === "stems" ? (
-          <ArrangementChoice look={look} onChange={onLook} />
-        ) : null}
-        {choosesColouring(kind, part) ? (
-          <StemsChoice
-            bridges={kind === "stems"}
-            look={look}
-            onChange={onLook}
-          />
-        ) : null}
+        {showsPerson && !plain ? <ReachChoice scope={scope} /> : null}
       </section>
-      <Tabs className="flex flex-col gap-3" defaultValue="colours">
+      <Tabs
+        className="flex flex-col gap-3"
+        defaultValue={builds ? "build" : "colours"}
+        key={builds ? "build" : "colours"}
+      >
         <TabsList aria-label={t("dock")}>
+          {builds ? (
+            <TabsTab value="build">
+              <LayoutGridIcon aria-hidden="true" />
+              {t("sections.build")}
+            </TabsTab>
+          ) : null}
           <TabsTab value="colours">
             <PaletteIcon aria-hidden="true" />
             {t("sections.colours")}
@@ -558,12 +657,17 @@ export const DesignPanel = ({
             <TypeIcon aria-hidden="true" />
             {t("sections.look")}
           </TabsTab>
-          <TabsTab value="about">
+          <TabsTab aria-label={t("sections.about")} value="about">
             <InfoIcon aria-hidden="true" />
-            {t("sections.about")}
           </TabsTab>
         </TabsList>
+        {builds ? (
+          <TabsPanel className="flex flex-col gap-3" value="build">
+            <BuildPanel kind={kind} look={look} onChange={onLook} part={part} />
+          </TabsPanel>
+        ) : null}
         <TabsPanel className="flex flex-col gap-3" value="colours">
+          <ThemeChoice look={look} onChange={onLook} />
           <ColoursSection
             colouring={look.colouring}
             period={look.period}
@@ -579,7 +683,6 @@ export const DesignPanel = ({
         <TabsPanel className="flex flex-col gap-3" value="look">
           <LookPanel
             card={format === "card"}
-            deep={deep}
             look={look}
             onChange={onLook}
             onTitle={onTitle}

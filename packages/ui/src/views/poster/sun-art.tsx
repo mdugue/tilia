@@ -125,6 +125,8 @@ const BOW = 0.18;
 const BRIDGE_WIDTH = 0.35;
 const BRIDGE_DASH = "1.4 1.6";
 const BRIDGE_END = 0.8;
+/** Ties are dotted, so they never read as a line of descent. */
+const TIE_DASH = "0.1 1.2";
 const BRIDGE_OPACITY = 0.45;
 
 /**
@@ -135,10 +137,12 @@ const Bridge = ({
   bridge,
   colours,
   faint,
+  dash = BRIDGE_DASH,
 }: {
   bridge: SunBridge;
   colours: PaperColours;
   faint: boolean;
+  dash?: string;
 }) => {
   const [x1, y1] = bridge.from;
   const [x2, y2] = bridge.to;
@@ -157,7 +161,7 @@ const Bridge = ({
       <path
         d={`M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`}
         fill="none"
-        strokeDasharray={BRIDGE_DASH}
+        strokeDasharray={dash}
       />
       <circle cx={x1} cy={y1} r={BRIDGE_END} stroke="none" />
       <circle cx={x2} cy={y2} r={BRIDGE_END} stroke="none" />
@@ -231,11 +235,13 @@ export const SunArt = ({
   sun,
   colours,
   bridges = false,
+  ties = false,
   marked = null,
 }: {
   sun: SunLayout;
   colours: PaperColours;
   bridges?: boolean;
+  ties?: boolean;
   marked?: Marked;
 }) => (
   <g>
@@ -269,6 +275,17 @@ export const SunArt = ({
             colours={colours}
             faint={marked !== null && !marked.has(bridge.fromId)}
             key={`${bridge.fromId}:${bridge.toId}`}
+          />
+        ))
+      : null}
+    {ties
+      ? sun.ties.map((tie) => (
+          <Bridge
+            bridge={tie}
+            colours={colours}
+            dash={TIE_DASH}
+            faint={marked !== null && !marked.has(tie.fromId)}
+            key={`tie:${tie.fromId}:${tie.toId}`}
           />
         ))
       : null}

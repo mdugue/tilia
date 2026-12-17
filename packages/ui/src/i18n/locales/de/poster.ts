@@ -4,7 +4,11 @@ export default {
   emptyHint:
     "Sobald Personen im Stammbaum stehen, lassen sich hier Poster und Karten gestalten.",
   print: "Drucken",
+  moreWays: "Drucken und weitere Formate",
   savePdf: "Als PDF sichern",
+  smallest: "Kleinste Schrift: {{points}} pt",
+  smallestSmall: "Kleinste Schrift: {{points}} pt, unter 6 pt schwer lesbar",
+  sheetSize: "{{width}} × {{height}} cm",
   shortNames: {
     label: "Nur Rufname und Nachname",
     hint: "„Gottlieb Lindner“ statt „Johann Gottlieb Lindner“, so werden die Namen größer. Ohne Rufname zählt der erste Vorname.",
@@ -12,9 +16,11 @@ export default {
   aroundWhom: "Rund um",
   previewLabel: "Vorschau des Posters „{{title}}“",
   sections: {
+    build: "Aufbau",
+    who: "Wer draufkommt",
     about: "Erklärung",
     colours: "Farben",
-    look: "Gestaltung",
+    look: "Text",
     paper: "Papierformat",
     print: "Druck",
   },
@@ -245,7 +251,7 @@ export default {
   step: {
     label: "Schritt",
     design: "Entwerfen",
-    print: "Drucken",
+    print: "Exportieren",
   },
   format: {
     label: "Was entsteht",
@@ -323,12 +329,52 @@ export default {
       time: "Jeder Stamm steht beim Geburtsjahr seines Gründers, von links nach rechts.",
     },
   },
+  ties: {
+    label: "Umfeld zeigen",
+    hint: "Gepunktete Linien verbinden Paten, Trauzeugen und andere Verbindungen, die zwei Stämme miteinander verknüpfen.",
+  },
   bridges: {
     label: "Brücken zeigen",
     father:
       "Eine feine Linie führt von einer Tochter zum Fächer ihres Mannes, in dem ihre Kinder stehen.",
     mother:
       "Eine feine Linie führt von einem Sohn zum Fächer seiner Frau, in dem seine Kinder stehen.",
+  },
+  umfeld: {
+    label: "Umfeld als Ring",
+    hint: "Paten, Trauzeugen, Freunde und Nachbarn der Person in der Mitte stehen auf einem Ring um den Fächer, ohne Farbe, weil sie nicht verwandt sind.",
+  },
+  include: {
+    title: "Wer noch dazugehört",
+    formerPartners: "Frühere Partner ohne gemeinsame Kinder",
+    inLawAncestors: "Vorfahren der Angeheirateten",
+    stepChildren: "Stief- und Pflegekinder",
+    infants: "Als Säugling verstorbene Kinder",
+    unnamed: "Personen ohne Namen",
+    livingDates: "Lebensdaten Lebender zeigen",
+    hint: "Die Zahl sagt, wie viele Personen es betrifft. Ohne Lebensdaten steht bei Lebenden nur der Name, denn ein Poster hängt oft offen.",
+  },
+  reach: {
+    label: "Umfang",
+    all: "Alle Verwandten",
+    d1: "1. Grad: Eltern und Kinder",
+    d2: "2. Grad: dazu Großeltern, Geschwister, Enkel",
+    d3: "3. Grad: dazu Onkel, Tanten, Nichten, Neffen",
+    d4: "4. Grad: dazu Cousins und Cousinen",
+    d5: "5. Grad: dazu deren Kinder",
+    d6: "6. Grad: dazu Cousins 2. Grades",
+    left_one: "{{count}} entfernterer Verwandter bleibt weg.",
+    left_other: "{{count}} entferntere Verwandte bleiben weg.",
+    hint: "Grade wie im Gesetz: ein Schritt für jede Geburt dazwischen.",
+  },
+  cut: {
+    branch: "Zweig hier kürzen",
+    restore: "Zweig wieder zeigen",
+    notice_one: "{{count}} Zweig gekürzt",
+    notice_other: "{{count}} Zweige gekürzt",
+    clear: "Alle Zweige zeigen",
+    title: "Gekürzte Zweige",
+    hint: "Tippe im Poster auf eine Person, um ihren Zweig zu kürzen.",
   },
   mark: {
     notice: "Nachkommen von {{name}} hervorgehoben",
