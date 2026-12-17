@@ -80,4 +80,5 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   150: "Gestalten: ein Klick sichert Poster oder Karte als PDF, die Karte gibt es auch ungefaltet in A5, mit Falzmarken, und Namen lassen sich kurz zeigen, nur Rufname und Nachname",
   153: "Gestalten zeigt bei den Nachkommen, von welchem Partner jedes Kind ist, ein Poster lässt sich auf nahe Verwandte begrenzen oder Zweig für Zweig kürzen, und das PDF sicherst du mit einem Klick",
   151: "Die Listen lesen sich ruhiger, und die Ortsliste zeigt, wo die Familie wann gelebt hat, auf breiten Fenstern mit Karte daneben",
+  154: "„Koordinaten suchen“ findet Stadtteile wie „Berlin-Spandau“ statt eines Bahnhofs oder einer Adresse",
 };
