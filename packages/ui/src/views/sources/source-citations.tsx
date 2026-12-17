@@ -174,7 +174,32 @@ const Proves = ({ citation, links }: ProvesProps) => {
             >
               <span className="flex min-w-0 flex-col">
                 <RecordLink className="text-sm" target={head} />
-                {words ? (
+                {editing && items.length > 1 ? (
+                  // Each statement can be taken off alone; the cross at the
+                  // end of the row takes off all of the person's.
+                  <span className="flex flex-wrap gap-x-1 ps-[1.125rem]">
+                    {items.map(({ claim, link }) => (
+                      <Button
+                        aria-label={t("citations.unlinkOne", {
+                          claim: claimWord(claim),
+                          name: headName,
+                        })}
+                        className="text-muted-foreground hover:text-foreground h-5 gap-0.5 px-1 text-xs"
+                        data-variant="ghost"
+                        key={link.id}
+                        onClick={() => {
+                          void change((tx) => {
+                            tx.remove(citationLinks, link.id);
+                          });
+                        }}
+                      >
+                        {wordsOf([{ claim, link }])}
+                        <XIcon aria-hidden="true" className="size-3" />
+                      </Button>
+                    ))}
+                  </span>
+                ) : null}
+                {words && !(editing && items.length > 1) ? (
                   <span className="text-muted-foreground ps-[1.125rem] text-xs leading-5 text-pretty">
                     {words}
                   </span>
@@ -223,7 +248,12 @@ const Proves = ({ citation, links }: ProvesProps) => {
             }
           }}
         >
-          {describeRecord(snapshot, head, wording).label}
+          {[
+            describeRecord(snapshot, head, wording).label,
+            items.map(({ claim }) => claimWord(claim)).join(" · "),
+          ]
+            .filter(Boolean)
+            .join(" · ")}
         </GoneRow>
       ))}
     </div>

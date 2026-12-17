@@ -1,7 +1,11 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  addChild,
   addCitation,
+  addEvent,
+  addFamily,
+  addPerson,
   addSource,
   createDemoTree,
   descendantsOf,
@@ -57,7 +61,9 @@ describe("proveCandidates", () => {
     const { snapshot, citationId, store } = await loadWithChart();
     const person = personNamed(snapshot, "Johann Gottlieb Lindner");
     const before = proveCandidates(snapshot, citationId, person, "person");
-    const all = before.groups.flatMap((group) => group.targets);
+    const all = before.groups.flatMap((group) =>
+      group.items.map((item) => item.target)
+    );
     await store.write((tx) => {
       for (const target of all) {
         linkCitation(tx, citationId, target);
@@ -85,9 +91,57 @@ describe("proveCandidates", () => {
       person,
       "descendants"
     );
-    const unions = groups.find((group) => group.key === "union")?.targets;
-    const keys = unions?.map((target) => target.id) ?? [];
+    const unions = groups.find((group) => group.key === "union")?.items;
+    const keys = unions?.map((item) => item.target.id) ?? [];
     expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  test("of a partner who married in, only their life and that union", async () => {
+    const { snapshot, citationId, store } = await loadWithChart();
+    const founder = personNamed(snapshot, "Johann Gottlieb Lindner");
+    const line = new Set([founder, ...descendantsOf(snapshot, founder).keys()]);
+    const inLaw = personsInScope(snapshot, founder, "descendants").find(
+      (id) => !line.has(id)
+    );
+    if (!inLaw) {
+      throw new Error("No partner married into the line");
+    }
+    // Parents of their own and a union outside the line.
+    let ownParents = "";
+    let otherUnion = "";
+    let otherWedding = "";
+    let ownOccupation = "";
+    await store.write((tx) => {
+      const father = addPerson(tx, { name: { given: "Vater", surname: "X" } });
+      const family = addFamily(tx, { partner1Id: father });
+      ownParents = addChild(tx, family, inLaw);
+      const other = addPerson(tx, { name: { given: "Andere", surname: "Y" } });
+      otherUnion = addFamily(tx, { partner1Id: inLaw, partner2Id: other });
+      otherWedding = addEvent(tx, { familyId: otherUnion, type: "marriage" });
+      ownOccupation = addEvent(tx, {
+        principalId: inLaw,
+        type: "occupation",
+      });
+    });
+    const { groups } = proveCandidates(
+      await store.snapshot(),
+      citationId,
+      founder,
+      "descendants"
+    );
+    const offered = new Set(
+      groups.flatMap((group) => group.items.map((item) => item.target.id))
+    );
+    expect(offered.has(ownParents)).toBe(false);
+    expect(offered.has(otherUnion)).toBe(false);
+    expect(offered.has(otherWedding)).toBe(false);
+    expect(offered.has(ownOccupation)).toBe(true);
+    const inLawUnions = groups
+      .find((group) => group.key === "union")
+      ?.items.filter(
+        (item) => item.personId === inLaw || item.partnerId === inLaw
+      );
+    expect(inLawUnions?.length).toBeGreaterThan(0);
   });
 });
 

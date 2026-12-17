@@ -31,6 +31,9 @@ import { t } from "./harness/text";
 const BIBLE = "Familienbibel Lindner";
 const BAPTISMS = "Kirchenbuch Lindenthal, Taufen 1720–1790";
 const ARCHIVE = "Pfarrarchiv Lindenthal";
+// Below Johann Gottlieb Lindner: the births and all statements of his line.
+const BIRTHS = 29;
+const LINE = 155;
 
 const sourceRoute = (app: App, title = BIBLE): string =>
   `/sources/${app.demo.sourceId(title)}`;
@@ -434,7 +437,7 @@ e2e("a citation can prove a whole line below a person", async (app) => {
   ).toBeVisible();
   await button(
     panel,
-    t("sources:prove.action", { count: 158, formatted: "158" })
+    t("sources:prove.action", { count: LINE, formatted: `${LINE}` })
   ).click();
   await saveRecord(page, BIBLE);
 
@@ -445,6 +448,101 @@ e2e("a citation can prove a whole line below a person", async (app) => {
       t("sources:citations.moreProves", { count: 32 })
     )
   ).toBeVisible();
+});
+
+e2e(
+  "one statement of a kind is left out of what a citation proves",
+  async (app) => {
+    const page = await openEdit(app);
+    const row = citation(page, "Vorsatzblatt");
+    await button(row, t("sources:prove.start")).click();
+    await pickPerson(page, t("sources:prove.pick"), "Lindner, Johann Gottlieb");
+    const panel = byRole(
+      row,
+      "group",
+      t("sources:prove.panel", { name: "Johann Gottlieb Lindner" })
+    );
+    await byRole(panel, "radio", t("sources:prove.scope.descendants")).click();
+    const birth = t("domain:eventType.birth");
+    await button(
+      panel,
+      t("sources:prove.each", { count: BIRTHS, kind: birth })
+    ).click();
+    await byRole(
+      panel,
+      "checkbox",
+      "Carl August Lindner 19. April 1818"
+    ).click();
+    await expect(
+      byRole(
+        panel,
+        "checkbox",
+        `${birth} (${t("sources:prove.someOf", { taken: BIRTHS - 1, total: BIRTHS })})`
+      )
+    ).toHaveAttribute("aria-checked", "mixed");
+    await button(
+      panel,
+      t("sources:prove.action", { count: LINE - 1, formatted: `${LINE - 1}` })
+    ).click();
+    await saveRecord(page, BIBLE);
+
+    // Carl August stays named for his other statements, not for his birth.
+    await openEditPage(app, sourceRoute(app), BIBLE);
+    const stored = citation(page, "Vorsatzblatt");
+    await expect(
+      button(
+        stored,
+        t("sources:citations.unlinkOne", {
+          claim: birth,
+          name: "Carl August Lindner",
+        })
+      )
+    ).toHaveCount(0);
+    await expect(
+      button(
+        stored,
+        t("sources:citations.unlinkOne", {
+          claim: t("domain:eventType.death"),
+          name: "Carl August Lindner",
+        })
+      )
+    ).toBeVisible();
+  }
+);
+
+e2e("one statement is taken off a citation alone", async (app) => {
+  const page = await openEdit(app);
+  const row = citation(page, "Vorsatzblatt");
+  await button(row, t("sources:prove.start")).click();
+  await pickPerson(page, t("sources:prove.pick"), "Lindner, Johann Gottlieb");
+  const panel = byRole(
+    row,
+    "group",
+    t("sources:prove.panel", { name: "Johann Gottlieb Lindner" })
+  );
+  await button(
+    panel,
+    t("sources:prove.action", { count: 8, formatted: "8" })
+  ).click();
+  const birth = button(
+    row,
+    t("sources:citations.unlinkOne", {
+      claim: t("domain:eventType.birth"),
+      name: "Johann Gottlieb Lindner",
+    })
+  );
+  await birth.click();
+  await expect(birth).toHaveCount(0);
+  await expect(
+    button(
+      row,
+      t("sources:citations.unlinkOne", {
+        claim: t("domain:eventType.death"),
+        name: "Johann Gottlieb Lindner",
+      })
+    )
+  ).toBeVisible();
+  await saveRecord(page, BIBLE);
 });
 
 e2e("a scan is added to a source and kept on Save", async (app) => {
