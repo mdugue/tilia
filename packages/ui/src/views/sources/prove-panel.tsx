@@ -7,9 +7,10 @@ import {
 } from "@ui-sdk/react/collapsible";
 import { linkCitation } from "@urahn/core";
 import type { Citation } from "@urahn/core";
-import { ChevronDownIcon, ListChecksIcon } from "lucide-react";
-import { useId, useMemo, useState } from "react";
+import { ChevronRightIcon, ListChecksIcon } from "lucide-react";
+import { memo, useCallback, useId, useMemo, useState } from "react";
 
+import { useFamilyLabel } from "../../components/editors/family-label";
 import { PersonAvatar } from "../../components/person-avatar";
 import { PersonPickerDialog } from "../../components/person-picker/dialog";
 import { PersonText } from "../../components/person-text";
@@ -34,9 +35,11 @@ interface PanelProps {
 /** Whose statement an item is, in the words of a row under its kind. */
 const ItemLabel = ({ item }: { item: ProveItem }) => {
   const labels = useLabels();
-  const who = item.partnerId
-    ? `${labels.person(item.personId)} ⚭ ${labels.person(item.partnerId)}`
-    : labels.person(item.personId);
+  const familyLabel = useFamilyLabel();
+  const who =
+    item.target.kind === "family"
+      ? familyLabel(item.target.id)
+      : labels.person(item.personId);
   const when = item.event ? labels.date(item.event.dateValue) : "";
   return (
     <>
@@ -50,10 +53,35 @@ const ItemLabel = ({ item }: { item: ProveItem }) => {
   );
 };
 
+interface ItemProps {
+  item: ProveItem;
+  checked: boolean;
+  onTick: (items: readonly ProveItem[], on: boolean) => void;
+}
+
+/** One statement, ticked alone; redrawn only when its own tick changes. */
+const ProveItemRowView = ({ item, checked, onTick }: ItemProps) => (
+  <li>
+    <label className="flex items-center gap-2 text-sm">
+      <Checkbox
+        checked={checked}
+        onCheckedChange={(next: boolean | "indeterminate") => {
+          onTick([item], next === true);
+        }}
+      >
+        <CheckboxIndicator />
+      </Checkbox>
+      <ItemLabel item={item} />
+    </label>
+  </li>
+);
+const ProveItemRow = memo(ProveItemRowView);
+
 interface GroupProps {
   group: ClaimGroup;
   label: string;
   left: ReadonlySet<string>;
+  number: Intl.NumberFormat;
   onTick: (items: readonly ProveItem[], on: boolean) => void;
 }
 
@@ -62,17 +90,13 @@ interface GroupProps {
  * by its number into the statements one by one, so one that the source
  * does not say (a birthplace it contradicts) can be left out alone.
  */
-const ProveGroup = ({ group, label, left, onTick }: GroupProps) => {
+const ProveGroup = ({ group, label, left, number, onTick }: GroupProps) => {
   const { t } = useTranslation("sources");
-  const locale = useLocale();
-  const number = new Intl.NumberFormat(locale);
   const [open, setOpen] = useState(false);
   const total = group.items.length;
   const taken = group.items.filter((item) => !left.has(item.key)).length;
-  let checked: boolean | "indeterminate" = taken === total;
-  if (taken > 0 && taken < total) {
-    checked = "indeterminate";
-  }
+  const partly = taken > 0 && taken < total;
+  const checked = partly ? "indeterminate" : taken === total;
   const shownCount =
     taken === total
       ? number.format(total)
@@ -107,28 +131,21 @@ const ProveGroup = ({ group, label, left, onTick }: GroupProps) => {
           className="text-muted-foreground hover:text-foreground -me-1 inline-flex items-center gap-0.5 rounded-sm px-1 tabular-nums"
         >
           {shownCount}
-          <ChevronDownIcon
+          <ChevronRightIcon
             aria-hidden="true"
-            className={`size-3.5 transition-transform duration-(--urahn-quick) ${open ? "rotate-180" : ""}`}
+            className="urahn-disclosure size-3.5"
           />
         </CollapsibleTrigger>
       </div>
       <CollapsiblePanel>
         <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-x-4 gap-y-0.5 py-1 ps-6">
           {group.items.map((item) => (
-            <li key={item.key}>
-              <label className="flex items-center gap-2 text-sm">
-                <Checkbox
-                  checked={!left.has(item.key)}
-                  onCheckedChange={(next: boolean | "indeterminate") => {
-                    onTick([item], next === true);
-                  }}
-                >
-                  <CheckboxIndicator />
-                </Checkbox>
-                <ItemLabel item={item} />
-              </label>
-            </li>
+            <ProveItemRow
+              checked={!left.has(item.key)}
+              item={item}
+              key={item.key}
+              onTick={onTick}
+            />
           ))}
         </ul>
       </CollapsiblePanel>
@@ -162,7 +179,7 @@ const ProvePanel = ({ citation, personId, onDone }: PanelProps) => {
   const name = labels.person(personId);
   const labelOf = (group: ClaimGroup): string =>
     group.event ? labels.event(group.event) : t(`prove.kind.${group.kind}`);
-  const tick = (items: readonly ProveItem[], on: boolean) => {
+  const tick = useCallback((items: readonly ProveItem[], on: boolean) => {
     setLeft((now) => {
       const next = new Set(now);
       for (const item of items) {
@@ -174,7 +191,7 @@ const ProvePanel = ({ citation, personId, onDone }: PanelProps) => {
       }
       return next;
     });
-  };
+  }, []);
   const prove = async () => {
     await change((tx) => {
       for (const item of chosen) {
@@ -231,6 +248,7 @@ const ProvePanel = ({ citation, personId, onDone }: PanelProps) => {
                 key={group.key}
                 label={labelOf(group)}
                 left={left}
+                number={number}
                 onTick={tick}
               />
             ))}

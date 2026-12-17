@@ -21,9 +21,8 @@ import {
   useSnapshot,
   whileFilesArrive,
 } from "../../../state/app";
-import { readDroppedFiles } from "../../media/import";
 import { kindOfItem } from "../../media/logic";
-import { notifyUnsupported, pickMediaFiles } from "../../media/pick";
+import { pickMediaFiles, readDroppedMedia } from "../../media/pick";
 import { useTakeIn } from "../../media/take-in";
 import { mediaTitleOf } from "../../media/thumb";
 import { withAddedMedia } from "./draft";
@@ -317,8 +316,7 @@ export const MediaSection = ({
   }
 
   const drop = async (files: File[]) => {
-    const dropped = await readDroppedFiles(files);
-    notifyUnsupported(dropped.unsupported);
+    const dropped = await readDroppedMedia(files);
     await add(dropped.files);
   };
   const shown = rows.filter((row) => !row.removed).length;

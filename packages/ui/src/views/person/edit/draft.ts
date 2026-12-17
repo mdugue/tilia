@@ -518,7 +518,7 @@ const vitalPatch = (event: LifeEvent, vital: VitalDraft): EventPatch => {
   return patch;
 };
 
-export const newVitalEvent = (
+const newVitalEvent = (
   type: VitalType,
   vital: VitalDraft
 ): Omit<EventInput, "principalId"> => ({
@@ -529,6 +529,16 @@ export const newVitalEvent = (
   placeId: vital.placeId,
   type,
 });
+
+/** Writes a birth or death typed into its fields as an event. */
+export const addVitalEvent = (
+  tx: Tx,
+  personId: string,
+  type: VitalType,
+  vital: VitalDraft
+): void => {
+  addEvent(tx, { ...newVitalEvent(type, vital), principalId: personId });
+};
 
 const planVital = (
   snapshot: TreeSnapshot,
@@ -1111,7 +1121,7 @@ export const createFromDraft = (tx: Tx, draft: PersonDraft): string => {
   for (const type of VITAL_TYPES) {
     const vital = draft.vitals[type];
     if (!isVitalEmpty(vital)) {
-      addEvent(tx, { ...newVitalEvent(type, vital), principalId: personId });
+      addVitalEvent(tx, personId, type, vital);
     }
   }
   for (const entry of draft.addedEvents) {

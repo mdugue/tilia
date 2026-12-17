@@ -99,6 +99,8 @@ const SourceCard = ({ source }: { source: Source }) => {
   );
 };
 
+const PANE = "relative min-h-0 flex-1";
+
 /**
  * What a source is known by: its scans, large and one at a time, beside
  * the text. While editing they stay where they are, as the original to
@@ -157,7 +159,7 @@ export const SourceScan = ({ source }: { source: Source }) => {
       {editing ? (
         // While editing, the pane itself takes scans dropped or pasted on it.
         <FileDrop
-          className="data-dragging:bg-accent-soft relative min-h-0 flex-1"
+          className={`data-dragging:bg-accent-soft ${PANE}`}
           multiple
           onFiles={(files) => {
             void showFirst(drop(files));
@@ -166,7 +168,7 @@ export const SourceScan = ({ source }: { source: Source }) => {
           {pane}
         </FileDrop>
       ) : (
-        <div className="relative min-h-0 flex-1">{pane}</div>
+        <div className={PANE}>{pane}</div>
       )}
       {scans.length > 0 || editing ? (
         <div className="flex min-h-11 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1.5">

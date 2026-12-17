@@ -986,48 +986,38 @@ export const useClaimEvidence = (
   if (!editing && adding) {
     setAdding(false);
   }
-  if (target === null) {
-    if (!(editing && makeReal)) {
-      return { mark: null, panel: null };
-    }
-    return {
-      mark: (
-        <EvidenceMark
-          claim={claim}
-          controls={id}
-          count={0}
-          onToggle={() => {
-            void (async () => {
-              await makeReal();
-              setAdding(true);
-              setOpen(true);
-            })();
-          }}
-          open={false}
-        />
-      ),
-      panel: null,
-    };
+  // Only typed so far: nothing to cite until it can be made a record.
+  if (target === null && !(editing && makeReal)) {
+    return { mark: null, panel: null };
   }
-  const count = citationCountOf(snapshot, target);
+  const count = target ? citationCountOf(snapshot, target) : 0;
   const shown = editing || count > 0;
+  const toggle = async () => {
+    if (target === null) {
+      await makeReal?.();
+    }
+    if (!open && editing && count === 0) {
+      setAdding(true);
+    }
+    if (open) {
+      setAdding(false);
+    }
+    setOpen(!open);
+  };
   const mark = shown ? (
     <EvidenceMark
       claim={claim}
       controls={id}
       count={count}
       onToggle={() => {
-        if (!open && editing && count === 0) {
-          setAdding(true);
-        }
-        if (open) {
-          setAdding(false);
-        }
-        setOpen(!open);
+        void toggle();
       }}
       open={open}
     />
   ) : null;
+  if (target === null) {
+    return { mark, panel: null };
+  }
   const rows = (
     <div className="flex min-w-0 flex-col gap-1 pt-1 pb-2">
       <ClaimEvidencePanel

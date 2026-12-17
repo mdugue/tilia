@@ -166,7 +166,9 @@ const Proves = ({ citation, links }: ProvesProps) => {
       <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
         {shown.map(({ head, items }) => {
           const headName = describeRecord(snapshot, head, wording).label;
-          const words = wordsOf(items);
+          // While editing, each of several statements is taken off alone.
+          const oneByOne = editing && items.length > 1;
+          const words = oneByOne ? "" : wordsOf(items);
           return (
             <li
               className={`grid min-w-0 items-start gap-x-2 ${editing ? "grid-cols-[minmax(0,1fr)_auto]" : ""}`}
@@ -174,9 +176,8 @@ const Proves = ({ citation, links }: ProvesProps) => {
             >
               <span className="flex min-w-0 flex-col">
                 <RecordLink className="text-sm" target={head} />
-                {editing && items.length > 1 ? (
-                  // Each statement can be taken off alone; the cross at the
-                  // end of the row takes off all of the person's.
+                {oneByOne ? (
+                  // The cross at the end of the row takes off all of them.
                   <span className="flex flex-wrap gap-x-1 ps-[1.125rem]">
                     {items.map(({ claim, link }) => (
                       <Button
@@ -199,7 +200,7 @@ const Proves = ({ citation, links }: ProvesProps) => {
                     ))}
                   </span>
                 ) : null}
-                {words && !(editing && items.length > 1) ? (
+                {words ? (
                   <span className="text-muted-foreground ps-[1.125rem] text-xs leading-5 text-pretty">
                     {words}
                   </span>

@@ -53,7 +53,7 @@ e2e("G, then P leads to the persons", async (app) => {
   await expect(pageTitle(page, t("shell:nav.persons"))).toBeVisible();
 });
 
-e2e("G rests while a page is edited", async (app) => {
+e2e("G and N rest while a page is edited", async (app) => {
   const page = await openEditPage(
     app,
     `/person/${app.demo.personId(SABINE)}`,
@@ -64,8 +64,9 @@ e2e("G rests while a page is edited", async (app) => {
   await page.keyboard.press("g");
   await expect(byRole(page, "status", t("shell:keys.goBar"))).toHaveCount(0);
   await page.keyboard.press("p");
+  await page.keyboard.press("n");
   // Escape after them ends the editing: it lands on Sabine's page, not on
-  // the persons G, then P would have led to.
+  // the persons G, then P would have led to, nor on a new person.
   await page.keyboard.press("Escape");
   await expect(button(page, t("registers:record.edit"))).toBeVisible();
   await expect(pageTitle(page, SABINE)).toBeVisible();

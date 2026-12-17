@@ -3,6 +3,7 @@ import type { TreeSnapshot } from "@urahn/core";
 
 import { searchWords } from "../../lib/search";
 import { namePartsWithForms } from "../../lib/search-texts";
+import { namesFromText, withoutBornMarker } from "./create";
 
 export interface PickerEntry {
   id: string;
@@ -121,7 +122,9 @@ export const searchPersons = (
   query: string,
   { exclude, limit }: PickerOptions
 ): PickerResult => {
-  const queryWords = searchWords(query);
+  // "Maria Schröder geb. Müller" looks for Maria with both surnames, and
+  // names her exactly when either name is hers as a whole.
+  const queryWords = searchWords(withoutBornMarker(query));
   if (queryWords.length === 0) {
     return { hits: [], total: 0 };
   }
@@ -130,7 +133,9 @@ export const searchPersons = (
     .map((word) => colognePhonetic(word))
     .filter(Boolean);
   const phoneticAllowed = queryKeys.length === queryWords.length;
-  const typedName = queryWords.toSorted().join(" ");
+  const typedNames = namesFromText(query).map((name) =>
+    wholeName([name.given, name.surname])
+  );
   const buckets: PickerHit[][] = [[], [], []];
   for (const entry of index) {
     if (exclude?.has(entry.id)) {
@@ -139,7 +144,7 @@ export const searchPersons = (
     const score = nameScore(entry, queryWords);
     if (score !== null) {
       buckets[score]?.push({
-        exact: entry.wholeNames.includes(typedName),
+        exact: typedNames.some((name) => entry.wholeNames.includes(name)),
         id: entry.id,
         match: "name",
       });

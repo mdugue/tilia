@@ -36,11 +36,11 @@ import {
   showMissingMedia,
 } from "./filters";
 import { Gallery } from "./gallery";
-import { importFiles, readDroppedFiles } from "./import";
+import { importFiles } from "./import";
 import { searchMedia } from "./logic";
 import type { ImportSummary } from "./logic";
 import { MediaRecord } from "./media-record";
-import { notifyUnsupported, pickMediaFiles } from "./pick";
+import { pickMediaFiles, readDroppedMedia } from "./pick";
 import { createPlaybackCopiesInBackground } from "./playback-copy";
 import { buildMediaSearchIndex } from "./search";
 
@@ -141,11 +141,7 @@ const MediaRegister = () => {
   };
 
   const take = (files: File[]) => {
-    void importAll(async () => {
-      const dropped = await readDroppedFiles(files);
-      notifyUnsupported(dropped.unsupported);
-      return dropped;
-    });
+    void importAll(async () => await readDroppedMedia(files));
   };
 
   const importButton = (

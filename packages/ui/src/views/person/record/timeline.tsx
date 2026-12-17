@@ -28,10 +28,10 @@ import { change } from "../../../lib/run";
 import { useSnapshot, useStoredSnapshot } from "../../../state/app";
 import { DerivedRowView, EventRowView } from "../detail/timeline-row";
 import {
+  addVitalEvent,
   diesBeforeBirth,
   eventFieldsOf,
   isVitalEmpty,
-  newVitalEvent,
   otherEventsOf,
   suggestedEventTypes,
   VITAL_TYPES,
@@ -167,10 +167,7 @@ const EditList = ({
       ? undefined
       : async () => {
           await change((tx) => {
-            addEvent(tx, {
-              ...newVitalEvent(entry.type, vital),
-              principalId: personId,
-            });
+            addVitalEvent(tx, personId, entry.type, vital);
           });
         };
     return (

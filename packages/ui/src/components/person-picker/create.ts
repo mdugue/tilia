@@ -21,6 +21,10 @@ export const nameFromText = (text: string): NameInput => {
 /** "geb.", "geborene", "née", "nascida": the birth name follows. */
 const BORN = /\s+(?:geb\.?|geborene|gebor\.|n[ée]e|nascida)\s+/iu;
 
+/** The text with its "geb." taken out, so the names on both sides are read. */
+export const withoutBornMarker = (text: string): string =>
+  text.replace(BORN, " ");
+
 /**
  * The names of a person as sources write them: "Maria Schröder geb.
  * Müller" is born Maria Müller, the birth name first, and Maria Schröder

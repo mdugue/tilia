@@ -9,8 +9,7 @@ import {
   useSnapshot,
   whileFilesArrive,
 } from "../../state/app";
-import { readDroppedFiles } from "../../views/media/import";
-import { notifyUnsupported, pickMediaFiles } from "../../views/media/pick";
+import { pickMediaFiles, readDroppedMedia } from "../../views/media/pick";
 import { useTakeIn } from "../../views/media/take-in";
 import type { Target } from "./target-label";
 
@@ -86,8 +85,7 @@ export const useLinkMedia = (
 
   const drop = async (dropped: File[]): Promise<string[]> =>
     await takeInFrom(async () => {
-      const read = await readDroppedFiles(dropped);
-      notifyUnsupported(read.unsupported);
+      const read = await readDroppedMedia(dropped);
       return read.files;
     });
 

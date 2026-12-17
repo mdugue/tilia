@@ -23,6 +23,12 @@ const MONTH_YEAR_PARTS = 2;
 const FULL_DATE_PARTS = 3;
 const MIN_SLASH_YEAR_LENGTH = 3;
 
+/**
+ * "27,06,1942": the decimal key of a German number pad types a comma, so a
+ * date typed there has commas where the dots belong.
+ */
+const NUMPAD_POINT = /^\d{1,2},\d{1,2},\d{1,4}$/u;
+
 /** Separators of all-numeric dates, tried in this order. */
 const SEPARATORS = [".", "-", "/"] as const;
 
@@ -197,6 +203,9 @@ const parseSingleToken = (
   const year = parseYearToken(token, calendar);
   if (year) {
     return { calendar: calendar ?? "GREGORIAN", ...year };
+  }
+  if (NUMPAD_POINT.test(token)) {
+    return parseNumericParts(token.split(","), ".", calendar, locale);
   }
   for (const separator of SEPARATORS) {
     const parts = token.split(separator);

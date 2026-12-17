@@ -101,4 +101,20 @@ describe("preferredEntry", () => {
     ];
     expect(preferredEntry(hits, "+")).toBeNull();
   });
+
+  test("a name typed with geb. finds her by both surnames", () => {
+    const index = [
+      {
+        id: "anna",
+        phoneticKeys: [],
+        wholeNames: ["anna lang", "anna wolf"],
+        words: ["anna", "lang", "wolf"],
+      },
+    ];
+    const { hits } = searchPersons(index, "Anna Wolf geb. Lang", {
+      limit: 10,
+    });
+    expect(hits).toEqual([{ exact: true, id: "anna", match: "name" }]);
+    expect(preferredEntry(hits, "+")).toBe("anna");
+  });
 });

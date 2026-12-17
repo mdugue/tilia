@@ -32,6 +32,12 @@ export interface CommandSpec {
   readonly hintOnly?: boolean;
   /** Its keys only say together what they do (the arrows): all are shown. */
   readonly together?: boolean;
+  /**
+   * Its single key opens another page, so it rests while a page is edited:
+   * a stray key must not ask to throw the draft away ("G, then …" rests in
+   * `go-keys.tsx` for the same reason).
+   */
+  readonly leavesPage?: boolean;
 }
 
 export const COMMANDS = {
@@ -47,7 +53,7 @@ export const COMMANDS = {
   },
   "app.sidebar": { group: "app", keys: "mod+b" },
   "app.settings": { group: "app", keys: "mod+," },
-  "app.newPerson": { group: "app", keys: "n" },
+  "app.newPerson": { group: "app", keys: "n", leavesPage: true },
   "app.export": { group: "app", keys: "mod+shift+e" },
   "app.regions": { group: "app", keys: "f6" },
   "app.regionsBack": { group: "app", keys: "shift+f6" },

@@ -117,8 +117,8 @@ interface EventEditRowProps {
 
 interface RowMenuProps {
   name: string;
-  /** What the event can still take: people need a stored event. */
-  stored: boolean;
+  /** Whether the event can take people: a stored one, or one made on demand. */
+  takesPeople: boolean;
   addWord: string;
   description: boolean;
   /** The word for "add a cause", or `null` where none is offered. */
@@ -130,7 +130,7 @@ interface RowMenuProps {
 /** The one menu of an event row: what can still be added, then removal. */
 const RowMenu = ({
   name,
-  stored,
+  takesPeople,
   addWord,
   description,
   cause,
@@ -143,7 +143,7 @@ const RowMenu = ({
     icon: ReactNode;
     word: string;
   }[] = [];
-  if (stored) {
+  if (takesPeople) {
     items.push({
       icon: <UserPlusIcon aria-hidden="true" />,
       key: "people",
@@ -411,21 +411,21 @@ export const EventEditRow = ({
   const causeKey = fields.type === "death" ? "death" : "generic";
   const causeOffered =
     hasCauseField({ cause: "", type: fields.type }) && !shows("cause");
+  // A birth or death only typed so far becomes an event of the draft first.
+  const pickPeople = async () => {
+    if (eventId === null) {
+      await onMakeReal?.();
+    }
+    setPicking(true);
+  };
   const add = (what: Extra | "people") => {
     if (what === "people") {
-      void (async () => {
-        if (eventId === null) {
-          await onMakeReal?.();
-        }
-        setPicking(true);
-      })();
+      void pickPeople();
     } else {
       setAsked((current) => [...current, what]);
     }
   };
-  // An event that can be made real when needed takes people and sources
-  // like a stored one.
-  const stored = eventId !== null || onMakeReal !== undefined;
+  const takesPeople = eventId !== null || onMakeReal !== undefined;
   return (
     <li
       aria-label={name}
@@ -452,7 +452,7 @@ export const EventEditRow = ({
             name={name}
             onAdd={add}
             onRemove={onRemove}
-            stored={stored}
+            takesPeople={takesPeople}
           />
         </span>
       </div>
@@ -477,7 +477,7 @@ export const EventEditRow = ({
         )}
         <NoteFacts fields={fields} patch={patch} shows={shows} />
         {evidence.panel}
-        {stored || fresh ? null : (
+        {takesPeople || fresh ? null : (
           <p className="text-muted-foreground m-0 text-xs">
             {t("edit.events.afterSave")}
           </p>
