@@ -17,6 +17,8 @@ import {
   askToDelete,
   createPerson,
   discardChanges,
+  expectChanges,
+  expectNoChanges,
   openEditPage,
   openRoute,
   pickPerson,
@@ -143,6 +145,53 @@ e2e("a new partner is added to a person", async (app) => {
 
   await app.reopen();
   await expect(linkStarting(page, "Tom Hartwig")).toBeVisible();
+});
+
+e2e(
+  "Enter in the person search links nobody before a name is typed",
+  async (app) => {
+    const page = await openEdit(app, SABINE);
+    await button(page, t("persons:family.addPartner")).click();
+    const picker = dialog(page, t("families:link.title.partner"));
+    await expect(picker.getByRole("combobox")).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(picker).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(picker).toBeHidden();
+    await expectNoChanges(page);
+  }
+);
+
+e2e(
+  "Enter after a name that only begins someone's creates a new person",
+  async (app) => {
+    const page = await openEdit(app, SABINE);
+    await button(page, t("persons:family.addSibling")).click();
+    const picker = dialog(page, t("families:link.title.sibling"));
+    // "Johann Gottlieb Lindner" is found, but is not who was typed.
+    await picker.getByRole("combobox").fill("Johann Lindner");
+    await expect(
+      byRole(
+        picker,
+        "option",
+        t("common:personPicker.create", { name: "Johann Lindner" })
+      )
+    ).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press("Enter");
+    await expect(picker).toBeHidden();
+    await expect(linkStarting(page, "Johann Lindner")).toBeVisible();
+  }
+);
+
+e2e("Enter after a whole name links that person", async (app) => {
+  const page = await openEdit(app, JOHANN);
+  await button(page, t("persons:family.addParent")).click();
+  const picker = dialog(page, t("families:link.title.parent"));
+  await picker.getByRole("combobox").fill("Michael Sommer");
+  await page.keyboard.press("Enter");
+  await expect(picker).toBeHidden();
+  await expect(linkStarting(page, "Michael Sommer")).toBeVisible();
+  await expectChanges(page, 1);
 });
 
 e2e("an existing person is linked as a parent", async (app) => {

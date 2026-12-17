@@ -6,6 +6,7 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
+  createCommandController,
 } from "@ui-sdk/react/command";
 import {
   Dialog,
@@ -16,7 +17,7 @@ import {
 } from "@ui-sdk/react/dialog";
 import { META_KEYS } from "@urahn/core";
 import { SearchIcon, UserPlusIcon, UserRoundPenIcon } from "lucide-react";
-import { useDeferredValue, useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useState } from "react";
 
 import { useLocale, useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
@@ -24,7 +25,7 @@ import { useHistory } from "../../state/history";
 import { NameMark } from "../person-avatar";
 import { readPicks, rememberPick } from "./recent";
 import { PersonResult } from "./row";
-import { buildPickerIndex, searchPersons } from "./search";
+import { buildPickerIndex, preferredEntry, searchPersons } from "./search";
 
 const RESULT_LIMIT = 40;
 const RECENT_LIMIT = 6;
@@ -129,8 +130,9 @@ const PickerBody = ({
   const snapshot = useSnapshot();
   const locale = useLocale();
   const projectId = useHistory((state) => state.projectId);
+  // Searched as typed, not deferred: Enter right after typing must take
+  // the entry for what stands in the field, not for an earlier text.
   const [query, setQuery] = useState("");
-  const deferredQuery = useDeferredValue(query);
   const excluded = useMemo(() => new Set(exclude), [exclude]);
   const index = useMemo(
     () => buildPickerIndex(snapshot, locale),
@@ -138,21 +140,28 @@ const PickerBody = ({
   );
   const result = useMemo(
     () =>
-      searchPersons(index, deferredQuery, {
+      searchPersons(index, query, {
         exclude: excluded,
         limit: RESULT_LIMIT,
       }),
-    [index, deferredQuery, excluded]
+    [index, query, excluded]
   );
   const startGroups = useStartGroups(excluded);
-  const searching = deferredQuery.trim() !== "";
+  const searching = query.trim() !== "";
   const named = result.hits.filter((hit) => hit.match === "name");
   const phonetic = result.hits.filter((hit) => hit.match === "phonetic");
   const available = snapshot.persons.size - excluded.size;
-  // The name as it stands in the field: the search may lag behind it.
   const typed = query.trim();
   const canCreate = onCreate !== undefined && typed !== "";
   const canName = onName !== undefined && typed !== "";
+  const controller = useMemo(() => createCommandController(), []);
+  const preferred = searching
+    ? preferredEntry(result.hits, canCreate ? CREATE : undefined)
+    : null;
+  useLayoutEffect(() => {
+    controller.setValue(preferred);
+    // Again for every query: an entry chosen by arrow key may have gone.
+  }, [controller, preferred, query]);
   const isEmpty = searching
     ? result.hits.length === 0 && !canCreate && !canName
     : startGroups.length === 0;
@@ -170,6 +179,8 @@ const PickerBody = ({
 
   return (
     <Command
+      autoHighlight={false}
+      controller={controller}
       filter={false}
       onAction={(personId: string) => {
         onDone();
@@ -203,7 +214,7 @@ const PickerBody = ({
       {isEmpty ? (
         <CommandEmpty className="text-muted-foreground px-4 py-10 text-center text-sm">
           {searching
-            ? t("personPicker.noMatch", { query: deferredQuery.trim() })
+            ? t("personPicker.noMatch", { query: query.trim() })
             : t("personPicker.nobody")}
         </CommandEmpty>
       ) : null}
@@ -218,7 +229,7 @@ const PickerBody = ({
                     key={hit.id}
                     value={hit.id}
                   >
-                    <PersonResult personId={hit.id} query={deferredQuery} />
+                    <PersonResult personId={hit.id} query={query} />
                   </CommandItem>
                 ))}
               </CommandGroup>
