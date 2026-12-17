@@ -1,7 +1,7 @@
 import { hueOf, inkOn, mix } from "./colours";
 import type { Hues } from "./colours";
 import { personMark } from "./pick";
-import { YEARS_SIZE } from "./rings";
+import { roundedSectorPath, YEARS_SIZE } from "./rings";
 import type { RingSegment } from "./rings";
 
 /** The colours of the paper a round chart is printed on. */
@@ -14,6 +14,10 @@ export interface PaperColours {
   hues: Hues;
   /** The one colour, in shades: strong in the middle, paler ring by ring. */
   tone: string | null;
+  /** The white between fields, in the drawing's millimetres; 0.5 if not given. */
+  gap?: number;
+  /** How round the corners of a field are, in the drawing's millimetres. */
+  corner?: number;
 }
 
 const DEEPEST_TINT = 5;
@@ -47,11 +51,22 @@ const monoFill = (segment: RingSegment, hue: string, box: string): string => {
   return mix(hue, box, segment.strong ? share * MONO_STRONG : share);
 };
 
+/** A parent's field: each half in the colour of the side it stands over, a little stronger than that side's own ring. */
+const PAIR_PALENESS = 0.36;
+
 /** Strong for the persons that stand out, pale for who married in. */
 const fillOf = (segment: RingSegment, colours: PaperColours): string => {
   const hue = hueOf(segment.hue, colours.hues);
   if (colours.tone) {
     return monoFill(segment, hue, colours.box);
+  }
+  if (segment.pair) {
+    // The name stands on both halves: its ink is judged on the first.
+    return mix(
+      hueOf(segment.pair[0], colours.hues),
+      colours.box,
+      PAIR_PALENESS
+    );
   }
   if (segment.strong) {
     return mix(hue, colours.box, 0.15);
@@ -69,6 +84,44 @@ const fillOf = (segment: RingSegment, colours: PaperColours): string => {
 /** How much of a field shows when others are marked and it is not. */
 export const FAINT = 0.28;
 
+/** The two halves of a parent's field, seamless in the middle; the outline is drawn over them. */
+const PairHalves = ({
+  segment,
+  colours,
+  pair: [first, second],
+}: {
+  segment: RingSegment;
+  colours: PaperColours;
+  pair: readonly [number, number];
+}) => {
+  const { sector } = segment;
+  const middle = (sector.from + sector.to) / 2;
+  const corner = colours.corner ?? 0;
+  const halves = [
+    {
+      ends: { from: true, to: false },
+      hue: first,
+      part: { ...sector, to: middle },
+    },
+    {
+      ends: { from: false, to: true },
+      hue: second,
+      part: { ...sector, from: middle },
+    },
+  ];
+  return (
+    <>
+      {halves.map(({ ends, hue, part }) => (
+        <path
+          d={roundedSectorPath(part, corner, ends)}
+          fill={mix(hueOf(hue, colours.hues), colours.box, PAIR_PALENESS)}
+          key={hue === first ? "first" : "second"}
+        />
+      ))}
+    </>
+  );
+};
+
 export const RingField = ({
   segment,
   colours,
@@ -77,16 +130,37 @@ export const RingField = ({
   segment: RingSegment;
   colours: PaperColours;
   faint?: boolean;
-}) => (
-  <path
-    {...personMark(segment.personId, segment.hue)}
-    d={segment.path}
-    fill={fillOf(segment, colours)}
-    opacity={faint ? FAINT : undefined}
-    stroke={colours.background}
-    strokeWidth={0.5}
-  />
-);
+}) => {
+  const path = colours.corner
+    ? roundedSectorPath(segment.sector, colours.corner)
+    : segment.path;
+  const outline = {
+    stroke: colours.background,
+    strokeLinejoin: "round" as const,
+    strokeWidth: colours.gap ?? 0.5,
+  };
+  // In one colour the whole crown is one hue: a parent's field stays whole.
+  if (segment.pair && !colours.tone) {
+    return (
+      <g
+        {...personMark(segment.personId, segment.hue)}
+        opacity={faint ? FAINT : undefined}
+      >
+        <PairHalves colours={colours} pair={segment.pair} segment={segment} />
+        <path {...outline} d={path} fill="none" />
+      </g>
+    );
+  }
+  return (
+    <path
+      {...personMark(segment.personId, segment.hue)}
+      {...outline}
+      d={path}
+      fill={fillOf(segment, colours)}
+      opacity={faint ? FAINT : undefined}
+    />
+  );
+};
 
 export const RingName = ({
   segment,

@@ -26,6 +26,7 @@ import { FONT_NAMES, THEME_NAMES } from "./art";
 import { useSeasonGreeting } from "./card";
 import { ColoursSection } from "./colour-choice";
 import type { GroupHues } from "./colour-choice";
+import { FAN_FORMS, SHAPED_FORMS } from "./fan";
 import { StemsGuide } from "./guide";
 import { choosesColouring, POSTER_KINDS, POSTER_PARTS } from "./layout";
 import type { PosterKind, PosterLayout, PosterPart } from "./layout";
@@ -229,6 +230,43 @@ const FamiliesChoice = ({
   );
 };
 
+/** Fan: how it lies on the sheet; turned and from a corner for the ancestors alone. */
+const FanFormChoice = ({
+  look,
+  part,
+  onChange,
+}: {
+  look: PosterLook;
+  part: PosterPart;
+  onChange: (change: Partial<PosterLook>) => void;
+}) => {
+  const { t } = useTranslation("poster");
+  const forms =
+    part === "ancestors"
+      ? FAN_FORMS
+      : FAN_FORMS.filter((form) => !SHAPED_FORMS.includes(form));
+  // A turned fan of descendants lies close fitted, as the layout draws it.
+  const shown = forms.includes(look.fanForm) ? look.fanForm : "tight";
+  return (
+    <>
+      <OptionSelect
+        label={t("fanForm.label")}
+        onChange={(next) => {
+          onChange({ fanForm: next });
+        }}
+        options={forms.map((value) => ({
+          label: t(`fanForm.${value}`),
+          value,
+        }))}
+        value={shown}
+      />
+      <p className="text-muted-foreground m-0 text-xs">
+        {t(`fanForm.hint.${shown}`)}
+      </p>
+    </>
+  );
+};
+
 /** Fan: the person's circle on a ring of paper around the family. */
 const UmfeldChoice = ({
   look,
@@ -406,6 +444,14 @@ const LookPanel = ({
       >
         {card ? t("card.credit") : t("credit")}
       </SwitchRow>
+      <SwitchRow
+        checked={look.frame}
+        onChange={(next) => {
+          onChange({ frame: next });
+        }}
+      >
+        {t("frame")}
+      </SwitchRow>
     </>
   );
 };
@@ -514,6 +560,7 @@ const buildOf = (kind: PosterKind, part: PosterPart) => ({
   colouring: choosesColouring(kind, part),
   deep: (kind === "tree" || kind === "fan") && part !== "everyone",
   families: kind === "fan" && part !== "ancestors",
+  fanForm: kind === "fan",
   stems: kind === "stems",
   umfeld: kind === "fan",
 });
@@ -530,9 +577,15 @@ const BuildPanel = ({
   look: PosterLook;
   onChange: (change: Partial<PosterLook>) => void;
 }) => {
-  const { deep, families, stems, colouring, umfeld } = buildOf(kind, part);
+  const { deep, families, fanForm, stems, colouring, umfeld } = buildOf(
+    kind,
+    part
+  );
   return (
     <>
+      {fanForm ? (
+        <FanFormChoice look={look} onChange={onChange} part={part} />
+      ) : null}
       {deep ? <GenerationsChoice look={look} onChange={onChange} /> : null}
       {families ? <FamiliesChoice look={look} onChange={onChange} /> : null}
       {umfeld ? <UmfeldChoice look={look} onChange={onChange} /> : null}

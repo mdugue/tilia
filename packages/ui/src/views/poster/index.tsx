@@ -43,7 +43,7 @@ import { run } from "../../lib/run";
 import { projectName, useApp, useSnapshot } from "../../state/app";
 import { formatRoute, navigate, useRoute } from "../../state/router";
 import type { PosterStep, Route } from "../../state/router";
-import { PosterArt, POSTER_FONTS, POSTER_THEMES } from "./art";
+import { nameFontOf, PosterArt, POSTER_FONTS, POSTER_THEMES } from "./art";
 import type { PosterStyle } from "./art";
 import {
   CardFront,
@@ -926,6 +926,7 @@ const usePosterOptions = (
     legend,
     period,
     umfeld,
+    fanForm,
     livingDates,
   } = look;
   const include = useIncludeOf(look);
@@ -946,6 +947,7 @@ const usePosterOptions = (
             period,
             reach,
             umfeld,
+            fanForm,
             include,
             livingDates,
             // Plain stems: no one's ancestors stand out.
@@ -967,6 +969,7 @@ const usePosterOptions = (
       plain,
       reach,
       umfeld,
+      fanForm,
       include,
       livingDates,
       ready,
@@ -1008,9 +1011,11 @@ export const PosterView = () => {
   const greeting = useGreeting(format, look.greeting);
   const card = useCardSetup(greeting, look);
   // No layout until the font is measured: names are fitted once, to the widths they print at.
-  const measured = useFontMetrics(POSTER_FONTS[font]);
+  const measured = useFontMetrics(nameFontOf(font));
   const { metrics } = measured;
   const measure = useMemo(() => measureWith(metrics), [metrics]);
+  const titleMetrics = useFontMetrics(POSTER_FONTS[font]).metrics;
+  const titleMeasure = useMemo(() => measureWith(titleMetrics), [titleMetrics]);
   const nameStyle: NameStyle = look.shortNames ? "short" : "full";
   const options = usePosterOptions(
     look,
@@ -1066,10 +1071,12 @@ export const PosterView = () => {
     ties: look.ties,
     credit: look.credit,
     font,
+    frame: look.frame,
     marked,
     grid,
     hues: groups.hues,
     measure,
+    titleMeasure,
     nameStyle,
     tone: groups.tone,
     subtitle,
@@ -1092,7 +1099,7 @@ export const PosterView = () => {
   const stage = (
     <Stage
       card={card}
-      drawing={`${format}:${kind}:${part}:${rootId}:${generations}:${colouring}:${look.period}:${descent}:${font}:${look.legend}:${look.families}:${look.arrangement}:${look.shortNames}:${cut.join(",")}:${reach}:${look.umfeld}:${look.formerPartners}${look.inLawAncestors}${look.stepChildren}${look.infants}${look.unnamed}${look.livingDates}`}
+      drawing={`${format}:${kind}:${part}:${rootId}:${generations}:${colouring}:${look.period}:${descent}:${font}:${look.legend}:${look.families}:${look.arrangement}:${look.shortNames}:${cut.join(",")}:${reach}:${look.umfeld}:${look.fanForm}:${look.frame}:${look.formerPartners}${look.inLawAncestors}${look.stepChildren}${look.infants}${look.unnamed}${look.livingDates}`}
       laid={ready}
       onPress={(target, at) => {
         openPick(target, pickPopover, at);

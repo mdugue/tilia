@@ -9,6 +9,8 @@ import { FONT_NAMES, THEME_NAMES } from "./art";
 import type { PosterFont, PosterTheme } from "./art";
 import { DEFAULT_TONE, POSTER_PALETTES } from "./colours";
 import type { PosterPalette } from "./colours";
+import { FAN_FORMS } from "./fan";
+import type { FanForm } from "./fan";
 import { POSTER_KINDS, POSTER_PARTS } from "./layout";
 import type { PosterKind, PosterPart } from "./layout";
 import { POSTER_PERIODS } from "./periods";
@@ -36,6 +38,10 @@ export interface PosterLook {
   ties: boolean;
   /** Fan: a ring around it with the person's circle (godparents, friends). */
   umfeld: boolean;
+  /** Fan: centred, tight, turned to the side or from a corner. */
+  fanForm: FanForm;
+  /** A hairline around the sheet. */
+  frame: boolean;
   /** Who comes on besides the line of blood. */
   formerPartners: boolean;
   inLawAncestors: boolean;
@@ -72,6 +78,8 @@ const DEFAULT_LOOK: PosterLook = {
   bridges: true,
   ties: false,
   umfeld: false,
+  fanForm: "tight",
+  frame: false,
   formerPartners: false,
   inLawAncestors: false,
   stepChildren: false,
@@ -145,6 +153,8 @@ const read = (): PosterLook => {
       bridges: field("bridges") !== false,
       ties: field("ties") === true,
       umfeld: field("umfeld") === true,
+      fanForm: oneOf(field("fanForm"), FAN_FORMS, DEFAULT_LOOK.fanForm),
+      frame: field("frame") === true,
       formerPartners: field("formerPartners") === true,
       inLawAncestors: field("inLawAncestors") === true,
       stepChildren: field("stepChildren") === true,

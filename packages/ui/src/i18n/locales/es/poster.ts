@@ -169,7 +169,7 @@ export default {
     tooSmall: "demasiado pequeño",
   },
   paperHint:
-    "Se lee bien quiere decir que casi todos los nombres miden al menos 6 pt. Casi cualquier impresora admite A4 y A3; los tamaños mayores, una imprenta o copistería.",
+    "Se lee bien quiere decir que casi todos los nombres miden al menos 6 pt. Casi cualquier impresora admite A4 y A3; los tamaños mayores, una imprenta o copistería. En papel mate los colores se ven más serenos.",
   alone: {
     ancestors:
       "Todavía no hay antepasados de esta persona. En el panel lateral puedes elegir a otra persona.",
@@ -280,7 +280,7 @@ export default {
       upright:
         "Se imprime una hoja A4 en horizontal. Doblada una vez por la mitad, se convierte en una tarjeta A5 con el pliegue a la izquierda. El interior queda libre para tus palabras.",
       paper:
-        "Queda más bonita en papel grueso (de 160 a 250 g/m²) e impresa a tamaño real (100 %).",
+        "Queda más bonita en papel mate natural (de 200 a 250 g/m²) e impresa a tamaño real (100 %).",
     },
     readability: {
       roomy: "Todos los nombres se leen bien.",
@@ -343,6 +343,23 @@ export default {
     mother:
       "Una línea fina lleva de un hijo al abanico de su mujer, donde están sus hijos.",
   },
+  fanForm: {
+    label: "Posición",
+    centred: "Centrado",
+    tight: "Ajustado",
+    side: "Girado",
+    corner: "Desde la esquina",
+    hint: {
+      centred:
+        "La persona queda en el centro de la hoja, como si el círculo estuviera completo.",
+      tight:
+        "La hoja abarca solo lo dibujado, así el abanico crece aunque un lado llegue más atrás.",
+      side: "El abanico gira hasta donde queda más grande. Las líneas largas ganan espacio, los padres conservan la mitad cada uno y el título va en el lado libre.",
+      corner:
+        "Un cuarto de círculo desde la esquina inferior, con el título en la esquina libre de enfrente.",
+    },
+  },
+  frame: "Marco fino alrededor de la hoja",
   umfeld: {
     label: "Entorno como anillo",
     hint: "Padrinos, testigos, amigos y vecinos de la persona del centro aparecen en un anillo alrededor del abanico, sin color, porque no son parientes.",

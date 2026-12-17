@@ -58,6 +58,10 @@ interface FanCentre {
 
 export interface FanPoster {
   segments: RingSegment[];
+  /** The number of each generation of ancestors, before its ring. */
+  marks: { label: string; x: number; y: number }[];
+  /** Where a title or greeting stands: flush on the free side of a turned fan. */
+  align: TitleAlign;
   centre: FanCentre;
   legend: LegendEntry[];
   width: number;
@@ -109,6 +113,8 @@ interface Draft {
   band?: readonly [number, number];
   /** A field without its name: the rest of a person drawn elsewhere. */
   quiet?: boolean;
+  /** A parent's two sides, whose colours their field mixes. */
+  pair?: readonly [number, number];
 }
 
 /** A partner beside a descendant leaves this share of the ring free towards the middle. */
@@ -116,39 +122,114 @@ const PARTNER_INSET = 0.24;
 /** In families, the descendant takes the inner share of the ring, partners the outer. */
 const FAMILY_SPLIT = 0.56;
 
+/** How much of a parent's room goes by the generations behind them, not in equal halves. */
+const BY_DEPTH = 0.5;
+
+/**
+ * The ancestors as fields, father before mother. Each pair of parents
+ * shares their child's room in halves, or, `weighted`, half in halves and
+ * half by how many ends of lines lie behind each, so a deep line gets
+ * room for its names. The person's own parents always take half each.
+ */
 const ancestorDrafts = (
   rootId: string,
   family: ReturnType<typeof familyOf>,
-  generations: number
+  generations: number,
+  weighted: boolean
 ): Draft[] => {
   const drafts: Draft[] = [];
-  const visit = (id: string, sosa: number, depth: number): void => {
+  const parentsOf = (id: string): (string | undefined)[] => [
+    family.father.get(id),
+    family.mother.get(id),
+  ];
+  const ends = new Map<string, number>();
+  const endsBehind = (id: string, depth: number): number => {
+    const known = ends.get(id);
+    if (known !== undefined) {
+      return known;
+    }
+    const parents =
+      depth + 1 < generations
+        ? parentsOf(id).filter((parent) => parent !== undefined)
+        : [];
+    const count =
+      parents.length === 0
+        ? 1
+        : parents.reduce(
+            (sum, parent) => sum + endsBehind(parent, depth + 1),
+            0
+          );
+    ends.set(id, count);
+    return count;
+  };
+  /** The share of `[from, to]` each parent takes, father first. */
+  const shares = (id: string, depth: number): number[] => {
+    const parents = parentsOf(id);
+    if (!weighted || depth === 0) {
+      return [0.5, 0.5];
+    }
+    const present = parents.filter((parent) => parent !== undefined);
+    const total = present.reduce(
+      (sum, parent) => sum + endsBehind(parent, depth + 1),
+      0
+    );
+    return parents.map((parent) =>
+      parent === undefined
+        ? 0
+        : (1 - BY_DEPTH) / present.length +
+          (BY_DEPTH * endsBehind(parent, depth + 1)) / total
+    );
+  };
+  const visit = (
+    id: string,
+    sosa: number,
+    depth: number,
+    from: number,
+    to: number
+  ): void => {
     if (depth >= generations) {
       return;
     }
     if (depth > 0) {
-      const first = 2 ** depth;
-      const index = sosa - first;
+      const index = sosa - 2 ** depth;
       const side = depth >= 2 ? Math.floor(index / 2 ** (depth - 2)) : OTHER;
       drafts.push({
         depth,
-        from: index / first,
+        from,
         hue: side,
         married: false,
         personId: id,
-        to: (index + 1) / first,
+        to,
       });
     }
-    const father = family.father.get(id);
-    const mother = family.mother.get(id);
-    if (father) {
-      visit(father, sosa * 2, depth + 1);
-    }
-    if (mother) {
-      visit(mother, sosa * 2 + 1, depth + 1);
+    const split = shares(id, depth);
+    let at = from;
+    for (const [index, parent] of parentsOf(id).entries()) {
+      const width = (to - from) * (split[index] ?? 0);
+      if (parent) {
+        visit(parent, sosa * 2 + index, depth + 1, at, at + width);
+      }
+      at += width;
     }
   };
-  visit(rootId, 1, 0);
+  visit(rootId, 1, 0, 0, 1);
+  // A parent stands over two sides: their field mixes the colours of both.
+  for (const draft of drafts) {
+    if (draft.depth === 1) {
+      const sides = drafts
+        .filter(
+          (other) =>
+            other.depth === 2 &&
+            other.from >= draft.from - 1e-9 &&
+            other.to <= draft.to + 1e-9
+        )
+        .map((other) => other.hue);
+      const [first, second] = sides;
+      if (first !== undefined) {
+        draft.pair = [first, second ?? first];
+      }
+    }
+  }
   return drafts;
 };
 
@@ -329,6 +410,238 @@ const extent = (
   return box;
 };
 
+/**
+ * How a fan of ancestors lies on the sheet: as a whole circle would, with
+ * the person in the middle; held tight around what is drawn; turned to
+ * the side where it grows largest; or as a quarter from a corner.
+ */
+export type FanForm = "centred" | "tight" | "side" | "corner";
+export const FAN_FORMS: readonly FanForm[] = [
+  "centred",
+  "tight",
+  "side",
+  "corner",
+];
+/** The forms that turn or fold the fan: for its ancestors alone. */
+export const SHAPED_FORMS: readonly FanForm[] = ["side", "corner"];
+
+/** Where a title or greeting stands over the drawing. */
+export type TitleAlign = "middle" | "start" | "end";
+
+/** A turned fan is turned at most this far, either way, in steps of `TURN_STEP`. */
+const MOST_TURN = Math.PI / 4;
+const TURN_STEP = Math.PI / 36;
+/** Width over height of the room a turned fan is made to fill: a sheet upright. */
+const ROOM_SHAPE = 0.8;
+const CORNER_SWEEP: [number, number] = [-Math.PI / 2, 0];
+/** Generation marks stand this far before the first field, in mm. */
+const MARK_GAP = 3.5;
+
+interface Box {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+/** The corners of what the fields cover, around a middle at 0, 0. */
+const drawnExtent = (
+  fields: {
+    depth: number;
+    band?: readonly [number, number];
+    a: number;
+    b: number;
+  }[]
+): Box => {
+  const box = { bottom: DISC, left: -DISC, right: DISC, top: -DISC };
+  const add = (radius: number, angle: number) => {
+    const x = radius * Math.cos(angle);
+    const y = radius * Math.sin(angle);
+    box.left = Math.min(box.left, x);
+    box.right = Math.max(box.right, x);
+    box.top = Math.min(box.top, y);
+    box.bottom = Math.max(box.bottom, y);
+  };
+  const STEPS = 8;
+  for (const field of fields) {
+    const [inner, outer] = banded(fanRing(field.depth), field.band);
+    add(inner, field.a);
+    add(inner, field.b);
+    for (let step = 0; step <= STEPS; step += 1) {
+      add(outer, field.a + ((field.b - field.a) * step) / STEPS);
+    }
+  }
+  return box;
+};
+
+/** Where angles of a sweep go for a field's shares. */
+const anglesOf = (
+  draft: Draft,
+  [start, end]: [number, number]
+): { a: number; b: number } => {
+  const a = start + (end - start) * draft.from;
+  const b = start + (end - start) * draft.to;
+  return { a: Math.min(a, b), b: Math.max(a, b) };
+};
+
+/** Fields with their angles in `range`; none without a range. */
+const placed = (drafts: Draft[], range: [number, number] | null) =>
+  range ? drafts.map((draft) => ({ draft, ...anglesOf(draft, range) })) : [];
+
+/** The turn of the ancestors' sweep that lets the fan grow largest on an upright sheet. */
+const bestTurn = (drafts: Draft[], sweep: [number, number]): number => {
+  let best = { size: 0, turn: 0 };
+  for (let turn = -MOST_TURN; turn <= MOST_TURN + 1e-9; turn += TURN_STEP) {
+    const turned: [number, number] = [sweep[0] + turn, sweep[1] + turn];
+    const box = drawnExtent(
+      drafts.map((draft) => ({ ...draft, ...anglesOf(draft, turned) }))
+    );
+    const size = Math.min(
+      ROOM_SHAPE / (box.right - box.left),
+      1 / (box.bottom - box.top)
+    );
+    // Upright wins a tie: a turn must buy room.
+    if (
+      size > best.size * 1.01 ||
+      (Math.abs(turn) < 1e-9 && size >= best.size)
+    ) {
+      best = { size, turn };
+    }
+  }
+  return best.turn;
+};
+
+/**
+ * The side of the drawing with more free room above it, where a greeting
+ * or title is set flush: the half whose highest field stands lower.
+ */
+const freeSide = (
+  fields: {
+    depth: number;
+    band?: readonly [number, number];
+    a: number;
+    b: number;
+  }[],
+  middle: number
+): TitleAlign => {
+  let left = Number.POSITIVE_INFINITY;
+  let right = Number.POSITIVE_INFINITY;
+  for (const field of fields) {
+    const [, outer] = banded(fanRing(field.depth), field.band);
+    for (let step = 0; step <= 8; step += 1) {
+      const angle = field.a + ((field.b - field.a) * step) / 8;
+      const x = outer * Math.cos(angle);
+      const y = outer * Math.sin(angle);
+      if (x < middle) {
+        left = Math.min(left, y);
+      } else {
+        right = Math.min(right, y);
+      }
+    }
+  }
+  return left >= right ? "start" : "end";
+};
+
+const ROMAN: readonly [number, string][] = [
+  [10, "X"],
+  [9, "IX"],
+  [5, "V"],
+  [4, "IV"],
+  [1, "I"],
+];
+
+/** A generation's number as the old charts write it: I, II, III … */
+export const roman = (value: number): string => {
+  let rest = value;
+  let text = "";
+  for (const [size, letters] of ROMAN) {
+    while (rest >= size) {
+      text += letters;
+      rest -= size;
+    }
+  }
+  return text;
+};
+
+/** The sweep of the ancestors turned to the side, or as a quarter from the corner. */
+const shapedSweep = (
+  form: FanForm,
+  up: Draft[]
+): { up: [number, number]; down: null } => {
+  if (form === "corner") {
+    return { down: null, up: CORNER_SWEEP };
+  }
+  const [start, end] = SWEEPS.ancestors.up ?? [0, 0];
+  const turn = bestTurn(up, [start, end]);
+  return { down: null, up: [start + turn, end + turn] };
+};
+
+/** Each ring of ancestors numbered just before its first field. */
+const generationMarks = (
+  fields: { draft: Draft; a: number }[],
+  cx: number,
+  cy: number
+): FanPoster["marks"] =>
+  [...new Set(fields.map(({ draft }) => draft.depth))]
+    .toSorted((one, two) => one - two)
+    .map((depth) => {
+      const [inner, outer] = fanRing(depth);
+      const middle = (inner + outer) / 2;
+      const first = Math.min(
+        ...fields.filter(({ draft }) => draft.depth === depth).map(({ a }) => a)
+      );
+      const angle = first - MARK_GAP / middle;
+      return {
+        label: roman(depth),
+        x: cx + middle * Math.cos(angle),
+        y: cy + middle * Math.sin(angle),
+      };
+    });
+
+/** The four sides of the ancestors and each child's branch, with how many persons each holds. */
+const fanLegend = ({
+  segments,
+  up,
+  branches,
+  words,
+  name,
+}: {
+  segments: RingSegment[];
+  up: Draft[];
+  branches: Map<string, number>;
+  words: FanWords;
+  name: (personId: string) => string;
+}): LegendEntry[] => {
+  // Persons, not fields: in families a descendant may stand in two.
+  const count = (hue: number) =>
+    new Set(
+      segments
+        .filter((segment) => segment.hue === hue)
+        .map((segment) => segment.personId)
+    ).size;
+  const legend: LegendEntry[] = [];
+  for (let side = 0; side < SIDES; side += 1) {
+    const grandparent = up.find(
+      (draft) => draft.depth === 2 && draft.hue === side
+    );
+    if (grandparent) {
+      legend.push({
+        group: side,
+        label: words.side(name(grandparent.personId)),
+        persons: count(side),
+      });
+    }
+  }
+  for (const [child, group] of branches) {
+    legend.push({
+      group,
+      label: words.branch(name(child)),
+      persons: count(group),
+    });
+  }
+  return legend;
+};
+
 export const layoutFanPoster = (
   snapshot: TreeSnapshot,
   rootId: string,
@@ -336,12 +649,16 @@ export const layoutFanPoster = (
   generations: number,
   words: FanWords,
   /** Children under both parents, partners in the outer part of the ring. */
-  families = false
+  families = false,
+  form: FanForm = "centred"
 ): FanPoster => {
   const family = familyOf(snapshot);
   const names = namesOf(snapshot, words);
-  const sweep = SWEEPS[part];
-  const up = sweep.up ? ancestorDrafts(rootId, family, generations) : [];
+  const shaped = part === "ancestors" && SHAPED_FORMS.includes(form);
+  const up = SWEEPS[part].up
+    ? ancestorDrafts(rootId, family, generations, shaped)
+    : [];
+  const sweep = shaped ? shapedSweep(form, up) : SWEEPS[part];
   const children = family.children.get(rootId) ?? [];
   // Beside the ancestors' four sides the branches take the other colours.
   const firstBranch = sweep.up ? SIDES : 0;
@@ -351,30 +668,38 @@ export const layoutFanPoster = (
   const down = sweep.down
     ? descendantDrafts(rootId, family, generations, branches, families)
     : [];
-  const deepest = Math.max(
-    0,
-    ...up.map((draft) => draft.depth),
-    ...down.map((draft) => draft.depth)
-  );
+  const fields = [...placed(up, sweep.up), ...placed(down, sweep.down)];
+  const deepest = Math.max(0, ...fields.map(({ draft }) => draft.depth));
   const [, radius] = fanRing(deepest);
-  const box = extent(radius, [sweep.up, sweep.down]);
+  const drawn = fields.map(({ draft, a, b }) => ({
+    a,
+    b,
+    band: draft.band,
+    depth: draft.depth,
+  }));
+  const box =
+    form === "centred"
+      ? extent(radius, [sweep.up, sweep.down])
+      : drawnExtent(drawn);
   const cx = MARGIN - box.left;
   const cy = MARGIN - box.top;
+  const align: TitleAlign = shaped
+    ? freeSide(drawn, (box.left + box.right) / 2)
+    : "middle";
 
-  const place = (draft: Draft, [start, end]: [number, number]) => {
-    const a = start + (end - start) * draft.from;
-    const b = start + (end - start) * draft.to;
+  const segments = fields.map(({ draft, a, b }) => {
     const segment = ringSegment(
       {
         depth: draft.depth,
-        from: Math.min(a, b),
+        from: a,
         hue: draft.hue,
         married: draft.married,
+        ...(draft.pair ? { pair: draft.pair } : {}),
         personId: draft.personId,
         ring: banded(fanRing(draft.depth), draft.band),
         strong: false,
         text: names.full(draft.personId),
-        to: Math.max(a, b),
+        to: b,
         measure: words.width,
         years: words.years(draft.personId),
       },
@@ -382,13 +707,9 @@ export const layoutFanPoster = (
       cy
     );
     return draft.quiet ? { ...segment, lines: [], years: null } : segment;
-  };
-  const segments = [
-    ...(sweep.up ? up.map((draft) => place(draft, sweep.up ?? [0, 0])) : []),
-    ...(sweep.down
-      ? down.map((draft) => place(draft, sweep.down ?? [0, 0]))
-      : []),
-  ];
+  });
+
+  const marks = part === "ancestors" ? generationMarks(fields, cx, cy) : [];
 
   const lines = twoLines(names.full(rootId));
   const partnerId = sweep.down ? family.partners.get(rootId)?.[0] : undefined;
@@ -401,43 +722,21 @@ export const layoutFanPoster = (
   );
   const fontSize = Math.min((2 * DISC * 0.8) / widest, MAX_ROOT_FONT);
 
-  const legend: LegendEntry[] = [];
-  // Persons, not fields: in families a descendant may stand in two.
-  const count = (hue: number) =>
-    new Set(
-      segments
-        .filter((segment) => segment.hue === hue)
-        .map((segment) => segment.personId)
-    ).size;
-  if (sweep.up) {
-    for (let side = 0; side < SIDES; side += 1) {
-      const grandparent = up.find(
-        (draft) => draft.depth === 2 && draft.hue === side
-      );
-      if (grandparent) {
-        legend.push({
-          group: side,
-          label: words.side(names.full(grandparent.personId)),
-          persons: count(side),
-        });
-      }
-    }
-  }
-  if (sweep.down) {
-    for (const [child, group] of branches) {
-      legend.push({
-        group,
-        label: words.branch(names.full(child)),
-        persons: count(group),
-      });
-    }
-  }
+  const legend = fanLegend({
+    branches: sweep.down ? branches : new Map<string, number>(),
+    name: names.full,
+    segments,
+    up: sweep.up ? up : [],
+    words,
+  });
 
   const shown = new Set([rootId, ...segments.map((s) => s.personId)]);
   if (partnerId) {
     shown.add(partnerId);
   }
   return {
+    align,
+    marks,
     centre: {
       fontSize,
       lines,

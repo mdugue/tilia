@@ -168,7 +168,7 @@ export default {
     tooSmall: "pequeno demais",
   },
   paperHint:
-    "Fácil de ler significa que quase todos os nomes têm pelo menos 6 pt. Quase toda impressora aceita A4 e A3; tamanhos maiores precisam de uma gráfica.",
+    "Fácil de ler significa que quase todos os nomes têm pelo menos 6 pt. Quase toda impressora aceita A4 e A3; tamanhos maiores precisam de uma gráfica. Em papel fosco as cores ficam mais serenas.",
   alone: {
     ancestors:
       "Ainda não há antepassados desta pessoa. No painel lateral você pode escolher outra pessoa.",
@@ -279,7 +279,7 @@ export default {
       upright:
         "Uma folha A4 é impressa na horizontal. Dobrada uma vez ao meio, vira um cartão A5 com a dobra à esquerda. A parte de dentro fica livre para suas palavras.",
       paper:
-        "Fica mais bonito em papel mais grosso (de 160 a 250 g/m²), impresso em tamanho real (100%).",
+        "Fica mais bonito em papel natural fosco (de 200 a 250 g/m²), impresso em tamanho real (100%).",
     },
     readability: {
       roomy: "Todos os nomes ficam legíveis.",
@@ -342,6 +342,23 @@ export default {
     mother:
       "Uma linha fina leva de um filho ao leque da esposa, onde estão os filhos dele.",
   },
+  fanForm: {
+    label: "Posição",
+    centred: "Centralizado",
+    tight: "Ajustado",
+    side: "Girado",
+    corner: "A partir do canto",
+    hint: {
+      centred:
+        "A pessoa fica no meio da folha, como se o círculo estivesse completo.",
+      tight:
+        "A folha abrange só o que está desenhado, então o leque fica maior, mesmo quando um lado vai mais longe.",
+      side: "O leque gira para onde fica maior. Linhas longas ganham espaço, os pais ficam com metade cada um e o título vai para o lado livre.",
+      corner:
+        "Um quarto de círculo a partir do canto inferior, com o título no canto livre em frente.",
+    },
+  },
+  frame: "Moldura fina ao redor da folha",
   umfeld: {
     label: "Círculo social como anel",
     hint: "Padrinhos, testemunhas, amigos e vizinhos da pessoa no centro ficam num anel ao redor do leque, sem cor, porque não são parentes.",

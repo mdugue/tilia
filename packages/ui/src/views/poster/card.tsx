@@ -2,15 +2,18 @@ import { useMemo } from "react";
 
 import { useTranslation } from "../../i18n";
 import {
+  alignedX,
   CREDIT,
   CREDIT_FONT,
   Drawing,
+  FrameArt,
   paperColours,
   POSTER_FONTS,
   TITLE_LINE_HEIGHT,
   titleLines,
 } from "./art";
 import type { PosterStyle } from "./art";
+import type { TitleAlign } from "./fan";
 import type { PosterLayout } from "./layout";
 import type { Measure } from "./metrics";
 import { readabilityOf, readableShare, smallestPoints } from "./paper";
@@ -55,6 +58,11 @@ const A4: readonly [number, number] = [210, 297];
 const CARD_MARGIN = 11;
 /** Room above the drawing for the greeting and the line under it. */
 const GREETING_BAND = 34;
+/** A greeting flush to one side stands in two lines and needs more room. */
+const FLUSH_BAND = 46;
+
+const greetingBand = (layout: PosterLayout): number =>
+  (layout.fan?.align ?? "middle") === "middle" ? GREETING_BAND : FLUSH_BAND;
 const GREETING_SIZE = 13;
 const LINE_SIZE = 4.2;
 /** A card is seen from close by: the drawing need not grow past this. */
@@ -64,7 +72,7 @@ const scaleOn = (layout: PosterLayout, width: number, height: number) =>
   Math.min(
     MOST_SCALE,
     (width - 2 * CARD_MARGIN) / layout.width,
-    (height - 2 * CARD_MARGIN - GREETING_BAND) / layout.height
+    (height - 2 * CARD_MARGIN - greetingBand(layout)) / layout.height
   );
 
 /**
@@ -76,7 +84,7 @@ export const cardFit = (layout: PosterLayout): PaperFit => {
   const upright = scaleOn(layout, short, long);
   const across = scaleOn(layout, long, short);
   // Where both reach full size, the shape of the drawing decides.
-  const wide = layout.width > layout.height + GREETING_BAND;
+  const wide = layout.width > layout.height + greetingBand(layout);
   const landscape = across > upright || (across === upright && wide);
   const scale = Math.max(upright, across);
   const share = readableShare(layout.nameSizes, scale);
@@ -117,6 +125,7 @@ const Greeting = ({
   ink,
   muted,
   measure,
+  align,
 }: {
   greeting: string;
   line: string;
@@ -126,25 +135,29 @@ const Greeting = ({
   ink: string;
   muted: string;
   measure: Measure;
+  /** Centred, or flush on the free side of a turned fan. */
+  align: TitleAlign;
 }) => {
   const room = width - 2 * CARD_MARGIN;
   const { lines, fontSize } = titleLines(
     greeting,
     room,
     measure,
-    GREETING_SIZE
+    GREETING_SIZE,
+    align !== "middle"
   );
   const step = fontSize * TITLE_LINE_HEIGHT;
   const last = top + fontSize + (lines.length - 1) * step;
+  const x = alignedX(align, CARD_MARGIN, width - CARD_MARGIN);
   return (
     <>
-      <text fill={ink} fontSize={fontSize} textAnchor="middle">
+      <text fill={ink} fontSize={fontSize} textAnchor={align}>
         {lines.map((text, index) => (
           <tspan
             // A greeting may say the same twice; the place makes the key.
             // oxlint-disable-next-line react/no-array-index-key
             key={index}
-            x={width / 2}
+            x={x}
             y={top + fontSize + index * step}
           >
             {text}
@@ -155,8 +168,8 @@ const Greeting = ({
         <text
           fill={muted}
           fontSize={LINE_SIZE}
-          textAnchor="middle"
-          x={width / 2}
+          textAnchor={align}
+          x={x}
           y={last + LINE_SIZE * 2}
         >
           {line}
@@ -182,24 +195,32 @@ export const CardFront = ({
   const { width, height, scale } = fit;
   // Greeting and drawing stay together, the pair centred on the card.
   const drawn = layout.height * scale;
-  const room = height - 2 * CARD_MARGIN - GREETING_BAND - drawn;
+  const band = greetingBand(layout);
+  const room = height - 2 * CARD_MARGIN - band - drawn;
   const top = CARD_MARGIN + Math.max(0, room / 2);
   const left = (width - layout.width * scale) / 2;
-  const down = top + GREETING_BAND;
+  const down = top + band;
   return (
     <g fontFamily={POSTER_FONTS[style.font]}>
       <rect fill={colours.background} height={height} width={width} />
+      {style.frame ? (
+        <FrameArt colour={colours.muted} height={height} width={width} />
+      ) : null}
       <Greeting
+        align={layout.fan?.align ?? "middle"}
         greeting={greeting}
         ink={colours.ink}
         line={style.title}
-        measure={style.measure}
+        measure={style.titleMeasure}
         muted={colours.muted}
         top={top}
         width={width}
       />
       <g transform={`translate(${left} ${down}) scale(${scale})`}>
         <Drawing
+          font={style.font}
+          marks={false}
+          scale={scale}
           bridges={style.bridges}
           ties={style.ties}
           hues={style.hues}

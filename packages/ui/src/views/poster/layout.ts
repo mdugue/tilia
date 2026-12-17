@@ -5,7 +5,7 @@ import type { Arrangement } from "./arrange";
 import type { LegendEntry } from "./colours";
 import { cutTree, reachTree } from "./cut";
 import { layoutFanPoster } from "./fan";
-import type { FanPoster, FanWords } from "./fan";
+import type { FanForm, FanPoster, FanWords } from "./fan";
 import { includeTree } from "./include";
 import type { Include, IncludeCounts } from "./include";
 import { GUESSED_LETTER, narrowestSplit } from "./metrics";
@@ -92,6 +92,8 @@ export interface PosterOptions {
   reach: number | null;
   /** Fan: the person's circle on a ring around it. */
   umfeld: boolean;
+  /** Fan: how it lies on the sheet (`FanForm`). */
+  fanForm: FanForm;
   /** Who comes on besides the line of blood (`includeTree`). */
   include: Include;
   /** The years of the living; off, a living person shows the name only. */
@@ -916,7 +918,8 @@ const fanPoster = (snapshot: TreeSnapshot, options: PosterOptions): Built => {
     part,
     options.generations,
     options.words,
-    options.families
+    options.families,
+    options.fanForm
   );
   const ring = options.umfeld
     ? umfeldRing(snapshot, options.rootId, fan, options.words.name, (text) =>

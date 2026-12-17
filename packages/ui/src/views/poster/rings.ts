@@ -257,6 +257,49 @@ const sectorPath = (
   return `M${round(ax)},${round(ay)}A${round(outer)},${round(outer)} 0 ${large} 1 ${round(bx)},${round(by)}L${round(px)},${round(py)}A${round(inner)},${round(inner)} 0 ${large} 0 ${round(qx)},${round(qy)}Z`;
 };
 
+const BOTH_ENDS = { from: true, to: true } as const;
+
+/** Corners are rounded by at most this share of a field's width or length. */
+const MOST_ROUNDING = 0.4;
+
+/**
+ * A ring sector with its four corners rounded by `corner`, or less where
+ * the field is too narrow for it; square where there is no room at all.
+ */
+export const roundedSectorPath = (
+  { cx, cy, inner, outer, from, to }: Sector,
+  corner: number,
+  /** Which ends get rounded corners: a half of a split field keeps its seam square. */
+  ends: { from: boolean; to: boolean } = BOTH_ENDS
+): string => {
+  const span = to - from;
+  const room = Math.min(outer - inner, span * Math.max(inner, 0));
+  const radius = Math.min(corner, room * MOST_ROUNDING);
+  if (radius <= 0.05 || inner <= 0 || span >= 2 * Math.PI - 1e-6) {
+    return sectorPath(cx, cy, inner, outer, from, to);
+  }
+  const outerTurn = Math.asin(radius / (outer - radius));
+  const innerTurn = Math.asin(radius / (inner + radius));
+  const outerSide = (outer - radius) * Math.cos(outerTurn);
+  const innerSide = (inner + radius) * Math.cos(innerTurn);
+  const large = span - 2 * outerTurn > Math.PI ? 1 : 0;
+  const at = (distance: number, angle: number) =>
+    point(cx, cy, distance, angle)
+      .map((value) => round(value))
+      .join(",");
+  const r = round(radius);
+  const fromOuter = ends.from
+    ? `L${at(outerSide, from)}A${r},${r} 0 0 1 ${at(outer, from + outerTurn)}`
+    : `L${at(outer, from)}`;
+  const toOuter = ends.to
+    ? `A${round(outer)},${round(outer)} 0 ${large} 1 ${at(outer, to - outerTurn)}A${r},${r} 0 0 1 ${at(outerSide, to)}L${at(innerSide, to)}A${r},${r} 0 0 1 ${at(inner, to - innerTurn)}`
+    : `A${round(outer)},${round(outer)} 0 ${large} 1 ${at(outer, to)}L${at(inner, to)}`;
+  const back = ends.from
+    ? `A${round(inner)},${round(inner)} 0 ${large} 0 ${at(inner, from + innerTurn)}A${r},${r} 0 0 1 ${at(innerSide, from)}Z`
+    : `A${round(inner)},${round(inner)} 0 ${large} 0 ${at(inner, from)}Z`;
+  return `M${at(ends.from ? innerSide : inner, from)}${fromOuter}${toOuter}${back}`;
+};
+
 const degrees = (angle: number): number => (angle * 180) / Math.PI;
 
 /** Turns a text so that it never stands on its head. */
@@ -347,6 +390,20 @@ export interface RingSegment {
   rotate: number;
   /** The middle of the field. */
   centre: readonly [number, number];
+  /** Where the field lies, to draw it again with rounded corners. */
+  sector: Sector;
+  /** A parent's two sides, whose colours the field mixes (`hue` stays the group). */
+  pair?: readonly [number, number];
+}
+
+/** A ring sector: its middle, radii and angles (radians). */
+export interface Sector {
+  cx: number;
+  cy: number;
+  inner: number;
+  outer: number;
+  from: number;
+  to: number;
 }
 
 interface SegmentInput {
@@ -364,6 +421,7 @@ interface SegmentInput {
   years: string;
   /** Radii of the ring, where they are not those of `radii(depth)`. */
   ring?: readonly [number, number];
+  pair?: readonly [number, number];
 }
 
 /** Height of a name's line and the step to the next, in font heights. */
@@ -539,7 +597,9 @@ export const ringSegment = (
     lines: shown ? block.lines : [],
     married: input.married,
     offsets: block.offsets,
+    ...(input.pair ? { pair: input.pair } : {}),
     path: sectorPath(cx, cy, inner, outer, from, to),
+    sector: { cx, cy, from, inner, outer, to },
     personId: input.personId,
     rotate: along
       ? upright(degrees(angle) + 90)[0]

@@ -388,3 +388,27 @@ e2e("who else belongs is switched in a folded section", async (app) => {
   await living.click();
   await expect(living).toBeChecked();
 });
+
+e2e("a fan of ancestors is turned aside and framed", async (app) => {
+  const name = "Sabine Wolf";
+  const page = await openGestalten(
+    app,
+    `/poster/${app.demo.personId(name)}?kind=fan&part=ancestors`
+  );
+  const title = t("poster:defaultTitle.ancestors", { name });
+  const poster = page.getByRole("img", {
+    name: t("poster:previewLabel", { title }),
+  });
+  const form = combobox(page, t("poster:fanForm.label"));
+  await expect(form).toHaveText(t("poster:fanForm.tight"));
+  await choose(form, t("poster:fanForm.side"));
+  await expect(form).toHaveText(t("poster:fanForm.side"));
+  await expect(page.getByText(t("poster:fanForm.hint.side"))).toBeVisible();
+  // A poster of ancestors counts its generations at the rim.
+  await expect(poster.getByText("II", { exact: true })).toBeVisible();
+  await byRole(page, "tab", t("poster:sections.look")).click();
+  const frame = page.getByRole("switch", { name: t("poster:frame") });
+  await expect(frame).not.toBeChecked();
+  await frame.click();
+  await expect(frame).toBeChecked();
+});
