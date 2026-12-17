@@ -90,7 +90,6 @@ export default {
     "Arraste para mover o pôster; a roda do mouse ou dois dedos dão zoom.",
   kind: {
     label: "Tipo de pôster",
-    circle: "Círculo social",
     tree: "Árvore",
     fan: "Leque",
     stems: "Troncos",
@@ -104,8 +103,6 @@ export default {
     everyone: "Todos",
   },
   about: {
-    circle:
-      "A pessoa no meio e, ao redor, a família e as pessoas dos seus registros: padrinhos, testemunhas, vizinhos. Quanto mais perto o anel, mais estreito o laço.",
     tree: "Cada pessoa em uma caixa, geração após geração. Em “Ambos”, os antepassados ficam em cima e os descendentes embaixo, ligados pela pessoa do meio.",
     fan: "Uma pessoa no centro, os antepassados em cima, os descendentes embaixo. Cada anel é uma geração.",
     stems:
@@ -159,7 +156,6 @@ export default {
   childrenApart_one: "{{count}} filho em árvore própria",
   childrenApart_other: "{{count}} filhos em árvores próprias",
   defaultTitle: {
-    circle: "Em torno de {{name}}",
     ancestors: "Os antepassados de {{name}}",
     descendants: "Os descendentes de {{name}}",
     both: "A família de {{name}}",
@@ -346,12 +342,27 @@ export default {
     mother:
       "Uma linha fina leva de um filho ao leque da esposa, onde estão os filhos dele.",
   },
+  reach: {
+    label: "Alcance",
+    all: "Todos os parentes",
+    d1: "1º grau: pais e filhos",
+    d2: "2º grau: mais avós, irmãos, netos",
+    d3: "3º grau: mais tios, sobrinhos",
+    d4: "4º grau: mais primos de primeiro grau",
+    d5: "5º grau: mais os filhos deles",
+    d6: "6º grau: mais primos de segundo grau",
+    left_one: "{{count}} parente mais distante fica de fora.",
+    left_other: "{{count}} parentes mais distantes ficam de fora.",
+    hint: "Graus como a lei conta: um passo para cada nascimento entre eles.",
+  },
   cut: {
     branch: "Cortar o ramo aqui",
     restore: "Mostrar o ramo de novo",
     notice_one: "{{count}} ramo cortado",
     notice_other: "{{count}} ramos cortados",
     clear: "Mostrar todos os ramos",
+    title: "Ramos cortados",
+    hint: "Toque em uma pessoa no pôster para cortar o ramo dela.",
   },
   mark: {
     notice: "Descendentes de {{name}} destacados",

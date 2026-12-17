@@ -1,11 +1,9 @@
 import { isBiological, parentsOf } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 
-import { circleLayout } from "../circle/layout";
-import type { CircleMember } from "../circle/layout";
 import type { Arrangement } from "./arrange";
 import type { LegendEntry } from "./colours";
-import { cutTree } from "./cut";
+import { cutTree, reachTree } from "./cut";
 import { layoutFanPoster } from "./fan";
 import type { FanPoster, FanWords } from "./fan";
 import { GUESSED_LETTER, narrowestSplit } from "./metrics";
@@ -27,7 +25,7 @@ import type { TimelineLayout, TimelineWords } from "./timeline";
  * can. The tree is a tidy layout: every leaf takes the next free column and
  * a box stands centred over the boxes it leads to.
  */
-export type PosterKind = "tree" | "fan" | "stems" | "timeline" | "circle";
+export type PosterKind = "tree" | "fan" | "stems" | "timeline";
 export type PosterPart = "ancestors" | "descendants" | "both" | "everyone";
 
 export const POSTER_KINDS: readonly PosterKind[] = [
@@ -35,7 +33,6 @@ export const POSTER_KINDS: readonly PosterKind[] = [
   "fan",
   "stems",
   "timeline",
-  "circle",
 ];
 
 /** The parts each kind can show, the first one where it starts. */
@@ -43,8 +40,6 @@ export const POSTER_PARTS: Record<PosterKind, readonly PosterPart[]> = {
   fan: ["ancestors", "descendants", "both"],
   stems: ["everyone"],
   timeline: ["ancestors", "descendants", "everyone"],
-  // The circle is one drawing: the person, their family and who stood by them.
-  circle: ["both"],
   tree: ["ancestors", "descendants", "both", "everyone"],
 };
 
@@ -56,8 +51,6 @@ export interface PosterWords extends SunWords, FanWords, TimelineWords {
   childrenApart: (count: number) => string;
   /** The name of a person as printed. */
   name: (personId: string) => string;
-  /** What someone in a person's circle is to them: "Mutter", "Patin". */
-  circleRole: (member: CircleMember, middle: string) => string;
 }
 
 /**
@@ -89,8 +82,10 @@ export interface PosterOptions {
   legend: boolean;
   /** A fan's children under both parents (`layoutFanPoster`). */
   families: boolean;
-  /** Tree and fan: persons past whom the drawing stops (`cutTree`). */
+  /** Persons past whom the drawing stops (`cutTree`). */
   cut: readonly string[];
+  /** Only relatives this many degrees from the person (`reachTree`); null: all. */
+  reach: number | null;
   words: PosterWords;
 }
 
@@ -160,6 +155,8 @@ export interface PosterLayout {
   height: number;
   /** Persons drawn, partners included, each counted once. */
   shown: number;
+  /** Blood relatives left out by the reach (`PosterOptions.reach`). */
+  left?: number;
   /** Height of every name at scale 1, in mm, smallest first. */
   nameSizes: number[];
   /** What the colours stand for, on the poster: the largest groups, placed
@@ -173,8 +170,6 @@ export interface PosterLayout {
   sun?: SunLayout;
   /** Lives on a time axis (kind "timeline"). */
   timeline?: TimelineLayout;
-  /** The orbits of a person's circle (kind "circle"), dotted ellipses. */
-  orbits?: { cx: number; cy: number; rx: number; ry: number }[];
 }
 
 export const LEGEND_FONT = 3.2;
@@ -895,80 +890,6 @@ const treePoster = (snapshot: TreeSnapshot, options: PosterOptions) => {
   );
 };
 
-/**
- * The circle of a person, as in the app's view "Umfeld": the person in
- * the middle, the close family on the inner orbit, everyone their entries
- * and ties name on the next, each with what they are to the person. Names
- * that no person stands for yet are left out: a card is for people.
- */
-// The app's circle spaces cards of 200 × 52; a poster box is taller for its
-// size, so the scale follows whichever side needs more room.
-const CIRCLE_SCALE = Math.max(
-  (BOX_WIDTH + GAP_X) / 220,
-  (BASE_HEIGHT + NOTE_HEIGHT + GAP_X) / 64
-);
-
-const circlePoster = (
-  snapshot: TreeSnapshot,
-  { rootId, words }: PosterOptions
-): Built => {
-  const laid = circleLayout(snapshot, rootId);
-  const reach = {
-    x: laid.reach.x * CIRCLE_SCALE,
-    y: laid.reach.y * CIRCLE_SCALE + BASE_HEIGHT,
-  };
-  const boxAt = (
-    personId: string,
-    x: number,
-    y: number,
-    note: string | null
-  ): PosterBox => {
-    const height = BASE_HEIGHT + (note ? NOTE_HEIGHT : 0);
-    return {
-      from: null,
-      generation: 0,
-      height,
-      key: personId,
-      note,
-      partners: [],
-      personId,
-      x: reach.x + x * CIRCLE_SCALE - BOX_WIDTH / 2,
-      y: reach.y + y * CIRCLE_SCALE - height / 2,
-    };
-  };
-  const boxes = [
-    boxAt(rootId, 0, 0, null),
-    ...laid.members.flatMap((member) =>
-      member.personId === null
-        ? []
-        : [
-            boxAt(
-              member.personId,
-              member.x,
-              member.y,
-              words.circleRole(member, rootId) || null
-            ),
-          ]
-    ),
-  ];
-  const orbits = Object.values(laid.radii).map(({ rx, ry }) => ({
-    cx: reach.x,
-    cy: reach.y,
-    rx: rx * CIRCLE_SCALE,
-    ry: ry * CIRCLE_SCALE,
-  }));
-  return {
-    boxes,
-    groups: [],
-    height: 2 * reach.y,
-    lines: [],
-    nameSizes: [NAME_SIZE],
-    orbits,
-    shown: shownOf(boxes),
-    width: 2 * reach.x,
-  };
-};
-
 const fanPoster = (snapshot: TreeSnapshot, options: PosterOptions): Built => {
   const part = options.part === "everyone" ? "both" : options.part;
   const fan = layoutFanPoster(
@@ -1047,7 +968,6 @@ const BUILDERS: Record<
     onProgress?: Progress
   ) => Built
 > = {
-  circle: circlePoster,
   fan: fanPoster,
   stems: sunPoster,
   timeline: timelinePoster,
@@ -1059,10 +979,12 @@ export const layoutPoster = (
   options: PosterOptions,
   onProgress?: Progress
 ): PosterLayout => {
-  const cuts = options.kind === "tree" || options.kind === "fan";
-  const { snapshot: shown, hidden } = cuts
-    ? cutTree(snapshot, options.rootId, options.cut)
-    : { hidden: new Map<string, number>(), snapshot };
+  const reached = reachTree(snapshot, options.rootId, options.reach);
+  const { snapshot: shown, hidden } = cutTree(
+    reached.snapshot,
+    options.rootId,
+    options.cut
+  );
   const years =
     hidden.size === 0
       ? options.words.years
@@ -1106,7 +1028,7 @@ export const layoutPoster = (
     width: options.words.width(entry.label),
   }));
   if (!options.legend) {
-    return { ...built, groups, legend: [] };
+    return { ...built, groups, left: reached.left, legend: [] };
   }
-  return withLegend({ ...built, groups });
+  return { ...withLegend({ ...built, groups }), left: reached.left };
 };

@@ -90,7 +90,6 @@ export default {
     "Faites glisser pour déplacer l'affiche ; la molette ou deux doigts zooment.",
   kind: {
     label: "Type d'affiche",
-    circle: "Entourage",
     tree: "Arbre",
     fan: "Éventail",
     stems: "Souches",
@@ -104,8 +103,6 @@ export default {
     everyone: "Tous",
   },
   about: {
-    circle:
-      "La personne au centre, autour d’elle sa famille et les gens de ses actes : parrains, témoins, voisins. Plus l’anneau est proche, plus le lien est étroit.",
     tree: "Chaque personne dans une case, génération après génération. Avec « Les deux », les ancêtres sont en haut et les descendants en bas, reliés par la personne au centre.",
     fan: "Une personne au centre, ses ancêtres au-dessus, ses descendants en dessous. Chaque anneau est une génération.",
     stems:
@@ -159,7 +156,6 @@ export default {
   childrenApart_one: "{{count}} enfant dans son propre arbre",
   childrenApart_other: "{{count}} enfants dans leurs propres arbres",
   defaultTitle: {
-    circle: "Autour de {{name}}",
     ancestors: "Les ancêtres de {{name}}",
     descendants: "Les descendants de {{name}}",
     both: "La famille de {{name}}",
@@ -346,12 +342,27 @@ export default {
     mother:
       "Un trait fin mène d’un fils à l’éventail de sa femme, où se trouvent ses enfants.",
   },
+  reach: {
+    label: "Étendue",
+    all: "Tous les parents",
+    d1: "1er degré : parents et enfants",
+    d2: "2e degré : avec grands-parents, frères et sœurs, petits-enfants",
+    d3: "3e degré : avec oncles, tantes, neveux, nièces",
+    d4: "4e degré : avec cousins germains",
+    d5: "5e degré : avec leurs enfants",
+    d6: "6e degré : avec cousins issus de germains",
+    left_one: "{{count}} parent plus éloigné est laissé de côté.",
+    left_other: "{{count}} parents plus éloignés sont laissés de côté.",
+    hint: "Les degrés comme les compte la loi : un pas par naissance entre les deux.",
+  },
   cut: {
     branch: "Couper la branche ici",
     restore: "Réafficher la branche",
     notice_one: "{{count}} branche coupée",
     notice_other: "{{count}} branches coupées",
     clear: "Afficher toutes les branches",
+    title: "Branches coupées",
+    hint: "Touchez une personne sur l’affiche pour couper sa branche.",
   },
   mark: {
     notice: "Descendants de {{name}} mis en valeur",

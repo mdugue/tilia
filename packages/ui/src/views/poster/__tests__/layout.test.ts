@@ -40,6 +40,7 @@ const poster = (
     arrangement: "fill",
     colouring: "origin",
     cut: [],
+    reach: null,
     descent: "father",
     families: false,
     generations,
@@ -156,6 +157,7 @@ test("a cut branch leaves the poster and names how many it hides", () => {
     arrangement: "fill",
     colouring: "origin",
     cut: [child],
+    reach: null,
     descent: "father",
     families: false,
     generations: 4,
@@ -173,4 +175,28 @@ test("a cut branch leaves the poster and names how many it hides", () => {
     )
   ).toBe(false);
   expect(cut.boxes.some((box) => box.personId === child)).toBe(true);
+});
+
+const reachOptions = (reach: number | null) => ({
+  arrangement: "fill" as const,
+  colouring: "origin" as const,
+  cut: [],
+  descent: "father" as const,
+  families: false,
+  generations: 8,
+  kind: "tree" as const,
+  legend: true,
+  part: "both" as const,
+  period: "auto" as const,
+  reach,
+  rootId: home,
+  words: WORDS,
+});
+
+test("a reach holds the poster to near relatives and counts the rest", () => {
+  const all = layoutPoster(snapshot, reachOptions(null));
+  const near = layoutPoster(snapshot, reachOptions(1));
+  expect(near.boxes.length).toBeLessThan(all.boxes.length);
+  expect(near.left).toBeGreaterThan(0);
+  expect(all.left).toBe(0);
 });

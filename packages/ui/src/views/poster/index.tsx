@@ -43,7 +43,6 @@ import { run } from "../../lib/run";
 import { projectName, useApp, useSnapshot } from "../../state/app";
 import { formatRoute, navigate, useRoute } from "../../state/router";
 import type { PosterStep, Route } from "../../state/router";
-import { useRoleLine } from "../circle/index";
 import { PosterArt, POSTER_FONTS, POSTER_THEMES } from "./art";
 import type { PosterStyle } from "./art";
 import {
@@ -130,9 +129,6 @@ const usePosterTitle = (
   const { t } = useTranslation("poster");
   const labels = useLabels();
   const project = useApp(projectName);
-  if (kind === "circle") {
-    return t("defaultTitle.circle", { name: labels.person(rootId) });
-  }
   if (part === "everyone") {
     return kind === "timeline"
       ? t("defaultTitle.timeline", { name: project })
@@ -175,15 +171,13 @@ const usePosterWords = (
 ): PosterWords => {
   const templates = useWordTemplates(metrics, nameStyle);
   const labels = useLabels();
-  const circleRole = useRoleLine();
   return useMemo(
     () => ({
       ...wordsFromData({ ...templates, names: NO_ONE, years: NO_ONE }),
-      circleRole,
       name: (personId: string) => labels.person(personId, nameStyle),
       years: (personId: string) => labels.lifespan(personId),
     }),
-    [templates, labels, nameStyle, circleRole]
+    [templates, labels, nameStyle]
   );
 };
 
@@ -904,6 +898,7 @@ const usePosterOptions = (
     plain: boolean;
     rootId: string;
     cut: readonly string[];
+    reach: number | null;
   },
   { metrics, ready }: { metrics: FontMetrics; ready: boolean }
 ): PosterOptions | null => {
@@ -917,7 +912,7 @@ const usePosterOptions = (
     legend,
     period,
   } = look;
-  const { kind, part, plain, rootId, cut } = shown;
+  const { kind, part, plain, rootId, cut, reach } = shown;
   return useMemo(
     () =>
       rootId && ready
@@ -932,6 +927,7 @@ const usePosterOptions = (
             legend,
             part,
             period,
+            reach,
             // Plain stems: no one's ancestors stand out.
             rootId: plain ? "" : rootId,
             words,
@@ -949,6 +945,7 @@ const usePosterOptions = (
       part,
       period,
       plain,
+      reach,
       ready,
       rootId,
       words,
@@ -982,6 +979,7 @@ export const PosterView = () => {
   const pickPopover = useMemo(() => createPopoverController<Pick>(), []);
   const { markId, marked, setMarkId } = useMarked(shownAs);
   const [cut, setCut] = useKeyed<readonly string[]>(shownAs, NO_CUT);
+  const [reach, setReach] = useKeyed<number | null>(shownAs, null);
   const svgRef = useRef<SVGSVGElement>(null);
   const sheetRef = useRef<SVGSVGElement>(null);
   const greeting = useGreeting(format, look.greeting);
@@ -994,7 +992,7 @@ export const PosterView = () => {
   const options = usePosterOptions(
     look,
     nameStyle,
-    { cut, kind, part, plain, rootId },
+    { cut, kind, part, plain, reach, rootId },
     measured
   );
   const { layout, progress } = usePosterLayout(options, metrics);
@@ -1071,7 +1069,7 @@ export const PosterView = () => {
   const stage = (
     <Stage
       card={card}
-      drawing={`${format}:${kind}:${part}:${rootId}:${generations}:${colouring}:${look.period}:${descent}:${font}:${look.legend}:${look.families}:${look.arrangement}:${look.shortNames}:${cut.join(",")}`}
+      drawing={`${format}:${kind}:${part}:${rootId}:${generations}:${colouring}:${look.period}:${descent}:${font}:${look.legend}:${look.families}:${look.arrangement}:${look.shortNames}:${cut.join(",")}:${reach}`}
       laid={ready}
       onPress={(target, at) => {
         openPick(target, pickPopover, at);
@@ -1126,6 +1124,15 @@ export const PosterView = () => {
       part={part}
       plain={plain}
       rootId={rootId}
+      scope={{
+        cut,
+        left: ready?.layout.left,
+        onReach: setReach,
+        onRestore: (personId) => {
+          setCut(cut.filter((id) => id !== personId));
+        },
+        reach,
+      }}
       title={style.title}
     />
   );

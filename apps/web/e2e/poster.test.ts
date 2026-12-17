@@ -303,21 +303,6 @@ e2e(
   }
 );
 
-e2e("a poster shows the circle of a person", async (app) => {
-  const name = "Johann Gottlieb Lindner";
-  const page = await openGestalten(
-    app,
-    `/poster/${app.demo.personId(name)}?kind=circle`
-  );
-  const title = t("poster:defaultTitle.circle", { name });
-  const poster = page.getByRole("img", {
-    name: t("poster:previewLabel", { title }),
-  });
-  await expect(
-    poster.getByText("Carl Friedrich Lindner", { exact: true }).first()
-  ).toBeVisible();
-});
-
 e2e("stems can show the ties between them", async (app) => {
   const name = "Johann Gottlieb Lindner";
   const page = await openGestalten(
@@ -346,6 +331,25 @@ e2e("a branch is cut off a tree and shown again", async (app) => {
   const notice = page.getByText(t("poster:cut.notice", { count: 1 }));
   await expect(notice).toBeVisible();
   await expect(poster.getByText(/\+\d+$/u).first()).toBeVisible();
-  await button(page, t("poster:cut.clear")).click();
+  // The panel lists the cut branch, each with its way back.
+  const chip = button(
+    page,
+    `August Wilhelm Lindner: ${t("poster:cut.restore")}`
+  );
+  await expect(chip).toBeVisible();
+  await chip.click();
   await expect(notice).toHaveCount(0);
+});
+
+e2e("a poster is held to near relatives", async (app) => {
+  const name = "Johann Gottlieb Lindner";
+  const page = await openGestalten(
+    app,
+    `/poster/${app.demo.personId(name)}?kind=fan&part=descendants`
+  );
+  const reach = combobox(page, t("poster:reach.label"));
+  await choose(reach, t("poster:reach.d1"));
+  await expect(reach).toHaveText(t("poster:reach.d1"));
+  // The hint gives way to how many relatives the reach leaves out.
+  await expect(page.getByText(t("poster:reach.hint"))).toHaveCount(0);
 });

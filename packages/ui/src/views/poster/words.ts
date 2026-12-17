@@ -41,8 +41,6 @@ export const wordsFromData = (data: PosterWordsData): PosterWords => ({
   century: (century) => fill(data.century, century),
   childOf: (name) => fill(data.childOf, name),
   childrenApart: (count) => data.childrenApart[count] ?? String(count),
-  // The circle is laid out on the page, never in the worker.
-  circleRole: () => "",
   name: (personId) => data.names.get(personId) ?? data.unnamed,
   nameStyle: data.nameStyle,
   side: (name) => fill(data.side, name),

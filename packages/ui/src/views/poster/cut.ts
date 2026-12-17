@@ -70,3 +70,87 @@ export const cutTree = (
     snapshot: { ...snapshot, childrenByFamily, familiesByChild },
   };
 };
+
+/**
+ * How closely each blood relative is related to `rootId`, counted as
+ * German law and most of Europe count it (§ 1589 BGB): one step for every
+ * birth between them, so a parent is 1, a sibling 2, a cousin 4.
+ */
+export const degreesFrom = (
+  snapshot: TreeSnapshot,
+  rootId: string
+): Map<string, number> => {
+  const degrees = new Map([[rootId, 0]]);
+  let ring = [rootId];
+  while (ring.length > 0) {
+    const next: string[] = [];
+    const reach = (id: string, degree: number) => {
+      if (!degrees.has(id)) {
+        degrees.set(id, degree);
+        next.push(id);
+      }
+    };
+    for (const id of ring) {
+      const degree = (degrees.get(id) ?? 0) + 1;
+      for (const link of snapshot.familiesByChild.get(id) ?? []) {
+        for (const parent of snapshot.partnersByFamily.get(link.familyId) ??
+          []) {
+          reach(parent.personId, degree);
+        }
+      }
+      for (const familyId of snapshot.familiesByPartner.get(id) ?? []) {
+        for (const child of snapshot.childrenByFamily.get(familyId) ?? []) {
+          reach(child.childId, degree);
+        }
+      }
+    }
+    ring = next;
+  }
+  return degrees;
+};
+
+export interface ReachedTree {
+  snapshot: TreeSnapshot;
+  /** Blood relatives the reach leaves out. */
+  left: number;
+}
+
+/**
+ * A tree held to relatives up to `reach` degrees from `rootId`: a child
+ * stays linked to its parents only where both ends are that close. Partners
+ * stay beside whom they married; only the lines of blood end.
+ */
+export const reachTree = (
+  snapshot: TreeSnapshot,
+  rootId: string,
+  reach: number | null
+): ReachedTree => {
+  if (reach === null || !snapshot.persons.has(rootId)) {
+    return { left: 0, snapshot };
+  }
+  const degrees = degreesFrom(snapshot, rootId);
+  const near = (id: string) => (degrees.get(id) ?? Infinity) <= reach;
+  const keeps = (link: FamilyChild) =>
+    near(link.childId) &&
+    (snapshot.partnersByFamily.get(link.familyId) ?? []).some((partner) =>
+      near(partner.personId)
+    );
+  const familiesByChild = new Map<string, readonly FamilyChild[]>();
+  for (const [id, links] of snapshot.familiesByChild) {
+    familiesByChild.set(id, links.filter(keeps));
+  }
+  const childrenByFamily = new Map<string, readonly FamilyChild[]>();
+  for (const [id, links] of snapshot.childrenByFamily) {
+    childrenByFamily.set(id, links.filter(keeps));
+  }
+  let left = 0;
+  for (const degree of degrees.values()) {
+    if (degree > reach) {
+      left += 1;
+    }
+  }
+  return {
+    left,
+    snapshot: { ...snapshot, childrenByFamily, familiesByChild },
+  };
+};

@@ -89,7 +89,6 @@ export default {
   previewHint: "Ziehen verschiebt das Poster, Mausrad oder zwei Finger zoomen.",
   kind: {
     label: "Darstellung",
-    circle: "Umfeld",
     tree: "Stammbaum",
     fan: "Fächer",
     stems: "Stämme",
@@ -103,8 +102,6 @@ export default {
     everyone: "Alle",
   },
   about: {
-    circle:
-      "Die Person in der Mitte, um sie herum ihre Familie und die Menschen aus ihren Einträgen: Paten, Trauzeugen, Nachbarn. Je näher ein Ring, desto enger die Verbindung.",
     tree: "Jede Person in einem Kästchen, Generation für Generation. Bei „Beides“ stehen die Vorfahren oben und die Nachkommen unten, verbunden über die Person in der Mitte.",
     fan: "Eine Person in der Mitte, ihre Vorfahren nach oben, ihre Nachkommen nach unten. Jeder Ring ist eine Generation.",
     stems:
@@ -158,7 +155,6 @@ export default {
   childrenApart_one: "{{count}} Kind in eigenem Baum",
   childrenApart_other: "{{count}} Kinder in eigenen Bäumen",
   defaultTitle: {
-    circle: "Rund um {{name}}",
     ancestors: "Die Vorfahren von {{name}}",
     descendants: "Die Nachkommen von {{name}}",
     both: "Die Familie von {{name}}",
@@ -344,12 +340,27 @@ export default {
     mother:
       "Eine feine Linie führt von einem Sohn zum Fächer seiner Frau, in dem seine Kinder stehen.",
   },
+  reach: {
+    label: "Umfang",
+    all: "Alle Verwandten",
+    d1: "1. Grad: Eltern und Kinder",
+    d2: "2. Grad: dazu Großeltern, Geschwister, Enkel",
+    d3: "3. Grad: dazu Onkel, Tanten, Nichten, Neffen",
+    d4: "4. Grad: dazu Cousins und Cousinen",
+    d5: "5. Grad: dazu deren Kinder",
+    d6: "6. Grad: dazu Cousins 2. Grades",
+    left_one: "{{count}} entfernterer Verwandter bleibt weg.",
+    left_other: "{{count}} entferntere Verwandte bleiben weg.",
+    hint: "Grade wie im Gesetz: ein Schritt für jede Geburt dazwischen.",
+  },
   cut: {
     branch: "Zweig hier kürzen",
     restore: "Zweig wieder zeigen",
     notice_one: "{{count}} Zweig gekürzt",
     notice_other: "{{count}} Zweige gekürzt",
     clear: "Alle Zweige zeigen",
+    title: "Gekürzte Zweige",
+    hint: "Tippe im Poster auf eine Person, um ihren Zweig zu kürzen.",
   },
   mark: {
     notice: "Nachkommen von {{name}} hervorgehoben",

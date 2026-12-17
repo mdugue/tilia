@@ -12,7 +12,6 @@ import {
   MailIcon,
   NetworkIcon,
   PaletteIcon,
-  OrbitIcon,
   RainbowIcon,
   SunIcon,
   TypeIcon,
@@ -34,6 +33,8 @@ import { FORMATS, GENERATIONS } from "./look";
 import type { Format, PosterLook } from "./look";
 import { POSTER_MARGIN, TITLE_BAND } from "./paper";
 import { centimetres } from "./print-step";
+import { ReachChoice } from "./reach-choice";
+import type { Scope } from "./reach-choice";
 import { DESCENTS } from "./rings";
 import { SectionTitle, SwitchRow } from "./section-title";
 
@@ -44,7 +45,6 @@ import { SectionTitle, SwitchRow } from "./section-title";
  */
 
 const KIND_ICONS: Record<PosterKind, LucideIcon> = {
-  circle: OrbitIcon,
   fan: RainbowIcon,
   stems: SunIcon,
   timeline: ChartGanttIcon,
@@ -536,6 +536,8 @@ interface DesignProps {
   }) => void;
   /** Stems: no one's ancestors stand out. */
   plain: boolean;
+  /** How far the poster reaches from the person. */
+  scope: Scope;
 }
 
 /**
@@ -555,6 +557,7 @@ export const DesignPanel = ({
   onLook,
   onShow,
   plain,
+  scope,
 }: DesignProps) => {
   const { t } = useTranslation("poster");
   const showsPerson = part !== "everyone" || kind === "stems";
@@ -604,6 +607,7 @@ export const DesignPanel = ({
           }}
           part={part}
         />
+        {showsPerson && !plain ? <ReachChoice scope={scope} /> : null}
       </section>
       <Tabs
         className="flex flex-col gap-3"

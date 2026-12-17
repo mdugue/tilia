@@ -161,23 +161,33 @@ export const fieldsBelow = (
     for (const partner of partners) {
       seen.add(partner);
     }
-    // Patchwork: the children of each partner stand together, the partner
-    // beside them; children with no partner drawn here come first.
+    // Patchwork: the children of each partner stand together, in the order
+    // of the partners after them; children with no partner drawn come first.
     const withPartner = new Set(partners);
-    const alone = kids.filter(
-      (kid) => !withPartner.has(otherParentOf(kid, id) ?? "")
-    );
-    for (const kid of alone) {
-      visit(kid, depth + 1, branch ?? kid);
-    }
-    const beside: Field[] = [];
-    for (const partner of partners) {
-      for (const kid of kids) {
-        if (!seen.has(kid) && otherParentOf(kid, id) === partner) {
-          visit(kid, depth + 1, branch ?? kid);
-        }
+    const ordered = [
+      ...kids.filter((kid) => !withPartner.has(otherParentOf(kid, id) ?? "")),
+      ...partners.flatMap((partner) =>
+        kids.filter((kid) => otherParentOf(kid, id) === partner)
+      ),
+    ];
+    for (const kid of ordered) {
+      if (!seen.has(kid)) {
+        visit(kid, depth + 1, branch ?? kid);
       }
-      beside.push({
+    }
+    if (slots === start) {
+      slots += 1;
+    }
+    fields.push({
+      branch,
+      depth,
+      from: start,
+      married: false,
+      personId: id,
+      to: slots,
+    });
+    for (const partner of partners) {
+      fields.push({
         branch,
         depth,
         from: slots,
@@ -187,20 +197,6 @@ export const fieldsBelow = (
       });
       slots += 1;
     }
-    if (slots === start) {
-      slots += 1;
-    }
-    fields.push(
-      {
-        branch,
-        depth,
-        from: start,
-        married: false,
-        personId: id,
-        to: slots,
-      },
-      ...beside
-    );
   };
   visit(rootId, 0, null);
   const total = Math.max(1, slots);

@@ -90,7 +90,6 @@ export default {
     "Drag to move the poster, use the mouse wheel or two fingers to zoom.",
   kind: {
     label: "Kind of poster",
-    circle: "Associates",
     tree: "Family tree",
     fan: "Fan",
     stems: "Stems",
@@ -104,8 +103,6 @@ export default {
     everyone: "Everyone",
   },
   about: {
-    circle:
-      "The person in the middle, around them their family and the people from their entries: godparents, witnesses, neighbours. The closer the ring, the closer the tie.",
     tree: "Every person in a box, generation by generation. With “Both”, the ancestors stand above and the descendants below, joined by the person in the middle.",
     fan: "One person in the middle, their ancestors above, their descendants below. Every ring is a generation.",
     stems:
@@ -159,7 +156,6 @@ export default {
   childrenApart_one: "{{count}} child in a tree of its own",
   childrenApart_other: "{{count}} children in trees of their own",
   defaultTitle: {
-    circle: "Around {{name}}",
     ancestors: "The ancestors of {{name}}",
     descendants: "The descendants of {{name}}",
     both: "The family of {{name}}",
@@ -347,12 +343,27 @@ export default {
     mother:
       "A fine line leads from a son to his wife's fan, where his children stand.",
   },
+  reach: {
+    label: "Reach",
+    all: "All relatives",
+    d1: "1st degree: parents and children",
+    d2: "2nd degree: plus grandparents, siblings, grandchildren",
+    d3: "3rd degree: plus uncles, aunts, nieces, nephews",
+    d4: "4th degree: plus first cousins",
+    d5: "5th degree: plus their children",
+    d6: "6th degree: plus second cousins",
+    left_one: "{{count}} more distant relative is left out.",
+    left_other: "{{count}} more distant relatives are left out.",
+    hint: "Degrees as the law counts them: one step for every birth in between.",
+  },
   cut: {
     branch: "Cut the branch here",
     restore: "Show the branch again",
     notice_one: "{{count}} branch cut",
     notice_other: "{{count}} branches cut",
     clear: "Show all branches",
+    title: "Cut branches",
+    hint: "Tap a person on the poster to cut their branch.",
   },
   mark: {
     notice: "Descendants of {{name}} highlighted",

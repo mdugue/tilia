@@ -432,20 +432,6 @@ const DrawingParts = ({
           timeline={layout.timeline}
         />
       ) : null}
-      {layout.orbits?.map(({ cx, cy, rx, ry }) => (
-        <ellipse
-          cx={cx}
-          cy={cy}
-          fill="none"
-          key={`${rx}-${ry}`}
-          rx={rx}
-          ry={ry}
-          stroke={colours.line}
-          strokeDasharray="0.6 1.6"
-          strokeLinecap="round"
-          strokeWidth={0.35}
-        />
-      ))}
       {layout.lines
         .map((points) => points.map((point) => point.join(",")).join(" "))
         .map((points) => (

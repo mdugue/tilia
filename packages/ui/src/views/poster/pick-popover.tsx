@@ -267,9 +267,9 @@ const PersonPick = ({
         </>
       ) : null}
       <div className="flex flex-col">
-        {(kind === "tree" || kind === "fan") && personId !== context.rootId ? (
+        {personId === context.rootId ? null : (
           <CutWay close={close} context={context} personId={personId} />
-        ) : null}
+        )}
         {kind === "stems" ? (
           <MarkWay
             close={close}
