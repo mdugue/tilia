@@ -39,6 +39,7 @@ const poster = (
   layoutPoster(snapshot, {
     arrangement: "fill",
     colouring: "origin",
+    cut: [],
     descent: "father",
     families: false,
     generations,
@@ -142,4 +143,34 @@ test("lives on a time axis share rows where they do not overlap", () => {
     }
   }
   expect(timeline?.eras.length).toBeGreaterThan(0);
+});
+
+test("a cut branch leaves the poster and names how many it hides", () => {
+  const full = poster("tree", "descendants", elder);
+  // The child of the elder on the way down to the home person.
+  let child = home;
+  for (let step = 0; step < 3; step += 1) {
+    child = parentsOf(snapshot, child)[0]?.parentId ?? child;
+  }
+  const cut = layoutPoster(snapshot, {
+    arrangement: "fill",
+    colouring: "origin",
+    cut: [child],
+    descent: "father",
+    families: false,
+    generations: 4,
+    kind: "tree",
+    legend: true,
+    part: "descendants",
+    period: "auto",
+    rootId: elder,
+    words: WORDS,
+  });
+  expect(cut.boxes.length).toBeLessThan(full.boxes.length);
+  expect(
+    cut.boxes.some((box) =>
+      parentsOf(snapshot, box.personId).some((link) => link.parentId === child)
+    )
+  ).toBe(false);
+  expect(cut.boxes.some((box) => box.personId === child)).toBe(true);
 });

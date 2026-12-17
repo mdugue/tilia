@@ -5,6 +5,7 @@ import { circleLayout } from "../circle/layout";
 import type { CircleMember } from "../circle/layout";
 import type { Arrangement } from "./arrange";
 import type { LegendEntry } from "./colours";
+import { cutTree } from "./cut";
 import { layoutFanPoster } from "./fan";
 import type { FanPoster, FanWords } from "./fan";
 import { GUESSED_LETTER, narrowestSplit } from "./metrics";
@@ -88,6 +89,8 @@ export interface PosterOptions {
   legend: boolean;
   /** A fan's children under both parents (`layoutFanPoster`). */
   families: boolean;
+  /** Tree and fan: persons past whom the drawing stops (`cutTree`). */
+  cut: readonly string[];
   words: PosterWords;
 }
 
@@ -135,6 +138,8 @@ export interface PosterBox {
   partners: readonly string[];
   /** A line at the foot of the box: where the rest of the family went. */
   note: string | null;
+  /** How many persons a cut branch leaves out past this one (`cutTree`). */
+  behind?: number;
   /**
    * Whose child the person is, as the number of the partner in the
    * parent's box (from 1), where the parent had children with several.
@@ -1054,13 +1059,40 @@ export const layoutPoster = (
   options: PosterOptions,
   onProgress?: Progress
 ): PosterLayout => {
-  const laid = BUILDERS[options.kind](snapshot, options, onProgress);
+  const cuts = options.kind === "tree" || options.kind === "fan";
+  const { snapshot: shown, hidden } = cuts
+    ? cutTree(snapshot, options.rootId, options.cut)
+    : { hidden: new Map<string, number>(), snapshot };
+  const years =
+    hidden.size === 0
+      ? options.words.years
+      : (personId: string) => {
+          const own = options.words.years(personId);
+          const behind = hidden.get(personId);
+          if (behind === undefined) {
+            return own;
+          }
+          return own ? `${own} · +${behind}` : `+${behind}`;
+        };
+  const laid = BUILDERS[options.kind](
+    shown,
+    { ...options, words: { ...options.words, years } },
+    onProgress
+  );
+  const boxes =
+    hidden.size === 0
+      ? laid.boxes
+      : laid.boxes.map((box) => {
+          const behind = hidden.get(box.personId);
+          return behind === undefined ? box : { ...box, behind };
+        });
   // A name too long for its box is set smaller: the paper advice counts it so.
   const built =
-    laid.boxes.length > 0
+    boxes.length > 0
       ? {
           ...laid,
-          nameSizes: laid.boxes
+          boxes,
+          nameSizes: boxes
             .map(
               (box) =>
                 boxName(options.words.name(box.personId), options.words.width)

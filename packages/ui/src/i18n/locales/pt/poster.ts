@@ -345,6 +345,13 @@ export default {
     mother:
       "Uma linha fina leva de um filho ao leque da esposa, onde estão os filhos dele.",
   },
+  cut: {
+    branch: "Cortar o ramo aqui",
+    restore: "Mostrar o ramo de novo",
+    notice_one: "{{count}} ramo cortado",
+    notice_other: "{{count}} ramos cortados",
+    clear: "Mostrar todos os ramos",
+  },
   mark: {
     notice: "Descendentes de {{name}} destacados",
     clear: "Tirar o destaque",

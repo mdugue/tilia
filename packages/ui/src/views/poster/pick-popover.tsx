@@ -10,6 +10,7 @@ import {
   FileTextIcon,
   FrameIcon,
   GitForkIcon,
+  ScissorsIcon,
   RainbowIcon,
   RotateCcwIcon,
   XIcon,
@@ -47,6 +48,9 @@ interface PickContext {
   /** Stems: whose descendants stand out, and how that changes. */
   markId: string | null;
   onMark: (personId: string | null) => void;
+  /** Tree and fan: persons past whom the drawing stops, and how that changes. */
+  cut: readonly string[];
+  onCut: (personId: string) => void;
   /** The address of the poster shown otherwise. */
   hrefOf: (next: {
     id?: string;
@@ -199,6 +203,33 @@ const MarkWay = ({
   );
 };
 
+/** Tree and fan: stops the drawing past a person, or lets it go on again. */
+const CutWay = ({
+  personId,
+  context,
+  close,
+}: {
+  personId: string;
+  context: PickContext;
+  close: () => void;
+}) => {
+  const { t } = useTranslation("poster");
+  const cut = context.cut.includes(personId);
+  return (
+    <Button
+      className="h-auto min-h-9 justify-start py-1.5 text-start whitespace-normal"
+      data-variant="ghost"
+      onClick={() => {
+        close();
+        context.onCut(personId);
+      }}
+    >
+      <ScissorsIcon aria-hidden="true" />
+      {cut ? t("cut.restore") : t("cut.branch")}
+    </Button>
+  );
+};
+
 const PersonPick = ({
   personId,
   group,
@@ -236,6 +267,9 @@ const PersonPick = ({
         </>
       ) : null}
       <div className="flex flex-col">
+        {(kind === "tree" || kind === "fan") && personId !== context.rootId ? (
+          <CutWay close={close} context={context} personId={personId} />
+        ) : null}
         {kind === "stems" ? (
           <MarkWay
             close={close}

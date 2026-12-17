@@ -346,6 +346,13 @@ export default {
     mother:
       "A fine line leads from a son to his wife's fan, where his children stand.",
   },
+  cut: {
+    branch: "Cut the branch here",
+    restore: "Show the branch again",
+    notice_one: "{{count}} branch cut",
+    notice_other: "{{count}} branches cut",
+    clear: "Show all branches",
+  },
   mark: {
     notice: "Descendants of {{name}} highlighted",
     clear: "Remove highlight",

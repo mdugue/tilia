@@ -346,6 +346,13 @@ export default {
     mother:
       "Una línea fina lleva de un hijo al abanico de su mujer, donde están sus hijos.",
   },
+  cut: {
+    branch: "Recortar la rama aquí",
+    restore: "Volver a mostrar la rama",
+    notice_one: "{{count}} rama recortada",
+    notice_other: "{{count}} ramas recortadas",
+    clear: "Mostrar todas las ramas",
+  },
   mark: {
     notice: "Descendientes de {{name}} resaltados",
     clear: "Quitar el resaltado",

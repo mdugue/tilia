@@ -328,3 +328,25 @@ e2e("stems can show the ties between them", async (app) => {
   await expect(ties).toBeChecked();
   await expect(page.getByText(t("poster:ties.hint"))).toBeVisible();
 });
+
+e2e("a branch is cut off a tree and shown again", async (app) => {
+  const name = "Johann Gottlieb Lindner";
+  const page = await openGestalten(
+    app,
+    `/poster/${app.demo.personId(name)}?kind=tree&part=descendants`
+  );
+  const title = t("poster:defaultTitle.descendants", { name });
+  const poster = page.getByRole("img", {
+    name: t("poster:previewLabel", { title }),
+  });
+  await poster.getByText("August Wilhelm Lindner", { exact: true }).click();
+  await button(page, t("poster:cut.branch")).click();
+  const notice = page.getByText(t("poster:cut.notice", { count: 1 }));
+  await expect(notice).toBeVisible();
+  await expect(poster.getByText(/\+\d+$/u).first()).toBeVisible();
+  await page.screenshot({
+    path: "/mnt/project-files/gestalten-drucken/zweig-gekuerzt.png",
+  });
+  await button(page, t("poster:cut.clear")).click();
+  await expect(notice).toHaveCount(0);
+});

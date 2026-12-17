@@ -826,6 +826,31 @@ const useMarked = (shownAs: string) => {
   return { markId: marked ? markId : null, marked, setMarkId };
 };
 
+const NO_CUT: readonly string[] = [];
+
+/** Said over the poster while branches are cut off it, with the way back. */
+const CutNotice = ({
+  cut,
+  onClear,
+}: {
+  cut: readonly string[];
+  onClear: () => void;
+}) => {
+  const { t } = useTranslation("poster");
+  if (cut.length === 0) {
+    return null;
+  }
+  return (
+    <output data-slot="poster-notice">
+      {t("cut.notice", { count: cut.length })}
+      <Button data-variant="ghost" onClick={onClear}>
+        <XIcon aria-hidden="true" />
+        {t("cut.clear")}
+      </Button>
+    </output>
+  );
+};
+
 /** Said over the poster while someone's descendants are marked. */
 const MarkNotice = ({
   markId,
@@ -869,7 +894,13 @@ const useSubtitle = (layout: PosterLayout | null): string => {
 const usePosterOptions = (
   look: PosterLook,
   nameStyle: NameStyle,
-  shown: { kind: PosterKind; part: PosterPart; plain: boolean; rootId: string },
+  shown: {
+    kind: PosterKind;
+    part: PosterPart;
+    plain: boolean;
+    rootId: string;
+    cut: readonly string[];
+  },
   { metrics, ready }: { metrics: FontMetrics; ready: boolean }
 ): PosterOptions | null => {
   const words = usePosterWords(metrics, nameStyle);
@@ -882,13 +913,14 @@ const usePosterOptions = (
     legend,
     period,
   } = look;
-  const { kind, part, plain, rootId } = shown;
+  const { kind, part, plain, rootId, cut } = shown;
   return useMemo(
     () =>
       rootId && ready
         ? {
             arrangement,
             colouring,
+            cut,
             descent,
             families,
             generations,
@@ -904,6 +936,7 @@ const usePosterOptions = (
     [
       arrangement,
       colouring,
+      cut,
       descent,
       families,
       generations,
@@ -944,6 +977,7 @@ export const PosterView = () => {
   const [output, setOutput] = useState<Output>("sheet");
   const pickPopover = useMemo(() => createPopoverController<Pick>(), []);
   const { markId, marked, setMarkId } = useMarked(shownAs);
+  const [cut, setCut] = useKeyed<readonly string[]>(shownAs, NO_CUT);
   const svgRef = useRef<SVGSVGElement>(null);
   const sheetRef = useRef<SVGSVGElement>(null);
   const greeting = useGreeting(format, look.greeting);
@@ -956,7 +990,7 @@ export const PosterView = () => {
   const options = usePosterOptions(
     look,
     nameStyle,
-    { kind, part, plain, rootId },
+    { cut, kind, part, plain, rootId },
     measured
   );
   const { layout, progress } = usePosterLayout(options, metrics);
@@ -1033,7 +1067,7 @@ export const PosterView = () => {
   const stage = (
     <Stage
       card={card}
-      drawing={`${format}:${kind}:${part}:${rootId}:${generations}:${colouring}:${look.period}:${descent}:${font}:${look.legend}:${look.families}:${look.arrangement}:${look.shortNames}`}
+      drawing={`${format}:${kind}:${part}:${rootId}:${generations}:${colouring}:${look.period}:${descent}:${font}:${look.legend}:${look.families}:${look.arrangement}:${look.shortNames}:${cut.join(",")}`}
       laid={ready}
       onPress={(target, at) => {
         openPick(target, pickPopover, at);
@@ -1114,6 +1148,12 @@ export const PosterView = () => {
         <>
           {stage}
           <AloneNotice part={part} shown={ready?.layout.shown} />
+          <CutNotice
+            cut={cut}
+            onClear={() => {
+              setCut(NO_CUT);
+            }}
+          />
           <MarkNotice
             markId={markId}
             onClear={() => {
@@ -1148,6 +1188,14 @@ export const PosterView = () => {
             legend: layout?.groups ?? [],
             hrefOf: (next) => formatRoute(routeOf(next)),
             markId,
+            cut,
+            onCut: (personId: string) => {
+              setCut(
+                cut.includes(personId)
+                  ? cut.filter((id) => id !== personId)
+                  : [...cut, personId]
+              );
+            },
             onMark: setMarkId,
             onTitle: setOwnTitle,
             ownTitle: ownTitle !== null,

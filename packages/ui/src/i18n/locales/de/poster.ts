@@ -343,6 +343,13 @@ export default {
     mother:
       "Eine feine Linie führt von einem Sohn zum Fächer seiner Frau, in dem seine Kinder stehen.",
   },
+  cut: {
+    branch: "Zweig hier kürzen",
+    restore: "Zweig wieder zeigen",
+    notice_one: "{{count}} Zweig gekürzt",
+    notice_other: "{{count}} Zweige gekürzt",
+    clear: "Alle Zweige zeigen",
+  },
   mark: {
     notice: "Nachkommen von {{name}} hervorgehoben",
     clear: "Hervorhebung aufheben",

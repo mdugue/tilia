@@ -345,6 +345,13 @@ export default {
     mother:
       "Un trait fin mène d’un fils à l’éventail de sa femme, où se trouvent ses enfants.",
   },
+  cut: {
+    branch: "Couper la branche ici",
+    restore: "Réafficher la branche",
+    notice_one: "{{count}} branche coupée",
+    notice_other: "{{count}} branches coupées",
+    clear: "Afficher toutes les branches",
+  },
   mark: {
     notice: "Descendants de {{name}} mis en valeur",
     clear: "Retirer la mise en valeur",
