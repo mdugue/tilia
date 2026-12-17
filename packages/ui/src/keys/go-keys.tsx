@@ -2,6 +2,7 @@ import { useShortcut } from "@ui-sdk/react/shortcuts";
 
 import { useTranslation } from "../i18n";
 import type { NavView } from "../shell/nav";
+import { isDrafting } from "../state/app";
 import { navigate } from "../state/router";
 import type { CommandId } from "./catalog";
 import {
@@ -83,8 +84,11 @@ const GoBar = () => {
 export const GoKeys = () => {
   const characterKeys = useCharacterKeys();
   const pending = useGoPending((state) => state.pending);
+  // While a page is edited, G rests: a letter typed while the focus is on
+  // a button instead of a field must not lead away from unsaved work. The
+  // page is left with Save, Cancel or Escape.
   useShortcut(characterKeys ? "g" : null, startGo, {
-    when: () => !useGoPending.getState().pending,
+    when: () => !(useGoPending.getState().pending || isDrafting()),
   });
   useShortcut(pending ? "escape" : null, endGo, {
     allowInInput: true,

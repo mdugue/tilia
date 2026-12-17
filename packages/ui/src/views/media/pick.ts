@@ -6,6 +6,8 @@ import {
 import type { ArchiveAdapter, PickedFile } from "@urahn/core";
 
 import { i18n } from "../../i18n";
+import { readDroppedFiles } from "./import";
+import type { DroppedFiles } from "./import";
 import { describeUnsupported } from "./logic";
 
 /**
@@ -31,6 +33,15 @@ export const notifyUnsupported = (
         : description,
     }
   );
+};
+
+/** Reads files dropped or pasted, and says which ones were left out. */
+export const readDroppedMedia = async (
+  files: readonly File[]
+): Promise<DroppedFiles> => {
+  const dropped = await readDroppedFiles(files);
+  notifyUnsupported(dropped.unsupported);
+  return dropped;
 };
 
 /**

@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 
+import { FileDrop } from "../../components/file-drop";
 import { MorphLink } from "../../components/morph";
 import { unlinkMedia, useLinkMedia } from "../../components/panels/link-media";
 import { GoneRow, useGone } from "../../components/record-field";
@@ -98,6 +99,8 @@ const SourceCard = ({ source }: { source: Source }) => {
   );
 };
 
+const PANE = "relative min-h-0 flex-1";
+
 /**
  * What a source is known by: its scans, large and one at a time, beside
  * the text. While editing they stay where they are, as the original to
@@ -108,7 +111,7 @@ export const SourceScan = ({ source }: { source: Source }) => {
   const editing = useEditing();
   const snapshot = useSnapshot();
   const target = { id: source.id, kind: "source" } as const;
-  const { add, busy } = useLinkMedia(target);
+  const { add, busy, drop } = useLinkMedia(target);
   const [chosen, setChosen] = useState<string | null>(null);
   const scans: Scan[] = (
     snapshot.mediaLinksByTarget.get(targetKey("source", source.id)) ?? []
@@ -125,8 +128,9 @@ export const SourceScan = ({ source }: { source: Source }) => {
   const go = (step: number) => {
     setChosen(scans[index + step]?.item.id ?? null);
   };
-  const addScans = async () => {
-    const [first] = await add();
+  // The first new scan is shown, picked or dropped.
+  const showFirst = async (adding: Promise<string[]>) => {
+    const [first] = await adding;
     if (first) {
       setChosen(first);
     }
@@ -152,7 +156,24 @@ export const SourceScan = ({ source }: { source: Source }) => {
       aria-label={t("scan.label")}
       className="border-border absolute inset-0 flex flex-col xl:border-e"
     >
-      <div className="relative min-h-0 flex-1">{pane}</div>
+      {editing ? (
+        // While editing, the pane itself takes scans dropped or pasted on it.
+        <FileDrop
+          className={`data-dragging:bg-accent-soft ${PANE}`}
+          multiple
+          onFiles={(files) => {
+            // One import at a time, as with the button: a second one would
+            // not see the links the first is still making.
+            if (!busy) {
+              void showFirst(drop(files));
+            }
+          }}
+        >
+          {pane}
+        </FileDrop>
+      ) : (
+        <div className={PANE}>{pane}</div>
+      )}
       {scans.length > 0 || editing ? (
         <div className="flex min-h-11 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1.5">
           {scans.length > 1 ? (
@@ -212,7 +233,7 @@ export const SourceScan = ({ source }: { source: Source }) => {
               data-variant="ghost"
               disabled={busy}
               onClick={() => {
-                void addScans();
+                void showFirst(add());
               }}
             >
               <ImagePlusIcon aria-hidden="true" />

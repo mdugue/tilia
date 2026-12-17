@@ -970,7 +970,13 @@ export interface ClaimEvidence {
  */
 export const useClaimEvidence = (
   target: Target | null,
-  claim: string
+  claim: string,
+  /**
+   * Makes the statement a record of the draft when it is only typed so
+   * far (a new birth): the mark then shows while editing, and a press
+   * makes the record and opens the search to cite it.
+   */
+  makeReal?: () => Promise<void>
 ): ClaimEvidence => {
   const editing = useEditing();
   const snapshot = useSnapshot();
@@ -980,28 +986,38 @@ export const useClaimEvidence = (
   if (!editing && adding) {
     setAdding(false);
   }
-  if (target === null) {
+  // Only typed so far: nothing to cite until it can be made a record.
+  if (target === null && !(editing && makeReal)) {
     return { mark: null, panel: null };
   }
-  const count = citationCountOf(snapshot, target);
+  const count = target ? citationCountOf(snapshot, target) : 0;
   const shown = editing || count > 0;
+  const toggle = async () => {
+    if (target === null) {
+      await makeReal?.();
+    }
+    if (!open && editing && count === 0) {
+      setAdding(true);
+    }
+    if (open) {
+      setAdding(false);
+    }
+    setOpen(!open);
+  };
   const mark = shown ? (
     <EvidenceMark
       claim={claim}
       controls={id}
       count={count}
       onToggle={() => {
-        if (!open && editing && count === 0) {
-          setAdding(true);
-        }
-        if (open) {
-          setAdding(false);
-        }
-        setOpen(!open);
+        void toggle();
       }}
       open={open}
     />
   ) : null;
+  if (target === null) {
+    return { mark, panel: null };
+  }
   const rows = (
     <div className="flex min-w-0 flex-col gap-1 pt-1 pb-2">
       <ClaimEvidencePanel

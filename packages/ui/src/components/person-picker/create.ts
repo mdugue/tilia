@@ -17,3 +17,33 @@ export const nameFromText = (text: string): NameInput => {
   const surname = words.length > 1 ? words.pop() : undefined;
   return { given: words.join(" ") || null, surname: surname ?? null };
 };
+
+/** "geb.", "geborene", "née", "nascida": the birth name follows. */
+const BORN = /\s+(?:geb\.?|geborene|gebor\.|n[ée]e|nascida)\s+/iu;
+
+/** The text with its "geb." taken out, so the names on both sides are read. */
+export const withoutBornMarker = (text: string): string =>
+  text.replace(BORN, " ");
+
+/**
+ * The names of a person as sources write them: "Maria Schröder geb.
+ * Müller" is born Maria Müller, the birth name first, and Maria Schröder
+ * by marriage. Without such a word it is the one name of `nameFromText`.
+ */
+export const namesFromText = (text: string): NameInput[] => {
+  const [used = "", born, ...rest] = text.split(BORN);
+  const birthSurname = born?.trim();
+  if (!birthSurname || rest.length > 0) {
+    return [nameFromText(text)];
+  }
+  const married = nameFromText(used);
+  // "Anna geb. Lang", as church books write it: one word before the
+  // marker is her given name, and the only surname known is her birth one.
+  if (married.surname === null) {
+    return [{ given: married.given, surname: birthSurname, type: "birth" }];
+  }
+  return [
+    { given: married.given, surname: birthSurname, type: "birth" },
+    { given: married.given, surname: married.surname, type: "married" },
+  ];
+};

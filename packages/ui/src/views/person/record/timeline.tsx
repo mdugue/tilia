@@ -28,6 +28,7 @@ import { change } from "../../../lib/run";
 import { useSnapshot, useStoredSnapshot } from "../../../state/app";
 import { DerivedRowView, EventRowView } from "../detail/timeline-row";
 import {
+  addVitalEvent,
   diesBeforeBirth,
   eventFieldsOf,
   isVitalEmpty,
@@ -97,6 +98,7 @@ interface EditListProps extends DraftProps {
   onToggle: (eventId: string) => void;
   /** Takes an empty birth or death row off the page again. */
   onDismiss: (type: VitalType) => void;
+  personId: string;
   undated?: { mark: string; hint: string };
 }
 
@@ -111,6 +113,7 @@ const EditList = ({
   openId,
   onToggle,
   onDismiss,
+  personId,
   undated,
 }: EditListProps) => {
   const { t } = useTranslation("persons");
@@ -158,12 +161,23 @@ const EditList = ({
     if (!sameFields(vital, before)) {
       state = before.eventId ? "changed" : "new";
     }
+    // Typed only so far: to be cited or take people before Save, the row
+    // becomes a real event of the draft, holding what was typed.
+    const makeReal =
+      vital.eventId || isVitalEmpty(vital)
+        ? undefined
+        : async () => {
+            await change((tx) => {
+              addVitalEvent(tx, personId, entry.type, vital);
+            });
+          };
     return (
       <EventEditRow
         eventId={vital.eventId}
         fields={vitalFields(entry.type, vital)}
         fixedType
         key={entry.key}
+        onMakeReal={makeReal}
         onChange={(fields) => {
           setVital({
             ...vital,
@@ -428,7 +442,9 @@ export const PersonTimeline = ({
   const entryOf = (row: TimelineRow): Entry => {
     const type = row.kind === "event" ? vitalOf.get(row.event.id) : undefined;
     if (type) {
-      return { key: row.key, kind: "vital", type };
+      // The same key as the row before its event existed: citing a new
+      // birth makes its event, and the row must stay open meanwhile.
+      return { key: `vital:${type}`, kind: "vital", type };
     }
     if (row.kind === "event" && own.has(row.event.id)) {
       return { event: row.event, key: row.key, kind: "own" };
@@ -458,12 +474,19 @@ export const PersonTimeline = ({
     pending(type) === "row"
       ? [{ key: `vital:${type}`, kind: "vital", type }]
       : [];
+  // A birth or death stays first or last while editing, dated or not: a
+  // row typed in keeps its place once it becomes an event of the draft.
+  const undatedAll = timeline.undated.map(entryOf);
+  const undatedVital = (type: VitalType): Entry[] =>
+    undatedAll.filter((entry) => entry.kind === "vital" && entry.type === type);
   const dated = [
     ...missing("birth"),
+    ...undatedVital("birth"),
     ...timeline.dated.map(entryOf),
     ...missing("death"),
+    ...undatedVital("death"),
   ];
-  const undated = timeline.undated.map(entryOf);
+  const undated = undatedAll.filter((entry) => entry.kind !== "vital");
   const foreign = [...dated, ...undated].some((entry) => entry.kind === "read");
   const lists = {
     draft,
@@ -471,6 +494,7 @@ export const PersonTimeline = ({
       setAsked((current) => current.filter((entry) => entry !== type));
     },
     patch,
+    personId,
     stored,
     unions,
   };

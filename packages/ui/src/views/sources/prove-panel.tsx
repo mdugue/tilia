@@ -1,11 +1,16 @@
 import { Button } from "@ui-sdk/react/button";
 import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox";
-import { Collapsible, CollapsiblePanel } from "@ui-sdk/react/collapsible";
+import {
+  Collapsible,
+  CollapsiblePanel,
+  CollapsibleTrigger,
+} from "@ui-sdk/react/collapsible";
 import { linkCitation } from "@urahn/core";
 import type { Citation } from "@urahn/core";
-import { ListChecksIcon } from "lucide-react";
-import { useId, useMemo, useState } from "react";
+import { ChevronRightIcon, ListChecksIcon } from "lucide-react";
+import { memo, useCallback, useId, useMemo, useState } from "react";
 
+import { useFamilyLabel } from "../../components/editors/family-label";
 import { PersonAvatar } from "../../components/person-avatar";
 import { PersonPickerDialog } from "../../components/person-picker/dialog";
 import { PersonText } from "../../components/person-text";
@@ -19,13 +24,134 @@ import { useLabels } from "../../lib/labels";
 import { change } from "../../lib/run";
 import { useSnapshot } from "../../state/app";
 import { PROVE_SCOPES, proveCandidates } from "./prove";
-import type { ClaimGroup, ProveScope } from "./prove";
+import type { ClaimGroup, ProveItem, ProveScope } from "./prove";
 
 interface PanelProps {
   citation: Citation;
   personId: string;
   onDone: () => void;
 }
+
+/** Whose statement an item is, in the words of a row under its kind. */
+const ItemLabel = ({ item }: { item: ProveItem }) => {
+  const labels = useLabels();
+  const familyLabel = useFamilyLabel();
+  const who =
+    item.target.kind === "family"
+      ? familyLabel(item.target.id)
+      : labels.person(item.personId);
+  const when = item.event ? labels.date(item.event.dateValue) : "";
+  return (
+    <>
+      <span className="min-w-0 flex-1 truncate">{who}</span>
+      {when ? (
+        <span className="text-muted-foreground shrink-0 tabular-nums">
+          {when}
+        </span>
+      ) : null}
+    </>
+  );
+};
+
+interface ItemProps {
+  item: ProveItem;
+  checked: boolean;
+  onTick: (items: readonly ProveItem[], on: boolean) => void;
+}
+
+/** One statement, ticked alone; redrawn only when its own tick changes. */
+const ProveItemRowView = ({ item, checked, onTick }: ItemProps) => (
+  <li>
+    <label className="flex items-center gap-2 text-sm">
+      <Checkbox
+        checked={checked}
+        onCheckedChange={(next: boolean | "indeterminate") => {
+          onTick([item], next === true);
+        }}
+      >
+        <CheckboxIndicator />
+      </Checkbox>
+      <ItemLabel item={item} />
+    </label>
+  </li>
+);
+const ProveItemRow = memo(ProveItemRowView);
+
+interface GroupProps {
+  group: ClaimGroup;
+  label: string;
+  left: ReadonlySet<string>;
+  number: Intl.NumberFormat;
+  onTick: (items: readonly ProveItem[], on: boolean) => void;
+}
+
+/**
+ * One kind of statement with its number: ticked as a whole, and unfolded
+ * by its number into the statements one by one, so one that the source
+ * does not say (a birthplace it contradicts) can be left out alone.
+ */
+const ProveGroup = ({ group, label, left, number, onTick }: GroupProps) => {
+  const { t } = useTranslation("sources");
+  const [open, setOpen] = useState(false);
+  const total = group.items.length;
+  const taken = group.items.filter((item) => !left.has(item.key)).length;
+  const partly = taken > 0 && taken < total;
+  const checked = partly ? "indeterminate" : taken === total;
+  const shownCount =
+    taken === total
+      ? number.format(total)
+      : t("prove.someOf", {
+          taken: number.format(taken),
+          total: number.format(total),
+        });
+  return (
+    <Collapsible
+      className={open ? "col-span-full" : undefined}
+      onOpenChange={setOpen}
+      open={open}
+      render={<li />}
+    >
+      <div className="flex items-center gap-2 text-sm">
+        <label className="flex min-w-0 flex-1 items-center gap-2">
+          <Checkbox
+            aria-label={`${label} (${shownCount})`}
+            checked={checked}
+            onCheckedChange={(next: boolean | "indeterminate") => {
+              onTick(group.items, next === true);
+            }}
+          >
+            <CheckboxIndicator />
+          </Checkbox>
+          <span aria-hidden="true" className="min-w-0 flex-1 truncate">
+            {label}
+          </span>
+        </label>
+        <CollapsibleTrigger
+          aria-label={t("prove.each", { kind: label, count: total })}
+          className="text-muted-foreground hover:text-foreground -me-1 inline-flex items-center gap-0.5 rounded-sm px-1 tabular-nums"
+        >
+          {shownCount}
+          <ChevronRightIcon
+            aria-hidden="true"
+            className="urahn-disclosure size-3.5"
+          />
+        </CollapsibleTrigger>
+      </div>
+      <CollapsiblePanel>
+        <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-x-4 gap-y-0.5 py-1 ps-6">
+          {group.items.map((item) => (
+            <ProveItemRow
+              checked={!left.has(item.key)}
+              item={item}
+              key={item.key}
+              onTick={onTick}
+            />
+          ))}
+        </ul>
+      </CollapsiblePanel>
+    </Collapsible>
+  );
+};
 
 /**
  * The statements of one person, or of their line, that one citation is
@@ -38,34 +164,38 @@ const ProvePanel = ({ citation, personId, onDone }: PanelProps) => {
   const labels = useLabels();
   const locale = useLocale();
   const [scope, setScope] = useState<ProveScope>("person");
-  // What is left out, so that a kind the scope brings in starts ticked.
+  // What is left out, statement by statement, so that what the scope
+  // brings in starts ticked.
   const [left, setLeft] = useState<ReadonlySet<string>>(new Set());
   const candidates = useMemo(
     () => proveCandidates(snapshot, citation.id, personId, scope),
     [snapshot, citation.id, personId, scope]
   );
   const number = new Intl.NumberFormat(locale);
-  const chosen = candidates.groups.filter((group) => !left.has(group.key));
-  const count = chosen.reduce((sum, group) => sum + group.targets.length, 0);
+  const chosen = candidates.groups.flatMap((group) =>
+    group.items.filter((item) => !left.has(item.key))
+  );
+  const count = chosen.length;
   const name = labels.person(personId);
   const labelOf = (group: ClaimGroup): string =>
     group.event ? labels.event(group.event) : t(`prove.kind.${group.kind}`);
-  const tick = (key: string, on: boolean) => {
+  const tick = useCallback((items: readonly ProveItem[], on: boolean) => {
     setLeft((now) => {
       const next = new Set(now);
-      if (on) {
-        next.delete(key);
-      } else {
-        next.add(key);
+      for (const item of items) {
+        if (on) {
+          next.delete(item.key);
+        } else {
+          next.add(item.key);
+        }
       }
       return next;
     });
-  };
+  }, []);
   const prove = async () => {
-    const targets = chosen.flatMap((group) => group.targets);
     await change((tx) => {
-      for (const target of targets) {
-        linkCitation(tx, citation.id, target);
+      for (const item of chosen) {
+        linkCitation(tx, citation.id, item.target);
       }
     });
     onDone();
@@ -113,28 +243,14 @@ const ProvePanel = ({ citation, personId, onDone }: PanelProps) => {
         <>
           <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-x-4 gap-y-1 p-0">
             {candidates.groups.map((group) => (
-              <li key={group.key}>
-                <label className="flex items-center gap-2 text-sm">
-                  <Checkbox
-                    aria-label={`${labelOf(group)} (${number.format(group.targets.length)})`}
-                    checked={!left.has(group.key)}
-                    onCheckedChange={(next: boolean | "indeterminate") => {
-                      tick(group.key, next === true);
-                    }}
-                  >
-                    <CheckboxIndicator />
-                  </Checkbox>
-                  <span aria-hidden="true" className="min-w-0 flex-1 truncate">
-                    {labelOf(group)}
-                  </span>
-                  <span
-                    aria-hidden="true"
-                    className="text-muted-foreground tabular-nums"
-                  >
-                    {number.format(group.targets.length)}
-                  </span>
-                </label>
-              </li>
+              <ProveGroup
+                group={group}
+                key={group.key}
+                label={labelOf(group)}
+                left={left}
+                number={number}
+                onTick={tick}
+              />
             ))}
           </ul>
           <div>

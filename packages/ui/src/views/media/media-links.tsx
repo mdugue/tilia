@@ -6,7 +6,7 @@ import type { CropRect, MediaLink, Tx } from "@urahn/core";
 import { PlusIcon, ScanIcon, XIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { nameFromText } from "../../components/person-picker/create";
+import { namesFromText } from "../../components/person-picker/create";
 import { PersonPickerDialog } from "../../components/person-picker/dialog";
 import { GoneRow, useGone, useRowState } from "../../components/record-field";
 import { RecordSection, useEditing } from "../../components/record-page";
@@ -272,7 +272,7 @@ const LinkPerson = ({
       <PersonPickerDialog
         exclude={linked}
         onCreate={(name) => {
-          link((tx) => addPerson(tx, { name: nameFromText(name) }));
+          link((tx) => addPerson(tx, { names: namesFromText(name) }));
         }}
         onOpenChange={setOpen}
         onPick={(personId) => {

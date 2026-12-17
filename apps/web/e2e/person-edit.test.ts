@@ -901,6 +901,34 @@ e2e(
   }
 );
 
+e2e("a new death is cited before the page is saved", async (app) => {
+  const page = await openEdit(app);
+  await removeEvent(page, DEATH);
+  await saveRecord(page, WALTER);
+
+  await openEdit(app);
+  await button(life(page), DEATH).click();
+  const death = eventRow(page, DEATH);
+  await textbox(death, t("domain:date.label")).fill("1917");
+  // Like every other new event, it can be cited at once (ADR 014).
+  await button(death, t("persons:evidence.addFor", { claim: DEATH })).click();
+  await combobox(page, t("persons:evidence.searchFor", { claim: DEATH })).fill(
+    "Sterbebuch Testdorf"
+  );
+  await byRole(
+    page,
+    "option",
+    t("persons:evidence.create", { title: "Sterbebuch Testdorf" })
+  ).click();
+  await saveRecord(page, WALTER);
+
+  await app.reopen();
+  await expect(told(page, DEATH)).toContainText("1917");
+  await expect(told(page, DEATH)).toContainText(
+    t("persons:timeline.sourceCount", { count: 1 })
+  );
+});
+
 e2e("the citation used last is offered on the next person", async (app) => {
   const page = await openEdit(app);
   const parents = t("persons:evidence.claim.parents");

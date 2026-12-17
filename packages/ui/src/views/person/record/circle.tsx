@@ -4,7 +4,7 @@ import { UserPlusIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { NameMark } from "../../../components/person-avatar";
-import { nameFromText } from "../../../components/person-picker/create";
+import { namesFromText } from "../../../components/person-picker/create";
 import { useEditing } from "../../../components/record-page";
 import { useTranslation } from "../../../i18n";
 import { yearOfEvent } from "../../../lib/event-year";
@@ -147,7 +147,7 @@ export const CirclePersonRow = ({
 /** Gives a name from the entries a person of its own, everywhere it stands. */
 const createFromName = async (name: CircleName) => {
   await change((tx) => {
-    const id = addPerson(tx, { name: nameFromText(name.phrase) });
+    const id = addPerson(tx, { names: namesFromText(name.phrase) });
     for (const occasion of name.occasions) {
       tx.update(eventParticipants, occasion.participantId, {
         personId: id,
