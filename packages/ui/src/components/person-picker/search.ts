@@ -106,6 +106,21 @@ const nameScore = (
   return score;
 };
 
+/** The best rank any of the word lists reaches, `null` if none matches. */
+const bestScore = (
+  entry: PickerEntry,
+  lists: readonly (readonly string[])[]
+): number | null => {
+  let best: number | null = null;
+  for (const words of lists) {
+    const score = nameScore(entry, words);
+    if (score !== null && (best === null || score < best)) {
+      best = score;
+    }
+  }
+  return best;
+};
+
 const soundsLike = (
   entry: PickerEntry,
   queryKeys: readonly string[]
@@ -122,9 +137,14 @@ export const searchPersons = (
   query: string,
   { exclude, limit }: PickerOptions
 ): PickerResult => {
-  // "Maria Schröder geb. Müller" looks for Maria with both surnames, and
-  // names her exactly when either name is hers as a whole.
+  // "Maria Schröder geb. Müller" looks for Maria by either name or both,
+  // and names her exactly when either name is hers as a whole.
   const queryWords = searchWords(withoutBornMarker(query));
+  const names = namesFromText(query);
+  const nameWords =
+    names.length > 1
+      ? names.map((name) => searchWords(`${name.given ?? ""} ${name.surname}`))
+      : [];
   if (queryWords.length === 0) {
     return { hits: [], total: 0 };
   }
@@ -133,15 +153,13 @@ export const searchPersons = (
     .map((word) => colognePhonetic(word))
     .filter(Boolean);
   const phoneticAllowed = queryKeys.length === queryWords.length;
-  const typedNames = namesFromText(query).map((name) =>
-    wholeName([name.given, name.surname])
-  );
+  const typedNames = names.map((name) => wholeName([name.given, name.surname]));
   const buckets: PickerHit[][] = [[], [], []];
   for (const entry of index) {
     if (exclude?.has(entry.id)) {
       continue;
     }
-    const score = nameScore(entry, queryWords);
+    const score = bestScore(entry, [queryWords, ...nameWords]);
     if (score !== null) {
       buckets[score]?.push({
         exact: typedNames.some((name) => entry.wholeNames.includes(name)),
@@ -156,7 +174,12 @@ export const searchPersons = (
       });
     }
   }
-  const all = buckets.flat();
+  // A person whose whole name was typed leads their rank, so the list,
+  // however long, shows the one Enter takes.
+  const all = buckets.flatMap((bucket) => [
+    ...bucket.filter((hit) => hit.exact),
+    ...bucket.filter((hit) => !hit.exact),
+  ]);
   return { hits: all.slice(0, limit), total: all.length };
 };
 

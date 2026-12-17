@@ -37,14 +37,13 @@ export const namesFromText = (text: string): NameInput[] => {
     return [nameFromText(text)];
   }
   const married = nameFromText(used);
-  // "Schröder, Maria geb. Müller" and "Maria Schröder geb. Müller" alike;
-  // a married name without given names ("Schröder geb. Müller") is one word.
-  const given = married.surname === null ? null : married.given;
-  const marriedSurname = married.surname ?? married.given;
+  // "Anna geb. Lang", as church books write it: one word before the
+  // marker is her given name, and the only surname known is her birth one.
+  if (married.surname === null) {
+    return [{ given: married.given, surname: birthSurname, type: "birth" }];
+  }
   return [
-    { given, surname: birthSurname, type: "birth" },
-    ...(marriedSurname
-      ? [{ given, surname: marriedSurname, type: "married" as const }]
-      : []),
+    { given: married.given, surname: birthSurname, type: "birth" },
+    { given: married.given, surname: married.surname, type: "married" },
   ];
 };

@@ -117,4 +117,38 @@ describe("preferredEntry", () => {
     expect(hits).toEqual([{ exact: true, id: "anna", match: "name" }]);
     expect(preferredEntry(hits, "+")).toBe("anna");
   });
+
+  test("one of the two names is enough to find her", () => {
+    const index = [
+      {
+        id: "anna",
+        phoneticKeys: [],
+        wholeNames: ["anna wolf"],
+        words: ["anna", "wolf"],
+      },
+    ];
+    const { hits } = searchPersons(index, "Anna Wolf geb. Lang", {
+      limit: 10,
+    });
+    expect(preferredEntry(hits, "+")).toBe("anna");
+  });
+
+  test("the person of the whole name leads even a long list", () => {
+    const others = Array.from({ length: 5 }, (_, at) => ({
+      id: `other${at}`,
+      phoneticKeys: [],
+      wholeNames: ["anna maria wolf"],
+      words: ["anna", "maria", "wolf"],
+    }));
+    const anna = {
+      id: "anna",
+      phoneticKeys: [],
+      wholeNames: ["anna wolf"],
+      words: ["anna", "wolf"],
+    };
+    const { hits } = searchPersons([...others, anna], "Anna Wolf", {
+      limit: 2,
+    });
+    expect(preferredEntry(hits, "+")).toBe("anna");
+  });
 });

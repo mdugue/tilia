@@ -162,7 +162,11 @@ export const SourceScan = ({ source }: { source: Source }) => {
           className={`data-dragging:bg-accent-soft ${PANE}`}
           multiple
           onFiles={(files) => {
-            void showFirst(drop(files));
+            // One import at a time, as with the button: a second one would
+            // not see the links the first is still making.
+            if (!busy) {
+              void showFirst(drop(files));
+            }
           }}
         >
           {pane}

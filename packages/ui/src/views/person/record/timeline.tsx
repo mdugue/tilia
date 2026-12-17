@@ -163,13 +163,14 @@ const EditList = ({
     }
     // Typed only so far: to be cited or take people before Save, the row
     // becomes a real event of the draft, holding what was typed.
-    const makeReal = vital.eventId
-      ? undefined
-      : async () => {
-          await change((tx) => {
-            addVitalEvent(tx, personId, entry.type, vital);
-          });
-        };
+    const makeReal =
+      vital.eventId || isVitalEmpty(vital)
+        ? undefined
+        : async () => {
+            await change((tx) => {
+              addVitalEvent(tx, personId, entry.type, vital);
+            });
+          };
     return (
       <EventEditRow
         eventId={vital.eventId}
@@ -473,12 +474,19 @@ export const PersonTimeline = ({
     pending(type) === "row"
       ? [{ key: `vital:${type}`, kind: "vital", type }]
       : [];
+  // A birth or death stays first or last while editing, dated or not: a
+  // row typed in keeps its place once it becomes an event of the draft.
+  const undatedAll = timeline.undated.map(entryOf);
+  const undatedVital = (type: VitalType): Entry[] =>
+    undatedAll.filter((entry) => entry.kind === "vital" && entry.type === type);
   const dated = [
     ...missing("birth"),
+    ...undatedVital("birth"),
     ...timeline.dated.map(entryOf),
     ...missing("death"),
+    ...undatedVital("death"),
   ];
-  const undated = timeline.undated.map(entryOf);
+  const undated = undatedAll.filter((entry) => entry.kind !== "vital");
   const foreign = [...dated, ...undated].some((entry) => entry.kind === "read");
   const lists = {
     draft,

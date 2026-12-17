@@ -34,6 +34,10 @@ test("a name with geb. gives the birth name first and the married name", () => {
   expect(namesFromText("Anna Wolf")).toEqual([
     { given: "Anna", surname: "Wolf" },
   ]);
+  // One word before the marker is her given name, as church books write.
+  expect(namesFromText("Anna geb. Lang")).toEqual([
+    { given: "Anna", surname: "Lang", type: "birth" },
+  ]);
   // "Gebhard" is a name, not the word.
   expect(namesFromText("Gebhard Wolf")).toEqual([
     { given: "Gebhard", surname: "Wolf" },
