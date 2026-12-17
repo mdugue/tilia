@@ -5,6 +5,9 @@ export default {
     "Once there are people in the tree, you can design posters and cards here.",
   print: "Print",
   savePdf: "Save as PDF",
+  smallest: "Smallest text: {{points}} pt",
+  smallestSmall: "Smallest text: {{points}} pt, hard to read below 6 pt",
+  sheetSize: "{{width}} × {{height}} cm",
   shortNames: {
     label: "Only call name and surname",
     hint: "“Gottlieb Lindner” instead of “Johann Gottlieb Lindner”, so the names get larger. Without a call name, the first given name counts.",
@@ -12,9 +15,11 @@ export default {
   aroundWhom: "Around",
   previewLabel: "Preview of the poster “{{title}}”",
   sections: {
+    build: "Layout",
+    who: "Who is on it",
     about: "Guide",
     colours: "Colours",
-    look: "Design",
+    look: "Text",
     paper: "Paper size",
     print: "Printing",
   },
@@ -252,7 +257,7 @@ export default {
   step: {
     label: "Step",
     design: "Design",
-    print: "Print",
+    print: "Export",
   },
   format: {
     label: "What to make",

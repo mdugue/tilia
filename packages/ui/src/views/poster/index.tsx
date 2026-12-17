@@ -17,6 +17,7 @@ import {
   FrameIcon,
   LoaderCircleIcon,
   PaletteIcon,
+  FileDownIcon,
   PrinterIcon,
   XIcon,
 } from "lucide-react";
@@ -90,7 +91,7 @@ import type { PaperFit, TilePlan } from "./paper";
 import { pickAt } from "./pick";
 import type { Pick } from "./pick";
 import { PickPopover } from "./pick-popover";
-import { CardPrintPanel, PrintFoot, PrintPanel } from "./print-step";
+import { CardPrintPanel, ExportHead, PrintPanel } from "./print-step";
 import type { Output } from "./print-step";
 import { useRegister, RegisterDocument } from "./register-page";
 import { PosterTiles, TileGrid } from "./tiles";
@@ -631,7 +632,7 @@ const StepSwitch = ({
         <span className="max-sm:sr-only">{t("step.design")}</span>
       </SegmentedControlItem>
       <SegmentedControlItem value="print">
-        <PrinterIcon aria-hidden="true" />
+        <FileDownIcon aria-hidden="true" />
         <span className="max-sm:sr-only">{t("step.print")}</span>
       </SegmentedControlItem>
     </SegmentedControl>
@@ -747,28 +748,24 @@ const Stage = ({
 
 /**
  * The poster beside its panel (below it on a phone): the panel scrolls,
- * and what it ends in (printing) stays in reach at its foot.
+ * and what it ends in (the PDF) stays in reach at its head.
  */
 const Workspace = ({
   stage,
   panel,
-  foot,
+  head,
 }: {
   stage: ReactNode;
   panel: ReactNode;
-  foot?: ReactNode;
+  head?: ReactNode;
 }) => (
   <div className="grid h-full min-h-0 grid-rows-[minmax(0,1fr)_minmax(0,1.2fr)] md:grid-cols-[minmax(0,1fr)_22rem] md:grid-rows-1">
     <div className="bg-muted relative overflow-hidden">{stage}</div>
     <aside className="border-border flex min-h-0 flex-col border-t md:border-s md:border-t-0">
+      {head ? <div className="border-border border-b p-4">{head}</div> : null}
       <div className="urahn-scroll flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
         {panel}
       </div>
-      {foot ? (
-        <div className="border-border border-t p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
-          {foot}
-        </div>
-      ) : null}
     </aside>
   </div>
 );
@@ -1099,9 +1096,9 @@ export const PosterView = () => {
   );
   const body = (
     <Workspace
-      foot={
+      head={
         printing ? (
-          <PrintFoot
+          <ExportHead
             background={POSTER_THEMES[theme].background}
             card={card}
             fit={ready?.fit}

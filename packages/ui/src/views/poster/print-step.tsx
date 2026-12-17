@@ -22,7 +22,7 @@ import { cardSheet, SheetSketch } from "./card";
 import type { CardSetup } from "./card";
 import { dpiFor, EXPORT_FORMATS, exportPoster } from "./export";
 import type { ExportFormat } from "./export";
-import { READABLE } from "./paper";
+import { READABLE, READABLE_POINTS } from "./paper";
 import type { PaperFit, TilePlan } from "./paper";
 import { SectionTitle, SwitchRow } from "./section-title";
 
@@ -338,6 +338,7 @@ export const PrintPanel = ({
           onChoose={onChoosePaper}
           recommended={recommended}
         />
+        <SmallestNote fit={fit} />
         <p className="text-muted-foreground m-0 text-xs">{t("paperHint")}</p>
       </section>
       <OutputSection
@@ -357,12 +358,33 @@ export const PrintPanel = ({
   );
 };
 
+/** The smallest name on the chosen paper, and whether it is still easy to read. */
+const useSmallestLine = (fit: PaperFit | undefined): string | null => {
+  const { t } = useTranslation("poster");
+  const locale = useLocale();
+  if (!fit || fit.smallest === null) {
+    return null;
+  }
+  const points = fit.smallest.toLocaleString(locale, {
+    maximumFractionDigits: 1,
+  });
+  return t(fit.smallest < READABLE_POINTS ? "smallestSmall" : "smallest", {
+    points,
+  });
+};
+
+/** Under the papers: how small the smallest name comes out on the chosen one. */
+const SmallestNote = ({ fit }: { fit: PaperFit }) => {
+  const line = useSmallestLine(fit);
+  return line ? <p className="m-0 text-sm font-medium">{line}</p> : null;
+};
+
 /**
- * The way out at the foot of the panel, always in reach: the PDF made
- * here, and the printer. The PDF is the poster as previewed, a folded
+ * The way out, at the head of the panel where it is seen first: the PDF
+ * made here, and the printer. The PDF is the poster as previewed, a folded
  * card's whole sheet (drawn out of sight) or a card's front alone.
  */
-export const PrintFoot = ({
+export const ExportHead = ({
   background,
   card,
   fit,
@@ -382,40 +404,53 @@ export const PrintFoot = ({
   title: string;
 }) => {
   const { t } = useTranslation("poster");
+  const locale = useLocale();
   const saveFile = useSaveFile();
+  const sheet = fit && (card ? cardSheet(fit, card.folded) : fit);
+  const smallest = useSmallestLine(fit);
   const savePdf = async () => {
-    if (!fit) {
+    if (!sheet) {
       return;
     }
-    const { width, height } = card ? cardSheet(fit, card.folded) : fit;
     await saveFile({
       background,
       format: "pdf",
-      height,
+      height: sheet.height,
       svg: (card?.folded ? sheetRef : svgRef).current,
       title: card ? card.greeting : title,
-      width,
+      width: sheet.width,
     });
   };
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap gap-2">
-        <Button
-          className="flex-1"
-          data-variant="solid"
-          disabled={!fit}
-          onClick={() => {
-            void savePdf();
-          }}
-        >
-          <FileDownIcon aria-hidden="true" />
-          {t("savePdf")}
-        </Button>
-        <Button onClick={printNow}>
-          <PrinterIcon aria-hidden="true" />
-          {t("print")}
-        </Button>
-      </div>
+      <Button
+        className="h-12 w-full text-base"
+        data-variant="solid"
+        disabled={!sheet}
+        onClick={() => {
+          void savePdf();
+        }}
+      >
+        <FileDownIcon aria-hidden="true" />
+        {t("savePdf")}
+      </Button>
+      {sheet ? (
+        <p className="text-muted-foreground m-0 text-center text-xs tabular-nums">
+          {[
+            t("sheetSize", {
+              height: centimetres(sheet.height, locale),
+              width: centimetres(sheet.width, locale),
+            }),
+            smallest,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+      ) : null}
+      <Button className="w-full" data-variant="ghost" onClick={printNow}>
+        <PrinterIcon aria-hidden="true" />
+        {t("print")}
+      </Button>
       <p className="text-muted-foreground m-0 text-xs">
         {t(tiled ? "printHintTiles" : "printHint")}
       </p>

@@ -5,6 +5,9 @@ export default {
     "Dès que l’arbre contient des personnes, vous pouvez concevoir ici des affiches et des cartes.",
   print: "Imprimer",
   savePdf: "Enregistrer en PDF",
+  smallest: "Plus petit texte : {{points}} pt",
+  smallestSmall: "Plus petit texte : {{points}} pt, difficile à lire sous 6 pt",
+  sheetSize: "{{width}} × {{height}} cm",
   shortNames: {
     label: "Seulement le prénom usuel et le nom",
     hint: "« Gottlieb Lindner » au lieu de « Johann Gottlieb Lindner », ainsi les noms sont plus grands. Sans prénom usuel, le premier prénom compte.",
@@ -12,9 +15,11 @@ export default {
   aroundWhom: "Autour de",
   previewLabel: "Aperçu de l'affiche « {{title}} »",
   sections: {
+    build: "Structure",
+    who: "Qui y figure",
     about: "Guide",
     colours: "Couleurs",
-    look: "Présentation",
+    look: "Texte",
     paper: "Format du papier",
     print: "Impression",
   },
@@ -251,7 +256,7 @@ export default {
   step: {
     label: "Étape",
     design: "Concevoir",
-    print: "Imprimer",
+    print: "Exporter",
   },
   format: {
     label: "Que créer",

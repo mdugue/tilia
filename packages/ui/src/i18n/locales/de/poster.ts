@@ -5,6 +5,9 @@ export default {
     "Sobald Personen im Stammbaum stehen, lassen sich hier Poster und Karten gestalten.",
   print: "Drucken",
   savePdf: "Als PDF sichern",
+  smallest: "Kleinste Schrift: {{points}} pt",
+  smallestSmall: "Kleinste Schrift: {{points}} pt, unter 6 pt schwer lesbar",
+  sheetSize: "{{width}} × {{height}} cm",
   shortNames: {
     label: "Nur Rufname und Nachname",
     hint: "„Gottlieb Lindner“ statt „Johann Gottlieb Lindner“, so werden die Namen größer. Ohne Rufname zählt der erste Vorname.",
@@ -12,9 +15,11 @@ export default {
   aroundWhom: "Rund um",
   previewLabel: "Vorschau des Posters „{{title}}“",
   sections: {
+    build: "Aufbau",
+    who: "Wer draufkommt",
     about: "Erklärung",
     colours: "Farben",
-    look: "Gestaltung",
+    look: "Text",
     paper: "Papierformat",
     print: "Druck",
   },
@@ -249,7 +254,7 @@ export default {
   step: {
     label: "Schritt",
     design: "Entwerfen",
-    print: "Drucken",
+    print: "Exportieren",
   },
   format: {
     label: "Was entsteht",

@@ -5,6 +5,10 @@ export default {
     "En cuanto haya personas en el árbol, podrás diseñar aquí pósteres y tarjetas.",
   print: "Imprimir",
   savePdf: "Guardar como PDF",
+  smallest: "Letra más pequeña: {{points}} pt",
+  smallestSmall:
+    "Letra más pequeña: {{points}} pt, por debajo de 6 pt cuesta leer",
+  sheetSize: "{{width}} × {{height}} cm",
   shortNames: {
     label: "Solo nombre habitual y apellido",
     hint: "«Gottlieb Lindner» en lugar de «Johann Gottlieb Lindner», así los nombres se ven más grandes. Sin nombre habitual cuenta el primer nombre.",
@@ -12,9 +16,11 @@ export default {
   aroundWhom: "En torno a",
   previewLabel: "Vista previa del póster «{{title}}»",
   sections: {
+    build: "Estructura",
+    who: "Quién aparece",
     about: "Guía",
     colours: "Colores",
-    look: "Diseño",
+    look: "Texto",
     paper: "Tamaño de papel",
     print: "Impresión",
   },
@@ -251,7 +257,7 @@ export default {
   step: {
     label: "Paso",
     design: "Diseñar",
-    print: "Imprimir",
+    print: "Exportar",
   },
   format: {
     label: "Qué crear",
