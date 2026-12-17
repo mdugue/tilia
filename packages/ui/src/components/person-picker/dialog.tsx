@@ -160,8 +160,7 @@ const PickerBody = ({
     : null;
   useLayoutEffect(() => {
     controller.setValue(preferred);
-    // Again for every query: an entry chosen by arrow key may have gone.
-  }, [controller, preferred, query]);
+  }, [controller, preferred]);
   const isEmpty = searching
     ? result.hits.length === 0 && !canCreate && !canName
     : startGroups.length === 0;

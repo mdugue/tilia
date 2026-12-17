@@ -43,8 +43,8 @@ export default {
     persons_other: "{{formatted}} personnes",
     partners: "conjoints compris, sans leurs parents",
     someOf: "{{taken}} sur {{total}}",
-    each_one: "{{kind}} : choisir un par un ({{count}} donnée)",
-    each_other: "{{kind}} : choisir un par un ({{count}} données)",
+    each_one: "{{kind}} : choisir un par un ({{count}} donnée)",
+    each_other: "{{kind}} : choisir un par un ({{count}} données)",
     cited_one: "{{formatted}} donnée déjà sourcée",
     cited_other: "{{formatted}} données déjà sourcées",
     kind: {

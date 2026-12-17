@@ -571,7 +571,10 @@ e2e("a scan dropped on the source while editing is added", async (app) => {
   const transfer = await page.evaluateHandle(
     ({ bytes, name }) => {
       const files = new DataTransfer();
-      const data = Uint8Array.from(atob(bytes), (char) => char.charCodeAt(0));
+      const data = Uint8Array.from(
+        atob(bytes),
+        (char) => char.codePointAt(0) ?? 0
+      );
       files.items.add(new File([data], name, { type: "image/png" }));
       return files;
     },
