@@ -13,7 +13,7 @@ import type { CSSProperties } from "react";
 import { create } from "zustand";
 
 import { CanvasItem } from "../../components/canvas/canvas-parts";
-import { nameFromText } from "../../components/person-picker/create";
+import { namesFromText } from "../../components/person-picker/create";
 import { PersonPickerDialog } from "../../components/person-picker/dialog";
 import { useTranslation } from "../../i18n";
 import { yearOfEvent } from "../../lib/event-year";
@@ -110,7 +110,7 @@ const fill = (
     const chosen: Who =
       "create" in who
         ? {
-            personId: addPerson(tx, { name: nameFromText(who.create) }),
+            personId: addPerson(tx, { names: namesFromText(who.create) }),
             personPhrase: null,
           }
         : who;

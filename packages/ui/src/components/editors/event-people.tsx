@@ -13,7 +13,7 @@ import { useSnapshot } from "../../state/app";
 import { useSteppedChange } from "../../state/draft-steps";
 import { principalsOf } from "../../views/person/circle";
 import { PersonChip } from "../person-chip";
-import { nameFromText } from "../person-picker/create";
+import { namesFromText } from "../person-picker/create";
 import { PersonPickerDialog } from "../person-picker/dialog";
 import {
   EDIT_END,
@@ -325,7 +325,7 @@ export const EventPeopleEdit = ({
         ]}
         onCreate={(text) => {
           void change((tx) => {
-            const personId = addPerson(tx, { name: nameFromText(text) });
+            const personId = addPerson(tx, { names: namesFromText(text) });
             addParticipant(tx, eventId, { personId, role }, next);
           });
         }}

@@ -147,6 +147,26 @@ e2e("a new partner is added to a person", async (app) => {
   await expect(linkStarting(page, "Tom Hartwig")).toBeVisible();
 });
 
+e2e("a new partner typed with geb. gets the birth name first", async (app) => {
+  const page = await openEdit(app, SABINE);
+  await button(page, t("persons:family.addPartner")).click();
+  await createPerson(
+    page,
+    t("families:link.title.partner"),
+    "Maria Schröder geb. Müller"
+  );
+  await expect(linkStarting(page, "Maria Müller")).toBeVisible();
+  await saveRecord(page, SABINE);
+
+  await linkStarting(page, "Maria Müller").click();
+  await expect(pageTitle(page, "Maria Müller")).toBeVisible();
+  await expect(
+    page.getByText(`${t("domain:nameType.married")} Maria Schröder`, {
+      exact: true,
+    })
+  ).toBeVisible();
+});
+
 e2e(
   "Enter in the person search links nobody before a name is typed",
   async (app) => {
