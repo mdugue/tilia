@@ -107,6 +107,12 @@ interface EventEditRowProps {
   year?: number | null;
   state: RowState;
   onRemove: () => void;
+  /**
+   * Makes the event of a row that only exists as typed fields (a new birth
+   * or death) a real one of the draft, so it can be cited and take people
+   * before Save, as every other new event can.
+   */
+  onMakeReal?: () => Promise<void>;
 }
 
 interface RowMenuProps {
@@ -385,6 +391,7 @@ export const EventEditRow = ({
   eventId,
   onChange,
   onRemove,
+  onMakeReal,
 }: EventEditRowProps) => {
   const { t } = useTranslation("persons");
   const labels = useLabels();
@@ -394,7 +401,8 @@ export const EventEditRow = ({
   const [picking, setPicking] = useState(false);
   const evidence = useClaimEvidence(
     eventId === null ? null : { id: eventId, kind: "event" },
-    name
+    name,
+    onMakeReal
   );
   const patch = (changes: Partial<EventFields>) => {
     onChange({ ...fields, ...changes });
@@ -405,12 +413,19 @@ export const EventEditRow = ({
     hasCauseField({ cause: "", type: fields.type }) && !shows("cause");
   const add = (what: Extra | "people") => {
     if (what === "people") {
-      setPicking(true);
+      void (async () => {
+        if (eventId === null) {
+          await onMakeReal?.();
+        }
+        setPicking(true);
+      })();
     } else {
       setAsked((current) => [...current, what]);
     }
   };
-  const stored = eventId !== null;
+  // An event that can be made real when needed takes people and sources
+  // like a stored one.
+  const stored = eventId !== null || onMakeReal !== undefined;
   return (
     <li
       aria-label={name}

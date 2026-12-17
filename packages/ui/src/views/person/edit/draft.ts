@@ -518,7 +518,7 @@ const vitalPatch = (event: LifeEvent, vital: VitalDraft): EventPatch => {
   return patch;
 };
 
-const newVitalEvent = (
+export const newVitalEvent = (
   type: VitalType,
   vital: VitalDraft
 ): Omit<EventInput, "principalId"> => ({

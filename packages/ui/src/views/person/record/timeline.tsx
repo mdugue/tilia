@@ -31,6 +31,7 @@ import {
   diesBeforeBirth,
   eventFieldsOf,
   isVitalEmpty,
+  newVitalEvent,
   otherEventsOf,
   suggestedEventTypes,
   VITAL_TYPES,
@@ -97,6 +98,7 @@ interface EditListProps extends DraftProps {
   onToggle: (eventId: string) => void;
   /** Takes an empty birth or death row off the page again. */
   onDismiss: (type: VitalType) => void;
+  personId: string;
   undated?: { mark: string; hint: string };
 }
 
@@ -111,6 +113,7 @@ const EditList = ({
   openId,
   onToggle,
   onDismiss,
+  personId,
   undated,
 }: EditListProps) => {
   const { t } = useTranslation("persons");
@@ -158,12 +161,25 @@ const EditList = ({
     if (!sameFields(vital, before)) {
       state = before.eventId ? "changed" : "new";
     }
+    // Typed only so far: to be cited or take people before Save, the row
+    // becomes a real event of the draft, holding what was typed.
+    const makeReal = vital.eventId
+      ? undefined
+      : async () => {
+          await change((tx) => {
+            addEvent(tx, {
+              ...newVitalEvent(entry.type, vital),
+              principalId: personId,
+            });
+          });
+        };
     return (
       <EventEditRow
         eventId={vital.eventId}
         fields={vitalFields(entry.type, vital)}
         fixedType
         key={entry.key}
+        onMakeReal={makeReal}
         onChange={(fields) => {
           setVital({
             ...vital,
@@ -428,7 +444,9 @@ export const PersonTimeline = ({
   const entryOf = (row: TimelineRow): Entry => {
     const type = row.kind === "event" ? vitalOf.get(row.event.id) : undefined;
     if (type) {
-      return { key: row.key, kind: "vital", type };
+      // The same key as the row before its event existed: citing a new
+      // birth makes its event, and the row must stay open meanwhile.
+      return { key: `vital:${type}`, kind: "vital", type };
     }
     if (row.kind === "event" && own.has(row.event.id)) {
       return { event: row.event, key: row.key, kind: "own" };
@@ -471,6 +489,7 @@ export const PersonTimeline = ({
       setAsked((current) => current.filter((entry) => entry !== type));
     },
     patch,
+    personId,
     stored,
     unions,
   };
