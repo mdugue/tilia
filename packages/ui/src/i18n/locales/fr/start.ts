@@ -4,18 +4,14 @@ export default {
   },
   create: {
     action: "Nouveau projet",
-    browserOnly: "Créer uniquement dans le navigateur",
-    chooseFile: "Choisir l’emplacement…",
     defaultName: "Ma famille",
     description: {
-      browser: "Un projet vide, enregistré dans ce navigateur.",
+      browser:
+        "Un projet vide dans ce navigateur. Vous pouvez l’enregistrer comme fichier sur votre ordinateur quand vous le souhaitez.",
       desktop: "Un projet vide, sous forme de dossier dans Documents › Urahn.",
-      file: "Un projet vide, sous forme de fichier sur votre ordinateur.",
       memory:
         "Un projet vide. Il ne subsiste que jusqu’à la fermeture ou au rechargement de l’onglet.",
     },
-    fileHint:
-      "Vous choisissez son emplacement à l’étape suivante, puis Urahn tient le fichier à jour.",
     nameLabel: "Nom du projet",
     title: "Nouveau projet",
   },
@@ -54,11 +50,11 @@ export default {
   },
   storage: {
     browser:
-      "Vos projets se trouvent uniquement dans ce navigateur. Sauvegardez-les régulièrement dans un fichier de projet.",
+      "Vos projets se trouvent dans ce navigateur. Enregistrez-les comme fichiers pour qu’ils soient aussi en sécurité sur votre ordinateur.",
     desktop:
       "Vos projets sont des dossiers de cet ordinateur. Les nouveaux sont créés dans Documents › Urahn.",
     memory:
-      "Ce navigateur ne conserve rien durablement pour l’instant. Sauvegardez votre projet dans un fichier de projet avant de fermer l’onglet.",
+      "Ce navigateur ne conserve rien durablement pour l’instant. Enregistrez votre projet comme fichier avant de fermer l’onglet.",
     more: "En savoir plus",
   },
   native: {

@@ -1,3 +1,4 @@
+import { toast } from "@ui-sdk/react/toast";
 import {
   compareWithArchive,
   KnownProblemError,
@@ -6,6 +7,8 @@ import {
 } from "@urahn/core";
 import type { LinkedFileChoice, PickedFile, ProjectRef } from "@urahn/core";
 
+import { i18n } from "../i18n";
+import { run } from "../lib/run";
 import { openFileChoice } from "../shell/file-choice-dialog";
 import { askFileState } from "../shell/file-state-dialog";
 import {
@@ -33,6 +36,9 @@ import { projectOfTree } from "./trees";
  * the file's place, a project made from or opened with a project file is
  * kept in step with it from then on (D-62).
  */
+
+/** How long the offer to open an older file's state stays. */
+const OFFER_MS = 12_000;
 
 /** A file of another kind, in the words the app has for it. */
 const asFamilyFileProblem = (error: unknown): unknown => {
@@ -158,18 +164,51 @@ const openKnown = async (
     await tieIfFree(at, { behind: false });
     return true;
   }
+  // A file ahead of the project holds its whole state and more: opening
+  // it means its state, as with any document (D-127).
+  if (relation === "newer") {
+    const taken = await takeFileState(ref, file, at);
+    if (taken) {
+      toast.success(i18n.t("transfer:fileState.took", { name: file.name }));
+    }
+    return taken;
+  }
+  // The project went on from the file: it stays, and the file's state is
+  // one click away: merged in, which brings back what was deleted here
+  // since, where merging is offered, else as a project of its own. Only the
+  // project's own file catches up with it; any other older file, such as a
+  // copy kept on purpose, stays as it is.
+  if (relation === "older") {
+    if (at?.own) {
+      await tieIfFree(at, { behind: true });
+    }
+    const merge = mergeOffered();
+    toast(i18n.t("transfer:fileState.older", { name: file.name }), {
+      duration: OFFER_MS,
+      action: {
+        label: i18n.t(
+          merge ? "transfer:fileState.merge" : "transfer:fileState.openOld"
+        ),
+        onAction: async () => {
+          await run(async () => {
+            if (!merge) {
+              await importFile(file);
+            } else if (await mayLeaveProject()) {
+              await beginMerge(file);
+            }
+          });
+        },
+      },
+    });
+    return true;
+  }
+  // Both went on apart: only here is there something to decide.
   const answer = await askFileState({
-    // A file the project is ahead of is merged to bring back what was
-    // deleted here since; one ahead of the project is simply taken.
-    canMerge: relation !== "newer" && mergeOffered(),
+    canMerge: mergeOffered(),
     file: file.name,
     project: projectName(useApp.getState()),
-    relation,
     writtenAt: writtenAt(file),
   });
-  if (answer === "take") {
-    return await takeFileState(ref, file, at);
-  }
   if (answer === "copy") {
     return await importFile(file);
   }
@@ -179,11 +218,6 @@ const openKnown = async (
       return false;
     }
     await beginMerge(file);
-    return true;
-  }
-  // The project stays as it is. A file it went on from catches up with it.
-  if (relation === "older") {
-    await tieIfFree(at, { behind: true });
   }
   return true;
 };

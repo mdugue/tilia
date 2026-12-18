@@ -4,18 +4,14 @@ export default {
   },
   create: {
     action: "Nuevo proyecto",
-    browserOnly: "Crear solo en el navegador",
-    chooseFile: "Elegir ubicación…",
     defaultName: "Mi familia",
     description: {
-      browser: "Un proyecto vacío, guardado en este navegador.",
+      browser:
+        "Un proyecto vacío en este navegador. Puedes guardarlo como archivo en tu equipo cuando quieras.",
       desktop: "Un proyecto vacío en una carpeta dentro de Documentos › Urahn.",
-      file: "Un proyecto vacío en un archivo de tu equipo.",
       memory:
         "Un proyecto vacío. Solo se conserva hasta que cierres o recargues la pestaña.",
     },
-    fileHint:
-      "Ahora eliges dónde guardarlo y Urahn mantiene el archivo al día desde entonces.",
     nameLabel: "Nombre del proyecto",
     title: "Nuevo proyecto",
   },
@@ -54,11 +50,11 @@ export default {
   },
   storage: {
     browser:
-      "Tus proyectos solo están en este navegador. Guarda con regularidad una copia en un archivo de proyecto.",
+      "Tus proyectos están en este navegador. Guárdalos como archivo para tenerlos seguros también en tu equipo.",
     desktop:
       "Tus proyectos son carpetas de este equipo. Los nuevos se crean en Documentos › Urahn.",
     memory:
-      "Ahora mismo este navegador no guarda nada de forma permanente. Guarda tu proyecto en un archivo de proyecto antes de cerrar la pestaña.",
+      "Ahora mismo este navegador no guarda nada de forma permanente. Guarda tu proyecto como archivo antes de cerrar la pestaña.",
     more: "Más información",
   },
   native: {

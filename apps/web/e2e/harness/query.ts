@@ -48,6 +48,13 @@ export const status = (root: Root, text: string): Locator =>
     .getByRole("status")
     .filter({ hasText: new RegExp(`^${escapeRegExp(text)}$`, "u") });
 
+/**
+ * A toast with this text. ui-sdk also reads it out through a hidden live
+ * line for a moment; that copy lies outside every region.
+ */
+export const toast = (root: Root, text: string): Locator =>
+  root.getByRole("region").getByText(text, { exact: true });
+
 /** A question the app asks before it deletes or discards something. */
 export const question = (root: Root, title: string): Locator =>
   byRole(root, "alertdialog", title);

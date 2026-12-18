@@ -25,7 +25,7 @@ export default {
     projects: "Alle Projekte …",
     closeWindow: "Fenster schließen",
     createFolder: "Neuer Projektordner …",
-    backup: "Sicherungskopie speichern …",
+    backup: "Als Datei speichern …",
     export: "Exportieren …",
     import: "Datei öffnen …",
     loadDemo: "Beispielfamilie laden",

@@ -272,39 +272,42 @@ export const ProjectsDialog = () => {
     <>
       <Dialog controller={projectsDialog}>
         <DialogBackdrop />
-        <FileDrop
+        <DialogContent
+          aria-busy={opening}
           className="group"
-          onFiles={importFirst}
-          render={<DialogContent aria-busy={opening} data-size="projects" />}
+          data-size="projects"
         >
-          <div className="flex items-start justify-between gap-3">
-            <DialogTitle>{t("projects.title")}</DialogTitle>
-            <DialogClose
-              aria-label={t("common:actions.close")}
-              className="-me-2 -mt-1"
-              data-variant="ghost"
+          {/* A zone of its own: the dialog's content keeps its own slot. */}
+          <FileDrop className="contents" onFiles={importFirst}>
+            <div className="flex items-start justify-between gap-3">
+              <DialogTitle>{t("projects.title")}</DialogTitle>
+              <DialogClose
+                aria-label={t("common:actions.close")}
+                className="-me-2 -mt-1"
+                data-variant="ghost"
+              >
+                <XIcon aria-hidden="true" />
+              </DialogClose>
+            </div>
+            <StorageNote />
+            <p className="border-accent text-accent hidden rounded-2xl border-2 border-dashed px-4 py-8 text-center text-sm font-medium group-has-[[data-dragging]]:block">
+              {t("import.drop")}
+            </p>
+            <ul
+              className="urahn-scroll -mx-2 flex max-h-[50svh] flex-col gap-0.5 group-has-[[data-dragging]]:hidden"
+              data-ring="inset"
             >
-              <XIcon aria-hidden="true" />
-            </DialogClose>
-          </div>
-          <StorageNote />
-          <p className="border-accent text-accent hidden rounded-2xl border-2 border-dashed px-4 py-8 text-center text-sm font-medium group-data-[dragging]:block">
-            {t("import.drop")}
-          </p>
-          <ul
-            className="urahn-scroll -mx-2 flex max-h-[50svh] flex-col gap-0.5 group-data-[dragging]:hidden"
-            data-ring="inset"
-          >
-            {projects.map((project) => (
-              <ProjectRow key={project.id} project={project} />
-            ))}
-          </ul>
-          <ProjectActions
-            onCreate={() => {
-              setCreating(true);
-            }}
-          />
-        </FileDrop>
+              {projects.map((project) => (
+                <ProjectRow key={project.id} project={project} />
+              ))}
+            </ul>
+            <ProjectActions
+              onCreate={() => {
+                setCreating(true);
+              }}
+            />
+          </FileDrop>
+        </DialogContent>
       </Dialog>
       <CreateProjectDialog
         onCreated={closeProjects}
