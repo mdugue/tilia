@@ -10,7 +10,7 @@ import { PersonText } from "../components/person-text";
 import { TutorialLink } from "../components/tutorials/tutorial-video";
 import type { TutorialId } from "../components/tutorials/tutorials";
 import { useTranslation } from "../i18n";
-import { runBackup } from "../lib/backup-action";
+import { runSave } from "../lib/backup-action";
 import { run } from "../lib/run";
 import { useApp, useSnapshot } from "../state/app";
 import { useLastBackup } from "../state/backup";
@@ -142,7 +142,7 @@ export const useFirstSteps = (): FirstStepsModel | null => {
       },
       {
         act: () => {
-          void runBackup();
+          void runSave();
         },
         done: lastBackup !== null || onFile,
         id: "backup",

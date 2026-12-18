@@ -1,14 +1,18 @@
 export default {
   backup: {
-    action: "Enregistrer une sauvegarde",
+    action: "Enregistrer comme fichier…",
     description:
-      "Un fichier avec toutes les données, les médias et l’historique des modifications. Il vous permet de restaurer le projet à tout moment, y compris sur un autre appareil.",
-    done: "Sauvegarde enregistrée",
-    last: "Dernière sauvegarde",
-    never: "Aucune pour l’instant",
-    remindAction: "Sauvegarder",
-    remind_one: "{{count}} modification n’est pas encore sauvegardée.",
-    remind_other: "{{count}} modifications ne sont pas encore sauvegardées.",
+      "Un fichier avec toutes les données, les médias et l’historique des modifications. Il vous permet de rouvrir le projet à tout moment, y compris sur un autre appareil.",
+    descriptionInPlace:
+      "Vous choisissez une fois l’emplacement du fichier. Ensuite, Urahn le tient à jour de lui-même, et vous pouvez aussi l’ouvrir sur un autre appareil.",
+    done: "Enregistré comme fichier",
+    last: "Dernier enregistrement comme fichier",
+    never: "Jamais",
+    remindAction: "Enregistrer",
+    remind_one:
+      "{{count}} modification se trouve pour l’instant uniquement dans ce navigateur.",
+    remind_other:
+      "{{count}} modifications se trouvent pour l’instant uniquement dans ce navigateur.",
     since: "Depuis",
   },
   changes_one: "{{count}} modification",
@@ -39,8 +43,8 @@ export default {
       "Le résultat est un GEDZIP (.gdz), que tous les logiciels ne lisent pas.",
   },
   file: {
-    link: "Enregistrer dans un fichier…",
-    linked: "Urahn enregistre désormais le projet dans {{name}}",
+    saved: "Enregistré dans {{name}}",
+    linked: "Urahn tient désormais «\u00A0{{name}}\u00A0» à jour",
     problem: {
       "changed-outside": {
         action: "Remplacer le fichier",
@@ -72,23 +76,13 @@ export default {
         "Le fichier appartient au projet «\u00A0{{project}}\u00A0». Depuis leur séparation, chacun a été modifié de son côté.",
       title: "«\u00A0{{name}}\u00A0» a évolué de son côté",
     },
-    newer: {
-      text: "Le fichier appartient au projet «\u00A0{{project}}\u00A0» et a évolué depuis l’état d’ici. Il a été enregistré pour la dernière fois le {{date}}. Si vous reprenez son état, il remplace celui d’ici.",
-      textUndated:
-        "Le fichier appartient au projet «\u00A0{{project}}\u00A0» et a évolué depuis l’état d’ici. Si vous reprenez son état, il remplace celui d’ici.",
-      title: "«\u00A0{{name}}\u00A0» contient un état plus récent",
-    },
-    older: {
-      text: "Le fichier appartient au projet «\u00A0{{project}}\u00A0», mais il date du {{date}}. Le projet d’ici a évolué depuis.",
-      textUndated:
-        "Le fichier appartient au projet «\u00A0{{project}}\u00A0», mais le projet d’ici a évolué depuis.",
-      title: "«\u00A0{{name}}\u00A0» contient un état plus ancien",
-    },
+    older:
+      "«\u00A0{{name}}\u00A0» est plus ancien que le projet d’ici. Urahn a ouvert l’état le plus récent.",
+    openOld: "Ouvrir l’ancien état comme projet distinct",
     copy: "Ouvrir comme projet distinct",
-    keep: "Garder l’état d’ici",
     merge: "Fusionner…",
     stay: "Continuer ici",
-    take: "Reprendre l’état du fichier",
+    took: "État chargé depuis «\u00A0{{name}}\u00A0»",
   },
   folder: {
     problem: {
@@ -223,21 +217,22 @@ export default {
     file: "Enregistré dans {{name}}",
     fileSaving: "Enregistrement dans {{name}}…",
     local: "Dans ce navigateur uniquement",
-    never: "Pas encore de sauvegarde",
-    safe: "Sauvegarde {{when}}",
-    unsaved_one: "{{count}} modification sans sauvegarde",
-    unsaved_other: "{{count}} modifications sans sauvegarde",
+    never: "Pas encore enregistré comme fichier",
+    safe: "Enregistré comme fichier {{when}}",
+    unsaved_one: "{{count}} modification uniquement dans le navigateur",
+    unsaved_other: "{{count}} modifications uniquement dans le navigateur",
     volatile: "Rien n’est conservé durablement",
   },
   where: {
     browserRisk:
-      "Si les données du navigateur sont effacées, le projet est perdu sans sauvegarde.",
+      "Enregistré comme fichier, le projet est conservé même si les données du navigateur sont un jour effacées.",
     browser:
-      "Se trouve dans ce navigateur, sur cet appareil. Si vous effacez les données du navigateur, le projet est effacé lui aussi.",
+      "Se trouve dans ce navigateur. Enregistré comme fichier, il est conservé même si les données du navigateur sont un jour effacées.",
     desktop: "C’est un dossier de votre ordinateur.",
     evictable:
       "Si l’espace vient à manquer, le navigateur peut aussi le supprimer de lui-même.",
-    file: "Se trouve dans ce navigateur et dans le fichier «\u00A0{{name}}\u00A0» de votre ordinateur. Urahn réécrit le fichier après chaque modification.",
+    file: "À l’abri dans le fichier «\u00A0{{name}}\u00A0». Urahn le tient à jour de lui-même.",
+    fileKept: "Urahn tient le fichier à jour de lui-même.",
     folder: "Se trouve dans un dossier de votre ordinateur.",
     memory:
       "Ce navigateur n’accorde pour l’instant aucun stockage durable à Urahn. Le projet n’est conservé que jusqu’à la fermeture ou au rechargement de l’onglet.",

@@ -32,8 +32,6 @@ export interface FileSlot {
     /** Gives up what was written so far; the file stays as it was. */
     abort?: () => Promise<unknown>;
   }>;
-  /** Deletes the file. Chromium has it; where it is missing the file stays. */
-  remove?: () => Promise<unknown>;
 }
 
 /**
@@ -163,18 +161,6 @@ const giveUp = async (writable: Writable): Promise<void> => {
   await writable.abort?.().catch(() => null);
 };
 
-/**
- * Removes the file the save dialog created, as long as nothing is in it.
- * The dialog empties a file it was pointed at, so an empty one holds
- * nothing of the user's; one that cannot be removed stays where it is.
- */
-const removeIfEmpty = async (handle: FileSlot): Promise<void> => {
-  const found = await find(handle);
-  if (found?.size === 0) {
-    await handle.remove?.().catch(() => null);
-  }
-};
-
 /** The save dialog of the system, and IndexedDB for what it hands out. */
 export const systemFileHost: LinkedFileHost<FileSystemFileHandle> = {
   choose: chooseWithSystemDialog,
@@ -227,10 +213,6 @@ export const createLinkedFileAdapter = <Handle extends FileSlot>(
   const opened = async (handle: Handle) => {
     const { file, lastModified } = await readSlot(handle);
     const place: LinkedFileChoice = {
-      // The file holds a project: it is never removed.
-      discard: async () => {
-        await Promise.resolve();
-      },
       linkTo: async (projectId) => await link(handle, projectId, lastModified),
       name: handle.name,
     };
@@ -252,9 +234,6 @@ export const createLinkedFileAdapter = <Handle extends FileSlot>(
       const handle = await host.choose(suggestedName);
       return handle
         ? {
-            discard: async () => {
-              await removeIfEmpty(handle);
-            },
             linkTo: async (projectId) => await link(handle, projectId),
             name: handle.name,
           }

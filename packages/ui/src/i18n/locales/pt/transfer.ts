@@ -1,14 +1,16 @@
 export default {
   backup: {
-    action: "Salvar um backup",
+    action: "Salvar como arquivo…",
     description:
-      "Um arquivo com todos os dados, as mídias e o histórico de alterações. Com ele você restaura o projeto quando quiser, inclusive em outro dispositivo.",
-    done: "Backup salvo",
-    last: "Último backup",
-    never: "Nenhum ainda",
-    remindAction: "Fazer backup",
-    remind_one: "{{count}} alteração ainda não está em nenhum backup.",
-    remind_other: "{{count}} alterações ainda não estão em nenhum backup.",
+      "Um arquivo com todos os dados, as mídias e o histórico de alterações. Com ele você abre o projeto quando quiser, inclusive em outro dispositivo.",
+    descriptionInPlace:
+      "Você escolhe uma vez onde fica o arquivo. Depois, o Urahn o mantém atualizado sozinho, e você também pode abri-lo em outro dispositivo.",
+    done: "Salvo como arquivo",
+    last: "Último salvamento como arquivo",
+    never: "Nunca",
+    remindAction: "Salvar",
+    remind_one: "{{count}} alteração está só neste navegador por enquanto.",
+    remind_other: "{{count}} alterações estão só neste navegador por enquanto.",
     since: "Desde então",
   },
   changes_one: "{{count}} alteração",
@@ -38,8 +40,8 @@ export default {
     withMediaHint: "O resultado é um GEDZIP (.gdz), que nem todo programa lê.",
   },
   file: {
-    link: "Salvar em um arquivo…",
-    linked: "O Urahn agora salva o projeto em {{name}}",
+    saved: "Salvo em {{name}}",
+    linked: "O Urahn agora mantém “{{name}}” atualizado",
     problem: {
       "changed-outside": {
         action: "Substituir o arquivo",
@@ -71,23 +73,13 @@ export default {
         "O arquivo pertence ao projeto “{{project}}”. Desde que se separaram, cada um foi alterado por conta própria.",
       title: "“{{name}}” seguiu seu próprio caminho",
     },
-    newer: {
-      text: "O arquivo pertence ao projeto “{{project}}” e avançou em relação ao estado daqui. Foi salvo pela última vez em {{date}}. Se você adotar o estado dele, ele substitui o daqui.",
-      textUndated:
-        "O arquivo pertence ao projeto “{{project}}” e avançou em relação ao estado daqui. Se você adotar o estado dele, ele substitui o daqui.",
-      title: "“{{name}}” tem um estado mais recente",
-    },
-    older: {
-      text: "O arquivo pertence ao projeto “{{project}}”, mas é de {{date}}. O projeto daqui avançou desde então.",
-      textUndated:
-        "O arquivo pertence ao projeto “{{project}}”, mas o projeto daqui já avançou.",
-      title: "“{{name}}” tem um estado mais antigo",
-    },
+    older:
+      "“{{name}}” é mais antigo que o projeto daqui. O Urahn abriu o estado mais recente.",
+    openOld: "Abrir o estado antigo como projeto separado",
     copy: "Abrir como projeto separado",
-    keep: "Manter o estado daqui",
     merge: "Mesclar…",
     stay: "Continuar trabalhando aqui",
-    take: "Adotar o estado do arquivo",
+    took: "Estado de “{{name}}” carregado",
   },
   folder: {
     problem: {
@@ -220,21 +212,22 @@ export default {
     file: "Salvo em {{name}}",
     fileSaving: "Salvando em {{name}}…",
     local: "Só neste navegador",
-    never: "Nenhum backup ainda",
-    safe: "Backup feito {{when}}",
-    unsaved_one: "{{count}} alteração sem backup",
-    unsaved_other: "{{count}} alterações sem backup",
+    never: "Ainda não salvo como arquivo",
+    safe: "Salvo como arquivo {{when}}",
+    unsaved_one: "{{count}} alteração só no navegador",
+    unsaved_other: "{{count}} alterações só no navegador",
     volatile: "Nada é guardado de forma permanente",
   },
   where: {
     browserRisk:
-      "Se os dados do navegador forem apagados, o projeto se perde sem um backup.",
+      "Salvo como arquivo, o projeto fica guardado mesmo que os dados do navegador sejam apagados algum dia.",
     browser:
-      "Fica neste navegador, neste dispositivo. Se você limpar os dados do navegador, o projeto também é apagado.",
+      "Fica neste navegador. Salvo como arquivo, ele fica guardado mesmo que os dados do navegador sejam apagados algum dia.",
     desktop: "É uma pasta no seu computador.",
     evictable:
       "Se faltar espaço, o navegador também pode removê-lo por conta própria.",
-    file: "Fica neste navegador e no arquivo “{{name}}” no seu computador. O Urahn grava o arquivo de novo depois de cada alteração.",
+    file: "Seguro no arquivo “{{name}}”. O Urahn o mantém atualizado sozinho.",
+    fileKept: "O Urahn mantém o arquivo atualizado sozinho.",
     folder: "Fica em uma pasta no seu computador.",
     memory:
       "No momento, este navegador não dá ao Urahn um armazenamento permanente. O projeto só fica até você fechar ou recarregar a aba.",

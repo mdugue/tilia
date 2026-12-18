@@ -1,14 +1,16 @@
 export default {
   backup: {
-    action: "Sicherungskopie speichern",
+    action: "Als Datei speichern …",
     description:
-      "Eine Datei mit allen Daten, Medien und dem Änderungsverlauf. Daraus stellst du das Projekt jederzeit wieder her, auch auf einem anderen Gerät.",
-    done: "Sicherungskopie gespeichert",
-    last: "Letzte Sicherungskopie",
-    never: "Noch keine",
-    remindAction: "Sichern",
-    remind_one: "{{count}} Änderung ist noch nicht gesichert.",
-    remind_other: "{{count}} Änderungen sind noch nicht gesichert.",
+      "Eine Datei mit allen Daten, Medien und dem Änderungsverlauf. Mit ihr öffnest du das Projekt jederzeit wieder, auch auf einem anderen Gerät.",
+    descriptionInPlace:
+      "Du wählst einmal, wo die Datei liegen soll. Danach hält Urahn sie von selbst aktuell, und du kannst sie auch auf einem anderen Gerät öffnen.",
+    done: "Als Datei gespeichert",
+    last: "Zuletzt als Datei gespeichert",
+    never: "Noch nie",
+    remindAction: "Speichern",
+    remind_one: "{{count}} Änderung steht bisher nur in diesem Browser.",
+    remind_other: "{{count}} Änderungen stehen bisher nur in diesem Browser.",
     since: "Seitdem",
   },
   changes_one: "{{count}} Änderung",
@@ -38,8 +40,8 @@ export default {
     withMediaHint: "Ergibt ein GEDZIP (.gdz), das nicht jedes Programm liest.",
   },
   file: {
-    link: "In einer Datei speichern …",
-    linked: "Urahn speichert das Projekt jetzt in {{name}}",
+    saved: "Gespeichert in {{name}}",
+    linked: "Urahn hält „{{name}}“ ab jetzt aktuell",
     problem: {
       "changed-outside": {
         action: "Datei überschreiben",
@@ -71,23 +73,13 @@ export default {
         "Die Datei gehört zum Projekt „{{project}}“. Seit beide auseinandergingen, wurden sie jeweils für sich geändert.",
       title: "„{{name}}“ wurde getrennt weitergeführt",
     },
-    newer: {
-      text: "Die Datei gehört zum Projekt „{{project}}“ und ist weiter als der Stand hier. Gespeichert wurde sie zuletzt am {{date}}. Übernimmst du ihren Stand, ersetzt er den hier.",
-      textUndated:
-        "Die Datei gehört zum Projekt „{{project}}“ und ist weiter als der Stand hier. Übernimmst du ihren Stand, ersetzt er den hier.",
-      title: "In „{{name}}“ steht ein neuerer Stand",
-    },
-    older: {
-      text: "Die Datei gehört zum Projekt „{{project}}“, ist aber vom {{date}}. Hier ist das Projekt seitdem weitergegangen.",
-      textUndated:
-        "Die Datei gehört zum Projekt „{{project}}“, hier ist das Projekt aber schon weiter.",
-      title: "„{{name}}“ hält einen älteren Stand",
-    },
+    older:
+      "„{{name}}“ ist älter als das Projekt hier. Urahn hat den neueren Stand geöffnet.",
+    openOld: "Alten Stand als eigenes Projekt öffnen",
     copy: "Als eigenes Projekt öffnen",
-    keep: "Stand hier behalten",
     merge: "Zusammenführen …",
     stay: "Hier weiterarbeiten",
-    take: "Stand der Datei übernehmen",
+    took: "Stand aus „{{name}}“ geladen",
   },
   folder: {
     problem: {
@@ -222,21 +214,22 @@ export default {
     file: "Gespeichert in {{name}}",
     fileSaving: "Speichert in {{name}} …",
     local: "Nur in diesem Browser",
-    never: "Noch keine Sicherungskopie",
-    safe: "Gesichert {{when}}",
-    unsaved_one: "{{count}} Änderung ungesichert",
-    unsaved_other: "{{count}} Änderungen ungesichert",
+    never: "Noch nicht als Datei gespeichert",
+    safe: "Als Datei gespeichert {{when}}",
+    unsaved_one: "{{count}} Änderung nur im Browser",
+    unsaved_other: "{{count}} Änderungen nur im Browser",
     volatile: "Wird nicht dauerhaft gespeichert",
   },
   where: {
     browserRisk:
-      "Werden die Browserdaten gelöscht, ist das Projekt ohne Sicherungskopie verloren.",
+      "Als Datei gespeichert, bleibt das Projekt auch erhalten, wenn die Browserdaten einmal gelöscht werden.",
     browser:
-      "Liegt in diesem Browser auf diesem Gerät. Löschst du die Browserdaten, ist auch das Projekt gelöscht.",
+      "Liegt in diesem Browser. Als Datei gespeichert, bleibt es auch erhalten, wenn die Browserdaten einmal gelöscht werden.",
     desktop: "Liegt als Ordner auf deinem Computer.",
     evictable:
       "Wird der Speicherplatz knapp, darf der Browser es auch von sich aus entfernen.",
-    file: "Liegt in diesem Browser und in der Datei „{{name}}“ auf deinem Computer. Urahn schreibt die Datei nach jeder Änderung neu.",
+    file: "Gesichert in der Datei „{{name}}“. Urahn hält sie von selbst aktuell.",
+    fileKept: "Urahn hält die Datei von selbst aktuell.",
     folder: "Liegt in einem Ordner auf deinem Computer.",
     memory:
       "Dieser Browser gibt Urahn gerade keinen dauerhaften Speicher. Das Projekt bleibt nur, bis du den Tab schließt oder neu lädst.",

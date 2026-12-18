@@ -2,7 +2,7 @@ export default {
   beta: {
     feedback: "Tout ce que vous remarquez nous aide. Écrivez à",
     section: "Bêta",
-    text: "Urahn est encore en bêta. Les bases sont là, mais certaines choses vont changer et des erreurs sont possibles. Vos données restent malgré tout sur votre appareil\u00A0; enregistrez quand même une copie de sauvegarde de temps en temps.",
+    text: "Urahn est encore en bêta. Les bases sont là, mais certaines choses vont changer et des erreurs sont possibles. Vos données restent malgré tout sur votre appareil\u00A0; enregistrez quand même votre projet comme fichier de temps en temps.",
   },
   about: {
     credits:

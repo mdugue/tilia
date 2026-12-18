@@ -20,11 +20,6 @@ import { useTranslation } from "../i18n";
 import { run } from "../lib/run";
 import { createProject, loadDemoProject } from "../state/app";
 import type { DemoKind } from "../state/app";
-import {
-  chooseProjectFile,
-  linkFile,
-  useCanLinkFiles,
-} from "../state/linked-file";
 import { useStorageKind } from "../state/storage";
 
 interface CreateProjectDialogProps {
@@ -34,7 +29,10 @@ interface CreateProjectDialogProps {
   onCreated?: () => void;
 }
 
-/** Asks for a name and says where the new project will be kept. */
+/**
+ * Asks for a name and nothing else (D-127): where the project is kept is
+ * said, and a file on the computer comes with "Als Datei speichern".
+ */
 export const CreateProjectDialog = ({
   open,
   onOpenChange,
@@ -43,33 +41,14 @@ export const CreateProjectDialog = ({
   const { t } = useTranslation("start");
   const storage = useStorageKind();
   const [name, setName] = useState("");
-  // A project the browser can keep gets a file on the computer as well,
-  // unless the user says otherwise.
-  const withFile = useCanLinkFiles();
-  const submit = async (toFile: boolean) => {
-    const chosen = name.trim() || t("create.defaultName");
-    // The place comes first: cancelling the system dialog creates nothing.
-    const choice = toFile
-      ? await run(async () => await chooseProjectFile(chosen))
-      : null;
-    if (toFile && !choice) {
-      return;
-    }
+  const submit = async () => {
     onOpenChange(false);
-    const created = await run(async () => await createProject(chosen));
-    if (!created) {
-      // The save dialog has already put an empty file at the chosen place.
-      await choice?.discard();
-      return;
-    }
-    setName("");
-    onCreated?.();
-    // The project is there by now: a file that cannot be tied to it says so
-    // without the project counting as not created.
-    if (choice) {
-      await run(async () => {
-        await linkFile(choice);
-      });
+    const created = await run(
+      async () => await createProject(name.trim() || t("create.defaultName"))
+    );
+    if (created) {
+      setName("");
+      onCreated?.();
     }
   };
   return (
@@ -80,15 +59,13 @@ export const CreateProjectDialog = ({
           className="flex flex-col gap-4"
           onSubmit={(event) => {
             event.preventDefault();
-            void submit(withFile);
+            void submit();
           }}
         >
           <div>
             <DialogTitle>{t("create.title")}</DialogTitle>
             <DialogDescription>
-              {withFile
-                ? `${t("create.description.file")} ${t("create.fileHint")}`
-                : t(`create.description.${storage}`)}
+              {t(`create.description.${storage}`)}
             </DialogDescription>
           </div>
           <Field>
@@ -104,17 +81,8 @@ export const CreateProjectDialog = ({
           </Field>
           <div className="flex justify-end gap-2" data-slot="form-actions">
             <DialogClose>{t("common:actions.cancel")}</DialogClose>
-            {withFile ? (
-              <Button
-                onClick={() => {
-                  void submit(false);
-                }}
-              >
-                {t("create.browserOnly")}
-              </Button>
-            ) : null}
             <Button data-variant="solid" type="submit">
-              {withFile ? t("create.chooseFile") : t("common:actions.create")}
+              {t("common:actions.create")}
             </Button>
           </div>
         </form>

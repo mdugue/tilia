@@ -21,6 +21,7 @@ import {
   region,
   textbox,
   titleField,
+  toast,
 } from "./harness/query";
 import {
   askToDelete,
@@ -336,6 +337,35 @@ e2e(
 );
 
 e2e(
+  "a family tree file dropped on the welcome is opened",
+  { fixture: "empty" },
+  async (app) => {
+    const page = await openOverview(app);
+    const welcome = await openWelcome(page, t("shell:palette.welcome"));
+    const transfer = await page.evaluateHandle(
+      ({ lines, name }) => {
+        const files = new DataTransfer();
+        files.items.add(new File([lines], name, { type: "text/plain" }));
+        return files;
+      },
+      { lines: FOREIGN_FILE.buffer.toString("utf-8"), name: FOREIGN_FILE.name }
+    );
+    const zone = welcome.getByRole("heading", {
+      exact: true,
+      name: t("welcome:title"),
+    });
+    await zone.dispatchEvent("dragover", { dataTransfer: transfer });
+    await zone.dispatchEvent("drop", { dataTransfer: transfer });
+
+    const report = dialog(page, t("transfer:report.title"));
+    await expect(report).toBeVisible();
+    await button(report, t("common:actions.close")).click();
+    await expect(welcome).toHaveCount(0);
+    await expect(personCount(page, 1)).toBeVisible();
+  }
+);
+
+e2e(
   "the welcome opens the example family",
   { fixture: "empty" },
   async (app) => {
@@ -459,30 +489,28 @@ const editLeipzigInFile = async (app: App): Promise<Page> => {
     "Leipzig"
   );
   await backupStatus(page, t("transfer:status.local")).click();
-  await button(dialog(page, DEMO_NAME), t("transfer:file.link")).click();
+  await button(dialog(page, DEMO_NAME), t("transfer:backup.action")).click();
   await expect(fileStatus(page, DEMO_FILE)).toBeVisible();
   return page;
 };
 
 e2e(
-  "a new project is kept in a file on the computer",
+  "a new project asks for its name only and is saved as a file later",
   { saveDialog: true },
   async (app) => {
     const page = await openOverview(app);
-    await createProject(page, "Familie Vogel", t("start:create.chooseFile"));
+    await createProject(page, "Familie Vogel");
+    const local = backupStatus(page, t("transfer:status.local"));
+    await expect(local).toBeVisible();
+
+    await local.click();
+    await button(
+      dialog(page, "Familie Vogel"),
+      t("transfer:backup.action")
+    ).click();
     await expect(fileStatus(page, "Familie Vogel.urahn")).toBeVisible();
     const file = await fileOnComputer(page, "Familie Vogel.urahn");
     expect(Bun.file(file).size).toBeGreaterThan(0);
-  }
-);
-
-e2e(
-  "a new project can stay in the browser only",
-  { saveDialog: true },
-  async (app) => {
-    const page = await openOverview(app);
-    await createProject(page, "Familie Vogel", t("start:create.browserOnly"));
-    await expect(backupStatus(page, t("transfer:status.local"))).toBeVisible();
   }
 );
 
@@ -509,7 +537,7 @@ e2e(
     await textbox(page, t("places:fields.name")).fill("Leipzig an der Pleiße");
     await saveRecord(page, "Leipzig an der Pleiße");
     // Left at once, before the file would have been renewed by itself.
-    await createProject(page, "Familie Vogel", t("start:create.browserOnly"));
+    await createProject(page, "Familie Vogel");
     await expect(backupStatus(page, t("transfer:status.local"))).toBeVisible();
 
     expect(await placeNamesInFile(page, DEMO_FILE)).toContain(
@@ -523,7 +551,7 @@ e2e(
   { saveDialog: true },
   async (app) => {
     const page = await editLeipzigInFile(app);
-    await createProject(page, "Familie Vogel", t("start:create.browserOnly"));
+    await createProject(page, "Familie Vogel");
     await expect(backupStatus(page, t("transfer:status.local"))).toBeVisible();
 
     const projects = await openProjects(page);
@@ -537,7 +565,7 @@ e2e(
 );
 
 e2e(
-  "a file of the project that went on elsewhere is taken over when asked",
+  "an older project file opens the newer project, a newer one its own state",
   { saveDialog: true },
   async (app) => {
     const page = await editLeipzigInFile(app);
@@ -553,22 +581,22 @@ e2e(
       button(projects, t("start:import.action")),
       "Lindner alt.urahn"
     );
-    const older = dialog(
-      page,
-      t("transfer:fileState.older.title", { name: "Lindner alt.urahn" })
-    );
-    await button(older, t("transfer:fileState.copy")).click();
+    await expect(
+      page.getByText(
+        t("transfer:fileState.older", { name: "Lindner alt.urahn" })
+      )
+    ).toBeVisible();
+    await button(page, t("transfer:fileState.openOld")).click();
+    await expect(button(page, t("shell:project.menu"))).toHaveText(DEMO_NAME);
     await expect(personCount(page, DEMO_PERSONS)).toBeVisible();
 
     // In that copy the project file is ahead, and its state replaces it.
     projects = await openProjects(page);
     await expect(projectsListed(page)).toHaveCount(2);
     await openOnComputer(button(projects, t("start:import.action")), DEMO_FILE);
-    const newer = dialog(
-      page,
-      t("transfer:fileState.newer.title", { name: DEMO_FILE })
-    );
-    await button(newer, t("transfer:fileState.take")).click();
+    await expect(
+      toast(page, t("transfer:fileState.took", { name: DEMO_FILE }))
+    ).toBeVisible();
     await expect(personCount(page, DEMO_PERSONS)).toBeVisible();
     await expect(fileStatus(page, DEMO_FILE)).toBeVisible();
     await openProjects(page);
@@ -585,16 +613,19 @@ e2e(
 );
 
 e2e(
-  "a backup beside the project file carries the day in its name",
+  "saving beside a file changed outside makes a copy with the day in its name",
   { saveDialog: true },
   async (app) => {
-    const page = await openOverview(app);
-    await backupStatus(page, t("transfer:status.local")).click();
-    const card = dialog(page, DEMO_NAME);
-    await button(card, t("transfer:file.link")).click();
-    await expect(fileStatus(page, DEMO_FILE)).toBeVisible();
+    const page = await editLeipzigInFile(app);
+    await changeOnComputer(page, DEMO_FILE);
+    await textbox(page, t("places:fields.name")).fill("Leipzig an der Pleiße");
+    await saveRecord(page, "Leipzig an der Pleiße");
+    await expect(
+      backupStatus(page, t("transfer:file.problem.changed-outside.line"))
+    ).toBeVisible();
 
-    const backup = await saveFile(button(card, t("transfer:backup.action")));
+    await button(page, t("shell:project.menu")).click();
+    const backup = await saveFile(menuItem(page, t("shell:project.backup")));
     expect(path.basename(backup)).toMatch(
       new RegExp(
         `^${escapeRegExp(DEMO_NAME)} \\d{4}-\\d{2}-\\d{2}\\.urahn$`,
@@ -1104,13 +1135,14 @@ e2e("a project file to pass on is merged back into its tree", async (app) => {
   ).click();
   await expect(pageTitle(page, name)).toBeHidden();
 
-  // The file is of this tree: it opens it and asks, since the tree went on.
+  // The file is of this tree: it opens it and offers to merge, since the
+  // tree went on.
   const projects = await openProjects(page);
   await pickFiles(button(projects, t("start:import.action")), file);
-  await button(
-    dialog(page, t("transfer:fileState.older.title", { name: DEMO_FILE })),
-    t("transfer:fileState.merge")
-  ).click();
+  await expect(
+    toast(page, t("transfer:fileState.older", { name: DEMO_FILE }))
+  ).toBeVisible();
+  await button(page, t("transfer:fileState.merge")).click();
   await expect(
     pageTitle(page, t("transfer:merge.title", { name: DEMO_FILE }))
   ).toBeVisible();

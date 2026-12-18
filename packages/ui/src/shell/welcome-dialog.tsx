@@ -33,6 +33,7 @@ import type { LucideIcon } from "lucide-react";
 import { useState } from "react";
 import type { ReactNode } from "react";
 
+import { FileDrop } from "../components/file-drop";
 import { LanguageSelect } from "../components/language-select";
 import { PersistenceNote } from "../components/storage-info";
 import { TutorialTile } from "../components/tutorials/tutorial-video";
@@ -41,7 +42,7 @@ import { useTranslation } from "../i18n";
 import { run } from "../lib/run";
 import { MOBILE_QUERY, useIsMobile } from "../lib/use-media-query";
 import { usePlatform, useReplaceable } from "../state/app";
-import { pickAndOpen } from "../state/opening";
+import { openDropped, pickAndOpen } from "../state/opening";
 import { navigate } from "../state/router";
 import { welcomePreference } from "../state/settings";
 import { useStorageKind } from "../state/storage";
@@ -178,19 +179,37 @@ interface WelcomeBodyProps {
   onCreate: () => void;
 }
 
-/** Imports a file as a new project; the welcome goes once it is open. */
+/** Opens a chosen file; the welcome goes once it is open. */
 const importAndClose = async (): Promise<void> => {
   if (await run(pickAndOpen)) {
     closeWelcome();
   }
 };
 
+/** Opens a file dropped on the welcome, as one chosen there. */
+const openDroppedAndClose = ([file]: File[]): void => {
+  if (!file) {
+    return;
+  }
+  void run(async () => {
+    if (await openDropped(file)) {
+      closeWelcome();
+    }
+  });
+};
+
+/** The welcome takes a dropped file and shows where it would land. */
+const DROP_CLASS =
+  "has-[[data-dragging]]:outline-accent has-[[data-dragging]]:outline-2 has-[[data-dragging]]:outline-dashed has-[[data-dragging]]:-outline-offset-8";
+
 /** What the dialog and the phone's sheet both hold, under their heading. */
 const WelcomeBody = ({ head, demo, onCreate }: WelcomeBodyProps) => {
   const { t } = useTranslation("welcome");
   const loading = demo.progress !== null;
+  // A zone of its own inside the dialog: the dialog's content keeps its
+  // own slot, which the drop zone would otherwise take over.
   return (
-    <>
+    <FileDrop className="contents" onFiles={openDroppedAndClose}>
       <div className="flex flex-col gap-3">
         <div className="flex items-start justify-between gap-3">
           <Logo className="size-10" detailed />
@@ -273,7 +292,7 @@ const WelcomeBody = ({ head, demo, onCreate }: WelcomeBodyProps) => {
       <footer data-slot="welcome-footer">
         <Kept />
       </footer>
-    </>
+    </FileDrop>
   );
 };
 
@@ -318,6 +337,7 @@ export const WelcomeDialog = () => {
       <DrawerBackdrop />
       <DrawerContent
         aria-busy={loading}
+        className={DROP_CLASS}
         data-size="welcome"
         initialFocus="content"
       >
@@ -350,6 +370,7 @@ export const WelcomeDialog = () => {
       <DialogBackdrop data-size="welcome" />
       <DialogContent
         aria-busy={loading}
+        className={DROP_CLASS}
         data-size="welcome"
         initialFocus="content"
       >
