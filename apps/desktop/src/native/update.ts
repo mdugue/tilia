@@ -65,7 +65,7 @@ const canUpdate = async (): Promise<boolean> =>
   import.meta.env.PROD && hostPlatform() !== "linux" && !(await isStoreApp());
 
 const tell = async (title: string, text: string): Promise<void> => {
-  await message(text, { okLabel: shellText("updateOk"), title });
+  await message(text, { buttons: { ok: shellText("updateOk") }, title });
 };
 
 const offer = async (update: Update): Promise<boolean> =>
