@@ -87,6 +87,7 @@ export const FanPosterArt = ({
       {fan.segments.map((segment, index) => (
         <RingName
           colours={rings}
+          curved
           // oxlint-disable-next-line react/no-array-index-key
           key={`${segment.personId}-${index}`}
           segment={segment}

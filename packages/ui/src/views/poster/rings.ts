@@ -358,6 +358,8 @@ export const twoLines = (name: string): string[] => {
 /** A placed field with its name, ready to draw. */
 export interface RingSegment {
   personId: string;
+  /** The name runs along the ring rather than across it. */
+  along: boolean;
   /** Married into the family: paler. */
   married: boolean;
   /** Stands out: an ancestor of the person the poster is made for. */
@@ -596,6 +598,7 @@ export const ringSegment = (
   const distance = along ? middle : acrossMiddle(block, fontSize, ring);
   const [x, y] = point(cx, cy, distance, angle);
   return {
+    along,
     centre: point(cx, cy, middle, angle),
     depth: input.depth,
     fontSize,

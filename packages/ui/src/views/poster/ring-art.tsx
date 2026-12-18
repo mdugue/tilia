@@ -1,9 +1,9 @@
-import { useMemo } from "react";
+import { useId, useMemo } from "react";
 
 import { blend, hueOf, inkOn, mix } from "./colours";
 import type { Hues } from "./colours";
 import { personMark } from "./pick";
-import { roundedSectorPath, YEARS_SIZE } from "./rings";
+import { point, roundedSectorPath, YEARS_SIZE } from "./rings";
 import type { RingSegment } from "./rings";
 
 /** The colours of the paper a round chart is printed on. */
@@ -114,14 +114,80 @@ export const RingField = ({
   );
 };
 
+/**
+ * The arc a line of a name runs on, read left to right: clockwise over the
+ * top, the other way round underneath, so it never stands on its head.
+ */
+const arcFor = (segment: RingSegment, radius: number): string => {
+  const { cx, cy, from, to } = segment.sector;
+  const middle = (from + to) / 2;
+  const below = Math.sin(middle) > 0;
+  const [start, end] = below ? [to, from] : [from, to];
+  const [x0, y0] = point(cx, cy, radius, start);
+  const [x1, y1] = point(cx, cy, radius, end);
+  const large = to - from > Math.PI ? 1 : 0;
+  return `M${x0.toFixed(2)},${y0.toFixed(2)}A${radius.toFixed(2)},${radius.toFixed(2)} 0 ${large} ${below ? 0 : 1} ${x1.toFixed(2)},${y1.toFixed(2)}`;
+};
+
+/** A name along its ring, each line bent on its own arc. */
+const CurvedName = ({
+  segment,
+  rows,
+  ink,
+  faint,
+}: {
+  segment: RingSegment;
+  rows: { line: string; small: boolean }[];
+  ink: string;
+  faint: boolean;
+}) => {
+  const id = useId();
+  const { inner, outer, from, to } = segment.sector;
+  const middle = (inner + outer) / 2;
+  // Lines further down in the block lie nearer the middle above the
+  // centre, further out below it, where the text is turned round.
+  const inward = Math.sin((from + to) / 2) > 0 ? 1 : -1;
+  return (
+    <g opacity={faint ? FAINT : undefined}>
+      {rows.map((row, index) => {
+        const radius =
+          middle + inward * (segment.offsets[index] ?? 0) * segment.fontSize;
+        const pathId = `${id}-${index}`;
+        return (
+          <g key={`${index}:${row.line}`}>
+            <path d={arcFor(segment, radius)} fill="none" id={pathId} />
+            <text
+              dominantBaseline="central"
+              fill={ink}
+              fillOpacity={row.small ? 0.75 : undefined}
+              fontSize={
+                row.small ? segment.fontSize * YEARS_SIZE : segment.fontSize
+              }
+              fontWeight={segment.strong && !row.small ? 600 : 400}
+              textAnchor="middle"
+            >
+              <textPath href={`#${pathId}`} startOffset="50%">
+                {row.line}
+              </textPath>
+            </text>
+          </g>
+        );
+      })}
+    </g>
+  );
+};
+
 export const RingName = ({
   segment,
   colours,
   faint = false,
+  curved = false,
 }: {
   segment: RingSegment;
   colours: PaperColours;
   faint?: boolean;
+  /** Names along a ring follow its curve, as on a printed fan chart. */
+  curved?: boolean;
 }) => {
   if (segment.lines.length === 0) {
     return null;
@@ -133,6 +199,9 @@ export const RingName = ({
     ...segment.lines.map((line) => ({ line, small: false })),
     ...(segment.years ? [{ line: segment.years, small: true }] : []),
   ];
+  if (curved && segment.along) {
+    return <CurvedName faint={faint} ink={ink} rows={rows} segment={segment} />;
+  }
   return (
     <text
       dominantBaseline="central"
