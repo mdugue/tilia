@@ -558,6 +558,24 @@ const bestFit = (
   return best;
 };
 
+/**
+ * Where the middle of a name set across the ring stands: halfway between
+ * the innermost place it fits (just outside the inner edge, where the field
+ * is narrowest) and the outermost (its outer corners at the outer edge), so
+ * it reads centred in its field.
+ */
+const acrossMiddle = (
+  block: Block,
+  size: number,
+  [inner, outer]: readonly [number, number]
+): number => {
+  const length = block.width * size;
+  const near = inner + FIELD_PAD;
+  const reach = (outer - FIELD_PAD) ** 2 - ((block.height * size) / 2) ** 2;
+  const far = reach > 0 ? Math.sqrt(reach) - length : near;
+  return (near + Math.max(near, far)) / 2 + length / 2;
+};
+
 /** Places a name in its field: along the ring or across it, in one or two lines, as it is largest. */
 export const ringSegment = (
   input: SegmentInput,
@@ -574,9 +592,7 @@ export const ringSegment = (
   // `largest` searches no further than `MAX_FONT`.
   const fontSize = size;
   const shown = fontSize >= MIN_FONT;
-  const distance = along
-    ? middle
-    : inner + FIELD_PAD + (block.width * fontSize) / 2;
+  const distance = along ? middle : acrossMiddle(block, fontSize, ring);
   const [x, y] = point(cx, cy, distance, angle);
   return {
     centre: point(cx, cy, middle, angle),

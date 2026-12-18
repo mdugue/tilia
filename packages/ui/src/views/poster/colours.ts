@@ -268,21 +268,75 @@ const greyShadeOf = (tone: string): string => {
 };
 
 /**
+ * How groups take their colours: one after another from the set, as a ramp
+ * through time, or (a fan of ancestors) the four sides of the grandparents
+ * so that each parent's two sides are neighbours on the colour wheel.
+ */
+export type HueOrder = "plain" | "time" | "sides";
+
+const TURN = 2 * Math.PI;
+
+/** Where a colour stands on the wheel, in radians. */
+const angleOf = (hex: string): number => oklch(hex)[2];
+
+/** How far round the wheel from one colour to the next. */
+const arc = (from: string, to: string): number =>
+  (((angleOf(to) - angleOf(from)) % TURN) + TURN) % TURN;
+
+/** The grandparents of a fan: father's father, father's mother, mother's father, mother's mother. */
+const SIDES = 4;
+
+/**
+ * The first four colours of a set, ordered so that the father's two sides
+ * and the mother's two sides each lie close together on the colour wheel
+ * and the two parents far apart. A parent's blend then stays between their
+ * own sides (between blue and teal, not a rose next to another side).
+ */
+const sidesOf = (colours: readonly string[]): string[] => {
+  const [a = OTHER_HUE, b = OTHER_HUE, c = OTHER_HUE, d = OTHER_HUE] =
+    colours.toSorted((x, y) => angleOf(x) - angleOf(y));
+  // A ring of four splits into two pairs of neighbours in two ways: the
+  // tighter pairs win.
+  const pairs =
+    arc(a, b) + arc(c, d) <= arc(b, c) + arc(d, a)
+      ? [
+          [a, b],
+          [c, d],
+        ]
+      : [
+          [b, c],
+          [d, a],
+        ];
+  // The set's first colour stays the father's father's.
+  const lead = colours[0] ?? OTHER_HUE;
+  const [father = [], mother = []] = pairs[0]?.includes(lead)
+    ? pairs
+    : pairs.toReversed();
+  return [lead, ...father.filter((hue) => hue !== lead), ...mother];
+};
+
+/**
  * The colours of a poster's `count` groups and of `OTHER`: its set (or the
- * shades of `tone`, as a ramp where the groups are `ordered` in time), with
- * what the user chose instead for a group (by the group's index).
+ * shades of `tone`, as a ramp where the groups follow in time), with what
+ * the user chose instead for a group (by the group's index).
  */
 export const huesOf = (
   palette: PosterPalette,
   count: number,
   own: ReadonlyMap<number, string> = new Map(),
   tone = DEFAULT_TONE,
-  ordered = false
+  order: HueOrder = "plain"
 ): Hues => {
   const mono = palette === "mono";
-  const shade = ordered ? rampOf : shadeOf;
+  const shade = order === "time" ? rampOf : shadeOf;
+  const sides =
+    order === "sides" && !mono
+      ? sidesOf(
+          Array.from({ length: SIDES }, (_, group) => setHue(palette, group))
+        )
+      : [];
   const colourAt = (group: number): string =>
-    mono ? shade(tone, group, count) : setHue(palette, group);
+    mono ? shade(tone, group, count) : (sides[group] ?? setHue(palette, group));
   const other = mono ? greyShadeOf(tone) : OTHER_HUE;
   return [
     ...Array.from(

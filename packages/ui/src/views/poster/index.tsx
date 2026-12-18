@@ -58,7 +58,7 @@ import { useGroupHues } from "./colour-choice";
 import { DesignPanel } from "./design-panel";
 import type { Include } from "./include";
 import {
-  coloursInTime,
+  hueOrderOf,
   layoutPoster,
   POSTER_PARTS,
   timelineLegend,
@@ -1031,7 +1031,7 @@ export const PosterView = () => {
     (own) => {
       changeLook({ own });
     },
-    coloursInTime(kind, part, look.colouring)
+    hueOrderOf(kind, part, look.colouring)
   );
   const defaultTitle = usePosterTitle(kind, part, rootId);
   const subtitle = useSubtitle(layout);

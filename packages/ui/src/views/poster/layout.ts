@@ -2,7 +2,7 @@ import { isBiological, isTreatedAsLiving, parentsOf } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 
 import type { Arrangement } from "./arrange";
-import type { LegendEntry } from "./colours";
+import type { HueOrder, LegendEntry } from "./colours";
 import { cutTree, reachTree } from "./cut";
 import { layoutFanPoster } from "./fan";
 import type { FanForm, FanPoster, FanWords } from "./fan";
@@ -70,6 +70,21 @@ export const coloursInTime = (
   part: PosterPart,
   colouring: SunColouring
 ) => choosesColouring(kind, part) && colouring === "born";
+
+/** How the groups of a poster take their colours from the set. */
+export const hueOrderOf = (
+  kind: PosterKind,
+  part: PosterPart,
+  colouring: SunColouring
+): HueOrder => {
+  if (coloursInTime(kind, part, colouring)) {
+    return "time";
+  }
+  // A fan of ancestors is coloured by the grandparents' four sides.
+  return kind === "fan" && (part === "ancestors" || part === "both")
+    ? "sides"
+    : "plain";
+};
 
 export interface PosterOptions {
   kind: PosterKind;
