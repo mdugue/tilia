@@ -410,7 +410,6 @@ interface SegmentInput {
   years: string;
   /** Radii of the ring, where they are not those of `radii(depth)`. */
   ring?: readonly [number, number];
-  pair?: readonly [number, number];
 }
 
 /** Height of a name's line and the step to the next, in font heights. */
@@ -602,7 +601,6 @@ export const ringSegment = (
     lines: shown ? block.lines : [],
     married: input.married,
     offsets: block.offsets,
-    ...(input.pair ? { pair: input.pair } : {}),
     path: sectorPath(cx, cy, inner, outer, from, to),
     sector: { cx, cy, from, inner, outer, to },
     personId: input.personId,

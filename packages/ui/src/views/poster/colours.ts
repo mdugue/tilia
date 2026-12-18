@@ -71,28 +71,35 @@ const channels = (hex: string): [number, number, number] => [
   Number.parseInt(hex.slice(5, 7), 16),
 ];
 
+/** Channels from 0 to 255 as a colour, each rounded and held to its range. */
+const toHex = (parts: readonly number[]): string =>
+  `#${parts
+    .map((part) =>
+      Math.round(Math.min(Math.max(part, 0), 255))
+        .toString(16)
+        .padStart(2, "0")
+    )
+    .join("")}`;
+
 /** `hex` mixed with `towards`; `share` 0 is `hex`, 1 is `towards`. */
 export const mix = (hex: string, towards: string, share: number): string => {
   const from = channels(hex);
   const to = channels(towards);
-  const parts = from.map((value, index) =>
-    Math.round(value + ((to[index] ?? value) - value) * share)
-      .toString(16)
-      .padStart(2, "0")
+  return toHex(
+    from.map((value, index) => value + ((to[index] ?? value) - value) * share)
   );
-  return `#${parts.join("")}`;
 };
 
+/** A channel from 0 to 255 as linear light from 0 to 1. */
 const linear = (value: number): number => {
   const share = value / 255;
   return share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
 };
 
-const gamma = (value: number): number => {
-  const share =
-    value <= 0.0031308 ? value * 12.92 : 1.055 * value ** (1 / 2.4) - 0.055;
-  return Math.round(Math.min(Math.max(share, 0), 1) * 255);
-};
+/** Linear light from 0 to 1 as a channel from 0 to 255. */
+const gamma = (value: number): number =>
+  255 *
+  (value <= 0.0031308 ? value * 12.92 : 1.055 * value ** (1 / 2.4) - 0.055);
 
 /** Lightness, chroma and hue (radians) in OKLCH, where mixing keeps colours bright. */
 const oklch = (hex: string): [number, number, number] => {
@@ -124,7 +131,7 @@ const fromOklch = (light: number, chroma: number, hue: number): string => {
     -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
     -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
   ];
-  return `#${parts.map((part) => gamma(part).toString(16).padStart(2, "0")).join("")}`;
+  return toHex(parts.map(gamma));
 };
 
 /**
@@ -179,11 +186,9 @@ const fromHsl = (hue: number, saturation: number, light: number): string => {
     const turn = (offset + hue / 30) % 12;
     const value =
       light - (chroma / 2) * Math.max(-1, Math.min(turn - 3, 9 - turn, 1));
-    return Math.round(value * 255)
-      .toString(16)
-      .padStart(2, "0");
+    return value * 255;
   };
-  return `#${channel(0)}${channel(8)}${channel(4)}`;
+  return toHex([channel(0), channel(8), channel(4)]);
 };
 
 /** How far each further round of colours turns from the set and lightens. */
@@ -284,7 +289,7 @@ const arc = (from: string, to: string): number =>
   (((angleOf(to) - angleOf(from)) % TURN) + TURN) % TURN;
 
 /** The grandparents of a fan: father's father, father's mother, mother's father, mother's mother. */
-const SIDES = 4;
+export const SIDES = 4;
 
 /**
  * The first four colours of a set, ordered so that the father's two sides
@@ -379,10 +384,7 @@ export const groupsOf = <Key>(
 };
 
 const luminance = (hex: string): number => {
-  const [red, green, blue] = channels(hex).map((value) => {
-    const share = value / 255;
-    return share <= 0.04 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
-  });
+  const [red, green, blue] = channels(hex).map(linear);
   return 0.2126 * (red ?? 0) + 0.7152 * (green ?? 0) + 0.0722 * (blue ?? 0);
 };
 

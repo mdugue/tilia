@@ -16,7 +16,7 @@ import {
   SunIcon,
   TypeIcon,
 } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { OptionSelect, TextField } from "../../components/editors/form-parts";
 import { RootPersonButton } from "../../components/person-picker/root-button";
@@ -26,7 +26,7 @@ import { FONT_NAMES, THEME_NAMES } from "./art";
 import { useSeasonGreeting } from "./card";
 import { ColoursSection } from "./colour-choice";
 import type { GroupHues } from "./colour-choice";
-import { FAN_FORMS, SHAPED_FORMS } from "./fan";
+import { FAN_FORMS, fanFormOf, SHAPED_FORMS } from "./fan";
 import type { FanForm } from "./fan";
 import { StemsGuide } from "./guide";
 import { choosesColouring, POSTER_KINDS, POSTER_PARTS } from "./layout";
@@ -46,17 +46,67 @@ import { SectionTitle, SwitchRow } from "./section-title";
  * for the keyboard and holds what the poster cannot show.
  */
 
-const KIND_ICONS: Record<PosterKind, LucideIcon> = {
-  fan: RainbowIcon,
-  stems: SunIcon,
-  timeline: ChartGanttIcon,
-  tree: NetworkIcon,
+const KIND_ICONS: Record<PosterKind, ReactNode> = {
+  fan: <RainbowIcon aria-hidden="true" />,
+  stems: <SunIcon aria-hidden="true" />,
+  timeline: <ChartGanttIcon aria-hidden="true" />,
+  tree: <NetworkIcon aria-hidden="true" />,
 };
 
-const FORMAT_ICONS: Record<Format, LucideIcon> = {
-  card: MailIcon,
-  poster: FrameIcon,
+const FORMAT_ICONS: Record<Format, ReactNode> = {
+  card: <MailIcon aria-hidden="true" />,
+  poster: <FrameIcon aria-hidden="true" />,
 };
+
+/**
+ * One of a few values as a segmented control. `stacked` sets each picture above
+ * its name, for four choices in a narrow panel.
+ */
+const Choice = <T extends string>({
+  label,
+  values,
+  value,
+  onChange,
+  nameOf,
+  pictures,
+  disabled,
+  stacked = false,
+}: {
+  label: string;
+  values: readonly T[];
+  value: T;
+  onChange: (value: T) => void;
+  nameOf: (value: T) => string;
+  pictures?: Record<T, ReactNode>;
+  disabled?: (value: T) => boolean;
+  stacked?: boolean;
+}) => (
+  <SegmentedControl
+    aria-label={label}
+    className="w-full"
+    data-kind={stacked ? "stacked" : undefined}
+    onValueChange={(next: unknown) => {
+      const found = values.find((option) => option === next);
+      if (found !== undefined) {
+        onChange(found);
+      }
+    }}
+    value={value}
+  >
+    <SegmentedControlIndicator />
+    {values.map((option) => (
+      <SegmentedControlItem
+        className="flex-1"
+        disabled={disabled?.(option)}
+        key={option}
+        value={option}
+      >
+        {pictures?.[option]}
+        {nameOf(option)}
+      </SegmentedControlItem>
+    ))}
+  </SegmentedControl>
+);
 
 /** What is made: a poster, or a card. */
 const FormatChoice = ({
@@ -68,28 +118,14 @@ const FormatChoice = ({
 }) => {
   const { t } = useTranslation("poster");
   return (
-    <SegmentedControl
-      aria-label={t("format.label")}
-      className="w-full"
-      onValueChange={(next: unknown) => {
-        const found = FORMATS.find((value) => value === next);
-        if (found) {
-          onChange(found);
-        }
-      }}
+    <Choice
+      label={t("format.label")}
+      nameOf={(value) => t(`format.${value}`)}
+      onChange={onChange}
+      pictures={FORMAT_ICONS}
       value={format}
-    >
-      <SegmentedControlIndicator />
-      {FORMATS.map((value) => {
-        const Icon = FORMAT_ICONS[value];
-        return (
-          <SegmentedControlItem className="flex-1" key={value} value={value}>
-            <Icon aria-hidden="true" />
-            {t(`format.${value}`)}
-          </SegmentedControlItem>
-        );
-      })}
-    </SegmentedControl>
+      values={FORMATS}
+    />
   );
 };
 
@@ -103,29 +139,15 @@ const KindChoice = ({
 }) => {
   const { t } = useTranslation("poster");
   return (
-    <SegmentedControl
-      aria-label={t("kind.label")}
-      className="w-full"
-      data-kind="poster-kinds"
-      onValueChange={(next: unknown) => {
-        const found = POSTER_KINDS.find((value) => value === next);
-        if (found) {
-          onChange(found);
-        }
-      }}
+    <Choice
+      label={t("kind.label")}
+      nameOf={(value) => t(`kind.${value}`)}
+      onChange={onChange}
+      pictures={KIND_ICONS}
+      stacked
       value={kind}
-    >
-      <SegmentedControlIndicator />
-      {POSTER_KINDS.map((value) => {
-        const Icon = KIND_ICONS[value];
-        return (
-          <SegmentedControlItem className="flex-1" key={value} value={value}>
-            <Icon aria-hidden="true" />
-            {t(`kind.${value}`)}
-          </SegmentedControlItem>
-        );
-      })}
-    </SegmentedControl>
+      values={POSTER_KINDS}
+    />
   );
 };
 
@@ -231,7 +253,6 @@ const FamiliesChoice = ({
   );
 };
 
-/** Fan: how it lies on the sheet; turned and from a corner for the ancestors alone. */
 /** A small sheet with the fan drawn the way each form lays it. */
 const FORM_SHAPES: Record<FanForm, string> = {
   centred: "M7 11a5 5 0 0 1 10 0Z",
@@ -261,6 +282,13 @@ const FormPicture = ({ form }: { form: FanForm }) => (
   </svg>
 );
 
+const FORM_PICTURES: Record<FanForm, ReactNode> = {
+  centred: <FormPicture form="centred" />,
+  corner: <FormPicture form="corner" />,
+  side: <FormPicture form="side" />,
+  tight: <FormPicture form="tight" />,
+};
+
 /** Fan: where it lies on the sheet, as four small pictures to choose from. */
 const FanFormChoice = ({
   look,
@@ -274,36 +302,22 @@ const FanFormChoice = ({
   const { t } = useTranslation("poster");
   const shaped = part === "ancestors";
   // Turned and corner forms are drawn for ancestors; elsewhere the fan lies close fitted.
-  const shown =
-    shaped || !SHAPED_FORMS.includes(look.fanForm) ? look.fanForm : "tight";
+  const shown = fanFormOf(part, look.fanForm);
   return (
     <div className="flex flex-col gap-1.5">
       <span className="text-sm font-medium">{t("fanForm.label")}</span>
-      <SegmentedControl
-        aria-label={t("fanForm.label")}
-        className="w-full"
-        data-kind="poster-kinds"
-        onValueChange={(next: unknown) => {
-          const found = FAN_FORMS.find((value) => value === next);
-          if (found) {
-            onChange({ fanForm: found });
-          }
+      <Choice
+        disabled={(value) => !shaped && SHAPED_FORMS.includes(value)}
+        label={t("fanForm.label")}
+        nameOf={(value) => t(`fanForm.${value}`)}
+        onChange={(fanForm) => {
+          onChange({ fanForm });
         }}
+        pictures={FORM_PICTURES}
+        stacked
         value={shown}
-      >
-        <SegmentedControlIndicator />
-        {FAN_FORMS.map((value) => (
-          <SegmentedControlItem
-            className="flex-1"
-            disabled={!shaped && SHAPED_FORMS.includes(value)}
-            key={value}
-            value={value}
-          >
-            <FormPicture form={value} />
-            {t(`fanForm.${value}`)}
-          </SegmentedControlItem>
-        ))}
-      </SegmentedControl>
+        values={FAN_FORMS}
+      />
       <p className="text-muted-foreground m-0 text-xs">
         {shaped ? t(`fanForm.hint.${shown}`) : t("fanForm.ancestorsOnly")}
       </p>
@@ -329,24 +343,15 @@ const SheetChoice = ({
   return (
     <div className="flex flex-col gap-1.5">
       <span className="text-sm font-medium">{t("sheet.label")}</span>
-      <SegmentedControl
-        aria-label={t("sheet.label")}
-        className="w-full"
-        onValueChange={(next: unknown) => {
-          const found = SHEET_SIDES.find((value) => value === next);
-          if (found) {
-            onChange({ sheet: found });
-          }
+      <Choice
+        label={t("sheet.label")}
+        nameOf={(value) => t(`sheet.${value}`)}
+        onChange={(sheet) => {
+          onChange({ sheet });
         }}
         value={sideOf(kind, look.sheet)}
-      >
-        <SegmentedControlIndicator />
-        {sides.map((value) => (
-          <SegmentedControlItem className="flex-1" key={value} value={value}>
-            {t(`sheet.${value}`)}
-          </SegmentedControlItem>
-        ))}
-      </SegmentedControl>
+        values={sides}
+      />
     </div>
   );
 };
@@ -645,7 +650,6 @@ const buildOf = (kind: PosterKind, part: PosterPart) => ({
   deep: (kind === "tree" || kind === "fan") && part !== "everyone",
   families: kind === "fan" && part !== "ancestors",
   fanForm: kind === "fan",
-  sheet: true,
   stems: kind === "stems",
   umfeld: kind === "fan",
 });
@@ -728,7 +732,6 @@ export const DesignPanel = ({
 }: DesignProps) => {
   const { t } = useTranslation("poster");
   const showsPerson = part !== "everyone" || kind === "stems";
-  const builds = Object.values(buildOf(kind, part)).some(Boolean);
   return (
     <>
       <section className="flex flex-col gap-2">
@@ -776,18 +779,12 @@ export const DesignPanel = ({
         />
         {showsPerson && !plain ? <ReachChoice scope={scope} /> : null}
       </section>
-      <Tabs
-        className="flex flex-col gap-3"
-        defaultValue={builds ? "build" : "colours"}
-        key={builds ? "build" : "colours"}
-      >
+      <Tabs className="flex flex-col gap-3" defaultValue="build">
         <TabsList aria-label={t("dock")}>
-          {builds ? (
-            <TabsTab value="build">
-              <LayoutGridIcon aria-hidden="true" />
-              {t("sections.build")}
-            </TabsTab>
-          ) : null}
+          <TabsTab value="build">
+            <LayoutGridIcon aria-hidden="true" />
+            {t("sections.build")}
+          </TabsTab>
           <TabsTab value="colours">
             <PaletteIcon aria-hidden="true" />
             {t("sections.colours")}
@@ -800,11 +797,9 @@ export const DesignPanel = ({
             <InfoIcon aria-hidden="true" />
           </TabsTab>
         </TabsList>
-        {builds ? (
-          <TabsPanel className="flex flex-col gap-3" value="build">
-            <BuildPanel kind={kind} look={look} onChange={onLook} part={part} />
-          </TabsPanel>
-        ) : null}
+        <TabsPanel className="flex flex-col gap-3" value="build">
+          <BuildPanel kind={kind} look={look} onChange={onLook} part={part} />
+        </TabsPanel>
         <TabsPanel className="flex flex-col gap-3" value="colours">
           <ThemeChoice look={look} onChange={onLook} />
           <ColoursSection

@@ -9,7 +9,6 @@ import {
 import type { TreeSnapshot } from "@urahn/core";
 import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 
-import { roman } from "../fan";
 import type { FanForm } from "../fan";
 import { layoutPoster } from "../layout";
 import type { PosterKind, PosterPart } from "../layout";
@@ -54,6 +53,7 @@ const poster = (
     reach: null,
     umfeld: false,
     fanForm: "centred",
+    across: false,
     include: ALL_IN,
     livingDates: true,
     descent: "father",
@@ -175,6 +175,7 @@ test("a cut branch leaves the poster and names how many it hides", () => {
     reach: null,
     umfeld: false,
     fanForm: "centred",
+    across: false,
     include: ALL_IN,
     livingDates: true,
     descent: "father",
@@ -210,6 +211,7 @@ const reachOptions = (reach: number | null) => ({
   reach,
   umfeld: false,
   fanForm: "centred" as const,
+  across: false,
   include: ALL_IN,
   livingDates: true,
   rootId: home,
@@ -264,6 +266,10 @@ test("turned or from a corner, the parents still take half the fan each", () => 
       (segment) => segment.depth === 1
     );
     expect(parents).toHaveLength(2);
+    expect(parents?.map((segment) => segment.pair)).toEqual([
+      [0, 1],
+      [2, 3],
+    ]);
     const [father, mother] = parents ?? [];
     expect(father?.sweep).toBeCloseTo(mother?.sweep ?? 0, 6);
   }
@@ -277,9 +283,6 @@ test("a parent's field mixes the colours of the two sides above it", () => {
 });
 
 test("the generations of ancestors are numbered as old charts do", () => {
-  expect(roman(1)).toBe("I");
-  expect(roman(4)).toBe("IV");
-  expect(roman(8)).toBe("VIII");
   expect(fanOf("tight", 4).fan?.marks.map((mark) => mark.label)).toEqual([
     "I",
     "II",

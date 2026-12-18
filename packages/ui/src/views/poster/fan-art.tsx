@@ -4,7 +4,6 @@ import { personMark } from "./pick";
 import { DiscText, RingField, RingName } from "./ring-art";
 import type { PaperColours } from "./ring-art";
 
-/** One fan around a person: the person in the middle, the rings around. */
 /** The two hairlines inside the middle disc, from its edge, and their widths, on the paper, in mm. */
 const DISC_LINES = [
   { inset: 1.1, width: 0.2 },
@@ -13,6 +12,7 @@ const DISC_LINES = [
 /** Generation numbers stand this large on the paper, in mm. */
 const MARK_SIZE = 2.6;
 
+/** One fan around a person: the person in the middle, the rings around. */
 export const FanPosterArt = ({
   fan,
   colours,

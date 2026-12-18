@@ -10,6 +10,7 @@ import {
   paperColours,
   POSTER_FONTS,
   TITLE_LINE_HEIGHT,
+  titleAlignOf,
   titleLines,
 } from "./art";
 import type { PosterStyle } from "./art";
@@ -62,7 +63,7 @@ const GREETING_BAND = 34;
 const FLUSH_BAND = 46;
 
 const greetingBand = (layout: PosterLayout): number =>
-  (layout.fan?.align ?? "middle") === "middle" ? GREETING_BAND : FLUSH_BAND;
+  titleAlignOf(layout) === "middle" ? GREETING_BAND : FLUSH_BAND;
 const GREETING_SIZE = 13;
 const LINE_SIZE = 4.2;
 /** A card is seen from close by: the drawing need not grow past this. */
@@ -213,7 +214,7 @@ export const CardFront = ({
         <FrameArt colour={colours.muted} height={height} width={width} />
       ) : null}
       <Greeting
-        align={layout.fan?.align ?? "middle"}
+        align={titleAlignOf(layout)}
         greeting={greeting}
         ink={colours.ink}
         line={style.title}

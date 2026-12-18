@@ -1,3 +1,5 @@
+import { useMemo } from "react";
+
 import { blend, hueOf, inkOn, mix } from "./colours";
 import type { Hues } from "./colours";
 import { personMark } from "./pick";
@@ -93,19 +95,19 @@ export const RingField = ({
   colours: PaperColours;
   faint?: boolean;
 }) => {
-  const path = colours.corner
-    ? roundedSectorPath(segment.sector, colours.corner)
-    : segment.path;
-  const outline = {
-    stroke: colours.background,
-    strokeLinejoin: "round" as const,
-    strokeWidth: colours.gap ?? 0.5,
-  };
+  const { corner } = colours;
+  // Rounding is the costliest part of a field; a large fan has thousands.
+  const path = useMemo(
+    () => (corner ? roundedSectorPath(segment.sector, corner) : segment.path),
+    [segment, corner]
+  );
   return (
     <path
       {...personMark(segment.personId, segment.hue)}
-      {...outline}
       d={path}
+      stroke={colours.background}
+      strokeLinejoin="round"
+      strokeWidth={colours.gap ?? 0.5}
       fill={fillOf(segment, colours)}
       opacity={faint ? FAINT : undefined}
     />

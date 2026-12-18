@@ -396,17 +396,17 @@ const GridArt = ({
   );
 };
 
-/**
- * What the layout draws, without the title: a large family has thousands
- * of parts, so this is drawn again only when the layout or its colours
- * change, not when the title is typed.
- */
 /** The white between round fields and the rounding of their corners, on the paper, in mm. */
 const FIELD_GAP = 0.6;
 const FIELD_CORNER = 0.7;
 /** On a drawing shrunk far, the gap stops growing at this, in the drawing's mm, so narrow fields keep their colour. */
 const MOST_GAP = 1;
 
+/**
+ * What the layout draws, without the title: a large family has thousands
+ * of parts, so this is drawn again only when the layout or its colours
+ * change, not when the title is typed.
+ */
 const DrawingParts = ({
   layout,
   theme,
@@ -570,6 +570,10 @@ export const titleLines = (
   const two = halves(title);
   return { fontSize: Math.max(sizeFor(two), sizeFor(one)), lines: two };
 };
+
+/** Where the title or greeting stands: flush on the free side of a turned fan, else centred. */
+export const titleAlignOf = (layout: PosterLayout): TitleAlign =>
+  layout.fan?.align ?? "middle";
 
 /** Where text set by `align` starts, ends or centres between `left` and `right`. */
 export const alignedX = (
@@ -740,7 +744,7 @@ export const PosterArt = ({
           y={0}
         />
         <TitleArt
-          align={layout.fan?.align ?? "middle"}
+          align={titleAlignOf(layout)}
           colours={colours}
           subtitle={style.subtitle}
           measure={style.titleMeasure}

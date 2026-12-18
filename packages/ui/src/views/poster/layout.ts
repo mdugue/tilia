@@ -4,7 +4,7 @@ import type { TreeSnapshot } from "@urahn/core";
 import type { Arrangement } from "./arrange";
 import type { HueOrder, LegendEntry } from "./colours";
 import { cutTree, reachTree } from "./cut";
-import { layoutFanPoster } from "./fan";
+import { hasSides, layoutFanPoster } from "./fan";
 import type { FanForm, FanPoster, FanWords } from "./fan";
 import { includeTree } from "./include";
 import type { Include, IncludeCounts } from "./include";
@@ -81,9 +81,7 @@ export const hueOrderOf = (
     return "time";
   }
   // A fan of ancestors is coloured by the grandparents' four sides.
-  return kind === "fan" && (part === "ancestors" || part === "both")
-    ? "sides"
-    : "plain";
+  return kind === "fan" && hasSides(part) ? "sides" : "plain";
 };
 
 export interface PosterOptions {
@@ -109,6 +107,8 @@ export interface PosterOptions {
   umfeld: boolean;
   /** Fan: how it lies on the sheet (`FanForm`). */
   fanForm: FanForm;
+  /** The sheet lies across: a turned fan is fitted to a wide room. */
+  across: boolean;
   /** Who comes on besides the line of blood (`includeTree`). */
   include: Include;
   /** The years of the living; off, a living person shows the name only. */
@@ -934,7 +934,8 @@ const fanPoster = (snapshot: TreeSnapshot, options: PosterOptions): Built => {
     options.generations,
     options.words,
     options.families,
-    options.fanForm
+    options.fanForm,
+    options.across
   );
   const ring = options.umfeld
     ? umfeldRing(snapshot, options.rootId, fan, options.words.name, (text) =>
