@@ -547,9 +547,10 @@ test("every tree form stops its lines short of the boxes", () => {
   expect(touching).toEqual([]);
 });
 
+const sum = (counts: Record<string, number> | undefined) =>
+  Object.values(counts ?? {}).reduce((total, count) => total + count, 0);
+
 test("who else belongs is counted on the poster as chosen, not in the whole tree", () => {
-  const sum = (counts: Record<string, number> | undefined) =>
-    Object.values(counts ?? {}).reduce((total, count) => total + count, 0);
   const everyone = poster("tree", "everyone", home, 4);
   const near = poster("tree", "everyone", home, 4, { reach: 2 });
   const fewGenerations = poster("tree", "ancestors", home, 2);

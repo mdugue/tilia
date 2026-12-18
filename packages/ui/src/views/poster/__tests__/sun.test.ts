@@ -8,7 +8,7 @@ import {
 } from "@urahn/core";
 import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 
-import { CORE, point } from "../rings";
+import { CORE, nameMiddle, point } from "../rings";
 import type { RingSegment } from "../rings";
 import { layoutSun } from "../sun";
 import type { SunFan } from "../sun";
@@ -146,7 +146,7 @@ const isUnder = (fan: SunFan, x: number, y: number): boolean => {
 const inkOf = (segment: RingSegment): [number, number][] => {
   const { cx, cy, inner, outer, from, to } = segment.sector;
   const size = segment.fontSize;
-  const angle = (from + to) / 2;
+  const angle = segment.along ? nameMiddle({ from, to }) : (from + to) / 2;
   const inward = Math.sin(angle) > 0 ? 1 : -1;
   return segment.lines.flatMap((line, index) => {
     const width = WORDS.width(line, segment.strong) * size;

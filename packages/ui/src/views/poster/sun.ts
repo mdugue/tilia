@@ -27,6 +27,7 @@ import {
   ancestorsOf,
   CORE,
   familyOf,
+  isWholeRing,
   fieldsBelow,
   otherParentIn,
   namesOf,
@@ -656,9 +657,17 @@ const inkOf = (
       to: sector.to,
     };
   }
-  const middle = (sector.from + sector.to) / 2;
   const off = Math.max(0, ...segment.offsets.map(Math.abs)) * fontSize;
   const ring = (sector.inner + sector.outer) / 2;
+  // A name on a whole ring stands at its top, however the fan is turned.
+  if (isWholeRing(sector)) {
+    return {
+      from: sector.from,
+      outer: ring + off + fontSize / 2,
+      to: sector.to,
+    };
+  }
+  const middle = (sector.from + sector.to) / 2;
   const nearest = Math.max(ring - off - fontSize / 2, 1);
   const half = widest / 2 / nearest;
   return {

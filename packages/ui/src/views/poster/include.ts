@@ -139,6 +139,14 @@ export const countsAmong = (
   };
 };
 
+/** Whether a person is a child or a partner in any family of these. */
+const linked = (
+  id: string,
+  byChild: ReadonlyMap<string, readonly unknown[]>,
+  byPartner: ReadonlyMap<string, readonly unknown[]>
+): boolean =>
+  (byChild.get(id) ?? []).length > 0 || (byPartner.get(id) ?? []).length > 0;
+
 export const includeTree = (
   snapshot: TreeSnapshot,
   rootId: string,
@@ -217,12 +225,6 @@ export const includeTree = (
     );
   }
   // Who the switches left without any tie stays off, not alone on a poster of everyone.
-  const linked = (
-    id: string,
-    byChild: ReadonlyMap<string, readonly unknown[]>,
-    byPartner: ReadonlyMap<string, readonly unknown[]>
-  ) =>
-    (byChild.get(id) ?? []).length > 0 || (byPartner.get(id) ?? []).length > 0;
   const persons = new Map(
     [...snapshot.persons].filter(
       ([id]) =>
