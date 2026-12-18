@@ -455,6 +455,38 @@ e2e("a tree shows half-siblings and their other parent", async (app) => {
   await expect(halfBrother).toHaveCount(0);
 });
 
+e2e("a tree is laid on its side and on arcs", async (app) => {
+  const name = "Sabine Wolf";
+  const page = await openGestalten(
+    app,
+    `/poster/${app.demo.personId(name)}?kind=tree&part=ancestors`
+  );
+  const title = t("poster:defaultTitle.ancestors", { name });
+  const poster = page.getByRole("img", {
+    name: t("poster:previewLabel", { title }),
+  });
+  const forms = page.getByRole("radiogroup", {
+    exact: true,
+    name: t("poster:treeForm.label"),
+  });
+  for (const form of ["sideways", "arc", "classic"] as const) {
+    const choice = byRole(forms, "radio", t(`poster:treeForm.${form}`));
+    await choice.click();
+    await expect(choice).toBeChecked();
+    await expect(
+      page.getByText(t(`poster:treeForm.hint.${form}`))
+    ).toBeVisible();
+    await expect(
+      poster.getByText("Dieter Wolf", { exact: true })
+    ).toBeVisible();
+  }
+  // On its side the generations are named above their columns.
+  await byRole(forms, "radio", t("poster:treeForm.sideways")).click();
+  await expect(
+    poster.getByText(t("poster:rows.up1"), { exact: true })
+  ).toBeVisible();
+});
+
 e2e("a fan of ancestors is turned aside and framed", async (app) => {
   const name = "Sabine Wolf";
   const page = await openGestalten(

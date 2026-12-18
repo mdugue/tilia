@@ -342,6 +342,21 @@ export default {
     mother:
       "Uma linha fina leva de um filho ao leque da esposa, onde estão os filhos dele.",
   },
+  treeForm: {
+    label: "Posição",
+    classic: "Clássica",
+    staggered: "Escalonada",
+    sideways: "Na horizontal",
+    arc: "Em arco",
+    hint: {
+      classic: "Cada geração em uma linha, os pais logo acima dos filhos.",
+      staggered:
+        "Onde o espaço aperta, um nome a cada dois desce meia linha. Os nomes ficam mais próximos e a árvore fica mais estreita.",
+      sideways:
+        "As gerações ficam em colunas lado a lado: antepassados à direita, descendentes à esquerda. Bom para folhas largas.",
+      arc: "As gerações ficam em semicírculos ao redor da pessoa, antepassados em cima, descendentes embaixo.",
+    },
+  },
   fanForm: {
     label: "Posição",
     centred: "Centralizado",

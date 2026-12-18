@@ -343,6 +343,22 @@ export default {
     mother:
       "A fine line leads from a son to his wife's fan, where his children stand.",
   },
+  treeForm: {
+    label: "Placement",
+    classic: "Classic",
+    staggered: "Staggered",
+    sideways: "Sideways",
+    arc: "Arc",
+    hint: {
+      classic:
+        "Each generation in one row, parents right above their children.",
+      staggered:
+        "Where it gets tight, every other name drops half a row. Names sit closer and the tree gets narrower.",
+      sideways:
+        "Generations stand in columns side by side: ancestors to the right, descendants to the left. Good for wide sheets.",
+      arc: "Generations lie on half circles around the person, ancestors above, descendants below.",
+    },
+  },
   fanForm: {
     label: "Placement",
     centred: "Centred",

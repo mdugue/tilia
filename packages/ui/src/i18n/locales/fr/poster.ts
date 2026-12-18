@@ -342,6 +342,22 @@ export default {
     mother:
       "Un trait fin mène d’un fils à l’éventail de sa femme, où se trouvent ses enfants.",
   },
+  treeForm: {
+    label: "Disposition",
+    classic: "Classique",
+    staggered: "Décalée",
+    sideways: "À l’horizontale",
+    arc: "En arc",
+    hint: {
+      classic:
+        "Chaque génération sur une ligne, les parents juste au-dessus de leurs enfants.",
+      staggered:
+        "Là où la place manque, un nom sur deux descend d’une demi-ligne. Les noms se rapprochent et l’arbre devient plus étroit.",
+      sideways:
+        "Les générations sont en colonnes côte à côte : ancêtres à droite, descendants à gauche. Idéal pour les feuilles larges.",
+      arc: "Les générations sont disposées en demi-cercles autour de la personne, ancêtres en haut, descendants en bas.",
+    },
+  },
   fanForm: {
     label: "Disposition",
     centred: "Centré",

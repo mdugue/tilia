@@ -340,6 +340,22 @@ export default {
     mother:
       "Eine feine Linie führt von einem Sohn zum Fächer seiner Frau, in dem seine Kinder stehen.",
   },
+  treeForm: {
+    label: "Lage",
+    classic: "Klassisch",
+    staggered: "Versetzt",
+    sideways: "Quer gelegt",
+    arc: "Bogen",
+    hint: {
+      classic:
+        "Jede Generation in einer Reihe, die Eltern genau über ihren Kindern.",
+      staggered:
+        "Wo es eng wird, rückt jeder zweite Name eine halbe Zeile tiefer. So stehen die Namen dichter, und der Baum wird schmaler.",
+      sideways:
+        "Die Generationen stehen in Spalten nebeneinander: Vorfahren rechts, Nachkommen links. Gut für breite Blätter.",
+      arc: "Die Generationen liegen auf Halbkreisen um die Person, Vorfahren oben, Nachkommen unten.",
+    },
+  },
   fanForm: {
     label: "Lage",
     centred: "Mittig",

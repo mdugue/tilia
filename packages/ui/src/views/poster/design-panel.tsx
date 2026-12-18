@@ -34,8 +34,9 @@ import {
   POSTER_KINDS,
   POSTER_PARTS,
   SIBLING_MODES,
+  TREE_FORMS,
 } from "./layout";
-import type { PosterKind, PosterLayout, PosterPart } from "./layout";
+import type { PosterKind, PosterLayout, PosterPart, TreeForm } from "./layout";
 import { FORMATS, GENERATIONS, sideOf } from "./look";
 import type { Format, PosterLook } from "./look";
 import { POSTER_MARGIN, SHEET_SIDES, TITLE_BAND } from "./paper";
@@ -325,6 +326,74 @@ const FanFormChoice = ({
       />
       <p className="text-muted-foreground m-0 text-xs">
         {shaped ? t(`fanForm.hint.${shown}`) : t("fanForm.ancestorsOnly")}
+      </p>
+    </div>
+  );
+};
+
+/** A small sheet with the tree drawn the way each form lays it. */
+const TREE_SHAPES: Record<TreeForm, string> = {
+  arc: "M5 14a7 7 0 0 1 14 0h-2a5 5 0 0 0-10 0Z M11 12h2v2h-2Z",
+  classic:
+    "M10 4h4v2h-4Z M6 9h4v2H6Z M14 9h4v2h-4Z M4 14h4v2H4Z M16 14h4v2h-4Z",
+  sideways: "M15 9h4v2h-4Z M10 5h4v2h-4Z M10 13h4v2h-4Z M5 9h4v2H5Z",
+  staggered:
+    "M10 4h4v2h-4Z M7 8h4v2H7Z M13 10h4v2h-4Z M5 14h4v2H5Z M15 15h4v2h-4Z",
+};
+
+const TreePicture = ({ form }: { form: TreeForm }) => (
+  <svg
+    aria-hidden="true"
+    fill="none"
+    height="20"
+    viewBox="0 0 24 20"
+    width="24"
+  >
+    <rect
+      height="18"
+      rx="1.5"
+      stroke="currentColor"
+      strokeOpacity="0.45"
+      width="22"
+      x="1"
+      y="1"
+    />
+    <path d={TREE_SHAPES[form]} fill="currentColor" />
+  </svg>
+);
+
+const TREE_PICTURES: Record<TreeForm, ReactNode> = {
+  arc: <TreePicture form="arc" />,
+  classic: <TreePicture form="classic" />,
+  sideways: <TreePicture form="sideways" />,
+  staggered: <TreePicture form="staggered" />,
+};
+
+/** Tree: how the generations lie, as four small pictures to choose from. */
+const TreeFormChoice = ({
+  look,
+  onChange,
+}: {
+  look: PosterLook;
+  onChange: (change: Partial<PosterLook>) => void;
+}) => {
+  const { t } = useTranslation("poster");
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-sm font-medium">{t("treeForm.label")}</span>
+      <Choice
+        label={t("treeForm.label")}
+        nameOf={(value) => t(`treeForm.${value}`)}
+        onChange={(treeForm) => {
+          onChange({ treeForm });
+        }}
+        pictures={TREE_PICTURES}
+        stacked
+        value={look.treeForm}
+        values={TREE_FORMS}
+      />
+      <p className="text-muted-foreground m-0 text-xs">
+        {t(`treeForm.hint.${look.treeForm}`)}
       </p>
     </div>
   );
@@ -696,6 +765,7 @@ const buildOf = (kind: PosterKind, part: PosterPart) => ({
   deep: (kind === "tree" || kind === "fan") && part !== "everyone",
   families: kind === "fan" && part !== "ancestors",
   fanForm: kind === "fan",
+  treeForm: kind === "tree" && part !== "everyone",
   siblings: kind === "tree" && (part === "ancestors" || part === "both"),
   stems: kind === "stems",
   umfeld: kind === "fan",
@@ -713,13 +783,22 @@ const BuildPanel = ({
   look: PosterLook;
   onChange: (change: Partial<PosterLook>) => void;
 }) => {
-  const { deep, families, fanForm, siblings, stems, colouring, umfeld } =
-    buildOf(kind, part);
+  const {
+    deep,
+    families,
+    fanForm,
+    treeForm,
+    siblings,
+    stems,
+    colouring,
+    umfeld,
+  } = buildOf(kind, part);
   return (
     <>
       {fanForm ? (
         <FanFormChoice look={look} onChange={onChange} part={part} />
       ) : null}
+      {treeForm ? <TreeFormChoice look={look} onChange={onChange} /> : null}
       <SheetChoice kind={kind} look={look} onChange={onChange} />
       {deep ? <GenerationsChoice look={look} onChange={onChange} /> : null}
       {families ? <FamiliesChoice look={look} onChange={onChange} /> : null}

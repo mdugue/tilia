@@ -11,8 +11,14 @@ import type { TreeSnapshot } from "@urahn/core";
 import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 
 import type { FanForm } from "../fan";
-import { layoutPoster } from "../layout";
-import type { PosterKind, PosterOptions, PosterPart } from "../layout";
+import { BOX_WIDTH, layoutPoster } from "../layout";
+import type {
+  PosterBox,
+  PosterKind,
+  PosterOptions,
+  PosterPart,
+  TreeForm,
+} from "../layout";
 import { fitPapers, recommendedPaper } from "../paper";
 import { WORDS } from "./words";
 
@@ -60,6 +66,7 @@ const poster = (
     livingYears: true,
     siblings: "none",
     otherParents: false,
+    treeForm: "classic" as const,
     descent: "father",
     families: false,
     generations,
@@ -172,6 +179,7 @@ test("half-siblings stand further out, on a dashed line from their parent", () =
   // With their other parents, each other parent stands in the parents' row.
   const withParents = poster("tree", "ancestors", rootId, 3, {
     otherParents: true,
+    treeForm: "classic" as const,
     siblings: "all",
   });
   const others = withParents.boxes.filter(
@@ -275,6 +283,7 @@ test("a cut branch leaves the poster and names how many it hides", () => {
     livingYears: true,
     siblings: "none",
     otherParents: false,
+    treeForm: "classic" as const,
     descent: "father",
     families: false,
     generations: 4,
@@ -313,6 +322,7 @@ const reachOptions = (reach: number | null) => ({
   livingYears: true,
   siblings: "none" as const,
   otherParents: false,
+  treeForm: "classic" as const,
   rootId: home,
   words: WORDS,
 });
@@ -387,4 +397,45 @@ test("the generations of ancestors are numbered as old charts do", () => {
     "II",
     "III",
   ]);
+});
+
+const overlapping = (boxes: readonly PosterBox[]) =>
+  boxes.filter((box, index) =>
+    boxes
+      .slice(index + 1)
+      .some(
+        (other) =>
+          Math.abs(box.x - other.x) < BOX_WIDTH - 0.5 &&
+          box.y < other.y + other.height - 0.5 &&
+          other.y < box.y + box.height - 0.5
+      )
+  );
+
+const formed = (treeForm: TreeForm) =>
+  layoutPoster(snapshot, { ...reachOptions(null), treeForm });
+
+test("every tree form draws the same people without overlaps", () => {
+  const classic = formed("classic");
+  const staggered = formed("staggered");
+  const sideways = formed("sideways");
+  const arc = formed("arc");
+  for (const layout of [staggered, sideways, arc]) {
+    expect(layout.boxes).toHaveLength(classic.boxes.length);
+    expect(overlapping(layout.boxes)).toHaveLength(0);
+  }
+  // Half rows let a staggered tree be narrower.
+  expect(staggered.width).toBeLessThanOrEqual(classic.width);
+  // On its side, ancestors stand right of the person, descendants left.
+  const root = sideways.boxes.find((box) => box.role === "root");
+  for (const box of sideways.boxes) {
+    if (box.role === "sibling" || !root) {
+      continue;
+    }
+    if (box.generation > 0) {
+      expect(box.x).toBeGreaterThan(root.x);
+    }
+    if (box.generation < 0) {
+      expect(box.x).toBeLessThan(root.x);
+    }
+  }
 });

@@ -343,6 +343,22 @@ export default {
     mother:
       "Una línea fina lleva de un hijo al abanico de su mujer, donde están sus hijos.",
   },
+  treeForm: {
+    label: "Posición",
+    classic: "Clásica",
+    staggered: "Escalonada",
+    sideways: "Horizontal",
+    arc: "Arco",
+    hint: {
+      classic:
+        "Cada generación en una fila, los padres justo encima de sus hijos.",
+      staggered:
+        "Donde hay poco espacio, un nombre de cada dos baja media fila. Los nombres quedan más juntos y el árbol, más estrecho.",
+      sideways:
+        "Las generaciones van en columnas una al lado de otra: los antepasados a la derecha, los descendientes a la izquierda. Ideal para hojas anchas.",
+      arc: "Las generaciones se colocan en semicírculos alrededor de la persona: antepasados arriba, descendientes abajo.",
+    },
+  },
   fanForm: {
     label: "Posición",
     centred: "Centrado",

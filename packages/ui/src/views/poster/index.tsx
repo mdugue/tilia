@@ -959,6 +959,7 @@ const usePosterOptions = (
     sheet,
     siblings,
     otherParents,
+    treeForm,
   } = look;
   const include = useIncludeOf(look);
   const { kind, part, plain, rootId, cut, reach } = shown;
@@ -986,6 +987,7 @@ const usePosterOptions = (
             livingYears,
             siblings,
             otherParents,
+            treeForm,
             // Plain stems: no one's ancestors stand out.
             rootId: plain ? "" : rootId,
             words,
@@ -1012,6 +1014,7 @@ const usePosterOptions = (
       ready,
       siblings,
       otherParents,
+      treeForm,
       rootId,
       words,
     ]
@@ -1139,7 +1142,7 @@ export const PosterView = () => {
   const stage = (
     <Stage
       card={card}
-      drawing={`${format}:${kind}:${part}:${rootId}:${generations}:${colouring}:${look.period}:${descent}:${font}:${look.legend}:${look.families}:${look.arrangement}:${look.shortNames}:${cut.join(",")}:${reach}:${look.umfeld}:${look.fanForm}:${look.sheet}:${look.formerPartners}${look.inLawAncestors}${look.stepChildren}${look.infants}${look.unnamed}${look.livingYears}${look.siblings}${look.otherParents}`}
+      drawing={`${format}:${kind}:${part}:${rootId}:${generations}:${colouring}:${look.period}:${descent}:${font}:${look.legend}:${look.families}:${look.arrangement}:${look.shortNames}:${cut.join(",")}:${reach}:${look.umfeld}:${look.fanForm}:${look.sheet}:${look.formerPartners}${look.inLawAncestors}${look.stepChildren}${look.infants}${look.unnamed}${look.livingYears}${look.siblings}${look.otherParents}:${look.treeForm}`}
       laid={ready}
       onPress={(target, at) => {
         openPick(target, pickPopover, at);

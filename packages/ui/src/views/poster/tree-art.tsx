@@ -284,7 +284,8 @@ const Row = ({ row, colours }: { row: RowLabel; colours: TreeColours }) => (
     fill={colours.muted}
     fontSize={ROW_FONT}
     pointerEvents="none"
-    x={0}
+    textAnchor={row.x === undefined ? "start" : "middle"}
+    x={row.x ?? 0}
     y={row.y}
   >
     {row.label}

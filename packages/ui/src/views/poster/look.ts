@@ -11,8 +11,13 @@ import { DEFAULT_TONE, POSTER_PALETTES } from "./colours";
 import type { PosterPalette } from "./colours";
 import { FAN_FORMS } from "./fan";
 import type { FanForm } from "./fan";
-import { POSTER_KINDS, POSTER_PARTS, SIBLING_MODES } from "./layout";
-import type { PosterKind, PosterPart, SiblingMode } from "./layout";
+import {
+  POSTER_KINDS,
+  POSTER_PARTS,
+  SIBLING_MODES,
+  TREE_FORMS,
+} from "./layout";
+import type { PosterKind, PosterPart, SiblingMode, TreeForm } from "./layout";
 import { SHEET_SIDES } from "./paper";
 import type { SheetSide } from "./paper";
 import { POSTER_PERIODS } from "./periods";
@@ -65,6 +70,8 @@ export interface PosterLook {
   /** Tree: the person's brothers and sisters beside them. */
   siblings: SiblingMode;
   otherParents: boolean;
+  /** Tree: how the generations lie on the sheet. */
+  treeForm: TreeForm;
   generations: number;
   /** Squares and a name register. */
   grid: boolean;
@@ -104,6 +111,7 @@ const DEFAULT_LOOK: PosterLook = {
   livingYears: true,
   siblings: "all",
   otherParents: true,
+  treeForm: "staggered",
   colouring: "origin",
   credit: true,
   descent: "father",
@@ -182,6 +190,7 @@ const read = (): PosterLook => {
       livingYears: field("livingYears") !== false,
       siblings: oneOf(field("siblings"), SIBLING_MODES, DEFAULT_LOOK.siblings),
       otherParents: field("otherParents") !== false,
+      treeForm: oneOf(field("treeForm"), TREE_FORMS, DEFAULT_LOOK.treeForm),
       colouring: oneOf(
         field("colouring"),
         SUN_COLOURINGS,

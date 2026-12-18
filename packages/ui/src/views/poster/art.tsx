@@ -476,13 +476,16 @@ const TitleArt = ({
   align: TitleAlign;
 }) => {
   const flush = align !== "middle";
-  const { lines, fontSize } = titleLines(
-    title,
-    width,
-    measure,
-    TITLE_SIZE,
-    flush
-  );
+  const fitted = titleLines(title, width, measure, TITLE_SIZE, flush);
+  const { lines } = fitted;
+  // Two lines and the subtitle under them still fit the band.
+  const fontSize = subtitle
+    ? Math.min(
+        fitted.fontSize,
+        (TITLE_BAND - 2 - SUBTITLE_SIZE * 2.2) /
+          (1 + (lines.length - 1) * TITLE_LINE_HEIGHT)
+      )
+    : fitted.fontSize;
   const step = fontSize * TITLE_LINE_HEIGHT;
   const last = fontSize + (lines.length - 1) * step;
   const x = alignedX(align, 0, width);
