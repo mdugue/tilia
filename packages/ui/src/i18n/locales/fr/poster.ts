@@ -168,7 +168,7 @@ export default {
     tooSmall: "trop petit",
   },
   paperHint:
-    "Bien lisible signifie que presque tous les noms font au moins 6 pt. Presque toutes les imprimantes acceptent l'A4 et l'A3 ; pour les grands formats, il faut un imprimeur.",
+    "Bien lisible signifie que presque tous les noms font au moins 6 pt. Presque toutes les imprimantes acceptent l'A4 et l'A3 ; pour les grands formats, il faut un imprimeur. Sur papier mat, les couleurs paraissent plus calmes.",
   alone: {
     ancestors:
       "Aucun ancêtre de cette personne n’a encore été saisi. Vous pouvez choisir quelqu’un d’autre dans le panneau latéral.",
@@ -279,7 +279,7 @@ export default {
       upright:
         "Une feuille A4 s’imprime en paysage. Pliée une fois au milieu, elle devient une carte A5 avec le pli à gauche. L’intérieur reste libre pour vos mots.",
       paper:
-        "Elle est plus belle sur un papier épais (160 à 250 g/m²), imprimée à taille réelle (100 %).",
+        "Elle est plus belle sur un papier naturel mat (200 à 250 g/m²), imprimée à taille réelle (100 %).",
     },
     readability: {
       roomy: "Tous les noms se lisent bien.",
@@ -342,6 +342,30 @@ export default {
     mother:
       "Un trait fin mène d’un fils à l’éventail de sa femme, où se trouvent ses enfants.",
   },
+  fanForm: {
+    label: "Disposition",
+    centred: "Centré",
+    tight: "Resserré",
+    side: "Pivoté",
+    corner: "Depuis le coin",
+    ancestorsOnly: "Pivoté et Depuis le coin sont proposés pour les ancêtres.",
+    hint: {
+      centred:
+        "La personne est au milieu de la feuille, comme si le cercle était complet.",
+      tight:
+        "La feuille ne contient que ce qui est dessiné : l’éventail grandit, même quand un côté remonte plus loin.",
+      side: "L’éventail pivote là où il devient le plus grand. Les lignées profondes ont plus de place, les parents gardent chacun la moitié et le titre se place du côté libre.",
+      corner:
+        "Un quart de cercle depuis le coin inférieur, le titre dans le coin libre en face.",
+    },
+  },
+  sheet: {
+    label: "Feuille",
+    auto: "Au mieux",
+    upright: "Portrait",
+    across: "Paysage",
+  },
+  frame: "Fin cadre autour de la feuille",
   umfeld: {
     label: "Entourage en anneau",
     hint: "Parrains, témoins, amis et voisins de la personne au centre figurent sur un anneau autour de l’éventail, sans couleur, car ils ne sont pas de la famille.",

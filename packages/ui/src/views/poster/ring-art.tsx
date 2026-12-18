@@ -1,7 +1,9 @@
-import { hueOf, inkOn, mix } from "./colours";
+import { useMemo } from "react";
+
+import { blend, hueOf, inkOn, mix } from "./colours";
 import type { Hues } from "./colours";
 import { personMark } from "./pick";
-import { YEARS_SIZE } from "./rings";
+import { roundedSectorPath, YEARS_SIZE } from "./rings";
 import type { RingSegment } from "./rings";
 
 /** The colours of the paper a round chart is printed on. */
@@ -14,6 +16,10 @@ export interface PaperColours {
   hues: Hues;
   /** The one colour, in shades: strong in the middle, paler ring by ring. */
   tone: string | null;
+  /** The white between fields, in the drawing's millimetres; 0.5 if not given. */
+  gap?: number;
+  /** How round the corners of a field are, in the drawing's millimetres. */
+  corner?: number;
 }
 
 const DEEPEST_TINT = 5;
@@ -47,11 +53,22 @@ const monoFill = (segment: RingSegment, hue: string, box: string): string => {
   return mix(hue, box, segment.strong ? share * MONO_STRONG : share);
 };
 
+/** A parent's field: the blend of the two sides it stands over, a little stronger than their own rings. */
+const PAIR_PALENESS = 0.45;
+
 /** Strong for the persons that stand out, pale for who married in. */
 const fillOf = (segment: RingSegment, colours: PaperColours): string => {
   const hue = hueOf(segment.hue, colours.hues);
   if (colours.tone) {
     return monoFill(segment, hue, colours.box);
+  }
+  if (segment.pair) {
+    const [first, second] = segment.pair;
+    return mix(
+      blend(hueOf(first, colours.hues), hueOf(second, colours.hues)),
+      colours.box,
+      PAIR_PALENESS
+    );
   }
   if (segment.strong) {
     return mix(hue, colours.box, 0.15);
@@ -77,16 +94,25 @@ export const RingField = ({
   segment: RingSegment;
   colours: PaperColours;
   faint?: boolean;
-}) => (
-  <path
-    {...personMark(segment.personId, segment.hue)}
-    d={segment.path}
-    fill={fillOf(segment, colours)}
-    opacity={faint ? FAINT : undefined}
-    stroke={colours.background}
-    strokeWidth={0.5}
-  />
-);
+}) => {
+  const { corner } = colours;
+  // Rounding is the costliest part of a field; a large fan has thousands.
+  const path = useMemo(
+    () => (corner ? roundedSectorPath(segment.sector, corner) : segment.path),
+    [segment, corner]
+  );
+  return (
+    <path
+      {...personMark(segment.personId, segment.hue)}
+      d={path}
+      stroke={colours.background}
+      strokeLinejoin="round"
+      strokeWidth={colours.gap ?? 0.5}
+      fill={fillOf(segment, colours)}
+      opacity={faint ? FAINT : undefined}
+    />
+  );
+};
 
 export const RingName = ({
   segment,

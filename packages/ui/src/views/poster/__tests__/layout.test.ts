@@ -9,6 +9,7 @@ import {
 import type { TreeSnapshot } from "@urahn/core";
 import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 
+import type { FanForm } from "../fan";
 import { layoutPoster } from "../layout";
 import type { PosterKind, PosterPart } from "../layout";
 import { fitPapers, recommendedPaper } from "../paper";
@@ -51,6 +52,8 @@ const poster = (
     cut: [],
     reach: null,
     umfeld: false,
+    fanForm: "centred",
+    across: false,
     include: ALL_IN,
     livingDates: true,
     descent: "father",
@@ -171,6 +174,8 @@ test("a cut branch leaves the poster and names how many it hides", () => {
     cut: [child],
     reach: null,
     umfeld: false,
+    fanForm: "centred",
+    across: false,
     include: ALL_IN,
     livingDates: true,
     descent: "father",
@@ -205,6 +210,8 @@ const reachOptions = (reach: number | null) => ({
   period: "auto" as const,
   reach,
   umfeld: false,
+  fanForm: "centred" as const,
+  across: false,
   include: ALL_IN,
   livingDates: true,
   rootId: home,
@@ -234,4 +241,51 @@ test("a fan can carry the circle of its person on a ring", () => {
     expect(ringed.width).toBeGreaterThan(plain.width);
     expect(ringed.umfeld.radius).toBeGreaterThan(ringed.umfeld.from);
   }
+});
+
+const fanOf = (fanForm: FanForm, generations = 8) =>
+  layoutPoster(snapshot, {
+    ...reachOptions(null),
+    fanForm,
+    generations,
+    kind: "fan",
+    part: "ancestors",
+  });
+
+test("a fan held tight is never larger than the circle it would fill", () => {
+  const centred = fanOf("centred");
+  const tight = fanOf("tight");
+  expect(tight.width).toBeLessThanOrEqual(centred.width + 1);
+  expect(tight.height).toBeLessThan(centred.height);
+  expect(tight.fan?.align).toBe("middle");
+});
+
+test("turned or from a corner, the parents still take half the fan each", () => {
+  for (const form of ["side", "corner"] as const) {
+    const parents = fanOf(form).fan?.segments.filter(
+      (segment) => segment.depth === 1
+    );
+    expect(parents).toHaveLength(2);
+    expect(parents?.map((segment) => segment.pair)).toEqual([
+      [0, 1],
+      [2, 3],
+    ]);
+    const [father, mother] = parents ?? [];
+    expect(father?.sweep).toBeCloseTo(mother?.sweep ?? 0, 6);
+  }
+});
+
+test("a parent's field mixes the colours of the two sides above it", () => {
+  const parents = fanOf("tight").fan?.segments.filter(
+    (segment) => segment.depth === 1
+  );
+  expect(parents?.every((segment) => segment.pair !== undefined)).toBe(true);
+});
+
+test("the generations of ancestors are numbered as old charts do", () => {
+  expect(fanOf("tight", 4).fan?.marks.map((mark) => mark.label)).toEqual([
+    "I",
+    "II",
+    "III",
+  ]);
 });

@@ -6,6 +6,8 @@
 @import "@fontsource-variable/bricolage-grotesque/opsz.css";
 @import "@fontsource-variable/fraunces";
 @import "@fontsource-variable/playfair-display";
+@import "@fontsource-variable/source-sans-3";
+@import "@fontsource-variable/source-serif-4/opsz.css";
 @import "maplibre-gl/dist/maplibre-gl.css";
 
 /*
@@ -1695,8 +1697,8 @@ mark {
   box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
 }
 
-/* The poster's kinds: four in a narrow panel, each icon above its name. */
-[data-slot="segmented-control"][data-kind="poster-kinds"]
+/* Four choices in a narrow panel (poster kinds, fan forms): each picture above its name. */
+[data-slot="segmented-control"][data-kind="stacked"]
   > [data-slot="segmented-control-item"] {
   height: auto;
   min-height: 2.75rem;

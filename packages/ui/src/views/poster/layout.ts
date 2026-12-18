@@ -2,10 +2,10 @@ import { isBiological, isTreatedAsLiving, parentsOf } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 
 import type { Arrangement } from "./arrange";
-import type { LegendEntry } from "./colours";
+import type { HueOrder, LegendEntry } from "./colours";
 import { cutTree, reachTree } from "./cut";
-import { layoutFanPoster } from "./fan";
-import type { FanPoster, FanWords } from "./fan";
+import { hasSides, layoutFanPoster } from "./fan";
+import type { FanForm, FanPoster, FanWords } from "./fan";
 import { includeTree } from "./include";
 import type { Include, IncludeCounts } from "./include";
 import { GUESSED_LETTER, narrowestSplit } from "./metrics";
@@ -71,6 +71,19 @@ export const coloursInTime = (
   colouring: SunColouring
 ) => choosesColouring(kind, part) && colouring === "born";
 
+/** How the groups of a poster take their colours from the set. */
+export const hueOrderOf = (
+  kind: PosterKind,
+  part: PosterPart,
+  colouring: SunColouring
+): HueOrder => {
+  if (coloursInTime(kind, part, colouring)) {
+    return "time";
+  }
+  // A fan of ancestors is coloured by the grandparents' four sides.
+  return kind === "fan" && hasSides(part) ? "sides" : "plain";
+};
+
 export interface PosterOptions {
   kind: PosterKind;
   part: PosterPart;
@@ -92,6 +105,10 @@ export interface PosterOptions {
   reach: number | null;
   /** Fan: the person's circle on a ring around it. */
   umfeld: boolean;
+  /** Fan: how it lies on the sheet (`FanForm`). */
+  fanForm: FanForm;
+  /** The sheet lies across: a turned fan is fitted to a wide room. */
+  across: boolean;
   /** Who comes on besides the line of blood (`includeTree`). */
   include: Include;
   /** The years of the living; off, a living person shows the name only. */
@@ -916,7 +933,9 @@ const fanPoster = (snapshot: TreeSnapshot, options: PosterOptions): Built => {
     part,
     options.generations,
     options.words,
-    options.families
+    options.families,
+    options.fanForm,
+    options.across
   );
   const ring = options.umfeld
     ? umfeldRing(snapshot, options.rootId, fan, options.words.name, (text) =>

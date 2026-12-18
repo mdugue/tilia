@@ -62,7 +62,7 @@ describe("poster colours", () => {
 });
 
 test("one colour for periods of time runs from dark to light", () => {
-  const hues = huesOf("mono", 6, new Map(), "#2f6b4a", true).slice(0, 6);
+  const hues = huesOf("mono", 6, new Map(), "#2f6b4a", "time").slice(0, 6);
   const steps = hues.map(lightness);
   expect(steps).toEqual(steps.toSorted((a, b) => a - b));
   expect(new Set(hues).size).toBe(6);
@@ -71,8 +71,24 @@ test("one colour for periods of time runs from dark to light", () => {
 test("a very pale or very dark colour still gives shades that differ", () => {
   for (const tone of ["#ffffcc", "#0a1a10"]) {
     const shades = huesOf("mono", 6, new Map(), tone).slice(0, 6);
-    const ramp = huesOf("mono", 6, new Map(), tone, true).slice(0, 6);
+    const ramp = huesOf("mono", 6, new Map(), tone, "time").slice(0, 6);
     expect(new Set(shades).size).toBe(6);
     expect(new Set(ramp).size).toBe(6);
   }
+});
+
+test("a fan's grandparents keep each parent's two sides close on the colour wheel", () => {
+  const [fatherFather, fatherMother, motherFather, motherMother] = huesOf(
+    "earth",
+    4,
+    new Map(),
+    undefined,
+    "sides"
+  );
+  // Blue stays first, teal joins it on the father's side; rose and orange
+  // are the mother's, so neither parent's blend comes near the other side.
+  expect([fatherFather, fatherMother]).toEqual(["#3b6ea8", "#2f8f8a"]);
+  expect(new Set([motherFather, motherMother])).toEqual(
+    new Set(["#c0703a", "#b84a5a"])
+  );
 });

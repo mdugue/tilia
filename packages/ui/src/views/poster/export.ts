@@ -229,8 +229,15 @@ export const exportPoster = async ({
     };
   }
   const dpi = dpiFor(format, width, height);
+  // The title's face and the names' face: every family the drawing names.
   const fonts = await fontFacesFor(
-    svg.querySelector("[font-family]")?.getAttribute("font-family") ?? ""
+    [
+      ...new Set(
+        [...svg.querySelectorAll("[font-family]")].map(
+          (element) => element.getAttribute("font-family") ?? ""
+        )
+      ),
+    ].join(",")
   );
   if (format === "pdf") {
     return {

@@ -16,7 +16,7 @@ import {
   SunIcon,
   TypeIcon,
 } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { OptionSelect, TextField } from "../../components/editors/form-parts";
 import { RootPersonButton } from "../../components/person-picker/root-button";
@@ -26,12 +26,14 @@ import { FONT_NAMES, THEME_NAMES } from "./art";
 import { useSeasonGreeting } from "./card";
 import { ColoursSection } from "./colour-choice";
 import type { GroupHues } from "./colour-choice";
+import { FAN_FORMS, fanFormOf, SHAPED_FORMS } from "./fan";
+import type { FanForm } from "./fan";
 import { StemsGuide } from "./guide";
 import { choosesColouring, POSTER_KINDS, POSTER_PARTS } from "./layout";
 import type { PosterKind, PosterLayout, PosterPart } from "./layout";
-import { FORMATS, GENERATIONS } from "./look";
+import { FORMATS, GENERATIONS, sideOf } from "./look";
 import type { Format, PosterLook } from "./look";
-import { POSTER_MARGIN, TITLE_BAND } from "./paper";
+import { POSTER_MARGIN, SHEET_SIDES, TITLE_BAND } from "./paper";
 import { centimetres } from "./print-step";
 import { ReachChoice } from "./reach-choice";
 import type { Scope } from "./reach-choice";
@@ -44,17 +46,67 @@ import { SectionTitle, SwitchRow } from "./section-title";
  * for the keyboard and holds what the poster cannot show.
  */
 
-const KIND_ICONS: Record<PosterKind, LucideIcon> = {
-  fan: RainbowIcon,
-  stems: SunIcon,
-  timeline: ChartGanttIcon,
-  tree: NetworkIcon,
+const KIND_ICONS: Record<PosterKind, ReactNode> = {
+  fan: <RainbowIcon aria-hidden="true" />,
+  stems: <SunIcon aria-hidden="true" />,
+  timeline: <ChartGanttIcon aria-hidden="true" />,
+  tree: <NetworkIcon aria-hidden="true" />,
 };
 
-const FORMAT_ICONS: Record<Format, LucideIcon> = {
-  card: MailIcon,
-  poster: FrameIcon,
+const FORMAT_ICONS: Record<Format, ReactNode> = {
+  card: <MailIcon aria-hidden="true" />,
+  poster: <FrameIcon aria-hidden="true" />,
 };
+
+/**
+ * One of a few values as a segmented control. `stacked` sets each picture above
+ * its name, for four choices in a narrow panel.
+ */
+const Choice = <T extends string>({
+  label,
+  values,
+  value,
+  onChange,
+  nameOf,
+  pictures,
+  disabled,
+  stacked = false,
+}: {
+  label: string;
+  values: readonly T[];
+  value: T;
+  onChange: (value: T) => void;
+  nameOf: (value: T) => string;
+  pictures?: Record<T, ReactNode>;
+  disabled?: (value: T) => boolean;
+  stacked?: boolean;
+}) => (
+  <SegmentedControl
+    aria-label={label}
+    className="w-full"
+    data-kind={stacked ? "stacked" : undefined}
+    onValueChange={(next: unknown) => {
+      const found = values.find((option) => option === next);
+      if (found !== undefined) {
+        onChange(found);
+      }
+    }}
+    value={value}
+  >
+    <SegmentedControlIndicator />
+    {values.map((option) => (
+      <SegmentedControlItem
+        className="flex-1"
+        disabled={disabled?.(option)}
+        key={option}
+        value={option}
+      >
+        {pictures?.[option]}
+        {nameOf(option)}
+      </SegmentedControlItem>
+    ))}
+  </SegmentedControl>
+);
 
 /** What is made: a poster, or a card. */
 const FormatChoice = ({
@@ -66,28 +118,14 @@ const FormatChoice = ({
 }) => {
   const { t } = useTranslation("poster");
   return (
-    <SegmentedControl
-      aria-label={t("format.label")}
-      className="w-full"
-      onValueChange={(next: unknown) => {
-        const found = FORMATS.find((value) => value === next);
-        if (found) {
-          onChange(found);
-        }
-      }}
+    <Choice
+      label={t("format.label")}
+      nameOf={(value) => t(`format.${value}`)}
+      onChange={onChange}
+      pictures={FORMAT_ICONS}
       value={format}
-    >
-      <SegmentedControlIndicator />
-      {FORMATS.map((value) => {
-        const Icon = FORMAT_ICONS[value];
-        return (
-          <SegmentedControlItem className="flex-1" key={value} value={value}>
-            <Icon aria-hidden="true" />
-            {t(`format.${value}`)}
-          </SegmentedControlItem>
-        );
-      })}
-    </SegmentedControl>
+      values={FORMATS}
+    />
   );
 };
 
@@ -101,29 +139,15 @@ const KindChoice = ({
 }) => {
   const { t } = useTranslation("poster");
   return (
-    <SegmentedControl
-      aria-label={t("kind.label")}
-      className="w-full"
-      data-kind="poster-kinds"
-      onValueChange={(next: unknown) => {
-        const found = POSTER_KINDS.find((value) => value === next);
-        if (found) {
-          onChange(found);
-        }
-      }}
+    <Choice
+      label={t("kind.label")}
+      nameOf={(value) => t(`kind.${value}`)}
+      onChange={onChange}
+      pictures={KIND_ICONS}
+      stacked
       value={kind}
-    >
-      <SegmentedControlIndicator />
-      {POSTER_KINDS.map((value) => {
-        const Icon = KIND_ICONS[value];
-        return (
-          <SegmentedControlItem className="flex-1" key={value} value={value}>
-            <Icon aria-hidden="true" />
-            {t(`kind.${value}`)}
-          </SegmentedControlItem>
-        );
-      })}
-    </SegmentedControl>
+      values={POSTER_KINDS}
+    />
   );
 };
 
@@ -226,6 +250,112 @@ const FamiliesChoice = ({
         </p>
       ) : null}
     </>
+  );
+};
+
+/** A small sheet with the fan drawn the way each form lays it. */
+const FORM_SHAPES: Record<FanForm, string> = {
+  centred: "M7 11a5 5 0 0 1 10 0Z",
+  corner: "M4 16V4a12 12 0 0 1 12 12Z",
+  side: "M5.5 15.5a8 8 0 0 1 11-11.3L11 11Z",
+  tight: "M4 14a8 8 0 0 1 16 0Z",
+};
+
+const FormPicture = ({ form }: { form: FanForm }) => (
+  <svg
+    aria-hidden="true"
+    fill="none"
+    height="20"
+    viewBox="0 0 24 20"
+    width="24"
+  >
+    <rect
+      height="18"
+      rx="1.5"
+      stroke="currentColor"
+      strokeOpacity="0.45"
+      width="22"
+      x="1"
+      y="1"
+    />
+    <path d={FORM_SHAPES[form]} fill="currentColor" />
+  </svg>
+);
+
+const FORM_PICTURES: Record<FanForm, ReactNode> = {
+  centred: <FormPicture form="centred" />,
+  corner: <FormPicture form="corner" />,
+  side: <FormPicture form="side" />,
+  tight: <FormPicture form="tight" />,
+};
+
+/** Fan: where it lies on the sheet, as four small pictures to choose from. */
+const FanFormChoice = ({
+  look,
+  part,
+  onChange,
+}: {
+  look: PosterLook;
+  part: PosterPart;
+  onChange: (change: Partial<PosterLook>) => void;
+}) => {
+  const { t } = useTranslation("poster");
+  const shaped = part === "ancestors";
+  // Turned and corner forms are drawn for ancestors; elsewhere the fan lies close fitted.
+  const shown = fanFormOf(part, look.fanForm);
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-sm font-medium">{t("fanForm.label")}</span>
+      <Choice
+        disabled={(value) => !shaped && SHAPED_FORMS.includes(value)}
+        label={t("fanForm.label")}
+        nameOf={(value) => t(`fanForm.${value}`)}
+        onChange={(fanForm) => {
+          onChange({ fanForm });
+        }}
+        pictures={FORM_PICTURES}
+        stacked
+        value={shown}
+        values={FAN_FORMS}
+      />
+      <p className="text-muted-foreground m-0 text-xs">
+        {shaped ? t(`fanForm.hint.${shown}`) : t("fanForm.ancestorsOnly")}
+      </p>
+    </div>
+  );
+};
+
+/** Upright, across, or (not for a fan) whichever lets the drawing be larger. */
+const SheetChoice = ({
+  kind,
+  look,
+  onChange,
+}: {
+  kind: PosterKind;
+  look: PosterLook;
+  onChange: (change: Partial<PosterLook>) => void;
+}) => {
+  const { t } = useTranslation("poster");
+  const sides =
+    kind === "fan"
+      ? SHEET_SIDES.filter((side) => side !== "auto")
+      : SHEET_SIDES;
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-sm font-medium">{t("sheet.label")}</span>
+      <Choice
+        label={t("sheet.label")}
+        nameOf={(value) => t(`sheet.${value}`)}
+        onChange={(sheet) => {
+          // A fan's upright is "auto", so the other kinds still pick their larger side.
+          onChange({
+            sheet: kind === "fan" && sheet === "upright" ? "auto" : sheet,
+          });
+        }}
+        value={sideOf(kind, look.sheet)}
+        values={sides}
+      />
+    </div>
   );
 };
 
@@ -406,6 +536,14 @@ const LookPanel = ({
       >
         {card ? t("card.credit") : t("credit")}
       </SwitchRow>
+      <SwitchRow
+        checked={look.frame}
+        onChange={(next) => {
+          onChange({ frame: next });
+        }}
+      >
+        {t("frame")}
+      </SwitchRow>
     </>
   );
 };
@@ -514,6 +652,7 @@ const buildOf = (kind: PosterKind, part: PosterPart) => ({
   colouring: choosesColouring(kind, part),
   deep: (kind === "tree" || kind === "fan") && part !== "everyone",
   families: kind === "fan" && part !== "ancestors",
+  fanForm: kind === "fan",
   stems: kind === "stems",
   umfeld: kind === "fan",
 });
@@ -530,9 +669,16 @@ const BuildPanel = ({
   look: PosterLook;
   onChange: (change: Partial<PosterLook>) => void;
 }) => {
-  const { deep, families, stems, colouring, umfeld } = buildOf(kind, part);
+  const { deep, families, fanForm, stems, colouring, umfeld } = buildOf(
+    kind,
+    part
+  );
   return (
     <>
+      {fanForm ? (
+        <FanFormChoice look={look} onChange={onChange} part={part} />
+      ) : null}
+      <SheetChoice kind={kind} look={look} onChange={onChange} />
       {deep ? <GenerationsChoice look={look} onChange={onChange} /> : null}
       {families ? <FamiliesChoice look={look} onChange={onChange} /> : null}
       {umfeld ? <UmfeldChoice look={look} onChange={onChange} /> : null}
@@ -589,7 +735,6 @@ export const DesignPanel = ({
 }: DesignProps) => {
   const { t } = useTranslation("poster");
   const showsPerson = part !== "everyone" || kind === "stems";
-  const builds = Object.values(buildOf(kind, part)).some(Boolean);
   return (
     <>
       <section className="flex flex-col gap-2">
@@ -637,18 +782,12 @@ export const DesignPanel = ({
         />
         {showsPerson && !plain ? <ReachChoice scope={scope} /> : null}
       </section>
-      <Tabs
-        className="flex flex-col gap-3"
-        defaultValue={builds ? "build" : "colours"}
-        key={builds ? "build" : "colours"}
-      >
+      <Tabs className="flex flex-col gap-3" defaultValue="build">
         <TabsList aria-label={t("dock")}>
-          {builds ? (
-            <TabsTab value="build">
-              <LayoutGridIcon aria-hidden="true" />
-              {t("sections.build")}
-            </TabsTab>
-          ) : null}
+          <TabsTab value="build">
+            <LayoutGridIcon aria-hidden="true" />
+            {t("sections.build")}
+          </TabsTab>
           <TabsTab value="colours">
             <PaletteIcon aria-hidden="true" />
             {t("sections.colours")}
@@ -661,11 +800,9 @@ export const DesignPanel = ({
             <InfoIcon aria-hidden="true" />
           </TabsTab>
         </TabsList>
-        {builds ? (
-          <TabsPanel className="flex flex-col gap-3" value="build">
-            <BuildPanel kind={kind} look={look} onChange={onLook} part={part} />
-          </TabsPanel>
-        ) : null}
+        <TabsPanel className="flex flex-col gap-3" value="build">
+          <BuildPanel kind={kind} look={look} onChange={onLook} part={part} />
+        </TabsPanel>
         <TabsPanel className="flex flex-col gap-3" value="colours">
           <ThemeChoice look={look} onChange={onLook} />
           <ColoursSection

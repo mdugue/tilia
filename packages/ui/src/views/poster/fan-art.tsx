@@ -4,16 +4,30 @@ import { personMark } from "./pick";
 import { DiscText, RingField, RingName } from "./ring-art";
 import type { PaperColours } from "./ring-art";
 
+/** The two hairlines inside the middle disc, from its edge, and their widths, on the paper, in mm. */
+const DISC_LINES = [
+  { inset: 1.1, width: 0.2 },
+  { inset: 1.55, width: 0.12 },
+] as const;
+/** Generation numbers stand this large on the paper, in mm. */
+const MARK_SIZE = 2.6;
+
 /** One fan around a person: the person in the middle, the rings around. */
 export const FanPosterArt = ({
   fan,
   colours,
   accent,
+  scale,
+  marks,
 }: {
   fan: FanPoster;
   colours: PaperColours;
-  /** Colour of the middle disc's edge. */
+  /** Colour of the middle disc's rings. */
   accent: string;
+  /** How far the drawing is shrunk on the paper. */
+  scale: number;
+  /** Number the generations beside the fan. */
+  marks: boolean;
 }) => {
   const { centre } = fan;
   // In one colour the person in the middle is the colour itself, and the
@@ -48,9 +62,21 @@ export const FanPosterArt = ({
         cy={centre.y}
         fill={fill}
         r={centre.radius}
-        stroke={accent}
-        strokeWidth={0.8}
+        stroke={colours.background}
+        strokeWidth={colours.gap ?? 0.5}
       />
+      {DISC_LINES.map(({ inset, width }) => (
+        <circle
+          cx={centre.x}
+          cy={centre.y}
+          fill="none"
+          key={inset}
+          pointerEvents="none"
+          r={centre.radius - inset / scale}
+          stroke={tone ? colours.box : accent}
+          strokeWidth={width / scale}
+        />
+      ))}
       <DiscText
         fill={inkOn(fill, colours.ink, colours.box)}
         fontSize={centre.fontSize}
@@ -66,6 +92,22 @@ export const FanPosterArt = ({
           segment={segment}
         />
       ))}
+      {marks
+        ? fan.marks.map((mark) => (
+            <text
+              dominantBaseline="central"
+              fill={colours.muted}
+              fontSize={MARK_SIZE / scale}
+              key={mark.label}
+              pointerEvents="none"
+              textAnchor="middle"
+              x={mark.x}
+              y={mark.y}
+            >
+              {mark.label}
+            </text>
+          ))
+        : null}
     </g>
   );
 };

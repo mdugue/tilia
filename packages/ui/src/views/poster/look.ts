@@ -9,14 +9,26 @@ import { FONT_NAMES, THEME_NAMES } from "./art";
 import type { PosterFont, PosterTheme } from "./art";
 import { DEFAULT_TONE, POSTER_PALETTES } from "./colours";
 import type { PosterPalette } from "./colours";
+import { FAN_FORMS } from "./fan";
+import type { FanForm } from "./fan";
 import { POSTER_KINDS, POSTER_PARTS } from "./layout";
 import type { PosterKind, PosterPart } from "./layout";
+import { SHEET_SIDES } from "./paper";
+import type { SheetSide } from "./paper";
 import { POSTER_PERIODS } from "./periods";
 import type { PosterPeriod } from "./periods";
 import { DESCENTS } from "./rings";
 import type { Descent } from "./rings";
 import { SUN_COLOURINGS } from "./sun";
 import type { SunColouring } from "./sun";
+
+/**
+ * The side a kind's sheet stands on: a fan stays upright unless turned by
+ * hand, since a sheet that turns by itself surprises; the other kinds take
+ * whichever side lets them be larger.
+ */
+export const sideOf = (kind: PosterKind, side: SheetSide): SheetSide =>
+  kind === "fan" && side === "auto" ? "upright" : side;
 
 /** How a poster looks, kept for the next one on this device. */
 export interface PosterLook {
@@ -36,6 +48,12 @@ export interface PosterLook {
   ties: boolean;
   /** Fan: a ring around it with the person's circle (godparents, friends). */
   umfeld: boolean;
+  /** Fan: centred, tight, turned to the side or from a corner. */
+  fanForm: FanForm;
+  /** A hairline around the sheet. */
+  frame: boolean;
+  /** The sheet upright, across, or whichever lets the drawing be larger. */
+  sheet: SheetSide;
   /** Who comes on besides the line of blood. */
   formerPartners: boolean;
   inLawAncestors: boolean;
@@ -72,6 +90,9 @@ const DEFAULT_LOOK: PosterLook = {
   bridges: true,
   ties: false,
   umfeld: false,
+  fanForm: "tight",
+  frame: false,
+  sheet: "auto",
   formerPartners: false,
   inLawAncestors: false,
   stepChildren: false,
@@ -145,6 +166,9 @@ const read = (): PosterLook => {
       bridges: field("bridges") !== false,
       ties: field("ties") === true,
       umfeld: field("umfeld") === true,
+      fanForm: oneOf(field("fanForm"), FAN_FORMS, DEFAULT_LOOK.fanForm),
+      frame: field("frame") === true,
+      sheet: oneOf(field("sheet"), SHEET_SIDES, DEFAULT_LOOK.sheet),
       formerPartners: field("formerPartners") === true,
       inLawAncestors: field("inLawAncestors") === true,
       stepChildren: field("stepChildren") === true,

@@ -71,16 +71,84 @@ const channels = (hex: string): [number, number, number] => [
   Number.parseInt(hex.slice(5, 7), 16),
 ];
 
+/** Channels from 0 to 255 as a colour, each rounded and held to its range. */
+const toHex = (parts: readonly number[]): string =>
+  `#${parts
+    .map((part) =>
+      Math.round(Math.min(Math.max(part, 0), 255))
+        .toString(16)
+        .padStart(2, "0")
+    )
+    .join("")}`;
+
 /** `hex` mixed with `towards`; `share` 0 is `hex`, 1 is `towards`. */
 export const mix = (hex: string, towards: string, share: number): string => {
   const from = channels(hex);
   const to = channels(towards);
-  const parts = from.map((value, index) =>
-    Math.round(value + ((to[index] ?? value) - value) * share)
-      .toString(16)
-      .padStart(2, "0")
+  return toHex(
+    from.map((value, index) => value + ((to[index] ?? value) - value) * share)
   );
-  return `#${parts.join("")}`;
+};
+
+/** A channel from 0 to 255 as linear light from 0 to 1. */
+const linear = (value: number): number => {
+  const share = value / 255;
+  return share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
+};
+
+/** Linear light from 0 to 1 as a channel from 0 to 255. */
+const gamma = (value: number): number =>
+  255 *
+  (value <= 0.0031308 ? value * 12.92 : 1.055 * value ** (1 / 2.4) - 0.055);
+
+/** Lightness, chroma and hue (radians) in OKLCH, where mixing keeps colours bright. */
+const oklch = (hex: string): [number, number, number] => {
+  const [r8, g8, b8] = channels(hex);
+  const [red, green, blue] = [linear(r8), linear(g8), linear(b8)];
+  const l = Math.cbrt(
+    0.4122214708 * red + 0.5363325363 * green + 0.0514459929 * blue
+  );
+  const m = Math.cbrt(
+    0.2119034982 * red + 0.6806995451 * green + 0.1073969566 * blue
+  );
+  const s = Math.cbrt(
+    0.0883024619 * red + 0.2817188376 * green + 0.6299787005 * blue
+  );
+  const light = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
+  const a = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
+  const b = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+  return [light, Math.hypot(a, b), Math.atan2(b, a)];
+};
+
+const fromOklch = (light: number, chroma: number, hue: number): string => {
+  const a = chroma * Math.cos(hue);
+  const b = chroma * Math.sin(hue);
+  const l = (light + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m = (light - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s = (light - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  const parts = [
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+  ];
+  return toHex(parts.map(gamma));
+};
+
+/**
+ * The colour halfway between two others on the colour wheel, as bright as
+ * they are: blue and orange give a clear green or rose, not the grey a mix
+ * of their light would.
+ */
+export const blend = (first: string, second: string): string => {
+  const [lightA, chromaA, hueA] = oklch(first);
+  const [lightB, chromaB, hueB] = oklch(second);
+  // The shorter way round the wheel.
+  const turn = Math.atan2(Math.sin(hueB - hueA), Math.cos(hueB - hueA));
+  return fromOklch(
+    (lightA + lightB) / 2,
+    (chromaA + chromaB) / 2,
+    hueA + turn / 2
+  );
 };
 
 const sectorOf = (
@@ -118,11 +186,9 @@ const fromHsl = (hue: number, saturation: number, light: number): string => {
     const turn = (offset + hue / 30) % 12;
     const value =
       light - (chroma / 2) * Math.max(-1, Math.min(turn - 3, 9 - turn, 1));
-    return Math.round(value * 255)
-      .toString(16)
-      .padStart(2, "0");
+    return value * 255;
   };
-  return `#${channel(0)}${channel(8)}${channel(4)}`;
+  return toHex([channel(0), channel(8), channel(4)]);
 };
 
 /** How far each further round of colours turns from the set and lightens. */
@@ -207,21 +273,75 @@ const greyShadeOf = (tone: string): string => {
 };
 
 /**
+ * How groups take their colours: one after another from the set, as a ramp
+ * through time, or (a fan of ancestors) the four sides of the grandparents
+ * so that each parent's two sides are neighbours on the colour wheel.
+ */
+export type HueOrder = "plain" | "time" | "sides";
+
+const TURN = 2 * Math.PI;
+
+/** Where a colour stands on the wheel, in radians. */
+const angleOf = (hex: string): number => oklch(hex)[2];
+
+/** How far round the wheel from one colour to the next. */
+const arc = (from: string, to: string): number =>
+  (((angleOf(to) - angleOf(from)) % TURN) + TURN) % TURN;
+
+/** The grandparents of a fan: father's father, father's mother, mother's father, mother's mother. */
+export const SIDES = 4;
+
+/**
+ * The first four colours of a set, ordered so that the father's two sides
+ * and the mother's two sides each lie close together on the colour wheel
+ * and the two parents far apart. A parent's blend then stays between their
+ * own sides (between blue and teal, not a rose next to another side).
+ */
+const sidesOf = (colours: readonly string[]): string[] => {
+  const [a = OTHER_HUE, b = OTHER_HUE, c = OTHER_HUE, d = OTHER_HUE] =
+    colours.toSorted((x, y) => angleOf(x) - angleOf(y));
+  // A ring of four splits into two pairs of neighbours in two ways: the
+  // tighter pairs win.
+  const pairs =
+    arc(a, b) + arc(c, d) <= arc(b, c) + arc(d, a)
+      ? [
+          [a, b],
+          [c, d],
+        ]
+      : [
+          [b, c],
+          [d, a],
+        ];
+  // The set's first colour stays the father's father's.
+  const lead = colours[0] ?? OTHER_HUE;
+  const [father = [], mother = []] = pairs[0]?.includes(lead)
+    ? pairs
+    : pairs.toReversed();
+  return [lead, ...father.filter((hue) => hue !== lead), ...mother];
+};
+
+/**
  * The colours of a poster's `count` groups and of `OTHER`: its set (or the
- * shades of `tone`, as a ramp where the groups are `ordered` in time), with
- * what the user chose instead for a group (by the group's index).
+ * shades of `tone`, as a ramp where the groups follow in time), with what
+ * the user chose instead for a group (by the group's index).
  */
 export const huesOf = (
   palette: PosterPalette,
   count: number,
   own: ReadonlyMap<number, string> = new Map(),
   tone = DEFAULT_TONE,
-  ordered = false
+  order: HueOrder = "plain"
 ): Hues => {
   const mono = palette === "mono";
-  const shade = ordered ? rampOf : shadeOf;
+  const shade = order === "time" ? rampOf : shadeOf;
+  const sides =
+    order === "sides" && !mono
+      ? sidesOf(
+          Array.from({ length: SIDES }, (_, group) => setHue(palette, group))
+        )
+      : [];
   const colourAt = (group: number): string =>
-    mono ? shade(tone, group, count) : setHue(palette, group);
+    mono ? shade(tone, group, count) : (sides[group] ?? setHue(palette, group));
   const other = mono ? greyShadeOf(tone) : OTHER_HUE;
   return [
     ...Array.from(
@@ -264,10 +384,7 @@ export const groupsOf = <Key>(
 };
 
 const luminance = (hex: string): number => {
-  const [red, green, blue] = channels(hex).map((value) => {
-    const share = value / 255;
-    return share <= 0.04 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
-  });
+  const [red, green, blue] = channels(hex).map(linear);
   return 0.2126 * (red ?? 0) + 0.7152 * (green ?? 0) + 0.0722 * (blue ?? 0);
 };
 

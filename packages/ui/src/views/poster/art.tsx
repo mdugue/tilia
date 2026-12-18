@@ -5,6 +5,7 @@ import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
 import { hueOf, mix } from "./colours";
 import type { Hues } from "./colours";
+import type { TitleAlign } from "./fan";
 import { FanPosterArt } from "./fan-art";
 import {
   BOX_PAD as PAD,
@@ -80,9 +81,9 @@ export const THEME_NAMES = [
   "night",
 ] as const satisfies readonly PosterTheme[];
 
+/** The face of the title and a card's greeting, as chosen. */
 export const POSTER_FONTS = {
-  classic:
-    '"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif',
+  classic: '"Source Serif 4 Variable", "Source Serif 4", Georgia, serif',
   modern:
     '"Inter Variable", Inter, "Helvetica Neue", Helvetica, Arial, sans-serif',
   grotesque:
@@ -92,6 +93,18 @@ export const POSTER_FONTS = {
 } as const;
 
 export type PosterFont = keyof typeof POSTER_FONTS;
+
+/** Names, years and legend: a face made for print and small sizes. */
+// No app font after Source Sans: an export embeds every family named here.
+const TEXT_FONT = '"Source Sans 3 Variable", "Source Sans 3", sans-serif';
+
+/**
+ * The face of the names beside a chosen title face: the drawing's small
+ * text is set in a face that reads well at a few points, so a display
+ * face stays where it is large; with "modern" both are Inter.
+ */
+export const nameFontOf = (font: PosterFont): string =>
+  font === "modern" ? POSTER_FONTS.modern : TEXT_FONT;
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the keys of a const object are its key type
 export const FONT_NAMES = Object.keys(POSTER_FONTS) as PosterFont[];
 
@@ -114,8 +127,12 @@ export interface PosterStyle {
   ties: boolean;
   /** Stems: the persons that stand out, all others pale; none marks no one. */
   marked: ReadonlySet<string> | null;
-  /** How wide a text is in `font`, in font heights. */
+  /** How wide a text is in the names' face (`nameFontOf`), in font heights. */
   measure: Measure;
+  /** How wide a text is in the title's face, `font`. */
+  titleMeasure: Measure;
+  /** A hairline around the sheet, a little inside its edge. */
+  frame: boolean;
   /** Names in full, or the name a person went by with the surname. */
   nameStyle: NameStyle;
 }
@@ -379,6 +396,12 @@ const GridArt = ({
   );
 };
 
+/** The white between round fields and the rounding of their corners, on the paper, in mm. */
+const FIELD_GAP = 0.6;
+const FIELD_CORNER = 0.7;
+/** On a drawing shrunk far, the gap stops growing at this, in the drawing's mm, so narrow fields keep their colour. */
+const MOST_GAP = 1;
+
 /**
  * What the layout draws, without the title: a large family has thousands
  * of parts, so this is drawn again only when the layout or its colours
@@ -394,7 +417,16 @@ const DrawingParts = ({
   marked,
   measure,
   nameStyle,
+  font,
+  scale,
+  marks,
 }: {
+  /** The names' face follows the title's (`nameFontOf`). */
+  font: PosterFont;
+  /** How far the drawing is shrunk on the paper: gaps and corners are measured there. */
+  scale: number;
+  /** Numbers of the generations beside a fan: on posters, not on cards. */
+  marks: boolean;
   layout: PosterLayout;
   theme: PosterTheme;
   hues: Hues;
@@ -405,9 +437,13 @@ const DrawingParts = ({
   measure: Measure;
   nameStyle: NameStyle;
 }) => {
-  const colours = paperColours(theme, hues, tone);
+  const colours = {
+    ...paperColours(theme, hues, tone),
+    corner: FIELD_CORNER / scale,
+    gap: Math.min(FIELD_GAP / scale, MOST_GAP),
+  };
   return (
-    <>
+    <g fontFamily={nameFontOf(font)}>
       {layout.fan ? (
         <g
           transform={
@@ -420,6 +456,8 @@ const DrawingParts = ({
             accent={colours.line}
             colours={colours}
             fan={layout.fan}
+            marks={marks}
+            scale={scale}
           />
           {layout.umfeld ? (
             <UmfeldArt
@@ -469,7 +507,7 @@ const DrawingParts = ({
         />
       ))}
       <Legend colours={colours} items={layout.legend} />
-    </>
+    </g>
   );
 };
 export const Drawing = memo(DrawingParts);
@@ -477,6 +515,8 @@ export const Drawing = memo(DrawingParts);
 const TITLE_SIZE = 11;
 /** Share of the width a title may take. */
 const TITLE_ROOM = 0.8;
+/** Share of the width a title set flush to one side may take. */
+const FLUSH_ROOM = 0.62;
 /** Below this a title breaks into two lines rather than shrink further. */
 const TITLE_SMALLEST_LINE = 7;
 export const TITLE_LINE_HEIGHT = 1.15;
@@ -506,16 +546,24 @@ export const titleLines = (
   title: string,
   width: number,
   measure: Measure,
-  largest = TITLE_SIZE
+  largest = TITLE_SIZE,
+  /** Set flush to one side: narrower, and in two lines where that makes it larger. */
+  flush = false
 ): { lines: string[]; fontSize: number } => {
   // Room on both sides, so a long title does not run to the edge.
-  const room = width * TITLE_ROOM;
+  const room = width * (flush ? FLUSH_ROOM : TITLE_ROOM);
   const sizeFor = (lines: string[]) =>
     Math.min(
       largest,
       room / Math.max(1, ...lines.map((line) => measure(line)))
     );
   const one = [title];
+  if (flush) {
+    const two = halves(title);
+    return sizeFor(two) > sizeFor(one)
+      ? { fontSize: sizeFor(two), lines: two }
+      : { fontSize: sizeFor(one), lines: one };
+  }
   if (sizeFor(one) >= TITLE_SMALLEST_LINE) {
     return { fontSize: sizeFor(one), lines: one };
   }
@@ -523,37 +571,89 @@ export const titleLines = (
   return { fontSize: Math.max(sizeFor(two), sizeFor(one)), lines: two };
 };
 
-/** Title and subtitle, centred in the band above the drawing. */
+/** Where the title or greeting stands: flush on the free side of a turned fan, else centred. */
+export const titleAlignOf = (layout: PosterLayout): TitleAlign =>
+  layout.fan?.align ?? "middle";
+
+/** Where text set by `align` starts, ends or centres between `left` and `right`. */
+export const alignedX = (
+  align: TitleAlign,
+  left: number,
+  right: number
+): number => {
+  if (align === "start") {
+    return left;
+  }
+  return align === "end" ? right : (left + right) / 2;
+};
+
+/** A hairline this far inside the edge of the sheet, in mm. */
+const FRAME_INSET = 5;
+const FRAME_WIDTH = 0.2;
+
+/** A hairline around the sheet, like a mount around a picture. */
+export const FrameArt = ({
+  width,
+  height,
+  colour,
+}: {
+  width: number;
+  height: number;
+  colour: string;
+}) => (
+  <rect
+    fill="none"
+    height={height - 2 * FRAME_INSET}
+    pointerEvents="none"
+    stroke={colour}
+    strokeWidth={FRAME_WIDTH}
+    width={width - 2 * FRAME_INSET}
+    x={FRAME_INSET}
+    y={FRAME_INSET}
+  />
+);
+
+/** Title and subtitle in the band above the drawing: centred, or flush on the free side of a turned fan. */
 const TitleArt = ({
   title,
   subtitle,
   width,
   colours,
   measure,
+  align,
 }: {
   title: string;
   subtitle: string;
   width: number;
   colours: Colours;
   measure: Measure;
+  align: TitleAlign;
 }) => {
-  const { lines, fontSize } = titleLines(title, width, measure);
+  const flush = align !== "middle";
+  const { lines, fontSize } = titleLines(
+    title,
+    width,
+    measure,
+    TITLE_SIZE,
+    flush
+  );
   const step = fontSize * TITLE_LINE_HEIGHT;
   const last = fontSize + (lines.length - 1) * step;
+  const x = alignedX(align, 0, width);
   return (
     <>
       <text
         fill={colours.ink}
         fontSize={fontSize}
         letterSpacing={0.2}
-        textAnchor="middle"
+        textAnchor={align}
       >
         {lines.map((line, index) => (
           <tspan
             // A title may say the same twice; the place makes the key.
             // oxlint-disable-next-line react/no-array-index-key
             key={index}
-            x={width / 2}
+            x={x}
             y={fontSize + index * step}
           >
             {line}
@@ -564,8 +664,8 @@ const TitleArt = ({
         <text
           fill={colours.muted}
           fontSize={SUBTITLE_SIZE}
-          textAnchor="middle"
-          x={width / 2}
+          textAnchor={align}
+          x={x}
           y={Math.min(last + SUBTITLE_SIZE * 2.2, TITLE_BAND - 2)}
         >
           {subtitle}
@@ -644,14 +744,18 @@ export const PosterArt = ({
           y={0}
         />
         <TitleArt
+          align={titleAlignOf(layout)}
           colours={colours}
           subtitle={style.subtitle}
-          measure={style.measure}
+          measure={style.titleMeasure}
           title={style.title}
           width={layout.width}
         />
         <g transform={`translate(0 ${TITLE_BAND})`}>
           <Drawing
+            font={style.font}
+            marks
+            scale={scale}
             bridges={style.bridges}
             ties={style.ties}
             hues={style.hues}
@@ -666,6 +770,9 @@ export const PosterArt = ({
       </g>
       {style.grid ? (
         <GridArt colours={colours} height={height} width={width} />
+      ) : null}
+      {style.frame ? (
+        <FrameArt colour={colours.muted} height={height} width={width} />
       ) : null}
       {style.credit ? (
         <CreditArt colours={colours} height={height} width={width} />

@@ -43,7 +43,7 @@ import { run } from "../../lib/run";
 import { projectName, useApp, useSnapshot } from "../../state/app";
 import { formatRoute, navigate, useRoute } from "../../state/router";
 import type { PosterStep, Route } from "../../state/router";
-import { PosterArt, POSTER_FONTS, POSTER_THEMES } from "./art";
+import { nameFontOf, PosterArt, POSTER_FONTS, POSTER_THEMES } from "./art";
 import type { PosterStyle } from "./art";
 import {
   CardFront,
@@ -58,7 +58,7 @@ import { useGroupHues } from "./colour-choice";
 import { DesignPanel } from "./design-panel";
 import type { Include } from "./include";
 import {
-  coloursInTime,
+  hueOrderOf,
   layoutPoster,
   POSTER_PARTS,
   timelineLegend,
@@ -75,7 +75,7 @@ import {
   layoutInWorker,
   releaseLayoutWorker,
 } from "./layout-client";
-import { usePosterLook, usePosterRoute } from "./look";
+import { sideOf, usePosterLook, usePosterRoute } from "./look";
 import type { Format, PosterLook } from "./look";
 import { measureWith } from "./metrics";
 import type { FontMetrics } from "./metrics";
@@ -87,7 +87,7 @@ import {
   recommendedPaper,
   TITLE_BAND,
 } from "./paper";
-import type { PaperFit, TilePlan } from "./paper";
+import type { PaperFit, SheetSide, TilePlan } from "./paper";
 import { pickAt } from "./pick";
 import type { Pick } from "./pick";
 import { PickPopover } from "./pick-popover";
@@ -570,22 +570,23 @@ const usePaper = (
   layout: PosterLayout | null,
   paperId: string,
   output: Output,
-  format: Format
+  format: Format,
+  side: SheetSide
 ) => {
   const card = format === "card";
   const fits = useMemo(
     () =>
       layout && !card
-        ? fitPapers(layout.width, layout.height, layout.nameSizes)
+        ? fitPapers(layout.width, layout.height, layout.nameSizes, side)
         : [],
-    [layout, card]
+    [layout, card, side]
   );
   const recommended = recommendedPaper(fits);
   const chosen =
     fits.find((candidate) => candidate.paper.id === paperId) ?? recommended;
   const front = useMemo(
-    () => (card && layout ? cardFit(layout) : undefined),
-    [card, layout]
+    () => (card && layout ? cardFit(layout, side) : undefined),
+    [card, layout, side]
   );
   const fit = front ?? chosen;
   const sheet = PAPERS.find((paper) => paper.id === output);
@@ -926,14 +927,19 @@ const usePosterOptions = (
     legend,
     period,
     umfeld,
+    fanForm,
     livingDates,
+    sheet,
   } = look;
   const include = useIncludeOf(look);
   const { kind, part, plain, rootId, cut, reach } = shown;
+  // Only a turned fan is laid out for the side; other kinds just fit the sheet.
+  const across = kind === "fan" && sideOf(kind, sheet) === "across";
   return useMemo(
     () =>
       rootId && ready
         ? {
+            across,
             arrangement,
             colouring,
             cut,
@@ -946,6 +952,7 @@ const usePosterOptions = (
             period,
             reach,
             umfeld,
+            fanForm,
             include,
             livingDates,
             // Plain stems: no one's ancestors stand out.
@@ -954,6 +961,7 @@ const usePosterOptions = (
           }
         : null,
     [
+      across,
       arrangement,
       colouring,
       cut,
@@ -967,6 +975,7 @@ const usePosterOptions = (
       plain,
       reach,
       umfeld,
+      fanForm,
       include,
       livingDates,
       ready,
@@ -1008,9 +1017,11 @@ export const PosterView = () => {
   const greeting = useGreeting(format, look.greeting);
   const card = useCardSetup(greeting, look);
   // No layout until the font is measured: names are fitted once, to the widths they print at.
-  const measured = useFontMetrics(POSTER_FONTS[font]);
+  const measured = useFontMetrics(nameFontOf(font));
   const { metrics } = measured;
   const measure = useMemo(() => measureWith(metrics), [metrics]);
+  const titleMetrics = useFontMetrics(POSTER_FONTS[font]).metrics;
+  const titleMeasure = useMemo(() => measureWith(titleMetrics), [titleMetrics]);
   const nameStyle: NameStyle = look.shortNames ? "short" : "full";
   const options = usePosterOptions(
     look,
@@ -1025,7 +1036,7 @@ export const PosterView = () => {
     (own) => {
       changeLook({ own });
     },
-    coloursInTime(kind, part, look.colouring)
+    hueOrderOf(kind, part, look.colouring)
   );
   const defaultTitle = usePosterTitle(kind, part, rootId);
   const subtitle = useSubtitle(layout);
@@ -1033,7 +1044,8 @@ export const PosterView = () => {
     layout,
     paperId,
     output,
-    format
+    format,
+    sideOf(kind, look.sheet)
   );
 
   if (!rootId) {
@@ -1066,10 +1078,12 @@ export const PosterView = () => {
     ties: look.ties,
     credit: look.credit,
     font,
+    frame: look.frame,
     marked,
     grid,
     hues: groups.hues,
     measure,
+    titleMeasure,
     nameStyle,
     tone: groups.tone,
     subtitle,
@@ -1092,7 +1106,7 @@ export const PosterView = () => {
   const stage = (
     <Stage
       card={card}
-      drawing={`${format}:${kind}:${part}:${rootId}:${generations}:${colouring}:${look.period}:${descent}:${font}:${look.legend}:${look.families}:${look.arrangement}:${look.shortNames}:${cut.join(",")}:${reach}:${look.umfeld}:${look.formerPartners}${look.inLawAncestors}${look.stepChildren}${look.infants}${look.unnamed}${look.livingDates}`}
+      drawing={`${format}:${kind}:${part}:${rootId}:${generations}:${colouring}:${look.period}:${descent}:${font}:${look.legend}:${look.families}:${look.arrangement}:${look.shortNames}:${cut.join(",")}:${reach}:${look.umfeld}:${look.fanForm}:${look.sheet}:${look.formerPartners}${look.inLawAncestors}${look.stepChildren}${look.infants}${look.unnamed}${look.livingDates}`}
       laid={ready}
       onPress={(target, at) => {
         openPick(target, pickPopover, at);

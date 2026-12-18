@@ -167,7 +167,7 @@ export default {
     tooSmall: "zu klein",
   },
   paperHint:
-    "Gut lesbar heißt: fast alle Namen sind mindestens 6 pt groß. A4 und A3 druckt fast jeder Drucker, größere Formate eine Druckerei oder ein Copyshop.",
+    "Gut lesbar heißt: fast alle Namen sind mindestens 6 pt groß. A4 und A3 druckt fast jeder Drucker, größere Formate eine Druckerei oder ein Copyshop. Auf mattem Papier wirken die Farben am ruhigsten.",
   alone: {
     ancestors:
       "Von dieser Person sind noch keine Vorfahren eingetragen. In der Seitenleiste lässt sich eine andere Person wählen.",
@@ -277,7 +277,7 @@ export default {
       upright:
         "Gedruckt wird ein A4-Blatt im Querformat. Einmal in der Mitte gefaltet, wird daraus eine Karte in A5 mit dem Falz links. Innen bleibt Platz für deine Zeilen.",
       paper:
-        "Schöner wird sie auf festerem Papier (160 bis 250 g/m²) und in Originalgröße (100 %) gedruckt.",
+        "Am schönsten wird sie auf mattem Naturpapier (200 bis 250 g/m²) und in Originalgröße (100 %) gedruckt.",
     },
     readability: {
       roomy: "Alle Namen sind gut lesbar.",
@@ -340,6 +340,30 @@ export default {
     mother:
       "Eine feine Linie führt von einem Sohn zum Fächer seiner Frau, in dem seine Kinder stehen.",
   },
+  fanForm: {
+    label: "Lage",
+    centred: "Mittig",
+    tight: "Eng gefasst",
+    side: "Zur Seite",
+    corner: "Aus der Ecke",
+    ancestorsOnly: "„Zur Seite“ und „Aus der Ecke“ gibt es bei den Vorfahren.",
+    hint: {
+      centred:
+        "Die Person steht mitten auf dem Blatt, als wäre der Kreis ganz.",
+      tight:
+        "Das Blatt umfasst nur, was gezeichnet ist. So wird der Fächer größer, auch wenn eine Seite weiter zurückreicht.",
+      side: "Der Fächer dreht sich so, dass er am größten wird. Tiefe Linien bekommen mehr Platz, die Eltern behalten je die Hälfte, der Titel steht auf der freien Seite.",
+      corner:
+        "Ein Viertelkreis aus der unteren Ecke, der Titel steht in der freien Ecke gegenüber.",
+    },
+  },
+  sheet: {
+    label: "Blatt",
+    auto: "Passend",
+    upright: "Hochformat",
+    across: "Querformat",
+  },
+  frame: "Feiner Rahmen um das Blatt",
   umfeld: {
     label: "Umfeld als Ring",
     hint: "Paten, Trauzeugen, Freunde und Nachbarn der Person in der Mitte stehen auf einem Ring um den Fächer, ohne Farbe, weil sie nicht verwandt sind.",

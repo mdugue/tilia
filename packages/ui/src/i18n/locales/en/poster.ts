@@ -168,7 +168,7 @@ export default {
     tooSmall: "too small",
   },
   paperHint:
-    "Easy to read means almost every name is at least 6 pt high. Almost any printer takes A4 and A3; larger sizes need a print shop.",
+    "Easy to read means almost every name is at least 6 pt high. Almost any printer takes A4 and A3; larger sizes need a print shop. On matte paper the colours look calmest.",
   alone: {
     ancestors:
       "No ancestors of this person have been entered yet. You can pick someone else in the side panel.",
@@ -280,7 +280,7 @@ export default {
       upright:
         "This prints one A4 sheet in landscape. Folded once in the middle, it makes an A5 card with the fold on the left. The inside stays blank for your own words.",
       paper:
-        "It looks best on heavier paper (160 to 250 g/m²), printed at actual size (100%).",
+        "It looks best on matte uncoated paper (200 to 250 g/m²), printed at actual size (100%).",
     },
     readability: {
       roomy: "Every name is easy to read.",
@@ -343,6 +343,30 @@ export default {
     mother:
       "A fine line leads from a son to his wife's fan, where his children stand.",
   },
+  fanForm: {
+    label: "Placement",
+    centred: "Centred",
+    tight: "Close fit",
+    side: "Turned",
+    corner: "From the corner",
+    ancestorsOnly: "“Turned” and “From the corner” are offered for ancestors.",
+    hint: {
+      centred:
+        "The person stands in the middle of the sheet, as if the circle were whole.",
+      tight:
+        "The sheet holds only what is drawn, so the fan grows larger, even when one side goes back further.",
+      side: "The fan turns to where it grows largest. Deep lines get more room, the parents keep half each, and the title stands on the free side.",
+      corner:
+        "A quarter circle from the lower corner, with the title in the free corner opposite.",
+    },
+  },
+  sheet: {
+    label: "Sheet",
+    auto: "Best fit",
+    upright: "Portrait",
+    across: "Landscape",
+  },
+  frame: "Fine frame around the sheet",
   umfeld: {
     label: "Associates as a ring",
     hint: "Godparents, witnesses, friends and neighbours of the person in the middle stand on a ring around the fan, without colour, as they are not kin.",
