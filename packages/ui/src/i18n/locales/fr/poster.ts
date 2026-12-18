@@ -86,6 +86,10 @@ export default {
     "{{count}} feuilles {{paper}} ({{columns}} × {{rows}}), avec traits de coupe et 1 cm de collage. Une première page montre où va chaque feuille.",
   printHint:
     "Dans la boîte de dialogue d'impression, choisissez « Taille réelle » ou 100 %, sinon les dimensions seront fausses.",
+  wall: {
+    label: "Voir au mur",
+    hint: "Encadré au-dessus d'un buffet de 1,60 m de large, pour voir la taille réelle de l'affiche. Seule l'affiche est enregistrée et imprimée.",
+  },
   printHintShop:
     "En PDF vectoriel avec les polices intégrées : choisissez « Imprimer » dans le menu, puis « Enregistrer au format PDF » et les marges « Aucune ».",
   printHintTiles:

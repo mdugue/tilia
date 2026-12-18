@@ -97,6 +97,7 @@ import { useRegister, RegisterDocument } from "./register-page";
 import { PosterTiles, TileGrid } from "./tiles";
 import { stretchTimeline } from "./timeline";
 import { useFontMetrics } from "./use-metrics";
+import { OnTheWall, wallScene } from "./wall";
 import { COUNTED, SLOT, wordsFromData } from "./words";
 import type { PosterWordsData } from "./words";
 
@@ -336,6 +337,7 @@ const Preview = ({
   svgRef,
   drawing,
   onPress,
+  wall = false,
 }: {
   /** What is drawn on the sheet, in millimetres. */
   art: ReactNode;
@@ -347,37 +349,51 @@ const Preview = ({
   drawing: string;
   /** A press on the poster that was not a drag, where it was on screen. */
   onPress?: (target: Element, at: ScreenPoint) => void;
+  /** The poster framed on a wall, to see how big it is. */
+  wall?: boolean;
 }) => {
   const { t } = useTranslation("poster");
   const controller = useMemo(() => createCanvasController(), []);
+  const scene = useMemo(
+    () => (wall ? wallScene(width, height) : null),
+    [wall, width, height]
+  );
   const bounds = useMemo(
-    () => ({ bottom: height, left: 0, right: width, top: 0 }),
-    [width, height]
+    () => ({
+      bottom: scene?.height ?? height,
+      left: 0,
+      right: scene?.width ?? width,
+      top: 0,
+    }),
+    [scene, width, height]
   );
   const label = t("previewLabel", { title });
+  const sheet = (
+    <svg
+      aria-label={label}
+      className={scene ? "block max-w-none" : "block max-w-none shadow-lg"}
+      ref={svgRef}
+      role="img"
+      style={{ height, width }}
+      viewBox={`0 0 ${width} ${height}`}
+    >
+      {art}
+    </svg>
+  );
   return (
     <Canvas
       bounds={bounds}
       controller={controller}
       description={onPress ? t("pick.previewHint") : t("previewHint")}
       fitMaxZoom={FIT_MAX_ZOOM}
-      key={`${drawing}:${width}x${height}`}
+      key={`${drawing}:${width}x${height}:${wall}`}
       label={label}
       maxZoom={MAX_ZOOM}
       menuActions={() => []}
       onWorldPress={onPress}
       wheelZooms
     >
-      <svg
-        aria-label={label}
-        className="block max-w-none shadow-lg"
-        ref={svgRef}
-        role="img"
-        style={{ height, width }}
-        viewBox={`0 0 ${width} ${height}`}
-      >
-        {art}
-      </svg>
+      {scene ? <OnTheWall scene={scene}>{sheet}</OnTheWall> : sheet}
     </Canvas>
   );
 };
@@ -687,6 +703,7 @@ const AloneNotice = ({
 /** The poster, once laid out; until then how far that has come. */
 const Stage = ({
   bleed,
+  wall,
   laid,
   progress,
   card,
@@ -701,6 +718,8 @@ const Stage = ({
   progress: number | null;
   /** The paper's colour past the sheet, there for a print shop's file. */
   bleed: number;
+  /** While printing: the poster framed on a wall. */
+  wall: boolean;
   /** A card; a poster is none. */
   card: CardSetup | null;
   /**
@@ -758,6 +777,7 @@ const Stage = ({
   return (
     <Preview
       {...shown}
+      wall={printing && wall}
       art={
         <>
           <PosterArt
@@ -1171,6 +1191,7 @@ export const PosterView = () => {
   const stage = (
     <Stage
       bleed={bleed}
+      wall={look.wall}
       card={card}
       drawing={`${format}:${kind}:${part}:${rootId}:${generations}:${colouring}:${look.period}:${descent}:${font}:${look.legend}:${look.families}:${look.arrangement}:${look.shortNames}:${cut.join(",")}:${reach}:${look.umfeld}:${look.fanForm}:${look.sheet}:${look.formerPartners}${look.inLawAncestors}${look.stepChildren}${look.infants}${look.unnamed}${look.livingYears}${look.siblings}${look.otherParents}:${look.treeForm}:${look.portraits}`}
       laid={ready}
@@ -1207,9 +1228,13 @@ export const PosterView = () => {
         show({ step: "register" });
       }}
       onOutput={setOutput}
+      onWall={(next) => {
+        changeLook({ wall: next });
+      }}
       output={output}
       recommended={recommended}
       tiles={tiles}
+      wall={look.wall}
     />
   );
   const panel = printing ? (

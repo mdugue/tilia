@@ -285,9 +285,11 @@ export const PrintPanel = ({
   onGrid,
   onOpenRegister,
   onOutput,
+  onWall,
   output,
   recommended,
   tiles,
+  wall,
 }: {
   /** The paper chosen; until the poster is laid out there is none. */
   fit: PaperFit | undefined;
@@ -300,6 +302,8 @@ export const PrintPanel = ({
   output: Output;
   recommended: PaperFit | undefined;
   tiles: TilePlan | null;
+  wall: boolean;
+  onWall: (wall: boolean) => void;
 }) => {
   const { t } = useTranslation("poster");
   if (!fit) {
@@ -317,6 +321,10 @@ export const PrintPanel = ({
         />
         <SmallestNote fit={fit} />
         <p className="text-muted-foreground m-0 text-xs">{t("paperHint")}</p>
+        <SwitchRow checked={wall} onChange={onWall}>
+          {t("wall.label")}
+        </SwitchRow>
+        <p className="text-muted-foreground m-0 text-xs">{t("wall.hint")}</p>
       </section>
       <OutputSection
         fit={fit}

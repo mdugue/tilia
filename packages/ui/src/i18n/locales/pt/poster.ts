@@ -85,6 +85,10 @@ export default {
     "{{count}} folhas {{paper}} ({{columns}} × {{rows}}), com marcas de corte e 1 cm para colar. A primeira página mostra onde vai cada folha.",
   printHint:
     "Na janela de impressão, escolha “Tamanho real” ou 100 %, senão as medidas não batem.",
+  wall: {
+    label: "Ver na parede",
+    hint: "Emoldurado sobre um aparador de 1,60 m de largura, para ver o tamanho do pôster. Só o pôster é salvo e impresso.",
+  },
   printHintShop:
     "Como PDF vetorial com as fontes incorporadas: escolha “Imprimir” no menu, depois “Salvar como PDF” e margens “Nenhuma”.",
   printHintTiles:

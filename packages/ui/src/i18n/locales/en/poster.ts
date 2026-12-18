@@ -85,6 +85,10 @@ export default {
     "{{count}} sheets of {{paper}} ({{columns}} × {{rows}}), with crop marks and a 1 cm strip for glueing. A first page shows where each sheet goes.",
   printHint:
     "In the print dialog choose “Actual size” or 100 %, or the measurements will be off.",
+  wall: {
+    label: "Show on a wall",
+    hint: "Framed above a sideboard 1.60 m wide, so you can see how big the poster looks. Only the poster is saved and printed.",
+  },
   printHintShop:
     "As a vector PDF with embedded fonts: choose “Print” in the menu, then “Save as PDF” and margins “None”.",
   printHintTiles:

@@ -86,6 +86,10 @@ export default {
     "{{count}} Blätter {{paper}} ({{columns}} × {{rows}}), mit Schnittmarken und 1 cm Klebefläche. Vorne liegt eine Seite, die zeigt, welches Blatt wohin gehört.",
   printHint:
     "Im Druckdialog „Tatsächliche Größe“ bzw. 100 % wählen, sonst stimmen die Maße nicht.",
+  wall: {
+    label: "An der Wand zeigen",
+    hint: "Gerahmt über einem Sideboard von 1,60 m Breite, damit man sieht, wie groß das Poster wirkt. Gespeichert und gedruckt wird nur das Poster.",
+  },
   printHintShop:
     "Als Vektor-PDF mit eingebetteten Schriften: im Menü „Drucken“ wählen, dort „Als PDF sichern“ und Ränder „Keine“.",
   printHintTiles:

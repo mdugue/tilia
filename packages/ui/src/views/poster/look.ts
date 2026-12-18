@@ -88,6 +88,8 @@ export interface PosterLook {
   generations: number;
   /** Squares and a name register. */
   grid: boolean;
+  /** The export step shows the poster framed on a wall. */
+  wall: boolean;
   /** The address of Urahn, small in a corner of the sheet. */
   credit: boolean;
   /** What the colours stand for, named on the poster. */
@@ -139,6 +141,7 @@ const DEFAULT_LOOK: PosterLook = {
   greeting: "",
   legend: true,
   grid: false,
+  wall: false,
   own: {},
   palette: "earth",
   period: "auto",
@@ -230,6 +233,7 @@ const read = (): PosterLook => {
       ),
       greeting: textOf(field("greeting")),
       grid: field("grid") === true,
+      wall: field("wall") === true,
       own: ownHues(field("own")),
       palette: oneOf(field("palette"), POSTER_PALETTES, DEFAULT_LOOK.palette),
       shortNames: field("shortNames") === true,

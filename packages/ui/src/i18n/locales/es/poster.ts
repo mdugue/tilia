@@ -85,6 +85,10 @@ export default {
     "{{count}} hojas {{paper}} ({{columns}} × {{rows}}), con marcas de corte y 1 cm para pegar. La primera página muestra dónde va cada hoja.",
   printHint:
     "En el diálogo de impresión elige «Tamaño real» o 100 %, o las medidas no coincidirán.",
+  wall: {
+    label: "Ver en la pared",
+    hint: "Enmarcado sobre un aparador de 1,60 m de ancho, para ver qué tamaño tiene el póster. Solo se guarda e imprime el póster.",
+  },
   printHintShop:
     "Como PDF vectorial con las fuentes incluidas: elige «Imprimir» en el menú, luego «Guardar como PDF» y márgenes «Ninguno».",
   printHintTiles:
