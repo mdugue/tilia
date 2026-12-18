@@ -110,7 +110,7 @@ export default {
       moreParts: "Autres éléments du nom",
       moveDown: "Descendre\u00A0: {{name}}",
       moveUp: "Monter\u00A0: {{name}}",
-      partsShort: "Éléments du nom",
+      partsShort: "Surnom, titre…",
       remove: "Retirer\u00A0: {{name}}",
       usePrimary: "Utiliser comme nom principal",
     },

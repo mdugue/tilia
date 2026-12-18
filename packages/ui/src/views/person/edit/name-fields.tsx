@@ -13,6 +13,7 @@ import {
 import {
   givenNamesOf,
   isCallNameConsistent,
+  offersPart,
 } from "../../../components/editors/name-draft";
 import type { NameDraft } from "../../../components/editors/name-draft";
 import { useTranslation } from "../../../i18n";
@@ -111,6 +112,8 @@ const RareParts = ({ draft, patch }: NameFieldsProps) => {
   const { t } = useTranslation("persons");
   const consistent = isCallNameConsistent(draft);
   const types = useNameTypeOptions();
+  const offersCallName = offersPart(draft, "callName");
+  const offersNickname = offersPart(draft, "nickname");
   return (
     <div className="text-foreground grid gap-x-3 gap-y-4 sm:grid-cols-6">
       <TextField
@@ -140,31 +143,35 @@ const RareParts = ({ draft, patch }: NameFieldsProps) => {
         placeholder={t("nameEditor.suffixPlaceholder")}
         value={draft.suffix}
       />
-      <TextField
-        className="sm:col-span-3"
-        description={
-          <span className={consistent ? "" : "text-warning"}>
-            {t(
-              consistent
-                ? "nameEditor.callNameHint"
-                : "nameEditor.callNameWarning"
-            )}
-          </span>
-        }
-        label={t("name.callName")}
-        onChange={(callName) => {
-          patch({ callName });
-        }}
-        value={draft.callName}
-      />
-      <TextField
-        className="sm:col-span-3"
-        label={t("name.nickname")}
-        onChange={(nickname) => {
-          patch({ nickname });
-        }}
-        value={draft.nickname}
-      />
+      {offersCallName ? (
+        <TextField
+          className="sm:col-span-3"
+          description={
+            <span className={consistent ? "" : "text-warning"}>
+              {t(
+                consistent
+                  ? "nameEditor.callNameHint"
+                  : "nameEditor.callNameWarning"
+              )}
+            </span>
+          }
+          label={t("name.callName")}
+          onChange={(callName) => {
+            patch({ callName });
+          }}
+          value={draft.callName}
+        />
+      ) : null}
+      {offersNickname ? (
+        <TextField
+          className="sm:col-span-3"
+          label={t("name.nickname")}
+          onChange={(nickname) => {
+            patch({ nickname });
+          }}
+          value={draft.nickname}
+        />
+      ) : null}
       <OptionSelect
         className="sm:col-span-3"
         label={t("name.type")}

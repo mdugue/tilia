@@ -1,17 +1,19 @@
 import { Button } from "@ui-sdk/react/button";
-import { isWithheldByDefault } from "@urahn/core";
+import { fromCanonical, isWithheldByDefault, toCanonical } from "@urahn/core";
 import type { NameForm } from "@urahn/core";
 import { StarIcon, XIcon } from "lucide-react";
+import { useEffect, useRef } from "react";
 
-import { DateField } from "../../../components/date-field";
 import {
   hasNameParts,
   isCallNameConsistent,
+  offersPart,
 } from "../../../components/editors/name-draft";
 import type { NameDraft } from "../../../components/editors/name-draft";
 import {
   Add,
   ChoiceValue,
+  DateValue,
   Fact,
   Facts,
   RemoveButton,
@@ -32,17 +34,25 @@ import { formLabel, formScriptText, formText } from "./name-forms";
  * are the parts beside them.
  */
 export const BESIDE_TITLE = [
+  "callName",
+  "nickname",
   "prefix",
   "surnamePrefix",
   "suffix",
-  "callName",
-  "nickname",
 ] as const;
 
 const ALL_PARTS = ["given", "surname", ...BESIDE_TITLE] as const;
 
 /** The parts of a name that are typed. */
 export type NamePart = (typeof ALL_PARTS)[number];
+
+/**
+ * How wide a part's field is: as wide as what it holds, so a title ("Dr.")
+ * does not get a field across the page. Given names and surname take it all.
+ */
+const SHORT = "max-w-72";
+const widthOf = (part: NamePart): string =>
+  part === "given" || part === "surname" ? "max-w-md" : SHORT;
 
 /** Parts that are rare enough to show what is meant by them. */
 const EXAMPLES: Partial<Record<NamePart, string>> = {
@@ -61,6 +71,73 @@ interface NamePartsProps {
   onPrimary: () => void;
   onRemove: () => void;
 }
+
+interface CallNameFactProps {
+  entry: NameEntry;
+  saved: NameEntry | undefined;
+  /** The call name was pressed in the line: its choice takes the cursor. */
+  focus: boolean;
+  onChange: (changes: Partial<NameDraft>) => void;
+}
+
+/**
+ * The call name: one of the given names, picked by pressing it. A field
+ * to type it is there only for one that is none of them, as a file may
+ * bring it, with the warning that says so.
+ */
+const CallNameFact = ({ entry, saved, focus, onChange }: CallNameFactProps) => {
+  const { t } = useTranslation("persons");
+  const choices = useRef<HTMLFieldSetElement>(null);
+  const consistent = isCallNameConsistent(entry);
+  // Chips or field is read from the stored name, so typing never swaps one
+  // for the other under the cursor.
+  const picked =
+    hasCallNameChoices(entry) && isCallNameConsistent(saved ?? entry);
+  useEffect(() => {
+    if (focus && picked) {
+      const pressed = choices.current?.querySelector<HTMLElement>(
+        '[aria-pressed="true"]'
+      );
+      (pressed ?? choices.current?.querySelector("button"))?.focus();
+    }
+  }, [focus, picked]);
+  if (!(picked || entry.callName.trim() || saved?.callName.trim())) {
+    // One given name: there is nothing to pick.
+    return null;
+  }
+  if (picked) {
+    return (
+      <Fact label={t("name.callName")}>
+        <fieldset
+          aria-label={t("name.callName")}
+          className="m-0 flex min-h-(--urahn-control-height) min-w-0 flex-wrap items-center gap-1.5 border-0 p-0"
+          ref={choices}
+        >
+          <CallNameChoices draft={entry} patch={onChange} />
+        </fieldset>
+      </Fact>
+    );
+  }
+  return (
+    <Fact label={t("name.callName")}>
+      <TextValue
+        autoFocus={focus}
+        className={SHORT}
+        label={t("name.callName")}
+        onChange={(callName) => {
+          onChange({ callName });
+        }}
+        saved={saved?.callName ?? ""}
+        value={entry.callName}
+      />
+      {consistent ? null : (
+        <p className="text-warning m-0 pb-1.5 text-xs">
+          {t("nameEditor.callNameWarning")}
+        </p>
+      )}
+    </Fact>
+  );
+};
 
 type Order = "given" | "surname";
 
@@ -248,6 +325,12 @@ export const NameParts = ({
   const { t } = useTranslation("persons");
   const further = !entry.isPrimary;
   const types = useNameTypeOptions();
+  // Read from the stored name, so a field does not go while it is emptied.
+  const parts = (further ? ALL_PARTS : BESIDE_TITLE).filter(
+    (part) =>
+      offersPart(entry, part) ||
+      (saved !== undefined && offersPart(saved, part))
+  );
   const type = (
     <Fact label={t("name.type")}>
       <ChoiceValue
@@ -269,36 +352,46 @@ export const NameParts = ({
     >
       <Facts>
         {further ? type : null}
-        {(further ? ALL_PARTS : BESIDE_TITLE).map((part) => {
-          const example = EXAMPLES[part];
-          return (
+        {parts.map((part) =>
+          part === "callName" ? (
+            <CallNameFact
+              entry={entry}
+              focus={focus === part}
+              key={part}
+              onChange={onChange}
+              saved={saved}
+            />
+          ) : (
             <Fact key={part} label={t(`name.${part}`)}>
               <TextValue
                 autoFocus={focus === part}
+                className={widthOf(part)}
                 label={t(`name.${part}`)}
                 onChange={(value) => {
                   onChange({ [part]: value });
                 }}
-                placeholder={example ? t(example) : ""}
+                placeholder={EXAMPLES[part] ? t(EXAMPLES[part]) : ""}
                 saved={saved?.[part] ?? ""}
                 value={entry[part]}
               />
-              {part === "callName" && hasCallNameChoices(entry) ? (
-                <div className="flex flex-wrap gap-1.5 pt-1 pb-1.5">
-                  <CallNameChoices draft={entry} patch={onChange} />
-                </div>
-              ) : null}
-              {part === "callName" && !isCallNameConsistent(entry) ? (
-                <p className="text-warning m-0 pb-1.5 text-xs">
-                  {t("nameEditor.callNameWarning")}
-                </p>
-              ) : null}
             </Fact>
-          );
-        })}
+          )
+        )}
         {further ? null : type}
+        <Fact label={t("name.period")}>
+          <DateValue
+            className={`w-full ${SHORT}`}
+            label={t("name.period")}
+            onChange={(date) => {
+              onChange({ date: date ? fromCanonical(date) : null });
+            }}
+            saved={saved?.date ? toCanonical(saved.date) : ""}
+            value={entry.date ? toCanonical(entry.date) : ""}
+          />
+        </Fact>
         <Fact label={t("name.language")}>
           <TextValue
+            className={SHORT}
             label={t("name.language")}
             onChange={(language) => {
               onChange({ language });
@@ -306,17 +399,6 @@ export const NameParts = ({
             placeholder={t("nameEditor.languagePlaceholder")}
             saved={saved?.language ?? ""}
             value={entry.language}
-          />
-        </Fact>
-        <Fact label={t("name.period")}>
-          <DateField
-            className="w-full"
-            label={t("name.period")}
-            onChange={(date) => {
-              onChange({ date });
-            }}
-            value={entry.date}
-            variant="inline"
           />
         </Fact>
         {further ? (

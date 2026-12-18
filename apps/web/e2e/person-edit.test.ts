@@ -99,11 +99,13 @@ e2e("the call name is picked among the given names", async (app) => {
   const callName = `${t("persons:name.callName")} Hermann`;
   await expect(page.getByText(callName, { exact: true })).toBeVisible();
 
-  // The entry under the title leads to its field.
+  // The entry under the title leads to its choice; there is no field to
+  // type a call name that is none of the given names.
   await openEdit(app);
   await button(page, callName).click();
   const again = byRole(page, "group", t("persons:name.primary"));
-  await expect(textbox(again, t("persons:name.callName"))).toBeFocused();
+  await expect(button(again, "Hermann")).toBeFocused();
+  await expect(textbox(again, t("persons:name.callName"))).toHaveCount(0);
   await expect(button(again, "Hermann")).toHaveAttribute(
     "aria-pressed",
     "true"
@@ -150,6 +152,18 @@ e2e("a further name is added and can become the main name", async (app) => {
     page.getByText(`${t("domain:nameType.birth")} ${WALTER}`, { exact: true })
   ).toBeVisible();
 });
+
+e2e(
+  "a nickname is entered at the main name, not as a further name",
+  async (app) => {
+    const page = await openEdit(app);
+    await button(page, t("persons:edit.name.add")).click();
+    const added = furtherName(page);
+    await expect(textbox(added, t("persons:name.given"))).toBeFocused();
+    await expect(textbox(added, t("persons:name.nickname"))).toHaveCount(0);
+    await expect(textbox(added, t("persons:name.callName"))).toHaveCount(0);
+  }
+);
 
 e2e("a name is written with the family name first", async (app) => {
   const page = await openEdit(app);

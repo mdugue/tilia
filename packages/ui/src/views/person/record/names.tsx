@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 
 import {
   hasNameParts,
+  isNicknameOnly,
   nameDraftLabel,
 } from "../../../components/editors/name-draft";
 import type { NameDraft } from "../../../components/editors/name-draft";
@@ -14,7 +15,7 @@ import {
   EvidenceMark,
   useClaimEvidence,
 } from "../../../components/panels/evidence";
-import { Add } from "../../../components/record-field";
+import { Add, Fact, Facts } from "../../../components/record-field";
 import { RecordBlock, useEditing } from "../../../components/record-page";
 import { useLocale, useTranslation } from "../../../i18n";
 import { useSnapshot } from "../../../state/app";
@@ -100,7 +101,10 @@ const useItems = (
       items.push({
         entry,
         key: entry.key,
-        label: t(`domain:nameType.${entry.type}`),
+        // A name of nothing but a nickname is one, whatever its kind says.
+        label: isNicknameOnly(entry)
+          ? t("name.nickname")
+          : t(`domain:nameType.${entry.type}`),
         part: "given",
         value: nameDraftLabel(entry) || t("edit.name.blank"),
       });
@@ -175,10 +179,17 @@ const useNamesEvidence = (names: readonly NameEntry[]) => {
 
 /** The citations of a stored name while its parts are unfolded. */
 const NameEvidence = ({ id, claim }: { id: string; claim: string }) => {
+  const { t } = useTranslation("sources");
   const evidence = useClaimEvidence({ id, kind: "name" }, claim);
   return (
     <div className="flex flex-col pb-2">
-      <div className="-ms-1.5">{evidence.mark}</div>
+      <Facts>
+        <Fact label={t("citations.title")}>
+          <div className="-ms-1.5 flex min-h-(--urahn-control-height) items-center">
+            {evidence.mark}
+          </div>
+        </Fact>
+      </Facts>
       {evidence.panel}
     </div>
   );
@@ -245,11 +256,6 @@ const NameAdds = ({
   return (
     <RecordBlock>
       <div className="flex flex-wrap gap-x-3">
-        <Add
-          label={t("edit.name.add")}
-          onAdd={onAddName}
-          short={t("edit.name.furtherOne")}
-        />
         {onToggleParts ? (
           <Add
             expanded={partsOpen}
@@ -258,6 +264,11 @@ const NameAdds = ({
             short={t("edit.name.partsShort")}
           />
         ) : null}
+        <Add
+          label={t("edit.name.add")}
+          onAdd={onAddName}
+          short={t("edit.name.furtherOne")}
+        />
         {adds}
       </div>
     </RecordBlock>
@@ -365,7 +376,7 @@ export const PersonNames = ({
     if (isShown(primary.key)) {
       close();
     } else {
-      show(primary, "prefix");
+      show(primary, "nickname");
     }
   };
   const line = (

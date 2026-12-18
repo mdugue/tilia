@@ -158,6 +158,34 @@ describe("person draft: names", () => {
     expect(displayName(after, ids.mother)).toBe("Lindner");
   });
 
+  test("call name and nickname move to the new primary name", () => {
+    const names = withPrimaryName(
+      [
+        {
+          ...newNameEntry(true),
+          callName: "Hermann",
+          given: "Karl Hermann",
+          key: "a",
+          nickname: "Manni",
+          surname: "Wolf",
+        },
+        {
+          ...newNameEntry(false),
+          given: "Karl Hermann",
+          key: "b",
+          surname: "Lang",
+        },
+      ],
+      "b"
+    );
+    expect(
+      names.map((name) => [name.key, name.callName, name.nickname])
+    ).toEqual([
+      ["b", "Hermann", "Manni"],
+      ["a", "", ""],
+    ]);
+  });
+
   test("removing a further name deletes only that row", async () => {
     const { store, ids } = await seededStore();
     await store.write((tx) =>

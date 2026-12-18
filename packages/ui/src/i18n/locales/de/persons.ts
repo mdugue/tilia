@@ -107,7 +107,7 @@ export default {
       moreParts: "Weitere Namensteile",
       moveDown: "{{name}} nach unten",
       moveUp: "{{name}} nach oben",
-      partsShort: "Namensteile",
+      partsShort: "Spitzname, Titel …",
       remove: "{{name}} entfernen",
       usePrimary: "Als Hauptnamen verwenden",
     },
