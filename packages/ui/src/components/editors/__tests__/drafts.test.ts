@@ -8,6 +8,8 @@ import {
   draftFromName,
   emptyNameDraft,
   isCallNameConsistent,
+  isNicknameOnly,
+  offersPart,
 } from "../name-draft";
 import { seededStore } from "./fixture";
 
@@ -46,6 +48,28 @@ describe("name editor", () => {
     };
     expect(isCallNameConsistent(draft)).toBe(true);
     expect(isCallNameConsistent({ ...draft, callName: "Fritz" })).toBe(false);
+  });
+  test("call name and nickname are entered at the primary name only", () => {
+    const primary = emptyNameDraft(true);
+    const further = emptyNameDraft(false);
+    expect(offersPart(primary, "nickname")).toBe(true);
+    expect(offersPart(primary, "callName")).toBe(true);
+    expect(offersPart(further, "nickname")).toBe(false);
+    expect(offersPart(further, "callName")).toBe(false);
+    expect(offersPart(further, "surname")).toBe(true);
+    // One a file brought stays where it can be seen and changed.
+    expect(offersPart({ ...further, nickname: "Klausi" }, "nickname")).toBe(
+      true
+    );
+  });
+
+  test("a name of nothing but a nickname is told apart", () => {
+    const further = emptyNameDraft(false);
+    expect(isNicknameOnly({ ...further, nickname: "Klausi" })).toBe(true);
+    expect(
+      isNicknameOnly({ ...further, given: "Klaus", nickname: "Klausi" })
+    ).toBe(false);
+    expect(isNicknameOnly(further)).toBe(false);
   });
 });
 

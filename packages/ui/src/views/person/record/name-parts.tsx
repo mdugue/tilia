@@ -2,11 +2,13 @@ import { Button } from "@ui-sdk/react/button";
 import { isWithheldByDefault } from "@urahn/core";
 import type { NameForm } from "@urahn/core";
 import { StarIcon, XIcon } from "lucide-react";
+import { useState } from "react";
 
 import { DateField } from "../../../components/date-field";
 import {
   hasNameParts,
   isCallNameConsistent,
+  offersPart,
 } from "../../../components/editors/name-draft";
 import type { NameDraft } from "../../../components/editors/name-draft";
 import {
@@ -248,6 +250,12 @@ export const NameParts = ({
   const { t } = useTranslation("persons");
   const further = !entry.isPrimary;
   const types = useNameTypeOptions();
+  // Taken when the name opens, so a field does not go while it is emptied.
+  const [parts] = useState(() =>
+    (further ? ALL_PARTS : BESIDE_TITLE).filter((part) =>
+      offersPart(entry, part)
+    )
+  );
   const type = (
     <Fact label={t("name.type")}>
       <ChoiceValue
@@ -269,7 +277,7 @@ export const NameParts = ({
     >
       <Facts>
         {further ? type : null}
-        {(further ? ALL_PARTS : BESIDE_TITLE).map((part) => {
+        {parts.map((part) => {
           const example = EXAMPLES[part];
           return (
             <Fact key={part} label={t(`name.${part}`)}>

@@ -41,7 +41,6 @@ import {
   draftFromName,
   emptyNameDraft,
   hasNameParts,
-  isNicknameOnly,
 } from "../../../components/editors/name-draft";
 import type { NameDraft } from "../../../components/editors/name-draft";
 import { kindOfItem } from "../../media/logic";
@@ -414,29 +413,6 @@ const sameFields = (stored: PersonName, fields: NameFields): boolean =>
   JSON.stringify(stored.forms ?? null) === JSON.stringify(fields.forms);
 
 /**
- * A further name that was added with nothing but a nickname is the
- * person's nickname: it goes onto the primary name, when that has none
- * yet, instead of being stored as a name of its own kind ("Ehename
- * Klausi"). A stored name stays as it is.
- */
-const withNicknameOnPrimary = (entries: NameEntry[]): NameEntry[] => {
-  const [primary, ...further] = entries;
-  if (!primary || primary.nickname.trim() !== "") {
-    return entries;
-  }
-  const lone = further.find(
-    (entry) => entry.id === null && isNicknameOnly(entry)
-  );
-  if (!lone) {
-    return entries;
-  }
-  return [
-    { ...primary, nickname: lone.nickname },
-    ...further.filter((entry) => entry.key !== lone.key),
-  ];
-};
-
-/**
  * The entries that end up stored, primary first: named ones, plus a stored
  * primary name even when it was emptied (the person then has no name).
  */
@@ -452,10 +428,7 @@ const effectiveNames = (
   });
   const primary = kept.find((entry) => entry.isPrimary) ?? kept[0];
   return primary
-    ? withNicknameOnPrimary([
-        primary,
-        ...kept.filter((entry) => entry.key !== primary.key),
-      ])
+    ? [primary, ...kept.filter((entry) => entry.key !== primary.key)]
     : [];
 };
 

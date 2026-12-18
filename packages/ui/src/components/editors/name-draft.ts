@@ -88,6 +88,22 @@ export const hasNameParts = (draft: NameDraft): boolean =>
   NAME_PARTS.some((part) => draft[part].trim() !== "");
 
 /**
+ * Whether a name offers a part to fill in. Call name and nickname are
+ * parts of the person's own name, so they belong to the primary name; a
+ * further name ("Ehename", "Alias") offers them only when it already holds
+ * one, as a file may bring it. There is one place to enter a nickname.
+ */
+export const offersPart = (draft: NameDraft, part: string): boolean => {
+  if (draft.isPrimary) {
+    return true;
+  }
+  if (part === "callName" || part === "nickname") {
+    return draft[part].trim() !== "";
+  }
+  return true;
+};
+
+/**
  * A name that holds nothing but a nickname: "Klausi" typed into the
  * nickname field of a further name. It is a nickname, whatever kind the
  * name was given, and reads as one.
