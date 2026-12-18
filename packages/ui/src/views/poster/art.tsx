@@ -95,8 +95,8 @@ export const POSTER_FONTS = {
 export type PosterFont = keyof typeof POSTER_FONTS;
 
 /** Names, years and legend: a face made for print and small sizes. */
-const TEXT_FONT =
-  '"Source Sans 3 Variable", "Source Sans 3", "Inter Variable", Inter, sans-serif';
+// No app font after Source Sans: an export embeds every family named here.
+const TEXT_FONT = '"Source Sans 3 Variable", "Source Sans 3", sans-serif';
 
 /**
  * The face of the names beside a chosen title face: the drawing's small

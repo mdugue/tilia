@@ -347,7 +347,10 @@ const SheetChoice = ({
         label={t("sheet.label")}
         nameOf={(value) => t(`sheet.${value}`)}
         onChange={(sheet) => {
-          onChange({ sheet });
+          // A fan's upright is "auto", so the other kinds still pick their larger side.
+          onChange({
+            sheet: kind === "fan" && sheet === "upright" ? "auto" : sheet,
+          });
         }}
         value={sideOf(kind, look.sheet)}
         values={sides}

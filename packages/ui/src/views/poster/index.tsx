@@ -933,7 +933,8 @@ const usePosterOptions = (
   } = look;
   const include = useIncludeOf(look);
   const { kind, part, plain, rootId, cut, reach } = shown;
-  const across = sideOf(kind, sheet) === "across";
+  // Only a turned fan is laid out for the side; other kinds just fit the sheet.
+  const across = kind === "fan" && sideOf(kind, sheet) === "across";
   return useMemo(
     () =>
       rootId && ready

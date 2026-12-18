@@ -278,14 +278,16 @@ export const roundedSectorPath = (
   const innerTurn = Math.asin(radius / (inner + radius));
   const outerSide = (outer - radius) * Math.cos(outerTurn);
   const innerSide = (inner + radius) * Math.cos(innerTurn);
-  const large = span - 2 * outerTurn > Math.PI ? 1 : 0;
+  // Each arc is shorter than the span by its own turns, the inner one more so.
+  const outerLarge = span - 2 * outerTurn > Math.PI ? 1 : 0;
+  const innerLarge = span - 2 * innerTurn > Math.PI ? 1 : 0;
   const at = (distance: number, angle: number) =>
     point(cx, cy, distance, angle)
       .map((value) => round(value))
       .join(",");
   const r = round(radius);
-  const sides = `L${at(outerSide, from)}A${r},${r} 0 0 1 ${at(outer, from + outerTurn)}A${round(outer)},${round(outer)} 0 ${large} 1 ${at(outer, to - outerTurn)}A${r},${r} 0 0 1 ${at(outerSide, to)}L${at(innerSide, to)}A${r},${r} 0 0 1 ${at(inner, to - innerTurn)}`;
-  const back = `A${round(inner)},${round(inner)} 0 ${large} 0 ${at(inner, from + innerTurn)}A${r},${r} 0 0 1 ${at(innerSide, from)}Z`;
+  const sides = `L${at(outerSide, from)}A${r},${r} 0 0 1 ${at(outer, from + outerTurn)}A${round(outer)},${round(outer)} 0 ${outerLarge} 1 ${at(outer, to - outerTurn)}A${r},${r} 0 0 1 ${at(outerSide, to)}L${at(innerSide, to)}A${r},${r} 0 0 1 ${at(inner, to - innerTurn)}`;
+  const back = `A${round(inner)},${round(inner)} 0 ${innerLarge} 0 ${at(inner, from + innerTurn)}A${r},${r} 0 0 1 ${at(innerSide, from)}Z`;
   return `M${at(innerSide, from)}${sides}${back}`;
 };
 

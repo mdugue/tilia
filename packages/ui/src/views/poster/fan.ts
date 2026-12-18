@@ -142,8 +142,10 @@ const ancestorDrafts = (
     family.mother.get(id),
   ];
   const ends = new Map<string, number>();
+  // Keyed by depth too: an ancestor met twice is cut off at the limit differently.
   const endsBehind = (id: string, depth: number): number => {
-    const known = ends.get(id);
+    const key = `${id}:${depth}`;
+    const known = ends.get(key);
     if (known !== undefined) {
       return known;
     }
@@ -158,7 +160,7 @@ const ancestorDrafts = (
             (sum, parent) => sum + endsBehind(parent, depth + 1),
             0
           );
-    ends.set(id, count);
+    ends.set(key, count);
     return count;
   };
   /** The share of `[from, to]` each parent takes, father first. */
