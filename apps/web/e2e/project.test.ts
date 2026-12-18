@@ -21,6 +21,7 @@ import {
   region,
   textbox,
   titleField,
+  toast,
 } from "./harness/query";
 import {
   askToDelete,
@@ -594,7 +595,7 @@ e2e(
     await expect(projectsListed(page)).toHaveCount(2);
     await openOnComputer(button(projects, t("start:import.action")), DEMO_FILE);
     await expect(
-      page.getByText(t("transfer:fileState.took", { name: DEMO_FILE }))
+      toast(page, t("transfer:fileState.took", { name: DEMO_FILE }))
     ).toBeVisible();
     await expect(personCount(page, DEMO_PERSONS)).toBeVisible();
     await expect(fileStatus(page, DEMO_FILE)).toBeVisible();
@@ -1139,7 +1140,7 @@ e2e("a project file to pass on is merged back into its tree", async (app) => {
   const projects = await openProjects(page);
   await pickFiles(button(projects, t("start:import.action")), file);
   await expect(
-    page.getByText(t("transfer:fileState.older", { name: DEMO_FILE }))
+    toast(page, t("transfer:fileState.older", { name: DEMO_FILE }))
   ).toBeVisible();
   await button(page, t("transfer:fileState.merge")).click();
   await expect(
