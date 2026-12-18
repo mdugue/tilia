@@ -6,8 +6,7 @@
 @import "@fontsource-variable/bricolage-grotesque/opsz.css";
 @import "@fontsource-variable/fraunces";
 @import "@fontsource-variable/playfair-display";
-@import "@fontsource-variable/source-sans-3";
-@import "@fontsource-variable/source-serif-4/opsz.css";
+@import "./fonts/source.css";
 @import "maplibre-gl/dist/maplibre-gl.css";
 
 /*

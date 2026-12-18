@@ -90,6 +90,11 @@ export type PosterFont = keyof typeof POSTER_FONTS;
 // No app font after Source Sans: an export embeds every family named here.
 const TEXT_FONT = '"Source Sans 3 Variable", "Source Sans 3", sans-serif';
 
+/** Figures that sit in the line like small letters, each as wide as it is. */
+const BOOK_FIGURES = {
+  fontVariantNumeric: "oldstyle-nums proportional-nums",
+} as const;
+
 /**
  * The face of the names beside a chosen title face: the drawing's small
  * text is set in a face that reads well at a few points, so a display
@@ -310,7 +315,9 @@ const DrawingParts = ({
     gap: Math.min(FIELD_GAP / scale, MOST_GAP),
   };
   return (
-    <g fontFamily={nameFontOf(font)}>
+    // Years in old-style figures, as in a printed book; a face without
+    // them keeps its own.
+    <g fontFamily={nameFontOf(font)} style={BOOK_FIGURES}>
       {layout.fan ? (
         <g
           transform={
