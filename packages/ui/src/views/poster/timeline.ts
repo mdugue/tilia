@@ -78,9 +78,6 @@ interface TimelineLink {
   x: number;
   from: number;
   to: number;
-  /** The parent stands too far off for a line: only its start is drawn,
-   * a short way toward that parent, ending in an open ring. */
-  far?: boolean;
 }
 
 interface TimelineEra {
@@ -395,6 +392,8 @@ interface TimelineColouring {
   rootId: string;
   colouring: SunColouring;
   period: PosterPeriod;
+  /** Children take the colour halfway between their parents' (not by time). */
+  both: boolean;
 }
 
 /** Colours and their legend: sides, branches, or stems and the like. */
@@ -439,6 +438,10 @@ const colouring = (
       ? [family.father.get(how.rootId), family.mother.get(how.rootId)]
       : []
   );
+  const blended = (id: string) =>
+    how.both && how.colouring !== "born"
+      ? family.father.has(id) && family.mother.has(id)
+      : parents.has(id);
   return {
     groupOf,
     // The sides stand in their fixed order, like the colours.
@@ -447,7 +450,7 @@ const colouring = (
         ? legend.toSorted((a, b) => a.group - b.group)
         : legend,
     pairOf: (id) => {
-      if (!parents.has(id)) {
+      if (!blended(id)) {
         return null;
       }
       const first = groupOf(family.father.get(id));
@@ -659,21 +662,188 @@ const placeRows = (
   };
 };
 
-/** A parent further away than this gets a short start of a line, not a whole one. */
-const LINK_ROWS = 10;
+/** How far a life is moved at most, in rows, to come closer to its kin. */
+const RELAX_REACH = 12;
+/** Rounds of moving lives and rows closer to their kin. */
+const RELAX_ROUNDS = 12;
+
+/**
+ * Who a life is drawn near, with how much it counts: its parents and
+ * children once, a partner it had children with twice (a child's two
+ * lines start from both).
+ */
+const kinOf = (family: Family, shown: ReadonlySet<string>) => {
+  const kin = new Map<string, { id: string; weight: number }[]>();
+  const add = (one: string, other: string, weight: number) => {
+    if (!(shown.has(one) && shown.has(other))) {
+      return;
+    }
+    kin.set(one, [...(kin.get(one) ?? []), { id: other, weight }]);
+    kin.set(other, [...(kin.get(other) ?? []), { id: one, weight }]);
+  };
+  for (const id of shown) {
+    for (const parent of [family.father.get(id), family.mother.get(id)]) {
+      if (parent !== undefined) {
+        add(id, parent, 1);
+      }
+    }
+  }
+  for (const id of shown) {
+    const children = new Set(family.children.get(id));
+    for (const partner of family.partners.get(id) ?? []) {
+      const shared = (family.children.get(partner) ?? []).some((child) =>
+        children.has(child)
+      );
+      if (id < partner) {
+        add(id, partner, shared ? 2 : 1);
+      }
+    }
+  }
+  return kin;
+};
+
+/** The rows as moved, with rows left empty taken out. */
+const withoutGaps = (rows: Rows, rowOf: ReadonlyMap<string, number>): Rows => {
+  const reach = new Map(rows.bars.map((bar) => [bar.personId, bar.reach]));
+  const used = [...new Set(rowOf.values())].toSorted((a, b) => a - b);
+  const renumber = new Map(used.map((row, index) => [row, index]));
+  const ends = Array.from(
+    { length: used.length },
+    () => Number.NEGATIVE_INFINITY
+  );
+  const placed = new Map<string, number>();
+  for (const [id, row] of rowOf) {
+    const at = renumber.get(row) ?? 0;
+    placed.set(id, at);
+    ends[at] = Math.max(ends[at] ?? 0, reach.get(id) ?? 0);
+  }
+  return {
+    bars: rows.bars.map((bar) => ({
+      ...bar,
+      row: placed.get(bar.personId) ?? bar.row,
+    })),
+    ends,
+    rowOf: placed,
+  };
+};
+
+/**
+ * Brings every life closer to its kin after the first placing: whole rows
+ * are put in the order of where their lives' kin stand, then each life
+ * moves to a free row nearer them, round after round while that shortens
+ * the lines. So no line runs further than the lives force it to, and none
+ * has to be cut short.
+ */
+const relaxRows = (rows: Rows, family: Family): Rows => {
+  const bars = new Map(rows.bars.map((bar) => [bar.personId, bar]));
+  const kin = kinOf(family, new Set(bars.keys()));
+  const rowOf = new Map(rows.rowOf);
+  const count = rows.ends.length;
+  const members = (): Set<string>[] => {
+    const list = Array.from({ length: count }, () => new Set<string>());
+    for (const [id, row] of rowOf) {
+      list[row]?.add(id);
+    }
+    return list;
+  };
+  const costOf = (id: string, row: number): number =>
+    (kin.get(id) ?? []).reduce(
+      (sum, { id: other, weight }) =>
+        sum + weight * Math.abs(row - (rowOf.get(other) ?? row)),
+      0
+    );
+  const total = () =>
+    [...rowOf.keys()].reduce(
+      (sum, id) => sum + costOf(id, rowOf.get(id) ?? 0),
+      0
+    );
+  const fits = (id: string, row: Set<string> | undefined): boolean => {
+    const bar = bars.get(id);
+    if (!(bar && row)) {
+      return false;
+    }
+    for (const other of row) {
+      const them = bars.get(other);
+      if (
+        other !== id &&
+        them &&
+        bar.x0 < them.reach + GAP &&
+        them.x0 < bar.reach + GAP
+      ) {
+        return false;
+      }
+    }
+    return true;
+  };
+  for (let round = 0; round < RELAX_ROUNDS; round += 1) {
+    const before = total();
+    // Rows in the order of where their lives' kin stand.
+    const lists = members();
+    const centre = lists.map((list, index) => {
+      let sum = 0;
+      let weights = 0;
+      for (const id of list) {
+        for (const { id: other, weight } of kin.get(id) ?? []) {
+          sum += weight * (rowOf.get(other) ?? index);
+          weights += weight;
+        }
+      }
+      return weights > 0 ? sum / weights : index;
+    });
+    const order = lists
+      .map((_, index) => index)
+      .toSorted((a, b) => (centre[a] ?? a) - (centre[b] ?? b) || a - b);
+    const saved = new Map(rowOf);
+    for (const [row, old] of order.entries()) {
+      for (const id of lists[old] ?? []) {
+        rowOf.set(id, row);
+      }
+    }
+    if (total() > before) {
+      for (const [id, row] of saved) {
+        rowOf.set(id, row);
+      }
+    }
+    // Each life to the free row nearest its kin.
+    const rowsNow = members();
+    let moved = false;
+    for (const id of rowOf.keys()) {
+      const from = rowOf.get(id) ?? 0;
+      let best = from;
+      let bestCost = costOf(id, from);
+      const low = Math.max(0, from - RELAX_REACH);
+      const high = Math.min(count - 1, from + RELAX_REACH);
+      for (let row = low; row <= high; row += 1) {
+        const cost = costOf(id, row);
+        if (cost < bestCost && fits(id, rowsNow[row])) {
+          best = row;
+          bestCost = cost;
+        }
+      }
+      if (best !== from) {
+        rowsNow[from]?.delete(id);
+        rowsNow[best]?.add(id);
+        rowOf.set(id, best);
+        moved = true;
+      }
+    }
+    if (!moved && total() >= before) {
+      break;
+    }
+  }
+  return withoutGaps(rows, rowOf);
+};
+
 /** Two lines from parents on the same side run this far apart, in mm. */
 const LINK_APART = 0.9;
 
 /**
  * Lines from a parent's row down to a child's, at the child's birth, from
- * both parents: whole where the parent stands close by, else only a short
- * start toward them (a long line would cross out the lives between). So
- * every child shows both its parents the same way.
+ * both parents, always whole: every child is joined to each of them.
  */
 const linksOf = (rows: Rows, family: Family): TimelineLink[] => {
   const links: TimelineLink[] = [];
   for (const bar of rows.bars) {
-    const line = family.line.get(bar.personId);
     const found = [
       family.father.get(bar.personId),
       family.mother.get(bar.personId),
@@ -688,12 +858,9 @@ const linksOf = (rows: Rows, family: Family): TimelineLink[] => {
       first !== undefined &&
       second !== undefined &&
       Math.sign(first.row - bar.row) === Math.sign(second.row - bar.row);
-    for (const [index, { parent, row }] of found.entries()) {
+    for (const [index, { row }] of found.entries()) {
       const x = together && index === 1 ? bar.x0 + LINK_APART : bar.x0;
-      const far = parent !== line && Math.abs(row - bar.row) > LINK_ROWS;
-      links.push(
-        far ? { far, from: row, to: bar.row, x } : { from: row, to: bar.row, x }
-      );
+      links.push({ from: row, to: bar.row, x });
     }
   }
   return links;
@@ -736,8 +903,11 @@ export const layoutTimeline = (
   }: TimelineChoice = {},
   now = new Date().getFullYear()
 ): TimelineLayout => {
-  // The choice of father or mother line is offered for everyone only.
+  // The choice of father, mother or both is offered for everyone only.
+  const both = part === "everyone" && descent === "both";
   const family = familyOf(snapshot, part === "everyone" ? descent : undefined);
+  // Following both, no parent's row comes first when a child is placed.
+  const placing: Family = both ? { ...family, line: new Map() } : family;
   const names = namesOf(snapshot, words);
   const ids = personsOf(snapshot, family, part, rootId);
   const lives = livesOf(snapshot, family, ids, now);
@@ -753,37 +923,43 @@ export const layoutTimeline = (
   const { groupOf, legend, pairOf } = colouring(
     snapshot,
     family,
-    { colouring: how, part, period, rootId },
+    { both, colouring: how, part, period, rootId },
     ids,
     words,
     names
   );
   const first = Math.floor(((lives[0]?.born ?? now) - 5) / 10) * 10;
   const xOf = (year: number) => MARGIN + (year - first) * YEAR;
-  const rows = placeRows(lives, family, (life, row) => {
-    const text = names.full(life.id);
-    const x0 = xOf(life.born);
-    const pair = pairOf(life.id);
-    return {
-      group: groupOf(life.id),
-      ...(pair ? { pair } : {}),
-      fadeIn: life.fadeIn,
-      fadeOut: life.fadeOut,
-      married:
-        life.id !== rootId &&
-        !(family.father.has(life.id) || family.mother.has(life.id)),
-      personId: life.id,
-      reach: Math.max(
-        xOf(life.end),
-        x0 + PAD + words.width(text, strong.has(life.id)) * TIMELINE_FONT + PAD
-      ),
-      row,
-      strong: strong.has(life.id),
-      text,
-      x0,
-      x1: xOf(life.end),
-    };
-  });
+  const rows = relaxRows(
+    placeRows(lives, placing, (life, row) => {
+      const text = names.full(life.id);
+      const x0 = xOf(life.born);
+      const pair = pairOf(life.id);
+      return {
+        group: groupOf(life.id),
+        ...(pair ? { pair } : {}),
+        fadeIn: life.fadeIn,
+        fadeOut: life.fadeOut,
+        married:
+          life.id !== rootId &&
+          !(family.father.has(life.id) || family.mother.has(life.id)),
+        personId: life.id,
+        reach: Math.max(
+          xOf(life.end),
+          x0 +
+            PAD +
+            words.width(text, strong.has(life.id)) * TIMELINE_FONT +
+            PAD
+        ),
+        row,
+        strong: strong.has(life.id),
+        text,
+        x0,
+        x1: xOf(life.end),
+      };
+    }),
+    family
+  );
   const last = Math.max(now, ...lives.map((life) => life.end));
   const right = Math.max(xOf(last), ...rows.ends) + MARGIN;
   const ticks: TimelineLayout["ticks"] = [];

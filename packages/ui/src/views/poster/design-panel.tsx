@@ -51,7 +51,7 @@ import { POSTER_MARGIN, SHEET_SIDES, TITLE_BAND } from "./paper";
 import { centimetres } from "./print-step";
 import { ReachChoice } from "./reach-choice";
 import type { Scope } from "./reach-choice";
-import { DESCENTS } from "./rings";
+import { DESCENTS, LINE_DESCENTS } from "./rings";
 import { SectionTitle, SwitchRow } from "./section-title";
 
 /*
@@ -179,21 +179,24 @@ const StemsChoice = ({
   bridges: boolean;
 }) => {
   const { t } = useTranslation("poster");
+  // Stems need one line; the timeline can also follow both parents alike.
+  const offered = bridges ? LINE_DESCENTS : DESCENTS;
+  const shown = bridges && look.descent === "both" ? "father" : look.descent;
   return (
     <>
       <SegmentedControl
         aria-label={t("descent.label")}
         className="w-full"
         onValueChange={(next: unknown) => {
-          const found = DESCENTS.find((value) => value === next);
+          const found = offered.find((value) => value === next);
           if (found) {
             onChange({ descent: found });
           }
         }}
-        value={look.descent}
+        value={shown}
       >
         <SegmentedControlIndicator />
-        {DESCENTS.map((value) => (
+        {offered.map((value) => (
           <SegmentedControlItem className="flex-1" key={value} value={value}>
             {t(`descent.${value}`)}
           </SegmentedControlItem>
@@ -203,7 +206,11 @@ const StemsChoice = ({
         <BridgesChoice look={look} onChange={onChange} />
       ) : (
         <p className="text-muted-foreground m-0 text-xs">
-          {t("descent.timelineHint")}
+          {t(
+            look.descent === "both"
+              ? "descent.bothHint"
+              : "descent.timelineHint"
+          )}
         </p>
       )}
     </>
@@ -525,7 +532,7 @@ const BridgesChoice = ({
       </SwitchRow>
       {look.bridges ? (
         <p className="text-muted-foreground m-0 text-xs">
-          {t(`bridges.${look.descent}`)}
+          {t(look.descent === "mother" ? "bridges.mother" : "bridges.father")}
         </p>
       ) : null}
       <SwitchRow

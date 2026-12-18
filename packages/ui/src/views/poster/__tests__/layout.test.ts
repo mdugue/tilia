@@ -1,6 +1,7 @@
 import { beforeAll, expect, test } from "bun:test";
 
 import {
+  childrenOf,
   createLargeDemoTree,
   isBiological,
   loadSnapshot,
@@ -237,7 +238,7 @@ test("a deeper fan has smaller names in its outer rings", () => {
   expect(large.width).toBeGreaterThan(small.width);
 });
 
-test("on a time axis every child is joined to a parent close by", () => {
+test("on a time axis every child is joined to both parents, mostly close by", () => {
   const { timeline } = poster("timeline", "everyone", home);
   const rowOf = new Map(timeline?.bars.map((bar) => [bar.personId, bar]));
   const joined = new Set(timeline?.links.map((link) => link.to));
@@ -249,12 +250,11 @@ test("on a time axis every child is joined to a parent close by", () => {
       expect(joined.has(bar.row)).toBe(true);
     }
   }
-  const whole = (timeline?.links ?? []).filter((link) => !link.far);
-  const lengths = whole
+  const lengths = (timeline?.links ?? [])
     .map((link) => Math.abs(link.to - link.from))
     .toSorted((a, b) => a - b);
   expect(lengths[Math.floor(lengths.length / 2)] ?? 0).toBeLessThanOrEqual(6);
-  // Every child shows both parents: a whole line or the start of one.
+  // Every child is joined to both parents by a whole line.
   for (const bar of timeline?.bars ?? []) {
     const parents = parentsOf(snapshot, bar.personId).filter(
       (link) => rowOf.has(link.parentId) && isBiological(link.relation)
@@ -265,6 +265,24 @@ test("on a time axis every child is joined to a parent close by", () => {
     );
     expect(drawn.length).toBeGreaterThanOrEqual(Math.min(parents.length, 2));
   }
+});
+
+test("a timeline following both parents blends every child's colour", () => {
+  const byStem = { colouring: "stem" as const, part: "everyone" as const };
+  const father = poster("timeline", "everyone", home, 4, byStem).timeline;
+  const both = poster("timeline", "everyone", home, 4, {
+    ...byStem,
+    descent: "both",
+  }).timeline;
+  expect(father?.bars.some((bar) => bar.pair)).toBe(false);
+  const child = both?.bars.find(
+    (bar) =>
+      parentsOf(snapshot, bar.personId).filter((link) =>
+        isBiological(link.relation)
+      ).length === 2
+  );
+  expect(child?.pair).toBeDefined();
+  expect(both?.bars.length).toBe(father?.bars.length);
 });
 
 test("lives on a time axis share rows where they do not overlap", () => {
@@ -360,6 +378,44 @@ test("a reach holds the poster to near relatives and counts the rest", () => {
   expect(near.boxes.length).toBeLessThan(all.boxes.length);
   expect(near.left).toBeGreaterThan(0);
   expect(all.left).toBe(0);
+});
+
+test("stems and timeline within a reach show no distant relatives", () => {
+  // Relatives within two degrees, and whom they married.
+  const near = new Set([home]);
+  const ring = (ids: string[]) =>
+    ids.flatMap((id) => [
+      ...parentsOf(snapshot, id).map((link) => link.parentId),
+      ...childrenOf(snapshot, id).map((link) => link.childId),
+    ]);
+  for (const id of ring(ring([home]))) {
+    near.add(id);
+  }
+  for (const id of ring([home])) {
+    near.add(id);
+  }
+  const withPartners = new Set(near);
+  for (const id of near) {
+    for (const familyId of snapshot.familiesByPartner.get(id) ?? []) {
+      for (const partner of snapshot.partnersByFamily.get(familyId) ?? []) {
+        withPartners.add(partner.personId);
+      }
+    }
+  }
+  const stems = layoutPoster(snapshot, {
+    ...reachOptions(2),
+    kind: "stems",
+    part: "everyone",
+  });
+  expect(stems.shown).toBeLessThanOrEqual(withPartners.size);
+  const { timeline } = layoutPoster(snapshot, {
+    ...reachOptions(2),
+    kind: "timeline",
+    part: "everyone",
+  });
+  for (const bar of timeline?.bars ?? []) {
+    expect(withPartners.has(bar.personId)).toBe(true);
+  }
 });
 
 test("a fan can carry the circle of its person on a ring", () => {

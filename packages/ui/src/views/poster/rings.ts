@@ -25,9 +25,16 @@ const MIN_WIDTH = 0.5;
 const MAX_FONT = 4;
 const MIN_FONT = 1;
 
-/** Whose stem a child carries on: the father's (else the mother's), or the other way round. */
-export type Descent = "father" | "mother";
-export const DESCENTS: readonly Descent[] = ["father", "mother"];
+/**
+ * Whose line a child carries on: the father's (else the mother's), the
+ * other way round, or (on the timeline only) both alike: then a child
+ * stands between its parents and takes the colour halfway between theirs.
+ * Where one line is needed, "both" goes the father's way.
+ */
+export type Descent = "father" | "mother" | "both";
+export const DESCENTS: readonly Descent[] = ["father", "mother", "both"];
+/** The descents stems can follow: a stem needs one line. */
+export const LINE_DESCENTS: readonly Descent[] = ["father", "mother"];
 
 export interface Family {
   /** Father, else the parent of unknown sex; biological or unknown links. */

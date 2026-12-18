@@ -170,6 +170,17 @@ export default {
     both: "The family of {{name}}",
     timeline: "{{name}} through the years",
   },
+  file: {
+    ancestors: "Ancestors of {{name}}",
+    descendants: "Descendants of {{name}}",
+    both: "Family of {{name}}",
+    card: "Card",
+    reach_one: "within {{count}} degree",
+    reach_other: "within {{count}} degrees",
+    shop: "{{paper}} for the print shop",
+    tiles_one: "{{paper}} on {{count}} {{sheet}} sheet",
+    tiles_other: "{{paper}} on {{count}} {{sheet}} sheets",
+  },
   readability: {
     roomy: "roomy",
     good: "easy to read",
@@ -325,6 +336,9 @@ export default {
     label: "Stems follow",
     father: "Father's line",
     mother: "Mother's line",
+    both: "Both",
+    bothHint:
+      "Neither parent comes first: every child stands between its parents and takes the colour halfway between theirs.",
     timelineHint:
       "Everyone is on the timeline. This only decides which parent a child stands under and whose stem it carries on.",
   },

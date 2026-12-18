@@ -170,6 +170,17 @@ export default {
     both: "Die Familie von {{name}}",
     timeline: "{{name}} im Lauf der Zeit",
   },
+  file: {
+    ancestors: "Vorfahren von {{name}}",
+    descendants: "Nachkommen von {{name}}",
+    both: "Familie von {{name}}",
+    card: "Karte",
+    reach_one: "bis {{count}}. Grad",
+    reach_other: "bis {{count}}. Grad",
+    shop: "{{paper}} für die Druckerei",
+    tiles_one: "{{paper}} auf {{count}} {{sheet}}-Blatt",
+    tiles_other: "{{paper}} auf {{count}} {{sheet}}-Blättern",
+  },
   readability: {
     roomy: "großzügig",
     good: "gut lesbar",
@@ -324,6 +335,9 @@ export default {
     label: "Stämme folgen",
     father: "Vaterlinie",
     mother: "Mutterlinie",
+    both: "Beide",
+    bothHint:
+      "Kein Elternteil geht vor: Jedes Kind steht zwischen seinen Eltern und trägt die Mitte ihrer beiden Farben.",
     timelineHint:
       "Alle Personen sind dabei. Hier geht es nur darum, unter welchem Elternteil ein Kind steht und welchen Stamm es fortsetzt.",
   },

@@ -200,6 +200,33 @@ e2e(
   }
 );
 
+// A timeline of everyone can follow both parents alike; stems need one line.
+e2e(
+  "a timeline can follow both parents, stems only one line",
+  { fixture: "lindner-media" },
+  async (app) => {
+    const page = await openGestalten(
+      app,
+      "/poster?kind=timeline&part=everyone"
+    );
+    const descent = page.getByRole("radiogroup", {
+      name: t("poster:descent.label"),
+    });
+    const both = byRole(descent, "radio", t("poster:descent.both"));
+    await both.click();
+    await expect(both).toBeChecked();
+    await expect(page.getByText(t("poster:descent.bothHint"))).toBeVisible();
+
+    await openGestalten(app, "/poster?kind=stems&part=everyone");
+    await expect(
+      byRole(descent, "radio", t("poster:descent.father"))
+    ).toBeChecked();
+    await expect(
+      descent.getByRole("radio", { name: t("poster:descent.both") })
+    ).toHaveCount(0);
+  }
+);
+
 // A card is the other format: a greeting over a small drawing, printed on
 // one A4 sheet that is folded once; its front alone goes out as a picture.
 // While Gestalten is switched off, the sidebar does not offer it.
@@ -242,7 +269,29 @@ e2e(
       front.getByText("Grüße aus Leipzig", { exact: true })
     ).toBeVisible();
     const savePdf = button(page, t("poster:savePdf"));
-    const pdf = await readFile(await saveFile(savePdf));
+    // The file is named for what it shows and around whom, not the greeting.
+    // (Headless Chromium reports a blob's download as "download", so the
+    // name is read where the app hands it to the browser.)
+    await page.evaluate(() => {
+      document.addEventListener(
+        "click",
+        (event) => {
+          if (event.target instanceof HTMLAnchorElement) {
+            Reflect.set(globalThis, "urahnOffered", event.target.download);
+          }
+        },
+        { capture: true }
+      );
+    });
+    const saved = await saveFile(savePdf);
+    const name = await page.evaluate(() =>
+      String(Reflect.get(globalThis, "urahnOffered"))
+    );
+    expect(name.startsWith(`${t("poster:file.card")} – `)).toBe(true);
+    expect(name).toContain(
+      `– ${t("poster:file.ancestors", { name: "Sabine Wolf" })}.pdf`
+    );
+    const pdf = await readFile(saved);
     expect(pdf.subarray(0, 4).toString()).toBe("%PDF");
     // Not folded, the PDF is the front alone, in A5 (420 × 595 points).
     const folded = byRole(page, "switch", t("poster:card.fold.title"));

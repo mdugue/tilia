@@ -118,7 +118,8 @@ export interface ReachedTree {
 /**
  * A tree held to relatives up to `reach` degrees from `rootId`: a child
  * stays linked to its parents only where both ends are that close. Partners
- * stay beside whom they married; only the lines of blood end.
+ * stay beside whom they married; everyone else is left out, so no distant
+ * relative stands alone on stems or a timeline.
  */
 export const reachTree = (
   snapshot: TreeSnapshot,
@@ -149,8 +150,23 @@ export const reachTree = (
       left += 1;
     }
   }
+  // Who stays at all: the relatives that close and whom they married.
+  // Anyone else would stand on stems or a timeline as a lone island.
+  const kept = new Set<string>();
+  for (const [id, degree] of degrees) {
+    if (degree > reach) {
+      continue;
+    }
+    kept.add(id);
+    for (const familyId of snapshot.familiesByPartner.get(id) ?? []) {
+      for (const partner of snapshot.partnersByFamily.get(familyId) ?? []) {
+        kept.add(partner.personId);
+      }
+    }
+  }
+  const persons = new Map([...snapshot.persons].filter(([id]) => kept.has(id)));
   return {
     left,
-    snapshot: { ...snapshot, childrenByFamily, familiesByChild },
+    snapshot: { ...snapshot, childrenByFamily, familiesByChild, persons },
   };
 };

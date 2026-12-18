@@ -170,6 +170,17 @@ export default {
     both: "La familia de {{name}}",
     timeline: "{{name}} a lo largo del tiempo",
   },
+  file: {
+    ancestors: "Antepasados de {{name}}",
+    descendants: "Descendientes de {{name}}",
+    both: "Familia de {{name}}",
+    card: "Tarjeta",
+    reach_one: "hasta el {{count}}.er grado",
+    reach_other: "hasta el {{count}}.º grado",
+    shop: "{{paper}} para la imprenta",
+    tiles_one: "{{paper}} en {{count}} hoja {{sheet}}",
+    tiles_other: "{{paper}} en {{count}} hojas {{sheet}}",
+  },
   readability: {
     roomy: "holgado",
     good: "se lee bien",
@@ -325,6 +336,9 @@ export default {
     label: "Los troncos siguen",
     father: "Línea paterna",
     mother: "Línea materna",
+    both: "Ambas",
+    bothHint:
+      "Ningún progenitor va primero: cada hijo está entre sus padres y lleva el color intermedio entre los de ambos.",
     timelineHint:
       "Todas las personas aparecen. Esto solo decide bajo qué progenitor aparece cada hijo y qué tronco continúa.",
   },

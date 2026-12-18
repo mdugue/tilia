@@ -84,6 +84,7 @@ import {
   PAPERS,
   planTiles,
   POSTER_MARGIN,
+  READABLE,
   recommendedPaper,
   TITLE_BAND,
   withBleed,
@@ -138,6 +139,78 @@ const usePosterTitle = (
       : project;
   }
   return t(`defaultTitle.${part}`, { name: labels.person(rootId) });
+};
+
+/** What a saved file shows beyond its title: its paper, or that it is a card. */
+interface FileSheet {
+  card: CardSetup | null;
+  output: Output;
+  ready: { fit: PaperFit } | null;
+  tiles: TilePlan | null;
+}
+
+/**
+ * The name a file is offered under: what it shows, around whom, how far
+ * and on which paper, so posters saved one after another stay apart
+ * ("Stammbaum – Vorfahren von Anna Lindner – A3").
+ */
+const useFileTitle = (
+  {
+    kind,
+    part,
+    rootId,
+    ownTitle,
+    plain,
+    reach,
+  }: {
+    kind: PosterKind;
+    part: PosterPart;
+    rootId: string;
+    ownTitle: string | null;
+    plain: boolean;
+    /** The degree of kinship chosen; it counts only where the poster offers it. */
+    reach: number | null;
+  },
+  { card, output, ready, tiles }: FileSheet
+): string => {
+  const { t } = useTranslation("poster");
+  const labels = useLabels();
+  const project = useApp(projectName);
+  const who =
+    ownTitle?.trim() ||
+    (part === "everyone"
+      ? project
+      : t(`file.${part}`, { name: labels.person(rootId) }));
+  const paperOf = (shown: PaperFit): string =>
+    shown.paper.id === READABLE
+      ? t("sheetSize", {
+          height: Math.round(shown.height / 10),
+          width: Math.round(shown.width / 10),
+        })
+      : t(`paper.${shown.paper.id}`);
+  const sheetOf = (shown: PaperFit): string => {
+    if (tiles && (output === "A4" || output === "A3")) {
+      return t("file.tiles", {
+        count: tiles.columns * tiles.rows,
+        paper: paperOf(shown),
+        sheet: output,
+      });
+    }
+    return output === "shop"
+      ? t("file.shop", { paper: paperOf(shown) })
+      : paperOf(shown);
+  };
+  // The same rule as the design panel's "Umfang".
+  const reaches = (part !== "everyone" || kind === "stems") && !plain;
+  return [
+    card ? t("file.card") : null,
+    t(`kind.${kind}`),
+    who,
+    reaches && reach !== null ? t("file.reach", { count: reach }) : null,
+    !card && ready ? sheetOf(ready.fit) : null,
+  ]
+    .filter((piece) => piece !== null)
+    .join(" – ");
 };
 
 /** Generations named by their own word ("Urgroßeltern"); further out by number. */
@@ -1129,6 +1202,10 @@ export const PosterView = () => {
     format,
     sideOf(kind, look.sheet)
   );
+  const fileTitle = useFileTitle(
+    { kind, ownTitle, part, plain, reach, rootId },
+    { card, output, ready, tiles }
+  );
 
   if (!rootId) {
     return (
@@ -1209,6 +1286,7 @@ export const PosterView = () => {
   const printPanel = card ? (
     <CardPrintPanel
       card={card}
+      fileTitle={fileTitle}
       laid={ready}
       onLook={changeLook}
       style={style}
@@ -1275,6 +1353,7 @@ export const PosterView = () => {
             bleed={bleed}
             card={card}
             fit={ready?.fit}
+            fileTitle={fileTitle}
             sheetRef={sheetRef}
             svgRef={svgRef}
             tiles={tiles}
