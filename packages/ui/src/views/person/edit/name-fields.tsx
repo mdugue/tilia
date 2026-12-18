@@ -112,11 +112,11 @@ const RareParts = ({ draft, patch }: NameFieldsProps) => {
   const { t } = useTranslation("persons");
   const consistent = isCallNameConsistent(draft);
   const types = useNameTypeOptions();
-  // Taken when the name opens, so a field does not go while it is emptied.
-  const [offered] = useState(() => ({
+  // A new person's names are all new: nothing for a further name to keep.
+  const offered = {
     callName: offersPart(draft, "callName"),
     nickname: offersPart(draft, "nickname"),
-  }));
+  };
   return (
     <div className="text-foreground grid gap-x-3 gap-y-4 sm:grid-cols-6">
       <TextField

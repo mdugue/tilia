@@ -2,7 +2,6 @@ import { Button } from "@ui-sdk/react/button";
 import { isWithheldByDefault } from "@urahn/core";
 import type { NameForm } from "@urahn/core";
 import { StarIcon, XIcon } from "lucide-react";
-import { useState } from "react";
 
 import { DateField } from "../../../components/date-field";
 import {
@@ -250,11 +249,9 @@ export const NameParts = ({
   const { t } = useTranslation("persons");
   const further = !entry.isPrimary;
   const types = useNameTypeOptions();
-  // Taken when the name opens, so a field does not go while it is emptied.
-  const [parts] = useState(() =>
-    (further ? ALL_PARTS : BESIDE_TITLE).filter((part) =>
-      offersPart(entry, part)
-    )
+  // Read from the stored name, so a field does not go while it is emptied.
+  const parts = (further ? ALL_PARTS : BESIDE_TITLE).filter((part) =>
+    offersPart(saved ?? entry, part)
   );
   const type = (
     <Fact label={t("name.type")}>
