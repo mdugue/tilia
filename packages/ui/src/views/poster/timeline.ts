@@ -66,6 +66,8 @@ export interface TimelineBar {
   fadeOut: boolean;
   text: string;
   group: number;
+  /** A parent of the person: the colours of the two sides above, blended. */
+  pair?: readonly [number, number];
   married: boolean;
   strong: boolean;
   /** How far the bar and its name take up the row. */
@@ -76,6 +78,9 @@ interface TimelineLink {
   x: number;
   from: number;
   to: number;
+  /** The parent stands too far off for a line: only its start is drawn,
+   * a short way toward that parent, ending in an open ring. */
+  far?: boolean;
 }
 
 interface TimelineEra {
@@ -392,7 +397,11 @@ const colouring = (
   ids: readonly string[],
   words: TimelineWords,
   names: Names
-): { groupOf: (id: string) => number; legend: LegendEntry[] } => {
+): {
+  groupOf: (id: string) => number;
+  legend: LegendEntry[];
+  pairOf: (id: string) => readonly [number, number] | null;
+} => {
   const { keyOf, labelOf } = keysOf(snapshot, family, how, ids, words, names);
   const counts = new Map<string | null, number>();
   for (const id of ids) {
@@ -400,7 +409,10 @@ const colouring = (
     counts.set(key, (counts.get(key) ?? 0) + 1);
   }
   const inTime = how.part === "everyone" && how.colouring === "born";
-  const groups = groupsOf(counts, inTime ? inTimeOrder : undefined);
+  const groups =
+    how.part === "ancestors"
+      ? sideOrder(family, how.rootId, counts)
+      : groupsOf(counts, inTime ? inTimeOrder : undefined);
   const legend: LegendEntry[] = [...groups.entries()].map(([key, group]) => ({
     group,
     label: labelOf(key),
@@ -410,13 +422,64 @@ const colouring = (
   if (unknown > 0 && how.part === "everyone") {
     legend.push({ group: OTHER, label: words.unknown, persons: unknown });
   }
-  return {
-    groupOf: (id) => {
-      const key = keyOf.get(id) ?? null;
-      return key === null ? OTHER : (groups.get(key) ?? OTHER);
-    },
-    legend,
+  const groupOf = (id: string | undefined) => {
+    const key = id === undefined ? null : (keyOf.get(id) ?? null);
+    return key === null ? OTHER : (groups.get(key) ?? OTHER);
   };
+  const parents = new Set(
+    how.part === "ancestors"
+      ? [family.father.get(how.rootId), family.mother.get(how.rootId)]
+      : []
+  );
+  return {
+    groupOf,
+    // The sides stand in their fixed order, like the colours.
+    legend:
+      how.part === "ancestors"
+        ? legend.toSorted((a, b) => a.group - b.group)
+        : legend,
+    pairOf: (id) => {
+      if (!parents.has(id)) {
+        return null;
+      }
+      const first = groupOf(family.father.get(id));
+      const second = groupOf(family.mother.get(id));
+      if (first === OTHER && second === OTHER) {
+        return null;
+      }
+      return [
+        first === OTHER ? second : first,
+        second === OTHER ? first : second,
+      ];
+    },
+  };
+};
+
+/**
+ * The grandparents' sides in a fixed order, as on the fan and the tree:
+ * father's father, father's mother, mother's father, mother's mother, so
+ * a side keeps its colour whichever poster shows it.
+ */
+const sideOrder = (
+  family: Family,
+  rootId: string,
+  counts: ReadonlyMap<string | null, number>
+): Map<string, number> => {
+  const order = new Map<string, number>();
+  for (const [index, parent] of [
+    family.father.get(rootId),
+    family.mother.get(rootId),
+  ].entries()) {
+    for (const [offset, grand] of [
+      parent && family.father.get(parent),
+      parent && family.mother.get(parent),
+    ].entries()) {
+      if (grand && counts.has(grand)) {
+        order.set(grand, index * 2 + offset);
+      }
+    }
+  }
+  return order;
 };
 
 interface Rows {
@@ -506,16 +569,35 @@ const placeRows = (
       }
     }
   };
-  const put = (life: Life): void => {
+  /**
+   * A row right next to `spouse`: the one under it or the one above where
+   * free, else a new one put in under it, so a couple always stands
+   * together and every child can be joined to both.
+   */
+  const beside = (spouse: Lane, x0: number): Lane => {
+    const at = lanes.indexOf(spouse);
+    const free = [lanes[at + 1], lanes[at - 1]].find(
+      (lane) => lane && lane.end + GAP <= x0
+    );
+    if (free) {
+      return free;
+    }
+    const lane = { end: Number.NEGATIVE_INFINITY };
+    lanes.splice(at + 1, 0, lane);
+    return lane;
+  };
+  const put = (life: Life, spouse?: Lane): void => {
     const sketch = draw(life, 0);
-    const near = kin(life.id);
+    const near = spouse ?? kin(life.id);
     const home = near ?? groupLanes.get(sketch.group);
     const wanted = home ? lanes.indexOf(home) + 0.5 : lanes.length;
-    let lane = freeNear(
-      wanted,
-      near ? NEAR_ROWS + 0.5 : Number.POSITIVE_INFINITY,
-      sketch.x0
-    );
+    let lane = spouse
+      ? beside(spouse, sketch.x0)
+      : freeNear(
+          wanted,
+          near ? NEAR_ROWS + 0.5 : Number.POSITIVE_INFINITY,
+          sketch.x0
+        );
     if (!lane) {
       lane = { end: Number.NEGATIVE_INFINITY };
       lanes.splice(below(near), 0, lane);
@@ -531,16 +613,27 @@ const placeRows = (
     groupLanes.set(sketch.group, lane);
     sketches.push(sketch);
   };
+  /** Someone who married in waits for the partner of the family's blood. */
+  const waits = (id: string) =>
+    marriedIn(id) &&
+    (family.partners.get(id) ?? []).some(
+      (partner) => byId.has(partner) && !marriedIn(partner)
+    );
   for (const life of lives) {
-    if (laneOf.has(life.id)) {
+    if (laneOf.has(life.id) || waits(life.id)) {
       continue;
     }
     put(life);
     for (const partner of family.partners.get(life.id) ?? []) {
       const other = byId.get(partner);
       if (other && !laneOf.has(partner) && marriedIn(partner)) {
-        put(other);
+        put(other, laneOf.get(life.id));
       }
+    }
+  }
+  for (const life of lives) {
+    if (!laneOf.has(life.id)) {
+      put(life);
     }
   }
   const rowOfLane = new Map(lanes.map((lane, index) => [lane, index]));
@@ -558,13 +651,14 @@ const placeRows = (
   };
 };
 
-/** The other parent further away than this is not joined by a line. */
-const LINK_ROWS = 6;
+/** A parent further away than this gets a short start of a line, not a whole one. */
+const LINK_ROWS = 10;
 
 /**
- * Lines from a parent's row down to a child's, at the child's birth: always
- * from the parent whose line the child carries on, from the other one where
- * it stands close by (a long line would only cross out the lives between).
+ * Lines from a parent's row down to a child's, at the child's birth, from
+ * both parents: whole where the parent stands close by, else only a short
+ * start toward them (a long line would cross out the lives between). So
+ * every child shows both its parents the same way.
  */
 const linksOf = (rows: Rows, family: Family): TimelineLink[] => {
   const links: TimelineLink[] = [];
@@ -575,12 +669,15 @@ const linksOf = (rows: Rows, family: Family): TimelineLink[] => {
       family.mother.get(bar.personId),
     ]) {
       const row = parent === undefined ? undefined : rows.rowOf.get(parent);
-      if (
-        row !== undefined &&
-        (parent === line || Math.abs(row - bar.row) <= LINK_ROWS)
-      ) {
-        links.push({ from: row, to: bar.row, x: bar.x0 });
+      if (row === undefined) {
+        continue;
       }
+      const far = parent !== line && Math.abs(row - bar.row) > LINK_ROWS;
+      links.push(
+        far
+          ? { far, from: row, to: bar.row, x: bar.x0 }
+          : { from: row, to: bar.row, x: bar.x0 }
+      );
     }
   }
   return links;
@@ -629,7 +726,7 @@ export const layoutTimeline = (
   const ids = personsOf(snapshot, family, part, rootId);
   const lives = livesOf(snapshot, family, ids, now);
   const strong = ancestorsOf(family, rootId);
-  const { groupOf, legend } = colouring(
+  const { groupOf, legend, pairOf } = colouring(
     snapshot,
     family,
     { colouring: how, part, period, rootId },
@@ -642,8 +739,10 @@ export const layoutTimeline = (
   const rows = placeRows(lives, family, (life, row) => {
     const text = names.full(life.id);
     const x0 = xOf(life.born);
+    const pair = pairOf(life.id);
     return {
       group: groupOf(life.id),
+      ...(pair ? { pair } : {}),
       fadeIn: life.fadeIn,
       fadeOut: life.fadeOut,
       married:

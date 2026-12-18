@@ -2,6 +2,7 @@ import { beforeAll, expect, test } from "bun:test";
 
 import {
   createLargeDemoTree,
+  isBiological,
   loadSnapshot,
   openTreeStore,
   parentsOf,
@@ -206,10 +207,21 @@ test("on a time axis every child is joined to a parent close by", () => {
       expect(joined.has(bar.row)).toBe(true);
     }
   }
-  const lengths = (timeline?.links ?? [])
+  const whole = (timeline?.links ?? []).filter((link) => !link.far);
+  const lengths = whole
     .map((link) => Math.abs(link.to - link.from))
     .toSorted((a, b) => a - b);
   expect(lengths[Math.floor(lengths.length / 2)] ?? 0).toBeLessThanOrEqual(6);
+  // Every child shows both parents: a whole line or the start of one.
+  for (const bar of timeline?.bars ?? []) {
+    const parents = parentsOf(snapshot, bar.personId).filter(
+      (link) => rowOf.has(link.parentId) && isBiological(link.relation)
+    );
+    const drawn = (timeline?.links ?? []).filter(
+      (link) => link.to === bar.row && link.x === bar.x0
+    );
+    expect(drawn.length).toBeGreaterThanOrEqual(Math.min(parents.length, 2));
+  }
 });
 
 test("lives on a time axis share rows where they do not overlap", () => {

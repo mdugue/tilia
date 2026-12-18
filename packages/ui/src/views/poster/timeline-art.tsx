@@ -1,5 +1,5 @@
 import { useTranslation } from "../../i18n";
-import { hueOf, inkOn, mix } from "./colours";
+import { blend, hueOf, inkOn, mix } from "./colours";
 import type { Hues } from "./colours";
 import type { Measure } from "./metrics";
 import { personMark } from "./pick";
@@ -27,7 +27,9 @@ const barHeight = (pitch: number): number =>
   Math.min(BAR * BAR_GROWTH, pitch - (ROW - BAR));
 
 const barFill = (bar: TimelineBar, colours: TimelineColours): string => {
-  const hue = hueOf(bar.group, colours.hues);
+  const hue = bar.pair
+    ? blend(hueOf(bar.pair[0], colours.hues), hueOf(bar.pair[1], colours.hues))
+    : hueOf(bar.group, colours.hues);
   if (bar.strong) {
     return mix(hue, colours.box, 0.35);
   }
@@ -147,6 +149,48 @@ const eraLabels = (
 };
 
 /** Lives on a time axis, with the times the family lived through behind. */
+/** How many rows the start of a line toward a far parent reaches. */
+const FAR_ROWS = 1.4;
+
+/**
+ * A parent's line down to a child: whole, with a dot at the parent, or
+ * where the parent stands far off only its start, ending in an open ring.
+ */
+const Link = ({
+  link,
+  colours,
+  pitch,
+}: {
+  link: TimelineLayout["links"][number];
+  colours: TimelineColours;
+  pitch: number;
+}) => {
+  const child = rowY(link.to, pitch);
+  const end = link.far
+    ? child + Math.sign(link.from - link.to) * FAR_ROWS * pitch
+    : rowY(link.from, pitch);
+  return (
+    <g>
+      <line
+        stroke={colours.line}
+        strokeWidth={0.25}
+        x1={link.x}
+        x2={link.x}
+        y1={end}
+        y2={child}
+      />
+      <circle
+        cx={link.x}
+        cy={end}
+        fill={link.far ? colours.background : colours.line}
+        r={0.5}
+        stroke={link.far ? colours.line : undefined}
+        strokeWidth={link.far ? 0.25 : undefined}
+      />
+    </g>
+  );
+};
+
 export const TimelineArt = ({
   timeline,
   colours,
@@ -235,22 +279,12 @@ export const TimelineArt = ({
         />
       ))}
       {timeline.links.map((link) => (
-        <g key={`${link.x}:${link.from}:${link.to}`}>
-          <line
-            stroke={colours.line}
-            strokeWidth={0.25}
-            x1={link.x}
-            x2={link.x}
-            y1={rowY(link.from, timeline.pitch)}
-            y2={rowY(link.to, timeline.pitch)}
-          />
-          <circle
-            cx={link.x}
-            cy={rowY(link.from, timeline.pitch)}
-            fill={colours.line}
-            r={0.5}
-          />
-        </g>
+        <Link
+          colours={colours}
+          key={`${link.x}:${link.from}:${link.to}`}
+          link={link}
+          pitch={timeline.pitch}
+        />
       ))}
       {timeline.bars.map((bar) => (
         <BarName

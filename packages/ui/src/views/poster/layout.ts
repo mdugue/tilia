@@ -89,8 +89,9 @@ export const hueOrderOf = (
   if (coloursInTime(kind, part, colouring)) {
     return "time";
   }
-  // Fan and tree of ancestors are coloured by the grandparents' four sides.
-  return (kind === "fan" || kind === "tree") && hasSides(part)
+  // Ancestors are coloured by the grandparents' four sides, on every kind.
+  return (kind === "fan" || kind === "tree" || kind === "timeline") &&
+    hasSides(part)
     ? "sides"
     : "plain";
 };
