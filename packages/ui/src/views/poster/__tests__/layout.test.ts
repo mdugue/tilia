@@ -152,6 +152,31 @@ test("the person's brothers and sisters stand beside them in their row", () => {
   expect(without.boxes.some((box) => box.role === "sibling")).toBe(false);
 });
 
+test("brothers and sisters are born to the person's parents, never step-children", () => {
+  const bornTo = (id: string) =>
+    new Set(
+      parentsOf(snapshot, id)
+        .filter((parent) => isBiological(parent.relation))
+        .map((parent) => parent.parentId)
+    );
+  const roots = [...snapshot.familiesByChild.keys()].slice(0, 60);
+  for (const rootId of roots) {
+    const parents = [...bornTo(rootId)];
+    const inRow = (siblings: "full" | "all") =>
+      poster("tree", "ancestors", rootId, 2, { siblings }).boxes.filter(
+        (box) => box.role === "sibling" && box.generation === 0
+      );
+    for (const box of inRow("full")) {
+      const theirs = bornTo(box.personId);
+      expect(parents.every((parent) => theirs.has(parent))).toBe(true);
+    }
+    for (const box of inRow("all")) {
+      const theirs = bornTo(box.personId);
+      expect(parents.some((parent) => theirs.has(parent))).toBe(true);
+    }
+  }
+});
+
 test("half-siblings stand further out, on a dashed line from their parent", () => {
   // Someone whose parent had children with someone else too.
   const childWithHalf = [...snapshot.familiesByChild.entries()].find(

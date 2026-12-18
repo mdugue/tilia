@@ -12,6 +12,7 @@ import {
   PORTRAIT_ROOM,
   PORTRAIT_SIZE,
   ROW_FONT,
+  ROW_SPACING,
 } from "./layout";
 import type {
   Band,
@@ -485,7 +486,7 @@ const Row = ({ row, colours }: { row: RowLabel; colours: TreeColours }) => (
     dominantBaseline="central"
     fill={colours.muted}
     fontSize={ROW_FONT}
-    letterSpacing={0.15}
+    letterSpacing={ROW_SPACING}
     pointerEvents="none"
     style={SMALL_CAPS}
     textAnchor={row.x === undefined ? "start" : "middle"}

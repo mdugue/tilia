@@ -1031,18 +1031,31 @@ const shifted = (drawing: Drawing, dx: number, dy = 0): Drawing => ({
   width: drawing.width + dx,
 });
 
+/** The parents a person was born to (an unknown tie counts as one). */
+const bornTo = (snapshot: TreeSnapshot, personId: string): Set<string> =>
+  new Set(
+    parentsOf(snapshot, personId)
+      .filter((parent) => isBiological(parent.relation))
+      .map((parent) => parent.parentId)
+  );
+
 /**
- * The person's brothers and sisters, the children of the same parents,
- * in order of birth: those born before and those born after the person.
+ * The person's brothers and sisters, born to the same parents as the
+ * person, in order of birth: those born before and those born after.
+ * Step-children of the family are left to `otherFamiliesOf`.
  */
 const siblingsOf = (
   snapshot: TreeSnapshot,
   personId: string
 ): { before: string[]; after: string[] } => {
+  const parents = bornTo(snapshot, personId);
   const children = new Set<string>([personId]);
   for (const link of snapshot.familiesByChild.get(personId) ?? []) {
     for (const child of snapshot.childrenByFamily.get(link.familyId) ?? []) {
-      children.add(child.childId);
+      const theirs = bornTo(snapshot, child.childId);
+      if ([...parents].every((parent) => theirs.has(parent))) {
+        children.add(child.childId);
+      }
     }
   }
   const order = [...children].toSorted(byBirth(snapshot));
@@ -1062,23 +1075,20 @@ interface OtherFamily {
 }
 
 /**
- * The families one parent had with someone else, each with its children in
- * order of birth: the person's half-brothers and half-sisters on that side.
+ * The families of one parent, each with the children born to that parent
+ * who are not the person's full brothers and sisters (`own`), in order of
+ * birth: the person's half-brothers and half-sisters on that side.
  */
 const otherFamiliesOf = (
   snapshot: TreeSnapshot,
   parentId: string,
-  own: ReadonlySet<string>,
-  ownFamilies: ReadonlySet<string>
+  own: ReadonlySet<string>
 ): OtherFamily[] => {
   const families: OtherFamily[] = [];
   for (const familyId of snapshot.familiesByPartner.get(parentId) ?? []) {
-    if (ownFamilies.has(familyId)) {
-      continue;
-    }
     const children = (snapshot.childrenByFamily.get(familyId) ?? [])
       .map((child) => child.childId)
-      .filter((id) => !own.has(id))
+      .filter((id) => !own.has(id) && bornTo(snapshot, id).has(parentId))
       .toSorted(byBirth(snapshot));
     if (children.length === 0) {
       continue;
@@ -1152,9 +1162,6 @@ const halfSiblingsAround = (
   const halves: PosterBox[] = [];
   const halfLines: [number, number][][] = [];
   const own = new Set([rootId, ...before, ...after]);
-  const ownFamilies = new Set(
-    (snapshot.familiesByChild.get(rootId) ?? []).map((link) => link.familyId)
-  );
   const low = root.y - HALF_DROP;
   // Columns of the parents' row already taken, to set other parents beside them.
   const parentRow = drawing.boxes.filter((box) => box.generation === 1);
@@ -1168,12 +1175,7 @@ const halfSiblingsAround = (
     const towards = Math.sign(parentCentre - centre) || (index === 0 ? -1 : 1);
     const side = towards < 0 ? "left" : "right";
     const top = box ? box.y + box.height : mid;
-    const families = otherFamiliesOf(
-      snapshot,
-      parent.parentId,
-      own,
-      ownFamilies
-    );
+    const families = otherFamiliesOf(snapshot, parent.parentId, own);
     for (const family of families) {
       const children = family.children.filter((id) => !drawn.has(id));
       if (children.length === 0) {
@@ -1296,6 +1298,15 @@ const withSiblings = (
 export const ROW_FONT = 3.4;
 /** Room between the generations' names and the tree. */
 const ROW_GAP = 8;
+/** Room between the letters of a generation's name, in mm. */
+export const ROW_SPACING = 0.15;
+/** How wide a small capital is against a capital (a safe guess for the faces we use). */
+const SMALL_CAP_WIDTH = 0.82;
+
+/** How wide a generation's name is drawn: in small capitals, spaced. */
+const rowWidth = (label: string, words: PosterWords): number =>
+  words.width(label.toLocaleUpperCase()) * ROW_FONT * SMALL_CAP_WIDTH +
+  label.length * ROW_SPACING;
 
 /** The stretch one generation takes on the sheet. */
 export type Band =
@@ -1344,8 +1355,7 @@ const withRows = (
     y: generation > 0 ? bottom - BASE_HEIGHT / 2 : top + BASE_HEIGHT / 2,
   }));
   const gutter =
-    Math.max(...labels.map(({ label }) => words.width(label))) * ROW_FONT +
-    ROW_GAP;
+    Math.max(...labels.map(({ label }) => rowWidth(label, words))) + ROW_GAP;
   const aside = shifted(drawing, gutter);
   return {
     drawing: { ...aside, width: aside.width + gutter },
@@ -1872,7 +1882,7 @@ const arcsOf = (
     const up = generation > 0;
     const step = up ? 1 : -1;
     const label = words.generation(generation);
-    const width = words.width(label) * ROW_FONT;
+    const width = rowWidth(label, words);
     const middle = up ? y - ROW_FONT * 0.8 : y + ROW_FONT * 0.8;
     const side = [x - radius, x + radius].find(
       (at) => !nearAnyBox(drawing.boxes, at, middle, width, ROW_FONT)
