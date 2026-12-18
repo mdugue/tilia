@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 
+import type { Page } from "@playwright/test";
 import { DEMO_PROJECT_NAME } from "@urahn/core";
 
 import type { App } from "./harness/app";
@@ -31,9 +32,22 @@ const openGestalten = async (app: App, route: string) => {
   return await openRoute(app, route, t("poster:title"));
 };
 
+/**
+ * Opens a section of the panel by its name; what is chosen in it follows
+ * the name, so the button is found by how its name starts. One section is
+ * open at a time.
+ */
+const openSection = async (page: Page, name: string) => {
+  const trigger = byRoleStarting(page, "button", name);
+  if ((await trigger.getAttribute("aria-expanded")) !== "true") {
+    await trigger.click();
+  }
+  await expect(trigger).toHaveAttribute("aria-expanded", "true");
+};
+
 // The poster shows the family in four kinds, each with the parts it can
-// show, on a surface that zooms; its panels are tabs in the side panel
-// beside it, and in the second step it is saved as a file for a print shop.
+// show, on a surface that zooms; the panel beside it holds closed sections,
+// one open at a time, and the PDF at its foot is always in reach.
 e2e(
   "a poster is switched between kinds and parts and saved as SVG",
   { fixture: "lindner-media" },
@@ -53,8 +67,7 @@ e2e(
     await expect(title).toBeVisible();
     await expect(fan).toBeChecked();
     await byRole(parts, "radio", t("poster:part.both")).click();
-    const tab = (name: string) => byRole(page, "tab", name);
-    await tab(t("poster:sections.about")).click();
+    await openSection(page, t("poster:sections.about"));
     await expect(page.getByText(t("poster:about.fan"))).toBeVisible();
     // The fan has no "everyone": that part is not offered.
     await expect(byRole(parts, "radio", t("poster:part.everyone"))).toHaveCount(
@@ -64,10 +77,10 @@ e2e(
     await byRole(kinds, "radio", t("poster:kind.stems")).click();
     await expect(title).toBeVisible();
     await expect(parts).toHaveCount(0);
-    await tab(t("poster:sections.about")).click();
+    await openSection(page, t("poster:sections.about"));
     await expect(button(page, t("poster:guide.title"))).toBeVisible();
     // Every stem in a colour of its own; who married in keeps theirs.
-    await tab(t("poster:sections.colours")).click();
+    await openSection(page, t("poster:sections.colours"));
     const colouring = combobox(page, t("poster:colouring.label"));
     await choose(colouring, t("poster:colouring.stem"));
     await expect(colouring).toHaveText(t("poster:colouring.stem"));
@@ -80,10 +93,7 @@ e2e(
 
     await byRole(kinds, "radio", t("poster:kind.tree")).click();
     await expect(title).toBeVisible();
-    const steps = page.getByRole("radiogroup", {
-      name: t("poster:step.label"),
-    });
-    await byRole(steps, "radio", t("poster:step.print")).click();
+    await openSection(page, t("poster:sections.paper"));
     await expect(pageTitle(page, t("poster:title"))).toBeVisible();
     // Besides the PDF, printing and the other formats sit in its menu.
     await button(page, t("poster:moreWays")).click();
@@ -105,10 +115,7 @@ e2e(
   { fixture: "lindner-media" },
   async (app) => {
     const page = await openGestalten(app, "/poster");
-    const steps = page.getByRole("radiogroup", {
-      name: t("poster:step.label"),
-    });
-    await byRole(steps, "radio", t("poster:step.print")).click();
+    await openSection(page, t("poster:sections.paper"));
     await expect(pageTitle(page, t("poster:title"))).toBeVisible();
     await button(page, t("poster:register.open")).click();
     await expect(pageTitle(page, t("poster:register.title"))).toBeVisible();
@@ -160,7 +167,7 @@ e2e(
     });
     const credit = shown.getByText("urahn.app", { exact: true });
     await expect(credit).toHaveCount(1);
-    await byRole(page, "tab", t("poster:sections.look")).click();
+    await openSection(page, t("poster:sections.look"));
     await page.getByRole("switch", { name: t("poster:credit") }).click();
     await expect(credit).toHaveCount(0);
   }
@@ -173,6 +180,7 @@ e2e(
   { fixture: "lindner-media" },
   async (app) => {
     const page = await openGestalten(app, "/poster?kind=stems&part=everyone");
+    await openSection(page, t("poster:sections.build"));
     const descent = page.getByRole("radiogroup", {
       name: t("poster:descent.label"),
     });
@@ -209,15 +217,16 @@ e2e(
       app,
       "/poster?kind=timeline&part=everyone"
     );
+    await openSection(page, t("poster:sections.build"));
     const descent = page.getByRole("radiogroup", {
       name: t("poster:descent.label"),
     });
     const both = byRole(descent, "radio", t("poster:descent.both"));
     await both.click();
     await expect(both).toBeChecked();
-    await expect(page.getByText(t("poster:descent.bothHint"))).toBeVisible();
 
     await openGestalten(app, "/poster?kind=stems&part=everyone");
+    await openSection(page, t("poster:sections.build"));
     await expect(
       byRole(descent, "radio", t("poster:descent.father"))
     ).toBeChecked();
@@ -240,13 +249,14 @@ e2e(
     ).toHaveCount(0);
 
     const page = await openGestalten(app, "/poster?kind=fan&part=ancestors");
+    await openSection(page, t("poster:sections.paper"));
     const formats = page.getByRole("radiogroup", {
       name: t("poster:format.label"),
     });
     const card = byRole(formats, "radio", t("poster:format.card"));
     await card.click();
     await expect(card).toBeChecked();
-    await byRole(page, "tab", t("poster:sections.look")).click();
+    await openSection(page, t("poster:sections.look"));
     await textbox(page, t("poster:card.greetingField")).fill(
       "Grüße aus Leipzig"
     );
@@ -258,13 +268,9 @@ e2e(
       front.getByText("Grüße aus Leipzig", { exact: true })
     ).toBeVisible();
 
-    const steps = page.getByRole("radiogroup", {
-      name: t("poster:step.label"),
-    });
-    await byRole(steps, "radio", t("poster:step.print")).click();
+    await openSection(page, t("poster:sections.paper"));
     await expect(pageTitle(page, t("poster:title"))).toBeVisible();
-    await expect(page.getByText(t("poster:card.fold.paper"))).toBeVisible();
-    // The print step shows the front as it was designed, not the sheet.
+    // Opened, "Format" still shows the front as it was designed, not the sheet.
     await expect(
       front.getByText("Grüße aus Leipzig", { exact: true })
     ).toBeVisible();
@@ -297,7 +303,7 @@ e2e(
     const folded = byRole(page, "switch", t("poster:card.fold.title"));
     await expect(folded).toBeChecked();
     await folded.click();
-    await expect(page.getByText(t("poster:card.fold.single"))).toBeVisible();
+    await expect(folded).not.toBeChecked();
     const single = await readFile(await saveFile(savePdf));
     expect(single.toString("latin1")).toContain(
       "/MediaBox [0 0 420.945 595.276]"
@@ -318,7 +324,7 @@ e2e(
   { fixture: "lindner-media" },
   async (app) => {
     const page = await openGestalten(app, "/poster?kind=tree&part=ancestors");
-    await byRole(page, "tab", t("poster:sections.look")).click();
+    await openSection(page, t("poster:sections.look"));
     const title = t("poster:defaultTitle.ancestors", { name: "Sabine Wolf" });
     const poster = page.getByRole("img", {
       name: t("poster:previewLabel", { title }),
@@ -358,11 +364,11 @@ e2e("stems can show the ties between them", async (app) => {
     app,
     `/poster/${app.demo.personId(name)}?kind=stems&part=everyone`
   );
+  await openSection(page, t("poster:sections.build"));
   const ties = page.getByRole("switch", { name: t("poster:ties.label") });
   await expect(ties).not.toBeChecked();
   await ties.click();
   await expect(ties).toBeChecked();
-  await expect(page.getByText(t("poster:ties.hint"))).toBeVisible();
 });
 
 e2e("a branch is cut off a tree and shown again", async (app) => {
@@ -377,10 +383,14 @@ e2e("a branch is cut off a tree and shown again", async (app) => {
   });
   await poster.getByText("August Wilhelm Lindner", { exact: true }).click();
   await button(page, t("poster:cut.branch")).click();
-  const notice = page.getByText(t("poster:cut.notice", { count: 1 }));
+  // Said over the poster, and beside "Umfang" in the panel.
+  const notice = page
+    .getByRole("status")
+    .getByText(t("poster:cut.notice", { count: 1 }));
   await expect(notice).toBeVisible();
   await expect(poster.getByText(/\+\d+$/u).first()).toBeVisible();
   // The panel lists the cut branch, each with its way back.
+  await openSection(page, t("poster:sections.scope"));
   const chip = button(
     page,
     `August Wilhelm Lindner: ${t("poster:cut.restore")}`
@@ -396,11 +406,14 @@ e2e("a poster is held to near relatives", async (app) => {
     app,
     `/poster/${app.demo.personId(name)}?kind=fan&part=descendants`
   );
+  await openSection(page, t("poster:sections.scope"));
   const reach = combobox(page, t("poster:reach.label"));
   await choose(reach, t("poster:reach.d1"));
   await expect(reach).toHaveText(t("poster:reach.d1"));
-  // The hint gives way to how many relatives the reach leaves out.
-  await expect(page.getByText(t("poster:reach.hint"))).toHaveCount(0);
+  // The section says how far the poster reaches, also when closed.
+  await expect(
+    byRoleStarting(page, "button", t("poster:sections.scope"))
+  ).toContainText(t("poster:file.reach", { count: 1 }));
 });
 
 e2e("a fan carries the circle of its person on a ring", async (app) => {
@@ -413,6 +426,7 @@ e2e("a fan carries the circle of its person on a ring", async (app) => {
   const poster = page.getByRole("img", {
     name: t("poster:previewLabel", { title }),
   });
+  await openSection(page, t("poster:sections.build"));
   const ring = page.getByRole("switch", { name: t("poster:umfeld.label") });
   await expect(ring).not.toBeChecked();
   await ring.click();
@@ -423,13 +437,13 @@ e2e("a fan carries the circle of its person on a ring", async (app) => {
   ).toBeVisible();
 });
 
-e2e("who else belongs is switched in a folded section", async (app) => {
+e2e("who else belongs is switched under the poster's scope", async (app) => {
   const name = "Johann Gottlieb Lindner";
   const page = await openGestalten(
     app,
     `/poster/${app.demo.personId(name)}?kind=tree&part=descendants`
   );
-  await button(page, t("poster:include.title")).click();
+  await openSection(page, t("poster:sections.scope"));
   const living = page.getByRole("switch", {
     name: t("poster:include.livingDates"),
   });
@@ -458,6 +472,7 @@ e2e(
     await expect(
       poster.getByText(t("poster:rows.up2"), { exact: true })
     ).toBeVisible();
+    await openSection(page, t("poster:sections.scope"));
     const siblings = page.getByRole("radiogroup", {
       exact: true,
       name: t("poster:siblings.label"),
@@ -485,6 +500,7 @@ e2e("a tree shows half-siblings and their other parent", async (app) => {
   const otherParent = poster.getByText("Jürgen Peschel", { exact: true });
   await expect(halfBrother).toBeVisible();
   await expect(otherParent).toBeVisible();
+  await openSection(page, t("poster:sections.scope"));
   const otherParents = page.getByRole("switch", {
     name: t("poster:siblings.otherParents"),
   });
@@ -514,6 +530,7 @@ e2e("a tree is laid on its side and on arcs", async (app) => {
   const poster = page.getByRole("img", {
     name: t("poster:previewLabel", { title }),
   });
+  await openSection(page, t("poster:sections.build"));
   const forms = page.getByRole("radiogroup", {
     exact: true,
     name: t("poster:treeForm.label"),
@@ -522,9 +539,6 @@ e2e("a tree is laid on its side and on arcs", async (app) => {
     const choice = byRole(forms, "radio", t(`poster:treeForm.${form}`));
     await choice.click();
     await expect(choice).toBeChecked();
-    await expect(
-      page.getByText(t(`poster:treeForm.hint.${form}`))
-    ).toBeVisible();
     await expect(
       poster.getByText("Dieter Wolf", { exact: true })
     ).toBeVisible();
@@ -546,6 +560,7 @@ e2e("a fan of ancestors is turned aside and framed", async (app) => {
   const poster = page.getByRole("img", {
     name: t("poster:previewLabel", { title }),
   });
+  await openSection(page, t("poster:sections.build"));
   const forms = page.getByRole("radiogroup", {
     exact: true,
     name: t("poster:fanForm.label"),
@@ -555,15 +570,15 @@ e2e("a fan of ancestors is turned aside and framed", async (app) => {
   await side.click();
   await expect(side).toBeChecked();
   // The sheet stays upright until it is turned by hand.
+  await openSection(page, t("poster:sections.paper"));
   const sheet = page.getByRole("radiogroup", {
     exact: true,
     name: t("poster:sheet.label"),
   });
   await expect(byRole(sheet, "radio", t("poster:sheet.upright"))).toBeChecked();
-  await expect(page.getByText(t("poster:fanForm.hint.side"))).toBeVisible();
   // A poster of ancestors counts its generations at the rim.
   await expect(poster.getByText("II", { exact: true })).toBeVisible();
-  await byRole(page, "tab", t("poster:sections.look")).click();
+  await openSection(page, t("poster:sections.look"));
   const frame = page.getByRole("switch", { name: t("poster:frame") });
   await expect(frame).not.toBeChecked();
   await frame.click();

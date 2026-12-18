@@ -1,21 +1,23 @@
 import {
+  Accordion,
+  AccordionHeader,
+  AccordionItem,
+  AccordionPanel,
+  AccordionTrigger,
+} from "@ui-sdk/react/accordion";
+import {
   SegmentedControl,
   SegmentedControlIndicator,
   SegmentedControlItem,
 } from "@ui-sdk/react/segmented-control";
-import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
 import type { TFunction } from "i18next";
 import {
   ChartGanttIcon,
   FrameIcon,
-  InfoIcon,
-  LayoutGridIcon,
   MailIcon,
   NetworkIcon,
-  PaletteIcon,
   RainbowIcon,
   SunIcon,
-  TypeIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -27,6 +29,8 @@ import { FONT_NAMES, THEME_NAMES } from "./art";
 import { useSeasonGreeting } from "./card";
 import { ColoursSection } from "./colour-choice";
 import type { GroupHues } from "./colour-choice";
+import { hueOf } from "./colours";
+import type { LegendEntry } from "./colours";
 import { FAN_FORMS, fanFormOf, SHAPED_FORMS } from "./fan";
 import type { FanForm } from "./fan";
 import { StemsGuide } from "./guide";
@@ -49,10 +53,10 @@ import { FORMATS, GENERATIONS, marksSomeone, sideOf } from "./look";
 import type { Format, PosterLook } from "./look";
 import { POSTER_MARGIN, SHEET_SIDES, TITLE_BAND } from "./paper";
 import { centimetres } from "./print-step";
-import { ReachChoice } from "./reach-choice";
+import { CutChoice, ReachChoice } from "./reach-choice";
 import type { Scope } from "./reach-choice";
 import { DESCENTS, LINE_DESCENTS } from "./rings";
-import { SectionTitle, SwitchRow } from "./section-title";
+import { SwitchRow } from "./section-title";
 
 /*
  * The panel beside the poster while it is designed. Most of it can also be
@@ -202,17 +206,7 @@ const StemsChoice = ({
           </SegmentedControlItem>
         ))}
       </SegmentedControl>
-      {bridges ? (
-        <BridgesChoice look={look} onChange={onChange} />
-      ) : (
-        <p className="text-muted-foreground m-0 text-xs">
-          {t(
-            look.descent === "both"
-              ? "descent.bothHint"
-              : "descent.timelineHint"
-          )}
-        </p>
-      )}
+      {bridges ? <BridgesChoice look={look} onChange={onChange} /> : null}
     </>
   );
 };
@@ -227,22 +221,17 @@ const ArrangementChoice = ({
 }) => {
   const { t } = useTranslation("poster");
   return (
-    <>
-      <OptionSelect
-        label={t("arrangement.label")}
-        onChange={(next) => {
-          onChange({ arrangement: next });
-        }}
-        options={ARRANGEMENTS.map((value) => ({
-          label: t(`arrangement.${value}`),
-          value,
-        }))}
-        value={look.arrangement}
-      />
-      <p className="text-muted-foreground m-0 text-xs">
-        {t(`arrangement.hint.${look.arrangement}`)}
-      </p>
-    </>
+    <OptionSelect
+      label={t("arrangement.label")}
+      onChange={(next) => {
+        onChange({ arrangement: next });
+      }}
+      options={ARRANGEMENTS.map((value) => ({
+        label: t(`arrangement.${value}`),
+        value,
+      }))}
+      value={look.arrangement}
+    />
   );
 };
 
@@ -256,21 +245,14 @@ const FamiliesChoice = ({
 }) => {
   const { t } = useTranslation("poster");
   return (
-    <>
-      <SwitchRow
-        checked={look.families}
-        onChange={(next) => {
-          onChange({ families: next });
-        }}
-      >
-        {t("families.label")}
-      </SwitchRow>
-      {look.families ? (
-        <p className="text-muted-foreground m-0 text-xs">
-          {t("families.hint")}
-        </p>
-      ) : null}
-    </>
+    <SwitchRow
+      checked={look.families}
+      onChange={(next) => {
+        onChange({ families: next });
+      }}
+    >
+      {t("families.label")}
+    </SwitchRow>
   );
 };
 
@@ -339,9 +321,6 @@ const FanFormChoice = ({
         value={shown}
         values={FAN_FORMS}
       />
-      <p className="text-muted-foreground m-0 text-xs">
-        {shaped ? t(`fanForm.hint.${shown}`) : t("fanForm.ancestorsOnly")}
-      </p>
     </div>
   );
 };
@@ -407,9 +386,6 @@ const TreeFormChoice = ({
         value={look.treeForm}
         values={TREE_FORMS}
       />
-      <p className="text-muted-foreground m-0 text-xs">
-        {t(`treeForm.hint.${look.treeForm}`)}
-      </p>
     </div>
   );
 };
@@ -458,19 +434,14 @@ const UmfeldChoice = ({
 }) => {
   const { t } = useTranslation("poster");
   return (
-    <>
-      <SwitchRow
-        checked={look.umfeld}
-        onChange={(next) => {
-          onChange({ umfeld: next });
-        }}
-      >
-        {t("umfeld.label")}
-      </SwitchRow>
-      {look.umfeld ? (
-        <p className="text-muted-foreground m-0 text-xs">{t("umfeld.hint")}</p>
-      ) : null}
-    </>
+    <SwitchRow
+      checked={look.umfeld}
+      onChange={(next) => {
+        onChange({ umfeld: next });
+      }}
+    >
+      {t("umfeld.label")}
+    </SwitchRow>
   );
 };
 
@@ -495,9 +466,6 @@ const SiblingsChoice = ({
         value={look.siblings}
         values={SIBLING_MODES}
       />
-      <p className="text-muted-foreground m-0 text-xs">
-        {t(`siblings.hint.${look.siblings}`)}
-      </p>
       {look.siblings === "all" ? (
         <SwitchRow
           checked={look.otherParents}
@@ -530,11 +498,6 @@ const BridgesChoice = ({
       >
         {t("bridges.label")}
       </SwitchRow>
-      {look.bridges ? (
-        <p className="text-muted-foreground m-0 text-xs">
-          {t(look.descent === "mother" ? "bridges.mother" : "bridges.father")}
-        </p>
-      ) : null}
       <SwitchRow
         checked={look.ties}
         onChange={(next) => {
@@ -543,9 +506,6 @@ const BridgesChoice = ({
       >
         {t("ties.label")}
       </SwitchRow>
-      {look.ties ? (
-        <p className="text-muted-foreground m-0 text-xs">{t("ties.hint")}</p>
-      ) : null}
     </>
   );
 };
@@ -634,19 +594,14 @@ const LookPanel = ({
         }))}
         value={look.font}
       />
-      <div className="flex flex-col gap-1">
-        <SwitchRow
-          checked={look.shortNames}
-          onChange={(next) => {
-            onChange({ shortNames: next });
-          }}
-        >
-          {t("shortNames.label")}
-        </SwitchRow>
-        <p className="text-muted-foreground m-0 text-xs">
-          {t("shortNames.hint")}
-        </p>
-      </div>
+      <SwitchRow
+        checked={look.shortNames}
+        onChange={(next) => {
+          onChange({ shortNames: next });
+        }}
+      >
+        {t("shortNames.label")}
+      </SwitchRow>
       <SwitchRow
         checked={look.legend}
         onChange={(next) => {
@@ -855,35 +810,24 @@ const BoxStyleChoice = ({
           value={look.boxStyle}
           values={BOX_STYLES}
         />
-        <p className="text-muted-foreground m-0 text-xs">
-          {t(`boxStyle.hint.${look.boxStyle}`)}
-        </p>
       </div>
-      <div className="flex flex-col gap-1">
+      <SwitchRow
+        checked={look.portraits}
+        onChange={(next) => {
+          onChange({ portraits: next });
+        }}
+      >
+        {t("portraits.label")}
+      </SwitchRow>
+      {bands ? (
         <SwitchRow
-          checked={look.portraits}
+          checked={look.bands}
           onChange={(next) => {
-            onChange({ portraits: next });
+            onChange({ bands: next });
           }}
         >
-          {t("portraits.label")}
+          {t("bands.label")}
         </SwitchRow>
-        <p className="text-muted-foreground m-0 text-xs">
-          {t("portraits.hint")}
-        </p>
-      </div>
-      {bands ? (
-        <div className="flex flex-col gap-1">
-          <SwitchRow
-            checked={look.bands}
-            onChange={(next) => {
-              onChange({ bands: next });
-            }}
-          >
-            {t("bands.label")}
-          </SwitchRow>
-          <p className="text-muted-foreground m-0 text-xs">{t("bands.hint")}</p>
-        </div>
       ) : null}
     </>
   );
@@ -891,18 +835,18 @@ const BoxStyleChoice = ({
 
 /** Which choices of how it is built a kind and part offer. */
 const buildOf = (kind: PosterKind, part: PosterPart) => ({
+  boxStyle: kind === "tree",
   colouring: choosesColouring(kind, part),
   deep: (kind === "tree" || kind === "fan") && part !== "everyone",
   families: kind === "fan" && part !== "ancestors",
   fanForm: kind === "fan",
-  treeForm: kind === "tree" && part !== "everyone",
-  boxStyle: kind === "tree",
   siblings: kind === "tree" && (part === "ancestors" || part === "both"),
   stems: kind === "stems",
+  treeForm: kind === "tree" && part !== "everyone",
   umfeld: kind === "fan",
 });
 
-/** What the drawing is built of: generations, families, arrangement, lines. */
+/** How the drawing is laid: its form, boxes, families and lines. */
 const BuildPanel = ({
   kind,
   part,
@@ -914,17 +858,8 @@ const BuildPanel = ({
   look: PosterLook;
   onChange: (change: Partial<PosterLook>) => void;
 }) => {
-  const {
-    deep,
-    families,
-    fanForm,
-    treeForm,
-    boxStyle,
-    siblings,
-    stems,
-    colouring,
-    umfeld,
-  } = buildOf(kind, part);
+  const { families, fanForm, treeForm, boxStyle, stems, colouring, umfeld } =
+    buildOf(kind, part);
   return (
     <>
       {fanForm ? (
@@ -934,12 +869,9 @@ const BuildPanel = ({
       {boxStyle ? (
         <BoxStyleChoice bands={treeForm} look={look} onChange={onChange} />
       ) : null}
-      <SheetChoice kind={kind} look={look} onChange={onChange} />
-      {deep ? <GenerationsChoice look={look} onChange={onChange} /> : null}
+      {stems ? <ArrangementChoice look={look} onChange={onChange} /> : null}
       {families ? <FamiliesChoice look={look} onChange={onChange} /> : null}
       {umfeld ? <UmfeldChoice look={look} onChange={onChange} /> : null}
-      {siblings ? <SiblingsChoice look={look} onChange={onChange} /> : null}
-      {stems ? <ArrangementChoice look={look} onChange={onChange} /> : null}
       {colouring ? (
         <StemsChoice bridges={stems} look={look} onChange={onChange} />
       ) : null}
@@ -957,6 +889,127 @@ const highlightLabel = (
     return t("highlight");
   }
   return marksSomeone(kind, part) ? t("highlightLineOf") : t("aroundWhom");
+};
+
+/** The sections of the panel, one open at a time. */
+export type PanelSection =
+  | "scope"
+  | "build"
+  | "colours"
+  | "text"
+  | "paper"
+  | "about";
+
+const SECTIONS: readonly PanelSection[] = [
+  "scope",
+  "build",
+  "colours",
+  "text",
+  "paper",
+  "about",
+];
+
+/**
+ * One section of the panel: its name, and beside it what is chosen in it,
+ * so the closed panel still says how the poster is made.
+ */
+const Section = ({
+  value,
+  title,
+  summary,
+  children,
+}: {
+  value: PanelSection;
+  title: string;
+  summary?: ReactNode;
+  children: ReactNode;
+}) => (
+  <AccordionItem value={value}>
+    <AccordionHeader>
+      <AccordionTrigger className="gap-3">
+        <span className="shrink-0">{title}</span>
+        <span className="text-muted-foreground flex min-w-0 flex-1 items-center justify-end gap-1.5 text-sm font-normal">
+          {summary}
+        </span>
+      </AccordionTrigger>
+    </AccordionHeader>
+    <AccordionPanel className="text-foreground flex flex-col gap-3">
+      {children}
+    </AccordionPanel>
+  </AccordionItem>
+);
+
+/** A summary in words, cut short where the panel ends. */
+const Words = ({ children }: { children: string }) => (
+  <span className="min-w-0 truncate">{children}</span>
+);
+
+/** Up to this many colours stand beside "Farben". */
+const SUMMARY_DOTS = 5;
+
+/** The first colours of the poster as dots, and the set they come from. */
+const ColoursSummary = ({
+  legend,
+  groups,
+  palette,
+}: {
+  legend: readonly LegendEntry[];
+  groups: GroupHues;
+  palette: PosterLook["palette"];
+}) => {
+  const { t } = useTranslation("poster");
+  return (
+    <>
+      <span aria-hidden="true" className="flex shrink-0 -space-x-0.5">
+        {legend.slice(0, SUMMARY_DOTS).map((item) => (
+          <span
+            className="ring-background size-3 rounded-full ring-2"
+            key={item.label}
+            style={{ background: hueOf(item.group, groups.hues) }}
+          />
+        ))}
+      </span>
+      <Words>{t(`colours.palettes.${palette}`)}</Words>
+    </>
+  );
+};
+
+/** What the section "Aufbau" says while closed: the forms chosen. */
+const buildSummary = (
+  kind: PosterKind,
+  part: PosterPart,
+  look: PosterLook,
+  t: TFunction<"poster">
+): string => {
+  const { treeForm, fanForm, boxStyle, stems, colouring } = buildOf(kind, part);
+  // Stems follow one line; "both" is the timeline's alone.
+  const descent = stems && look.descent === "both" ? "father" : look.descent;
+  const words = [
+    treeForm ? t(`treeForm.${look.treeForm}`) : null,
+    fanForm ? t(`fanForm.${fanFormOf(part, look.fanForm)}`) : null,
+    boxStyle ? t(`boxStyle.${look.boxStyle}`) : null,
+    stems ? t(`arrangement.${look.arrangement}`) : null,
+    colouring ? t(`descent.${descent}`) : null,
+  ];
+  return words.filter(Boolean).join(" · ");
+};
+
+/** What the section "Umfang" says while closed: depth, reach and cuts. */
+const scopeSummary = (
+  { deep, reaches }: { deep: boolean; reaches: boolean },
+  look: PosterLook,
+  scope: Scope,
+  t: TFunction<"poster">
+): string => {
+  const words = [
+    deep ? t("generationCount", { count: look.generations }) : null,
+    reaches && scope.reach !== null
+      ? t("file.reach", { count: scope.reach })
+      : null,
+    reaches && scope.reach === null && !deep ? t("reach.all") : null,
+    scope.cut.length > 0 ? t("cut.notice", { count: scope.cut.length }) : null,
+  ];
+  return words.filter(Boolean).join(" · ");
 };
 
 interface DesignProps {
@@ -981,11 +1034,69 @@ interface DesignProps {
   plain: boolean;
   /** How far the poster reaches from the person. */
   scope: Scope;
+  /** The section that is open, if any. */
+  open: PanelSection | null;
+  onOpen: (section: PanelSection | null) => void;
+  /** Paper, sheets and register (or a card's fold), and what is chosen there. */
+  paper: ReactNode;
+  paperSummary: string;
 }
 
+/** At the top of the panel: which kind, whose poster, and which part. */
+const WhoChoice = ({
+  kind,
+  part,
+  plain,
+  rootId,
+  onShow,
+}: Pick<DesignProps, "kind" | "part" | "plain" | "rootId" | "onShow">) => {
+  const { t } = useTranslation("poster");
+  const marks = marksSomeone(kind, part);
+  const showsPerson = part !== "everyone" || marks;
+  return (
+    <section aria-label={t("sections.who")} className="flex flex-col gap-2">
+      <KindChoice
+        kind={kind}
+        onChange={(next) => {
+          onShow({ kind: next });
+        }}
+      />
+      {marks ? (
+        <SwitchRow
+          checked={!plain}
+          onChange={(next) => {
+            onShow({ plain: !next });
+          }}
+        >
+          {kind === "stems" ? t("highlightAncestors") : t("highlightLine")}
+        </SwitchRow>
+      ) : null}
+      {showsPerson && !plain ? (
+        <RootPersonButton
+          className="w-full justify-start"
+          label={highlightLabel(kind, part, t)}
+          onChange={(id) => {
+            onShow({ id });
+          }}
+          personId={rootId}
+        />
+      ) : null}
+      <PartChoice
+        kind={kind}
+        onChange={(next) => {
+          onShow({ part: next });
+        }}
+        part={part}
+      />
+    </section>
+  );
+};
+
 /**
- * The panel beside the poster while it is designed: whose poster and which
- * part first, then colours, design and what the poster shows as tabs.
+ * The panel beside the poster: what it shows and whose it is at the top,
+ * then a few closed sections, each saying what is chosen in it. Only one
+ * is open at a time, so the panel stays short; "Format" shows the poster
+ * on its sheets while it is open.
  */
 export const DesignPanel = ({
   format,
@@ -1001,95 +1112,93 @@ export const DesignPanel = ({
   onShow,
   plain,
   scope,
+  open,
+  onOpen,
+  paper,
+  paperSummary,
 }: DesignProps) => {
   const { t } = useTranslation("poster");
-  const marks = marksSomeone(kind, part);
-  const showsPerson = part !== "everyone" || marks;
   // How far relatives reach means nothing where everyone is drawn anyway.
   const reaches = (part !== "everyone" || kind === "stems") && !plain;
+  const build = buildOf(kind, part);
+  const { deep, siblings } = build;
+  // A timeline of ancestors has nothing to lay out but its sheet.
+  const builds = Object.entries(build).some(
+    ([choice, offered]) => offered && choice !== "deep" && choice !== "siblings"
+  );
+  const scoped = deep || reaches || siblings || scope.cut.length > 0;
+  const legend = layout?.groups ?? [];
   return (
     <>
-      <section className="flex flex-col gap-2">
-        <FormatChoice
-          format={format}
-          onChange={(next) => {
-            onShow({ format: next });
-          }}
-        />
-        <KindChoice
-          kind={kind}
-          onChange={(next) => {
-            onShow({ kind: next });
-          }}
-        />
-      </section>
-      <section className="flex flex-col gap-2">
-        <SectionTitle>{t("sections.who")}</SectionTitle>
-        {marks ? (
-          <SwitchRow
-            checked={!plain}
-            onChange={(next) => {
-              onShow({ plain: !next });
-            }}
+      <WhoChoice
+        kind={kind}
+        onShow={onShow}
+        part={part}
+        plain={plain}
+        rootId={rootId}
+      />
+      <Accordion
+        className="max-w-none"
+        onValueChange={(next: unknown) => {
+          const opened: unknown = Array.isArray(next) ? next[0] : undefined;
+          onOpen(SECTIONS.find((section) => section === opened) ?? null);
+        }}
+        value={open ? [open] : []}
+      >
+        {scoped ? (
+          <Section
+            summary={
+              <Words>{scopeSummary({ deep, reaches }, look, scope, t)}</Words>
+            }
+            title={t("sections.scope")}
+            value="scope"
           >
-            {kind === "stems" ? t("highlightAncestors") : t("highlightLine")}
-          </SwitchRow>
+            {deep ? <GenerationsChoice look={look} onChange={onLook} /> : null}
+            {siblings ? <SiblingsChoice look={look} onChange={onLook} /> : null}
+            {reaches ? <ReachChoice scope={scope} /> : null}
+            {!reaches && scope.cut.length > 0 ? (
+              <CutChoice scope={scope} />
+            ) : null}
+          </Section>
         ) : null}
-        {showsPerson && !plain ? (
-          <RootPersonButton
-            className="w-full justify-start"
-            label={highlightLabel(kind, part, t)}
-            onChange={(id) => {
-              onShow({ id });
-            }}
-            personId={rootId}
-          />
+        {builds ? (
+          <Section
+            summary={<Words>{buildSummary(kind, part, look, t)}</Words>}
+            title={t("sections.build")}
+            value="build"
+          >
+            <BuildPanel kind={kind} look={look} onChange={onLook} part={part} />
+          </Section>
         ) : null}
-        <PartChoice
-          kind={kind}
-          onChange={(next) => {
-            onShow({ part: next });
-          }}
-          part={part}
-        />
-        {reaches ? <ReachChoice scope={scope} /> : null}
-      </section>
-      <Tabs className="flex flex-col gap-3" defaultValue="build">
-        <TabsList aria-label={t("dock")}>
-          <TabsTab value="build">
-            <LayoutGridIcon aria-hidden="true" />
-            {t("sections.build")}
-          </TabsTab>
-          <TabsTab value="colours">
-            <PaletteIcon aria-hidden="true" />
-            {t("sections.colours")}
-          </TabsTab>
-          <TabsTab value="look">
-            <TypeIcon aria-hidden="true" />
-            {t("sections.look")}
-          </TabsTab>
-          <TabsTab aria-label={t("sections.about")} value="about">
-            <InfoIcon aria-hidden="true" />
-          </TabsTab>
-        </TabsList>
-        <TabsPanel className="flex flex-col gap-3" value="build">
-          <BuildPanel kind={kind} look={look} onChange={onLook} part={part} />
-        </TabsPanel>
-        <TabsPanel className="flex flex-col gap-3" value="colours">
+        <Section
+          summary={
+            <ColoursSummary
+              groups={groups}
+              legend={legend}
+              palette={look.palette}
+            />
+          }
+          title={t("sections.colours")}
+          value="colours"
+        >
           <ThemeChoice look={look} onChange={onLook} />
           <ColoursSection
             colouring={look.colouring}
             period={look.period}
             groups={groups}
             kind={kind}
-            legend={layout?.groups ?? []}
+            legend={legend}
             part={part}
             onChange={onLook}
             palette={look.palette}
             tone={look.tone}
           />
-        </TabsPanel>
-        <TabsPanel className="flex flex-col gap-3" value="look">
+        </Section>
+        <Section
+          summary={<Words>{title}</Words>}
+          title={t("sections.look")}
+          value="text"
+        >
           <LookPanel
             card={format === "card"}
             look={look}
@@ -1097,20 +1206,33 @@ export const DesignPanel = ({
             onTitle={onTitle}
             title={title}
           />
-        </TabsPanel>
-        <TabsPanel
-          className="text-muted-foreground flex flex-col gap-3 text-sm"
-          value="about"
+        </Section>
+        <Section
+          summary={<Words>{paperSummary}</Words>}
+          title={t("sections.paper")}
+          value="paper"
         >
-          <AboutPanel
-            groups={groups}
-            kind={kind}
-            layout={layout}
-            look={look}
-            rootId={plain ? "" : rootId}
+          <FormatChoice
+            format={format}
+            onChange={(next) => {
+              onShow({ format: next });
+            }}
           />
-        </TabsPanel>
-      </Tabs>
+          <SheetChoice kind={kind} look={look} onChange={onLook} />
+          {paper}
+        </Section>
+        <Section title={t("sections.about")} value="about">
+          <div className="text-muted-foreground flex flex-col gap-3 text-sm">
+            <AboutPanel
+              groups={groups}
+              kind={kind}
+              layout={layout}
+              look={look}
+              rootId={plain ? "" : rootId}
+            />
+          </div>
+        </Section>
+      </Accordion>
     </>
   );
 };

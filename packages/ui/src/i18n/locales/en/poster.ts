@@ -11,23 +11,21 @@ export default {
   sheetSize: "{{width}} × {{height}} cm",
   shortNames: {
     label: "Only call name and surname",
-    hint: "“Gottlieb Lindner” instead of “Johann Gottlieb Lindner”, so the names get larger. Without a call name, the first given name counts.",
   },
   aroundWhom: "Around",
   previewLabel: "Preview of the poster “{{title}}”",
   sections: {
+    scope: "Scope",
     build: "Layout",
     who: "Who is on it",
     about: "Guide",
     colours: "Colours",
     look: "Text",
-    paper: "Paper size",
-    print: "Printing",
+    paper: "Format",
   },
   highlight: "Highlight the ancestors of",
   families: {
     label: "Children under both parents",
-    hint: "A couple shares its ring: the descendant on the inside, the partner on the outside, their children beneath both.",
   },
   legendShown: "Show the colour legend",
   credit: "“urahn.app” small in the corner",
@@ -87,7 +85,6 @@ export default {
     "In the print dialog choose “Actual size” or 100 %, or the measurements will be off.",
   wall: {
     label: "Show on a wall",
-    hint: "Framed above a sideboard 1.60 m wide, so you can see how big the poster looks. Only the poster is saved and printed.",
   },
   printHintShop:
     "As a vector PDF with embedded fonts: choose “Print” in the menu, then “Save as PDF” and margins “None”.",
@@ -187,8 +184,6 @@ export default {
     partly: "{{percent}} % at 6 pt or more",
     tooSmall: "too small",
   },
-  paperHint:
-    "The figure in pt is the smallest name on the sheet. Easy to read means almost every name is at least 6 pt high. Almost any printer takes A4 and A3; larger sizes need a print shop. On matte paper the colours look calmest.",
   alone: {
     ancestors:
       "No ancestors of this person have been entered yet. You can pick someone else in the side panel.",
@@ -197,13 +192,10 @@ export default {
       "No descendants of this person have been entered yet. You can pick someone else in the side panel.",
   },
   register: {
-    about:
-      "A list of every name on the poster, on pages of its own to print. Each name comes with the grid square where it stands on the poster.",
     grid: "Grid squares on the poster",
     howTo:
       "The grid squares are marked around the edge of the poster: letters along the top and bottom, numbers down the sides.",
     open: "View name index",
-    section: "Name index",
     subtitle_one: "{{count}} name, by surname",
     subtitle_other: "{{count}} names, by surname",
     title: "Name index",
@@ -225,7 +217,6 @@ export default {
   export: {
     whole: "PDF in one piece",
     wholeHint: "The whole poster on one page, as a print shop needs it",
-    label: "More formats",
     svg: "SVG",
     png: "PNG",
     jpg: "JPEG",
@@ -272,37 +263,26 @@ export default {
     label:
       "Sheet {{name}} · row {{row}} of {{rows}}, column {{column}} of {{columns}}",
   },
-  dock: "Design the poster",
-  step: {
-    label: "Step",
-    design: "Design",
-    print: "Export",
-  },
   format: {
     label: "What to make",
     poster: "Poster",
     card: "Card",
   },
   card: {
+    summary: {
+      folded: "Folded card A5",
+      single: "Card A5",
+    },
     christmas: "Merry Christmas",
     greeting: "Warm wishes",
     greetingField: "Greeting",
     lineField: "Line below",
     credit: "“urahn.app” small on the back",
     fold: {
-      section: "Card",
       title: "Print as a folded card",
       front: "Front",
       back: "Back",
       marks: "Fold marks at the edge",
-      single:
-        "Only the front is printed, on an A5 sheet, for example on card stock.",
-      across:
-        "This prints one A4 sheet in portrait. Folded once in the middle, it makes an A5 card with the fold at the top. The inside stays blank for your own words.",
-      upright:
-        "This prints one A4 sheet in landscape. Folded once in the middle, it makes an A5 card with the fold on the left. The inside stays blank for your own words.",
-      paper:
-        "It looks best on matte uncoated paper (200 to 250 g/m²), printed at actual size (100%).",
     },
     readability: {
       roomy: "Every name is easy to read; the smallest is {{points}} pt.",
@@ -337,10 +317,6 @@ export default {
     father: "Father's line",
     mother: "Mother's line",
     both: "Both",
-    bothHint:
-      "Neither parent comes first: every child stands between its parents and takes the colour halfway between theirs.",
-    timelineHint:
-      "Everyone is on the timeline. This only decides which parent a child stands under and whose stem it carries on.",
   },
   arrangement: {
     label: "Arrangement",
@@ -350,25 +326,12 @@ export default {
     islands: "Islands by colour",
     time: "Timeline",
     undated: "no year",
-    hint: {
-      fill: "The stems fill an upright sheet.",
-      round:
-        "The stems lie close around the middle, like a round heap of stones.",
-      rows: "The stems stand in rows, the largest at the top.",
-      islands: "Each colour forms an island with its name above it.",
-      time: "Each stem stands at the year its founder was born, from left to right.",
-    },
   },
   ties: {
     label: "Show associates",
-    hint: "Dotted lines join godparents, witnesses and other ties that link two stems.",
   },
   bridges: {
     label: "Show bridges",
-    father:
-      "A fine line leads from a daughter to her husband's fan, where her children stand.",
-    mother:
-      "A fine line leads from a son to his wife's fan, where his children stand.",
   },
   treeForm: {
     label: "Placement",
@@ -376,35 +339,18 @@ export default {
     staggered: "Staggered",
     sideways: "Sideways",
     arc: "Arc",
-    hint: {
-      classic:
-        "Each generation in one row, parents right above their children.",
-      staggered:
-        "Where it gets tight, every other name drops half a row. Names sit closer and the tree gets narrower.",
-      sideways:
-        "Generations stand in columns side by side and read like a line of text: ancestors on the left, descendants on the right. Good for wide sheets.",
-      arc: "Generations lie on half circles around the person, ancestors above, descendants below.",
-    },
   },
   boxStyle: {
     label: "Boxes",
     filled: "Filled",
     outlined: "Outlined",
     text: "Text only",
-    hint: {
-      filled: "Each box in the colour of its side, lighter further out.",
-      outlined:
-        "Light boxes with an edge in the colour of their side. Uses less ink and looks lighter.",
-      text: "Just the names, with a short stroke in the colour of their side above them. The calmest look.",
-    },
   },
   portraits: {
     label: "Show portraits",
-    hint: "Where a person has a main picture, it sits in a circle above their name.",
   },
   bands: {
     label: "Generation bands",
-    hint: "Every other generation sits on a faint band, so the eye finds the rows more easily.",
   },
   fanForm: {
     label: "Placement",
@@ -412,16 +358,6 @@ export default {
     tight: "Close fit",
     side: "Turned",
     corner: "From the corner",
-    ancestorsOnly: "“Turned” and “From the corner” are offered for ancestors.",
-    hint: {
-      centred:
-        "The person stands in the middle of the sheet, as if the circle were whole.",
-      tight:
-        "The sheet holds only what is drawn, so the fan grows larger, even when one side goes back further.",
-      side: "The fan turns to where it grows largest. Deep lines get more room, the parents keep half each, and the title stands on the free side.",
-      corner:
-        "A quarter circle from the lower corner, with the title in the free corner opposite.",
-    },
   },
   sheet: {
     label: "Sheet",
@@ -432,18 +368,12 @@ export default {
   frame: "Fine frame around the sheet",
   umfeld: {
     label: "Associates as a ring",
-    hint: "Godparents, witnesses, friends and neighbours of the person in the middle stand on a ring around the fan, without colour, as they are not kin.",
   },
   siblings: {
     label: "Siblings",
     none: "None",
     full: "Full siblings",
     all: "All",
-    hint: {
-      none: "No one of the person's generation stands beside them.",
-      full: "Brothers and sisters who share both parents stand beside the person, the elder to the left, the younger to the right.",
-      all: "Half-siblings too, further out on the side of the parent they share with the person, on a dashed line.",
-    },
     otherParents: "Show their other parents",
   },
   rows: {
@@ -466,10 +396,9 @@ export default {
     infants: "Children who died as infants",
     unnamed: "Persons without a name",
     livingDates: "Show dates of the living",
-    hint: "The number says how many persons it is about. Without dates, the living show their name only, since a poster often hangs where anyone can read it.",
   },
   reach: {
-    label: "Reach",
+    label: "Degree of kinship",
     all: "All relatives",
     d1: "1st degree: parents and children",
     d2: "2nd degree: plus grandparents, siblings, grandchildren",
@@ -479,7 +408,6 @@ export default {
     d6: "6th degree: plus second cousins",
     left_one: "{{count}} more distant relative is left out.",
     left_other: "{{count}} more distant relatives are left out.",
-    hint: "Degrees as the law counts them: one step for every birth in between.",
   },
   cut: {
     branch: "Cut the branch here",
