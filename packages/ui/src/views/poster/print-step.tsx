@@ -6,7 +6,6 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "@ui-sdk/react/menu";
-import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
 import type { TFunction } from "i18next";
 import {
   ChevronDownIcon,
@@ -33,7 +32,7 @@ import { dpiFor, EXPORT_FORMATS, exportPoster, exportTiles } from "./export";
 import type { ExportFormat, PosterFile } from "./export";
 import { BLEED, READABLE, tileName, withBleed } from "./paper";
 import type { PaperFit, TilePlan } from "./paper";
-import { SectionTitle, SwitchRow } from "./section-title";
+import { SwitchRow } from "./section-title";
 
 /*
  * The second step of a poster, after designing it: which paper, one sheet
@@ -161,8 +160,7 @@ const OutputSection = ({
 }) => {
   const { t } = useTranslation("poster");
   return (
-    <section className="flex flex-col gap-2">
-      <SectionTitle>{t("sections.print")}</SectionTitle>
+    <section className="flex flex-col gap-1">
       <OptionSelect
         label={t("output.label")}
         onChange={onOutput}
@@ -175,35 +173,6 @@ const OutputSection = ({
       <p className="text-muted-foreground m-0 text-xs">
         {useOutputInfo(fit, tiles, output)}
       </p>
-    </section>
-  );
-};
-
-/** Squares on the poster, and the register that names them. */
-const RegisterSection = ({
-  grid,
-  onGrid,
-  onOpen,
-}: {
-  grid: boolean;
-  onGrid: (grid: boolean) => void;
-  onOpen: () => void;
-}) => {
-  const { t } = useTranslation("poster");
-  return (
-    <section className="flex flex-col gap-2">
-      <SectionTitle>{t("register.section")}</SectionTitle>
-      <p className="text-muted-foreground m-0 text-xs">{t("register.about")}</p>
-      <label className="flex items-center gap-3 text-sm">
-        <Switch checked={grid} onCheckedChange={onGrid}>
-          <SwitchThumb />
-        </Switch>
-        {t("register.grid")}
-      </label>
-      <Button className="self-start" onClick={onOpen}>
-        <ListIcon aria-hidden="true" />
-        {t("register.open")}
-      </Button>
     </section>
   );
 };
@@ -313,7 +282,6 @@ export const PrintPanel = ({
   return (
     <>
       <section className="flex flex-col gap-2">
-        <SectionTitle>{t("sections.paper")}</SectionTitle>
         <PaperAdvice
           chosen={fit}
           fits={fits}
@@ -321,11 +289,6 @@ export const PrintPanel = ({
           recommended={recommended}
         />
         <SmallestNote fit={fit} />
-        <p className="text-muted-foreground m-0 text-xs">{t("paperHint")}</p>
-        <SwitchRow checked={wall} onChange={onWall}>
-          {t("wall.label")}
-        </SwitchRow>
-        <p className="text-muted-foreground m-0 text-xs">{t("wall.hint")}</p>
       </section>
       <OutputSection
         fit={fit}
@@ -333,7 +296,18 @@ export const PrintPanel = ({
         output={output}
         tiles={tiles}
       />
-      <RegisterSection grid={grid} onGrid={onGrid} onOpen={onOpenRegister} />
+      <section className="flex flex-col gap-2">
+        <SwitchRow checked={wall} onChange={onWall}>
+          {t("wall.label")}
+        </SwitchRow>
+        <SwitchRow checked={grid} onChange={onGrid}>
+          {t("register.grid")}
+        </SwitchRow>
+        <Button className="self-start" onClick={onOpenRegister}>
+          <ListIcon aria-hidden="true" />
+          {t("register.open")}
+        </Button>
+      </section>
     </>
   );
 };
@@ -402,6 +376,7 @@ export const ExportFoot = ({
   background,
   bleed,
   card,
+  explains,
   fileTitle,
   fit,
   sheetRef,
@@ -413,6 +388,8 @@ export const ExportFoot = ({
   /** For a print shop, how far the paper's colour runs past the sheet. */
   bleed: number;
   card: CardSetup | null;
+  /** Whether to say how to print it: while paper and print are chosen. */
+  explains: boolean;
   /** The name a saved file is offered under, without its ending. */
   fileTitle: string;
   /** Until the poster is laid out there is nothing to save. */
@@ -571,9 +548,11 @@ export const ExportFoot = ({
           </MenuContent>
         </Menu>
       </div>
-      <p className="text-muted-foreground m-0 text-xs">
-        {t(hintOf(tiled, bleed))}
-      </p>
+      {explains ? (
+        <p className="text-muted-foreground m-0 text-xs">
+          {t(hintOf(tiled, bleed))}
+        </p>
+      ) : null}
     </div>
   );
 };
@@ -642,7 +621,6 @@ export const CardPrintPanel = ({
   return (
     <>
       <section className="flex flex-col gap-2">
-        <SectionTitle>{t("card.fold.section")}</SectionTitle>
         <SwitchRow
           checked={folded}
           onChange={(next) => {
@@ -658,9 +636,6 @@ export const CardPrintPanel = ({
               fit={fit}
               front={t("card.fold.front")}
             />
-            <p className="text-muted-foreground m-0 text-xs">
-              {t(fit.landscape ? "card.fold.across" : "card.fold.upright")}
-            </p>
             <SwitchRow
               checked={foldMarks}
               onChange={(next) => {
@@ -670,14 +645,7 @@ export const CardPrintPanel = ({
               {t("card.fold.marks")}
             </SwitchRow>
           </>
-        ) : (
-          <p className="text-muted-foreground m-0 text-xs">
-            {t("card.fold.single")}
-          </p>
-        )}
-        <p className="text-muted-foreground m-0 text-xs">
-          {t("card.fold.paper")}
-        </p>
+        ) : null}
         <p className="text-muted-foreground m-0 text-xs">
           {t(`card.readability.${fit.readability}`, {
             percent: Math.floor(fit.share * PERCENT),
@@ -685,26 +653,45 @@ export const CardPrintPanel = ({
           })}
         </p>
       </section>
-      <section className="flex flex-col gap-2">
-        <SectionTitle>{t("export.label")}</SectionTitle>
-        <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
-          <FileButton
-            hint={t("card.files.pictureHint")}
-            icon={FileImageIcon}
-            label={t("card.files.picture")}
-            onSave={() => {
-              void saveFile({
-                background,
-                format: "png",
-                height: fit.height,
-                svg: svgRef.current,
-                title: fileTitle,
-                width: fit.width,
-              });
-            }}
-          />
-        </ul>
-      </section>
+      <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+        <FileButton
+          hint={t("card.files.pictureHint")}
+          icon={FileImageIcon}
+          label={t("card.files.picture")}
+          onSave={() => {
+            void saveFile({
+              background,
+              format: "png",
+              height: fit.height,
+              svg: svgRef.current,
+              title: fileTitle,
+              width: fit.width,
+            });
+          }}
+        />
+      </ul>
     </>
   );
+};
+
+/**
+ * What the section "Format" says while closed: a card, folded or not; a
+ * poster, its paper and how its names read there.
+ */
+export const usePaperSummary = (
+  fit: PaperFit | undefined,
+  card: CardSetup | null
+): string => {
+  const { t } = useTranslation("poster");
+  if (card) {
+    return t(card.folded ? "card.summary.folded" : "card.summary.single");
+  }
+  if (!fit) {
+    return "";
+  }
+  return [
+    t("format.poster"),
+    t(`paper.${fit.paper.id}`),
+    verdictOf(fit, t),
+  ].join(" · ");
 };

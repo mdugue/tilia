@@ -11,23 +11,21 @@ export default {
   sheetSize: "{{width}} × {{height}} cm",
   shortNames: {
     label: "Solo nombre habitual y apellido",
-    hint: "«Gottlieb Lindner» en lugar de «Johann Gottlieb Lindner», así los nombres se ven más grandes. Sin nombre habitual cuenta el primer nombre.",
   },
   aroundWhom: "En torno a",
   previewLabel: "Vista previa del póster «{{title}}»",
   sections: {
+    scope: "Alcance",
     build: "Estructura",
     who: "Quién aparece",
     about: "Guía",
     colours: "Colores",
     look: "Texto",
-    paper: "Tamaño de papel",
-    print: "Impresión",
+    paper: "Formato",
   },
   highlight: "Resaltar los antepasados de",
   families: {
     label: "Hijos bajo ambos padres",
-    hint: "Una pareja comparte su anillo: dentro el descendiente, fuera su pareja, y debajo los hijos de ambos.",
   },
   legendShown: "Mostrar la leyenda de colores",
   credit: "«urahn.app» en pequeño en la esquina",
@@ -87,7 +85,6 @@ export default {
     "En el diálogo de impresión elige «Tamaño real» o 100 %, o las medidas no coincidirán.",
   wall: {
     label: "Ver en la pared",
-    hint: "Enmarcado sobre un aparador de 1,60 m de ancho, para ver qué tamaño tiene el póster. Solo se guarda e imprime el póster.",
   },
   printHintShop:
     "Como PDF vectorial con las fuentes incluidas: elige «Imprimir» en el menú, luego «Guardar como PDF» y márgenes «Ninguno».",
@@ -187,8 +184,6 @@ export default {
     partly: "{{percent}} % desde 6 pt",
     tooSmall: "demasiado pequeño",
   },
-  paperHint:
-    "La cifra en pt es el nombre más pequeño de la hoja. Se lee bien quiere decir que casi todos los nombres miden al menos 6 pt. Casi cualquier impresora admite A4 y A3; los tamaños mayores, una imprenta o copistería. En papel mate los colores se ven más serenos.",
   alone: {
     ancestors:
       "Todavía no hay antepasados de esta persona. En el panel lateral puedes elegir a otra persona.",
@@ -197,13 +192,10 @@ export default {
       "Todavía no hay descendientes de esta persona. En el panel lateral puedes elegir a otra persona.",
   },
   register: {
-    about:
-      "Una lista de todos los nombres del póster, en páginas propias para imprimir. Cada nombre lleva la casilla de la cuadrícula donde aparece en el póster.",
     grid: "Cuadrícula en el póster",
     howTo:
       "Las casillas están marcadas en el borde del póster: letras arriba y abajo, números a los lados.",
     open: "Ver índice de nombres",
-    section: "Índice de nombres",
     subtitle_one: "{{count}} nombre, por apellido",
     subtitle_other: "{{count}} nombres, por apellido",
     title: "Índice de nombres",
@@ -224,7 +216,6 @@ export default {
   export: {
     whole: "PDF de una pieza",
     wholeHint: "El póster entero en una página, como lo necesita una imprenta",
-    label: "Más formatos",
     svg: "SVG",
     png: "PNG",
     jpg: "JPEG",
@@ -271,37 +262,26 @@ export default {
     label:
       "Hoja {{name}} · fila {{row}} de {{rows}}, columna {{column}} de {{columns}}",
   },
-  dock: "Diseñar el póster",
-  step: {
-    label: "Paso",
-    design: "Diseñar",
-    print: "Exportar",
-  },
   format: {
     label: "Qué crear",
     poster: "Póster",
     card: "Tarjeta",
   },
   card: {
+    summary: {
+      folded: "Tarjeta plegada A5",
+      single: "Tarjeta A5",
+    },
     christmas: "Feliz Navidad",
     greeting: "Un abrazo",
     greetingField: "Saludo",
     lineField: "Línea debajo",
     credit: "«urahn.app» en pequeño en el reverso",
     fold: {
-      section: "Tarjeta",
       title: "Imprimir como tarjeta plegada",
       front: "Portada",
       back: "Reverso",
       marks: "Marcas de plegado en el borde",
-      single:
-        "Solo se imprime la portada, en una hoja A5, por ejemplo en cartulina.",
-      across:
-        "Se imprime una hoja A4 en vertical. Doblada una vez por la mitad, se convierte en una tarjeta A5 con el pliegue arriba. El interior queda libre para tus palabras.",
-      upright:
-        "Se imprime una hoja A4 en horizontal. Doblada una vez por la mitad, se convierte en una tarjeta A5 con el pliegue a la izquierda. El interior queda libre para tus palabras.",
-      paper:
-        "Queda más bonita en papel mate natural (de 200 a 250 g/m²) e impresa a tamaño real (100 %).",
     },
     readability: {
       roomy:
@@ -337,10 +317,6 @@ export default {
     father: "Línea paterna",
     mother: "Línea materna",
     both: "Ambas",
-    bothHint:
-      "Ningún progenitor va primero: cada hijo está entre sus padres y lleva el color intermedio entre los de ambos.",
-    timelineHint:
-      "Todas las personas aparecen. Esto solo decide bajo qué progenitor aparece cada hijo y qué tronco continúa.",
   },
   arrangement: {
     label: "Disposición",
@@ -350,25 +326,12 @@ export default {
     islands: "Islas por color",
     time: "Línea de tiempo",
     undated: "sin año",
-    hint: {
-      fill: "Los troncos llenan una hoja vertical.",
-      round:
-        "Los troncos se juntan alrededor del centro, como un montón redondo de piedras.",
-      rows: "Los troncos se ordenan en filas, los más grandes arriba.",
-      islands: "Cada color forma una isla con su nombre encima.",
-      time: "Cada tronco aparece en el año en que nació su fundador, de izquierda a derecha.",
-    },
   },
   ties: {
     label: "Mostrar entorno",
-    hint: "Líneas punteadas unen padrinos, testigos y otros vínculos que enlazan dos troncos.",
   },
   bridges: {
     label: "Mostrar puentes",
-    father:
-      "Una línea fina lleva de una hija al abanico de su marido, donde están sus hijos.",
-    mother:
-      "Una línea fina lleva de un hijo al abanico de su mujer, donde están sus hijos.",
   },
   treeForm: {
     label: "Posición",
@@ -376,35 +339,18 @@ export default {
     staggered: "Escalonada",
     sideways: "Horizontal",
     arc: "Arco",
-    hint: {
-      classic:
-        "Cada generación en una fila, los padres justo encima de sus hijos.",
-      staggered:
-        "Donde hay poco espacio, un nombre de cada dos baja media fila. Los nombres quedan más juntos y el árbol, más estrecho.",
-      sideways:
-        "Las generaciones van en columnas una al lado de otra y se leen como una línea de texto: los antepasados a la izquierda, los descendientes a la derecha. Ideal para hojas anchas.",
-      arc: "Las generaciones se colocan en semicírculos alrededor de la persona: antepasados arriba, descendientes abajo.",
-    },
   },
   boxStyle: {
     label: "Recuadros",
     filled: "Relleno",
     outlined: "Borde",
     text: "Solo texto",
-    hint: {
-      filled: "Cada recuadro en el color de su rama, más claro hacia fuera.",
-      outlined:
-        "Recuadros claros con un borde del color de su rama. Gasta menos tinta y se ve más ligero.",
-      text: "Solo los nombres, con un trazo corto del color de su rama encima. Lo más sereno.",
-    },
   },
   portraits: {
     label: "Mostrar retratos",
-    hint: "Si una persona tiene una imagen principal, aparece en un círculo sobre su nombre.",
   },
   bands: {
     label: "Franjas de generaciones",
-    hint: "Una generación de cada dos va sobre una franja suave, así la vista encuentra las filas con más facilidad.",
   },
   fanForm: {
     label: "Posición",
@@ -412,17 +358,6 @@ export default {
     tight: "Ajustado",
     side: "Girado",
     corner: "Desde la esquina",
-    ancestorsOnly:
-      "“Girado” y “Desde la esquina” están disponibles para los antepasados.",
-    hint: {
-      centred:
-        "La persona queda en el centro de la hoja, como si el círculo estuviera completo.",
-      tight:
-        "La hoja abarca solo lo dibujado, así el abanico crece aunque un lado llegue más atrás.",
-      side: "El abanico gira hasta donde queda más grande. Las líneas largas ganan espacio, los padres conservan la mitad cada uno y el título va en el lado libre.",
-      corner:
-        "Un cuarto de círculo desde la esquina inferior, con el título en la esquina libre de enfrente.",
-    },
   },
   sheet: {
     label: "Hoja",
@@ -433,18 +368,12 @@ export default {
   frame: "Marco fino alrededor de la hoja",
   umfeld: {
     label: "Entorno como anillo",
-    hint: "Padrinos, testigos, amigos y vecinos de la persona del centro aparecen en un anillo alrededor del abanico, sin color, porque no son parientes.",
   },
   siblings: {
     label: "Hermanos",
     none: "Ninguno",
     full: "De padre y madre",
     all: "Todos",
-    hint: {
-      none: "Nadie de la generación de la persona aparece a su lado.",
-      full: "Los hermanos que comparten padre y madre están junto a la persona: los mayores a la izquierda, los menores a la derecha.",
-      all: "También los medio hermanos, más afuera, del lado del progenitor que comparten con la persona, con una línea discontinua.",
-    },
     otherParents: "Mostrar sus otros progenitores",
   },
   rows: {
@@ -467,10 +396,9 @@ export default {
     infants: "Hijos fallecidos de bebés",
     unnamed: "Personas sin nombre",
     livingDates: "Mostrar fechas de personas vivas",
-    hint: "El número indica a cuántas personas afecta. Sin fechas, de las personas vivas solo aparece el nombre, porque un póster suele estar a la vista de todos.",
   },
   reach: {
-    label: "Alcance",
+    label: "Grado de parentesco",
     all: "Todos los parientes",
     d1: "1.er grado: padres e hijos",
     d2: "2.º grado: además abuelos, hermanos, nietos",
@@ -480,7 +408,6 @@ export default {
     d6: "6.º grado: además primos segundos",
     left_one: "Queda fuera {{count}} pariente más lejano.",
     left_other: "Quedan fuera {{count}} parientes más lejanos.",
-    hint: "Grados como los cuenta la ley: un paso por cada nacimiento entre medias.",
   },
   cut: {
     branch: "Recortar la rama aquí",

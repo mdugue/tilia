@@ -17,6 +17,9 @@ const translate = (key: string, values?: Record<string, string>): string => {
   if (last === "edit") {
     return `${values?.name} bearbeiten`;
   }
+  if (last === "ancestors") {
+    return `ancestors of ${values?.name}`;
+  }
   if (last === "pair") {
     return `${values?.first} und ${values?.second}`;
   }
@@ -79,6 +82,26 @@ describe("documentTitle", () => {
     );
     expect(title({ id: ids.anna, other: ids.kurt, view: "kinship" })).toBe(
       "Anna Lindner und Kurt Wolf – kinship – Meine Familie – Urahn"
+    );
+  });
+
+  // Every poster is one entry in the history: its title says which.
+  test("names a poster by whose part and which kind it shows", async () => {
+    const { ids, snapshot } = await tree();
+    const title = (route: Parameters<typeof documentTitle>[0]) =>
+      documentTitle(route, snapshot, "M", translate);
+    expect(
+      title({ id: ids.anna, kind: "fan", part: "ancestors", view: "poster" })
+    ).toBe("ancestors of Anna Lindner – fan – poster – M – Urahn");
+    expect(
+      title({ format: "card", id: ids.anna, kind: "fan", view: "poster" })
+    ).toBe("ancestors of Anna Lindner – fan · card – poster – M – Urahn");
+    // Stems are about everyone: no person is named.
+    expect(title({ id: ids.anna, kind: "stems", view: "poster" })).toBe(
+      "stems – poster – M – Urahn"
+    );
+    expect(title({ id: ids.anna, step: "register", view: "poster" })).toBe(
+      "title – poster – M – Urahn"
     );
   });
 

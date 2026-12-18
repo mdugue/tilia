@@ -6,21 +6,9 @@ import {
   ProgressIndicator,
   ProgressTrack,
 } from "@ui-sdk/react/progress";
-import {
-  SegmentedControl,
-  SegmentedControlIndicator,
-  SegmentedControlItem,
-} from "@ui-sdk/react/segmented-control";
 import { descendantsOf, META_KEYS } from "@urahn/core";
 import type { NameStyle } from "@urahn/core";
-import {
-  FrameIcon,
-  LoaderCircleIcon,
-  PaletteIcon,
-  FileDownIcon,
-  PrinterIcon,
-  XIcon,
-} from "lucide-react";
+import { FrameIcon, LoaderCircleIcon, PrinterIcon, XIcon } from "lucide-react";
 import { startTransition, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
 
@@ -56,6 +44,7 @@ import {
 import type { CardSetup } from "./card";
 import { useGroupHues } from "./colour-choice";
 import { DesignPanel } from "./design-panel";
+import type { PanelSection } from "./design-panel";
 import type { Include } from "./include";
 import {
   hueOrderOf,
@@ -93,7 +82,13 @@ import type { PaperFit, SheetSide, TilePlan } from "./paper";
 import { pickAt } from "./pick";
 import type { Pick } from "./pick";
 import { PickPopover } from "./pick-popover";
-import { bleedOf, CardPrintPanel, ExportFoot, PrintPanel } from "./print-step";
+import {
+  bleedOf,
+  CardPrintPanel,
+  ExportFoot,
+  PrintPanel,
+  usePaperSummary,
+} from "./print-step";
 import type { Output } from "./print-step";
 import { useRegister, RegisterDocument } from "./register-page";
 import { PosterTiles, TileGrid } from "./tiles";
@@ -724,39 +719,6 @@ const usePaper = (
   return { fits, ready, recommended, tiles };
 };
 
-/** The two steps of a poster, as a switch in the header. */
-const StepSwitch = ({
-  printing,
-  onChange,
-}: {
-  printing: boolean;
-  onChange: (step: "design" | "print") => void;
-}) => {
-  const { t } = useTranslation("poster");
-  const step = printing ? "print" : "design";
-  return (
-    <SegmentedControl
-      aria-label={t("step.label")}
-      onValueChange={(next: unknown) => {
-        if (next === "design" || next === "print") {
-          onChange(next);
-        }
-      }}
-      value={step}
-    >
-      <SegmentedControlIndicator />
-      <SegmentedControlItem value="design">
-        <PaletteIcon aria-hidden="true" />
-        <span className="max-sm:sr-only">{t("step.design")}</span>
-      </SegmentedControlItem>
-      <SegmentedControlItem value="print">
-        <FileDownIcon aria-hidden="true" />
-        <span className="max-sm:sr-only">{t("step.print")}</span>
-      </SegmentedControlItem>
-    </SegmentedControl>
-  );
-};
-
 /** Said over the poster when its person has no one of the part shown. */
 const AloneNotice = ({
   part,
@@ -833,7 +795,7 @@ const Stage = ({
             />
           }
         />
-        {printing && card.folded ? (
+        {card.folded ? (
           <div hidden>
             <CardSheetSvg
               card={card}
@@ -1202,6 +1164,8 @@ export const PosterView = () => {
     format,
     sideOf(kind, look.sheet)
   );
+  const paperSummary = usePaperSummary(ready?.fit, card);
+  const [section, setSection] = useState<PanelSection | null>(null);
   const fileTitle = useFileTitle(
     { kind, ownTitle, part, plain, reach, rootId },
     { card, output, ready, tiles }
@@ -1215,7 +1179,7 @@ export const PosterView = () => {
     );
   }
 
-  /** Another kind, part, person or step is another address: Back returns. */
+  /** Kind, part, person and step live in the address. */
   const routeOf = (next: Shown): Route => {
     const nextKind = next.kind ?? kind;
     const nextFormat = next.format ?? format;
@@ -1225,12 +1189,20 @@ export const PosterView = () => {
       kind: nextKind,
       part: partFor(nextKind, next.part ?? part),
       plain: next.plain ?? (plain && next.id === undefined),
-      step: next.step,
+      // Without a step of its own, another kind or person keeps the step.
+      step: Object.hasOwn(next, "step") ? next.step : step,
       view: "poster",
     };
   };
+  /**
+   * Another person, or the name register, is a step back can return from;
+   * kind, part, format and "Format" opened change the entry in place, so
+   * designing does not fill the history.
+   */
   const show = (next: Shown) => {
-    navigate(routeOf(next));
+    navigate(routeOf(next), {
+      replace: next.id === undefined && next.step !== "register",
+    });
   };
   const style: PosterStyle = {
     bridges: look.bridges,
@@ -1315,9 +1287,20 @@ export const PosterView = () => {
       wall={look.wall}
     />
   );
-  const panel = printing ? (
-    printPanel
-  ) : (
+  // "Format" is the print step (`/print` in the address): open, the poster
+  // shows its sheets.
+  const openSection = printing ? "paper" : section;
+  const onOpen = (next: PanelSection | null) => {
+    if (next === "paper") {
+      show({ step: "print" });
+      return;
+    }
+    setSection(next);
+    if (printing) {
+      show({ step: undefined });
+    }
+  };
+  const panel = (
     <DesignPanel
       format={format}
       groups={groups}
@@ -1325,8 +1308,12 @@ export const PosterView = () => {
       layout={ready ? layout : null}
       look={look}
       onLook={changeLook}
+      onOpen={onOpen}
       onShow={show}
       onTitle={setOwnTitle}
+      open={openSection}
+      paper={printPanel}
+      paperSummary={paperSummary}
       part={part}
       plain={plain}
       rootId={rootId}
@@ -1347,19 +1334,18 @@ export const PosterView = () => {
   const body = (
     <Workspace
       foot={
-        printing ? (
-          <ExportFoot
-            background={POSTER_THEMES[theme].background}
-            bleed={bleed}
-            card={card}
-            fit={ready?.fit}
-            fileTitle={fileTitle}
-            sheetRef={sheetRef}
-            svgRef={svgRef}
-            tiles={tiles}
-            title={style.title}
-          />
-        ) : undefined
+        <ExportFoot
+          background={POSTER_THEMES[theme].background}
+          bleed={bleed}
+          card={card}
+          explains={printing}
+          fit={ready?.fit}
+          fileTitle={fileTitle}
+          sheetRef={sheetRef}
+          svgRef={svgRef}
+          tiles={tiles}
+          title={style.title}
+        />
       }
       panel={panel}
       stage={
@@ -1384,19 +1370,7 @@ export const PosterView = () => {
   );
 
   return (
-    <Page
-      actions={
-        <StepSwitch
-          onChange={(next) => {
-            show({ step: next === "print" ? "print" : undefined });
-          }}
-          printing={printing}
-        />
-      }
-      stack
-      title={t("title")}
-      variant="flush"
-    >
+    <Page stack title={t("title")} variant="flush">
       {body}
       {printing ? null : (
         <PickPopover

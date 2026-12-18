@@ -11,23 +11,21 @@ export default {
   sheetSize: "{{width}} × {{height}} cm",
   shortNames: {
     label: "Seulement le prénom usuel et le nom",
-    hint: "« Gottlieb Lindner » au lieu de « Johann Gottlieb Lindner », ainsi les noms sont plus grands. Sans prénom usuel, le premier prénom compte.",
   },
   aroundWhom: "Autour de",
   previewLabel: "Aperçu de l'affiche « {{title}} »",
   sections: {
+    scope: "Étendue",
     build: "Structure",
     who: "Qui y figure",
     about: "Guide",
     colours: "Couleurs",
     look: "Texte",
-    paper: "Format du papier",
-    print: "Impression",
+    paper: "Format",
   },
   highlight: "Mettre en valeur les ancêtres de",
   families: {
     label: "Enfants sous leurs deux parents",
-    hint: "Un couple partage son anneau : le descendant à l'intérieur, son conjoint à l'extérieur, et leurs enfants en dessous.",
   },
   legendShown: "Afficher la légende des couleurs",
   credit: "« urahn.app » en petit dans le coin",
@@ -88,7 +86,6 @@ export default {
     "Dans la boîte de dialogue d'impression, choisissez « Taille réelle » ou 100 %, sinon les dimensions seront fausses.",
   wall: {
     label: "Voir au mur",
-    hint: "Encadré au-dessus d'un buffet de 1,60 m de large, pour voir la taille réelle de l'affiche. Seule l'affiche est enregistrée et imprimée.",
   },
   printHintShop:
     "En PDF vectoriel avec les polices intégrées : choisissez « Imprimer » dans le menu, puis « Enregistrer au format PDF » et les marges « Aucune ».",
@@ -188,8 +185,6 @@ export default {
     partly: "{{percent}} % à 6 pt ou plus",
     tooSmall: "trop petit",
   },
-  paperHint:
-    "Le chiffre en pt est le plus petit nom de la feuille. Bien lisible signifie que presque tous les noms font au moins 6 pt. Presque toutes les imprimantes acceptent l'A4 et l'A3 ; pour les grands formats, il faut un imprimeur. Sur papier mat, les couleurs paraissent plus calmes.",
   alone: {
     ancestors:
       "Aucun ancêtre de cette personne n’a encore été saisi. Vous pouvez choisir quelqu’un d’autre dans le panneau latéral.",
@@ -198,13 +193,10 @@ export default {
       "Aucun descendant de cette personne n’a encore été saisi. Vous pouvez choisir quelqu’un d’autre dans le panneau latéral.",
   },
   register: {
-    about:
-      "La liste de tous les noms de l’affiche, sur des pages à part à imprimer. Chaque nom est suivi de la case où il figure sur l’affiche.",
     grid: "Quadrillage sur l’affiche",
     howTo:
       "Les cases sont repérées sur le bord de l’affiche : des lettres en haut et en bas, des chiffres sur les côtés.",
     open: "Voir l’index des noms",
-    section: "Index des noms",
     subtitle_one: "{{count}} nom, par nom de famille",
     subtitle_other: "{{count}} noms, par nom de famille",
     title: "Index des noms",
@@ -225,7 +217,6 @@ export default {
   export: {
     whole: "PDF d’un seul tenant",
     wholeHint: "L’affiche entière sur une page, comme l’imprimeur en a besoin",
-    label: "Autres formats",
     svg: "SVG",
     png: "PNG",
     jpg: "JPEG",
@@ -272,37 +263,26 @@ export default {
     label:
       "Feuille {{name}} · rangée {{row}} sur {{rows}}, colonne {{column}} sur {{columns}}",
   },
-  dock: "Concevoir l’affiche",
-  step: {
-    label: "Étape",
-    design: "Concevoir",
-    print: "Exporter",
-  },
   format: {
     label: "Que créer",
     poster: "Affiche",
     card: "Carte",
   },
   card: {
+    summary: {
+      folded: "Carte pliée A5",
+      single: "Carte A5",
+    },
     christmas: "Joyeux Noël",
     greeting: "Bien chaleureusement",
     greetingField: "Message",
     lineField: "Ligne en dessous",
     credit: "« urahn.app » en petit au dos",
     fold: {
-      section: "Carte",
       title: "Imprimer en carte pliée",
       front: "Recto",
       back: "Verso",
       marks: "Repères de pliage au bord",
-      single:
-        "Seul le recto est imprimé, sur une feuille A5, par exemple sur du papier cartonné.",
-      across:
-        "Une feuille A4 s’imprime en portrait. Pliée une fois au milieu, elle devient une carte A5 avec le pli en haut. L’intérieur reste libre pour vos mots.",
-      upright:
-        "Une feuille A4 s’imprime en paysage. Pliée une fois au milieu, elle devient une carte A5 avec le pli à gauche. L’intérieur reste libre pour vos mots.",
-      paper:
-        "Elle est plus belle sur un papier naturel mat (200 à 250 g/m²), imprimée à taille réelle (100 %).",
     },
     readability: {
       roomy: "Tous les noms se lisent bien ; le plus petit fait {{points}} pt.",
@@ -337,10 +317,6 @@ export default {
     father: "Lignée paternelle",
     mother: "Lignée maternelle",
     both: "Les deux",
-    bothHint:
-      "Aucun parent ne passe avant l’autre : chaque enfant se place entre ses parents et prend la couleur à mi-chemin entre les leurs.",
-    timelineHint:
-      "Toutes les personnes y figurent. Ce choix décide seulement sous quel parent se place un enfant et quelle souche il prolonge.",
   },
   arrangement: {
     label: "Disposition",
@@ -350,25 +326,12 @@ export default {
     islands: "Îles par couleur",
     time: "Frise chronologique",
     undated: "sans année",
-    hint: {
-      fill: "Les souches remplissent une feuille verticale.",
-      round:
-        "Les souches se serrent autour du centre, comme un tas de pierres rond.",
-      rows: "Les souches sont rangées en lignes, les plus grandes en haut.",
-      islands: "Chaque couleur forme une île, avec son nom au-dessus.",
-      time: "Chaque souche se place à l’année de naissance de son fondateur, de gauche à droite.",
-    },
   },
   ties: {
     label: "Montrer l’entourage",
-    hint: "Des lignes pointillées relient parrains, témoins et autres liens qui unissent deux souches.",
   },
   bridges: {
     label: "Afficher les ponts",
-    father:
-      "Un trait fin mène d’une fille à l’éventail de son mari, où se trouvent ses enfants.",
-    mother:
-      "Un trait fin mène d’un fils à l’éventail de sa femme, où se trouvent ses enfants.",
   },
   treeForm: {
     label: "Disposition",
@@ -376,36 +339,18 @@ export default {
     staggered: "Décalée",
     sideways: "À l’horizontale",
     arc: "En arc",
-    hint: {
-      classic:
-        "Chaque génération sur une ligne, les parents juste au-dessus de leurs enfants.",
-      staggered:
-        "Là où la place manque, un nom sur deux descend d’une demi-ligne. Les noms se rapprochent et l’arbre devient plus étroit.",
-      sideways:
-        "Les générations sont en colonnes côte à côte et se lisent comme une ligne de texte : ancêtres à gauche, descendants à droite. Idéal pour les feuilles larges.",
-      arc: "Les générations sont disposées en demi-cercles autour de la personne, ancêtres en haut, descendants en bas.",
-    },
   },
   boxStyle: {
     label: "Cases",
     filled: "Pleines",
     outlined: "Contour",
     text: "Texte seul",
-    hint: {
-      filled:
-        "Chaque case dans la couleur de sa branche, plus claire vers l’extérieur.",
-      outlined:
-        "Des cases claires bordées de la couleur de leur branche. Moins d’encre, plus de légèreté.",
-      text: "Les noms seuls, avec au-dessus un petit trait de la couleur de leur branche. Le plus sobre.",
-    },
   },
   portraits: {
     label: "Afficher les portraits",
-    hint: "Si une personne a une image principale, elle apparaît dans un cercle au-dessus de son nom.",
   },
   bands: {
     label: "Bandes de générations",
-    hint: "Une génération sur deux repose sur une bande discrète : l’œil retrouve plus facilement les rangées.",
   },
   fanForm: {
     label: "Disposition",
@@ -413,16 +358,6 @@ export default {
     tight: "Resserré",
     side: "Pivoté",
     corner: "Depuis le coin",
-    ancestorsOnly: "Pivoté et Depuis le coin sont proposés pour les ancêtres.",
-    hint: {
-      centred:
-        "La personne est au milieu de la feuille, comme si le cercle était complet.",
-      tight:
-        "La feuille ne contient que ce qui est dessiné : l’éventail grandit, même quand un côté remonte plus loin.",
-      side: "L’éventail pivote là où il devient le plus grand. Les lignées profondes ont plus de place, les parents gardent chacun la moitié et le titre se place du côté libre.",
-      corner:
-        "Un quart de cercle depuis le coin inférieur, le titre dans le coin libre en face.",
-    },
   },
   sheet: {
     label: "Feuille",
@@ -433,18 +368,12 @@ export default {
   frame: "Fin cadre autour de la feuille",
   umfeld: {
     label: "Entourage en anneau",
-    hint: "Parrains, témoins, amis et voisins de la personne au centre figurent sur un anneau autour de l’éventail, sans couleur, car ils ne sont pas de la famille.",
   },
   siblings: {
     label: "Frères et sœurs",
     none: "Aucun",
     full: "Germains",
     all: "Tous",
-    hint: {
-      none: "Personne de la génération de la personne ne se tient à côté d’elle.",
-      full: "Les frères et sœurs qui ont les mêmes deux parents se tiennent à côté de la personne, les aînés à gauche, les cadets à droite.",
-      all: "Aussi les demi-frères et demi-sœurs, plus loin, du côté du parent qu’ils partagent avec la personne, sur une ligne en tirets.",
-    },
     otherParents: "Afficher leurs autres parents",
   },
   rows: {
@@ -467,10 +396,9 @@ export default {
     infants: "Enfants morts en bas âge",
     unnamed: "Personnes sans nom",
     livingDates: "Afficher les dates des vivants",
-    hint: "Le nombre indique combien de personnes sont concernées. Sans dates, seuls les noms des vivants figurent, car une affiche est souvent visible de tous.",
   },
   reach: {
-    label: "Étendue",
+    label: "Degré de parenté",
     all: "Tous les parents",
     d1: "1er degré : parents et enfants",
     d2: "2e degré : avec grands-parents, frères et sœurs, petits-enfants",
@@ -480,7 +408,6 @@ export default {
     d6: "6e degré : avec cousins issus de germains",
     left_one: "{{count}} parent plus éloigné est laissé de côté.",
     left_other: "{{count}} parents plus éloignés sont laissés de côté.",
-    hint: "Les degrés comme les compte la loi : un pas par naissance entre les deux.",
   },
   cut: {
     branch: "Couper la branche ici",
