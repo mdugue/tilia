@@ -1320,19 +1320,19 @@ const COLUMN_GAP = 14;
 const SLOT_GAP = 4;
 
 /** Where a generation's column starts when the tree lies on its side. */
-const columnOf = (generation: number) => generation * (BOX_WIDTH + COLUMN_GAP);
+const columnOf = (generation: number) => -generation * (BOX_WIDTH + COLUMN_GAP);
 
 /**
- * Lays a drawn tree on its side: every generation a column, the person on
- * the left of the ancestors and on the right of the descendants, so
- * ancestors read to the right and descendants to the left. Positions along
- * a row become positions down a column, as close as the tallest box lets
- * them; every line is turned with the boxes.
+ * Lays a drawn tree on its side: every generation a column, ancestors to
+ * the left of the person and descendants to the right, so the tree reads
+ * from the oldest to the youngest like a line of text. Positions along a row
+ * become positions down a column, as close as the tallest box lets them;
+ * every line is turned with the boxes.
  */
 const onItsSide = (drawing: Drawing): Drawing => {
   const rows = rowsOf(drawing.boxes);
   const generations = [...rows.keys()].toSorted((a, b) => a - b);
-  // Top of a row is its column's right edge, its bottom the left edge.
+  // Top of a row is its column's left edge, its bottom the right edge.
   const knots = generations
     .toSorted((a, b) => b - a)
     .flatMap((generation): [number, number][] => {
@@ -1340,8 +1340,8 @@ const onItsSide = (drawing: Drawing): Drawing => {
       const left = columnOf(generation);
       return row
         ? [
-            [row.top, left + BOX_WIDTH],
-            [row.bottom, left],
+            [row.top, left],
+            [row.bottom, left + BOX_WIDTH],
           ]
         : [];
     });
@@ -1402,8 +1402,16 @@ const framed = (drawing: Drawing): Drawing => {
 
 /** Lines are bent along arcs in steps this long. */
 const ARC_STEP = 2;
+/** A curve to a parent is drawn in this many straight pieces. */
+const CURVE_PIECES = 24;
 
-/** Points along a polyline no further apart than `step`. */
+/** Room left free around a corner, so the drawing can round it. */
+const CORNER_ROOM = 6;
+
+/**
+ * Points along a polyline no further apart than `step`, except right at its
+ * corners, which keep a straight piece on both sides to be rounded.
+ */
 const finely = (
   line: readonly [number, number][],
   step: number
@@ -1413,16 +1421,26 @@ const finely = (
     return [];
   }
   const points: [number, number][] = [[first[0], first[1]]];
-  for (let index = 1; index < line.length; index += 1) {
+  const last = line.length - 1;
+  for (let index = 1; index <= last; index += 1) {
     const [ax, ay] = line[index - 1] ?? first;
     const [bx, by] = line[index] ?? first;
-    const pieces = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / step));
-    for (let piece = 1; piece <= pieces; piece += 1) {
-      const t = piece / pieces;
+    const length = Math.hypot(bx - ax, by - ay);
+    const from = index > 1 ? CORNER_ROOM : 0;
+    const to = index < last ? length - CORNER_ROOM : length;
+    for (let along = from + step; along < to; along += step) {
+      const t = along / length;
       points.push([ax + (bx - ax) * t, ay + (by - ay) * t]);
     }
+    points.push([bx, by]);
   }
   return points;
+};
+
+/** The direction from the middle of the arcs out through a point. */
+const outwardOf = ([x, y]: readonly [number, number]) => {
+  const length = Math.hypot(x, y) || 1;
+  return [x / length, y / length] as const;
 };
 
 const centreX = (box: PosterBox) => box.x + BOX_WIDTH / 2;
@@ -1523,6 +1541,36 @@ const onArcs = (drawing: Drawing): Drawing => {
   });
   const bent = (line: readonly [number, number][]) =>
     finely(line, ARC_STEP).map(bend);
+  // A line between generations runs straight out from the child to where
+  // the parents part, then curves to each parent, arriving straight on.
+  const curved = (line: readonly [number, number][]) => {
+    const [start, part, , end] = line;
+    if (line.length !== 4 || !(start && part && end)) {
+      return bent(line);
+    }
+    const trunk = finely([start, part], ARC_STEP).map(bend);
+    const from = bend(part);
+    const to = bend(end);
+    const reach = Math.abs(Math.hypot(...to) - Math.hypot(...from)) / 2;
+    const [ox, oy] = outwardOf(from);
+    const [ix, iy] = outwardOf(to);
+    const c1: [number, number] = [from[0] + ox * reach, from[1] + oy * reach];
+    const c2: [number, number] = [to[0] - ix * reach, to[1] - iy * reach];
+    const pieces = CURVE_PIECES;
+    const curve = Array.from({ length: pieces }, (_, index) => {
+      const t = (index + 1) / pieces;
+      const u = 1 - t;
+      const a = u * u * u;
+      const b = 3 * u * u * t;
+      const c = 3 * u * t * t;
+      const d = t * t * t;
+      return [
+        a * from[0] + b * c1[0] + c * c2[0] + d * to[0],
+        a * from[1] + b * c1[1] + c * c2[1] + d * to[1],
+      ] as [number, number];
+    });
+    return [...trunk, ...curve];
+  };
   return framed({
     boxes,
     couples: drawing.couples.map((couple) => {
@@ -1531,7 +1579,7 @@ const onArcs = (drawing: Drawing): Drawing => {
     }),
     halfLines: drawing.halfLines?.map(bent),
     height: 0,
-    lines: drawing.lines.map(bent),
+    lines: drawing.lines.map(curved),
     width: 0,
   });
 };

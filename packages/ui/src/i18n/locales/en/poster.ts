@@ -355,7 +355,7 @@ export default {
       staggered:
         "Where it gets tight, every other name drops half a row. Names sit closer and the tree gets narrower.",
       sideways:
-        "Generations stand in columns side by side: ancestors to the right, descendants to the left. Good for wide sheets.",
+        "Generations stand in columns side by side and read like a line of text: ancestors on the left, descendants on the right. Good for wide sheets.",
       arc: "Generations lie on half circles around the person, ancestors above, descendants below.",
     },
   },

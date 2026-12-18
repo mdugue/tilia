@@ -425,17 +425,17 @@ test("every tree form draws the same people without overlaps", () => {
   }
   // Half rows let a staggered tree be narrower.
   expect(staggered.width).toBeLessThanOrEqual(classic.width);
-  // On its side, ancestors stand right of the person, descendants left.
+  // On its side, ancestors stand left of the person, descendants right.
   const root = sideways.boxes.find((box) => box.role === "root");
   for (const box of sideways.boxes) {
     if (box.role === "sibling" || !root) {
       continue;
     }
     if (box.generation > 0) {
-      expect(box.x).toBeGreaterThan(root.x);
+      expect(box.x).toBeLessThan(root.x);
     }
     if (box.generation < 0) {
-      expect(box.x).toBeLessThan(root.x);
+      expect(box.x).toBeGreaterThan(root.x);
     }
   }
 });

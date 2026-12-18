@@ -355,7 +355,7 @@ export default {
       staggered:
         "Donde hay poco espacio, un nombre de cada dos baja media fila. Los nombres quedan más juntos y el árbol, más estrecho.",
       sideways:
-        "Las generaciones van en columnas una al lado de otra: los antepasados a la derecha, los descendientes a la izquierda. Ideal para hojas anchas.",
+        "Las generaciones van en columnas una al lado de otra y se leen como una línea de texto: los antepasados a la izquierda, los descendientes a la derecha. Ideal para hojas anchas.",
       arc: "Las generaciones se colocan en semicírculos alrededor de la persona: antepasados arriba, descendientes abajo.",
     },
   },

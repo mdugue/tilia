@@ -354,7 +354,7 @@ export default {
       staggered:
         "Là où la place manque, un nom sur deux descend d’une demi-ligne. Les noms se rapprochent et l’arbre devient plus étroit.",
       sideways:
-        "Les générations sont en colonnes côte à côte : ancêtres à droite, descendants à gauche. Idéal pour les feuilles larges.",
+        "Les générations sont en colonnes côte à côte et se lisent comme une ligne de texte : ancêtres à gauche, descendants à droite. Idéal pour les feuilles larges.",
       arc: "Les générations sont disposées en demi-cercles autour de la personne, ancêtres en haut, descendants en bas.",
     },
   },

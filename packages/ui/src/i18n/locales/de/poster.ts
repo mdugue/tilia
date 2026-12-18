@@ -352,7 +352,7 @@ export default {
       staggered:
         "Wo es eng wird, rückt jeder zweite Name eine halbe Zeile tiefer. So stehen die Namen dichter, und der Baum wird schmaler.",
       sideways:
-        "Die Generationen stehen in Spalten nebeneinander: Vorfahren rechts, Nachkommen links. Gut für breite Blätter.",
+        "Die Generationen stehen in Spalten nebeneinander und lesen sich wie eine Zeile: Vorfahren links, Nachkommen rechts. Gut für breite Blätter.",
       arc: "Die Generationen liegen auf Halbkreisen um die Person, Vorfahren oben, Nachkommen unten.",
     },
   },

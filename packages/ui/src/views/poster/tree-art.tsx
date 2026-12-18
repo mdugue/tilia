@@ -33,6 +33,10 @@ const CORNER = 2.4;
 /** How round the bends of a line are, in mm. */
 const BEND = 3;
 const LINE_WIDTH = 0.45;
+/** A line stops this short of a box, so it never quite touches it. */
+const LINE_GAP = 1.2;
+/** Boxes are looked up in squares this large. */
+const CELL = 60;
 const COUPLE_SIZE = 2.6;
 /** Above the line between two parents, the year they married. */
 const COUPLE_LIFT = 1.4;
@@ -228,6 +232,103 @@ const TreeBox = ({
 };
 
 /** A polyline with its bends rounded off. */
+type Point = readonly [number, number];
+
+/** The box a point lies on or in, found through a grid. */
+const boxAt = (boxes: readonly PosterBox[]) => {
+  const grid = new Map<string, PosterBox[]>();
+  for (const box of boxes) {
+    const right = Math.floor((box.x + BOX_WIDTH) / CELL);
+    const bottom = Math.floor((box.y + box.height) / CELL);
+    for (let cx = Math.floor(box.x / CELL); cx <= right; cx += 1) {
+      for (let cy = Math.floor(box.y / CELL); cy <= bottom; cy += 1) {
+        const key = `${cx}:${cy}`;
+        grid.set(key, [...(grid.get(key) ?? []), box]);
+      }
+    }
+  }
+  const near = 0.01;
+  return ([x, y]: Point) =>
+    (grid.get(`${Math.floor(x / CELL)}:${Math.floor(y / CELL)}`) ?? []).find(
+      (box) =>
+        x >= box.x - near &&
+        x <= box.x + BOX_WIDTH + near &&
+        y >= box.y - near &&
+        y <= box.y + box.height + near
+    );
+};
+
+/** How far along a piece, as a share of `delta`, it reaches `low` or `high`. */
+const along = (low: number, high: number, start: number, delta: number) => {
+  if (delta > 0) {
+    return (high - start) / delta;
+  }
+  return delta < 0 ? (low - start) / delta : Number.POSITIVE_INFINITY;
+};
+
+/** Where a piece from `inside` to `outside` leaves the box. */
+const exitOf = (box: PosterBox, inside: Point, outside: Point): Point => {
+  const [ax, ay] = inside;
+  const dx = outside[0] - ax;
+  const dy = outside[1] - ay;
+  const t = Math.min(
+    1,
+    along(box.x, box.x + BOX_WIDTH, ax, dx),
+    along(box.y, box.y + box.height, ay, dy)
+  );
+  return [ax + dx * t, ay + dy * t];
+};
+
+/** `end` moved `gap` towards `toward`, if the piece between is long enough. */
+const pulledIn = (end: Point, toward: Point, gap: number): Point => {
+  const length = Math.hypot(toward[0] - end[0], toward[1] - end[1]);
+  if (length <= gap * 2) {
+    return end;
+  }
+  const share = gap / length;
+  return [
+    end[0] + (toward[0] - end[0]) * share,
+    end[1] + (toward[1] - end[1]) * share,
+  ];
+};
+
+/**
+ * A line that starts on or in a box starts where it leaves the box instead,
+ * a little further out, so it never quite touches it.
+ */
+const clearStart = (
+  line: readonly Point[],
+  find: (point: Point) => PosterBox | undefined
+): Point[] => {
+  const [first] = line;
+  const box = first ? find(first) : undefined;
+  if (!(first && box)) {
+    return [...line];
+  }
+  const inside = (point: Point) => find(point) === box;
+  let index = 1;
+  while (index < line.length - 1 && inside(line[index] ?? first)) {
+    index += 1;
+  }
+  const next = line[index];
+  if (!next) {
+    return [...line];
+  }
+  const exit = exitOf(box, line[index - 1] ?? first, next);
+  return [pulledIn(exit, next, LINE_GAP), ...line.slice(index)];
+};
+
+/** Lines whose ends lie on a box stop just short of it, with a round end. */
+export const clearOfBoxes = (
+  lines: readonly (readonly Point[])[],
+  boxes: readonly PosterBox[]
+): Point[][] => {
+  const find = boxAt(boxes);
+  return lines.map((line) =>
+    clearStart(clearStart(line, find).toReversed(), find).toReversed()
+  );
+};
+
 export const bentPath = (points: readonly (readonly [number, number])[]) => {
   const [first, ...rest] = points;
   if (!first) {
@@ -311,8 +412,19 @@ export const TreeArt = ({
   nameStyle: NameStyle;
 }) => {
   const paths = useMemo(
-    () => [...new Set(layout.lines.map((line) => bentPath(line)))],
-    [layout.lines]
+    () => [
+      ...new Set(
+        clearOfBoxes(layout.lines, layout.boxes).map((line) => bentPath(line))
+      ),
+    ],
+    [layout.lines, layout.boxes]
+  );
+  const halfPaths = useMemo(
+    () =>
+      clearOfBoxes(layout.halfLines ?? [], layout.boxes).map((line) =>
+        bentPath(line)
+      ),
+    [layout.halfLines, layout.boxes]
   );
   return (
     <g>
@@ -327,11 +439,11 @@ export const TreeArt = ({
           strokeWidth={LINE_WIDTH}
         />
       ))}
-      {layout.halfLines?.map((line) => (
+      {halfPaths.map((path) => (
         <path
-          d={bentPath(line)}
+          d={path}
           fill="none"
-          key={bentPath(line)}
+          key={path}
           stroke={colours.line}
           strokeDasharray={HALF_DASH}
           strokeLinecap="round"
