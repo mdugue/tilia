@@ -7,6 +7,7 @@ import { useTranslation } from "../i18n";
 import { projectName, useApp, useSnapshot } from "../state/app";
 import type { Route } from "../state/router";
 import { mediaTitleOf } from "../views/media/thumb";
+import { posterShownOf } from "../views/poster/look";
 
 /*
  * The title of the tab, of its entries in the browser's history and of the
@@ -128,6 +129,34 @@ const kinshipPage = (
 };
 
 /**
+ * Gestalten: whose part and which kind, so a poster's entries in the
+ * history differ: "Vorfahren von Anna Lindner – Fächer – Gestalten". The
+ * name register is a document of its own.
+ */
+const posterPage = (
+  route: Extract<Route, { view: "poster" }>,
+  snapshot: TreeSnapshot,
+  translate: Translate
+): string[] => {
+  const view = translate("shell:nav.poster");
+  const { format, kind, part, plain, step } = posterShownOf(route);
+  if (step === "register") {
+    return [translate("poster:register.title"), view];
+  }
+  const about =
+    route.id && snapshot.persons.has(route.id) && part !== "everyone" && !plain
+      ? translate(`poster:file.${part}`, {
+          name: personLabel(snapshot, route.id, translate),
+        })
+      : "";
+  const what =
+    format === "card"
+      ? `${translate(`poster:kind.${kind}`)} · ${translate("poster:format.card")}`
+      : translate(`poster:kind.${kind}`);
+  return [about, what, view].filter(Boolean);
+};
+
+/**
  * What names the page, most telling first: "Anna Lindner", or
  * "Anna Lindner bearbeiten", "Anna Lindner", "Fächer". A record that is
  * gone leaves its register's name.
@@ -142,6 +171,9 @@ export const pageTitleParts = (
   }
   if (route.view === "kinship") {
     return kinshipPage(route, snapshot, translate);
+  }
+  if (route.view === "poster") {
+    return posterPage(route, snapshot, translate);
   }
   if (route.view === "merge") {
     return [translate("shell:pageTitle.merge")];

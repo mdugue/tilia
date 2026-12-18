@@ -2,7 +2,7 @@ import { createLocalStorage } from "@ui-sdk/core";
 import { useState } from "react";
 
 import { useRoute } from "../../state/router";
-import type { PosterStep } from "../../state/router";
+import type { PosterStep, Route } from "../../state/router";
 import { ARRANGEMENTS } from "./arrange";
 import type { Arrangement } from "./arrange";
 import { FONT_NAMES, THEME_NAMES } from "./art";
@@ -269,15 +269,17 @@ export type Format = (typeof FORMATS)[number];
 export const marksSomeone = (kind: PosterKind, part: PosterPart) =>
   kind === "stems" || (kind === "timeline" && part === "everyone");
 
-/** What the address asks the poster to show, as far as it can be shown. */
-export const usePosterRoute = (): {
+/** What a poster's address asks for, as far as it can be shown. */
+export interface PosterShown {
   format: Format;
   kind: PosterKind;
   part: PosterPart;
   step: PosterStep | undefined;
   plain: boolean;
-} => {
-  const route = useRoute();
+}
+
+/** What an address asks the poster to show, as far as it can be shown. */
+export const posterShownOf = (route: Route): PosterShown => {
   const poster = route.view === "poster" ? route : null;
   const kind = oneOf(poster?.kind, POSTER_KINDS, "tree");
   const parts = POSTER_PARTS[kind];
@@ -292,3 +294,6 @@ export const usePosterRoute = (): {
     step: poster?.step,
   };
 };
+
+/** What the address asks the poster to show, as far as it can be shown. */
+export const usePosterRoute = (): PosterShown => posterShownOf(useRoute());

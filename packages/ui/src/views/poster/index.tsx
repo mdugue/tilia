@@ -1179,7 +1179,7 @@ export const PosterView = () => {
     );
   }
 
-  /** Another kind, part, person or step is another address: Back returns. */
+  /** Kind, part, person and step live in the address. */
   const routeOf = (next: Shown): Route => {
     const nextKind = next.kind ?? kind;
     const nextFormat = next.format ?? format;
@@ -1194,8 +1194,15 @@ export const PosterView = () => {
       view: "poster",
     };
   };
+  /**
+   * Another person, or the name register, is a step back can return from;
+   * kind, part, format and "Format" opened change the entry in place, so
+   * designing does not fill the history.
+   */
   const show = (next: Shown) => {
-    navigate(routeOf(next));
+    navigate(routeOf(next), {
+      replace: next.id === undefined && next.step !== "register",
+    });
   };
   const style: PosterStyle = {
     bridges: look.bridges,
@@ -1280,8 +1287,8 @@ export const PosterView = () => {
       wall={look.wall}
     />
   );
-  // "Format" is the print step: open, the poster shows its sheets, and
-  // Back closes it again.
+  // "Format" is the print step (`/print` in the address): open, the poster
+  // shows its sheets.
   const openSection = printing ? "paper" : section;
   const onOpen = (next: PanelSection | null) => {
     if (next === "paper") {
