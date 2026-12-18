@@ -71,17 +71,23 @@ export default {
   output: {
     label: "Ausgabe",
     sheet: "Ein Blatt in voller Größe",
+    shop: "Für die Druckerei, mit Beschnitt",
     A4: "Auf A4-Blätter verteilen",
     A3: "Auf A3-Blätter verteilen",
   },
   readableInfo:
     "In dieser Größe ({{width}} × {{height}} cm) sind die Namen gut lesbar. Verteile das Poster auf A4- oder A3-Blätter, oder frag eine Druckerei nach einem Druck von der Rolle.",
-  sheetInfo: "Ein PDF im Format {{paper}}, so wie es eine Druckerei braucht.",
+  sheetInfo:
+    "Ein PDF im Format {{paper}}, zum Drucken zu Hause oder im Copyshop.",
+  shopInfo:
+    "Ein PDF von {{width}} × {{height}} cm: rundum {{bleed}} mm mehr, über die die Farbe des Papiers weiterläuft. So bleibt nach dem Zuschnitt kein weißer Rand.",
   tilesInfo_one: "{{count}} Blatt {{paper}}.",
   tilesInfo_other:
     "{{count}} Blätter {{paper}} ({{columns}} × {{rows}}), mit Schnittmarken und 1 cm Klebefläche. Vorne liegt eine Seite, die zeigt, welches Blatt wohin gehört.",
   printHint:
     "Im Druckdialog „Tatsächliche Größe“ bzw. 100 % wählen, sonst stimmen die Maße nicht.",
+  printHintShop:
+    "Als Vektor-PDF mit eingebetteten Schriften: im Menü „Drucken“ wählen, dort „Als PDF sichern“ und Ränder „Keine“.",
   printHintTiles:
     "Das PDF enthält jedes Blatt mit Schnittmarken und vorne eine Seite, die zeigt, welches wohin gehört. Beim Drucken „Tatsächliche Größe“ bzw. 100 % wählen.",
   laying: "Einen Moment, das Poster wird gelegt.",

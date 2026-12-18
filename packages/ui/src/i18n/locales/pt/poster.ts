@@ -71,17 +71,22 @@ export default {
   output: {
     label: "Saída",
     sheet: "Uma folha em tamanho real",
+    shop: "Para uma gráfica, com sangria",
     A4: "Dividir em folhas A4",
     A3: "Dividir em folhas A3",
   },
   readableInfo:
     "Nesse tamanho ({{width}} × {{height}} cm), os nomes ficam fáceis de ler. Divida o pôster em folhas A4 ou A3, ou peça a uma gráfica uma impressão em rolo.",
-  sheetInfo: "Um PDF em {{paper}}, do jeito que uma gráfica precisa.",
+  sheetInfo: "Um PDF em {{paper}}, para imprimir em casa ou numa copiadora.",
+  shopInfo:
+    "Um PDF de {{width}} × {{height}} cm: {{bleed}} mm a mais em cada lado, por onde a cor do papel continua. Assim não sobra borda branca depois do corte.",
   tilesInfo_one: "{{count}} folha {{paper}}.",
   tilesInfo_other:
     "{{count}} folhas {{paper}} ({{columns}} × {{rows}}), com marcas de corte e 1 cm para colar. A primeira página mostra onde vai cada folha.",
   printHint:
     "Na janela de impressão, escolha “Tamanho real” ou 100 %, senão as medidas não batem.",
+  printHintShop:
+    "Como PDF vetorial com as fontes incorporadas: escolha “Imprimir” no menu, depois “Salvar como PDF” e margens “Nenhuma”.",
   printHintTiles:
     "O PDF traz cada folha com marcas de corte e, na frente, uma página que mostra onde cada uma vai. Ao imprimir, escolha “Tamanho real” ou 100 %.",
   laying: "Um momento, o pôster está sendo montado.",

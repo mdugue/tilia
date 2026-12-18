@@ -91,7 +91,7 @@ import type { PaperFit, SheetSide, TilePlan } from "./paper";
 import { pickAt } from "./pick";
 import type { Pick } from "./pick";
 import { PickPopover } from "./pick-popover";
-import { CardPrintPanel, ExportFoot, PrintPanel } from "./print-step";
+import { bleedOf, CardPrintPanel, ExportFoot, PrintPanel } from "./print-step";
 import type { Output } from "./print-step";
 import { useRegister, RegisterDocument } from "./register-page";
 import { PosterTiles, TileGrid } from "./tiles";
@@ -411,12 +411,15 @@ const CardSheetSvg = ({
 
 /** What the printer gets: the whole sheet, or the sheets to glue. */
 const PrintOut = ({
+  bleed,
   fit,
   layout,
   style,
   tiles,
   card,
 }: {
+  /** For a print shop, how far the paper's colour runs past the sheet. */
+  bleed: number;
   fit: PaperFit;
   layout: PosterLayout;
   style: PosterStyle;
@@ -439,14 +442,17 @@ const PrintOut = ({
       </PrintSheet>
     );
   }
+  const width = fit.width + 2 * bleed;
+  const height = fit.height + 2 * bleed;
   return (
-    <PrintSheet page={`${fit.width}mm ${fit.height}mm`}>
+    <PrintSheet page={`${width}mm ${height}mm`}>
       <svg
-        height={`${fit.height}mm`}
-        viewBox={`0 0 ${fit.width} ${fit.height}`}
-        width={`${fit.width}mm`}
+        height={`${height}mm`}
+        viewBox={`${-bleed} ${-bleed} ${width} ${height}`}
+        width={`${width}mm`}
       >
         <PosterArt
+          bleed={bleed}
           height={fit.height}
           layout={layout}
           scale={fit.scale}
@@ -680,6 +686,7 @@ const AloneNotice = ({
 
 /** The poster, once laid out; until then how far that has come. */
 const Stage = ({
+  bleed,
   laid,
   progress,
   card,
@@ -692,6 +699,8 @@ const Stage = ({
 }: {
   laid: { fit: PaperFit; layout: PosterLayout } | null;
   progress: number | null;
+  /** The paper's colour past the sheet, there for a print shop's file. */
+  bleed: number;
   /** A card; a poster is none. */
   card: CardSetup | null;
   /**
@@ -752,6 +761,7 @@ const Stage = ({
       art={
         <>
           <PosterArt
+            bleed={bleed}
             height={fit.height}
             layout={layout}
             scale={fit.scale}
@@ -1157,8 +1167,10 @@ export const PosterView = () => {
   }
 
   const printing = step === "print";
+  const bleed = bleedOf(output, card);
   const stage = (
     <Stage
+      bleed={bleed}
       card={card}
       drawing={`${format}:${kind}:${part}:${rootId}:${generations}:${colouring}:${look.period}:${descent}:${font}:${look.legend}:${look.families}:${look.arrangement}:${look.shortNames}:${cut.join(",")}:${reach}:${look.umfeld}:${look.fanForm}:${look.sheet}:${look.formerPartners}${look.inLawAncestors}${look.stepChildren}${look.infants}${look.unnamed}${look.livingYears}${look.siblings}${look.otherParents}:${look.treeForm}:${look.portraits}`}
       laid={ready}
@@ -1235,6 +1247,7 @@ export const PosterView = () => {
         printing ? (
           <ExportFoot
             background={POSTER_THEMES[theme].background}
+            bleed={bleed}
             card={card}
             fit={ready?.fit}
             sheetRef={sheetRef}
@@ -1309,6 +1322,7 @@ export const PosterView = () => {
       )}
       {ready ? (
         <PrintOut
+          bleed={bleed}
           card={card}
           fit={ready.fit}
           layout={ready.layout}

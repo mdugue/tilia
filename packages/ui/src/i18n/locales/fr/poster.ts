@@ -71,17 +71,23 @@ export default {
   output: {
     label: "Sortie",
     sheet: "Une feuille en taille réelle",
+    shop: "Pour un imprimeur, avec fond perdu",
     A4: "Répartir sur des feuilles A4",
     A3: "Répartir sur des feuilles A3",
   },
   readableInfo:
     "À cette taille ({{width}} × {{height}} cm), les noms se lisent bien. Répartissez l'affiche sur des feuilles A4 ou A3, ou demandez à un imprimeur une impression sur rouleau.",
-  sheetInfo: "Un PDF au format {{paper}}, tel qu'un imprimeur le demande.",
+  sheetInfo:
+    "Un PDF au format {{paper}}, à imprimer chez vous ou dans une boutique de reprographie.",
+  shopInfo:
+    "Un PDF de {{width}} × {{height}} cm : {{bleed}} mm de plus sur chaque bord, où la couleur du papier continue. Ainsi, aucun liseré blanc ne reste après la coupe.",
   tilesInfo_one: "{{count}} feuille {{paper}}.",
   tilesInfo_other:
     "{{count}} feuilles {{paper}} ({{columns}} × {{rows}}), avec traits de coupe et 1 cm de collage. Une première page montre où va chaque feuille.",
   printHint:
     "Dans la boîte de dialogue d'impression, choisissez « Taille réelle » ou 100 %, sinon les dimensions seront fausses.",
+  printHintShop:
+    "En PDF vectoriel avec les polices intégrées : choisissez « Imprimer » dans le menu, puis « Enregistrer au format PDF » et les marges « Aucune ».",
   printHintTiles:
     "Le PDF contient chaque feuille avec ses traits de coupe, et en tête une page qui montre où va chacune. À l’impression, choisissez « Taille réelle » ou 100 %.",
   laying: "Un instant, l'affiche se met en place.",

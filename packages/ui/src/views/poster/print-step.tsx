@@ -31,7 +31,7 @@ import { cardSheet, SheetSketch } from "./card";
 import type { CardSetup } from "./card";
 import { dpiFor, EXPORT_FORMATS, exportPoster, exportTiles } from "./export";
 import type { ExportFormat, PosterFile } from "./export";
-import { READABLE, tileName } from "./paper";
+import { BLEED, READABLE, tileName } from "./paper";
 import type { PaperFit, TilePlan } from "./paper";
 import { SectionTitle, SwitchRow } from "./section-title";
 
@@ -55,8 +55,12 @@ const FORMAT_HINTS = {
   png: "export.pictureHint",
   svg: "export.svgHint",
 } as const satisfies Record<OtherFormat, string>;
-export type Output = "sheet" | "A4" | "A3";
-const OUTPUTS: readonly Output[] = ["sheet", "A4", "A3"];
+export type Output = "sheet" | "shop" | "A4" | "A3";
+const OUTPUTS: readonly Output[] = ["sheet", "shop", "A4", "A3"];
+
+/** How far the colour runs past the sheet: only a poster for a print shop. */
+export const bleedOf = (output: Output, card: CardSetup | null): number =>
+  output === "shop" && !card ? BLEED : 0;
 const PERCENT = 100;
 
 export const centimetres = (mm: number, locale: string): string =>
@@ -111,9 +115,20 @@ const PaperAdvice = ({
 };
 
 /** What printing gives: one sheet, the readable size, or many sheets. */
-const useOutputInfo = (fit: PaperFit, tiles: TilePlan | null): string => {
+const useOutputInfo = (
+  fit: PaperFit,
+  tiles: TilePlan | null,
+  output: Output
+): string => {
   const { t } = useTranslation("poster");
   const locale = useLocale();
+  if (output === "shop") {
+    return t("shopInfo", {
+      bleed: BLEED,
+      height: centimetres(fit.height + 2 * BLEED, locale),
+      width: centimetres(fit.width + 2 * BLEED, locale),
+    });
+  }
   if (tiles) {
     return t("tilesInfo", {
       columns: tiles.columns,
@@ -157,7 +172,7 @@ const OutputSection = ({
         value={output}
       />
       <p className="text-muted-foreground m-0 text-xs">
-        {useOutputInfo(fit, tiles)}
+        {useOutputInfo(fit, tiles, output)}
       </p>
     </section>
   );
@@ -359,6 +374,14 @@ const SmallestNote = ({ fit }: { fit: PaperFit }) => {
   return line ? <p className="m-0 text-sm font-medium">{line}</p> : null;
 };
 
+/** The line under the way out: how to print what it gives. */
+const hintOf = (tiled: boolean, bleed: number) => {
+  if (tiled) {
+    return "printHintTiles";
+  }
+  return bleed > 0 ? "printHintShop" : "printHint";
+};
+
 /**
  * The way out, at the head of the panel where it is seen first: the PDF
  * made here, and the printer. The PDF is the poster as previewed: on one
@@ -368,6 +391,7 @@ const SmallestNote = ({ fit }: { fit: PaperFit }) => {
  */
 export const ExportFoot = ({
   background,
+  bleed,
   card,
   fit,
   sheetRef,
@@ -376,6 +400,8 @@ export const ExportFoot = ({
   title,
 }: {
   background: string;
+  /** For a print shop, how far the paper's colour runs past the sheet. */
+  bleed: number;
   card: CardSetup | null;
   /** Until the poster is laid out there is nothing to save. */
   fit: PaperFit | undefined;
@@ -390,7 +416,13 @@ export const ExportFoot = ({
   const saveFile = useSaveFile();
   const saveMade = useSaveMade();
   const tiled = tiles !== null && card === null;
-  const sheet = fit && (card ? cardSheet(fit, card.folded) : fit);
+  const trimmed = fit && (card ? cardSheet(fit, card.folded) : fit);
+  // A poster for a print shop is saved with its bleed around it.
+  const sheet = trimmed && {
+    height: trimmed.height + 2 * bleed,
+    width: trimmed.width + 2 * bleed,
+  };
+  const origin = [-bleed, -bleed] as const;
   const smallest = useSmallestLine(fit);
   const savePdf = async () => {
     const svg = svgRef.current;
@@ -433,6 +465,7 @@ export const ExportFoot = ({
       background,
       format: "pdf",
       height: sheet.height,
+      origin,
       svg: (card?.folded ? sheetRef : svgRef).current,
       title: card ? card.greeting : title,
       width: sheet.width,
@@ -445,10 +478,11 @@ export const ExportFoot = ({
     void saveFile({
       background,
       format,
-      height: fit.height,
+      height: fit.height + 2 * bleed,
+      origin,
       svg: svgRef.current,
       title,
-      width: fit.width,
+      width: fit.width + 2 * bleed,
     });
   };
   return (
@@ -518,7 +552,11 @@ export const ExportFoot = ({
                 dpi={
                   format === "svg" || !fit
                     ? 0
-                    : dpiFor(format, fit.width, fit.height)
+                    : dpiFor(
+                        format,
+                        fit.width + 2 * bleed,
+                        fit.height + 2 * bleed
+                      )
                 }
                 format={format}
                 key={format}
@@ -529,7 +567,7 @@ export const ExportFoot = ({
         </Menu>
       </div>
       <p className="text-muted-foreground m-0 text-xs">
-        {t(tiled ? "printHintTiles" : "printHint")}
+        {t(hintOf(tiled, bleed))}
       </p>
     </div>
   );

@@ -71,17 +71,22 @@ export default {
   output: {
     label: "Output",
     sheet: "One sheet at full size",
+    shop: "For a print shop, with bleed",
     A4: "Split onto A4 sheets",
     A3: "Split onto A3 sheets",
   },
   readableInfo:
     "At this size ({{width}} × {{height}} cm) the names are easy to read. Split the poster onto A4 or A3 sheets, or ask a print shop for a print from the roll.",
-  sheetInfo: "One PDF in {{paper}}, the way a print shop needs it.",
+  sheetInfo: "One PDF in {{paper}}, to print at home or at a copy shop.",
+  shopInfo:
+    "A PDF of {{width}} × {{height}} cm: {{bleed}} mm more on every side, where the paper's colour runs on. So no white edge is left after trimming.",
   tilesInfo_one: "{{count}} sheet of {{paper}}.",
   tilesInfo_other:
     "{{count}} sheets of {{paper}} ({{columns}} × {{rows}}), with crop marks and a 1 cm strip for glueing. A first page shows where each sheet goes.",
   printHint:
     "In the print dialog choose “Actual size” or 100 %, or the measurements will be off.",
+  printHintShop:
+    "As a vector PDF with embedded fonts: choose “Print” in the menu, then “Save as PDF” and margins “None”.",
   printHintTiles:
     "The PDF holds every sheet with crop marks, and a first page that shows where each one goes. When printing, choose “Actual size” or 100 %.",
   laying: "One moment, laying out the poster.",

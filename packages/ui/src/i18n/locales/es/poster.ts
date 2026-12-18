@@ -71,17 +71,22 @@ export default {
   output: {
     label: "Salida",
     sheet: "Una hoja a tamaño real",
+    shop: "Para una imprenta, con sangrado",
     A4: "Repartir en hojas A4",
     A3: "Repartir en hojas A3",
   },
   readableInfo:
     "Con este tamaño ({{width}} × {{height}} cm) los nombres se leen bien. Reparte el póster en hojas A4 o A3, o pide a una imprenta una impresión en rollo.",
-  sheetInfo: "Un PDF en {{paper}}, tal como lo necesita una imprenta.",
+  sheetInfo: "Un PDF en {{paper}}, para imprimir en casa o en una copistería.",
+  shopInfo:
+    "Un PDF de {{width}} × {{height}} cm: {{bleed}} mm más por cada lado, por donde sigue el color del papel. Así no queda ningún borde blanco tras el corte.",
   tilesInfo_one: "{{count}} hoja {{paper}}.",
   tilesInfo_other:
     "{{count}} hojas {{paper}} ({{columns}} × {{rows}}), con marcas de corte y 1 cm para pegar. La primera página muestra dónde va cada hoja.",
   printHint:
     "En el diálogo de impresión elige «Tamaño real» o 100 %, o las medidas no coincidirán.",
+  printHintShop:
+    "Como PDF vectorial con las fuentes incluidas: elige «Imprimir» en el menú, luego «Guardar como PDF» y márgenes «Ninguno».",
   printHintTiles:
     "El PDF trae cada hoja con marcas de corte y, delante, una página que muestra dónde va cada una. Al imprimir, elige “Tamaño real” o 100 %.",
   laying: "Un momento, se está componiendo el póster.",

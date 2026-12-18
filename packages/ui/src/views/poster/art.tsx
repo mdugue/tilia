@@ -581,12 +581,15 @@ export const PosterArt = ({
   width,
   height,
   scale,
+  bleed = 0,
 }: {
   layout: PosterLayout;
   style: PosterStyle;
   width: number;
   height: number;
   scale: number;
+  /** How far the paper's colour runs on past the sheet, for a print shop. */
+  bleed?: number;
 }) => {
   const colours = paperColours(style.theme, style.hues, style.tone);
   const { left, top } = drawingOrigin(layout, width, height, scale);
@@ -594,10 +597,10 @@ export const PosterArt = ({
     <g fontFamily={POSTER_FONTS[style.font]}>
       <rect
         fill={colours.background}
-        height={height}
-        width={width}
-        x={0}
-        y={0}
+        height={height + 2 * bleed}
+        width={width + 2 * bleed}
+        x={-bleed}
+        y={-bleed}
       />
       <g transform={`translate(${left} ${top}) scale(${scale})`}>
         <rect
