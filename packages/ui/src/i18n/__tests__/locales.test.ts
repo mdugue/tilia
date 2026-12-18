@@ -25,9 +25,14 @@ const FRENCH_SPACING = /(?<![\u00A0\u202F])[:;?!»]|«(?![\u00A0\u202F])/u;
 
 /**
  * Keys whose placeholders differ from German on purpose: Romance languages
- * write centuries in Roman numerals ("siglo XVIII").
+ * write centuries in Roman numerals ("siglo XVIII"), and count far
+ * generations by number where German says "3×-Urgroßeltern".
  */
-const OWN_PLACEHOLDERS = new Set(["registers:filters.years.century"]);
+const OWN_PLACEHOLDERS = new Set([
+  "registers:filters.years.century",
+  "poster:rows.upMore",
+  "poster:rows.downMore",
+]);
 
 /** Flattens to `path.to.key` → text. */
 const flatten = (

@@ -371,6 +371,22 @@ export default {
     label: "Círculo social como anel",
     hint: "Padrinhos, testemunhas, amigos e vizinhos da pessoa no centro ficam num anel ao redor do leque, sem cor, porque não são parentes.",
   },
+  siblings: {
+    label: "Mostrar irmãos",
+    hint: "Irmãos e irmãs ficam ao lado da pessoa: os mais velhos à esquerda, os mais novos à direita.",
+  },
+  rows: {
+    up1: "Pais",
+    up2: "Avós",
+    up3: "Bisavós",
+    up4: "Trisavós",
+    upMore: "Geração {{generation}}",
+    down1: "Filhos",
+    down2: "Netos",
+    down3: "Bisnetos",
+    down4: "Trinetos",
+    downMore: "Geração {{generation}}",
+  },
   include: {
     title: "Quem mais faz parte",
     formerPartners: "Parceiros anteriores sem filhos em comum",

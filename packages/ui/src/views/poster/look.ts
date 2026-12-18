@@ -61,7 +61,9 @@ export interface PosterLook {
   infants: boolean;
   unnamed: boolean;
   /** The years of the living; off, only their name is printed. */
-  livingDates: boolean;
+  livingYears: boolean;
+  /** Tree: the person's brothers and sisters beside them. */
+  siblings: boolean;
   generations: number;
   /** Squares and a name register. */
   grid: boolean;
@@ -98,7 +100,8 @@ const DEFAULT_LOOK: PosterLook = {
   stepChildren: false,
   infants: true,
   unnamed: false,
-  livingDates: false,
+  livingYears: true,
+  siblings: true,
   colouring: "origin",
   credit: true,
   descent: "father",
@@ -174,7 +177,8 @@ const read = (): PosterLook => {
       stepChildren: field("stepChildren") === true,
       infants: field("infants") !== false,
       unnamed: field("unnamed") === true,
-      livingDates: field("livingDates") === true,
+      livingYears: field("livingYears") !== false,
+      siblings: field("siblings") !== false,
       colouring: oneOf(
         field("colouring"),
         SUN_COLOURINGS,

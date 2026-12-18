@@ -371,6 +371,22 @@ export default {
     label: "Associates as a ring",
     hint: "Godparents, witnesses, friends and neighbours of the person in the middle stand on a ring around the fan, without colour, as they are not kin.",
   },
+  siblings: {
+    label: "Show siblings",
+    hint: "Brothers and sisters stand beside the person, the elder ones to the left, the younger to the right.",
+  },
+  rows: {
+    up1: "Parents",
+    up2: "Grandparents",
+    up3: "Great-grandparents",
+    up4: "2× great-grandparents",
+    upMore: "{{count}}× great-grandparents",
+    down1: "Children",
+    down2: "Grandchildren",
+    down3: "Great-grandchildren",
+    down4: "2× great-grandchildren",
+    downMore: "{{count}}× great-grandchildren",
+  },
   include: {
     title: "Who else belongs",
     formerPartners: "Earlier partners without shared children",

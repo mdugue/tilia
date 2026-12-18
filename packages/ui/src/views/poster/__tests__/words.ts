@@ -7,6 +7,7 @@ export const WORDS: PosterWords = {
   century: (century) => `Century ${century}`,
   childOf: (name) => `Child of ${name}`,
   childrenApart: (count) => `${count} children apart`,
+  generation: (generation) => `Generation ${generation}`,
   name: (personId) => personId,
   side: (name) => `Side ${name}`,
   stem: (name) => `Stem ${name}`,

@@ -138,6 +138,23 @@ const usePosterTitle = (
   return t(`defaultTitle.${part}`, { name: labels.person(rootId) });
 };
 
+/** Generations named by their own word ("Urgroßeltern"); further out by number. */
+const NAMED_GENERATIONS = [1, 2, 3, 4] as const;
+/** No tree on a poster goes further. */
+const MOST_GENERATIONS = 40;
+
+const generationWords = (
+  named: (generation: (typeof NAMED_GENERATIONS)[number]) => string,
+  numbered: (generation: number) => string
+): string[] =>
+  Array.from({ length: MOST_GENERATIONS + 1 }, (_, generation) => {
+    const own = NAMED_GENERATIONS.find((value) => value === generation);
+    if (own !== undefined) {
+      return named(own);
+    }
+    return generation === 0 ? "" : numbered(generation);
+  });
+
 /** The poster's sentences as templates, the one list of its words. */
 const useWordTemplates = (
   metrics: FontMetrics,
@@ -154,6 +171,16 @@ const useWordTemplates = (
       childrenApart: Array.from({ length: COUNTED + 1 }, (_, count) =>
         t("childrenApart", { count })
       ),
+      generations: {
+        down: generationWords(
+          (count) => t(`rows.down${count}`),
+          (count) => t("rows.downMore", { count: count - 2, generation: count })
+        ),
+        up: generationWords(
+          (count) => t(`rows.up${count}`),
+          (count) => t("rows.upMore", { count: count - 2, generation: count })
+        ),
+      },
       side: t("legend.side", { name: SLOT }),
       stem: t("legend.stem", { name: SLOT }),
       unknown: t("legend.unknown"),
@@ -928,8 +955,9 @@ const usePosterOptions = (
     period,
     umfeld,
     fanForm,
-    livingDates,
+    livingYears,
     sheet,
+    siblings,
   } = look;
   const include = useIncludeOf(look);
   const { kind, part, plain, rootId, cut, reach } = shown;
@@ -954,7 +982,8 @@ const usePosterOptions = (
             umfeld,
             fanForm,
             include,
-            livingDates,
+            livingYears,
+            siblings,
             // Plain stems: no one's ancestors stand out.
             rootId: plain ? "" : rootId,
             words,
@@ -977,8 +1006,9 @@ const usePosterOptions = (
       umfeld,
       fanForm,
       include,
-      livingDates,
+      livingYears,
       ready,
+      siblings,
       rootId,
       words,
     ]
@@ -1106,7 +1136,7 @@ export const PosterView = () => {
   const stage = (
     <Stage
       card={card}
-      drawing={`${format}:${kind}:${part}:${rootId}:${generations}:${colouring}:${look.period}:${descent}:${font}:${look.legend}:${look.families}:${look.arrangement}:${look.shortNames}:${cut.join(",")}:${reach}:${look.umfeld}:${look.fanForm}:${look.sheet}:${look.formerPartners}${look.inLawAncestors}${look.stepChildren}${look.infants}${look.unnamed}${look.livingDates}`}
+      drawing={`${format}:${kind}:${part}:${rootId}:${generations}:${colouring}:${look.period}:${descent}:${font}:${look.legend}:${look.families}:${look.arrangement}:${look.shortNames}:${cut.join(",")}:${reach}:${look.umfeld}:${look.fanForm}:${look.sheet}:${look.formerPartners}${look.inLawAncestors}${look.stepChildren}${look.infants}${look.unnamed}${look.livingYears}${look.siblings}`}
       laid={ready}
       onPress={(target, at) => {
         openPick(target, pickPopover, at);

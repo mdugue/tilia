@@ -11,7 +11,7 @@ import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 
 import type { FanForm } from "../fan";
 import { layoutPoster } from "../layout";
-import type { PosterKind, PosterPart } from "../layout";
+import type { PosterKind, PosterOptions, PosterPart } from "../layout";
 import { fitPapers, recommendedPaper } from "../paper";
 import { WORDS } from "./words";
 
@@ -44,7 +44,8 @@ const poster = (
   kind: PosterKind,
   part: PosterPart,
   rootId: string,
-  generations = 4
+  generations = 4,
+  more: Partial<PosterOptions> = {}
 ) =>
   layoutPoster(snapshot, {
     arrangement: "fill",
@@ -55,7 +56,8 @@ const poster = (
     fanForm: "centred",
     across: false,
     include: ALL_IN,
-    livingDates: true,
+    livingYears: true,
+    siblings: false,
     descent: "father",
     families: false,
     generations,
@@ -65,6 +67,7 @@ const poster = (
     period: "auto",
     rootId,
     words: WORDS,
+    ...more,
   });
 
 test("everyone in boxes fits a sheet shaped like paper, the widest trees split", () => {
@@ -94,6 +97,47 @@ test("ancestors and descendants meet in the person's one box", () => {
   const boxes = both.boxes.filter((box) => box.personId === elder);
   expect(boxes).toHaveLength(1);
   expect(both.boxes).toHaveLength(up.boxes.length + down.boxes.length - 1);
+});
+
+test("a tree of ancestors takes the grandparents' four colours, a parent the blend of two", () => {
+  const tree = poster("tree", "ancestors", home);
+  const grandparents = tree.boxes.filter((box) => box.generation === 2);
+  expect(grandparents.map((box) => box.hue).toSorted()).toEqual([0, 1, 2, 3]);
+  for (const box of tree.boxes.filter((one) => one.generation === 1)) {
+    expect(box.pair).toBeDefined();
+  }
+  expect(tree.boxes.find((box) => box.generation === 0)?.role).toBe("root");
+  expect(tree.groups.map((group) => group.label)).toEqual(
+    grandparents
+      .toSorted((a, b) => a.hue - b.hue)
+      .map((box) => `Side ${box.personId}`)
+  );
+  // Each generation is named beside its row, and the parents' wedding year stands between them.
+  expect(tree.rows?.map((row) => row.label)).toEqual([
+    "Generation 1",
+    "Generation 2",
+    "Generation 3",
+  ]);
+  expect(tree.couples?.length).toBeGreaterThan(0);
+  expect(tree.couples?.every((couple) => couple.text?.startsWith("∞ "))).toBe(
+    true
+  );
+});
+
+test("the person's brothers and sisters stand beside them in their row", () => {
+  const withSiblings = [...snapshot.childrenByFamily.values()].find(
+    (children) => children.length >= 3
+  );
+  const middle = withSiblings?.[1]?.childId ?? home;
+  const tree = poster("tree", "ancestors", middle, 3, { siblings: true });
+  const root = tree.boxes.find((box) => box.role === "root");
+  const siblings = tree.boxes.filter((box) => box.role === "sibling");
+  expect(siblings.length).toBeGreaterThanOrEqual(2);
+  for (const sibling of siblings) {
+    expect(sibling.y).toBe(root?.y ?? -1);
+  }
+  const without = poster("tree", "ancestors", middle, 3);
+  expect(without.boxes.some((box) => box.role === "sibling")).toBe(false);
 });
 
 test("one fan shows ancestors above and descendants below one person", () => {
@@ -177,7 +221,8 @@ test("a cut branch leaves the poster and names how many it hides", () => {
     fanForm: "centred",
     across: false,
     include: ALL_IN,
-    livingDates: true,
+    livingYears: true,
+    siblings: false,
     descent: "father",
     families: false,
     generations: 4,
@@ -213,7 +258,8 @@ const reachOptions = (reach: number | null) => ({
   fanForm: "centred" as const,
   across: false,
   include: ALL_IN,
-  livingDates: true,
+  livingYears: true,
+  siblings: false,
   rootId: home,
   words: WORDS,
 });

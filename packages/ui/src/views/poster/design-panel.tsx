@@ -385,6 +385,30 @@ const UmfeldChoice = ({
   );
 };
 
+/** Tree: the person's brothers and sisters beside them. */
+const SiblingsChoice = ({
+  look,
+  onChange,
+}: {
+  look: PosterLook;
+  onChange: (change: Partial<PosterLook>) => void;
+}) => {
+  const { t } = useTranslation("poster");
+  return (
+    <>
+      <SwitchRow
+        checked={look.siblings}
+        onChange={(next) => {
+          onChange({ siblings: next });
+        }}
+      >
+        {t("siblings.label")}
+      </SwitchRow>
+      <p className="text-muted-foreground m-0 text-xs">{t("siblings.hint")}</p>
+    </>
+  );
+};
+
 const BridgesChoice = ({
   look,
   onChange,
@@ -653,6 +677,7 @@ const buildOf = (kind: PosterKind, part: PosterPart) => ({
   deep: (kind === "tree" || kind === "fan") && part !== "everyone",
   families: kind === "fan" && part !== "ancestors",
   fanForm: kind === "fan",
+  siblings: kind === "tree" && (part === "ancestors" || part === "both"),
   stems: kind === "stems",
   umfeld: kind === "fan",
 });
@@ -669,10 +694,8 @@ const BuildPanel = ({
   look: PosterLook;
   onChange: (change: Partial<PosterLook>) => void;
 }) => {
-  const { deep, families, fanForm, stems, colouring, umfeld } = buildOf(
-    kind,
-    part
-  );
+  const { deep, families, fanForm, siblings, stems, colouring, umfeld } =
+    buildOf(kind, part);
   return (
     <>
       {fanForm ? (
@@ -682,6 +705,7 @@ const BuildPanel = ({
       {deep ? <GenerationsChoice look={look} onChange={onChange} /> : null}
       {families ? <FamiliesChoice look={look} onChange={onChange} /> : null}
       {umfeld ? <UmfeldChoice look={look} onChange={onChange} /> : null}
+      {siblings ? <SiblingsChoice look={look} onChange={onChange} /> : null}
       {stems ? <ArrangementChoice look={look} onChange={onChange} /> : null}
       {colouring ? (
         <StemsChoice bridges={stems} look={look} onChange={onChange} />

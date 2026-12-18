@@ -72,9 +72,9 @@ const IncludeChoice = ({
           </SwitchRow>
         ))}
         <SwitchRow
-          checked={look.livingDates}
+          checked={look.livingYears}
           onChange={(next) => {
-            onLook({ livingDates: next });
+            onLook({ livingYears: next });
           }}
         >
           {t("include.livingDates")}

@@ -14,6 +14,7 @@ const box = (
   height: 17,
   key: personId,
   from: null,
+  hue: -1,
   note: null,
   partners,
   personId,

@@ -368,6 +368,22 @@ export default {
     label: "Umfeld als Ring",
     hint: "Paten, Trauzeugen, Freunde und Nachbarn der Person in der Mitte stehen auf einem Ring um den Fächer, ohne Farbe, weil sie nicht verwandt sind.",
   },
+  siblings: {
+    label: "Geschwister zeigen",
+    hint: "Brüder und Schwestern stehen neben der Person, die Älteren links, die Jüngeren rechts.",
+  },
+  rows: {
+    up1: "Eltern",
+    up2: "Großeltern",
+    up3: "Urgroßeltern",
+    up4: "Ururgroßeltern",
+    upMore: "{{count}}×-Urgroßeltern",
+    down1: "Kinder",
+    down2: "Enkel",
+    down3: "Urenkel",
+    down4: "Ururenkel",
+    downMore: "{{count}}×-Urenkel",
+  },
   include: {
     title: "Wer noch dazugehört",
     formerPartners: "Frühere Partner ohne gemeinsame Kinder",

@@ -1,27 +1,19 @@
-import type { NameStyle, Sex } from "@urahn/core";
+import type { NameStyle } from "@urahn/core";
 import { memo } from "react";
 
-import { useLabels } from "../../lib/labels";
-import { useSnapshot } from "../../state/app";
 import { hueOf, mix } from "./colours";
 import type { Hues } from "./colours";
 import type { TitleAlign } from "./fan";
 import { FanPosterArt } from "./fan-art";
-import {
-  BOX_PAD as PAD,
-  BOX_WIDTH,
-  boxName,
-  LEGEND_FONT,
-  NAME_INSET,
-  NAME_ROOM,
-} from "./layout";
-import type { LegendItem, PosterBox, PosterLayout } from "./layout";
+import { LEGEND_FONT } from "./layout";
+import type { LegendItem, PosterLayout } from "./layout";
 import type { Measure } from "./metrics";
-import { columnName, NAME_SIZE, POSTER_MARGIN, TITLE_BAND } from "./paper";
-import { groupMark, personMark, TITLE_MARK } from "./pick";
+import { columnName, POSTER_MARGIN, TITLE_BAND } from "./paper";
+import { groupMark, TITLE_MARK } from "./pick";
 import { drawingOrigin, posterGrid } from "./register";
 import { SunArt } from "./sun-art";
 import { TimelineArt } from "./timeline-art";
+import { TreeArt } from "./tree-art";
 import { UmfeldArt } from "./umfeld-art";
 
 /*
@@ -137,18 +129,6 @@ export interface PosterStyle {
   nameStyle: NameStyle;
 }
 
-const NAME_LINE = 1.2;
-const PARTNER_SIZE = 2.7;
-const NOTE_SIZE = 2.5;
-
-/** The size a line of `size` takes to fit `room`, in mm. */
-const fitted = (
-  text: string,
-  size: number,
-  room: number,
-  measure: Measure
-): number => Math.min(size, room / Math.max(measure(text), 1));
-
 type Colours = (typeof POSTER_THEMES)[PosterTheme] & {
   hues: Hues;
   tone: string | null;
@@ -164,127 +144,6 @@ export const paperColours = (
   hues,
   tone,
 });
-
-const sexColour = (sex: Sex | undefined, colours: Colours): string => {
-  if (sex === "M") {
-    return colours.male;
-  }
-  return sex === "F" ? colours.female : colours.muted;
-};
-
-const Box = ({
-  box,
-  colours,
-  measure,
-  nameStyle,
-}: {
-  box: PosterBox;
-  colours: Colours;
-  measure: Measure;
-  nameStyle: NameStyle;
-}) => {
-  const labels = useLabels();
-  const snapshot = useSnapshot();
-  const { lines, fontSize } = boxName(
-    labels.person(box.personId, nameStyle),
-    measure
-  );
-  const sex = snapshot.persons.get(box.personId)?.sex;
-  // Children with several partners: each partner gets a number, and each
-  // child the number of the one it is from.
-  const numbered = box.partners.length > 1;
-  const nameTop = box.y + PAD + NAME_SIZE;
-  const datesY = nameTop + (lines.length - 1) * (fontSize * NAME_LINE) + 4.6;
-  return (
-    <g {...personMark(box.personId)}>
-      <rect
-        fill={colours.box}
-        height={box.height}
-        rx={2.4}
-        stroke={colours.stroke}
-        strokeWidth={0.35}
-        width={BOX_WIDTH}
-        x={box.x}
-        y={box.y}
-      />
-      <circle
-        cx={box.x + PAD + 0.9}
-        cy={nameTop - 1.2}
-        fill={sexColour(sex, colours)}
-        r={0.9}
-      />
-      <text
-        fill={colours.ink}
-        fontSize={fontSize}
-        fontWeight={600}
-        x={box.x + NAME_INSET}
-        y={nameTop}
-      >
-        {lines.map((line, index) => (
-          <tspan
-            dy={index === 0 ? 0 : fontSize * NAME_LINE}
-            key={line}
-            x={box.x + NAME_INSET}
-          >
-            {line}
-          </tspan>
-        ))}
-      </text>
-      <text fill={colours.muted} fontSize={2.8} x={box.x + PAD + 3} y={datesY}>
-        {box.years ?? labels.lifespan(box.personId)}
-      </text>
-      {box.from === null ? null : (
-        <text
-          fill={colours.line}
-          fontSize={2.6}
-          textAnchor="end"
-          x={box.x + BOX_WIDTH - PAD}
-          y={box.y + box.height - PAD}
-        >
-          {`∞${box.from}`}
-        </text>
-      )}
-      {box.partners.map((partnerId, index) => (
-        <text
-          fill={colours.ink}
-          fontSize={fitted(
-            `∞ ${labels.person(partnerId, "short")}`,
-            PARTNER_SIZE,
-            NAME_ROOM,
-            measure
-          )}
-          key={partnerId}
-          x={box.x + NAME_INSET}
-          y={datesY + 6.5 + index * 8}
-        >
-          <tspan fill={colours.line}>
-            {numbered ? `∞${index + 1} ` : "∞ "}
-          </tspan>
-          {labels.person(partnerId, "short")}
-          <tspan
-            dy={3.3}
-            fill={colours.muted}
-            fontSize={2.4}
-            x={box.x + PAD + 6}
-          >
-            {box.partnerYears?.[index] ?? labels.lifespan(partnerId)}
-          </tspan>
-        </text>
-      ))}
-      {box.note ? (
-        <text
-          fill={colours.muted}
-          fontSize={fitted(box.note, NOTE_SIZE, NAME_ROOM, measure)}
-          fontStyle="italic"
-          x={box.x + NAME_INSET}
-          y={box.y + box.height - 2.6}
-        >
-          {box.note}
-        </text>
-      ) : null}
-    </g>
-  );
-};
 
 const Legend = ({
   items,
@@ -485,27 +344,14 @@ const DrawingParts = ({
           timeline={layout.timeline}
         />
       ) : null}
-      {layout.lines
-        .map((points) => points.map((point) => point.join(",")).join(" "))
-        .map((points) => (
-          <polyline
-            fill="none"
-            key={points}
-            points={points}
-            stroke={colours.line}
-            strokeLinecap="round"
-            strokeWidth={0.45}
-          />
-        ))}
-      {layout.boxes.map((box) => (
-        <Box
-          box={box}
+      {layout.boxes.length > 0 ? (
+        <TreeArt
           colours={colours}
-          key={box.key}
+          layout={layout}
           measure={measure}
           nameStyle={nameStyle}
         />
-      ))}
+      ) : null}
       <Legend colours={colours} items={layout.legend} />
     </g>
   );

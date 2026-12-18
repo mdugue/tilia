@@ -370,6 +370,22 @@ export default {
     label: "Entourage en anneau",
     hint: "Parrains, témoins, amis et voisins de la personne au centre figurent sur un anneau autour de l’éventail, sans couleur, car ils ne sont pas de la famille.",
   },
+  siblings: {
+    label: "Afficher les frères et sœurs",
+    hint: "Les frères et sœurs se tiennent à côté de la personne, les aînés à gauche, les cadets à droite.",
+  },
+  rows: {
+    up1: "Parents",
+    up2: "Grands-parents",
+    up3: "Arrière-grands-parents",
+    up4: "Arrière-arrière-grands-parents",
+    upMore: "Génération {{generation}}",
+    down1: "Enfants",
+    down2: "Petits-enfants",
+    down3: "Arrière-petits-enfants",
+    down4: "Arrière-arrière-petits-enfants",
+    downMore: "Génération {{generation}}",
+  },
   include: {
     title: "Qui d’autre en fait partie",
     formerPartners: "Anciens partenaires sans enfants communs",

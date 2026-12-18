@@ -384,10 +384,40 @@ e2e("who else belongs is switched in a folded section", async (app) => {
   const living = page.getByRole("switch", {
     name: t("poster:include.livingDates"),
   });
-  await expect(living).not.toBeChecked();
-  await living.click();
+  // The years of the living are shown until they are switched off.
   await expect(living).toBeChecked();
+  await living.click();
+  await expect(living).not.toBeChecked();
 });
+
+// A tree around a person shows their brothers and sisters beside them, the
+// generations named in the margin and the year the parents married.
+e2e(
+  "a tree shows the person's siblings until they are switched off",
+  async (app) => {
+    const name = "Renate Brandt";
+    const page = await openGestalten(
+      app,
+      `/poster/${app.demo.personId(name)}?kind=tree&part=ancestors`
+    );
+    const title = t("poster:defaultTitle.ancestors", { name });
+    const poster = page.getByRole("img", {
+      name: t("poster:previewLabel", { title }),
+    });
+    const brother = poster.getByText("Klaus Brandt", { exact: true });
+    await expect(brother).toBeVisible();
+    await expect(
+      poster.getByText(t("poster:rows.up2"), { exact: true })
+    ).toBeVisible();
+    const siblings = page.getByRole("switch", {
+      name: t("poster:siblings.label"),
+    });
+    await expect(siblings).toBeChecked();
+    await siblings.click();
+    await expect(siblings).not.toBeChecked();
+    await expect(brother).toHaveCount(0);
+  }
+);
 
 e2e("a fan of ancestors is turned aside and framed", async (app) => {
   const name = "Sabine Wolf";

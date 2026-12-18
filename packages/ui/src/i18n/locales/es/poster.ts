@@ -372,6 +372,22 @@ export default {
     label: "Entorno como anillo",
     hint: "Padrinos, testigos, amigos y vecinos de la persona del centro aparecen en un anillo alrededor del abanico, sin color, porque no son parientes.",
   },
+  siblings: {
+    label: "Mostrar hermanos",
+    hint: "Los hermanos y hermanas están junto a la persona: los mayores a la izquierda, los menores a la derecha.",
+  },
+  rows: {
+    up1: "Padres",
+    up2: "Abuelos",
+    up3: "Bisabuelos",
+    up4: "Tatarabuelos",
+    upMore: "Generación {{generation}}",
+    down1: "Hijos",
+    down2: "Nietos",
+    down3: "Bisnietos",
+    down4: "Tataranietos",
+    downMore: "Generación {{generation}}",
+  },
   include: {
     title: "Quién más pertenece",
     formerPartners: "Parejas anteriores sin hijos en común",
