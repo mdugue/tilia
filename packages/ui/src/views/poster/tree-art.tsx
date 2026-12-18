@@ -238,88 +238,74 @@ const TreeBox = ({
 /** A polyline with its bends rounded off. */
 type Point = readonly [number, number];
 
-/** The box a point lies on or in, found through a grid. */
-const boxAt = (boxes: readonly PosterBox[]) => {
+/** How far a point lies outside a box; 0 on or in it. */
+const gapTo = (box: PosterBox, [x, y]: Point): number =>
+  Math.hypot(
+    Math.max(box.x - x, 0, x - box.x - BOX_WIDTH),
+    Math.max(box.y - y, 0, y - box.y - box.height)
+  );
+
+/** The box a point lies on, in or close to, found through a grid. */
+const boxNear = (boxes: readonly PosterBox[]) => {
   const grid = new Map<string, PosterBox[]>();
   for (const box of boxes) {
-    const right = Math.floor((box.x + BOX_WIDTH) / CELL);
-    const bottom = Math.floor((box.y + box.height) / CELL);
-    for (let cx = Math.floor(box.x / CELL); cx <= right; cx += 1) {
-      for (let cy = Math.floor(box.y / CELL); cy <= bottom; cy += 1) {
+    const right = Math.floor((box.x + BOX_WIDTH + LINE_GAP) / CELL);
+    const bottom = Math.floor((box.y + box.height + LINE_GAP) / CELL);
+    for (let cx = Math.floor((box.x - LINE_GAP) / CELL); cx <= right; cx += 1) {
+      for (
+        let cy = Math.floor((box.y - LINE_GAP) / CELL);
+        cy <= bottom;
+        cy += 1
+      ) {
         const key = `${cx}:${cy}`;
         grid.set(key, [...(grid.get(key) ?? []), box]);
       }
     }
   }
-  const near = 0.01;
-  return ([x, y]: Point) =>
-    (grid.get(`${Math.floor(x / CELL)}:${Math.floor(y / CELL)}`) ?? []).find(
-      (box) =>
-        x >= box.x - near &&
-        x <= box.x + BOX_WIDTH + near &&
-        y >= box.y - near &&
-        y <= box.y + box.height + near
-    );
+  return (point: Point) =>
+    (
+      grid.get(
+        `${Math.floor(point[0] / CELL)}:${Math.floor(point[1] / CELL)}`
+      ) ?? []
+    ).find((box) => gapTo(box, point) < LINE_GAP);
 };
 
-/** How far along a piece, as a share of `delta`, it reaches `low` or `high`. */
-const along = (low: number, high: number, start: number, delta: number) => {
-  if (delta > 0) {
-    return (high - start) / delta;
-  }
-  return delta < 0 ? (low - start) / delta : Number.POSITIVE_INFINITY;
-};
-
-/** Where a piece from `inside` to `outside` leaves the box. */
-const exitOf = (box: PosterBox, inside: Point, outside: Point): Point => {
-  const [ax, ay] = inside;
-  const dx = outside[0] - ax;
-  const dy = outside[1] - ay;
-  const t = Math.min(
-    1,
-    along(box.x, box.x + BOX_WIDTH, ax, dx),
-    along(box.y, box.y + box.height, ay, dy)
-  );
-  return [ax + dx * t, ay + dy * t];
-};
-
-/** `end` moved `gap` towards `toward`, if the piece between is long enough. */
-const pulledIn = (end: Point, toward: Point, gap: number): Point => {
-  const length = Math.hypot(toward[0] - end[0], toward[1] - end[1]);
-  if (length <= gap * 2) {
-    return end;
-  }
-  const share = gap / length;
-  return [
-    end[0] + (toward[0] - end[0]) * share,
-    end[1] + (toward[1] - end[1]) * share,
-  ];
-};
+/** Halvings to find where a piece comes clear of a box. */
+const SEARCH_STEPS = 16;
 
 /**
- * A line that starts on or in a box starts where it leaves the box instead,
- * a little further out, so it never quite touches it.
+ * A line that starts on, in or close to a box starts where it is first a
+ * full gap away from it, so it never quite touches the box.
  */
 const clearStart = (
   line: readonly Point[],
-  find: (point: Point) => PosterBox | undefined
+  near: (point: Point) => PosterBox | undefined
 ): Point[] => {
   const [first] = line;
-  const box = first ? find(first) : undefined;
+  const box = first ? near(first) : undefined;
   if (!(first && box)) {
     return [...line];
   }
-  const inside = (point: Point) => find(point) === box;
-  let index = 1;
-  while (index < line.length - 1 && inside(line[index] ?? first)) {
-    index += 1;
-  }
-  const next = line[index];
-  if (!next) {
+  const index = line.findIndex((point) => gapTo(box, point) >= LINE_GAP);
+  const outside = line[index];
+  if (index < 1 || !outside) {
     return [...line];
   }
-  const exit = exitOf(box, line[index - 1] ?? first, next);
-  return [pulledIn(exit, next, LINE_GAP), ...line.slice(index)];
+  // Somewhere on the piece before the first point clear of the box.
+  let inside = line[index - 1] ?? first;
+  let clear = outside;
+  for (let step = 0; step < SEARCH_STEPS; step += 1) {
+    const middle: Point = [
+      (inside[0] + clear[0]) / 2,
+      (inside[1] + clear[1]) / 2,
+    ];
+    if (gapTo(box, middle) >= LINE_GAP) {
+      clear = middle;
+    } else {
+      inside = middle;
+    }
+  }
+  return [clear, ...line.slice(index)];
 };
 
 /** A line drawn: its points, and how far from the person it reaches. */
@@ -334,7 +320,7 @@ export const clearOfBoxes = (
   lines: readonly (readonly Point[])[],
   boxes: readonly PosterBox[]
 ): ClearLine[] => {
-  const find = boxAt(boxes);
+  const find = boxNear(boxes);
   const depthAt = (point: Point | undefined) =>
     Math.abs((point && find(point)?.generation) ?? 0);
   return lines.map((line) => ({

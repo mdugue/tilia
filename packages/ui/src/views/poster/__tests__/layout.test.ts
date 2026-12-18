@@ -11,7 +11,7 @@ import type { TreeSnapshot } from "@urahn/core";
 import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 
 import type { FanForm } from "../fan";
-import { BOX_WIDTH, layoutPoster } from "../layout";
+import { BOX_WIDTH, layoutPoster, TREE_FORMS } from "../layout";
 import type {
   PosterBox,
   PosterKind,
@@ -20,6 +20,7 @@ import type {
   TreeForm,
 } from "../layout";
 import { fitPapers, recommendedPaper } from "../paper";
+import { clearOfBoxes } from "../tree-art";
 import { WORDS } from "./words";
 
 /** Everyone the tree holds, as before the switches came. */
@@ -438,4 +439,28 @@ test("every tree form draws the same people without overlaps", () => {
       expect(box.x).toBeGreaterThan(root.x);
     }
   }
+});
+
+const gapTo = (box: PosterBox, [x, y]: readonly [number, number]) =>
+  Math.hypot(
+    Math.max(box.x - x, 0, x - box.x - BOX_WIDTH),
+    Math.max(box.y - y, 0, y - box.y - box.height)
+  );
+
+test("every tree form stops its lines short of the boxes", () => {
+  const touching: string[] = [];
+  for (const treeForm of TREE_FORMS) {
+    const { lines, boxes } = formed(treeForm);
+    for (const { points } of clearOfBoxes(lines, boxes)) {
+      for (const end of [points[0], points.at(-1)]) {
+        const closest = Math.min(
+          ...boxes.map((box) => gapTo(box, end ?? [0, 0]))
+        );
+        if (closest < 1) {
+          touching.push(`${treeForm} ${closest.toFixed(2)}`);
+        }
+      }
+    }
+  }
+  expect(touching).toEqual([]);
 });
