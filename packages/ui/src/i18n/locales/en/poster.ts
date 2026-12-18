@@ -325,6 +325,9 @@ export default {
     label: "Stems follow",
     father: "Father's line",
     mother: "Mother's line",
+    both: "Both",
+    bothHint:
+      "Neither parent comes first: every child stands between its parents and takes the colour halfway between theirs.",
     timelineHint:
       "Everyone is on the timeline. This only decides which parent a child stands under and whose stem it carries on.",
   },

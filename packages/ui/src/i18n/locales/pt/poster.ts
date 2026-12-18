@@ -324,6 +324,9 @@ export default {
     label: "Os troncos seguem",
     father: "Linha paterna",
     mother: "Linha materna",
+    both: "Ambas",
+    bothHint:
+      "Nenhum dos pais vem primeiro: cada filho fica entre os pais e recebe a cor intermediária entre as deles.",
     timelineHint:
       "Todas as pessoas aparecem. Isso só decide sob qual dos pais cada filho fica e qual tronco ele continua.",
   },

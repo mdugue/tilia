@@ -325,6 +325,9 @@ export default {
     label: "Les souches suivent",
     father: "Lignée paternelle",
     mother: "Lignée maternelle",
+    both: "Les deux",
+    bothHint:
+      "Aucun parent ne passe avant l’autre : chaque enfant se place entre ses parents et prend la couleur à mi-chemin entre les leurs.",
     timelineHint:
       "Toutes les personnes y figurent. Ce choix décide seulement sous quel parent se place un enfant et quelle souche il prolonge.",
   },

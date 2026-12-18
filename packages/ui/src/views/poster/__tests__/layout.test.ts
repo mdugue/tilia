@@ -267,6 +267,24 @@ test("on a time axis every child is joined to both parents, mostly close by", ()
   }
 });
 
+test("a timeline following both parents blends every child's colour", () => {
+  const byStem = { colouring: "stem" as const, part: "everyone" as const };
+  const father = poster("timeline", "everyone", home, 4, byStem).timeline;
+  const both = poster("timeline", "everyone", home, 4, {
+    ...byStem,
+    descent: "both",
+  }).timeline;
+  expect(father?.bars.some((bar) => bar.pair)).toBe(false);
+  const child = both?.bars.find(
+    (bar) =>
+      parentsOf(snapshot, bar.personId).filter((link) =>
+        isBiological(link.relation)
+      ).length === 2
+  );
+  expect(child?.pair).toBeDefined();
+  expect(both?.bars.length).toBe(father?.bars.length);
+});
+
 test("lives on a time axis share rows where they do not overlap", () => {
   const layout = poster("timeline", "everyone", home);
   const { timeline } = layout;

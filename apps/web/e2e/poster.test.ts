@@ -200,6 +200,33 @@ e2e(
   }
 );
 
+// A timeline of everyone can follow both parents alike; stems need one line.
+e2e(
+  "a timeline can follow both parents, stems only one line",
+  { fixture: "lindner-media" },
+  async (app) => {
+    const page = await openGestalten(
+      app,
+      "/poster?kind=timeline&part=everyone"
+    );
+    const descent = page.getByRole("radiogroup", {
+      name: t("poster:descent.label"),
+    });
+    const both = byRole(descent, "radio", t("poster:descent.both"));
+    await both.click();
+    await expect(both).toBeChecked();
+    await expect(page.getByText(t("poster:descent.bothHint"))).toBeVisible();
+
+    await openGestalten(app, "/poster?kind=stems&part=everyone");
+    await expect(
+      byRole(descent, "radio", t("poster:descent.father"))
+    ).toBeChecked();
+    await expect(
+      descent.getByRole("radio", { name: t("poster:descent.both") })
+    ).toHaveCount(0);
+  }
+);
+
 // A card is the other format: a greeting over a small drawing, printed on
 // one A4 sheet that is folded once; its front alone goes out as a picture.
 // While Gestalten is switched off, the sidebar does not offer it.

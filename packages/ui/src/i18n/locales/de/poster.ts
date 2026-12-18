@@ -324,6 +324,9 @@ export default {
     label: "Stämme folgen",
     father: "Vaterlinie",
     mother: "Mutterlinie",
+    both: "Beide",
+    bothHint:
+      "Kein Elternteil geht vor: Jedes Kind steht zwischen seinen Eltern und trägt die Mitte ihrer beiden Farben.",
     timelineHint:
       "Alle Personen sind dabei. Hier geht es nur darum, unter welchem Elternteil ein Kind steht und welchen Stamm es fortsetzt.",
   },

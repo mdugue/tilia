@@ -392,6 +392,8 @@ interface TimelineColouring {
   rootId: string;
   colouring: SunColouring;
   period: PosterPeriod;
+  /** Children take the colour halfway between their parents' (not by time). */
+  both: boolean;
 }
 
 /** Colours and their legend: sides, branches, or stems and the like. */
@@ -436,6 +438,10 @@ const colouring = (
       ? [family.father.get(how.rootId), family.mother.get(how.rootId)]
       : []
   );
+  const blended = (id: string) =>
+    how.both && how.colouring !== "born"
+      ? family.father.has(id) && family.mother.has(id)
+      : parents.has(id);
   return {
     groupOf,
     // The sides stand in their fixed order, like the colours.
@@ -444,7 +450,7 @@ const colouring = (
         ? legend.toSorted((a, b) => a.group - b.group)
         : legend,
     pairOf: (id) => {
-      if (!parents.has(id)) {
+      if (!blended(id)) {
         return null;
       }
       const first = groupOf(family.father.get(id));
@@ -897,8 +903,11 @@ export const layoutTimeline = (
   }: TimelineChoice = {},
   now = new Date().getFullYear()
 ): TimelineLayout => {
-  // The choice of father or mother line is offered for everyone only.
+  // The choice of father, mother or both is offered for everyone only.
+  const both = part === "everyone" && descent === "both";
   const family = familyOf(snapshot, part === "everyone" ? descent : undefined);
+  // Following both, no parent's row comes first when a child is placed.
+  const placing: Family = both ? { ...family, line: new Map() } : family;
   const names = namesOf(snapshot, words);
   const ids = personsOf(snapshot, family, part, rootId);
   const lives = livesOf(snapshot, family, ids, now);
@@ -914,7 +923,7 @@ export const layoutTimeline = (
   const { groupOf, legend, pairOf } = colouring(
     snapshot,
     family,
-    { colouring: how, part, period, rootId },
+    { both, colouring: how, part, period, rootId },
     ids,
     words,
     names
@@ -922,7 +931,7 @@ export const layoutTimeline = (
   const first = Math.floor(((lives[0]?.born ?? now) - 5) / 10) * 10;
   const xOf = (year: number) => MARGIN + (year - first) * YEAR;
   const rows = relaxRows(
-    placeRows(lives, family, (life, row) => {
+    placeRows(lives, placing, (life, row) => {
       const text = names.full(life.id);
       const x0 = xOf(life.born);
       const pair = pairOf(life.id);
