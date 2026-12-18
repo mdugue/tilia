@@ -1498,6 +1498,48 @@ const outwardOf = ([x, y]: readonly [number, number]) => {
 const centreX = (box: PosterBox) => box.x + BOX_WIDTH / 2;
 
 /**
+ * Turns as near the wanted ones as they can be, in order, at least `gap`
+ * apart and within ±`edge`: the least squares fit (pooling neighbours that
+ * crowd each other), as wanted turns minus their place in the row must
+ * rise.
+ */
+const spreadOut = (
+  wanted: readonly number[],
+  gap: number,
+  edge: number
+): number[] => {
+  const count = wanted.length;
+  const room = Math.max(0, 2 * edge - (count - 1) * gap);
+  const low = -edge;
+  const high = low + room;
+  const pools: { sum: number; size: number }[] = [];
+  for (const [index, turn] of wanted.entries()) {
+    pools.push({ size: 1, sum: turn - index * gap });
+    for (;;) {
+      const last = pools.at(-1);
+      const before = pools.at(-2);
+      if (
+        !(last && before) ||
+        before.sum / before.size <= last.sum / last.size
+      ) {
+        break;
+      }
+      pools.pop();
+      before.sum += last.sum;
+      before.size += last.size;
+    }
+  }
+  const spread: number[] = [];
+  for (const pool of pools) {
+    const level = Math.min(high, Math.max(low, pool.sum / pool.size));
+    for (let index = 0; index < pool.size; index += 1) {
+      spread.push(level + spread.length * gap);
+    }
+  }
+  return spread;
+};
+
+/**
  * Sets the generations on half circles round the person: ancestors above,
  * descendants below, each generation further out, the boxes upright. A row
  * becomes an arc, which is longer than the row under it, so the outer
@@ -1512,32 +1554,29 @@ const onArcs = (drawing: Drawing): Drawing => {
   const rootX = centreX(root);
   // Keep a little off the horizon, so no box lies beside the person.
   const sweep = Math.PI * 0.9;
-  // Each side turns its widest box to the edge of the sweep, as a fan does,
-  // so parents stay over their children and every line runs straight out.
-  const widestOf = (sign: number) =>
-    Math.max(
-      1,
-      ...drawing.boxes
-        .filter((box) => box.generation * sign > 0)
-        .map((box) => Math.abs(centreX(box) - rootX) / (sweep / 2))
-    );
-  // Each generation's radius: a step further out, and far enough that its
-  // neighbours do not touch at the side's turn.
-  const radiiOf = (sign: number, reach: number) => {
+  // Each side spreads its boxes over the whole sweep, as a fan does: the
+  // middle of their span straight out from the person, the ends at its
+  // edges, so a lopsided tree does not leave half the arc empty.
+  const spanOf = (sign: number) => {
+    const xs = drawing.boxes
+      .filter((box) => box.generation * sign > 0)
+      .map(centreX);
+    const low = Math.min(rootX, ...xs);
+    const high = Math.max(rootX, ...xs);
+    return { middle: (low + high) / 2, wide: (high - low) / sweep };
+  };
+  // Each generation's radius: a steady step further out, so the rings stay
+  // evenly apart however uneven the tree, and long enough for its boxes.
+  const radiiOf = (sign: number) => {
     const found: [number, number][] = [];
     let radius = root.height / 2;
     for (let generation = sign; rows.has(generation); generation += sign) {
       const row = drawing.boxes.filter((box) => box.generation === generation);
-      const xs = row.map(centreX).toSorted((a, b) => a - b);
-      const closest = Math.min(
-        Number.POSITIVE_INFINITY,
-        ...xs.slice(1).map((x, index) => x - (xs[index] ?? 0))
-      );
       const tallest = Math.max(...row.map((box) => box.height));
       radius = Math.max(
         radius + STEP,
         radius + tallest + GAP_Y,
-        Math.min(reach, ((BOX_WIDTH + SLOT_GAP) * reach) / closest)
+        ((row.length - 1) * (BOX_WIDTH + SLOT_GAP)) / sweep
       );
       found.push([generation, radius]);
     }
@@ -1546,20 +1585,67 @@ const onArcs = (drawing: Drawing): Drawing => {
   // A side whose generations lie further out than its widest box needs
   // turns less, so its outermost radius becomes its reach.
   const arcSide = (sign: number) => {
-    let reach = widestOf(sign);
-    let found = radiiOf(sign, reach);
-    const outer = found.at(-1)?.[1] ?? 0;
-    if (outer > reach) {
-      reach = outer;
-      found = radiiOf(sign, reach);
-    }
-    return { found, reach };
+    const found = radiiOf(sign);
+    const { middle, wide } = spanOf(sign);
+    const reach = Math.max(1, wide, found.at(-1)?.[1] ?? 0);
+    return { found, middle, reach };
   };
   const up = arcSide(1);
   const down = arcSide(-1);
   const radii = new Map<number, number>([[0, 0], ...up.found, ...down.found]);
-  const angleOf = (x: number, upward: boolean) => {
-    const turn = (x - rootX) / (upward ? up.reach : down.reach);
+  const turnOf = (x: number, upward: boolean) => {
+    const side = upward ? up : down;
+    return (x - side.middle) / side.reach;
+  };
+  // On its ring each box keeps as near its turn as it can while its
+  // neighbours keep their distance; the turn each moved by is carried
+  // along the row to the lines that start there.
+  const shiftOf = new Map<number, (x: number) => number>();
+  for (const [generation] of rows) {
+    if (generation === 0) {
+      continue;
+    }
+    const row = drawing.boxes
+      .filter((box) => box.generation === generation)
+      .toSorted((a, b) => centreX(a) - centreX(b));
+    const wanted = row.map((box) => turnOf(centreX(box), generation > 0));
+    const given = spreadOut(
+      wanted,
+      (BOX_WIDTH + SLOT_GAP) / (radii.get(generation) ?? 1),
+      sweep / 2
+    );
+    const knotsOfRow = row.map((box, index): [number, number] => [
+      centreX(box),
+      (given[index] ?? 0) - (wanted[index] ?? 0),
+    ]);
+    const shiftAt = through(knotsOfRow);
+    const left = knotsOfRow[0]?.[0] ?? 0;
+    const right = knotsOfRow.at(-1)?.[0] ?? 0;
+    // Past the row's ends a point moves as the end box does.
+    shiftOf.set(generation, (x) => shiftAt(Math.min(right, Math.max(left, x))));
+  }
+  // A point between two rows moves with the row nearer the person, where
+  // the line it belongs to starts.
+  const rowsByTop = [...rows].toSorted(([, a], [, b]) => a.top - b.top);
+  const rowAt = (y: number): number => {
+    let best = 0;
+    let bestDistance = Number.POSITIVE_INFINITY;
+    for (const [generation, row] of rowsByTop) {
+      const distance = y < row.top ? row.top - y : Math.max(0, y - row.bottom);
+      const nearer =
+        distance < bestDistance - 0.01 ||
+        (Math.abs(distance - bestDistance) <= 0.01 &&
+          Math.abs(generation) < Math.abs(best));
+      if (nearer) {
+        best = generation;
+        bestDistance = distance;
+      }
+    }
+    return best;
+  };
+  const angleOf = (x: number, y: number, upward: boolean) => {
+    const shift = shiftOf.get(rowAt(y))?.(x) ?? 0;
+    const turn = turnOf(x, upward) + shift;
     return upward ? Math.PI / 2 - turn : (Math.PI * 3) / 2 + turn;
   };
   // Rows of the drawing map to their radius, the gaps between in proportion.
@@ -1581,7 +1667,7 @@ const onArcs = (drawing: Drawing): Drawing => {
       return [x - rootX, y - rootY];
     }
     const radius = Math.abs(signed);
-    const angle = angleOf(x, signed > 0);
+    const angle = angleOf(x, y, signed > 0);
     return [Math.cos(angle) * radius, -Math.sin(angle) * radius];
   };
   const boxes = drawing.boxes.map((box) => {
