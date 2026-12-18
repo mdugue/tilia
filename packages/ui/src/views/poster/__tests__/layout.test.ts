@@ -1,6 +1,7 @@
 import { beforeAll, expect, test } from "bun:test";
 
 import {
+  childrenOf,
   createLargeDemoTree,
   isBiological,
   loadSnapshot,
@@ -359,6 +360,44 @@ test("a reach holds the poster to near relatives and counts the rest", () => {
   expect(near.boxes.length).toBeLessThan(all.boxes.length);
   expect(near.left).toBeGreaterThan(0);
   expect(all.left).toBe(0);
+});
+
+test("stems and timeline within a reach show no distant relatives", () => {
+  // Relatives within two degrees, and whom they married.
+  const near = new Set([home]);
+  const ring = (ids: string[]) =>
+    ids.flatMap((id) => [
+      ...parentsOf(snapshot, id).map((link) => link.parentId),
+      ...childrenOf(snapshot, id).map((link) => link.childId),
+    ]);
+  for (const id of ring(ring([home]))) {
+    near.add(id);
+  }
+  for (const id of ring([home])) {
+    near.add(id);
+  }
+  const withPartners = new Set(near);
+  for (const id of near) {
+    for (const familyId of snapshot.familiesByPartner.get(id) ?? []) {
+      for (const partner of snapshot.partnersByFamily.get(familyId) ?? []) {
+        withPartners.add(partner.personId);
+      }
+    }
+  }
+  const stems = layoutPoster(snapshot, {
+    ...reachOptions(2),
+    kind: "stems",
+    part: "everyone",
+  });
+  expect(stems.shown).toBeLessThanOrEqual(withPartners.size);
+  const { timeline } = layoutPoster(snapshot, {
+    ...reachOptions(2),
+    kind: "timeline",
+    part: "everyone",
+  });
+  for (const bar of timeline?.bars ?? []) {
+    expect(withPartners.has(bar.personId)).toBe(true);
+  }
 });
 
 test("a fan can carry the circle of its person on a ring", () => {
