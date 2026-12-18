@@ -4,7 +4,7 @@ export default {
     description:
       "Um arquivo com todos os dados, as mídias e o histórico de alterações. Com ele você abre o projeto quando quiser, inclusive em outro dispositivo.",
     descriptionInPlace:
-      "Você escolhe uma vez onde fica o arquivo. Depois, o Urahn o mantém atualizado a cada alteração, e você também pode abri-lo em outro dispositivo.",
+      "Você escolhe uma vez onde fica o arquivo. Depois, o Urahn o mantém atualizado sozinho, e você também pode abri-lo em outro dispositivo.",
     done: "Salvo como arquivo",
     last: "Último salvamento como arquivo",
     never: "Nunca",
@@ -220,13 +220,14 @@ export default {
   },
   where: {
     browserRisk:
-      "Se os dados do navegador forem apagados, o projeto se perde se não tiver sido salvo como arquivo.",
+      "Salvo como arquivo, o projeto fica guardado mesmo que os dados do navegador sejam apagados algum dia.",
     browser:
-      "Fica neste navegador, neste dispositivo. Se você limpar os dados do navegador, o projeto também é apagado.",
+      "Fica neste navegador. Salvo como arquivo, ele fica guardado mesmo que os dados do navegador sejam apagados algum dia.",
     desktop: "É uma pasta no seu computador.",
     evictable:
       "Se faltar espaço, o navegador também pode removê-lo por conta própria.",
-    file: "Fica neste navegador e no arquivo “{{name}}” no seu computador. O Urahn grava o arquivo de novo depois de cada alteração.",
+    file: "Seguro no arquivo “{{name}}”. O Urahn o mantém atualizado sozinho.",
+    fileKept: "O Urahn mantém o arquivo atualizado sozinho.",
     folder: "Fica em uma pasta no seu computador.",
     memory:
       "No momento, este navegador não dá ao Urahn um armazenamento permanente. O projeto só fica até você fechar ou recarregar a aba.",

@@ -4,7 +4,7 @@ export default {
     description:
       "Eine Datei mit allen Daten, Medien und dem Änderungsverlauf. Mit ihr öffnest du das Projekt jederzeit wieder, auch auf einem anderen Gerät.",
     descriptionInPlace:
-      "Du wählst einmal, wo die Datei liegen soll. Danach hält Urahn sie nach jeder Änderung aktuell, und du kannst sie auch auf einem anderen Gerät öffnen.",
+      "Du wählst einmal, wo die Datei liegen soll. Danach hält Urahn sie von selbst aktuell, und du kannst sie auch auf einem anderen Gerät öffnen.",
     done: "Als Datei gespeichert",
     last: "Zuletzt als Datei gespeichert",
     never: "Noch nie",
@@ -222,13 +222,14 @@ export default {
   },
   where: {
     browserRisk:
-      "Werden die Browserdaten gelöscht, ist das Projekt ohne gespeicherte Datei verloren.",
+      "Als Datei gespeichert, bleibt das Projekt auch erhalten, wenn die Browserdaten einmal gelöscht werden.",
     browser:
-      "Liegt in diesem Browser auf diesem Gerät. Löschst du die Browserdaten, ist auch das Projekt gelöscht.",
+      "Liegt in diesem Browser. Als Datei gespeichert, bleibt es auch erhalten, wenn die Browserdaten einmal gelöscht werden.",
     desktop: "Liegt als Ordner auf deinem Computer.",
     evictable:
       "Wird der Speicherplatz knapp, darf der Browser es auch von sich aus entfernen.",
-    file: "Liegt in diesem Browser und in der Datei „{{name}}“ auf deinem Computer. Urahn schreibt die Datei nach jeder Änderung neu.",
+    file: "Gesichert in der Datei „{{name}}“. Urahn hält sie von selbst aktuell.",
+    fileKept: "Urahn hält die Datei von selbst aktuell.",
     folder: "Liegt in einem Ordner auf deinem Computer.",
     memory:
       "Dieser Browser gibt Urahn gerade keinen dauerhaften Speicher. Das Projekt bleibt nur, bis du den Tab schließt oder neu lädst.",

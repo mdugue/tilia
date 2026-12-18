@@ -373,7 +373,8 @@ export const BackupStrip = () => {
   const state = line ?? { label: t(`where.${storage}`), level: "calm" };
   let detail: string | null = line ? t(`where.${storage}`) : null;
   if (file) {
-    detail = t("where.file", { name: file.name });
+    // The label above already names the file.
+    detail = t("where.fileKept");
   } else if (storage === "browser") {
     detail = t("where.browserRisk");
   }

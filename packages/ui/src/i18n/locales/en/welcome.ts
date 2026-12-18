@@ -15,7 +15,7 @@ export default {
     evictable:
       "If storage runs low, the browser may also remove them on its own.",
     fileTip:
-      "In Chrome and Edge a project can live in a file on your computer instead, which Urahn keeps up to date after every change.",
+      "In Chrome and Edge a project can live in a file on your computer instead, which Urahn keeps up to date by itself.",
     memory:
       "This browser isn’t giving Urahn any lasting storage right now, for example in a private window. Everything stays only until you close or reload the tab.",
     persisted: "The browser has agreed not to remove them on its own.",

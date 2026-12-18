@@ -15,7 +15,7 @@ export default {
     evictable:
       "Si falta espacio, el navegador también puede eliminarlos por su cuenta.",
     fileTip:
-      "En Chrome y Edge, un proyecto también puede estar en un archivo de tu ordenador, que Urahn mantiene al día tras cada cambio.",
+      "En Chrome y Edge, un proyecto también puede estar en un archivo de tu ordenador, que Urahn mantiene al día por sí solo.",
     memory:
       "Ahora mismo este navegador no le da a Urahn almacenamiento permanente, por ejemplo en el modo privado. Todo se conserva solo hasta que cierres o recargues la pestaña.",
     persisted:

@@ -15,7 +15,7 @@ export default {
     evictable:
       "Si l’espace vient à manquer, le navigateur peut aussi les supprimer de lui-même.",
     fileTip:
-      "Dans Chrome et Edge, un projet peut aussi se trouver dans un fichier sur votre ordinateur, qu’Urahn met à jour après chaque modification.",
+      "Dans Chrome et Edge, un projet peut aussi se trouver dans un fichier sur votre ordinateur, qu’Urahn tient à jour de lui-même.",
     memory:
       "Ce navigateur n’accorde pas de stockage durable à Urahn pour l’instant, par exemple en navigation privée. Rien ne subsiste après la fermeture ou le rechargement de l’onglet.",
     persisted: "Le navigateur s’est engagé à ne pas les supprimer de lui-même.",

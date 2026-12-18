@@ -15,7 +15,7 @@ export default {
     evictable:
       "Wird der Speicherplatz knapp, darf der Browser sie auch von sich aus entfernen.",
     fileTip:
-      "In Chrome und Edge kann ein Projekt stattdessen als Datei auf deinem Computer liegen, die Urahn nach jeder Änderung aktuell hält.",
+      "In Chrome und Edge kann ein Projekt stattdessen als Datei auf deinem Computer liegen, die Urahn von selbst aktuell hält.",
     memory:
       "Dieser Browser gibt Urahn gerade keinen dauerhaften Speicher, etwa im privaten Modus. Alles bleibt nur, bis du den Tab schließt oder neu lädst.",
     persisted: "Der Browser hat zugesagt, sie nicht von sich aus zu entfernen.",

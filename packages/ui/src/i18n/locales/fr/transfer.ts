@@ -4,7 +4,7 @@ export default {
     description:
       "Un fichier avec toutes les données, les médias et l’historique des modifications. Il vous permet de rouvrir le projet à tout moment, y compris sur un autre appareil.",
     descriptionInPlace:
-      "Vous choisissez une fois l’emplacement du fichier. Ensuite, Urahn le tient à jour à chaque modification, et vous pouvez aussi l’ouvrir sur un autre appareil.",
+      "Vous choisissez une fois l’emplacement du fichier. Ensuite, Urahn le tient à jour de lui-même, et vous pouvez aussi l’ouvrir sur un autre appareil.",
     done: "Enregistré comme fichier",
     last: "Dernier enregistrement comme fichier",
     never: "Jamais",
@@ -225,13 +225,14 @@ export default {
   },
   where: {
     browserRisk:
-      "Si les données du navigateur sont effacées, le projet est perdu s’il n’a pas été enregistré comme fichier.",
+      "Enregistré comme fichier, le projet est conservé même si les données du navigateur sont un jour effacées.",
     browser:
-      "Se trouve dans ce navigateur, sur cet appareil. Si vous effacez les données du navigateur, le projet est effacé lui aussi.",
+      "Se trouve dans ce navigateur. Enregistré comme fichier, il est conservé même si les données du navigateur sont un jour effacées.",
     desktop: "C’est un dossier de votre ordinateur.",
     evictable:
       "Si l’espace vient à manquer, le navigateur peut aussi le supprimer de lui-même.",
-    file: "Se trouve dans ce navigateur et dans le fichier «\u00A0{{name}}\u00A0» de votre ordinateur. Urahn réécrit le fichier après chaque modification.",
+    file: "À l’abri dans le fichier «\u00A0{{name}}\u00A0». Urahn le tient à jour de lui-même.",
+    fileKept: "Urahn tient le fichier à jour de lui-même.",
     folder: "Se trouve dans un dossier de votre ordinateur.",
     memory:
       "Ce navigateur n’accorde pour l’instant aucun stockage durable à Urahn. Le projet n’est conservé que jusqu’à la fermeture ou au rechargement de l’onglet.",

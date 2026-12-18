@@ -4,7 +4,7 @@ export default {
     description:
       "One file with all data, media and the change history. You can open the project from it at any time, on another device too.",
     descriptionInPlace:
-      "You choose once where the file goes. After that, Urahn keeps it up to date with every change, and you can open it on another device too.",
+      "You choose once where the file goes. After that, Urahn keeps it up to date by itself, and you can open it on another device too.",
     done: "Saved as a file",
     last: "Last saved as a file",
     never: "Never",
@@ -221,13 +221,14 @@ export default {
   },
   where: {
     browserRisk:
-      "If the browser’s data is cleared, the project is lost unless it’s saved as a file.",
+      "Saved as a file, the project stays safe even if the browser’s data is ever cleared.",
     browser:
-      "Kept in this browser on this device. If you clear the browser’s data, the project is deleted too.",
+      "Kept in this browser. Saved as a file, it stays safe even if the browser’s data is ever cleared.",
     desktop: "Kept as a folder on your computer.",
     evictable:
       "If storage runs low, the browser may also remove it on its own.",
-    file: "Kept in this browser and in the file “{{name}}” on your computer. Urahn rewrites the file after every change.",
+    file: "Safe in the file “{{name}}”. Urahn keeps it up to date by itself.",
+    fileKept: "Urahn keeps the file up to date by itself.",
     folder: "Kept in a folder on your computer.",
     memory:
       "This browser isn’t giving Urahn permanent storage right now. The project stays only until you close or reload the tab.",
