@@ -75,7 +75,8 @@ const underMark = (
 /**
  * One fan: first its shape in the colour of the paper and a little wider,
  * so that where it lies over an earlier fan it cuts that one off cleanly,
- * then its fields and names.
+ * then its fields and names, each bent along its ring where it runs
+ * along it.
  */
 export const SunFanArt = ({
   fan,
@@ -111,6 +112,7 @@ export const SunFanArt = ({
       {shown.map(({ segment, faint }) => (
         <RingName
           colours={colours}
+          curved
           faint={faint}
           key={segment.personId}
           segment={segment}
