@@ -33,6 +33,15 @@ export const INCLUDE_KEYS: readonly IncludeKey[] = [
 
 export type IncludeCounts = Record<IncludeKey, number>;
 
+/** Every switch is on: everyone the poster could show. */
+export const INCLUDE_ALL: Include = {
+  formerPartners: true,
+  infants: true,
+  inLawAncestors: true,
+  stepChildren: true,
+  unnamed: true,
+};
+
 const NOT_OWN: ReadonlySet<ParentRelation> = new Set([
   "step",
   "foster",
@@ -83,9 +92,52 @@ const formerUnions = (snapshot: TreeSnapshot): Set<string> => {
 
 export interface IncludedTree {
   snapshot: TreeSnapshot;
-  /** How many persons each switch is about, whatever it is set to. */
-  counts: IncludeCounts;
+  /** Who each switch is about in the whole tree, whatever it is set to. */
+  members: Record<IncludeKey, ReadonlySet<string>>;
 }
+
+/**
+ * Who stands on a poster only through earlier unions without children:
+ * their partners there, unless they have a union that stays.
+ */
+const formerPartnersOf = (
+  snapshot: TreeSnapshot,
+  former: ReadonlySet<string>
+): Set<string> => {
+  const found = new Set<string>();
+  for (const familyId of former) {
+    for (const partner of snapshot.partnersByFamily.get(familyId) ?? []) {
+      const own = snapshot.familiesByPartner.get(partner.personId) ?? [];
+      if (own.every((id) => former.has(id))) {
+        found.add(partner.personId);
+      }
+    }
+  }
+  return found;
+};
+
+/** How many of whom each switch is about stand among `shown`. */
+export const countsAmong = (
+  members: IncludedTree["members"],
+  shown: ReadonlySet<string>
+): IncludeCounts => {
+  const among = (key: IncludeKey): number => {
+    let count = 0;
+    for (const id of members[key]) {
+      if (shown.has(id)) {
+        count += 1;
+      }
+    }
+    return count;
+  };
+  return {
+    formerPartners: among("formerPartners"),
+    inLawAncestors: among("inLawAncestors"),
+    infants: among("infants"),
+    stepChildren: among("stepChildren"),
+    unnamed: among("unnamed"),
+  };
+};
 
 export const includeTree = (
   snapshot: TreeSnapshot,
@@ -129,12 +181,12 @@ export const includeTree = (
       }
     }
   }
-  const counts: IncludeCounts = {
-    formerPartners: former.size,
-    inLawAncestors: inLaws.size,
-    infants: infants.size,
-    stepChildren: steps.size,
-    unnamed: unnamed.size,
+  const members = {
+    formerPartners: formerPartnersOf(snapshot, former),
+    inLawAncestors: inLaws,
+    infants,
+    stepChildren: steps,
+    unnamed,
   };
   const dropChild = (link: FamilyChild): boolean =>
     (!include.stepChildren && isStepLink(link)) ||
@@ -164,13 +216,28 @@ export const includeTree = (
         : families.filter((familyId) => !former.has(familyId))
     );
   }
+  // Who the switches left without any tie stays off, not alone on a poster of everyone.
+  const linked = (
+    id: string,
+    byChild: ReadonlyMap<string, readonly unknown[]>,
+    byPartner: ReadonlyMap<string, readonly unknown[]>
+  ) =>
+    (byChild.get(id) ?? []).length > 0 || (byPartner.get(id) ?? []).length > 0;
+  const persons = new Map(
+    [...snapshot.persons].filter(
+      ([id]) =>
+        linked(id, familiesByChild, familiesByPartner) ||
+        !linked(id, snapshot.familiesByChild, snapshot.familiesByPartner)
+    )
+  );
   return {
-    counts,
+    members,
     snapshot: {
       ...snapshot,
       childrenByFamily,
       familiesByChild,
       familiesByPartner,
+      persons,
     },
   };
 };

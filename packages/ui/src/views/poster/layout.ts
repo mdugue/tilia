@@ -13,8 +13,8 @@ import type { HueOrder, LegendEntry } from "./colours";
 import { cutTree, reachTree } from "./cut";
 import { hasSides, layoutFanPoster } from "./fan";
 import type { FanForm, FanPoster, FanWords } from "./fan";
-import { includeTree } from "./include";
-import type { Include, IncludeCounts } from "./include";
+import { countsAmong, INCLUDE_ALL, INCLUDE_KEYS, includeTree } from "./include";
+import type { Include, IncludeCounts, IncludedTree } from "./include";
 import { GUESSED_LETTER, narrowestSplit } from "./metrics";
 import type { Measure } from "./metrics";
 import { NAME_SIZE } from "./paper";
@@ -225,7 +225,10 @@ export interface PosterLayout {
   shown: number;
   /** Blood relatives left out by the reach (`PosterOptions.reach`). */
   left?: number;
-  /** How many persons each switch of `PosterOptions.include` is about. */
+  /**
+   * How many persons each switch of `PosterOptions.include` is about on
+   * this poster: of those it would show with every switch on.
+   */
   included?: IncludeCounts;
   /** Height of every name at scale 1, in mm, smallest first. */
   nameSizes: number[];
@@ -2291,23 +2294,105 @@ const marriageText = (
   return null;
 };
 
+/** Everyone a laid-out poster draws, partners included. */
+const drawnIn = (built: Built): Set<string> => {
+  const drawn = new Set<string>();
+  for (const box of built.boxes) {
+    drawn.add(box.personId);
+    for (const partner of box.partners) {
+      drawn.add(partner);
+    }
+  }
+  if (built.fan) {
+    drawn.add(built.fan.centre.personId);
+    if (built.fan.centre.partnerId) {
+      drawn.add(built.fan.centre.partnerId);
+    }
+    for (const segment of built.fan.segments) {
+      drawn.add(segment.personId);
+    }
+  }
+  for (const fan of built.sun?.fans ?? []) {
+    drawn.add(fan.founderId);
+    for (const id of fan.partnerIds) {
+      drawn.add(id);
+    }
+    for (const segment of fan.segments) {
+      drawn.add(segment.personId);
+    }
+  }
+  for (const bar of built.timeline?.bars ?? []) {
+    drawn.add(bar.personId);
+  }
+  return drawn;
+};
+
+/** The tree a poster is drawn from: who the switches let on, held to the reach, cut. */
+const posterTree = (
+  snapshot: TreeSnapshot,
+  options: PosterOptions,
+  include: Include
+) => {
+  const included = includeTree(
+    snapshot,
+    options.rootId,
+    include,
+    options.part !== "everyone" && options.kind !== "stems"
+  );
+  const reached = reachTree(included.snapshot, options.rootId, options.reach);
+  return {
+    included,
+    reached,
+    ...cutTree(reached.snapshot, options.rootId, options.cut),
+  };
+};
+
+/** A poster of everyone in its tree, whose drawing need not be asked who it shows. */
+const showsWholeTree = (options: PosterOptions): boolean =>
+  options.kind === "stems" ||
+  (options.kind === "timeline" &&
+    options.part !== "ancestors" &&
+    options.part !== "descendants");
+
+/**
+ * How many each switch is about on this poster: who it would show with
+ * every switch on, counted. Where a switch with anyone to show is off,
+ * the poster is laid out once more with all of them on to know.
+ */
+const includedOn = (
+  snapshot: TreeSnapshot,
+  options: PosterOptions,
+  members: IncludedTree["members"],
+  current: { shown: TreeSnapshot; built: Built }
+): IncludeCounts => {
+  const allOn = INCLUDE_KEYS.every(
+    (key) => options.include[key] || members[key].size === 0
+  );
+  const whole = showsWholeTree(options);
+  if (allOn) {
+    return countsAmong(
+      members,
+      whole ? new Set(current.shown.persons.keys()) : drawnIn(current.built)
+    );
+  }
+  const { snapshot: every } = posterTree(snapshot, options, INCLUDE_ALL);
+  if (whole) {
+    return countsAmong(members, new Set(every.persons.keys()));
+  }
+  return countsAmong(members, drawnIn(BUILDERS[options.kind](every, options)));
+};
+
 export const layoutPoster = (
   snapshot: TreeSnapshot,
   options: PosterOptions,
   onProgress?: Progress
 ): PosterLayout => {
-  const included = includeTree(
-    snapshot,
-    options.rootId,
-    options.include,
-    options.part !== "everyone" && options.kind !== "stems"
-  );
-  const reached = reachTree(included.snapshot, options.rootId, options.reach);
-  const { snapshot: shown, hidden } = cutTree(
-    reached.snapshot,
-    options.rootId,
-    options.cut
-  );
+  const {
+    included,
+    reached,
+    snapshot: shown,
+    hidden,
+  } = posterTree(snapshot, options, options.include);
   const years =
     hidden.size === 0 && options.livingYears
       ? options.words.years
@@ -2367,18 +2452,22 @@ export const layoutPoster = (
     ...entry,
     width: options.words.width(entry.label),
   }));
+  const counts = includedOn(snapshot, options, included.members, {
+    built: drawn,
+    shown,
+  });
   if (!options.legend) {
     return {
       ...built,
       groups,
-      included: included.counts,
+      included: counts,
       left: reached.left,
       legend: [],
     };
   }
   return {
     ...withLegend({ ...built, groups }),
-    included: included.counts,
+    included: counts,
     left: reached.left,
   };
 };
