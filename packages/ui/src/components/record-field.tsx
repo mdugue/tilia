@@ -325,6 +325,8 @@ interface DateValueProps {
   value: string;
   saved?: string;
   onChange: (value: string) => void;
+  /** Width of the field, full by default. */
+  className?: string;
 }
 
 /** A date that becomes a date field while the page is edited. */
@@ -333,6 +335,7 @@ export const DateValue = ({
   value,
   saved,
   onChange,
+  className = "w-full",
 }: DateValueProps) => {
   const editing = useEditing();
   const labels = useLabels();
@@ -348,7 +351,7 @@ export const DateValue = ({
   return (
     <Control changed={saved !== undefined && value !== saved}>
       <DateField
-        className="w-full"
+        className={className}
         label={label}
         onChange={(date) => {
           onChange(date ? toCanonical(date) : "");

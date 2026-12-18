@@ -185,8 +185,8 @@ const NameEvidence = ({ id, claim }: { id: string; claim: string }) => {
     <div className="flex flex-col pb-2">
       <Facts>
         <Fact label={t("citations.title")}>
-          <div className="flex min-h-(--urahn-control-height) items-center">
-            <div className="-ms-1.5">{evidence.mark}</div>
+          <div className="-ms-1.5 flex min-h-(--urahn-control-height) items-center">
+            {evidence.mark}
           </div>
         </Fact>
       </Facts>

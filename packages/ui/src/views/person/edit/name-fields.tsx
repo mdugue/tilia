@@ -112,11 +112,8 @@ const RareParts = ({ draft, patch }: NameFieldsProps) => {
   const { t } = useTranslation("persons");
   const consistent = isCallNameConsistent(draft);
   const types = useNameTypeOptions();
-  // A new person's names are all new: nothing for a further name to keep.
-  const offered = {
-    callName: offersPart(draft, "callName"),
-    nickname: offersPart(draft, "nickname"),
-  };
+  const offersCallName = offersPart(draft, "callName");
+  const offersNickname = offersPart(draft, "nickname");
   return (
     <div className="text-foreground grid gap-x-3 gap-y-4 sm:grid-cols-6">
       <TextField
@@ -146,7 +143,7 @@ const RareParts = ({ draft, patch }: NameFieldsProps) => {
         placeholder={t("nameEditor.suffixPlaceholder")}
         value={draft.suffix}
       />
-      {offered.callName ? (
+      {offersCallName ? (
         <TextField
           className="sm:col-span-3"
           description={
@@ -165,7 +162,7 @@ const RareParts = ({ draft, patch }: NameFieldsProps) => {
           value={draft.callName}
         />
       ) : null}
-      {offered.nickname ? (
+      {offersNickname ? (
         <TextField
           className="sm:col-span-3"
           label={t("name.nickname")}

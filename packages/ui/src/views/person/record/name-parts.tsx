@@ -1,10 +1,9 @@
 import { Button } from "@ui-sdk/react/button";
-import { isWithheldByDefault, toCanonical } from "@urahn/core";
+import { fromCanonical, isWithheldByDefault, toCanonical } from "@urahn/core";
 import type { NameForm } from "@urahn/core";
 import { StarIcon, XIcon } from "lucide-react";
 import { useEffect, useRef } from "react";
 
-import { DateField } from "../../../components/date-field";
 import {
   hasNameParts,
   isCallNameConsistent,
@@ -14,7 +13,7 @@ import type { NameDraft } from "../../../components/editors/name-draft";
 import {
   Add,
   ChoiceValue,
-  Control,
+  DateValue,
   Fact,
   Facts,
   RemoveButton,
@@ -52,15 +51,8 @@ export type NamePart = (typeof ALL_PARTS)[number];
  * does not get a field across the page. Given names and surname take it all.
  */
 const SHORT = "max-w-72";
-const WIDTHS: Record<NamePart, string> = {
-  callName: SHORT,
-  given: "max-w-md",
-  nickname: SHORT,
-  prefix: SHORT,
-  suffix: SHORT,
-  surname: "max-w-md",
-  surnamePrefix: SHORT,
-};
+const widthOf = (part: NamePart): string =>
+  part === "given" || part === "surname" ? "max-w-md" : SHORT;
 
 /** Parts that are rare enough to show what is meant by them. */
 const EXAMPLES: Partial<Record<NamePart, string>> = {
@@ -79,11 +71,6 @@ interface NamePartsProps {
   onPrimary: () => void;
   onRemove: () => void;
 }
-
-const exampleOf = (part: NamePart, t: (key: string) => string): string => {
-  const example = EXAMPLES[part];
-  return example ? t(example) : "";
-};
 
 interface CallNameFactProps {
   entry: NameEntry;
@@ -132,7 +119,7 @@ const CallNameFact = ({ entry, saved, focus, onChange }: CallNameFactProps) => {
     <Fact label={t("name.callName")}>
       <TextValue
         autoFocus={focus}
-        className={WIDTHS.callName}
+        className={SHORT}
         label={t("name.callName")}
         onChange={(callName) => {
           onChange({ callName });
@@ -373,12 +360,12 @@ export const NameParts = ({
             <Fact key={part} label={t(`name.${part}`)}>
               <TextValue
                 autoFocus={focus === part}
-                className={WIDTHS[part]}
+                className={widthOf(part)}
                 label={t(`name.${part}`)}
                 onChange={(value) => {
                   onChange({ [part]: value });
                 }}
-                placeholder={exampleOf(part, t)}
+                placeholder={EXAMPLES[part] ? t(EXAMPLES[part]) : ""}
                 saved={saved?.[part] ?? ""}
                 value={entry[part]}
               />
@@ -387,22 +374,15 @@ export const NameParts = ({
         )}
         {further ? null : type}
         <Fact label={t("name.period")}>
-          <Control
-            changed={
-              (saved?.date ? toCanonical(saved.date) : "") !==
-              (entry.date ? toCanonical(entry.date) : "")
-            }
-          >
-            <DateField
-              className={`w-full ${SHORT}`}
-              label={t("name.period")}
-              onChange={(date) => {
-                onChange({ date });
-              }}
-              value={entry.date}
-              variant="inline"
-            />
-          </Control>
+          <DateValue
+            className={`w-full ${SHORT}`}
+            label={t("name.period")}
+            onChange={(date) => {
+              onChange({ date: date ? fromCanonical(date) : null });
+            }}
+            saved={saved?.date ? toCanonical(saved.date) : ""}
+            value={entry.date ? toCanonical(entry.date) : ""}
+          />
         </Fact>
         <Fact label={t("name.language")}>
           <TextValue
