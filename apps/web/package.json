@@ -10,14 +10,14 @@
     "e2e:only": "bun e2e/run.ts"
   },
   "dependencies": {
-    "@sqlite.org/sqlite-wasm": "3.54.1-build1",
+    "@sqlite.org/sqlite-wasm": "3.55.0-build1",
     "@urahn/core": "workspace:*",
     "@urahn/ui": "workspace:*",
     "react": "catalog:",
     "react-dom": "catalog:"
   },
   "devDependencies": {
-    "@playwright/test": "1.65.2",
+    "@playwright/test": "1.66.1",
     "@tailwindcss/vite": "catalog:",
     "@types/bun": "catalog:",
     "@types/react": "catalog:",
