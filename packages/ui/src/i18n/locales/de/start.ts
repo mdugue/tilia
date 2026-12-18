@@ -4,18 +4,14 @@ export default {
   },
   create: {
     action: "Neues Projekt",
-    browserOnly: "Nur im Browser anlegen",
-    chooseFile: "Speicherort wählen …",
     defaultName: "Meine Familie",
     description: {
-      browser: "Ein leeres Projekt, gespeichert in diesem Browser.",
+      browser:
+        "Ein leeres Projekt in diesem Browser. Als Datei auf deinem Computer speicherst du es, wann immer du willst.",
       desktop: "Ein leeres Projekt als Ordner unter Dokumente › Urahn.",
-      file: "Ein leeres Projekt als Datei auf deinem Computer.",
       memory:
         "Ein leeres Projekt. Es bleibt nur, bis du den Tab schließt oder neu lädst.",
     },
-    fileHint:
-      "Du wählst gleich den Speicherort, und Urahn hält die Datei von da an aktuell.",
     nameLabel: "Projektname",
     title: "Neues Projekt",
   },
@@ -72,11 +68,11 @@ export default {
   },
   storage: {
     browser:
-      "Deine Projekte liegen nur in diesem Browser. Speichere regelmäßig eine Sicherungskopie.",
+      "Deine Projekte liegen in diesem Browser. Speichere sie als Datei, dann liegen sie auch sicher auf deinem Computer.",
     desktop:
       "Deine Projekte sind Ordner auf diesem Computer. Neue legt Urahn unter Dokumente › Urahn an.",
     memory:
-      "Dieser Browser speichert gerade nichts dauerhaft. Speichere eine Sicherungskopie, bevor du den Tab schließt.",
+      "Dieser Browser speichert gerade nichts dauerhaft. Speichere dein Projekt als Datei, bevor du den Tab schließt.",
     more: "Mehr dazu",
   },
 } as const;

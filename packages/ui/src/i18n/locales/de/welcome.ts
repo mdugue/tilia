@@ -1,11 +1,11 @@
 export default {
   backup: {
     browser:
-      "Speichere regelmäßig eine Sicherungskopie, am besten am Ende jeder Sitzung. Sie enthält alle Daten und Medien, und aus ihr legst du das Projekt jederzeit wieder an.",
+      "Speichere dein Projekt als Datei auf deinem Computer. In Chrome und Edge hält Urahn diese Datei danach von selbst aktuell; in anderen Browsern speicherst du sie am Ende jeder Sitzung neu.",
     desktop:
-      "Für eine Sicherung kopierst du den Projektordner oder speicherst eine Sicherungskopie, etwa auf einer externen Festplatte.",
+      "Für eine Sicherung kopierst du den Projektordner oder speicherst das Projekt als Datei, etwa auf einer externen Festplatte.",
     memory:
-      "Speichere eine Sicherungskopie, bevor du den Tab schließt oder neu lädst. Sonst geht dein Projekt verloren.",
+      "Speichere dein Projekt als Datei, bevor du den Tab schließt oder neu lädst. Sonst geht es verloren.",
   },
   data: {
     browser:
@@ -23,7 +23,7 @@ export default {
   kept: {
     line: "Alles bleibt auf deinem Gerät, ohne Konto und ohne Cloud.",
     memory:
-      "Dieser Browser behält gerade nichts: Speichere eine Sicherungskopie, bevor du den Tab schließt.",
+      "Dieser Browser behält gerade nichts: Speichere dein Projekt als Datei, bevor du den Tab schließt.",
     more: "Wo genau?",
   },
   language: "Sprache",
@@ -33,7 +33,8 @@ export default {
       description: "Elf Generationen der Familie Lindner.",
     },
     import: {
-      description: "Eine GEDCOM-Datei, etwa aus Ancestry oder MyHeritage.",
+      description:
+        "Eine Urahn-Datei oder eine GEDCOM-Datei, etwa aus Ancestry oder MyHeritage.",
       title: "Stammbaum mitbringen",
     },
     own: {

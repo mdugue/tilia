@@ -29,7 +29,7 @@ export default {
     projects: "Todos los proyectos…",
     closeWindow: "Cerrar ventana",
     createFolder: "Nueva carpeta de proyecto…",
-    backup: "Guardar copia de seguridad…",
+    backup: "Guardar como archivo…",
     export: "Exportar…",
     import: "Abrir archivo…",
     loadDemo: "Cargar la familia de ejemplo",

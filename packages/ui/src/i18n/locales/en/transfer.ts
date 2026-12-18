@@ -1,14 +1,16 @@
 export default {
   backup: {
-    action: "Save a backup",
+    action: "Save as file…",
     description:
-      "One file with all data, media and the change history. It restores the project at any time, on another device too.",
-    done: "Backup saved",
-    last: "Last backup",
-    never: "None yet",
-    remindAction: "Back up",
-    remind_one: "{{count}} change isn’t backed up yet.",
-    remind_other: "{{count}} changes aren’t backed up yet.",
+      "One file with all data, media and the change history. You can open the project from it at any time, on another device too.",
+    descriptionInPlace:
+      "You choose once where the file goes. After that, Urahn keeps it up to date with every change, and you can open it on another device too.",
+    done: "Saved as a file",
+    last: "Last saved as a file",
+    never: "Never",
+    remindAction: "Save",
+    remind_one: "{{count}} change is only in this browser so far.",
+    remind_other: "{{count}} changes are only in this browser so far.",
     since: "Since then",
   },
   changes_one: "{{count}} change",
@@ -38,8 +40,8 @@ export default {
     withMediaHint: "Makes a GEDZIP (.gdz), which not every program reads.",
   },
   file: {
-    link: "Save to a file…",
-    linked: "Urahn now saves the project to {{name}}",
+    saved: "Saved to {{name}}",
+    linked: "Urahn now keeps “{{name}}” up to date",
     problem: {
       "changed-outside": {
         action: "Overwrite file",
@@ -71,23 +73,13 @@ export default {
         "The file belongs to the project “{{project}}”. Since the two parted, each was changed on its own.",
       title: "“{{name}}” went its own way",
     },
-    newer: {
-      text: "The file belongs to the project “{{project}}” and has moved on from the state here. It was last saved on {{date}}. If you take its state, it replaces the one here.",
-      textUndated:
-        "The file belongs to the project “{{project}}” and has moved on from the state here. If you take its state, it replaces the one here.",
-      title: "“{{name}}” holds a newer state",
-    },
-    older: {
-      text: "The file belongs to the project “{{project}}” but dates from {{date}}. The project here has moved on since.",
-      textUndated:
-        "The file belongs to the project “{{project}}”, but the project here has moved on since.",
-      title: "“{{name}}” holds an older state",
-    },
+    older:
+      "“{{name}}” is older than the project here. Urahn opened the newer state.",
+    openOld: "Open the old state as a separate project",
     copy: "Open as a separate project",
-    keep: "Keep the state here",
     merge: "Merge…",
     stay: "Keep working here",
-    take: "Take the file’s state",
+    took: "Loaded the state from “{{name}}”",
   },
   folder: {
     problem: {
@@ -221,15 +213,15 @@ export default {
     file: "Saved to {{name}}",
     fileSaving: "Saving to {{name}}…",
     local: "In this browser only",
-    never: "No backup yet",
-    safe: "Backed up {{when}}",
-    unsaved_one: "{{count}} change not backed up",
-    unsaved_other: "{{count}} changes not backed up",
+    never: "Not saved as a file yet",
+    safe: "Saved as a file {{when}}",
+    unsaved_one: "{{count}} change only in the browser",
+    unsaved_other: "{{count}} changes only in the browser",
     volatile: "Not stored permanently",
   },
   where: {
     browserRisk:
-      "If the browser’s data is cleared, the project is lost unless you have a backup.",
+      "If the browser’s data is cleared, the project is lost unless it’s saved as a file.",
     browser:
       "Kept in this browser on this device. If you clear the browser’s data, the project is deleted too.",
     desktop: "Kept as a folder on your computer.",

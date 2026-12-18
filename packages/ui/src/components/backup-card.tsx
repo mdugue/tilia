@@ -2,14 +2,13 @@ import { Button } from "@ui-sdk/react/button";
 import type { TFunction } from "i18next";
 import {
   ArrowUpRightIcon,
-  FileCheckIcon,
   HardDriveDownloadIcon,
   ShareIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { useLocale, useTranslation } from "../i18n";
-import { runBackup, runLinkFile, useBackupAge } from "../lib/backup-action";
+import { runLinkFile, runSave, useBackupAge } from "../lib/backup-action";
 import { formatDay } from "../lib/format-day";
 import { run } from "../lib/run";
 import { openExport } from "../shell/export-dialog";
@@ -108,7 +107,7 @@ export const BackupDot = ({ level }: { level: BackupLevel }) => (
   />
 );
 
-const SOLVE: Record<LinkProblem, () => Promise<void>> = {
+const SOLVE: Record<LinkProblem, () => Promise<unknown>> = {
   "changed-outside": overwriteLinkedFile,
   failed: retryLinkedFile,
   missing: runLinkFile,
@@ -127,8 +126,8 @@ const WayOut = ({
 }: {
   text: string;
   action: string;
-  solve: () => Promise<void>;
-  other?: { action: string; solve: () => Promise<void> };
+  solve: () => Promise<unknown>;
+  other?: { action: string; solve: () => Promise<unknown> };
 }) => (
   <div className="flex flex-col gap-2">
     <p className="text-sm text-pretty">{text}</p>
@@ -163,14 +162,45 @@ const useWriteBlocked = (): boolean => {
   return blockedFile || folderProblem !== null;
 };
 
-/** Which of the quieter ways this project has besides export. */
-const useFurtherWays = () => {
+/** Whether the project is in a file that Urahn keeps up to date. */
+const useKeptInFile = (): boolean =>
+  useLinkedFile((state) => state.file !== null && state.problem === null);
+
+/**
+ * The one button that saves the project as a file (D-127), with what it
+ * does in a sentence; nothing where a file is kept up to date already.
+ */
+const SaveButton = ({
+  className,
+  withDescription = false,
+}: {
+  className?: string;
+  withDescription?: boolean;
+}) => {
+  const { t } = useTranslation("transfer");
   const storage = useProjectStorage();
-  const linked = useLinkedFile((state) => state.file !== null);
-  return {
-    canLink: useCanLinkFiles() && storage === "browser" && !linked,
-    onWeb: useApp((state) => state.platform?.kind === "web"),
-  };
+  const inPlace = useCanLinkFiles();
+  const kept = useKeptInFile();
+  if (kept) {
+    return null;
+  }
+  return (
+    <>
+      <Button
+        className={className}
+        data-variant={needsBackup(storage) ? "solid" : undefined}
+        onClick={runSave}
+      >
+        <HardDriveDownloadIcon aria-hidden="true" />
+        {t("backup.action")}
+      </Button>
+      {withDescription ? (
+        <p className="text-muted-foreground text-xs text-pretty">
+          {t(inPlace ? "backup.descriptionInPlace" : "backup.description")}
+        </p>
+      ) : null}
+    </>
+  );
 };
 
 /** What keeps the project from reaching its file or folder on the computer. */
@@ -248,10 +278,10 @@ const Kept = () => {
   );
 };
 
-/** The quieter ways: export, a file on the computer, the desktop app. */
+/** The quieter ways: export and the desktop app. */
 const Further = ({ onLeave }: { onLeave?: () => void }) => {
   const { t } = useTranslation("transfer");
-  const { canLink, onWeb } = useFurtherWays();
+  const onWeb = useApp((state) => state.platform?.kind === "web");
   return (
     <div className="border-border -mx-1 mt-1 flex flex-col border-t pt-2">
       <Button
@@ -265,16 +295,6 @@ const Further = ({ onLeave }: { onLeave?: () => void }) => {
         <ShareIcon aria-hidden="true" />
         {t("shell:project.export")}
       </Button>
-      {canLink ? (
-        <Button
-          className="w-full justify-start"
-          data-variant="ghost"
-          onClick={runLinkFile}
-        >
-          <FileCheckIcon aria-hidden="true" />
-          {t("file.link")}
-        </Button>
-      ) : null}
       {onWeb ? (
         <a
           className="text-foreground hover:bg-control-hover flex items-center gap-2 rounded-md px-2 py-1.5 no-underline"
@@ -305,26 +325,13 @@ interface BackupCardProps {
  * to do about it, behind the status in the sidebar.
  */
 export const BackupCard = ({ onLeave }: BackupCardProps) => {
-  const { t } = useTranslation("transfer");
-  const storage = useProjectStorage();
-  const file = useLinkedFile((state) => state.file);
-  const urgent = needsBackup(storage) && file === null;
+  const blocked = useWriteBlocked();
   return (
     <div className="flex flex-col gap-4">
       <Kept />
       <div className="flex min-w-0 flex-col gap-2">
         <WriteProblem />
-        <Button
-          className="w-full"
-          data-variant={urgent ? "solid" : undefined}
-          onClick={runBackup}
-        >
-          <HardDriveDownloadIcon aria-hidden="true" />
-          {t("backup.action")}
-        </Button>
-        <p className="text-muted-foreground text-xs text-pretty">
-          {t("backup.description")}
-        </p>
+        {blocked ? null : <SaveButton className="w-full" withDescription />}
         <Further onLeave={onLeave} />
       </div>
     </div>
@@ -360,8 +367,7 @@ export const BackupStrip = () => {
   const storage = useProjectStorage();
   const file = useLinkedFile((state) => state.file);
   const blocked = useWriteBlocked();
-  const { canLink, onWeb } = useFurtherWays();
-  const urgent = needsBackup(storage) && file === null;
+  const onWeb = useApp((state) => state.platform?.kind === "web");
   // A folder (on the computer, or the desktop app's) has no backup age to
   // tell: where it lies is then the whole state.
   const state = line ?? { label: t(`where.${storage}`), level: "calm" };
@@ -391,16 +397,7 @@ export const BackupStrip = () => {
             )}
           </div>
         </div>
-        {blocked ? null : (
-          <Button
-            className="shrink-0"
-            data-variant={urgent ? "solid" : undefined}
-            onClick={runBackup}
-          >
-            <HardDriveDownloadIcon aria-hidden="true" />
-            {t("backup.action")}
-          </Button>
-        )}
+        {blocked ? null : <SaveButton className="shrink-0" />}
       </div>
       {blocked ? <WriteProblem /> : null}
       <div className="flex flex-wrap gap-x-5 gap-y-1 ps-3.5 text-xs">
@@ -408,16 +405,6 @@ export const BackupStrip = () => {
           <ShareIcon aria-hidden="true" className="size-3.5" />
           {t("shell:project.export")}
         </StripLink>
-        {canLink ? (
-          <StripLink
-            onClick={() => {
-              void runLinkFile();
-            }}
-          >
-            <FileCheckIcon aria-hidden="true" className="size-3.5" />
-            {t("file.link")}
-          </StripLink>
-        ) : null}
         {onWeb ? (
           <a
             className="group inline-flex"

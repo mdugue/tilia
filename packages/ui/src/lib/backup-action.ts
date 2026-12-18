@@ -8,8 +8,13 @@ import {
   readBackupStatus,
   useLastBackup,
 } from "../state/backup";
-import { linkProjectFile, useLinkedFile } from "../state/linked-file";
-import { needsBackup, projectStorageOf } from "../state/storage";
+import {
+  allowLinkedFile,
+  linkProjectFile,
+  retryLinkedFile,
+  useLinkedFile,
+} from "../state/linked-file";
+import { needsBackup, projectStorageOf, storageKindOf } from "../state/storage";
 import { MINUTE_MS, relativeTime } from "./relative-time";
 import { run } from "./run";
 
@@ -17,7 +22,7 @@ import { run } from "./run";
  * Saves a project file and confirms it; silent when the user cancels. Beside
  * a project file of its own, the backup carries the day in its name.
  */
-export const runBackup = async (): Promise<boolean> => {
+const runBackup = async (): Promise<boolean> => {
   const dated = useLinkedFile.getState().file !== null;
   const saved =
     (await run(async () => await backupProject({ dated }))) === true;
@@ -27,15 +32,59 @@ export const runBackup = async (): Promise<boolean> => {
   return saved;
 };
 
-/** Chooses a file on the computer for the open project and confirms it. */
-export const runLinkFile = async (): Promise<void> => {
-  const linked = await run(linkProjectFile);
+/**
+ * Chooses a file on the computer for the open project and confirms it.
+ * False when cancelled.
+ */
+export const runLinkFile = async (): Promise<boolean> => {
+  const linked = (await run(linkProjectFile)) === true;
   const { file, problem } = useLinkedFile.getState();
   const name = file?.name;
   // A file that could not be written says so in the card instead.
   if (linked && name && problem === null) {
     toast.success(i18n.t("transfer:file.linked", { name }));
   }
+  return linked;
+};
+
+/**
+ * Whether "Als Datei speichern" ties the project to one file that Urahn
+ * keeps up to date from then on (D-62), rather than writing a copy: where
+ * the browser hands out the file's place and keeps the project itself.
+ */
+export const savesInPlace = (): boolean => {
+  const { platform } = useApp.getState();
+  return (
+    platform?.linkedFiles !== undefined && storageKindOf(platform) === "browser"
+  );
+};
+
+/**
+ * The one way to save the open project as a file (D-127). Where the browser
+ * keeps the project and hands out the file's place, the first time asks for
+ * the place and the file is kept up to date from then on; a file kept so is
+ * written at once. Everywhere else, or beside a file changed outside, a
+ * copy of the whole project is saved. False when cancelled.
+ */
+export const runSave = async (): Promise<boolean> => {
+  if (!savesInPlace()) {
+    return await runBackup();
+  }
+  const { file, problem } = useLinkedFile.getState();
+  if (!file || problem === "missing") {
+    return await runLinkFile();
+  }
+  if (problem === "changed-outside") {
+    // Which state wins is the card's question; a copy loses nothing.
+    return await runBackup();
+  }
+  await run(problem === "not-allowed" ? allowLinkedFile : retryLinkedFile);
+  const after = useLinkedFile.getState();
+  if (after.file && after.problem === null) {
+    toast.success(i18n.t("transfer:file.saved", { name: after.file.name }));
+    return true;
+  }
+  return false;
 };
 
 /**
@@ -58,7 +107,7 @@ export const announceSaved = async (): Promise<void> => {
   toast.success(saved, {
     action: {
       label: i18n.t("transfer:backup.remindAction"),
-      onAction: runBackup,
+      onAction: runSave,
     },
     description: i18n.t("transfer:backup.remind", { count: status.changes }),
   });

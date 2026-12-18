@@ -1,11 +1,11 @@
 export default {
   backup: {
     browser:
-      "Guarda con regularidad un archivo de proyecto (.urahn), a ser posible al terminar cada sesión. Contiene todos los datos y archivos multimedia, y puedes volver a importarlo cuando quieras.",
+      "Guarda tu proyecto como archivo en tu equipo. En Chrome y Edge, Urahn mantiene después ese archivo al día por sí solo; en otros navegadores, vuelve a guardarlo al terminar cada sesión.",
     desktop:
-      "Para hacer una copia de seguridad, copia la carpeta del proyecto o guarda un archivo de proyecto (.urahn), por ejemplo en un disco externo.",
+      "Para hacer una copia de seguridad, copia la carpeta del proyecto o guarda el proyecto como archivo, por ejemplo en un disco externo.",
     memory:
-      "Guarda tu proyecto en un archivo de proyecto (.urahn) antes de cerrar o recargar la pestaña. De lo contrario, se perderá.",
+      "Guarda tu proyecto como archivo antes de cerrar o recargar la pestaña. De lo contrario, se perderá.",
   },
   data: {
     browser:
@@ -24,7 +24,7 @@ export default {
   kept: {
     line: "Todo se queda en tu dispositivo, sin cuenta y sin nube.",
     memory:
-      "Este navegador no guarda nada ahora mismo: guarda una copia de seguridad antes de cerrar la pestaña.",
+      "Este navegador no guarda nada ahora mismo: guarda tu proyecto como archivo antes de cerrar la pestaña.",
     more: "¿Dónde exactamente?",
   },
   language: "Idioma",
@@ -34,7 +34,8 @@ export default {
       description: "Once generaciones de la familia Lindner.",
     },
     import: {
-      description: "Un archivo GEDCOM de Ancestry, MyHeritage u otro programa.",
+      description:
+        "Un archivo de Urahn o un archivo GEDCOM de Ancestry, MyHeritage u otro programa.",
       title: "Traer tu árbol",
     },
     own: {

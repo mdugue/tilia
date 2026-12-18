@@ -1,11 +1,11 @@
 export default {
   backup: {
     browser:
-      "Sauvegardez régulièrement votre projet dans un fichier de projet (.urahn), de préférence à la fin de chaque séance. Ce fichier contient toutes les données et tous les médias, et peut être réimporté à tout moment.",
+      "Enregistrez votre projet comme fichier sur votre ordinateur. Dans Chrome et Edge, Urahn tient ensuite ce fichier à jour de lui-même\u00A0; dans les autres navigateurs, enregistrez-le à nouveau à la fin de chaque séance.",
     desktop:
-      "Pour faire une sauvegarde, copiez le dossier du projet ou enregistrez un fichier de projet (.urahn), par exemple sur un disque externe.",
+      "Pour faire une sauvegarde, copiez le dossier du projet ou enregistrez le projet comme fichier, par exemple sur un disque externe.",
     memory:
-      "Sauvegardez votre projet dans un fichier de projet (.urahn) avant de fermer ou de recharger l’onglet. Sinon, il sera perdu.",
+      "Enregistrez votre projet comme fichier avant de fermer ou de recharger l’onglet. Sinon, il sera perdu.",
   },
   data: {
     browser:
@@ -23,7 +23,7 @@ export default {
   kept: {
     line: "Tout reste sur votre appareil, sans compte et sans cloud.",
     memory:
-      "Ce navigateur ne conserve rien pour l’instant\u00A0: enregistrez une copie de sauvegarde avant de fermer l’onglet.",
+      "Ce navigateur ne conserve rien pour l’instant\u00A0: enregistrez votre projet comme fichier avant de fermer l’onglet.",
     more: "Où exactement\u00A0?",
   },
   language: "Langue",
@@ -34,7 +34,7 @@ export default {
     },
     import: {
       description:
-        "Un fichier GEDCOM d’Ancestry, de MyHeritage ou d’un autre logiciel.",
+        "Un fichier Urahn ou un fichier GEDCOM d’Ancestry, de MyHeritage ou d’un autre logiciel.",
       title: "Apporter votre arbre",
     },
     own: {

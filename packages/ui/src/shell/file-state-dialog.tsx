@@ -7,33 +7,31 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@ui-sdk/react/dialog";
-import type { FileStateRelation } from "@urahn/core";
 import type { TFunction } from "i18next";
 
 import { useLocale, useTranslation } from "../i18n";
 import type { Locale } from "../i18n";
 import { formatDay } from "../lib/format-day";
 
-/** What becomes of the state of a project file whose tree is open here. */
-export type FileStateAnswer = "take" | "copy" | "merge" | "keep";
+/** What becomes of a project file that went on apart from the project here. */
+export type FileStateAnswer = "copy" | "merge" | "keep";
 
 export interface FileStateQuestion {
   /** The file's name. */
   file: string;
   /** The project here that holds the file's tree. */
   project: string;
-  relation: Exclude<FileStateRelation, "same">;
   /** When the file was written (`exportedAt`), if known. */
   writtenAt: string | null;
-  /** Whether the file can be merged into the project (not where it is ahead). */
+  /** Whether merging is offered (a preview feature, D-106). */
   canMerge: boolean;
 }
 
 const fileState = createDialogController<FileStateQuestion, FileStateAnswer>();
 
 /**
- * Asks what becomes of a project file's state that differs from the open
- * project's; closing the dialog keeps the project as it is.
+ * Asks what becomes of a project file that went on apart from the open
+ * project; closing the dialog keeps the project as it is.
  */
 export const askFileState = async (
   question: FileStateQuestion
@@ -49,52 +47,38 @@ const textOf = (
 ): string => {
   const params = { project: question.project };
   if (question.writtenAt === null) {
-    return t(`fileState.${question.relation}.textUndated`, params);
+    return t("fileState.apart.textUndated", params);
   }
-  return t(`fileState.${question.relation}.text`, {
+  return t("fileState.apart.text", {
     ...params,
     date: formatDay(question.writtenAt, locale),
   });
 };
 
-/** The buttons, the main one last: what most people want here. */
+/** The buttons, the main one last: merging keeps both, where it is offered. */
 const Actions = ({ question }: { question: FileStateQuestion }) => {
   const { t } = useTranslation("transfer");
-  if (question.relation === "newer") {
-    return (
-      <>
-        <DialogClose value="keep">{t("fileState.keep")}</DialogClose>
-        <DialogClose data-variant="solid" value="take">
-          {t("fileState.take")}
-        </DialogClose>
-      </>
-    );
-  }
-  const merge = question.canMerge ? (
-    <DialogClose
-      data-variant={question.relation === "apart" ? "solid" : undefined}
-      value="merge"
-    >
-      {t("fileState.merge")}
-    </DialogClose>
-  ) : null;
-  // Where both went on, merging is what keeps both; else the project stays.
-  const stayMain = question.relation === "older" || !question.canMerge;
   return (
     <>
       <DialogClose value="copy">{t("fileState.copy")}</DialogClose>
-      {question.relation === "older" ? merge : null}
-      <DialogClose data-variant={stayMain ? "solid" : undefined} value="keep">
+      <DialogClose
+        data-variant={question.canMerge ? undefined : "solid"}
+        value="keep"
+      >
         {t("fileState.stay")}
       </DialogClose>
-      {question.relation === "apart" ? merge : null}
+      {question.canMerge ? (
+        <DialogClose data-variant="solid" value="merge">
+          {t("fileState.merge")}
+        </DialogClose>
+      ) : null}
     </>
   );
 };
 
 /**
- * A project file of a tree that is open here, with another state than the
- * project (D-119): newer, older, or both went on since they parted.
+ * A project file of a tree that is open here, which went on apart from the
+ * project since they parted (D-119, D-127): the one case that asks.
  */
 export const FileStateDialog = () => {
   const { t } = useTranslation("transfer");
@@ -108,9 +92,7 @@ export const FileStateDialog = () => {
             <>
               <div data-slot="stack">
                 <DialogTitle>
-                  {t(`fileState.${payload.relation}.title`, {
-                    name: payload.file,
-                  })}
+                  {t("fileState.apart.title", { name: payload.file })}
                 </DialogTitle>
                 <DialogDescription>
                   {textOf(payload, t, locale)}

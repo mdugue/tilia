@@ -5,7 +5,7 @@ import type { Locale } from "../i18n";
 import { acceleratorOf, COMMAND_IDS } from "../keys/catalog";
 import type { CommandId } from "../keys/catalog";
 import { boundCommandIds, runCommand, useLiveCommands } from "../keys/commands";
-import { runBackup } from "../lib/backup-action";
+import { runSave } from "../lib/backup-action";
 import { run } from "../lib/run";
 import { stepWithKeys } from "../lib/undo-keys";
 import {
@@ -117,7 +117,7 @@ const isView = (value: string): value is NavView =>
 const SIMPLE: Record<string, () => void> = {
   back: goBack,
   backup: () => {
-    void runBackup();
+    void runSave();
   },
   forward: goForward,
   up: goUp,

@@ -61,7 +61,7 @@ import { Keys } from "../keys/keys";
 import { moveRegion, openFocusedMenu } from "../keys/regions";
 import { useRevealKeys } from "../keys/reveal";
 import { focusSearch } from "../keys/targets";
-import { runBackup } from "../lib/backup-action";
+import { runSave } from "../lib/backup-action";
 import { stepWithKeys } from "../lib/undo-keys";
 import { useIsMobile } from "../lib/use-media-query";
 import { byRecent, projectName, useApp } from "../state/app";
@@ -206,7 +206,7 @@ const ProjectMenu = () => {
         <MenuSeparator />
         <MenuItem
           onSelect={() => {
-            void runBackup();
+            void runSave();
           }}
           value="backup"
         >
@@ -267,7 +267,7 @@ const MemoryWarning = () => {
         <TriangleAlertIcon aria-hidden="true" className="size-4 shrink-0" />
         {t("project.memoryWarning")}
       </span>
-      <Button onClick={runBackup}>
+      <Button onClick={runSave}>
         <HardDriveDownloadIcon aria-hidden="true" />
         {t("project.backup")}
       </Button>

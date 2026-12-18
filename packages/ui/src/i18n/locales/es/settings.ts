@@ -2,7 +2,7 @@ export default {
   beta: {
     feedback: "Todo lo que notes nos ayuda. Escribe a",
     section: "Beta",
-    text: "Urahn todavía está en beta. Lo básico ya funciona, pero algunas cosas cambiarán y puede haber errores. Tus datos se quedan en tu dispositivo igualmente; aun así, guarda una copia de seguridad de vez en cuando.",
+    text: "Urahn todavía está en beta. Lo básico ya funciona, pero algunas cosas cambiarán y puede haber errores. Tus datos se quedan en tu dispositivo igualmente; aun así, guarda tu proyecto como archivo de vez en cuando.",
   },
   about: {
     credits:

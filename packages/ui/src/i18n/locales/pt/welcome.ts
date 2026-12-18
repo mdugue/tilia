@@ -1,11 +1,11 @@
 export default {
   backup: {
     browser:
-      "Salve regularmente um arquivo de projeto (.urahn), de preferência ao fim de cada sessão. Ele contém todos os dados e mídias e pode ser importado de novo quando você quiser.",
+      "Salve seu projeto como arquivo no seu computador. No Chrome e no Edge, o Urahn mantém esse arquivo atualizado sozinho depois disso; em outros navegadores, salve-o de novo ao fim de cada sessão.",
     desktop:
-      "Para fazer um backup, copie a pasta do projeto ou salve um arquivo de projeto (.urahn), por exemplo em um disco externo.",
+      "Para fazer um backup, copie a pasta do projeto ou salve o projeto como arquivo, por exemplo em um disco externo.",
     memory:
-      "Salve seu projeto em um arquivo de projeto (.urahn) antes de fechar ou recarregar a aba. Do contrário, ele se perde.",
+      "Salve seu projeto como arquivo antes de fechar ou recarregar a aba. Do contrário, ele se perde.",
   },
   data: {
     browser:
@@ -23,7 +23,7 @@ export default {
   kept: {
     line: "Tudo fica no seu dispositivo, sem conta e sem nuvem.",
     memory:
-      "Este navegador não está guardando nada agora: salve uma cópia de segurança antes de fechar a aba.",
+      "Este navegador não está guardando nada agora: salve seu projeto como arquivo antes de fechar a aba.",
     more: "Onde exatamente?",
   },
   language: "Idioma",
@@ -34,7 +34,7 @@ export default {
     },
     import: {
       description:
-        "Um arquivo GEDCOM do Ancestry, do MyHeritage ou de outro programa.",
+        "Um arquivo do Urahn ou um arquivo GEDCOM do Ancestry, do MyHeritage ou de outro programa.",
       title: "Trazer sua árvore",
     },
     own: {

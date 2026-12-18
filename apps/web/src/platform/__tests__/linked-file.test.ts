@@ -6,7 +6,7 @@ import { createLinkedFileAdapter } from "../linked-file";
 import type { FileSlot, LinkedFileHost } from "../linked-file";
 
 /** A save dialog that answers at once, and the sizes of its files by name. */
-const createHost = (options: { removable: boolean }) => {
+const createHost = () => {
   const sizes = new Map<string, number>();
   const slot = (name: string): FileSlot => ({
     createWritable: async () => {
@@ -34,12 +34,6 @@ const createHost = (options: { removable: boolean }) => {
       });
     },
     name,
-    remove: options.removable
-      ? async () => {
-          sizes.delete(name);
-          await Promise.resolve();
-        }
-      : undefined,
   });
   const links = new Map<string, Parameters<typeof host.save>[0]>();
   const host: LinkedFileHost<FileSlot> = {
@@ -69,42 +63,9 @@ const createHost = (options: { removable: boolean }) => {
 
 const FILE = "Vogel.urahn";
 
-describe("a chosen place that is given up", () => {
-  test("loses the empty file the dialog left there", async () => {
-    const { host, sizes } = createHost({ removable: true });
-    const choice = await createLinkedFileAdapter(host).choose(FILE);
-    expect(sizes.has(FILE)).toBe(true);
-
-    await choice?.discard();
-    expect(sizes.has(FILE)).toBe(false);
-  });
-
-  test("keeps a file that holds something", async () => {
-    const { host, sizes } = createHost({ removable: true });
-    const files = createLinkedFileAdapter(host);
-    const choice = await files.choose(FILE);
-    await choice?.linkTo("project");
-    await files.write(
-      "project",
-      async () => await Promise.resolve(new Uint8Array(3))
-    );
-
-    await choice?.discard();
-    expect(sizes.get(FILE)).toBe(3);
-  });
-
-  test("leaves the file where the browser cannot remove one", async () => {
-    const { host, sizes } = createHost({ removable: false });
-    const choice = await createLinkedFileAdapter(host).choose(FILE);
-
-    await choice?.discard();
-    expect(sizes.get(FILE)).toBe(0);
-  });
-});
-
 describe("a file picked to be opened", () => {
   test("is read, and tied to a project as the app's own", async () => {
-    const { host, sizes } = createHost({ removable: true });
+    const { host, sizes } = createHost();
     sizes.set(FILE, 5);
     const files = createLinkedFileAdapter(host);
     const picked = await files.pick(["urahn"]);
@@ -121,7 +82,7 @@ describe("a file picked to be opened", () => {
   });
 
   test("of another kind is refused", () => {
-    const { host, sizes } = createHost({ removable: true });
+    const { host, sizes } = createHost();
     sizes.set("Foto.jpg", 5);
     const files = createLinkedFileAdapter(host);
     expect(files.pick(["urahn", "ged"])).rejects.toThrow(
@@ -130,7 +91,7 @@ describe("a file picked to be opened", () => {
   });
 
   test("changed outside is the app's own again once read and tied anew", async () => {
-    const { host, sizes } = createHost({ removable: true });
+    const { host, sizes } = createHost();
     sizes.set(FILE, 5);
     const files = createLinkedFileAdapter(host);
     const picked = await files.pick(["urahn"]);

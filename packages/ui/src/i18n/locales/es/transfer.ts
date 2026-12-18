@@ -1,14 +1,16 @@
 export default {
   backup: {
-    action: "Guardar copia de seguridad",
+    action: "Guardar como archivo…",
     description:
-      "Un archivo con todos los datos, los archivos multimedia y el historial de cambios. Con él recuperas el proyecto cuando quieras, también en otro dispositivo.",
-    done: "Copia de seguridad guardada",
-    last: "Última copia de seguridad",
-    never: "Ninguna todavía",
-    remindAction: "Guardar copia",
-    remind_one: "{{count}} cambio aún no está en ninguna copia.",
-    remind_other: "{{count}} cambios aún no están en ninguna copia.",
+      "Un archivo con todos los datos, los archivos multimedia y el historial de cambios. Con él abres el proyecto cuando quieras, también en otro dispositivo.",
+    descriptionInPlace:
+      "Eliges una vez dónde va el archivo. Después, Urahn lo mantiene al día con cada cambio, y también puedes abrirlo en otro dispositivo.",
+    done: "Guardado como archivo",
+    last: "Último guardado como archivo",
+    never: "Nunca",
+    remindAction: "Guardar",
+    remind_one: "{{count}} cambio solo está en este navegador por ahora.",
+    remind_other: "{{count}} cambios solo están en este navegador por ahora.",
     since: "Desde entonces",
   },
   changes_one: "{{count}} cambio",
@@ -39,8 +41,8 @@ export default {
       "El resultado es un GEDZIP (.gdz), que no todos los programas leen.",
   },
   file: {
-    link: "Guardar en un archivo…",
-    linked: "Urahn guarda ahora el proyecto en {{name}}",
+    saved: "Guardado en {{name}}",
+    linked: "Urahn mantiene ahora «{{name}}» al día",
     problem: {
       "changed-outside": {
         action: "Sobrescribir el archivo",
@@ -72,23 +74,13 @@ export default {
         "El archivo pertenece al proyecto «{{project}}». Desde que se separaron, cada uno se modificó por su cuenta.",
       title: "«{{name}}» siguió su propio camino",
     },
-    newer: {
-      text: "El archivo pertenece al proyecto «{{project}}» y ha avanzado desde el estado de aquí. Se guardó por última vez el {{date}}. Si tomas su estado, sustituye al de aquí.",
-      textUndated:
-        "El archivo pertenece al proyecto «{{project}}» y ha avanzado desde el estado de aquí. Si tomas su estado, sustituye al de aquí.",
-      title: "«{{name}}» tiene un estado más reciente",
-    },
-    older: {
-      text: "El archivo pertenece al proyecto «{{project}}», pero es del {{date}}. El proyecto de aquí ha avanzado desde entonces.",
-      textUndated:
-        "El archivo pertenece al proyecto «{{project}}», pero el proyecto de aquí ya ha avanzado.",
-      title: "«{{name}}» tiene un estado anterior",
-    },
+    older:
+      "«{{name}}» es anterior al proyecto de aquí. Urahn abrió el estado más reciente.",
+    openOld: "Abrir el estado anterior como proyecto aparte",
     copy: "Abrir como proyecto aparte",
-    keep: "Mantener el estado de aquí",
     merge: "Combinar…",
     stay: "Seguir trabajando aquí",
-    take: "Tomar el estado del archivo",
+    took: "Estado de «{{name}}» cargado",
   },
   folder: {
     problem: {
@@ -222,15 +214,15 @@ export default {
     file: "Guardado en {{name}}",
     fileSaving: "Guardando en {{name}}…",
     local: "Solo en este navegador",
-    never: "Aún no hay copia de seguridad",
-    safe: "Copia guardada {{when}}",
-    unsaved_one: "{{count}} cambio sin copia",
-    unsaved_other: "{{count}} cambios sin copia",
+    never: "Aún no se guardó como archivo",
+    safe: "Guardado como archivo {{when}}",
+    unsaved_one: "{{count}} cambio solo en el navegador",
+    unsaved_other: "{{count}} cambios solo en el navegador",
     volatile: "No se guarda de forma permanente",
   },
   where: {
     browserRisk:
-      "Si se borran los datos del navegador, el proyecto se pierde si no tienes una copia de seguridad.",
+      "Si se borran los datos del navegador, el proyecto se pierde si no lo guardaste como archivo.",
     browser:
       "Está en este navegador y en este dispositivo. Si borras los datos del navegador, también se borra el proyecto.",
     desktop: "Es una carpeta de tu equipo.",

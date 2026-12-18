@@ -53,7 +53,7 @@ import type { CommandId } from "../keys/catalog";
 import { useCommand, useLiveCommands } from "../keys/commands";
 import { GO_COMMAND } from "../keys/go-keys";
 import { Keys } from "../keys/keys";
-import { runBackup } from "../lib/backup-action";
+import { runSave } from "../lib/backup-action";
 import { useLabels } from "../lib/labels";
 import { searchWords } from "../lib/search";
 import { namePartsWithForms } from "../lib/search-texts";
@@ -284,7 +284,7 @@ const useActionEntries = (): Entry[] => {
       icon: HardDriveDownloadIcon,
       label: t("palette.backupProject"),
       run: () => {
-        void runBackup();
+        void runSave();
       },
       value: "action:backup",
     },
