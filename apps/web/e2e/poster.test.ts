@@ -269,7 +269,29 @@ e2e(
       front.getByText("Grüße aus Leipzig", { exact: true })
     ).toBeVisible();
     const savePdf = button(page, t("poster:savePdf"));
-    const pdf = await readFile(await saveFile(savePdf));
+    // The file is named for what it shows and around whom, not the greeting.
+    // (Headless Chromium reports a blob's download as "download", so the
+    // name is read where the app hands it to the browser.)
+    await page.evaluate(() => {
+      document.addEventListener(
+        "click",
+        (event) => {
+          if (event.target instanceof HTMLAnchorElement) {
+            Reflect.set(globalThis, "urahnOffered", event.target.download);
+          }
+        },
+        { capture: true }
+      );
+    });
+    const saved = await saveFile(savePdf);
+    const name = await page.evaluate(() =>
+      String(Reflect.get(globalThis, "urahnOffered"))
+    );
+    expect(name.startsWith(`${t("poster:file.card")} – `)).toBe(true);
+    expect(name).toContain(
+      `– ${t("poster:file.ancestors", { name: "Sabine Wolf" })}.pdf`
+    );
+    const pdf = await readFile(saved);
     expect(pdf.subarray(0, 4).toString()).toBe("%PDF");
     // Not folded, the PDF is the front alone, in A5 (420 × 595 points).
     const folded = byRole(page, "switch", t("poster:card.fold.title"));

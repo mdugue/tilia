@@ -402,6 +402,7 @@ export const ExportFoot = ({
   background,
   bleed,
   card,
+  fileTitle,
   fit,
   sheetRef,
   svgRef,
@@ -412,6 +413,8 @@ export const ExportFoot = ({
   /** For a print shop, how far the paper's colour runs past the sheet. */
   bleed: number;
   card: CardSetup | null;
+  /** The name a saved file is offered under, without its ending. */
+  fileTitle: string;
   /** Until the poster is laid out there is nothing to save. */
   fit: PaperFit | undefined;
   sheetRef: RefObject<SVGSVGElement | null>;
@@ -441,7 +444,7 @@ export const ExportFoot = ({
             fit,
             plan: tiles,
             svg,
-            title,
+            title: fileTitle,
             words: {
               heading: t("tiles.heading", { title }),
               label: (column, row) =>
@@ -474,7 +477,7 @@ export const ExportFoot = ({
       height: sheet.height,
       origin,
       svg: (card?.folded ? sheetRef : svgRef).current,
-      title: card ? card.greeting : title,
+      title: fileTitle,
       width: sheet.width,
     });
   };
@@ -488,7 +491,7 @@ export const ExportFoot = ({
       ...withBleed(fit, bleed),
       origin,
       svg: svgRef.current,
-      title,
+      title: fileTitle,
     });
   };
   return (
@@ -611,13 +614,16 @@ const FormatItem = ({
  * the panel's foot.
  */
 export const CardPrintPanel = ({
-  card: { folded, foldMarks, greeting },
+  card: { folded, foldMarks },
+  fileTitle,
   laid,
   onLook,
   style,
   svgRef,
 }: {
   card: CardSetup;
+  /** The name a saved file is offered under, without its ending. */
+  fileTitle: string;
   /** The card once laid out; until then there is nothing to say. */
   laid: { fit: PaperFit } | null;
   onLook: (change: { folded?: boolean; foldMarks?: boolean }) => void;
@@ -692,7 +698,7 @@ export const CardPrintPanel = ({
                 format: "png",
                 height: fit.height,
                 svg: svgRef.current,
-                title: greeting,
+                title: fileTitle,
                 width: fit.width,
               });
             }}

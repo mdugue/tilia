@@ -170,6 +170,17 @@ export default {
     both: "A família de {{name}}",
     timeline: "{{name}} ao longo do tempo",
   },
+  file: {
+    ancestors: "Antepassados de {{name}}",
+    descendants: "Descendentes de {{name}}",
+    both: "Família de {{name}}",
+    card: "Cartão",
+    reach_one: "até o {{count}}º grau",
+    reach_other: "até o {{count}}º grau",
+    shop: "{{paper}} para a gráfica",
+    tiles_one: "{{paper}} em {{count}} folha {{sheet}}",
+    tiles_other: "{{paper}} em {{count}} folhas {{sheet}}",
+  },
   readability: {
     roomy: "folgado",
     good: "fácil de ler",
