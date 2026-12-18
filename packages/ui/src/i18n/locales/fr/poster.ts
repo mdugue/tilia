@@ -6,8 +6,8 @@ export default {
   print: "Imprimer",
   moreWays: "Imprimer et autres formats",
   savePdf: "Enregistrer en PDF",
-  smallest: "Plus petit texte : {{points}} pt",
-  smallestSmall: "Plus petit texte : {{points}} pt, difficile à lire sous 6 pt",
+  smallest: "plus petit texte {{points}} pt",
+  judged: "{{verdict}} · {{points}} pt",
   sheetSize: "{{width}} × {{height}} cm",
   shortNames: {
     label: "Seulement le prénom usuel et le nom",
@@ -71,19 +71,29 @@ export default {
   output: {
     label: "Sortie",
     sheet: "Une feuille en taille réelle",
+    shop: "Pour un imprimeur, avec fond perdu",
     A4: "Répartir sur des feuilles A4",
     A3: "Répartir sur des feuilles A3",
   },
   readableInfo:
     "À cette taille ({{width}} × {{height}} cm), les noms se lisent bien. Répartissez l'affiche sur des feuilles A4 ou A3, ou demandez à un imprimeur une impression sur rouleau.",
-  sheetInfo: "Un PDF au format {{paper}}, tel qu'un imprimeur le demande.",
+  sheetInfo:
+    "Un PDF au format {{paper}}, à imprimer chez vous ou dans une boutique de reprographie.",
+  shopInfo:
+    "Un PDF de {{width}} × {{height}} cm : {{bleed}} mm de plus sur chaque bord, où la couleur du papier continue. Ainsi, aucun liseré blanc ne reste après la coupe.",
   tilesInfo_one: "{{count}} feuille {{paper}}.",
   tilesInfo_other:
     "{{count}} feuilles {{paper}} ({{columns}} × {{rows}}), avec traits de coupe et 1 cm de collage. Une première page montre où va chaque feuille.",
   printHint:
     "Dans la boîte de dialogue d'impression, choisissez « Taille réelle » ou 100 %, sinon les dimensions seront fausses.",
+  wall: {
+    label: "Voir au mur",
+    hint: "Encadré au-dessus d'un buffet de 1,60 m de large, pour voir la taille réelle de l'affiche. Seule l'affiche est enregistrée et imprimée.",
+  },
+  printHintShop:
+    "En PDF vectoriel avec les polices intégrées : choisissez « Imprimer » dans le menu, puis « Enregistrer au format PDF » et les marges « Aucune ».",
   printHintTiles:
-    "Le PDF montre l’affiche entière sur une seule feuille, comme l’attend un imprimeur. Les feuilles séparées avec traits de coupe passent par « Imprimer » ; choisissez-y « Taille réelle » ou 100 %.",
+    "Le PDF contient chaque feuille avec ses traits de coupe, et en tête une page qui montre où va chacune. À l’impression, choisissez « Taille réelle » ou 100 %.",
   laying: "Un instant, l'affiche se met en place.",
   layingHint: "Pour une grande famille, cela prend une ou deux secondes.",
   previewHint:
@@ -164,11 +174,11 @@ export default {
   readability: {
     roomy: "spacieux",
     good: "bien lisible",
-    partly: "{{percent}} % lisible",
+    partly: "{{percent}} % à 6 pt ou plus",
     tooSmall: "trop petit",
   },
   paperHint:
-    "Bien lisible signifie que presque tous les noms font au moins 6 pt. Presque toutes les imprimantes acceptent l'A4 et l'A3 ; pour les grands formats, il faut un imprimeur. Sur papier mat, les couleurs paraissent plus calmes.",
+    "Le chiffre en pt est le plus petit nom de la feuille. Bien lisible signifie que presque tous les noms font au moins 6 pt. Presque toutes les imprimantes acceptent l'A4 et l'A3 ; pour les grands formats, il faut un imprimeur. Sur papier mat, les couleurs paraissent plus calmes.",
   alone: {
     ancestors:
       "Aucun ancêtre de cette personne n’a encore été saisi. Vous pouvez choisir quelqu’un d’autre dans le panneau latéral.",
@@ -202,6 +212,8 @@ export default {
     wall: "Mur de Berlin",
   },
   export: {
+    whole: "PDF d’un seul tenant",
+    wholeHint: "L’affiche entière sur une page, comme l’imprimeur en a besoin",
     label: "Autres formats",
     svg: "SVG",
     png: "PNG",
@@ -282,12 +294,12 @@ export default {
         "Elle est plus belle sur un papier naturel mat (200 à 250 g/m²), imprimée à taille réelle (100 %).",
     },
     readability: {
-      roomy: "Tous les noms se lisent bien.",
-      good: "Tous les noms se lisent bien.",
+      roomy: "Tous les noms se lisent bien ; le plus petit fait {{points}} pt.",
+      good: "Tous les noms se lisent bien ; le plus petit fait {{points}} pt.",
       partly:
-        "{{percent}} % des noms se lisent bien. Avec moins de générations, ils deviennent plus grands.",
+        "{{percent}} % des noms font 6 pt ou plus, le plus petit {{points}} pt. Avec moins de générations, ils deviennent plus grands.",
       tooSmall:
-        "Seuls {{percent}} % des noms sont lisibles. Avec moins de générations ou un autre type, la carte gagne en clarté.",
+        "Seuls {{percent}} % des noms font 6 pt ou plus, le plus petit {{points}} pt. Avec moins de générations ou un autre type, la carte gagne en clarté.",
     },
     files: {
       picture: "Recto en image",
@@ -306,6 +318,8 @@ export default {
     asFan: "Afficher en éventail",
     colourOf: "Couleur du groupe « {{name}} »",
   },
+  highlightLine: "Mettre une personne en valeur",
+  highlightLineOf: "Ascendants et descendants de",
   highlightAncestors: "Mettre en valeur les ancêtres d’une personne",
   descent: {
     label: "Les souches suivent",
@@ -342,6 +356,43 @@ export default {
     mother:
       "Un trait fin mène d’un fils à l’éventail de sa femme, où se trouvent ses enfants.",
   },
+  treeForm: {
+    label: "Disposition",
+    classic: "Classique",
+    staggered: "Décalée",
+    sideways: "À l’horizontale",
+    arc: "En arc",
+    hint: {
+      classic:
+        "Chaque génération sur une ligne, les parents juste au-dessus de leurs enfants.",
+      staggered:
+        "Là où la place manque, un nom sur deux descend d’une demi-ligne. Les noms se rapprochent et l’arbre devient plus étroit.",
+      sideways:
+        "Les générations sont en colonnes côte à côte et se lisent comme une ligne de texte : ancêtres à gauche, descendants à droite. Idéal pour les feuilles larges.",
+      arc: "Les générations sont disposées en demi-cercles autour de la personne, ancêtres en haut, descendants en bas.",
+    },
+  },
+  boxStyle: {
+    label: "Cases",
+    filled: "Pleines",
+    outlined: "Contour",
+    text: "Texte seul",
+    hint: {
+      filled:
+        "Chaque case dans la couleur de sa branche, plus claire vers l’extérieur.",
+      outlined:
+        "Des cases claires bordées de la couleur de leur branche. Moins d’encre, plus de légèreté.",
+      text: "Les noms seuls, avec au-dessus un petit trait de la couleur de leur branche. Le plus sobre.",
+    },
+  },
+  portraits: {
+    label: "Afficher les portraits",
+    hint: "Si une personne a une image principale, elle apparaît dans un cercle au-dessus de son nom.",
+  },
+  bands: {
+    label: "Bandes de générations",
+    hint: "Une génération sur deux repose sur une bande discrète : l’œil retrouve plus facilement les rangées.",
+  },
   fanForm: {
     label: "Disposition",
     centred: "Centré",
@@ -369,6 +420,30 @@ export default {
   umfeld: {
     label: "Entourage en anneau",
     hint: "Parrains, témoins, amis et voisins de la personne au centre figurent sur un anneau autour de l’éventail, sans couleur, car ils ne sont pas de la famille.",
+  },
+  siblings: {
+    label: "Frères et sœurs",
+    none: "Aucun",
+    full: "Germains",
+    all: "Tous",
+    hint: {
+      none: "Personne de la génération de la personne ne se tient à côté d’elle.",
+      full: "Les frères et sœurs qui ont les mêmes deux parents se tiennent à côté de la personne, les aînés à gauche, les cadets à droite.",
+      all: "Aussi les demi-frères et demi-sœurs, plus loin, du côté du parent qu’ils partagent avec la personne, sur une ligne en tirets.",
+    },
+    otherParents: "Afficher leurs autres parents",
+  },
+  rows: {
+    up1: "Parents",
+    up2: "Grands-parents",
+    up3: "Arrière-grands-parents",
+    up4: "Arrière-arrière-grands-parents",
+    upMore: "Génération {{generation}}",
+    down1: "Enfants",
+    down2: "Petits-enfants",
+    down3: "Arrière-petits-enfants",
+    down4: "Arrière-arrière-petits-enfants",
+    downMore: "Génération {{generation}}",
   },
   include: {
     title: "Qui d’autre en fait partie",

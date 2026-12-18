@@ -356,6 +356,12 @@ export const huesOf = (
 export const hueOf = (group: number, hues: Hues): string =>
   hues.at(group) ?? OTHER_HUE;
 
+/** The colour of a couple's field: the middle of both partners' colours. */
+export const pairHue = (
+  [first, second]: readonly [number, number],
+  hues: Hues
+): string => blend(hueOf(first, hues), hueOf(second, hues));
+
 /** A group in the legend of a poster: its colour and what it stands for. */
 export interface LegendEntry {
   group: number;

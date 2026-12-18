@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { pdfOfPictures } from "../pdf";
+import { pdfOfPages, pdfOfPictures } from "../pdf";
 
 test("a PDF of pictures has its objects where the table says", () => {
   const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
@@ -39,4 +39,37 @@ test("a PDF of pictures has its objects where the table says", () => {
   // The second strip lies under the first: PDF counts from the bottom.
   expect(text).toContain("q 200 0 0 50 0 50 cm /Im0 Do Q");
   expect(text).toContain("q 200 0 0 50 0 0 cm /Im1 Do Q");
+});
+
+test("a PDF of sheets has a page for each, every object where the table says", () => {
+  const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
+  const sheet = {
+    height: 842,
+    pictures: [
+      {
+        height: 842,
+        jpeg,
+        pixelHeight: 4,
+        pixelWidth: 3,
+        width: 595,
+        x: 0,
+        y: 0,
+      },
+    ],
+    width: 595,
+  };
+  const text = new TextDecoder("latin1").decode(
+    pdfOfPages([sheet, sheet, sheet])
+  );
+  expect(text).toContain("/Count 3");
+  expect(text.match(/\/Type \/Page /gu)).toHaveLength(3);
+  const start = Number(/startxref\n(?<at>\d+)/u.exec(text)?.groups?.at);
+  const offsets = [
+    ...text.slice(start).matchAll(/^(?<at>\d{10}) 00000 n $/gmu),
+  ].map((match) => Number(match.groups?.at));
+  // Catalog, page tree, and per sheet its page, content and picture.
+  expect(offsets).toHaveLength(2 + 3 * 3);
+  for (const [index, offset] of offsets.entries()) {
+    expect(text.slice(offset).startsWith(`${index + 1} 0 obj`)).toBe(true);
+  }
 });

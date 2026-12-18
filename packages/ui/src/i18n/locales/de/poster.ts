@@ -6,8 +6,8 @@ export default {
   print: "Drucken",
   moreWays: "Drucken und weitere Formate",
   savePdf: "Als PDF sichern",
-  smallest: "Kleinste Schrift: {{points}} pt",
-  smallestSmall: "Kleinste Schrift: {{points}} pt, unter 6 pt schwer lesbar",
+  smallest: "kleinste Schrift {{points}} pt",
+  judged: "{{verdict}} · {{points}} pt",
   sheetSize: "{{width}} × {{height}} cm",
   shortNames: {
     label: "Nur Rufname und Nachname",
@@ -71,19 +71,29 @@ export default {
   output: {
     label: "Ausgabe",
     sheet: "Ein Blatt in voller Größe",
+    shop: "Für die Druckerei, mit Beschnitt",
     A4: "Auf A4-Blätter verteilen",
     A3: "Auf A3-Blätter verteilen",
   },
   readableInfo:
     "In dieser Größe ({{width}} × {{height}} cm) sind die Namen gut lesbar. Verteile das Poster auf A4- oder A3-Blätter, oder frag eine Druckerei nach einem Druck von der Rolle.",
-  sheetInfo: "Ein PDF im Format {{paper}}, so wie es eine Druckerei braucht.",
+  sheetInfo:
+    "Ein PDF im Format {{paper}}, zum Drucken zu Hause oder im Copyshop.",
+  shopInfo:
+    "Ein PDF von {{width}} × {{height}} cm: rundum {{bleed}} mm mehr, über die die Farbe des Papiers weiterläuft. So bleibt nach dem Zuschnitt kein weißer Rand.",
   tilesInfo_one: "{{count}} Blatt {{paper}}.",
   tilesInfo_other:
     "{{count}} Blätter {{paper}} ({{columns}} × {{rows}}), mit Schnittmarken und 1 cm Klebefläche. Vorne liegt eine Seite, die zeigt, welches Blatt wohin gehört.",
   printHint:
     "Im Druckdialog „Tatsächliche Größe“ bzw. 100 % wählen, sonst stimmen die Maße nicht.",
+  wall: {
+    label: "An der Wand zeigen",
+    hint: "Gerahmt über einem Sideboard von 1,60 m Breite, damit man sieht, wie groß das Poster wirkt. Gespeichert und gedruckt wird nur das Poster.",
+  },
+  printHintShop:
+    "Als Vektor-PDF mit eingebetteten Schriften: im Menü „Drucken“ wählen, dort „Als PDF sichern“ und Ränder „Keine“.",
   printHintTiles:
-    "Das PDF zeigt das ganze Poster auf einem Blatt, so wie es eine Druckerei braucht. Die einzelnen Blätter mit Schnittmarken kommen über „Drucken“; dort „Tatsächliche Größe“ bzw. 100 % wählen.",
+    "Das PDF enthält jedes Blatt mit Schnittmarken und vorne eine Seite, die zeigt, welches wohin gehört. Beim Drucken „Tatsächliche Größe“ bzw. 100 % wählen.",
   laying: "Einen Moment, das Poster wird gelegt.",
   layingHint: "Bei großen Familien dauert das ein, zwei Sekunden.",
   previewHint: "Ziehen verschiebt das Poster, Mausrad oder zwei Finger zoomen.",
@@ -163,11 +173,11 @@ export default {
   readability: {
     roomy: "großzügig",
     good: "gut lesbar",
-    partly: "{{percent}} % lesbar",
+    partly: "{{percent}} % ab 6 pt",
     tooSmall: "zu klein",
   },
   paperHint:
-    "Gut lesbar heißt: fast alle Namen sind mindestens 6 pt groß. A4 und A3 druckt fast jeder Drucker, größere Formate eine Druckerei oder ein Copyshop. Auf mattem Papier wirken die Farben am ruhigsten.",
+    "Die Zahl in pt ist der kleinste Name auf dem Blatt. Gut lesbar heißt: fast alle Namen sind mindestens 6 pt groß. A4 und A3 druckt fast jeder Drucker, größere Formate eine Druckerei oder ein Copyshop. Auf mattem Papier wirken die Farben am ruhigsten.",
   alone: {
     ancestors:
       "Von dieser Person sind noch keine Vorfahren eingetragen. In der Seitenleiste lässt sich eine andere Person wählen.",
@@ -201,6 +211,9 @@ export default {
     wall: "Berliner Mauer",
   },
   export: {
+    whole: "PDF in einem Stück",
+    wholeHint:
+      "Das ganze Poster auf einer Seite, so wie es eine Druckerei braucht",
     label: "Weitere Formate",
     svg: "SVG",
     png: "PNG",
@@ -280,12 +293,12 @@ export default {
         "Am schönsten wird sie auf mattem Naturpapier (200 bis 250 g/m²) und in Originalgröße (100 %) gedruckt.",
     },
     readability: {
-      roomy: "Alle Namen sind gut lesbar.",
-      good: "Alle Namen sind gut lesbar.",
+      roomy: "Alle Namen sind gut lesbar, der kleinste hat {{points}} pt.",
+      good: "Alle Namen sind gut lesbar, der kleinste hat {{points}} pt.",
       partly:
-        "{{percent}} % der Namen sind gut lesbar. Mit weniger Generationen werden sie größer.",
+        "{{percent}} % der Namen haben 6 pt oder mehr, der kleinste {{points}} pt. Mit weniger Generationen werden sie größer.",
       tooSmall:
-        "Nur {{percent}} % der Namen sind lesbar. Mit weniger Generationen oder einer anderen Darstellung wird die Karte klarer.",
+        "Nur {{percent}} % der Namen haben 6 pt oder mehr, der kleinste {{points}} pt. Mit weniger Generationen oder einer anderen Darstellung wird die Karte klarer.",
     },
     files: {
       picture: "Vorderseite als Bild",
@@ -304,6 +317,8 @@ export default {
     asFan: "Als Fächer zeigen",
     colourOf: "Farbe der Gruppe „{{name}}“",
   },
+  highlightLine: "Eine Person hervorheben",
+  highlightLineOf: "Vorfahren und Nachkommen von",
   highlightAncestors: "Vorfahren einer Person hervorheben",
   descent: {
     label: "Stämme folgen",
@@ -340,6 +355,42 @@ export default {
     mother:
       "Eine feine Linie führt von einem Sohn zum Fächer seiner Frau, in dem seine Kinder stehen.",
   },
+  treeForm: {
+    label: "Lage",
+    classic: "Klassisch",
+    staggered: "Versetzt",
+    sideways: "Quer gelegt",
+    arc: "Bogen",
+    hint: {
+      classic:
+        "Jede Generation in einer Reihe, die Eltern genau über ihren Kindern.",
+      staggered:
+        "Wo es eng wird, rückt jeder zweite Name eine halbe Zeile tiefer. So stehen die Namen dichter, und der Baum wird schmaler.",
+      sideways:
+        "Die Generationen stehen in Spalten nebeneinander und lesen sich wie eine Zeile: Vorfahren links, Nachkommen rechts. Gut für breite Blätter.",
+      arc: "Die Generationen liegen auf Halbkreisen um die Person, Vorfahren oben, Nachkommen unten.",
+    },
+  },
+  boxStyle: {
+    label: "Kästen",
+    filled: "Fläche",
+    outlined: "Rahmen",
+    text: "Nur Text",
+    hint: {
+      filled: "Jeder Kasten in der Farbe seiner Seite, nach außen heller.",
+      outlined:
+        "Helle Kästen mit einem Rand in der Farbe ihrer Seite. Spart Tinte und wirkt leichter.",
+      text: "Nur die Namen, darüber ein kurzer Strich in der Farbe ihrer Seite. Am ruhigsten.",
+    },
+  },
+  portraits: {
+    label: "Porträts zeigen",
+    hint: "Wo eine Person ein Hauptbild hat, steht es rund über ihrem Namen.",
+  },
+  bands: {
+    label: "Generationsbänder",
+    hint: "Jede zweite Generation liegt auf einem zarten Band, so findet das Auge die Reihen leichter.",
+  },
   fanForm: {
     label: "Lage",
     centred: "Mittig",
@@ -367,6 +418,30 @@ export default {
   umfeld: {
     label: "Umfeld als Ring",
     hint: "Paten, Trauzeugen, Freunde und Nachbarn der Person in der Mitte stehen auf einem Ring um den Fächer, ohne Farbe, weil sie nicht verwandt sind.",
+  },
+  siblings: {
+    label: "Geschwister",
+    none: "Keine",
+    full: "Vollgeschwister",
+    all: "Alle",
+    hint: {
+      none: "Neben der Person steht niemand aus ihrer Generation.",
+      full: "Brüder und Schwestern mit beiden Eltern gemeinsam stehen neben der Person, die Älteren links, die Jüngeren rechts.",
+      all: "Dazu die Halbgeschwister, weiter außen auf der Seite des Elternteils, den sie mit der Person teilen, an einer gestrichelten Linie.",
+    },
+    otherParents: "Ihre anderen Eltern zeigen",
+  },
+  rows: {
+    up1: "Eltern",
+    up2: "Großeltern",
+    up3: "Urgroßeltern",
+    up4: "Ururgroßeltern",
+    upMore: "{{count}}×-Urgroßeltern",
+    down1: "Kinder",
+    down2: "Enkel",
+    down3: "Urenkel",
+    down4: "Ururenkel",
+    downMore: "{{count}}×-Urenkel",
   },
   include: {
     title: "Wer noch dazugehört",

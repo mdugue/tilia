@@ -1,5 +1,5 @@
 import { useTranslation } from "../../i18n";
-import { hueOf, inkOn, mix } from "./colours";
+import { hueOf, inkOn, mix, pairHue } from "./colours";
 import type { Hues } from "./colours";
 import type { Measure } from "./metrics";
 import { personMark } from "./pick";
@@ -26,10 +26,22 @@ const BAR_GROWTH = 1.5;
 const barHeight = (pitch: number): number =>
   Math.min(BAR * BAR_GROWTH, pitch - (ROW - BAR));
 
-const barFill = (bar: TimelineBar, colours: TimelineColours): string => {
-  const hue = hueOf(bar.group, colours.hues);
+/** With one person's blood line marked, everyone else is this pale. */
+const STEPPED_BACK = 0.85;
+
+const barFill = (
+  bar: TimelineBar,
+  colours: TimelineColours,
+  marked: boolean
+): string => {
+  const hue = bar.pair
+    ? pairHue(bar.pair, colours.hues)
+    : hueOf(bar.group, colours.hues);
   if (bar.strong) {
-    return mix(hue, colours.box, 0.35);
+    return mix(hue, colours.box, marked ? 0.2 : 0.35);
+  }
+  if (marked) {
+    return mix(hue, colours.box, STEPPED_BACK);
   }
   return mix(hue, colours.box, bar.married ? 0.75 : 0.5);
 };
@@ -41,14 +53,16 @@ const Bar = ({
   bar,
   colours,
   pitch,
+  marked,
 }: {
   bar: TimelineBar;
   colours: TimelineColours;
   pitch: number;
+  marked: boolean;
 }) => {
   const height = barHeight(pitch);
   const y = rowY(bar.row, pitch) - height / 2;
-  const fill = barFill(bar, colours);
+  const fill = barFill(bar, colours, marked);
   const length = bar.x1 - bar.x0;
   const ends = Number(bar.fadeIn) + Number(bar.fadeOut);
   const fade = ends > 0 ? Math.min(FADE, length / (2 * ends)) : 0;
@@ -81,20 +95,27 @@ const BarName = ({
   bar,
   colours,
   pitch,
+  marked,
 }: {
   bar: TimelineBar;
   colours: TimelineColours;
   pitch: number;
+  marked: boolean;
 }) => (
   <text
     {...personMark(bar.personId, bar.group)}
     dominantBaseline="central"
-    // A name that starts on a fading bar is read against the paper.
-    fill={inkOn(
-      bar.fadeIn ? colours.box : barFill(bar, colours),
-      colours.ink,
-      colours.box
-    )}
+    // A name that starts on a fading bar is read against the paper; one
+    // that steps back for a marked line is set quietly.
+    fill={
+      marked && !bar.strong
+        ? colours.muted
+        : inkOn(
+            bar.fadeIn ? colours.box : barFill(bar, colours, marked),
+            colours.ink,
+            colours.box
+          )
+    }
     fontSize={TIMELINE_FONT}
     fontWeight={bar.strong ? 600 : 400}
     x={bar.x0 + PAD}
@@ -145,6 +166,61 @@ const eraLabels = (
     return { below, id: era.id, text, x };
   });
 };
+
+/** How many rows the start of a line toward a far parent reaches. */
+const FAR_ROWS = 1.4;
+
+/** Where a parent's line ends: at the parent, or a short way toward a far one. */
+const linkEnd = (
+  link: TimelineLayout["links"][number],
+  pitch: number
+): number =>
+  link.far
+    ? rowY(link.to, pitch) + Math.sign(link.from - link.to) * FAR_ROWS * pitch
+    : rowY(link.from, pitch);
+
+/**
+ * A parent's line down to a child, drawn under the bars, so it passes
+ * beneath the lives between instead of seeming to join them.
+ */
+const LinkLine = ({
+  link,
+  colours,
+  pitch,
+}: {
+  link: TimelineLayout["links"][number];
+  colours: TimelineColours;
+  pitch: number;
+}) => (
+  <line
+    stroke={colours.line}
+    strokeWidth={0.25}
+    x1={link.x}
+    x2={link.x}
+    y1={linkEnd(link, pitch)}
+    y2={rowY(link.to, pitch)}
+  />
+);
+
+/** Over the bars, a dot on the parent, or an open ring toward a far one. */
+const LinkDot = ({
+  link,
+  colours,
+  pitch,
+}: {
+  link: TimelineLayout["links"][number];
+  colours: TimelineColours;
+  pitch: number;
+}) => (
+  <circle
+    cx={link.x}
+    cy={linkEnd(link, pitch)}
+    fill={link.far ? colours.background : colours.line}
+    r={0.5}
+    stroke={link.far ? colours.line : undefined}
+    strokeWidth={link.far ? 0.25 : undefined}
+  />
+);
 
 /** Lives on a time axis, with the times the family lived through behind. */
 export const TimelineArt = ({
@@ -226,37 +302,37 @@ export const TimelineArt = ({
           {label.text}
         </text>
       ))}
+      {timeline.links.map((link) => (
+        <LinkLine
+          colours={colours}
+          key={`${link.x}:${link.from}:${link.to}`}
+          link={link}
+          pitch={timeline.pitch}
+        />
+      ))}
       {timeline.bars.map((bar) => (
         <Bar
           bar={bar}
           colours={colours}
           key={bar.personId}
+          marked={timeline.marked}
           pitch={timeline.pitch}
         />
       ))}
       {timeline.links.map((link) => (
-        <g key={`${link.x}:${link.from}:${link.to}`}>
-          <line
-            stroke={colours.line}
-            strokeWidth={0.25}
-            x1={link.x}
-            x2={link.x}
-            y1={rowY(link.from, timeline.pitch)}
-            y2={rowY(link.to, timeline.pitch)}
-          />
-          <circle
-            cx={link.x}
-            cy={rowY(link.from, timeline.pitch)}
-            fill={colours.line}
-            r={0.5}
-          />
-        </g>
+        <LinkDot
+          colours={colours}
+          key={`${link.x}:${link.from}:${link.to}`}
+          link={link}
+          pitch={timeline.pitch}
+        />
       ))}
       {timeline.bars.map((bar) => (
         <BarName
           bar={bar}
           colours={colours}
           key={bar.personId}
+          marked={timeline.marked}
           pitch={timeline.pitch}
         />
       ))}

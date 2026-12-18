@@ -11,8 +11,20 @@ import { DEFAULT_TONE, POSTER_PALETTES } from "./colours";
 import type { PosterPalette } from "./colours";
 import { FAN_FORMS } from "./fan";
 import type { FanForm } from "./fan";
-import { POSTER_KINDS, POSTER_PARTS } from "./layout";
-import type { PosterKind, PosterPart } from "./layout";
+import {
+  POSTER_KINDS,
+  POSTER_PARTS,
+  SIBLING_MODES,
+  TREE_FORMS,
+  BOX_STYLES,
+} from "./layout";
+import type {
+  BoxStyle,
+  PosterKind,
+  PosterPart,
+  SiblingMode,
+  TreeForm,
+} from "./layout";
 import { SHEET_SIDES } from "./paper";
 import type { SheetSide } from "./paper";
 import { POSTER_PERIODS } from "./periods";
@@ -61,10 +73,23 @@ export interface PosterLook {
   infants: boolean;
   unnamed: boolean;
   /** The years of the living; off, only their name is printed. */
-  livingDates: boolean;
+  livingYears: boolean;
+  /** Tree: the person's brothers and sisters beside them. */
+  siblings: SiblingMode;
+  otherParents: boolean;
+  /** Tree: how the generations lie on the sheet. */
+  treeForm: TreeForm;
+  /** Tree: boxes filled with their colour, ringed in it, or names alone. */
+  boxStyle: BoxStyle;
+  /** Tree: every other generation laid on a faint band. */
+  bands: boolean;
+  /** Tree: each person's portrait at the head of their box. */
+  portraits: boolean;
   generations: number;
   /** Squares and a name register. */
   grid: boolean;
+  /** The export step shows the poster framed on a wall. */
+  wall: boolean;
   /** The address of Urahn, small in a corner of the sheet. */
   credit: boolean;
   /** What the colours stand for, named on the poster. */
@@ -98,7 +123,13 @@ const DEFAULT_LOOK: PosterLook = {
   stepChildren: false,
   infants: true,
   unnamed: false,
-  livingDates: false,
+  livingYears: true,
+  siblings: "all",
+  otherParents: true,
+  treeForm: "staggered",
+  boxStyle: "filled",
+  bands: true,
+  portraits: false,
   colouring: "origin",
   credit: true,
   descent: "father",
@@ -110,6 +141,7 @@ const DEFAULT_LOOK: PosterLook = {
   greeting: "",
   legend: true,
   grid: false,
+  wall: false,
   own: {},
   palette: "earth",
   period: "auto",
@@ -174,7 +206,13 @@ const read = (): PosterLook => {
       stepChildren: field("stepChildren") === true,
       infants: field("infants") !== false,
       unnamed: field("unnamed") === true,
-      livingDates: field("livingDates") === true,
+      livingYears: field("livingYears") !== false,
+      siblings: oneOf(field("siblings"), SIBLING_MODES, DEFAULT_LOOK.siblings),
+      otherParents: field("otherParents") !== false,
+      treeForm: oneOf(field("treeForm"), TREE_FORMS, DEFAULT_LOOK.treeForm),
+      boxStyle: oneOf(field("boxStyle"), BOX_STYLES, DEFAULT_LOOK.boxStyle),
+      bands: field("bands") !== false,
+      portraits: field("portraits") === true,
       colouring: oneOf(
         field("colouring"),
         SUN_COLOURINGS,
@@ -195,6 +233,7 @@ const read = (): PosterLook => {
       ),
       greeting: textOf(field("greeting")),
       grid: field("grid") === true,
+      wall: field("wall") === true,
       own: ownHues(field("own")),
       palette: oneOf(field("palette"), POSTER_PALETTES, DEFAULT_LOOK.palette),
       shortNames: field("shortNames") === true,
@@ -226,6 +265,10 @@ export const usePosterLook = (): [
 export const FORMATS = ["poster", "card"] as const;
 export type Format = (typeof FORMATS)[number];
 
+/** Whether a person is only marked on the poster, which may also be no one. */
+export const marksSomeone = (kind: PosterKind, part: PosterPart) =>
+  kind === "stems" || (kind === "timeline" && part === "everyone");
+
 /** What the address asks the poster to show, as far as it can be shown. */
 export const usePosterRoute = (): {
   format: Format;
@@ -238,12 +281,14 @@ export const usePosterRoute = (): {
   const poster = route.view === "poster" ? route : null;
   const kind = oneOf(poster?.kind, POSTER_KINDS, "tree");
   const parts = POSTER_PARTS[kind];
+  const part = oneOf(poster?.part, parts, parts[0] ?? "ancestors");
   return {
     format: oneOf(poster?.format, FORMATS, "poster"),
     kind,
-    part: oneOf(poster?.part, parts, parts[0] ?? "ancestors"),
-    // Only the stems mark someone's ancestors without being about them.
-    plain: kind === "stems" && poster?.plain === true,
+    part,
+    // Only the stems and a timeline of everyone mark someone without being
+    // about them.
+    plain: marksSomeone(kind, part) && poster?.plain === true,
     step: poster?.step,
   };
 };

@@ -4,6 +4,7 @@ import {
   SegmentedControlItem,
 } from "@ui-sdk/react/segmented-control";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
+import type { TFunction } from "i18next";
 import {
   ChartGanttIcon,
   FrameIcon,
@@ -29,9 +30,22 @@ import type { GroupHues } from "./colour-choice";
 import { FAN_FORMS, fanFormOf, SHAPED_FORMS } from "./fan";
 import type { FanForm } from "./fan";
 import { StemsGuide } from "./guide";
-import { choosesColouring, POSTER_KINDS, POSTER_PARTS } from "./layout";
-import type { PosterKind, PosterLayout, PosterPart } from "./layout";
-import { FORMATS, GENERATIONS, sideOf } from "./look";
+import {
+  choosesColouring,
+  POSTER_KINDS,
+  POSTER_PARTS,
+  SIBLING_MODES,
+  TREE_FORMS,
+  BOX_STYLES,
+} from "./layout";
+import type {
+  BoxStyle,
+  PosterKind,
+  PosterLayout,
+  PosterPart,
+  TreeForm,
+} from "./layout";
+import { FORMATS, GENERATIONS, marksSomeone, sideOf } from "./look";
 import type { Format, PosterLook } from "./look";
 import { POSTER_MARGIN, SHEET_SIDES, TITLE_BAND } from "./paper";
 import { centimetres } from "./print-step";
@@ -325,6 +339,74 @@ const FanFormChoice = ({
   );
 };
 
+/** A small sheet with the tree drawn the way each form lays it. */
+const TREE_SHAPES: Record<TreeForm, string> = {
+  arc: "M5 14a7 7 0 0 1 14 0h-2a5 5 0 0 0-10 0Z M11 12h2v2h-2Z",
+  classic:
+    "M10 4h4v2h-4Z M6 9h4v2H6Z M14 9h4v2h-4Z M4 14h4v2H4Z M16 14h4v2h-4Z",
+  sideways: "M15 9h4v2h-4Z M10 5h4v2h-4Z M10 13h4v2h-4Z M5 9h4v2H5Z",
+  staggered:
+    "M10 4h4v2h-4Z M7 8h4v2H7Z M13 10h4v2h-4Z M5 14h4v2H5Z M15 15h4v2h-4Z",
+};
+
+const TreePicture = ({ form }: { form: TreeForm }) => (
+  <svg
+    aria-hidden="true"
+    fill="none"
+    height="20"
+    viewBox="0 0 24 20"
+    width="24"
+  >
+    <rect
+      height="18"
+      rx="1.5"
+      stroke="currentColor"
+      strokeOpacity="0.45"
+      width="22"
+      x="1"
+      y="1"
+    />
+    <path d={TREE_SHAPES[form]} fill="currentColor" />
+  </svg>
+);
+
+const TREE_PICTURES: Record<TreeForm, ReactNode> = {
+  arc: <TreePicture form="arc" />,
+  classic: <TreePicture form="classic" />,
+  sideways: <TreePicture form="sideways" />,
+  staggered: <TreePicture form="staggered" />,
+};
+
+/** Tree: how the generations lie, as four small pictures to choose from. */
+const TreeFormChoice = ({
+  look,
+  onChange,
+}: {
+  look: PosterLook;
+  onChange: (change: Partial<PosterLook>) => void;
+}) => {
+  const { t } = useTranslation("poster");
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-sm font-medium">{t("treeForm.label")}</span>
+      <Choice
+        label={t("treeForm.label")}
+        nameOf={(value) => t(`treeForm.${value}`)}
+        onChange={(treeForm) => {
+          onChange({ treeForm });
+        }}
+        pictures={TREE_PICTURES}
+        stacked
+        value={look.treeForm}
+        values={TREE_FORMS}
+      />
+      <p className="text-muted-foreground m-0 text-xs">
+        {t(`treeForm.hint.${look.treeForm}`)}
+      </p>
+    </div>
+  );
+};
+
 /** Upright, across, or (not for a fan) whichever lets the drawing be larger. */
 const SheetChoice = ({
   kind,
@@ -382,6 +464,44 @@ const UmfeldChoice = ({
         <p className="text-muted-foreground m-0 text-xs">{t("umfeld.hint")}</p>
       ) : null}
     </>
+  );
+};
+
+/** Tree: which brothers and sisters stand beside the person. */
+const SiblingsChoice = ({
+  look,
+  onChange,
+}: {
+  look: PosterLook;
+  onChange: (change: Partial<PosterLook>) => void;
+}) => {
+  const { t } = useTranslation("poster");
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-sm font-medium">{t("siblings.label")}</span>
+      <Choice
+        label={t("siblings.label")}
+        nameOf={(value) => t(`siblings.${value}`)}
+        onChange={(siblings) => {
+          onChange({ siblings });
+        }}
+        value={look.siblings}
+        values={SIBLING_MODES}
+      />
+      <p className="text-muted-foreground m-0 text-xs">
+        {t(`siblings.hint.${look.siblings}`)}
+      </p>
+      {look.siblings === "all" ? (
+        <SwitchRow
+          checked={look.otherParents}
+          onChange={(next) => {
+            onChange({ otherParents: next });
+          }}
+        >
+          {t("siblings.otherParents")}
+        </SwitchRow>
+      ) : null}
+    </div>
   );
 };
 
@@ -647,12 +767,130 @@ const GenerationsChoice = ({
   );
 };
 
+/** A small box drawn the way each style draws it. */
+const BOX_PICTURES: Record<BoxStyle, ReactNode> = {
+  filled: (
+    <svg aria-hidden="true" height="20" viewBox="0 0 24 20" width="24">
+      <rect
+        fill="currentColor"
+        fillOpacity="0.45"
+        height="10"
+        rx="2"
+        width="18"
+        x="3"
+        y="5"
+      />
+      <path d="M7 10h10" stroke="currentColor" strokeWidth="1.5" />
+    </svg>
+  ),
+  outlined: (
+    <svg
+      aria-hidden="true"
+      fill="none"
+      height="20"
+      viewBox="0 0 24 20"
+      width="24"
+    >
+      <rect
+        height="10"
+        rx="2"
+        stroke="currentColor"
+        strokeWidth="1.2"
+        width="18"
+        x="3"
+        y="5"
+      />
+      <path d="M7 10h10" stroke="currentColor" strokeWidth="1.5" />
+    </svg>
+  ),
+  text: (
+    <svg
+      aria-hidden="true"
+      fill="none"
+      height="20"
+      viewBox="0 0 24 20"
+      width="24"
+    >
+      <path
+        d="M10 6h4"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeWidth="1.6"
+      />
+      <path d="M7 10h10M9 13.5h6" stroke="currentColor" strokeWidth="1.3" />
+    </svg>
+  ),
+};
+
+/** Tree: boxes filled, ringed or left out, and the faint bands under every other generation. */
+const BoxStyleChoice = ({
+  look,
+  bands,
+  onChange,
+}: {
+  look: PosterLook;
+  bands: boolean;
+  onChange: (change: Partial<PosterLook>) => void;
+}) => {
+  const { t } = useTranslation("poster");
+  return (
+    <>
+      <div className="flex flex-col gap-1.5">
+        <span className="text-sm font-medium">{t("boxStyle.label")}</span>
+        <Choice
+          label={t("boxStyle.label")}
+          nameOf={(value) => t(`boxStyle.${value}`)}
+          onChange={(boxStyle) => {
+            onChange({ boxStyle });
+          }}
+          pictures={BOX_PICTURES}
+          stacked
+          value={look.boxStyle}
+          values={BOX_STYLES}
+        />
+        <p className="text-muted-foreground m-0 text-xs">
+          {t(`boxStyle.hint.${look.boxStyle}`)}
+        </p>
+      </div>
+      <div className="flex flex-col gap-1">
+        <SwitchRow
+          checked={look.portraits}
+          onChange={(next) => {
+            onChange({ portraits: next });
+          }}
+        >
+          {t("portraits.label")}
+        </SwitchRow>
+        <p className="text-muted-foreground m-0 text-xs">
+          {t("portraits.hint")}
+        </p>
+      </div>
+      {bands ? (
+        <div className="flex flex-col gap-1">
+          <SwitchRow
+            checked={look.bands}
+            onChange={(next) => {
+              onChange({ bands: next });
+            }}
+          >
+            {t("bands.label")}
+          </SwitchRow>
+          <p className="text-muted-foreground m-0 text-xs">{t("bands.hint")}</p>
+        </div>
+      ) : null}
+    </>
+  );
+};
+
 /** Which choices of how it is built a kind and part offer. */
 const buildOf = (kind: PosterKind, part: PosterPart) => ({
   colouring: choosesColouring(kind, part),
   deep: (kind === "tree" || kind === "fan") && part !== "everyone",
   families: kind === "fan" && part !== "ancestors",
   fanForm: kind === "fan",
+  treeForm: kind === "tree" && part !== "everyone",
+  boxStyle: kind === "tree",
+  siblings: kind === "tree" && (part === "ancestors" || part === "both"),
   stems: kind === "stems",
   umfeld: kind === "fan",
 });
@@ -669,25 +907,49 @@ const BuildPanel = ({
   look: PosterLook;
   onChange: (change: Partial<PosterLook>) => void;
 }) => {
-  const { deep, families, fanForm, stems, colouring, umfeld } = buildOf(
-    kind,
-    part
-  );
+  const {
+    deep,
+    families,
+    fanForm,
+    treeForm,
+    boxStyle,
+    siblings,
+    stems,
+    colouring,
+    umfeld,
+  } = buildOf(kind, part);
   return (
     <>
       {fanForm ? (
         <FanFormChoice look={look} onChange={onChange} part={part} />
       ) : null}
+      {treeForm ? <TreeFormChoice look={look} onChange={onChange} /> : null}
+      {boxStyle ? (
+        <BoxStyleChoice bands={treeForm} look={look} onChange={onChange} />
+      ) : null}
       <SheetChoice kind={kind} look={look} onChange={onChange} />
       {deep ? <GenerationsChoice look={look} onChange={onChange} /> : null}
       {families ? <FamiliesChoice look={look} onChange={onChange} /> : null}
       {umfeld ? <UmfeldChoice look={look} onChange={onChange} /> : null}
+      {siblings ? <SiblingsChoice look={look} onChange={onChange} /> : null}
       {stems ? <ArrangementChoice look={look} onChange={onChange} /> : null}
       {colouring ? (
         <StemsChoice bridges={stems} look={look} onChange={onChange} />
       ) : null}
     </>
   );
+};
+
+/** What the person button says: whom the poster is about, or whom it marks. */
+const highlightLabel = (
+  kind: PosterKind,
+  part: PosterPart,
+  t: TFunction<"poster">
+): string => {
+  if (kind === "stems") {
+    return t("highlight");
+  }
+  return marksSomeone(kind, part) ? t("highlightLineOf") : t("aroundWhom");
 };
 
 interface DesignProps {
@@ -734,7 +996,10 @@ export const DesignPanel = ({
   scope,
 }: DesignProps) => {
   const { t } = useTranslation("poster");
-  const showsPerson = part !== "everyone" || kind === "stems";
+  const marks = marksSomeone(kind, part);
+  const showsPerson = part !== "everyone" || marks;
+  // How far relatives reach means nothing where everyone is drawn anyway.
+  const reaches = (part !== "everyone" || kind === "stems") && !plain;
   return (
     <>
       <section className="flex flex-col gap-2">
@@ -753,20 +1018,20 @@ export const DesignPanel = ({
       </section>
       <section className="flex flex-col gap-2">
         <SectionTitle>{t("sections.who")}</SectionTitle>
-        {kind === "stems" ? (
+        {marks ? (
           <SwitchRow
             checked={!plain}
             onChange={(next) => {
               onShow({ plain: !next });
             }}
           >
-            {t("highlightAncestors")}
+            {kind === "stems" ? t("highlightAncestors") : t("highlightLine")}
           </SwitchRow>
         ) : null}
         {showsPerson && !plain ? (
           <RootPersonButton
             className="w-full justify-start"
-            label={kind === "stems" ? t("highlight") : t("aroundWhom")}
+            label={highlightLabel(kind, part, t)}
             onChange={(id) => {
               onShow({ id });
             }}
@@ -780,7 +1045,7 @@ export const DesignPanel = ({
           }}
           part={part}
         />
-        {showsPerson && !plain ? <ReachChoice scope={scope} /> : null}
+        {reaches ? <ReachChoice scope={scope} /> : null}
       </section>
       <Tabs className="flex flex-col gap-3" defaultValue="build">
         <TabsList aria-label={t("dock")}>

@@ -1,0 +1,22 @@
+/*
+ * Source Sans 3 and Source Serif 4 from Adobe (SIL Open Font License, see
+ * the OFL files here), whole: the poster sets years in old-style figures
+ * and generation names in real small capitals, which the subsets of the
+ * font packages leave out. One variable file each; a browser loads it only
+ * once a text asks for the face.
+ */
+@font-face {
+  font-family: "Source Sans 3 Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 900;
+  src: url("./source-sans-3.woff2") format("woff2-variations");
+}
+
+@font-face {
+  font-family: "Source Serif 4 Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 900;
+  src: url("./source-serif-4.woff2") format("woff2-variations");
+}

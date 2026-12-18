@@ -21,6 +21,8 @@ export interface PosterWordsData {
   side: string;
   stem: string;
   unknown: string;
+  /** A tree's generations by distance: above the person, and below. */
+  generations: { up: readonly string[]; down: readonly string[] };
   /** "1 child apart", "2 children apart" … by count, from 0 to `COUNTED`. */
   childrenApart: readonly string[];
   /** The widths of the letters in the poster's font. */
@@ -41,6 +43,10 @@ export const wordsFromData = (data: PosterWordsData): PosterWords => ({
   century: (century) => fill(data.century, century),
   childOf: (name) => fill(data.childOf, name),
   childrenApart: (count) => data.childrenApart[count] ?? String(count),
+  generation: (generation) =>
+    (generation > 0
+      ? data.generations.up[generation]
+      : data.generations.down[-generation]) ?? "",
   name: (personId) => data.names.get(personId) ?? data.unnamed,
   nameStyle: data.nameStyle,
   side: (name) => fill(data.side, name),

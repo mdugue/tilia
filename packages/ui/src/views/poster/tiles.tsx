@@ -12,7 +12,7 @@ const MARK_LENGTH = 5;
 const MARK_GAP = 1.5;
 const NOT_ID = /[^a-z0-9]/giu;
 
-interface Tile {
+export interface Tile {
   column: number;
   row: number;
   /** Where the sheet's drawing starts on the poster. */
@@ -20,7 +20,7 @@ interface Tile {
   y: number;
 }
 
-const tilesOf = (plan: TilePlan): Tile[] => {
+export const tilesOf = (plan: TilePlan): Tile[] => {
   const tiles: Tile[] = [];
   for (let row = 0; row < plan.rows; row += 1) {
     for (let column = 0; column < plan.columns; column += 1) {
@@ -64,11 +64,16 @@ export const TileGrid = ({ plan }: { plan: TilePlan }) => (
  * drawing; a sheet that is laid over a neighbour is cut there, the
  * neighbour shows with short ticks where the next sheet's edge must lie.
  */
-const Marks = ({ plan, tile }: { plan: TilePlan; tile: Tile }) => {
+type Stroke = [number, number, number, number];
+
+export const marksOf = (
+  plan: TilePlan,
+  tile: Tile
+): { corners: Stroke[]; ticks: Stroke[] } => {
   const { margin, areaWidth, areaHeight, overlap } = plan;
   const right = margin + areaWidth;
   const bottom = margin + areaHeight;
-  const corners: [number, number, number, number][] = [];
+  const corners: Stroke[] = [];
   for (const x of [margin, right]) {
     corners.push(
       [x, 0, x, margin - MARK_GAP],
@@ -81,7 +86,7 @@ const Marks = ({ plan, tile }: { plan: TilePlan; tile: Tile }) => {
       [right + MARK_GAP, y, plan.sheetWidth, y]
     );
   }
-  const ticks: [number, number, number, number][] = [];
+  const ticks: Stroke[] = [];
   if (tile.column < plan.columns - 1) {
     const x = right - overlap;
     ticks.push(
@@ -96,6 +101,11 @@ const Marks = ({ plan, tile }: { plan: TilePlan; tile: Tile }) => {
       [right + MARK_GAP, y, right + MARK_LENGTH, y]
     );
   }
+  return { corners, ticks };
+};
+
+const Marks = ({ plan, tile }: { plan: TilePlan; tile: Tile }) => {
+  const { corners, ticks } = marksOf(plan, tile);
   return (
     <g stroke={MARK} strokeWidth={0.2}>
       {corners.map(([x1, y1, x2, y2]) => (

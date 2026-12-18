@@ -5,6 +5,7 @@ import {
   SelectGroup,
   SelectGroupLabel,
   SelectItem,
+  SelectItemIndicator,
   SelectList,
   SelectScrollDownArrow,
   SelectScrollUpArrow,
@@ -97,6 +98,7 @@ export const EventTypeSelect = ({
                 {group.items.map((item) => (
                   <SelectItem key={item.value} value={item.value}>
                     {item.label}
+                    <SelectItemIndicator />
                   </SelectItem>
                 ))}
               </SelectGroup>
@@ -104,7 +106,10 @@ export const EventTypeSelect = ({
             {offersCustom ? (
               <>
                 <SelectSeparator />
-                <SelectItem value={custom.value}>{custom.label}</SelectItem>
+                <SelectItem value={custom.value}>
+                  {custom.label}
+                  <SelectItemIndicator />
+                </SelectItem>
               </>
             ) : null}
           </SelectList>

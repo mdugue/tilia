@@ -7,6 +7,7 @@ import {
   MenuTrigger,
 } from "@ui-sdk/react/menu";
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
+import type { TFunction } from "i18next";
 import {
   ChevronDownIcon,
   FileCodeIcon,
@@ -28,9 +29,9 @@ import { POSTER_THEMES } from "./art";
 import type { PosterStyle } from "./art";
 import { cardSheet, SheetSketch } from "./card";
 import type { CardSetup } from "./card";
-import { dpiFor, EXPORT_FORMATS, exportPoster } from "./export";
-import type { ExportFormat } from "./export";
-import { READABLE, READABLE_POINTS } from "./paper";
+import { dpiFor, EXPORT_FORMATS, exportPoster, exportTiles } from "./export";
+import type { ExportFormat, PosterFile } from "./export";
+import { BLEED, READABLE, tileName, withBleed } from "./paper";
 import type { PaperFit, TilePlan } from "./paper";
 import { SectionTitle, SwitchRow } from "./section-title";
 
@@ -54,8 +55,12 @@ const FORMAT_HINTS = {
   png: "export.pictureHint",
   svg: "export.svgHint",
 } as const satisfies Record<OtherFormat, string>;
-export type Output = "sheet" | "A4" | "A3";
-const OUTPUTS: readonly Output[] = ["sheet", "A4", "A3"];
+export type Output = "sheet" | "shop" | "A4" | "A3";
+const OUTPUTS: readonly Output[] = ["sheet", "shop", "A4", "A3"];
+
+/** How far the colour runs past the sheet: only a poster for a print shop. */
+export const bleedOf = (output: Output, card: CardSetup | null): number =>
+  output === "shop" && !card ? BLEED : 0;
 const PERCENT = 100;
 
 export const centimetres = (mm: number, locale: string): string =>
@@ -99,11 +104,7 @@ const PaperAdvice = ({
                 </span>
               </span>
               <span className="text-xs tabular-nums">
-                {fit === recommended
-                  ? t("recommended")
-                  : t(`readability.${fit.readability}`, {
-                      percent: Math.floor(fit.share * PERCENT),
-                    })}
+                {judgedOf(fit, fit === recommended, t, locale)}
               </span>
             </Button>
           </li>
@@ -114,9 +115,21 @@ const PaperAdvice = ({
 };
 
 /** What printing gives: one sheet, the readable size, or many sheets. */
-const useOutputInfo = (fit: PaperFit, tiles: TilePlan | null): string => {
+const useOutputInfo = (
+  fit: PaperFit,
+  tiles: TilePlan | null,
+  output: Output
+): string => {
   const { t } = useTranslation("poster");
   const locale = useLocale();
+  if (output === "shop") {
+    const bled = withBleed(fit, BLEED);
+    return t("shopInfo", {
+      bleed: BLEED,
+      height: centimetres(bled.height, locale),
+      width: centimetres(bled.width, locale),
+    });
+  }
   if (tiles) {
     return t("tilesInfo", {
       columns: tiles.columns,
@@ -160,7 +173,7 @@ const OutputSection = ({
         value={output}
       />
       <p className="text-muted-foreground m-0 text-xs">
-        {useOutputInfo(fit, tiles)}
+        {useOutputInfo(fit, tiles, output)}
       </p>
     </section>
   );
@@ -196,9 +209,23 @@ const RegisterSection = ({
 };
 
 /** Saves what an SVG on the page draws as a file of the chosen format. */
-const useSaveFile = () => {
+/** Makes a file as long work and saves it where the user says. */
+const useSaveMade = () => {
   const { t } = useTranslation("poster");
   const platform = usePlatform();
+  return async (make: () => Promise<PosterFile>): Promise<void> => {
+    await run(
+      async () => {
+        const file = await asLongWork(make);
+        await platform.files.saveFile(file);
+      },
+      { success: t("export.done") }
+    );
+  };
+};
+
+const useSaveFile = () => {
+  const saveMade = useSaveMade();
   return async ({
     svg,
     ...drawn
@@ -214,15 +241,7 @@ const useSaveFile = () => {
     if (!svg) {
       return;
     }
-    await run(
-      async () => {
-        const file = await asLongWork(
-          async () => await exportPoster({ ...drawn, svg })
-        );
-        await platform.files.saveFile(file);
-      },
-      { success: t("export.done") }
-    );
+    await saveMade(async () => await exportPoster({ ...drawn, svg }));
   };
 };
 
@@ -267,9 +286,11 @@ export const PrintPanel = ({
   onGrid,
   onOpenRegister,
   onOutput,
+  onWall,
   output,
   recommended,
   tiles,
+  wall,
 }: {
   /** The paper chosen; until the poster is laid out there is none. */
   fit: PaperFit | undefined;
@@ -282,6 +303,8 @@ export const PrintPanel = ({
   output: Output;
   recommended: PaperFit | undefined;
   tiles: TilePlan | null;
+  wall: boolean;
+  onWall: (wall: boolean) => void;
 }) => {
   const { t } = useTranslation("poster");
   if (!fit) {
@@ -299,6 +322,10 @@ export const PrintPanel = ({
         />
         <SmallestNote fit={fit} />
         <p className="text-muted-foreground m-0 text-xs">{t("paperHint")}</p>
+        <SwitchRow checked={wall} onChange={onWall}>
+          {t("wall.label")}
+        </SwitchRow>
+        <p className="text-muted-foreground m-0 text-xs">{t("wall.hint")}</p>
       </section>
       <OutputSection
         fit={fit}
@@ -311,19 +338,43 @@ export const PrintPanel = ({
   );
 };
 
-/** The smallest name on the chosen paper, and whether it is still easy to read. */
+/** The smallest name on a paper, in points, as the reader's locale writes it. */
+const pointsOf = (fit: PaperFit, locale: string): string | null =>
+  fit.smallest === null
+    ? null
+    : fit.smallest.toLocaleString(locale, { maximumFractionDigits: 1 });
+
+/** The verdict on a paper: one word, or the share of names at 6 pt or more. */
+const verdictOf = (fit: PaperFit, t: TFunction<"poster">): string =>
+  t(`readability.${fit.readability}`, {
+    percent: Math.floor(fit.share * PERCENT),
+  });
+
+/**
+ * A paper in the list, judged: the verdict (or "Empfehlung") with the size
+ * of its smallest name, so every paper says both how it reads and how big.
+ */
+const judgedOf = (
+  fit: PaperFit,
+  recommended: boolean,
+  t: TFunction<"poster">,
+  locale: string
+): string => {
+  const verdict = recommended ? t("recommended") : verdictOf(fit, t);
+  const points = pointsOf(fit, locale);
+  return points ? t("judged", { points, verdict }) : verdict;
+};
+
+/** The chosen paper: how it reads, then the size of its smallest name. */
 const useSmallestLine = (fit: PaperFit | undefined): string | null => {
   const { t } = useTranslation("poster");
   const locale = useLocale();
-  if (!fit || fit.smallest === null) {
+  if (!fit) {
     return null;
   }
-  const points = fit.smallest.toLocaleString(locale, {
-    maximumFractionDigits: 1,
-  });
-  return t(fit.smallest < READABLE_POINTS ? "smallestSmall" : "smallest", {
-    points,
-  });
+  const points = pointsOf(fit, locale);
+  const verdict = verdictOf(fit, t);
+  return points ? `${verdict} · ${t("smallest", { points })}` : verdict;
 };
 
 /** Under the papers: how small the smallest name comes out on the chosen one. */
@@ -332,36 +383,88 @@ const SmallestNote = ({ fit }: { fit: PaperFit }) => {
   return line ? <p className="m-0 text-sm font-medium">{line}</p> : null;
 };
 
+/** The line under the way out: how to print what it gives. */
+const hintOf = (tiled: boolean, bleed: number) => {
+  if (tiled) {
+    return "printHintTiles";
+  }
+  return bleed > 0 ? "printHintShop" : "printHint";
+};
+
 /**
  * The way out, at the head of the panel where it is seen first: the PDF
- * made here, and the printer. The PDF is the poster as previewed, a folded
- * card's whole sheet (drawn out of sight) or a card's front alone.
+ * made here, and the printer. The PDF is the poster as previewed: on one
+ * sheet, on sheets to glue (a page each, after a page that shows how they
+ * fit), a folded card's whole sheet (drawn out of sight) or a card's front
+ * alone. Split onto sheets, the whole poster in one piece is in the menu.
  */
 export const ExportFoot = ({
   background,
+  bleed,
   card,
   fit,
   sheetRef,
   svgRef,
-  tiled,
+  tiles,
   title,
 }: {
   background: string;
+  /** For a print shop, how far the paper's colour runs past the sheet. */
+  bleed: number;
   card: CardSetup | null;
   /** Until the poster is laid out there is nothing to save. */
   fit: PaperFit | undefined;
   sheetRef: RefObject<SVGSVGElement | null>;
   svgRef: RefObject<SVGSVGElement | null>;
-  /** Sheets to glue come only from the printer. */
-  tiled: boolean;
+  /** The sheets to glue the poster from, where it is split. */
+  tiles: TilePlan | null;
   title: string;
 }) => {
   const { t } = useTranslation("poster");
   const locale = useLocale();
   const saveFile = useSaveFile();
-  const sheet = fit && (card ? cardSheet(fit, card.folded) : fit);
+  const saveMade = useSaveMade();
+  const tiled = tiles !== null && card === null;
+  const trimmed = fit && (card ? cardSheet(fit, card.folded) : fit);
+  // A poster for a print shop is saved with its bleed around it.
+  const sheet = trimmed && withBleed(trimmed, bleed);
+  const bled = fit && withBleed(fit, bleed);
+  const origin = [-bleed, -bleed] as const;
   const smallest = useSmallestLine(fit);
   const savePdf = async () => {
+    const svg = svgRef.current;
+    if (tiles && !card && fit && svg) {
+      await saveMade(
+        async () =>
+          await exportTiles({
+            background,
+            fit,
+            plan: tiles,
+            svg,
+            title,
+            words: {
+              heading: t("tiles.heading", { title }),
+              label: (column, row) =>
+                t("tiles.label", {
+                  column: column + 1,
+                  columns: tiles.columns,
+                  name: tileName(column, row),
+                  row: row + 1,
+                  rows: tiles.rows,
+                }),
+              steps: [
+                t("tiles.step1"),
+                t("tiles.step2"),
+                t("tiles.step3", { overlap: tiles.overlap / 10 }),
+              ],
+            },
+          })
+      );
+      return;
+    }
+    await saveWhole();
+  };
+  const saveWhole = async () => {
     if (!sheet) {
       return;
     }
@@ -369,6 +472,7 @@ export const ExportFoot = ({
       background,
       format: "pdf",
       height: sheet.height,
+      origin,
       svg: (card?.folded ? sheetRef : svgRef).current,
       title: card ? card.greeting : title,
       width: sheet.width,
@@ -381,10 +485,10 @@ export const ExportFoot = ({
     void saveFile({
       background,
       format,
-      height: fit.height,
+      ...withBleed(fit, bleed),
+      origin,
       svg: svgRef.current,
       title,
-      width: fit.width,
     });
   };
   return (
@@ -433,12 +537,28 @@ export const ExportFoot = ({
               {t("print")}
             </MenuItem>
             <MenuSeparator />
+            {tiled ? (
+              <MenuItem
+                onSelect={() => {
+                  void saveWhole();
+                }}
+                value="whole"
+              >
+                <FileDownIcon aria-hidden="true" />
+                <span className="flex flex-col">
+                  <span>{t("export.whole")}</span>
+                  <span className="text-muted-foreground text-xs">
+                    {t("export.wholeHint")}
+                  </span>
+                </span>
+              </MenuItem>
+            ) : null}
             {OTHER_FORMATS.map((format) => (
               <FormatItem
                 dpi={
-                  format === "svg" || !fit
+                  format === "svg" || !bled
                     ? 0
-                    : dpiFor(format, fit.width, fit.height)
+                    : dpiFor(format, bled.width, bled.height)
                 }
                 format={format}
                 key={format}
@@ -449,7 +569,7 @@ export const ExportFoot = ({
         </Menu>
       </div>
       <p className="text-muted-foreground m-0 text-xs">
-        {t(tiled ? "printHintTiles" : "printHint")}
+        {t(hintOf(tiled, bleed))}
       </p>
     </div>
   );
@@ -506,6 +626,7 @@ export const CardPrintPanel = ({
   svgRef: RefObject<SVGSVGElement | null>;
 }) => {
   const { t } = useTranslation("poster");
+  const locale = useLocale();
   const saveFile = useSaveFile();
   if (!laid) {
     return null;
@@ -554,6 +675,7 @@ export const CardPrintPanel = ({
         <p className="text-muted-foreground m-0 text-xs">
           {t(`card.readability.${fit.readability}`, {
             percent: Math.floor(fit.share * PERCENT),
+            points: pointsOf(fit, locale) ?? "–",
           })}
         </p>
       </section>

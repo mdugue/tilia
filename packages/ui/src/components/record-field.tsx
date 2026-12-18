@@ -9,6 +9,7 @@ import {
   Select,
   SelectContent,
   SelectItem,
+  SelectItemIndicator,
   SelectTrigger,
   SelectValue,
 } from "@ui-sdk/react/select";
@@ -281,6 +282,7 @@ export const ChoiceControl = <Value extends string>({
             {options.map((option) => (
               <SelectItem key={option.value} value={option.value}>
                 {option.label}
+                <SelectItemIndicator />
               </SelectItem>
             ))}
           </SelectContent>

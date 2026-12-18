@@ -6,9 +6,8 @@ export default {
   print: "Imprimir",
   moreWays: "Imprimir y otros formatos",
   savePdf: "Guardar como PDF",
-  smallest: "Letra más pequeña: {{points}} pt",
-  smallestSmall:
-    "Letra más pequeña: {{points}} pt, por debajo de 6 pt cuesta leer",
+  smallest: "letra más pequeña {{points}} pt",
+  judged: "{{verdict}} · {{points}} pt",
   sheetSize: "{{width}} × {{height}} cm",
   shortNames: {
     label: "Solo nombre habitual y apellido",
@@ -72,19 +71,28 @@ export default {
   output: {
     label: "Salida",
     sheet: "Una hoja a tamaño real",
+    shop: "Para una imprenta, con sangrado",
     A4: "Repartir en hojas A4",
     A3: "Repartir en hojas A3",
   },
   readableInfo:
     "Con este tamaño ({{width}} × {{height}} cm) los nombres se leen bien. Reparte el póster en hojas A4 o A3, o pide a una imprenta una impresión en rollo.",
-  sheetInfo: "Un PDF en {{paper}}, tal como lo necesita una imprenta.",
+  sheetInfo: "Un PDF en {{paper}}, para imprimir en casa o en una copistería.",
+  shopInfo:
+    "Un PDF de {{width}} × {{height}} cm: {{bleed}} mm más por cada lado, por donde sigue el color del papel. Así no queda ningún borde blanco tras el corte.",
   tilesInfo_one: "{{count}} hoja {{paper}}.",
   tilesInfo_other:
     "{{count}} hojas {{paper}} ({{columns}} × {{rows}}), con marcas de corte y 1 cm para pegar. La primera página muestra dónde va cada hoja.",
   printHint:
     "En el diálogo de impresión elige «Tamaño real» o 100 %, o las medidas no coincidirán.",
+  wall: {
+    label: "Ver en la pared",
+    hint: "Enmarcado sobre un aparador de 1,60 m de ancho, para ver qué tamaño tiene el póster. Solo se guarda e imprime el póster.",
+  },
+  printHintShop:
+    "Como PDF vectorial con las fuentes incluidas: elige «Imprimir» en el menú, luego «Guardar como PDF» y márgenes «Ninguno».",
   printHintTiles:
-    "El PDF muestra el póster entero en una sola hoja, tal como lo necesita una imprenta. Las hojas sueltas con marcas de corte salen con «Imprimir»; ahí elige «Tamaño real» o 100 %.",
+    "El PDF trae cada hoja con marcas de corte y, delante, una página que muestra dónde va cada una. Al imprimir, elige “Tamaño real” o 100 %.",
   laying: "Un momento, se está componiendo el póster.",
   layingHint: "Con una familia grande tarda uno o dos segundos.",
   previewHint:
@@ -165,11 +173,11 @@ export default {
   readability: {
     roomy: "holgado",
     good: "se lee bien",
-    partly: "{{percent}} % legible",
+    partly: "{{percent}} % desde 6 pt",
     tooSmall: "demasiado pequeño",
   },
   paperHint:
-    "Se lee bien quiere decir que casi todos los nombres miden al menos 6 pt. Casi cualquier impresora admite A4 y A3; los tamaños mayores, una imprenta o copistería. En papel mate los colores se ven más serenos.",
+    "La cifra en pt es el nombre más pequeño de la hoja. Se lee bien quiere decir que casi todos los nombres miden al menos 6 pt. Casi cualquier impresora admite A4 y A3; los tamaños mayores, una imprenta o copistería. En papel mate los colores se ven más serenos.",
   alone: {
     ancestors:
       "Todavía no hay antepasados de esta persona. En el panel lateral puedes elegir a otra persona.",
@@ -203,6 +211,8 @@ export default {
     wall: "Muro de Berlín",
   },
   export: {
+    whole: "PDF de una pieza",
+    wholeHint: "El póster entero en una página, como lo necesita una imprenta",
     label: "Más formatos",
     svg: "SVG",
     png: "PNG",
@@ -283,12 +293,13 @@ export default {
         "Queda más bonita en papel mate natural (de 200 a 250 g/m²) e impresa a tamaño real (100 %).",
     },
     readability: {
-      roomy: "Todos los nombres se leen bien.",
-      good: "Todos los nombres se leen bien.",
+      roomy:
+        "Todos los nombres se leen bien; el más pequeño mide {{points}} pt.",
+      good: "Todos los nombres se leen bien; el más pequeño mide {{points}} pt.",
       partly:
-        "El {{percent}} % de los nombres se lee bien. Con menos generaciones se ven más grandes.",
+        "El {{percent}} % de los nombres mide 6 pt o más; el más pequeño, {{points}} pt. Con menos generaciones se ven más grandes.",
       tooSmall:
-        "Solo se puede leer el {{percent}} % de los nombres. Con menos generaciones u otro tipo, la tarjeta queda más clara.",
+        "Solo el {{percent}} % de los nombres mide 6 pt o más; el más pequeño, {{points}} pt. Con menos generaciones u otro tipo, la tarjeta queda más clara.",
     },
     files: {
       picture: "Portada como imagen",
@@ -307,6 +318,8 @@ export default {
     asFan: "Mostrar como abanico",
     colourOf: "Color del grupo «{{name}}»",
   },
+  highlightLine: "Destacar a una persona",
+  highlightLineOf: "Antepasados y descendientes de",
   highlightAncestors: "Resaltar los antepasados de una persona",
   descent: {
     label: "Los troncos siguen",
@@ -343,6 +356,42 @@ export default {
     mother:
       "Una línea fina lleva de un hijo al abanico de su mujer, donde están sus hijos.",
   },
+  treeForm: {
+    label: "Posición",
+    classic: "Clásica",
+    staggered: "Escalonada",
+    sideways: "Horizontal",
+    arc: "Arco",
+    hint: {
+      classic:
+        "Cada generación en una fila, los padres justo encima de sus hijos.",
+      staggered:
+        "Donde hay poco espacio, un nombre de cada dos baja media fila. Los nombres quedan más juntos y el árbol, más estrecho.",
+      sideways:
+        "Las generaciones van en columnas una al lado de otra y se leen como una línea de texto: los antepasados a la izquierda, los descendientes a la derecha. Ideal para hojas anchas.",
+      arc: "Las generaciones se colocan en semicírculos alrededor de la persona: antepasados arriba, descendientes abajo.",
+    },
+  },
+  boxStyle: {
+    label: "Recuadros",
+    filled: "Relleno",
+    outlined: "Borde",
+    text: "Solo texto",
+    hint: {
+      filled: "Cada recuadro en el color de su rama, más claro hacia fuera.",
+      outlined:
+        "Recuadros claros con un borde del color de su rama. Gasta menos tinta y se ve más ligero.",
+      text: "Solo los nombres, con un trazo corto del color de su rama encima. Lo más sereno.",
+    },
+  },
+  portraits: {
+    label: "Mostrar retratos",
+    hint: "Si una persona tiene una imagen principal, aparece en un círculo sobre su nombre.",
+  },
+  bands: {
+    label: "Franjas de generaciones",
+    hint: "Una generación de cada dos va sobre una franja suave, así la vista encuentra las filas con más facilidad.",
+  },
   fanForm: {
     label: "Posición",
     centred: "Centrado",
@@ -371,6 +420,30 @@ export default {
   umfeld: {
     label: "Entorno como anillo",
     hint: "Padrinos, testigos, amigos y vecinos de la persona del centro aparecen en un anillo alrededor del abanico, sin color, porque no son parientes.",
+  },
+  siblings: {
+    label: "Hermanos",
+    none: "Ninguno",
+    full: "De padre y madre",
+    all: "Todos",
+    hint: {
+      none: "Nadie de la generación de la persona aparece a su lado.",
+      full: "Los hermanos que comparten padre y madre están junto a la persona: los mayores a la izquierda, los menores a la derecha.",
+      all: "También los medio hermanos, más afuera, del lado del progenitor que comparten con la persona, con una línea discontinua.",
+    },
+    otherParents: "Mostrar sus otros progenitores",
+  },
+  rows: {
+    up1: "Padres",
+    up2: "Abuelos",
+    up3: "Bisabuelos",
+    up4: "Tatarabuelos",
+    upMore: "Generación {{generation}}",
+    down1: "Hijos",
+    down2: "Nietos",
+    down3: "Bisnietos",
+    down4: "Tataranietos",
+    downMore: "Generación {{generation}}",
   },
   include: {
     title: "Quién más pertenece",

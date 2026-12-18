@@ -1,7 +1,14 @@
-import { isBiological, isTreatedAsLiving, parentsOf } from "@urahn/core";
+import {
+  isBiological,
+  isTreatedAsLiving,
+  parentsOf,
+  unionStartOf,
+} from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 
+import { yearOfEvent } from "../../lib/event-year";
 import type { Arrangement } from "./arrange";
+import { OTHER, SIDES } from "./colours";
 import type { HueOrder, LegendEntry } from "./colours";
 import { cutTree, reachTree } from "./cut";
 import { hasSides, layoutFanPoster } from "./fan";
@@ -55,6 +62,8 @@ export interface PosterWords extends SunWords, FanWords, TimelineWords {
   childrenApart: (count: number) => string;
   /** The name of a person as printed. */
   name: (personId: string) => string;
+  /** A generation of a tree: "Großeltern" for 2, "Enkel" for -2. */
+  generation: (generation: number) => string;
 }
 
 /**
@@ -80,8 +89,11 @@ export const hueOrderOf = (
   if (coloursInTime(kind, part, colouring)) {
     return "time";
   }
-  // A fan of ancestors is coloured by the grandparents' four sides.
-  return kind === "fan" && hasSides(part) ? "sides" : "plain";
+  // Ancestors are coloured by the grandparents' four sides, on every kind.
+  return (kind === "fan" || kind === "tree" || kind === "timeline") &&
+    hasSides(part)
+    ? "sides"
+    : "plain";
 };
 
 export interface PosterOptions {
@@ -112,7 +124,15 @@ export interface PosterOptions {
   /** Who comes on besides the line of blood (`includeTree`). */
   include: Include;
   /** The years of the living; off, a living person shows the name only. */
-  livingDates: boolean;
+  livingYears: boolean;
+  /** Tree: the person's brothers and sisters beside them. */
+  siblings: SiblingMode;
+  /** With half-siblings, the parent they do not share beside the one they do. */
+  otherParents: boolean;
+  /** Tree: how the generations lie on the sheet. */
+  treeForm: TreeForm;
+  /** Tree: each person's portrait at the head of their box, where there is one. */
+  portraits?: boolean;
   words: PosterWords;
 }
 
@@ -122,10 +142,8 @@ type Progress = (share: number) => void;
 export const BOX_WIDTH = 48;
 /** Room inside a box, around its contents. */
 export const BOX_PAD = 3;
-/** Where a name starts in its box, after the sex dot. */
-export const NAME_INSET = BOX_PAD + 3;
-/** Room for a name in a box, in mm. */
-export const NAME_ROOM = BOX_WIDTH - NAME_INSET - BOX_PAD;
+/** Room for a name in a box, in mm: names stand in the middle of it. */
+export const NAME_ROOM = BOX_WIDTH - 2 * BOX_PAD;
 
 /**
  * A name in a box: on one line where it fits, else in the two lines that
@@ -150,12 +168,21 @@ const BASE_HEIGHT = 17;
 const PARTNER_HEIGHT = 8;
 const NOTE_HEIGHT = 5;
 const GAP_X = 6;
-const GAP_Y = 16;
+const GAP_Y = 20;
 const MAX_ALL_DEPTH = 40;
 
 export interface PosterBox {
   key: string;
   personId: string;
+  /**
+   * The colour group: a grandparent's side above the person, a child's
+   * branch below, `OTHER` where neither (the person, everyone).
+   */
+  hue: number;
+  /** A parent's box takes the blend of the two sides above it. */
+  pair?: readonly [number, number];
+  /** The person the tree is about, or one of their siblings. */
+  role?: "root" | "sibling";
   /** Partners shown in the same box (descendant trees). */
   partners: readonly string[];
   /** A line at the foot of the box: where the rest of the family went. */
@@ -166,6 +193,8 @@ export interface PosterBox {
   years?: string;
   /** The partners' lifespans as printed, in the order of `partners`. */
   partnerYears?: readonly string[];
+  /** The person's portrait, where portraits are shown. */
+  portrait?: string;
   /**
    * Whose child the person is, as the number of the partner in the
    * parent's box (from 1), where the parent had children with several.
@@ -181,6 +210,14 @@ export interface PosterLayout {
   boxes: PosterBox[];
   /** Connector polylines, in mm. */
   lines: [number, number][][];
+  /** A tree: lines from one parent to the person's half-siblings, dashed. */
+  halfLines?: [number, number][][];
+  /** Parents in a tree, with the year they married between them. */
+  couples?: Couple[];
+  /** The generations of a tree, named in the margin. */
+  rows?: RowLabel[];
+  /** A tree: every other generation's band, laid faintly under it. */
+  bands?: Band[];
   /** Width and height of the drawing, legend included. */
   width: number;
   height: number;
@@ -257,12 +294,64 @@ const placeLegend = (
 
 interface TreeNode {
   personId: string;
+  hue: number;
+  pair?: readonly [number, number];
   partners: string[];
   children: TreeNode[];
   note: string | null;
   /** The number of the parent's partner this child is from, or none. */
   from: number | null;
+  /** Room a name on two lines takes beyond one, above the partners (`roomForNames`). */
+  extra?: number;
+  /** The person's portrait, a picture's data address, where portraits are shown. */
+  portrait?: string;
 }
+
+/** Lines of a box's name, as `boxName` sets them in tree-art. */
+export const NAME_LEADING = 1.2;
+
+/**
+ * A name set on two lines pushes the partners under it further down, so a
+ * box with partners grows by that line.
+ */
+const roomForNames = (
+  node: TreeNode,
+  words: PosterWords,
+  portraitOf: (personId: string) => string | null
+): TreeNode => {
+  const children = node.children.map((child) =>
+    roomForNames(child, words, portraitOf)
+  );
+  const portrait = portraitOf(node.personId);
+  const pictured = portrait ? { portrait } : {};
+  if (node.partners.length === 0) {
+    return { ...node, ...pictured, children };
+  }
+  const { lines, fontSize } = boxName(words.name(node.personId), words.width);
+  return {
+    ...node,
+    ...pictured,
+    children,
+    extra: (lines.length - 1) * fontSize * NAME_LEADING,
+  };
+};
+
+/** The round portrait at the head of a box, and the room it takes, in mm. */
+export const PORTRAIT_SIZE = 11;
+export const PORTRAIT_ROOM = PORTRAIT_SIZE + 2;
+
+/** A person's portrait as the tree shows it: their main picture's thumbnail. */
+const portraitsIn =
+  (snapshot: TreeSnapshot, shown: boolean) =>
+  (personId: string): string | null => {
+    if (!shown) {
+      return null;
+    }
+    const mediaId = snapshot.persons.get(personId)?.primaryMediaId;
+    return mediaId
+      ? (snapshot.media.get(mediaId)?.thumbnailDataUrl ?? null)
+      : null;
+  };
 
 const byBirth = (snapshot: TreeSnapshot) => (a: string, b: string) =>
   birthKey(snapshot, a) - birthKey(snapshot, b);
@@ -308,11 +397,17 @@ const partnersAndChildren = (snapshot: TreeSnapshot, personId: string) => {
   return { children, partners };
 };
 
+/**
+ * A person's descendants. Below the person each child begins a branch of
+ * its own colour, from `firstBranch` on; deeper down a branch keeps it.
+ */
 const descendantTree = (
   snapshot: TreeSnapshot,
   personId: string,
   depth: number,
-  seen: Set<string>
+  seen: Set<string>,
+  hue = OTHER,
+  firstBranch: number | null = null
 ): TreeNode => {
   seen.add(personId);
   const { partners, children } = partnersAndChildren(snapshot, personId);
@@ -322,6 +417,7 @@ const descendantTree = (
   const node: TreeNode = {
     children: [],
     from: null,
+    hue,
     note: null,
     partners,
     personId,
@@ -332,8 +428,10 @@ const descendantTree = (
   for (const { id, from } of children) {
     // A person met twice (cousins who married) is drawn once.
     if (!seen.has(id)) {
+      const branch =
+        firstBranch === null ? hue : firstBranch + node.children.length;
       node.children.push({
-        ...descendantTree(snapshot, id, depth - 1, seen),
+        ...descendantTree(snapshot, id, depth - 1, seen, branch),
         from,
       });
     }
@@ -341,16 +439,36 @@ const descendantTree = (
   return node;
 };
 
+/** The two parents in Kekulé order: father first, mother second. */
+const twoParents = (snapshot: TreeSnapshot, personId: string) =>
+  parentsOf(snapshot, personId)
+    .filter((parent) => isBiological(parent.relation))
+    .toSorted((a, b) => {
+      const sexA = snapshot.persons.get(a.parentId)?.sex === "F" ? 1 : 0;
+      const sexB = snapshot.persons.get(b.parentId)?.sex === "F" ? 1 : 0;
+      return sexA - sexB;
+    })
+    .slice(0, 2);
+
+/**
+ * A person's ancestors, by Kekulé number: each grandparent's line takes
+ * the colour of its side (as on the fan), a parent the blend of the two
+ * sides above.
+ */
 const ancestorTree = (
   snapshot: TreeSnapshot,
   personId: string,
   depth: number,
-  seen: Set<string>
+  seen: Set<string>,
+  sosa = 1,
+  generation = 0
 ): TreeNode => {
   seen.add(personId);
+  const index = sosa - 2 ** generation;
   const node: TreeNode = {
     children: [],
     from: null,
+    hue: generation >= 2 ? Math.floor(index / 2 ** (generation - 2)) : OTHER,
     note: null,
     partners: [],
     personId,
@@ -358,19 +476,28 @@ const ancestorTree = (
   if (depth <= 1) {
     return node;
   }
-  const parents = parentsOf(snapshot, personId)
-    .filter((parent) => isBiological(parent.relation))
-    .toSorted((a, b) => {
-      const sexA = snapshot.persons.get(a.parentId)?.sex === "F" ? 1 : 0;
-      const sexB = snapshot.persons.get(b.parentId)?.sex === "F" ? 1 : 0;
-      return sexA - sexB;
-    });
-  for (const parent of parents.slice(0, 2)) {
+  const parents = twoParents(snapshot, personId);
+  for (const [order, parent] of parents.entries()) {
+    const mother =
+      parents.length === 1
+        ? snapshot.persons.get(parent.parentId)?.sex === "F"
+        : order === 1;
     if (!seen.has(parent.parentId)) {
       node.children.push(
-        ancestorTree(snapshot, parent.parentId, depth - 1, seen)
+        ancestorTree(
+          snapshot,
+          parent.parentId,
+          depth - 1,
+          seen,
+          sosa * 2 + (mother ? 1 : 0),
+          generation + 1
+        )
       );
     }
+  }
+  const [first, second] = node.children;
+  if (generation === 1 && first) {
+    node.pair = [first.hue, second?.hue ?? first.hue];
   }
   return node;
 };
@@ -407,19 +534,29 @@ const NAME_LINE = 5;
 export const namesIn = (
   box: PosterBox
 ): (readonly [string, number, number])[] => [
-  [box.personId, box.x + NAME_INSET, box.y + NAME_LINE],
+  [
+    box.personId,
+    box.x + BOX_WIDTH / 2,
+    box.y + NAME_LINE + (box.portrait ? PORTRAIT_ROOM : 0),
+  ],
   ...box.partners.map(
     (partner, index) =>
       [
         partner,
-        box.x + NAME_INSET,
-        box.y + BASE_HEIGHT + index * PARTNER_HEIGHT,
+        box.x + BOX_WIDTH / 2,
+        // Counted up from the foot, since a name on two lines makes the box taller.
+        box.y +
+          box.height -
+          (box.note === null ? 0 : NOTE_HEIGHT) -
+          (box.partners.length - index) * PARTNER_HEIGHT,
       ] as const
   ),
 ];
 
 const heightOf = (node: TreeNode): number =>
   BASE_HEIGHT +
+  (node.portrait ? PORTRAIT_ROOM : 0) +
+  (node.extra ?? 0) +
   PARTNER_HEIGHT * node.partners.length +
   (node.note === null ? 0 : NOTE_HEIGHT);
 
@@ -484,10 +621,24 @@ const moved = (
   dy: number
 ): [number, number][] => line.map(([x, y]) => [x + dx, y + dy]);
 
+/**
+ * Two parents side by side, and where the line between them runs; `text`
+ * is what is written there (the year they married), once it is known.
+ */
+export interface Couple {
+  first: string;
+  second: string;
+  x: number;
+  y: number;
+  text?: string;
+}
+
 /** One tree, drawn from (0, 0). */
 interface Drawing {
   boxes: PosterBox[];
+  couples: Couple[];
   lines: [number, number][][];
+  halfLines?: [number, number][][];
   width: number;
   height: number;
 }
@@ -502,13 +653,15 @@ const stackBoxes = (item: Placed, rowTop: number): PosterBox[] => {
   for (const node of item.stack) {
     const height = heightOf(node);
     boxes.push({
-      generation: item.depth + 1,
+      generation: -(item.depth + 1),
       height,
       key: `${node.personId}:${item.depth + 1}:s${item.stackColumn}`,
       from: node.from,
+      hue: node.hue,
       note: node.note,
       partners: node.partners,
       personId: node.personId,
+      ...(node.portrait ? { portrait: node.portrait } : {}),
       x: item.stackColumn * STEP,
       y,
     });
@@ -517,19 +670,69 @@ const stackBoxes = (item: Placed, rowTop: number): PosterBox[] => {
   return boxes;
 };
 
-/** Lays out one tree; `upward` puts deeper generations above (ancestors). */
-const drawTree = (root: Placed, upward: boolean): Drawing => {
+/** Columns of a staggered tree, half a box apart. */
+const HALF_STEP = STEP / 2 + 1;
+/** Room between the two half rows of a staggered generation. */
+const SUB_GAP = 4;
+
+/**
+ * Which half row each box of a staggered tree takes: the first where it
+ * does not touch the box before it, so neighbours alternate up and down.
+ */
+const halfRows = (root: Placed, columnStep: number): Map<Placed, number> => {
+  const byDepth: Placed[][] = [];
+  walk(root, (item) => {
+    (byDepth[item.depth] ??= []).push(item);
+  });
+  const rowOf = new Map<Placed, number>();
+  for (const items of byDepth) {
+    const ends: number[] = [];
+    for (const item of (items ?? []).toSorted((a, b) => a.column - b.column)) {
+      const x = item.column * columnStep;
+      const free = ends.findIndex((end) => end + STEP <= x + 0.01);
+      const row = free === -1 ? ends.length : free;
+      ends[row] = x;
+      rowOf.set(item, row);
+    }
+  }
+  return rowOf;
+};
+
+/**
+ * Lays out one tree; `upward` puts deeper generations above (ancestors).
+ * `staggered` sets the columns half a box apart, and where neighbours of a
+ * generation would touch, every other one stands in a second half row.
+ */
+const drawTree = (
+  root: Placed,
+  upward: boolean,
+  staggered = false
+): Drawing => {
+  const columnStep = staggered ? HALF_STEP : STEP;
+  const halfRowOf = staggered
+    ? halfRows(root, columnStep)
+    : new Map<Placed, number>();
+  const boxHeights: number[] = [];
   const rowHeights: number[] = [];
-  walk(root, ({ node, depth, stack }) => {
-    rowHeights[depth] = Math.max(rowHeights[depth] ?? 0, heightOf(node));
+  walk(root, (item) => {
+    const { node, depth, stack } = item;
+    boxHeights[depth] = Math.max(boxHeights[depth] ?? 0, heightOf(node));
     const [first] = stack;
     if (first) {
-      rowHeights[depth + 1] = Math.max(
-        rowHeights[depth + 1] ?? 0,
+      boxHeights[depth + 1] = Math.max(
+        boxHeights[depth + 1] ?? 0,
         heightOf(first)
       );
     }
   });
+  const halves: number[] = [];
+  for (const [item, row] of halfRowOf) {
+    halves[item.depth] = Math.max(halves[item.depth] ?? 0, row);
+  }
+  for (const [depth, height] of boxHeights.entries()) {
+    const extra = halves[depth] ?? 0;
+    rowHeights[depth] = (height ?? 0) + extra * ((height ?? 0) + SUB_GAP);
+  }
   const depths = rowHeights.map((_, depth) => depth);
   const top: number[] = [];
   let cursor = 0;
@@ -539,22 +742,28 @@ const drawTree = (root: Placed, upward: boolean): Drawing => {
   }
   const boxes: PosterBox[] = [];
   const lines: [number, number][][] = [];
+  const couples: Couple[] = [];
   const boxOf = (item: Placed): PosterBox => {
     const boxHeight = heightOf(item.node);
-    const rowTop = top[item.depth] ?? 0;
+    const half =
+      (halfRowOf.get(item) ?? 0) * ((boxHeights[item.depth] ?? 0) + SUB_GAP);
+    const rowTop = (top[item.depth] ?? 0) + half;
+    const slot = boxHeights[item.depth] ?? 0;
     // Ancestors stand on a common line, descendants hang from one.
-    const y = upward
-      ? rowTop + (rowHeights[item.depth] ?? 0) - boxHeight
-      : rowTop;
+    const y = upward ? rowTop + slot - boxHeight : rowTop;
     return {
-      generation: item.depth,
+      // Above the person counts up, below down.
+      generation: upward ? item.depth : -item.depth,
       height: boxHeight,
       key: `${item.node.personId}:${item.depth}:${item.column}`,
       from: item.node.from,
+      hue: item.node.hue,
+      ...(item.node.pair ? { pair: item.node.pair } : {}),
       note: item.node.note,
       partners: item.node.partners,
       personId: item.node.personId,
-      x: item.column * STEP,
+      ...(item.node.portrait ? { portrait: item.node.portrait } : {}),
+      x: item.column * columnStep,
       y,
     };
   };
@@ -569,44 +778,46 @@ const drawTree = (root: Placed, upward: boolean): Drawing => {
     const kids = item.children.map(boxOf);
     const centre = box.x + BOX_WIDTH / 2;
     if (upward) {
+      // One line from the child up to each parent, bent round twice.
       const mid = (top[item.depth] ?? box.y) - GAP_Y / 2;
-      lines.push([
-        [centre, box.y],
-        [centre, mid],
-      ]);
-      const xs = kids.map((kid) => kid.x + BOX_WIDTH / 2);
-      lines.push([
-        [Math.min(...xs, centre), mid],
-        [Math.max(...xs, centre), mid],
-      ]);
       for (const kid of kids) {
+        const x = kid.x + BOX_WIDTH / 2;
         lines.push([
-          [kid.x + BOX_WIDTH / 2, mid],
-          [kid.x + BOX_WIDTH / 2, kid.y + kid.height],
+          [centre, box.y],
+          [centre, mid],
+          [x, mid],
+          [x, kid.y + kid.height],
         ]);
+      }
+      const [father, mother] = kids;
+      if (father && mother) {
+        couples.push({
+          first: father.personId,
+          second: mother.personId,
+          x: centre,
+          y: mid,
+        });
       }
       return;
     }
     const bottom = box.y + box.height;
     const mid = (top[item.depth + 1] ?? bottom + GAP_Y) - GAP_Y / 2;
-    lines.push([
-      [centre, bottom],
-      [centre, mid],
-    ]);
-    const xs = kids.map((kid) => kid.x + BOX_WIDTH / 2);
     // A stack hangs from a line in the gap left of its column.
     const rail = item.stackColumn * STEP - GAP_X / 2;
-    if (stacked.length > 0) {
-      xs.push(rail);
-    }
-    lines.push([
-      [Math.min(...xs, centre), mid],
-      [Math.max(...xs, centre), mid],
-    ]);
     for (const kid of kids) {
+      const x = kid.x + BOX_WIDTH / 2;
       lines.push([
-        [kid.x + BOX_WIDTH / 2, mid],
-        [kid.x + BOX_WIDTH / 2, kid.y],
+        [centre, bottom],
+        [centre, mid],
+        [x, mid],
+        [x, kid.y],
+      ]);
+    }
+    if (stacked.length > 0) {
+      lines.push([
+        [centre, bottom],
+        [centre, mid],
+        [rail, mid],
       ]);
     }
     const last = stacked.at(-1);
@@ -624,13 +835,11 @@ const drawTree = (root: Placed, upward: boolean): Drawing => {
     }
   });
   // Every tree starts at 0; the rail of a first stack stands left of it.
-  const shift = GAP_X / 2;
-  return {
-    boxes: boxes.map((box) => ({ ...box, x: box.x + shift })),
-    height: Math.max(0, ...boxes.map((box) => box.y + box.height)),
-    lines: lines.map((line) => moved(line, shift, 0)),
-    width: Math.max(0, ...boxes.map((box) => box.x + shift + BOX_WIDTH)),
-  };
+  const drawn = shifted(
+    { boxes, couples, height: 0, lines, width: 0 },
+    GAP_X / 2
+  );
+  return { ...drawn, ...extentOf(drawn.boxes) };
 };
 
 /** A wide poster is folded into bands about as wide as a landscape sheet. */
@@ -688,8 +897,12 @@ const treeLayout = (drawn: Drawn): PosterLayout => ({
   shown: shownOf(drawn.boxes),
 });
 
-const drawOne = (tree: TreeNode, upward: boolean, compact = false) =>
-  drawTree(place(tree, 0, { column: 0 }, compact), upward);
+const drawOne = (
+  tree: TreeNode,
+  upward: boolean,
+  compact = false,
+  staggered = false
+) => drawTree(place(tree, 0, { column: 0 }, compact), upward, staggered);
 
 /** How wide a tree becomes, in columns. */
 const columnsOf = (tree: TreeNode): number => {
@@ -741,7 +954,8 @@ const splitWide = (
 /** Everyone: the trees side by side in bands, the widest split up. */
 const everyonePoster = (
   snapshot: TreeSnapshot,
-  words: PosterWords
+  words: PosterWords,
+  portraitOf: (personId: string) => string | null
 ): PosterLayout => {
   const trees = everyoneTrees(snapshot);
   let area = 0;
@@ -753,7 +967,7 @@ const everyonePoster = (
   const columns = Math.max(4, Math.floor(target / STEP));
   // Largest trees first, so the bands fill evenly.
   const drawings = splitWide(trees, columns, words)
-    .map((tree) => drawOne(tree, false, true))
+    .map((tree) => drawOne(roomForNames(tree, words, portraitOf), false, true))
     .toSorted((a, b) => b.height - a.height || b.width - a.width);
   const widest = Math.max(0, ...drawings.map((drawing) => drawing.width));
   return treeLayout(packBands(drawings, Math.max(widest, target)));
@@ -764,46 +978,1005 @@ const everyonePoster = (
  * the person's box (with partners) joins both halves.
  */
 const hourglass = (
-  snapshot: TreeSnapshot,
-  rootId: string,
-  generations: number
-): PosterLayout => {
-  const up = drawOne(
-    ancestorTree(snapshot, rootId, generations, new Set()),
-    true
-  );
-  const down = drawOne(
-    descendantTree(snapshot, rootId, generations, new Set()),
-    false
-  );
+  upTree: TreeNode,
+  downTree: TreeNode,
+  staggered: boolean
+): Drawing => {
+  const up = drawOne(upTree, true, false, staggered);
+  const down = drawOne(downTree, false, false, staggered);
   const upRoot = up.boxes.find((box) => box.generation === 0);
   const downRoot = down.boxes.find((box) => box.generation === 0);
   if (!(upRoot && downRoot)) {
-    return treeLayout(down);
+    return down;
   }
-  const shiftUp = Math.max(0, downRoot.x - upRoot.x);
-  const shiftDown = Math.max(0, upRoot.x - downRoot.x);
-  const dy = upRoot.y;
+  const rootAt = up.boxes.indexOf(upRoot);
+  const top = shifted(up, Math.max(0, downRoot.x - upRoot.x));
+  const bottom = shifted(down, Math.max(0, upRoot.x - downRoot.x), upRoot.y);
   const boxes = [
-    ...up.boxes
-      .filter((box) => box !== upRoot)
-      .map((box) => ({ ...box, x: box.x + shiftUp })),
-    ...down.boxes.map((box) => ({
-      ...box,
-      x: box.x + shiftDown,
-      y: box.y + dy,
-    })),
+    ...top.boxes.filter((_, index) => index !== rootAt),
+    ...bottom.boxes,
   ];
-  const lines = [
-    ...up.lines.map((line) => moved(line, shiftUp, 0)),
-    ...down.lines.map((line) => moved(line, shiftDown, dy)),
-  ];
-  return treeLayout({
+  return {
     boxes,
-    height: Math.max(0, ...boxes.map((box) => box.y + box.height)),
-    lines,
-    width: Math.max(0, ...boxes.map((box) => box.x + BOX_WIDTH)),
+    couples: top.couples,
+    lines: [...top.lines, ...bottom.lines],
+    ...extentOf(boxes),
+  };
+};
+
+/** How far a set of boxes reaches to the right and down. */
+const extentOf = (
+  boxes: readonly PosterBox[]
+): { height: number; width: number } => {
+  let height = 0;
+  let width = 0;
+  for (const box of boxes) {
+    height = Math.max(height, box.y + box.height);
+    width = Math.max(width, box.x + BOX_WIDTH);
+  }
+  return { height, width };
+};
+
+/** Moves a whole drawing by (dx, dy). */
+const shifted = (drawing: Drawing, dx: number, dy = 0): Drawing => ({
+  boxes: drawing.boxes.map((box) => ({ ...box, x: box.x + dx, y: box.y + dy })),
+  couples: drawing.couples.map((couple) => ({
+    ...couple,
+    x: couple.x + dx,
+    y: couple.y + dy,
+  })),
+  halfLines: drawing.halfLines?.map((line) => moved(line, dx, dy)),
+  height: drawing.height + dy,
+  lines: drawing.lines.map((line) => moved(line, dx, dy)),
+  width: drawing.width + dx,
+});
+
+/** The parents a person was born to (an unknown tie counts as one). */
+const bornTo = (snapshot: TreeSnapshot, personId: string): Set<string> =>
+  new Set(
+    parentsOf(snapshot, personId)
+      .filter((parent) => isBiological(parent.relation))
+      .map((parent) => parent.parentId)
+  );
+
+/**
+ * The person's brothers and sisters, born to the same parents as the
+ * person, in order of birth: those born before and those born after.
+ * Step-children of the family are left to `otherFamiliesOf`.
+ */
+const siblingsOf = (
+  snapshot: TreeSnapshot,
+  personId: string
+): { before: string[]; after: string[] } => {
+  const parents = bornTo(snapshot, personId);
+  const children = new Set<string>([personId]);
+  for (const link of snapshot.familiesByChild.get(personId) ?? []) {
+    for (const child of snapshot.childrenByFamily.get(link.familyId) ?? []) {
+      const theirs = bornTo(snapshot, child.childId);
+      if ([...parents].every((parent) => theirs.has(parent))) {
+        children.add(child.childId);
+      }
+    }
+  }
+  const order = [...children].toSorted(byBirth(snapshot));
+  const at = order.indexOf(personId);
+  return { after: order.slice(at + 1), before: order.slice(0, at) };
+};
+
+/** Where a sibling's line leaves the person's, past the bend of the line. */
+const SIBLING_JOIN = 3;
+/** How far above the person's row a half-sibling's own line runs. */
+const HALF_DROP = GAP_Y / 4;
+
+/** One other family of a parent: the partner it was with, and its children. */
+interface OtherFamily {
+  partnerId: string | null;
+  children: string[];
+}
+
+/**
+ * The families of one parent, each with the children born to that parent
+ * who are not the person's full brothers and sisters (`own`), in order of
+ * birth: the person's half-brothers and half-sisters on that side.
+ */
+const otherFamiliesOf = (
+  snapshot: TreeSnapshot,
+  parentId: string,
+  own: ReadonlySet<string>
+): OtherFamily[] => {
+  const families: OtherFamily[] = [];
+  for (const familyId of snapshot.familiesByPartner.get(parentId) ?? []) {
+    const children = (snapshot.childrenByFamily.get(familyId) ?? [])
+      .map((child) => child.childId)
+      .filter((id) => !own.has(id) && bornTo(snapshot, id).has(parentId))
+      .toSorted(byBirth(snapshot));
+    if (children.length === 0) {
+      continue;
+    }
+    const partner = (snapshot.partnersByFamily.get(familyId) ?? []).find(
+      (each) => each.personId !== parentId
+    );
+    families.push({ children, partnerId: partner?.personId ?? null });
+  }
+  return families;
+};
+
+/** Which brothers and sisters stand beside the person on a tree. */
+export const SIBLING_MODES = ["none", "full", "all"] as const;
+export type SiblingMode = (typeof SIBLING_MODES)[number];
+
+/** A box beside the tree: a brother or sister, or the other parent of half-siblings. */
+const asideBox = (
+  personId: string,
+  at: { x: number; y: number; generation: number; kind: string }
+): PosterBox => ({
+  from: null,
+  generation: at.generation,
+  height: BASE_HEIGHT,
+  hue: OTHER,
+  key: `${personId}:${at.kind}`,
+  note: null,
+  partners: [],
+  personId,
+  role: "sibling",
+  x: at.x,
+  y: at.y,
+});
+
+/** A brother or sister of the person, drawn in the person's row. */
+const siblingBox = (
+  root: PosterBox,
+  personId: string,
+  offset: number
+): PosterBox =>
+  asideBox(personId, {
+    generation: 0,
+    kind: "sibling",
+    x: root.x + offset * STEP,
+    y: root.y,
   });
+
+/** Where the line of a couple of a parent and their other partner runs, below them. */
+const COUPLE_DROP = 4;
+
+/**
+ * Half-siblings, further out on the side of the parent they share; with
+ * `otherParents` the parent they do not share beside that one.
+ */
+const halfSiblingsAround = (
+  drawing: Drawing,
+  snapshot: TreeSnapshot,
+  rootId: string,
+  otherParents: boolean,
+  around: {
+    root: PosterBox;
+    before: string[];
+    after: string[];
+    drawn: Set<string>;
+    taken: { left: number; right: number };
+  }
+): { halves: PosterBox[]; halfLines: [number, number][][] } => {
+  const { root, before, after, drawn, taken } = around;
+  const centre = root.x + BOX_WIDTH / 2;
+  const mid = root.y - GAP_Y / 2;
+  const halves: PosterBox[] = [];
+  const halfLines: [number, number][][] = [];
+  const own = new Set([rootId, ...before, ...after]);
+  const low = root.y - HALF_DROP;
+  // Columns of the parents' row already taken, to set other parents beside them.
+  const parentRow = drawing.boxes.filter((box) => box.generation === 1);
+  const freeAt = (x: number) =>
+    parentRow.every((box) => Math.abs(box.x - x) >= STEP - 0.01);
+  for (const [index, parent] of twoParents(snapshot, rootId).entries()) {
+    const box = drawing.boxes.find(
+      (each) => each.personId === parent.parentId && each.generation === 1
+    );
+    const parentCentre = box ? box.x + BOX_WIDTH / 2 : centre;
+    const towards = Math.sign(parentCentre - centre) || (index === 0 ? -1 : 1);
+    const side = towards < 0 ? "left" : "right";
+    const top = box ? box.y + box.height : mid;
+    const families = otherFamiliesOf(snapshot, parent.parentId, own);
+    for (const family of families) {
+      const children = family.children.filter((id) => !drawn.has(id));
+      if (children.length === 0) {
+        continue;
+      }
+      // Where the line to these children starts: the parent alone, or
+      // the middle between the parent and the other parent beside them.
+      let from = parentCentre + (towards * BOX_WIDTH) / 4;
+      let start = top;
+      const { partnerId } = family;
+      if (box && otherParents && partnerId && !drawn.has(partnerId)) {
+        let x = box.x + towards * STEP;
+        while (!freeAt(x)) {
+          x += towards * STEP;
+        }
+        const partner = asideBox(partnerId, {
+          generation: 1,
+          kind: "other-parent",
+          x,
+          y: box.y,
+        });
+        parentRow.push(partner);
+        halves.push(partner);
+        drawn.add(partnerId);
+        const join = Math.max(top, box.y + BASE_HEIGHT) + COUPLE_DROP;
+        const partnerCentre = x + BOX_WIDTH / 2;
+        halfLines.push([
+          [from, top],
+          [from, join],
+          [partnerCentre, join],
+          [partnerCentre, box.y + BASE_HEIGHT],
+        ]);
+        from = (from + partnerCentre) / 2;
+        start = join;
+      }
+      for (const id of towards < 0 ? children.toReversed() : children) {
+        taken[side] += 1;
+        const sibling = siblingBox(root, id, towards * taken[side]);
+        halves.push(sibling);
+        drawn.add(id);
+        const x = sibling.x + BOX_WIDTH / 2;
+        halfLines.push([
+          [from, start],
+          [from, low],
+          [x, low],
+          [x, sibling.y],
+        ]);
+      }
+    }
+  }
+  return { halfLines, halves };
+};
+
+/**
+ * The person's siblings in the person's row, older ones to the left and
+ * younger ones to the right, each on the line that comes down from the
+ * parents. With "all", half-siblings stand further out on the side of the
+ * parent they share, on a dashed line; with `otherParents` the parent they
+ * do not share stands beside that parent, further out in the parents' row,
+ * and the dashed line comes down from the two of them.
+ */
+const withSiblings = (
+  drawing: Drawing,
+  snapshot: TreeSnapshot,
+  rootId: string,
+  mode: SiblingMode,
+  otherParents: boolean
+): Drawing => {
+  const root = drawing.boxes.find((box) => box.role === "root");
+  if (!root || mode === "none") {
+    return drawing;
+  }
+  const drawn = new Set(drawing.boxes.map((box) => box.personId));
+  const { before, after } = siblingsOf(snapshot, rootId);
+  const left = before.filter((id) => !drawn.has(id)).toReversed();
+  const right = after.filter((id) => !drawn.has(id));
+  const siblings = [
+    ...left.map((id, index) => siblingBox(root, id, -(index + 1))),
+    ...right.map((id, index) => siblingBox(root, id, index + 1)),
+  ];
+  const centre = root.x + BOX_WIDTH / 2;
+  const mid = root.y - GAP_Y / 2;
+  // From where the person's own line has bent toward that side.
+  const lines = siblings.map((box): [number, number][] => {
+    const x = box.x + BOX_WIDTH / 2;
+    return [
+      [centre + Math.sign(x - centre) * SIBLING_JOIN, mid],
+      [x, mid],
+      [x, box.y],
+    ];
+  });
+  const { halves, halfLines } =
+    mode === "all"
+      ? halfSiblingsAround(drawing, snapshot, rootId, otherParents, {
+          after,
+          before,
+          drawn,
+          root,
+          taken: { left: left.length, right: right.length },
+        })
+      : { halfLines: [], halves: [] };
+  if (siblings.length === 0 && halves.length === 0) {
+    return drawing;
+  }
+  const boxes = [...drawing.boxes, ...siblings, ...halves];
+  const leftmost = Math.min(0, ...boxes.map((box) => box.x));
+  return shifted(
+    {
+      ...drawing,
+      boxes,
+      halfLines: [...(drawing.halfLines ?? []), ...halfLines],
+      lines: [...drawing.lines, ...lines],
+      width: Math.max(drawing.width, ...boxes.map((box) => box.x + BOX_WIDTH)),
+    },
+    -leftmost
+  );
+};
+
+/** Size of a generation's name in the margin, in mm. */
+export const ROW_FONT = 3.4;
+/** Room between the generations' names and the tree. */
+const ROW_GAP = 8;
+/** Room between the letters of a generation's name, in mm. */
+export const ROW_SPACING = 0.15;
+/** How wide a small capital is against a capital (a safe guess for the faces we use). */
+const SMALL_CAP_WIDTH = 0.82;
+
+/** How wide a generation's name is drawn: in small capitals, spaced. */
+const rowWidth = (label: string, words: PosterWords): number =>
+  words.width(label.toLocaleUpperCase()) * ROW_FONT * SMALL_CAP_WIDTH +
+  label.length * ROW_SPACING;
+
+/** The stretch one generation takes on the sheet. */
+export type Band =
+  | {
+      kind: "row" | "column";
+      left: number;
+      top: number;
+      right: number;
+      bottom: number;
+    }
+  | {
+      kind: "ring";
+      x: number;
+      y: number;
+      inner: number;
+      outer: number;
+      /** Ancestors' half above the person, descendants' below. */
+      up: boolean;
+    };
+
+/** A generation's name beside its row ("Großeltern"). */
+export interface RowLabel {
+  label: string;
+  /** The middle of the row's boxes. */
+  y: number;
+  /** A tree lying on its side names its columns above them, centred here. */
+  x?: number;
+}
+
+/**
+ * The generations named in the margin left of the tree, and as much room
+ * on the right, so the tree stays under the middle of the title.
+ */
+const withRows = (
+  drawing: Drawing,
+  words: PosterWords
+): { drawing: Drawing; rows: RowLabel[] } => {
+  const rows = rowsOf(drawing.boxes);
+  rows.delete(0);
+  if (rows.size < 2) {
+    return { drawing, rows: [] };
+  }
+  const labels = [...rows].map(([generation, { top, bottom }]) => ({
+    label: words.generation(generation),
+    // Ancestors stand on a line, descendants hang from one.
+    y: generation > 0 ? bottom - BASE_HEIGHT / 2 : top + BASE_HEIGHT / 2,
+  }));
+  const gutter =
+    Math.max(...labels.map(({ label }) => rowWidth(label, words))) + ROW_GAP;
+  const aside = shifted(drawing, gutter);
+  return {
+    drawing: { ...aside, width: aside.width + gutter },
+    rows: labels,
+  };
+};
+
+/** How a tree's boxes are drawn: filled with their colour, ringed in it, or the names alone. */
+export const BOX_STYLES = ["filled", "outlined", "text"] as const;
+export type BoxStyle = (typeof BOX_STYLES)[number];
+
+/** How a tree's generations lie on the sheet. */
+export const TREE_FORMS = ["classic", "staggered", "sideways", "arc"] as const;
+export type TreeForm = (typeof TREE_FORMS)[number];
+
+/** Each generation's band from top to bottom, by generation. */
+const rowsOf = (boxes: readonly PosterBox[]) => {
+  const rows = new Map<number, { top: number; bottom: number }>();
+  for (const box of boxes) {
+    const row = rows.get(box.generation);
+    rows.set(box.generation, {
+      bottom: Math.max(
+        row?.bottom ?? Number.NEGATIVE_INFINITY,
+        box.y + box.height
+      ),
+      top: Math.min(row?.top ?? Number.POSITIVE_INFINITY, box.y),
+    });
+  }
+  return rows;
+};
+
+/** A piecewise straight map through `knots` ([from, to], `from` rising). */
+const through =
+  (knots: readonly (readonly [number, number])[]) =>
+  (value: number): number => {
+    const [first] = knots;
+    const last = knots.at(-1);
+    if (!(first && last)) {
+      return value;
+    }
+    if (value <= first[0]) {
+      return first[1] + (value - first[0]) * Math.sign(last[1] - first[1] || 1);
+    }
+    for (let index = 1; index < knots.length; index += 1) {
+      const [a, fa] = knots[index - 1] ?? first;
+      const [b, fb] = knots[index] ?? last;
+      if (value <= b) {
+        return b === a ? fb : fa + ((value - a) / (b - a)) * (fb - fa);
+      }
+    }
+    return last[1] + (value - last[0]) * Math.sign(last[1] - first[1] || 1);
+  };
+
+/** Room between two columns of a tree lying on its side. */
+const COLUMN_GAP = 14;
+/** Room between two boxes one under the other in a column. */
+const SLOT_GAP = 4;
+
+/** Where a generation's column starts when the tree lies on its side. */
+const columnOf = (generation: number) => -generation * (BOX_WIDTH + COLUMN_GAP);
+
+/**
+ * Lays a drawn tree on its side: every generation a column, ancestors to
+ * the left of the person and descendants to the right, so the tree reads
+ * from the oldest to the youngest like a line of text. Positions along a row
+ * become positions down a column, as close as the tallest box lets them;
+ * every line is turned with the boxes.
+ */
+const onItsSide = (drawing: Drawing): Drawing => {
+  const rows = rowsOf(drawing.boxes);
+  const generations = [...rows.keys()].toSorted((a, b) => a - b);
+  // Top of a row is its column's left edge, its bottom the right edge.
+  const knots = generations
+    .toSorted((a, b) => b - a)
+    .flatMap((generation): [number, number][] => {
+      const row = rows.get(generation);
+      const left = columnOf(generation);
+      return row
+        ? [
+            [row.top, left],
+            [row.bottom, left + BOX_WIDTH],
+          ]
+        : [];
+    });
+  const across = through(knots);
+  const tallest = Math.max(
+    BASE_HEIGHT,
+    ...drawing.boxes.map((box) => box.height)
+  );
+  // Boxes of a row stand a column step apart; down a column, a box apart.
+  const down = (tallest + SLOT_GAP) / STEP;
+  const turn = ([x, y]: readonly [number, number]): [number, number] => [
+    across(y),
+    x * down,
+  ];
+  const boxes = drawing.boxes.map((box) => ({
+    ...box,
+    x: columnOf(box.generation),
+    y: (box.x + BOX_WIDTH / 2) * down - box.height / 2,
+  }));
+  return framed({
+    boxes,
+    couples: drawing.couples.map((couple) => {
+      const [x, y] = turn([couple.x, couple.y]);
+      return { ...couple, x, y };
+    }),
+    halfLines: drawing.halfLines?.map((line) => line.map(turn)),
+    height: 0,
+    lines: drawing.lines.map((line) => line.map(turn)),
+    width: 0,
+  });
+};
+
+/** Moves a drawing so that it starts at (0, 0) and measures it anew. */
+const framed = (drawing: Drawing): Drawing => {
+  // Loops, not Math.min(...spread): a big tree has more points than an
+  // engine takes as arguments.
+  const points = [...drawing.lines, ...(drawing.halfLines ?? [])].flat();
+  let left = Number.POSITIVE_INFINITY;
+  let top = Number.POSITIVE_INFINITY;
+  let right = Number.NEGATIVE_INFINITY;
+  let bottom = Number.NEGATIVE_INFINITY;
+  for (const box of drawing.boxes) {
+    left = Math.min(left, box.x);
+    top = Math.min(top, box.y);
+    right = Math.max(right, box.x + BOX_WIDTH);
+    bottom = Math.max(bottom, box.y + box.height);
+  }
+  for (const [x, y] of points) {
+    left = Math.min(left, x);
+    top = Math.min(top, y);
+    right = Math.max(right, x);
+    bottom = Math.max(bottom, y);
+  }
+  return {
+    ...shifted(drawing, -left, -top),
+    height: bottom - top,
+    width: right - left,
+  };
+};
+
+/** Lines are bent along arcs in steps this long. */
+const ARC_STEP = 2;
+/** A curve to a parent is drawn in this many straight pieces. */
+const CURVE_PIECES = 24;
+
+/** Room left free around a corner, so the drawing can round it. */
+const CORNER_ROOM = 6;
+
+/**
+ * Points along a polyline no further apart than `step`, except right at its
+ * corners, which keep a straight piece on both sides to be rounded.
+ */
+const finely = (
+  line: readonly [number, number][],
+  step: number
+): [number, number][] => {
+  const [first] = line;
+  if (!first) {
+    return [];
+  }
+  const points: [number, number][] = [[first[0], first[1]]];
+  const last = line.length - 1;
+  for (let index = 1; index <= last; index += 1) {
+    const [ax, ay] = line[index - 1] ?? first;
+    const [bx, by] = line[index] ?? first;
+    const length = Math.hypot(bx - ax, by - ay);
+    const from = index > 1 ? CORNER_ROOM : 0;
+    const to = index < last ? length - CORNER_ROOM : length;
+    for (let along = from + step; along < to; along += step) {
+      const t = along / length;
+      points.push([ax + (bx - ax) * t, ay + (by - ay) * t]);
+    }
+    points.push([bx, by]);
+  }
+  return points;
+};
+
+/** The direction from the middle of the arcs out through a point. */
+const outwardOf = ([x, y]: readonly [number, number]) => {
+  const length = Math.hypot(x, y) || 1;
+  return [x / length, y / length] as const;
+};
+
+const centreX = (box: PosterBox) => box.x + BOX_WIDTH / 2;
+
+/**
+ * Turns as near the wanted ones as they can be, in order, at least `gap`
+ * apart and within ±`edge`: the least squares fit (pooling neighbours that
+ * crowd each other), as wanted turns minus their place in the row must
+ * rise.
+ */
+const spreadOut = (
+  wanted: readonly number[],
+  gap: number,
+  edge: number
+): number[] => {
+  const count = wanted.length;
+  const room = Math.max(0, 2 * edge - (count - 1) * gap);
+  const low = -edge;
+  const high = low + room;
+  const pools: { sum: number; size: number }[] = [];
+  for (const [index, turn] of wanted.entries()) {
+    pools.push({ size: 1, sum: turn - index * gap });
+    for (;;) {
+      const last = pools.at(-1);
+      const before = pools.at(-2);
+      if (
+        !(last && before) ||
+        before.sum / before.size <= last.sum / last.size
+      ) {
+        break;
+      }
+      pools.pop();
+      before.sum += last.sum;
+      before.size += last.size;
+    }
+  }
+  const spread: number[] = [];
+  for (const pool of pools) {
+    const level = Math.min(high, Math.max(low, pool.sum / pool.size));
+    for (let index = 0; index < pool.size; index += 1) {
+      spread.push(level + spread.length * gap);
+    }
+  }
+  return spread;
+};
+
+/**
+ * Sets the generations on half circles round the person: ancestors above,
+ * descendants below, each generation further out, the boxes upright. A row
+ * becomes an arc, which is longer than the row under it, so the outer
+ * generations find room without the sheet growing as wide.
+ */
+const onArcs = (drawing: Drawing): Drawing => {
+  const root = drawing.boxes.find((box) => box.role === "root");
+  if (!root) {
+    return drawing;
+  }
+  const rows = rowsOf(drawing.boxes);
+  const rootX = centreX(root);
+  // Keep a little off the horizon, so no box lies beside the person.
+  const sweep = Math.PI * 0.9;
+  // Each side spreads its boxes over the whole sweep, as a fan does: the
+  // middle of their span straight out from the person, the ends at its
+  // edges, so a lopsided tree does not leave half the arc empty.
+  const spanOf = (sign: number) => {
+    const xs = drawing.boxes
+      .filter((box) => box.generation * sign > 0)
+      .map(centreX);
+    const low = Math.min(rootX, ...xs);
+    const high = Math.max(rootX, ...xs);
+    return { middle: (low + high) / 2, wide: (high - low) / sweep };
+  };
+  // Each generation's radius: a steady step further out, so the rings stay
+  // evenly apart however uneven the tree, and long enough for its boxes.
+  const radiiOf = (sign: number) => {
+    const found: [number, number][] = [];
+    let radius = root.height / 2;
+    for (let generation = sign; rows.has(generation); generation += sign) {
+      const row = drawing.boxes.filter((box) => box.generation === generation);
+      const tallest = Math.max(...row.map((box) => box.height));
+      radius = Math.max(
+        radius + STEP,
+        radius + tallest + GAP_Y,
+        ((row.length - 1) * (BOX_WIDTH + SLOT_GAP)) / sweep
+      );
+      found.push([generation, radius]);
+    }
+    return found;
+  };
+  // A side whose generations lie further out than its widest box needs
+  // turns less, so its outermost radius becomes its reach.
+  const arcSide = (sign: number) => {
+    const found = radiiOf(sign);
+    const { middle, wide } = spanOf(sign);
+    const reach = Math.max(1, wide, found.at(-1)?.[1] ?? 0);
+    return { found, middle, reach };
+  };
+  const up = arcSide(1);
+  const down = arcSide(-1);
+  const radii = new Map<number, number>([[0, 0], ...up.found, ...down.found]);
+  const turnOf = (x: number, upward: boolean) => {
+    const side = upward ? up : down;
+    return (x - side.middle) / side.reach;
+  };
+  // On its ring each box keeps as near its turn as it can while its
+  // neighbours keep their distance; the turn each moved by is carried
+  // along the row to the lines that start there.
+  const shiftOf = new Map<number, (x: number) => number>();
+  for (const [generation] of rows) {
+    if (generation === 0) {
+      continue;
+    }
+    const row = drawing.boxes
+      .filter((box) => box.generation === generation)
+      .toSorted((a, b) => centreX(a) - centreX(b));
+    const wanted = row.map((box) => turnOf(centreX(box), generation > 0));
+    const given = spreadOut(
+      wanted,
+      (BOX_WIDTH + SLOT_GAP) / (radii.get(generation) ?? 1),
+      sweep / 2
+    );
+    const knotsOfRow = row.map((box, index): [number, number] => [
+      centreX(box),
+      (given[index] ?? 0) - (wanted[index] ?? 0),
+    ]);
+    const shiftAt = through(knotsOfRow);
+    const left = knotsOfRow[0]?.[0] ?? 0;
+    const right = knotsOfRow.at(-1)?.[0] ?? 0;
+    // Past the row's ends a point moves as the end box does.
+    shiftOf.set(generation, (x) => shiftAt(Math.min(right, Math.max(left, x))));
+  }
+  // A point between two rows moves with the row nearer the person, where
+  // the line it belongs to starts.
+  const rowsByTop = [...rows].toSorted(([, a], [, b]) => a.top - b.top);
+  const rowAt = (y: number): number => {
+    let best = 0;
+    let bestDistance = Number.POSITIVE_INFINITY;
+    for (const [generation, row] of rowsByTop) {
+      const distance = y < row.top ? row.top - y : Math.max(0, y - row.bottom);
+      const nearer =
+        distance < bestDistance - 0.01 ||
+        (Math.abs(distance - bestDistance) <= 0.01 &&
+          Math.abs(generation) < Math.abs(best));
+      if (nearer) {
+        best = generation;
+        bestDistance = distance;
+      }
+    }
+    return best;
+  };
+  const angleOf = (x: number, y: number, upward: boolean) => {
+    const shift = shiftOf.get(rowAt(y))?.(x) ?? 0;
+    const turn = turnOf(x, upward) + shift;
+    return upward ? Math.PI / 2 - turn : (Math.PI * 3) / 2 + turn;
+  };
+  // Rows of the drawing map to their radius, the gaps between in proportion.
+  const knots = [...rows]
+    .toSorted(([, a], [, b]) => a.top - b.top)
+    .flatMap(([generation, row]): [number, number][] => {
+      const radius = radii.get(generation) ?? 0;
+      const signed = generation >= 0 ? radius : -radius;
+      return [
+        [row.top, signed],
+        [row.bottom, signed],
+      ];
+    });
+  const radial = through(knots);
+  const rootY = root.y + root.height / 2;
+  const bend = ([x, y]: readonly [number, number]): [number, number] => {
+    const signed = radial(y);
+    if (Math.abs(signed) < 0.01) {
+      return [x - rootX, y - rootY];
+    }
+    const radius = Math.abs(signed);
+    const angle = angleOf(x, y, signed > 0);
+    return [Math.cos(angle) * radius, -Math.sin(angle) * radius];
+  };
+  const boxes = drawing.boxes.map((box) => {
+    if (box.generation === 0) {
+      return { ...box, x: box.x - rootX, y: box.y - rootY };
+    }
+    const [x, y] = bend([centreX(box), box.y + box.height / 2]);
+    return { ...box, x: x - BOX_WIDTH / 2, y: y - box.height / 2 };
+  });
+  const bent = (line: readonly [number, number][]) =>
+    finely(line, ARC_STEP).map(bend);
+  // A line between generations runs straight out from the child to where
+  // the parents part, then curves to each parent, arriving straight on.
+  const curved = (line: readonly [number, number][]) => {
+    const [start, part, , end] = line;
+    if (line.length !== 4 || !(start && part && end)) {
+      return bent(line);
+    }
+    const trunk = finely([start, part], ARC_STEP).map(bend);
+    const from = bend(part);
+    const to = bend(end);
+    const reach = Math.abs(Math.hypot(...to) - Math.hypot(...from)) / 2;
+    const [ox, oy] = outwardOf(from);
+    const [ix, iy] = outwardOf(to);
+    const c1: [number, number] = [from[0] + ox * reach, from[1] + oy * reach];
+    const c2: [number, number] = [to[0] - ix * reach, to[1] - iy * reach];
+    const pieces = CURVE_PIECES;
+    const curve = Array.from({ length: pieces }, (_, index) => {
+      const t = (index + 1) / pieces;
+      const u = 1 - t;
+      const a = u * u * u;
+      const b = 3 * u * u * t;
+      const c = 3 * u * t * t;
+      const d = t * t * t;
+      return [
+        a * from[0] + b * c1[0] + c * c2[0] + d * to[0],
+        a * from[1] + b * c1[1] + c * c2[1] + d * to[1],
+      ] as [number, number];
+    });
+    return [...trunk, ...curve];
+  };
+  return framed({
+    boxes,
+    couples: drawing.couples.map((couple) => {
+      const [x, y] = bend([couple.x, couple.y]);
+      return { ...couple, x, y };
+    }),
+    halfLines: drawing.halfLines?.map(bent),
+    height: 0,
+    lines: drawing.lines.map(curved),
+    width: 0,
+  });
+};
+
+/** How large a drawing comes out on a sheet of A proportions, either way up. */
+const onSheet = ({ width, height }: Drawing) => {
+  const w = Math.max(width, 1);
+  const h = Math.max(height, 1);
+  return Math.max(
+    Math.min(Math.SQRT2 / w, 1 / h),
+    Math.min(1 / w, Math.SQRT2 / h)
+  );
+};
+
+/** Columns of a tree on its side are named above them. */
+const COLUMN_HEAD = 8;
+
+/** A band runs this far past the drawing, into the sheet's margin, in mm. */
+const BAND_BLEED = 4;
+
+/** Every other generation, counted out from the person. */
+const banded = (generation: number) => Math.abs(generation) % 2 === 1;
+
+/** Bands of rows or columns: each generation's stretch, halfway to the next. */
+const straightBands = (drawing: Drawing, across: boolean): Band[] => {
+  const spans = new Map<number, { low: number; high: number }>();
+  for (const box of drawing.boxes) {
+    const low = across ? box.x : box.y;
+    const high = across ? box.x + BOX_WIDTH : box.y + box.height;
+    const span = spans.get(box.generation);
+    spans.set(box.generation, {
+      high: Math.max(span?.high ?? high, high),
+      low: Math.min(span?.low ?? low, low),
+    });
+  }
+  // A band reaches a little past its boxes, not all the way to the next row.
+  const pad = across ? COLUMN_GAP / 3 : GAP_Y / 3;
+  return [...spans]
+    .filter(([generation]) => banded(generation))
+    .map(([, { low, high }]): Band =>
+      across
+        ? {
+            bottom: drawing.height + BAND_BLEED,
+            kind: "column",
+            left: low - pad,
+            right: high + pad,
+            top: -BAND_BLEED,
+          }
+        : {
+            bottom: high + pad,
+            kind: "row",
+            left: -BAND_BLEED,
+            right: drawing.width + BAND_BLEED,
+            top: low - pad,
+          }
+    );
+};
+
+/** The radius of each generation round the person, from where its boxes stand. */
+const radiiAround = (drawing: Drawing, x: number, y: number) => {
+  const radii = new Map<number, number>([[0, 0]]);
+  for (const box of drawing.boxes) {
+    if (box.generation === 0) {
+      continue;
+    }
+    const radius = Math.hypot(
+      box.x + BOX_WIDTH / 2 - x,
+      box.y + box.height / 2 - y
+    );
+    radii.set(box.generation, Math.max(radii.get(box.generation) ?? 0, radius));
+  }
+  return radii;
+};
+
+/** A name is kept this far from any box, in mm. */
+const LABEL_ROOM = 1;
+
+/** Whether a rectangle round a middle comes near any box. */
+const nearAnyBox = (
+  boxes: readonly PosterBox[],
+  x: number,
+  y: number,
+  width: number,
+  height: number
+) =>
+  boxes.some(
+    (box) =>
+      x + width / 2 + LABEL_ROOM > box.x &&
+      x - width / 2 - LABEL_ROOM < box.x + BOX_WIDTH &&
+      y + height / 2 + LABEL_ROOM > box.y &&
+      y - height / 2 - LABEL_ROOM < box.y + box.height
+  );
+
+/**
+ * Rings and names of a tree on arcs, round the person's middle: each
+ * generation is named on the horizon where its arc meets it, ancestors just
+ * above, descendants just below, on the left or else on the right, wherever
+ * no box stands.
+ */
+const arcsOf = (
+  drawing: Drawing,
+  words: PosterWords
+): { rows: RowLabel[]; bands: Band[] } => {
+  const root = drawing.boxes.find((box) => box.role === "root");
+  if (!root) {
+    return { bands: [], rows: [] };
+  }
+  const x = root.x + BOX_WIDTH / 2;
+  const y = root.y + root.height / 2;
+  const radii = radiiAround(drawing, x, y);
+  const bands: Band[] = [];
+  const rows: RowLabel[] = [];
+  for (const [generation, radius] of radii) {
+    if (generation === 0) {
+      continue;
+    }
+    const up = generation > 0;
+    const step = up ? 1 : -1;
+    const label = words.generation(generation);
+    const width = rowWidth(label, words);
+    const middle = up ? y - ROW_FONT * 0.8 : y + ROW_FONT * 0.8;
+    const side = [x - radius, x + radius].find(
+      (at) => !nearAnyBox(drawing.boxes, at, middle, width, ROW_FONT)
+    );
+    if (side !== undefined) {
+      rows.push({ label, x: side, y: middle });
+    }
+    if (banded(generation)) {
+      const inner = radii.get(generation - step) ?? 0;
+      const outer = radii.get(generation + step);
+      bands.push({
+        inner: (inner + radius) / 2,
+        kind: "ring",
+        outer:
+          outer === undefined
+            ? radius + BASE_HEIGHT / 2 + LABEL_ROOM * 2
+            : (radius + outer) / 2,
+        up,
+        x,
+        y,
+      });
+    }
+  }
+  return { bands, rows };
+};
+
+/**
+ * The generations named for the form: in the margin beside the rows, above
+ * the columns of a tree lying on its side, on the horizon of arcs; and every
+ * other generation's band.
+ */
+const laidOut = (
+  drawing: Drawing,
+  form: TreeForm,
+  words: PosterWords
+): { drawing: Drawing; rows: RowLabel[]; bands: Band[] } => {
+  if (form === "arc") {
+    return { drawing, ...arcsOf(drawing, words) };
+  }
+  if (form !== "sideways") {
+    const rowed = withRows(drawing, words);
+    return { ...rowed, bands: straightBands(rowed.drawing, false) };
+  }
+  const turned = onItsSide(drawing);
+  const columns = new Map<number, number>();
+  for (const box of turned.boxes) {
+    if (box.generation !== 0) {
+      columns.set(box.generation, box.x + BOX_WIDTH / 2);
+    }
+  }
+  if (columns.size < 2) {
+    return { bands: straightBands(turned, true), drawing: turned, rows: [] };
+  }
+  const head = ROW_FONT + COLUMN_HEAD;
+  const lowered = shifted(turned, 0, head);
+  return {
+    bands: straightBands(lowered, true),
+    drawing: { ...lowered, height: turned.height + head },
+    rows: [...columns].map(([generation, x]) => ({
+      label: words.generation(generation),
+      x,
+      y: ROW_FONT,
+    })),
+  };
+};
+
+/** The grandparents' four sides and the children's branches, as on the fan. */
+const treeGroups = (
+  up: TreeNode | null,
+  down: TreeNode | null,
+  boxes: readonly PosterBox[],
+  words: PosterWords
+): LegendEntry[] => {
+  const persons = (group: number) =>
+    new Set(
+      boxes.flatMap((box) =>
+        box.hue === group ? [box.personId, ...box.partners] : []
+      )
+    ).size;
+  const grandparents = (up?.children ?? []).flatMap(
+    (parent) => parent.children
+  );
+  return [
+    ...grandparents.map((node) => ({
+      group: node.hue,
+      label: words.side(words.name(node.personId)),
+      persons: persons(node.hue),
+    })),
+    ...(down?.children ?? []).map((node) => ({
+      group: node.hue,
+      label: words.branch(words.name(node.personId)),
+      persons: persons(node.hue),
+    })),
+  ].toSorted((a, b) => a.group - b.group);
 };
 
 /** A layout whose legend is not placed yet. */
@@ -907,22 +2080,94 @@ const withLegend = ({ groups, ...layout }: Built): PosterLayout => {
   return { ...layout, groups, height: layout.height + height, legend: items };
 };
 
-const treePoster = (snapshot: TreeSnapshot, options: PosterOptions) => {
+const EMPTY: Drawing = {
+  boxes: [],
+  couples: [],
+  height: 0,
+  lines: [],
+  width: 0,
+};
+
+/** The ancestors above, the descendants below, or both around the person. */
+const drawAround = (
+  up: TreeNode | null,
+  down: TreeNode | null,
+  staggered: boolean
+): Drawing => {
+  if (up && down) {
+    return hourglass(up, down, staggered);
+  }
+  if (up) {
+    return drawOne(up, true, false, staggered);
+  }
+  return down ? drawOne(down, false, false, staggered) : EMPTY;
+};
+
+/**
+ * A tree around one person: ancestors above, descendants below or both,
+ * the person in the middle with their brothers and sisters, the
+ * generations named in the margin and coloured by side and branch.
+ */
+const treePoster = (snapshot: TreeSnapshot, options: PosterOptions): Built => {
   const { part, rootId, generations, words } = options;
+  const portraitOf = portraitsIn(snapshot, options.portraits === true);
   if (part === "everyone") {
-    return everyonePoster(snapshot, words);
+    return everyonePoster(snapshot, words, portraitOf);
   }
-  if (part === "both") {
-    return hourglass(snapshot, rootId, generations);
-  }
-  if (part === "ancestors") {
-    return treeLayout(
-      drawOne(ancestorTree(snapshot, rootId, generations, new Set()), true)
-    );
-  }
-  return treeLayout(
-    drawOne(descendantTree(snapshot, rootId, generations, new Set()), false)
-  );
+  const up =
+    part === "descendants"
+      ? null
+      : roomForNames(
+          ancestorTree(snapshot, rootId, generations, new Set()),
+          words,
+          portraitOf
+        );
+  const down =
+    part === "ancestors"
+      ? null
+      : roomForNames(
+          descendantTree(
+            snapshot,
+            rootId,
+            generations,
+            new Set(),
+            OTHER,
+            up ? SIDES : 0
+          ),
+          words,
+          portraitOf
+        );
+  const form = options.treeForm;
+  const straight = drawAround(up, down, false);
+  // Staggered only where the half rows let the tree be printed larger.
+  const staggered = form === "staggered" ? drawAround(up, down, true) : null;
+  const one =
+    staggered && onSheet(staggered) > onSheet(straight) ? staggered : straight;
+  const marked = {
+    ...one,
+    boxes: one.boxes.map((box) =>
+      box.generation === 0 ? { ...box, role: "root" as const } : box
+    ),
+  };
+  // On arcs the person stays in the middle with their siblings in a row.
+  const shaped = form === "arc" ? onArcs(marked) : marked;
+  const withKin =
+    up && up.children.length > 0
+      ? withSiblings(
+          shaped,
+          snapshot,
+          rootId,
+          options.siblings,
+          options.otherParents && form !== "arc"
+        )
+      : shaped;
+  const { drawing, rows, bands } = laidOut(withKin, form, words);
+  return {
+    ...treeLayout(drawing),
+    bands,
+    groups: treeGroups(up, down, drawing.boxes, words),
+    rows,
+  };
 };
 
 const fanPoster = (snapshot: TreeSnapshot, options: PosterOptions): Built => {
@@ -1017,6 +2262,35 @@ const BUILDERS: Record<
   tree: treePoster,
 };
 
+/**
+ * "∞ 1902" between two parents who married that year; nothing where the
+ * year is not known, they did not marry, or one of them may be living and
+ * the years of the living stay off the poster.
+ */
+const marriageText = (
+  snapshot: TreeSnapshot,
+  { first, second }: Couple,
+  livingYears: boolean
+): string | null => {
+  if (
+    !livingYears &&
+    (isTreatedAsLiving(snapshot, first) || isTreatedAsLiving(snapshot, second))
+  ) {
+    return null;
+  }
+  const theirs = new Set(snapshot.familiesByPartner.get(second));
+  for (const familyId of snapshot.familiesByPartner.get(first) ?? []) {
+    const start = theirs.has(familyId)
+      ? unionStartOf(snapshot, familyId)
+      : undefined;
+    const year = start?.type === "marriage" ? yearOfEvent(start) : null;
+    if (year !== null) {
+      return `∞ ${year}`;
+    }
+  }
+  return null;
+};
+
 export const layoutPoster = (
   snapshot: TreeSnapshot,
   options: PosterOptions,
@@ -1035,11 +2309,11 @@ export const layoutPoster = (
     options.cut
   );
   const years =
-    hidden.size === 0 && options.livingDates
+    hidden.size === 0 && options.livingYears
       ? options.words.years
       : (personId: string) => {
           const own =
-            options.livingDates || !isTreatedAsLiving(snapshot, personId)
+            options.livingYears || !isTreatedAsLiving(snapshot, personId)
               ? options.words.years(personId)
               : "";
           const behind = hidden.get(personId);
@@ -1048,11 +2322,20 @@ export const layoutPoster = (
           }
           return own ? `${own} · +${behind}` : `+${behind}`;
         };
-  const laid = BUILDERS[options.kind](
+  const drawn = BUILDERS[options.kind](
     shown,
     { ...options, words: { ...options.words, years } },
     onProgress
   );
+  const laid = drawn.couples
+    ? {
+        ...drawn,
+        couples: drawn.couples.flatMap((couple) => {
+          const text = marriageText(snapshot, couple, options.livingYears);
+          return text ? [{ ...couple, text }] : [];
+        }),
+      }
+    : drawn;
   const boxes =
     years === options.words.years
       ? laid.boxes

@@ -2,6 +2,7 @@ import { beforeAll, expect, test } from "bun:test";
 
 import {
   createLargeDemoTree,
+  isBiological,
   loadSnapshot,
   openTreeStore,
   parentsOf,
@@ -10,9 +11,16 @@ import type { TreeSnapshot } from "@urahn/core";
 import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 
 import type { FanForm } from "../fan";
-import { layoutPoster } from "../layout";
-import type { PosterKind, PosterPart } from "../layout";
+import { BOX_WIDTH, layoutPoster, TREE_FORMS } from "../layout";
+import type {
+  PosterBox,
+  PosterKind,
+  PosterOptions,
+  PosterPart,
+  TreeForm,
+} from "../layout";
 import { fitPapers, recommendedPaper } from "../paper";
+import { clearOfBoxes } from "../tree-art";
 import { WORDS } from "./words";
 
 /** Everyone the tree holds, as before the switches came. */
@@ -44,7 +52,8 @@ const poster = (
   kind: PosterKind,
   part: PosterPart,
   rootId: string,
-  generations = 4
+  generations = 4,
+  more: Partial<PosterOptions> = {}
 ) =>
   layoutPoster(snapshot, {
     arrangement: "fill",
@@ -55,7 +64,10 @@ const poster = (
     fanForm: "centred",
     across: false,
     include: ALL_IN,
-    livingDates: true,
+    livingYears: true,
+    siblings: "none",
+    otherParents: false,
+    treeForm: "classic" as const,
     descent: "father",
     families: false,
     generations,
@@ -65,6 +77,7 @@ const poster = (
     period: "auto",
     rootId,
     words: WORDS,
+    ...more,
   });
 
 test("everyone in boxes fits a sheet shaped like paper, the widest trees split", () => {
@@ -94,6 +107,111 @@ test("ancestors and descendants meet in the person's one box", () => {
   const boxes = both.boxes.filter((box) => box.personId === elder);
   expect(boxes).toHaveLength(1);
   expect(both.boxes).toHaveLength(up.boxes.length + down.boxes.length - 1);
+});
+
+test("a tree of ancestors takes the grandparents' four colours, a parent the blend of two", () => {
+  const tree = poster("tree", "ancestors", home);
+  const grandparents = tree.boxes.filter((box) => box.generation === 2);
+  expect(grandparents.map((box) => box.hue).toSorted((a, b) => a - b)).toEqual([
+    0, 1, 2, 3,
+  ]);
+  for (const box of tree.boxes.filter((one) => one.generation === 1)) {
+    expect(box.pair).toBeDefined();
+  }
+  expect(tree.boxes.find((box) => box.generation === 0)?.role).toBe("root");
+  expect(tree.groups.map((group) => group.label)).toEqual(
+    grandparents
+      .toSorted((a, b) => a.hue - b.hue)
+      .map((box) => `Side ${box.personId}`)
+  );
+  // Each generation is named beside its row, and the parents' wedding year stands between them.
+  expect(tree.rows?.map((row) => row.label)).toEqual([
+    "Generation 1",
+    "Generation 2",
+    "Generation 3",
+  ]);
+  expect(tree.couples?.length).toBeGreaterThan(0);
+  expect(tree.couples?.every((couple) => couple.text?.startsWith("∞ "))).toBe(
+    true
+  );
+});
+
+test("the person's brothers and sisters stand beside them in their row", () => {
+  const withSiblings = [...snapshot.childrenByFamily.values()].find(
+    (children) => children.length >= 3
+  );
+  const middle = withSiblings?.[1]?.childId ?? home;
+  const tree = poster("tree", "ancestors", middle, 3, { siblings: "full" });
+  const root = tree.boxes.find((box) => box.role === "root");
+  const siblings = tree.boxes.filter((box) => box.role === "sibling");
+  expect(siblings.length).toBeGreaterThanOrEqual(2);
+  for (const sibling of siblings) {
+    expect(sibling.y).toBe(root?.y ?? -1);
+  }
+  const without = poster("tree", "ancestors", middle, 3);
+  expect(without.boxes.some((box) => box.role === "sibling")).toBe(false);
+});
+
+test("brothers and sisters are born to the person's parents, never step-children", () => {
+  const bornTo = (id: string) =>
+    new Set(
+      parentsOf(snapshot, id)
+        .filter((parent) => isBiological(parent.relation))
+        .map((parent) => parent.parentId)
+    );
+  const roots = [...snapshot.familiesByChild.keys()].slice(0, 60);
+  for (const rootId of roots) {
+    const parents = [...bornTo(rootId)];
+    const inRow = (siblings: "full" | "all") =>
+      poster("tree", "ancestors", rootId, 2, { siblings }).boxes.filter(
+        (box) => box.role === "sibling" && box.generation === 0
+      );
+    for (const box of inRow("full")) {
+      const theirs = bornTo(box.personId);
+      expect(parents.every((parent) => theirs.has(parent))).toBe(true);
+    }
+    for (const box of inRow("all")) {
+      const theirs = bornTo(box.personId);
+      expect(parents.some((parent) => theirs.has(parent))).toBe(true);
+    }
+  }
+});
+
+test("half-siblings stand further out, on a dashed line from their parent", () => {
+  // Someone whose parent had children with someone else too.
+  const childWithHalf = [...snapshot.familiesByChild.entries()].find(
+    ([, links]) =>
+      links.some((link) =>
+        (snapshot.partnersByFamily.get(link.familyId) ?? []).some((partner) =>
+          (snapshot.familiesByPartner.get(partner.personId) ?? []).some(
+            (familyId) =>
+              familyId !== link.familyId &&
+              (snapshot.childrenByFamily.get(familyId) ?? []).length > 0
+          )
+        )
+      )
+  )?.[0];
+  expect(childWithHalf).toBeDefined();
+  const rootId = childWithHalf ?? home;
+  const full = poster("tree", "ancestors", rootId, 3, { siblings: "full" });
+  const half = poster("tree", "ancestors", rootId, 3, {
+    siblings: "all",
+  });
+  const count = (layout: typeof full) =>
+    layout.boxes.filter((box) => box.role === "sibling").length;
+  expect(count(half)).toBeGreaterThan(count(full));
+  expect(half.halfLines?.length).toBe(count(half) - count(full));
+  expect(full.halfLines ?? []).toHaveLength(0);
+  // With their other parents, each other parent stands in the parents' row.
+  const withParents = poster("tree", "ancestors", rootId, 3, {
+    otherParents: true,
+    treeForm: "classic" as const,
+    siblings: "all",
+  });
+  const others = withParents.boxes.filter(
+    (box) => box.role === "sibling" && box.generation === 1
+  );
+  expect(others.length).toBeGreaterThan(0);
 });
 
 test("one fan shows ancestors above and descendants below one person", () => {
@@ -131,10 +249,22 @@ test("on a time axis every child is joined to a parent close by", () => {
       expect(joined.has(bar.row)).toBe(true);
     }
   }
-  const lengths = (timeline?.links ?? [])
+  const whole = (timeline?.links ?? []).filter((link) => !link.far);
+  const lengths = whole
     .map((link) => Math.abs(link.to - link.from))
     .toSorted((a, b) => a - b);
   expect(lengths[Math.floor(lengths.length / 2)] ?? 0).toBeLessThanOrEqual(6);
+  // Every child shows both parents: a whole line or the start of one.
+  for (const bar of timeline?.bars ?? []) {
+    const parents = parentsOf(snapshot, bar.personId).filter(
+      (link) => rowOf.has(link.parentId) && isBiological(link.relation)
+    );
+    const drawn = (timeline?.links ?? []).filter(
+      // A second parent on the same side runs a little beside the first.
+      (link) => link.to === bar.row && Math.abs(link.x - bar.x0) < 1
+    );
+    expect(drawn.length).toBeGreaterThanOrEqual(Math.min(parents.length, 2));
+  }
 });
 
 test("lives on a time axis share rows where they do not overlap", () => {
@@ -177,7 +307,10 @@ test("a cut branch leaves the poster and names how many it hides", () => {
     fanForm: "centred",
     across: false,
     include: ALL_IN,
-    livingDates: true,
+    livingYears: true,
+    siblings: "none",
+    otherParents: false,
+    treeForm: "classic" as const,
     descent: "father",
     families: false,
     generations: 4,
@@ -213,7 +346,10 @@ const reachOptions = (reach: number | null) => ({
   fanForm: "centred" as const,
   across: false,
   include: ALL_IN,
-  livingDates: true,
+  livingYears: true,
+  siblings: "none" as const,
+  otherParents: false,
+  treeForm: "classic" as const,
   rootId: home,
   words: WORDS,
 });
@@ -288,4 +424,69 @@ test("the generations of ancestors are numbered as old charts do", () => {
     "II",
     "III",
   ]);
+});
+
+const overlapping = (boxes: readonly PosterBox[]) =>
+  boxes.filter((box, index) =>
+    boxes
+      .slice(index + 1)
+      .some(
+        (other) =>
+          Math.abs(box.x - other.x) < BOX_WIDTH - 0.5 &&
+          box.y < other.y + other.height - 0.5 &&
+          other.y < box.y + box.height - 0.5
+      )
+  );
+
+const formed = (treeForm: TreeForm) =>
+  layoutPoster(snapshot, { ...reachOptions(null), treeForm });
+
+test("every tree form draws the same people without overlaps", () => {
+  const classic = formed("classic");
+  const staggered = formed("staggered");
+  const sideways = formed("sideways");
+  const arc = formed("arc");
+  for (const layout of [staggered, sideways, arc]) {
+    expect(layout.boxes).toHaveLength(classic.boxes.length);
+    expect(overlapping(layout.boxes)).toHaveLength(0);
+  }
+  // Half rows let a staggered tree be narrower.
+  expect(staggered.width).toBeLessThanOrEqual(classic.width);
+  // On its side, ancestors stand left of the person, descendants right.
+  const root = sideways.boxes.find((box) => box.role === "root");
+  for (const box of sideways.boxes) {
+    if (box.role === "sibling" || !root) {
+      continue;
+    }
+    if (box.generation > 0) {
+      expect(box.x).toBeLessThan(root.x);
+    }
+    if (box.generation < 0) {
+      expect(box.x).toBeGreaterThan(root.x);
+    }
+  }
+});
+
+const gapTo = (box: PosterBox, [x, y]: readonly [number, number]) =>
+  Math.hypot(
+    Math.max(box.x - x, 0, x - box.x - BOX_WIDTH),
+    Math.max(box.y - y, 0, y - box.y - box.height)
+  );
+
+test("every tree form stops its lines short of the boxes", () => {
+  const touching: string[] = [];
+  for (const treeForm of TREE_FORMS) {
+    const { lines, boxes } = formed(treeForm);
+    for (const { points } of clearOfBoxes(lines, boxes)) {
+      for (const end of [points[0], points.at(-1)]) {
+        const closest = Math.min(
+          ...boxes.map((box) => gapTo(box, end ?? [0, 0]))
+        );
+        if (closest < 1) {
+          touching.push(`${treeForm} ${closest.toFixed(2)}`);
+        }
+      }
+    }
+  }
+  expect(touching).toEqual([]);
 });

@@ -86,17 +86,19 @@ import {
   POSTER_MARGIN,
   recommendedPaper,
   TITLE_BAND,
+  withBleed,
 } from "./paper";
 import type { PaperFit, SheetSide, TilePlan } from "./paper";
 import { pickAt } from "./pick";
 import type { Pick } from "./pick";
 import { PickPopover } from "./pick-popover";
-import { CardPrintPanel, ExportFoot, PrintPanel } from "./print-step";
+import { bleedOf, CardPrintPanel, ExportFoot, PrintPanel } from "./print-step";
 import type { Output } from "./print-step";
 import { useRegister, RegisterDocument } from "./register-page";
 import { PosterTiles, TileGrid } from "./tiles";
 import { stretchTimeline } from "./timeline";
 import { useFontMetrics } from "./use-metrics";
+import { OnTheWall, wallScene } from "./wall";
 import { COUNTED, SLOT, wordsFromData } from "./words";
 import type { PosterWordsData } from "./words";
 
@@ -138,6 +140,23 @@ const usePosterTitle = (
   return t(`defaultTitle.${part}`, { name: labels.person(rootId) });
 };
 
+/** Generations named by their own word ("Urgroßeltern"); further out by number. */
+const NAMED_GENERATIONS = [1, 2, 3, 4] as const;
+/** No tree on a poster goes further. */
+const MOST_GENERATIONS = 40;
+
+const generationWords = (
+  named: (generation: (typeof NAMED_GENERATIONS)[number]) => string,
+  numbered: (generation: number) => string
+): string[] =>
+  Array.from({ length: MOST_GENERATIONS + 1 }, (_, generation) => {
+    const own = NAMED_GENERATIONS.find((value) => value === generation);
+    if (own !== undefined) {
+      return named(own);
+    }
+    return generation === 0 ? "" : numbered(generation);
+  });
+
 /** The poster's sentences as templates, the one list of its words. */
 const useWordTemplates = (
   metrics: FontMetrics,
@@ -154,6 +173,16 @@ const useWordTemplates = (
       childrenApart: Array.from({ length: COUNTED + 1 }, (_, count) =>
         t("childrenApart", { count })
       ),
+      generations: {
+        down: generationWords(
+          (count) => t(`rows.down${count}`),
+          (count) => t("rows.downMore", { count: count - 2, generation: count })
+        ),
+        up: generationWords(
+          (count) => t(`rows.up${count}`),
+          (count) => t("rows.upMore", { count: count - 2, generation: count })
+        ),
+      },
       side: t("legend.side", { name: SLOT }),
       stem: t("legend.stem", { name: SLOT }),
       unknown: t("legend.unknown"),
@@ -309,6 +338,7 @@ const Preview = ({
   svgRef,
   drawing,
   onPress,
+  wall = false,
 }: {
   /** What is drawn on the sheet, in millimetres. */
   art: ReactNode;
@@ -320,37 +350,51 @@ const Preview = ({
   drawing: string;
   /** A press on the poster that was not a drag, where it was on screen. */
   onPress?: (target: Element, at: ScreenPoint) => void;
+  /** The poster framed on a wall, to see how big it is. */
+  wall?: boolean;
 }) => {
   const { t } = useTranslation("poster");
   const controller = useMemo(() => createCanvasController(), []);
+  const scene = useMemo(
+    () => (wall ? wallScene(width, height) : null),
+    [wall, width, height]
+  );
   const bounds = useMemo(
-    () => ({ bottom: height, left: 0, right: width, top: 0 }),
-    [width, height]
+    () => ({
+      bottom: scene?.height ?? height,
+      left: 0,
+      right: scene?.width ?? width,
+      top: 0,
+    }),
+    [scene, width, height]
   );
   const label = t("previewLabel", { title });
+  const sheet = (
+    <svg
+      aria-label={label}
+      className={scene ? "block max-w-none" : "block max-w-none shadow-lg"}
+      ref={svgRef}
+      role="img"
+      style={{ height, width }}
+      viewBox={`0 0 ${width} ${height}`}
+    >
+      {art}
+    </svg>
+  );
   return (
     <Canvas
       bounds={bounds}
       controller={controller}
       description={onPress ? t("pick.previewHint") : t("previewHint")}
       fitMaxZoom={FIT_MAX_ZOOM}
-      key={`${drawing}:${width}x${height}`}
+      key={`${drawing}:${width}x${height}:${wall}`}
       label={label}
       maxZoom={MAX_ZOOM}
       menuActions={() => []}
       onWorldPress={onPress}
       wheelZooms
     >
-      <svg
-        aria-label={label}
-        className="block max-w-none shadow-lg"
-        ref={svgRef}
-        role="img"
-        style={{ height, width }}
-        viewBox={`0 0 ${width} ${height}`}
-      >
-        {art}
-      </svg>
+      {scene ? <OnTheWall scene={scene}>{sheet}</OnTheWall> : sheet}
     </Canvas>
   );
 };
@@ -384,12 +428,15 @@ const CardSheetSvg = ({
 
 /** What the printer gets: the whole sheet, or the sheets to glue. */
 const PrintOut = ({
+  bleed,
   fit,
   layout,
   style,
   tiles,
   card,
 }: {
+  /** For a print shop, how far the paper's colour runs past the sheet. */
+  bleed: number;
   fit: PaperFit;
   layout: PosterLayout;
   style: PosterStyle;
@@ -412,14 +459,16 @@ const PrintOut = ({
       </PrintSheet>
     );
   }
+  const { width, height } = withBleed(fit, bleed);
   return (
-    <PrintSheet page={`${fit.width}mm ${fit.height}mm`}>
+    <PrintSheet page={`${width}mm ${height}mm`}>
       <svg
-        height={`${fit.height}mm`}
-        viewBox={`0 0 ${fit.width} ${fit.height}`}
-        width={`${fit.width}mm`}
+        height={`${height}mm`}
+        viewBox={`${-bleed} ${-bleed} ${width} ${height}`}
+        width={`${width}mm`}
       >
         <PosterArt
+          bleed={bleed}
           height={fit.height}
           layout={layout}
           scale={fit.scale}
@@ -653,6 +702,8 @@ const AloneNotice = ({
 
 /** The poster, once laid out; until then how far that has come. */
 const Stage = ({
+  bleed,
+  wall,
   laid,
   progress,
   card,
@@ -665,6 +716,10 @@ const Stage = ({
 }: {
   laid: { fit: PaperFit; layout: PosterLayout } | null;
   progress: number | null;
+  /** The paper's colour past the sheet, there for a print shop's file. */
+  bleed: number;
+  /** While printing: the poster framed on a wall. */
+  wall: boolean;
   /** A card; a poster is none. */
   card: CardSetup | null;
   /**
@@ -722,9 +777,11 @@ const Stage = ({
   return (
     <Preview
       {...shown}
+      wall={printing && wall}
       art={
         <>
           <PosterArt
+            bleed={bleed}
             height={fit.height}
             layout={layout}
             scale={fit.scale}
@@ -897,10 +954,23 @@ const useGreeting = (format: Format, written: string): string | null => {
   return written || season;
 };
 
-/** How many persons the poster shows, under its title. */
+/** When the page was opened: the month a poster is made in. */
+const OPENED = new Date();
+
+/**
+ * Under the title, like the colophon of a printed sheet: how many persons
+ * the poster shows and the month it was made.
+ */
 const useSubtitle = (layout: PosterLayout | null): string => {
-  const { t } = useTranslation("poster");
-  return layout ? t("subtitle", { count: layout.shown }) : "";
+  const { t, i18n } = useTranslation("poster");
+  if (!layout) {
+    return "";
+  }
+  const made = new Intl.DateTimeFormat(i18n.language, {
+    month: "long",
+    year: "numeric",
+  }).format(OPENED);
+  return `${t("subtitle", { count: layout.shown })} · ${made}`;
 };
 
 /** What the layout is asked for; the same object as long as nothing changed. */
@@ -928,8 +998,12 @@ const usePosterOptions = (
     period,
     umfeld,
     fanForm,
-    livingDates,
+    livingYears,
     sheet,
+    siblings,
+    otherParents,
+    treeForm,
+    portraits,
   } = look;
   const include = useIncludeOf(look);
   const { kind, part, plain, rootId, cut, reach } = shown;
@@ -954,7 +1028,11 @@ const usePosterOptions = (
             umfeld,
             fanForm,
             include,
-            livingDates,
+            livingYears,
+            siblings,
+            otherParents,
+            treeForm,
+            portraits,
             // Plain stems: no one's ancestors stand out.
             rootId: plain ? "" : rootId,
             words,
@@ -977,8 +1055,12 @@ const usePosterOptions = (
       umfeld,
       fanForm,
       include,
-      livingDates,
+      livingYears,
       ready,
+      siblings,
+      otherParents,
+      treeForm,
+      portraits,
       rootId,
       words,
     ]
@@ -1085,6 +1167,8 @@ export const PosterView = () => {
     measure,
     titleMeasure,
     nameStyle,
+    boxStyle: look.boxStyle,
+    bands: look.bands,
     tone: groups.tone,
     subtitle,
     theme,
@@ -1103,10 +1187,13 @@ export const PosterView = () => {
   }
 
   const printing = step === "print";
+  const bleed = bleedOf(output, card);
   const stage = (
     <Stage
+      bleed={bleed}
+      wall={look.wall}
       card={card}
-      drawing={`${format}:${kind}:${part}:${rootId}:${generations}:${colouring}:${look.period}:${descent}:${font}:${look.legend}:${look.families}:${look.arrangement}:${look.shortNames}:${cut.join(",")}:${reach}:${look.umfeld}:${look.fanForm}:${look.sheet}:${look.formerPartners}${look.inLawAncestors}${look.stepChildren}${look.infants}${look.unnamed}${look.livingDates}`}
+      drawing={`${format}:${kind}:${part}:${rootId}:${generations}:${colouring}:${look.period}:${descent}:${font}:${look.legend}:${look.families}:${look.arrangement}:${look.shortNames}:${cut.join(",")}:${reach}:${look.umfeld}:${look.fanForm}:${look.sheet}:${look.formerPartners}${look.inLawAncestors}${look.stepChildren}${look.infants}${look.unnamed}${look.livingYears}${look.siblings}${look.otherParents}:${look.treeForm}:${look.portraits}`}
       laid={ready}
       onPress={(target, at) => {
         openPick(target, pickPopover, at);
@@ -1141,9 +1228,13 @@ export const PosterView = () => {
         show({ step: "register" });
       }}
       onOutput={setOutput}
+      onWall={(next) => {
+        changeLook({ wall: next });
+      }}
       output={output}
       recommended={recommended}
       tiles={tiles}
+      wall={look.wall}
     />
   );
   const panel = printing ? (
@@ -1181,11 +1272,12 @@ export const PosterView = () => {
         printing ? (
           <ExportFoot
             background={POSTER_THEMES[theme].background}
+            bleed={bleed}
             card={card}
             fit={ready?.fit}
             sheetRef={sheetRef}
             svgRef={svgRef}
-            tiled={tiles !== null}
+            tiles={tiles}
             title={style.title}
           />
         ) : undefined
@@ -1255,6 +1347,7 @@ export const PosterView = () => {
       )}
       {ready ? (
         <PrintOut
+          bleed={bleed}
           card={card}
           fit={ready.fit}
           layout={ready.layout}

@@ -24,6 +24,20 @@ export const PAPERS: readonly Paper[] = [
 
 /** Margin around the drawing on the poster. */
 export const POSTER_MARGIN = 15;
+/**
+ * What a print shop trims away on every side, in mm: the paper's colour
+ * runs on that far, so no white edge is left where the knife strays.
+ */
+export const BLEED = 3;
+
+/** A sheet's size with `bleed` mm added on every side. */
+export const withBleed = (
+  { width, height }: { width: number; height: number },
+  bleed: number
+): { width: number; height: number } => ({
+  height: height + 2 * bleed,
+  width: width + 2 * bleed,
+});
 /** Height of the title band at scale 1. */
 export const TITLE_BAND = 30;
 /** Height of a person's name at scale 1, in mm (about 10 pt). */

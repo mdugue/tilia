@@ -6,8 +6,8 @@ export default {
   print: "Print",
   moreWays: "Print and other formats",
   savePdf: "Save as PDF",
-  smallest: "Smallest text: {{points}} pt",
-  smallestSmall: "Smallest text: {{points}} pt, hard to read below 6 pt",
+  smallest: "smallest text {{points}} pt",
+  judged: "{{verdict}} · {{points}} pt",
   sheetSize: "{{width}} × {{height}} cm",
   shortNames: {
     label: "Only call name and surname",
@@ -71,19 +71,28 @@ export default {
   output: {
     label: "Output",
     sheet: "One sheet at full size",
+    shop: "For a print shop, with bleed",
     A4: "Split onto A4 sheets",
     A3: "Split onto A3 sheets",
   },
   readableInfo:
     "At this size ({{width}} × {{height}} cm) the names are easy to read. Split the poster onto A4 or A3 sheets, or ask a print shop for a print from the roll.",
-  sheetInfo: "One PDF in {{paper}}, the way a print shop needs it.",
+  sheetInfo: "One PDF in {{paper}}, to print at home or at a copy shop.",
+  shopInfo:
+    "A PDF of {{width}} × {{height}} cm: {{bleed}} mm more on every side, where the paper's colour runs on. So no white edge is left after trimming.",
   tilesInfo_one: "{{count}} sheet of {{paper}}.",
   tilesInfo_other:
     "{{count}} sheets of {{paper}} ({{columns}} × {{rows}}), with crop marks and a 1 cm strip for glueing. A first page shows where each sheet goes.",
   printHint:
     "In the print dialog choose “Actual size” or 100 %, or the measurements will be off.",
+  wall: {
+    label: "Show on a wall",
+    hint: "Framed above a sideboard 1.60 m wide, so you can see how big the poster looks. Only the poster is saved and printed.",
+  },
+  printHintShop:
+    "As a vector PDF with embedded fonts: choose “Print” in the menu, then “Save as PDF” and margins “None”.",
   printHintTiles:
-    "The PDF shows the whole poster on one sheet, the way a print shop needs it. The single sheets with crop marks come from “Print”; choose “Actual size” or 100 % there.",
+    "The PDF holds every sheet with crop marks, and a first page that shows where each one goes. When printing, choose “Actual size” or 100 %.",
   laying: "One moment, laying out the poster.",
   layingHint: "For a large family this takes a second or two.",
   previewHint:
@@ -164,11 +173,11 @@ export default {
   readability: {
     roomy: "roomy",
     good: "easy to read",
-    partly: "{{percent}} % readable",
+    partly: "{{percent}} % at 6 pt or more",
     tooSmall: "too small",
   },
   paperHint:
-    "Easy to read means almost every name is at least 6 pt high. Almost any printer takes A4 and A3; larger sizes need a print shop. On matte paper the colours look calmest.",
+    "The figure in pt is the smallest name on the sheet. Easy to read means almost every name is at least 6 pt high. Almost any printer takes A4 and A3; larger sizes need a print shop. On matte paper the colours look calmest.",
   alone: {
     ancestors:
       "No ancestors of this person have been entered yet. You can pick someone else in the side panel.",
@@ -203,6 +212,8 @@ export default {
     wall: "Berlin Wall",
   },
   export: {
+    whole: "PDF in one piece",
+    wholeHint: "The whole poster on one page, as a print shop needs it",
     label: "More formats",
     svg: "SVG",
     png: "PNG",
@@ -283,12 +294,12 @@ export default {
         "It looks best on matte uncoated paper (200 to 250 g/m²), printed at actual size (100%).",
     },
     readability: {
-      roomy: "Every name is easy to read.",
-      good: "Every name is easy to read.",
+      roomy: "Every name is easy to read; the smallest is {{points}} pt.",
+      good: "Every name is easy to read; the smallest is {{points}} pt.",
       partly:
-        "{{percent}}% of the names are easy to read. Fewer generations make them larger.",
+        "{{percent}}% of the names are 6 pt or more, the smallest {{points}} pt. Fewer generations make them larger.",
       tooSmall:
-        "Only {{percent}}% of the names can be read. Fewer generations or another kind make the card clearer.",
+        "Only {{percent}}% of the names are 6 pt or more, the smallest {{points}} pt. Fewer generations or another kind make the card clearer.",
     },
     files: {
       picture: "Front as a picture",
@@ -307,6 +318,8 @@ export default {
     asFan: "Show as a fan",
     colourOf: "Colour of the group “{{name}}”",
   },
+  highlightLine: "Highlight one person",
+  highlightLineOf: "Ancestors and descendants of",
   highlightAncestors: "Highlight someone's ancestors",
   descent: {
     label: "Stems follow",
@@ -343,6 +356,42 @@ export default {
     mother:
       "A fine line leads from a son to his wife's fan, where his children stand.",
   },
+  treeForm: {
+    label: "Placement",
+    classic: "Classic",
+    staggered: "Staggered",
+    sideways: "Sideways",
+    arc: "Arc",
+    hint: {
+      classic:
+        "Each generation in one row, parents right above their children.",
+      staggered:
+        "Where it gets tight, every other name drops half a row. Names sit closer and the tree gets narrower.",
+      sideways:
+        "Generations stand in columns side by side and read like a line of text: ancestors on the left, descendants on the right. Good for wide sheets.",
+      arc: "Generations lie on half circles around the person, ancestors above, descendants below.",
+    },
+  },
+  boxStyle: {
+    label: "Boxes",
+    filled: "Filled",
+    outlined: "Outlined",
+    text: "Text only",
+    hint: {
+      filled: "Each box in the colour of its side, lighter further out.",
+      outlined:
+        "Light boxes with an edge in the colour of their side. Uses less ink and looks lighter.",
+      text: "Just the names, with a short stroke in the colour of their side above them. The calmest look.",
+    },
+  },
+  portraits: {
+    label: "Show portraits",
+    hint: "Where a person has a main picture, it sits in a circle above their name.",
+  },
+  bands: {
+    label: "Generation bands",
+    hint: "Every other generation sits on a faint band, so the eye finds the rows more easily.",
+  },
   fanForm: {
     label: "Placement",
     centred: "Centred",
@@ -370,6 +419,30 @@ export default {
   umfeld: {
     label: "Associates as a ring",
     hint: "Godparents, witnesses, friends and neighbours of the person in the middle stand on a ring around the fan, without colour, as they are not kin.",
+  },
+  siblings: {
+    label: "Siblings",
+    none: "None",
+    full: "Full siblings",
+    all: "All",
+    hint: {
+      none: "No one of the person's generation stands beside them.",
+      full: "Brothers and sisters who share both parents stand beside the person, the elder to the left, the younger to the right.",
+      all: "Half-siblings too, further out on the side of the parent they share with the person, on a dashed line.",
+    },
+    otherParents: "Show their other parents",
+  },
+  rows: {
+    up1: "Parents",
+    up2: "Grandparents",
+    up3: "Great-grandparents",
+    up4: "2× great-grandparents",
+    upMore: "{{count}}× great-grandparents",
+    down1: "Children",
+    down2: "Grandchildren",
+    down3: "Great-grandchildren",
+    down4: "2× great-grandchildren",
+    downMore: "{{count}}× great-grandchildren",
   },
   include: {
     title: "Who else belongs",
