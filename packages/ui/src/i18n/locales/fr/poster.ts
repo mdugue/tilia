@@ -375,6 +375,10 @@ export default {
       text: "Les noms seuls, avec au-dessus un petit trait de la couleur de leur branche. Le plus sobre.",
     },
   },
+  portraits: {
+    label: "Afficher les portraits",
+    hint: "Si une personne a une image principale, elle apparaît dans un cercle au-dessus de son nom.",
+  },
   bands: {
     label: "Bandes de générations",
     hint: "Une génération sur deux repose sur une bande discrète : l’œil retrouve plus facilement les rangées.",

@@ -373,6 +373,10 @@ export default {
       text: "Nur die Namen, darüber ein kurzer Strich in der Farbe ihrer Seite. Am ruhigsten.",
     },
   },
+  portraits: {
+    label: "Porträts zeigen",
+    hint: "Wo eine Person ein Hauptbild hat, steht es rund über ihrem Namen.",
+  },
   bands: {
     label: "Generationsbänder",
     hint: "Jede zweite Generation liegt auf einem zarten Band, so findet das Auge die Reihen leichter.",

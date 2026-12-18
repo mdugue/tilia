@@ -373,6 +373,10 @@ export default {
       text: "Só os nomes, com um traço curto na cor do seu lado acima deles. O visual mais calmo.",
     },
   },
+  portraits: {
+    label: "Mostrar retratos",
+    hint: "Quando uma pessoa tem uma imagem principal, ela aparece num círculo acima do nome.",
+  },
   bands: {
     label: "Faixas de gerações",
     hint: "Uma geração sim, outra não, fica sobre uma faixa suave, e o olhar acha as linhas com mais facilidade.",

@@ -852,6 +852,19 @@ const BoxStyleChoice = ({
           {t(`boxStyle.hint.${look.boxStyle}`)}
         </p>
       </div>
+      <div className="flex flex-col gap-1">
+        <SwitchRow
+          checked={look.portraits}
+          onChange={(next) => {
+            onChange({ portraits: next });
+          }}
+        >
+          {t("portraits.label")}
+        </SwitchRow>
+        <p className="text-muted-foreground m-0 text-xs">
+          {t("portraits.hint")}
+        </p>
+      </div>
       {bands ? (
         <div className="flex flex-col gap-1">
           <SwitchRow

@@ -375,6 +375,10 @@ export default {
       text: "Solo los nombres, con un trazo corto del color de su rama encima. Lo más sereno.",
     },
   },
+  portraits: {
+    label: "Mostrar retratos",
+    hint: "Si una persona tiene una imagen principal, aparece en un círculo sobre su nombre.",
+  },
   bands: {
     label: "Franjas de generaciones",
     hint: "Una generación de cada dos va sobre una franja suave, así la vista encuentra las filas con más facilidad.",

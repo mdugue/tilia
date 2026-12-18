@@ -375,6 +375,10 @@ export default {
       text: "Just the names, with a short stroke in the colour of their side above them. The calmest look.",
     },
   },
+  portraits: {
+    label: "Show portraits",
+    hint: "Where a person has a main picture, it sits in a circle above their name.",
+  },
   bands: {
     label: "Generation bands",
     hint: "Every other generation sits on a faint band, so the eye finds the rows more easily.",

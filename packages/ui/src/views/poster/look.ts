@@ -83,6 +83,8 @@ export interface PosterLook {
   boxStyle: BoxStyle;
   /** Tree: every other generation laid on a faint band. */
   bands: boolean;
+  /** Tree: each person's portrait at the head of their box. */
+  portraits: boolean;
   generations: number;
   /** Squares and a name register. */
   grid: boolean;
@@ -125,6 +127,7 @@ const DEFAULT_LOOK: PosterLook = {
   treeForm: "staggered",
   boxStyle: "filled",
   bands: true,
+  portraits: false,
   colouring: "origin",
   credit: true,
   descent: "father",
@@ -206,6 +209,7 @@ const read = (): PosterLook => {
       treeForm: oneOf(field("treeForm"), TREE_FORMS, DEFAULT_LOOK.treeForm),
       boxStyle: oneOf(field("boxStyle"), BOX_STYLES, DEFAULT_LOOK.boxStyle),
       bands: field("bands") !== false,
+      portraits: field("portraits") === true,
       colouring: oneOf(
         field("colouring"),
         SUN_COLOURINGS,

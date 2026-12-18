@@ -131,6 +131,8 @@ export interface PosterOptions {
   otherParents: boolean;
   /** Tree: how the generations lie on the sheet. */
   treeForm: TreeForm;
+  /** Tree: each person's portrait at the head of their box, where there is one. */
+  portraits?: boolean;
   words: PosterWords;
 }
 
@@ -191,6 +193,8 @@ export interface PosterBox {
   years?: string;
   /** The partners' lifespans as printed, in the order of `partners`. */
   partnerYears?: readonly string[];
+  /** The person's portrait, where portraits are shown. */
+  portrait?: string;
   /**
    * Whose child the person is, as the number of the partner in the
    * parent's box (from 1), where the parent had children with several.
@@ -299,6 +303,8 @@ interface TreeNode {
   from: number | null;
   /** Room a name on two lines takes beyond one, above the partners (`roomForNames`). */
   extra?: number;
+  /** The person's portrait, a picture's data address, where portraits are shown. */
+  portrait?: string;
 }
 
 /** Lines of a box's name, as `boxName` sets them in tree-art. */
@@ -308,18 +314,44 @@ const NAME_LEADING = 1.2;
  * A name set on two lines pushes the partners under it further down, so a
  * box with partners grows by that line.
  */
-const roomForNames = (node: TreeNode, words: PosterWords): TreeNode => {
-  const children = node.children.map((child) => roomForNames(child, words));
+const roomForNames = (
+  node: TreeNode,
+  words: PosterWords,
+  portraitOf: (personId: string) => string | null
+): TreeNode => {
+  const children = node.children.map((child) =>
+    roomForNames(child, words, portraitOf)
+  );
+  const portrait = portraitOf(node.personId);
+  const pictured = portrait ? { portrait } : {};
   if (node.partners.length === 0) {
-    return { ...node, children };
+    return { ...node, ...pictured, children };
   }
   const { lines, fontSize } = boxName(words.name(node.personId), words.width);
   return {
     ...node,
+    ...pictured,
     children,
     extra: (lines.length - 1) * fontSize * NAME_LEADING,
   };
 };
+
+/** The round portrait at the head of a box, and the room it takes, in mm. */
+export const PORTRAIT_SIZE = 11;
+export const PORTRAIT_ROOM = PORTRAIT_SIZE + 2;
+
+/** A person's portrait as the tree shows it: their main picture's thumbnail. */
+const portraitsIn =
+  (snapshot: TreeSnapshot, shown: boolean) =>
+  (personId: string): string | null => {
+    if (!shown) {
+      return null;
+    }
+    const mediaId = snapshot.persons.get(personId)?.primaryMediaId;
+    return mediaId
+      ? (snapshot.media.get(mediaId)?.thumbnailDataUrl ?? null)
+      : null;
+  };
 
 const byBirth = (snapshot: TreeSnapshot) => (a: string, b: string) =>
   birthKey(snapshot, a) - birthKey(snapshot, b);
@@ -502,7 +534,11 @@ const NAME_LINE = 5;
 export const namesIn = (
   box: PosterBox
 ): (readonly [string, number, number])[] => [
-  [box.personId, box.x + BOX_WIDTH / 2, box.y + NAME_LINE],
+  [
+    box.personId,
+    box.x + BOX_WIDTH / 2,
+    box.y + NAME_LINE + (box.portrait ? PORTRAIT_ROOM : 0),
+  ],
   ...box.partners.map(
     (partner, index) =>
       [
@@ -519,6 +555,7 @@ export const namesIn = (
 
 const heightOf = (node: TreeNode): number =>
   BASE_HEIGHT +
+  (node.portrait ? PORTRAIT_ROOM : 0) +
   (node.extra ?? 0) +
   PARTNER_HEIGHT * node.partners.length +
   (node.note === null ? 0 : NOTE_HEIGHT);
@@ -624,6 +661,7 @@ const stackBoxes = (item: Placed, rowTop: number): PosterBox[] => {
       note: node.note,
       partners: node.partners,
       personId: node.personId,
+      ...(node.portrait ? { portrait: node.portrait } : {}),
       x: item.stackColumn * STEP,
       y,
     });
@@ -724,6 +762,7 @@ const drawTree = (
       note: item.node.note,
       partners: item.node.partners,
       personId: item.node.personId,
+      ...(item.node.portrait ? { portrait: item.node.portrait } : {}),
       x: item.column * columnStep,
       y,
     };
@@ -918,7 +957,8 @@ const splitWide = (
 /** Everyone: the trees side by side in bands, the widest split up. */
 const everyonePoster = (
   snapshot: TreeSnapshot,
-  words: PosterWords
+  words: PosterWords,
+  portraitOf: (personId: string) => string | null
 ): PosterLayout => {
   const trees = everyoneTrees(snapshot);
   let area = 0;
@@ -930,7 +970,7 @@ const everyonePoster = (
   const columns = Math.max(4, Math.floor(target / STEP));
   // Largest trees first, so the bands fill evenly.
   const drawings = splitWide(trees, columns, words)
-    .map((tree) => drawOne(roomForNames(tree, words), false, true))
+    .map((tree) => drawOne(roomForNames(tree, words, portraitOf), false, true))
     .toSorted((a, b) => b.height - a.height || b.width - a.width);
   const widest = Math.max(0, ...drawings.map((drawing) => drawing.width));
   return treeLayout(packBands(drawings, Math.max(widest, target)));
@@ -2065,15 +2105,17 @@ const drawAround = (
  */
 const treePoster = (snapshot: TreeSnapshot, options: PosterOptions): Built => {
   const { part, rootId, generations, words } = options;
+  const portraitOf = portraitsIn(snapshot, options.portraits === true);
   if (part === "everyone") {
-    return everyonePoster(snapshot, words);
+    return everyonePoster(snapshot, words, portraitOf);
   }
   const up =
     part === "descendants"
       ? null
       : roomForNames(
           ancestorTree(snapshot, rootId, generations, new Set()),
-          words
+          words,
+          portraitOf
         );
   const down =
     part === "ancestors"
@@ -2087,7 +2129,8 @@ const treePoster = (snapshot: TreeSnapshot, options: PosterOptions): Built => {
             OTHER,
             up ? SIDES : 0
           ),
-          words
+          words,
+          portraitOf
         );
   const form = options.treeForm;
   const straight = drawAround(up, down, false);

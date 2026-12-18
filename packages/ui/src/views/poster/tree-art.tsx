@@ -1,5 +1,5 @@
 import type { NameStyle } from "@urahn/core";
-import { useMemo } from "react";
+import { useId, useMemo } from "react";
 
 import { useLabels } from "../../lib/labels";
 import { blend, hueOf, inkOn, mix, OTHER } from "./colours";
@@ -8,6 +8,8 @@ import {
   BOX_WIDTH,
   boxName,
   NAME_ROOM,
+  PORTRAIT_ROOM,
+  PORTRAIT_SIZE,
   ROW_FONT,
 } from "./layout";
 import type {
@@ -123,6 +125,46 @@ const useYears = () => {
     given ?? labels.lifespan(personId);
 };
 
+/** A person's portrait, round, with a hairline in the box's colour. */
+const Portrait = ({
+  href,
+  x,
+  y,
+  edge,
+}: {
+  href: string;
+  x: number;
+  y: number;
+  edge: string;
+}) => {
+  const clip = useId();
+  const radius = PORTRAIT_SIZE / 2;
+  return (
+    <g pointerEvents="none">
+      <clipPath id={clip}>
+        <circle cx={x} cy={y} r={radius} />
+      </clipPath>
+      <image
+        clipPath={`url(#${clip})`}
+        height={PORTRAIT_SIZE}
+        href={href}
+        preserveAspectRatio="xMidYMid slice"
+        width={PORTRAIT_SIZE}
+        x={x - radius}
+        y={y - radius}
+      />
+      <circle
+        cx={x}
+        cy={y}
+        fill="none"
+        r={radius}
+        stroke={edge}
+        strokeWidth={0.3}
+      />
+    </g>
+  );
+};
+
 /** The short stroke under a box's names when only the names are drawn, in mm. */
 const MARK_WIDTH = 10;
 
@@ -152,7 +194,8 @@ const TreeBox = ({
   // Children with several partners: each partner gets a number, and each
   // child the number of the one it is from.
   const numbered = box.partners.length > 1;
-  const nameTop = box.y + PAD + NAME_SIZE;
+  const top = box.y + (box.portrait ? PORTRAIT_ROOM : 0);
+  const nameTop = top + PAD + NAME_SIZE;
   const datesY = nameTop + (lines.length - 1) * (fontSize * NAME_LINE) + 4.4;
   const bare = boxStyle === "text" && box.role !== "root";
   return (
@@ -181,6 +224,14 @@ const TreeBox = ({
           y={box.y + 0.8}
         />
       ) : null}
+      {box.portrait ? (
+        <Portrait
+          edge={stroke ?? (edge === "none" ? quiet : edge)}
+          href={box.portrait}
+          x={middle}
+          y={box.y + PAD + PORTRAIT_SIZE / 2}
+        />
+      ) : null}
       {stroke ? (
         <line
           stroke={stroke}
@@ -188,8 +239,8 @@ const TreeBox = ({
           strokeWidth={0.8}
           x1={middle - MARK_WIDTH / 2}
           x2={middle + MARK_WIDTH / 2}
-          y1={box.y + 0.8}
-          y2={box.y + 0.8}
+          y1={top + 0.8}
+          y2={top + 0.8}
         />
       ) : null}
       <text
