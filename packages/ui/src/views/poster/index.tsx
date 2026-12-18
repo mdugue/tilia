@@ -924,10 +924,23 @@ const useGreeting = (format: Format, written: string): string | null => {
   return written || season;
 };
 
-/** How many persons the poster shows, under its title. */
+/** When the page was opened: the month a poster is made in. */
+const OPENED = new Date();
+
+/**
+ * Under the title, like the colophon of a printed sheet: how many persons
+ * the poster shows and the month it was made.
+ */
 const useSubtitle = (layout: PosterLayout | null): string => {
-  const { t } = useTranslation("poster");
-  return layout ? t("subtitle", { count: layout.shown }) : "";
+  const { t, i18n } = useTranslation("poster");
+  if (!layout) {
+    return "";
+  }
+  const made = new Intl.DateTimeFormat(i18n.language, {
+    month: "long",
+    year: "numeric",
+  }).format(OPENED);
+  return `${t("subtitle", { count: layout.shown })} · ${made}`;
 };
 
 /** What the layout is asked for; the same object as long as nothing changed. */

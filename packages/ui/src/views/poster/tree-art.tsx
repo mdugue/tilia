@@ -33,6 +33,10 @@ const CORNER = 2.4;
 /** How round the bends of a line are, in mm. */
 const BEND = 3;
 const LINE_WIDTH = 0.45;
+/** Generation names set as spaced small capitals, as in a printed book. */
+const SMALL_CAPS = { fontVariantCaps: "all-small-caps" } as const;
+/** Lines thin out ring by ring away from the person, like branches. */
+const LINE_WIDTHS = [0.7, 0.6, 0.5, 0.42, 0.36, 0.32] as const;
 /** A line stops this short of a box, so it never quite touches it. */
 const LINE_GAP = 1.2;
 /** Boxes are looked up in squares this large. */
@@ -318,16 +322,32 @@ const clearStart = (
   return [pulledIn(exit, next, LINE_GAP), ...line.slice(index)];
 };
 
+/** A line drawn: its points, and how far from the person it reaches. */
+interface ClearLine {
+  points: Point[];
+  /** The generation furthest out among the boxes it joins; 0 for none. */
+  depth: number;
+}
+
 /** Lines whose ends lie on a box stop just short of it, with a round end. */
 export const clearOfBoxes = (
   lines: readonly (readonly Point[])[],
   boxes: readonly PosterBox[]
-): Point[][] => {
+): ClearLine[] => {
   const find = boxAt(boxes);
-  return lines.map((line) =>
-    clearStart(clearStart(line, find).toReversed(), find).toReversed()
-  );
+  const depthAt = (point: Point | undefined) =>
+    Math.abs((point && find(point)?.generation) ?? 0);
+  return lines.map((line) => ({
+    depth: Math.max(depthAt(line[0]), depthAt(line.at(-1))),
+    points: clearStart(clearStart(line, find).toReversed(), find).toReversed(),
+  }));
 };
+
+/** How strong a line is drawn, thinner further out. */
+const widthOf = (depth: number): number =>
+  depth === 0
+    ? LINE_WIDTH
+    : (LINE_WIDTHS[Math.min(depth, LINE_WIDTHS.length) - 1] ?? LINE_WIDTH);
 
 export const bentPath = (points: readonly (readonly [number, number])[]) => {
   const [first, ...rest] = points;
@@ -384,7 +404,9 @@ const Row = ({ row, colours }: { row: RowLabel; colours: TreeColours }) => (
     dominantBaseline="central"
     fill={colours.muted}
     fontSize={ROW_FONT}
+    letterSpacing={0.15}
     pointerEvents="none"
+    style={SMALL_CAPS}
     textAnchor={row.x === undefined ? "start" : "middle"}
     x={row.x ?? 0}
     y={row.y}
@@ -413,8 +435,11 @@ export const TreeArt = ({
 }) => {
   const paths = useMemo(
     () => [
-      ...new Set(
-        clearOfBoxes(layout.lines, layout.boxes).map((line) => bentPath(line))
+      ...new Map(
+        clearOfBoxes(layout.lines, layout.boxes).map((line) => [
+          bentPath(line.points),
+          widthOf(line.depth),
+        ])
       ),
     ],
     [layout.lines, layout.boxes]
@@ -422,13 +447,13 @@ export const TreeArt = ({
   const halfPaths = useMemo(
     () =>
       clearOfBoxes(layout.halfLines ?? [], layout.boxes).map((line) =>
-        bentPath(line)
+        bentPath(line.points)
       ),
     [layout.halfLines, layout.boxes]
   );
   return (
     <g>
-      {paths.map((path) => (
+      {paths.map(([path, width]) => (
         <path
           d={path}
           fill="none"
@@ -436,7 +461,7 @@ export const TreeArt = ({
           stroke={colours.line}
           strokeLinecap="round"
           strokeLinejoin="round"
-          strokeWidth={LINE_WIDTH}
+          strokeWidth={width}
         />
       ))}
       {halfPaths.map((path) => (
