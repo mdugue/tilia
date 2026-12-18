@@ -167,21 +167,17 @@ const eraLabels = (
   });
 };
 
-/** How many rows the start of a line toward a far parent reaches. */
-const FAR_ROWS = 1.4;
+/** A line that passes other rows: drawn over their bars, set off by a rim of paper. */
+const passes = (link: TimelineLayout["links"][number]): boolean =>
+  Math.abs(link.from - link.to) > 1;
 
-/** Where a parent's line ends: at the parent, or a short way toward a far one. */
-const linkEnd = (
-  link: TimelineLayout["links"][number],
-  pitch: number
-): number =>
-  link.far
-    ? rowY(link.to, pitch) + Math.sign(link.from - link.to) * FAR_ROWS * pitch
-    : rowY(link.from, pitch);
+/** The rim of paper on both sides of a line drawn over bars, in mm. */
+const LINK_RIM = 0.7;
 
 /**
- * A parent's line down to a child, drawn under the bars, so it passes
- * beneath the lives between instead of seeming to join them.
+ * A parent's line down to a child. Between neighbouring rows it runs under
+ * the bars; one that passes other rows is drawn over them with a rim of
+ * paper, so it reads whole and plainly crosses the lives between.
  */
 const LinkLine = ({
   link,
@@ -191,18 +187,34 @@ const LinkLine = ({
   link: TimelineLayout["links"][number];
   colours: TimelineColours;
   pitch: number;
-}) => (
-  <line
-    stroke={colours.line}
-    strokeWidth={0.25}
-    x1={link.x}
-    x2={link.x}
-    y1={linkEnd(link, pitch)}
-    y2={rowY(link.to, pitch)}
-  />
-);
+}) => {
+  const y1 = rowY(link.from, pitch);
+  const y2 = rowY(link.to, pitch);
+  return (
+    <g>
+      {passes(link) && (
+        <line
+          stroke={colours.background}
+          strokeWidth={LINK_RIM}
+          x1={link.x}
+          x2={link.x}
+          y1={y1}
+          y2={y2}
+        />
+      )}
+      <line
+        stroke={colours.line}
+        strokeWidth={0.25}
+        x1={link.x}
+        x2={link.x}
+        y1={y1}
+        y2={y2}
+      />
+    </g>
+  );
+};
 
-/** Over the bars, a dot on the parent, or an open ring toward a far one. */
+/** Over the bars, a dot on the parent. */
 const LinkDot = ({
   link,
   colours,
@@ -212,14 +224,7 @@ const LinkDot = ({
   colours: TimelineColours;
   pitch: number;
 }) => (
-  <circle
-    cx={link.x}
-    cy={linkEnd(link, pitch)}
-    fill={link.far ? colours.background : colours.line}
-    r={0.5}
-    stroke={link.far ? colours.line : undefined}
-    strokeWidth={link.far ? 0.25 : undefined}
-  />
+  <circle cx={link.x} cy={rowY(link.from, pitch)} fill={colours.line} r={0.5} />
 );
 
 /** Lives on a time axis, with the times the family lived through behind. */
@@ -302,20 +307,30 @@ export const TimelineArt = ({
           {label.text}
         </text>
       ))}
-      {timeline.links.map((link) => (
-        <LinkLine
-          colours={colours}
-          key={`${link.x}:${link.from}:${link.to}`}
-          link={link}
-          pitch={timeline.pitch}
-        />
-      ))}
+      {timeline.links
+        .filter((link) => !passes(link))
+        .map((link) => (
+          <LinkLine
+            colours={colours}
+            key={`${link.x}:${link.from}:${link.to}`}
+            link={link}
+            pitch={timeline.pitch}
+          />
+        ))}
       {timeline.bars.map((bar) => (
         <Bar
           bar={bar}
           colours={colours}
           key={bar.personId}
           marked={timeline.marked}
+          pitch={timeline.pitch}
+        />
+      ))}
+      {timeline.links.filter(passes).map((link) => (
+        <LinkLine
+          colours={colours}
+          key={`${link.x}:${link.from}:${link.to}`}
+          link={link}
           pitch={timeline.pitch}
         />
       ))}

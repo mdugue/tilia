@@ -237,7 +237,7 @@ test("a deeper fan has smaller names in its outer rings", () => {
   expect(large.width).toBeGreaterThan(small.width);
 });
 
-test("on a time axis every child is joined to a parent close by", () => {
+test("on a time axis every child is joined to both parents, mostly close by", () => {
   const { timeline } = poster("timeline", "everyone", home);
   const rowOf = new Map(timeline?.bars.map((bar) => [bar.personId, bar]));
   const joined = new Set(timeline?.links.map((link) => link.to));
@@ -249,12 +249,11 @@ test("on a time axis every child is joined to a parent close by", () => {
       expect(joined.has(bar.row)).toBe(true);
     }
   }
-  const whole = (timeline?.links ?? []).filter((link) => !link.far);
-  const lengths = whole
+  const lengths = (timeline?.links ?? [])
     .map((link) => Math.abs(link.to - link.from))
     .toSorted((a, b) => a - b);
   expect(lengths[Math.floor(lengths.length / 2)] ?? 0).toBeLessThanOrEqual(6);
-  // Every child shows both parents: a whole line or the start of one.
+  // Every child is joined to both parents by a whole line.
   for (const bar of timeline?.bars ?? []) {
     const parents = parentsOf(snapshot, bar.personId).filter(
       (link) => rowOf.has(link.parentId) && isBiological(link.relation)
