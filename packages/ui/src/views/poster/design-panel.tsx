@@ -404,6 +404,16 @@ const SiblingsChoice = ({
       >
         {t("siblings.label")}
       </SwitchRow>
+      {look.siblings ? (
+        <SwitchRow
+          checked={look.halfSiblings}
+          onChange={(next) => {
+            onChange({ halfSiblings: next });
+          }}
+        >
+          {t("siblings.half")}
+        </SwitchRow>
+      ) : null}
       <p className="text-muted-foreground m-0 text-xs">{t("siblings.hint")}</p>
     </>
   );

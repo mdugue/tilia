@@ -58,6 +58,7 @@ const poster = (
     include: ALL_IN,
     livingYears: true,
     siblings: false,
+    halfSiblings: false,
     descent: "father",
     families: false,
     generations,
@@ -140,6 +141,34 @@ test("the person's brothers and sisters stand beside them in their row", () => {
   }
   const without = poster("tree", "ancestors", middle, 3);
   expect(without.boxes.some((box) => box.role === "sibling")).toBe(false);
+});
+
+test("half-siblings stand further out, on a dashed line from their parent", () => {
+  // Someone whose parent had children with someone else too.
+  const childWithHalf = [...snapshot.familiesByChild.entries()].find(
+    ([, links]) =>
+      links.some((link) =>
+        (snapshot.partnersByFamily.get(link.familyId) ?? []).some((partner) =>
+          (snapshot.familiesByPartner.get(partner.personId) ?? []).some(
+            (familyId) =>
+              familyId !== link.familyId &&
+              (snapshot.childrenByFamily.get(familyId) ?? []).length > 0
+          )
+        )
+      )
+  )?.[0];
+  expect(childWithHalf).toBeDefined();
+  const rootId = childWithHalf ?? home;
+  const full = poster("tree", "ancestors", rootId, 3, { siblings: true });
+  const half = poster("tree", "ancestors", rootId, 3, {
+    halfSiblings: true,
+    siblings: true,
+  });
+  const count = (layout: typeof full) =>
+    layout.boxes.filter((box) => box.role === "sibling").length;
+  expect(count(half)).toBeGreaterThan(count(full));
+  expect(half.halfLines?.length).toBe(count(half) - count(full));
+  expect(full.halfLines ?? []).toHaveLength(0);
 });
 
 test("one fan shows ancestors above and descendants below one person", () => {
@@ -225,6 +254,7 @@ test("a cut branch leaves the poster and names how many it hides", () => {
     include: ALL_IN,
     livingYears: true,
     siblings: false,
+    halfSiblings: false,
     descent: "father",
     families: false,
     generations: 4,
@@ -262,6 +292,7 @@ const reachOptions = (reach: number | null) => ({
   include: ALL_IN,
   livingYears: true,
   siblings: false,
+  halfSiblings: false,
   rootId: home,
   words: WORDS,
 });

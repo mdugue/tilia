@@ -6,8 +6,8 @@ export default {
   print: "Drucken",
   moreWays: "Drucken und weitere Formate",
   savePdf: "Als PDF sichern",
-  smallest: "Kleinste Schrift: {{points}} pt",
-  smallestSmall: "Kleinste Schrift: {{points}} pt, unter 6 pt schwer lesbar",
+  smallest: "kleinste Schrift {{points}} pt",
+  judged: "{{verdict}} · {{points}} pt",
   sheetSize: "{{width}} × {{height}} cm",
   shortNames: {
     label: "Nur Rufname und Nachname",
@@ -163,11 +163,11 @@ export default {
   readability: {
     roomy: "großzügig",
     good: "gut lesbar",
-    partly: "{{percent}} % lesbar",
+    partly: "{{percent}} % ab 6 pt",
     tooSmall: "zu klein",
   },
   paperHint:
-    "Gut lesbar heißt: fast alle Namen sind mindestens 6 pt groß. A4 und A3 druckt fast jeder Drucker, größere Formate eine Druckerei oder ein Copyshop. Auf mattem Papier wirken die Farben am ruhigsten.",
+    "Die Zahl in pt ist der kleinste Name auf dem Blatt. Gut lesbar heißt: fast alle Namen sind mindestens 6 pt groß. A4 und A3 druckt fast jeder Drucker, größere Formate eine Druckerei oder ein Copyshop. Auf mattem Papier wirken die Farben am ruhigsten.",
   alone: {
     ancestors:
       "Von dieser Person sind noch keine Vorfahren eingetragen. In der Seitenleiste lässt sich eine andere Person wählen.",
@@ -280,12 +280,12 @@ export default {
         "Am schönsten wird sie auf mattem Naturpapier (200 bis 250 g/m²) und in Originalgröße (100 %) gedruckt.",
     },
     readability: {
-      roomy: "Alle Namen sind gut lesbar.",
-      good: "Alle Namen sind gut lesbar.",
+      roomy: "Alle Namen sind gut lesbar, der kleinste hat {{points}} pt.",
+      good: "Alle Namen sind gut lesbar, der kleinste hat {{points}} pt.",
       partly:
-        "{{percent}} % der Namen sind gut lesbar. Mit weniger Generationen werden sie größer.",
+        "{{percent}} % der Namen haben 6 pt oder mehr, der kleinste {{points}} pt. Mit weniger Generationen werden sie größer.",
       tooSmall:
-        "Nur {{percent}} % der Namen sind lesbar. Mit weniger Generationen oder einer anderen Darstellung wird die Karte klarer.",
+        "Nur {{percent}} % der Namen haben 6 pt oder mehr, der kleinste {{points}} pt. Mit weniger Generationen oder einer anderen Darstellung wird die Karte klarer.",
     },
     files: {
       picture: "Vorderseite als Bild",
@@ -370,7 +370,8 @@ export default {
   },
   siblings: {
     label: "Geschwister zeigen",
-    hint: "Brüder und Schwestern stehen neben der Person, die Älteren links, die Jüngeren rechts.",
+    half: "Auch Halbgeschwister",
+    hint: "Brüder und Schwestern stehen neben der Person, die Älteren links, die Jüngeren rechts. Halbgeschwister stehen weiter außen, auf der Seite des Elternteils, den sie mit ihr teilen, an einer gestrichelten Linie.",
   },
   rows: {
     up1: "Eltern",

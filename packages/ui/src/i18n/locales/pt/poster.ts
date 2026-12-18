@@ -6,8 +6,8 @@ export default {
   print: "Imprimir",
   moreWays: "Imprimir e outros formatos",
   savePdf: "Salvar como PDF",
-  smallest: "Menor texto: {{points}} pt",
-  smallestSmall: "Menor texto: {{points}} pt, difícil de ler abaixo de 6 pt",
+  smallest: "menor texto {{points}} pt",
+  judged: "{{verdict}} · {{points}} pt",
   sheetSize: "{{width}} × {{height}} cm",
   shortNames: {
     label: "Só nome usual e sobrenome",
@@ -164,11 +164,11 @@ export default {
   readability: {
     roomy: "folgado",
     good: "fácil de ler",
-    partly: "{{percent}} % legível",
+    partly: "{{percent}} % com 6 pt ou mais",
     tooSmall: "pequeno demais",
   },
   paperHint:
-    "Fácil de ler significa que quase todos os nomes têm pelo menos 6 pt. Quase toda impressora aceita A4 e A3; tamanhos maiores precisam de uma gráfica. Em papel fosco as cores ficam mais serenas.",
+    "O número em pt é o menor nome da folha. Fácil de ler significa que quase todos os nomes têm pelo menos 6 pt. Quase toda impressora aceita A4 e A3; tamanhos maiores precisam de uma gráfica. Em papel fosco as cores ficam mais serenas.",
   alone: {
     ancestors:
       "Ainda não há antepassados desta pessoa. No painel lateral você pode escolher outra pessoa.",
@@ -282,12 +282,12 @@ export default {
         "Fica mais bonito em papel natural fosco (de 200 a 250 g/m²), impresso em tamanho real (100%).",
     },
     readability: {
-      roomy: "Todos os nomes ficam legíveis.",
-      good: "Todos os nomes ficam legíveis.",
+      roomy: "Todos os nomes ficam legíveis; o menor tem {{points}} pt.",
+      good: "Todos os nomes ficam legíveis; o menor tem {{points}} pt.",
       partly:
-        "{{percent}}% dos nomes ficam bem legíveis. Com menos gerações, eles ficam maiores.",
+        "{{percent}}% dos nomes têm 6 pt ou mais, o menor {{points}} pt. Com menos gerações, eles ficam maiores.",
       tooSmall:
-        "Só dá para ler {{percent}}% dos nomes. Com menos gerações ou outro tipo, o cartão fica mais claro.",
+        "Só {{percent}}% dos nomes têm 6 pt ou mais, o menor {{points}} pt. Com menos gerações ou outro tipo, o cartão fica mais claro.",
     },
     files: {
       picture: "Frente como imagem",
@@ -373,7 +373,8 @@ export default {
   },
   siblings: {
     label: "Mostrar irmãos",
-    hint: "Irmãos e irmãs ficam ao lado da pessoa: os mais velhos à esquerda, os mais novos à direita.",
+    half: "Também meios-irmãos",
+    hint: "Irmãos e irmãs ficam ao lado da pessoa: os mais velhos à esquerda, os mais novos à direita. Meios-irmãos ficam mais para fora, do lado do pai ou da mãe que têm em comum, numa linha tracejada.",
   },
   rows: {
     up1: "Pais",

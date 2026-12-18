@@ -295,6 +295,9 @@ const Row = ({ row, colours }: { row: RowLabel; colours: TreeColours }) => (
  * A tree of boxes: the lines first, bent round at their corners, then the
  * years couples married, the boxes and the generations' names.
  */
+/** The dashes of a line to a half-sibling, in mm. */
+const HALF_DASH = "1.2 1";
+
 export const TreeArt = ({
   layout,
   colours,
@@ -318,6 +321,18 @@ export const TreeArt = ({
           fill="none"
           key={path}
           stroke={colours.line}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={LINE_WIDTH}
+        />
+      ))}
+      {layout.halfLines?.map((line) => (
+        <path
+          d={bentPath(line)}
+          fill="none"
+          key={bentPath(line)}
+          stroke={colours.line}
+          strokeDasharray={HALF_DASH}
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth={LINE_WIDTH}

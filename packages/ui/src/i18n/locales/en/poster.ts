@@ -6,8 +6,8 @@ export default {
   print: "Print",
   moreWays: "Print and other formats",
   savePdf: "Save as PDF",
-  smallest: "Smallest text: {{points}} pt",
-  smallestSmall: "Smallest text: {{points}} pt, hard to read below 6 pt",
+  smallest: "smallest text {{points}} pt",
+  judged: "{{verdict}} · {{points}} pt",
   sheetSize: "{{width}} × {{height}} cm",
   shortNames: {
     label: "Only call name and surname",
@@ -164,11 +164,11 @@ export default {
   readability: {
     roomy: "roomy",
     good: "easy to read",
-    partly: "{{percent}} % readable",
+    partly: "{{percent}} % at 6 pt or more",
     tooSmall: "too small",
   },
   paperHint:
-    "Easy to read means almost every name is at least 6 pt high. Almost any printer takes A4 and A3; larger sizes need a print shop. On matte paper the colours look calmest.",
+    "The figure in pt is the smallest name on the sheet. Easy to read means almost every name is at least 6 pt high. Almost any printer takes A4 and A3; larger sizes need a print shop. On matte paper the colours look calmest.",
   alone: {
     ancestors:
       "No ancestors of this person have been entered yet. You can pick someone else in the side panel.",
@@ -283,12 +283,12 @@ export default {
         "It looks best on matte uncoated paper (200 to 250 g/m²), printed at actual size (100%).",
     },
     readability: {
-      roomy: "Every name is easy to read.",
-      good: "Every name is easy to read.",
+      roomy: "Every name is easy to read; the smallest is {{points}} pt.",
+      good: "Every name is easy to read; the smallest is {{points}} pt.",
       partly:
-        "{{percent}}% of the names are easy to read. Fewer generations make them larger.",
+        "{{percent}}% of the names are 6 pt or more, the smallest {{points}} pt. Fewer generations make them larger.",
       tooSmall:
-        "Only {{percent}}% of the names can be read. Fewer generations or another kind make the card clearer.",
+        "Only {{percent}}% of the names are 6 pt or more, the smallest {{points}} pt. Fewer generations or another kind make the card clearer.",
     },
     files: {
       picture: "Front as a picture",
@@ -373,7 +373,8 @@ export default {
   },
   siblings: {
     label: "Show siblings",
-    hint: "Brothers and sisters stand beside the person, the elder ones to the left, the younger to the right.",
+    half: "Half-siblings too",
+    hint: "Brothers and sisters stand beside the person, the elder ones to the left, the younger to the right. Half-siblings stand further out, on the side of the parent they share, on a dashed line.",
   },
   rows: {
     up1: "Parents",

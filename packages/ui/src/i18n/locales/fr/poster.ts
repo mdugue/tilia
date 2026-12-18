@@ -6,8 +6,8 @@ export default {
   print: "Imprimer",
   moreWays: "Imprimer et autres formats",
   savePdf: "Enregistrer en PDF",
-  smallest: "Plus petit texte : {{points}} pt",
-  smallestSmall: "Plus petit texte : {{points}} pt, difficile à lire sous 6 pt",
+  smallest: "plus petit texte {{points}} pt",
+  judged: "{{verdict}} · {{points}} pt",
   sheetSize: "{{width}} × {{height}} cm",
   shortNames: {
     label: "Seulement le prénom usuel et le nom",
@@ -164,11 +164,11 @@ export default {
   readability: {
     roomy: "spacieux",
     good: "bien lisible",
-    partly: "{{percent}} % lisible",
+    partly: "{{percent}} % à 6 pt ou plus",
     tooSmall: "trop petit",
   },
   paperHint:
-    "Bien lisible signifie que presque tous les noms font au moins 6 pt. Presque toutes les imprimantes acceptent l'A4 et l'A3 ; pour les grands formats, il faut un imprimeur. Sur papier mat, les couleurs paraissent plus calmes.",
+    "Le chiffre en pt est le plus petit nom de la feuille. Bien lisible signifie que presque tous les noms font au moins 6 pt. Presque toutes les imprimantes acceptent l'A4 et l'A3 ; pour les grands formats, il faut un imprimeur. Sur papier mat, les couleurs paraissent plus calmes.",
   alone: {
     ancestors:
       "Aucun ancêtre de cette personne n’a encore été saisi. Vous pouvez choisir quelqu’un d’autre dans le panneau latéral.",
@@ -282,12 +282,12 @@ export default {
         "Elle est plus belle sur un papier naturel mat (200 à 250 g/m²), imprimée à taille réelle (100 %).",
     },
     readability: {
-      roomy: "Tous les noms se lisent bien.",
-      good: "Tous les noms se lisent bien.",
+      roomy: "Tous les noms se lisent bien ; le plus petit fait {{points}} pt.",
+      good: "Tous les noms se lisent bien ; le plus petit fait {{points}} pt.",
       partly:
-        "{{percent}} % des noms se lisent bien. Avec moins de générations, ils deviennent plus grands.",
+        "{{percent}} % des noms font 6 pt ou plus, le plus petit {{points}} pt. Avec moins de générations, ils deviennent plus grands.",
       tooSmall:
-        "Seuls {{percent}} % des noms sont lisibles. Avec moins de générations ou un autre type, la carte gagne en clarté.",
+        "Seuls {{percent}} % des noms font 6 pt ou plus, le plus petit {{points}} pt. Avec moins de générations ou un autre type, la carte gagne en clarté.",
     },
     files: {
       picture: "Recto en image",
@@ -372,7 +372,8 @@ export default {
   },
   siblings: {
     label: "Afficher les frères et sœurs",
-    hint: "Les frères et sœurs se tiennent à côté de la personne, les aînés à gauche, les cadets à droite.",
+    half: "Aussi les demi-frères et demi-sœurs",
+    hint: "Les frères et sœurs se tiennent à côté de la personne, les aînés à gauche, les cadets à droite. Les demi-frères et demi-sœurs se tiennent plus loin, du côté du parent qu’ils partagent, sur une ligne en tirets.",
   },
   rows: {
     up1: "Parents",

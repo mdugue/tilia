@@ -7,6 +7,7 @@ import {
   MenuTrigger,
 } from "@ui-sdk/react/menu";
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
+import type { TFunction } from "i18next";
 import {
   ChevronDownIcon,
   FileCodeIcon,
@@ -30,7 +31,7 @@ import { cardSheet, SheetSketch } from "./card";
 import type { CardSetup } from "./card";
 import { dpiFor, EXPORT_FORMATS, exportPoster } from "./export";
 import type { ExportFormat } from "./export";
-import { READABLE, READABLE_POINTS } from "./paper";
+import { READABLE } from "./paper";
 import type { PaperFit, TilePlan } from "./paper";
 import { SectionTitle, SwitchRow } from "./section-title";
 
@@ -99,11 +100,7 @@ const PaperAdvice = ({
                 </span>
               </span>
               <span className="text-xs tabular-nums">
-                {fit === recommended
-                  ? t("recommended")
-                  : t(`readability.${fit.readability}`, {
-                      percent: Math.floor(fit.share * PERCENT),
-                    })}
+                {judgedOf(fit, fit === recommended, t, locale)}
               </span>
             </Button>
           </li>
@@ -311,19 +308,43 @@ export const PrintPanel = ({
   );
 };
 
-/** The smallest name on the chosen paper, and whether it is still easy to read. */
+/** The smallest name on a paper, in points, as the reader's locale writes it. */
+const pointsOf = (fit: PaperFit, locale: string): string | null =>
+  fit.smallest === null
+    ? null
+    : fit.smallest.toLocaleString(locale, { maximumFractionDigits: 1 });
+
+/** The verdict on a paper: one word, or the share of names at 6 pt or more. */
+const verdictOf = (fit: PaperFit, t: TFunction<"poster">): string =>
+  t(`readability.${fit.readability}`, {
+    percent: Math.floor(fit.share * PERCENT),
+  });
+
+/**
+ * A paper in the list, judged: the verdict (or "Empfehlung") with the size
+ * of its smallest name, so every paper says both how it reads and how big.
+ */
+const judgedOf = (
+  fit: PaperFit,
+  recommended: boolean,
+  t: TFunction<"poster">,
+  locale: string
+): string => {
+  const verdict = recommended ? t("recommended") : verdictOf(fit, t);
+  const points = pointsOf(fit, locale);
+  return points ? t("judged", { points, verdict }) : verdict;
+};
+
+/** The chosen paper: how it reads, then the size of its smallest name. */
 const useSmallestLine = (fit: PaperFit | undefined): string | null => {
   const { t } = useTranslation("poster");
   const locale = useLocale();
-  if (!fit || fit.smallest === null) {
+  if (!fit) {
     return null;
   }
-  const points = fit.smallest.toLocaleString(locale, {
-    maximumFractionDigits: 1,
-  });
-  return t(fit.smallest < READABLE_POINTS ? "smallestSmall" : "smallest", {
-    points,
-  });
+  const points = pointsOf(fit, locale);
+  const verdict = verdictOf(fit, t);
+  return points ? `${verdict} · ${t("smallest", { points })}` : verdict;
 };
 
 /** Under the papers: how small the smallest name comes out on the chosen one. */
@@ -506,6 +527,7 @@ export const CardPrintPanel = ({
   svgRef: RefObject<SVGSVGElement | null>;
 }) => {
   const { t } = useTranslation("poster");
+  const locale = useLocale();
   const saveFile = useSaveFile();
   if (!laid) {
     return null;
@@ -554,6 +576,7 @@ export const CardPrintPanel = ({
         <p className="text-muted-foreground m-0 text-xs">
           {t(`card.readability.${fit.readability}`, {
             percent: Math.floor(fit.share * PERCENT),
+            points: pointsOf(fit, locale) ?? "–",
           })}
         </p>
       </section>

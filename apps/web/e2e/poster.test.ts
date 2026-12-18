@@ -419,6 +419,27 @@ e2e(
   }
 );
 
+// Half-siblings stand on the side of the parent they share, until the
+// second switch takes them off again.
+e2e("a tree shows half-siblings until they are switched off", async (app) => {
+  const name = "Sabine Wolf";
+  const page = await openGestalten(
+    app,
+    `/poster/${app.demo.personId(name)}?kind=tree&part=ancestors`
+  );
+  const title = t("poster:defaultTitle.ancestors", { name });
+  const poster = page.getByRole("img", {
+    name: t("poster:previewLabel", { title }),
+  });
+  const halfBrother = poster.getByText("Stefan Peschel", { exact: true });
+  await expect(halfBrother).toBeVisible();
+  const half = page.getByRole("switch", { name: t("poster:siblings.half") });
+  await expect(half).toBeChecked();
+  await half.click();
+  await expect(half).not.toBeChecked();
+  await expect(halfBrother).toHaveCount(0);
+});
+
 e2e("a fan of ancestors is turned aside and framed", async (app) => {
   const name = "Sabine Wolf";
   const page = await openGestalten(

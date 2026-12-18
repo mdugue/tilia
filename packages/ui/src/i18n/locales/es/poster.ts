@@ -6,9 +6,8 @@ export default {
   print: "Imprimir",
   moreWays: "Imprimir y otros formatos",
   savePdf: "Guardar como PDF",
-  smallest: "Letra más pequeña: {{points}} pt",
-  smallestSmall:
-    "Letra más pequeña: {{points}} pt, por debajo de 6 pt cuesta leer",
+  smallest: "letra más pequeña {{points}} pt",
+  judged: "{{verdict}} · {{points}} pt",
   sheetSize: "{{width}} × {{height}} cm",
   shortNames: {
     label: "Solo nombre habitual y apellido",
@@ -165,11 +164,11 @@ export default {
   readability: {
     roomy: "holgado",
     good: "se lee bien",
-    partly: "{{percent}} % legible",
+    partly: "{{percent}} % desde 6 pt",
     tooSmall: "demasiado pequeño",
   },
   paperHint:
-    "Se lee bien quiere decir que casi todos los nombres miden al menos 6 pt. Casi cualquier impresora admite A4 y A3; los tamaños mayores, una imprenta o copistería. En papel mate los colores se ven más serenos.",
+    "La cifra en pt es el nombre más pequeño de la hoja. Se lee bien quiere decir que casi todos los nombres miden al menos 6 pt. Casi cualquier impresora admite A4 y A3; los tamaños mayores, una imprenta o copistería. En papel mate los colores se ven más serenos.",
   alone: {
     ancestors:
       "Todavía no hay antepasados de esta persona. En el panel lateral puedes elegir a otra persona.",
@@ -283,12 +282,13 @@ export default {
         "Queda más bonita en papel mate natural (de 200 a 250 g/m²) e impresa a tamaño real (100 %).",
     },
     readability: {
-      roomy: "Todos los nombres se leen bien.",
-      good: "Todos los nombres se leen bien.",
+      roomy:
+        "Todos los nombres se leen bien; el más pequeño mide {{points}} pt.",
+      good: "Todos los nombres se leen bien; el más pequeño mide {{points}} pt.",
       partly:
-        "El {{percent}} % de los nombres se lee bien. Con menos generaciones se ven más grandes.",
+        "El {{percent}} % de los nombres mide 6 pt o más; el más pequeño, {{points}} pt. Con menos generaciones se ven más grandes.",
       tooSmall:
-        "Solo se puede leer el {{percent}} % de los nombres. Con menos generaciones u otro tipo, la tarjeta queda más clara.",
+        "Solo el {{percent}} % de los nombres mide 6 pt o más; el más pequeño, {{points}} pt. Con menos generaciones u otro tipo, la tarjeta queda más clara.",
     },
     files: {
       picture: "Portada como imagen",
@@ -374,7 +374,8 @@ export default {
   },
   siblings: {
     label: "Mostrar hermanos",
-    hint: "Los hermanos y hermanas están junto a la persona: los mayores a la izquierda, los menores a la derecha.",
+    half: "También medio hermanos",
+    hint: "Los hermanos y hermanas están junto a la persona: los mayores a la izquierda, los menores a la derecha. Los medio hermanos están más afuera, del lado del progenitor que comparten, con una línea discontinua.",
   },
   rows: {
     up1: "Padres",
