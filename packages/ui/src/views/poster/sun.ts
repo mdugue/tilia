@@ -2,7 +2,15 @@ import { birthOf, placeLabel, primaryName } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 
 import { filterYearOfEvent } from "../../lib/event-year";
-import { alongTime, BINS, boxOf, inHeap, inIslands, inRows } from "./arrange";
+import {
+  alongTime,
+  AT_MIDDLE,
+  BINS,
+  boxOf,
+  inHeap,
+  inIslands,
+  inRows,
+} from "./arrange";
 import type {
   Arrangement,
   Island,
@@ -19,6 +27,7 @@ import {
   ancestorsOf,
   CORE,
   familyOf,
+  isWholeRing,
   fieldsBelow,
   otherParentIn,
   namesOf,
@@ -128,6 +137,8 @@ interface Stem {
   profile: Float64Array;
   radius: number;
   depth: number;
+  /** How far its names reach, once they are set (see `Outline.names`). */
+  names?: Float64Array;
 }
 
 const stemOf = (
@@ -629,6 +640,74 @@ const tiesOf = (snapshot: TreeSnapshot, fans: readonly SunFan[]) => {
   return ties;
 };
 
+/** Room kept around a name that no other fan may lie over, in mm. */
+const NAME_CLEAR = 0.5;
+
+/** How far out a name set in its field reaches, and over which angles. */
+const inkOf = (
+  segment: RingSegment,
+  widest: number
+): { outer: number; from: number; to: number } => {
+  const { fontSize, sector } = segment;
+  if (!segment.along) {
+    return {
+      from: sector.from,
+      outer:
+        Math.hypot(segment.x - sector.cx, segment.y - sector.cy) + widest / 2,
+      to: sector.to,
+    };
+  }
+  const off = Math.max(0, ...segment.offsets.map(Math.abs)) * fontSize;
+  const ring = (sector.inner + sector.outer) / 2;
+  // A name on a whole ring stands at its top, however the fan is turned.
+  if (isWholeRing(sector)) {
+    return {
+      from: sector.from,
+      outer: ring + off + fontSize / 2,
+      to: sector.to,
+    };
+  }
+  const middle = (sector.from + sector.to) / 2;
+  const nearest = Math.max(ring - off - fontSize / 2, 1);
+  const half = widest / 2 / nearest;
+  return {
+    from: Math.max(sector.from, middle - half),
+    outer: ring + off + fontSize / 2,
+    to: Math.min(sector.to, middle + half),
+  };
+};
+
+/**
+ * How far the names of a fan's fields (set around 0, 0, not turned) reach
+ * in each step of its outline, and its middle disc everywhere: along a
+ * ring across the angle the name's longest line takes, across a ring over
+ * its field.
+ */
+const namesReach = (
+  segments: readonly RingSegment[],
+  width: (line: string, bold: boolean) => number
+): Float64Array => {
+  const reach = new Float64Array(BINS).fill(CORE);
+  const full = 2 * Math.PI;
+  for (const segment of segments) {
+    if (segment.lines.length === 0) {
+      continue;
+    }
+    const { fontSize } = segment;
+    const widest =
+      Math.max(...segment.lines.map((line) => width(line, segment.strong))) *
+      fontSize;
+    const { outer, from, to } = inkOf(segment, widest);
+    const first = Math.floor((from / full) * BINS);
+    const last = Math.max(first + 1, Math.ceil((to / full) * BINS));
+    for (let bin = first; bin < last; bin += 1) {
+      const at = ((bin % BINS) + BINS) % BINS;
+      reach[at] = Math.max(reach[at] ?? 0, outer + NAME_CLEAR);
+    }
+  }
+  return reach;
+};
+
 /** What the colours of the fans go by, and whose line the stems follow. */
 export interface SunChoice {
   colouring?: SunColouring;
@@ -691,6 +770,34 @@ export const layoutSun = (
     groupLabels.set(group, labelOf(found));
   }
   groupLabels.set(OTHER, words.unknown);
+  const segmentOf = (stem: Stem, field: Field, at: Spot): RingSegment => {
+    const surname = names.surname(stem.founderId);
+    const bold = ancestors.has(field.personId);
+    return ringSegment(
+      {
+        depth: field.depth,
+        from: at.turn + field.from * 2 * Math.PI,
+        hue: groupOfKey(key(field.personId, stem)),
+        married: field.married,
+        measure: (line) => words.width(line, bold),
+        personId: field.personId,
+        strong: bold,
+        text: field.married
+          ? names.full(field.personId)
+          : names.without(field.personId, surname),
+        to: at.turn + field.to * 2 * Math.PI,
+        years: "",
+      },
+      at.x,
+      at.y
+    );
+  };
+  for (const stem of stems) {
+    stem.names = namesReach(
+      stem.fields.map((field) => segmentOf(stem, field, AT_MIDDLE)),
+      (line, bold) => words.width(line, bold)
+    );
+  }
   const heaped = arrangement === "fill" || arrangement === "round";
   const arranged = arrange(
     stems,
@@ -723,28 +830,8 @@ export const layoutSun = (
   const nameSizes: number[] = [];
   let shown = 0;
   const fans: SunFan[] = placed.map((fan) => {
-    const surname = names.surname(fan.stem.founderId);
     const segments = fan.stem.fields.map((field) => {
-      const bold = ancestors.has(field.personId);
-      const text = field.married
-        ? names.full(field.personId)
-        : names.without(field.personId, surname);
-      const segment = ringSegment(
-        {
-          depth: field.depth,
-          from: fan.turn + field.from * 2 * Math.PI,
-          hue: groupOfKey(key(field.personId, fan.stem)),
-          married: field.married,
-          personId: field.personId,
-          strong: ancestors.has(field.personId),
-          text,
-          to: fan.turn + field.to * 2 * Math.PI,
-          measure: (line) => words.width(line, bold),
-          years: "",
-        },
-        fan.x,
-        fan.y
-      );
+      const segment = segmentOf(fan.stem, field, fan);
       // Only the names that are drawn count for the paper advice.
       if (segment.lines.length > 0) {
         nameSizes.push(segment.fontSize);

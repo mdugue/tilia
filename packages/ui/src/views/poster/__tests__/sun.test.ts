@@ -1,9 +1,17 @@
 import { expect, test } from "bun:test";
 
-import { createLargeDemoTree, loadSnapshot, openTreeStore } from "@urahn/core";
+import {
+  createDemoTree,
+  createLargeDemoTree,
+  loadSnapshot,
+  openTreeStore,
+} from "@urahn/core";
 import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 
+import { CORE, nameMiddle, point } from "../rings";
+import type { RingSegment } from "../rings";
 import { layoutSun } from "../sun";
+import type { SunFan } from "../sun";
 import { WORDS } from "./words";
 
 test(
@@ -110,3 +118,98 @@ test(
   },
   { timeout: 120_000 }
 );
+
+/** The paper-coloured edge a fan is cut off with reaches this far past its fields. */
+const EDGE = 2;
+const FULL = 2 * Math.PI;
+const turned = (angle: number) => ((angle % FULL) + FULL) % FULL;
+
+/** Whether (x, y) lies under a fan as it is drawn, its edge included. */
+const isUnder = (fan: SunFan, x: number, y: number): boolean => {
+  const distance = Math.hypot(x - fan.x, y - fan.y);
+  if (distance <= CORE + EDGE) {
+    return true;
+  }
+  const angle = turned(Math.atan2(y - fan.y, x - fan.x));
+  const aside = EDGE / distance;
+  return fan.segments.some(({ sector }) => {
+    const into = turned(angle - turned(sector.from));
+    return (
+      (into <= sector.to - sector.from + aside || into >= FULL - aside) &&
+      distance <= sector.outer + EDGE &&
+      distance >= sector.inner - EDGE
+    );
+  });
+};
+
+/** Points on the outline of a name: its lines' ends and middles, top and bottom. */
+const inkOf = (segment: RingSegment): [number, number][] => {
+  const { cx, cy, inner, outer, from, to } = segment.sector;
+  const size = segment.fontSize;
+  const angle = segment.along ? nameMiddle({ from, to }) : (from + to) / 2;
+  const inward = Math.sin(angle) > 0 ? 1 : -1;
+  return segment.lines.flatMap((line, index) => {
+    const width = WORDS.width(line, segment.strong) * size;
+    const off = (segment.offsets[index] ?? 0) * size;
+    const points: [number, number][] = [];
+    for (const rise of [-size / 2, size / 2]) {
+      for (const share of [-0.5, 0, 0.5]) {
+        if (segment.along) {
+          const radius = (inner + outer) / 2 + inward * off + rise;
+          points.push(point(cx, cy, radius, angle + (share * width) / radius));
+        } else {
+          const distance = Math.hypot(segment.x - cx, segment.y - cy);
+          const [px, py] = point(cx, cy, distance + share * width, angle);
+          points.push([
+            px - Math.sin(angle) * (off + rise),
+            py + Math.cos(angle) * (off + rise),
+          ]);
+        }
+      }
+    }
+    return points;
+  });
+};
+
+test("where fans lie over each other, they leave every name free", async () => {
+  const store = await openTreeStore(createBunSqliteTestAdapter());
+  const { homePersonId } = await createDemoTree(store, {});
+  const snapshot = await loadSnapshot(store.db);
+  for (const arrangement of ["fill", "round", "islands", "time"] as const) {
+    const { fans } = layoutSun(snapshot, homePersonId, WORDS, { arrangement });
+    const hidden = fans.flatMap((fan, index) => {
+      // Later fans are drawn over earlier ones.
+      const above = fans.slice(index + 1);
+      return fan.segments
+        .filter((segment) =>
+          inkOf(segment).some(([x, y]) =>
+            above.some((other) => isUnder(other, x, y))
+          )
+        )
+        .map((segment) => `${arrangement}: ${segment.lines.join(" ")}`);
+    });
+    expect(hidden).toEqual([]);
+  }
+  // The fans still lie over each other somewhere: overlap is kept where no name is.
+  const { fans } = layoutSun(snapshot, homePersonId, WORDS);
+  const overlapping = fans.some((fan, index) =>
+    fans
+      .slice(index + 1)
+      .some((other) =>
+        fan.segments.some(({ sector }) =>
+          [0.1, 0.5, 0.9].some((share) =>
+            isUnder(
+              other,
+              ...point(
+                sector.cx,
+                sector.cy,
+                sector.outer - 1,
+                sector.from + share * (sector.to - sector.from)
+              )
+            )
+          )
+        )
+      )
+  );
+  expect(overlapping).toBe(true);
+});

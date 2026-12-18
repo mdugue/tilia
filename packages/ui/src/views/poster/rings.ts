@@ -396,6 +396,22 @@ export interface RingSegment {
   pair?: readonly [number, number];
 }
 
+/** A field that goes all the way round, to within this angle. */
+const WHOLE_RING = 2 * Math.PI - 1e-6;
+
+/** Whether a field goes all the way round its ring. */
+export const isWholeRing = ({
+  from,
+  to,
+}: Pick<Sector, "from" | "to">): boolean => to - from >= WHOLE_RING;
+
+/**
+ * Where on its ring a name bent along it stands: the middle of its field,
+ * at the top of a field all the way round.
+ */
+export const nameMiddle = (sector: Pick<Sector, "from" | "to">): number =>
+  isWholeRing(sector) ? -Math.PI / 2 : (sector.from + sector.to) / 2;
+
 /** A ring sector: its middle, radii and angles (radians). */
 export interface Sector {
   cx: number;

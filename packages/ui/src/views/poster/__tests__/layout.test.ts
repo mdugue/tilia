@@ -546,3 +546,30 @@ test("every tree form stops its lines short of the boxes", () => {
   }
   expect(touching).toEqual([]);
 });
+
+const sum = (counts: Record<string, number> | undefined) =>
+  Object.values(counts ?? {}).reduce((total, count) => total + count, 0);
+
+test("who else belongs is counted on the poster as chosen, not in the whole tree", () => {
+  const everyone = poster("tree", "everyone", home, 4);
+  const near = poster("tree", "everyone", home, 4, { reach: 2 });
+  const fewGenerations = poster("tree", "ancestors", home, 2);
+  expect(sum(everyone.included)).toBeGreaterThan(0);
+  expect(sum(near.included)).toBeLessThan(sum(everyone.included));
+  expect(sum(fewGenerations.included)).toBeLessThan(sum(everyone.included));
+  // Switched off, a switch still counts whom it would bring on.
+  const on = poster("fan", "descendants", elder, 5);
+  const off = poster("fan", "descendants", elder, 5, {
+    include: { ...ALL_IN, infants: false },
+  });
+  expect(on.included?.infants).toBeGreaterThan(0);
+  expect(off.included?.infants).toBe(on.included?.infants);
+  expect(off.shown).toBe(on.shown - (on.included?.infants ?? 0));
+  // On a poster of everyone, who is switched off does not stand alone.
+  const offEveryone = poster("tree", "everyone", home, 4, {
+    include: { ...ALL_IN, infants: false },
+  });
+  expect(offEveryone.shown).toBe(
+    everyone.shown - (everyone.included?.infants ?? 0)
+  );
+});

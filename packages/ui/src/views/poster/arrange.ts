@@ -20,6 +20,19 @@ export const BINS = 72;
 /** Overlap two fans may have, and the raster that tests it. */
 const OVERLAP = 6;
 const CELL = 4;
+/**
+ * How far a fan's paper-coloured edge reaches past its fields (half the
+ * stroke `SunFanArt` cuts it off with), and the room the raster keeps
+ * besides, since it tests only the middle of each cell.
+ */
+const EDGE = 2;
+const SLACK = CELL / 2;
+/** How far a fan's band reaches past its inner part. */
+const BAND = OVERLAP / 2 + EDGE + SLACK;
+/** Marks on the raster: a fan's inner part, its names, its whole drawn shape. */
+const TAKEN = 1;
+const NAMED = 2;
+const DRAWN = 4;
 const TURNS = 8;
 /** Width to height of the drawing on an upright sheet, less the title band. */
 const SHEET = 0.75;
@@ -33,6 +46,12 @@ export interface Outline {
   profile: Float64Array;
   radius: number;
   persons: number;
+  /**
+   * How far its names reach in each direction (at least its middle disc):
+   * where another fan may lie over this one, it stops short of them.
+   * Without it the overlap is free of names' concern.
+   */
+  names?: Float64Array;
 }
 
 /** Where an outline goes: its middle, and how far it is turned. */
@@ -63,7 +82,7 @@ const UPRIGHT: Walk = {
 const ALONG_TIME: Walk = { across: 0.15, corners: 2, down: 1 };
 
 /** A spot at the middle, not turned. */
-const AT_MIDDLE: Spot = Object.freeze({ turn: 0, x: 0, y: 0 });
+export const AT_MIDDLE: Spot = Object.freeze({ turn: 0, x: 0, y: 0 });
 
 /** The step of an outline that an angle falls in. */
 const binOf = (angle: number): number => {
@@ -119,31 +138,29 @@ export const boxOf = (
   return { maxX, maxY, minX, minY };
 };
 
-/** Cells an outline covers, turned by `turn`, relative to its middle cell. */
+/** Cells relative to an outline's middle cell. */
 interface Cells {
   xs: Int32Array;
   ys: Int32Array;
 }
 
-const footprint = (outline: Outline, turn: number): Cells => {
-  const reach = Math.ceil(outline.radius / CELL) + 1;
-  const xs: number[] = [];
-  const ys: number[] = [];
-  for (let dy = -reach; dy <= reach; dy += 1) {
-    for (let dx = -reach; dx <= reach; dx += 1) {
-      const distance = Math.hypot(dx, dy) * CELL;
-      const bin = binOf(Math.atan2(dy, dx) - turn);
-      const edge = Math.max(
-        (outline.profile[bin] ?? 0) - OVERLAP / 2,
-        CORE + 1
-      );
-      if (distance < edge) {
-        xs.push(dx);
-        ys.push(dy);
-      }
-    }
-  }
-  // Mixed, so that a test meets a taken cell early.
+/**
+ * The cells of an outline turned by `turn`: its inner part, which no other
+ * fan's inner part may share; the band around it to its drawn edge, which
+ * may lie over another fan but not over its names; and its names, which
+ * nothing may lie over: those inside the inner part as deep as another
+ * fan's band could reach, and those beyond it.
+ */
+interface Footprint {
+  inner: Cells;
+  /** Cells of the inner part near its edge that hold names: another fan's band could reach them. */
+  innerNamed: Cells;
+  band: Cells;
+  names: Cells;
+}
+
+/** Cells as typed arrays, mixed so that a test meets a taken cell early. */
+const mixed = (xs: number[], ys: number[]): Cells => {
   const order = xs.map((_, index) => index);
   for (let index = order.length - 1; index > 0; index -= 1) {
     const other = (index * 7919) % (index + 1);
@@ -154,6 +171,44 @@ const footprint = (outline: Outline, turn: number): Cells => {
   return {
     xs: Int32Array.from(order, (index) => xs[index] ?? 0),
     ys: Int32Array.from(order, (index) => ys[index] ?? 0),
+  };
+};
+
+/** How many cells an outline reaches from its middle, its drawn edge included. */
+const reachOf = (outline: Outline): number =>
+  Math.ceil((outline.radius + EDGE + SLACK) / CELL) + 1;
+
+const footprint = (outline: Outline, turn: number): Footprint => {
+  const reach = reachOf(outline);
+  const inner: [number[], number[]] = [[], []];
+  const innerNamed: [number[], number[]] = [[], []];
+  const band: [number[], number[]] = [[], []];
+  const names: [number[], number[]] = [[], []];
+  for (let dy = -reach; dy <= reach; dy += 1) {
+    for (let dx = -reach; dx <= reach; dx += 1) {
+      const distance = Math.hypot(dx, dy) * CELL;
+      const bin = binOf(Math.atan2(dy, dx) - turn);
+      const outer = outline.profile[bin] ?? 0;
+      const edge = Math.max(outer - OVERLAP / 2, CORE + 1);
+      const named = outline.names?.[bin] ?? 0;
+      const isNamed = named > 0 && distance < named + SLACK;
+      let into: [number[], number[]] | null = null;
+      if (distance < edge) {
+        into = isNamed && distance > edge - BAND - CELL ? innerNamed : inner;
+      } else if (isNamed) {
+        into = names;
+      } else if (distance < Math.max(outer, CORE) + EDGE + SLACK) {
+        into = band;
+      }
+      into?.[0].push(dx);
+      into?.[1].push(dy);
+    }
+  }
+  return {
+    band: mixed(...band),
+    inner: mixed(...inner),
+    innerNamed: mixed(...innerNamed),
+    names: mixed(...names),
   };
 };
 
@@ -183,24 +238,74 @@ const stepOn = (
   ];
 };
 
-/** Whether none of the cells around (cx, cy) is taken. */
-const isFree = (
+/** Whether none of the cells around (cx, cy) carries one of the marks `against`. */
+const meetsNone = (
   grid: Uint8Array,
   size: number,
   cx: number,
   cy: number,
-  { xs, ys }: Cells
+  { xs, ys }: Cells,
+  against: number
 ): boolean => {
   for (let cell = 0; cell < xs.length; cell += 1) {
-    if (grid[(cy + (ys[cell] ?? 0)) * size + cx + (xs[cell] ?? 0)]) {
+    // oxlint-disable-next-line no-bitwise -- marks on the raster are bits
+    if (
+      (grid[(cy + (ys[cell] ?? 0)) * size + cx + (xs[cell] ?? 0)] ?? 0) &
+      against
+    ) {
       return false;
     }
   }
   return true;
 };
 
+/**
+ * Whether a fan fits at (cx, cy): its inner part clear of every other fan
+ * and of their names, its band clear of their names, its own names clear
+ * of everything drawn.
+ */
+const isFree = (
+  grid: Uint8Array,
+  size: number,
+  cx: number,
+  cy: number,
+  cells: Footprint
+): boolean =>
+  // oxlint-disable-next-line no-bitwise -- marks on the raster are bits
+  meetsNone(grid, size, cx, cy, cells.inner, TAKEN | NAMED) &&
+  // oxlint-disable-next-line no-bitwise -- marks on the raster are bits
+  meetsNone(grid, size, cx, cy, cells.innerNamed, TAKEN | NAMED | DRAWN) &&
+  meetsNone(grid, size, cx, cy, cells.names, DRAWN) &&
+  meetsNone(grid, size, cx, cy, cells.band, NAMED);
+
+/** Marks what a fan placed at (cx, cy) covers. */
+const mark = (
+  grid: Uint8Array,
+  size: number,
+  cx: number,
+  cy: number,
+  cells: Footprint
+) => {
+  const marks: [Cells, number][] = [
+    // oxlint-disable-next-line no-bitwise -- marks on the raster are bits
+    [cells.inner, TAKEN | DRAWN],
+    // oxlint-disable-next-line no-bitwise -- marks on the raster are bits
+    [cells.innerNamed, TAKEN | NAMED | DRAWN],
+    // oxlint-disable-next-line no-bitwise -- marks on the raster are bits
+    [cells.names, NAMED | DRAWN],
+    [cells.band, DRAWN],
+  ];
+  for (const [{ xs, ys }, bits] of marks) {
+    for (let cell = 0; cell < xs.length; cell += 1) {
+      const at = (cy + (ys[cell] ?? 0)) * size + cx + (xs[cell] ?? 0);
+      // oxlint-disable-next-line no-bitwise -- marks on the raster are bits
+      grid[at] = (grid[at] ?? 0) | bits;
+    }
+  }
+};
+
 interface Shape {
-  cells: Cells;
+  cells: Footprint;
   turn: number;
 }
 
@@ -233,7 +338,11 @@ const search = (
       const cx = prefer[0] + dx;
       const cy = prefer[1] + dy;
       // Every shape covers its own middle: a taken middle rules out all turns.
-      if (!room.holds(cx, cy) || room.grid[cy * room.size + cx]) {
+      if (
+        !room.holds(cx, cy) ||
+        // oxlint-disable-next-line no-bitwise -- marks on the raster are bits
+        (room.grid[cy * room.size + cx] ?? 0) & (TAKEN | NAMED)
+      ) {
         inside ||= room.holds(cx, cy);
         continue;
       }
@@ -296,7 +405,7 @@ const pack = (
     onProgress?.(total > 0 ? done / total : 0);
     done += outline.radius ** 2;
     // Many small fans have the same outline: their shapes are made once.
-    const key = outline.profile.join(",");
+    const key = `${outline.profile.join(",")}/${outline.names?.join(",") ?? ""}`;
     const shapes =
       shapesOf.get(key) ??
       Array.from({ length: turns }, (_, step) => {
@@ -313,7 +422,7 @@ const pack = (
       );
     };
     const prefer = [toward(wishX, 0), toward(wishY, 1)] as const;
-    const reach = Math.ceil(outline.radius / CELL) + 1;
+    const reach = reachOf(outline);
     const holds = (cx: number, cy: number): boolean =>
       cx - reach >= 0 &&
       cy - reach >= 0 &&
@@ -325,15 +434,9 @@ const pack = (
     const found =
       search(walk, limit, prefer, shapes, room) ??
       search(ROUND, 2 * size, prefer, shapes, room);
-    const spot = found ?? {
-      cells: { xs: new Int32Array(), ys: new Int32Array() },
-      cx: middle,
-      cy: middle,
-      turn: 0,
-    };
-    const { xs, ys } = spot.cells;
-    for (let cell = 0; cell < xs.length; cell += 1) {
-      grid[(spot.cy + (ys[cell] ?? 0)) * size + spot.cx + (xs[cell] ?? 0)] = 1;
+    const spot = found ?? { cells: null, cx: middle, cy: middle, turn: 0 };
+    if (spot.cells) {
+      mark(grid, size, spot.cx, spot.cy, spot.cells);
     }
     const x = (spot.cx - middle) * CELL;
     const y = (spot.cy - middle) * CELL;

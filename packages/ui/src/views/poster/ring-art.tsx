@@ -3,7 +3,7 @@ import { useId, useMemo } from "react";
 import { hueOf, inkOn, mix, pairHue } from "./colours";
 import type { Hues } from "./colours";
 import { personMark } from "./pick";
-import { point, roundedSectorPath, YEARS_SIZE } from "./rings";
+import { nameMiddle, point, roundedSectorPath, YEARS_SIZE } from "./rings";
 import type { RingSegment } from "./rings";
 
 /** The colours of the paper a round chart is printed on. */
@@ -109,13 +109,24 @@ export const RingField = ({
   );
 };
 
+/** The widest a name's arc turns to either side of its middle. */
+const MOST_HALF = Math.PI / 2;
+
 /**
  * The arc a line of a name runs on, read left to right: clockwise over the
  * top, the other way round underneath, so it never stands on its head.
  */
 const arcFor = (segment: RingSegment, radius: number): string => {
-  const { cx, cy, from, to } = segment.sector;
-  const middle = (from + to) / 2;
+  const { cx, cy } = segment.sector;
+  const middle = nameMiddle(segment.sector);
+  // A field all the way round would start and end its arc on one point,
+  // which draws nothing: the name keeps to the half around its middle.
+  const half = Math.min(
+    (segment.sector.to - segment.sector.from) / 2,
+    MOST_HALF
+  );
+  const from = middle - half;
+  const to = middle + half;
   const below = Math.sin(middle) > 0;
   const [start, end] = below ? [to, from] : [from, to];
   const [x0, y0] = point(cx, cy, radius, start);
@@ -137,11 +148,11 @@ const CurvedName = ({
   faint: boolean;
 }) => {
   const id = useId();
-  const { inner, outer, from, to } = segment.sector;
+  const { inner, outer } = segment.sector;
   const middle = (inner + outer) / 2;
   // Lines further down in the block lie nearer the middle above the
   // centre, further out below it, where the text is turned round.
-  const inward = Math.sin((from + to) / 2) > 0 ? 1 : -1;
+  const inward = Math.sin(nameMiddle(segment.sector)) > 0 ? 1 : -1;
   return (
     <g opacity={faint ? FAINT : undefined}>
       {rows.map((row, index) => {
