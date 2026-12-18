@@ -110,7 +110,7 @@ export default {
       moreParts: "Más partes del nombre",
       moveDown: "Bajar {{name}}",
       moveUp: "Subir {{name}}",
-      partsShort: "Partes del nombre",
+      partsShort: "Apodo, título…",
       remove: "Quitar {{name}}",
       usePrimary: "Usar como nombre principal",
     },
