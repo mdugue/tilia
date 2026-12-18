@@ -372,9 +372,16 @@ export default {
     hint: "Godparents, witnesses, friends and neighbours of the person in the middle stand on a ring around the fan, without colour, as they are not kin.",
   },
   siblings: {
-    label: "Show siblings",
-    half: "Half-siblings too",
-    hint: "Brothers and sisters stand beside the person, the elder ones to the left, the younger to the right. Half-siblings stand further out, on the side of the parent they share, on a dashed line.",
+    label: "Siblings",
+    none: "None",
+    full: "Full siblings",
+    all: "All",
+    hint: {
+      none: "No one of the person's generation stands beside them.",
+      full: "Brothers and sisters who share both parents stand beside the person, the elder to the left, the younger to the right.",
+      all: "Half-siblings too, further out on the side of the parent they share with the person, on a dashed line.",
+    },
+    otherParents: "Show their other parents",
   },
   rows: {
     up1: "Parents",

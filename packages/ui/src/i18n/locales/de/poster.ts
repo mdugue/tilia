@@ -369,9 +369,16 @@ export default {
     hint: "Paten, Trauzeugen, Freunde und Nachbarn der Person in der Mitte stehen auf einem Ring um den Fächer, ohne Farbe, weil sie nicht verwandt sind.",
   },
   siblings: {
-    label: "Geschwister zeigen",
-    half: "Auch Halbgeschwister",
-    hint: "Brüder und Schwestern stehen neben der Person, die Älteren links, die Jüngeren rechts. Halbgeschwister stehen weiter außen, auf der Seite des Elternteils, den sie mit ihr teilen, an einer gestrichelten Linie.",
+    label: "Geschwister",
+    none: "Keine",
+    full: "Vollgeschwister",
+    all: "Alle",
+    hint: {
+      none: "Neben der Person steht niemand aus ihrer Generation.",
+      full: "Brüder und Schwestern mit beiden Eltern gemeinsam stehen neben der Person, die Älteren links, die Jüngeren rechts.",
+      all: "Dazu die Halbgeschwister, weiter außen auf der Seite des Elternteils, den sie mit der Person teilen, an einer gestrichelten Linie.",
+    },
+    otherParents: "Ihre anderen Eltern zeigen",
   },
   rows: {
     up1: "Eltern",

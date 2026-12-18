@@ -11,8 +11,8 @@ import { DEFAULT_TONE, POSTER_PALETTES } from "./colours";
 import type { PosterPalette } from "./colours";
 import { FAN_FORMS } from "./fan";
 import type { FanForm } from "./fan";
-import { POSTER_KINDS, POSTER_PARTS } from "./layout";
-import type { PosterKind, PosterPart } from "./layout";
+import { POSTER_KINDS, POSTER_PARTS, SIBLING_MODES } from "./layout";
+import type { PosterKind, PosterPart, SiblingMode } from "./layout";
 import { SHEET_SIDES } from "./paper";
 import type { SheetSide } from "./paper";
 import { POSTER_PERIODS } from "./periods";
@@ -63,8 +63,8 @@ export interface PosterLook {
   /** The years of the living; off, only their name is printed. */
   livingYears: boolean;
   /** Tree: the person's brothers and sisters beside them. */
-  siblings: boolean;
-  halfSiblings: boolean;
+  siblings: SiblingMode;
+  otherParents: boolean;
   generations: number;
   /** Squares and a name register. */
   grid: boolean;
@@ -102,8 +102,8 @@ const DEFAULT_LOOK: PosterLook = {
   infants: true,
   unnamed: false,
   livingYears: true,
-  siblings: true,
-  halfSiblings: true,
+  siblings: "all",
+  otherParents: true,
   colouring: "origin",
   credit: true,
   descent: "father",
@@ -180,8 +180,8 @@ const read = (): PosterLook => {
       infants: field("infants") !== false,
       unnamed: field("unnamed") === true,
       livingYears: field("livingYears") !== false,
-      siblings: field("siblings") !== false,
-      halfSiblings: field("halfSiblings") !== false,
+      siblings: oneOf(field("siblings"), SIBLING_MODES, DEFAULT_LOOK.siblings),
+      otherParents: field("otherParents") !== false,
       colouring: oneOf(
         field("colouring"),
         SUN_COLOURINGS,

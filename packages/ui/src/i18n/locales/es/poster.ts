@@ -373,9 +373,16 @@ export default {
     hint: "Padrinos, testigos, amigos y vecinos de la persona del centro aparecen en un anillo alrededor del abanico, sin color, porque no son parientes.",
   },
   siblings: {
-    label: "Mostrar hermanos",
-    half: "También medio hermanos",
-    hint: "Los hermanos y hermanas están junto a la persona: los mayores a la izquierda, los menores a la derecha. Los medio hermanos están más afuera, del lado del progenitor que comparten, con una línea discontinua.",
+    label: "Hermanos",
+    none: "Ninguno",
+    full: "De padre y madre",
+    all: "Todos",
+    hint: {
+      none: "Nadie de la generación de la persona aparece a su lado.",
+      full: "Los hermanos que comparten padre y madre están junto a la persona: los mayores a la izquierda, los menores a la derecha.",
+      all: "También los medio hermanos, más afuera, del lado del progenitor que comparten con la persona, con una línea discontinua.",
+    },
+    otherParents: "Mostrar sus otros progenitores",
   },
   rows: {
     up1: "Padres",

@@ -409,19 +409,20 @@ e2e(
     await expect(
       poster.getByText(t("poster:rows.up2"), { exact: true })
     ).toBeVisible();
-    const siblings = page.getByRole("switch", {
+    const siblings = page.getByRole("radiogroup", {
+      exact: true,
       name: t("poster:siblings.label"),
     });
-    await expect(siblings).toBeChecked();
-    await siblings.click();
-    await expect(siblings).not.toBeChecked();
+    const none = byRole(siblings, "radio", t("poster:siblings.none"));
+    await none.click();
+    await expect(none).toBeChecked();
     await expect(brother).toHaveCount(0);
   }
 );
 
-// Half-siblings stand on the side of the parent they share, until the
-// second switch takes them off again.
-e2e("a tree shows half-siblings until they are switched off", async (app) => {
+// Half-siblings stand on the side of the parent they share, with the parent
+// they do not share beside that one, until only full siblings are chosen.
+e2e("a tree shows half-siblings and their other parent", async (app) => {
   const name = "Sabine Wolf";
   const page = await openGestalten(
     app,
@@ -432,11 +433,25 @@ e2e("a tree shows half-siblings until they are switched off", async (app) => {
     name: t("poster:previewLabel", { title }),
   });
   const halfBrother = poster.getByText("Stefan Peschel", { exact: true });
+  const otherParent = poster.getByText("Jürgen Peschel", { exact: true });
   await expect(halfBrother).toBeVisible();
-  const half = page.getByRole("switch", { name: t("poster:siblings.half") });
-  await expect(half).toBeChecked();
-  await half.click();
-  await expect(half).not.toBeChecked();
+  await expect(otherParent).toBeVisible();
+  const otherParents = page.getByRole("switch", {
+    name: t("poster:siblings.otherParents"),
+  });
+  await otherParents.click();
+  await expect(otherParents).not.toBeChecked();
+  await expect(otherParent).toHaveCount(0);
+  const full = byRole(
+    page.getByRole("radiogroup", {
+      exact: true,
+      name: t("poster:siblings.label"),
+    }),
+    "radio",
+    t("poster:siblings.full")
+  );
+  await full.click();
+  await expect(full).toBeChecked();
   await expect(halfBrother).toHaveCount(0);
 });
 

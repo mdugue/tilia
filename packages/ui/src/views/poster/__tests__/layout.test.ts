@@ -58,8 +58,8 @@ const poster = (
     across: false,
     include: ALL_IN,
     livingYears: true,
-    siblings: false,
-    halfSiblings: false,
+    siblings: "none",
+    otherParents: false,
     descent: "father",
     families: false,
     generations,
@@ -133,7 +133,7 @@ test("the person's brothers and sisters stand beside them in their row", () => {
     (children) => children.length >= 3
   );
   const middle = withSiblings?.[1]?.childId ?? home;
-  const tree = poster("tree", "ancestors", middle, 3, { siblings: true });
+  const tree = poster("tree", "ancestors", middle, 3, { siblings: "full" });
   const root = tree.boxes.find((box) => box.role === "root");
   const siblings = tree.boxes.filter((box) => box.role === "sibling");
   expect(siblings.length).toBeGreaterThanOrEqual(2);
@@ -160,16 +160,24 @@ test("half-siblings stand further out, on a dashed line from their parent", () =
   )?.[0];
   expect(childWithHalf).toBeDefined();
   const rootId = childWithHalf ?? home;
-  const full = poster("tree", "ancestors", rootId, 3, { siblings: true });
+  const full = poster("tree", "ancestors", rootId, 3, { siblings: "full" });
   const half = poster("tree", "ancestors", rootId, 3, {
-    halfSiblings: true,
-    siblings: true,
+    siblings: "all",
   });
   const count = (layout: typeof full) =>
     layout.boxes.filter((box) => box.role === "sibling").length;
   expect(count(half)).toBeGreaterThan(count(full));
   expect(half.halfLines?.length).toBe(count(half) - count(full));
   expect(full.halfLines ?? []).toHaveLength(0);
+  // With their other parents, each other parent stands in the parents' row.
+  const withParents = poster("tree", "ancestors", rootId, 3, {
+    otherParents: true,
+    siblings: "all",
+  });
+  const others = withParents.boxes.filter(
+    (box) => box.role === "sibling" && box.generation === 1
+  );
+  expect(others.length).toBeGreaterThan(0);
 });
 
 test("one fan shows ancestors above and descendants below one person", () => {
@@ -265,8 +273,8 @@ test("a cut branch leaves the poster and names how many it hides", () => {
     across: false,
     include: ALL_IN,
     livingYears: true,
-    siblings: false,
-    halfSiblings: false,
+    siblings: "none",
+    otherParents: false,
     descent: "father",
     families: false,
     generations: 4,
@@ -303,8 +311,8 @@ const reachOptions = (reach: number | null) => ({
   across: false,
   include: ALL_IN,
   livingYears: true,
-  siblings: false,
-  halfSiblings: false,
+  siblings: "none" as const,
+  otherParents: false,
   rootId: home,
   words: WORDS,
 });

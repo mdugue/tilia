@@ -372,9 +372,16 @@ export default {
     hint: "Padrinhos, testemunhas, amigos e vizinhos da pessoa no centro ficam num anel ao redor do leque, sem cor, porque não são parentes.",
   },
   siblings: {
-    label: "Mostrar irmãos",
-    half: "Também meios-irmãos",
-    hint: "Irmãos e irmãs ficam ao lado da pessoa: os mais velhos à esquerda, os mais novos à direita. Meios-irmãos ficam mais para fora, do lado do pai ou da mãe que têm em comum, numa linha tracejada.",
+    label: "Irmãos",
+    none: "Nenhum",
+    full: "Irmãos inteiros",
+    all: "Todos",
+    hint: {
+      none: "Ninguém da geração da pessoa fica ao lado dela.",
+      full: "Irmãos com os mesmos pai e mãe ficam ao lado da pessoa: os mais velhos à esquerda, os mais novos à direita.",
+      all: "Também os meios-irmãos, mais para fora, do lado do pai ou da mãe que têm em comum com a pessoa, numa linha tracejada.",
+    },
+    otherParents: "Mostrar os outros pais deles",
   },
   rows: {
     up1: "Pais",

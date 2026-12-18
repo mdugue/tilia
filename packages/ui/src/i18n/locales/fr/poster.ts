@@ -371,9 +371,16 @@ export default {
     hint: "Parrains, témoins, amis et voisins de la personne au centre figurent sur un anneau autour de l’éventail, sans couleur, car ils ne sont pas de la famille.",
   },
   siblings: {
-    label: "Afficher les frères et sœurs",
-    half: "Aussi les demi-frères et demi-sœurs",
-    hint: "Les frères et sœurs se tiennent à côté de la personne, les aînés à gauche, les cadets à droite. Les demi-frères et demi-sœurs se tiennent plus loin, du côté du parent qu’ils partagent, sur une ligne en tirets.",
+    label: "Frères et sœurs",
+    none: "Aucun",
+    full: "Germains",
+    all: "Tous",
+    hint: {
+      none: "Personne de la génération de la personne ne se tient à côté d’elle.",
+      full: "Les frères et sœurs qui ont les mêmes deux parents se tiennent à côté de la personne, les aînés à gauche, les cadets à droite.",
+      all: "Aussi les demi-frères et demi-sœurs, plus loin, du côté du parent qu’ils partagent avec la personne, sur une ligne en tirets.",
+    },
+    otherParents: "Afficher leurs autres parents",
   },
   rows: {
     up1: "Parents",

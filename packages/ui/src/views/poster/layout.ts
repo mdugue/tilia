@@ -126,9 +126,9 @@ export interface PosterOptions {
   /** The years of the living; off, a living person shows the name only. */
   livingYears: boolean;
   /** Tree: the person's brothers and sisters beside them. */
-  siblings: boolean;
-  /** With the siblings, the half-siblings on the side of their parent. */
-  halfSiblings: boolean;
+  siblings: SiblingMode;
+  /** With half-siblings, the parent they do not share beside the one they do. */
+  otherParents: boolean;
   words: PosterWords;
 }
 
@@ -928,29 +928,45 @@ const SIBLING_JOIN = 3;
 /** How far above the person's row a half-sibling's own line runs. */
 const HALF_DROP = GAP_Y / 4;
 
+/** One other family of a parent: the partner it was with, and its children. */
+interface OtherFamily {
+  partnerId: string | null;
+  children: string[];
+}
+
 /**
- * The children one parent had with someone else, in order of birth: the
- * person's half-brothers and half-sisters on that parent's side.
+ * The families one parent had with someone else, each with its children in
+ * order of birth: the person's half-brothers and half-sisters on that side.
  */
-const halfSiblingsOf = (
+const otherFamiliesOf = (
   snapshot: TreeSnapshot,
   parentId: string,
   own: ReadonlySet<string>,
   ownFamilies: ReadonlySet<string>
-): string[] => {
-  const children = new Set<string>();
+): OtherFamily[] => {
+  const families: OtherFamily[] = [];
   for (const familyId of snapshot.familiesByPartner.get(parentId) ?? []) {
     if (ownFamilies.has(familyId)) {
       continue;
     }
-    for (const child of snapshot.childrenByFamily.get(familyId) ?? []) {
-      if (!own.has(child.childId)) {
-        children.add(child.childId);
-      }
+    const children = (snapshot.childrenByFamily.get(familyId) ?? [])
+      .map((child) => child.childId)
+      .filter((id) => !own.has(id))
+      .toSorted(byBirth(snapshot));
+    if (children.length === 0) {
+      continue;
     }
+    const partner = (snapshot.partnersByFamily.get(familyId) ?? []).find(
+      (each) => each.personId !== parentId
+    );
+    families.push({ children, partnerId: partner?.personId ?? null });
   }
-  return [...children].toSorted(byBirth(snapshot));
+  return families;
 };
+
+/** Which brothers and sisters stand beside the person on a tree. */
+export const SIBLING_MODES = ["none", "full", "all"] as const;
+export type SiblingMode = (typeof SIBLING_MODES)[number];
 
 /** A brother or sister of the person, drawn in the person's row. */
 const siblingBox = (
@@ -971,20 +987,26 @@ const siblingBox = (
   y: root.y,
 });
 
+/** Where the line of a couple of a parent and their other partner runs, below them. */
+const COUPLE_DROP = 4;
+
 /**
  * The person's siblings in the person's row, older ones to the left and
  * younger ones to the right, each on the line that comes down from the
- * parents. Half-siblings, when asked for, stand further out on the side
- * of the parent they share, each on a dashed line from that parent alone.
+ * parents. With "all", half-siblings stand further out on the side of the
+ * parent they share, on a dashed line; with `otherParents` the parent they
+ * do not share stands beside that parent, further out in the parents' row,
+ * and the dashed line comes down from the two of them.
  */
 const withSiblings = (
   drawing: Drawing,
   snapshot: TreeSnapshot,
   rootId: string,
-  half: boolean
+  mode: SiblingMode,
+  otherParents: boolean
 ): Drawing => {
   const root = drawing.boxes.find((box) => box.role === "root");
-  if (!root) {
+  if (!root || mode === "none") {
     return drawing;
   }
   const drawn = new Set(drawing.boxes.map((box) => box.personId));
@@ -1008,12 +1030,17 @@ const withSiblings = (
   });
   const halves: PosterBox[] = [];
   const halfLines: [number, number][][] = [];
-  if (half) {
+  if (mode === "all") {
     const own = new Set([rootId, ...before, ...after]);
     const ownFamilies = new Set(
       (snapshot.familiesByChild.get(rootId) ?? []).map((link) => link.familyId)
     );
     const taken = { left: left.length, right: right.length };
+    const low = root.y - HALF_DROP;
+    // Columns of the parents' row already taken, to set other parents beside them.
+    const parentRow = drawing.boxes.filter((box) => box.generation === 1);
+    const freeAt = (x: number) =>
+      parentRow.every((box) => Math.abs(box.x - x) >= STEP - 0.01);
     for (const [index, parent] of twoParents(snapshot, rootId).entries()) {
       const box = drawing.boxes.find(
         (each) => each.personId === parent.parentId && each.generation === 1
@@ -1022,27 +1049,68 @@ const withSiblings = (
       const towards =
         Math.sign(parentCentre - centre) || (index === 0 ? -1 : 1);
       const side = towards < 0 ? "left" : "right";
-      const theirs = halfSiblingsOf(
+      const top = box ? box.y + box.height : mid;
+      const families = otherFamiliesOf(
         snapshot,
         parent.parentId,
         own,
         ownFamilies
-      ).filter((id) => !drawn.has(id));
-      for (const id of towards < 0 ? theirs.toReversed() : theirs) {
-        taken[side] += 1;
-        const sibling = siblingBox(root, id, towards * taken[side]);
-        halves.push(sibling);
-        drawn.add(id);
-        const x = sibling.x + BOX_WIDTH / 2;
-        const from = parentCentre + (towards * BOX_WIDTH) / 4;
-        const top = box ? box.y + box.height : mid;
-        const low = root.y - HALF_DROP;
-        halfLines.push([
-          [from, top],
-          [from, low],
-          [x, low],
-          [x, sibling.y],
-        ]);
+      );
+      for (const family of families) {
+        const children = family.children.filter((id) => !drawn.has(id));
+        if (children.length === 0) {
+          continue;
+        }
+        // Where the line to these children starts: the parent alone, or
+        // the middle between the parent and the other parent beside them.
+        let from = parentCentre + (towards * BOX_WIDTH) / 4;
+        let start = top;
+        const partnerId = family.partnerId;
+        if (box && otherParents && partnerId && !drawn.has(partnerId)) {
+          let x = box.x + towards * STEP;
+          while (!freeAt(x)) {
+            x += towards * STEP;
+          }
+          const partner: PosterBox = {
+            from: null,
+            generation: 1,
+            height: BASE_HEIGHT,
+            hue: OTHER,
+            key: `${partnerId}:other-parent`,
+            note: null,
+            partners: [],
+            personId: partnerId,
+            role: "sibling",
+            x,
+            y: box.y,
+          };
+          parentRow.push(partner);
+          halves.push(partner);
+          drawn.add(partnerId);
+          const join = Math.max(top, box.y + BASE_HEIGHT) + COUPLE_DROP;
+          const partnerCentre = x + BOX_WIDTH / 2;
+          halfLines.push([
+            [from, top],
+            [from, join],
+            [partnerCentre, join],
+            [partnerCentre, box.y + BASE_HEIGHT],
+          ]);
+          from = (from + partnerCentre) / 2;
+          start = join;
+        }
+        for (const id of towards < 0 ? children.toReversed() : children) {
+          taken[side] += 1;
+          const sibling = siblingBox(root, id, towards * taken[side]);
+          halves.push(sibling);
+          drawn.add(id);
+          const x = sibling.x + BOX_WIDTH / 2;
+          halfLines.push([
+            [from, start],
+            [from, low],
+            [x, low],
+            [x, sibling.y],
+          ]);
+        }
       }
     }
   }
@@ -1295,8 +1363,14 @@ const treePoster = (snapshot: TreeSnapshot, options: PosterOptions): Built => {
     ),
   };
   const withKin =
-    options.siblings && up && up.children.length > 0
-      ? withSiblings(marked, snapshot, rootId, options.halfSiblings)
+    up && up.children.length > 0
+      ? withSiblings(
+          marked,
+          snapshot,
+          rootId,
+          options.siblings,
+          options.otherParents
+        )
       : marked;
   const { drawing, rows } = withRows(withKin, words);
   return {

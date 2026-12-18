@@ -29,7 +29,12 @@ import type { GroupHues } from "./colour-choice";
 import { FAN_FORMS, fanFormOf, SHAPED_FORMS } from "./fan";
 import type { FanForm } from "./fan";
 import { StemsGuide } from "./guide";
-import { choosesColouring, POSTER_KINDS, POSTER_PARTS } from "./layout";
+import {
+  choosesColouring,
+  POSTER_KINDS,
+  POSTER_PARTS,
+  SIBLING_MODES,
+} from "./layout";
 import type { PosterKind, PosterLayout, PosterPart } from "./layout";
 import { FORMATS, GENERATIONS, sideOf } from "./look";
 import type { Format, PosterLook } from "./look";
@@ -385,7 +390,7 @@ const UmfeldChoice = ({
   );
 };
 
-/** Tree: the person's brothers and sisters beside them. */
+/** Tree: which brothers and sisters stand beside the person. */
 const SiblingsChoice = ({
   look,
   onChange,
@@ -395,27 +400,31 @@ const SiblingsChoice = ({
 }) => {
   const { t } = useTranslation("poster");
   return (
-    <>
-      <SwitchRow
-        checked={look.siblings}
-        onChange={(next) => {
-          onChange({ siblings: next });
+    <div className="flex flex-col gap-1.5">
+      <span className="text-sm font-medium">{t("siblings.label")}</span>
+      <Choice
+        label={t("siblings.label")}
+        nameOf={(value) => t(`siblings.${value}`)}
+        onChange={(siblings) => {
+          onChange({ siblings });
         }}
-      >
-        {t("siblings.label")}
-      </SwitchRow>
-      {look.siblings ? (
+        value={look.siblings}
+        values={SIBLING_MODES}
+      />
+      <p className="text-muted-foreground m-0 text-xs">
+        {t(`siblings.hint.${look.siblings}`)}
+      </p>
+      {look.siblings === "all" ? (
         <SwitchRow
-          checked={look.halfSiblings}
+          checked={look.otherParents}
           onChange={(next) => {
-            onChange({ halfSiblings: next });
+            onChange({ otherParents: next });
           }}
         >
-          {t("siblings.half")}
+          {t("siblings.otherParents")}
         </SwitchRow>
       ) : null}
-      <p className="text-muted-foreground m-0 text-xs">{t("siblings.hint")}</p>
-    </>
+    </div>
   );
 };
 
