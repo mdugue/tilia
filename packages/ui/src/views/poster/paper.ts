@@ -39,6 +39,10 @@ const PARTLY_SHARE = 0.5;
 
 type Readability = "roomy" | "good" | "partly" | "tooSmall";
 
+/** The side a sheet stands on; "auto" takes the one that fits better. */
+export const SHEET_SIDES = ["auto", "upright", "across"] as const;
+export type SheetSide = (typeof SHEET_SIDES)[number];
+
 export interface PaperFit {
   paper: Paper;
   landscape: boolean;
@@ -106,17 +110,18 @@ const scaleOn = (
     (sheetH - 2 * POSTER_MARGIN) / (height + TITLE_BAND)
   );
 
-/** How the drawing fits on each paper, in the better orientation. */
+/** How the drawing fits on each paper, on the side asked for, else the better one. */
 const paperFits = (
   width: number,
   height: number,
-  sizes: readonly number[]
+  sizes: readonly number[],
+  side: SheetSide
 ): PaperFit[] =>
   PAPERS.map((paper) => {
     const [short, long] = paper.size;
     const upright = scaleOn(width, height, short, long);
     const across = scaleOn(width, height, long, short);
-    const landscape = across > upright;
+    const landscape = side === "auto" ? across > upright : side === "across";
     const fitted = landscape ? across : upright;
     const scale = Math.min(fitted, MAX_SCALE);
     const share = readableShare(sizes, scale);
@@ -174,9 +179,10 @@ const readableFit = (
 export const fitPapers = (
   width: number,
   height: number,
-  sizes: readonly number[] = [NAME_SIZE]
+  sizes: readonly number[] = [NAME_SIZE],
+  side: SheetSide = "auto"
 ): PaperFit[] => {
-  const fits = paperFits(width, height, sizes);
+  const fits = paperFits(width, height, sizes, side);
   const enough = fits.some(
     (fit) => fit.readability === "good" || fit.readability === "roomy"
   );

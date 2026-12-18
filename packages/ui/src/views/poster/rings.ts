@@ -257,6 +257,40 @@ const sectorPath = (
   return `M${round(ax)},${round(ay)}A${round(outer)},${round(outer)} 0 ${large} 1 ${round(bx)},${round(by)}L${round(px)},${round(py)}A${round(inner)},${round(inner)} 0 ${large} 0 ${round(qx)},${round(qy)}Z`;
 };
 
+/** Corners are rounded by at most this share of a field's width or length. */
+const MOST_ROUNDING = 0.4;
+
+/**
+ * A ring sector with its four corners rounded by `corner`, or less where
+ * the field is too narrow for it; square where there is no room at all.
+ */
+export const roundedSectorPath = (
+  { cx, cy, inner, outer, from, to }: Sector,
+  corner: number
+): string => {
+  const span = to - from;
+  const room = Math.min(outer - inner, span * Math.max(inner, 0));
+  const radius = Math.min(corner, room * MOST_ROUNDING);
+  if (radius <= 0.05 || inner <= 0 || span >= 2 * Math.PI - 1e-6) {
+    return sectorPath(cx, cy, inner, outer, from, to);
+  }
+  const outerTurn = Math.asin(radius / (outer - radius));
+  const innerTurn = Math.asin(radius / (inner + radius));
+  const outerSide = (outer - radius) * Math.cos(outerTurn);
+  const innerSide = (inner + radius) * Math.cos(innerTurn);
+  // Each arc is shorter than the span by its own turns, the inner one more so.
+  const outerLarge = span - 2 * outerTurn > Math.PI ? 1 : 0;
+  const innerLarge = span - 2 * innerTurn > Math.PI ? 1 : 0;
+  const at = (distance: number, angle: number) =>
+    point(cx, cy, distance, angle)
+      .map((value) => round(value))
+      .join(",");
+  const r = round(radius);
+  const sides = `L${at(outerSide, from)}A${r},${r} 0 0 1 ${at(outer, from + outerTurn)}A${round(outer)},${round(outer)} 0 ${outerLarge} 1 ${at(outer, to - outerTurn)}A${r},${r} 0 0 1 ${at(outerSide, to)}L${at(innerSide, to)}A${r},${r} 0 0 1 ${at(inner, to - innerTurn)}`;
+  const back = `A${round(inner)},${round(inner)} 0 ${innerLarge} 0 ${at(inner, from + innerTurn)}A${r},${r} 0 0 1 ${at(innerSide, from)}Z`;
+  return `M${at(innerSide, from)}${sides}${back}`;
+};
+
 const degrees = (angle: number): number => (angle * 180) / Math.PI;
 
 /** Turns a text so that it never stands on its head. */
@@ -347,6 +381,20 @@ export interface RingSegment {
   rotate: number;
   /** The middle of the field. */
   centre: readonly [number, number];
+  /** Where the field lies, to draw it again with rounded corners. */
+  sector: Sector;
+  /** A parent's two sides, whose colours the field blends (`hue` stays the group). */
+  pair?: readonly [number, number];
+}
+
+/** A ring sector: its middle, radii and angles (radians). */
+export interface Sector {
+  cx: number;
+  cy: number;
+  inner: number;
+  outer: number;
+  from: number;
+  to: number;
 }
 
 interface SegmentInput {
@@ -511,6 +559,24 @@ const bestFit = (
   return best;
 };
 
+/**
+ * Where the middle of a name set across the ring stands: halfway between
+ * the innermost place it fits (just outside the inner edge, where the field
+ * is narrowest) and the outermost (its outer corners at the outer edge), so
+ * it reads centred in its field.
+ */
+const acrossMiddle = (
+  block: Block,
+  size: number,
+  [inner, outer]: readonly [number, number]
+): number => {
+  const length = block.width * size;
+  const near = inner + FIELD_PAD;
+  const reach = (outer - FIELD_PAD) ** 2 - ((block.height * size) / 2) ** 2;
+  const far = reach > 0 ? Math.sqrt(reach) - length : near;
+  return (near + Math.max(near, far)) / 2 + length / 2;
+};
+
 /** Places a name in its field: along the ring or across it, in one or two lines, as it is largest. */
 export const ringSegment = (
   input: SegmentInput,
@@ -527,9 +593,7 @@ export const ringSegment = (
   // `largest` searches no further than `MAX_FONT`.
   const fontSize = size;
   const shown = fontSize >= MIN_FONT;
-  const distance = along
-    ? middle
-    : inner + FIELD_PAD + (block.width * fontSize) / 2;
+  const distance = along ? middle : acrossMiddle(block, fontSize, ring);
   const [x, y] = point(cx, cy, distance, angle);
   return {
     centre: point(cx, cy, middle, angle),
@@ -540,6 +604,7 @@ export const ringSegment = (
     married: input.married,
     offsets: block.offsets,
     path: sectorPath(cx, cy, inner, outer, from, to),
+    sector: { cx, cy, from, inner, outer, to },
     personId: input.personId,
     rotate: along
       ? upright(degrees(angle) + 90)[0]

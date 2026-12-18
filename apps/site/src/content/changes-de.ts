@@ -82,5 +82,6 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   151: "Die Listen lesen sich ruhiger, und die Ortsliste zeigt, wo die Familie wann gelebt hat, auf breiten Fenstern mit Karte daneben",
   154: "„Koordinaten suchen“ findet Stadtteile wie „Berlin-Spandau“ statt eines Bahnhofs oder einer Adresse",
   155: "Die Personensuche übernimmt mit Enter nur, wer genau so heißt, ein Scan lässt sich auf die Quelle ziehen, beim Belegen aus der Quelle wählst du jede Angabe einzeln, eine neue Geburt belegst du sofort, und „Maria Schröder geb. Müller“ bekommt beide Namen",
+  156: "Ein Fächer mit vielen Generationen füllt Karte und Poster, auf Wunsch zur Seite gedreht oder aus der Ecke, die Eltern tragen die Farben ihrer Seiten, und feine Rundungen und Fugen lassen ihn gedruckt edler wirken",
   157: "Spitzname und Titel haben einen eigenen Knopf am Namen, der Rufname ist eine Auswahl unter den Vornamen, und die Namensteile stehen aufgeräumt untereinander; ein weiterer Name wie ein Ehename bietet keinen Spitznamen mehr an",
 };

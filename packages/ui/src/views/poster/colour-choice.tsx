@@ -18,7 +18,7 @@ import { OptionSelect } from "../../components/editors/form-parts";
 import { useLocale, useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
 import { hueOf, huesOf, OTHER, PALETTES, POSTER_PALETTES } from "./colours";
-import type { Hues, LegendEntry, PosterPalette } from "./colours";
+import type { HueOrder, Hues, LegendEntry, PosterPalette } from "./colours";
 import { choosesColouring, coloursInTime } from "./layout";
 import type { PosterKind, PosterPart } from "./layout";
 import type { PosterLook } from "./look";
@@ -206,8 +206,8 @@ export const useGroupHues = (
   { palette, tone, own }: Pick<PosterLook, "palette" | "tone" | "own">,
   legend: readonly LegendEntry[],
   onOwn: (own: Readonly<Record<string, string>>) => void,
-  /** The groups follow each other in time (colours by time of birth). */
-  ordered = false
+  /** How the groups take their colours (in time, or a fan's four sides). */
+  order: HueOrder = "plain"
 ): GroupHues => {
   const chosen = useMemo(() => {
     const found = new Map<number, string>();
@@ -226,9 +226,9 @@ export const useGroupHues = (
         Math.max(0, ...legend.map((item) => item.group + 1)),
         chosen,
         tone,
-        ordered
+        order
       ),
-    [palette, legend, chosen, tone, ordered]
+    [palette, legend, chosen, tone, order]
   );
   return {
     changed: chosen.size > 0,
