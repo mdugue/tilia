@@ -102,7 +102,9 @@ test("ancestors and descendants meet in the person's one box", () => {
 test("a tree of ancestors takes the grandparents' four colours, a parent the blend of two", () => {
   const tree = poster("tree", "ancestors", home);
   const grandparents = tree.boxes.filter((box) => box.generation === 2);
-  expect(grandparents.map((box) => box.hue).toSorted()).toEqual([0, 1, 2, 3]);
+  expect(grandparents.map((box) => box.hue).toSorted((a, b) => a - b)).toEqual([
+    0, 1, 2, 3,
+  ]);
   for (const box of tree.boxes.filter((one) => one.generation === 1)) {
     expect(box.pair).toBeDefined();
   }
