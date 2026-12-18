@@ -1236,7 +1236,7 @@ export const PosterView = () => {
             fit={ready?.fit}
             sheetRef={sheetRef}
             svgRef={svgRef}
-            tiled={tiles !== null}
+            tiles={tiles}
             title={style.title}
           />
         ) : undefined

@@ -83,7 +83,7 @@ export default {
   printHint:
     "Na janela de impressão, escolha “Tamanho real” ou 100 %, senão as medidas não batem.",
   printHintTiles:
-    "O PDF mostra o pôster inteiro em uma só folha, como uma gráfica precisa. As folhas separadas com marcas de corte saem por “Imprimir”; lá, escolha “Tamanho real” ou 100 %.",
+    "O PDF traz cada folha com marcas de corte e, na frente, uma página que mostra onde cada uma vai. Ao imprimir, escolha “Tamanho real” ou 100 %.",
   laying: "Um momento, o pôster está sendo montado.",
   layingHint: "Com uma família grande, isso leva um ou dois segundos.",
   previewHint:
@@ -202,6 +202,8 @@ export default {
     wall: "Muro de Berlim",
   },
   export: {
+    whole: "PDF em uma peça só",
+    wholeHint: "O pôster inteiro em uma página, como uma gráfica precisa",
     label: "Mais formatos",
     svg: "SVG",
     png: "PNG",

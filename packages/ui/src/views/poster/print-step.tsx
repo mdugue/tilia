@@ -29,9 +29,9 @@ import { POSTER_THEMES } from "./art";
 import type { PosterStyle } from "./art";
 import { cardSheet, SheetSketch } from "./card";
 import type { CardSetup } from "./card";
-import { dpiFor, EXPORT_FORMATS, exportPoster } from "./export";
-import type { ExportFormat } from "./export";
-import { READABLE } from "./paper";
+import { dpiFor, EXPORT_FORMATS, exportPoster, exportTiles } from "./export";
+import type { ExportFormat, PosterFile } from "./export";
+import { READABLE, tileName } from "./paper";
 import type { PaperFit, TilePlan } from "./paper";
 import { SectionTitle, SwitchRow } from "./section-title";
 
@@ -193,9 +193,23 @@ const RegisterSection = ({
 };
 
 /** Saves what an SVG on the page draws as a file of the chosen format. */
-const useSaveFile = () => {
+/** Makes a file as long work and saves it where the user says. */
+const useSaveMade = () => {
   const { t } = useTranslation("poster");
   const platform = usePlatform();
+  return async (make: () => Promise<PosterFile>): Promise<void> => {
+    await run(
+      async () => {
+        const file = await asLongWork(make);
+        await platform.files.saveFile(file);
+      },
+      { success: t("export.done") }
+    );
+  };
+};
+
+const useSaveFile = () => {
+  const saveMade = useSaveMade();
   return async ({
     svg,
     ...drawn
@@ -211,15 +225,7 @@ const useSaveFile = () => {
     if (!svg) {
       return;
     }
-    await run(
-      async () => {
-        const file = await asLongWork(
-          async () => await exportPoster({ ...drawn, svg })
-        );
-        await platform.files.saveFile(file);
-      },
-      { success: t("export.done") }
-    );
+    await saveMade(async () => await exportPoster({ ...drawn, svg }));
   };
 };
 
@@ -355,8 +361,10 @@ const SmallestNote = ({ fit }: { fit: PaperFit }) => {
 
 /**
  * The way out, at the head of the panel where it is seen first: the PDF
- * made here, and the printer. The PDF is the poster as previewed, a folded
- * card's whole sheet (drawn out of sight) or a card's front alone.
+ * made here, and the printer. The PDF is the poster as previewed: on one
+ * sheet, on sheets to glue (a page each, after a page that shows how they
+ * fit), a folded card's whole sheet (drawn out of sight) or a card's front
+ * alone. Split onto sheets, the whole poster in one piece is in the menu.
  */
 export const ExportFoot = ({
   background,
@@ -364,7 +372,7 @@ export const ExportFoot = ({
   fit,
   sheetRef,
   svgRef,
-  tiled,
+  tiles,
   title,
 }: {
   background: string;
@@ -373,16 +381,51 @@ export const ExportFoot = ({
   fit: PaperFit | undefined;
   sheetRef: RefObject<SVGSVGElement | null>;
   svgRef: RefObject<SVGSVGElement | null>;
-  /** Sheets to glue come only from the printer. */
-  tiled: boolean;
+  /** The sheets to glue the poster from, where it is split. */
+  tiles: TilePlan | null;
   title: string;
 }) => {
   const { t } = useTranslation("poster");
   const locale = useLocale();
   const saveFile = useSaveFile();
+  const saveMade = useSaveMade();
+  const tiled = tiles !== null && card === null;
   const sheet = fit && (card ? cardSheet(fit, card.folded) : fit);
   const smallest = useSmallestLine(fit);
   const savePdf = async () => {
+    const svg = svgRef.current;
+    if (tiles && !card && fit && svg) {
+      await saveMade(
+        async () =>
+          await exportTiles({
+            background,
+            fit,
+            plan: tiles,
+            svg,
+            title,
+            words: {
+              heading: t("tiles.heading", { title }),
+              label: (column, row) =>
+                t("tiles.label", {
+                  column: column + 1,
+                  columns: tiles.columns,
+                  name: tileName(column, row),
+                  row: row + 1,
+                  rows: tiles.rows,
+                }),
+              steps: [
+                t("tiles.step1"),
+                t("tiles.step2"),
+                t("tiles.step3", { overlap: tiles.overlap / 10 }),
+              ],
+            },
+          })
+      );
+      return;
+    }
+    await saveWhole();
+  };
+  const saveWhole = async () => {
     if (!sheet) {
       return;
     }
@@ -454,6 +497,22 @@ export const ExportFoot = ({
               {t("print")}
             </MenuItem>
             <MenuSeparator />
+            {tiled ? (
+              <MenuItem
+                onSelect={() => {
+                  void saveWhole();
+                }}
+                value="whole"
+              >
+                <FileDownIcon aria-hidden="true" />
+                <span className="flex flex-col">
+                  <span>{t("export.whole")}</span>
+                  <span className="text-muted-foreground text-xs">
+                    {t("export.wholeHint")}
+                  </span>
+                </span>
+              </MenuItem>
+            ) : null}
             {OTHER_FORMATS.map((format) => (
               <FormatItem
                 dpi={

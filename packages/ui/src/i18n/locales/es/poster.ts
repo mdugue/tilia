@@ -83,7 +83,7 @@ export default {
   printHint:
     "En el diálogo de impresión elige «Tamaño real» o 100 %, o las medidas no coincidirán.",
   printHintTiles:
-    "El PDF muestra el póster entero en una sola hoja, tal como lo necesita una imprenta. Las hojas sueltas con marcas de corte salen con «Imprimir»; ahí elige «Tamaño real» o 100 %.",
+    "El PDF trae cada hoja con marcas de corte y, delante, una página que muestra dónde va cada una. Al imprimir, elige “Tamaño real” o 100 %.",
   laying: "Un momento, se está componiendo el póster.",
   layingHint: "Con una familia grande tarda uno o dos segundos.",
   previewHint:
@@ -202,6 +202,8 @@ export default {
     wall: "Muro de Berlín",
   },
   export: {
+    whole: "PDF de una pieza",
+    wholeHint: "El póster entero en una página, como lo necesita una imprenta",
     label: "Más formatos",
     svg: "SVG",
     png: "PNG",

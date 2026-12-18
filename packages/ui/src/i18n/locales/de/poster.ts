@@ -83,7 +83,7 @@ export default {
   printHint:
     "Im Druckdialog „Tatsächliche Größe“ bzw. 100 % wählen, sonst stimmen die Maße nicht.",
   printHintTiles:
-    "Das PDF zeigt das ganze Poster auf einem Blatt, so wie es eine Druckerei braucht. Die einzelnen Blätter mit Schnittmarken kommen über „Drucken“; dort „Tatsächliche Größe“ bzw. 100 % wählen.",
+    "Das PDF enthält jedes Blatt mit Schnittmarken und vorne eine Seite, die zeigt, welches wohin gehört. Beim Drucken „Tatsächliche Größe“ bzw. 100 % wählen.",
   laying: "Einen Moment, das Poster wird gelegt.",
   layingHint: "Bei großen Familien dauert das ein, zwei Sekunden.",
   previewHint: "Ziehen verschiebt das Poster, Mausrad oder zwei Finger zoomen.",
@@ -201,6 +201,9 @@ export default {
     wall: "Berliner Mauer",
   },
   export: {
+    whole: "PDF in einem Stück",
+    wholeHint:
+      "Das ganze Poster auf einer Seite, so wie es eine Druckerei braucht",
     label: "Weitere Formate",
     svg: "SVG",
     png: "PNG",

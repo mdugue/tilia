@@ -83,7 +83,7 @@ export default {
   printHint:
     "Dans la boîte de dialogue d'impression, choisissez « Taille réelle » ou 100 %, sinon les dimensions seront fausses.",
   printHintTiles:
-    "Le PDF montre l’affiche entière sur une seule feuille, comme l’attend un imprimeur. Les feuilles séparées avec traits de coupe passent par « Imprimer » ; choisissez-y « Taille réelle » ou 100 %.",
+    "Le PDF contient chaque feuille avec ses traits de coupe, et en tête une page qui montre où va chacune. À l’impression, choisissez « Taille réelle » ou 100 %.",
   laying: "Un instant, l'affiche se met en place.",
   layingHint: "Pour une grande famille, cela prend une ou deux secondes.",
   previewHint:
@@ -202,6 +202,8 @@ export default {
     wall: "Mur de Berlin",
   },
   export: {
+    whole: "PDF d’un seul tenant",
+    wholeHint: "L’affiche entière sur une page, comme l’imprimeur en a besoin",
     label: "Autres formats",
     svg: "SVG",
     png: "PNG",

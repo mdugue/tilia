@@ -1,5 +1,5 @@
 /**
- * A PDF of one page made of JPEG pictures, enough for a poster rendered in
+ * A PDF of pages made of JPEG pictures, enough for a poster rendered in
  * strips: no fonts, no compression of our own, the JPEG bytes are embedded
  * as they are (DCTDecode). Sizes in PDF points, 72 to the inch.
  */
@@ -22,11 +22,15 @@ const number = (value: number): string =>
 
 export const MM_TO_POINTS = 72 / 25.4;
 
-export const pdfOfPictures = (
-  pageWidth: number,
-  pageHeight: number,
-  pictures: readonly PdfPicture[]
-): Uint8Array => {
+/** One page of a PDF: its size in points and the pictures on it. */
+export interface PdfPage {
+  width: number;
+  height: number;
+  pictures: readonly PdfPicture[];
+}
+
+/** A PDF of pages made of JPEG pictures, one page per sheet. */
+export const pdfOfPages = (pages: readonly PdfPage[]): Uint8Array => {
   const chunks: Uint8Array[] = [];
   const offsets: number[] = [];
   let length = 0;
@@ -41,44 +45,56 @@ export const pdfOfPictures = (
     body();
     write("\nendobj\n");
   };
-  // Objects: 1 catalog, 2 pages, 3 page, 4 content, 5… the pictures.
-  const first = 5;
+  // Objects: 1 catalog, 2 pages, then per page its page, its content and
+  // its pictures.
+  const pageIds: number[] = [];
+  let next = 3;
+  const plan = pages.map((page) => {
+    const id = next;
+    pageIds.push(id);
+    next += 2 + page.pictures.length;
+    return { content: id + 1, first: id + 2, id, page };
+  });
   write("%PDF-1.4\n%âãÏÓ\n");
   object(1, () => {
     write("<< /Type /Catalog /Pages 2 0 R >>");
   });
   object(2, () => {
-    write("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-  });
-  const names = pictures
-    .map((_, index) => `/Im${index} ${first + index} 0 R`)
-    .join(" ");
-  object(3, () => {
     write(
-      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${number(pageWidth)} ${number(pageHeight)}] /Resources << /XObject << ${names} >> >> /Contents 4 0 R >>`
+      `<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${pages.length} >>`
     );
   });
-  const content = pictures
-    .map(
-      (picture, index) =>
-        `q ${number(picture.width)} 0 0 ${number(picture.height)} ${number(picture.x)} ${number(pageHeight - picture.y - picture.height)} cm /Im${index} Do Q`
-    )
-    .join("\n");
-  object(4, () => {
-    write(`<< /Length ${encoder.encode(content).length} >>\nstream\n`);
-    write(content);
-    write("\nendstream");
-  });
-  for (const [index, picture] of pictures.entries()) {
-    object(first + index, () => {
+  for (const { id, content, first, page } of plan) {
+    const names = page.pictures
+      .map((_, index) => `/Im${index} ${first + index} 0 R`)
+      .join(" ");
+    object(id, () => {
       write(
-        `<< /Type /XObject /Subtype /Image /Width ${picture.pixelWidth} /Height ${picture.pixelHeight} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${picture.jpeg.length} >>\nstream\n`
+        `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${number(page.width)} ${number(page.height)}] /Resources << /XObject << ${names} >> >> /Contents ${content} 0 R >>`
       );
-      write(picture.jpeg);
+    });
+    const drawn = page.pictures
+      .map(
+        (picture, index) =>
+          `q ${number(picture.width)} 0 0 ${number(picture.height)} ${number(picture.x)} ${number(page.height - picture.y - picture.height)} cm /Im${index} Do Q`
+      )
+      .join("\n");
+    object(content, () => {
+      write(`<< /Length ${encoder.encode(drawn).length} >>\nstream\n`);
+      write(drawn);
       write("\nendstream");
     });
+    for (const [index, picture] of page.pictures.entries()) {
+      object(first + index, () => {
+        write(
+          `<< /Type /XObject /Subtype /Image /Width ${picture.pixelWidth} /Height ${picture.pixelHeight} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${picture.jpeg.length} >>\nstream\n`
+        );
+        write(picture.jpeg);
+        write("\nendstream");
+      });
+    }
   }
-  const count = first + pictures.length;
+  const count = next;
   const xref = length;
   write(`xref\n0 ${count}\n0000000000 65535 f \n`);
   for (let id = 1; id < count; id += 1) {
@@ -95,3 +111,11 @@ export const pdfOfPictures = (
   }
   return result;
 };
+
+/** A PDF of one page. */
+export const pdfOfPictures = (
+  pageWidth: number,
+  pageHeight: number,
+  pictures: readonly PdfPicture[]
+): Uint8Array =>
+  pdfOfPages([{ height: pageHeight, pictures, width: pageWidth }]);

@@ -83,7 +83,7 @@ export default {
   printHint:
     "In the print dialog choose “Actual size” or 100 %, or the measurements will be off.",
   printHintTiles:
-    "The PDF shows the whole poster on one sheet, the way a print shop needs it. The single sheets with crop marks come from “Print”; choose “Actual size” or 100 % there.",
+    "The PDF holds every sheet with crop marks, and a first page that shows where each one goes. When printing, choose “Actual size” or 100 %.",
   laying: "One moment, laying out the poster.",
   layingHint: "For a large family this takes a second or two.",
   previewHint:
@@ -203,6 +203,8 @@ export default {
     wall: "Berlin Wall",
   },
   export: {
+    whole: "PDF in one piece",
+    wholeHint: "The whole poster on one page, as a print shop needs it",
     label: "More formats",
     svg: "SVG",
     png: "PNG",
