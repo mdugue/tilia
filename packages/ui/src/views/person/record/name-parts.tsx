@@ -89,7 +89,10 @@ const CallNameFact = ({ entry, saved, focus, onChange }: CallNameFactProps) => {
   const { t } = useTranslation("persons");
   const choices = useRef<HTMLFieldSetElement>(null);
   const consistent = isCallNameConsistent(entry);
-  const picked = hasCallNameChoices(entry) && consistent;
+  // Chips or field is read from the stored name, so typing never swaps one
+  // for the other under the cursor.
+  const picked =
+    hasCallNameChoices(entry) && isCallNameConsistent(saved ?? entry);
   useEffect(() => {
     if (focus && picked) {
       const pressed = choices.current?.querySelector<HTMLElement>(
@@ -323,8 +326,10 @@ export const NameParts = ({
   const further = !entry.isPrimary;
   const types = useNameTypeOptions();
   // Read from the stored name, so a field does not go while it is emptied.
-  const parts = (further ? ALL_PARTS : BESIDE_TITLE).filter((part) =>
-    offersPart(saved ?? entry, part)
+  const parts = (further ? ALL_PARTS : BESIDE_TITLE).filter(
+    (part) =>
+      offersPart(entry, part) ||
+      (saved !== undefined && offersPart(saved, part))
   );
   const type = (
     <Fact label={t("name.type")}>

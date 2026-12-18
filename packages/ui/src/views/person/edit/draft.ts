@@ -1157,7 +1157,11 @@ export const differsFrom = (
   initial: PersonDraft
 ): boolean => comparable(draft) !== comparable(initial);
 
-/** Moves a name to the front and makes it the primary one. */
+/**
+ * Moves a name to the front and makes it the primary one. Call name and
+ * nickname belong to the primary name, so they move along when the new
+ * primary has none of its own.
+ */
 export const withPrimaryName = (
   names: readonly NameEntry[],
   key: string
@@ -1166,12 +1170,27 @@ export const withPrimaryName = (
   if (!target) {
     return [...names];
   }
-  return [
-    { ...target, isPrimary: true },
-    ...names
-      .filter((entry) => entry.key !== key)
-      .map((entry) => ({ ...entry, isPrimary: false })),
-  ];
+  const previous = names.find((entry) => entry.isPrimary && entry.key !== key);
+  const moves = {
+    callName: target.callName.trim() === "" && previous?.callName.trim() !== "",
+    nickname: target.nickname.trim() === "" && previous?.nickname.trim() !== "",
+  };
+  const promoted = {
+    ...target,
+    callName: moves.callName ? (previous?.callName ?? "") : target.callName,
+    isPrimary: true,
+    nickname: moves.nickname ? (previous?.nickname ?? "") : target.nickname,
+  };
+  const demote = (entry: NameEntry): NameEntry =>
+    entry === previous
+      ? {
+          ...entry,
+          callName: moves.callName ? "" : entry.callName,
+          isPrimary: false,
+          nickname: moves.nickname ? "" : entry.nickname,
+        }
+      : { ...entry, isPrimary: false };
+  return [promoted, ...names.filter((entry) => entry.key !== key).map(demote)];
 };
 
 /** Swaps a further name with its neighbour; the primary stays in front. */
