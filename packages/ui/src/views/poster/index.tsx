@@ -86,6 +86,7 @@ import {
   POSTER_MARGIN,
   recommendedPaper,
   TITLE_BAND,
+  withBleed,
 } from "./paper";
 import type { PaperFit, SheetSide, TilePlan } from "./paper";
 import { pickAt } from "./pick";
@@ -458,8 +459,7 @@ const PrintOut = ({
       </PrintSheet>
     );
   }
-  const width = fit.width + 2 * bleed;
-  const height = fit.height + 2 * bleed;
+  const { width, height } = withBleed(fit, bleed);
   return (
     <PrintSheet page={`${width}mm ${height}mm`}>
       <svg

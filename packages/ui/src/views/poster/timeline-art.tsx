@@ -1,5 +1,5 @@
 import { useTranslation } from "../../i18n";
-import { blend, hueOf, inkOn, mix } from "./colours";
+import { hueOf, inkOn, mix, pairHue } from "./colours";
 import type { Hues } from "./colours";
 import type { Measure } from "./metrics";
 import { personMark } from "./pick";
@@ -35,7 +35,7 @@ const barFill = (
   marked: boolean
 ): string => {
   const hue = bar.pair
-    ? blend(hueOf(bar.pair[0], colours.hues), hueOf(bar.pair[1], colours.hues))
+    ? pairHue(bar.pair, colours.hues)
     : hueOf(bar.group, colours.hues);
   if (bar.strong) {
     return mix(hue, colours.box, marked ? 0.2 : 0.35);

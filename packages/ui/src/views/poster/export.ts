@@ -137,6 +137,28 @@ const paint = async (
 const bytesOf = async (blob: Blob): Promise<Uint8Array> =>
   new Uint8Array(await blob.arrayBuffer());
 
+/** The faces of every font family the drawing names, ready to embed. */
+const fontsIn = async (svg: SVGSVGElement): Promise<string> =>
+  await fontFacesFor(
+    [
+      ...new Set(
+        [...svg.querySelectorAll("[font-family]")].map(
+          (element) => element.getAttribute("font-family") ?? ""
+        )
+      ),
+    ].join(",")
+  );
+
+/** How many pixels a picture of `width` × `height` mm has at `dpi`. */
+const pixelsFor = (
+  width: number,
+  height: number,
+  dpi: number
+): [number, number] => [
+  Math.round((width / MM_PER_INCH) * dpi),
+  Math.round((height / MM_PER_INCH) * dpi),
+];
+
 /** The page in strips, each drawn on its own, put together as one PDF. */
 const pdfOf = async (
   svg: SVGSVGElement,
@@ -148,8 +170,7 @@ const pdfOf = async (
   fonts: string,
   [left, top0]: readonly [number, number]
 ): Promise<Uint8Array> => {
-  const pixelWidth = Math.round((width / MM_PER_INCH) * dpi);
-  const pixelHeight = Math.round((height / MM_PER_INCH) * dpi);
+  const [pixelWidth, pixelHeight] = pixelsFor(width, height, dpi);
   const stripPixels = Math.max(
     16,
     Math.floor(STRIP_PIXELS / Math.max(1, pixelWidth))
@@ -233,15 +254,7 @@ export const exportPoster = async ({
   }
   const dpi = dpiFor(format, width, height);
   // The title's face and the names' face: every family the drawing names.
-  const fonts = await fontFacesFor(
-    [
-      ...new Set(
-        [...svg.querySelectorAll("[font-family]")].map(
-          (element) => element.getAttribute("font-family") ?? ""
-        )
-      ),
-    ].join(",")
-  );
+  const fonts = await fontsIn(svg);
   if (format === "pdf") {
     return {
       bytes: await pdfOf(
@@ -259,10 +272,7 @@ export const exportPoster = async ({
       name,
     };
   }
-  const pixels: [number, number] = [
-    Math.round((width / MM_PER_INCH) * dpi),
-    Math.round((height / MM_PER_INCH) * dpi),
-  ];
+  const pixels = pixelsFor(width, height, dpi);
   const canvas = await paint(
     svgWriter(svg, fonts)(view, String(pixels[0]), String(pixels[1])),
     pixels[0],
@@ -335,10 +345,7 @@ const sheetSvg = (
 /** A sheet drawn in one picture, the whole page. */
 const sheetPage = async (plan: TilePlan, inner: string): Promise<PdfPage> => {
   const dpi = dpiFor("pdf", plan.sheetWidth, plan.sheetHeight);
-  const pixels: [number, number] = [
-    Math.round((plan.sheetWidth / MM_PER_INCH) * dpi),
-    Math.round((plan.sheetHeight / MM_PER_INCH) * dpi),
-  ];
+  const pixels = pixelsFor(plan.sheetWidth, plan.sheetHeight, dpi);
   const canvas = await paint(
     sheetSvg(plan.sheetWidth, plan.sheetHeight, pixels, inner),
     pixels[0],
@@ -389,15 +396,7 @@ export const exportTiles = async ({
   words: TileWords;
   progress?: (share: number) => void;
 }): Promise<PosterFile> => {
-  const fonts = await fontFacesFor(
-    [
-      ...new Set(
-        [...svg.querySelectorAll("[font-family]")].map(
-          (element) => element.getAttribute("font-family") ?? ""
-        )
-      ),
-    ].join(",")
-  );
+  const fonts = await fontsIn(svg);
   const write = svgWriter(svg, fonts);
   const tiles = tilesOf(plan);
   const { margin } = plan;

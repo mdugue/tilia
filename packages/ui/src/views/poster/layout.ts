@@ -308,7 +308,7 @@ interface TreeNode {
 }
 
 /** Lines of a box's name, as `boxName` sets them in tree-art. */
-const NAME_LEADING = 1.2;
+export const NAME_LEADING = 1.2;
 
 /**
  * A name set on two lines pushes the partners under it further down, so a
@@ -835,14 +835,11 @@ const drawTree = (
     }
   });
   // Every tree starts at 0; the rail of a first stack stands left of it.
-  const shift = GAP_X / 2;
-  return {
-    boxes: boxes.map((box) => ({ ...box, x: box.x + shift })),
-    couples: couples.map((couple) => ({ ...couple, x: couple.x + shift })),
-    height: Math.max(0, ...boxes.map((box) => box.y + box.height)),
-    lines: lines.map((line) => moved(line, shift, 0)),
-    width: Math.max(0, ...boxes.map((box) => box.x + shift + BOX_WIDTH)),
-  };
+  const drawn = shifted(
+    { boxes, couples, height: 0, lines, width: 0 },
+    GAP_X / 2
+  );
+  return { ...drawn, ...extentOf(drawn.boxes) };
 };
 
 /** A wide poster is folded into bands about as wide as a landscape sheet. */
@@ -992,32 +989,32 @@ const hourglass = (
   if (!(upRoot && downRoot)) {
     return down;
   }
-  const shiftUp = Math.max(0, downRoot.x - upRoot.x);
-  const shiftDown = Math.max(0, upRoot.x - downRoot.x);
-  const dy = upRoot.y;
+  const rootAt = up.boxes.indexOf(upRoot);
+  const top = shifted(up, Math.max(0, downRoot.x - upRoot.x));
+  const bottom = shifted(down, Math.max(0, upRoot.x - downRoot.x), upRoot.y);
   const boxes = [
-    ...up.boxes
-      .filter((box) => box !== upRoot)
-      .map((box) => ({ ...box, x: box.x + shiftUp })),
-    ...down.boxes.map((box) => ({
-      ...box,
-      x: box.x + shiftDown,
-      y: box.y + dy,
-    })),
+    ...top.boxes.filter((_, index) => index !== rootAt),
+    ...bottom.boxes,
   ];
   return {
     boxes,
-    couples: up.couples.map((couple) => ({
-      ...couple,
-      x: couple.x + shiftUp,
-    })),
-    height: Math.max(0, ...boxes.map((box) => box.y + box.height)),
-    lines: [
-      ...up.lines.map((line) => moved(line, shiftUp, 0)),
-      ...down.lines.map((line) => moved(line, shiftDown, dy)),
-    ],
-    width: Math.max(0, ...boxes.map((box) => box.x + BOX_WIDTH)),
+    couples: top.couples,
+    lines: [...top.lines, ...bottom.lines],
+    ...extentOf(boxes),
   };
+};
+
+/** How far a set of boxes reaches to the right and down. */
+const extentOf = (
+  boxes: readonly PosterBox[]
+): { height: number; width: number } => {
+  let height = 0;
+  let width = 0;
+  for (const box of boxes) {
+    height = Math.max(height, box.y + box.height);
+    width = Math.max(width, box.x + BOX_WIDTH);
+  }
+  return { height, width };
 };
 
 /** Moves a whole drawing by (dx, dy). */
@@ -1098,24 +1095,36 @@ const otherFamiliesOf = (
 export const SIBLING_MODES = ["none", "full", "all"] as const;
 export type SiblingMode = (typeof SIBLING_MODES)[number];
 
+/** A box beside the tree: a brother or sister, or the other parent of half-siblings. */
+const asideBox = (
+  personId: string,
+  at: { x: number; y: number; generation: number; kind: string }
+): PosterBox => ({
+  from: null,
+  generation: at.generation,
+  height: BASE_HEIGHT,
+  hue: OTHER,
+  key: `${personId}:${at.kind}`,
+  note: null,
+  partners: [],
+  personId,
+  role: "sibling",
+  x: at.x,
+  y: at.y,
+});
+
 /** A brother or sister of the person, drawn in the person's row. */
 const siblingBox = (
   root: PosterBox,
   personId: string,
   offset: number
-): PosterBox => ({
-  from: null,
-  generation: 0,
-  height: BASE_HEIGHT,
-  hue: OTHER,
-  key: `${personId}:sibling`,
-  note: null,
-  partners: [],
-  personId,
-  role: "sibling",
-  x: root.x + offset * STEP,
-  y: root.y,
-});
+): PosterBox =>
+  asideBox(personId, {
+    generation: 0,
+    kind: "sibling",
+    x: root.x + offset * STEP,
+    y: root.y,
+  });
 
 /** Where the line of a couple of a parent and their other partner runs, below them. */
 const COUPLE_DROP = 4;
@@ -1180,19 +1189,12 @@ const halfSiblingsAround = (
         while (!freeAt(x)) {
           x += towards * STEP;
         }
-        const partner: PosterBox = {
-          from: null,
+        const partner = asideBox(partnerId, {
           generation: 1,
-          height: BASE_HEIGHT,
-          hue: OTHER,
-          key: `${partnerId}:other-parent`,
-          note: null,
-          partners: [],
-          personId: partnerId,
-          role: "sibling",
+          kind: "other-parent",
           x,
           y: box.y,
-        };
+        });
         parentRow.push(partner);
         halves.push(partner);
         drawn.add(partnerId);
@@ -1331,17 +1333,8 @@ const withRows = (
   drawing: Drawing,
   words: PosterWords
 ): { drawing: Drawing; rows: RowLabel[] } => {
-  const rows = new Map<number, { top: number; bottom: number }>();
-  for (const box of drawing.boxes) {
-    if (box.generation === 0) {
-      continue;
-    }
-    const row = rows.get(box.generation);
-    rows.set(box.generation, {
-      bottom: Math.max(row?.bottom ?? 0, box.y + box.height),
-      top: Math.min(row?.top ?? Number.POSITIVE_INFINITY, box.y),
-    });
-  }
+  const rows = rowsOf(drawing.boxes);
+  rows.delete(0);
   if (rows.size < 2) {
     return { drawing, rows: [] };
   }
@@ -1468,27 +1461,29 @@ const onItsSide = (drawing: Drawing): Drawing => {
 
 /** Moves a drawing so that it starts at (0, 0) and measures it anew. */
 const framed = (drawing: Drawing): Drawing => {
+  // Loops, not Math.min(...spread): a big tree has more points than an
+  // engine takes as arguments.
   const points = [...drawing.lines, ...(drawing.halfLines ?? [])].flat();
-  const left = Math.min(
-    ...drawing.boxes.map((box) => box.x),
-    ...points.map(([x]) => x)
-  );
-  const top = Math.min(
-    ...drawing.boxes.map((box) => box.y),
-    ...points.map(([, y]) => y)
-  );
-  const atOrigin = shifted(drawing, -left, -top);
-  const drawn = [...atOrigin.lines, ...(atOrigin.halfLines ?? [])].flat();
+  let left = Number.POSITIVE_INFINITY;
+  let top = Number.POSITIVE_INFINITY;
+  let right = Number.NEGATIVE_INFINITY;
+  let bottom = Number.NEGATIVE_INFINITY;
+  for (const box of drawing.boxes) {
+    left = Math.min(left, box.x);
+    top = Math.min(top, box.y);
+    right = Math.max(right, box.x + BOX_WIDTH);
+    bottom = Math.max(bottom, box.y + box.height);
+  }
+  for (const [x, y] of points) {
+    left = Math.min(left, x);
+    top = Math.min(top, y);
+    right = Math.max(right, x);
+    bottom = Math.max(bottom, y);
+  }
   return {
-    ...atOrigin,
-    height: Math.max(
-      ...atOrigin.boxes.map((box) => box.y + box.height),
-      ...drawn.map(([, y]) => y)
-    ),
-    width: Math.max(
-      ...atOrigin.boxes.map((box) => box.x + BOX_WIDTH),
-      ...drawn.map(([x]) => x)
-    ),
+    ...shifted(drawing, -left, -top),
+    height: bottom - top,
+    width: right - left,
   };
 };
 

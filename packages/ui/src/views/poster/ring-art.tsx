@@ -1,6 +1,6 @@
 import { useId, useMemo } from "react";
 
-import { blend, hueOf, inkOn, mix } from "./colours";
+import { hueOf, inkOn, mix, pairHue } from "./colours";
 import type { Hues } from "./colours";
 import { personMark } from "./pick";
 import { point, roundedSectorPath, YEARS_SIZE } from "./rings";
@@ -63,12 +63,7 @@ const fillOf = (segment: RingSegment, colours: PaperColours): string => {
     return monoFill(segment, hue, colours.box);
   }
   if (segment.pair) {
-    const [first, second] = segment.pair;
-    return mix(
-      blend(hueOf(first, colours.hues), hueOf(second, colours.hues)),
-      colours.box,
-      PAIR_PALENESS
-    );
+    return mix(pairHue(segment.pair, colours.hues), colours.box, PAIR_PALENESS);
   }
   if (segment.strong) {
     return mix(hue, colours.box, 0.15);

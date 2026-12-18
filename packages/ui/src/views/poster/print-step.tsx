@@ -31,7 +31,7 @@ import { cardSheet, SheetSketch } from "./card";
 import type { CardSetup } from "./card";
 import { dpiFor, EXPORT_FORMATS, exportPoster, exportTiles } from "./export";
 import type { ExportFormat, PosterFile } from "./export";
-import { BLEED, READABLE, tileName } from "./paper";
+import { BLEED, READABLE, tileName, withBleed } from "./paper";
 import type { PaperFit, TilePlan } from "./paper";
 import { SectionTitle, SwitchRow } from "./section-title";
 
@@ -123,10 +123,11 @@ const useOutputInfo = (
   const { t } = useTranslation("poster");
   const locale = useLocale();
   if (output === "shop") {
+    const bled = withBleed(fit, BLEED);
     return t("shopInfo", {
       bleed: BLEED,
-      height: centimetres(fit.height + 2 * BLEED, locale),
-      width: centimetres(fit.width + 2 * BLEED, locale),
+      height: centimetres(bled.height, locale),
+      width: centimetres(bled.width, locale),
     });
   }
   if (tiles) {
@@ -426,10 +427,8 @@ export const ExportFoot = ({
   const tiled = tiles !== null && card === null;
   const trimmed = fit && (card ? cardSheet(fit, card.folded) : fit);
   // A poster for a print shop is saved with its bleed around it.
-  const sheet = trimmed && {
-    height: trimmed.height + 2 * bleed,
-    width: trimmed.width + 2 * bleed,
-  };
+  const sheet = trimmed && withBleed(trimmed, bleed);
+  const bled = fit && withBleed(fit, bleed);
   const origin = [-bleed, -bleed] as const;
   const smallest = useSmallestLine(fit);
   const savePdf = async () => {
@@ -486,11 +485,10 @@ export const ExportFoot = ({
     void saveFile({
       background,
       format,
-      height: fit.height + 2 * bleed,
+      ...withBleed(fit, bleed),
       origin,
       svg: svgRef.current,
       title,
-      width: fit.width + 2 * bleed,
     });
   };
   return (
@@ -558,13 +556,9 @@ export const ExportFoot = ({
             {OTHER_FORMATS.map((format) => (
               <FormatItem
                 dpi={
-                  format === "svg" || !fit
+                  format === "svg" || !bled
                     ? 0
-                    : dpiFor(
-                        format,
-                        fit.width + 2 * bleed,
-                        fit.height + 2 * bleed
-                      )
+                    : dpiFor(format, bled.width, bled.height)
                 }
                 format={format}
                 key={format}

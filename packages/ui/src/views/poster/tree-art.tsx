@@ -2,11 +2,12 @@ import type { NameStyle } from "@urahn/core";
 import { useId, useMemo } from "react";
 
 import { useLabels } from "../../lib/labels";
-import { blend, hueOf, inkOn, mix, OTHER } from "./colours";
+import { hueOf, inkOn, mix, pairHue, OTHER } from "./colours";
 import {
   BOX_PAD as PAD,
   BOX_WIDTH,
   boxName,
+  NAME_LEADING,
   NAME_ROOM,
   PORTRAIT_ROOM,
   PORTRAIT_SIZE,
@@ -33,7 +34,6 @@ export interface TreeColours extends PaperColours {
   stroke: string;
 }
 
-const NAME_LINE = 1.2;
 const YEARS_SIZE = 2.8;
 const PARTNER_SIZE = 2.7;
 const PARTNER_YEARS_SIZE = 2.4;
@@ -74,9 +74,8 @@ const shadeOf = (
     return colours.box;
   }
   if (box.pair && !colours.tone) {
-    const [first, second] = box.pair;
     return mix(
-      blend(hueOf(first, colours.hues), hueOf(second, colours.hues)),
+      pairHue(box.pair, colours.hues),
       colours.box,
       strong ? EDGE_PALENESS : 0.5
     );
@@ -116,13 +115,6 @@ const boxPaint = (
     return { edge: strong, fill: colours.box, mark: null };
   }
   return { edge: "none", fill: colours.box, mark: plain ? null : strong };
-};
-
-/** "1878–1941", as printed, or the person's lifespan. */
-const useYears = () => {
-  const labels = useLabels();
-  return (personId: string, given: string | undefined): string =>
-    given ?? labels.lifespan(personId);
 };
 
 /** A person's portrait, round, with a hairline in the box's colour. */
@@ -182,7 +174,9 @@ const TreeBox = ({
   nameStyle: NameStyle;
 }) => {
   const labels = useLabels();
-  const yearsOf = useYears();
+  /** "1878–1941", as printed, or the person's lifespan. */
+  const yearsOf = (personId: string, given: string | undefined): string =>
+    given ?? labels.lifespan(personId);
   const { lines, fontSize } = boxName(
     labels.person(box.personId, nameStyle),
     measure
@@ -196,7 +190,7 @@ const TreeBox = ({
   const numbered = box.partners.length > 1;
   const top = box.y + (box.portrait ? PORTRAIT_ROOM : 0);
   const nameTop = top + PAD + NAME_SIZE;
-  const datesY = nameTop + (lines.length - 1) * (fontSize * NAME_LINE) + 4.4;
+  const datesY = nameTop + (lines.length - 1) * (fontSize * NAME_LEADING) + 4.4;
   const bare = boxStyle === "text" && box.role !== "root";
   return (
     <g {...personMark(box.personId, box.hue)}>
@@ -253,7 +247,7 @@ const TreeBox = ({
       >
         {lines.map((line, index) => (
           <tspan
-            dy={index === 0 ? 0 : fontSize * NAME_LINE}
+            dy={index === 0 ? 0 : fontSize * NAME_LEADING}
             key={line}
             x={middle}
           >
@@ -434,9 +428,7 @@ export const clearOfBoxes = (
 
 /** How strong a line is drawn, thinner further out. */
 const widthOf = (depth: number): number =>
-  depth === 0
-    ? LINE_WIDTH
-    : (LINE_WIDTHS[Math.min(depth, LINE_WIDTHS.length) - 1] ?? LINE_WIDTH);
+  LINE_WIDTHS[Math.min(depth, LINE_WIDTHS.length) - 1] ?? LINE_WIDTH;
 
 export const bentPath = (points: readonly (readonly [number, number])[]) => {
   const [first, ...rest] = points;
