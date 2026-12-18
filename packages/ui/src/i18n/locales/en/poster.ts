@@ -307,6 +307,8 @@ export default {
     asFan: "Show as a fan",
     colourOf: "Colour of the group “{{name}}”",
   },
+  highlightLine: "Highlight one person",
+  highlightLineOf: "Ancestors and descendants of",
   highlightAncestors: "Highlight someone's ancestors",
   descent: {
     label: "Stems follow",
@@ -358,6 +360,22 @@ export default {
         "Generations stand in columns side by side and read like a line of text: ancestors on the left, descendants on the right. Good for wide sheets.",
       arc: "Generations lie on half circles around the person, ancestors above, descendants below.",
     },
+  },
+  boxStyle: {
+    label: "Boxes",
+    filled: "Filled",
+    outlined: "Outlined",
+    text: "Text only",
+    hint: {
+      filled: "Each box in the colour of its side, lighter further out.",
+      outlined:
+        "Light boxes with an edge in the colour of their side. Uses less ink and looks lighter.",
+      text: "Just the names, with a short stroke in the colour of their side above them. The calmest look.",
+    },
+  },
+  bands: {
+    label: "Generation bands",
+    hint: "Every other generation sits on a faint band, so the eye finds the rows more easily.",
   },
   fanForm: {
     label: "Placement",

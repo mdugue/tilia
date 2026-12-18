@@ -307,6 +307,8 @@ export default {
     asFan: "Mostrar como abanico",
     colourOf: "Color del grupo «{{name}}»",
   },
+  highlightLine: "Destacar a una persona",
+  highlightLineOf: "Antepasados y descendientes de",
   highlightAncestors: "Resaltar los antepasados de una persona",
   descent: {
     label: "Los troncos siguen",
@@ -358,6 +360,22 @@ export default {
         "Las generaciones van en columnas una al lado de otra y se leen como una línea de texto: los antepasados a la izquierda, los descendientes a la derecha. Ideal para hojas anchas.",
       arc: "Las generaciones se colocan en semicírculos alrededor de la persona: antepasados arriba, descendientes abajo.",
     },
+  },
+  boxStyle: {
+    label: "Recuadros",
+    filled: "Relleno",
+    outlined: "Borde",
+    text: "Solo texto",
+    hint: {
+      filled: "Cada recuadro en el color de su rama, más claro hacia fuera.",
+      outlined:
+        "Recuadros claros con un borde del color de su rama. Gasta menos tinta y se ve más ligero.",
+      text: "Solo los nombres, con un trazo corto del color de su rama encima. Lo más sereno.",
+    },
+  },
+  bands: {
+    label: "Franjas de generaciones",
+    hint: "Una generación de cada dos va sobre una franja suave, así la vista encuentra las filas con más facilidad.",
   },
   fanForm: {
     label: "Posición",

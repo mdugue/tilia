@@ -1134,6 +1134,8 @@ export const PosterView = () => {
     measure,
     titleMeasure,
     nameStyle,
+    boxStyle: look.boxStyle,
+    bands: look.bands,
     tone: groups.tone,
     subtitle,
     theme,

@@ -6,7 +6,7 @@ import type { Hues } from "./colours";
 import type { TitleAlign } from "./fan";
 import { FanPosterArt } from "./fan-art";
 import { LEGEND_FONT } from "./layout";
-import type { LegendItem, PosterLayout } from "./layout";
+import type { BoxStyle, LegendItem, PosterLayout } from "./layout";
 import type { Measure } from "./metrics";
 import { columnName, POSTER_MARGIN, TITLE_BAND } from "./paper";
 import { groupMark, TITLE_MARK } from "./pick";
@@ -127,6 +127,10 @@ export interface PosterStyle {
   frame: boolean;
   /** Names in full, or the name a person went by with the surname. */
   nameStyle: NameStyle;
+  /** Tree: how its boxes are drawn. */
+  boxStyle: BoxStyle;
+  /** Tree: every other generation on a faint band. */
+  bands: boolean;
 }
 
 type Colours = (typeof POSTER_THEMES)[PosterTheme] & {
@@ -276,6 +280,8 @@ const DrawingParts = ({
   marked,
   measure,
   nameStyle,
+  boxStyle,
+  bands,
   font,
   scale,
   marks,
@@ -295,6 +301,8 @@ const DrawingParts = ({
   marked: ReadonlySet<string> | null;
   measure: Measure;
   nameStyle: NameStyle;
+  boxStyle: BoxStyle;
+  bands: boolean;
 }) => {
   const colours = {
     ...paperColours(theme, hues, tone),
@@ -346,6 +354,8 @@ const DrawingParts = ({
       ) : null}
       {layout.boxes.length > 0 ? (
         <TreeArt
+          bands={bands}
+          boxStyle={boxStyle}
           colours={colours}
           layout={layout}
           measure={measure}
@@ -613,6 +623,8 @@ export const PosterArt = ({
             marked={style.marked}
             measure={style.measure}
             nameStyle={style.nameStyle}
+            boxStyle={style.boxStyle}
+            bands={style.bands}
             theme={style.theme}
           />
         </g>

@@ -16,8 +16,15 @@ import {
   POSTER_PARTS,
   SIBLING_MODES,
   TREE_FORMS,
+  BOX_STYLES,
 } from "./layout";
-import type { PosterKind, PosterPart, SiblingMode, TreeForm } from "./layout";
+import type {
+  BoxStyle,
+  PosterKind,
+  PosterPart,
+  SiblingMode,
+  TreeForm,
+} from "./layout";
 import { SHEET_SIDES } from "./paper";
 import type { SheetSide } from "./paper";
 import { POSTER_PERIODS } from "./periods";
@@ -72,6 +79,10 @@ export interface PosterLook {
   otherParents: boolean;
   /** Tree: how the generations lie on the sheet. */
   treeForm: TreeForm;
+  /** Tree: boxes filled with their colour, ringed in it, or names alone. */
+  boxStyle: BoxStyle;
+  /** Tree: every other generation laid on a faint band. */
+  bands: boolean;
   generations: number;
   /** Squares and a name register. */
   grid: boolean;
@@ -112,6 +123,8 @@ const DEFAULT_LOOK: PosterLook = {
   siblings: "all",
   otherParents: true,
   treeForm: "staggered",
+  boxStyle: "filled",
+  bands: true,
   colouring: "origin",
   credit: true,
   descent: "father",
@@ -191,6 +204,8 @@ const read = (): PosterLook => {
       siblings: oneOf(field("siblings"), SIBLING_MODES, DEFAULT_LOOK.siblings),
       otherParents: field("otherParents") !== false,
       treeForm: oneOf(field("treeForm"), TREE_FORMS, DEFAULT_LOOK.treeForm),
+      boxStyle: oneOf(field("boxStyle"), BOX_STYLES, DEFAULT_LOOK.boxStyle),
+      bands: field("bands") !== false,
       colouring: oneOf(
         field("colouring"),
         SUN_COLOURINGS,
@@ -242,6 +257,10 @@ export const usePosterLook = (): [
 export const FORMATS = ["poster", "card"] as const;
 export type Format = (typeof FORMATS)[number];
 
+/** Whether a person is only marked on the poster, which may also be no one. */
+export const marksSomeone = (kind: PosterKind, part: PosterPart) =>
+  kind === "stems" || (kind === "timeline" && part === "everyone");
+
 /** What the address asks the poster to show, as far as it can be shown. */
 export const usePosterRoute = (): {
   format: Format;
@@ -254,12 +273,14 @@ export const usePosterRoute = (): {
   const poster = route.view === "poster" ? route : null;
   const kind = oneOf(poster?.kind, POSTER_KINDS, "tree");
   const parts = POSTER_PARTS[kind];
+  const part = oneOf(poster?.part, parts, parts[0] ?? "ancestors");
   return {
     format: oneOf(poster?.format, FORMATS, "poster"),
     kind,
-    part: oneOf(poster?.part, parts, parts[0] ?? "ancestors"),
-    // Only the stems mark someone's ancestors without being about them.
-    plain: kind === "stems" && poster?.plain === true,
+    part,
+    // Only the stems and a timeline of everyone mark someone without being
+    // about them.
+    plain: marksSomeone(kind, part) && poster?.plain === true,
     step: poster?.step,
   };
 };

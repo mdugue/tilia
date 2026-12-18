@@ -10,7 +10,14 @@ import {
   NAME_ROOM,
   ROW_FONT,
 } from "./layout";
-import type { Couple, PosterBox, PosterLayout, RowLabel } from "./layout";
+import type {
+  Band,
+  BoxStyle,
+  Couple,
+  PosterBox,
+  PosterLayout,
+  RowLabel,
+} from "./layout";
 import type { Measure } from "./metrics";
 import { NAME_SIZE } from "./paper";
 import { personMark } from "./pick";
@@ -49,8 +56,18 @@ const COUPLE_LIFT = 1.4;
 const tint = (generation: number): number =>
   0.58 + 0.05 * Math.min(Math.abs(generation), 5);
 
-/** A box's fill: the person strong, sides and branches in their colour, the rest paper. */
-const fillOf = (box: PosterBox, colours: TreeColours): string => {
+/** A ringed box's edge takes this much of the paper: its colour, only a little paler. */
+const EDGE_PALENESS = 0.2;
+
+/**
+ * A box's colour: the person on paper, sides and branches in their colour,
+ * the rest paper; pale for a fill, strong for an edge or a mark.
+ */
+const shadeOf = (
+  box: PosterBox,
+  colours: TreeColours,
+  strong: boolean
+): string => {
   if (box.role === "root") {
     return colours.box;
   }
@@ -59,26 +76,44 @@ const fillOf = (box: PosterBox, colours: TreeColours): string => {
     return mix(
       blend(hueOf(first, colours.hues), hueOf(second, colours.hues)),
       colours.box,
-      0.5
+      strong ? EDGE_PALENESS : 0.5
     );
   }
   if (box.hue === OTHER && !box.pair) {
     return colours.box;
   }
   const hue = colours.tone ?? hueOf(box.hue, colours.hues);
-  return mix(hue, colours.box, tint(box.generation));
+  return mix(hue, colours.box, strong ? EDGE_PALENESS : tint(box.generation));
 };
 
-/** The person in the middle is ringed twice, like the fan's middle; a box without colour has a hairline. */
-const edgeOf = (
+/**
+ * The box itself: filled with its colour, ringed in it, or left to the
+ * names with a short stroke of its colour under them. The person in the
+ * middle is ringed twice in every style, like the fan's middle; a box without
+ * colour has a hairline.
+ */
+const boxPaint = (
   box: PosterBox,
-  plain: boolean,
+  style: BoxStyle,
   colours: TreeColours
-): string => {
+): { fill: string; edge: string; mark: string | null } => {
   if (box.role === "root") {
-    return colours.tone ?? colours.line;
+    return {
+      edge: colours.tone ?? colours.line,
+      fill: colours.box,
+      mark: null,
+    };
   }
-  return plain ? colours.stroke : "none";
+  const pale = shadeOf(box, colours, false);
+  const plain = pale === colours.box;
+  if (style === "filled") {
+    return { edge: plain ? colours.stroke : "none", fill: pale, mark: null };
+  }
+  const strong = plain ? colours.stroke : shadeOf(box, colours, true);
+  if (style === "outlined") {
+    return { edge: strong, fill: colours.box, mark: null };
+  }
+  return { edge: "none", fill: colours.box, mark: plain ? null : strong };
 };
 
 /** "1878–1941", as printed, or the person's lifespan. */
@@ -88,13 +123,18 @@ const useYears = () => {
     given ?? labels.lifespan(personId);
 };
 
+/** The short stroke under a box's names when only the names are drawn, in mm. */
+const MARK_WIDTH = 10;
+
 const TreeBox = ({
   box,
+  boxStyle,
   colours,
   measure,
   nameStyle,
 }: {
   box: PosterBox;
+  boxStyle: BoxStyle;
   colours: TreeColours;
   measure: Measure;
   nameStyle: NameStyle;
@@ -105,7 +145,7 @@ const TreeBox = ({
     labels.person(box.personId, nameStyle),
     measure
   );
-  const fill = fillOf(box, colours);
+  const { fill, edge, mark: stroke } = boxPaint(box, boxStyle, colours);
   const ink = inkOn(fill, colours.ink, colours.box);
   const quiet = mix(ink, fill, 0.35);
   const middle = box.x + BOX_WIDTH / 2;
@@ -114,15 +154,16 @@ const TreeBox = ({
   const numbered = box.partners.length > 1;
   const nameTop = box.y + PAD + NAME_SIZE;
   const datesY = nameTop + (lines.length - 1) * (fontSize * NAME_LINE) + 4.4;
-  const plain = fill === colours.box;
+  const bare = boxStyle === "text" && box.role !== "root";
   return (
     <g {...personMark(box.personId, box.hue)}>
       <rect
         fill={fill}
+        fillOpacity={bare ? 0 : 1}
         height={box.height}
         rx={CORNER}
-        stroke={edgeOf(box, plain, colours)}
-        strokeWidth={box.role === "root" ? 0.5 : 0.3}
+        stroke={edge}
+        strokeWidth={box.role === "root" || boxStyle === "outlined" ? 0.5 : 0.3}
         width={BOX_WIDTH}
         x={box.x}
         y={box.y}
@@ -138,6 +179,17 @@ const TreeBox = ({
           width={BOX_WIDTH - 1.6}
           x={box.x + 0.8}
           y={box.y + 0.8}
+        />
+      ) : null}
+      {stroke ? (
+        <line
+          stroke={stroke}
+          strokeLinecap="round"
+          strokeWidth={0.8}
+          x1={middle - MARK_WIDTH / 2}
+          x2={middle + MARK_WIDTH / 2}
+          y1={box.y + 0.8}
+          y2={box.y + 0.8}
         />
       ) : null}
       <text
@@ -405,6 +457,37 @@ const Row = ({ row, colours }: { row: RowLabel; colours: TreeColours }) => (
  * A tree of boxes: the lines first, bent round at their corners, then the
  * years couples married, the boxes and the generations' names.
  */
+/** A band takes this much of the paper: the ink only breathed on it. */
+const BAND_PALENESS = 0.955;
+
+/** Half a ring, above the person for ancestors, below for descendants. */
+const ringPath = (band: Extract<Band, { kind: "ring" }>): string => {
+  const { x, y, inner, outer, up } = band;
+  const out = up ? 1 : 0;
+  const back = up ? 0 : 1;
+  return [
+    `M${x - outer} ${y}`,
+    `A${outer} ${outer} 0 0 ${out} ${x + outer} ${y}`,
+    `L${x + inner} ${y}`,
+    `A${inner} ${inner} 0 0 ${back} ${x - inner} ${y}`,
+    "Z",
+  ].join(" ");
+};
+
+const BandArt = ({ band, fill }: { band: Band; fill: string }) =>
+  band.kind === "ring" ? (
+    <path d={ringPath(band)} fill={fill} />
+  ) : (
+    <rect
+      fill={fill}
+      height={band.bottom - band.top}
+      rx={CORNER}
+      width={band.right - band.left}
+      x={band.left}
+      y={band.top}
+    />
+  );
+
 /** The dashes of a line to a half-sibling, in mm. */
 const HALF_DASH = "1.2 1";
 
@@ -413,7 +496,11 @@ export const TreeArt = ({
   colours,
   measure,
   nameStyle,
+  boxStyle,
+  bands,
 }: {
+  boxStyle: BoxStyle;
+  bands: boolean;
   layout: PosterLayout;
   colours: TreeColours;
   measure: Measure;
@@ -437,8 +524,22 @@ export const TreeArt = ({
       ),
     [layout.halfLines, layout.boxes]
   );
+  const bandFill = mix(colours.ink, colours.box, BAND_PALENESS);
   return (
     <g>
+      {bands
+        ? layout.bands?.map((band) => (
+            <BandArt
+              band={band}
+              fill={bandFill}
+              key={
+                band.kind === "ring"
+                  ? `${band.inner}:${band.up}`
+                  : `${band.left}:${band.top}`
+              }
+            />
+          ))
+        : null}
       {paths.map(([path, width]) => (
         <path
           d={path}
@@ -472,6 +573,7 @@ export const TreeArt = ({
       {layout.boxes.map((box) => (
         <TreeBox
           box={box}
+          boxStyle={boxStyle}
           colours={colours}
           key={box.key}
           measure={measure}

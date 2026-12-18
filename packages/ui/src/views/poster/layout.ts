@@ -212,6 +212,8 @@ export interface PosterLayout {
   couples?: Couple[];
   /** The generations of a tree, named in the margin. */
   rows?: RowLabel[];
+  /** A tree: every other generation's band, laid faintly under it. */
+  bands?: Band[];
   /** Width and height of the drawing, legend included. */
   width: number;
   height: number;
@@ -295,7 +297,29 @@ interface TreeNode {
   note: string | null;
   /** The number of the parent's partner this child is from, or none. */
   from: number | null;
+  /** Room a name on two lines takes beyond one, above the partners (`roomForNames`). */
+  extra?: number;
 }
+
+/** Lines of a box's name, as `boxName` sets them in tree-art. */
+const NAME_LEADING = 1.2;
+
+/**
+ * A name set on two lines pushes the partners under it further down, so a
+ * box with partners grows by that line.
+ */
+const roomForNames = (node: TreeNode, words: PosterWords): TreeNode => {
+  const children = node.children.map((child) => roomForNames(child, words));
+  if (node.partners.length === 0) {
+    return { ...node, children };
+  }
+  const { lines, fontSize } = boxName(words.name(node.personId), words.width);
+  return {
+    ...node,
+    children,
+    extra: (lines.length - 1) * fontSize * NAME_LEADING,
+  };
+};
 
 const byBirth = (snapshot: TreeSnapshot) => (a: string, b: string) =>
   birthKey(snapshot, a) - birthKey(snapshot, b);
@@ -484,13 +508,18 @@ export const namesIn = (
       [
         partner,
         box.x + BOX_WIDTH / 2,
-        box.y + BASE_HEIGHT + index * PARTNER_HEIGHT,
+        // Counted up from the foot, since a name on two lines makes the box taller.
+        box.y +
+          box.height -
+          (box.note === null ? 0 : NOTE_HEIGHT) -
+          (box.partners.length - index) * PARTNER_HEIGHT,
       ] as const
   ),
 ];
 
 const heightOf = (node: TreeNode): number =>
   BASE_HEIGHT +
+  (node.extra ?? 0) +
   PARTNER_HEIGHT * node.partners.length +
   (node.note === null ? 0 : NOTE_HEIGHT);
 
@@ -901,7 +930,7 @@ const everyonePoster = (
   const columns = Math.max(4, Math.floor(target / STEP));
   // Largest trees first, so the bands fill evenly.
   const drawings = splitWide(trees, columns, words)
-    .map((tree) => drawOne(tree, false, true))
+    .map((tree) => drawOne(roomForNames(tree, words), false, true))
     .toSorted((a, b) => b.height - a.height || b.width - a.width);
   const widest = Math.max(0, ...drawings.map((drawing) => drawing.width));
   return treeLayout(packBands(drawings, Math.max(widest, target)));
@@ -1226,6 +1255,25 @@ export const ROW_FONT = 3.4;
 /** Room between the generations' names and the tree. */
 const ROW_GAP = 8;
 
+/** The stretch one generation takes on the sheet. */
+export type Band =
+  | {
+      kind: "row" | "column";
+      left: number;
+      top: number;
+      right: number;
+      bottom: number;
+    }
+  | {
+      kind: "ring";
+      x: number;
+      y: number;
+      inner: number;
+      outer: number;
+      /** Ancestors' half above the person, descendants' below. */
+      up: boolean;
+    };
+
 /** A generation's name beside its row ("Großeltern"). */
 export interface RowLabel {
   label: string;
@@ -1271,6 +1319,10 @@ const withRows = (
     rows: labels,
   };
 };
+
+/** How a tree's boxes are drawn: filled with their colour, ringed in it, or the names alone. */
+export const BOX_STYLES = ["filled", "outlined", "text"] as const;
+export type BoxStyle = (typeof BOX_STYLES)[number];
 
 /** How a tree's generations lie on the sheet. */
 export const TREE_FORMS = ["classic", "staggered", "sideways", "arc"] as const;
@@ -1597,20 +1649,151 @@ const onSheet = ({ width, height }: Drawing) => {
 /** Columns of a tree on its side are named above them. */
 const COLUMN_HEAD = 8;
 
+/** A band runs this far past the drawing, into the sheet's margin, in mm. */
+const BAND_BLEED = 4;
+
+/** Every other generation, counted out from the person. */
+const banded = (generation: number) => Math.abs(generation) % 2 === 1;
+
+/** Bands of rows or columns: each generation's stretch, halfway to the next. */
+const straightBands = (drawing: Drawing, across: boolean): Band[] => {
+  const spans = new Map<number, { low: number; high: number }>();
+  for (const box of drawing.boxes) {
+    const low = across ? box.x : box.y;
+    const high = across ? box.x + BOX_WIDTH : box.y + box.height;
+    const span = spans.get(box.generation);
+    spans.set(box.generation, {
+      high: Math.max(span?.high ?? high, high),
+      low: Math.min(span?.low ?? low, low),
+    });
+  }
+  // A band reaches a little past its boxes, not all the way to the next row.
+  const pad = across ? COLUMN_GAP / 3 : GAP_Y / 3;
+  return [...spans]
+    .filter(([generation]) => banded(generation))
+    .map(([, { low, high }]): Band =>
+      across
+        ? {
+            bottom: drawing.height + BAND_BLEED,
+            kind: "column",
+            left: low - pad,
+            right: high + pad,
+            top: -BAND_BLEED,
+          }
+        : {
+            bottom: high + pad,
+            kind: "row",
+            left: -BAND_BLEED,
+            right: drawing.width + BAND_BLEED,
+            top: low - pad,
+          }
+    );
+};
+
+/** The radius of each generation round the person, from where its boxes stand. */
+const radiiAround = (drawing: Drawing, x: number, y: number) => {
+  const radii = new Map<number, number>([[0, 0]]);
+  for (const box of drawing.boxes) {
+    if (box.generation === 0) {
+      continue;
+    }
+    const radius = Math.hypot(
+      box.x + BOX_WIDTH / 2 - x,
+      box.y + box.height / 2 - y
+    );
+    radii.set(box.generation, Math.max(radii.get(box.generation) ?? 0, radius));
+  }
+  return radii;
+};
+
+/** A name is kept this far from any box, in mm. */
+const LABEL_ROOM = 1;
+
+/** Whether a rectangle round a middle comes near any box. */
+const nearAnyBox = (
+  boxes: readonly PosterBox[],
+  x: number,
+  y: number,
+  width: number,
+  height: number
+) =>
+  boxes.some(
+    (box) =>
+      x + width / 2 + LABEL_ROOM > box.x &&
+      x - width / 2 - LABEL_ROOM < box.x + BOX_WIDTH &&
+      y + height / 2 + LABEL_ROOM > box.y &&
+      y - height / 2 - LABEL_ROOM < box.y + box.height
+  );
+
+/**
+ * Rings and names of a tree on arcs, round the person's middle: each
+ * generation is named on the horizon where its arc meets it, ancestors just
+ * above, descendants just below, on the left or else on the right, wherever
+ * no box stands.
+ */
+const arcsOf = (
+  drawing: Drawing,
+  words: PosterWords
+): { rows: RowLabel[]; bands: Band[] } => {
+  const root = drawing.boxes.find((box) => box.role === "root");
+  if (!root) {
+    return { bands: [], rows: [] };
+  }
+  const x = root.x + BOX_WIDTH / 2;
+  const y = root.y + root.height / 2;
+  const radii = radiiAround(drawing, x, y);
+  const bands: Band[] = [];
+  const rows: RowLabel[] = [];
+  for (const [generation, radius] of radii) {
+    if (generation === 0) {
+      continue;
+    }
+    const up = generation > 0;
+    const step = up ? 1 : -1;
+    const label = words.generation(generation);
+    const width = words.width(label) * ROW_FONT;
+    const middle = up ? y - ROW_FONT * 0.8 : y + ROW_FONT * 0.8;
+    const side = [x - radius, x + radius].find(
+      (at) => !nearAnyBox(drawing.boxes, at, middle, width, ROW_FONT)
+    );
+    if (side !== undefined) {
+      rows.push({ label, x: side, y: middle });
+    }
+    if (banded(generation)) {
+      const inner = radii.get(generation - step) ?? 0;
+      const outer = radii.get(generation + step);
+      bands.push({
+        inner: (inner + radius) / 2,
+        kind: "ring",
+        outer:
+          outer === undefined
+            ? radius + BASE_HEIGHT / 2 + LABEL_ROOM * 2
+            : (radius + outer) / 2,
+        up,
+        x,
+        y,
+      });
+    }
+  }
+  return { bands, rows };
+};
+
 /**
  * The generations named for the form: in the margin beside the rows, above
- * the columns of a tree lying on its side, not at all on arcs.
+ * the columns of a tree lying on its side, on the horizon of arcs; and every
+ * other generation's band.
  */
 const laidOut = (
   drawing: Drawing,
   form: TreeForm,
   words: PosterWords
-): { drawing: Drawing; rows: RowLabel[] } => {
+): { drawing: Drawing; rows: RowLabel[]; bands: Band[] } => {
   if (form === "arc") {
-    return { drawing, rows: [] };
+    return { drawing, ...arcsOf(drawing, words) };
   }
   if (form !== "sideways") {
-    return withRows(drawing, words);
+    const rowed = withRows(drawing, words);
+    return { ...rowed, bands: straightBands(rowed.drawing, false) };
   }
   const turned = onItsSide(drawing);
   const columns = new Map<number, number>();
@@ -1620,11 +1803,12 @@ const laidOut = (
     }
   }
   if (columns.size < 2) {
-    return { drawing: turned, rows: [] };
+    return { bands: straightBands(turned, true), drawing: turned, rows: [] };
   }
   const head = ROW_FONT + COLUMN_HEAD;
   const lowered = shifted(turned, 0, head);
   return {
+    bands: straightBands(lowered, true),
     drawing: { ...lowered, height: turned.height + head },
     rows: [...columns].map(([generation, x]) => ({
       label: words.generation(generation),
@@ -1801,17 +1985,23 @@ const treePoster = (snapshot: TreeSnapshot, options: PosterOptions): Built => {
   const up =
     part === "descendants"
       ? null
-      : ancestorTree(snapshot, rootId, generations, new Set());
+      : roomForNames(
+          ancestorTree(snapshot, rootId, generations, new Set()),
+          words
+        );
   const down =
     part === "ancestors"
       ? null
-      : descendantTree(
-          snapshot,
-          rootId,
-          generations,
-          new Set(),
-          OTHER,
-          up ? SIDES : 0
+      : roomForNames(
+          descendantTree(
+            snapshot,
+            rootId,
+            generations,
+            new Set(),
+            OTHER,
+            up ? SIDES : 0
+          ),
+          words
         );
   const form = options.treeForm;
   const straight = drawAround(up, down, false);
@@ -1837,9 +2027,10 @@ const treePoster = (snapshot: TreeSnapshot, options: PosterOptions): Built => {
           options.otherParents && form !== "arc"
         )
       : shaped;
-  const { drawing, rows } = laidOut(withKin, form, words);
+  const { drawing, rows, bands } = laidOut(withKin, form, words);
   return {
     ...treeLayout(drawing),
+    bands,
     groups: treeGroups(up, down, drawing.boxes, words),
     rows,
   };

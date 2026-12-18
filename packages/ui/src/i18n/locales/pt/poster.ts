@@ -306,6 +306,8 @@ export default {
     asFan: "Mostrar como leque",
     colourOf: "Cor do grupo “{{name}}”",
   },
+  highlightLine: "Destacar uma pessoa",
+  highlightLineOf: "Antepassados e descendentes de",
   highlightAncestors: "Destacar os antepassados de uma pessoa",
   descent: {
     label: "Os troncos seguem",
@@ -356,6 +358,22 @@ export default {
         "As gerações ficam em colunas lado a lado e se leem como uma linha de texto: antepassados à esquerda, descendentes à direita. Bom para folhas largas.",
       arc: "As gerações ficam em semicírculos ao redor da pessoa, antepassados em cima, descendentes embaixo.",
     },
+  },
+  boxStyle: {
+    label: "Caixas",
+    filled: "Preenchidas",
+    outlined: "Contorno",
+    text: "Só texto",
+    hint: {
+      filled: "Cada caixa na cor do seu lado, mais clara para fora.",
+      outlined:
+        "Caixas claras com uma borda na cor do seu lado. Gasta menos tinta e fica mais leve.",
+      text: "Só os nomes, com um traço curto na cor do seu lado acima deles. O visual mais calmo.",
+    },
+  },
+  bands: {
+    label: "Faixas de gerações",
+    hint: "Uma geração sim, outra não, fica sobre uma faixa suave, e o olhar acha as linhas com mais facilidade.",
   },
   fanForm: {
     label: "Posição",

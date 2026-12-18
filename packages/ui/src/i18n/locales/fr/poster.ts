@@ -306,6 +306,8 @@ export default {
     asFan: "Afficher en éventail",
     colourOf: "Couleur du groupe « {{name}} »",
   },
+  highlightLine: "Mettre une personne en valeur",
+  highlightLineOf: "Ascendants et descendants de",
   highlightAncestors: "Mettre en valeur les ancêtres d’une personne",
   descent: {
     label: "Les souches suivent",
@@ -357,6 +359,23 @@ export default {
         "Les générations sont en colonnes côte à côte et se lisent comme une ligne de texte : ancêtres à gauche, descendants à droite. Idéal pour les feuilles larges.",
       arc: "Les générations sont disposées en demi-cercles autour de la personne, ancêtres en haut, descendants en bas.",
     },
+  },
+  boxStyle: {
+    label: "Cases",
+    filled: "Pleines",
+    outlined: "Contour",
+    text: "Texte seul",
+    hint: {
+      filled:
+        "Chaque case dans la couleur de sa branche, plus claire vers l’extérieur.",
+      outlined:
+        "Des cases claires bordées de la couleur de leur branche. Moins d’encre, plus de légèreté.",
+      text: "Les noms seuls, avec au-dessus un petit trait de la couleur de leur branche. Le plus sobre.",
+    },
+  },
+  bands: {
+    label: "Bandes de générations",
+    hint: "Une génération sur deux repose sur une bande discrète : l’œil retrouve plus facilement les rangées.",
   },
   fanForm: {
     label: "Disposition",

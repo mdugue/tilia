@@ -104,6 +104,8 @@ export interface TimelineLayout {
   /** Persons left out because no year of theirs is known or can be guessed. */
   undated: number;
   legend: LegendEntry[];
+  /** Everyone is shown with one person's blood line marked: the rest step back. */
+  marked: boolean;
 }
 
 export interface TimelineWords
@@ -115,6 +117,20 @@ export interface TimelineWords
   side: (name: string) => string;
   branch: (name: string) => string;
 }
+
+/** The person and everyone descended from them. */
+const descendantsFrom = (family: Family, rootId: string): Set<string> => {
+  const found = new Set<string>();
+  const queue = [rootId];
+  for (let id = queue.pop(); id !== undefined; id = queue.pop()) {
+    if (found.has(id)) {
+      continue;
+    }
+    found.add(id);
+    queue.push(...(family.children.get(id) ?? []));
+  }
+  return found;
+};
 
 const personsOf = (
   snapshot: TreeSnapshot,
@@ -128,15 +144,7 @@ const personsOf = (
   if (part === "ancestors") {
     return [...ancestorsOf(family, rootId)];
   }
-  const found = new Set<string>();
-  const queue = [rootId];
-  for (let id = queue.pop(); id !== undefined; id = queue.pop()) {
-    if (found.has(id)) {
-      continue;
-    }
-    found.add(id);
-    queue.push(...(family.children.get(id) ?? []));
-  }
+  const found = descendantsFrom(family, rootId);
   for (const id of new Set(found)) {
     if (id !== rootId) {
       for (const partner of family.partners.get(id) ?? []) {
@@ -653,6 +661,8 @@ const placeRows = (
 
 /** A parent further away than this gets a short start of a line, not a whole one. */
 const LINK_ROWS = 10;
+/** Two lines from parents on the same side run this far apart, in mm. */
+const LINK_APART = 0.9;
 
 /**
  * Lines from a parent's row down to a child's, at the child's birth, from
@@ -664,19 +674,25 @@ const linksOf = (rows: Rows, family: Family): TimelineLink[] => {
   const links: TimelineLink[] = [];
   for (const bar of rows.bars) {
     const line = family.line.get(bar.personId);
-    for (const parent of [
+    const found = [
       family.father.get(bar.personId),
       family.mother.get(bar.personId),
-    ]) {
+    ].flatMap((parent) => {
       const row = parent === undefined ? undefined : rows.rowOf.get(parent);
-      if (row === undefined) {
-        continue;
-      }
+      return parent === undefined || row === undefined ? [] : [{ parent, row }];
+    });
+    // Two parents on the same side of the child would share one line: the
+    // second runs beside the first, so both can be seen.
+    const [first, second] = found;
+    const together =
+      first !== undefined &&
+      second !== undefined &&
+      Math.sign(first.row - bar.row) === Math.sign(second.row - bar.row);
+    for (const [index, { parent, row }] of found.entries()) {
+      const x = together && index === 1 ? bar.x0 + LINK_APART : bar.x0;
       const far = parent !== line && Math.abs(row - bar.row) > LINK_ROWS;
       links.push(
-        far
-          ? { far, from: row, to: bar.row, x: bar.x0 }
-          : { from: row, to: bar.row, x: bar.x0 }
+        far ? { far, from: row, to: bar.row, x } : { from: row, to: bar.row, x }
       );
     }
   }
@@ -725,7 +741,15 @@ export const layoutTimeline = (
   const names = namesOf(snapshot, words);
   const ids = personsOf(snapshot, family, part, rootId);
   const lives = livesOf(snapshot, family, ids, now);
-  const strong = ancestorsOf(family, rootId);
+  // Everyone with a person chosen: that person's ancestors and descendants
+  // stand out; otherwise the person's ancestors are set bold.
+  const marked = part === "everyone" && snapshot.persons.has(rootId);
+  const strong = marked
+    ? new Set([
+        ...ancestorsOf(family, rootId),
+        ...descendantsFrom(family, rootId),
+      ])
+    : ancestorsOf(family, rootId);
   const { groupOf, legend, pairOf } = colouring(
     snapshot,
     family,
@@ -776,6 +800,7 @@ export const layoutTimeline = (
     height: 2 * AXIS + rows.ends.length * ROW,
     legend,
     links: linksOf(rows, family),
+    marked,
     pitch: ROW,
     rows: rows.ends.length,
     shown: rows.bars.length,

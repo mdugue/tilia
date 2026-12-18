@@ -304,6 +304,8 @@ export default {
     asFan: "Als Fächer zeigen",
     colourOf: "Farbe der Gruppe „{{name}}“",
   },
+  highlightLine: "Eine Person hervorheben",
+  highlightLineOf: "Vorfahren und Nachkommen von",
   highlightAncestors: "Vorfahren einer Person hervorheben",
   descent: {
     label: "Stämme folgen",
@@ -355,6 +357,22 @@ export default {
         "Die Generationen stehen in Spalten nebeneinander und lesen sich wie eine Zeile: Vorfahren links, Nachkommen rechts. Gut für breite Blätter.",
       arc: "Die Generationen liegen auf Halbkreisen um die Person, Vorfahren oben, Nachkommen unten.",
     },
+  },
+  boxStyle: {
+    label: "Kästen",
+    filled: "Fläche",
+    outlined: "Rahmen",
+    text: "Nur Text",
+    hint: {
+      filled: "Jeder Kasten in der Farbe seiner Seite, nach außen heller.",
+      outlined:
+        "Helle Kästen mit einem Rand in der Farbe ihrer Seite. Spart Tinte und wirkt leichter.",
+      text: "Nur die Namen, darüber ein kurzer Strich in der Farbe ihrer Seite. Am ruhigsten.",
+    },
+  },
+  bands: {
+    label: "Generationsbänder",
+    hint: "Jede zweite Generation liegt auf einem zarten Band, so findet das Auge die Reihen leichter.",
   },
   fanForm: {
     label: "Lage",

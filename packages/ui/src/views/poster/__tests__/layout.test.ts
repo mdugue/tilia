@@ -235,7 +235,8 @@ test("on a time axis every child is joined to a parent close by", () => {
       (link) => rowOf.has(link.parentId) && isBiological(link.relation)
     );
     const drawn = (timeline?.links ?? []).filter(
-      (link) => link.to === bar.row && link.x === bar.x0
+      // A second parent on the same side runs a little beside the first.
+      (link) => link.to === bar.row && Math.abs(link.x - bar.x0) < 1
     );
     expect(drawn.length).toBeGreaterThanOrEqual(Math.min(parents.length, 2));
   }
