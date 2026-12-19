@@ -1,7 +1,15 @@
 import type { CanvasRect } from "@ui-sdk/core";
 import { HoverCardTrigger } from "@ui-sdk/react/hover-card";
 import type { Sex } from "@urahn/core";
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { MouseEvent } from "react";
 
 import { createCanvasController } from "../../components/canvas/canvas";
@@ -222,8 +230,29 @@ const NodeAvatar = ({
   avatar: SceneAvatar;
 }) => {
   const snapshot = useSnapshot();
-  const { portrait, initials } = faceOf(snapshot, personId);
+  const { portrait, frame, initials } = faceOf(snapshot, personId);
+  const clip = useId();
   const { x, y, size } = avatar;
+  if (portrait && frame) {
+    // The picture laid so that the circle shows the person's part of it;
+    // the shared clip goes by the picture's own box, so this has its own.
+    return (
+      <>
+        <clipPath id={clip}>
+          <circle cx={x + size / HALF} cy={y + size / HALF} r={size / HALF} />
+        </clipPath>
+        <image
+          clipPath={`url(#${clip})`}
+          height={size * frame.height}
+          href={portrait}
+          preserveAspectRatio="none"
+          width={size * frame.width}
+          x={x + size * frame.left}
+          y={y + size * frame.top}
+        />
+      </>
+    );
+  }
   if (portrait) {
     return (
       <image

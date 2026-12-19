@@ -2,6 +2,8 @@ import { primaryName } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 import type { ReactNode } from "react";
 
+import { faceFrame, personCrop } from "../lib/face-frame";
+import type { FaceFrame } from "../lib/face-frame";
 import { useSnapshot } from "../state/app";
 import { Morph } from "./morph";
 
@@ -20,20 +22,65 @@ const initialOf = (text: string | null | undefined): string => {
   return first === undefined ? "" : String.fromCodePoint(first).toUpperCase();
 };
 
-/** What stands for a person's face: the portrait, else their initials. */
+/**
+ * What stands for a person's face: the portrait, else their initials.
+ * Where the person has a region on the portrait ("here is the face"),
+ * `frame` lays the picture so that this part is seen.
+ */
 export const faceOf = (
   snapshot: TreeSnapshot,
   personId: string
-): { portrait: string | null; initials: string } => {
+): { portrait: string | null; frame: FaceFrame | null; initials: string } => {
   const person = snapshot.persons.get(personId);
-  const portrait = person?.primaryMediaId
-    ? (snapshot.media.get(person.primaryMediaId)?.thumbnailDataUrl ?? null)
-    : null;
+  const item = person?.primaryMediaId
+    ? snapshot.media.get(person.primaryMediaId)
+    : undefined;
+  const portrait = item?.thumbnailDataUrl ?? null;
+  const frame =
+    item && portrait
+      ? faceFrame(personCrop(snapshot, personId, item.id), item)
+      : null;
   const name = primaryName(snapshot, personId);
   const initials =
     initialOf(name?.callName ?? name?.given) + initialOf(name?.surname);
-  return { initials: initials || "?", portrait };
+  return { frame, initials: initials || "?", portrait };
 };
+
+const PERCENT = 100;
+const percent = (share: number): string => `${share * PERCENT}%`;
+
+/**
+ * A picture in a frame that cuts it off: whole and cut about its middle,
+ * or laid so that the frame shows one part of it.
+ */
+export const FaceImage = ({
+  source,
+  frame,
+}: {
+  source: string;
+  frame: FaceFrame | null;
+}) =>
+  frame ? (
+    <img
+      alt=""
+      className="absolute max-w-none"
+      draggable={false}
+      src={source}
+      style={{
+        height: percent(frame.height),
+        left: percent(frame.left),
+        top: percent(frame.top),
+        width: percent(frame.width),
+      }}
+    />
+  ) : (
+    <img
+      alt=""
+      className="size-full object-cover"
+      draggable={false}
+      src={source}
+    />
+  );
 
 interface PersonAvatarProps {
   personId: string;
@@ -56,18 +103,13 @@ const Face = ({
   if (!snapshot.persons.has(personId)) {
     return null;
   }
-  const { portrait, initials } = faceOf(snapshot, personId);
-  const shape = `inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full ${SIZE_CLASS[size]} ${className}`;
+  const { portrait, frame, initials } = faceOf(snapshot, personId);
+  const shape = `relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full ${SIZE_CLASS[size]} ${className}`;
   if (portrait) {
     return (
       <span aria-hidden="true" className={shape}>
         {/* A data URL from the project database, not a remote image. */}
-        <img
-          alt=""
-          className="size-full object-cover"
-          draggable={false}
-          src={portrait}
-        />
+        <FaceImage frame={frame} source={portrait} />
       </span>
     );
   }

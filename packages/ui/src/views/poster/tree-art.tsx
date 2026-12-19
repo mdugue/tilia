@@ -1,3 +1,4 @@
+import type { FaceFrame } from "../../lib/face-frame";
 import type { NameStyle } from "@urahn/core";
 import { useId, useMemo } from "react";
 
@@ -121,11 +122,14 @@ const boxPaint = (
 /** A person's portrait, round, with a hairline in the box's colour. */
 const Portrait = ({
   href,
+  frame,
   x,
   y,
   edge,
 }: {
   href: string;
+  /** How the picture lies in the circle; without one, cut about its middle. */
+  frame?: FaceFrame;
   x: number;
   y: number;
   edge: string;
@@ -137,15 +141,27 @@ const Portrait = ({
       <clipPath id={clip}>
         <circle cx={x} cy={y} r={radius} />
       </clipPath>
-      <image
-        clipPath={`url(#${clip})`}
-        height={PORTRAIT_SIZE}
-        href={href}
-        preserveAspectRatio="xMidYMid slice"
-        width={PORTRAIT_SIZE}
-        x={x - radius}
-        y={y - radius}
-      />
+      {frame ? (
+        <image
+          clipPath={`url(#${clip})`}
+          height={PORTRAIT_SIZE * frame.height}
+          href={href}
+          preserveAspectRatio="none"
+          width={PORTRAIT_SIZE * frame.width}
+          x={x - radius + PORTRAIT_SIZE * frame.left}
+          y={y - radius + PORTRAIT_SIZE * frame.top}
+        />
+      ) : (
+        <image
+          clipPath={`url(#${clip})`}
+          height={PORTRAIT_SIZE}
+          href={href}
+          preserveAspectRatio="xMidYMid slice"
+          width={PORTRAIT_SIZE}
+          x={x - radius}
+          y={y - radius}
+        />
+      )}
       <circle
         cx={x}
         cy={y}
@@ -222,6 +238,7 @@ const TreeBox = ({
       {box.portrait ? (
         <Portrait
           edge={stroke ?? (edge === "none" ? quiet : edge)}
+          frame={box.portraitFrame}
           href={box.portrait}
           x={middle}
           y={box.y + PAD + PORTRAIT_SIZE / 2}

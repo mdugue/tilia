@@ -66,6 +66,8 @@ interface RegionCropperProps {
   onCommit: (region: CropRect) => void;
   /** Called when the picture cannot be shown. */
   onError: () => void;
+  /** A round selection that stays as wide as high: a face for a portrait. */
+  round?: boolean;
 }
 
 const sameRegion = (a: CropRect, b: CropRect): boolean =>
@@ -86,6 +88,7 @@ export const RegionCropper = ({
   region,
   onCommit,
   onError,
+  round = false,
 }: RegionCropperProps) => {
   const { t } = useTranslation("media");
   const size = usePixelSize(source, onError);
@@ -105,6 +108,8 @@ export const RegionCropper = ({
   return (
     <ImageCropper
       aria-label={label}
+      aspectRatio={round ? 1 : undefined}
+      shape={round ? "circle" : undefined}
       crop={moving ?? regionToPixels(region, size)}
       minHeight={MIN_SIDE}
       minWidth={MIN_SIDE}

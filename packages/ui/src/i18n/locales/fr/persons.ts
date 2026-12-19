@@ -9,9 +9,15 @@ export default {
       living: "en vie",
       unknown: "on ne sait pas",
     },
+    livingChoice: {
+      deceased: "Décédée",
+      living: "En vie",
+      unknown: "On ne sait pas si elle vit",
+    },
     private: "Privée",
     privateBadge: "privée",
     privateHint: "Les personnes privées sont exclues de l’export.",
+    sexUnknown: "Sexe inconnu",
   },
   circle: {
     asRole: "{{occasion}} ({{role}})",
@@ -126,6 +132,11 @@ export default {
     },
     portrait: {
       change: "Changer le portrait",
+      crop: "Choisir le cadrage du portrait",
+      cropFailed: "Cette image ne peut pas être affichée ici.",
+      cropHint: "Placez le cercle sur le visage et ajustez-le. L’image elle-même reste intacte.",
+      other: "Choisir une autre image…",
+      whole: "Afficher l’image entière",
     },
     restore: "Restaurer",
     save: "Enregistrer",
@@ -225,6 +236,14 @@ export default {
     numbers: "Numéros",
     recordedUntil: "Informations datant de {{year}}",
     setHome: "Définir comme personne principale",
+    vitalDate: {
+      birth: "Date de naissance",
+      death: "Date de décès",
+    },
+    vitalPlace: {
+      birth: "Lieu de naissance",
+      death: "Lieu de décès",
+    },
   },
   name: {
     passOn: "Transmettre",

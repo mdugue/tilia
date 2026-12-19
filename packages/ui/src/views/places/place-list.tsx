@@ -28,8 +28,10 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "../../components/empty";
+import { FilterBar, PresetBar } from "../../components/filters/filter-bar";
 import {
   updateRegisterFilter,
+  useFilteredRows,
   useRegisterFilter,
 } from "../../components/filters/store";
 import { FoundText } from "../../components/found-text";
@@ -46,15 +48,17 @@ import { useSnapshot } from "../../state/app";
 import { createListState, rememberOrder } from "../../state/lists";
 import { navigate } from "../../state/router";
 import { mapsPreference } from "../../state/settings";
+import {
+  PLACES_REGISTER,
+  placeFilterFields,
+  placePresets,
+} from "./filters";
 import { BandTicks, bandAxis, YearBand } from "./place-band";
 import type { BandAxis } from "./place-band";
 import { RegisterMap } from "./register-map";
 import { buildPlaceSearchIndex } from "./search";
 import { buildPlaceTree, placeOrder, searchPlaceTree } from "./tree";
 import type { PlaceNode } from "./tree";
-
-/** The search text lives in the filter store, like every register's. */
-const PLACES_REGISTER = "places";
 
 type Mode = "tree" | "list";
 const MODES: readonly Mode[] = ["tree", "list"];
@@ -147,6 +151,27 @@ const TopLabel = ({ node }: { node: PlaceNode }) => {
   );
 };
 
+/** The column that says whether a map can show the place. */
+const LOCATED_COLUMN = "flex w-6 shrink-0 justify-center";
+
+/** A pin for a place with coordinates, a quiet dash for one without. */
+const LocatedMark = ({ located }: { located: boolean }) => {
+  const { t } = useTranslation("places");
+  const words = t(located ? "list.locatedYes" : "list.locatedNo");
+  return (
+    <span className={LOCATED_COLUMN} title={words}>
+      {located ? (
+        <MapPinIcon aria-hidden="true" className="text-muted-foreground size-3.5" />
+      ) : (
+        <span aria-hidden="true" className="text-muted-foreground/60 text-xs">
+          –
+        </span>
+      )}
+      <span className="sr-only">{words}</span>
+    </span>
+  );
+};
+
 const PlaceLabel = ({
   node,
   axis,
@@ -194,6 +219,7 @@ const PlaceLabel = ({
           </>
         ) : null}
       </span>
+      <LocatedMark located={node.located} />
     </>
   );
 };
@@ -253,6 +279,9 @@ const PlaceHeader = ({ axis }: { axis: BandAxis | null }) => {
         </span>
       ) : null}
       <span className="w-20 shrink-0 text-end">{t("fields.persons")}</span>
+      <span className={LOCATED_COLUMN} title={t("list.located")}>
+        <MapPinIcon className="size-3.5" />
+      </span>
     </div>
   );
 };
@@ -349,6 +378,13 @@ const placeColumns = (
     width: "12rem",
   },
   {
+    cell: (node) => <LocatedMark located={node.located} />,
+    header: t("list.locatedShort"),
+    id: "located",
+    sortValue: (node) => (node.located ? 0 : 1),
+    width: "5rem",
+  },
+  {
     cell: (node) => <span className="tabular-nums">{yearsText(node)}</span>,
     header: t("fields.years"),
     hideOnMobile: true,
@@ -373,15 +409,26 @@ const placeColumns = (
 interface PlaceTableProps {
   nodes: readonly PlaceNode[];
   search: SearchResult | null;
+  /** The places the filters let through; `null`: all. */
+  allowed: ReadonlySet<string> | null;
+  glideKey: unknown;
 }
 
 /** Every place in one list; of a search, the places it found. */
-const PlaceTable = ({ nodes, search }: PlaceTableProps) => {
+const PlaceTable = ({
+  nodes,
+  search,
+  allowed,
+  glideKey,
+}: PlaceTableProps) => {
   const { t } = useTranslation("places");
   // The tree keeps what lies above and below a hit; a list has no branches.
   const rows = useMemo(
-    () => foundRows(flatten(nodes), search),
-    [nodes, search]
+    () =>
+      foundRows(flatten(nodes), search).filter(
+        (node) => allowed?.has(node.id) ?? true
+      ),
+    [nodes, search, allowed]
   );
   const locale = useLocale();
   const columns = useMemo(() => placeColumns(t, locale), [t, locale]);
@@ -389,6 +436,7 @@ const PlaceTable = ({ nodes, search }: PlaceTableProps) => {
     <DataTable
       columns={columns}
       findText={placeName}
+      glideKey={glideKey}
       defaultSort={{ columnId: "name", direction: "asc" }}
       label={t("tree.label")}
       morphSection="places"
@@ -442,12 +490,62 @@ const PlaceOptions = () => {
   );
 };
 
-/** Search, then the list's own options, for the page's toolbar. */
-export const PlaceToolbar = () => {
+/**
+ * What the register shows: the tree of all places, pruned to what the
+ * search and the filters let through.
+ */
+export const useVisiblePlaces = () => {
   const { t } = useTranslation("places");
-  const { query } = useRegisterFilter(PLACES_REGISTER);
+  const snapshot = useSnapshot();
+  const locale = useLocale();
+  const state = useRegisterFilter(PLACES_REGISTER);
+  const query = useDeferredValue(state.query);
+  const tree = useMemo(
+    () => buildPlaceTree(snapshot, locale),
+    [snapshot, locale]
+  );
+  const all = useMemo(() => flatten(tree.roots), [tree]);
+  const fields = useMemo(() => placeFilterFields(t), [t]);
+  const filtered = useFilteredRows(PLACES_REGISTER, fields, all);
+  const search = useRegisterSearch(snapshot, query, buildPlaceSearchIndex);
+  const allowed = useMemo(
+    () =>
+      filtered.visible.length === all.length
+        ? null
+        : new Set(filtered.visible.map((node) => node.id)),
+    [filtered.visible, all]
+  );
+  const result = useMemo(
+    () => searchPlaceTree(tree.roots, search, allowed),
+    [tree, search, allowed]
+  );
+  return {
+    ...filtered,
+    allowed,
+    /** How many places the filters let through, of how many. */
+    passed: filtered.visible.length,
+    query: state.query,
+    result,
+    search,
+    shownQuery: query,
+    total: all.length,
+    tree,
+  };
+};
+
+export type VisiblePlaces = ReturnType<typeof useVisiblePlaces>;
+
+/** Views, search, filter and the list's own options, for the page's toolbar. */
+export const PlaceToolbar = ({
+  places: { canReset, context, query, reset },
+}: {
+  places: VisiblePlaces;
+}) => {
+  const { t } = useTranslation("places");
+  const presets = useMemo(() => placePresets(t), [t]);
   return (
     <>
+      <PresetBar context={context} presets={presets} />
       <SearchField
         label={t("search")}
         onChange={(next) => {
@@ -455,42 +553,30 @@ export const PlaceToolbar = () => {
         }}
         value={query}
       />
+      <FilterBar canReset={canReset} context={context} onReset={reset} />
       <PlaceOptions />
     </>
   );
 };
 
 /** The register: the places themselves, as a tree or a list. */
-export const PlaceList = () => {
+export const PlaceList = ({
+  places: { allowed, glideKey, result, search, shownQuery, tree },
+}: {
+  places: VisiblePlaces;
+}) => {
   const { t } = useTranslation("places");
-  const snapshot = useSnapshot();
-  const locale = useLocale();
-  const { query } = useRegisterFilter(PLACES_REGISTER);
   const mode = usePlaceList((state) => state.mode);
-  const deferredQuery = useDeferredValue(query);
-
-  const tree = useMemo(
-    () => buildPlaceTree(snapshot, locale),
-    [snapshot, locale]
-  );
-  const search = useRegisterSearch(
-    snapshot,
-    deferredQuery,
-    buildPlaceSearchIndex
-  );
-  const result = useMemo(
-    () => searchPlaceTree(tree.roots, search),
-    [tree, search]
-  );
   const searching = search !== null;
+  const narrowed = searching || allowed !== null;
   const axis = useMemo(() => bandAxis(tree.roots), [tree]);
   const [highlighted, setHighlighted] = useState<string | null>(null);
   const { value: maps } = usePreference(mapsPreference);
   const wide = useMediaQuery(WIDE_QUERY);
   const withMap = wide && maps === "on" && result.roots.length > 0;
   const expanded = useMemo(
-    () => (searching ? result.expanded : branchIds(tree.roots)),
-    [searching, result, tree]
+    () => (narrowed ? branchIds(result.roots) : branchIds(tree.roots)),
+    [narrowed, result, tree]
   );
   useEffect(() => {
     if (mode === "tree") {
@@ -505,10 +591,10 @@ export const PlaceList = () => {
           <MapPinIcon />
         </EmptyMedia>
         <EmptyTitle>
-          {searching ? t("noMatch.title") : t("empty.title")}
+          {narrowed ? t("noMatch.title") : t("empty.title")}
         </EmptyTitle>
         <EmptyDescription>
-          {searching ? t("noMatch.description") : t("empty.description")}
+          {narrowed ? t("noMatch.description") : t("empty.description")}
         </EmptyDescription>
       </EmptyHeader>
     </Empty>
@@ -521,14 +607,21 @@ export const PlaceList = () => {
           axis={axis}
           expanded={expanded}
           nodes={result.roots}
-          key={deferredQuery.trim()}
+          key={JSON.stringify([shownQuery.trim(), glideKey])}
           onHighlight={setHighlighted}
-          searching={searching}
+          searching={narrowed}
         />
       </div>
     );
   } else if (result.roots.length > 0) {
-    body = <PlaceTable nodes={result.roots} search={search} />;
+    body = (
+      <PlaceTable
+        allowed={allowed}
+        glideKey={glideKey}
+        nodes={result.roots}
+        search={search}
+      />
+    );
   }
 
   return (
