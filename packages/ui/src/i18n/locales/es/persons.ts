@@ -325,6 +325,8 @@ export default {
   },
   ties: {
     add: "Añadir relación",
+    addTo: "Añadir a «{{group}}»",
+    addToYear: "Añadir a «{{group}}» ({{year}})",
     description:
       "Quien aparece junto a esta persona en un registro, como padrino o testigo de boda, se muestra aquí por sí solo y se cambia en el evento. Vincula aquí amigos, vecinos o un tutor.",
     of: "{{relation}} de",

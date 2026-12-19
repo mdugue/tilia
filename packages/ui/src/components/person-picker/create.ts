@@ -47,3 +47,34 @@ export const namesFromText = (text: string): NameInput[] => {
     { given: married.given, surname: married.surname, type: "married" },
   ];
 };
+
+/**
+ * The names a new person can be created under, the likeliest first.
+ * Where the surnames the person probably has are known (a child of two
+ * parents, a brother or sister), a given name alone is offered with each
+ * of them before it is offered bare: "Anna" becomes "Anna Lindner". A
+ * text of several words may end in a surname of its own, so it comes
+ * first as typed and with the family's surnames after it ("Anna Maria" is
+ * as likely as "Anna Schmidt"). A text that names its surname (with a
+ * comma, with "geb.", or ending in one of the surnames) stays as it is.
+ */
+export const namesToCreate = (
+  text: string,
+  surnames: readonly string[]
+): string[] => {
+  const typed = text.trim();
+  if (typed === "") {
+    return [];
+  }
+  const words = typed.split(/\s+/u);
+  const last = words.at(-1)?.toLocaleLowerCase() ?? "";
+  const named =
+    typed.includes(",") ||
+    BORN.test(typed) ||
+    surnames.some((surname) => surname.toLocaleLowerCase() === last);
+  if (named || surnames.length === 0) {
+    return [typed];
+  }
+  const withSurname = surnames.map((surname) => `${typed} ${surname}`);
+  return words.length === 1 ? [...withSurname, typed] : [typed, ...withSurname];
+};

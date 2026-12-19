@@ -325,6 +325,8 @@ export default {
   },
   ties: {
     add: "Ajouter une relation",
+    addTo: "Ajouter à «\u00A0{{group}}\u00A0»",
+    addToYear: "Ajouter à «\u00A0{{group}}\u00A0» ({{year}})",
     description:
       "Les personnes qu’un acte nomme à côté de cette personne, comme parrain ou témoin de mariage, apparaissent ici d’elles-mêmes et se modifient sur l’événement. Reliez ici des amis, des voisins ou un tuteur.",
     of: "{{relation}} de",

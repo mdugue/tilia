@@ -73,8 +73,27 @@ const CARD_HALF_HEIGHT = 40;
 /** Half the width of an orbit's name. */
 const LABEL_HALF = 80;
 
-const roleRank = (member: Omit<CircleMember, "x" | "y">): number =>
-  member.role ? ROLE_ORDER.indexOf(member.role.role) : 0;
+type Unplaced = Omit<CircleMember, "x" | "y">;
+
+/** An empty place stands with the role it adds someone in. */
+const roleRank = (member: Unplaced): number => {
+  const role = member.slot?.kind ?? member.role?.role;
+  return role ? ROLE_ORDER.indexOf(role) : 0;
+};
+
+/** The entry a member stands at, so the witnesses of one wedding gather. */
+const eventOf = (member: Unplaced): string =>
+  member.slot?.eventId ?? member.occasions[0]?.event.id ?? "";
+
+/**
+ * The order on an orbit: by role, the people of one entry together, and
+ * the empty place of the edit mode right after those it would add to
+ * ("Trauzeugen" beside the witness who is there), not at the ring's end.
+ */
+const byRole = (left: Unplaced, right: Unplaced): number =>
+  roleRank(left) - roleRank(right) ||
+  eventOf(left).localeCompare(eventOf(right)) ||
+  Number(left.slot !== undefined) - Number(right.slot !== undefined);
 
 /** Everyone around the person, before they are placed. */
 const membersOf = (
@@ -173,7 +192,6 @@ export const circleLayout = (
   personId: string,
   slots: readonly CircleSlot[] = []
 ): CircleLayout => {
-  // The empty places of the edit mode come after the people on the ring.
   const members = [
     ...membersOf(snapshot, personId),
     ...slots.map((slot): Omit<CircleMember, "x" | "y"> => ({
@@ -195,11 +213,7 @@ export const circleLayout = (
   for (const orbit of ORBITS) {
     const on = members
       .filter((member) => member.orbit === orbit)
-      .toSorted(
-        (left, right) =>
-          Number(left.slot !== undefined) - Number(right.slot !== undefined) ||
-          roleRank(left) - roleRank(right)
-      );
+      .toSorted(byRole);
     // The Umfeld is drawn even when empty: its shape is the hint.
     if (on.length === 0 && orbit !== "known") {
       continue;

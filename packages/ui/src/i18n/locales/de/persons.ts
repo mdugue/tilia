@@ -321,6 +321,8 @@ export default {
   },
   ties: {
     add: "Beziehung hinzufügen",
+    addTo: "{{group}} hinzufügen",
+    addToYear: "{{group}} hinzufügen ({{year}})",
     description:
       "Wer in einem Eintrag neben der Person steht, etwa als Pate oder Trauzeuge, erscheint hier von selbst und wird am Ereignis geändert. Freunde, Nachbarn oder einen Vormund verknüpfst du hier.",
     of: "{{relation}} von",

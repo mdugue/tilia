@@ -320,6 +320,8 @@ export default {
   },
   ties: {
     add: "Add relationship",
+    addTo: "Add to “{{group}}”",
+    addToYear: "Add to “{{group}}” ({{year}})",
     description:
       "Anyone an entry names next to this person, such as a godparent or a wedding witness, appears here on their own and is changed on the event. Link friends, neighbors or a guardian here.",
     of: "{{relation}} of",

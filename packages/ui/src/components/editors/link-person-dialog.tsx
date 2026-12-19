@@ -9,6 +9,8 @@ export interface LinkPersonDialogProps {
   exclude: readonly string[];
   onPick: (personId: string) => void;
   onCreate?: (name: string) => void;
+  /** Surnames a new person probably has, offered with a given name. */
+  surnames?: readonly string[];
 }
 
 /** Picks the person to connect as a parent, partner or child. */

@@ -23,6 +23,7 @@ import { useLocale, useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
 import { useHistory } from "../../state/history";
 import { NameMark } from "../person-avatar";
+import { namesToCreate } from "./create";
 import { readPicks, rememberPick } from "./recent";
 import { PersonResult } from "./row";
 import { buildPickerIndex, preferredEntry, searchPersons } from "./search";
@@ -43,14 +44,24 @@ export interface PersonPickerDialogProps {
   /** Offers to create the person that was typed, when nobody listed is meant. */
   onCreate?: (name: string) => void;
   /**
+   * Surnames the person to create probably has (a child of the family),
+   * the likeliest first: a given name alone is offered with each of them.
+   */
+  surnames?: readonly string[];
+  /**
    * Offers to keep what was typed as a name only, as a record wrote it,
    * for someone who is not to become a person of the tree (a witness).
    */
   onName?: (name: string) => void;
 }
 
-/** The value of the entry that creates a person; no id looks like it. */
+/**
+ * The values of the entries that create a person, by their place among
+ * the names offered; no id looks like one.
+ */
 const CREATE = "+";
+const createValue = (index: number): string => `${CREATE}${index}`;
+const NO_SURNAMES: readonly string[] = [];
 /** The value of the entry that keeps the typed name as a name only. */
 const AS_NAME = "~";
 
@@ -123,6 +134,7 @@ const PickerBody = ({
   exclude,
   onPick,
   onCreate,
+  surnames = NO_SURNAMES,
   onName,
   onDone,
 }: BodyProps) => {
@@ -153,10 +165,14 @@ const PickerBody = ({
   const available = snapshot.persons.size - excluded.size;
   const typed = query.trim();
   const canCreate = onCreate !== undefined && typed !== "";
+  const offers = useMemo(
+    () => (canCreate ? namesToCreate(typed, surnames) : []),
+    [canCreate, typed, surnames]
+  );
   const canName = onName !== undefined && typed !== "";
   const controller = useMemo(() => createCommandController(), []);
   const preferred = searching
-    ? preferredEntry(result.hits, canCreate ? CREATE : undefined)
+    ? preferredEntry(result.hits, canCreate ? createValue(0) : undefined)
     : null;
   useLayoutEffect(() => {
     controller.setValue(preferred);
@@ -183,8 +199,11 @@ const PickerBody = ({
       filter={false}
       onAction={(personId: string) => {
         onDone();
-        if (personId === CREATE) {
-          onCreate?.(typed);
+        if (personId.startsWith(CREATE)) {
+          const name = offers[Number(personId.slice(CREATE.length))];
+          if (name) {
+            onCreate?.(name);
+          }
           return;
         }
         if (personId === AS_NAME) {
@@ -249,16 +268,22 @@ const PickerBody = ({
                 ))}
               </CommandGroup>
             ) : null}
-            {canCreate ? (
+            {offers.length > 0 ? (
               <CommandGroup>
-                <CommandItem className={ROW_CLASS} value={CREATE}>
-                  <span className="bg-control flex size-8 shrink-0 items-center justify-center rounded-full">
-                    <UserPlusIcon aria-hidden="true" className="size-4" />
-                  </span>
-                  <span className="min-w-0 truncate font-medium">
-                    {t("personPicker.create", { name: typed })}
-                  </span>
-                </CommandItem>
+                {offers.map((name, index) => (
+                  <CommandItem
+                    className={ROW_CLASS}
+                    key={name}
+                    value={createValue(index)}
+                  >
+                    <span className="bg-control flex size-8 shrink-0 items-center justify-center rounded-full">
+                      <UserPlusIcon aria-hidden="true" className="size-4" />
+                    </span>
+                    <span className="min-w-0 truncate font-medium">
+                      {t("personPicker.create", { name })}
+                    </span>
+                  </CommandItem>
+                ))}
               </CommandGroup>
             ) : null}
             {canName ? (
@@ -318,6 +343,7 @@ export const PersonPickerDialog = ({
   exclude,
   onPick,
   onCreate,
+  surnames,
   onName,
 }: PersonPickerDialogProps) => (
   <Dialog onOpenChange={onOpenChange} open={open}>
@@ -342,6 +368,7 @@ export const PersonPickerDialog = ({
             onOpenChange(false);
           }}
           onPick={onPick}
+          surnames={surnames}
           title={title}
         />
       ) : null}
