@@ -49,7 +49,7 @@ The runtime boundary (the first two rules) is enforced by `packages/core/src/__t
 - `bun fmt --check` (runs oxfmt via the `fmt` script; `bun fmt` fixes)
 - `bun check` (TypeScript, all workspaces via project references)
 - `bun run lint` (oxlint, type-aware)
-- `bun test`
+- `bun test --parallel` (one worker per core; plain `bun test` runs the files one after another)
 - `bun run --filter @urahn/web build`, `bun run --filter @urahn/desktop build`, `bun run --filter @urahn/site build`
 - `cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml`
 - All at once: `bun run gates`

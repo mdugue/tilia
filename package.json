@@ -9,7 +9,7 @@
     ],
     "catalog": {
       "@tailwindcss/vite": "^4.3.5",
-      "@types/bun": "^1.4.5",
+      "@types/bun": "^1.5.0",
       "@types/react": "^19.3.4",
       "@types/react-dom": "^19.3.0",
       "@ui-sdk/core": "0.1.0-beta.26",
@@ -32,10 +32,10 @@
     "fmt": "oxfmt",
     "lint": "oxlint",
     "fix": "ultracite fix",
-    "test": "bun test",
+    "test": "bun test --parallel",
     "e2e": "bun run --cwd apps/web e2e",
     "e2e:only": "bun run --cwd apps/web e2e:only",
-    "gates": "bun fmt --check && bun check && bun run lint && bun test && bun run --filter @urahn/web build && bun run --filter @urahn/desktop build && bun run --filter @urahn/site build && cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml"
+    "gates": "bun fmt --check && bun check && bun run lint && bun test --parallel && bun run --filter @urahn/web build && bun run --filter @urahn/desktop build && bun run --filter @urahn/site build && cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml"
   },
   "devDependencies": {
     "@types/bun": "catalog:",
