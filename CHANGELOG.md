@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.5.0](https://github.com/mdugue/tilia/compare/v0.4.2...v0.5.0) (2026-12-19)
+
+
+### New
+
+* a warmer family tree in Gestalten, with siblings, colours by side and named generations ([#158](https://github.com/mdugue/tilia/issues/158)) ([83d97ad](https://github.com/mdugue/tilia/commit/83d97ad81bb7c0322e33e13d27d8d80df8d1f520))
+* fan fills the card even with many uneven generations ([#156](https://github.com/mdugue/tilia/issues/156)) ([af96a44](https://github.com/mdugue/tilia/commit/af96a44ac5d11a81e2ba17a0a11b438cae80dd88))
+* Gestalten has one short panel with closed sections and the PDF always at its foot ([#162](https://github.com/mdugue/tilia/issues/162)) ([230a044](https://github.com/mdugue/tilia/commit/230a044af70c06169a640479c225561751540a35))
+* Gestalten shows which partner a child is from and draws a person's circle ([#153](https://github.com/mdugue/tilia/issues/153)) ([e00d588](https://github.com/mdugue/tilia/commit/e00d5885cfb2c0279f153df2f893d12ac702d232))
+* lists read calmer and the places list shows where the family lived ([#151](https://github.com/mdugue/tilia/issues/151)) ([19f8876](https://github.com/mdugue/tilia/commit/19f887663543b65702ad6be72bd3e6429cf118a2))
+* names on Stämme bend with the rings and are never covered, counts follow the poster ([#163](https://github.com/mdugue/tilia/issues/163)) ([7aa457e](https://github.com/mdugue/tilia/commit/7aa457ee266b26a2bd62e682be8c8580c0cf55ec))
+* one way to save the project as a file, and opening a file asks only when it must ([#160](https://github.com/mdugue/tilia/issues/160)) ([20dd370](https://github.com/mdugue/tilia/commit/20dd370d4b3682f298c94325a18ab7d09e8f38fa))
+* save a design as a PDF with one button, cards fold by choice, short names ([#150](https://github.com/mdugue/tilia/issues/150)) ([0f10a01](https://github.com/mdugue/tilia/commit/0f10a011e55485bc95a37c3975442a551e0daf20))
+* timeline joins children to both parents and can follow both, reach without islands, telling export names ([#161](https://github.com/mdugue/tilia/issues/161)) ([94925b4](https://github.com/mdugue/tilia/commit/94925b4a4776a58b413347a107f5c7d590bca36d))
+
+
+### Fixed
+
+* finding coordinates finds districts like "Berlin-Spandau" instead of a station ([#154](https://github.com/mdugue/tilia/issues/154)) ([cebc68d](https://github.com/mdugue/tilia/commit/cebc68d5a286ee1dcaf1d031103331e70754a25a))
+* findings from typing in a hand-drawn chart (person search, citations, scans, keys) ([#155](https://github.com/mdugue/tilia/issues/155)) ([c5234db](https://github.com/mdugue/tilia/commit/c5234db744c1f0579674fccdfafb296928692f72))
+* nickname and title at the main name, name parts in order ([#157](https://github.com/mdugue/tilia/issues/157)) ([251dd58](https://github.com/mdugue/tilia/commit/251dd5804c62f6ca00475c914b38ff7de8f9ea8a))
+
 ## [0.4.2](https://github.com/mdugue/tilia/compare/v0.4.1...v0.4.2) (2026-12-14)
 
 
