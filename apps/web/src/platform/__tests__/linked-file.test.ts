@@ -81,11 +81,11 @@ describe("a file picked to be opened", () => {
     expect(read?.file.bytes.length).toBe(7);
   });
 
-  test("of another kind is refused", () => {
+  test("of another kind is refused", async () => {
     const { host, sizes } = createHost();
     sizes.set("Foto.jpg", 5);
     const files = createLinkedFileAdapter(host);
-    expect(files.pick(["urahn", "ged"])).rejects.toThrow(
+    await expect(files.pick(["urahn", "ged"])).rejects.toThrow(
       UnsupportedFileTypeError
     );
   });

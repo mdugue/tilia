@@ -98,7 +98,7 @@ describe("createPlaybackDerive (desktop)", () => {
     const failing = createFakeInvoke(
       async () => await Promise.reject(new Error("the converter failed"))
     );
-    expect(
+    await expect(
       createPlaybackDerive(failing.invoke)(VIDEO, "video/mp4", {
         kind: "playback",
       })

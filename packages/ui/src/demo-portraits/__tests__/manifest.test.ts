@@ -114,8 +114,8 @@ describe("demo portraits", () => {
     }
     const bytes = await provider.load(first);
     expect([bytes[0], bytes[1]]).toEqual([0xff, 0xd8]);
-    expect(provider.load({ ...first, id: "missing.jpg" })).rejects.toThrow(
-      "Unknown demo portrait"
-    );
+    await expect(
+      provider.load({ ...first, id: "missing.jpg" })
+    ).rejects.toThrow("Unknown demo portrait");
   });
 });

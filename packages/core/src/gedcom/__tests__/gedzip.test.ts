@@ -259,7 +259,7 @@ describe("GEDZIP", () => {
       version: "7.0",
     });
     expect(plain.warnings).toEqual([]);
-    expect(
+    await expect(
       importGedzip({ store }, zipSync({ "readme.txt": strToU8("nothing") }))
     ).rejects.toThrow("no GEDCOM file");
   });
