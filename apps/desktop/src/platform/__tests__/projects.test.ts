@@ -103,7 +103,7 @@ describe("desktop platform", () => {
       "project_allow",
       "db_open",
     ]);
-    expect(
+    await expect(
       platform.openProject({
         id: "/gone/Lost.urahn",
         location: "folder",
@@ -160,7 +160,7 @@ describe("desktop platform", () => {
 
     await deps.fs.mkdir("/usb/Photos", { recursive: true });
     deps.answers.open = "/usb/Photos";
-    expect(platform.openFolder?.("open")).rejects.toMatchObject({
+    await expect(platform.openFolder?.("open")).rejects.toMatchObject({
       code: "not-project",
       params: { folder: "Photos" },
     });
