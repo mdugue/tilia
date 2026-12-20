@@ -45,6 +45,7 @@ const titleOf = (view: (typeof VIEWS)[number]): string => t(view[2] ?? view[1]);
 
 for (const view of VIEWS) {
   const [route] = view;
+
   e2e(
     `${route} opens on a desktop`,
     { fixture: "lindner-media", route },
