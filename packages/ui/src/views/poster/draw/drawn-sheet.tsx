@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
 import { createPortal } from "react-dom";
 
@@ -21,7 +21,7 @@ const svgOf = (markup: string | null): SVGSVGElement | null => {
 };
 
 /**
- * A large poster as pictures a worker paints (`createStage`), in place of
+ * A poster or card as pictures a worker paints (`createStage`), in place of
  * its thousands of shapes: the page stays free while it is drawn, moved
  * and changed. `children` lie over it, in the sheet's millimetres.
  */
@@ -52,11 +52,26 @@ export const DrawnSheet = ({
   const stageRef = useRef<Stage | null>(null);
   /** Where `children` lie: over the sharp picture, which is over the world. */
   const over = useMemo(() => document.createElement("div"), []);
+  /** The sheet the picture shows: until it is the one asked for, it is busy. */
+  const [painted, setPainted] = useState<SheetData | null>(null);
+  // Said once: letting go of a worker that failed fails what it still owed.
+  const saidRef = useRef(false);
+  const fail = useCallback(
+    (error: unknown) => {
+      if (!saidRef.current) {
+        saidRef.current = true;
+        onBroken(error);
+      }
+    },
+    [onBroken]
+  );
   useEffect(() => {
     const host = hostRef.current;
     const whole = wholeRef.current;
     const stage =
-      host && whole ? createStage(host, whole, over, sharedDrawer()) : null;
+      host && whole
+        ? createStage(host, whole, over, sharedDrawer(), fail)
+        : null;
     stageRef.current = stage;
     svgRef.current = stage ? async () => svgOf(await stage.markup()) : null;
     return () => {
@@ -65,33 +80,23 @@ export const DrawnSheet = ({
       svgRef.current = null;
       picksRef.current = NO_PICKS;
     };
-  }, [picksRef, svgRef, over]);
-  // Said to assistive technology, and so to a test: the picture shown is
-  // not yet the sheet asked for. With the change itself, not after it.
-  const paintedRef = useRef<SheetData | null>(null);
-  useLayoutEffect(() => {
-    wholeRef.current?.setAttribute(
-      "aria-busy",
-      String(paintedRef.current !== sheet)
-    );
-  }, [sheet]);
+  }, [picksRef, svgRef, over, fail]);
   useEffect(() => {
     void (async () => {
       try {
         const picks = await stageRef.current?.show(sheet);
         if (picks) {
           picksRef.current = picks;
-          paintedRef.current = sheet;
-          wholeRef.current?.setAttribute("aria-busy", "false");
+          setPainted(sheet);
         }
       } catch (error) {
         // A sheet that was left meanwhile (its worker closed) is not broken.
         if (stageRef.current) {
-          onBroken(error);
+          fail(error);
         }
       }
     })();
-  }, [sheet, picksRef, onBroken]);
+  }, [sheet, picksRef, fail]);
   return (
     <div
       className={className}
@@ -105,6 +110,9 @@ export const DrawnSheet = ({
       }}
     >
       <canvas
+        // Said to assistive technology, and so to a test: the picture
+        // shown is not yet the sheet asked for.
+        aria-busy={painted !== sheet}
         aria-label={label}
         ref={wholeRef}
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a canvas is a picture only by its role; there is no element for one that is drawn

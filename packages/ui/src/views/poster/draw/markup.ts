@@ -1,6 +1,6 @@
 /*
  * Reads the SVG text React writes for a drawing back into a tree of plain
- * nodes: the worker that draws a large poster has no document to parse it.
+ * nodes: the worker that draws a poster has no document to parse it.
  * It reads what the poster's drawings write (elements, attributes, text),
  * not every XML there is.
  */

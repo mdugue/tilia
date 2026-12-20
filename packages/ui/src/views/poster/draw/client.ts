@@ -3,7 +3,7 @@ import type { DrawReply, DrawRequest, SheetData } from "./protocol";
 import type { PickArea } from "./scene";
 
 /*
- * The page's side of the worker that draws a large poster: it hands over
+ * The page's side of the worker that draws a poster or card: it hands over
  * a sheet, and asks for pictures of parts of it. A worker of its own, not
  * the one that lays out: that one is stopped whenever a newer layout is
  * asked for, and the poster on the page must stay drawable meanwhile.

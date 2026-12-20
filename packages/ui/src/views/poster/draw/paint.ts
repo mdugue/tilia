@@ -156,13 +156,11 @@ const glyphs = (context: Context, view: View, op: GlyphOp): void => {
   context.textBaseline = op.middle ? "middle" : "alphabetic";
   context.globalAlpha = op.alpha;
   context.fillStyle = op.fill;
-  let faced = false;
+  const grown = placeText(context, view, op.matrix);
+  face(context, op, grown);
+  const upright = context.getTransform();
   for (const glyph of op.glyphs) {
-    const grown = placeText(context, view, op.matrix);
-    if (!faced) {
-      face(context, op, grown);
-      faced = true;
-    }
+    context.setTransform(upright);
     context.translate(glyph.x * grown, glyph.y * grown);
     context.rotate(glyph.angle);
     context.fillText(glyph.text, -glyph.half * grown, 0);
@@ -227,15 +225,17 @@ export const paintScene = (
     if (outside(op.box, seen) || tooSmall(op, view)) {
       continue;
     }
-    place(context, view, op.matrix);
-    if (op.kind === "shape") {
-      shape(context, op);
-    } else if (op.kind === "text") {
+    if (op.kind === "text") {
       text(context, view, op);
     } else if (op.kind === "glyphs") {
       glyphs(context, view, op);
     } else {
-      image(context, op, pictures);
+      place(context, view, op.matrix);
+      if (op.kind === "shape") {
+        shape(context, op);
+      } else {
+        image(context, op, pictures);
+      }
     }
   }
   context.setTransform(1, 0, 0, 1, 0, 0);

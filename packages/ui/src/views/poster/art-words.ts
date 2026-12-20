@@ -8,7 +8,7 @@ import type { UmfeldEntry } from "./umfeld";
 /**
  * The words a drawing looks up itself: handed to it, so the same drawing
  * can be made where the page's language and tree are not at hand (the
- * worker that draws a large poster).
+ * worker that draws a poster).
  */
 export interface ArtWords {
   /** Over the stems without a year. */

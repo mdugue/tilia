@@ -398,31 +398,46 @@ const useSheetData = (
   faces: Faces,
   bleed: number,
   greeting: string | null
-): SheetData | null =>
-  useMemo(() => {
-    if (!(laid && canDrawApart())) {
+): SheetData | null => {
+  const layout = laid?.layout ?? null;
+  const { words, nameStyle, font } = style;
+  // The words of every person: not gathered again for a colour or a title.
+  const wordsData = useMemo(
+    () => (layout ? artWordsData(words, layout, nameStyle) : null),
+    [words, layout, nameStyle]
+  );
+  const fonts = useMemo(
+    () => fontFilesFor(`${POSTER_FONTS[font]},${nameFontOf(font)}`),
+    [font]
+  );
+  return useMemo(() => {
+    if (!(laid && wordsData && canDrawApart())) {
       return null;
     }
-    const { fit, layout } = laid;
-    const { measure: _measure, titleMeasure: _title, words, ...plain } = style;
+    const { fit } = laid;
+    const {
+      measure: _measure,
+      titleMeasure: _title,
+      words: _words,
+      ...plain
+    } = style;
     return {
       bleed,
       card: greeting === null ? null : { fit, greeting },
-      fonts: fontFilesFor(
-        `${POSTER_FONTS[style.font]},${nameFontOf(style.font)}`
-      ),
+      fonts,
       height: fit.height,
-      layout,
+      layout: laid.layout,
       scale: fit.scale,
       style: {
         ...plain,
         metrics: faces.names,
         titleMetrics: faces.title,
-        words: artWordsData(words, layout, style.nameStyle),
+        words: wordsData,
       },
       width: fit.width,
     };
-  }, [laid, style, faces, bleed, greeting]);
+  }, [laid, style, faces, bleed, greeting, wordsData, fonts]);
+};
 
 /** The poster or card on its paper, on a surface that pans and zooms. */
 const Preview = ({
@@ -453,7 +468,7 @@ const Preview = ({
   /** The poster framed on a wall, to see how big it is. */
   wall?: boolean;
   /**
-   * A large poster is drawn apart from the page: `art` is then not drawn
+   * A poster painted by the worker is not drawn by the page: `art` is then not drawn
    * here, and `overlay` lies over the pictures.
    */
   apart?: Apart | null;
@@ -878,6 +893,8 @@ const StageView = ({
   const onBroken = useCallback((error: unknown) => {
     // The page draws the poster itself from here on; said, so it is mended.
     reportError(error, "recovered");
+    // A worker that failed is not asked again: the next poster gets a new one.
+    releaseDrawer();
     setBroken(true);
   }, []);
   const sheet = useSheetData(
@@ -1261,42 +1278,30 @@ const Designing = ({ rootId }: { rootId: string }) => {
   const printing = step === "print";
   const bleed = bleedOf(output, card);
   const { hues, tone } = groups;
-  const drawn = useMemo(
-    () => ({
-      bleed,
-      card,
-      faces,
-      laid: ready,
-      printing,
-      style: {
-        bands: look.bands,
-        boxStyle: look.boxStyle,
-        bridges: look.bridges,
-        credit: look.credit,
-        font,
-        frame: look.frame,
-        grid,
-        hues,
-        marked,
-        measure,
-        nameStyle,
-        subtitle,
-        theme,
-        ties: look.ties,
-        title,
-        titleMeasure,
-        tone,
-        words,
-      } satisfies PosterStyle,
-      tiles,
-      wall: look.wall,
+  // Of its own: the print step, the wall and the tiles change no drawing,
+  // and the worker is handed the sheet anew whenever this changes.
+  const style = useMemo(
+    (): PosterStyle => ({
+      bands: look.bands,
+      boxStyle: look.boxStyle,
+      bridges: look.bridges,
+      credit: look.credit,
+      font,
+      frame: look.frame,
+      grid,
+      hues,
+      marked,
+      measure,
+      nameStyle,
+      subtitle,
+      theme,
+      ties: look.ties,
+      title,
+      titleMeasure,
+      tone,
+      words,
     }),
     [
-      bleed,
-      card,
-      faces,
-      ready,
-      printing,
       look.bands,
       look.boxStyle,
       look.bridges,
@@ -1315,9 +1320,20 @@ const Designing = ({ rootId }: { rootId: string }) => {
       titleMeasure,
       tone,
       words,
-      tiles,
-      look.wall,
     ]
+  );
+  const drawn = useMemo(
+    () => ({
+      bleed,
+      card,
+      faces,
+      laid: ready,
+      printing,
+      style,
+      tiles,
+      wall: look.wall,
+    }),
+    [bleed, card, faces, ready, printing, style, tiles, look.wall]
   );
   const { pending, shown } = useShown(drawn, stale);
   const onPick = useCallback(
@@ -1352,7 +1368,6 @@ const Designing = ({ rootId }: { rootId: string }) => {
       replace: next.id === undefined && next.step !== "register",
     });
   };
-  const { style } = drawn;
 
   if (step === "register") {
     return (

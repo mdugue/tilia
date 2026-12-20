@@ -401,7 +401,7 @@ export const ExportFoot = ({
   pending: boolean;
   sheetRef: RefObject<SVGSVGElement | null>;
   svgRef: RefObject<SVGSVGElement | null>;
-  /** A large poster is not in the page: its drawing is read from here. */
+  /** A painted poster is not in the page: its drawing is read from here. */
   drawnRef: RefObject<DrawnSvg | null>;
   /** The sheets to glue the poster from, where it is split. */
   tiles: TilePlan | null;

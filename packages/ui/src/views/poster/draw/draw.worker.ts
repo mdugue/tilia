@@ -13,7 +13,7 @@ import { sceneOf } from "./scene";
 import type { MeasureText, Scene } from "./scene";
 
 /*
- * Draws a large poster off the page: it makes the drawing's SVG as the
+ * Draws a poster or card off the page: it makes the drawing's SVG as the
  * page would, reads it into a list to paint, and paints the part asked
  * for on a canvas of its own. The page gets pictures; the thousands of
  * shapes never stand in its document.
@@ -40,6 +40,8 @@ const reply = (message: DrawReply, transfer: Transferable[] = []): void => {
 const MEASURED_AT = 100;
 const ruler = new OffscreenCanvas(1, 1).getContext("2d");
 let ruled = "";
+/** Widths at `MEASURED_AT`: a family's names and years come again and again. */
+const widths = new Map<string, number>();
 
 const measure: MeasureText = (face, text) => {
   if (!ruler) {
@@ -54,10 +56,13 @@ const measure: MeasureText = (face, text) => {
     }
     ruled = key;
   }
-  return (
-    (ruler.measureText(text).width * face.size) / MEASURED_AT +
-    face.spacing * text.length
-  );
+  const known = `${key}|${text}`;
+  let width = widths.get(known);
+  if (width === undefined) {
+    ({ width } = ruler.measureText(text));
+    widths.set(known, width);
+  }
+  return (width * face.size) / MEASURED_AT + face.spacing * text.length;
 };
 
 /** Font files asked for once, loaded or not. */
@@ -90,6 +95,7 @@ const fontsReady = async (files: readonly FontFile[]): Promise<void> => {
   );
   // A face loaded since the last text was measured changes its widths.
   ruled = "";
+  widths.clear();
 };
 
 const pictures = new Map<string, ImageBitmap>();
@@ -154,12 +160,32 @@ const markupOf = ({
 let held: { id: number; markup: string; scene: Scene } | null = null;
 let surface: OffscreenCanvas | null = null;
 
+/** The sheet asked for last: one that a newer one follows is not drawn. */
+let newest = 0;
+
+/** Lets go of the pictures the sheet held no longer shows. */
+const forget = (hrefs: readonly string[]): void => {
+  const kept = new Set(hrefs);
+  for (const [href, picture] of pictures) {
+    if (!kept.has(href)) {
+      picture.close();
+      pictures.delete(href);
+    }
+  }
+};
+
 const take = async (id: number, sheet: SheetData): Promise<void> => {
+  if (id !== newest) {
+    // Overtaken while it waited: the page shows the newer sheet anyway.
+    reply({ id, kind: "sheet", picks: [], unread: [] });
+    return;
+  }
   await fontsReady(sheet.fonts);
   const markup = markupOf(sheet);
   const scene = sceneOf(parseMarkup(markup), measure);
   const unread = await picturesReady(scene.hrefs);
   held = { id, markup, scene };
+  forget(scene.hrefs);
   reply({ id, kind: "sheet", picks: scene.picks, unread });
 };
 
@@ -215,6 +241,9 @@ const answer = async (request: DrawRequest): Promise<void> => {
 };
 
 scope.addEventListener("message", ({ data }) => {
+  if (data.kind === "sheet") {
+    newest = data.id;
+  }
   queue = (async () => {
     await queue;
     await answer(data);

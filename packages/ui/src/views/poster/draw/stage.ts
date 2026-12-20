@@ -6,10 +6,10 @@ import type { PickArea } from "./scene";
 /*
  * A drawn poster on the page: two pictures the worker paints. One of the
  * whole sheet, coarse, so there is always something to see; over it one
- * of the part in view, pixel for pixel as the screen shows it (a picture
- * the browser has to shrink or enlarge loses its letters), painted anew
- * whenever the view has moved or been zoomed. Moving the view only moves the pictures;
- * the page itself draws nothing.
+ * of the part in view with some room around it, pixel for pixel as the
+ * screen shows it (a picture the browser has to shrink or enlarge loses
+ * its letters). Moving within that room only moves the pictures; a view
+ * that leaves it or is zoomed gets a new one. The page itself draws nothing.
  */
 
 /** The whole sheet is kept at about this many pixels. */
@@ -27,7 +27,7 @@ const SAME_SIZE = 0.001;
  * Painted beyond the view on every side, as a share of it: room to move,
  * as much as the pixels allow.
  */
-const MARGINS = [0.25, 0.1, 0] as const;
+const MARGINS = [0.25, 0.1] as const;
 
 export interface Stage {
   /**
@@ -47,12 +47,21 @@ interface Shown {
   height: number;
 }
 
+interface Part {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
 interface Wanted {
   view: View;
   width: number;
   height: number;
-  /** One pixel of the picture is one of the screen. */
-  exact: boolean;
+  /** The screen's pixels for one of the page, when this was worked out. */
+  ratio: number;
+  /** What of the sheet is in view, without the room around it. */
+  seen: Part;
 }
 
 const put = (canvas: HTMLCanvasElement, picture: ImageBitmap): void => {
@@ -63,13 +72,6 @@ const put = (canvas: HTMLCanvasElement, picture: ImageBitmap): void => {
 
 const between = (value: number, low: number, high: number): number =>
   Math.min(high, Math.max(low, value));
-
-interface Part {
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
-}
 
 /**
  * The part of the sheet to paint for what `frame` shows of `host`, at the
@@ -120,9 +122,10 @@ const wantedIn = (
   };
   const pixelsOf = (part: Part): number =>
     (part.right - part.left) * (part.bottom - part.top) * sharp * sharp;
+  const bare = partWith(0);
   const part =
     MARGINS.map(partWith).find((tried) => pixelsOf(tried) <= ROOMY_PIXELS) ??
-    partWith(0);
+    bare;
   const { left, top, right, bottom } = part;
   if (right <= left || bottom <= top) {
     return null;
@@ -131,20 +134,25 @@ const wantedIn = (
   const scale =
     pixels > MOST_PIXELS ? sharp * Math.sqrt(MOST_PIXELS / pixels) : sharp;
   return {
-    exact: scale === sharp,
     height: Math.max(1, Math.ceil((bottom - top) * scale)),
+    ratio,
+    seen: bare,
     view: { left, scale, top },
     width: Math.max(1, Math.ceil((right - left) * scale)),
   };
 };
 
-const same = (one: Wanted | null, other: Wanted): boolean =>
-  one !== null &&
-  one.width === other.width &&
-  one.height === other.height &&
-  one.view.left === other.view.left &&
-  one.view.top === other.view.top &&
-  one.view.scale === other.view.scale;
+/**
+ * Whether the picture `painted` still shows all that `wanted` has in view,
+ * as sharp: moving within the room around the view needs no new picture.
+ */
+const covers = (painted: Wanted | null, wanted: Wanted): boolean =>
+  painted !== null &&
+  painted.view.scale === wanted.view.scale &&
+  painted.view.left <= wanted.seen.left &&
+  painted.view.top <= wanted.seen.top &&
+  painted.view.left + painted.width / painted.view.scale >= wanted.seen.right &&
+  painted.view.top + painted.height / painted.view.scale >= wanted.seen.bottom;
 
 const LAID_OVER = {
   left: "0",
@@ -158,7 +166,9 @@ export const createStage = (
   host: HTMLElement,
   whole: HTMLCanvasElement,
   over: HTMLElement,
-  drawer: Drawer
+  drawer: Drawer,
+  /** A picture could not be painted: the page has to draw the poster. */
+  onFail: (error: unknown) => void
 ): Stage => {
   const frame = host.closest('[data-slot="canvas"]') ?? document.body;
   const world = host.closest<HTMLElement>('[data-slot="canvas-world"]');
@@ -181,7 +191,7 @@ export const createStage = (
   }
   const layer = near.parentElement ?? host;
   let shown: Shown | null = null;
-  let painted: (Wanted & { ratio: number }) | null = null;
+  let painted: Wanted | null = null;
   let asked = 0;
   let busy = false;
   let again = false;
@@ -200,8 +210,6 @@ export const createStage = (
     const zoom = sheet.width / shown.width;
     const left = sheet.left - base.left + layer.scrollLeft;
     const top = sheet.top - base.top + layer.scrollTop;
-    over.style.width = `${shown.width}px`;
-    over.style.height = `${shown.height}px`;
     over.style.transform = `translate(${left}px, ${top}px) scale(${zoom})`;
     if (!painted) {
       return;
@@ -211,21 +219,24 @@ export const createStage = (
     /** How much larger the picture is shown than it was painted for. */
     const grown = (painted.ratio * zoom) / painted.view.scale;
     const atRest = Math.abs(grown - 1) < SAME_SIZE;
+    // At its own size the picture lies on the screen's pixels, and is shown
+    // pixel for pixel: a fraction of a pixel off, the browser would smooth
+    // it and its letters blur.
+    const { ratio } = painted;
+    const onPixel = (value: number): number =>
+      Math.round(value * ratio) / ratio;
     near.style.transform = atRest
-      ? `translate(${x}px, ${y}px)`
+      ? `translate(${onPixel(x)}px, ${onPixel(y)}px)`
       : `translate(${x}px, ${y}px) scale(${grown})`;
-    // Pixel for pixel: left to the browser, a picture that lies a fraction
-    // of a pixel off is smoothed, and its letters blur.
-    near.style.imageRendering = painted.exact && atRest ? "pixelated" : "";
+    near.style.imageRendering = atRest ? "pixelated" : "";
   };
 
   const paintNear = async (): Promise<void> => {
     const sheet = closed ? null : shown;
     const wanted = sheet ? wantedIn(host, frame, sheet) : null;
-    if (!(sheet && wanted) || same(painted, wanted)) {
+    if (!(sheet && wanted) || covers(painted, wanted)) {
       return;
     }
-    const ratio = globalThis.devicePixelRatio || 1;
     const picture = await drawer.paint(sheet.id, wanted.view, wanted);
     if (!picture) {
       return;
@@ -235,10 +246,10 @@ export const createStage = (
       return;
     }
     put(near, picture);
-    near.style.width = `${wanted.width / ratio}px`;
-    near.style.height = `${wanted.height / ratio}px`;
+    near.style.width = `${wanted.width / wanted.ratio}px`;
+    near.style.height = `${wanted.height / wanted.ratio}px`;
     near.hidden = false;
-    painted = { ...wanted, ratio };
+    painted = wanted;
     place();
   };
 
@@ -255,8 +266,11 @@ export const createStage = (
         // oxlint-disable-next-line no-await-in-loop -- each picture is for the view as it is then
         await paintNear();
       } while (again);
-    } catch {
-      // The next change of the view tries again.
+    } catch (error) {
+      // Without sharp pictures the poster would stay coarse for good.
+      if (!closed) {
+        onFail(error);
+      }
     } finally {
       busy = false;
     }
@@ -320,6 +334,8 @@ export const createStage = (
       // First what is looked at, then the whole sheet under it.
       shown = { height: sheet.height, id, width: sheet.width };
       painted = null;
+      over.style.width = `${sheet.width}px`;
+      over.style.height = `${sheet.height}px`;
       await refresh();
       const scale = Math.sqrt(WHOLE_PIXELS / (sheet.width * sheet.height));
       const picture = await drawer.paint(
