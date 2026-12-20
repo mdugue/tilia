@@ -17,7 +17,7 @@ import { canvasScrollPreference } from "../../state/settings";
 import { openContextMenu } from "../context-menu";
 import type { MenuAction } from "../context-menu";
 import { canvas } from "./canvas";
-import type { CanvasController, CanvasOptions } from "./canvas";
+import type { CanvasController, CanvasOptions, ScreenPoint } from "./canvas";
 
 const parts = createParts(canvas, {
   item: "button",
@@ -128,6 +128,12 @@ interface CanvasProps extends Omit<CanvasOptions, "scroll" | "zoomMessage"> {
   overlay?: ReactNode;
   /** Entries for the context menu of the empty surface, above the zoom ones. */
   menuActions: () => MenuAction[];
+  /**
+   * A right click on the world, for a picture whose parts are not items
+   * (the poster): `true` says it opened something of its own, and the
+   * surface's menu stays shut.
+   */
+  onWorldMenu?: (target: Element, at: ScreenPoint) => boolean;
   /** The world: everything in here is placed in canvas units. */
   children: ReactNode;
 }
@@ -146,6 +152,7 @@ export const Canvas = ({
   keyStrip = false,
   overlay,
   menuActions,
+  onWorldMenu,
   children,
   controller,
   ...options
@@ -166,6 +173,13 @@ export const Canvas = ({
           event.target instanceof Element &&
           event.target.closest(ITEM_OR_CONTROL) !== null
         ) {
+          return;
+        }
+        if (
+          event.target instanceof Element &&
+          onWorldMenu?.(event.target, { x: event.clientX, y: event.clientY })
+        ) {
+          event.preventDefault();
           return;
         }
         openContextMenu([...menuActions(), ...zoomActions], event);

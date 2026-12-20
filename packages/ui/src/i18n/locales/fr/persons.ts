@@ -134,7 +134,8 @@ export default {
       change: "Changer le portrait",
       crop: "Choisir le cadrage du portrait",
       cropFailed: "Cette image ne peut pas être affichée ici.",
-      cropHint: "Placez le cercle sur le visage et ajustez-le. L’image elle-même reste intacte.",
+      cropHint:
+        "Placez le cercle sur le visage et ajustez-le. L’image elle-même reste intacte.",
       other: "Choisir une autre image…",
       whole: "Afficher l’image entière",
     },

@@ -393,7 +393,10 @@ e2e(
   FIXTURE,
   async (app) => {
     const page = await openPersonEdit(app, KLAUS);
-    await pickFiles(button(page, t("persons:edit.portrait.change")), [
+    // With a portrait the picture opens where its part is chosen; another
+    // picture is picked from there.
+    await button(page, t("persons:edit.portrait.crop")).click();
+    await pickFiles(button(page, t("persons:edit.portrait.other")), [
       pictureFile("klaus-1990.png"),
     ]);
     await expect(
@@ -417,6 +420,32 @@ e2e(
         t("persons:panels.media.setPortrait")
       )
     ).toBeVisible();
+  }
+);
+
+// The picture stays whole; the person's link to it keeps where the face is.
+e2e(
+  "the part of the portrait that shows the face is chosen",
+  FIXTURE,
+  async (app) => {
+    const page = await openPersonEdit(app, KLAUS);
+    const open = button(page, t("persons:edit.portrait.crop"));
+    await open.click();
+    const whole = button(page, t("persons:edit.portrait.whole"));
+    await expect(
+      page.getByText(t("persons:edit.portrait.cropHint"))
+    ).toBeVisible();
+    await expect(whole).toHaveCount(0);
+    await byRole(page, "slider", t("media:regions.selection")).focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(whole).toBeVisible();
+    await saveRecord(page, KLAUS);
+
+    await openPersonEdit(app, KLAUS);
+    await open.click();
+    await expect(whole).toBeVisible();
+    await whole.click();
+    await expect(whole).toHaveCount(0);
   }
 );
 

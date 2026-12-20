@@ -304,3 +304,26 @@ e2e(
     );
   }
 );
+
+// A place without coordinates is on no map: the register marks it and can
+// show only those.
+e2e(
+  "the place register is narrowed to places without coordinates",
+  async (app) => {
+    const page = await openRoute(app, "/places", t("places:title"));
+    const tree = byRole(page, "tree", t("places:tree.label"));
+    await expect(byRoleStarting(tree, "treeitem", "Leipzig")).toBeVisible();
+
+    await byRoleStarting(
+      byRole(page, "group", t("registers:filters.presets")),
+      "button",
+      t("places:list.unlocated")
+    ).click();
+    await expect(
+      byRoleStarting(tree, "treeitem", "Kirche St. Nikolai")
+    ).toBeVisible();
+    await expect(byRoleStarting(tree, "treeitem", "Kreuzkirche")).toBeVisible();
+    // Leipzig has coordinates and nothing below it that lacks them.
+    await expect(byRoleStarting(tree, "treeitem", "Leipzig")).toHaveCount(0);
+  }
+);

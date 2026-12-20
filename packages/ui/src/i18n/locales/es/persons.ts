@@ -133,7 +133,8 @@ export default {
       change: "Cambiar retrato",
       crop: "Elegir el encuadre del retrato",
       cropFailed: "Esta imagen no se puede mostrar aquí.",
-      cropHint: "Mueve el círculo sobre la cara y ajústalo. La imagen en sí no cambia.",
+      cropHint:
+        "Mueve el círculo sobre la cara y ajústalo. La imagen en sí no cambia.",
       other: "Elegir otra imagen…",
       whole: "Mostrar toda la imagen",
     },

@@ -39,7 +39,7 @@ interface PortraitCropProps {
 /**
  * Says where the face is on the portrait: a circle to move and to size
  * on the picture itself. The picture stays whole; the region is kept with
- * the person's link to it (D-129), so every place that shows the person's
+ * the person's link to it (D-130), so every place that shows the person's
  * face shows this part.
  */
 export const PortraitCrop = ({
@@ -52,8 +52,11 @@ export const PortraitCrop = ({
   const { t } = useTranslation("persons");
   const { original } = useOriginal(item, true);
   const [failed, setFailed] = useState(false);
-  const source =
-    original.status === "ready" ? original.url : item.thumbnailDataUrl;
+  // The small picture stands in only where the file itself is not there;
+  // while the file loads nothing is shown, so the circle is not moved on
+  // a picture that is about to be replaced.
+  const fallback = original.status === "loading" ? null : item.thumbnailDataUrl;
+  const source = original.status === "ready" ? original.url : fallback;
   return (
     <div className="flex max-w-xs flex-col gap-2 pb-4">
       {source && !failed ? (

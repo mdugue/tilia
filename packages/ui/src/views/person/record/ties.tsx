@@ -29,8 +29,8 @@ import {
 import { RecordSection, useEditing } from "../../../components/record-page";
 import type { RowEdits, RowKind } from "../../../components/row-edits";
 import { useTranslation } from "../../../i18n";
-import { useLabels } from "../../../lib/labels";
 import { yearOfEvent } from "../../../lib/event-year";
+import { useLabels } from "../../../lib/labels";
 import { isWedding, sexOf, tieLabel } from "../../../lib/roles";
 import { change } from "../../../lib/run";
 import { useSnapshot } from "../../../state/app";

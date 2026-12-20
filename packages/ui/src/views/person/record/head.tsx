@@ -10,8 +10,8 @@ import {
 import { CameraIcon, CropIcon } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 
-import type { NameDraft } from "../../../components/editors/name-draft";
 import { DateField } from "../../../components/date-field";
+import type { NameDraft } from "../../../components/editors/name-draft";
 import { FaceImage, PersonAvatar } from "../../../components/person-avatar";
 import { SexDot } from "../../../components/person-text";
 import { PlacePicker } from "../../../components/pickers";
@@ -41,11 +41,11 @@ import {
 } from "../edit/draft";
 import type { DraftPatch, PersonDraft, VitalDraft } from "../edit/draft";
 import { useAddMedia } from "../edit/media-section";
-import { PortraitCrop } from "./portrait-crop";
 import { summarize } from "../summary";
 import type { DraftProps } from "./kin";
 import { Lineage } from "./lineage";
 import { PersonNames } from "./names";
+import { PortraitCrop } from "./portrait-crop";
 
 interface Vital {
   glyph: string;
@@ -160,7 +160,11 @@ const VitalFields = ({ draft, patch }: DraftProps) => {
       !isVitalEmpty(draft.vitals.death)
   );
   return (
-    <div className="flex flex-col gap-1" data-quiet-labels data-slot="record-vitals">
+    <div
+      className="flex flex-col gap-1"
+      data-quiet-labels
+      data-slot="record-vitals"
+    >
       {types.map((type) => {
         const vital = draft.vitals[type];
         const name = t(`domain:eventType.${type}`);
@@ -170,12 +174,11 @@ const VitalFields = ({ draft, patch }: DraftProps) => {
           });
         };
         return (
-          <div
-            aria-label={name}
-            className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1"
+          <fieldset
+            className="m-0 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 border-0 p-0"
             key={type}
-            role="group"
           >
+            <legend className="sr-only">{name}</legend>
             <span
               className="text-muted-foreground w-3 shrink-0 text-center text-sm"
               title={name}
@@ -203,7 +206,7 @@ const VitalFields = ({ draft, patch }: DraftProps) => {
                 value={vital.placeId}
               />
             </span>
-          </div>
+          </fieldset>
         );
       })}
     </div>

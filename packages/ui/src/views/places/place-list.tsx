@@ -48,11 +48,7 @@ import { useSnapshot } from "../../state/app";
 import { createListState, rememberOrder } from "../../state/lists";
 import { navigate } from "../../state/router";
 import { mapsPreference } from "../../state/settings";
-import {
-  PLACES_REGISTER,
-  placeFilterFields,
-  placePresets,
-} from "./filters";
+import { PLACES_REGISTER, placeFilterFields, placePresets } from "./filters";
 import { BandTicks, bandAxis, YearBand } from "./place-band";
 import type { BandAxis } from "./place-band";
 import { RegisterMap } from "./register-map";
@@ -161,7 +157,10 @@ const LocatedMark = ({ located }: { located: boolean }) => {
   return (
     <span className={LOCATED_COLUMN} title={words}>
       {located ? (
-        <MapPinIcon aria-hidden="true" className="text-muted-foreground size-3.5" />
+        <MapPinIcon
+          aria-hidden="true"
+          className="text-muted-foreground size-3.5"
+        />
       ) : (
         <span aria-hidden="true" className="text-muted-foreground/60 text-xs">
           –
@@ -415,12 +414,7 @@ interface PlaceTableProps {
 }
 
 /** Every place in one list; of a search, the places it found. */
-const PlaceTable = ({
-  nodes,
-  search,
-  allowed,
-  glideKey,
-}: PlaceTableProps) => {
+const PlaceTable = ({ nodes, search, allowed, glideKey }: PlaceTableProps) => {
   const { t } = useTranslation("places");
   // The tree keeps what lies above and below a hit; a list has no branches.
   const rows = useMemo(

@@ -1,10 +1,5 @@
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/react/menu";
-import {
-  addEvent,
-  UNION_END_TYPES,
-  unionTypesOf,
-  yearOf,
-} from "@urahn/core";
+import { addEvent, UNION_END_TYPES, unionTypesOf, yearOf } from "@urahn/core";
 import type { EventType, FamilyType } from "@urahn/core";
 import { PlusIcon } from "lucide-react";
 

@@ -270,11 +270,11 @@ const PickerBody = ({
             ) : null}
             {offers.length > 0 ? (
               <CommandGroup>
-                {offers.map((name, index) => (
+                {offers.map((name, place) => (
                   <CommandItem
                     className={ROW_CLASS}
                     key={name}
-                    value={createValue(index)}
+                    value={createValue(place)}
                   >
                     <span className="bg-control flex size-8 shrink-0 items-center justify-center rounded-full">
                       <UserPlusIcon aria-hidden="true" className="size-4" />

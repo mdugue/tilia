@@ -143,6 +143,10 @@ const posterPage = (
   if (step === "register") {
     return [translate("poster:register.title"), view];
   }
+  if (route.kind === undefined) {
+    // The start, where the kind is chosen.
+    return [view];
+  }
   const about =
     route.id && snapshot.persons.has(route.id) && part !== "everyone" && !plain
       ? translate(`poster:file.${part}`, {

@@ -1,4 +1,20 @@
 export default {
+  start: {
+    around: "Empiezas con {{name}}.",
+    intro:
+      "Tu árbol genealógico se convierte en un póster o una tarjeta para colgar, regalar e imprimir. Elige una forma. La persona, el alcance, los colores y el formato los ajustas después con calma.",
+    kind: {
+      fan: "Los antepasados en semicírculo alrededor de una persona. Sigue siendo compacto incluso con muchas generaciones.",
+      stems:
+        "Toda la familia en una hoja, cada tronco como un abanico propio. Con una familia grande sale un póster grande.",
+      timeline:
+        "Vidas en una línea de tiempo: quién vivió cuándo y quién conoció a quién.",
+      tree: "El clásico: generación por generación, con nombres y fechas.",
+    },
+    large:
+      "Con {{persons}} personas no todo cabe de forma legible en una hoja. Lo mejor es empezar con una parte y ampliarla luego en «Alcance».",
+    title: "¿Qué quieres crear?",
+  },
   title: "Crear",
   empty: "Aún no hay nadie en el árbol",
   emptyHint:
@@ -83,6 +99,7 @@ export default {
     "{{count}} hojas {{paper}} ({{columns}} × {{rows}}), con marcas de corte y 1 cm para pegar. La primera página muestra dónde va cada hoja.",
   printHint:
     "En el diálogo de impresión elige «Tamaño real» o 100 %, o las medidas no coincidirán.",
+  updating: "Redibujando…",
   wall: {
     label: "Ver en la pared",
   },

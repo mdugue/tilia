@@ -1,7 +1,7 @@
-import type { FaceFrame } from "../../lib/face-frame";
 import type { NameStyle } from "@urahn/core";
 import { useId, useMemo } from "react";
 
+import type { FaceFrame } from "../../lib/face-frame";
 import { useLabels } from "../../lib/labels";
 import { hueOf, inkOn, mix, pairHue, OTHER } from "./colours";
 import {

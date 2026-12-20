@@ -379,3 +379,41 @@ e2e(
     ).toBeVisible();
   }
 );
+
+// A brother or sister is most likely called like the family: a given name
+// alone is offered with the parents' surnames, the father's first.
+e2e("a new sibling is offered the family's surnames", async (app) => {
+  const page = await openEdit(app, SABINE);
+  await button(page, t("persons:family.addSibling")).click();
+  const picker = dialog(page, t("families:link.title.sibling"));
+  await picker.getByRole("combobox").fill("Emil");
+  await expect(
+    byRole(
+      picker,
+      "option",
+      t("common:personPicker.create", { name: "Emil Wolf" })
+    )
+  ).toHaveAttribute("aria-selected", "true");
+  await expect(
+    byRole(picker, "option", t("common:personPicker.create", { name: "Emil" }))
+  ).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(picker).toBeHidden();
+  await expect(linkStarting(page, "Emil Wolf")).toBeVisible();
+});
+
+// Who stands with a group is added there: a further godparent beside the
+// godparents, at the baptism they belong to.
+e2e("a godparent is added where the godparents stand", async (app) => {
+  const page = await openEdit(app, "Felix Engelhardt");
+  const group = t("persons:circle.groups.godparent");
+  const add = t("persons:ties.addTo", { group });
+  await button(page, add).click();
+  await pickPerson(page, add, "Sommer, Michael");
+  await saveRecord(page, "Felix Engelhardt");
+
+  await app.reopen();
+  const godparents = page.getByRole("region", { exact: true, name: group });
+  await expect(linkStarting(godparents, "Michael Sommer")).toBeVisible();
+  await expect(linkStarting(godparents, "Stefan Peschel")).toBeVisible();
+});

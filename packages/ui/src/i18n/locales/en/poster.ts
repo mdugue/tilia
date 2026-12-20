@@ -1,4 +1,19 @@
 export default {
+  start: {
+    around: "You start with {{name}}.",
+    intro:
+      "Your family tree becomes a poster or a card to hang up, give away and print. Pick a form. Person, scope, colours and format can all be set afterwards, at your own pace.",
+    kind: {
+      fan: "The ancestors as a half circle around one person. Stays compact even with many generations.",
+      stems:
+        "The whole family on one sheet, each stem as a fan of its own. A large family makes a large poster.",
+      timeline: "Lifetimes on a time axis: who lived when, and who knew whom?",
+      tree: "The classic: generation by generation, with names and dates.",
+    },
+    large:
+      "With {{persons}} persons, not everything fits legibly on one sheet. It is best to start with a part and widen it under “Scope”.",
+    title: "What would you like to make?",
+  },
   title: "Create",
   empty: "No one in the tree yet",
   emptyHint:
@@ -83,6 +98,7 @@ export default {
     "{{count}} sheets of {{paper}} ({{columns}} × {{rows}}), with crop marks and a 1 cm strip for glueing. A first page shows where each sheet goes.",
   printHint:
     "In the print dialog choose “Actual size” or 100 %, or the measurements will be off.",
+  updating: "Redrawing…",
   wall: {
     label: "Show on a wall",
   },

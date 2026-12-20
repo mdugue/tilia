@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { nameFromText, namesFromText } from "../create";
+import { namesToCreate, nameFromText, namesFromText } from "../create";
 
 test("reads a typed name as given names and surname", () => {
   expect(nameFromText("Anna Maria Wolf")).toEqual({
@@ -42,4 +42,29 @@ test("a name with geb. gives the birth name first and the married name", () => {
   expect(namesFromText("Gebhard Wolf")).toEqual([
     { given: "Gebhard", surname: "Wolf" },
   ]);
+});
+
+test("a given name alone is offered with the family's surnames first", () => {
+  expect(namesToCreate("Anna", ["Lindner", "Weber"])).toEqual([
+    "Anna Lindner",
+    "Anna Weber",
+    "Anna",
+  ]);
+  // Several words may end in a surname of their own: as typed comes first.
+  expect(namesToCreate("Anna Maria", ["Lindner"])).toEqual([
+    "Anna Maria",
+    "Anna Maria Lindner",
+  ]);
+});
+
+test("a text that names its surname is offered as it is", () => {
+  expect(namesToCreate("Anna lindner", ["Lindner", "Weber"])).toEqual([
+    "Anna lindner",
+  ]);
+  expect(namesToCreate("Koch, Anna", ["Lindner"])).toEqual(["Koch, Anna"]);
+  expect(namesToCreate("Anna Wolf geb. Lang", ["Lindner"])).toEqual([
+    "Anna Wolf geb. Lang",
+  ]);
+  expect(namesToCreate("Anna", [])).toEqual(["Anna"]);
+  expect(namesToCreate("  ", ["Lindner"])).toEqual([]);
 });

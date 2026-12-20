@@ -130,7 +130,8 @@ export default {
       change: "Porträt ändern",
       crop: "Bildausschnitt für das Porträt wählen",
       cropFailed: "Dieses Bild lässt sich hier nicht anzeigen.",
-      cropHint: "Schieb den Kreis auf das Gesicht und zieh ihn passend. Das Bild selbst bleibt, wie es ist.",
+      cropHint:
+        "Schieb den Kreis auf das Gesicht und zieh ihn passend. Das Bild selbst bleibt, wie es ist.",
       other: "Anderes Bild wählen …",
       whole: "Ganzes Bild zeigen",
     },

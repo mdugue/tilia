@@ -129,8 +129,9 @@ export default {
       change: "Change portrait",
       crop: "Choose the part of the picture for the portrait",
       cropFailed: "This picture cannot be shown here.",
-      cropHint: "Move the circle onto the face and size it to fit. The picture itself stays as it is.",
-      other: "Choose another picture …",
+      cropHint:
+        "Move the circle onto the face and size it to fit. The picture itself stays as it is.",
+      other: "Choose another picture…",
       whole: "Show the whole picture",
     },
     restore: "Restore",

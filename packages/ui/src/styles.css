@@ -971,6 +971,38 @@
     translate: -50% 0;
   }
 
+  /*
+   * While a changed poster is made, the one before stays: this says so at
+   * its foot, out of the way of what is compared.
+   */
+  [data-slot="poster-updating"] {
+    position: absolute;
+    inset-block-end: 0.75rem;
+    left: 50%;
+    display: grid;
+    grid-template-columns: auto auto;
+    align-items: center;
+    gap: 0.375rem 0.5rem;
+    width: max-content;
+    max-width: calc(100% - 7rem);
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--urahn-overlay-edge);
+    border-radius: var(--urahn-radius-overlay);
+    background: var(--urahn-overlay-surface);
+    backdrop-filter: var(--urahn-overlay-material);
+    box-shadow: var(--urahn-shadow);
+    color: var(--ui-muted-foreground);
+    font-size: 0.8125rem;
+    translate: -50% 0;
+  }
+  [data-slot="poster-updating"] > svg {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+  [data-slot="poster-updating"] > [data-slot="progress"] {
+    grid-column: 1 / -1;
+  }
+
   /* What a press on the poster opens. */
   [data-slot="popover-content"][data-kind="poster-panel"] {
     position: relative;

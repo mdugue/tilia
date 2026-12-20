@@ -10,6 +10,8 @@ import {
   byRole,
   byRoleStarting,
   combobox,
+  linkStarting,
+  menuItem,
   pageTitle,
   textbox,
 } from "./harness/query";
@@ -52,7 +54,7 @@ e2e(
   "a poster is switched between kinds and parts and saved as SVG",
   { fixture: "lindner-media" },
   async (app) => {
-    const page = await openGestalten(app, "/poster");
+    const page = await openGestalten(app, "/poster?kind=tree");
     const kinds = page.getByRole("radiogroup", {
       name: t("poster:kind.label"),
     });
@@ -114,7 +116,7 @@ e2e(
   "a poster's name register lists its names with their squares",
   { fixture: "lindner-media" },
   async (app) => {
-    const page = await openGestalten(app, "/poster");
+    const page = await openGestalten(app, "/poster?kind=tree");
     await openSection(page, t("poster:sections.paper"));
     await expect(pageTitle(page, t("poster:title"))).toBeVisible();
     await button(page, t("poster:register.open")).click();
@@ -604,3 +606,43 @@ e2e("designing a poster adds no entries to the history", async (app) => {
   await page.goBack();
   await expect(pageTitle(page, t("settings:title"))).toBeVisible();
 });
+
+// Gestalten begins by saying what can be made: the four kinds with a
+// sentence each, and a first poster only once one is chosen.
+e2e("Gestalten begins with the kinds to choose from", async (app) => {
+  const page = await openGestalten(app, "/poster");
+  await expect(
+    page.getByRole("heading", { exact: true, name: t("poster:start.title") })
+  ).toBeVisible();
+  await expect(page.getByText(t("poster:start.kind.stems"))).toBeVisible();
+
+  await linkStarting(page.getByRole("main"), t("poster:kind.fan")).click();
+  const kinds = page.getByRole("radiogroup", { name: t("poster:kind.label") });
+  await expect(byRole(kinds, "radio", t("poster:kind.fan"))).toBeChecked();
+  await expect(
+    page.getByRole("img", {
+      name: t("poster:previewLabel", {
+        title: t("poster:defaultTitle.ancestors", { name: "Sabine Wolf" }),
+      }),
+    })
+  ).toBeVisible();
+});
+
+// A right click on the poster opens what a press opens there, not a menu
+// that only zooms.
+e2e(
+  "a right click on the poster opens the choice for what is there",
+  async (app) => {
+    const page = await openGestalten(app, "/poster?kind=fan&part=both");
+    const title = t("poster:defaultTitle.both", { name: "Sabine Wolf" });
+    const poster = page.getByRole("img", {
+      name: t("poster:previewLabel", { title }),
+    });
+    const group = t("poster:legend.side", { name: "Ilse Margarete Winkler" });
+    await poster.getByText(group, { exact: true }).click({ button: "right" });
+    await expect(
+      page.getByRole("listbox", { name: t("poster:colours.presets") })
+    ).toBeVisible();
+    await expect(menuItem(page, t("common:canvas.zoomIn"))).toHaveCount(0);
+  }
+);

@@ -204,6 +204,16 @@ e2e("a family event is removed, or kept after all", async (app) => {
   await expect(page.getByText("17. Mai 1785")).toHaveCount(0);
 });
 
+// How a union ends has its place under "Beginn und Ende": the menu of
+// further events does not offer it a second time.
+e2e("the further events do not offer the end a second time", async (app) => {
+  const page = await openEdit(app);
+  await button(sharedTime(page), t("families:detail.addEvent")).click();
+  await expect(menuItem(page, t("domain:eventType.engagement"))).toBeVisible();
+  await expect(menuItem(page, t("domain:eventType.separation"))).toHaveCount(0);
+  await expect(menuItem(page, t("domain:eventType.divorce"))).toHaveCount(0);
+});
+
 e2e("the end of a marriage is added in its place", async (app) => {
   const page = await openEdit(app);
   await button(frame(page), t("families:detail.frame.addEnd")).click();

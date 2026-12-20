@@ -272,14 +272,28 @@ e2e("sex, living status and privacy are saved", async (app) => {
   const living = combobox(page, t("persons:basics.living.label"));
   const isPrivate = byRoleStarting(page, "switch", t("persons:basics.private"));
   await choose(sex, t("domain:sex.X"));
-  await choose(living, t("persons:basics.living.unknown"));
+  await choose(living, t("persons:basics.livingChoice.unknown"));
   await isPrivate.click();
   await saveRecord(page, WALTER);
 
   await openEdit(app);
   await expect(sex).toContainText(t("domain:sex.X"));
-  await expect(living).toContainText(t("persons:basics.living.unknown"));
+  await expect(living).toContainText(t("persons:basics.livingChoice.unknown"));
   await expect(isPrivate).toBeChecked();
+});
+
+// Birth and death are what a person is known by: while editing they stand
+// under the name, not only far down in the life.
+e2e("the birth is changed under the name", async (app) => {
+  const page = await openEdit(app);
+  await textbox(page, t("persons:header.vitalDate.birth")).fill("um 1880");
+  await expect(
+    textbox(eventRow(page, BIRTH), t("domain:date.label"))
+  ).toHaveValue("um 1880");
+  await saveRecord(page, WALTER);
+
+  await app.reopen();
+  await expect(told(page, BIRTH)).toContainText("um 1880");
 });
 
 e2e("birth date and place are changed, the death is removed", async (app) => {

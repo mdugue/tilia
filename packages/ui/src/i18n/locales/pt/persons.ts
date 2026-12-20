@@ -133,7 +133,8 @@ export default {
       change: "Trocar retrato",
       crop: "Escolher o enquadramento do retrato",
       cropFailed: "Esta imagem não pode ser exibida aqui.",
-      cropHint: "Mova o círculo para o rosto e ajuste o tamanho. A imagem em si não muda.",
+      cropHint:
+        "Mova o círculo para o rosto e ajuste o tamanho. A imagem em si não muda.",
       other: "Escolher outra imagem…",
       whole: "Mostrar a imagem inteira",
     },

@@ -1,5 +1,3 @@
-import { faceFrame, personCrop } from "../../lib/face-frame";
-import type { FaceFrame } from "../../lib/face-frame";
 import {
   isBiological,
   isTreatedAsLiving,
@@ -9,6 +7,8 @@ import {
 import type { TreeSnapshot } from "@urahn/core";
 
 import { yearOfEvent } from "../../lib/event-year";
+import { faceFrame, personCrop } from "../../lib/face-frame";
+import type { FaceFrame } from "../../lib/face-frame";
 import type { Arrangement } from "./arrange";
 import { OTHER, SIDES } from "./colours";
 import type { HueOrder, LegendEntry } from "./colours";

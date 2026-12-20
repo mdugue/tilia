@@ -43,7 +43,9 @@ const PlacesRegister = () => {
           : t("list.count", { shown: places.passed, total: places.total })
       }
       title={t("title")}
-      toolbar={snapshot.places.size > 0 ? <PlaceToolbar places={places} /> : null}
+      toolbar={
+        snapshot.places.size > 0 ? <PlaceToolbar places={places} /> : null
+      }
       variant="flush"
     >
       <div className="absolute inset-0 flex flex-col">
