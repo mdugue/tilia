@@ -77,7 +77,7 @@ e2e.alone("a person in a large tree is saved quickly", LARGE, async (app) => {
   ).fill("Theodora");
 
   const saving = await timed(async () => {
-    await button(page, t("common:actions.save")).click();
+    await button(page, t("registers:record.done")).click();
     await expect(page.getByRole("heading", { level: 1 })).toContainText(
       "Theodora"
     );

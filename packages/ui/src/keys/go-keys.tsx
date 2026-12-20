@@ -85,8 +85,8 @@ export const GoKeys = () => {
   const characterKeys = useCharacterKeys();
   const pending = useGoPending((state) => state.pending);
   // While a page is edited, G rests: a letter typed while the focus is on
-  // a button instead of a field must not lead away from unsaved work. The
-  // page is left with Save, Cancel or Escape.
+  // a button instead of a field must not lead away from the work. The
+  // page is left on purpose: with a button, a link or Escape.
   useShortcut(characterKeys ? "g" : null, startGo, {
     when: () => !(useGoPending.getState().pending || isDrafting()),
   });

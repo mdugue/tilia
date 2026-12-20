@@ -305,8 +305,8 @@ export default {
       delete: "Supprimer…",
     },
     edit: {
-      save: "Enregistrer",
-      cancel: "Annuler",
+      save: "Enregistrer et terminer",
+      cancel: "Abandonner",
     },
     tree: {
       graph: "Arbre",

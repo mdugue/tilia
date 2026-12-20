@@ -240,6 +240,7 @@ const EditActions = ({
     back: () => recordRoute(section, id),
     changes,
     fields,
+    name: label,
   });
   return <ActionBar actions={actions} label={label} />;
 };

@@ -72,6 +72,7 @@ import {
   lastStep,
   recordStep,
   stepBack,
+  stepCounts,
   stepForward,
 } from "./draft-steps";
 import type { DraftStep } from "./draft-steps";
@@ -1096,8 +1097,32 @@ export const mergeFile = async (
   await refresh();
 };
 
+/**
+ * Whether an edit page holds work of its own: an action in its draft or a
+ * changed field. A page nothing was done on yet does not stand in front of
+ * what is stored: the change history may still step under it, which is
+ * how the page that was saved on the way there is taken back (D-130).
+ */
+export const holdsDraftWork = (): boolean => {
+  const { draft } = useApp.getState();
+  if (draft === null) {
+    return false;
+  }
+  // Steps that were taken back are work too: they can still be redone.
+  const steps = stepCounts();
+  return draft.length > 0 || steps.back > 0 || steps.forward > 0;
+};
+
+/** The store for a step of the change history; not under a page's work. */
+const storeToStep = (what: string): TreeStore => {
+  if (holdsDraftWork()) {
+    throw new DraftUnsupportedError(what);
+  }
+  return requireStore();
+};
+
 export const undo = async (): Promise<boolean> => {
-  const undone = await storeAtOnce("Undo").undo();
+  const undone = await storeToStep("Undo").undo();
   if (undone) {
     await refresh();
   }
@@ -1105,7 +1130,7 @@ export const undo = async (): Promise<boolean> => {
 };
 
 export const redo = async (): Promise<boolean> => {
-  const redone = await storeAtOnce("Redo").redo();
+  const redone = await storeToStep("Redo").redo();
   if (redone) {
     await refresh();
   }
@@ -1128,7 +1153,14 @@ const stepOnce = async (
       return { kind: "draft" };
     }
     const stepped = direction === "undo" ? stepBack() : stepForward();
-    return stepped ? { kind: "draft" } : null;
+    if (stepped) {
+      return { kind: "draft" };
+    }
+    if (holdsDraftWork()) {
+      return null;
+    }
+    // Nothing was done on this page yet: the keys reach what was stored
+    // before it, the page that was saved on the way here.
   }
   const store = requireStore();
   const left =
@@ -1147,8 +1179,9 @@ const stepOnce = async (
     direction === "undo"
       ? entries.find((candidate) => !candidate.undone)
       : entries.findLast((candidate) => candidate.undone);
-  if (isDrafting()) {
-    // An edit page opened meanwhile: nothing is stored under its draft.
+  if (holdsDraftWork()) {
+    // An edit page was changed meanwhile: nothing is stored under what
+    // it holds.
     return { kind: "draft" };
   }
   const moved = direction === "undo" ? await store.undo() : await store.redo();

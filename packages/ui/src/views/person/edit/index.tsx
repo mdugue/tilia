@@ -3,14 +3,14 @@ import { useLayoutEffect, useRef, useState } from "react";
 
 import type { PageAction } from "../../../components/action-bar";
 import { useEditGuards } from "../../../components/edit-guards";
-import { confirmLeaving, EditFrame } from "../../../components/edit-page";
+import { confirmDiscard, EditFrame } from "../../../components/edit-page";
 import { settlePage, useOpenDraft } from "../../../components/edit-session";
 import { useTranslation } from "../../../i18n";
 import { announceSaved } from "../../../lib/backup-action";
 import { run } from "../../../lib/run";
-import { draftSession, saveDraft } from "../../../state/app";
+import { draftSession, saveDraft, waitsForSave } from "../../../state/app";
 import { useSteppedChange } from "../../../state/draft-steps";
-import { leaveTo, navigate } from "../../../state/router";
+import { leaveBack, leaveTo, navigate } from "../../../state/router";
 import type { Route } from "../../../state/router";
 import { PersonsCrumb } from "../breadcrumb";
 import {
@@ -28,10 +28,8 @@ import { NameSection } from "./name-section";
 import { NotesSection } from "./notes-section";
 import { VitalsSection } from "./vitals-section";
 
-const goBack = (): void => {
-  if (globalThis.history.length > 1) {
-    globalThis.history.back();
-  } else {
+const back = (): void => {
+  if (!leaveBack()) {
     navigate({ view: "persons" }, { force: true, replace: true });
   }
 };
@@ -59,6 +57,7 @@ export const NewPersonView = () => {
       draft: patchDraft(current.draft, changes),
     }));
   };
+  const storing = useRef(false);
   const latest = useRef(draft);
   useLayoutEffect(() => {
     latest.current = draft;
@@ -66,9 +65,10 @@ export const NewPersonView = () => {
 
   /** Creates the person and leads to their page, or on to `then`. */
   const save = async (then?: Route) => {
-    if (saving || !dirty) {
+    if (storing.current || !dirty) {
       return;
     }
+    storing.current = true;
     setSaving(true);
     // A file that is still being read in belongs to the person.
     const opened = draftSession();
@@ -80,17 +80,32 @@ export const NewPersonView = () => {
     const savedId = await run(
       async () => await saveDraft((tx) => createFromDraft(tx, latest.current))
     );
+    storing.current = false;
     setSaving(false);
     if (savedId) {
       void announceSaved();
       leaveTo(then ?? { id: savedId, view: "person" }, { force: true });
     }
   };
-  const confirmLeave = async (to: Route | null): Promise<boolean> =>
-    !dirty || (await confirmLeaving(to, save));
+  /**
+   * A person who is not created yet is not saved on the way elsewhere: the
+   * page asks before it drops what was typed. One way is different: a
+   * record the page itself added (a file) is not there without the
+   * person, so the way to it creates the person first.
+   */
+  const confirmLeave = async (to: Route | null = null): Promise<boolean> => {
+    if (!dirty) {
+      return true;
+    }
+    if (to && "id" in to && to.id && waitsForSave(to.id)) {
+      void save(to);
+      return false;
+    }
+    return await confirmDiscard();
+  };
   const cancel = async () => {
-    if (await confirmLeave(null)) {
-      goBack();
+    if (await confirmLeave()) {
+      back();
     }
   };
   useEditGuards({

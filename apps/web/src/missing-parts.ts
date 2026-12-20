@@ -5,8 +5,8 @@
  * the crash page shows. Vite reports such a failure as `vite:preloadError`:
  * the tab is loaded anew instead, so it runs the new version.
  *
- * The failure is not held back: if the reload does not happen (an edit page
- * with unsaved changes asks first, and the user stays), the crash page
+ * The failure is not held back: if the reload does not happen (the browser
+ * asks first on an edit page with changes, and the user stays), the crash page
  * shows as before. Each version loads itself anew once at most, so a part
  * missing from a release itself goes on to the crash page instead of
  * reloading forever.

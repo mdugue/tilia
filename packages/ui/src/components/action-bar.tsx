@@ -34,6 +34,8 @@ export interface PageAction {
   priority: "primary" | "plain" | "aside" | "pager" | "rare";
   run: () => void;
   disabled?: boolean;
+  /** Not in the bar for now; its keys still work. */
+  hidden?: boolean;
   /** Destructive actions sit last in the menu, set apart and in red. */
   destructive?: boolean;
   /**
@@ -220,7 +222,9 @@ export const ActionBar = ({ label, actions }: ActionBarProps) => {
     : actions.filter((action) => action.priority === "pager");
   const rare = actions.filter((action) => action.priority === "rare");
   const aside = actions.filter((action) => action.priority === "aside");
-  const plain = actions.filter((action) => action.priority === "plain");
+  const plain = actions.filter(
+    (action) => action.priority === "plain" && !action.hidden
+  );
   const primary = actions.filter((action) => action.priority === "primary");
   return (
     <div data-slot="action-bar">

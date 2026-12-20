@@ -32,7 +32,7 @@ const enter = (): void => {
   }
 };
 
-/** The tree that is on screen, read: where Save and Cancel lead. */
+/** The tree that is on screen, read: where "Fertig" and "Verwerfen" lead. */
 const readTree = (): Route => {
   const route = currentRoute();
   return route.view === "tree" ? { ...route, edit: undefined } : route;
@@ -89,9 +89,10 @@ export const TreeLinkDialog = () => {
 
 /**
  * The tree's edit mode as an edit session like a record's page has (D-52):
- * a relative that is added is a draft until Save, Cancel drops it. Another
- * person or another kind of tree is still the same session. Returns Cancel
- * and Save for the header, and the line that counts the changes.
+ * a relative that is added is a draft until the mode is left, "Verwerfen"
+ * drops it. Another person or another kind of tree is still the same
+ * session. Returns "Verwerfen" and "Fertig" for the header, and the line
+ * that counts the changes.
  */
 export const useTreeEditSession = (): {
   actions: PageAction[];
@@ -109,9 +110,9 @@ export const useTreeEditSession = (): {
     }
   }, [editing, rootId]);
   /**
-   * Save and Cancel lead to the tree on screen. Cancel drops whoever was
-   * added, so from the tree of such a person it leads to where the mode
-   * was entered; after Save they are stored and stay.
+   * "Fertig" and "Verwerfen" lead to the tree on screen. "Verwerfen" drops
+   * whoever was added, so from the tree of such a person it leads to where
+   * the mode was entered; after "Fertig" they are stored and stay.
    */
   const back = (): Route => {
     const shown = readTree();
