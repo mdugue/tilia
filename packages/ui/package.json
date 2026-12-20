@@ -31,10 +31,10 @@
     "i18next": "^27.2.15",
     "isbot": "^5.2.6",
     "lucide-react": "^1.94.0",
-    "maplibre-gl": "^6.22.0",
+    "maplibre-gl": "^6.23.0",
     "react": "catalog:",
     "react-dom": "catalog:",
-    "react-i18next": "^18.0.3",
+    "react-i18next": "^18.0.4",
     "zustand": "^5.1.0"
   },
   "devDependencies": {
