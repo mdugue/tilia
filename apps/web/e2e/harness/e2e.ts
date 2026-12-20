@@ -93,7 +93,7 @@ const run = async (
   try {
     await within(START_TIMEOUT_MS, "The start of the app", session.start());
     await within(BODY_TIMEOUT_MS, "The test", body(session.app));
-    expect(session.problems, "errors while the test ran").toEqual([]);
+    expect(session.problems, "errors while the test ran").toStrictEqual([]);
   } catch (error) {
     const directory = await within(
       CAPTURE_TIMEOUT_MS,
