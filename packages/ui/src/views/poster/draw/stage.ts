@@ -14,12 +14,20 @@ import type { PickArea } from "./scene";
 
 /** The whole sheet is kept at about this many pixels. */
 const WHOLE_PIXELS = 1_500_000;
-/** The part in view is painted at no more than this many pixels. */
-const MOST_PIXELS = 12_000_000;
+/**
+ * With room around the view the picture has at most this many pixels (a
+ * phone's browser gives a canvas no more than about 16 million).
+ */
+const ROOMY_PIXELS = 16_000_000;
+/** The view alone is painted sharp up to this many: a 6K screen in full. */
+const MOST_PIXELS = 36_000_000;
 /** Sizes closer than this share are the same size. */
 const SAME_SIZE = 0.001;
-/** Painted beyond the view on every side, as a share of it: room to move. */
-const MARGIN = 0.25;
+/**
+ * Painted beyond the view on every side, as a share of it: room to move,
+ * as much as the pixels allow.
+ */
+const MARGINS = [0.25, 0.1, 0] as const;
 
 export interface Stage {
   /**
@@ -56,9 +64,18 @@ const put = (canvas: HTMLCanvasElement, picture: ImageBitmap): void => {
 const between = (value: number, low: number, high: number): number =>
   Math.min(high, Math.max(low, value));
 
+interface Part {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
 /**
  * The part of the sheet to paint for what `frame` shows of `host`, at the
- * screen's sharpness; `null` when the sheet is out of view.
+ * screen's sharpness; `null` when the sheet is out of view. Sharpness comes
+ * before room to move: on a large screen the room around the view is given
+ * up first, and only a view larger than any screen is painted coarser.
  */
 const wantedIn = (
   host: Element,
@@ -73,38 +90,44 @@ const wantedIn = (
   const ratio = globalThis.devicePixelRatio || 1;
   /** Screen pixels for one millimetre of the sheet. */
   const zoom = sheet.width / shown.width;
-  const roomX = (seen.width * MARGIN) / zoom;
-  const roomY = (seen.height * MARGIN) / zoom;
-  const right = between(
-    (seen.right - sheet.left) / zoom + roomX,
-    0,
-    shown.width
-  );
-  const bottom = between(
-    (seen.bottom - sheet.top) / zoom + roomY,
-    0,
-    shown.height
-  );
-  const roughLeft = between(
-    (seen.left - sheet.left) / zoom - roomX,
-    0,
-    shown.width
-  );
-  const roughTop = between(
-    (seen.top - sheet.top) / zoom - roomY,
-    0,
-    shown.height
-  );
+  const sharp = zoom * ratio;
   // The picture starts on a pixel of the screen, so it is not blurred.
   const snap = (edge: number, rough: number): number =>
     (Math.floor((edge + rough * zoom) * ratio) / ratio - edge) / zoom;
-  const left = Math.max(0, snap(sheet.left, roughLeft));
-  const top = Math.max(0, snap(sheet.top, roughTop));
+  const partWith = (margin: number): Part => {
+    const roomX = (seen.width * margin) / zoom;
+    const roomY = (seen.height * margin) / zoom;
+    const roughLeft = between(
+      (seen.left - sheet.left) / zoom - roomX,
+      0,
+      shown.width
+    );
+    const roughTop = between(
+      (seen.top - sheet.top) / zoom - roomY,
+      0,
+      shown.height
+    );
+    return {
+      bottom: between(
+        (seen.bottom - sheet.top) / zoom + roomY,
+        0,
+        shown.height
+      ),
+      left: Math.max(0, snap(sheet.left, roughLeft)),
+      right: between((seen.right - sheet.left) / zoom + roomX, 0, shown.width),
+      top: Math.max(0, snap(sheet.top, roughTop)),
+    };
+  };
+  const pixelsOf = (part: Part): number =>
+    (part.right - part.left) * (part.bottom - part.top) * sharp * sharp;
+  const part =
+    MARGINS.map(partWith).find((tried) => pixelsOf(tried) <= ROOMY_PIXELS) ??
+    partWith(0);
+  const { left, top, right, bottom } = part;
   if (right <= left || bottom <= top) {
     return null;
   }
-  const sharp = zoom * ratio;
-  const pixels = (right - left) * (bottom - top) * sharp * sharp;
+  const pixels = pixelsOf(part);
   const scale =
     pixels > MOST_PIXELS ? sharp * Math.sqrt(MOST_PIXELS / pixels) : sharp;
   return {
