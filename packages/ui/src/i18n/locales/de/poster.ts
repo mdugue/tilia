@@ -12,7 +12,7 @@ export default {
       tree: "Der Klassiker: Generation für Generation, mit Namen und Lebensdaten.",
     },
     large:
-      "Bei {{persons}} Personen passt nicht alles gut lesbar auf ein Blatt. Am besten beginnst du mit einem Ausschnitt und erweiterst ihn dann unter „Umfang“.",
+      "Bei {{persons}} Personen passt nicht alles gut lesbar auf ein Blatt. Jede Form beginnt deshalb mit einem Ausschnitt um diese Person, den du unter „Umfang“ erweiterst.",
     title: "Was möchtest du gestalten?",
   },
   title: "Gestalten",
@@ -416,6 +416,7 @@ export default {
   reach: {
     label: "Verwandtschaftsgrad",
     all: "Alle Verwandten",
+    first: "Für den Anfang die Verwandten {{reach}}",
     d1: "1. Grad: Eltern und Kinder",
     d2: "2. Grad: dazu Großeltern, Geschwister, Enkel",
     d3: "3. Grad: dazu Onkel, Tanten, Nichten, Neffen",

@@ -109,6 +109,48 @@ export const degreesFrom = (
   return degrees;
 };
 
+/** From here on a family does not fit one sheet legibly, whatever the kind. */
+export const LARGE_FAMILY = 300;
+/** As many relatives as a first poster shows with names one can still read. */
+const COMFORTABLE = 250;
+/** A first poster never starts closer than uncles, aunts, nieces and nephews. */
+const NEAREST_START = 3;
+const FARTHEST_START = 6;
+
+/**
+ * How far a first poster of everyone reaches from `rootId` in a large
+ * family: as far as the relatives stay a number one sheet can carry, so
+ * the first thing seen is a poster and not a cloud of dots. `null` where
+ * the family is small, or where no blood relative would be left out.
+ */
+export const comfortableReach = (
+  snapshot: TreeSnapshot,
+  rootId: string
+): number | null => {
+  if (snapshot.persons.size < LARGE_FAMILY || !snapshot.persons.has(rootId)) {
+    return null;
+  }
+  const within = Array.from({ length: FARTHEST_START + 1 }, () => 0);
+  let beyond = 0;
+  for (const degree of degreesFrom(snapshot, rootId).values()) {
+    if (degree > FARTHEST_START) {
+      beyond += 1;
+    } else {
+      within[degree] = (within[degree] ?? 0) + 1;
+    }
+  }
+  let reach = 0;
+  let shown = 0;
+  for (const [degree, count] of within.entries()) {
+    if (degree > NEAREST_START && shown + count > COMFORTABLE) {
+      break;
+    }
+    shown += count;
+    reach = degree;
+  }
+  return reach === FARTHEST_START && beyond === 0 ? null : reach;
+};
+
 export interface ReachedTree {
   snapshot: TreeSnapshot;
   /** Blood relatives the reach leaves out. */

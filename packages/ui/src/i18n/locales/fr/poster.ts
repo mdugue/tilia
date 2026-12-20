@@ -12,7 +12,7 @@ export default {
       tree: "Le classique : génération après génération, avec noms et dates.",
     },
     large:
-      "Avec {{persons}} personnes, tout ne tient pas lisiblement sur une feuille. Le mieux est de commencer par une partie, puis de l’élargir sous « Étendue ».",
+      "Avec {{persons}} personnes, tout ne tient pas lisiblement sur une feuille. Chaque forme commence donc par une partie autour de cette personne, que vous élargissez sous « Étendue ».",
     title: "Que souhaitez-vous créer ?",
   },
   title: "Créer",
@@ -417,6 +417,7 @@ export default {
   reach: {
     label: "Degré de parenté",
     all: "Tous les parents",
+    first: "Pour commencer, les parents {{reach}}",
     d1: "1er degré : parents et enfants",
     d2: "2e degré : avec grands-parents, frères et sœurs, petits-enfants",
     d3: "3e degré : avec oncles, tantes, neveux, nièces",

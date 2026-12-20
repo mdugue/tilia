@@ -11,7 +11,7 @@ export default {
       tree: "The classic: generation by generation, with names and dates.",
     },
     large:
-      "With {{persons}} persons, not everything fits legibly on one sheet. It is best to start with a part and widen it under “Scope”.",
+      "With {{persons}} persons, not everything fits legibly on one sheet. So every form starts with a part around this person, which you widen under “Scope”.",
     title: "What would you like to make?",
   },
   title: "Create",
@@ -416,6 +416,7 @@ export default {
   reach: {
     label: "Degree of kinship",
     all: "All relatives",
+    first: "To begin with, relatives {{reach}}",
     d1: "1st degree: parents and children",
     d2: "2nd degree: plus grandparents, siblings, grandchildren",
     d3: "3rd degree: plus uncles, aunts, nieces, nephews",

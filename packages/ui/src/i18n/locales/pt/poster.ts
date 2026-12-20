@@ -12,7 +12,7 @@ export default {
       tree: "O clássico: geração por geração, com nomes e datas.",
     },
     large:
-      "Com {{persons}} pessoas, nem tudo cabe de forma legível em uma folha. O melhor é começar com uma parte e ampliá-la depois em “Abrangência”.",
+      "Com {{persons}} pessoas, nem tudo cabe de forma legível em uma folha. Por isso, cada forma começa com uma parte em torno desta pessoa, que você amplia em “Abrangência”.",
     title: "O que você quer criar?",
   },
   title: "Criar",
@@ -416,6 +416,7 @@ export default {
   reach: {
     label: "Grau de parentesco",
     all: "Todos os parentes",
+    first: "Para começar, os parentes {{reach}}",
     d1: "1º grau: pais e filhos",
     d2: "2º grau: mais avós, irmãos, netos",
     d3: "3º grau: mais tios, sobrinhos",

@@ -1,14 +1,30 @@
+import type { NameStyle } from "@urahn/core";
+import { useDeferredValue, useMemo } from "react";
 import type { ReactNode } from "react";
 
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
 import { formatRoute } from "../../state/router";
-import { POSTER_KINDS } from "./layout";
-import type { PosterKind } from "./layout";
+import { Drawing, nameFontOf, POSTER_THEMES } from "./art";
+import { useGroupHues } from "./colour-choice";
+import { comfortableReach, LARGE_FAMILY } from "./cut";
+import { hueOrderOf, layoutPoster, POSTER_KINDS, POSTER_PARTS } from "./layout";
+import type { PosterKind, PosterLayout } from "./layout";
+import { usePosterLook } from "./look";
+import { measureWith } from "./metrics";
+import { useFontMetrics } from "./use-metrics";
+import { usePosterOptions } from "./use-options";
 
-/** From here on a family does not fit one sheet legibly, whatever the kind. */
-const LARGE_FAMILY = 300;
+/** A small poster shows this many generations: enough to tell its form. */
+const SMALL_GENERATIONS = 4;
+/** Fewer persons than this make no picture of a kind. */
+const FEWEST_SHOWN = 3;
+const NO_CUT: readonly string[] = [];
+const NO_GROUPS: PosterLayout["groups"] = [];
+const keepColours = () => {
+  // A small poster shows the colours; it changes none.
+};
 
 const STROKE = {
   fill: "none",
@@ -17,7 +33,7 @@ const STROKE = {
   strokeWidth: 1.5,
 } as const;
 
-/** What each kind looks like, in a few strokes: not a poster, a promise of one. */
+/** What each kind looks like, in a few strokes: shown until the small poster is drawn, and where the family gives none. */
 const SKETCHES: Record<PosterKind, ReactNode> = {
   fan: (
     <g {...STROKE}>
@@ -69,16 +85,116 @@ const SKETCHES: Record<PosterKind, ReactNode> = {
 };
 
 /**
+ * A kind as a small poster of this family, around the same person and in
+ * the look kept on this device: a few generations, without legend or
+ * portraits, laid out after the page stands. Where the family gives too
+ * little for a picture (no ancestors known), the sketch stays.
+ */
+const SmallPoster = ({
+  kind,
+  rootId,
+}: {
+  kind: PosterKind;
+  rootId: string;
+}) => {
+  const snapshot = useSnapshot();
+  const [look] = usePosterLook();
+  const measured = useFontMetrics(nameFontOf(look.font));
+  const { metrics } = measured;
+  const measure = useMemo(() => measureWith(metrics), [metrics]);
+  const nameStyle: NameStyle = look.shortNames ? "short" : "full";
+  const part = POSTER_PARTS[kind][0] ?? "ancestors";
+  const small = useMemo(
+    () => ({
+      ...look,
+      generations: Math.min(look.generations, SMALL_GENERATIONS),
+      legend: false,
+      portraits: false,
+      umfeld: false,
+    }),
+    [look]
+  );
+  // Stems as they will begin: everyone, or in a large family the close relatives.
+  const reach = useMemo(
+    () => (kind === "stems" ? comfortableReach(snapshot, rootId) : null),
+    [kind, snapshot, rootId]
+  );
+  const options = usePosterOptions(
+    small,
+    nameStyle,
+    {
+      cut: NO_CUT,
+      kind,
+      part,
+      plain: false,
+      reach,
+      rootId,
+    },
+    measured
+  );
+  // The page and its words first, the drawings after.
+  const asked = useDeferredValue(options, null);
+  const layout = useMemo(
+    () => (asked ? layoutPoster(snapshot, asked) : null),
+    [snapshot, asked]
+  );
+  const { hues, tone } = useGroupHues(
+    look,
+    layout?.groups ?? NO_GROUPS,
+    keepColours,
+    hueOrderOf(kind, part, look.colouring)
+  );
+  if (!layout || layout.shown < FEWEST_SHOWN) {
+    return (
+      <svg
+        aria-hidden="true"
+        className="absolute inset-0 m-auto size-20"
+        style={{ color: POSTER_THEMES[look.theme].line }}
+        viewBox="0 0 80 64"
+      >
+        {SKETCHES[kind]}
+      </svg>
+    );
+  }
+  return (
+    <svg
+      aria-hidden="true"
+      className="absolute inset-3 size-[calc(100%-1.5rem)]"
+      data-slot="poster-small"
+      viewBox={`0 0 ${layout.width} ${layout.height}`}
+    >
+      <Drawing
+        bands={look.bands}
+        boxStyle={look.boxStyle}
+        bridges={look.bridges}
+        font={look.font}
+        hues={hues}
+        layout={layout}
+        marked={null}
+        marks={false}
+        measure={measure}
+        nameStyle={nameStyle}
+        scale={1}
+        theme={look.theme}
+        ties={look.ties}
+        tone={tone}
+      />
+    </svg>
+  );
+};
+
+/**
  * Where "Gestalten" begins when the address names no kind yet: what is
- * made here, and the four kinds to choose from, each with a sketch and a
- * sentence. A first poster of whatever comes first would say less, and for
- * a large family it is the one that looks worst.
+ * made here, and the four kinds to choose from, each as a small poster of
+ * this very family with a sentence. A first poster of whatever comes first
+ * would say less, and for a large family it is the one that looks worst.
  */
 export const PosterStart = ({ rootId }: { rootId: string }) => {
   const { t, i18n } = useTranslation("poster");
   const labels = useLabels();
   const snapshot = useSnapshot();
   const persons = snapshot.persons.size;
+  const [{ theme }] = usePosterLook();
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 py-8 md:py-12">
       <header className="flex flex-col gap-2">
@@ -93,17 +209,16 @@ export const PosterStart = ({ rootId }: { rootId: string }) => {
         {POSTER_KINDS.map((kind) => (
           <li key={kind}>
             <a
-              className="border-border bg-card hover:bg-accent focus-visible:outline-ring flex h-full items-center gap-4 rounded-xl border p-4 text-inherit no-underline transition-colors focus-visible:outline-2"
+              className="border-border bg-elevated hover:bg-muted flex h-full flex-col overflow-hidden rounded-xl border text-inherit no-underline transition-colors"
               href={formatRoute({ id: rootId, kind, view: "poster" })}
             >
-              <svg
-                aria-hidden="true"
-                className="text-primary size-20 shrink-0"
-                viewBox="0 0 80 64"
+              <span
+                className="border-border relative block aspect-[2/1] border-b"
+                style={{ background: POSTER_THEMES[theme].background }}
               >
-                {SKETCHES[kind]}
-              </svg>
-              <span className="flex flex-col gap-1">
+                <SmallPoster kind={kind} rootId={rootId} />
+              </span>
+              <span className="flex flex-col gap-1 p-4">
                 <span className="font-medium">{t(`kind.${kind}`)}</span>
                 <span className="text-muted-foreground text-sm text-pretty">
                   {t(`start.kind.${kind}`)}

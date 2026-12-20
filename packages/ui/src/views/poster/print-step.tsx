@@ -379,6 +379,7 @@ export const ExportFoot = ({
   explains,
   fileTitle,
   fit,
+  pending,
   sheetRef,
   svgRef,
   tiles,
@@ -394,6 +395,8 @@ export const ExportFoot = ({
   fileTitle: string;
   /** Until the poster is laid out there is nothing to save. */
   fit: PaperFit | undefined;
+  /** While the poster on the page is still the one before the last change: saving would save that one. */
+  pending: boolean;
   sheetRef: RefObject<SVGSVGElement | null>;
   svgRef: RefObject<SVGSVGElement | null>;
   /** The sheets to glue the poster from, where it is split. */
@@ -490,7 +493,7 @@ export const ExportFoot = ({
         <Button
           className="min-w-0 flex-1 rounded-e-none"
           data-variant="solid"
-          disabled={!sheet}
+          disabled={!sheet || pending}
           onClick={() => {
             void savePdf();
           }}
@@ -505,7 +508,7 @@ export const ExportFoot = ({
                 aria-label={t("moreWays")}
                 className="border-background/30 rounded-s-none border-s"
                 data-variant="solid"
-                disabled={!fit}
+                disabled={!fit || pending}
               />
             }
           >

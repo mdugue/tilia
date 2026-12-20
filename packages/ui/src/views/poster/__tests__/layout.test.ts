@@ -11,6 +11,7 @@ import {
 import type { TreeSnapshot } from "@urahn/core";
 import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 
+import { comfortableReach, degreesFrom } from "../cut";
 import type { FanForm } from "../fan";
 import { BOX_WIDTH, layoutPoster, TREE_FORMS } from "../layout";
 import type {
@@ -378,6 +379,23 @@ test("a reach holds the poster to near relatives and counts the rest", () => {
   expect(near.boxes.length).toBeLessThan(all.boxes.length);
   expect(near.left).toBeGreaterThan(0);
   expect(all.left).toBe(0);
+});
+
+test("a large family's first poster of everyone holds to the relatives a sheet carries", () => {
+  const reach = comfortableReach(snapshot, home);
+  const degrees = [...degreesFrom(snapshot, home).values()];
+  const within = (most: number) =>
+    degrees.filter((degree) => degree <= most).length;
+  expect(reach).not.toBeNull();
+  expect(reach).toBeGreaterThanOrEqual(3);
+  expect(reach).toBeLessThanOrEqual(6);
+  // As far as it goes without a crowd; one degree more would be one.
+  expect(reach === 3 || within(reach ?? 0) <= 250).toBe(true);
+  expect(reach === 6 || within((reach ?? 0) + 1) > 250).toBe(true);
+  // A small family, and someone the tree does not know, start with everyone.
+  const few = new Map([...snapshot.persons].slice(0, 40));
+  expect(comfortableReach({ ...snapshot, persons: few }, home)).toBeNull();
+  expect(comfortableReach(snapshot, "nobody")).toBeNull();
 });
 
 test("stems and timeline within a reach show no distant relatives", () => {

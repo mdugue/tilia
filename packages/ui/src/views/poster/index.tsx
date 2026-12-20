@@ -52,9 +52,9 @@ import {
 } from "./card";
 import type { CardSetup } from "./card";
 import { useGroupHues } from "./colour-choice";
+import { comfortableReach } from "./cut";
 import { DesignPanel } from "./design-panel";
 import type { PanelSection } from "./design-panel";
-import type { Include } from "./include";
 import {
   hueOrderOf,
   layoutPoster,
@@ -66,7 +66,6 @@ import type {
   PosterLayout,
   PosterOptions,
   PosterPart,
-  PosterWords,
 } from "./layout";
 import {
   cancelLayout,
@@ -74,7 +73,7 @@ import {
   releaseLayoutWorker,
 } from "./layout-client";
 import { sideOf, usePosterLook, usePosterRoute } from "./look";
-import type { Format, PosterLook } from "./look";
+import type { Format } from "./look";
 import { measureWith } from "./metrics";
 import type { FontMetrics } from "./metrics";
 import {
@@ -104,9 +103,8 @@ import { PosterStart } from "./start";
 import { PosterTiles, TileGrid } from "./tiles";
 import { stretchTimeline } from "./timeline";
 import { useFontMetrics } from "./use-metrics";
+import { usePosterOptions, useWordsData } from "./use-options";
 import { OnTheWall, wallScene } from "./wall";
-import { COUNTED, SLOT, wordsFromData } from "./words";
-import type { PosterWordsData } from "./words";
 
 const AUTO = "auto";
 const MAX_ZOOM = 40;
@@ -216,116 +214,6 @@ const useFileTitle = (
   ]
     .filter((piece) => piece !== null)
     .join(" – ");
-};
-
-/** Generations named by their own word ("Urgroßeltern"); further out by number. */
-const NAMED_GENERATIONS = [1, 2, 3, 4] as const;
-/** No tree on a poster goes further. */
-const MOST_GENERATIONS = 40;
-
-const generationWords = (
-  named: (generation: (typeof NAMED_GENERATIONS)[number]) => string,
-  numbered: (generation: number) => string
-): string[] =>
-  Array.from({ length: MOST_GENERATIONS + 1 }, (_, generation) => {
-    const own = NAMED_GENERATIONS.find((value) => value === generation);
-    if (own !== undefined) {
-      return named(own);
-    }
-    return generation === 0 ? "" : numbered(generation);
-  });
-
-/** The poster's sentences as templates, the one list of its words. */
-const useWordTemplates = (
-  metrics: FontMetrics,
-  nameStyle: NameStyle
-): Omit<PosterWordsData, "names" | "years"> => {
-  const { t } = useTranslation("poster");
-  return useMemo(
-    () => ({
-      metrics,
-      nameStyle,
-      branch: t("legend.branch", { name: SLOT }),
-      century: t("legend.century", { century: SLOT }),
-      childOf: t("childOf", { name: SLOT }),
-      childrenApart: Array.from({ length: COUNTED + 1 }, (_, count) =>
-        t("childrenApart", { count })
-      ),
-      generations: {
-        down: generationWords(
-          (count) => t(`rows.down${count}`),
-          (count) => t("rows.downMore", { count: count - 2, generation: count })
-        ),
-        up: generationWords(
-          (count) => t(`rows.up${count}`),
-          (count) => t("rows.upMore", { count: count - 2, generation: count })
-        ),
-      },
-      side: t("legend.side", { name: SLOT }),
-      stem: t("legend.stem", { name: SLOT }),
-      unknown: t("legend.unknown"),
-      unnamed: t("common:unnamedPerson"),
-    }),
-    [t, metrics, nameStyle]
-  );
-};
-
-const NO_ONE: ReadonlyMap<string, string> = new Map();
-
-/** The words for a layout on this page: names looked up as they are needed. */
-const usePosterWords = (
-  metrics: FontMetrics,
-  nameStyle: NameStyle
-): PosterWords => {
-  const templates = useWordTemplates(metrics, nameStyle);
-  const labels = useLabels();
-  return useMemo(
-    () => ({
-      ...wordsFromData({ ...templates, names: NO_ONE, years: NO_ONE }),
-      name: (personId: string) => labels.person(personId, nameStyle),
-      years: (personId: string) => labels.lifespan(personId),
-    }),
-    [templates, labels, nameStyle]
-  );
-};
-
-/** `make`, called the first time it is asked for and remembered. */
-const once = <T,>(make: () => T): (() => T) => {
-  let made: { value: T } | null = null;
-  return () => {
-    made ??= { value: make() };
-    return made.value;
-  };
-};
-
-/**
- * The words as data for the worker, every name and lifespan looked up:
- * only when a layout goes there, and once for each tree.
- */
-const useWordsData = (
-  metrics: FontMetrics,
-  nameStyle: NameStyle
-): (() => PosterWordsData) => {
-  const templates = useWordTemplates(metrics, nameStyle);
-  const labels = useLabels();
-  const snapshot = useSnapshot();
-  const lookedUp = useMemo(
-    () =>
-      once(() => {
-        const names = new Map<string, string>();
-        const years = new Map<string, string>();
-        for (const id of snapshot.persons.keys()) {
-          names.set(id, labels.person(id, nameStyle));
-          years.set(id, labels.lifespan(id));
-        }
-        return { names, years };
-      }),
-    [labels, snapshot, nameStyle]
-  );
-  return useMemo(
-    () => once(() => ({ ...templates, ...lookedUp() })),
-    [templates, lookedUp]
-  );
 };
 
 interface Laying {
@@ -453,6 +341,16 @@ const useHeld = <T,>(value: T, hold: boolean): T => {
     setHeld(value);
   }
   return value;
+};
+
+/**
+ * What the page draws of `value`: it waits for its layout and lets the
+ * panel answer first. `pending` while that is still the poster from before
+ * the last change, which is then not the one to save.
+ */
+const useShown = <T,>(value: T, stale: boolean) => {
+  const shown = useDeferredValue(useHeld(value, stale));
+  return { pending: stale || shown !== value, shown };
 };
 
 const NO_ACTIONS = (): [] => [];
@@ -997,6 +895,24 @@ const useKeyed = <T,>(key: string, initial: T): [T, (value: T) => void] => {
   ];
 };
 
+/**
+ * How far a poster reaches from its person. Stems draw everyone: in a
+ * large family the first poster holds to the relatives a sheet can carry
+ * (`comfortableReach`), and "Umfang" widens it. `startedAt` is that first
+ * reach while the poster still has it.
+ */
+const useReach = (shownAs: string, rootId: string) => {
+  const { kind, plain } = usePosterRoute();
+  const snapshot = useSnapshot();
+  const first = useMemo(
+    () =>
+      kind === "stems" && !plain ? comfortableReach(snapshot, rootId) : null,
+    [kind, plain, snapshot, rootId]
+  );
+  const [reach, setReach] = useKeyed<number | null>(shownAs, first);
+  return { reach, setReach, startedAt: reach === first ? first : null };
+};
+
 interface Shown {
   format?: Format;
   kind?: PosterKind;
@@ -1026,19 +942,6 @@ const useMarked = (shownAs: string) => {
   return { markId: marked ? markId : null, marked, setMarkId };
 };
 
-/** The switches of who comes on, as one value that keeps while they do. */
-const useIncludeOf = ({
-  formerPartners,
-  inLawAncestors,
-  stepChildren,
-  infants,
-  unnamed,
-}: PosterLook): Include =>
-  useMemo(
-    () => ({ formerPartners, infants, inLawAncestors, stepChildren, unnamed }),
-    [formerPartners, infants, inLawAncestors, stepChildren, unnamed]
-  );
-
 const NO_CUT: readonly string[] = [];
 const NO_GROUPS: PosterLayout["groups"] = [];
 
@@ -1060,6 +963,35 @@ const CutNotice = ({
       <Button data-variant="ghost" onClick={onClear}>
         <XIcon aria-hidden="true" />
         {t("cut.clear")}
+      </Button>
+    </output>
+  );
+};
+
+/**
+ * Said over the first poster of a large family, which holds to the close
+ * relatives: why so few, and the way to everyone.
+ */
+const ReachNotice = ({
+  reach,
+  quiet,
+  onAll,
+}: {
+  /** The reach the poster began with, while it still has it. */
+  reach: number | null;
+  /** While another line stands there (someone's descendants are marked). */
+  quiet: boolean;
+  onAll: () => void;
+}) => {
+  const { t } = useTranslation("poster");
+  if (reach === null || quiet) {
+    return null;
+  }
+  return (
+    <output data-slot="poster-notice">
+      {t("reach.first", { reach: t("file.reach", { count: reach }) })}
+      <Button data-variant="ghost" onClick={onAll}>
+        {t("reach.all")}
       </Button>
     </output>
   );
@@ -1117,100 +1049,6 @@ const useSubtitle = (layout: PosterLayout | null): string => {
   return `${t("subtitle", { count: layout.shown })} · ${made}`;
 };
 
-/** What the layout is asked for; the same object as long as nothing changed. */
-const usePosterOptions = (
-  look: PosterLook,
-  nameStyle: NameStyle,
-  shown: {
-    kind: PosterKind;
-    part: PosterPart;
-    plain: boolean;
-    rootId: string;
-    cut: readonly string[];
-    reach: number | null;
-  },
-  { metrics, ready }: { metrics: FontMetrics; ready: boolean }
-): PosterOptions | null => {
-  const words = usePosterWords(metrics, nameStyle);
-  const {
-    arrangement,
-    colouring,
-    descent,
-    families,
-    generations,
-    legend,
-    period,
-    umfeld,
-    fanForm,
-    livingYears,
-    sheet,
-    siblings,
-    otherParents,
-    treeForm,
-    portraits,
-  } = look;
-  const include = useIncludeOf(look);
-  const { kind, part, plain, rootId, cut, reach } = shown;
-  // Only a turned fan is laid out for the side; other kinds just fit the sheet.
-  const across = kind === "fan" && sideOf(kind, sheet) === "across";
-  return useMemo(
-    () =>
-      rootId && ready
-        ? {
-            across,
-            arrangement,
-            colouring,
-            cut,
-            descent,
-            families,
-            generations,
-            kind,
-            legend,
-            part,
-            period,
-            reach,
-            umfeld,
-            fanForm,
-            include,
-            livingYears,
-            siblings,
-            otherParents,
-            treeForm,
-            portraits,
-            // Plain stems: no one's ancestors stand out.
-            rootId: plain ? "" : rootId,
-            words,
-          }
-        : null,
-    [
-      across,
-      arrangement,
-      colouring,
-      cut,
-      descent,
-      families,
-      generations,
-      kind,
-      legend,
-      part,
-      period,
-      plain,
-      reach,
-      umfeld,
-      fanForm,
-      include,
-      livingYears,
-      ready,
-      siblings,
-      otherParents,
-      treeForm,
-      portraits,
-      rootId,
-      words,
-    ]
-  );
-};
-
 /**
  * "Gestalten": the family as a poster or a card. Four kinds (a tree, one
  * fan around a person, every stem as a fan, lives on a time axis), each
@@ -1236,7 +1074,7 @@ const Designing = ({ rootId }: { rootId: string }) => {
   const pickPopover = useMemo(() => createPopoverController<Pick>(), []);
   const { markId, marked, setMarkId } = useMarked(shownAs);
   const [cut, setCut] = useKeyed<readonly string[]>(shownAs, NO_CUT);
-  const [reach, setReach] = useKeyed<number | null>(shownAs, null);
+  const { reach, setReach, startedAt } = useReach(shownAs, rootId);
   const svgRef = useRef<SVGSVGElement>(null);
   const sheetRef = useRef<SVGSVGElement>(null);
   const greeting = useGreeting(format, look.greeting);
@@ -1337,8 +1175,7 @@ const Designing = ({ rootId }: { rootId: string }) => {
       look.wall,
     ]
   );
-  // What is drawn waits for its layout, and lets the panel answer first.
-  const shown = useDeferredValue(useHeld(drawn, stale));
+  const { pending, shown } = useShown(drawn, stale);
   const onPress = useCallback(
     (target: Element, at: ScreenPoint) => openPick(target, pickPopover, at),
     [pickPopover]
@@ -1478,6 +1315,7 @@ const Designing = ({ rootId }: { rootId: string }) => {
           explains={printing}
           fit={ready?.fit}
           fileTitle={fileTitle}
+          pending={pending}
           sheetRef={sheetRef}
           svgRef={svgRef}
           tiles={tiles}
@@ -1490,6 +1328,13 @@ const Designing = ({ rootId }: { rootId: string }) => {
           {stage}
           {stale ? <Updating progress={progress} /> : null}
           <AloneNotice part={part} shown={ready?.layout.shown} />
+          <ReachNotice
+            onAll={() => {
+              setReach(null);
+            }}
+            quiet={markId !== null}
+            reach={startedAt}
+          />
           <CutNotice
             cut={cut}
             onClear={() => {

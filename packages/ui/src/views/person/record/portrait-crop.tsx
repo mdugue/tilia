@@ -12,16 +12,23 @@ import { useOriginal } from "../../media/use-original";
 const START_SHARE = 0.8;
 const HALF = 2;
 
-/** A circle about the middle of the picture, to start from. */
+/** On an upright picture the face is above the middle: about here, from the top. */
+const FACE_HEIGHT = 0.38;
+
+/**
+ * The circle to start from: in the middle of a picture that lies across,
+ * and where the face usually is on one that stands upright.
+ */
 const startRegion = (item: MediaItem): CropRect => {
   const width = item.width ?? 1;
   const height = item.height ?? 1;
   const side = Math.min(width, height) * START_SHARE;
+  const middle = height > width ? height * FACE_HEIGHT : height / HALF;
   return {
     height: side / height,
     width: side / width,
     x: (width - side) / HALF / width,
-    y: (height - side) / HALF / height,
+    y: Math.max(0, middle - side / HALF) / height,
   };
 };
 

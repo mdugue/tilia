@@ -13,6 +13,7 @@ import {
   linkStarting,
   menuItem,
   pageTitle,
+  status,
   textbox,
 } from "./harness/query";
 import { choose, openRoute, saveFile } from "./harness/steps";
@@ -627,6 +628,32 @@ e2e("Gestalten begins with the kinds to choose from", async (app) => {
     })
   ).toBeVisible();
 });
+
+// Stems draw everyone, and of a few thousand persons that is a cloud of
+// dots: the first poster of a large family holds to the close relatives,
+// says so, and one press shows everyone.
+e2e(
+  "stems of a large family begin with the close relatives",
+  { fixture: "hartmann" },
+  async (app) => {
+    const page = await openGestalten(app, "/poster?kind=stems&part=everyone");
+    const first = status(
+      page,
+      // The line and its one way out, read as one text.
+      t("poster:reach.first", {
+        reach: t("poster:file.reach", { count: 6 }),
+      }) + t("poster:reach.all")
+    );
+    await expect(first).toBeVisible();
+    await openSection(page, t("poster:sections.scope"));
+    const degree = combobox(page, t("poster:reach.label"));
+    await expect(degree).toHaveText(t("poster:reach.d6"));
+
+    await button(first, t("poster:reach.all")).click();
+    await expect(first).toHaveCount(0);
+    await expect(degree).toHaveText(t("poster:reach.all"));
+  }
+);
 
 // A right click on the poster opens what a press opens there, not a menu
 // that only zooms.
