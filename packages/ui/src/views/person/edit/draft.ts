@@ -44,6 +44,7 @@ import {
   hasNameParts,
 } from "../../../components/editors/name-draft";
 import type { NameDraft } from "../../../components/editors/name-draft";
+import { personCrop } from "../../../lib/face-frame";
 import { kindOfItem } from "../../media/logic";
 
 /** The two events every life has; everything else is in the event list. */
@@ -862,10 +863,7 @@ export const cropOf = (
   if (chosen !== undefined) {
     return chosen;
   }
-  const link = personId
-    ? personLinks(snapshot, personId).find((entry) => entry.mediaId === mediaId)
-    : undefined;
-  return link?.cropRect ?? null;
+  return personId ? personCrop(snapshot, personId, mediaId) : null;
 };
 
 const planMedia = (

@@ -406,24 +406,16 @@ const placeColumns = (
 ];
 
 interface PlaceTableProps {
+  /** The places the filters let through, in the tree's order. */
   nodes: readonly PlaceNode[];
   search: SearchResult | null;
-  /** The places the filters let through; `null`: all. */
-  allowed: ReadonlySet<string> | null;
   glideKey: unknown;
 }
 
 /** Every place in one list; of a search, the places it found. */
-const PlaceTable = ({ nodes, search, allowed, glideKey }: PlaceTableProps) => {
+const PlaceTable = ({ nodes, search, glideKey }: PlaceTableProps) => {
   const { t } = useTranslation("places");
-  // The tree keeps what lies above and below a hit; a list has no branches.
-  const rows = useMemo(
-    () =>
-      foundRows(flatten(nodes), search).filter(
-        (node) => allowed?.has(node.id) ?? true
-      ),
-    [nodes, search, allowed]
-  );
+  const rows = useMemo(() => foundRows(nodes, search), [nodes, search]);
   const locale = useLocale();
   const columns = useMemo(() => placeColumns(t, locale), [t, locale]);
   return (
@@ -555,7 +547,7 @@ export const PlaceToolbar = ({
 
 /** The register: the places themselves, as a tree or a list. */
 export const PlaceList = ({
-  places: { allowed, glideKey, result, search, shownQuery, tree },
+  places: { allowed, glideKey, result, search, shownQuery, tree, visible },
 }: {
   places: VisiblePlaces;
 }) => {
@@ -569,8 +561,9 @@ export const PlaceList = ({
   const wide = useMediaQuery(WIDE_QUERY);
   const withMap = wide && maps === "on" && result.roots.length > 0;
   const expanded = useMemo(
-    () => (narrowed ? branchIds(result.roots) : branchIds(tree.roots)),
-    [narrowed, result, tree]
+    // A search opens the way to its hits; a filter leaves only what passes, all open.
+    () => (searching ? result.expanded : branchIds(result.roots)),
+    [searching, result]
   );
   useEffect(() => {
     if (mode === "tree") {
@@ -608,14 +601,7 @@ export const PlaceList = ({
       </div>
     );
   } else if (result.roots.length > 0) {
-    body = (
-      <PlaceTable
-        allowed={allowed}
-        glideKey={glideKey}
-        nodes={result.roots}
-        search={search}
-      />
-    );
+    body = <PlaceTable glideKey={glideKey} nodes={visible} search={search} />;
   }
 
   return (

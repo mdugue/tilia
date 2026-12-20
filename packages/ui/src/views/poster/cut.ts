@@ -1,6 +1,8 @@
 import { ancestorsOf, descendantsOf } from "@urahn/core";
 import type { FamilyChild, TreeSnapshot } from "@urahn/core";
 
+import type { PosterKind } from "./layout";
+
 /**
  * Branches cut off a poster of one person, to make an uneven tree even:
  * past a cut person the drawing stops, away from the person in the middle
@@ -121,7 +123,7 @@ const FARTHEST_START = 6;
  * How far a first poster of everyone reaches from `rootId` in a large
  * family: as far as the relatives stay a number one sheet can carry, so
  * the first thing seen is a poster and not a cloud of dots. `null` where
- * the family is small, or where no blood relative would be left out.
+ * the family is small: then everyone is the poster.
  */
 export const comfortableReach = (
   snapshot: TreeSnapshot,
@@ -130,26 +132,27 @@ export const comfortableReach = (
   if (snapshot.persons.size < LARGE_FAMILY || !snapshot.persons.has(rootId)) {
     return null;
   }
-  const within = Array.from({ length: FARTHEST_START + 1 }, () => 0);
-  let beyond = 0;
-  for (const degree of degreesFrom(snapshot, rootId).values()) {
-    if (degree > FARTHEST_START) {
-      beyond += 1;
-    } else {
-      within[degree] = (within[degree] ?? 0) + 1;
-    }
+  const degrees = [...degreesFrom(snapshot, rootId).values()];
+  const within = (most: number) =>
+    degrees.filter((degree) => degree <= most).length;
+  let reach = NEAREST_START;
+  while (reach < FARTHEST_START && within(reach + 1) <= COMFORTABLE) {
+    reach += 1;
   }
-  let reach = 0;
-  let shown = 0;
-  for (const [degree, count] of within.entries()) {
-    if (degree > NEAREST_START && shown + count > COMFORTABLE) {
-      break;
-    }
-    shown += count;
-    reach = degree;
-  }
-  return reach === FARTHEST_START && beyond === 0 ? null : reach;
+  return reach;
 };
+
+/**
+ * The reach a poster of `kind` begins with: only stems draw everyone, so
+ * only they begin within one. The page and the small poster of the start
+ * both ask here, so the one shows how the other begins.
+ */
+export const firstReach = (
+  snapshot: TreeSnapshot,
+  kind: PosterKind,
+  rootId: string
+): number | null =>
+  kind === "stems" ? comfortableReach(snapshot, rootId) : null;
 
 export interface ReachedTree {
   snapshot: TreeSnapshot;

@@ -1,6 +1,7 @@
 import type { NameStyle } from "@urahn/core";
 import { useId, useMemo } from "react";
 
+import { FaceArt } from "../../components/face-art";
 import type { FaceFrame } from "../../lib/face-frame";
 import { useLabels } from "../../lib/labels";
 import { hueOf, inkOn, mix, pairHue, OTHER } from "./colours";
@@ -141,27 +142,14 @@ const Portrait = ({
       <clipPath id={clip}>
         <circle cx={x} cy={y} r={radius} />
       </clipPath>
-      {frame ? (
-        <image
-          clipPath={`url(#${clip})`}
-          height={PORTRAIT_SIZE * frame.height}
-          href={href}
-          preserveAspectRatio="none"
-          width={PORTRAIT_SIZE * frame.width}
-          x={x - radius + PORTRAIT_SIZE * frame.left}
-          y={y - radius + PORTRAIT_SIZE * frame.top}
-        />
-      ) : (
-        <image
-          clipPath={`url(#${clip})`}
-          height={PORTRAIT_SIZE}
-          href={href}
-          preserveAspectRatio="xMidYMid slice"
-          width={PORTRAIT_SIZE}
-          x={x - radius}
-          y={y - radius}
-        />
-      )}
+      <FaceArt
+        clipPath={`url(#${clip})`}
+        frame={frame ?? null}
+        href={href}
+        size={PORTRAIT_SIZE}
+        x={x - radius}
+        y={y - radius}
+      />
       <circle
         cx={x}
         cy={y}

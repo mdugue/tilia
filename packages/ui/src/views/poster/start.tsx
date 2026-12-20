@@ -2,26 +2,24 @@ import type { NameStyle } from "@urahn/core";
 import { useDeferredValue, useMemo } from "react";
 import type { ReactNode } from "react";
 
-import { useTranslation } from "../../i18n";
+import { useLocale, useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
 import { formatRoute } from "../../state/router";
 import { Drawing, nameFontOf, POSTER_THEMES } from "./art";
 import { useGroupHues } from "./colour-choice";
-import { comfortableReach, LARGE_FAMILY } from "./cut";
+import { firstReach, LARGE_FAMILY } from "./cut";
 import { hueOrderOf, layoutPoster, POSTER_KINDS, POSTER_PARTS } from "./layout";
-import type { PosterKind, PosterLayout } from "./layout";
+import type { PosterKind } from "./layout";
 import { usePosterLook } from "./look";
 import { measureWith } from "./metrics";
 import { useFontMetrics } from "./use-metrics";
-import { usePosterOptions } from "./use-options";
+import { NO_CUT, NO_GROUPS, usePosterOptions } from "./use-options";
 
 /** A small poster shows this many generations: enough to tell its form. */
 const SMALL_GENERATIONS = 4;
 /** Fewer persons than this make no picture of a kind. */
 const FEWEST_SHOWN = 3;
-const NO_CUT: readonly string[] = [];
-const NO_GROUPS: PosterLayout["groups"] = [];
 const keepColours = () => {
   // A small poster shows the colours; it changes none.
 };
@@ -116,7 +114,7 @@ const SmallPoster = ({
   );
   // Stems as they will begin: everyone, or in a large family the close relatives.
   const reach = useMemo(
-    () => (kind === "stems" ? comfortableReach(snapshot, rootId) : null),
+    () => firstReach(snapshot, kind, rootId),
     [kind, snapshot, rootId]
   );
   const options = usePosterOptions(
@@ -190,7 +188,8 @@ const SmallPoster = ({
  * would say less, and for a large family it is the one that looks worst.
  */
 export const PosterStart = ({ rootId }: { rootId: string }) => {
-  const { t, i18n } = useTranslation("poster");
+  const { t } = useTranslation("poster");
+  const locale = useLocale();
   const labels = useLabels();
   const snapshot = useSnapshot();
   const persons = snapshot.persons.size;
@@ -231,7 +230,7 @@ export const PosterStart = ({ rootId }: { rootId: string }) => {
       <p className="text-muted-foreground m-0 text-sm text-pretty">
         {t("start.around", { name: labels.person(rootId) })}{" "}
         {persons >= LARGE_FAMILY
-          ? t("start.large", { persons: persons.toLocaleString(i18n.language) })
+          ? t("start.large", { persons: persons.toLocaleString(locale) })
           : null}
       </p>
     </div>

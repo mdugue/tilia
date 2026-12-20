@@ -7,6 +7,7 @@ import { useSnapshot } from "../../state/app";
 import type { Include } from "./include";
 import type {
   PosterKind,
+  PosterLayout,
   PosterOptions,
   PosterPart,
   PosterWords,
@@ -22,6 +23,10 @@ import type { PosterWordsData } from "./words";
  * the words of the interface: for the poster on the page and for the
  * small ones "Gestalten" begins with.
  */
+
+/** Nothing cut, no groups: one value each, so what depends on them stays as it is. */
+export const NO_CUT: readonly string[] = [];
+export const NO_GROUPS: PosterLayout["groups"] = [];
 
 /** Generations named by their own word ("Urgroßeltern"); further out by number. */
 const NAMED_GENERATIONS = [1, 2, 3, 4] as const;

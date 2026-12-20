@@ -2,7 +2,7 @@ import { primaryName } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 import type { ReactNode } from "react";
 
-import { faceFrame, personCrop } from "../lib/face-frame";
+import { portraitOf } from "../lib/face-frame";
 import type { FaceFrame } from "../lib/face-frame";
 import { useSnapshot } from "../state/app";
 import { Morph } from "./morph";
@@ -31,19 +31,15 @@ export const faceOf = (
   snapshot: TreeSnapshot,
   personId: string
 ): { portrait: string | null; frame: FaceFrame | null; initials: string } => {
-  const person = snapshot.persons.get(personId);
-  const item = person?.primaryMediaId
-    ? snapshot.media.get(person.primaryMediaId)
-    : undefined;
-  const portrait = item?.thumbnailDataUrl ?? null;
-  const frame =
-    item && portrait
-      ? faceFrame(personCrop(snapshot, personId, item.id), item)
-      : null;
+  const shown = portraitOf(snapshot, personId);
   const name = primaryName(snapshot, personId);
   const initials =
     initialOf(name?.callName ?? name?.given) + initialOf(name?.surname);
-  return { frame, initials: initials || "?", portrait };
+  return {
+    frame: shown?.frame ?? null,
+    initials: initials || "?",
+    portrait: shown?.source ?? null,
+  };
 };
 
 const PERCENT = 100;
@@ -59,28 +55,24 @@ export const FaceImage = ({
 }: {
   source: string;
   frame: FaceFrame | null;
-}) =>
-  frame ? (
-    <img
-      alt=""
-      className="absolute max-w-none"
-      draggable={false}
-      src={source}
-      style={{
-        height: percent(frame.height),
-        left: percent(frame.left),
-        top: percent(frame.top),
-        width: percent(frame.width),
-      }}
-    />
-  ) : (
-    <img
-      alt=""
-      className="size-full object-cover"
-      draggable={false}
-      src={source}
-    />
-  );
+}) => (
+  <img
+    alt=""
+    className={frame ? "absolute max-w-none" : "size-full object-cover"}
+    draggable={false}
+    src={source}
+    style={
+      frame
+        ? {
+            height: percent(frame.height),
+            left: percent(frame.left),
+            top: percent(frame.top),
+            width: percent(frame.width),
+          }
+        : undefined
+    }
+  />
+);
 
 interface PersonAvatarProps {
   personId: string;

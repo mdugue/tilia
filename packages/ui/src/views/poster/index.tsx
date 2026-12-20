@@ -52,7 +52,7 @@ import {
 } from "./card";
 import type { CardSetup } from "./card";
 import { useGroupHues } from "./colour-choice";
-import { comfortableReach } from "./cut";
+import { firstReach } from "./cut";
 import { DesignPanel } from "./design-panel";
 import type { PanelSection } from "./design-panel";
 import {
@@ -72,7 +72,7 @@ import {
   layoutInWorker,
   releaseLayoutWorker,
 } from "./layout-client";
-import { sideOf, usePosterLook, usePosterRoute } from "./look";
+import { isPosterStart, sideOf, usePosterLook, usePosterRoute } from "./look";
 import type { Format } from "./look";
 import { measureWith } from "./metrics";
 import type { FontMetrics } from "./metrics";
@@ -103,7 +103,12 @@ import { PosterStart } from "./start";
 import { PosterTiles, TileGrid } from "./tiles";
 import { stretchTimeline } from "./timeline";
 import { useFontMetrics } from "./use-metrics";
-import { usePosterOptions, useWordsData } from "./use-options";
+import {
+  NO_CUT,
+  NO_GROUPS,
+  usePosterOptions,
+  useWordsData,
+} from "./use-options";
 import { OnTheWall, wallScene } from "./wall";
 
 const AUTO = "auto";
@@ -905,8 +910,7 @@ const useReach = (shownAs: string, rootId: string) => {
   const { kind, plain } = usePosterRoute();
   const snapshot = useSnapshot();
   const first = useMemo(
-    () =>
-      kind === "stems" && !plain ? comfortableReach(snapshot, rootId) : null,
+    () => (plain ? null : firstReach(snapshot, kind, rootId)),
     [kind, plain, snapshot, rootId]
   );
   const [reach, setReach] = useKeyed<number | null>(shownAs, first);
@@ -942,9 +946,6 @@ const useMarked = (shownAs: string) => {
   return { markId: marked ? markId : null, marked, setMarkId };
 };
 
-const NO_CUT: readonly string[] = [];
-const NO_GROUPS: PosterLayout["groups"] = [];
-
 /** Said over the poster while branches are cut off it, with the way back. */
 const CutNotice = ({
   cut,
@@ -974,17 +975,14 @@ const CutNotice = ({
  */
 const ReachNotice = ({
   reach,
-  quiet,
   onAll,
 }: {
   /** The reach the poster began with, while it still has it. */
   reach: number | null;
-  /** While another line stands there (someone's descendants are marked). */
-  quiet: boolean;
   onAll: () => void;
 }) => {
   const { t } = useTranslation("poster");
-  if (reach === null || quiet) {
+  if (reach === null) {
     return null;
   }
   return (
@@ -1327,26 +1325,27 @@ const Designing = ({ rootId }: { rootId: string }) => {
         <>
           {stage}
           {stale ? <Updating progress={progress} /> : null}
-          <AloneNotice part={part} shown={ready?.layout.shown} />
-          <ReachNotice
-            onAll={() => {
-              setReach(null);
-            }}
-            quiet={markId !== null}
-            reach={startedAt}
-          />
-          <CutNotice
-            cut={cut}
-            onClear={() => {
-              setCut(NO_CUT);
-            }}
-          />
-          <MarkNotice
-            markId={markId}
-            onClear={() => {
-              setMarkId(null);
-            }}
-          />
+          <div data-slot="poster-notices">
+            <AloneNotice part={part} shown={ready?.layout.shown} />
+            <ReachNotice
+              onAll={() => {
+                setReach(null);
+              }}
+              reach={startedAt}
+            />
+            <CutNotice
+              cut={cut}
+              onClear={() => {
+                setCut(NO_CUT);
+              }}
+            />
+            <MarkNotice
+              markId={markId}
+              onClear={() => {
+                setMarkId(null);
+              }}
+            />
+          </div>
         </>
       }
     />
@@ -1410,7 +1409,7 @@ export const PosterView = () => {
       </Page>
     );
   }
-  if (route.view === "poster" && !(route.kind || route.step)) {
+  if (isPosterStart(route)) {
     return (
       <Page title={t("title")}>
         <PosterStart rootId={rootId} />

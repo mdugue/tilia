@@ -15,6 +15,7 @@ import type { MouseEvent } from "react";
 import { createCanvasController } from "../../components/canvas/canvas";
 import { Canvas, CanvasItem } from "../../components/canvas/canvas-parts";
 import { missingParent } from "../../components/editors/family-plan";
+import { FaceArt } from "../../components/face-art";
 import { TREE_PANEL_SLOT } from "../../components/morph";
 import { faceOf } from "../../components/person-avatar";
 import {
@@ -233,37 +234,25 @@ const NodeAvatar = ({
   const { portrait, frame, initials } = faceOf(snapshot, personId);
   const clip = useId();
   const { x, y, size } = avatar;
-  if (portrait && frame) {
-    // The picture laid so that the circle shows the person's part of it;
-    // the shared clip goes by the picture's own box, so this has its own.
+  if (portrait) {
+    // A picture laid by a frame is larger than the circle, and the shared
+    // clip goes by the picture's own box: such a one gets its own.
     return (
       <>
-        <clipPath id={clip}>
-          <circle cx={x + size / HALF} cy={y + size / HALF} r={size / HALF} />
-        </clipPath>
-        <image
-          clipPath={`url(#${clip})`}
-          height={size * frame.height}
+        {frame ? (
+          <clipPath id={clip}>
+            <circle cx={x + size / HALF} cy={y + size / HALF} r={size / HALF} />
+          </clipPath>
+        ) : null}
+        <FaceArt
+          clipPath={`url(#${frame ? clip : AVATAR_CLIP})`}
+          frame={frame}
           href={portrait}
-          preserveAspectRatio="none"
-          width={size * frame.width}
-          x={x + size * frame.left}
-          y={y + size * frame.top}
+          size={size}
+          x={x}
+          y={y}
         />
       </>
-    );
-  }
-  if (portrait) {
-    return (
-      <image
-        clipPath={`url(#${AVATAR_CLIP})`}
-        height={size}
-        href={portrait}
-        preserveAspectRatio="xMidYMid slice"
-        width={size}
-        x={x}
-        y={y}
-      />
     );
   }
   return (

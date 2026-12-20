@@ -48,6 +48,19 @@ export const namesFromText = (text: string): NameInput[] => {
   ];
 };
 
+const SPACE = /\s/u;
+
+/** A name a new person can be created under. */
+export interface NameOffer {
+  /** As it is shown: "Anna García López". */
+  label: string;
+  /**
+   * As `namesFromText` reads it right: a surname the family gave stands
+   * before a comma, so one of several words stays whole.
+   */
+  text: string;
+}
+
 /**
  * The names a new person can be created under, the likeliest first.
  * Where the surnames the person probably has are known (a child of two
@@ -61,20 +74,27 @@ export const namesFromText = (text: string): NameInput[] => {
 export const namesToCreate = (
   text: string,
   surnames: readonly string[]
-): string[] => {
+): NameOffer[] => {
   const typed = text.trim();
   if (typed === "") {
     return [];
   }
-  const words = typed.split(/\s+/u);
-  const last = words.at(-1)?.toLocaleLowerCase() ?? "";
+  const asTyped = { label: typed, text: typed };
+  const lower = typed.toLocaleLowerCase();
   const named =
     typed.includes(",") ||
     BORN.test(typed) ||
-    surnames.some((surname) => surname.toLocaleLowerCase() === last);
+    surnames.some((surname) =>
+      lower.endsWith(` ${surname.toLocaleLowerCase()}`)
+    );
   if (named || surnames.length === 0) {
-    return [typed];
+    return [asTyped];
   }
-  const withSurname = surnames.map((surname) => `${typed} ${surname}`);
-  return words.length === 1 ? [...withSurname, typed] : [typed, ...withSurname];
+  const withSurname = surnames.map((surname) => ({
+    label: `${typed} ${surname}`,
+    text: `${surname}, ${typed}`,
+  }));
+  return SPACE.test(typed)
+    ? [asTyped, ...withSurname]
+    : [...withSurname, asTyped];
 };

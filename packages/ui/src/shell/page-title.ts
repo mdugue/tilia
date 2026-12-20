@@ -7,7 +7,7 @@ import { useTranslation } from "../i18n";
 import { projectName, useApp, useSnapshot } from "../state/app";
 import type { Route } from "../state/router";
 import { mediaTitleOf } from "../views/media/thumb";
-import { posterShownOf } from "../views/poster/look";
+import { isPosterStart, posterShownOf } from "../views/poster/look";
 
 /*
  * The title of the tab, of its entries in the browser's history and of the
@@ -143,7 +143,7 @@ const posterPage = (
   if (step === "register") {
     return [translate("poster:register.title"), view];
   }
-  if (route.kind === undefined) {
+  if (isPosterStart(route)) {
     // The start, where the kind is chosen.
     return [view];
   }

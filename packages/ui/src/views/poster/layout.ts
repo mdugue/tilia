@@ -7,7 +7,7 @@ import {
 import type { TreeSnapshot } from "@urahn/core";
 
 import { yearOfEvent } from "../../lib/event-year";
-import { faceFrame, personCrop } from "../../lib/face-frame";
+import { portraitOf as personPortrait } from "../../lib/face-frame";
 import type { FaceFrame } from "../../lib/face-frame";
 import type { Arrangement } from "./arrange";
 import { OTHER, SIDES } from "./colours";
@@ -365,16 +365,13 @@ const portraitsIn =
     if (!shown) {
       return null;
     }
-    const mediaId = snapshot.persons.get(personId)?.primaryMediaId;
-    const item = mediaId ? snapshot.media.get(mediaId) : undefined;
-    if (!item?.thumbnailDataUrl) {
-      return null;
-    }
-    const frame = faceFrame(personCrop(snapshot, personId, item.id), item);
-    return {
-      portrait: item.thumbnailDataUrl,
-      ...(frame ? { portraitFrame: frame } : {}),
-    };
+    const found = personPortrait(snapshot, personId);
+    return found
+      ? {
+          portrait: found.source,
+          ...(found.frame ? { portraitFrame: found.frame } : {}),
+        }
+      : null;
   };
 
 const byBirth = (snapshot: TreeSnapshot) => (a: string, b: string) =>

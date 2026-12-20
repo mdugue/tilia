@@ -68,3 +68,25 @@ export const personCrop = (
   snapshot.mediaLinksByTarget
     .get(targetKey("person", personId))
     ?.find((link) => link.mediaId === mediaId)?.cropRect ?? null;
+
+/** A person's portrait: their main picture, small, and how it lies in a frame. */
+export interface Portrayed {
+  source: string;
+  frame: FaceFrame | null;
+}
+
+/** The portrait every place shows for a person, or `null` without one. */
+export const portraitOf = (
+  snapshot: TreeSnapshot,
+  personId: string
+): Portrayed | null => {
+  const mediaId = snapshot.persons.get(personId)?.primaryMediaId;
+  const item = mediaId ? snapshot.media.get(mediaId) : undefined;
+  if (!item?.thumbnailDataUrl) {
+    return null;
+  }
+  return {
+    frame: faceFrame(personCrop(snapshot, personId, item.id), item),
+    source: item.thumbnailDataUrl,
+  };
+};

@@ -295,5 +295,9 @@ export const posterShownOf = (route: Route): PosterShown => {
   };
 };
 
+/** Whether the address is where "Gestalten" begins: no kind chosen yet, no step. */
+export const isPosterStart = (route: Route): boolean =>
+  route.view === "poster" && !(route.kind || route.step);
+
 /** What the address asks the poster to show, as far as it can be shown. */
 export const usePosterRoute = (): PosterShown => posterShownOf(useRoute());

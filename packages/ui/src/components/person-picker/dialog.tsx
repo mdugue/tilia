@@ -60,7 +60,7 @@ export interface PersonPickerDialogProps {
  * the names offered; no id looks like one.
  */
 const CREATE = "+";
-const createValue = (index: number): string => `${CREATE}${index}`;
+
 const NO_SURNAMES: readonly string[] = [];
 /** The value of the entry that keeps the typed name as a name only. */
 const AS_NAME = "~";
@@ -164,21 +164,24 @@ const PickerBody = ({
   const phonetic = result.hits.filter((hit) => hit.match === "phonetic");
   const available = snapshot.persons.size - excluded.size;
   const typed = query.trim();
-  const canCreate = onCreate !== undefined && typed !== "";
+  const creates = onCreate !== undefined;
   const offers = useMemo(
-    () => (canCreate ? namesToCreate(typed, surnames) : []),
-    [canCreate, typed, surnames]
+    () => (creates ? namesToCreate(typed, surnames) : []),
+    [creates, typed, surnames]
   );
   const canName = onName !== undefined && typed !== "";
   const controller = useMemo(() => createCommandController(), []);
   const preferred = searching
-    ? preferredEntry(result.hits, canCreate ? createValue(0) : undefined)
+    ? preferredEntry(
+        result.hits,
+        offers[0] ? `${CREATE}${offers[0].text}` : undefined
+      )
     : null;
   useLayoutEffect(() => {
     controller.setValue(preferred);
   }, [controller, preferred]);
   const isEmpty = searching
-    ? result.hits.length === 0 && !canCreate && !canName
+    ? result.hits.length === 0 && offers.length === 0 && !canName
     : startGroups.length === 0;
 
   let status = t("count.persons", { count: Math.max(available, 0) });
@@ -200,10 +203,7 @@ const PickerBody = ({
       onAction={(personId: string) => {
         onDone();
         if (personId.startsWith(CREATE)) {
-          const name = offers[Number(personId.slice(CREATE.length))];
-          if (name) {
-            onCreate?.(name);
-          }
+          onCreate?.(personId.slice(CREATE.length));
           return;
         }
         if (personId === AS_NAME) {
@@ -270,17 +270,17 @@ const PickerBody = ({
             ) : null}
             {offers.length > 0 ? (
               <CommandGroup>
-                {offers.map((name, place) => (
+                {offers.map((offer) => (
                   <CommandItem
                     className={ROW_CLASS}
-                    key={name}
-                    value={createValue(place)}
+                    key={offer.text}
+                    value={`${CREATE}${offer.text}`}
                   >
                     <span className="bg-control flex size-8 shrink-0 items-center justify-center rounded-full">
                       <UserPlusIcon aria-hidden="true" className="size-4" />
                     </span>
                     <span className="min-w-0 truncate font-medium">
-                      {t("personPicker.create", { name })}
+                      {t("personPicker.create", { name: offer.label })}
                     </span>
                   </CommandItem>
                 ))}

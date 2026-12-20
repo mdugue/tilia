@@ -15,10 +15,10 @@ const surnameOf = (snapshot: TreeSnapshot, personId: string): string => {
   return (born ?? primaryName(snapshot, personId)?.surname ?? "").trim();
 };
 
-const childrenOf = (snapshot: TreeSnapshot, familyId: string): string[] =>
+const childIdsIn = (snapshot: TreeSnapshot, familyId: string): string[] =>
   (snapshot.childrenByFamily.get(familyId) ?? []).map((link) => link.childId);
 
-const partnersOf = (snapshot: TreeSnapshot, familyId: string): string[] =>
+const partnerIdsIn = (snapshot: TreeSnapshot, familyId: string): string[] =>
   (snapshot.partnersByFamily.get(familyId) ?? []).map(
     (partner) => partner.personId
   );
@@ -33,30 +33,23 @@ export const likelySurnames = (
   snapshot: TreeSnapshot,
   request: LinkRequest | null
 ): string[] => {
-  if (!request) {
+  if (
+    request?.kind !== "sibling" &&
+    request?.kind !== "family-child" &&
+    request?.kind !== "child"
+  ) {
     return [];
   }
-  let people: string[] = [];
-  if (request.kind === "sibling") {
-    people = [
-      request.personId,
-      ...childrenOf(snapshot, request.familyId),
-      ...partnersOf(snapshot, request.familyId),
-    ];
-  } else if (request.kind === "family-child") {
-    people = [
-      ...childrenOf(snapshot, request.familyId),
-      ...partnersOf(snapshot, request.familyId),
-    ];
-  } else if (request.kind === "child") {
-    const { familyId } = request;
-    people = familyId
-      ? [...childrenOf(snapshot, familyId), ...partnersOf(snapshot, familyId)]
-      : [request.personId];
-    if (!people.includes(request.personId)) {
-      people.push(request.personId);
-    }
-  }
+  const family = request.familyId
+    ? [
+        ...childIdsIn(snapshot, request.familyId),
+        ...partnerIdsIn(snapshot, request.familyId),
+      ]
+    : [];
+  const self = request.kind === "family-child" ? [] : [request.personId];
+  // A sibling is called like the person first; a child like the children there are.
+  const people =
+    request.kind === "sibling" ? [...self, ...family] : [...family, ...self];
   const seen = new Set<string>();
   const surnames: string[] = [];
   for (const personId of people) {
