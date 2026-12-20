@@ -36,4 +36,13 @@ describe("pathBox", () => {
     });
     expect(pathBox("")).toBeNull();
   });
+
+  it("reads a number with an exponent as one number", () => {
+    expect(pathBox("M5.5e-17 20 L30 40")).toEqual({
+      bottom: 40,
+      left: 5.5e-17,
+      right: 30,
+      top: 20,
+    });
+  });
 });

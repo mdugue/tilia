@@ -75,10 +75,15 @@ export const artWordsData = (
 
 export const artWordsFrom = (data: ArtWordsData): ArtWords => ({
   era: (id) => data.eras[id],
-  name: (personId, style) =>
-    (style === data.nameStyle ? data.names : data.shortNames).get(personId) ??
-    data.names.get(personId) ??
-    "",
+  // A partner stands only among the short names, also when every name is
+  // short: both lists are asked, the one of the style first.
+  name: (personId, style) => {
+    const [first, second] =
+      style === data.nameStyle
+        ? [data.names, data.shortNames]
+        : [data.shortNames, data.names];
+    return first.get(personId) ?? second.get(personId) ?? "";
+  },
   role: (entry) => data.roles.get(entry.key) ?? "",
   undated: data.undated,
   years: (personId) => data.years.get(personId) ?? "",

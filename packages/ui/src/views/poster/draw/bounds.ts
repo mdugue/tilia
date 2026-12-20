@@ -8,7 +8,8 @@ import { arcOf } from "./track";
  * control points.
  */
 
-const COMMAND = /(?<command>[a-z])(?<numbers>[^a-z]*)/giu;
+// Not every letter is a command: the "e" of 5.5e-17 belongs to its number.
+const COMMAND = /(?<command>[achlmqstvz])(?<numbers>[^achlmqstvz]*)/giu;
 const NUMBER = /-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/giu;
 
 /** How many numbers one step of a command takes. */
