@@ -1,0 +1,259 @@
+import type { Drawer } from "./client";
+import type { View } from "./paint";
+import type { SheetData } from "./protocol";
+import type { PickArea } from "./scene";
+
+/*
+ * A drawn poster on the page: two pictures the worker paints. One of the
+ * whole sheet, coarse, so there is always something to see; over it one
+ * of the part in view, pixel for pixel as the screen shows it (a picture
+ * the browser has to shrink or enlarge loses its letters), painted anew
+ * whenever the view has moved or been zoomed. Moving the view only moves the pictures;
+ * the page itself draws nothing.
+ */
+
+/** The whole sheet is kept at about this many pixels. */
+const WHOLE_PIXELS = 1_500_000;
+/** The part in view is painted at no more than this many pixels. */
+const MOST_PIXELS = 12_000_000;
+/** Sizes closer than this share are the same size. */
+const SAME_SIZE = 0.001;
+/** Painted beyond the view on every side, as a share of it: room to move. */
+const MARGIN = 0.25;
+
+export interface Stage {
+  /**
+   * Shows `sheet` once the worker has it; the sheet before stays until
+   * then. Gives what can be pressed on it, or `null` when a newer sheet
+   * took its place meanwhile.
+   */
+  show: (sheet: SheetData) => Promise<readonly PickArea[] | null>;
+  /** The sheet shown as SVG text, for a file. */
+  markup: () => Promise<string | null>;
+  close: () => void;
+}
+
+interface Shown {
+  id: number;
+  width: number;
+  height: number;
+}
+
+interface Wanted {
+  view: View;
+  width: number;
+  height: number;
+  /** One pixel of the picture is one of the screen. */
+  exact: boolean;
+}
+
+const put = (canvas: HTMLCanvasElement, picture: ImageBitmap): void => {
+  canvas.width = picture.width;
+  canvas.height = picture.height;
+  canvas.getContext("bitmaprenderer")?.transferFromImageBitmap(picture);
+};
+
+const between = (value: number, low: number, high: number): number =>
+  Math.min(high, Math.max(low, value));
+
+/**
+ * The part of the sheet to paint for what `frame` shows of `host`, at the
+ * screen's sharpness; `null` when the sheet is out of view.
+ */
+const wantedIn = (
+  host: Element,
+  frame: Element,
+  shown: Shown
+): Wanted | null => {
+  const sheet = host.getBoundingClientRect();
+  const seen = frame.getBoundingClientRect();
+  if (sheet.width <= 0 || seen.width <= 0) {
+    return null;
+  }
+  const ratio = globalThis.devicePixelRatio || 1;
+  /** Screen pixels for one millimetre of the sheet. */
+  const zoom = sheet.width / shown.width;
+  const roomX = (seen.width * MARGIN) / zoom;
+  const roomY = (seen.height * MARGIN) / zoom;
+  const right = between(
+    (seen.right - sheet.left) / zoom + roomX,
+    0,
+    shown.width
+  );
+  const bottom = between(
+    (seen.bottom - sheet.top) / zoom + roomY,
+    0,
+    shown.height
+  );
+  const roughLeft = between(
+    (seen.left - sheet.left) / zoom - roomX,
+    0,
+    shown.width
+  );
+  const roughTop = between(
+    (seen.top - sheet.top) / zoom - roomY,
+    0,
+    shown.height
+  );
+  // The picture starts on a pixel of the screen, so it is not blurred.
+  const snap = (edge: number, rough: number): number =>
+    (Math.floor((edge + rough * zoom) * ratio) / ratio - edge) / zoom;
+  const left = Math.max(0, snap(sheet.left, roughLeft));
+  const top = Math.max(0, snap(sheet.top, roughTop));
+  if (right <= left || bottom <= top) {
+    return null;
+  }
+  const sharp = zoom * ratio;
+  const pixels = (right - left) * (bottom - top) * sharp * sharp;
+  const scale =
+    pixels > MOST_PIXELS ? sharp * Math.sqrt(MOST_PIXELS / pixels) : sharp;
+  return {
+    exact: scale === sharp,
+    height: Math.max(1, Math.ceil((bottom - top) * scale)),
+    view: { left, scale, top },
+    width: Math.max(1, Math.ceil((right - left) * scale)),
+  };
+};
+
+const same = (one: Wanted | null, other: Wanted): boolean =>
+  one !== null &&
+  one.width === other.width &&
+  one.height === other.height &&
+  one.view.left === other.view.left &&
+  one.view.top === other.view.top &&
+  one.view.scale === other.view.scale;
+
+export const createStage = (
+  host: HTMLElement,
+  whole: HTMLCanvasElement,
+  near: HTMLCanvasElement,
+  drawer: Drawer
+): Stage => {
+  const frame = host.closest('[data-slot="canvas"]') ?? document.body;
+  const world = host.closest('[data-slot="canvas-world"]');
+  let shown: Shown | null = null;
+  let painted: Wanted | null = null;
+  let asked = 0;
+  let busy = false;
+  let again = false;
+  let closed = false;
+  let scheduled = 0;
+
+  const paintNear = async (): Promise<void> => {
+    const sheet = closed ? null : shown;
+    const wanted = sheet ? wantedIn(host, frame, sheet) : null;
+    if (!(sheet && wanted) || same(painted, wanted)) {
+      return;
+    }
+    const picture = await drawer.paint(sheet.id, wanted.view, wanted);
+    if (!picture) {
+      return;
+    }
+    if (closed || shown !== sheet) {
+      picture.close();
+      return;
+    }
+    put(near, picture);
+    const { left, top, scale } = wanted.view;
+    near.style.left = `${left}px`;
+    near.style.top = `${top}px`;
+    near.style.width = `${wanted.width / scale}px`;
+    near.style.height = `${wanted.height / scale}px`;
+    near.hidden = false;
+    // Pixel for pixel: left to the browser, a picture that lies a fraction
+    // of a pixel off is smoothed, and its letters blur.
+    near.style.imageRendering = wanted.exact ? "pixelated" : "";
+    painted = wanted;
+  };
+
+  /** While the picture is shown at another size than painted, it is smoothed. */
+  const soften = (): void => {
+    if (!(shown && painted)) {
+      return;
+    }
+    const ratio = globalThis.devicePixelRatio || 1;
+    const sharp = (host.getBoundingClientRect().width / shown.width) * ratio;
+    if (Math.abs(sharp / painted.view.scale - 1) > SAME_SIZE) {
+      near.style.imageRendering = "";
+    }
+  };
+
+  /** One picture at a time; a view that moved meanwhile gets the next. */
+  const refresh = async (): Promise<void> => {
+    if (busy) {
+      again = true;
+      return;
+    }
+    busy = true;
+    try {
+      do {
+        again = false;
+        // oxlint-disable-next-line no-await-in-loop -- each picture is for the view as it is then
+        await paintNear();
+      } while (again);
+    } catch {
+      // The next change of the view tries again.
+    } finally {
+      busy = false;
+    }
+  };
+
+  const schedule = (): void => {
+    soften();
+    if (scheduled === 0) {
+      scheduled = requestAnimationFrame(() => {
+        scheduled = 0;
+        void refresh();
+      });
+    }
+  };
+
+  const moved = new MutationObserver(schedule);
+  if (world) {
+    moved.observe(world, {
+      attributeFilter: ["style", "data-gliding", "data-moving"],
+      attributes: true,
+    });
+    world.addEventListener("transitionend", schedule);
+  }
+  const resized = new ResizeObserver(schedule);
+  resized.observe(frame);
+
+  return {
+    close: () => {
+      closed = true;
+      moved.disconnect();
+      resized.disconnect();
+      world?.removeEventListener("transitionend", schedule);
+      cancelAnimationFrame(scheduled);
+    },
+    markup: async () => (shown ? await drawer.markup(shown.id) : null),
+    show: async (sheet) => {
+      asked += 1;
+      const mine = asked;
+      const { sheet: id, picks } = await drawer.take(sheet);
+      if (closed || mine !== asked) {
+        return null;
+      }
+      // First what is looked at, then the whole sheet under it.
+      shown = { height: sheet.height, id, width: sheet.width };
+      painted = null;
+      await refresh();
+      const scale = Math.sqrt(WHOLE_PIXELS / (sheet.width * sheet.height));
+      const picture = await drawer.paint(
+        id,
+        { left: 0, scale, top: 0 },
+        {
+          height: Math.max(1, Math.round(sheet.height * scale)),
+          width: Math.max(1, Math.round(sheet.width * scale)),
+        }
+      );
+      if (closed || mine !== asked || !picture) {
+        picture?.close();
+        return null;
+      }
+      put(whole, picture);
+      return picks;
+    },
+  };
+};

@@ -106,3 +106,38 @@ export const fontFacesFor = async (fontFamily: string): Promise<string> => {
   }
   return parts.join("");
 };
+
+/** A font file of the app, as a worker needs it to load the face itself. */
+export interface FontFile {
+  family: string;
+  url: string;
+  style: string;
+  weight: string;
+  stretch: string;
+  unicodeRange: string;
+}
+
+/**
+ * The files behind the app's faces of `fontFamily`: a worker that draws
+ * has no style sheets and loads them by these.
+ */
+export const fontFilesFor = (fontFamily: string): FontFile[] =>
+  facesOf(familiesOf(fontFamily)).flatMap((face) => {
+    const source = FIRST_URL.exec(face.style.getPropertyValue("src"))?.groups
+      ?.url;
+    if (!source) {
+      return [];
+    }
+    const value = (name: string) => face.style.getPropertyValue(name).trim();
+    return [
+      {
+        family: value("font-family").replaceAll(QUOTES, ""),
+        stretch: value("font-stretch"),
+        style: value("font-style"),
+        unicodeRange: value("unicode-range"),
+        url: new URL(source, face.parentStyleSheet?.href ?? document.baseURI)
+          .href,
+        weight: value("font-weight"),
+      },
+    ];
+  });

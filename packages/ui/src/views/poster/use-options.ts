@@ -4,6 +4,8 @@ import { useMemo } from "react";
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
+import { useRoleLine } from "../circle/index";
+import type { ArtWords } from "./art-words";
 import type { Include } from "./include";
 import type {
   PosterKind,
@@ -106,6 +108,23 @@ const once = <T>(make: () => T): (() => T) => {
     made ??= { value: make() };
     return made.value;
   };
+};
+
+/** The words a drawing looks up, in the page's language and tree. */
+export const useArtWords = (): ArtWords => {
+  const { t } = useTranslation("poster");
+  const labels = useLabels();
+  const roleLine = useRoleLine();
+  return useMemo(
+    () => ({
+      era: (id) => t(`era.${id}`),
+      name: (personId, style) => labels.person(personId, style),
+      role: (entry, middle) => roleLine(entry.member, middle),
+      undated: t("arrangement.undated"),
+      years: (personId) => labels.lifespan(personId),
+    }),
+    [t, labels, roleLine]
+  );
 };
 
 /**

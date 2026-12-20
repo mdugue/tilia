@@ -137,7 +137,7 @@ e2e(
 // the small "urahn.app" in its corner can be switched off.
 e2e(
   "a press on the poster changes a group's colour and the title",
-  { fixture: "lindner-media" },
+  { drawing: "page", fixture: "lindner-media" },
   async (app) => {
     const page = await openGestalten(app, "/poster?kind=fan&part=both");
     const title = t("poster:defaultTitle.both", { name: "Sabine Wolf" });
@@ -176,11 +176,50 @@ e2e(
   }
 );
 
+// A poster on the page is pictures a worker paints, not shapes in the
+// document: the page stays free however large the family is. A press is
+// looked up in what the worker wrote down of the drawing, and a file is
+// made from the drawing the worker holds.
+e2e(
+  "a poster painted apart from the page answers a press and is saved",
+  async (app) => {
+    const page = await openGestalten(app, "/poster?kind=tree");
+    const title = t("poster:defaultTitle.ancestors", { name: "Sabine Wolf" });
+    const poster = page.getByRole("img", {
+      name: t("poster:previewLabel", { title }),
+    });
+    await expect(poster).toHaveAttribute("aria-busy", "false");
+    // Its names are painted, not text of the page.
+    await expect(page.getByText("Dieter Wolf", { exact: true })).toHaveCount(0);
+
+    // The title stands in the band at the head of the drawing.
+    const box = await poster.boundingBox();
+    expect(box).not.toBeNull();
+    await poster.click({
+      position: { x: (box?.width ?? 0) / 2, y: (box?.height ?? 0) * 0.14 },
+    });
+    await textbox(page, t("poster:titleField")).fill("Unsere Familie");
+    const renamed = page.getByRole("img", {
+      name: t("poster:previewLabel", { title: "Unsere Familie" }),
+    });
+    await expect(renamed).toHaveAttribute("aria-busy", "false");
+    await button(page, t("common:actions.close")).click();
+
+    await button(page, t("poster:moreWays")).click();
+    const file = await saveFile(
+      byRoleStarting(page, "menuitem", t("poster:export.svg"))
+    );
+    const svg = await readFile(file, "utf-8");
+    expect(svg).toContain("Unsere Familie");
+    expect(svg).toContain("Dieter Wolf");
+  }
+);
+
 // Stems follow the father unless the mother is chosen; a press on a person
 // marks their descendants on the whole poster until the mark is taken off.
 e2e(
   "stems follow the chosen line and mark a person's descendants",
-  { fixture: "lindner-media" },
+  { drawing: "page", fixture: "lindner-media" },
   async (app) => {
     const page = await openGestalten(app, "/poster?kind=stems&part=everyone");
     await openSection(page, t("poster:sections.build"));
@@ -244,7 +283,7 @@ e2e(
 // While Gestalten is switched off, the sidebar does not offer it.
 e2e(
   "a card gets a greeting and is saved as a PDF and a picture",
-  { fixture: "lindner-media" },
+  { drawing: "page", fixture: "lindner-media" },
   async (app) => {
     await openRoute(app, "/overview", t("shell:nav.overview"));
     await expect(
@@ -324,7 +363,7 @@ e2e(
 // surname, in place of every given name.
 e2e(
   "a poster shows short names when asked to",
-  { fixture: "lindner-media" },
+  { drawing: "page", fixture: "lindner-media" },
   async (app) => {
     const page = await openGestalten(app, "/poster?kind=tree&part=ancestors");
     await openSection(page, t("poster:sections.look"));
@@ -343,7 +382,7 @@ e2e(
 // partners in the parent's box are numbered, each child carries the number.
 e2e(
   "a descendant tree shows which partner each child is from",
-  { fixture: "hartmann" },
+  { drawing: "page", fixture: "hartmann" },
   async (app) => {
     const stefan = "018cc251-f693-755a-80e2-dd77ec6ed6bd";
     const page = await openGestalten(
@@ -374,34 +413,38 @@ e2e("stems can show the ties between them", async (app) => {
   await expect(ties).toBeChecked();
 });
 
-e2e("a branch is cut off a tree and shown again", async (app) => {
-  const name = "Johann Gottlieb Lindner";
-  const page = await openGestalten(
-    app,
-    `/poster/${app.demo.personId(name)}?kind=tree&part=descendants`
-  );
-  const title = t("poster:defaultTitle.descendants", { name });
-  const poster = page.getByRole("img", {
-    name: t("poster:previewLabel", { title }),
-  });
-  await poster.getByText("August Wilhelm Lindner", { exact: true }).click();
-  await button(page, t("poster:cut.branch")).click();
-  // Said over the poster, and beside "Umfang" in the panel.
-  const notice = page
-    .getByRole("status")
-    .getByText(t("poster:cut.notice", { count: 1 }));
-  await expect(notice).toBeVisible();
-  await expect(poster.getByText(/\+\d+$/u).first()).toBeVisible();
-  // The panel lists the cut branch, each with its way back.
-  await openSection(page, t("poster:sections.scope"));
-  const chip = button(
-    page,
-    `August Wilhelm Lindner: ${t("poster:cut.restore")}`
-  );
-  await expect(chip).toBeVisible();
-  await chip.click();
-  await expect(notice).toHaveCount(0);
-});
+e2e(
+  "a branch is cut off a tree and shown again",
+  { drawing: "page" },
+  async (app) => {
+    const name = "Johann Gottlieb Lindner";
+    const page = await openGestalten(
+      app,
+      `/poster/${app.demo.personId(name)}?kind=tree&part=descendants`
+    );
+    const title = t("poster:defaultTitle.descendants", { name });
+    const poster = page.getByRole("img", {
+      name: t("poster:previewLabel", { title }),
+    });
+    await poster.getByText("August Wilhelm Lindner", { exact: true }).click();
+    await button(page, t("poster:cut.branch")).click();
+    // Said over the poster, and beside "Umfang" in the panel.
+    const notice = page
+      .getByRole("status")
+      .getByText(t("poster:cut.notice", { count: 1 }));
+    await expect(notice).toBeVisible();
+    await expect(poster.getByText(/\+\d+$/u).first()).toBeVisible();
+    // The panel lists the cut branch, each with its way back.
+    await openSection(page, t("poster:sections.scope"));
+    const chip = button(
+      page,
+      `August Wilhelm Lindner: ${t("poster:cut.restore")}`
+    );
+    await expect(chip).toBeVisible();
+    await chip.click();
+    await expect(notice).toHaveCount(0);
+  }
+);
 
 e2e("a poster is held to near relatives", async (app) => {
   const name = "Johann Gottlieb Lindner";
@@ -419,25 +462,56 @@ e2e("a poster is held to near relatives", async (app) => {
   ).toContainText(t("poster:file.reach", { count: 1 }));
 });
 
-e2e("a fan carries the circle of its person on a ring", async (app) => {
+e2e(
+  "a fan carries the circle of its person on a ring",
+  { drawing: "page" },
+  async (app) => {
+    const name = "Johann Gottlieb Lindner";
+    const page = await openGestalten(
+      app,
+      `/poster/${app.demo.personId(name)}?kind=fan&part=both`
+    );
+    const title = t("poster:defaultTitle.both", { name });
+    const poster = page.getByRole("img", {
+      name: t("poster:previewLabel", { title }),
+    });
+    await openSection(page, t("poster:sections.build"));
+    const ring = page.getByRole("switch", { name: t("poster:umfeld.label") });
+    await expect(ring).not.toBeChecked();
+    await ring.click();
+    await expect(ring).toBeChecked();
+    // A witness the church book names without a person stands on the ring.
+    await expect(
+      poster.getByText("Johann Samuel Krause", { exact: true })
+    ).toBeVisible();
+  }
+);
+
+// Painted, the ring's names are in the picture and in the file, not in the
+// page: were they in the page, the worker would have given up on the fan.
+e2e("a painted fan carries the circle into its file", async (app) => {
   const name = "Johann Gottlieb Lindner";
   const page = await openGestalten(
     app,
     `/poster/${app.demo.personId(name)}?kind=fan&part=both`
   );
+  await openSection(page, t("poster:sections.build"));
+  const ring = page.getByRole("switch", { name: t("poster:umfeld.label") });
+  await ring.click();
+  await expect(ring).toBeChecked();
   const title = t("poster:defaultTitle.both", { name });
   const poster = page.getByRole("img", {
     name: t("poster:previewLabel", { title }),
   });
-  await openSection(page, t("poster:sections.build"));
-  const ring = page.getByRole("switch", { name: t("poster:umfeld.label") });
-  await expect(ring).not.toBeChecked();
-  await ring.click();
-  await expect(ring).toBeChecked();
-  // A witness the church book names without a person stands on the ring.
+  await button(page, t("poster:moreWays")).click();
+  const file = await saveFile(
+    byRoleStarting(page, "menuitem", t("poster:export.svg"))
+  );
+  expect(await readFile(file, "utf-8")).toContain("Johann Samuel Krause");
+  await expect(poster).toHaveAttribute("aria-busy", "false");
   await expect(
-    poster.getByText("Johann Samuel Krause", { exact: true })
-  ).toBeVisible();
+    page.getByText("Johann Samuel Krause", { exact: true })
+  ).toHaveCount(0);
 });
 
 e2e("who else belongs is switched under the poster's scope", async (app) => {
@@ -460,6 +534,7 @@ e2e("who else belongs is switched under the poster's scope", async (app) => {
 // generations named in the margin and the year the parents married.
 e2e(
   "a tree shows the person's siblings until they are switched off",
+  { drawing: "page" },
   async (app) => {
     const name = "Renate Brandt";
     const page = await openGestalten(
@@ -489,104 +564,120 @@ e2e(
 
 // Half-siblings stand on the side of the parent they share, with the parent
 // they do not share beside that one, until only full siblings are chosen.
-e2e("a tree shows half-siblings and their other parent", async (app) => {
-  const name = "Sabine Wolf";
-  const page = await openGestalten(
-    app,
-    `/poster/${app.demo.personId(name)}?kind=tree&part=ancestors`
-  );
-  const title = t("poster:defaultTitle.ancestors", { name });
-  const poster = page.getByRole("img", {
-    name: t("poster:previewLabel", { title }),
-  });
-  const halfBrother = poster.getByText("Stefan Peschel", { exact: true });
-  const otherParent = poster.getByText("Jürgen Peschel", { exact: true });
-  await expect(halfBrother).toBeVisible();
-  await expect(otherParent).toBeVisible();
-  await openSection(page, t("poster:sections.scope"));
-  const otherParents = page.getByRole("switch", {
-    name: t("poster:siblings.otherParents"),
-  });
-  await otherParents.click();
-  await expect(otherParents).not.toBeChecked();
-  await expect(otherParent).toHaveCount(0);
-  const full = byRole(
-    page.getByRole("radiogroup", {
-      exact: true,
-      name: t("poster:siblings.label"),
-    }),
-    "radio",
-    t("poster:siblings.full")
-  );
-  await full.click();
-  await expect(full).toBeChecked();
-  await expect(halfBrother).toHaveCount(0);
-});
+e2e(
+  "a tree shows half-siblings and their other parent",
+  { drawing: "page" },
+  async (app) => {
+    const name = "Sabine Wolf";
+    const page = await openGestalten(
+      app,
+      `/poster/${app.demo.personId(name)}?kind=tree&part=ancestors`
+    );
+    const title = t("poster:defaultTitle.ancestors", { name });
+    const poster = page.getByRole("img", {
+      name: t("poster:previewLabel", { title }),
+    });
+    const halfBrother = poster.getByText("Stefan Peschel", { exact: true });
+    const otherParent = poster.getByText("Jürgen Peschel", { exact: true });
+    await expect(halfBrother).toBeVisible();
+    await expect(otherParent).toBeVisible();
+    await openSection(page, t("poster:sections.scope"));
+    const otherParents = page.getByRole("switch", {
+      name: t("poster:siblings.otherParents"),
+    });
+    await otherParents.click();
+    await expect(otherParents).not.toBeChecked();
+    await expect(otherParent).toHaveCount(0);
+    const full = byRole(
+      page.getByRole("radiogroup", {
+        exact: true,
+        name: t("poster:siblings.label"),
+      }),
+      "radio",
+      t("poster:siblings.full")
+    );
+    await full.click();
+    await expect(full).toBeChecked();
+    await expect(halfBrother).toHaveCount(0);
+  }
+);
 
-e2e("a tree is laid on its side and on arcs", async (app) => {
-  const name = "Sabine Wolf";
-  const page = await openGestalten(
-    app,
-    `/poster/${app.demo.personId(name)}?kind=tree&part=ancestors`
-  );
-  const title = t("poster:defaultTitle.ancestors", { name });
-  const poster = page.getByRole("img", {
-    name: t("poster:previewLabel", { title }),
-  });
-  await openSection(page, t("poster:sections.build"));
-  const forms = page.getByRole("radiogroup", {
-    exact: true,
-    name: t("poster:treeForm.label"),
-  });
-  for (const form of ["sideways", "arc", "classic"] as const) {
-    const choice = byRole(forms, "radio", t(`poster:treeForm.${form}`));
-    await choice.click();
-    await expect(choice).toBeChecked();
+e2e(
+  "a tree is laid on its side and on arcs",
+  { drawing: "page" },
+  async (app) => {
+    const name = "Sabine Wolf";
+    const page = await openGestalten(
+      app,
+      `/poster/${app.demo.personId(name)}?kind=tree&part=ancestors`
+    );
+    const title = t("poster:defaultTitle.ancestors", { name });
+    const poster = page.getByRole("img", {
+      name: t("poster:previewLabel", { title }),
+    });
+    await openSection(page, t("poster:sections.build"));
+    const forms = page.getByRole("radiogroup", {
+      exact: true,
+      name: t("poster:treeForm.label"),
+    });
+    for (const form of ["sideways", "arc", "classic"] as const) {
+      const choice = byRole(forms, "radio", t(`poster:treeForm.${form}`));
+      await choice.click();
+      await expect(choice).toBeChecked();
+      await expect(
+        poster.getByText("Dieter Wolf", { exact: true })
+      ).toBeVisible();
+    }
+    // On its side the generations are named above their columns.
+    await byRole(forms, "radio", t("poster:treeForm.sideways")).click();
     await expect(
-      poster.getByText("Dieter Wolf", { exact: true })
+      poster.getByText(t("poster:rows.up1"), { exact: true })
     ).toBeVisible();
   }
-  // On its side the generations are named above their columns.
-  await byRole(forms, "radio", t("poster:treeForm.sideways")).click();
-  await expect(
-    poster.getByText(t("poster:rows.up1"), { exact: true })
-  ).toBeVisible();
-});
+);
 
-e2e("a fan of ancestors is turned aside and framed", async (app) => {
-  const name = "Sabine Wolf";
-  const page = await openGestalten(
-    app,
-    `/poster/${app.demo.personId(name)}?kind=fan&part=ancestors`
-  );
-  const title = t("poster:defaultTitle.ancestors", { name });
-  const poster = page.getByRole("img", {
-    name: t("poster:previewLabel", { title }),
-  });
-  await openSection(page, t("poster:sections.build"));
-  const forms = page.getByRole("radiogroup", {
-    exact: true,
-    name: t("poster:fanForm.label"),
-  });
-  await expect(byRole(forms, "radio", t("poster:fanForm.tight"))).toBeChecked();
-  const side = byRole(forms, "radio", t("poster:fanForm.side"));
-  await side.click();
-  await expect(side).toBeChecked();
-  // The sheet stays upright until it is turned by hand.
-  await openSection(page, t("poster:sections.paper"));
-  const sheet = page.getByRole("radiogroup", {
-    exact: true,
-    name: t("poster:sheet.label"),
-  });
-  await expect(byRole(sheet, "radio", t("poster:sheet.upright"))).toBeChecked();
-  // A poster of ancestors counts its generations at the rim.
-  await expect(poster.getByText("II", { exact: true })).toBeVisible();
-  await openSection(page, t("poster:sections.look"));
-  const frame = page.getByRole("switch", { name: t("poster:frame") });
-  await expect(frame).not.toBeChecked();
-  await frame.click();
-  await expect(frame).toBeChecked();
-});
+e2e(
+  "a fan of ancestors is turned aside and framed",
+  { drawing: "page" },
+  async (app) => {
+    const name = "Sabine Wolf";
+    const page = await openGestalten(
+      app,
+      `/poster/${app.demo.personId(name)}?kind=fan&part=ancestors`
+    );
+    const title = t("poster:defaultTitle.ancestors", { name });
+    const poster = page.getByRole("img", {
+      name: t("poster:previewLabel", { title }),
+    });
+    await openSection(page, t("poster:sections.build"));
+    const forms = page.getByRole("radiogroup", {
+      exact: true,
+      name: t("poster:fanForm.label"),
+    });
+    await expect(
+      byRole(forms, "radio", t("poster:fanForm.tight"))
+    ).toBeChecked();
+    const side = byRole(forms, "radio", t("poster:fanForm.side"));
+    await side.click();
+    await expect(side).toBeChecked();
+    // The sheet stays upright until it is turned by hand.
+    await openSection(page, t("poster:sections.paper"));
+    const sheet = page.getByRole("radiogroup", {
+      exact: true,
+      name: t("poster:sheet.label"),
+    });
+    await expect(
+      byRole(sheet, "radio", t("poster:sheet.upright"))
+    ).toBeChecked();
+    // A poster of ancestors counts its generations at the rim.
+    await expect(poster.getByText("II", { exact: true })).toBeVisible();
+    await openSection(page, t("poster:sections.look"));
+    const frame = page.getByRole("switch", { name: t("poster:frame") });
+    await expect(frame).not.toBeChecked();
+    await frame.click();
+    await expect(frame).toBeChecked();
+  }
+);
 
 // Designing changes the poster's entry in the history instead of adding
 // one: Back leaves Gestalten at once, however much was tried.
@@ -659,6 +750,7 @@ e2e(
 // that only zooms.
 e2e(
   "a right click on the poster opens the choice for what is there",
+  { drawing: "page" },
   async (app) => {
     const page = await openGestalten(app, "/poster?kind=fan&part=both");
     const title = t("poster:defaultTitle.both", { name: "Sabine Wolf" });

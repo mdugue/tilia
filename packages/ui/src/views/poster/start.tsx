@@ -14,7 +14,12 @@ import type { PosterKind } from "./layout";
 import { usePosterLook } from "./look";
 import { measureWith } from "./metrics";
 import { useFontMetrics } from "./use-metrics";
-import { NO_CUT, NO_GROUPS, usePosterOptions } from "./use-options";
+import {
+  NO_CUT,
+  NO_GROUPS,
+  useArtWords,
+  usePosterOptions,
+} from "./use-options";
 
 /** A small poster shows this many generations: enough to tell its form. */
 const SMALL_GENERATIONS = 4;
@@ -100,6 +105,7 @@ const SmallPoster = ({
   const measured = useFontMetrics(nameFontOf(look.font));
   const { metrics } = measured;
   const measure = useMemo(() => measureWith(metrics), [metrics]);
+  const words = useArtWords();
   const nameStyle: NameStyle = look.shortNames ? "short" : "full";
   const part = POSTER_PARTS[kind][0] ?? "ancestors";
   const small = useMemo(
@@ -173,6 +179,7 @@ const SmallPoster = ({
         measure={measure}
         nameStyle={nameStyle}
         scale={1}
+        words={words}
         theme={look.theme}
         ties={look.ties}
         tone={tone}

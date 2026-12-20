@@ -34,6 +34,13 @@ export interface AppOptions {
    * `openOnComputer` opens it. For projects kept in a file.
    */
   saveDialog?: boolean;
+  /**
+   * `page`: a browser that cannot paint on a canvas in a worker. The app
+   * then draws a poster in the page itself, as SVG, where a test can read
+   * its names and press them; by default a poster is pictures a worker
+   * paints, which hold no text.
+   */
+  drawing?: "page";
 }
 
 export interface App {
@@ -222,8 +229,17 @@ export const openApp = async (options: AppOptions = {}): Promise<Session> => {
       if (!setup.transitions) {
         Reflect.deleteProperty(Document.prototype, "startViewTransition");
       }
+      if (setup.drawnInPage) {
+        Reflect.deleteProperty(
+          OffscreenCanvas.prototype,
+          "transferToImageBitmap"
+        );
+      }
     },
-    { transitions: options.transitions === true }
+    {
+      drawnInPage: options.drawing === "page",
+      transitions: options.transitions === true,
+    }
   );
   const page = await context.newPage();
   let problems: string[] = [];

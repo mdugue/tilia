@@ -3,7 +3,7 @@ import { useId, useMemo } from "react";
 
 import { FaceArt } from "../../components/face-art";
 import type { FaceFrame } from "../../lib/face-frame";
-import { useLabels } from "../../lib/labels";
+import type { ArtWords } from "./art-words";
 import { hueOf, inkOn, mix, pairHue, OTHER } from "./colours";
 import {
   BOX_PAD as PAD,
@@ -171,19 +171,20 @@ const TreeBox = ({
   colours,
   measure,
   nameStyle,
+  words,
 }: {
   box: PosterBox;
   boxStyle: BoxStyle;
   colours: TreeColours;
   measure: Measure;
   nameStyle: NameStyle;
+  words: ArtWords;
 }) => {
-  const labels = useLabels();
   /** "1878–1941", as printed, or the person's lifespan. */
   const yearsOf = (personId: string, given: string | undefined): string =>
-    given ?? labels.lifespan(personId);
+    given ?? words.years(personId);
   const { lines, fontSize } = boxName(
-    labels.person(box.personId, nameStyle),
+    words.name(box.personId, nameStyle),
     measure
   );
   const { fill, edge, mark: stroke } = boxPaint(box, boxStyle, colours);
@@ -292,7 +293,7 @@ const TreeBox = ({
         />
       ) : null}
       {box.partners.map((partnerId, index) => {
-        const name = labels.person(partnerId, "short");
+        const name = words.name(partnerId, "short");
         const mark = numbered ? `∞${index + 1} ` : "∞ ";
         return (
           <text
@@ -547,6 +548,7 @@ export const TreeArt = ({
   nameStyle,
   boxStyle,
   bands,
+  words,
 }: {
   boxStyle: BoxStyle;
   bands: boolean;
@@ -554,6 +556,7 @@ export const TreeArt = ({
   colours: TreeColours;
   measure: Measure;
   nameStyle: NameStyle;
+  words: ArtWords;
 }) => {
   const paths = useMemo(
     () => [
@@ -627,6 +630,7 @@ export const TreeArt = ({
           key={box.key}
           measure={measure}
           nameStyle={nameStyle}
+          words={words}
         />
       ))}
       {layout.rows?.map((row) => (

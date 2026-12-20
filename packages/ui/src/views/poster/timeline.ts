@@ -42,7 +42,7 @@ const GUESS_ROUNDS = 6;
 const FAMILY_ROWS = 6;
 
 /** Times every family lived through: shown where the poster reaches them. */
-const ERAS = [
+export const ERAS = [
   { from: 1618, id: "thirtyYears", to: 1648 },
   { from: 1756, id: "sevenYears", to: 1763 },
   { from: 1803, id: "napoleon", to: 1815 },
@@ -52,7 +52,7 @@ const ERAS = [
   { from: 1939, id: "worldWar2", to: 1945 },
   { from: 1961, id: "wall", to: 1989 },
 ] as const;
-type EraId = (typeof ERAS)[number]["id"];
+export type EraId = (typeof ERAS)[number]["id"];
 
 export interface TimelineBar {
   personId: string;

@@ -1,0 +1,211 @@
+import type { Box, Matrix } from "./matrix";
+import type { GlyphOp, ImageOp, Op, Scene, ShapeOp, TextOp } from "./scene";
+
+/*
+ * Paints a scene on a canvas: the part of the sheet the canvas shows, at
+ * its size. What lies outside is skipped, and so is text too small to be
+ * told from a smudge, which is most of the work on a poster seen whole.
+ */
+
+/** Which part of the sheet a canvas shows. */
+export interface View {
+  /** Canvas pixels for one unit of the sheet. */
+  scale: number;
+  /** The sheet's point at the canvas's upper left corner. */
+  left: number;
+  top: number;
+}
+
+type Context = OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D;
+
+/** Letters lower than this many pixels are not drawn. */
+const SMALLEST_TEXT = 1.2;
+
+const outside = (box: Box, seen: Box): boolean =>
+  box.right < seen.left ||
+  box.left > seen.right ||
+  box.bottom < seen.top ||
+  box.top > seen.bottom;
+
+/** How much `matrix` enlarges. */
+const growthOf = ([a, b, c, d]: Matrix): number =>
+  Math.sqrt(Math.abs(a * d - b * c));
+
+/** Made once for each shape, not on every paint. */
+const paths = new WeakMap<object, Path2D>();
+const pathOf = (key: object, d: string): Path2D => {
+  let path = paths.get(key);
+  if (!path) {
+    path = new Path2D(d);
+    paths.set(key, path);
+  }
+  return path;
+};
+
+const place = (context: Context, view: View, matrix: Matrix): void => {
+  const { scale } = view;
+  context.setTransform(
+    scale * matrix[0],
+    scale * matrix[1],
+    scale * matrix[2],
+    scale * matrix[3],
+    scale * (matrix[4] - view.left),
+    scale * (matrix[5] - view.top)
+  );
+};
+
+const stroke = (context: Context, op: ShapeOp, path: Path2D): void => {
+  const { paint } = op;
+  if (!paint.stroke) {
+    return;
+  }
+  context.globalAlpha = paint.strokeAlpha;
+  context.strokeStyle = paint.stroke;
+  context.lineWidth = paint.lineWidth;
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the words SVG and a canvas share
+  context.lineCap = paint.cap as CanvasLineCap;
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the words SVG and a canvas share
+  context.lineJoin = paint.join as CanvasLineJoin;
+  context.setLineDash(paint.dash ? [...paint.dash] : []);
+  context.stroke(path);
+};
+
+const fill = (context: Context, op: ShapeOp, path: Path2D): void => {
+  const { paint } = op;
+  if (paint.fill) {
+    context.globalAlpha = paint.fillAlpha;
+    context.fillStyle = paint.fill;
+    context.fill(path);
+  }
+};
+
+const shape = (context: Context, op: ShapeOp): void => {
+  const path = pathOf(op, op.d);
+  if (op.paint.strokeFirst) {
+    stroke(context, op, path);
+    fill(context, op, path);
+  } else {
+    fill(context, op, path);
+    stroke(context, op, path);
+  }
+};
+
+const face = (
+  context: Context,
+  { font, caps, spacing }: { font: string; caps: boolean; spacing: number }
+): void => {
+  context.font = font;
+  // Not every browser's canvas knows these two; text then stands plain.
+  if ("fontVariantCaps" in context) {
+    context.fontVariantCaps = caps ? "all-small-caps" : "normal";
+  }
+  if ("letterSpacing" in context) {
+    context.letterSpacing = `${spacing}px`;
+  }
+};
+
+const text = (context: Context, op: TextOp): void => {
+  context.textAlign = "left";
+  context.textBaseline = op.middle ? "middle" : "alphabetic";
+  for (const run of op.runs) {
+    face(context, run);
+    context.globalAlpha = run.alpha;
+    if (op.halo) {
+      context.strokeStyle = op.halo.colour;
+      context.lineWidth = op.halo.width;
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the words SVG and a canvas share
+      context.lineJoin = op.halo.join as CanvasLineJoin;
+      context.setLineDash([]);
+      context.strokeText(run.text, run.x, run.y);
+    }
+    context.fillStyle = run.fill;
+    context.fillText(run.text, run.x, run.y);
+  }
+};
+
+const glyphs = (context: Context, view: View, op: GlyphOp): void => {
+  face(context, op);
+  context.textAlign = "left";
+  context.textBaseline = op.middle ? "middle" : "alphabetic";
+  context.globalAlpha = op.alpha;
+  context.fillStyle = op.fill;
+  for (const glyph of op.glyphs) {
+    place(context, view, op.matrix);
+    context.translate(glyph.x, glyph.y);
+    context.rotate(glyph.angle);
+    context.fillText(glyph.text, -glyph.half, 0);
+  }
+};
+
+/** The part of a picture that fills `width` × `height` when cut to it. */
+const sliceOf = (
+  picture: { width: number; height: number },
+  width: number,
+  height: number
+): [number, number, number, number] => {
+  const scale = Math.max(width / picture.width, height / picture.height);
+  const w = width / scale;
+  const h = height / scale;
+  return [(picture.width - w) / 2, (picture.height - h) / 2, w, h];
+};
+
+const image = (
+  context: Context,
+  op: ImageOp,
+  pictures: ReadonlyMap<string, ImageBitmap>
+): void => {
+  const picture = pictures.get(op.href);
+  if (!picture) {
+    return;
+  }
+  context.save();
+  if (op.clip) {
+    context.clip(pathOf(op, op.clip));
+  }
+  context.globalAlpha = op.alpha;
+  const [sx, sy, sw, sh] = op.slice
+    ? sliceOf(picture, op.width, op.height)
+    : [0, 0, picture.width, picture.height];
+  context.drawImage(picture, sx, sy, sw, sh, op.x, op.y, op.width, op.height);
+  context.restore();
+};
+
+const tooSmall = (op: Op, view: View): boolean =>
+  (op.kind === "text" || op.kind === "glyphs") &&
+  op.size * growthOf(op.matrix) * view.scale < SMALLEST_TEXT;
+
+/**
+ * Paints the part of `scene` that `view` shows on a canvas of `width` ×
+ * `height` pixels, over what is there.
+ */
+export const paintScene = (
+  context: Context,
+  scene: Scene,
+  view: View,
+  size: { width: number; height: number },
+  pictures: ReadonlyMap<string, ImageBitmap>
+): void => {
+  const seen: Box = {
+    bottom: view.top + size.height / view.scale,
+    left: view.left,
+    right: view.left + size.width / view.scale,
+    top: view.top,
+  };
+  for (const op of scene.ops) {
+    if (outside(op.box, seen) || tooSmall(op, view)) {
+      continue;
+    }
+    place(context, view, op.matrix);
+    if (op.kind === "shape") {
+      shape(context, op);
+    } else if (op.kind === "text") {
+      text(context, op);
+    } else if (op.kind === "glyphs") {
+      glyphs(context, view, op);
+    } else {
+      image(context, op, pictures);
+    }
+  }
+  context.setTransform(1, 0, 0, 1, 0, 0);
+  context.globalAlpha = 1;
+};

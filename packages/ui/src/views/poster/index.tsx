@@ -1,6 +1,5 @@
 import { Button } from "@ui-sdk/react/button";
 import { createPopoverController } from "@ui-sdk/react/popover";
-import type { PopoverController } from "@ui-sdk/react/popover";
 import {
   Progress,
   ProgressIndicator,
@@ -35,6 +34,7 @@ import { ActionLabel, Page } from "../../components/page";
 import { PrintSheet, printNow } from "../../components/print";
 import { Crumb } from "../../components/record-page";
 import { useTranslation } from "../../i18n";
+import { reportError } from "../../lib/error-reports";
 import { useLabels } from "../../lib/labels";
 import { run } from "../../lib/run";
 import { projectName, useApp, useSnapshot } from "../../state/app";
@@ -42,6 +42,7 @@ import { formatRoute, navigate, useRoute } from "../../state/router";
 import type { PosterStep, Route } from "../../state/router";
 import { nameFontOf, PosterArt, POSTER_FONTS, POSTER_THEMES } from "./art";
 import type { PosterStyle } from "./art";
+import { artWordsData } from "./art-words";
 import {
   CardFront,
   cardFit,
@@ -55,6 +56,13 @@ import { useGroupHues } from "./colour-choice";
 import { firstReach } from "./cut";
 import { DesignPanel } from "./design-panel";
 import type { PanelSection } from "./design-panel";
+import { canDrawApart, releaseDrawer } from "./draw/client";
+import { DrawnSheet } from "./draw/drawn-sheet";
+import type { DrawnSvg } from "./draw/drawn-sheet";
+import { pickOnSheet } from "./draw/pick";
+import type { SheetData } from "./draw/protocol";
+import type { PickArea } from "./draw/scene";
+import { fontFilesFor } from "./fonts";
 import {
   hueOrderOf,
   layoutPoster,
@@ -106,6 +114,7 @@ import { useFontMetrics } from "./use-metrics";
 import {
   NO_CUT,
   NO_GROUPS,
+  useArtWords,
   usePosterOptions,
   useWordsData,
 } from "./use-options";
@@ -317,7 +326,13 @@ const usePosterLayout = (
       cancelLayout();
     };
   }, [snapshot, options, heavy, wordsData]);
-  useEffect(() => releaseLayoutWorker, []);
+  useEffect(
+    () => () => {
+      releaseLayoutWorker();
+      releaseDrawer();
+    },
+    []
+  );
   if (!heavy) {
     const stale = calm !== options;
     return quick || !stale
@@ -360,6 +375,55 @@ const useShown = <T,>(value: T, stale: boolean) => {
 
 const NO_ACTIONS = (): [] => [];
 
+/** The widths of the letters of a poster's two faces. */
+interface Faces {
+  names: FontMetrics;
+  title: FontMetrics;
+}
+
+/** A sheet drawn by the worker, and where the page finds it. */
+interface Apart {
+  sheet: SheetData;
+  svgRef: RefObject<DrawnSvg | null>;
+  onBroken: (error: unknown) => void;
+}
+
+/**
+ * What the worker draws `laid` from; `null` where the browser cannot draw
+ * apart, which leaves the drawing to the page.
+ */
+const useSheetData = (
+  laid: { fit: PaperFit; layout: PosterLayout } | null,
+  style: PosterStyle,
+  faces: Faces,
+  bleed: number,
+  greeting: string | null
+): SheetData | null =>
+  useMemo(() => {
+    if (!(laid && canDrawApart())) {
+      return null;
+    }
+    const { fit, layout } = laid;
+    const { measure: _measure, titleMeasure: _title, words, ...plain } = style;
+    return {
+      bleed,
+      card: greeting === null ? null : { fit, greeting },
+      fonts: fontFilesFor(
+        `${POSTER_FONTS[style.font]},${nameFontOf(style.font)}`
+      ),
+      height: fit.height,
+      layout,
+      scale: fit.scale,
+      style: {
+        ...plain,
+        metrics: faces.names,
+        titleMetrics: faces.title,
+        words: artWordsData(words, layout, style.nameStyle),
+      },
+      width: fit.width,
+    };
+  }, [laid, style, faces, bleed, greeting]);
+
 /** The poster or card on its paper, on a surface that pans and zooms. */
 const Preview = ({
   art,
@@ -368,8 +432,10 @@ const Preview = ({
   title,
   svgRef,
   drawing,
-  onPress,
+  onPick,
   wall = false,
+  apart = null,
+  overlay,
 }: {
   /** What is drawn on the sheet, in millimetres. */
   art: ReactNode;
@@ -380,12 +446,18 @@ const Preview = ({
   /** Names what is drawn: another drawing starts whole again. */
   drawing: string;
   /**
-   * A press on the poster that was not a drag, or a right click, and where
-   * it was on screen. `true` says it opened something.
+   * What a press on the poster that was not a drag, or a right click,
+   * picked, and where it was on screen.
    */
-  onPress?: (target: Element, at: ScreenPoint) => boolean;
+  onPick?: (pick: Pick, at: ScreenPoint) => void;
   /** The poster framed on a wall, to see how big it is. */
   wall?: boolean;
+  /**
+   * A large poster is drawn apart from the page: `art` is then not drawn
+   * here, and `overlay` lies over the pictures.
+   */
+  apart?: Apart | null;
+  overlay?: ReactNode;
 }) => {
   const { t } = useTranslation("poster");
   const controller = useMemo(() => createCanvasController(), []);
@@ -403,23 +475,52 @@ const Preview = ({
     [scene, width, height]
   );
   const label = t("previewLabel", { title });
-  const sheet = (
+  const picksRef = useRef<readonly PickArea[]>([]);
+  const drawnApart = apart !== null;
+  const onPress = useMemo(
+    () =>
+      onPick
+        ? (target: Element, at: ScreenPoint): boolean => {
+            const pick = drawnApart
+              ? pickOnSheet(target, at, picksRef.current, width)
+              : pickAt(target, at);
+            if (pick) {
+              onPick(pick, at);
+            }
+            return pick !== null;
+          }
+        : undefined,
+    [onPick, drawnApart, width]
+  );
+  const className = scene ? "block max-w-none" : "block max-w-none shadow-lg";
+  const sheet = apart ? (
+    <DrawnSheet
+      {...apart}
+      background={POSTER_THEMES[apart.sheet.style.theme].background}
+      className={className}
+      label={label}
+      picksRef={picksRef}
+    >
+      {overlay}
+    </DrawnSheet>
+  ) : (
     <svg
       aria-label={label}
-      className={scene ? "block max-w-none" : "block max-w-none shadow-lg"}
+      className={className}
       ref={svgRef}
       role="img"
       style={{ height, width }}
       viewBox={`0 0 ${width} ${height}`}
     >
       {art}
+      {overlay}
     </svg>
   );
   return (
     <Canvas
       bounds={bounds}
       controller={controller}
-      description={onPress ? t("pick.previewHint") : t("previewHint")}
+      description={onPick ? t("pick.previewHint") : t("previewHint")}
       fitMaxZoom={FIT_MAX_ZOOM}
       key={`${drawing}:${width}x${height}:${wall}`}
       label={label}
@@ -741,9 +842,11 @@ const StageView = ({
   card,
   printing,
   sheetRef,
-  onPress,
+  onPick,
   tiles,
   style,
+  faces,
+  drawnRef,
   ...preview
 }: {
   laid: { fit: PaperFit; layout: PosterLayout };
@@ -761,16 +864,37 @@ const StageView = ({
   printing: boolean;
   sheetRef: RefObject<SVGSVGElement | null>;
   drawing: string;
-  onPress: (target: Element, at: ScreenPoint) => boolean;
+  onPick: (pick: Pick, at: ScreenPoint) => void;
   style: PosterStyle;
+  /** The widths of the letters `style` measures with, as data. */
+  faces: Faces;
+  /** Where the export finds the drawing of a poster drawn apart. */
+  drawnRef: RefObject<DrawnSvg | null>;
   svgRef: RefObject<SVGSVGElement | null>;
   tiles: TilePlan | null;
 }) => {
   const { fit, layout } = laid;
+  const [broken, setBroken] = useState(false);
+  const onBroken = useCallback((error: unknown) => {
+    // The page draws the poster itself from here on; said, so it is mended.
+    reportError(error, "recovered");
+    setBroken(true);
+  }, []);
+  const sheet = useSheetData(
+    broken ? null : laid,
+    style,
+    faces,
+    bleed,
+    card?.greeting ?? null
+  );
+  const apart = useMemo(
+    () => (sheet ? { onBroken, sheet, svgRef: drawnRef } : null),
+    [sheet, onBroken, drawnRef]
+  );
   const shown = {
     ...preview,
     height: fit.height,
-    onPress: printing ? undefined : onPress,
+    onPick: printing ? undefined : onPick,
     title: style.title,
     width: fit.width,
   };
@@ -779,6 +903,7 @@ const StageView = ({
       <>
         <Preview
           {...shown}
+          apart={apart}
           art={
             <CardFront
               fit={fit}
@@ -806,26 +931,50 @@ const StageView = ({
     <Preview
       {...shown}
       wall={printing && wall}
+      apart={apart}
       art={
-        <>
-          <PosterArt
-            bleed={bleed}
-            height={fit.height}
-            layout={layout}
-            scale={fit.scale}
-            style={style}
-            width={fit.width}
-          />
-          {printing && tiles ? (
-            <g data-export="skip">
-              <TileGrid plan={tiles} />
-            </g>
-          ) : null}
-        </>
+        <PosterArt
+          bleed={bleed}
+          height={fit.height}
+          layout={layout}
+          scale={fit.scale}
+          style={style}
+          width={fit.width}
+        />
+      }
+      overlay={
+        printing && tiles ? (
+          <TilesOver apart={apart !== null} fit={fit} plan={tiles} />
+        ) : null
       }
     />
   );
 };
+
+/** The sheets a poster is glued from, over it: not part of a saved file. */
+const TilesOver = ({
+  apart,
+  fit,
+  plan,
+}: {
+  /** Over pictures of the poster, not inside its drawing. */
+  apart: boolean;
+  fit: PaperFit;
+  plan: TilePlan;
+}) =>
+  apart ? (
+    <svg
+      aria-hidden="true"
+      className="absolute inset-0 size-full"
+      viewBox={`0 0 ${fit.width} ${fit.height}`}
+    >
+      <TileGrid plan={plan} />
+    </svg>
+  ) : (
+    <g data-export="skip">
+      <TileGrid plan={plan} />
+    </g>
+  );
 
 const Stage = memo(StageView);
 
@@ -871,19 +1020,6 @@ const Workspace = ({
     </aside>
   </div>
 );
-
-/** Opens what a press on the poster picked, beside where it was. */
-const openPick = (
-  target: Element,
-  controller: PopoverController<Pick>,
-  at: ScreenPoint
-): boolean => {
-  const pick = pickAt(target, at);
-  if (pick) {
-    void controller.open({ anchor: at, payload: pick });
-  }
-  return pick !== null;
-};
 
 /**
  * State that belongs to one poster: it goes back to `initial` when `key`
@@ -1074,6 +1210,7 @@ const Designing = ({ rootId }: { rootId: string }) => {
   const [cut, setCut] = useKeyed<readonly string[]>(shownAs, NO_CUT);
   const { reach, setReach, startedAt } = useReach(shownAs, rootId);
   const svgRef = useRef<SVGSVGElement>(null);
+  const drawnRef = useRef<DrawnSvg>(null);
   const sheetRef = useRef<SVGSVGElement>(null);
   const greeting = useGreeting(format, look.greeting);
   const card = useCardSetup(greeting, look);
@@ -1083,6 +1220,10 @@ const Designing = ({ rootId }: { rootId: string }) => {
   const measure = useMemo(() => measureWith(metrics), [metrics]);
   const titleMetrics = useFontMetrics(POSTER_FONTS[font]).metrics;
   const titleMeasure = useMemo(() => measureWith(titleMetrics), [titleMetrics]);
+  const faces = useMemo(
+    () => ({ names: metrics, title: titleMetrics }),
+    [metrics, titleMetrics]
+  );
   const nameStyle: NameStyle = look.shortNames ? "short" : "full";
   const options = usePosterOptions(
     look,
@@ -1116,6 +1257,7 @@ const Designing = ({ rootId }: { rootId: string }) => {
   );
 
   const title = ownTitle ?? defaultTitle;
+  const words = useArtWords();
   const printing = step === "print";
   const bleed = bleedOf(output, card);
   const { hues, tone } = groups;
@@ -1123,6 +1265,7 @@ const Designing = ({ rootId }: { rootId: string }) => {
     () => ({
       bleed,
       card,
+      faces,
       laid: ready,
       printing,
       style: {
@@ -1143,6 +1286,7 @@ const Designing = ({ rootId }: { rootId: string }) => {
         title,
         titleMeasure,
         tone,
+        words,
       } satisfies PosterStyle,
       tiles,
       wall: look.wall,
@@ -1150,6 +1294,7 @@ const Designing = ({ rootId }: { rootId: string }) => {
     [
       bleed,
       card,
+      faces,
       ready,
       printing,
       look.bands,
@@ -1169,13 +1314,16 @@ const Designing = ({ rootId }: { rootId: string }) => {
       title,
       titleMeasure,
       tone,
+      words,
       tiles,
       look.wall,
     ]
   );
   const { pending, shown } = useShown(drawn, stale);
-  const onPress = useCallback(
-    (target: Element, at: ScreenPoint) => openPick(target, pickPopover, at),
+  const onPick = useCallback(
+    (pick: Pick, at: ScreenPoint) => {
+      void pickPopover.open({ anchor: at, payload: pick });
+    },
     [pickPopover]
   );
 
@@ -1221,7 +1369,8 @@ const Designing = ({ rootId }: { rootId: string }) => {
     <Staged
       {...shown}
       drawing={`${format}:${kind}:${part}:${rootId}`}
-      onPress={onPress}
+      drawnRef={drawnRef}
+      onPick={onPick}
       progress={progress}
       sheetRef={sheetRef}
       svgRef={svgRef}
@@ -1231,6 +1380,7 @@ const Designing = ({ rootId }: { rootId: string }) => {
     <CardPrintPanel
       card={card}
       fileTitle={fileTitle}
+      drawnRef={drawnRef}
       laid={ready}
       onLook={changeLook}
       style={style}
@@ -1314,6 +1464,7 @@ const Designing = ({ rootId }: { rootId: string }) => {
           fit={ready?.fit}
           fileTitle={fileTitle}
           pending={pending}
+          drawnRef={drawnRef}
           sheetRef={sheetRef}
           svgRef={svgRef}
           tiles={tiles}

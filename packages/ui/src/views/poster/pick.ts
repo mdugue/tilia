@@ -27,27 +27,36 @@ export const groupMark = (group: number): Record<string, string> => ({
 
 export const TITLE_MARK = { "data-pick": "title" } as const;
 
-const groupOf = (el: SVGElement): number | null => {
-  const value = el.dataset.group;
-  return value === undefined ? null : Number(value);
+/** The marks of a shape, as its data attributes hold them. */
+export interface PickMarks {
+  pick?: string;
+  group?: string;
+  person?: string;
+}
+
+/** What marks stand for. */
+export const pickFromMarks = ({
+  pick,
+  group,
+  person,
+}: PickMarks): Pick | null => {
+  if (!pick) {
+    return null;
+  }
+  if (pick === "title") {
+    return { kind: "title" };
+  }
+  const groupId = group === undefined ? null : Number(group);
+  if (pick === "group" && groupId !== null) {
+    return { group: groupId, kind: "group" };
+  }
+  return person ? { group: groupId, kind: "person", personId: person } : null;
 };
 
 /** What the shape `el` stands for, if it is marked. */
 const pickOf = (el: Element): Pick | null => {
   const marked = el.closest<SVGElement>("[data-pick]");
-  const what = marked?.dataset.pick;
-  if (!marked || !what) {
-    return null;
-  }
-  if (what === "title") {
-    return { kind: "title" };
-  }
-  const group = groupOf(marked);
-  if (what === "group" && group !== null) {
-    return { group, kind: "group" };
-  }
-  const personId = marked.dataset.person;
-  return personId ? { group, kind: "person", personId } : null;
+  return marked ? pickFromMarks(marked.dataset) : null;
 };
 
 /**
