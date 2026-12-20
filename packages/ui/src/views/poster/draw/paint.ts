@@ -90,50 +90,82 @@ const shape = (context: Context, op: ShapeOp): void => {
   }
 };
 
+/**
+ * Letters are set at the size they have on the canvas, not small and
+ * enlarged by the canvas: Safari draws a letter at the size of its font
+ * and enlarges that picture, which is coarse on a poster zoomed in.
+ * So the canvas keeps the text's turn and place and loses its growth
+ * (`grown`), and sizes and places are multiplied by it instead.
+ */
+const placeText = (context: Context, view: View, matrix: Matrix): number => {
+  const grown = view.scale * growthOf(matrix) || 1;
+  const { scale } = view;
+  context.setTransform(
+    (scale * matrix[0]) / grown,
+    (scale * matrix[1]) / grown,
+    (scale * matrix[2]) / grown,
+    (scale * matrix[3]) / grown,
+    scale * (matrix[4] - view.left),
+    scale * (matrix[5] - view.top)
+  );
+  return grown;
+};
+
 const face = (
   context: Context,
-  { font, caps, spacing }: { font: string; caps: boolean; spacing: number }
+  {
+    font,
+    size,
+    caps,
+    spacing,
+  }: { font: string; size: number; caps: boolean; spacing: number },
+  grown: number
 ): void => {
-  context.font = font;
+  context.font = font.replace(`${size}px`, `${size * grown}px`);
   // Not every browser's canvas knows these two; text then stands plain.
   if ("fontVariantCaps" in context) {
     context.fontVariantCaps = caps ? "all-small-caps" : "normal";
   }
   if ("letterSpacing" in context) {
-    context.letterSpacing = `${spacing}px`;
+    context.letterSpacing = `${spacing * grown}px`;
   }
 };
 
-const text = (context: Context, op: TextOp): void => {
+const text = (context: Context, view: View, op: TextOp): void => {
+  const grown = placeText(context, view, op.matrix);
   context.textAlign = "left";
   context.textBaseline = op.middle ? "middle" : "alphabetic";
   for (const run of op.runs) {
-    face(context, run);
+    face(context, run, grown);
     context.globalAlpha = run.alpha;
     if (op.halo) {
       context.strokeStyle = op.halo.colour;
-      context.lineWidth = op.halo.width;
+      context.lineWidth = op.halo.width * grown;
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the words SVG and a canvas share
       context.lineJoin = op.halo.join as CanvasLineJoin;
       context.setLineDash([]);
-      context.strokeText(run.text, run.x, run.y);
+      context.strokeText(run.text, run.x * grown, run.y * grown);
     }
     context.fillStyle = run.fill;
-    context.fillText(run.text, run.x, run.y);
+    context.fillText(run.text, run.x * grown, run.y * grown);
   }
 };
 
 const glyphs = (context: Context, view: View, op: GlyphOp): void => {
-  face(context, op);
   context.textAlign = "left";
   context.textBaseline = op.middle ? "middle" : "alphabetic";
   context.globalAlpha = op.alpha;
   context.fillStyle = op.fill;
+  let faced = false;
   for (const glyph of op.glyphs) {
-    place(context, view, op.matrix);
-    context.translate(glyph.x, glyph.y);
+    const grown = placeText(context, view, op.matrix);
+    if (!faced) {
+      face(context, op, grown);
+      faced = true;
+    }
+    context.translate(glyph.x * grown, glyph.y * grown);
     context.rotate(glyph.angle);
-    context.fillText(glyph.text, -glyph.half, 0);
+    context.fillText(glyph.text, -glyph.half * grown, 0);
   }
 };
 
@@ -199,7 +231,7 @@ export const paintScene = (
     if (op.kind === "shape") {
       shape(context, op);
     } else if (op.kind === "text") {
-      text(context, op);
+      text(context, view, op);
     } else if (op.kind === "glyphs") {
       glyphs(context, view, op);
     } else {
