@@ -146,16 +146,42 @@ const same = (one: Wanted | null, other: Wanted): boolean =>
   one.view.top === other.view.top &&
   one.view.scale === other.view.scale;
 
+const LAID_OVER = {
+  left: "0",
+  pointerEvents: "none",
+  position: "absolute",
+  top: "0",
+  transformOrigin: "0 0",
+} as const;
+
 export const createStage = (
   host: HTMLElement,
   whole: HTMLCanvasElement,
-  near: HTMLCanvasElement,
+  over: HTMLElement,
   drawer: Drawer
 ): Stage => {
   const frame = host.closest('[data-slot="canvas"]') ?? document.body;
-  const world = host.closest('[data-slot="canvas-world"]');
+  const world = host.closest<HTMLElement>('[data-slot="canvas-world"]');
+  /*
+   * The sharp picture does not lie in the world that is moved and zoomed
+   * but over it, at rest pixel for pixel on the screen with no transform
+   * above it: Safari draws what lies in a zoomed layer at the layer's own
+   * small size and enlarges that, which made a poster zoomed in coarse.
+   * `over` follows the sheet the same way, for what is drawn over it.
+   */
+  const near = document.createElement("canvas");
+  near.setAttribute("aria-hidden", "true");
+  near.hidden = true;
+  Object.assign(near.style, LAID_OVER);
+  Object.assign(over.style, LAID_OVER);
+  if (world) {
+    world.after(near, over);
+  } else {
+    host.append(near, over);
+  }
+  const layer = near.parentElement ?? host;
   let shown: Shown | null = null;
-  let painted: Wanted | null = null;
+  let painted: (Wanted & { ratio: number }) | null = null;
   let asked = 0;
   let busy = false;
   let again = false;
@@ -164,12 +190,42 @@ export const createStage = (
   /** Settles when the worker has the sheet last handed to it. */
   let taken: Promise<void> = Promise.resolve();
 
+  /** Puts the picture and `over` where the sheet is on the screen now. */
+  const place = (): void => {
+    if (!shown) {
+      return;
+    }
+    const sheet = host.getBoundingClientRect();
+    const base = layer.getBoundingClientRect();
+    const zoom = sheet.width / shown.width;
+    const left = sheet.left - base.left + layer.scrollLeft;
+    const top = sheet.top - base.top + layer.scrollTop;
+    over.style.width = `${shown.width}px`;
+    over.style.height = `${shown.height}px`;
+    over.style.transform = `translate(${left}px, ${top}px) scale(${zoom})`;
+    if (!painted) {
+      return;
+    }
+    const x = left + painted.view.left * zoom;
+    const y = top + painted.view.top * zoom;
+    /** How much larger the picture is shown than it was painted for. */
+    const grown = (painted.ratio * zoom) / painted.view.scale;
+    const atRest = Math.abs(grown - 1) < SAME_SIZE;
+    near.style.transform = atRest
+      ? `translate(${x}px, ${y}px)`
+      : `translate(${x}px, ${y}px) scale(${grown})`;
+    // Pixel for pixel: left to the browser, a picture that lies a fraction
+    // of a pixel off is smoothed, and its letters blur.
+    near.style.imageRendering = painted.exact && atRest ? "pixelated" : "";
+  };
+
   const paintNear = async (): Promise<void> => {
     const sheet = closed ? null : shown;
     const wanted = sheet ? wantedIn(host, frame, sheet) : null;
     if (!(sheet && wanted) || same(painted, wanted)) {
       return;
     }
+    const ratio = globalThis.devicePixelRatio || 1;
     const picture = await drawer.paint(sheet.id, wanted.view, wanted);
     if (!picture) {
       return;
@@ -179,28 +235,11 @@ export const createStage = (
       return;
     }
     put(near, picture);
-    const { left, top, scale } = wanted.view;
-    near.style.left = `${left}px`;
-    near.style.top = `${top}px`;
-    near.style.width = `${wanted.width / scale}px`;
-    near.style.height = `${wanted.height / scale}px`;
+    near.style.width = `${wanted.width / ratio}px`;
+    near.style.height = `${wanted.height / ratio}px`;
     near.hidden = false;
-    // Pixel for pixel: left to the browser, a picture that lies a fraction
-    // of a pixel off is smoothed, and its letters blur.
-    near.style.imageRendering = wanted.exact ? "pixelated" : "";
-    painted = wanted;
-  };
-
-  /** While the picture is shown at another size than painted, it is smoothed. */
-  const soften = (): void => {
-    if (!(shown && painted)) {
-      return;
-    }
-    const ratio = globalThis.devicePixelRatio || 1;
-    const sharp = (host.getBoundingClientRect().width / shown.width) * ratio;
-    if (Math.abs(sharp / painted.view.scale - 1) > SAME_SIZE) {
-      near.style.imageRendering = "";
-    }
+    painted = { ...wanted, ratio };
+    place();
   };
 
   /** One picture at a time; a view that moved meanwhile gets the next. */
@@ -224,11 +263,15 @@ export const createStage = (
   };
 
   const schedule = (): void => {
-    soften();
+    place();
     if (scheduled === 0) {
       scheduled = requestAnimationFrame(() => {
         scheduled = 0;
         void refresh();
+        // A move made from code glides: the pictures follow it frame by frame.
+        if (world?.dataset.gliding !== undefined) {
+          schedule();
+        }
       });
     }
   };
@@ -251,6 +294,8 @@ export const createStage = (
       resized.disconnect();
       world?.removeEventListener("transitionend", schedule);
       cancelAnimationFrame(scheduled);
+      near.remove();
+      over.remove();
     },
     markup: async () => {
       // A sheet on its way is the one meant: the worker holds it already.

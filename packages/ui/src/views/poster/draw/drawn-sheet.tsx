@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import type { ReactNode, RefObject } from "react";
+import { createPortal } from "react-dom";
 
 import { sharedDrawer } from "./client";
 import type { SheetData } from "./protocol";
@@ -48,16 +49,14 @@ export const DrawnSheet = ({
 }) => {
   const hostRef = useRef<HTMLDivElement>(null);
   const wholeRef = useRef<HTMLCanvasElement>(null);
-  const nearRef = useRef<HTMLCanvasElement>(null);
   const stageRef = useRef<Stage | null>(null);
+  /** Where `children` lie: over the sharp picture, which is over the world. */
+  const over = useMemo(() => document.createElement("div"), []);
   useEffect(() => {
     const host = hostRef.current;
     const whole = wholeRef.current;
-    const near = nearRef.current;
     const stage =
-      host && whole && near
-        ? createStage(host, whole, near, sharedDrawer())
-        : null;
+      host && whole ? createStage(host, whole, over, sharedDrawer()) : null;
     stageRef.current = stage;
     svgRef.current = stage ? async () => svgOf(await stage.markup()) : null;
     return () => {
@@ -66,7 +65,7 @@ export const DrawnSheet = ({
       svgRef.current = null;
       picksRef.current = NO_PICKS;
     };
-  }, [picksRef, svgRef]);
+  }, [picksRef, svgRef, over]);
   // Said to assistive technology, and so to a test: the picture shown is
   // not yet the sheet asked for. With the change itself, not after it.
   const paintedRef = useRef<SheetData | null>(null);
@@ -117,14 +116,7 @@ export const DrawnSheet = ({
           width: "100%",
         }}
       />
-      <canvas
-        aria-hidden="true"
-        hidden
-        ref={nearRef}
-        // Presses go to the picture under it, which is the poster.
-        style={{ pointerEvents: "none", position: "absolute" }}
-      />
-      {children}
+      {children ? createPortal(children, over) : null}
     </div>
   );
 };
