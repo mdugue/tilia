@@ -76,21 +76,21 @@ e2e("coordinates and the GOV id are saved", async (app) => {
 e2e("a latitude out of range is not saved", async (app) => {
   const page = await openEdit(app);
   await textbox(page, t("places:fields.lat")).fill("123");
-  await button(page, t("common:actions.save")).click();
+  await button(page, t("registers:record.done")).click();
   await expect(
     page.getByText(
       `${t("places:fields.lat")}: ${t("places:fields.latInvalid")}`
     )
   ).toBeVisible();
-  await expect(button(page, t("common:actions.save"))).toBeVisible();
+  await expect(button(page, t("registers:record.done"))).toBeVisible();
 });
 
 e2e("a place without a name is not saved", async (app) => {
   const page = await openEdit(app);
   await nameField(page).fill("  ");
-  await button(page, t("common:actions.save")).click();
+  await button(page, t("registers:record.done")).click();
   await expect(page.getByText(t("places:problems.name"))).toBeVisible();
-  await expect(button(page, t("common:actions.save"))).toBeVisible();
+  await expect(button(page, t("registers:record.done"))).toBeVisible();
 });
 
 e2e("a place can be moved to the top level", async (app) => {
@@ -149,9 +149,9 @@ e2e("a historical name is removed, or kept after all", async (app) => {
 e2e("a further name without text is not saved", async (app) => {
   const page = await openEdit(app);
   await button(furtherNames(page), t("places:names.add")).click();
-  await button(page, t("common:actions.save")).click();
+  await button(page, t("registers:record.done")).click();
   await expect(page.getByText(t("places:problems.emptyName"))).toBeVisible();
-  await expect(button(page, t("common:actions.save"))).toBeVisible();
+  await expect(button(page, t("registers:record.done"))).toBeVisible();
 });
 
 e2e("a note on a place is added and removed again", async (app) => {

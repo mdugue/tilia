@@ -197,7 +197,7 @@ Before using ui-sdk, follow the `ui-sdk` skill if it's installed, and read `pack
 
 The rules of the shared frontend are in [`packages/ui/AGENTS.md`](packages/ui/AGENTS.md); read it before changing anything in `packages/ui`. It has five groups:
 
-- **Records and saving**: one page per record in two states (D-52), everything done while editing is a draft, Save and Cancel, files on an edit page, the two tests that guard the draft boundary.
+- **Records and saving**: one page per record in two states (D-52), everything done while editing is a draft, "Fertig" and "Verwerfen", going on saves and keeps editing (D-129), files on an edit page, the two tests that guard the draft boundary.
 - **Persons and morph**: `PersonChip` and the shared preview, how a person is shown, small to large (ADR 009).
 - **Lists**: register search, filters (D-31, D-70), long lists and find in page (D-90), order by hand, dropped files.
 - **Trees**: one canvas (ADR 010), its keyboard, the life card (ADR 015), the tree's edit mode, what the address holds, one motion per change (ADR 013).

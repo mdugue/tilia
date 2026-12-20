@@ -79,7 +79,7 @@ export const ADD_RELATIVES: Recording = {
       "save",
       page
         .getByRole("toolbar")
-        .getByRole("button", { exact: true, name: t("common:actions.save") })
+        .getByRole("button", { exact: true, name: t("registers:record.done") })
     );
     await stepAside("aside-save", QUIET_ON_TREE);
     await page

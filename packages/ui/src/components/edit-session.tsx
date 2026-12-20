@@ -1,12 +1,13 @@
 import { toast } from "@ui-sdk/react/toast";
 import type { Tx } from "@urahn/core";
-import { CheckIcon, XIcon } from "lucide-react";
+import { CheckIcon, Undo2Icon } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 
 import { useTranslation } from "../i18n";
 import { announceSaved } from "../lib/backup-action";
 import { delay } from "../lib/delay";
 import { run } from "../lib/run";
+import { announceStored } from "../lib/undo-keys";
 import {
   beginDraft,
   draftSession,
@@ -14,11 +15,16 @@ import {
   filesArrived,
   saveDraft,
 } from "../state/app";
-import { leaveTo } from "../state/router";
+import {
+  currentRoute,
+  editStateOf,
+  formatRoute,
+  leaveTo,
+} from "../state/router";
 import type { Route } from "../state/router";
 import type { PageAction } from "./action-bar";
 import { useEditGuards } from "./edit-guards";
-import { confirmLeaving } from "./edit-page";
+import { confirmDiscard } from "./edit-page";
 
 /**
  * The part of an edit page that lives in fields: typed text, choices. It
@@ -94,8 +100,10 @@ export const useChangesLine = (changes: number): string => {
 interface EditSession {
   /** Whether the page is being edited; nothing happens while it is not. */
   active: boolean;
-  /** Where Save and Cancel lead: the same place, read. */
+  /** Where "Fertig" and "Verwerfen" lead: the same place, read. */
   back: () => Route;
+  /** What is edited, for the note that says it was saved on the way on. */
+  name?: string;
   /** Rows the draft adds, changes or removes, plus changed fields. */
   changes: number;
   fields?: FieldDraft;
@@ -108,10 +116,24 @@ interface EditSession {
 }
 
 /**
- * What "Edit" means everywhere (D-52): from here on everything that is
- * written is a draft (`beginDraft`). Save (Cmd/Ctrl+S) stores it in one
- * undoable step, Cancel (Escape) drops it, and leaving with changes asks
- * first. Save is never disabled: without changes it just leads back.
+ * Where a way out of an edited page leads: editing goes along to another
+ * record or to the tree (`editStateOf`), and ends at a place that has
+ * nothing to edit. A link to the page's own read state ends it too.
+ */
+const onwardFrom = (to: Route): Route => {
+  const edited = editStateOf(to);
+  const here = formatRoute(currentRoute());
+  return edited && formatRoute(edited) !== here ? edited : to;
+};
+
+/**
+ * What "Edit" means everywhere (D-52, D-129): from here on everything that
+ * is written is a draft (`beginDraft`). "Fertig" (Cmd/Ctrl+S) stores it in
+ * one undoable step and leads back to reading; it is never disabled and
+ * without changes just leads back. Going on to another place stores it
+ * the same way, asks nothing, and arrives there in the edit state where
+ * the place has one. "Verwerfen" (Escape) drops the draft after a
+ * question, and so do Back and a closing window.
  *
  * Every address that ends in `/edit` runs this and puts the two actions it
  * returns in its header; no page keeps a draft or a save button of its own.
@@ -121,6 +143,7 @@ export const useEditSession = ({
   back,
   changes,
   fields,
+  name,
   stays,
 }: EditSession): PageAction[] => {
   const { t } = useTranslation("registers");
@@ -133,9 +156,9 @@ export const useEditSession = ({
       leaving.current = false;
     }
   }, [active]);
-  const latest = useRef({ back, changes, fields, stays });
+  const latest = useRef({ back, changes, fields, name, stays });
   useLayoutEffect(() => {
-    latest.current = { back, changes, fields, stays };
+    latest.current = { back, changes, fields, name, stays };
   });
   const leave = (to?: Route) => {
     leaving.current = true;
@@ -170,7 +193,13 @@ export const useEditSession = ({
     });
     setSaving(false);
     if (stored) {
-      void announceSaved();
+      if (then) {
+        // On the way on nobody pressed a button: the note names what was
+        // saved and takes it back.
+        announceStored(now.name);
+      } else {
+        void announceSaved();
+      }
       leave(then);
     }
   };
@@ -179,7 +208,17 @@ export const useEditSession = ({
       return true;
     }
     await settleFields();
-    return latest.current.changes === 0 || (await confirmLeaving(to, save));
+    if (to === null) {
+      // Back, a closing window, "Verwerfen": nothing says where to, so
+      // nothing is stored on the way.
+      return latest.current.changes === 0 || (await confirmDiscard());
+    }
+    const onward = onwardFrom(to);
+    if (latest.current.changes === 0 && onward === to) {
+      return true;
+    }
+    void save(onward);
+    return false;
   };
   const cancel = async () => {
     if (await confirmLeave(null)) {
@@ -195,9 +234,11 @@ export const useEditSession = ({
   return [
     {
       command: "edit.cancel",
-      icon: XIcon,
+      // Without changes there is nothing to drop; Escape still ends editing.
+      hidden: changes === 0,
+      icon: Undo2Icon,
       id: "cancel",
-      label: t("common:actions.cancel"),
+      label: t("record.discard.confirm"),
       priority: "plain",
       run: () => {
         void cancel();
@@ -208,7 +249,7 @@ export const useEditSession = ({
       disabled: saving,
       icon: CheckIcon,
       id: "save",
-      label: t("common:actions.save"),
+      label: t("record.done"),
       priority: "primary",
       run: () => {
         void save();

@@ -151,16 +151,11 @@ export default {
       description: "Vos modifications sur cette page seront perdues.",
       title: "Abandonner les modifications\u00A0?",
     },
+    done: "Terminé",
     edit: "Modifier",
     next: "Fiche suivante",
     noChanges: "Aucune modification",
     previous: "Fiche précédente",
-    saveFirst: {
-      confirm: "Enregistrer et afficher",
-      description:
-        "Cette fiche est nouvelle. Elle n’existera qu’une fois vos modifications enregistrées.",
-      title: "Enregistrer les modifications\u00A0?",
-    },
     unsaved: "Modifications non enregistrées",
   },
   search: {

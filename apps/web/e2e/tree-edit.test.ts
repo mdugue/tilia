@@ -15,6 +15,7 @@ import {
   createPerson,
   discardChanges,
   expectChanges,
+  expectNoChanges,
   expectPersons,
   openRoute,
 } from "./harness/steps";
@@ -40,7 +41,7 @@ const openTreeEdit = async (
     `${treeRoute(app, kind, name)}/edit`,
     t("shell:tree.editTitle")
   );
-  await expect(button(page, t("common:actions.save"))).toBeVisible();
+  await expect(button(page, t("registers:record.done"))).toBeVisible();
   return page;
 };
 
@@ -68,7 +69,7 @@ e2e("a parent added in the tree is stored with Save", async (app) => {
   await createPerson(page, t("families:link.title.parent"), "Erika Wolf");
   await expect(linkStarting(graph(page, PAUL), "Erika Wolf")).toBeVisible();
   await expectChanges(page, 1);
-  await button(page, t("common:actions.save")).click();
+  await button(page, t("registers:record.done")).click();
 
   await expect(pageTitle(page, t("shell:nav.tree"))).toBeVisible();
   await expect(button(page, t("registers:record.edit"))).toBeVisible();
@@ -91,7 +92,7 @@ e2e(
     await expect(parentPlace(page, "Erika Wolf")).toHaveCount(2);
     await expectChanges(page, 1);
 
-    await button(page, t("common:actions.save")).click();
+    await button(page, t("registers:record.done")).click();
     await expect(button(page, t("registers:record.edit"))).toBeVisible();
     await expectPersons(app, DEMO_PERSONS + 1);
   }
@@ -106,11 +107,30 @@ e2e(
     await linkStarting(graph(page, PAUL), "Erika Wolf").click();
     await expect(graph(page, "Erika Wolf")).toBeVisible();
 
-    await button(page, t("common:actions.cancel")).click();
+    await button(page, t("registers:record.discard.confirm")).click();
     await discardChanges(page);
     await expect(button(page, t("registers:record.edit"))).toBeVisible();
     await expect(graph(page, PAUL)).toBeVisible();
     await expectPersons(app, DEMO_PERSONS);
+  }
+);
+
+// Whoever was just added is edited further on their profile: the way there
+// stores the tree and asks nothing.
+e2e(
+  "the profile of somebody added in the tree opens to be edited",
+  async (app) => {
+    const page = await openTreeEdit(app, "graph", PAUL);
+    await parentPlace(page, PAUL).click();
+    await createPerson(page, t("families:link.title.parent"), "Erika Wolf");
+    // While the tree is edited, the preview of a person is the way there.
+    await linkStarting(graph(page, PAUL), "Erika Wolf").hover();
+    await byRole(page, "link", t("persons:detail.showProfile")).click();
+
+    await expect(pageTitle(page, "Erika Wolf")).toBeVisible();
+    await expect(button(page, t("registers:record.done"))).toBeVisible();
+    await expectNoChanges(page);
+    await expectPersons(app, DEMO_PERSONS + 1);
   }
 );
 
@@ -158,7 +178,7 @@ e2e("godparents added in the Umfeld are stored with Save", async (app) => {
   );
   await expect(linkStarting(circle, "Erika Wolf")).toBeVisible();
   await expectChanges(page, 1);
-  await button(page, t("common:actions.save")).click();
+  await button(page, t("registers:record.done")).click();
 
   await expect(button(page, t("registers:record.edit"))).toBeVisible();
   await expect(button(page, add)).toHaveCount(0);

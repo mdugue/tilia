@@ -97,7 +97,7 @@ e2e("E edits a record and Escape leads back to the list", async (app) => {
   );
 
   await page.keyboard.press("e");
-  await expect(button(page, t("common:actions.save"))).toBeVisible();
+  await expect(button(page, t("registers:record.done"))).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(button(page, t("registers:record.edit"))).toBeVisible();
   await page.keyboard.press("Escape");
@@ -115,7 +115,7 @@ e2e("the palette offers what the page can do", async (app) => {
   const palette = dialog(page, t("shell:palette.title"));
   await expect(palette.getByText(t("shell:keys.onThisPage"))).toBeVisible();
   await byRole(palette, "option", t("registers:record.edit")).click();
-  await expect(button(page, t("common:actions.save"))).toBeVisible();
+  await expect(button(page, t("registers:record.done"))).toBeVisible();
 });
 
 e2e("the overview lists the keys of the page", async (app) => {

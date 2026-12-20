@@ -2,7 +2,14 @@ import { toast } from "@ui-sdk/react/toast";
 
 import { i18n } from "../i18n";
 import { describeChange } from "../shell/change-labels";
-import { isDrafting, stepRecent, undo, useApp } from "../state/app";
+import {
+  isDrafting,
+  isUntouchedDraft,
+  stepRecent,
+  undo,
+  undoStored,
+  useApp,
+} from "../state/app";
 import type { Stepped } from "../state/app";
 import { run } from "./run";
 
@@ -180,5 +187,38 @@ export const announceDeleted = (description?: string): void => {
       },
     },
     description,
+  });
+};
+
+/**
+ * Says that a page was saved on the way to another place, with a button
+ * that takes the step back as long as nothing else was changed since:
+ * neither what is stored nor the page that was arrived at.
+ */
+export const announceStored = (name?: string): void => {
+  const { redoDepth, undoDepth } = useApp.getState();
+  toast.success(i18n.t("common:feedback.saved"), {
+    action: {
+      label: i18n.t("common:actions.undo"),
+      onAction: async () => {
+        const now = useApp.getState();
+        const same =
+          now.undoDepth === undoDepth &&
+          now.redoDepth === redoDepth &&
+          !(isDrafting() && !isUntouchedDraft());
+        if (!same) {
+          toast(i18n.t("shell:undo.changedSince"), {
+            description: i18n.t("shell:undo.older"),
+          });
+          return;
+        }
+        // `run` keeps quiet about success while a page is edited; this
+        // step was stored, though.
+        if (await run(undoStored)) {
+          toast.success(i18n.t("common:feedback.undone"));
+        }
+      },
+    },
+    description: name,
   });
 };

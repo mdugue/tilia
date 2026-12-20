@@ -26,7 +26,6 @@ import {
   openRoute,
   pickFiles,
   pictureFile,
-  saveFirst,
   saveRecord,
 } from "./harness/steps";
 import { t } from "./harness/text";
@@ -336,9 +335,10 @@ e2e(
   }
 );
 
-// A record that was added while editing is not there before Save. The way
-// to it does not offer to drop the changes, which would drop the record.
-e2e("a person added while editing is reached by saving first", async (app) => {
+// A record that was added while editing is not there before the page is
+// stored. The way to it stores the page, asks nothing, and arrives where
+// the person can be edited further.
+e2e("a person added while editing opens to be edited further", async (app) => {
   const page = await openEditPage(
     app,
     `/families/${app.demo.familyId(DIETER, RENATE)}`,
@@ -347,9 +347,10 @@ e2e("a person added while editing is reached by saving first", async (app) => {
   await button(page, t("families:detail.addChild")).click();
   await createPerson(page, t("families:link.title.child"), "Ernst Wolf");
   await linkStarting(page.getByRole("main"), "Ernst Wolf").click();
-  await saveFirst(page);
 
   await expect(pageTitle(page, "Ernst Wolf")).toBeVisible();
+  await expect(button(page, t("registers:record.done"))).toBeVisible();
+  await expectNoChanges(page);
   await app.reopen();
   await expect(pageTitle(page, "Ernst Wolf")).toBeVisible();
 });

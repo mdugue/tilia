@@ -147,6 +147,7 @@ export default {
       description: "Your changes on this page will be lost.",
       title: "Discard changes?",
     },
+    done: "Done",
     edit: "Edit",
     eventOf: "{{event}} of {{who}}",
     parentsOf: "Parents of {{who}}",
@@ -154,12 +155,6 @@ export default {
     next: "Next record",
     noChanges: "No changes",
     previous: "Previous record",
-    saveFirst: {
-      confirm: "Save and view",
-      description:
-        "This record is new. It only exists once your changes are saved.",
-      title: "Save your changes?",
-    },
     unsaved: "Unsaved changes",
   },
   search: {

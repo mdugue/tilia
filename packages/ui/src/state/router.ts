@@ -422,6 +422,21 @@ export const isRecordPage = (
   Boolean(route.id) &&
   (route.view === "person" || isRecordSection(route.view));
 
+/**
+ * The same place in its edit state, where it has one: the page of a record
+ * or the tree of a person. `null` for every other place and for one that
+ * is edited already. Editing goes along to such a place (D-129).
+ */
+export const editStateOf = (route: Route): Route | null => {
+  if (isEditRoute(route)) {
+    return null;
+  }
+  if (isRecordPage(route)) {
+    return route.id === "new" ? null : { ...route, edit: true };
+  }
+  return route.view === "tree" && route.id ? { ...route, edit: true } : null;
+};
+
 /** The page one level up in the hierarchy, or `null` at a section's top. */
 export const parentRoute = (route: Route): Route | null => {
   if (route.view === "tree") {

@@ -149,16 +149,11 @@ export default {
       description: "Suas alterações nesta página serão perdidas.",
       title: "Descartar as alterações?",
     },
+    done: "Concluir",
     edit: "Editar",
     next: "Próximo registro",
     noChanges: "Sem alterações",
     previous: "Registro anterior",
-    saveFirst: {
-      confirm: "Salvar e ver",
-      description:
-        "Este registro é novo. Ele só existirá depois que você salvar as alterações.",
-      title: "Salvar as alterações?",
-    },
     unsaved: "Alterações não salvas",
   },
   search: {

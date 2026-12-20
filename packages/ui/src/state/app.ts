@@ -72,6 +72,7 @@ import {
   lastStep,
   recordStep,
   stepBack,
+  stepCounts,
   stepForward,
 } from "./draft-steps";
 import type { DraftStep } from "./draft-steps";
@@ -1096,6 +1097,29 @@ export const mergeFile = async (
   await refresh();
 };
 
+/**
+ * Whether an edit page is open on which nothing was done yet: no action
+ * joined its draft and no field was changed. What is stored may still
+ * change under such a page.
+ */
+export const isUntouchedDraft = (): boolean =>
+  useApp.getState().draft?.length === 0 && stepCounts().back === 0;
+
+/**
+ * Takes back the newest stored change, also from an edit page nothing was
+ * done on yet: the page before it was saved on the way there (D-129).
+ */
+export const undoStored = async (): Promise<boolean> => {
+  if (isDrafting() && !isUntouchedDraft()) {
+    throw new DraftUnsupportedError("Undo");
+  }
+  const undone = await requireStore().undo();
+  if (undone) {
+    await refresh();
+  }
+  return undone;
+};
+
 export const undo = async (): Promise<boolean> => {
   const undone = await storeAtOnce("Undo").undo();
   if (undone) {
@@ -1123,12 +1147,20 @@ let pressQueue: Promise<unknown> = Promise.resolve();
 const stepOnce = async (
   direction: "undo" | "redo"
 ): Promise<Stepped | null> => {
-  if (isDrafting()) {
+  const drafting = isDrafting();
+  if (drafting) {
     if (saving) {
       return { kind: "draft" };
     }
     const stepped = direction === "undo" ? stepBack() : stepForward();
-    return stepped ? { kind: "draft" } : null;
+    if (stepped) {
+      return { kind: "draft" };
+    }
+    if (!isUntouchedDraft()) {
+      return null;
+    }
+    // Nothing was done on this page yet: the keys reach what was stored
+    // before it, the page that was saved on the way here.
   }
   const store = requireStore();
   const left =
@@ -1147,8 +1179,9 @@ const stepOnce = async (
     direction === "undo"
       ? entries.find((candidate) => !candidate.undone)
       : entries.findLast((candidate) => candidate.undone);
-  if (isDrafting()) {
-    // An edit page opened meanwhile: nothing is stored under its draft.
+  if (isDrafting() && !(drafting && isUntouchedDraft())) {
+    // An edit page opened or changed meanwhile: nothing is stored under
+    // what it holds.
     return { kind: "draft" };
   }
   const moved = direction === "undo" ? await store.undo() : await store.redo();

@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 
 import type { PageAction } from "../../../components/action-bar";
 import { useEditGuards } from "../../../components/edit-guards";
-import { confirmLeaving, EditFrame } from "../../../components/edit-page";
+import { confirmDiscard, EditFrame } from "../../../components/edit-page";
 import { settlePage, useOpenDraft } from "../../../components/edit-session";
 import { useTranslation } from "../../../i18n";
 import { announceSaved } from "../../../lib/backup-action";
@@ -11,7 +11,6 @@ import { run } from "../../../lib/run";
 import { draftSession, saveDraft } from "../../../state/app";
 import { useSteppedChange } from "../../../state/draft-steps";
 import { leaveTo, navigate } from "../../../state/router";
-import type { Route } from "../../../state/router";
 import { PersonsCrumb } from "../breadcrumb";
 import {
   createFromDraft,
@@ -64,8 +63,8 @@ export const NewPersonView = () => {
     latest.current = draft;
   });
 
-  /** Creates the person and leads to their page, or on to `then`. */
-  const save = async (then?: Route) => {
+  /** Creates the person and leads to their page. */
+  const save = async () => {
     if (saving || !dirty) {
       return;
     }
@@ -83,13 +82,14 @@ export const NewPersonView = () => {
     setSaving(false);
     if (savedId) {
       void announceSaved();
-      leaveTo(then ?? { id: savedId, view: "person" }, { force: true });
+      leaveTo({ id: savedId, view: "person" }, { force: true });
     }
   };
-  const confirmLeave = async (to: Route | null): Promise<boolean> =>
-    !dirty || (await confirmLeaving(to, save));
+  // A person who is not created yet is not saved on the way elsewhere.
+  const confirmLeave = async (): Promise<boolean> =>
+    !dirty || (await confirmDiscard());
   const cancel = async () => {
-    if (await confirmLeave(null)) {
+    if (await confirmLeave()) {
       goBack();
     }
   };

@@ -8,10 +8,13 @@ import type { Route } from "../state/router";
 interface Guards {
   /** `false` while the page is read: then nothing is guarded or listened to. */
   active?: boolean;
+  /** Whether a closing window would lose something. */
   dirty: boolean;
   /**
-   * Asked before the page is left with unsaved changes, with the place
-   * that is next where it is known (not for Back or a closing window).
+   * Asked before the page is left, with the place that is next where it
+   * is known (not for Back or a closing window). It is asked without
+   * changes too: the page may lead on to another place than the one asked
+   * for.
    */
   confirmLeave: (to: Route | null) => Promise<boolean>;
   /** A place that belongs to what is edited: a link there is not held up. */
@@ -51,9 +54,7 @@ const listenWhileEdited = (latest: RefObject<Guards>): (() => void) => {
   const onClick = (event: MouseEvent) => {
     const href = hashLinkOf(event);
     const held =
-      href !== null &&
-      latest.current.dirty &&
-      latest.current.stays?.(parseRoute(href)) !== true;
+      href !== null && latest.current.stays?.(parseRoute(href)) !== true;
     if (held) {
       event.preventDefault();
       void follow(href);
@@ -76,27 +77,22 @@ const listenWhileEdited = (latest: RefObject<Guards>): (() => void) => {
 
 /**
  * Navigation behaviour of the edit page: every way out of the page
- * (links, the router's navigate / back / up, closing the tab) asks before
- * unsaved changes are lost.
+ * (links, the router's navigate / back / up) asks the page first, and a
+ * closing tab asks before unsaved changes are lost.
  */
 export const useEditGuards = (guards: Guards): void => {
   const latest = useRef(guards);
   useEffect(() => {
     latest.current = guards;
   });
-  const { active = true, dirty } = guards;
+  const { active = true } = guards;
   useEffect(() => {
-    const remove =
-      active && dirty
-        ? guardNavigation(async (to) => await latest.current.confirmLeave(to))
-        : null;
-    return () => {
-      remove?.();
-    };
-  }, [active, dirty]);
-  useEffect(() => {
+    const remove = active
+      ? guardNavigation(async (to) => await latest.current.confirmLeave(to))
+      : null;
     const stop = active ? listenWhileEdited(latest) : null;
     return () => {
+      remove?.();
       stop?.();
     };
   }, [active]);
