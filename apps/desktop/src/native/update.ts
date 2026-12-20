@@ -80,8 +80,8 @@ const offer = async (update: Update): Promise<boolean> =>
   });
 
 /**
- * Loads the update while the user works on, then asks about unsaved changes
- * like Quit does. Installing ends the app on Windows by itself (the
+ * Loads the update while the user works on, then lets a page that is
+ * edited store what it holds, like Quit does. Installing ends the app on Windows by itself (the
  * installer starts it again); elsewhere the shell restarts it.
  */
 const install = async (update: Update): Promise<void> => {

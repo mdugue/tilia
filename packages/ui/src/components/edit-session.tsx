@@ -62,7 +62,7 @@ const settleFields = async (): Promise<void> => {
 };
 
 /**
- * What Save waits for before it reads the page: a file that is still
+ * What storing waits for before it reads the page: a file that is still
  * being read in belongs to what is saved, and so does the text of the
  * field the user is in.
  */
@@ -116,14 +116,15 @@ interface EditSession {
 }
 
 /**
- * Where a way out of an edited page leads: editing goes along to another
- * record or to the tree (`editStateOf`), and ends at a place that has
- * nothing to edit. A link to the page's own read state ends it too.
+ * Where a way on from an edited page leads instead of `to`: editing goes
+ * along to another record or to the tree (`editStateOf`). `null` where the
+ * place has nothing to edit, and for the page's own read state: a link
+ * there ends editing.
  */
-const onwardFrom = (to: Route): Route => {
+const onwardFrom = (to: Route): Route | null => {
   const edited = editStateOf(to);
   const here = formatRoute(currentRoute());
-  return edited && formatRoute(edited) !== here ? edited : to;
+  return edited && formatRoute(edited) !== here ? edited : null;
 };
 
 /**
@@ -148,21 +149,13 @@ export const useEditSession = ({
 }: EditSession): PageAction[] => {
   const { t } = useTranslation("registers");
   const [saving, setSaving] = useState(false);
-  // Set once the draft is stored or dropped, so the guard lets the page go.
-  const leaving = useRef(false);
   useOpenDraft(active);
-  useLayoutEffect(() => {
-    if (active) {
-      leaving.current = false;
-    }
-  }, [active]);
   const latest = useRef({ back, changes, fields, name, stays });
   useLayoutEffect(() => {
     latest.current = { back, changes, fields, name, stays };
   });
-  const leave = (to?: Route) => {
-    leaving.current = true;
-    leaveTo(to ?? latest.current.back(), { force: true });
+  const leave = () => {
+    leaveTo(latest.current.back(), { force: true });
   };
   /**
    * Stores what the page holds and says so: with the way to take it back
@@ -174,7 +167,6 @@ export const useEditSession = ({
     if (saving) {
       return false;
     }
-    setSaving(true);
     const session = draftSession();
     await settlePage();
     if (draftSession() !== session) {
@@ -182,23 +174,28 @@ export const useEditSession = ({
       return false;
     }
     const now = latest.current;
-    const problem = now.fields?.problem;
-    const stored =
-      !problem &&
-      (now.changes === 0 ||
-        (await run(async () => {
-          await saveDraft(now.fields?.write);
-          return true;
-        })) === true);
+    if (now.fields?.problem) {
+      toast.error(now.fields.problem);
+      return false;
+    }
+    if (now.changes === 0) {
+      return true;
+    }
+    setSaving(true);
+    const stored = await run(async () => {
+      await saveDraft(now.fields?.write);
+      return true;
+    });
     setSaving(false);
-    if (problem) {
-      toast.error(problem);
-    } else if (stored && now.changes > 0 && undoable) {
+    if (!stored) {
+      return false;
+    }
+    if (undoable) {
       announceStored(now.name);
-    } else if (stored && now.changes > 0) {
+    } else {
       void announceSaved();
     }
-    return stored;
+    return true;
   };
   const done = async () => {
     if (await store(false)) {
@@ -208,23 +205,17 @@ export const useEditSession = ({
   const confirmLeave = async (
     to: Route | null,
     how: Leaving
-  ): Promise<boolean> => {
-    if (leaving.current || (to && latest.current.stays?.(to))) {
+  ): Promise<boolean | Route> => {
+    if (to && latest.current.stays?.(to)) {
       return true;
     }
-    // Editing goes along where somebody goes on, not back in the history.
-    const onward = to && how === "onward" ? onwardFrom(to) : to;
+    // Away means another project or a closing window: no page follows on
+    // which the step could be taken back.
     if (!(await store(how !== "away"))) {
       return false;
     }
-    if (onward !== to) {
-      leave(onward ?? undefined);
-      return false;
-    }
-    // Away means another project or a closing window: when that does not
-    // come about, the page is still edited and still asked.
-    leaving.current = how !== "away";
-    return true;
+    // Editing goes along where somebody goes on, not back in the history.
+    return (to && how === "onward" ? onwardFrom(to) : null) ?? true;
   };
   const discard = async () => {
     await settleFields();

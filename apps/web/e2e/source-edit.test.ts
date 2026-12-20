@@ -132,6 +132,12 @@ e2e(
     await expect(textbox(page, t("sources:fields.callNumber"))).toHaveValue(
       "HB 7"
     );
+
+    // The page is where it was for the app too: it is left as usual.
+    await button(page, t("registers:record.discard.confirm")).click();
+    await discardChanges(page);
+    await expect(button(page, t("registers:record.edit"))).toBeVisible();
+    await expect(pageTitle(page, BIBLE)).toBeVisible();
   }
 );
 

@@ -348,11 +348,15 @@ const entryAt = new Map<number, number>();
 export type Leaving = "onward" | "history" | "away";
 
 /**
- * A page with unsaved work (an edit page) is asked before the app leaves
- * it, with the place that is next where it is known. The guard resolves to
- * true when leaving is fine.
+ * A page that is edited is asked before the app leaves it, with the place
+ * that is next where it is known. The guard resolves to true when leaving
+ * is fine, to false when the page stays, and to a place when the way on
+ * leads there instead (the edit state of what was asked for).
  */
-type NavigationGuard = (to: Route | null, how: Leaving) => Promise<boolean>;
+type NavigationGuard = (
+  to: Route | null,
+  how: Leaving
+) => Promise<boolean | Route>;
 let navigationGuard: NavigationGuard | null = null;
 
 /** Installs the guard; returns the function that removes it again. */
@@ -366,18 +370,18 @@ export const guardNavigation = (guard: NavigationGuard): (() => void) => {
 };
 
 /**
- * Set when a step through the history is on its way that the page agreed
- * to, or that nobody has to agree to: `trackHistory` lets it pass.
+ * The history position a step of the app's own is on its way to:
+ * `trackHistory` knows it by that and asks nobody about it.
  */
-let passing = false;
+let expected: number | null = null;
 /**
- * While a step the browser took on its own is taken back: the address the
- * app goes on showing. `null` otherwise.
+ * Whether a step the browser took on its own is being taken back; the app
+ * goes on showing where it was meanwhile.
  */
-let heldHash: string | null = null;
+let holding = false;
 
 const stepThrough = (delta: number): void => {
-  passing = true;
+  expected = position + delta;
   globalThis.history.go(delta);
 };
 
@@ -388,11 +392,12 @@ const stepThrough = (delta: number): void => {
  * asked as for the app's own Back; with its yes the step is taken again.
  */
 const holdStep = (guard: NavigationGuard, delta: number): void => {
-  heldHash = hashAt.get(position) ?? "";
   const target = parseRoute(globalThis.location.hash);
+  holding = true;
+  expected = position;
   globalThis.history.go(-delta);
   const ask = async (): Promise<void> => {
-    if (await guard(target, "history")) {
+    if ((await guard(target, "history")) === true) {
       stepThrough(delta);
     }
   };
@@ -400,16 +405,18 @@ const holdStep = (guard: NavigationGuard, delta: number): void => {
 };
 
 const trackHistory = (event: Event): void => {
-  if (heldHash !== null) {
-    // The step back to where the app is: nothing has changed for it.
-    heldHash = null;
+  const known = indexOfState(globalThis.history.state);
+  const own = known !== null && known === expected;
+  if (own) {
+    expected = null;
+  }
+  if (holding && own) {
+    // Back where the app is: nothing has changed for it.
+    holding = false;
     event.stopImmediatePropagation();
     return;
   }
-  const known = indexOfState(globalThis.history.state);
-  const passes = passing;
-  passing = false;
-  if (navigationGuard && known !== null && known !== position && !passes) {
+  if (navigationGuard && known !== null && known !== position && !own) {
     // Nobody else hears of a step that is not taken yet.
     event.stopImmediatePropagation();
     holdStep(navigationGuard, known - position);
@@ -481,16 +488,20 @@ const placeAt = (at: number): Route | null => {
   return hash === undefined ? null : parseRoute(hash);
 };
 
+const stepWhenAllowed = (delta: 1 | -1): void => {
+  whenAllowed(
+    () => {
+      stepThrough(delta);
+    },
+    false,
+    placeAt(position + delta),
+    "history"
+  );
+};
+
 export const goBack = (): void => {
   if (position > 0) {
-    whenAllowed(
-      () => {
-        stepThrough(-1);
-      },
-      false,
-      placeAt(position - 1),
-      "history"
-    );
+    stepWhenAllowed(-1);
   }
 };
 
@@ -499,22 +510,16 @@ export const goBack = (): void => {
  * asked again. `false` where the app has nothing to go back to.
  */
 export const leaveBack = (): boolean => {
-  if (position > 0) {
-    stepThrough(-1);
+  if (position === 0) {
+    return false;
   }
-  return position > 0;
+  stepThrough(-1);
+  return true;
 };
 
 export const goForward = (): void => {
   if (position < top) {
-    whenAllowed(
-      () => {
-        stepThrough(1);
-      },
-      false,
-      placeAt(position + 1),
-      "history"
-    );
+    stepWhenAllowed(1);
   }
 };
 
@@ -571,18 +576,22 @@ const subscribe = (onChange: () => void): (() => void) => {
   };
 };
 
-const getHash = (): string => heldHash ?? globalThis.location?.hash ?? "";
+const getHash = (): string =>
+  (holding ? hashAt.get(position) : undefined) ??
+  globalThis.location?.hash ??
+  "";
 
 /**
- * Asks the current page whether it can be left, as navigating away would:
- * true at once without unsaved work. For closing the window.
+ * Asks the page that is edited, if any, whether the project or the window
+ * may go: it stores what it holds first. True at once without such a page.
  */
 export const canLeavePage = async (): Promise<boolean> =>
-  navigationGuard ? await navigationGuard(null, "away") : true;
+  navigationGuard ? (await navigationGuard(null, "away")) === true : true;
 
 /**
  * Runs `leave` once the current page agrees to be left, for `to` where
- * the place that is next is known.
+ * the place that is next is known. Where the page names another place,
+ * that one takes the page's entry in the history (`leaveTo`).
  */
 const whenAllowed = (
   leave: () => void,
@@ -595,8 +604,11 @@ const whenAllowed = (
     return;
   }
   const ask = async (guard: NavigationGuard): Promise<void> => {
-    if (await guard(to, how)) {
+    const answer = await guard(to, how);
+    if (answer === true) {
       leave();
+    } else if (answer !== false) {
+      leaveTo(answer, { force: true });
     }
   };
   void ask(navigationGuard);

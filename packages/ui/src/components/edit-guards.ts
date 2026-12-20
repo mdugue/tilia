@@ -2,7 +2,7 @@ import { matchesShortcut } from "@ui-sdk/core";
 import { useEffect, useRef } from "react";
 import type { RefObject } from "react";
 
-import { guardNavigation, parseRoute } from "../state/router";
+import { guardNavigation, navigate, parseRoute } from "../state/router";
 import type { Leaving, Route } from "../state/router";
 
 interface Guards {
@@ -15,7 +15,7 @@ interface Guards {
    * is known and the way that leads there. It is asked without changes
    * too: the page may lead on to another place than the one asked for.
    */
-  confirmLeave: (to: Route | null, how: Leaving) => Promise<boolean>;
+  confirmLeave: (to: Route | null, how: Leaving) => Promise<boolean | Route>;
   /** A place that belongs to what is edited: a link there is not held up. */
   stays?: (to: Route) => boolean;
 }
@@ -45,18 +45,13 @@ const keepFromSavingPage = (event: KeyboardEvent): void => {
  * stop listening.
  */
 const listenWhileEdited = (latest: RefObject<Guards>): (() => void) => {
-  const follow = async (href: string) => {
-    if (await latest.current.confirmLeave(parseRoute(href), "onward")) {
-      globalThis.location.hash = href;
-    }
-  };
   const onClick = (event: MouseEvent) => {
     const href = hashLinkOf(event);
-    const held =
-      href !== null && latest.current.stays?.(parseRoute(href)) !== true;
-    if (held) {
+    const to = href === null ? null : parseRoute(href);
+    if (to && latest.current.stays?.(to) !== true) {
+      // Through the router, which asks the page first.
       event.preventDefault();
-      void follow(href);
+      navigate(to);
     }
   };
   const onBeforeUnload = (event: BeforeUnloadEvent) => {

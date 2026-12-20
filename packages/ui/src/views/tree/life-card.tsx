@@ -666,11 +666,7 @@ export const LifeCard = ({
     // person only the way to their fields stays.
     return (
       <div
-        className={
-          narrow
-            ? "absolute end-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-10 max-w-[calc(100%-1.5rem)]"
-            : `absolute z-10 max-w-80 ${CORNER_CLASS[corners[0] ?? "bottom-end"]}`
-        }
+        className={`absolute z-10 ${narrow ? "max-w-[calc(100%-1.5rem)]" : "max-w-80"} ${CORNER_CLASS[narrow ? "bottom-end" : (corners[0] ?? "bottom-end")]}`}
       >
         <ProfileLink personId={personId} />
       </div>

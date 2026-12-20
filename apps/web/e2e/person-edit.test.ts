@@ -657,10 +657,16 @@ e2e(
   }
 );
 
-e2e("a link to another person saves and goes on editing there", async (app) => {
+/** Changes Walter's surname and goes on to his father by a link. */
+const renameAndGoOn = async (app: App): Promise<Page> => {
   const page = await openEdit(app);
   await titleField(page, t("persons:name.surname")).fill("Lindemann");
   await linkStarting(page.getByRole("main"), HERMANN).click();
+  return page;
+};
+
+e2e("a link to another person saves and goes on editing there", async (app) => {
+  const page = await renameAndGoOn(app);
 
   await expect(pageTitle(page, HERMANN)).toBeVisible();
   await expect(button(page, t("registers:record.done"))).toBeVisible();
@@ -673,9 +679,7 @@ e2e("a link to another person saves and goes on editing there", async (app) => {
 });
 
 e2e("what was saved on the way on is taken back from its note", async (app) => {
-  const page = await openEdit(app);
-  await titleField(page, t("persons:name.surname")).fill("Lindemann");
-  await linkStarting(page.getByRole("main"), HERMANN).click();
+  const page = await renameAndGoOn(app);
   await expect(pageTitle(page, HERMANN)).toBeVisible();
 
   await button(page, t("common:actions.undo")).click();
@@ -685,9 +689,7 @@ e2e("what was saved on the way on is taken back from its note", async (app) => {
 });
 
 e2e("Ctrl+Z on the page arrived at takes the page before back", async (app) => {
-  const page = await openEdit(app);
-  await titleField(page, t("persons:name.surname")).fill("Lindemann");
-  await linkStarting(page.getByRole("main"), HERMANN).click();
+  const page = await renameAndGoOn(app);
   await expect(pageTitle(page, HERMANN)).toBeVisible();
   await expect(
     linkStarting(page, "Walter Hermann Lindemann").first()

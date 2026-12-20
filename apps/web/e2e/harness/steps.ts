@@ -47,7 +47,7 @@ export const openEditPage = async (
   return page;
 };
 
-/** Save on a record page: it stores the draft and leads to the read state. */
+/** "Fertig" on a record page: it stores the draft and leads to the read state. */
 export const saveRecord = async (page: Page, title: string): Promise<void> => {
   await button(page, t("registers:record.done")).click();
   await expect(button(page, t("registers:record.edit"))).toBeVisible();
@@ -69,7 +69,7 @@ export const discardChanges = async (page: Page): Promise<void> => {
 };
 
 /**
- * Cancel on a page with changes, and yes to "Discard changes?": it leads
+ * "Verwerfen" on a page with changes, and yes to "Discard changes?": it leads
  * to the read state of the page with this title.
  */
 export const cancelEdit = async (page: Page, title: string): Promise<void> => {

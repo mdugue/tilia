@@ -3,11 +3,10 @@ import { toast } from "@ui-sdk/react/toast";
 import { i18n } from "../i18n";
 import { describeChange } from "../shell/change-labels";
 import {
+  holdsDraftWork,
   isDrafting,
-  isUntouchedDraft,
   stepRecent,
   undo,
-  undoStored,
   useApp,
 } from "../state/app";
 import type { Stepped } from "../state/app";
@@ -75,8 +74,8 @@ const inDialog = (): boolean =>
  * something other than what its note named.
  */
 const historyMark = (): string => {
-  const { draft, redoDepth, undoDepth } = useApp.getState();
-  return `${draft === null}:${undoDepth}:${redoDepth}`;
+  const { redoDepth, undoDepth } = useApp.getState();
+  return `${holdsDraftWork()}:${undoDepth}:${redoDepth}`;
 };
 
 /** False, and says so, when the change history moved on since `mark`. */
@@ -196,25 +195,14 @@ export const announceDeleted = (description?: string): void => {
  * neither what is stored nor the page that was arrived at.
  */
 export const announceStored = (name?: string): void => {
-  const { redoDepth, undoDepth } = useApp.getState();
+  const mark = historyMark();
   toast.success(i18n.t("common:feedback.saved"), {
     action: {
       label: i18n.t("common:actions.undo"),
       onAction: async () => {
-        const now = useApp.getState();
-        const same =
-          now.undoDepth === undoDepth &&
-          now.redoDepth === redoDepth &&
-          !(isDrafting() && !isUntouchedDraft());
-        if (!same) {
-          toast(i18n.t("shell:undo.changedSince"), {
-            description: i18n.t("shell:undo.older"),
-          });
-          return;
-        }
         // `run` keeps quiet about success while a page is edited; this
         // step was stored, though.
-        if (await run(undoStored)) {
+        if (unchangedSince(mark) && (await run(undo))) {
           toast.success(i18n.t("common:feedback.undone"));
         }
       },
