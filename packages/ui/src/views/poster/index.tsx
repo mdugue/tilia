@@ -1324,7 +1324,15 @@ const Designing = ({ rootId }: { rootId: string }) => {
       stage={
         <>
           {stage}
-          {stale ? <Updating progress={progress} /> : null}
+          {/*
+            The note comes and goes inside an element that stays: a child
+            put in or taken out beside the canvas has the browser work out
+            the style of every shape of the poster anew (a third of a
+            second for a large family), just when the panel should answer.
+          */}
+          <div className="contents">
+            {stale ? <Updating progress={progress} /> : null}
+          </div>
           <div data-slot="poster-notices">
             <AloneNotice part={part} shown={ready?.layout.shown} />
             <ReachNotice
