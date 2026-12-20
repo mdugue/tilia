@@ -21,7 +21,7 @@ import { PersonDates } from "../../components/person-text";
 import { useLocale, useTranslation } from "../../i18n";
 import { KeyTip } from "../../keys/key-tip";
 import { useLabels } from "../../lib/labels";
-import { useDraftDiff, useSnapshot } from "../../state/app";
+import { useSnapshot } from "../../state/app";
 import { formatRoute, navigate } from "../../state/router";
 import { homeIdOf } from "../overview/figure-list";
 import { usePlaceVisits } from "../person/detail/places-section";
@@ -151,24 +151,23 @@ export const ProfileLink = ({ personId }: { personId: string }) => {
   const { t } = useTranslation("persons");
   const editing = useTreeEditing();
   const mode = useTreeMode();
-  const unsaved = useDraftDiff().added.has(personId);
-  if (unsaved) {
-    return (
-      <p className="text-muted-foreground m-0 text-sm">
-        {t("graph:panel.editAfterSave")}
-      </p>
-    );
-  }
+  const labels = useLabels();
   if (editing) {
+    // Whoever the tree is built around is edited on their profile; what
+    // was added to the tree is stored on the way (D-130).
     return (
       <Button
-        className={TOUCH}
+        className={`${TOUCH} bg-background max-w-full`}
         onClick={() => {
           navigate({ edit: true, id: personId, view: "person" });
         }}
       >
         <PencilIcon aria-hidden="true" />
-        {t("graph:panel.editProfile")}
+        <span className="truncate">
+          {t("graph:panel.editPerson", {
+            name: labels.person(personId, "short"),
+          })}
+        </span>
       </Button>
     );
   }

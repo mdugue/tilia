@@ -249,7 +249,7 @@ e2e("a relative added by mistake is gone with Cancel", async (app) => {
   await button(page, t("persons:family.addChild")).click();
   await createPerson(page, t("families:link.title.child"), "Jonas Wolf");
   await expect(linkStarting(page, "Jonas Wolf")).toBeVisible();
-  await button(page, t("common:actions.cancel")).click();
+  await button(page, t("registers:record.discard.confirm")).click();
   await discardChanges(page);
   await expect(button(page, t("registers:record.edit"))).toBeVisible();
   await expect(linkStarting(page, "Jonas Wolf")).toHaveCount(0);

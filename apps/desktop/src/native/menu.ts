@@ -91,7 +91,7 @@ const aboutItem = (): PredefinedMenuItemOptions => ({
   text: shellLabel("app.about"),
 });
 
-/** Quit asks about unsaved changes first, which the predefined item cannot. */
+/** Quit lets a page that is edited store first, which the predefined item cannot. */
 const quitItem = (text: string, platform: Platform): MenuItemOptions => ({
   accelerator: shellAccelerator("desktop.quit", platform),
   action: () => {

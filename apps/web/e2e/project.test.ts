@@ -28,7 +28,6 @@ import {
   changeOnComputer,
   copyOnComputer,
   choose,
-  discardChanges,
   fileOnComputer,
   openEditPage,
   openOnComputer,
@@ -204,8 +203,10 @@ e2e("the welcome is found again by another word for it", async (app) => {
   await openWelcome(page, word);
 });
 
+// Only "Verwerfen" drops what a page holds: another project is a way out
+// like any other and stores it first.
 e2e(
-  "another project waits until the changes on a page are dropped",
+  "another project is opened once the changes on a page are saved",
   async (app) => {
     const page = await openOverview(app);
     await createProject(page, "Familie Vogel");
@@ -221,20 +222,16 @@ e2e(
     await textbox(page, t("places:fields.name")).fill("Leipzig an der Pleiße");
     await button(page, t("shell:project.menu")).click();
     await menuItem(page, "Familie Vogel").click();
-    const discard = question(page, t("registers:record.discard.title"));
-    await button(discard, t("common:actions.cancel")).click();
-    await expect(button(page, t("shell:project.menu"))).toHaveText(DEMO_NAME);
-    await expect(textbox(page, t("places:fields.name"))).toHaveValue(
-      "Leipzig an der Pleiße"
-    );
-
-    await button(page, t("shell:project.menu")).click();
-    await menuItem(page, "Familie Vogel").click();
-    await discardChanges(page);
     await expect(button(page, t("shell:project.menu"))).toHaveText(
       "Familie Vogel"
     );
     await expect(pageTitle(page, t("shell:nav.overview"))).toBeVisible();
+
+    await button(page, t("shell:project.menu")).click();
+    await menuItem(page, DEMO_NAME).click();
+    await expect(button(page, t("shell:project.menu"))).toHaveText(DEMO_NAME);
+    await app.goto(`/places/${app.demo.placeId("Leipzig")}`);
+    await expect(pageTitle(page, "Leipzig an der Pleiße")).toBeVisible();
   }
 );
 
@@ -292,7 +289,9 @@ e2e(
     await expect(pageTitle(page, t("persons:edit.newTitle"))).toBeVisible();
     await textbox(page, t("persons:name.given")).fill("Lena");
     await textbox(page, t("persons:name.surname")).fill("Berger");
-    await saveRecord(page, "Lena Berger");
+    await button(page, t("persons:edit.save")).click();
+    await expect(pageTitle(page, "Lena Berger")).toBeVisible();
+    await expect(button(page, t("registers:record.edit"))).toBeVisible();
 
     await openOverview(app);
     await expect(stepsDone(page, 1)).toBeVisible();
@@ -863,7 +862,7 @@ e2e("two tabs work on the same project at once", async (app) => {
   const first = await openRoute(app, route, "Lindenthal");
   const second = await first.context().newPage();
   await second.goto(`${new URL(first.url()).origin}/#${route}/edit`);
-  await expect(button(second, t("common:actions.save"))).toBeVisible();
+  await expect(button(second, t("registers:record.done"))).toBeVisible();
   await titleField(second, t("places:fields.name")).fill(
     "Lindenthal an der Elbe"
   );
@@ -904,7 +903,7 @@ e2e("a tab in the background hands the database on", async (app) => {
   const first = await openRoute(app, route, "Lindenthal");
   const second = await first.context().newPage();
   await second.goto(`${new URL(first.url()).origin}/#${route}/edit`);
-  await expect(button(second, t("common:actions.save"))).toBeVisible();
+  await expect(button(second, t("registers:record.done"))).toBeVisible();
 
   await hide(first);
   await titleField(second, t("places:fields.name")).fill(

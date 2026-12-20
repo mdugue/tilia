@@ -107,15 +107,39 @@ e2e("every field of a source is saved", async (app) => {
 e2e("a source without a title is not saved", async (app) => {
   const page = await openEdit(app);
   await textbox(page, t("sources:fields.title")).fill("");
-  await button(page, t("common:actions.save")).click();
+  await button(page, t("registers:record.done")).click();
   await expect(page.getByText(t("sources:problems.title"))).toBeVisible();
-  await expect(button(page, t("common:actions.save"))).toBeVisible();
+  await expect(button(page, t("registers:record.done"))).toBeVisible();
 
-  await button(page, t("common:actions.cancel")).click();
+  await button(page, t("registers:record.discard.confirm")).click();
   await discardChanges(page);
   await expect(button(page, t("registers:record.edit"))).toBeVisible();
   await expect(pageTitle(page, BIBLE)).toBeVisible();
 });
+
+// The browser has taken its step back before anybody is asked: the page
+// takes it back and stays, with everything it holds.
+e2e(
+  "a source that cannot be saved stays when the browser goes back",
+  async (app) => {
+    const page = await openEdit(app);
+    await textbox(page, t("sources:fields.title")).fill("");
+    await textbox(page, t("sources:fields.callNumber")).fill("HB 7");
+    await page.goBack();
+
+    await expect(page.getByText(t("sources:problems.title"))).toBeVisible();
+    await expect(button(page, t("registers:record.done"))).toBeVisible();
+    await expect(textbox(page, t("sources:fields.callNumber"))).toHaveValue(
+      "HB 7"
+    );
+
+    // The page is where it was for the app too: it is left as usual.
+    await button(page, t("registers:record.discard.confirm")).click();
+    await discardChanges(page);
+    await expect(button(page, t("registers:record.edit"))).toBeVisible();
+    await expect(pageTitle(page, BIBLE)).toBeVisible();
+  }
+);
 
 e2e("a new archive is created while a source is edited", async (app) => {
   const page = await openEdit(app);
@@ -348,7 +372,7 @@ e2e("what was changed on one source does not go to the next", async (app) => {
   // By the address, as the browser's history does it: no link asks first.
   await app.goto(`${sourceRoute(app, BAPTISMS)}/edit`);
   await expect(pageTitle(page, BAPTISMS)).toBeVisible();
-  await expect(button(page, t("common:actions.save"))).toBeVisible();
+  await expect(button(page, t("registers:record.done"))).toBeVisible();
   await expectNoChanges(page);
 
   await openPage(app);

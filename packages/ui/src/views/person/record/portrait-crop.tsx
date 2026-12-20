@@ -46,7 +46,7 @@ interface PortraitCropProps {
 /**
  * Says where the face is on the portrait: a circle to move and to size
  * on the picture itself. The picture stays whole; the region is kept with
- * the person's link to it (D-130), so every place that shows the person's
+ * the person's link to it (D-131), so every place that shows the person's
  * face shows this part.
  */
 export const PortraitCrop = ({

@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { routeOfVisit, visitOfRoute, withVisit } from "../history";
 import type { Visit } from "../history";
 import {
+  editStateOf,
   formatRoute,
   navigationKind,
   parentRoute,
@@ -171,6 +172,38 @@ describe("routes", () => {
   test("unknown hashes fall back to the overview", () => {
     expect(parseRoute("#/nonsense/1")).toEqual({ view: "overview" });
     expect(parseRoute("")).toEqual({ view: "overview" });
+  });
+});
+
+describe("editStateOf", () => {
+  test("a record's page and a person's tree have an edit state", () => {
+    expect(editStateOf({ id: "p1", view: "person" })).toEqual({
+      edit: true,
+      id: "p1",
+      view: "person",
+    });
+    expect(editStateOf({ id: "f1", view: "families" })).toEqual({
+      edit: true,
+      id: "f1",
+      view: "families",
+    });
+    expect(editStateOf({ id: "p1", mode: "fan", view: "tree" })).toEqual({
+      edit: true,
+      id: "p1",
+      mode: "fan",
+      view: "tree",
+    });
+  });
+
+  test("registers, tools and a person who is not created have none", () => {
+    expect(editStateOf({ view: "persons" })).toBeNull();
+    expect(editStateOf({ view: "overview" })).toBeNull();
+    expect(editStateOf({ view: "tree" })).toBeNull();
+    expect(editStateOf({ id: "new", view: "person" })).toBeNull();
+  });
+
+  test("a place that is edited already is left as it is", () => {
+    expect(editStateOf({ edit: true, id: "p1", view: "person" })).toBeNull();
   });
 });
 

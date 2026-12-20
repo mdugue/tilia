@@ -18,7 +18,7 @@ const clamp = (value: number, min: number, max: number): number =>
   Math.min(Math.max(value, min), max);
 
 /**
- * The frame for the region a person has on a picture (D-130). The region
+ * The frame for the region a person has on a picture (D-131). The region
  * may have any shape; the frame shows the square around its middle that
  * holds it, as far as the picture reaches. `null` without a region or
  * where the size of the picture is not known: then the picture is shown

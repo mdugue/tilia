@@ -303,8 +303,8 @@ export default {
       delete: "Löschen …",
     },
     edit: {
-      save: "Speichern",
-      cancel: "Abbrechen",
+      save: "Speichern und fertig",
+      cancel: "Verwerfen",
     },
     tree: {
       graph: "Baum",

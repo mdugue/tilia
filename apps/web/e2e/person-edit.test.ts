@@ -15,6 +15,7 @@ import {
   status,
   textbox,
   titleField,
+  toast,
 } from "./harness/query";
 import {
   choose,
@@ -29,6 +30,7 @@ import { t } from "./harness/text";
 
 const WALTER = "Walter Hermann Lindner";
 const JOHANN = "Johann Christoph Lindner";
+const HERMANN = "Hermann Otto Lindner";
 
 const openEdit = async (app: App, fullName = WALTER): Promise<Page> =>
   await openEditPage(app, `/person/${app.demo.personId(fullName)}`, fullName);
@@ -515,7 +517,7 @@ e2e("a suggested event is added with date, place and value", async (app) => {
 e2e("an own event needs a name and is saved under it", async (app) => {
   const page = await openEdit(app);
   await button(life(page), t("persons:edit.events.custom")).click();
-  await button(page, t("common:actions.save")).click();
+  await button(page, t("registers:record.done")).click();
   await expect(
     page.getByText(t("persons:edit.events.labelMissing"))
   ).toBeVisible();
@@ -642,7 +644,7 @@ e2e("cancel asks before changes are dropped, and drops them", async (app) => {
   const page = await openEdit(app);
   const surname = titleField(page, t("persons:name.surname"));
   await surname.fill("Verworfen");
-  await button(page, t("common:actions.cancel")).click();
+  await button(page, t("registers:record.discard.confirm")).click();
   const asked = question(page, t("registers:record.discard.title"));
   await button(asked, t("common:actions.cancel")).click();
   await expect(surname).toHaveValue("Verworfen");
@@ -654,23 +656,122 @@ e2e("cancel asks before changes are dropped, and drops them", async (app) => {
   await expect(pageTitle(page, WALTER)).toBeVisible();
 });
 
-e2e("a link away from unsaved changes asks first", async (app) => {
-  const page = await openEdit(app);
-  const surname = titleField(page, t("persons:name.surname"));
-  await surname.fill("Verworfen");
-  await page
-    .getByRole("link", { exact: true, name: t("shell:nav.places") })
-    .click();
-  const asked = question(page, t("registers:record.discard.title"));
-  await button(asked, t("common:actions.cancel")).click();
-  await expect(surname).toHaveValue("Verworfen");
-  await expect(button(page, t("common:actions.save"))).toBeVisible();
+e2e(
+  "a link to a page without an edit state saves and ends editing",
+  async (app) => {
+    const page = await openEdit(app);
+    await titleField(page, t("persons:name.surname")).fill("Lindemann");
+    await page
+      .getByRole("link", { exact: true, name: t("shell:nav.places") })
+      .click();
+    await expect(pageTitle(page, t("places:title"))).toBeVisible();
 
-  await page
-    .getByRole("link", { exact: true, name: t("shell:nav.places") })
-    .click();
-  await button(asked, t("registers:record.discard.confirm")).click();
-  await expect(pageTitle(page, t("places:title"))).toBeVisible();
+    await app.goto(`/person/${app.demo.personId(WALTER)}`);
+    await expect(pageTitle(page, "Walter Hermann Lindemann")).toBeVisible();
+  }
+);
+
+/** Changes Walter's surname and goes on to his father by a link. */
+const renameAndGoOn = async (app: App): Promise<Page> => {
+  const page = await openEdit(app);
+  await titleField(page, t("persons:name.surname")).fill("Lindemann");
+  await linkStarting(page.getByRole("main"), HERMANN).click();
+  return page;
+};
+
+e2e("a link to another person saves and goes on editing there", async (app) => {
+  const page = await renameAndGoOn(app);
+
+  await expect(pageTitle(page, HERMANN)).toBeVisible();
+  await expect(button(page, t("registers:record.done"))).toBeVisible();
+  await expectNoChanges(page);
+  await expect(toast(page, t("common:feedback.saved"))).toBeVisible();
+  await button(page, t("registers:record.done")).click();
+  await expect(button(page, t("registers:record.edit"))).toBeVisible();
+  await app.goto(`/person/${app.demo.personId(WALTER)}`);
+  await expect(pageTitle(page, "Walter Hermann Lindemann")).toBeVisible();
+});
+
+e2e("what was saved on the way on is taken back from its note", async (app) => {
+  const page = await renameAndGoOn(app);
+  await expect(pageTitle(page, HERMANN)).toBeVisible();
+
+  await button(page, t("common:actions.undo")).click();
+  await expect(toast(page, t("common:feedback.undone"))).toBeVisible();
+  await app.goto(`/person/${app.demo.personId(WALTER)}`);
+  await expect(pageTitle(page, WALTER)).toBeVisible();
+});
+
+e2e("Ctrl+Z on the page arrived at takes the page before back", async (app) => {
+  const page = await renameAndGoOn(app);
+  await expect(pageTitle(page, HERMANN)).toBeVisible();
+  await expect(
+    linkStarting(page, "Walter Hermann Lindemann").first()
+  ).toBeVisible();
+
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(toast(page, t("common:feedback.undone"))).toBeVisible();
+  await expect(linkStarting(page, WALTER).first()).toBeVisible();
+});
+
+// Only "Verwerfen" drops what a page holds; Back is a way out like a link.
+e2e("Back saves the page and leads back to reading", async (app) => {
+  const { page } = app;
+  await app.goto(`/person/${app.demo.personId(WALTER)}`);
+  await expect(pageTitle(page, WALTER)).toBeVisible();
+  await button(page, t("registers:record.edit")).click();
+  await titleField(page, t("persons:name.surname")).fill("Lindemann");
+  await button(page, t("shell:nav.back")).click();
+
+  await expect(pageTitle(page, "Walter Hermann Lindemann")).toBeVisible();
+  await expect(button(page, t("registers:record.edit"))).toBeVisible();
+  await expect(toast(page, t("common:feedback.saved"))).toBeVisible();
+  await app.reopen();
+  await expect(pageTitle(page, "Walter Hermann Lindemann")).toBeVisible();
+});
+
+e2e(
+  "the browser's Back leaves an edit page nothing was done on",
+  async (app) => {
+    const { page } = app;
+    await app.goto(`/person/${app.demo.personId(WALTER)}`);
+    await expect(pageTitle(page, WALTER)).toBeVisible();
+    await button(page, t("registers:record.edit")).click();
+    await expect(button(page, t("registers:record.done"))).toBeVisible();
+    await page.goBack();
+
+    await expect(button(page, t("registers:record.edit"))).toBeVisible();
+    // The app is where the address is: the next step is taken at once.
+    await page.goBack();
+    await expect(pageTitle(page, t("shell:nav.overview"))).toBeVisible();
+  }
+);
+
+// Steps of the page that were taken back can be redone: such a page still
+// stands in front of what was stored before it.
+e2e("Ctrl+Z stops at the first step of the page", async (app) => {
+  const page = await renameAndGoOn(app);
+  await expect(pageTitle(page, HERMANN)).toBeVisible();
+  const surname = titleField(page, t("persons:name.surname"));
+  const stored = await surname.inputValue();
+  await surname.fill("Umbenannt");
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(surname).toHaveValue(stored);
+  await page.keyboard.press("ControlOrMeta+z");
+
+  await expect(
+    linkStarting(page, "Walter Hermann Lindemann").first()
+  ).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+Shift+z");
+  await expect(surname).toHaveValue("Umbenannt");
+});
+
+e2e("Discard is offered only once something changed", async (app) => {
+  const page = await openEdit(app);
+  const discard = button(page, t("registers:record.discard.confirm"));
+  await expect(discard).toHaveCount(0);
+  await titleField(page, t("persons:name.surname")).fill("Lindemann");
+  await expect(discard).toBeVisible();
 });
 
 e2e(

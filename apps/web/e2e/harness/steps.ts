@@ -43,13 +43,13 @@ export const openEditPage = async (
   name: string
 ): Promise<Page> => {
   const page = await openRoute(app, `${route}/edit`, name);
-  await expect(button(page, t("common:actions.save"))).toBeVisible();
+  await expect(button(page, t("registers:record.done"))).toBeVisible();
   return page;
 };
 
-/** Save on a record page: it stores the draft and leads to the read state. */
+/** "Fertig" on a record page: it stores the draft and leads to the read state. */
 export const saveRecord = async (page: Page, title: string): Promise<void> => {
-  await button(page, t("common:actions.save")).click();
+  await button(page, t("registers:record.done")).click();
   await expect(button(page, t("registers:record.edit"))).toBeVisible();
   await expect(pageTitle(page, title)).toBeVisible();
 };
@@ -68,20 +68,12 @@ export const discardChanges = async (page: Page): Promise<void> => {
   ).click();
 };
 
-/** Answers "Save your changes?" with yes: asked on the way to a new record. */
-export const saveFirst = async (page: Page): Promise<void> => {
-  await button(
-    question(page, t("registers:record.saveFirst.title")),
-    t("registers:record.saveFirst.confirm")
-  ).click();
-};
-
 /**
- * Cancel on a page with changes, and yes to "Discard changes?": it leads
+ * "Verwerfen" on a page with changes, and yes to "Discard changes?": it leads
  * to the read state of the page with this title.
  */
 export const cancelEdit = async (page: Page, title: string): Promise<void> => {
-  await button(page, t("common:actions.cancel")).click();
+  await button(page, t("registers:record.discard.confirm")).click();
   await discardChanges(page);
   await expect(pageTitle(page, title)).toBeVisible();
   await expect(button(page, t("registers:record.edit"))).toBeVisible();

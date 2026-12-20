@@ -123,6 +123,12 @@ const exists = (snapshot: TreeSnapshot, visit: Visit): boolean => {
   return tables[visit.kind].has(visit.id);
 };
 
+/** Whether a place is the page of a record that is not in the tree. */
+export const isGone = (snapshot: TreeSnapshot, route: Route): boolean => {
+  const target = visitOfRoute(route);
+  return target !== null && !exists(snapshot, { ...target, at: 0 });
+};
+
 /** Visits whose record still exists, newest first. */
 export const liveVisits = (
   snapshot: TreeSnapshot,

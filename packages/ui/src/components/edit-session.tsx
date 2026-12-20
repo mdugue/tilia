@@ -1,12 +1,13 @@
 import { toast } from "@ui-sdk/react/toast";
 import type { Tx } from "@urahn/core";
-import { CheckIcon, XIcon } from "lucide-react";
+import { CheckIcon, Undo2Icon } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 
 import { useTranslation } from "../i18n";
 import { announceSaved } from "../lib/backup-action";
 import { delay } from "../lib/delay";
 import { run } from "../lib/run";
+import { announceStored } from "../lib/undo-keys";
 import {
   beginDraft,
   draftSession,
@@ -14,11 +15,16 @@ import {
   filesArrived,
   saveDraft,
 } from "../state/app";
-import { leaveTo } from "../state/router";
-import type { Route } from "../state/router";
+import {
+  currentRoute,
+  editStateOf,
+  formatRoute,
+  leaveTo,
+} from "../state/router";
+import type { Leaving, Route } from "../state/router";
 import type { PageAction } from "./action-bar";
 import { useEditGuards } from "./edit-guards";
-import { confirmLeaving } from "./edit-page";
+import { confirmDiscard } from "./edit-page";
 
 /**
  * The part of an edit page that lives in fields: typed text, choices. It
@@ -56,7 +62,7 @@ const settleFields = async (): Promise<void> => {
 };
 
 /**
- * What Save waits for before it reads the page: a file that is still
+ * What storing waits for before it reads the page: a file that is still
  * being read in belongs to what is saved, and so does the text of the
  * field the user is in.
  */
@@ -94,8 +100,10 @@ export const useChangesLine = (changes: number): string => {
 interface EditSession {
   /** Whether the page is being edited; nothing happens while it is not. */
   active: boolean;
-  /** Where Save and Cancel lead: the same place, read. */
+  /** Where "Fertig" and "Verwerfen" lead: the same place, read. */
   back: () => Route;
+  /** What is edited, for the note that says it was saved on the way on. */
+  name?: string;
   /** Rows the draft adds, changes or removes, plus changed fields. */
   changes: number;
   fields?: FieldDraft;
@@ -108,10 +116,25 @@ interface EditSession {
 }
 
 /**
- * What "Edit" means everywhere (D-52): from here on everything that is
- * written is a draft (`beginDraft`). Save (Cmd/Ctrl+S) stores it in one
- * undoable step, Cancel (Escape) drops it, and leaving with changes asks
- * first. Save is never disabled: without changes it just leads back.
+ * Where a way on from an edited page leads instead of `to`: editing goes
+ * along to another record or to the tree (`editStateOf`). `null` where the
+ * place has nothing to edit, and for the page's own read state: a link
+ * there ends editing.
+ */
+const onwardFrom = (to: Route): Route | null => {
+  const edited = editStateOf(to);
+  const here = formatRoute(currentRoute());
+  return edited && formatRoute(edited) !== here ? edited : null;
+};
+
+/**
+ * What "Edit" means everywhere (D-52, D-130): from here on everything that
+ * is written is a draft (`beginDraft`). Only "Verwerfen" (Escape) drops
+ * it, after a question. Every other way out stores it in one undoable
+ * step and asks nothing: "Fertig" (Cmd/Ctrl+S, never disabled) leads back
+ * to reading; a link or command leads on and arrives in the edit state
+ * where the place has one; Back leads back; another project or a closing
+ * window of the desktop app goes its way.
  *
  * Every address that ends in `/edit` runs this and puts the two actions it
  * returns in its header; no page keeps a draft or a save button of its own.
@@ -121,68 +144,90 @@ export const useEditSession = ({
   back,
   changes,
   fields,
+  name,
   stays,
 }: EditSession): PageAction[] => {
   const { t } = useTranslation("registers");
   const [saving, setSaving] = useState(false);
-  // Set once the draft is stored or dropped, so the guard lets the page go.
-  const leaving = useRef(false);
+  // Two ways out taken close together must not store the page twice.
+  const storing = useRef(false);
   useOpenDraft(active);
+  const latest = useRef({ back, changes, fields, name, stays });
   useLayoutEffect(() => {
-    if (active) {
-      leaving.current = false;
-    }
-  }, [active]);
-  const latest = useRef({ back, changes, fields, stays });
-  useLayoutEffect(() => {
-    latest.current = { back, changes, fields, stays };
+    latest.current = { back, changes, fields, name, stays };
   });
-  const leave = (to?: Route) => {
-    leaving.current = true;
-    leaveTo(to ?? latest.current.back(), { force: true });
+  const leave = () => {
+    leaveTo(latest.current.back(), { force: true });
   };
-  /** Stores the page and leads back, or on to `then`. */
-  const save = async (then?: Route) => {
-    if (saving) {
-      return;
-    }
-    setSaving(true);
+  /**
+   * Stores what the page holds and says so: with the way to take it back
+   * where the page is left for another one (`undoable`), since nobody
+   * pressed a button for it. Resolves to whether the page may be left;
+   * a page that cannot be saved as it is says why and stays.
+   */
+  const storeOnce = async (undoable: boolean): Promise<boolean> => {
     const session = draftSession();
     await settlePage();
     if (draftSession() !== session) {
-      // The page was left while Save waited for a file: nothing to store.
-      return;
+      // The page was left while it waited for a file: nothing to store.
+      return false;
     }
     const now = latest.current;
     if (now.fields?.problem) {
       toast.error(now.fields.problem);
-      setSaving(false);
-      return;
+      return false;
     }
     if (now.changes === 0) {
-      setSaving(false);
-      leave(then);
-      return;
+      return true;
     }
+    setSaving(true);
     const stored = await run(async () => {
       await saveDraft(now.fields?.write);
       return true;
     });
     setSaving(false);
-    if (stored) {
+    if (!stored) {
+      return false;
+    }
+    if (undoable) {
+      announceStored(now.name, now.back());
+    } else {
       void announceSaved();
-      leave(then);
+    }
+    return true;
+  };
+  const store = async (undoable: boolean): Promise<boolean> => {
+    if (storing.current) {
+      return false;
+    }
+    storing.current = true;
+    const stored = await storeOnce(undoable);
+    storing.current = false;
+    return stored;
+  };
+  const done = async () => {
+    if (await store(false)) {
+      leave();
     }
   };
-  const confirmLeave = async (to: Route | null): Promise<boolean> => {
-    if (leaving.current || (to && latest.current.stays?.(to))) {
+  const confirmLeave = async (
+    to: Route | null,
+    how: Leaving
+  ): Promise<boolean | Route> => {
+    if (to && latest.current.stays?.(to)) {
       return true;
     }
-    await settleFields();
-    return latest.current.changes === 0 || (await confirmLeaving(to, save));
+    // Away means another project or a closing window: no page follows on
+    // which the step could be taken back.
+    if (!(await store(how !== "away"))) {
+      return false;
+    }
+    // Editing goes along where somebody goes on, not back in the history.
+    return (to && how === "onward" ? onwardFrom(to) : null) ?? true;
   };
-  const cancel = async () => {
-    if (await confirmLeave(null)) {
+  const discard = async () => {
+    await settleFields();
+    if (latest.current.changes === 0 || (await confirmDiscard())) {
       leave();
     }
   };
@@ -195,12 +240,14 @@ export const useEditSession = ({
   return [
     {
       command: "edit.cancel",
-      icon: XIcon,
+      // Without changes there is nothing to drop; Escape still ends editing.
+      hidden: changes === 0,
+      icon: Undo2Icon,
       id: "cancel",
-      label: t("common:actions.cancel"),
+      label: t("record.discard.confirm"),
       priority: "plain",
       run: () => {
-        void cancel();
+        void discard();
       },
     },
     {
@@ -208,10 +255,10 @@ export const useEditSession = ({
       disabled: saving,
       icon: CheckIcon,
       id: "save",
-      label: t("common:actions.save"),
+      label: t("record.done"),
       priority: "primary",
       run: () => {
-        void save();
+        void done();
       },
     },
   ];

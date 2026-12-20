@@ -643,7 +643,8 @@ interface LifeCardProps {
  * The glance at the person a tree is built around. It stands over the
  * tree, inside the element that holds the canvas: in a corner on a wide
  * screen, as a pill that opens a sheet on a narrow one. While the tree is
- * edited it is not there: the tree is what is worked on.
+ * edited only the way to the person's fields is left of it, and a union
+ * that was pressed, as the way to its family.
  */
 export const LifeCard = ({
   personId,
@@ -660,10 +661,16 @@ export const LifeCard = ({
     // Put away for good: it does not come back with that person's tree.
     setOpenFor(null);
   }
-  // While the tree is edited the tree is what is worked on; only a union
-  // that was pressed still shows, as the way to its family.
   if (editing && !children) {
-    return null;
+    // While the tree is edited the tree is what is worked on: of the
+    // person only the way to their fields stays.
+    return (
+      <div
+        className={`absolute z-10 ${narrow ? "max-w-[calc(100%-1.5rem)]" : "max-w-80"} ${CORNER_CLASS[narrow ? "bottom-end" : (corners[0] ?? "bottom-end")]}`}
+      >
+        <ProfileLink personId={personId} />
+      </div>
+    );
   }
   const openOwn = () => {
     setOpenFor(personId);

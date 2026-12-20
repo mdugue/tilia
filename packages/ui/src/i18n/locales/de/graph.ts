@@ -98,9 +98,7 @@ export default {
     unknownPartner: "unbekannt",
   },
   panel: {
-    editAfterSave:
-      "Das Profil kannst du bearbeiten, sobald der Stammbaum gespeichert ist.",
-    editProfile: "Profil bearbeiten",
+    editPerson: "{{name}} bearbeiten",
     title: "Details",
   },
   slot: {

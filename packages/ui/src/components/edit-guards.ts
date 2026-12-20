@@ -2,18 +2,20 @@ import { matchesShortcut } from "@ui-sdk/core";
 import { useEffect, useRef } from "react";
 import type { RefObject } from "react";
 
-import { guardNavigation, parseRoute } from "../state/router";
-import type { Route } from "../state/router";
+import { guardNavigation, navigate, parseRoute } from "../state/router";
+import type { Leaving, Route } from "../state/router";
 
 interface Guards {
   /** `false` while the page is read: then nothing is guarded or listened to. */
   active?: boolean;
+  /** Whether a closing window would lose something. */
   dirty: boolean;
   /**
-   * Asked before the page is left with unsaved changes, with the place
-   * that is next where it is known (not for Back or a closing window).
+   * Asked before the page is left, with the place that is next where it
+   * is known and the way that leads there. It is asked without changes
+   * too: the page may lead on to another place than the one asked for.
    */
-  confirmLeave: (to: Route | null) => Promise<boolean>;
+  confirmLeave: (to: Route | null, how: Leaving) => Promise<boolean | Route>;
   /** A place that belongs to what is edited: a link there is not held up. */
   stays?: (to: Route) => boolean;
 }
@@ -43,20 +45,13 @@ const keepFromSavingPage = (event: KeyboardEvent): void => {
  * stop listening.
  */
 const listenWhileEdited = (latest: RefObject<Guards>): (() => void) => {
-  const follow = async (href: string) => {
-    if (await latest.current.confirmLeave(parseRoute(href))) {
-      globalThis.location.hash = href;
-    }
-  };
   const onClick = (event: MouseEvent) => {
     const href = hashLinkOf(event);
-    const held =
-      href !== null &&
-      latest.current.dirty &&
-      latest.current.stays?.(parseRoute(href)) !== true;
-    if (held) {
+    const to = href === null ? null : parseRoute(href);
+    if (to && latest.current.stays?.(to) !== true) {
+      // Through the router, which asks the page first.
       event.preventDefault();
-      void follow(href);
+      navigate(to);
     }
   };
   const onBeforeUnload = (event: BeforeUnloadEvent) => {
@@ -76,27 +71,25 @@ const listenWhileEdited = (latest: RefObject<Guards>): (() => void) => {
 
 /**
  * Navigation behaviour of the edit page: every way out of the page
- * (links, the router's navigate / back / up, closing the tab) asks before
- * unsaved changes are lost.
+ * (links, the router's navigate / back / up, the browser's own Back, a
+ * closing window of the desktop app) asks the page first. A closing tab
+ * cannot wait for an answer: the browser asks before changes are lost.
  */
 export const useEditGuards = (guards: Guards): void => {
   const latest = useRef(guards);
   useEffect(() => {
     latest.current = guards;
   });
-  const { active = true, dirty } = guards;
+  const { active = true } = guards;
   useEffect(() => {
-    const remove =
-      active && dirty
-        ? guardNavigation(async (to) => await latest.current.confirmLeave(to))
-        : null;
-    return () => {
-      remove?.();
-    };
-  }, [active, dirty]);
-  useEffect(() => {
+    const remove = active
+      ? guardNavigation(
+          async (to, how) => await latest.current.confirmLeave(to, how)
+        )
+      : null;
     const stop = active ? listenWhileEdited(latest) : null;
     return () => {
+      remove?.();
       stop?.();
     };
   }, [active]);
