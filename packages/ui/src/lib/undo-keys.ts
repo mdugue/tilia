@@ -10,6 +10,9 @@ import {
   useApp,
 } from "../state/app";
 import type { Stepped } from "../state/app";
+import { isGone } from "../state/history";
+import { currentRoute, leaveTo, sectionOf } from "../state/router";
+import type { Route } from "../state/router";
 import { run } from "./run";
 
 type Direction = "undo" | "redo";
@@ -103,6 +106,19 @@ const labelOf = (stepped: Stepped): string | undefined => {
 };
 
 /**
+ * A step through the change history can take the record away whose page
+ * is on screen (the page that added it was saved on the way here): then
+ * the app leads to `from`, or to the record's register.
+ */
+const leaveWhatIsGone = (from?: Route): void => {
+  const route = currentRoute();
+  const { snapshot } = useApp.getState();
+  if (snapshot && isGone(snapshot, route)) {
+    leaveTo(from ?? { view: sectionOf(route) }, { force: true });
+  }
+};
+
+/**
  * Cmd/Ctrl+Z and Shift+Cmd/Ctrl+Z, from the keys, the menu bar or the
  * palette. On an edit page they step through the draft, typing included,
  * which the page shows by itself. Elsewhere a text field undoes its typing
@@ -131,8 +147,9 @@ export const stepWithKeys = async (
   }
   // On an edit page typing is a step of the draft like any other, so the
   // browser is not asked: its undo is one list for the whole page and
-  // would take back typing in another field out of turn.
-  if (source !== "button" && !isDrafting() && fieldTook(direction)) {
+  // would take back typing in another field out of turn. A page nothing
+  // was done on has no such steps: there a field (a search) comes first.
+  if (source !== "button" && !holdsDraftWork() && fieldTook(direction)) {
     return;
   }
   const stepped = await run(async () => await stepRecent(direction));
@@ -150,6 +167,7 @@ export const stepWithKeys = async (
     toast(i18n.t(`shell:${direction}.nothing`), older);
     return;
   }
+  leaveWhatIsGone();
   const mark = historyMark();
   toast.success(
     i18n.t(
@@ -192,9 +210,11 @@ export const announceDeleted = (description?: string): void => {
 /**
  * Says that a page was saved on the way to another place, with a button
  * that takes the step back as long as nothing else was changed since:
- * neither what is stored nor the page that was arrived at.
+ * neither what is stored nor the page that was arrived at. `from` is the
+ * page that was saved: where the step added the record that is on screen
+ * now, taking it back leads there.
  */
-export const announceStored = (name?: string): void => {
+export const announceStored = (name: string | undefined, from: Route): void => {
   const mark = historyMark();
   toast.success(i18n.t("common:feedback.saved"), {
     action: {
@@ -203,6 +223,7 @@ export const announceStored = (name?: string): void => {
         // `run` keeps quiet about success while a page is edited; this
         // step was stored, though.
         if (unchangedSince(mark) && (await run(undo))) {
+          leaveWhatIsGone(from);
           toast.success(i18n.t("common:feedback.undone"));
         }
       },

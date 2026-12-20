@@ -355,6 +355,30 @@ e2e("a person added while editing opens to be edited further", async (app) => {
   await expect(pageTitle(page, "Ernst Wolf")).toBeVisible();
 });
 
+// Taking that step back takes the person away whose page it led to: the
+// note leads back to the page that had added them.
+e2e(
+  "taking back the page that added a person leads back to it",
+  async (app) => {
+    const title = `${DIETER} ∞ ${RENATE}`;
+    const page = await openEditPage(
+      app,
+      `/families/${app.demo.familyId(DIETER, RENATE)}`,
+      title
+    );
+    await button(page, t("families:detail.addChild")).click();
+    await createPerson(page, t("families:link.title.child"), "Ernst Wolf");
+    await linkStarting(page.getByRole("main"), "Ernst Wolf").click();
+    await expect(pageTitle(page, "Ernst Wolf")).toBeVisible();
+
+    await button(page, t("common:actions.undo")).click();
+    await expect(pageTitle(page, title)).toBeVisible();
+    await expect(
+      linkStarting(page.getByRole("main"), "Ernst Wolf")
+    ).toHaveCount(0);
+  }
+);
+
 // The page for a new person is no edit address, but what is added on it
 // is a draft like there: nothing is stored before the person is.
 const openNewPerson = async (app: App): Promise<Page> => {
@@ -383,6 +407,26 @@ e2e(
         t("persons:panels.media.open", { title: "greta-1990" })
       )
     ).toBeVisible();
+  }
+);
+
+// A file the page for a new person took in is not there without the
+// person: the way to it creates the person first.
+e2e(
+  "a file added to a new person opens once the person is created",
+  { route: "/persons" },
+  async (app) => {
+    const page = await openNewPerson(app);
+    await textbox(page, t("persons:name.given")).fill("Greta");
+    await addPicture(page, "greta-1990");
+    await byRole(
+      page,
+      "link",
+      t("persons:panels.media.open", { title: "greta-1990" })
+    ).click();
+
+    await expect(pageTitle(page, "greta-1990")).toBeVisible();
+    await expectPersons(app, DEMO_PERSONS + 1);
   }
 );
 

@@ -371,14 +371,19 @@ export const guardNavigation = (guard: NavigationGuard): (() => void) => {
 
 /**
  * The history position a step of the app's own is on its way to:
- * `trackHistory` knows it by that and asks nobody about it.
+ * `trackHistory` knows it by that and asks nobody about it. It holds for
+ * the next step through the history only (`noteStep`), whether or not
+ * that one changes the address.
  */
 let expected: number | null = null;
+/** Whether the step that has just arrived was the app's own. */
+let ownStep = false;
 /**
- * Whether a step the browser took on its own is being taken back; the app
- * goes on showing where it was meanwhile.
+ * While a step the browser took on its own is being taken back: called
+ * once the app is back where it was. It goes on showing that place
+ * meanwhile.
  */
-let holding = false;
+let onHeld: (() => void) | null = null;
 
 const stepThrough = (delta: number): void => {
   expected = position + delta;
@@ -386,33 +391,53 @@ const stepThrough = (delta: number): void => {
 };
 
 /**
+ * Every step through the history, before the address is seen to change
+ * (and also when it does not change: two entries of one address).
+ */
+const noteStep = (event: PopStateEvent): void => {
+  const known = indexOfState(event.state);
+  ownStep = known !== null && known === expected;
+  expected = null;
+};
+
+/**
  * The browser's own Back and Forward (its buttons, a swipe, a mouse key)
  * have changed the address before anybody was asked. The step is taken
  * back at once, the app goes on showing where it was, and the page is
- * asked as for the app's own Back; with its yes the step is taken again.
+ * asked as for the app's own Back; with its yes the step is taken again,
+ * once the step back has arrived (a browser drops a second step that is
+ * asked for while the first is on its way).
  */
 const holdStep = (guard: NavigationGuard, delta: number): void => {
   const target = parseRoute(globalThis.location.hash);
-  holding = true;
+  let arrived = false;
+  let agreed = false;
+  const again = (): void => {
+    if (arrived && agreed) {
+      stepThrough(delta);
+    }
+  };
+  onHeld = () => {
+    arrived = true;
+    again();
+  };
   expected = position;
   globalThis.history.go(-delta);
   const ask = async (): Promise<void> => {
-    if ((await guard(target, "history")) === true) {
-      stepThrough(delta);
-    }
+    agreed = (await guard(target, "history")) === true;
+    again();
   };
   void ask();
 };
 
 const trackHistory = (event: Event): void => {
   const known = indexOfState(globalThis.history.state);
-  const own = known !== null && known === expected;
-  if (own) {
-    expected = null;
-  }
-  if (holding && own) {
+  const own = ownStep;
+  ownStep = false;
+  if (onHeld && own) {
     // Back where the app is: nothing has changed for it.
-    holding = false;
+    onHeld();
+    onHeld = null;
     event.stopImmediatePropagation();
     return;
   }
@@ -450,6 +475,7 @@ if (typeof globalThis.addEventListener === "function" && globalThis.history) {
     // a step back, not a new entry.
     globalThis.history.replaceState({ [INDEX_KEY]: position }, "");
   }
+  globalThis.addEventListener("popstate", noteStep);
   globalThis.addEventListener("hashchange", trackHistory);
 }
 
@@ -577,7 +603,7 @@ const subscribe = (onChange: () => void): (() => void) => {
 };
 
 const getHash = (): string =>
-  (holding ? hashAt.get(position) : undefined) ??
+  (onHeld ? hashAt.get(position) : undefined) ??
   globalThis.location?.hash ??
   "";
 

@@ -8,9 +8,10 @@ import { settlePage, useOpenDraft } from "../../../components/edit-session";
 import { useTranslation } from "../../../i18n";
 import { announceSaved } from "../../../lib/backup-action";
 import { run } from "../../../lib/run";
-import { draftSession, saveDraft } from "../../../state/app";
+import { draftSession, saveDraft, waitsForSave } from "../../../state/app";
 import { useSteppedChange } from "../../../state/draft-steps";
 import { leaveBack, leaveTo, navigate } from "../../../state/router";
+import type { Route } from "../../../state/router";
 import { PersonsCrumb } from "../breadcrumb";
 import {
   createFromDraft,
@@ -56,16 +57,18 @@ export const NewPersonView = () => {
       draft: patchDraft(current.draft, changes),
     }));
   };
+  const storing = useRef(false);
   const latest = useRef(draft);
   useLayoutEffect(() => {
     latest.current = draft;
   });
 
-  /** Creates the person and leads to their page. */
-  const save = async () => {
-    if (saving || !dirty) {
+  /** Creates the person and leads to their page, or on to `then`. */
+  const save = async (then?: Route) => {
+    if (storing.current || !dirty) {
       return;
     }
+    storing.current = true;
     setSaving(true);
     // A file that is still being read in belongs to the person.
     const opened = draftSession();
@@ -77,15 +80,29 @@ export const NewPersonView = () => {
     const savedId = await run(
       async () => await saveDraft((tx) => createFromDraft(tx, latest.current))
     );
+    storing.current = false;
     setSaving(false);
     if (savedId) {
       void announceSaved();
-      leaveTo({ id: savedId, view: "person" }, { force: true });
+      leaveTo(then ?? { id: savedId, view: "person" }, { force: true });
     }
   };
-  // A person who is not created yet is not saved on the way elsewhere.
-  const confirmLeave = async (): Promise<boolean> =>
-    !dirty || (await confirmDiscard());
+  /**
+   * A person who is not created yet is not saved on the way elsewhere: the
+   * page asks before it drops what was typed. One way is different: a
+   * record the page itself added (a file) is not there without the
+   * person, so the way to it creates the person first.
+   */
+  const confirmLeave = async (to: Route | null = null): Promise<boolean> => {
+    if (!dirty) {
+      return true;
+    }
+    if (to && "id" in to && to.id && waitsForSave(to.id)) {
+      void save(to);
+      return false;
+    }
+    return await confirmDiscard();
+  };
   const cancel = async () => {
     if (await confirmLeave()) {
       back();

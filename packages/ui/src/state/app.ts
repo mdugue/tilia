@@ -1105,7 +1105,12 @@ export const mergeFile = async (
  */
 export const holdsDraftWork = (): boolean => {
   const { draft } = useApp.getState();
-  return draft !== null && (draft.length > 0 || stepCounts().back > 0);
+  if (draft === null) {
+    return false;
+  }
+  // Steps that were taken back are work too: they can still be redone.
+  const steps = stepCounts();
+  return draft.length > 0 || steps.back > 0 || steps.forward > 0;
 };
 
 /** The store for a step of the change history; not under a page's work. */

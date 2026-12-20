@@ -716,6 +716,42 @@ e2e("Back saves the page and leads back to reading", async (app) => {
   await expect(pageTitle(page, "Walter Hermann Lindemann")).toBeVisible();
 });
 
+e2e(
+  "the browser's Back leaves an edit page nothing was done on",
+  async (app) => {
+    const { page } = app;
+    await app.goto(`/person/${app.demo.personId(WALTER)}`);
+    await expect(pageTitle(page, WALTER)).toBeVisible();
+    await button(page, t("registers:record.edit")).click();
+    await expect(button(page, t("registers:record.done"))).toBeVisible();
+    await page.goBack();
+
+    await expect(button(page, t("registers:record.edit"))).toBeVisible();
+    // The app is where the address is: the next step is taken at once.
+    await page.goBack();
+    await expect(pageTitle(page, t("shell:nav.overview"))).toBeVisible();
+  }
+);
+
+// Steps of the page that were taken back can be redone: such a page still
+// stands in front of what was stored before it.
+e2e("Ctrl+Z stops at the first step of the page", async (app) => {
+  const page = await renameAndGoOn(app);
+  await expect(pageTitle(page, HERMANN)).toBeVisible();
+  const surname = titleField(page, t("persons:name.surname"));
+  const stored = await surname.inputValue();
+  await surname.fill("Umbenannt");
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(surname).toHaveValue(stored);
+  await page.keyboard.press("ControlOrMeta+z");
+
+  await expect(
+    linkStarting(page, "Walter Hermann Lindemann").first()
+  ).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+Shift+z");
+  await expect(surname).toHaveValue("Umbenannt");
+});
+
 e2e("Discard is offered only once something changed", async (app) => {
   const page = await openEdit(app);
   const discard = button(page, t("registers:record.discard.confirm"));

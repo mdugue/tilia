@@ -149,6 +149,8 @@ export const useEditSession = ({
 }: EditSession): PageAction[] => {
   const { t } = useTranslation("registers");
   const [saving, setSaving] = useState(false);
+  // Two ways out taken close together must not store the page twice.
+  const storing = useRef(false);
   useOpenDraft(active);
   const latest = useRef({ back, changes, fields, name, stays });
   useLayoutEffect(() => {
@@ -163,10 +165,7 @@ export const useEditSession = ({
    * pressed a button for it. Resolves to whether the page may be left;
    * a page that cannot be saved as it is says why and stays.
    */
-  const store = async (undoable: boolean): Promise<boolean> => {
-    if (saving) {
-      return false;
-    }
+  const storeOnce = async (undoable: boolean): Promise<boolean> => {
     const session = draftSession();
     await settlePage();
     if (draftSession() !== session) {
@@ -191,11 +190,20 @@ export const useEditSession = ({
       return false;
     }
     if (undoable) {
-      announceStored(now.name);
+      announceStored(now.name, now.back());
     } else {
       void announceSaved();
     }
     return true;
+  };
+  const store = async (undoable: boolean): Promise<boolean> => {
+    if (storing.current) {
+      return false;
+    }
+    storing.current = true;
+    const stored = await storeOnce(undoable);
+    storing.current = false;
+    return stored;
   };
   const done = async () => {
     if (await store(false)) {
