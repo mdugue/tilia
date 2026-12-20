@@ -138,6 +138,8 @@ export const createStage = (
   let again = false;
   let closed = false;
   let scheduled = 0;
+  /** Settles when the worker has the sheet last handed to it. */
+  let taken: Promise<void> = Promise.resolve();
 
   const paintNear = async (): Promise<void> => {
     const sheet = closed ? null : shown;
@@ -227,11 +229,23 @@ export const createStage = (
       world?.removeEventListener("transitionend", schedule);
       cancelAnimationFrame(scheduled);
     },
-    markup: async () => (shown ? await drawer.markup(shown.id) : null),
+    markup: async () => {
+      // A sheet on its way is the one meant: the worker holds it already.
+      await taken;
+      return shown ? await drawer.markup(shown.id) : null;
+    },
     show: async (sheet) => {
       asked += 1;
       const mine = asked;
-      const { sheet: id, picks } = await drawer.take(sheet);
+      const taking = drawer.take(sheet);
+      taken = (async () => {
+        try {
+          await taking;
+        } catch {
+          // Said to whoever asked for the sheet.
+        }
+      })();
+      const { sheet: id, picks } = await taking;
       if (closed || mine !== asked) {
         return null;
       }

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import type { ReactNode, RefObject } from "react";
 
 import { sharedDrawer } from "./client";
@@ -67,15 +67,22 @@ export const DrawnSheet = ({
       picksRef.current = NO_PICKS;
     };
   }, [picksRef, svgRef]);
+  // Said to assistive technology, and so to a test: the picture shown is
+  // not yet the sheet asked for. With the change itself, not after it.
+  const paintedRef = useRef<SheetData | null>(null);
+  useLayoutEffect(() => {
+    wholeRef.current?.setAttribute(
+      "aria-busy",
+      String(paintedRef.current !== sheet)
+    );
+  }, [sheet]);
   useEffect(() => {
-    // Said to assistive technology, and so to a test: the picture shown is
-    // not yet the sheet asked for.
-    wholeRef.current?.setAttribute("aria-busy", "true");
     void (async () => {
       try {
         const picks = await stageRef.current?.show(sheet);
         if (picks) {
           picksRef.current = picks;
+          paintedRef.current = sheet;
           wholeRef.current?.setAttribute("aria-busy", "false");
         }
       } catch (error) {

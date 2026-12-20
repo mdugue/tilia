@@ -503,15 +503,17 @@ e2e("a painted fan carries the circle into its file", async (app) => {
   const poster = page.getByRole("img", {
     name: t("poster:previewLabel", { title }),
   });
+  // Saving is off until the poster with the ring is the one shown.
+  await expect(button(page, t("poster:savePdf"))).toBeEnabled();
+  await expect(poster).toHaveAttribute("aria-busy", "false");
+  await expect(
+    page.getByText("Johann Samuel Krause", { exact: true })
+  ).toHaveCount(0);
   await button(page, t("poster:moreWays")).click();
   const file = await saveFile(
     byRoleStarting(page, "menuitem", t("poster:export.svg"))
   );
   expect(await readFile(file, "utf-8")).toContain("Johann Samuel Krause");
-  await expect(poster).toHaveAttribute("aria-busy", "false");
-  await expect(
-    page.getByText("Johann Samuel Krause", { exact: true })
-  ).toHaveCount(0);
 });
 
 e2e("who else belongs is switched under the poster's scope", async (app) => {
