@@ -698,6 +698,22 @@ e2e("Ctrl+Z on the page arrived at takes the page before back", async (app) => {
   await expect(linkStarting(page, WALTER).first()).toBeVisible();
 });
 
+// Only "Verwerfen" drops what a page holds; Back is a way out like a link.
+e2e("Back saves the page and leads back to reading", async (app) => {
+  const { page } = app;
+  await app.goto(`/person/${app.demo.personId(WALTER)}`);
+  await expect(pageTitle(page, WALTER)).toBeVisible();
+  await button(page, t("registers:record.edit")).click();
+  await titleField(page, t("persons:name.surname")).fill("Lindemann");
+  await button(page, t("shell:nav.back")).click();
+
+  await expect(pageTitle(page, "Walter Hermann Lindemann")).toBeVisible();
+  await expect(button(page, t("registers:record.edit"))).toBeVisible();
+  await expect(toast(page, t("common:feedback.saved"))).toBeVisible();
+  await app.reopen();
+  await expect(pageTitle(page, "Walter Hermann Lindemann")).toBeVisible();
+});
+
 e2e("Discard is offered only once something changed", async (app) => {
   const page = await openEdit(app);
   const discard = button(page, t("registers:record.discard.confirm"));

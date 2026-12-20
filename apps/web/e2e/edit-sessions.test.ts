@@ -13,6 +13,7 @@ import {
   region,
   textbox,
   titleField,
+  toast,
 } from "./harness/query";
 import {
   cancelEdit,
@@ -259,26 +260,25 @@ e2e(
   }
 );
 
-// Back in the browser asks nothing and drops the draft. A field that still
-// holds what was typed must not store it on its way out.
+// Back in the browser is a way out like a link: it stores what the page
+// holds, also what a field still holds that stores when it is left.
 e2e(
-  "a note still being typed is dropped when the page is left",
+  "Back in the browser saves the page, a note still being typed too",
   async (app) => {
     const title = `${DIETER} ∞ ${RENATE}`;
     const route = `/families/${app.demo.familyId(DIETER, RENATE)}`;
     const page = await openEditPage(app, route, title);
     const notes = region(page, t("registers:panels.notes"));
-    await textbox(notes, t("persons:panels.notes.new")).fill("Nie gespeichert");
+    await textbox(notes, t("persons:panels.notes.new")).fill(
+      "Im Gehen notiert"
+    );
     await page.goBack();
     await expect(pageTitle(page, t("shell:nav.overview"))).toBeVisible();
+    await expect(toast(page, t("common:feedback.saved"))).toBeVisible();
 
-    // A second note is saved: it is stored after whatever the first visit
-    // left behind, so by then that would show.
-    await openEditPage(app, route, title);
-    await textbox(notes, t("persons:panels.notes.new")).fill("Gespeichert");
-    await saveRecord(page, title);
-    await expect(notes.getByText("Gespeichert", { exact: true })).toBeVisible();
-    await expect(notes.getByText("Nie gespeichert")).toHaveCount(0);
+    await app.goto(route);
+    await expect(pageTitle(page, title)).toBeVisible();
+    await expect(notes.getByText("Im Gehen notiert")).toBeVisible();
   }
 );
 

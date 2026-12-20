@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import type { RefObject } from "react";
 
 import { guardNavigation, parseRoute } from "../state/router";
-import type { Route } from "../state/router";
+import type { Leaving, Route } from "../state/router";
 
 interface Guards {
   /** `false` while the page is read: then nothing is guarded or listened to. */
@@ -12,11 +12,10 @@ interface Guards {
   dirty: boolean;
   /**
    * Asked before the page is left, with the place that is next where it
-   * is known (not for Back or a closing window). It is asked without
-   * changes too: the page may lead on to another place than the one asked
-   * for.
+   * is known and the way that leads there. It is asked without changes
+   * too: the page may lead on to another place than the one asked for.
    */
-  confirmLeave: (to: Route | null) => Promise<boolean>;
+  confirmLeave: (to: Route | null, how: Leaving) => Promise<boolean>;
   /** A place that belongs to what is edited: a link there is not held up. */
   stays?: (to: Route) => boolean;
 }
@@ -47,7 +46,7 @@ const keepFromSavingPage = (event: KeyboardEvent): void => {
  */
 const listenWhileEdited = (latest: RefObject<Guards>): (() => void) => {
   const follow = async (href: string) => {
-    if (await latest.current.confirmLeave(parseRoute(href))) {
+    if (await latest.current.confirmLeave(parseRoute(href), "onward")) {
       globalThis.location.hash = href;
     }
   };
@@ -77,8 +76,9 @@ const listenWhileEdited = (latest: RefObject<Guards>): (() => void) => {
 
 /**
  * Navigation behaviour of the edit page: every way out of the page
- * (links, the router's navigate / back / up) asks the page first, and a
- * closing tab asks before unsaved changes are lost.
+ * (links, the router's navigate / back / up, the browser's own Back, a
+ * closing window of the desktop app) asks the page first. A closing tab
+ * cannot wait for an answer: the browser asks before changes are lost.
  */
 export const useEditGuards = (guards: Guards): void => {
   const latest = useRef(guards);
@@ -88,7 +88,9 @@ export const useEditGuards = (guards: Guards): void => {
   const { active = true } = guards;
   useEffect(() => {
     const remove = active
-      ? guardNavigation(async (to) => await latest.current.confirmLeave(to))
+      ? guardNavigation(
+          async (to, how) => await latest.current.confirmLeave(to, how)
+        )
       : null;
     const stop = active ? listenWhileEdited(latest) : null;
     return () => {

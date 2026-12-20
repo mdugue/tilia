@@ -117,6 +117,24 @@ e2e("a source without a title is not saved", async (app) => {
   await expect(pageTitle(page, BIBLE)).toBeVisible();
 });
 
+// The browser has taken its step back before anybody is asked: the page
+// takes it back and stays, with everything it holds.
+e2e(
+  "a source that cannot be saved stays when the browser goes back",
+  async (app) => {
+    const page = await openEdit(app);
+    await textbox(page, t("sources:fields.title")).fill("");
+    await textbox(page, t("sources:fields.callNumber")).fill("HB 7");
+    await page.goBack();
+
+    await expect(page.getByText(t("sources:problems.title"))).toBeVisible();
+    await expect(button(page, t("registers:record.done"))).toBeVisible();
+    await expect(textbox(page, t("sources:fields.callNumber"))).toHaveValue(
+      "HB 7"
+    );
+  }
+);
+
 e2e("a new archive is created while a source is edited", async (app) => {
   const page = await openEdit(app);
   await button(page, t("sources:repositories.new")).click();

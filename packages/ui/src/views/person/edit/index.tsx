@@ -10,7 +10,7 @@ import { announceSaved } from "../../../lib/backup-action";
 import { run } from "../../../lib/run";
 import { draftSession, saveDraft } from "../../../state/app";
 import { useSteppedChange } from "../../../state/draft-steps";
-import { leaveTo, navigate } from "../../../state/router";
+import { leaveBack, leaveTo, navigate } from "../../../state/router";
 import { PersonsCrumb } from "../breadcrumb";
 import {
   createFromDraft,
@@ -27,10 +27,8 @@ import { NameSection } from "./name-section";
 import { NotesSection } from "./notes-section";
 import { VitalsSection } from "./vitals-section";
 
-const goBack = (): void => {
-  if (globalThis.history.length > 1) {
-    globalThis.history.back();
-  } else {
+const back = (): void => {
+  if (!leaveBack()) {
     navigate({ view: "persons" }, { force: true, replace: true });
   }
 };
@@ -90,7 +88,7 @@ export const NewPersonView = () => {
     !dirty || (await confirmDiscard());
   const cancel = async () => {
     if (await confirmLeave()) {
-      goBack();
+      back();
     }
   };
   useEditGuards({

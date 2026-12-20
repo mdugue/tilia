@@ -341,8 +341,80 @@ const hashAt = new Map<number, string>([
 let entries = 0;
 const entryAt = new Map<number, number>();
 
-const trackHistory = (): void => {
+/**
+ * How a page is left: on to a place, by a step through the history, or
+ * away from the project altogether (another project, a closing window).
+ */
+export type Leaving = "onward" | "history" | "away";
+
+/**
+ * A page with unsaved work (an edit page) is asked before the app leaves
+ * it, with the place that is next where it is known. The guard resolves to
+ * true when leaving is fine.
+ */
+type NavigationGuard = (to: Route | null, how: Leaving) => Promise<boolean>;
+let navigationGuard: NavigationGuard | null = null;
+
+/** Installs the guard; returns the function that removes it again. */
+export const guardNavigation = (guard: NavigationGuard): (() => void) => {
+  navigationGuard = guard;
+  return () => {
+    if (navigationGuard === guard) {
+      navigationGuard = null;
+    }
+  };
+};
+
+/**
+ * Set when a step through the history is on its way that the page agreed
+ * to, or that nobody has to agree to: `trackHistory` lets it pass.
+ */
+let passing = false;
+/**
+ * While a step the browser took on its own is taken back: the address the
+ * app goes on showing. `null` otherwise.
+ */
+let heldHash: string | null = null;
+
+const stepThrough = (delta: number): void => {
+  passing = true;
+  globalThis.history.go(delta);
+};
+
+/**
+ * The browser's own Back and Forward (its buttons, a swipe, a mouse key)
+ * have changed the address before anybody was asked. The step is taken
+ * back at once, the app goes on showing where it was, and the page is
+ * asked as for the app's own Back; with its yes the step is taken again.
+ */
+const holdStep = (guard: NavigationGuard, delta: number): void => {
+  heldHash = hashAt.get(position) ?? "";
+  const target = parseRoute(globalThis.location.hash);
+  globalThis.history.go(-delta);
+  const ask = async (): Promise<void> => {
+    if (await guard(target, "history")) {
+      stepThrough(delta);
+    }
+  };
+  void ask();
+};
+
+const trackHistory = (event: Event): void => {
+  if (heldHash !== null) {
+    // The step back to where the app is: nothing has changed for it.
+    heldHash = null;
+    event.stopImmediatePropagation();
+    return;
+  }
   const known = indexOfState(globalThis.history.state);
+  const passes = passing;
+  passing = false;
+  if (navigationGuard && known !== null && known !== position && !passes) {
+    // Nobody else hears of a step that is not taken yet.
+    event.stopImmediatePropagation();
+    holdStep(navigationGuard, known - position);
+    return;
+  }
   if (known === null) {
     // A new entry (link click or `navigate`): everything ahead is gone.
     position += 1;
@@ -366,6 +438,11 @@ const trackHistory = (): void => {
 };
 
 if (typeof globalThis.addEventListener === "function" && globalThis.history) {
+  if (indexOfState(globalThis.history.state) === null) {
+    // The entry the app started on is numbered too: a step back to it is
+    // a step back, not a new entry.
+    globalThis.history.replaceState({ [INDEX_KEY]: position }, "");
+  }
   globalThis.addEventListener("hashchange", trackHistory);
 }
 
@@ -398,19 +475,46 @@ export const useHistoryPosition = (): HistoryPosition => {
   return { canGoBack: position > 0, canGoForward: position < top };
 };
 
+/** The place a step through the history leads to, where it was seen. */
+const placeAt = (at: number): Route | null => {
+  const hash = hashAt.get(at);
+  return hash === undefined ? null : parseRoute(hash);
+};
+
 export const goBack = (): void => {
   if (position > 0) {
-    whenAllowed(() => {
-      globalThis.history.back();
-    }, false);
+    whenAllowed(
+      () => {
+        stepThrough(-1);
+      },
+      false,
+      placeAt(position - 1),
+      "history"
+    );
   }
+};
+
+/**
+ * One step back for a page that has let go of its work already and is not
+ * asked again. `false` where the app has nothing to go back to.
+ */
+export const leaveBack = (): boolean => {
+  if (position > 0) {
+    stepThrough(-1);
+  }
+  return position > 0;
 };
 
 export const goForward = (): void => {
   if (position < top) {
-    whenAllowed(() => {
-      globalThis.history.forward();
-    }, false);
+    whenAllowed(
+      () => {
+        stepThrough(1);
+      },
+      false,
+      placeAt(position + 1),
+      "history"
+    );
   }
 };
 
@@ -467,31 +571,14 @@ const subscribe = (onChange: () => void): (() => void) => {
   };
 };
 
-const getHash = (): string => globalThis.location?.hash ?? "";
-
-/**
- * A page with unsaved work (an edit page) can ask before the app
- * navigates away. The guard resolves to true when leaving is fine.
- */
-type NavigationGuard = (to: Route | null) => Promise<boolean>;
-let navigationGuard: NavigationGuard | null = null;
-
-/** Installs the guard; returns the function that removes it again. */
-export const guardNavigation = (guard: NavigationGuard): (() => void) => {
-  navigationGuard = guard;
-  return () => {
-    if (navigationGuard === guard) {
-      navigationGuard = null;
-    }
-  };
-};
+const getHash = (): string => heldHash ?? globalThis.location?.hash ?? "";
 
 /**
  * Asks the current page whether it can be left, as navigating away would:
  * true at once without unsaved work. For closing the window.
  */
 export const canLeavePage = async (): Promise<boolean> =>
-  navigationGuard ? await navigationGuard(null) : true;
+  navigationGuard ? await navigationGuard(null, "away") : true;
 
 /**
  * Runs `leave` once the current page agrees to be left, for `to` where
@@ -500,14 +587,15 @@ export const canLeavePage = async (): Promise<boolean> =>
 const whenAllowed = (
   leave: () => void,
   force: boolean,
-  to: Route | null = null
+  to: Route | null,
+  how: Leaving = "onward"
 ): void => {
   if (force || !navigationGuard) {
     leave();
     return;
   }
   const ask = async (guard: NavigationGuard): Promise<void> => {
-    if (await guard(to)) {
+    if (await guard(to, how)) {
       leave();
     }
   };
@@ -555,7 +643,7 @@ export const leaveTo = (
   whenAllowed(
     () => {
       if (position > 0 && hashAt.get(position - 1) === formatRoute(route)) {
-        globalThis.history.back();
+        stepThrough(-1);
       } else {
         applyNavigation(route, true);
       }

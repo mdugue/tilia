@@ -123,9 +123,13 @@ e2e(
     const page = await openTreeEdit(app, "graph", PAUL);
     await parentPlace(page, PAUL).click();
     await createPerson(page, t("families:link.title.parent"), "Erika Wolf");
-    // While the tree is edited, the preview of a person is the way there.
-    await linkStarting(graph(page, PAUL), "Erika Wolf").hover();
-    await byRole(page, "link", t("persons:detail.showProfile")).click();
+    // Their own tree names the way to their fields.
+    await linkStarting(graph(page, PAUL), "Erika Wolf").click();
+    await expect(graph(page, "Erika Wolf")).toBeVisible();
+    await button(
+      page,
+      t("graph:panel.editPerson", { name: "Erika Wolf" })
+    ).click();
 
     await expect(pageTitle(page, "Erika Wolf")).toBeVisible();
     await expect(button(page, t("registers:record.done"))).toBeVisible();

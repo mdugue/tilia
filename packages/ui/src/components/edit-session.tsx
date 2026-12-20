@@ -21,7 +21,7 @@ import {
   formatRoute,
   leaveTo,
 } from "../state/router";
-import type { Route } from "../state/router";
+import type { Leaving, Route } from "../state/router";
 import type { PageAction } from "./action-bar";
 import { useEditGuards } from "./edit-guards";
 import { confirmDiscard } from "./edit-page";
@@ -128,12 +128,12 @@ const onwardFrom = (to: Route): Route => {
 
 /**
  * What "Edit" means everywhere (D-52, D-130): from here on everything that
- * is written is a draft (`beginDraft`). "Fertig" (Cmd/Ctrl+S) stores it in
- * one undoable step and leads back to reading; it is never disabled and
- * without changes just leads back. Going on to another place stores it
- * the same way, asks nothing, and arrives there in the edit state where
- * the place has one. "Verwerfen" (Escape) drops the draft after a
- * question, and so do Back and a closing window.
+ * is written is a draft (`beginDraft`). Only "Verwerfen" (Escape) drops
+ * it, after a question. Every other way out stores it in one undoable
+ * step and asks nothing: "Fertig" (Cmd/Ctrl+S, never disabled) leads back
+ * to reading; a link or command leads on and arrives in the edit state
+ * where the place has one; Back leads back; another project or a closing
+ * window of the desktop app goes its way.
  *
  * Every address that ends in `/edit` runs this and puts the two actions it
  * returns in its header; no page keeps a draft or a save button of its own.
@@ -164,64 +164,71 @@ export const useEditSession = ({
     leaving.current = true;
     leaveTo(to ?? latest.current.back(), { force: true });
   };
-  /** Stores the page and leads back, or on to `then`. */
-  const save = async (then?: Route) => {
+  /**
+   * Stores what the page holds and says so: with the way to take it back
+   * where the page is left for another one (`undoable`), since nobody
+   * pressed a button for it. Resolves to whether the page may be left;
+   * a page that cannot be saved as it is says why and stays.
+   */
+  const store = async (undoable: boolean): Promise<boolean> => {
     if (saving) {
-      return;
+      return false;
     }
     setSaving(true);
     const session = draftSession();
     await settlePage();
     if (draftSession() !== session) {
-      // The page was left while Save waited for a file: nothing to store.
-      return;
+      // The page was left while it waited for a file: nothing to store.
+      return false;
     }
     const now = latest.current;
-    if (now.fields?.problem) {
-      toast.error(now.fields.problem);
-      setSaving(false);
-      return;
-    }
-    if (now.changes === 0) {
-      setSaving(false);
-      leave(then);
-      return;
-    }
-    const stored = await run(async () => {
-      await saveDraft(now.fields?.write);
-      return true;
-    });
+    const problem = now.fields?.problem;
+    const stored =
+      !problem &&
+      (now.changes === 0 ||
+        (await run(async () => {
+          await saveDraft(now.fields?.write);
+          return true;
+        })) === true);
     setSaving(false);
-    if (stored) {
-      if (then) {
-        // On the way on nobody pressed a button: the note names what was
-        // saved and takes it back.
-        announceStored(now.name);
-      } else {
-        void announceSaved();
-      }
-      leave(then);
+    if (problem) {
+      toast.error(problem);
+    } else if (stored && now.changes > 0 && undoable) {
+      announceStored(now.name);
+    } else if (stored && now.changes > 0) {
+      void announceSaved();
+    }
+    return stored;
+  };
+  const done = async () => {
+    if (await store(false)) {
+      leave();
     }
   };
-  const confirmLeave = async (to: Route | null): Promise<boolean> => {
+  const confirmLeave = async (
+    to: Route | null,
+    how: Leaving
+  ): Promise<boolean> => {
     if (leaving.current || (to && latest.current.stays?.(to))) {
       return true;
     }
-    await settleFields();
-    if (to === null) {
-      // Back, a closing window, "Verwerfen": nothing says where to, so
-      // nothing is stored on the way.
-      return latest.current.changes === 0 || (await confirmDiscard());
+    // Editing goes along where somebody goes on, not back in the history.
+    const onward = to && how === "onward" ? onwardFrom(to) : to;
+    if (!(await store(how !== "away"))) {
+      return false;
     }
-    const onward = onwardFrom(to);
-    if (latest.current.changes === 0 && onward === to) {
-      return true;
+    if (onward !== to) {
+      leave(onward ?? undefined);
+      return false;
     }
-    void save(onward);
-    return false;
+    // Away means another project or a closing window: when that does not
+    // come about, the page is still edited and still asked.
+    leaving.current = how !== "away";
+    return true;
   };
-  const cancel = async () => {
-    if (await confirmLeave(null)) {
+  const discard = async () => {
+    await settleFields();
+    if (latest.current.changes === 0 || (await confirmDiscard())) {
       leave();
     }
   };
@@ -241,7 +248,7 @@ export const useEditSession = ({
       label: t("record.discard.confirm"),
       priority: "plain",
       run: () => {
-        void cancel();
+        void discard();
       },
     },
     {
@@ -252,7 +259,7 @@ export const useEditSession = ({
       label: t("record.done"),
       priority: "primary",
       run: () => {
-        void save();
+        void done();
       },
     },
   ];
