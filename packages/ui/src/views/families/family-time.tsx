@@ -1,6 +1,6 @@
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/react/menu";
-import { addEvent, yearOf } from "@urahn/core";
-import type { EventType } from "@urahn/core";
+import { addEvent, UNION_END_TYPES, unionTypesOf, yearOf } from "@urahn/core";
+import type { EventType, FamilyType } from "@urahn/core";
 import { PlusIcon } from "lucide-react";
 
 import { EventPeopleLine } from "../../components/editors/event-people";
@@ -21,8 +21,9 @@ import {
 } from "../../components/timeline";
 import { useTranslation } from "../../i18n";
 import { yearOfEvent } from "../../lib/event-year";
-import { useLabels } from "../../lib/labels";
+import { eventTitle, useLabels } from "../../lib/labels";
 import { change } from "../../lib/run";
+import { useSnapshot } from "../../state/app";
 import { eventFieldsOf } from "../person/edit/draft";
 import type { EventFields } from "../person/edit/draft";
 import { UnionEventRow } from "../person/record/event-row";
@@ -31,13 +32,24 @@ import { framedIds } from "./union-frame";
 
 const NONE: ReadonlySet<string> = new Set();
 
-/** Start and end have their own places while editing (`UnionFrame`). */
-const QUICK_TYPES: readonly EventType[] = [
-  "engagement",
-  "marriage_banns",
-  "separation",
-  "custom",
-];
+/**
+ * What can be added to the time together. Start and end have their own
+ * places while editing (`UnionFrame`), so no kind is offered in both: a
+ * way a union ends stands here only once the end is recorded and this is
+ * another one (the separation before a divorce).
+ */
+const quickTypes = (
+  story: FamilyStory,
+  present: ReadonlySet<EventType>,
+  married: boolean
+): readonly EventType[] => {
+  const furtherEnds = story.ending
+    ? UNION_END_TYPES.filter(
+        (type) => !present.has(type) && (married || type === "separation")
+      )
+    : [];
+  return ["engagement", "marriage_banns", ...furtherEnds, "custom"];
+};
 
 const useYearsIn = (): ((row: StoryRow) => string) => {
   const { t } = useTranslation("families");
@@ -112,10 +124,12 @@ const TimeRow = ({ row, year }: TimeRowProps) => {
 };
 
 interface AddEventProps {
+  types: readonly EventType[];
+  familyType: FamilyType;
   onAdd: (type: EventType) => void;
 }
 
-const AddEvent = ({ onAdd }: AddEventProps) => {
+const AddEvent = ({ types, familyType, onAdd }: AddEventProps) => {
   const { t } = useTranslation("families");
   return (
     <div className="-ms-2">
@@ -125,7 +139,7 @@ const AddEvent = ({ onAdd }: AddEventProps) => {
           {t("detail.addEvent")}
         </MenuTrigger>
         <MenuContent>
-          {QUICK_TYPES.map((type) => (
+          {types.map((type) => (
             <MenuItem
               key={type}
               onSelect={() => {
@@ -133,7 +147,7 @@ const AddEvent = ({ onAdd }: AddEventProps) => {
               }}
               value={type}
             >
-              {t(`domain:eventType.${type}`)}
+              {eventTitle({ customLabel: null, type }, t, familyType)}
             </MenuItem>
           ))}
         </MenuContent>
@@ -158,6 +172,12 @@ export const FamilyTime = ({ familyId, story, edits }: FamilyTimeProps) => {
   const editing = useEditing();
   const labels = useLabels();
   const gone = useGone("events", (row) => row.familyId === familyId);
+  const snapshot = useSnapshot();
+  const familyType = snapshot.families.get(familyId)?.type ?? "unknown";
+  const married = unionTypesOf(familyType).end === "divorce";
+  const present = new Set(
+    (snapshot.eventsByFamily.get(familyId) ?? []).map((event) => event.type)
+  );
   const title = t("page.story.title");
   // While editing, start and end stand above in their own places.
   const framed = editing ? framedIds(story) : NONE;
@@ -209,9 +229,11 @@ export const FamilyTime = ({ familyId, story, edits }: FamilyTimeProps) => {
           {editing ? (
             <div className={`flex flex-col gap-3 ${TIMELINE_INDENT}`}>
               <AddEvent
+                familyType={familyType}
                 onAdd={(type) => {
                   void change((tx) => addEvent(tx, { familyId, type }));
                 }}
+                types={quickTypes(story, present, married)}
               />
               {foreign ? (
                 <p className="text-muted-foreground m-0 text-xs">

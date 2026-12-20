@@ -28,6 +28,7 @@ import { POSTER_THEMES } from "./art";
 import type { PosterStyle } from "./art";
 import { cardSheet, SheetSketch } from "./card";
 import type { CardSetup } from "./card";
+import type { DrawnSvg } from "./draw/drawn-sheet";
 import { dpiFor, EXPORT_FORMATS, exportPoster, exportTiles } from "./export";
 import type { ExportFormat, PosterFile } from "./export";
 import { BLEED, READABLE, tileName, withBleed } from "./paper";
@@ -376,9 +377,11 @@ export const ExportFoot = ({
   background,
   bleed,
   card,
+  drawnRef,
   explains,
   fileTitle,
   fit,
+  pending,
   sheetRef,
   svgRef,
   tiles,
@@ -394,8 +397,12 @@ export const ExportFoot = ({
   fileTitle: string;
   /** Until the poster is laid out there is nothing to save. */
   fit: PaperFit | undefined;
+  /** While the poster on the page is still the one before the last change: saving would save that one. */
+  pending: boolean;
   sheetRef: RefObject<SVGSVGElement | null>;
   svgRef: RefObject<SVGSVGElement | null>;
+  /** A painted poster is not in the page: its drawing is read from here. */
+  drawnRef: RefObject<DrawnSvg | null>;
   /** The sheets to glue the poster from, where it is split. */
   tiles: TilePlan | null;
   title: string;
@@ -411,8 +418,11 @@ export const ExportFoot = ({
   const bled = fit && withBleed(fit, bleed);
   const origin = [-bleed, -bleed] as const;
   const smallest = useSmallestLine(fit);
+  /** The drawing on the page, or the one the worker holds. */
+  const drawingOf = async (): Promise<SVGSVGElement | null> =>
+    svgRef.current ?? (await drawnRef.current?.()) ?? null;
   const savePdf = async () => {
-    const svg = svgRef.current;
+    const svg = await drawingOf();
     if (tiles && !card && fit && svg) {
       await saveMade(
         async () =>
@@ -453,21 +463,24 @@ export const ExportFoot = ({
       format: "pdf",
       height: sheet.height,
       origin,
-      svg: (card?.folded ? sheetRef : svgRef).current,
+      svg: card?.folded ? sheetRef.current : await drawingOf(),
       title: fileTitle,
       width: sheet.width,
     });
   };
   const saveAs = (format: OtherFormat) => {
+    void saveOther(format);
+  };
+  const saveOther = async (format: OtherFormat) => {
     if (!fit) {
       return;
     }
-    void saveFile({
+    await saveFile({
       background,
       format,
       ...withBleed(fit, bleed),
       origin,
-      svg: svgRef.current,
+      svg: await drawingOf(),
       title: fileTitle,
     });
   };
@@ -490,7 +503,7 @@ export const ExportFoot = ({
         <Button
           className="min-w-0 flex-1 rounded-e-none"
           data-variant="solid"
-          disabled={!sheet}
+          disabled={!sheet || pending}
           onClick={() => {
             void savePdf();
           }}
@@ -505,7 +518,7 @@ export const ExportFoot = ({
                 aria-label={t("moreWays")}
                 className="border-background/30 rounded-s-none border-s"
                 data-variant="solid"
-                disabled={!fit}
+                disabled={!fit || pending}
               />
             }
           >
@@ -599,6 +612,7 @@ export const CardPrintPanel = ({
   onLook,
   style,
   svgRef,
+  drawnRef,
 }: {
   card: CardSetup;
   /** The name a saved file is offered under, without its ending. */
@@ -609,6 +623,8 @@ export const CardPrintPanel = ({
   style: PosterStyle;
   /** The front, as the preview shows it. */
   svgRef: RefObject<SVGSVGElement | null>;
+  /** The front where it is not in the page but drawn apart. */
+  drawnRef: RefObject<DrawnSvg | null>;
 }) => {
   const { t } = useTranslation("poster");
   const locale = useLocale();
@@ -659,14 +675,16 @@ export const CardPrintPanel = ({
           icon={FileImageIcon}
           label={t("card.files.picture")}
           onSave={() => {
-            void saveFile({
-              background,
-              format: "png",
-              height: fit.height,
-              svg: svgRef.current,
-              title: fileTitle,
-              width: fit.width,
-            });
+            void (async () => {
+              await saveFile({
+                background,
+                format: "png",
+                height: fit.height,
+                svg: svgRef.current ?? (await drawnRef.current?.()) ?? null,
+                title: fileTitle,
+                width: fit.width,
+              });
+            })();
           }}
         />
       </ul>

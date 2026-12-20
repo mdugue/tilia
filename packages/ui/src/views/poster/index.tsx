@@ -1,6 +1,5 @@
 import { Button } from "@ui-sdk/react/button";
 import { createPopoverController } from "@ui-sdk/react/popover";
-import type { PopoverController } from "@ui-sdk/react/popover";
 import {
   Progress,
   ProgressIndicator,
@@ -9,7 +8,16 @@ import {
 import { descendantsOf, META_KEYS } from "@urahn/core";
 import type { NameStyle } from "@urahn/core";
 import { FrameIcon, LoaderCircleIcon, PrinterIcon, XIcon } from "lucide-react";
-import { startTransition, useEffect, useMemo, useRef, useState } from "react";
+import {
+  memo,
+  startTransition,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { ReactNode, RefObject } from "react";
 
 import { createCanvasController } from "../../components/canvas/canvas";
@@ -26,6 +34,7 @@ import { ActionLabel, Page } from "../../components/page";
 import { PrintSheet, printNow } from "../../components/print";
 import { Crumb } from "../../components/record-page";
 import { useTranslation } from "../../i18n";
+import { reportError } from "../../lib/error-reports";
 import { useLabels } from "../../lib/labels";
 import { run } from "../../lib/run";
 import { projectName, useApp, useSnapshot } from "../../state/app";
@@ -33,6 +42,7 @@ import { formatRoute, navigate, useRoute } from "../../state/router";
 import type { PosterStep, Route } from "../../state/router";
 import { nameFontOf, PosterArt, POSTER_FONTS, POSTER_THEMES } from "./art";
 import type { PosterStyle } from "./art";
+import { artWordsData } from "./art-words";
 import {
   CardFront,
   cardFit,
@@ -43,9 +53,16 @@ import {
 } from "./card";
 import type { CardSetup } from "./card";
 import { useGroupHues } from "./colour-choice";
+import { firstReach } from "./cut";
 import { DesignPanel } from "./design-panel";
 import type { PanelSection } from "./design-panel";
-import type { Include } from "./include";
+import { canDrawApart, releaseDrawer } from "./draw/client";
+import { DrawnSheet } from "./draw/drawn-sheet";
+import type { DrawnSvg } from "./draw/drawn-sheet";
+import { pickOnSheet } from "./draw/pick";
+import type { SheetData } from "./draw/protocol";
+import type { PickArea } from "./draw/scene";
+import { fontFilesFor } from "./fonts";
 import {
   hueOrderOf,
   layoutPoster,
@@ -57,15 +74,14 @@ import type {
   PosterLayout,
   PosterOptions,
   PosterPart,
-  PosterWords,
 } from "./layout";
 import {
   cancelLayout,
   layoutInWorker,
   releaseLayoutWorker,
 } from "./layout-client";
-import { sideOf, usePosterLook, usePosterRoute } from "./look";
-import type { Format, PosterLook } from "./look";
+import { isPosterStart, sideOf, usePosterLook, usePosterRoute } from "./look";
+import type { Format } from "./look";
 import { measureWith } from "./metrics";
 import type { FontMetrics } from "./metrics";
 import {
@@ -91,12 +107,18 @@ import {
 } from "./print-step";
 import type { Output } from "./print-step";
 import { useRegister, RegisterDocument } from "./register-page";
+import { PosterStart } from "./start";
 import { PosterTiles, TileGrid } from "./tiles";
 import { stretchTimeline } from "./timeline";
 import { useFontMetrics } from "./use-metrics";
+import {
+  NO_CUT,
+  NO_GROUPS,
+  useArtWords,
+  usePosterOptions,
+  useWordsData,
+} from "./use-options";
 import { OnTheWall, wallScene } from "./wall";
-import { COUNTED, SLOT, wordsFromData } from "./words";
-import type { PosterWordsData } from "./words";
 
 const AUTO = "auto";
 const MAX_ZOOM = 40;
@@ -208,126 +230,39 @@ const useFileTitle = (
     .join(" – ");
 };
 
-/** Generations named by their own word ("Urgroßeltern"); further out by number. */
-const NAMED_GENERATIONS = [1, 2, 3, 4] as const;
-/** No tree on a poster goes further. */
-const MOST_GENERATIONS = 40;
-
-const generationWords = (
-  named: (generation: (typeof NAMED_GENERATIONS)[number]) => string,
-  numbered: (generation: number) => string
-): string[] =>
-  Array.from({ length: MOST_GENERATIONS + 1 }, (_, generation) => {
-    const own = NAMED_GENERATIONS.find((value) => value === generation);
-    if (own !== undefined) {
-      return named(own);
-    }
-    return generation === 0 ? "" : numbered(generation);
-  });
-
-/** The poster's sentences as templates, the one list of its words. */
-const useWordTemplates = (
-  metrics: FontMetrics,
-  nameStyle: NameStyle
-): Omit<PosterWordsData, "names" | "years"> => {
-  const { t } = useTranslation("poster");
-  return useMemo(
-    () => ({
-      metrics,
-      nameStyle,
-      branch: t("legend.branch", { name: SLOT }),
-      century: t("legend.century", { century: SLOT }),
-      childOf: t("childOf", { name: SLOT }),
-      childrenApart: Array.from({ length: COUNTED + 1 }, (_, count) =>
-        t("childrenApart", { count })
-      ),
-      generations: {
-        down: generationWords(
-          (count) => t(`rows.down${count}`),
-          (count) => t("rows.downMore", { count: count - 2, generation: count })
-        ),
-        up: generationWords(
-          (count) => t(`rows.up${count}`),
-          (count) => t("rows.upMore", { count: count - 2, generation: count })
-        ),
-      },
-      side: t("legend.side", { name: SLOT }),
-      stem: t("legend.stem", { name: SLOT }),
-      unknown: t("legend.unknown"),
-      unnamed: t("common:unnamedPerson"),
-    }),
-    [t, metrics, nameStyle]
-  );
-};
-
-const NO_ONE: ReadonlyMap<string, string> = new Map();
-
-/** The words for a layout on this page: names looked up as they are needed. */
-const usePosterWords = (
-  metrics: FontMetrics,
-  nameStyle: NameStyle
-): PosterWords => {
-  const templates = useWordTemplates(metrics, nameStyle);
-  const labels = useLabels();
-  return useMemo(
-    () => ({
-      ...wordsFromData({ ...templates, names: NO_ONE, years: NO_ONE }),
-      name: (personId: string) => labels.person(personId, nameStyle),
-      years: (personId: string) => labels.lifespan(personId),
-    }),
-    [templates, labels, nameStyle]
-  );
-};
-
-/** `make`, called the first time it is asked for and remembered. */
-const once = <T,>(make: () => T): (() => T) => {
-  let made: { value: T } | null = null;
-  return () => {
-    made ??= { value: make() };
-    return made.value;
-  };
-};
-
-/**
- * The words as data for the worker, every name and lifespan looked up:
- * only when a layout goes there, and once for each tree.
- */
-const useWordsData = (
-  metrics: FontMetrics,
-  nameStyle: NameStyle
-): (() => PosterWordsData) => {
-  const templates = useWordTemplates(metrics, nameStyle);
-  const labels = useLabels();
-  const snapshot = useSnapshot();
-  const lookedUp = useMemo(
-    () =>
-      once(() => {
-        const names = new Map<string, string>();
-        const years = new Map<string, string>();
-        for (const id of snapshot.persons.keys()) {
-          names.set(id, labels.person(id, nameStyle));
-          years.set(id, labels.lifespan(id));
-        }
-        return { names, years };
-      }),
-    [labels, snapshot, nameStyle]
-  );
-  return useMemo(
-    () => once(() => ({ ...templates, ...lookedUp() })),
-    [templates, lookedUp]
-  );
-};
-
 interface Laying {
   layout: PosterLayout | null;
   /** How far a layout in the worker has come, 0 to 1; `null` when none runs. */
   progress: number | null;
+  /**
+   * `layout` is the poster as it was before the last change, shown until
+   * the changed one is laid out.
+   */
+  stale: boolean;
 }
+
+/** Laid out in a worker: everyone, and every stem as a fan. */
+const isHeavy = (options: PosterOptions): boolean =>
+  options.kind === "stems" || options.part === "everyone";
+
+/** A change to the same poster, which the one before can stand in for. */
+const samePoster = (one: PosterOptions, other: PosterOptions): boolean =>
+  one.kind === other.kind &&
+  one.part === other.part &&
+  one.rootId === other.rootId;
+
+/**
+ * How long a change to a large poster waits for the next one: a row of
+ * presses in the panel starts one layout, not one each.
+ */
+const SETTLE_MS = 160;
 
 /**
  * Everyone, and every stem as a fan, take a second or more for a large
  * family: they are laid out in a worker, and the page says how far it has
- * come. The rest is quick enough to lay out while the page draws.
+ * come. The rest is laid out by the page, after the panel has answered the
+ * press that asked for it. Until a changed poster is there, the one before
+ * stays (`stale`), so the two can be compared.
  */
 const usePosterLayout = (
   options: PosterOptions | null,
@@ -335,12 +270,11 @@ const usePosterLayout = (
 ): Laying => {
   const snapshot = useSnapshot();
   const wordsData = useWordsData(metrics, options?.words.nameStyle ?? "full");
-  const heavy =
-    options !== null &&
-    (options.kind === "stems" || options.part === "everyone");
+  const heavy = options !== null && isHeavy(options);
+  const calm = useDeferredValue(options);
   const quick = useMemo(
-    () => (options && !heavy ? layoutPoster(snapshot, options) : null),
-    [snapshot, options, heavy]
+    () => (calm && !isHeavy(calm) ? layoutPoster(snapshot, calm) : null),
+    [snapshot, calm]
   );
   const [done, setDone] = useState<{
     options: PosterOptions;
@@ -349,6 +283,7 @@ const usePosterLayout = (
   } | null>(null);
   // How far the layout of these options has come; another one starts at 0.
   const [told, setTold] = useState<{ options: PosterOptions; share: number }>();
+  const laidOnce = useRef(false);
   useEffect(() => {
     if (!(heavy && options)) {
       return cancelLayout;
@@ -371,30 +306,137 @@ const usePosterLayout = (
         return layoutPoster(snapshot, options);
       }
     };
-    void run(async () => {
-      const layout = await inWorker();
-      if (layout) {
-        // Drawing thousands of shapes takes a moment more.
-        setProgress(LAID_SHARE);
-        startTransition(() => {
-          setDone({ layout, options, snapshot });
-        });
-      }
-    });
-    return cancelLayout;
+    const begin = () => {
+      void run(async () => {
+        const layout = await inWorker();
+        if (layout) {
+          laidOnce.current = true;
+          // Drawing thousands of shapes takes a moment more.
+          setProgress(LAID_SHARE);
+          startTransition(() => {
+            setDone({ layout, options, snapshot });
+          });
+        }
+      });
+    };
+    // The first poster starts at once; a change waits for the hand to rest.
+    const timer = setTimeout(begin, laidOnce.current ? SETTLE_MS : 0);
+    return () => {
+      clearTimeout(timer);
+      cancelLayout();
+    };
   }, [snapshot, options, heavy, wordsData]);
-  useEffect(() => releaseLayoutWorker, []);
+  useEffect(
+    () => () => {
+      releaseLayoutWorker();
+      releaseDrawer();
+    },
+    []
+  );
   if (!heavy) {
-    return { layout: quick, progress: null };
+    const stale = calm !== options;
+    return quick || !stale
+      ? { layout: quick, progress: null, stale }
+      : { layout: null, progress: 0, stale: false };
   }
-  const current =
-    done && done.options === options && done.snapshot === snapshot
-      ? done.layout
-      : null;
+  if (done && done.options === options && done.snapshot === snapshot) {
+    return { layout: done.layout, progress: null, stale: false };
+  }
   const progress = told?.options === options ? told.share : 0;
-  return current
-    ? { layout: current, progress: null }
-    : { layout: null, progress };
+  const before =
+    done && options && samePoster(done.options, options) ? done.layout : null;
+  return { layout: before, progress, stale: before !== null };
+};
+
+/**
+ * `value`, or while `hold` is set the one from before it was: what is
+ * drawn does not follow the panel until the poster it belongs to is there.
+ */
+const useHeld = <T,>(value: T, hold: boolean): T => {
+  const [held, setHeld] = useState(value);
+  if (hold) {
+    return held;
+  }
+  if (held !== value) {
+    setHeld(value);
+  }
+  return value;
+};
+
+/**
+ * What the page draws of `value`: it waits for its layout and lets the
+ * panel answer first. `pending` while that is still the poster from before
+ * the last change, which is then not the one to save.
+ */
+const useShown = <T,>(value: T, stale: boolean) => {
+  const shown = useDeferredValue(useHeld(value, stale));
+  return { pending: stale || shown !== value, shown };
+};
+
+const NO_ACTIONS = (): [] => [];
+
+/** The widths of the letters of a poster's two faces. */
+interface Faces {
+  names: FontMetrics;
+  title: FontMetrics;
+}
+
+/** A sheet drawn by the worker, and where the page finds it. */
+interface Apart {
+  sheet: SheetData;
+  svgRef: RefObject<DrawnSvg | null>;
+  onBroken: (error: unknown) => void;
+}
+
+/**
+ * What the worker draws `laid` from; `null` where the browser cannot draw
+ * apart, which leaves the drawing to the page.
+ */
+const useSheetData = (
+  laid: { fit: PaperFit; layout: PosterLayout } | null,
+  style: PosterStyle,
+  faces: Faces,
+  bleed: number,
+  greeting: string | null
+): SheetData | null => {
+  const layout = laid?.layout ?? null;
+  const { words, nameStyle, font } = style;
+  // The words of every person: not gathered again for a colour or a title.
+  const wordsData = useMemo(
+    () => (layout ? artWordsData(words, layout, nameStyle) : null),
+    [words, layout, nameStyle]
+  );
+  const fonts = useMemo(
+    () => fontFilesFor(`${POSTER_FONTS[font]},${nameFontOf(font)}`),
+    [font]
+  );
+  return useMemo(() => {
+    if (!(laid && wordsData && canDrawApart())) {
+      return null;
+    }
+    const { fit } = laid;
+    const {
+      measure: _measure,
+      titleMeasure: _title,
+      words: _words,
+      ...plain
+    } = style;
+    return {
+      bleed,
+      card: greeting === null ? null : { fit, greeting },
+      fonts,
+      height: fit.height,
+      layout: laid.layout,
+      scale: fit.scale,
+      style: {
+        ...plain,
+        metrics: faces.names,
+        titleMetrics: faces.title,
+        words: wordsData,
+      },
+      width: fit.width,
+    };
+  }, [laid, style, faces, bleed, greeting, wordsData, fonts]);
 };
 
 /** The poster or card on its paper, on a surface that pans and zooms. */
@@ -405,8 +447,10 @@ const Preview = ({
   title,
   svgRef,
   drawing,
-  onPress,
+  onPick,
   wall = false,
+  apart = null,
+  overlay,
 }: {
   /** What is drawn on the sheet, in millimetres. */
   art: ReactNode;
@@ -416,10 +460,19 @@ const Preview = ({
   svgRef: RefObject<SVGSVGElement | null>;
   /** Names what is drawn: another drawing starts whole again. */
   drawing: string;
-  /** A press on the poster that was not a drag, where it was on screen. */
-  onPress?: (target: Element, at: ScreenPoint) => void;
+  /**
+   * What a press on the poster that was not a drag, or a right click,
+   * picked, and where it was on screen.
+   */
+  onPick?: (pick: Pick, at: ScreenPoint) => void;
   /** The poster framed on a wall, to see how big it is. */
   wall?: boolean;
+  /**
+   * A poster painted by the worker is not drawn by the page: `art` is then not drawn
+   * here, and `overlay` lies over the pictures.
+   */
+  apart?: Apart | null;
+  overlay?: ReactNode;
 }) => {
   const { t } = useTranslation("poster");
   const controller = useMemo(() => createCanvasController(), []);
@@ -437,28 +490,58 @@ const Preview = ({
     [scene, width, height]
   );
   const label = t("previewLabel", { title });
-  const sheet = (
+  const picksRef = useRef<readonly PickArea[]>([]);
+  const drawnApart = apart !== null;
+  const onPress = useMemo(
+    () =>
+      onPick
+        ? (target: Element, at: ScreenPoint): boolean => {
+            const pick = drawnApart
+              ? pickOnSheet(target, at, picksRef.current, width)
+              : pickAt(target, at);
+            if (pick) {
+              onPick(pick, at);
+            }
+            return pick !== null;
+          }
+        : undefined,
+    [onPick, drawnApart, width]
+  );
+  const className = scene ? "block max-w-none" : "block max-w-none shadow-lg";
+  const sheet = apart ? (
+    <DrawnSheet
+      {...apart}
+      background={POSTER_THEMES[apart.sheet.style.theme].background}
+      className={className}
+      label={label}
+      picksRef={picksRef}
+    >
+      {overlay}
+    </DrawnSheet>
+  ) : (
     <svg
       aria-label={label}
-      className={scene ? "block max-w-none" : "block max-w-none shadow-lg"}
+      className={className}
       ref={svgRef}
       role="img"
       style={{ height, width }}
       viewBox={`0 0 ${width} ${height}`}
     >
       {art}
+      {overlay}
     </svg>
   );
   return (
     <Canvas
       bounds={bounds}
       controller={controller}
-      description={onPress ? t("pick.previewHint") : t("previewHint")}
+      description={onPick ? t("pick.previewHint") : t("previewHint")}
       fitMaxZoom={FIT_MAX_ZOOM}
       key={`${drawing}:${width}x${height}:${wall}`}
       label={label}
       maxZoom={MAX_ZOOM}
-      menuActions={() => []}
+      menuActions={NO_ACTIONS}
+      onWorldMenu={onPress}
       onWorldPress={onPress}
       wheelZooms
     >
@@ -624,6 +707,30 @@ const Waiting = ({ progress }: { progress: number | null }) => {
   );
 };
 
+/**
+ * While a changed poster is made: said over the one before, which stays
+ * to compare with.
+ */
+const Updating = ({ progress }: { progress: number | null }) => {
+  const { t } = useTranslation("poster");
+  return (
+    <output data-slot="poster-updating">
+      <LoaderCircleIcon aria-hidden="true" data-slot="spinner" />
+      <span>{t("updating")}</span>
+      {progress === null ? null : (
+        <Progress
+          aria-label={t("updating")}
+          value={Math.round(progress * PERCENT)}
+        >
+          <ProgressTrack>
+            <ProgressIndicator />
+          </ProgressTrack>
+        </Progress>
+      )}
+    </output>
+  );
+};
+
 /** The person a poster is built around, from the address or the home person. */
 const useRootId = (): string => {
   const snapshot = useSnapshot();
@@ -707,8 +814,11 @@ const usePaper = (
   );
   const fit = front ?? chosen;
   const sheet = PAPERS.find((paper) => paper.id === output);
-  const tiles =
-    fit && sheet && !card ? planTiles(fit.width, fit.height, sheet) : null;
+  const tiles = useMemo(
+    () =>
+      fit && sheet && !card ? planTiles(fit.width, fit.height, sheet) : null,
+    [fit, sheet, card]
+  );
   const ready = useMemo(
     () =>
       layout && fit && layout.shown > 0
@@ -735,22 +845,26 @@ const AloneNotice = ({
   return <output data-slot="poster-notice">{t(`alone.${part}`)}</output>;
 };
 
-/** The poster, once laid out; until then how far that has come. */
-const Stage = ({
+/**
+ * The poster, once laid out; until then how far that has come. Drawn anew
+ * only when what it shows changed: a large poster is thousands of shapes,
+ * and the panel beside it must not wait for them.
+ */
+const StageView = ({
   bleed,
   wall,
   laid,
-  progress,
   card,
   printing,
   sheetRef,
-  onPress,
+  onPick,
   tiles,
   style,
+  faces,
+  drawnRef,
   ...preview
 }: {
-  laid: { fit: PaperFit; layout: PosterLayout } | null;
-  progress: number | null;
+  laid: { fit: PaperFit; layout: PosterLayout };
   /** The paper's colour past the sheet, there for a print shop's file. */
   bleed: number;
   /** While printing: the poster framed on a wall. */
@@ -765,19 +879,39 @@ const Stage = ({
   printing: boolean;
   sheetRef: RefObject<SVGSVGElement | null>;
   drawing: string;
-  onPress: (target: Element, at: ScreenPoint) => void;
+  onPick: (pick: Pick, at: ScreenPoint) => void;
   style: PosterStyle;
+  /** The widths of the letters `style` measures with, as data. */
+  faces: Faces;
+  /** Where the export finds the drawing of a poster drawn apart. */
+  drawnRef: RefObject<DrawnSvg | null>;
   svgRef: RefObject<SVGSVGElement | null>;
   tiles: TilePlan | null;
 }) => {
-  if (!laid) {
-    return <Waiting progress={progress} />;
-  }
   const { fit, layout } = laid;
+  const [broken, setBroken] = useState(false);
+  const onBroken = useCallback((error: unknown) => {
+    // The page draws the poster itself from here on; said, so it is mended.
+    reportError(error, "recovered");
+    // A worker that failed is not asked again: the next poster gets a new one.
+    releaseDrawer();
+    setBroken(true);
+  }, []);
+  const sheet = useSheetData(
+    broken ? null : laid,
+    style,
+    faces,
+    bleed,
+    card?.greeting ?? null
+  );
+  const apart = useMemo(
+    () => (sheet ? { onBroken, sheet, svgRef: drawnRef } : null),
+    [sheet, onBroken, drawnRef]
+  );
   const shown = {
     ...preview,
     height: fit.height,
-    onPress: printing ? undefined : onPress,
+    onPick: printing ? undefined : onPick,
     title: style.title,
     width: fit.width,
   };
@@ -786,6 +920,7 @@ const Stage = ({
       <>
         <Preview
           {...shown}
+          apart={apart}
           art={
             <CardFront
               fit={fit}
@@ -813,26 +948,65 @@ const Stage = ({
     <Preview
       {...shown}
       wall={printing && wall}
+      apart={apart}
       art={
-        <>
-          <PosterArt
-            bleed={bleed}
-            height={fit.height}
-            layout={layout}
-            scale={fit.scale}
-            style={style}
-            width={fit.width}
-          />
-          {printing && tiles ? (
-            <g data-export="skip">
-              <TileGrid plan={tiles} />
-            </g>
-          ) : null}
-        </>
+        <PosterArt
+          bleed={bleed}
+          height={fit.height}
+          layout={layout}
+          scale={fit.scale}
+          style={style}
+          width={fit.width}
+        />
+      }
+      overlay={
+        printing && tiles ? (
+          <TilesOver apart={apart !== null} fit={fit} plan={tiles} />
+        ) : null
       }
     />
   );
 };
+
+/** The sheets a poster is glued from, over it: not part of a saved file. */
+const TilesOver = ({
+  apart,
+  fit,
+  plan,
+}: {
+  /** Over pictures of the poster, not inside its drawing. */
+  apart: boolean;
+  fit: PaperFit;
+  plan: TilePlan;
+}) =>
+  apart ? (
+    <svg
+      aria-hidden="true"
+      className="absolute inset-0 size-full"
+      viewBox={`0 0 ${fit.width} ${fit.height}`}
+    >
+      <TileGrid plan={plan} />
+    </svg>
+  ) : (
+    <g data-export="skip">
+      <TileGrid plan={plan} />
+    </g>
+  );
+
+const Stage = memo(StageView);
+
+type StageProps = Parameters<typeof StageView>[0];
+
+/** The poster, or while there is none yet how far its layout has come. */
+const Staged = ({
+  laid,
+  progress,
+  ...stage
+}: Omit<StageProps, "laid"> & {
+  laid: StageProps["laid"] | null;
+  progress: number | null;
+}) =>
+  laid ? <Stage {...stage} laid={laid} /> : <Waiting progress={progress} />;
 
 /**
  * The poster beside its panel (below it on a phone): the panel scrolls,
@@ -848,7 +1022,9 @@ const Workspace = ({
   foot?: ReactNode;
 }) => (
   <div className="grid h-full min-h-0 grid-rows-[minmax(0,1fr)_minmax(0,1.2fr)] md:grid-cols-[minmax(0,1fr)_22rem] md:grid-rows-1">
-    <div className="bg-muted relative overflow-hidden">{stage}</div>
+    <div className="bg-muted relative overflow-hidden contain-strict">
+      {stage}
+    </div>
     <aside className="border-border flex min-h-0 flex-col border-t md:border-s md:border-t-0">
       <div className="urahn-scroll flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
         {panel}
@@ -861,18 +1037,6 @@ const Workspace = ({
     </aside>
   </div>
 );
-
-/** Opens what a press on the poster picked, beside where it was. */
-const openPick = (
-  target: Element,
-  controller: PopoverController<Pick>,
-  at: ScreenPoint
-): void => {
-  const pick = pickAt(target, at);
-  if (pick) {
-    void controller.open({ anchor: at, payload: pick });
-  }
-};
 
 /**
  * State that belongs to one poster: it goes back to `initial` when `key`
@@ -887,6 +1051,23 @@ const useKeyed = <T,>(key: string, initial: T): [T, (value: T) => void] => {
       setKept({ key, value: next });
     },
   ];
+};
+
+/**
+ * How far a poster reaches from its person. Stems draw everyone: in a
+ * large family the first poster holds to the relatives a sheet can carry
+ * (`comfortableReach`), and "Umfang" widens it. `startedAt` is that first
+ * reach while the poster still has it.
+ */
+const useReach = (shownAs: string, rootId: string) => {
+  const { kind, plain } = usePosterRoute();
+  const snapshot = useSnapshot();
+  const first = useMemo(
+    () => (plain ? null : firstReach(snapshot, kind, rootId)),
+    [kind, plain, snapshot, rootId]
+  );
+  const [reach, setReach] = useKeyed<number | null>(shownAs, first);
+  return { reach, setReach, startedAt: reach === first ? first : null };
 };
 
 interface Shown {
@@ -918,21 +1099,6 @@ const useMarked = (shownAs: string) => {
   return { markId: marked ? markId : null, marked, setMarkId };
 };
 
-/** The switches of who comes on, as one value that keeps while they do. */
-const useIncludeOf = ({
-  formerPartners,
-  inLawAncestors,
-  stepChildren,
-  infants,
-  unnamed,
-}: PosterLook): Include =>
-  useMemo(
-    () => ({ formerPartners, infants, inLawAncestors, stepChildren, unnamed }),
-    [formerPartners, infants, inLawAncestors, stepChildren, unnamed]
-  );
-
-const NO_CUT: readonly string[] = [];
-
 /** Said over the poster while branches are cut off it, with the way back. */
 const CutNotice = ({
   cut,
@@ -951,6 +1117,32 @@ const CutNotice = ({
       <Button data-variant="ghost" onClick={onClear}>
         <XIcon aria-hidden="true" />
         {t("cut.clear")}
+      </Button>
+    </output>
+  );
+};
+
+/**
+ * Said over the first poster of a large family, which holds to the close
+ * relatives: why so few, and the way to everyone.
+ */
+const ReachNotice = ({
+  reach,
+  onAll,
+}: {
+  /** The reach the poster began with, while it still has it. */
+  reach: number | null;
+  onAll: () => void;
+}) => {
+  const { t } = useTranslation("poster");
+  if (reach === null) {
+    return null;
+  }
+  return (
+    <output data-slot="poster-notice">
+      {t("reach.first", { reach: t("file.reach", { count: reach }) })}
+      <Button data-variant="ghost" onClick={onAll}>
+        {t("reach.all")}
       </Button>
     </output>
   );
@@ -1008,100 +1200,6 @@ const useSubtitle = (layout: PosterLayout | null): string => {
   return `${t("subtitle", { count: layout.shown })} · ${made}`;
 };
 
-/** What the layout is asked for; the same object as long as nothing changed. */
-const usePosterOptions = (
-  look: PosterLook,
-  nameStyle: NameStyle,
-  shown: {
-    kind: PosterKind;
-    part: PosterPart;
-    plain: boolean;
-    rootId: string;
-    cut: readonly string[];
-    reach: number | null;
-  },
-  { metrics, ready }: { metrics: FontMetrics; ready: boolean }
-): PosterOptions | null => {
-  const words = usePosterWords(metrics, nameStyle);
-  const {
-    arrangement,
-    colouring,
-    descent,
-    families,
-    generations,
-    legend,
-    period,
-    umfeld,
-    fanForm,
-    livingYears,
-    sheet,
-    siblings,
-    otherParents,
-    treeForm,
-    portraits,
-  } = look;
-  const include = useIncludeOf(look);
-  const { kind, part, plain, rootId, cut, reach } = shown;
-  // Only a turned fan is laid out for the side; other kinds just fit the sheet.
-  const across = kind === "fan" && sideOf(kind, sheet) === "across";
-  return useMemo(
-    () =>
-      rootId && ready
-        ? {
-            across,
-            arrangement,
-            colouring,
-            cut,
-            descent,
-            families,
-            generations,
-            kind,
-            legend,
-            part,
-            period,
-            reach,
-            umfeld,
-            fanForm,
-            include,
-            livingYears,
-            siblings,
-            otherParents,
-            treeForm,
-            portraits,
-            // Plain stems: no one's ancestors stand out.
-            rootId: plain ? "" : rootId,
-            words,
-          }
-        : null,
-    [
-      across,
-      arrangement,
-      colouring,
-      cut,
-      descent,
-      families,
-      generations,
-      kind,
-      legend,
-      part,
-      period,
-      plain,
-      reach,
-      umfeld,
-      fanForm,
-      include,
-      livingYears,
-      ready,
-      siblings,
-      otherParents,
-      treeForm,
-      portraits,
-      rootId,
-      words,
-    ]
-  );
-};
-
 /**
  * "Gestalten": the family as a poster or a card. Four kinds (a tree, one
  * fan around a person, every stem as a fan, lives on a time axis), each
@@ -1111,12 +1209,11 @@ const usePosterOptions = (
  * gets advice from how large the names become, on one sheet or on A4 or A3
  * sheets with crop marks; a card is one A4 sheet folded to A5.
  */
-export const PosterView = () => {
+const Designing = ({ rootId }: { rootId: string }) => {
   const { t } = useTranslation("poster");
   const { format, kind, part, step, plain } = usePosterRoute();
   const [look, changeLook] = usePosterLook();
-  const { colouring, descent, generations, theme, font, grid } = look;
-  const rootId = useRootId();
+  const { theme, font, grid } = look;
   // Another poster starts with its own title and the paper advised for it.
   const shownAs = `${kind}:${part}:${rootId}`;
   const [ownTitle, setOwnTitle] = useKeyed<string | null>(shownAs, null);
@@ -1128,8 +1225,9 @@ export const PosterView = () => {
   const pickPopover = useMemo(() => createPopoverController<Pick>(), []);
   const { markId, marked, setMarkId } = useMarked(shownAs);
   const [cut, setCut] = useKeyed<readonly string[]>(shownAs, NO_CUT);
-  const [reach, setReach] = useKeyed<number | null>(shownAs, null);
+  const { reach, setReach, startedAt } = useReach(shownAs, rootId);
   const svgRef = useRef<SVGSVGElement>(null);
+  const drawnRef = useRef<DrawnSvg>(null);
   const sheetRef = useRef<SVGSVGElement>(null);
   const greeting = useGreeting(format, look.greeting);
   const card = useCardSetup(greeting, look);
@@ -1139,6 +1237,10 @@ export const PosterView = () => {
   const measure = useMemo(() => measureWith(metrics), [metrics]);
   const titleMetrics = useFontMetrics(POSTER_FONTS[font]).metrics;
   const titleMeasure = useMemo(() => measureWith(titleMetrics), [titleMetrics]);
+  const faces = useMemo(
+    () => ({ names: metrics, title: titleMetrics }),
+    [metrics, titleMetrics]
+  );
   const nameStyle: NameStyle = look.shortNames ? "short" : "full";
   const options = usePosterOptions(
     look,
@@ -1146,10 +1248,10 @@ export const PosterView = () => {
     { cut, kind, part, plain, reach, rootId },
     measured
   );
-  const { layout, progress } = usePosterLayout(options, metrics);
+  const { layout, progress, stale } = usePosterLayout(options, metrics);
   const groups = useGroupHues(
     look,
-    layout?.groups ?? [],
+    layout?.groups ?? NO_GROUPS,
     (own) => {
       changeLook({ own });
     },
@@ -1171,13 +1273,75 @@ export const PosterView = () => {
     { card, output, ready, tiles }
   );
 
-  if (!rootId) {
-    return (
-      <Page title={t("title")}>
-        <NoOne />
-      </Page>
-    );
-  }
+  const title = ownTitle ?? defaultTitle;
+  const words = useArtWords();
+  const printing = step === "print";
+  const bleed = bleedOf(output, card);
+  const { hues, tone } = groups;
+  // Of its own: the print step, the wall and the tiles change no drawing,
+  // and the worker is handed the sheet anew whenever this changes.
+  const style = useMemo(
+    (): PosterStyle => ({
+      bands: look.bands,
+      boxStyle: look.boxStyle,
+      bridges: look.bridges,
+      credit: look.credit,
+      font,
+      frame: look.frame,
+      grid,
+      hues,
+      marked,
+      measure,
+      nameStyle,
+      subtitle,
+      theme,
+      ties: look.ties,
+      title,
+      titleMeasure,
+      tone,
+      words,
+    }),
+    [
+      look.bands,
+      look.boxStyle,
+      look.bridges,
+      look.credit,
+      font,
+      look.frame,
+      grid,
+      hues,
+      marked,
+      measure,
+      nameStyle,
+      subtitle,
+      theme,
+      look.ties,
+      title,
+      titleMeasure,
+      tone,
+      words,
+    ]
+  );
+  const drawn = useMemo(
+    () => ({
+      bleed,
+      card,
+      faces,
+      laid: ready,
+      printing,
+      style,
+      tiles,
+      wall: look.wall,
+    }),
+    [bleed, card, faces, ready, printing, style, tiles, look.wall]
+  );
+  const { pending, shown } = useShown(drawn, stale);
+  const onPick = useCallback(
+    (pick: Pick, at: ScreenPoint) => {
+      void pickPopover.open({ anchor: at, payload: pick });
+    },
+    [pickPopover]
+  );
 
   /** Kind, part, person and step live in the address. */
   const routeOf = (next: Shown): Route => {
@@ -1204,25 +1368,6 @@ export const PosterView = () => {
       replace: next.id === undefined && next.step !== "register",
     });
   };
-  const style: PosterStyle = {
-    bridges: look.bridges,
-    ties: look.ties,
-    credit: look.credit,
-    font,
-    frame: look.frame,
-    marked,
-    grid,
-    hues: groups.hues,
-    measure,
-    titleMeasure,
-    nameStyle,
-    boxStyle: look.boxStyle,
-    bands: look.bands,
-    tone: groups.tone,
-    subtitle,
-    theme,
-    title: ownTitle ?? defaultTitle,
-  };
 
   if (step === "register") {
     return (
@@ -1235,30 +1380,22 @@ export const PosterView = () => {
     );
   }
 
-  const printing = step === "print";
-  const bleed = bleedOf(output, card);
   const stage = (
-    <Stage
-      bleed={bleed}
-      wall={look.wall}
-      card={card}
-      drawing={`${format}:${kind}:${part}:${rootId}:${generations}:${colouring}:${look.period}:${descent}:${font}:${look.legend}:${look.families}:${look.arrangement}:${look.shortNames}:${cut.join(",")}:${reach}:${look.umfeld}:${look.fanForm}:${look.sheet}:${look.formerPartners}${look.inLawAncestors}${look.stepChildren}${look.infants}${look.unnamed}${look.livingYears}${look.siblings}${look.otherParents}:${look.treeForm}:${look.portraits}`}
-      laid={ready}
-      onPress={(target, at) => {
-        openPick(target, pickPopover, at);
-      }}
-      printing={printing}
+    <Staged
+      {...shown}
+      drawing={`${format}:${kind}:${part}:${rootId}`}
+      drawnRef={drawnRef}
+      onPick={onPick}
       progress={progress}
       sheetRef={sheetRef}
-      style={style}
       svgRef={svgRef}
-      tiles={tiles}
     />
   );
   const printPanel = card ? (
     <CardPrintPanel
       card={card}
       fileTitle={fileTitle}
+      drawnRef={drawnRef}
       laid={ready}
       onLook={changeLook}
       style={style}
@@ -1341,6 +1478,8 @@ export const PosterView = () => {
           explains={printing}
           fit={ready?.fit}
           fileTitle={fileTitle}
+          pending={pending}
+          drawnRef={drawnRef}
           sheetRef={sheetRef}
           svgRef={svgRef}
           tiles={tiles}
@@ -1351,19 +1490,36 @@ export const PosterView = () => {
       stage={
         <>
           {stage}
-          <AloneNotice part={part} shown={ready?.layout.shown} />
-          <CutNotice
-            cut={cut}
-            onClear={() => {
-              setCut(NO_CUT);
-            }}
-          />
-          <MarkNotice
-            markId={markId}
-            onClear={() => {
-              setMarkId(null);
-            }}
-          />
+          {/*
+            The note comes and goes inside an element that stays: a child
+            put in or taken out beside the canvas has the browser work out
+            the style of every shape of the poster anew (a third of a
+            second for a large family), just when the panel should answer.
+          */}
+          <div className="contents">
+            {stale ? <Updating progress={progress} /> : null}
+          </div>
+          <div data-slot="poster-notices">
+            <AloneNotice part={part} shown={ready?.layout.shown} />
+            <ReachNotice
+              onAll={() => {
+                setReach(null);
+              }}
+              reach={startedAt}
+            />
+            <CutNotice
+              cut={cut}
+              onClear={() => {
+                setCut(NO_CUT);
+              }}
+            />
+            <MarkNotice
+              markId={markId}
+              onClear={() => {
+                setMarkId(null);
+              }}
+            />
+          </div>
         </>
       }
     />
@@ -1410,4 +1566,29 @@ export const PosterView = () => {
       ) : null}
     </Page>
   );
+};
+
+/**
+ * Without a kind in the address nothing is chosen yet: the start says what
+ * can be made, and nothing is laid out for it.
+ */
+export const PosterView = () => {
+  const { t } = useTranslation("poster");
+  const route = useRoute();
+  const rootId = useRootId();
+  if (!rootId) {
+    return (
+      <Page title={t("title")}>
+        <NoOne />
+      </Page>
+    );
+  }
+  if (isPosterStart(route)) {
+    return (
+      <Page title={t("title")}>
+        <PosterStart rootId={rootId} />
+      </Page>
+    );
+  }
+  return <Designing rootId={rootId} />;
 };

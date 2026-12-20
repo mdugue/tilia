@@ -132,7 +132,7 @@ const byDate = (left: CircleOccasion, right: CircleOccasion): number =>
   (right.event.dateSortMin ?? Number.POSITIVE_INFINITY);
 
 /** Names written differently only in case and spacing are the same name. */
-const foldPhrase = (phrase: string): string =>
+export const foldPhrase = (phrase: string): string =>
   phrase.trim().replaceAll(/\s+/gu, " ").toLocaleLowerCase();
 
 /** Adds everyone tied to the person by hand, in either direction. */

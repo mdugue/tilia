@@ -1,4 +1,20 @@
 export default {
+  start: {
+    around: "Vous commencez par {{name}}.",
+    intro:
+      "Votre arbre généalogique devient une affiche ou une carte à accrocher, à offrir et à imprimer. Choisissez une forme. La personne, l’étendue, les couleurs et le format se règlent ensuite, tranquillement.",
+    kind: {
+      fan: "Les ancêtres en demi-cercle autour d’une personne. Reste compact même avec beaucoup de générations.",
+      stems:
+        "Toute la famille sur une feuille, chaque souche formant son propre éventail. Une grande famille donne une grande affiche.",
+      timeline:
+        "Les vies sur un axe du temps : qui a vécu quand, et qui a connu qui ?",
+      tree: "Le classique : génération après génération, avec noms et dates.",
+    },
+    large:
+      "Avec {{persons}} personnes, tout ne tient pas lisiblement sur une feuille. Chaque forme commence donc par une partie autour de cette personne, que vous élargissez sous « Étendue ».",
+    title: "Que souhaitez-vous créer ?",
+  },
   title: "Créer",
   empty: "Personne dans l’arbre pour l’instant",
   emptyHint:
@@ -84,6 +100,7 @@ export default {
     "{{count}} feuilles {{paper}} ({{columns}} × {{rows}}), avec traits de coupe et 1 cm de collage. Une première page montre où va chaque feuille.",
   printHint:
     "Dans la boîte de dialogue d'impression, choisissez « Taille réelle » ou 100 %, sinon les dimensions seront fausses.",
+  updating: "Mise à jour du dessin…",
   wall: {
     label: "Voir au mur",
   },
@@ -400,6 +417,7 @@ export default {
   reach: {
     label: "Degré de parenté",
     all: "Tous les parents",
+    first: "Pour commencer, les parents {{reach}}",
     d1: "1er degré : parents et enfants",
     d2: "2e degré : avec grands-parents, frères et sœurs, petits-enfants",
     d3: "3e degré : avec oncles, tantes, neveux, nièces",

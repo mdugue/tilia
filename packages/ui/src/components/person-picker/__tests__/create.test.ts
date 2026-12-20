@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { nameFromText, namesFromText } from "../create";
+import { namesToCreate, nameFromText, namesFromText } from "../create";
 
 test("reads a typed name as given names and surname", () => {
   expect(nameFromText("Anna Maria Wolf")).toEqual({
@@ -42,4 +42,43 @@ test("a name with geb. gives the birth name first and the married name", () => {
   expect(namesFromText("Gebhard Wolf")).toEqual([
     { given: "Gebhard", surname: "Wolf" },
   ]);
+});
+
+const labels = (text: string, surnames: string[]) =>
+  namesToCreate(text, surnames).map((offer) => offer.label);
+
+test("a given name alone is offered with the family's surnames first", () => {
+  expect(labels("Anna", ["Lindner", "Weber"])).toEqual([
+    "Anna Lindner",
+    "Anna Weber",
+    "Anna",
+  ]);
+  // Several words may end in a surname of their own: as typed comes first.
+  expect(labels("Anna Maria", ["Lindner"])).toEqual([
+    "Anna Maria",
+    "Anna Maria Lindner",
+  ]);
+});
+
+test("an offered surname of several words stays one surname", () => {
+  const [offer] = namesToCreate("Anna", ["García López"]);
+  expect(offer?.label).toBe("Anna García López");
+  expect(namesFromText(offer?.text ?? "")).toEqual([
+    { given: "Anna", surname: "García López" },
+  ]);
+  expect(labels("Anna García López", ["García López"])).toEqual([
+    "Anna García López",
+  ]);
+});
+
+test("a text that names its surname is offered as it is", () => {
+  expect(labels("Anna lindner", ["Lindner", "Weber"])).toEqual([
+    "Anna lindner",
+  ]);
+  expect(labels("Koch, Anna", ["Lindner"])).toEqual(["Koch, Anna"]);
+  expect(labels("Anna Wolf geb. Lang", ["Lindner"])).toEqual([
+    "Anna Wolf geb. Lang",
+  ]);
+  expect(labels("Anna", [])).toEqual(["Anna"]);
+  expect(labels("  ", ["Lindner"])).toEqual([]);
 });

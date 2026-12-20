@@ -1,4 +1,13 @@
 export default {
+  list: {
+    all: "Tous",
+    count: "{{shown, number}} sur {{total, number}}",
+    located: "Avec coordonnées",
+    locatedNo: "Sans coordonnées, absent de la carte",
+    locatedShort: "Carte",
+    locatedYes: "A des coordonnées et apparaît sur la carte",
+    unlocated: "Sans coordonnées",
+  },
   picker: {
     create: "Créer le lieu «\u00A0{{name}}\u00A0»",
     within: "dans {{place}}",

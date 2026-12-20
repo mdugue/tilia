@@ -8,6 +8,8 @@ export interface PlaceNode {
   id: string;
   name: string;
   type: PlaceType;
+  /** Whether the place has coordinates, so a map can show it. */
+  located: boolean;
   /** Events recorded at exactly this place. */
   ownEvents: number;
   /** Own events plus those of all places below. */
@@ -76,6 +78,7 @@ export const buildPlaceTree = (
     const node: PlaceNode = {
       children: [],
       id: place.id,
+      located: place.lat !== null && place.lng !== null,
       name: place.name,
       ownEvents: events.length,
       persons: 0,
@@ -162,21 +165,25 @@ export interface PlaceSearchResult {
 }
 
 /**
- * Prunes the tree to the places a search found; all of them when
- * nothing is searched. Ancestors of a match stay, and a match keeps
- * its whole subtree (collapsed unless something below matches too).
+ * Prunes the tree to the places a search found and the filters let
+ * through (`allowed`); all of them when nothing narrows it. Ancestors of a
+ * match stay. A match of a search alone keeps its whole subtree (collapsed
+ * unless something below matches too); under a filter only what passes it
+ * stays below.
  */
 export const searchPlaceTree = (
   roots: readonly PlaceNode[],
-  search: SearchResult | null
+  search: SearchResult | null,
+  allowed: ReadonlySet<string> | null = null
 ): PlaceSearchResult => {
-  if (!search) {
+  if (!search && !allowed) {
     return { expanded: [], matchCount: 0, roots: [...roots] };
   }
   const expanded: string[] = [];
   let matchCount = 0;
   const prune = (node: PlaceNode): PlaceNode | null => {
-    const isMatch = search.finds.has(node.id);
+    const isMatch =
+      (search?.finds.has(node.id) ?? true) && (allowed?.has(node.id) ?? true);
     if (isMatch) {
       matchCount += 1;
     }
@@ -191,7 +198,7 @@ export const searchPlaceTree = (
       expanded.push(node.id);
     }
     if (isMatch) {
-      return node;
+      return allowed ? { ...node, children } : node;
     }
     return children.length > 0 ? { ...node, children } : null;
   };

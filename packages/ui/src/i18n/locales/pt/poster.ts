@@ -1,4 +1,20 @@
 export default {
+  start: {
+    around: "Você começa com {{name}}.",
+    intro:
+      "Sua árvore genealógica vira um pôster ou um cartão para pendurar, presentear e imprimir. Escolha uma forma. Pessoa, abrangência, cores e formato você ajusta depois, com calma.",
+    kind: {
+      fan: "Os antepassados em semicírculo ao redor de uma pessoa. Continua compacto mesmo com muitas gerações.",
+      stems:
+        "A família inteira em uma folha, cada tronco como um leque próprio. Uma família grande rende um pôster grande.",
+      timeline:
+        "Vidas em uma linha do tempo: quem viveu quando e quem conheceu quem?",
+      tree: "O clássico: geração por geração, com nomes e datas.",
+    },
+    large:
+      "Com {{persons}} pessoas, nem tudo cabe de forma legível em uma folha. Por isso, cada forma começa com uma parte em torno desta pessoa, que você amplia em “Abrangência”.",
+    title: "O que você quer criar?",
+  },
   title: "Criar",
   empty: "Ainda não há ninguém na árvore",
   emptyHint:
@@ -83,6 +99,7 @@ export default {
     "{{count}} folhas {{paper}} ({{columns}} × {{rows}}), com marcas de corte e 1 cm para colar. A primeira página mostra onde vai cada folha.",
   printHint:
     "Na janela de impressão, escolha “Tamanho real” ou 100 %, senão as medidas não batem.",
+  updating: "Redesenhando…",
   wall: {
     label: "Ver na parede",
   },
@@ -399,6 +416,7 @@ export default {
   reach: {
     label: "Grau de parentesco",
     all: "Todos os parentes",
+    first: "Para começar, os parentes {{reach}}",
     d1: "1º grau: pais e filhos",
     d2: "2º grau: mais avós, irmãos, netos",
     d3: "3º grau: mais tios, sobrinhos",

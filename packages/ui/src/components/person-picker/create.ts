@@ -47,3 +47,54 @@ export const namesFromText = (text: string): NameInput[] => {
     { given: married.given, surname: married.surname, type: "married" },
   ];
 };
+
+const SPACE = /\s/u;
+
+/** A name a new person can be created under. */
+export interface NameOffer {
+  /** As it is shown: "Anna García López". */
+  label: string;
+  /**
+   * As `namesFromText` reads it right: a surname the family gave stands
+   * before a comma, so one of several words stays whole.
+   */
+  text: string;
+}
+
+/**
+ * The names a new person can be created under, the likeliest first.
+ * Where the surnames the person probably has are known (a child of two
+ * parents, a brother or sister), a given name alone is offered with each
+ * of them before it is offered bare: "Anna" becomes "Anna Lindner". A
+ * text of several words may end in a surname of its own, so it comes
+ * first as typed and with the family's surnames after it ("Anna Maria" is
+ * as likely as "Anna Schmidt"). A text that names its surname (with a
+ * comma, with "geb.", or ending in one of the surnames) stays as it is.
+ */
+export const namesToCreate = (
+  text: string,
+  surnames: readonly string[]
+): NameOffer[] => {
+  const typed = text.trim();
+  if (typed === "") {
+    return [];
+  }
+  const asTyped = { label: typed, text: typed };
+  const lower = typed.toLocaleLowerCase();
+  const named =
+    typed.includes(",") ||
+    BORN.test(typed) ||
+    surnames.some((surname) =>
+      lower.endsWith(` ${surname.toLocaleLowerCase()}`)
+    );
+  if (named || surnames.length === 0) {
+    return [asTyped];
+  }
+  const withSurname = surnames.map((surname) => ({
+    label: `${typed} ${surname}`,
+    text: `${surname}, ${typed}`,
+  }));
+  return SPACE.test(typed)
+    ? [asTyped, ...withSurname]
+    : [...withSurname, asTyped];
+};

@@ -7,9 +7,15 @@ export default {
       living: "lebt",
       unknown: "unbekannt",
     },
+    livingChoice: {
+      deceased: "Verstorben",
+      living: "Lebt",
+      unknown: "Unbekannt, ob lebend",
+    },
     private: "Privat",
     privateBadge: "privat",
     privateHint: "Private Personen werden beim Export ausgelassen.",
+    sexUnknown: "Geschlecht unbekannt",
   },
   circle: {
     asRole: "{{occasion}} ({{role}})",
@@ -122,6 +128,12 @@ export default {
     },
     portrait: {
       change: "Porträt ändern",
+      crop: "Bildausschnitt für das Porträt wählen",
+      cropFailed: "Dieses Bild lässt sich hier nicht anzeigen.",
+      cropHint:
+        "Schieb den Kreis auf das Gesicht und zieh ihn passend. Das Bild selbst bleibt, wie es ist.",
+      other: "Anderes Bild wählen …",
+      whole: "Ganzes Bild zeigen",
     },
     restore: "Wiederherstellen",
     save: "Speichern",
@@ -221,6 +233,14 @@ export default {
     numbers: "Nummern",
     recordedUntil: "Angaben mit Stand {{year}}",
     setHome: "Zur Startperson machen",
+    vitalDate: {
+      birth: "Geburtsdatum",
+      death: "Sterbedatum",
+    },
+    vitalPlace: {
+      birth: "Geburtsort",
+      death: "Sterbeort",
+    },
   },
   name: {
     passOn: "Weitergeben",
@@ -302,6 +322,8 @@ export default {
   },
   ties: {
     add: "Beziehung hinzufügen",
+    addTo: "{{group}} hinzufügen",
+    addToYear: "{{group}} hinzufügen ({{year}})",
     description:
       "Wer in einem Eintrag neben der Person steht, etwa als Pate oder Trauzeuge, erscheint hier von selbst und wird am Ereignis geändert. Freunde, Nachbarn oder einen Vormund verknüpfst du hier.",
     of: "{{relation}} von",

@@ -52,8 +52,8 @@ interface PersonRecordProps {
 
 /**
  * A person, for reading and for editing. Portrait and name lead the page
- * in both states; below them the families, the life in order, then media,
- * places, citations and notes.
+ * in both states, with birth and death; below them the families, the life
+ * in order, the people around it, then media, places, citations and notes.
  */
 export const PersonRecord = ({ personId, editing }: PersonRecordProps) => {
   const { t } = useTranslation("persons");
@@ -185,7 +185,6 @@ export const PersonRecord = ({ personId, editing }: PersonRecordProps) => {
         />
         <PlausibilityHints personId={personId} />
         <PersonKin draft={draft} patch={patch} personId={personId} />
-        <PersonTies edits={tieEdits} personId={personId} />
         <PersonTimeline
           draft={draft}
           patch={patch}
@@ -193,6 +192,7 @@ export const PersonRecord = ({ personId, editing }: PersonRecordProps) => {
           stored={stored}
           unions={unionEdits}
         />
+        <PersonTies edits={tieEdits} personId={personId} />
         <MediaSection
           draft={draft}
           patch={patch}

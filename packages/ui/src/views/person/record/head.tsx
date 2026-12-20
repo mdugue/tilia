@@ -1,3 +1,4 @@
+import { Collapsible, CollapsiblePanel } from "@ui-sdk/react/collapsible";
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
 import {
   formatName,
@@ -5,14 +6,15 @@ import {
   primaryName,
   referenceNumbersOf,
   SEXES,
-  toCanonical,
 } from "@urahn/core";
-import { CameraIcon } from "lucide-react";
-import { useMemo, useState } from "react";
+import { CameraIcon, CropIcon } from "lucide-react";
+import { useId, useMemo, useState } from "react";
 
+import { DateField } from "../../../components/date-field";
 import type { NameDraft } from "../../../components/editors/name-draft";
-import { PersonAvatar } from "../../../components/person-avatar";
+import { FaceImage, PersonAvatar } from "../../../components/person-avatar";
 import { SexDot } from "../../../components/person-text";
+import { PlacePicker } from "../../../components/pickers";
 import { PlaceLine } from "../../../components/place-link";
 import {
   Add,
@@ -27,16 +29,23 @@ import {
   useEditing,
 } from "../../../components/record-page";
 import { useTranslation } from "../../../i18n";
+import { faceFrame } from "../../../lib/face-frame";
 import { useLabels } from "../../../lib/labels";
 import { useSnapshot } from "../../../state/app";
 import { useAgeLabel } from "../detail/age-label";
-import { LIVING_VALUES, VITAL_TYPES } from "../edit/draft";
-import type { DraftPatch, PersonDraft } from "../edit/draft";
+import {
+  cropOf,
+  isVitalEmpty,
+  LIVING_VALUES,
+  VITAL_TYPES,
+} from "../edit/draft";
+import type { DraftPatch, PersonDraft, VitalDraft } from "../edit/draft";
 import { useAddMedia } from "../edit/media-section";
 import { summarize } from "../summary";
 import type { DraftProps } from "./kin";
 import { Lineage } from "./lineage";
 import { PersonNames } from "./names";
+import { PortraitCrop } from "./portrait-crop";
 
 interface Vital {
   glyph: string;
@@ -136,10 +145,76 @@ const RecordedUntil = ({ personId }: { personId: string }) => {
 
 const GLYPH = { birth: "*", death: "†" } as const;
 
-/** Birth and death as the page shows them: stored, or as typed so far. */
-const useVitals = (personId: string, draft: PersonDraft): Vital[] => {
+/**
+ * Birth and death as fields, where the page reads them: the two dates
+ * nearly every person gets stand first, not at the two ends of the life
+ * further down. They are the same draft as the rows there, which hold
+ * what else belongs to them (citations, people, a cause).
+ */
+const VitalFields = ({ draft, patch }: DraftProps) => {
   const { t } = useTranslation("persons");
-  const editing = useEditing();
+  const types = VITAL_TYPES.filter(
+    (type) =>
+      type === "birth" ||
+      draft.living !== "living" ||
+      !isVitalEmpty(draft.vitals.death)
+  );
+  return (
+    <div
+      className="flex flex-col gap-1"
+      data-quiet-labels
+      data-slot="record-vitals"
+    >
+      {types.map((type) => {
+        const vital = draft.vitals[type];
+        const name = t(`domain:eventType.${type}`);
+        const set = (changes: Partial<VitalDraft>) => {
+          patch({
+            vitals: { ...draft.vitals, [type]: { ...vital, ...changes } },
+          });
+        };
+        return (
+          <fieldset
+            className="m-0 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 border-0 p-0"
+            key={type}
+          >
+            <legend className="sr-only">{name}</legend>
+            <span
+              className="text-muted-foreground w-3 shrink-0 text-center text-sm"
+              title={name}
+            >
+              <span aria-hidden="true">{GLYPH[type]}</span>
+            </span>
+            <span className="w-44 min-w-0 max-md:flex-[1_1_9.5rem]">
+              <DateField
+                className="w-full"
+                label={t(`header.vitalDate.${type}`)}
+                onChange={(date) => {
+                  set({ date });
+                }}
+                value={vital.date}
+                variant="inline"
+              />
+            </span>
+            <span className="w-72 min-w-0 max-md:basis-full">
+              <PlacePicker
+                label={t(`header.vitalPlace.${type}`)}
+                onChange={(placeId) => {
+                  set({ placeId });
+                }}
+                placeholder={t("eventEditor.placePlaceholder")}
+                value={vital.placeId}
+              />
+            </span>
+          </fieldset>
+        );
+      })}
+    </div>
+  );
+};
+
+/** Birth and death as the page reads them. */
+const useVitals = (personId: string): Vital[] => {
   const snapshot = useSnapshot();
   const labels = useLabels();
   const ageLabel = useAgeLabel();
@@ -147,21 +222,6 @@ const useVitals = (personId: string, draft: PersonDraft): Vital[] => {
     () => summarize(snapshot, personId),
     [snapshot, personId]
   );
-  if (editing) {
-    return VITAL_TYPES.flatMap((type) => {
-      const { date, placeId } = draft.vitals[type];
-      return date || placeId
-        ? [
-            {
-              date: date ? toCanonical(date) : null,
-              glyph: GLYPH[type],
-              label: t(`domain:eventType.${type}`),
-              placeId,
-            },
-          ]
-        : [];
-    });
-  }
   const { birth, death } = summary;
   return [
     ...(birth
@@ -192,56 +252,132 @@ const useVitals = (personId: string, draft: PersonDraft): Vital[] => {
 
 interface PortraitProps {
   personId: string;
-  /** The portrait chosen on this page, which may not be saved yet. */
-  portraitId: string | null;
+  draft: PersonDraft;
   patch: (changes: DraftPatch) => void;
+  /** The place to say where the face is, while it is unfolded. */
+  cropId: string;
+  cropOpen: boolean;
+  onToggleCrop: () => void;
 }
 
 const FACE = "size-24 max-md:size-16";
 
-const Portrait = ({ personId, portraitId, patch }: PortraitProps) => {
+/**
+ * The portrait. Editing, it is a button: without a picture it opens the
+ * file picker, with one it unfolds the place that says where the face is
+ * and offers another picture.
+ */
+const Portrait = ({
+  personId,
+  draft,
+  patch,
+  cropId,
+  cropOpen,
+  onToggleCrop,
+}: PortraitProps) => {
   const { t } = useTranslation("persons");
   const editing = useEditing();
   const { busy, pick } = useAddMedia(personId, patch);
   const snapshot = useSnapshot();
   const stored = snapshot.persons.get(personId)?.primaryMediaId ?? null;
+  const item =
+    editing && draft.portraitId
+      ? snapshot.media.get(draft.portraitId)
+      : undefined;
+  // What the page holds may differ from what is stored: another picture,
+  // or another part of it.
   const staged =
-    editing && portraitId && portraitId !== stored
-      ? snapshot.media.get(portraitId)?.thumbnailDataUrl
+    item?.thumbnailDataUrl &&
+    (item.id !== stored || draft.mediaCrops[item.id] !== undefined)
+      ? item.thumbnailDataUrl
       : null;
-  const face = staged ? (
-    <img
-      alt=""
-      className={`${FACE} rounded-full object-cover`}
-      draggable={false}
-      src={staged}
-    />
-  ) : (
-    <PersonAvatar
-      className="max-md:size-16 max-md:text-xl"
-      morph={{ hero: true }}
-      personId={personId}
-      size="xl"
-    />
-  );
+  const face =
+    staged && item ? (
+      <span
+        className={`${FACE} relative inline-flex overflow-hidden rounded-full`}
+      >
+        <FaceImage
+          frame={faceFrame(cropOf(snapshot, personId, draft, item.id), item)}
+          source={staged}
+        />
+      </span>
+    ) : (
+      <PersonAvatar
+        className="max-md:size-16 max-md:text-xl"
+        morph={{ hero: true }}
+        personId={personId}
+        size="xl"
+      />
+    );
   if (!editing) {
     return face;
   }
+  const Badge = item ? CropIcon : CameraIcon;
   return (
     <button
-      aria-label={t("edit.portrait.change")}
+      aria-controls={item ? cropId : undefined}
+      aria-expanded={item ? cropOpen : undefined}
+      aria-label={t(item ? "edit.portrait.crop" : "edit.portrait.change")}
       className="group relative shrink-0 rounded-full"
       disabled={busy}
       onClick={() => {
-        pick({ portrait: true });
+        if (item) {
+          onToggleCrop();
+        } else {
+          pick({ portrait: true });
+        }
       }}
+      title={t(item ? "edit.portrait.crop" : "edit.portrait.change")}
       type="button"
     >
       {face}
       <span className="bg-elevated border-border text-muted-foreground group-hover:text-foreground absolute end-0 bottom-0 flex size-7 items-center justify-center rounded-full border">
-        <CameraIcon aria-hidden="true" className="size-4" />
+        <Badge aria-hidden="true" className="size-4" />
       </span>
     </button>
+  );
+};
+
+/** The unfolded place under the head that says where the face is. */
+const PortraitCropPanel = ({
+  personId,
+  draft,
+  patch,
+  id,
+  open,
+}: {
+  personId: string;
+  draft: PersonDraft;
+  patch: (changes: DraftPatch) => void;
+  id: string;
+  open: boolean;
+}) => {
+  const snapshot = useSnapshot();
+  const { busy, pick } = useAddMedia(personId, patch);
+  const item = draft.portraitId
+    ? snapshot.media.get(draft.portraitId)
+    : undefined;
+  return (
+    <Collapsible open={open && item !== undefined}>
+      <CollapsiblePanel id={id}>
+        {item ? (
+          <PortraitCrop
+            busy={busy}
+            item={item}
+            key={item.id}
+            onChange={(region) => {
+              patch({
+                mediaCrops: { ...draft.mediaCrops, [item.id]: region },
+              });
+            }}
+            onPick={() => {
+              pick({ portrait: true });
+            }}
+            region={cropOf(snapshot, personId, draft, item.id)}
+          />
+        ) : null}
+      </CollapsiblePanel>
+    </Collapsible>
   );
 };
 
@@ -257,11 +393,15 @@ const Identity = ({ draft, patch, stored }: IdentityProps) => {
   const { t } = useTranslation("persons");
   const editing = useEditing();
   if (!editing) {
+    // What is not known is not said: "Unbekannt" alone tells nobody what.
     const facts = [
-      t(`domain:sex.${stored.sex}`),
+      stored.sex === "U" ? "" : t(`domain:sex.${stored.sex}`),
       stored.living === "living" ? t("basics.living.living") : "",
       stored.isPrivate ? t("basics.privateBadge") : "",
     ].filter(Boolean);
+    if (facts.length === 0) {
+      return null;
+    }
     return (
       <p
         className="text-muted-foreground m-0 text-xs"
@@ -282,7 +422,8 @@ const Identity = ({ draft, patch, stored }: IdentityProps) => {
         }}
         open
         options={SEXES.map((sex) => ({
-          label: t(`domain:sex.${sex}`),
+          // Each control says what it is about when it is not known.
+          label: sex === "U" ? t("basics.sexUnknown") : t(`domain:sex.${sex}`),
           value: sex,
         }))}
         saved={stored.sex}
@@ -295,7 +436,7 @@ const Identity = ({ draft, patch, stored }: IdentityProps) => {
         }}
         open
         options={LIVING_VALUES.map((value) => ({
-          label: t(`basics.living.${value}`),
+          label: t(`basics.livingChoice.${value}`),
           value,
         }))}
         saved={stored.living}
@@ -409,11 +550,16 @@ export const PersonHead = ({
   patch,
   stored,
 }: PersonHeadProps) => {
-  const vitals = useVitals(personId, draft);
+  const vitals = useVitals(personId);
   const [primary] = draft.names;
   const [saved] = stored.names;
   const { t } = useTranslation("persons");
   const editing = useEditing();
+  const cropId = useId();
+  const [cropOpen, setCropOpen] = useState(false);
+  if (!editing && cropOpen) {
+    setCropOpen(false);
+  }
   const [lineageAsked, setLineageAsked] = useState(false);
   if (!editing && lineageAsked) {
     // The page is read again: an empty field is not kept for the next time.
@@ -433,9 +579,14 @@ export const PersonHead = ({
     <RecordBlock>
       <div className="flex min-w-0 items-start gap-6 pb-4 max-md:gap-4">
         <Portrait
+          cropId={cropId}
+          cropOpen={cropOpen}
+          draft={draft}
+          onToggleCrop={() => {
+            setCropOpen((open) => !open);
+          }}
           patch={patch}
           personId={personId}
-          portraitId={draft.portraitId}
         />
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <RecordTitle id={personId} section="persons">
@@ -463,7 +614,11 @@ export const PersonHead = ({
             stored={stored}
           >
             <Identity draft={draft} patch={patch} stored={stored} />
-            <VitalLines vitals={vitals} />
+            {editing ? (
+              <VitalFields draft={draft} patch={patch} />
+            ) : (
+              <VitalLines vitals={vitals} />
+            )}
             <RecordedUntil personId={personId} />
             <ReferenceNumbers personId={personId} />
             <Lineage
@@ -476,6 +631,15 @@ export const PersonHead = ({
           </PersonNames>
         </div>
       </div>
+      {editing ? (
+        <PortraitCropPanel
+          draft={draft}
+          id={cropId}
+          open={cropOpen}
+          patch={patch}
+          personId={personId}
+        />
+      ) : null}
     </RecordBlock>
   );
 };

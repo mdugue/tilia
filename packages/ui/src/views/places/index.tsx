@@ -7,7 +7,7 @@ import { useTranslation } from "../../i18n";
 import { CommandButton } from "../../keys/command-button";
 import { useSnapshot } from "../../state/app";
 import { NewPlaceDialog } from "./new-place-dialog";
-import { PlaceList, PlaceToolbar } from "./place-list";
+import { PlaceList, PlaceToolbar, useVisiblePlaces } from "./place-list";
 import { PlaceRecord } from "./place-record";
 
 const outsideTree = (): boolean =>
@@ -17,6 +17,7 @@ const outsideTree = (): boolean =>
 const PlacesRegister = () => {
   const { t } = useTranslation("places");
   const snapshot = useSnapshot();
+  const places = useVisiblePlaces();
   const [creating, setCreating] = useState(false);
   const create = () => {
     setCreating(true);
@@ -36,13 +37,19 @@ const PlacesRegister = () => {
           <ActionLabel>{t("new.action")}</ActionLabel>
         </CommandButton>
       }
-      subtitle={t("count", { count: snapshot.places.size })}
+      subtitle={
+        places.passed === places.total
+          ? t("count", { count: places.total })
+          : t("list.count", { shown: places.passed, total: places.total })
+      }
       title={t("title")}
-      toolbar={snapshot.places.size > 0 ? <PlaceToolbar /> : null}
+      toolbar={
+        snapshot.places.size > 0 ? <PlaceToolbar places={places} /> : null
+      }
       variant="flush"
     >
       <div className="absolute inset-0 flex flex-col">
-        <PlaceList />
+        <PlaceList places={places} />
       </div>
       <NewPlaceDialog
         onOpenChange={setCreating}

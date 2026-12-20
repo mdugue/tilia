@@ -10,6 +10,7 @@ import { mutate, useSnapshot } from "../../state/app";
 import { namesFromText } from "../person-picker/create";
 import { applyFamilyPlan, planLink } from "./family-plan";
 import type { LinkRequest } from "./family-plan";
+import { likelySurnames } from "./likely-surnames";
 import { LinkPersonDialog } from "./link-person-dialog";
 
 const TITLE_KEY: Record<LinkRequest["kind"], string> = {
@@ -74,6 +75,11 @@ export const FamilyLinkDialog = ({
     [snapshot, request]
   );
 
+  const surnames = useMemo(
+    () => likelySurnames(snapshot, request),
+    [snapshot, request]
+  );
+
   const link = async (pickedId: string) => {
     if (!request) {
       return;
@@ -126,6 +132,7 @@ export const FamilyLinkDialog = ({
         void link(pickedId);
       }}
       open={request !== null}
+      surnames={surnames}
       title={t(request ? TITLE_KEY[request.kind] : "link.title.partner")}
     />
   );

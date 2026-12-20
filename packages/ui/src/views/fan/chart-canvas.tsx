@@ -1,12 +1,21 @@
 import type { CanvasRect } from "@ui-sdk/core";
 import { HoverCardTrigger } from "@ui-sdk/react/hover-card";
 import type { Sex } from "@urahn/core";
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { MouseEvent } from "react";
 
 import { createCanvasController } from "../../components/canvas/canvas";
 import { Canvas, CanvasItem } from "../../components/canvas/canvas-parts";
 import { missingParent } from "../../components/editors/family-plan";
+import { FaceArt } from "../../components/face-art";
 import { TREE_PANEL_SLOT } from "../../components/morph";
 import { faceOf } from "../../components/person-avatar";
 import {
@@ -222,19 +231,28 @@ const NodeAvatar = ({
   avatar: SceneAvatar;
 }) => {
   const snapshot = useSnapshot();
-  const { portrait, initials } = faceOf(snapshot, personId);
+  const { portrait, frame, initials } = faceOf(snapshot, personId);
+  const clip = useId();
   const { x, y, size } = avatar;
   if (portrait) {
+    // A picture laid by a frame is larger than the circle, and the shared
+    // clip goes by the picture's own box: such a one gets its own.
     return (
-      <image
-        clipPath={`url(#${AVATAR_CLIP})`}
-        height={size}
-        href={portrait}
-        preserveAspectRatio="xMidYMid slice"
-        width={size}
-        x={x}
-        y={y}
-      />
+      <>
+        {frame ? (
+          <clipPath id={clip}>
+            <circle cx={x + size / HALF} cy={y + size / HALF} r={size / HALF} />
+          </clipPath>
+        ) : null}
+        <FaceArt
+          clipPath={`url(#${frame ? clip : AVATAR_CLIP})`}
+          frame={frame}
+          href={portrait}
+          size={size}
+          x={x}
+          y={y}
+        />
+      </>
     );
   }
   return (

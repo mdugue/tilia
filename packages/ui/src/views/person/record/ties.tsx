@@ -1,5 +1,11 @@
-import { addAssociation, addPerson, personAssociations } from "@urahn/core";
+import {
+  addAssociation,
+  addParticipant,
+  addPerson,
+  personAssociations,
+} from "@urahn/core";
 import type {
+  LifeEvent,
   ParticipantRole,
   PersonAssociation,
   TreeSnapshot,
@@ -11,6 +17,7 @@ import { OptionSelect } from "../../../components/editors/form-parts";
 import type { Option } from "../../../components/editors/form-parts";
 import { LinkPersonDialog } from "../../../components/editors/link-person-dialog";
 import { namesFromText } from "../../../components/person-picker/create";
+import { PersonPickerDialog } from "../../../components/person-picker/dialog";
 import {
   Add,
   GoneRow,
@@ -22,12 +29,13 @@ import {
 import { RecordSection, useEditing } from "../../../components/record-page";
 import type { RowEdits, RowKind } from "../../../components/row-edits";
 import { useTranslation } from "../../../i18n";
+import { yearOfEvent } from "../../../lib/event-year";
 import { useLabels } from "../../../lib/labels";
-import { sexOf, tieLabel } from "../../../lib/roles";
+import { isWedding, sexOf, tieLabel } from "../../../lib/roles";
 import { change } from "../../../lib/run";
 import { useSnapshot } from "../../../state/app";
-import { circleGroups } from "../circle";
-import type { CircleGroup, CircleMember } from "../circle";
+import { circleGroups, foldPhrase } from "../circle";
+import type { CircleGroup, CircleMember, CircleOccasion } from "../circle";
 import { CircleNameRow, CirclePersonRow, useGroupTitle } from "./circle";
 import { BLOCK, KinGroup, KinList, KinRow } from "./kin";
 
@@ -228,6 +236,65 @@ const GroupRows = ({ group, personId, edits, fresh }: GroupRowsProps) => {
   );
 };
 
+/** Where a group takes one more member: an entry, or a tie of its kind. */
+interface GroupTarget {
+  key: string;
+  group: CircleGroup;
+  /** The entry its members stand at; `null`: a tie entered by hand. */
+  event: LifeEvent | null;
+}
+
+const occasionsOf = (member: CircleMember): readonly CircleOccasion[] => {
+  if (member.kind === "person") {
+    return member.entry.occasions;
+  }
+  return member.kind === "name" ? member.name.occasions : [];
+};
+
+/**
+ * The places a group can grow at, so "hinzufügen" stands with those who
+ * are there: each entry of the person its members have the group's role
+ * at (the witnesses of each wedding), else a tie of the group's kind.
+ * Nothing for those the person had a role for: that is their entry.
+ */
+/** Whether an entry puts someone into `group`, as `circleGroups` sorts. */
+const standsIn = (group: CircleGroup, occasion: CircleOccasion): boolean => {
+  if (occasion.side !== "theirs" || occasion.role !== group.role) {
+    return false;
+  }
+  // Only witnesses are told apart by the wedding, only "other" by its words.
+  if (group.role === "witness") {
+    return isWedding(occasion.event.type) === group.wedding;
+  }
+  return (
+    group.role !== "other" ||
+    foldPhrase(occasion.roleDetail?.trim() ?? "") ===
+      foldPhrase(group.words ?? "")
+  );
+};
+
+const targetsOf = (group: CircleGroup): GroupTarget[] => {
+  if (group.side !== "theirs") {
+    return [];
+  }
+  const events = new Map<string, LifeEvent>();
+  for (const member of group.members) {
+    for (const occasion of occasionsOf(member)) {
+      if (standsIn(group, occasion)) {
+        events.set(occasion.event.id, occasion.event);
+      }
+    }
+  }
+  if (events.size === 0) {
+    return [{ event: null, group, key: group.key }];
+  }
+  return [...events.values()].map((event) => ({
+    event,
+    group,
+    key: `${group.key}:${event.id}`,
+  }));
+};
+
 interface PersonTiesProps {
   personId: string;
   edits: RowEdits<TieFields>;
@@ -248,6 +315,7 @@ export const PersonTies = ({ personId, edits }: PersonTiesProps) => {
   const labels = useLabels();
   const titleOf = useGroupTitle(personId);
   const [picking, setPicking] = useState(false);
+  const [target, setTarget] = useState<GroupTarget | null>(null);
   const [fresh, setFresh] = useState<string | null>(null);
   const held = snapshot.associationsByPerson.get(personId) ?? [];
   const gone = useGone("associations", (row) => row.personId === personId);
@@ -272,6 +340,58 @@ export const PersonTies = ({ personId, edits }: PersonTiesProps) => {
       setFresh(id);
     }
   };
+  /** One more member of a group, where its members stand. */
+  const addTo = (
+    { group, event }: GroupTarget,
+    who: { personId: string | null; personPhrase: string | null; name?: string }
+  ) => {
+    void change((tx) => {
+      const chosen =
+        who.name === undefined
+          ? who.personId
+          : addPerson(tx, { names: namesFromText(who.name) });
+      if (event) {
+        const next =
+          Math.max(
+            0,
+            ...(snapshot.participantsByEvent.get(event.id) ?? []).map(
+              (participant) => participant.sortOrder
+            )
+          ) + 1;
+        addParticipant(
+          tx,
+          event.id,
+          {
+            personId: chosen,
+            personPhrase: chosen ? null : who.personPhrase,
+            role: group.role,
+            roleDetail: group.words,
+          },
+          next
+        );
+      } else if (chosen) {
+        addAssociation(tx, personId, {
+          associateId: chosen,
+          role: group.role,
+          roleDetail: group.words,
+          sortOrder: held.length,
+        });
+      }
+    });
+    setTarget(null);
+  };
+  const taken = target?.event
+    ? (snapshot.participantsByEvent.get(target.event.id) ?? []).flatMap(
+        (participant) => (participant.personId ? [participant.personId] : [])
+      )
+    : [];
+  const addLabel = (entry: GroupTarget, several: boolean): string => {
+    const group = titleOf(entry.group);
+    const year = entry.event ? yearOfEvent(entry.event) : null;
+    return several && year !== null
+      ? t("ties.addToYear", { group, year })
+      : t("ties.addTo", { group });
+  };
   return (
     <RecordSection
       origin={editing ? t("ties.description") : undefined}
@@ -280,18 +400,38 @@ export const PersonTies = ({ personId, edits }: PersonTiesProps) => {
     >
       {groups.length > 0 ? (
         <div className="flex min-w-0 flex-col gap-3">
-          {groups.map((group) => (
-            <div className={BLOCK} key={group.key}>
-              <KinGroup title={titleOf(group)}>
-                <GroupRows
-                  edits={edits}
-                  fresh={fresh}
-                  group={group}
-                  personId={personId}
-                />
-              </KinGroup>
-            </div>
-          ))}
+          {groups.map((group) => {
+            const targets = editing ? targetsOf(group) : [];
+            return (
+              <div className={BLOCK} key={group.key}>
+                <KinGroup
+                  foot={
+                    targets.length > 0 ? (
+                      <div className="flex flex-wrap gap-x-4">
+                        {targets.map((entry) => (
+                          <Add
+                            key={entry.key}
+                            label={addLabel(entry, targets.length > 1)}
+                            onAdd={() => {
+                              setTarget(entry);
+                            }}
+                          />
+                        ))}
+                      </div>
+                    ) : null
+                  }
+                  title={titleOf(group)}
+                >
+                  <GroupRows
+                    edits={edits}
+                    fresh={fresh}
+                    group={group}
+                    personId={personId}
+                  />
+                </KinGroup>
+              </div>
+            );
+          })}
         </div>
       ) : null}
       {gone.length > 0 ? (
@@ -330,6 +470,33 @@ export const PersonTies = ({ personId, edits }: PersonTiesProps) => {
         }}
         open={picking}
         title={t("ties.pickTitle")}
+      />
+      <PersonPickerDialog
+        exclude={[personId, ...taken]}
+        onCreate={(name) => {
+          if (target) {
+            addTo(target, { name, personId: null, personPhrase: null });
+          }
+        }}
+        onName={
+          target?.event
+            ? (personPhrase) => {
+                addTo(target, { personId: null, personPhrase });
+              }
+            : undefined
+        }
+        onOpenChange={(open) => {
+          if (!open) {
+            setTarget(null);
+          }
+        }}
+        onPick={(chosen) => {
+          if (target) {
+            addTo(target, { personId: chosen, personPhrase: null });
+          }
+        }}
+        open={target !== null}
+        title={target ? addLabel(target, false) : ""}
       />
     </RecordSection>
   );

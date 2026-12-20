@@ -23,6 +23,7 @@ import {
   uuidv7,
 } from "@urahn/core";
 import type {
+  CropRect,
   EventInput,
   EventPatch,
   EventType,
@@ -43,6 +44,7 @@ import {
   hasNameParts,
 } from "../../../components/editors/name-draft";
 import type { NameDraft } from "../../../components/editors/name-draft";
+import { personCrop } from "../../../lib/face-frame";
 import { kindOfItem } from "../../media/logic";
 
 /** The two events every life has; everything else is in the event list. */
@@ -139,6 +141,11 @@ export interface PersonDraft {
   addedMedia: MediaAddition[];
   /** Changed captions, keyed by `media_links` row. */
   mediaCaptions: Record<string, string>;
+  /**
+   * Where the person is on a picture, keyed by media item, as chosen on
+   * this page: the part the portrait shows. `null` takes the region off.
+   */
+  mediaCrops: Record<string, CropRect | null>;
   removedMediaLinks: string[];
   addedNotes: NoteAddition[];
   /** Changed note texts, keyed by note; an emptied note is deleted. */
@@ -193,6 +200,7 @@ export const emptyDraft = (): PersonDraft => ({
   lineage: "",
   living: "unknown",
   mediaCaptions: {},
+  mediaCrops: {},
   names: [newNameEntry(true)],
   noteBodies: {},
   portraitId: null,
@@ -310,9 +318,11 @@ export type RecordOp =
       op: "add-media-link";
       mediaId: string;
       caption: string | null;
+      cropRect: CropRect | null;
       sortOrder: number;
     }
   | { op: "set-caption"; linkId: string; caption: string | null }
+  | { op: "set-crop"; linkId: string; cropRect: CropRect | null }
   | { op: "remove-media-link"; linkId: string }
   | { op: "add-note"; body: string }
   | { op: "update-note"; noteId: string; body: string }
@@ -321,6 +331,7 @@ export type RecordOp =
 const RECORD_OPS: ReadonlySet<string> = new Set([
   "add-media-link",
   "set-caption",
+  "set-crop",
   "remove-media-link",
   "add-note",
   "update-note",
@@ -835,6 +846,26 @@ export const withAddedMedia = (
   };
 };
 
+const sameCrop = (a: CropRect | null, b: CropRect | null): boolean =>
+  JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * Where the person is on one of their pictures: as chosen on the page,
+ * else as their link to the picture says.
+ */
+export const cropOf = (
+  snapshot: TreeSnapshot,
+  personId: string | null,
+  draft: PersonDraft,
+  mediaId: string
+): CropRect | null => {
+  const chosen = draft.mediaCrops[mediaId];
+  if (chosen !== undefined) {
+    return chosen;
+  }
+  return personId ? personCrop(snapshot, personId, mediaId) : null;
+};
+
 const planMedia = (
   snapshot: TreeSnapshot,
   personId: string,
@@ -847,11 +878,14 @@ const planMedia = (
     const caption = draft.mediaCaptions[link.id];
     if (removed.has(link.id)) {
       ops.push({ linkId: link.id, op: "remove-media-link" });
-    } else if (
-      caption !== undefined &&
-      text(caption) !== (link.caption ?? null)
-    ) {
+      continue;
+    }
+    if (caption !== undefined && text(caption) !== (link.caption ?? null)) {
       ops.push({ caption: text(caption), linkId: link.id, op: "set-caption" });
+    }
+    const cropRect = draft.mediaCrops[link.mediaId];
+    if (cropRect !== undefined && !sameCrop(cropRect, link.cropRect)) {
+      ops.push({ cropRect, linkId: link.id, op: "set-crop" });
     }
   }
   const kept = links.filter((link) => !removed.has(link.id));
@@ -863,6 +897,7 @@ const planMedia = (
   for (const [index, entry] of added.entries()) {
     ops.push({
       caption: text(entry.caption),
+      cropRect: draft.mediaCrops[entry.mediaId] ?? null,
       mediaId: entry.mediaId,
       op: "add-media-link",
       sortOrder: nextOrder + index,
@@ -998,8 +1033,13 @@ const applyRecordOp = (tx: Tx, personId: string, op: RecordOp): void => {
     case "add-media-link": {
       linkMedia(tx, op.mediaId, target, {
         caption: op.caption,
+        cropRect: op.cropRect,
         sortOrder: op.sortOrder,
       });
+      break;
+    }
+    case "set-crop": {
+      tx.update(mediaLinks, op.linkId, { cropRect: op.cropRect });
       break;
     }
     case "set-caption": {
@@ -1131,6 +1171,7 @@ export const createFromDraft = (tx: Tx, draft: PersonDraft): string => {
   for (const [index, entry] of newMediaOf(draft, new Set()).entries()) {
     linkMedia(tx, entry.mediaId, target, {
       caption: text(entry.caption),
+      cropRect: draft.mediaCrops[entry.mediaId] ?? null,
       sortOrder: index,
     });
   }

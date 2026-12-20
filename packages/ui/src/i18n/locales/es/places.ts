@@ -1,4 +1,13 @@
 export default {
+  list: {
+    all: "Todos",
+    count: "{{shown, number}} de {{total, number}}",
+    located: "Con coordenadas",
+    locatedNo: "Sin coordenadas, no aparece en el mapa",
+    locatedShort: "Mapa",
+    locatedYes: "Tiene coordenadas y aparece en el mapa",
+    unlocated: "Sin coordenadas",
+  },
   picker: {
     create: "Crear el lugar «{{name}}»",
     within: "en {{place}}",

@@ -7,9 +7,15 @@ export default {
       living: "living",
       unknown: "unknown",
     },
+    livingChoice: {
+      deceased: "Deceased",
+      living: "Living",
+      unknown: "Not known if living",
+    },
     private: "Private",
     privateBadge: "private",
     privateHint: "Private people are left out of exports.",
+    sexUnknown: "Sex unknown",
   },
   circle: {
     asRole: "{{occasion}} ({{role}})",
@@ -121,6 +127,12 @@ export default {
     },
     portrait: {
       change: "Change portrait",
+      crop: "Choose the part of the picture for the portrait",
+      cropFailed: "This picture cannot be shown here.",
+      cropHint:
+        "Move the circle onto the face and size it to fit. The picture itself stays as it is.",
+      other: "Choose another picture…",
+      whole: "Show the whole picture",
     },
     restore: "Restore",
     save: "Save",
@@ -220,6 +232,14 @@ export default {
     numbers: "Numbers",
     recordedUntil: "Information as of {{year}}",
     setHome: "Make home person",
+    vitalDate: {
+      birth: "Date of birth",
+      death: "Date of death",
+    },
+    vitalPlace: {
+      birth: "Place of birth",
+      death: "Place of death",
+    },
   },
   name: {
     passOn: "Pass on",
@@ -301,6 +321,8 @@ export default {
   },
   ties: {
     add: "Add relationship",
+    addTo: "Add to “{{group}}”",
+    addToYear: "Add to “{{group}}” ({{year}})",
     description:
       "Anyone an entry names next to this person, such as a godparent or a wedding witness, appears here on their own and is changed on the event. Link friends, neighbors or a guardian here.",
     of: "{{relation}} of",

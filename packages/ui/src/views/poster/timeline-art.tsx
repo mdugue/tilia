@@ -1,10 +1,9 @@
-import { useTranslation } from "../../i18n";
 import { hueOf, inkOn, mix, pairHue } from "./colours";
 import type { Hues } from "./colours";
 import type { Measure } from "./metrics";
 import { personMark } from "./pick";
 import { AXIS, BAR, ROW, rowY, TIMELINE_FONT } from "./timeline";
-import type { TimelineBar, TimelineLayout } from "./timeline";
+import type { EraId, TimelineBar, TimelineLayout } from "./timeline";
 
 interface TimelineColours {
   background: string;
@@ -146,7 +145,7 @@ interface EraLabel {
  */
 const eraLabels = (
   timeline: TimelineLayout,
-  nameOf: (id: string) => string,
+  nameOf: (id: EraId) => string,
   measure: Measure
 ): EraLabel[] => {
   const ends = {
@@ -232,12 +231,14 @@ export const TimelineArt = ({
   timeline,
   colours,
   measure,
+  eraName,
 }: {
   timeline: TimelineLayout;
   colours: TimelineColours;
   measure: Measure;
+  /** The name of a time the family lived through. */
+  eraName: (id: EraId) => string;
 }) => {
-  const { t } = useTranslation("poster");
   const bottom = timeline.height - AXIS;
   return (
     <g>
@@ -290,7 +291,7 @@ export const TimelineArt = ({
           ) : null}
         </g>
       ))}
-      {eraLabels(timeline, (id) => t(`era.${id}`), measure).map((label) => (
+      {eraLabels(timeline, eraName, measure).map((label) => (
         <text
           fill={colours.muted}
           fontSize={YEAR_FONT}

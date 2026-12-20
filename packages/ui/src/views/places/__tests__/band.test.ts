@@ -6,6 +6,7 @@ import type { PlaceNode } from "../tree";
 const node = (years: PlaceNode["years"]): PlaceNode => ({
   children: [],
   id: "p",
+  located: false,
   name: "p",
   ownEvents: 1,
   persons: 1,

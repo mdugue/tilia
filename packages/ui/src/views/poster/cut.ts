@@ -1,6 +1,8 @@
 import { ancestorsOf, descendantsOf } from "@urahn/core";
 import type { FamilyChild, TreeSnapshot } from "@urahn/core";
 
+import type { PosterKind } from "./layout";
+
 /**
  * Branches cut off a poster of one person, to make an uneven tree even:
  * past a cut person the drawing stops, away from the person in the middle
@@ -108,6 +110,49 @@ export const degreesFrom = (
   }
   return degrees;
 };
+
+/** From here on a family does not fit one sheet legibly, whatever the kind. */
+export const LARGE_FAMILY = 300;
+/** As many relatives as a first poster shows with names one can still read. */
+const COMFORTABLE = 250;
+/** A first poster never starts closer than uncles, aunts, nieces and nephews. */
+const NEAREST_START = 3;
+const FARTHEST_START = 6;
+
+/**
+ * How far a first poster of everyone reaches from `rootId` in a large
+ * family: as far as the relatives stay a number one sheet can carry, so
+ * the first thing seen is a poster and not a cloud of dots. `null` where
+ * the family is small: then everyone is the poster.
+ */
+export const comfortableReach = (
+  snapshot: TreeSnapshot,
+  rootId: string
+): number | null => {
+  if (snapshot.persons.size < LARGE_FAMILY || !snapshot.persons.has(rootId)) {
+    return null;
+  }
+  const degrees = [...degreesFrom(snapshot, rootId).values()];
+  const within = (most: number) =>
+    degrees.filter((degree) => degree <= most).length;
+  let reach = NEAREST_START;
+  while (reach < FARTHEST_START && within(reach + 1) <= COMFORTABLE) {
+    reach += 1;
+  }
+  return reach;
+};
+
+/**
+ * The reach a poster of `kind` begins with: only stems draw everyone, so
+ * only they begin within one. The page and the small poster of the start
+ * both ask here, so the one shows how the other begins.
+ */
+export const firstReach = (
+  snapshot: TreeSnapshot,
+  kind: PosterKind,
+  rootId: string
+): number | null =>
+  kind === "stems" ? comfortableReach(snapshot, rootId) : null;
 
 export interface ReachedTree {
   snapshot: TreeSnapshot;

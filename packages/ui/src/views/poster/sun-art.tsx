@@ -1,4 +1,3 @@
-import { useTranslation } from "../../i18n";
 import { hueOf, inkOn, mix } from "./colours";
 import { personMark } from "./pick";
 import { DiscText, FAINT, RingField, RingName } from "./ring-art";
@@ -177,11 +176,13 @@ const YEAR_SIZE = 4.5;
 const TimeAxis = ({
   axis,
   colours,
+  undated,
 }: {
   axis: SunAxis;
   colours: PaperColours;
+  /** Said over the stems without a year. */
+  undated: string;
 }) => {
-  const { t } = useTranslation("poster");
   const tickEnd = axis.y + 2;
   const yearY = tickEnd + YEAR_SIZE * 1.4;
   return (
@@ -225,7 +226,7 @@ const TimeAxis = ({
           x={axis.undated}
           y={yearY}
         >
-          {t("arrangement.undated")}
+          {undated}
         </text>
       )}
     </g>
@@ -239,15 +240,19 @@ export const SunArt = ({
   bridges = false,
   ties = false,
   marked = null,
+  undated,
 }: {
   sun: SunLayout;
   colours: PaperColours;
   bridges?: boolean;
   ties?: boolean;
   marked?: Marked;
+  undated: string;
 }) => (
   <g>
-    {sun.axis ? <TimeAxis axis={sun.axis} colours={colours} /> : null}
+    {sun.axis ? (
+      <TimeAxis axis={sun.axis} colours={colours} undated={undated} />
+    ) : null}
     {sun.fans.map((fan) => (
       <SunFanArt
         colours={colours}

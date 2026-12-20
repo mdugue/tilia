@@ -9,9 +9,15 @@ export default {
       living: "vive",
       unknown: "no se sabe",
     },
+    livingChoice: {
+      deceased: "Ha fallecido",
+      living: "Vive",
+      unknown: "No se sabe si vive",
+    },
     private: "Privada",
     privateBadge: "privada",
     privateHint: "Las personas privadas se omiten al exportar.",
+    sexUnknown: "Sexo desconocido",
   },
   circle: {
     asRole: "{{occasion}} ({{role}})",
@@ -125,6 +131,12 @@ export default {
     },
     portrait: {
       change: "Cambiar retrato",
+      crop: "Elegir el encuadre del retrato",
+      cropFailed: "Esta imagen no se puede mostrar aquí.",
+      cropHint:
+        "Mueve el círculo sobre la cara y ajústalo. La imagen en sí no cambia.",
+      other: "Elegir otra imagen…",
+      whole: "Mostrar toda la imagen",
     },
     restore: "Restaurar",
     save: "Guardar",
@@ -224,6 +236,14 @@ export default {
     numbers: "Números",
     recordedUntil: "Datos a fecha de {{year}}",
     setHome: "Usar como persona principal",
+    vitalDate: {
+      birth: "Fecha de nacimiento",
+      death: "Fecha de defunción",
+    },
+    vitalPlace: {
+      birth: "Lugar de nacimiento",
+      death: "Lugar de defunción",
+    },
   },
   name: {
     passOn: "Compartir",
@@ -306,6 +326,8 @@ export default {
   },
   ties: {
     add: "Añadir relación",
+    addTo: "Añadir a «{{group}}»",
+    addToYear: "Añadir a «{{group}}» ({{year}})",
     description:
       "Quien aparece junto a esta persona en un registro, como padrino o testigo de boda, se muestra aquí por sí solo y se cambia en el evento. Vincula aquí amigos, vecinos o un tutor.",
     of: "{{relation}} de",

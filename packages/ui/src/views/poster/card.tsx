@@ -228,6 +228,7 @@ export const CardFront = ({
           font={style.font}
           marks={false}
           scale={scale}
+          words={style.words}
           bridges={style.bridges}
           ties={style.ties}
           hues={style.hues}

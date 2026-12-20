@@ -1,4 +1,4 @@
-import { useRoleLine } from "../circle/index";
+import type { ArtWords } from "./art-words";
 import { personMark } from "./pick";
 import type { PaperColours } from "./ring-art";
 import { UMFELD_NAME, UMFELD_ROLE } from "./umfeld";
@@ -17,14 +17,15 @@ export const UmfeldArt = ({
   colours,
   line,
   middle,
+  words,
 }: {
   ring: UmfeldRing;
   colours: PaperColours;
   /** The colour of lines on this paper. */
   line: string;
   middle: string;
+  words: ArtWords;
 }) => {
-  const roleOf = useRoleLine();
   const { cx, cy, radius, from } = ring;
   return (
     <g data-slot="poster-umfeld">
@@ -40,7 +41,7 @@ export const UmfeldArt = ({
       {ring.entries.map((entry) => {
         const dx = (entry.x - cx) / radius;
         const dy = (entry.y - cy) / radius;
-        const role = roleOf(entry.member, middle);
+        const role = words.role(entry, middle);
         return (
           <g
             key={entry.key}

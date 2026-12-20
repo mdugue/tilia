@@ -1,7 +1,9 @@
 import type { NameStyle } from "@urahn/core";
 import { useId, useMemo } from "react";
 
-import { useLabels } from "../../lib/labels";
+import { FaceArt } from "../../components/face-art";
+import type { FaceFrame } from "../../lib/face-frame";
+import type { ArtWords } from "./art-words";
 import { hueOf, inkOn, mix, pairHue, OTHER } from "./colours";
 import {
   BOX_PAD as PAD,
@@ -121,11 +123,14 @@ const boxPaint = (
 /** A person's portrait, round, with a hairline in the box's colour. */
 const Portrait = ({
   href,
+  frame,
   x,
   y,
   edge,
 }: {
   href: string;
+  /** How the picture lies in the circle; without one, cut about its middle. */
+  frame?: FaceFrame;
   x: number;
   y: number;
   edge: string;
@@ -137,12 +142,11 @@ const Portrait = ({
       <clipPath id={clip}>
         <circle cx={x} cy={y} r={radius} />
       </clipPath>
-      <image
+      <FaceArt
         clipPath={`url(#${clip})`}
-        height={PORTRAIT_SIZE}
+        frame={frame ?? null}
         href={href}
-        preserveAspectRatio="xMidYMid slice"
-        width={PORTRAIT_SIZE}
+        size={PORTRAIT_SIZE}
         x={x - radius}
         y={y - radius}
       />
@@ -167,19 +171,20 @@ const TreeBox = ({
   colours,
   measure,
   nameStyle,
+  words,
 }: {
   box: PosterBox;
   boxStyle: BoxStyle;
   colours: TreeColours;
   measure: Measure;
   nameStyle: NameStyle;
+  words: ArtWords;
 }) => {
-  const labels = useLabels();
   /** "1878–1941", as printed, or the person's lifespan. */
   const yearsOf = (personId: string, given: string | undefined): string =>
-    given ?? labels.lifespan(personId);
+    given ?? words.years(personId);
   const { lines, fontSize } = boxName(
-    labels.person(box.personId, nameStyle),
+    words.name(box.personId, nameStyle),
     measure
   );
   const { fill, edge, mark: stroke } = boxPaint(box, boxStyle, colours);
@@ -222,6 +227,7 @@ const TreeBox = ({
       {box.portrait ? (
         <Portrait
           edge={stroke ?? (edge === "none" ? quiet : edge)}
+          frame={box.portraitFrame}
           href={box.portrait}
           x={middle}
           y={box.y + PAD + PORTRAIT_SIZE / 2}
@@ -287,7 +293,7 @@ const TreeBox = ({
         />
       ) : null}
       {box.partners.map((partnerId, index) => {
-        const name = labels.person(partnerId, "short");
+        const name = words.name(partnerId, "short");
         const mark = numbered ? `∞${index + 1} ` : "∞ ";
         return (
           <text
@@ -542,6 +548,7 @@ export const TreeArt = ({
   nameStyle,
   boxStyle,
   bands,
+  words,
 }: {
   boxStyle: BoxStyle;
   bands: boolean;
@@ -549,6 +556,7 @@ export const TreeArt = ({
   colours: TreeColours;
   measure: Measure;
   nameStyle: NameStyle;
+  words: ArtWords;
 }) => {
   const paths = useMemo(
     () => [
@@ -622,6 +630,7 @@ export const TreeArt = ({
           key={box.key}
           measure={measure}
           nameStyle={nameStyle}
+          words={words}
         />
       ))}
       {layout.rows?.map((row) => (

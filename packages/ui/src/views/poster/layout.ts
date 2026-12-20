@@ -7,6 +7,8 @@ import {
 import type { TreeSnapshot } from "@urahn/core";
 
 import { yearOfEvent } from "../../lib/event-year";
+import { portraitOf as personPortrait } from "../../lib/face-frame";
+import type { FaceFrame } from "../../lib/face-frame";
 import type { Arrangement } from "./arrange";
 import { OTHER, SIDES } from "./colours";
 import type { HueOrder, LegendEntry } from "./colours";
@@ -195,6 +197,8 @@ export interface PosterBox {
   partnerYears?: readonly string[];
   /** The person's portrait, where portraits are shown. */
   portrait?: string;
+  /** How the portrait lies in its circle, where the person has a region on it. */
+  portraitFrame?: FaceFrame;
   /**
    * Whose child the person is, as the number of the partner in the
    * parent's box (from 1), where the parent had children with several.
@@ -308,7 +312,19 @@ interface TreeNode {
   extra?: number;
   /** The person's portrait, a picture's data address, where portraits are shown. */
   portrait?: string;
+  portraitFrame?: FaceFrame;
 }
+
+/** A portrait and how it lies in its circle. */
+interface Pictured {
+  portrait: string;
+  portraitFrame?: FaceFrame;
+}
+
+const picturedOf = (node: Partial<Pictured>): Partial<Pictured> => ({
+  ...(node.portrait ? { portrait: node.portrait } : {}),
+  ...(node.portraitFrame ? { portraitFrame: node.portraitFrame } : {}),
+});
 
 /** Lines of a box's name, as `boxName` sets them in tree-art. */
 export const NAME_LEADING = 1.2;
@@ -320,13 +336,12 @@ export const NAME_LEADING = 1.2;
 const roomForNames = (
   node: TreeNode,
   words: PosterWords,
-  portraitOf: (personId: string) => string | null
+  portraitOf: (personId: string) => Pictured | null
 ): TreeNode => {
   const children = node.children.map((child) =>
     roomForNames(child, words, portraitOf)
   );
-  const portrait = portraitOf(node.personId);
-  const pictured = portrait ? { portrait } : {};
+  const pictured = portraitOf(node.personId) ?? {};
   if (node.partners.length === 0) {
     return { ...node, ...pictured, children };
   }
@@ -346,13 +361,16 @@ export const PORTRAIT_ROOM = PORTRAIT_SIZE + 2;
 /** A person's portrait as the tree shows it: their main picture's thumbnail. */
 const portraitsIn =
   (snapshot: TreeSnapshot, shown: boolean) =>
-  (personId: string): string | null => {
+  (personId: string): Pictured | null => {
     if (!shown) {
       return null;
     }
-    const mediaId = snapshot.persons.get(personId)?.primaryMediaId;
-    return mediaId
-      ? (snapshot.media.get(mediaId)?.thumbnailDataUrl ?? null)
+    const found = personPortrait(snapshot, personId);
+    return found
+      ? {
+          portrait: found.source,
+          ...(found.frame ? { portraitFrame: found.frame } : {}),
+        }
       : null;
   };
 
@@ -664,7 +682,7 @@ const stackBoxes = (item: Placed, rowTop: number): PosterBox[] => {
       note: node.note,
       partners: node.partners,
       personId: node.personId,
-      ...(node.portrait ? { portrait: node.portrait } : {}),
+      ...picturedOf(node),
       x: item.stackColumn * STEP,
       y,
     });
@@ -765,7 +783,7 @@ const drawTree = (
       note: item.node.note,
       partners: item.node.partners,
       personId: item.node.personId,
-      ...(item.node.portrait ? { portrait: item.node.portrait } : {}),
+      ...picturedOf(item.node),
       x: item.column * columnStep,
       y,
     };
@@ -958,7 +976,7 @@ const splitWide = (
 const everyonePoster = (
   snapshot: TreeSnapshot,
   words: PosterWords,
-  portraitOf: (personId: string) => string | null
+  portraitOf: (personId: string) => Pictured | null
 ): PosterLayout => {
   const trees = everyoneTrees(snapshot);
   let area = 0;

@@ -306,3 +306,32 @@ describe("coordinates and links", () => {
     expect(parseCoordinate("5.", "lat").ok).toBe(false);
   });
 });
+
+describe("searchPlaceTree under a filter", () => {
+  test("keeps what passes with its ancestors, and only that below a match", async () => {
+    const { snapshot } = await loadDemo();
+    const tree = buildPlaceTree(snapshot);
+    const village = idOf(snapshot, "Lindenthal");
+    const saxony = idOf(snapshot, "Sachsen");
+    const found = searchPlaceTree(tree.roots, null, new Set([village, saxony]));
+    expect(found.matchCount).toBe(2);
+    expect(names(found.roots)).toEqual(["Deutschland"]);
+    const kept = found.roots[0]?.children ?? [];
+    expect(names(kept)).toEqual(["Sachsen"]);
+    const below = (node: PlaceNode | undefined): string[] =>
+      node ? [node.name, ...node.children.flatMap(below)] : [];
+    // The church under the village does not pass: it is not shown.
+    expect(below(kept[0])).not.toContain("Kirche St. Nikolai");
+    expect(below(kept[0])).toContain("Lindenthal");
+  });
+
+  test("says which places are located", async () => {
+    const { snapshot } = await loadDemo();
+    const tree = buildPlaceTree(snapshot);
+    for (const place of snapshot.places.values()) {
+      expect(tree.byId.get(place.id)?.located).toBe(
+        place.lat !== null && place.lng !== null
+      );
+    }
+  });
+});

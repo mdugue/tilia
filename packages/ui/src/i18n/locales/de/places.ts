@@ -1,4 +1,13 @@
 export default {
+  list: {
+    all: "Alle",
+    count: "{{shown, number}} von {{total, number}}",
+    located: "Mit Koordinaten",
+    locatedNo: "Ohne Koordinaten, fehlt auf der Karte",
+    locatedShort: "Karte",
+    locatedYes: "Hat Koordinaten und erscheint auf der Karte",
+    unlocated: "Ohne Koordinaten",
+  },
   picker: {
     create: "„{{name}}“ als neuen Ort anlegen",
     within: "in {{place}}",

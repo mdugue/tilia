@@ -1,6 +1,7 @@
 import type { NameStyle } from "@urahn/core";
 import { memo } from "react";
 
+import type { ArtWords } from "./art-words";
 import { hueOf, mix } from "./colours";
 import type { Hues } from "./colours";
 import type { TitleAlign } from "./fan";
@@ -128,6 +129,8 @@ export interface PosterStyle {
   boxStyle: BoxStyle;
   /** Tree: every other generation on a faint band. */
   bands: boolean;
+  /** The words the drawing looks up. */
+  words: ArtWords;
 }
 
 type Colours = (typeof POSTER_THEMES)[PosterTheme] & {
@@ -282,7 +285,9 @@ const DrawingParts = ({
   font,
   scale,
   marks,
+  words,
 }: {
+  words: ArtWords;
   /** The names' face follows the title's (`nameFontOf`). */
   font: PosterFont;
   /** How far the drawing is shrunk on the paper: gaps and corners are measured there. */
@@ -331,6 +336,7 @@ const DrawingParts = ({
               line={colours.line}
               middle={layout.fan.centre.personId}
               ring={layout.umfeld}
+              words={words}
             />
           ) : null}
         </g>
@@ -342,11 +348,13 @@ const DrawingParts = ({
           marked={marked}
           sun={layout.sun}
           ties={ties}
+          undated={words.undated}
         />
       ) : null}
       {layout.timeline ? (
         <TimelineArt
           colours={colours}
+          eraName={words.era}
           measure={measure}
           timeline={layout.timeline}
         />
@@ -359,6 +367,7 @@ const DrawingParts = ({
           layout={layout}
           measure={measure}
           nameStyle={nameStyle}
+          words={words}
         />
       ) : null}
       <Legend colours={colours} items={layout.legend} />
@@ -628,6 +637,7 @@ export const PosterArt = ({
             boxStyle={style.boxStyle}
             bands={style.bands}
             theme={style.theme}
+            words={style.words}
           />
         </g>
       </g>
