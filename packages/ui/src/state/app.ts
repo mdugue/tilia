@@ -1107,7 +1107,7 @@ export const isUntouchedDraft = (): boolean =>
 
 /**
  * Takes back the newest stored change, also from an edit page nothing was
- * done on yet: the page before it was saved on the way there (D-129).
+ * done on yet: the page before it was saved on the way there (D-130).
  */
 export const undoStored = async (): Promise<boolean> => {
   if (isDrafting() && !isUntouchedDraft()) {

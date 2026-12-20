@@ -127,7 +127,7 @@ const onwardFrom = (to: Route): Route => {
 };
 
 /**
- * What "Edit" means everywhere (D-52, D-129): from here on everything that
+ * What "Edit" means everywhere (D-52, D-130): from here on everything that
  * is written is a draft (`beginDraft`). "Fertig" (Cmd/Ctrl+S) stores it in
  * one undoable step and leads back to reading; it is never disabled and
  * without changes just leads back. Going on to another place stores it

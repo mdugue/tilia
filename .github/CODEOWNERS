@@ -1,0 +1,29 @@
+# Files a change to which is looked at twice. Urahn has one maintainer, so
+# this does not assign a reviewer; it marks, in every pull request, the files
+# that decide what passes and the ones where a mistake cannot be taken back.
+
+# What decides whether a change passes
+/.github/                    @mdugue
+/scripts/check.sh            @mdugue
+/.claude/settings.json       @mdugue
+/.claude/hooks/              @mdugue
+/REVIEW.md                   @mdugue
+/bunfig.toml                 @mdugue
+/oxlint.config.ts            @mdugue
+/apps/web/e2e/run.ts         @mdugue
+/apps/web/e2e/harness/       @mdugue
+/packages/core/src/__tests__/architecture.test.ts @mdugue
+
+# Migrations: a database remembers each one by its id
+/packages/core/drizzle/      @mdugue
+
+# Releases: versions, the changelog, the updater and its key
+/CHANGELOG.md                @mdugue
+/.release-please-manifest.json @mdugue
+/release-please-config.json  @mdugue
+/apps/desktop/src-tauri/tauri*.conf.json @mdugue
+/apps/desktop/src-tauri/capabilities/ @mdugue
+
+# What leaves the device (D-67)
+/packages/ui/src/lib/error-report*.ts @mdugue
+/apps/web/src/visits.ts      @mdugue

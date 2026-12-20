@@ -425,7 +425,7 @@ export const isRecordPage = (
 /**
  * The same place in its edit state, where it has one: the page of a record
  * or the tree of a person. `null` for every other place and for one that
- * is edited already. Editing goes along to such a place (D-129).
+ * is edited already. Editing goes along to such a place (D-130).
  */
 export const editStateOf = (route: Route): Route | null => {
   if (isEditRoute(route)) {

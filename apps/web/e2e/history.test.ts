@@ -73,12 +73,16 @@ e2e("several changes are undone up to a point", async (app) => {
 
   const history = await openHistory(page);
   // Newest first: the last entry is the first rename.
+  // A row is named by the change it lists; its title says what a click
+  // does to it.
+  // oxlint-disable-next-line playwright/no-get-by-title
   await history
     .getByTitle(t("changes:action.undoTo"), { exact: true })
     .last()
     .click();
   await expect(pageTitle(page, LEIPZIG)).toBeVisible();
 
+  // oxlint-disable-next-line playwright/no-get-by-title
   await history
     .getByTitle(t("changes:action.redoTo"), { exact: true })
     .last()

@@ -22,20 +22,10 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           tree-utile-token: ${{ secrets.TREE_UTILE_TOKEN }}
-      - name: Format
-        run: bun fmt --check
-      - name: Typecheck
-        run: bun check
-      - name: Lint
-        run: bun run lint
-      - name: Tests
-        run: bun test --parallel
-      - name: Build web
-        run: bun run --filter @urahn/web build
-      - name: Build desktop frontend
-        run: bun run --filter @urahn/desktop build
-      - name: Build site
-        run: bun run --filter @urahn/site build
+      # The same script the Stop hook of a cloud session runs
+      # (.claude/hooks/on-stop.sh), so the two cannot drift apart.
+      - name: Format, types, lint, tests, builds
+        run: bash scripts/check.sh
 
   # The web app in a real browser (ADR 011). Its own job: it needs a browser
   # and runs beside the checks instead of after them.
