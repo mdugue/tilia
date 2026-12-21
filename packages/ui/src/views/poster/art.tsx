@@ -6,19 +6,13 @@ import { hueOf, LEAST_LINE, mix } from "./colours";
 import type { Hues, LegendEntry } from "./colours";
 import type { TitleAlign } from "./fan";
 import { FanPosterArt } from "./fan-art";
-import { LEGEND_FONT } from "./layout";
+import { LEGEND_FONT, placeRows } from "./layout";
 import type { BoxStyle, LegendItem, PosterLayout } from "./layout";
 import type { Measure } from "./metrics";
-import {
-  columnName,
-  FOOT_DOT,
-  FOOT_GAP,
-  FOOT_ROW,
-  POSTER_MARGIN,
-} from "./paper";
+import { columnName, FOOT_GAP, FOOT_ROW, POSTER_MARGIN } from "./paper";
 import type { SheetFrame } from "./paper";
 import { groupMark, TITLE_MARK } from "./pick";
-import { drawingOrigin, entryWidth, footLegend, posterGrid } from "./register";
+import { drawingOrigin, footLegend, posterGrid } from "./register";
 import { SunArt } from "./sun-art";
 import { TimelineArt } from "./timeline-art";
 import { TreeArt } from "./tree-art";
@@ -215,40 +209,15 @@ const footItems = (
   frame: SheetFrame,
   width: number,
   height: number
-): LegendItem[] => {
-  const room = width - 2 * frame.margin;
-  const widthOf = (entry: LegendEntry) =>
-    (entryWidth(entry) + FOOT_DOT) * frame.text;
-  const gap = FOOT_GAP * frame.text;
-  const rows: LegendEntry[][] = [[]];
-  let used = 0;
-  for (const entry of entries) {
-    const need = widthOf(entry);
-    const row = rows.at(-1);
-    if (row && row.length > 0 && used + need > room) {
-      rows.push([entry]);
-      used = need + gap;
-    } else {
-      row?.push(entry);
-      used += need + gap;
-    }
-  }
-  const items: LegendItem[] = [];
-  const first =
-    height - frame.margin - (rows.length - 0.5) * FOOT_ROW * frame.text;
-  for (const [index, row] of rows.entries()) {
-    let total = gap * (row.length - 1);
-    for (const entry of row) {
-      total += widthOf(entry);
-    }
-    let x = (width - total) / 2 + frame.text * 0.42;
-    for (const entry of row) {
-      items.push({ ...entry, x, y: first + index * FOOT_ROW * frame.text });
-      x += widthOf(entry) + gap;
-    }
-  }
-  return items;
-};
+): LegendItem[] =>
+  placeRows(entries, frame.rows, {
+    font: frame.text,
+    gap: FOOT_GAP * frame.text,
+    step: FOOT_ROW * frame.text,
+    top:
+      height - frame.margin - (frame.rows.length - 0.5) * FOOT_ROW * frame.text,
+    width,
+  });
 
 /** Size of the squares' names in the margin, in mm. */
 const GRID_FONT = 4;

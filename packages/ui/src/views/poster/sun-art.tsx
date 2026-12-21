@@ -2,9 +2,9 @@ import { useId } from "react";
 
 import { hueOf, inkOn, mix, inked } from "./colours";
 import { personMark } from "./pick";
-import { DiscText, FAINT, RingField, RingName } from "./ring-art";
+import { DiscText, FAINT, RingField, RingName, textArc } from "./ring-art";
 import type { PaperColours } from "./ring-art";
-import { CORE, point } from "./rings";
+import { CORE } from "./rings";
 import type { RingSegment } from "./rings";
 import type { SunAxis, SunBridge, SunCrown, SunFan, SunLayout } from "./sun";
 
@@ -125,6 +125,8 @@ export const SunFanArt = ({
 
 /** How much of the ink a crown's colour takes, so it reads on the paper. */
 const CROWN_INK = 0.45;
+/** Half the arc a crown's line is drawn on: more than any crown takes. */
+const CROWN_ARC = 1.4;
 
 /**
  * The stem's name bent over its fan: read left to right, clockwise over
@@ -143,17 +145,10 @@ const Crown = ({
 }) => {
   const id = useId();
   const { angle, radius, size, text } = crown;
-  const below = Math.sin(angle) > 0;
-  const [start, end] = below
-    ? [angle + CROWN_ARC, angle - CROWN_ARC]
-    : [angle - CROWN_ARC, angle + CROWN_ARC];
-  const [x0, y0] = point(fan.x, fan.y, radius, start);
-  const [x1, y1] = point(fan.x, fan.y, radius, end);
-  const r = radius.toFixed(2);
   return (
     <g opacity={faint ? FAINT : undefined} pointerEvents="none">
       <path
-        d={`M${x0.toFixed(2)},${y0.toFixed(2)}A${r},${r} 0 0 ${below ? 0 : 1} ${x1.toFixed(2)},${y1.toFixed(2)}`}
+        d={textArc(fan.x, fan.y, radius, angle, CROWN_ARC)}
         fill="none"
         id={id}
       />
@@ -171,9 +166,6 @@ const Crown = ({
     </g>
   );
 };
-/** Half the arc a crown's line is drawn on: more than any crown takes. */
-const CROWN_ARC = 1.4;
-
 /** How far a bridge bows out, as a share of its length. */
 const BOW = 0.18;
 const BRIDGE_WIDTH = 0.35;

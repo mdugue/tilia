@@ -54,8 +54,6 @@ export const withBleed = (
   height: height + 2 * bleed,
   width: width + 2 * bleed,
 });
-/** Height of the title band at scale 1. */
-export const TITLE_BAND = 30;
 /** Height of a person's name at scale 1, in mm (about 10 pt). */
 export const NAME_SIZE = 3.6;
 const MM_PER_POINT = 0.3528;
@@ -164,28 +162,31 @@ export interface SheetFrame {
   title: number;
   /** Height of the legend's letters. */
   text: number;
-  /** Rows of the legend. */
-  rows: number;
+  /** What is left between head and foot, for the drawing. */
+  room: number;
+  /** The legend's entries in rows, each by its place among them. */
+  rows: number[][];
 }
 
-/** Rows that entries of these widths (in text heights) take in `room`. */
-const legendRows = (
+/**
+ * Things of these widths set side by side, `gap` apart, in rows no wider
+ * than `room`: each row lists their places in `widths`.
+ */
+export const flowRows = (
   widths: readonly number[],
-  text: number,
+  gap: number,
   room: number
-): number => {
-  if (widths.length === 0) {
-    return 0;
-  }
-  let rows = 1;
+): number[][] => {
+  const rows: number[][] = [];
   let used = 0;
-  for (const width of widths) {
-    const need = (width + FOOT_DOT + FOOT_GAP) * text;
-    if (used > 0 && used + need - FOOT_GAP * text > room) {
-      rows += 1;
-      used = need;
+  for (const [index, width] of widths.entries()) {
+    const row = rows.at(-1);
+    if (row && used + gap + width <= room) {
+      row.push(index);
+      used += gap + width;
     } else {
-      used += need;
+      rows.push([index]);
+      used = width;
     }
   }
   return rows;
@@ -204,11 +205,19 @@ export const sheetFrame = (
   const margin = Math.max(POSTER_MARGIN, short * MARGIN_SHARE);
   const title = Math.max(TITLE_LEAST, short * TITLE_SHARE);
   const text = Math.max(FOOT_TEXT_LEAST, short * FOOT_TEXT_SHARE);
-  const rows = legendRows(legend, text, sheetW - 2 * margin);
+  const rows = flowRows(
+    legend.map((width) => (width + FOOT_DOT) * text),
+    FOOT_GAP * text,
+    sheetW - 2 * margin
+  );
+  const head = title * HEAD_ROOM;
+  const foot =
+    rows.length === 0 ? 0 : (rows.length * FOOT_ROW + FOOT_AIR) * text;
   return {
-    foot: rows === 0 ? 0 : (rows * FOOT_ROW + FOOT_AIR) * text,
-    head: title * HEAD_ROOM,
+    foot,
+    head,
     margin,
+    room: sheetH - 2 * margin - head - foot,
     rows,
     text,
     title,
@@ -224,10 +233,7 @@ const scaleOn = (
   legend: readonly number[]
 ): number => {
   const frame = sheetFrame(sheetW, sheetH, legend);
-  return Math.min(
-    (sheetW - 2 * frame.margin) / width,
-    (sheetH - 2 * frame.margin - frame.head - frame.foot) / height
-  );
+  return Math.min((sheetW - 2 * frame.margin) / width, frame.room / height);
 };
 
 /** How the drawing fits on each paper, on the side asked for, else the better one. */
@@ -260,6 +266,25 @@ const paperFits = (
 
 const FRAME_ROUNDS = 6;
 
+/** The sheet a drawing of `width` × `height` mm needs around it at `scale`. */
+export const sheetAround = (
+  width: number,
+  height: number,
+  scale: number,
+  legend: readonly number[]
+): { width: number; height: number } => {
+  let sheetW = width * scale + 2 * POSTER_MARGIN;
+  let sheetH = height * scale + 2 * POSTER_MARGIN;
+  // The frame depends on the sheet and the sheet on the frame: a few
+  // rounds settle it.
+  for (let round = 0; round < FRAME_ROUNDS; round += 1) {
+    const frame = sheetFrame(sheetW, sheetH, legend);
+    sheetW = width * scale + 2 * frame.margin;
+    sheetH = height * scale + 2 * frame.margin + frame.head + frame.foot;
+  }
+  return { height: sheetH, width: sheetW };
+};
+
 /** Id of the size at which names are readable, when no paper is enough. */
 export const READABLE = "readable";
 
@@ -279,15 +304,12 @@ const readableFit = (
   const drawn = sizes.filter((size) => size > 0);
   const small = drawn[Math.floor(drawn.length * (1 - GOOD_SHARE))] ?? NAME_SIZE;
   const scale = (READABLE_POINTS * MM_PER_POINT * READABLE_MARGIN) / small;
-  // The frame depends on the sheet and the sheet on the frame: a few
-  // rounds settle it.
-  let sheetW = width * scale + 2 * POSTER_MARGIN;
-  let sheetH = height * scale + 2 * POSTER_MARGIN;
-  for (let round = 0; round < FRAME_ROUNDS; round += 1) {
-    const frame = sheetFrame(sheetW, sheetH, legend);
-    sheetW = width * scale + 2 * frame.margin;
-    sheetH = height * scale + 2 * frame.margin + frame.head + frame.foot;
-  }
+  const { width: sheetW, height: sheetH } = sheetAround(
+    width,
+    height,
+    scale,
+    legend
+  );
   const short = Math.min(sheetW, sheetH);
   const long = Math.max(sheetW, sheetH);
   const share = readableShare(sizes, scale);

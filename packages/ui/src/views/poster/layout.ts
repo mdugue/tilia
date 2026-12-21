@@ -10,16 +10,16 @@ import { yearOfEvent } from "../../lib/event-year";
 import { portraitOf as personPortrait } from "../../lib/face-frame";
 import type { FaceFrame } from "../../lib/face-frame";
 import type { Arrangement } from "./arrange";
-import { OTHER, SIDES } from "./colours";
+import { entryWidth, OTHER, SIDES } from "./colours";
 import type { HueOrder, LegendEntry } from "./colours";
 import { cutTree, reachTree } from "./cut";
 import { hasSides, layoutFanPoster } from "./fan";
 import type { FanForm, FanPoster, FanWords } from "./fan";
 import { countsAmong, INCLUDE_ALL, INCLUDE_KEYS, includeTree } from "./include";
 import type { Include, IncludeCounts, IncludedTree } from "./include";
-import { GUESSED_LETTER, narrowestSplit } from "./metrics";
+import { narrowestSplit } from "./metrics";
 import type { Measure } from "./metrics";
-import { NAME_SIZE } from "./paper";
+import { flowRows, FOOT_DOT, NAME_SIZE } from "./paper";
 import type { PosterPeriod } from "./periods";
 import { birthKey } from "./rings";
 import type { Descent } from "./rings";
@@ -244,7 +244,7 @@ export interface PosterLayout {
   /** Height of every name at scale 1, in mm, smallest first. */
   nameSizes: number[];
   /** What the colours stand for, on the poster: the largest groups, placed
-   * at the foot (or in a timeline's corner) by `layoutPoster`. */
+   * under the drawing by `layoutPoster`. */
   legend: LegendItem[];
   /**
    * The legend as it stands at the foot of a sheet, where its entries all
@@ -254,9 +254,9 @@ export interface PosterLayout {
   /** Every group with a colour, the largest first, for choosing colours. */
   groups: LegendEntry[];
   /**
-   * Height the legend adds under the drawing, in mm at scale 1; 0 or absent
-   * where it stands inside the drawing or there is none. A poster sets
-   * such a legend at the foot of its sheet instead (`sheetPlan`).
+   * Height the legend adds under the drawing, in mm at scale 1; absent
+   * without one. A poster sets it at the foot of its sheet instead
+   * (`sheetFrame`).
    */
   foot?: number;
   /** One fan around a person (kind "fan"). */
@@ -280,41 +280,59 @@ export interface LegendItem extends LegendEntry {
   y: number;
 }
 
-const legendWidth = (entry: LegendEntry): number =>
-  LEGEND_FONT * (1.6 + (entry.width ?? entry.label.length * GUESSED_LETTER));
+/**
+ * A legend's entries set in `rows` (`flowRows`), each row centred in
+ * `width`: the letters `font` high, the first row at `top`.
+ */
+export const placeRows = (
+  entries: readonly LegendEntry[],
+  rows: readonly (readonly number[])[],
+  {
+    font,
+    gap,
+    step,
+    top,
+    width,
+  }: { font: number; gap: number; step: number; top: number; width: number }
+): LegendItem[] => {
+  const widthOf = (entry: LegendEntry) => (entryWidth(entry) + FOOT_DOT) * font;
+  const items: LegendItem[] = [];
+  for (const [index, row] of rows.entries()) {
+    const placed = row.flatMap((at) => entries[at] ?? []);
+    let total = gap * (placed.length - 1);
+    for (const entry of placed) {
+      total += widthOf(entry);
+    }
+    let x = Math.max(0, (width - total) / 2) + font * 0.42;
+    for (const entry of placed) {
+      items.push({ ...entry, x, y: top + index * step });
+      x += widthOf(entry) + gap;
+    }
+  }
+  return items;
+};
 
-/** The entries in rows as wide as the drawing, each row centred. */
+/** The entries in rows as wide as the drawing, from `top` down. */
 const placeLegend = (
   entries: readonly LegendEntry[],
   width: number,
   top: number
 ): { items: LegendItem[]; height: number } => {
-  const rows: LegendEntry[][] = [[]];
-  let used = 0;
-  for (const entry of entries) {
-    const need = legendWidth(entry) + LEGEND_GAP;
-    const row = rows.at(-1);
-    if (row && row.length > 0 && used + need > width) {
-      rows.push([entry]);
-      used = need;
-    } else {
-      row?.push(entry);
-      used += need;
-    }
-  }
-  const items: LegendItem[] = [];
-  for (const [index, row] of rows.entries()) {
-    let total = LEGEND_GAP * (row.length - 1);
-    for (const entry of row) {
-      total += legendWidth(entry);
-    }
-    let x = Math.max(0, (width - total) / 2) + LEGEND_FONT * 0.4;
-    for (const entry of row) {
-      items.push({ ...entry, x, y: top + LEGEND_TOP + index * LEGEND_ROW });
-      x += legendWidth(entry) + LEGEND_GAP;
-    }
-  }
-  return { height: LEGEND_TOP + rows.length * LEGEND_ROW, items };
+  const rows = flowRows(
+    entries.map((entry) => (entryWidth(entry) + FOOT_DOT) * LEGEND_FONT),
+    LEGEND_GAP,
+    width
+  );
+  return {
+    height: LEGEND_TOP + rows.length * LEGEND_ROW,
+    items: placeRows(entries, rows, {
+      font: LEGEND_FONT,
+      gap: LEGEND_GAP,
+      step: LEGEND_ROW,
+      top: top + LEGEND_TOP,
+      width,
+    }),
+  };
 };
 
 interface TreeNode {
@@ -2117,7 +2135,7 @@ const LEAD_LEAST = 2;
  * Karl", "Vorfahren von Anna") says them once: the words, then the names.
  * Nothing where the entries differ or the language puts the name first.
  */
-export const shortLegend = (
+const shortLegend = (
   entries: readonly LegendEntry[],
   words: Pick<PosterWords, "leads" | "unknown" | "width">
 ): LegendEntry[] | undefined => {
@@ -2147,31 +2165,7 @@ export const shortLegend = (
   ];
 };
 
-/** A timeline's legend, under it: a poster sets it at the foot of its sheet like every other. */
-export const timelineLegend = (
-  timeline: TimelineLayout,
-  groups: readonly LegendEntry[]
-): { legend: LegendItem[]; height: number; foot: number } => {
-  const entries = legendEntries(groups);
-  if (entries.length < 2) {
-    return { foot: 0, height: timeline.height, legend: [] };
-  }
-  const { items, height } = placeLegend(
-    entries,
-    timeline.width,
-    timeline.height
-  );
-  return { foot: height, height: timeline.height + height, legend: items };
-};
-
 const withLegend = ({ groups, ...layout }: Built): PosterLayout => {
-  if (layout.timeline) {
-    return {
-      ...layout,
-      groups,
-      ...timelineLegend(layout.timeline, groups),
-    };
-  }
   const entries = legendEntries(groups);
   if (entries.length < 2) {
     return { ...layout, groups, legend: [] };
@@ -2342,14 +2336,7 @@ const timelinePoster = (
     snapshot,
     options.rootId,
     part,
-    {
-      ...options.words,
-      // The years of someone living stay off where the poster keeps them off.
-      years: (personId) =>
-        options.livingYears || !isTreatedAsLiving(snapshot, personId)
-          ? options.words.years(personId)
-          : "",
-    },
+    options.words,
     options
   );
   return {
@@ -2578,13 +2565,7 @@ export const layoutPoster = (
       legend: [],
     };
   }
-  // The legend names the places of origin: written large over the fans as
-  // well, they only stood in the way of the names.
-  const named =
-    built.sun && options.arrangement !== "islands"
-      ? { ...built, sun: { ...built.sun, labels: [] } }
-      : built;
-  const placed = withLegend({ ...named, groups });
+  const placed = withLegend({ ...built, groups });
   return {
     ...placed,
     footLegend: shortLegend(placed.legend, options.words),

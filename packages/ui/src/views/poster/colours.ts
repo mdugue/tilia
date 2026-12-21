@@ -1,3 +1,5 @@
+import { GUESSED_LETTER } from "./metrics";
+
 /**
  * The colours of groups on a poster (places, lines, branches), in sets to
  * choose from. Like the themes they belong to the paper, not to the app;
@@ -376,6 +378,10 @@ export interface LegendEntry {
    */
   lead?: boolean;
 }
+
+/** Width of a legend entry's words, in text heights. */
+export const entryWidth = (entry: LegendEntry): number =>
+  entry.width ?? entry.label.length * GUESSED_LETTER;
 
 /**
  * Every group by its key, one colour each, the largest first. `null` keys

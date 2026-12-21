@@ -27,7 +27,7 @@ const YEAR = 2;
  * closer, step by step, until the drawing is no more than `WIDEST` times as
  * wide as high, so it fills a sheet and its names come out larger on it.
  */
-const YEAR_STEPS = [YEAR, 1.6, 1.25, 1, 0.8] as const;
+const YEAR_STEPS = [1.6, 1.25, 1, 0.8] as const;
 const WIDEST = 3.2;
 export const ROW = 3.6;
 export const BAR = 2.8;
@@ -40,8 +40,7 @@ const GAP = 1.5;
 /** Room above and below the rows for the years. */
 export const AXIS = 14;
 /** Room left and right of the lives, in mm. */
-export const TIMELINE_EDGE = 8;
-const MARGIN = TIMELINE_EDGE;
+const MARGIN = 8;
 /** A generation, to guess a birth from a parent's or child's. */
 const GENERATION = 30;
 /** A life without a known end is drawn this long, fading out. */
@@ -1014,7 +1013,7 @@ export const layoutTimeline = (
     };
   };
   let best = laid(YEAR);
-  for (const perYear of YEAR_STEPS.slice(1)) {
+  for (const perYear of YEAR_STEPS) {
     if (best.width <= best.height * WIDEST) {
       break;
     }

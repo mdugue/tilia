@@ -29,7 +29,7 @@ import { FONT_NAMES, THEME_NAMES } from "./art";
 import { useSeasonGreeting } from "./card";
 import { ColoursSection } from "./colour-choice";
 import type { GroupHues } from "./colour-choice";
-import { hueOf } from "./colours";
+import { entryWidth, hueOf } from "./colours";
 import type { LegendEntry } from "./colours";
 import { FAN_FORMS, fanFormOf, SHAPED_FORMS } from "./fan";
 import type { FanForm } from "./fan";
@@ -51,10 +51,11 @@ import type {
 } from "./layout";
 import { FORMATS, GENERATIONS, marksSomeone, sideOf } from "./look";
 import type { Format, PosterLook } from "./look";
-import { POSTER_MARGIN, SHEET_SIDES, TITLE_BAND } from "./paper";
+import { SHEET_SIDES, sheetAround } from "./paper";
 import { centimetres } from "./print-step";
 import { CutChoice, ReachChoice } from "./reach-choice";
 import type { Scope } from "./reach-choice";
+import { drawingHeight, footLegend } from "./register";
 import { DESCENTS, LINE_DESCENTS } from "./rings";
 import { SwitchRow } from "./section-title";
 
@@ -672,18 +673,23 @@ const AboutPanel = ({
   const { t } = useTranslation("poster");
   const locale = useLocale();
   const undated = layout?.timeline?.undated ?? 0;
+  const natural = layout
+    ? sheetAround(
+        layout.width,
+        drawingHeight(layout),
+        1,
+        footLegend(layout).map(entryWidth)
+      )
+    : null;
   return (
     <>
       <p className="m-0">{t(`about.${kind}`)}</p>
-      {layout ? (
+      {layout && natural ? (
         <p className="m-0">
           {t("natural", {
             count: layout.shown,
-            height: centimetres(
-              layout.height + TITLE_BAND + 2 * POSTER_MARGIN,
-              locale
-            ),
-            width: centimetres(layout.width + 2 * POSTER_MARGIN, locale),
+            height: centimetres(natural.height, locale),
+            width: centimetres(natural.width, locale),
           })}
         </p>
       ) : null}

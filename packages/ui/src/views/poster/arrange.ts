@@ -17,6 +17,17 @@ export type Arrangement = (typeof ARRANGEMENTS)[number];
 
 /** Steps of a fan's outline, around its middle. */
 export const BINS = 72;
+
+/** The steps of an outline between two angles, at least one. */
+export const binsBetween = (from: number, to: number): number[] => {
+  const full = 2 * Math.PI;
+  const first = Math.floor((from / full) * BINS);
+  const last = Math.max(first + 1, Math.ceil((to / full) * BINS));
+  return Array.from(
+    { length: last - first },
+    (_, index) => (((first + index) % BINS) + BINS) % BINS
+  );
+};
 /** Overlap two fans may have, and the raster that tests it. */
 const OVERLAP = 6;
 const CELL = 4;

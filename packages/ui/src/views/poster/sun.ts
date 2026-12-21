@@ -6,6 +6,7 @@ import {
   alongTime,
   AT_MIDDLE,
   BINS,
+  binsBetween,
   boxOf,
   inHeap,
   inIslands,
@@ -189,18 +190,10 @@ const widestReach = (profile: Float64Array, radius: number): number => {
 const TOP = (3 * Math.PI) / 2;
 
 /** Whether the fan reaches furthest everywhere within `half` of `angle`. */
-const reachesAround = (stem: Stem, angle: number, half: number): boolean => {
-  const full = 2 * Math.PI;
-  const first = Math.floor(((angle - half) / full) * BINS);
-  const last = Math.ceil(((angle + half) / full) * BINS);
-  for (let step = first; step <= last; step += 1) {
-    const at = ((step % BINS) + BINS) % BINS;
-    if ((stem.profile[at] ?? 0) < stem.radius - 1e-6) {
-      return false;
-    }
-  }
-  return true;
-};
+const reachesAround = (stem: Stem, angle: number, half: number): boolean =>
+  binsBetween(angle - half, angle + half).every(
+    (at) => (stem.profile[at] ?? 0) >= stem.radius - 1e-6
+  );
 
 /**
  * The stem's name as a crown: in capitals over the fan where it reaches
@@ -233,17 +226,13 @@ const crownStem = (stem: Stem, surname: string, width: Measure): void => {
     ? TOP
     : widestReach(stem.profile, stem.radius);
   const outer = inner + size + CROWN_CLEAR;
-  const full = 2 * Math.PI;
-  const first = Math.floor(((angle - half) / full) * BINS);
-  const last = Math.ceil(((angle + half) / full) * BINS);
-  for (let step = first; step <= last; step += 1) {
-    const at = ((step % BINS) + BINS) % BINS;
+  for (const at of binsBetween(angle - half, angle + half)) {
     stem.profile[at] = outer;
     if (stem.names) {
       stem.names[at] = outer;
     }
   }
-  stem.radius = Math.max(stem.radius, outer);
+  stem.radius = outer;
   stem.crown = { angle, radius, size, text };
 };
 
@@ -528,11 +517,20 @@ const labelIn = (
   return stem ? stemName(found) : found;
 };
 
-/** The places of origin written large behind the fans of each, where enough are born there. */
+/**
+ * The places of origin written large behind the fans of each, where enough
+ * are born there. None where a legend names them (`named`): written over
+ * the fans as well they only stand in the way of the names. One place
+ * alone gets no legend.
+ */
 const originLabels = (
   fans: readonly SunFan[],
-  legend: readonly LegendEntry[]
+  legend: readonly LegendEntry[],
+  named: boolean
 ): SunLabel[] => {
+  if (named && legend.length > 1) {
+    return [];
+  }
   const sums = new Map<number, [number, number, number]>();
   for (const fan of fans) {
     const before = sums.get(fan.group) ?? [0, 0, 0];
@@ -794,7 +792,6 @@ const namesReach = (
   width: (line: string, bold: boolean) => number
 ): Float64Array => {
   const reach = new Float64Array(BINS).fill(CORE);
-  const full = 2 * Math.PI;
   for (const segment of segments) {
     if (segment.lines.length === 0) {
       continue;
@@ -804,10 +801,7 @@ const namesReach = (
       Math.max(...segment.lines.map((line) => width(line, segment.strong))) *
       fontSize;
     const { outer, from, to } = inkOf(segment, widest);
-    const first = Math.floor((from / full) * BINS);
-    const last = Math.max(first + 1, Math.ceil((to / full) * BINS));
-    for (let bin = first; bin < last; bin += 1) {
-      const at = ((bin % BINS) + BINS) % BINS;
+    for (const at of binsBetween(from, to)) {
       reach[at] = Math.max(reach[at] ?? 0, outer + NAME_CLEAR);
     }
   }
@@ -822,6 +816,8 @@ export interface SunChoice {
   period?: PosterPeriod;
   /** How the fans are laid on the sheet. */
   arrangement?: Arrangement;
+  /** A legend goes with the drawing and names its groups. */
+  legend?: boolean;
 }
 
 export const layoutSun = (
@@ -832,6 +828,7 @@ export const layoutSun = (
     arrangement = "fill",
     colouring = "origin",
     descent = "father",
+    legend: named = false,
     period = "auto",
   }: SunChoice = {},
   onProgress?: (share: number) => void
@@ -1000,7 +997,7 @@ export const layoutSun = (
     y: island.y + dy,
   }));
   if (colouring === "origin" && heaped) {
-    labels.push(...originLabels(fans, legend));
+    labels.push(...originLabels(fans, legend, named));
   }
   return {
     axis,

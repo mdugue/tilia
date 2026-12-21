@@ -127,6 +127,7 @@ const Portrait = ({
   x,
   y,
   edge,
+  line,
 }: {
   href: string;
   /** How the picture lies in the circle; without one, cut about its middle. */
@@ -134,6 +135,8 @@ const Portrait = ({
   x: number;
   y: number;
   edge: string;
+  /** Width of the hairline around it. */
+  line: number;
 }) => {
   const clip = useId();
   const radius = PORTRAIT_SIZE / 2;
@@ -156,7 +159,7 @@ const Portrait = ({
         fill="none"
         r={radius}
         stroke={edge}
-        strokeWidth={0.3}
+        strokeWidth={line}
       />
     </g>
   );
@@ -232,6 +235,7 @@ const TreeBox = ({
           edge={stroke ?? (edge === "none" ? quiet : edge)}
           frame={box.portraitFrame}
           href={box.portrait}
+          line={inked(0.3, colours)}
           x={middle}
           y={box.y + PAD + PORTRAIT_SIZE / 2}
         />

@@ -14,7 +14,6 @@ const DISC_LINES = [
 /** Generation numbers stand this large on the paper, in mm. */
 const MARK_SIZE = 2.6;
 
-/** One fan around a person: the person in the middle, the rings around. */
 /** An empty field's line, in mm, and how far it steps back from the ink. */
 const EMPTY_LINE = 0.2;
 const EMPTY_PALE = 0.45;
@@ -54,6 +53,7 @@ const EmptyField = ({
   );
 };
 
+/** One fan around a person: the person in the middle, the rings around. */
 export const FanPosterArt = ({
   fan,
   colours,

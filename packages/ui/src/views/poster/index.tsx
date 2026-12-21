@@ -53,6 +53,7 @@ import {
 } from "./card";
 import type { CardSetup } from "./card";
 import { useGroupHues } from "./colour-choice";
+import { entryWidth } from "./colours";
 import { firstReach } from "./cut";
 import { DesignPanel } from "./design-panel";
 import type { PanelSection } from "./design-panel";
@@ -63,12 +64,7 @@ import { pickOnSheet } from "./draw/pick";
 import type { SheetData } from "./draw/protocol";
 import type { PickArea } from "./draw/scene";
 import { fontFilesFor } from "./fonts";
-import {
-  hueOrderOf,
-  layoutPoster,
-  POSTER_PARTS,
-  timelineLegend,
-} from "./layout";
+import { hueOrderOf, layoutPoster, POSTER_PARTS } from "./layout";
 import type {
   PosterKind,
   PosterLayout,
@@ -104,7 +100,7 @@ import {
   usePaperSummary,
 } from "./print-step";
 import type { Output } from "./print-step";
-import { drawingHeight, entryWidth, footLegend, frameOf } from "./register";
+import { drawingHeight, footLegend, frameOf } from "./register";
 import { useRegister, RegisterDocument } from "./register-page";
 import { PosterStart } from "./start";
 import { PosterTiles, TileGrid } from "./tiles";
@@ -672,17 +668,12 @@ const onPaper = (layout: PosterLayout, fit: PaperFit): PosterLayout => {
     return layout;
   }
   const frame = frameOf(layout, fit.width, fit.height);
-  const room =
-    (fit.height - 2 * frame.margin - frame.head - frame.foot) / fit.scale;
-  const timeline = stretchTimeline(layout.timeline, room);
-  // A legend switched off stays off when the rows move apart.
-  const groups = layout.legend.length > 0 ? layout.groups : [];
-  const placed = timelineLegend(timeline, groups);
-  // Rows moved apart leave the corner at least as free as before; a legend
-  // that left it all the same would have no room at the foot.
-  return placed.foot > 0 && frame.foot === 0
-    ? layout
-    : { ...layout, ...placed, timeline };
+  const timeline = stretchTimeline(layout.timeline, frame.room / fit.scale);
+  return {
+    ...layout,
+    height: timeline.height + (layout.foot ?? 0),
+    timeline,
+  };
 };
 
 /** Said while the tree has no one to draw. */

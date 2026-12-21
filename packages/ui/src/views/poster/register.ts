@@ -1,7 +1,7 @@
+import { entryWidth } from "./colours";
 import type { LegendEntry } from "./colours";
 import { namesIn } from "./layout";
 import type { PosterLayout } from "./layout";
-import { GUESSED_LETTER } from "./metrics";
 import { POSTER_MARGIN, sheetFrame, tileName } from "./paper";
 import type { SheetFrame } from "./paper";
 import { rowY } from "./timeline";
@@ -41,10 +41,6 @@ export const footLegend = (
   return layout.footLegend ?? layout.legend;
 };
 
-/** Width of a legend entry's words, in text heights. */
-export const entryWidth = (entry: LegendEntry): number =>
-  entry.width ?? entry.label.length * GUESSED_LETTER;
-
 /** The frame of the sheet a layout goes on: its legend at the foot counted in. */
 export const frameOf = (
   layout: Pick<PosterLayout, "legend" | "foot" | "footLegend">,
@@ -72,8 +68,7 @@ export const drawingOrigin = (
   scale: number
 ): { left: number; top: number; frame: SheetFrame } => {
   const frame = frameOf(layout, width, height);
-  const room = height - 2 * frame.margin - frame.head - frame.foot;
-  const spare = Math.max(0, room - drawingHeight(layout) * scale);
+  const spare = Math.max(0, frame.room - drawingHeight(layout) * scale);
   return {
     frame,
     left: (width - layout.width * scale) / 2,

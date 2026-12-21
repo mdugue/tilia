@@ -225,10 +225,13 @@ type Link = TimelineLayout["links"][number];
 const LinkLine = ({
   link,
   colours,
+  dot,
   pitch,
 }: {
   link: Link;
   colours: TimelineColours;
+  /** The dot's colour. */
+  dot: string;
   pitch: number;
 }) => {
   const width = inked(LINK_WIDTH, colours);
@@ -247,12 +250,7 @@ const LinkLine = ({
         y1={y1}
         y2={rowY(link.to, pitch) - half}
       />
-      <circle
-        cx={x}
-        cy={y1}
-        fill={mix(colours.ink, colours.box, 1 - LINK_INK - 0.2)}
-        r={LINK_DOT}
-      />
+      <circle cx={x} cy={y1} fill={dot} r={LINK_DOT} />
     </g>
   );
 };
@@ -271,6 +269,7 @@ export const TimelineArt = ({
   eraName: (id: EraId) => string;
 }) => {
   const bottom = timeline.height - AXIS;
+  const dot = mix(colours.ink, colours.box, 1 - LINK_INK - 0.2);
   // On a long axis the years are set larger, so they lead the eye on a
   // sheet where the lives are small.
   const yearSize = Math.min(
@@ -357,6 +356,7 @@ export const TimelineArt = ({
       {timeline.links.map((link) => (
         <LinkLine
           colours={colours}
+          dot={dot}
           key={`${link.x}:${link.from}:${link.to}`}
           link={link}
           pitch={timeline.pitch}

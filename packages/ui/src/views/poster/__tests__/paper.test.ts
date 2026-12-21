@@ -84,8 +84,8 @@ test("title, legend and margin grow with the sheet, and a legend takes room at i
   // No legend, no foot; a long one wraps into more rows on a narrow sheet.
   expect(small.foot).toBe(0);
   const entries = Array.from({ length: 8 }, () => 14);
-  expect(sheetFrame(210, 297, entries).rows).toBeGreaterThan(
-    sheetFrame(700, 1000, entries).rows
+  expect(sheetFrame(210, 297, entries).rows.length).toBeGreaterThan(
+    sheetFrame(700, 1000, entries).rows.length
   );
   // The drawing is fitted between head and foot: a legend makes it smaller.
   const [bare] = fitPapers(180, 240);
