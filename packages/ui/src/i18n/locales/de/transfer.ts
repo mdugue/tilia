@@ -42,6 +42,9 @@ export default {
   file: {
     saved: "Gespeichert in {{name}}",
     linked: "Urahn hält „{{name}}“ ab jetzt aktuell",
+    leftBehind:
+      "Die bisherige Datei bleibt liegen, wird aber nicht mehr aktualisiert.",
+    nameKept: "Die Datei heißt weiterhin „{{name}}“.",
     problem: {
       "changed-outside": {
         action: "Datei überschreiben",

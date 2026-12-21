@@ -8,6 +8,8 @@ import {
 import {
   Menu,
   MenuContent,
+  MenuGroup,
+  MenuGroupLabel,
   MenuItem,
   MenuSeparator,
   MenuTrigger,
@@ -28,9 +30,14 @@ import type { ProjectRef } from "@urahn/core";
 import {
   ArrowLeftRightIcon,
   ChevronsUpDownIcon,
+  CopyIcon,
+  FileUpIcon,
+  FolderInputIcon,
   HardDriveDownloadIcon,
   KeyboardIcon,
   LayersIcon,
+  PencilIcon,
+  PlusIcon,
   SearchIcon,
   ShareIcon,
   TriangleAlertIcon,
@@ -49,6 +56,7 @@ import {
   BackupCard,
   BackupDot,
   useBackupLine,
+  useKeptInFile,
 } from "../components/backup-card";
 import { ContextMenu } from "../components/context-menu";
 import { PersonCard, personCard } from "../components/person-card";
@@ -61,12 +69,15 @@ import { Keys } from "../keys/keys";
 import { moveRegion, openFocusedMenu } from "../keys/regions";
 import { useRevealKeys } from "../keys/reveal";
 import { focusSearch } from "../keys/targets";
-import { runSave } from "../lib/backup-action";
+import { runLinkFile, runSave } from "../lib/backup-action";
+import { runDuplicate } from "../lib/project-actions";
+import { run } from "../lib/run";
 import { stepWithKeys } from "../lib/undo-keys";
 import { useIsMobile } from "../lib/use-media-query";
 import { byRecent, projectName, useApp } from "../state/app";
 import type { BackupLevel } from "../state/backup";
 import { recordVisit } from "../state/history";
+import { pickAndOpen } from "../state/opening";
 import { useOtherTabs } from "../state/other-tabs";
 import { usePreviewFeatures } from "../state/preview-features";
 import { navigate, sectionHref, sectionOf, useRoute } from "../state/router";
@@ -86,12 +97,14 @@ import { Logo } from "./logo";
 import { NAV_GROUPS, navItemShown, SETTINGS_ITEM } from "./nav";
 import type { NavItem } from "./nav";
 import { usePageTitle } from "./page-title";
+import { CreateProjectDialog, openCreateProject } from "./project-actions";
 import {
   openProjects,
   PROJECT_ICON,
   ProjectsDialog,
   switchTo,
 } from "./projects-dialog";
+import { openRename, RenameDialog } from "./rename-dialog";
 import { openShortcutHelp, ShortcutHelp } from "./shortcut-help";
 import {
   SIDEBAR_PANEL,
@@ -160,9 +173,14 @@ const useOtherProjects = (): ProjectRef[] => {
   );
 };
 
+/**
+ * What can be done with the open tree as a whole, and the ways to another
+ * one, behind its name (D-136).
+ */
 const ProjectMenu = () => {
   const { t } = useTranslation("shell");
   const name = useApp(projectName);
+  const kept = useKeptInFile();
   const others = useOtherProjects();
   return (
     <Menu>
@@ -182,36 +200,39 @@ const ProjectMenu = () => {
         />
       </MenuTrigger>
       <MenuContent align="start">
-        {others.map((project) => (
-          <MenuItem
-            key={project.id}
-            onSelect={() => {
-              void switchTo(project);
-            }}
-            value={`project:${project.id}`}
-          >
-            <ProjectIcon location={project.location} />
-            <span className="min-w-0 flex-1 truncate">{project.name}</span>
-          </MenuItem>
-        ))}
-        <MenuItem
-          onSelect={() => {
-            openProjects();
-          }}
-          value="projects"
-        >
-          <LayersIcon aria-hidden="true" />
-          {t("project.all")}
+        <MenuItem onSelect={openRename} value="rename">
+          <PencilIcon aria-hidden="true" />
+          {t("project.rename")}
         </MenuItem>
-        <MenuSeparator />
+        {kept ? (
+          <MenuItem
+            onSelect={() => {
+              void runLinkFile();
+            }}
+            value="move"
+          >
+            <FolderInputIcon aria-hidden="true" />
+            {t("project.move")}
+          </MenuItem>
+        ) : (
+          <MenuItem
+            onSelect={() => {
+              void runSave();
+            }}
+            value="backup"
+          >
+            <HardDriveDownloadIcon aria-hidden="true" />
+            {t("project.backup")}
+          </MenuItem>
+        )}
         <MenuItem
           onSelect={() => {
-            void runSave();
+            void runDuplicate();
           }}
-          value="backup"
+          value="duplicate"
         >
-          <HardDriveDownloadIcon aria-hidden="true" />
-          {t("project.backup")}
+          <CopyIcon aria-hidden="true" />
+          {t("project.duplicate")}
         </MenuItem>
         <MenuItem
           onSelect={() => {
@@ -221,6 +242,52 @@ const ProjectMenu = () => {
         >
           <ShareIcon aria-hidden="true" />
           {t("project.export")}
+        </MenuItem>
+        <MenuSeparator />
+        <MenuItem
+          onSelect={() => {
+            openCreateProject();
+          }}
+          value="new"
+        >
+          <PlusIcon aria-hidden="true" />
+          {t("project.new")}
+        </MenuItem>
+        <MenuItem
+          onSelect={() => {
+            void run(pickAndOpen);
+          }}
+          value="open"
+        >
+          <FileUpIcon aria-hidden="true" />
+          {t("project.open")}
+        </MenuItem>
+        <MenuSeparator />
+        {others.length > 0 ? (
+          <MenuGroup>
+            <MenuGroupLabel>{t("menu:file.recent")}</MenuGroupLabel>
+            {others.map((project) => (
+              <MenuItem
+                key={project.id}
+                onSelect={() => {
+                  void switchTo(project);
+                }}
+                value={`project:${project.id}`}
+              >
+                <ProjectIcon location={project.location} />
+                <span className="min-w-0 flex-1 truncate">{project.name}</span>
+              </MenuItem>
+            ))}
+          </MenuGroup>
+        ) : null}
+        <MenuItem
+          onSelect={() => {
+            openProjects();
+          }}
+          value="projects"
+        >
+          <LayersIcon aria-hidden="true" />
+          {t("project.all")}
         </MenuItem>
       </MenuContent>
     </Menu>
@@ -282,9 +349,10 @@ const LINE_CLASS: Record<BackupLevel, string> = {
 };
 
 /**
- * For projects kept by the browser: how far the project is ahead of its
- * backup, in a line that is quiet until a backup is due. Behind it the
- * card with the one thing to do.
+ * For projects kept by the browser, right under the tree's name: the file
+ * it is kept in, or how far it is ahead of its backup, in a line that is
+ * quiet until something is due. Behind it the card with the one thing to
+ * do. Its dot and words stand under the logo and the name.
  */
 const BackupStatus = () => {
   const name = useApp(projectName);
@@ -297,7 +365,7 @@ const BackupStatus = () => {
   return (
     <Popover onOpenChange={setOpen} open={open}>
       <PopoverTrigger
-        className={`w-full justify-start gap-2 px-2 text-xs ${LINE_CLASS[line.level]}`}
+        className={`h-6 w-full justify-start gap-[0.9375rem] ps-[0.8125rem] pe-2 text-xs ${LINE_CLASS[line.level]}`}
         data-no-drag
         data-variant="ghost"
       >
@@ -307,8 +375,8 @@ const BackupStatus = () => {
       <PopoverContent
         align="start"
         className="flex w-80 flex-col gap-3 p-4"
-        side="top"
-        sideOffset={8}
+        side="bottom"
+        sideOffset={4}
       >
         <PopoverTitle className="font-display text-base font-semibold">
           {name}
@@ -412,7 +480,10 @@ const Sidebar = ({ route }: { route: Route }) => {
       data-ring="inset"
       data-slot="app-sidebar"
     >
-      <ProjectMenu />
+      <div className="flex flex-col">
+        <ProjectMenu />
+        <BackupStatus />
+      </div>
       <SearchButton />
       <nav
         aria-label={t("nav.label")}
@@ -431,7 +502,6 @@ const Sidebar = ({ route }: { route: Route }) => {
       </nav>
       <div className="flex flex-col gap-1">
         <OtherTabs />
-        <BackupStatus />
         <div className="flex items-center gap-0.5" data-no-drag>
           <div className="min-w-0 flex-1">
             <NavLink item={SETTINGS_ITEM} route={route} />
@@ -590,6 +660,8 @@ export const ProjectShell = () => {
       <FileChoiceDialog />
       <FileStateDialog />
       <ProjectsDialog />
+      <CreateProjectDialog />
+      <RenameDialog />
       <WelcomeDialog />
       <TutorialPlayer />
       <ImportReportDialog />

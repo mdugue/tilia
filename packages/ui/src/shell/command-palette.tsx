@@ -18,6 +18,9 @@ import {
 import { normalizeName, sortedPersons } from "@urahn/core";
 import type { SearchHit } from "@urahn/core";
 import {
+  CopyIcon,
+  FileUpIcon,
+  PencilIcon,
   ArrowLeftRightIcon,
   BookOpenTextIcon,
   HardDriveDownloadIcon,
@@ -55,12 +58,15 @@ import { GO_COMMAND } from "../keys/go-keys";
 import { Keys } from "../keys/keys";
 import { runSave } from "../lib/backup-action";
 import { useLabels } from "../lib/labels";
+import { runDuplicate } from "../lib/project-actions";
+import { run } from "../lib/run";
 import { searchWords } from "../lib/search";
 import { namePartsWithForms } from "../lib/search-texts";
 import { stepWithKeys } from "../lib/undo-keys";
 import { useSnapshot, useTreeStore } from "../state/app";
 import { liveVisits, routeOfVisit, useHistory } from "../state/history";
 import type { VisitKind } from "../state/history";
+import { pickAndOpen } from "../state/opening";
 import { navigate } from "../state/router";
 import type { Route } from "../state/router";
 import { nameScriptPreference, themePreference } from "../state/settings";
@@ -68,6 +74,7 @@ import { openNewPerson, openPalette, useUi } from "../state/ui";
 import { openExport } from "./export-dialog";
 import { NAV_ITEMS, useShownNavItems } from "./nav";
 import { openProjects } from "./projects-dialog";
+import { openRename } from "./rename-dialog";
 import { openShortcutHelp } from "./shortcut-help";
 import { openWelcome } from "./welcome-dialog";
 
@@ -287,6 +294,30 @@ const useActionEntries = (): Entry[] => {
         void runSave();
       },
       value: "action:backup",
+    },
+    {
+      icon: PencilIcon,
+      label: t("palette.renameProject"),
+      run: () => {
+        afterClose = openRename;
+      },
+      value: "action:rename",
+    },
+    {
+      icon: CopyIcon,
+      label: t("palette.duplicateProject"),
+      run: () => {
+        void runDuplicate();
+      },
+      value: "action:duplicate",
+    },
+    {
+      icon: FileUpIcon,
+      label: t("project.open"),
+      run: () => {
+        void run(pickAndOpen);
+      },
+      value: "action:open",
     },
     {
       icon: ArrowLeftRightIcon,

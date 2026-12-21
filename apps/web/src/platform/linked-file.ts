@@ -35,6 +35,17 @@ export interface FileSlot {
 }
 
 /**
+ * A handle that can rename its file (Chrome and Edge from 111). The DOM
+ * types do not know it, since it is no part of the standard yet.
+ */
+interface MovableSlot extends FileSlot {
+  move: (name: string) => Promise<unknown>;
+}
+
+const isMovable = (handle: FileSlot): handle is MovableSlot =>
+  "move" in handle && typeof handle.move === "function";
+
+/**
  * Where file handles come from and where they are kept between visits.
  * The app's own is `systemFileHost`; the end-to-end tests bring one that
  * keeps its files in memory.
@@ -142,6 +153,7 @@ const isOwn = <Handle extends FileSlot>(
 const describe = async <Handle extends FileSlot>(
   record: LinkRecord<Handle>
 ): Promise<LinkedFile> => ({
+  canRename: isMovable(record.handle),
   name: record.handle.name,
   problem: (await isWritable(record.handle)) ? null : "not-allowed",
 });
@@ -266,6 +278,32 @@ export const createLinkedFileAdapter = <Handle extends FileSlot>(
         // Moved, deleted or not allowed: there is nothing to read.
         return null;
       }
+    },
+    rename: async (projectId, name) => {
+      const record = await host.get(projectId);
+      if (!(record && isMovable(record.handle))) {
+        return null;
+      }
+      const { handle } = record;
+      const before = await find(handle);
+      try {
+        await handle.move(name);
+      } catch (error) {
+        if (error instanceof DOMException) {
+          // The name is taken, the file is held, or renaming is refused.
+          return null;
+        }
+        throw error;
+      }
+      // A file that was the app's own stays so; one changed outside does not
+      // become it by its new name.
+      const after = await find(handle);
+      const renamed =
+        before && after && isOwn(record, before)
+          ? { ...record, writtenAt: after.lastModified }
+          : record;
+      await host.save(renamed);
+      return await describe(renamed);
     },
     unlink: async (projectId) => {
       await host.forget(projectId);

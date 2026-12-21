@@ -5,6 +5,24 @@ import { UnsupportedFileTypeError } from "@urahn/core";
 import { createLinkedFileAdapter } from "../linked-file";
 import type { FileSlot, LinkedFileHost } from "../linked-file";
 
+/** A handle of a browser that renames files; a name that is taken is refused. */
+const movable = (sizes: Map<string, number>, first: FileSlot): FileSlot => {
+  let { name } = first;
+  const handle = {
+    ...first,
+    move: async (to: string) => {
+      if (sizes.has(to)) {
+        throw new DOMException("Taken.", "NoModificationAllowedError");
+      }
+      sizes.set(to, sizes.get(name) ?? 0);
+      sizes.delete(name);
+      name = to;
+      await Promise.resolve();
+    },
+  };
+  return Object.defineProperty(handle, "name", { get: () => name });
+};
+
 /** A save dialog that answers at once, and the sizes of its files by name. */
 const createHost = () => {
   const sizes = new Map<string, number>();
@@ -103,5 +121,41 @@ describe("a file picked to be opened", () => {
       async () => await Promise.resolve(new Uint8Array(7))
     );
     expect(written).toBe("written");
+  });
+});
+
+describe("the file of a project", () => {
+  test("takes a new name where the browser renames files", async () => {
+    const { host, sizes } = createHost();
+    sizes.set(FILE, 5);
+    const files = createLinkedFileAdapter({
+      ...host,
+      pick: async (extensions) => {
+        const picked = await host.pick(extensions);
+        return picked && movable(sizes, picked);
+      },
+    });
+    const picked = await files.pick(["urahn"]);
+    const linked = await picked?.place.linkTo("project");
+    expect(linked?.canRename).toBe(true);
+
+    const renamed = await files.rename("project", "Specht.urahn");
+    expect(renamed?.name).toBe("Specht.urahn");
+    expect([...sizes.keys()]).toEqual(["Specht.urahn"]);
+
+    sizes.set("Meise.urahn", 3);
+    expect(await files.rename("project", "Meise.urahn")).toBeNull();
+    const kept = await files.get("project");
+    expect(kept?.name).toBe("Specht.urahn");
+  });
+
+  test("keeps its name where the browser cannot rename it", async () => {
+    const { host, sizes } = createHost();
+    sizes.set(FILE, 5);
+    const files = createLinkedFileAdapter(host);
+    const picked = await files.pick(["urahn"]);
+    const linked = await picked?.place.linkTo("project");
+    expect(linked?.canRename).toBe(false);
+    expect(await files.rename("project", "Specht.urahn")).toBeNull();
   });
 });

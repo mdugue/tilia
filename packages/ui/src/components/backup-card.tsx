@@ -163,7 +163,7 @@ const useWriteBlocked = (): boolean => {
 };
 
 /** Whether the project is in a file that Urahn keeps up to date. */
-const useKeptInFile = (): boolean =>
+export const useKeptInFile = (): boolean =>
   useLinkedFile((state) => state.file !== null && state.problem === null);
 
 /**

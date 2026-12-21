@@ -39,7 +39,7 @@ import {
 import { linkedFileOf } from "../state/linked-file";
 import { openDropped, pickAndOpen } from "../state/opening";
 import { useStorageKind } from "../state/storage";
-import { CreateProjectDialog } from "./project-actions";
+import { openCreateProject } from "./project-actions";
 import { openWelcome } from "./welcome-dialog";
 
 const projectsDialog = createDialogController();
@@ -267,53 +267,41 @@ export const ProjectsDialog = () => {
   const { t } = useTranslation("start");
   const projects = useApp((state) => state.projects);
   const opening = useApp((state) => state.phase === "opening");
-  const [creating, setCreating] = useState(false);
   return (
-    <>
-      <Dialog controller={projectsDialog}>
-        <DialogBackdrop />
-        <DialogContent
-          aria-busy={opening}
-          className="group"
-          data-size="projects"
-        >
-          {/* A zone of its own: the dialog's content keeps its own slot. */}
-          <FileDrop className="contents" onFiles={importFirst}>
-            <div className="flex items-start justify-between gap-3">
-              <DialogTitle>{t("projects.title")}</DialogTitle>
-              <DialogClose
-                aria-label={t("common:actions.close")}
-                className="-me-2 -mt-1"
-                data-variant="ghost"
-              >
-                <XIcon aria-hidden="true" />
-              </DialogClose>
-            </div>
-            <StorageNote />
-            <p className="border-accent text-accent hidden rounded-2xl border-2 border-dashed px-4 py-8 text-center text-sm font-medium group-has-[[data-dragging]]:block">
-              {t("import.drop")}
-            </p>
-            <ul
-              className="urahn-scroll -mx-2 flex max-h-[50svh] flex-col gap-0.5 group-has-[[data-dragging]]:hidden"
-              data-ring="inset"
+    <Dialog controller={projectsDialog}>
+      <DialogBackdrop />
+      <DialogContent aria-busy={opening} className="group" data-size="projects">
+        {/* A zone of its own: the dialog's content keeps its own slot. */}
+        <FileDrop className="contents" onFiles={importFirst}>
+          <div className="flex items-start justify-between gap-3">
+            <DialogTitle>{t("projects.title")}</DialogTitle>
+            <DialogClose
+              aria-label={t("common:actions.close")}
+              className="-me-2 -mt-1"
+              data-variant="ghost"
             >
-              {projects.map((project) => (
-                <ProjectRow key={project.id} project={project} />
-              ))}
-            </ul>
-            <ProjectActions
-              onCreate={() => {
-                setCreating(true);
-              }}
-            />
-          </FileDrop>
-        </DialogContent>
-      </Dialog>
-      <CreateProjectDialog
-        onCreated={closeProjects}
-        onOpenChange={setCreating}
-        open={creating}
-      />
-    </>
+              <XIcon aria-hidden="true" />
+            </DialogClose>
+          </div>
+          <StorageNote />
+          <p className="border-accent text-accent hidden rounded-2xl border-2 border-dashed px-4 py-8 text-center text-sm font-medium group-has-[[data-dragging]]:block">
+            {t("import.drop")}
+          </p>
+          <ul
+            className="urahn-scroll -mx-2 flex max-h-[50svh] flex-col gap-0.5 group-has-[[data-dragging]]:hidden"
+            data-ring="inset"
+          >
+            {projects.map((project) => (
+              <ProjectRow key={project.id} project={project} />
+            ))}
+          </ul>
+          <ProjectActions
+            onCreate={() => {
+              openCreateProject(closeProjects);
+            }}
+          />
+        </FileDrop>
+      </DialogContent>
+    </Dialog>
   );
 };

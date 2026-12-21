@@ -43,6 +43,9 @@ export default {
   file: {
     saved: "Guardado en {{name}}",
     linked: "Urahn mantiene ahora «{{name}}» al día",
+    leftBehind:
+      "El archivo anterior se queda en su sitio, pero ya no se actualiza.",
+    nameKept: "El archivo se sigue llamando «{{name}}».",
     problem: {
       "changed-outside": {
         action: "Sobrescribir el archivo",

@@ -6,6 +6,7 @@ import { acceleratorOf, COMMAND_IDS } from "../keys/catalog";
 import type { CommandId } from "../keys/catalog";
 import { boundCommandIds, runCommand, useLiveCommands } from "../keys/commands";
 import { runSave } from "../lib/backup-action";
+import { runDuplicate } from "../lib/project-actions";
 import { run } from "../lib/run";
 import { stepWithKeys } from "../lib/undo-keys";
 import {
@@ -26,7 +27,9 @@ import { openExport } from "./export-dialog";
 import { NAV_ITEMS, shownViews } from "./nav";
 import type { NavView } from "./nav";
 import { currentWindowTitle, subscribePageTitle } from "./page-title";
+import { openCreateProject } from "./project-actions";
 import { openProjects } from "./projects-dialog";
+import { openRename } from "./rename-dialog";
 import { toggleSidebar } from "./sidebar-layout";
 import { openWelcome } from "./welcome-dialog";
 
@@ -42,7 +45,10 @@ export type ShellCommand =
   | "transfer"
   | "backup"
   | "welcome"
-  | "import-file"
+  | "open-file"
+  | "new-project"
+  | "rename"
+  | "duplicate"
   | "open-folder"
   | "create-folder"
   | "load-demo"
@@ -125,9 +131,16 @@ const SIMPLE: Record<string, () => void> = {
   "create-folder": () => {
     void run(async () => await openFolder("create"));
   },
-  "import-file": () => {
+  duplicate: () => {
+    void runDuplicate();
+  },
+  "new-project": () => {
+    openCreateProject();
+  },
+  "open-file": () => {
     void run(pickAndOpen);
   },
+  rename: openRename,
   "load-demo": () => {
     void run(async () => {
       await loadDemoProject("small");

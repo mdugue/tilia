@@ -42,6 +42,8 @@ export default {
   file: {
     saved: "Salvo em {{name}}",
     linked: "O Urahn agora mantém “{{name}}” atualizado",
+    leftBehind: "O arquivo anterior fica onde está, mas não é mais atualizado.",
+    nameKept: "O arquivo ainda se chama “{{name}}”.",
     problem: {
       "changed-outside": {
         action: "Substituir o arquivo",

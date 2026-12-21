@@ -45,6 +45,9 @@ export default {
   file: {
     saved: "Enregistré dans {{name}}",
     linked: "Urahn tient désormais «\u00A0{{name}}\u00A0» à jour",
+    leftBehind:
+      "L’ancien fichier reste à sa place, mais n’est plus mis à jour.",
+    nameKept: "Le fichier s’appelle toujours «\u00A0{{name}}\u00A0».",
     problem: {
       "changed-outside": {
         action: "Remplacer le fichier",

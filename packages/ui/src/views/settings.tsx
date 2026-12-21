@@ -21,10 +21,10 @@ import { PersonPicker } from "../components/person-picker/field";
 import { useTranslation } from "../i18n";
 import { useModifierName } from "../keys/commands";
 import { Keys } from "../keys/keys";
-import { run } from "../lib/run";
+import { runRename } from "../lib/project-actions";
 import { openShortcutHelp } from "../shell/shortcut-help";
 import { openWelcome } from "../shell/welcome-dialog";
-import { projectName, renameProject, useApp, useSnapshot } from "../state/app";
+import { projectName, useApp, useSnapshot } from "../state/app";
 import { PREVIEW_FEATURES, previewSwitch } from "../state/preview-features";
 import type { PreviewFeature, PreviewTexts } from "../state/preview-features";
 import {
@@ -68,9 +68,7 @@ const ProjectNameField = () => {
       onSubmit={(event) => {
         event.preventDefault();
         if (dirty) {
-          void run(async () => {
-            await renameProject(name.trim());
-          });
+          void runRename(name.trim());
         }
       }}
     >

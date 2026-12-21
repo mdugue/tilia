@@ -37,6 +37,7 @@ import {
   pictureFile,
   placeNamesInFile,
   saveFile,
+  saveOnComputerAs,
   saveRecord,
 } from "./harness/steps";
 import { t } from "./harness/text";
@@ -651,6 +652,103 @@ e2e(
       t("transfer:file.problem.changed-outside.action")
     ).click();
     await expect(fileStatus(page, DEMO_FILE)).toBeVisible();
+  }
+);
+
+/** Renames the open project from the menu at its name. */
+const renameFromMenu = async (page: Page, name: string): Promise<void> => {
+  await button(page, t("shell:project.menu")).click();
+  await menuItem(page, t("shell:project.rename")).click();
+  const rename = dialog(page, t("shell:project.renameTitle"));
+  await textbox(rename, t("settings:project.name")).fill(name);
+  await button(rename, t("shell:project.renameAction")).click();
+  await expect(button(page, t("shell:project.menu"))).toHaveText(name);
+};
+
+e2e(
+  "a project renamed at its name takes its file along",
+  { saveDialog: true },
+  async (app) => {
+    // While a page is edited, too: the name belongs to no record.
+    const page = await editLeipzigInFile(app);
+    await textbox(page, t("places:fields.name")).fill("Leipzig an der Pleiße");
+    await renameFromMenu(page, "Familie Lindner");
+    await expect(fileStatus(page, "Familie Lindner.urahn")).toBeVisible();
+
+    await saveRecord(page, "Leipzig an der Pleiße");
+    await expect(fileStatus(page, "Familie Lindner.urahn")).toBeVisible();
+    expect(await placeNamesInFile(page, "Familie Lindner.urahn")).toContain(
+      "Leipzig an der Pleiße"
+    );
+
+    // The list of projects knows the new name as well.
+    await createProject(page, "Familie Vogel");
+    await button(page, t("shell:project.menu")).click();
+    await menuItem(page, "Familie Lindner").click();
+    await expect(fileStatus(page, "Familie Lindner.urahn")).toBeVisible();
+  }
+);
+
+e2e(
+  "a file keeps its name where another project's file has the new one",
+  { saveDialog: true },
+  async (app) => {
+    const page = await editLeipzigInFile(app);
+    await createProject(page, "Familie Vogel");
+    await button(page, t("shell:project.menu")).click();
+    await menuItem(page, t("shell:project.backup")).click();
+    await expect(fileStatus(page, "Familie Vogel.urahn")).toBeVisible();
+
+    await renameFromMenu(page, DEMO_NAME);
+    await expect(
+      toast(page, t("transfer:file.nameKept", { name: "Familie Vogel.urahn" }))
+    ).toBeVisible();
+    await expect(fileStatus(page, "Familie Vogel.urahn")).toBeVisible();
+  }
+);
+
+e2e(
+  "a project is kept in another file from the menu at its name",
+  { saveDialog: true },
+  async (app) => {
+    const page = await editLeipzigInFile(app);
+    await button(page, t("shell:project.menu")).click();
+    await saveOnComputerAs(
+      menuItem(page, t("shell:project.move")),
+      "Lindner auf dem Stick.urahn"
+    );
+    await expect(toast(page, t("transfer:file.leftBehind"))).toBeVisible();
+    await expect(fileStatus(page, "Lindner auf dem Stick.urahn")).toBeVisible();
+
+    await textbox(page, t("places:fields.name")).fill("Leipzig an der Pleiße");
+    await saveRecord(page, "Leipzig an der Pleiße");
+    await expect(fileStatus(page, "Lindner auf dem Stick.urahn")).toBeVisible();
+    expect(
+      await placeNamesInFile(page, "Lindner auf dem Stick.urahn")
+    ).toContain("Leipzig an der Pleiße");
+    expect(await placeNamesInFile(page, DEMO_FILE)).toContain("Leipzig");
+  }
+);
+
+e2e(
+  "a duplicate opens as a project of its own, and files find their own project",
+  { saveDialog: true },
+  async (app) => {
+    const page = await editLeipzigInFile(app);
+    const copy = t("shell:project.copyName", { name: DEMO_NAME });
+    await button(page, t("shell:project.menu")).click();
+    await menuItem(page, t("shell:project.duplicate")).click();
+    await expect(button(page, t("shell:project.menu"))).toHaveText(copy);
+    await expect(personCount(page, DEMO_PERSONS)).toBeVisible();
+    // The copy has no file yet, and the original keeps its own.
+    await expect(backupStatus(page, t("transfer:status.local"))).toBeVisible();
+
+    await button(page, t("shell:project.menu")).click();
+    await openOnComputer(menuItem(page, t("shell:project.open")), DEMO_FILE);
+    await expect(button(page, t("shell:project.menu"))).toHaveText(DEMO_NAME);
+    await expect(fileStatus(page, DEMO_FILE)).toBeVisible();
+    await openProjects(page);
+    await expect(projectsListed(page)).toHaveCount(2);
   }
 );
 

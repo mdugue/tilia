@@ -37,12 +37,20 @@ const runBackup = async (): Promise<boolean> => {
  * False when cancelled.
  */
 export const runLinkFile = async (): Promise<boolean> => {
+  const before = useLinkedFile.getState();
   const linked = (await run(linkProjectFile)) === true;
   const { file, problem } = useLinkedFile.getState();
   const name = file?.name;
+  // The same name may be the same file, which is then not left behind.
+  const moved =
+    before.file !== null &&
+    before.problem === null &&
+    before.file.name !== name;
   // A file that could not be written says so in the card instead.
   if (linked && name && problem === null) {
-    toast.success(i18n.t("transfer:file.linked", { name }));
+    toast.success(i18n.t("transfer:file.linked", { name }), {
+      description: moved ? i18n.t("transfer:file.leftBehind") : undefined,
+    });
   }
   return linked;
 };

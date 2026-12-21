@@ -164,6 +164,8 @@ export interface LinkedFile {
   name: string;
   /** What is known to stand in the way before a write is tried. */
   problem: LinkedFileProblem | null;
+  /** Whether the app can give the file another name (`rename`). */
+  canRename: boolean;
 }
 
 /** A place the user chose for a project file, not yet tied to a project. */
@@ -205,6 +207,13 @@ export interface LinkedFileAdapter {
     bytes: () => Promise<Uint8Array>,
     options?: { force?: boolean }
   ) => Promise<LinkedFileWrite>;
+  /**
+   * Gives the file another name in its folder; `null` where that is not
+   * possible, and the file keeps its name then. Needs a user gesture. A
+   * file the app may write is replaced without a question, so the caller
+   * rules out the names of other projects' files.
+   */
+  rename: (projectId: string, name: string) => Promise<LinkedFile | null>;
   /** Forgets the link; the file stays where it is. */
   unlink: (projectId: string) => Promise<void>;
 }

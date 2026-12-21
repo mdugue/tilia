@@ -38,6 +38,7 @@ import {
   exportStand,
   keepStand,
   storedBases,
+  uuidv7,
 } from "@urahn/core";
 import type {
   ChangeEntry,
@@ -79,6 +80,7 @@ import type { DraftStep } from "./draft-steps";
 import { loadHistory } from "./history";
 import { resetLists } from "./lists";
 import { useMorphSources } from "./morph-sources";
+import { rememberName, withNames } from "./project-names";
 import { canLeavePage, navigate, resetSections } from "./router";
 import { nameScriptPreference } from "./settings";
 import { forgetProjectKeys, projectKey, STORAGE_KEYS } from "./storage-keys";
@@ -218,7 +220,7 @@ export const byRecent = (a: ProjectRef, b: ProjectRef): number =>
 
 export const refreshProjects = async (): Promise<void> => {
   const projects = await requirePlatform().listProjects();
-  useApp.setState({ projects });
+  useApp.setState({ projects: withNames(projects) });
 };
 
 /** How names are shown on this device (`nameScriptPreference`). */
@@ -358,9 +360,9 @@ const activate = async <T>(
       "opening",
       async () => await openTreeStore(project.db, { name: project.ref.name })
     );
+    const prepared = await prepare(store);
     // Only what is known of the project's files depends on it.
     await rememberTree(project.ref.id, project.db).catch(() => null);
-    const prepared = await prepare(store);
     openedAt = Date.now();
     const [rows, depths] = await whileBusy(
       "opening",
@@ -408,6 +410,7 @@ const activate = async <T>(
       .catch(() => null);
   }
   lastProject.set(project.ref.id);
+  rememberName(project.ref.id, projectName(useApp.getState()));
   await refreshProjects();
   return prepared;
 };
@@ -1261,16 +1264,25 @@ export const setHomePerson = async (personId: string): Promise<void> => {
   await refresh();
 };
 
+/**
+ * Renames the open project at once, also while an edit page is open: the
+ * name belongs to no record, and the draft stays on top of it.
+ */
 export const renameProject = async (name: string): Promise<void> => {
   // A name of its own marks an empty project as one the user keeps.
   keepProject();
-  await storeAtOnce("Renaming the project").write(
+  await requireStore().write(
     (tx) => {
       tx.setMeta(META_KEYS.name, name);
     },
     { log: false }
   );
   await refresh();
+  const { project } = useApp.getState();
+  if (project) {
+    rememberName(project.ref.id, name);
+    await refreshProjects();
+  }
 };
 
 export const projectName = (state: AppState): string =>
@@ -1400,6 +1412,37 @@ const buildExport = async (
 export const projectFileBytes = async (): Promise<Uint8Array> => {
   const { bytes } = await buildExport("urahn", {});
   return bytes;
+};
+
+/**
+ * Copies the open project, media and change history included, and opens
+ * the copy. It is a tree of its own from then on: with the tree id of the
+ * original, a file of either would open whichever was used last. False when
+ * the page being edited stays.
+ */
+export const duplicateProject = async (name: string): Promise<boolean> => {
+  if (!(await mayLeaveProject())) {
+    return false;
+  }
+  const project = await whileBusy(
+    "preparing",
+    async () =>
+      await importUrahnArchive(
+        requirePlatform(),
+        await projectFileBytes(),
+        name
+      )
+  );
+  await activateNew(project, async (store) => {
+    await store.write(
+      (tx) => {
+        tx.setMeta(META_KEYS.treeId, uuidv7());
+        tx.setMeta(META_KEYS.name, name);
+      },
+      { log: false }
+    );
+  });
+  return true;
 };
 
 /** Exports the open project and hands the file to the user. */

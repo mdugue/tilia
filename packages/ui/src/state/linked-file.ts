@@ -1,6 +1,7 @@
 import { createLocalStorage } from "@ui-sdk/core";
 import { createFlusher } from "@urahn/core";
 import type {
+  LinkedFile,
   LinkedFileAdapter,
   LinkedFileChoice,
   LinkedFileProblem,
@@ -25,7 +26,7 @@ export type LinkProblem = LinkedFileProblem;
 
 interface LinkState {
   /** The file the open project is kept in step with, if any. */
-  file: { name: string } | null;
+  file: { name: string; canRename: boolean } | null;
   problem: LinkProblem | null;
   /** A stored change has not reached the file yet. */
   pending: boolean;
@@ -37,6 +38,16 @@ export const useLinkedFile = create<LinkState>(() => UNLINKED);
 
 /** A stored change waits this long for a next one before the file is renewed. */
 const SETTLE_MS = 2000;
+
+/** What is known of a file, as the state holds it. */
+const linkOf = ({
+  canRename,
+  name,
+  problem,
+}: LinkedFile): Pick<LinkState, "file" | "problem"> => ({
+  file: { canRename, name },
+  problem,
+});
 
 const adapter = (): LinkedFileAdapter | null =>
   useApp.getState().platform?.linkedFiles ?? null;
@@ -195,10 +206,7 @@ const load = async (projectId: string | null): Promise<void> => {
   }
   // A file chosen meanwhile (a new project's) is already being written.
   if (useLinkedFile.getState().file === null) {
-    useLinkedFile.setState({
-      file: { name: file.name },
-      problem: file.problem,
-    });
+    useLinkedFile.setState(linkOf(file));
   }
   // A write that already runs (a file just chosen) carries the mark itself.
   const behind = waiting === 0 && behindMark(projectId).get() !== null;
@@ -259,7 +267,7 @@ export const linkFile = async (choice: LinkedFileChoice): Promise<void> => {
   const file = await choice.linkTo(projectId);
   keepProject();
   markBehind(projectId);
-  useLinkedFile.setState({ file: { name: file.name }, problem: file.problem });
+  useLinkedFile.setState(linkOf(file));
   await write();
 };
 
@@ -286,7 +294,7 @@ export const tieOpenedFile = async (
   }
   const file = await place.linkTo(projectId);
   keepProject();
-  useLinkedFile.setState({ file: { name: file.name }, problem: file.problem });
+  useLinkedFile.setState(linkOf(file));
   if (behind) {
     markBehind(projectId);
     await write();
@@ -303,6 +311,53 @@ export const linkProjectFile = async (): Promise<boolean> => {
     return false;
   }
   await linkFile(choice);
+  return true;
+};
+
+/** Whether another project here is kept in a file of this name. */
+const isNameOfOther = async (
+  projectId: string,
+  name: string
+): Promise<boolean> => {
+  const files = await Promise.all(
+    useApp
+      .getState()
+      .projects.filter((project) => project.id !== projectId)
+      .map(async (project) => await linkedFileOf(project.id))
+  );
+  return files.some((file) => file?.name.toLowerCase() === name.toLowerCase());
+};
+
+/**
+ * Lets the open project's file follow a new name of the project. Called
+ * right from the click, which the browser asks for. False when the file
+ * kept its name: the browser cannot rename it, it is out of reach, or the
+ * name is taken. Where another project's file bears the name, nobody can
+ * tell whether it lies in the same folder, and it would be replaced.
+ */
+export const renameLinkedFile = async (project: string): Promise<boolean> => {
+  const projectId = openProjectId();
+  const { file, problem } = useLinkedFile.getState();
+  const name = exportFileName(project, "urahn");
+  if (!(projectId && file) || file.name === name) {
+    return true;
+  }
+  if (
+    !file.canRename ||
+    problem !== null ||
+    (await isNameOfOther(projectId, name))
+  ) {
+    return false;
+  }
+  // A write that still runs holds the file.
+  await flusher.flush();
+  const renamed = await adapter()?.rename(projectId, name);
+  if (!renamed) {
+    return false;
+  }
+  if (openProjectId() === projectId) {
+    useLinkedFile.setState(linkOf(renamed));
+  }
   return true;
 };
 
