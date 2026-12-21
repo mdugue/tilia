@@ -95,4 +95,5 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   171: "Große Poster entstehen bis zu dreimal schneller, etwa Stämme mit allen Verwandten. Der Fortschrittsbalken bleibt stehen, bis das neue Poster da ist, und nach dem Zoomen wird das Bild schneller scharf",
   173: "Große Poster lassen sich um ein Vielfaches schneller als PDF, PNG oder JPEG speichern, und die App bleibt dabei bedienbar. Ein Balken unter den Knöpfen zeigt, wie weit die Datei ist, und wer den Speichern-Dialog abbricht, bekommt kein „Poster exportiert“ mehr",
   174: "Poster wirken wie gesetzt: Titel und Legende richten sich nach dem Blatt, die Zeichnung füllt ihr Papier, und feine Linien bleiben auch im Druck sichtbar. Dazu kommen die Rahmenformate 30 × 40, 40 × 50, 50 × 50 und 61 × 91,5 cm, der Fächer zeigt fehlende Vorfahren als leere Felder, jeder größere Stamm trägt seinen Namen, und im Zeitstrahl stehen die Lebensjahre hinter den Namen und die Linien zu den Eltern sind ruhiger",
+  177: "In „Stämme“ und im Fächer hebt sich der Partner auch in den äußeren Ringen wieder deutlich von den Geschwistern ab",
 };
