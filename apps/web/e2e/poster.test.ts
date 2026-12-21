@@ -245,6 +245,7 @@ e2e(
     const colouring = combobox(page, t("poster:colouring.label"));
     await choose(colouring, t("poster:colouring.stem"));
     await expect(poster).toHaveAttribute("aria-busy", "false");
+    // Not `status()`: the note holds its bar too, so its text is more than the words.
     await expect(
       page.getByRole("status").filter({ hasText: saying })
     ).toHaveCount(0);
