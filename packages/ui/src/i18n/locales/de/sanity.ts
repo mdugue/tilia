@@ -52,24 +52,27 @@ export default {
   merge: {
     action: "Zusammenführen",
     description:
-      "Beide Einträge nebeneinander. Ist es derselbe Mensch, führe sie zu einem zusammen.",
+      "Beide Einträge nebeneinander. Wo sie sich unterscheiden, wählst du, was vorne steht. Markierte Verwandte werden mit zusammengeführt.",
     different: "Verschiedene Personen",
     done: "Zusammengeführt: {{name}}",
-    keep: "Behalten",
-    keepName: "{{name}} behalten",
-    keepQuestion: "Welcher Eintrag bleibt?",
+    doneWith_one: "Zusammengeführt: {{name}} und {{count}} weitere Person",
+    doneWith_other: "Zusammengeführt: {{name}} und {{count}} weitere Personen",
+    noTwin: "Nicht dabei",
     parentAndChild:
       "Die beiden sind als Elternteil und Kind verbunden. Deshalb lassen sie sich nicht zusammenführen.",
+    portraitOf: "Porträt aus Eintrag {{number}}: {{name}}",
     rows: {
-      born: "Geburt",
-      children: "Kinder",
-      died: "Tod",
-      parents: "Eltern",
-      partners: "Partner",
+      child: "Kinder",
+      name: "Name",
+      parent: "Eltern",
+      partner: "Partner",
+      portrait: "Porträt",
+      sex: "Geschlecht",
     },
     summary:
-      "Namen, Ereignisse, Familien, Belege, Notizen und Medien von {{other}} kommen zu {{keep}}. Danach gibt es nur noch einen Eintrag.",
+      "Aus beiden Einträgen wird einer. Namen und Daten, die du nicht auswählst, bleiben als weitere Angaben erhalten, ebenso alle Belege, Notizen und Medien.",
     title: "Dieselbe Person?",
+    twinOf: "Wer ist {{name}} im anderen Eintrag?",
   },
   noMatch: {
     hint: "Kein Hinweis passt zu den Filtern.",

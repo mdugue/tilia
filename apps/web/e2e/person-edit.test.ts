@@ -906,20 +906,10 @@ e2e.alone(
     await compare.click();
 
     const comparison = dialog(page, t("sanity:merge.title"));
-    await expect(
-      byRole(
-        comparison,
-        "radio",
-        t("sanity:merge.keepName", { name: "Tobias Behrens" })
-      )
-    ).toBeVisible();
-    const keep = byRole(
-      comparison,
-      "radio",
-      t("sanity:merge.keepName", { name: "Johann Tobias Behrens" })
-    );
-    await keep.click();
-    await expect(keep).toBeChecked();
+    await expect(byRole(comparison, "radio", "Tobias Behrens")).toBeVisible();
+    const name = byRole(comparison, "radio", "Johann Tobias Behrens");
+    await name.click();
+    await expect(name).toBeChecked();
     await button(comparison, t("sanity:merge.action")).click();
     await expect(comparison).toHaveCount(0);
     await expect(search).toBeVisible();

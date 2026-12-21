@@ -408,6 +408,23 @@ describe("merging a file into the open tree (D-106)", () => {
     expect(await basisFor("1900", "1905")).toEqual([]);
   });
 
+  test("without a birth a relative of the same name is needed", async () => {
+    const { store } = await family();
+    const here = await store.snapshot();
+    const pairsWith = async (wife: string) => {
+      const incoming = await readIncoming(
+        null,
+        encoder.encode(
+          `0 HEAD\n1 GEDC\n2 VERS 5.5.1\n0 @I1@ INDI\n1 NAME Johann /Meier/\n1 SEX M\n0 @I2@ INDI\n1 NAME ${wife} /Meier/\n1 SEX F\n0 @F1@ FAM\n1 HUSB @I1@\n1 WIFE @I2@\n0 TRLR\n`
+        ),
+        { now: NOW }
+      );
+      return pairPersons(here, incoming.snapshot).map((pair) => pair.basis);
+    };
+    expect(await pairsWith("Anna")).toEqual(["similar", "family"]);
+    expect(await pairsWith("Berta")).toEqual([]);
+  });
+
   test("two persons that fit as well leave the person unpaired", async () => {
     const { store } = await family();
     await store.write((tx) => {

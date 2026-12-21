@@ -51,24 +51,27 @@ export default {
   merge: {
     action: "Unir",
     description:
-      "Los dos registros, uno al lado del otro. Si son la misma persona, únelos en uno solo.",
+      "Los dos registros, uno al lado del otro. Donde difieren, eliges qué va primero. Los familiares resaltados también se unen.",
     different: "Son personas distintas",
     done: "Unidos en: {{name}}",
-    keep: "Conservar",
-    keepName: "Conservar a {{name}}",
-    keepQuestion: "¿Qué registro se queda?",
+    doneWith_one: "Unidos en: {{name}} y {{count}} persona más",
+    doneWith_other: "Unidos en: {{name}} y {{count}} personas más",
+    noTwin: "No aparece",
     parentAndChild:
       "Los dos están vinculados como padre o madre e hijo, así que no se pueden unir.",
+    portraitOf: "Retrato del registro {{number}}: {{name}}",
     rows: {
-      born: "Nacimiento",
-      children: "Hijos",
-      died: "Defunción",
-      parents: "Padres",
-      partners: "Parejas",
+      child: "Hijos",
+      name: "Nombre",
+      parent: "Padres",
+      partner: "Parejas",
+      portrait: "Retrato",
+      sex: "Sexo",
     },
     summary:
-      "Los nombres, eventos, familias, citas, notas y multimedia de {{other}} pasan a {{keep}}. Después solo queda un registro.",
+      "Los dos registros pasan a ser uno. Los nombres y fechas que no elijas se conservan como datos adicionales, igual que todas las citas, notas y multimedia.",
     title: "¿La misma persona?",
+    twinOf: "¿Quién es {{name}} en el otro registro?",
   },
   noMatch: {
     hint: "Ningún aviso coincide con los filtros.",

@@ -52,24 +52,27 @@ export default {
   merge: {
     action: "Fusionner",
     description:
-      "Les deux fiches côte à côte. S’il s’agit de la même personne, fusionnez-les en une seule.",
+      "Les deux fiches côte à côte. Là où elles diffèrent, vous choisissez ce qui passe en premier. Les proches mis en évidence sont fusionnés eux aussi.",
     different: "Personnes différentes",
     done: "Fusionné : {{name}}",
-    keep: "Conserver",
-    keepName: "Conserver {{name}}",
-    keepQuestion: "Quelle fiche est conservée ?",
+    doneWith_one: "Fusionné : {{name}} et {{count}} autre personne",
+    doneWith_other: "Fusionné : {{name}} et {{count}} autres personnes",
+    noTwin: "Absent de l’autre fiche",
     parentAndChild:
       "Ces deux personnes sont liées comme parent et enfant ; elles ne peuvent donc pas être fusionnées.",
+    portraitOf: "Portrait de la fiche {{number}} : {{name}}",
     rows: {
-      born: "Naissance",
-      children: "Enfants",
-      died: "Décès",
-      parents: "Parents",
-      partners: "Conjoints",
+      child: "Enfants",
+      name: "Nom",
+      parent: "Parents",
+      partner: "Conjoints",
+      portrait: "Portrait",
+      sex: "Sexe",
     },
     summary:
-      "Les noms, événements, familles, citations, notes et médias de {{other}} passent à {{keep}}. Il ne reste ensuite qu’une seule fiche.",
+      "Les deux fiches n’en forment plus qu’une. Les noms et les dates que vous ne choisissez pas sont conservés comme informations complémentaires, ainsi que toutes les citations, notes et médias.",
     title: "La même personne ?",
+    twinOf: "Qui est {{name}} dans l’autre fiche ?",
   },
   noMatch: {
     hint: "Aucune remarque ne correspond aux filtres.",

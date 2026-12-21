@@ -89,6 +89,9 @@ const sourcedBy = (kind: "name" | "event" | "source", targetId: string) =>
     SOURCES
   );
 
+const pairOf = (tree: ReturnType<typeof createTree>) =>
+  idsOf(tree.build(), "duplicate_candidate", DUPLICATES);
+
 describe("duplicates", () => {
   test("same name keys and birth years within two years", () => {
     const tree = messyTree().build();
@@ -163,13 +166,82 @@ describe("duplicates", () => {
     expect(nearMiss(same, "U", 1848)).toEqual(["duplicate_candidate:a:b"]);
     expect(nearMiss(same, "F", 1853)).toEqual([]);
     expect(nearMiss(same, "M", 1850)).toEqual([]);
-    expect(nearMiss(same, "F", null)).toEqual([]);
+    expect(nearMiss(same, "F", null)).toEqual(["duplicate_candidate:a:b"]);
+    expect(nearMiss(same, "M", null)).toEqual([]);
     expect(nearMiss({ given: "Berta", surname: "Meier" }, "F", 1850)).toEqual(
       []
     );
     expect(nearMiss({ given: "Anna", surname: "Schulz" }, "F", 1850)).toEqual(
       []
     );
+  });
+
+  test("a missing birth is named, and the only namesake is a hint", () => {
+    const tree = createTree()
+      .person("a", "M", { given: "Alois", surname: "Huber" })
+      .person("b", "M", { given: "Alois", surname: "Huber" })
+      .event({ date: jdn(1884, 9, 23), personId: "b", type: "birth" })
+      .build();
+    const issue = runSanityChecks(tree, DUPLICATES).find(
+      (candidate) => candidate.code === "duplicate_candidate"
+    );
+    expect(issue && formatSanityIssue(issue, tree, "de").detail).toBe(
+      "Alois Huber (Geburt nicht bekannt) und Alois Huber (geboren 1884) könnten dieselbe Person sein."
+    );
+  });
+
+  test("without a birth, dates and descent tell namesakes apart", () => {
+    const huber = { given: "Alois", surname: "Huber" };
+    const two = () =>
+      createTree().person("a", "M", huber).person("b", "M", huber);
+    // Dead before the other was born.
+    expect(
+      pairOf(
+        two()
+          .event({ date: inYear(1850), personId: "a", type: "death" })
+          .event({ date: inYear(1851), personId: "b", type: "birth" })
+      )
+    ).toEqual([]);
+    // A father of children born generations earlier.
+    expect(
+      pairOf(
+        two()
+          .person("c", "F", { given: "Eva", surname: "Huber" })
+          .family("f", ["a"])
+          .child("f", "c")
+          .event({ date: inYear(1750), personId: "c", type: "birth" })
+          .event({ date: inYear(1884), personId: "b", type: "birth" })
+      )
+    ).toEqual([]);
+    // Grandfather and grandson.
+    expect(
+      pairOf(
+        two()
+          .person("c", "M", { given: "Karl", surname: "Huber" })
+          .family("f", ["a"])
+          .child("f", "c")
+          .family("g", ["c"])
+          .child("g", "b")
+      )
+    ).toEqual([]);
+  });
+
+  test("among several namesakes a relative of the same name decides", () => {
+    const huber = { given: "Alois", surname: "Huber" };
+    const eva = { given: "Eva", surname: "Lang" };
+    const tree = createTree()
+      .person("a", "M", huber)
+      .person("b", "M", huber)
+      .person("c", "M", huber)
+      .person("evaA", "F", eva)
+      .person("evaB", "F", eva)
+      .family("f", ["a", "evaA"])
+      .family("g", ["b", "evaB"])
+      .build();
+    expect(idsOf(tree, "duplicate_candidate", DUPLICATES)).toEqual([
+      "duplicate_candidate:a:b",
+      "duplicate_candidate:evaA:evaB",
+    ]);
   });
 
   test("a recorded change of the gender entry lets the sexes differ", () => {

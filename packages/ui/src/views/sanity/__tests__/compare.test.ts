@@ -2,17 +2,19 @@ import { describe, expect, test } from "bun:test";
 
 import {
   addChild,
+  addEvent,
   addFamily,
   addPerson,
   createDemoTree,
   displayName,
   openTreeStore,
+  parseDate,
   personWeight,
 } from "@urahn/core";
-import type { TreeSnapshot } from "@urahn/core";
+import type { TreeSnapshot, Tx } from "@urahn/core";
 import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 
-import { comparisonOf, describeSide, keptByDefault } from "../compare";
+import { comparisonOf, keptByDefault } from "../compare";
 
 const demo = async () => {
   const store = await openTreeStore(createBunSqliteTestAdapter());
@@ -80,42 +82,77 @@ describe("comparisonOf", () => {
   });
 });
 
-describe("describeSide", () => {
-  test("names parents, partners and children once each", async () => {
-    const store = await openTreeStore(createBunSqliteTestAdapter());
-    const anna = await store.write((tx) => {
-      const person = addPerson(tx, {
-        name: { given: "Anna", surname: "Meier" },
-        sex: "F",
-      });
-      const johann = addPerson(tx, { name: { given: "Johann" } });
-      // Two unions with the same man: he is named once.
-      addFamily(tx, { partner1Id: johann, partner2Id: person });
-      addFamily(tx, { partner1Id: johann, partner2Id: person });
-      addFamily(tx, { partner1Id: person });
-      return person;
-    });
-    const snapshot = await store.snapshot();
-    const side = describeSide(snapshot, anna, "de", "Ohne Namen");
-    expect(side.name).toBe("Anna Meier");
-    expect(side.sex).toBe("F");
-    expect(side.partners).toEqual(["Johann"]);
-    expect(side.parents).toEqual([]);
-    expect(side.children).toEqual([]);
-    expect(side.born).toBe("");
+/** A woman with a husband and a child of her own. */
+const enter = (tx: Tx, born: string, given: string) => {
+  const anna = addPerson(tx, {
+    name: { given, surname: "Meier" },
+    sex: "F",
   });
+  const johann = addPerson(tx, { name: { given: "Johann" }, sex: "M" });
+  const birth = addEvent(tx, {
+    date: parseDate(born),
+    principalId: anna,
+    type: "birth",
+  });
+  const union = addFamily(tx, { partner1Id: johann, partner2Id: anna });
+  const child = addPerson(tx, { name: { given: born } });
+  addChild(tx, union, child);
+  return { anna, birth, child, johann };
+};
 
-  test("says when and where a life began and ended", async () => {
-    const store = await demo();
-    const snapshot = await store.snapshot();
-    const side = describeSide(
-      snapshot,
-      idOf(snapshot, "Sabine Wolf"),
+describe("what the comparison shows", () => {
+  test("differing values are a choice, relatives entered twice are paired", async () => {
+    const store = await openTreeStore(createBunSqliteTestAdapter());
+    const [a, b] = await store.write((tx) => [
+      enter(tx, "1856", "Anna"),
+      enter(tx, "3 MAR 1856", "Anna Maria"),
+    ]);
+    const compared = comparisonOf(
+      await store.snapshot(),
+      a.anna,
+      b.anna,
       "de",
       "Ohne Namen"
     );
-    expect(side.born).not.toBe("");
-    expect(side.parents.length).toBeGreaterThan(0);
-    expect(side.lifespan).toMatch(/\d{4}/u);
+    expect(compared.fields.map((field) => field.key)).toEqual([
+      "name",
+      "birth",
+      "death",
+    ]);
+    const [name, birth, death] = compared.fields;
+    expect(name?.choice).toBe(name?.values[0]?.id ?? "");
+    // The closer date leads; without two deaths there is nothing to choose.
+    expect(birth?.choice).toBe(b.birth);
+    expect(death).toEqual({ choice: null, key: "death", values: [null, null] });
+    expect(compared.same).toEqual({ [a.johann]: b.johann });
+    const children = compared.relatives.find(
+      (group) => group.relation === "child"
+    );
+    expect(children?.first.map((child) => child.personId)).toEqual([a.child]);
+    expect(children?.second.map((child) => child.personId)).toEqual([b.child]);
+  });
+
+  test("a relative both records share stands once", async () => {
+    const store = await openTreeStore(createBunSqliteTestAdapter());
+    const [first, second, johann] = await store.write((tx) => {
+      const anna = addPerson(tx, { name: { given: "Anna" }, sex: "F" });
+      const again = addPerson(tx, { name: { given: "Anna" }, sex: "F" });
+      const husband = addPerson(tx, { name: { given: "Johann" } });
+      addFamily(tx, { partner1Id: husband, partner2Id: anna });
+      addFamily(tx, { partner1Id: husband, partner2Id: again });
+      return [anna, again, husband] as const;
+    });
+    const { relatives, fields } = comparisonOf(
+      await store.snapshot(),
+      first,
+      second,
+      "de",
+      "Ohne Namen"
+    );
+    const partners = relatives.find((group) => group.relation === "partner");
+    expect(partners?.shared.map((person) => person.personId)).toEqual([johann]);
+    expect(partners?.first).toEqual([]);
+    // The same name twice is no question.
+    expect(fields[0]?.choice).toBeNull();
   });
 });

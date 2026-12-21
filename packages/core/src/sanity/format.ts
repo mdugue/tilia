@@ -19,6 +19,11 @@ const tage = (count: number): string => plural(count, "Tag", "Tage");
 const years = (count: number): string => plural(count, "year", "years");
 const days = (count: number): string => plural(count, "day", "days");
 
+const geboren = (when: string): string =>
+  when ? `geboren ${when}` : "Geburt nicht bekannt";
+const born = (when: string): string =>
+  when ? `born ${when}` : "birth not known";
+
 const GERMAN: Record<SanityCode, Template> = {
   age_over_limit: (a) => ({
     detail: `${name(a, 0)} wäre mindestens ${jahre(a.num("age"))} alt geworden (Grenzwert ${a.num("limit")}).`,
@@ -53,7 +58,7 @@ const GERMAN: Record<SanityCode, Template> = {
     title: "Abstammung im Kreis",
   }),
   duplicate_candidate: (a) => ({
-    detail: `${name(a, 0)} (geboren ${a.text("birthYears")}) und ${name(a, 1)} (geboren ${a.text("otherBirthYears")}) könnten dieselbe Person sein.`,
+    detail: `${name(a, 0)} (${geboren(a.text("birthYears"))}) und ${name(a, 1)} (${geboren(a.text("otherBirthYears"))}) könnten dieselbe Person sein.`,
     title: "Mögliches Duplikat",
   }),
   duplicate_family: (a) => ({
@@ -162,7 +167,7 @@ const ENGLISH: Record<SanityCode, Template> = {
     title: "Circular ancestry",
   }),
   duplicate_candidate: (a) => ({
-    detail: `${name(a, 0)} (born ${a.text("birthYears")}) and ${name(a, 1)} (born ${a.text("otherBirthYears")}) may be the same person.`,
+    detail: `${name(a, 0)} (${born(a.text("birthYears"))}) and ${name(a, 1)} (${born(a.text("otherBirthYears"))}) may be the same person.`,
     title: "Possible duplicate",
   }),
   duplicate_family: (a) => ({

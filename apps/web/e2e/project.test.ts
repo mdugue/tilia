@@ -921,6 +921,88 @@ e2e("a tab in the background hands the database on", async (app) => {
   await expect(pageTitle(second, "Lindenthal bei Leipzig")).toBeVisible();
 });
 
+/** Anna with husband and son, entered twice; only one Johann has a birth. */
+const TWICE_FILE = {
+  buffer: Buffer.from(
+    [
+      "0 HEAD",
+      "1 SOUR Ahnenblatt",
+      "1 GEDC",
+      "2 VERS 5.5.1",
+      "2 FORM LINEAGE-LINKED",
+      "1 CHAR UTF-8",
+      ...[
+        { born: "1856", daughter: "Emma", johann: ["1 BIRT", "2 DATE 1850"] },
+        { born: "3 MAR 1856", daughter: "Luise", johann: [] },
+      ].flatMap(({ born, daughter, johann }, index) => [
+        `0 @A${index}@ INDI`,
+        "1 NAME Anna /Tannfeld/",
+        "1 SEX F",
+        "1 BIRT",
+        `2 DATE ${born}`,
+        `0 @J${index}@ INDI`,
+        "1 NAME Johann /Tannfeld/",
+        "1 SEX M",
+        ...johann,
+        `0 @K${index}@ INDI`,
+        "1 NAME Karl /Tannfeld/",
+        "1 SEX M",
+        "1 BIRT",
+        "2 DATE 1880",
+        `0 @D${index}@ INDI`,
+        `1 NAME ${daughter} /Tannfeld/`,
+        "1 SEX F",
+        `0 @F${index}@ FAM`,
+        `1 HUSB @J${index}@`,
+        `1 WIFE @A${index}@`,
+        `1 CHIL @K${index}@`,
+        `1 CHIL @D${index}@`,
+      ]),
+      "0 TRLR",
+      "",
+    ].join("\n")
+  ),
+  mimeType: "text/plain",
+  name: "doppelt.ged",
+};
+
+e2e("a duplicate is merged with husband and child", async (app) => {
+  const page = await openOverview(app);
+  const projects = await openProjects(page);
+  await pickFiles(button(projects, t("start:import.action")), [TWICE_FILE]);
+  await button(
+    dialog(page, t("transfer:report.title")),
+    t("common:actions.close")
+  ).click();
+  await expect(personCount(page, 8)).toBeVisible();
+  await app.goto("/sanity");
+  await expect(pageTitle(page, t("sanity:title"))).toBeVisible();
+  // Johann is a finding too, though one of his records has no birth.
+  await expect(
+    page.getByText(/Johann Tannfeld .* Johann Tannfeld/u)
+  ).toBeVisible();
+  await byRole(page, "searchbox", t("sanity:filter.person")).fill("Anna");
+  const compare = button(page, t("sanity:actions.compare"));
+  await expect(compare).toHaveCount(1);
+  await compare.click();
+
+  const comparison = dialog(page, t("sanity:merge.title"));
+  // The closer date leads.
+  await expect(
+    comparison.getByRole("radio", { name: /03\.1856/u })
+  ).toBeChecked();
+  const twinOf = (name: string) =>
+    combobox(comparison, t("sanity:merge.twinOf", { name }));
+  await expect(twinOf("Johann Tannfeld")).toContainText("Johann Tannfeld");
+  await expect(twinOf("Karl Tannfeld")).toContainText("Karl Tannfeld");
+  await expect(twinOf("Emma Tannfeld")).toContainText(t("sanity:merge.noTwin"));
+  await button(comparison, t("sanity:merge.action")).click();
+  await expect(comparison).toHaveCount(0);
+
+  await openOverview(app);
+  await expect(personCount(page, 5)).toBeVisible();
+});
+
 /** A cousin's file: Sabine as the demo has her, and a son the demo lacks. */
 const COUSIN_FILE = {
   buffer: Buffer.from(
