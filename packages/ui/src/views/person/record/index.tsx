@@ -16,7 +16,6 @@ import { useLocale, useTranslation } from "../../../i18n";
 import { useLabels } from "../../../lib/labels";
 import { useSnapshot, useStoredSnapshot } from "../../../state/app";
 import { useSteppedChange } from "../../../state/draft-steps";
-import { usePreviewFeature } from "../../../state/preview-features";
 import { navigate } from "../../../state/router";
 import { personOrder } from "../../persons/rows";
 import { showInTree, useTreeAhead } from "../../tree/root";
@@ -123,7 +122,6 @@ export const PersonRecord = ({ personId, editing }: PersonRecordProps) => {
   const suggestions = usePersonSuggestions(personId);
   const isHome = snapshot.meta.get(META_KEYS.homePersonId) === personId;
   const target = { id: personId, kind: "person" } as const;
-  const gestalten = usePreviewFeature("gestalten");
 
   return (
     <RecordPage
@@ -143,19 +141,15 @@ export const PersonRecord = ({ personId, editing }: PersonRecordProps) => {
             showInTree(personId, "graph");
           },
         },
-        ...(gestalten
-          ? [
-              {
-                icon: FrameIcon,
-                id: "poster",
-                label: t("detail.showAsPoster"),
-                priority: "rare" as const,
-                run: () => {
-                  navigate({ id: personId, view: "poster" });
-                },
-              },
-            ]
-          : []),
+        {
+          icon: FrameIcon,
+          id: "poster",
+          label: t("detail.showAsPoster"),
+          priority: "rare" as const,
+          run: () => {
+            navigate({ id: personId, view: "poster" });
+          },
+        },
         {
           disabled: isHome,
           icon: HouseIcon,

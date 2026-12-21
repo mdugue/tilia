@@ -19,6 +19,7 @@ import type { LucideIcon } from "lucide-react";
 import type { RefObject } from "react";
 
 import { OptionSelect } from "../../components/editors/form-parts";
+import { PlusMark } from "../../components/plus-mark";
 import { printNow } from "../../components/print";
 import { useLocale, useTranslation } from "../../i18n";
 import { asLongWork } from "../../lib/long-work";
@@ -31,7 +32,7 @@ import type { CardSetup } from "./card";
 import type { DrawnSvg } from "./draw/drawn-sheet";
 import { dpiFor, EXPORT_FORMATS, exportPoster, exportTiles } from "./export";
 import type { ExportFormat, PosterFile } from "./export";
-import { BLEED, READABLE, tileName, withBleed } from "./paper";
+import { BLEED, isLargePaper, READABLE, tileName, withBleed } from "./paper";
 import type { PaperFit, TilePlan } from "./paper";
 import { SwitchRow } from "./section-title";
 
@@ -80,36 +81,44 @@ const PaperAdvice = ({
 }) => {
   const { t } = useTranslation("poster");
   const locale = useLocale();
+  const paperButton = (fit: PaperFit) => {
+    const selected = fit.paper.id === chosen.paper.id;
+    return (
+      <li key={fit.paper.id}>
+        <Button
+          aria-pressed={selected}
+          className="w-full justify-between"
+          data-variant={selected ? "solid" : "ghost"}
+          onClick={() => {
+            onChoose(fit.paper.id);
+          }}
+        >
+          <span className="flex items-baseline gap-2">
+            <span className="font-medium">{t(`paper.${fit.paper.id}`)}</span>
+            <span className="text-xs tabular-nums opacity-75">
+              {centimetres(fit.width, locale)} ×{" "}
+              {centimetres(fit.height, locale)} cm
+            </span>
+          </span>
+          <span className="text-xs tabular-nums">
+            {judgedOf(fit, fit === recommended, t, locale)}
+          </span>
+        </Button>
+      </li>
+    );
+  };
+  const home = fits.filter((fit) => !isLargePaper(fit.paper));
+  const large = fits.filter((fit) => isLargePaper(fit.paper));
   return (
     <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
-      {fits.map((fit) => {
-        const selected = fit.paper.id === chosen.paper.id;
-        return (
-          <li key={fit.paper.id}>
-            <Button
-              aria-pressed={selected}
-              className="w-full justify-between"
-              data-variant={selected ? "solid" : "ghost"}
-              onClick={() => {
-                onChoose(fit.paper.id);
-              }}
-            >
-              <span className="flex items-baseline gap-2">
-                <span className="font-medium">
-                  {t(`paper.${fit.paper.id}`)}
-                </span>
-                <span className="text-xs tabular-nums opacity-75">
-                  {centimetres(fit.width, locale)} ×{" "}
-                  {centimetres(fit.height, locale)} cm
-                </span>
-              </span>
-              <span className="text-xs tabular-nums">
-                {judgedOf(fit, fit === recommended, t, locale)}
-              </span>
-            </Button>
-          </li>
-        );
-      })}
+      {home.map(paperButton)}
+      {large.length > 0 ? (
+        <li className="text-muted-foreground flex items-center gap-2 px-3 pt-2 pb-1 text-xs">
+          <PlusMark />
+          <span>{t("plusPapers")}</span>
+        </li>
+      ) : null}
+      {large.map(paperButton)}
     </ul>
   );
 };
@@ -166,7 +175,10 @@ const OutputSection = ({
         label={t("output.label")}
         onChange={onOutput}
         options={OUTPUTS.map((value) => ({
-          label: t(`output.${value}`),
+          label:
+            value === "sheet"
+              ? t(`output.${value}`)
+              : `${t(`output.${value}`)} · ${t("common:plus.mark")}`,
           value,
         }))}
         value={output}
@@ -301,14 +313,18 @@ export const PrintPanel = ({
         <SwitchRow checked={wall} onChange={onWall}>
           {t("wall.label")}
         </SwitchRow>
-        <SwitchRow checked={grid} onChange={onGrid}>
+        <SwitchRow checked={grid} onChange={onGrid} plus>
           {t("register.grid")}
         </SwitchRow>
         <Button className="self-start" onClick={onOpenRegister}>
           <ListIcon aria-hidden="true" />
           {t("register.open")}
+          <PlusMark />
         </Button>
       </section>
+      {isLargePaper(fit.paper) || output !== "sheet" || grid ? (
+        <p className="text-muted-foreground m-0 text-xs">{t("plusNote")}</p>
+      ) : null}
     </>
   );
 };

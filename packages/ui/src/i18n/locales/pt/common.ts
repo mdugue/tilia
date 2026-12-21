@@ -20,6 +20,10 @@ export default {
     deleteAsk: "Excluir…",
   },
   appName: "Urahn",
+  plus: {
+    mark: "Plus",
+    title: "Grátis durante o beta, provavelmente parte do Urahn Plus depois",
+  },
   busy: {
     importing: "Lendo a árvore…",
     opening: "Abrindo o projeto…",

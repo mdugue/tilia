@@ -908,10 +908,19 @@ export const pt: SiteText = {
             parts: [
               {
                 kind: "text",
-                text: "O que vale depois disso ainda não foi decidido.",
+                text: "Continuam grátis pessoas, famílias, lugares, fontes e mídias sem limite, todas as visualizações da árvore, os arquivos GEDCOM e salvar o projeto como arquivo. Você também cria pôsteres e cartões de graça e salva ou imprime até A4.",
+              },
+              {
+                kind: "text",
+                text: "O Urahn Plus provavelmente vai incluir pôsteres a partir de A3, em várias folhas ou para uma gráfica, pôsteres e cartões sem “urahn.app” e o índice de nomes. No app eles têm a marca “Plus”. Enquanto o Urahn estiver em beta, eles também são grátis. Se e quando o Urahn Plus vem, e quanto vai custar, ainda não foi decidido.",
+              },
+              {
+                kind: "note",
+                text: "O que você usa hoje sem a marca “Plus” continua grátis, mesmo se o Urahn Plus vier. Novidades podem fazer parte do Plus, mas nada que é grátis vai passar a custar dinheiro.",
               },
             ],
-            short: "O beta é grátis.",
+            short:
+              "O Urahn continua grátis. Provavelmente mais tarde vem o Urahn Plus, para pôsteres grandes e alguns extras.",
             title: "Quanto custa o Urahn?",
           },
         ],

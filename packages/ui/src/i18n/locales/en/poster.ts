@@ -1,5 +1,10 @@
 export default {
+  plusPapers:
+    "A3 and up: free during the beta, probably part of Urahn Plus later",
+  plusNote:
+    "What is marked “Plus” is free during the beta. It will probably be part of Urahn Plus later.",
   start: {
+    plus: "Gestalten is free for everyone during the beta. Some of it, such as posters from A3 up, will probably be part of Urahn Plus later, which is why it carries the “Plus” mark.",
     around: "You start with {{name}}.",
     intro:
       "Your family tree becomes a poster or a card to hang up, give away and print. Pick a form. Person, scope, colours and format can all be set afterwards, at your own pace.",

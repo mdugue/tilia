@@ -1,5 +1,10 @@
 export default {
+  plusPapers:
+    "Ab A3: in der Beta frei, voraussichtlich später Teil von Urahn Plus",
+  plusNote:
+    "Was „Plus“ trägt, ist in der Beta frei. Voraussichtlich gehört es später zu Urahn Plus.",
   start: {
+    plus: "Gestalten ist in der Beta für alle frei. Einiges davon, etwa Poster ab A3, gehört voraussichtlich später zu Urahn Plus und trägt deshalb das Zeichen „Plus“.",
     around: "Du beginnst mit {{name}}.",
     intro:
       "Aus deinem Stammbaum wird ein Poster oder eine Karte zum Aufhängen, Verschenken und Drucken. Such dir eine Form aus. Person, Umfang, Farben und Format stellst du danach in Ruhe ein.",

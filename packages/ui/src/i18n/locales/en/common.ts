@@ -20,6 +20,10 @@ export default {
     undo: "Undo",
   },
   appName: "Urahn",
+  plus: {
+    mark: "Plus",
+    title: "Free during the beta, probably part of Urahn Plus later",
+  },
   busy: {
     importing: "Reading the family tree…",
     opening: "Opening the project…",

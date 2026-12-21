@@ -1,4 +1,25 @@
 export default {
+  plus: {
+    section: "Urahn Plus",
+    text: "O Urahn continua gratuito. Provavelmente mais tarde vem o Urahn Plus, para o que transforma sua árvore em algo maior, como um pôster para a parede. Enquanto o Urahn estiver em beta, você pode usar tudo de graça, inclusive o que tem a marca “Plus”.",
+    free: {
+      title: "Sempre grátis",
+      records:
+        "Pessoas, famílias, lugares, fontes e mídias, quantas você quiser",
+      views: "Todas as visualizações da sua árvore",
+      files:
+        "Abrir e compartilhar arquivos GEDCOM, salvar seu projeto como arquivo",
+      posters: "Criar pôsteres e cartões e salvar ou imprimir até A4",
+    },
+    paid: {
+      title: "Provavelmente no Plus depois",
+      large: "Pôsteres a partir de A3, em várias folhas ou para uma gráfica",
+      credit: "Pôsteres e cartões sem “urahn.app”",
+      register: "Quadrículas e índice de nomes",
+    },
+    promise:
+      "O que você usa hoje sem a marca “Plus” continua grátis, mesmo se o Urahn Plus vier. Novidades podem fazer parte do Plus, mas nada que é grátis vai passar a custar dinheiro.",
+  },
   beta: {
     feedback: "Tudo o que você notar ajuda. Escreva para",
     section: "Beta",
@@ -68,10 +89,6 @@ export default {
   title: "Configurações",
   preview: {
     features: {
-      gestalten: {
-        label: "Criar",
-        hint: "Crie e imprima pôsteres e cartões a partir da sua árvore.",
-      },
       zusammenfuehren: {
         label: "Mesclar árvores",
         hint: "Mescle um arquivo GEDCOM com a árvore aberta em vez de criar um novo projeto a partir dele.",

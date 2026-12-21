@@ -56,7 +56,7 @@ export const NAV_GROUPS: {
       { icon: SplitIcon, view: "kinship" },
       { icon: ChartColumnIcon, view: "numbers" },
       { icon: CircleCheckBigIcon, view: "sanity" },
-      { icon: FrameIcon, preview: "gestalten", view: "poster" },
+      { icon: FrameIcon, view: "poster" },
     ],
     key: "groupTools",
   },

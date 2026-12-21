@@ -1,5 +1,10 @@
 export default {
+  plusPapers:
+    "Desde A3: gratis durante la beta, probablemente más adelante parte de Urahn Plus",
+  plusNote:
+    "Lo marcado con «Plus» es gratis durante la beta. Probablemente formará parte de Urahn Plus más adelante.",
   start: {
+    plus: "Durante la beta, Gestalten es gratis para todos. Una parte, como los pósteres desde A3, probablemente formará parte de Urahn Plus más adelante; por eso lleva la marca «Plus».",
     around: "Empiezas con {{name}}.",
     intro:
       "Tu árbol genealógico se convierte en un póster o una tarjeta para colgar, regalar e imprimir. Elige una forma. La persona, el alcance, los colores y el formato los ajustas después con calma.",

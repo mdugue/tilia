@@ -1,4 +1,25 @@
 export default {
+  plus: {
+    section: "Urahn Plus",
+    text: "Urahn bleibt kostenlos. Voraussichtlich kommt später Urahn Plus dazu, für das, was aus deinem Stammbaum ein größeres Ergebnis macht, etwa ein Poster für die Wand. Solange Urahn in der Beta ist, kannst du alles frei nutzen, auch was das Zeichen „Plus“ trägt.",
+    free: {
+      title: "Immer frei",
+      records:
+        "Personen, Familien, Orte, Quellen und Medien, so viele du willst",
+      views: "Alle Ansichten deines Stammbaums",
+      files:
+        "GEDCOM-Dateien öffnen und weitergeben, dein Projekt als Datei sichern",
+      posters: "Poster und Karten gestalten und bis A4 sichern oder drucken",
+    },
+    paid: {
+      title: "Voraussichtlich später in Plus",
+      large: "Poster ab A3, auf mehreren Blättern oder für die Druckerei",
+      credit: "Poster und Karten ohne „urahn.app“",
+      register: "Planquadrate und Namensregister",
+    },
+    promise:
+      "Was du heute ohne das Zeichen „Plus“ nutzt, bleibt frei, auch wenn Urahn Plus kommt. Neues kann zu Plus gehören, aber nichts, was frei ist, wird nachträglich kostenpflichtig.",
+  },
   beta: {
     feedback: "Alles, was dir auffällt, hilft weiter. Schreib an",
     section: "Beta",
@@ -69,10 +90,6 @@ export default {
   title: "Einstellungen",
   preview: {
     features: {
-      gestalten: {
-        label: "Gestalten",
-        hint: "Poster und Karten aus deinem Stammbaum gestalten und drucken.",
-      },
       zusammenfuehren: {
         label: "Stammbäume zusammenführen",
         hint: "Eine GEDCOM-Datei mit dem offenen Stammbaum zusammenführen, statt ein neues Projekt daraus zu machen.",

@@ -19,21 +19,9 @@ import {
 import { choose, openRoute, saveFile } from "./harness/steps";
 import { t } from "./harness/text";
 
-/**
- * Gestalten is a preview feature: switched on in the settings first, as a
- * user would, then opened at `route`.
- */
-const openGestalten = async (app: App, route: string) => {
-  const settings = await openRoute(app, "/settings", t("settings:title"));
-  const choice = settings.getByRole("radiogroup", {
-    exact: true,
-    name: t("settings:preview.features.gestalten.label"),
-  });
-  const on = byRole(choice, "radio", t("settings:switch.on"));
-  await on.click();
-  await expect(on).toBeChecked();
-  return await openRoute(app, route, t("poster:title"));
-};
+/** Opens Gestalten at `route`. */
+const openGestalten = async (app: App, route: string) =>
+  await openRoute(app, route, t("poster:title"));
 
 /**
  * Opens a section of the panel by its name; what is chosen in it follows
@@ -129,12 +117,15 @@ e2e(
     await expect(
       page.getByRole("switch", { name: t("poster:register.grid") })
     ).toBeChecked();
+    // The register belongs to Urahn Plus later; the panel says so.
+    await expect(page.getByText(t("poster:plusNote"))).toBeVisible();
   }
 );
 
 // The poster is changed where it is looked at: a press on its legend
 // gives that group a colour of its own, a press on its title rewrites it;
-// the small "urahn.app" in its corner can be switched off.
+// the small "urahn.app" in its corner can be switched off, which says it
+// belongs to Urahn Plus later.
 e2e(
   "a press on the poster changes a group's colour and the title",
   { drawing: "page", fixture: "lindner-media" },
@@ -173,6 +164,7 @@ e2e(
     await openSection(page, t("poster:sections.look"));
     await page.getByRole("switch", { name: t("poster:credit") }).click();
     await expect(credit).toHaveCount(0);
+    await expect(page.getByText(t("poster:plusNote"))).toBeVisible();
   }
 );
 
@@ -280,7 +272,7 @@ e2e(
 
 // A card is the other format: a greeting over a small drawing, printed on
 // one A4 sheet that is folded once; its front alone goes out as a picture.
-// While Gestalten is switched off, the sidebar does not offer it.
+// Gestalten is in the sidebar for everyone.
 e2e(
   "a card gets a greeting and is saved as a PDF and a picture",
   { drawing: "page", fixture: "lindner-media" },
@@ -288,7 +280,7 @@ e2e(
     await openRoute(app, "/overview", t("shell:nav.overview"));
     await expect(
       app.page.getByRole("link", { exact: true, name: t("shell:nav.poster") })
-    ).toHaveCount(0);
+    ).toHaveCount(1);
 
     const page = await openGestalten(app, "/poster?kind=fan&part=ancestors");
     await openSection(page, t("poster:sections.paper"));
@@ -684,6 +676,7 @@ e2e(
 // Designing changes the poster's entry in the history instead of adding
 // one: Back leaves Gestalten at once, however much was tried.
 e2e("designing a poster adds no entries to the history", async (app) => {
+  await openRoute(app, "/overview", t("shell:nav.overview"));
   const page = await openGestalten(app, "/poster?kind=tree&part=ancestors");
   const kinds = page.getByRole("radiogroup", { name: t("poster:kind.label") });
   const fan = byRole(kinds, "radio", t("poster:kind.fan"));
@@ -698,7 +691,7 @@ e2e("designing a poster adds no entries to the history", async (app) => {
   await expect(both).toBeChecked();
   await openSection(page, t("poster:sections.paper"));
   await page.goBack();
-  await expect(pageTitle(page, t("settings:title"))).toBeVisible();
+  await expect(pageTitle(page, t("shell:nav.overview"))).toBeVisible();
 });
 
 // Gestalten begins by saying what can be made: the four kinds with a

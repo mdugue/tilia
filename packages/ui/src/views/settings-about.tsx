@@ -158,6 +158,44 @@ export const BetaSection = () => {
   );
 };
 
+const FREE_PARTS = ["records", "views", "files", "posters"] as const;
+const PAID_PARTS = ["large", "credit", "register"] as const;
+
+/** What stays free, what will be Urahn Plus, and the promise between them (D-133). */
+export const PlusSection = () => {
+  const { t } = useTranslation("settings");
+  return (
+    <Section title={t("plus.section")}>
+      <div className="text-muted-foreground flex flex-col gap-3 text-sm text-pretty">
+        <p>{t("plus.text")}</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="flex flex-col gap-1">
+            <p className="text-foreground font-medium">
+              {t("plus.free.title")}
+            </p>
+            <ul className="flex list-disc flex-col gap-0.5 ps-4">
+              {FREE_PARTS.map((part) => (
+                <li key={part}>{t(`plus.free.${part}`)}</li>
+              ))}
+            </ul>
+          </div>
+          <div className="flex flex-col gap-1">
+            <p className="text-foreground font-medium">
+              {t("plus.paid.title")}
+            </p>
+            <ul className="flex list-disc flex-col gap-0.5 ps-4">
+              {PAID_PARTS.map((part) => (
+                <li key={part}>{t(`plus.paid.${part}`)}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+        <p className="text-foreground">{t("plus.promise")}</p>
+      </div>
+    </Section>
+  );
+};
+
 /** Where Urahn is found outside the app, how to support it, whose pictures, map data and software it uses. */
 export const AboutSection = () => {
   const { t } = useTranslation("settings");
