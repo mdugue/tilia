@@ -142,7 +142,11 @@ export const checkPerson = (
     checkBirthSpacing(context, link.parentId);
   }
   if (context.limits.includeDuplicates) {
-    checkDuplicateBucket(context, duplicateBucketOf(context, personId));
+    checkDuplicateBucket(
+      context,
+      duplicateBucketOf(context, personId),
+      personId
+    );
   }
   if (isOwnAncestor(snapshot, personId)) {
     report(context, "cycle_in_ancestry", [personId]);

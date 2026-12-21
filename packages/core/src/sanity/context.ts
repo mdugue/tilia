@@ -123,7 +123,8 @@ const principalEvents = (
   return events;
 };
 
-const computeFacts = (
+/** What is dated about a person, from their recorded events alone. */
+export const computeFacts = (
   snapshot: TreeSnapshot,
   personId: string
 ): PersonFacts => {

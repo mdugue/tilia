@@ -50,24 +50,27 @@ export default {
   merge: {
     action: "Mesclar",
     description:
-      "Os dois registros lado a lado. Se forem a mesma pessoa, mescle-os em um só.",
+      "Os dois registros lado a lado. Onde eles diferem, você escolhe o que vem primeiro. Os parentes destacados também são mesclados.",
     different: "São pessoas diferentes",
     done: "Mesclado em: {{name}}",
-    keep: "Manter",
-    keepName: "Manter {{name}}",
-    keepQuestion: "Qual registro fica?",
+    doneWith_one: "Mesclado em: {{name}} e mais {{count}} pessoa",
+    doneWith_other: "Mesclado em: {{name}} e mais {{count}} pessoas",
+    noTwin: "Não aparece",
     parentAndChild:
       "Os dois estão ligados como pai ou mãe e filho, por isso não podem ser mesclados.",
+    portraitOf: "Retrato do registro {{number}}: {{name}}",
     rows: {
-      born: "Nascimento",
-      children: "Filhos",
-      died: "Falecimento",
-      parents: "Pais",
-      partners: "Cônjuges",
+      child: "Filhos",
+      name: "Nome",
+      parent: "Pais",
+      partner: "Cônjuges",
+      portrait: "Retrato",
+      sex: "Sexo",
     },
     summary:
-      "Nomes, eventos, famílias, citações, notas e mídias de {{other}} passam para {{keep}}. Depois disso, resta só um registro.",
+      "Os dois registros se tornam um só. Os nomes e as datas que você não escolher são mantidos como informações adicionais, assim como todas as citações, notas e mídias.",
     title: "A mesma pessoa?",
+    twinOf: "Quem é {{name}} no outro registro?",
   },
   noMatch: {
     hint: "Nenhum aviso corresponde aos filtros.",

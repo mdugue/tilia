@@ -22,8 +22,8 @@ import type { PatchValues, Tx } from "./tx";
  * Two records of the same person become one. Nothing that was recorded is
  * thrown away: names, events, families, findings, notes and media of the
  * duplicate move to the person that stays; only links that would then exist
- * twice are dropped. Events are not compared, so two births remain two
- * births until the user decides which one holds.
+ * twice are dropped. Events are not compared here, so two births remain two
+ * births; `mergeDuplicate` is what settles them, and the relatives.
  */
 
 /** How much is recorded for a person; the fuller record is the one to keep. */
@@ -43,6 +43,21 @@ export const personWeight = (
     (snapshot.mediaLinksByTarget.get(key)?.length ?? 0)
   );
 };
+
+export interface MergedPair {
+  keepId: string;
+  otherId: string;
+}
+
+/** Two records as a pair to merge: the fuller one stays, the first on a tie. */
+export const mergedPairOf = (
+  snapshot: TreeSnapshot,
+  first: string,
+  second: string
+): MergedPair =>
+  personWeight(snapshot, second) > personWeight(snapshot, first)
+    ? { keepId: second, otherId: first }
+    : { keepId: first, otherId: second };
 
 const moveNames = (
   tx: Tx,
@@ -187,15 +202,17 @@ const moveFamilies = (
   }
 };
 
-const moveLinks = (
+/** Moves citations, media and notes; a link already there stays once. */
+export const moveLinks = (
   tx: Tx,
   snapshot: TreeSnapshot,
+  kind: TargetKind,
   keepId: string,
   otherId: string
 ): void => {
-  const from = targetKey("person", otherId);
-  const to = targetKey("person", keepId);
-  moveCitations(tx, snapshot, "person", otherId, keepId);
+  const from = targetKey(kind, otherId);
+  const to = targetKey(kind, keepId);
+  moveCitations(tx, snapshot, kind, otherId, keepId);
   const shown = new Set(
     (snapshot.mediaLinksByTarget.get(to) ?? []).map((link) => link.mediaId)
   );
@@ -357,7 +374,7 @@ export const mergePersons = (
   moveParticipations(tx, snapshot, keepId, otherId);
   moveFamilies(tx, snapshot, keepId, otherId);
   moveAssociations(tx, snapshot, keepId, otherId);
-  moveLinks(tx, snapshot, keepId, otherId);
+  moveLinks(tx, snapshot, "person", keepId, otherId);
   const { patch, secondLineage } = personTakingIn(
     keep,
     other,

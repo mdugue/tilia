@@ -1,16 +1,25 @@
-import { yearOfJdn } from "../sanity/context";
-import { MAX_YEAR_DISTANCE, sexesConflict } from "../sanity/duplicates";
-import type { Sex } from "../schema";
+import { computeFacts } from "../sanity/context";
 import {
-  birthOf,
-  comparableSex,
-  childrenOf,
-  deathOf,
-  parentsOf,
-  partnersOf,
-} from "../snapshot/selectors";
+  isCloselyDated,
+  isUnknownName,
+  livedApart,
+  nameKeysOf,
+  sexesConflict,
+  shares,
+  yearRangeOf,
+  yearsClose,
+  yearsConflict,
+} from "../sanity/likeness";
+import type { YearRange } from "../sanity/likeness";
+import type { Sex } from "../schema";
+import { comparableSex, relativesOf } from "../snapshot/selectors";
+import type { KinRelation } from "../snapshot/selectors";
 import type { Person, TreeSnapshot } from "../snapshot/types";
-import { fileIdentitiesOf, identitiesOf } from "../store/merge";
+import {
+  canMergePersons,
+  fileIdentitiesOf,
+  identitiesOf,
+} from "../store/merge";
 
 /**
  * How a person of the file was found in the open tree, surest first:
@@ -21,7 +30,9 @@ import { fileIdentitiesOf, identitiesOf } from "../store/merge";
  * - `family`: a relative of a pair already found, with the same given name
  *   and dates that fit;
  * - `similar`: the only person here with the same names (by sound) and a
- *   birth or death within two years.
+ *   birth or death within two years, or the same open birth ("after 1900");
+ *   where a birth is not known, a relative of the same name whose dates fit
+ *   as well counts instead.
  */
 export type PairBasis = "identity" | "reference" | "family" | "similar";
 
@@ -37,16 +48,13 @@ interface Sketch {
   given: ReadonlySet<string>;
   /** `surname|given` phonetic keys, of every name the person has. */
   full: ReadonlySet<string>;
-  birth: readonly [number, number] | null;
-  death: readonly [number, number] | null;
+  /** No given name is known ("N. N."): the name says nothing on its own. */
+  isUnnamed: boolean;
+  /** Like `full`, without the names that are not known. */
+  named: ReadonlySet<string>;
+  birth: YearRange | null;
+  death: YearRange | null;
 }
-
-const yearsOf = (
-  event: { dateSortMin: number | null; dateSortMax: number | null } | undefined
-): readonly [number, number] | null =>
-  event?.dateSortMin && event.dateSortMax
-    ? [yearOfJdn(event.dateSortMin), yearOfJdn(event.dateSortMax)]
-    : null;
 
 const sketchOf = (snapshot: TreeSnapshot, personId: string): Sketch => {
   const given = new Set<string>();
@@ -59,43 +67,43 @@ const sketchOf = (snapshot: TreeSnapshot, personId: string): Sketch => {
       }
     }
   }
+  const { birth, death } = computeFacts(snapshot, personId);
   return {
-    birth: yearsOf(birthOf(snapshot, personId)),
-    death: yearsOf(deathOf(snapshot, personId)),
+    birth: yearRangeOf(snapshot, birth),
+    death: yearRangeOf(snapshot, death),
     full,
     given,
+    isUnnamed: (snapshot.namesByPerson.get(personId) ?? []).every((name) =>
+      isUnknownName(name.given)
+    ),
+    named: nameKeysOf(snapshot, personId),
     sex: comparableSex(snapshot, personId),
   };
 };
 
-const near = (
-  a: readonly [number, number] | null,
-  b: readonly [number, number] | null
-): boolean | null => {
-  if (!(a && b)) {
-    return null;
-  }
-  return Math.max(a[1], b[1]) - Math.min(a[0], b[0]) <= MAX_YEAR_DISTANCE;
-};
+/** The two dates say the same: close to each other, or the same open date. */
+const yearsAgree = (a: YearRange | null, b: YearRange | null): boolean =>
+  a !== null &&
+  b !== null &&
+  (yearsClose(a, b) || (a[0] === b[0] && a[1] === b[1]));
 
 /** Nothing speaks against the two being one person. */
 const fits = (a: Sketch, b: Sketch): boolean =>
   !sexesConflict(a.sex, b.sex) &&
-  near(a.birth, b.birth) !== false &&
-  near(a.death, b.death) !== false;
+  !yearsConflict(a.birth, b.birth) &&
+  !yearsConflict(a.death, b.death) &&
+  !livedApart(a, b);
 
-/** A birth or death is known on both sides and fits. */
+/**
+ * A birth or death is known on both sides and agrees. "Died after 1900" on
+ * both sides is true of too many to say so.
+ */
 const datedAlike = (a: Sketch, b: Sketch): boolean =>
-  near(a.birth, b.birth) === true || near(a.death, b.death) === true;
+  yearsAgree(a.birth, b.birth) || yearsClose(a.death, b.death);
 
-const shares = (a: ReadonlySet<string>, b: ReadonlySet<string>): boolean => {
-  for (const key of a) {
-    if (b.has(key)) {
-      return true;
-    }
-  }
-  return false;
-};
+/** A relative of the same given name whom nothing speaks against. */
+const looksLike = (a: Sketch, b: Sketch): boolean =>
+  shares(a.given, b.given) && fits(a, b);
 
 /** Numbers in a list that name a person outside this tree. */
 const referenceKeysOf = (person: Person): string[] => {
@@ -116,25 +124,6 @@ const referenceKeysOf = (person: Person): string[] => {
   }
   return keys;
 };
-
-type Relation = "parent" | "partner" | "child";
-
-const relativesOf = (
-  snapshot: TreeSnapshot,
-  personId: string
-): [Relation, string][] => [
-  ...parentsOf(snapshot, personId).map((link): [Relation, string] => [
-    "parent",
-    link.parentId,
-  ]),
-  ...partnersOf(snapshot, personId).flatMap((link): [Relation, string][] =>
-    link.partnerId ? [["partner", link.partnerId]] : []
-  ),
-  ...childrenOf(snapshot, personId).map((link): [Relation, string] => [
-    "child",
-    link.childId,
-  ]),
-];
 
 class Pairing {
   readonly pairs: PersonPair[] = [];
@@ -231,8 +220,7 @@ class Pairing {
           ([kind, hereId]) =>
             kind === relation &&
             !this.taken.has(hereId) &&
-            shares(theirs.given, this.sketch("here", hereId).given) &&
-            fits(theirs, this.sketch("here", hereId))
+            looksLike(theirs, this.sketch("here", hereId))
         );
         const [only] = fitting;
         if (fitting.length === 1 && only) {
@@ -241,6 +229,33 @@ class Pairing {
         }
       }
     }
+  }
+
+  /**
+   * With a birth left open, a relative of the same name stands in for it:
+   * one that is missing or wide open cannot confirm anything itself.
+   */
+  private kinAlike(incomingId: string, hereId: string): boolean {
+    const theirs = this.sketch("incoming", incomingId);
+    const ours = this.sketch("here", hereId);
+    if (
+      (isCloselyDated(theirs.birth) && isCloselyDated(ours.birth)) ||
+      !shares(theirs.named, ours.named)
+    ) {
+      return false;
+    }
+    const around = relativesOf(this.here, hereId);
+    return relativesOf(this.incoming, incomingId).some(([relation, id]) => {
+      const relative = this.sketch("incoming", id);
+      return around.some(([kind, otherId]) => {
+        const other = this.sketch("here", otherId);
+        return (
+          kind === relation &&
+          shares(relative.named, other.named) &&
+          fits(relative, other)
+        );
+      });
+    });
   }
 
   /** The only person here with the same names and a date that fits. */
@@ -265,7 +280,7 @@ class Pairing {
           if (
             !this.taken.has(hereId) &&
             fits(theirs, ours) &&
-            datedAlike(theirs, ours)
+            (datedAlike(theirs, ours) || this.kinAlike(personId, hereId))
           ) {
             candidates.add(hereId);
           }
@@ -302,4 +317,77 @@ export const pairPersons = (
   pairing.walkFamilies(pairing.pairs);
   pairing.bySimilarity();
   return pairing.pairs;
+};
+
+/** Two relatives of the same kind who look like one person entered twice. */
+export interface RelativePair {
+  relation: KinRelation;
+  first: string;
+  second: string;
+}
+
+interface Relative {
+  relation: KinRelation;
+  id: string;
+  sketch: Sketch;
+}
+
+const matchesOf = (relative: Relative, others: Relative[]): Relative[] =>
+  others.filter(
+    (other) =>
+      other.relation === relative.relation &&
+      !(relative.sketch.isUnnamed || other.sketch.isUnnamed) &&
+      looksLike(relative.sketch, other.sketch)
+  );
+
+/**
+ * The relatives of two records of one person who are probably recorded
+ * twice as well: the same kind of relative, the same given name, nothing
+ * that speaks against it, and no other relative who fits as well.
+ */
+export const pairRelatives = (
+  snapshot: TreeSnapshot,
+  first: string,
+  second: string
+): RelativePair[] => {
+  const ids = [first, second].map(
+    (personId) =>
+      new Set(
+        relativesOf(snapshot, personId).map(([, relativeId]) => relativeId)
+      )
+  );
+  /** Relatives only this record has: the others are one person already. */
+  const ownRelatives = (personId: string): Relative[] => {
+    const seen = new Set<string>();
+    return relativesOf(snapshot, personId).flatMap(([relation, id]) => {
+      const key = `${relation}:${id}`;
+      const isKnown =
+        id === first || id === second || ids.every((list) => list.has(id));
+      if (isKnown || seen.has(key)) {
+        return [];
+      }
+      seen.add(key);
+      return [{ id, relation, sketch: sketchOf(snapshot, id) }];
+    });
+  };
+  const ofFirst = ownRelatives(first);
+  const ofSecond = ownRelatives(second);
+  const paired = new Set<string>();
+  return ofFirst.flatMap((relative) => {
+    const [only, another] = matchesOf(relative, ofSecond);
+    if (
+      !only ||
+      another ||
+      matchesOf(only, ofFirst).length !== 1 ||
+      paired.has(relative.id) ||
+      paired.has(only.id) ||
+      !canMergePersons(snapshot, relative.id, only.id)
+    ) {
+      return [];
+    }
+    paired.add(relative.id).add(only.id);
+    return [
+      { first: relative.id, relation: relative.relation, second: only.id },
+    ];
+  });
 };

@@ -278,6 +278,26 @@ export const partnersOf = (
         ?.find((partner) => partner.personId !== personId)?.personId ?? null,
   }));
 
+export type KinRelation = "parent" | "partner" | "child";
+
+/** Parents, partners and children, each with what they are to the person. */
+export const relativesOf = (
+  snapshot: TreeSnapshot,
+  personId: string
+): [KinRelation, string][] => [
+  ...parentsOf(snapshot, personId).map((link): [KinRelation, string] => [
+    "parent",
+    link.parentId,
+  ]),
+  ...partnersOf(snapshot, personId).flatMap((link): [KinRelation, string][] =>
+    link.partnerId ? [["partner", link.partnerId]] : []
+  ),
+  ...childrenOf(snapshot, personId).map((link): [KinRelation, string] => [
+    "child",
+    link.childId,
+  ]),
+];
+
 export const siblingsOf = (
   snapshot: TreeSnapshot,
   personId: string

@@ -50,24 +50,27 @@ export default {
   merge: {
     action: "Merge",
     description:
-      "Both records side by side. If they are the same person, merge them into one.",
+      "Both records side by side. Where they differ, you choose what comes first. Highlighted relatives are merged along with them.",
     different: "Different people",
     done: "Merged: {{name}}",
-    keep: "Keep",
-    keepName: "Keep {{name}}",
-    keepQuestion: "Which record stays?",
+    doneWith_one: "Merged: {{name}} and {{count}} more person",
+    doneWith_other: "Merged: {{name}} and {{count}} more people",
+    noTwin: "Not listed there",
     parentAndChild:
       "The two are linked as parent and child, so they cannot be merged.",
+    portraitOf: "Portrait from record {{number}}: {{name}}",
     rows: {
-      born: "Birth",
-      children: "Children",
-      died: "Death",
-      parents: "Parents",
-      partners: "Partners",
+      child: "Children",
+      name: "Name",
+      parent: "Parents",
+      partner: "Partners",
+      portrait: "Portrait",
+      sex: "Sex",
     },
     summary:
-      "Names, events, families, citations, notes and media of {{other}} move to {{keep}}. After that there is only one record.",
+      "The two records become one. Names and dates you do not choose are kept as further entries, along with all citations, notes and media.",
     title: "The same person?",
+    twinOf: "Who is {{name}} in the other record?",
   },
   noMatch: {
     hint: "No finding matches the filters.",
