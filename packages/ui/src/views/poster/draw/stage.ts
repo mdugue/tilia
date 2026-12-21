@@ -9,7 +9,9 @@ import type { PickArea } from "./scene";
  * of the part in view with some room around it, pixel for pixel as the
  * screen shows it (a picture the browser has to shrink or enlarge loses
  * its letters). Moving within that room only moves the pictures; a view
- * that leaves it or is zoomed gets a new one. The page itself draws nothing.
+ * that leaves it or is zoomed gets a new one, once the zoom rests: first
+ * the part in view (rough after a large zoom), then the room around it.
+ * The page itself draws nothing.
  */
 
 /** The whole sheet is kept at about this many pixels. */
@@ -62,6 +64,8 @@ interface Wanted {
   ratio: number;
   /** What of the sheet is in view, without the room around it. */
   seen: Part;
+  /** With the room around the view that this view gets: the last step. */
+  roomy: boolean;
 }
 
 const put = (canvas: HTMLCanvasElement, picture: ImageBitmap): void => {
@@ -74,6 +78,21 @@ const between = (value: number, low: number, high: number): number =>
   Math.min(high, Math.max(low, value));
 
 /**
+ * The pictures a view is painted in, one after the other, each sharper or
+ * larger than the one before: the part in view at half the sharpness (a
+ * quarter of the pixels, there soon after a zoom), the part in view, and
+ * with room around it to move.
+ */
+interface Steps {
+  rough: Wanted;
+  inView: Wanted;
+  last: Wanted;
+}
+
+/** How sharp the first picture after a zoom is, against the screen. */
+const QUICK_SHARPNESS = 0.5;
+
+/**
  * The part of the sheet to paint for what `frame` shows of `host`, at the
  * screen's sharpness; `null` when the sheet is out of view. Sharpness comes
  * before room to move: on a large screen the room around the view is given
@@ -83,7 +102,7 @@ const wantedIn = (
   host: Element,
   frame: Element,
   shown: Shown
-): Wanted | null => {
+): Steps | null => {
   const sheet = host.getBoundingClientRect();
   const seen = frame.getBoundingClientRect();
   if (sheet.width <= 0 || seen.width <= 0) {
@@ -123,36 +142,61 @@ const wantedIn = (
   const pixelsOf = (part: Part): number =>
     (part.right - part.left) * (part.bottom - part.top) * sharp * sharp;
   const bare = partWith(0);
-  const part =
+  const roomy =
     MARGINS.map(partWith).find((tried) => pixelsOf(tried) <= ROOMY_PIXELS) ??
     bare;
-  const { left, top, right, bottom } = part;
-  if (right <= left || bottom <= top) {
-    return null;
-  }
-  const pixels = pixelsOf(part);
-  const scale =
-    pixels > MOST_PIXELS ? sharp * Math.sqrt(MOST_PIXELS / pixels) : sharp;
-  return {
-    height: Math.max(1, Math.ceil((bottom - top) * scale)),
-    ratio,
-    seen: bare,
-    view: { left, scale, top },
-    width: Math.max(1, Math.ceil((right - left) * scale)),
+  const wanted = (part: Part, scale: number, last: boolean): Wanted | null => {
+    const { left, top, right, bottom } = part;
+    if (right <= left || bottom <= top) {
+      return null;
+    }
+    return {
+      height: Math.max(1, Math.ceil((bottom - top) * scale)),
+      ratio,
+      roomy: last,
+      seen: bare,
+      view: { left, scale, top },
+      width: Math.max(1, Math.ceil((right - left) * scale)),
+    };
   };
+  const scaleOf = (part: Part): number => {
+    const pixels = pixelsOf(part);
+    return pixels > MOST_PIXELS
+      ? sharp * Math.sqrt(MOST_PIXELS / pixels)
+      : sharp;
+  };
+  const last = wanted(roomy, scaleOf(roomy), true);
+  const sharpBare = scaleOf(bare);
+  // Where the sheet ends at the view, the room around it may add nothing.
+  const sameAsBare =
+    roomy.left === bare.left &&
+    roomy.top === bare.top &&
+    roomy.right === bare.right &&
+    roomy.bottom === bare.bottom;
+  const inView = wanted(bare, sharpBare, sameAsBare);
+  const rough = wanted(bare, sharpBare * QUICK_SHARPNESS, false);
+  return last && inView && rough ? { inView, last, rough } : null;
 };
 
 /**
  * Whether the picture `painted` still shows all that `wanted` has in view,
- * as sharp: moving within the room around the view needs no new picture.
+ * at least as sharp: moving within the room around the view needs no new
+ * picture. The last step is only done by a picture that had its room.
  */
 const covers = (painted: Wanted | null, wanted: Wanted): boolean =>
   painted !== null &&
-  painted.view.scale === wanted.view.scale &&
+  (painted.roomy || !wanted.roomy) &&
+  painted.view.scale >= wanted.view.scale * (1 - SAME_SIZE) &&
   painted.view.left <= wanted.seen.left &&
   painted.view.top <= wanted.seen.top &&
   painted.view.left + painted.width / painted.view.scale >= wanted.seen.right &&
   painted.view.top + painted.height / painted.view.scale >= wanted.seen.bottom;
+
+/**
+ * After a zoom the picture waits this long for the hand to rest: one
+ * painted for every step of a zoom would hold back the one it ends at.
+ */
+const REST_MS = 80;
 
 const LAID_OVER = {
   left: "0",
@@ -230,12 +274,26 @@ export const createStage = (
     near.style.imageRendering = atRest ? "pixelated" : "";
   };
 
+  /** When the zoom last changed, and what it was. */
+  let zoomed = { at: 0, zoom: 0 };
+  let resting = 0;
+
   const paintNear = async (): Promise<void> => {
     const sheet = closed ? null : shown;
-    const wanted = sheet ? wantedIn(host, frame, sheet) : null;
-    if (!(sheet && wanted) || covers(painted, wanted)) {
+    const steps = sheet ? wantedIn(host, frame, sheet) : null;
+    if (!(sheet && steps) || covers(painted, steps.last)) {
       return;
     }
+    // A zoom still going on gets no picture yet; a new sheet does at once.
+    const waited = performance.now() - zoomed.at;
+    if (painted && waited < REST_MS) {
+      clearTimeout(resting);
+      resting = window.setTimeout(schedule, REST_MS - waited);
+      return;
+    }
+    // A new sheet starts sharp: the one before stands until then.
+    const first = painted ? [steps.rough, steps.inView] : [steps.inView];
+    const wanted = first.find((step) => !covers(painted, step)) ?? steps.last;
     const picture = await drawer.paint(sheet.id, wanted.view, wanted);
     if (!picture) {
       return;
@@ -250,6 +308,8 @@ export const createStage = (
     near.hidden = false;
     painted = wanted;
     place();
+    // The next, sharper or larger step follows.
+    again = true;
   };
 
   /** The pictures being painted; settles once the view as it is now has its own. */
@@ -278,6 +338,12 @@ export const createStage = (
   };
 
   const schedule = (): void => {
+    if (shown) {
+      const zoom = host.getBoundingClientRect().width / shown.width;
+      if (Math.abs(zoom - zoomed.zoom) > zoom * SAME_SIZE) {
+        zoomed = { at: performance.now(), zoom };
+      }
+    }
     place();
     if (scheduled === 0) {
       scheduled = requestAnimationFrame(() => {
@@ -337,6 +403,7 @@ export const createStage = (
       resized.disconnect();
       world?.removeEventListener("transitionend", schedule);
       cancelAnimationFrame(scheduled);
+      clearTimeout(resting);
       near.remove();
       over.remove();
     },
@@ -366,11 +433,15 @@ export const createStage = (
       painted = null;
       over.style.width = `${sheet.width}px`;
       over.style.height = `${sheet.height}px`;
-      await refresh();
+      // The part in view; the room around it follows, and the whole sheet.
+      await paintNear();
       if (closed || mine !== asked) {
         return null;
       }
-      void paintWhole(id, sheet, mine);
+      void (async () => {
+        await refresh();
+        await paintWhole(id, sheet, mine);
+      })();
       return picks;
     },
   };
