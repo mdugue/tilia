@@ -121,6 +121,10 @@ export default {
       text: "Ciérralo allí y podrás eliminarlo.",
       title: "El proyecto está abierto en otra pestaña",
     },
+    "poster-changed": {
+      text: "Cambiaste el póster o saliste de él mientras se creaba el archivo. Guárdalo otra vez.",
+      title: "El póster no se guardó",
+    },
     "project-unavailable": {
       text: "Urahn abrió otro proyecto en su lugar. Puedes intentarlo de nuevo desde «Todos los proyectos…» en el menú del proyecto.",
       title: "No se pudo abrir «{{name}}»",

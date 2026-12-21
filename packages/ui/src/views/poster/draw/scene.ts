@@ -1,3 +1,4 @@
+import { withOldFigures } from "../fonts";
 import { pickFromMarks } from "../pick";
 import type { Pick } from "../pick";
 import { pathBox } from "./bounds";
@@ -138,6 +139,8 @@ interface State {
   paintOrder: string;
   spacing: number;
   caps: boolean;
+  /** Old-style figures, as in a printed book. */
+  oldFigures: boolean;
   events: string;
   pick: Pick | null;
 }
@@ -154,6 +157,7 @@ const START: State = {
   fillOpacity: 1,
   join: "miter",
   matrix: IDENTITY,
+  oldFigures: false,
   opacity: 1,
   paintOrder: "normal",
   pick: null,
@@ -192,6 +196,9 @@ const INHERITED: Readonly<
   },
   "font-variant-caps": (state, value) => {
     state.caps = value === "all-small-caps";
+  },
+  "font-variant-numeric": (state, value) => {
+    state.oldFigures = value.includes("oldstyle-nums");
   },
   "font-weight": (state, value) => {
     state.weight = value;
@@ -364,7 +371,7 @@ const padded = (box: Box, by: number): Box => ({
 
 const faceOf = (state: State): TextFace => ({
   caps: state.caps,
-  font: `${state.slant} ${state.weight} ${state.size}px ${state.family}`,
+  font: `${state.slant} ${state.weight} ${state.size}px ${state.oldFigures ? withOldFigures(state.family) : state.family}`,
   size: state.size,
   spacing: state.spacing,
 });

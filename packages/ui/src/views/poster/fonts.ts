@@ -108,6 +108,23 @@ export const fontFacesFor = async (fontFamily: string): Promise<string> => {
 };
 
 /** A font file of the app, as a worker needs it to load the face itself. */
+/**
+ * A canvas cannot be told to set old-style figures. A face can: the worker
+ * loads each file a second time under this name, with those figures on.
+ */
+export const oldFiguresName = (family: string): string =>
+  `${family} Old Figures`;
+
+/** Old-style figures, each as wide as it is, as a font's own features. */
+export const OLD_FIGURES = '"onum" 1, "pnum" 1';
+
+/** `families` with the old-figure face of each before all of them. */
+export const withOldFigures = (families: string): string =>
+  [
+    ...[...familiesOf(families)].map((family) => `"${oldFiguresName(family)}"`),
+    families,
+  ].join(", ");
+
 export interface FontFile {
   family: string;
   url: string;

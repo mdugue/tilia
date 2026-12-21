@@ -15,6 +15,7 @@ import {
   pageTitle,
   status,
   textbox,
+  toast,
 } from "./harness/query";
 import { choose, openRoute, saveFile } from "./harness/steps";
 import { t } from "./harness/text";
@@ -255,6 +256,84 @@ e2e(
     expect(watched).toBe(JSON.stringify({ seen: true, unsaid: false }));
   }
 );
+
+// A painted poster is saved from the pictures its workers paint, not from
+// its thousands of shapes read in the page; while the file is made, a bar
+// under the buttons says how far it is, and the buttons wait for it.
+e2e("a poster saved as a file says how far the file is", async (app) => {
+  const name = "Sabine Wolf";
+  const page = await openGestalten(
+    app,
+    `/poster/${app.demo.personId(name)}?kind=fan&part=ancestors`
+  );
+  const poster = page.getByRole("img", {
+    name: t("poster:previewLabel", {
+      title: t("poster:defaultTitle.ancestors", { name }),
+    }),
+  });
+  // On A4, so the files are small enough to be made at once anywhere.
+  await openSection(page, t("poster:sections.paper"));
+  const a4 = byRoleStarting(page, "button", t("poster:paper.A4"));
+  await a4.click();
+  await expect(a4).toHaveAttribute("aria-pressed", "true");
+  await expect(poster).toHaveAttribute("aria-busy", "false");
+  const making = t("poster:export.making");
+  // Watched in the page: the bar may come and go between two polls.
+  await page.evaluate((label) => {
+    const watched = { seen: false };
+    Reflect.set(globalThis, "urahnSaving", watched);
+    new MutationObserver(() => {
+      watched.seen ||=
+        document.querySelector(
+          `[role="progressbar"][aria-label="${label}"]`
+        ) !== null;
+    }).observe(document.body, { childList: true, subtree: true });
+  }, making);
+  // A save dialog closed without saving says nothing was exported.
+  const exported = toast(page, t("poster:export.done"));
+  await page.evaluate(() => {
+    Reflect.set(globalThis, "showSaveFilePicker", async () => {
+      await Promise.resolve();
+      Reflect.set(globalThis, "urahnClosed", true);
+      throw new DOMException("The user closed the dialog.", "AbortError");
+    });
+  });
+  const savePdf = button(page, t("poster:savePdf"));
+  await savePdf.click();
+  await expect
+    .poll(
+      async () =>
+        await page.evaluate(
+          () => Reflect.get(globalThis, "urahnClosed") === true
+        )
+    )
+    .toBe(true);
+  await expect(savePdf).toBeEnabled();
+  await expect(exported).toHaveCount(0);
+  await page.evaluate(() => {
+    Reflect.deleteProperty(globalThis, "showSaveFilePicker");
+  });
+  // The picture first: the toast that says a file is saved lies over the menu.
+  await button(page, t("poster:moreWays")).click();
+  const png = await readFile(
+    await saveFile(byRoleStarting(page, "menuitem", t("poster:export.png")))
+  );
+  expect(png.subarray(1, 4).toString()).toBe("PNG");
+  // Its toast stays while the pointer rests near it, and may lie over the
+  // button: closed as a person would.
+  await button(page.getByRole("region"), "×").click();
+  await expect(exported).toHaveCount(0);
+  await expect(savePdf).toBeEnabled();
+  const pdf = await readFile(await saveFile(savePdf));
+  expect(pdf.subarray(0, 4).toString()).toBe("%PDF");
+  expect(pdf.toString("latin1")).toContain("/DCTDecode");
+  expect(
+    await page.evaluate(() =>
+      JSON.stringify(Reflect.get(globalThis, "urahnSaving"))
+    )
+  ).toBe(JSON.stringify({ seen: true }));
+  await expect(byRole(page, "progressbar", making)).toHaveCount(0);
+});
 
 // Stems follow the father unless the mother is chosen; a press on a person
 // marks their descendants on the whole poster until the mark is taken off.

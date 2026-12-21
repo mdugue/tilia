@@ -37,6 +37,8 @@ const MAX_PIXELS: Record<"pdf" | "png" | "jpg", number> = {
 const BEST_DPI = 300;
 const STRIP_PIXELS = 12_000_000;
 const JPEG_QUALITY = 0.9;
+/** Strips of a PDF written out at once while the next ones are painted. */
+const WRITTEN_AHEAD = 2;
 
 export interface PosterFile {
   name: string;
@@ -106,13 +108,29 @@ const canvasBlob = async (
   type: string
 ): Promise<Blob> => await canvas.convertToBlob({ quality: JPEG_QUALITY, type });
 
-/** Draws an SVG text into a fresh canvas of `width` × `height` pixels. */
-const paint = async (
-  source: string,
+/** A fresh canvas of `width` × `height` pixels, filled with `ground`. */
+const groundOf = (
   width: number,
   height: number,
-  background: string
-): Promise<OffscreenCanvas> => {
+  ground: string
+): { canvas: OffscreenCanvas; context: OffscreenCanvasRenderingContext2D } => {
+  const canvas = new OffscreenCanvas(width, height);
+  const context = canvas.getContext("2d");
+  if (!context) {
+    throw new Error("No canvas to draw the poster on.");
+  }
+  context.fillStyle = ground;
+  context.fillRect(0, 0, width, height);
+  return { canvas, context };
+};
+
+/** Draws an SVG text over all of `context`, `width` × `height` pixels. */
+const drawSvg = async (
+  context: OffscreenCanvasRenderingContext2D,
+  source: string,
+  width: number,
+  height: number
+): Promise<void> => {
   const url = URL.createObjectURL(
     new Blob([source], { type: "image/svg+xml" })
   );
@@ -120,15 +138,7 @@ const paint = async (
     const image = new Image(width, height);
     image.src = url;
     await image.decode();
-    const canvas = new OffscreenCanvas(width, height);
-    const context = canvas.getContext("2d");
-    if (!context) {
-      throw new Error("No canvas to draw the poster on.");
-    }
-    context.fillStyle = background;
-    context.fillRect(0, 0, width, height);
     context.drawImage(image, 0, 0, width, height);
-    return canvas;
   } finally {
     URL.revokeObjectURL(url);
   }
@@ -136,6 +146,25 @@ const paint = async (
 
 const bytesOf = async (blob: Blob): Promise<Uint8Array> =>
   new Uint8Array(await blob.arrayBuffer());
+
+/** A part of the sheet, in millimetres. */
+export interface SheetBox {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * A poster as it is saved: its drawing as SVG, and pictures of parts of it.
+ * A poster the worker paints gives both from there, so its thousands of
+ * shapes are never read on the page; one drawn on the page gives its SVG.
+ */
+export interface PosterDrawing {
+  svg: () => Promise<SVGSVGElement>;
+  /** The part `box` at `width` × `height` pixels, on a clear ground. */
+  paint: (box: SheetBox, width: number, height: number) => Promise<ImageBitmap>;
+}
 
 /** The faces of every font family the drawing names, ready to embed. */
 const fontsIn = async (svg: SVGSVGElement): Promise<string> =>
@@ -149,6 +178,49 @@ const fontsIn = async (svg: SVGSVGElement): Promise<string> =>
     ].join(",")
   );
 
+/**
+ * A drawing on the page as a poster to save: each picture is the SVG drawn
+ * by the browser, with the fonts it names; written out once, when first asked.
+ */
+export const drawingOfSvg = (svg: SVGSVGElement): PosterDrawing => {
+  let writer: Promise<ReturnType<typeof svgWriter>> | null = null;
+  const found = Promise.resolve(svg);
+  return {
+    paint: async ({ left, top, width, height }, pixelWidth, pixelHeight) => {
+      writer ??= (async () => svgWriter(svg, await fontsIn(svg)))();
+      const write = await writer;
+      const { canvas, context } = groundOf(
+        pixelWidth,
+        pixelHeight,
+        "transparent"
+      );
+      await drawSvg(
+        context,
+        write(
+          `${left} ${top} ${width} ${height}`,
+          String(pixelWidth),
+          String(pixelHeight)
+        ),
+        pixelWidth,
+        pixelHeight
+      );
+      return await createImageBitmap(canvas);
+    },
+    svg: async () => await found,
+  };
+};
+
+/** Lays `picture` on `context` at `x`, `y` and lets it go. */
+const lay = (
+  context: OffscreenCanvasRenderingContext2D,
+  picture: ImageBitmap,
+  x: number,
+  y: number
+): void => {
+  context.drawImage(picture, x, y);
+  picture.close();
+};
+
 /** How many pixels a picture of `width` × `height` mm has at `dpi`. */
 const pixelsFor = (
   width: number,
@@ -159,50 +231,108 @@ const pixelsFor = (
   Math.round((height / MM_PER_INCH) * dpi),
 ];
 
+/** A strip of a picture: its first row, its rows, and its part of the sheet. */
+interface Strip {
+  top: number;
+  rows: number;
+  box: SheetBox;
+}
+
+/** `box` at `width` × `height` pixels in strips, so each picture stays small. */
+const stripsOf = (
+  box: SheetBox,
+  [width, height]: readonly [number, number]
+): Strip[] => {
+  const most = Math.max(16, Math.floor(STRIP_PIXELS / Math.max(1, width)));
+  const strips: Strip[] = [];
+  for (let top = 0; top < height; top += most) {
+    const rows = Math.min(most, height - top);
+    strips.push({
+      box: {
+        ...box,
+        height: (rows / height) * box.height,
+        top: box.top + (top / height) * box.height,
+      },
+      rows,
+      top,
+    });
+  }
+  return strips;
+};
+
+/** The whole of `box` on `ground` in one canvas, painted strip by strip. */
+const pictureOf = async (
+  drawing: PosterDrawing,
+  box: SheetBox,
+  pixels: readonly [number, number],
+  ground: string,
+  progress: (share: number) => void
+): Promise<OffscreenCanvas> => {
+  const [width, height] = pixels;
+  const { canvas, context } = groundOf(width, height, ground);
+  for (const { box: part, rows, top } of stripsOf(box, pixels)) {
+    lay(context, await drawing.paint(part, width, rows), 0, top);
+    progress((top + rows) / height);
+  }
+  return canvas;
+};
+
+/**
+ * Writes pictures out while the next ones are painted, a few at once: each
+ * waiting one holds its pixels. `all` gives them in order.
+ */
+const writtenAhead = <T>() => {
+  const writing: Promise<T>[] = [];
+  return {
+    add: async (write: () => Promise<T>): Promise<void> => {
+      await writing.at(-WRITTEN_AHEAD);
+      const written = write();
+      // A failure is told where the picture is waited for, not before.
+      void Promise.allSettled([written]);
+      writing.push(written);
+    },
+    all: async (): Promise<T[]> => await Promise.all(writing),
+  };
+};
+
 /** The page in strips, each drawn on its own, put together as one PDF. */
 const pdfOf = async (
-  svg: SVGSVGElement,
-  width: number,
-  height: number,
+  drawing: PosterDrawing,
+  box: SheetBox,
   dpi: number,
-  background: string,
-  progress: (share: number) => void,
-  fonts: string,
-  [left, top0]: readonly [number, number]
+  ground: string,
+  progress: (share: number) => void
 ): Promise<Uint8Array> => {
-  const [pixelWidth, pixelHeight] = pixelsFor(width, height, dpi);
-  const stripPixels = Math.max(
-    16,
-    Math.floor(STRIP_PIXELS / Math.max(1, pixelWidth))
-  );
-  const write = svgWriter(svg, fonts);
-  const pictures: PdfPicture[] = [];
-  for (let top = 0; top < pixelHeight; top += stripPixels) {
-    const rows = Math.min(stripPixels, pixelHeight - top);
-    const topMm = (top / pixelHeight) * height;
-    const rowsMm = (rows / pixelHeight) * height;
-    const canvas = await paint(
-      write(
-        `${left} ${top0 + topMm} ${width} ${rowsMm}`,
-        String(pixelWidth),
-        String(rows)
-      ),
-      pixelWidth,
-      rows,
-      background
-    );
-    pictures.push({
-      height: rowsMm * MM_TO_POINTS,
-      jpeg: await bytesOf(await canvasBlob(canvas, MIME.jpg)),
-      pixelHeight: rows,
-      pixelWidth,
-      width: width * MM_TO_POINTS,
-      x: 0,
-      y: topMm * MM_TO_POINTS,
+  const pixels = pixelsFor(box.width, box.height, dpi);
+  const [pixelWidth, pixelHeight] = pixels;
+  const pictures = writtenAhead<PdfPicture>();
+  let done = 0;
+  const written = (rows: number): void => {
+    done += rows;
+    progress(done / pixelHeight);
+  };
+  for (const { box: part, rows } of stripsOf(box, pixels)) {
+    const { canvas, context } = groundOf(pixelWidth, rows, ground);
+    lay(context, await drawing.paint(part, pixelWidth, rows), 0, 0);
+    await pictures.add(async () => {
+      const jpeg = await bytesOf(await canvasBlob(canvas, MIME.jpg));
+      written(rows);
+      return {
+        height: part.height * MM_TO_POINTS,
+        jpeg,
+        pixelHeight: rows,
+        pixelWidth,
+        width: box.width * MM_TO_POINTS,
+        x: 0,
+        y: (part.top - box.top) * MM_TO_POINTS,
+      };
     });
-    progress((top + rows) / pixelHeight);
   }
-  return pdfOfPictures(width * MM_TO_POINTS, height * MM_TO_POINTS, pictures);
+  return pdfOfPictures(
+    box.width * MM_TO_POINTS,
+    box.height * MM_TO_POINTS,
+    await pictures.all()
+  );
 };
 
 const fileName = (title: string, format: ExportFormat): string => {
@@ -215,13 +345,16 @@ const fileName = (title: string, format: ExportFormat): string => {
   return `${base}.${format}`;
 };
 
+/** A picture is painted first, then written out: this share is the painting. */
+const PAINTED_SHARE = 0.9;
+
 /**
- * The poster drawn in `svg` as a file: the part of `width` × `height` mm
- * from `origin` (the whole sheet unless a part of it is asked for, such as
- * a card's front).
+ * The poster as a file: the part of `width` × `height` mm from `origin`
+ * (the whole sheet unless a part of it is asked for, such as a card's
+ * front). `progress` hears how far it is, 0 to 1.
  */
 export const exportPoster = async ({
-  svg,
+  drawing,
   format,
   width,
   height,
@@ -230,22 +363,23 @@ export const exportPoster = async ({
   background,
   progress,
 }: {
-  svg: SVGSVGElement;
+  drawing: PosterDrawing;
   format: ExportFormat;
   width: number;
   height: number;
   origin?: readonly [number, number];
   title: string;
   background: string;
-  progress?: (share: number) => void;
+  progress: (share: number) => void;
 }): Promise<PosterFile> => {
   const name = fileName(title, format);
   const mimeType = MIME[format];
-  const view = `${origin[0]} ${origin[1]} ${width} ${height}`;
+  const box = { height, left: origin[0], top: origin[1], width };
   if (format === "svg") {
+    const svg = await drawing.svg();
     return {
       bytes: new TextEncoder().encode(
-        `<?xml version="1.0" encoding="UTF-8"?>\n${svgWriter(svg, "")(view, `${width}mm`, `${height}mm`)}`
+        `<?xml version="1.0" encoding="UTF-8"?>\n${svgWriter(svg, "")(`${box.left} ${box.top} ${width} ${height}`, `${width}mm`, `${height}mm`)}`
       ),
       dpi: null,
       mimeType,
@@ -253,39 +387,26 @@ export const exportPoster = async ({
     };
   }
   const dpi = dpiFor(format, width, height);
-  // The title's face and the names' face: every family the drawing names.
-  const fonts = await fontsIn(svg);
   if (format === "pdf") {
     return {
-      bytes: await pdfOf(
-        svg,
-        width,
-        height,
-        dpi,
-        background,
-        progress ?? (() => null),
-        fonts,
-        origin
-      ),
+      bytes: await pdfOf(drawing, box, dpi, background, progress),
       dpi,
       mimeType,
       name,
     };
   }
-  const pixels = pixelsFor(width, height, dpi);
-  const canvas = await paint(
-    svgWriter(svg, fonts)(view, String(pixels[0]), String(pixels[1])),
-    pixels[0],
-    pixels[1],
-    background
+  const canvas = await pictureOf(
+    drawing,
+    box,
+    pixelsFor(width, height, dpi),
+    background,
+    (share) => {
+      progress(share * PAINTED_SHARE);
+    }
   );
-  progress?.(1);
-  return {
-    bytes: await bytesOf(await canvasBlob(canvas, mimeType)),
-    dpi,
-    mimeType,
-    name,
-  };
+  const bytes = await bytesOf(await canvasBlob(canvas, mimeType));
+  progress(1);
+  return { bytes, dpi, mimeType, name };
 };
 
 /** The words of a PDF of sheets to glue: on its first page, and under each sheet. */
@@ -342,33 +463,62 @@ const sheetSvg = (
 ): string =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${pixels[0]}" height="${pixels[1]}">${inner}</svg>`;
 
-/** A sheet drawn in one picture, the whole page. */
-const sheetPage = async (plan: TilePlan, inner: string): Promise<PdfPage> => {
+/** Where the part `box` of the poster lies on a sheet of paper, in millimetres. */
+interface Placed {
+  box: SheetBox;
+  x: number;
+  y: number;
+  /** Millimetres on the paper for one of the poster. */
+  scale: number;
+}
+
+/**
+ * A sheet as one picture, the whole page: on white, the poster's part
+ * `placed` on its ground, and over both what `over` draws (SVG in mm).
+ * Painted when this settles; the function it gives writes the page out.
+ */
+const sheetPage = async (
+  plan: TilePlan,
+  drawing: PosterDrawing,
+  ground: string,
+  placed: Placed,
+  over: string
+): Promise<() => Promise<PdfPage>> => {
   const dpi = dpiFor("pdf", plan.sheetWidth, plan.sheetHeight);
   const pixels = pixelsFor(plan.sheetWidth, plan.sheetHeight, dpi);
-  const canvas = await paint(
-    sheetSvg(plan.sheetWidth, plan.sheetHeight, pixels, inner),
+  const { canvas, context } = groundOf(pixels[0], pixels[1], "#ffffff");
+  const perMm = pixels[0] / plan.sheetWidth;
+  const [x, y] = [Math.round(placed.x * perMm), Math.round(placed.y * perMm)];
+  const [width, height] = [
+    Math.max(1, Math.round(placed.box.width * placed.scale * perMm)),
+    Math.max(1, Math.round(placed.box.height * placed.scale * perMm)),
+  ];
+  context.fillStyle = ground;
+  context.fillRect(x, y, width, height);
+  lay(context, await drawing.paint(placed.box, width, height), x, y);
+  await drawSvg(
+    context,
+    sheetSvg(plan.sheetWidth, plan.sheetHeight, pixels, over),
     pixels[0],
-    pixels[1],
-    "#ffffff"
+    pixels[1]
   );
-  const width = plan.sheetWidth * MM_TO_POINTS;
-  const height = plan.sheetHeight * MM_TO_POINTS;
-  return {
-    height,
+  const pageWidth = plan.sheetWidth * MM_TO_POINTS;
+  const pageHeight = plan.sheetHeight * MM_TO_POINTS;
+  return async () => ({
+    height: pageHeight,
     pictures: [
       {
-        height,
+        height: pageHeight,
         jpeg: await bytesOf(await canvasBlob(canvas, MIME.jpg)),
         pixelHeight: pixels[1],
         pixelWidth: pixels[0],
-        width,
+        width: pageWidth,
         x: 0,
         y: 0,
       },
     ],
-    width,
-  };
+    width: pageWidth,
+  });
 };
 
 const line = ([x1, y1, x2, y2]: readonly number[], dashed: boolean) =>
@@ -380,7 +530,7 @@ const line = ([x1, y1, x2, y2]: readonly number[], dashed: boolean) =>
  * sheet with its part of the poster, crop marks and its name.
  */
 export const exportTiles = async ({
-  svg,
+  drawing,
   fit,
   plan,
   title,
@@ -388,16 +538,14 @@ export const exportTiles = async ({
   words,
   progress,
 }: {
-  svg: SVGSVGElement;
+  drawing: PosterDrawing;
   fit: PaperFit;
   plan: TilePlan;
   title: string;
   background: string;
   words: TileWords;
-  progress?: (share: number) => void;
+  progress: (share: number) => void;
 }): Promise<PosterFile> => {
-  const fonts = await fontsIn(svg);
-  const write = svgWriter(svg, fonts);
   const tiles = tilesOf(plan);
   const { margin } = plan;
   const scale = Math.min(
@@ -427,25 +575,53 @@ export const exportTiles = async ({
     .join("");
   const overview = [
     `<text x="${margin}" y="${margin + 5}" font-family="${SHEET_FONT}" font-size="5.6" font-weight="bold">${escaped(words.heading)}</text>`,
-    `<svg x="${margin}" y="${top}" width="${fit.width * scale}" height="${fit.height * scale}" viewBox="0 0 ${fit.width} ${fit.height}"><rect width="${fit.width}" height="${fit.height}" fill="${background}"/>${write(`0 0 ${fit.width} ${fit.height}`, String(fit.width), String(fit.height))}${grid}</svg>`,
+    `<svg x="${margin}" y="${top}" width="${fit.width * scale}" height="${fit.height * scale}" viewBox="0 0 ${fit.width} ${fit.height}">${grid}</svg>`,
     steps,
   ].join("");
-  const pages: PdfPage[] = [await sheetPage(plan, overview)];
-  progress?.(1 / (tiles.length + 1));
+  const pages = writtenAhead<PdfPage>();
+  let done = 0;
+  const add = async (placed: Placed, over: string): Promise<void> => {
+    const write = await sheetPage(plan, drawing, background, placed, over);
+    await pages.add(async () => {
+      const page = await write();
+      done += 1;
+      progress(done / (tiles.length + 1));
+      return page;
+    });
+  };
+  await add(
+    {
+      box: { height: fit.height, left: 0, top: 0, width: fit.width },
+      scale,
+      x: margin,
+      y: top,
+    },
+    overview
+  );
   for (const tile of tiles) {
     const { corners, ticks } = marksOf(plan, tile);
-    const inner = [
-      `<rect x="${margin}" y="${margin}" width="${plan.areaWidth}" height="${plan.areaHeight}" fill="${background}"/>`,
-      `<g transform="translate(${margin} ${margin})">${write(`${tile.x} ${tile.y} ${plan.areaWidth} ${plan.areaHeight}`, String(plan.areaWidth), String(plan.areaHeight))}</g>`,
+    const marks = [
       ...corners.map((stroke) => line(stroke, false)),
       ...ticks.map((stroke) => line(stroke, true)),
       `<text x="${plan.sheetWidth / 2}" y="${plan.sheetHeight - margin / 2 + 1}" text-anchor="middle" font-family="${SHEET_FONT}" font-size="2.6">${escaped(words.label(tile.column, tile.row))}</text>`,
     ].join("");
-    pages.push(await sheetPage(plan, inner));
-    progress?.(pages.length / (tiles.length + 1));
+    await add(
+      {
+        box: {
+          height: plan.areaHeight,
+          left: tile.x,
+          top: tile.y,
+          width: plan.areaWidth,
+        },
+        scale: 1,
+        x: margin,
+        y: margin,
+      },
+      marks
+    );
   }
   return {
-    bytes: pdfOfPages(pages),
+    bytes: pdfOfPages(await pages.all()),
     dpi: dpiFor("pdf", plan.sheetWidth, plan.sheetHeight),
     mimeType: MIME.pdf,
     name: fileName(title, "pdf"),

@@ -245,6 +245,7 @@ export default {
       "Vector graphic to edit further, in Illustrator, Inkscape or Affinity",
     pictureHint: "Full-size picture at {{dpi}} dpi",
     done: "Poster exported",
+    making: "Making the file…",
   },
   guide: {
     title: "How to read the stems",

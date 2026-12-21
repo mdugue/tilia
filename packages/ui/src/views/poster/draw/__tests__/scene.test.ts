@@ -90,4 +90,16 @@ describe("sceneOf", () => {
     expect(ops[0]).toMatchObject({ kind: "image", slice: true });
     expect(ops[0]?.kind === "image" && ops[0].clip).toContain("a5,5");
   });
+
+  it("asks for the face with old-style figures where the drawing does", () => {
+    const { ops } = scene(
+      '<g font-family="&quot;Book&quot;, serif" style="font-variant-numeric:oldstyle-nums proportional-nums"><text font-size="4">1900</text></g><text font-size="4" font-family="Book">1900</text>'
+    );
+    expect(
+      ops.map((op) => (op.kind === "text" ? op.runs[0]?.font : null))
+    ).toEqual([
+      'normal 400 4px "book Old Figures", "serif Old Figures", "Book", serif',
+      "normal 400 4px Book",
+    ]);
+  });
 });
