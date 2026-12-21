@@ -21,7 +21,6 @@ import { previewFeatureKey } from "./storage-keys";
  * place that still asks for it, and `preview-features.test.ts` the texts.
  */
 export const PREVIEW_FEATURES = [
-  "gestalten",
   "zusammenfuehren",
 ] as const satisfies readonly string[];
 

@@ -909,10 +909,19 @@ export const en: SiteText = {
             parts: [
               {
                 kind: "text",
-                text: "What applies after that has not been decided yet.",
+                text: "People, families, places, sources and media without a limit, every view of the tree, GEDCOM files and saving your project as a file stay free. You can also design posters and cards for free and save or print them up to A4.",
+              },
+              {
+                kind: "text",
+                text: "Urahn Plus will cover posters from A3 up, on several sheets or for a print shop, posters and cards without “urahn.app”, and the name index. In the app they carry the “Plus” mark. While Urahn is in beta, they’re free too. The price hasn’t been set yet.",
+              },
+              {
+                kind: "note",
+                text: "What you use today without the “Plus” mark stays free. New things may come to Plus, but nothing that is free will later cost money.",
               },
             ],
-            short: "The beta is free.",
+            short:
+              "Urahn stays free. Later, Urahn Plus will be added for large posters and a few extras.",
             title: "What does Urahn cost?",
           },
         ],

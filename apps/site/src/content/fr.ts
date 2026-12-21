@@ -929,10 +929,19 @@ export const fr: SiteText = {
             parts: [
               {
                 kind: "text",
-                text: "Ce qui s’appliquera ensuite n’est pas encore décidé.",
+                text: "Restent gratuits les personnes, familles, lieux, sources et médias sans limite, toutes les vues de l’arbre, les fichiers GEDCOM et l’enregistrement du projet dans un fichier. Vous créez aussi gratuitement des affiches et des cartes, et vous les enregistrez ou les imprimez jusqu’au A4.",
+              },
+              {
+                kind: "text",
+                text: "Urahn Plus comprendra les affiches à partir du A3, sur plusieurs feuilles ou pour un imprimeur, les affiches et cartes sans « urahn.app » et l’index des noms. Dans l’app, elles portent la mention « Plus ». Tant qu’Urahn est en bêta, elles sont gratuites aussi. Le prix n’est pas encore fixé.",
+              },
+              {
+                kind: "note",
+                text: "Ce que vous utilisez aujourd’hui sans la mention « Plus » reste gratuit. Des nouveautés peuvent rejoindre Plus, mais rien de gratuit ne deviendra payant.",
               },
             ],
-            short: "La bêta est gratuite.",
+            short:
+              "Urahn reste gratuit. Plus tard viendra Urahn Plus, pour les grandes affiches et quelques extras.",
             title: "Combien coûte Urahn ?",
           },
         ],

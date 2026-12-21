@@ -19,21 +19,9 @@ import {
 import { choose, openRoute, saveFile } from "./harness/steps";
 import { t } from "./harness/text";
 
-/**
- * Gestalten is a preview feature: switched on in the settings first, as a
- * user would, then opened at `route`.
- */
-const openGestalten = async (app: App, route: string) => {
-  const settings = await openRoute(app, "/settings", t("settings:title"));
-  const choice = settings.getByRole("radiogroup", {
-    exact: true,
-    name: t("settings:preview.features.gestalten.label"),
-  });
-  const on = byRole(choice, "radio", t("settings:switch.on"));
-  await on.click();
-  await expect(on).toBeChecked();
-  return await openRoute(app, route, t("poster:title"));
-};
+/** Opens Gestalten at `route`. */
+const openGestalten = async (app: App, route: string) =>
+  await openRoute(app, route, t("poster:title"));
 
 /**
  * Opens a section of the panel by its name; what is chosen in it follows
@@ -129,12 +117,15 @@ e2e(
     await expect(
       page.getByRole("switch", { name: t("poster:register.grid") })
     ).toBeChecked();
+    // The register belongs to Urahn Plus later; the panel says so.
+    await expect(page.getByText(t("poster:plusNote"))).toBeVisible();
   }
 );
 
 // The poster is changed where it is looked at: a press on its legend
 // gives that group a colour of its own, a press on its title rewrites it;
-// the small "urahn.app" in its corner can be switched off.
+// the small "urahn.app" in its corner can be switched off, which says it
+// belongs to Urahn Plus later.
 e2e(
   "a press on the poster changes a group's colour and the title",
   { drawing: "page", fixture: "lindner-media" },
@@ -173,6 +164,7 @@ e2e(
     await openSection(page, t("poster:sections.look"));
     await page.getByRole("switch", { name: t("poster:credit") }).click();
     await expect(credit).toHaveCount(0);
+    await expect(page.getByText(t("poster:plusNote"))).toBeVisible();
   }
 );
 

@@ -1,4 +1,6 @@
 export default {
+  plusNote:
+    "Was „Plus“ trägt, gehört später zu Urahn Plus. Solange Urahn in der Beta ist, kannst du es frei nutzen.",
   start: {
     around: "Du beginnst mit {{name}}.",
     intro:

@@ -615,9 +615,13 @@ const LookPanel = ({
         onChange={(next) => {
           onChange({ credit: next });
         }}
+        plus={!look.credit}
       >
         {card ? t("card.credit") : t("credit")}
       </SwitchRow>
+      {look.credit ? null : (
+        <p className="text-muted-foreground m-0 text-xs">{t("plusNote")}</p>
+      )}
       <SwitchRow
         checked={look.frame}
         onChange={(next) => {

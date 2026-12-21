@@ -22,6 +22,13 @@ export const PAPERS: readonly Paper[] = [
   { home: false, id: "2A0", size: [1189, 1682] },
 ];
 
+/** The long side of A4, the largest sheet a home printer takes. */
+const HOME_LONG_SIDE = 297;
+
+/** A sheet larger than A4: for the wall or a print shop, part of Urahn Plus. */
+export const isLargePaper = (paper: Paper): boolean =>
+  paper.size[1] > HOME_LONG_SIDE;
+
 /** Margin around the drawing on the poster. */
 export const POSTER_MARGIN = 15;
 /**

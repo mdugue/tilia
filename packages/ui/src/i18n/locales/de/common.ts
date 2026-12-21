@@ -20,6 +20,10 @@ export default {
     undo: "Rückgängig",
   },
   appName: "Urahn",
+  plus: {
+    mark: "Plus",
+    title: "Gehört später zu Urahn Plus, in der Beta frei",
+  },
   busy: {
     importing: "Stammbaum wird eingelesen …",
     opening: "Projekt wird geöffnet …",

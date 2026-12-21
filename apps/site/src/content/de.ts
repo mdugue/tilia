@@ -906,9 +906,21 @@ export const de: SiteText = {
           },
           {
             parts: [
-              { kind: "text", text: "Was danach gilt, steht noch nicht fest." },
+              {
+                kind: "text",
+                text: "Kostenlos bleiben Personen, Familien, Orte, Quellen und Medien ohne Grenze, alle Ansichten des Stammbaums, GEDCOM-Dateien und das Sichern als Datei. Auch Poster und Karten gestaltest du kostenlos und sicherst oder druckst sie bis A4.",
+              },
+              {
+                kind: "text",
+                text: "Zu Urahn Plus gehören Poster ab A3, auf mehreren Blättern oder für die Druckerei, Poster und Karten ohne „urahn.app“ und das Namensregister. In der App tragen sie das Zeichen „Plus“. Solange Urahn in der Beta ist, sind auch sie kostenlos. Der Preis steht noch nicht fest.",
+              },
+              {
+                kind: "note",
+                text: "Was du heute ohne das Zeichen „Plus“ nutzt, bleibt kostenlos. Neues kann zu Plus kommen, aber nichts, was kostenlos ist, wird nachträglich kostenpflichtig.",
+              },
             ],
-            short: "Die Beta kostet nichts.",
+            short:
+              "Urahn bleibt kostenlos. Später kommt Urahn Plus für große Poster und ein paar Extras dazu.",
             title: "Was kostet Urahn?",
           },
         ],

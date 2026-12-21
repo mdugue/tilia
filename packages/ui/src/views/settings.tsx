@@ -35,7 +35,7 @@ import {
   nameScriptPreference,
   themePreference,
 } from "../state/settings";
-import { AboutSection, BetaSection } from "./settings-about";
+import { AboutSection, BetaSection, PlusSection } from "./settings-about";
 
 /**
  * The settings read like the figures page: a caption per block, one row
@@ -315,6 +315,7 @@ export const SettingsView = () => {
         <PreviewSection />
         <WelcomeSection />
         <BetaSection />
+        <PlusSection />
         <AboutSection />
       </div>
     </Page>

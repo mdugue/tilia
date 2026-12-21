@@ -1,4 +1,6 @@
 export default {
+  plusNote:
+    "Lo marcado con «Plus» formará parte de Urahn Plus más adelante. Mientras Urahn esté en beta, puedes usarlo gratis.",
   start: {
     around: "Empiezas con {{name}}.",
     intro:
