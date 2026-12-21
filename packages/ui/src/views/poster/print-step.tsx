@@ -6,6 +6,11 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "@ui-sdk/react/menu";
+import {
+  Progress,
+  ProgressIndicator,
+  ProgressTrack,
+} from "@ui-sdk/react/progress";
 import type { TFunction } from "i18next";
 import {
   ChevronDownIcon,
@@ -16,22 +21,28 @@ import {
   PrinterIcon,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { useRef, useState } from "react";
 import type { RefObject } from "react";
 
 import { OptionSelect } from "../../components/editors/form-parts";
 import { PlusMark } from "../../components/plus-mark";
 import { printNow } from "../../components/print";
 import { useLocale, useTranslation } from "../../i18n";
-import { asLongWork } from "../../lib/long-work";
+import { startLongWork } from "../../lib/long-work";
 import { run } from "../../lib/run";
 import { usePlatform } from "../../state/app";
 import { POSTER_THEMES } from "./art";
 import type { PosterStyle } from "./art";
 import { cardSheet, SheetSketch } from "./card";
 import type { CardSetup } from "./card";
-import type { DrawnSvg } from "./draw/drawn-sheet";
-import { dpiFor, EXPORT_FORMATS, exportPoster, exportTiles } from "./export";
-import type { ExportFormat, PosterFile } from "./export";
+import {
+  dpiFor,
+  drawingOfSvg,
+  EXPORT_FORMATS,
+  exportPoster,
+  exportTiles,
+} from "./export";
+import type { ExportFormat, PosterDrawing, PosterFile } from "./export";
 import { BLEED, isLargePaper, READABLE, tileName, withBleed } from "./paper";
 import type { PaperFit, TilePlan } from "./paper";
 import { SwitchRow } from "./section-title";
@@ -190,41 +201,74 @@ const OutputSection = ({
   );
 };
 
-/** Saves what an SVG on the page draws as a file of the chosen format. */
-/** Makes a file as long work and saves it where the user says. */
-const useSaveMade = () => {
+type Making = (progress: (share: number) => void) => Promise<PosterFile>;
+
+/**
+ * Makes a file as long work and saves it where the user says; `share` is
+ * how far it is (0 to 1) while one is made, else `null`. One at a time: a
+ * second press while one is made does nothing.
+ */
+const useSaving = () => {
   const { t } = useTranslation("poster");
   const platform = usePlatform();
-  return async (make: () => Promise<PosterFile>): Promise<void> => {
-    await run(
-      async () => {
-        const file = await asLongWork(make);
-        await platform.files.saveFile(file);
-      },
-      { success: t("export.done") }
-    );
+  const [share, setShare] = useState<number | null>(null);
+  const busy = useRef(false);
+  /** Makes the file and saves it; the long work ends either way. */
+  const makeAndSave = async (make: Making): Promise<void> => {
+    const work = startLongWork();
+    const report = (next: number) => {
+      setShare(next);
+      work.report(next);
+    };
+    try {
+      const file = await make(report);
+      work.end();
+      await platform.files.saveFile(file);
+    } catch (error) {
+      work.end();
+      throw error;
+    }
   };
-};
-
-const useSaveFile = () => {
-  const saveMade = useSaveMade();
-  return async ({
-    svg,
-    ...drawn
-  }: {
-    svg: SVGSVGElement | null;
-    format: ExportFormat;
-    width: number;
-    height: number;
-    origin?: readonly [number, number];
-    title: string;
-    background: string;
-  }): Promise<void> => {
-    if (!svg) {
+  const save = async (make: Making): Promise<void> => {
+    if (busy.current) {
       return;
     }
-    await saveMade(async () => await exportPoster({ ...drawn, svg }));
+    busy.current = true;
+    setShare(0);
+    await run(
+      async () => {
+        await makeAndSave(make);
+      },
+      {
+        success: t("export.done"),
+      }
+    );
+    busy.current = false;
+    setShare(null);
   };
+  return { save, share };
+};
+
+/** How far the file being made is, under the buttons that make it. */
+const SavingBar = ({ share }: { share: number | null }) => {
+  const { t } = useTranslation("poster");
+  if (share === null) {
+    return null;
+  }
+  return (
+    <Progress
+      aria-label={t("export.making")}
+      className="flex w-full flex-col gap-1"
+      value={Math.round(share * PERCENT)}
+    >
+      <span className="text-muted-foreground text-xs">
+        {t("export.making")}
+      </span>
+      <ProgressTrack>
+        <ProgressIndicator />
+      </ProgressTrack>
+    </Progress>
+  );
 };
 
 /** One way out as a file: an icon, its name and what it is good for. */
@@ -418,15 +462,15 @@ export const ExportFoot = ({
   sheetRef: RefObject<SVGSVGElement | null>;
   svgRef: RefObject<SVGSVGElement | null>;
   /** A painted poster is not in the page: its drawing is read from here. */
-  drawnRef: RefObject<DrawnSvg | null>;
+  drawnRef: RefObject<PosterDrawing | null>;
   /** The sheets to glue the poster from, where it is split. */
   tiles: TilePlan | null;
   title: string;
 }) => {
   const { t } = useTranslation("poster");
   const locale = useLocale();
-  const saveFile = useSaveFile();
-  const saveMade = useSaveMade();
+  const { save, share } = useSaving();
+  const saving = share !== null;
   const tiled = tiles !== null && card === null;
   const trimmed = fit && (card ? cardSheet(fit, card.folded) : fit);
   // A poster for a print shop is saved with its bleed around it.
@@ -435,18 +479,19 @@ export const ExportFoot = ({
   const origin = [-bleed, -bleed] as const;
   const smallest = useSmallestLine(fit);
   /** The drawing on the page, or the one the worker holds. */
-  const drawingOf = async (): Promise<SVGSVGElement | null> =>
-    svgRef.current ?? (await drawnRef.current?.()) ?? null;
+  const drawingOf = (): PosterDrawing | null =>
+    svgRef.current ? drawingOfSvg(svgRef.current) : drawnRef.current;
   const savePdf = async () => {
-    const svg = await drawingOf();
-    if (tiles && !card && fit && svg) {
-      await saveMade(
-        async () =>
+    const drawing = drawingOf();
+    if (tiles && !card && fit && drawing) {
+      await save(
+        async (progress) =>
           await exportTiles({
             background,
+            drawing,
             fit,
             plan: tiles,
-            svg,
+            progress,
             title: fileTitle,
             words: {
               heading: t("tiles.heading", { title }),
@@ -471,34 +516,47 @@ export const ExportFoot = ({
     await saveWhole();
   };
   const saveWhole = async () => {
-    if (!sheet) {
+    const drawing =
+      card?.folded && sheetRef.current
+        ? drawingOfSvg(sheetRef.current)
+        : drawingOf();
+    if (!(sheet && drawing)) {
       return;
     }
-    await saveFile({
-      background,
-      format: "pdf",
-      height: sheet.height,
-      origin,
-      svg: card?.folded ? sheetRef.current : await drawingOf(),
-      title: fileTitle,
-      width: sheet.width,
-    });
+    await save(
+      async (progress) =>
+        await exportPoster({
+          background,
+          drawing,
+          format: "pdf",
+          height: sheet.height,
+          origin,
+          progress,
+          title: fileTitle,
+          width: sheet.width,
+        })
+    );
   };
   const saveAs = (format: OtherFormat) => {
     void saveOther(format);
   };
   const saveOther = async (format: OtherFormat) => {
-    if (!fit) {
+    const drawing = drawingOf();
+    if (!(fit && drawing)) {
       return;
     }
-    await saveFile({
-      background,
-      format,
-      ...withBleed(fit, bleed),
-      origin,
-      svg: await drawingOf(),
-      title: fileTitle,
-    });
+    await save(
+      async (progress) =>
+        await exportPoster({
+          background,
+          drawing,
+          format,
+          ...withBleed(fit, bleed),
+          origin,
+          progress,
+          title: fileTitle,
+        })
+    );
   };
   return (
     <div className="flex flex-col gap-2">
@@ -519,7 +577,7 @@ export const ExportFoot = ({
         <Button
           className="min-w-0 flex-1 rounded-e-none"
           data-variant="solid"
-          disabled={!sheet || pending}
+          disabled={!sheet || pending || saving}
           onClick={() => {
             void savePdf();
           }}
@@ -534,7 +592,7 @@ export const ExportFoot = ({
                 aria-label={t("moreWays")}
                 className="border-background/30 rounded-s-none border-s"
                 data-variant="solid"
-                disabled={!fit || pending}
+                disabled={!fit || pending || saving}
               />
             }
           >
@@ -577,6 +635,7 @@ export const ExportFoot = ({
           </MenuContent>
         </Menu>
       </div>
+      <SavingBar share={share} />
       {explains ? (
         <p className="text-muted-foreground m-0 text-xs">
           {t(hintOf(tiled, bleed))}
@@ -640,11 +699,11 @@ export const CardPrintPanel = ({
   /** The front, as the preview shows it. */
   svgRef: RefObject<SVGSVGElement | null>;
   /** The front where it is not in the page but drawn apart. */
-  drawnRef: RefObject<DrawnSvg | null>;
+  drawnRef: RefObject<PosterDrawing | null>;
 }) => {
   const { t } = useTranslation("poster");
   const locale = useLocale();
-  const saveFile = useSaveFile();
+  const { save, share } = useSaving();
   if (!laid) {
     return null;
   }
@@ -691,19 +750,28 @@ export const CardPrintPanel = ({
           icon={FileImageIcon}
           label={t("card.files.picture")}
           onSave={() => {
-            void (async () => {
-              await saveFile({
-                background,
-                format: "png",
-                height: fit.height,
-                svg: svgRef.current ?? (await drawnRef.current?.()) ?? null,
-                title: fileTitle,
-                width: fit.width,
-              });
-            })();
+            const drawing = svgRef.current
+              ? drawingOfSvg(svgRef.current)
+              : drawnRef.current;
+            if (!drawing) {
+              return;
+            }
+            void save(
+              async (progress) =>
+                await exportPoster({
+                  background,
+                  drawing,
+                  format: "png",
+                  height: fit.height,
+                  progress,
+                  title: fileTitle,
+                  width: fit.width,
+                })
+            );
           }}
         />
       </ul>
+      <SavingBar share={share} />
     </>
   );
 };

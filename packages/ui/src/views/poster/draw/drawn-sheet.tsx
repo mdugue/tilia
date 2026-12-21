@@ -9,14 +9,12 @@ import {
 import type { ReactNode, RefObject } from "react";
 import { createPortal } from "react-dom";
 
+import type { PosterDrawing } from "../export";
 import { sharedDrawer } from "./client";
 import type { SheetData } from "./protocol";
 import type { PickArea } from "./scene";
 import { createStage } from "./stage";
 import type { Stage } from "./stage";
-
-/** Reads the drawing as SVG, for a file; set while a sheet is drawn apart. */
-export type DrawnSvg = () => Promise<SVGSVGElement | null>;
 
 const NO_PICKS: readonly PickArea[] = [];
 
@@ -38,7 +36,7 @@ export const DrawnSheet = ({
   className,
   background,
   picksRef,
-  svgRef,
+  drawingRef,
   onBroken,
   onBusy,
   children,
@@ -50,7 +48,8 @@ export const DrawnSheet = ({
   background: string;
   /** What can be pressed on the sheet shown. */
   picksRef: RefObject<readonly PickArea[]>;
-  svgRef: RefObject<DrawnSvg | null>;
+  /** The sheet as a file: set while a sheet is drawn apart. */
+  drawingRef: RefObject<PosterDrawing | null>;
   /** The worker could not draw: the page draws the poster itself. */
   onBroken: (error: unknown) => void;
   /**
@@ -86,14 +85,19 @@ export const DrawnSheet = ({
         ? createStage(host, whole, over, sharedDrawer(), fail)
         : null;
     stageRef.current = stage;
-    svgRef.current = stage ? async () => svgOf(await stage.markup()) : null;
+    drawingRef.current = stage
+      ? {
+          paint: stage.picture,
+          svg: async () => svgOf(await stage.markup()),
+        }
+      : null;
     return () => {
       stage?.close();
       stageRef.current = null;
-      svgRef.current = null;
+      drawingRef.current = null;
       picksRef.current = NO_PICKS;
     };
-  }, [picksRef, svgRef, over, fail]);
+  }, [picksRef, drawingRef, over, fail]);
   useEffect(() => {
     void (async () => {
       try {

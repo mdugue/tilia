@@ -256,6 +256,46 @@ e2e(
   }
 );
 
+// A painted poster is saved from the pictures its workers paint, not from
+// its thousands of shapes read in the page; while the file is made, a bar
+// under the buttons says how far it is, and the buttons wait for it.
+e2e("a poster saved as a file says how far the file is", async (app) => {
+  const page = await openGestalten(app, "/poster?kind=stems&part=everyone");
+  const poster = page.getByRole("img", {
+    name: t("poster:previewLabel", { title: DEMO_PROJECT_NAME }),
+  });
+  await expect(poster).toHaveAttribute("aria-busy", "false");
+  const making = t("poster:export.making");
+  // Watched in the page: the bar may come and go between two polls.
+  await page.evaluate((label) => {
+    const watched = { seen: false };
+    Reflect.set(globalThis, "urahnSaving", watched);
+    new MutationObserver(() => {
+      watched.seen ||=
+        document.querySelector(
+          `[role="progressbar"][aria-label="${label}"]`
+        ) !== null;
+    }).observe(document.body, { childList: true, subtree: true });
+  }, making);
+  // The picture first: the toast that says a file is saved lies over the menu.
+  await button(page, t("poster:moreWays")).click();
+  const png = await readFile(
+    await saveFile(byRoleStarting(page, "menuitem", t("poster:export.png")))
+  );
+  expect(png.subarray(1, 4).toString()).toBe("PNG");
+  const savePdf = button(page, t("poster:savePdf"));
+  await expect(savePdf).toBeEnabled();
+  const pdf = await readFile(await saveFile(savePdf));
+  expect(pdf.subarray(0, 4).toString()).toBe("%PDF");
+  expect(pdf.toString("latin1")).toContain("/DCTDecode");
+  expect(
+    await page.evaluate(() =>
+      JSON.stringify(Reflect.get(globalThis, "urahnSaving"))
+    )
+  ).toBe(JSON.stringify({ seen: true }));
+  await expect(page.getByRole("progressbar", { name: making })).toHaveCount(0);
+});
+
 // Stems follow the father unless the mother is chosen; a press on a person
 // marks their descendants on the whole poster until the mark is taken off.
 e2e(

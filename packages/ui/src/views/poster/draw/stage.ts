@@ -40,6 +40,16 @@ export interface Stage {
   show: (sheet: SheetData) => Promise<readonly PickArea[] | null>;
   /** The sheet shown as SVG text, for a file. */
   markup: () => Promise<string | null>;
+  /**
+   * A picture of the part `box` (sheet units) of the sheet shown, at
+   * `width` × `height` pixels, for a file. Fails when the sheet is replaced
+   * meanwhile: the file would show two posters.
+   */
+  picture: (
+    box: { left: number; top: number; width: number; height: number },
+    width: number,
+    height: number
+  ) => Promise<ImageBitmap>;
   close: () => void;
 }
 
@@ -412,6 +422,20 @@ export const createStage = (
       // A sheet on its way is the one meant: the worker holds it already.
       await taken;
       return shown ? await drawer.markup(shown.id) : null;
+    },
+    picture: async (box, width, height) => {
+      await taken;
+      const picture = shown
+        ? await drawer.paint(
+            shown.id,
+            { left: box.left, scale: width / box.width, top: box.top },
+            { height, width }
+          )
+        : null;
+      if (!picture) {
+        throw new Error("The poster changed while it was saved.");
+      }
+      return picture;
     },
     show: async (sheet) => {
       asked += 1;

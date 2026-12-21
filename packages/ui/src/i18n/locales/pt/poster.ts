@@ -245,6 +245,7 @@ export default {
       "Gráfico vetorial para continuar editando, por exemplo no Illustrator, Inkscape ou Affinity",
     pictureHint: "Imagem em tamanho real de {{dpi}} dpi",
     done: "Pôster exportado",
+    making: "Criando o arquivo…",
   },
   guide: {
     title: "Como ler os troncos",

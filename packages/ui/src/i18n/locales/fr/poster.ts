@@ -246,6 +246,7 @@ export default {
       "Graphique vectoriel à retravailler, par exemple dans Illustrator, Inkscape ou Affinity",
     pictureHint: "Image en taille réelle à {{dpi}} dpi",
     done: "Affiche exportée",
+    making: "Création du fichier…",
   },
   guide: {
     title: "Comment lire les souches",
