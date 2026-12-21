@@ -77,6 +77,39 @@ const family = async () => {
   return { ids, store };
 };
 
+/** One woman born in 1822, with a date of death. */
+const emilieWhoDied = async (death: string): Promise<TreeStore> => {
+  const store = await openStore();
+  await store.write((tx) => {
+    const emilie = addPerson(tx, {
+      name: { given: "Emilie", surname: "Lindner" },
+      sex: "F",
+    });
+    addEvent(tx, {
+      date: parseDate("30 OCT 1822"),
+      principalId: emilie,
+      type: "birth",
+    });
+    addEvent(tx, {
+      date: parseDate(death),
+      principalId: emilie,
+      type: "death",
+    });
+  });
+  return store;
+};
+
+/** How the two are found to be one person, if they are. */
+const basisFor = async (here: string, there: string) => {
+  const [ours, theirs] = await Promise.all([
+    emilieWhoDied(here),
+    emilieWhoDied(there),
+  ]);
+  return pairPersons(await ours.snapshot(), await theirs.snapshot()).map(
+    (pair) => pair.basis
+  );
+};
+
 const fileOf = (snapshot: TreeSnapshot): Uint8Array =>
   exportGedcom(snapshot, { now: () => new Date(NOW), version: "7.0" }).bytes;
 
@@ -366,6 +399,13 @@ describe("merging a file into the open tree (D-106)", () => {
     expect(
       pairPersons(here, incoming.snapshot, new Set([johann?.incomingId ?? ""]))
     ).toEqual([]);
+  });
+
+  test("open dates do not keep the same person from being found", async () => {
+    expect(await basisFor("AFT 1900", "AFT 1900")).toEqual(["similar"]);
+    expect(await basisFor("AFT 1900", "1905")).toEqual(["similar"]);
+    expect(await basisFor("BEF 1900", "AFT 1910")).toEqual([]);
+    expect(await basisFor("1900", "1905")).toEqual([]);
   });
 
   test("two persons that fit as well leave the person unpaired", async () => {

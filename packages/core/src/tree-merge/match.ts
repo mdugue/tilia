@@ -21,7 +21,7 @@ import { fileIdentitiesOf, identitiesOf } from "../store/merge";
  * - `family`: a relative of a pair already found, with the same given name
  *   and dates that fit;
  * - `similar`: the only person here with the same names (by sound) and a
- *   birth or death within two years.
+ *   birth or death within two years, or the same open one ("after 1900").
  */
 export type PairBasis = "identity" | "reference" | "family" | "similar";
 
@@ -31,19 +31,22 @@ export interface PersonPair {
   basis: PairBasis;
 }
 
+/** The first and the last year a date may mean. */
+type YearRange = readonly [number, number];
+
 interface Sketch {
   sex: Sex;
   /** Phonetic keys of the given names, of every name the person has. */
   given: ReadonlySet<string>;
   /** `surname|given` phonetic keys, of every name the person has. */
   full: ReadonlySet<string>;
-  birth: readonly [number, number] | null;
-  death: readonly [number, number] | null;
+  birth: YearRange | null;
+  death: YearRange | null;
 }
 
 const yearsOf = (
   event: { dateSortMin: number | null; dateSortMax: number | null } | undefined
-): readonly [number, number] | null =>
+): YearRange | null =>
   event?.dateSortMin && event.dateSortMax
     ? [yearOfJdn(event.dateSortMin), yearOfJdn(event.dateSortMax)]
     : null;
@@ -68,25 +71,32 @@ const sketchOf = (snapshot: TreeSnapshot, personId: string): Sketch => {
   };
 };
 
-const near = (
-  a: readonly [number, number] | null,
-  b: readonly [number, number] | null
-): boolean | null => {
-  if (!(a && b)) {
-    return null;
-  }
-  return Math.max(a[1], b[1]) - Math.min(a[0], b[0]) <= MAX_YEAR_DISTANCE;
-};
+/**
+ * The two dates cannot mean the same day, give or take the tolerance. An
+ * open date ("after 1900") covers a whole generation, so only the years
+ * between the ranges speak against it, not their width.
+ */
+const yearsConflict = (a: YearRange | null, b: YearRange | null): boolean =>
+  a !== null &&
+  b !== null &&
+  Math.max(a[0], b[0]) - Math.min(a[1], b[1]) > MAX_YEAR_DISTANCE;
+
+/** The two dates say the same: close to each other, or the same open date. */
+const yearsAgree = (a: YearRange | null, b: YearRange | null): boolean =>
+  a !== null &&
+  b !== null &&
+  (Math.max(a[1], b[1]) - Math.min(a[0], b[0]) <= MAX_YEAR_DISTANCE ||
+    (a[0] === b[0] && a[1] === b[1]));
 
 /** Nothing speaks against the two being one person. */
 const fits = (a: Sketch, b: Sketch): boolean =>
   !sexesConflict(a.sex, b.sex) &&
-  near(a.birth, b.birth) !== false &&
-  near(a.death, b.death) !== false;
+  !yearsConflict(a.birth, b.birth) &&
+  !yearsConflict(a.death, b.death);
 
-/** A birth or death is known on both sides and fits. */
+/** A birth or death is known on both sides and agrees. */
 const datedAlike = (a: Sketch, b: Sketch): boolean =>
-  near(a.birth, b.birth) === true || near(a.death, b.death) === true;
+  yearsAgree(a.birth, b.birth) || yearsAgree(a.death, b.death);
 
 const shares = (a: ReadonlySet<string>, b: ReadonlySet<string>): boolean => {
   for (const key of a) {
