@@ -1,4 +1,5 @@
 import { formatYearSpan } from "../dates/format";
+import { ancestorsOf } from "../kinship/graph";
 import type { Sex } from "../schema";
 import {
   childrenOf,
@@ -10,11 +11,12 @@ import {
 } from "../snapshot/selectors";
 import type { TreeSnapshot } from "../snapshot/types";
 import { report, spanOfEvent } from "./context";
-import type { PersonFacts, SanityContext } from "./context";
+import type { SanityContext } from "./context";
 import {
-  isUnknownName,
+  isCloselyDated,
   kinKeysOf,
-  MAX_YEAR_DISTANCE,
+  livedApart,
+  nameKeyOf,
   sexesConflict,
   shares,
   yearRangeOf,
@@ -60,14 +62,7 @@ export const duplicateKeyOf = (
   personId: string
 ): string | null => {
   const name = primaryName(snapshot, personId);
-  if (
-    !name?.cologneSurname ||
-    !name.cologneGiven ||
-    isUnknownName(name.given)
-  ) {
-    return null;
-  }
-  return `${name.cologneSurname}|${name.cologneGiven}`;
+  return name ? nameKeyOf(name) : null;
 };
 
 export const duplicateEntryOf = (
@@ -76,8 +71,8 @@ export const duplicateEntryOf = (
 ): DuplicateEntry => {
   const { birth, death } = context.factsOf(personId);
   return {
-    birth: yearRangeOf(birth),
-    death: yearRangeOf(death),
+    birth: yearRangeOf(context.snapshot, birth),
+    death: yearRangeOf(context.snapshot, death),
     givenKey: primaryName(context.snapshot, personId)?.soundexGiven ?? null,
     numbers: numbersByList(context.snapshot, personId),
     personId,
@@ -101,13 +96,22 @@ const numbersConflict = (a: DuplicateEntry, b: DuplicateEntry): boolean => {
 };
 
 /** The birth is known closely enough to be compared by itself. */
-const isDated = ({ birth }: DuplicateEntry): boolean =>
-  birth !== null && birth[1] - birth[0] <= MAX_YEAR_DISTANCE;
+const isDated = ({ birth }: DuplicateEntry): boolean => isCloselyDated(birth);
 
 const isCandidatePair = (a: DuplicateEntry, b: DuplicateEntry): boolean =>
   !sexesConflict(a.sex, b.sex) &&
   yearsClose(a.birth, b.birth) &&
   !numbersConflict(a, b);
+
+/** The years in signs every language reads: "1856", "1883/85", "≥ 1901". */
+const yearsText = ([from, to]: YearRange): string => {
+  if (from === Number.NEGATIVE_INFINITY) {
+    return `≤ ${to}`;
+  }
+  return to === Number.POSITIVE_INFINITY
+    ? `≥ ${from}`
+    : formatYearSpan(from, to);
+};
 
 const reportPair = (
   context: SanityContext,
@@ -116,10 +120,8 @@ const reportPair = (
 ): void => {
   const [first, second] = a.personId < b.personId ? [a, b] : [b, a];
   report(context, "duplicate_candidate", [first.personId, second.personId], {
-    ...(first.birth ? { birthYears: formatYearSpan(...first.birth) } : {}),
-    ...(second.birth
-      ? { otherBirthYears: formatYearSpan(...second.birth) }
-      : {}),
+    ...(first.birth ? { birthYears: yearsText(first.birth) } : {}),
+    ...(second.birth ? { otherBirthYears: yearsText(second.birth) } : {}),
   });
 };
 
@@ -137,24 +139,23 @@ const narrow = (a: YearRange, b: YearRange): YearRange => {
  */
 const possibleBirth = (context: SanityContext, personId: string): YearRange => {
   const { factsOf, limits, snapshot } = context;
-  const facts: PersonFacts = factsOf(personId);
-  let range: YearRange = [Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY];
-  const birth = yearRangeOf(facts.birth);
-  if (birth) {
-    range = birth;
-  }
+  const facts = factsOf(personId);
+  let range: YearRange = yearRangeOf(snapshot, facts.birth) ?? [
+    Number.NEGATIVE_INFINITY,
+    Number.POSITIVE_INFINITY,
+  ];
   const familyEvents = (snapshot.familiesByPartner.get(personId) ?? []).flatMap(
     (familyId) => snapshot.eventsByFamily.get(familyId) ?? []
   );
   for (const event of [...facts.events, ...familyEvents]) {
-    const years = yearRangeOf(spanOfEvent(event));
+    const years = yearRangeOf(snapshot, spanOfEvent(event));
     if (years) {
       range = narrow(range, [years[0] - limits.maxAge, years[1]]);
     }
   }
   const oldest = Math.max(limits.maxFatherAge, limits.maxMotherAge);
   for (const { childId, relation } of childrenOf(snapshot, personId)) {
-    const years = yearRangeOf(factsOf(childId).birth);
+    const years = yearRangeOf(snapshot, factsOf(childId).birth);
     if (years && relation === "biological") {
       range = narrow(range, [
         years[0] - oldest,
@@ -163,7 +164,7 @@ const possibleBirth = (context: SanityContext, personId: string): YearRange => {
     }
   }
   for (const { parentId, relation } of parentsOf(snapshot, personId)) {
-    const years = yearRangeOf(factsOf(parentId).birth);
+    const years = yearRangeOf(snapshot, factsOf(parentId).birth);
     if (years && relation === "biological") {
       range = narrow(range, [
         years[0] + limits.minParentAge,
@@ -174,33 +175,30 @@ const possibleBirth = (context: SanityContext, personId: string): YearRange => {
   return range;
 };
 
-/** One of the two was dead before the other was born. */
-const livedApart = (a: DuplicateEntry, b: DuplicateEntry): boolean =>
-  (a.death !== null && b.birth !== null && a.death[1] < b.birth[0]) ||
-  (b.death !== null && a.birth !== null && b.death[1] < a.birth[0]);
-
 const isInLineOf = (
   snapshot: TreeSnapshot,
   personId: string,
   ancestorId: string
-): boolean => {
-  let generation = [personId];
-  for (let depth = 0; depth < LINE_DEPTH; depth += 1) {
-    generation = generation.flatMap((id) =>
-      parentsOf(snapshot, id).map((link) => link.parentId)
-    );
-    if (generation.includes(ancestorId)) {
-      return true;
-    }
-  }
-  return false;
-};
+): boolean =>
+  ancestorsOf(snapshot, personId, { maxGenerations: LINE_DEPTH }).has(
+    ancestorId
+  );
 
 /** Partners, or one descends from the other: named alike, but two people. */
 const areKnownAsTwo = (snapshot: TreeSnapshot, a: string, b: string): boolean =>
   partnersOf(snapshot, a).some((link) => link.partnerId === b) ||
   isInLineOf(snapshot, a, b) ||
   isInLineOf(snapshot, b, a);
+
+/** `read` with its answers kept, for as long as one check runs. */
+const remembered = <T>(read: (personId: string) => T) => {
+  const known = new Map<string, T>();
+  return (personId: string): T => {
+    const value = known.get(personId) ?? read(personId);
+    known.set(personId, value);
+    return value;
+  };
+};
 
 /**
  * Pairs in which a birth is missing or wide open. The name alone says
@@ -211,70 +209,65 @@ const areKnownAsTwo = (snapshot: TreeSnapshot, a: string, b: string): boolean =>
  */
 const checkOpenBirths = (
   context: SanityContext,
-  entries: DuplicateEntry[]
+  entries: DuplicateEntry[],
+  only?: string
 ): void => {
   const { snapshot } = context;
   const open = entries.filter((entry) => !isDated(entry));
   if (open.length === 0) {
     return;
   }
-  const births = new Map(
-    entries.map(({ personId }) => [personId, possibleBirth(context, personId)])
-  );
-  const pairs: [DuplicateEntry, DuplicateEntry][] = [];
-  const matches = new Map<string, number>();
-  const count = ({ personId }: DuplicateEntry) => {
-    matches.set(personId, (matches.get(personId) ?? 0) + 1);
+  const birthOf = remembered((personId) => possibleBirth(context, personId));
+  const kinOf = remembered((personId) => kinKeysOf(snapshot, personId));
+  const comeIntoQuestion = (a: DuplicateEntry, b: DuplicateEntry): boolean =>
+    a.givenKey === b.givenKey &&
+    !sexesConflict(a.sex, b.sex) &&
+    !numbersConflict(a, b) &&
+    !yearsConflict(a.death, b.death) &&
+    !livedApart(a, b) &&
+    !yearsConflict(birthOf(a.personId), birthOf(b.personId)) &&
+    !areKnownAsTwo(snapshot, a.personId, b.personId);
+  const matches = new Map<string, DuplicateEntry[]>();
+  const matchesOf = (entry: DuplicateEntry): DuplicateEntry[] => {
+    let found = matches.get(entry.personId);
+    if (!found) {
+      found = (isDated(entry) ? open : entries).filter(
+        (other) => other !== entry && comeIntoQuestion(entry, other)
+      );
+      matches.set(entry.personId, found);
+    }
+    return found;
   };
-  const seen = new Set<string>();
-  for (const entry of open) {
-    seen.add(entry.personId);
-    for (const other of entries) {
+  const isOnlyMatch = (a: DuplicateEntry, b: DuplicateEntry): boolean =>
+    matchesOf(a).length === 1 && matchesOf(b).length === 1;
+  const done = new Set<string>();
+  const from = only
+    ? entries.filter(({ personId }) => personId === only)
+    : open;
+  for (const entry of from) {
+    for (const other of matchesOf(entry)) {
       if (
-        !seen.has(other.personId) &&
-        entry.givenKey === other.givenKey &&
-        !sexesConflict(entry.sex, other.sex) &&
-        !numbersConflict(entry, other) &&
-        !yearsConflict(
-          births.get(entry.personId) ?? null,
-          births.get(other.personId) ?? null
-        ) &&
-        !yearsConflict(entry.death, other.death) &&
-        !livedApart(entry, other) &&
-        !areKnownAsTwo(snapshot, entry.personId, other.personId)
+        !done.has(other.personId) &&
+        (yearsClose(entry.death, other.death) ||
+          shares(kinOf(entry.personId), kinOf(other.personId)) ||
+          isOnlyMatch(entry, other))
       ) {
-        pairs.push([entry, other]);
-        count(entry);
-        count(other);
+        reportPair(context, entry, other);
       }
     }
-  }
-  const kin = new Map<string, Set<string>>();
-  const kinOf = (personId: string): Set<string> => {
-    const keys = kin.get(personId) ?? kinKeysOf(snapshot, personId);
-    kin.set(personId, keys);
-    return keys;
-  };
-  for (const [a, b] of pairs) {
-    const onlyMatch =
-      matches.get(a.personId) === 1 && matches.get(b.personId) === 1;
-    if (
-      onlyMatch ||
-      yearsClose(a.death, b.death) ||
-      shares(kinOf(a.personId), kinOf(b.personId))
-    ) {
-      reportPair(context, a, b);
-    }
+    done.add(entry.personId);
   }
 };
 
 /**
  * Compares the persons sharing one name key. Those with a dated birth are
  * sorted by it and each one is compared with its next few neighbours only.
+ * With `only`, the pairs with an open birth are those of that person.
  */
 export const checkDuplicateBucket = (
   context: SanityContext,
-  entries: DuplicateEntry[]
+  entries: DuplicateEntry[],
+  only?: string
 ): void => {
   const firstYear = ({ birth }: DuplicateEntry): number => birth?.[0] ?? 0;
   const sorted = entries
@@ -290,7 +283,7 @@ export const checkDuplicateBucket = (
       }
     }
   }
-  checkOpenBirths(context, entries);
+  checkOpenBirths(context, entries, only);
 };
 
 /** Groups all persons by name key. */

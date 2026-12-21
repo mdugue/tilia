@@ -1,18 +1,26 @@
-import { eventParticipants, events, personNames, persons } from "../schema";
+import {
+  eventParticipants,
+  events,
+  familyChildren,
+  personNames,
+  persons,
+} from "../schema";
 import type { Sex } from "../schema";
 import { buildSnapshot } from "../snapshot/build";
 import type {
   EventParticipant,
+  FamilyChild,
   LifeEvent,
   PersonName,
   TreeRows,
   TreeSnapshot,
 } from "../snapshot/types";
-import { applyActions, recordAction, replayActions } from "../store/draft";
-import type { DraftAction } from "../store/draft";
-import { mergePersons, moveLinks } from "../store/merge";
-import { canMergeFamilies, mergeFamilies } from "../store/merge-families";
-import type { Tx } from "../store/tx";
+import { applyActions, recordAction, replayActions } from "./draft";
+import type { DraftAction } from "./draft";
+import { mergePersons, moveLinks } from "./merge";
+import type { MergedPair } from "./merge";
+import { canMergeFamilies, mergeFamilies } from "./merge-families";
+import type { Tx } from "./tx";
 
 /*
  * Two records of one person become one together with what hangs on them
@@ -20,11 +28,6 @@ import type { Tx } from "../store/tx";
  * and the names and events both records state. Nothing that differs is
  * dropped: what is not chosen stays as a further name or event.
  */
-
-export interface MergedPair {
-  keepId: string;
-  otherId: string;
-}
 
 export interface DuplicateMerge extends MergedPair {
   /** Relatives who are one person as well. */
@@ -110,6 +113,8 @@ export const nameSaysNoMore = (
 class Steps {
   readonly actions: DraftAction[] = [];
   snapshot: TreeSnapshot;
+  /** Rows that became one with another, and which one that is. */
+  readonly foldedInto = new Map<string, string>();
   private rows: TreeRows;
   private readonly now: number;
 
@@ -117,6 +122,12 @@ class Steps {
     this.rows = rows;
     this.now = now;
     this.snapshot = buildSnapshot(rows);
+  }
+
+  /** The row that says now what this one said at first. */
+  standsFor(id: string): string {
+    const next = this.foldedInto.get(id);
+    return next === undefined ? id : this.standsFor(next);
   }
 
   run(build: (tx: Tx, snapshot: TreeSnapshot) => void): void {
@@ -191,76 +202,68 @@ const foldEvent = (
   return true;
 };
 
-/** Makes one event of two where one of them says nothing of its own. */
-const foldEvents = (
-  steps: Steps,
-  keptIds: readonly string[],
-  otherIds: readonly string[]
-): void => {
-  const kept = new Set(keptIds);
-  for (const otherId of otherIds) {
-    if (kept.has(otherId)) {
-      continue;
-    }
-    steps.run((tx, snapshot) => {
-      const other = snapshot.events.get(otherId);
-      for (const keptId of kept) {
-        const here = snapshot.events.get(keptId);
-        if (!other || !here) {
-          continue;
-        }
-        if (
-          eventSaysNoMore(other, here) &&
-          foldEvent(tx, snapshot, other, here)
-        ) {
-          return;
-        }
-        if (
-          eventSaysNoMore(here, other) &&
-          foldEvent(tx, snapshot, here, other)
-        ) {
-          kept.delete(keptId);
-          return;
-        }
-      }
-    });
-  }
-};
-
 const foldName = (
   tx: Tx,
   snapshot: TreeSnapshot,
   gone: PersonName,
   kept: PersonName
-): void => {
+): boolean => {
   moveLinks(tx, snapshot, "name", kept.id, gone.id);
   tx.update(personNames, kept.id, {
     isPrimary: kept.isPrimary || gone.isPrimary,
   });
   tx.remove(personNames, gone.id);
+  return true;
 };
 
-const foldNames = (
+/** How rows of one kind become one, where one of two adds nothing. */
+interface Folding<T> {
+  rowsOf: (snapshot: TreeSnapshot) => ReadonlyMap<string, T>;
+  saysNoMore: (other: T, fuller: T) => boolean;
+  /** Whether it could be done; the two stay apart otherwise. */
+  fold: (tx: Tx, snapshot: TreeSnapshot, gone: T, kept: T) => boolean;
+}
+
+const EVENTS: Folding<LifeEvent> = {
+  fold: foldEvent,
+  rowsOf: (snapshot) => snapshot.events,
+  saysNoMore: eventSaysNoMore,
+};
+
+const NAMES: Folding<PersonName> = {
+  fold: foldName,
+  rowsOf: (snapshot) => snapshot.names,
+  saysNoMore: nameSaysNoMore,
+};
+
+/** Makes one row of two where one of them says nothing of its own. */
+const foldAlike = <T>(
   steps: Steps,
+  { rowsOf, saysNoMore, fold }: Folding<T>,
   keptIds: readonly string[],
   otherIds: readonly string[]
 ): void => {
   const kept = new Set(keptIds);
-  for (const otherId of otherIds) {
+  for (const otherId of otherIds.filter((id) => !kept.has(id))) {
     steps.run((tx, snapshot) => {
-      const other = snapshot.names.get(otherId);
+      const rows = rowsOf(snapshot);
+      const other = rows.get(otherId);
+      if (!other) {
+        return;
+      }
       for (const keptId of kept) {
-        const here = snapshot.names.get(keptId);
-        if (!other || !here) {
+        const here = rows.get(keptId);
+        if (!here) {
           continue;
         }
-        if (nameSaysNoMore(other, here)) {
-          foldName(tx, snapshot, other, here);
+        if (saysNoMore(other, here) && fold(tx, snapshot, other, here)) {
+          steps.foldedInto.set(otherId, keptId);
           return;
         }
-        if (nameSaysNoMore(here, other)) {
-          foldName(tx, snapshot, here, other);
+        if (saysNoMore(here, other) && fold(tx, snapshot, here, other)) {
+          steps.foldedInto.set(keptId, otherId);
           kept.delete(keptId);
+          kept.add(otherId);
           return;
         }
       }
@@ -279,49 +282,71 @@ const mergePair = (steps: Steps, { keepId, otherId }: MergedPair): void => {
   steps.run((tx, now) => {
     mergePersons(tx, now, keepId, otherId);
   });
-  foldEvents(steps, ...before.events);
-  foldNames(steps, ...before.names);
+  foldAlike(steps, EVENTS, ...before.events);
+  foldAlike(steps, NAMES, ...before.names);
 };
 
 const partnerIds = (snapshot: TreeSnapshot, familyId: string): string[] =>
   (snapshot.partnersByFamily.get(familyId) ?? []).map((row) => row.personId);
 
-/** A child of both families, by one and the same kind of parentage. */
-const shareChild = (snapshot: TreeSnapshot, a: string, b: string): boolean => {
-  const children = new Map(
-    (snapshot.childrenByFamily.get(a) ?? []).map((row) => [row.childId, row])
+const childrenIn = (
+  snapshot: TreeSnapshot,
+  familyId: string
+): readonly FamilyChild[] => snapshot.childrenByFamily.get(familyId) ?? [];
+
+interface SharedChild {
+  row: FamilyChild;
+  /** The same child in the other family. */
+  twin: FamilyChild;
+}
+
+/** The children of `a` who are also in `b`, by one kind of parentage. */
+const sharedChildren = (
+  snapshot: TreeSnapshot,
+  a: string,
+  b: string
+): SharedChild[] => {
+  const others = new Map(
+    childrenIn(snapshot, b).map((row) => [row.childId, row])
   );
-  return (snapshot.childrenByFamily.get(b) ?? []).some((row) => {
-    const other = children.get(row.childId);
-    return (
-      other !== undefined &&
+  return childrenIn(snapshot, a).flatMap((row) => {
+    const twin = others.get(row.childId);
+    return twin &&
       new Set([
         row.relationToPartner1,
         row.relationToPartner2,
-        other.relationToPartner1,
-        other.relationToPartner2,
+        twin.relationToPartner1,
+        twin.relationToPartner2,
       ]).size === 1
-    );
+      ? [{ row, twin }]
+      : [];
   });
 };
 
 /**
- * Two families are one: the same couple (D-120), or a parent recorded
- * alone in the one whose child is the couple's in the other.
+ * Two families are one: the same couple (D-120), the same parent alone with
+ * a child in both, or a parent recorded alone whose children are all the
+ * couple's in the other. A child only the parent alone has keeps the two
+ * apart: nobody said who its other parent is.
  */
 const areOneFamily = (
   snapshot: TreeSnapshot,
   a: string,
   b: string
 ): boolean => {
-  const [first, second] = [partnerIds(snapshot, a), partnerIds(snapshot, b)];
-  const [fewer, more] =
-    first.length <= second.length ? [first, second] : [second, first];
-  return (
-    canMergeFamilies(snapshot, a, b) &&
-    fewer.every((id) => more.includes(id)) &&
-    (fewer.length === 2 || shareChild(snapshot, a, b))
+  const [ofA, ofB] = [partnerIds(snapshot, a), partnerIds(snapshot, b)];
+  const [fewer, more] = ofA.length <= ofB.length ? [a, b] : [b, a];
+  const partners = partnerIds(snapshot, more);
+  const isWithin = partnerIds(snapshot, fewer).every((id) =>
+    partners.includes(id)
   );
+  if (!isWithin || !canMergeFamilies(snapshot, a, b)) {
+    return false;
+  }
+  const shared = sharedChildren(snapshot, fewer, more).length;
+  return ofA.length === ofB.length
+    ? partners.length === 2 || shared > 0
+    : shared > 0 && shared === childrenIn(snapshot, fewer).length;
 };
 
 /** The next two families around these persons that are one. */
@@ -367,13 +392,53 @@ const mergeSameFamilies = (
     steps.run((tx, snapshot) => {
       mergeFamilies(tx, snapshot, keepId, [otherId]);
     });
-    foldEvents(steps, kept, others);
+    foldAlike(steps, EVENTS, kept, others);
+  }
+};
+
+/**
+ * Where a parent recorded alone stays apart from the couple for the sake of
+ * other children, a child of both is the couple's only: the parentage is
+ * stated there in full.
+ */
+const settleParentage = (steps: Steps, personIds: readonly string[]): void => {
+  const familyIds = new Set(
+    personIds.flatMap((id) => steps.snapshot.familiesByPartner.get(id) ?? [])
+  );
+  for (const aloneId of familyIds) {
+    for (const coupleId of familyIds) {
+      steps.run((tx, snapshot) => {
+        const alone = partnerIds(snapshot, aloneId);
+        const couple = partnerIds(snapshot, coupleId);
+        if (
+          alone.length !== 1 ||
+          couple.length !== 2 ||
+          !alone.every((id) => couple.includes(id))
+        ) {
+          return;
+        }
+        for (const { row, twin } of sharedChildren(
+          snapshot,
+          aloneId,
+          coupleId
+        )) {
+          if (addsNothing(row, twin, ["extensions"])) {
+            moveLinks(tx, snapshot, "family_child", twin.id, row.id);
+            tx.remove(familyChildren, row.id);
+          }
+        }
+      });
+    }
   }
 };
 
 /** Puts the chosen name, events, portrait and sex first. */
 const applyChoices = (steps: Steps, merge: DuplicateMerge): void => {
-  const { keepId, nameId, eventIds = [], primaryMediaId, sex } = merge;
+  const { keepId, primaryMediaId, sex } = merge;
+  const nameId = merge.nameId ? steps.standsFor(merge.nameId) : null;
+  const eventIds = new Set(
+    (merge.eventIds ?? []).map((id) => steps.standsFor(id))
+  );
   steps.run((tx, snapshot) => {
     const names = snapshot.namesByPerson.get(keepId) ?? [];
     if (nameId && names.some((name) => name.id === nameId)) {
@@ -387,12 +452,12 @@ const applyChoices = (steps: Steps, merge: DuplicateMerge): void => {
       const event = snapshot.events.get(id);
       return event ? [event] : [];
     });
-    for (const chosen of own.filter((event) => eventIds.includes(event.id))) {
-      for (const event of own) {
-        const leads = event.id === chosen.id;
-        if (event.type === chosen.type && event.isPrimary !== leads) {
-          tx.update(events, event.id, { isPrimary: leads });
-        }
+    for (const event of own) {
+      const chosen = own.find(
+        ({ id, type }) => type === event.type && eventIds.has(id)
+      );
+      if (chosen && event.isPrimary !== (event === chosen)) {
+        tx.update(events, event.id, { isPrimary: event === chosen });
       }
     }
     if (primaryMediaId !== undefined || sex !== undefined) {
@@ -420,10 +485,9 @@ export const mergeDuplicate = (
   for (const pair of pairs) {
     mergePair(steps, pair);
   }
-  mergeSameFamilies(
-    steps,
-    pairs.map((pair) => pair.keepId)
-  );
+  const kept = pairs.map((pair) => pair.keepId);
+  mergeSameFamilies(steps, kept);
+  settleParentage(steps, kept);
   applyChoices(steps, merge);
   replayActions(tx, steps.actions);
 };

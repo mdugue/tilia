@@ -8,6 +8,8 @@ import {
   parentsOf,
   partnersOf,
 } from "../../snapshot";
+import { createBunSqliteTestAdapter } from "../../testing";
+import { pairRelatives } from "../../tree-merge/match";
 import {
   addChild,
   addCitation,
@@ -15,12 +17,10 @@ import {
   addFamily,
   addPerson,
   addSource,
-} from "../../store/commands";
-import { openTreeStore } from "../../store/store";
-import type { Tx } from "../../store/tx";
-import { createBunSqliteTestAdapter } from "../../testing";
-import { mergeDuplicate } from "../duplicate";
-import { pairRelatives } from "../match";
+} from "../commands";
+import { mergeDuplicate } from "../merge-duplicate";
+import { openTreeStore } from "../store";
+import type { Tx } from "../tx";
 
 const person = (
   tx: Tx,
@@ -187,4 +187,81 @@ test("a parent recorded alone joins the couple of the same child", async () => {
   const after = await store.snapshot();
   expect(after.families.size).toBe(1);
   expect(parentsOf(after, karl)).toHaveLength(2);
+});
+
+test("two wives without a known name are not taken for one", async () => {
+  const store = await openTreeStore(createBunSqliteTestAdapter());
+  const [first, second] = await store.write((tx) =>
+    ["Schulz", "Becker"].map((surname) => {
+      const karl = person(tx, "Karl", "Meier", "M").id;
+      const wife = person(tx, "N. N.", surname, "F").id;
+      addFamily(tx, { partner1Id: karl, partner2Id: wife });
+      return karl;
+    })
+  );
+  expect(
+    pairRelatives(await store.snapshot(), first ?? "", second ?? "")
+  ).toEqual([]);
+});
+
+test("a chosen date leads also where the record kept had it already", async () => {
+  const store = await openTreeStore(createBunSqliteTestAdapter());
+  const [first, second, exact, chosen] = await store.write((tx) => {
+    const anna = person(tx, "Anna", "Meier", "F", "1856");
+    const again = person(tx, "Anna", "Meier", "F", "3 MAR 1856");
+    const further = addEvent(tx, {
+      date: parseDate("3 MAR 1856"),
+      principalId: anna.id,
+      type: "birth",
+    });
+    return [anna.id, again.id, further, again.birth] as const;
+  });
+  const rows = await store.rows();
+  await store.write((tx) => {
+    mergeDuplicate(tx, rows, {
+      eventIds: [chosen],
+      keepId: first,
+      otherId: second,
+      relatives: [],
+    });
+  });
+  const after = await store.snapshot();
+  expect(after.participationsByPerson.get(first)).toHaveLength(2);
+  expect(
+    [...after.events.values()]
+      .filter((event) => event.isPrimary)
+      .map((event) => event.id)
+  ).toEqual([exact]);
+});
+
+test("a child of the father alone gets no mother by the merge", async () => {
+  const store = await openTreeStore(createBunSqliteTestAdapter());
+  const ids = await store.write((tx) => {
+    const father = person(tx, "Johann", "Schulz", "M").id;
+    const again = person(tx, "Johann", "Schulz", "M").id;
+    const anna = person(tx, "Anna", "Meier", "F").id;
+    const karl = person(tx, "Karl", "Schulz", "M").id;
+    const twin = person(tx, "Karl", "Schulz", "M").id;
+    const emma = person(tx, "Emma", "Schulz", "F").id;
+    const alone = addFamily(tx, { partner1Id: father });
+    addChild(tx, alone, karl);
+    addChild(tx, alone, emma);
+    addChild(tx, addFamily(tx, { partner1Id: again, partner2Id: anna }), twin);
+    return { again, anna, emma, father, karl, twin };
+  });
+  const rows = await store.rows();
+  await store.write((tx) => {
+    mergeDuplicate(tx, rows, {
+      keepId: ids.father,
+      otherId: ids.again,
+      relatives: [{ keepId: ids.karl, otherId: ids.twin }],
+    });
+  });
+  const after = await store.snapshot();
+  const parentIds = (id: string) =>
+    parentsOf(after, id).map((link) => link.parentId);
+  expect(parentIds(ids.emma)).toEqual([ids.father]);
+  expect(parentIds(ids.karl).toSorted()).toEqual(
+    [ids.father, ids.anna].toSorted()
+  );
 });

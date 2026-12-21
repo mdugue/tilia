@@ -8,13 +8,16 @@ import {
   SANITY_SEVERITIES,
   sanityCodeLabel,
 } from "..";
-import type { SanityOptions } from "..";
+import type { SanityIssue, SanityOptions } from "..";
 import { createTree, inYear, jdn } from "../../kinship/__tests__/fixture";
 import { allIds, idsOf, QUIET, TODAY } from "./helpers";
 
 const NOW: SanityOptions = { todayJdn: TODAY };
 const SOURCES: SanityOptions = { ...QUIET, includeMissingSources: true };
 const DUPLICATES: SanityOptions = { ...QUIET, includeDuplicates: true };
+
+const isDuplicate = ({ code }: SanityIssue): boolean =>
+  code === "duplicate_candidate";
 
 /** A deliberately broken family that triggers many different rules. */
 const messyTree = () =>
@@ -387,6 +390,24 @@ describe("report", () => {
       );
     }
     expect(checkPerson(tree, "nobody", NOW)).toEqual([]);
+  });
+
+  test("checkPerson counts the namesakes of whom it compares, too", () => {
+    // "open" fits both others, who lived too far apart to be one: no one is
+    // the only match of the other, though "early" has one candidate only.
+    const tree = createTree()
+      .person("open", "F", { given: "Anna", surname: "Meier" })
+      .person("early", "F", { given: "Anna", surname: "Meier" })
+      .person("late", "F", { given: "Anna", surname: "Meier" })
+      .event({ date: inYear(1700), personId: "early", type: "birth" })
+      .event({ date: inYear(1900), personId: "late", type: "birth" })
+      .build();
+    for (const personId of ["open", "early", "late"]) {
+      expect(
+        checkPerson(tree, personId, DUPLICATES).filter(isDuplicate)
+      ).toEqual([]);
+    }
+    expect(runSanityChecks(tree, DUPLICATES).filter(isDuplicate)).toEqual([]);
   });
 
   test("codes, severities and labels are complete", () => {

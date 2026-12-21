@@ -5,59 +5,13 @@ import {
   addEvent,
   addFamily,
   addPerson,
-  createDemoTree,
-  displayName,
   openTreeStore,
   parseDate,
-  personWeight,
 } from "@urahn/core";
-import type { TreeSnapshot, Tx } from "@urahn/core";
+import type { Tx } from "@urahn/core";
 import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 
-import { comparisonOf, keptByDefault } from "../compare";
-
-const demo = async () => {
-  const store = await openTreeStore(createBunSqliteTestAdapter());
-  await createDemoTree(store);
-  return store;
-};
-
-const idOf = (snapshot: TreeSnapshot, name: string): string => {
-  const id = [...snapshot.persons.keys()].find(
-    (personId) => displayName(snapshot, personId) === name
-  );
-  if (!id) {
-    throw new Error(`No ${name} in the demo family.`);
-  }
-  return id;
-};
-
-describe("keptByDefault", () => {
-  test("the fuller record stays, whichever comes first", async () => {
-    const store = await demo();
-    const bare = await store.write((tx) =>
-      addPerson(tx, { name: { given: "Sabine", surname: "Wolf" } })
-    );
-    const snapshot = await store.snapshot();
-    const full = idOf(snapshot, "Sabine Wolf");
-    expect(personWeight(snapshot, full)).toBeGreaterThan(
-      personWeight(snapshot, bare)
-    );
-    expect(keptByDefault(snapshot, bare, full)).toBe(full);
-    expect(keptByDefault(snapshot, full, bare)).toBe(full);
-  });
-
-  test("on a tie the first stays", async () => {
-    const store = await openTreeStore(createBunSqliteTestAdapter());
-    const [first, second] = await store.write((tx) => [
-      addPerson(tx, { name: { given: "Anna" } }),
-      addPerson(tx, { name: { given: "Anna" } }),
-    ]);
-    const snapshot = await store.snapshot();
-    expect(keptByDefault(snapshot, first, second)).toBe(first);
-    expect(keptByDefault(snapshot, second, first)).toBe(second);
-  });
-});
+import { comparisonOf } from "../compare";
 
 describe("comparisonOf", () => {
   test("a parent and their child are compared but cannot be merged", async () => {
@@ -124,7 +78,7 @@ describe("what the comparison shows", () => {
     // The closer date leads; without two deaths there is nothing to choose.
     expect(birth?.choice).toBe(b.birth);
     expect(death).toEqual({ choice: null, key: "death", values: [null, null] });
-    expect(compared.same).toEqual({ [a.johann]: b.johann });
+    expect(compared.same).toEqual(new Map([[a.johann, b.johann]]));
     const children = compared.relatives.find(
       (group) => group.relation === "child"
     );

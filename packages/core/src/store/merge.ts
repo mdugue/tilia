@@ -44,6 +44,21 @@ export const personWeight = (
   );
 };
 
+export interface MergedPair {
+  keepId: string;
+  otherId: string;
+}
+
+/** Two records as a pair to merge: the fuller one stays, the first on a tie. */
+export const mergedPairOf = (
+  snapshot: TreeSnapshot,
+  first: string,
+  second: string
+): MergedPair =>
+  personWeight(snapshot, second) > personWeight(snapshot, first)
+    ? { keepId: second, otherId: first }
+    : { keepId: first, otherId: second };
+
 const moveNames = (
   tx: Tx,
   snapshot: TreeSnapshot,

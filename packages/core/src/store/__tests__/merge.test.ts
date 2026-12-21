@@ -21,7 +21,12 @@ import {
   linkCitation,
   updatePerson,
 } from "../commands";
-import { canMergePersons, mergePersons, personWeight } from "../merge";
+import {
+  canMergePersons,
+  mergedPairOf,
+  mergePersons,
+  personWeight,
+} from "../merge";
 import { META_KEYS, openTreeStore } from "../store";
 
 const setup = async () => {
@@ -250,5 +255,29 @@ describe("mergePersons", () => {
     });
     const after = await store.snapshot();
     expect(after.associationsByPerson.size).toBe(0);
+  });
+});
+
+describe("mergedPairOf", () => {
+  test("the fuller record stays, whichever comes first", async () => {
+    const { ids, store } = await setup();
+    const snapshot = await store.snapshot();
+    const pair = { keepId: ids.anna, otherId: ids.child };
+    expect(personWeight(snapshot, ids.anna)).toBeGreaterThan(
+      personWeight(snapshot, ids.child)
+    );
+    expect(mergedPairOf(snapshot, ids.anna, ids.child)).toEqual(pair);
+    expect(mergedPairOf(snapshot, ids.child, ids.anna)).toEqual(pair);
+  });
+
+  test("on a tie the first stays", async () => {
+    const { store } = await setup();
+    const [a, b] = await store.write((tx) => [
+      addPerson(tx, { name: { given: "Anna" } }),
+      addPerson(tx, { name: { given: "Anna" } }),
+    ]);
+    const snapshot = await store.snapshot();
+    expect(mergedPairOf(snapshot, a, b).keepId).toBe(a);
+    expect(mergedPairOf(snapshot, b, a).keepId).toBe(b);
   });
 });

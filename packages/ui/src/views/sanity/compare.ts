@@ -3,9 +3,9 @@ import {
   displayName,
   eventSaysNoMore,
   formatName,
+  mergedPairOf,
   nameSaysNoMore,
   pairRelatives,
-  personWeight,
   primaryName,
   principalEvent,
   relativesOf,
@@ -50,6 +50,12 @@ export type FieldKey =
   | "sex"
   | (typeof LIFE_EVENTS)[number];
 
+/** A field that holds events: its values are the ids of two of them. */
+export const isEventField = (
+  key: FieldKey
+): key is (typeof LIFE_EVENTS)[number] =>
+  LIFE_EVENTS.some((type) => type === key);
+
 /** One statement of both records, next to each other. */
 export interface ComparedField {
   key: FieldKey;
@@ -75,18 +81,8 @@ export interface Comparison {
   fields: ComparedField[];
   relatives: ComparedRelatives[];
   /** Relatives who are probably one person: of the first → of the second. */
-  same: Readonly<Record<string, string>>;
+  same: ReadonlyMap<string, string>;
 }
-
-/** The fuller record stays; the first on a tie. */
-export const keptByDefault = (
-  snapshot: TreeSnapshot,
-  first: string,
-  second: string
-): string =>
-  personWeight(snapshot, second) > personWeight(snapshot, first)
-    ? second
-    : first;
 
 const comparedPerson = (
   snapshot: TreeSnapshot,
@@ -109,17 +105,6 @@ const openDays = (event: LifeEvent): number =>
 const knownSex = (sex: Sex | undefined): Sex | null =>
   sex && sex !== "U" ? sex : null;
 
-const relativeIds = (
-  snapshot: TreeSnapshot,
-  personId: string,
-  relation: KinRelation
-): Set<string> =>
-  new Set(
-    relativesOf(snapshot, personId).flatMap(([kind, id]) =>
-      kind === relation ? [id] : []
-    )
-  );
-
 const RELATIONS: readonly KinRelation[] = ["parent", "partner", "child"];
 
 /**
@@ -133,12 +118,12 @@ export const comparisonOf = (
   locale: Locale,
   unnamed: string
 ): Comparison => {
-  const keepId = keptByDefault(snapshot, first, second);
-  const ids = [first, second] as const;
+  const { keepId } = mergedPairOf(snapshot, first, second);
   /** The value of the record that stays, for what differs. */
   const ofKept = (a: string, b: string): string => (keepId === first ? a : b);
 
   const nameField = (): ComparedField => {
+    const { nameScript } = snapshot;
     const [a, b] = [
       primaryName(snapshot, first),
       primaryName(snapshot, second),
@@ -150,8 +135,12 @@ export const comparisonOf = (
           : null,
       key: "name",
       values: [
-        a ? { id: a.id, text: formatName(a, "full") || unnamed } : null,
-        b ? { id: b.id, text: formatName(b, "full") || unnamed } : null,
+        a
+          ? { id: a.id, text: formatName(a, "full", nameScript) || unnamed }
+          : null,
+        b
+          ? { id: b.id, text: formatName(b, "full", nameScript) || unnamed }
+          : null,
       ],
     };
   };
@@ -167,12 +156,13 @@ export const comparisonOf = (
         : null;
     let choice: string | null = null;
     if (a && b && !eventSaysNoMore(a, b) && !eventSaysNoMore(b, a)) {
-      const difference = openDays(a) - openDays(b);
+      const [openA, openB] = [openDays(a), openDays(b)];
       // The closer date leads, as "3 March 1856" does before "1856".
-      choice =
-        Number.isNaN(difference) || difference === 0
-          ? ofKept(a.id, b.id)
-          : ([a.id, b.id][difference < 0 ? 0 : 1] ?? null);
+      if (openA === openB) {
+        choice = ofKept(a.id, b.id);
+      } else {
+        choice = openA < openB ? a.id : b.id;
+      }
     }
     return { choice, key, values: [value(a), value(b)] };
   };
@@ -196,13 +186,22 @@ export const comparisonOf = (
         ]
       : [];
   };
-  const [one, two] = ids.map((id) => snapshot.persons.get(id));
+  const one = snapshot.persons.get(first);
+  const two = snapshot.persons.get(second);
 
   const shown = (list: Iterable<string>) =>
     [...list].map((id) => comparedPerson(snapshot, id, locale, unnamed));
+  const around = [
+    relativesOf(snapshot, first),
+    relativesOf(snapshot, second),
+  ] as const;
   const relativesIn = (relation: KinRelation): ComparedRelatives => {
-    const ofFirst = relativeIds(snapshot, first, relation);
-    const ofSecond = relativeIds(snapshot, second, relation);
+    const idsIn = (relatives: [KinRelation, string][]): Set<string> =>
+      new Set(
+        relatives.flatMap(([kind, id]) => (kind === relation ? [id] : []))
+      );
+    const ofFirst = idsIn(around[0]);
+    const ofSecond = idsIn(around[1]);
     return {
       first: shown([...ofFirst].filter((id) => !ofSecond.has(id))),
       relation,
@@ -227,7 +226,7 @@ export const comparisonOf = (
     keepId,
     mergeable: canMergePersons(snapshot, first, second),
     relatives: RELATIONS.map(relativesIn),
-    same: Object.fromEntries(
+    same: new Map(
       pairRelatives(snapshot, first, second).map((pair) => [
         pair.first,
         pair.second,

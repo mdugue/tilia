@@ -1605,12 +1605,8 @@ mark {
   white-space: nowrap;
 }
 
-/* Two persons compared: a name is read whole, also in a narrow column. */
+/* A select whose value is read whole wraps instead of being cut off. */
 [data-slot="select-trigger"][data-wraps] {
-  flex: 1 1 0;
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
   white-space: normal;
   height: auto;
   min-height: 1.75rem;

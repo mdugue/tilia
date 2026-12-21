@@ -110,6 +110,24 @@ const basisFor = async (here: string, there: string) => {
   );
 };
 
+const born = (date: string) => `1 BIRT\n2 DATE ${date}\n`;
+const died = (date: string) => `1 DEAT\n2 DATE ${date}\n`;
+
+/** A father and his daughter, with what the file says about each. */
+const familyFile = ([father = "", daughter = ""]: string[]): Uint8Array =>
+  encoder.encode(
+    `0 HEAD\n1 GEDC\n2 VERS 5.5.1\n0 @I1@ INDI\n1 NAME Johann /Meier/\n1 SEX M\n${father}0 @I2@ INDI\n1 NAME Anna /Meier/\n1 SEX F\n${daughter}0 @F1@ FAM\n1 HUSB @I1@\n1 CHIL @I2@\n0 TRLR\n`
+  );
+
+/** How the two of one file are paired with those of the other. */
+const pairsOf = async (here: string[], there: string[]) => {
+  const [ours, theirs] = await Promise.all([
+    readIncoming(null, familyFile(here), { now: NOW }),
+    readIncoming(null, familyFile(there), { now: NOW }),
+  ]);
+  return pairPersons(ours.snapshot, theirs.snapshot).map((pair) => pair.basis);
+};
+
 const fileOf = (snapshot: TreeSnapshot): Uint8Array =>
   exportGedcom(snapshot, { now: () => new Date(NOW), version: "7.0" }).bytes;
 
@@ -423,6 +441,36 @@ describe("merging a file into the open tree (D-106)", () => {
     };
     expect(await pairsWith("Anna")).toEqual(["similar", "family"]);
     expect(await pairsWith("Berta")).toEqual([]);
+  });
+
+  test("a relative of the same name counts only if the dates fit", async () => {
+    expect(await pairsOf([born("1700"), born("1730")], [""])).toEqual([
+      "similar",
+      "family",
+    ]);
+    expect(
+      await pairsOf([born("1700"), born("1730")], ["", born("1900")])
+    ).toEqual([]);
+    // A baptism counts where the birth names no date.
+    expect(
+      await pairsOf([born("1850")], ["1 BIRT\n1 BAPM\n2 DATE 1 JAN 1750\n"])
+    ).toEqual([]);
+  });
+
+  test("an open death says neither yes nor no", async () => {
+    const known = "1 BIRT\n2 DATE 1822\n";
+    expect(
+      await pairsOf([known + died("AFT 1900")], [known + died("1930")])
+    ).toContain("similar");
+    // Without relatives nothing but the open date is left.
+    const alone = encoder.encode(
+      `0 HEAD\n1 GEDC\n2 VERS 5.5.1\n0 @I1@ INDI\n1 NAME Johann /Meier/\n${died("AFT 1900")}0 TRLR\n`
+    );
+    const [first, second] = await Promise.all([
+      readIncoming(null, alone, { now: NOW }),
+      readIncoming(null, alone, { now: NOW }),
+    ]);
+    expect(pairPersons(first.snapshot, second.snapshot)).toEqual([]);
   });
 
   test("two persons that fit as well leave the person unpaired", async () => {

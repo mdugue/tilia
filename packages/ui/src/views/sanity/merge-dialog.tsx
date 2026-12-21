@@ -17,7 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@ui-sdk/react/select";
-import { canMergePersons, mergeDuplicate } from "@urahn/core";
+import { canMergePersons, mergeDuplicate, mergedPairOf } from "@urahn/core";
 import { useState } from "react";
 import type { ReactNode } from "react";
 
@@ -26,7 +26,7 @@ import { DatesLine } from "../../components/person-text";
 import { useTranslation } from "../../i18n";
 import { run } from "../../lib/run";
 import { mutate, useApp, useSnapshot } from "../../state/app";
-import { keptByDefault } from "./compare";
+import { isEventField } from "./compare";
 import type {
   ComparedField,
   ComparedPerson,
@@ -75,10 +75,9 @@ interface FieldRowProps {
 const FieldRow = ({ field, sides, chosen, onChoose }: FieldRowProps) => {
   const { t } = useTranslation("sanity");
   const { key, values } = field;
-  const label =
-    key === "name" || key === "portrait" || key === "sex"
-      ? t(`merge.rows.${key}`)
-      : t(`domain:eventType.${key}`);
+  const label = isEventField(key)
+    ? t(`domain:eventType.${key}`)
+    : t(`merge.rows.${key}`);
   const textOf = (value: FieldValue): string =>
     key === "sex" ? t(`domain:sex.${value.id}`) : value.text;
   const contentOf = (value: FieldValue | null, index: number): ReactNode => {
@@ -178,6 +177,7 @@ const TwinSelect = ({ person, options, value, onChange }: TwinSelectProps) => {
       value={value ?? NOBODY}
     >
       <SelectTrigger
+        className="w-full min-w-0 flex-1"
         aria-label={t("merge.twinOf", { name: person.name })}
         data-wraps=""
       >
@@ -201,7 +201,7 @@ const TwinSelect = ({ person, options, value, onChange }: TwinSelectProps) => {
   );
 };
 
-type Same = Readonly<Record<string, string>>;
+type Same = Compared["same"];
 
 interface RelativeRowsProps {
   relatives: ComparedRelatives;
@@ -220,7 +220,7 @@ const RelativeRows = ({
   const { t } = useTranslation("sanity");
   const { relation, shared, first, second } = relatives;
   const label = t(`merge.rows.${relation}`);
-  const taken = new Set(Object.values(same));
+  const taken = new Set(same.values());
   const rows = [
     ...shared.map((person) => ({
       key: person.personId,
@@ -229,11 +229,10 @@ const RelativeRows = ({
       sameHere: true,
     })),
     ...first.map((person) => {
-      const twin = same[person.personId];
+      const twin = same.get(person.personId);
       const options = second.filter(
         ({ personId }) =>
-          personId === twin ||
-          (!taken.has(personId) && canBeOne(person.personId, personId))
+          personId === twin || canBeOne(person.personId, personId)
       );
       return {
         key: person.personId,
@@ -263,27 +262,23 @@ const RelativeRows = ({
         sameHere: false,
       })),
   ];
+  if (rows.length === 0) {
+    rows.push({
+      key: relation,
+      left: <Nothing />,
+      right: <Nothing />,
+      sameHere: false,
+    });
+  }
   return (
     <section aria-label={label} className="flex flex-col gap-1">
-      {rows.length === 0 ? (
-        <div className={ROW}>
-          <span className={LABEL}>{label}</span>
-          <span className={CELL}>
-            <Nothing />
-          </span>
-          <span className={CELL}>
-            <Nothing />
-          </span>
+      {rows.map(({ key, left, right, sameHere }, index) => (
+        <div className={ROW} key={key}>
+          <span className={LABEL}>{index === 0 ? label : null}</span>
+          <span className={`${CELL} ${sameHere ? KEPT : ""}`}>{left}</span>
+          <span className={`${CELL} ${sameHere ? KEPT : ""}`}>{right}</span>
         </div>
-      ) : (
-        rows.map(({ key, left, right, sameHere }, index) => (
-          <div className={ROW} key={key}>
-            <span className={LABEL}>{index === 0 ? label : null}</span>
-            <span className={`${CELL} ${sameHere ? KEPT : ""}`}>{left}</span>
-            <span className={`${CELL} ${sameHere ? KEPT : ""}`}>{right}</span>
-          </div>
-        ))
-      )}
+      ))}
     </section>
   );
 };
@@ -315,13 +310,26 @@ const Comparison = ({
     const field = fields.find((candidate) => candidate.key === key);
     return field ? choiceOf(field) : null;
   };
-  const twins = Object.entries(same);
   const name =
     fields
       .find((field) => field.key === "name")
       ?.values.find((value) => value?.id === chosen("name"))?.text ??
     sides.find((side) => side.personId === keepId)?.name ??
     "";
+  /** Nobody can be in two pairs, and the two compared are one already. */
+  const canBeOne = (firstId: string, secondId: string): boolean => {
+    const taken = new Set(sides.map((side) => side.personId));
+    for (const [one, other] of same) {
+      if (one !== firstId) {
+        taken.add(one).add(other);
+      }
+    }
+    return !(
+      taken.has(firstId) ||
+      taken.has(secondId) ||
+      !canMergePersons(snapshot, firstId, secondId)
+    );
+  };
   const merge = async () => {
     mergeDialog.close();
     const { rows } = useApp.getState();
@@ -335,29 +343,22 @@ const Comparison = ({
           }
           mergeDuplicate(tx, rows, {
             eventIds: fields.flatMap((field) =>
-              field.key === "name" ||
-              field.key === "portrait" ||
-              field.key === "sex"
-                ? []
-                : (choiceOf(field) ?? [])
+              isEventField(field.key) ? (choiceOf(field) ?? []) : []
             ),
             keepId,
             nameId: chosen("name"),
             otherId:
               keepId === first.personId ? second.personId : first.personId,
             primaryMediaId: chosen("portrait") ?? undefined,
-            relatives: twins.map(([a, b]) => {
-              const kept = keptByDefault(snapshot, a, b);
-              return { keepId: kept, otherId: kept === a ? b : a };
-            }),
+            relatives: [...same].map(([a, b]) => mergedPairOf(snapshot, a, b)),
             sex: sex === "M" || sex === "F" || sex === "X" ? sex : undefined,
           });
         });
       },
       {
         success:
-          twins.length > 0
-            ? t("merge.doneWith", { count: twins.length, name })
+          same.size > 0
+            ? t("merge.doneWith", { count: same.size, name })
             : t("merge.done", { name }),
       }
     );
@@ -400,16 +401,16 @@ const Comparison = ({
         ))}
         {relatives.map((group) => (
           <RelativeRows
-            canBeOne={(a, b) => canMergePersons(snapshot, a, b)}
+            canBeOne={canBeOne}
             key={group.relation}
             onSame={(firstId, secondId) => {
               setSame((before) => {
-                const next = new Map(Object.entries(before));
+                const next = new Map(before);
                 next.delete(firstId);
                 if (secondId) {
                   next.set(firstId, secondId);
                 }
-                return Object.fromEntries(next);
+                return next;
               });
             }}
             relatives={group}
