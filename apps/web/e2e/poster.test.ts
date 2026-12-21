@@ -272,7 +272,7 @@ e2e(
 
 // A card is the other format: a greeting over a small drawing, printed on
 // one A4 sheet that is folded once; its front alone goes out as a picture.
-// While Gestalten is switched off, the sidebar does not offer it.
+// Gestalten is in the sidebar for everyone.
 e2e(
   "a card gets a greeting and is saved as a PDF and a picture",
   { drawing: "page", fixture: "lindner-media" },
@@ -280,7 +280,7 @@ e2e(
     await openRoute(app, "/overview", t("shell:nav.overview"));
     await expect(
       app.page.getByRole("link", { exact: true, name: t("shell:nav.poster") })
-    ).toHaveCount(0);
+    ).toHaveCount(1);
 
     const page = await openGestalten(app, "/poster?kind=fan&part=ancestors");
     await openSection(page, t("poster:sections.paper"));
@@ -676,6 +676,7 @@ e2e(
 // Designing changes the poster's entry in the history instead of adding
 // one: Back leaves Gestalten at once, however much was tried.
 e2e("designing a poster adds no entries to the history", async (app) => {
+  await openRoute(app, "/overview", t("shell:nav.overview"));
   const page = await openGestalten(app, "/poster?kind=tree&part=ancestors");
   const kinds = page.getByRole("radiogroup", { name: t("poster:kind.label") });
   const fan = byRole(kinds, "radio", t("poster:kind.fan"));
@@ -690,7 +691,7 @@ e2e("designing a poster adds no entries to the history", async (app) => {
   await expect(both).toBeChecked();
   await openSection(page, t("poster:sections.paper"));
   await page.goBack();
-  await expect(pageTitle(page, t("settings:title"))).toBeVisible();
+  await expect(pageTitle(page, t("shell:nav.overview"))).toBeVisible();
 });
 
 // Gestalten begins by saying what can be made: the four kinds with a
