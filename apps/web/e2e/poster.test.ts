@@ -320,6 +320,15 @@ e2e("a poster saved as a file says how far the file is", async (app) => {
     await saveFile(byRoleStarting(page, "menuitem", t("poster:export.png")))
   );
   expect(png.subarray(1, 4).toString()).toBe("PNG");
+  // Its toast stays while the pointer rests near it, and may lie over the
+  // button: closed as a person would.
+  await page
+    .getByRole("region")
+    .getByRole("listitem")
+    .filter({ hasText: t("poster:export.done") })
+    .getByRole("button", { name: "×" })
+    .click();
+  await expect(exported).toHaveCount(0);
   await expect(savePdf).toBeEnabled();
   const pdf = await readFile(await saveFile(savePdf));
   expect(pdf.subarray(0, 4).toString()).toBe("%PDF");
