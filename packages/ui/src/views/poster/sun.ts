@@ -19,7 +19,7 @@ import type {
   Spot,
   TimeScale,
 } from "./arrange";
-import { groupsOf, OTHER } from "./colours";
+import { groupsOf, legendEntries, OTHER } from "./colours";
 import type { LegendEntry } from "./colours";
 import type { Measure } from "./metrics";
 import { inTimeOrder, periodsOf } from "./periods";
@@ -152,6 +152,8 @@ interface Stem {
   names?: Float64Array;
   /** The stem's name over the fan, at an angle of the fan not yet turned. */
   crown?: SunCrown;
+  /** Turned so that the crown stands on top (see `Outline.turn`). */
+  turn?: number;
 }
 
 /** A stem of fewer persons says its name in its middle alone. */
@@ -198,8 +200,9 @@ const reachesAround = (stem: Stem, angle: number, half: number): boolean =>
 /**
  * The stem's name as a crown: in capitals over the fan where it reaches
  * furthest, outside its last ring. The fields inside leave the surname
- * out, so here it stands once for all of them. The fan's outline grows
- * by the crown, so no other fan lies over it. None for a small stem or a
+ * out, so here it stands once for all of them. The fan is turned so that
+ * its name stands on top as a heading, and its outline grows by the
+ * crown, so no other fan lies over it. None for a small stem or a
  * name too long for the fan's edge.
  */
 const crownStem = (stem: Stem, surname: string, width: Measure): void => {
@@ -220,8 +223,8 @@ const crownStem = (stem: Stem, surname: string, width: Measure): void => {
   }
   const radius = inner + size / 2;
   const half = (letters * size) / 2 / radius + CROWN_CLEAR / radius;
-  // Over the top where the fan reaches furthest there, as a heading
-  // stands; else where it does.
+  // Over the top where the fan reaches furthest there, else where it
+  // does: the fan is then turned until that is the top.
   const angle = reachesAround(stem, TOP, half)
     ? TOP
     : widestReach(stem.profile, stem.radius);
@@ -234,6 +237,7 @@ const crownStem = (stem: Stem, surname: string, width: Measure): void => {
   }
   stem.radius = outer;
   stem.crown = { angle, radius, size, text };
+  stem.turn = TOP - angle;
 };
 
 const stemOf = (
@@ -519,18 +523,15 @@ const labelIn = (
 
 /**
  * The places of origin written large behind the fans of each, where enough
- * are born there. None where a legend names them (`named`): written over
- * the fans as well they only stand in the way of the names. One place
- * alone gets no legend.
+ * are born there. Not those a legend names, where one is drawn (`named`): written over the
+ * fans as well they only stand in the way of the names.
  */
 const originLabels = (
   fans: readonly SunFan[],
   legend: readonly LegendEntry[],
   named: boolean
 ): SunLabel[] => {
-  if (named && legend.length > 1) {
-    return [];
-  }
+  const inLegend = named ? legendEntries(legend) : [];
   const sums = new Map<number, [number, number, number]>();
   for (const fan of fans) {
     const before = sums.get(fan.group) ?? [0, 0, 0];
@@ -544,7 +545,11 @@ const originLabels = (
   const labels: SunLabel[] = [];
   for (const entry of legend) {
     const [x, y, weight] = sums.get(entry.group) ?? [0, 0, 0];
-    if (weight >= LABEL_MIN_PERSONS && entry.group !== OTHER) {
+    if (
+      weight >= LABEL_MIN_PERSONS &&
+      entry.group !== OTHER &&
+      !inLegend.includes(entry)
+    ) {
       labels.push({
         group: entry.group,
         name: entry.label,
@@ -900,7 +905,7 @@ export const layoutSun = (
       stem.fields.map((field) => segmentOf(stem, field, AT_MIDDLE)),
       (line, bold) => words.width(line, bold)
     );
-    crownStem(stem, names.surname(stem.founderId), words.width);
+    crownStem(stem, names.wholeSurname(stem.founderId), words.width);
   }
   const heaped = arrangement === "fill" || arrangement === "round";
   const arranged = arrange(

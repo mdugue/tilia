@@ -379,6 +379,29 @@ export interface LegendEntry {
   lead?: boolean;
 }
 
+/** Groups the legend on a poster names; the panel names every group. */
+const LEGEND_MOST = 16;
+
+/**
+ * The groups a poster's legend names: the largest `LEGEND_MOST`, in the
+ * order they were given. None for a single group, which needs no telling
+ * apart.
+ */
+export const legendEntries = (
+  groups: readonly LegendEntry[]
+): readonly LegendEntry[] => {
+  if (groups.length < 2) {
+    return [];
+  }
+  if (groups.length <= LEGEND_MOST) {
+    return groups;
+  }
+  const largest = new Set(
+    groups.toSorted((a, b) => b.persons - a.persons).slice(0, LEGEND_MOST)
+  );
+  return groups.filter((entry) => largest.has(entry));
+};
+
 /** Width of a legend entry's words, in text heights. */
 export const entryWidth = (entry: LegendEntry): number =>
   entry.width ?? entry.label.length * GUESSED_LETTER;

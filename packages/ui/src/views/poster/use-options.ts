@@ -175,6 +175,8 @@ export const usePosterOptions = (
   look: PosterLook,
   nameStyle: NameStyle,
   shown: {
+    /** Drawn for a card rather than a poster. */
+    card: boolean;
     kind: PosterKind;
     part: PosterPart;
     plain: boolean;
@@ -204,7 +206,7 @@ export const usePosterOptions = (
     portraits,
   } = look;
   const include = useIncludeOf(look);
-  const { kind, part, plain, rootId, cut, reach } = shown;
+  const { card, kind, part, plain, rootId, cut, reach } = shown;
   // Only a turned fan is laid out for the side; other kinds just fit the sheet.
   const across = kind === "fan" && sideOf(kind, sheet) === "across";
   return useMemo(
@@ -213,6 +215,7 @@ export const usePosterOptions = (
         ? {
             across,
             arrangement,
+            card,
             colouring,
             cut,
             descent,
@@ -240,6 +243,7 @@ export const usePosterOptions = (
     [
       across,
       arrangement,
+      card,
       colouring,
       cut,
       descent,

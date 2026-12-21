@@ -1273,7 +1273,7 @@ const Designing = ({ rootId }: { rootId: string }) => {
   const options = usePosterOptions(
     look,
     nameStyle,
-    { cut, kind, part, plain, reach, rootId },
+    { card: format === "card", cut, kind, part, plain, reach, rootId },
     measured
   );
   const { layout, progress, stale } = usePosterLayout(options, metrics);

@@ -10,7 +10,7 @@ import { yearOfEvent } from "../../lib/event-year";
 import { portraitOf as personPortrait } from "../../lib/face-frame";
 import type { FaceFrame } from "../../lib/face-frame";
 import type { Arrangement } from "./arrange";
-import { entryWidth, OTHER, SIDES } from "./colours";
+import { entryWidth, legendEntries, OTHER, SIDES } from "./colours";
 import type { HueOrder, LegendEntry } from "./colours";
 import { cutTree, reachTree } from "./cut";
 import { hasSides, layoutFanPoster } from "./fan";
@@ -142,6 +142,8 @@ export interface PosterOptions {
   treeForm: TreeForm;
   /** Tree: each person's portrait at the head of their box, where there is one. */
   portraits?: boolean;
+  /** Drawn for a card: its low room gets no air between the generations. */
+  card?: boolean;
   words: PosterWords;
 }
 
@@ -2111,22 +2113,6 @@ type Built = Omit<PosterLayout, "legend" | "groups"> & {
   groups: LegendEntry[];
 };
 
-/** Groups the legend on a poster names; the panel names every group. */
-const LEGEND_MOST = 16;
-
-/** The largest `LEGEND_MOST` groups, in the order they were given. */
-const legendEntries = (
-  groups: readonly LegendEntry[]
-): readonly LegendEntry[] => {
-  if (groups.length <= LEGEND_MOST) {
-    return groups;
-  }
-  const largest = new Set(
-    groups.toSorted((a, b) => b.persons - a.persons).slice(0, LEGEND_MOST)
-  );
-  return groups.filter((entry) => largest.has(entry));
-};
-
 /** Entries that must begin alike before their words are said once. */
 const LEAD_LEAST = 2;
 
@@ -2167,7 +2153,7 @@ const shortLegend = (
 
 const withLegend = ({ groups, ...layout }: Built): PosterLayout => {
   const entries = legendEntries(groups);
-  if (entries.length < 2) {
+  if (entries.length === 0) {
     return { ...layout, groups, legend: [] };
   }
   const { items, height } = placeLegend(entries, layout.width, layout.height);
@@ -2261,8 +2247,8 @@ const treePoster = (snapshot: TreeSnapshot, options: PosterOptions): Built => {
           options.otherParents && form !== "arc"
         )
       : shaped;
-  const roomy =
-    form === "classic" || form === "staggered" ? aired(withKin) : withKin;
+  const spreads = !options.card && (form === "classic" || form === "staggered");
+  const roomy = spreads ? aired(withKin) : withKin;
   const { drawing, rows, bands } = laidOut(roomy, form, words);
   return {
     ...treeLayout(drawing),

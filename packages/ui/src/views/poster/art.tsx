@@ -428,8 +428,8 @@ const TITLE_SIZE = 11;
 const TITLE_ROOM = 0.8;
 /** Share of the width a title set flush to one side may take. */
 const FLUSH_ROOM = 0.62;
-/** Below this a title breaks into two lines rather than shrink further. */
-const TITLE_SMALLEST_LINE = 7;
+/** Below this share of its full size a title breaks into two lines rather than shrink further. */
+const TITLE_BREAK = 0.5;
 export const TITLE_LINE_HEIGHT = 1.15;
 
 /** Splits a title at the space nearest its middle. */
@@ -474,7 +474,7 @@ export const titleLines = (
       ? { fontSize: sizeFor(two), lines: two }
       : { fontSize: sizeFor(one), lines: one };
   }
-  if (sizeFor(one) >= TITLE_SMALLEST_LINE) {
+  if (sizeFor(one) >= largest * TITLE_BREAK) {
     return { fontSize: sizeFor(one), lines: one };
   }
   const two = halves(title);

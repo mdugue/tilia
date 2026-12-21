@@ -4,6 +4,7 @@ import {
   childrenOf,
   createLargeDemoTree,
   isBiological,
+  isTreatedAsLiving,
   loadSnapshot,
   openTreeStore,
   parentsOf,
@@ -695,4 +696,28 @@ test("a life on the time axis carries its years, and one line to its parents", (
   });
   const living = hidden.timeline?.bars.filter((bar) => bar.years === "") ?? [];
   expect(living.length).toBeGreaterThan(0);
+});
+
+test("a tree on a card keeps its generations close", () => {
+  const onSheet = poster("tree", "ancestors", home, 4);
+  const onCard = poster("tree", "ancestors", home, 4, { card: true });
+  expect(onCard.width).toBe(onSheet.width);
+  expect(onCard.height).toBeLessThan(onSheet.height);
+});
+
+test("a cut timeline says how many it hides, also behind someone living", () => {
+  const parent =
+    [...snapshot.persons.keys()].find(
+      (id) =>
+        childrenOf(snapshot, id).length > 0 &&
+        parentsOf(snapshot, id).length > 0 &&
+        isTreatedAsLiving(snapshot, id)
+    ) ?? "";
+  const above = parentsOf(snapshot, parent)[0]?.parentId ?? "";
+  const { timeline } = poster("timeline", "descendants", above, 4, {
+    cut: [parent],
+    livingYears: false,
+  });
+  const bar = timeline?.bars.find(({ personId }) => personId === parent);
+  expect(bar?.years).toMatch(/^\+\d+$/u);
 });
