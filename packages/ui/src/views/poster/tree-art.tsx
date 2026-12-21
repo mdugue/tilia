@@ -4,7 +4,7 @@ import { useId, useMemo } from "react";
 import { FaceArt } from "../../components/face-art";
 import type { FaceFrame } from "../../lib/face-frame";
 import type { ArtWords } from "./art-words";
-import { hueOf, inkOn, mix, pairHue, OTHER } from "./colours";
+import { hueOf, inkOn, mix, pairHue, OTHER, inked } from "./colours";
 import {
   BOX_PAD as PAD,
   BOX_WIDTH,
@@ -59,7 +59,7 @@ const COUPLE_LIFT = 1.4;
 
 /** How much of the paper a box of each generation takes in: further out, paler. */
 const tint = (generation: number): number =>
-  0.58 + 0.05 * Math.min(Math.abs(generation), 5);
+  0.56 + 0.04 * Math.min(Math.abs(generation), 5);
 
 /** A ringed box's edge takes this much of the paper: its colour, only a little paler. */
 const EDGE_PALENESS = 0.2;
@@ -127,6 +127,7 @@ const Portrait = ({
   x,
   y,
   edge,
+  line,
 }: {
   href: string;
   /** How the picture lies in the circle; without one, cut about its middle. */
@@ -134,6 +135,8 @@ const Portrait = ({
   x: number;
   y: number;
   edge: string;
+  /** Width of the hairline around it. */
+  line: number;
 }) => {
   const clip = useId();
   const radius = PORTRAIT_SIZE / 2;
@@ -156,7 +159,7 @@ const Portrait = ({
         fill="none"
         r={radius}
         stroke={edge}
-        strokeWidth={0.3}
+        strokeWidth={line}
       />
     </g>
   );
@@ -206,7 +209,10 @@ const TreeBox = ({
         height={box.height}
         rx={CORNER}
         stroke={edge}
-        strokeWidth={box.role === "root" || boxStyle === "outlined" ? 0.5 : 0.3}
+        strokeWidth={inked(
+          box.role === "root" || boxStyle === "outlined" ? 0.5 : 0.3,
+          colours
+        )}
         width={BOX_WIDTH}
         x={box.x}
         y={box.y}
@@ -218,7 +224,7 @@ const TreeBox = ({
           pointerEvents="none"
           rx={CORNER - 0.6}
           stroke={colours.tone ?? colours.line}
-          strokeWidth={0.18}
+          strokeWidth={inked(0.18, colours)}
           width={BOX_WIDTH - 1.6}
           x={box.x + 0.8}
           y={box.y + 0.8}
@@ -229,6 +235,7 @@ const TreeBox = ({
           edge={stroke ?? (edge === "none" ? quiet : edge)}
           frame={box.portraitFrame}
           href={box.portrait}
+          line={inked(0.3, colours)}
           x={middle}
           y={box.y + PAD + PORTRAIT_SIZE / 2}
         />
@@ -285,7 +292,7 @@ const TreeBox = ({
       {box.partners.length > 0 ? (
         <line
           stroke={mix(ink, fill, 0.8)}
-          strokeWidth={0.2}
+          strokeWidth={inked(0.2, colours)}
           x1={box.x + PAD * 2}
           x2={box.x + BOX_WIDTH - PAD * 2}
           y1={datesY + 2.6}
@@ -600,7 +607,7 @@ export const TreeArt = ({
           stroke={colours.line}
           strokeLinecap="round"
           strokeLinejoin="round"
-          strokeWidth={width}
+          strokeWidth={inked(width, colours)}
         />
       ))}
       {halfPaths.map((path) => (
@@ -612,7 +619,7 @@ export const TreeArt = ({
           strokeDasharray={HALF_DASH}
           strokeLinecap="round"
           strokeLinejoin="round"
-          strokeWidth={LINE_WIDTH}
+          strokeWidth={inked(LINE_WIDTH, colours)}
         />
       ))}
       {layout.couples?.map((couple) => (

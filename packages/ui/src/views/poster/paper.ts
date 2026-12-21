@@ -11,12 +11,21 @@ export interface Paper {
   home: boolean;
 }
 
+/**
+ * From small to large, so the first sheet that is large enough is the
+ * smallest. Between the A sizes stand the sizes ready-made frames have; A3
+ * comes before the frame of nearly its size, as the sheet more printers take.
+ */
 export const PAPERS: readonly Paper[] = [
   { home: true, id: "A4", size: [210, 297] },
   { home: true, id: "A3", size: [297, 420] },
+  { home: false, id: "30x40", size: [300, 400] },
+  { home: false, id: "40x50", size: [400, 500] },
   { home: false, id: "A2", size: [420, 594] },
+  { home: false, id: "50x50", size: [500, 500] },
   { home: false, id: "50x70", size: [500, 700] },
   { home: false, id: "A1", size: [594, 841] },
+  { home: false, id: "61x91", size: [610, 915] },
   { home: false, id: "70x100", size: [700, 1000] },
   { home: false, id: "A0", size: [841, 1189] },
   { home: false, id: "2A0", size: [1189, 1682] },
@@ -45,8 +54,6 @@ export const withBleed = (
   height: height + 2 * bleed,
   width: width + 2 * bleed,
 });
-/** Height of the title band at scale 1. */
-export const TITLE_BAND = 30;
 /** Height of a person's name at scale 1, in mm (about 10 pt). */
 export const NAME_SIZE = 3.6;
 const MM_PER_POINT = 0.3528;
@@ -119,29 +126,128 @@ export const readabilityOf = (share: number, capped: boolean): Readability => {
   return share >= PARTLY_SHARE ? "partly" : "tooSmall";
 };
 
-/** Scale of a drawing of `width` × `height` mm on a sheet, title band included. */
+/** A title this high, in mm, on the smallest sheet; it grows with the sheet. */
+const TITLE_LEAST = 9;
+/** The title's height as a share of the sheet's short side. */
+const TITLE_SHARE = 0.046;
+/** Legend and foot line: never below this, in mm (about 8 pt). */
+const FOOT_TEXT_LEAST = 2.8;
+const FOOT_TEXT_SHARE = 0.0105;
+/** The margin grows with the sheet, so a large poster is not set to its edge. */
+const MARGIN_SHARE = 0.05;
+/** Head: the title, its subtitle and the air under them, in title heights. */
+const HEAD_ROOM = 2.3;
+/** A row of the legend and the air above the legend, in text heights. */
+export const FOOT_ROW = 1.9;
+const FOOT_AIR = 2.4;
+/** Room between two entries of the legend, in text heights. */
+export const FOOT_GAP = 2.2;
+/** The dot before an entry, with its gap, in text heights. */
+export const FOOT_DOT = 1.6;
+
+/**
+ * How a sheet is divided: the title stands at its head and the legend at
+ * its foot, both sized by the sheet and not by the drawing, so they read
+ * the same on a small family's sheet as on a large one's; the drawing takes
+ * what lies between.
+ */
+export interface SheetFrame {
+  /** White around everything, in mm. */
+  margin: number;
+  /** Room of title and subtitle under the upper margin. */
+  head: number;
+  /** Room of the legend above the lower margin; 0 without one. */
+  foot: number;
+  /** Height of the title's letters. */
+  title: number;
+  /** Height of the legend's letters. */
+  text: number;
+  /** What is left between head and foot, for the drawing. */
+  room: number;
+  /** The legend's entries in rows, each by its place among them. */
+  rows: number[][];
+}
+
+/**
+ * Things of these widths set side by side, `gap` apart, in rows no wider
+ * than `room`: each row lists their places in `widths`.
+ */
+export const flowRows = (
+  widths: readonly number[],
+  gap: number,
+  room: number
+): number[][] => {
+  const rows: number[][] = [];
+  let used = 0;
+  for (const [index, width] of widths.entries()) {
+    const row = rows.at(-1);
+    if (row && used + gap + width <= room) {
+      row.push(index);
+      used += gap + width;
+    } else {
+      rows.push([index]);
+      used = width;
+    }
+  }
+  return rows;
+};
+
+/**
+ * The frame of a sheet of `sheetW` × `sheetH` mm whose legend has entries
+ * of `legend` widths (in text heights; none for no legend at the foot).
+ */
+export const sheetFrame = (
+  sheetW: number,
+  sheetH: number,
+  legend: readonly number[] = []
+): SheetFrame => {
+  const short = Math.min(sheetW, sheetH);
+  const margin = Math.max(POSTER_MARGIN, short * MARGIN_SHARE);
+  const title = Math.max(TITLE_LEAST, short * TITLE_SHARE);
+  const text = Math.max(FOOT_TEXT_LEAST, short * FOOT_TEXT_SHARE);
+  const rows = flowRows(
+    legend.map((width) => (width + FOOT_DOT) * text),
+    FOOT_GAP * text,
+    sheetW - 2 * margin
+  );
+  const head = title * HEAD_ROOM;
+  const foot =
+    rows.length === 0 ? 0 : (rows.length * FOOT_ROW + FOOT_AIR) * text;
+  return {
+    foot,
+    head,
+    margin,
+    room: sheetH - 2 * margin - head - foot,
+    rows,
+    text,
+    title,
+  };
+};
+
+/** Scale of a drawing of `width` × `height` mm between head and foot of a sheet. */
 const scaleOn = (
   width: number,
   height: number,
   sheetW: number,
-  sheetH: number
-): number =>
-  Math.min(
-    (sheetW - 2 * POSTER_MARGIN) / width,
-    (sheetH - 2 * POSTER_MARGIN) / (height + TITLE_BAND)
-  );
+  sheetH: number,
+  legend: readonly number[]
+): number => {
+  const frame = sheetFrame(sheetW, sheetH, legend);
+  return Math.min((sheetW - 2 * frame.margin) / width, frame.room / height);
+};
 
 /** How the drawing fits on each paper, on the side asked for, else the better one. */
 const paperFits = (
   width: number,
   height: number,
   sizes: readonly number[],
-  side: SheetSide
+  side: SheetSide,
+  legend: readonly number[]
 ): PaperFit[] =>
   PAPERS.map((paper) => {
     const [short, long] = paper.size;
-    const upright = scaleOn(width, height, short, long);
-    const across = scaleOn(width, height, long, short);
+    const upright = scaleOn(width, height, short, long, legend);
+    const across = scaleOn(width, height, long, short, legend);
     const landscape = side === "auto" ? across > upright : side === "across";
     const fitted = landscape ? across : upright;
     const scale = Math.min(fitted, MAX_SCALE);
@@ -158,6 +264,27 @@ const paperFits = (
     };
   });
 
+const FRAME_ROUNDS = 6;
+
+/** The sheet a drawing of `width` × `height` mm needs around it at `scale`. */
+export const sheetAround = (
+  width: number,
+  height: number,
+  scale: number,
+  legend: readonly number[]
+): { width: number; height: number } => {
+  let sheetW = width * scale + 2 * POSTER_MARGIN;
+  let sheetH = height * scale + 2 * POSTER_MARGIN;
+  // The frame depends on the sheet and the sheet on the frame: a few
+  // rounds settle it.
+  for (let round = 0; round < FRAME_ROUNDS; round += 1) {
+    const frame = sheetFrame(sheetW, sheetH, legend);
+    sheetW = width * scale + 2 * frame.margin;
+    sheetH = height * scale + 2 * frame.margin + frame.head + frame.foot;
+  }
+  return { height: sheetH, width: sheetW };
+};
+
 /** Id of the size at which names are readable, when no paper is enough. */
 export const READABLE = "readable";
 
@@ -170,14 +297,19 @@ export const READABLE = "readable";
 const readableFit = (
   width: number,
   height: number,
-  sizes: readonly number[]
+  sizes: readonly number[],
+  legend: readonly number[]
 ): PaperFit => {
   // Names too small to be drawn at all have no size to grow from.
   const drawn = sizes.filter((size) => size > 0);
   const small = drawn[Math.floor(drawn.length * (1 - GOOD_SHARE))] ?? NAME_SIZE;
   const scale = (READABLE_POINTS * MM_PER_POINT * READABLE_MARGIN) / small;
-  const sheetW = width * scale + 2 * POSTER_MARGIN;
-  const sheetH = (height + TITLE_BAND) * scale + 2 * POSTER_MARGIN;
+  const { width: sheetW, height: sheetH } = sheetAround(
+    width,
+    height,
+    scale,
+    legend
+  );
   const short = Math.min(sheetW, sheetH);
   const long = Math.max(sheetW, sheetH);
   const share = readableShare(sizes, scale);
@@ -201,13 +333,15 @@ export const fitPapers = (
   width: number,
   height: number,
   sizes: readonly number[] = [NAME_SIZE],
-  side: SheetSide = "auto"
+  side: SheetSide = "auto",
+  /** Widths of the entries of a legend at the foot, in text heights. */
+  legend: readonly number[] = []
 ): PaperFit[] => {
-  const fits = paperFits(width, height, sizes, side);
+  const fits = paperFits(width, height, sizes, side, legend);
   const enough = fits.some(
     (fit) => fit.readability === "good" || fit.readability === "roomy"
   );
-  return enough ? fits : [...fits, readableFit(width, height, sizes)];
+  return enough ? fits : [...fits, readableFit(width, height, sizes, legend)];
 };
 
 /**

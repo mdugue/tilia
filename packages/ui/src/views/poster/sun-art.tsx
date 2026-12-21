@@ -1,10 +1,12 @@
-import { hueOf, inkOn, mix } from "./colours";
+import { useId } from "react";
+
+import { hueOf, inkOn, mix, inked } from "./colours";
 import { personMark } from "./pick";
-import { DiscText, FAINT, RingField, RingName } from "./ring-art";
+import { DiscText, FAINT, RingField, RingName, textArc } from "./ring-art";
 import type { PaperColours } from "./ring-art";
 import { CORE } from "./rings";
 import type { RingSegment } from "./rings";
-import type { SunAxis, SunBridge, SunFan, SunLayout } from "./sun";
+import type { SunAxis, SunBridge, SunCrown, SunFan, SunLayout } from "./sun";
 
 /** Persons marked on the poster; without a mark everyone shows as laid out. */
 type Marked = ReadonlySet<string> | null;
@@ -121,6 +123,49 @@ export const SunFanArt = ({
   );
 };
 
+/** How much of the ink a crown's colour takes, so it reads on the paper. */
+const CROWN_INK = 0.45;
+/** Half the arc a crown's line is drawn on: more than any crown takes. */
+const CROWN_ARC = 1.4;
+
+/**
+ * The stem's name bent over its fan: read left to right, clockwise over
+ * the top and the other way round underneath.
+ */
+const Crown = ({
+  fan,
+  crown,
+  colours,
+  faint,
+}: {
+  fan: SunFan;
+  crown: SunCrown;
+  colours: PaperColours;
+  faint: boolean;
+}) => {
+  const id = useId();
+  const { angle, radius, size, text } = crown;
+  return (
+    <g opacity={faint ? FAINT : undefined} pointerEvents="none">
+      <path
+        d={textArc(fan.x, fan.y, radius, angle, CROWN_ARC)}
+        fill="none"
+        id={id}
+      />
+      <text
+        dominantBaseline="central"
+        fill={mix(hueOf(fan.group, colours.hues), colours.ink, CROWN_INK)}
+        fontSize={size}
+        fontWeight={600}
+        textAnchor="middle"
+      >
+        <textPath href={`#${id}`} startOffset="50%">
+          {text}
+        </textPath>
+      </text>
+    </g>
+  );
+};
 /** How far a bridge bows out, as a share of its length. */
 const BOW = 0.18;
 const BRIDGE_WIDTH = 0.35;
@@ -157,7 +202,7 @@ const Bridge = ({
       pointerEvents="none"
       stroke={stroke}
       strokeLinecap="round"
-      strokeWidth={BRIDGE_WIDTH}
+      strokeWidth={inked(BRIDGE_WIDTH, colours)}
     >
       <path
         d={`M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`}
@@ -192,7 +237,7 @@ const TimeAxis = ({
           <line
             stroke={colours.muted}
             strokeOpacity={0.35}
-            strokeWidth={0.25}
+            strokeWidth={inked(0.25, colours)}
             x1={tick.x}
             x2={tick.x}
             y1={0}
@@ -212,7 +257,7 @@ const TimeAxis = ({
       ))}
       <line
         stroke={colours.ink}
-        strokeWidth={0.35}
+        strokeWidth={inked(0.35, colours)}
         x1={axis.from}
         x2={axis.to}
         y1={axis.y}
@@ -231,6 +276,41 @@ const TimeAxis = ({
       )}
     </g>
   );
+};
+
+/** Up to this many bridges all show; more of them become a tangle. */
+const MOST_BRIDGES = 6;
+
+/**
+ * The bridges a poster draws. A few all show. Of many, only those of the
+ * persons who stand out (the line of the person the poster is made for),
+ * so a large family keeps a few clear lines instead of a web; where no
+ * one stands out, all of them stay, faint.
+ */
+const bridgesShown = (
+  sun: SunLayout,
+  marked: Marked
+): { bridge: SunBridge; faint: boolean }[] => {
+  if (sun.bridges.length <= MOST_BRIDGES) {
+    return sun.bridges.map((bridge) => ({
+      bridge,
+      faint: marked !== null && !marked.has(bridge.fromId),
+    }));
+  }
+  const strong =
+    marked ??
+    new Set(
+      sun.fans.flatMap((fan) => [
+        ...(fan.ancestor ? [fan.founderId] : []),
+        ...fan.segments
+          .filter((segment) => segment.strong)
+          .map((segment) => segment.personId),
+      ])
+    );
+  const own = sun.bridges.filter((bridge) => strong.has(bridge.fromId));
+  return own.length > 0
+    ? own.map((bridge) => ({ bridge, faint: false }))
+    : sun.bridges.map((bridge) => ({ bridge, faint: true }));
 };
 
 /** Every stem as a fan, with the places of origin written large behind. */
@@ -261,6 +341,21 @@ export const SunArt = ({
         marked={marked}
       />
     ))}
+    {sun.fans.map((fan) =>
+      fan.crown ? (
+        <Crown
+          colours={colours}
+          crown={fan.crown}
+          fan={fan}
+          faint={
+            marked !== null &&
+            !marked.has(fan.founderId) &&
+            !fan.segments.some((segment) => marked.has(segment.personId))
+          }
+          key={fan.founderId}
+        />
+      ) : null
+    )}
     {sun.labels.map((label) => (
       <text
         fill={hueOf(label.group, colours.hues)}
@@ -276,11 +371,11 @@ export const SunArt = ({
       </text>
     ))}
     {bridges
-      ? sun.bridges.map((bridge) => (
+      ? bridgesShown(sun, marked).map(({ bridge, faint }) => (
           <Bridge
             bridge={bridge}
             colours={colours}
-            faint={marked !== null && !marked.has(bridge.fromId)}
+            faint={faint}
             key={`${bridge.fromId}:${bridge.toId}`}
           />
         ))

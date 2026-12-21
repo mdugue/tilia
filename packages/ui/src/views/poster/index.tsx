@@ -53,6 +53,7 @@ import {
 } from "./card";
 import type { CardSetup } from "./card";
 import { useGroupHues } from "./colour-choice";
+import { entryWidth } from "./colours";
 import { firstReach } from "./cut";
 import { DesignPanel } from "./design-panel";
 import type { PanelSection } from "./design-panel";
@@ -64,12 +65,7 @@ import type { PickArea } from "./draw/scene";
 import { drawingOfSvg } from "./export";
 import type { PosterDrawing } from "./export";
 import { fontFilesFor } from "./fonts";
-import {
-  hueOrderOf,
-  layoutPoster,
-  POSTER_PARTS,
-  timelineLegend,
-} from "./layout";
+import { hueOrderOf, layoutPoster, POSTER_PARTS } from "./layout";
 import type {
   PosterKind,
   PosterLayout,
@@ -89,10 +85,8 @@ import {
   fitPapers,
   PAPERS,
   planTiles,
-  POSTER_MARGIN,
   READABLE,
   recommendedPaper,
-  TITLE_BAND,
   withBleed,
 } from "./paper";
 import type { PaperFit, SheetSide, TilePlan } from "./paper";
@@ -108,6 +102,7 @@ import {
   usePaperSummary,
 } from "./print-step";
 import type { Output } from "./print-step";
+import { drawingHeight, footLegend, frameOf } from "./register";
 import { useRegister, RegisterDocument } from "./register-page";
 import { PosterStart } from "./start";
 import { PosterTiles, TileGrid } from "./tiles";
@@ -674,21 +669,12 @@ const onPaper = (layout: PosterLayout, fit: PaperFit): PosterLayout => {
   if (!layout.timeline) {
     return layout;
   }
-  const room = (fit.height - 2 * POSTER_MARGIN) / fit.scale - TITLE_BAND;
-  const timeline = stretchTimeline(layout.timeline, room);
-  // A legend switched off stays off when the rows move apart.
-  const groups = layout.legend.length > 0 ? layout.groups : [];
-  const placed = timelineLegend(timeline, groups);
-  const foot = placed.height - timeline.height;
-  if (foot === 0) {
-    return { ...layout, ...placed, timeline };
-  }
-  // A legend at the foot takes its room from the stretch.
-  const shorter = stretchTimeline(layout.timeline, room - foot);
+  const frame = frameOf(layout, fit.width, fit.height);
+  const timeline = stretchTimeline(layout.timeline, frame.room / fit.scale);
   return {
     ...layout,
-    ...timelineLegend(shorter, groups),
-    timeline: shorter,
+    height: timeline.height + (layout.foot ?? 0),
+    timeline,
   };
 };
 
@@ -836,7 +822,13 @@ const usePaper = (
   const fits = useMemo(
     () =>
       layout && !card
-        ? fitPapers(layout.width, layout.height, layout.nameSizes, side)
+        ? fitPapers(
+            layout.width,
+            drawingHeight(layout),
+            layout.nameSizes,
+            side,
+            footLegend(layout).map(entryWidth)
+          )
         : [],
     [layout, card, side]
   );
@@ -1289,7 +1281,7 @@ const Designing = ({ rootId }: { rootId: string }) => {
   const options = usePosterOptions(
     look,
     nameStyle,
-    { cut, kind, part, plain, reach, rootId },
+    { card: format === "card", cut, kind, part, plain, reach, rootId },
     measured
   );
   const { layout, progress, stale } = usePosterLayout(options, metrics);

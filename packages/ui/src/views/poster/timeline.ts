@@ -22,16 +22,25 @@ type TimelinePart = "ancestors" | "descendants" | "everyone";
 
 /** Millimetres per year, height of a row and of its bar, size of a name. */
 const YEAR = 2;
+/**
+ * A family of few lives would be a thin strip at `YEAR`: its years move
+ * closer, step by step, until the drawing is no more than `WIDEST` times as
+ * wide as high, so it fills a sheet and its names come out larger on it.
+ */
+const YEAR_STEPS = [1.6, 1.25, 1, 0.8] as const;
+const WIDEST = 3.2;
 export const ROW = 3.6;
 export const BAR = 2.8;
 export const TIMELINE_FONT = 2.2;
+/** The years after a name: this share of the name's height, this far behind it, in mm. */
+export const YEARS_SHARE = 0.82;
+export const YEARS_GAP = 1.3;
 const PAD = 0.8;
 const GAP = 1.5;
 /** Room above and below the rows for the years. */
 export const AXIS = 14;
 /** Room left and right of the lives, in mm. */
-export const TIMELINE_EDGE = 8;
-const MARGIN = TIMELINE_EDGE;
+const MARGIN = 8;
 /** A generation, to guess a birth from a parent's or child's. */
 const GENERATION = 30;
 /** A life without a known end is drawn this long, fading out. */
@@ -65,6 +74,8 @@ export interface TimelineBar {
    * that may still go on runs solid to today. */
   fadeOut: boolean;
   text: string;
+  /** The years of the life, set small after the name; empty where none are shown. */
+  years: string;
   group: number;
   /** A parent of the person: the colours of the two sides above, blended. */
   pair?: readonly [number, number];
@@ -109,6 +120,8 @@ export interface TimelineWords
   extends NameWords, Pick<SunWords, "century" | "unknown"> {
   /** How wide a text is in the poster's font, in font heights. */
   width: Measure;
+  /** The years of a life as printed after its name. */
+  years: (personId: string) => string;
   /** Legend for a stem, a grandparent's side or a child's branch. */
   stem: (name: string) => string;
   side: (name: string) => string;
@@ -852,33 +865,23 @@ const relaxRows = (rows: Rows, family: Family): Rows => {
   return withoutGaps(rows, rowOf);
 };
 
-/** Two lines from parents on the same side run this far apart, in mm. */
-const LINK_APART = 0.9;
-
 /**
- * Lines from a parent's row down to a child's, at the child's birth, from
- * both parents, always whole: every child is joined to each of them.
+ * Lines from a parent's row to a child's, at the child's birth, from both
+ * parents, always whole: every child is joined to each of them. Two
+ * parents on the same side of the child share the line, each with its
+ * own mark.
  */
 const linksOf = (rows: Rows, family: Family): TimelineLink[] => {
   const links: TimelineLink[] = [];
   for (const bar of rows.bars) {
-    const found = [
+    for (const parent of [
       family.father.get(bar.personId),
       family.mother.get(bar.personId),
-    ].flatMap((parent) => {
+    ]) {
       const row = parent === undefined ? undefined : rows.rowOf.get(parent);
-      return parent === undefined || row === undefined ? [] : [{ parent, row }];
-    });
-    // Two parents on the same side of the child would share one line: the
-    // second runs beside the first, so both can be seen.
-    const [first, second] = found;
-    const together =
-      first !== undefined &&
-      second !== undefined &&
-      Math.sign(first.row - bar.row) === Math.sign(second.row - bar.row);
-    for (const [index, { row }] of found.entries()) {
-      const x = together && index === 1 ? bar.x0 + LINK_APART : bar.x0;
-      links.push({ from: row, to: bar.row, x });
+      if (row !== undefined) {
+        links.push({ from: row, to: bar.row, x: bar.x0 });
+      }
     }
   }
   return links;
@@ -947,59 +950,74 @@ export const layoutTimeline = (
     names
   );
   const first = Math.floor(((lives[0]?.born ?? now) - 5) / 10) * 10;
-  const xOf = (year: number) => MARGIN + (year - first) * YEAR;
-  const rows = relaxRows(
-    placeRows(lives, placing, (life, row) => {
-      const text = names.full(life.id);
-      const x0 = xOf(life.born);
-      const pair = pairOf(life.id);
-      return {
-        group: groupOf(life.id),
-        ...(pair ? { pair } : {}),
-        fadeIn: life.fadeIn,
-        fadeOut: life.fadeOut,
-        married:
-          life.id !== rootId &&
-          !(family.father.has(life.id) || family.mother.has(life.id)),
-        personId: life.id,
-        reach: Math.max(
-          xOf(life.end),
-          x0 +
-            PAD +
-            words.width(text, strong.has(life.id)) * TIMELINE_FONT +
-            PAD
-        ),
-        row,
-        strong: strong.has(life.id),
-        text,
-        x0,
-        x1: xOf(life.end),
-      };
-    }),
-    family
-  );
-  const last = Math.max(now, ...lives.map((life) => life.end));
-  const right = Math.max(xOf(last), ...rows.ends) + MARGIN;
-  const ticks: TimelineLayout["ticks"] = [];
-  for (let year = first; xOf(year) <= right - MARGIN; year += 10) {
-    ticks.push({ major: year % 50 === 0, x: xOf(year), year });
-  }
-  const lastYear = first + (right - 2 * MARGIN) / YEAR;
-  const eras = ERAS.filter(
-    (era) => era.to >= first && era.from <= lastYear
-  ).map((era) => ({ id: era.id, x0: xOf(era.from), x1: xOf(era.to) }));
-  return {
-    bars: rows.bars,
-    eras,
-    height: 2 * AXIS + rows.ends.length * ROW,
-    legend,
-    links: linksOf(rows, family),
-    marked,
-    pitch: ROW,
-    rows: rows.ends.length,
-    shown: rows.bars.length,
-    ticks,
-    undated: ids.length - rows.bars.length,
-    width: right,
+  const laid = (perYear: number): TimelineLayout => {
+    const xOf = (year: number) => MARGIN + (year - first) * perYear;
+    const rows = relaxRows(
+      placeRows(lives, placing, (life, row) => {
+        const text = names.full(life.id);
+        const years = words.years(life.id);
+        const x0 = xOf(life.born);
+        const pair = pairOf(life.id);
+        return {
+          group: groupOf(life.id),
+          ...(pair ? { pair } : {}),
+          fadeIn: life.fadeIn,
+          fadeOut: life.fadeOut,
+          married:
+            life.id !== rootId &&
+            !(family.father.has(life.id) || family.mother.has(life.id)),
+          personId: life.id,
+          reach: Math.max(
+            xOf(life.end),
+            x0 +
+              PAD +
+              words.width(text, strong.has(life.id)) * TIMELINE_FONT +
+              (years
+                ? YEARS_GAP + words.width(years) * TIMELINE_FONT * YEARS_SHARE
+                : 0) +
+              PAD
+          ),
+          row,
+          strong: strong.has(life.id),
+          text,
+          x0,
+          x1: xOf(life.end),
+          years,
+        };
+      }),
+      family
+    );
+    const last = Math.max(now, ...lives.map((life) => life.end));
+    const right = Math.max(xOf(last), ...rows.ends) + MARGIN;
+    const ticks: TimelineLayout["ticks"] = [];
+    for (let year = first; xOf(year) <= right - MARGIN; year += 10) {
+      ticks.push({ major: year % 50 === 0, x: xOf(year), year });
+    }
+    const lastYear = first + (right - 2 * MARGIN) / perYear;
+    const eras = ERAS.filter(
+      (era) => era.to >= first && era.from <= lastYear
+    ).map((era) => ({ id: era.id, x0: xOf(era.from), x1: xOf(era.to) }));
+    return {
+      bars: rows.bars,
+      eras,
+      height: 2 * AXIS + rows.ends.length * ROW,
+      legend,
+      links: linksOf(rows, family),
+      marked,
+      pitch: ROW,
+      rows: rows.ends.length,
+      shown: rows.bars.length,
+      ticks,
+      undated: ids.length - rows.bars.length,
+      width: right,
+    };
   };
+  let best = laid(YEAR);
+  for (const perYear of YEAR_STEPS) {
+    if (best.width <= best.height * WIDEST) {
+      break;
+    }
+    best = laid(perYear);
+  }
+  return best;
 };

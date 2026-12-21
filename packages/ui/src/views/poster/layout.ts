@@ -10,22 +10,22 @@ import { yearOfEvent } from "../../lib/event-year";
 import { portraitOf as personPortrait } from "../../lib/face-frame";
 import type { FaceFrame } from "../../lib/face-frame";
 import type { Arrangement } from "./arrange";
-import { OTHER, SIDES } from "./colours";
+import { entryWidth, legendEntries, OTHER, SIDES } from "./colours";
 import type { HueOrder, LegendEntry } from "./colours";
 import { cutTree, reachTree } from "./cut";
 import { hasSides, layoutFanPoster } from "./fan";
 import type { FanForm, FanPoster, FanWords } from "./fan";
 import { countsAmong, INCLUDE_ALL, INCLUDE_KEYS, includeTree } from "./include";
 import type { Include, IncludeCounts, IncludedTree } from "./include";
-import { GUESSED_LETTER, narrowestSplit } from "./metrics";
+import { narrowestSplit } from "./metrics";
 import type { Measure } from "./metrics";
-import { NAME_SIZE } from "./paper";
+import { flowRows, FOOT_DOT, NAME_SIZE } from "./paper";
 import type { PosterPeriod } from "./periods";
 import { birthKey } from "./rings";
 import type { Descent } from "./rings";
 import { layoutSun } from "./sun";
 import type { SunColouring, SunLayout, SunWords } from "./sun";
-import { AXIS, layoutTimeline, TIMELINE_EDGE, TIMELINE_FONT } from "./timeline";
+import { layoutTimeline, TIMELINE_FONT } from "./timeline";
 import type { TimelineLayout, TimelineWords } from "./timeline";
 import { umfeldRing } from "./umfeld";
 import type { UmfeldRing } from "./umfeld";
@@ -66,6 +66,11 @@ export interface PosterWords extends SunWords, FanWords, TimelineWords {
   name: (personId: string) => string;
   /** A generation of a tree: "Großeltern" for 2, "Enkel" for -2. */
   generation: (generation: number) => string;
+  /**
+   * What the labels of sides, branches and stems begin with, where a
+   * language puts the name last ("Vorfahren von"): said once in a legend.
+   */
+  leads: readonly string[];
 }
 
 /**
@@ -113,6 +118,8 @@ export interface PosterOptions {
   legend: boolean;
   /** A fan's children under both parents (`layoutFanPoster`). */
   families: boolean;
+  /** On a fan, the fields of unknown ancestors left empty rather than out. */
+  emptyFields: boolean;
   /** Persons past whom the drawing stops (`cutTree`). */
   cut: readonly string[];
   /** Only relatives this many degrees from the person (`reachTree`); null: all. */
@@ -135,6 +142,8 @@ export interface PosterOptions {
   treeForm: TreeForm;
   /** Tree: each person's portrait at the head of their box, where there is one. */
   portraits?: boolean;
+  /** Drawn for a card: its low room gets no air between the generations. */
+  card?: boolean;
   words: PosterWords;
 }
 
@@ -237,10 +246,21 @@ export interface PosterLayout {
   /** Height of every name at scale 1, in mm, smallest first. */
   nameSizes: number[];
   /** What the colours stand for, on the poster: the largest groups, placed
-   * at the foot (or in a timeline's corner) by `layoutPoster`. */
+   * under the drawing by `layoutPoster`. */
   legend: LegendItem[];
+  /**
+   * The legend as it stands at the foot of a sheet, where its entries all
+   * begin alike: those words once, then each entry without them.
+   */
+  footLegend?: LegendEntry[];
   /** Every group with a colour, the largest first, for choosing colours. */
   groups: LegendEntry[];
+  /**
+   * Height the legend adds under the drawing, in mm at scale 1; absent
+   * without one. A poster sets it at the foot of its sheet instead
+   * (`sheetFrame`).
+   */
+  foot?: number;
   /** One fan around a person (kind "fan"). */
   fan?: FanPoster;
   /** Every stem as a packed fan (kind "stems"). */
@@ -262,41 +282,59 @@ export interface LegendItem extends LegendEntry {
   y: number;
 }
 
-const legendWidth = (entry: LegendEntry): number =>
-  LEGEND_FONT * (1.6 + (entry.width ?? entry.label.length * GUESSED_LETTER));
+/**
+ * A legend's entries set in `rows` (`flowRows`), each row centred in
+ * `width`: the letters `font` high, the first row at `top`.
+ */
+export const placeRows = (
+  entries: readonly LegendEntry[],
+  rows: readonly (readonly number[])[],
+  {
+    font,
+    gap,
+    step,
+    top,
+    width,
+  }: { font: number; gap: number; step: number; top: number; width: number }
+): LegendItem[] => {
+  const widthOf = (entry: LegendEntry) => (entryWidth(entry) + FOOT_DOT) * font;
+  const items: LegendItem[] = [];
+  for (const [index, row] of rows.entries()) {
+    const placed = row.flatMap((at) => entries[at] ?? []);
+    let total = gap * (placed.length - 1);
+    for (const entry of placed) {
+      total += widthOf(entry);
+    }
+    let x = Math.max(0, (width - total) / 2) + font * 0.42;
+    for (const entry of placed) {
+      items.push({ ...entry, x, y: top + index * step });
+      x += widthOf(entry) + gap;
+    }
+  }
+  return items;
+};
 
-/** The entries in rows as wide as the drawing, each row centred. */
+/** The entries in rows as wide as the drawing, from `top` down. */
 const placeLegend = (
   entries: readonly LegendEntry[],
   width: number,
   top: number
 ): { items: LegendItem[]; height: number } => {
-  const rows: LegendEntry[][] = [[]];
-  let used = 0;
-  for (const entry of entries) {
-    const need = legendWidth(entry) + LEGEND_GAP;
-    const row = rows.at(-1);
-    if (row && row.length > 0 && used + need > width) {
-      rows.push([entry]);
-      used = need;
-    } else {
-      row?.push(entry);
-      used += need;
-    }
-  }
-  const items: LegendItem[] = [];
-  for (const [index, row] of rows.entries()) {
-    let total = LEGEND_GAP * (row.length - 1);
-    for (const entry of row) {
-      total += legendWidth(entry);
-    }
-    let x = Math.max(0, (width - total) / 2) + LEGEND_FONT * 0.4;
-    for (const entry of row) {
-      items.push({ ...entry, x, y: top + LEGEND_TOP + index * LEGEND_ROW });
-      x += legendWidth(entry) + LEGEND_GAP;
-    }
-  }
-  return { height: LEGEND_TOP + rows.length * LEGEND_ROW, items };
+  const rows = flowRows(
+    entries.map((entry) => (entryWidth(entry) + FOOT_DOT) * LEGEND_FONT),
+    LEGEND_GAP,
+    width
+  );
+  return {
+    height: LEGEND_TOP + rows.length * LEGEND_ROW,
+    items: placeRows(entries, rows, {
+      font: LEGEND_FONT,
+      gap: LEGEND_GAP,
+      step: LEGEND_ROW,
+      top: top + LEGEND_TOP,
+      width,
+    }),
+  };
 };
 
 interface TreeNode {
@@ -1430,6 +1468,76 @@ const through =
     return last[1] + (value - last[0]) * Math.sign(last[1] - first[1] || 1);
   };
 
+/**
+ * The room a drawing has on a sheet lying across, between title and legend,
+ * as width to height: a tree wider than this leaves paper empty above and
+ * below it.
+ */
+const SHEET_ACROSS = 1.75;
+/** The gaps between a tree's generations grow at most this much. */
+const MOST_AIR = 2.6;
+
+/**
+ * A wide tree with few generations would stand as a low strip on its sheet:
+ * its generations move apart, the boxes as they are, until it fills a sheet
+ * lying across or its gaps are `MOST_AIR` times as high.
+ */
+const aired = (drawing: Drawing): Drawing => {
+  const wanted = drawing.width / SHEET_ACROSS;
+  if (drawing.height >= wanted || drawing.boxes.length === 0) {
+    return drawing;
+  }
+  // The stretches of the height that boxes stand in, merged.
+  const spans: [number, number][] = [];
+  for (const box of drawing.boxes.toSorted((a, b) => a.y - b.y)) {
+    const last = spans.at(-1);
+    if (last && box.y <= last[1]) {
+      last[1] = Math.max(last[1], box.y + box.height);
+    } else {
+      spans.push([box.y, box.y + box.height]);
+    }
+  }
+  let solid = 0;
+  for (const [top, bottom] of spans) {
+    solid += bottom - top;
+  }
+  const first = spans[0]?.[0] ?? 0;
+  const last = spans.at(-1)?.[1] ?? drawing.height;
+  const gaps = last - first - solid;
+  if (gaps <= 0) {
+    return drawing;
+  }
+  const rest = drawing.height - (last - first);
+  const air = Math.min(MOST_AIR, (wanted - solid - rest) / gaps);
+  if (air <= 1) {
+    return drawing;
+  }
+  const knots: [number, number][] = [];
+  let to = first;
+  let before = first;
+  for (const [top, bottom] of spans) {
+    to += (top - before) * air;
+    knots.push([top, to]);
+    to += bottom - top;
+    knots.push([bottom, to]);
+    before = bottom;
+  }
+  const down = through(knots);
+  const lowered = (line: [number, number][]): [number, number][] =>
+    line.map(([x, y]) => [x, down(y)]);
+  return {
+    ...drawing,
+    boxes: drawing.boxes.map((box) => ({ ...box, y: down(box.y) })),
+    couples: drawing.couples.map((couple) => ({
+      ...couple,
+      y: down(couple.y),
+    })),
+    ...(drawing.halfLines ? { halfLines: drawing.halfLines.map(lowered) } : {}),
+    height: down(drawing.height),
+    lines: drawing.lines.map(lowered),
+  };
+};
+
 /** Room between two columns of a tree lying on its side. */
 const COLUMN_GAP = 14;
 /** Room between two boxes one under the other in a column. */
@@ -2005,100 +2113,57 @@ type Built = Omit<PosterLayout, "legend" | "groups"> & {
   groups: LegendEntry[];
 };
 
-/** Groups the legend on a poster names; the panel names every group. */
-const LEGEND_MOST = 16;
-
-/** The largest `LEGEND_MOST` groups, in the order they were given. */
-const legendEntries = (
-  groups: readonly LegendEntry[]
-): readonly LegendEntry[] => {
-  if (groups.length <= LEGEND_MOST) {
-    return groups;
-  }
-  const largest = new Set(
-    groups.toSorted((a, b) => b.persons - a.persons).slice(0, LEGEND_MOST)
-  );
-  return groups.filter((entry) => largest.has(entry));
-};
-
-/** A legend of more than one colour gets a band at the foot. */
-/** Room kept between the legend in a timeline's corner and the first life. */
-const CORNER_GAP = 6;
+/** Entries that must begin alike before their words are said once. */
+const LEAD_LEAST = 2;
 
 /**
- * Where a legend of `entries` fits into the empty corner at the lower left
- * of a timeline (later lives start further right, so the rows at the foot
- * begin late): the legend as a column there, or nothing.
+ * A legend whose entries all begin with the same words ("Vorfahren von
+ * Karl", "Vorfahren von Anna") says them once: the words, then the names.
+ * Nothing where the entries differ or the language puts the name first.
  */
-const cornerLegend = (
-  timeline: TimelineLayout,
-  entries: readonly LegendEntry[]
-): LegendItem[] | null => {
-  const width = Math.max(...entries.map(legendWidth));
-  const height = (entries.length + 1) * LEGEND_ROW;
-  const rows = Math.ceil(height / timeline.pitch);
-  const firstRow = timeline.rows - rows;
-  if (firstRow < 0) {
-    return null;
-  }
-  let free = Number.POSITIVE_INFINITY;
-  for (const bar of timeline.bars) {
-    if (bar.row >= firstRow) {
-      free = Math.min(free, bar.x0);
-    }
-  }
-  for (const link of timeline.links) {
-    if (Math.max(link.from, link.to) >= firstRow) {
-      free = Math.min(free, link.x);
-    }
-  }
-  if (free - CORNER_GAP - TIMELINE_EDGE < width) {
-    return null;
-  }
-  const top =
-    AXIS + firstRow * timeline.pitch + (rows * timeline.pitch - height) / 2;
-  return entries.map((entry, index) => ({
-    ...entry,
-    x: TIMELINE_EDGE + LEGEND_FONT * 0.4,
-    y: top + (index + 1) * LEGEND_ROW,
-  }));
-};
-
-/** A timeline's legend: in its empty corner where it fits, else at its foot. */
-export const timelineLegend = (
-  timeline: TimelineLayout,
-  groups: readonly LegendEntry[]
-): { legend: LegendItem[]; height: number } => {
-  const entries = legendEntries(groups);
-  if (entries.length < 2) {
-    return { height: timeline.height, legend: [] };
-  }
-  const corner = cornerLegend(timeline, entries);
-  if (corner) {
-    return { height: timeline.height, legend: corner };
-  }
-  const { items, height } = placeLegend(
-    entries,
-    timeline.width,
-    timeline.height
+const shortLegend = (
+  entries: readonly LegendEntry[],
+  words: Pick<PosterWords, "leads" | "unknown" | "width">
+): LegendEntry[] | undefined => {
+  const named = entries.filter((entry) => entry.label !== words.unknown);
+  const lead = words.leads.find((candidate) =>
+    named.every((entry) => entry.label.startsWith(`${candidate} `))
   );
-  return { height: timeline.height + height, legend: items };
+  if (!lead || named.length < LEAD_LEAST) {
+    return undefined;
+  }
+  const short = (entry: LegendEntry): LegendEntry => {
+    if (entry.label === words.unknown) {
+      return entry;
+    }
+    const label = entry.label.slice(lead.length + 1);
+    return { ...entry, label, width: words.width(label) };
+  };
+  return [
+    {
+      group: OTHER,
+      label: lead,
+      lead: true,
+      persons: 0,
+      width: words.width(lead),
+    },
+    ...entries.map(short),
+  ];
 };
 
 const withLegend = ({ groups, ...layout }: Built): PosterLayout => {
-  if (layout.timeline) {
-    return {
-      ...layout,
-      groups,
-      ...timelineLegend(layout.timeline, groups),
-    };
-  }
   const entries = legendEntries(groups);
-  if (entries.length < 2) {
+  if (entries.length === 0) {
     return { ...layout, groups, legend: [] };
   }
   const { items, height } = placeLegend(entries, layout.width, layout.height);
-  return { ...layout, groups, height: layout.height + height, legend: items };
+  return {
+    ...layout,
+    foot: height,
+    groups,
+    height: layout.height + height,
+    legend: items,
+  };
 };
 
 const EMPTY: Drawing = {
@@ -2182,7 +2247,9 @@ const treePoster = (snapshot: TreeSnapshot, options: PosterOptions): Built => {
           options.otherParents && form !== "arc"
         )
       : shaped;
-  const { drawing, rows, bands } = laidOut(withKin, form, words);
+  const spreads = !options.card && (form === "classic" || form === "staggered");
+  const roomy = spreads ? aired(withKin) : withKin;
+  const { drawing, rows, bands } = laidOut(roomy, form, words);
   return {
     ...treeLayout(drawing),
     bands,
@@ -2201,7 +2268,8 @@ const fanPoster = (snapshot: TreeSnapshot, options: PosterOptions): Built => {
     options.words,
     options.families,
     options.fanForm,
-    options.across
+    options.across,
+    options.emptyFields
   );
   const ring = options.umfeld
     ? umfeldRing(snapshot, options.rootId, fan, options.words.name, (text) =>
@@ -2483,8 +2551,10 @@ export const layoutPoster = (
       legend: [],
     };
   }
+  const placed = withLegend({ ...built, groups });
   return {
-    ...withLegend({ ...built, groups }),
+    ...placed,
+    footLegend: shortLegend(placed.legend, options.words),
     included: counts,
     left: reached.left,
   };

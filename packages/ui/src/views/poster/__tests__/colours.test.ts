@@ -4,6 +4,7 @@ import {
   groupsOf,
   hueOf,
   huesOf,
+  inked,
   OTHER,
   PALETTES,
   POSTER_PALETTES,
@@ -91,4 +92,10 @@ test("a fan's grandparents keep each parent's two sides close on the colour whee
   expect(new Set([motherFather, motherMother])).toEqual(
     new Set(["#c0703a", "#b84a5a"])
   );
+});
+
+test("a line never gets thinner than the paper takes", () => {
+  expect(inked(0.18, { thin: 0.3 })).toBe(0.3);
+  expect(inked(0.5, { thin: 0.3 })).toBe(0.5);
+  expect(inked(0.18, {})).toBe(0.18);
 });
