@@ -270,6 +270,11 @@ e2e("a poster saved as a file says how far the file is", async (app) => {
       title: t("poster:defaultTitle.ancestors", { name }),
     }),
   });
+  // On A4, so the files are small enough to be made at once anywhere.
+  await openSection(page, t("poster:sections.paper"));
+  const a4 = byRoleStarting(page, "button", t("poster:paper.A4"));
+  await a4.click();
+  await expect(a4).toHaveAttribute("aria-pressed", "true");
   await expect(poster).toHaveAttribute("aria-busy", "false");
   const making = t("poster:export.making");
   // Watched in the page: the bar may come and go between two polls.
