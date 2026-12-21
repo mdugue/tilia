@@ -415,7 +415,9 @@ e2e(
     const short = poster.getByText("Hans Brandt", { exact: true });
     await expect(short).toHaveCount(0);
     await byRole(page, "switch", t("poster:shortNames.label")).click();
-    await expect(short).toBeVisible();
+    // In his box, and as his side in the legend at the foot.
+    await expect(short).toHaveCount(2);
+    await expect(short.first()).toBeVisible();
   }
 );
 
@@ -467,7 +469,11 @@ e2e(
     const poster = page.getByRole("img", {
       name: t("poster:previewLabel", { title }),
     });
-    await poster.getByText("August Wilhelm Lindner", { exact: true }).click();
+    // His box comes first; the legend at the foot names his branch as well.
+    await poster
+      .getByText("August Wilhelm Lindner", { exact: true })
+      .first()
+      .click();
     await button(page, t("poster:cut.branch")).click();
     // Said over the poster, and beside "Umfang" in the panel.
     const notice = page
