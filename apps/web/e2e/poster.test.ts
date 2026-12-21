@@ -15,6 +15,7 @@ import {
   pageTitle,
   status,
   textbox,
+  toast,
 } from "./harness/query";
 import { choose, openRoute, saveFile } from "./harness/steps";
 import { t } from "./harness/text";
@@ -289,9 +290,7 @@ e2e("a poster saved as a file says how far the file is", async (app) => {
     }).observe(document.body, { childList: true, subtree: true });
   }, making);
   // A save dialog closed without saving says nothing was exported.
-  const exported = page
-    .getByRole("region")
-    .getByText(t("poster:export.done"), { exact: true });
+  const exported = toast(page, t("poster:export.done"));
   await page.evaluate(() => {
     Reflect.set(globalThis, "showSaveFilePicker", async () => {
       await Promise.resolve();
@@ -322,12 +321,7 @@ e2e("a poster saved as a file says how far the file is", async (app) => {
   expect(png.subarray(1, 4).toString()).toBe("PNG");
   // Its toast stays while the pointer rests near it, and may lie over the
   // button: closed as a person would.
-  await page
-    .getByRole("region")
-    .getByRole("listitem")
-    .filter({ hasText: t("poster:export.done") })
-    .getByRole("button", { name: "×" })
-    .click();
+  await button(page.getByRole("region"), "×").click();
   await expect(exported).toHaveCount(0);
   await expect(savePdf).toBeEnabled();
   const pdf = await readFile(await saveFile(savePdf));
@@ -338,7 +332,7 @@ e2e("a poster saved as a file says how far the file is", async (app) => {
       JSON.stringify(Reflect.get(globalThis, "urahnSaving"))
     )
   ).toBe(JSON.stringify({ seen: true }));
-  await expect(page.getByRole("progressbar", { name: making })).toHaveCount(0);
+  await expect(byRole(page, "progressbar", making)).toHaveCount(0);
 });
 
 // Stems follow the father unless the mother is chosen; a press on a person

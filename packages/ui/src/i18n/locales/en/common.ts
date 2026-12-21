@@ -120,6 +120,10 @@ export default {
       text: "Close it there, and it can be deleted.",
       title: "The project is open in another tab",
     },
+    "poster-changed": {
+      text: "It was changed or closed while the file was being made. Save it again.",
+      title: "The poster wasn’t saved",
+    },
     "project-unavailable": {
       text: "Urahn opened another project instead. You can try again from “All projects…” in the project menu.",
       title: "“{{name}}” could not be opened",

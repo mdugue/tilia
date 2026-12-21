@@ -29,7 +29,7 @@ import { OptionSelect } from "../../components/editors/form-parts";
 import { PlusMark } from "../../components/plus-mark";
 import { printNow } from "../../components/print";
 import { useLocale, useTranslation } from "../../i18n";
-import { startLongWork } from "../../lib/long-work";
+import { asLongWork } from "../../lib/long-work";
 import { run } from "../../lib/run";
 import { usePlatform } from "../../state/app";
 import { POSTER_THEMES } from "./art";
@@ -204,37 +204,22 @@ const OutputSection = ({
 
 type Making = (progress: (share: number) => void) => Promise<PosterFile>;
 
+/** What `exportPoster` needs besides the drawing and who hears of progress. */
+type PosterSaving = Omit<
+  Parameters<typeof exportPoster>[0],
+  "drawing" | "progress"
+>;
+
 /**
  * Makes a file as long work and saves it where the user says; `share` is
  * how far it is (0 to 1) while one is made, else `null`. One at a time: a
  * second press while one is made does nothing.
  */
-const useSaving = () => {
+export const useSaving = () => {
   const { t } = useTranslation("poster");
   const platform = usePlatform();
   const [share, setShare] = useState<number | null>(null);
   const busy = useRef(false);
-  /**
-   * Makes the file and saves it, and says so once it is saved: a save
-   * dialog closed without saving says nothing. The long work ends either way.
-   */
-  const makeAndSave = async (make: Making): Promise<void> => {
-    const work = startLongWork();
-    const report = (next: number) => {
-      setShare(next);
-      work.report(next);
-    };
-    try {
-      const file = await make(report);
-      work.end();
-      if (await platform.files.saveFile(file)) {
-        toast.success(t("export.done"));
-      }
-    } catch (error) {
-      work.end();
-      throw error;
-    }
-  };
   const save = async (make: Making): Promise<void> => {
     if (busy.current) {
       return;
@@ -242,13 +227,37 @@ const useSaving = () => {
     busy.current = true;
     setShare(0);
     await run(async () => {
-      await makeAndSave(make);
+      const file = await asLongWork(
+        async (report) =>
+          await make((next) => {
+            setShare(next);
+            report(next);
+          })
+      );
+      // A save dialog closed without saving says nothing.
+      if (await platform.files.saveFile(file)) {
+        toast.success(t("export.done"));
+      }
     });
     busy.current = false;
     setShare(null);
   };
-  return { save, share };
+  /** Saves `drawing` in one piece; without one there is nothing to save yet. */
+  const savePoster = async (
+    drawing: PosterDrawing | null,
+    options: PosterSaving
+  ): Promise<void> => {
+    if (drawing) {
+      await save(
+        async (progress) =>
+          await exportPoster({ ...options, drawing, progress })
+      );
+    }
+  };
+  return { save, savePoster, share };
 };
+
+type Saving = ReturnType<typeof useSaving>;
 
 /** How far the file being made is, under the buttons that make it. */
 const SavingBar = ({ share }: { share: number | null }) => {
@@ -277,17 +286,20 @@ const FileButton = ({
   icon: Icon,
   label,
   hint,
+  disabled,
   onSave,
 }: {
   icon: LucideIcon;
   label: string;
   hint: string;
+  disabled: boolean;
   onSave: () => void;
 }) => (
   <li>
     <Button
       className="h-auto w-full items-start justify-start py-1.5 text-start"
       data-variant="ghost"
+      disabled={disabled}
       onClick={onSave}
     >
       <Icon aria-hidden="true" className="mt-0.5" />
@@ -438,13 +450,13 @@ export const ExportFoot = ({
   background,
   bleed,
   card,
-  drawnRef,
+  drawingOf,
   explains,
   fileTitle,
   fit,
   pending,
+  saving: { save, savePoster, share },
   sheetRef,
-  svgRef,
   tiles,
   title,
 }: {
@@ -460,18 +472,17 @@ export const ExportFoot = ({
   fit: PaperFit | undefined;
   /** While the poster on the page is still the one before the last change: saving would save that one. */
   pending: boolean;
+  saving: Saving;
+  /** The folded card's whole sheet, which lies in the page. */
   sheetRef: RefObject<SVGSVGElement | null>;
-  svgRef: RefObject<SVGSVGElement | null>;
-  /** A painted poster is not in the page: its drawing is read from here. */
-  drawnRef: RefObject<PosterDrawing | null>;
+  /** The poster or card front as it is shown now. */
+  drawingOf: () => PosterDrawing | null;
   /** The sheets to glue the poster from, where it is split. */
   tiles: TilePlan | null;
   title: string;
 }) => {
   const { t } = useTranslation("poster");
   const locale = useLocale();
-  const { save, share } = useSaving();
-  const saving = share !== null;
   const tiled = tiles !== null && card === null;
   const trimmed = fit && (card ? cardSheet(fit, card.folded) : fit);
   // A poster for a print shop is saved with its bleed around it.
@@ -479,9 +490,6 @@ export const ExportFoot = ({
   const bled = fit && withBleed(fit, bleed);
   const origin = [-bleed, -bleed] as const;
   const smallest = useSmallestLine(fit);
-  /** The drawing on the page, or the one the worker holds. */
-  const drawingOf = (): PosterDrawing | null =>
-    svgRef.current ? drawingOfSvg(svgRef.current) : drawnRef.current;
   const savePdf = async () => {
     const drawing = drawingOf();
     if (tiles && !card && fit && drawing) {
@@ -517,47 +525,33 @@ export const ExportFoot = ({
     await saveWhole();
   };
   const saveWhole = async () => {
-    const drawing =
-      card?.folded && sheetRef.current
-        ? drawingOfSvg(sheetRef.current)
-        : drawingOf();
-    if (!(sheet && drawing)) {
+    if (!sheet) {
       return;
     }
-    await save(
-      async (progress) =>
-        await exportPoster({
-          background,
-          drawing,
-          format: "pdf",
-          height: sheet.height,
-          origin,
-          progress,
-          title: fileTitle,
-          width: sheet.width,
-        })
+    await savePoster(
+      card?.folded && sheetRef.current
+        ? drawingOfSvg(sheetRef.current)
+        : drawingOf(),
+      {
+        background,
+        format: "pdf",
+        height: sheet.height,
+        origin,
+        title: fileTitle,
+        width: sheet.width,
+      }
     );
   };
   const saveAs = (format: OtherFormat) => {
-    void saveOther(format);
-  };
-  const saveOther = async (format: OtherFormat) => {
-    const drawing = drawingOf();
-    if (!(fit && drawing)) {
-      return;
+    if (bled) {
+      void savePoster(drawingOf(), {
+        background,
+        format,
+        ...bled,
+        origin,
+        title: fileTitle,
+      });
     }
-    await save(
-      async (progress) =>
-        await exportPoster({
-          background,
-          drawing,
-          format,
-          ...withBleed(fit, bleed),
-          origin,
-          progress,
-          title: fileTitle,
-        })
-    );
   };
   return (
     <div className="flex flex-col gap-2">
@@ -578,7 +572,7 @@ export const ExportFoot = ({
         <Button
           className="min-w-0 flex-1 rounded-e-none"
           data-variant="solid"
-          disabled={!sheet || pending || saving}
+          disabled={!sheet || pending || share !== null}
           onClick={() => {
             void savePdf();
           }}
@@ -593,7 +587,7 @@ export const ExportFoot = ({
                 aria-label={t("moreWays")}
                 className="border-background/30 rounded-s-none border-s"
                 data-variant="solid"
-                disabled={!fit || pending || saving}
+                disabled={!fit || pending || share !== null}
               />
             }
           >
@@ -686,9 +680,9 @@ export const CardPrintPanel = ({
   fileTitle,
   laid,
   onLook,
+  saving: { savePoster, share },
   style,
-  svgRef,
-  drawnRef,
+  drawingOf,
 }: {
   card: CardSetup;
   /** The name a saved file is offered under, without its ending. */
@@ -697,14 +691,12 @@ export const CardPrintPanel = ({
   laid: { fit: PaperFit } | null;
   onLook: (change: { folded?: boolean; foldMarks?: boolean }) => void;
   style: PosterStyle;
+  saving: Saving;
   /** The front, as the preview shows it. */
-  svgRef: RefObject<SVGSVGElement | null>;
-  /** The front where it is not in the page but drawn apart. */
-  drawnRef: RefObject<PosterDrawing | null>;
+  drawingOf: () => PosterDrawing | null;
 }) => {
   const { t } = useTranslation("poster");
   const locale = useLocale();
-  const { save, share } = useSaving();
   if (!laid) {
     return null;
   }
@@ -750,29 +742,18 @@ export const CardPrintPanel = ({
           hint={t("card.files.pictureHint")}
           icon={FileImageIcon}
           label={t("card.files.picture")}
+          disabled={share !== null}
           onSave={() => {
-            const drawing = svgRef.current
-              ? drawingOfSvg(svgRef.current)
-              : drawnRef.current;
-            if (!drawing) {
-              return;
-            }
-            void save(
-              async (progress) =>
-                await exportPoster({
-                  background,
-                  drawing,
-                  format: "png",
-                  height: fit.height,
-                  progress,
-                  title: fileTitle,
-                  width: fit.width,
-                })
-            );
+            void savePoster(drawingOf(), {
+              background,
+              format: "png",
+              height: fit.height,
+              title: fileTitle,
+              width: fit.width,
+            });
           }}
         />
       </ul>
-      <SavingBar share={share} />
     </>
   );
 };

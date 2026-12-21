@@ -18,13 +18,6 @@ import type { Stage } from "./stage";
 
 const NO_PICKS: readonly PickArea[] = [];
 
-const svgOf = (markup: string | null): SVGSVGElement | null => {
-  const root = markup
-    ? new DOMParser().parseFromString(markup, "image/svg+xml").documentElement
-    : null;
-  return root instanceof SVGSVGElement ? root : null;
-};
-
 /**
  * A poster or card as pictures a worker paints (`createStage`), in place of
  * its thousands of shapes: the page stays free while it is drawn, moved
@@ -48,8 +41,8 @@ export const DrawnSheet = ({
   background: string;
   /** What can be pressed on the sheet shown. */
   picksRef: RefObject<readonly PickArea[]>;
-  /** The sheet as a file: set while a sheet is drawn apart. */
-  drawingRef: RefObject<PosterDrawing | null>;
+  /** Gives the sheet shown, for a file; set while a sheet is drawn apart. */
+  drawingRef: RefObject<(() => PosterDrawing) | null>;
   /** The worker could not draw: the page draws the poster itself. */
   onBroken: (error: unknown) => void;
   /**
@@ -85,12 +78,7 @@ export const DrawnSheet = ({
         ? createStage(host, whole, over, sharedDrawer(), fail)
         : null;
     stageRef.current = stage;
-    drawingRef.current = stage
-      ? {
-          paint: stage.picture,
-          svg: async () => svgOf(await stage.markup()),
-        }
-      : null;
+    drawingRef.current = stage?.drawing ?? null;
     return () => {
       stage?.close();
       stageRef.current = null;

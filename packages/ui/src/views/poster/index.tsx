@@ -61,6 +61,7 @@ import { DrawnSheet } from "./draw/drawn-sheet";
 import { pickOnSheet } from "./draw/pick";
 import type { SheetData } from "./draw/protocol";
 import type { PickArea } from "./draw/scene";
+import { drawingOfSvg } from "./export";
 import type { PosterDrawing } from "./export";
 import { fontFilesFor } from "./fonts";
 import {
@@ -102,6 +103,7 @@ import {
   bleedOf,
   CardPrintPanel,
   ExportFoot,
+  useSaving,
   PrintPanel,
   usePaperSummary,
 } from "./print-step";
@@ -416,7 +418,7 @@ interface Faces {
 /** A sheet drawn by the worker, and where the page finds it. */
 interface Apart {
   sheet: SheetData;
-  drawingRef: RefObject<PosterDrawing | null>;
+  drawingRef: RefObject<(() => PosterDrawing) | null>;
   onBroken: (error: unknown) => void;
   onBusy: (busy: boolean) => void;
 }
@@ -918,7 +920,7 @@ const StageView = ({
   /** The widths of the letters `style` measures with, as data. */
   faces: Faces;
   /** Where the export finds the drawing of a poster drawn apart. */
-  drawnRef: RefObject<PosterDrawing | null>;
+  drawnRef: RefObject<(() => PosterDrawing) | null>;
   /** Told while the poster shown is not yet the one asked for. */
   onBusy: (busy: boolean) => void;
   svgRef: RefObject<SVGSVGElement | null>;
@@ -1263,7 +1265,13 @@ const Designing = ({ rootId }: { rootId: string }) => {
   const [cut, setCut] = useKeyed<readonly string[]>(shownAs, NO_CUT);
   const { reach, setReach, startedAt } = useReach(shownAs, rootId);
   const svgRef = useRef<SVGSVGElement>(null);
-  const drawnRef = useRef<PosterDrawing>(null);
+  const drawnRef = useRef<() => PosterDrawing>(null);
+  const saving = useSaving();
+  /** The poster shown now, for a file: on the page, or the worker's. */
+  const drawingOf = (): PosterDrawing | null =>
+    svgRef.current
+      ? drawingOfSvg(svgRef.current)
+      : (drawnRef.current?.() ?? null);
   const sheetRef = useRef<SVGSVGElement>(null);
   const greeting = useGreeting(format, look.greeting);
   const card = useCardSetup(greeting, look);
@@ -1441,12 +1449,12 @@ const Designing = ({ rootId }: { rootId: string }) => {
   const printPanel = card ? (
     <CardPrintPanel
       card={card}
+      drawingOf={drawingOf}
       fileTitle={fileTitle}
-      drawnRef={drawnRef}
       laid={ready}
       onLook={changeLook}
+      saving={saving}
       style={style}
-      svgRef={svgRef}
     />
   ) : (
     <PrintPanel
@@ -1526,9 +1534,9 @@ const Designing = ({ rootId }: { rootId: string }) => {
           fit={ready?.fit}
           fileTitle={fileTitle}
           pending={pending}
-          drawnRef={drawnRef}
+          drawingOf={drawingOf}
+          saving={saving}
           sheetRef={sheetRef}
-          svgRef={svgRef}
           tiles={tiles}
           title={style.title}
         />

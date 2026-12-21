@@ -122,6 +122,10 @@ export default {
       text: "Fermez-le là-bas, et vous pourrez le supprimer.",
       title: "Le projet est ouvert dans un autre onglet",
     },
+    "poster-changed": {
+      text: "Elle a été modifiée ou fermée pendant la création du fichier. Enregistrez-la à nouveau.",
+      title: "L’affiche n’a pas été enregistrée",
+    },
     "project-unavailable": {
       text: "Urahn a ouvert un autre projet à la place. Vous pouvez réessayer depuis «\u00A0Tous les projets…\u00A0» dans le menu du projet.",
       title: "Impossible d’ouvrir «\u00A0{{name}}\u00A0»",
