@@ -94,4 +94,5 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   169: "„Gestalten“ ist für alle da, ohne Vorschau-Schalter. Was voraussichtlich später zu Urahn Plus gehört, etwa Poster ab A3, trägt ein kleines Zeichen „Plus“ und ist in der Beta frei. In den Einstellungen steht, was immer kostenlos bleibt",
   171: "Große Poster entstehen bis zu dreimal schneller, etwa Stämme mit allen Verwandten. Der Fortschrittsbalken bleibt stehen, bis das neue Poster da ist, und nach dem Zoomen wird das Bild schneller scharf",
   173: "Große Poster lassen sich um ein Vielfaches schneller als PDF, PNG oder JPEG speichern, und die App bleibt dabei bedienbar. Ein Balken unter den Knöpfen zeigt, wie weit die Datei ist, und wer den Speichern-Dialog abbricht, bekommt kein „Poster exportiert“ mehr",
+  176: "Beim Zusammenführen mit einer Datei erkennt Urahn auch Personen wieder, deren Daten nur ungefähr bekannt sind, etwa „gestorben nach 1900“. Bisher kamen sie doppelt dazu",
 };
