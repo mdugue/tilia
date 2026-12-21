@@ -12,7 +12,7 @@ import {
   ringSegment,
   twoLines,
 } from "./rings";
-import type { NameWords, RingSegment } from "./rings";
+import type { NameWords, RingSegment, Sector } from "./rings";
 
 /**
  * A person in the middle of one round chart: the ancestors above in rings
@@ -67,6 +67,11 @@ export interface FanPoster {
   height: number;
   shown: number;
   nameSizes: number[];
+  /**
+   * Fields of ancestors no one knows yet, where their ring is drawn
+   * anyway: left empty, so the fan keeps its form and shows what is open.
+   */
+  empty: Sector[];
 }
 
 /** Inner and outer radius of ring `depth` (the disc is depth 0). */
@@ -116,6 +121,13 @@ interface Draft {
   pair?: readonly [number, number];
 }
 
+/** The room of an ancestor no one knows, in shares of the sweep. */
+interface Gap {
+  depth: number;
+  from: number;
+  to: number;
+}
+
 /** A partner beside a descendant leaves this share of the ring free towards the middle. */
 const PARTNER_INSET = 0.24;
 /** In families, the descendant takes the inner share of the ring, partners the outer. */
@@ -135,8 +147,9 @@ const ancestorDrafts = (
   family: ReturnType<typeof familyOf>,
   generations: number,
   weighted: boolean
-): Draft[] => {
+): { drafts: Draft[]; empty: Gap[] } => {
   const drafts: Draft[] = [];
+  const empty: Gap[] = [];
   const parentsOf = (id: string): (string | undefined)[] => [
     family.father.get(id),
     family.mother.get(id),
@@ -220,12 +233,14 @@ const ancestorDrafts = (
       const width = (to - from) * (split[index] ?? 0);
       if (parent) {
         visit(parent, sosa * 2 + index, depth + 1, at, at + width);
+      } else if (width > 0 && depth + 1 < generations) {
+        empty.push({ depth: depth + 1, from: at, to: at + width });
       }
       at += width;
     }
   };
   visit(rootId, 1, 0, 0, 1);
-  return drafts;
+  return { drafts, empty };
 };
 
 /** `rootId` and their descendants down to `maxDepth` generations. */
@@ -485,7 +500,7 @@ const drawnExtent = (fields: PlacedField[]): Box => {
 
 /** Where angles of a sweep go for a field's shares. */
 const anglesOf = (
-  draft: Draft,
+  draft: Pick<Draft, "from" | "to">,
   [start, end]: [number, number]
 ): { a: number; b: number } => {
   const a = start + (end - start) * draft.from;
@@ -541,6 +556,35 @@ const freeSide = (fields: PlacedField[], middle: number): TitleAlign => {
     }
   }
   return left >= right ? "start" : "end";
+};
+
+/**
+ * The empty fields of a fan: only where the ring is drawn for someone, so
+ * they never make the fan larger; the person's own parents are too large
+ * to leave open.
+ */
+const gapsIn = (
+  { drafts, empty }: { drafts: Draft[]; empty: Gap[] },
+  sweep: [number, number] | null,
+  wanted: boolean
+): PlacedField[] => {
+  if (!(sweep && wanted)) {
+    return [];
+  }
+  const deepest = Math.max(0, ...drafts.map((draft) => draft.depth));
+  return empty
+    .filter((gap) => gap.depth > 1 && gap.depth <= deepest)
+    .map((gap) => ({ depth: gap.depth, ...anglesOf(gap, sweep) }));
+};
+
+/** Where a field lies on the sheet, around the middle at `cx`, `cy`. */
+const sectorOf = (
+  { depth, a, b }: PlacedField,
+  cx: number,
+  cy: number
+): Sector => {
+  const [inner, outer] = fanRing(depth);
+  return { cx, cy, from: a, inner, outer, to: b };
 };
 
 /** The sweep of the ancestors turned to the side, or as a quarter from the corner. */
@@ -633,15 +677,18 @@ export const layoutFanPoster = (
   families = false,
   form: FanForm = "centred",
   /** The sheet lies across: a turned fan is fitted to a wide room. */
-  across = false
+  across = false,
+  /** Leave the fields of unknown ancestors empty rather than out. */
+  emptyFields = false
 ): FanPoster => {
   const family = familyOf(snapshot);
   const names = namesOf(snapshot, words);
   const drawnAs = fanFormOf(part, form);
   const shaped = SHAPED_FORMS.includes(drawnAs);
-  const up = SWEEPS[part].up
+  const ancestors = SWEEPS[part].up
     ? ancestorDrafts(rootId, family, generations, shaped)
-    : [];
+    : { drafts: [], empty: [] };
+  const up = ancestors.drafts;
   const sweep = shaped ? shapedSweep(drawnAs, up, across) : SWEEPS[part];
   const children = family.children.get(rootId) ?? [];
   // Beside the ancestors' four sides the branches take the other colours.
@@ -655,12 +702,16 @@ export const layoutFanPoster = (
   const fields = [...placed(up, sweep.up), ...placed(down, sweep.down)];
   const deepest = Math.max(0, ...fields.map(({ draft }) => draft.depth));
   const [, radius] = fanRing(deepest);
-  const drawn = fields.map(({ draft, a, b }) => ({
-    a,
-    b,
-    band: draft.band,
-    depth: draft.depth,
-  }));
+  const gaps = gapsIn(ancestors, sweep.up, emptyFields);
+  const drawn: PlacedField[] = [
+    ...fields.map(({ draft, a, b }) => ({
+      a,
+      b,
+      band: draft.band,
+      depth: draft.depth,
+    })),
+    ...gaps,
+  ];
   const box =
     drawnAs === "centred"
       ? extent(radius, [sweep.up, sweep.down])
@@ -718,8 +769,10 @@ export const layoutFanPoster = (
   if (partnerId) {
     shown.add(partnerId);
   }
+  const empty = gaps.map((gap) => sectorOf(gap, cx, cy));
   return {
     align,
+    empty,
     marks,
     centre: {
       fontSize,

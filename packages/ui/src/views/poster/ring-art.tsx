@@ -20,6 +20,8 @@ export interface PaperColours {
   gap?: number;
   /** How round the corners of a field are, in the drawing's millimetres. */
   corner?: number;
+  /** The thinnest line that still prints, in the drawing's millimetres. */
+  thin?: number;
 }
 
 const DEEPEST_TINT = 5;
@@ -56,6 +58,9 @@ const monoFill = (segment: RingSegment, hue: string, box: string): string => {
 /** A parent's field: the blend of the two sides it stands over, a little stronger than their own rings. */
 const PAIR_PALENESS = 0.45;
 
+/** Who married in: pale, yet enough colour left to show in print. */
+const MARRIED_PALENESS = 0.78;
+
 /** Strong for the persons that stand out, pale for who married in. */
 const fillOf = (segment: RingSegment, colours: PaperColours): string => {
   const hue = hueOf(segment.hue, colours.hues);
@@ -69,7 +74,7 @@ const fillOf = (segment: RingSegment, colours: PaperColours): string => {
     return mix(hue, colours.box, 0.15);
   }
   if (segment.married) {
-    return mix(hue, colours.box, 0.82);
+    return mix(hue, colours.box, MARRIED_PALENESS);
   }
   return mix(
     hue,
@@ -113,27 +118,36 @@ export const RingField = ({
 const MOST_HALF = Math.PI / 2;
 
 /**
- * The arc a line of a name runs on, read left to right: clockwise over the
- * top, the other way round underneath, so it never stands on its head.
+ * The arc a line of text runs on, `half` to either side of `middle`, read
+ * left to right: clockwise over the top, the other way round underneath,
+ * so it never stands on its head.
  */
-const arcFor = (segment: RingSegment, radius: number): string => {
-  const { cx, cy } = segment.sector;
-  const middle = nameMiddle(segment.sector);
-  // A field all the way round would start and end its arc on one point,
-  // which draws nothing: the name keeps to the half around its middle.
-  const half = Math.min(
-    (segment.sector.to - segment.sector.from) / 2,
-    MOST_HALF
-  );
-  const from = middle - half;
-  const to = middle + half;
+export const textArc = (
+  cx: number,
+  cy: number,
+  radius: number,
+  middle: number,
+  half: number
+): string => {
   const below = Math.sin(middle) > 0;
-  const [start, end] = below ? [to, from] : [from, to];
-  const [x0, y0] = point(cx, cy, radius, start);
-  const [x1, y1] = point(cx, cy, radius, end);
-  const large = to - from > Math.PI ? 1 : 0;
+  const turn = below ? -half : half;
+  const [x0, y0] = point(cx, cy, radius, middle - turn);
+  const [x1, y1] = point(cx, cy, radius, middle + turn);
+  const large = 2 * half > Math.PI ? 1 : 0;
   return `M${x0.toFixed(2)},${y0.toFixed(2)}A${radius.toFixed(2)},${radius.toFixed(2)} 0 ${large} ${below ? 0 : 1} ${x1.toFixed(2)},${y1.toFixed(2)}`;
 };
+
+/** The arc of a name in its field. */
+const arcFor = ({ sector }: RingSegment, radius: number): string =>
+  textArc(
+    sector.cx,
+    sector.cy,
+    radius,
+    nameMiddle(sector),
+    // A field all the way round would start and end its arc on one point,
+    // which draws nothing: the name keeps to the half around its middle.
+    Math.min((sector.to - sector.from) / 2, MOST_HALF)
+  );
 
 /** A name along its ring, each line bent on its own arc. */
 const CurvedName = ({

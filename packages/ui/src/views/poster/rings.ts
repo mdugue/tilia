@@ -311,6 +311,8 @@ export interface Names {
   /** The name without `surname`, when that is the person's surname. */
   without: (id: string, surname: string) => string;
   surname: (id: string) => string;
+  /** The surname with what stands before it ("von Lindenau"); empty without one. */
+  wholeSurname: (id: string) => string;
 }
 
 /** The words every layout needs for names: how they are shown, and none. */
@@ -339,6 +341,13 @@ export const namesOf = (
   return {
     full: (id) => displayName(snapshot, id, nameStyle) || unnamed,
     surname: (id) => shownName(id)?.surname?.trim() ?? "",
+    wholeSurname: (id) => {
+      const name = shownName(id);
+      const surname = name?.surname?.trim();
+      return surname
+        ? [name?.surnamePrefix?.trim(), surname].filter(Boolean).join(" ")
+        : "";
+    },
     without: (id, surname) => {
       const name = shownName(id);
       const full = formatName(name, nameStyle) || unnamed;

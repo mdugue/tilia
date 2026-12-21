@@ -96,6 +96,8 @@ export interface PosterLook {
   legend: boolean;
   /** On a fan, the children of a couple under both parents. */
   families: boolean;
+  /** On a fan, the fields of ancestors no one knows yet, left empty. */
+  emptyFields: boolean;
   /** A card's greeting; empty for the one of the season. */
   greeting: string;
   /** A card folded from an A4 sheet; otherwise the front alone, in A5. */
@@ -134,6 +136,7 @@ const DEFAULT_LOOK: PosterLook = {
   credit: true,
   descent: "father",
   families: false,
+  emptyFields: true,
   folded: true,
   foldMarks: true,
   font: "classic",
@@ -221,6 +224,7 @@ const read = (): PosterLook => {
       credit: field("credit") !== false,
       period: oneOf(field("period"), POSTER_PERIODS, DEFAULT_LOOK.period),
       families: field("families") === true,
+      emptyFields: field("emptyFields") !== false,
       folded: field("folded") !== false,
       foldMarks: field("foldMarks") !== false,
       legend: field("legend") !== false,

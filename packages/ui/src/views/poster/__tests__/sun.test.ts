@@ -5,9 +5,11 @@ import {
   createLargeDemoTree,
   loadSnapshot,
   openTreeStore,
+  primaryName,
 } from "@urahn/core";
 import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 
+import { legendEntries } from "../colours";
 import { CORE, nameMiddle, point } from "../rings";
 import type { RingSegment } from "../rings";
 import { layoutSun } from "../sun";
@@ -213,3 +215,64 @@ test("where fans lie over each other, they leave every name free", async () => {
   );
   expect(overlapping).toBe(true);
 });
+
+test("a larger stem carries its name as a crown outside its last ring", async () => {
+  const store = await openTreeStore(createBunSqliteTestAdapter());
+  const { homePersonId } = await createLargeDemoTree(store, {});
+  const snapshot = await loadSnapshot(store.db);
+  const { fans, width, height } = layoutSun(snapshot, homePersonId, WORDS);
+  const crowned = fans.filter((fan) => fan.crown);
+  expect(crowned.length).toBeGreaterThan(0);
+  for (const fan of crowned) {
+    const { crown } = fan;
+    if (!crown) {
+      continue;
+    }
+    const outermost = Math.max(
+      ...fan.segments.map((segment) => segment.sector.outer)
+    );
+    // Outside every field, in capitals, and on the sheet.
+    expect(crown.radius - crown.size / 2).toBeGreaterThan(outermost);
+    expect(crown.text).toBe(crown.text.toUpperCase());
+    // The fan is turned so that its name stands on top, as a heading.
+    expect(Math.sin(crown.angle)).toBeCloseTo(-1);
+    const [x, y] = point(fan.x, fan.y, crown.radius, crown.angle);
+    expect(x).toBeGreaterThan(0);
+    expect(x).toBeLessThan(width);
+    expect(y).toBeGreaterThan(0);
+    expect(y).toBeLessThan(height);
+  }
+  // A founder alone, or with few around them, says the name in the middle only.
+  expect(fans.some((fan) => !fan.crown)).toBe(true);
+}, 60_000);
+
+test("a crown says the surname with what stands before it", async () => {
+  const store = await openTreeStore(createBunSqliteTestAdapter());
+  const { homePersonId } = await createLargeDemoTree(store, {});
+  const snapshot = await loadSnapshot(store.db);
+  const crowned = () =>
+    layoutSun(snapshot, homePersonId, WORDS).fans.filter((fan) => fan.crown);
+  const [before] = crowned();
+  const name = primaryName(snapshot, before?.founderId ?? "");
+  if (!(before && name)) {
+    throw new Error("the demo family has a crowned stem");
+  }
+  name.surnamePrefix = "von der";
+  const after = crowned().find((fan) => fan.founderId === before.founderId);
+  expect(after?.crown?.text).toBe(`VON DER ${before.crown?.text}`);
+}, 60_000);
+
+test("a place is written behind the fans only where no legend names it", async () => {
+  const store = await openTreeStore(createBunSqliteTestAdapter());
+  const { homePersonId } = await createLargeDemoTree(store, {});
+  const snapshot = await loadSnapshot(store.db);
+  const plain = layoutSun(snapshot, homePersonId, WORDS);
+  const named = layoutSun(snapshot, homePersonId, WORDS, { legend: true });
+  const inLegend = new Set(
+    legendEntries(named.legend).map((entry) => entry.group)
+  );
+  expect(plain.labels.length).toBeGreaterThan(0);
+  expect(named.labels).toEqual(
+    plain.labels.filter((label) => !inLegend.has(label.group))
+  );
+}, 60_000);

@@ -4,6 +4,7 @@ import {
   childrenOf,
   createLargeDemoTree,
   isBiological,
+  isTreatedAsLiving,
   loadSnapshot,
   openTreeStore,
   parentsOf,
@@ -72,6 +73,7 @@ const poster = (
     treeForm: "classic" as const,
     descent: "father",
     families: false,
+    emptyFields: false,
     generations,
     kind,
     legend: true,
@@ -332,6 +334,7 @@ test("a cut branch leaves the poster and names how many it hides", () => {
     treeForm: "classic" as const,
     descent: "father",
     families: false,
+    emptyFields: false,
     generations: 4,
     kind: "tree",
     legend: true,
@@ -355,6 +358,7 @@ const reachOptions = (reach: number | null) => ({
   cut: [],
   descent: "father" as const,
   families: false,
+  emptyFields: false,
   generations: 8,
   kind: "tree" as const,
   legend: true,
@@ -590,4 +594,130 @@ test("who else belongs is counted on the poster as chosen, not in the whole tree
   expect(offEveryone.shown).toBe(
     everyone.shown - (everyone.included?.infants ?? 0)
   );
+});
+
+test("a wide tree lets its generations move apart, its boxes as they are", () => {
+  const layout = poster("tree", "ancestors", home, 6);
+  // Left as drawn, the rows stand 37 mm apart: a low strip on its sheet.
+  const rows = [...new Set(layout.boxes.map((box) => box.y))].toSorted(
+    (a, b) => a - b
+  );
+  expect((rows[1] ?? 0) - (rows[0] ?? 0)).toBeGreaterThan(60);
+  // Lines still end where boxes begin: the gaps grew, not the boxes.
+  const tops = new Set(layout.boxes.map((box) => Math.round(box.y * 10)));
+  const bottoms = new Set(
+    layout.boxes.map((box) => Math.round((box.y + box.height) * 10))
+  );
+  for (const line of layout.lines) {
+    const ends = [line[0], line.at(-1)].map((point) =>
+      Math.round((point?.[1] ?? 0) * 10)
+    );
+    expect(ends.some((y) => tops.has(y) || bottoms.has(y))).toBe(true);
+  }
+});
+
+test("a legend under the drawing is counted apart, for the foot of the sheet", () => {
+  const tree = poster("tree", "ancestors", home);
+  expect(tree.legend.length).toBeGreaterThan(1);
+  expect(tree.foot).toBeGreaterThan(0);
+  expect(poster("tree", "ancestors", home, 4, { legend: false }).foot).toBe(
+    undefined
+  );
+});
+
+test("the stems leave the places of origin to the legend", () => {
+  const stems = poster("stems", "everyone", home);
+  expect(stems.sun?.labels).toEqual([]);
+  expect(
+    poster("stems", "everyone", home, 4, { legend: false }).sun?.labels.length
+  ).toBeGreaterThan(0);
+});
+
+/** How far a decade runs on a timeline, in mm. */
+const perDecade = (ticks: { x: number }[] | undefined) =>
+  (ticks?.[1]?.x ?? 0) - (ticks?.[0]?.x ?? 0);
+
+test("a timeline of few lives draws its years closer and stays in shape", () => {
+  const parent = parentsOf(snapshot, home)[0]?.parentId ?? home;
+  const few = poster("timeline", "descendants", parent).timeline;
+  expect(few?.rows).toBeLessThan(12);
+  const many = poster("timeline", "everyone", home).timeline;
+  expect(perDecade(few?.ticks)).toBeLessThan(perDecade(many?.ticks));
+  expect((few?.width ?? 0) / (few?.height ?? 1)).toBeLessThan(4);
+});
+
+test("a legend whose entries begin alike says those words once", () => {
+  const { legend, footLegend } = poster("fan", "ancestors", home, 4);
+  expect(legend.every((entry) => entry.label.startsWith("Side "))).toBe(true);
+  expect(footLegend?.[0]).toMatchObject({ label: "Side", lead: true });
+  expect(footLegend?.slice(1).map((entry) => entry.label)).toEqual(
+    legend.map((entry) => entry.label.slice("Side ".length))
+  );
+  // Centuries share no first words: the legend stays as it is.
+  const born = poster("stems", "everyone", home, 4, { colouring: "born" });
+  expect(born.footLegend).toBeUndefined();
+});
+
+test("a fan leaves the fields of unknown ancestors empty, inside its rings", () => {
+  const without = fanOf("centred");
+  const withEmpty = layoutPoster(snapshot, {
+    ...reachOptions(null),
+    emptyFields: true,
+    fanForm: "centred",
+    generations: 8,
+    kind: "fan",
+    part: "ancestors",
+  });
+  expect(without.fan?.empty).toEqual([]);
+  const empty = withEmpty.fan?.empty ?? [];
+  expect(empty.length).toBeGreaterThan(0);
+  const outermost = Math.max(
+    ...(withEmpty.fan?.segments.map((segment) => segment.sector.outer) ?? [])
+  );
+  for (const sector of empty) {
+    expect(sector.outer).toBeLessThanOrEqual(outermost + 1e-6);
+    expect(sector.to).toBeGreaterThan(sector.from);
+  }
+  // Empty fields never make the drawing larger.
+  expect(withEmpty.width).toBeCloseTo(without.width, 6);
+  expect(withEmpty.height).toBeCloseTo(without.height, 6);
+});
+
+test("a life on the time axis carries its years, and one line to its parents", () => {
+  const { timeline } = poster("timeline", "everyone", home);
+  expect(timeline?.bars.some((bar) => bar.years.length > 0)).toBe(true);
+  // Both parents' lines stand at the child's first day: one line to look at.
+  const starts = new Set(timeline?.bars.map((bar) => `${bar.row}:${bar.x0}`));
+  for (const link of timeline?.links ?? []) {
+    expect(starts.has(`${link.to}:${link.x}`)).toBe(true);
+  }
+  const hidden = poster("timeline", "everyone", home, 4, {
+    livingYears: false,
+  });
+  const living = hidden.timeline?.bars.filter((bar) => bar.years === "") ?? [];
+  expect(living.length).toBeGreaterThan(0);
+});
+
+test("a tree on a card keeps its generations close", () => {
+  const onSheet = poster("tree", "ancestors", home, 4);
+  const onCard = poster("tree", "ancestors", home, 4, { card: true });
+  expect(onCard.width).toBe(onSheet.width);
+  expect(onCard.height).toBeLessThan(onSheet.height);
+});
+
+test("a cut timeline says how many it hides, also behind someone living", () => {
+  const parent =
+    [...snapshot.persons.keys()].find(
+      (id) =>
+        childrenOf(snapshot, id).length > 0 &&
+        parentsOf(snapshot, id).length > 0 &&
+        isTreatedAsLiving(snapshot, id)
+    ) ?? "";
+  const above = parentsOf(snapshot, parent)[0]?.parentId ?? "";
+  const { timeline } = poster("timeline", "descendants", above, 4, {
+    cut: [parent],
+    livingYears: false,
+  });
+  const bar = timeline?.bars.find(({ personId }) => personId === parent);
+  expect(bar?.years).toMatch(/^\+\d+$/u);
 });

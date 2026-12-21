@@ -1,4 +1,5 @@
 import type { ArtWords } from "./art-words";
+import { inked } from "./colours";
 import { personMark } from "./pick";
 import type { PaperColours } from "./ring-art";
 import { UMFELD_NAME, UMFELD_ROLE } from "./umfeld";
@@ -36,7 +37,7 @@ export const UmfeldArt = ({
         r={radius}
         stroke={line}
         strokeOpacity={0.55}
-        strokeWidth={0.2}
+        strokeWidth={inked(0.2, colours)}
       />
       {ring.entries.map((entry) => {
         const dx = (entry.x - cx) / radius;
@@ -52,7 +53,7 @@ export const UmfeldArt = ({
               strokeDasharray={SPOKE_DASH}
               strokeLinecap="round"
               strokeOpacity={0.7}
-              strokeWidth={0.35}
+              strokeWidth={inked(0.35, colours)}
               x1={cx + from * dx}
               x2={entry.x}
               y1={cy + from * dy}
@@ -64,7 +65,7 @@ export const UmfeldArt = ({
               fill={colours.background}
               r={DOT}
               stroke={line}
-              strokeWidth={0.3}
+              strokeWidth={inked(0.3, colours)}
             />
             <text
               fill={colours.ink}

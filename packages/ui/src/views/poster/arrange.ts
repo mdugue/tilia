@@ -17,6 +17,17 @@ export type Arrangement = (typeof ARRANGEMENTS)[number];
 
 /** Steps of a fan's outline, around its middle. */
 export const BINS = 72;
+
+/** The steps of an outline between two angles, at least one. */
+export const binsBetween = (from: number, to: number): number[] => {
+  const full = 2 * Math.PI;
+  const first = Math.floor((from / full) * BINS);
+  const last = Math.max(first + 1, Math.ceil((to / full) * BINS));
+  return Array.from(
+    { length: last - first },
+    (_, index) => (((first + index) % BINS) + BINS) % BINS
+  );
+};
 /** Overlap two fans may have, and the raster that tests it. */
 const OVERLAP = 6;
 const CELL = 4;
@@ -52,6 +63,8 @@ export interface Outline {
    * Without it the overlap is free of names' concern.
    */
   names?: Float64Array;
+  /** The one way it may be turned, where it has a top; else any. */
+  turn?: number;
 }
 
 /** Where an outline goes: its middle, and how far it is turned. */
@@ -94,6 +107,12 @@ const binOf = (angle: number): number => {
 /** How far an outline reaches in its step `bin`. */
 const reachAt = (outline: Outline, bin: number): number =>
   Math.max(outline.profile[bin % BINS] ?? 0, CORE);
+
+/** An outline alone in the middle, turned as it must be. */
+const alone = (outline: Outline): Spot => ({
+  ...AT_MIDDLE,
+  turn: outline.turn ?? 0,
+});
 
 /** Points on the edge of an outline placed at `spot`, three in each step. */
 const edgeOf = (outline: Outline, spot: Spot): [number, number][] => {
@@ -449,6 +468,12 @@ const search = (
   return null;
 };
 
+/** The turns to try for an outline: its own, else `turns` all the way round. */
+const turnsOf = (outline: Outline, turns: number): number[] =>
+  outline.turn === undefined
+    ? Array.from({ length: turns }, (_, step) => (step / turns) * 2 * Math.PI)
+    : [outline.turn];
+
 /**
  * Places outlines on a raster, the largest first, each as near where it
  * wants to be (and the stones of its pull) as it fits. A spot for each
@@ -490,14 +515,14 @@ const pack = (
     onProgress?.(total > 0 ? done / total : 0);
     done += outline.radius ** 2;
     // Many small fans have the same outline: their shapes are made once.
-    const key = `${outline.profile.join(",")}/${outline.names?.join(",") ?? ""}`;
+    const key = `${outline.profile.join(",")}/${outline.names?.join(",") ?? ""}/${outline.turn ?? ""}`;
     let placing = shapesOf.get(key);
     if (!placing) {
       placing = {
-        shapes: Array.from({ length: turns }, (_, step) => {
-          const turn = (step / turns) * 2 * Math.PI;
-          return { cells: footprint(outline, turn, size), turn };
-        }),
+        shapes: turnsOf(outline, turns).map((turn) => ({
+          cells: footprint(outline, turn, size),
+          turn,
+        })),
         disc: discOf(outline, size),
       };
       shapesOf.set(key, placing);
@@ -523,7 +548,12 @@ const pack = (
     const found =
       search(walk, limit, prefer, placing, room) ??
       search(ROUND, 2 * size, prefer, placing, room);
-    const spot = found ?? { cells: null, cx: middle, cy: middle, turn: 0 };
+    const spot = found ?? {
+      cells: null,
+      cx: middle,
+      cy: middle,
+      turn: outline.turn ?? 0,
+    };
     if (spot.cells) {
       mark(grid, spot.cy * size + spot.cx, spot.cells);
     }
@@ -569,12 +599,13 @@ const ROW_GAP = 4;
 export const inRows = (outlines: readonly Outline[]): Spot[] => {
   const items = outlines
     .map((outline, index) => {
-      const box = boxOf([outline], [AT_MIDDLE]);
+      const box = boxOf([outline], [alone(outline)]);
       return {
         box,
         height: box.maxY - box.minY,
         index,
         radius: outline.radius,
+        turn: outline.turn ?? 0,
         width: box.maxX - box.minX,
       };
     })
@@ -611,9 +642,9 @@ export const inRows = (outlines: readonly Outline[]): Spot[] => {
     }
     // Each row is centred, its fans at the same distance.
     let left = (width - filled - ROW_GAP * (row.length - 1)) / 2;
-    for (const { box, index, width: wide, height: high } of row) {
+    for (const { box, index, turn, width: wide, height: high } of row) {
       spots[index] = {
-        turn: 0,
+        turn,
         x: left - box.minX,
         y: top + (height - high) / 2 - box.minY,
       };

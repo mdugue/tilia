@@ -29,7 +29,7 @@ import { FONT_NAMES, THEME_NAMES } from "./art";
 import { useSeasonGreeting } from "./card";
 import { ColoursSection } from "./colour-choice";
 import type { GroupHues } from "./colour-choice";
-import { hueOf } from "./colours";
+import { entryWidth, hueOf } from "./colours";
 import type { LegendEntry } from "./colours";
 import { FAN_FORMS, fanFormOf, SHAPED_FORMS } from "./fan";
 import type { FanForm } from "./fan";
@@ -51,10 +51,11 @@ import type {
 } from "./layout";
 import { FORMATS, GENERATIONS, marksSomeone, sideOf } from "./look";
 import type { Format, PosterLook } from "./look";
-import { POSTER_MARGIN, SHEET_SIDES, TITLE_BAND } from "./paper";
+import { SHEET_SIDES, sheetAround } from "./paper";
 import { centimetres } from "./print-step";
 import { CutChoice, ReachChoice } from "./reach-choice";
 import type { Scope } from "./reach-choice";
+import { drawingHeight, footLegend } from "./register";
 import { DESCENTS, LINE_DESCENTS } from "./rings";
 import { SwitchRow } from "./section-title";
 
@@ -252,6 +253,27 @@ const FamiliesChoice = ({
       }}
     >
       {t("families.label")}
+    </SwitchRow>
+  );
+};
+
+/** A fan of ancestors: the fields of those no one knows yet stay as outlines. */
+const EmptyFieldsChoice = ({
+  look,
+  onChange,
+}: {
+  look: PosterLook;
+  onChange: (change: Partial<PosterLook>) => void;
+}) => {
+  const { t } = useTranslation("poster");
+  return (
+    <SwitchRow
+      checked={look.emptyFields}
+      onChange={(next) => {
+        onChange({ emptyFields: next });
+      }}
+    >
+      {t("emptyFields")}
     </SwitchRow>
   );
 };
@@ -651,18 +673,23 @@ const AboutPanel = ({
   const { t } = useTranslation("poster");
   const locale = useLocale();
   const undated = layout?.timeline?.undated ?? 0;
+  const natural = layout
+    ? sheetAround(
+        layout.width,
+        drawingHeight(layout),
+        1,
+        footLegend(layout).map(entryWidth)
+      )
+    : null;
   return (
     <>
       <p className="m-0">{t(`about.${kind}`)}</p>
-      {layout ? (
+      {layout && natural ? (
         <p className="m-0">
           {t("natural", {
             count: layout.shown,
-            height: centimetres(
-              layout.height + TITLE_BAND + 2 * POSTER_MARGIN,
-              locale
-            ),
-            width: centimetres(layout.width + 2 * POSTER_MARGIN, locale),
+            height: centimetres(natural.height, locale),
+            width: centimetres(natural.width, locale),
           })}
         </p>
       ) : null}
@@ -842,6 +869,7 @@ const buildOf = (kind: PosterKind, part: PosterPart) => ({
   boxStyle: kind === "tree",
   colouring: choosesColouring(kind, part),
   deep: (kind === "tree" || kind === "fan") && part !== "everyone",
+  emptyFields: kind === "fan" && part !== "descendants" && part !== "everyone",
   families: kind === "fan" && part !== "ancestors",
   fanForm: kind === "fan",
   siblings: kind === "tree" && (part === "ancestors" || part === "both"),
@@ -862,8 +890,16 @@ const BuildPanel = ({
   look: PosterLook;
   onChange: (change: Partial<PosterLook>) => void;
 }) => {
-  const { families, fanForm, treeForm, boxStyle, stems, colouring, umfeld } =
-    buildOf(kind, part);
+  const {
+    emptyFields,
+    families,
+    fanForm,
+    treeForm,
+    boxStyle,
+    stems,
+    colouring,
+    umfeld,
+  } = buildOf(kind, part);
   return (
     <>
       {fanForm ? (
@@ -875,6 +911,9 @@ const BuildPanel = ({
       ) : null}
       {stems ? <ArrangementChoice look={look} onChange={onChange} /> : null}
       {families ? <FamiliesChoice look={look} onChange={onChange} /> : null}
+      {emptyFields ? (
+        <EmptyFieldsChoice look={look} onChange={onChange} />
+      ) : null}
       {umfeld ? <UmfeldChoice look={look} onChange={onChange} /> : null}
       {colouring ? (
         <StemsChoice bridges={stems} look={look} onChange={onChange} />

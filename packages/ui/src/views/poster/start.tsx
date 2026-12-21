@@ -128,6 +128,7 @@ const SmallPoster = ({
     small,
     nameStyle,
     {
+      card: false,
       cut: NO_CUT,
       kind,
       part,
