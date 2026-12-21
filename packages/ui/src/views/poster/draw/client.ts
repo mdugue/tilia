@@ -133,15 +133,172 @@ export const createDrawer = (): Drawer => {
   };
 };
 
+/**
+ * How many workers paint side by side: a large poster in view is painted
+ * in strips, one for each, on half the cores a computer has: the other
+ * half lay out, and keep the page going.
+ */
+const MOST_PAINTERS = 4;
+
+const paintersFor = (): number =>
+  Math.max(
+    1,
+    Math.min(
+      MOST_PAINTERS,
+      Math.floor((globalThis.navigator?.hardwareConcurrency ?? 2) / 2)
+    )
+  );
+
+/**
+ * The helpers take a sheet this long after its first picture, when no
+ * newer one came: a row of changes is not slowed down by them.
+ */
+const HELPERS_WAIT_MS = 400;
+
+/** A picture this small is painted by one worker; strips would not pay. */
+const FEWEST_PIXELS_TO_SHARE = 250_000;
+
+/** The strips of `rows` rows, one for each of `count` painters. */
+const stripsOf = (
+  rows: number,
+  count: number
+): { top: number; height: number }[] => {
+  const each = Math.ceil(rows / count);
+  const strips: { top: number; height: number }[] = [];
+  for (let top = 0; top < rows; top += each) {
+    strips.push({ height: Math.min(each, rows - top), top });
+  }
+  return strips;
+};
+
+/**
+ * Several drawers that paint a strip each of a picture, put together on
+ * the page into one. The first takes a sheet at once and paints alone
+ * until the others hold it too: they take it after it, so a change is
+ * not slowed down by them, and a zoom or move after it is painted by all.
+ */
+export const createDrawerPool = (count: number): Drawer => {
+  const drawers = Array.from({ length: count }, () => createDrawer());
+  const [lead, ...helpers] = drawers;
+  if (!lead || helpers.length === 0) {
+    return lead ?? createDrawer();
+  }
+  /** The pool's sheet, and each drawer's number for it once it holds it. */
+  let held: {
+    sheet: number;
+    theirs: (number | null)[];
+    /** Hands the sheet to the helpers, once. */
+    helpers: (() => void) | null;
+  } | null = null;
+  let asked = 0;
+  let waiting: ReturnType<typeof setTimeout> | undefined;
+  const theirsOf = (sheet: number): (number | null)[] | null =>
+    held?.sheet === sheet ? held.theirs : null;
+  return {
+    close: () => {
+      clearTimeout(waiting);
+      for (const drawer of drawers) {
+        drawer.close();
+      }
+    },
+    markup: async (sheet) => {
+      const own = theirsOf(sheet)?.[0];
+      return own === undefined || own === null ? null : await lead.markup(own);
+    },
+    paint: async (sheet, view, size) => {
+      const theirs = theirsOf(sheet);
+      const own = theirs?.[0];
+      if (!theirs || own === undefined || own === null) {
+        return null;
+      }
+      const ready = drawers.flatMap((drawer, index) => {
+        const id = theirs[index];
+        return id === undefined || id === null ? [] : [{ drawer, id }];
+      });
+      if (
+        ready.length === 1 ||
+        size.width * size.height < FEWEST_PIXELS_TO_SHARE
+      ) {
+        const picture = await lead.paint(own, view, size);
+        const start = held?.sheet === sheet ? held.helpers : null;
+        if (held && start) {
+          held.helpers = null;
+          clearTimeout(waiting);
+          waiting = setTimeout(start, HELPERS_WAIT_MS);
+        }
+        return picture;
+      }
+      const strips = stripsOf(size.height, ready.length);
+      const pictures = await Promise.all(
+        strips.map(async ({ top, height }, index) => {
+          const { drawer, id } = ready[index] ?? { drawer: lead, id: own };
+          return await drawer.paint(
+            id,
+            { ...view, top: view.top + top / view.scale },
+            { height, width: size.width }
+          );
+        })
+      );
+      const whole = new OffscreenCanvas(size.width, size.height);
+      const context = whole.getContext("2d");
+      let complete = context !== null;
+      for (const [index, picture] of pictures.entries()) {
+        if (picture && context) {
+          context.drawImage(picture, 0, strips[index]?.top ?? 0);
+        } else {
+          complete = false;
+        }
+        picture?.close();
+      }
+      // A strip a worker did not paint (it holds a newer sheet) leaves the
+      // picture unfinished: there is none.
+      return complete ? whole.transferToImageBitmap() : null;
+    },
+    take: async (sheet) => {
+      asked += 1;
+      const mine = asked;
+      // A sheet before it is not handed to the helpers any more.
+      clearTimeout(waiting);
+      const first = await lead.take(sheet);
+      if (mine !== asked) {
+        return { picks: [], sheet: mine };
+      }
+      const theirs: (number | null)[] = [
+        first.sheet,
+        ...helpers.map(() => null),
+      ];
+      held = {
+        // After the first picture: until then they would take the cores
+        // it is painted on.
+        helpers: () => {
+          for (const [index, helper] of helpers.entries()) {
+            void (async () => {
+              try {
+                const taken = await helper.take(sheet);
+                theirs[index + 1] = taken.sheet;
+              } catch {
+                // Without this helper the others paint its strips.
+              }
+            })();
+          }
+        },
+        sheet: mine,
+        theirs,
+      };
+      return { picks: first.picks, sheet: mine };
+    },
+  };
+};
+
 let shared: Drawer | null = null;
 
-/** The one worker that draws, started when first asked for. */
+/** The workers that draw, started when first asked for. */
 export const sharedDrawer = (): Drawer => {
-  shared ??= createDrawer();
+  shared ??= createDrawerPool(paintersFor());
   return shared;
 };
 
-/** Lets go of the worker and the sheet it holds (the poster was left). */
+/** Lets go of the workers and the sheet they hold (the poster was left). */
 export const releaseDrawer = (): void => {
   shared?.close();
   shared = null;

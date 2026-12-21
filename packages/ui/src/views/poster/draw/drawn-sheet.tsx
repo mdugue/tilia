@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { ReactNode, RefObject } from "react";
 import { createPortal } from "react-dom";
 
@@ -33,6 +40,7 @@ export const DrawnSheet = ({
   picksRef,
   svgRef,
   onBroken,
+  onBusy,
   children,
 }: {
   sheet: SheetData;
@@ -45,6 +53,11 @@ export const DrawnSheet = ({
   svgRef: RefObject<DrawnSvg | null>;
   /** The worker could not draw: the page draws the poster itself. */
   onBroken: (error: unknown) => void;
+  /**
+   * Told whether the picture shown is still not the sheet asked for: the
+   * page keeps saying that the poster is being made until it is.
+   */
+  onBusy?: (busy: boolean) => void;
   children?: ReactNode;
 }) => {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -97,6 +110,18 @@ export const DrawnSheet = ({
       }
     })();
   }, [sheet, picksRef, fail]);
+  const busy = painted !== sheet;
+  // Before the browser paints: the note that the poster is being made
+  // stays on screen without a frame between being laid out and being drawn.
+  useLayoutEffect(() => {
+    onBusy?.(busy);
+  }, [busy, onBusy]);
+  useLayoutEffect(
+    () => () => {
+      onBusy?.(false);
+    },
+    [onBusy]
+  );
   return (
     <div
       className={className}
@@ -112,7 +137,7 @@ export const DrawnSheet = ({
       <canvas
         // Said to assistive technology, and so to a test: the picture
         // shown is not yet the sheet asked for.
-        aria-busy={painted !== sheet}
+        aria-busy={busy}
         aria-label={label}
         ref={wholeRef}
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a canvas is a picture only by its role; there is no element for one that is drawn

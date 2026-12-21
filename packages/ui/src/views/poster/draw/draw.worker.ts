@@ -193,7 +193,9 @@ const paint = (
   id: number,
   { sheet, view, width, height }: Extract<DrawRequest, { kind: "paint" }>
 ): void => {
-  if (held?.id !== sheet) {
+  // A sheet the page has asked to replace is not painted any more: the
+  // newer one would wait behind it.
+  if (held?.id !== sheet || sheet !== newest) {
     reply({ id, kind: "paint", picture: null });
     return;
   }

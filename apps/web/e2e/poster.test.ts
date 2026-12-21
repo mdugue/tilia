@@ -207,6 +207,54 @@ e2e(
   }
 );
 
+// A change to a large poster is laid out and then painted: the note that
+// it is being made, with its bar, stays until the new picture stands, so
+// the one before never stands there without a word in between.
+e2e(
+  "a changed poster says it is being made until its new picture stands",
+  async (app) => {
+    const page = await openGestalten(app, "/poster?kind=stems&part=everyone");
+    const poster = page.getByRole("img", {
+      name: t("poster:previewLabel", { title: DEMO_PROJECT_NAME }),
+    });
+    await expect(poster).toHaveAttribute("aria-busy", "false");
+    const saying = t("poster:updating");
+    // Watched in the page: every change of the document is looked at as it
+    // happens, which a poll from outside would miss.
+    await page.evaluate((note) => {
+      const watched = { seen: false, unsaid: false };
+      Reflect.set(globalThis, "urahnMaking", watched);
+      const look = () => {
+        const painting = document.querySelector(
+          'canvas[role="img"][aria-busy="true"]'
+        );
+        const said = [...document.querySelectorAll("output")].some((output) =>
+          output.textContent?.includes(note)
+        );
+        watched.seen ||= said;
+        watched.unsaid ||= painting !== null && !said;
+      };
+      new MutationObserver(look).observe(document.body, {
+        attributes: true,
+        childList: true,
+        subtree: true,
+      });
+    }, saying);
+
+    await openSection(page, t("poster:sections.colours"));
+    const colouring = combobox(page, t("poster:colouring.label"));
+    await choose(colouring, t("poster:colouring.stem"));
+    await expect(poster).toHaveAttribute("aria-busy", "false");
+    await expect(
+      page.getByRole("status").filter({ hasText: saying })
+    ).toHaveCount(0);
+    const watched = await page.evaluate(() =>
+      JSON.stringify(Reflect.get(globalThis, "urahnMaking"))
+    );
+    expect(watched).toBe(JSON.stringify({ seen: true, unsaid: false }));
+  }
+);
+
 // Stems follow the father unless the mother is chosen; a press on a person
 // marks their descendants on the whole poster until the mark is taken off.
 e2e(
