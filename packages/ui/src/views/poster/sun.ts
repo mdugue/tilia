@@ -75,6 +75,16 @@ export interface SunFan {
   ancestor: boolean;
   /** Generations around the founder. */
   depth: number;
+  /** The stem's name, bent over the fan outside its last ring. */
+  crown?: SunCrown;
+}
+
+/** A stem's name over its fan: on an arc of `radius` around the fan's middle, centred at `angle`. */
+export interface SunCrown {
+  text: string;
+  size: number;
+  radius: number;
+  angle: number;
 }
 
 /**
@@ -139,7 +149,103 @@ interface Stem {
   depth: number;
   /** How far its names reach, once they are set (see `Outline.names`). */
   names?: Float64Array;
+  /** The stem's name over the fan, at an angle of the fan not yet turned. */
+  crown?: SunCrown;
 }
+
+/** A stem of fewer persons says its name in its middle alone. */
+const CROWN_LEAST = 5;
+/** Height of a crown's letters, and the smallest it is set in, in mm. */
+const CROWN_SIZE = 3.6;
+const CROWN_SMALLEST = 2.6;
+const CROWN_LARGEST = 8;
+/** A crown's letters as a share of the fan's radius, where that is more. */
+const CROWN_GROWTH = 0.085;
+/** Between the last ring and the crown, and around the crown, in mm. */
+const CROWN_GAP = 1.4;
+const CROWN_CLEAR = 1;
+/** The widest a crown bends to either side of its middle. */
+const CROWN_HALF = 1.15;
+
+/** The middle of the longest run of steps in which the fan reaches furthest. */
+const widestReach = (profile: Float64Array, radius: number): number => {
+  let best = { length: 0, start: 0 };
+  let run = 0;
+  // Twice round, so a run over the seam is found whole.
+  for (let step = 0; step < 2 * BINS; step += 1) {
+    if ((profile[step % BINS] ?? 0) >= radius - 1e-6) {
+      run += 1;
+      if (run > best.length && run <= BINS) {
+        best = { length: run, start: step - run + 1 };
+      }
+    } else {
+      run = 0;
+    }
+  }
+  return ((best.start + best.length / 2) / BINS) * 2 * Math.PI;
+};
+
+/** Straight up from a fan's middle. */
+const TOP = (3 * Math.PI) / 2;
+
+/** Whether the fan reaches furthest everywhere within `half` of `angle`. */
+const reachesAround = (stem: Stem, angle: number, half: number): boolean => {
+  const full = 2 * Math.PI;
+  const first = Math.floor(((angle - half) / full) * BINS);
+  const last = Math.ceil(((angle + half) / full) * BINS);
+  for (let step = first; step <= last; step += 1) {
+    const at = ((step % BINS) + BINS) % BINS;
+    if ((stem.profile[at] ?? 0) < stem.radius - 1e-6) {
+      return false;
+    }
+  }
+  return true;
+};
+
+/**
+ * The stem's name as a crown: in capitals over the fan where it reaches
+ * furthest, outside its last ring. The fields inside leave the surname
+ * out, so here it stands once for all of them. The fan's outline grows
+ * by the crown, so no other fan lies over it. None for a small stem or a
+ * name too long for the fan's edge.
+ */
+const crownStem = (stem: Stem, surname: string, width: Measure): void => {
+  const text = surname.toUpperCase();
+  if (!text || stem.persons < CROWN_LEAST || stem.depth < 1) {
+    return;
+  }
+  const letters = width(text, true);
+  const inner = stem.radius + CROWN_GAP;
+  // A large stem's name is set larger, as far as the edge has room.
+  const size = Math.min(
+    Math.max(CROWN_SIZE, stem.radius * CROWN_GROWTH),
+    CROWN_LARGEST,
+    (2 * CROWN_HALF * inner) / (letters + 2 * CROWN_HALF * 0.5)
+  );
+  if (size < CROWN_SMALLEST) {
+    return;
+  }
+  const radius = inner + size / 2;
+  const half = (letters * size) / 2 / radius + CROWN_CLEAR / radius;
+  // Over the top where the fan reaches furthest there, as a heading
+  // stands; else where it does.
+  const angle = reachesAround(stem, TOP, half)
+    ? TOP
+    : widestReach(stem.profile, stem.radius);
+  const outer = inner + size + CROWN_CLEAR;
+  const full = 2 * Math.PI;
+  const first = Math.floor(((angle - half) / full) * BINS);
+  const last = Math.ceil(((angle + half) / full) * BINS);
+  for (let step = first; step <= last; step += 1) {
+    const at = ((step % BINS) + BINS) % BINS;
+    stem.profile[at] = outer;
+    if (stem.names) {
+      stem.names[at] = outer;
+    }
+  }
+  stem.radius = Math.max(stem.radius, outer);
+  stem.crown = { angle, radius, size, text };
+};
 
 const stemOf = (
   founderId: string,
@@ -797,6 +903,7 @@ export const layoutSun = (
       stem.fields.map((field) => segmentOf(stem, field, AT_MIDDLE)),
       (line, bold) => words.width(line, bold)
     );
+    crownStem(stem, names.surname(stem.founderId), words.width);
   }
   const heaped = arrangement === "fill" || arrangement === "round";
   const arranged = arrange(
@@ -852,6 +959,14 @@ export const layoutSun = (
     shown += fan.stem.persons;
     return {
       ancestor: ancestors.has(fan.stem.founderId),
+      ...(fan.stem.crown
+        ? {
+            crown: {
+              ...fan.stem.crown,
+              angle: fan.stem.crown.angle + fan.turn,
+            },
+          }
+        : {}),
       depth: fan.stem.depth,
       founder: { fontSize, lines, partner: partnerName },
       founderId: fan.stem.founderId,

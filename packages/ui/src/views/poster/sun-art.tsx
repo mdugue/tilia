@@ -1,10 +1,12 @@
+import { useId } from "react";
+
 import { hueOf, inkOn, mix, inked } from "./colours";
 import { personMark } from "./pick";
 import { DiscText, FAINT, RingField, RingName } from "./ring-art";
 import type { PaperColours } from "./ring-art";
-import { CORE } from "./rings";
+import { CORE, point } from "./rings";
 import type { RingSegment } from "./rings";
-import type { SunAxis, SunBridge, SunFan, SunLayout } from "./sun";
+import type { SunAxis, SunBridge, SunCrown, SunFan, SunLayout } from "./sun";
 
 /** Persons marked on the poster; without a mark everyone shows as laid out. */
 type Marked = ReadonlySet<string> | null;
@@ -121,6 +123,57 @@ export const SunFanArt = ({
   );
 };
 
+/** How much of the ink a crown's colour takes, so it reads on the paper. */
+const CROWN_INK = 0.45;
+
+/**
+ * The stem's name bent over its fan: read left to right, clockwise over
+ * the top and the other way round underneath.
+ */
+const Crown = ({
+  fan,
+  crown,
+  colours,
+  faint,
+}: {
+  fan: SunFan;
+  crown: SunCrown;
+  colours: PaperColours;
+  faint: boolean;
+}) => {
+  const id = useId();
+  const { angle, radius, size, text } = crown;
+  const below = Math.sin(angle) > 0;
+  const [start, end] = below
+    ? [angle + CROWN_ARC, angle - CROWN_ARC]
+    : [angle - CROWN_ARC, angle + CROWN_ARC];
+  const [x0, y0] = point(fan.x, fan.y, radius, start);
+  const [x1, y1] = point(fan.x, fan.y, radius, end);
+  const r = radius.toFixed(2);
+  return (
+    <g opacity={faint ? FAINT : undefined} pointerEvents="none">
+      <path
+        d={`M${x0.toFixed(2)},${y0.toFixed(2)}A${r},${r} 0 0 ${below ? 0 : 1} ${x1.toFixed(2)},${y1.toFixed(2)}`}
+        fill="none"
+        id={id}
+      />
+      <text
+        dominantBaseline="central"
+        fill={mix(hueOf(fan.group, colours.hues), colours.ink, CROWN_INK)}
+        fontSize={size}
+        fontWeight={600}
+        textAnchor="middle"
+      >
+        <textPath href={`#${id}`} startOffset="50%">
+          {text}
+        </textPath>
+      </text>
+    </g>
+  );
+};
+/** Half the arc a crown's line is drawn on: more than any crown takes. */
+const CROWN_ARC = 1.4;
+
 /** How far a bridge bows out, as a share of its length. */
 const BOW = 0.18;
 const BRIDGE_WIDTH = 0.35;
@@ -234,7 +287,7 @@ const TimeAxis = ({
 };
 
 /** Up to this many bridges all show; more of them become a tangle. */
-const MOST_BRIDGES = 15;
+const MOST_BRIDGES = 6;
 
 /**
  * The bridges a poster draws. A few all show. Of many, only those of the
@@ -296,6 +349,21 @@ export const SunArt = ({
         marked={marked}
       />
     ))}
+    {sun.fans.map((fan) =>
+      fan.crown ? (
+        <Crown
+          colours={colours}
+          crown={fan.crown}
+          fan={fan}
+          faint={
+            marked !== null &&
+            !marked.has(fan.founderId) &&
+            !fan.segments.some((segment) => marked.has(segment.personId))
+          }
+          key={fan.founderId}
+        />
+      ) : null
+    )}
     {sun.labels.map((label) => (
       <text
         fill={hueOf(label.group, colours.hues)}

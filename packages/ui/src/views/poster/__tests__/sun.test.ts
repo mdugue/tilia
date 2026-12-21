@@ -213,3 +213,31 @@ test("where fans lie over each other, they leave every name free", async () => {
   );
   expect(overlapping).toBe(true);
 });
+
+test("a larger stem carries its name as a crown outside its last ring", async () => {
+  const store = await openTreeStore(createBunSqliteTestAdapter());
+  const { homePersonId } = await createLargeDemoTree(store, {});
+  const snapshot = await loadSnapshot(store.db);
+  const { fans, width, height } = layoutSun(snapshot, homePersonId, WORDS);
+  const crowned = fans.filter((fan) => fan.crown);
+  expect(crowned.length).toBeGreaterThan(0);
+  for (const fan of crowned) {
+    const { crown } = fan;
+    if (!crown) {
+      continue;
+    }
+    const outermost = Math.max(
+      ...fan.segments.map((segment) => segment.sector.outer)
+    );
+    // Outside every field, in capitals, and on the sheet.
+    expect(crown.radius - crown.size / 2).toBeGreaterThan(outermost);
+    expect(crown.text).toBe(crown.text.toUpperCase());
+    const [x, y] = point(fan.x, fan.y, crown.radius, crown.angle);
+    expect(x).toBeGreaterThan(0);
+    expect(x).toBeLessThan(width);
+    expect(y).toBeGreaterThan(0);
+    expect(y).toBeLessThan(height);
+  }
+  // A founder alone, or with few around them, says the name in the middle only.
+  expect(fans.some((fan) => !fan.crown)).toBe(true);
+}, 60_000);

@@ -32,6 +32,9 @@ const WIDEST = 3.2;
 export const ROW = 3.6;
 export const BAR = 2.8;
 export const TIMELINE_FONT = 2.2;
+/** The years after a name: this share of the name's height, this far behind it, in mm. */
+export const YEARS_SHARE = 0.82;
+export const YEARS_GAP = 1.3;
 const PAD = 0.8;
 const GAP = 1.5;
 /** Room above and below the rows for the years. */
@@ -72,6 +75,8 @@ export interface TimelineBar {
    * that may still go on runs solid to today. */
   fadeOut: boolean;
   text: string;
+  /** The years of the life, set small after the name; empty where none are shown. */
+  years: string;
   group: number;
   /** A parent of the person: the colours of the two sides above, blended. */
   pair?: readonly [number, number];
@@ -116,6 +121,8 @@ export interface TimelineWords
   extends NameWords, Pick<SunWords, "century" | "unknown"> {
   /** How wide a text is in the poster's font, in font heights. */
   width: Measure;
+  /** The years of a life as printed after its name. */
+  years: (personId: string) => string;
   /** Legend for a stem, a grandparent's side or a child's branch. */
   stem: (name: string) => string;
   side: (name: string) => string;
@@ -859,33 +866,23 @@ const relaxRows = (rows: Rows, family: Family): Rows => {
   return withoutGaps(rows, rowOf);
 };
 
-/** Two lines from parents on the same side run this far apart, in mm. */
-const LINK_APART = 0.9;
-
 /**
- * Lines from a parent's row down to a child's, at the child's birth, from
- * both parents, always whole: every child is joined to each of them.
+ * Lines from a parent's row to a child's, at the child's birth, from both
+ * parents, always whole: every child is joined to each of them. Two
+ * parents on the same side of the child share the line, each with its
+ * own mark.
  */
 const linksOf = (rows: Rows, family: Family): TimelineLink[] => {
   const links: TimelineLink[] = [];
   for (const bar of rows.bars) {
-    const found = [
+    for (const parent of [
       family.father.get(bar.personId),
       family.mother.get(bar.personId),
-    ].flatMap((parent) => {
+    ]) {
       const row = parent === undefined ? undefined : rows.rowOf.get(parent);
-      return parent === undefined || row === undefined ? [] : [{ parent, row }];
-    });
-    // Two parents on the same side of the child would share one line: the
-    // second runs beside the first, so both can be seen.
-    const [first, second] = found;
-    const together =
-      first !== undefined &&
-      second !== undefined &&
-      Math.sign(first.row - bar.row) === Math.sign(second.row - bar.row);
-    for (const [index, { row }] of found.entries()) {
-      const x = together && index === 1 ? bar.x0 + LINK_APART : bar.x0;
-      links.push({ from: row, to: bar.row, x });
+      if (row !== undefined) {
+        links.push({ from: row, to: bar.row, x: bar.x0 });
+      }
     }
   }
   return links;
@@ -959,6 +956,7 @@ export const layoutTimeline = (
     const rows = relaxRows(
       placeRows(lives, placing, (life, row) => {
         const text = names.full(life.id);
+        const years = words.years(life.id);
         const x0 = xOf(life.born);
         const pair = pairOf(life.id);
         return {
@@ -975,6 +973,9 @@ export const layoutTimeline = (
             x0 +
               PAD +
               words.width(text, strong.has(life.id)) * TIMELINE_FONT +
+              (years
+                ? YEARS_GAP + words.width(years) * TIMELINE_FONT * YEARS_SHARE
+                : 0) +
               PAD
           ),
           row,
@@ -982,6 +983,7 @@ export const layoutTimeline = (
           text,
           x0,
           x1: xOf(life.end),
+          years,
         };
       }),
       family

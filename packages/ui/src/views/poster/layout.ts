@@ -25,7 +25,7 @@ import { birthKey } from "./rings";
 import type { Descent } from "./rings";
 import { layoutSun } from "./sun";
 import type { SunColouring, SunLayout, SunWords } from "./sun";
-import { AXIS, layoutTimeline, TIMELINE_EDGE, TIMELINE_FONT } from "./timeline";
+import { layoutTimeline, TIMELINE_FONT } from "./timeline";
 import type { TimelineLayout, TimelineWords } from "./timeline";
 import { umfeldRing } from "./umfeld";
 import type { UmfeldRing } from "./umfeld";
@@ -2109,49 +2109,6 @@ const legendEntries = (
   return groups.filter((entry) => largest.has(entry));
 };
 
-/** A legend of more than one colour gets a band at the foot. */
-/** Room kept between the legend in a timeline's corner and the first life. */
-const CORNER_GAP = 6;
-
-/**
- * Where a legend of `entries` fits into the empty corner at the lower left
- * of a timeline (later lives start further right, so the rows at the foot
- * begin late): the legend as a column there, or nothing.
- */
-const cornerLegend = (
-  timeline: TimelineLayout,
-  entries: readonly LegendEntry[]
-): LegendItem[] | null => {
-  const width = Math.max(...entries.map(legendWidth));
-  const height = (entries.length + 1) * LEGEND_ROW;
-  const rows = Math.ceil(height / timeline.pitch);
-  const firstRow = timeline.rows - rows;
-  if (firstRow < 0) {
-    return null;
-  }
-  let free = Number.POSITIVE_INFINITY;
-  for (const bar of timeline.bars) {
-    if (bar.row >= firstRow) {
-      free = Math.min(free, bar.x0);
-    }
-  }
-  for (const link of timeline.links) {
-    if (Math.max(link.from, link.to) >= firstRow) {
-      free = Math.min(free, link.x);
-    }
-  }
-  if (free - CORNER_GAP - TIMELINE_EDGE < width) {
-    return null;
-  }
-  const top =
-    AXIS + firstRow * timeline.pitch + (rows * timeline.pitch - height) / 2;
-  return entries.map((entry, index) => ({
-    ...entry,
-    x: TIMELINE_EDGE + LEGEND_FONT * 0.4,
-    y: top + (index + 1) * LEGEND_ROW,
-  }));
-};
-
 /** Entries that must begin alike before their words are said once. */
 const LEAD_LEAST = 2;
 
@@ -2190,7 +2147,7 @@ export const shortLegend = (
   ];
 };
 
-/** A timeline's legend: in its empty corner where it fits, else at its foot. */
+/** A timeline's legend, under it: a poster sets it at the foot of its sheet like every other. */
 export const timelineLegend = (
   timeline: TimelineLayout,
   groups: readonly LegendEntry[]
@@ -2198,10 +2155,6 @@ export const timelineLegend = (
   const entries = legendEntries(groups);
   if (entries.length < 2) {
     return { foot: 0, height: timeline.height, legend: [] };
-  }
-  const corner = cornerLegend(timeline, entries);
-  if (corner) {
-    return { foot: 0, height: timeline.height, legend: corner };
   }
   const { items, height } = placeLegend(
     entries,
@@ -2389,7 +2342,14 @@ const timelinePoster = (
     snapshot,
     options.rootId,
     part,
-    options.words,
+    {
+      ...options.words,
+      // The years of someone living stay off where the poster keeps them off.
+      years: (personId) =>
+        options.livingYears || !isTreatedAsLiving(snapshot, personId)
+          ? options.words.years(personId)
+          : "",
+    },
     options
   );
   return {

@@ -2,7 +2,15 @@ import { hueOf, inkOn, mix, pairHue, inked } from "./colours";
 import type { Hues } from "./colours";
 import type { Measure } from "./metrics";
 import { personMark } from "./pick";
-import { AXIS, BAR, ROW, rowY, TIMELINE_FONT } from "./timeline";
+import {
+  AXIS,
+  BAR,
+  ROW,
+  rowY,
+  TIMELINE_FONT,
+  YEARS_GAP,
+  YEARS_SHARE,
+} from "./timeline";
 import type { EraId, TimelineBar, TimelineLayout } from "./timeline";
 
 interface TimelineColours {
@@ -21,6 +29,9 @@ const PAD = 0.8;
 /** A guessed or rough birth fades in, a death fades out, over this length. */
 const FADE = 12;
 const YEAR_FONT = 2.8;
+/** The written years as a share of the axis's length, and the largest they get. */
+const YEAR_GROWTH = 0.006;
+const YEAR_LARGEST = 7;
 
 const BAR_GROWTH = 1.5;
 /** Bars grow a little with their rows, never into each other. */
@@ -91,6 +102,12 @@ const Bar = ({
   );
 };
 
+/** The rim around a name that keeps lines off its letters, in mm. */
+const NAME_RIM = 0.7;
+
+/** How much of the name's ink the years after it take. */
+const YEARS_INK = 0.62;
+
 /** The name on a bar, drawn above the lines between parents and children. */
 const BarName = ({
   bar,
@@ -119,10 +136,31 @@ const BarName = ({
     }
     fontSize={TIMELINE_FONT}
     fontWeight={bar.strong ? 600 : 400}
+    // A rim in the bar's own colour: a line that passes behind the name
+    // stops short of its letters. Only where the name lies on the solid
+    // bar; on a fading start or past the bar's end it would show.
+    {...(bar.fadeIn || bar.reach > bar.x1
+      ? {}
+      : {
+          paintOrder: "stroke",
+          stroke: barFill(bar, colours, marked),
+          strokeLinejoin: "round",
+          strokeWidth: NAME_RIM,
+        })}
     x={bar.x0 + PAD}
     y={rowY(bar.row, pitch)}
   >
     {bar.text}
+    {bar.years ? (
+      <tspan
+        dx={YEARS_GAP}
+        fillOpacity={YEARS_INK}
+        fontSize={TIMELINE_FONT * YEARS_SHARE}
+        fontWeight={400}
+      >
+        {bar.years}
+      </tspan>
+    ) : null}
   </text>
 );
 
@@ -168,73 +206,56 @@ const eraLabels = (
   });
 };
 
-/** A line that passes other rows: drawn over their bars, set off by a rim of paper. */
-const passes = (link: TimelineLayout["links"][number]): boolean =>
-  Math.abs(link.from - link.to) > 1;
+/** The line from a parent to a child, in mm, and how much of the ink it takes. */
+const LINK_WIDTH = 0.22;
+const LINK_INK = 0.42;
+/** The dot on the edge of the parent's bar where a child's line begins. */
+const LINK_DOT = 0.5;
 
-/** The rim of paper on both sides of a line drawn over bars, in mm. */
-const LINK_RIM = 0.7;
-/** A fine line in the ink's colour reads sharper in print than a broad pale one. */
-const LINK_WIDTH = 0.18;
-const LINK_PALE = 0.4;
+type Link = TimelineLayout["links"][number];
 
 /**
- * A parent's line down to a child. Between neighbouring rows it runs under
- * the bars; one that passes other rows is drawn over them with a rim of
- * paper, so it reads whole and plainly crosses the lives between.
+ * A parent's line to a child, at the child's birth: one fine line in the
+ * ink, let through whatever lies under it, so it darkens a bar it crosses
+ * a little instead of cutting it. It runs from the edge of the parent's
+ * bar to the edge of the child's, just inside the child's first day, with
+ * a dot where it leaves the parent; no name is ever under its ends, and
+ * both parents on one side share it.
  */
 const LinkLine = ({
   link,
   colours,
   pitch,
 }: {
-  link: TimelineLayout["links"][number];
+  link: Link;
   colours: TimelineColours;
   pitch: number;
 }) => {
-  const y1 = rowY(link.from, pitch);
-  const y2 = rowY(link.to, pitch);
+  const width = inked(LINK_WIDTH, colours);
+  const down = link.to > link.from ? 1 : -1;
+  const half = (down * barHeight(pitch)) / 2;
+  const x = link.x + width / 2;
+  const y1 = rowY(link.from, pitch) + half;
   return (
     <g>
-      {passes(link) && (
-        <line
-          stroke={colours.background}
-          strokeWidth={LINK_RIM}
-          x1={link.x}
-          x2={link.x}
-          y1={y1}
-          y2={y2}
-        />
-      )}
       <line
-        stroke={mix(colours.ink, colours.background, LINK_PALE)}
-        strokeWidth={inked(LINK_WIDTH, colours)}
-        x1={link.x}
-        x2={link.x}
+        stroke={colours.ink}
+        strokeOpacity={LINK_INK}
+        strokeWidth={width}
+        x1={x}
+        x2={x}
         y1={y1}
-        y2={y2}
+        y2={rowY(link.to, pitch) - half}
+      />
+      <circle
+        cx={x}
+        cy={y1}
+        fill={mix(colours.ink, colours.box, 1 - LINK_INK - 0.2)}
+        r={LINK_DOT}
       />
     </g>
   );
 };
-
-/** Over the bars, a dot on the parent. */
-const LinkDot = ({
-  link,
-  colours,
-  pitch,
-}: {
-  link: TimelineLayout["links"][number];
-  colours: TimelineColours;
-  pitch: number;
-}) => (
-  <circle
-    cx={link.x}
-    cy={rowY(link.from, pitch)}
-    fill={mix(colours.ink, colours.background, LINK_PALE)}
-    r={0.42}
-  />
-);
 
 /** Lives on a time axis, with the times the family lived through behind. */
 export const TimelineArt = ({
@@ -250,6 +271,12 @@ export const TimelineArt = ({
   eraName: (id: EraId) => string;
 }) => {
   const bottom = timeline.height - AXIS;
+  // On a long axis the years are set larger, so they lead the eye on a
+  // sheet where the lives are small.
+  const yearSize = Math.min(
+    Math.max(YEAR_FONT * 1.3, timeline.width * YEAR_GROWTH),
+    YEAR_LARGEST
+  );
   return (
     <g>
       {timeline.eras.map((era) => (
@@ -279,7 +306,7 @@ export const TimelineArt = ({
             <>
               <text
                 fill={colours.ink}
-                fontSize={YEAR_FONT * 1.3}
+                fontSize={yearSize}
                 fontWeight={600}
                 textAnchor="middle"
                 x={tick.x}
@@ -289,11 +316,11 @@ export const TimelineArt = ({
               </text>
               <text
                 fill={colours.ink}
-                fontSize={YEAR_FONT * 1.3}
+                fontSize={yearSize}
                 fontWeight={600}
                 textAnchor="middle"
                 x={tick.x}
-                y={bottom + 9}
+                y={bottom + 6 + yearSize * 0.72}
               >
                 {tick.year}
               </text>
@@ -318,16 +345,6 @@ export const TimelineArt = ({
           {label.text}
         </text>
       ))}
-      {timeline.links
-        .filter((link) => !passes(link))
-        .map((link) => (
-          <LinkLine
-            colours={colours}
-            key={`${link.x}:${link.from}:${link.to}`}
-            link={link}
-            pitch={timeline.pitch}
-          />
-        ))}
       {timeline.bars.map((bar) => (
         <Bar
           bar={bar}
@@ -337,16 +354,8 @@ export const TimelineArt = ({
           pitch={timeline.pitch}
         />
       ))}
-      {timeline.links.filter(passes).map((link) => (
-        <LinkLine
-          colours={colours}
-          key={`${link.x}:${link.from}:${link.to}`}
-          link={link}
-          pitch={timeline.pitch}
-        />
-      ))}
       {timeline.links.map((link) => (
-        <LinkDot
+        <LinkLine
           colours={colours}
           key={`${link.x}:${link.from}:${link.to}`}
           link={link}

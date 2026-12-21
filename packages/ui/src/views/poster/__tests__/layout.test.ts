@@ -681,3 +681,18 @@ test("a fan leaves the fields of unknown ancestors empty, inside its rings", () 
   expect(withEmpty.width).toBeCloseTo(without.width, 6);
   expect(withEmpty.height).toBeCloseTo(without.height, 6);
 });
+
+test("a life on the time axis carries its years, and one line to its parents", () => {
+  const { timeline } = poster("timeline", "everyone", home);
+  expect(timeline?.bars.some((bar) => bar.years.length > 0)).toBe(true);
+  // Both parents' lines stand at the child's first day: one line to look at.
+  const starts = new Set(timeline?.bars.map((bar) => `${bar.row}:${bar.x0}`));
+  for (const link of timeline?.links ?? []) {
+    expect(starts.has(`${link.to}:${link.x}`)).toBe(true);
+  }
+  const hidden = poster("timeline", "everyone", home, 4, {
+    livingYears: false,
+  });
+  const living = hidden.timeline?.bars.filter((bar) => bar.years === "") ?? [];
+  expect(living.length).toBeGreaterThan(0);
+});
