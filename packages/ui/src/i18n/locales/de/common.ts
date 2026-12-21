@@ -22,7 +22,7 @@ export default {
   appName: "Urahn",
   plus: {
     mark: "Plus",
-    title: "Gehört später zu Urahn Plus, in der Beta frei",
+    title: "In der Beta frei, voraussichtlich später Teil von Urahn Plus",
   },
   busy: {
     importing: "Stammbaum wird eingelesen …",

@@ -914,15 +914,15 @@ export const es: SiteText = {
               },
               {
                 kind: "text",
-                text: "Urahn Plus incluirá los pósteres desde A3, en varias hojas o para una imprenta, los pósteres y tarjetas sin «urahn.app» y el índice de nombres. En la app llevan la marca «Plus». Mientras Urahn esté en beta, también son gratis. El precio aún no está fijado.",
+                text: "Urahn Plus incluiría probablemente los pósteres desde A3, en varias hojas o para una imprenta, los pósteres y tarjetas sin «urahn.app» y el índice de nombres. En la app llevan la marca «Plus». Mientras Urahn esté en beta, también son gratis. Si llegará Urahn Plus, cuándo y cuánto costará aún no está decidido.",
               },
               {
                 kind: "note",
-                text: "Lo que hoy usas sin la marca «Plus» seguirá siendo gratis. Puede haber novedades en Plus, pero nada que sea gratis pasará a costar dinero.",
+                text: "Lo que hoy usas sin la marca «Plus» seguirá siendo gratis, también si llega Urahn Plus. Las novedades pueden ser de Plus, pero nada que sea gratis pasará a costar dinero.",
               },
             ],
             short:
-              "Urahn sigue siendo gratis. Más adelante llegará Urahn Plus, para pósteres grandes y algunos extras.",
+              "Urahn sigue siendo gratis. Probablemente más adelante llegará Urahn Plus, para pósteres grandes y algunos extras.",
             title: "¿Cuánto cuesta Urahn?",
           },
         ],

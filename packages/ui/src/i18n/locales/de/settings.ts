@@ -1,7 +1,7 @@
 export default {
   plus: {
     section: "Urahn Plus",
-    text: "Urahn bleibt kostenlos. Später kommt Urahn Plus dazu, für das, was aus deinem Stammbaum ein größeres Ergebnis macht, etwa ein Poster für die Wand. Solange Urahn in der Beta ist, kannst du alles frei nutzen, auch was das Zeichen „Plus“ trägt.",
+    text: "Urahn bleibt kostenlos. Voraussichtlich kommt später Urahn Plus dazu, für das, was aus deinem Stammbaum ein größeres Ergebnis macht, etwa ein Poster für die Wand. Solange Urahn in der Beta ist, kannst du alles frei nutzen, auch was das Zeichen „Plus“ trägt.",
     free: {
       title: "Immer frei",
       records:
@@ -12,13 +12,13 @@ export default {
       posters: "Poster und Karten gestalten und bis A4 sichern oder drucken",
     },
     paid: {
-      title: "Gehört später zu Plus",
+      title: "Voraussichtlich später in Plus",
       large: "Poster ab A3, auf mehreren Blättern oder für die Druckerei",
       credit: "Poster und Karten ohne „urahn.app“",
       register: "Planquadrate und Namensregister",
     },
     promise:
-      "Was du heute ohne das Zeichen „Plus“ nutzt, bleibt frei. Neues kann zu Plus kommen, aber nichts, was frei ist, wird nachträglich kostenpflichtig.",
+      "Was du heute ohne das Zeichen „Plus“ nutzt, bleibt frei, auch wenn Urahn Plus kommt. Neues kann zu Plus gehören, aber nichts, was frei ist, wird nachträglich kostenpflichtig.",
   },
   beta: {
     feedback: "Alles, was dir auffällt, hilft weiter. Schreib an",

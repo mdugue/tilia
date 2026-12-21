@@ -22,7 +22,8 @@ export default {
   appName: "Urahn",
   plus: {
     mark: "Plus",
-    title: "Fera partie d’Urahn Plus, gratuit pendant la bêta",
+    title:
+      "Gratuit pendant la bêta, sans doute réservé à Urahn Plus par la suite",
   },
   busy: {
     importing: "Lecture de l’arbre…",

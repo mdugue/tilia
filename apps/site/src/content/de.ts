@@ -912,15 +912,15 @@ export const de: SiteText = {
               },
               {
                 kind: "text",
-                text: "Zu Urahn Plus gehören Poster ab A3, auf mehreren Blättern oder für die Druckerei, Poster und Karten ohne „urahn.app“ und das Namensregister. In der App tragen sie das Zeichen „Plus“. Solange Urahn in der Beta ist, sind auch sie kostenlos. Der Preis steht noch nicht fest.",
+                text: "Zu Urahn Plus gehören voraussichtlich Poster ab A3, auf mehreren Blättern oder für die Druckerei, Poster und Karten ohne „urahn.app“ und das Namensregister. In der App tragen sie das Zeichen „Plus“. Solange Urahn in der Beta ist, sind auch sie kostenlos. Ob und wann Urahn Plus kommt und was es kostet, steht noch nicht fest.",
               },
               {
                 kind: "note",
-                text: "Was du heute ohne das Zeichen „Plus“ nutzt, bleibt kostenlos. Neues kann zu Plus kommen, aber nichts, was kostenlos ist, wird nachträglich kostenpflichtig.",
+                text: "Was du heute ohne das Zeichen „Plus“ nutzt, bleibt kostenlos, auch wenn Urahn Plus kommt. Neues kann zu Plus gehören, aber nichts, was kostenlos ist, wird nachträglich kostenpflichtig.",
               },
             ],
             short:
-              "Urahn bleibt kostenlos. Später kommt Urahn Plus für große Poster und ein paar Extras dazu.",
+              "Urahn bleibt kostenlos. Voraussichtlich kommt später Urahn Plus für große Poster und ein paar Extras dazu.",
             title: "Was kostet Urahn?",
           },
         ],

@@ -1,7 +1,10 @@
 export default {
+  plusPapers:
+    "À partir du A3 : gratuit pendant la bêta, sans doute réservé à Urahn Plus par la suite",
   plusNote:
-    "Ce qui porte la mention « Plus » fera partie d’Urahn Plus. Tant qu’Urahn est en bêta, vous pouvez l’utiliser gratuitement.",
+    "Ce qui porte la mention « Plus » est gratuit pendant la bêta. Ce sera sans doute réservé à Urahn Plus par la suite.",
   start: {
+    plus: "Pendant la bêta, Gestalten est gratuit pour tous. Une partie, comme les affiches à partir du A3, sera sans doute réservée à Urahn Plus par la suite ; c’est pourquoi elle porte la mention « Plus ».",
     around: "Vous commencez par {{name}}.",
     intro:
       "Votre arbre généalogique devient une affiche ou une carte à accrocher, à offrir et à imprimer. Choisissez une forme. La personne, l’étendue, les couleurs et le format se règlent ensuite, tranquillement.",

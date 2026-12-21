@@ -1,7 +1,7 @@
 export default {
   plus: {
     section: "Urahn Plus",
-    text: "Urahn stays free. Later, Urahn Plus will be added for what turns your family tree into something bigger, such as a poster for the wall. While Urahn is in beta, you can use everything for free, including what is marked “Plus”.",
+    text: "Urahn stays free. Later, Urahn Plus will probably be added for what turns your family tree into something bigger, such as a poster for the wall. While Urahn is in beta, you can use everything for free, including what is marked “Plus”.",
     free: {
       title: "Always free",
       records:
@@ -12,13 +12,13 @@ export default {
         "Designing posters and cards and saving or printing them up to A4",
     },
     paid: {
-      title: "Part of Plus later",
+      title: "Probably part of Plus later",
       large: "Posters from A3 up, on several sheets or for a print shop",
       credit: "Posters and cards without “urahn.app”",
       register: "Grid squares and the name index",
     },
     promise:
-      "What you use today without the “Plus” mark stays free. New things may come to Plus, but nothing that is free will later cost money.",
+      "What you use today without the “Plus” mark stays free, also if Urahn Plus comes. New things may belong to Plus, but nothing that is free will later cost money.",
   },
   beta: {
     feedback: "Anything you notice helps. Write to",

@@ -1,7 +1,7 @@
 export default {
   plus: {
     section: "Urahn Plus",
-    text: "O Urahn continua gratuito. Mais tarde vem o Urahn Plus, para o que transforma sua árvore em algo maior, como um pôster para a parede. Enquanto o Urahn estiver em beta, você pode usar tudo de graça, inclusive o que tem a marca “Plus”.",
+    text: "O Urahn continua gratuito. Provavelmente mais tarde vem o Urahn Plus, para o que transforma sua árvore em algo maior, como um pôster para a parede. Enquanto o Urahn estiver em beta, você pode usar tudo de graça, inclusive o que tem a marca “Plus”.",
     free: {
       title: "Sempre grátis",
       records:
@@ -12,13 +12,13 @@ export default {
       posters: "Criar pôsteres e cartões e salvar ou imprimir até A4",
     },
     paid: {
-      title: "Depois, parte do Plus",
+      title: "Provavelmente no Plus depois",
       large: "Pôsteres a partir de A3, em várias folhas ou para uma gráfica",
       credit: "Pôsteres e cartões sem “urahn.app”",
       register: "Quadrículas e índice de nomes",
     },
     promise:
-      "O que você usa hoje sem a marca “Plus” continua grátis. Novidades podem entrar no Plus, mas nada que é grátis vai passar a custar dinheiro.",
+      "O que você usa hoje sem a marca “Plus” continua grátis, mesmo se o Urahn Plus vier. Novidades podem fazer parte do Plus, mas nada que é grátis vai passar a custar dinheiro.",
   },
   beta: {
     feedback: "Tudo o que você notar ajuda. Escreva para",

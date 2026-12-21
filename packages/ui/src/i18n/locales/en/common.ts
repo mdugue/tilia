@@ -22,7 +22,7 @@ export default {
   appName: "Urahn",
   plus: {
     mark: "Plus",
-    title: "Part of Urahn Plus later, free during the beta",
+    title: "Free during the beta, probably part of Urahn Plus later",
   },
   busy: {
     importing: "Reading the family tree…",

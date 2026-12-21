@@ -2,6 +2,7 @@ import type { NameStyle } from "@urahn/core";
 import { useDeferredValue, useMemo } from "react";
 import type { ReactNode } from "react";
 
+import { PlusMark } from "../../components/plus-mark";
 import { useLocale, useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
@@ -209,6 +210,10 @@ export const PosterStart = ({ rootId }: { rootId: string }) => {
         </h2>
         <p className="text-muted-foreground m-0 text-pretty">
           {t("start.intro")}
+        </p>
+        <p className="text-muted-foreground m-0 flex items-baseline gap-2 text-sm text-pretty">
+          <PlusMark />
+          <span>{t("start.plus")}</span>
         </p>
       </header>
       <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2">

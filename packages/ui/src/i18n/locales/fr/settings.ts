@@ -1,7 +1,7 @@
 export default {
   plus: {
     section: "Urahn Plus",
-    text: "Urahn reste gratuit. Plus tard viendra Urahn Plus, pour ce qui fait de votre arbre quelque chose de plus grand, comme une affiche pour le mur. Tant qu’Urahn est en bêta, vous pouvez tout utiliser gratuitement, y compris ce qui porte la mention « Plus ».",
+    text: "Urahn reste gratuit. Plus tard viendra sans doute Urahn Plus, pour ce qui fait de votre arbre quelque chose de plus grand, comme une affiche pour le mur. Tant qu’Urahn est en bêta, vous pouvez tout utiliser gratuitement, y compris ce qui porte la mention « Plus ».",
     free: {
       title: "Toujours gratuit",
       records:
@@ -13,14 +13,14 @@ export default {
         "Créer des affiches et des cartes, les enregistrer ou les imprimer jusqu’au A4",
     },
     paid: {
-      title: "Fera partie de Plus",
+      title: "Sans doute dans Plus, par la suite",
       large:
         "Affiches à partir du A3, sur plusieurs feuilles ou pour un imprimeur",
       credit: "Affiches et cartes sans « urahn.app »",
       register: "Quadrillage et index des noms",
     },
     promise:
-      "Ce que vous utilisez aujourd’hui sans la mention « Plus » reste gratuit. Des nouveautés peuvent rejoindre Plus, mais rien de gratuit ne deviendra payant.",
+      "Ce que vous utilisez aujourd’hui sans la mention « Plus » reste gratuit, même si Urahn Plus arrive. Des nouveautés pourront en faire partie, mais rien de gratuit ne deviendra payant.",
   },
   beta: {
     feedback: "Tout ce que vous remarquez nous aide. Écrivez à",

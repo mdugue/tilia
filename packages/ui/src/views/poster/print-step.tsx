@@ -81,37 +81,44 @@ const PaperAdvice = ({
 }) => {
   const { t } = useTranslation("poster");
   const locale = useLocale();
+  const paperButton = (fit: PaperFit) => {
+    const selected = fit.paper.id === chosen.paper.id;
+    return (
+      <li key={fit.paper.id}>
+        <Button
+          aria-pressed={selected}
+          className="w-full justify-between"
+          data-variant={selected ? "solid" : "ghost"}
+          onClick={() => {
+            onChoose(fit.paper.id);
+          }}
+        >
+          <span className="flex items-baseline gap-2">
+            <span className="font-medium">{t(`paper.${fit.paper.id}`)}</span>
+            <span className="text-xs tabular-nums opacity-75">
+              {centimetres(fit.width, locale)} ×{" "}
+              {centimetres(fit.height, locale)} cm
+            </span>
+          </span>
+          <span className="text-xs tabular-nums">
+            {judgedOf(fit, fit === recommended, t, locale)}
+          </span>
+        </Button>
+      </li>
+    );
+  };
+  const home = fits.filter((fit) => !isLargePaper(fit.paper));
+  const large = fits.filter((fit) => isLargePaper(fit.paper));
   return (
     <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
-      {fits.map((fit) => {
-        const selected = fit.paper.id === chosen.paper.id;
-        return (
-          <li key={fit.paper.id}>
-            <Button
-              aria-pressed={selected}
-              className="w-full justify-between"
-              data-variant={selected ? "solid" : "ghost"}
-              onClick={() => {
-                onChoose(fit.paper.id);
-              }}
-            >
-              <span className="flex items-baseline gap-2">
-                <span className="font-medium">
-                  {t(`paper.${fit.paper.id}`)}
-                </span>
-                <span className="text-xs tabular-nums opacity-75">
-                  {centimetres(fit.width, locale)} ×{" "}
-                  {centimetres(fit.height, locale)} cm
-                </span>
-              </span>
-              <span className="flex items-center gap-2 text-xs tabular-nums">
-                {isLargePaper(fit.paper) ? <PlusMark /> : null}
-                {judgedOf(fit, fit === recommended, t, locale)}
-              </span>
-            </Button>
-          </li>
-        );
-      })}
+      {home.map(paperButton)}
+      {large.length > 0 ? (
+        <li className="text-muted-foreground flex items-center gap-2 px-3 pt-2 pb-1 text-xs">
+          <PlusMark />
+          <span>{t("plusPapers")}</span>
+        </li>
+      ) : null}
+      {large.map(paperButton)}
     </ul>
   );
 };
