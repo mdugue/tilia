@@ -57,7 +57,7 @@ export const DrawnSheet = ({
    * Told whether the picture shown is still not the sheet asked for: the
    * page keeps saying that the poster is being made until it is.
    */
-  onBusy?: (busy: boolean) => void;
+  onBusy: (busy: boolean) => void;
   children?: ReactNode;
 }) => {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -114,14 +114,11 @@ export const DrawnSheet = ({
   // Before the browser paints: the note that the poster is being made
   // stays on screen without a frame between being laid out and being drawn.
   useLayoutEffect(() => {
-    onBusy?.(busy);
+    onBusy(busy);
+    return () => {
+      onBusy(false);
+    };
   }, [busy, onBusy]);
-  useLayoutEffect(
-    () => () => {
-      onBusy?.(false);
-    },
-    [onBusy]
-  );
   return (
     <div
       className={className}

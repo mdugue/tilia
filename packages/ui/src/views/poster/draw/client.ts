@@ -177,61 +177,54 @@ const stripsOf = (
  * until the others hold it too: they take it after it, so a change is
  * not slowed down by them, and a zoom or move after it is painted by all.
  */
-export const createDrawerPool = (count: number): Drawer => {
-  const drawers = Array.from({ length: count }, () => createDrawer());
-  const [lead, ...helpers] = drawers;
-  if (!lead || helpers.length === 0) {
-    return lead ?? createDrawer();
-  }
-  /** The pool's sheet, and each drawer's number for it once it holds it. */
-  let held: {
-    sheet: number;
-    theirs: (number | null)[];
-    /** Hands the sheet to the helpers, once. */
-    helpers: (() => void) | null;
-  } | null = null;
+const createDrawerPool = (count: number): Drawer => {
+  const lead = createDrawer();
+  const helpers = Array.from({ length: count - 1 }, () => createDrawer());
+  /** The pool's sheet, the lead's number for it, and each helper's once it holds it. */
+  let held: { sheet: number; lead: number; helpers: (number | null)[] } | null =
+    null;
+  /** Hands the held sheet to the helpers, once, after its first picture. */
+  let handOver: (() => void) | null = null;
   let asked = 0;
   let waiting: ReturnType<typeof setTimeout> | undefined;
-  const theirsOf = (sheet: number): (number | null)[] | null =>
-    held?.sheet === sheet ? held.theirs : null;
   return {
     close: () => {
       clearTimeout(waiting);
-      for (const drawer of drawers) {
-        drawer.close();
+      lead.close();
+      for (const helper of helpers) {
+        helper.close();
       }
     },
-    markup: async (sheet) => {
-      const own = theirsOf(sheet)?.[0];
-      return own === undefined || own === null ? null : await lead.markup(own);
-    },
+    markup: async (sheet) =>
+      held?.sheet === sheet ? await lead.markup(held.lead) : null,
     paint: async (sheet, view, size) => {
-      const theirs = theirsOf(sheet);
-      const own = theirs?.[0];
-      if (!theirs || own === undefined || own === null) {
+      if (held?.sheet !== sheet) {
         return null;
       }
-      const ready = drawers.flatMap((drawer, index) => {
-        const id = theirs[index];
-        return id === undefined || id === null ? [] : [{ drawer, id }];
-      });
+      const own = { drawer: lead, id: held.lead };
+      const ready = [own];
+      for (const [index, id] of held.helpers.entries()) {
+        const drawer = helpers[index];
+        if (drawer && id !== null) {
+          ready.push({ drawer, id });
+        }
+      }
       if (
         ready.length === 1 ||
         size.width * size.height < FEWEST_PIXELS_TO_SHARE
       ) {
-        const picture = await lead.paint(own, view, size);
-        const start = held?.sheet === sheet ? held.helpers : null;
-        if (held && start) {
-          held.helpers = null;
+        const picture = await lead.paint(held.lead, view, size);
+        if (handOver) {
           clearTimeout(waiting);
-          waiting = setTimeout(start, HELPERS_WAIT_MS);
+          waiting = setTimeout(handOver, HELPERS_WAIT_MS);
+          handOver = null;
         }
         return picture;
       }
       const strips = stripsOf(size.height, ready.length);
       const pictures = await Promise.all(
         strips.map(async ({ top, height }, index) => {
-          const { drawer, id } = ready[index] ?? { drawer: lead, id: own };
+          const { drawer, id } = ready[index] ?? own;
           return await drawer.paint(
             id,
             { ...view, top: view.top + top / view.scale },
@@ -259,31 +252,26 @@ export const createDrawerPool = (count: number): Drawer => {
       const mine = asked;
       // A sheet before it is not handed to the helpers any more.
       clearTimeout(waiting);
+      handOver = null;
       const first = await lead.take(sheet);
       if (mine !== asked) {
         return { picks: [], sheet: mine };
       }
-      const theirs: (number | null)[] = [
-        first.sheet,
-        ...helpers.map(() => null),
-      ];
-      held = {
-        // After the first picture: until then they would take the cores
-        // it is painted on.
-        helpers: () => {
-          for (const [index, helper] of helpers.entries()) {
-            void (async () => {
-              try {
-                const taken = await helper.take(sheet);
-                theirs[index + 1] = taken.sheet;
-              } catch {
-                // Without this helper the others paint its strips.
-              }
-            })();
-          }
-        },
-        sheet: mine,
-        theirs,
+      const theirs: (number | null)[] = helpers.map(() => null);
+      held = { helpers: theirs, lead: first.sheet, sheet: mine };
+      // After the first picture: until then they would take the cores it
+      // is painted on.
+      handOver = () => {
+        for (const [index, helper] of helpers.entries()) {
+          void (async () => {
+            try {
+              const taken = await helper.take(sheet);
+              theirs[index] = taken.sheet;
+            } catch {
+              // Without this helper the others paint its strips.
+            }
+          })();
+        }
       };
       return { picks: first.picks, sheet: mine };
     },
@@ -294,7 +282,8 @@ let shared: Drawer | null = null;
 
 /** The workers that draw, started when first asked for. */
 export const sharedDrawer = (): Drawer => {
-  shared ??= createDrawerPool(paintersFor());
+  const count = paintersFor();
+  shared ??= count > 1 ? createDrawerPool(count) : createDrawer();
   return shared;
 };
 

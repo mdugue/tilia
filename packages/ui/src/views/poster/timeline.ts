@@ -746,18 +746,23 @@ const relaxRows = (rows: Rows, family: Family): Rows => {
     }
     return list;
   };
-  // Loops, not `reduce`: this is asked hundreds of thousands of times.
-  const costOf = (id: string, row: number): number => {
-    let sum = 0;
-    for (const { id: other, weight } of kin.get(id) ?? []) {
-      sum += weight * Math.abs(row - (rowOf.get(other) ?? row));
-    }
-    return sum;
-  };
   const total = () => {
     let sum = 0;
     for (const [id, row] of rowOf) {
-      sum += costOf(id, row);
+      for (const { id: other, weight } of kin.get(id) ?? []) {
+        sum += weight * Math.abs(row - (rowOf.get(other) ?? row));
+      }
+    }
+    return sum;
+  };
+  // Where the kin of the life being moved stand, looked up once for all the
+  // rows it could take; loops, not `reduce`: asked hundreds of thousands of times.
+  const theirs: number[] = [];
+  const pulls: number[] = [];
+  const costAt = (row: number): number => {
+    let sum = 0;
+    for (let index = 0; index < theirs.length; index += 1) {
+      sum += (pulls[index] ?? 0) * Math.abs(row - (theirs[index] ?? row));
     }
     return sum;
   };
@@ -813,23 +818,15 @@ const relaxRows = (rows: Rows, family: Family): Rows => {
     let moved = false;
     for (const id of rowOf.keys()) {
       const from = rowOf.get(id) ?? 0;
-      // Where its kin stand, looked up once for all the rows it could take.
-      const theirs: number[] = [];
-      const weights: number[] = [];
+      theirs.length = 0;
+      pulls.length = 0;
       for (const { id: other, weight } of kin.get(id) ?? []) {
         const row = rowOf.get(other);
         if (row !== undefined) {
           theirs.push(row);
-          weights.push(weight);
+          pulls.push(weight);
         }
       }
-      const costAt = (row: number): number => {
-        let sum = 0;
-        for (let index = 0; index < theirs.length; index += 1) {
-          sum += (weights[index] ?? 0) * Math.abs(row - (theirs[index] ?? row));
-        }
-        return sum;
-      };
       let best = from;
       let bestCost = costAt(from);
       const low = Math.max(0, from - RELAX_REACH);

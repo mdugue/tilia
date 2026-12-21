@@ -159,13 +159,9 @@ interface Footprint {
   names: Cells;
 }
 
-/** Cells as steps on a raster `size` wide, mixed so that a test meets a taken cell early. */
-const mixed = (
-  xs: readonly number[],
-  ys: readonly number[],
-  size: number
-): Cells => {
-  const order = xs.map((_, index) => index);
+/** Steps on the raster, mixed so that a test meets a taken cell early. */
+const mixed = (steps: readonly number[]): Cells => {
+  const order = steps.map((_, index) => index);
   for (let index = order.length - 1; index > 0; index -= 1) {
     const other = (index * 7919) % (index + 1);
     const kept = order[index] ?? 0;
@@ -174,7 +170,7 @@ const mixed = (
   }
   const cells = new Int32Array(order.length);
   for (const [at, index] of order.entries()) {
-    cells[at] = (ys[index] ?? 0) * size + (xs[index] ?? 0);
+    cells[at] = steps[index] ?? 0;
   }
   return cells;
 };
@@ -217,24 +213,28 @@ const aroundOf = (reach: number): Around => {
   return around;
 };
 
+/** Where the inner part of a fan ends in a direction it reaches `outer` in. */
+const innerEdgeOf = (outer: number): number =>
+  Math.max(outer - OVERLAP / 2, CORE + 1);
+
 const footprint = (outline: Outline, turn: number, size: number): Footprint => {
   const reach = reachOf(outline);
   const { angles, distances } = aroundOf(reach);
   const side = 2 * reach + 1;
-  const inner: [number[], number[]] = [[], []];
-  const innerNamed: [number[], number[]] = [[], []];
-  const band: [number[], number[]] = [[], []];
-  const names: [number[], number[]] = [[], []];
+  const inner: number[] = [];
+  const innerNamed: number[] = [];
+  const band: number[] = [];
+  const names: number[] = [];
   for (let dy = -reach; dy <= reach; dy += 1) {
     for (let dx = -reach; dx <= reach; dx += 1) {
       const at = (dy + reach) * side + dx + reach;
       const distance = distances[at] ?? 0;
       const bin = binOf((angles[at] ?? 0) - turn);
       const outer = outline.profile[bin] ?? 0;
-      const edge = Math.max(outer - OVERLAP / 2, CORE + 1);
+      const edge = innerEdgeOf(outer);
       const named = outline.names?.[bin] ?? 0;
       const isNamed = named > 0 && distance < named + SLACK;
-      let into: [number[], number[]] | null = null;
+      let into: number[] | null = null;
       if (distance < edge) {
         into = isNamed && distance > edge - BAND - CELL ? innerNamed : inner;
       } else if (isNamed) {
@@ -242,15 +242,14 @@ const footprint = (outline: Outline, turn: number, size: number): Footprint => {
       } else if (distance < Math.max(outer, CORE) + EDGE + SLACK) {
         into = band;
       }
-      into?.[0].push(dx);
-      into?.[1].push(dy);
+      into?.push(dy * size + dx);
     }
   }
   return {
-    band: mixed(...band, size),
-    inner: mixed(...inner, size),
-    innerNamed: mixed(...innerNamed, size),
-    names: mixed(...names, size),
+    band: mixed(band),
+    inner: mixed(inner),
+    innerNamed: mixed(innerNamed),
+    names: mixed(names),
   };
 };
 
@@ -265,22 +264,17 @@ const discOf = (outline: Outline, size: number): Cells => {
   const side = 2 * reach + 1;
   let nearest = Number.POSITIVE_INFINITY;
   for (let bin = 0; bin < BINS; bin += 1) {
-    nearest = Math.min(
-      nearest,
-      Math.max((outline.profile[bin] ?? 0) - OVERLAP / 2, CORE + 1)
-    );
+    nearest = Math.min(nearest, innerEdgeOf(outline.profile[bin] ?? 0));
   }
-  const xs: number[] = [];
-  const ys: number[] = [];
+  const steps: number[] = [];
   for (let dy = -reach; dy <= reach; dy += 1) {
     for (let dx = -reach; dx <= reach; dx += 1) {
       if ((distances[(dy + reach) * side + dx + reach] ?? 0) < nearest) {
-        xs.push(dx);
-        ys.push(dy);
+        steps.push(dy * size + dx);
       }
     }
   }
-  return mixed(xs, ys, size);
+  return mixed(steps);
 };
 
 /** One thing to place, where it wants to be and which fans it joins. */
@@ -435,8 +429,10 @@ const search = (
         continue;
       }
       // oxlint-disable-next-line no-bitwise -- marks on the raster are bits
-      const open = meetsNone(room.grid, at, disc, TAKEN | NAMED);
-      for (const shape of open ? shapes : []) {
+      if (!meetsNone(room.grid, at, disc, TAKEN | NAMED)) {
+        continue;
+      }
+      for (const shape of shapes) {
         if (isFree(room.grid, at, shape.cells)) {
           return { ...shape, cx, cy };
         }

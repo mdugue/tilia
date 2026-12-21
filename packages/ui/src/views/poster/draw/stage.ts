@@ -243,10 +243,13 @@ export const createStage = (
   /** Settles when the worker has the sheet last handed to it. */
   let taken: Promise<void> = Promise.resolve();
 
-  /** Puts the picture and `over` where the sheet is on the screen now. */
-  const place = (): void => {
+  /**
+   * Puts the picture and `over` where the sheet is on the screen now, and
+   * tells the zoom it is shown at (`null` while there is no sheet).
+   */
+  const place = (): number | null => {
     if (!shown) {
-      return;
+      return null;
     }
     const sheet = host.getBoundingClientRect();
     const base = layer.getBoundingClientRect();
@@ -255,7 +258,7 @@ export const createStage = (
     const top = sheet.top - base.top + layer.scrollTop;
     over.style.transform = `translate(${left}px, ${top}px) scale(${zoom})`;
     if (!painted) {
-      return;
+      return zoom;
     }
     const x = left + painted.view.left * zoom;
     const y = top + painted.view.top * zoom;
@@ -272,6 +275,7 @@ export const createStage = (
       ? `translate(${onPixel(x)}px, ${onPixel(y)}px)`
       : `translate(${x}px, ${y}px) scale(${grown})`;
     near.style.imageRendering = atRest ? "pixelated" : "";
+    return zoom;
   };
 
   /** When the zoom last changed, and what it was. */
@@ -338,13 +342,10 @@ export const createStage = (
   };
 
   const schedule = (): void => {
-    if (shown) {
-      const zoom = host.getBoundingClientRect().width / shown.width;
-      if (Math.abs(zoom - zoomed.zoom) > zoom * SAME_SIZE) {
-        zoomed = { at: performance.now(), zoom };
-      }
+    const zoom = place();
+    if (zoom !== null && Math.abs(zoom - zoomed.zoom) > zoom * SAME_SIZE) {
+      zoomed = { at: performance.now(), zoom };
     }
-    place();
     if (scheduled === 0) {
       scheduled = requestAnimationFrame(() => {
         scheduled = 0;
