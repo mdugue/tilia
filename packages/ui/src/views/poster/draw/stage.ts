@@ -1,3 +1,6 @@
+import { KnownProblemError } from "@urahn/core";
+
+import type { PosterDrawing } from "../export";
 import type { Drawer } from "./client";
 import type { View } from "./paint";
 import type { SheetData } from "./protocol";
@@ -31,6 +34,18 @@ const SAME_SIZE = 0.001;
  */
 const MARGINS = [0.25, 0.1] as const;
 
+/** The worker's SVG text as a drawing that can be written out. */
+const svgOf = (markup: string): SVGSVGElement => {
+  const root = new DOMParser().parseFromString(
+    markup,
+    "image/svg+xml"
+  ).documentElement;
+  if (!(root instanceof SVGSVGElement)) {
+    throw new TypeError("The poster's drawing could not be read.");
+  }
+  return root;
+};
+
 export interface Stage {
   /**
    * Shows `sheet` once the worker has it; the sheet before stays until
@@ -38,8 +53,12 @@ export interface Stage {
    * took its place meanwhile.
    */
   show: (sheet: SheetData) => Promise<readonly PickArea[] | null>;
-  /** The sheet shown as SVG text, for a file. */
-  markup: () => Promise<string | null>;
+  /**
+   * The sheet shown now, for a file. It stays this sheet: once another is
+   * shown or the stage is closed, its pictures fail, so no file is put
+   * together from two posters.
+   */
+  drawing: () => PosterDrawing;
   close: () => void;
 }
 
@@ -408,10 +427,43 @@ export const createStage = (
       near.remove();
       over.remove();
     },
-    markup: async () => {
-      // A sheet on its way is the one meant: the worker holds it already.
-      await taken;
-      return shown ? await drawer.markup(shown.id) : null;
+    drawing: () => {
+      const meant = (async () => {
+        // A sheet on its way is the one meant: the worker holds it already.
+        await taken;
+        return shown;
+      })();
+      const read = async <T>(
+        ask: (id: number) => Promise<T | null>
+      ): Promise<T> => {
+        const sheet = await meant;
+        let answer: T | null = null;
+        try {
+          answer = sheet && !closed ? await ask(sheet.id) : null;
+        } catch (error) {
+          // A worker let go of with the page has not failed.
+          if (!closed) {
+            throw error;
+          }
+        }
+        if (answer === null) {
+          throw new KnownProblemError("poster-changed");
+        }
+        return answer;
+      };
+      return {
+        paint: async ({ left, top, width: across }, width, height) =>
+          await read(
+            async (id) =>
+              await drawer.paint(
+                id,
+                { left, scale: width / across, top },
+                { height, width }
+              )
+          ),
+        svg: async () =>
+          svgOf(await read(async (id) => await drawer.markup(id))),
+      };
     },
     show: async (sheet) => {
       asked += 1;

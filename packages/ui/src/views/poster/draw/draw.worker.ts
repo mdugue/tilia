@@ -4,10 +4,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { PosterArt } from "../art";
 import { artWordsFrom } from "../art-words";
 import { CardFront } from "../card";
+import { OLD_FIGURES, oldFiguresName } from "../fonts";
 import type { FontFile } from "../fonts";
 import { measureWith } from "../metrics";
 import { parseMarkup } from "./markup";
-import { paintScene } from "./paint";
+import { lettersOf, paintScene, setFont } from "./paint";
 import type { DrawReply, DrawRequest, SheetData } from "./protocol";
 import { sceneOf } from "./scene";
 import type { MeasureText, Scene } from "./scene";
@@ -47,19 +48,15 @@ const measure: MeasureText = (face, text) => {
   if (!ruler) {
     return text.length * face.size * 0.5;
   }
-  const font = face.font.replace(`${face.size}px`, `${MEASURED_AT}px`);
-  const key = `${font}|${face.caps}`;
+  const key = `${face.font.replace(`${face.size}px`, `${MEASURED_AT}px`)}|${face.caps}`;
   if (key !== ruled) {
-    ruler.font = font;
-    if ("fontVariantCaps" in ruler) {
-      ruler.fontVariantCaps = face.caps ? "all-small-caps" : "normal";
-    }
+    setFont(ruler, face, MEASURED_AT);
     ruled = key;
   }
   const known = `${key}|${text}`;
   let width = widths.get(known);
   if (width === undefined) {
-    ({ width } = ruler.measureText(text));
+    ({ width } = ruler.measureText(lettersOf(ruler, face, text)));
     widths.set(known, width);
   }
   return (width * face.size) / MEASURED_AT + face.spacing * text.length;
@@ -70,13 +67,20 @@ const fontsAsked = new Map<string, Promise<void>>();
 
 const loadFont = async (file: FontFile): Promise<void> => {
   try {
-    const face = new FontFace(file.family, `url(${JSON.stringify(file.url)})`, {
+    const source = `url(${JSON.stringify(file.url)})`;
+    const as = {
       stretch: file.stretch || "normal",
       style: file.style || "normal",
       unicodeRange: file.unicodeRange || "U+0-10FFFF",
       weight: file.weight || "normal",
+    };
+    const plain = new FontFace(file.family, source, as);
+    scope.fonts.add(await plain.load());
+    const figures = new FontFace(oldFiguresName(file.family), source, {
+      ...as,
+      featureSettings: OLD_FIGURES,
     });
-    scope.fonts.add(await face.load());
+    scope.fonts.add(await figures.load());
   } catch {
     // Without the file the text stands in the next face of its family.
   }

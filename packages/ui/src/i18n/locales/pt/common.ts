@@ -120,6 +120,10 @@ export default {
       text: "Feche-o lá e você poderá excluí-lo.",
       title: "O projeto está aberto em outra aba",
     },
+    "poster-changed": {
+      text: "Ele foi alterado ou fechado enquanto o arquivo era criado. Salve de novo.",
+      title: "O pôster não foi salvo",
+    },
     "project-unavailable": {
       text: "O Urahn abriu outro projeto no lugar. Você pode tentar de novo em “Todos os projetos…” no menu do projeto.",
       title: "Não foi possível abrir “{{name}}”",

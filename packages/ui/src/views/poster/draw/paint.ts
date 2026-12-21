@@ -1,5 +1,13 @@
 import type { Box, Matrix } from "./matrix";
-import type { GlyphOp, ImageOp, Op, Scene, ShapeOp, TextOp } from "./scene";
+import type {
+  GlyphOp,
+  ImageOp,
+  Op,
+  Scene,
+  ShapeOp,
+  TextFace,
+  TextOp,
+} from "./scene";
 
 /*
  * Paints a scene on a canvas: the part of the sheet the canvas shows, at
@@ -111,24 +119,63 @@ const placeText = (context: Context, view: View, matrix: Matrix): number => {
   return grown;
 };
 
-const face = (
+/** Small capitals made from large ones are this high against them. */
+const CAPS_SIZE = 0.7;
+
+/** What a canvas can be told about its letters; Safari's knows neither. */
+const canSetCaps = (context: Context): boolean => "fontVariantCaps" in context;
+const canSpace = (context: Context): boolean => "letterSpacing" in context;
+
+/**
+ * Sets the font of `face` at `size` pixels. Small capitals the canvas does
+ * not know are set as large ones, smaller: `lettersOf` gives them.
+ */
+export const setFont = (
   context: Context,
-  {
-    font,
-    size,
-    caps,
-    spacing,
-  }: { font: string; size: number; caps: boolean; spacing: number },
-  grown: number
+  face: TextFace,
+  size: number
 ): void => {
-  context.font = font.replace(`${size}px`, `${size * grown}px`);
-  // Not every browser's canvas knows these two; text then stands plain.
-  if ("fontVariantCaps" in context) {
-    context.fontVariantCaps = caps ? "all-small-caps" : "normal";
+  const made = face.caps && !canSetCaps(context);
+  context.font = face.font.replace(
+    `${face.size}px`,
+    `${made ? size * CAPS_SIZE : size}px`
+  );
+  if (canSetCaps(context)) {
+    context.fontVariantCaps = face.caps ? "all-small-caps" : "normal";
   }
-  if ("letterSpacing" in context) {
-    context.letterSpacing = `${spacing * grown}px`;
+};
+
+/** `text` as it is handed to the canvas once `setFont` has set `face`. */
+export const lettersOf = (
+  context: Context,
+  face: TextFace,
+  text: string
+): string =>
+  face.caps && !canSetCaps(context) ? text.toLocaleUpperCase() : text;
+
+const setSpacing = (context: Context, spacing: number): void => {
+  if (canSpace(context)) {
+    context.letterSpacing = `${spacing}px`;
   }
+};
+
+const LETTERS = new Intl.Segmenter();
+
+/** Where each part of `text` goes: letter by letter where the canvas cannot space them. */
+const spaced = (
+  context: Context,
+  text: string,
+  spacing: number
+): { text: string; x: number }[] => {
+  if (spacing === 0 || canSpace(context)) {
+    return [{ text, x: 0 }];
+  }
+  let x = 0;
+  return Array.from(LETTERS.segment(text), ({ segment }) => {
+    const placed = { text: segment, x };
+    x += context.measureText(segment).width + spacing;
+    return placed;
+  });
 };
 
 const text = (context: Context, view: View, op: TextOp): void => {
@@ -136,7 +183,13 @@ const text = (context: Context, view: View, op: TextOp): void => {
   context.textAlign = "left";
   context.textBaseline = op.middle ? "middle" : "alphabetic";
   for (const run of op.runs) {
-    face(context, run, grown);
+    setFont(context, run, run.size * grown);
+    setSpacing(context, run.spacing * grown);
+    const parts = spaced(
+      context,
+      lettersOf(context, run, run.text),
+      run.spacing * grown
+    );
     context.globalAlpha = run.alpha;
     if (op.halo) {
       context.strokeStyle = op.halo.colour;
@@ -144,10 +197,14 @@ const text = (context: Context, view: View, op: TextOp): void => {
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the words SVG and a canvas share
       context.lineJoin = op.halo.join as CanvasLineJoin;
       context.setLineDash([]);
-      context.strokeText(run.text, run.x * grown, run.y * grown);
+      for (const part of parts) {
+        context.strokeText(part.text, run.x * grown + part.x, run.y * grown);
+      }
     }
     context.fillStyle = run.fill;
-    context.fillText(run.text, run.x * grown, run.y * grown);
+    for (const part of parts) {
+      context.fillText(part.text, run.x * grown + part.x, run.y * grown);
+    }
   }
 };
 
@@ -157,13 +214,18 @@ const glyphs = (context: Context, view: View, op: GlyphOp): void => {
   context.globalAlpha = op.alpha;
   context.fillStyle = op.fill;
   const grown = placeText(context, view, op.matrix);
-  face(context, op, grown);
+  setFont(context, op, op.size * grown);
+  setSpacing(context, op.spacing * grown);
   const upright = context.getTransform();
   for (const glyph of op.glyphs) {
     context.setTransform(upright);
     context.translate(glyph.x * grown, glyph.y * grown);
     context.rotate(glyph.angle);
-    context.fillText(glyph.text, -glyph.half * grown, 0);
+    context.fillText(
+      lettersOf(context, op, glyph.text),
+      -glyph.half * grown,
+      0
+    );
   }
 };
 

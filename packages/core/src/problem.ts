@@ -23,6 +23,7 @@
  * - `media-missing`: the original file of a media item is not in the project.
  * - `newer-version`: a project or `.urahn` file was saved by a newer version
  *   of Urahn, which this one cannot read without losing what it adds.
+ * - `poster-changed`: the poster was changed or left while its file was made.
  */
 export type ProblemCode =
   | "not-allowed"
@@ -39,7 +40,8 @@ export type ProblemCode =
   | "not-family-file"
   | "project-unavailable"
   | "media-missing"
-  | "newer-version";
+  | "newer-version"
+  | "poster-changed";
 
 export interface ProblemOptions {
   /** Names the texts mention (`name`, `folder`). */

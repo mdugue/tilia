@@ -251,6 +251,7 @@ export default {
       "Vektorgrafik zum Weiterbearbeiten, etwa in Illustrator, Inkscape oder Affinity",
     pictureHint: "Bild in voller Größe mit {{dpi}} dpi",
     done: "Poster exportiert",
+    making: "Datei wird erstellt …",
   },
   guide: {
     title: "So liest man die Stämme",

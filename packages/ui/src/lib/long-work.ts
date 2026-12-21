@@ -50,14 +50,14 @@ export const startLongWork = (): LongWork => {
   };
 };
 
-/** Runs `work` as long work without a known end. */
+/** Runs `work` as long work; one that knows how far it is says so with `report`. */
 export const asLongWork = async <T>(
-  work: () => Promise<T>,
+  work: (report: LongWork["report"]) => Promise<T>,
   notice?: () => NativeNotice
 ): Promise<T> => {
   const longWork = startLongWork();
   try {
-    const result = await work();
+    const result = await work(longWork.report);
     longWork.end(notice?.());
     return result;
   } catch (error) {
