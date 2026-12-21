@@ -11,6 +11,7 @@ import {
   ProgressIndicator,
   ProgressTrack,
 } from "@ui-sdk/react/progress";
+import { toast } from "@ui-sdk/react/toast";
 import type { TFunction } from "i18next";
 import {
   ChevronDownIcon,
@@ -213,7 +214,10 @@ const useSaving = () => {
   const platform = usePlatform();
   const [share, setShare] = useState<number | null>(null);
   const busy = useRef(false);
-  /** Makes the file and saves it; the long work ends either way. */
+  /**
+   * Makes the file and saves it, and says so once it is saved: a save
+   * dialog closed without saving says nothing. The long work ends either way.
+   */
   const makeAndSave = async (make: Making): Promise<void> => {
     const work = startLongWork();
     const report = (next: number) => {
@@ -223,7 +227,9 @@ const useSaving = () => {
     try {
       const file = await make(report);
       work.end();
-      await platform.files.saveFile(file);
+      if (await platform.files.saveFile(file)) {
+        toast.success(t("export.done"));
+      }
     } catch (error) {
       work.end();
       throw error;
@@ -235,14 +241,9 @@ const useSaving = () => {
     }
     busy.current = true;
     setShare(0);
-    await run(
-      async () => {
-        await makeAndSave(make);
-      },
-      {
-        success: t("export.done"),
-      }
-    );
+    await run(async () => {
+      await makeAndSave(make);
+    });
     busy.current = false;
     setShare(null);
   };

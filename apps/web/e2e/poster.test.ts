@@ -283,13 +283,38 @@ e2e("a poster saved as a file says how far the file is", async (app) => {
         ) !== null;
     }).observe(document.body, { childList: true, subtree: true });
   }, making);
+  // A save dialog closed without saving says nothing was exported.
+  const exported = page
+    .getByRole("region")
+    .getByText(t("poster:export.done"), { exact: true });
+  await page.evaluate(() => {
+    Reflect.set(globalThis, "showSaveFilePicker", async () => {
+      await Promise.resolve();
+      Reflect.set(globalThis, "urahnClosed", true);
+      throw new DOMException("The user closed the dialog.", "AbortError");
+    });
+  });
+  const savePdf = button(page, t("poster:savePdf"));
+  await savePdf.click();
+  await expect
+    .poll(
+      async () =>
+        await page.evaluate(
+          () => Reflect.get(globalThis, "urahnClosed") === true
+        )
+    )
+    .toBe(true);
+  await expect(savePdf).toBeEnabled();
+  await expect(exported).toHaveCount(0);
+  await page.evaluate(() => {
+    Reflect.deleteProperty(globalThis, "showSaveFilePicker");
+  });
   // The picture first: the toast that says a file is saved lies over the menu.
   await button(page, t("poster:moreWays")).click();
   const png = await readFile(
     await saveFile(byRoleStarting(page, "menuitem", t("poster:export.png")))
   );
   expect(png.subarray(1, 4).toString()).toBe("PNG");
-  const savePdf = button(page, t("poster:savePdf"));
   await expect(savePdf).toBeEnabled();
   const pdf = await readFile(await saveFile(savePdf));
   expect(pdf.subarray(0, 4).toString()).toBe("%PDF");
