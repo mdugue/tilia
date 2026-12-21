@@ -283,7 +283,8 @@ const usePosterLayout = (
   } | null>(null);
   // How far the layout of these options has come; another one starts at 0.
   const [told, setTold] = useState<{ options: PosterOptions; share: number }>();
-  const laidOnce = useRef(false);
+  /** A layout runs in the worker: a change meanwhile waits a moment. */
+  const laying = useRef(false);
   useEffect(() => {
     if (!(heavy && options)) {
       return cancelLayout;
@@ -307,10 +308,11 @@ const usePosterLayout = (
       }
     };
     const begin = () => {
+      laying.current = true;
       void run(async () => {
         const layout = await inWorker();
         if (layout) {
-          laidOnce.current = true;
+          laying.current = false;
           // Drawing thousands of shapes takes a moment more.
           setProgress(LAID_SHARE);
           startTransition(() => {
@@ -319,8 +321,9 @@ const usePosterLayout = (
         }
       });
     };
-    // The first poster starts at once; a change waits for the hand to rest.
-    const timer = setTimeout(begin, laidOnce.current ? SETTLE_MS : 0);
+    // A change starts at once; one that comes while a layout runs waits
+    // for the hand to rest, so a row of presses starts one layout.
+    const timer = setTimeout(begin, laying.current ? SETTLE_MS : 0);
     return () => {
       clearTimeout(timer);
       cancelLayout();
@@ -373,6 +376,35 @@ const useShown = <T,>(value: T, stale: boolean) => {
   return { pending: stale || shown !== value, shown };
 };
 
+/**
+ * Whether the note that a changed poster is being made stands, and its
+ * bar: until the changed poster stands, while it is laid out, while the
+ * page takes it up, and while the worker paints it. A large one keeps its
+ * bar meanwhile, at the share its layout ended with.
+ */
+const makingNote = ({
+  stale,
+  pending,
+  drawing,
+  shown,
+  options,
+  progress,
+}: {
+  stale: boolean;
+  pending: boolean;
+  drawing: boolean;
+  /** A poster stands to say it over; before, the page waits as a whole. */
+  shown: boolean;
+  options: PosterOptions | null;
+  progress: number | null;
+}): { progress: number | null } | null => {
+  if (!(shown && (stale || pending || drawing))) {
+    return null;
+  }
+  const heavy = options !== null && isHeavy(options);
+  return { progress: stale || !heavy ? progress : LAID_SHARE };
+};
+
 const NO_ACTIONS = (): [] => [];
 
 /** The widths of the letters of a poster's two faces. */
@@ -386,6 +418,7 @@ interface Apart {
   sheet: SheetData;
   svgRef: RefObject<DrawnSvg | null>;
   onBroken: (error: unknown) => void;
+  onBusy: (busy: boolean) => void;
 }
 
 /**
@@ -862,6 +895,7 @@ const StageView = ({
   style,
   faces,
   drawnRef,
+  onBusy,
   ...preview
 }: {
   laid: { fit: PaperFit; layout: PosterLayout };
@@ -885,6 +919,8 @@ const StageView = ({
   faces: Faces;
   /** Where the export finds the drawing of a poster drawn apart. */
   drawnRef: RefObject<DrawnSvg | null>;
+  /** Told while the poster shown is not yet the one asked for. */
+  onBusy: (busy: boolean) => void;
   svgRef: RefObject<SVGSVGElement | null>;
   tiles: TilePlan | null;
 }) => {
@@ -905,8 +941,8 @@ const StageView = ({
     card?.greeting ?? null
   );
   const apart = useMemo(
-    () => (sheet ? { onBroken, sheet, svgRef: drawnRef } : null),
-    [sheet, onBroken, drawnRef]
+    () => (sheet ? { onBroken, onBusy, sheet, svgRef: drawnRef } : null),
+    [sheet, onBroken, onBusy, drawnRef]
   );
   const shown = {
     ...preview,
@@ -1249,6 +1285,8 @@ const Designing = ({ rootId }: { rootId: string }) => {
     measured
   );
   const { layout, progress, stale } = usePosterLayout(options, metrics);
+  // The worker still paints the poster that was laid out.
+  const [drawing, setDrawing] = useState(false);
   const groups = useGroupHues(
     look,
     layout?.groups ?? NO_GROUPS,
@@ -1336,6 +1374,14 @@ const Designing = ({ rootId }: { rootId: string }) => {
     [bleed, card, faces, ready, printing, style, tiles, look.wall]
   );
   const { pending, shown } = useShown(drawn, stale);
+  const making = makingNote({
+    drawing,
+    options,
+    pending,
+    progress,
+    shown: ready !== null,
+    stale,
+  });
   const onPick = useCallback(
     (pick: Pick, at: ScreenPoint) => {
       void pickPopover.open({ anchor: at, payload: pick });
@@ -1385,6 +1431,7 @@ const Designing = ({ rootId }: { rootId: string }) => {
       {...shown}
       drawing={`${format}:${kind}:${part}:${rootId}`}
       drawnRef={drawnRef}
+      onBusy={setDrawing}
       onPick={onPick}
       progress={progress}
       sheetRef={sheetRef}
@@ -1497,7 +1544,7 @@ const Designing = ({ rootId }: { rootId: string }) => {
             second for a large family), just when the panel should answer.
           */}
           <div className="contents">
-            {stale ? <Updating progress={progress} /> : null}
+            {making ? <Updating progress={making.progress} /> : null}
           </div>
           <div data-slot="poster-notices">
             <AloneNotice part={part} shown={ready?.layout.shown} />

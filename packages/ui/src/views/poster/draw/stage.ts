@@ -193,7 +193,6 @@ export const createStage = (
   let shown: Shown | null = null;
   let painted: Wanted | null = null;
   let asked = 0;
-  let busy = false;
   let again = false;
   let closed = false;
   let scheduled = 0;
@@ -253,27 +252,29 @@ export const createStage = (
     place();
   };
 
+  /** The pictures being painted; settles once the view as it is now has its own. */
+  let running: Promise<void> | null = null;
+
   /** One picture at a time; a view that moved meanwhile gets the next. */
   const refresh = async (): Promise<void> => {
-    if (busy) {
-      again = true;
-      return;
-    }
-    busy = true;
-    try {
-      do {
-        again = false;
-        // oxlint-disable-next-line no-await-in-loop -- each picture is for the view as it is then
-        await paintNear();
-      } while (again);
-    } catch (error) {
-      // Without sharp pictures the poster would stay coarse for good.
-      if (!closed) {
-        onFail(error);
+    again = true;
+    running ??= (async () => {
+      try {
+        while (again) {
+          again = false;
+          // oxlint-disable-next-line no-await-in-loop -- each picture is for the view as it is then
+          await paintNear();
+        }
+      } catch (error) {
+        // Without sharp pictures the poster would stay coarse for good.
+        if (!closed) {
+          onFail(error);
+        }
+      } finally {
+        running = null;
       }
-    } finally {
-      busy = false;
-    }
+    })();
+    await running;
   };
 
   const schedule = (): void => {
@@ -300,6 +301,34 @@ export const createStage = (
   }
   const resized = new ResizeObserver(schedule);
   resized.observe(frame);
+
+  /** The whole sheet, coarse, under the sharp picture. */
+  const paintWhole = async (
+    id: number,
+    sheet: { width: number; height: number },
+    mine: number
+  ): Promise<void> => {
+    const scale = Math.sqrt(WHOLE_PIXELS / (sheet.width * sheet.height));
+    try {
+      const picture = await drawer.paint(
+        id,
+        { left: 0, scale, top: 0 },
+        {
+          height: Math.max(1, Math.round(sheet.height * scale)),
+          width: Math.max(1, Math.round(sheet.width * scale)),
+        }
+      );
+      if (closed || mine !== asked || !picture) {
+        picture?.close();
+        return;
+      }
+      put(whole, picture);
+    } catch (error) {
+      if (!closed) {
+        onFail(error);
+      }
+    }
+  };
 
   return {
     close: () => {
@@ -331,26 +360,17 @@ export const createStage = (
       if (closed || mine !== asked) {
         return null;
       }
-      // First what is looked at, then the whole sheet under it.
+      // First what is looked at: with it the sheet is shown. The whole
+      // sheet under it, for where the view moves next, follows.
       shown = { height: sheet.height, id, width: sheet.width };
       painted = null;
       over.style.width = `${sheet.width}px`;
       over.style.height = `${sheet.height}px`;
       await refresh();
-      const scale = Math.sqrt(WHOLE_PIXELS / (sheet.width * sheet.height));
-      const picture = await drawer.paint(
-        id,
-        { left: 0, scale, top: 0 },
-        {
-          height: Math.max(1, Math.round(sheet.height * scale)),
-          width: Math.max(1, Math.round(sheet.width * scale)),
-        }
-      );
-      if (closed || mine !== asked || !picture) {
-        picture?.close();
+      if (closed || mine !== asked) {
         return null;
       }
-      put(whole, picture);
+      void paintWhole(id, sheet, mine);
       return picks;
     },
   };

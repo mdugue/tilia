@@ -746,17 +746,21 @@ const relaxRows = (rows: Rows, family: Family): Rows => {
     }
     return list;
   };
-  const costOf = (id: string, row: number): number =>
-    (kin.get(id) ?? []).reduce(
-      (sum, { id: other, weight }) =>
-        sum + weight * Math.abs(row - (rowOf.get(other) ?? row)),
-      0
-    );
-  const total = () =>
-    [...rowOf.keys()].reduce(
-      (sum, id) => sum + costOf(id, rowOf.get(id) ?? 0),
-      0
-    );
+  // Loops, not `reduce`: this is asked hundreds of thousands of times.
+  const costOf = (id: string, row: number): number => {
+    let sum = 0;
+    for (const { id: other, weight } of kin.get(id) ?? []) {
+      sum += weight * Math.abs(row - (rowOf.get(other) ?? row));
+    }
+    return sum;
+  };
+  const total = () => {
+    let sum = 0;
+    for (const [id, row] of rowOf) {
+      sum += costOf(id, row);
+    }
+    return sum;
+  };
   const fits = (id: string, row: Set<string> | undefined): boolean => {
     const bar = bars.get(id);
     if (!(bar && row)) {
@@ -809,12 +813,29 @@ const relaxRows = (rows: Rows, family: Family): Rows => {
     let moved = false;
     for (const id of rowOf.keys()) {
       const from = rowOf.get(id) ?? 0;
+      // Where its kin stand, looked up once for all the rows it could take.
+      const theirs: number[] = [];
+      const weights: number[] = [];
+      for (const { id: other, weight } of kin.get(id) ?? []) {
+        const row = rowOf.get(other);
+        if (row !== undefined) {
+          theirs.push(row);
+          weights.push(weight);
+        }
+      }
+      const costAt = (row: number): number => {
+        let sum = 0;
+        for (let index = 0; index < theirs.length; index += 1) {
+          sum += (weights[index] ?? 0) * Math.abs(row - (theirs[index] ?? row));
+        }
+        return sum;
+      };
       let best = from;
-      let bestCost = costOf(id, from);
+      let bestCost = costAt(from);
       const low = Math.max(0, from - RELAX_REACH);
       const high = Math.min(count - 1, from + RELAX_REACH);
       for (let row = low; row <= high; row += 1) {
-        const cost = costOf(id, row);
+        const cost = costAt(row);
         if (cost < bestCost && fits(id, rowsNow[row])) {
           best = row;
           bestCost = cost;
