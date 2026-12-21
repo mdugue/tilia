@@ -6,5 +6,6 @@ export * from "./store";
 export * from "./tables";
 export * from "./tx";
 export * from "./merge";
+export * from "./merge-duplicate";
 export * from "./merge-families";
 export * from "./surname-prefixes";

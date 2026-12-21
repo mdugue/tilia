@@ -15,6 +15,9 @@ const plural = (count: number, one: string, many: string): string =>
 const years = (count: number): string => plural(count, "an", "ans");
 const days = (count: number): string => plural(count, "jour", "jours");
 
+const born = (when: string): string =>
+  when ? `naissance en ${when}` : "naissance inconnue";
+
 export const french: SanityTexts = {
   codes: {
     age_over_limit: "Âge très avancé",
@@ -117,7 +120,7 @@ export const french: SanityTexts = {
       title: "Ascendance en boucle",
     }),
     duplicate_candidate: (a) => ({
-      detail: `${name(a, 0)} (naissance en ${a.text("birthYears")}) et ${name(a, 1)} (naissance en ${a.text("otherBirthYears")}) pourraient être une seule et même personne.`,
+      detail: `${name(a, 0)} (${born(a.text("birthYears"))}) et ${name(a, 1)} (${born(a.text("otherBirthYears"))}) pourraient être une seule et même personne.`,
       title: "Doublon possible",
     }),
     duplicate_family: (a) => ({

@@ -4,6 +4,9 @@ import type { SanityTexts } from "./template";
 const years = (count: number): string => plural(count, "ano", "anos");
 const days = (count: number): string => plural(count, "dia", "dias");
 
+const born = (when: string): string =>
+  when ? `n. ${when}` : "nascimento desconhecido";
+
 export const portuguese: SanityTexts = {
   codes: {
     age_over_limit: "Idade muito avançada",
@@ -106,7 +109,7 @@ export const portuguese: SanityTexts = {
       title: "Ascendência circular",
     }),
     duplicate_candidate: (a) => ({
-      detail: `${name(a, 0)} (n. ${a.text("birthYears")}) e ${name(a, 1)} (n. ${a.text("otherBirthYears")}) podem ser a mesma pessoa.`,
+      detail: `${name(a, 0)} (${born(a.text("birthYears"))}) e ${name(a, 1)} (${born(a.text("otherBirthYears"))}) podem ser a mesma pessoa.`,
       title: "Possível duplicata",
     }),
     duplicate_family: (a) => ({
