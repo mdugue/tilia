@@ -260,9 +260,15 @@ e2e(
 // its thousands of shapes read in the page; while the file is made, a bar
 // under the buttons says how far it is, and the buttons wait for it.
 e2e("a poster saved as a file says how far the file is", async (app) => {
-  const page = await openGestalten(app, "/poster?kind=stems&part=everyone");
+  const name = "Sabine Wolf";
+  const page = await openGestalten(
+    app,
+    `/poster/${app.demo.personId(name)}?kind=fan&part=ancestors`
+  );
   const poster = page.getByRole("img", {
-    name: t("poster:previewLabel", { title: DEMO_PROJECT_NAME }),
+    name: t("poster:previewLabel", {
+      title: t("poster:defaultTitle.ancestors", { name }),
+    }),
   });
   await expect(poster).toHaveAttribute("aria-busy", "false");
   const making = t("poster:export.making");
