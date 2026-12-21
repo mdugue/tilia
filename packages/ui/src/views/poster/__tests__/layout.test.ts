@@ -591,3 +591,53 @@ test("who else belongs is counted on the poster as chosen, not in the whole tree
     everyone.shown - (everyone.included?.infants ?? 0)
   );
 });
+
+test("a wide tree lets its generations move apart, its boxes as they are", () => {
+  const layout = poster("tree", "ancestors", home, 6);
+  // Left as drawn, the rows stand 37 mm apart: a low strip on its sheet.
+  const rows = [...new Set(layout.boxes.map((box) => box.y))].toSorted(
+    (a, b) => a - b
+  );
+  expect((rows[1] ?? 0) - (rows[0] ?? 0)).toBeGreaterThan(60);
+  // Lines still end where boxes begin: the gaps grew, not the boxes.
+  const tops = new Set(layout.boxes.map((box) => Math.round(box.y * 10)));
+  const bottoms = new Set(
+    layout.boxes.map((box) => Math.round((box.y + box.height) * 10))
+  );
+  for (const line of layout.lines) {
+    const ends = [line[0], line.at(-1)].map((point) =>
+      Math.round((point?.[1] ?? 0) * 10)
+    );
+    expect(ends.some((y) => tops.has(y) || bottoms.has(y))).toBe(true);
+  }
+});
+
+test("a legend under the drawing is counted apart, for the foot of the sheet", () => {
+  const tree = poster("tree", "ancestors", home);
+  expect(tree.legend.length).toBeGreaterThan(1);
+  expect(tree.foot).toBeGreaterThan(0);
+  expect(poster("tree", "ancestors", home, 4, { legend: false }).foot).toBe(
+    undefined
+  );
+});
+
+test("the stems leave the places of origin to the legend", () => {
+  const stems = poster("stems", "everyone", home);
+  expect(stems.sun?.labels).toEqual([]);
+  expect(
+    poster("stems", "everyone", home, 4, { legend: false }).sun?.labels.length
+  ).toBeGreaterThan(0);
+});
+
+/** How far a decade runs on a timeline, in mm. */
+const perDecade = (ticks: { x: number }[] | undefined) =>
+  (ticks?.[1]?.x ?? 0) - (ticks?.[0]?.x ?? 0);
+
+test("a timeline of few lives draws its years closer and stays in shape", () => {
+  const parent = parentsOf(snapshot, home)[0]?.parentId ?? home;
+  const few = poster("timeline", "descendants", parent).timeline;
+  expect(few?.rows).toBeLessThan(12);
+  const many = poster("timeline", "everyone", home).timeline;
+  expect(perDecade(few?.ticks)).toBeLessThan(perDecade(many?.ticks));
+  expect((few?.width ?? 0) / (few?.height ?? 1)).toBeLessThan(4);
+});

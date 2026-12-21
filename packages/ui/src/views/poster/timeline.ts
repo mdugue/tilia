@@ -22,6 +22,13 @@ type TimelinePart = "ancestors" | "descendants" | "everyone";
 
 /** Millimetres per year, height of a row and of its bar, size of a name. */
 const YEAR = 2;
+/**
+ * A family of few lives would be a thin strip at `YEAR`: its years move
+ * closer, step by step, until the drawing is no more than `WIDEST` times as
+ * wide as high, so it fills a sheet and its names come out larger on it.
+ */
+const YEAR_STEPS = [YEAR, 1.6, 1.25, 1, 0.8] as const;
+const WIDEST = 3.2;
 export const ROW = 3.6;
 export const BAR = 2.8;
 export const TIMELINE_FONT = 2.2;
@@ -947,59 +954,69 @@ export const layoutTimeline = (
     names
   );
   const first = Math.floor(((lives[0]?.born ?? now) - 5) / 10) * 10;
-  const xOf = (year: number) => MARGIN + (year - first) * YEAR;
-  const rows = relaxRows(
-    placeRows(lives, placing, (life, row) => {
-      const text = names.full(life.id);
-      const x0 = xOf(life.born);
-      const pair = pairOf(life.id);
-      return {
-        group: groupOf(life.id),
-        ...(pair ? { pair } : {}),
-        fadeIn: life.fadeIn,
-        fadeOut: life.fadeOut,
-        married:
-          life.id !== rootId &&
-          !(family.father.has(life.id) || family.mother.has(life.id)),
-        personId: life.id,
-        reach: Math.max(
-          xOf(life.end),
-          x0 +
-            PAD +
-            words.width(text, strong.has(life.id)) * TIMELINE_FONT +
-            PAD
-        ),
-        row,
-        strong: strong.has(life.id),
-        text,
-        x0,
-        x1: xOf(life.end),
-      };
-    }),
-    family
-  );
-  const last = Math.max(now, ...lives.map((life) => life.end));
-  const right = Math.max(xOf(last), ...rows.ends) + MARGIN;
-  const ticks: TimelineLayout["ticks"] = [];
-  for (let year = first; xOf(year) <= right - MARGIN; year += 10) {
-    ticks.push({ major: year % 50 === 0, x: xOf(year), year });
-  }
-  const lastYear = first + (right - 2 * MARGIN) / YEAR;
-  const eras = ERAS.filter(
-    (era) => era.to >= first && era.from <= lastYear
-  ).map((era) => ({ id: era.id, x0: xOf(era.from), x1: xOf(era.to) }));
-  return {
-    bars: rows.bars,
-    eras,
-    height: 2 * AXIS + rows.ends.length * ROW,
-    legend,
-    links: linksOf(rows, family),
-    marked,
-    pitch: ROW,
-    rows: rows.ends.length,
-    shown: rows.bars.length,
-    ticks,
-    undated: ids.length - rows.bars.length,
-    width: right,
+  const laid = (perYear: number): TimelineLayout => {
+    const xOf = (year: number) => MARGIN + (year - first) * perYear;
+    const rows = relaxRows(
+      placeRows(lives, placing, (life, row) => {
+        const text = names.full(life.id);
+        const x0 = xOf(life.born);
+        const pair = pairOf(life.id);
+        return {
+          group: groupOf(life.id),
+          ...(pair ? { pair } : {}),
+          fadeIn: life.fadeIn,
+          fadeOut: life.fadeOut,
+          married:
+            life.id !== rootId &&
+            !(family.father.has(life.id) || family.mother.has(life.id)),
+          personId: life.id,
+          reach: Math.max(
+            xOf(life.end),
+            x0 +
+              PAD +
+              words.width(text, strong.has(life.id)) * TIMELINE_FONT +
+              PAD
+          ),
+          row,
+          strong: strong.has(life.id),
+          text,
+          x0,
+          x1: xOf(life.end),
+        };
+      }),
+      family
+    );
+    const last = Math.max(now, ...lives.map((life) => life.end));
+    const right = Math.max(xOf(last), ...rows.ends) + MARGIN;
+    const ticks: TimelineLayout["ticks"] = [];
+    for (let year = first; xOf(year) <= right - MARGIN; year += 10) {
+      ticks.push({ major: year % 50 === 0, x: xOf(year), year });
+    }
+    const lastYear = first + (right - 2 * MARGIN) / perYear;
+    const eras = ERAS.filter(
+      (era) => era.to >= first && era.from <= lastYear
+    ).map((era) => ({ id: era.id, x0: xOf(era.from), x1: xOf(era.to) }));
+    return {
+      bars: rows.bars,
+      eras,
+      height: 2 * AXIS + rows.ends.length * ROW,
+      legend,
+      links: linksOf(rows, family),
+      marked,
+      pitch: ROW,
+      rows: rows.ends.length,
+      shown: rows.bars.length,
+      ticks,
+      undated: ids.length - rows.bars.length,
+      width: right,
+    };
   };
+  let best = laid(YEAR);
+  for (const perYear of YEAR_STEPS.slice(1)) {
+    if (best.width <= best.height * WIDEST) {
+      break;
+    }
+    best = laid(perYear);
+  }
+  return best;
 };

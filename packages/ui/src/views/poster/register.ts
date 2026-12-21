@@ -1,6 +1,9 @@
+import type { LegendEntry } from "./colours";
 import { namesIn } from "./layout";
 import type { PosterLayout } from "./layout";
-import { POSTER_MARGIN, TITLE_BAND, tileName } from "./paper";
+import { GUESSED_LETTER } from "./metrics";
+import { POSTER_MARGIN, sheetFrame, tileName } from "./paper";
+import type { SheetFrame } from "./paper";
 import { rowY } from "./timeline";
 
 /*
@@ -25,19 +28,50 @@ interface PosterGrid {
   cellHeight: number;
 }
 
-/** Where the drawing of `layout` stands on a sheet of `width` × `height`. */
+/** Where the drawing stands in the room it does not fill: a little above the middle. */
+const OPTICAL_MIDDLE = 0.46;
+
+/** The entries of a legend that stands under the drawing, else none. */
+export const footLegend = (
+  layout: Pick<PosterLayout, "legend" | "foot">
+): PosterLayout["legend"] => ((layout.foot ?? 0) > 0 ? layout.legend : []);
+
+/** Width of a legend entry's words, in text heights. */
+export const entryWidth = (entry: LegendEntry): number =>
+  entry.width ?? entry.label.length * GUESSED_LETTER;
+
+/** The frame of the sheet a layout goes on: its legend at the foot counted in. */
+export const frameOf = (
+  layout: Pick<PosterLayout, "legend" | "foot">,
+  width: number,
+  height: number
+): SheetFrame => sheetFrame(width, height, footLegend(layout).map(entryWidth));
+
+/** Height of the drawing alone: a legend under it goes to the sheet's foot. */
+export const drawingHeight = (
+  layout: Pick<PosterLayout, "height" | "foot">
+): number => layout.height - (layout.foot ?? 0);
+
+/**
+ * Where the drawing of `layout` stands on a sheet of `width` × `height`:
+ * between the title at the head and the legend at the foot, in the middle
+ * of the width.
+ */
 export const drawingOrigin = (
-  layout: Pick<PosterLayout, "width" | "height">,
+  layout: Pick<PosterLayout, "width" | "height" | "legend" | "foot">,
   width: number,
   height: number,
   scale: number
-): { left: number; top: number } => ({
-  left: (width - layout.width * scale) / 2,
-  top: Math.max(
-    POSTER_MARGIN,
-    (height - (layout.height + TITLE_BAND) * scale) / 2
-  ),
-});
+): { left: number; top: number; frame: SheetFrame } => {
+  const frame = frameOf(layout, width, height);
+  const room = height - 2 * frame.margin - frame.head - frame.foot;
+  const spare = Math.max(0, room - drawingHeight(layout) * scale);
+  return {
+    frame,
+    left: (width - layout.width * scale) / 2,
+    top: frame.margin + frame.head + spare * OPTICAL_MIDDLE,
+  };
+};
 
 /** The squares of a sheet of `width` × `height`, inside its margin. */
 export const posterGrid = (width: number, height: number): PosterGrid => {
@@ -131,11 +165,7 @@ export const registerOf = (
   const { left, top } = drawingOrigin(layout, width, height, scale);
   const squares = new Map<string, Set<string>>();
   for (const [personId, x, y] of placesOf(layout)) {
-    const square = squareAt(
-      grid,
-      left + x * scale,
-      top + (y + TITLE_BAND) * scale
-    );
+    const square = squareAt(grid, left + x * scale, top + y * scale);
     const found = squares.get(personId) ?? new Set<string>();
     found.add(square);
     squares.set(personId, found);

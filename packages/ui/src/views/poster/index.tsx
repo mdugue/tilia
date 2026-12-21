@@ -88,10 +88,8 @@ import {
   fitPapers,
   PAPERS,
   planTiles,
-  POSTER_MARGIN,
   READABLE,
   recommendedPaper,
-  TITLE_BAND,
   withBleed,
 } from "./paper";
 import type { PaperFit, SheetSide, TilePlan } from "./paper";
@@ -106,6 +104,7 @@ import {
   usePaperSummary,
 } from "./print-step";
 import type { Output } from "./print-step";
+import { drawingHeight, entryWidth, footLegend, frameOf } from "./register";
 import { useRegister, RegisterDocument } from "./register-page";
 import { PosterStart } from "./start";
 import { PosterTiles, TileGrid } from "./tiles";
@@ -672,22 +671,18 @@ const onPaper = (layout: PosterLayout, fit: PaperFit): PosterLayout => {
   if (!layout.timeline) {
     return layout;
   }
-  const room = (fit.height - 2 * POSTER_MARGIN) / fit.scale - TITLE_BAND;
+  const frame = frameOf(layout, fit.width, fit.height);
+  const room =
+    (fit.height - 2 * frame.margin - frame.head - frame.foot) / fit.scale;
   const timeline = stretchTimeline(layout.timeline, room);
   // A legend switched off stays off when the rows move apart.
   const groups = layout.legend.length > 0 ? layout.groups : [];
   const placed = timelineLegend(timeline, groups);
-  const foot = placed.height - timeline.height;
-  if (foot === 0) {
-    return { ...layout, ...placed, timeline };
-  }
-  // A legend at the foot takes its room from the stretch.
-  const shorter = stretchTimeline(layout.timeline, room - foot);
-  return {
-    ...layout,
-    ...timelineLegend(shorter, groups),
-    timeline: shorter,
-  };
+  // Rows moved apart leave the corner at least as free as before; a legend
+  // that left it all the same would have no room at the foot.
+  return placed.foot > 0 && frame.foot === 0
+    ? layout
+    : { ...layout, ...placed, timeline };
 };
 
 /** Said while the tree has no one to draw. */
@@ -834,7 +829,13 @@ const usePaper = (
   const fits = useMemo(
     () =>
       layout && !card
-        ? fitPapers(layout.width, layout.height, layout.nameSizes, side)
+        ? fitPapers(
+            layout.width,
+            drawingHeight(layout),
+            layout.nameSizes,
+            side,
+            footLegend(layout).map(entryWidth)
+          )
         : [],
     [layout, card, side]
   );

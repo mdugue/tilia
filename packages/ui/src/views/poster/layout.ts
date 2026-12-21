@@ -241,6 +241,12 @@ export interface PosterLayout {
   legend: LegendItem[];
   /** Every group with a colour, the largest first, for choosing colours. */
   groups: LegendEntry[];
+  /**
+   * Height the legend adds under the drawing, in mm at scale 1; 0 or absent
+   * where it stands inside the drawing or there is none. A poster sets
+   * such a legend at the foot of its sheet instead (`sheetPlan`).
+   */
+  foot?: number;
   /** One fan around a person (kind "fan"). */
   fan?: FanPoster;
   /** Every stem as a packed fan (kind "stems"). */
@@ -1430,6 +1436,76 @@ const through =
     return last[1] + (value - last[0]) * Math.sign(last[1] - first[1] || 1);
   };
 
+/**
+ * The room a drawing has on a sheet lying across, between title and legend,
+ * as width to height: a tree wider than this leaves paper empty above and
+ * below it.
+ */
+const SHEET_ACROSS = 1.75;
+/** The gaps between a tree's generations grow at most this much. */
+const MOST_AIR = 2.6;
+
+/**
+ * A wide tree with few generations would stand as a low strip on its sheet:
+ * its generations move apart, the boxes as they are, until it fills a sheet
+ * lying across or its gaps are `MOST_AIR` times as high.
+ */
+const aired = (drawing: Drawing): Drawing => {
+  const wanted = drawing.width / SHEET_ACROSS;
+  if (drawing.height >= wanted || drawing.boxes.length === 0) {
+    return drawing;
+  }
+  // The stretches of the height that boxes stand in, merged.
+  const spans: [number, number][] = [];
+  for (const box of drawing.boxes.toSorted((a, b) => a.y - b.y)) {
+    const last = spans.at(-1);
+    if (last && box.y <= last[1]) {
+      last[1] = Math.max(last[1], box.y + box.height);
+    } else {
+      spans.push([box.y, box.y + box.height]);
+    }
+  }
+  let solid = 0;
+  for (const [top, bottom] of spans) {
+    solid += bottom - top;
+  }
+  const first = spans[0]?.[0] ?? 0;
+  const last = spans.at(-1)?.[1] ?? drawing.height;
+  const gaps = last - first - solid;
+  if (gaps <= 0) {
+    return drawing;
+  }
+  const rest = drawing.height - (last - first);
+  const air = Math.min(MOST_AIR, (wanted - solid - rest) / gaps);
+  if (air <= 1) {
+    return drawing;
+  }
+  const knots: [number, number][] = [];
+  let to = first;
+  let before = first;
+  for (const [top, bottom] of spans) {
+    to += (top - before) * air;
+    knots.push([top, to]);
+    to += bottom - top;
+    knots.push([bottom, to]);
+    before = bottom;
+  }
+  const down = through(knots);
+  const lowered = (line: [number, number][]): [number, number][] =>
+    line.map(([x, y]) => [x, down(y)]);
+  return {
+    ...drawing,
+    boxes: drawing.boxes.map((box) => ({ ...box, y: down(box.y) })),
+    couples: drawing.couples.map((couple) => ({
+      ...couple,
+      y: down(couple.y),
+    })),
+    ...(drawing.halfLines ? { halfLines: drawing.halfLines.map(lowered) } : {}),
+    height: down(drawing.height),
+    lines: drawing.lines.map(lowered),
+  };
+};
+
 /** Room between two columns of a tree lying on its side. */
 const COLUMN_GAP = 14;
 /** Room between two boxes one under the other in a column. */
@@ -2068,21 +2144,21 @@ const cornerLegend = (
 export const timelineLegend = (
   timeline: TimelineLayout,
   groups: readonly LegendEntry[]
-): { legend: LegendItem[]; height: number } => {
+): { legend: LegendItem[]; height: number; foot: number } => {
   const entries = legendEntries(groups);
   if (entries.length < 2) {
-    return { height: timeline.height, legend: [] };
+    return { foot: 0, height: timeline.height, legend: [] };
   }
   const corner = cornerLegend(timeline, entries);
   if (corner) {
-    return { height: timeline.height, legend: corner };
+    return { foot: 0, height: timeline.height, legend: corner };
   }
   const { items, height } = placeLegend(
     entries,
     timeline.width,
     timeline.height
   );
-  return { height: timeline.height + height, legend: items };
+  return { foot: height, height: timeline.height + height, legend: items };
 };
 
 const withLegend = ({ groups, ...layout }: Built): PosterLayout => {
@@ -2098,7 +2174,13 @@ const withLegend = ({ groups, ...layout }: Built): PosterLayout => {
     return { ...layout, groups, legend: [] };
   }
   const { items, height } = placeLegend(entries, layout.width, layout.height);
-  return { ...layout, groups, height: layout.height + height, legend: items };
+  return {
+    ...layout,
+    foot: height,
+    groups,
+    height: layout.height + height,
+    legend: items,
+  };
 };
 
 const EMPTY: Drawing = {
@@ -2182,7 +2264,9 @@ const treePoster = (snapshot: TreeSnapshot, options: PosterOptions): Built => {
           options.otherParents && form !== "arc"
         )
       : shaped;
-  const { drawing, rows, bands } = laidOut(withKin, form, words);
+  const roomy =
+    form === "classic" || form === "staggered" ? aired(withKin) : withKin;
+  const { drawing, rows, bands } = laidOut(roomy, form, words);
   return {
     ...treeLayout(drawing),
     bands,
@@ -2483,8 +2567,14 @@ export const layoutPoster = (
       legend: [],
     };
   }
+  // The legend names the places of origin: written large over the fans as
+  // well, they only stood in the way of the names.
+  const named =
+    built.sun && options.arrangement !== "islands"
+      ? { ...built, sun: { ...built.sun, labels: [] } }
+      : built;
   return {
-    ...withLegend({ ...built, groups }),
+    ...withLegend({ ...named, groups }),
     included: counts,
     left: reached.left,
   };

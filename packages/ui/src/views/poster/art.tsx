@@ -9,9 +9,16 @@ import { FanPosterArt } from "./fan-art";
 import { LEGEND_FONT } from "./layout";
 import type { BoxStyle, LegendItem, PosterLayout } from "./layout";
 import type { Measure } from "./metrics";
-import { columnName, POSTER_MARGIN, TITLE_BAND } from "./paper";
+import {
+  columnName,
+  FOOT_DOT,
+  FOOT_GAP,
+  FOOT_ROW,
+  POSTER_MARGIN,
+} from "./paper";
+import type { SheetFrame } from "./paper";
 import { groupMark, TITLE_MARK } from "./pick";
-import { drawingOrigin, posterGrid } from "./register";
+import { drawingOrigin, entryWidth, footLegend, posterGrid } from "./register";
 import { SunArt } from "./sun-art";
 import { TimelineArt } from "./timeline-art";
 import { TreeArt } from "./tree-art";
@@ -152,9 +159,12 @@ export const paperColours = (
 const Legend = ({
   items,
   colours,
+  font = LEGEND_FONT,
 }: {
   items: readonly LegendItem[];
   colours: Colours;
+  /** Height of its letters, in the units it is drawn in. */
+  font?: number;
 }) => (
   <g>
     {items.map((item) => (
@@ -163,13 +173,13 @@ const Legend = ({
           cx={item.x}
           cy={item.y}
           fill={mix(hueOf(item.group, colours.hues), colours.box, 0.3)}
-          r={LEGEND_FONT * 0.42}
+          r={font * 0.42}
         />
         <text
           dominantBaseline="central"
           fill={colours.ink}
-          fontSize={LEGEND_FONT}
-          x={item.x + LEGEND_FONT * 0.9}
+          fontSize={font}
+          x={item.x + font * 0.9}
           y={item.y}
         >
           {item.label}
@@ -178,6 +188,51 @@ const Legend = ({
     ))}
   </g>
 );
+
+/**
+ * The legend's entries in rows at the foot of a sheet, each row centred:
+ * set in the sheet's own measure, so it reads as well under a drawing
+ * shrunk far as under a small one.
+ */
+const footItems = (
+  entries: readonly LegendItem[],
+  frame: SheetFrame,
+  width: number,
+  height: number
+): LegendItem[] => {
+  const room = width - 2 * frame.margin;
+  const widthOf = (entry: LegendItem) =>
+    (entryWidth(entry) + FOOT_DOT) * frame.text;
+  const gap = FOOT_GAP * frame.text;
+  const rows: LegendItem[][] = [[]];
+  let used = 0;
+  for (const entry of entries) {
+    const need = widthOf(entry);
+    const row = rows.at(-1);
+    if (row && row.length > 0 && used + need > room) {
+      rows.push([entry]);
+      used = need + gap;
+    } else {
+      row?.push(entry);
+      used += need + gap;
+    }
+  }
+  const items: LegendItem[] = [];
+  const first =
+    height - frame.margin - (rows.length - 0.5) * FOOT_ROW * frame.text;
+  for (const [index, row] of rows.entries()) {
+    let total = gap * (row.length - 1);
+    for (const entry of row) {
+      total += widthOf(entry);
+    }
+    let x = (width - total) / 2 + frame.text * 0.42;
+    for (const entry of row) {
+      items.push({ ...entry, x, y: first + index * FOOT_ROW * frame.text });
+      x += widthOf(entry) + gap;
+    }
+  }
+  return items;
+};
 
 /** Size of the squares' names in the margin, in mm. */
 const GRID_FONT = 4;
@@ -286,7 +341,10 @@ const DrawingParts = ({
   scale,
   marks,
   words,
+  legend = true,
 }: {
+  /** The legend where the layout placed it; a poster sets one at the sheet's foot itself. */
+  legend?: boolean;
   words: ArtWords;
   /** The names' face follows the title's (`nameFontOf`). */
   font: PosterFont;
@@ -370,11 +428,14 @@ const DrawingParts = ({
           words={words}
         />
       ) : null}
-      <Legend colours={colours} items={layout.legend} />
+      {legend ? <Legend colours={colours} items={layout.legend} /> : null}
     </g>
   );
 };
 export const Drawing = memo(DrawingParts);
+
+/** The app's own letter alternates stay off a poster. */
+const PLAIN_LETTERS = { fontFeatureSettings: "normal" } as const;
 
 const TITLE_SIZE = 11;
 /** Share of the width a title may take. */
@@ -384,7 +445,6 @@ const FLUSH_ROOM = 0.62;
 /** Below this a title breaks into two lines rather than shrink further. */
 const TITLE_SMALLEST_LINE = 7;
 export const TITLE_LINE_HEIGHT = 1.15;
-const SUBTITLE_SIZE = 3.6;
 
 /** Splits a title at the space nearest its middle. */
 const halves = (title: string): string[] => {
@@ -477,42 +537,61 @@ export const FrameArt = ({
   />
 );
 
-/** Title and subtitle in the band above the drawing: centred, or flush on the free side of a turned fan. */
+/** The subtitle's height beside the title's. */
+const SUBTITLE_SHARE = 0.3;
+/** Its small capitals stand a little apart, in letter heights. */
+const SUBTITLE_SPACING = 0.12;
+/** From the title's last line down to the subtitle's, in subtitle heights. */
+const SUBTITLE_DROP = 2.1;
+const SMALL_CAPS = { fontVariantCaps: "all-small-caps" } as const;
+
+/**
+ * Title and subtitle at the head of the sheet, sized by the sheet: centred,
+ * or flush on the free side of a turned fan. The subtitle is set in small
+ * capitals in the names' face, as a book sets the line under its title.
+ */
 const TitleArt = ({
   title,
   subtitle,
-  width,
+  left,
+  right,
+  frame,
   colours,
   measure,
   align,
+  nameFont,
 }: {
   title: string;
   subtitle: string;
-  width: number;
+  /** Between these the title stands, in mm on the sheet. */
+  left: number;
+  right: number;
+  frame: SheetFrame;
   colours: Colours;
   measure: Measure;
   align: TitleAlign;
+  nameFont: string;
 }) => {
   const flush = align !== "middle";
-  const fitted = titleLines(title, width, measure, TITLE_SIZE, flush);
+  const fitted = titleLines(title, right - left, measure, frame.title, flush);
   const { lines } = fitted;
-  // Two lines and the subtitle under them still fit the band.
-  const fontSize = subtitle
-    ? Math.min(
-        fitted.fontSize,
-        (TITLE_BAND - 2 - SUBTITLE_SIZE * 2.2) /
-          (1 + (lines.length - 1) * TITLE_LINE_HEIGHT)
-      )
-    : fitted.fontSize;
+  const small = frame.title * SUBTITLE_SHARE;
+  // Two lines and the subtitle under them still fit the head.
+  const fontSize = Math.min(
+    fitted.fontSize,
+    (frame.head * 0.82 - (subtitle ? small * SUBTITLE_DROP : 0)) /
+      (1 + (lines.length - 1) * TITLE_LINE_HEIGHT)
+  );
   const step = fontSize * TITLE_LINE_HEIGHT;
-  const last = fontSize + (lines.length - 1) * step;
-  const x = alignedX(align, 0, width);
+  const top = frame.margin;
+  const last = top + fontSize * 0.86 + (lines.length - 1) * step;
+  const x = alignedX(align, left, right);
   return (
     <>
       <text
         fill={colours.ink}
         fontSize={fontSize}
-        letterSpacing={0.2}
+        letterSpacing={fontSize * 0.012}
         textAnchor={align}
       >
         {lines.map((line, index) => (
@@ -521,7 +600,7 @@ const TitleArt = ({
             // oxlint-disable-next-line react/no-array-index-key
             key={index}
             x={x}
-            y={fontSize + index * step}
+            y={top + fontSize * 0.86 + index * step}
           >
             {line}
           </tspan>
@@ -530,10 +609,13 @@ const TitleArt = ({
       {subtitle ? (
         <text
           fill={colours.muted}
-          fontSize={SUBTITLE_SIZE}
+          fontFamily={nameFont}
+          fontSize={small * 1.18}
+          letterSpacing={small * SUBTITLE_SPACING}
+          style={SMALL_CAPS}
           textAnchor={align}
           x={x}
-          y={Math.min(last + SUBTITLE_SIZE * 2.2, TITLE_BAND - 2)}
+          y={last + small * SUBTITLE_DROP}
         >
           {subtitle}
         </text>
@@ -593,9 +675,16 @@ export const PosterArt = ({
   bleed?: number;
 }) => {
   const colours = paperColours(style.theme, style.hues, style.tone);
-  const { left, top } = drawingOrigin(layout, width, height, scale);
+  const { left, top, frame } = drawingOrigin(layout, width, height, scale);
+  const align = titleAlignOf(layout);
+  const drawnWidth = layout.width * scale;
+  // A title set flush follows the drawing's side; a centred one the sheet.
+  const flush = align !== "middle";
+  const atFoot = footLegend(layout);
   return (
-    <g fontFamily={POSTER_FONTS[style.font]}>
+    // The app sets alternates of its own face on the page; a poster's faces
+    // keep their plain letters, as an exported file shows them.
+    <g fontFamily={POSTER_FONTS[style.font]} style={PLAIN_LETTERS}>
       <rect
         fill={colours.background}
         height={height + 2 * bleed}
@@ -603,44 +692,55 @@ export const PosterArt = ({
         x={-bleed}
         y={-bleed}
       />
+      <rect
+        {...TITLE_MARK}
+        fill="none"
+        height={frame.head}
+        pointerEvents="all"
+        width={width - 2 * frame.margin}
+        x={frame.margin}
+        y={frame.margin}
+      />
+      <TitleArt
+        align={align}
+        colours={colours}
+        frame={frame}
+        left={flush ? left : frame.margin}
+        measure={style.titleMeasure}
+        nameFont={nameFontOf(style.font)}
+        right={flush ? left + drawnWidth : width - frame.margin}
+        subtitle={style.subtitle}
+        title={style.title}
+      />
       <g transform={`translate(${left} ${top}) scale(${scale})`}>
-        <rect
-          {...TITLE_MARK}
-          fill="none"
-          height={TITLE_BAND}
-          pointerEvents="all"
-          width={layout.width}
-          x={0}
-          y={0}
+        <Drawing
+          font={style.font}
+          legend={atFoot.length === 0}
+          marks
+          scale={scale}
+          bridges={style.bridges}
+          ties={style.ties}
+          hues={style.hues}
+          tone={style.tone}
+          layout={layout}
+          marked={style.marked}
+          measure={style.measure}
+          nameStyle={style.nameStyle}
+          boxStyle={style.boxStyle}
+          bands={style.bands}
+          theme={style.theme}
+          words={style.words}
         />
-        <TitleArt
-          align={titleAlignOf(layout)}
-          colours={colours}
-          subtitle={style.subtitle}
-          measure={style.titleMeasure}
-          title={style.title}
-          width={layout.width}
-        />
-        <g transform={`translate(0 ${TITLE_BAND})`}>
-          <Drawing
-            font={style.font}
-            marks
-            scale={scale}
-            bridges={style.bridges}
-            ties={style.ties}
-            hues={style.hues}
-            tone={style.tone}
-            layout={layout}
-            marked={style.marked}
-            measure={style.measure}
-            nameStyle={style.nameStyle}
-            boxStyle={style.boxStyle}
-            bands={style.bands}
-            theme={style.theme}
-            words={style.words}
+      </g>
+      {atFoot.length > 0 ? (
+        <g fontFamily={nameFontOf(style.font)}>
+          <Legend
+            colours={colours}
+            font={frame.text}
+            items={footItems(atFoot, frame, width, height)}
           />
         </g>
-      </g>
+      ) : null}
       {style.grid ? (
         <GridArt colours={colours} height={height} width={width} />
       ) : null}

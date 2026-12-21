@@ -172,6 +172,9 @@ const passes = (link: TimelineLayout["links"][number]): boolean =>
 
 /** The rim of paper on both sides of a line drawn over bars, in mm. */
 const LINK_RIM = 0.7;
+/** A fine line in the ink's colour reads sharper in print than a broad pale one. */
+const LINK_WIDTH = 0.18;
+const LINK_PALE = 0.4;
 
 /**
  * A parent's line down to a child. Between neighbouring rows it runs under
@@ -202,8 +205,8 @@ const LinkLine = ({
         />
       )}
       <line
-        stroke={colours.line}
-        strokeWidth={0.25}
+        stroke={mix(colours.ink, colours.background, LINK_PALE)}
+        strokeWidth={LINK_WIDTH}
         x1={link.x}
         x2={link.x}
         y1={y1}
@@ -223,7 +226,12 @@ const LinkDot = ({
   colours: TimelineColours;
   pitch: number;
 }) => (
-  <circle cx={link.x} cy={rowY(link.from, pitch)} fill={colours.line} r={0.5} />
+  <circle
+    cx={link.x}
+    cy={rowY(link.from, pitch)}
+    fill={mix(colours.ink, colours.background, LINK_PALE)}
+    r={0.42}
+  />
 );
 
 /** Lives on a time axis, with the times the family lived through behind. */
@@ -246,7 +254,7 @@ export const TimelineArt = ({
         <g key={era.id}>
           <rect
             fill={colours.line}
-            fillOpacity={0.14}
+            fillOpacity={0.1}
             height={bottom - AXIS}
             width={Math.max(era.x1 - era.x0, 1)}
             x={era.x0}
