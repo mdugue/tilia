@@ -1,4 +1,4 @@
-import { hueOf, inkOn, mix } from "./colours";
+import { hueOf, inkOn, mix, inked } from "./colours";
 import { personMark } from "./pick";
 import { DiscText, FAINT, RingField, RingName } from "./ring-art";
 import type { PaperColours } from "./ring-art";
@@ -157,7 +157,7 @@ const Bridge = ({
       pointerEvents="none"
       stroke={stroke}
       strokeLinecap="round"
-      strokeWidth={BRIDGE_WIDTH}
+      strokeWidth={inked(BRIDGE_WIDTH, colours)}
     >
       <path
         d={`M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`}
@@ -192,7 +192,7 @@ const TimeAxis = ({
           <line
             stroke={colours.muted}
             strokeOpacity={0.35}
-            strokeWidth={0.25}
+            strokeWidth={inked(0.25, colours)}
             x1={tick.x}
             x2={tick.x}
             y1={0}
@@ -212,7 +212,7 @@ const TimeAxis = ({
       ))}
       <line
         stroke={colours.ink}
-        strokeWidth={0.35}
+        strokeWidth={inked(0.35, colours)}
         x1={axis.from}
         x2={axis.to}
         y1={axis.y}
@@ -231,6 +231,41 @@ const TimeAxis = ({
       )}
     </g>
   );
+};
+
+/** Up to this many bridges all show; more of them become a tangle. */
+const MOST_BRIDGES = 15;
+
+/**
+ * The bridges a poster draws. A few all show. Of many, only those of the
+ * persons who stand out (the line of the person the poster is made for),
+ * so a large family keeps a few clear lines instead of a web; where no
+ * one stands out, all of them stay, faint.
+ */
+const bridgesShown = (
+  sun: SunLayout,
+  marked: Marked
+): { bridge: SunBridge; faint: boolean }[] => {
+  if (sun.bridges.length <= MOST_BRIDGES) {
+    return sun.bridges.map((bridge) => ({
+      bridge,
+      faint: marked !== null && !marked.has(bridge.fromId),
+    }));
+  }
+  const strong =
+    marked ??
+    new Set(
+      sun.fans.flatMap((fan) => [
+        ...(fan.ancestor ? [fan.founderId] : []),
+        ...fan.segments
+          .filter((segment) => segment.strong)
+          .map((segment) => segment.personId),
+      ])
+    );
+  const own = sun.bridges.filter((bridge) => strong.has(bridge.fromId));
+  return own.length > 0
+    ? own.map((bridge) => ({ bridge, faint: false }))
+    : sun.bridges.map((bridge) => ({ bridge, faint: true }));
 };
 
 /** Every stem as a fan, with the places of origin written large behind. */
@@ -276,11 +311,11 @@ export const SunArt = ({
       </text>
     ))}
     {bridges
-      ? sun.bridges.map((bridge) => (
+      ? bridgesShown(sun, marked).map(({ bridge, faint }) => (
           <Bridge
             bridge={bridge}
             colours={colours}
-            faint={marked !== null && !marked.has(bridge.fromId)}
+            faint={faint}
             key={`${bridge.fromId}:${bridge.toId}`}
           />
         ))

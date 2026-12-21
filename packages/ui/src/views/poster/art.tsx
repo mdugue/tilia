@@ -2,8 +2,8 @@ import type { NameStyle } from "@urahn/core";
 import { memo } from "react";
 
 import type { ArtWords } from "./art-words";
-import { hueOf, mix } from "./colours";
-import type { Hues } from "./colours";
+import { hueOf, LEAST_LINE, mix } from "./colours";
+import type { Hues, LegendEntry } from "./colours";
 import type { TitleAlign } from "./fan";
 import { FanPosterArt } from "./fan-art";
 import { LEGEND_FONT } from "./layout";
@@ -156,6 +156,9 @@ export const paperColours = (
   tone,
 });
 
+/** How far the words ahead of a legend step back behind its entries. */
+const LEAD_PALE = 0.35;
+
 const Legend = ({
   items,
   colours,
@@ -167,25 +170,38 @@ const Legend = ({
   font?: number;
 }) => (
   <g>
-    {items.map((item) => (
-      <g {...groupMark(item.group)} key={item.label}>
-        <circle
-          cx={item.x}
-          cy={item.y}
-          fill={mix(hueOf(item.group, colours.hues), colours.box, 0.3)}
-          r={font * 0.42}
-        />
+    {items.map((item) =>
+      item.lead ? (
         <text
           dominantBaseline="central"
-          fill={colours.ink}
+          fill={mix(colours.ink, colours.background, LEAD_PALE)}
           fontSize={font}
+          key={item.label}
           x={item.x + font * 0.9}
           y={item.y}
         >
           {item.label}
         </text>
-      </g>
-    ))}
+      ) : (
+        <g {...groupMark(item.group)} key={item.label}>
+          <circle
+            cx={item.x}
+            cy={item.y}
+            fill={mix(hueOf(item.group, colours.hues), colours.box, 0.3)}
+            r={font * 0.42}
+          />
+          <text
+            dominantBaseline="central"
+            fill={colours.ink}
+            fontSize={font}
+            x={item.x + font * 0.9}
+            y={item.y}
+          >
+            {item.label}
+          </text>
+        </g>
+      )
+    )}
   </g>
 );
 
@@ -195,16 +211,16 @@ const Legend = ({
  * shrunk far as under a small one.
  */
 const footItems = (
-  entries: readonly LegendItem[],
+  entries: readonly LegendEntry[],
   frame: SheetFrame,
   width: number,
   height: number
 ): LegendItem[] => {
   const room = width - 2 * frame.margin;
-  const widthOf = (entry: LegendItem) =>
+  const widthOf = (entry: LegendEntry) =>
     (entryWidth(entry) + FOOT_DOT) * frame.text;
   const gap = FOOT_GAP * frame.text;
-  const rows: LegendItem[][] = [[]];
+  const rows: LegendEntry[][] = [[]];
   let used = 0;
   for (const entry of entries) {
     const need = widthOf(entry);
@@ -368,6 +384,7 @@ const DrawingParts = ({
     ...paperColours(theme, hues, tone),
     corner: FIELD_CORNER / scale,
     gap: Math.min(FIELD_GAP / scale, MOST_GAP),
+    thin: LEAST_LINE / scale,
   };
   return (
     // Years in old-style figures, as in a printed book; a face without

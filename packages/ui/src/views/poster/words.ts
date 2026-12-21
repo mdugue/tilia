@@ -38,7 +38,14 @@ export const COUNTED = 200;
 const fill = (template: string, value: string | number): string =>
   template.replace(SLOT, String(value));
 
+/** What a template says before its name, where the name comes last. */
+const leadOf = (template: string): string[] =>
+  template.endsWith(SLOT) && template.trim().length > SLOT.length
+    ? [template.slice(0, -SLOT.length).trim()]
+    : [];
+
 export const wordsFromData = (data: PosterWordsData): PosterWords => ({
+  leads: [data.side, data.branch, data.stem].flatMap(leadOf),
   branch: (name) => fill(data.branch, name),
   century: (century) => fill(data.century, century),
   childOf: (name) => fill(data.childOf, name),

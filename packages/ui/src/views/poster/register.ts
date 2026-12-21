@@ -33,8 +33,13 @@ const OPTICAL_MIDDLE = 0.46;
 
 /** The entries of a legend that stands under the drawing, else none. */
 export const footLegend = (
-  layout: Pick<PosterLayout, "legend" | "foot">
-): PosterLayout["legend"] => ((layout.foot ?? 0) > 0 ? layout.legend : []);
+  layout: Pick<PosterLayout, "legend" | "foot" | "footLegend">
+): readonly LegendEntry[] => {
+  if ((layout.foot ?? 0) <= 0) {
+    return [];
+  }
+  return layout.footLegend ?? layout.legend;
+};
 
 /** Width of a legend entry's words, in text heights. */
 export const entryWidth = (entry: LegendEntry): number =>
@@ -42,7 +47,7 @@ export const entryWidth = (entry: LegendEntry): number =>
 
 /** The frame of the sheet a layout goes on: its legend at the foot counted in. */
 export const frameOf = (
-  layout: Pick<PosterLayout, "legend" | "foot">,
+  layout: Pick<PosterLayout, "legend" | "foot" | "footLegend">,
   width: number,
   height: number
 ): SheetFrame => sheetFrame(width, height, footLegend(layout).map(entryWidth));
@@ -58,7 +63,10 @@ export const drawingHeight = (
  * of the width.
  */
 export const drawingOrigin = (
-  layout: Pick<PosterLayout, "width" | "height" | "legend" | "foot">,
+  layout: Pick<
+    PosterLayout,
+    "width" | "height" | "legend" | "foot" | "footLegend"
+  >,
   width: number,
   height: number,
   scale: number

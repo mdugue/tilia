@@ -370,6 +370,11 @@ export interface LegendEntry {
   persons: number;
   /** Width of the label in font heights, once the layout has measured it. */
   width?: number;
+  /**
+   * The words every entry begins with ("Vorfahren von"), said once ahead
+   * of a legend at the foot of a sheet: no colour of its own.
+   */
+  lead?: boolean;
 }
 
 /**
@@ -403,3 +408,16 @@ export const inkOn = (fill: string, a: string, b: string): string => {
   };
   return contrast(a) >= contrast(b) ? a : b;
 };
+
+/**
+ * The thinnest line a printer still sets, on the paper, in mm (a quarter
+ * point): a drawing shrunk far onto its sheet keeps its hairlines at it.
+ */
+export const LEAST_LINE = 0.09;
+
+/**
+ * A line's width in the drawing's millimetres, never thinner than the
+ * paper takes (`thin`, where the drawing knows how far it is shrunk).
+ */
+export const inked = (width: number, colours: { thin?: number }): number =>
+  Math.max(width, colours.thin ?? 0);

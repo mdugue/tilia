@@ -256,6 +256,27 @@ const FamiliesChoice = ({
   );
 };
 
+/** A fan of ancestors: the fields of those no one knows yet stay as outlines. */
+const EmptyFieldsChoice = ({
+  look,
+  onChange,
+}: {
+  look: PosterLook;
+  onChange: (change: Partial<PosterLook>) => void;
+}) => {
+  const { t } = useTranslation("poster");
+  return (
+    <SwitchRow
+      checked={look.emptyFields}
+      onChange={(next) => {
+        onChange({ emptyFields: next });
+      }}
+    >
+      {t("emptyFields")}
+    </SwitchRow>
+  );
+};
+
 /** A small sheet with the fan drawn the way each form lays it. */
 const FORM_SHAPES: Record<FanForm, string> = {
   centred: "M7 11a5 5 0 0 1 10 0Z",
@@ -842,6 +863,7 @@ const buildOf = (kind: PosterKind, part: PosterPart) => ({
   boxStyle: kind === "tree",
   colouring: choosesColouring(kind, part),
   deep: (kind === "tree" || kind === "fan") && part !== "everyone",
+  emptyFields: kind === "fan" && part !== "descendants" && part !== "everyone",
   families: kind === "fan" && part !== "ancestors",
   fanForm: kind === "fan",
   siblings: kind === "tree" && (part === "ancestors" || part === "both"),
@@ -862,8 +884,16 @@ const BuildPanel = ({
   look: PosterLook;
   onChange: (change: Partial<PosterLook>) => void;
 }) => {
-  const { families, fanForm, treeForm, boxStyle, stems, colouring, umfeld } =
-    buildOf(kind, part);
+  const {
+    emptyFields,
+    families,
+    fanForm,
+    treeForm,
+    boxStyle,
+    stems,
+    colouring,
+    umfeld,
+  } = buildOf(kind, part);
   return (
     <>
       {fanForm ? (
@@ -875,6 +905,9 @@ const BuildPanel = ({
       ) : null}
       {stems ? <ArrangementChoice look={look} onChange={onChange} /> : null}
       {families ? <FamiliesChoice look={look} onChange={onChange} /> : null}
+      {emptyFields ? (
+        <EmptyFieldsChoice look={look} onChange={onChange} />
+      ) : null}
       {umfeld ? <UmfeldChoice look={look} onChange={onChange} /> : null}
       {colouring ? (
         <StemsChoice bridges={stems} look={look} onChange={onChange} />

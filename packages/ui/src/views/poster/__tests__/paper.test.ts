@@ -92,3 +92,15 @@ test("title, legend and margin grow with the sheet, and a legend takes room at i
   const [withLegend] = fitPapers(180, 240, undefined, "upright", entries);
   expect(withLegend?.scale).toBeLessThan(bare?.scale ?? 0);
 });
+
+test("frame sizes stand between the A sizes, from small to large", () => {
+  const ids = PAPERS.map((paper) => paper.id);
+  for (const frame of ["30x40", "40x50", "50x50", "61x91"]) {
+    expect(ids).toContain(frame);
+  }
+  expect(ids.indexOf("A3")).toBeLessThan(ids.indexOf("30x40"));
+  const areas = PAPERS.filter((paper) => paper.id !== "30x40").map(
+    (paper) => paper.size[0] * paper.size[1]
+  );
+  expect(areas).toEqual(areas.toSorted((a, b) => a - b));
+});

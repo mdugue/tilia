@@ -66,6 +66,11 @@ export interface PosterWords extends SunWords, FanWords, TimelineWords {
   name: (personId: string) => string;
   /** A generation of a tree: "Großeltern" for 2, "Enkel" for -2. */
   generation: (generation: number) => string;
+  /**
+   * What the labels of sides, branches and stems begin with, where a
+   * language puts the name last ("Vorfahren von"): said once in a legend.
+   */
+  leads: readonly string[];
 }
 
 /**
@@ -113,6 +118,8 @@ export interface PosterOptions {
   legend: boolean;
   /** A fan's children under both parents (`layoutFanPoster`). */
   families: boolean;
+  /** On a fan, the fields of unknown ancestors left empty rather than out. */
+  emptyFields: boolean;
   /** Persons past whom the drawing stops (`cutTree`). */
   cut: readonly string[];
   /** Only relatives this many degrees from the person (`reachTree`); null: all. */
@@ -239,6 +246,11 @@ export interface PosterLayout {
   /** What the colours stand for, on the poster: the largest groups, placed
    * at the foot (or in a timeline's corner) by `layoutPoster`. */
   legend: LegendItem[];
+  /**
+   * The legend as it stands at the foot of a sheet, where its entries all
+   * begin alike: those words once, then each entry without them.
+   */
+  footLegend?: LegendEntry[];
   /** Every group with a colour, the largest first, for choosing colours. */
   groups: LegendEntry[];
   /**
@@ -2140,6 +2152,44 @@ const cornerLegend = (
   }));
 };
 
+/** Entries that must begin alike before their words are said once. */
+const LEAD_LEAST = 2;
+
+/**
+ * A legend whose entries all begin with the same words ("Vorfahren von
+ * Karl", "Vorfahren von Anna") says them once: the words, then the names.
+ * Nothing where the entries differ or the language puts the name first.
+ */
+export const shortLegend = (
+  entries: readonly LegendEntry[],
+  words: Pick<PosterWords, "leads" | "unknown" | "width">
+): LegendEntry[] | undefined => {
+  const named = entries.filter((entry) => entry.label !== words.unknown);
+  const lead = words.leads.find((candidate) =>
+    named.every((entry) => entry.label.startsWith(`${candidate} `))
+  );
+  if (!lead || named.length < LEAD_LEAST) {
+    return undefined;
+  }
+  const short = (entry: LegendEntry): LegendEntry => {
+    if (entry.label === words.unknown) {
+      return entry;
+    }
+    const label = entry.label.slice(lead.length + 1);
+    return { ...entry, label, width: words.width(label) };
+  };
+  return [
+    {
+      group: OTHER,
+      label: lead,
+      lead: true,
+      persons: 0,
+      width: words.width(lead),
+    },
+    ...entries.map(short),
+  ];
+};
+
 /** A timeline's legend: in its empty corner where it fits, else at its foot. */
 export const timelineLegend = (
   timeline: TimelineLayout,
@@ -2285,7 +2335,8 @@ const fanPoster = (snapshot: TreeSnapshot, options: PosterOptions): Built => {
     options.words,
     options.families,
     options.fanForm,
-    options.across
+    options.across,
+    options.emptyFields
   );
   const ring = options.umfeld
     ? umfeldRing(snapshot, options.rootId, fan, options.words.name, (text) =>
@@ -2573,8 +2624,10 @@ export const layoutPoster = (
     built.sun && options.arrangement !== "islands"
       ? { ...built, sun: { ...built.sun, labels: [] } }
       : built;
+  const placed = withLegend({ ...named, groups });
   return {
-    ...withLegend({ ...named, groups }),
+    ...placed,
+    footLegend: shortLegend(placed.legend, options.words),
     included: counts,
     left: reached.left,
   };

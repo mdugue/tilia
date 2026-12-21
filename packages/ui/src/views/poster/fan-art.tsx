@@ -1,8 +1,10 @@
-import { inkOn, mix } from "./colours";
+import { inked, inkOn, mix } from "./colours";
 import type { FanPoster } from "./fan";
 import { personMark } from "./pick";
 import { DiscText, RingField, RingName } from "./ring-art";
 import type { PaperColours } from "./ring-art";
+import { roundedSectorPath } from "./rings";
+import type { Sector } from "./rings";
 
 /** The two hairlines inside the middle disc, from its edge, and their widths, on the paper, in mm. */
 const DISC_LINES = [
@@ -13,6 +15,45 @@ const DISC_LINES = [
 const MARK_SIZE = 2.6;
 
 /** One fan around a person: the person in the middle, the rings around. */
+/** An empty field's line, in mm, and how far it steps back from the ink. */
+const EMPTY_LINE = 0.2;
+const EMPTY_PALE = 0.45;
+
+/**
+ * The field of an ancestor no one knows yet: only its outline, drawn a
+ * little inside its room so it stands free of its neighbours.
+ */
+const EmptyField = ({
+  sector,
+  colours,
+}: {
+  sector: Sector;
+  colours: PaperColours;
+}) => {
+  const line = inked(EMPTY_LINE, colours);
+  const inset = (colours.gap ?? 0.5) / 2 + line / 2;
+  const turn = inset / ((sector.inner + sector.outer) / 2);
+  const inside = {
+    ...sector,
+    from: sector.from + turn,
+    inner: sector.inner + inset,
+    outer: sector.outer - inset,
+    to: sector.to - turn,
+  };
+  if (inside.to <= inside.from) {
+    return null;
+  }
+  return (
+    <path
+      d={roundedSectorPath(inside, colours.corner ?? 0)}
+      fill="none"
+      pointerEvents="none"
+      stroke={mix(colours.muted, colours.background, EMPTY_PALE)}
+      strokeWidth={line}
+    />
+  );
+};
+
 export const FanPosterArt = ({
   fan,
   colours,
@@ -47,6 +88,13 @@ export const FanPosterArt = ({
   ];
   return (
     <g>
+      {fan.empty.map((sector) => (
+        <EmptyField
+          colours={colours}
+          key={`${sector.inner}-${sector.from}`}
+          sector={sector}
+        />
+      ))}
       {fan.segments.map((segment, index) => (
         <RingField
           colours={rings}

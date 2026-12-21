@@ -72,6 +72,7 @@ const poster = (
     treeForm: "classic" as const,
     descent: "father",
     families: false,
+    emptyFields: false,
     generations,
     kind,
     legend: true,
@@ -332,6 +333,7 @@ test("a cut branch leaves the poster and names how many it hides", () => {
     treeForm: "classic" as const,
     descent: "father",
     families: false,
+    emptyFields: false,
     generations: 4,
     kind: "tree",
     legend: true,
@@ -355,6 +357,7 @@ const reachOptions = (reach: number | null) => ({
   cut: [],
   descent: "father" as const,
   families: false,
+  emptyFields: false,
   generations: 8,
   kind: "tree" as const,
   legend: true,
@@ -640,4 +643,41 @@ test("a timeline of few lives draws its years closer and stays in shape", () => 
   const many = poster("timeline", "everyone", home).timeline;
   expect(perDecade(few?.ticks)).toBeLessThan(perDecade(many?.ticks));
   expect((few?.width ?? 0) / (few?.height ?? 1)).toBeLessThan(4);
+});
+
+test("a legend whose entries begin alike says those words once", () => {
+  const { legend, footLegend } = poster("fan", "ancestors", home, 4);
+  expect(legend.every((entry) => entry.label.startsWith("Side "))).toBe(true);
+  expect(footLegend?.[0]).toMatchObject({ label: "Side", lead: true });
+  expect(footLegend?.slice(1).map((entry) => entry.label)).toEqual(
+    legend.map((entry) => entry.label.slice("Side ".length))
+  );
+  // Centuries share no first words: the legend stays as it is.
+  const born = poster("stems", "everyone", home, 4, { colouring: "born" });
+  expect(born.footLegend).toBeUndefined();
+});
+
+test("a fan leaves the fields of unknown ancestors empty, inside its rings", () => {
+  const without = fanOf("centred");
+  const withEmpty = layoutPoster(snapshot, {
+    ...reachOptions(null),
+    emptyFields: true,
+    fanForm: "centred",
+    generations: 8,
+    kind: "fan",
+    part: "ancestors",
+  });
+  expect(without.fan?.empty).toEqual([]);
+  const empty = withEmpty.fan?.empty ?? [];
+  expect(empty.length).toBeGreaterThan(0);
+  const outermost = Math.max(
+    ...(withEmpty.fan?.segments.map((segment) => segment.sector.outer) ?? [])
+  );
+  for (const sector of empty) {
+    expect(sector.outer).toBeLessThanOrEqual(outermost + 1e-6);
+    expect(sector.to).toBeGreaterThan(sector.from);
+  }
+  // Empty fields never make the drawing larger.
+  expect(withEmpty.width).toBeCloseTo(without.width, 6);
+  expect(withEmpty.height).toBeCloseTo(without.height, 6);
 });

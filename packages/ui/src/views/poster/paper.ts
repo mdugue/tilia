@@ -11,12 +11,21 @@ export interface Paper {
   home: boolean;
 }
 
+/**
+ * From small to large, so the first sheet that is large enough is the
+ * smallest. Between the A sizes stand the sizes ready-made frames have; A3
+ * comes before the frame of nearly its size, as the sheet more printers take.
+ */
 export const PAPERS: readonly Paper[] = [
   { home: true, id: "A4", size: [210, 297] },
   { home: true, id: "A3", size: [297, 420] },
+  { home: false, id: "30x40", size: [300, 400] },
+  { home: false, id: "40x50", size: [400, 500] },
   { home: false, id: "A2", size: [420, 594] },
+  { home: false, id: "50x50", size: [500, 500] },
   { home: false, id: "50x70", size: [500, 700] },
   { home: false, id: "A1", size: [594, 841] },
+  { home: false, id: "61x91", size: [610, 915] },
   { home: false, id: "70x100", size: [700, 1000] },
   { home: false, id: "A0", size: [841, 1189] },
   { home: false, id: "2A0", size: [1189, 1682] },

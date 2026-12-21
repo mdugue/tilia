@@ -1,4 +1,4 @@
-import { hueOf, inkOn, mix, pairHue } from "./colours";
+import { hueOf, inkOn, mix, pairHue, inked } from "./colours";
 import type { Hues } from "./colours";
 import type { Measure } from "./metrics";
 import { personMark } from "./pick";
@@ -12,6 +12,8 @@ interface TimelineColours {
   muted: string;
   line: string;
   stroke: string;
+  /** The thinnest line that still prints, in the drawing's millimetres. */
+  thin?: number;
   hues: Hues;
 }
 
@@ -206,7 +208,7 @@ const LinkLine = ({
       )}
       <line
         stroke={mix(colours.ink, colours.background, LINK_PALE)}
-        strokeWidth={LINK_WIDTH}
+        strokeWidth={inked(LINK_WIDTH, colours)}
         x1={link.x}
         x2={link.x}
         y1={y1}
@@ -267,7 +269,7 @@ export const TimelineArt = ({
           <line
             stroke={colours.stroke}
             strokeOpacity={tick.major ? 0.9 : 0.45}
-            strokeWidth={tick.major ? 0.3 : 0.15}
+            strokeWidth={inked(tick.major ? 0.3 : 0.15, colours)}
             x1={tick.x}
             x2={tick.x}
             y1={AXIS - (tick.major ? 4 : 2)}

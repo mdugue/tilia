@@ -20,6 +20,8 @@ export interface PaperColours {
   gap?: number;
   /** How round the corners of a field are, in the drawing's millimetres. */
   corner?: number;
+  /** The thinnest line that still prints, in the drawing's millimetres. */
+  thin?: number;
 }
 
 const DEEPEST_TINT = 5;
@@ -56,6 +58,9 @@ const monoFill = (segment: RingSegment, hue: string, box: string): string => {
 /** A parent's field: the blend of the two sides it stands over, a little stronger than their own rings. */
 const PAIR_PALENESS = 0.45;
 
+/** Who married in: pale, yet enough colour left to show in print. */
+const MARRIED_PALENESS = 0.78;
+
 /** Strong for the persons that stand out, pale for who married in. */
 const fillOf = (segment: RingSegment, colours: PaperColours): string => {
   const hue = hueOf(segment.hue, colours.hues);
@@ -69,7 +74,7 @@ const fillOf = (segment: RingSegment, colours: PaperColours): string => {
     return mix(hue, colours.box, 0.15);
   }
   if (segment.married) {
-    return mix(hue, colours.box, 0.82);
+    return mix(hue, colours.box, MARRIED_PALENESS);
   }
   return mix(
     hue,
