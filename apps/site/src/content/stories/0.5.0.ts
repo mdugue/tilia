@@ -26,6 +26,17 @@ export const STORY_0_5_0: Story = {
     },
     {
       area: "handling",
+      pr: 171,
+      text: {
+        de: "Große Poster entstehen bis zu dreimal schneller, der Fortschrittsbalken bleibt bis zum neuen Bild, und nach dem Zoomen wird es schneller scharf",
+        en: "Large posters are made up to three times faster, the progress bar stays until the new picture stands, and it turns sharp sooner after zooming",
+        es: "Los pósteres grandes se crean hasta tres veces más rápido, la barra de progreso sigue hasta la imagen nueva, y tras el zoom se ve nítida antes",
+        fr: "Les grandes affiches se font jusqu'à trois fois plus vite, la barre de progression reste jusqu'à la nouvelle image, qui devient nette plus tôt après un zoom",
+        pt: "Pôsteres grandes ficam prontos até três vezes mais rápido, a barra de progresso fica até a nova imagem, e após o zoom ela fica nítida mais cedo",
+      },
+    },
+    {
+      area: "handling",
       pr: 155,
       text: {
         de: "Enter in der Personensuche übernimmt nur, wer genau so heißt, und „Maria Schröder geb. Müller“ bekommt beide Namen",
