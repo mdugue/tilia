@@ -1054,3 +1054,41 @@ export const layoutTimeline = (
   }
   return best;
 };
+
+const idsOf = (snapshot: TreeSnapshot): string[] => [
+  ...snapshot.persons.keys(),
+];
+
+/** Everyone's colour group and the legend, by the colouring chosen: for a tree of everyone. */
+export const everyoneColours = (
+  snapshot: TreeSnapshot,
+  {
+    before,
+    colouring: how = "stem",
+    descent = "father",
+    period = "auto",
+  }: TimelineChoice,
+  words: TimelineWords
+): Pick<ReturnType<typeof colouring>, "groupOf" | "legend"> =>
+  colouring(
+    snapshot,
+    familyOf(snapshot, descent),
+    {
+      born:
+        how === "born"
+          ? periodsOf(before ?? snapshot, period, words.century)
+          : null,
+      both: false,
+      colouring: how,
+      part: "everyone",
+      rootId: "",
+    },
+    idsOf(snapshot),
+    words,
+    namesOf(snapshot, words),
+    before && {
+      family: familyOf(before, descent),
+      ids: idsOf(before),
+      snapshot: before,
+    }
+  );

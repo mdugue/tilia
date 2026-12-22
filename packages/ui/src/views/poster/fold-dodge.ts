@@ -5,7 +5,6 @@ import {
   BOX_WIDTH,
   COUPLE_SIZE,
   NAME_ROOM,
-  NOTE_SIZE,
   PARTNER_SIZE,
   PORTRAIT_SIZE,
   partnerMark,
@@ -58,7 +57,6 @@ const halfTextOf = (box: PosterBox, text: TextMeasure): number => {
       boxName(words.name(box.personId, nameStyle), measure).width,
       measure(box.years ?? words.years(box.personId)) * YEARS_SIZE,
       box.portrait ? PORTRAIT_SIZE : 0,
-      box.note ? Math.min(NAME_ROOM, measure(box.note) * NOTE_SIZE) : 0,
       ...box.partners.map((partner, index) =>
         Math.min(
           NAME_ROOM,
@@ -587,7 +585,23 @@ const withBoxes = (
   const clear = CREASE_ROOM / scale;
   const down = creasesOf(panels.columns, width, left, scale);
   const across = creasesOf(panels.rows, height, top, scale);
-  const moveAt = movesAt(layout.boxes, boxes);
+  const boxMove = movesAt(layout.boxes, boxes);
+  /** Children of two boxes hang from the line between them, which goes where they go. */
+  const between = new Map(
+    (layout.lineHues ? (layout.couples ?? []) : []).map((couple) => {
+      const moves = [couple.first, couple.second].map((id) => {
+        const at = layout.boxes.findIndex((box) => box.personId === id);
+        const [was, now] = [layout.boxes[at], boxes[at]];
+        return was && now ? [now.x - was.x, now.y - was.y] : [0, 0];
+      });
+      const [[ax = 0, ay = 0] = [], [bx = 0] = []] = moves;
+      return [couple, [(ax + bx) / 2, ay] satisfies Point] as const;
+    })
+  );
+  const moveAt = (point: Point | undefined): Point | null =>
+    boxMove(point) ??
+    [...between].find(([{ x, y }]) => point && samePlace(point, [x, y]))?.[1] ??
+    null;
   const follow = (line: Point[]): Point[] => {
     const start = moveAt(line[0]);
     const end = moveAt(line.at(-1));
@@ -607,7 +621,9 @@ const withBoxes = (
     ...layout,
     bands: bandsAfter(layout.bands, layout.boxes, boxes),
     boxes,
-    couples: layout.couples?.map((couple) => {
+    couples: layout.couples?.map((before) => {
+      const [byX, byY] = between.get(before) ?? [0, 0];
+      const couple = { ...before, x: before.x + byX, y: before.y + byY };
       const half = (measure(couple.text ?? "") * COUPLE_SIZE) / 2;
       const free = (middle: number): boolean =>
         boxes.every(

@@ -137,7 +137,7 @@ export default {
     everyone: "Todos",
   },
   about: {
-    tree: "Cada pessoa em uma caixa, geração após geração. Em “Ambos”, os antepassados ficam em cima e os descendentes embaixo, ligados pela pessoa do meio.",
+    tree: "Cada pessoa em uma caixa, geração após geração. Em “Ambos”, os antepassados ficam em cima e os descendentes embaixo, ligados pela pessoa do meio. Em “Todos”, todas as famílias se ligam em uma só imagem: os casais em que cada um tem sua família ficam lado a lado.",
     fan: "Uma pessoa no centro, os antepassados em cima, os descendentes embaixo. Cada anel é uma geração.",
     stems:
       "Cada tronco é um leque próprio: no centro quem o fundou, para fora os descendentes. Os leques ficam bem juntos, e assim a família inteira cabe em uma folha.",
@@ -185,9 +185,6 @@ export default {
     stem: "Tronco {{name}}",
     unknown: "Sem informação",
   },
-  childOf: "Filho ou filha de {{name}}",
-  childrenApart_one: "{{count}} filho em árvore própria",
-  childrenApart_other: "{{count}} filhos em árvores próprias",
   defaultTitle: {
     ancestors: "Os antepassados de {{name}}",
     descendants: "Os descendentes de {{name}}",
@@ -499,6 +496,8 @@ export default {
     otherParents: "Mostrar os outros pais deles",
   },
   rows: {
+    around: "por volta de {{year}}",
+    apart: "Sem ligação na árvore",
     up1: "Pais",
     up2: "Avós",
     up3: "Bisavós",

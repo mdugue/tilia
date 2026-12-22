@@ -16,7 +16,7 @@ import type { KeptPerson, LastPoster } from "./kept";
 import { useGone } from "./kin";
 import { hueOrderOf, layoutPoster, POSTER_KINDS, POSTER_PARTS } from "./layout";
 import type { PosterKind } from "./layout";
-import { reachOffered, usePosterLook } from "./look";
+import { colouringKeyOf, reachOffered, usePosterLook } from "./look";
 import { measureWith } from "./metrics";
 import { useFontMetrics } from "./use-metrics";
 import { NO_GROUPS, useArtWords, usePosterOptions } from "./use-options";
@@ -158,7 +158,7 @@ const SmallPoster = ({
     look,
     layout?.groups ?? NO_GROUPS,
     keepColours,
-    hueOrderOf(kind, part, look.colouring)
+    hueOrderOf(kind, part, look[colouringKeyOf(kind)])
   );
   if (!layout || layout.shown < FEWEST_SHOWN) {
     return (

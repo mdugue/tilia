@@ -82,19 +82,19 @@ const poster = (
     ...more,
   });
 
-test("everyone in boxes fits a sheet shaped like paper, the widest trees split", () => {
+test("everyone stands on a tree once, in a colour, on a sheet shaped like paper", () => {
   const layout = poster("tree", "everyone", home);
   expect(layout.shown).toBe(snapshot.persons.size);
   // Side by side, the trees of 3,000 persons made a strip 100 m wide.
   const ratio = layout.width / layout.height;
   expect(ratio).toBeGreaterThan(0.5);
   expect(ratio).toBeLessThan(2);
-  expect(
-    layout.boxes.some((box) => box.note === `Child of ${box.personId}`)
-  ).toBe(false);
-  expect(layout.boxes.some((box) => box.note?.startsWith("Child of"))).toBe(
-    true
-  );
+  const drawn = layout.boxes.flatMap((box) => [box.personId, ...box.partners]);
+  expect(drawn).toHaveLength(snapshot.persons.size);
+  expect(new Set(drawn).size).toBe(snapshot.persons.size);
+  expect(layout.lineHues).toHaveLength(layout.lines.length);
+  expect(new Set(layout.boxes.map((box) => box.hue)).size).toBeGreaterThan(10);
+  expect(layout.groups.length).toBeGreaterThan(10);
   const fit = recommendedPaper(
     fitPapers(layout.width, layout.height, layout.nameSizes)
   );
