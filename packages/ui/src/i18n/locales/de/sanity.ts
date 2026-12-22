@@ -8,7 +8,6 @@ export default {
     restore: "Wieder einblenden",
   },
   allClear: {
-    hint: "Die Prüfung hat nichts Auffälliges gefunden.",
     ignoredHint_one:
       "Keine offenen Hinweise. {{count}} Hinweis ist ausgeblendet.",
     ignoredHint_other:

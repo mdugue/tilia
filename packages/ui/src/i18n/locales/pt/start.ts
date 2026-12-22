@@ -1,7 +1,4 @@
 export default {
-  beta: {
-    label: "Beta",
-  },
   create: {
     action: "Novo projeto",
     defaultName: "Minha família",

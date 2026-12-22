@@ -25,7 +25,7 @@ import { ActionBar } from "./action-bar";
 import type { PageAction } from "./action-bar";
 import { useChangesLine, useEditSession } from "./edit-session";
 import type { FieldDraft } from "./edit-session";
-import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "./empty";
+import { Empty, EmptyHeader, EmptyTitle } from "./empty";
 import { Morph } from "./morph";
 import { Page } from "./page";
 import { TermHint } from "./term-hint";
@@ -182,11 +182,10 @@ export const useRecordRoute = (
 
 interface RecordMissingProps {
   section: RecordSectionName;
-  icon: ReactNode;
 }
 
 /** Shown when a link names a record that no longer exists. */
-export const RecordMissing = ({ section, icon }: RecordMissingProps) => {
+export const RecordMissing = ({ section }: RecordMissingProps) => {
   const { t } = useTranslation("registers");
   return (
     <Page
@@ -195,7 +194,6 @@ export const RecordMissing = ({ section, icon }: RecordMissingProps) => {
     >
       <Empty>
         <EmptyHeader>
-          <EmptyMedia>{icon}</EmptyMedia>
           <EmptyTitle>{t("record.missing")}</EmptyTitle>
         </EmptyHeader>
       </Empty>

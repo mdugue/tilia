@@ -236,7 +236,7 @@ export const FirstSteps = ({
       <div className="flex items-center gap-3 py-3">
         <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-4 gap-y-0.5">
           <h2
-            className="text-muted-foreground flex-1 text-xs font-medium tracking-wide whitespace-nowrap uppercase"
+            className="flex-1 text-sm font-semibold whitespace-nowrap"
             id="first-steps"
           >
             {t("overview.firstSteps.title")}

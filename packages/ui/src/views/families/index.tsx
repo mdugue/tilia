@@ -1,4 +1,4 @@
-import { PlusIcon, UsersRoundIcon } from "lucide-react";
+import { PlusIcon } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 
 import { SearchField } from "../../components/data-table/toolbar";
@@ -7,7 +7,6 @@ import {
   EmptyContent,
   EmptyDescription,
   EmptyHeader,
-  EmptyMedia,
   EmptyTitle,
 } from "../../components/empty";
 import { FilterBar, PresetBar } from "../../components/filters/filter-bar";
@@ -97,9 +96,6 @@ const FamiliesRegister = () => {
       <Page title={t("title")}>
         <Empty>
           <EmptyHeader>
-            <EmptyMedia>
-              <UsersRoundIcon />
-            </EmptyMedia>
             <EmptyTitle>{t("register.empty")}</EmptyTitle>
             <EmptyDescription>{t("register.emptyHint")}</EmptyDescription>
           </EmptyHeader>
@@ -152,7 +148,7 @@ export const FamiliesView = () => {
     return <FamiliesRegister />;
   }
   if (!snapshot.families.has(open.id)) {
-    return <RecordMissing icon={<UsersRoundIcon />} section="families" />;
+    return <RecordMissing section="families" />;
   }
   return <FamilyRecord editing={open.edit} familyId={open.id} key={open.id} />;
 };

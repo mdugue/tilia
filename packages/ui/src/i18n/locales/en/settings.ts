@@ -1,7 +1,7 @@
 export default {
   plus: {
     section: "Urahn Plus",
-    text: "Urahn stays free. Later, Urahn Plus will probably be added for what turns your family tree into something bigger, such as a poster for the wall. While Urahn is in beta, you can use everything for free, including what is marked “Plus”.",
+    text: "Urahn stays free. Urahn Plus will probably be added later, for large posters for example. Everything is free during the beta.",
     free: {
       title: "Always free",
       records:
@@ -21,9 +21,9 @@ export default {
       "What you use today without the “Plus” mark stays free, also if Urahn Plus comes. New things may belong to Plus, but nothing that is free will later cost money.",
   },
   beta: {
-    feedback: "Anything you notice helps. Write to",
+    feedback: "Tell us what you notice:",
     section: "Beta",
-    text: "Urahn is still in beta. The foundations are in place, but some things will change and mistakes can happen. Your data stays on your device all the same; still, save your project as a file now and then.",
+    text: "Urahn is still in beta. Some things will change, and mistakes can happen. Save your project as a file now and then.",
   },
   about: {
     credits:
@@ -41,8 +41,6 @@ export default {
     builtOn: "built {{day}}",
     copyVersion: "Copy version",
     versionCopied: "Copied",
-    versionWeb:
-      "The web app is always up to date and updates itself. The characters after the number name the exact build. If you write to us about a problem, just copy the version into your message.",
   },
   appearance: {
     dark: "Dark",
@@ -51,35 +49,34 @@ export default {
     system: "Automatic",
   },
   errorReports: {
-    hint: "If something goes wrong, Urahn sends an anonymous error report so the fault can be fixed. It names the place in the program, the version of Urahn, your browser and operating system, and nothing from your family tree.",
+    hint: "Anonymous, when something goes wrong. They contain nothing from your family tree.",
     label: "Error reports",
   },
   maps: {
-    hint: "Urahn loads map images from OpenFreeMap. With maps switched off, it makes no connection for them.",
+    hint: "The map images come from OpenFreeMap.",
     label: "Maps",
   },
   nameScript: {
     "as-entered": "As entered",
-    hint: "If a name is entered in, say, Chinese characters and also in Pinyin, trees, lists and charts can show the Latin form. The person’s page always shows both.",
+    hint: "For example Pinyin instead of Chinese characters.",
     label: "Names in other scripts",
     latin: "In Latin script",
   },
   keys: {
     label: "Single-key shortcuts",
-    hint: "Keys like E or N do something on their own. With voice control or an unsteady hand, it is better to switch them off; shortcuts with {{key}} keep working.",
+    hint: "For example E to edit. Shortcuts with {{key}} always work.",
     overview: "All keyboard shortcuts",
   },
   language: { label: "Language" },
   project: {
     homePerson: "Home person",
-    homePersonHint:
-      "The tree and the ancestors open with this person, and relationships are worked out from them. It changes nothing in the data.",
+    homePersonHint: "The family tree and kinship open with this person.",
     name: "Project name",
     section: "Project",
   },
   scroll: {
     auto: "Automatic",
-    hint: "Automatic zooms with a mouse wheel and moves the view with two fingers on a trackpad. If Urahn takes your mouse for a trackpad, a Magic Mouse for example, choose “Zoom”. Scrolling with {{key}} held or pinching always zooms.",
+    hint: "Does your mouse move the picture instead of zooming? Then choose “Zoom”.",
     label: "Scrolling in trees",
     pan: "Move",
     zoom: "Zoom",
@@ -97,7 +94,6 @@ export default {
     on: "On",
   },
   welcome: {
-    hint: "The three ways to begin, short videos and where your data is kept.",
     section: "Welcome",
     show: "Show now",
   },

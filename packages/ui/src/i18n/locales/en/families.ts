@@ -56,38 +56,6 @@ export default {
   },
   page: {
     elsewhere: "You change this on the page of the family concerned.",
-    figures: {
-      ages: "Ages at marriage",
-      and: "and",
-      children_one: "{{count}} child",
-      children_other: "{{count}} children",
-      diedYoung_one: "one died in childhood",
-      diedYoung_other: "{{count}} died in childhood",
-      inFamily: "in this family",
-      span: "between first and last child",
-      until: {
-        civil: {
-          annulment: "in a civil union until the annulment",
-          death: "in a civil union until {{name}} died",
-          divorce: "in a civil union until its dissolution",
-          separation: "in a civil union until the separation",
-        },
-        married: {
-          annulment: "married until the annulment",
-          death: "married until {{name}} died",
-          divorce: "married until the divorce",
-          separation: "married until the separation",
-        },
-        together: {
-          annulment: "together until the annulment",
-          death: "together until {{name}} died",
-          divorce: "together until the divorce",
-          separation: "together until the separation",
-        },
-      },
-      years_one: "{{count}} year",
-      years_other: "{{count}} years",
-    },
     generations: {
       openFamily: "View family",
       title: "Parents",

@@ -1,7 +1,7 @@
 import { toast } from "@ui-sdk/react/toast";
 import { countMissingMedia, originalMedia } from "@urahn/core";
 import type { MediaImport } from "@urahn/core";
-import { ImagesIcon, UploadIcon } from "lucide-react";
+import { UploadIcon } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 
 import { SearchField } from "../../components/data-table/toolbar";
@@ -226,7 +226,7 @@ export const MediaView = () => {
   }
   const item = snapshot.media.get(open.id);
   if (!item) {
-    return <RecordMissing icon={<ImagesIcon />} section="media" />;
+    return <RecordMissing section="media" />;
   }
   return <MediaRecord editing={open.edit} item={item} key={item.id} />;
 };

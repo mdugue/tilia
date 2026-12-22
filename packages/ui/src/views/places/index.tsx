@@ -1,4 +1,4 @@
-import { MapPinIcon, PlusIcon } from "lucide-react";
+import { PlusIcon } from "lucide-react";
 import { useState } from "react";
 
 import { ActionLabel, Page } from "../../components/page";
@@ -69,7 +69,7 @@ export const PlacesView = () => {
   }
   const place = snapshot.places.get(open.id);
   if (!place) {
-    return <RecordMissing icon={<MapPinIcon />} section="places" />;
+    return <RecordMissing section="places" />;
   }
   return <PlaceRecord editing={open.edit} key={place.id} place={place} />;
 };

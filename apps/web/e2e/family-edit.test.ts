@@ -232,10 +232,6 @@ e2e("the end of a marriage is added in its place", async (app) => {
     .getByRole("definition")
     .filter({ hasText: t("domain:eventType.divorce") });
   await expect(end).toContainText("3. März 1786");
-  // The years together now end with the divorce, not with a death.
-  await expect(
-    page.getByText(t("families:page.figures.until.married.divorce"))
-  ).toBeVisible();
 });
 
 e2e("a civil union begins and ends in its own words", async (app) => {

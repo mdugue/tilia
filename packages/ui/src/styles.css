@@ -227,54 +227,6 @@
     border-radius: var(--radius-xl);
     padding: 1rem 1.25rem;
   }
-  /* Shuffled figures: the old ones fade up and out, the new ones settle in. */
-  [data-figure="leaving"] {
-    opacity: 0;
-    translate: 0 -0.25rem;
-    filter: blur(2px);
-    /* As long as useStaged lets what leaves fade (`exitMs` in tree/glide.ts). */
-    transition:
-      opacity var(--urahn-quick) var(--urahn-ease),
-      translate var(--urahn-quick) var(--urahn-ease),
-      filter var(--urahn-quick) var(--urahn-ease);
-  }
-  [data-figure="entering"] {
-    animation: figure-in var(--urahn-glide) var(--urahn-ease) backwards;
-  }
-  /* One after the other, a third of a quick step apart. */
-  [data-figure="entering"][data-order="1"] {
-    animation-delay: calc(var(--urahn-quick) / 3);
-  }
-  [data-figure="entering"][data-order="2"] {
-    animation-delay: calc(var(--urahn-quick) * 2 / 3);
-  }
-  [data-figure="entering"][data-order="3"] {
-    animation-delay: var(--urahn-quick);
-  }
-  @keyframes figure-in {
-    from {
-      opacity: 0;
-      translate: 0 0.25rem;
-      filter: blur(2px);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    [data-figure] {
-      transition: none;
-      animation: none;
-    }
-  }
-  /* Names under a figure show while it is pointed at, always on touch. */
-  @media (hover: hover) {
-    [data-slot="figure-names"] {
-      opacity: 0;
-      transition: opacity var(--urahn-fade) var(--urahn-ease);
-    }
-    :is(a:hover, a:focus-visible) > [data-slot="figure-names"] {
-      opacity: 1;
-    }
-  }
-
   /*
    * The ring has its colour before it appears. Otherwise a control that
    * animates its colours would fade the ring in from the text colour.
@@ -511,45 +463,7 @@
     }
   }
 
-  /*
-   * The edit state: dotted paper at the head of the page. The dots are
-   * fine, fade out below the head and travel with the text, so they say
-   * "this is being worked on" without lying under every line.
-   */
-  [data-slot="record-body"] {
-    isolation: isolate;
-
-    &::before {
-      content: "";
-      position: absolute;
-      z-index: -1;
-      inset-block-start: 0;
-      inset-inline: 0;
-      height: 26rem;
-      background-image: radial-gradient(
-        circle at center,
-        color-mix(in srgb, var(--ui-foreground) 26%, transparent) 0.55px,
-        transparent 1.05px
-      );
-      background-size: 12px 12px;
-      background-position: 6px 6px;
-      mask-image: linear-gradient(
-        to bottom,
-        rgb(0 0 0 / 0.9),
-        rgb(0 0 0 / 0.5) 38%,
-        transparent
-      );
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity var(--urahn-glide) var(--urahn-ease);
-    }
-  }
-
   [data-slot="record-body"][data-mode="edit"] {
-    &::before {
-      opacity: 1;
-    }
-
     /* What belongs to other records steps back, but stays easy to read. */
     & [data-foreign] [data-slot="record-content"] {
       opacity: 0.72;
@@ -677,35 +591,6 @@
     flex-direction: column;
     align-items: center;
     gap: 0.5rem;
-  }
-
-  [data-slot="empty-media"] {
-    display: flex;
-    width: 3rem;
-    height: 3rem;
-    margin-bottom: 0.25rem;
-    align-items: center;
-    justify-content: center;
-    border-radius: 9999px;
-    background: var(--color-control);
-    color: var(--ui-muted-foreground);
-
-    & svg {
-      width: 1.25rem;
-      height: 1.25rem;
-      stroke-width: 1.75;
-    }
-
-    [data-size="section"] & {
-      width: 2.5rem;
-      height: 2.5rem;
-      margin-bottom: 0;
-
-      & svg {
-        width: 1.125rem;
-        height: 1.125rem;
-      }
-    }
   }
 
   [data-slot="empty-title"] {
@@ -2276,18 +2161,8 @@ mark {
   width: min(52rem, calc(100vw - 2rem));
 }
 
-/* "Beta" in the sidebar footer: a small pill, the story behind it in a popover. */
-button[data-size="beta"] {
-  margin-inline-start: 0.25rem;
-  height: auto;
-  flex-shrink: 0;
-  border-radius: 9999px;
-  padding: 0.125rem 0.5rem;
-  font-size: 0.6875rem;
-}
-
-/* A short explanation in a popover: the beta note, a word of genealogy. */
-[data-slot="popover-content"]:is([data-size="beta"], [data-size="term"]) {
+/* A short explanation in a popover: a word of genealogy. */
+[data-slot="popover-content"][data-size="term"] {
   display: flex;
   width: 20rem;
   flex-direction: column;

@@ -1,12 +1,11 @@
 import { Button } from "@ui-sdk/react/button";
-import { NetworkIcon, UsersIcon } from "lucide-react";
+import { NetworkIcon } from "lucide-react";
 import { useState } from "react";
 
 import {
   Empty,
   EmptyDescription,
   EmptyHeader,
-  EmptyMedia,
   EmptyTitle,
 } from "../../components/empty";
 import { ActionLabel, Page } from "../../components/page";
@@ -51,9 +50,6 @@ export const KinshipView = () => {
       <Page title={t("title")}>
         <Empty>
           <EmptyHeader>
-            <EmptyMedia>
-              <UsersIcon />
-            </EmptyMedia>
             <EmptyTitle>{t("empty.noPersons")}</EmptyTitle>
             <EmptyDescription>{t("empty.noPersonsHint")}</EmptyDescription>
           </EmptyHeader>
@@ -74,7 +70,7 @@ export const KinshipView = () => {
   ) : null;
 
   return (
-    <Page actions={actions} subtitle={t("subtitle")} title={t("title")}>
+    <Page actions={actions} title={t("title")}>
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 md:pt-2">
         <KinshipResult
           fromId={fromId}

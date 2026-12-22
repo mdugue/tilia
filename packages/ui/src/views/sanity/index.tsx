@@ -2,7 +2,7 @@ import { Button } from "@ui-sdk/react/button";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
 import { keptDetails } from "@urahn/core";
 import type { SanityIssue } from "@urahn/core";
-import { CircleCheckIcon, FilterXIcon } from "lucide-react";
+import { FilterXIcon } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 
 import {
@@ -10,7 +10,6 @@ import {
   EmptyContent,
   EmptyDescription,
   EmptyHeader,
-  EmptyMedia,
   EmptyTitle,
 } from "../../components/empty";
 import {
@@ -129,15 +128,12 @@ const useHints = ({
     body = (
       <Empty>
         <EmptyHeader>
-          <EmptyMedia>
-            <CircleCheckIcon />
-          </EmptyMedia>
           <EmptyTitle>{t("allClear.title")}</EmptyTitle>
-          <EmptyDescription>
-            {ignoredCount > 0
-              ? t("allClear.ignoredHint", { count: ignoredCount })
-              : t("allClear.hint")}
-          </EmptyDescription>
+          {ignoredCount > 0 ? (
+            <EmptyDescription>
+              {t("allClear.ignoredHint", { count: ignoredCount })}
+            </EmptyDescription>
+          ) : null}
         </EmptyHeader>
       </Empty>
     );

@@ -124,27 +124,7 @@ const VersionRow = () => {
           {copied ? t("about.versionCopied") : t("about.copyVersion")}
         </Button>
       </div>
-      {kind === "web" ? <p>{t("about.versionWeb")}</p> : null}
     </div>
-  );
-};
-
-/** What "Beta" means: in the settings and behind the badge in the sidebar. */
-export const BetaText = () => {
-  const { t } = useTranslation("settings");
-  return (
-    <>
-      <p>{t("beta.text")}</p>
-      <p>
-        {t("beta.feedback")}{" "}
-        <a
-          className="text-foreground underline underline-offset-2"
-          href={`mailto:${CONTACT_ADDRESS}`}
-        >
-          {CONTACT_ADDRESS}
-        </a>
-      </p>
-    </>
   );
 };
 
@@ -153,7 +133,16 @@ export const BetaSection = () => {
   return (
     <Section title={t("beta.section")}>
       <div className="text-muted-foreground flex flex-col gap-2 text-sm text-pretty">
-        <BetaText />
+        <p>{t("beta.text")}</p>
+        <p>
+          {t("beta.feedback")}{" "}
+          <a
+            className="text-foreground underline underline-offset-2"
+            href={`mailto:${CONTACT_ADDRESS}`}
+          >
+            {CONTACT_ADDRESS}
+          </a>
+        </p>
       </div>
     </Section>
   );

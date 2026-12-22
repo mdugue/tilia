@@ -1,4 +1,3 @@
-import { UserRoundXIcon } from "lucide-react";
 import { useEffect } from "react";
 
 import {
@@ -6,7 +5,6 @@ import {
   EmptyContent,
   EmptyDescription,
   EmptyHeader,
-  EmptyMedia,
   EmptyTitle,
 } from "../../components/empty";
 import { Page } from "../../components/page";
@@ -26,9 +24,6 @@ const NotFound = () => {
     <Page breadcrumb={<PersonsCrumb />} title={t("detail.notFound")}>
       <Empty>
         <EmptyHeader>
-          <EmptyMedia>
-            <UserRoundXIcon />
-          </EmptyMedia>
           <EmptyTitle>{t("detail.notFound")}</EmptyTitle>
           <EmptyDescription>{t("common:errors.notFound")}</EmptyDescription>
         </EmptyHeader>

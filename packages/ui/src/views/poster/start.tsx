@@ -4,13 +4,13 @@ import { useDeferredValue, useMemo } from "react";
 import type { ReactNode } from "react";
 
 import { PlusMark } from "../../components/plus-mark";
-import { useLocale, useTranslation } from "../../i18n";
+import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
 import { formatRoute, useRoute } from "../../state/router";
 import { Drawing, nameFontOf, POSTER_THEMES } from "./art";
 import { useGroupHues } from "./colour-choice";
-import { firstReach, LARGE_FAMILY, reachNow } from "./cut";
+import { firstReach, reachNow } from "./cut";
 import { keptPerson, useKept } from "./kept";
 import type { KeptPerson, LastPoster } from "./kept";
 import { useGone } from "./kin";
@@ -234,16 +234,13 @@ const Resume = ({ last }: { last: LastPoster }) => {
 
 /**
  * Where "Gestalten" begins when the address names no kind yet: what is
- * made here, and the four kinds to choose from, each as a small poster of
- * this very family with a sentence. A first poster of whatever comes first
+ * made here: the four kinds to choose from, each as a small poster of
+ * this very family. A first poster of whatever comes first
  * would say less, and for a large family it is the one that looks worst.
  */
 export const PosterStart = ({ rootId: home }: { rootId: string }) => {
   const { t } = useTranslation("poster");
-  const locale = useLocale();
-  const labels = useLabels();
   const snapshot = useSnapshot();
-  const persons = snapshot.persons.size;
   const [{ theme }] = usePosterLook();
   const [kept] = useKept();
   const route = useRoute();
@@ -256,18 +253,6 @@ export const PosterStart = ({ rootId: home }: { rootId: string }) => {
   const { gone } = useGone(rootId, person.left);
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 py-8 md:py-12">
-      <header className="flex flex-col gap-2">
-        <h2 className="m-0 text-2xl font-semibold text-balance">
-          {t("start.title")}
-        </h2>
-        <p className="text-muted-foreground m-0 text-pretty">
-          {t("start.intro")}
-        </p>
-        <p className="text-muted-foreground m-0 flex items-baseline gap-2 text-sm text-pretty">
-          <PlusMark />
-          <span>{t("start.plus")}</span>
-        </p>
-      </header>
       {last ? <Resume last={last} /> : null}
       <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2">
         {POSTER_KINDS.map((kind) => (
@@ -287,21 +272,14 @@ export const PosterStart = ({ rootId: home }: { rootId: string }) => {
                   rootId={rootId}
                 />
               </span>
-              <span className="flex flex-col gap-1 p-4">
-                <span className="font-medium">{t(`kind.${kind}`)}</span>
-                <span className="text-muted-foreground text-sm text-pretty">
-                  {t(`start.kind.${kind}`)}
-                </span>
-              </span>
+              <span className="px-4 py-3 font-medium">{t(`kind.${kind}`)}</span>
             </a>
           </li>
         ))}
       </ul>
-      <p className="text-muted-foreground m-0 text-sm text-pretty">
-        {t("start.around", { name: labels.person(rootId) })}{" "}
-        {persons >= LARGE_FAMILY
-          ? t("start.large", { persons: persons.toLocaleString(locale) })
-          : null}
+      <p className="text-muted-foreground m-0 flex items-baseline gap-2 text-sm text-pretty">
+        <PlusMark />
+        <span>{t("start.plus")}</span>
       </p>
     </div>
   );

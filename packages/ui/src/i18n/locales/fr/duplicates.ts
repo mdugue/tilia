@@ -107,7 +107,6 @@ export default {
   noMatch: "Aucun doublon ne correspond à la recherche et au filtre.",
   empty: {
     title: "Aucun doublon trouvé",
-    description: "Aucune fiche ne semble exister en double.",
   },
   imported: {
     title: "Peut-être déjà présents",

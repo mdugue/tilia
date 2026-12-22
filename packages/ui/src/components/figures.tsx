@@ -8,7 +8,7 @@ export interface Figure extends Termed {
   label: string;
 }
 
-/** A row of numbers under a page's head (family page, kinship page). */
+/** A row of numbers under what they explain (kinship page). */
 export const Figures = ({ figures }: { figures: Figure[] }) => (
   <dl className="border-border m-0 grid grid-cols-2 gap-x-6 gap-y-4 border-y py-5 sm:grid-cols-4">
     {figures.map((figure) => (

@@ -1,5 +1,4 @@
 import { Field, FieldLabel } from "@ui-sdk/react/field";
-import { BookOpenIcon } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo } from "react";
 
 import { openContextMenu } from "../../components/context-menu";
@@ -9,7 +8,6 @@ import {
   Empty,
   EmptyDescription,
   EmptyHeader,
-  EmptyMedia,
   EmptyTitle,
 } from "../../components/empty";
 import { FilterBar, PresetBar } from "../../components/filters/filter-bar";
@@ -373,9 +371,6 @@ export const SourceList = ({
       {items.length === 0 ? (
         <Empty>
           <EmptyHeader>
-            <EmptyMedia>
-              <BookOpenIcon />
-            </EmptyMedia>
             <EmptyTitle>
               {canReset ? t("noMatch.title") : t("empty.title")}
             </EmptyTitle>

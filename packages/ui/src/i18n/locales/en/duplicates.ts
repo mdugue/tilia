@@ -105,7 +105,6 @@ export default {
   noMatch: "No duplicate matches the search and filter.",
   empty: {
     title: "No duplicates found",
-    description: "No record seems to be there twice.",
   },
   imported: {
     title: "Perhaps already there",

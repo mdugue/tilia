@@ -5,7 +5,7 @@ import {
 } from "@ui-sdk/react/collapsible";
 import { SEXES } from "@urahn/core";
 import type { Sex } from "@urahn/core";
-import { ChartColumnIcon, ChevronRightIcon } from "lucide-react";
+import { ChevronRightIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -14,7 +14,6 @@ import {
   Empty,
   EmptyDescription,
   EmptyHeader,
-  EmptyMedia,
   EmptyTitle,
 } from "../../components/empty";
 import {
@@ -285,46 +284,6 @@ const Block = ({ title, children }: { title: string; children: ReactNode }) => (
   </div>
 );
 
-interface KeyFigure {
-  key: string;
-  label: string;
-  value: string;
-  link?: FigureLink;
-}
-
-/** The few numbers that say how large the family is, set large. */
-const KeyFigures = ({
-  figures,
-  label,
-}: {
-  figures: KeyFigure[];
-  label: string;
-}) => (
-  <dl
-    aria-label={label}
-    className="m-0 grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-4"
-  >
-    {figures.map((figure) => (
-      <DrillSource key={figure.key} slot={figure.key}>
-        <div
-          className={`relative flex flex-col-reverse justify-end gap-1 py-1 ${ROW_BOX} ${figure.link ? ROW_HOVER : ""}`}
-        >
-          <dt className="text-muted-foreground text-sm">{figure.label}</dt>
-          <dd className="font-display m-0 text-3xl leading-tight font-semibold tracking-tight tabular-nums">
-            {figure.link ? (
-              <RowLink link={figure.link} slot={figure.key}>
-                {figure.value}
-              </RowLink>
-            ) : (
-              figure.value
-            )}
-          </dd>
-        </div>
-      </DrillSource>
-    ))}
-  </dl>
-);
-
 /**
  * A figure that counts persons is a filter of the persons register: its
  * number is what the filter lets through, a click sets exactly it, and
@@ -510,9 +469,6 @@ export const NumbersView = () => {
       <Page title={t("numbers.title")}>
         <Empty>
           <EmptyHeader>
-            <EmptyMedia>
-              <ChartColumnIcon />
-            </EmptyMedia>
             <EmptyTitle>{t("numbers.title")}</EmptyTitle>
             <EmptyDescription>{t("numbers.empty")}</EmptyDescription>
           </EmptyHeader>
@@ -550,34 +506,7 @@ export const NumbersView = () => {
 
   return (
     <Page title={t("numbers.title")}>
-      <div className="mx-auto flex w-full max-w-4xl flex-col gap-14 pb-12">
-        <KeyFigures
-          figures={[
-            {
-              key: "persons",
-              label: t("numbers.persons"),
-              link: ALL_PERSONS,
-              value: number(snapshot.persons.size),
-            },
-            {
-              key: "families",
-              label: t("numbers.familyCount"),
-              link: ALL_FAMILIES,
-              value: number(snapshot.families.size),
-            },
-            {
-              key: "generations",
-              label: t("numbers.generations"),
-              value: number(figures.generations),
-            },
-            {
-              key: "surnames",
-              label: t("numbers.surnameCount"),
-              value: number(figures.surnames.count),
-            },
-          ]}
-          label={t("overview.figures.label")}
-        />
+      <div className="mx-auto flex w-full max-w-4xl flex-col gap-14 pt-1 pb-12">
         {/* The band stays in sight while the page scrolls, so pointing at
             any figure below still shows its persons in time. */}
         <StickyBand>
@@ -588,6 +517,11 @@ export const NumbersView = () => {
         <div className="grid gap-x-14 gap-y-14 md:grid-cols-2">
           <Block title={t("numbers.people")}>
             <Rows>
+              <Row
+                label={t("numbers.persons")}
+                link={ALL_PERSONS}
+                value={number(snapshot.persons.size)}
+              />
               <Row
                 label={t("numbers.living")}
                 link={living.link}
@@ -603,6 +537,14 @@ export const NumbersView = () => {
                   value={number(entry.count)}
                 />
               ))}
+              <Row
+                label={t("numbers.generations")}
+                value={number(figures.generations)}
+              />
+              <Row
+                label={t("numbers.surnameCount")}
+                value={number(figures.surnames.count)}
+              />
             </Rows>
           </Block>
           <Block title={t("numbers.life")}>
@@ -659,9 +601,14 @@ export const NumbersView = () => {
               ) : null}
             </Rows>
           </Block>
-          {figures.averageChildren || largestFamily ? (
+          {snapshot.families.size > 0 ? (
             <Block title={t("numbers.families")}>
               <Rows>
+                <Row
+                  label={t("numbers.familyCount")}
+                  link={ALL_FAMILIES}
+                  value={number(snapshot.families.size)}
+                />
                 {figures.averageChildren ? (
                   <Row
                     label={t("numbers.averageChildren")}

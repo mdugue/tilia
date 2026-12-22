@@ -14,13 +14,8 @@ describe("family story", () => {
     const story = buildFamilyStory(await store.snapshot(), ids.family);
     expect(story.partnerIds).toEqual([ids.father, ids.mother]);
     expect(story.marriage?.id).toBe(ids.marriage);
-    expect(story.years).toBe(15);
     expect(story.end).toEqual({ personId: ids.mother, reason: "death" });
-    // Maria is only known to be born in 1702: "about 22" at the wedding.
-    expect(story.agesAtMarriage).toEqual([25, 22]);
     expect(story.childIds).toEqual([ids.anna, ids.karl]);
-    expect(story.diedYoung).toBe(0);
-    expect(story.childSpan).toBe(4);
     expect(story.rows.map((row) => [row.kind, row.yearsIn])).toEqual([
       ["event", 0],
       ["child_birth", 1],
@@ -34,10 +29,7 @@ describe("family story", () => {
     const { store, ids } = await seededStore();
     const story = buildFamilyStory(await store.snapshot(), ids.secondFamily);
     expect(story.marriage).toBeUndefined();
-    expect(story.years).toBeNull();
-    expect(story.agesAtMarriage).toEqual([null, null]);
     expect(story.childIds).toEqual([ids.half]);
-    expect(story.childSpan).toBeNull();
   });
   test("a step-child who grew up in the union was not born to it", async () => {
     const { store, ids } = await seededStore();
@@ -73,9 +65,7 @@ describe("family story", () => {
     const story = buildFamilyStory(await store.snapshot(), ids.secondFamily);
     expect(story.start?.type).toBe("partnership");
     expect(story.ending?.type).toBe("separation");
-    expect(story.bond).toBe("together");
     expect(story.end).toEqual({ reason: "separation" });
-    expect(story.years).toBe(9);
   });
 
   test("an annulment ends a marriage before a partner's death", async () => {
@@ -88,9 +78,7 @@ describe("family story", () => {
       });
     });
     const story = buildFamilyStory(await store.snapshot(), ids.family);
-    expect(story.bond).toBe("married");
     expect(story.end).toEqual({ reason: "annulment" });
-    expect(story.years).toBe(5);
   });
 
   test("a dated end stands before one without a date", async () => {
@@ -106,6 +94,5 @@ describe("family story", () => {
     const story = buildFamilyStory(await store.snapshot(), ids.family);
     expect(story.ending?.type).toBe("separation");
     expect(story.end).toEqual({ reason: "separation" });
-    expect(story.years).toBe(10);
   });
 });

@@ -135,9 +135,7 @@ export const OptionsPopover = ({
           onChange={onShowIgnoredChange}
         />
       </div>
-      <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-        {t("options.thresholds")}
-      </p>
+      <p className="text-sm font-semibold">{t("options.thresholds")}</p>
       <PopoverDescription>{t("options.hint")}</PopoverDescription>
       <div className="flex flex-col gap-3">
         {THRESHOLD_KEYS.map((name) => (

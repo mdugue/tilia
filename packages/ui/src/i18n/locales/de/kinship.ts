@@ -6,9 +6,7 @@ export default {
     noPersons: "Noch keine Personen",
     noPersonsHint:
       "Sobald es Personen gibt, kannst du hier nachsehen, wie sie verwandt sind.",
-    pickHint:
-      "Wähle Person A und Person B. Urahn zeigt dann, wie die beiden verwandt sind und welcher Weg sie verbindet.",
-    sameHint: "Zweimal dieselbe Person: Wähle für A oder B eine andere.",
+    sameHint: "Das ist zweimal dieselbe Person.",
   },
   facts: {
     commonAncestors: "Gemeinsame Vorfahren",
@@ -67,7 +65,6 @@ export default {
     title_other: "Auf {{count}} Arten verwandt",
     via: "über {{name}}",
   },
-  subtitle: "Wie sind zwei Personen miteinander verwandt?",
   swap: "Personen tauschen",
   title: "Verwandtschaft",
 } as const;

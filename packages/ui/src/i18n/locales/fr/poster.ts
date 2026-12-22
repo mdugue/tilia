@@ -5,21 +5,7 @@ export default {
     "Ce qui porte la mention « Plus » est gratuit pendant la bêta. Ce sera sans doute réservé à Urahn Plus par la suite.",
   start: {
     resume: "Reprendre votre poster",
-    plus: "Pendant la bêta, Gestalten est gratuit pour tous. Une partie, comme les affiches à partir du A3, sera sans doute réservée à Urahn Plus par la suite ; c’est pourquoi elle porte la mention « Plus ».",
-    around: "Vous commencez par {{name}}.",
-    intro:
-      "Votre arbre généalogique devient une affiche ou une carte à accrocher, à offrir et à imprimer. Choisissez une forme. La personne, l’étendue, les couleurs et le format se règlent ensuite, tranquillement.",
-    kind: {
-      fan: "Les ancêtres en demi-cercle autour d’une personne. Reste compact même avec beaucoup de générations.",
-      stems:
-        "Toute la famille sur une feuille, chaque souche formant son propre éventail. Une grande famille donne une grande affiche.",
-      timeline:
-        "Les vies sur un axe du temps : qui a vécu quand, et qui a connu qui ?",
-      tree: "Le classique : génération après génération, avec noms et dates.",
-    },
-    large:
-      "Avec {{persons}} personnes, tout ne tient pas lisiblement sur une feuille. Chaque forme commence donc par une partie autour de cette personne, que vous élargissez sous « Qui figure sur l’affiche ».",
-    title: "Que souhaitez-vous créer ?",
+    plus: "Tout est gratuit pendant la bêta. Ce qui porte cette mention fera sans doute partie d’Urahn Plus par la suite.",
   },
   title: "Créer",
   empty: "Personne dans l’arbre pour l’instant",

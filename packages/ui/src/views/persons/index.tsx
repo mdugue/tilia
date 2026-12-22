@@ -1,5 +1,5 @@
 import { Button } from "@ui-sdk/react/button";
-import { UserPlusIcon, UsersIcon } from "lucide-react";
+import { UserPlusIcon } from "lucide-react";
 import { useDeferredValue, useMemo } from "react";
 
 import { DataTable } from "../../components/data-table/data-table";
@@ -9,7 +9,6 @@ import {
   EmptyContent,
   EmptyDescription,
   EmptyHeader,
-  EmptyMedia,
   EmptyTitle,
 } from "../../components/empty";
 import { FilterBar, PresetBar } from "../../components/filters/filter-bar";
@@ -111,9 +110,6 @@ export const PersonsView = () => {
     rows.length === 0 ? (
       <Empty>
         <EmptyHeader>
-          <EmptyMedia>
-            <UsersIcon />
-          </EmptyMedia>
           <EmptyTitle>{t("persons.empty.title")}</EmptyTitle>
           <EmptyDescription>{t("persons.empty.description")}</EmptyDescription>
         </EmptyHeader>
@@ -122,9 +118,6 @@ export const PersonsView = () => {
     ) : (
       <Empty>
         <EmptyHeader>
-          <EmptyMedia>
-            <UsersIcon />
-          </EmptyMedia>
           <EmptyTitle>{t("persons.noMatch.title")}</EmptyTitle>
           <EmptyDescription>
             {t("persons.noMatch.description")}

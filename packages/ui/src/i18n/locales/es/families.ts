@@ -70,38 +70,6 @@ export default {
   unknownPartner: "pareja desconocida",
   page: {
     elsewhere: "Esto se cambia en la página de la familia correspondiente.",
-    figures: {
-      ages: "Edades al casarse",
-      and: "y",
-      children_one: "{{count}} hijo",
-      children_other: "{{count}} hijos",
-      diedYoung_one: "uno murió en la infancia",
-      diedYoung_other: "{{count}} murieron en la infancia",
-      inFamily: "en esta familia",
-      span: "entre el primer hijo y el último",
-      until: {
-        civil: {
-          annulment: "de unión civil, hasta la anulación",
-          death: "de unión civil, hasta el fallecimiento de {{name}}",
-          divorce: "de unión civil, hasta la disolución",
-          separation: "de unión civil, hasta la separación",
-        },
-        married: {
-          annulment: "de matrimonio, hasta la anulación",
-          death: "de matrimonio, hasta el fallecimiento de {{name}}",
-          divorce: "de matrimonio, hasta el divorcio",
-          separation: "de matrimonio, hasta la separación",
-        },
-        together: {
-          annulment: "juntos, hasta la anulación",
-          death: "juntos, hasta el fallecimiento de {{name}}",
-          divorce: "juntos, hasta el divorcio",
-          separation: "juntos, hasta la separación",
-        },
-      },
-      years_one: "{{count}} año",
-      years_other: "{{count}} años",
-    },
     generations: {
       openFamily: "Ver familia",
       title: "Padres",

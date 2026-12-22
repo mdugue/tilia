@@ -5,21 +5,7 @@ export default {
     "Was „Plus“ trägt, ist in der Beta frei. Voraussichtlich gehört es später zu Urahn Plus.",
   start: {
     resume: "Weiter gestalten",
-    plus: "Gestalten ist in der Beta für alle frei. Einiges davon, etwa Poster ab A3, gehört voraussichtlich später zu Urahn Plus und trägt deshalb das Zeichen „Plus“.",
-    around: "Du beginnst mit {{name}}.",
-    intro:
-      "Aus deinem Stammbaum wird ein Poster oder eine Karte zum Aufhängen, Verschenken und Drucken. Such dir eine Form aus. Person, Umfang, Farben und Format stellst du danach in Ruhe ein.",
-    kind: {
-      fan: "Die Vorfahren als Halbkreis um eine Person. Bleibt auch bei vielen Generationen kompakt.",
-      stems:
-        "Die ganze Familie auf einem Blatt, jeder Stamm als eigener Fächer. Bei großen Familien wird daraus ein großes Poster.",
-      timeline:
-        "Lebensspannen auf einer Zeitachse: Wer hat wann gelebt, und wer kannte wen?",
-      tree: "Der Klassiker: Generation für Generation, mit Namen und Lebensdaten.",
-    },
-    large:
-      "Bei {{persons}} Personen passt nicht alles gut lesbar auf ein Blatt. Jede Form beginnt deshalb mit einem Ausschnitt um diese Person, den du unter „Wer aufs Poster kommt“ erweiterst.",
-    title: "Was möchtest du gestalten?",
+    plus: "In der Beta ist alles frei. Was dieses Zeichen trägt, gehört voraussichtlich später zu Urahn Plus.",
   },
   title: "Gestalten",
   empty: "Noch niemand im Stammbaum",

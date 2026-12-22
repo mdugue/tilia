@@ -25,7 +25,6 @@ import {
   Empty,
   EmptyDescription,
   EmptyHeader,
-  EmptyMedia,
   EmptyTitle,
 } from "../../components/empty";
 import { FilterBar, PresetBar } from "../../components/filters/filter-bar";
@@ -591,9 +590,6 @@ export const PlaceList = ({
   let body = (
     <Empty>
       <EmptyHeader>
-        <EmptyMedia>
-          <MapPinIcon />
-        </EmptyMedia>
         <EmptyTitle>
           {narrowed ? t("noMatch.title") : t("empty.title")}
         </EmptyTitle>

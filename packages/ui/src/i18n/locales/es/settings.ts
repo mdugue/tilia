@@ -1,7 +1,7 @@
 export default {
   plus: {
     section: "Urahn Plus",
-    text: "Urahn sigue siendo gratis. Probablemente más adelante llegará Urahn Plus, para lo que convierte tu árbol en algo más grande, como un póster para la pared. Mientras Urahn esté en beta, puedes usarlo todo gratis, también lo que lleva la marca «Plus».",
+    text: "Urahn sigue siendo gratis. Probablemente más adelante llegará Urahn Plus, por ejemplo para pósteres grandes. Durante la beta todo es gratis.",
     free: {
       title: "Siempre gratis",
       records:
@@ -22,9 +22,9 @@ export default {
       "Lo que hoy usas sin la marca «Plus» seguirá siendo gratis, también si llega Urahn Plus. Las novedades pueden ser de Plus, pero nada que sea gratis pasará a costar dinero.",
   },
   beta: {
-    feedback: "Todo lo que notes nos ayuda. Escribe a",
+    feedback: "Cuéntanos lo que notes:",
     section: "Beta",
-    text: "Urahn todavía está en beta. Lo básico ya funciona, pero algunas cosas cambiarán y puede haber errores. Tus datos se quedan en tu dispositivo igualmente; aun así, guarda tu proyecto como archivo de vez en cuando.",
+    text: "Urahn todavía está en beta. Algunas cosas cambiarán y puede haber errores. Guarda tu proyecto como archivo de vez en cuando.",
   },
   about: {
     credits:
@@ -42,8 +42,6 @@ export default {
     builtOn: "del {{day}}",
     copyVersion: "Copiar versión",
     versionCopied: "Copiada",
-    versionWeb:
-      "La aplicación web siempre está al día y se actualiza sola. Los caracteres tras el número indican la compilación exacta. Si nos escribes por un error, copia la versión en tu mensaje.",
   },
   appearance: {
     dark: "Oscuro",
@@ -52,35 +50,34 @@ export default {
     system: "Automático",
   },
   errorReports: {
-    hint: "Si algo falla, Urahn envía un informe de error anónimo para que se pueda corregir. Indica el punto del programa, la versión de Urahn, el navegador y el sistema operativo, pero nada de tu árbol genealógico.",
+    hint: "Anónimos, cuando algo falla. No contienen nada de tu árbol genealógico.",
     label: "Informes de errores",
   },
   maps: {
-    hint: "Urahn carga las imágenes de los mapas desde OpenFreeMap. Si desactivas los mapas, no establece ninguna conexión para ello.",
+    hint: "Las imágenes de los mapas vienen de OpenFreeMap.",
     label: "Mapas",
   },
   nameScript: {
     "as-entered": "Como se escribieron",
-    hint: "Si un nombre está escrito, por ejemplo, en caracteres chinos y además en pinyin, los árboles, las listas y los diagramas pueden mostrar la forma latina. La página de la persona siempre muestra las dos.",
+    hint: "Por ejemplo, pinyin en lugar de caracteres chinos.",
     label: "Nombres en otras escrituras",
     latin: "En escritura latina",
   },
   keys: {
     label: "Atajos de una sola tecla",
-    hint: "Teclas como E o N hacen algo por sí solas. Si usas control por voz o tienes el pulso inestable, mejor desactívalas; los atajos con {{key}} siguen funcionando.",
+    hint: "Por ejemplo, E para editar. Los atajos con {{key}} funcionan siempre.",
     overview: "Todos los atajos de teclado",
   },
   language: { label: "Idioma" },
   project: {
     homePerson: "Persona principal",
-    homePersonHint:
-      "El árbol y los antepasados se abren con esta persona, y el parentesco se calcula desde ella. No cambia nada en los datos.",
+    homePersonHint: "El árbol y el parentesco se abren con esta persona.",
     name: "Nombre del proyecto",
     section: "Proyecto",
   },
   scroll: {
     auto: "Automático",
-    hint: "En automático, la rueda del ratón hace zoom y dos dedos en el trackpad mueven la vista. Si Urahn toma tu ratón por un trackpad, por ejemplo un Magic Mouse, elige «Zoom». Desplazarte con {{key}} pulsada o pellizcar siempre hace zoom.",
+    hint: "¿Tu ratón mueve la imagen en vez de hacer zoom? Entonces elige «Zoom».",
     label: "Desplazarse en los árboles",
     pan: "Mover",
     zoom: "Zoom",
@@ -98,7 +95,6 @@ export default {
     on: "Sí",
   },
   welcome: {
-    hint: "Las tres formas de empezar, vídeos cortos y dónde se guardan tus datos.",
     section: "Bienvenida",
     show: "Mostrar ahora",
   },
