@@ -3,48 +3,46 @@ import type { Place, PlaceType, Tx } from "@urahn/core";
 
 import { useDraft } from "../../components/edit-page";
 import type { DraftState } from "../../components/edit-page";
-import { parseCoordinate } from "./tree";
+import { parsePosition, positionText } from "./position";
 
 interface Draft {
   name: string;
   type: PlaceType;
   parentId: string | null;
-  lat: string;
-  lng: string;
+  /** Latitude and longitude as one text, see `parsePosition`. */
+  position: string;
   govId: string;
 }
 
-const coordinateText = (value: number | null): string =>
-  value === null ? "" : String(value);
-
 const draftOf = (place: Place): Draft => ({
   govId: place.govId ?? "",
-  lat: coordinateText(place.lat),
-  lng: coordinateText(place.lng),
   name: place.name,
   parentId: place.parentId,
+  position: positionText(place.lat, place.lng),
   type: place.type,
 });
 
 const PLACE_DRAFT = {
   draftOf,
   write: (tx: Tx, place: Place, draft: Draft) => {
-    const lat = parseCoordinate(draft.lat, "lat");
-    const lng = parseCoordinate(draft.lng, "lng");
-    if (!lat.ok) {
+    const position = parsePosition(draft.position);
+    if (!position.ok) {
       // The page names the problem and does not save before it is fixed.
-      throw new Error("Invalid latitude");
+      throw new Error("Invalid coordinates");
     }
-    if (!lng.ok) {
-      throw new Error("Invalid longitude");
-    }
+    // Text nobody touched is not written back.
+    const isMoved = draft.position !== positionText(place.lat, place.lng);
     tx.update(places, place.id, {
       govId: draft.govId.trim() || null,
-      lat: lat.value,
-      lng: lng.value,
       name: draft.name.trim(),
       parentId: draft.parentId,
       type: draft.type,
+      ...(isMoved
+        ? {
+            lat: position.value?.lat ?? null,
+            lng: position.value?.lng ?? null,
+          }
+        : {}),
     });
   },
 };

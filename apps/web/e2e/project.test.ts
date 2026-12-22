@@ -1079,7 +1079,8 @@ e2e("a file that is no family tree becomes no project", async (app) => {
   const picture = { ...pictureFile("urlaub.jpg"), name: "urlaub.ged" };
   await pickFiles(button(projects, t("start:import.action")), [picture]);
   await expect(
-    page.getByText(
+    toast(
+      page,
       t("common:problems.not-family-file.title", { name: "urlaub.ged" })
     )
   ).toBeVisible();
@@ -1094,7 +1095,8 @@ e2e("a damaged project file says so and leaves no project", async (app) => {
   const damaged = { ...pictureFile("familie.jpg"), name: "familie.urahn" };
   await pickFiles(button(projects, t("start:import.action")), [damaged]);
   await expect(
-    page.getByText(
+    toast(
+      page,
       t("common:problems.unreadable-file.title", { name: "familie.urahn" })
     )
   ).toBeVisible();

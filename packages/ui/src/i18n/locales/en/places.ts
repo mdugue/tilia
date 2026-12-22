@@ -13,6 +13,8 @@ export default {
     within: "in {{place}}",
   },
   problems: {
+    position:
+      "These coordinates can’t be read. Enter latitude and longitude, for example “51.016, 13.65”.",
     name: "A place needs a name.",
     emptyName:
       "One of the further names is empty. Enter the name or remove the row.",
@@ -42,20 +44,25 @@ export default {
     place: "Place",
     years: "Years",
     govId: "GOV ID",
-    lat: "Latitude",
-    latInvalid: "A number from −90 to 90",
-    lng: "Longitude",
-    lngInvalid: "A number from −180 to 180",
+    position: "Coordinates",
+    positionHint: "51.016, 13.65",
     name: "Name",
     parent: "Located in",
     parentNone: "Top level",
     type: "Type",
   },
   geocode: {
+    credit: "Data from OpenStreetMap",
+    differs: "The match says something else here:",
     failed: "The lookup didn’t work. Are you online?",
+    moved:
+      "Places are now looked up at {{host}}. Click again if the place name may go there.",
     none: "No place with this name was found.",
+    off: "Places can’t be looked up at the moment. Please try again later.",
     results: "Matches",
-    search: "Look up coordinates",
+    search: "Look up place",
+    take: "Use this",
+    takeNamed: "Use this for {{field}}",
   },
   map: {
     all: "Map of the places",
@@ -63,7 +70,8 @@ export default {
     approximate:
       "Approximate position: this place has no coordinates of its own, so the enclosing place is shown.",
     label: "Map of {{name}}",
-    none: "No coordinates yet. Enter them below or look them up by the place name.",
+    move: "Is the place somewhere else? Drag the dot to the right spot.",
+    put: "Click the map to put the place there.",
   },
   matches_one: "{{count}} match",
   matches_other: "{{count}} matches",
@@ -85,8 +93,9 @@ export default {
   },
   new: {
     action: "New place",
+    around: "Will be created too: {{places}}",
     description:
-      "You can add coordinates, a GOV ID and other names afterwards.",
+      "“Look up place” fills in the type, location and other names. You can also add them later.",
     title: "New place",
   },
   noMatch: {

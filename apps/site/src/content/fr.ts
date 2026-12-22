@@ -681,7 +681,7 @@ export const fr: SiteText = {
             parts: [
               {
                 kind: "text",
-                text: "Urahn ne va chercher que deux choses sur le réseau : les images de la carte, que vous pouvez désactiver dans les paramètres, et, quand vous le demandez d’un clic, les coordonnées d’un lieu. Le nom du lieu, avec les lieux dans lesquels il se trouve, part alors au service de recherche d’OpenStreetMap, et rien d’autre. Les liens sous « Chercher ailleurs » ouvrent dans votre navigateur une page de genealogy.net, GEDBAS, FamilySearch, du GOV, de Matricula ou d’OpenStreetMap quand vous cliquez dessus.",
+                text: "Urahn ne va chercher que deux choses sur le réseau : les images de la carte, que vous pouvez désactiver dans les paramètres, et, quand vous le demandez d’un clic, le type, la position et les autres noms d’un lieu. Le nom du lieu, avec les lieux dans lesquels il se trouve, part alors au service de recherche d’OpenStreetMap, et rien d’autre. Les liens sous « Chercher ailleurs » ouvrent dans votre navigateur une page de genealogy.net, GEDBAS, FamilySearch, du GOV, de Matricula ou d’OpenStreetMap quand vous cliquez dessus.",
               },
               {
                 browser:
@@ -1522,7 +1522,7 @@ export const fr: SiteText = {
         title: "Des fichiers qui vous appartiennent",
       },
       {
-        text: "Urahn fonctionne sans internet. Il ne se connecte que pour la carte, quand vous cherchez les coordonnées d’un lieu, quand vous cliquez sur un lien sous « Chercher ailleurs », et pour un rapport d’erreur anonyme en cas de problème. La carte et les rapports d’erreur peuvent être désactivés.",
+        text: "Urahn fonctionne sans internet. Il ne se connecte que pour la carte, quand vous recherchez les données d’un lieu, quand vous cliquez sur un lien sous « Chercher ailleurs », et pour un rapport d’erreur anonyme en cas de problème. La carte et les rapports d’erreur peuvent être désactivés.",
         title: "Fonctionne hors ligne",
       },
       {
@@ -1655,7 +1655,7 @@ export const fr: SiteText = {
           "L’app de bureau enregistre vos projets uniquement sur votre appareil. Elle ne transmet rien sur les personnes de votre arbre généalogique, ni à moi ni à personne d’autre.",
           "L’app web sur app.urahn.app est livrée par Vercel, comme ce site. Vos projets sont gardés dans le stockage de votre navigateur, sur votre appareil, et ne sont pas envoyés.",
           "Quand Urahn affiche une carte, il charge les tuiles de la carte depuis OpenFreeMap (tiles.openfreemap.org). Le service apprend votre adresse IP et la portion de carte affichée, mais rien de votre arbre généalogique. Vous pouvez désactiver les cartes dans les paramètres d’Urahn.",
-          "Quand vous cliquez sur « Rechercher les coordonnées » pour un lieu, Urahn envoie le nom du lieu à Nominatim, le service de recherche d’OpenStreetMap (nominatim.openstreetmap.org). Le service apprend votre adresse IP et le nom que vous avez cherché. Cela ne se produit que sur votre clic, jamais de lui-même.",
+          "Quand vous cliquez sur « Rechercher les données du lieu » pour un lieu, Urahn envoie son nom, avec les lieux dans lesquels il se trouve, à Nominatim, le service de recherche d’OpenStreetMap (nominatim.openstreetmap.org). Le service apprend votre adresse IP et le nom que vous avez cherché. Auparavant, Urahn demande à urahn.app si ce service est toujours le bon, sans transmettre de nom de lieu. Si le service a changé, Urahn vous indique le nouveau avant de lui envoyer quoi que ce soit. Cela ne se produit que sur votre clic, jamais de lui-même.",
           "Sur le profil d’une personne et sur la page d’un lieu, « Chercher ailleurs » propose des liens vers d’autres sites : la recherche de genealogy.net, GEDBAS, FamilySearch, le GOV et Matricula. Un tel lien transmet le nom de famille, le prénom, l’année de naissance ou le lieu de naissance, pour que la recherche y soit déjà remplie. Il ne s’ouvre dans votre navigateur que lorsque vous cliquez dessus, et le site apprend ce qui figure dans l’adresse, comme si vous l’aviez tapé vous-même. Pointez le petit globe à côté d’un lien pour voir ce qu’il transmet. Les personnes marquées comme privées n’ont pas de tels liens.",
           "Après son lancement, l’app de bureau demande à GitHub (github.com) s’il existe une nouvelle version, et la télécharge de là si vous êtes d’accord. GitHub apprend votre adresse IP, mais rien de votre arbre généalogique.",
         ],
