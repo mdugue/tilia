@@ -59,6 +59,39 @@ const costOf = (high: Span, low: Span): number => {
   return cost;
 };
 
+/** Which of two lines should run higher, and what that saves. */
+interface Wish {
+  high: Span;
+  low: Span;
+  gain: number;
+}
+
+/**
+ * What runs below each line. The wishes that save most come first; one that
+ * would close a ring with those before it is given up.
+ */
+const withoutRings = (wishes: readonly Wish[]): Map<Span, Set<Span>> => {
+  const below = new Map<Span, Set<Span>>();
+  const isBelow = (low: Span, high: Span): boolean => {
+    const seen = new Set([high]);
+    for (const span of seen) {
+      for (const next of below.get(span) ?? []) {
+        if (next === low) {
+          return true;
+        }
+        seen.add(next);
+      }
+    }
+    return false;
+  };
+  for (const { high, low } of wishes.toSorted((a, b) => b.gain - a.gain)) {
+    if (!isBelow(high, low)) {
+      below.set(high, (below.get(high) ?? new Set()).add(low));
+    }
+  }
+  return below;
+};
+
 /**
  * Gives each bar between two rows its height, from `top` on, and returns
  * how much room they need: `least`, or more where many run side by side.
@@ -69,7 +102,7 @@ export const tracksOf = (
   least: number
 ): number => {
   const spans = bars.map(spanOf).toSorted((a, b) => a.from - b.from);
-  const below = new Map<Span, { low: Span; gain: number }[]>();
+  const wishes: Wish[] = [];
   const together = new Map<Span, Span>();
   const root = (span: Span): Span => {
     let at = span;
@@ -87,34 +120,24 @@ export const tracksOf = (
       const aHigh = costOf(a, b);
       const bHigh = costOf(b, a);
       const [high, low] = aHigh <= bHigh ? [a, b] : [b, a];
-      const list = below.get(high) ?? [];
-      list.push({ gain: Math.abs(aHigh - bHigh), low });
-      below.set(high, list);
+      wishes.push({ gain: Math.abs(aHigh - bHigh), high, low });
       if (root(a) !== root(b)) {
         together.set(root(b), root(a));
       }
     }
   }
-  // The deepest chain below each decides its height; a ring of wishes is
-  // broken where it is met again.
+  // The deepest chain below each decides its height.
+  const below = withoutRings(wishes);
   const depth = new Map<Span, number>();
-  const open = new Set<Span>();
   const depthOf = (span: Span): number => {
-    const known = depth.get(span);
-    if (known !== undefined) {
-      return known;
+    let deepest = depth.get(span);
+    if (deepest === undefined) {
+      deepest = Math.max(
+        0,
+        ...[...(below.get(span) ?? [])].map((low) => depthOf(low) + 1)
+      );
+      depth.set(span, deepest);
     }
-    open.add(span);
-    let deepest = 0;
-    for (const { low } of (below.get(span) ?? []).toSorted(
-      (a, b) => b.gain - a.gain
-    )) {
-      if (!open.has(low)) {
-        deepest = Math.max(deepest, depthOf(low) + 1);
-      }
-    }
-    open.delete(span);
-    depth.set(span, deepest);
     return deepest;
   };
   const most = new Map<Span, number>();

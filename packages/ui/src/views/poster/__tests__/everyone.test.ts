@@ -1,49 +1,19 @@
 import { expect, test } from "bun:test";
 
-import { importGedcom, loadSnapshot, openTreeStore } from "@urahn/core";
-import type { TreeSnapshot } from "@urahn/core";
-import { createBunSqliteTestAdapter } from "@urahn/core/testing";
-
 import { netsOf } from "../everyone";
 import type { Net, NetBox, Point } from "../everyone/draw";
 import { groupsOf } from "../everyone/groups";
 import { kinOf } from "../everyone/kin";
-
-type Family = readonly [partners: string[], children: string[]];
+import type { Item } from "../everyone/order";
+import { tracksOf } from "../everyone/tracks";
+import type { Bar } from "../everyone/tracks";
+import { treeOf } from "./family-tree";
+import type { TestFamily } from "./family-tree";
 
 const WIDTH = 40;
 const HEIGHT = 16;
 
-/** A tree in which everyone is called by their name alone. */
-const treeOf = async (families: readonly Family[]): Promise<TreeSnapshot> => {
-  const names = [...new Set(families.flat().flat())];
-  const gedcom = [
-    "0 HEAD",
-    "1 GEDC",
-    "2 VERS 5.5.1",
-    "1 CHAR UTF-8",
-    ...names.flatMap((name) => [
-      `0 @${name}@ INDI`,
-      `1 NAME ${name}`,
-      ...families.flatMap(([partners, children], index) => [
-        ...(children.includes(name) ? [`1 FAMC @F${index}@`] : []),
-        ...(partners.includes(name) ? [`1 FAMS @F${index}@`] : []),
-      ]),
-    ]),
-    ...families.flatMap(([[first, second], children], index) => [
-      `0 @F${index}@ FAM`,
-      ...(first ? [`1 HUSB @${first}@`] : []),
-      ...(second ? [`1 WIFE @${second}@`] : []),
-      ...children.map((child) => `1 CHIL @${child}@`),
-    ]),
-    "0 TRLR",
-  ].join("\n");
-  const store = await openTreeStore(createBunSqliteTestAdapter());
-  await importGedcom({ store }, new TextEncoder().encode(gedcom));
-  return await loadSnapshot(store.db);
-};
-
-const drawn = async (families: readonly Family[], most = 1) => {
+const drawn = async (families: readonly TestFamily[], most = 1) => {
   const snapshot = await treeOf(families);
   const nameOf = (id: string) =>
     snapshot.namesByPerson.get(id)?.[0]?.given ?? "";
@@ -54,6 +24,15 @@ const drawn = async (families: readonly Family[], most = 1) => {
     rowGap: 20,
   })(most);
   const boxes = nets.flatMap((net) => net.boxes);
+  const lineTo = (name: string) => {
+    const child = boxes.find(({ id }) => nameOf(id) === name);
+    return nets
+      .flatMap((net) => net.lines)
+      .find(({ points }) => {
+        const [x, y] = points.at(-1) ?? [0, 0];
+        return x === (child?.x ?? 0) + WIDTH / 2 && y === child?.y;
+      });
+  };
   return {
     box: (name: string): NetBox => {
       const found = boxes.find(({ id }) => nameOf(id) === name);
@@ -63,6 +42,9 @@ const drawn = async (families: readonly Family[], most = 1) => {
       return found;
     },
     boxes,
+    fromOf: (name: string) =>
+      groups.from.get(boxes.find(({ id }) => nameOf(id) === name)?.id ?? ""),
+    lineTo,
     names: boxes.map(({ id }) => nameOf(id)).toSorted(),
     nets,
     partnersOf: (name: string) =>
@@ -102,7 +84,7 @@ const crossesBoxes = ({ boxes, lines }: Net): boolean =>
   );
 
 /** Two families joined by a marriage, one of them over three generations. */
-const JOINED: readonly Family[] = [
+const JOINED: readonly TestFamily[] = [
   [["Alois", "Berta"], ["Carl"]],
   [
     ["Carl", "Dora"],
@@ -139,7 +121,7 @@ test("families joined by a marriage are one drawing, the couple side by side", a
 });
 
 test("nothing overlaps and no line runs through a box", async () => {
-  const many: Family[] = [
+  const many: TestFamily[] = [
     ...JOINED,
     [
       ["Moritz", "Nora"],
@@ -218,4 +200,111 @@ test("a person with three partners who all have families is joined to each", asy
     new Set(["Mitte", "Anna", "Britta", "Clara"].map((name) => box(name).y))
       .size
   ).toBe(1);
+});
+
+test("lines to partners who are not neighbours never lie on each other", async () => {
+  const { nets } = await drawn([
+    ...["Anna", "Britta", "Clara", "Doris", "Mitte"].map((name): TestFamily => [
+      [`Vater${name}`],
+      [name],
+    ]),
+    ...["Anna", "Britta", "Clara", "Doris"].map((name): TestFamily => [
+      ["Mitte", name],
+      [`Kind${name}`],
+    ]),
+  ]);
+  expect(nets).toHaveLength(1);
+  const [net] = nets;
+  const under = (net?.lines ?? []).filter(
+    ({ from, points }) => from.length === 0 && points[0]?.[1] !== points[1]?.[1]
+  );
+  const apart = under.filter(
+    ({ points }) => points.length === 4 && points[0]?.[1] === points[3]?.[1]
+  );
+  expect(apart).toHaveLength(2);
+  const [a, b] = apart.map(({ points }) => points);
+  expect(a?.[1]?.[1]).not.toBe(b?.[1]?.[1]);
+  // The children hang from them, not from the air beside.
+  for (const points of [a, b]) {
+    const [, from, to] = points ?? [];
+    expect(
+      net?.lines.some(({ from: persons, points: [start] }) => {
+        const [x, y] = start ?? [0, 0];
+        return (
+          persons.length === 1 &&
+          y === from?.[1] &&
+          x > from[0] &&
+          x < (to?.[0] ?? 0)
+        );
+      })
+    ).toBe(true);
+  }
+  // Nor do the lines to the children begin at one place.
+  const starts = (net?.lines ?? [])
+    .filter(({ from }) => from.length > 0)
+    .map(({ points }) => points[0]?.join(" "));
+  expect(starts).toHaveLength(4);
+  expect(new Set(starts).size).toBe(4);
+  expect(nets.some(crossesBoxes)).toBe(false);
+});
+
+test("children say which partner in the box they are from, a forebear included", async () => {
+  const { fromOf, partnersOf } = await drawn([
+    [["Alois", "Berta"], ["Carl"]],
+    [["Carl", "Dora"], ["Emma"]],
+    [["Emma", "Gustav"], ["Hans"]],
+    [["Alois", "Emma"], ["Fritz"]],
+  ]);
+  const partners = partnersOf("Emma") ?? [];
+  expect(partners.toSorted()).toEqual(["Alois", "Gustav"]);
+  expect(fromOf("Hans")).toBe(partners.indexOf("Gustav") + 1);
+  expect(fromOf("Fritz")).toBe(partners.indexOf("Alois") + 1);
+  expect(fromOf("Carl")).toBeUndefined();
+});
+
+test("a foster family changes neither the line of birth nor the number of a child", async () => {
+  const { fromOf, lineTo } = await drawn([
+    [["Max", "Anna"], ["Otto"]],
+    [["Max", "Berta"], ["Paul"]],
+    [["Karl", "Lisa"], ["Paul"], "foster"],
+    // The same couple a second time in the file, as foster parents.
+    [["Max", "Anna"], ["Otto"], "foster"],
+  ]);
+  expect(new Set([fromOf("Otto"), fromOf("Paul")])).toEqual(new Set([1, 2]));
+  expect(lineTo("Otto")?.loose).toBe(false);
+});
+
+/** Something without width at `x`, for a line to begin or end at. */
+const itemAt = (x: number): Item => ({
+  downs: [],
+  flip: null,
+  order: 0,
+  rank: 0,
+  ups: [],
+  width: 0,
+  x,
+});
+
+test("where wishes for the higher line form a ring, none is laid on another", () => {
+  // Each line crosses another; only the first must run under the second.
+  const spots: readonly (readonly [source: number, targets: number[]])[] = [
+    [0, [10, 40]],
+    [40, [15, 75]],
+    [20, [15]],
+  ];
+  const bars = spots.map(([source, targets]): Bar => ({
+    hops: targets.map((target) => ({
+      lower: itemAt(target),
+      lowerAt: 0,
+      upper: itemAt(source),
+      upperAt: 0,
+      weight: 1,
+    })),
+    rank: 0,
+    y: 0,
+  }));
+  tracksOf(bars, 0, 20);
+  const [first, second, third] = bars.map(({ y }) => y);
+  expect(first).toBeGreaterThan(second ?? 0);
+  expect(new Set([first, second, third]).size).toBe(3);
 });

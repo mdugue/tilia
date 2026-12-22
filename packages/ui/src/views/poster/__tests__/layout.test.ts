@@ -23,6 +23,7 @@ import type {
 } from "../layout";
 import { fitPapers, recommendedPaper } from "../paper";
 import { clearOfBoxes } from "../tree-art";
+import { treeOf } from "./family-tree";
 import { WORDS } from "./words";
 
 /** Everyone the tree holds, as before the switches came. */
@@ -49,14 +50,15 @@ beforeAll(async () => {
   }
 }, 60_000);
 
-const poster = (
+const posterOf = (
+  of: TreeSnapshot,
   kind: PosterKind,
   part: PosterPart,
   rootId: string,
   generations = 4,
   more: Partial<PosterOptions> = {}
 ) =>
-  layoutPoster(snapshot, {
+  layoutPoster(of, {
     arrangement: "fill",
     colouring: "origin",
     gone: new Set<string>(),
@@ -82,6 +84,14 @@ const poster = (
     ...more,
   });
 
+const poster = (
+  kind: PosterKind,
+  part: PosterPart,
+  rootId: string,
+  generations?: number,
+  more?: Partial<PosterOptions>
+) => posterOf(snapshot, kind, part, rootId, generations, more);
+
 test("everyone stands on a tree once, in a colour, on a sheet shaped like paper", () => {
   const layout = poster("tree", "everyone", home);
   expect(layout.shown).toBe(snapshot.persons.size);
@@ -100,6 +110,43 @@ test("everyone stands on a tree once, in a colour, on a sheet shaped like paper"
   );
   expect(fit?.readability).toBe("good");
   expect((fit?.width ?? 0) / (fit?.height ?? 1)).toBeLessThan(2);
+});
+
+test("many small families that nothing joins still fill a sheet", async () => {
+  const many = await treeOf(
+    Array.from({ length: 50 }, (_, index) => [
+      [`Vater${index}`, `Mutter${index}`],
+      [1, 2, 3].map((child) => `Kind${index}-${child}`),
+    ])
+  );
+  const { height, shown, width } = posterOf(many, "tree", "everyone", "", 4);
+  expect(shown).toBe(250);
+  expect(width / height).toBeGreaterThan(0.4);
+  expect(width / height).toBeLessThan(2.5);
+});
+
+test("with the years of the living off, the margin does not tell them either", async () => {
+  const living = await treeOf(
+    [
+      [["Alois"], ["Berta"]],
+      [["Berta"], ["Carl"]],
+      [["Carl"], ["Dora"]],
+    ],
+    { Alois: 1840, Berta: 1870, Carl: 1900, Dora: 2015 }
+  );
+  const labels = (livingYears: boolean) =>
+    posterOf(living, "tree", "everyone", "", 4, { livingYears }).rows?.map(
+      ({ label }) => label
+    );
+  expect(labels(true)).toContain("Around 2020");
+  expect(labels(false)).toContain("Around 1840");
+  expect(labels(false)).not.toContain("Around 2020");
+});
+
+test("the legend of everyone names only colours that are drawn", () => {
+  const layout = poster("tree", "everyone", home, 4, { colouring: "stem" });
+  const drawn = new Set(layout.boxes.map((box) => box.hue));
+  expect(layout.groups.filter(({ group }) => !drawn.has(group))).toEqual([]);
 });
 
 test("ancestors and descendants meet in the person's one box", () => {

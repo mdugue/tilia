@@ -1,3 +1,5 @@
+import { groupBy } from "../../../lib/group-by";
+import { numbersIn } from "./kin";
 import type { Kin, KinBox, KinUnion } from "./kin";
 import { withoutLoops } from "./ranks";
 import type { Link } from "./ranks";
@@ -28,6 +30,8 @@ export interface Groups {
   boxes: Map<string, KinBox>;
   unions: KinUnion[];
   links: ChildLink[];
+  /** For a child of a box that names several parents: which of them (from 1). */
+  from: Map<string, number>;
 }
 
 /** Whether `to` is found below `from`, following children's groups. */
@@ -117,6 +121,52 @@ const linksOf = (unions: readonly KinUnion[], groups: Group[]): ChildLink[] => {
   return links;
 };
 
+/** All that hangs from the foot of one box as one union, by the partners' numbers. */
+const onePerBox = (
+  unions: readonly KinUnion[],
+  boxes: ReadonlyMap<string, KinBox>
+): KinUnion[] => {
+  const apart = groupBy(unions, ({ parents }) =>
+    parents.length === 1 ? parents[0] : undefined
+  );
+  return [...apart].flatMap(([parent, own]) => {
+    if (parent === undefined || own.length === 1) {
+      return own;
+    }
+    const union = {
+      children: own.flatMap(({ children }) => children),
+      parents: [parent],
+    };
+    const numberOf = numbersIn(union, boxes);
+    union.children.sort((a, b) => numberOf(a) - numberOf(b));
+    return [union];
+  });
+};
+
+/** The number of the partner each child is from: of the parents they were born to, where the tree has them. */
+const numbered = (
+  unions: readonly KinUnion[],
+  boxes: ReadonlyMap<string, KinBox>
+): Map<string, number> => {
+  const ties = unions.flatMap((union) => {
+    const numberOf = numbersIn(union, boxes);
+    return union.children.map((child) => ({
+      id: child.id,
+      loose: child.loose,
+      number: numberOf(child),
+    }));
+  });
+  const from = new Map<string, number>();
+  for (const [id, own] of groupBy(ties, (tie) => tie.id)) {
+    const born = own.filter(({ loose }) => !loose);
+    const tie = (born.length > 0 ? born : own).find(({ number }) => number > 0);
+    if (tie) {
+      from.set(id, tie.number);
+    }
+  }
+  return from;
+};
+
 /**
  * Puts partners with a family each side by side. Where that cannot be (one
  * is the other's descendant, or a chain of marriages leads from parent to
@@ -152,6 +202,7 @@ export const groupsOf = (kin: Kin): Groups => {
       const [older, younger] = below ? [first, second] : [second, first];
       boxes.get(younger)?.partners.push(older);
       union.parents = [younger];
+      union.children = union.children.map((child) => ({ ...child, by: older }));
       continue;
     }
     partners.set(first, [...(partners.get(first) ?? []), second]);
@@ -164,15 +215,18 @@ export const groupsOf = (kin: Kin): Groups => {
       ]);
     }
   }
-  const members = new Map<string, string[]>();
-  for (const id of boxes.keys()) {
-    const group = groupOf(id);
-    members.set(group, [...(members.get(group) ?? []), id]);
-  }
+  const members = groupBy(boxes.keys(), groupOf);
   const groups: Group[] = [...members.values()].map((ids) => ({
     boxes: lined(ids, partners),
     pairs: [],
   }));
-  const links = linksOf(unions, groups);
-  return { boxes, groups, links: withoutLoops(groups.length, links), unions };
+  const joined = onePerBox(unions, boxes);
+  const links = linksOf(joined, groups);
+  return {
+    boxes,
+    from: numbered(joined, boxes),
+    groups,
+    links: withoutLoops(groups.length, links),
+    unions: joined,
+  };
 };

@@ -74,19 +74,40 @@ const crossingsOf = (rows: readonly (readonly Item[])[]): number => {
   return sum;
 };
 
-/** Crossings among the lines of two neighbours, with `left` standing left. */
-const between = (left: Item, right: Item): number => {
-  let crossings = 0;
-  for (const a of left.ups) {
-    for (const b of right.ups) {
-      if (upperPlace(a) > upperPlace(b)) {
-        crossings += 1;
-      }
+/** Crossings the lines `a` and `b` of two neighbours lose if those swap places. */
+const fewerSwapped = (
+  a: readonly Tie[],
+  b: readonly Tie[],
+  placeOf: (tie: Tie) => number
+): number => {
+  let fewer = 0;
+  for (const left of a) {
+    const place = placeOf(left);
+    for (const right of b) {
+      fewer += Math.sign(place - placeOf(right));
     }
   }
-  for (const a of left.downs) {
-    for (const b of right.downs) {
-      if (lowerPlace(a) > lowerPlace(b)) {
+  return fewer;
+};
+
+const wantSwap = (left: Item, right: Item): boolean =>
+  fewerSwapped(left.ups, right.ups, upperPlace) +
+    fewerSwapped(left.downs, right.downs, lowerPlace) >
+  0;
+
+/** Crossings among lines of one item, which leave it at `ownAt` and end at `placeOf`. */
+const crossed = (
+  ties: readonly Tie[],
+  ownAt: (tie: Tie) => number,
+  placeOf: (tie: Tie) => number
+): number => {
+  let crossings = 0;
+  for (const [index, a] of ties.entries()) {
+    const at = ownAt(a);
+    const place = placeOf(a);
+    for (let other = index + 1; other < ties.length; other += 1) {
+      const b = ties[other];
+      if (b && (at - ownAt(b)) * (place - placeOf(b)) < 0) {
         crossings += 1;
       }
     }
@@ -95,24 +116,9 @@ const between = (left: Item, right: Item): number => {
 };
 
 /** Crossings among an item's own lines. */
-const within = (item: Item): number => {
-  let crossings = 0;
-  for (const [index, a] of item.ups.entries()) {
-    for (const b of item.ups.slice(index + 1)) {
-      if ((a.lowerAt - b.lowerAt) * (upperPlace(a) - upperPlace(b)) < 0) {
-        crossings += 1;
-      }
-    }
-  }
-  for (const [index, a] of item.downs.entries()) {
-    for (const b of item.downs.slice(index + 1)) {
-      if ((a.upperAt - b.upperAt) * (lowerPlace(a) - lowerPlace(b)) < 0) {
-        crossings += 1;
-      }
-    }
-  }
-  return crossings;
-};
+const within = ({ ups, downs }: Item): number =>
+  crossed(ups, (tie) => tie.lowerAt, upperPlace) +
+  crossed(downs, (tie) => tie.upperAt, lowerPlace);
 
 /** Swaps neighbours and turns items round wherever that saves a crossing. */
 const settle = (rows: readonly Item[][]): void => {
@@ -133,7 +139,7 @@ const settle = (rows: readonly Item[][]): void => {
       for (let at = 1; at < row.length; at += 1) {
         const left = row[at - 1];
         const right = row[at];
-        if (left && right && between(left, right) > between(right, left)) {
+        if (left && right && wantSwap(left, right)) {
           row[at - 1] = right;
           row[at] = left;
           right.order = at - 1;
@@ -239,29 +245,55 @@ const startsOf = (items: readonly Item[]): Item[] => {
   return [...new Set([...top, ...busiest])].slice(0, count);
 };
 
+/** Whether two states of the rows, and of who is turned round, are the same. */
+const isSame = (a: Kept, b: Kept): boolean =>
+  a.flips.size === b.flips.size &&
+  [...a.flips].every((item) => b.flips.has(item)) &&
+  a.rows.every((row, rank) =>
+    row.every((item, index) => item === b.rows[rank]?.[index])
+  );
+
+/** The best of `best` and what sweeping `rows` up and down comes to. */
+const swept = (
+  rows: Item[][],
+  flipped: ReadonlySet<Item>,
+  best: Kept | null
+): Kept | null => {
+  let kept = best;
+  let last: Kept | null = null;
+  for (let sweep = 0; sweep < SWEEPS; sweep += 1) {
+    const down = sweep % 2 === 0;
+    for (const row of down ? rows : rows.toReversed()) {
+      sortBy(row, down);
+    }
+    if (sweep % 4 === 3 || sweep < 2) {
+      settle(rows);
+      const now: Kept = {
+        crossings: crossingsOf(rows),
+        flips: new Set(flipped),
+        rows: rows.map((row) => [...row]),
+      };
+      if (!kept || now.crossings < kept.crossings) {
+        kept = now;
+      }
+      if (sweep > 2) {
+        // Nothing changed in four sweeps, so the next four would only repeat them.
+        if (last && isSame(last, now)) {
+          break;
+        }
+        last = now;
+      }
+    }
+  }
+  return kept;
+};
+
 /** Gives the items of one connected part their `order`, for few crossings. */
 export const orderItems = (items: readonly Item[]): void => {
   const flipped = watchFlips(items);
   let best: Kept | null = null;
   for (const start of startsOf(items)) {
-    const rows = walkedRows(items, start);
-    for (let sweep = 0; sweep < SWEEPS; sweep += 1) {
-      const down = sweep % 2 === 0;
-      for (const row of down ? rows : rows.toReversed()) {
-        sortBy(row, down);
-      }
-      if (sweep % 4 === 3 || sweep < 2) {
-        settle(rows);
-        const crossings = crossingsOf(rows);
-        if (!best || crossings < best.crossings) {
-          best = {
-            crossings,
-            flips: new Set(flipped),
-            rows: rows.map((row) => [...row]),
-          };
-        }
-      }
-    }
+    best = swept(walkedRows(items, start), flipped, best);
     if (best?.crossings === 0) {
       break;
     }

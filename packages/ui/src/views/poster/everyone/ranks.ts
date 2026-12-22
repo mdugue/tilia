@@ -161,6 +161,49 @@ const tightAround = (
 
 const MOST_ROUNDS = 400;
 
+/** What hangs together through lines one row long, and what moving it would do. */
+interface Tight {
+  members: Set<number>;
+  /** By direction: how many more long lines get shorter than longer, and how far it can go. */
+  down: { gain: number; room: number };
+  up: { gain: number; room: number };
+}
+
+/** Every group's tight part, as the rows stand. */
+const tightParts = (
+  ranks: readonly number[],
+  links: readonly Link[],
+  around: ReturnType<typeof neighbours>
+): Map<number, Tight> => {
+  const parts = new Map<number, Tight>();
+  for (const start of ranks.keys()) {
+    if (!parts.has(start)) {
+      const part: Tight = {
+        down: { gain: 0, room: Number.POSITIVE_INFINITY },
+        members: tightAround(start, ranks, around),
+        up: { gain: 0, room: Number.POSITIVE_INFINITY },
+      };
+      for (const member of part.members) {
+        parts.set(member, part);
+      }
+    }
+  }
+  for (const [upperId, lowerId] of links) {
+    const upper = parts.get(upperId);
+    const lower = parts.get(lowerId);
+    if (upper && lower && upper !== lower) {
+      const spare = (ranks[lowerId] ?? 0) - (ranks[upperId] ?? 0) - 1;
+      upper.down.gain += 1;
+      upper.down.room = Math.min(upper.down.room, spare);
+      upper.up.gain -= 1;
+      lower.up.gain += 1;
+      lower.up.room = Math.min(lower.up.room, spare);
+      lower.down.gain -= 1;
+    }
+  }
+  return parts;
+};
+
 /**
  * Shortens long lines: what hangs together on one end of a long line moves
  * towards the other end as a whole, where that shortens more lines than it
@@ -168,36 +211,24 @@ const MOST_ROUNDS = 400;
  */
 const shortened = (ranks: number[], links: readonly Link[]): number[] => {
   const around = neighbours(ranks.length, links);
-  const length = ([upper, lower]: Link) =>
-    (ranks[lower] ?? 0) - (ranks[upper] ?? 0);
+  let parts = tightParts(ranks, links, around);
   for (let round = 0; round < MOST_ROUNDS; round += 1) {
     let moved = false;
-    for (const link of links) {
-      if (length(link) <= 1) {
+    for (const [upper, lower] of links) {
+      if ((ranks[lower] ?? 0) - (ranks[upper] ?? 0) <= 1) {
         continue;
       }
-      for (const [end, down] of [
-        [link[0], true],
-        [link[1], false],
+      for (const [end, way] of [
+        [upper, "down"],
+        [lower, "up"],
       ] as const) {
-        const part = tightAround(end, ranks, around);
-        let gain = 0;
-        let room = Number.POSITIVE_INFINITY;
-        for (const other of links) {
-          const upper = part.has(other[0]);
-          const lower = part.has(other[1]);
-          if (upper !== lower) {
-            const shorter = upper === down;
-            gain += shorter ? 1 : -1;
-            if (shorter) {
-              room = Math.min(room, length(other) - 1);
-            }
+        const part = parts.get(end);
+        if (part && part[way].gain > 0 && part[way].room > 0) {
+          const by = way === "down" ? part[way].room : -part[way].room;
+          for (const at of part.members) {
+            ranks[at] = (ranks[at] ?? 0) + by;
           }
-        }
-        if (gain > 0 && room > 0 && Number.isFinite(room)) {
-          for (const at of part) {
-            ranks[at] = (ranks[at] ?? 0) + (down ? room : -room);
-          }
+          parts = tightParts(ranks, links, around);
           moved = true;
           break;
         }
@@ -210,10 +241,14 @@ const shortened = (ranks: number[], links: readonly Link[]): number[] => {
   return ranks;
 };
 
-/** The row of every group, the first of each part at 0. */
-export const ranksOf = (count: number, links: readonly Link[]): number[] => {
+/** The row of every group, the first of each of the connected `parts` at 0. */
+export const ranksOf = (
+  count: number,
+  links: readonly Link[],
+  parts: readonly (readonly number[])[]
+): number[] => {
   const ranks = shortened(firstRanks(count, links), links);
-  for (const part of connected(count, links)) {
+  for (const part of parts) {
     let top = Number.POSITIVE_INFINITY;
     for (const at of part) {
       top = Math.min(top, ranks[at] ?? 0);

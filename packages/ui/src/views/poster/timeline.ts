@@ -930,6 +930,29 @@ export const stretchTimeline = (
   return { ...timeline, height: 2 * AXIS + timeline.rows * pitch, pitch };
 };
 
+/** Who a part of `snapshot` shows, and the family lines they are followed by. */
+const shownOf = (
+  snapshot: TreeSnapshot,
+  part: TimelinePart,
+  rootId: string,
+  descent: TimelineChoice["descent"] = "father"
+) => {
+  const family = familyOf(snapshot, part === "everyone" ? descent : undefined);
+  return { family, ids: personsOf(snapshot, family, part, rootId), snapshot };
+};
+
+/** The periods of birth the colours stand for, where they do. */
+const bornIn = (
+  part: TimelinePart,
+  how: TimelineChoice["colouring"],
+  snapshot: TreeSnapshot,
+  words: Pick<TimelineWords, "century">,
+  period: TimelineChoice["period"] = "auto"
+) =>
+  part === "everyone" && how === "born"
+    ? periodsOf(snapshot, period, words.century)
+    : null;
+
 export const layoutTimeline = (
   snapshot: TreeSnapshot,
   rootId: string,
@@ -939,26 +962,16 @@ export const layoutTimeline = (
     before,
     colouring: how = "stem",
     descent = "father",
-    period = "auto",
+    period,
   }: TimelineChoice = {},
   now = new Date().getFullYear()
 ): TimelineLayout => {
   // The choice of father, mother or both is offered for everyone only.
   const both = part === "everyone" && descent === "both";
-  const family = familyOf(snapshot, part === "everyone" ? descent : undefined);
+  const { family, ids } = shownOf(snapshot, part, rootId, descent);
   // Following both, no parent's row comes first when a child is placed.
   const placing: Family = both ? { ...family, line: new Map() } : family;
   const names = namesOf(snapshot, words);
-  const ids = personsOf(snapshot, family, part, rootId);
-  /** The tree with whom the user left out; sides go without it. */
-  const wholeOf = (tree: TreeSnapshot) => {
-    const all = familyOf(tree, part === "everyone" ? descent : undefined);
-    return {
-      family: all,
-      ids: personsOf(tree, all, part, rootId),
-      snapshot: tree,
-    };
-  };
   const lives = livesOf(snapshot, family, ids, now);
   // Everyone with a person chosen: that person's ancestors and descendants
   // stand out; otherwise the person's ancestors are set bold.
@@ -969,10 +982,7 @@ export const layoutTimeline = (
         ...descendantsFrom(family, rootId),
       ])
     : ancestorsOf(family, rootId);
-  const born =
-    part === "everyone" && how === "born"
-      ? periodsOf(before ?? snapshot, period, words.century)
-      : null;
+  const born = bornIn(part, how, before ?? snapshot, words, period);
   const { groupOf, legend, pairOf } = colouring(
     snapshot,
     family,
@@ -980,7 +990,9 @@ export const layoutTimeline = (
     ids,
     words,
     names,
-    before && part !== "ancestors" ? wholeOf(before) : undefined
+    before && part !== "ancestors"
+      ? shownOf(before, part, rootId, descent)
+      : undefined
   );
   const first = Math.floor(((lives[0]?.born ?? now) - 5) / 10) * 10;
   const laid = (perYear: number): TimelineLayout => {
@@ -1055,40 +1067,35 @@ export const layoutTimeline = (
   return best;
 };
 
-const idsOf = (snapshot: TreeSnapshot): string[] => [
-  ...snapshot.persons.keys(),
-];
-
-/** Everyone's colour group and the legend, by the colouring chosen: for a tree of everyone. */
+/**
+ * The colour group of everyone with a box of their own in a tree of everyone,
+ * and the legend, by the colouring chosen. `boxed` says who that is, `before`
+ * also in the tree with whom the user left out.
+ */
 export const everyoneColours = (
   snapshot: TreeSnapshot,
-  {
-    before,
-    colouring: how = "stem",
-    descent = "father",
-    period = "auto",
-  }: TimelineChoice,
-  words: TimelineWords
-): Pick<ReturnType<typeof colouring>, "groupOf" | "legend"> =>
-  colouring(
+  { before, colouring: how = "stem", descent, period }: TimelineChoice,
+  words: TimelineWords,
+  boxed: (snapshot: TreeSnapshot) => string[]
+): Pick<ReturnType<typeof colouring>, "groupOf" | "legend"> => {
+  const family = familyOf(snapshot, descent);
+  return colouring(
     snapshot,
-    familyOf(snapshot, descent),
+    family,
     {
-      born:
-        how === "born"
-          ? periodsOf(before ?? snapshot, period, words.century)
-          : null,
+      born: bornIn("everyone", how, before ?? snapshot, words, period),
       both: false,
       colouring: how,
       part: "everyone",
       rootId: "",
     },
-    idsOf(snapshot),
+    boxed(snapshot),
     words,
     namesOf(snapshot, words),
     before && {
       family: familyOf(before, descent),
-      ids: idsOf(before),
+      ids: boxed(before),
       snapshot: before,
     }
   );
+};

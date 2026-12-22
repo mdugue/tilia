@@ -1,8 +1,6 @@
 import { beforeAll, expect, test } from "bun:test";
 
-import { importGedcom, loadSnapshot, openTreeStore } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
-import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 
 import { degreesFrom, reachTree } from "../cut";
 import {
@@ -19,10 +17,11 @@ import {
 import type { LeftOut, MarriedFamily } from "../families";
 import { layoutPoster } from "../layout";
 import type { PosterKind, PosterOptions } from "../layout";
+import { treeOf } from "./family-tree";
+import type { TestFamily } from "./family-tree";
 import { WORDS } from "./words";
 
-/** A couple, or a parent alone, and their children. */
-const FAMILIES: readonly [partners: string[], children: string[]][] = [
+const FAMILIES: readonly TestFamily[] = [
   [["Heinrich"], ["Dieter"]],
   [
     ["Dieter", "Monika"],
@@ -49,41 +48,12 @@ const FAMILIES: readonly [partners: string[], children: string[]][] = [
   [[], ["Heinrich", "Otto"]],
 ];
 
-const gedcomOf = (): string => {
-  const names = [...new Set(FAMILIES.flat().flat())];
-  return [
-    "0 HEAD",
-    "1 GEDC",
-    "2 VERS 5.5.1",
-    "1 CHAR UTF-8",
-    ...names.flatMap((name) => [
-      `0 @${name}@ INDI`,
-      `1 NAME ${name}`,
-      "1 BIRT",
-      "2 DATE 1950",
-      ...FAMILIES.flatMap(([partners, children], index) => [
-        ...(children.includes(name) ? [`1 FAMC @F${index}@`] : []),
-        ...(partners.includes(name) ? [`1 FAMS @F${index}@`] : []),
-      ]),
-    ]),
-    ...FAMILIES.flatMap(([[first, second], children], index) => [
-      `0 @F${index}@ FAM`,
-      ...(first ? [`1 HUSB @${first}@`] : []),
-      ...(second ? [`1 WIFE @${second}@`] : []),
-      ...children.map((child) => `1 CHIL @${child}@`),
-    ]),
-    "0 TRLR",
-  ].join("\n");
-};
-
 let snapshot: TreeSnapshot;
 const ids = new Map<string, string>();
 const names = new Map<string, string>();
 
 beforeAll(async () => {
-  const store = await openTreeStore(createBunSqliteTestAdapter());
-  await importGedcom({ store }, new TextEncoder().encode(gedcomOf()));
-  snapshot = await loadSnapshot(store.db);
+  snapshot = await treeOf(FAMILIES);
   for (const id of snapshot.persons.keys()) {
     const name = snapshot.namesByPerson.get(id)?.[0]?.given ?? "";
     ids.set(name, id);

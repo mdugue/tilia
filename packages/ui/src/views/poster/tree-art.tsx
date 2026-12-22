@@ -446,6 +446,20 @@ export const clearOfBoxes = (
 const widthOf = (depth: number): number =>
   LINE_WIDTHS[Math.min(depth, LINE_WIDTHS.length) - 1] ?? LINE_WIDTH;
 
+/** The point `by` mm from `from` on the way to `to`, or `to` where that is nearer. */
+const onTheWay = (
+  from: readonly [number, number],
+  to: readonly [number, number],
+  by: number
+): Point => {
+  const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
+  const share = length > by ? by / length : 1;
+  return [
+    from[0] + (to[0] - from[0]) * share,
+    from[1] + (to[1] - from[1]) * share,
+  ];
+};
+
 export const bentPath = (points: readonly (readonly [number, number])[]) => {
   const [first, ...rest] = points;
   if (!first) {
@@ -465,10 +479,8 @@ export const bentPath = (points: readonly (readonly [number, number])[]) => {
     if (radius <= 0) {
       continue;
     }
-    const startX = x - ((x - before[0]) / inLength) * radius;
-    const startY = y - ((y - before[1]) / inLength) * radius;
-    const endX = x + ((after[0] - x) / outLength) * radius;
-    const endY = y + ((after[1] - y) / outLength) * radius;
+    const [startX, startY] = onTheWay([x, y], before, radius);
+    const [endX, endY] = onTheWay([x, y], after, radius);
     path += ` L${startX} ${startY} Q${x} ${y} ${endX} ${endY}`;
   }
   return path;
@@ -483,16 +495,6 @@ interface TreeLine {
 
 const isSamePoint = (a: Point, b: Point): boolean =>
   Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.01;
-
-/** The point `by` mm from `from` on the way to `to`, or `to` where that is nearer. */
-const onTheWay = (from: Point, to: Point, by: number): Point => {
-  const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
-  const share = length > by ? by / length : 1;
-  return [
-    from[0] + (to[0] - from[0]) * share,
-    from[1] + (to[1] - from[1]) * share,
-  ];
-};
 
 /** What is left of `line` after the stretch it shares with `other`, from its last bend on. */
 const apartFrom = (line: Point[], other: readonly Point[]): Point[] => {

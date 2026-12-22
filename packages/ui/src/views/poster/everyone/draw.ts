@@ -1,7 +1,7 @@
 import type { Hop } from "./hops";
 import type { KinUnion } from "./kin";
-import { ASIDE, leftOf, nextTo, RAIL } from "./standing";
-import type { Pair, Standing } from "./standing";
+import { asideOf, leftOf, nearerOf, RAIL } from "./standing";
+import type { PlacedPair, Standing } from "./standing";
 import { tracksOf } from "./tracks";
 import type { Bar } from "./tracks";
 
@@ -19,15 +19,17 @@ export interface NetBox {
 }
 
 /** A line from a couple to one child, or between two partners. */
-export interface NetLine {
+interface NetLine {
   points: Point[];
   /** To a child who was born to neither of the two. */
   loose: boolean;
   /** The box whose family it belongs to, for its colour. */
   of: string | null;
+  /** The boxes it begins between or beside: it goes where they go. Empty where it begins at a box. */
+  from: string[];
 }
 
-export interface NetCouple {
+interface NetCouple {
   first: string;
   second: string;
   x: number;
@@ -43,9 +45,11 @@ export interface Net {
   height: number;
 }
 
-interface Sizes {
+/** The measures of the boxes and the room around them, in mm. */
+export interface Sizes {
   boxWidth: number;
   heightOf: (boxId: string) => number;
+  /** Room between two generations, at least. */
   rowGap: number;
 }
 
@@ -53,14 +57,18 @@ interface Sizes {
 const PILE_GAP = 4;
 /** A couple's line runs this far under the top of their boxes. */
 const COUPLE_LINE = 8.5;
-/** Partners who are not neighbours are joined this far under their row. */
+/** Partners who are not neighbours are joined this far under their row, or under the line of others. */
 const UNDER = 5;
 
-/** The top of a row, and the level under it where partners who are not neighbours are joined. */
+/** The top of a row, and the foot of its highest box. */
 interface Row {
   top: number;
-  under: number;
+  foot: number;
 }
+
+/** Where the line between two partners runs. */
+const levelOf = ({ top, foot }: Row, { lane }: PlacedPair): number =>
+  lane === null ? top + COUPLE_LINE : foot + (lane + 1) * UNDER;
 
 const itemHeight = (
   { boxes, pile }: Standing,
@@ -83,18 +91,19 @@ const levelled = (
       0,
       ...row.map((item) => itemHeight(item, heightOf))
     );
-    const joinedUnder = row.some((item) =>
-      item.pairs.some((pair) => !nextTo(item, pair))
+    const level: Row = { foot: top + height, top };
+    levels.push(level);
+    // The lines to children begin under those that join partners.
+    const clear = Math.max(
+      level.foot,
+      ...row.flatMap((item) => item.pairs.map((pair) => levelOf(level, pair)))
     );
-    const lift = joinedUnder ? UNDER : 0;
-    const foot = top + height + lift;
-    levels.push({ top, under: top + height + UNDER });
     top =
-      foot +
+      clear +
       tracksOf(
         bars.filter((bar) => bar.rank === rank),
-        foot,
-        rowGap - lift
+        clear,
+        rowGap - (clear - level.foot)
       );
   }
   return levels;
@@ -130,34 +139,39 @@ const tidy = (points: readonly Point[]): Point[] => {
 /** The line between two partners, and where the year they married stands. */
 const coupleLine = (
   item: Standing,
-  pair: Pair,
-  { top, under }: Row,
+  pair: PlacedPair,
+  row: Row,
   { boxWidth, heightOf }: Sizes
 ): { line: NetLine; couple: NetCouple } => {
   const { first, second } = pair;
   const [left, right] = [first, second]
-    .map((id) => ({ foot: top + heightOf(id), x: item.x + leftOf(item, id) }))
+    .map((id) => ({
+      foot: row.top + heightOf(id),
+      x: item.x + leftOf(item, id),
+    }))
     .toSorted((a, b) => a.x - b.x);
-  const start = left ?? { foot: top, x: item.x };
+  const start = left ?? { foot: row.top, x: item.x };
   const end = right ?? start;
-  const beside = nextTo(item, pair);
-  const level = beside ? top + COUPLE_LINE : under;
-  const from = start.x + (beside ? boxWidth : boxWidth / 2 + ASIDE);
-  const to = end.x + (beside ? 0 : boxWidth / 2 - ASIDE);
-  const points: Point[] = beside
-    ? [
-        [from, level],
-        [to, level],
-      ]
-    : [
-        [from, start.foot],
-        [from, level],
-        [to, level],
-        [to, end.foot],
-      ];
+  const level = levelOf(row, pair);
+  const { lane } = pair;
+  const from =
+    start.x + (lane === null ? boxWidth : boxWidth / 2 + asideOf(lane));
+  const to = end.x + (lane === null ? 0 : boxWidth / 2 - asideOf(lane));
+  const points: Point[] =
+    lane === null
+      ? [
+          [from, level],
+          [to, level],
+        ]
+      : [
+          [from, start.foot],
+          [from, level],
+          [to, level],
+          [to, end.foot],
+        ];
   return {
     couple: { first, second, x: (from + to) / 2, y: level },
-    line: { loose: false, of: first, points },
+    line: { from: [], loose: false, of: first, points },
   };
 };
 
@@ -166,15 +180,19 @@ const startOf = (
   { upper, upperAt }: Hop,
   union: number,
   parent: string,
-  { top, under }: Row,
+  row: Row,
   heightOf: Sizes["heightOf"]
-): Point => {
+): { at: Point; from: string[] } => {
   const x = upper.x + upperAt;
   const pair = upper.pairs.find((entry) => entry.union === union);
   if (!pair) {
-    return [x, top + heightOf(parent)];
+    return { at: [x, row.top + heightOf(parent)], from: [] };
   }
-  return [x, nextTo(upper, pair) ? top + COUPLE_LINE : under];
+  return {
+    at: [x, levelOf(row, pair)],
+    from:
+      pair.lane === null ? [pair.first, pair.second] : [nearerOf(upper, pair)],
+  };
 };
 
 /** The steps of a line from the couple down to `last`. */
@@ -195,15 +213,15 @@ export const drawNet = (
 ): Net => {
   const { boxWidth, heightOf } = sizes;
   const levels = levelled(rows, bars, sizes);
-  const levelOf = ({ rank }: Standing): Row =>
-    levels[rank] ?? { top: 0, under: 0 };
+  const rowOf = ({ rank }: Standing): Row =>
+    levels[rank] ?? { foot: 0, top: 0 };
   const boxes: NetBox[] = [];
   const lines: NetLine[] = [];
   const couples: NetCouple[] = [];
   const topOf = new Map<string, number>();
   for (const item of rows.flat()) {
-    const level = levelOf(item);
-    let y = level.top;
+    const row = rowOf(item);
+    let y = row.top;
     for (const [index, id] of item.boxes.entries()) {
       boxes.push({ id, rank: item.rank, x: item.x + (item.at[index] ?? 0), y });
       topOf.set(id, y);
@@ -212,7 +230,7 @@ export const drawNet = (
       }
     }
     for (const pair of item.pairs) {
-      const { line, couple } = coupleLine(item, pair, level, sizes);
+      const { line, couple } = coupleLine(item, pair, row, sizes);
       lines.push(line);
       couples.push(couple);
     }
@@ -222,10 +240,11 @@ export const drawNet = (
     const [first = hop] = steps;
     for (const { childId, loose, union } of hop.ends) {
       const [parent] = unions[union]?.parents ?? [];
-      const points: Point[] =
+      const start =
         parent === undefined
-          ? []
-          : [startOf(first, union, parent, levelOf(first.upper), heightOf)];
+          ? null
+          : startOf(first, union, parent, rowOf(first.upper), heightOf);
+      const points: Point[] = start ? [start.at] : [];
       for (const { upper, upperAt, lower, lowerAt, bar } of steps) {
         points.push([upper.x + upperAt, bar.y], [lower.x + lowerAt, bar.y]);
       }
@@ -237,7 +256,12 @@ export const drawNet = (
       } else {
         points.push([x, top]);
       }
-      lines.push({ loose, of: parent ?? null, points: tidy(points) });
+      lines.push({
+        from: start?.from ?? [],
+        loose,
+        of: parent ?? null,
+        points: tidy(points),
+      });
     }
   }
   return {

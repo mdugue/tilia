@@ -143,13 +143,11 @@ export const placeItems = <T extends Item>(
       for (const item of row.items) {
         let sum = item.x * LEAST_WEIGHT;
         let weight = LEAST_WEIGHT;
-        for (const tie of item.ups) {
-          sum += straightFor(item, tie) * tie.weight;
-          weight += tie.weight;
-        }
-        for (const tie of item.downs) {
-          sum += straightFor(item, tie) * tie.weight;
-          weight += tie.weight;
+        for (const ties of [item.ups, item.downs]) {
+          for (const tie of ties) {
+            sum += straightFor(item, tie) * tie.weight;
+            weight += tie.weight;
+          }
         }
         wish.push(sum / weight);
         weights.push(weight);

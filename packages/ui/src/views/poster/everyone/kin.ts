@@ -18,8 +18,8 @@ interface KinChild {
   id: string;
   /** A tie that is not one of birth (step, foster): drawn dashed. */
   loose: boolean;
-  /** Which of the partners in the parent's box they are from (from 1), where several have children. */
-  from: number | null;
+  /** The partner in the parent's box they are from, where that is known. */
+  by: string | null;
 }
 
 /** The children of one or two boxes, or siblings whose parents are not in the tree. */
@@ -54,7 +54,10 @@ const couplesOf = (snapshot: TreeSnapshot): Couple[] => {
     const partners = [...new Set(slots.map(({ personId }) => personId))];
     const key =
       partners.length === 2 ? partners.toSorted().join(" ") : familyId;
-    const couple = couples.get(key) ?? { children: new Map(), partners };
+    const couple: Couple = couples.get(key) ?? {
+      children: new Map(),
+      partners,
+    };
     couples.set(key, couple);
     for (const child of snapshot.childrenByFamily.get(familyId) ?? []) {
       const { childId, relationToPartner1, relationToPartner2 } = child;
@@ -64,7 +67,9 @@ const couplesOf = (snapshot: TreeSnapshot): Couple[] => {
           slots.some(({ slot }) =>
             isBiological(slot === 1 ? relationToPartner1 : relationToPartner2)
           );
-        couple.children.set(childId, { born });
+        couple.children.set(childId, {
+          born: born || couple.children.get(childId)?.born === true,
+        });
       }
     }
   }
@@ -101,28 +106,21 @@ const guestsOf = (couples: readonly Couple[]): Map<string, string> => {
 };
 
 /**
- * The place in their box of partners who have children there, where more
- * than one has: their children name it.
+ * The place (from 1) in the parent's box of the partner a child is from,
+ * where more than one partner there has children; else 0.
  */
-const numbersOf = (
-  couples: readonly Couple[],
-  hosts: ReadonlyMap<string, string>,
+export const numbersIn = (
+  { parents, children }: KinUnion,
   boxes: ReadonlyMap<string, KinBox>
-): Map<string, number> => {
-  const parents = new Set(
-    couples
-      .filter(({ children }) => children.size > 0)
-      .flatMap(({ partners }) => partners.filter((id) => hosts.has(id)))
-  );
-  return new Map(
-    [...boxes.values()]
-      .filter(
-        ({ partners }) => partners.filter((id) => parents.has(id)).length > 1
-      )
-      .flatMap(({ partners }) =>
-        partners.map((id, index) => [id, index + 1] as const)
-      )
-  );
+): ((child: KinChild) => number) => {
+  const [parent, other] = parents;
+  const partners =
+    parent !== undefined && other === undefined
+      ? (boxes.get(parent)?.partners ?? [])
+      : [];
+  const several =
+    new Set(children.flatMap(({ by }) => (by === null ? [] : [by]))).size > 1;
+  return ({ by }) => (several && by !== null ? partners.indexOf(by) + 1 : 0);
 };
 
 /** The families of `snapshot` as boxes and what joins them. */
@@ -138,7 +136,6 @@ export const kinOf = (snapshot: TreeSnapshot): Kin => {
   for (const [guest, host] of hosts) {
     boxes.get(host)?.partners.push(guest);
   }
-  const numberOf = numbersOf(couples, hosts, boxes);
   const unions: KinUnion[] = [];
   /** All that hangs from the foot of one box hangs from one line. */
   const ofBox = new Map<string, KinUnion>();
@@ -146,9 +143,8 @@ export const kinOf = (snapshot: TreeSnapshot): Kin => {
     const parents = partners.filter((id) => !hosts.has(id));
     const guest = partners.find((id) => hosts.has(id));
     const [host] = parents;
-    const from = guest ? (numberOf.get(guest) ?? null) : null;
     const own = [...children].map(([id, { born }]): KinChild => ({
-      from,
+      by: guest ?? null,
       id,
       loose: !born,
     }));
@@ -164,9 +160,10 @@ export const kinOf = (snapshot: TreeSnapshot): Kin => {
     }
   }
   for (const union of unions) {
+    const numberOf = numbersIn(union, boxes);
     union.children.sort(
       (a, b) =>
-        (a.from ?? 0) - (b.from ?? 0) ||
+        numberOf(a) - numberOf(b) ||
         birthKey(snapshot, a.id) - birthKey(snapshot, b.id)
     );
   }

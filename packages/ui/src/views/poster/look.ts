@@ -337,6 +337,10 @@ export const colouringKeyOf = (
 ): "colouring" | "treeColouring" =>
   kind === "tree" ? "treeColouring" : "colouring";
 
+/** Whose line a kind follows: only the timeline can follow both parents alike. */
+export const descentOf = (kind: PosterKind, descent: Descent): Descent =>
+  kind !== "timeline" && descent === "both" ? "father" : descent;
+
 /** What can be made: a poster, a plan folded like a road map, or a card. */
 export const FORMATS = ["poster", "plan", "card"] as const;
 export type Format = (typeof FORMATS)[number];

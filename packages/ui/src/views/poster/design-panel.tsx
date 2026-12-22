@@ -62,6 +62,7 @@ import {
   reachOffered,
   sideOf,
   colouringKeyOf,
+  descentOf,
 } from "./look";
 import type { Format, PosterLook } from "./look";
 import { SHEET_SIDES, sheetAround } from "./paper";
@@ -141,19 +142,13 @@ const KindChoice = ({
 const StemsChoice = ({
   look,
   onChange,
-  both,
-  bridges,
+  kind,
 }: {
-  /** Whether both parents can be followed alike. */
-  both: boolean;
+  kind: PosterKind;
   look: PosterLook;
   onChange: (change: Partial<PosterLook>) => void;
-  bridges: boolean;
 }) => {
   const { t } = useTranslation("poster");
-  // Stems and trees need one line; the timeline can also follow both parents alike.
-  const offered = both ? DESCENTS : LINE_DESCENTS;
-  const shown = !both && look.descent === "both" ? "father" : look.descent;
   return (
     <>
       <Choice
@@ -162,10 +157,12 @@ const StemsChoice = ({
         onChange={(next) => {
           onChange({ descent: next });
         }}
-        value={shown}
-        values={offered}
+        value={descentOf(kind, look.descent)}
+        values={kind === "timeline" ? DESCENTS : LINE_DESCENTS}
       />
-      {bridges ? <BridgesChoice look={look} onChange={onChange} /> : null}
+      {kind === "stems" ? (
+        <BridgesChoice look={look} onChange={onChange} />
+      ) : null}
     </>
   );
 };
@@ -878,12 +875,7 @@ const BuildPanel = ({
       ) : null}
       {umfeld ? <UmfeldChoice look={look} onChange={onChange} /> : null}
       {colouring ? (
-        <StemsChoice
-          both={kind === "timeline"}
-          bridges={stems}
-          look={look}
-          onChange={onChange}
-        />
+        <StemsChoice kind={kind} look={look} onChange={onChange} />
       ) : null}
     </>
   );
@@ -1025,15 +1017,12 @@ const buildSummary = (
   t: TFunction<"poster">
 ): string => {
   const { treeForm, fanForm, boxStyle, stems, colouring } = buildOf(kind, part);
-  // Stems and trees follow one line; "both" is the timeline's alone.
-  const descent =
-    kind !== "timeline" && look.descent === "both" ? "father" : look.descent;
   const words = [
     treeForm ? formSummary(look, plan, t) : null,
     fanForm ? t(`fanForm.${fanFormOf(part, look.fanForm)}`) : null,
     boxStyle ? t(`boxStyle.${look.boxStyle}`) : null,
     stems ? t(`arrangement.${look.arrangement}`) : null,
-    colouring ? t(`descent.${descent}`) : null,
+    colouring ? t(`descent.${descentOf(kind, look.descent)}`) : null,
   ];
   return words.filter(Boolean).join(" · ");
 };

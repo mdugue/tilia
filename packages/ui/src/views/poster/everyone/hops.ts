@@ -1,3 +1,4 @@
+import { groupBy } from "../../../lib/group-by";
 import type { ChildLink } from "./groups";
 import type { KinUnion } from "./kin";
 import { footOf, leftOf, passingItem, RAIL_AT } from "./standing";
@@ -27,21 +28,6 @@ export interface Hop {
 
 /** A line passing a row is worth keeping straight. */
 const PASS_WEIGHT = 6;
-
-/** `list` by what `keyOf` says of each. */
-const by = <T, K>(list: readonly T[], keyOf: (item: T) => K): Map<K, T[]> => {
-  const groups = new Map<K, T[]>();
-  for (const item of list) {
-    const key = keyOf(item);
-    const group = groups.get(key);
-    if (group) {
-      group.push(item);
-    } else {
-      groups.set(key, [item]);
-    }
-  }
-  return groups;
-};
 
 /** Where a line goes on from. */
 type From = Pick<Hop, "upper" | "upperAt" | "before">;
@@ -76,7 +62,7 @@ export const hopsOf = (
   const hops: Hop[] = [];
   const bars: Bar[] = [];
   const passing: Standing[] = [];
-  for (const [union, children] of by(links, (child) => child.union)) {
+  for (const [union, children] of groupBy(links, (child) => child.union)) {
     const source = items.get(children[0]?.link[0] ?? -1);
     if (!source) {
       continue;
@@ -86,7 +72,7 @@ export const hopsOf = (
       upper: source,
       upperAt: footOf(source, union, unions[union]?.parents[0], boxWidth),
     };
-    const byItem = by(children, ({ link }) => items.get(link[1]));
+    const byItem = groupBy(children, ({ link }) => items.get(link[1]));
     const deepest = Math.max(
       ...[...byItem.keys()].map((item) => item?.rank ?? 0)
     );

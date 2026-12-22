@@ -14,7 +14,7 @@ import type {
   PosterPart,
   PosterWords,
 } from "./layout";
-import { colouringKeyOf, sideOf } from "./look";
+import { colouringKeyOf, descentOf, sideOf } from "./look";
 import type { PosterLook } from "./look";
 import type { FontMetrics } from "./metrics";
 import { SLOT, wordsFromData } from "./words";
@@ -186,7 +186,6 @@ export const usePosterOptions = (
   const words = usePosterWords(metrics, nameStyle);
   const {
     arrangement,
-    descent,
     families,
     emptyFields,
     generations,
@@ -204,6 +203,7 @@ export const usePosterOptions = (
   const include = useIncludeOf(look);
   const { card, kind, part, plain, rootId, gone, reach } = shown;
   const colouring = look[colouringKeyOf(kind)];
+  const descent = descentOf(kind, look.descent);
   // Only a turned fan is laid out for the side; other kinds just fit the sheet.
   const across = kind === "fan" && sideOf(kind, sheet) === "across";
   return useMemo(
