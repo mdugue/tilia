@@ -85,6 +85,8 @@ const PROJECT_KEY_PREFIXES = {
   name: "tilia.name.",
   /** Persons recently chosen in a picker. */
   picked: "tilia.picked.",
+  /** Posters as they were left: whom they leave out, title, paper. */
+  posters: "tilia.posters.",
   /** Records visited, newest first. */
   recent: "tilia.recent.",
   /** The tree the project holds (`tree_meta.tree_id`), to know its files. */

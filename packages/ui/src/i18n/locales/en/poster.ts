@@ -4,6 +4,7 @@ export default {
   plusNote:
     "What is marked “Plus” is free during the beta. It will probably be part of Urahn Plus later.",
   start: {
+    resume: "Continue your poster",
     plus: "Gestalten is free for everyone during the beta. Some of it, such as posters from A3 up, will probably be part of Urahn Plus later, which is why it carries the “Plus” mark.",
     around: "You start with {{name}}.",
     intro:
@@ -16,7 +17,7 @@ export default {
       tree: "The classic: generation by generation, with names and dates.",
     },
     large:
-      "With {{persons}} persons, not everything fits legibly on one sheet. So every form starts with a part around this person, which you widen under “Scope”.",
+      "With {{persons}} persons, not everything fits legibly on one sheet. So every form starts with a part around this person, which you widen under “Who goes on the poster”.",
     title: "What would you like to make?",
   },
   title: "Create",
@@ -35,9 +36,9 @@ export default {
   aroundWhom: "Around",
   previewLabel: "Preview of the poster “{{title}}”",
   sections: {
-    scope: "Scope",
+    scope: "Who goes on the poster",
     build: "Layout",
-    who: "Who is on it",
+    who: "Kind and person",
     about: "Guide",
     colours: "Colours",
     look: "Text",
@@ -128,7 +129,7 @@ export default {
     timeline: "Timeline",
   },
   part: {
-    label: "Who goes on the poster",
+    label: "Which relatives",
     ancestors: "Ancestors",
     descendants: "Descendants",
     both: "Both",
@@ -159,7 +160,6 @@ export default {
     presets: "Suggestions",
     hex: "Colour value",
     hint: "Click a group to give it a colour of its own.",
-    reset: "Reset own colours",
   },
   colouring: {
     label: "Colour by",
@@ -418,7 +418,6 @@ export default {
   include: {
     title: "Who else belongs",
     formerPartners: "Earlier partners without shared children",
-    inLawAncestors: "Forebears of those who married in",
     stepChildren: "Step and foster children",
     infants: "Children who died as infants",
     unnamed: "Persons without a name",
@@ -437,14 +436,44 @@ export default {
     left_one: "{{count}} more distant relative is left out.",
     left_other: "{{count}} more distant relatives are left out.",
   },
-  cut: {
-    branch: "Cut the branch here",
-    restore: "Show the branch again",
-    notice_one: "{{count}} branch cut",
-    notice_other: "{{count}} branches cut",
-    clear: "Show all branches",
-    title: "Cut branches",
-    hint: "Tap a person on the poster to cut their branch.",
+  kin: {
+    own: "Partners and their families",
+    more: "{{count}} more",
+    familyOf: "Family of {{name}}",
+    level: {
+      all: "All",
+      children: "{{name}} and children",
+      partner: "Only {{name}}",
+      none: "Without",
+    },
+    goneToo: "This also leaves out {{name}}.",
+    others: "Other families that married in",
+    showAll: "Show all {{count}} families",
+    apart: "Not connected to {{name}}",
+    alsoLeft: "Also left out",
+    branch: {
+      up: "Ancestors of {{name}}",
+      down: "Descendants of {{name}}",
+    },
+    showAgain: "Show {{name}} again",
+    hint: "Tap a person on the poster to leave out their family, ancestors or descendants.",
+    without: "without {{name}}",
+    withoutFamily: "without the family of {{name}}",
+    withoutApart: "without the unconnected",
+    leave: {
+      family: "Leave out the family of {{name}}",
+      persons: "Leave out {{name}}",
+      up: "Leave out ancestors of {{name}}",
+      down: "Leave out descendants of {{name}}",
+      apart: "Leave out everyone not connected to {{name}}",
+    },
+    left_one: "{{count}} person left out",
+    left_other: "{{count}} persons left out",
+  },
+  reset: {
+    section: "Reset to default",
+    all: "Reset everything to default",
+    done: "Reset to default",
   },
   mark: {
     notice: "Descendants of {{name}} highlighted",

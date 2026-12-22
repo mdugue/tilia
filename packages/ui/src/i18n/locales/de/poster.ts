@@ -4,6 +4,7 @@ export default {
   plusNote:
     "Was „Plus“ trägt, ist in der Beta frei. Voraussichtlich gehört es später zu Urahn Plus.",
   start: {
+    resume: "Weiter gestalten",
     plus: "Gestalten ist in der Beta für alle frei. Einiges davon, etwa Poster ab A3, gehört voraussichtlich später zu Urahn Plus und trägt deshalb das Zeichen „Plus“.",
     around: "Du beginnst mit {{name}}.",
     intro:
@@ -17,7 +18,7 @@ export default {
       tree: "Der Klassiker: Generation für Generation, mit Namen und Lebensdaten.",
     },
     large:
-      "Bei {{persons}} Personen passt nicht alles gut lesbar auf ein Blatt. Jede Form beginnt deshalb mit einem Ausschnitt um diese Person, den du unter „Umfang“ erweiterst.",
+      "Bei {{persons}} Personen passt nicht alles gut lesbar auf ein Blatt. Jede Form beginnt deshalb mit einem Ausschnitt um diese Person, den du unter „Wer aufs Poster kommt“ erweiterst.",
     title: "Was möchtest du gestalten?",
   },
   title: "Gestalten",
@@ -36,9 +37,9 @@ export default {
   aroundWhom: "Rund um",
   previewLabel: "Vorschau des Posters „{{title}}“",
   sections: {
-    scope: "Umfang",
+    scope: "Wer aufs Poster kommt",
     build: "Aufbau",
-    who: "Wer draufkommt",
+    who: "Art und Person",
     about: "Erklärung",
     colours: "Farben",
     look: "Text",
@@ -129,7 +130,7 @@ export default {
     timeline: "Zeitstrahl",
   },
   part: {
-    label: "Wer aufs Poster kommt",
+    label: "Welche Verwandten",
     ancestors: "Vorfahren",
     descendants: "Nachkommen",
     both: "Beides",
@@ -160,7 +161,6 @@ export default {
     presets: "Vorschläge",
     hex: "Farbwert",
     hint: "Ein Klick auf eine Gruppe gibt ihr eine eigene Farbe.",
-    reset: "Eigene Farben zurücksetzen",
   },
   colouring: {
     label: "Farben nach",
@@ -418,7 +418,6 @@ export default {
   include: {
     title: "Wer noch dazugehört",
     formerPartners: "Frühere Partner ohne gemeinsame Kinder",
-    inLawAncestors: "Vorfahren der Angeheirateten",
     stepChildren: "Stief- und Pflegekinder",
     infants: "Als Säugling verstorbene Kinder",
     unnamed: "Personen ohne Namen",
@@ -437,14 +436,44 @@ export default {
     left_one: "{{count}} entfernterer Verwandter bleibt weg.",
     left_other: "{{count}} entferntere Verwandte bleiben weg.",
   },
-  cut: {
-    branch: "Zweig hier kürzen",
-    restore: "Zweig wieder zeigen",
-    notice_one: "{{count}} Zweig gekürzt",
-    notice_other: "{{count}} Zweige gekürzt",
-    clear: "Alle Zweige zeigen",
-    title: "Gekürzte Zweige",
-    hint: "Tippe im Poster auf eine Person, um ihren Zweig zu kürzen.",
+  kin: {
+    own: "Partner und ihre Familien",
+    more: "{{count}} weiteren",
+    familyOf: "Familie von {{name}}",
+    level: {
+      all: "Ganz",
+      children: "{{name}} und Kinder",
+      partner: "Nur {{name}}",
+      none: "Ohne",
+    },
+    goneToo: "Nicht mit auf dem Poster: {{name}}.",
+    others: "Weitere angeheiratete Familien",
+    showAll: "Alle {{count}} Familien zeigen",
+    apart: "Ohne Verbindung zu {{name}}",
+    alsoLeft: "Außerdem weggelassen",
+    branch: {
+      up: "Vorfahren von {{name}}",
+      down: "Nachkommen von {{name}}",
+    },
+    showAgain: "{{name}} wieder zeigen",
+    hint: "Tippe im Poster auf eine Person, um von ihr aus Familie, Vorfahren oder Nachkommen wegzulassen.",
+    without: "ohne {{name}}",
+    withoutFamily: "ohne Familie von {{name}}",
+    withoutApart: "ohne Unverbundene",
+    leave: {
+      family: "Familie von {{name}} weglassen",
+      persons: "{{name}} weglassen",
+      up: "Vorfahren von {{name}} weglassen",
+      down: "Nachkommen von {{name}} weglassen",
+      apart: "Alle ohne Verbindung zu {{name}} weglassen",
+    },
+    left_one: "{{count}} Person weggelassen",
+    left_other: "{{count}} Personen weggelassen",
+  },
+  reset: {
+    section: "Auf Standard zurücksetzen",
+    all: "Alles auf Standard zurücksetzen",
+    done: "Auf Standard zurückgesetzt",
   },
   mark: {
     notice: "Nachkommen von {{name}} hervorgehoben",

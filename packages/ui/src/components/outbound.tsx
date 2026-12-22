@@ -3,6 +3,7 @@ import { GlobeIcon } from "lucide-react";
 import type { ReactElement, ReactNode } from "react";
 
 import { useLocale, useTranslation } from "../i18n";
+import { listOf } from "../lib/lists";
 import type { SentField, ResearchLink } from "../lib/research-links";
 
 /*
@@ -16,21 +17,6 @@ import type { SentField, ResearchLink } from "../lib/research-links";
 export const OutboundMark = () => (
   <GlobeIcon aria-hidden="true" className="text-muted-foreground size-3.5" />
 );
-
-const listFormats = new Map<string, Intl.ListFormat>();
-
-/** "Nachname, Vorname und Geburtsort", one formatter per language. */
-const listOf = (locale: string, words: readonly string[]): string => {
-  let format = listFormats.get(locale);
-  if (!format) {
-    format = new Intl.ListFormat(locale, {
-      style: "long",
-      type: "conjunction",
-    });
-    listFormats.set(locale, format);
-  }
-  return format.format(words);
-};
 
 /** "Öffnet gedbas.genealogy.net mit: Nachname, Vorname und Geburtsort". */
 const useOutboundText = (

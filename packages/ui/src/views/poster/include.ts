@@ -1,19 +1,14 @@
 import { birthOf, deathOf } from "@urahn/core";
 import type { FamilyChild, ParentRelation, TreeSnapshot } from "@urahn/core";
 
-import { degreesFrom } from "./cut";
-
 /**
  * Who else comes onto a poster besides the line of blood, switch by
- * switch: earlier partners, the parents of those who married in, step and
- * foster children, children who died as infants, and persons without a
+ * switch: earlier partners, step and foster children, children who died as infants, and persons without a
  * name. The data stays as it is; the poster leaves out what is switched off.
  */
 export interface Include {
   /** Partners of earlier unions without children together. */
   formerPartners: boolean;
-  /** The forebears of whom married into the family. */
-  inLawAncestors: boolean;
   /** Children of a partner only, or taken in for a time. */
   stepChildren: boolean;
   /** Children who died before their first birthday. */
@@ -25,7 +20,6 @@ export interface Include {
 export type IncludeKey = keyof Include;
 export const INCLUDE_KEYS: readonly IncludeKey[] = [
   "formerPartners",
-  "inLawAncestors",
   "stepChildren",
   "infants",
   "unnamed",
@@ -37,7 +31,6 @@ export type IncludeCounts = Record<IncludeKey, number>;
 export const INCLUDE_ALL: Include = {
   formerPartners: true,
   infants: true,
-  inLawAncestors: true,
   stepChildren: true,
   unnamed: true,
 };
@@ -132,7 +125,6 @@ export const countsAmong = (
   };
   return {
     formerPartners: among("formerPartners"),
-    inLawAncestors: among("inLawAncestors"),
     infants: among("infants"),
     stepChildren: among("stepChildren"),
     unnamed: among("unnamed"),
@@ -149,12 +141,8 @@ const linked = (
 
 export const includeTree = (
   snapshot: TreeSnapshot,
-  rootId: string,
-  include: Include,
-  /** Whose forebears count as in-laws: only around a person, not for all. */
-  aroundPerson: boolean
+  include: Include
 ): IncludedTree => {
-  const blood = aroundPerson ? degreesFrom(snapshot, rootId) : null;
   const former = formerUnions(snapshot);
   const steps = new Set<string>();
   const infants = new Set<string>();
@@ -172,26 +160,8 @@ export const includeTree = (
       unnamed.add(personId);
     }
   }
-  const inLaws = new Set<string>();
-  if (blood) {
-    for (const partners of snapshot.partnersByFamily.values()) {
-      if (!partners.some((partner) => blood.has(partner.personId))) {
-        continue;
-      }
-      for (const partner of partners) {
-        const id = partner.personId;
-        if (
-          !blood.has(id) &&
-          (snapshot.familiesByChild.get(id) ?? []).length > 0
-        ) {
-          inLaws.add(id);
-        }
-      }
-    }
-  }
   const members = {
     formerPartners: formerPartnersOf(snapshot, former),
-    inLawAncestors: inLaws,
     infants,
     stepChildren: steps,
     unnamed,
@@ -199,8 +169,7 @@ export const includeTree = (
   const dropChild = (link: FamilyChild): boolean =>
     (!include.stepChildren && isStepLink(link)) ||
     (!include.infants && infants.has(link.childId)) ||
-    (!include.unnamed && unnamed.has(link.childId)) ||
-    (!include.inLawAncestors && inLaws.has(link.childId));
+    (!include.unnamed && unnamed.has(link.childId));
   const familiesByChild = new Map<string, readonly FamilyChild[]>();
   for (const [id, links] of snapshot.familiesByChild) {
     familiesByChild.set(

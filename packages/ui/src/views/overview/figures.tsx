@@ -9,6 +9,7 @@ import { MorphLink } from "../../components/morph";
 import { Section } from "../../components/page";
 import { useLocale, useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
+import { listOf } from "../../lib/lists";
 import { useApp } from "../../state/app";
 import { figuresKey } from "../../state/storage-keys";
 import { useStaged } from "../tree/glide";
@@ -70,7 +71,6 @@ const useFigureNote = () => {
   const { t } = useTranslation("shell");
   const locale = useLocale();
   const labels = useLabels();
-  const list = new Intl.ListFormat(locale, { type: "conjunction" });
   return (figure: Figure): string | null => {
     if (figure.detail) {
       return figure.detail;
@@ -80,11 +80,11 @@ const useFigureNote = () => {
     }
     const names = figure.personIds.map((id) => labels.person(id));
     return figure.more > 0
-      ? list.format([
+      ? listOf(locale, [
           ...names,
           t("overview.figures.more", { count: figure.more }),
         ])
-      : list.format(names);
+      : listOf(locale, names);
   };
 };
 
