@@ -92,7 +92,6 @@ interface GroupProps {
  */
 const ProveGroup = ({ group, label, left, number, onTick }: GroupProps) => {
   const { t } = useTranslation("sources");
-  const [open, setOpen] = useState(false);
   const total = group.items.length;
   const taken = group.items.filter((item) => !left.has(item.key)).length;
   const partly = taken > 0 && taken < total;
@@ -109,8 +108,6 @@ const ProveGroup = ({ group, label, left, number, onTick }: GroupProps) => {
       // As wide as the row for as long as the panel is there, so also on
       // its way out.
       className="has-[>[data-slot=collapsible-panel]]:col-span-full"
-      onOpenChange={setOpen}
-      open={open}
       render={<li />}
     >
       <div className="flex items-center gap-2 text-sm">

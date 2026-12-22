@@ -117,6 +117,8 @@ interface PlaceItemsProps {
   /** 0 for the places at the top. */
   depth: number;
   axis: BandAxis | null;
+  /** The branches that were opened or closed by hand: only they move. */
+  pressed: ReadonlySet<string>;
   onHighlight: (id: string | null) => void;
 }
 
@@ -223,7 +225,13 @@ const PlaceLabel = ({
   );
 };
 
-const PlaceItems = ({ nodes, depth, axis, onHighlight }: PlaceItemsProps) =>
+const PlaceItems = ({
+  nodes,
+  depth,
+  axis,
+  pressed,
+  onHighlight,
+}: PlaceItemsProps) =>
   nodes.map((node) => {
     const isBranch = node.children.length > 0;
     return (
@@ -250,12 +258,13 @@ const PlaceItems = ({ nodes, depth, axis, onHighlight }: PlaceItemsProps) =>
           </TreeItemLabel>
         </Morph>
         {isBranch ? (
-          <TreeGroup>
+          <TreeGroup data-unfolds={pressed.has(node.id) ? "" : undefined}>
             <PlaceItems
               axis={axis}
               depth={depth + 1}
               nodes={node.children}
               onHighlight={onHighlight}
+              pressed={pressed}
             />
           </TreeGroup>
         ) : null}
@@ -307,6 +316,7 @@ const PlaceTree = ({
     // Without a search, the branches are as the user last left them.
     ...((searching ? null : usePlaceList.getState().expanded) ?? expanded),
   ]);
+  const [pressed, setPressed] = useState<ReadonlySet<string>>(new Set());
   const items = useMemo(() => toItems(nodes), [nodes]);
   return (
     <Tree
@@ -317,6 +327,13 @@ const PlaceTree = ({
       expanded={open}
       items={items}
       onExpandedChange={(ids: string[]) => {
+        const before = new Set(open);
+        const after = new Set(ids);
+        const turned = [
+          ...ids.filter((id) => !before.has(id)),
+          ...open.filter((id) => !after.has(id)),
+        ];
+        setPressed((earlier) => new Set([...earlier, ...turned]));
         setOpen(ids);
         if (!searching) {
           usePlaceList.setState({ expanded: ids });
@@ -334,6 +351,7 @@ const PlaceTree = ({
         depth={0}
         nodes={nodes}
         onHighlight={onHighlight}
+        pressed={pressed}
       />
     </Tree>
   );

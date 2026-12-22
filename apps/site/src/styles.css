@@ -75,6 +75,10 @@
     "Segoe UI", sans-serif;
   --display: "Bricolage Grotesque Variable", "Bricolage Grotesque", var(--sans);
 
+  /* The motion of the app (packages/ui/src/styles.css). */
+  --glide: 240ms cubic-bezier(0.2, 0, 0, 1);
+  --fade: 160ms cubic-bezier(0.23, 1, 0.32, 1);
+
   --width: 70rem;
   --gutter: clamp(1.25rem, 4vw, 2.5rem);
 }
@@ -384,9 +388,6 @@ ol {
 details:not(.languages)::details-content {
   display: grid;
   grid-template-rows: 0fr;
-  transition:
-    grid-template-rows 240ms cubic-bezier(0.2, 0, 0, 1),
-    content-visibility 240ms allow-discrete;
 }
 
 details:not(.languages)[open]::details-content {
@@ -394,8 +395,6 @@ details:not(.languages)[open]::details-content {
 }
 
 details:not(.languages) > :not(summary) {
-  min-width: 0;
-  min-height: 0;
   overflow: hidden;
 }
 
@@ -403,10 +402,6 @@ details:not(.languages) > :not(summary) {
 .languages::details-content {
   opacity: 0;
   translate: 0 -0.25rem;
-  transition:
-    opacity 160ms cubic-bezier(0.23, 1, 0.32, 1),
-    translate 160ms cubic-bezier(0.23, 1, 0.32, 1),
-    content-visibility 160ms allow-discrete;
 }
 
 .languages[open]::details-content {
@@ -414,9 +409,18 @@ details:not(.languages) > :not(summary) {
   translate: none;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  details::details-content {
-    transition: none !important;
+@media (prefers-reduced-motion: no-preference) {
+  details:not(.languages)::details-content {
+    transition:
+      grid-template-rows var(--glide),
+      content-visibility var(--glide) allow-discrete;
+  }
+
+  .languages::details-content {
+    transition:
+      opacity var(--fade),
+      translate var(--fade),
+      content-visibility var(--fade) allow-discrete;
   }
 }
 

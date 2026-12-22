@@ -30,6 +30,7 @@ const LICENSES_URL = "licenses.txt";
 
 type Licenses =
   | { status: "idle" }
+  | { status: "loading" }
   | { status: "failed" }
   | { status: "loaded"; text: string };
 
@@ -202,13 +203,11 @@ export const AboutSection = () => {
   const locale = useLocale();
   const [licenses, setLicenses] = useState<Licenses>({ status: "idle" });
 
-  const [open, setOpen] = useState(false);
-  // The text first, then the panel: it unfolds to its full height at once.
-  const toggle = async (next: boolean): Promise<void> => {
-    if (next && licenses.status !== "loaded") {
+  const load = async (): Promise<void> => {
+    if (licenses.status === "idle" || licenses.status === "failed") {
+      setLicenses({ status: "loading" });
       setLicenses(await loadLicenses());
     }
-    setOpen(next);
   };
 
   return (
@@ -239,9 +238,10 @@ export const AboutSection = () => {
         <p>{t("about.maps")}</p>
         <Collapsible
           onOpenChange={(next: boolean) => {
-            void toggle(next);
+            if (next) {
+              void load();
+            }
           }}
-          open={open}
         >
           <CollapsibleTrigger className="hover:bg-muted text-foreground -mx-1.5 flex min-h-10 items-center gap-2 rounded-md px-1.5 text-start font-medium">
             <ChevronRightIcon
@@ -255,7 +255,8 @@ export const AboutSection = () => {
               <p className="pt-2">{t("about.licensesFailed")}</p>
             ) : (
               <pre
-                className="bg-background mt-2 max-h-96 overflow-auto rounded-md p-3 font-mono text-xs whitespace-pre-wrap"
+                // Its height is fixed: the panel unfolds before the text is there.
+                className="bg-background mt-2 h-96 overflow-auto rounded-md p-3 font-mono text-xs whitespace-pre-wrap"
                 data-ring="inset"
                 // The frame scrolls, so the keyboard has to reach it.
                 // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex

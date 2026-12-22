@@ -469,8 +469,6 @@ interface FactProps {
   label: string;
   /** There is nothing to show: the row is left out while reading. */
   empty?: boolean;
-  /** The row came with a press ("more"), so it unfolds in its place. */
-  unfolds?: boolean;
   children: ReactNode;
 }
 
@@ -480,18 +478,13 @@ interface FactProps {
  * page (a phone) the label stands small above its value, which then has
  * the whole width, in both states.
  */
-export const Fact = ({
-  label,
-  empty = false,
-  unfolds = false,
-  children,
-}: FactProps) => {
+export const Fact = ({ label, empty = false, children }: FactProps) => {
   const editing = useEditing();
   if (empty && !editing) {
     return null;
   }
   return (
-    <div className={`${FACT_COLUMNS} ${unfolds ? "urahn-unfold" : ""}`}>
+    <div className={FACT_COLUMNS}>
       <dt className="record-label text-muted-foreground @max-md:min-h-0 @max-md:pt-2 @max-md:pb-0.5 @max-md:text-xs">
         {label}
       </dt>

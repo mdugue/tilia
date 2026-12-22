@@ -68,9 +68,10 @@ export const PortraitCrop = ({
   // a picture that is about to be replaced.
   const fallback = original.status === "loading" ? null : item.thumbnailDataUrl;
   const source = original.status === "ready" ? original.url : fallback;
+  const awaited = original.status === "loading" || Boolean(source);
   return (
     <div className="flex max-w-xs flex-col gap-2 pb-4">
-      {failed || (original.status !== "loading" && !source) ? null : (
+      {awaited && !failed ? (
         // The picture's room from the start: the panel unfolds to its full
         // height while the file is still being read.
         <div style={{ aspectRatio: aspectOf(item) }}>
@@ -88,7 +89,7 @@ export const PortraitCrop = ({
             />
           ) : null}
         </div>
-      )}
+      ) : null}
       <p className="text-muted-foreground m-0 text-xs">
         {t(failed ? "edit.portrait.cropFailed" : "edit.portrait.cropHint")}
       </p>
