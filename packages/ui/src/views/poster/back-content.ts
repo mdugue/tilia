@@ -123,15 +123,22 @@ const marked = (
   return mark ? `${mark} ${when}` : `${words.event(event)}: ${when}`;
 };
 
+/** What the user decided about who and what a poster says. */
+export interface Told {
+  /** Whom they left out by hand (`goneBy`): not named on the back either. */
+  gone: ReadonlySet<string>;
+  livingYears: boolean;
+}
+
 /** The weddings and partners, each with the day where it may be said. */
 const unionsOf = (
   snapshot: TreeSnapshot,
   personId: string,
   words: BackWords,
-  livingYears: boolean
+  { gone, livingYears }: Told
 ): string[] =>
   partnersOf(snapshot, personId).flatMap(({ familyId, partnerId }) => {
-    if (!partnerId) {
+    if (!partnerId || gone.has(partnerId)) {
       return [];
     }
     const wedding = unionStartOf(snapshot, familyId);
@@ -164,7 +171,7 @@ const factsOf = (
   snapshot: TreeSnapshot,
   personId: string,
   words: BackWords,
-  livingYears: boolean
+  told: Told
 ): string[] => {
   const events = eventsOfPerson(snapshot, personId).flatMap(({ event, role }) =>
     role === "principal" && !event.isNegated ? [event] : []
@@ -182,7 +189,7 @@ const factsOf = (
     marked(birthOf(snapshot, personId), words),
     occupationsOf(events),
     ...steps,
-    ...unionsOf(snapshot, personId, words, livingYears),
+    ...unionsOf(snapshot, personId, words, told),
     children > 0 ? words.children(children) : null,
     marked(deathOf(snapshot, personId), words),
   ].filter((line) => line !== null);
@@ -196,7 +203,7 @@ export const livesOf = (
   snapshot: TreeSnapshot,
   shown: readonly OnFront[],
   words: BackWords,
-  livingYears: boolean
+  told: Told
 ): PersonEntry[] =>
   shown.flatMap(({ personId, squares, years }) => {
     if (
@@ -205,7 +212,7 @@ export const livesOf = (
     ) {
       return [];
     }
-    const lines = factsOf(snapshot, personId, words, livingYears);
+    const lines = factsOf(snapshot, personId, words, told);
     return lines.length >= FEWEST_FACTS
       ? [{ lines, name: words.name(personId), squares, years }]
       : [];

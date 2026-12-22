@@ -11,7 +11,7 @@ import type { TreeSnapshot } from "@urahn/core";
 import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 
 import { gapsOf, livesOf, nearestFirst } from "../back-content";
-import type { BackWords, OnFront } from "../back-content";
+import type { BackWords, OnFront, Told } from "../back-content";
 import { countsOf, freePanels, placeBack, sharedOut } from "../back-parts";
 import type { FoldBack, PersonEntry } from "../back-parts";
 import { wrappedTo } from "../metrics";
@@ -191,8 +191,9 @@ const WORDS: BackWords = {
   parent: "Elternteil",
   when: (event) => event.dateValue ?? "",
 };
+const TOLD: Told = { gone: new Set(), livingYears: true };
 const linesOf = (snapshot: TreeSnapshot, front: readonly OnFront[]): string[] =>
-  livesOf(snapshot, front, WORDS, true).flatMap(({ lines }) => [...lines]);
+  livesOf(snapshot, front, WORDS, TOLD).flatMap(({ lines }) => [...lines]);
 
 describe("what the back says", () => {
   let snapshot: TreeSnapshot;
@@ -250,8 +251,19 @@ describe("what the back says", () => {
     expect(told.some((line) => line.startsWith(`∞ ${partner},`))).toBe(false);
   });
 
+  test("a partner left off the front is not named on the back", () => {
+    const wed = linesOf(snapshot, front).find((line) => line.startsWith("∞"));
+    const [, partner = ""] = /^∞ (?<partner>[^,]+)/u.exec(wed ?? "") ?? [];
+    expect(snapshot.persons.has(partner)).toBe(true);
+    const told = livesOf(snapshot, front, WORDS, {
+      ...TOLD,
+      gone: new Set([partner]),
+    }).flatMap(({ lines }) => [...lines]);
+    expect(told.some((line) => line.startsWith(`∞ ${partner}`))).toBe(false);
+  });
+
   test("lives are told of the dead alone", () => {
-    const lives = livesOf(snapshot, front, WORDS, true);
+    const lives = livesOf(snapshot, front, WORDS, TOLD);
     expect(lives.length).toBeGreaterThan(5);
     expect(lives.some(({ name }) => isTreatedAsLiving(snapshot, name))).toBe(
       false
@@ -259,7 +271,10 @@ describe("what the back says", () => {
   });
 
   test("without the years of the living, no wedding with one of them is dated", () => {
-    const dated = livesOf(snapshot, front, WORDS, false).flatMap(({ lines }) =>
+    const dated = livesOf(snapshot, front, WORDS, {
+      ...TOLD,
+      livingYears: false,
+    }).flatMap(({ lines }) =>
       lines.filter((line) => line.startsWith("∞ ") && line.includes(", "))
     );
     for (const line of dated) {

@@ -151,7 +151,7 @@ const NO_COUNTS: BackCounts = {
 export const usePlanBack = (
   letters: readonly Letter[],
   fit: FoldFit | undefined,
-  rootId: string,
+  { gone, rootId }: Pick<PosterOptions, "gone" | "rootId">,
   look: PosterLook,
   { measure, nameStyle }: TextMeasure
 ): { back: FoldBack | null; counts: BackCounts } => {
@@ -184,8 +184,9 @@ export const usePlanBack = (
     [foldGaps, snapshot, shown, words]
   );
   const lives = useMemo(
-    () => (foldLives ? livesOf(snapshot, shown, words, livingYears) : null),
-    [foldLives, snapshot, shown, words, livingYears]
+    () =>
+      foldLives ? livesOf(snapshot, shown, words, { gone, livingYears }) : null,
+    [foldLives, gone, snapshot, shown, words, livingYears]
   );
   const initial = useMemo(() => {
     const name = primaryName(snapshot, rootId);

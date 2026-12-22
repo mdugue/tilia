@@ -4,6 +4,7 @@ export default {
   plusNote:
     "Lo marcado con «Plus» es gratis durante la beta. Probablemente formará parte de Urahn Plus más adelante.",
   start: {
+    resume: "Seguir con tu póster",
     plus: "Durante la beta, Gestalten es gratis para todos. Una parte, como los pósteres desde A3, probablemente formará parte de Urahn Plus más adelante; por eso lleva la marca «Plus».",
     around: "Empiezas con {{name}}.",
     intro:
@@ -17,7 +18,7 @@ export default {
       tree: "El clásico: generación por generación, con nombres y fechas.",
     },
     large:
-      "Con {{persons}} personas no todo cabe de forma legible en una hoja. Por eso cada forma empieza con una parte en torno a esta persona, que amplías en «Alcance».",
+      "Con {{persons}} personas no todo cabe de forma legible en una hoja. Por eso cada forma empieza con una parte en torno a esta persona, que amplías en «Quién aparece en el póster».",
     title: "¿Qué quieres crear?",
   },
   title: "Crear",
@@ -36,9 +37,9 @@ export default {
   aroundWhom: "En torno a",
   previewLabel: "Vista previa del póster «{{title}}»",
   sections: {
-    scope: "Alcance",
+    scope: "Quién aparece en el póster",
     build: "Estructura",
-    who: "Quién aparece",
+    who: "Tipo y persona",
     about: "Guía",
     colours: "Colores",
     look: "Texto",
@@ -129,7 +130,7 @@ export default {
     timeline: "Cronología",
   },
   part: {
-    label: "Quién aparece en el póster",
+    label: "Qué parientes",
     ancestors: "Antepasados",
     descendants: "Descendientes",
     both: "Ambos",
@@ -160,7 +161,6 @@ export default {
     presets: "Sugerencias",
     hex: "Valor del color",
     hint: "Haz clic en un grupo para darle un color propio.",
-    reset: "Restablecer colores propios",
   },
   colouring: {
     label: "Colores según",
@@ -513,7 +513,6 @@ export default {
   include: {
     title: "Quién más pertenece",
     formerPartners: "Parejas anteriores sin hijos en común",
-    inLawAncestors: "Antepasados de quienes entraron por matrimonio",
     stepChildren: "Hijastros e hijos de acogida",
     infants: "Hijos fallecidos de bebés",
     unnamed: "Personas sin nombre",
@@ -532,14 +531,44 @@ export default {
     left_one: "Queda fuera {{count}} pariente más lejano.",
     left_other: "Quedan fuera {{count}} parientes más lejanos.",
   },
-  cut: {
-    branch: "Recortar la rama aquí",
-    restore: "Volver a mostrar la rama",
-    notice_one: "{{count}} rama recortada",
-    notice_other: "{{count}} ramas recortadas",
-    clear: "Mostrar todas las ramas",
-    title: "Ramas recortadas",
-    hint: "Toca a una persona en el póster para recortar su rama.",
+  kin: {
+    own: "Parejas y sus familias",
+    more: "{{count}} más",
+    familyOf: "Familia de {{name}}",
+    level: {
+      all: "Entera",
+      children: "{{name}} e hijos",
+      partner: "Solo {{name}}",
+      none: "Sin",
+    },
+    goneToo: "Tampoco aparecen: {{name}}.",
+    others: "Otras familias políticas",
+    showAll: "Mostrar las {{count}} familias",
+    apart: "Sin conexión con {{name}}",
+    alsoLeft: "También fuera del póster",
+    branch: {
+      up: "Antepasados de {{name}}",
+      down: "Descendientes de {{name}}",
+    },
+    showAgain: "Volver a mostrar: {{name}}",
+    hint: "Toca a una persona en el póster para dejar fuera a su familia, sus antepasados o sus descendientes.",
+    without: "sin {{name}}",
+    withoutFamily: "sin la familia de {{name}}",
+    withoutApart: "sin personas no conectadas",
+    leave: {
+      family: "Dejar fuera a la familia de {{name}}",
+      persons: "Dejar fuera a {{name}}",
+      up: "Dejar fuera a los antepasados de {{name}}",
+      down: "Dejar fuera a los descendientes de {{name}}",
+      apart: "Dejar fuera a quienes no tienen conexión con {{name}}",
+    },
+    left_one: "{{count}} persona fuera del póster",
+    left_other: "{{count}} personas fuera del póster",
+  },
+  reset: {
+    section: "Restablecer",
+    all: "Restablecer todo",
+    done: "Valores iniciales restablecidos",
   },
   mark: {
     notice: "Descendientes de {{name}} resaltados",

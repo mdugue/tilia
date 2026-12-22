@@ -13,9 +13,8 @@ import { Choice } from "./choice";
 import { FOLD_TEXTS, paperUnder } from "./fold";
 import type { PosterLook } from "./look";
 import { isLargePaper } from "./paper";
-import type { PaperFit } from "./paper";
+import type { Output, PaperFit } from "./paper";
 import { PaperAdvice, SmallestNote } from "./print-step";
-import type { Output } from "./print-step";
 import { SwitchRow } from "./section-title";
 import type { Plan } from "./use-plan";
 

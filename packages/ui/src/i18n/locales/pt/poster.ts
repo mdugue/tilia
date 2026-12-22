@@ -4,6 +4,7 @@ export default {
   plusNote:
     "O que tem a marca “Plus” é grátis durante o beta. Provavelmente vai fazer parte do Urahn Plus mais tarde.",
   start: {
+    resume: "Continuar seu pôster",
     plus: "Durante o beta, o Gestalten é grátis para todos. Uma parte, como pôsteres a partir de A3, provavelmente vai fazer parte do Urahn Plus mais tarde; por isso tem a marca “Plus”.",
     around: "Você começa com {{name}}.",
     intro:
@@ -17,7 +18,7 @@ export default {
       tree: "O clássico: geração por geração, com nomes e datas.",
     },
     large:
-      "Com {{persons}} pessoas, nem tudo cabe de forma legível em uma folha. Por isso, cada forma começa com uma parte em torno desta pessoa, que você amplia em “Abrangência”.",
+      "Com {{persons}} pessoas, nem tudo cabe de forma legível em uma folha. Por isso, cada forma começa com uma parte em torno desta pessoa, que você amplia em “Quem entra no pôster”.",
     title: "O que você quer criar?",
   },
   title: "Criar",
@@ -36,9 +37,9 @@ export default {
   aroundWhom: "Em torno de",
   previewLabel: "Prévia do pôster “{{title}}”",
   sections: {
-    scope: "Abrangência",
+    scope: "Quem entra no pôster",
     build: "Estrutura",
-    who: "Quem aparece",
+    who: "Tipo e pessoa",
     about: "Guia",
     colours: "Cores",
     look: "Texto",
@@ -129,7 +130,7 @@ export default {
     timeline: "Linha do tempo",
   },
   part: {
-    label: "Quem entra no pôster",
+    label: "Quais parentes",
     ancestors: "Antepassados",
     descendants: "Descendentes",
     both: "Ambos",
@@ -160,7 +161,6 @@ export default {
     presets: "Sugestões",
     hex: "Valor da cor",
     hint: "Clique em um grupo para dar a ele uma cor própria.",
-    reset: "Restaurar as cores originais",
   },
   colouring: {
     label: "Cores por",
@@ -513,7 +513,6 @@ export default {
   include: {
     title: "Quem mais faz parte",
     formerPartners: "Parceiros anteriores sem filhos em comum",
-    inLawAncestors: "Antepassados de quem entrou por casamento",
     stepChildren: "Enteados e filhos de criação",
     infants: "Filhos que morreram bebês",
     unnamed: "Pessoas sem nome",
@@ -532,14 +531,44 @@ export default {
     left_one: "{{count}} parente mais distante fica de fora.",
     left_other: "{{count}} parentes mais distantes ficam de fora.",
   },
-  cut: {
-    branch: "Cortar o ramo aqui",
-    restore: "Mostrar o ramo de novo",
-    notice_one: "{{count}} ramo cortado",
-    notice_other: "{{count}} ramos cortados",
-    clear: "Mostrar todos os ramos",
-    title: "Ramos cortados",
-    hint: "Toque em uma pessoa no pôster para cortar o ramo dela.",
+  kin: {
+    own: "Parceiros e suas famílias",
+    more: "mais {{count}}",
+    familyOf: "Família de {{name}}",
+    level: {
+      all: "Inteira",
+      children: "{{name}} e filhos",
+      partner: "Só {{name}}",
+      none: "Sem",
+    },
+    goneToo: "Também ficam de fora: {{name}}.",
+    others: "Outras famílias por casamento",
+    showAll: "Mostrar todas as {{count}} famílias",
+    apart: "Sem ligação com {{name}}",
+    alsoLeft: "Também fora do pôster",
+    branch: {
+      up: "Antepassados de {{name}}",
+      down: "Descendentes de {{name}}",
+    },
+    showAgain: "Mostrar de novo: {{name}}",
+    hint: "Toque em uma pessoa no pôster para deixar de fora a família, os antepassados ou os descendentes dela.",
+    without: "sem {{name}}",
+    withoutFamily: "sem a família de {{name}}",
+    withoutApart: "sem pessoas não ligadas",
+    leave: {
+      family: "Deixar de fora a família de {{name}}",
+      persons: "Deixar de fora {{name}}",
+      up: "Deixar de fora os antepassados de {{name}}",
+      down: "Deixar de fora os descendentes de {{name}}",
+      apart: "Deixar de fora quem não tem ligação com {{name}}",
+    },
+    left_one: "{{count}} pessoa fora do pôster",
+    left_other: "{{count}} pessoas fora do pôster",
+  },
+  reset: {
+    section: "Restaurar o padrão",
+    all: "Restaurar tudo ao padrão",
+    done: "Padrão restaurado",
   },
   mark: {
     notice: "Descendentes de {{name}} destacados",

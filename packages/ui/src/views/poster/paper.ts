@@ -67,6 +67,10 @@ const PARTLY_SHARE = 0.5;
 
 type Readability = "roomy" | "good" | "partly" | "tooSmall";
 
+/** How a poster is printed: on one sheet, for a print shop, on small sheets. */
+export const OUTPUTS = ["sheet", "shop", "A4", "A3"] as const;
+export type Output = (typeof OUTPUTS)[number];
+
 /** The side a sheet stands on; "auto" takes the one that fits better. */
 export const SHEET_SIDES = ["auto", "upright", "across"] as const;
 export type SheetSide = (typeof SHEET_SIDES)[number];
