@@ -8,7 +8,7 @@ import { useSnapshot } from "../../state/app";
 import type { ArtWords } from "./art-words";
 import { gapsOf, livesOf, nearestFirst } from "./back-content";
 import type { BackWords } from "./back-content";
-import { countsOf, placeBack } from "./back-parts";
+import { countsOf, dedicationsIn, MOST_COVERS, placeBack } from "./back-parts";
 import type { BackCounts, FoldBack, RegisterLine } from "./back-parts";
 import { chooseFold, judgeForms } from "./fold";
 import type { FoldFit, FoldForm, TextMeasure } from "./fold";
@@ -252,9 +252,6 @@ export const usePlanBack = (
   ]);
 };
 
-/** More covers than this are not made in one file. */
-const MOST_COVERS = 20;
-
 /** The back once for each line of `written`: every one its own cover. */
 export const useBacks = (
   back: FoldBack | null,
@@ -265,11 +262,7 @@ export const useBacks = (
       return [];
     }
     const names = back.cover
-      ? written
-          .split("\n")
-          .map((line) => line.trim())
-          .filter(Boolean)
-          .slice(0, MOST_COVERS)
+      ? dedicationsIn(written).slice(0, MOST_COVERS)
       : [];
     return names.length > 0
       ? names.map((dedication) => ({ ...back, dedication }))

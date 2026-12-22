@@ -347,6 +347,10 @@ export default {
       label: "Widmung",
       example: "Für Leonie",
       hint: "Steht auf dem Umschlag. Mehrere Zeilen ergeben mehrere Exemplare in einem PDF, jedes mit eigener Widmung.",
+      most_one:
+        "Ein PDF fasst höchstens {{most}} Exemplare. Die letzte Zeile bleibt weg.",
+      most_other:
+        "Ein PDF fasst höchstens {{most}} Exemplare. Die letzten {{count}} Zeilen bleiben weg.",
     },
     bent: "Namen, die um einen Ring laufen, queren an einigen Stellen einen Knick. Lesbar bleiben sie.",
     gaps: {

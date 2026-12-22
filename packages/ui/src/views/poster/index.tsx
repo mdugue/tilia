@@ -1075,12 +1075,14 @@ const StageView = ({
   );
   const { panels } = fit;
   if (panels) {
-    const reverses = reversed.map((each) => (
+    const reverses = reversed.map((each, index) => (
       <FoldBackArt
         back={each}
         bleed={bleed}
         height={fit.height}
-        key={each.dedication}
+        // Two plans can be for the same person: the place makes the key.
+        // oxlint-disable-next-line react/no-array-index-key
+        key={index}
         panels={panels}
         style={style}
         width={fit.width}

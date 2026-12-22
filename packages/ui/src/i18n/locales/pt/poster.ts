@@ -347,6 +347,10 @@ export default {
       label: "Dedicatória",
       example: "Para Leonie",
       hint: "Aparece na capa. Várias linhas geram vários exemplares em um só PDF, cada um com sua dedicatória.",
+      most_one:
+        "Um PDF comporta até {{most}} exemplares. A última linha fica de fora.",
+      most_other:
+        "Um PDF comporta até {{most}} exemplares. As últimas {{count}} linhas ficam de fora.",
     },
     bent: "Nomes dispostos ao redor de um anel cruzam uma dobra em alguns pontos. Eles continuam legíveis.",
     gaps: {

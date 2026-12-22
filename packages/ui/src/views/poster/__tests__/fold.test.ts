@@ -306,3 +306,78 @@ describe("the other kinds", () => {
     }
   });
 });
+/** Whether `point` lies on a stretch of one of `lines` other than `own`. */
+const onAnother = (
+  [x, y]: readonly [number, number],
+  lines: PosterLayout["lines"],
+  own: number
+): boolean =>
+  lines.some(
+    (line, index) =>
+      index !== own &&
+      line.some(([x1, y1], at) => {
+        const [x2, y2] = line[at + 1] ?? [x1, y1];
+        return (
+          x > Math.min(x1, x2) - 0.1 &&
+          x < Math.max(x1, x2) + 0.1 &&
+          y > Math.min(y1, y2) - 0.1 &&
+          y < Math.max(y1, y2) + 0.1
+        );
+      })
+  );
+
+/** The box an end of a line lies on, by its place in the list; -1 for none. */
+const boxAt = (
+  boxes: readonly PosterBox[],
+  [x, y]: readonly [number, number]
+): number =>
+  boxes.findIndex(
+    (box) =>
+      x > box.x - 0.6 &&
+      x < box.x + BOX_WIDTH + 0.6 &&
+      y > box.y - 0.6 &&
+      y < box.y + box.height + 0.6
+  );
+
+/** The ends of lines in `plain` that lost their box or the line they met in `placed`, and how many there are in all. */
+const looseEnds = (plain: PosterLayout, placed: PosterLayout) => {
+  let all = 0;
+  let loose = 0;
+  for (const [index, line] of plain.lines.entries()) {
+    for (const place of [0, line.length - 1]) {
+      const was = line[place];
+      const now = placed.lines[index]?.[place];
+      const box = was ? boxAt(plain.boxes, was) : -1;
+      const joins = was && box === -1 && onAnother(was, plain.lines, index);
+      if (now && (box !== -1 || joins)) {
+        all += 1;
+        const holds =
+          box === -1
+            ? onAnother(now, placed.lines, index)
+            : boxAt(placed.boxes.slice(box, box + 1), now) === 0;
+        loose += holds ? 0 : 1;
+      }
+    }
+  }
+  return { all, loose };
+};
+
+test.each(["ancestors", "descendants", "both"] as const)(
+  "%s: every line still ends at its box or at the line it met",
+  (part) => {
+    for (const generations of [4, 6]) {
+      for (const form of FORMS) {
+        const root = part === "ancestors" ? home : elder;
+        const layout = tree(part, root, generations, form);
+        const { best } = chooseFold(judgeForms([{ form, layout }]), "easy");
+        if (!best) {
+          throw new Error("No sheet was found");
+        }
+        const { layout: placed } = onFoldedSheet(layout, best, TEXT);
+        const { all, loose } = looseEnds(layout, placed);
+        expect(all).toBeGreaterThan(5);
+        expect(loose).toBe(0);
+      }
+    }
+  }
+);

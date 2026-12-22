@@ -2,7 +2,12 @@ import type { ReactNode } from "react";
 
 import { TextAreaField } from "../../components/editors/form-parts";
 import { useTranslation } from "../../i18n";
-import { COVER_GROUNDS, COVER_MOTIFS } from "./back-parts";
+import {
+  COVER_GROUNDS,
+  COVER_MOTIFS,
+  dedicationsIn,
+  MOST_COVERS,
+} from "./back-parts";
 import type { BackCounts, HeldCount } from "./back-parts";
 import { Choice } from "./choice";
 import { FOLD_TEXTS, paperUnder } from "./fold";
@@ -103,6 +108,7 @@ const BackSection = ({
   onRecipients: (written: string) => void;
 }) => {
   const { t } = useTranslation("poster");
+  const surplus = dedicationsIn(recipients).length - MOST_COVERS;
   return (
     <section className="flex flex-col gap-2">
       <span className="text-sm font-medium">{t("plan.back")}</span>
@@ -143,6 +149,14 @@ const BackSection = ({
               value={recipients}
             />
             <Note>{t("plan.dedication.hint")}</Note>
+            {surplus > 0 ? (
+              <Note>
+                {t("plan.dedication.most", {
+                  count: surplus,
+                  most: MOST_COVERS,
+                })}
+              </Note>
+            ) : null}
           </div>
         </>
       ) : null}

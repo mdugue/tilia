@@ -128,6 +128,46 @@ describe("the back's panels", () => {
     }
   });
 
+  test("a life too long for its entry keeps its birth, children and death", () => {
+    const lives = {
+      ...part(1, false),
+      entries: [
+        {
+          lines: [
+            "* 1801",
+            ...Array.from({ length: 12 }, (_, step) => `Schritt ${step}`),
+            "3 Kinder",
+            "† 1870",
+          ],
+          name: "Johann Lange",
+          squares: "A1",
+          years: "",
+        },
+      ],
+    };
+    const [entry] =
+      placeBack(back(5, { lives }), PANELS, A4, measure).lives?.entries ?? [];
+    expect(entry?.lines).toHaveLength(9);
+    expect(entry?.lines[0]).toBe("* 1801");
+    expect(entry?.lines.slice(-3)).toEqual(["…", "3 Kinder", "† 1870"]);
+  });
+
+  test("someone in many panels keeps a readable name, their squares below it", () => {
+    const squares = "A1, B1, C1, D1, E1, F1, G1, H1, I1";
+    const content = back(3);
+    const [first] = content.register?.lines ?? [];
+    if (!(content.register && first)) {
+      throw new Error("No register");
+    }
+    content.register.lines[1] = { ...first, squares };
+    const placed = placeBack(content, PANELS, A4, measure);
+    const rows = placed.register?.rows ?? [];
+    expect(rows[1]).toMatchObject({ name: "Johann Lange", squares: "" });
+    const under = rows.slice(2).filter(({ name }) => !name);
+    expect(under.map((row) => row.squares).join(" ")).toBe(squares);
+    expect(countsOf(content, placed).leftOut).toBe(0);
+  });
+
   test("panels are shared out in turn, each part no more than it fills", () => {
     expect(sharedOut(5, [9, 1, 4])).toEqual([2, 1, 2]);
     expect(sharedOut(9, [2, 0, 3])).toEqual([2, 0, 3]);
@@ -142,20 +182,22 @@ describe("the back's panels", () => {
   });
 });
 
+const WORDS: BackWords = {
+  children: (count) => `${count} Kinder`,
+  event: (event) => event.type,
+  father: "Vater",
+  mother: "Mutter",
+  name: (personId) => personId,
+  parent: "Elternteil",
+  when: (event) => event.dateValue ?? "",
+};
+const linesOf = (snapshot: TreeSnapshot, front: readonly OnFront[]): string[] =>
+  livesOf(snapshot, front, WORDS, true).flatMap(({ lines }) => [...lines]);
+
 describe("what the back says", () => {
   let snapshot: TreeSnapshot;
   let home = "";
   let front: OnFront[] = [];
-
-  const words: BackWords = {
-    children: (count) => `${count} Kinder`,
-    event: (event) => event.type,
-    father: "Vater",
-    mother: "Mutter",
-    name: (personId) => personId,
-    parent: "Elternteil",
-    when: (event) => event.dateValue ?? "",
-  };
 
   beforeAll(async () => {
     const store = await openTreeStore(createBunSqliteTestAdapter());
@@ -179,7 +221,7 @@ describe("what the back says", () => {
 
   test("a gap names exactly the parents who are missing", () => {
     const gaps = new Map(
-      gapsOf(snapshot, front, words).map(({ lines, name }) => [name, lines])
+      gapsOf(snapshot, front, WORDS).map(({ lines, name }) => [name, lines])
     );
     expect(gaps.size).toBeGreaterThan(0);
     for (const { personId } of front) {
@@ -190,8 +232,26 @@ describe("what the back says", () => {
     }
   });
 
+  test("a wedding with someone private has no date", () => {
+    const [, partner = ""] =
+      linesOf(snapshot, front)
+        .map((line) => /^∞ (?<partner>[^,]+), /u.exec(line))
+        .find(Boolean) ?? [];
+    const person = snapshot.persons.get(partner);
+    if (!person) {
+      throw new Error("No dated wedding");
+    }
+    const persons = new Map([
+      ...snapshot.persons,
+      [partner, { ...person, isPrivate: true }],
+    ]);
+    const told = linesOf({ ...snapshot, persons }, front);
+    expect(told).toContain(`∞ ${partner}`);
+    expect(told.some((line) => line.startsWith(`∞ ${partner},`))).toBe(false);
+  });
+
   test("lives are told of the dead alone", () => {
-    const lives = livesOf(snapshot, front, words, true);
+    const lives = livesOf(snapshot, front, WORDS, true);
     expect(lives.length).toBeGreaterThan(5);
     expect(lives.some(({ name }) => isTreatedAsLiving(snapshot, name))).toBe(
       false
@@ -199,7 +259,7 @@ describe("what the back says", () => {
   });
 
   test("without the years of the living, no wedding with one of them is dated", () => {
-    const dated = livesOf(snapshot, front, words, false).flatMap(({ lines }) =>
+    const dated = livesOf(snapshot, front, WORDS, false).flatMap(({ lines }) =>
       lines.filter((line) => line.startsWith("∞ ") && line.includes(", "))
     );
     for (const line of dated) {

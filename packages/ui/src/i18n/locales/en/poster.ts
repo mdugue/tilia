@@ -342,6 +342,10 @@ export default {
       label: "Dedication",
       example: "For Leonie",
       hint: "Printed on the cover. Several lines make several copies in one PDF, each with its own dedication.",
+      most_one:
+        "One PDF holds up to {{most}} copies. The last line is left out.",
+      most_other:
+        "One PDF holds up to {{most}} copies. The last {{count}} lines are left out.",
     },
     bent: "Names set around a ring cross a fold in some places. They stay readable.",
     gaps: {

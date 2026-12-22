@@ -3,10 +3,12 @@ import type { Panels } from "./paper";
 
 /* What a sheet to fold shows of its creases: on paper, and over the preview. */
 
-/** Where the creases are, on the edge of the front: short marks to fold at. */
-const MARK_LENGTH = 4;
+/** Where the creases are, on the edge of the front: marks to fold at, long enough to show where a home printer leaves the edge white. */
+const MARK_LENGTH = 9;
 const MARK_WIDTH = 0.2;
 const PANEL_NAME = 4;
+/** The middle of the panels' names, from the edge. */
+const PANEL_NAME_INSET = 7;
 
 /** Marks at the creases and the panels' names in the margin. */
 export const CreaseMarks = ({
@@ -22,7 +24,7 @@ export const CreaseMarks = ({
 }) => {
   const down = creasesOf(columns, width);
   const across = creasesOf(rows, height);
-  const inset = MARK_LENGTH + PANEL_NAME / 2 + 1;
+  const inset = PANEL_NAME_INSET;
   return (
     <g pointerEvents="none">
       <g stroke={colour} strokeWidth={MARK_WIDTH}>

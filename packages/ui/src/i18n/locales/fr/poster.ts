@@ -343,6 +343,10 @@ export default {
       label: "Dédicace",
       example: "Pour Léonie",
       hint: "Elle figure sur la couverture. Plusieurs lignes donnent plusieurs exemplaires dans un seul PDF, chacun avec sa dédicace.",
+      most_one:
+        "Un PDF contient au plus {{most}} exemplaires. La dernière ligne est laissée de côté.",
+      most_other:
+        "Un PDF contient au plus {{most}} exemplaires. Les {{count}} dernières lignes sont laissées de côté.",
     },
     bent: "Les noms disposés autour d’un anneau traversent parfois un pli. Ils restent lisibles.",
     gaps: {

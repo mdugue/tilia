@@ -1,4 +1,4 @@
-import { wrappedTo } from "./metrics";
+import { fittedSize, wrappedTo } from "./metrics";
 import type { Measure } from "./metrics";
 import { panelSize } from "./paper";
 import type { Panels } from "./paper";
@@ -96,6 +96,20 @@ export const WRITE_STEP = 7.5;
 const ENTRY_GAP = 3;
 /** An entry of a life has at most this many lines under its name. */
 const MOST_LIFE_LINES = 9;
+/** Of a life too long for that the last facts stay, its children and its death. */
+const LAST_FACTS = 2;
+const LEFT_OUT = "…";
+/** A name set smaller than this share of its line's size gives way to no more squares. */
+const LEAST_NAME = 0.7;
+/** More covers than this are not made in one file. */
+export const MOST_COVERS = 20;
+
+/** Who the plans are for, one a line of what was written. */
+export const dedicationsIn = (written: string): string[] =>
+  written
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
 /** More ruled panels than this are not written full. */
 const MOST_NOTES = 4;
 
@@ -122,17 +136,26 @@ export const freePanels = (
 /** The heading takes this much with its explanation on `lines` lines. */
 const headOf = (lines: number): number => HEAD_ROOM + (lines - 1) * HOW_TO_STEP;
 
+/** A name in the register, or below it the squares that found no room beside it. */
+interface RegisterRow extends RegisterLine {
+  /** The last one of its person. */
+  ends: boolean;
+}
+
 export interface PlacedRegister {
   cells: Cell[];
   /** Its explanation, in lines. */
   howTo: string[];
   text: number;
-  /** A place for each name; fewer than names where some find none. */
+  rows: RegisterRow[];
+  /** A place for each row; fewer than rows where some find none. */
   places: Cell[];
 }
 
 export interface PlacedEntry extends Cell {
-  entry: PersonEntry;
+  name: string;
+  /** As many of its squares as leave the name readable; the register has them all. */
+  squares: string;
   /** Its lines, broken to the panel's width. */
   lines: string[];
 }
@@ -160,12 +183,52 @@ interface Room {
   measure: Measure;
 }
 
+/** Whether `name` stays readable in a line of `wide` mm beside `squares`. */
+const fitsBeside = (
+  name: string,
+  squares: string,
+  { wide, measure }: Pick<Room, "wide" | "measure">
+): boolean => {
+  const room = wide - (measure(squares, true) + 1) * LINE_TEXT;
+  return fittedSize(name, LINE_TEXT, room, measure) >= LEAST_NAME * LINE_TEXT;
+};
+
+/** The register's lines; someone in so many squares that the name would shrink away has them on lines of their own. */
+const rowsOf = (
+  lines: readonly RegisterLine[],
+  { wide, measure }: Room
+): RegisterRow[] => {
+  const room = wide - LETTER_ROOM;
+  return lines.flatMap((line): RegisterRow[] => {
+    const { name, squares, years } = line;
+    if (fitsBeside(`${name}  ${years}`, squares, { measure, wide: room })) {
+      return [{ ...line, ends: true }];
+    }
+    const under = wrappedTo(squares, room / LINE_TEXT, (text) =>
+      measure(text, true)
+    );
+    return [
+      { ...line, ends: false, squares: "" },
+      ...under.map((text, index) => ({
+        ends: index === under.length - 1,
+        letter: null,
+        name: "",
+        squares: text,
+        years: "",
+      })),
+    ];
+  });
+};
+
 const placeRegister = (
-  { howTo: explained, lines: { length } }: NonNullable<FoldBack["register"]>,
+  { howTo: explained, lines }: NonNullable<FoldBack["register"]>,
   cells: readonly Cell[],
   others: number,
-  { wide, high, measure }: Room
+  room: Room
 ): PlacedRegister => {
+  const { wide, high, measure } = room;
+  const rows = rowsOf(lines, room);
+  const { length } = rows;
   const howTo = wrappedTo(explained, wide / HOW_TO, measure);
   const head = headOf(howTo.length);
   const heldOn = (panels: number, step: number): number =>
@@ -208,6 +271,7 @@ const placeRegister = (
         (_, line) => ({ x: cell.x, y: cell.y + from + (line + 0.8) * step })
       );
     }),
+    rows,
     text: LINE_TEXT * shrink,
   };
 };
@@ -216,12 +280,44 @@ const placeRegister = (
 export const stepOf = ({ written }: EntryPart): number =>
   written ? WRITE_STEP : LINE_STEP;
 
+/** A life's facts in lines of the panel's width; one too long gives up facts from its middle. */
+const factLines = (
+  facts: readonly string[],
+  { wide, measure }: Room
+): string[] => {
+  const kept = facts.map((fact) => wrappedTo(fact, wide / LINE_TEXT, measure));
+  let shortened = false;
+  while (
+    kept.flat().length + (shortened ? 1 : 0) > MOST_LIFE_LINES &&
+    kept.length > LAST_FACTS + 1
+  ) {
+    kept.splice(-LAST_FACTS - 1, 1);
+    shortened = true;
+  }
+  if (shortened) {
+    kept.splice(-LAST_FACTS, 0, [LEFT_OUT]);
+  }
+  return kept.flat();
+};
+
+/** `squares` beside `name`, without the last ones where it would shrink away. */
+const squaresBeside = (name: string, squares: string, room: Room): string => {
+  let kept = squares.split(", ");
+  let shown = squares;
+  while (kept.length > 1 && !fitsBeside(name, shown, room)) {
+    kept = kept.slice(0, -1);
+    shown = `${kept.join(", ")} ${LEFT_OUT}`;
+  }
+  return shown;
+};
+
 /** The entries of a part on `cells`, as many as they hold, in their order. */
 const placeEntries = (
   part: EntryPart,
   cells: readonly Cell[],
-  { wide, high, measure }: Room
+  room: Room
 ): PlacedEntries | null => {
+  const { wide, high, measure } = room;
   const [head] = cells;
   if (!head || part.entries.length === 0) {
     return null;
@@ -234,9 +330,7 @@ const placeEntries = (
   for (const entry of part.entries) {
     const lines = part.written
       ? [...entry.lines]
-      : entry.lines
-          .flatMap((line) => wrappedTo(line, wide / LINE_TEXT, measure))
-          .slice(0, MOST_LIFE_LINES);
+      : factLines(entry.lines, room);
     const takes = LINE_STEP + lines.length * step;
     if (down + takes > high) {
       cell += 1;
@@ -246,7 +340,17 @@ const placeEntries = (
     if (!at || takes > high) {
       break;
     }
-    entries.push({ entry, lines, x: at.x, y: at.y + down });
+    const name =
+      part.written && entry.years
+        ? `${entry.name}  ${entry.years}`
+        : entry.name;
+    entries.push({
+      lines,
+      name,
+      squares: squaresBeside(name, entry.squares, room),
+      x: at.x,
+      y: at.y + down,
+    });
     down += takes + ENTRY_GAP;
   }
   return { entries, head, howTo };
@@ -351,10 +455,11 @@ const heldOf = (
 
 export const countsOf = (back: FoldBack, placed: PlacedBack): BackCounts => ({
   gaps: heldOf(back.gaps, placed.gaps),
-  leftOut: Math.max(
-    0,
-    (back.register?.lines.length ?? 0) - (placed.register?.places.length ?? 0)
-  ),
+  leftOut: placed.register
+    ? placed.register.rows
+        .slice(placed.register.places.length)
+        .filter(({ ends }) => ends).length
+    : 0,
   lives: heldOf(back.lives, placed.lives),
   notes: back.notes && placed.notes.length,
 });

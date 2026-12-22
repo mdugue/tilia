@@ -572,14 +572,24 @@ e2e(
     ).click();
     await expect(initial).toHaveCount(before + 1);
 
-    await page
-      .getByLabel(t("poster:plan.dedication.label"))
-      .fill("Für Leonie\nFür Oma Inge");
-    await expect(sheet.getByText("Für Leonie", { exact: true })).toBeVisible();
+    // Two copies for the same person stay two while another line is changed.
+    const dedications = page.getByLabel(t("poster:plan.dedication.label"));
+    await dedications.fill("Für Oma\nFür Leonie\nFür Leonie");
+    await expect(sheet.getByText("Für Oma", { exact: true })).toBeVisible();
+    await dedications.fill("Für Opa\nFür Leonie\nFür Leonie");
+    await expect(sheet.getByText("Für Opa", { exact: true })).toBeVisible();
     const pdf = await readFile(
       await saveFile(button(page, t("poster:savePdf")))
     );
-    expect(pdf.toString("latin1")).toContain("/Count 4");
+    expect(pdf.toString("latin1")).toContain("/Count 6");
+
+    // One file holds twenty; what is left out is said.
+    await dedications.fill(
+      Array.from({ length: 22 }, (_, index) => `Für ${index}`).join("\n")
+    );
+    await expect(
+      page.getByText(t("poster:plan.dedication.most", { count: 2, most: 20 }))
+    ).toBeVisible();
   }
 );
 

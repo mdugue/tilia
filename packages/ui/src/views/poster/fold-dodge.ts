@@ -47,6 +47,8 @@ const AT_BOX = 0.6;
 const FOLLOWS = 20;
 /** A line with more points than an elbow has is a curve. */
 const ELBOW_POINTS = 6;
+/** With this many each end has a stretch of its own, with a bend between them. */
+const WHOLE_ELBOW = 4;
 
 /** Half the width of the widest text in a box. */
 const halfTextOf = (box: PosterBox, text: TextMeasure): number => {
@@ -332,6 +334,11 @@ const stepAside = (
 };
 
 type Point = [number, number];
+/** The end of a line that lies on another line, not at a box. */
+interface FreeEnd {
+  at: Point;
+  by: Point;
+}
 
 /** How far each box has moved, asked by a point of the drawing before. */
 const movesAt = (
@@ -364,7 +371,8 @@ const movesAt = (
 /**
  * A line whose first point goes along by `by`. An elbow keeps its right
  * angles: the points straight ahead of the first move with it across that
- * stretch. A curve bends after it over a short length.
+ * stretch, up to its middle, as the rest belongs to its other end. A curve
+ * bends after it over a short length.
  */
 const followed = (line: readonly Point[], by: Point): Point[] => {
   const [first] = line;
@@ -386,10 +394,81 @@ const followed = (line: readonly Point[], by: Point): Point[] => {
     if (index === 0) {
       return [point[0] + by[0], point[1] + by[1]];
     }
+    if (line.length >= WHOLE_ELBOW && index >= line.length / 2) {
+      return point;
+    }
     stillX &&= Math.abs(point[0] - first[0]) < AT_BOX;
     stillY &&= Math.abs(point[1] - first[1]) < AT_BOX;
     return [point[0] + (stillX ? by[0] : 0), point[1] + (stillY ? by[1] : 0)];
   });
+};
+
+const samePlace = (a: Point, b: Point): boolean =>
+  Math.abs(a[0] - b[0]) < AT_BOX && Math.abs(a[1] - b[1]) < AT_BOX;
+
+/**
+ * `lines` as they were `before` and `after` their boxes moved, each end that
+ * met another line's end still meeting it: the line a stack of children
+ * hangs from reaches down to the last of them.
+ */
+const joined = (
+  before: readonly Point[][],
+  after: readonly Point[][]
+): Point[][] => {
+  const moved = before.flatMap((line, index): FreeEnd[] => {
+    const now = after[index] ?? [];
+    return [0, line.length - 1].flatMap((place) => {
+      const [from, to] = [line[place], now[place]];
+      return from && to && !samePlace(from, to)
+        ? [{ at: from, by: [to[0] - from[0], to[1] - from[1]] }]
+        : [];
+    });
+  });
+  /** How far the end that met `was` has gone, where this one stayed. */
+  const missed = (was: Point | undefined, now: Point | undefined) =>
+    was && now && samePlace(was, now)
+      ? moved.find(({ at }) => samePlace(at, was))?.by
+      : undefined;
+  const met = after.map((line, index) => {
+    const was = before[index] ?? [];
+    const start = missed(was[0], line[0]);
+    const end = missed(was.at(-1), line.at(-1));
+    const begun = start ? followed(line, start) : line;
+    return end ? followed(begun.toReversed(), end).toReversed() : begun;
+  });
+  // A line down that went aside as a whole takes along what branches off it.
+  const aside = before.flatMap((line, index) => {
+    const [top, foot] = line;
+    const now = met[index]?.[0];
+    return line.length === 2 && top && foot && now && now[0] !== top[0]
+      ? [{ by: now[0] - top[0], foot, index, top }]
+      : [];
+  });
+  return aside.length === 0
+    ? met
+    : met.map((line, index) => {
+        const reached = (point: Point, place: number): Point => {
+          const was = before[index]?.[place];
+          const from = was
+            ? aside.find(
+                ({ foot, index: own, top }) =>
+                  own !== index &&
+                  top[0] === foot[0] &&
+                  Math.abs(was[0] - top[0]) < AT_BOX &&
+                  was[1] > Math.min(top[1], foot[1]) - AT_BOX &&
+                  was[1] < Math.max(top[1], foot[1]) + AT_BOX
+              )
+            : undefined;
+          return from && was && point[0] === was[0]
+            ? [point[0] + from.by, point[1]]
+            : point;
+        };
+        return line.map((point, place) =>
+          place === 0 || place === line.length - 1
+            ? reached(point, place)
+            : point
+        );
+      });
 };
 
 /**
@@ -463,13 +542,12 @@ const bandsAfter = (
       : { ...band, bottom: band.bottom + by, top: band.top + by };
   });
 
-/** The layout standing at `left`, `top` of `fit`, its names off the creases; `halves` are the half widths of the boxes' texts. */
-const dodged = (
+/** The boxes of a layout at the place of `fit`, off the creases; `halves` are the half widths of their texts. */
+const boxesAside = (
   layout: PosterLayout,
   fit: FoldFit,
-  { measure }: TextMeasure,
   halves: ReadonlyMap<string, number>
-): PosterLayout => {
+): PosterBox[] => {
   const { left, top, panels, scale, width, height } = fit;
   const clear = CREASE_ROOM / scale;
   const down = creasesOf(panels.columns, width, left, scale);
@@ -496,6 +574,19 @@ const dodged = (
   };
   stepAside(boxes, "x", cutDown, sizes);
   stepAside(boxes, "y", (box) => cutAcross(box, across, clear), sizes);
+  return boxes;
+};
+
+/** The layout at the place of `fit` with its boxes where `boxesAside` put them, and everything that goes along. */
+const withBoxes = (
+  layout: PosterLayout,
+  { left, top, panels, scale, width, height }: FoldFit,
+  { measure }: TextMeasure,
+  boxes: PosterBox[]
+): PosterLayout => {
+  const clear = CREASE_ROOM / scale;
+  const down = creasesOf(panels.columns, width, left, scale);
+  const across = creasesOf(panels.rows, height, top, scale);
   const moveAt = movesAt(layout.boxes, boxes);
   const follow = (line: Point[]): Point[] => {
     const start = moveAt(line[0]);
@@ -530,7 +621,7 @@ const dodged = (
     }),
     fold: { left, panels, top },
     halfLines: layout.halfLines?.map(follow),
-    lines: layout.lines.map(follow),
+    lines: joined(layout.lines, layout.lines.map(follow)),
     rows: layout.rows?.map((row) => {
       const half = rowWidth(row.label, measure) / 2;
       return {
@@ -590,31 +681,30 @@ export const onFoldedSheet = (
   text: TextMeasure
 ): { layout: PosterLayout; crossed: number } => {
   const { left, panels, scale, top } = fit;
-  const asLaid: PosterLayout = { ...layout, fold: { left, panels, top } };
-  let best = {
-    crossed: namesOnCreases(asLaid, fit, text),
-    layout: asLaid,
-  };
   if (
     layout.boxes.length > MOST_BOXES ||
     readableShare(layout.nameSizes, scale, LEAST_POINTS) < LEAST_SHARE
   ) {
-    return best;
+    const asLaid = { ...layout, fold: { left, panels, top } };
+    return { crossed: namesOnCreases(asLaid, fit, text), layout: asLaid };
   }
   const halves = new Map(
     layout.boxes.map((box) => [box.personId, halfTextOf(box, text)])
   );
-  let fewest = Number.POSITIVE_INFINITY;
+  let best = { boxes: layout.boxes, crossed: Infinity, place: fit };
   for (const place of placesFor(layout, fit)) {
-    const placed = dodged(layout, place, text, halves);
-    const crossed = namesOnCreases(placed, place, text);
-    if (crossed < fewest) {
-      best = { crossed, layout: placed };
-      fewest = crossed;
+    const boxes = boxesAside(layout, place, halves);
+    const fold = { left: place.left, panels, top: place.top };
+    const crossed = namesOnCreases({ ...layout, boxes, fold }, place, text);
+    if (crossed < best.crossed) {
+      best = { boxes, crossed, place };
     }
     if (crossed === 0) {
       break;
     }
   }
-  return best;
+  return {
+    crossed: best.crossed,
+    layout: withBoxes(layout, best.place, text, best.boxes),
+  };
 };

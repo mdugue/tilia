@@ -78,7 +78,7 @@ const PartHead = ({
 /** The register, panel by panel, as large as its names let it be. */
 const Register = ({
   register,
-  placed: { cells, howTo, places, text },
+  placed: { cells, howTo, places, rows, text },
   pens,
 }: {
   register: NonNullable<FoldBack["register"]>;
@@ -98,7 +98,7 @@ const Register = ({
         howTo={howTo}
         pens={pens}
       />
-      {register.lines.map((line, index) => {
+      {rows.map((line, index) => {
         const place = places[index];
         if (!place) {
           return null;
@@ -191,20 +191,19 @@ const Entries = ({
   return (
     <g>
       <PartHead at={head} heading={part.heading} howTo={howTo} pens={pens} />
-      {entries.map(({ entry: { name, squares, years }, lines, x, y }) => {
+      {entries.map(({ lines, name, squares, x, y }) => {
         const foot = y + LINE_TEXT;
         const room = wide - (measure(squares, true) + 1) * LINE_TEXT;
-        const shown = written && years ? `${name}  ${years}` : name;
         return (
           <g key={`${x}:${y}`}>
             <text
               fill={ink}
-              fontSize={fittedSize(shown, LINE_TEXT, room, measure, true)}
+              fontSize={fittedSize(name, LINE_TEXT, room, measure, true)}
               fontWeight={600}
               x={x}
               y={foot}
             >
-              {shown}
+              {name}
             </text>
             <text
               fill={ink}

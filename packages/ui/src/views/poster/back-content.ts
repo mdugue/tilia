@@ -138,7 +138,9 @@ const unionsOf = (
     if (wedding?.type !== "marriage") {
       return [];
     }
-    const open = livingYears || !isTreatedAsLiving(snapshot, partnerId);
+    const open =
+      !snapshot.persons.get(partnerId)?.isPrivate &&
+      (livingYears || !isTreatedAsLiving(snapshot, partnerId));
     return [
       `∞ ${[words.name(partnerId), open ? words.when(wedding) : ""]
         .filter(Boolean)
