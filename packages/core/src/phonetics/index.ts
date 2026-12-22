@@ -12,3 +12,4 @@ export const phoneticKeys = (
   cologne: colognePhonetic(name ?? "") || null,
   soundex: soundex(name ?? "") || null,
 });
+export { editDistance } from "./edit-distance";

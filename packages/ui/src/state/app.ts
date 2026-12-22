@@ -29,6 +29,7 @@ import {
   readIncoming,
   recordAction,
   replayActions,
+  setKeptApart,
   URAHN_ARCHIVE_EXTENSION,
   UrahnArchiveError,
   URAHN_ARCHIVE_MIME,
@@ -1297,6 +1298,28 @@ export const setTreeRoot = (personId: string): void => {
     treeRootOf(project.ref.id).set(personId);
   }
   useApp.setState({ treeRootId: personId });
+};
+
+/**
+ * Calls records different from each other, or takes that back. Kept in the
+ * project, so the answer goes along with its file; nothing in the genealogy
+ * changes with it, so it is no step to undo.
+ */
+export const keepApart = async (
+  ids: readonly string[],
+  apart: boolean
+): Promise<void> => {
+  const { stored } = useApp.getState();
+  if (!stored) {
+    return;
+  }
+  await storeAtOnce("Calling records different").write(
+    (tx) => {
+      setKeptApart(tx, stored, ids, apart);
+    },
+    { log: false }
+  );
+  await refresh();
 };
 
 export const setHomePerson = async (personId: string): Promise<void> => {

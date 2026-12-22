@@ -1,0 +1,117 @@
+export default {
+  tabs: {
+    label: "O que é verificado",
+    hints: "Avisos",
+    duplicates: "Duplicados",
+  },
+  subtitle_one: "{{count, number}} possível duplicado",
+  subtitle_other: "{{count, number}} possíveis duplicados",
+  search: "Buscar duplicados",
+  kinds: {
+    all: "Todos",
+    person: "Pessoas",
+    family: "Famílias",
+    place: "Lugares",
+    source: "Fontes",
+    repository: "Acervos",
+    citation: "Citações",
+  },
+  kind: "Tipo",
+  reason: {
+    identity: "O mesmo identificador",
+    same: "Os mesmos dados",
+    less: "Sem contradição, um registro diz mais",
+    order: "As mesmas palavras em outra ordem",
+    furtherName: "Em um registro aparece como outro nome",
+    spelling: "Escrita parecida",
+    abbreviation: "Abreviado em um registro",
+  },
+  uses: {
+    none: "Sem uso",
+    place_one: "{{count, number}} evento",
+    place_other: "{{count, number}} eventos",
+    source_one: "{{count, number}} citação",
+    source_other: "{{count, number}} citações",
+    repository_one: "{{count, number}} fonte",
+    repository_other: "{{count, number}} fontes",
+    citation_one: "Comprova {{count, number}} dado",
+    citation_other: "Comprova {{count, number}} dados",
+  },
+  merge: "Mesclar",
+  different: {
+    place: "Lugares diferentes",
+    source: "Fontes diferentes",
+    repository: "Acervos diferentes",
+    citation: "Citações diferentes",
+  },
+  done: "Mesclado: {{name}}",
+  unchosen: {
+    place:
+      "Um nome diferente é mantido como outro nome; os demais dados, como nota.",
+    other: "O que você não escolher é mantido como nota.",
+  },
+  within: {
+    title: "Mesclar também dentro deles",
+    citations_one: "Uma citação repetida passa a ser uma só.",
+    citations_other:
+      "{{count, number}} citações repetidas passam a ser uma só cada.",
+  },
+  inside: {
+    title: "“{{name}}” fica em {{place}}?",
+    action: "Colocar em {{place}}",
+    merge: "Mesclar…",
+    no: "Não",
+    done: "“{{name}}” agora fica em {{place}}",
+  },
+  certain: {
+    tag: "Claro",
+    title_one: "Um duplicado está claro",
+    title_other: "{{count, number}} duplicados estão claros",
+    text_one:
+      "Aqui não há nada a decidir: ele está marcado como claro abaixo, e você pode desfazer a mesclagem.",
+    text_other:
+      "Aqui não há nada a decidir: eles estão marcados como claros abaixo, e você pode desfazer tudo em um só passo.",
+    action_one: "Mesclar",
+    action_other: "Mesclar todos os {{count, number}}",
+    done_one: "Um duplicado mesclado",
+    done_other: "{{count, number}} duplicados mesclados",
+  },
+  with: {
+    action: "Mesclar com…",
+    title: "Mesclar “{{name}}”",
+    description: "Escolha o outro registro que se refere à mesma coisa.",
+    known:
+      "Os dois registros lado a lado. Onde eles diferem, você escolhe o que vale.",
+    person: "Mesclar com quem?",
+    record: {
+      place: "Outro lugar",
+      source: "Outra fonte",
+      repository: "Outro acervo",
+    },
+  },
+  exists: "Já existe: {{name}}",
+  apart: {
+    show: "Mostrar os marcados como diferentes ({{count, number}})",
+    tag: "Marcados como diferentes",
+    restore: "Comparar novamente",
+  },
+  note: "Não escolhido ao mesclar: {{values}}",
+  fields: {
+    position: "Coordenadas",
+    page: "Local na fonte",
+    date: "Data",
+    transcription: "Transcrição",
+    evidence: "O que você tem?",
+    url: "Link",
+  },
+  noMatch: "Nenhum duplicado corresponde à busca e ao filtro.",
+  empty: {
+    title: "Nenhum duplicado encontrado",
+    description: "Nenhum registro parece estar repetido.",
+  },
+  imported: {
+    title: "Talvez já existissem",
+    lead: "A árvore provavelmente já tinha estes registros do arquivo.",
+    all: "Mostrar todos os duplicados",
+  },
+} as const;

@@ -1,0 +1,117 @@
+export default {
+  tabs: {
+    label: "Ce qui est vérifié",
+    hints: "Remarques",
+    duplicates: "Doublons",
+  },
+  subtitle_one: "{{count, number}} doublon possible",
+  subtitle_other: "{{count, number}} doublons possibles",
+  search: "Rechercher des doublons",
+  kinds: {
+    all: "Tous",
+    person: "Personnes",
+    family: "Familles",
+    place: "Lieux",
+    source: "Sources",
+    repository: "Dépôts",
+    citation: "Citations",
+  },
+  kind: "Type",
+  reason: {
+    identity: "Le même identifiant",
+    same: "Les mêmes données",
+    less: "Aucune contradiction, une fiche en dit plus",
+    order: "Les mêmes mots dans un autre ordre",
+    furtherName: "Une fiche le donne comme autre nom",
+    spelling: "Orthographe proche",
+    abbreviation: "Abrégé dans une fiche",
+  },
+  uses: {
+    none: "Non utilisé",
+    place_one: "{{count, number}} événement",
+    place_other: "{{count, number}} événements",
+    source_one: "{{count, number}} citation",
+    source_other: "{{count, number}} citations",
+    repository_one: "{{count, number}} source",
+    repository_other: "{{count, number}} sources",
+    citation_one: "Appuie {{count, number}} donnée",
+    citation_other: "Appuie {{count, number}} données",
+  },
+  merge: "Fusionner",
+  different: {
+    place: "Lieux différents",
+    source: "Sources différentes",
+    repository: "Dépôts différents",
+    citation: "Citations différentes",
+  },
+  done: "Fusionné\u00A0: {{name}}",
+  unchosen: {
+    place:
+      "Un nom différent est conservé comme autre nom, les autres données comme note.",
+    other: "Ce que vous ne choisissez pas est conservé comme note.",
+  },
+  within: {
+    title: "Fusionner aussi à l’intérieur",
+    citations_one: "Une citation en double n’en fait plus qu’une.",
+    citations_other:
+      "{{count, number}} citations en double n’en font plus qu’une chacune.",
+  },
+  inside: {
+    title: "«\u00A0{{name}}\u00A0» se trouve à {{place}}\u00A0?",
+    action: "Rattacher à {{place}}",
+    merge: "Fusionner…",
+    no: "Non",
+    done: "«\u00A0{{name}}\u00A0» est maintenant rattaché à {{place}}",
+  },
+  certain: {
+    tag: "Évident",
+    title_one: "Un doublon est évident",
+    title_other: "{{count, number}} doublons sont évidents",
+    text_one:
+      "Il n’y a rien à décider ici\u00A0: il est marqué comme évident ci-dessous, et vous pouvez annuler la fusion.",
+    text_other:
+      "Il n’y a rien à décider ici\u00A0: ils sont marqués comme évidents ci-dessous, et vous pouvez tout annuler en une seule étape.",
+    action_one: "Fusionner",
+    action_other: "Fusionner les {{count, number}}",
+    done_one: "Un doublon fusionné",
+    done_other: "{{count, number}} doublons fusionnés",
+  },
+  with: {
+    action: "Fusionner avec…",
+    title: "Fusionner «\u00A0{{name}}\u00A0»",
+    description: "Choisissez l’autre fiche qui désigne la même chose.",
+    known:
+      "Les deux fiches côte à côte. Là où elles diffèrent, vous choisissez ce qui est retenu.",
+    person: "Fusionner avec qui\u00A0?",
+    record: {
+      place: "Autre lieu",
+      source: "Autre source",
+      repository: "Autre dépôt",
+    },
+  },
+  exists: "Existe déjà\u00A0: {{name}}",
+  apart: {
+    show: "Afficher ceux marqués comme différents ({{count, number}})",
+    tag: "Marqués comme différents",
+    restore: "Comparer à nouveau",
+  },
+  note: "Non retenu lors de la fusion\u00A0: {{values}}",
+  fields: {
+    position: "Coordonnées",
+    page: "Emplacement dans la source",
+    date: "Date",
+    transcription: "Transcription",
+    evidence: "De quoi disposez-vous\u00A0?",
+    url: "Lien",
+  },
+  noMatch: "Aucun doublon ne correspond à la recherche et au filtre.",
+  empty: {
+    title: "Aucun doublon trouvé",
+    description: "Aucune fiche ne semble exister en double.",
+  },
+  imported: {
+    title: "Peut-être déjà présents",
+    lead: "L’arbre contenait sans doute déjà ces fiches du fichier.",
+    all: "Afficher tous les doublons",
+  },
+} as const;

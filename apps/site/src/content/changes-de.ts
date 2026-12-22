@@ -108,5 +108,6 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   186: "Die Quellenliste zeigt eine Vorschau des Dokuments, wer in einer Quelle steht und aus welchen Jahren die Einträge sind, und lässt sich nach Archiv oder Art gliedern und sortieren. Auf der Seite einer Quelle sind die Fundstellen kompakt und durchsuchbar, und ein Klick zeigt den Scan, auf dem der Eintrag steht. Scans und Bilder lassen sich mit zwei Fingern vergrößern und verschieben",
   187: "Einträge in den Listen der Personen, Familien und Orte sind jetzt richtige Links: Mit Cmd/Strg+Klick, der mittleren Maustaste oder „In neuem Tab öffnen“ im Kontextmenü öffnest du sie in einem neuen Browser-Tab",
   188: "Der Stammbaum mit „Alle“ zeigt die ganze Familie in einem Bild: Jede Person steht dort einmal, Paare verbinden ihre Familien, und Farben und Generationen helfen beim Lesen",
+  190: "Die Prüfung findet auch doppelte Orte, Quellen, Archive und Fundstellen. Du siehst die Einträge nebeneinander, führst sie mit einem Klick zusammen und verlierst dabei keine Angabe. Personen, Orte, Quellen und Archive lassen sich auch selbst mit einem anderen Eintrag zusammenführen",
   191: "In „Gestalten“ findest du jede Person auf dem Poster mit „Person finden“ oder Cmd/Strg+F: Die Ansicht gleitet zu ihr, bis der Name gut zu lesen ist, und rahmt sie ein",
 };

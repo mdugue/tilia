@@ -1,3 +1,4 @@
+import { carryKeptApart } from "../duplicates/apart";
 import { identityOf } from "../ids";
 import type { Identified } from "../ids";
 import {
@@ -392,5 +393,6 @@ export const mergePersons = (
   if (snapshot.meta.get(META_KEYS.homePersonId) === otherId) {
     tx.setMeta(META_KEYS.homePersonId, keepId);
   }
+  carryKeptApart(tx, snapshot, new Map([[otherId, keepId]]));
   tx.remove(persons, otherId);
 };

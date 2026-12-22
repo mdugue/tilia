@@ -20,7 +20,6 @@ export default {
     severity: "Wichtigkeit",
   },
   filter: {
-    duplicates: "Mögliche Duplikate",
     missingSources: "Nicht belegt",
     person: "Nach Person filtern",
     showIgnored: "Ausgeblendete zeigen ({{count}})",

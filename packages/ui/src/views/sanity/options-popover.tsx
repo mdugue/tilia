@@ -83,7 +83,11 @@ interface OptionSwitchProps {
   onChange: (checked: boolean) => void;
 }
 
-const OptionSwitch = ({ label, checked, onChange }: OptionSwitchProps) => (
+export const OptionSwitch = ({
+  label,
+  checked,
+  onChange,
+}: OptionSwitchProps) => (
   <label className="flex items-center justify-between gap-3 text-sm">
     {label}
     <Switch
@@ -104,9 +108,8 @@ interface OptionsPopoverProps {
 }
 
 /**
- * How the hints are grouped, and what the check covers: the two checks that can dwarf everything else
- * ("missing sources", "possible duplicates"), hidden hints and the
- * thresholds. Changes re-run the checks at once.
+ * How the hints are grouped, and what the check covers: "missing sources", which
+ * can dwarf everything else, hidden hints and the thresholds. Changes re-run the checks at once.
  */
 export const OptionsPopover = ({
   showIgnored,
@@ -115,7 +118,6 @@ export const OptionsPopover = ({
 }: OptionsPopoverProps) => {
   const { t } = useTranslation("sanity");
   const sources = useSanityStore((state) => state.includeMissingSources);
-  const duplicates = useSanityStore((state) => state.includeDuplicates);
   return (
     <RegisterOptions label={t("options.button")} title={t("options.title")}>
       <GroupSwitch />
@@ -125,13 +127,6 @@ export const OptionsPopover = ({
           label={t("filter.missingSources")}
           onChange={(checked) => {
             useSanityStore.setState({ includeMissingSources: checked });
-          }}
-        />
-        <OptionSwitch
-          checked={duplicates}
-          label={t("filter.duplicates")}
-          onChange={(checked) => {
-            useSanityStore.setState({ includeDuplicates: checked });
           }}
         />
         <OptionSwitch

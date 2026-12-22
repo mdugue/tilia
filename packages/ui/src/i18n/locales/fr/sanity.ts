@@ -20,7 +20,6 @@ export default {
     severity: "Importance",
   },
   filter: {
-    duplicates: "Doublons possibles",
     missingSources: "Citations manquantes",
     person: "Filtrer par personne",
     showIgnored: "Afficher les remarques masquées ({{count}})",

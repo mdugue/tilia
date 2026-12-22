@@ -54,11 +54,9 @@ export const THRESHOLD_BOUNDS: Record<
 export interface CheckPreferences {
   thresholds: Thresholds;
   includeMissingSources: boolean;
-  includeDuplicates: boolean;
 }
 
 export const DEFAULT_PREFERENCES: CheckPreferences = {
-  includeDuplicates: true,
   // Evidence coverage is a research aid, not a defect: opt-in.
   includeMissingSources: false,
   thresholds: DEFAULT_THRESHOLDS,
@@ -85,7 +83,6 @@ export const toSanityOptions = (
   preferences: CheckPreferences
 ): SanityOptions => ({
   ...normalizeThresholds(preferences.thresholds),
-  includeDuplicates: preferences.includeDuplicates,
   includeMissingSources: preferences.includeMissingSources,
 });
 

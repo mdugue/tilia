@@ -1241,13 +1241,13 @@ e2e("a duplicate is merged with husband and child", async (app) => {
     t("common:actions.close")
   ).click();
   await expect(personCount(page, 8)).toBeVisible();
-  await app.goto("/sanity");
+  await app.goto("/sanity/duplicates");
   await expect(pageTitle(page, t("sanity:title"))).toBeVisible();
   // Johann is a finding too, though one of his records has no birth.
   await expect(
     page.getByText(/Johann Tannfeld .* Johann Tannfeld/u)
   ).toBeVisible();
-  await byRole(page, "searchbox", t("sanity:filter.person")).fill("Anna");
+  await byRole(page, "searchbox", t("duplicates:search")).fill("Anna");
   const compare = button(page, t("sanity:actions.compare"));
   await expect(compare).toHaveCount(1);
   await compare.click();

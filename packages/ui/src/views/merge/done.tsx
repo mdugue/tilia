@@ -1,7 +1,7 @@
 import { Button } from "@ui-sdk/react/button";
 import { toast } from "@ui-sdk/react/toast";
 import { GitCompareArrowsIcon, Undo2Icon } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import { SearchField } from "../../components/data-table/toolbar";
 import { VirtualList } from "../../components/data-table/virtual-list";
@@ -13,9 +13,11 @@ import { useRegisterSearch } from "../../lib/use-register-search";
 import { useStoredSnapshot } from "../../state/app";
 import { settleOpen, undoImport } from "../../state/merging";
 import type { Imported, OpenPair } from "../../state/merging";
-import { navigate } from "../../state/router";
+import { formatRoute, navigate } from "../../state/router";
 import { comparisonOf } from "../sanity/compare";
-import { MergeDialog, openMergeDialog } from "../sanity/merge-dialog";
+import { FindCard } from "../sanity/duplicates/find-card";
+import { useDuplicates } from "../sanity/duplicates/use-duplicates";
+import { openMergeDialog } from "../sanity/merge-dialog";
 import { buildNameIndex } from "./search";
 import { useMergeWords } from "./words";
 
@@ -49,8 +51,10 @@ const OpenPairRow = ({ pair }: { pair: OpenPair }) => {
               locale,
               t("common:unnamedPerson")
             ),
-            ignored: false,
-            issueId: pair.newId,
+            isQuestion: true,
+            onDifferent: () => {
+              settleOpen(pair.newId);
+            },
           });
         }}
       >
@@ -116,6 +120,42 @@ const Persons = ({ ids, title }: { ids: readonly string[]; title: string }) =>
       )}
     </Section>
   ) : null;
+
+/** So many are shown here; the rest is in the list of all duplicates. */
+const KNOWN_SHOWN = 20;
+
+/** New places, sources and archives that the tree probably had already. */
+const KnownRecords = ({ newIds }: { newIds: readonly string[] }) => {
+  const { t } = useTranslation("duplicates");
+  const { duplicates } = useDuplicates(useStoredSnapshot());
+  const finds = useMemo(() => {
+    const added = new Set(newIds);
+    return duplicates.finds.filter(
+      ({ ids }) =>
+        ids.some((id) => added.has(id)) && ids.some((id) => !added.has(id))
+    );
+  }, [duplicates, newIds]);
+  return finds.length > 0 ? (
+    <Section title={t("imported.title")}>
+      <p className="text-muted-foreground m-0 text-sm text-pretty">
+        {t("imported.lead")}
+      </p>
+      <ul className="m-0 flex list-none flex-col gap-2 p-0">
+        {finds.slice(0, KNOWN_SHOWN).map((find) => (
+          <li key={find.ids.join("|")}>
+            <FindCard find={find} />
+          </li>
+        ))}
+      </ul>
+      <a
+        className="self-start text-sm font-medium"
+        href={formatRoute({ part: "duplicates", view: "sanity" })}
+      >
+        {t("imported.all")}
+      </a>
+    </Section>
+  ) : null;
+};
 
 /** What an import left behind, with the way back and what is still open. */
 export const DonePage = ({ imported }: { imported: Imported }) => {
@@ -191,6 +231,7 @@ export const DonePage = ({ imported }: { imported: Imported }) => {
             <OpenPairs pairs={open} />
           </Section>
         ) : null}
+        <KnownRecords newIds={imported.newRecordIds} />
         {isNobodyFound ? (
           <p className="text-muted-foreground m-0 text-sm">
             {t("common:personPicker.noMatch", { query: query.trim() })}
@@ -199,7 +240,6 @@ export const DonePage = ({ imported }: { imported: Imported }) => {
         <Persons ids={listed.new} title={t("merge.done.newPersons")} />
         <Persons ids={listed.changed} title={t("merge.done.changedPersons")} />
       </div>
-      <MergeDialog onDifferent={settleOpen} />
     </Page>
   );
 };

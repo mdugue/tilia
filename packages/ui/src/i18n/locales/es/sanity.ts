@@ -19,7 +19,6 @@ export default {
     severity: "Importancia",
   },
   filter: {
-    duplicates: "Posibles duplicados",
     missingSources: "Citas que faltan",
     person: "Filtrar por persona",
     showIgnored: "Mostrar ocultos ({{count}})",

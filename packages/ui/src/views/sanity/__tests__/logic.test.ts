@@ -140,7 +140,6 @@ describe("thresholds", () => {
     });
     expect(toSanityOptions(DEFAULT_PREFERENCES)).toEqual({
       ...DEFAULT_THRESHOLDS,
-      includeDuplicates: true,
       // Evidence coverage is opt-in: it is a research aid, not a defect.
       includeMissingSources: false,
     });
@@ -170,7 +169,6 @@ describe("on the demo tree", () => {
       snapshot,
       toSanityOptions({
         ...DEFAULT_PREFERENCES,
-        includeDuplicates: false,
         includeMissingSources: false,
       })
     );
