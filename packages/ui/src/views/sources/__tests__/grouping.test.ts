@@ -1,7 +1,17 @@
 import { describe, expect, test } from "bun:test";
 
-import { addCitation, createDemoTree, openTreeStore } from "@urahn/core";
-import type { SourceType, TreeSnapshot } from "@urahn/core";
+import {
+  addCitation,
+  createDemoTree,
+  openTreeStore,
+  targetKey,
+} from "@urahn/core";
+import type {
+  MediaItem,
+  MediaLink,
+  SourceType,
+  TreeSnapshot,
+} from "@urahn/core";
 import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 
 import {
@@ -521,4 +531,60 @@ describe("the sources register's filters", () => {
     );
     expect(uncited.every((entry) => entry.citationCount === 0)).toBe(true);
   });
+});
+
+test("a scan that only a citation has stands for its source in the list", async () => {
+  const { snapshot } = await loadDemo();
+  const id = sourceId(snapshot, "Kirchenbuch Lindenthal, Taufen");
+  const [citation] = citationsInPageOrder(snapshot, id);
+  const row = {
+    createdAt: 0,
+    deletedAt: null,
+    extensions: null,
+    updatedAt: 0,
+  };
+  const item: MediaItem = {
+    ...row,
+    byteSize: 1,
+    dateSortMax: null,
+    dateSortMin: null,
+    dateValue: null,
+    derivativeKind: null,
+    derivedFromId: null,
+    description: null,
+    fileExtension: "jpg",
+    gedcomXref: null,
+    height: 3,
+    id: "scan",
+    mimeType: "image/jpeg",
+    originalName: null,
+    sha256: "0",
+    thumbnailDataUrl: "data:image/webp;base64,",
+    title: null,
+    transcription: null,
+    transcriptionStatus: "manual",
+    uid: null,
+    width: 4,
+  };
+  const link: MediaLink = {
+    ...row,
+    caption: null,
+    cropRect: null,
+    id: "link",
+    mediaId: item.id,
+    sortOrder: 0,
+    targetId: citation?.id ?? "",
+    targetKind: "citation",
+  };
+  const withScan: TreeSnapshot = {
+    ...snapshot,
+    media: new Map([[item.id, item]]),
+    mediaLinksByTarget: new Map([
+      [targetKey("citation", link.targetId), [link]],
+    ]),
+  };
+  const scanIn = (tree: TreeSnapshot) =>
+    sourceEntries(tree).find((entry) => entry.id === id)?.scan ?? null;
+  expect(scanIn({ ...withScan, mediaLinksByTarget: new Map() })).toBeNull();
+  expect(scanIn(withScan)).toBe(item);
 });

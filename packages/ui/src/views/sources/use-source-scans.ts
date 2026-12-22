@@ -1,16 +1,11 @@
-import { targetKey } from "@urahn/core";
-import type { Citation, MediaItem, MediaLink, TreeSnapshot } from "@urahn/core";
+import type { Citation, MediaItem, MediaLink } from "@urahn/core";
 import { useCallback, useMemo, useRef, useState } from "react";
 import type { RefObject } from "react";
 
 import { useLinkMedia } from "../../components/panels/link-media";
 import { useSnapshot } from "../../state/app";
-
-export interface Scan {
-  item: MediaItem;
-  /** Its link to the source; `null` for a file only a citation has. */
-  link: MediaLink | null;
-}
+import { mediaLinksOf, scansOf } from "./scans";
+import type { Scan } from "./scans";
 
 /** A scan at a citation: the link that says it shows the entry. */
 export interface CitationScan {
@@ -19,37 +14,6 @@ export interface CitationScan {
   /** Its number among the scans of the source, from 1. */
   number: number;
 }
-
-const linksOf = (
-  snapshot: TreeSnapshot,
-  kind: "source" | "citation",
-  id: string
-): readonly MediaLink[] =>
-  snapshot.mediaLinksByTarget.get(targetKey(kind, id)) ?? [];
-
-/** The files of a source, then those only its citations have, each once. */
-export const scansOf = (
-  snapshot: TreeSnapshot,
-  sourceId: string,
-  citations: readonly Citation[]
-): Scan[] => {
-  const scans = new Map<string, Scan>();
-  const take = (mediaId: string, link: MediaLink | null) => {
-    const item = snapshot.media.get(mediaId);
-    if (item && !scans.has(mediaId)) {
-      scans.set(mediaId, { item, link });
-    }
-  };
-  for (const link of linksOf(snapshot, "source", sourceId)) {
-    take(link.mediaId, link);
-  }
-  for (const citation of citations) {
-    for (const link of linksOf(snapshot, "citation", citation.id)) {
-      take(link.mediaId, null);
-    }
-  }
-  return [...scans.values()];
-};
 
 export interface SourceScans {
   scans: readonly Scan[];
@@ -110,7 +74,7 @@ export const useSourceScans = (
     index,
     ofCitation: useCallback(
       (citationId) =>
-        linksOf(snapshot, "citation", citationId).flatMap((link) => {
+        mediaLinksOf(snapshot, "citation", citationId).flatMap((link) => {
           const item = snapshot.media.get(link.mediaId);
           const number = numbers.get(link.mediaId);
           return item && number ? [{ item, link, number }] : [];

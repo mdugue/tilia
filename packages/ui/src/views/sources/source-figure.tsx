@@ -1,3 +1,9 @@
+import {
+  createHoverCardController,
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
+} from "@ui-sdk/react/hover-card";
 import type { MediaItem, SourceType } from "@urahn/core";
 import {
   BookHeartIcon,
@@ -15,6 +21,12 @@ import {
 } from "lucide-react";
 import type { LucideProps } from "lucide-react";
 import type { ComponentType } from "react";
+
+import { endPreview } from "../../components/person-card";
+import { useSnapshot } from "../../state/app";
+import { kindOfItem } from "../media/logic";
+import { mediaTitleOf } from "../media/thumb";
+import { useOriginal } from "../media/use-original";
 
 /** A headstone, which lucide does not have, drawn like its icons. */
 const GravestoneIcon = ({ className }: LucideProps) => (
@@ -47,32 +59,99 @@ const TYPE_ICON: Record<SourceType, ComponentType<LucideProps>> = {
   website: GlobeIcon,
 };
 
+/** The one preview the figures of the list share; the payload is a file's id. */
+const scanCard = createHoverCardController<string>();
+
+/** As large as the card shows a scan at most, in rem and of the window. */
+const PREVIEW_WIDTH = 30;
+const PREVIEW_HEIGHT = "70vh";
+
+const ScanPreview = ({ item }: { item: MediaItem }) => {
+  // The small picture stands until the file is read, in the same place.
+  const { original } = useOriginal(item, kindOfItem(item) === "image");
+  const source =
+    original.status === "ready" ? original.url : item.thumbnailDataUrl;
+  const ratio = (item.width ?? 4) / (item.height ?? 3);
+  return source ? (
+    <figure className="m-0 flex flex-col gap-2">
+      <img
+        alt={mediaTitleOf(item)}
+        className="border-border rounded-sm border object-contain"
+        src={source}
+        style={{
+          aspectRatio: ratio,
+          width: `min(${PREVIEW_WIDTH}rem, calc(${PREVIEW_HEIGHT} * ${ratio}))`,
+        }}
+      />
+      <figcaption className="text-muted-foreground w-0 min-w-full text-xs">
+        {mediaTitleOf(item)}
+      </figcaption>
+    </figure>
+  ) : null;
+};
+
+/**
+ * The scan of a row, large enough to read, while the pointer rests on its
+ * small picture. Mounted once per list. The source's page shows the same
+ * scan, so a finger misses nothing.
+ */
+export const ScanCard = () => {
+  const snapshot = useSnapshot();
+  return (
+    <HoverCard closeDelay={80} controller={scanCard} delay={250}>
+      <HoverCardContent<string>
+        align="center"
+        className="urahn-scan-card"
+        side="right"
+        sideOffset={12}
+      >
+        {(state) => {
+          const item = snapshot.media.get(state.payload ?? "");
+          return item ? <ScanPreview item={item} key={item.id} /> : null;
+        }}
+      </HoverCardContent>
+    </HoverCard>
+  );
+};
+
 interface SourceFigureProps {
   type: SourceType;
   /** Its first scan, shown in place of the sign for its kind. */
   scan: MediaItem | null;
+  /** Some source of the list has a scan: every figure takes its width. */
+  wide: boolean;
 }
 
 /**
- * What stands for a source in the list: a glimpse of its first scan, or a
- * sign for its kind. Decorative, the kind is also said in words.
+ * What stands for a source in the list: its first scan as a whole page, or
+ * a sign for its kind. Decorative, the kind is also said in words.
  */
-export const SourceFigure = ({ type, scan }: SourceFigureProps) => {
+export const SourceFigure = ({ type, scan, wide }: SourceFigureProps) => {
   const Icon = TYPE_ICON[type];
   return (
     <span
       aria-hidden="true"
-      className="bg-muted text-muted-foreground flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-md"
+      className={`flex shrink-0 items-center justify-center ${wide ? "w-16 md:w-20" : "w-9"}`}
     >
       {scan?.thumbnailDataUrl ? (
-        <img
-          alt=""
-          className="size-full object-cover object-left-top"
-          draggable={false}
-          src={scan.thumbnailDataUrl}
-        />
+        <HoverCardTrigger
+          controller={scanCard}
+          onClick={endPreview}
+          payload={scan.id}
+          render={<span className="flex max-w-full" />}
+        >
+          <img
+            alt=""
+            className="border-border block max-h-14 max-w-full rounded-sm border shadow-xs"
+            decoding="async"
+            draggable={false}
+            src={scan.thumbnailDataUrl}
+          />
+        </HoverCardTrigger>
       ) : (
-        <Icon className="size-4" />
+        <span className="bg-muted text-muted-foreground flex size-9 items-center justify-center rounded-md">
+          <Icon className="size-4" />
+        </span>
       )}
     </span>
   );

@@ -1,4 +1,3 @@
-import { targetKey } from "@urahn/core";
 import type {
   Citation,
   MediaItem,
@@ -12,6 +11,7 @@ import { yearsOfDate, yearsOfEvent } from "../../lib/event-year";
 import { byRank } from "../../lib/search";
 import type { SearchResult } from "../../lib/search";
 import { personIdsOf } from "./record-ref";
+import { scansOf } from "./scans";
 
 export interface SourceEntry {
   /** The source's id, so a register's search finds the entry. */
@@ -150,17 +150,15 @@ export const reachOf = (
   return { personIds: [...personIds], years };
 };
 
-const scanOf = (snapshot: TreeSnapshot, sourceId: string): MediaItem | null => {
-  for (const link of snapshot.mediaLinksByTarget.get(
-    targetKey("source", sourceId)
-  ) ?? []) {
-    const item = snapshot.media.get(link.mediaId);
-    if (item?.thumbnailDataUrl) {
-      return item;
-    }
-  }
-  return null;
-};
+/** The scan that stands for a source: the first with a picture, its own first. */
+const scanOf = (
+  snapshot: TreeSnapshot,
+  sourceId: string,
+  citations: readonly Citation[]
+): MediaItem | null =>
+  scansOf(snapshot, sourceId, citations).find(
+    ({ item }) => item.thumbnailDataUrl
+  )?.item ?? null;
 
 /** Every source with what the register shows and filters by. */
 export const sourceEntries = (snapshot: TreeSnapshot): SourceEntry[] =>
@@ -169,7 +167,7 @@ export const sourceEntries = (snapshot: TreeSnapshot): SourceEntry[] =>
     return {
       citationCount: citations.length,
       id: source.id,
-      scan: scanOf(snapshot, source.id),
+      scan: scanOf(snapshot, source.id, citations),
       source,
       ...reachOf(snapshot, citations),
     };

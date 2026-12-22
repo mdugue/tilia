@@ -654,3 +654,20 @@ e2e(
     await expect(citation(page, "S. 1, Nr. 3")).toHaveCount(0);
   }
 );
+
+e2e(
+  "the list shows the document of a source, and large under the pointer",
+  { fixture: "lindner-media" },
+  async (app) => {
+    await app.goto("/sources");
+    const row = app.page.getByRole("link", { name: BAPTISMS });
+    await row.locator("img").hover();
+    await expect(
+      app.page.getByRole("img", { name: `${BAPTISMS}, S. 112, Nr. 9` })
+    ).toBeVisible();
+
+    // The preview lies over the title, which can still be pressed.
+    await row.getByText(BAPTISMS).click();
+    await expect(pageTitle(app.page, BAPTISMS)).toBeVisible();
+  }
+);

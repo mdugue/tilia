@@ -105,5 +105,5 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   183: "Was sich aufklappen lässt, gleitet jetzt überall auf und zu, statt zu springen: die Bereiche in „Gestalten“, der Ortsbaum, lange Verwandtschaftswege und die Seiten auf urahn.app",
   184: "Wer in „Gestalten“ eine Datei gesichert hat, kann gleich die nächste sichern: Die Meldung „Poster exportiert“ steht nicht mehr über dem Knopf",
   185: "Dateien mit vielen Bildern sind beim Importieren und Öffnen etwa doppelt so schnell im Stammbaum",
-  186: "Die Quellenliste zeigt, wer in einer Quelle steht und aus welchen Jahren die Einträge sind, und lässt sich nach Archiv oder Art gliedern und sortieren. Auf der Seite einer Quelle sind die Fundstellen kompakt und durchsuchbar, und ein Klick zeigt den Scan, auf dem der Eintrag steht",
+  186: "Die Quellenliste zeigt eine Vorschau des Dokuments, wer in einer Quelle steht und aus welchen Jahren die Einträge sind, und lässt sich nach Archiv oder Art gliedern und sortieren. Auf der Seite einer Quelle sind die Fundstellen kompakt und durchsuchbar, und ein Klick zeigt den Scan, auf dem der Eintrag steht",
 };

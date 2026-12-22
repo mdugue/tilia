@@ -51,11 +51,13 @@ import {
 } from "./grouping";
 import type { SourceGroupHead, SourceListItem, SourceView } from "./grouping";
 import { buildSourceSearchIndex } from "./search";
-import { SourceFigure } from "./source-figure";
+import { ScanCard, SourceFigure } from "./source-figure";
 
 const GROUP_HEIGHT = 48;
 /** Two lines beside the figure: the title, and who is in the source. */
 const SOURCE_HEIGHT = 56;
+/** A row with a scan: its page is to be recognised, not only seen. */
+const SCAN_HEIGHT = 72;
 /** Room for a title of two lines: archives name their books at length. */
 const SOURCE_HEIGHT_MOBILE = 80;
 /** So many persons are named under a title; the line has room for no more. */
@@ -121,9 +123,11 @@ const SourceDetails = ({
 const SourceRow = ({
   item,
   axis,
+  wide,
 }: {
   item: Extract<SourceListItem, { kind: "source" }>;
   axis: BandAxis | null;
+  wide: boolean;
 }) => {
   const { t } = useTranslation("sources");
   const locale = useLocale();
@@ -139,7 +143,7 @@ const SourceRow = ({
       slot={REGISTER_SLOT}
     >
       <span className="flex min-w-0 flex-1 items-center gap-3">
-        <SourceFigure scan={scan} type={source.type} />
+        <SourceFigure scan={scan} type={source.type} wide={wide} />
         <span className="flex min-w-0 flex-1 flex-col">
           <Morph at={registerMorph("sources", source.id)} part="title">
             <span className="font-medium max-md:line-clamp-2 max-md:leading-tight md:truncate">
@@ -343,7 +347,16 @@ export const SourceList = ({
   useEffect(() => {
     rememberOrder("sources", sourceOrder(items));
   }, [items]);
-  const sourceHeight = isMobile ? SOURCE_HEIGHT_MOBILE : SOURCE_HEIGHT;
+  const hasScans = useMemo(() => entries.some(({ scan }) => scan), [entries]);
+  const heightOf = (item: SourceListItem): number => {
+    if (item.kind === "group") {
+      return GROUP_HEIGHT;
+    }
+    if (isMobile) {
+      return SOURCE_HEIGHT_MOBILE;
+    }
+    return item.entry.scan ? SCAN_HEIGHT : SOURCE_HEIGHT;
+  };
 
   return (
     <nav aria-label={t("title")} className="flex min-h-0 flex-1 flex-col">
@@ -372,9 +385,7 @@ export const SourceList = ({
                   : item.entry.source.title
               }
               glideKey={shownBy}
-              itemHeight={(item) =>
-                item.kind === "group" ? GROUP_HEIGHT : sourceHeight
-              }
+              itemHeight={heightOf}
               itemKey={itemKey}
               items={items}
               label={t("title")}
@@ -382,11 +393,12 @@ export const SourceList = ({
                 item.kind === "group" ? (
                   <GroupHeader item={item} />
                 ) : (
-                  <SourceRow axis={axis} item={item} />
+                  <SourceRow axis={axis} item={item} wide={hasScans} />
                 )
               }
             />
           </div>
+          {hasScans ? <ScanCard /> : null}
         </SearchHighlight>
       )}
     </nav>
