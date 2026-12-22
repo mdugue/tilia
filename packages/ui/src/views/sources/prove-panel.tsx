@@ -166,10 +166,14 @@ const ProvePanel = ({ citation, personId, onDone }: PanelProps) => {
   // What is left out, statement by statement, so that what the scope
   // brings in starts ticked.
   const [left, setLeft] = useState<ReadonlySet<string>>(new Set());
-  const candidates = useMemo(
+  const open = useMemo(
     () => proveCandidates(snapshot, citation.id, personId, scope),
     [snapshot, citation.id, personId, scope]
   );
+  // Once linked, the statements are no longer open; the panel goes on
+  // showing them while it closes, or it would shrink before that.
+  const [linked, setLinked] = useState<typeof open | null>(null);
+  const candidates = linked ?? open;
   const number = new Intl.NumberFormat(locale);
   const chosen = candidates.groups.flatMap((group) =>
     group.items.filter((item) => !left.has(item.key))
@@ -192,11 +196,17 @@ const ProvePanel = ({ citation, personId, onDone }: PanelProps) => {
     });
   }, []);
   const prove = async () => {
-    await change((tx) => {
-      for (const item of chosen) {
-        linkCitation(tx, citation.id, item.target);
-      }
-    });
+    setLinked(candidates);
+    try {
+      await change((tx) => {
+        for (const item of chosen) {
+          linkCitation(tx, citation.id, item.target);
+        }
+      });
+    } catch (error) {
+      setLinked(null);
+      throw error;
+    }
     onDone();
   };
 
