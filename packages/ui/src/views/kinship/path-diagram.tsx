@@ -266,7 +266,7 @@ export const PathDiagramView = ({ relation }: { relation: Relation }) => {
         data-ring="inset"
       >
         <div
-          className="relative mx-auto"
+          className="path-diagram relative mx-auto"
           style={{
             height: rem(layout.height),
             minWidth: rem(columns * minColumn),

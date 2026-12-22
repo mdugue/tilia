@@ -1,4 +1,5 @@
 import { Button } from "@ui-sdk/react/button";
+import { Collapsible, CollapsiblePanel } from "@ui-sdk/react/collapsible";
 import {
   addCitation,
   citationLinks,
@@ -417,7 +418,10 @@ const CitationRow = ({ citation, edits, fresh }: CitationRowProps) => {
           <Proves citation={citation} links={links} />
         </Fact>
         {shows(fields.transcriptionStatus !== "manual") ? (
-          <Fact label={t("persons:citationEditor.transcriptionStatus")}>
+          <Fact
+            label={t("persons:citationEditor.transcriptionStatus")}
+            unfolds={more}
+          >
             <ChoiceValue
               label={t("persons:citationEditor.transcriptionStatus")}
               onChange={(transcriptionStatus) => {
@@ -433,7 +437,7 @@ const CitationRow = ({ citation, edits, fresh }: CitationRowProps) => {
           </Fact>
         ) : null}
         {shows(fields.url.trim() !== "") ? (
-          <Fact label={t("persons:citationEditor.url")}>
+          <Fact label={t("persons:citationEditor.url")} unfolds={more}>
             {editing ? (
               <TextValue
                 label={t("persons:citationEditor.url")}
@@ -459,7 +463,7 @@ const CitationRow = ({ citation, edits, fresh }: CitationRowProps) => {
           </Fact>
         ) : null}
         {shows(fields.note.trim() !== "") ? (
-          <Fact label={t("persons:citationEditor.note")}>
+          <Fact label={t("persons:citationEditor.note")} unfolds={more}>
             <TextValue
               label={t("persons:citationEditor.note")}
               multiline
@@ -473,19 +477,22 @@ const CitationRow = ({ citation, edits, fresh }: CitationRowProps) => {
         ) : null}
       </Facts>
       {editing ? <ProveFromPerson citation={citation} /> : null}
-      {editing && hidden && !more ? (
-        <div>
-          <Button
-            className="-ms-2"
-            data-variant="ghost"
-            onClick={() => {
-              setMore(true);
-            }}
-          >
-            <ChevronDownIcon aria-hidden="true" />
-            {t("citations.more")}
-          </Button>
-        </div>
+      {editing && hidden ? (
+        // Its room closes while the fields it asked for open above it.
+        <Collapsible open={!more}>
+          <CollapsiblePanel>
+            <Button
+              className="-ms-2"
+              data-variant="ghost"
+              onClick={() => {
+                setMore(true);
+              }}
+            >
+              <ChevronDownIcon aria-hidden="true" />
+              {t("citations.more")}
+            </Button>
+          </CollapsiblePanel>
+        </Collapsible>
       ) : null}
     </li>
   );

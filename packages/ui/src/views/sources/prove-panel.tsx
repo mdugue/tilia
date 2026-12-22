@@ -106,7 +106,9 @@ const ProveGroup = ({ group, label, left, number, onTick }: GroupProps) => {
         });
   return (
     <Collapsible
-      className={open ? "col-span-full" : undefined}
+      // As wide as the row for as long as the panel is there, so also on
+      // its way out.
+      className="has-[>[data-slot=collapsible-panel]]:col-span-full"
       onOpenChange={setOpen}
       open={open}
       render={<li />}
@@ -283,13 +285,15 @@ export const ProveFromPerson = ({ citation }: { citation: Citation }) => {
   const { t } = useTranslation("sources");
   const id = useId();
   const [picking, setPicking] = useState(false);
+  /** Stays after `open` is over: the panel shows it while it closes. */
   const [personId, setPersonId] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
   return (
     <div className={`${FACT_COLUMNS} gap-y-2`}>
       <div className="col-start-2 @max-md:col-start-1">
         <Button
           aria-controls={id}
-          aria-expanded={personId !== null}
+          aria-expanded={open}
           className="-ms-2"
           data-variant="ghost"
           onClick={() => {
@@ -300,14 +304,14 @@ export const ProveFromPerson = ({ citation }: { citation: Citation }) => {
           {t("prove.start")}
         </Button>
       </div>
-      <Collapsible className="col-span-full" open={personId !== null}>
+      <Collapsible className="col-span-full" open={open}>
         <CollapsiblePanel id={id}>
           {personId ? (
             <ProvePanel
               citation={citation}
               key={personId}
               onDone={() => {
-                setPersonId(null);
+                setOpen(false);
               }}
               personId={personId}
             />
@@ -318,6 +322,7 @@ export const ProveFromPerson = ({ citation }: { citation: Citation }) => {
         onOpenChange={setPicking}
         onPick={(picked) => {
           setPersonId(picked);
+          setOpen(true);
         }}
         open={picking}
         title={t("prove.pick")}

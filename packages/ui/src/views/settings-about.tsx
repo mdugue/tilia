@@ -202,10 +202,13 @@ export const AboutSection = () => {
   const locale = useLocale();
   const [licenses, setLicenses] = useState<Licenses>({ status: "idle" });
 
+  const [open, setOpen] = useState(false);
+  // The text first, then the panel: it unfolds to its full height at once.
   const toggle = async (next: boolean): Promise<void> => {
     if (next && licenses.status !== "loaded") {
       setLicenses(await loadLicenses());
     }
+    setOpen(next);
   };
 
   return (
@@ -238,6 +241,7 @@ export const AboutSection = () => {
           onOpenChange={(next: boolean) => {
             void toggle(next);
           }}
+          open={open}
         >
           <CollapsibleTrigger className="hover:bg-muted text-foreground -mx-1.5 flex min-h-10 items-center gap-2 rounded-md px-1.5 text-start font-medium">
             <ChevronRightIcon

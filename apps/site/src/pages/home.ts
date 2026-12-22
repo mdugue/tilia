@@ -155,9 +155,11 @@ const guide = (system: DownloadSystem, item: InstallGuide): Markup => html`
     ${downloadButton(system, item)} ${installerLink(system, item)}
     <details>
       <summary>${item.stepsTitle}</summary>
-      <ol>
-        ${item.steps.map((step) => html`<li>${step}</li>`)}
-      </ol>
+      <div>
+        <ol>
+          ${item.steps.map((step) => html`<li>${step}</li>`)}
+        </ol>
+      </div>
     </details>
   </article>
 `;

@@ -406,7 +406,7 @@ export const PersonNames = ({
               }}
               onPrimary={() => {
                 patch({ names: withPrimaryName(draft.names, current.key) });
-                setShown(null);
+                close();
               }}
               onRemove={() => {
                 patch({

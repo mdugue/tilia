@@ -20,7 +20,7 @@ import type { SectionProps } from "./identity-section";
 const GLYPH: Record<VitalType, string> = { birth: "*", death: "†" };
 
 const ROW_CLASS =
-  "grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 md:grid-cols-[5.5rem_minmax(0,11rem)_minmax(0,1fr)_4.25rem]";
+  "grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 md:grid-cols-[5.5rem_minmax(0,11rem)_minmax(0,1fr)_4.25rem]";
 /** On wide screens the column headings name the fields once. */
 const QUIET_LABELS =
   "md:[&_[data-slot=field-label]]:sr-only md:[&_[data-slot=combobox-label]]:sr-only";
@@ -42,7 +42,7 @@ interface VitalRowProps {
 const VitalDetails = ({ type, vital, onChange }: VitalRowProps) => {
   const { t } = useTranslation("persons");
   return (
-    <div className="grid gap-3 pb-2 sm:grid-cols-2">
+    <div className="grid gap-3 pt-2 pb-2 sm:grid-cols-2">
       <TextField
         className={type === "death" ? "" : "sm:col-span-2"}
         label={t("eventEditor.description")}
@@ -88,7 +88,9 @@ const VitalRow = (props: VitalRowProps) => {
         </span>
         {name}
       </div>
-      <div className={`max-md:col-span-2 ${QUIET_LABELS} ${FLOATING_HINT}`}>
+      <div
+        className={`max-md:col-span-2 max-md:mt-2 ${QUIET_LABELS} ${FLOATING_HINT}`}
+      >
         <DateField
           onChange={(date) => {
             onChange({ ...vital, date });
@@ -96,7 +98,7 @@ const VitalRow = (props: VitalRowProps) => {
           value={vital.date}
         />
       </div>
-      <div className={`max-md:col-span-2 ${QUIET_LABELS}`}>
+      <div className={`max-md:col-span-2 max-md:mt-2 ${QUIET_LABELS}`}>
         <PlacePicker
           label={t("eventEditor.place")}
           onChange={(placeId) => {
@@ -138,7 +140,7 @@ const VitalRow = (props: VitalRowProps) => {
         <VitalDetails {...props} />
       </CollapsiblePanel>
       {removes ? (
-        <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-xs max-md:col-span-2 md:col-span-3 md:col-start-2">
+        <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 pt-2 text-xs max-md:col-span-2 md:col-span-3 md:col-start-2">
           {t("edit.vitals.removed", { event: name })}
           <button
             className="text-primary font-medium hover:underline"

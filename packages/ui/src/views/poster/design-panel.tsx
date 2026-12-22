@@ -976,8 +976,8 @@ const Section = ({
         </span>
       </AccordionTrigger>
     </AccordionHeader>
-    <AccordionPanel className="text-foreground flex flex-col gap-3">
-      {children}
+    <AccordionPanel>
+      <div className="flex flex-col gap-3 pb-4">{children}</div>
     </AccordionPanel>
   </AccordionItem>
 );

@@ -129,7 +129,7 @@ export const StemsGuide = ({
       <CollapsibleTrigger className="hover:bg-muted text-foreground -mx-1.5 flex min-h-9 w-full items-center gap-2 rounded-md px-1.5 text-start text-sm font-medium">
         <ChevronRightIcon
           aria-hidden="true"
-          className={`text-muted-foreground size-4 shrink-0 transition-transform ${open ? "rotate-90" : ""}`}
+          className="urahn-disclosure text-muted-foreground size-4 shrink-0"
         />
         {t("guide.title")}
       </CollapsibleTrigger>

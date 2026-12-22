@@ -1,7 +1,8 @@
-// Two habits every control keeps, checked in the source because a browser
+// Three habits every control keeps, checked in the source because a browser
 // would only show a break on the one page it is on:
 // - the cursor comes from one rule in styles.css, never from a class;
-// - an icon alone is an `IconButton`, which names itself in a tooltip.
+// - an icon alone is an `IconButton`, which names itself in a tooltip;
+// - what unfolds is a panel of ui-sdk, which styles.css moves (D-141).
 import { describe, expect, test } from "bun:test";
 import path from "node:path";
 
@@ -57,6 +58,10 @@ const labelledButtons: LabelledButton[] = sources.flatMap(({ file, text }) =>
   })
 );
 
+const PANEL =
+  /<(?:Collapsible|Accordion)Panel\b[^>]*?className="(?<classes>[^"]*)"/gu;
+const OWN_ROOM = /(?:^|[\s:])(?:p[tby]?-|gap-|space-y-|flex\b|grid\b)/u;
+
 describe("controls", () => {
   test("no component sets the cursor of what is pressed", () => {
     const own = sources
@@ -80,5 +85,17 @@ describe("controls", () => {
       .filter(({ content }) => !content.includes("<"))
       .map(({ at }) => at);
     expect(squeezed).toEqual([]);
+  });
+
+  test("what unfolds is a panel that can glide to height 0", () => {
+    const native = sources.filter(({ text }) => text.includes("<details"));
+    // Padding, a gap or a flex column of the panel itself would stay or
+    // squeeze its content on the way; they belong on a child.
+    const spaced = sources.filter(({ text }) =>
+      [...text.matchAll(PANEL)].some((match) =>
+        OWN_ROOM.test(match.groups?.classes ?? "")
+      )
+    );
+    expect([...native, ...spaced].map(({ file }) => file)).toEqual([]);
   });
 });

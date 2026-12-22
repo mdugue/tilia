@@ -1,4 +1,9 @@
 import {
+  Collapsible,
+  CollapsiblePanel,
+  CollapsibleTrigger,
+} from "@ui-sdk/react/collapsible";
+import {
   Dialog,
   DialogBackdrop,
   DialogClose,
@@ -6,7 +11,9 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@ui-sdk/react/dialog";
+import { ChevronRightIcon } from "lucide-react";
 import { useState } from "react";
+import type { ReactNode } from "react";
 
 import { KeepReadIn } from "../components/backup-card";
 import { KeptList } from "../components/kept-list";
@@ -68,19 +75,36 @@ const SurnamePrefixes = ({ nameIds }: { nameIds: readonly string[] }) => {
   );
 };
 
+/** A part of the report that stands folded under what it is about. */
+const Folded = ({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) => (
+  <Collapsible className="text-sm">
+    <CollapsibleTrigger className="gap-1.5 text-start font-medium">
+      <ChevronRightIcon
+        aria-hidden="true"
+        className="urahn-disclosure text-muted-foreground size-4 shrink-0"
+      />
+      {title}
+    </CollapsibleTrigger>
+    <CollapsiblePanel hiddenUntilFound>{children}</CollapsiblePanel>
+  </Collapsible>
+);
+
 /** What the file holds that Urahn keeps for the export but does not show. */
 const KeptStructures = ({ groups, total }: KeptOverview) => {
   const { t } = useTranslation("transfer");
   return (
-    <details className="text-sm">
-      <summary className="font-medium">
-        {t("report.kept.summary", { count: total })}
-      </summary>
-      <div className="text-muted-foreground mt-2 flex flex-col gap-2">
+    <Folded title={t("report.kept.summary", { count: total })}>
+      <div className="text-muted-foreground flex flex-col gap-2 pt-2">
         <p className="text-pretty">{t("report.kept.hint")}</p>
         <KeptList groups={groups} />
       </div>
-    </details>
+    </Folded>
   );
 };
 
@@ -136,10 +160,9 @@ export const ImportReportDialog = () => {
             ) : null}
             {kept.total > 0 ? <KeptStructures {...kept} /> : null}
             {report.warnings.length > 0 ? (
-              <details className="text-sm">
-                <summary className="font-medium">
-                  {t("report.warnings", { count: report.warnings.length })}
-                </summary>
+              <Folded
+                title={t("report.warnings", { count: report.warnings.length })}
+              >
                 <ul className="urahn-scroll text-muted-foreground mt-2 flex max-h-40 list-disc flex-col gap-1 ps-5">
                   {report.warnings
                     .slice(0, MAX_WARNINGS)
@@ -150,7 +173,7 @@ export const ImportReportDialog = () => {
                       </li>
                     ))}
                 </ul>
-              </details>
+              </Folded>
             ) : null}
             <KeepReadIn />
             <div className="flex justify-end">
