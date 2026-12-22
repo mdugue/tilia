@@ -30,12 +30,10 @@ type Tinted = Pick<
   "depth" | "hue" | "married" | "pair" | "strong"
 >;
 
-/**
- * How much of the paper a ring takes in: a little more with each one, up to
- * the deepest that still pales.
- */
-const TINT_FIRST = 0.42;
-const TINT_STEP = 0.056;
+/** How much of the paper the middle takes in; each ring takes in a little more. */
+const TINT_BASE = 0.42;
+/** The most of the paper a ring takes in, reached at the deepest that still pales. */
+const TINT_PALEST = 0.7;
 const DEEPEST_TINT = 5;
 
 /** In one colour, how much of the paper the first ring takes in. */
@@ -71,11 +69,11 @@ const monoFill = (segment: Tinted, hue: string, box: string): string => {
 const PAIR_PALENESS = 0.45;
 
 /**
- * Who married in: clearly paler than even the outermost ring (0.7), so a
- * partner never looks like one of the brothers and sisters beside them, yet
- * with colour enough left to show in print.
+ * Who married in: clearly paler than even the palest ring, so a partner never
+ * looks like one of the brothers and sisters beside them, yet with colour
+ * enough left to show in print.
  */
-const MARRIED_PALENESS = 0.86;
+const MARRIED_PALENESS = TINT_PALEST + 0.16;
 
 /** Strong for the persons that stand out, pale for who married in. */
 export const fillOf = (segment: Tinted, colours: PaperColours): string => {
@@ -92,11 +90,8 @@ export const fillOf = (segment: Tinted, colours: PaperColours): string => {
   if (segment.married) {
     return mix(hue, colours.box, MARRIED_PALENESS);
   }
-  return mix(
-    hue,
-    colours.box,
-    TINT_FIRST + TINT_STEP * Math.min(segment.depth, DEEPEST_TINT)
-  );
+  const fade = Math.min(segment.depth, DEEPEST_TINT) / DEEPEST_TINT;
+  return mix(hue, colours.box, TINT_BASE + (TINT_PALEST - TINT_BASE) * fade);
 };
 
 /** How much of a field shows when others are marked and it is not. */

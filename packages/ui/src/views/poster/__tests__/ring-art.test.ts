@@ -4,13 +4,12 @@ import { fillOf } from "../ring-art";
 import type { PaperColours } from "../ring-art";
 
 /** Black on white: the fill's grey says how much of the paper it takes in. */
-const COLOURS: PaperColours = {
+const COLOURS: Omit<PaperColours, "tone"> = {
   background: "#ffffff",
   box: "#ffffff",
   hues: ["#000000", "#000000"],
   ink: "#000000",
   muted: "#000000",
-  tone: null,
 };
 
 const paleness = (depth: number, married: boolean, tone: string | null) => {
