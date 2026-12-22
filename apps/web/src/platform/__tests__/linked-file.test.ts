@@ -106,6 +106,29 @@ describe("a file chosen for a project", () => {
   });
 });
 
+describe("the dialog for a file", () => {
+  test("opens beside the file of the project it is asked from", async () => {
+    const { host } = createHost();
+    const beside: (string | undefined)[] = [];
+    const files = createLinkedFileAdapter({
+      ...host,
+      choose: async (name, startIn) => {
+        beside.push(startIn?.name);
+        return await host.choose(name);
+      },
+      pick: async (extensions, startIn) => {
+        beside.push(startIn?.name);
+        return await host.pick(extensions);
+      },
+    });
+    const first = await files.choose(FILE, "project");
+    await first?.linkTo("project");
+    await files.choose("Lindner.urahn", "project");
+    await files.pick(["urahn"], "project");
+    expect(beside).toEqual([undefined, FILE, FILE]);
+  });
+});
+
 describe("a file picked to be opened", () => {
   test("is read, and tied to a project as the app's own", async () => {
     const { host, sizes } = createHost();

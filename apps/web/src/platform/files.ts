@@ -11,6 +11,8 @@ import { toArrayBuffer } from "./media-store";
 
 interface SaveFilePicker {
   showSaveFilePicker: (options: {
+    /** The dialog opens in this file's folder. */
+    startIn?: FileSystemFileHandle;
     suggestedName: string;
     types?: { description?: string; accept: Record<string, string[]> }[];
   }) => Promise<FileSystemFileHandle>;
@@ -19,6 +21,8 @@ interface SaveFilePicker {
 interface OpenFilePicker {
   showOpenFilePicker: (options: {
     excludeAcceptAllOption?: boolean;
+    /** The dialog opens in this file's folder. */
+    startIn?: FileSystemFileHandle;
     types?: { description?: string; accept: Record<string, string[]> }[];
   }) => Promise<FileSystemFileHandle[]>;
 }

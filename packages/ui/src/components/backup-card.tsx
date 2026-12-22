@@ -2,6 +2,7 @@ import { Button } from "@ui-sdk/react/button";
 import type { TFunction } from "i18next";
 import {
   ArrowUpRightIcon,
+  FileCheckIcon,
   FolderInputIcon,
   HardDriveDownloadIcon,
   ShareIcon,
@@ -37,8 +38,8 @@ const DESKTOP_APP_URL = "https://urahn.app/";
 export interface BackupLine {
   level: BackupLevel;
   label: string;
-  /** The label where there is little room, without the file's name. */
-  short?: string;
+  /** The file that is kept up to date, while nothing is in the way. */
+  file?: { name: string; pending: boolean };
   /** What tells one place the project is kept in from another. */
   place: string;
 }
@@ -74,7 +75,7 @@ const fileLine = (
     label: t(pending ? "status.fileSaving" : "status.file", { name }),
     level: "calm",
     place: name,
-    short: t(pending ? "status.saving" : "status.fileKept"),
+    file: { name, pending },
   };
 };
 
@@ -288,9 +289,18 @@ const Kept = () => {
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-3">
       <div className="text-muted-foreground flex flex-col gap-1.5 text-sm text-pretty">
-        <p>
-          {file ? t("where.file", { name: file.name }) : t(`where.${storage}`)}
-        </p>
+        {file ? (
+          <p className="text-foreground flex items-start gap-2 font-medium">
+            <FileCheckIcon
+              aria-hidden="true"
+              className="mt-0.5 size-4 shrink-0"
+            />
+            <span className="min-w-0 break-words">{file.name}</span>
+          </p>
+        ) : null}
+        {file && problem !== null ? null : (
+          <p>{t(file ? "where.fileKept" : `where.${storage}`)}</p>
+        )}
         {promised === null ? null : (
           <p>{t(promised ? "where.persisted" : "where.evictable")}</p>
         )}
@@ -329,7 +339,12 @@ const Further = ({ onLeave }: { onLeave?: () => void }) => {
           onClick={runLinkFile}
         >
           <FolderInputIcon aria-hidden="true" />
-          {t("shell:project.move")}
+          <span className="flex min-w-0 flex-col items-start leading-tight">
+            {t("shell:project.move")}
+            <span className="text-muted-foreground text-xs font-normal">
+              {t("file.moveHint")}
+            </span>
+          </span>
         </Button>
       ) : null}
       <Button

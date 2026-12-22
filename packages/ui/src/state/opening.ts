@@ -307,7 +307,7 @@ export const pickAndOpen = async (): Promise<boolean> => {
   const files = requirePlatform().linkedFiles;
   if (files) {
     const picked = await files
-      .pick(IMPORT_EXTENSIONS)
+      .pick(IMPORT_EXTENSIONS, useApp.getState().project?.ref.id)
       .catch((error: unknown) => {
         throw asFamilyFileProblem(error);
       });

@@ -45,6 +45,7 @@ export default {
   file: {
     saved: "Enregistré dans {{name}}",
     linked: "Urahn tient désormais «\u00A0{{name}}\u00A0» à jour",
+    moveHint: "Affiche le dossier du fichier",
     leftBehind:
       "L’ancien fichier «\u00A0{{name}}\u00A0» reste à sa place, mais n’est plus mis à jour.",
     readIn: "«\u00A0{{name}}\u00A0» est ouvert",
@@ -225,7 +226,7 @@ export default {
     fileKept: "Enregistré dans un fichier",
     saving: "Enregistrement…",
     fileSaving: "Enregistrement dans {{name}}…",
-    local: "Dans ce navigateur uniquement",
+    local: "Dans le navigateur seulement",
     never: "Pas encore enregistré comme fichier",
     safe: "Enregistré comme fichier {{when}}",
     unsaved_one: "{{count}} modification uniquement dans le navigateur",
@@ -240,7 +241,6 @@ export default {
     desktop: "C’est un dossier de votre ordinateur.",
     evictable:
       "Si l’espace vient à manquer, le navigateur peut aussi le supprimer de lui-même.",
-    file: "À l’abri dans le fichier «\u00A0{{name}}\u00A0». Urahn le tient à jour de lui-même.",
     fileKept: "Urahn tient le fichier à jour de lui-même.",
     folder: "Se trouve dans un dossier de votre ordinateur.",
     memory:

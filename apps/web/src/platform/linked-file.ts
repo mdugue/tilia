@@ -59,10 +59,16 @@ const isComparable = (handle: FileSlot): handle is ComparableSlot =>
  * keeps its files in memory.
  */
 export interface LinkedFileHost<Handle extends FileSlot> {
-  /** Asks for the place of a file; `null` when the user cancels. */
-  choose: (suggestedName: string) => Promise<Handle | null>;
-  /** Asks for a file that is already there; `null` when the user cancels. */
-  pick: (extensions: readonly string[]) => Promise<Handle | null>;
+  /**
+   * Asks for the place of a file, first in the folder of `startIn`; `null`
+   * when the user cancels.
+   */
+  choose: (suggestedName: string, startIn?: Handle) => Promise<Handle | null>;
+  /** Asks in the same way for a file that is already there. */
+  pick: (
+    extensions: readonly string[],
+    startIn?: Handle
+  ) => Promise<Handle | null>;
   get: (projectId: string) => Promise<LinkRecord<Handle> | null>;
   save: (record: LinkRecord<Handle>) => Promise<void>;
   forget: (projectId: string) => Promise<void>;
@@ -75,7 +81,8 @@ export const supportsLinkedFiles = (): boolean =>
   saveFilePickerHost() !== null && "indexedDB" in globalThis;
 
 const chooseWithSystemDialog = async (
-  suggestedName: string
+  suggestedName: string,
+  startIn?: FileSystemFileHandle
 ): Promise<FileSystemFileHandle | null> => {
   const host = saveFilePickerHost();
   if (!host) {
@@ -83,6 +90,7 @@ const chooseWithSystemDialog = async (
   }
   try {
     return await host.showSaveFilePicker({
+      ...(startIn && { startIn }),
       suggestedName,
       types: [
         { accept: { [URAHN_ARCHIVE_MIME]: [`.${URAHN_ARCHIVE_EXTENSION}`] } },
@@ -97,7 +105,8 @@ const chooseWithSystemDialog = async (
 };
 
 const pickWithSystemDialog = async (
-  extensions: readonly string[]
+  extensions: readonly string[],
+  startIn?: FileSystemFileHandle
 ): Promise<FileSystemFileHandle | null> => {
   const host = openFilePickerHost();
   if (!host) {
@@ -105,6 +114,7 @@ const pickWithSystemDialog = async (
   }
   try {
     const [handle] = await host.showOpenFilePicker({
+      ...(startIn && { startIn }),
       types: [
         {
           accept: {
@@ -240,6 +250,16 @@ export const createLinkedFileAdapter = <Handle extends FileSlot>(
       (await handle.isSameEntry(record.handle))
     );
   };
+  /** The file of a project, to open a dialog beside it. */
+  const beside = async (
+    projectId: string | undefined
+  ): Promise<Handle | undefined> => {
+    const record =
+      projectId === undefined
+        ? null
+        : await host.get(projectId).catch(() => null);
+    return record?.handle;
+  };
   /** A file read as it is now, and its place, to be tied as it was read. */
   const opened = async (handle: Handle) => {
     const { file, lastModified } = await readSlot(handle);
@@ -262,8 +282,8 @@ export const createLinkedFileAdapter = <Handle extends FileSlot>(
         (await handle.requestPermission(READ_WRITE)) === "granted"
       );
     },
-    choose: async (suggestedName) => {
-      const handle = await host.choose(suggestedName);
+    choose: async (suggestedName, near) => {
+      const handle = await host.choose(suggestedName, await beside(near));
       return handle
         ? {
             isFileOf: async (projectId) => await isFileOf(handle, projectId),
@@ -276,8 +296,8 @@ export const createLinkedFileAdapter = <Handle extends FileSlot>(
       const record = await host.get(projectId);
       return record ? await describe(record) : null;
     },
-    pick: async (extensions) => {
-      const handle = await host.pick(extensions);
+    pick: async (extensions, near) => {
+      const handle = await host.pick(extensions, await beside(near));
       if (!handle) {
         return null;
       }

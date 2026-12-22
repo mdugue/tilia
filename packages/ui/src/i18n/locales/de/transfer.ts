@@ -42,6 +42,7 @@ export default {
   file: {
     saved: "Gespeichert in {{name}}",
     linked: "Urahn hält „{{name}}“ ab jetzt aktuell",
+    moveHint: "Zeigt den Ordner der Datei",
     leftBehind:
       "Die bisherige Datei „{{name}}“ bleibt liegen, wird aber nicht mehr aktualisiert.",
     readIn: "„{{name}}“ ist geöffnet",
@@ -222,7 +223,7 @@ export default {
     fileKept: "In Datei gespeichert",
     saving: "Speichert …",
     fileSaving: "Speichert in {{name}} …",
-    local: "Nur in diesem Browser",
+    local: "Nur im Browser",
     never: "Noch nicht als Datei gespeichert",
     safe: "Als Datei gespeichert {{when}}",
     unsaved_one: "{{count}} Änderung nur im Browser",
@@ -237,7 +238,6 @@ export default {
     desktop: "Liegt als Ordner auf deinem Computer.",
     evictable:
       "Wird der Speicherplatz knapp, darf der Browser es auch von sich aus entfernen.",
-    file: "Gesichert in der Datei „{{name}}“. Urahn hält sie von selbst aktuell.",
     fileKept: "Urahn hält die Datei von selbst aktuell.",
     folder: "Liegt in einem Ordner auf deinem Computer.",
     memory:

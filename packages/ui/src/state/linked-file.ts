@@ -252,11 +252,17 @@ export const watchLinkedFile = (): (() => void) => {
   };
 };
 
-/** Asks where the project file should be; `null` when the user cancels. */
+/**
+ * Asks where the project file should be, first beside the open project's;
+ * `null` when the user cancels.
+ */
 export const chooseProjectFile = async (
   project: string
 ): Promise<LinkedFileChoice | null> =>
-  (await adapter()?.choose(exportFileName(project, "urahn"))) ?? null;
+  (await adapter()?.choose(
+    exportFileName(project, "urahn"),
+    openProjectId() ?? undefined
+  )) ?? null;
 
 /**
  * Asks for the file of a project about to be made (a new one, a copy).

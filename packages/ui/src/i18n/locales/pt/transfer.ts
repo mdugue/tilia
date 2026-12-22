@@ -42,6 +42,7 @@ export default {
   file: {
     saved: "Salvo em {{name}}",
     linked: "O Urahn agora mantém “{{name}}” atualizado",
+    moveHint: "Mostra a pasta do arquivo",
     leftBehind:
       "O arquivo anterior, “{{name}}”, fica onde está, mas não é mais atualizado.",
     readIn: "“{{name}}” está aberto",
@@ -235,7 +236,6 @@ export default {
     desktop: "É uma pasta no seu computador.",
     evictable:
       "Se faltar espaço, o navegador também pode removê-lo por conta própria.",
-    file: "Seguro no arquivo “{{name}}”. O Urahn o mantém atualizado sozinho.",
     fileKept: "O Urahn mantém o arquivo atualizado sozinho.",
     folder: "Fica em uma pasta no seu computador.",
     memory:

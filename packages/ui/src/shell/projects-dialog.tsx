@@ -9,12 +9,12 @@ import {
 } from "@ui-sdk/react/dialog";
 import type { ProjectRef } from "@urahn/core";
 import {
+  AppWindowIcon,
   CheckIcon,
   FileUpIcon,
   FileCheckIcon,
   FolderOpenIcon,
   FolderPlusIcon,
-  HardDriveIcon,
   PlusIcon,
   Trash2Icon,
   XIcon,
@@ -47,7 +47,7 @@ const projectsDialog = createDialogController();
 /** How a project is shown by where it is kept. */
 const PROJECT_ICON: Record<ProjectRef["location"], LucideIcon> = {
   folder: FolderOpenIcon,
-  opfs: HardDriveIcon,
+  opfs: AppWindowIcon,
 };
 
 /** A folder outside the library is only taken off the list; the rest is deleted. */

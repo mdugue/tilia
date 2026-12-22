@@ -1,4 +1,4 @@
-import { FolderIcon, HardDriveIcon, TriangleAlertIcon } from "lucide-react";
+import { AppWindowIcon, FolderIcon, TriangleAlertIcon } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 import { useTranslation } from "../i18n";
@@ -6,7 +6,7 @@ import { useStoragePersisted } from "../state/storage";
 import type { StorageKind } from "../state/storage";
 
 export const STORAGE_ICON: Record<StorageKind, LucideIcon> = {
-  browser: HardDriveIcon,
+  browser: AppWindowIcon,
   desktop: FolderIcon,
   memory: TriangleAlertIcon,
 };

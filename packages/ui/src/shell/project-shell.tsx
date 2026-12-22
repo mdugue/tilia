@@ -28,6 +28,7 @@ import {
 import type { ResizableLayoutChangeDetails } from "@ui-sdk/react/resizable";
 import type { ProjectRef } from "@urahn/core";
 import {
+  AppWindowIcon,
   ArrowLeftRightIcon,
   ChevronsUpDownIcon,
   CopyIcon,
@@ -35,7 +36,6 @@ import {
   FileUpIcon,
   FolderInputIcon,
   HardDriveDownloadIcon,
-  HardDriveIcon,
   KeyboardIcon,
   LayersIcon,
   PencilIcon,
@@ -369,8 +369,29 @@ const PlaceSign = ({ line }: { line: BackupLine }) => {
       </span>
     );
   }
-  const Icon = line.short ? FileCheckIcon : HardDriveIcon;
-  return <Icon aria-hidden="true" className="size-3.5 shrink-0" />;
+  const Icon = line.file ? FileCheckIcon : AppWindowIcon;
+  return (
+    <Icon
+      aria-hidden="true"
+      className={`size-3.5 shrink-0 ${line.file?.pending ? "animate-pulse motion-reduce:animate-none" : ""}`}
+    />
+  );
+};
+
+/** The last letters of a file's name with its ending. */
+const FILE_END = /.{0,2}\.[^.]+$/u;
+
+/** A file's name, cut in its middle: its ending says what it is. */
+const FileName = ({ name }: { name: string }) => {
+  const end = FILE_END.exec(name)?.[0] ?? "";
+  return (
+    <span aria-hidden="true" className="flex min-w-0 whitespace-pre">
+      <span className="truncate">
+        {name.slice(0, name.length - end.length)}
+      </span>
+      <span className="shrink-0">{end}</span>
+    </span>
+  );
 };
 
 /**
@@ -381,6 +402,7 @@ const PlaceSign = ({ line }: { line: BackupLine }) => {
  * once when the work is saved in another place than before.
  */
 const BackupStatus = () => {
+  const { t } = useTranslation("shell");
   const name = useApp(projectName);
   // A folder has no line, until it can no longer be written.
   const line = useBackupLine();
@@ -402,10 +424,20 @@ const BackupStatus = () => {
           key={arrivals}
         >
           <PlaceSign line={line} />
-          <span className="truncate">
-            {line.short ?? line.label}
-            {line.short ? <span className="sr-only">{line.place}</span> : null}
-          </span>
+          {line.file ? (
+            <>
+              <span className="sr-only">
+                {`${t(
+                  line.file.pending
+                    ? "transfer:status.saving"
+                    : "transfer:status.fileKept"
+                )} ${line.file.name}`}
+              </span>
+              <FileName name={line.file.name} />
+            </>
+          ) : (
+            <span className="truncate">{line.label}</span>
+          )}
         </span>
       </PopoverTrigger>
       <PopoverContent
