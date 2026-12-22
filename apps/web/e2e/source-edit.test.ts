@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import type { App } from "./harness/app";
 import { e2e, expect } from "./harness/e2e";
@@ -19,6 +19,7 @@ import {
   discardChanges,
   expectChanges,
   expectNoChanges,
+  expectPinchZooms,
   openEditPage,
   openRoute,
   pickFiles,
@@ -264,8 +265,8 @@ e2e("a citation is changed and loses one of its links", async (app) => {
   await app.reopen();
   const stored = citation(page, "Vorsatzblatt, recto");
   await expect(stored.getByRole("link")).toHaveText([
-    "August Wilhelm Lindner",
-    "Friederike Wilhelmine Lindner",
+    /August Wilhelm Lindner$/u,
+    /Friederike Wilhelmine Lindner$/u,
   ]);
   await expect(stored).toContainText(t("domain:sourceKind.authored"));
   await expect(stored).toContainText("Anno 1788 den 7. Julii");
@@ -425,10 +426,11 @@ e2e("a citation proves what it says of a person, kind by kind", async (app) => {
   // his wedding at the union.
   const stored = citation(page, "Vorsatzblatt");
   await expect(stored.getByRole("link")).toHaveText([
-    "August Wilhelm Lindner",
-    "Friederike Wilhelmine Lindner",
-    "Carl August Lindner",
-    "Johann Gottlieb Lindner",
+    // A person's initials stand before the name, in place of a portrait.
+    /August Wilhelm Lindner$/u,
+    /Friederike Wilhelmine Lindner$/u,
+    /Carl August Lindner$/u,
+    /Johann Gottlieb Lindner$/u,
     "Johann Gottlieb Lindner & Maria Rosina Richter",
   ]);
   await expect(stored).toContainText(
@@ -590,8 +592,8 @@ e2e("a scan is added to a source and kept on Save", async (app) => {
 e2e("a scan dropped on the source while editing is added", async (app) => {
   const page = await openEdit(app);
   const scans = region(page, t("sources:scan.label"));
-  // Without a scan the pane shows the source as a card with its title.
-  const card = scans.getByText(BIBLE, { exact: true });
+  // Without a scan the page has a place for the first one.
+  const place = scans.getByText(t("sources:scan.drop"));
   const transfer = await page.evaluateHandle(
     ({ bytes, name }) => {
       const files = new DataTransfer();
@@ -607,8 +609,180 @@ e2e("a scan dropped on the source while editing is added", async (app) => {
       name: "bibel-seite-2.png",
     }
   );
-  await card.dispatchEvent("dragover", { dataTransfer: transfer });
-  await card.dispatchEvent("drop", { dataTransfer: transfer });
+  await place.dispatchEvent("dragover", { dataTransfer: transfer });
+  await place.dispatchEvent("drop", { dataTransfer: transfer });
   await expect(scans.getByRole("img", { name: "bibel-seite-2" })).toBeVisible();
   await expectChanges(page, 1);
 });
+
+const scan = (number: number) => t("sources:scan.number", { number });
+
+e2e(
+  "a citation turns to its scan, and gets one that is shown",
+  { fixture: "lindner-media" },
+  async (app) => {
+    const page = await openEdit(app, BAPTISMS);
+    const first = citation(page, "S. 31, Nr. 4");
+    await button(first, t("sources:scan.assign", { number: 1 })).click();
+    await expectChanges(page, 1);
+    await saveRecord(page, BAPTISMS);
+
+    await app.reopen();
+    await expect(button(first, scan(1))).toBeVisible();
+    await button(first, scan(2)).click();
+    await expect(
+      region(page, t("sources:scan.label")).getByText(
+        t("sources:scan.position", { current: 2, total: 6 })
+      )
+    ).toBeVisible();
+    await expect(button(first, scan(2))).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+  }
+);
+
+e2e(
+  "a long source is searched for a person",
+  { fixture: "hartmann" },
+  async (app) => {
+    const title = "Kirchenbuch Oberlinda, Taufen 1760–1819";
+    const page = await openPage(app, title);
+    await byRole(page, "searchbox", t("sources:citations.search")).fill(
+      "hans carl hartmann"
+    );
+    await expect(citation(page, "S. 7, Nr. 3")).toBeVisible();
+    await expect(citation(page, "S. 1, Nr. 3")).toHaveCount(0);
+
+    // The way back from another page leads to the same rows.
+    await openRoute(app, "/sources", t("shell:nav.sources"));
+    await page.goBack();
+    await expect(pageTitle(page, title)).toBeVisible();
+    await expect(
+      byRole(page, "searchbox", t("sources:citations.search"))
+    ).toHaveValue("hans carl hartmann");
+    await expect(citation(page, "S. 1, Nr. 3")).toHaveCount(0);
+  }
+);
+
+e2e(
+  "citations added to a long source stay in sight, also while it is searched",
+  { fixture: "hartmann" },
+  async (app) => {
+    const page = await openEdit(app, "Kirchenbuch Oberlinda, Taufen 1760–1819");
+    await byRole(page, "searchbox", t("sources:citations.search")).fill(
+      "hans carl hartmann"
+    );
+    await expect(citation(page, "S. 1, Nr. 3")).toHaveCount(0);
+    for (const place of ["Einband", "Vorsatz"]) {
+      await button(citations(page), t("sources:citations.add")).click();
+      await textbox(
+        citation(page, t("sources:citations.noPage")),
+        t("persons:citationEditor.page")
+      ).fill(place);
+    }
+    await expect(citation(page, "Einband")).toBeVisible();
+    await expect(citation(page, "Vorsatz")).toBeVisible();
+  }
+);
+
+e2e(
+  "the list shows the document of a source, and large under the pointer",
+  { fixture: "lindner-media" },
+  async (app) => {
+    await app.goto("/sources");
+    const row = app.page.getByRole("link", { name: BAPTISMS });
+    await row.locator("img").hover();
+    await expect(
+      app.page.getByRole("img", { name: `${BAPTISMS}, S. 112, Nr. 9` })
+    ).toBeVisible();
+
+    // The preview lies over the title, which can still be pressed.
+    await row.getByText(BAPTISMS).click();
+    await expect(pageTitle(app.page, BAPTISMS)).toBeVisible();
+  }
+);
+
+e2e(
+  "a scan is zoomed by a pinch and stands whole again after a double press",
+  { fixture: "lindner-media" },
+  async (app) => {
+    const page = await openRoute(
+      app,
+      `/sources/${app.demo.sourceId(BAPTISMS)}`,
+      BAPTISMS
+    );
+    await expectPinchZooms(
+      page,
+      region(page, t("sources:scan.label")).getByRole("img")
+    );
+  }
+);
+
+/** Where a picture stands on the page, once it is drawn. */
+const boxOf = async (picture: Locator) => {
+  const box = await picture.boundingBox();
+  return box ?? { height: 0, width: 0, x: 0, y: 0 };
+};
+
+e2e(
+  "a scan that is close up moves with the arrow keys",
+  { fixture: "lindner-media" },
+  async (app) => {
+    const page = await openPage(app, BAPTISMS);
+    const picture = region(page, t("sources:scan.label")).getByRole("img");
+    await picture.hover();
+    const whole = await boxOf(picture);
+    // Close up after a double press, which also takes the focus there.
+    await picture.dblclick();
+    const width = async () => {
+      const box = await boxOf(picture);
+      return Math.round((box.width / whole.width) * 10) / 10;
+    };
+    await expect.poll(width).toBe(2.5);
+    const left = async () => {
+      const box = await boxOf(picture);
+      return box.x;
+    };
+    const before = await left();
+    await page.keyboard.press("ArrowRight");
+    await expect.poll(left).toBeLessThan(before);
+    await expect(pageTitle(page, BAPTISMS)).toBeVisible();
+  }
+);
+
+e2e(
+  "a scan is zoomed by two fingers of which one rests",
+  { fixture: "lindner-media" },
+  async (app) => {
+    const page = await openPage(app, BAPTISMS);
+    const picture = region(page, t("sources:scan.label")).getByRole("img");
+    await picture.hover();
+    const whole = await boxOf(picture);
+    const x = whole.x + whole.width / 2;
+    const y = whole.y + whole.height / 2;
+    const glass = await page.context().newCDPSession(page);
+    const touch = async (type: "touchStart" | "touchMove", apart: number) => {
+      await glass.send("Input.dispatchTouchEvent", {
+        touchPoints: [
+          { id: 0, x, y },
+          { id: 1, x: x + apart, y },
+        ],
+        type,
+      });
+    };
+    await touch("touchStart", 40);
+    for (const apart of [60, 80, 100]) {
+      await touch("touchMove", apart);
+    }
+    await glass.send("Input.dispatchTouchEvent", {
+      touchPoints: [],
+      type: "touchEnd",
+    });
+    const width = async () => {
+      const box = await boxOf(picture);
+      return box.width;
+    };
+    await expect.poll(width).toBeGreaterThan(whole.width * 1.5);
+  }
+);

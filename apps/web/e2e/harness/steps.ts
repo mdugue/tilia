@@ -348,3 +348,28 @@ export const fromEventMenu = async (
   await button(row, t("persons:edit.events.details", { event })).click();
   await menuItem(row.page(), entry).click();
 };
+
+const widthOf = async (picture: Locator): Promise<number> => {
+  const box = await picture.boundingBox();
+  return Math.round(box?.width ?? 0);
+};
+
+/**
+ * Zooms into a picture as a trackpad pinch does (a wheel with Ctrl held),
+ * and shows it whole again with a double press.
+ */
+export const expectPinchZooms = async (
+  page: Page,
+  picture: Locator
+): Promise<void> => {
+  // Hovering waits until the page has arrived and the picture stands still.
+  await picture.hover();
+  const whole = await widthOf(picture);
+  expect(whole).toBeGreaterThan(0);
+  await page.keyboard.down("Control");
+  await page.mouse.wheel(0, -120);
+  await page.keyboard.up("Control");
+  await expect.poll(async () => await widthOf(picture)).toBeGreaterThan(whole);
+  await picture.dblclick();
+  await expect.poll(async () => await widthOf(picture)).toBe(whole);
+};

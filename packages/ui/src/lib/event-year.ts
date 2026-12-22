@@ -27,18 +27,41 @@ export const isExactEvent = (event: LifeEvent | undefined): boolean => {
   return date?.kind === "point" && date.qualifier === "EXACT";
 };
 
+/** The years something covers; `null` where nothing in it has a date. */
+export type Years = { from: number; to: number } | null;
+
+/** The years two things cover together. */
+export const widenYears = (years: Years, more: Years): Years =>
+  years && more
+    ? {
+        from: Math.min(years.from, more.from),
+        to: Math.max(years.to, more.to),
+      }
+    : (years ?? more);
+
+/** "1743–1810", "1743" for a single year, or "". */
+export const yearsText = (years: Years): string => {
+  if (!years) {
+    return "";
+  }
+  const { from, to } = years;
+  return from === to ? String(from) : `${from}–${to}`;
+};
+
+/** The years a stored date may fall in, see `yearsOfEvent`. */
+export const yearsOfDate = (value: string | null | undefined): Years => {
+  const date = value ? fromCanonical(value) : null;
+  const year = yearOf(date);
+  return year === null ? yearSpanOf(date) : { from: year, to: year };
+};
+
 /**
  * The years an event may fall in: the year its date names (the middle of a
  * narrow "between"), else the years a wide date leaves open ("between 1800
  * and 1899"); `null` without a date.
  */
-export const yearsOfEvent = (
-  event: LifeEvent | undefined
-): { from: number; to: number } | null => {
-  const date = dateOf(event);
-  const year = yearOf(date);
-  return year === null ? yearSpanOf(date) : { from: year, to: year };
-};
+export const yearsOfEvent = (event: LifeEvent | undefined): Years =>
+  yearsOfDate(event?.dateValue);
 
 /**
  * The year a register's year filter finds an event by: its year, and for a

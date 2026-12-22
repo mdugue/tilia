@@ -450,19 +450,29 @@ export const Add = ({ label, short, expanded, onAdd }: AddProps) => (
   </div>
 );
 
-/** The facts of a record, label and value in two columns (one on a phone). */
-export const Facts = ({ children }: { children: ReactNode }) => (
-  <dl className="m-0 flex flex-col gap-0.5" data-slot="record-facts">
+/**
+ * The facts of a record, label and value in two columns (one on a phone).
+ * `paired` sets two facts side by side where the page is wide enough.
+ */
+export const Facts = ({
+  paired = false,
+  children,
+}: {
+  paired?: boolean;
+  children: ReactNode;
+}) => (
+  <dl
+    className={`m-0 flex flex-col gap-0.5 ${paired ? "@5xl:grid @5xl:grid-cols-2 @5xl:gap-x-10" : ""}`}
+    data-slot="record-facts"
+  >
     {children}
   </dl>
 );
 
 /**
  * The columns of a fact, label and value; one column on a narrow page.
- * Something that belongs to the facts but is no fact of its own (a way to
- * add one) takes them too, to start where the values start.
  */
-export const FACT_COLUMNS =
+const FACT_COLUMNS =
   "grid grid-cols-[minmax(4.5rem,7.5rem)_minmax(0,1fr)] gap-x-3 @max-md:grid-cols-[minmax(0,1fr)]";
 
 interface FactProps {

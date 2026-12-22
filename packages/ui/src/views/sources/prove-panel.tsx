@@ -14,11 +14,7 @@ import { useFamilyLabel } from "../../components/editors/family-label";
 import { PersonAvatar } from "../../components/person-avatar";
 import { PersonPickerDialog } from "../../components/person-picker/dialog";
 import { PersonText } from "../../components/person-text";
-import {
-  ChoiceControl,
-  FACT_COLUMNS,
-  RemoveButton,
-} from "../../components/record-field";
+import { ChoiceControl, RemoveButton } from "../../components/record-field";
 import { useLocale, useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { change } from "../../lib/run";
@@ -296,8 +292,8 @@ export const ProveFromPerson = ({ citation }: { citation: Citation }) => {
   const [personId, setPersonId] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   return (
-    <div className={`${FACT_COLUMNS} gap-y-2`}>
-      <div className="col-start-2 @max-md:col-start-1">
+    <div className="flex min-w-0 flex-col">
+      <div>
         <Button
           aria-controls={id}
           aria-expanded={open}
@@ -311,7 +307,7 @@ export const ProveFromPerson = ({ citation }: { citation: Citation }) => {
           {t("prove.start")}
         </Button>
       </div>
-      <Collapsible className="col-span-full" open={open}>
+      <Collapsible open={open}>
         <CollapsiblePanel id={id}>
           {personId ? (
             <ProvePanel

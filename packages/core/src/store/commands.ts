@@ -466,6 +466,13 @@ export const deleteSource = (tx: Tx, sourceId: string): void => {
     params: [sourceId],
     sql: "citation_id IN (SELECT id FROM citations WHERE source_id = ?)",
   });
+  // The scans and the notes of its citations let go of them as well.
+  for (const table of [mediaLinks, researchNotes]) {
+    tx.removeWhere(table, {
+      params: [sourceId],
+      sql: "target_kind = 'citation' AND target_id IN (SELECT id FROM citations WHERE source_id = ?)",
+    });
+  }
   tx.removeWhere(citations, { params: [sourceId], sql: "source_id = ?" });
   tx.removeLinksTo("source", sourceId);
   tx.remove(sources, sourceId);

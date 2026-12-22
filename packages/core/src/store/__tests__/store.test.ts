@@ -20,6 +20,7 @@ import {
   addPlace,
   addSource,
   deletePerson,
+  deleteSource,
   linkMedia,
   removeMediaLink,
   updateName,
@@ -186,6 +187,36 @@ describe("TreeStore", () => {
     expect(snapshot.childrenByFamily.get(ids.family)).toBeUndefined();
     expect(snapshot.notes.size).toBe(0);
     expect(await store.search("Friedrich")).toEqual([]);
+  });
+
+  test("deleting a source leaves nothing on its citations behind", async () => {
+    const { store } = await setup();
+    const ids = await seedFamily(store);
+    const sourceId = await store.write((tx) => {
+      const source = addSource(tx, { title: "Kirchenbuch", type: "other" });
+      const citation = addCitation(tx, {
+        sourceId: source,
+        targets: [{ id: ids.birth, kind: "event" }],
+      });
+      const scan = tx.insert(mediaItems, {
+        byteSize: 1,
+        fileExtension: "jpg",
+        mimeType: "image/jpeg",
+        originalName: "scan",
+        sha256: "scan".padEnd(64, "0"),
+        title: "Scan",
+      });
+      linkMedia(tx, scan, { id: citation, kind: "citation" });
+      addNote(tx, { id: citation, kind: "citation" }, "Schwer lesbar");
+      return source;
+    });
+    await store.write((tx) => {
+      deleteSource(tx, sourceId);
+    });
+    const snapshot = await store.snapshot();
+    expect(snapshot.media.size).toBe(1);
+    expect(snapshot.mediaLinksByMedia.size).toBe(0);
+    expect(snapshot.notes.size).toBe(0);
   });
 
   test("a file taken off a person is no longer their portrait", async () => {
