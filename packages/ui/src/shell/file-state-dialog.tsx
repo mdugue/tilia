@@ -23,8 +23,6 @@ export interface FileStateQuestion {
   project: string;
   /** When the file was written (`exportedAt`), if known. */
   writtenAt: string | null;
-  /** Whether merging is offered (a preview feature, D-106). */
-  canMerge: boolean;
 }
 
 const fileState = createDialogController<FileStateQuestion, FileStateAnswer>();
@@ -55,23 +53,16 @@ const textOf = (
   });
 };
 
-/** The buttons, the main one last: merging keeps both, where it is offered. */
-const Actions = ({ question }: { question: FileStateQuestion }) => {
+/** The buttons, the main one last: importing keeps both. */
+const Actions = () => {
   const { t } = useTranslation("transfer");
   return (
     <>
       <DialogClose value="copy">{t("fileState.copy")}</DialogClose>
-      <DialogClose
-        data-variant={question.canMerge ? undefined : "solid"}
-        value="keep"
-      >
-        {t("fileState.stay")}
+      <DialogClose value="keep">{t("fileState.stay")}</DialogClose>
+      <DialogClose data-variant="solid" value="merge">
+        {t("fileState.merge")}
       </DialogClose>
-      {question.canMerge ? (
-        <DialogClose data-variant="solid" value="merge">
-          {t("fileState.merge")}
-        </DialogClose>
-      ) : null}
     </>
   );
 };
@@ -102,7 +93,7 @@ export const FileStateDialog = () => {
                 className="flex flex-wrap justify-end gap-2"
                 data-slot="form-actions"
               >
-                <Actions question={payload} />
+                <Actions />
               </div>
             </>
           ) : null

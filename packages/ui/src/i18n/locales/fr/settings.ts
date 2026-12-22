@@ -91,12 +91,7 @@ export default {
   storage: { section: "Emplacement et sauvegarde" },
   title: "Paramètres",
   preview: {
-    features: {
-      zusammenfuehren: {
-        label: "Fusionner des arbres",
-        hint: "Fusionnez un fichier GEDCOM avec l’arbre ouvert au lieu d’en faire un nouveau projet.",
-      },
-    },
+    features: {},
     hint: "Essayez ce sur quoi nous travaillons encore. Cela peut changer ou disparaître à nouveau. Ce que vous activez ne vaut que sur cet appareil.",
     section: "Fonctions en avant-première",
   },

@@ -4,9 +4,11 @@
  * record is made of them (D-115), so both read a record the same way.
  */
 
+const SPACES = /\s+/gu;
+
 /** Text compared without case and runs of spaces. */
 export const norm = (value: string | null | undefined): string =>
-  (value ?? "").trim().toLocaleLowerCase("de").replaceAll(/\s+/gu, " ");
+  value ? value.trim().toLowerCase().replaceAll(SPACES, " ") : "";
 
 export const nameKey = (name: {
   type?: string | null;

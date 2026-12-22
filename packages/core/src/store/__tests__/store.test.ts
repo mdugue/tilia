@@ -268,6 +268,36 @@ describe("TreeStore", () => {
     expect(await store.undo()).toBe(false);
   });
 
+  test("several actions are undone at once and redone one by one", async () => {
+    const { adapter, store } = await setup();
+    const ids = await seedFamily(store);
+    const { persons } = await import("../../schema");
+    for (const sex of ["F", "X"] as const) {
+      await store.write((tx) => {
+        tx.update(persons, ids.child, { sex });
+      });
+    }
+    const [last = "", middle = "", first = ""] = await store.stepsAfter(null);
+    expect(await store.stepsAfter(first)).toEqual([last, middle]);
+    const batches = adapter.batchCount();
+    expect(await store.undo(2)).toBe(true);
+    expect(adapter.batchCount()).toBe(batches + 1);
+    expect(await store.stepsAfter(first)).toEqual([]);
+    expect(await store.isInEffect(first)).toBe(true);
+    expect(await store.isInEffect(last)).toBe(false);
+    expect(await store.undoDepth()).toBe(1);
+    const sexNow = async () => {
+      const { persons: stored } = await store.snapshot();
+      return stored.get(ids.child)?.sex;
+    };
+    expect(await sexNow()).toBe("M");
+    await store.redo();
+    expect(await sexNow()).toBe("F");
+    await store.redo();
+    expect(await sexNow()).toBe("X");
+    expect(await store.isInEffect(last)).toBe(true);
+  });
+
   test("undo restores edited values including JSON columns", async () => {
     const { store } = await setup();
     const personId = await store.write((tx) => addPerson(tx, { sex: "F" }));

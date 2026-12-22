@@ -53,6 +53,8 @@ export interface PersonPickerDialogProps {
    * for someone who is not to become a person of the tree (a witness).
    */
   onName?: (name: string) => void;
+  /** Searched for at first, where anybody is found by it. */
+  initialQuery?: string;
 }
 
 /**
@@ -136,6 +138,7 @@ const PickerBody = ({
   onCreate,
   surnames = NO_SURNAMES,
   onName,
+  initialQuery = "",
   onDone,
 }: BodyProps) => {
   const { t } = useTranslation();
@@ -144,11 +147,16 @@ const PickerBody = ({
   const projectId = useHistory((state) => state.projectId);
   // Searched as typed, not deferred: Enter right after typing must take
   // the entry for what stands in the field, not for an earlier text.
-  const [query, setQuery] = useState("");
   const excluded = useMemo(() => new Set(exclude), [exclude]);
   const index = useMemo(
     () => buildPickerIndex(snapshot, locale),
     [snapshot, locale]
+  );
+  const [query, setQuery] = useState(() =>
+    searchPersons(index, initialQuery, { exclude: excluded, limit: 1 }).total >
+    0
+      ? initialQuery
+      : ""
   );
   const result = useMemo(
     () =>
@@ -226,6 +234,10 @@ const PickerBody = ({
         <CommandInput
           aria-label={title}
           className="h-12 w-full border-0 bg-transparent outline-none"
+          // A name put in for the user is typed over at once.
+          onFocus={(event) => {
+            event.currentTarget.select();
+          }}
           placeholder={t("personPicker.placeholder")}
         />
       </div>
@@ -345,6 +357,7 @@ export const PersonPickerDialog = ({
   onCreate,
   surnames,
   onName,
+  initialQuery,
 }: PersonPickerDialogProps) => (
   <Dialog onOpenChange={onOpenChange} open={open}>
     <DialogBackdrop />
@@ -362,6 +375,7 @@ export const PersonPickerDialog = ({
       {open ? (
         <PickerBody
           exclude={exclude}
+          initialQuery={initialQuery}
           onCreate={onCreate}
           onName={onName}
           onDone={() => {

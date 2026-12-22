@@ -22,7 +22,7 @@ export default {
   /** The title of the tab and the window, before the project's name. */
   pageTitle: {
     edit: "Editar {{name}}",
-    merge: "Combinar",
+    merge: "Importar",
     pair: "{{first}} y {{second}}",
   },
   numbers: {
@@ -187,6 +187,7 @@ export default {
     },
   },
   palette: {
+    importFile: "Importar un archivo en este árbol…",
     keys: {
       close: "cerrar",
       move: "elegir",
@@ -226,6 +227,7 @@ export default {
     duplicateAction: "Duplicar",
     new: "Nuevo proyecto…",
     open: "Abrir un archivo…",
+    import: "Importar…",
     renameTitle: "Cambiar el nombre del proyecto",
     renameAction: "Cambiar nombre",
     renameFile: "El archivo se llamará «{{name}}».",

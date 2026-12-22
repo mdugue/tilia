@@ -124,7 +124,12 @@ export const useRowGlide = (
     before.current = null;
     const scroller = scrollRef.current;
     if (places && scroller) {
-      glideRows(measure(scroller), places);
+      // A list that grew renders its new rows in a second commit, right
+      // after this one (the virtualizer reads them in a layout effect). A
+      // microtask runs after that and still before anything is painted.
+      queueMicrotask(() => {
+        glideRows(measure(scroller), places);
+      });
     }
   });
 };

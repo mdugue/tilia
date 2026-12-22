@@ -79,8 +79,18 @@ export interface TreeStore {
    * undone from then on.
    */
   redoDepth: (since?: number) => Promise<number>;
-  /** Reverts the most recent action. False if there was none. */
-  undo: () => Promise<boolean>;
+  /**
+   * Reverts the most recent action, or the last `steps` of them at once: all
+   * of them or none. False if there was none.
+   */
+  undo: (steps?: number) => Promise<boolean>;
+  /**
+   * The actions made after the one with this id that can be undone, newest
+   * first; all of them without one.
+   */
+  stepsAfter: (id: string | null) => Promise<string[]>;
+  /** Whether an action was made here and is not undone now. */
+  isInEffect: (id: string) => Promise<boolean>;
   /** Re-applies the action undone last. False if there was none. */
   redo: () => Promise<boolean>;
   /** Recent actions, newest first, undone ones included. */
@@ -323,29 +333,58 @@ export const openTreeStore = async (
     return rows;
   };
 
-  const undo: TreeStore["undo"] = async () => {
-    const latest = await adapter.query({
-      sql: "SELECT max(transaction_id) FROM change_log WHERE undone_at IS NULL",
-    });
-    const transactionId = latest.rows[0]?.[0];
-    if (transactionId === null || transactionId === undefined) {
-      return false;
-    }
+  const undoStep = async (
+    transactionId: string,
+    time: number
+  ): Promise<SqlStatement[]> => {
     // Newest change first, so several edits to one row unwind in order.
     const rows = await rowsOf(transactionId, "DESC");
     const tables = new Set(rows.map((row) => String(row[1])));
-    const time = now();
-    await adapter.batch([
-      ...captureAfterStatements(String(transactionId), tables),
+    return [
+      ...captureAfterStatements(transactionId, tables),
       ...undoStatements(rows, time),
       {
         params: [time, transactionId],
         sql: "UPDATE change_log SET undone_at = ? WHERE transaction_id = ?",
       },
-      toggleStatement(String(transactionId), time),
-      ...rebuildSearchStatements(),
-    ]);
+      toggleStatement(transactionId, time),
+    ];
+  };
+
+  const undo: TreeStore["undo"] = async (steps = 1) => {
+    const latest = await adapter.query({
+      params: [steps],
+      sql: `SELECT DISTINCT transaction_id FROM change_log
+        WHERE undone_at IS NULL ORDER BY transaction_id DESC LIMIT ?`,
+    });
+    if (latest.rows.length === 0) {
+      return false;
+    }
+    const time = now();
+    const undone = await Promise.all(
+      latest.rows.map(async ([id]) => await undoStep(String(id), time))
+    );
+    await adapter.batch([...undone.flat(), ...rebuildSearchStatements()]);
     return true;
+  };
+
+  const stepsAfter: TreeStore["stepsAfter"] = async (id) => {
+    const { rows } = await adapter.query({
+      // Ids are in the order they were made (UUIDv7).
+      params: [id ?? ""],
+      sql: `SELECT DISTINCT transaction_id FROM change_log
+        WHERE undone_at IS NULL AND transaction_id > ?
+        ORDER BY transaction_id DESC`,
+    });
+    return rows.map(([step]) => String(step));
+  };
+
+  const isInEffect: TreeStore["isInEffect"] = async (id) => {
+    const { rows } = await adapter.query({
+      params: [id],
+      sql: "SELECT 1 FROM change_steps WHERE id = ? AND json_array_length(toggles) % 2 = 0",
+    });
+    return rows.length > 0;
   };
 
   const redo: TreeStore["redo"] = async () => {
@@ -421,10 +460,12 @@ export const openTreeStore = async (
     search: async (input, searchOptions) =>
       await searchTree(adapter, input, searchOptions),
     history,
+    isInEffect,
     redo,
     redoDepth,
     rows: async () => await loadRows(db),
     snapshot: async () => await loadSnapshot(db),
+    stepsAfter,
     undo,
     undoDepth,
     write,

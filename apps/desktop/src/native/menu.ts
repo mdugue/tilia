@@ -192,6 +192,9 @@ const fileMenu = (state: ShellState, platform: Platform): SubmenuOptions => ({
     command("duplicate", shellLabel("file.duplicate"), {
       enabled: state.hasProject,
     }),
+    command("import-file", shellLabel("file.import"), {
+      enabled: state.hasProject,
+    }),
     command("transfer", shellLabel("file.export"), {
       accelerator: shellAccelerator("app.export", platform),
       enabled: state.hasProject,
