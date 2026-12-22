@@ -1234,7 +1234,10 @@ const Workspace = ({
         {panel}
       </div>
       {foot ? (
-        <div className="border-border border-t p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+        <div
+          className="border-border border-t p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]"
+          data-slot="panel-foot"
+        >
           {foot}
         </div>
       ) : null}

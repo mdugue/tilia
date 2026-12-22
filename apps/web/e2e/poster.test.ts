@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { DEMO_PROJECT_NAME } from "@urahn/core";
 
+import { PHONE } from "./harness/app";
 import type { App } from "./harness/app";
 import { e2e, expect } from "./harness/e2e";
 import {
@@ -478,6 +479,28 @@ e2e(
     expect(png.subarray(1, 4).toString()).toBe("PNG");
   }
 );
+
+// The message about a saved file stands beside the panel: the next file does
+// not wait until it is gone.
+for (const [where, options] of [
+  ["on a computer", {}],
+  ["on a phone", { viewport: PHONE }],
+] as const) {
+  e2e(
+    `a saved poster's message leaves the save button free ${where}`,
+    options,
+    async (app) => {
+      const page = await openGestalten(app, "/poster?kind=tree&part=ancestors");
+      const savePdf = button(page, t("poster:savePdf"));
+      await saveFile(savePdf);
+      const message = toast(page, t("poster:export.done"));
+      await expect(message).toBeVisible();
+      await saveFile(savePdf);
+      // Both are said: the first message was still there.
+      await expect(message).toHaveCount(2);
+    }
+  );
+}
 
 // A plan is folded like a road map: the app works out the sheet that suits
 // the tree, and the PDF has the tree on its front and the cover with the

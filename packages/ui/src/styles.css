@@ -1090,6 +1090,21 @@
    * What the poster cannot show yet, said over it: the lines stand in one
    * place, one under the other where more than one holds.
    */
+  /*
+   * "Gestalten" has its main button (the PDF) at the foot of the panel, where
+   * messages stand elsewhere: they stand over the poster instead, beside the
+   * panel (22rem), or on a phone above it (1.2 of 2.2 parts of the page).
+   */
+  :root:has([data-slot="panel-foot"])
+    [data-slot="toast-region"][data-side="bottom"] {
+    bottom: calc(100% * 1.2 / 2.2);
+
+    @media (width >= 48rem) {
+      bottom: 0;
+      inset-inline-end: 22rem;
+    }
+  }
+
   [data-slot="poster-notices"] {
     position: absolute;
     inset-block-start: 0.75rem;
