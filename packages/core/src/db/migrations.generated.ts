@@ -145,5 +145,12 @@ export const MIGRATIONS: readonly Migration[] = [
       "DROP INDEX `family_children_unique_idx`;",
       "CREATE UNIQUE INDEX `family_children_unique_idx` ON `family_children` (`family_id`,`child_id`) WHERE \"family_children\".\"deleted_at\" IS NULL;"
     ]
+  },
+  {
+    "id": "20261222165424_poster_designs",
+    "statements": [
+      "CREATE TABLE `poster_designs` (\n\t`id` text PRIMARY KEY,\n\t`created_at` integer NOT NULL,\n\t`updated_at` integer NOT NULL,\n\t`deleted_at` integer,\n\t`name` text,\n\t`person_id` text NOT NULL,\n\t`kind` text NOT NULL,\n\t`part` text NOT NULL,\n\t`settings` text NOT NULL,\n\t`preview` text\n);",
+      "CREATE INDEX `poster_designs_person_idx` ON `poster_designs` (`person_id`);"
+    ]
   }
 ];

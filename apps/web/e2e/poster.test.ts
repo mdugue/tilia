@@ -875,8 +875,13 @@ e2e(
       )
     ).toHaveCount(0);
     await byRoleStarting(page, "button", leave).click();
-    // The popover fades out with the same words the toast says.
-    await expect(byRoleStarting(page, "button", leave)).toHaveCount(0);
+    // The popover fades out with the same words the toast says. Its button
+    // is no button any more while it does, so wait for the words to go.
+    await expect(
+      byRole(page, "region", t("poster:title")).getByText(leave, {
+        exact: true,
+      })
+    ).toHaveCount(0);
     await expect(toast(page, leave)).toBeVisible();
     await expect(families).toContainText(branch);
     // The panel lists what was left out, each with its way back.
@@ -1354,5 +1359,99 @@ e2e(
       page.getByRole("listbox", { name: t("poster:colours.presets") })
     ).toBeVisible();
     await expect(menuItem(page, t("common:canvas.zoomIn"))).toHaveCount(0);
+  }
+);
+
+// A design is kept with one press, stays as it was kept while something
+// else is tried out on it, and waits at the start of Gestalten.
+e2e(
+  "a poster is kept as a design, changed and found again",
+  { fixture: "lindner-media" },
+  async (app) => {
+    const page = await openGestalten(
+      app,
+      `/poster/${app.demo.personId("Sabine Wolf")}?kind=fan&part=ancestors`
+    );
+    const frame = page.getByRole("switch", { name: t("poster:frame") });
+    const name = `${t("poster:kind.fan")} – ${t("poster:file.ancestors", { name: "Sabine Wolf" })}`;
+    await button(page, t("poster:designs.keep")).click();
+    await expect(toast(page, t("poster:designs.kept"))).toBeVisible();
+    await expect(button(page, t("poster:designs.isKept"))).toBeDisabled();
+    await expect(status(page, name)).toBeVisible();
+
+    // What is tried out is kept as another design; the first stays as it was.
+    await openSection(page, t("poster:sections.look"));
+    await frame.click();
+    await expect(frame).toBeChecked();
+    await expect(button(page, t("poster:designs.update"))).toBeVisible();
+    await button(page, t("common:actions.more")).click();
+    await menuItem(page, t("poster:designs.keepNew")).click();
+    await expect(status(page, `${name} 2`)).toBeVisible();
+
+    // Undone, the first design is open again with what was tried out.
+    await button(page, t("common:actions.undo")).first().click();
+    await expect(status(page, name)).toBeVisible();
+    await expect(frame).toBeChecked();
+    await button(page, t("common:actions.more")).click();
+    await menuItem(page, t("poster:designs.keepNew")).click();
+    await expect(status(page, `${name} 2`)).toBeVisible();
+
+    // The designs outlive the session.
+    await app.reload();
+    await openGestalten(app, "/poster");
+    await page.getByRole("link", { exact: true, name }).click();
+    await openSection(page, t("poster:sections.look"));
+    await expect(frame).not.toBeChecked();
+
+    // Taken over, the change is in the design.
+    await frame.click();
+    await button(page, t("poster:designs.update")).click();
+    await expect(toast(page, t("poster:designs.updated"))).toBeVisible();
+    await expect(button(page, t("poster:designs.isKept"))).toBeVisible();
+    // Another change can be dropped again.
+    await frame.click();
+    await button(page, t("common:actions.more")).click();
+    await menuItem(page, t("poster:designs.revert")).click();
+    await expect(frame).toBeChecked();
+    await expect(button(page, t("poster:designs.isKept"))).toBeVisible();
+  }
+);
+
+e2e(
+  "a kept design is renamed, duplicated and deleted at the start",
+  { fixture: "lindner-media" },
+  async (app) => {
+    const page = await openGestalten(app, "/poster?kind=tree");
+    await button(page, t("poster:designs.keep")).click();
+    await expect(toast(page, t("poster:designs.kept"))).toBeVisible();
+    await openRoute(app, "/persons", t("shell:nav.persons"));
+    await openGestalten(app, "/poster");
+    const designs = page
+      .getByRole("region", { name: t("poster:designs.title") })
+      .getByRole("link");
+    await expect(designs).toHaveCount(1);
+
+    const shows = `${t("poster:kind.tree")} – ${t("poster:file.ancestors", { name: "Sabine Wolf" })}`;
+    await button(page, t("poster:designs.more", { name: shows })).click();
+    await menuItem(page, t("poster:designs.rename")).click();
+    const field = textbox(page, t("poster:designs.name"));
+    await field.fill("Für den Flur");
+    await field.press("Enter");
+    await expect(designs).toHaveText("Für den Flur");
+
+    const more = button(
+      page,
+      t("poster:designs.more", { name: "Für den Flur" })
+    );
+    await more.click();
+    await menuItem(page, t("poster:designs.duplicate")).click();
+    await expect(designs).toHaveText(["Für den Flur 2", "Für den Flur"]);
+    await more.click();
+    await menuItem(page, t("common:actions.delete")).click();
+    await expect(designs).toHaveText(["Für den Flur 2"]);
+    await expect(toast(page, t("common:feedback.deleted"))).toBeVisible();
+    // The newest message stands first.
+    await button(page, t("common:actions.undo")).first().click();
+    await expect(designs).toHaveCount(2);
   }
 );

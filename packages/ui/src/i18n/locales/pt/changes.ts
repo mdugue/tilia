@@ -20,6 +20,7 @@ export default {
     persons: "pessoa",
     place_names: "nome de lugar",
     places: "lugar",
+    poster_designs: "design",
     repositories: "acervo",
     research_notes: "nota",
     sources: "fonte",
