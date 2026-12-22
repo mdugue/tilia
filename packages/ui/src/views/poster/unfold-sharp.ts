@@ -10,14 +10,15 @@ import { seenOf } from "./unfold";
 import type { SidePart, UnfoldScene } from "./unfold";
 
 /*
- * What a zoom brings close of the folded plan, painted once more at the size
- * it is seen at: the pictures of its two whole sides would be coarse there.
+ * How the two sides of the folded plan become pictures: each once as a whole,
+ * and what a zoom brings close once more at the size it is seen at, where
+ * the picture of the whole side would be coarse.
  */
 
 /** From how far away the plan is seen, in pixels. */
 export const DISTANCE = 2600;
 /** This long after the last move the panels are drawn at the size they rest in. */
-export const REST_MS = 120;
+const REST_MS = 120;
 /** The part in view is painted at this many pixels at most, for each side. */
 const SHARP_PIXELS = 12_000_000;
 /** Painted beyond the view, as a share of it: room to move before the next. */
@@ -27,6 +28,9 @@ const LITTLE_LARGER = 1.2;
 /** A sharp part this much too coarse, or too fine, is painted anew. */
 const COARSE = 1.05;
 const FINE = 1.4;
+/** A size this near to the one drawn looks as sharp: nothing is drawn anew. */
+const SHARP_ENOUGH = 0.01;
+
 export interface Sheet {
   width: number;
   height: number;
@@ -39,79 +43,35 @@ export interface Room {
   ratio: number;
 }
 
-/** The part of a side in view, painted for the size it is seen at. */
-export interface Sharp extends SidePart {
-  content: unknown;
-  picture: ImageBitmap;
-  /** The screen's pixels for a millimetre it was painted with. */
-  perMm: number;
-}
-
-/** What the frame shows of the stage, in the stage's own pixels, and its zoom. */
-export interface View extends SidePart {
-  zoom: number;
-}
-
-/**
- * What is in view, each time the canvas has come to rest; `null` before.
- * Read from the page, where a glide or a gesture has really arrived.
- */
-export const useView = (
-  stageRef: RefObject<HTMLElement | null>
-): View | null => {
-  const [view, setView] = useState<View | null>(null);
-  useEffect(() => {
-    const stage = stageRef.current;
-    const frame = stage?.closest('[data-slot="canvas"]');
-    const world = stage?.closest<HTMLElement>('[data-slot="canvas-world"]');
-    let timer = 0;
-    const read = () => {
-      if (!(stage && frame && world)) {
-        return;
-      }
-      if (world.dataset.gliding !== undefined) {
-        later();
-        return;
-      }
-      const shown = stage.getBoundingClientRect();
-      const seen = frame.getBoundingClientRect();
-      const zoom = shown.width / Math.max(1, stage.offsetWidth);
-      setView({
-        bottom: (seen.bottom - shown.top) / zoom,
-        left: (seen.left - shown.left) / zoom,
-        right: (seen.right - shown.left) / zoom,
-        top: (seen.top - shown.top) / zoom,
-        zoom,
-      });
-    };
-    const later = () => {
-      clearTimeout(timer);
-      timer = window.setTimeout(read, REST_MS);
-    };
-    later();
-    const moved = new MutationObserver(later);
-    const resized = new ResizeObserver(later);
-    if (stage && world) {
-      moved.observe(world, { attributeFilter: ["style", "data-gliding"] });
-      resized.observe(stage);
-    }
-    return () => {
-      clearTimeout(timer);
-      moved.disconnect();
-      resized.disconnect();
-    };
-  }, [stageRef]);
-  return view;
-};
-
+/** A part of a side, at `perMm` pixels of the screen for a millimetre. */
 type SeenPart = SidePart & { perMm: number };
 
+/** What to paint of a side, and what of it has to be there. */
+interface Wanted extends SeenPart {
+  inView: SidePart;
+}
+
+/** One side as it is drawn in the page. */
+interface PlanSide {
+  /** What it shows: another value is another drawing. */
+  content: unknown;
+  /** Written out once for all that is painted of it; `null` for a blank side. */
+  drawing: () => PosterDrawing | null;
+}
+
+/** A part of a side as a picture, `null` where the side is blank. */
+interface Painted extends SeenPart {
+  side: PlanSide;
+  picture: ImageBitmap | null;
+}
+
+/** The part of a side in view, painted for the size it is seen at. */
+export interface Sharp extends SeenPart {
+  picture: ImageBitmap;
+}
+
 /** `seen` with room around it to move, within the sheet. */
-const partAround = (
-  seen: SidePart,
-  sheet: { width: number; height: number },
-  margin: number
-): SidePart => {
+const partAround = (seen: SidePart, sheet: Sheet, margin: number): SidePart => {
   const roomX = (seen.right - seen.left) * margin;
   const roomY = (seen.bottom - seen.top) * margin;
   return {
@@ -129,9 +89,9 @@ const partAround = (
  */
 const sharperOf = (
   seen: SeenPart | null,
-  sheet: { width: number; height: number },
+  sheet: Sheet,
   perMm: number
-): SeenPart | null => {
+): Wanted | null => {
   if (!seen) {
     return null;
   }
@@ -141,133 +101,229 @@ const sharperOf = (
     seen.perMm,
     Math.sqrt(SHARP_PIXELS / Math.max(1, area))
   );
-  return fine > perMm * LITTLE_LARGER ? { ...part, perMm: fine } : null;
+  return fine > perMm * LITTLE_LARGER
+    ? { ...part, inView: partAround(seen, sheet, 0), perMm: fine }
+    : null;
 };
 
-/** Whether `sharp` still shows all of `inView`, neither coarser nor far finer than `perMm`. */
-const serves = (sharp: Sharp, inView: SidePart, perMm: number): boolean =>
-  sharp.left <= inView.left &&
-  sharp.top <= inView.top &&
-  sharp.right >= inView.right &&
-  sharp.bottom >= inView.bottom &&
-  sharp.perMm * COARSE >= perMm &&
-  sharp.perMm <= perMm * FINE;
+/** Whether `part` shows all that is in view, neither coarser nor far finer than wanted. */
+const serves = (part: SeenPart, { inView, perMm }: Wanted): boolean =>
+  part.left <= inView.left &&
+  part.top <= inView.top &&
+  part.right >= inView.right &&
+  part.bottom >= inView.bottom &&
+  part.perMm * COARSE >= perMm &&
+  part.perMm <= perMm * FINE;
 
 /**
- * The part of a side in view, painted at the size it is seen at once
- * everything rests; `null` where the panels as they are drawn, at `perMm`
- * pixels of the screen for a millimetre, will do.
+ * The picture of the part `wanted` of a side; the one before stays until it
+ * is there. Nothing is painted while what is there, or on its way, serves.
+ * All paint one after the other in `queueRef`, so only one is held twice.
  */
-export const useSharp = (
-  drawn: () => SVGSVGElement | null | undefined,
-  sheet: { width: number; height: number },
-  content: unknown,
-  seen: SeenPart | null,
-  perMm: number,
+const usePainted = (
+  side: PlanSide,
+  wanted: Wanted | null,
   queueRef: RefObject<Promise<void>>
-): Sharp | null => {
-  const [painted, setPainted] = useState<Sharp | null>(null);
-  // What was painted for another drawing is not shown over this one.
-  const sharp = painted?.content === content ? painted : null;
-  const wanted = useMemo(
-    () => sharperOf(seen, sheet, perMm),
-    [seen, sheet, perMm]
-  );
-  const svgOf = useEffectEvent(drawn);
-  const isServed = useEffectEvent(
-    (part: SeenPart): boolean =>
-      sharp !== null &&
-      seen !== null &&
-      serves(sharp, partAround(seen, sheet, 0), part.perMm)
-  );
-  /** The drawing is written out once for all its parts. */
-  const writtenRef = useRef<{ content: unknown; drawing: PosterDrawing }>(null);
+): Painted | null => {
+  const [painted, setPainted] = useState<Painted | null>(null);
+  if (painted && !wanted) {
+    // Pictures are large: none is kept that nothing shows.
+    setPainted(null);
+  }
+  const askedRef = useRef<{ side: PlanSide; part: Wanted }>(null);
   useEffect(() => {
-    let current = wanted !== null && !isServed(wanted);
-    const paint = async (part: SeenPart) => {
-      const svg = current ? svgOf() : null;
-      if (!svg) {
+    if (!wanted) {
+      askedRef.current = null;
+      return;
+    }
+    const before = askedRef.current;
+    if (before?.side === side && serves(before.part, wanted)) {
+      return;
+    }
+    const asked = { part: wanted, side };
+    askedRef.current = asked;
+    const paint = async () => {
+      if (askedRef.current !== asked) {
         return;
       }
-      let written = writtenRef.current;
-      if (!written || written.content !== content) {
-        written = { content, drawing: drawingOfSvg(svg) };
-        writtenRef.current = written;
-      }
-      const width = part.right - part.left;
-      const height = part.bottom - part.top;
-      const picture = await written.drawing.paint(
-        { height, left: part.left, top: part.top, width },
-        Math.max(1, Math.round(width * part.perMm)),
-        Math.max(1, Math.round(height * part.perMm))
-      );
-      if (current) {
-        setPainted({ ...part, content, picture });
+      const { bottom, left, perMm, right, top } = wanted;
+      const [width, height] = [right - left, bottom - top];
+      const picture =
+        (await side
+          .drawing()
+          ?.paint(
+            { height, left, top, width },
+            Math.max(1, Math.round(width * perMm)),
+            Math.max(1, Math.round(height * perMm))
+          )) ?? null;
+      if (askedRef.current === asked) {
+        setPainted({ bottom, left, perMm, picture, right, side, top });
       } else {
-        picture.close();
+        picture?.close();
       }
     };
-    if (wanted && current) {
-      const before = queueRef.current;
-      queueRef.current = run(async () => {
-        await before;
-        await paint(wanted);
-      });
-    }
-    return () => {
-      current = false;
-    };
-  }, [wanted, content, queueRef]);
+    const queue = queueRef.current;
+    queueRef.current = run(async () => {
+      await queue;
+      await paint();
+    });
+  }, [side, wanted, queueRef]);
   useEffect(
     () => () => {
-      painted?.picture.close();
+      askedRef.current = null;
+    },
+    []
+  );
+  // Let go of once the next one stands, and with the view.
+  useEffect(
+    () => () => {
+      painted?.picture?.close();
     },
     [painted]
   );
-  return seen && !wanted ? null : sharp;
+  return painted;
 };
 
-/** The parts of both sides in view, once the plan and the canvas rest. */
-export const useSeen = (
+/**
+ * One side of the plan as pictures: the whole of it at `perMm` pixels a
+ * millimetre, and over it what is in view, sharper than the panels are drawn
+ * (`drawnMm`), where they are too coarse. `ready` once the whole shows
+ * `content`.
+ */
+export const useSide = (
+  drawn: () => SVGSVGElement | null | undefined,
+  sheet: Sheet,
+  content: unknown,
+  { perMm, drawnMm }: { perMm: number; drawnMm: number },
+  seen: SeenPart | null,
+  queueRef: RefObject<Promise<void>>
+): { picture: ImageBitmap | null; ready: boolean; sharp: Sharp | null } => {
+  const side = useMemo((): PlanSide => {
+    let drawing: PosterDrawing | null = null;
+    return {
+      content,
+      drawing: () => {
+        const svg = drawing ? null : drawn();
+        drawing = svg ? drawingOfSvg(svg) : drawing;
+        return drawing;
+      },
+    };
+  }, [content, drawn]);
+  const all = useMemo((): Wanted => {
+    const whole = { bottom: sheet.height, left: 0, right: sheet.width, top: 0 };
+    return { ...whole, inView: whole, perMm };
+  }, [sheet, perMm]);
+  const close = useMemo(
+    () => sharperOf(seen, sheet, drawnMm),
+    [seen, sheet, drawnMm]
+  );
+  const whole = usePainted(side, all, queueRef);
+  const part = usePainted(side, close, queueRef);
+  // What was painted of another drawing is not shown over this one.
+  const sharp = useMemo((): Sharp | null => {
+    const picture = part?.side === side ? part.picture : null;
+    return part && picture ? { ...part, picture } : null;
+  }, [part, side]);
+  return {
+    picture: whole?.picture ?? null,
+    ready: whole?.side === side,
+    sharp,
+  };
+};
+
+/** The plan as it last came to rest. */
+interface Rest {
+  /** Pixels of the page for a millimetre, before the canvas's zoom. */
+  drawn: number;
+  /** The parts of its sides in view. */
+  front: SeenPart | null;
+  back: SeenPart | null;
+}
+
+/**
+ * How large the plan is and what is in view of it, each time it and the
+ * canvas have come to rest. Read from the page, where a glide or a gesture
+ * has really arrived.
+ */
+export const useRest = (
+  stageRef: RefObject<HTMLElement | null>,
   scene: UnfoldScene,
   panels: Panels,
   sheet: Sheet,
   scale: number,
-  room: Room,
-  view: View | null
-): { front: SeenPart | null; back: SeenPart | null } => {
-  const [seen, setSeen] = useState<{
-    front: SeenPart | null;
-    back: SeenPart | null;
-  }>({ back: null, front: null });
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      if (!view) {
-        return;
+  ratio: number
+): Rest => {
+  const [rest, setRest] = useState<Rest>({
+    back: null,
+    drawn: scale,
+    front: null,
+  });
+  const read = useEffectEvent((stage: HTMLElement, frame: Element) => {
+    const shown = stage.getBoundingClientRect();
+    const seen = frame.getBoundingClientRect();
+    const zoom = shown.width / Math.max(1, stage.offsetWidth);
+    // From the middle of the stage, in its own pixels.
+    const x = (shown.left + shown.right) / 2;
+    const y = (shown.top + shown.bottom) / 2;
+    const { back, front } = seenOf(
+      scene,
+      panels,
+      panelSize(panels, sheet),
+      scale,
+      DISTANCE,
+      {
+        bottom: (seen.bottom - y) / zoom,
+        left: (seen.left - x) / zoom,
+        right: (seen.right - x) / zoom,
+        top: (seen.top - y) / zoom,
       }
-      const { back, front } = seenOf(
-        scene,
-        panels,
-        panelSize(panels, sheet),
-        scale,
-        DISTANCE,
-        {
-          bottom: view.bottom - room.height / 2,
-          left: view.left - room.width / 2,
-          right: view.right - room.width / 2,
-          top: view.top - room.height / 2,
-        }
-      );
-      const sharpAs = (side: typeof front): SeenPart | null =>
-        side && {
-          ...side,
-          perMm: scale * view.zoom * side.nearer * room.ratio,
-        };
-      setSeen({ back: sharpAs(back), front: sharpAs(front) });
-    }, REST_MS);
-    return () => {
-      clearTimeout(timer);
+    );
+    const sharpAs = (side: typeof front): SeenPart | null =>
+      side && { ...side, perMm: scale * zoom * side.nearer * ratio };
+    setRest(({ drawn }) => ({
+      back: sharpAs(back),
+      drawn: Math.abs(scale / drawn - 1) < SHARP_ENOUGH ? drawn : scale,
+      front: sharpAs(front),
+    }));
+  });
+  /** Waits for the rest anew, now that the plan is another. */
+  const laterRef = useRef<(plan: unknown) => void>(null);
+  useEffect(() => {
+    const stage = stageRef.current;
+    const frame = stage?.closest('[data-slot="canvas"]');
+    const world = stage?.closest<HTMLElement>('[data-slot="canvas-world"]');
+    let timer = 0;
+    const settle = () => {
+      if (world?.dataset.gliding !== undefined) {
+        later();
+      } else if (stage && frame) {
+        read(stage, frame);
+      }
     };
-  }, [scene, panels, sheet, scale, room, view]);
-  return seen;
+    const later = () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(settle, REST_MS);
+    };
+    laterRef.current = later;
+    const moved = new MutationObserver(later);
+    const resized = new ResizeObserver(later);
+    if (stage && world) {
+      moved.observe(world, { attributeFilter: ["style", "data-gliding"] });
+      resized.observe(stage);
+    }
+    return () => {
+      laterRef.current = null;
+      clearTimeout(timer);
+      moved.disconnect();
+      resized.disconnect();
+    };
+  }, [stageRef]);
+  const plan = useMemo(
+    () => ({ panels, ratio, scale, scene, sheet }),
+    [panels, ratio, scale, scene, sheet]
+  );
+  useEffect(() => {
+    laterRef.current?.(plan);
+  }, [plan]);
+  return rest;
 };

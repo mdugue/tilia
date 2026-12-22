@@ -261,7 +261,7 @@ export interface SidePart {
 }
 
 /** What is seen of one side, and how much larger than at depth 0 at most. */
-export interface SeenSide extends SidePart {
+interface SeenSide extends SidePart {
   nearer: number;
 }
 

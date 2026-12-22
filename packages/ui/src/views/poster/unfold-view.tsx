@@ -7,9 +7,11 @@ import {
   SliderTrack,
 } from "@ui-sdk/react/slider";
 import {
+  createContext,
   memo,
+  use,
+  useCallback,
   useEffect,
-  useEffectEvent,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -19,21 +21,19 @@ import type { PointerEvent, RefObject } from "react";
 
 import {
   createCanvasController,
-  FIT_PADDING,
   prefersReducedMotion,
 } from "../../components/canvas/canvas";
+import type { CanvasController } from "../../components/canvas/canvas";
 import { Canvas } from "../../components/canvas/canvas-parts";
 import { useTranslation } from "../../i18n";
 import { motionTokens } from "../../lib/css-token";
-import { run } from "../../lib/run";
 import { glide, mix } from "../tree/glide";
 import { freePanels } from "./back-parts";
-import { drawingOfSvg } from "./export";
 import { panelSize } from "./paper";
 import type { Panels } from "./paper";
 import { columnOn, scaleIn, stopsOf, unfoldedAt } from "./unfold";
-import type { UnfoldFace, UnfoldScene } from "./unfold";
-import { DISTANCE, REST_MS, useSeen, useSharp, useView } from "./unfold-sharp";
+import type { SidePart, UnfoldFace, UnfoldScene } from "./unfold";
+import { DISTANCE, useRest, useSide } from "./unfold-sharp";
 import type { Room, Sharp, Sheet } from "./unfold-sharp";
 
 /*
@@ -47,10 +47,6 @@ const MOST_PIXELS = 16_000_000;
 /** The closed plan takes this much of the stage's height. */
 const CLOSED_SHARE = 0.74;
 const WIDE_SHARE = 0.92;
-/** Before the stage is measured, panels still have a size. */
-const LEAST_DRAWN = 0.1;
-/** A size this near to the one drawn looks as sharp: nothing is drawn anew. */
-const SHARP_ENOUGH = 0.01;
 const HIGH_SHARE = 0.94;
 /** From one stop to the next takes this many glides: paper is slower than a panel. */
 const GLIDES_A_STOP = 3;
@@ -74,61 +70,6 @@ const LIGHT = [0.32, 0.3] as const;
 
 const CREASE_SHADE =
   "linear-gradient(90deg, rgb(40 30 20 / 0.16), transparent 3%, transparent 97%, rgb(255 255 255 / 0.2))";
-
-/** The front or back of the sheet as a picture, `null` for a blank back. */
-type Side = ImageBitmap | null;
-
-/**
- * One side painted from its drawing in the page at `perMm` pixels a
- * millimetre, anew when `content` changes; `painted` while the picture is
- * that of `content`. Sides wait for one another in `queueRef`, so only one is
- * held twice.
- */
-const useSide = (
-  drawn: () => SVGSVGElement | null | undefined,
-  { width, height }: { width: number; height: number },
-  content: unknown,
-  perMm: number,
-  queueRef: RefObject<Promise<void>>
-): { picture: Side; painted: boolean } => {
-  const [side, setSide] = useState<{ content: unknown; picture: Side }>();
-  const svgOf = useEffectEvent(drawn);
-  useEffect(() => {
-    let current = perMm > 0;
-    const paint = async () => {
-      const svg = current ? svgOf() : null;
-      const picture = svg
-        ? await drawingOfSvg(svg).paint(
-            { height, left: 0, top: 0, width },
-            Math.round(width * perMm),
-            Math.round(height * perMm)
-          )
-        : null;
-      if (current) {
-        setSide({ content, picture });
-      } else {
-        picture?.close();
-      }
-    };
-    const before = queueRef.current;
-    queueRef.current = run(async () => {
-      await before;
-      await paint();
-    });
-    return () => {
-      current = false;
-    };
-  }, [width, height, content, perMm, queueRef]);
-  const picture = side?.picture ?? null;
-  // Let go of once the next one stands, and with the view.
-  useEffect(
-    () => () => {
-      picture?.close();
-    },
-    [picture]
-  );
-  return { painted: side?.content === content, picture };
-};
 
 const keyOf = (column: number, row: number, back: boolean): string =>
   `${back ? "back" : "front"}:${column}:${row}`;
@@ -187,8 +128,8 @@ const FaceView = ({
   row: number;
   back: boolean;
   panels: Panels;
-  picture: Side;
-  sheet: { width: number; height: number };
+  picture: ImageBitmap | null;
+  sheet: Sheet;
   ground: string;
   faces: Movers;
   /** Pixels of the page for a millimetre: as large as the panel is seen at rest, so its letters are sharp. */
@@ -256,37 +197,57 @@ const FaceView = ({
 };
 const Face = memo(FaceView);
 
+/** What `sharp` shows of a panel, `null` if no more than a hair's breadth. */
+const partOn = (
+  { bottom, left, perMm, right, top }: Sharp,
+  panels: Panels,
+  panel: Sheet,
+  face: { column: number; row: number; back: boolean }
+): SidePart | null => {
+  const startX = columnOn(panels, face) * panel.width;
+  const startY = face.row * panel.height;
+  const part = {
+    bottom: Math.min(bottom, startY + panel.height),
+    left: Math.max(left, startX),
+    right: Math.min(right, startX + panel.width),
+    top: Math.max(top, startY),
+  };
+  const hair = 1 / perMm;
+  return part.right - part.left > hair && part.bottom - part.top > hair
+    ? part
+    : null;
+};
+
 /**
  * The sharp part of one panel, over its face: laid out at the size it is
  * seen at, so no browser draws it small first and enlarges it.
  */
 const SharpFaceView = ({
-  column,
-  row,
-  back,
-  panels,
-  sheet,
-  sharp,
+  bottom,
   faces,
+  left,
+  mover,
   ratio,
-}: {
-  column: number;
-  row: number;
-  back: boolean;
-  panels: Panels;
-  sheet: { width: number; height: number };
-  sharp: Sharp;
+  right,
+  sharp,
+  startX,
+  startY,
+  top,
+  wide,
+}: SidePart & {
   faces: Movers;
+  /** Its key among the movers. */
+  mover: string;
   ratio: number;
+  sharp: Sharp;
+  /** Where its panel starts on the side, and how wide that is, in mm. */
+  startX: number;
+  startY: number;
+  wide: number;
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const panel = panelSize(panels, sheet);
-  const startX = columnOn(panels, { back, column }) * panel.width;
-  const startY = row * panel.height;
-  const left = Math.max(sharp.left, startX);
-  const top = Math.max(sharp.top, startY);
-  const width = Math.min(sharp.right, startX + panel.width) - left;
-  const height = Math.min(sharp.bottom, startY + panel.height) - top;
+  const width = right - left;
+  const height = bottom - top;
   const drawn = sharp.perMm / ratio;
   useLayoutEffect(() => {
     const canvas = canvasRef.current;
@@ -309,11 +270,12 @@ const SharpFaceView = ({
         canvas.height
       );
   }, [sharp, left, top, width, height]);
-  const { elementRef, shadeRef } = useMover(
-    faces,
-    `sharp:${keyOf(column, row, back)}`,
-    { apart: SHARP_OUT, drawn, left: left - startX, top: top - startY }
-  );
+  const { elementRef, shadeRef } = useMover(faces, mover, {
+    apart: SHARP_OUT,
+    drawn,
+    left: left - startX,
+    top: top - startY,
+  });
   return (
     <div
       className="absolute top-0 left-0 origin-top-left overflow-hidden backface-hidden"
@@ -327,7 +289,7 @@ const SharpFaceView = ({
         style={{
           backgroundImage: CREASE_SHADE,
           left: (startX - left) * drawn,
-          width: panel.width * drawn,
+          width: wide * drawn,
         }}
       />
       <span
@@ -338,23 +300,6 @@ const SharpFaceView = ({
   );
 };
 const SharpFace = memo(SharpFaceView);
-
-/** Whether the panel has a part in `sharp`: a hair's breadth is none. */
-const isOn = (
-  sharp: Sharp,
-  panels: Panels,
-  panel: { width: number; height: number },
-  face: { column: number; row: number; back: boolean }
-): boolean => {
-  const left = columnOn(panels, face) * panel.width;
-  const top = face.row * panel.height;
-  return (
-    Math.min(sharp.right, left + panel.width) - Math.max(sharp.left, left) >
-      1 / sharp.perMm &&
-    Math.min(sharp.bottom, top + panel.height) - Math.max(sharp.top, top) >
-      1 / sharp.perMm
-  );
-};
 
 const matrixOf = (
   { across, corner, down, out }: UnfoldFace,
@@ -459,13 +404,10 @@ const useDrag = (at: number, last: number, put: (at: number) => void) => {
 const scaleOf = (
   scene: UnfoldScene,
   panels: Panels,
-  sheet: { width: number; height: number },
+  sheet: Sheet,
   room: { width: number; height: number }
 ): number => {
   const panel = panelSize(panels, sheet);
-  if (room.width <= 0 || room.height <= 0) {
-    return LEAST_DRAWN;
-  }
   return Math.min(
     scaleIn(
       scene,
@@ -475,22 +417,6 @@ const scaleOf = (
     ),
     (room.height * CLOSED_SHARE) / panel.height
   );
-};
-
-/** `scale` once it has come to rest: what is moving is not drawn anew. */
-const useRested = (scale: number): number => {
-  const [rested, setRested] = useState(LEAST_DRAWN);
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setRested((current) =>
-        Math.abs(scale / current - 1) < SHARP_ENOUGH ? current : scale
-      );
-    }, REST_MS);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [scale]);
-  return rested === LEAST_DRAWN ? scale : rested;
 };
 
 interface PlanDrawings {
@@ -505,9 +431,11 @@ interface PlanDrawings {
   ground: string;
 }
 
+/** How far the plan is open: only its panels follow, not the canvas. */
+const AtContext = createContext(0);
+
 /** The plan itself, in the middle of the canvas: its panels in space. */
 const PlanStage = ({
-  at,
   back,
   backsRef,
   front,
@@ -519,7 +447,6 @@ const PlanStage = ({
   sheet,
   whole,
 }: PlanDrawings & {
-  at: number;
   label: string;
   panels: Panels;
   room: Room;
@@ -527,6 +454,7 @@ const PlanStage = ({
   /** The canvas's zoom at which the stage fills its frame. */
   whole: number;
 }) => {
+  const at = use(AtContext);
   const stageRef = useRef<HTMLDivElement>(null);
   const faces = useMemo((): Movers => new Map(), []);
   // Pixels a millimetre is painted with: closed, the plan is seen largest.
@@ -543,29 +471,25 @@ const PlanStage = ({
       ),
     [panels, sheet, room]
   );
-  const queueRef = useRef(Promise.resolve());
-  const frontOf = () => frontRef.current;
-  const backOf = () => backsRef.current?.querySelector("svg");
-  const frontSide = useSide(frontOf, sheet, front, perMm, queueRef);
-  const backSide = useSide(backOf, sheet, back, perMm, queueRef);
   const scene = useMemo(
     () => unfoldedAt(panels, sheet, at),
     [panels, sheet, at]
   );
   const scale = scaleOf(scene, panels, sheet, room);
-  const drawn = useRested(scale);
-  const seen = useSeen(scene, panels, sheet, scale, room, useView(stageRef));
-  // A panel is drawn from its side's picture at the size it has unzoomed.
-  const drawnMm = Math.min(perMm, drawn * room.ratio);
-  const sharpFront = useSharp(
-    frontOf,
-    sheet,
-    front,
-    seen.front,
-    drawnMm,
-    queueRef
+  const rest = useRest(stageRef, scene, panels, sheet, scale, room.ratio);
+  const sizes = {
+    // A panel is drawn from its side's picture at the size it has unzoomed.
+    drawnMm: Math.min(perMm, rest.drawn * room.ratio),
+    perMm,
+  };
+  const queueRef = useRef(Promise.resolve());
+  const frontOf = useCallback(() => frontRef.current, [frontRef]);
+  const backOf = useCallback(
+    () => backsRef.current?.querySelector("svg"),
+    [backsRef]
   );
-  const sharpBack = useSharp(backOf, sheet, back, seen.back, drawnMm, queueRef);
+  const frontSide = useSide(frontOf, sheet, front, sizes, rest.front, queueRef);
+  const backSide = useSide(backOf, sheet, back, sizes, rest.back, queueRef);
   const panel = panelSize(panels, sheet);
   // Each time, as a face or a sharp part of one may be new and has no place yet.
   useLayoutEffect(() => {
@@ -591,7 +515,7 @@ const PlanStage = ({
   });
   return (
     <div
-      aria-busy={!(frontSide.painted && backSide.painted)}
+      aria-busy={!(frontSide.ready && backSide.ready)}
       aria-label={label}
       className="absolute cursor-grab active:cursor-grabbing"
       ref={stageRef}
@@ -610,33 +534,37 @@ const PlanStage = ({
         {freePanels(panels, false).flatMap(({ column, row }) =>
           [false, true].flatMap((turned) => {
             const key = keyOf(column, row, turned);
-            const sharp = turned ? sharpBack : sharpFront;
+            const { picture, sharp } = turned ? backSide : frontSide;
+            const part =
+              sharp &&
+              partOn(sharp, panels, panel, { back: turned, column, row });
             return [
               <Face
                 back={turned}
                 column={column}
-                drawn={drawn}
+                drawn={rest.drawn}
                 faces={faces}
                 ground={ground}
                 key={key}
                 panels={panels}
                 ratio={room.ratio}
-                picture={(turned ? backSide : frontSide).picture}
+                picture={picture}
                 row={row}
                 sheet={sheet}
               />,
-              sharp &&
-              isOn(sharp, panels, panel, { back: turned, column, row }) ? (
+              sharp && part ? (
                 <SharpFace
-                  back={turned}
-                  column={column}
+                  {...part}
                   faces={faces}
                   key={`sharp:${key}`}
-                  panels={panels}
+                  mover={`sharp:${key}`}
                   ratio={room.ratio}
-                  row={row}
                   sharp={sharp}
-                  sheet={sheet}
+                  startX={
+                    columnOn(panels, { back: turned, column }) * panel.width
+                  }
+                  startY={row * panel.height}
+                  wide={panel.width}
                 />
               ) : null,
             ];
@@ -681,6 +609,72 @@ const useRoom = (frameRef: RefObject<HTMLElement | null>): Room | null => {
   return room;
 };
 
+/** The canvas the plan lies on, as large as its frame. */
+const PlanCanvasView = ({
+  label,
+  panels,
+  sheet,
+  controller,
+  ...drawings
+}: PlanDrawings & {
+  controller: CanvasController;
+  label: string;
+  panels: Panels;
+  sheet: Sheet;
+}) => {
+  const { t } = useTranslation("common");
+  const frameRef = useRef<HTMLDivElement>(null);
+  const room = useRoom(frameRef);
+  /*
+   * The canvas counts in pixels of the plan at its size on paper, from the
+   * middle: a frame that gets larger, as for the full view, does not move or
+   * enlarge what was brought closer. `whole` is the zoom at which the open
+   * plan fills the frame, and the stage always is the frame at that zoom.
+   */
+  const whole = useMemo(() => {
+    // The last stop shows the back, the one before it the open front.
+    const open = stopsOf(panels).length - 2;
+    return room
+      ? scaleOf(unfoldedAt(panels, sheet, open), panels, sheet, room) /
+          PAPER_PER_MM
+      : 1;
+  }, [panels, sheet, room]);
+  const bounds = useMemo(() => {
+    const right = (room?.width ?? 0) / 2 / whole;
+    const bottom = (room?.height ?? 0) / 2 / whole;
+    return { bottom, left: -right, right, top: -bottom };
+  }, [room, whole]);
+  const maxZoom = Math.max(LEAST_MAX_ZOOM * whole, CLOSEST);
+  return (
+    <div className="absolute inset-0" ref={frameRef}>
+      {room ? (
+        <Canvas
+          bounds={bounds}
+          controller={controller}
+          description={t("canvas.pictureHint")}
+          fitMaxZoom={maxZoom}
+          // The plan leaves its own room around it.
+          fitPadding={0}
+          label={label}
+          maxZoom={maxZoom}
+          picture
+          wheelZooms
+        >
+          <PlanStage
+            {...drawings}
+            label={label}
+            panels={panels}
+            room={room}
+            sheet={sheet}
+            whole={whole}
+          />
+        </Canvas>
+      ) : null}
+    </div>
+  );
+};
+const PlanCanvas = memo(PlanCanvasView);
+
 /**
  * The plan folded up, to open and turn over by dragging, with a slider or
  * by its stops, and to be zoomed like a scan: brought closer, a drag moves
@@ -706,57 +700,20 @@ export const FoldedPlan = ({
   const drag = useDrag(at, last, put);
   const sheet = useMemo(() => ({ height, width }), [height, width]);
   const controller = useMemo(() => createCanvasController(), []);
-  const frameRef = useRef<HTMLDivElement>(null);
-  const room = useRoom(frameRef);
-  /*
-   * The canvas counts in pixels of the plan at its size on paper, from the
-   * middle: a frame that gets larger, as for the full view, does not move or
-   * enlarge what was brought closer. `whole` is the zoom at which the open
-   * plan fills the frame, and the stage always is the frame at that zoom.
-   */
-  const whole = useMemo(
-    () =>
-      room
-        ? scaleOf(unfoldedAt(panels, sheet, last - 1), panels, sheet, room) /
-          PAPER_PER_MM
-        : 1,
-    [panels, sheet, last, room]
-  );
-  // The canvas leaves some room around what it shows whole; the plan has its
-  // own already.
-  const bounds = useMemo(() => {
-    const right = ((room?.width ?? 0) / 2 - FIT_PADDING) / whole;
-    const bottom = ((room?.height ?? 0) / 2 - FIT_PADDING) / whole;
-    return { bottom, left: -right, right, top: -bottom };
-  }, [room, whole]);
-  const maxZoom = Math.max(LEAST_MAX_ZOOM * whole, CLOSEST);
   // The rail runs from the middle of the first stop's button to the last's.
   const inset = `${(100 / stops.length / 2).toFixed(3)}%`;
   return (
     <div className="flex h-full flex-col">
-      <div {...drag} className="relative min-h-0 flex-1" ref={frameRef}>
-        {room ? (
-          <Canvas
-            bounds={bounds}
+      <div {...drag} className="relative min-h-0 flex-1">
+        <AtContext value={at}>
+          <PlanCanvas
+            {...drawings}
             controller={controller}
-            description={t("common:canvas.pictureHint")}
-            fitMaxZoom={maxZoom}
             label={label}
-            maxZoom={maxZoom}
-            picture
-            wheelZooms
-          >
-            <PlanStage
-              {...drawings}
-              at={at}
-              label={label}
-              panels={panels}
-              room={room}
-              sheet={sheet}
-              whole={whole}
-            />
-          </Canvas>
-        ) : null}
+            panels={panels}
+            sheet={sheet}
+          />
+        </AtContext>
       </div>
       <div className="mx-auto flex w-full max-w-md flex-col gap-1 px-4 pb-4">
         <Slider

@@ -22,13 +22,19 @@ import {
   wheelZoomFactor,
 } from "./gestures";
 import type { DragSample, Velocity, WheelMemory } from "./gestures";
-import { homeView, homeZoom, startView, zoomToFit } from "./placement";
+import {
+  homeView,
+  homeZoom,
+  sameRect,
+  startView,
+  zoomToFit,
+} from "./placement";
 import { bindTrackpadPinch } from "./trackpad-pinch";
 
 const DEFAULT_MIN_ZOOM = 0.1;
 const DEFAULT_MAX_ZOOM = 4;
 /** Room left around what is shown whole, on every side. */
-export const FIT_PADDING = 24;
+const FIT_PADDING = 24;
 /** Room kept around a revealed box, clear of the chrome at the edges. */
 const REVEAL_PADDING = 56;
 const ZOOM_STEP = 1.25;
@@ -90,6 +96,8 @@ export interface CanvasOptions {
   maxZoom?: number;
   /** Fitting zooms in no further than this. */
   fitMaxZoom?: number;
+  /** The room left around what is shown whole, in pixels. */
+  fitPadding?: number;
   /** What screen readers hear after a zoom key. */
   zoomMessage: (percent: number) => string;
   /** A press on empty space that was not a drag. */
@@ -305,13 +313,15 @@ export const canvas = definePrimitive({
     };
     context.onDestroy(stopCoast);
 
+    const fitPadding = (): number =>
+      context.options().fitPadding ?? FIT_PADDING;
     const isPicture = (): boolean => context.options().picture === true;
     /** The zoom at which a picture shows whole: it never gets smaller. */
     const wholeZoom = (): number => {
       const { bounds, frame } = context.store.get();
       return Math.min(
         context.options().fitMaxZoom ?? 1,
-        Math.max(zoomToFit(bounds, frame, FIT_PADDING), Number.EPSILON)
+        Math.max(zoomToFit(bounds, frame, fitPadding()), Number.EPSILON)
       );
     };
 
@@ -436,7 +446,7 @@ export const canvas = definePrimitive({
       if (bounds.right > bounds.left && bounds.bottom > bounds.top) {
         viewport.fit(bounds, {
           maxZoom: context.options().fitMaxZoom,
-          padding: FIT_PADDING,
+          padding: fitPadding(),
         });
       }
     };
@@ -452,10 +462,10 @@ export const canvas = definePrimitive({
         frame,
         viewport.get().zoom,
         HOME_ZOOM,
-        FIT_PADDING,
+        fitPadding(),
         { minZoom: context.options().minZoom ?? DEFAULT_MIN_ZOOM }
       );
-      viewport.setViewport(homeView(bounds, home, frame, zoom, FIT_PADDING));
+      viewport.setViewport(homeView(bounds, home, frame, zoom, fitPadding()));
     };
 
     const startNow = (): void => {
@@ -467,7 +477,7 @@ export const canvas = definePrimitive({
         frame,
         home: options.home,
         minZoom: options.minZoom ?? DEFAULT_MIN_ZOOM,
-        padding: FIT_PADDING,
+        padding: fitPadding(),
         reading: HOME_ZOOM,
       });
       if (start) {
@@ -483,11 +493,7 @@ export const canvas = definePrimitive({
     context.onDestroy(
       context.store.subscribe(() => {
         const { bounds, whole } = context.store.get();
-        const same =
-          bounds.left === fitted.left &&
-          bounds.top === fitted.top &&
-          bounds.right === fitted.right &&
-          bounds.bottom === fitted.bottom;
+        const same = sameRect(bounds, fitted);
         fitted = bounds;
         if (!same && placed && whole && isPicture()) {
           fitNow();
@@ -802,6 +808,7 @@ export const canvas = definePrimitive({
     bounds: "value",
     controller: "value",
     fitMaxZoom: "number",
+    fitPadding: "number",
     full: "boolean",
     home: "value",
     itemMove: "action",

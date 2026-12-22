@@ -679,15 +679,11 @@ const MobileChrome = ({
   );
 };
 
-/** Escape ends the full view before it means anything else on the page. */
-const LeaveFullViewKey = () => {
-  useCommand("tree.leaveFull", leaveFullView);
-  return null;
-};
-
 /** Keeps the full view with the address, and with what the browser does. */
 const FullViewWatch = ({ route }: { route: Route }) => {
   const on = useFullView((state) => state.on);
+  // Before Escape means anything else on the page.
+  useCommand("tree.leaveFull", leaveFullView, { enabled: on });
   // With the page, not after it: the next one comes with its header.
   useLayoutEffect(() => {
     followFullView(route);
@@ -699,7 +695,7 @@ const FullViewWatch = ({ route }: { route: Route }) => {
       leaveFullView();
     };
   }, []);
-  return on ? <LeaveFullViewKey /> : null;
+  return null;
 };
 
 /** Frame around every project view: navigation, search, global dialogs. */
