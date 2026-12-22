@@ -14,7 +14,7 @@ import {
   rowWidth,
   YEARS_SIZE,
 } from "./layout";
-import type { PosterBox, PosterLayout } from "./layout";
+import type { Couple, PosterBox, PosterLayout } from "./layout";
 import { creasesOf, readableShare } from "./paper";
 import { drawingHeight, frameOf } from "./register";
 
@@ -40,6 +40,11 @@ const FARTHEST = 44;
 const MOST_PUSHED = 14;
 /** A bend in a line keeps at least this much between its two ends, or what it had. */
 const LEAST_BEND = 3;
+/**
+ * And this much before each box: across the sheet the bend stands halfway
+ * between two boxes pushed together, down it the year of a wedding needs room.
+ */
+const LEAST_END = [LEAST_GAP / 2, COUPLE_SIZE + 1.5] as const;
 /** Children in a pile hang on a rail beside them, by a piece no longer than this. */
 const LONGEST_STUB = RAIL;
 /** Differences below this come from reckoning, not from the drawing. */
@@ -166,14 +171,20 @@ type Hit = (box: PosterBox) => boolean;
 /** Boxes that move together, by their place in the list. */
 type Line = readonly number[];
 
-/** A line between boxes: those it begins between, the one it ends at, and how far that is to the side. */
+/** A line to a box, and what it hangs on. */
 interface Link {
+  /** The boxes it begins at or between; none where it branches off another line. */
   from: readonly number[];
+  /** The line it branches off. */
+  off?: Link;
   to: number;
   /** Along which it is to the side: across the way the line runs. */
   axis: Axis;
+  /** How far its end is to the side of its beginning. */
   aside: number;
   line: readonly Point[];
+  /** Its place among the lines of the layout, those to half brothers and sisters after the others. */
+  place: number;
 }
 
 const isAt = (box: PosterBox, [x, y]: Point): boolean =>
@@ -181,6 +192,47 @@ const isAt = (box: PosterBox, [x, y]: Point): boolean =>
   x < box.x + BOX_WIDTH + AT_BOX &&
   y > box.y - AT_BOX &&
   y < box.y + box.height + AT_BOX;
+
+/** Which piece of a line a point lies on, counted from its beginning. */
+const pieceAt = (line: readonly Point[], [x, y]: Point): number | undefined => {
+  const found = line.slice(1).findIndex(([toX, toY], index) => {
+    const [fromX, fromY] = line[index] ?? [toX, toY];
+    return (
+      x > Math.min(fromX, toX) - AT_BOX &&
+      x < Math.max(fromX, toX) + AT_BOX &&
+      y > Math.min(fromY, toY) - AT_BOX &&
+      y < Math.max(fromY, toY) + AT_BOX
+    );
+  });
+  return found === -1 ? undefined : found;
+};
+
+/** How far the place `point` of a line has gone, now that the line `was` is `now`. */
+const moveOn = (
+  point: Point,
+  was: readonly Point[],
+  now: readonly Point[]
+): Point => {
+  const piece = pieceAt(was, point);
+  if (piece === undefined || was.length !== now.length) {
+    return [0, 0];
+  }
+  const corner = was.findIndex((each) => samePlace(each, point));
+  const [before, after] = [
+    was[corner === -1 ? piece : corner],
+    now[corner === -1 ? piece : corner],
+  ];
+  const next = was[piece + 1];
+  if (!(before && after && next)) {
+    return [0, 0];
+  }
+  const by: Point = [after[0] - before[0], after[1] - before[1]];
+  if (corner !== -1) {
+    return by;
+  }
+  // Between two corners only the way across the piece counts.
+  return Math.abs(next[0] - before[0]) < EVEN ? [by[0], 0] : [0, by[1]];
+};
 
 /** What the lines of a tree tie together. */
 const linksOf = ({
@@ -197,7 +249,7 @@ const linksOf = ({
     ...lines.map((line, index) => ({ between: lineFrom?.[index], line })),
     ...halfLines.map((line, index) => ({ between: halfFrom?.[index], line })),
   ];
-  return all.flatMap(({ between = [], line }): Link[] => {
+  const links = all.flatMap(({ between = [], line }, place): Link[] => {
     const [first] = line;
     const last = line.at(-1);
     const next = line.find((point) => first && !samePlace(first, point));
@@ -205,34 +257,30 @@ const linksOf = ({
       return [];
     }
     const named = between.flatMap((id) => placeOf.get(id) ?? []);
-    const start = boxes.findIndex((box) => isAt(box, first));
-    const from = named.length > 0 || start === -1 ? named : [start];
+    const start =
+      named.length > 0 ? -1 : boxes.findIndex((box) => isAt(box, first));
+    const from = start === -1 ? named : [start];
     const to = boxes.findIndex((box) => isAt(box, last));
     const axis = Math.abs(next[0] - first[0]) < EVEN ? "x" : "y";
     const at = axis === "x" ? 0 : 1;
     // A rail goes where its pile goes, so it is the rail that has to stay aside.
     const foot = (endsInStub(line) ? line.at(-2) : last) ?? last;
-    return from.length > 0 && to !== -1
-      ? [{ aside: foot[at] - first[at], axis, from, line, to }]
-      : [];
+    return to === -1
+      ? []
+      : [{ aside: foot[at] - first[at], axis, from, line, place, to }];
+  });
+  return links.map((link) => {
+    const [first] = link.line;
+    const off =
+      link.from.length === 0 && first
+        ? links.find(
+            (each) =>
+              each.from.length > 0 && pieceAt(each.line, first) !== undefined
+          )
+        : undefined;
+    return off ? { ...link, off } : link;
   });
 };
-
-/** Whether a line loses or turns its bend where its boxes, `laid` at first, stand `now`. */
-const kinks = (
-  laid: readonly PosterBox[],
-  now: readonly PosterBox[],
-  links: readonly Link[]
-): boolean =>
-  links.some(({ aside, axis, from, to }) => {
-    const moved = (index: number): number =>
-      (now[index]?.[axis] ?? 0) - (laid[index]?.[axis] ?? 0);
-    const start = from.reduce((sum, index) => sum + moved(index), 0);
-    return (
-      (aside + moved(to) - start / from.length) * Math.sign(aside) <
-      Math.min(Math.abs(aside), LEAST_BEND) - EVEN
-    );
-  });
 
 /** Lines of boxes that a straight line joins, made one: they move together or not at all. */
 const tied = (lines: readonly Line[], links: readonly Link[]): Line[] => {
@@ -454,9 +502,10 @@ const elbow = (from: Point, to: Point, axis: Axis, middle: number): Point[] =>
 const withEnds = (
   line: Point[],
   start: Point | undefined,
-  end: Point | undefined
+  end: Point | undefined,
+  shape: readonly Point[] = line
 ): Point[] => {
-  const begun = start ? followed(line, start) : line;
+  const begun = start ? followed(line, start, shape) : line;
   return end ? followedAtEnd(begun, end) : begun;
 };
 
@@ -486,23 +535,22 @@ const goneAlong = (line: Point[], start: Point, end: Point): Point[] => {
   return withEnds(line, start, end);
 };
 
-/** A line may come this far into a box before it counts as running through it. */
-const INTO_BOX = 0.5;
+/** A line that passes by a box keeps this much from it. */
+const PASSING = 1.5;
 
-const runsThrough = (line: readonly Point[], box: PosterBox): boolean =>
-  line.some(([x, y], index) => {
-    const [toX, toY] = line[index + 1] ?? [x, y];
-    return (
-      Math.max(x, toX) > box.x + INTO_BOX &&
-      Math.min(x, toX) < box.x + BOX_WIDTH - INTO_BOX &&
-      Math.max(y, toY) > box.y + INTO_BOX &&
-      Math.min(y, toY) < box.y + box.height - INTO_BOX
-    );
-  });
+/** Whether a stretch from `from` to `to` meets a box or comes too close to it. */
+const meets = (from: Point, to: Point, box: PosterBox): boolean =>
+  Math.max(from[0], to[0]) > box.x - PASSING &&
+  Math.min(from[0], to[0]) < box.x + BOX_WIDTH + PASSING &&
+  Math.max(from[1], to[1]) > box.y - PASSING &&
+  Math.min(from[1], to[1]) < box.y + box.height + PASSING;
+
+const meetsBox = (line: readonly Point[], box: PosterBox): boolean =>
+  line.some((point, index) => meets(point, line[index + 1] ?? point, box));
 
 /** The line of `link` once its boxes, `drawn` at first, stand `now`. */
 const lineOf = (
-  { from, line, to }: Link,
+  { from, line, off, to }: Link,
   drawn: readonly PosterBox[],
   now: readonly PosterBox[]
 ): Point[] => {
@@ -510,33 +558,64 @@ const lineOf = (
     const [was, is] = [drawn[index], now[index]];
     return was && is ? [is.x - was.x, is.y - was.y] : [0, 0];
   };
-  return goneAlong([...line], meanOf(from.map(moveOf)), moveOf(to));
+  const [first] = line;
+  const start =
+    off && first
+      ? moveOn(first, off.line, lineOf(off, drawn, now))
+      : meanOf(from.map(moveOf));
+  return goneAlong([...line], start, moveOf(to));
 };
 
-/** A line and how far it reaches, to tell at once which boxes it is nowhere near. */
+/** Whether `link` goes along with one of the boxes at `gone`. */
+const hangsOn = ({ from, off, to }: Link, gone: ReadonlySet<number>): boolean =>
+  gone.has(to) ||
+  from.some((index) => gone.has(index)) ||
+  (off !== undefined && hangsOn(off, gone));
+
+/**
+ * Whether every piece of a line still runs the way it did, and no shorter
+ * than it was or than is allowed at least. Of a curve that is asked of its ends.
+ */
+const keepsShape = (was: readonly Point[], now: readonly Point[]): boolean => {
+  if (was.length !== now.length) {
+    return false;
+  }
+  const corners = (line: readonly Point[]): readonly Point[] =>
+    isSquare(was) ? line : [...line.slice(0, 1), ...line.slice(-1)];
+  const after = corners(now);
+  const before = corners(was);
+  return before.slice(1).every((to, index) => {
+    const atBox = index === 0 || index === before.length - 2;
+    const [from, start, end] = [before[index], after[index], after[index + 1]];
+    return ([0, 1] as const).every((at) => {
+      const least = atBox && before.length > 2 ? LEAST_END[at] : LEAST_BEND;
+      const long = to[at] - (from?.[at] ?? 0);
+      const left = (end?.[at] ?? 0) - (start?.[at] ?? 0);
+      return Math.abs(long) < EVEN
+        ? Math.abs(left) < EVEN
+        : left * Math.sign(long) > Math.min(Math.abs(long), least) - EVEN;
+    });
+  });
+};
+
+/** A line and the corners of the room it takes, to tell at once which boxes it is nowhere near. */
 interface Drawn {
   line: readonly Point[];
-  low: Record<Axis, number>;
-  high: Record<Axis, number>;
+  low: Point;
+  high: Point;
 }
 
 const drawnAs = (line: readonly Point[]): Drawn => {
-  const high = { x: -Infinity, y: -Infinity };
-  const low = { x: Infinity, y: Infinity };
+  const high: Point = [-Infinity, -Infinity];
+  const low: Point = [Infinity, Infinity];
   for (const [x, y] of line) {
-    high.x = Math.max(high.x, x);
-    high.y = Math.max(high.y, y);
-    low.x = Math.min(low.x, x);
-    low.y = Math.min(low.y, y);
+    high[0] = Math.max(high[0], x);
+    high[1] = Math.max(high[1], y);
+    low[0] = Math.min(low[0], x);
+    low[1] = Math.min(low[1], y);
   }
   return { high, line, low };
 };
-
-const isNear = ({ high, low }: Drawn, box: PosterBox): boolean =>
-  high.x > box.x &&
-  low.x < box.x + BOX_WIDTH &&
-  high.y > box.y &&
-  low.y < box.y + box.height;
 
 /** Boxes at a moment of the search, and the lines between them. */
 interface Stand {
@@ -555,18 +634,18 @@ const standAfter = (
   boxes: now,
   lines: stand.lines.map((line, place) => {
     const link = links[place];
-    return link &&
-      (gone.has(link.to) || link.from.some((index) => gone.has(index)))
+    return link && hangsOn(link, gone)
       ? drawnAs(lineOf(link, drawn, now))
       : line;
   }),
 });
 
 /**
- * Whether a line of `after` runs through a box that it passes by in the
- * drawing; only lines and boxes that are not where they were in `before` can.
+ * Whether a line of `after` has lost its shape or comes to a box that it
+ * passes by in the drawing; only lines and boxes that are not where they were
+ * in `before` can.
  */
-const covers = (
+const spoils = (
   drawn: readonly PosterBox[],
   before: Stand,
   after: Stand,
@@ -577,16 +656,20 @@ const covers = (
   const all = drawn.map((_, index) => index);
   return links.some((link, place) => {
     const line = after.lines[place];
+    if (!line) {
+      return false;
+    }
+    const stayed = line === before.lines[place];
     return (
-      line !== undefined &&
-      (line === before.lines[place] ? moved : all).some((index) => {
+      (!stayed && !keepsShape(link.line, line.line)) ||
+      (stayed ? moved : all).some((index) => {
         const [was, box] = [drawn[index], after.boxes[index]];
         return (
           was !== undefined &&
           box !== undefined &&
-          isNear(line, box) &&
-          runsThrough(line.line, box) &&
-          !runsThrough(link.line, was)
+          meets(line.low, line.high, box) &&
+          meetsBox(line.line, box) &&
+          !meetsBox(link.line, was)
         );
       })
     );
@@ -608,8 +691,10 @@ const stepAside = (
   if (!laid.some(hit)) {
     return laid;
   }
-  const bent = links.filter((link) => link.axis === axis);
-  const lines = tied(linesOf(laid, axis), bent);
+  const lines = tied(
+    linesOf(laid, axis),
+    links.filter((link) => link.axis === axis)
+  );
   const besides = besidesOf(laid, lines, axis);
   let stand: Stand = {
     boxes: laid,
@@ -638,13 +723,13 @@ const stepAside = (
           more -= hitsIn(boxesOf(stand.boxes, each), hit);
         }
       }
-      const now = withMoved(stand.boxes, moved);
-      if (more >= fewest || kinks(laid, now, bent)) {
+      if (more >= fewest) {
         continue;
       }
+      const now = withMoved(stand.boxes, moved);
       const gone = new Set([...moved.keys()].flat());
       const after = standAfter(stand, now, gone, drawn, links);
-      if (!covers(drawn, stand, after, gone, links)) {
+      if (!spoils(drawn, stand, after, gone, links)) {
         fewest = more;
         best = after;
       }
@@ -683,10 +768,15 @@ const isSquare = (line: readonly Point[]): boolean =>
  * A line whose first point goes along by `by`. An elbow keeps its right
  * angles: the points straight ahead of the first move with it across that
  * stretch, up to its middle, as the rest belongs to its other end. A curve
- * bends after it over a short length.
+ * bends after it over a short length. `shape` is the line as it was drawn,
+ * which says what is straight ahead even where its pieces have shrunk.
  */
-const followed = (line: readonly Point[], by: Point): Point[] => {
-  const [first] = line;
+const followed = (
+  line: readonly Point[],
+  by: Point,
+  shape: readonly Point[] = line
+): Point[] => {
+  const [first] = shape;
   if (!first) {
     return [];
   }
@@ -708,8 +798,9 @@ const followed = (line: readonly Point[], by: Point): Point[] => {
     if (line.length >= WHOLE_ELBOW && index >= line.length / 2) {
       return point;
     }
-    stillX &&= Math.abs(point[0] - first[0]) < AT_BOX;
-    stillY &&= Math.abs(point[1] - first[1]) < AT_BOX;
+    const [x, y] = shape[index] ?? point;
+    stillX &&= Math.abs(x - first[0]) < AT_BOX;
+    stillY &&= Math.abs(y - first[1]) < AT_BOX;
     return [point[0] + (stillX ? by[0] : 0), point[1] + (stillY ? by[1] : 0)];
   });
 };
@@ -810,7 +901,13 @@ const joined = (
               : undefined;
           return from ? [from.by, 0] : undefined;
         };
-        return withEnds(line, reached(0), reached(line.length - 1));
+        const was = before[index];
+        return withEnds(
+          line,
+          reached(0),
+          reached(line.length - 1),
+          was?.length === line.length ? was : line
+        );
       });
 };
 
@@ -938,7 +1035,8 @@ const withBoxes = (
   layout: PosterLayout,
   { left, top, panels, scale, width, height }: FoldFit,
   { measure }: TextMeasure,
-  boxes: PosterBox[]
+  boxes: PosterBox[],
+  links: readonly Link[]
 ): PosterLayout => {
   const clear = CREASE_ROOM / scale;
   const down = creasesOf(panels.columns, width, left, scale);
@@ -956,12 +1054,38 @@ const withBoxes = (
   /** How far the middle between these persons' boxes has moved. */
   const meanMove = (persons: readonly string[]): Point =>
     meanOf(persons.map((id) => moveOf.get(id) ?? [0, 0]));
-  const follow = (line: Point[], from: readonly string[] = []): Point[] =>
-    goneAlong(
-      line,
-      from.length > 0 ? meanMove(from) : boxMove(line[0]),
-      boxMove(line.at(-1))
+  const linked = new Map(links.map((link) => [link.place, link]));
+  /** The line at `place` of all lines; one that ends at no box goes with those it meets. */
+  const follow = (
+    line: Point[],
+    place: number,
+    from: readonly string[] = []
+  ): Point[] => {
+    const link = linked.get(place);
+    return link
+      ? lineOf(link, layout.boxes, boxes)
+      : goneAlong(
+          line,
+          from.length > 0 ? meanMove(from) : boxMove(line[0]),
+          boxMove(line.at(-1))
+        );
+  };
+  const lines = joined(
+    layout.lines,
+    layout.lines.map((line, index) =>
+      follow(line, index, layout.lineFrom?.[index])
+    )
+  );
+  /** How far the line that the year of a wedding stands at has gone. */
+  const yearMove = ({ first, second, x, y }: Couple): Point => {
+    if (layout.lineFrom) {
+      return meanMove([first, second]);
+    }
+    const index = layout.lines.findIndex(
+      (line) => pieceAt(line, [x, y]) !== undefined
     );
+    return moveOn([x, y], layout.lines[index] ?? [], lines[index] ?? []);
+  };
   /** The name of a generation goes along with the boxes it is centred on. */
   const along = (middle: number, axis: Axis): number =>
     middle +
@@ -976,9 +1100,7 @@ const withBoxes = (
     bands: bandsAfter(layout.bands, layout.boxes, boxes),
     boxes,
     couples: layout.couples?.map((before) => {
-      const [byX, byY] = layout.lineFrom
-        ? meanMove([before.first, before.second])
-        : [0, 0];
+      const [byX, byY] = yearMove(before);
       const couple = { ...before, x: before.x + byX, y: before.y + byY };
       const half = (measure(couple.text ?? "") * COUPLE_SIZE) / 2;
       const free = (middle: number): boolean =>
@@ -993,12 +1115,9 @@ const withBoxes = (
     }),
     fold: { left, panels, top },
     halfLines: layout.halfLines?.map((line, index) =>
-      follow(line, layout.halfFrom?.[index])
+      follow(line, layout.lines.length + index, layout.halfFrom?.[index])
     ),
-    lines: joined(
-      layout.lines,
-      layout.lines.map((line, index) => follow(line, layout.lineFrom?.[index]))
-    ),
+    lines,
     rows: layout.rows?.map((row) => {
       const half = rowWidth(row.label, measure) / 2;
       return {
@@ -1052,12 +1171,12 @@ const placesFor = (layout: PosterLayout, fit: FoldFit): FoldFit[] => {
     }))
   )
     .toSorted((a, b) => a.far - b.far)
-    .slice(0, MOST_PLACES)
     .map((place) => place.fit)
     .filter(
       (place, index, all) =>
         all.findIndex((each) => isSamePlace(each, place)) === index
-    );
+    )
+    .slice(0, MOST_PLACES);
 };
 
 /**
@@ -1106,6 +1225,6 @@ export const onFoldedSheet = (
   }
   return {
     crossed: best.crossed,
-    layout: withBoxes(layout, best.place, text, best.boxes),
+    layout: withBoxes(layout, best.place, text, best.boxes, links),
   };
 };

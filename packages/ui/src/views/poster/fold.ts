@@ -205,6 +205,8 @@ const NO_ROOM = 1e-6;
 /** Where it stands when all places are as good: the middle, a little above it. */
 const MIDDLE_DOWN = 2.8;
 const NAME_COST = 0.15;
+/** Boxes above one another leave each other little room to step aside, so more names stay there. */
+const STAGGERED_NAME_COST = 0.9;
 const ROOT_COST = 0.15;
 /** For standing off the middle, by the share of the sheet it is off. */
 const PLACE_COST = 0.6;
@@ -306,6 +308,7 @@ const judge = ({ form, layout }: FoldForm, sheet: FoldSheet): Judged | null => {
     1,
     boxed ? layout.boxes.length : (layout.sun?.fans.length ?? 0)
   );
+  const nameCost = form === "staggered" ? STAGGERED_NAME_COST : NAME_COST;
   const rootCost = boxed ? ROOT_COST : HEART_COST;
   const all = panels.columns * panels.rows;
   const placeAt = (left: number, top: number) =>
@@ -323,7 +326,7 @@ const judge = ({ form, layout }: FoldForm, sheet: FoldSheet): Judged | null => {
       const top = frame.margin + frame.head + (spareY * j) / 6;
       const { crossed, root, used } = placeAt(left, top);
       const burden =
-        (crossed / count) * NAME_COST +
+        (crossed / count) * nameCost +
         (root ? rootCost : 0) +
         Math.hypot(
           (spareX * i) / 3 / width,

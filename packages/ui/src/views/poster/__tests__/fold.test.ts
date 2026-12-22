@@ -218,6 +218,22 @@ const throughBoxes = ({ boxes, lines }: PosterLayout): number =>
     0
   );
 
+const isEnd = (box: PosterBox, [x, y]: readonly [number, number]) =>
+  x > box.x - 0.7 &&
+  x < box.x + BOX_WIDTH + 0.7 &&
+  y > box.y - 0.7 &&
+  y < box.y + box.height + 0.7;
+// A year may step off a crease, but only along its line.
+const isByCorner = (
+  { x, y }: { x: number; y: number },
+  lines: PosterLayout["lines"]
+) =>
+  lines.some((line) =>
+    line.some(
+      (point) => Math.abs(point[0] - x) < 8 && Math.abs(point[1] - y) < 0.1
+    )
+  );
+
 describe("names and creases", () => {
   test.each([
     ["ancestors", 4],
@@ -305,6 +321,62 @@ describe("names and creases", () => {
     }
     expect(before / names).toBeGreaterThan(0.2);
     expect(after / names).toBeLessThan(0.05);
+  });
+
+  test("lines keep every piece, end at their boxes, and take the wedding years along", () => {
+    let [moved, years] = [0, 0];
+    for (const form of FORMS) {
+      for (const root of [
+        home,
+        parentsOf(snapshot, home)[0]?.parentId ?? "",
+        elder,
+      ]) {
+        const plain = tree("both", root, 5, form);
+        const { best } = chooseFold(
+          judgeForms([{ form, layout: plain }]),
+          "easy"
+        );
+        if (!best) {
+          throw new Error("No sheet was found");
+        }
+        const placed = onFoldedSheet(plain, best, TEXT).layout;
+        for (const [index, line] of plain.lines.entries()) {
+          const now = placed.lines[index] ?? [];
+          expect(now).toHaveLength(line.length);
+          for (const [at, [x, y]] of line.slice(1).entries()) {
+            const [fromX, fromY] = line[at] ?? [x, y];
+            const [toX, toY] = now[at + 1] ?? [0, 0];
+            const [startX, startY] = now[at] ?? [0, 0];
+            expect(Math.sign(Math.round((toX - startX) * 100))).toBe(
+              Math.sign(Math.round((x - fromX) * 100))
+            );
+            expect(Math.sign(Math.round((toY - startY) * 100))).toBe(
+              Math.sign(Math.round((y - fromY) * 100))
+            );
+          }
+          for (const at of [0, line.length - 1]) {
+            const [was, is] = [line[at], now[at]];
+            const box = plain.boxes.findIndex(
+              (each) => was && isEnd(each, was)
+            );
+            const stands = placed.boxes[box];
+            if (stands && is) {
+              expect(isEnd(stands, is)).toBe(true);
+            }
+          }
+        }
+        for (const year of placed.couples ?? []) {
+          expect(isByCorner(year, placed.lines)).toBe(true);
+          years += 1;
+        }
+        moved += placed.boxes.filter(
+          ({ x, y }, index) =>
+            x !== plain.boxes[index]?.x || y !== plain.boxes[index]?.y
+        ).length;
+      }
+    }
+    expect(moved).toBeGreaterThan(50);
+    expect(years).toBeGreaterThan(20);
   });
 
   test("in a tree of everyone the lines between partners and to their children go with the boxes", () => {
