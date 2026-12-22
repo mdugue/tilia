@@ -236,7 +236,6 @@ export const CardFront = ({
           layout={layout}
           marked={style.marked}
           measure={style.measure}
-          nameStyle={style.nameStyle}
           boxStyle={style.boxStyle}
           bands={style.bands}
           theme={style.theme}

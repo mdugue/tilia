@@ -1,4 +1,3 @@
-import type { NameStyle } from "@urahn/core";
 import { memo } from "react";
 
 import type { ArtWords } from "./art-words";
@@ -125,8 +124,6 @@ export interface PosterStyle {
   titleMeasure: Measure;
   /** A hairline around the sheet, a little inside its edge. */
   frame: boolean;
-  /** Names in full, or the name a person went by with the surname. */
-  nameStyle: NameStyle;
   /** Tree: how its boxes are drawn. */
   boxStyle: BoxStyle;
   /** Tree: every other generation on a faint band. */
@@ -320,7 +317,6 @@ const DrawingParts = ({
   ties,
   marked,
   measure,
-  nameStyle,
   boxStyle,
   bands,
   font,
@@ -346,7 +342,6 @@ const DrawingParts = ({
   ties: boolean;
   marked: ReadonlySet<string> | null;
   measure: Measure;
-  nameStyle: NameStyle;
   boxStyle: BoxStyle;
   bands: boolean;
 }) => {
@@ -411,8 +406,6 @@ const DrawingParts = ({
           colours={colours}
           layout={layout}
           measure={measure}
-          nameStyle={nameStyle}
-          words={words}
         />
       ) : null}
       {legend ? <Legend colours={colours} items={layout.legend} /> : null}
@@ -714,7 +707,6 @@ export const PosterArt = ({
           layout={layout}
           marked={style.marked}
           measure={style.measure}
-          nameStyle={style.nameStyle}
           boxStyle={style.boxStyle}
           bands={style.bands}
           theme={style.theme}

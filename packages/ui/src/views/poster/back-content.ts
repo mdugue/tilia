@@ -4,7 +4,6 @@ import {
   childrenOf,
   deathOf,
   eventsOfPerson,
-  isTreatedAsLiving,
   parentsOf,
   partnersOf,
   unionStartOf,
@@ -12,6 +11,7 @@ import {
 import type { EventType, LifeEvent, TreeSnapshot } from "@urahn/core";
 
 import type { PersonEntry } from "./back-parts";
+import { tellsDay, tellsLife } from "./cast";
 
 /*
  * What the back of a folded plan says about the persons on its front:
@@ -125,8 +125,8 @@ const marked = (
 
 /** What the user decided about who and what a poster says. */
 export interface Told {
-  /** Whom they left out by hand (`goneBy`): not named on the back either. */
-  gone: ReadonlySet<string>;
+  /** Whom it may name (`Cast.named`): who was left out is not named on the back either. */
+  named: TreeSnapshot;
   livingYears: boolean;
 }
 
@@ -135,19 +135,17 @@ const unionsOf = (
   snapshot: TreeSnapshot,
   personId: string,
   words: BackWords,
-  { gone, livingYears }: Told
+  { livingYears, named }: Told
 ): string[] =>
-  partnersOf(snapshot, personId).flatMap(({ familyId, partnerId }) => {
-    if (!partnerId || gone.has(partnerId)) {
+  partnersOf(named, personId).flatMap(({ familyId, partnerId }) => {
+    if (!partnerId) {
       return [];
     }
     const wedding = unionStartOf(snapshot, familyId);
     if (wedding?.type !== "marriage") {
       return [];
     }
-    const open =
-      !snapshot.persons.get(partnerId)?.isPrivate &&
-      (livingYears || !isTreatedAsLiving(snapshot, partnerId));
+    const open = tellsDay(snapshot, partnerId, livingYears);
     return [
       `∞ ${[words.name(partnerId), open ? words.when(wedding) : ""]
         .filter(Boolean)
@@ -206,10 +204,7 @@ export const livesOf = (
   told: Told
 ): PersonEntry[] =>
   shown.flatMap(({ personId, squares, years }) => {
-    if (
-      isTreatedAsLiving(snapshot, personId) ||
-      snapshot.persons.get(personId)?.isPrivate
-    ) {
+    if (!tellsLife(snapshot, personId)) {
       return [];
     }
     const lines = factsOf(snapshot, personId, words, told);

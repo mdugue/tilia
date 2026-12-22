@@ -1,7 +1,7 @@
 import { connected } from "./everyone/ranks";
 import { RAIL } from "./everyone/standing";
 import { CREASE_ROOM, namesOnCreases, TEXT_INSET } from "./fold";
-import type { FoldFit, TextMeasure } from "./fold";
+import type { FoldFit } from "./fold";
 import {
   boxName,
   BOX_WIDTH,
@@ -15,6 +15,7 @@ import {
   YEARS_SIZE,
 } from "./layout";
 import type { Couple, PosterBox, PosterLayout } from "./layout";
+import type { Measure } from "./metrics";
 import { creasesOf, readableShare } from "./paper";
 import { drawingHeight, frameOf } from "./register";
 
@@ -66,24 +67,21 @@ const ELBOW_POINTS = 6;
 const WHOLE_ELBOW = 4;
 
 /** Half the width of the widest text in a box. */
-const halfTextOf = (box: PosterBox, text: TextMeasure): number => {
-  const { measure, nameStyle, words } = text;
-  return (
-    Math.max(
-      boxName(words.name(box.personId, nameStyle), measure).width,
-      measure(box.years ?? words.years(box.personId)) * YEARS_SIZE,
-      box.portrait ? PORTRAIT_SIZE : 0,
-      ...box.partners.map((partner, index) =>
-        Math.min(
-          NAME_ROOM,
-          measure(
-            `${partnerMark(index, box.partners.length)}${words.name(partner, "short")}`
-          ) * PARTNER_SIZE
-        )
+const halfTextOf = (
+  { partners, portrait, text }: PosterBox,
+  measure: Measure
+): number =>
+  Math.max(
+    boxName(text.name, measure).width,
+    measure(text.years) * YEARS_SIZE,
+    portrait ? PORTRAIT_SIZE : 0,
+    ...text.partners.map(({ name }, index) =>
+      Math.min(
+        NAME_ROOM,
+        measure(`${partnerMark(index, partners.length)}${name}`) * PARTNER_SIZE
       )
-    ) / 2
-  );
-};
+    )
+  ) / 2;
 
 type Point = [number, number];
 
@@ -1034,7 +1032,7 @@ const boxesAside = (
 const withBoxes = (
   layout: PosterLayout,
   { left, top, panels, scale, width, height }: FoldFit,
-  { measure }: TextMeasure,
+  measure: Measure,
   boxes: PosterBox[],
   links: readonly Link[]
 ): PosterLayout => {
@@ -1187,7 +1185,7 @@ const placesFor = (layout: PosterLayout, fit: FoldFit): FoldFit[] => {
 export const onFoldedSheet = (
   layout: PosterLayout,
   fit: FoldFit,
-  text: TextMeasure
+  measure: Measure
 ): { layout: PosterLayout; crossed: number } => {
   const { left, panels, scale, top } = fit;
   if (
@@ -1195,10 +1193,10 @@ export const onFoldedSheet = (
     readableShare(layout.nameSizes, scale, LEAST_POINTS) < LEAST_SHARE
   ) {
     const asLaid = { ...layout, fold: { left, panels, top } };
-    return { crossed: namesOnCreases(asLaid, fit, text), layout: asLaid };
+    return { crossed: namesOnCreases(asLaid, fit, measure), layout: asLaid };
   }
   const halves = new Map(
-    layout.boxes.map((box) => [box.personId, halfTextOf(box, text)])
+    layout.boxes.map((box) => [box.personId, halfTextOf(box, measure)])
   );
   const links = linksOf(layout);
   const piled = new Set(
@@ -1215,7 +1213,7 @@ export const onFoldedSheet = (
       ...boxesAside(layout, place, halves, links, piled, movedAcross),
     ];
     const fold = { left: place.left, panels, top: place.top };
-    const crossed = namesOnCreases({ ...layout, boxes, fold }, place, text);
+    const crossed = namesOnCreases({ ...layout, boxes, fold }, place, measure);
     if (crossed < best.crossed) {
       best = { boxes, crossed, place };
     }
@@ -1225,6 +1223,6 @@ export const onFoldedSheet = (
   }
   return {
     crossed: best.crossed,
-    layout: withBoxes(layout, best.place, text, best.boxes, links),
+    layout: withBoxes(layout, best.place, measure, best.boxes, links),
   };
 };

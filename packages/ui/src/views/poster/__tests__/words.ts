@@ -10,6 +10,7 @@ export const WORDS: PosterWords = {
   generation: (generation) => `Generation ${generation}`,
   leads: ["Branch", "Side", "Stem"],
   name: (personId) => personId,
+  shortName: (personId) => personId,
   side: (name) => `Side ${name}`,
   stem: (name) => `Stem ${name}`,
   unknown: "Not recorded",

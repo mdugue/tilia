@@ -1,9 +1,7 @@
-import type { NameStyle } from "@urahn/core";
 import { useId, useMemo } from "react";
 
 import { FaceArt } from "../../components/face-art";
 import type { FaceFrame } from "../../lib/face-frame";
-import type { ArtWords } from "./art-words";
 import { hueOf, inkOn, mix, pairHue, OTHER, inked } from "./colours";
 import {
   BOX_PAD as PAD,
@@ -187,8 +185,6 @@ const TreeBox = ({
   colours,
   even,
   measure,
-  nameStyle,
-  words,
 }: {
   box: PosterBox;
   boxStyle: BoxStyle;
@@ -196,16 +192,8 @@ const TreeBox = ({
   /** Everyone alike: no one is further out than another. */
   even: boolean;
   measure: Measure;
-  nameStyle: NameStyle;
-  words: ArtWords;
 }) => {
-  /** "1878–1941", as printed, or the person's lifespan. */
-  const yearsOf = (personId: string, given: string | undefined): string =>
-    given ?? words.years(personId);
-  const { lines, fontSize } = boxName(
-    words.name(box.personId, nameStyle),
-    measure
-  );
+  const { lines, fontSize } = boxName(box.text.name, measure);
   const { fill, edge, mark: stroke } = boxPaint(box, boxStyle, colours, even);
   const middle = box.x + BOX_WIDTH / 2;
   const ink = inkOn(fill, colours.ink, colours.box);
@@ -289,7 +277,7 @@ const TreeBox = ({
         x={middle}
         y={datesY}
       >
-        {yearsOf(box.personId, box.years)}
+        {box.text.years}
       </text>
       {box.from === null ? null : (
         <text
@@ -312,8 +300,7 @@ const TreeBox = ({
           y2={datesY + 2.6}
         />
       ) : null}
-      {box.partners.map((partnerId, index) => {
-        const name = words.name(partnerId, "short");
+      {box.text.partners.map(({ name, years }, index) => {
         // Children with several partners: each partner gets a number, and
         // each child the number of the one it is from.
         const mark = partnerMark(index, box.partners.length);
@@ -326,7 +313,7 @@ const TreeBox = ({
               NAME_ROOM,
               measure
             )}
-            key={partnerId}
+            key={box.partners[index]}
             textAnchor="middle"
             x={middle}
             y={datesY + 6.5 + index * 8}
@@ -339,7 +326,7 @@ const TreeBox = ({
               fontSize={PARTNER_YEARS_SIZE}
               x={middle}
             >
-              {yearsOf(partnerId, box.partnerYears?.[index])}
+              {years}
             </tspan>
           </text>
         );
@@ -653,18 +640,14 @@ export const TreeArt = ({
   layout,
   colours,
   measure,
-  nameStyle,
   boxStyle,
   bands,
-  words,
 }: {
   boxStyle: BoxStyle;
   bands: boolean;
   layout: PosterLayout;
   colours: TreeColours;
   measure: Measure;
-  nameStyle: NameStyle;
-  words: ArtWords;
 }) => {
   const { lineHues } = layout;
   const lines = useMemo(
@@ -737,8 +720,6 @@ export const TreeArt = ({
           even={layout.lineHues !== undefined}
           key={box.key}
           measure={measure}
-          nameStyle={nameStyle}
-          words={words}
         />
       ))}
       {layout.rows?.map((row) => (

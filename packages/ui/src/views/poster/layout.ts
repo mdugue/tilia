@@ -1,26 +1,19 @@
-import {
-  birthYears,
-  isBiological,
-  isTreatedAsLiving,
-  parentsOf,
-  unionStartOf,
-} from "@urahn/core";
+import { birthYears, isBiological, parentsOf, unionStartOf } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 
 import { yearOfEvent } from "../../lib/event-year";
 import { portraitOf as personPortrait } from "../../lib/face-frame";
 import type { FaceFrame } from "../../lib/face-frame";
 import type { Arrangement } from "./arrange";
+import { castOf, tellsDates } from "./cast";
 import { entryWidth, legendEntries, OTHER, SIDES } from "./colours";
 import type { HueOrder, LegendEntry } from "./colours";
-import { reachTree } from "./cut";
 import { netsOf } from "./everyone";
 import { groupsOf } from "./everyone/groups";
 import { kinOf } from "./everyone/kin";
-import { withoutPersons } from "./families";
 import { hasSides, layoutFanPoster } from "./fan";
 import type { FanForm, FanPoster, FanWords } from "./fan";
-import { countsAmong, INCLUDE_ALL, INCLUDE_KEYS, includeTree } from "./include";
+import { countsAmong, INCLUDE_ALL, INCLUDE_KEYS } from "./include";
 import type { Include, IncludeCounts, IncludedTree } from "./include";
 import { narrowestSplit } from "./metrics";
 import type { Measure } from "./metrics";
@@ -70,6 +63,8 @@ export interface PosterWords extends SunWords, FanWords, TimelineWords {
   apart: string;
   /** The name of a person as printed. */
   name: (personId: string) => string;
+  /** The same for a partner in someone else's box, where there is less room. */
+  shortName: (personId: string) => string;
   /** A generation of a tree: "Großeltern" for 2, "Enkel" for -2. */
   generation: (generation: number) => string;
   /**
@@ -200,7 +195,17 @@ const PARTNER_HEIGHT = 8;
 const GAP_X = 6;
 const GAP_Y = 20;
 
-export interface PosterBox {
+/** What stands in a box, as printed. */
+export interface BoxText {
+  name: string;
+  /** The lifespan; empty where the poster keeps it to itself. */
+  years: string;
+  /** The partners in the same box, in the order of `partners`. */
+  partners: readonly { name: string; years: string }[];
+}
+
+/** A person's box where a layout put it, before it is written in. */
+interface PlacedBox {
   key: string;
   personId: string;
   /**
@@ -214,10 +219,6 @@ export interface PosterBox {
   role?: "root" | "sibling";
   /** Partners shown in the same box (descendant trees). */
   partners: readonly string[];
-  /** The lifespan as printed. */
-  years?: string;
-  /** The partners' lifespans as printed, in the order of `partners`. */
-  partnerYears?: readonly string[];
   /** The person's portrait, where portraits are shown. */
   portrait?: string;
   /** How the portrait lies in its circle, where the person has a region on it. */
@@ -231,6 +232,10 @@ export interface PosterBox {
   y: number;
   height: number;
   generation: number;
+}
+
+export interface PosterBox extends PlacedBox {
+  text: BoxText;
 }
 
 export interface PosterLayout {
@@ -584,7 +589,7 @@ const NAME_LINE = 5;
 
 /** Where a box's names stand: the person's first, then each partner's. */
 export const namesIn = (
-  box: PosterBox
+  box: PlacedBox
 ): (readonly [string, number, number])[] => [
   [
     box.personId,
@@ -658,7 +663,7 @@ export interface Couple {
 
 /** One tree, drawn from (0, 0). */
 interface Drawing {
-  boxes: PosterBox[];
+  boxes: PlacedBox[];
   couples: Couple[];
   lines: [number, number][][];
   halfLines?: [number, number][][];
@@ -736,10 +741,10 @@ const drawTree = (
     top[depth] = cursor;
     cursor += (rowHeights[depth] ?? 0) + GAP_Y;
   }
-  const boxes: PosterBox[] = [];
+  const boxes: PlacedBox[] = [];
   const lines: [number, number][][] = [];
   const couples: Couple[] = [];
-  const boxOf = (item: Placed): PosterBox => {
+  const boxOf = (item: Placed): PlacedBox => {
     const boxHeight = heightOf(item.node);
     const half =
       (halfRowOf.get(item) ?? 0) * ((boxHeights[item.depth] ?? 0) + SUB_GAP);
@@ -808,9 +813,9 @@ const drawTree = (
   return { boxes, couples, lines, ...extentOf(boxes) };
 };
 
-type Drawn = Omit<PosterLayout, "shown" | "nameSizes" | "legend" | "groups">;
+type Drawn = Omit<Built, "shown" | "nameSizes" | "groups">;
 
-const shownOf = (boxes: readonly PosterBox[]): number => {
+const shownOf = (boxes: readonly PlacedBox[]): number => {
   const shown = new Set<string>();
   for (const box of boxes) {
     shown.add(box.personId);
@@ -821,10 +826,9 @@ const shownOf = (boxes: readonly PosterBox[]): number => {
   return shown.size;
 };
 
-const treeLayout = (drawn: Drawn): PosterLayout => ({
+const treeLayout = (drawn: Drawn): Built => ({
   ...drawn,
   groups: [],
-  legend: [],
   nameSizes: [NAME_SIZE],
   shown: shownOf(drawn.boxes),
 });
@@ -865,7 +869,7 @@ const hourglass = (
 
 /** How far a set of boxes reaches to the right and down. */
 const extentOf = (
-  boxes: readonly PosterBox[]
+  boxes: readonly PlacedBox[]
 ): { height: number; width: number } => {
   let height = 0;
   let width = 0;
@@ -971,7 +975,7 @@ export type SiblingMode = (typeof SIBLING_MODES)[number];
 const asideBox = (
   personId: string,
   at: { x: number; y: number; generation: number; kind: string }
-): PosterBox => ({
+): PlacedBox => ({
   from: null,
   generation: at.generation,
   height: BASE_HEIGHT,
@@ -986,10 +990,10 @@ const asideBox = (
 
 /** A brother or sister of the person, drawn in the person's row. */
 const siblingBox = (
-  root: PosterBox,
+  root: PlacedBox,
   personId: string,
   offset: number
-): PosterBox =>
+): PlacedBox =>
   asideBox(personId, {
     generation: 0,
     kind: "sibling",
@@ -1010,17 +1014,17 @@ const halfSiblingsAround = (
   rootId: string,
   otherParents: boolean,
   around: {
-    root: PosterBox;
+    root: PlacedBox;
     before: string[];
     after: string[];
     drawn: Set<string>;
     taken: { left: number; right: number };
   }
-): { halves: PosterBox[]; halfLines: [number, number][][] } => {
+): { halves: PlacedBox[]; halfLines: [number, number][][] } => {
   const { root, before, after, drawn, taken } = around;
   const centre = root.x + BOX_WIDTH / 2;
   const mid = root.y - GAP_Y / 2;
-  const halves: PosterBox[] = [];
+  const halves: PlacedBox[] = [];
   const halfLines: [number, number][][] = [];
   const own = new Set([rootId, ...before, ...after]);
   const low = root.y - HALF_DROP;
@@ -1246,7 +1250,7 @@ export const TREE_FORMS = ["classic", "staggered", "sideways", "arc"] as const;
 export type TreeForm = (typeof TREE_FORMS)[number];
 
 /** Each generation's band from top to bottom, by generation. */
-const rowsOf = (boxes: readonly PosterBox[]) => {
+const rowsOf = (boxes: readonly PlacedBox[]) => {
   const rows = new Map<number, { top: number; bottom: number }>();
   for (const box of boxes) {
     const row = rows.get(box.generation);
@@ -1484,7 +1488,7 @@ const outwardOf = ([x, y]: readonly [number, number]) => {
   return [x / length, y / length] as const;
 };
 
-const centreX = (box: PosterBox) => box.x + BOX_WIDTH / 2;
+const centreX = (box: PlacedBox) => box.x + BOX_WIDTH / 2;
 
 /**
  * Turns as near the wanted ones as they can be, in order, at least `gap`
@@ -1786,7 +1790,7 @@ const LABEL_ROOM = 1;
 
 /** Whether a rectangle round a middle comes near any box. */
 const nearAnyBox = (
-  boxes: readonly PosterBox[],
+  boxes: readonly PlacedBox[],
   x: number,
   y: number,
   width: number,
@@ -1897,7 +1901,7 @@ const laidOut = (
 const treeGroups = (
   up: TreeNode | null,
   down: TreeNode | null,
-  boxes: readonly PosterBox[],
+  boxes: readonly PlacedBox[],
   words: PosterWords
 ): LegendEntry[] => {
   const persons = (group: number) =>
@@ -1924,9 +1928,10 @@ const treeGroups = (
 };
 
 /** A layout whose legend is not placed yet. */
-type Built = Omit<PosterLayout, "legend" | "groups"> & {
-  groups: LegendEntry[];
-};
+type Lettered = Omit<PosterLayout, "legend">;
+
+/** A layout as a kind is built, before its boxes are written in. */
+type Built = Omit<Lettered, "boxes"> & { boxes: PlacedBox[] };
 
 /** Entries that must begin alike before their words are said once. */
 const LEAD_LEAST = 2;
@@ -1966,7 +1971,7 @@ const shortLegend = (
   ];
 };
 
-const withLegend = ({ groups, ...layout }: Built): PosterLayout => {
+const withLegend = ({ groups, ...layout }: Lettered): PosterLayout => {
   const entries = legendEntries(groups);
   if (entries.length === 0) {
     return { ...layout, groups, legend: [] };
@@ -2203,7 +2208,7 @@ const everyonePoster = (
         const solid = net.lines.filter((line) => !line.loose);
         const loose = net.lines.filter((line) => line.loose);
         return {
-          boxes: net.boxes.flatMap(({ id, rank, x, y }): PosterBox[] => {
+          boxes: net.boxes.flatMap(({ id, rank, x, y }): PlacedBox[] => {
             const node = nodes.get(id);
             return node
               ? [
@@ -2430,10 +2435,10 @@ const marriageText = (
   { first, second }: Couple,
   livingYears: boolean
 ): string | null => {
-  if (
-    !livingYears &&
-    (isTreatedAsLiving(snapshot, first) || isTreatedAsLiving(snapshot, second))
-  ) {
+  if (!(
+    tellsDates(snapshot, first, livingYears) &&
+    tellsDates(snapshot, second, livingYears)
+  )) {
     return null;
   }
   const theirs = new Set(snapshot.familiesByPartner.get(second));
@@ -2451,7 +2456,7 @@ const marriageText = (
 
 /** Everyone a laid-out poster draws, partners included. */
 export const drawnIn = (
-  built: Pick<PosterLayout, "boxes" | "fan" | "sun" | "timeline">
+  built: Pick<Built, "boxes" | "fan" | "sun" | "timeline">
 ): Set<string> => {
   const drawn = new Set<string>();
   for (const box of built.boxes) {
@@ -2484,36 +2489,6 @@ export const drawnIn = (
   return drawn;
 };
 
-/** Who can be on a poster: whom the switches let on, held to the reach. */
-export const treeBefore = (
-  snapshot: TreeSnapshot,
-  { part, reach, rootId }: Pick<PosterOptions, "part" | "reach" | "rootId">,
-  include: Include
-) => {
-  const included = includeTree(snapshot, include);
-  const reached = reachTree(
-    included.snapshot,
-    rootId,
-    reach,
-    part === "everyone"
-  );
-  return { included, reached };
-};
-
-/** The tree a poster is drawn from: the same without whom the user left out. */
-const posterTree = (
-  snapshot: TreeSnapshot,
-  options: PosterOptions,
-  include: Include
-) => {
-  const { included, reached } = treeBefore(snapshot, options, include);
-  return {
-    included,
-    reached,
-    snapshot: withoutPersons(reached.snapshot, options.gone),
-  };
-};
-
 /** A poster of everyone in its tree, whose drawing need not be asked who it shows. */
 const showsWholeTree = (options: PosterOptions): boolean =>
   options.kind === "stems" ||
@@ -2543,11 +2518,39 @@ const includedOn = (
       whole ? new Set(current.shown.persons.keys()) : drawnIn(current.built)
     );
   }
-  const { snapshot: every } = posterTree(snapshot, options, INCLUDE_ALL);
+  const { tree: every } = castOf(snapshot, {
+    ...options,
+    include: INCLUDE_ALL,
+  });
   if (whole) {
     return countsAmong(members, new Set(every.persons.keys()));
   }
   return countsAmong(members, drawnIn(BUILDERS[options.kind](every, options)));
+};
+
+/** Writes into the boxes; a name too long for its box is set smaller, and the paper advice counts it so. */
+const lettered = (built: Built, words: PosterWords): Lettered => {
+  if (built.boxes.length === 0) {
+    return { ...built, boxes: [] };
+  }
+  const boxes = built.boxes.map((box): PosterBox => ({
+    ...box,
+    text: {
+      name: words.name(box.personId),
+      partners: box.partners.map((id) => ({
+        name: words.shortName(id),
+        years: words.years(id),
+      })),
+      years: words.years(box.personId),
+    },
+  }));
+  return {
+    ...built,
+    boxes,
+    nameSizes: boxes
+      .map(({ text }) => boxName(text.name, words.width).fontSize)
+      .toSorted((a, b) => a - b),
+  };
 };
 
 export const layoutPoster = (
@@ -2555,25 +2558,22 @@ export const layoutPoster = (
   options: PosterOptions,
   onProgress?: Progress
 ): PosterLayout => {
-  const {
-    included,
-    reached,
-    snapshot: shown,
-  } = posterTree(snapshot, options, options.include);
-  const years = options.livingYears
-    ? options.words.years
-    : (personId: string) =>
-        isTreatedAsLiving(snapshot, personId)
-          ? ""
-          : options.words.years(personId);
+  const { before, left, members, tree } = castOf(snapshot, options);
+  const words: PosterWords = {
+    ...options.words,
+    years: (personId) =>
+      tellsDates(snapshot, personId, options.livingYears)
+        ? options.words.years(personId)
+        : "",
+  };
   const drawn = BUILDERS[options.kind](
-    shown,
+    tree,
     {
       ...options,
       // The colours go by the tree with everyone still in it: a family
       // left out must not change those of the others.
-      ...(options.gone.size > 0 ? { before: reached.snapshot } : {}),
-      words: { ...options.words, years },
+      ...(options.gone.size > 0 ? { before } : {}),
+      words,
     },
     onProgress
   );
@@ -2586,51 +2586,25 @@ export const layoutPoster = (
         }),
       }
     : drawn;
-  const boxes =
-    years === options.words.years
-      ? laid.boxes
-      : laid.boxes.map((box) => ({
-          ...box,
-          partnerYears: box.partners.map((id) => years(id)),
-          years: years(box.personId),
-        }));
-  // A name too long for its box is set smaller: the paper advice counts it so.
-  const built =
-    boxes.length > 0
-      ? {
-          ...laid,
-          boxes,
-          nameSizes: boxes
-            .map(
-              (box) =>
-                boxName(options.words.name(box.personId), options.words.width)
-                  .fontSize
-            )
-            .toSorted((a, b) => a - b),
-        }
-      : laid;
+  const built = lettered(laid, words);
   const groups = built.groups.map((entry) => ({
     ...entry,
-    width: options.words.width(entry.label),
+    width: words.width(entry.label),
   }));
-  const counts = includedOn(snapshot, options, included.members, {
-    built: drawn,
-    shown,
-  });
+  const who = {
+    included: includedOn(snapshot, options, members, {
+      built: drawn,
+      shown: tree,
+    }),
+    left,
+  };
   if (!options.legend) {
-    return {
-      ...built,
-      groups,
-      included: counts,
-      left: reached.left,
-      legend: [],
-    };
+    return { ...built, ...who, groups, legend: [] };
   }
   const placed = withLegend({ ...built, groups });
   return {
     ...placed,
-    footLegend: shortLegend(placed.legend, options.words),
-    included: counts,
-    left: reached.left,
+    ...who,
+    footLegend: shortLegend(placed.legend, words),
   };
 };

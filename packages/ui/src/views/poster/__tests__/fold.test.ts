@@ -16,11 +16,12 @@ import {
   namesOnCreases,
   paperUnder,
 } from "../fold";
-import type { FoldFit, FoldText, TextMeasure } from "../fold";
+import type { FoldFit, FoldText } from "../fold";
 import { onFoldedSheet } from "../fold-dodge";
 import { timelineOnFold } from "../fold-rows";
 import { BOX_WIDTH, layoutPoster } from "../layout";
 import type {
+  PosterWords,
   PosterBox,
   PosterKind,
   PosterLayout,
@@ -32,10 +33,11 @@ import { AXIS } from "../timeline";
 import { WORDS } from "./words";
 
 const FORMS: readonly TreeForm[] = ["staggered", "classic", "sideways"];
-const TEXT: TextMeasure = {
-  measure: WORDS.width,
-  nameStyle: "full",
-  words: { name: () => "Johann Gottlieb Hartmann", years: () => "1800–1870" },
+/** Every name as long as a real one. */
+const NAMED: PosterWords = {
+  ...WORDS,
+  name: () => "Johann Gottlieb Hartmann",
+  shortName: () => "Johann Gottlieb Hartmann",
 };
 
 let snapshot: TreeSnapshot;
@@ -89,7 +91,7 @@ const tree = (
     siblings: "full",
     treeForm,
     umfeld: false,
-    words: { ...WORDS, name: () => "Johann Gottlieb Hartmann" },
+    words: NAMED,
   });
 
 /** The best sheet for a tree, with the drawing as it was and as it goes on it. */
@@ -108,7 +110,11 @@ const folded = (
   if (!(best && plain)) {
     throw new Error("No sheet was found");
   }
-  return { fit: best, placed: onFoldedSheet(plain, best, TEXT).layout, plain };
+  return {
+    fit: best,
+    placed: onFoldedSheet(plain, best, NAMED.width).layout,
+    plain,
+  };
 };
 
 const areaOf = ({ width, height }: FoldFit): number => width * height;
@@ -245,7 +251,7 @@ describe("names and creases", () => {
     (part, generations) => {
       const root = part === "ancestors" ? home : elder;
       const { fit, placed, plain } = folded(part, root, generations);
-      expect(namesOnCreases(placed, fit, TEXT)).toBeLessThanOrEqual(1);
+      expect(namesOnCreases(placed, fit, NAMED.width)).toBeLessThanOrEqual(1);
       expect(overlaps(placed.boxes)).toBe(overlaps(plain.boxes));
       expect(placed.boxes).toHaveLength(plain.boxes.length);
     }
@@ -302,7 +308,11 @@ describe("names and creases", () => {
       if (!best) {
         throw new Error("No sheet was found");
       }
-      const { crossed, layout: placed } = onFoldedSheet(plain, best, TEXT);
+      const { crossed, layout: placed } = onFoldedSheet(
+        plain,
+        best,
+        NAMED.width
+      );
       expect(placed.lines.map(bendsIn)).toEqual(plain.lines.map(bendsIn));
       // Nor does one run through a box that it passes by in the poster.
       expect(throughBoxes(placed)).toBe(throughBoxes(plain));
@@ -316,7 +326,7 @@ describe("names and creases", () => {
         }
       }
       names += plain.boxes.length;
-      before += namesOnCreases(plain, best, TEXT);
+      before += namesOnCreases(plain, best, NAMED.width);
       after += crossed;
     }
     expect(before / names).toBeGreaterThan(0.2);
@@ -339,7 +349,7 @@ describe("names and creases", () => {
         if (!best) {
           throw new Error("No sheet was found");
         }
-        const placed = onFoldedSheet(plain, best, TEXT).layout;
+        const placed = onFoldedSheet(plain, best, NAMED.width).layout;
         for (const [index, line] of plain.lines.entries()) {
           const now = placed.lines[index] ?? [];
           expect(now).toHaveLength(line.length);
@@ -391,7 +401,7 @@ describe("names and creases", () => {
       if (!best) {
         throw new Error("No sheet was found");
       }
-      const placed = onFoldedSheet(plain, best, TEXT).layout;
+      const placed = onFoldedSheet(plain, best, NAMED.width).layout;
       const boxOf = new Map(placed.boxes.map((box) => [box.personId, box]));
       stepped += placed.boxes.filter(
         (box, index) => box.y !== plain.boxes[index]?.y
@@ -441,7 +451,7 @@ describe("names and creases", () => {
 
   test("the boxes had to step aside for that", () => {
     const { fit, plain } = folded("ancestors", home, 4);
-    expect(namesOnCreases(plain, fit, TEXT)).toBeGreaterThan(0);
+    expect(namesOnCreases(plain, fit, NAMED.width)).toBeGreaterThan(0);
   });
 
   test("the register names the panel a name stands in", () => {
@@ -593,7 +603,7 @@ test.each(["ancestors", "descendants", "both"] as const)(
         if (!best) {
           throw new Error("No sheet was found");
         }
-        const { layout: placed } = onFoldedSheet(layout, best, TEXT);
+        const { layout: placed } = onFoldedSheet(layout, best, NAMED.width);
         const { all, loose } = looseEnds(layout, placed);
         expect(all).toBeGreaterThan(5);
         expect(loose).toBe(0);

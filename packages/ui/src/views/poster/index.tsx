@@ -60,6 +60,7 @@ import {
   useSeasonGreeting,
 } from "./card";
 import type { CardSetup } from "./card";
+import { castOf } from "./cast";
 import { useGroupHues } from "./colour-choice";
 import type { GroupHues } from "./colour-choice";
 import { entryWidth } from "./colours";
@@ -78,7 +79,6 @@ import { drawingOfSvg } from "./export";
 import type { PosterDrawing, PosterPage } from "./export";
 import type { KinScope, LeaveWay } from "./families-choice";
 import { areasOnPage, namedOn, nameHeightOf, placesIn } from "./find";
-import type { TextMeasure } from "./fold";
 import { FoldBackArt } from "./fold-back";
 import { coverBox } from "./fold-cover";
 import { fontFilesFor } from "./fonts";
@@ -102,13 +102,7 @@ import {
 } from "./kept";
 import type { Kept, LastPoster } from "./kept";
 import { useGone } from "./kin";
-import {
-  drawnIn,
-  hueOrderOf,
-  layoutPoster,
-  POSTER_PARTS,
-  treeBefore,
-} from "./layout";
+import { drawnIn, hueOrderOf, layoutPoster, POSTER_PARTS } from "./layout";
 import type {
   PosterKind,
   PosterLayout,
@@ -179,13 +173,8 @@ import {
   usePosterOptions,
   useWordsData,
 } from "./use-options";
-import {
-  useBacks,
-  usePlan,
-  usePlanBack,
-  usePlanLook,
-  useTextMeasure,
-} from "./use-plan";
+import { useBacks, usePlan, usePlanBack, usePlanLook } from "./use-plan";
+import type { BackText } from "./use-plan";
 import { Veil } from "./veil";
 import { OnTheWall, wallScene } from "./wall";
 
@@ -499,11 +488,10 @@ const useSheetData = (
   back: FoldBack | null
 ): SheetData | null => {
   const layout = laid?.layout ?? null;
-  const { words, nameStyle, font } = style;
-  // The words of every person: not gathered again for a colour or a title.
+  const { words, font } = style;
   const wordsData = useMemo(
-    () => (layout ? artWordsData(words, layout, nameStyle) : null),
-    [words, layout, nameStyle]
+    () => (layout ? artWordsData(words, layout) : null),
+    [words, layout]
   );
   const fonts = useMemo(
     () => fontFilesFor(`${POSTER_FONTS[font]},${nameFontOf(font)}`),
@@ -1404,6 +1392,8 @@ const useReach = (
   };
 };
 
+const NO_ONE: ReadonlySet<string> = new Set();
+
 /** The families of a poster: who is left out, and how that changes. */
 const useKin = (
   rootId: string,
@@ -1419,8 +1409,7 @@ const useKin = (
   const everyone = part === "everyone";
   const include = useIncludeOf(look);
   const there = useMemo(
-    () =>
-      treeBefore(snapshot, { part, reach, rootId }, include).reached.snapshot,
+    () => castOf(snapshot, { gone: NO_ONE, include, part, reach, rootId }).tree,
     [include, part, reach, rootId, snapshot]
   );
   return useMemo(
@@ -1669,9 +1658,7 @@ const MarkNotice = ({
   );
 };
 
-const NO_ONE: ReadonlySet<string> = new Set();
 /** A poster of no one, until its options are there. */
-const ABOUT_NO_ONE = { gone: NO_ONE, rootId: "" };
 
 /** Remembers the poster on screen, for the start of "Gestalten" to lead back. */
 const useLastPoster = (
@@ -1798,7 +1785,7 @@ const useSheet = ({
   paperId: string;
   /** Who the plans are for, one a line. */
   recipients: string;
-  text: TextMeasure;
+  text: BackText;
 }) => {
   const asPlan = format === "plan";
   const plan = usePlan(
@@ -1807,7 +1794,7 @@ const useSheet = ({
     useSnapshot(),
     look,
     paperId,
-    text
+    text.measure
   );
   const paper = usePaper(
     asPlan ? null : layout,
@@ -1819,7 +1806,7 @@ const useSheet = ({
   const { back, counts } = usePlanBack(
     useRegister(plan.ready?.layout ?? null, plan.ready?.fit, look.livingYears),
     plan.ready?.fit,
-    options ?? ABOUT_NO_ONE,
+    options,
     look,
     text
   );
@@ -2009,7 +1996,7 @@ const Designing = ({ rootId }: { rootId: string }) => {
     output,
     paperId,
     recipients,
-    text: useTextMeasure(measure, words, nameStyle),
+    text: useMemo(() => ({ measure, nameStyle }), [measure, nameStyle]),
   });
   const paperSummary = usePaperSummary(ready?.fit, card);
   const [section, setSection] = useState<PanelSection | null>(null);
@@ -2055,7 +2042,6 @@ const Designing = ({ rootId }: { rootId: string }) => {
       hues,
       marked,
       measure,
-      nameStyle,
       subtitle,
       theme,
       ties: look.ties,
@@ -2075,7 +2061,6 @@ const Designing = ({ rootId }: { rootId: string }) => {
       hues,
       marked,
       measure,
-      nameStyle,
       subtitle,
       theme,
       look.ties,

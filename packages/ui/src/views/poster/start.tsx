@@ -190,7 +190,6 @@ const SmallPoster = ({
         marked={null}
         marks={false}
         measure={measure}
-        nameStyle={nameStyle}
         scale={1}
         words={words}
         theme={look.theme}

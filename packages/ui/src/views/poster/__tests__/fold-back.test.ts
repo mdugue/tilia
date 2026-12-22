@@ -14,6 +14,9 @@ import { gapsOf, livesOf, nearestFirst } from "../back-content";
 import type { BackWords, OnFront, Told } from "../back-content";
 import { countsOf, freePanels, placeBack, sharedOut } from "../back-parts";
 import type { FoldBack, PersonEntry } from "../back-parts";
+import { castOf } from "../cast";
+import type { Casting } from "../cast";
+import { INCLUDE_ALL } from "../include";
 import { wrappedTo } from "../metrics";
 
 const measure = (text: string): number => text.length * 0.5;
@@ -191,9 +194,25 @@ const WORDS: BackWords = {
   parent: "Elternteil",
   when: (event) => event.dateValue ?? "",
 };
-const TOLD: Told = { gone: new Set(), livingYears: true };
-const linesOf = (snapshot: TreeSnapshot, front: readonly OnFront[]): string[] =>
-  livesOf(snapshot, front, WORDS, TOLD).flatMap(({ lines }) => [...lines]);
+/** A poster of everyone, no one left out. */
+const EVERYONE: Casting = {
+  gone: new Set(),
+  include: INCLUDE_ALL,
+  part: "everyone",
+  reach: null,
+  rootId: "",
+};
+
+const linesOf = (
+  snapshot: TreeSnapshot,
+  front: readonly OnFront[],
+  told: Partial<Told> = {}
+): string[] =>
+  livesOf(snapshot, front, WORDS, {
+    livingYears: true,
+    named: snapshot,
+    ...told,
+  }).flatMap(({ lines }) => [...lines]);
 
 describe("what the back says", () => {
   let snapshot: TreeSnapshot;
@@ -255,15 +274,17 @@ describe("what the back says", () => {
     const wed = linesOf(snapshot, front).find((line) => line.startsWith("∞"));
     const [, partner = ""] = /^∞ (?<partner>[^,]+)/u.exec(wed ?? "") ?? [];
     expect(snapshot.persons.has(partner)).toBe(true);
-    const told = livesOf(snapshot, front, WORDS, {
-      ...TOLD,
-      gone: new Set([partner]),
-    }).flatMap(({ lines }) => [...lines]);
+    const told = linesOf(snapshot, front, {
+      named: castOf(snapshot, { ...EVERYONE, gone: new Set([partner]) }).named,
+    });
     expect(told.some((line) => line.startsWith(`∞ ${partner}`))).toBe(false);
   });
 
   test("lives are told of the dead alone", () => {
-    const lives = livesOf(snapshot, front, WORDS, TOLD);
+    const lives = livesOf(snapshot, front, WORDS, {
+      livingYears: true,
+      named: snapshot,
+    });
     expect(lives.length).toBeGreaterThan(5);
     expect(lives.some(({ name }) => isTreatedAsLiving(snapshot, name))).toBe(
       false
@@ -271,11 +292,8 @@ describe("what the back says", () => {
   });
 
   test("without the years of the living, no wedding with one of them is dated", () => {
-    const dated = livesOf(snapshot, front, WORDS, {
-      ...TOLD,
-      livingYears: false,
-    }).flatMap(({ lines }) =>
-      lines.filter((line) => line.startsWith("∞ ") && line.includes(", "))
+    const dated = linesOf(snapshot, front, { livingYears: false }).filter(
+      (line) => line.startsWith("∞ ") && line.includes(", ")
     );
     for (const line of dated) {
       const partner = line.slice(2, line.indexOf(","));
