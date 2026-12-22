@@ -390,6 +390,9 @@ const activate = async <T>(
     useApp.setState({ phase: previous ? "ready" : "start" });
     throw error;
   }
+  // At once, before the project is on screen: set after the clean-up below,
+  // it could undo the choice of a tab the user went to in the meantime.
+  lastProject.set(project.ref.id);
   resetSections();
   resetListPlaces();
   resetScrollPlaces();
@@ -410,7 +413,6 @@ const activate = async <T>(
       .deleteProject(replaced.ref)
       .catch(() => null);
   }
-  lastProject.set(project.ref.id);
   rememberName(project.ref.id, projectName(useApp.getState()));
   await refreshProjects();
   return prepared;
