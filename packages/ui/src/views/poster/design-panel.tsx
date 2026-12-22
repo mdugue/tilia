@@ -61,6 +61,8 @@ import {
   marksSomeone,
   reachOffered,
   sideOf,
+  colouringKeyOf,
+  descentOf,
 } from "./look";
 import type { Format, PosterLook } from "./look";
 import { SHEET_SIDES, sheetAround } from "./paper";
@@ -140,16 +142,13 @@ const KindChoice = ({
 const StemsChoice = ({
   look,
   onChange,
-  bridges,
+  kind,
 }: {
+  kind: PosterKind;
   look: PosterLook;
   onChange: (change: Partial<PosterLook>) => void;
-  bridges: boolean;
 }) => {
   const { t } = useTranslation("poster");
-  // Stems need one line; the timeline can also follow both parents alike.
-  const offered = bridges ? LINE_DESCENTS : DESCENTS;
-  const shown = bridges && look.descent === "both" ? "father" : look.descent;
   return (
     <>
       <Choice
@@ -158,10 +157,12 @@ const StemsChoice = ({
         onChange={(next) => {
           onChange({ descent: next });
         }}
-        value={shown}
-        values={offered}
+        value={descentOf(kind, look.descent)}
+        values={kind === "timeline" ? DESCENTS : LINE_DESCENTS}
       />
-      {bridges ? <BridgesChoice look={look} onChange={onChange} /> : null}
+      {kind === "stems" ? (
+        <BridgesChoice look={look} onChange={onChange} />
+      ) : null}
     </>
   );
 };
@@ -778,11 +779,9 @@ const BOX_PICTURES: Record<BoxStyle, ReactNode> = {
 /** Tree: boxes filled, ringed or left out, and the faint bands under every other generation. */
 const BoxStyleChoice = ({
   look,
-  bands,
   onChange,
 }: {
   look: PosterLook;
-  bands: boolean;
   onChange: (change: Partial<PosterLook>) => void;
 }) => {
   const { t } = useTranslation("poster");
@@ -810,16 +809,14 @@ const BoxStyleChoice = ({
       >
         {t("portraits.label")}
       </SwitchRow>
-      {bands ? (
-        <SwitchRow
-          checked={look.bands}
-          onChange={(next) => {
-            onChange({ bands: next });
-          }}
-        >
-          {t("bands.label")}
-        </SwitchRow>
-      ) : null}
+      <SwitchRow
+        checked={look.bands}
+        onChange={(next) => {
+          onChange({ bands: next });
+        }}
+      >
+        {t("bands.label")}
+      </SwitchRow>
     </>
   );
 };
@@ -870,9 +867,7 @@ const BuildPanel = ({
       {treeForm ? (
         <TreeFormChoice look={look} onChange={onChange} plan={plan} />
       ) : null}
-      {boxStyle ? (
-        <BoxStyleChoice bands={treeForm} look={look} onChange={onChange} />
-      ) : null}
+      {boxStyle ? <BoxStyleChoice look={look} onChange={onChange} /> : null}
       {stems ? <ArrangementChoice look={look} onChange={onChange} /> : null}
       {families ? <CoupleChoice look={look} onChange={onChange} /> : null}
       {emptyFields ? (
@@ -880,7 +875,7 @@ const BuildPanel = ({
       ) : null}
       {umfeld ? <UmfeldChoice look={look} onChange={onChange} /> : null}
       {colouring ? (
-        <StemsChoice bridges={stems} look={look} onChange={onChange} />
+        <StemsChoice kind={kind} look={look} onChange={onChange} />
       ) : null}
     </>
   );
@@ -1022,14 +1017,12 @@ const buildSummary = (
   t: TFunction<"poster">
 ): string => {
   const { treeForm, fanForm, boxStyle, stems, colouring } = buildOf(kind, part);
-  // Stems follow one line; "both" is the timeline's alone.
-  const descent = stems && look.descent === "both" ? "father" : look.descent;
   const words = [
     treeForm ? formSummary(look, plan, t) : null,
     fanForm ? t(`fanForm.${fanFormOf(part, look.fanForm)}`) : null,
     boxStyle ? t(`boxStyle.${look.boxStyle}`) : null,
     stems ? t(`arrangement.${look.arrangement}`) : null,
-    colouring ? t(`descent.${descent}`) : null,
+    colouring ? t(`descent.${descentOf(kind, look.descent)}`) : null,
   ];
   return words.filter(Boolean).join(" · ");
 };
@@ -1253,7 +1246,7 @@ export const DesignPanel = ({
         >
           <ThemeChoice look={look} onChange={onLook} />
           <ColoursSection
-            colouring={look.colouring}
+            colouring={look[colouringKeyOf(kind)]}
             period={look.period}
             groups={groups}
             kind={kind}

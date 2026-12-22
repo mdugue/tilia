@@ -5,7 +5,6 @@ import {
   BOX_WIDTH,
   COUPLE_SIZE,
   NAME_ROOM,
-  NOTE_SIZE,
   PARTNER_SIZE,
   PORTRAIT_SIZE,
   partnerMark,
@@ -58,7 +57,6 @@ const halfTextOf = (box: PosterBox, text: TextMeasure): number => {
       boxName(words.name(box.personId, nameStyle), measure).width,
       measure(box.years ?? words.years(box.personId)) * YEARS_SIZE,
       box.portrait ? PORTRAIT_SIZE : 0,
-      box.note ? Math.min(NAME_ROOM, measure(box.note) * NOTE_SIZE) : 0,
       ...box.partners.map((partner, index) =>
         Math.min(
           NAME_ROOM,
@@ -368,6 +366,13 @@ const movesAt = (
   };
 };
 
+/** Whether a line runs only across and down, however often it turns. */
+const isSquare = (line: readonly Point[]): boolean =>
+  line.every(([x, y], index) => {
+    const [lastX, lastY] = line[index - 1] ?? [x, y];
+    return Math.abs(x - lastX) < 0.01 || Math.abs(y - lastY) < 0.01;
+  });
+
 /**
  * A line whose first point goes along by `by`. An elbow keeps its right
  * angles: the points straight ahead of the first move with it across that
@@ -379,7 +384,7 @@ const followed = (line: readonly Point[], by: Point): Point[] => {
   if (!first) {
     return [];
   }
-  if (line.length > ELBOW_POINTS) {
+  if (line.length > ELBOW_POINTS && !isSquare(line)) {
     let along = 0;
     return line.map((point, index): Point => {
       const last = line[index - 1] ?? point;
@@ -401,6 +406,25 @@ const followed = (line: readonly Point[], by: Point): Point[] => {
     stillY &&= Math.abs(point[1] - first[1]) < AT_BOX;
     return [point[0] + (stillX ? by[0] : 0), point[1] + (stillY ? by[1] : 0)];
   });
+};
+
+/** A straight line both of whose ends go along: it bends in its middle where they part. */
+const bothMoved = (
+  line: readonly Point[],
+  start: Point,
+  end: Point
+): Point[] => {
+  const [first = [0, 0], last = first] = line;
+  const from: Point = [first[0] + start[0], first[1] + start[1]];
+  const to: Point = [last[0] + end[0], last[1] + end[1]];
+  if (!isSquare(line) || isSquare([from, to])) {
+    return [from, to];
+  }
+  const down = Math.abs(first[0] - last[0]) < 0.01;
+  const middle = down ? (from[1] + to[1]) / 2 : (from[0] + to[0]) / 2;
+  return down
+    ? [from, [from[0], middle], [to[0], middle], to]
+    : [from, [middle, from[1]], [middle, to[1]], to];
 };
 
 const samePlace = (a: Point, b: Point): boolean =>
@@ -587,10 +611,32 @@ const withBoxes = (
   const clear = CREASE_ROOM / scale;
   const down = creasesOf(panels.columns, width, left, scale);
   const across = creasesOf(panels.rows, height, top, scale);
-  const moveAt = movesAt(layout.boxes, boxes);
-  const follow = (line: Point[]): Point[] => {
-    const start = moveAt(line[0]);
-    const end = moveAt(line.at(-1));
+  const boxMove = movesAt(layout.boxes, boxes);
+  const moveOf = new Map(
+    layout.boxes.map((box, index) => {
+      const now = boxes[index] ?? box;
+      return [
+        box.personId,
+        [now.x - box.x, now.y - box.y] satisfies Point,
+      ] as const;
+    })
+  );
+  /** How far the middle between these persons' boxes has moved. */
+  const meanMove = (persons: readonly string[]): Point => {
+    let [x, y] = [0, 0];
+    for (const id of persons) {
+      const [byX, byY] = moveOf.get(id) ?? [0, 0];
+      x += byX / persons.length;
+      y += byY / persons.length;
+    }
+    return [x, y];
+  };
+  const follow = (line: Point[], from: readonly string[] = []): Point[] => {
+    const start = from.length > 0 ? meanMove(from) : boxMove(line[0]);
+    const end = boxMove(line.at(-1));
+    if (start && end && line.length === 2) {
+      return bothMoved(line, start, end);
+    }
     const begun = start ? followed(line, start) : line;
     return end ? followed(begun.toReversed(), end).toReversed() : begun;
   };
@@ -607,7 +653,11 @@ const withBoxes = (
     ...layout,
     bands: bandsAfter(layout.bands, layout.boxes, boxes),
     boxes,
-    couples: layout.couples?.map((couple) => {
+    couples: layout.couples?.map((before) => {
+      const [byX, byY] = layout.lineFrom
+        ? meanMove([before.first, before.second])
+        : [0, 0];
+      const couple = { ...before, x: before.x + byX, y: before.y + byY };
       const half = (measure(couple.text ?? "") * COUPLE_SIZE) / 2;
       const free = (middle: number): boolean =>
         boxes.every(
@@ -620,8 +670,13 @@ const withBoxes = (
       return { ...couple, x: beside(couple.x, half, down, clear, free) };
     }),
     fold: { left, panels, top },
-    halfLines: layout.halfLines?.map(follow),
-    lines: joined(layout.lines, layout.lines.map(follow)),
+    halfLines: layout.halfLines?.map((line, index) =>
+      follow(line, layout.halfFrom?.[index])
+    ),
+    lines: joined(
+      layout.lines,
+      layout.lines.map((line, index) => follow(line, layout.lineFrom?.[index]))
+    ),
     rows: layout.rows?.map((row) => {
       const half = rowWidth(row.label, measure) / 2;
       return {

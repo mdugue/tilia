@@ -52,6 +52,8 @@ export interface PosterLook {
   font: PosterFont;
   palette: PosterPalette;
   colouring: SunColouring;
+  /** The same for a tree of everyone: families there are told apart best by their name. */
+  treeColouring: SunColouring;
   /** Periods of birth for the colouring "born": by the family's span, or chosen. */
   period: PosterPeriod;
   /** Stems follow the father or the mother. */
@@ -154,6 +156,7 @@ export const DEFAULT_LOOK: PosterLook = {
   bands: true,
   portraits: false,
   colouring: "origin",
+  treeColouring: "stem",
   credit: true,
   descent: "father",
   families: false,
@@ -271,6 +274,11 @@ const read = (): PosterLook => {
         SUN_COLOURINGS,
         DEFAULT_LOOK.colouring
       ),
+      treeColouring: oneOf(
+        field("treeColouring"),
+        SUN_COLOURINGS,
+        DEFAULT_LOOK.treeColouring
+      ),
       credit: field("credit") !== false,
       period: oneOf(field("period"), POSTER_PERIODS, DEFAULT_LOOK.period),
       families: field("families") === true,
@@ -322,6 +330,16 @@ export const usePosterLook = (): [
   };
   return [look, change];
 };
+
+/** Which of the two choices of what the colours stand for a kind keeps. */
+export const colouringKeyOf = (
+  kind: PosterKind
+): "colouring" | "treeColouring" =>
+  kind === "tree" ? "treeColouring" : "colouring";
+
+/** Whose line a kind follows: only the timeline can follow both parents alike. */
+export const descentOf = (kind: PosterKind, descent: Descent): Descent =>
+  kind !== "timeline" && descent === "both" ? "father" : descent;
 
 /** What can be made: a poster, a plan folded like a road map, or a card. */
 export const FORMATS = ["poster", "plan", "card"] as const;

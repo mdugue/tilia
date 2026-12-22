@@ -17,23 +17,19 @@ export interface PosterWordsData {
   nameStyle: NameStyle;
   branch: string;
   century: string;
-  childOf: string;
+  around: string;
+  apart: string;
   side: string;
   stem: string;
   unknown: string;
   /** A tree's generations by distance: above the person, and below. */
   generations: { up: readonly string[]; down: readonly string[] };
-  /** "1 child apart", "2 children apart" … by count, from 0 to `COUNTED`. */
-  childrenApart: readonly string[];
   /** The widths of the letters in the poster's font. */
   metrics: FontMetrics;
 }
 
 /** Where a template takes its name or number. */
 export const SLOT = "\u{E000}";
-
-/** Children apart, counted ahead of time; no family has more. */
-export const COUNTED = 200;
 
 const fill = (template: string, value: string | number): string =>
   template.replace(SLOT, String(value));
@@ -48,8 +44,8 @@ export const wordsFromData = (data: PosterWordsData): PosterWords => ({
   leads: [data.side, data.branch, data.stem].flatMap(leadOf),
   branch: (name) => fill(data.branch, name),
   century: (century) => fill(data.century, century),
-  childOf: (name) => fill(data.childOf, name),
-  childrenApart: (count) => data.childrenApart[count] ?? String(count),
+  around: (year) => fill(data.around, year),
+  apart: data.apart,
   generation: (generation) =>
     (generation > 0
       ? data.generations.up[generation]

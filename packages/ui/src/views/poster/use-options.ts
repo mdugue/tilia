@@ -14,10 +14,10 @@ import type {
   PosterPart,
   PosterWords,
 } from "./layout";
-import { sideOf } from "./look";
+import { colouringKeyOf, descentOf, sideOf } from "./look";
 import type { PosterLook } from "./look";
 import type { FontMetrics } from "./metrics";
-import { COUNTED, SLOT, wordsFromData } from "./words";
+import { SLOT, wordsFromData } from "./words";
 import type { PosterWordsData } from "./words";
 
 /*
@@ -58,10 +58,8 @@ const useWordTemplates = (
       nameStyle,
       branch: t("legend.branch", { name: SLOT }),
       century: t("legend.century", { century: SLOT }),
-      childOf: t("childOf", { name: SLOT }),
-      childrenApart: Array.from({ length: COUNTED + 1 }, (_, count) =>
-        t("childrenApart", { count })
-      ),
+      around: t("rows.around", { year: SLOT }),
+      apart: t("rows.apart"),
       generations: {
         down: generationWords(
           (count) => t(`rows.down${count}`),
@@ -188,8 +186,6 @@ export const usePosterOptions = (
   const words = usePosterWords(metrics, nameStyle);
   const {
     arrangement,
-    colouring,
-    descent,
     families,
     emptyFields,
     generations,
@@ -206,6 +202,8 @@ export const usePosterOptions = (
   } = look;
   const include = useIncludeOf(look);
   const { card, kind, part, plain, rootId, gone, reach } = shown;
+  const colouring = look[colouringKeyOf(kind)];
+  const descent = descentOf(kind, look.descent);
   // Only a turned fan is laid out for the side; other kinds just fit the sheet.
   const across = kind === "fan" && sideOf(kind, sheet) === "across";
   return useMemo(

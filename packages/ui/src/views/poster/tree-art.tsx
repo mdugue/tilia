@@ -12,7 +12,6 @@ import {
   COUPLE_SIZE,
   NAME_LEADING,
   NAME_ROOM,
-  NOTE_SIZE,
   partnerMark,
   PARTNER_SIZE,
   PARTNER_YEARS_SIZE,
@@ -60,8 +59,13 @@ const CELL = 60;
 const COUPLE_LIFT = 1.4;
 
 /** How much of the paper a box of each generation takes in: further out, paler. */
-const tint = (generation: number): number =>
+const tintOf = (generation: number): number =>
   0.56 + 0.04 * Math.min(Math.abs(generation), 5);
+
+/** On a tree of everyone no generation is nearer than another: all are as strong as this one. */
+const EVEN = 1;
+/** A family's line takes this much of the ink: its colour, dark enough to follow. */
+const LINE_INK = 0.3;
 
 /** A ringed box's edge takes this much of the paper: its colour, only a little paler. */
 const EDGE_PALENESS = 0.2;
@@ -73,7 +77,8 @@ const EDGE_PALENESS = 0.2;
 const shadeOf = (
   box: PosterBox,
   colours: TreeColours,
-  strong: boolean
+  strong: boolean,
+  even: boolean
 ): string => {
   if (box.role === "root") {
     return colours.box;
@@ -85,11 +90,16 @@ const shadeOf = (
       strong ? EDGE_PALENESS : 0.5
     );
   }
-  if (box.hue === OTHER && !box.pair) {
+  // On a tree of everyone "not recorded" is a colour of the legend too.
+  if (box.hue === OTHER && !box.pair && !even) {
     return colours.box;
   }
   const hue = colours.tone ?? hueOf(box.hue, colours.hues);
-  return mix(hue, colours.box, strong ? EDGE_PALENESS : tint(box.generation));
+  return mix(
+    hue,
+    colours.box,
+    strong ? EDGE_PALENESS : tintOf(even ? EVEN : box.generation)
+  );
 };
 
 /**
@@ -101,7 +111,8 @@ const shadeOf = (
 const boxPaint = (
   box: PosterBox,
   style: BoxStyle,
-  colours: TreeColours
+  colours: TreeColours,
+  even: boolean
 ): { fill: string; edge: string; mark: string | null } => {
   if (box.role === "root") {
     return {
@@ -110,12 +121,12 @@ const boxPaint = (
       mark: null,
     };
   }
-  const pale = shadeOf(box, colours, false);
+  const pale = shadeOf(box, colours, false, even);
   const plain = pale === colours.box;
   if (style === "filled") {
     return { edge: plain ? colours.stroke : "none", fill: pale, mark: null };
   }
-  const strong = plain ? colours.stroke : shadeOf(box, colours, true);
+  const strong = plain ? colours.stroke : shadeOf(box, colours, true, even);
   if (style === "outlined") {
     return { edge: strong, fill: colours.box, mark: null };
   }
@@ -174,6 +185,7 @@ const TreeBox = ({
   box,
   boxStyle,
   colours,
+  even,
   measure,
   nameStyle,
   words,
@@ -181,6 +193,8 @@ const TreeBox = ({
   box: PosterBox;
   boxStyle: BoxStyle;
   colours: TreeColours;
+  /** Everyone alike: no one is further out than another. */
+  even: boolean;
   measure: Measure;
   nameStyle: NameStyle;
   words: ArtWords;
@@ -192,7 +206,7 @@ const TreeBox = ({
     words.name(box.personId, nameStyle),
     measure
   );
-  const { fill, edge, mark: stroke } = boxPaint(box, boxStyle, colours);
+  const { fill, edge, mark: stroke } = boxPaint(box, boxStyle, colours, even);
   const middle = box.x + BOX_WIDTH / 2;
   const ink = inkOn(fill, colours.ink, colours.box);
   const quiet = mix(ink, fill, 0.35);
@@ -330,18 +344,6 @@ const TreeBox = ({
           </text>
         );
       })}
-      {box.note ? (
-        <text
-          fill={quiet}
-          fontSize={fittedSize(box.note, NOTE_SIZE, NAME_ROOM, measure)}
-          fontStyle="italic"
-          textAnchor="middle"
-          x={middle}
-          y={box.y + box.height - 2.6}
-        >
-          {box.note}
-        </text>
-      ) : null}
     </g>
   );
 };
@@ -444,6 +446,20 @@ export const clearOfBoxes = (
 const widthOf = (depth: number): number =>
   LINE_WIDTHS[Math.min(depth, LINE_WIDTHS.length) - 1] ?? LINE_WIDTH;
 
+/** The point `by` mm from `from` on the way to `to`, or `to` where that is nearer. */
+const onTheWay = (
+  from: readonly [number, number],
+  to: readonly [number, number],
+  by: number
+): Point => {
+  const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
+  const share = length > by ? by / length : 1;
+  return [
+    from[0] + (to[0] - from[0]) * share,
+    from[1] + (to[1] - from[1]) * share,
+  ];
+};
+
 export const bentPath = (points: readonly (readonly [number, number])[]) => {
   const [first, ...rest] = points;
   if (!first) {
@@ -463,13 +479,98 @@ export const bentPath = (points: readonly (readonly [number, number])[]) => {
     if (radius <= 0) {
       continue;
     }
-    const startX = x - ((x - before[0]) / inLength) * radius;
-    const startY = y - ((y - before[1]) / inLength) * radius;
-    const endX = x + ((after[0] - x) / outLength) * radius;
-    const endY = y + ((after[1] - y) / outLength) * radius;
+    const [startX, startY] = onTheWay([x, y], before, radius);
+    const [endX, endY] = onTheWay([x, y], after, radius);
     path += ` L${startX} ${startY} Q${x} ${y} ${endX} ${endY}`;
   }
   return path;
+};
+
+/** A line of a tree: its path, how strong it is, and the family whose colour it has. */
+interface TreeLine {
+  path: string;
+  width: number;
+  hue: number | null;
+}
+
+const isSamePoint = (a: Point, b: Point): boolean =>
+  Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.01;
+
+/** What is left of `line` after the stretch it shares with `other`, from its last bend on. */
+const apartFrom = (line: Point[], other: readonly Point[]): Point[] => {
+  const index = line.findIndex((point, at) => {
+    const there = other[at];
+    return !(there && isSamePoint(point, there));
+  });
+  const point = line[index];
+  const before = line[index - 1];
+  const there = other[index];
+  if (!(point && before && there)) {
+    return line;
+  }
+  const length = Math.hypot(there[0] - before[0], there[1] - before[1]);
+  if (isSamePoint(onTheWay(before, point, length), there)) {
+    // The other turns off in a bend, which leaves the corner to this one.
+    return [onTheWay(there, before, BEND), ...line.slice(index)];
+  }
+  const own = Math.hypot(point[0] - before[0], point[1] - before[1]);
+  const turns = isSamePoint(onTheWay(before, there, own), point) ? 1 : 0;
+  const corner = line[index - 1 + turns] ?? point;
+  const from = line[index - 2 + turns];
+  return from
+    ? [onTheWay(corner, from, 2 * BEND), ...line.slice(index - 1 + turns)]
+    : line;
+};
+
+const lengthOf = (line: readonly Point[]): number => {
+  let length = 0;
+  for (const [index, [x, y]] of line.entries()) {
+    const [fromX, fromY] = line[index - 1] ?? [x, y];
+    length += Math.hypot(x - fromX, y - fromY);
+  }
+  return length;
+};
+
+/** The lines of a tree of everyone: what a couple's children share is drawn once, or it would look bolder. */
+const familyLines = (
+  lines: readonly ClearLine[],
+  hues: readonly number[]
+): TreeLine[] => {
+  const byStart = new Map<string, Point[][]>();
+  return lines.map(({ points }, index) => {
+    const start = points[0]?.map((at) => at.toFixed(2)).join(" ") ?? "";
+    const before = byStart.get(start) ?? [];
+    byStart.set(start, [...before, points]);
+    let left = points;
+    for (const other of before) {
+      const rest = apartFrom(points, other);
+      if (lengthOf(rest) < lengthOf(left)) {
+        left = rest;
+      }
+    }
+    return {
+      hue: hues[index] ?? null,
+      path: bentPath(left),
+      width: LINE_WIDTH,
+    };
+  });
+};
+
+/** Lines as they are drawn, each once. */
+const treeLines = (
+  lines: readonly Point[][],
+  boxes: readonly PosterBox[],
+  hues: readonly number[] | undefined
+): TreeLine[] => {
+  const clear = clearOfBoxes(lines, boxes);
+  const drawn = hues
+    ? familyLines(clear, hues)
+    : clear.map(({ depth, points }) => ({
+        hue: null,
+        path: bentPath(points),
+        width: widthOf(depth),
+      }));
+  return [...new Map(drawn.map((line) => [line.path, line])).values()];
 };
 
 const CoupleYear = ({
@@ -565,17 +666,16 @@ export const TreeArt = ({
   nameStyle: NameStyle;
   words: ArtWords;
 }) => {
-  const paths = useMemo(
-    () => [
-      ...new Map(
-        clearOfBoxes(layout.lines, layout.boxes).map((line) => [
-          bentPath(line.points),
-          widthOf(line.depth),
-        ])
-      ),
-    ],
-    [layout.lines, layout.boxes]
+  const { lineHues } = layout;
+  const lines = useMemo(
+    () => treeLines(layout.lines, layout.boxes, lineHues),
+    [layout.lines, layout.boxes, lineHues]
   );
+  /** A family's line in its colour, so it can be followed where lines cross. */
+  const strokeOf = (hue: number | null): string =>
+    hue === null || hue === OTHER
+      ? colours.line
+      : mix(colours.tone ?? hueOf(hue, colours.hues), colours.ink, LINE_INK);
   const halfPaths = useMemo(
     () =>
       clearOfBoxes(layout.halfLines ?? [], layout.boxes).map((line) =>
@@ -599,12 +699,12 @@ export const TreeArt = ({
             />
           ))
         : null}
-      {paths.map(([path, width]) => (
+      {lines.map(({ hue, path, width }) => (
         <path
           d={path}
           fill="none"
           key={path}
-          stroke={colours.line}
+          stroke={strokeOf(hue)}
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth={inked(width, colours)}
@@ -634,6 +734,7 @@ export const TreeArt = ({
           box={box}
           boxStyle={boxStyle}
           colours={colours}
+          even={layout.lineHues !== undefined}
           key={box.key}
           measure={measure}
           nameStyle={nameStyle}
@@ -641,7 +742,7 @@ export const TreeArt = ({
         />
       ))}
       {layout.rows?.map((row) => (
-        <Row colours={colours} key={row.label} row={row} />
+        <Row colours={colours} key={`${row.label}:${row.y}`} row={row} />
       ))}
     </g>
   );

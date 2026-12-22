@@ -137,7 +137,7 @@ export default {
     everyone: "Alle",
   },
   about: {
-    tree: "Jede Person in einem Kästchen, Generation für Generation. Bei „Beides“ stehen die Vorfahren oben und die Nachkommen unten, verbunden über die Person in der Mitte.",
+    tree: "Jede Person in einem Kästchen, Generation für Generation. Bei „Beides“ stehen die Vorfahren oben und die Nachkommen unten, verbunden über die Person in der Mitte. Bei „Alle“ hängen alle Familien in einem Bild zusammen: Paare, bei denen beide ihre Familie mitbringen, stehen nebeneinander.",
     fan: "Eine Person in der Mitte, ihre Vorfahren nach oben, ihre Nachkommen nach unten. Jeder Ring ist eine Generation.",
     stems:
       "Jeder Stamm ein eigener Fächer: in der Mitte, wer ihn begründet, nach außen die Nachkommen. Alle Fächer liegen dicht beieinander, so passt die ganze Familie auf ein Blatt.",
@@ -185,9 +185,6 @@ export default {
     stem: "Stamm {{name}}",
     unknown: "Ohne Angabe",
   },
-  childOf: "Kind von {{name}}",
-  childrenApart_one: "{{count}} Kind in eigenem Baum",
-  childrenApart_other: "{{count}} Kinder in eigenen Bäumen",
   defaultTitle: {
     ancestors: "Die Vorfahren von {{name}}",
     descendants: "Die Nachkommen von {{name}}",
@@ -499,6 +496,8 @@ export default {
     otherParents: "Ihre anderen Eltern zeigen",
   },
   rows: {
+    around: "um {{year}}",
+    apart: "Ohne Verbindung im Baum",
     up1: "Eltern",
     up2: "Großeltern",
     up3: "Urgroßeltern",

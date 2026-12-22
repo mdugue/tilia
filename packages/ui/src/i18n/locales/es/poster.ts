@@ -137,7 +137,7 @@ export default {
     everyone: "Todos",
   },
   about: {
-    tree: "Cada persona en una casilla, generación tras generación. Con «Ambos», los antepasados quedan arriba y los descendientes abajo, unidos por la persona del centro.",
+    tree: "Cada persona en una casilla, generación tras generación. Con «Ambos», los antepasados quedan arriba y los descendientes abajo, unidos por la persona del centro. Con «Todos», todas las familias se unen en una sola imagen: las parejas en las que cada uno tiene su familia están lado a lado.",
     fan: "Una persona en el centro, sus antepasados arriba y sus descendientes abajo. Cada anillo es una generación.",
     stems:
       "Cada tronco es un abanico propio: en el centro quien lo funda, hacia fuera los descendientes. Los abanicos quedan muy juntos, así cabe toda la familia en una hoja.",
@@ -185,9 +185,6 @@ export default {
     stem: "Tronco {{name}}",
     unknown: "Sin datos",
   },
-  childOf: "Hijo o hija de {{name}}",
-  childrenApart_one: "{{count}} hijo en un árbol propio",
-  childrenApart_other: "{{count}} hijos en árboles propios",
   defaultTitle: {
     ancestors: "Los antepasados de {{name}}",
     descendants: "Los descendientes de {{name}}",
@@ -499,6 +496,8 @@ export default {
     otherParents: "Mostrar sus otros progenitores",
   },
   rows: {
+    around: "hacia {{year}}",
+    apart: "Sin conexión en el árbol",
     up1: "Padres",
     up2: "Abuelos",
     up3: "Bisabuelos",

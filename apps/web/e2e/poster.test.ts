@@ -1158,6 +1158,32 @@ e2e("Gestalten begins with the kinds to choose from", async (app) => {
   ).toBeVisible();
 });
 
+// The tree of everyone joins the families where they married: Renate Brandt
+// and Dieter Wolf both brought theirs, and each person stands there once.
+e2e(
+  "a tree of everyone joins all families and is coloured by choice",
+  { drawing: "page", fixture: "lindner-media" },
+  async (app) => {
+    const page = await openGestalten(app, "/poster?kind=tree&part=everyone");
+    const poster = page.getByRole("img", {
+      name: t("poster:previewLabel", { title: DEMO_PROJECT_NAME }),
+    });
+    for (const name of ["Renate Brandt", "Dieter Wolf", "Max Winkler"]) {
+      await expect(poster.getByText(name, { exact: true })).toHaveCount(1);
+    }
+    await expect(poster.getByText("∞ 1962", { exact: true })).toHaveCount(1);
+    await expect(
+      poster.getByText(t("poster:rows.apart"), { exact: true })
+    ).toHaveCount(1);
+
+    await openSection(page, t("poster:sections.colours"));
+    const colouring = combobox(page, t("poster:colouring.label"));
+    await expect(colouring).toHaveText(t("poster:colouring.stem"));
+    await choose(colouring, t("poster:colouring.surname"));
+    await expect(poster.getByText("Winkler", { exact: true })).toHaveCount(1);
+  }
+);
+
 // Stems draw everyone, and of a few thousand persons that is a cloud of
 // dots: the first poster of a large family holds to the close relatives,
 // says so, and one press shows everyone.
