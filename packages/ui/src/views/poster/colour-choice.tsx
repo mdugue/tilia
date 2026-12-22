@@ -195,7 +195,8 @@ export interface GroupHues {
   /** Gives the group its colour from the set again. */
   resetOne: (label: string) => void;
   setHue: (label: string, hue: string) => void;
-  reset: () => void;
+  /** Colours of their own that groups of other posters have. */
+  others: Readonly<Record<string, string>>;
 }
 
 /**
@@ -235,14 +236,11 @@ export const useGroupHues = (
     hues,
     tone: palette === "mono" ? tone : null,
     isOwn: (label) => own[label] !== undefined,
-    reset: () => {
-      const shown = new Set(legend.map((item) => item.label));
-      onOwn(
-        Object.fromEntries(
-          Object.entries(own).filter(([label]) => !shown.has(label))
-        )
-      );
-    },
+    others: Object.fromEntries(
+      Object.entries(own).filter(
+        ([label]) => !legend.some((item) => item.label === label)
+      )
+    ),
     resetOne: (label) => {
       onOwn(
         Object.fromEntries(Object.entries(own).filter(([key]) => key !== label))
@@ -369,17 +367,6 @@ export const ColoursSection = ({
           <p className="text-muted-foreground m-0 text-xs">
             {t("colours.hint")}
           </p>
-          {groups.changed ? (
-            <Button
-              className="self-start"
-              data-variant="ghost"
-              onClick={() => {
-                groups.reset();
-              }}
-            >
-              {t("colours.reset")}
-            </Button>
-          ) : null}
         </>
       ) : null}
     </div>

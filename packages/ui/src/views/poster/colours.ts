@@ -406,21 +406,42 @@ export const legendEntries = (
 export const entryWidth = (entry: LegendEntry): number =>
   entry.width ?? entry.label.length * GUESSED_LETTER;
 
+/** The named keys of `counts`, the most frequent first. */
+const bySize = <Key>(counts: ReadonlyMap<Key | null, number>): Key[] =>
+  [...counts.entries()]
+    .filter((entry): entry is [Key, number] => entry[0] !== null)
+    .toSorted((a, b) => b[1] - a[1])
+    .map(([key]) => key);
+
+/** How many of `keys` there are of each. */
+export const countKeys = (
+  keys: Iterable<string | null>
+): Map<string | null, number> => {
+  const counts = new Map<string | null, number>();
+  for (const key of keys) {
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return counts;
+};
+
 /**
  * Every group by its key, one colour each, the largest first. `null` keys
- * (unknown) go to `OTHER`.
+ * (unknown) go to `OTHER`. Where persons were left out by hand, `whole`
+ * counts them too: a group then keeps the colour it had with them on.
  */
 export const groupsOf = <Key>(
   counts: ReadonlyMap<Key | null, number>,
   /** Order of the chosen groups, where it is not by size (centuries). */
-  order?: (a: Key, b: Key) => number
+  order?: (a: Key, b: Key) => number,
+  whole: ReadonlyMap<Key | null, number> = counts
 ): Map<Key, number> => {
-  const named = [...counts.entries()]
-    .filter((entry): entry is [Key, number] => entry[0] !== null)
-    .toSorted((a, b) => b[1] - a[1])
-    .map(([key]) => key);
+  const named = [...new Set([...bySize(whole), ...bySize(counts)])];
   const ordered = order ? named.toSorted(order) : named;
-  return new Map(ordered.map((key, index) => [key, index]));
+  return new Map(
+    ordered
+      .map((key, index): [Key, number] => [key, index])
+      .filter(([key]) => counts.has(key))
+  );
 };
 
 const luminance = (hex: string): number => {

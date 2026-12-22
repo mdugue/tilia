@@ -667,6 +667,26 @@ const fanLegend = ({
   return legend;
 };
 
+/**
+ * The colours of the children's branches, beside the ancestors' four sides
+ * the ones after those. Numbered by all the children in `before`, so a
+ * child left out changes no colour.
+ */
+const branchesOf = (
+  snapshot: TreeSnapshot,
+  before: TreeSnapshot,
+  rootId: string,
+  withSides: boolean
+): Map<string, number> => {
+  const first = withSides ? SIDES : 0;
+  const shown = new Set(familyOf(snapshot).children.get(rootId));
+  return new Map(
+    (familyOf(before).children.get(rootId) ?? [])
+      .map((child, index) => [child, first + index] as const)
+      .filter(([child]) => shown.has(child))
+  );
+};
+
 export const layoutFanPoster = (
   snapshot: TreeSnapshot,
   rootId: string,
@@ -679,7 +699,9 @@ export const layoutFanPoster = (
   /** The sheet lies across: a turned fan is fitted to a wide room. */
   across = false,
   /** Leave the fields of unknown ancestors empty rather than out. */
-  emptyFields = false
+  emptyFields = false,
+  /** The tree with whom the user left out, by which the colours go. */
+  before: TreeSnapshot = snapshot
 ): FanPoster => {
   const family = familyOf(snapshot);
   const names = namesOf(snapshot, words);
@@ -690,12 +712,7 @@ export const layoutFanPoster = (
     : { drafts: [], empty: [] };
   const up = ancestors.drafts;
   const sweep = shaped ? shapedSweep(drawnAs, up, across) : SWEEPS[part];
-  const children = family.children.get(rootId) ?? [];
-  // Beside the ancestors' four sides the branches take the other colours.
-  const firstBranch = sweep.up ? SIDES : 0;
-  const branches = new Map(
-    children.map((child, index) => [child, firstBranch + index] as const)
-  );
+  const branches = branchesOf(snapshot, before, rootId, sweep.up !== null);
   const down = sweep.down
     ? descendantDrafts(rootId, family, generations, branches, families)
     : [];

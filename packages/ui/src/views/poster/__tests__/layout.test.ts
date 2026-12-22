@@ -4,7 +4,6 @@ import {
   childrenOf,
   createLargeDemoTree,
   isBiological,
-  isTreatedAsLiving,
   loadSnapshot,
   openTreeStore,
   parentsOf,
@@ -29,7 +28,6 @@ import { WORDS } from "./words";
 /** Everyone the tree holds, as before the switches came. */
 const ALL_IN = {
   formerPartners: true,
-  inLawAncestors: true,
   infants: true,
   stepChildren: true,
   unnamed: true,
@@ -61,7 +59,7 @@ const poster = (
   layoutPoster(snapshot, {
     arrangement: "fill",
     colouring: "origin",
-    cut: [],
+    gone: new Set<string>(),
     reach: null,
     umfeld: false,
     fanForm: "centred",
@@ -312,50 +310,10 @@ test("lives on a time axis share rows where they do not overlap", () => {
   expect(timeline?.eras.length).toBeGreaterThan(0);
 });
 
-test("a cut branch leaves the poster and names how many it hides", () => {
-  const full = poster("tree", "descendants", elder);
-  // The child of the elder on the way down to the home person.
-  let child = home;
-  for (let step = 0; step < 3; step += 1) {
-    child = parentsOf(snapshot, child)[0]?.parentId ?? child;
-  }
-  const cut = layoutPoster(snapshot, {
-    arrangement: "fill",
-    colouring: "origin",
-    cut: [child],
-    reach: null,
-    umfeld: false,
-    fanForm: "centred",
-    across: false,
-    include: ALL_IN,
-    livingYears: true,
-    siblings: "none",
-    otherParents: false,
-    treeForm: "classic" as const,
-    descent: "father",
-    families: false,
-    emptyFields: false,
-    generations: 4,
-    kind: "tree",
-    legend: true,
-    part: "descendants",
-    period: "auto",
-    rootId: elder,
-    words: WORDS,
-  });
-  expect(cut.boxes.length).toBeLessThan(full.boxes.length);
-  expect(
-    cut.boxes.some((box) =>
-      parentsOf(snapshot, box.personId).some((link) => link.parentId === child)
-    )
-  ).toBe(false);
-  expect(cut.boxes.some((box) => box.personId === child)).toBe(true);
-});
-
 const reachOptions = (reach: number | null) => ({
   arrangement: "fill" as const,
   colouring: "origin" as const,
-  cut: [],
+  gone: new Set<string>(),
   descent: "father" as const,
   families: false,
   emptyFields: false,
@@ -703,21 +661,4 @@ test("a tree on a card keeps its generations close", () => {
   const onCard = poster("tree", "ancestors", home, 4, { card: true });
   expect(onCard.width).toBe(onSheet.width);
   expect(onCard.height).toBeLessThan(onSheet.height);
-});
-
-test("a cut timeline says how many it hides, also behind someone living", () => {
-  const parent =
-    [...snapshot.persons.keys()].find(
-      (id) =>
-        childrenOf(snapshot, id).length > 0 &&
-        parentsOf(snapshot, id).length > 0 &&
-        isTreatedAsLiving(snapshot, id)
-    ) ?? "";
-  const above = parentsOf(snapshot, parent)[0]?.parentId ?? "";
-  const { timeline } = poster("timeline", "descendants", above, 4, {
-    cut: [parent],
-    livingYears: false,
-  });
-  const bar = timeline?.bars.find(({ personId }) => personId === parent);
-  expect(bar?.years).toMatch(/^\+\d+$/u);
 });
