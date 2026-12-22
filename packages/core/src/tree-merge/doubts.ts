@@ -3,9 +3,9 @@ import {
   livedApart,
   sexesConflict,
   shares,
+  yearsApart,
   yearsConflict,
 } from "../sanity/likeness";
-import type { YearRange } from "../sanity/likeness";
 import { relativesOf } from "../snapshot/selectors";
 import type { TreeSnapshot } from "../snapshot/types";
 import type { PersonPair } from "./match";
@@ -43,9 +43,6 @@ export interface PairingDoubt {
 const MOST_CANDIDATES = 3;
 /** Dates further apart than this are no slip of the pen. */
 const MAX_SLIP_YEARS = 10;
-
-const yearsApart = (a: YearRange | null, b: YearRange | null): number =>
-  a && b ? Math.max(a[0], b[0]) - Math.min(a[1], b[1]) : 0;
 
 interface Candidate {
   hereId: string;

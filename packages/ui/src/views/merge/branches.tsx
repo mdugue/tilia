@@ -2,9 +2,9 @@ import { Button } from "@ui-sdk/react/button";
 import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox";
 import type { TreeSnapshot } from "@urahn/core";
 import { ChevronRightIcon, Undo2Icon, UserRoundCheckIcon } from "lucide-react";
-import { useId, useMemo, useState } from "react";
+import { useCallback, useId, useMemo, useState } from "react";
 
-import { MeasuredList } from "../../components/data-table/measured-list";
+import { VirtualList } from "../../components/data-table/virtual-list";
 import { Highlight } from "../../components/highlight";
 import { IconButton } from "../../components/icon-button";
 import { PersonPickerDialog } from "../../components/person-picker/dialog";
@@ -271,11 +271,14 @@ export const Branches = ({
   const words = useMergeWords();
   const { startsOpen, toggled } = folding;
   const [assigning, setAssigning] = useState<string | null>(null);
-  const titleOf = ({ size, tie }: ListedBranch): string =>
-    t(`merge.branch.${tie?.relation ?? "apart"}`, {
-      count: size,
-      names: tie ? words.persons(incoming, tie.to) : "",
-    });
+  const titleOf = useCallback(
+    ({ size, tie }: ListedBranch): string =>
+      t(`merge.branch.${tie?.relation ?? "apart"}`, {
+        count: size,
+        names: tie ? words.persons(incoming, tie.to) : "",
+      }),
+    [t, words, incoming]
+  );
   const rows = useMemo(
     (): Row[] => [
       ...assigned.map((entry): Row => ({
@@ -341,29 +344,34 @@ export const Branches = ({
     );
   };
   // Found by the browser's search too, folded or not.
-  const findText = (row: Row): string => {
-    if (row.kind === "branch") {
-      return row.isOpen
-        ? titleOf(row.branch)
-        : words.persons(incoming, row.branch.ids);
-    }
-    return words.person(
-      incoming,
-      row.kind === "assigned" ? row.assigned.incomingId : row.personId
-    );
-  };
+  const findText = useCallback(
+    (row: Row): string => {
+      if (row.kind === "branch") {
+        return row.isOpen
+          ? titleOf(row.branch)
+          : words.persons(incoming, row.branch.ids);
+      }
+      return words.person(
+        incoming,
+        row.kind === "assigned" ? row.assigned.incomingId : row.personId
+      );
+    },
+    [titleOf, words, incoming]
+  );
   const nameOf = (personId: string) => words.person(incoming, personId);
   return (
     <>
       <Lead>{t("merge.branch.lead")}</Lead>
       <div className="min-h-0 flex-1">
-        <MeasuredList
-          estimate={ROW_HEIGHT}
+        <VirtualList
           findText={findText}
+          isMeasured
+          itemHeight={ROW_HEIGHT}
           itemKey={({ key }: Row) => key}
           items={rows}
           label={t("merge.tabs.new")}
           renderItem={rowOf}
+          restoreKey={null}
         />
       </div>
       <PersonPickerDialog

@@ -36,7 +36,8 @@ export interface FieldValue {
   text: string;
 }
 
-const LIFE_EVENTS = [
+/** There is one of each in a life: a second one says something else. */
+export const LIFE_EVENTS = [
   "birth",
   "baptism",
   "death",

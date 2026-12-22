@@ -138,9 +138,31 @@ export const isPartOfName = (a: Sketch, b: Sketch): boolean =>
 export const looksLike = (a: Sketch, b: Sketch): boolean =>
   shares(a.given, b.given) && fits(a, b);
 
+type KeyKind = "bornOn" | "full" | "named" | "short";
+
+/** A tree's persons as they were sketched, and by their keys. */
+interface TreeSketches {
+  persons: Map<string, Sketch>;
+  byKey: Map<KeyKind, ReadonlyMap<string, readonly string[]>>;
+}
+
+/**
+ * What a tree is compared by never changes, so it is worked out once a tree
+ * and not anew with each answer of the user.
+ */
+const sketched = new WeakMap<TreeSnapshot, TreeSketches>();
+
+const sketchesOf = (snapshot: TreeSnapshot): TreeSketches => {
+  let sketches = sketched.get(snapshot);
+  if (!sketches) {
+    sketches = { byKey: new Map(), persons: new Map() };
+    sketched.set(snapshot, sketches);
+  }
+  return sketches;
+};
+
 /** Both sides of a pairing, each person sketched once. */
 export class Sketches {
-  private readonly sketches = new Map<string, Sketch>();
   readonly here: TreeSnapshot;
   readonly incoming: TreeSnapshot;
 
@@ -150,11 +172,11 @@ export class Sketches {
   }
 
   of(side: "here" | "incoming", personId: string): Sketch {
-    const key = `${side}:${personId}`;
-    let sketch = this.sketches.get(key);
+    const { persons } = sketchesOf(this[side]);
+    let sketch = persons.get(personId);
     if (!sketch) {
       sketch = sketchOf(this[side], personId);
-      this.sketches.set(key, sketch);
+      persons.set(personId, sketch);
     }
     return sketch;
   }
@@ -162,8 +184,13 @@ export class Sketches {
   /** The persons of one side by each of their keys of one kind. */
   by(
     side: "here" | "incoming",
-    keys: "bornOn" | "full" | "named" | "short"
-  ): Map<string, string[]> {
+    keys: KeyKind
+  ): ReadonlyMap<string, readonly string[]> {
+    const { byKey } = sketchesOf(this[side]);
+    const known = byKey.get(keys);
+    if (known) {
+      return known;
+    }
     const index = new Map<string, string[]>();
     for (const personId of this[side].persons.keys()) {
       for (const key of this.of(side, personId)[keys]) {
@@ -172,6 +199,7 @@ export class Sketches {
         index.set(key, list);
       }
     }
+    byKey.set(keys, index);
     return index;
   }
 

@@ -18,7 +18,8 @@ import { useMemo } from "react";
 
 import { useLocale, useTranslation } from "../../i18n";
 import { lifespanOf } from "../../lib/event-year";
-import { eventTitle, whenAndWhere } from "../../lib/labels";
+import { eventTitle, familyTypeOfEvent, whenAndWhere } from "../../lib/labels";
+import { listOf } from "../../lib/lists";
 
 /** Names shown before "3 weitere Personen" stands for the rest. */
 const MOST_NAMES = 3;
@@ -34,13 +35,11 @@ export interface PersonFact {
 
 /** How persons, names and events of either tree read on the page. */
 export interface MergeWords {
-  locale: Locale;
   person: (snapshot: TreeSnapshot, personId: string) => string;
   lifespan: (snapshot: TreeSnapshot, personId: string) => string;
   /** "Anna, Karl und 3 weitere Personen". */
   persons: (snapshot: TreeSnapshot, personIds: readonly string[]) => string;
   facts: (snapshot: TreeSnapshot, personId: string) => PersonFact[];
-  event: (snapshot: TreeSnapshot, event: LifeEvent) => string;
   when: (snapshot: TreeSnapshot, event: LifeEvent) => string;
   /** Names and events, each in words. */
   items: (snapshot: TreeSnapshot, items: AddedToPerson) => string[];
@@ -53,7 +52,6 @@ const wordsIn = (
   t: TFunction<"transfer">,
   translate: TFunction
 ): MergeWords => {
-  const list = new Intl.ListFormat(locale, { type: "conjunction" });
   const person: MergeWords["person"] = (snapshot, personId) =>
     displayName(snapshot, personId) || t("common:unnamedPerson");
   const persons: MergeWords["persons"] = (snapshot, personIds) => {
@@ -63,14 +61,14 @@ const wordsIn = (
         ? personIds.slice(0, MOST_NAMES)
         : personIds;
     const more = personIds.length - shown.length;
-    return list.format([
+    return listOf(locale, [
       ...shown.map((id) => person(snapshot, id)),
       ...(more > 0 ? [t("merge.facts.more", { count: more })] : []),
     ]);
   };
-  const event: MergeWords["event"] = (snapshot, entry) =>
+  const event = (snapshot: TreeSnapshot, entry: LifeEvent): string =>
     [
-      eventTitle(entry, translate),
+      eventTitle(entry, translate, familyTypeOfEvent(snapshot, entry)),
       [
         entry.value,
         entry.description,
@@ -107,7 +105,6 @@ const wordsIn = (
     return { says: value, value };
   };
   return {
-    event,
     extras: (gains) => [
       ...(gains.citations > 0
         ? [t("merge.gains.citations", { count: gains.citations })]
@@ -163,7 +160,6 @@ const wordsIn = (
       }),
     ],
     lifespan: (snapshot, personId) => lifespanOf(snapshot, personId, locale),
-    locale,
     person,
     persons,
     when: (snapshot, entry) => whenAndWhere(snapshot, entry, locale),

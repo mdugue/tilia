@@ -1120,9 +1120,10 @@ export const undoMerge = async ({
   if ((await store.undoDepth()) !== depth.after) {
     return false;
   }
-  for (let left = depth.after - depth.before; left > 0; left -= 1) {
-    // Each file of a GEDZIP is a step; the index is built once, at the end.
-    await store.undo({ reindex: left === 1 });
+  // Each file of a GEDZIP is a step of its own.
+  const steps = depth.after - depth.before;
+  if (steps > 0) {
+    await store.undo(steps);
   }
   await refresh();
   return true;

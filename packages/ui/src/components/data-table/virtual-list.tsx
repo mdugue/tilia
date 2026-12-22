@@ -10,6 +10,16 @@ interface VirtualListProps<Item> {
   itemKey: (item: Item) => string;
   /** Pixels; a function for lists that mix row kinds (e.g. group headers). */
   itemHeight: number | ((item: Item) => number);
+  /**
+   * The rows are as tall as what they show (cards, rows that unfold);
+   * `itemHeight` is then roughly how tall, until a row is drawn.
+   */
+  isMeasured?: boolean;
+  /**
+   * Under which the list finds its place again, its label by default;
+   * `null` for one that starts at the top each time.
+   */
+  restoreKey?: string | null;
   renderItem: (item: Item, index: number) => ReactNode;
   className?: string;
   /** Changes when the items are narrowed or sorted by a click (`useRowGlide`). */
@@ -29,6 +39,8 @@ export const VirtualList = <Item,>({
   items,
   itemKey,
   itemHeight,
+  isMeasured = false,
+  restoreKey = label,
   renderItem,
   className = "",
   glideKey,
@@ -50,7 +62,13 @@ export const VirtualList = <Item,>({
     items,
     overscan: OVERSCAN,
     // Back from a record, the list stands where it was left.
-    restoreKey: label,
+    restoreKey: restoreKey ?? undefined,
+    rowKey: isMeasured
+      ? (index) => {
+          const item = items[index];
+          return item === undefined ? String(index) : itemKey(item);
+        }
+      : undefined,
     scrollRef,
     sizes,
   });
@@ -77,8 +95,13 @@ export const VirtualList = <Item,>({
               data-found={virtual.found ? "" : undefined}
               key={itemKey(item)}
               data-glide={itemKey(item)}
+              ref={
+                isMeasured
+                  ? (element) => virtualizer.measure(virtual.index, element)
+                  : undefined
+              }
               style={{
-                height: virtual.size,
+                height: isMeasured ? undefined : virtual.size,
                 transform: `translateY(${virtual.start}px)`,
               }}
             >

@@ -44,6 +44,10 @@ export const yearRangeOf = (
   ];
 };
 
+/** The years between two dates; none (0 or less) where one is not known. */
+export const yearsApart = (a: YearRange | null, b: YearRange | null): number =>
+  a && b ? Math.max(a[0], b[0]) - Math.min(a[1], b[1]) : 0;
+
 /**
  * The two dates cannot mean the same day, give or take the tolerance: years
  * lie between them. How wide they are does not speak against it.
@@ -51,10 +55,7 @@ export const yearRangeOf = (
 export const yearsConflict = (
   a: YearRange | null,
   b: YearRange | null
-): boolean =>
-  a !== null &&
-  b !== null &&
-  Math.max(a[0], b[0]) - Math.min(a[1], b[1]) > MAX_YEAR_DISTANCE;
+): boolean => yearsApart(a, b) > MAX_YEAR_DISTANCE;
 
 /** Both dates together span no more than the tolerance. */
 export const yearsClose = (a: YearRange | null, b: YearRange | null): boolean =>

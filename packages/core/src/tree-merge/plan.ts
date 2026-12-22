@@ -305,6 +305,12 @@ const nameOf = (name: {
   language?: string | null;
 }) => `${name.placeId}|${norm(name.name)}|${name.language ?? ""}`;
 
+/** Rows that came first of their kind in the file, by whose they are here. */
+interface LeadingRows {
+  names: ReadonlyMap<string, readonly Row<typeof personNames>[]>;
+  events: ReadonlyMap<string, readonly Row<typeof events>[]>;
+}
+
 /** The one id found, if exactly one was. */
 const onlyOne = (found: readonly string[]): string | undefined =>
   found.length === 1 ? found[0] : undefined;
@@ -1159,6 +1165,14 @@ class Planner {
     }
   }
 
+  nameComesFirst(id: string, isPrimary: boolean): void {
+    this.namePatches.set(id, { ...this.namePatches.get(id), isPrimary });
+  }
+
+  eventComesFirst(id: string, isPrimary: boolean): void {
+    this.eventPatches.set(id, { ...this.eventPatches.get(id), isPrimary });
+  }
+
   /** The file's version of a value comes first where the user wants it. */
   putFirst(): void {
     for (const row of this.rows.names) {
@@ -1170,19 +1184,12 @@ class Planner {
         row.isPrimary = true;
         for (const name of this.here.namesByPerson.get(personId) ?? []) {
           if (name.isPrimary) {
-            this.namePatches.set(name.id, {
-              ...this.namePatches.get(name.id),
-              isPrimary: false,
-            });
+            this.nameComesFirst(name.id, false);
           }
         }
       }
     }
-    const ownerOf = new Map(
-      [...this.addedTo].flatMap(([personId, added]) =>
-        added.events.map((id): [string, string] => [id, personId])
-      )
-    );
+    const ownerOf = this.eventOwners();
     for (const row of this.rows.events) {
       const personId = ownerOf.get(row.id);
       if (
@@ -1196,14 +1203,38 @@ class Planner {
     }
   }
 
+  /** Whose the events are that the file adds to persons here. */
+  eventOwners(): Map<string, string> {
+    return new Map(
+      [...this.addedTo].flatMap(([personId, added]) =>
+        added.events.map((id): [string, string] => [id, personId])
+      )
+    );
+  }
+
+  leadingRows(): LeadingRows {
+    const ownerOf = this.eventOwners();
+    const names = new Map<string, Row<typeof personNames>[]>();
+    for (const row of this.rows.names) {
+      if (this.firstInFile.has(row.id)) {
+        names.set(row.personId, [...(names.get(row.personId) ?? []), row]);
+      }
+    }
+    const leading = new Map<string, Row<typeof events>[]>();
+    for (const row of this.rows.events) {
+      const owner = row.familyId ?? ownerOf.get(row.id);
+      if (owner && this.firstInFile.has(row.id)) {
+        leading.set(owner, [...(leading.get(owner) ?? []), row]);
+      }
+    }
+    return { events: leading, names };
+  }
+
   /** The events here of a kind no longer come first of it. */
   stepBack(personId: string, type: EventType): void {
     for (const event of this.ownEventsHere(personId)) {
       if (event.type === type && event.isPrimary) {
-        this.eventPatches.set(event.id, {
-          ...this.eventPatches.get(event.id),
-          isPrimary: false,
-        });
+        this.eventComesFirst(event.id, false);
       }
     }
   }
@@ -1251,16 +1282,24 @@ class Planner {
    * here goes.
    */
   removeReplaced(found: ReadonlySet<string>): void {
+    if (this.replaced.size === 0) {
+      return;
+    }
+    const leading = this.leadingRows();
     for (const hereId of this.replaced) {
       if (this.here.persons.has(hereId)) {
-        this.replacePerson(hereId, found);
+        this.replacePerson(hereId, found, leading);
       } else {
-        this.replaceFamily(hereId, found);
+        this.replaceFamily(hereId, found, leading);
       }
     }
   }
 
-  replacePerson(hereId: string, found: ReadonlySet<string>): void {
+  replacePerson(
+    hereId: string,
+    found: ReadonlySet<string>,
+    leading: LeadingRows
+  ): void {
     const goneEvents = this.ownEventsHere(hereId).filter(
       (event) => !found.has(event.id)
     );
@@ -1276,29 +1315,27 @@ class Planner {
       this.removedFrom.set(hereId, { events: eventIds, names: nameIds });
     }
     if (goneNames.some((name) => name.isPrimary)) {
-      for (const row of this.rows.names) {
-        if (row.personId === hereId && this.firstInFile.has(row.id)) {
-          row.isPrimary = true;
-        }
+      for (const row of leading.names.get(hereId) ?? []) {
+        row.isPrimary = true;
       }
       for (const name of this.here.namesByPerson.get(hereId) ?? []) {
         if (this.firstHere.has(name.id)) {
-          this.namePatches.set(name.id, {
-            ...this.namePatches.get(name.id),
-            isPrimary: true,
-          });
+          this.nameComesFirst(name.id, true);
         }
       }
     }
-    const added = new Set(this.addedTo.get(hereId)?.events);
     this.firstAgain(
       goneEvents,
-      (row) => added.has(row.id),
+      leading.events.get(hereId) ?? [],
       this.ownEventsHere(hereId)
     );
   }
 
-  replaceFamily(hereId: string, found: ReadonlySet<string>): void {
+  replaceFamily(
+    hereId: string,
+    found: ReadonlySet<string>,
+    leading: LeadingRows
+  ): void {
     const goneEvents = (this.here.eventsByFamily.get(hereId) ?? []).filter(
       (event) => !found.has(event.id)
     );
@@ -1311,7 +1348,7 @@ class Planner {
     }
     this.firstAgain(
       goneEvents,
-      (row) => row.familyId === hereId,
+      leading.events.get(hereId) ?? [],
       this.here.eventsByFamily.get(hereId) ?? []
     );
   }
@@ -1322,7 +1359,7 @@ class Planner {
    */
   firstAgain(
     goneEvents: readonly LifeEvent[],
-    ofRecord: (row: Row<typeof events>) => boolean,
+    leading: readonly Row<typeof events>[],
     eventsHere: readonly LifeEvent[]
   ): void {
     const goneTypes = new Set(
@@ -1331,21 +1368,14 @@ class Planner {
     if (goneTypes.size === 0) {
       return;
     }
-    for (const row of this.rows.events) {
-      if (
-        ofRecord(row) &&
-        this.firstInFile.has(row.id) &&
-        goneTypes.has(row.type)
-      ) {
+    for (const row of leading) {
+      if (goneTypes.has(row.type)) {
         row.isPrimary = true;
       }
     }
     for (const event of eventsHere) {
       if (this.firstHere.has(event.id) && goneTypes.has(event.type)) {
-        this.eventPatches.set(event.id, {
-          ...this.eventPatches.get(event.id),
-          isPrimary: true,
-        });
+        this.eventComesFirst(event.id, true);
       }
     }
   }

@@ -2,8 +2,9 @@ import { Button } from "@ui-sdk/react/button";
 import { Radio, RadioGroup, RadioIndicator } from "@ui-sdk/react/radio";
 import { formatName } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
+import { useCallback } from "react";
 
-import { MeasuredList } from "../../components/data-table/measured-list";
+import { VirtualList } from "../../components/data-table/virtual-list";
 import { Highlight } from "../../components/highlight";
 import { PersonTextView } from "../../components/person-text";
 import { useTranslation } from "../../i18n";
@@ -199,16 +200,22 @@ interface KnownProps {
 export const Known = ({ known, here, incoming, answers }: KnownProps) => {
   const { t } = useTranslation("transfer");
   const words = useMergeWords();
+  const findText = useCallback(
+    ({ pair }: KnownPerson) => words.person(here, pair.hereId),
+    [words, here]
+  );
   return (
     <>
       <Lead>{t("merge.gains.lead")}</Lead>
       <div className="min-h-0 flex-1">
-        <MeasuredList
-          estimate={KNOWN_HEIGHT}
-          findText={({ pair }: KnownPerson) => words.person(here, pair.hereId)}
+        <VirtualList
+          findText={findText}
+          isMeasured
+          itemHeight={KNOWN_HEIGHT}
           itemKey={({ pair }: KnownPerson) => pair.incomingId}
           items={known}
           label={t("merge.tabs.changed")}
+          restoreKey={null}
           renderItem={(entry: KnownPerson) => (
             <KnownRow
               answers={answers}

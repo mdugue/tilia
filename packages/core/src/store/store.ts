@@ -79,8 +79,11 @@ export interface TreeStore {
    * undone from then on.
    */
   redoDepth: (since?: number) => Promise<number>;
-  /** Reverts the most recent action. False if there was none. */
-  undo: (options?: { reindex?: boolean }) => Promise<boolean>;
+  /**
+   * Reverts the most recent action, or the last `steps` of them at once: all
+   * of them or none. False if there was none.
+   */
+  undo: (steps?: number) => Promise<boolean>;
   /** Re-applies the action undone last. False if there was none. */
   redo: () => Promise<boolean>;
   /** Recent actions, newest first, undone ones included. */
@@ -323,28 +326,38 @@ export const openTreeStore = async (
     return rows;
   };
 
-  const undo: TreeStore["undo"] = async ({ reindex = true } = {}) => {
-    const latest = await adapter.query({
-      sql: "SELECT max(transaction_id) FROM change_log WHERE undone_at IS NULL",
-    });
-    const transactionId = latest.rows[0]?.[0];
-    if (transactionId === null || transactionId === undefined) {
-      return false;
-    }
+  const undoStep = async (
+    transactionId: string,
+    time: number
+  ): Promise<SqlStatement[]> => {
     // Newest change first, so several edits to one row unwind in order.
     const rows = await rowsOf(transactionId, "DESC");
     const tables = new Set(rows.map((row) => String(row[1])));
-    const time = now();
-    await adapter.batch([
-      ...captureAfterStatements(String(transactionId), tables),
+    return [
+      ...captureAfterStatements(transactionId, tables),
       ...undoStatements(rows, time),
       {
         params: [time, transactionId],
         sql: "UPDATE change_log SET undone_at = ? WHERE transaction_id = ?",
       },
-      toggleStatement(String(transactionId), time),
-      ...(reindex ? rebuildSearchStatements() : []),
-    ]);
+      toggleStatement(transactionId, time),
+    ];
+  };
+
+  const undo: TreeStore["undo"] = async (steps = 1) => {
+    const latest = await adapter.query({
+      params: [steps],
+      sql: `SELECT DISTINCT transaction_id FROM change_log
+        WHERE undone_at IS NULL ORDER BY transaction_id DESC LIMIT ?`,
+    });
+    if (latest.rows.length === 0) {
+      return false;
+    }
+    const time = now();
+    const undone = await Promise.all(
+      latest.rows.map(async ([id]) => await undoStep(String(id), time))
+    );
+    await adapter.batch([...undone.flat(), ...rebuildSearchStatements()]);
     return true;
   };
 

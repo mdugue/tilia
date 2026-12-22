@@ -17,6 +17,7 @@ import { projectName, useApp, useStoredSnapshot } from "../../state/app";
 import {
   endMerge,
   finishMerge,
+  NO_ANSWERS,
   setCiteFile,
   sharedBase,
 } from "../../state/merging";
@@ -24,7 +25,7 @@ import type { Merging, SharedBase } from "../../state/merging";
 import { navigate } from "../../state/router";
 import { Branches, useFolding } from "./branches";
 import { Known } from "./known";
-import { firstReadingOf, mergeModelOf } from "./model";
+import { mergeModelOf, readingOf } from "./model";
 import type { MergeModel } from "./model";
 import { Lead } from "./parts";
 import { DeletedInFile, Unchanged } from "./person-lists";
@@ -75,15 +76,15 @@ const Summary = ({
   const locale = useLocale();
   const { changedIds, newCount } = model;
   const openCount = model.questions.filter(({ isOpen }) => isOpen).length;
-  const familiesRemoved = model.plan.removals.families.length;
+  const { families, persons } = model.plan.removals;
 
   const news = [
     newCount > 0 ? t("merge.summary.new", { count: newCount }) : "",
     changedIds.length > 0
       ? t("merge.summary.changed", { count: changedIds.length })
       : "",
-    model.removedCount > 0
-      ? t("merge.summary.deleted", { count: model.removedCount })
+    persons.length > 0
+      ? t("merge.summary.deleted", { count: persons.length })
       : "",
   ].filter(Boolean);
   const summary = [
@@ -97,8 +98,8 @@ const Summary = ({
     model.sourcesAdded > 0
       ? t("merge.summary.sources", { count: model.sourcesAdded })
       : "",
-    familiesRemoved > 0
-      ? t("merge.summary.familiesRemoved", { count: familiesRemoved })
+    families.length > 0
+      ? t("merge.summary.familiesRemoved", { count: families.length })
       : "",
     model.stayDeleted > 0
       ? t("merge.summary.stayDeleted", { count: model.stayDeleted })
@@ -138,21 +139,30 @@ export const MergePage = ({ merging }: { merging: Merging }) => {
     [here, incoming, bases]
   );
   const first = useMemo(
-    () => firstReadingOf(here, incoming, shared),
+    () => readingOf(here, incoming, NO_ANSWERS, shared),
     [here, incoming, shared]
   );
   // In a large tree an answer takes a moment to work out: it shows first.
   const settled = useDeferredValue(answers);
+  const { apart, same: chosen } = settled;
+  // Only these answers say who is who; the others leave the pairs alone.
+  const now = useMemo(
+    () =>
+      apart.size + chosen.size === 0
+        ? first
+        : readingOf(here, incoming, { apart, same: chosen }, shared),
+    [here, incoming, apart, chosen, shared, first]
+  );
   const model = useMemo(
     () =>
       mergeModelOf(
         here,
         { answers: settled, citeFile, incoming },
         shared,
-        first,
+        { first, now },
         fileSource
       ),
-    [here, settled, citeFile, incoming, shared, first, fileSource]
+    [here, settled, citeFile, incoming, shared, first, now, fileSource]
   );
   const { changedIds, newCount } = model;
   const theirs = incoming.snapshot;
@@ -191,7 +201,7 @@ export const MergePage = ({ merging }: { merging: Merging }) => {
           here={here}
           incoming={theirs}
           isSearched={found !== null}
-          pairedIds={model.options.pairs.map(({ hereId }) => hereId)}
+          pairedIds={model.pairs.map(({ hereId }) => hereId)}
         />
       ),
       count: countOf(newCount, [

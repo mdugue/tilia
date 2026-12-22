@@ -1,5 +1,6 @@
 import { Button } from "@ui-sdk/react/button";
 import type { TreeSnapshot } from "@urahn/core";
+import { useCallback } from "react";
 
 import { VirtualList } from "../../components/data-table/virtual-list";
 import { Highlight } from "../../components/highlight";
@@ -27,16 +28,21 @@ export const DeletedInFile = ({
 }: PersonListProps & { answers: MergeAnswers }) => {
   const { t } = useTranslation("transfer");
   const words = useMergeWords();
+  const findText = useCallback(
+    (id: string) => words.person(here, id),
+    [words, here]
+  );
   return (
     <>
       <Lead>{t("merge.deleted.lead")}</Lead>
       <div className="min-h-0 flex-1">
         <VirtualList
-          findText={(id: string) => words.person(here, id)}
+          findText={findText}
           itemHeight={ROW_HEIGHT}
           itemKey={keyOf}
           items={ids}
           label={t("merge.tabs.deleted")}
+          restoreKey={null}
           renderItem={(id: string) => {
             const isKept = answers.keep.has(id);
             return (
@@ -80,6 +86,10 @@ export const Unchanged = ({
 }: UnchangedProps) => {
   const { t } = useTranslation("transfer");
   const words = useMergeWords();
+  const findText = useCallback(
+    ({ pair }: KnownPerson) => words.person(here, pair.hereId),
+    [words, here]
+  );
   return (
     <>
       <Lead>
@@ -92,11 +102,12 @@ export const Unchanged = ({
       </Lead>
       <div className="min-h-0 flex-1">
         <VirtualList
-          findText={({ pair }: KnownPerson) => words.person(here, pair.hereId)}
+          findText={findText}
           itemHeight={ROW_HEIGHT}
           itemKey={({ pair }: KnownPerson) => pair.incomingId}
           items={same}
           label={t("merge.tabs.same")}
+          restoreKey={null}
           renderItem={({ pair: { hereId }, xref }: KnownPerson) => {
             const isApart = Boolean(xref && answers.apart.has(xref));
             return (

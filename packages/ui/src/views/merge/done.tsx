@@ -1,9 +1,8 @@
 import { Button } from "@ui-sdk/react/button";
 import { toast } from "@ui-sdk/react/toast";
 import { GitCompareArrowsIcon, Undo2Icon } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
-import { MeasuredList } from "../../components/data-table/measured-list";
 import { SearchField } from "../../components/data-table/toolbar";
 import { VirtualList } from "../../components/data-table/virtual-list";
 import { ActionLabel, Page, Section } from "../../components/page";
@@ -66,11 +65,16 @@ const OpenPairs = ({ pairs }: { pairs: readonly OpenPair[] }) => {
   const { t } = useTranslation("transfer");
   const { person } = useMergeWords();
   const snapshot = useStoredSnapshot();
+  const findText = useCallback(
+    ({ newId }: OpenPair) => person(snapshot, newId),
+    [person, snapshot]
+  );
   return pairs.length > LONG_LIST ? (
     <div className="h-96">
-      <MeasuredList
-        estimate={PAIR_HEIGHT}
-        findText={({ newId }: OpenPair) => person(snapshot, newId)}
+      <VirtualList
+        findText={findText}
+        isMeasured
+        itemHeight={PAIR_HEIGHT}
         itemKey={({ newId }: OpenPair) => newId}
         items={pairs}
         label={t("merge.done.open")}

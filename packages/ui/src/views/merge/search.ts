@@ -25,13 +25,13 @@ export const buildNameIndex = (snapshot: TreeSnapshot): SearchEntry[] =>
   );
 
 /** The lists of the page, each with the persons a search leaves in it. */
-export type Listed = Pick<
+type Listed = Pick<
   MergeModel,
   "assigned" | "branches" | "deletedIds" | "known" | "questions" | "same"
 >;
 
 /** Narrows the lists to the persons found on either side. */
-export const listedIn = (
+const listedIn = (
   model: Listed,
   here: SearchResult,
   incoming: SearchResult

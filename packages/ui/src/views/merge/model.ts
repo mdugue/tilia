@@ -9,10 +9,8 @@ import {
   recordKey,
 } from "@urahn/core";
 import type {
-  EventType,
   FileSourceInput,
   IncomingTree,
-  MergeOptions,
   MergePlan,
   NewBranch,
   PairingDoubt,
@@ -21,19 +19,14 @@ import type {
   TreeSnapshot,
 } from "@urahn/core";
 
-import { mergeOptionsFor, NO_ANSWERS } from "../../state/merging";
-import type { Merging, SharedBase } from "../../state/merging";
-
-/** There is one of each in a life: a second one says something else. */
-const ONCE_IN_LIFE = [
-  "birth",
-  "baptism",
-  "death",
-  "burial",
-  "cremation",
-] as const satisfies readonly EventType[];
-
-type OnceInLife = (typeof ONCE_IN_LIFE)[number];
+import { mergeOptionsFor, pairingFor } from "../../state/merging";
+import type {
+  MergeAnswers,
+  Merging,
+  Pairing,
+  SharedBase,
+} from "../../state/merging";
+import { LIFE_EVENTS } from "../sanity/compare";
 
 /** A person of the file who may be someone here. */
 export interface Question extends PairingDoubt {
@@ -47,7 +40,7 @@ export interface Question extends PairingDoubt {
 export interface Difference {
   /** Under which the choice is kept (`leadKey`). */
   key: string;
-  kind: "name" | OnceInLife;
+  kind: "name" | (typeof LIFE_EVENTS)[number];
   /** Row ids of the name or event here and in the file. */
   hereId: string;
   incomingId: string;
@@ -58,8 +51,6 @@ export interface KnownPerson {
   pair: PersonPair;
   /** The record of the file, to say that it is someone else. */
   xref: string | null;
-  /** Set apart by the user: comes in as a person of their own. */
-  isApart: boolean;
   gains: PersonGains | null;
   removals: { names: string[]; events: string[] } | null;
   differences: Difference[];
@@ -75,7 +66,7 @@ export interface ListedBranch extends NewBranch {
 
 /** What a file brings, sorted by what there is to decide about it. */
 export interface MergeModel {
-  options: MergeOptions;
+  pairs: readonly PersonPair[];
   plan: MergePlan;
   questions: Question[];
   /** Persons the user said are someone here, without being asked. */
@@ -84,13 +75,12 @@ export interface MergeModel {
   /** New persons that are taken, but for those a question is open about. */
   newCount: number;
   known: KnownPerson[];
-  /** Of `known`, those something changes for. */
+  /** Persons here something changes for. */
   changedIds: string[];
   /** Persons here the file has nothing new about, and those set apart. */
   same: KnownPerson[];
   sameCount: number;
   deletedIds: string[];
-  removedCount: number;
   onlyHere: number;
   sourcesAdded: number;
   stayDeleted: number;
@@ -98,27 +88,27 @@ export interface MergeModel {
 
 type MergeInput = Pick<Merging, "answers" | "citeFile" | "incoming">;
 
-/** The pairs and questions before the user said anything. */
-export interface FirstReading {
-  pairs: readonly PersonPair[];
+/** Who the persons of the file are here, and about whom that is open. */
+export interface Reading extends Pairing {
   doubts: readonly PairingDoubt[];
 }
 
-export const firstReadingOf = (
+export const readingOf = (
   here: TreeSnapshot,
   incoming: IncomingTree,
+  answers: Pick<MergeAnswers, "apart" | "same">,
   shared: SharedBase | null
-): FirstReading => {
-  const { apart, pairs } = mergeOptionsFor(
+): Reading => {
+  const pairing = pairingFor(
     here,
     incoming,
-    { answers: NO_ANSWERS, citeFile: false },
-    shared?.comparison ?? null,
-    null
+    answers,
+    shared?.comparison ?? null
   );
+  const { apart, pairs } = pairing;
   return {
+    ...pairing,
     doubts: pairingDoubts(here, incoming.snapshot, pairs, apart),
-    pairs,
   };
 };
 
@@ -144,7 +134,7 @@ const differencesOf = (
     });
   }
   const added = gains.events.map((id) => incoming.events.get(id));
-  for (const kind of ONCE_IN_LIFE) {
+  for (const kind of LIFE_EVENTS) {
     const eventHere = principalEvent(here, personId, [kind]);
     const eventThere = added.find(
       (event) => event?.type === kind && event.isPrimary
@@ -169,26 +159,29 @@ export const mergeModelOf = (
   here: TreeSnapshot,
   { answers, citeFile, incoming }: MergeInput,
   shared: SharedBase | null,
-  first: FirstReading,
+  /** Before the user said anything, and with the answers. */
+  { first, now }: { first: Reading; now: Reading },
   fileSource: FileSourceInput
 ): MergeModel => {
   const comparison = shared?.comparison ?? null;
   const theirs = incoming.snapshot;
-  const { apart, ...options } = mergeOptionsFor(
+  const { doubts: open, pairs } = now;
+  const plan = planMerge(
     here,
     incoming,
-    { answers, citeFile },
-    comparison,
-    fileSource
+    mergeOptionsFor(
+      incoming,
+      { answers, citeFile },
+      pairs,
+      comparison,
+      fileSource
+    )
   );
-  const { pairs } = options;
-  const plan = planMerge(here, incoming, options);
   const gains = gainsOf(here, plan);
   const hereOf = new Map(pairs.map((pair) => [pair.incomingId, pair.hereId]));
   const xrefOf = (id: string) => theirs.persons.get(id)?.gedcomXref ?? null;
 
   // The questions stay where they were asked, answered or not.
-  const open = pairingDoubts(here, theirs, pairs, apart);
   const openIds = new Set(open.map((doubt) => doubt.incomingId));
   const asked = new Set(first.doubts.map((doubt) => doubt.incomingId));
   const questions = [
@@ -227,7 +220,6 @@ export const mergeModelOf = (
         ? differencesOf(here, theirs, pair.hereId, gained, plan)
         : [],
       gains: gained,
-      isApart: false,
       pair,
       removals: plan.removedFrom.get(pair.hereId) ?? null,
       xref: xrefOf(pair.incomingId),
@@ -253,7 +245,6 @@ export const mergeModelOf = (
       change: null,
       differences: [],
       gains: null,
-      isApart: true,
       pair,
       removals: null,
       xref: xrefOf(pair.incomingId),
@@ -285,7 +276,13 @@ export const mergeModelOf = (
       ...branch,
       size: branch.ids.length,
     })),
-    changedIds: changed.map(({ pair }) => pair.hereId),
+    // One kept as they are is in the list, with the way back, but unchanged.
+    changedIds: changed
+      .filter(
+        ({ change, gains: gained, removals }) =>
+          gained !== null || removals !== null || change?.isTaken
+      )
+      .map(({ pair }) => pair.hereId),
     deletedIds,
     known: inOrder([...changed, ...setApart]),
     newCount: plan.rows.persons.filter(({ id }) => !openIds.has(id)).length,
@@ -293,10 +290,9 @@ export const mergeModelOf = (
     onlyHere:
       here.persons.size -
       new Set([...pairedHere, ...maybeHere, ...deletedIds]).size,
-    options,
+    pairs,
     plan,
     questions,
-    removedCount: plan.removals.persons.length,
     same: inOrder([...unchanged, ...setApart]),
     sameCount: unchanged.length,
     sourcesAdded: plan.rows.sources.length - (plan.fileSourceId ? 1 : 0),

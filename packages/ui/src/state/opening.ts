@@ -17,7 +17,6 @@ import {
   IMPORT_EXTENSIONS,
   importFile,
   isArchiveFile,
-  mayLeaveProject,
   openProject,
   othersOn,
   pickImportFile,
@@ -234,11 +233,7 @@ const openKnown = async (
     return await importFile(file);
   }
   if (answer === "merge") {
-    // An edit page open with changes is asked about first, as on import.
-    if (!(await mayLeaveProject())) {
-      return false;
-    }
-    await beginMerge(file);
+    return await beginMerge(file);
   }
   return true;
 };
@@ -298,12 +293,7 @@ export const openOrImportDropped = async (dropped: File): Promise<boolean> => {
   if (choice === "project") {
     return await openFile(file);
   }
-  // An edit page open with changes is asked about first, as on opening.
-  if (choice === "merge" && (await mayLeaveProject())) {
-    await beginMerge(file);
-    return true;
-  }
-  return false;
+  return choice === "merge" ? await beginMerge(file) : false;
 };
 
 /**

@@ -1,8 +1,9 @@
 import { Button } from "@ui-sdk/react/button";
 import type { TreeSnapshot } from "@urahn/core";
 import { CheckIcon } from "lucide-react";
+import { useCallback } from "react";
 
-import { MeasuredList } from "../../components/data-table/measured-list";
+import { VirtualList } from "../../components/data-table/virtual-list";
 import { Highlight } from "../../components/highlight";
 import { PersonTextView } from "../../components/person-text";
 import { useTranslation } from "../../i18n";
@@ -122,11 +123,7 @@ const QuestionCard = ({
     <AnswerButton
       isChosen={isApart}
       onPress={() => {
-        if (isApart) {
-          forgetAnswer(xref);
-        } else {
-          setApart(xref);
-        }
+        setApart(xref, !isApart);
       }}
     >
       {isSingle ? t("merge.ask.two") : t("merge.ask.noneOfThem")}
@@ -194,6 +191,10 @@ export const Questions = ({
 }: QuestionsProps) => {
   const { t } = useTranslation("transfer");
   const words = useMergeWords();
+  const findText = useCallback(
+    ({ incomingId }: Question) => words.person(incoming, incomingId),
+    [words, incoming]
+  );
   // One date apart, the rest alike: a slip of the pen, as a rule.
   const likely = questions.filter(
     ({ hereIds, isOpen, reason }) =>
@@ -223,14 +224,14 @@ export const Questions = ({
         {t("merge.ask.lead")}
       </Lead>
       <div className="min-h-0 flex-1">
-        <MeasuredList
-          estimate={QUESTION_HEIGHT}
-          findText={({ incomingId }: Question) =>
-            words.person(incoming, incomingId)
-          }
+        <VirtualList
+          findText={findText}
+          isMeasured
+          itemHeight={QUESTION_HEIGHT}
           itemKey={({ incomingId }: Question) => incomingId}
           items={questions}
           label={t("merge.tabs.ask")}
+          restoreKey={null}
           renderItem={(question: Question) => (
             <QuestionCard
               answers={answers}

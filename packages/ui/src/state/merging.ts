@@ -102,8 +102,14 @@ export const NO_ANSWERS: MergeAnswers = {
   same: new Map(),
 };
 
-/** Reads a file for the page and goes there. */
-export const beginMerge = async (file: PickedFile): Promise<void> => {
+/**
+ * Reads a file for the page and goes there. An edit page open with changes
+ * is asked about first. False when the user stays with it.
+ */
+export const beginMerge = async (file: PickedFile): Promise<boolean> => {
+  if (!(await mayLeaveProject())) {
+    return false;
+  }
   const [{ family, incoming }, bases] = await Promise.all([
     readToMerge(file),
     storedMergeBases(),
@@ -119,19 +125,13 @@ export const beginMerge = async (file: PickedFile): Promise<void> => {
     },
   });
   navigate({ view: "merge" });
+  return true;
 };
 
-/**
- * Lets the user choose a file and shows what it brings. An edit page open
- * with changes is asked about first. False when nothing happened.
- */
+/** Lets the user choose a file and shows what it brings; false when not. */
 export const pickAndImport = async (): Promise<boolean> => {
   const [file] = await pickImportFile();
-  if (!(file && (await mayLeaveProject()))) {
-    return false;
-  }
-  await beginMerge(file);
-  return true;
+  return file ? await beginMerge(file) : false;
 };
 
 export const endMerge = (): void => {
@@ -200,22 +200,18 @@ export const setSame = (
   });
 };
 
-/** Says that a person of the file is no one here. */
-export const setApart = (xref: string): void => {
+/** Says that a person of the file is no one here, or takes that back. */
+export const setApart = (xref: string, isApart: boolean): void => {
   answer(({ apart, same }) => {
     const next = new Map(same);
     next.delete(xref);
-    return { apart: withValues(apart, [xref], true), same: next };
+    return { apart: withValues(apart, [xref], isApart), same: next };
   });
 };
 
 /** Takes an answer back: the person is as the file was read again. */
 export const forgetAnswer = (xref: string): void => {
-  answer(({ apart, same }) => {
-    const next = new Map(same);
-    next.delete(xref);
-    return { apart: withValues(apart, [xref], false), same: next };
-  });
+  setApart(xref, false);
 };
 
 /** Leaves new persons of the file out, or takes them after all. */
@@ -257,67 +253,65 @@ export const sharedBase = (
     : null;
 };
 
-/** The answers in the row ids of a reading of the file. */
-export interface AnswersInFile {
+/** Who the persons of the file are here, in the row ids of its reading. */
+export interface Pairing {
+  pairs: readonly PersonPair[];
   /**
    * The persons of the file who are no one here: the ones the user said so
    * of, and the ones deleted here that the file left as they were (D-115).
    */
-  apart: Set<string>;
-  same: Map<string, string>;
-  leave: Set<string>;
+  apart: ReadonlySet<string>;
 }
 
-export const answersIn = (
-  incoming: TreeSnapshot,
-  answers: MergeAnswers,
+/** The pairs as the user left them (`pairPersons`). */
+export const pairingFor = (
+  here: TreeSnapshot,
+  incoming: IncomingTree,
+  answers: Pick<MergeAnswers, "apart" | "same">,
   comparison: BaseComparison | null
-): AnswersInFile => {
-  const found: AnswersInFile = {
-    apart: new Set(),
-    leave: new Set(),
-    same: new Map(),
-  };
-  for (const person of incoming.persons.values()) {
+): Pairing => {
+  const apart = new Set<string>();
+  const same = new Map<string, string>();
+  for (const person of incoming.snapshot.persons.values()) {
     const { gedcomXref: xref, id } = person;
     if (
       (xref && answers.apart.has(xref)) ||
       comparison?.stayDeleted.has(recordKey("person", person))
     ) {
-      found.apart.add(id);
+      apart.add(id);
     }
     const hereId = xref ? answers.same.get(xref) : undefined;
     if (hereId) {
-      found.same.set(id, hereId);
-    }
-    if (xref && answers.leave.has(xref)) {
-      found.leave.add(id);
+      same.set(id, hereId);
     }
   }
-  return found;
-};
-
-/** The pairs as the user left them (`pairPersons`), and who is left out. */
-export const mergeOptionsFor = (
-  here: TreeSnapshot,
-  incoming: IncomingTree,
-  merging: Pick<Merging, "answers" | "citeFile">,
-  comparison: BaseComparison | null,
-  fileSource: MergeOptions["fileSource"]
-): MergeOptions & { pairs: PersonPair[]; apart: ReadonlySet<string> } => {
-  const { apart, leave, same } = answersIn(
-    incoming.snapshot,
-    merging.answers,
-    comparison
-  );
   return {
     apart,
-    base: comparison,
-    fileSource: merging.citeFile ? fileSource : null,
-    keep: merging.answers.keep,
-    lead: merging.answers.lead,
-    leave,
     pairs: pairPersons(here, incoming.snapshot, { apart, same }),
+  };
+};
+
+/** What the plan is made with: the pairs and the other answers. */
+export const mergeOptionsFor = (
+  incoming: IncomingTree,
+  { answers, citeFile }: Pick<Merging, "answers" | "citeFile">,
+  pairs: readonly PersonPair[],
+  comparison: BaseComparison | null,
+  fileSource: MergeOptions["fileSource"]
+): MergeOptions => {
+  const { keep, lead } = answers;
+  const leave = new Set(
+    [...incoming.snapshot.persons.values()].flatMap(({ gedcomXref, id }) =>
+      gedcomXref && answers.leave.has(gedcomXref) ? [id] : []
+    )
+  );
+  return {
+    base: comparison,
+    fileSource: citeFile ? fileSource : null,
+    keep,
+    lead,
+    leave,
+    pairs,
   };
 };
 
@@ -330,7 +324,7 @@ const witnessOf = ({ fileSourceId, rows }: MergePlan): string | null =>
   null;
 
 /** What the page knew of the file as it was taken. */
-export interface TakenFile {
+interface TakenFile {
   fileSource: MergeOptions["fileSource"];
   changedIds: string[];
   /** Questions left open: the person of the file, and who they may be. */
@@ -348,15 +342,12 @@ export const finishMerge = async ({
   if (!(merging && projectId)) {
     return;
   }
-  const merged = await mergeFile(merging.file, (here, incoming) =>
-    mergeOptionsFor(
-      here,
-      incoming,
-      merging,
-      sharedBase(here, incoming, merging.bases)?.comparison ?? null,
-      fileSource
-    )
-  );
+  const { answers, bases, file } = merging;
+  const merged = await mergeFile(file, (here, incoming) => {
+    const comparison = sharedBase(here, incoming, bases)?.comparison ?? null;
+    const { pairs } = pairingFor(here, incoming, answers, comparison);
+    return mergeOptionsFor(incoming, merging, pairs, comparison, fileSource);
+  });
   if (!merged) {
     return;
   }
@@ -368,7 +359,7 @@ export const finishMerge = async ({
     imported: {
       changedIds,
       depth,
-      fileName: merging.file.name,
+      fileName: file.name,
       newIds: plan.rows.persons.map((person) => person.id),
       open: open.flatMap(({ hereId, xref }) => {
         const newId = newByXref.get(xref);

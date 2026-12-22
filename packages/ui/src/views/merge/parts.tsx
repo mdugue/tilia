@@ -3,7 +3,7 @@ import { UserRoundXIcon, Undo2Icon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { useTranslation } from "../../i18n";
-import { forgetAnswer, setApart } from "../../state/merging";
+import { setApart } from "../../state/merging";
 
 /** What a tab is about, above its list, with what acts on all of it. */
 export const Lead = ({
@@ -40,11 +40,7 @@ export const ApartButton = ({
     <Button
       data-variant="ghost"
       onClick={() => {
-        if (isApart) {
-          forgetAnswer(xref);
-        } else {
-          setApart(xref);
-        }
+        setApart(xref, !isApart);
       }}
     >
       {slim ? <Sign aria-hidden="true" className="md:hidden" /> : null}
