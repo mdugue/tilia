@@ -7,8 +7,8 @@ import type { Panels } from "./paper";
  * strip, folded up into the whole sheet, then turned over.
  */
 
-export const UNFOLD_STOPS = ["closed", "strip", "open", "back"] as const;
-export type UnfoldStop = (typeof UNFOLD_STOPS)[number];
+const UNFOLD_STOPS = ["closed", "strip", "open", "back"] as const;
+type UnfoldStop = (typeof UNFOLD_STOPS)[number];
 
 /** The stops of a plan: one row of panels is open once it is pulled apart. */
 export const stopsOf = (panels: Panels): readonly UnfoldStop[] =>

@@ -1,27 +1,33 @@
 import { expect, test } from "bun:test";
 
-import { pdfOfPages, pdfOfPictures } from "../pdf";
+import { pdfOfPages } from "../pdf";
 
 test("a PDF of pictures has its objects where the table says", () => {
   const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
-  const bytes = pdfOfPictures(200, 100, [
+  const bytes = pdfOfPages([
     {
-      height: 50,
-      jpeg,
-      pixelHeight: 5,
-      pixelWidth: 20,
+      height: 100,
+      pictures: [
+        {
+          height: 50,
+          jpeg,
+          pixelHeight: 5,
+          pixelWidth: 20,
+          width: 200,
+          x: 0,
+          y: 0,
+        },
+        {
+          height: 50,
+          jpeg,
+          pixelHeight: 5,
+          pixelWidth: 20,
+          width: 200,
+          x: 0,
+          y: 50,
+        },
+      ],
       width: 200,
-      x: 0,
-      y: 0,
-    },
-    {
-      height: 50,
-      jpeg,
-      pixelHeight: 5,
-      pixelWidth: 20,
-      width: 200,
-      x: 0,
-      y: 50,
     },
   ]);
   const text = new TextDecoder("latin1").decode(bytes);

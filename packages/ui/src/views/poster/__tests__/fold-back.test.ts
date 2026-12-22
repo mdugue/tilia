@@ -12,14 +12,9 @@ import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 
 import { gapsOf, livesOf, nearestFirst } from "../back-content";
 import type { BackWords, OnFront } from "../back-content";
-import {
-  countsOf,
-  freePanels,
-  placeBack,
-  sharedOut,
-  wrappedTo,
-} from "../back-parts";
+import { countsOf, freePanels, placeBack, sharedOut } from "../back-parts";
 import type { FoldBack, PersonEntry } from "../back-parts";
+import { wrappedTo } from "../metrics";
 
 const measure = (text: string): number => text.length * 0.5;
 const A4 = { height: 297, width: 210 };
@@ -53,10 +48,11 @@ const back = (names: number, more: Partial<FoldBack> = {}): FoldBack => ({
   ...more,
 });
 
-const part = (count: number) => ({
+const part = (count: number, written = true) => ({
   entries: entries(count),
   heading: "Weiße Flecken",
   howTo: "Wer etwas weiß, trägt es hier ein.",
+  written,
 });
 
 const counted = (content: FoldBack) =>
@@ -81,7 +77,11 @@ describe("the back's panels", () => {
   test("no name leaves the register for another part", () => {
     const full = counted(back(1000)).leftOut;
     const shared = counted(
-      back(1000, { gaps: part(5), lives: part(5), notes: { heading: "" } })
+      back(1000, {
+        gaps: part(5),
+        lives: part(5, false),
+        notes: { heading: "" },
+      })
     );
     expect(shared.leftOut).toBe(full);
     expect(shared).toMatchObject({ gaps: { held: 0, of: 5 }, notes: 0 });
@@ -90,7 +90,11 @@ describe("the back's panels", () => {
   test("a small family has room for every part", () => {
     expect(
       counted(
-        back(20, { gaps: part(4), lives: part(4), notes: { heading: "" } })
+        back(20, {
+          gaps: part(4),
+          lives: part(4, false),
+          notes: { heading: "" },
+        })
       )
     ).toEqual({
       gaps: { held: 4, of: 4 },
@@ -102,7 +106,11 @@ describe("the back's panels", () => {
 
   test("no entry runs out of its panel or lies on another part's", () => {
     const placed = placeBack(
-      back(60, { gaps: part(40), lives: part(40), notes: { heading: "" } }),
+      back(60, {
+        gaps: part(40),
+        lives: part(40, false),
+        notes: { heading: "" },
+      }),
       PANELS,
       A4,
       measure

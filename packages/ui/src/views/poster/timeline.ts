@@ -35,6 +35,14 @@ export const TIMELINE_FONT = 2.2;
 /** The years after a name: this share of the name's height, this far behind it, in mm. */
 export const YEARS_SHARE = 0.82;
 export const YEARS_GAP = 1.3;
+
+/** How wide a bar's name is with its years, in the drawing's millimetres. */
+export const barNameWidth = (
+  { strong, text, years }: Pick<TimelineBar, "strong" | "text" | "years">,
+  measure: Measure
+): number =>
+  measure(text, strong) * TIMELINE_FONT +
+  (years ? YEARS_GAP + measure(years) * TIMELINE_FONT * YEARS_SHARE : 0);
 /** The name stands in from the start of its bar. */
 export const NAME_PAD = 0.8;
 const PAD = NAME_PAD;
@@ -975,10 +983,10 @@ export const layoutTimeline = (
             xOf(life.end),
             x0 +
               PAD +
-              words.width(text, strong.has(life.id)) * TIMELINE_FONT +
-              (years
-                ? YEARS_GAP + words.width(years) * TIMELINE_FONT * YEARS_SHARE
-                : 0) +
+              barNameWidth(
+                { strong: strong.has(life.id), text, years },
+                words.width
+              ) +
               PAD
           ),
           row,

@@ -159,6 +159,8 @@ export const YEARS_SIZE = 2.8;
 export const PARTNER_SIZE = 2.7;
 export const PARTNER_YEARS_SIZE = 2.4;
 export const NOTE_SIZE = 2.5;
+/** Height of the year two people married, over the line between them. */
+export const COUPLE_SIZE = 2.6;
 /** Room for a name in a box, in mm: names stand in the middle of it. */
 export const NAME_ROOM = BOX_WIDTH - 2 * BOX_PAD;
 
@@ -169,18 +171,20 @@ export const NAME_ROOM = BOX_WIDTH - 2 * BOX_PAD;
 export const boxName = (
   text: string,
   measure: Measure
-): { lines: string[]; fontSize: number } => {
+): { lines: string[]; fontSize: number; width: number } => {
   const bold = (line: string) => measure(line, true);
   const whole = bold(text);
   const two = whole * NAME_SIZE > NAME_ROOM ? narrowestSplit(text, bold) : null;
   const better = two !== null && two.width < whole;
   const lines = better ? two.lines : [text];
   const widest = better ? two.width : whole;
-  return {
-    fontSize: Math.min(NAME_SIZE, NAME_ROOM / Math.max(widest, 1)),
-    lines,
-  };
+  const fontSize = Math.min(NAME_SIZE, NAME_ROOM / Math.max(widest, 1));
+  return { fontSize, lines, width: widest * fontSize };
 };
+
+/** Before a partner's name in a box: "∞ ", or numbered where there are several. */
+export const partnerMark = (index: number, count: number): string =>
+  count > 1 ? `∞${index + 1} ` : "∞ ";
 const BASE_HEIGHT = 17;
 const PARTNER_HEIGHT = 8;
 const NOTE_HEIGHT = 5;
@@ -1371,8 +1375,8 @@ export const ROW_SPACING = 0.15;
 const SMALL_CAP_WIDTH = 0.82;
 
 /** How wide a generation's name is drawn: in small capitals, spaced. */
-const rowWidth = (label: string, words: PosterWords): number =>
-  words.width(label.toLocaleUpperCase()) * ROW_FONT * SMALL_CAP_WIDTH +
+export const rowWidth = (label: string, measure: Measure): number =>
+  measure(label.toLocaleUpperCase()) * ROW_FONT * SMALL_CAP_WIDTH +
   label.length * ROW_SPACING;
 
 /** The stretch one generation takes on the sheet. */
@@ -1422,7 +1426,8 @@ const withRows = (
     y: generation > 0 ? bottom - BASE_HEIGHT / 2 : top + BASE_HEIGHT / 2,
   }));
   const gutter =
-    Math.max(...labels.map(({ label }) => rowWidth(label, words))) + ROW_GAP;
+    Math.max(...labels.map(({ label }) => rowWidth(label, words.width))) +
+    ROW_GAP;
   const aside = shifted(drawing, gutter);
   return {
     drawing: { ...aside, width: aside.width + gutter },
@@ -2019,7 +2024,7 @@ const arcsOf = (
     const up = generation > 0;
     const step = up ? 1 : -1;
     const label = words.generation(generation);
-    const width = rowWidth(label, words);
+    const width = rowWidth(label, words.width);
     const middle = up ? y - ROW_FONT * 0.8 : y + ROW_FONT * 0.8;
     const side = [x - radius, x + radius].find(
       (at) => !nearAnyBox(drawing.boxes, at, middle, width, ROW_FONT)

@@ -56,7 +56,7 @@ export const withBleed = (
 });
 /** Height of a person's name at scale 1, in mm (about 10 pt). */
 export const NAME_SIZE = 3.6;
-export const MM_PER_POINT = 0.3528;
+const MM_PER_POINT = 0.3528;
 /** A name this high can be read at arm's length. */
 export const READABLE_POINTS = 6;
 /** The readable size makes the smallest wanted names a little larger. */
@@ -76,6 +76,30 @@ export interface Panels {
   columns: number;
   rows: number;
 }
+
+/** One panel of a sheet folded into `panels`. */
+export const panelSize = (
+  { columns, rows }: Panels,
+  { width, height }: { width: number; height: number }
+): { width: number; height: number } => ({
+  height: height / rows,
+  width: width / columns,
+});
+
+/**
+ * Where the creases between `count` panels run along a side of `size` mm;
+ * `from` and `scale` give them in the measure of a drawing that begins there.
+ */
+export const creasesOf = (
+  count: number,
+  size: number,
+  from = 0,
+  scale = 1
+): number[] =>
+  Array.from(
+    { length: count - 1 },
+    (_, index) => (((index + 1) * size) / count - from) / scale
+  );
 
 export interface PaperFit {
   paper: Paper;

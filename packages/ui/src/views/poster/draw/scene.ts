@@ -27,12 +27,18 @@ export interface ShapePaint {
   strokeFirst: boolean;
 }
 
+/** The outline an element is cut to, by its own `clip-path`; a group's is not read. */
+interface Clip {
+  d: string;
+}
+
 export interface ShapeOp {
   kind: "shape";
   d: string;
   matrix: Matrix;
   box: Box;
   paint: ShapePaint;
+  clip: Clip | null;
 }
 
 export interface TextFace {
@@ -95,7 +101,7 @@ export interface ImageOp {
   height: number;
   /** Fills its box and is cut (`slice`), or is stretched to it. */
   slice: boolean;
-  clip: string | null;
+  clip: Clip | null;
   alpha: number;
 }
 
@@ -608,6 +614,17 @@ const textInto = (
   }
 };
 
+const CLIP_URL = /url\(#(?<id>[^)]+)\)/u;
+
+const clipOf = ({ attrs }: MarkupNode, { ids }: Building): Clip | null => {
+  const id = CLIP_URL.exec(attrs["clip-path"] ?? "")?.groups?.id;
+  const shape = id
+    ? ids.get(id)?.children.find((child) => typeof child === "object")
+    : undefined;
+  const d = shape ? outlineOf(shape) : "";
+  return d ? { d } : null;
+};
+
 const shapeInto = (
   node: MarkupNode,
   parent: State,
@@ -625,7 +642,14 @@ const shapeInto = (
     padded(around, paint.stroke ? paint.lineWidth / 2 : 0)
   );
   if (paint.fill || paint.stroke) {
-    building.ops.push({ box, d, kind: "shape", matrix: state.matrix, paint });
+    building.ops.push({
+      box,
+      clip: clipOf(node, building),
+      d,
+      kind: "shape",
+      matrix: state.matrix,
+      paint,
+    });
   }
   // A shape without colour is pressed only where it says so.
   const pressed = paint.fill ? state.events !== "none" : state.events === "all";
@@ -633,8 +657,6 @@ const shapeInto = (
     building.picks.push({ box, d, matrix: state.matrix, pick: state.pick });
   }
 };
-
-const CLIP_URL = /url\(#(?<id>[^)]+)\)/u;
 
 const imageInto = (
   node: MarkupNode,
@@ -651,12 +673,6 @@ const imageInto = (
   }
   const x = number(attrs.x);
   const y = number(attrs.y);
-  const clipId = CLIP_URL.exec(attrs["clip-path"] ?? "")?.groups?.id;
-  const clipShape = clipId
-    ? building.ids
-        .get(clipId)
-        ?.children.find((child) => typeof child === "object")
-    : undefined;
   building.hrefs.add(href);
   building.ops.push({
     alpha: state.opacity,
@@ -666,7 +682,7 @@ const imageInto = (
       right: x + width,
       top: y,
     }),
-    clip: clipShape ? outlineOf(clipShape) || null : null,
+    clip: clipOf(node, building),
     height,
     href,
     kind: "image",

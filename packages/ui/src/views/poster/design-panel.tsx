@@ -991,7 +991,6 @@ const ColoursSummary = ({
   );
 };
 
-/** What the section "Aufbau" says while closed: the forms chosen. */
 const formSummary = (
   look: PosterLook,
   plan: boolean,
@@ -1001,6 +1000,7 @@ const formSummary = (
   return form === "auto" ? t("plan.anyFormShort") : t(`treeForm.${form}`);
 };
 
+/** What the section "Aufbau" says while closed: the forms chosen. */
 const buildSummary = (
   kind: PosterKind,
   part: PosterPart,

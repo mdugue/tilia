@@ -119,11 +119,3 @@ export const pdfOfPages = (pages: readonly PdfPage[]): Uint8Array => {
   }
   return result;
 };
-
-/** A PDF of one page. */
-export const pdfOfPictures = (
-  pageWidth: number,
-  pageHeight: number,
-  pictures: readonly PdfPicture[]
-): Uint8Array =>
-  pdfOfPages([{ height: pageHeight, pictures, width: pageWidth }]);

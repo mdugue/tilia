@@ -1,4 +1,6 @@
+import { wrappedTo } from "./metrics";
 import type { Measure } from "./metrics";
+import { panelSize } from "./paper";
 import type { Panels } from "./paper";
 
 /*
@@ -29,6 +31,8 @@ export interface EntryPart {
   heading: string;
   howTo: string;
   entries: PersonEntry[];
+  /** Each line is a word with a rule to write on after it; else a fact, broken where it is too long. */
+  written: boolean;
 }
 
 /** What a cover shows beside its words. */
@@ -60,6 +64,15 @@ export interface FoldBack {
   /** Ruled panels to write on. */
   notes: { heading: string } | null;
 }
+
+/** `back` with nothing but its cover. */
+export const coverOnly = (back: FoldBack): FoldBack => ({
+  ...back,
+  gaps: null,
+  lives: null,
+  notes: null,
+  register: null,
+});
 
 /** Room inside a panel, off its creases. */
 export const PAD = 9;
@@ -105,24 +118,6 @@ export const freePanels = (
       row > 0 ||
       !(column === columns - 1 || (column === 0 && columns % 2 === 0))
   );
-
-/** Text broken at its spaces into lines no wider than `room` font heights. */
-export const wrappedTo = (
-  text: string,
-  room: number,
-  measure: Measure
-): string[] => {
-  const lines: string[] = [];
-  for (const word of text.split(" ")) {
-    const last = lines.at(-1);
-    if (last !== undefined && measure(`${last} ${word}`) <= room) {
-      lines[lines.length - 1] = `${last} ${word}`;
-    } else {
-      lines.push(word);
-    }
-  }
-  return lines;
-};
 
 /** The heading takes this much with its explanation on `lines` lines. */
 const headOf = (lines: number): number => HEAD_ROOM + (lines - 1) * HOW_TO_STEP;
@@ -217,17 +212,13 @@ const placeRegister = (
   };
 };
 
-interface Flowing {
-  part: EntryPart;
-  /** The height of one line under a name. */
-  step: number;
-  /** Whether a line may take several, broken at the panel's width. */
-  wraps: boolean;
-}
+/** The height of one line under a name. */
+export const stepOf = ({ written }: EntryPart): number =>
+  written ? WRITE_STEP : LINE_STEP;
 
 /** The entries of a part on `cells`, as many as they hold, in their order. */
 const placeEntries = (
-  { part, step, wraps }: Flowing,
+  part: EntryPart,
   cells: readonly Cell[],
   { wide, high, measure }: Room
 ): PlacedEntries | null => {
@@ -235,16 +226,17 @@ const placeEntries = (
   if (!head || part.entries.length === 0) {
     return null;
   }
+  const step = stepOf(part);
   const howTo = part.howTo ? wrappedTo(part.howTo, wide / HOW_TO, measure) : [];
   const entries: PlacedEntry[] = [];
   let cell = 0;
   let down = headOf(howTo.length);
   for (const entry of part.entries) {
-    const lines = wraps
-      ? entry.lines
+    const lines = part.written
+      ? [...entry.lines]
+      : entry.lines
           .flatMap((line) => wrappedTo(line, wide / LINE_TEXT, measure))
-          .slice(0, MOST_LIFE_LINES)
-      : [...entry.lines];
+          .slice(0, MOST_LIFE_LINES);
     const takes = LINE_STEP + lines.length * step;
     if (down + takes > high) {
       cell += 1;
@@ -261,11 +253,11 @@ const placeEntries = (
 };
 
 /** How many panels a part would fill with room for all its entries. */
-const panelsWanted = (flowing: Flowing, free: number, room: Room): number => {
+const panelsWanted = (part: EntryPart, free: number, room: Room): number => {
   for (let count = 1; count <= free; count += 1) {
     const cells = Array.from({ length: count }, () => ({ x: 0, y: 0 }));
-    const placed = placeEntries(flowing, cells, room);
-    if (!placed || placed.entries.length === flowing.part.entries.length) {
+    const placed = placeEntries(part, cells, room);
+    if (!placed || placed.entries.length === part.entries.length) {
       return placed ? count : 0;
     }
   }
@@ -296,34 +288,24 @@ export const sharedOut = (
   return given;
 };
 
-/** Everything on the back of a sheet of `width` × `height`, in its place. */
+/** Everything on the back of `sheet`, in its place. */
 export const placeBack = (
   back: FoldBack,
   panels: Panels,
-  { width, height }: { width: number; height: number },
+  sheet: { width: number; height: number },
   measure: Measure
 ): PlacedBack => {
-  const panelWidth = width / panels.columns;
-  const panelHeight = height / panels.rows;
+  const panel = panelSize(panels, sheet);
   const room = {
-    high: panelHeight - 2 * PAD,
+    high: panel.height - 2 * PAD,
     measure,
-    wide: panelWidth - 2 * PAD,
+    wide: panel.width - 2 * PAD,
   };
   const cells = freePanels(panels, back.cover).map(({ column, row }) => ({
-    x: column * panelWidth + PAD,
-    y: row * panelHeight + PAD,
+    x: column * panel.width + PAD,
+    y: row * panel.height + PAD,
   }));
-  const gaps: Flowing | null = back.gaps && {
-    part: back.gaps,
-    step: WRITE_STEP,
-    wraps: false,
-  };
-  const lives: Flowing | null = back.lives && {
-    part: back.lives,
-    step: LINE_STEP,
-    wraps: true,
-  };
+  const { gaps, lives } = back;
   const others = [gaps, lives, back.notes].filter(Boolean).length;
   const register = back.register
     ? placeRegister(back.register, cells, others, room)

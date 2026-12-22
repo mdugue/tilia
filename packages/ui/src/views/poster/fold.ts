@@ -5,6 +5,7 @@ import type { Measure } from "./metrics";
 import {
   GOOD_SHARE,
   MAX_SCALE,
+  panelSize,
   PAPERS,
   READABLE_POINTS,
   readabilityOf,
@@ -42,7 +43,7 @@ const ROLL_LENGTH = 1682;
 /** How large the names of a folded plan are to come out at least, in points. */
 export const FOLD_TEXTS = ["compact", "easy", "large"] as const;
 export type FoldText = (typeof FOLD_TEXTS)[number];
-export const FOLD_POINTS: Record<FoldText, number> = {
+const FOLD_POINTS: Record<FoldText, number> = {
   compact: READABLE_POINTS,
   easy: 8,
   large: 10,
@@ -151,6 +152,7 @@ export const paperUnder = (width: number, height: number): string | null => {
 export interface FoldFit extends PaperFit {
   panels: Panels;
   form: TreeForm;
+  /** Where the drawing would stand; `PosterLayout.fold` says where it does. */
   left: number;
   top: number;
 }
@@ -188,18 +190,19 @@ const SQUARE_MM = 1e4;
 /** The panel a place on the sheet lies in, counted along one side. */
 const panelAt = (at: number, panel: number): number => Math.floor(at / panel);
 
+type PanelSize = ReturnType<typeof panelSize>;
+
 /** Creases through the drawing standing at `left`, `top`, and the panels it uses. */
 const judgePlace = (
   boxes: readonly PosterBox[],
   scale: number,
   left: number,
   top: number,
-  panelWidth: number,
-  panelHeight: number
+  { width: panelWidth, height: panelHeight }: PanelSize
 ): { crossed: number; root: boolean; used: number } => {
   let crossed = 0;
   let root = false;
-  const used = new Set<string>();
+  const used = new Set<number>();
   // Half a box holds a name on two lines beside a crease, give or take.
   const half = (BOX_WIDTH / 2) * scale;
   for (const box of boxes) {
@@ -208,7 +211,8 @@ const judgePlace = (
     const y0 = top + (box.y + TEXT_INSET) * scale;
     const y1 = y0 + (box.height - 2 * TEXT_INSET) * scale;
     used.add(
-      `${panelAt((x0 + x1) / 2, panelWidth)}:${panelAt((y0 + y1) / 2, panelHeight)}`
+      panelAt((y0 + y1) / 2, panelHeight) * MOST_COLUMNS +
+        panelAt((x0 + x1) / 2, panelWidth)
     );
     const across = panelAt(y0, panelHeight) !== panelAt(y1, panelHeight);
     const crease = panelAt(x1, panelWidth) * panelWidth;
@@ -236,8 +240,7 @@ const judgeHearts = (
   scale: number,
   left: number,
   top: number,
-  panelWidth: number,
-  panelHeight: number
+  { width: panelWidth, height: panelHeight }: PanelSize
 ): { crossed: number; root: boolean } => {
   const wide = HEART.wide * scale;
   const high = HEART.high * scale;
@@ -269,8 +272,7 @@ const judge = ({ form, layout }: FoldForm, sheet: FoldSheet): Judged | null => {
   const scale = Math.min(fitted, MAX_SCALE);
   const spareX = (room - layout.width * scale) / 2;
   const spareY = frame.room - high * scale;
-  const panelWidth = width / panels.columns;
-  const panelHeight = height / panels.rows;
+  const panel = panelSize(panels, sheet);
   const boxed = layout.boxes.length > 0;
   const count = Math.max(
     1,
@@ -280,9 +282,9 @@ const judge = ({ form, layout }: FoldForm, sheet: FoldSheet): Judged | null => {
   const all = panels.columns * panels.rows;
   const placeAt = (left: number, top: number) =>
     boxed
-      ? judgePlace(layout.boxes, scale, left, top, panelWidth, panelHeight)
+      ? judgePlace(layout.boxes, scale, left, top, panel)
       : {
-          ...judgeHearts(layout, scale, left, top, panelWidth, panelHeight),
+          ...judgeHearts(layout, scale, left, top, panel),
           used: all,
         };
   let best = { burden: Number.POSITIVE_INFINITY, left: 0, top: 0, used: 1 };
@@ -333,7 +335,7 @@ const judge = ({ form, layout }: FoldForm, sheet: FoldSheet): Judged | null => {
 const standsOn = (sheet: FoldSheet, side: SheetSide): boolean =>
   side === "auto" || (side === "across") === sheet.width > sheet.height;
 
-export interface FoldChoice {
+interface FoldChoice {
   /** The sheet that fits this tree. */
   best: FoldFit | undefined;
   /** The sheets on offer, the best among them, the smallest first. */
@@ -346,6 +348,24 @@ const reaches = (forms: readonly FoldForm[], fit: FoldFit, points: number) => {
   return readableShare(sizes ?? [], fit.scale, points) >= GOOD_SHARE;
 };
 
+/** The forms with anyone in them, each judged on every sheet. */
+interface JudgedForms {
+  drawn: readonly FoldForm[];
+  sheets: readonly { on: readonly Judged[]; sheet: FoldSheet }[];
+}
+
+/** Judges `forms` on every sheet: the long part of choosing one, and the same for any text size. */
+export const judgeForms = (forms: readonly FoldForm[]): JudgedForms => {
+  const drawn = forms.filter(({ layout }) => layout.shown > 0);
+  return {
+    drawn,
+    sheets: FOLD_SHEETS.map((sheet) => ({
+      on: drawn.flatMap((each) => judge(each, sheet) ?? []),
+      sheet,
+    })),
+  };
+};
+
 /**
  * The sheet a tree goes on: of all sheets and all forms offered, the one
  * that uses the least paper with the names as large as `text` asks for.
@@ -353,18 +373,11 @@ const reaches = (forms: readonly FoldForm[], fit: FoldFit, points: number) => {
  * they come out largest on.
  */
 export const chooseFold = (
-  forms: readonly FoldForm[],
+  { drawn, sheets }: JudgedForms,
   text: FoldText,
   side: SheetSide = "auto"
 ): FoldChoice => {
-  const drawn = forms.filter(({ layout }) => layout.shown > 0);
-  // Per sheet the form that suits it: larger names, or else less paper.
-  const judged = FOLD_SHEETS.filter((sheet) => standsOn(sheet, side)).map(
-    (sheet) => ({
-      on: drawn.flatMap((each) => judge(each, sheet) ?? []),
-      sheet,
-    })
-  );
+  const judged = sheets.filter(({ sheet }) => standsOn(sheet, side));
   const cheapest = (points: number): FoldFit | undefined => {
     const perForm = drawn.flatMap(({ form }) => {
       const enough = judged
@@ -393,6 +406,7 @@ export const chooseFold = (
     if (sheet.id === best?.paper.id) {
       return [best];
     }
+    // The form that suits the sheet: larger names, or else less paper.
     const [suited] = on.toSorted(
       (a, b) => b.fit.scale - a.fit.scale || a.cost - b.cost
     );
@@ -414,30 +428,25 @@ export const namesOnCreases = (
   fit: FoldFit,
   { measure, nameStyle, words }: TextMeasure
 ): number => {
-  const panelWidth = fit.width / fit.panels.columns;
-  const panelHeight = fit.height / fit.panels.rows;
+  const panel = panelSize(fit.panels, fit);
   const place = layout.fold ?? fit;
   let count = 0;
   for (const box of layout.boxes) {
     const middle = box.x + BOX_WIDTH / 2;
-    const { lines, fontSize } = boxName(
-      words.name(box.personId, nameStyle),
-      measure
-    );
-    const half =
-      (Math.max(...lines.map((line) => measure(line, true))) * fontSize) / 2;
-    const panelsOf = (from: number, to: number, panel: number) =>
-      panelAt(from, panel) !== panelAt(to, panel);
+    const name = boxName(words.name(box.personId, nameStyle), measure);
+    const half = name.width / 2;
+    const crosses = (from: number, to: number, size: number) =>
+      panelAt(from, size) !== panelAt(to, size);
     if (
-      panelsOf(
+      crosses(
         place.left + (middle - half) * fit.scale,
         place.left + (middle + half) * fit.scale,
-        panelWidth
+        panel.width
       ) ||
-      panelsOf(
+      crosses(
         place.top + (box.y + TEXT_INSET) * fit.scale,
         place.top + (box.y + box.height - TEXT_INSET) * fit.scale,
-        panelHeight
+        panel.height
       )
     ) {
       count += 1;

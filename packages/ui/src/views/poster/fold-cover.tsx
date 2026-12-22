@@ -2,11 +2,14 @@ import { useId } from "react";
 
 import { CREDIT, POSTER_FONTS, paperColours, TITLE_LINE_HEIGHT } from "./art";
 import type { PosterStyle } from "./art";
-import { PAD, wrappedTo } from "./back-parts";
+import { PAD } from "./back-parts";
 import type { CoverGround, FoldBack } from "./back-parts";
 import { hueOf, inkOn, mix } from "./colours";
 import { contoursOf } from "./contours";
+import type { SheetBox } from "./export";
+import { fittedSize, wrappedTo } from "./metrics";
 import type { Measure } from "./metrics";
+import { panelSize } from "./paper";
 import type { Panels } from "./paper";
 
 /*
@@ -46,19 +49,6 @@ const coverTitle = (
 const DEDICATION_SHARE = 0.062;
 const DEDICATION_DROP = 2;
 
-/** One line of the cover, smaller where it would not fit. */
-const coverLine = (
-  written: string,
-  width: number,
-  largest: number,
-  measure: Measure
-): { text: string; size: number } | null => {
-  const text = written.trim();
-  return text
-    ? { size: Math.min(largest, width / Math.max(measure(text), 1)), text }
-    : null;
-};
-
 const DARK = "#101820";
 
 /** The cover's paper: the family's first colour darkened, as it is, or the sheet's own. */
@@ -84,9 +74,24 @@ const CAPITAL = 0.7;
 /** The letter's height as a share of the panel's shorter side. */
 const LETTER_SHARE = 0.42;
 
-/** The whole cover, at the sheet's upper right. */
+/** The panel the cover is on, at the sheet's upper right, with the bleed around it. */
+export const coverBox = (
+  panels: Panels,
+  sheet: { width: number; height: number },
+  bleed: number
+): SheetBox => {
+  const panel = panelSize(panels, sheet);
+  return {
+    height: panel.height + bleed + (panels.rows === 1 ? bleed : 0),
+    left: sheet.width - panel.width,
+    top: -bleed,
+    width: panel.width + bleed,
+  };
+};
+
+/** The whole cover: its panel, and the outside of the other end. */
 export const FoldCover = ({
-  back: { coverLook, dedication: written },
+  back: { coverLook, dedication },
   panels,
   width,
   height,
@@ -111,19 +116,21 @@ export const FoldCover = ({
     coverLook.ground === "paper"
       ? mix(hue, ground, 0.45)
       : mix(onGround, ground, 0.72);
-  const panelWidth = width / panels.columns;
-  const panelHeight = height / panels.rows;
+  const { height: panelHeight, width: panelWidth } = panelSize(panels, {
+    height,
+    width,
+  });
+  const box = coverBox(panels, { height, width }, bleed);
   const wide = panelWidth - 2 * PAD;
-  const left = width - panelWidth;
-  const bottom = panels.rows === 1 ? bleed : 0;
+  const { left } = box;
   const end = panels.columns % 2 === 0;
   const small = Math.max(2.4, panelWidth * 0.034);
   const letter = Math.min(panelWidth, panelHeight) * LETTER_SHARE;
   const kept = { letter: letter * CAPITAL, lines: panelHeight * 0.3, none: 0 };
-  const dedication = coverLine(
-    written,
-    wide,
+  const dedicated = fittedSize(
+    dedication,
     panelWidth * DEDICATION_SHARE,
+    wide,
     style.titleMeasure
   );
   const title = coverTitle(
@@ -134,23 +141,19 @@ export const FoldCover = ({
       2 * PAD -
       kept[coverLook.motif] -
       small * 4 -
-      (dedication ? dedication.size * DEDICATION_DROP : 0),
+      (dedication ? dedicated * DEDICATION_DROP : 0),
     style.titleMeasure
   );
   const underTitle =
     PAD +
     title.size * (0.8 + (title.lines.length - 1) * TITLE_LINE_HEIGHT) +
     small * 2;
-  const panel = {
-    height: panelHeight + bleed + bottom,
-    width: panelWidth + bleed,
-    y: -bleed,
-  };
+  const panel = { height: box.height, width: box.width, y: box.top };
   return (
     <g>
       <rect {...panel} fill={ground} x={left} />
       {coverLook.motif === "lines" ? (
-        <g clipPath={`url(#${clip})`}>
+        <g>
           <clipPath id={clip}>
             <rect {...panel} x={left} />
           </clipPath>
@@ -158,9 +161,10 @@ export const FoldCover = ({
             count: LINES,
             radius: Math.min(panelHeight * 0.42, panelWidth * 0.72),
             x: left + panelWidth * LINES_ACROSS,
-            y: panelHeight * LINES_DOWN + bottom,
+            y: panelHeight * LINES_DOWN + (panels.rows === 1 ? bleed : 0),
           }).map((path, index) => (
             <path
+              // On each line: the drawing's painter cuts shapes, not groups.
               clipPath={`url(#${clip})`}
               d={path}
               fill="none"
@@ -203,10 +207,7 @@ export const FoldCover = ({
       </text>
       <text
         fill={mix(onGround, ground, 0.25)}
-        fontSize={Math.min(
-          small,
-          wide / Math.max(style.measure(style.subtitle), 1)
-        )}
+        fontSize={fittedSize(style.subtitle, small, wide, style.measure)}
         x={left + PAD}
         y={underTitle}
       >
@@ -216,12 +217,12 @@ export const FoldCover = ({
         <text
           fill={onGround}
           fontFamily={POSTER_FONTS[style.font]}
-          fontSize={dedication.size}
+          fontSize={dedicated}
           fontStyle="italic"
           x={left + PAD}
-          y={underTitle + dedication.size * DEDICATION_DROP * 0.85}
+          y={underTitle + dedicated * DEDICATION_DROP * 0.85}
         >
-          {dedication.text}
+          {dedication}
         </text>
       ) : null}
       {end ? <rect {...panel} fill={ground} x={-bleed} /> : null}

@@ -2,16 +2,15 @@ import { CREASE_ROOM } from "./fold";
 import type { FoldFit } from "./fold";
 import type { PosterLayout } from "./layout";
 import type { Measure } from "./metrics";
+import { creasesOf, panelSize } from "./paper";
 import { frameOf, OPTICAL_MIDDLE } from "./register";
 import {
   AXIS,
+  barNameWidth,
   GAP,
   NAME_PAD,
   ROW,
   stretchTimeline,
-  TIMELINE_FONT,
-  YEARS_GAP,
-  YEARS_SHARE,
 } from "./timeline";
 import type { TimelineBar } from "./timeline";
 
@@ -23,11 +22,6 @@ import type { TimelineBar } from "./timeline";
 
 /** Rows come this much closer than drawn otherwise, never more. */
 const LEAST_PITCH = 0.92;
-
-/** How wide a bar's name is with its years, in the drawing's millimetres. */
-const nameWidth = ({ strong, text, years }: TimelineBar, measure: Measure) =>
-  measure(text, strong) * TIMELINE_FONT +
-  (years ? YEARS_GAP + measure(years) * TIMELINE_FONT * YEARS_SHARE : 0);
 
 /** The first crease a text from `from` to `to` touches. */
 const creaseIn = (
@@ -65,16 +59,20 @@ const pitchFor = (pitch: number, panel: number): number => {
   return fitted >= ROW * LEAST_PITCH ? fitted : pitch;
 };
 
-/** The timeline of `layout` on the sheet of `fit`, and how many names still lie on a crease. */
+/**
+ * The timeline of `layout` on the sheet of `fit`, and how many names still
+ * lie on a crease; `null` for a fan or stems, whose names are bent around
+ * rings and always cross some.
+ */
 export const timelineOnFold = (
   layout: PosterLayout,
   fit: FoldFit,
   measure: Measure
-): { layout: PosterLayout; crossed: number } => {
+): { layout: PosterLayout; crossed: number | null } => {
   const { height, left, panels, scale, width } = fit;
   if (!layout.timeline) {
     return {
-      crossed: 0,
+      crossed: null,
       layout: { ...layout, fold: { left, panels, top: fit.top } },
     };
   }
@@ -84,7 +82,7 @@ export const timelineOnFold = (
   const { rows } = stretched;
   const pitch =
     panels.rows > 1
-      ? pitchFor(stretched.pitch, height / panels.rows / scale)
+      ? pitchFor(stretched.pitch, panelSize(panels, fit).height / scale)
       : stretched.pitch;
   const high = 2 * AXIS + rows * pitch;
   const above = (frame.margin + frame.head) / scale;
@@ -94,15 +92,12 @@ export const timelineOnFold = (
   // whole number of rows from there to the first one.
   const first = (Math.round((middle + AXIS) / pitch) * pitch - AXIS) * scale;
   const top = panels.rows > 1 ? first : middle * scale;
-  const creases = Array.from(
-    { length: panels.columns - 1 },
-    (_, index) => (((index + 1) * width) / panels.columns - left) / scale
-  );
+  const creases = creasesOf(panels.columns, width, left, scale);
   const clear = CREASE_ROOM / scale;
   const next = nextInRow(stretched.bars);
   let crossed = 0;
   const bars = stretched.bars.map((bar): TimelineBar => {
-    const wide = nameWidth(bar, measure);
+    const wide = barNameWidth(bar, measure);
     const limit = Math.max(bar.x1, (next.get(bar) ?? 0) - GAP) - NAME_PAD;
     let from = bar.x0 + NAME_PAD;
     let crease = creaseIn(creases, from, from + wide, clear);

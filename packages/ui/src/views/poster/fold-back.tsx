@@ -1,3 +1,5 @@
+import { memo } from "react";
+
 import { nameFontOf, paperColours, POSTER_FONTS } from "./art";
 import type { PosterStyle } from "./art";
 import {
@@ -5,10 +7,9 @@ import {
   HOW_TO,
   HOW_TO_STEP,
   LETTER_ROOM,
-  LINE_STEP,
   LINE_TEXT,
-  PAD,
   placeBack,
+  stepOf,
   WRITE_STEP,
 } from "./back-parts";
 import type {
@@ -20,6 +21,7 @@ import type {
 } from "./back-parts";
 import { mix } from "./colours";
 import { FoldCover } from "./fold-cover";
+import { fittedSize } from "./metrics";
 import type { Measure } from "./metrics";
 import type { Panels } from "./paper";
 
@@ -104,9 +106,11 @@ const Register = ({
         const { squares, name, years, letter } = line;
         const between = years ? "  " : "";
         const room = wide - LETTER_ROOM - (measure(squares, true) + 1) * text;
-        const size = Math.min(
+        const size = fittedSize(
+          `${name}${between}${years}`,
           text,
-          room / Math.max(measure(`${name}${between}${years}`), 1)
+          room,
+          measure
         );
         return (
           <g key={`${name}:${squares}:${place.x}:${place.y}`}>
@@ -171,23 +175,19 @@ const Ruled = ({
   <line stroke={colour} strokeWidth={0.2} x1={from} x2={to} y1={y} y2={y} />
 );
 
-/**
- * The entries of a part under their names: facts to read, or, where they
- * are `written`, a word each with a line to write on after it.
- */
+/** The entries of a part under their names: facts to read, or words with a line to write on after them. */
 const Entries = ({
   part,
   placed: { entries, head, howTo },
   pens,
-  written = false,
 }: {
   part: EntryPart;
   placed: PlacedEntries;
   pens: Pens;
-  written?: boolean;
 }) => {
   const { ink, measure, muted, rule, wide } = pens;
-  const step = written ? WRITE_STEP : LINE_STEP;
+  const { written } = part;
+  const step = stepOf(part);
   return (
     <g>
       <PartHead at={head} heading={part.heading} howTo={howTo} pens={pens} />
@@ -199,10 +199,7 @@ const Entries = ({
           <g key={`${x}:${y}`}>
             <text
               fill={ink}
-              fontSize={Math.min(
-                LINE_TEXT,
-                room / Math.max(measure(shown, true), 1)
-              )}
+              fontSize={fittedSize(shown, LINE_TEXT, room, measure, true)}
               fontWeight={600}
               x={x}
               y={foot}
@@ -281,7 +278,7 @@ const Notes = ({
 );
 
 /** The whole back, as it is printed: `width` × `height` mm, with its bleed. */
-export const FoldBackArt = ({
+const BackArt = ({
   back,
   panels,
   width,
@@ -297,17 +294,15 @@ export const FoldBackArt = ({
   style: PosterStyle;
 }) => {
   const colours = paperColours(style.theme, style.hues, style.tone);
-  const panelWidth = width / panels.columns;
-  const wide = panelWidth - 2 * PAD;
+  const placed = placeBack(back, panels, { height, width }, style.measure);
   const pens: Pens = {
     ink: colours.ink,
     measure: style.measure,
     muted: colours.muted,
     rule: mix(colours.muted, colours.background, 0.35),
     titleFont: POSTER_FONTS[style.font],
-    wide,
+    wide: placed.wide,
   };
-  const placed = placeBack(back, panels, { height, width }, style.measure);
   return (
     <g
       fontFamily={nameFontOf(style.font)}
@@ -328,7 +323,7 @@ export const FoldBackArt = ({
         />
       ) : null}
       {back.gaps && placed.gaps ? (
-        <Entries part={back.gaps} pens={pens} placed={placed.gaps} written />
+        <Entries part={back.gaps} pens={pens} placed={placed.gaps} />
       ) : null}
       {back.lives && placed.lives ? (
         <Entries part={back.lives} pens={pens} placed={placed.lives} />
@@ -354,3 +349,6 @@ export const FoldBackArt = ({
     </g>
   );
 };
+
+/** Drawn anew only for another back: with a long register it is thousands of shapes. */
+export const FoldBackArt = memo(BackArt);

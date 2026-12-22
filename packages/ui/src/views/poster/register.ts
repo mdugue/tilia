@@ -2,7 +2,7 @@ import { entryWidth } from "./colours";
 import type { LegendEntry } from "./colours";
 import { namesIn } from "./layout";
 import type { PosterLayout } from "./layout";
-import { POSTER_MARGIN, sheetFrame, tileName } from "./paper";
+import { panelSize, POSTER_MARGIN, sheetFrame, tileName } from "./paper";
 import type { Panels, SheetFrame } from "./paper";
 import { rowY } from "./timeline";
 
@@ -91,10 +91,11 @@ export const posterGrid = (
   panels?: Panels
 ): PosterGrid => {
   if (panels) {
+    const panel = panelSize(panels, { height, width });
     return {
       ...panels,
-      cellHeight: height / panels.rows,
-      cellWidth: width / panels.columns,
+      cellHeight: panel.height,
+      cellWidth: panel.width,
       left: 0,
       top: 0,
     };

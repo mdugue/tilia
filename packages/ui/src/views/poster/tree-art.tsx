@@ -9,9 +9,11 @@ import {
   BOX_PAD as PAD,
   BOX_WIDTH,
   boxName,
+  COUPLE_SIZE,
   NAME_LEADING,
   NAME_ROOM,
   NOTE_SIZE,
+  partnerMark,
   PARTNER_SIZE,
   PARTNER_YEARS_SIZE,
   PORTRAIT_ROOM,
@@ -28,6 +30,7 @@ import type {
   PosterLayout,
   RowLabel,
 } from "./layout";
+import { fittedSize } from "./metrics";
 import type { Measure } from "./metrics";
 import { NAME_SIZE } from "./paper";
 import { personMark } from "./pick";
@@ -53,7 +56,6 @@ const LINE_WIDTHS = [0.7, 0.6, 0.5, 0.42, 0.36, 0.32] as const;
 const LINE_GAP = 1.2;
 /** Boxes are looked up in squares this large. */
 const CELL = 60;
-const COUPLE_SIZE = 2.6;
 /** Above the line between two parents, the year they married. */
 const COUPLE_LIFT = 1.4;
 
@@ -186,17 +188,14 @@ const TreeBox = ({
   /** "1878–1941", as printed, or the person's lifespan. */
   const yearsOf = (personId: string, given: string | undefined): string =>
     given ?? words.years(personId);
-  const middle = box.x + BOX_WIDTH / 2;
   const { lines, fontSize } = boxName(
     words.name(box.personId, nameStyle),
     measure
   );
   const { fill, edge, mark: stroke } = boxPaint(box, boxStyle, colours);
+  const middle = box.x + BOX_WIDTH / 2;
   const ink = inkOn(fill, colours.ink, colours.box);
   const quiet = mix(ink, fill, 0.35);
-  // Children with several partners: each partner gets a number, and each
-  // child the number of the one it is from.
-  const numbered = box.partners.length > 1;
   const top = box.y + (box.portrait ? PORTRAIT_ROOM : 0);
   const nameTop = top + PAD + NAME_SIZE;
   const datesY = nameTop + (lines.length - 1) * (fontSize * NAME_LEADING) + 4.4;
@@ -293,21 +292,25 @@ const TreeBox = ({
         <line
           stroke={mix(ink, fill, 0.8)}
           strokeWidth={inked(0.2, colours)}
-          x1={middle - NAME_ROOM / 2 + PAD}
-          x2={middle + NAME_ROOM / 2 - PAD}
+          x1={box.x + PAD * 2}
+          x2={box.x + BOX_WIDTH - PAD * 2}
           y1={datesY + 2.6}
           y2={datesY + 2.6}
         />
       ) : null}
       {box.partners.map((partnerId, index) => {
         const name = words.name(partnerId, "short");
-        const mark = numbered ? `∞${index + 1} ` : "∞ ";
+        // Children with several partners: each partner gets a number, and
+        // each child the number of the one it is from.
+        const mark = partnerMark(index, box.partners.length);
         return (
           <text
             fill={ink}
-            fontSize={Math.min(
+            fontSize={fittedSize(
+              `${mark}${name}`,
               PARTNER_SIZE,
-              NAME_ROOM / Math.max(measure(`${mark}${name}`), 1)
+              NAME_ROOM,
+              measure
             )}
             key={partnerId}
             textAnchor="middle"
@@ -330,10 +333,7 @@ const TreeBox = ({
       {box.note ? (
         <text
           fill={quiet}
-          fontSize={Math.min(
-            NOTE_SIZE,
-            NAME_ROOM / Math.max(measure(box.note), 1)
-          )}
+          fontSize={fittedSize(box.note, NOTE_SIZE, NAME_ROOM, measure)}
           fontStyle="italic"
           textAnchor="middle"
           x={middle}

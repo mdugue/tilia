@@ -3,15 +3,18 @@ import type { FoldFit, TextMeasure } from "./fold";
 import {
   boxName,
   BOX_WIDTH,
+  COUPLE_SIZE,
   NAME_ROOM,
   NOTE_SIZE,
   PARTNER_SIZE,
   PORTRAIT_SIZE,
+  partnerMark,
   ROW_FONT,
-  ROW_SPACING,
+  rowWidth,
   YEARS_SIZE,
 } from "./layout";
 import type { PosterBox, PosterLayout } from "./layout";
+import { creasesOf, readableShare } from "./paper";
 import { drawingHeight, frameOf } from "./register";
 
 /*
@@ -35,6 +38,9 @@ const MOST_PUSHED = 14;
 const IN_LINE = 0.5;
 /** Larger trees are unreadable on any sheet, so they are left as they are. */
 const MOST_BOXES = 1500;
+/** So is any tree on a sheet where half its names are smaller than this, in points. */
+const LEAST_POINTS = 2;
+const LEAST_SHARE = 0.5;
 /** A point this close to a box is the end of a line to it. */
 const AT_BOX = 0.6;
 /** A finely bent line follows its box over this length, not as a whole. */
@@ -42,25 +48,12 @@ const FOLLOWS = 20;
 /** A line with more points than an elbow has is a curve. */
 const ELBOW_POINTS = 6;
 
-/** Creases along one axis, in the drawing's own mm. */
-const creasesOf = (
-  count: number,
-  size: number,
-  from: number,
-  scale: number
-): number[] =>
-  Array.from(
-    { length: count - 1 },
-    (_, index) => (((index + 1) * size) / count - from) / scale
-  );
-
 /** Half the width of the widest text in a box. */
 const halfTextOf = (box: PosterBox, text: TextMeasure): number => {
   const { measure, nameStyle, words } = text;
-  const name = boxName(words.name(box.personId, nameStyle), measure);
   return (
     Math.max(
-      ...name.lines.map((line) => measure(line, true) * name.fontSize),
+      boxName(words.name(box.personId, nameStyle), measure).width,
       measure(box.years ?? words.years(box.personId)) * YEARS_SIZE,
       box.portrait ? PORTRAIT_SIZE : 0,
       box.note ? Math.min(NAME_ROOM, measure(box.note) * NOTE_SIZE) : 0,
@@ -68,7 +61,7 @@ const halfTextOf = (box: PosterBox, text: TextMeasure): number => {
         Math.min(
           NAME_ROOM,
           measure(
-            `${box.partners.length > 1 ? `∞${index + 1} ` : "∞ "}${words.name(partner, "short")}`
+            `${partnerMark(index, box.partners.length)}${words.name(partner, "short")}`
           ) * PARTNER_SIZE
         )
       )
@@ -421,10 +414,8 @@ const beside = (
   );
 };
 
-/** Boxes keep this far from the edge of the sheet, in mm on the paper. */
+/** Boxes keep this far from the edge of the sheet, in mm on the paper: the names of the panels stand there. */
 const EDGE = 11;
-/** Height of the year two people married, as tree-art sets it. */
-const COUPLE_SIZE = 2.6;
 /** The first boxes may move this much closer to the name of their generation. */
 const LABEL_ROOM = 5;
 /** And the last ones this much closer to the legend at the foot. */
@@ -472,40 +463,32 @@ const bandsAfter = (
       : { ...band, bottom: band.bottom + by, top: band.top + by };
   });
 
-/** The layout standing at `left`, `top` of `fit`, its names off the creases. */
+/** The layout standing at `left`, `top` of `fit`, its names off the creases; `halves` are the half widths of the boxes' texts. */
 const dodged = (
   layout: PosterLayout,
   fit: FoldFit,
-  text: TextMeasure
+  { measure }: TextMeasure,
+  halves: ReadonlyMap<string, number>
 ): PosterLayout => {
   const { left, top, panels, scale, width, height } = fit;
-  const fold = { left, panels, top };
-  if (layout.boxes.length > MOST_BOXES) {
-    return { ...layout, fold };
-  }
   const clear = CREASE_ROOM / scale;
   const down = creasesOf(panels.columns, width, left, scale);
   const across = creasesOf(panels.rows, height, top, scale);
-  // The names of the panels stand in the outer margin.
-  const edge = EDGE;
   const frame = frameOf(layout, width, height);
   const sizes: Sizes = {
     high: {
-      x: (width - edge - left) / scale,
+      x: (width - EDGE - left) / scale,
       y:
-        (height - Math.max(edge, frame.margin + frame.foot) - top) / scale +
+        (height - Math.max(EDGE, frame.margin + frame.foot) - top) / scale +
         FOOT_ROOM,
     },
     low: {
-      x: (edge - left) / scale,
+      x: (EDGE - left) / scale,
       // The names of the generations stand above the first boxes.
       y: Math.min(...layout.boxes.map(({ y }) => y)) - LABEL_ROOM,
     },
   };
   const boxes = [...layout.boxes];
-  const halves = new Map(
-    boxes.map((box) => [box.personId, halfTextOf(box, text)])
-  );
   const cutDown = (box: PosterBox): boolean => {
     const middle = box.x + BOX_WIDTH / 2;
     const half = (halves.get(box.personId) ?? 0) + clear;
@@ -534,7 +517,7 @@ const dodged = (
     bands: bandsAfter(layout.bands, layout.boxes, boxes),
     boxes,
     couples: layout.couples?.map((couple) => {
-      const half = (text.measure(couple.text ?? "") * COUPLE_SIZE) / 2;
+      const half = (measure(couple.text ?? "") * COUPLE_SIZE) / 2;
       const free = (middle: number): boolean =>
         boxes.every(
           ({ x, y, height: high }) =>
@@ -545,13 +528,11 @@ const dodged = (
         );
       return { ...couple, x: beside(couple.x, half, down, clear, free) };
     }),
-    fold,
+    fold: { left, panels, top },
     halfLines: layout.halfLines?.map(follow),
     lines: layout.lines.map(follow),
     rows: layout.rows?.map((row) => {
-      const half =
-        (text.measure(row.label) * ROW_FONT + row.label.length * ROW_SPACING) /
-        2;
+      const half = rowWidth(row.label, measure) / 2;
       return {
         ...row,
         ...(row.x === undefined
@@ -600,23 +581,35 @@ const placesFor = (layout: PosterLayout, fit: FoldFit): FoldFit[] => {
 
 /**
  * The layout as it goes on the sheet of `fit`: as near the middle as all its
- * names come off the creases, or where the fewest stay on one.
+ * names come off the creases, or where the fewest stay on one; and how many
+ * do.
  */
 export const onFoldedSheet = (
   layout: PosterLayout,
   fit: FoldFit,
   text: TextMeasure
-): PosterLayout => {
-  if (layout.boxes.length > MOST_BOXES) {
-    return dodged(layout, fit, text);
+): { layout: PosterLayout; crossed: number } => {
+  const { left, panels, scale, top } = fit;
+  const asLaid: PosterLayout = { ...layout, fold: { left, panels, top } };
+  let best = {
+    crossed: namesOnCreases(asLaid, fit, text),
+    layout: asLaid,
+  };
+  if (
+    layout.boxes.length > MOST_BOXES ||
+    readableShare(layout.nameSizes, scale, LEAST_POINTS) < LEAST_SHARE
+  ) {
+    return best;
   }
-  let best = dodged(layout, fit, text);
+  const halves = new Map(
+    layout.boxes.map((box) => [box.personId, halfTextOf(box, text)])
+  );
   let fewest = Number.POSITIVE_INFINITY;
-  for (const place of [...placesFor(layout, fit), fit]) {
-    const placed = dodged(layout, place, text);
+  for (const place of placesFor(layout, fit)) {
+    const placed = dodged(layout, place, text, halves);
     const crossed = namesOnCreases(placed, place, text);
     if (crossed < fewest) {
-      best = placed;
+      best = { crossed, layout: placed };
       fewest = crossed;
     }
     if (crossed === 0) {

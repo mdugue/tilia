@@ -1,4 +1,4 @@
-import { columnName } from "./paper";
+import { columnName, creasesOf } from "./paper";
 import type { Panels } from "./paper";
 
 /* What a sheet to fold shows of its creases: on paper, and over the preview. */
@@ -20,14 +20,8 @@ export const CreaseMarks = ({
   height: number;
   colour: string;
 }) => {
-  const down = Array.from(
-    { length: columns - 1 },
-    (_, index) => ((index + 1) * width) / columns
-  );
-  const across = Array.from(
-    { length: rows - 1 },
-    (_, index) => ((index + 1) * height) / rows
-  );
+  const down = creasesOf(columns, width);
+  const across = creasesOf(rows, height);
   const inset = MARK_LENGTH + PANEL_NAME / 2 + 1;
   return (
     <g pointerEvents="none">
@@ -91,13 +85,11 @@ export const CreaseLines = ({
     strokeDasharray="3 3"
     strokeWidth={0.4}
   >
-    {Array.from({ length: columns - 1 }, (_, index) => {
-      const x = ((index + 1) * width) / columns;
-      return <line key={`x${x}`} x1={x} x2={x} y1={0} y2={height} />;
-    })}
-    {Array.from({ length: rows - 1 }, (_, index) => {
-      const y = ((index + 1) * height) / rows;
-      return <line key={`y${y}`} x1={0} x2={width} y1={y} y2={y} />;
-    })}
+    {creasesOf(columns, width).map((x) => (
+      <line key={`x${x}`} x1={x} x2={x} y1={0} y2={height} />
+    ))}
+    {creasesOf(rows, height).map((y) => (
+      <line key={`y${y}`} x1={0} x2={width} y1={y} y2={y} />
+    ))}
   </g>
 );

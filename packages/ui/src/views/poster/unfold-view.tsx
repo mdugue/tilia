@@ -6,14 +6,25 @@ import {
   SliderThumb,
   SliderTrack,
 } from "@ui-sdk/react/slider";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  memo,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { PointerEvent, RefObject } from "react";
 
 import { prefersReducedMotion } from "../../components/canvas/canvas";
 import { useTranslation } from "../../i18n";
 import { motionTokens } from "../../lib/css-token";
 import { run } from "../../lib/run";
+import { glide, mix } from "../tree/glide";
+import { freePanels } from "./back-parts";
 import { drawingOfSvg } from "./export";
+import { panelSize } from "./paper";
 import type { Panels } from "./paper";
 import { scaleIn, stopsOf, unfoldedAt } from "./unfold";
 import type { UnfoldFace, UnfoldScene } from "./unfold";
@@ -55,72 +66,70 @@ const CREASE_SHADE =
 
 /** The front or back of the sheet as a picture, `null` for a blank back. */
 type Side = ImageBitmap | null;
-interface Sides {
-  front: Side;
-  back: Side;
-  /** What they were painted from. */
-  content: unknown;
-}
 
-const paintedSide = async (
-  svg: SVGSVGElement | null,
+/**
+ * One side painted from its drawing in the page at `perMm` pixels a
+ * millimetre, anew when `content` changes; `painted` while the picture is
+ * that of `content`. Sides wait for one another in `queueRef`, so only one is
+ * held twice.
+ */
+const useSide = (
+  drawn: () => SVGSVGElement | null | undefined,
   { width, height }: { width: number; height: number },
-  perMm: number
-): Promise<Side> =>
-  svg
-    ? await drawingOfSvg(svg).paint(
-        { height, left: 0, top: 0, width },
-        Math.round(width * perMm),
-        Math.round(height * perMm)
-      )
-    : null;
-
-/** Both sides painted from their drawings in the page at `density` pixels a millimetre, anew when `content` changes. */
-const useSides = (
-  frontRef: RefObject<SVGSVGElement | null>,
-  backsRef: RefObject<HTMLElement | null>,
-  sheet: { width: number; height: number },
   content: unknown,
-  density: number
-): Sides | null => {
-  const [sides, setSides] = useState<Sides | null>(null);
-  const { width, height } = sheet;
+  perMm: number,
+  queueRef: RefObject<Promise<void>>
+): { picture: Side; painted: boolean } => {
+  const [side, setSide] = useState<{ content: unknown; picture: Side }>();
+  const svgOf = useEffectEvent(drawn);
   useEffect(() => {
-    let current = density > 0;
-    void run(async () => {
-      if (!current) {
-        return;
-      }
-      const perMm = Math.min(
-        density,
-        Math.sqrt(MOST_PIXELS / Math.max(1, width * height))
-      );
-      const front = await paintedSide(
-        frontRef.current,
-        { height, width },
-        perMm
-      );
-      const back = await paintedSide(
-        backsRef.current?.querySelector("svg") ?? null,
-        { height, width },
-        perMm
-      );
+    let current = perMm > 0;
+    const paint = async () => {
+      const svg = current ? svgOf() : null;
+      const picture = svg
+        ? await drawingOfSvg(svg).paint(
+            { height, left: 0, top: 0, width },
+            Math.round(width * perMm),
+            Math.round(height * perMm)
+          )
+        : null;
       if (current) {
-        setSides({ back, content, front });
+        setSide({ content, picture });
+      } else {
+        picture?.close();
       }
+    };
+    const before = queueRef.current;
+    queueRef.current = run(async () => {
+      await before;
+      await paint();
     });
     return () => {
       current = false;
     };
-  }, [frontRef, backsRef, width, height, content, density]);
-  return sides;
+  }, [width, height, content, perMm, queueRef]);
+  const picture = side?.picture ?? null;
+  // Let go of once the next one stands, and with the view.
+  useEffect(
+    () => () => {
+      picture?.close();
+    },
+    [picture]
+  );
+  return { painted: side?.content === content, picture };
 };
 
 const keyOf = (column: number, row: number, back: boolean): string =>
   `${back ? "back" : "front"}:${column}:${row}`;
 
-/** A panel's part of its side; the back is read from its other end. */
-const Face = ({
+/** A face as it is moved and shaded. */
+interface Moved {
+  element: HTMLElement;
+  shade: HTMLElement;
+}
+
+/** A panel's part of its side; the back is read from its other end. Moving the plan does not draw it anew. */
+const FaceView = ({
   column,
   row,
   back,
@@ -139,7 +148,7 @@ const Face = ({
   picture: Side;
   sheet: { width: number; height: number };
   ground: string;
-  faces: Map<string, HTMLElement>;
+  faces: Map<string, Moved>;
   /** Pixels of the page for a millimetre: as large as the panel is seen at rest, so its letters are sharp. */
   drawn: number;
   /** Pixels of the screen for one of the page. */
@@ -154,7 +163,7 @@ const Face = ({
     }
     const wide = picture.width / panels.columns;
     const high = picture.height / panels.rows;
-    const shown = (sheet.width / panels.columns) * drawn;
+    const shown = panelSize(panels, sheet).width * drawn;
     const share = Math.min(1, (shown * ratio) / wide);
     canvas.width = Math.ceil(wide * share);
     canvas.height = Math.ceil(high * share);
@@ -173,32 +182,27 @@ const Face = ({
         canvas.height
       );
     }
-  }, [
-    picture,
-    sheet.width,
-    panels.columns,
-    panels.rows,
-    at,
-    row,
-    drawn,
-    ratio,
-  ]);
-  const key = keyOf(column, row, back);
+  }, [picture, sheet, panels, at, row, drawn, ratio]);
+  const panel = panelSize(panels, sheet);
+  const elementRef = useRef<HTMLDivElement>(null);
+  const shadeRef = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const key = keyOf(column, row, back);
+    if (elementRef.current && shadeRef.current) {
+      faces.set(key, { element: elementRef.current, shade: shadeRef.current });
+    }
+    return () => {
+      faces.delete(key);
+    };
+  }, [faces, column, row, back]);
   return (
     <div
       className="absolute top-0 left-0 origin-top-left backface-hidden"
-      ref={(element) => {
-        if (element) {
-          faces.set(key, element);
-        }
-        return () => {
-          faces.delete(key);
-        };
-      }}
+      ref={elementRef}
       style={{
         background: ground,
-        height: (sheet.height / panels.rows) * drawn,
-        width: (sheet.width / panels.columns) * drawn,
+        height: panel.height * drawn,
+        width: panel.width * drawn,
       }}
     >
       <canvas className="block size-full" ref={canvasRef} />
@@ -206,10 +210,14 @@ const Face = ({
         className="absolute inset-0"
         style={{ backgroundImage: CREASE_SHADE }}
       />
-      <span className="absolute inset-0 bg-[#1a120a] opacity-0" data-shade="" />
+      <span
+        className="absolute inset-0 bg-[#1a120a] opacity-0"
+        ref={shadeRef}
+      />
     </div>
   );
 };
+const Face = memo(FaceView);
 
 const matrixOf = (
   { across, corner, down, out }: UnfoldFace,
@@ -233,13 +241,13 @@ const matrixOf = (
 /** Where the plan is on its way, moved by hand, by a stop's button or by keys. */
 const useWay = (last: number) => {
   const [at, setAt] = useState(0);
-  const frame = useRef(0);
+  const breakOff = useRef<() => void>(null);
   const stop = () => {
-    cancelAnimationFrame(frame.current);
+    breakOff.current?.();
   };
   useEffect(
     () => () => {
-      cancelAnimationFrame(frame.current);
+      breakOff.current?.();
     },
     []
   );
@@ -248,21 +256,20 @@ const useWay = (last: number) => {
     at: held,
     glideTo: (to: number) => {
       stop();
-      const { glide, moveAt } = motionTokens();
-      const length = glide * GLIDES_A_STOP * Math.abs(to - held);
+      const length = motionTokens().glide * GLIDES_A_STOP * Math.abs(to - held);
       if (prefersReducedMotion() || length === 0) {
         setAt(to);
         return;
       }
-      const started = performance.now();
-      const tick = (now: number) => {
-        const time = Math.min(1, Math.max(0, (now - started) / length));
-        setAt(time === 1 ? to : held + (to - held) * moveAt(time));
-        if (time < 1) {
-          frame.current = requestAnimationFrame(tick);
-        }
-      };
-      frame.current = requestAnimationFrame(tick);
+      breakOff.current = glide(
+        (progress) => {
+          setAt(mix(held, to, progress));
+        },
+        () => {
+          setAt(to);
+        },
+        length
+      );
     },
     put: (next: number) => {
       stop();
@@ -304,10 +311,7 @@ const scaleOf = (
   sheet: { width: number; height: number },
   room: { width: number; height: number }
 ): number => {
-  const panel = {
-    height: sheet.height / panels.rows,
-    width: sheet.width / panels.columns,
-  };
+  const panel = panelSize(panels, sheet);
   if (room.width <= 0 || room.height <= 0) {
     return LEAST_DRAWN;
   }
@@ -344,8 +348,9 @@ const useRested = (scale: number): number => {
  * page; opening only moves the panels.
  */
 export const FoldedPlan = ({
+  back,
   backsRef,
-  content,
+  front,
   frontRef,
   ground,
   height,
@@ -357,8 +362,9 @@ export const FoldedPlan = ({
   frontRef: RefObject<SVGSVGElement | null>;
   /** The backs; the first one is shown. */
   backsRef: RefObject<HTMLElement | null>;
-  /** What they show: another value paints them anew. */
-  content: unknown;
+  /** What each side shows: another value paints it anew. */
+  front: unknown;
+  back: unknown;
   /** The paper's colour, there until the pictures are. */
   ground: string;
   height: number;
@@ -373,7 +379,7 @@ export const FoldedPlan = ({
   const drag = useDrag(at, last, put);
   const sheet = useMemo(() => ({ height, width }), [height, width]);
   const stageRef = useRef<HTMLDivElement>(null);
-  const faces = useMemo(() => new Map<string, HTMLElement>(), []);
+  const faces = useMemo(() => new Map<string, Moved>(), []);
   const [room, setRoom] = useState({ height: 0, ratio: 1, width: 0 });
   useLayoutEffect(() => {
     const stage = stageRef.current;
@@ -396,19 +402,37 @@ export const FoldedPlan = ({
       observer.disconnect();
     };
   }, []);
-  // Closed, the plan is seen largest. Whole steps, so that a window made
-  // larger does not paint both sides with every pixel.
-  const density = useMemo(
+  // Pixels a millimetre is painted with: closed, the plan is seen largest.
+  // Whole steps, so that a window made larger does not paint both sides
+  // with every pixel.
+  const perMm = useMemo(
     () =>
       room.width > 0
-        ? Math.ceil(
-            scaleOf(unfoldedAt(panels, sheet, 0), panels, sheet, room) *
-              room.ratio
+        ? Math.min(
+            Math.ceil(
+              scaleOf(unfoldedAt(panels, sheet, 0), panels, sheet, room) *
+                room.ratio
+            ),
+            Math.sqrt(MOST_PIXELS / Math.max(1, sheet.width * sheet.height))
           )
         : 0,
     [panels, sheet, room]
   );
-  const sides = useSides(frontRef, backsRef, sheet, content, density);
+  const queueRef = useRef(Promise.resolve());
+  const frontSide = useSide(
+    () => frontRef.current,
+    sheet,
+    front,
+    perMm,
+    queueRef
+  );
+  const backSide = useSide(
+    () => backsRef.current?.querySelector("svg"),
+    sheet,
+    back,
+    perMm,
+    queueRef
+  );
   const scene = useMemo(
     () => unfoldedAt(panels, sheet, at),
     [panels, sheet, at]
@@ -417,34 +441,30 @@ export const FoldedPlan = ({
   const drawn = useRested(scale);
   useLayoutEffect(() => {
     for (const face of scene.faces) {
-      const element = faces.get(keyOf(face.column, face.row, face.back));
-      if (element) {
-        element.style.transform = matrixOf(face, scene.middle, scale, drawn);
+      const moved = faces.get(keyOf(face.column, face.row, face.back));
+      if (moved) {
+        moved.element.style.transform = matrixOf(
+          face,
+          scene.middle,
+          scale,
+          drawn
+        );
         const [x, y, z] = face.out;
         const dark = DARKEST * (1 - (z - x * LIGHT[0] - y * LIGHT[1]));
-        element
-          .querySelector<HTMLElement>("[data-shade]")
-          ?.style.setProperty(
-            "opacity",
-            Math.min(DARKEST, Math.max(0, dark)).toFixed(3)
-          );
+        moved.shade.style.setProperty(
+          "opacity",
+          Math.min(DARKEST, Math.max(0, dark)).toFixed(3)
+        );
       }
     }
   }, [drawn, faces, scale, scene]);
-  const cells = Array.from(
-    { length: panels.columns * panels.rows },
-    (_, index) => ({
-      column: index % panels.columns,
-      row: Math.floor(index / panels.columns),
-    })
-  );
   // The rail runs from the middle of the first stop's button to the last's.
   const inset = `${(100 / stops.length / 2).toFixed(3)}%`;
   return (
     <div className="flex h-full flex-col">
       <div
         {...drag}
-        aria-busy={sides?.content !== content}
+        aria-busy={!(frontSide.painted && backSide.painted)}
         aria-label={label}
         className="relative min-h-0 flex-1 cursor-grab touch-pan-y overflow-hidden select-none active:cursor-grabbing"
         ref={stageRef}
@@ -453,18 +473,18 @@ export const FoldedPlan = ({
         style={{ perspective: `${DISTANCE}px` }}
       >
         <div className="absolute top-1/2 left-1/2 transform-3d">
-          {cells.flatMap(({ column, row }) =>
-            [false, true].map((back) => (
+          {freePanels(panels, false).flatMap(({ column, row }) =>
+            [false, true].map((turned) => (
               <Face
-                back={back}
+                back={turned}
                 column={column}
                 drawn={drawn}
                 faces={faces}
                 ground={ground}
-                key={keyOf(column, row, back)}
+                key={keyOf(column, row, turned)}
                 panels={panels}
                 ratio={room.ratio}
-                picture={(back ? sides?.back : sides?.front) ?? null}
+                picture={(turned ? backSide : frontSide).picture}
                 row={row}
                 sheet={sheet}
               />

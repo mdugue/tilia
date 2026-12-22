@@ -7,6 +7,7 @@ import {
   isTreatedAsLiving,
   parentsOf,
   partnersOf,
+  unionStartOf,
 } from "@urahn/core";
 import type { EventType, LifeEvent, TreeSnapshot } from "@urahn/core";
 
@@ -133,10 +134,8 @@ const unionsOf = (
     if (!partnerId) {
       return [];
     }
-    const wedding = snapshot.eventsByFamily
-      .get(familyId)
-      ?.find(({ isNegated, type }) => type === "marriage" && !isNegated);
-    if (!wedding) {
+    const wedding = unionStartOf(snapshot, familyId);
+    if (wedding?.type !== "marriage") {
       return [];
     }
     const open = livingYears || !isTreatedAsLiving(snapshot, partnerId);

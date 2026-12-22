@@ -10,7 +10,7 @@ import { gapsOf, livesOf, nearestFirst } from "./back-content";
 import type { BackWords } from "./back-content";
 import { countsOf, placeBack } from "./back-parts";
 import type { BackCounts, FoldBack, RegisterLine } from "./back-parts";
-import { chooseFold, namesOnCreases } from "./fold";
+import { chooseFold, judgeForms } from "./fold";
 import type { FoldFit, FoldForm, TextMeasure } from "./fold";
 import { onFoldedSheet } from "./fold-dodge";
 import { timelineOnFold } from "./fold-rows";
@@ -92,9 +92,13 @@ export const usePlan = (
       })),
     ];
   }, [layout, calm, snapshot, foldForm]);
+  const judged = useMemo(
+    () => (forms.length > 0 ? judgeForms(forms) : null),
+    [forms]
+  );
   const choice = useMemo(
-    () => (forms.length > 0 ? chooseFold(forms, foldText, side) : null),
-    [forms, foldText, side]
+    () => judged && chooseFold(judged, foldText, side),
+    [judged, foldText, side]
   );
   return useMemo(() => {
     const fit =
@@ -104,23 +108,11 @@ export const usePlan = (
       return NO_PLAN;
     }
     const { fits, best: recommended } = choice;
-    if (drawn.boxes.length === 0) {
-      const { crossed, layout: placed } = timelineOnFold(drawn, fit, measure);
-      return {
-        crossed: drawn.timeline ? crossed : null,
-        fits,
-        ready: { fit, layout: placed },
-        recommended,
-      };
-    }
-    const measured = { measure, nameStyle, words };
-    const placed = onFoldedSheet(drawn, fit, measured);
-    return {
-      crossed: namesOnCreases(placed, fit, measured),
-      fits,
-      ready: { fit, layout: placed },
-      recommended,
-    };
+    const { crossed, layout: placed } =
+      drawn.boxes.length === 0
+        ? timelineOnFold(drawn, fit, measure)
+        : onFoldedSheet(drawn, fit, { measure, nameStyle, words });
+    return { crossed, fits, ready: { fit, layout: placed }, recommended };
   }, [choice, forms, paperId, measure, nameStyle, words]);
 };
 
@@ -226,12 +218,14 @@ export const usePlanBack = (
         entries: gaps,
         heading: t("plan.gaps.title"),
         howTo: t("plan.gaps.howTo"),
+        written: true,
       },
       lives: lives && {
         entries: lives,
         heading: t("plan.lives.title"),
         // The register says it already.
         howTo: foldRegister ? "" : t("plan.howTo"),
+        written: false,
       },
       notes: foldNotes ? { heading: t("plan.notes") } : null,
       register: foldRegister

@@ -1,4 +1,5 @@
 import { fontFacesFor } from "./fonts";
+import { wrappedTo } from "./metrics";
 import { tileName } from "./paper";
 import type { PaperFit, TilePlan } from "./paper";
 import { MM_TO_POINTS, pdfOfPages } from "./pdf";
@@ -295,14 +296,14 @@ const writtenAhead = <T>() => {
   };
 };
 
-/** A page of a PDF in strips, each drawn on its own. */
-const pageOf = async (
-  drawing: PosterDrawing,
-  box: SheetBox,
+/** One layer of a PDF's page in strips, each drawn on its own, where it lies on `sheet`. */
+const picturesOf = async (
+  { drawing, part: box }: { drawing: PosterDrawing; part: SheetBox },
+  sheet: SheetBox,
   dpi: number,
   ground: string,
   progress: (share: number) => void
-): Promise<PdfPage> => {
+): Promise<PdfPicture[]> => {
   const pixels = pixelsFor(box.width, box.height, dpi);
   const [pixelWidth, pixelHeight] = pixels;
   const pictures = writtenAhead<PdfPicture>();
@@ -323,16 +324,46 @@ const pageOf = async (
         pixelHeight: rows,
         pixelWidth,
         width: box.width * MM_TO_POINTS,
-        x: 0,
-        y: (part.top - box.top) * MM_TO_POINTS,
+        x: (box.left - sheet.left) * MM_TO_POINTS,
+        y: (part.top - sheet.top) * MM_TO_POINTS,
       };
     });
   }
-  return {
-    height: box.height * MM_TO_POINTS,
-    pictures: await pictures.all(),
-    width: box.width * MM_TO_POINTS,
-  };
+  return await pictures.all();
+};
+
+/** A drawing on a page of a PDF: the whole sheet, or only a part of it over what lies below. */
+export interface PageLayer {
+  drawing: PosterDrawing;
+  part?: SheetBox;
+}
+/** What a page shows, the lowest layer first. A layer that comes on several pages is painted once. */
+export type PosterPage = readonly PageLayer[];
+
+const pagesOf = async (
+  pages: readonly PosterPage[],
+  sheet: SheetBox,
+  dpi: number,
+  ground: string,
+  progress: (share: number) => void
+): Promise<PdfPage[]> => {
+  const layers = new Set(pages.flat());
+  const painted = new Map<PageLayer, PdfPicture[]>();
+  for (const layer of layers) {
+    const { drawing, part = sheet } = layer;
+    const before = painted.size;
+    painted.set(
+      layer,
+      await picturesOf({ drawing, part }, sheet, dpi, ground, (share) => {
+        progress((before + share) / layers.size);
+      })
+    );
+  }
+  return pages.map((page) => ({
+    height: sheet.height * MM_TO_POINTS,
+    pictures: page.flatMap((layer) => painted.get(layer) ?? []),
+    width: sheet.width * MM_TO_POINTS,
+  }));
 };
 
 const fileName = (title: string, format: ExportFormat): string => {
@@ -351,11 +382,11 @@ const PAINTED_SHARE = 0.9;
 /**
  * The poster as a file: the part of `width` × `height` mm from `origin`
  * (the whole sheet unless a part of it is asked for, such as a card's
- * front). `progress` hears how far it is, 0 to 1.
+ * front). A PDF has all `pages`, any other file the first one's drawing.
+ * `progress` hears how far it is, 0 to 1.
  */
 export const exportPoster = async ({
-  drawing,
-  backs = [],
+  pages,
   format,
   width,
   height,
@@ -364,9 +395,7 @@ export const exportPoster = async ({
   background,
   progress,
 }: {
-  drawing: PosterDrawing;
-  /** The reverse of the sheet, the second page of a PDF; with several, the sheet comes again before each. */
-  backs?: readonly PosterDrawing[];
+  pages: readonly PosterPage[];
   format: ExportFormat;
   width: number;
   height: number;
@@ -375,6 +404,10 @@ export const exportPoster = async ({
   background: string;
   progress: (share: number) => void;
 }): Promise<PosterFile> => {
+  const drawing = pages[0]?.[0]?.drawing;
+  if (!drawing) {
+    throw new Error("There is no page to save.");
+  }
   const name = fileName(title, format);
   const mimeType = MIME[format];
   const box = { height, left: origin[0], top: origin[1], width };
@@ -391,22 +424,8 @@ export const exportPoster = async ({
   }
   const dpi = dpiFor(format, width, height);
   if (format === "pdf") {
-    const sides = [drawing, ...backs];
-    const pages: PdfPage[] = [];
-    for (const [index, side] of sides.entries()) {
-      pages.push(
-        await pageOf(side, box, dpi, background, (share) => {
-          progress((index + share) / sides.length);
-        })
-      );
-    }
-    const [front, ...reverses] = pages;
     return {
-      bytes: pdfOfPages(
-        front && reverses.length > 0
-          ? reverses.flatMap((reverse) => [front, reverse])
-          : pages
-      ),
+      bytes: pdfOfPages(await pagesOf(pages, box, dpi, background, progress)),
       dpi,
       mimeType,
       name,
@@ -448,24 +467,6 @@ const STEP_SIZE = 3.5;
 const STEP_LEADING = 5;
 /** About how wide a letter of the steps is, in mm. */
 const STEP_CHAR = STEP_SIZE * 0.5;
-
-/** A text broken into lines of at most `width` letters, at the spaces. */
-const wrapped = (text: string, width: number): string[] => {
-  const lines: string[] = [];
-  let line = "";
-  for (const word of text.split(" ")) {
-    if (line && line.length + 1 + word.length > width) {
-      lines.push(line);
-      line = word;
-    } else {
-      line = line ? `${line} ${word}` : word;
-    }
-  }
-  if (line) {
-    lines.push(line);
-  }
-  return lines;
-};
 
 /** Text on the sheets around the poster, in a face every system has. */
 const SHEET_FONT = "Helvetica, Arial, sans-serif";
@@ -579,7 +580,7 @@ export const exportTiles = async ({
   const stepsTop = top + fit.height * scale + 10;
   const perLine = Math.floor((plan.sheetWidth - 2 * margin) / STEP_CHAR);
   const lines = words.steps.flatMap((step, index) =>
-    wrapped(`${index + 1}. ${step}`, perLine).map(
+    wrappedTo(`${index + 1}. ${step}`, perLine, ({ length }) => length).map(
       (text, at) => [text, at === 0] as const
     )
   );

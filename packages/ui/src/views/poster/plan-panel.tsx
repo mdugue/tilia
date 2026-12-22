@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { TextAreaField } from "../../components/editors/form-parts";
 import { useTranslation } from "../../i18n";
 import { COVER_GROUNDS, COVER_MOTIFS } from "./back-parts";
@@ -16,6 +18,11 @@ import type { Plan } from "./use-plan";
 export const PLAN_SIDES = ["front", "back", "folded"] as const;
 export type PlanSide = (typeof PLAN_SIDES)[number];
 
+/** A line of explanation under a control. */
+const Note = ({ children }: { children: ReactNode }) => (
+  <p className="text-muted-foreground m-0 text-xs">{children}</p>
+);
+
 /** How the names of the plan come out: on creases or beside them all. */
 const CreaseNote = ({
   crossed,
@@ -29,12 +36,12 @@ const CreaseNote = ({
   const tooSmall =
     fit.readability === "partly" || fit.readability === "tooSmall";
   return (
-    <p className="text-muted-foreground m-0 text-xs">
+    <Note>
       {crossed === 0 ? t("plan.clear") : null}
       {count > 0 ? t("plan.crossed", { count }) : null}
       {crossed === null ? t("plan.bent") : null}
       {tooSmall ? ` ${t("plan.tooSmall")}` : null}
-    </p>
+    </Note>
   );
 };
 
@@ -70,11 +77,11 @@ const HeldNote = ({ counted }: { counted: HeldCount | null }) => {
     return null;
   }
   return (
-    <p className="text-muted-foreground m-0 text-xs">
+    <Note>
       {counted.of === 0
         ? t("plan.nobody")
         : t("plan.held", { count: counted.of, held: counted.held })}
-    </p>
+    </Note>
   );
 };
 
@@ -135,9 +142,7 @@ const BackSection = ({
               rows={2}
               value={recipients}
             />
-            <p className="text-muted-foreground m-0 text-xs">
-              {t("plan.dedication.hint")}
-            </p>
+            <Note>{t("plan.dedication.hint")}</Note>
           </div>
         </>
       ) : null}
@@ -150,9 +155,7 @@ const BackSection = ({
         {t("register.title")}
       </SwitchRow>
       {counts.leftOut > 0 ? (
-        <p className="text-muted-foreground m-0 text-xs">
-          {t("plan.leftOut", { count: counts.leftOut })}
-        </p>
+        <Note>{t("plan.leftOut", { count: counts.leftOut })}</Note>
       ) : null}
       <SwitchRow
         checked={look.foldGaps}
@@ -180,12 +183,8 @@ const BackSection = ({
       >
         {t("plan.notes")}
       </SwitchRow>
-      {counts.notes === 0 ? (
-        <p className="text-muted-foreground m-0 text-xs">{t("plan.full")}</p>
-      ) : null}
-      {blank ? (
-        <p className="text-muted-foreground m-0 text-xs">{t("plan.blank")}</p>
-      ) : null}
+      {counts.notes === 0 ? <Note>{t("plan.full")}</Note> : null}
+      {blank ? <Note>{t("plan.blank")}</Note> : null}
     </section>
   );
 };
@@ -230,6 +229,12 @@ export const PlanPanel = ({
   }
   const { fit } = ready;
   const shop = output === "shop";
+  /** What was changed is on the back: it is turned over to show it. */
+  const showBack = () => {
+    if (side === "front") {
+      onSide("back");
+    }
+  };
   return (
     <>
       <section className="flex flex-col gap-1.5">
@@ -270,16 +275,11 @@ export const PlanPanel = ({
         look={look}
         onChange={(change) => {
           onLook(change);
-          // What was changed is on the back: it is turned over to show it.
-          if (side === "front") {
-            onSide("back");
-          }
+          showBack();
         }}
         onRecipients={(written) => {
           onRecipients(written);
-          if (side === "front") {
-            onSide("back");
-          }
+          showBack();
         }}
         recipients={recipients}
       />
@@ -293,9 +293,7 @@ export const PlanPanel = ({
         {t("output.shop")}
       </SwitchRow>
       <FoldSteps fit={fit} />
-      {isLargePaper(fit.paper) || shop ? (
-        <p className="text-muted-foreground m-0 text-xs">{t("plusNote")}</p>
-      ) : null}
+      {isLargePaper(fit.paper) || shop ? <Note>{t("plusNote")}</Note> : null}
     </>
   );
 };

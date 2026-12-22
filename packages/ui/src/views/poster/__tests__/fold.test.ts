@@ -9,7 +9,13 @@ import {
 import type { TreeSnapshot } from "@urahn/core";
 import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 
-import { chooseFold, FOLD_SHEETS, namesOnCreases, paperUnder } from "../fold";
+import {
+  chooseFold,
+  FOLD_SHEETS,
+  judgeForms,
+  namesOnCreases,
+  paperUnder,
+} from "../fold";
 import type { FoldFit, FoldText, TextMeasure } from "../fold";
 import { onFoldedSheet } from "../fold-dodge";
 import { timelineOnFold } from "../fold-rows";
@@ -97,12 +103,12 @@ const folded = (
     form,
     layout: tree(part, rootId, generations, form),
   }));
-  const { best } = chooseFold(forms, text, "auto");
+  const { best } = chooseFold(judgeForms(forms), text, "auto");
   const plain = forms.find(({ form }) => form === best?.form)?.layout;
   if (!(best && plain)) {
     throw new Error("No sheet was found");
   }
-  return { fit: best, placed: onFoldedSheet(plain, best, TEXT), plain };
+  return { fit: best, placed: onFoldedSheet(plain, best, TEXT).layout, plain };
 };
 
 const areaOf = ({ width, height }: FoldFit): number => width * height;
@@ -148,8 +154,8 @@ describe("the sheet", () => {
     const forms = [
       { form: "classic", layout: tree("ancestors", home, 4, "classic") },
     ] as const;
-    const upright = chooseFold([...forms], "easy", "upright").best;
-    const across = chooseFold([...forms], "easy", "across").best;
+    const upright = chooseFold(judgeForms(forms), "easy", "upright").best;
+    const across = chooseFold(judgeForms(forms), "easy", "across").best;
     expect(upright?.landscape).toBe(false);
     expect(across?.landscape).toBe(true);
   });
@@ -244,7 +250,10 @@ describe("the other kinds", () => {
     "the middle of a fan of %d generations lies in a panel",
     (generations) => {
       const layout = tree("ancestors", home, generations, "classic", "fan");
-      const { best } = chooseFold([{ form: "classic", layout }], "easy");
+      const { best } = chooseFold(
+        judgeForms([{ form: "classic", layout }]),
+        "easy"
+      );
       const { fan } = layout;
       if (!(best && fan)) {
         throw new Error("No fan on a sheet");
@@ -272,7 +281,10 @@ describe("the other kinds", () => {
         "classic",
         "timeline"
       );
-      const { best } = chooseFold([{ form: "classic", layout }], "easy");
+      const { best } = chooseFold(
+        judgeForms([{ form: "classic", layout }]),
+        "easy"
+      );
       if (!best) {
         throw new Error("No sheet was found");
       }
