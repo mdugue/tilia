@@ -15,6 +15,8 @@ import { hasSides, layoutFanPoster } from "./fan";
 import type { FanForm, FanPoster, FanWords } from "./fan";
 import { countsAmong, INCLUDE_ALL, INCLUDE_KEYS } from "./include";
 import type { Include, IncludeCounts, IncludedTree } from "./include";
+import { joinLine, startBox, withPoints } from "./joins";
+import type { Anchor, JoinLine, Point } from "./joins";
 import { narrowestSplit } from "./metrics";
 import type { Measure } from "./metrics";
 import { flowRows, FOOT_DOT, NAME_SIZE } from "./paper";
@@ -240,16 +242,10 @@ export interface PosterBox extends PlacedBox {
 
 export interface PosterLayout {
   boxes: PosterBox[];
-  /** Connector polylines, in mm. */
-  lines: [number, number][][];
-  /** A tree of everyone: the colour group of each of `lines`. */
-  lineHues?: number[];
-  /** A tree of everyone: the persons whose boxes each of `lines` begins between or beside, none where it begins at a box. */
-  lineFrom?: string[][];
-  /** The same of each of `halfLines`. */
-  halfFrom?: string[][];
-  /** A tree: lines from one parent to the person's half-siblings, dashed. */
-  halfLines?: [number, number][][];
+  /** What joins the boxes. */
+  lines: JoinLine[];
+  /** A tree of everyone: one net of families, no one further out than another. */
+  net?: true;
   /** Parents in a tree, with the year they married between them. */
   couples?: Couple[];
   /** The generations of a tree, named in the margin. */
@@ -643,11 +639,8 @@ const walk = (placed: Placed, visit: (item: Placed) => void): void => {
   }
 };
 
-const moved = (
-  line: readonly [number, number][],
-  dx: number,
-  dy: number
-): [number, number][] => line.map(([x, y]) => [x + dx, y + dy]);
+const moved = (line: readonly Point[], dx: number, dy: number): Point[] =>
+  line.map(([x, y]) => [x + dx, y + dy]);
 
 /**
  * Two parents side by side, and where the line between them runs; `text`
@@ -656,6 +649,8 @@ const moved = (
 export interface Couple {
   first: string;
   second: string;
+  /** What the place hangs on. */
+  at: Anchor;
   x: number;
   y: number;
   text?: string;
@@ -665,13 +660,7 @@ export interface Couple {
 interface Drawing {
   boxes: PlacedBox[];
   couples: Couple[];
-  lines: [number, number][][];
-  halfLines?: [number, number][][];
-  /** The colour group of each of `lines`, where they take one. */
-  lineHues?: number[];
-  /** As in `PosterLayout`. */
-  lineFrom?: string[][];
-  halfFrom?: string[][];
+  lines: JoinLine[];
   width: number;
   height: number;
 }
@@ -742,7 +731,7 @@ const drawTree = (
     cursor += (rowHeights[depth] ?? 0) + GAP_Y;
   }
   const boxes: PlacedBox[] = [];
-  const lines: [number, number][][] = [];
+  const lines: JoinLine[] = [];
   const couples: Couple[] = [];
   const boxOf = (item: Placed): PlacedBox => {
     const boxHeight = heightOf(item.node);
@@ -780,16 +769,24 @@ const drawTree = (
       const mid = (top[item.depth] ?? box.y) - GAP_Y / 2;
       for (const kid of kids) {
         const x = kid.x + BOX_WIDTH / 2;
-        lines.push([
-          [centre, box.y],
-          [centre, mid],
-          [x, mid],
-          [x, kid.y + kid.height],
-        ]);
+        lines.push(
+          joinLine({
+            from: { boxes: [box.key] },
+            id: kid.key,
+            points: [
+              [centre, box.y],
+              [centre, mid],
+              [x, mid],
+              [x, kid.y + kid.height],
+            ],
+            to: kid.key,
+          })
+        );
       }
       const [father, mother] = kids;
       if (father && mother) {
         couples.push({
+          at: { line: father.key },
           first: father.personId,
           second: mother.personId,
           x: centre,
@@ -802,12 +799,19 @@ const drawTree = (
     const mid = (top[item.depth + 1] ?? bottom + GAP_Y) - GAP_Y / 2;
     for (const kid of kids) {
       const x = kid.x + BOX_WIDTH / 2;
-      lines.push([
-        [centre, bottom],
-        [centre, mid],
-        [x, mid],
-        [x, kid.y],
-      ]);
+      lines.push(
+        joinLine({
+          from: { boxes: [box.key] },
+          id: kid.key,
+          points: [
+            [centre, bottom],
+            [centre, mid],
+            [x, mid],
+            [x, kid.y],
+          ],
+          to: kid.key,
+        })
+      );
     }
   });
   return { boxes, couples, lines, ...extentOf(boxes) };
@@ -862,7 +866,15 @@ const hourglass = (
   return {
     boxes,
     couples: top.couples,
-    lines: [...top.lines, ...bottom.lines],
+    lines: [
+      // Of the person's two boxes the lower one stays, for both halves.
+      ...top.lines.map((line) =>
+        startBox(line) === upRoot.key
+          ? { ...line, from: { boxes: [downRoot.key] as const } }
+          : line
+      ),
+      ...bottom.lines,
+    ],
     ...extentOf(boxes),
   };
 };
@@ -888,12 +900,8 @@ const shifted = (drawing: Drawing, dx: number, dy = 0): Drawing => ({
     x: couple.x + dx,
     y: couple.y + dy,
   })),
-  halfLines: drawing.halfLines?.map((line) => moved(line, dx, dy)),
   height: drawing.height + dy,
-  ...(drawing.lineHues ? { lineHues: drawing.lineHues } : {}),
-  ...(drawing.lineFrom ? { lineFrom: drawing.lineFrom } : {}),
-  ...(drawing.halfFrom ? { halfFrom: drawing.halfFrom } : {}),
-  lines: drawing.lines.map((line) => moved(line, dx, dy)),
+  lines: withPoints(drawing.lines, ({ points }) => moved(points, dx, dy)),
   width: drawing.width + dx,
 });
 
@@ -930,7 +938,7 @@ const siblingsOf = (
 };
 
 /** Where a sibling's line leaves the person's, past the bend of the line. */
-const SIBLING_JOIN = 3;
+export const SIBLING_JOIN = 3;
 /** How far above the person's row a half-sibling's own line runs. */
 const HALF_DROP = GAP_Y / 4;
 
@@ -1020,12 +1028,12 @@ const halfSiblingsAround = (
     drawn: Set<string>;
     taken: { left: number; right: number };
   }
-): { halves: PlacedBox[]; halfLines: [number, number][][] } => {
+): { halves: PlacedBox[]; halfLines: JoinLine[] } => {
   const { root, before, after, drawn, taken } = around;
   const centre = root.x + BOX_WIDTH / 2;
   const mid = root.y - GAP_Y / 2;
   const halves: PlacedBox[] = [];
-  const halfLines: [number, number][][] = [];
+  const halfLines: JoinLine[] = [];
   const own = new Set([rootId, ...before, ...after]);
   const low = root.y - HALF_DROP;
   // Columns of the parents' row already taken, to set other parents beside them.
@@ -1050,6 +1058,8 @@ const halfSiblingsAround = (
       // the middle between the parent and the other parent beside them.
       let from = parentCentre + (towards * BOX_WIDTH) / 4;
       let start = top;
+      // A parent who is not on the poster has no box to begin at.
+      let anchor: Anchor = { boxes: [(box ?? root).key] };
       const { partnerId } = family;
       if (box && otherParents && partnerId && !drawn.has(partnerId)) {
         let x = box.x + towards * STEP;
@@ -1067,12 +1077,21 @@ const halfSiblingsAround = (
         drawn.add(partnerId);
         const join = Math.max(top, box.y + BASE_HEIGHT) + COUPLE_DROP;
         const partnerCentre = x + BOX_WIDTH / 2;
-        halfLines.push([
-          [from, top],
-          [from, join],
-          [partnerCentre, join],
-          [partnerCentre, box.y + BASE_HEIGHT],
-        ]);
+        halfLines.push(
+          joinLine({
+            dashed: true,
+            from: anchor,
+            id: partner.key,
+            points: [
+              [from, top],
+              [from, join],
+              [partnerCentre, join],
+              [partnerCentre, box.y + BASE_HEIGHT],
+            ],
+            to: partner.key,
+          })
+        );
+        anchor = { line: partner.key };
         from = (from + partnerCentre) / 2;
         start = join;
       }
@@ -1082,12 +1101,20 @@ const halfSiblingsAround = (
         halves.push(sibling);
         drawn.add(id);
         const x = sibling.x + BOX_WIDTH / 2;
-        halfLines.push([
-          [from, start],
-          [from, low],
-          [x, low],
-          [x, sibling.y],
-        ]);
+        halfLines.push(
+          joinLine({
+            dashed: true,
+            from: anchor,
+            id: sibling.key,
+            points: [
+              [from, start],
+              [from, low],
+              [x, low],
+              [x, sibling.y],
+            ],
+            to: sibling.key,
+          })
+        );
       }
     }
   }
@@ -1123,14 +1150,27 @@ const withSiblings = (
   ];
   const centre = root.x + BOX_WIDTH / 2;
   const mid = root.y - GAP_Y / 2;
-  // From where the person's own line has bent toward that side.
-  const lines = siblings.map((box): [number, number][] => {
+  const own = drawing.lines.filter((line) => startBox(line) === root.key);
+  // From where the person's own line has bent toward that side, or straight
+  // from it where it does not.
+  const lines = siblings.map((box) => {
     const x = box.x + BOX_WIDTH / 2;
-    return [
-      [centre + Math.sign(x - centre) * SIBLING_JOIN, mid],
-      [x, mid],
-      [x, box.y],
-    ];
+    const side = Math.sign(x - centre);
+    const bent = own.find(
+      ({ points }) =>
+        Math.sign((points.at(-1)?.[0] ?? centre) - centre) === side
+    );
+    const line = bent ?? own[0];
+    return joinLine({
+      from: line ? { line: line.id } : { boxes: [root.key] },
+      id: box.key,
+      points: [
+        [bent ? centre + side * SIBLING_JOIN : centre, mid],
+        [x, mid],
+        [x, box.y],
+      ],
+      to: box.key,
+    });
   });
   const { halves, halfLines } =
     mode === "all"
@@ -1151,8 +1191,7 @@ const withSiblings = (
     {
       ...drawing,
       boxes,
-      halfLines: [...(drawing.halfLines ?? []), ...halfLines],
-      lines: [...drawing.lines, ...lines],
+      lines: [...drawing.lines, ...lines, ...halfLines],
       width: Math.max(drawing.width, ...boxes.map((box) => box.x + BOX_WIDTH)),
     },
     -leftmost
@@ -1342,8 +1381,6 @@ const aired = (drawing: Drawing): Drawing => {
     before = bottom;
   }
   const down = through(knots);
-  const lowered = (line: [number, number][]): [number, number][] =>
-    line.map(([x, y]) => [x, down(y)]);
   return {
     ...drawing,
     boxes: drawing.boxes.map((box) => ({ ...box, y: down(box.y) })),
@@ -1351,9 +1388,10 @@ const aired = (drawing: Drawing): Drawing => {
       ...couple,
       y: down(couple.y),
     })),
-    ...(drawing.halfLines ? { halfLines: drawing.halfLines.map(lowered) } : {}),
     height: down(drawing.height),
-    lines: drawing.lines.map(lowered),
+    lines: withPoints(drawing.lines, ({ points }) =>
+      points.map(([x, y]) => [x, down(y)])
+    ),
   };
 };
 
@@ -1410,9 +1448,8 @@ const onItsSide = (drawing: Drawing): Drawing => {
       const [x, y] = turn([couple.x, couple.y]);
       return { ...couple, x, y };
     }),
-    halfLines: drawing.halfLines?.map((line) => line.map(turn)),
     height: 0,
-    lines: drawing.lines.map((line) => line.map(turn)),
+    lines: withPoints(drawing.lines, ({ points }) => points.map(turn)),
     width: 0,
   });
 };
@@ -1421,7 +1458,7 @@ const onItsSide = (drawing: Drawing): Drawing => {
 const framed = (drawing: Drawing): Drawing => {
   // Loops, not Math.min(...spread): a big tree has more points than an
   // engine takes as arguments.
-  const points = [...drawing.lines, ...(drawing.halfLines ?? [])].flat();
+  const points = drawing.lines.flatMap((line) => line.points);
   let left = Number.POSITIVE_INFINITY;
   let top = Number.POSITIVE_INFINITY;
   let right = Number.NEGATIVE_INFINITY;
@@ -1708,9 +1745,10 @@ const onArcs = (drawing: Drawing): Drawing => {
       const [x, y] = bend([couple.x, couple.y]);
       return { ...couple, x, y };
     }),
-    halfLines: drawing.halfLines?.map(bent),
     height: 0,
-    lines: drawing.lines.map(curved),
+    lines: withPoints(drawing.lines, ({ dashed, points }) =>
+      dashed ? bent(points) : curved(points)
+    ),
     width: 0,
   });
 };
@@ -2086,10 +2124,6 @@ const stacked = (nets: readonly Drawing[]): Drawing => {
   return {
     boxes,
     couples: placed.flatMap((net) => net.couples),
-    halfLines: placed.flatMap((net) => net.halfLines ?? []),
-    halfFrom: placed.flatMap((net) => net.halfFrom ?? []),
-    lineFrom: placed.flatMap((net) => net.lineFrom ?? []),
-    lineHues: placed.flatMap((net) => net.lineHues ?? []),
     lines: placed.flatMap((net) => net.lines),
     height: extentOf(boxes).height,
     width: across,
@@ -2204,39 +2238,35 @@ const everyonePoster = (
   const drawn = (most: number): Drawing[] =>
     nets(most)
       .toSorted((a, b) => b.boxes.length - a.boxes.length)
-      .map((net): Drawing => {
-        const solid = net.lines.filter((line) => !line.loose);
-        const loose = net.lines.filter((line) => line.loose);
-        return {
-          boxes: net.boxes.flatMap(({ id, rank, x, y }): PlacedBox[] => {
-            const node = nodes.get(id);
-            return node
-              ? [
-                  {
-                    from: node.from,
-                    generation: -rank,
-                    height: heightOf(node),
-                    hue: node.hue,
-                    key: id,
-                    partners: node.partners,
-                    personId: id,
-                    ...picturedOf(node),
-                    x,
-                    y,
-                  },
-                ]
-              : [];
-          }),
-          couples: net.couples,
-          halfFrom: loose.map((line) => line.from),
-          halfLines: loose.map((line) => line.points),
-          height: net.height,
-          lineFrom: solid.map((line) => line.from),
-          lineHues: solid.map(({ of }) => (of ? groupOf(of) : OTHER)),
-          lines: solid.map((line) => line.points),
-          width: net.width,
-        };
-      });
+      .map((net): Drawing => ({
+        boxes: net.boxes.flatMap(({ id, rank, x, y }): PlacedBox[] => {
+          const node = nodes.get(id);
+          return node
+            ? [
+                {
+                  from: node.from,
+                  generation: -rank,
+                  height: heightOf(node),
+                  hue: node.hue,
+                  key: id,
+                  partners: node.partners,
+                  personId: id,
+                  ...picturedOf(node),
+                  x,
+                  y,
+                },
+              ]
+            : [];
+        }),
+        couples: net.couples,
+        height: net.height,
+        lines: net.lines.map(({ loose, of, ...line }) => ({
+          ...line,
+          dashed: loose,
+          hue: of ? groupOf(of) : OTHER,
+        })),
+        width: net.width,
+      }));
   let best = EMPTY;
   let sizes: number[] = [];
   for (const most of nodes.size > MANY_BOXES ? HIGH_PILES : PILES) {
@@ -2253,7 +2283,7 @@ const everyonePoster = (
     snapshot,
     words
   );
-  return { ...treeLayout(drawing), bands, groups: legend, rows };
+  return { ...treeLayout(drawing), bands, groups: legend, net: true, rows };
 };
 
 /**

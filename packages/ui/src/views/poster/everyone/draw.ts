@@ -1,3 +1,4 @@
+import type { Anchor, JoinLine, Point } from "../joins";
 import type { Hop } from "./hops";
 import type { KinUnion } from "./kin";
 import { asideOf, leftOf, nearerOf, RAIL } from "./standing";
@@ -9,8 +10,6 @@ import type { Bar } from "./tracks";
  * From places in rows to boxes and lines on the sheet.
  */
 
-export type Point = [number, number];
-
 export interface NetBox {
   id: string;
   x: number;
@@ -19,17 +18,15 @@ export interface NetBox {
 }
 
 /** A line from a couple to one child, or between two partners. */
-interface NetLine {
-  points: Point[];
+interface NetLine extends Omit<JoinLine, "dashed" | "hue"> {
   /** To a child who was born to neither of the two. */
   loose: boolean;
   /** The box whose family it belongs to, for its colour. */
   of: string | null;
-  /** The boxes it begins between or beside: it goes where they go. Empty where it begins at a box. */
-  from: string[];
 }
 
 interface NetCouple {
+  at: Anchor;
   first: string;
   second: string;
   x: number;
@@ -147,10 +144,11 @@ const coupleLine = (
   const [left, right] = [first, second]
     .map((id) => ({
       foot: row.top + heightOf(id),
+      id,
       x: item.x + leftOf(item, id),
     }))
     .toSorted((a, b) => a.x - b.x);
-  const start = left ?? { foot: row.top, x: item.x };
+  const start = left ?? { foot: row.top, id: first, x: item.x };
   const end = right ?? start;
   const level = levelOf(row, pair);
   const { lane } = pair;
@@ -170,8 +168,22 @@ const coupleLine = (
           [to, end.foot],
         ];
   return {
-    couple: { first, second, x: (from + to) / 2, y: level },
-    line: { from: [], loose: false, of: first, points },
+    couple: {
+      at: { boxes: [first, second] },
+      first,
+      second,
+      x: (from + to) / 2,
+      y: level,
+    },
+    line: {
+      from: { boxes: [start.id] },
+      id: `${first}+${second}`,
+      loose: false,
+      of: first,
+      points,
+      rail: false,
+      to: end.id,
+    },
   };
 };
 
@@ -182,16 +194,23 @@ const startOf = (
   parent: string,
   row: Row,
   heightOf: Sizes["heightOf"]
-): { at: Point; from: string[] } => {
+): { at: Point; from: Anchor } => {
   const x = upper.x + upperAt;
   const pair = upper.pairs.find((entry) => entry.union === union);
   if (!pair) {
-    return { at: [x, row.top + heightOf(parent)], from: [] };
+    return {
+      at: [x, row.top + heightOf(parent)],
+      from: { boxes: [parent] },
+    };
   }
   return {
     at: [x, levelOf(row, pair)],
-    from:
-      pair.lane === null ? [pair.first, pair.second] : [nearerOf(upper, pair)],
+    from: {
+      boxes:
+        pair.lane === null
+          ? [pair.first, pair.second]
+          : [nearerOf(upper, pair)],
+    },
   };
 };
 
@@ -202,6 +221,22 @@ const stepsTo = (last: Hop): Hop[] => {
     steps.unshift(step);
   }
   return steps;
+};
+
+/** The first and the last of a couple's children, from the left. */
+const outermost = (
+  hops: readonly Hop[],
+  union: number,
+  childId: string
+): readonly [string, string] => {
+  const children = hops
+    .flatMap(({ ends, lower, lowerAt }) =>
+      ends
+        .filter((end) => end.union === union)
+        .map((end) => ({ id: end.childId, x: lower.x + lowerAt }))
+    )
+    .toSorted((a, b) => a.x - b.x);
+  return [children[0]?.id ?? childId, children.at(-1)?.id ?? childId];
 };
 
 /** Everything of one family where it is drawn. */
@@ -257,10 +292,14 @@ export const drawNet = (
         points.push([x, top]);
       }
       lines.push({
-        from: start?.from ?? [],
+        // Brothers and sisters without a parent hang from the middle between them.
+        from: start?.from ?? { boxes: outermost(hops, union, childId) },
+        id: `${union}:${childId}`,
         loose,
         of: parent ?? null,
         points: tidy(points),
+        rail: hop.lower.pile,
+        to: childId,
       });
     }
   }
