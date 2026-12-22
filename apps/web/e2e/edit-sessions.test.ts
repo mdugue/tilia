@@ -389,6 +389,17 @@ const openNewPerson = async (app: App): Promise<Page> => {
 };
 
 e2e(
+  "saving a new person with nothing entered says what is missing",
+  { route: "/persons" },
+  async (app) => {
+    const page = await openNewPerson(app);
+    await button(page, t("persons:edit.save")).click();
+    await expect(toast(page, t("persons:edit.nothingYet"))).toBeVisible();
+    await expect(pageTitle(page, t("persons:edit.newTitle"))).toBeVisible();
+  }
+);
+
+e2e(
   "a file added to a new person is stored with the person",
   { route: "/persons" },
   async (app) => {

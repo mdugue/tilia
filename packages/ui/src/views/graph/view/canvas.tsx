@@ -152,7 +152,10 @@ export const GraphCanvas = ({ graph: latest, focusName }: GraphCanvasProps) => {
           <div className="absolute start-3 top-3">
             <Legend model={model} threads={showThreads} />
           </div>
-          {mobile ? null : <Minimap layout={layout} nodes={nodes} />}
+          {/* While the tree is edited every place on it is worked on: no map over it. */}
+          {mobile || model.slots ? null : (
+            <Minimap layout={layout} nodes={nodes} />
+          )}
         </>
       }
     >

@@ -93,13 +93,18 @@ const RareMenu = ({ actions }: { actions: readonly PageAction[] }) => {
   const destructive = actions.filter((action) => action.destructive);
   return (
     <Menu>
-      <MenuTrigger
-        render={
-          <ToolbarButton aria-label={t("actions.more")} data-variant="ghost" />
-        }
-      >
-        <EllipsisIcon aria-hidden="true" />
-      </MenuTrigger>
+      <KeyTip iconOnly label={t("actions.more")}>
+        <MenuTrigger
+          render={
+            <ToolbarButton
+              aria-label={t("actions.more")}
+              data-variant="ghost"
+            />
+          }
+        >
+          <EllipsisIcon aria-hidden="true" />
+        </MenuTrigger>
+      </KeyTip>
       <MenuContent>
         {regular.map((action) => (
           <MenuItem

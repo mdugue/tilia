@@ -1,10 +1,10 @@
-import { Button } from "@ui-sdk/react/button";
 import { DrawerTrigger } from "@ui-sdk/react/drawer";
 import { PanelLeftIcon, SearchIcon } from "lucide-react";
 
 import { useTranslation } from "../i18n";
 import { sidebarDrawer } from "../shell/sidebar-layout";
 import { openPalette } from "../state/ui";
+import { IconButton } from "./icon-button";
 
 /*
  * A phone has one bar at the top: the page's own header. Where a page is
@@ -31,15 +31,14 @@ export const PhoneMenuButton = () => {
 export const PhoneSearchButton = () => {
   const { t } = useTranslation("shell");
   return (
-    <Button
-      aria-label={t("palette.title")}
+    <IconButton
+      label={t("palette.title")}
       className="md:hidden"
-      data-variant="ghost"
       onClick={() => {
         openPalette();
       }}
     >
       <SearchIcon aria-hidden="true" />
-    </Button>
+    </IconButton>
   );
 };

@@ -204,7 +204,7 @@ const ProvePanel = ({ citation, personId, onDone }: PanelProps) => {
   return (
     <fieldset
       aria-label={t("prove.panel", { name })}
-      className="border-border m-0 flex min-w-0 flex-col gap-3 rounded-(--ui-radius) border p-3 [&_.record-control]:ms-0"
+      className="border-border m-0 flex min-w-0 flex-col gap-3 rounded-(--ui-radius) border p-3 [--record-bleed:0px]"
     >
       <div className="flex items-center gap-2">
         <PersonAvatar personId={personId} size="sm" />

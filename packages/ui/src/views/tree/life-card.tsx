@@ -1,5 +1,4 @@
 import { bindDrag, createLocalStorage, dragThreshold } from "@ui-sdk/core";
-import { Button } from "@ui-sdk/react/button";
 import type { MediaItem } from "@urahn/core";
 import {
   ChevronDownIcon,
@@ -15,6 +14,7 @@ import type {
 } from "react";
 import { create } from "zustand";
 
+import { IconButton } from "../../components/icon-button";
 import { buildJourney } from "../../components/map/geo";
 import type { MapPoint } from "../../components/map/map-canvas";
 import { MapFrame } from "../../components/map/map-frame";
@@ -101,6 +101,12 @@ const CORNER_CLASS: Record<Corner, string> = {
   "top-end": "end-3 top-3",
   "top-start": "start-3 top-3",
 };
+
+/**
+ * On a narrow screen: bottom right, and on a phone above the zoom tools,
+ * whose larger buttons take the foot of the tree there.
+ */
+const NARROW_EDIT_PLACE = `max-w-[calc(100%-1.5rem)] max-md:bottom-[calc(4.75rem+env(safe-area-inset-bottom))] ${CORNER_CLASS["bottom-end"]}`;
 
 /** What the person's card has to show; each part only when it is there. */
 const useGlance = (personId: string) => {
@@ -568,17 +574,16 @@ const FloatingCard = ({
             </Morph>
           </button>
           {children ? null : (
-            <Button
+            <IconButton
               aria-expanded="true"
-              aria-label={t("lifeCard.fold")}
+              label={t("lifeCard.fold")}
               className="size-6"
-              data-variant="ghost"
               onClick={() => {
                 setPlace({ folded: true });
               }}
             >
               <ChevronDownIcon aria-hidden="true" />
-            </Button>
+            </IconButton>
           )}
         </div>
         {children ?? <PersonGlance glance={glance} personId={personId} />}
@@ -666,7 +671,7 @@ export const LifeCard = ({
     // person only the way to their fields stays.
     return (
       <div
-        className={`absolute z-10 ${narrow ? "max-w-[calc(100%-1.5rem)]" : "max-w-80"} ${CORNER_CLASS[narrow ? "bottom-end" : (corners[0] ?? "bottom-end")]}`}
+        className={`absolute z-10 ${narrow ? NARROW_EDIT_PLACE : `max-w-80 ${CORNER_CLASS[corners[0] ?? "bottom-end"]}`}`}
       >
         <ProfileLink personId={personId} />
       </div>

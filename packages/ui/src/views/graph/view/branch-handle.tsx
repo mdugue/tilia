@@ -105,7 +105,7 @@ export const BranchHandle = ({
           aria-hidden="true"
           className={hidden ? "text-muted-foreground size-3.5" : "size-3"}
         />
-        {hidden && count > 0 ? `+${count}` : null}
+        {hidden && count > 0 ? <span>+{count}</span> : null}
       </TooltipTrigger>
       <TooltipContent side={up ? "top" : "bottom"}>
         {hidden ? t(text.show, { count }) : t(text.fold)}

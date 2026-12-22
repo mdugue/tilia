@@ -34,7 +34,7 @@ const ViewMenu = ({
             data-variant={mobile ? undefined : "ghost"}
           >
             <SlidersHorizontalIcon aria-hidden="true" />
-            {mobile ? null : t("toolbar.options")}
+            {mobile ? null : <span>{t("toolbar.options")}</span>}
           </Button>
         }
       />

@@ -72,7 +72,7 @@ const PurposeOption = ({
   const id = useId();
   return (
     <label
-      className="border-border has-data-[checked]:border-accent has-data-[checked]:bg-accent-soft flex cursor-default items-start gap-3 rounded-lg border p-3"
+      className="border-border has-data-[checked]:border-accent has-data-[checked]:bg-accent-soft flex items-start gap-3 rounded-lg border p-3"
       htmlFor={id}
     >
       <Radio

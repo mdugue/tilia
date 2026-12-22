@@ -2,10 +2,8 @@ export default {
   card: { parents: "Parents" },
   basics: {
     living: {
-      deceased: "deceased",
       label: "Is the person living?",
       living: "living",
-      unknown: "unknown",
     },
     livingChoice: {
       deceased: "Deceased",
@@ -118,6 +116,7 @@ export default {
     },
     newHint: "A name is enough. You can add everything else later.",
     newTitle: "New person",
+    nothingYet: "Nothing is entered yet. A name is enough.",
     notes: {
       hint: "Thoughts, open questions and leads.",
       remove: "Remove note",
@@ -283,7 +282,6 @@ export default {
     media: {
       add: "Add file",
       importing: "Importing…",
-      isPortrait: "Portrait",
       open: "View {{title}}",
       setPortrait: "Use as portrait",
       unsetPortrait: "Stop using as portrait",
