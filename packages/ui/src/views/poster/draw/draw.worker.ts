@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { PosterArt } from "../art";
 import { artWordsFrom } from "../art-words";
 import { CardFront } from "../card";
+import { FoldBackArt } from "../fold-back";
 import { OLD_FIGURES, oldFiguresName } from "../fonts";
 import type { FontFile } from "../fonts";
 import { measureWith } from "../metrics";
@@ -135,6 +136,7 @@ const markupOf = ({
   scale,
   bleed,
   card,
+  back,
 }: SheetData): string => {
   const style = {
     ...data,
@@ -142,20 +144,26 @@ const markupOf = ({
     titleMeasure: measureWith(data.titleMetrics),
     words: artWordsFrom(data.words),
   };
+  const art = () => {
+    if (card) {
+      return createElement(CardFront, { ...card, layout, style });
+    }
+    return back
+      ? createElement(FoldBackArt, { ...back, bleed, height, style, width })
+      : createElement(PosterArt, {
+          bleed,
+          height,
+          layout,
+          scale,
+          style,
+          width,
+        });
+  };
   return renderToStaticMarkup(
     createElement(
       "svg",
       { viewBox: `0 0 ${width} ${height}`, xmlns: SVG },
-      card
-        ? createElement(CardFront, { ...card, layout, style })
-        : createElement(PosterArt, {
-            bleed,
-            height,
-            layout,
-            scale,
-            style,
-            width,
-          })
+      art()
     )
   );
 };

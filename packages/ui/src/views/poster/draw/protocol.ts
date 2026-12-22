@@ -1,9 +1,10 @@
 import type { PosterStyle } from "../art";
 import type { ArtWordsData } from "../art-words";
+import type { FoldBack } from "../back-parts";
 import type { FontFile } from "../fonts";
 import type { PosterLayout } from "../layout";
 import type { FontMetrics } from "../metrics";
-import type { PaperFit } from "../paper";
+import type { PaperFit, Panels } from "../paper";
 import type { View } from "./paint";
 import type { PickArea } from "./scene";
 
@@ -28,6 +29,8 @@ export interface SheetData {
   bleed: number;
   /** A card's front in place of the poster: its paper and greeting. */
   card: { fit: PaperFit; greeting: string } | null;
+  /** The back of a folded plan in place of its front. */
+  back: { back: FoldBack; panels: Panels } | null;
   fonts: readonly FontFile[];
 }
 

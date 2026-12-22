@@ -20,7 +20,7 @@ test("what was chosen is read again as it was stored", () => {
   const kept = withPoster(
     withPerson(EMPTY, "t", { left, reach: null }),
     "stems:everyone:t",
-    { paper: "A2", title: "Wir" }
+    { paper: "A2", recipients: "Für Oma\nFür Opa", title: "Wir" }
   );
   const read = parseKept(JSON.stringify(kept));
   expect(read).toEqual(kept);

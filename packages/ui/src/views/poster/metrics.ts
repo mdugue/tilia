@@ -37,6 +37,33 @@ export const measureWith =
     return width;
   };
 
+/** The size a line is set at: `largest`, or smaller where it would not fit `room`. */
+export const fittedSize = (
+  text: string,
+  largest: number,
+  room: number,
+  measure: Measure,
+  bold = false
+): number => Math.min(largest, room / Math.max(measure(text, bold), 1));
+
+/** Text broken at its spaces into lines no wider than `room`, as `measure` counts. */
+export const wrappedTo = (
+  text: string,
+  room: number,
+  measure: (line: string) => number
+): string[] => {
+  const lines: string[] = [];
+  for (const word of text.split(" ")) {
+    const last = lines.at(-1);
+    if (last !== undefined && measure(`${last} ${word}`) <= room) {
+      lines[lines.length - 1] = `${last} ${word}`;
+    } else {
+      lines.push(word);
+    }
+  }
+  return lines;
+};
+
 /**
  * A text in two lines, cut between words where the wider line is narrowest;
  * `null` for a single word.

@@ -23,7 +23,6 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useRef, useState } from "react";
-import type { RefObject } from "react";
 
 import { OptionSelect } from "../../components/editors/form-parts";
 import { PlusMark } from "../../components/plus-mark";
@@ -37,14 +36,13 @@ import { POSTER_THEMES } from "./art";
 import type { PosterStyle } from "./art";
 import { cardSheet, SheetSketch } from "./card";
 import type { CardSetup } from "./card";
-import {
-  dpiFor,
-  drawingOfSvg,
-  EXPORT_FORMATS,
-  exportPoster,
-  exportTiles,
+import { dpiFor, EXPORT_FORMATS, exportPoster, exportTiles } from "./export";
+import type {
+  ExportFormat,
+  PosterDrawing,
+  PosterFile,
+  PosterPage,
 } from "./export";
-import type { ExportFormat, PosterDrawing, PosterFile } from "./export";
 import {
   BLEED,
   isLargePaper,
@@ -54,6 +52,7 @@ import {
   withBleed,
 } from "./paper";
 import type { Output, PaperFit, TilePlan } from "./paper";
+import { paperName } from "./paper-name";
 import { SwitchRow } from "./section-title";
 
 /*
@@ -86,7 +85,7 @@ export const centimetres = (mm: number, locale: string): string =>
   (mm / 10).toLocaleString(locale, { maximumFractionDigits: 1 });
 
 /** Paper choices, each with how readable the names become on it. */
-const PaperAdvice = ({
+export const PaperAdvice = ({
   fits,
   chosen,
   recommended,
@@ -112,7 +111,7 @@ const PaperAdvice = ({
           }}
         >
           <span className="flex items-baseline gap-2">
-            <span className="font-medium">{t(`paper.${fit.paper.id}`)}</span>
+            <span className="font-medium">{paperName(fit, t)}</span>
             <span className="text-xs tabular-nums opacity-75">
               {centimetres(fit.width, locale)} ×{" "}
               {centimetres(fit.height, locale)} cm
@@ -171,7 +170,7 @@ const useOutputInfo = (
       width: centimetres(fit.width, locale),
     });
   }
-  return t("sheetInfo", { paper: t(`paper.${fit.paper.id}`) });
+  return t("sheetInfo", { paper: paperName(fit, t) });
 };
 
 /** One sheet in full size, or the poster cut into A4 or A3 sheets. */
@@ -208,12 +207,16 @@ const OutputSection = ({
   );
 };
 
+/** `drawing` as the only page of a file; none without one. */
+export const onePage = (drawing: PosterDrawing | null): PosterPage[] =>
+  drawing ? [[{ drawing }]] : [];
+
 type Making = (progress: (share: number) => void) => Promise<PosterFile>;
 
-/** What `exportPoster` needs besides the drawing and who hears of progress. */
+/** What `exportPoster` needs besides the pages and who hears of progress. */
 type PosterSaving = Omit<
   Parameters<typeof exportPoster>[0],
-  "drawing" | "progress"
+  "pages" | "progress"
 >;
 
 /**
@@ -248,15 +251,14 @@ export const useSaving = () => {
     busy.current = false;
     setShare(null);
   };
-  /** Saves `drawing` in one piece; without one there is nothing to save yet. */
+  /** Saves `pages` as one file; without any there is nothing to save yet. */
   const savePoster = async (
-    drawing: PosterDrawing | null,
+    pages: readonly PosterPage[],
     options: PosterSaving
   ): Promise<void> => {
-    if (drawing) {
+    if (pages.length > 0) {
       await save(
-        async (progress) =>
-          await exportPoster({ ...options, drawing, progress })
+        async (progress) => await exportPoster({ ...options, pages, progress })
       );
     }
   };
@@ -432,7 +434,7 @@ const useSmallestLine = (fit: PaperFit | undefined): string | null => {
 };
 
 /** Under the papers: how small the smallest name comes out on the chosen one. */
-const SmallestNote = ({ fit }: { fit: PaperFit }) => {
+export const SmallestNote = ({ fit }: { fit: PaperFit }) => {
   const line = useSmallestLine(fit);
   return line ? <p className="m-0 text-sm font-medium">{line}</p> : null;
 };
@@ -460,9 +462,9 @@ export const ExportFoot = ({
   explains,
   fileTitle,
   fit,
+  pagesOf,
   pending,
   saving: { save, savePoster, share },
-  sheetRef,
   tiles,
   title,
 }: {
@@ -479,10 +481,10 @@ export const ExportFoot = ({
   /** While the poster on the page is still the one before the last change: saving would save that one. */
   pending: boolean;
   saving: Saving;
-  /** The folded card's whole sheet, which lies in the page. */
-  sheetRef: RefObject<SVGSVGElement | null>;
   /** The poster or card front as it is shown now. */
   drawingOf: () => PosterDrawing | null;
+  /** What the whole PDF shows: the poster, a folded card's sheet, or a plan's two sides. */
+  pagesOf: () => PosterPage[];
   /** The sheets to glue the poster from, where it is split. */
   tiles: TilePlan | null;
   title: string;
@@ -534,23 +536,18 @@ export const ExportFoot = ({
     if (!sheet) {
       return;
     }
-    await savePoster(
-      card?.folded && sheetRef.current
-        ? drawingOfSvg(sheetRef.current)
-        : drawingOf(),
-      {
-        background,
-        format: "pdf",
-        height: sheet.height,
-        origin,
-        title: fileTitle,
-        width: sheet.width,
-      }
-    );
+    await savePoster(pagesOf(), {
+      background,
+      format: "pdf",
+      height: sheet.height,
+      origin,
+      title: fileTitle,
+      width: sheet.width,
+    });
   };
   const saveAs = (format: OtherFormat) => {
     if (bled) {
-      void savePoster(drawingOf(), {
+      void savePoster(onePage(drawingOf()), {
         background,
         format,
         ...bled,
@@ -641,7 +638,7 @@ export const ExportFoot = ({
       <SavingBar share={share} />
       {explains ? (
         <p className="text-muted-foreground m-0 text-xs">
-          {t(hintOf(tiled, bleed))}
+          {t(fit?.panels ? "plan.printHint" : hintOf(tiled, bleed))}
         </p>
       ) : null}
     </div>
@@ -752,7 +749,7 @@ export const CardPrintPanel = ({
           label={t("card.files.picture")}
           disabled={share !== null}
           onSave={() => {
-            void savePoster(drawingOf(), {
+            void savePoster(onePage(drawingOf()), {
               background,
               format: "png",
               height: fit.height,
@@ -782,8 +779,8 @@ export const usePaperSummary = (
     return "";
   }
   return [
-    t("format.poster"),
-    t(`paper.${fit.paper.id}`),
+    t(fit.panels ? "format.plan" : "format.poster"),
+    paperName(fit, t),
     verdictOf(fit, t),
   ].join(" · ");
 };

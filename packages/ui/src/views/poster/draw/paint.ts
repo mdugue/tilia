@@ -89,12 +89,19 @@ const fill = (context: Context, op: ShapeOp, path: Path2D): void => {
 
 const shape = (context: Context, op: ShapeOp): void => {
   const path = pathOf(op, op.d);
+  if (op.clip) {
+    context.save();
+    context.clip(pathOf(op.clip, op.clip.d));
+  }
   if (op.paint.strokeFirst) {
     stroke(context, op, path);
     fill(context, op, path);
   } else {
     fill(context, op, path);
     stroke(context, op, path);
+  }
+  if (op.clip) {
+    context.restore();
   }
 };
 
@@ -252,7 +259,7 @@ const image = (
   }
   context.save();
   if (op.clip) {
-    context.clip(pathOf(op, op.clip));
+    context.clip(pathOf(op.clip, op.clip.d));
   }
   context.globalAlpha = op.alpha;
   const [sx, sy, sw, sh] = op.slice

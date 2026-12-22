@@ -4,6 +4,7 @@ import { memo } from "react";
 import type { ArtWords } from "./art-words";
 import { hueOf, LEAST_LINE, mix } from "./colours";
 import type { Hues, LegendEntry } from "./colours";
+import { CreaseMarks } from "./crease-art";
 import type { TitleAlign } from "./fan";
 import { FanPosterArt } from "./fan-art";
 import { LEGEND_FONT, placeRows } from "./layout";
@@ -612,6 +613,8 @@ const TitleArt = ({
 
 export const CREDIT = "urahn.app";
 export const CREDIT_FONT = 2.4;
+/** Far enough from the edge for a home printer, in mm. */
+const CREDIT_EDGE = 5;
 
 /**
  * Where the poster was made: small in the lower end corner of the sheet,
@@ -631,8 +634,8 @@ const CreditArt = ({
     fill={colours.muted}
     fontSize={CREDIT_FONT}
     pointerEvents="none"
-    textAnchor="middle"
-    x={width - POSTER_MARGIN / 2}
+    textAnchor="end"
+    x={width - CREDIT_EDGE}
     y={height - POSTER_MARGIN / 2}
   >
     {CREDIT}
@@ -727,7 +730,17 @@ export const PosterArt = ({
           />
         </g>
       ) : null}
-      {style.grid ? (
+      {layout.fold ? (
+        <g fontFamily={nameFontOf(style.font)}>
+          <CreaseMarks
+            colour={colours.muted}
+            height={height}
+            panels={layout.fold.panels}
+            width={width}
+          />
+        </g>
+      ) : null}
+      {style.grid && !layout.fold ? (
         <GridArt colours={colours} height={height} width={width} />
       ) : null}
       {style.frame ? (
