@@ -15,6 +15,7 @@ type LookKey = keyof PosterLook;
 
 const COLOUR_KEYS: readonly LookKey[] = [
   "colouring",
+  "treeColouring",
   "palette",
   "period",
   "theme",
@@ -61,13 +62,13 @@ export const lookKeysOf = (
       ...(build.siblings ? (["otherParents", "siblings"] as const) : []),
     ],
     build: [
-      ...(build.boxStyle ? (["boxStyle", "portraits"] as const) : []),
+      ...(build.boxStyle ? (["bands", "boxStyle", "portraits"] as const) : []),
       ...(build.colouring ? (["descent"] as const) : []),
       ...(build.emptyFields ? (["emptyFields"] as const) : []),
       ...(build.families ? (["families"] as const) : []),
       ...(build.fanForm ? (["fanForm"] as const) : []),
       ...(build.stems ? (["arrangement", "bridges", "ties"] as const) : []),
-      ...(build.treeForm ? (["bands", "treeForm"] as const) : []),
+      ...(build.treeForm ? (["treeForm"] as const) : []),
       ...(build.treeForm && format === "plan" ? (["foldForm"] as const) : []),
       ...(build.umfeld ? (["umfeld"] as const) : []),
     ],

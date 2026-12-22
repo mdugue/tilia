@@ -59,7 +59,8 @@ const tree = (
   rootId: string,
   generations: number,
   treeForm: TreeForm,
-  kind: PosterKind = "tree"
+  kind: PosterKind = "tree",
+  reach: number | null = null
 ): PosterLayout =>
   layoutPoster(snapshot, {
     across: false,
@@ -83,7 +84,7 @@ const tree = (
     otherParents: false,
     part,
     period: "auto",
-    reach: null,
+    reach,
     rootId,
     siblings: "full",
     treeForm,
@@ -216,6 +217,66 @@ describe("names and creases", () => {
         }
       }
     }
+  });
+
+  test("in a tree of everyone the lines between partners and to their children go with the boxes", () => {
+    const plain = tree("everyone", home, 4, "classic", "tree", 5);
+    let stepped = 0;
+    for (const text of ["easy", "large"] as const) {
+      const { best } = chooseFold(
+        judgeForms([{ form: "classic", layout: plain }]),
+        text,
+        "auto"
+      );
+      if (!best) {
+        throw new Error("No sheet was found");
+      }
+      const placed = onFoldedSheet(plain, best, TEXT).layout;
+      const boxOf = new Map(placed.boxes.map((box) => [box.personId, box]));
+      stepped += placed.boxes.filter(
+        (box, index) => box.y !== plain.boxes[index]?.y
+      ).length;
+      for (const [index, line] of placed.lines.entries()) {
+        for (const [at, [x, y]] of line.entries()) {
+          const [lastX, lastY] = line[at - 1] ?? [x, y];
+          expect(
+            Math.min(Math.abs(x - lastX), Math.abs(y - lastY))
+          ).toBeLessThan(0.01);
+        }
+        const [start] = line;
+        const [first, second] = (placed.lineFrom?.[index] ?? []).map((id) =>
+          boxOf.get(id)
+        );
+        if (start && first && second) {
+          expect(start[1]).toBeCloseTo(first.y + 8.5, 2);
+          expect(start[0]).toBeGreaterThan(Math.min(first.x, second.x));
+          expect(start[0]).toBeLessThan(
+            Math.max(first.x, second.x) + BOX_WIDTH
+          );
+          // The partners' own line runs from box to box.
+          const from = Math.min(first.x, second.x) + BOX_WIDTH;
+          expect(
+            placed.lines.some(
+              ([a, b]) =>
+                Math.abs((a?.[0] ?? 0) - from) < 0.01 &&
+                Math.abs((a?.[1] ?? 0) - first.y - 8.5) < 0.01 &&
+                Math.abs((b?.[1] ?? 0) - first.y - 8.5) < 0.01
+            )
+          ).toBe(true);
+        }
+        const end = line.at(-1) ?? [0, 0];
+        expect(
+          placed.boxes.some(
+            ({ x, y, height }) =>
+              end[0] > x - 0.7 &&
+              end[0] < x + BOX_WIDTH + 0.7 &&
+              end[1] > y - 0.7 &&
+              end[1] < y + height + 0.7
+          )
+        ).toBe(true);
+      }
+    }
+    expect(stepped).toBeGreaterThan(0);
   });
 
   test("the boxes had to step aside for that", () => {

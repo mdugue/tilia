@@ -21,6 +21,7 @@ import { hueOf, huesOf, OTHER, PALETTES, POSTER_PALETTES } from "./colours";
 import type { HueOrder, Hues, LegendEntry, PosterPalette } from "./colours";
 import { choosesColouring, coloursInTime } from "./layout";
 import type { PosterKind, PosterPart } from "./layout";
+import { colouringKeyOf } from "./look";
 import type { PosterLook } from "./look";
 import { POSTER_PERIODS } from "./periods";
 import type { PosterPeriod } from "./periods";
@@ -296,7 +297,7 @@ export const ColoursSection = ({
         <OptionSelect
           label={t("colouring.label")}
           onChange={(next) => {
-            onChange({ colouring: next });
+            onChange({ [colouringKeyOf(kind)]: next });
           }}
           options={SUN_COLOURINGS.filter(
             (value) => value !== "lineage" || lineage

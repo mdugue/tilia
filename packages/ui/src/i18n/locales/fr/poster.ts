@@ -138,7 +138,7 @@ export default {
     everyone: "Tous",
   },
   about: {
-    tree: "Chaque personne dans une case, génération après génération. Avec « Les deux », les ancêtres sont en haut et les descendants en bas, reliés par la personne au centre.",
+    tree: "Chaque personne dans une case, génération après génération. Avec « Les deux », les ancêtres sont en haut et les descendants en bas, reliés par la personne au centre. Avec « Tous », toutes les familles se rejoignent dans une seule image : les couples dont chacun a sa famille sont côte à côte.",
     fan: "Une personne au centre, ses ancêtres au-dessus, ses descendants en dessous. Chaque anneau est une génération.",
     stems:
       "Chaque souche forme son propre éventail : au centre son fondateur, vers l'extérieur les descendants. Les éventails sont serrés les uns contre les autres, si bien que toute la famille tient sur une feuille.",
@@ -186,9 +186,6 @@ export default {
     stem: "Souche {{name}}",
     unknown: "Non renseigné",
   },
-  childOf: "Enfant de {{name}}",
-  childrenApart_one: "{{count}} enfant dans son propre arbre",
-  childrenApart_other: "{{count}} enfants dans leurs propres arbres",
   defaultTitle: {
     ancestors: "Les ancêtres de {{name}}",
     descendants: "Les descendants de {{name}}",
@@ -496,6 +493,8 @@ export default {
     otherParents: "Afficher leurs autres parents",
   },
   rows: {
+    around: "vers {{year}}",
+    apart: "Sans lien dans l’arbre",
     up1: "Parents",
     up2: "Grands-parents",
     up3: "Arrière-grands-parents",

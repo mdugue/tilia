@@ -15,7 +15,6 @@ const box = (
   key: personId,
   from: null,
   hue: -1,
-  note: null,
   partners,
   personId,
   x,

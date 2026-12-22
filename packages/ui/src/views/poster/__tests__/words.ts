@@ -5,8 +5,8 @@ import { GUESSED_METRICS, measureWith } from "../metrics";
 export const WORDS: PosterWords = {
   branch: (name) => `Branch ${name}`,
   century: (century) => `Century ${century}`,
-  childOf: (name) => `Child of ${name}`,
-  childrenApart: (count) => `${count} children apart`,
+  around: (year) => `Around ${year}`,
+  apart: "Apart",
   generation: (generation) => `Generation ${generation}`,
   leads: ["Branch", "Side", "Stem"],
   name: (personId) => personId,

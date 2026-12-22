@@ -111,6 +111,7 @@ import {
   sideOf,
   usePosterLook,
   usePosterRoute,
+  colouringKeyOf,
 } from "./look";
 import type { Format, PosterLook } from "./look";
 import { measureWith } from "./metrics";
@@ -1806,7 +1807,7 @@ const Designing = ({ rootId }: { rootId: string }) => {
     (own) => {
       changeLook({ own });
     },
-    hueOrderOf(kind, part, look.colouring)
+    hueOrderOf(kind, part, look[colouringKeyOf(kind)])
   );
   const { resets, resetAll } = useResets(
     { kept, look },

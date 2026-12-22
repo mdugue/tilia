@@ -136,7 +136,7 @@ export default {
     everyone: "Everyone",
   },
   about: {
-    tree: "Every person in a box, generation by generation. With “Both”, the ancestors stand above and the descendants below, joined by the person in the middle.",
+    tree: "Every person in a box, generation by generation. With “Both”, the ancestors stand above and the descendants below, joined by the person in the middle. With “Everyone”, all families hang together in one picture: partners who each have a family stand side by side.",
     fan: "One person in the middle, their ancestors above, their descendants below. Every ring is a generation.",
     stems:
       "Every stem is a fan of its own: its founder in the middle, the descendants outwards. The fans lie close together, so the whole family fits on one sheet.",
@@ -184,9 +184,6 @@ export default {
     stem: "The {{name}} stem",
     unknown: "Not recorded",
   },
-  childOf: "Child of {{name}}",
-  childrenApart_one: "{{count}} child in a tree of its own",
-  childrenApart_other: "{{count}} children in trees of their own",
   defaultTitle: {
     ancestors: "The ancestors of {{name}}",
     descendants: "The descendants of {{name}}",
@@ -494,6 +491,8 @@ export default {
     otherParents: "Show their other parents",
   },
   rows: {
+    around: "around {{year}}",
+    apart: "Not connected in the tree",
     up1: "Parents",
     up2: "Grandparents",
     up3: "Great-grandparents",
