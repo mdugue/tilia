@@ -536,7 +536,7 @@ e2e("stems can show the ties between them", async (app) => {
 });
 
 e2e(
-  "a branch is cut off a tree and shown again",
+  "someone's descendants are left out on the poster and come back",
   { drawing: "page" },
   async (app) => {
     const name = "Johann Gottlieb Lindner";
@@ -548,27 +548,89 @@ e2e(
     const poster = page.getByRole("img", {
       name: t("poster:previewLabel", { title }),
     });
+    const branch = t("poster:kin.branch.down", {
+      name: "Wilhelm Lindner",
+    });
+    const families = byRoleStarting(page, "button", t("poster:sections.kin"));
     // His box comes first; the legend at the foot names his branch as well.
     await poster
       .getByText("August Wilhelm Lindner", { exact: true })
       .first()
       .click();
-    await button(page, t("poster:cut.branch")).click();
-    // Said over the poster, and beside "Umfang" in the panel.
-    const notice = page
-      .getByRole("status")
-      .getByText(t("poster:cut.notice", { count: 1 }));
-    await expect(notice).toBeVisible();
-    await expect(poster.getByText(/\+\d+$/u).first()).toBeVisible();
-    // The panel lists the cut branch, each with its way back.
-    await openSection(page, t("poster:sections.scope"));
-    const chip = button(
-      page,
-      `August Wilhelm Lindner: ${t("poster:cut.restore")}`
-    );
-    await expect(chip).toBeVisible();
+    const leave = t("poster:kin.leave.down", { name: "Wilhelm Lindner" });
+    // His father is whom the poster is about: that way is not offered.
+    await expect(byRoleStarting(page, "button", leave)).toBeVisible();
+    await expect(
+      byRoleStarting(
+        page,
+        "button",
+        t("poster:kin.leave.up", { name: "Wilhelm Lindner" })
+      )
+    ).toHaveCount(0);
+    await byRoleStarting(page, "button", leave).click();
+    await expect(toast(page, leave)).toBeVisible();
+    await expect(families).toContainText(branch);
+    // The panel lists what was left out, each with its way back.
+    await openSection(page, t("poster:sections.kin"));
+    const chip = button(page, t("poster:kin.showAgain", { name: branch }));
+    await expect(poster.getByText("Carl August Lindner")).toHaveCount(0);
     await chip.click();
-    await expect(notice).toHaveCount(0);
+    // He married a cousin: without a family that married in and with no one
+    // left out there is nothing to choose, and the section goes.
+    await expect(poster.getByText("Carl August Lindner").first()).toBeVisible();
+    await expect(families).toHaveCount(0);
+  }
+);
+
+// Renate was married twice, and both husbands' families are in the tree.
+e2e(
+  "a partner's family stays off every kind of poster until it is reset",
+  async (app) => {
+    const husband = { name: "Dieter Wolf" };
+    const page = await openGestalten(
+      app,
+      `/poster/${app.demo.personId("Renate Brandt")}?kind=timeline&part=everyone`
+    );
+    const families = byRoleStarting(page, "button", t("poster:sections.kin"));
+    const without = t("poster:kin.withoutFamily", husband);
+    await openSection(page, t("poster:sections.kin"));
+    const choice = page.getByRole("radiogroup", {
+      name: t("poster:kin.familyOf", husband),
+    });
+    const alone = byRole(
+      choice,
+      "radio",
+      t("poster:kin.level.partner", { name: "Dieter" })
+    );
+    await alone.click();
+    await expect(families).toContainText(without);
+
+    // Another kind of poster of hers leaves them out as well.
+    const kinds = page.getByRole("radiogroup", {
+      name: t("poster:kind.label"),
+    });
+    await byRole(kinds, "radio", t("poster:kind.stems")).click();
+    await expect(byRole(kinds, "radio", t("poster:kind.stems"))).toBeChecked();
+    await expect(families).toContainText(without);
+
+    // After a look at the register, Gestalten leads back to the poster.
+    await openRoute(app, "/persons", t("shell:nav.persons"));
+    await openGestalten(app, "/poster");
+    await linkStarting(page, t("poster:start.resume")).click();
+    await expect(byRole(kinds, "radio", t("poster:kind.stems"))).toBeChecked();
+    await expect(families).toContainText(without);
+
+    await openSection(page, t("poster:sections.kin"));
+    await expect(alone).toBeChecked();
+    await button(page, t("poster:reset.section")).click();
+    await expect(toast(page, t("poster:reset.done"))).toBeVisible();
+    await expect(families).not.toContainText(without);
+    // The way back outlives the page it was offered on.
+    await openRoute(app, "/persons", t("shell:nav.persons"));
+    await button(page, t("common:actions.undo")).click();
+    await openGestalten(app, "/poster");
+    await linkStarting(page, t("poster:start.resume")).click();
+    await expect(families).toContainText(without);
   }
 );
 

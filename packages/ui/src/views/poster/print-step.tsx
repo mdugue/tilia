@@ -44,8 +44,15 @@ import {
   exportTiles,
 } from "./export";
 import type { ExportFormat, PosterDrawing, PosterFile } from "./export";
-import { BLEED, isLargePaper, READABLE, tileName, withBleed } from "./paper";
-import type { PaperFit, TilePlan } from "./paper";
+import {
+  BLEED,
+  isLargePaper,
+  OUTPUTS,
+  READABLE,
+  tileName,
+  withBleed,
+} from "./paper";
+import type { Output, PaperFit, TilePlan } from "./paper";
 import { SwitchRow } from "./section-title";
 
 /*
@@ -68,8 +75,6 @@ const FORMAT_HINTS = {
   png: "export.pictureHint",
   svg: "export.svgHint",
 } as const satisfies Record<OtherFormat, string>;
-export type Output = "sheet" | "shop" | "A4" | "A3";
-const OUTPUTS: readonly Output[] = ["sheet", "shop", "A4", "A3"];
 
 /** How far the colour runs past the sheet: only a poster for a print shop. */
 export const bleedOf = (output: Output, card: CardSetup | null): number =>

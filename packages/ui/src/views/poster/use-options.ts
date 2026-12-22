@@ -26,8 +26,7 @@ import type { PosterWordsData } from "./words";
  * small ones "Gestalten" begins with.
  */
 
-/** Nothing cut, no groups: one value each, so what depends on them stays as it is. */
-export const NO_CUT: readonly string[] = [];
+/** No groups: one value, so what depends on it stays as it is. */
 export const NO_GROUPS: PosterLayout["groups"] = [];
 
 /** Generations named by their own word ("Urgroßeltern"); further out by number. */
@@ -160,14 +159,13 @@ export const useWordsData = (
 /** The switches of who comes on, as one value that keeps while they do. */
 const useIncludeOf = ({
   formerPartners,
-  inLawAncestors,
   stepChildren,
   infants,
   unnamed,
 }: PosterLook): Include =>
   useMemo(
-    () => ({ formerPartners, infants, inLawAncestors, stepChildren, unnamed }),
-    [formerPartners, infants, inLawAncestors, stepChildren, unnamed]
+    () => ({ formerPartners, infants, stepChildren, unnamed }),
+    [formerPartners, infants, stepChildren, unnamed]
   );
 
 /** What the layout is asked for; the same object as long as nothing changed. */
@@ -181,7 +179,8 @@ export const usePosterOptions = (
     part: PosterPart;
     plain: boolean;
     rootId: string;
-    cut: readonly string[];
+    /** Whom the user left out (`goneBy`). */
+    gone: ReadonlySet<string>;
     reach: number | null;
   },
   { metrics, ready }: { metrics: FontMetrics; ready: boolean }
@@ -206,7 +205,7 @@ export const usePosterOptions = (
     portraits,
   } = look;
   const include = useIncludeOf(look);
-  const { card, kind, part, plain, rootId, cut, reach } = shown;
+  const { card, kind, part, plain, rootId, gone, reach } = shown;
   // Only a turned fan is laid out for the side; other kinds just fit the sheet.
   const across = kind === "fan" && sideOf(kind, sheet) === "across";
   return useMemo(
@@ -217,11 +216,11 @@ export const usePosterOptions = (
             arrangement,
             card,
             colouring,
-            cut,
             descent,
             families,
             emptyFields,
             generations,
+            gone,
             kind,
             legend,
             part,
@@ -245,11 +244,11 @@ export const usePosterOptions = (
       arrangement,
       card,
       colouring,
-      cut,
       descent,
       families,
       emptyFields,
       generations,
+      gone,
       kind,
       legend,
       part,

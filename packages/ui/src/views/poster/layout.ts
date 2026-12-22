@@ -12,7 +12,8 @@ import type { FaceFrame } from "../../lib/face-frame";
 import type { Arrangement } from "./arrange";
 import { entryWidth, legendEntries, OTHER, SIDES } from "./colours";
 import type { HueOrder, LegendEntry } from "./colours";
-import { cutTree, reachTree } from "./cut";
+import { reachTree } from "./cut";
+import { withoutPersons } from "./families";
 import { hasSides, layoutFanPoster } from "./fan";
 import type { FanForm, FanPoster, FanWords } from "./fan";
 import { countsAmong, INCLUDE_ALL, INCLUDE_KEYS, includeTree } from "./include";
@@ -120,8 +121,8 @@ export interface PosterOptions {
   families: boolean;
   /** On a fan, the fields of unknown ancestors left empty rather than out. */
   emptyFields: boolean;
-  /** Persons past whom the drawing stops (`cutTree`). */
-  cut: readonly string[];
+  /** Persons left out by hand, their families with them (`goneBy`). */
+  gone: ReadonlySet<string>;
   /** Only relatives this many degrees from the person (`reachTree`); null: all. */
   reach: number | null;
   /** Fan: the person's circle on a ring around it. */
@@ -145,6 +146,12 @@ export interface PosterOptions {
   /** Drawn for a card: its low room gets no air between the generations. */
   card?: boolean;
   words: PosterWords;
+}
+
+/** The options as a kind is laid out from them. */
+interface BuildOptions extends PosterOptions {
+  /** The tree with whom the user left out still in it, for the colours. */
+  before?: TreeSnapshot;
 }
 
 /** Told how far a long layout has come, from 0 to 1. */
@@ -198,9 +205,7 @@ export interface PosterBox {
   partners: readonly string[];
   /** A line at the foot of the box: where the rest of the family went. */
   note: string | null;
-  /** How many persons a cut branch leaves out past this one (`cutTree`). */
-  behind?: number;
-  /** The lifespan as printed, the count a cut leaves out included. */
+  /** The lifespan as printed. */
   years?: string;
   /** The partners' lifespans as printed, in the order of `partners`. */
   partnerYears?: readonly string[];
@@ -2291,7 +2296,7 @@ const fanPoster = (snapshot: TreeSnapshot, options: PosterOptions): Built => {
 
 const sunPoster = (
   snapshot: TreeSnapshot,
-  options: PosterOptions,
+  options: BuildOptions,
   onProgress?: Progress
 ): Built => {
   const sun = layoutSun(
@@ -2315,7 +2320,7 @@ const sunPoster = (
 
 const timelinePoster = (
   snapshot: TreeSnapshot,
-  options: PosterOptions
+  options: BuildOptions
 ): Built => {
   const part = options.part === "both" ? "everyone" : options.part;
   const timeline = layoutTimeline(
@@ -2341,7 +2346,7 @@ const BUILDERS: Record<
   PosterKind,
   (
     snapshot: TreeSnapshot,
-    options: PosterOptions,
+    options: BuildOptions,
     onProgress?: Progress
   ) => Built
 > = {
@@ -2381,7 +2386,9 @@ const marriageText = (
 };
 
 /** Everyone a laid-out poster draws, partners included. */
-const drawnIn = (built: Built): Set<string> => {
+export const drawnIn = (
+  built: Pick<PosterLayout, "boxes" | "fan" | "sun" | "timeline">
+): Set<string> => {
   const drawn = new Set<string>();
   for (const box of built.boxes) {
     drawn.add(box.personId);
@@ -2413,23 +2420,24 @@ const drawnIn = (built: Built): Set<string> => {
   return drawn;
 };
 
-/** The tree a poster is drawn from: who the switches let on, held to the reach, cut. */
+/**
+ * The tree a poster is drawn from: who the switches let on, held to the
+ * reach, without whom the user left out. `before` is the tree with those
+ * still in it, by which the colours go: a family left out must not change
+ * the colours of the others.
+ */
 const posterTree = (
   snapshot: TreeSnapshot,
   options: PosterOptions,
   include: Include
 ) => {
-  const included = includeTree(
-    snapshot,
-    options.rootId,
-    include,
-    options.part !== "everyone" && options.kind !== "stems"
-  );
+  const included = includeTree(snapshot, include);
   const reached = reachTree(included.snapshot, options.rootId, options.reach);
   return {
+    before: reached.snapshot,
     included,
     reached,
-    ...cutTree(reached.snapshot, options.rootId, options.cut),
+    snapshot: withoutPersons(reached.snapshot, options.gone),
   };
 };
 
@@ -2474,28 +2482,24 @@ export const layoutPoster = (
   onProgress?: Progress
 ): PosterLayout => {
   const {
+    before,
     included,
     reached,
     snapshot: shown,
-    hidden,
   } = posterTree(snapshot, options, options.include);
-  const years =
-    hidden.size === 0 && options.livingYears
-      ? options.words.years
-      : (personId: string) => {
-          const own =
-            options.livingYears || !isTreatedAsLiving(snapshot, personId)
-              ? options.words.years(personId)
-              : "";
-          const behind = hidden.get(personId);
-          if (behind === undefined) {
-            return own;
-          }
-          return own ? `${own} · +${behind}` : `+${behind}`;
-        };
+  const years = options.livingYears
+    ? options.words.years
+    : (personId: string) =>
+        isTreatedAsLiving(snapshot, personId)
+          ? ""
+          : options.words.years(personId);
   const drawn = BUILDERS[options.kind](
     shown,
-    { ...options, words: { ...options.words, years } },
+    {
+      ...options,
+      ...(options.gone.size > 0 ? { before } : {}),
+      words: { ...options.words, years },
+    },
     onProgress
   );
   const laid = drawn.couples
@@ -2510,15 +2514,11 @@ export const layoutPoster = (
   const boxes =
     years === options.words.years
       ? laid.boxes
-      : laid.boxes.map((box) => {
-          const behind = hidden.get(box.personId);
-          return {
-            ...box,
-            ...(behind === undefined ? {} : { behind }),
-            partnerYears: box.partners.map((id) => years(id)),
-            years: years(box.personId),
-          };
-        });
+      : laid.boxes.map((box) => ({
+          ...box,
+          partnerYears: box.partners.map((id) => years(id)),
+          years: years(box.personId),
+        }));
   // A name too long for its box is set smaller: the paper advice counts it so.
   const built =
     boxes.length > 0

@@ -10,9 +10,9 @@ import {
   FileTextIcon,
   FrameIcon,
   GitForkIcon,
-  ScissorsIcon,
   RainbowIcon,
   RotateCcwIcon,
+  UserMinusIcon,
   XIcon,
 } from "lucide-react";
 import type { MouseEvent, ReactNode } from "react";
@@ -26,6 +26,8 @@ import { ColourChooser } from "./colour-choice";
 import type { GroupHues } from "./colour-choice";
 import { hueOf } from "./colours";
 import type { LegendEntry } from "./colours";
+import { useLeaveWays } from "./families-choice";
+import type { KinScope, LeaveWay } from "./families-choice";
 import type { PosterKind, PosterPart } from "./layout";
 import type { Pick } from "./pick";
 
@@ -48,9 +50,13 @@ interface PickContext {
   /** Stems: whose descendants stand out, and how that changes. */
   markId: string | null;
   onMark: (personId: string | null) => void;
-  /** Tree and fan: persons past whom the drawing stops, and how that changes. */
-  cut: readonly string[];
-  onCut: (personId: string) => void;
+  /** The families that married in, and who of them is left out. */
+  kin: KinScope;
+  /** Everyone the poster shows now. */
+  drawn: ReadonlySet<string>;
+  onLeave: (way: LeaveWay) => void;
+  /** Shows who a choice would take off, while it is pointed at. */
+  onPreview: (personIds: ReadonlySet<string> | null) => void;
   /** The address of the poster shown otherwise. */
   hrefOf: (next: {
     id?: string;
@@ -203,8 +209,12 @@ const MarkWay = ({
   );
 };
 
-/** Tree and fan: stops the drawing past a person, or lets it go on again. */
-const CutWay = ({
+/**
+ * Leaves the family of the person pressed out, or who came before or
+ * after them, each with how many that is: pointed at, it shows on the
+ * poster who would go.
+ */
+const LeaveWays = ({
   personId,
   context,
   close,
@@ -214,19 +224,43 @@ const CutWay = ({
   close: () => void;
 }) => {
   const { t } = useTranslation("poster");
-  const cut = context.cut.includes(personId);
+  const { drawn, kin, onLeave, onPreview } = context;
+  const ways = useLeaveWays(personId, kin, drawn);
+  const clear = () => {
+    onPreview(null);
+  };
+  if (ways.length === 0) {
+    return null;
+  }
   return (
-    <Button
-      className="h-auto min-h-9 justify-start py-1.5 text-start whitespace-normal"
-      data-variant="ghost"
-      onClick={() => {
-        close();
-        context.onCut(personId);
-      }}
-    >
-      <ScissorsIcon aria-hidden="true" />
-      {cut ? t("cut.restore") : t("cut.branch")}
-    </Button>
+    <div className="flex flex-col">
+      {ways.map((way) => {
+        const show = () => {
+          onPreview(way.personIds);
+        };
+        return (
+          <Button
+            className="h-auto min-h-9 justify-start py-1.5 text-start whitespace-normal"
+            data-variant="ghost"
+            key={way.key}
+            onBlur={clear}
+            onClick={() => {
+              close();
+              onLeave(way);
+            }}
+            onFocus={show}
+            onPointerEnter={show}
+            onPointerLeave={clear}
+          >
+            <UserMinusIcon aria-hidden="true" />
+            <span className="min-w-0 flex-1">{way.label}</span>
+            <span className="text-muted-foreground text-xs font-normal whitespace-nowrap">
+              {t("subtitle", { count: way.personIds.size })}
+            </span>
+          </Button>
+        );
+      })}
+    </div>
   );
 };
 
@@ -258,6 +292,7 @@ const PersonPick = ({
       <PopoverTitle>
         <PersonText personId={personId} />
       </PopoverTitle>
+      <LeaveWays close={close} context={context} personId={personId} />
       {item ? (
         <>
           <p className="m-0 text-xs">
@@ -267,9 +302,6 @@ const PersonPick = ({
         </>
       ) : null}
       <div className="flex flex-col">
-        {personId === context.rootId ? null : (
-          <CutWay close={close} context={context} personId={personId} />
-        )}
         {kind === "stems" ? (
           <MarkWay
             close={close}

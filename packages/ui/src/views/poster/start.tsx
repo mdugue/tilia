@@ -1,4 +1,5 @@
 import type { NameStyle } from "@urahn/core";
+import { ArrowRightIcon } from "lucide-react";
 import { useDeferredValue, useMemo } from "react";
 import type { ReactNode } from "react";
 
@@ -6,21 +7,19 @@ import { PlusMark } from "../../components/plus-mark";
 import { useLocale, useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
-import { formatRoute } from "../../state/router";
+import { formatRoute, useRoute } from "../../state/router";
 import { Drawing, nameFontOf, POSTER_THEMES } from "./art";
 import { useGroupHues } from "./colour-choice";
 import { firstReach, LARGE_FAMILY } from "./cut";
+import { keptPerson, useKept } from "./kept";
+import type { KeptPerson, LastPoster } from "./kept";
+import { useGone } from "./kin";
 import { hueOrderOf, layoutPoster, POSTER_KINDS, POSTER_PARTS } from "./layout";
 import type { PosterKind } from "./layout";
-import { usePosterLook } from "./look";
+import { reachOffered, usePosterLook } from "./look";
 import { measureWith } from "./metrics";
 import { useFontMetrics } from "./use-metrics";
-import {
-  NO_CUT,
-  NO_GROUPS,
-  useArtWords,
-  usePosterOptions,
-} from "./use-options";
+import { NO_GROUPS, useArtWords, usePosterOptions } from "./use-options";
 
 /** A small poster shows this many generations: enough to tell its form. */
 const SMALL_GENERATIONS = 4;
@@ -97,11 +96,15 @@ const SKETCHES: Record<PosterKind, ReactNode> = {
 const SmallPoster = ({
   kind,
   rootId,
+  kept,
 }: {
   kind: PosterKind;
   rootId: string;
+  /** What was chosen for this person before. */
+  kept: KeptPerson;
 }) => {
   const snapshot = useSnapshot();
+  const { gone } = useGone(rootId, kept.left);
   const [look] = usePosterLook();
   const measured = useFontMetrics(nameFontOf(look.font));
   const { metrics } = measured;
@@ -120,16 +123,20 @@ const SmallPoster = ({
     [look]
   );
   // Stems as they will begin: everyone, or in a large family the close relatives.
-  const reach = useMemo(
+  const first = useMemo(
     () => firstReach(snapshot, kind, rootId),
     [kind, snapshot, rootId]
   );
+  const reach =
+    kept.reach === undefined || !reachOffered(kind, part, false)
+      ? first
+      : kept.reach;
   const options = usePosterOptions(
     small,
     nameStyle,
     {
       card: false,
-      cut: NO_CUT,
+      gone,
       kind,
       part,
       plain: false,
@@ -190,19 +197,58 @@ const SmallPoster = ({
   );
 };
 
+/** Back to the poster last worked on, as it was left. */
+const Resume = ({ last }: { last: LastPoster }) => {
+  const { t } = useTranslation("poster");
+  const labels = useLabels();
+  const { format, id, kind, part, plain } = last;
+  const what = [t(`kind.${kind}`), t(`part.${part}`), labels.person(id)];
+  return (
+    <a
+      className="border-border bg-elevated hover:bg-muted flex items-center gap-4 rounded-xl border p-4 text-inherit no-underline transition-colors"
+      href={formatRoute({
+        ...(format === "card" ? { format } : {}),
+        id,
+        kind,
+        part,
+        plain,
+        view: "poster",
+      })}
+    >
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="font-medium">{t("start.resume")}</span>
+        <span className="text-muted-foreground text-sm">
+          {what.join(" · ")}
+        </span>
+      </span>
+      <ArrowRightIcon
+        aria-hidden="true"
+        className="text-muted-foreground size-4 shrink-0"
+      />
+    </a>
+  );
+};
+
 /**
  * Where "Gestalten" begins when the address names no kind yet: what is
  * made here, and the four kinds to choose from, each as a small poster of
  * this very family with a sentence. A first poster of whatever comes first
  * would say less, and for a large family it is the one that looks worst.
  */
-export const PosterStart = ({ rootId }: { rootId: string }) => {
+export const PosterStart = ({ rootId: home }: { rootId: string }) => {
   const { t } = useTranslation("poster");
   const locale = useLocale();
   const labels = useLabels();
   const snapshot = useSnapshot();
   const persons = snapshot.persons.size;
   const [{ theme }] = usePosterLook();
+  const [kept] = useKept();
+  const route = useRoute();
+  const last =
+    kept.last && snapshot.persons.has(kept.last.id) ? kept.last : null;
+  // Whom the address asks for, else whom the last poster was about.
+  const asked = route.view === "poster" ? route.id : undefined;
+  const rootId = asked ? home : (last?.id ?? home);
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 py-8 md:py-12">
       <header className="flex flex-col gap-2">
@@ -217,6 +263,7 @@ export const PosterStart = ({ rootId }: { rootId: string }) => {
           <span>{t("start.plus")}</span>
         </p>
       </header>
+      {last ? <Resume last={last} /> : null}
       <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2">
         {POSTER_KINDS.map((kind) => (
           <li key={kind}>
@@ -228,7 +275,11 @@ export const PosterStart = ({ rootId }: { rootId: string }) => {
                 className="border-border relative block aspect-[2/1] border-b"
                 style={{ background: POSTER_THEMES[theme].background }}
               >
-                <SmallPoster kind={kind} rootId={rootId} />
+                <SmallPoster
+                  kept={keptPerson(kept, rootId)}
+                  kind={kind}
+                  rootId={rootId}
+                />
               </span>
               <span className="flex flex-col gap-1 p-4">
                 <span className="font-medium">{t(`kind.${kind}`)}</span>

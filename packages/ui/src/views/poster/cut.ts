@@ -1,112 +1,48 @@
-import { ancestorsOf, descendantsOf } from "@urahn/core";
 import type { FamilyChild, TreeSnapshot } from "@urahn/core";
 
 import type { PosterKind } from "./layout";
 
 /**
- * Branches cut off a poster of one person, to make an uneven tree even:
- * past a cut person the drawing stops, away from the person in the middle
- * (an ancestor loses their parents, anyone else their children). The data
- * stays as it is; the poster names how many it leaves out ("+12").
- */
-export interface CutTree {
-  snapshot: TreeSnapshot;
-  /** Who was cut, and how many persons stand behind them. */
-  hidden: ReadonlyMap<string, number>;
-}
-
-const without = (
-  list: readonly FamilyChild[] | undefined,
-  drop: (child: FamilyChild) => boolean
-): FamilyChild[] => (list ?? []).filter((child) => !drop(child));
-
-export const cutTree = (
-  snapshot: TreeSnapshot,
-  rootId: string,
-  cut: readonly string[]
-): CutTree => {
-  const hidden = new Map<string, number>();
-  if (cut.length === 0) {
-    return { hidden, snapshot };
-  }
-  const ancestors = ancestorsOf(snapshot, rootId);
-  const familiesByChild = new Map(snapshot.familiesByChild);
-  const childrenByFamily = new Map(snapshot.childrenByFamily);
-  for (const id of cut) {
-    if (id === rootId || !snapshot.persons.has(id)) {
-      continue;
-    }
-    if (ancestors.has(id)) {
-      const behind = ancestorsOf(snapshot, id).size;
-      for (const link of familiesByChild.get(id) ?? []) {
-        childrenByFamily.set(
-          link.familyId,
-          without(childrenByFamily.get(link.familyId), (c) => c.childId === id)
-        );
-      }
-      familiesByChild.delete(id);
-      if (behind > 0) {
-        hidden.set(id, behind);
-      }
-      continue;
-    }
-    const behind = descendantsOf(snapshot, id).size;
-    for (const familyId of snapshot.familiesByPartner.get(id) ?? []) {
-      for (const child of childrenByFamily.get(familyId) ?? []) {
-        familiesByChild.set(
-          child.childId,
-          without(
-            familiesByChild.get(child.childId),
-            (c) => c.familyId === familyId
-          )
-        );
-      }
-      childrenByFamily.delete(familyId);
-    }
-    if (behind > 0) {
-      hidden.set(id, behind);
-    }
-  }
-  return {
-    hidden,
-    snapshot: { ...snapshot, childrenByFamily, familiesByChild },
-  };
-};
-
-/**
  * How closely each blood relative is related to `rootId`, counted as
  * German law and most of Europe count it (§ 1589 BGB): one step for every
- * birth between them, so a parent is 1, a sibling 2, a cousin 4.
+ * birth between them, so a parent is 1, a sibling 2, a cousin 4. The way
+ * goes up to an ancestor and down from there, never up again: the other
+ * parent of one's own child is no relative by that.
  */
 export const degreesFrom = (
   snapshot: TreeSnapshot,
   rootId: string
 ): Map<string, number> => {
-  const degrees = new Map([[rootId, 0]]);
-  let ring = [rootId];
-  while (ring.length > 0) {
-    const next: string[] = [];
-    const reach = (id: string, degree: number) => {
-      if (!degrees.has(id)) {
-        degrees.set(id, degree);
-        next.push(id);
-      }
-    };
-    for (const id of ring) {
-      const degree = (degrees.get(id) ?? 0) + 1;
-      for (const link of snapshot.familiesByChild.get(id) ?? []) {
-        for (const parent of snapshot.partnersByFamily.get(link.familyId) ??
-          []) {
-          reach(parent.personId, degree);
-        }
-      }
-      for (const familyId of snapshot.familiesByPartner.get(id) ?? []) {
-        for (const child of snapshot.childrenByFamily.get(familyId) ?? []) {
-          reach(child.childId, degree);
+  const up = new Map([[rootId, 0]]);
+  // A map also hands out what is added while it is walked, here in the
+  // order of the steps.
+  for (const [id, degree] of up) {
+    for (const link of snapshot.familiesByChild.get(id) ?? []) {
+      for (const { personId } of snapshot.partnersByFamily.get(link.familyId) ??
+        []) {
+        if (!up.has(personId)) {
+          up.set(personId, degree + 1);
         }
       }
     }
-    ring = next;
+  }
+  const rings: string[][] = [];
+  for (const [id, degree] of up) {
+    (rings[degree] ??= []).push(id);
+  }
+  const degrees = new Map<string, number>();
+  for (let degree = 0; degree < rings.length; degree += 1) {
+    for (const id of rings[degree] ?? []) {
+      if (degrees.has(id)) {
+        continue;
+      }
+      degrees.set(id, degree);
+      for (const familyId of snapshot.familiesByPartner.get(id) ?? []) {
+        for (const child of snapshot.childrenByFamily.get(familyId) ?? []) {
+          (rings[degree + 1] ??= []).push(child.childId);
+        }
+      }
+    }
   }
   return degrees;
 };

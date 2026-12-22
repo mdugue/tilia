@@ -5,6 +5,7 @@ import {
   AccordionPanel,
   AccordionTrigger,
 } from "@ui-sdk/react/accordion";
+import { Button } from "@ui-sdk/react/button";
 import {
   SegmentedControl,
   SegmentedControlIndicator,
@@ -17,6 +18,7 @@ import {
   MailIcon,
   NetworkIcon,
   RainbowIcon,
+  RotateCcwIcon,
   SunIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -24,13 +26,21 @@ import type { ReactNode } from "react";
 import { OptionSelect, TextField } from "../../components/editors/form-parts";
 import { RootPersonButton } from "../../components/person-picker/root-button";
 import { useLocale, useTranslation } from "../../i18n";
+import { useLabels } from "../../lib/labels";
 import { ARRANGEMENTS } from "./arrange";
 import { FONT_NAMES, THEME_NAMES } from "./art";
 import { useSeasonGreeting } from "./card";
+import { Choice } from "./choice";
 import { ColoursSection } from "./colour-choice";
 import type { GroupHues } from "./colour-choice";
 import { entryWidth, hueOf } from "./colours";
 import type { LegendEntry } from "./colours";
+import {
+  familiesShown,
+  FamiliesChoice,
+  familiesSummary,
+} from "./families-choice";
+import type { KinScope } from "./families-choice";
 import { FAN_FORMS, fanFormOf, SHAPED_FORMS } from "./fan";
 import type { FanForm } from "./fan";
 import { StemsGuide } from "./guide";
@@ -49,11 +59,17 @@ import type {
   PosterPart,
   TreeForm,
 } from "./layout";
-import { FORMATS, GENERATIONS, marksSomeone, sideOf } from "./look";
+import {
+  FORMATS,
+  GENERATIONS,
+  marksSomeone,
+  reachOffered,
+  sideOf,
+} from "./look";
 import type { Format, PosterLook } from "./look";
 import { SHEET_SIDES, sheetAround } from "./paper";
 import { centimetres } from "./print-step";
-import { CutChoice, ReachChoice } from "./reach-choice";
+import { ReachChoice } from "./reach-choice";
 import type { Scope } from "./reach-choice";
 import { drawingHeight, footLegend } from "./register";
 import { DESCENTS, LINE_DESCENTS } from "./rings";
@@ -76,56 +92,6 @@ const FORMAT_ICONS: Record<Format, ReactNode> = {
   card: <MailIcon aria-hidden="true" />,
   poster: <FrameIcon aria-hidden="true" />,
 };
-
-/**
- * One of a few values as a segmented control. `stacked` sets each picture above
- * its name, for four choices in a narrow panel.
- */
-const Choice = <T extends string>({
-  label,
-  values,
-  value,
-  onChange,
-  nameOf,
-  pictures,
-  disabled,
-  stacked = false,
-}: {
-  label: string;
-  values: readonly T[];
-  value: T;
-  onChange: (value: T) => void;
-  nameOf: (value: T) => string;
-  pictures?: Record<T, ReactNode>;
-  disabled?: (value: T) => boolean;
-  stacked?: boolean;
-}) => (
-  <SegmentedControl
-    aria-label={label}
-    className="w-full"
-    data-kind={stacked ? "stacked" : undefined}
-    onValueChange={(next: unknown) => {
-      const found = values.find((option) => option === next);
-      if (found !== undefined) {
-        onChange(found);
-      }
-    }}
-    value={value}
-  >
-    <SegmentedControlIndicator />
-    {values.map((option) => (
-      <SegmentedControlItem
-        className="flex-1"
-        disabled={disabled?.(option)}
-        key={option}
-        value={option}
-      >
-        {pictures?.[option]}
-        {nameOf(option)}
-      </SegmentedControlItem>
-    ))}
-  </SegmentedControl>
-);
 
 /** What is made: a poster, or a card. */
 const FormatChoice = ({
@@ -237,7 +203,7 @@ const ArrangementChoice = ({
 };
 
 /** Fan: the children of a couple under both parents, as one family. */
-const FamiliesChoice = ({
+const CoupleChoice = ({
   look,
   onChange,
 }: {
@@ -865,7 +831,7 @@ const BoxStyleChoice = ({
 };
 
 /** Which choices of how it is built a kind and part offer. */
-const buildOf = (kind: PosterKind, part: PosterPart) => ({
+export const buildOf = (kind: PosterKind, part: PosterPart) => ({
   boxStyle: kind === "tree",
   colouring: choosesColouring(kind, part),
   deep: (kind === "tree" || kind === "fan") && part !== "everyone",
@@ -910,7 +876,7 @@ const BuildPanel = ({
         <BoxStyleChoice bands={treeForm} look={look} onChange={onChange} />
       ) : null}
       {stems ? <ArrangementChoice look={look} onChange={onChange} /> : null}
-      {families ? <FamiliesChoice look={look} onChange={onChange} /> : null}
+      {families ? <CoupleChoice look={look} onChange={onChange} /> : null}
       {emptyFields ? (
         <EmptyFieldsChoice look={look} onChange={onChange} />
       ) : null}
@@ -936,6 +902,7 @@ const highlightLabel = (
 
 /** The sections of the panel, one open at a time. */
 export type PanelSection =
+  | "kin"
   | "scope"
   | "build"
   | "colours"
@@ -943,7 +910,8 @@ export type PanelSection =
   | "paper"
   | "about";
 
-const SECTIONS: readonly PanelSection[] = [
+export const PANEL_SECTIONS: readonly PanelSection[] = [
+  "kin",
   "scope",
   "build",
   "colours",
@@ -951,6 +919,23 @@ const SECTIONS: readonly PanelSection[] = [
   "paper",
   "about",
 ];
+
+/** Takes a section, or the whole poster, back to how it starts. */
+const ResetButton = ({
+  whole = false,
+  onReset,
+}: {
+  whole?: boolean;
+  onReset: () => void;
+}) => {
+  const { t } = useTranslation("poster");
+  return (
+    <Button className="self-start" data-variant="ghost" onClick={onReset}>
+      <RotateCcwIcon aria-hidden="true" />
+      {whole ? t("reset.all") : t("reset.section")}
+    </Button>
+  );
+};
 
 /**
  * One section of the panel: its name, and beside it what is chosen in it,
@@ -960,11 +945,14 @@ const Section = ({
   value,
   title,
   summary,
+  reset,
   children,
 }: {
   value: PanelSection;
   title: string;
   summary?: ReactNode;
+  /** Back to how it starts; only while something in it is not. */
+  reset?: () => void;
   children: ReactNode;
 }) => (
   <AccordionItem value={value}>
@@ -978,6 +966,13 @@ const Section = ({
     </AccordionHeader>
     <AccordionPanel className="text-foreground flex flex-col gap-3">
       {children}
+      {reset ? (
+        <ResetButton
+          onReset={() => {
+            reset();
+          }}
+        />
+      ) : null}
     </AccordionPanel>
   </AccordionItem>
 );
@@ -1037,7 +1032,7 @@ const buildSummary = (
   return words.filter(Boolean).join(" · ");
 };
 
-/** What the section "Umfang" says while closed: depth, reach and cuts. */
+/** What the section "Umfang" says while closed: depth and reach. */
 const scopeSummary = (
   { deep, reaches }: { deep: boolean; reaches: boolean },
   look: PosterLook,
@@ -1050,7 +1045,6 @@ const scopeSummary = (
       ? t("file.reach", { count: scope.reach })
       : null,
     reaches && scope.reach === null && !deep ? t("reach.all") : null,
-    scope.cut.length > 0 ? t("cut.notice", { count: scope.cut.length }) : null,
   ];
   return words.filter(Boolean).join(" · ");
 };
@@ -1077,6 +1071,12 @@ interface DesignProps {
   plain: boolean;
   /** How far the poster reaches from the person. */
   scope: Scope;
+  /** The families that married in, and who of them is left out. */
+  kin: KinScope;
+  /** What takes a section back to how it starts, where it is not. */
+  resets: Partial<Record<PanelSection, () => void>>;
+  /** The same for everything at once. */
+  onResetAll: (() => void) | null;
   /** The section that is open, if any. */
   open: PanelSection | null;
   onOpen: (section: PanelSection | null) => void;
@@ -1155,21 +1155,24 @@ export const DesignPanel = ({
   onShow,
   plain,
   scope,
+  kin,
+  resets,
+  onResetAll,
   open,
   onOpen,
   paper,
   paperSummary,
 }: DesignProps) => {
   const { t } = useTranslation("poster");
-  // How far relatives reach means nothing where everyone is drawn anyway.
-  const reaches = (part !== "everyone" || kind === "stems") && !plain;
+  const labels = useLabels();
+  const reaches = reachOffered(kind, part, plain);
   const build = buildOf(kind, part);
   const { deep, siblings } = build;
   // A timeline of ancestors has nothing to lay out but its sheet.
   const builds = Object.entries(build).some(
     ([choice, offered]) => offered && choice !== "deep" && choice !== "siblings"
   );
-  const scoped = deep || reaches || siblings || scope.cut.length > 0;
+  const scoped = deep || reaches || siblings;
   const legend = layout?.groups ?? [];
   return (
     <>
@@ -1184,12 +1187,23 @@ export const DesignPanel = ({
         className="max-w-none"
         onValueChange={(next: unknown) => {
           const opened: unknown = Array.isArray(next) ? next[0] : undefined;
-          onOpen(SECTIONS.find((section) => section === opened) ?? null);
+          onOpen(PANEL_SECTIONS.find((section) => section === opened) ?? null);
         }}
         value={open ? [open] : []}
       >
+        {familiesShown(kin) ? (
+          <Section
+            reset={resets.kin}
+            summary={<Words>{familiesSummary(kin, labels, t)}</Words>}
+            title={t("sections.kin")}
+            value="kin"
+          >
+            <FamiliesChoice kin={kin} />
+          </Section>
+        ) : null}
         {scoped ? (
           <Section
+            reset={resets.scope}
             summary={
               <Words>{scopeSummary({ deep, reaches }, look, scope, t)}</Words>
             }
@@ -1199,13 +1213,11 @@ export const DesignPanel = ({
             {deep ? <GenerationsChoice look={look} onChange={onLook} /> : null}
             {siblings ? <SiblingsChoice look={look} onChange={onLook} /> : null}
             {reaches ? <ReachChoice scope={scope} /> : null}
-            {!reaches && scope.cut.length > 0 ? (
-              <CutChoice scope={scope} />
-            ) : null}
           </Section>
         ) : null}
         {builds ? (
           <Section
+            reset={resets.build}
             summary={<Words>{buildSummary(kind, part, look, t)}</Words>}
             title={t("sections.build")}
             value="build"
@@ -1214,6 +1226,7 @@ export const DesignPanel = ({
           </Section>
         ) : null}
         <Section
+          reset={resets.colours}
           summary={
             <ColoursSummary
               groups={groups}
@@ -1238,6 +1251,7 @@ export const DesignPanel = ({
           />
         </Section>
         <Section
+          reset={resets.text}
           summary={<Words>{title}</Words>}
           title={t("sections.look")}
           value="text"
@@ -1251,6 +1265,7 @@ export const DesignPanel = ({
           />
         </Section>
         <Section
+          reset={resets.paper}
           summary={<Words>{paperSummary}</Words>}
           title={t("sections.paper")}
           value="paper"
@@ -1276,6 +1291,7 @@ export const DesignPanel = ({
           </div>
         </Section>
       </Accordion>
+      {onResetAll ? <ResetButton onReset={onResetAll} whole /> : null}
     </>
   );
 };

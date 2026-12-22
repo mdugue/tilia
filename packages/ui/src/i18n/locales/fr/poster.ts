@@ -4,6 +4,7 @@ export default {
   plusNote:
     "Ce qui porte la mention « Plus » est gratuit pendant la bêta. Ce sera sans doute réservé à Urahn Plus par la suite.",
   start: {
+    resume: "Reprendre votre poster",
     plus: "Pendant la bêta, Gestalten est gratuit pour tous. Une partie, comme les affiches à partir du A3, sera sans doute réservée à Urahn Plus par la suite ; c’est pourquoi elle porte la mention « Plus ».",
     around: "Vous commencez par {{name}}.",
     intro:
@@ -36,6 +37,7 @@ export default {
   aroundWhom: "Autour de",
   previewLabel: "Aperçu de l'affiche « {{title}} »",
   sections: {
+    kin: "Familles",
     scope: "Étendue",
     build: "Structure",
     who: "Qui y figure",
@@ -161,7 +163,6 @@ export default {
     presets: "Suggestions",
     hex: "Valeur de la couleur",
     hint: "Cliquez sur un groupe pour lui donner sa propre couleur.",
-    reset: "Rétablir les couleurs d'origine",
   },
   colouring: {
     label: "Couleurs selon",
@@ -419,7 +420,6 @@ export default {
   include: {
     title: "Qui d’autre en fait partie",
     formerPartners: "Anciens partenaires sans enfants communs",
-    inLawAncestors: "Ancêtres des personnes entrées par alliance",
     stepChildren: "Beaux-enfants et enfants placés",
     infants: "Enfants morts en bas âge",
     unnamed: "Personnes sans nom",
@@ -438,14 +438,44 @@ export default {
     left_one: "{{count}} parent plus éloigné est laissé de côté.",
     left_other: "{{count}} parents plus éloignés sont laissés de côté.",
   },
-  cut: {
-    branch: "Couper la branche ici",
-    restore: "Réafficher la branche",
-    notice_one: "{{count}} branche coupée",
-    notice_other: "{{count}} branches coupées",
-    clear: "Afficher toutes les branches",
-    title: "Branches coupées",
-    hint: "Touchez une personne sur l’affiche pour couper sa branche.",
+  kin: {
+    from: "Les parents par le sang de {{name}} figurent toujours. Choisissez qui s’y ajoute parmi les familles par alliance.",
+    familyOf: "Famille de {{name}}",
+    level: {
+      all: "Entière",
+      with: "Avec {{name}}",
+      partner: "Juste {{name}}",
+      none: "Sans",
+    },
+    goneToo: "Ne figurent pas non plus : {{name}}.",
+    others: "Autres familles par alliance",
+    showAll: "Afficher les {{count}} familles",
+    apart: "Sans lien avec {{name}}",
+    alsoLeft: "Également retirés",
+    branch: {
+      up: "Ancêtres de {{name}}",
+      down: "Descendants de {{name}}",
+    },
+    showAgain: "Afficher à nouveau : {{name}}",
+    hint: "Touchez une personne sur le poster pour retirer sa famille, ses ancêtres ou ses descendants.",
+    everyone: "toutes",
+    without: "sans {{name}}",
+    withoutFamily: "sans la famille de {{name}}",
+    withoutApart: "sans les personnes sans lien",
+    leave: {
+      family: "Retirer la famille de {{name}}",
+      persons: "Retirer {{name}}",
+      up: "Retirer les ancêtres de {{name}}",
+      down: "Retirer les descendants de {{name}}",
+      apart: "Retirer les personnes sans lien avec {{name}}",
+    },
+    left_one: "{{count}} personne retirée",
+    left_other: "{{count}} personnes retirées",
+  },
+  reset: {
+    section: "Réinitialiser",
+    all: "Tout réinitialiser",
+    done: "Réglages réinitialisés",
   },
   mark: {
     notice: "Descendants de {{name}} mis en valeur",

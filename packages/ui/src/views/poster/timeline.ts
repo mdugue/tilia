@@ -397,6 +397,8 @@ interface TimelineChoice {
   colouring?: SunColouring;
   descent?: Descent;
   period?: PosterPeriod;
+  /** The tree with whom the user left out, by which the colours go. */
+  before?: TreeSnapshot;
 }
 
 /** What decides the colours of a timeline. */
@@ -409,6 +411,19 @@ interface TimelineColouring {
   both: boolean;
 }
 
+/** How many of `ids` have each colour. */
+const countKeys = (
+  keyOf: ReadonlyMap<string, string | null>,
+  ids: readonly string[]
+): Map<string | null, number> => {
+  const counts = new Map<string | null, number>();
+  for (const id of ids) {
+    const key = keyOf.get(id) ?? null;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return counts;
+};
+
 /** Colours and their legend: sides, branches, or stems and the like. */
 const colouring = (
   snapshot: TreeSnapshot,
@@ -416,23 +431,28 @@ const colouring = (
   how: TimelineColouring,
   ids: readonly string[],
   words: TimelineWords,
-  names: Names
+  names: Names,
+  /** The same with whom the user left out; without it no one is. */
+  whole?: { snapshot: TreeSnapshot; family: Family; ids: readonly string[] }
 ): {
   groupOf: (id: string) => number;
   legend: LegendEntry[];
   pairOf: (id: string) => readonly [number, number] | null;
 } => {
   const { keyOf, labelOf } = keysOf(snapshot, family, how, ids, words, names);
-  const counts = new Map<string | null, number>();
-  for (const id of ids) {
-    const key = keyOf.get(id) ?? null;
-    counts.set(key, (counts.get(key) ?? 0) + 1);
-  }
+  const counts = countKeys(keyOf, ids);
+  const wholeCounts = whole
+    ? countKeys(
+        keysOf(whole.snapshot, whole.family, how, whole.ids, words, names)
+          .keyOf,
+        whole.ids
+      )
+    : counts;
   const inTime = how.part === "everyone" && how.colouring === "born";
   const groups =
     how.part === "ancestors"
       ? sideOrder(family, how.rootId, counts)
-      : groupsOf(counts, inTime ? inTimeOrder : undefined);
+      : groupsOf(counts, inTime ? inTimeOrder : undefined, wholeCounts);
   const legend: LegendEntry[] = [...groups.entries()].map(([key, group]) => ({
     group,
     label: labelOf(key),
@@ -918,6 +938,7 @@ export const layoutTimeline = (
   part: TimelinePart,
   words: TimelineWords,
   {
+    before,
     colouring: how = "stem",
     descent = "father",
     period = "auto",
@@ -931,6 +952,9 @@ export const layoutTimeline = (
   const placing: Family = both ? { ...family, line: new Map() } : family;
   const names = namesOf(snapshot, words);
   const ids = personsOf(snapshot, family, part, rootId);
+  const wholeFamily = before
+    ? familyOf(before, part === "everyone" ? descent : undefined)
+    : null;
   const lives = livesOf(snapshot, family, ids, now);
   // Everyone with a person chosen: that person's ancestors and descendants
   // stand out; otherwise the person's ancestors are set bold.
@@ -947,7 +971,14 @@ export const layoutTimeline = (
     { both, colouring: how, part, period, rootId },
     ids,
     words,
-    names
+    names,
+    before && wholeFamily
+      ? {
+          family: wholeFamily,
+          ids: personsOf(before, wholeFamily, part, rootId),
+          snapshot: before,
+        }
+      : undefined
   );
   const first = Math.floor(((lives[0]?.born ?? now) - 5) / 10) * 10;
   const laid = (perYear: number): TimelineLayout => {

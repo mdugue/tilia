@@ -823,7 +823,41 @@ export interface SunChoice {
   arrangement?: Arrangement;
   /** A legend goes with the drawing and names its groups. */
   legend?: boolean;
+  /** The tree with whom the user left out, by which the colours go. */
+  before?: TreeSnapshot;
 }
+
+/** How many persons each colour is for, partners as often as they stand. */
+const countKeys = (
+  stems: readonly Stem[],
+  key: (id: string, stem: Stem) => string | null
+): Map<string | null, number> => {
+  const counts = new Map<string | null, number>();
+  for (const stem of stems) {
+    for (const id of [
+      stem.founderId,
+      ...stem.fields.map((field) => field.personId),
+    ]) {
+      const found = key(id, stem);
+      counts.set(found, (counts.get(found) ?? 0) + 1);
+    }
+  }
+  return counts;
+};
+
+/** The same in the tree with whom the user left out. */
+const keysBefore = (
+  before: TreeSnapshot,
+  descent: Descent,
+  colouring: SunColouring,
+  born: Periods | null
+): Map<string | null, number> => {
+  const family = familyOf(before, descent);
+  return countKeys(
+    stemsOf(before, family),
+    keyOf(before, family, colouring, born)
+  );
+};
 
 export const layoutSun = (
   snapshot: TreeSnapshot,
@@ -831,6 +865,7 @@ export const layoutSun = (
   words: SunWords,
   {
     arrangement = "fill",
+    before,
     colouring = "origin",
     descent = "father",
     legend: named = false,
@@ -845,14 +880,10 @@ export const layoutSun = (
   const born =
     colouring === "born" ? periodsOf(snapshot, period, words.century) : null;
   const key = keyOf(snapshot, family, colouring, born);
-  const counts = new Map<string | null, number>();
+  const counts = countKeys(stems, key);
   const stemKeys = new Map<Stem, string | null>();
   for (const stem of stems) {
     const own = [stem.founderId, ...stem.fields.map((field) => field.personId)];
-    for (const id of own) {
-      const found = key(id, stem);
-      counts.set(found, (counts.get(found) ?? 0) + 1);
-    }
     stemKeys.set(
       stem,
       colouring === "lineage"
@@ -862,7 +893,8 @@ export const layoutSun = (
   }
   const groups = groupsOf(
     counts,
-    colouring === "born" ? inTimeOrder : undefined
+    colouring === "born" ? inTimeOrder : undefined,
+    before ? keysBefore(before, descent, colouring, born) : counts
   );
   const groupOfKey = (found: string | null): number =>
     found === null ? OTHER : (groups.get(found) ?? OTHER);
