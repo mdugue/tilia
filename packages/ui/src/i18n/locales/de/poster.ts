@@ -291,7 +291,15 @@ export default {
     anyForm: "Passend zum Blatt",
     anyFormShort: "Lage passend",
     panels: "{{columns}} × {{rows}} Felder",
+    pocket:
+      "Zusammengefaltet {{width}} × {{height}} cm, {{columns}} × {{rows}} Felder.",
     paper: {
+      "A0-across": "A0 quer",
+      "A0-upright": "A0 hoch",
+      "A1-across": "A1 quer",
+      "A1-upright": "A1 hoch",
+      "A2-across": "A2 quer",
+      "A2-upright": "A2 hoch",
       "A3-across": "A3 quer",
       "A3-upright": "A3 hoch",
       "A4-across": "A4 quer",

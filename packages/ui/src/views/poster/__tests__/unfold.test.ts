@@ -1,23 +1,37 @@
 import { describe, expect, test } from "bun:test";
 
+import type { Panels } from "../paper";
 import { scaleIn, stopsOf, unfoldedAt } from "../unfold";
 import type { UnfoldFace, UnfoldScene } from "../unfold";
 
 const SHEET = { height: 594, width: 840 };
 
 /** How near the middle of a panel is. */
-const depth = ({ corner, across, down }: UnfoldFace): number =>
-  corner[2] + across[2] * 50 + down[2] * 99;
+const depthOn =
+  ({ columns, rows }: Panels) =>
+  ({ corner, across, down }: UnfoldFace): number =>
+    corner[2] +
+    (across[2] * SHEET.width) / columns / 2 +
+    (down[2] * SHEET.height) / rows / 2;
 
 /** The faces turned to the viewer, the nearest first. */
-const inSight = ({ faces }: UnfoldScene): UnfoldFace[] =>
-  faces.filter(({ out }) => out[2] > 0).toSorted((a, b) => depth(b) - depth(a));
+const inSight = ({ faces }: UnfoldScene, panels: Panels): UnfoldFace[] => {
+  const depth = depthOn(panels);
+  return faces
+    .filter(({ out }) => out[2] > 0)
+    .toSorted((a, b) => depth(b) - depth(a));
+};
 
 describe("a plan opened in the preview", () => {
-  for (const columns of [7, 8]) {
-    test(`closed, the cover of ${columns} columns lies on top`, () => {
-      const panels = { columns, rows: 3 };
-      const [first] = inSight(unfoldedAt(panels, SHEET, 0));
+  for (const [columns, rows] of [
+    [7, 3],
+    [8, 3],
+    [12, 4],
+    [6, 2],
+  ] as const) {
+    test(`closed, the cover of ${columns} × ${rows} panels lies on top`, () => {
+      const panels = { columns, rows };
+      const [first] = inSight(unfoldedAt(panels, SHEET, 0), panels);
       // The panel at the top right of the back is behind the front's top left.
       expect(first).toMatchObject({ back: true, column: 0, row: 0 });
     });
@@ -27,8 +41,21 @@ describe("a plan opened in the preview", () => {
     const panels = { columns: 8, rows: 3 };
     const scene = unfoldedAt(panels, SHEET, 1);
     expect(scene.width).toBeCloseTo(840, 0);
-    const nearest = inSight(scene).slice(0, 8);
+    const nearest = inSight(scene, panels).slice(0, 8);
     expect(nearest.every(({ back, row }) => !back && row === 2)).toBe(true);
+  });
+
+  test("with an even number of rows the front lies wholly inside", () => {
+    const panels = { columns: 6, rows: 4 };
+    const near = inSight(unfoldedAt(panels, SHEET, 0), panels);
+    expect(near[0]).toMatchObject({ back: true, column: 0, row: 0 });
+    // From behind, the last face is the outside of the other end.
+    const { faces } = unfoldedAt(panels, SHEET, 0);
+    const depth = depthOn(panels);
+    const [last] = faces
+      .filter(({ out }) => out[2] < 0)
+      .toSorted((a, b) => depth(a) - depth(b));
+    expect(last).toMatchObject({ back: true, column: 5, row: 0 });
   });
 
   test("open, every panel lies flat in its place", () => {
@@ -49,8 +76,9 @@ describe("a plan opened in the preview", () => {
   });
 
   test("turned over, only the back is seen", () => {
-    const scene = unfoldedAt({ columns: 7, rows: 3 }, SHEET, 3);
-    expect(inSight(scene).every(({ back }) => back)).toBe(true);
+    const panels = { columns: 7, rows: 3 };
+    const scene = unfoldedAt(panels, SHEET, 3);
+    expect(inSight(scene, panels).every(({ back }) => back)).toBe(true);
   });
 
   test("on its way it never leaves the stage", () => {

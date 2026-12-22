@@ -90,7 +90,7 @@ interface RowFace {
   out: Vector;
 }
 
-/** The panels of one column, the lowest first: a zigzag from the foot up. */
+/** The panels of one column, the lowest first: a zigzag that ends with the top one, whose back is the cover. */
 const columnFaces = (
   foot: Vector,
   out: Vector,
@@ -101,7 +101,7 @@ const columnFaces = (
   const faces: RowFace[] = [];
   let base = foot;
   for (let step = 0; step < rows; step += 1) {
-    const angle = step % 2 === 0 ? 0 : fold;
+    const angle = (rows - step) % 2 === 1 ? 0 : fold;
     const down: Vector = [
       out[0] * Math.sin(angle),
       Math.cos(angle),

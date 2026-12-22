@@ -292,7 +292,15 @@ export default {
     anyForm: "Adaptée à la feuille",
     anyFormShort: "Disposition adaptée",
     panels: "{{columns}} × {{rows}} volets",
+    pocket:
+      "Pliée, la carte mesure {{width}} × {{height}} cm, {{columns}} × {{rows}} volets.",
     paper: {
+      "A0-across": "A0 paysage",
+      "A0-upright": "A0 portrait",
+      "A1-across": "A1 paysage",
+      "A1-upright": "A1 portrait",
+      "A2-across": "A2 paysage",
+      "A2-upright": "A2 portrait",
       "A3-across": "A3 paysage",
       "A3-upright": "A3 portrait",
       "A4-across": "A4 paysage",

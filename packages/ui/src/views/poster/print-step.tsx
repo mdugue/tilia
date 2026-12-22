@@ -416,7 +416,10 @@ const judgedOf = (
   t: TFunction<"poster">,
   locale: string
 ): string => {
-  const verdict = recommended ? t("recommended") : verdictOf(fit, t);
+  // The least bad of papers that are all too small is not a recommendation.
+  const readable = fit.readability === "good" || fit.readability === "roomy";
+  const verdict =
+    recommended && readable ? t("recommended") : verdictOf(fit, t);
   const points = pointsOf(fit, locale);
   return points ? t("judged", { points, verdict }) : verdict;
 };
