@@ -150,7 +150,7 @@ export const VideoPlayer = ({
             {t("playback.badge")}
           </span>
           <button
-            className="text-primary cursor-pointer underline"
+            className="text-primary underline"
             onClick={onSaveCopy}
             type="button"
           >
@@ -212,7 +212,7 @@ export const PdfViewer = ({ item, url, onSaveCopy }: PlayerProps) => {
           </a>
         ) : null}
         <button
-          className="text-primary cursor-pointer underline"
+          className="text-primary underline"
           onClick={onSaveCopy}
           type="button"
         >

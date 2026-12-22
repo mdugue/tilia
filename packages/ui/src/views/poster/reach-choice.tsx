@@ -96,7 +96,7 @@ export const CutChoice = ({
                 onRestore(personId);
               }}
             >
-              {labels.person(personId)}
+              <span>{labels.person(personId)}</span>
               <XIcon aria-hidden="true" />
             </Button>
           </li>

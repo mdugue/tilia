@@ -1,7 +1,7 @@
-import { Button } from "@ui-sdk/react/button";
 import { ArrowLeftRightIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 
+import { IconButton } from "../../components/icon-button";
 import { PersonAvatar } from "../../components/person-avatar";
 import { PersonPickerDialog } from "../../components/person-picker/dialog";
 import { PersonDates } from "../../components/person-text";
@@ -116,16 +116,15 @@ export const Stage = ({ fromId, toId, term, update }: StageProps) => {
             className="bg-muted-foreground/35 h-px w-4 md:w-10"
           />
         </span>
-        <Button
-          aria-label={t("swap")}
-          data-variant="ghost"
+        <IconButton
+          label={t("swap")}
           disabled={!(fromId && toId)}
           onClick={() => {
             update(toId, fromId);
           }}
         >
           <ArrowLeftRightIcon aria-hidden="true" />
-        </Button>
+        </IconButton>
       </div>
       <Slot
         label={t("personB")}

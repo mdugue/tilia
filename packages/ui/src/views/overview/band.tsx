@@ -82,6 +82,14 @@ const layersOf = (band: FamilyBand): Layer[] => {
   });
 };
 
+/** Centred on its year, but a year at the end of the band stays under it. */
+const yearShift = (percent: number): string => {
+  if (percent < 4) {
+    return "";
+  }
+  return percent > 96 ? "-translate-x-full" : "-translate-x-1/2";
+};
+
 const yearsUnder = (band: FamilyBand): number[] => {
   const span = band.to - band.from;
   const step = span > LONG_SPAN ? 100 : 50;
@@ -228,7 +236,7 @@ export const FamilyBandChart = ({
         >
           {yearsUnder(band).map((year) => (
             <span
-              className="absolute -translate-x-1/2"
+              className={`absolute ${yearShift(at(year))}`}
               key={year}
               style={{ left: `${at(year)}%` }}
             >

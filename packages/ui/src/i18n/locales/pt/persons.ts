@@ -4,10 +4,8 @@ export default {
   },
   basics: {
     living: {
-      deceased: "já faleceu",
       label: "Esta pessoa está viva?",
       living: "está viva",
-      unknown: "não se sabe",
     },
     livingChoice: {
       deceased: "Já faleceu",
@@ -122,6 +120,7 @@ export default {
     },
     newHint: "Um nome já basta. O resto você pode completar depois.",
     newTitle: "Nova pessoa",
+    nothingYet: "Ainda não há nada preenchido. Basta um nome.",
     notes: {
       hint: "Ideias, perguntas em aberto e pistas.",
       remove: "Remover nota",
@@ -287,7 +286,6 @@ export default {
     media: {
       add: "Adicionar arquivo",
       importing: "Importando…",
-      isPortrait: "Retrato",
       open: "Ver {{title}}",
       setPortrait: "Usar como retrato",
       unsetPortrait: "Deixar de usar como retrato",

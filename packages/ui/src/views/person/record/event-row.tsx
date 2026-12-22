@@ -32,6 +32,7 @@ import { useClaimEvidence } from "../../../components/panels/evidence";
 import { PlacePicker } from "../../../components/pickers";
 import {
   EDIT_ROW_SHORT,
+  LabelledContext,
   TextValue,
   useRowState,
 } from "../../../components/record-field";
@@ -43,6 +44,7 @@ import {
   TimelineMark,
 } from "../../../components/timeline";
 import { useTranslation } from "../../../i18n";
+import { KeyTip } from "../../../keys/key-tip";
 import { eventTitle, familyTypeOfEvent, useLabels } from "../../../lib/labels";
 import { change } from "../../../lib/run";
 import { useSnapshot } from "../../../state/app";
@@ -166,12 +168,14 @@ const RowMenu = ({
   }
   return (
     <Menu>
-      <MenuTrigger
-        aria-label={t("edit.events.details", { event: name })}
-        data-variant="ghost"
-      >
-        <EllipsisIcon aria-hidden="true" />
-      </MenuTrigger>
+      <KeyTip iconOnly label={t("edit.events.details", { event: name })}>
+        <MenuTrigger
+          aria-label={t("edit.events.details", { event: name })}
+          data-variant="ghost"
+        >
+          <EllipsisIcon aria-hidden="true" />
+        </MenuTrigger>
+      </KeyTip>
       <MenuContent>
         {items.map((item) => (
           <MenuItem
@@ -211,7 +215,9 @@ const EventFact = ({
 }) => (
   <div className={EDIT_ROW_SHORT}>
     <dt className="record-label text-muted-foreground">{label}</dt>
-    <dd className="m-0 min-w-0">{children}</dd>
+    <dd className="m-0 min-w-0">
+      <LabelledContext value>{children}</LabelledContext>
+    </dd>
   </div>
 );
 

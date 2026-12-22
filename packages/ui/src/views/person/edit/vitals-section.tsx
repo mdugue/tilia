@@ -9,8 +9,10 @@ import { ChevronRightIcon, TriangleAlertIcon, XIcon } from "lucide-react";
 import { DateField } from "../../../components/date-field";
 import { TextField } from "../../../components/editors/form-parts";
 import { FormSection } from "../../../components/form-section";
+import { IconButton } from "../../../components/icon-button";
 import { PlacePicker } from "../../../components/pickers";
 import { useTranslation } from "../../../i18n";
+import { KeyTip } from "../../../keys/key-tip";
 import { diesBeforeBirth, isVitalEmpty, VITAL_TYPES } from "./draft";
 import type { PersonDraft, VitalDraft, VitalType } from "./draft";
 import type { SectionProps } from "./identity-section";
@@ -105,18 +107,19 @@ const VitalRow = (props: VitalRowProps) => {
         />
       </div>
       <div className="flex items-center justify-end max-md:col-start-2 max-md:row-start-1">
-        <CollapsibleTrigger
-          aria-label={t("edit.vitals.details", { event: name })}
+        <KeyTip iconOnly label={t("edit.vitals.details", { event: name })}>
+          <CollapsibleTrigger
+            aria-label={t("edit.vitals.details", { event: name })}
+            className="max-md:size-11"
+            data-variant="ghost"
+            render={<Button />}
+          >
+            <ChevronRightIcon aria-hidden="true" className="urahn-disclosure" />
+          </CollapsibleTrigger>
+        </KeyTip>
+        <IconButton
+          label={t("edit.vitals.clear", { event: name })}
           className="max-md:size-11"
-          data-variant="ghost"
-          render={<Button />}
-        >
-          <ChevronRightIcon aria-hidden="true" className="urahn-disclosure" />
-        </CollapsibleTrigger>
-        <Button
-          aria-label={t("edit.vitals.clear", { event: name })}
-          className="max-md:size-11"
-          data-variant="ghost"
           disabled={empty}
           onClick={() => {
             onChange({
@@ -129,7 +132,7 @@ const VitalRow = (props: VitalRowProps) => {
           }}
         >
           <XIcon aria-hidden="true" />
-        </Button>
+        </IconButton>
       </div>
       <CollapsiblePanel className="col-span-2 md:col-start-2">
         <VitalDetails {...props} />

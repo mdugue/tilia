@@ -11,6 +11,7 @@ import {
 import { useState } from "react";
 
 import { FileDrop } from "../../components/file-drop";
+import { IconButton } from "../../components/icon-button";
 import { MorphLink } from "../../components/morph";
 import { unlinkMedia, useLinkMedia } from "../../components/panels/link-media";
 import { GoneRow, useGone } from "../../components/record-field";
@@ -58,16 +59,17 @@ const ScanImage = ({ item }: { item: MediaItem }) => {
           src={source}
         />
       </div>
-      <Button
-        aria-label={t(close ? "scan.fit" : "scan.closer")}
+      <IconButton
+        label={t(close ? "scan.fit" : "scan.closer")}
         aria-pressed={close}
         className="bg-elevated absolute end-3 top-3 shadow-sm"
+        data-variant="outline"
         onClick={() => {
           setClose(!close);
         }}
       >
         <Icon aria-hidden="true" />
-      </Button>
+      </IconButton>
     </>
   );
 };
@@ -178,26 +180,24 @@ export const SourceScan = ({ source }: { source: Source }) => {
         <div className="flex min-h-11 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1.5">
           {scans.length > 1 ? (
             <span data-slot="button-group">
-              <Button
-                aria-label={t("scan.previous")}
-                data-variant="ghost"
+              <IconButton
+                label={t("scan.previous")}
                 disabled={index <= 0}
                 onClick={() => {
                   go(-1);
                 }}
               >
                 <ChevronLeftIcon aria-hidden="true" />
-              </Button>
-              <Button
-                aria-label={t("scan.next")}
-                data-variant="ghost"
+              </IconButton>
+              <IconButton
+                label={t("scan.next")}
                 disabled={index >= scans.length - 1}
                 onClick={() => {
                   go(1);
                 }}
               >
                 <ChevronRightIcon aria-hidden="true" />
-              </Button>
+              </IconButton>
             </span>
           ) : null}
           {shown ? (
@@ -213,7 +213,12 @@ export const SourceScan = ({ source }: { source: Source }) => {
                   })}
                 </span>
               ) : null}
-              <span className="truncate">{mediaTitleOf(shown.item)}</span>
+              {/* Beside the buttons of the edit state a few letters are left. */}
+              <span
+                className={editing && scans.length > 1 ? "sr-only" : "truncate"}
+              >
+                {mediaTitleOf(shown.item)}
+              </span>
             </a>
           ) : (
             <span className="flex-1" />

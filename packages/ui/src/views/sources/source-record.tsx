@@ -1,4 +1,3 @@
-import { Button } from "@ui-sdk/react/button";
 import { SOURCE_TYPES } from "@urahn/core";
 import type { Source } from "@urahn/core";
 import { PencilIcon, PlusIcon } from "lucide-react";
@@ -6,6 +5,7 @@ import { useMemo, useState } from "react";
 
 import { mergeFields } from "../../components/edit-session";
 import type { FieldDraft } from "../../components/edit-session";
+import { IconButton } from "../../components/icon-button";
 import { RecordNotes } from "../../components/panels/record-evidence";
 import { deleteRecord } from "../../components/record-actions";
 import {
@@ -168,26 +168,24 @@ export const SourceRecord = ({ source, editing }: SourceRecordProps) => {
                 value={repositoryId}
               />
               {editing && repositoryId !== NO_REPOSITORY ? (
-                <Button
-                  aria-label={t("repositories.edit")}
-                  data-variant="ghost"
+                <IconButton
+                  label={t("repositories.edit")}
                   onClick={() => {
                     setArchive(repositoryId);
                   }}
                 >
                   <PencilIcon aria-hidden="true" />
-                </Button>
+                </IconButton>
               ) : null}
               {editing ? (
-                <Button
-                  aria-label={t("repositories.new")}
-                  data-variant="ghost"
+                <IconButton
+                  label={t("repositories.new")}
                   onClick={() => {
                     setArchive(null);
                   }}
                 >
                   <PlusIcon aria-hidden="true" />
-                </Button>
+                </IconButton>
               ) : null}
             </div>
           </Fact>
