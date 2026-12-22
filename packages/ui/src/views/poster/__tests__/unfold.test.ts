@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { scaleIn, stopsOf, unfoldedAt } from "../unfold";
+import { scaleIn, seenOf, stopsOf, unfoldedAt } from "../unfold";
 import type { UnfoldFace, UnfoldScene } from "../unfold";
 
 const SHEET = { height: 594, width: 840 };
@@ -76,5 +76,62 @@ describe("a plan opened in the preview", () => {
       "open",
       "back",
     ]);
+  });
+});
+
+describe("what of a plan is in sight", () => {
+  const panels = { columns: 8, rows: 3 };
+  const panel = { height: 198, width: 105 };
+  const DISTANCE = 2600;
+  const view = { bottom: 300, left: -500, right: 500, top: -300 };
+
+  test("open, the part under the view, and nothing of the back", () => {
+    const { back, front } = seenOf(
+      unfoldedAt(panels, SHEET, 2),
+      panels,
+      panel,
+      1,
+      DISTANCE,
+      // A quarter of the sheet, right of and below its middle.
+      { bottom: 148, left: 0, right: 210, top: 0 }
+    );
+    expect(back).toBeNull();
+    expect(front?.left).toBeGreaterThan(400);
+    expect(front?.left).toBeLessThanOrEqual(425);
+    expect(front?.right).toBeGreaterThanOrEqual(625);
+    expect(front?.right).toBeLessThan(650);
+    expect(front?.top).toBeLessThanOrEqual(301);
+    expect(front?.bottom).toBeGreaterThanOrEqual(441);
+    expect(front?.nearer).toBeCloseTo(1);
+  });
+
+  test("closed, the cover hides the panels under it", () => {
+    const { back } = seenOf(
+      unfoldedAt(panels, SHEET, 0),
+      panels,
+      panel,
+      2,
+      DISTANCE,
+      view
+    );
+    // The cover is the back of the first column: the last one of its drawing.
+    expect(back?.left).toBeGreaterThan(700);
+    expect(back?.right).toBeGreaterThanOrEqual(830);
+    expect(back?.bottom).toBeLessThan(240);
+    expect(back?.nearer).toBeGreaterThan(1);
+  });
+
+  test("turned over, the back is read from its own left", () => {
+    const { back, front } = seenOf(
+      unfoldedAt(panels, SHEET, 3),
+      panels,
+      panel,
+      1,
+      DISTANCE,
+      { bottom: 0, left: -420, right: -315, top: -297 }
+    );
+    expect(front).toBeNull();
+    expect(back?.left).toBeLessThan(10);
+    expect(back?.right).toBeLessThan(130);
   });
 });

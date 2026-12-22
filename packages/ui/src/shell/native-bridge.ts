@@ -36,6 +36,11 @@ export interface NativeBridge {
   progress?: (fraction: number | null | "none") => void;
   /** Tells the user that long work ended while the window was in the back. */
   notify?: (notice: NativeNotice) => void;
+  /**
+   * Lets the window fill the screen, or gives it back. Resolves `true` when
+   * that changed the window: one that was full already is left so.
+   */
+  fillScreen?: (full: boolean) => Promise<boolean>;
   /** Asks in a system dialog; resolves `true` when the user agrees. */
   confirm?: (options: NativeConfirmOptions) => Promise<boolean>;
   /** Shows a system menu at a point in the window, in CSS pixels. */

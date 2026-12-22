@@ -1,6 +1,6 @@
 import { Button } from "@ui-sdk/react/button";
 import { ChevronRightIcon, UserRoundSearchIcon, XIcon } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import type { CSSProperties } from "react";
 
 import { ActionLabel } from "../../components/page";
@@ -19,58 +19,71 @@ export interface Found {
 }
 
 /**
- * Finds a person on the poster: Cmd/Ctrl+F or a press opens the person
- * search among those who stand on it. The browser's own find has nothing
- * to look in, since the names are painted.
+ * Opens the search for a person on the poster, also on Cmd/Ctrl+F: the
+ * browser's own find has nothing to look in, since the names are painted.
  */
-export const FindPerson = ({
-  named,
-  onFind,
+export const FindButton = ({
+  disabled,
+  onOpen,
   shown,
 }: {
-  /** Everyone whose name stands on the poster now. */
-  named: ReadonlySet<string>;
-  onFind: (personId: string) => void;
+  disabled: boolean;
+  onOpen: () => void;
   /** Not while the back of a folded plan is looked at. */
   shown: boolean;
 }) => {
   const { t } = useTranslation("poster");
+  if (!shown) {
+    return null;
+  }
+  return (
+    <CommandButton
+      aria-haspopup="dialog"
+      command="list.find"
+      data-variant="ghost"
+      disabled={disabled}
+      label={t("find.action")}
+      run={onOpen}
+      when={() => !disabled}
+    >
+      <UserRoundSearchIcon aria-hidden="true" />
+      <ActionLabel>{t("find.action")}</ActionLabel>
+    </CommandButton>
+  );
+};
+
+/**
+ * The person search among those on the poster. It stands apart from its
+ * button: the full view hides the header, and a dialog in it with it.
+ */
+export const FindDialog = ({
+  named,
+  onFind,
+  onOpenChange,
+  open,
+}: {
+  /** Everyone whose name stands on the poster now. */
+  named: ReadonlySet<string>;
+  onFind: (personId: string) => void;
+  onOpenChange: (open: boolean) => void;
+  open: boolean;
+}) => {
+  const { t } = useTranslation("poster");
   const snapshot = useSnapshot();
-  const [open, setOpen] = useState(false);
   const missing = useMemo(
     () =>
       open ? [...snapshot.persons.keys()].filter((id) => !named.has(id)) : [],
     [open, snapshot, named]
   );
-  if (!shown) {
-    return null;
-  }
-  const nobody = named.size === 0;
   return (
-    <>
-      <CommandButton
-        aria-haspopup="dialog"
-        command="list.find"
-        data-variant="ghost"
-        disabled={nobody}
-        label={t("find.action")}
-        run={() => {
-          setOpen(true);
-        }}
-        when={() => !nobody}
-      >
-        <UserRoundSearchIcon aria-hidden="true" />
-        <ActionLabel>{t("find.action")}</ActionLabel>
-      </CommandButton>
-      <PersonPickerDialog
-        description={t("find.among")}
-        exclude={missing}
-        onOpenChange={setOpen}
-        onPick={onFind}
-        open={open}
-        title={t("find.action")}
-      />
-    </>
+    <PersonPickerDialog
+      description={t("find.among")}
+      exclude={missing}
+      onOpenChange={onOpenChange}
+      onPick={onFind}
+      open={open}
+      title={t("find.action")}
+    />
   );
 };
 

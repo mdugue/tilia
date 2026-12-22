@@ -79,7 +79,13 @@ import type { TextMeasure } from "./fold";
 import { FoldBackArt } from "./fold-back";
 import { coverBox } from "./fold-cover";
 import { fontFilesFor } from "./fonts";
-import { ClearMark, FindPerson, FoundFrame, FoundNotice } from "./found";
+import {
+  ClearMark,
+  FindButton,
+  FindDialog,
+  FoundFrame,
+  FoundNotice,
+} from "./found";
 import type { Found } from "./found";
 import {
   keptPerson,
@@ -1334,11 +1340,17 @@ const Workspace = ({
   panel: ReactNode;
   foot?: ReactNode;
 }) => (
-  <div className="grid h-full min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_minmax(0,1.2fr)] md:grid-cols-[minmax(0,1fr)_22rem] md:grid-rows-1">
+  <div
+    data-slot="poster-workspace"
+    className="grid h-full min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_minmax(0,1.2fr)] md:grid-cols-[minmax(0,1fr)_22rem] md:grid-rows-1"
+  >
     <div className="bg-muted relative overflow-hidden contain-strict">
       {stage}
     </div>
-    <aside className="border-border flex min-h-0 flex-col border-t md:border-s md:border-t-0">
+    <aside
+      data-beside=""
+      className="border-border flex min-h-0 flex-col border-t md:border-s md:border-t-0"
+    >
       <div className="urahn-scroll flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
         {panel}
       </div>
@@ -1938,6 +1950,7 @@ const Designing = ({ rootId }: { rootId: string }) => {
   const [section, setSection] = useState<PanelSection | null>(null);
   const [found, setFound] = useState<Found | null>(null);
   const [places, setPlaces] = useState(0);
+  const [finding, setFinding] = useState(false);
   const fileTitle = useFileTitle(
     { kind, ownTitle, part, plain, reach, rootId },
     { card, output, ready, tiles }
@@ -2243,13 +2256,21 @@ const Designing = ({ rootId }: { rootId: string }) => {
             {making ? <Updating progress={making.progress} /> : null}
           </div>
           <div data-slot="poster-notices">
-            <AloneNotice part={part} shown={ready?.layout.shown} />
-            <ReachNotice
-              onAll={() => {
-                setReach(null);
-              }}
-              reach={startedAt}
-            />
+            <div data-beside="" className="contents">
+              <AloneNotice part={part} shown={ready?.layout.shown} />
+              <ReachNotice
+                onAll={() => {
+                  setReach(null);
+                }}
+                reach={startedAt}
+              />
+              <MarkNotice
+                markId={markId}
+                onClear={() => {
+                  changePoster({ mark: null });
+                }}
+              />
+            </div>
             <FoundNotice
               found={found}
               onClear={() => {
@@ -2263,12 +2284,6 @@ const Designing = ({ rootId }: { rootId: string }) => {
               places={places}
               shown={side === "front"}
             />
-            <MarkNotice
-              markId={markId}
-              onClear={() => {
-                changePoster({ mark: null });
-              }}
-            />
           </div>
         </>
       }
@@ -2278,10 +2293,10 @@ const Designing = ({ rootId }: { rootId: string }) => {
   return (
     <Page
       actions={
-        <FindPerson
-          named={namedIds}
-          onFind={(personId) => {
-            setFound({ at: 0, personId });
+        <FindButton
+          disabled={namedIds.size === 0}
+          onOpen={() => {
+            setFinding(true);
           }}
           shown={side === "front"}
         />
@@ -2291,6 +2306,14 @@ const Designing = ({ rootId }: { rootId: string }) => {
       variant="flush"
     >
       {body}
+      <FindDialog
+        named={namedIds}
+        onFind={(personId) => {
+          setFound({ at: 0, personId });
+        }}
+        onOpenChange={setFinding}
+        open={finding}
+      />
       {printing ? null : (
         <PickPopover
           context={{

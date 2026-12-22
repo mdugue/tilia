@@ -339,7 +339,9 @@ export default {
       zoomIn: "Zoom in",
       zoomOut: "Zoom out",
       fit: "Zoom to fit",
+      full: "Full screen",
       home: "Back to the root person",
+      leaveFull: "Leave full screen",
       edit: "Edit family tree",
     },
     desktop: {

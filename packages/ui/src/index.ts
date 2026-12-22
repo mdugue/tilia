@@ -27,6 +27,7 @@ export type {
 } from "./shell/shell-api";
 export type { CommandId } from "./keys/catalog";
 export { setNativeBridge } from "./shell/native-bridge";
+export { screenTakenBack } from "./state/full-view";
 export { canLeavePage } from "./state/router";
 export type {
   NativeBridge,

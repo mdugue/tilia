@@ -7,6 +7,7 @@ import { create } from "zustand";
 
 import { useTranslation } from "../i18n";
 import { isDrafting } from "../state/app";
+import { useFullView } from "../state/full-view";
 import { characterKeysPreference } from "../state/settings";
 import {
   hasModifier,
@@ -278,7 +279,10 @@ export const useCommand = (
   // Escape, the arrows and F6 also wait while a sequence is open.
   const heldBare = held.some((combo) => !hasModifier(combo));
   const label = options.label ?? t(`commands.${id}`);
-  const allowed = () => latest.current.when?.() ?? true;
+  // Escape leaves the full view first, whatever else it means on the page.
+  const yields = () =>
+    keys === "escape" && id !== "tree.leaveFull" && useFullView.getState().on;
+  const allowed = () => !yields() && (latest.current.when?.() ?? true);
   // A disabled command lets single keys, the arrows and Escape pass on;
   // held keys stay taken so they do not reach the browser.
   const enabledNow = () => latest.current.disabled !== true;

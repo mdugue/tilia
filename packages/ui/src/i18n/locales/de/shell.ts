@@ -340,7 +340,9 @@ export default {
       zoomIn: "Vergrößern",
       zoomOut: "Verkleinern",
       fit: "An Fenstergröße anpassen",
+      full: "Vollbild",
       home: "Zurück zur Ausgangsperson",
+      leaveFull: "Vollbild beenden",
       edit: "Stammbaum bearbeiten",
     },
     desktop: {

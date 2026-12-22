@@ -10,6 +10,7 @@ import { setNativeBridge } from "@urahn/ui";
 import type { NativeConfirmOptions, NativeMenuEntry } from "@urahn/ui";
 
 import { notifyWhenAway, showProgress } from "./activity";
+import { fillScreen } from "./chrome";
 import { hostPlatform } from "./platform";
 
 /**
@@ -114,6 +115,7 @@ export const installNativeBridge = (): void => {
     contextMenu: (entries, at) => {
       void showContextMenu(entries, at);
     },
+    fillScreen,
     notify: (notice) => {
       void notifyWhenAway(notice);
     },
