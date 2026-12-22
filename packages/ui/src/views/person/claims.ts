@@ -1,7 +1,7 @@
 import { eventsOfPerson, targetKey } from "@urahn/core";
 import type { CitationLink, TreeSnapshot } from "@urahn/core";
 
-import type { Target } from "../../components/panels/target-label";
+import type { Target } from "../../components/panels/target";
 
 /**
  * A statement about a person that can be cited where it stands on the

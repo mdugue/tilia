@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "../../i18n";
 import { FileDrop } from "../file-drop";
 import { Morph, MorphLink } from "../morph";
-import type { Target } from "./target-label";
+import type { Target } from "./target";
 
 interface MediaTileProps {
   item: MediaItem;

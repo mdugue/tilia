@@ -15,6 +15,7 @@ import { targetKey } from "../snapshot/types";
 import type { CitationLink, MediaLink, TreeSnapshot } from "../snapshot/types";
 import { addNote, addPlaceName } from "../store/commands";
 import { extensionsTakingIn, identitiesOf } from "../store/merge";
+import { joinedNodes } from "../store/merge-links";
 import type { Tx } from "../store/tx";
 import { norm } from "../tree-merge/keys";
 import { carryKeptApart, keptApart, pairKey } from "./apart";
@@ -270,18 +271,6 @@ const joinedText = (texts: readonly (string | null)[]): string | null => {
     }
   }
   return kept.length > 0 ? kept.join(PARAGRAPH) : null;
-};
-
-/** What files said beyond the fields: the nodes of both, each once. */
-const joinedNodes = (
-  kept: GedcomExtensionNode[] | null,
-  further: GedcomExtensionNode[] | null
-): GedcomExtensionNode[] | null => {
-  const known = new Set((kept ?? []).map((node) => JSON.stringify(node)));
-  const added = (further ?? []).filter(
-    (node) => !known.has(JSON.stringify(node))
-  );
-  return added.length > 0 ? [...(kept ?? []), ...added] : kept;
 };
 
 /** A row that says nothing beyond its fields can give way to its double. */

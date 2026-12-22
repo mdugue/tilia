@@ -65,7 +65,7 @@ const scanCard = createHoverCardController<string>();
 
 /** As large as the card shows a scan at most, in rem and of the window. */
 const PREVIEW_WIDTH = 30;
-const PREVIEW_HEIGHT = "70vh";
+const PREVIEW_HEIGHT = "70dvh";
 /** How long the pointer rests before the file itself is read, in ms. */
 const READ_DELAY = 200;
 

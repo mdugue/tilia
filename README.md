@@ -28,7 +28,7 @@ The single commands and the end-to-end tests are listed in `AGENTS.md`, "Command
 | `packages/ui` | The whole frontend: person pages, registers, one tree page (graph, fan chart, pedigree, circle "Umfeld"), tools, DE/EN/ES/FR/PT |
 | `apps/web` | PWA shell; SQLite WASM in OPFS inside a worker, optional project folders (Chromium) |
 | `apps/desktop` | Tauri shell; project folders `Name.urahn/` with `tree.sqlite` and `media/` |
-| `apps/site` | The public site at urahn.app (DE/EN), built by a Bun script without dependencies |
+| `apps/site` | The public site at urahn.app (DE/EN/ES/FR/PT), built by a Bun script without dependencies |
 | `apps/video` | Tutorial videos: Playwright records the web app, Remotion builds the video |
 
 ## File formats

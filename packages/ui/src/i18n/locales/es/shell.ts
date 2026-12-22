@@ -357,7 +357,6 @@ export default {
     },
   },
   recent: {
-    empty: "Aún no has visto nada.",
     kind: {
       family: "Familia",
       media: "Multimedia",
@@ -383,10 +382,8 @@ export default {
   redo: { nothing: "No hay nada que rehacer" },
   undo: {
     changedSince: "Desde entonces ha cambiado otra cosa",
-    nothing: "No hay nada que deshacer",
     older:
       "Encontrarás los cambios anteriores en «Cambios», abajo en la barra lateral.",
-    tooltip: "Deshacer",
   },
   sidebar: {
     open: "Abrir la barra lateral",

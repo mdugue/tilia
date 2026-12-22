@@ -11,7 +11,7 @@ import { useSnapshot } from "../../state/app";
 import { useSteppedChange } from "../../state/draft-steps";
 import { GoneRow, useGone, useRowState } from "../record-field";
 import { createNoteSaver } from "./note-saver";
-import type { Target } from "./target-label";
+import type { Target } from "./target";
 
 /** Writes one change; resolves to true once the draft holds it. */
 const store = async (build: (tx: Tx) => void): Promise<boolean> =>

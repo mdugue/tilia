@@ -427,6 +427,7 @@ const activate = async <T>(
     await requirePlatform()
       .deleteProject(replaced.ref)
       .catch(() => null);
+    forgetProjectKeys(replaced.ref.id);
   }
   rememberName(project.ref.id, projectName(useApp.getState()));
   await refreshProjects();
@@ -585,7 +586,7 @@ export const loadDemoProject = async (
       ? createLargeDemoTree(store, options)
       : createDemoTree(store, options));
   };
-  await activate(project, prepare);
+  await activateNew(project, prepare);
   return true;
 };
 
@@ -621,8 +622,8 @@ const requireGenealogyFile = (file: PickedFile): void => {
 };
 
 /**
- * Opens a project that was just made for a file. If that fails, the
- * project goes again, so a file that cannot be read leaves nothing behind.
+ * Opens a project that was just made for a file or a demo family. If that
+ * fails, the project goes again, so nothing half made is left behind.
  */
 const activateNew = async <T>(
   project: OpenProject,

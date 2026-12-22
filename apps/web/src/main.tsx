@@ -17,7 +17,11 @@ startErrorReports({
 });
 countVisit();
 // The app's own files loaded: the guard in index.html may help again.
-sessionStorage.removeItem(SESSION_KEYS.startAfresh);
+try {
+  sessionStorage.removeItem(SESSION_KEYS.startAfresh);
+} catch {
+  // Storage blocked by the browser: the guard could not note anything.
+}
 reloadWhenPartsAreMissing(import.meta.env.VITE_URAHN_RELEASE ?? "dev");
 
 // Test hook for `scripts/smoke.ts`: dev builds and `?smoke` only. With

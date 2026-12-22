@@ -5,7 +5,7 @@ import { useSnapshot, useStoredSnapshot } from "../../state/app";
 import { RemoveButton, RestoreButton, useGone } from "../record-field";
 import { unlinkMedia, useLinkMedia } from "./link-media";
 import { MediaAdd, MediaRail, MediaTile } from "./media-gallery";
-import type { Target } from "./target-label";
+import type { Target } from "./target";
 
 interface MediaStripProps {
   target: Target;

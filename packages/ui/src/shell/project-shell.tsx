@@ -702,12 +702,15 @@ const FullViewWatch = ({ route }: { route: Route }) => {
 
 /**
  * Whether the phone's chrome stands around the page. The two are different
- * trees, so changing over builds the page anew: not while a full view has
- * the window at another size, or a draft would be gone with it.
+ * trees, so changing over builds the page anew, and what is typed on it and
+ * its draft would be gone: not while a page is edited (a phone that is
+ * turned, a window drawn narrower), nor while a full view has the window at
+ * another size.
  */
 const useMobileChrome = (): boolean => {
   const narrow = useIsMobile();
-  const held = useFullView((state) => state.held);
+  const isEditing = useApp((state) => state.draft !== null);
+  const held = useFullView((state) => state.held) || isEditing;
   const [mobile, setMobile] = useState(narrow);
   if (!held && mobile !== narrow) {
     setMobile(narrow);

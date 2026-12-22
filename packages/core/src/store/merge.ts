@@ -2,29 +2,34 @@ import { carryKeptApart } from "../duplicates/apart";
 import { identityOf } from "../ids";
 import type { Identified } from "../ids";
 import {
-  citationLinks,
   eventParticipants,
   familyChildren,
   familyPartners,
-  mediaLinks,
   personAssociations,
   personNames,
   persons,
-  researchNotes,
 } from "../schema";
-import type { GedcomExtensionNode, TargetKind } from "../schema";
+import type { GedcomExtensionNode } from "../schema";
 import { targetKey } from "../snapshot/types";
 import type { Person, TreeSnapshot } from "../snapshot/types";
 import { addEvent } from "./commands";
+import {
+  childForBoth,
+  LinkMover,
+  participantForBoth,
+  saysAll,
+  tieForBoth,
+} from "./merge-links";
 import { META_KEYS } from "./store";
 import type { PatchValues, Tx } from "./tx";
 
 /*
  * Two records of the same person become one. Nothing that was recorded is
  * thrown away: names, events, families, findings, notes and media of the
- * duplicate move to the person that stays; only links that would then exist
- * twice are dropped. Events are not compared here, so two births remain two
- * births; `mergeDuplicate` is what settles them, and the relatives.
+ * duplicate move to the person that stays; a link that would then exist
+ * twice becomes one that says what both said (`merge-links.ts`). Events are
+ * not compared here, so two births remain two births; `mergeDuplicate` is
+ * what settles them, and the relatives.
  */
 
 /** How much is recorded for a person; the fuller record is the one to keep. */
@@ -85,13 +90,21 @@ const moveParticipations = (
   keepId: string,
   otherId: string
 ): void => {
-  const taken = new Set(
-    (snapshot.participationsByPerson.get(keepId) ?? []).map(
-      (entry) => `${entry.eventId}:${entry.role}`
-    )
-  );
+  const there = [...(snapshot.participationsByPerson.get(keepId) ?? [])];
   for (const entry of snapshot.participationsByPerson.get(otherId) ?? []) {
-    if (taken.has(`${entry.eventId}:${entry.role}`)) {
+    const index = there.findIndex(
+      (kept) =>
+        kept.eventId === entry.eventId &&
+        kept.role === entry.role &&
+        participantForBoth(kept, entry) !== null
+    );
+    const twin = there[index];
+    const both = twin && participantForBoth(twin, entry);
+    if (twin && both) {
+      if (!saysAll(twin, both)) {
+        there[index] = { ...twin, ...both };
+        tx.update(eventParticipants, twin.id, both);
+      }
       tx.remove(eventParticipants, entry.id);
     } else {
       tx.update(eventParticipants, entry.id, { personId: keepId });
@@ -99,13 +112,11 @@ const moveParticipations = (
   }
 };
 
-const tieKey = (holder: string, named: string, role: string): string =>
-  `${holder}:${named}:${role}`;
-
 /**
  * Ties held by and naming the duplicate move over. A tie between the two
- * would name the person itself, and a tie the person that stays already
- * has with the same role would exist twice: both are dropped.
+ * would name the person itself and is dropped; one the person that stays
+ * already has becomes one with it, unless the two are told differently
+ * ("Pflegekind" and "Nachbar", both of the role `other`).
  */
 const moveAssociations = (
   tx: Tx,
@@ -113,12 +124,10 @@ const moveAssociations = (
   keepId: string,
   otherId: string
 ): void => {
-  const taken = new Set(
-    [
-      ...(snapshot.associationsByPerson.get(keepId) ?? []),
-      ...(snapshot.associationsByAssociate.get(keepId) ?? []),
-    ].map((tie) => tieKey(tie.personId, tie.associateId, tie.role))
-  );
+  const there = [
+    ...(snapshot.associationsByPerson.get(keepId) ?? []),
+    ...(snapshot.associationsByAssociate.get(keepId) ?? []),
+  ].filter((tie) => tie.personId !== otherId && tie.associateId !== otherId);
   const moved = (id: string): string => (id === otherId ? keepId : id);
   const ties = [
     ...(snapshot.associationsByPerson.get(otherId) ?? []),
@@ -132,36 +141,26 @@ const moveAssociations = (
     seen.add(tie.id);
     const personId = moved(tie.personId);
     const associateId = moved(tie.associateId);
-    const key = tieKey(personId, associateId, tie.role);
-    if (personId === associateId || taken.has(key)) {
+    const index = there.findIndex(
+      (kept) =>
+        kept.personId === personId &&
+        kept.associateId === associateId &&
+        kept.role === tie.role &&
+        tieForBoth(kept, tie) !== null
+    );
+    const twin = there[index];
+    const both = twin && tieForBoth(twin, tie);
+    if (personId === associateId) {
+      tx.remove(personAssociations, tie.id);
+    } else if (twin && both) {
+      if (!saysAll(twin, both)) {
+        there[index] = { ...twin, ...both };
+        tx.update(personAssociations, twin.id, both);
+      }
       tx.remove(personAssociations, tie.id);
     } else {
-      taken.add(key);
+      there.push({ ...tie, associateId, personId });
       tx.update(personAssociations, tie.id, { associateId, personId });
-    }
-  }
-};
-
-/** Moves the citations of one row to another; one already there stays. */
-const moveCitations = (
-  tx: Tx,
-  snapshot: TreeSnapshot,
-  kind: TargetKind,
-  fromId: string,
-  toId: string
-): void => {
-  const cited = new Set(
-    (snapshot.citationLinksByTarget.get(targetKey(kind, toId)) ?? []).map(
-      (link) => link.citationId
-    )
-  );
-  for (const link of snapshot.citationLinksByTarget.get(
-    targetKey(kind, fromId)
-  ) ?? []) {
-    if (cited.has(link.citationId)) {
-      tx.remove(citationLinks, link.id);
-    } else {
-      tx.update(citationLinks, link.id, { targetId: toId });
     }
   }
 };
@@ -169,6 +168,7 @@ const moveCitations = (
 const moveFamilies = (
   tx: Tx,
   snapshot: TreeSnapshot,
+  links: LinkMover,
   keepId: string,
   otherId: string
 ): void => {
@@ -188,44 +188,22 @@ const moveFamilies = (
   const childIn = new Map(
     (snapshot.familiesByChild.get(keepId) ?? []).map((child) => [
       child.familyId,
-      child.id,
+      child,
     ])
   );
   for (const child of snapshot.familiesByChild.get(otherId) ?? []) {
     const kept = childIn.get(child.familyId);
     if (kept) {
-      // The citations of the parentage stay, at the row that is kept.
-      moveCitations(tx, snapshot, "family_child", child.id, kept);
+      // What hangs on the parentage stays, at the row that is kept.
+      links.all("family_child", child.id, kept.id);
+      const both = childForBoth(kept, child);
+      if (!saysAll(kept, both)) {
+        tx.update(familyChildren, kept.id, both);
+      }
       tx.remove(familyChildren, child.id);
     } else {
       tx.update(familyChildren, child.id, { childId: keepId });
     }
-  }
-};
-
-/** Moves citations, media and notes; a link already there stays once. */
-export const moveLinks = (
-  tx: Tx,
-  snapshot: TreeSnapshot,
-  kind: TargetKind,
-  keepId: string,
-  otherId: string
-): void => {
-  const from = targetKey(kind, otherId);
-  const to = targetKey(kind, keepId);
-  moveCitations(tx, snapshot, kind, otherId, keepId);
-  const shown = new Set(
-    (snapshot.mediaLinksByTarget.get(to) ?? []).map((link) => link.mediaId)
-  );
-  for (const link of snapshot.mediaLinksByTarget.get(from) ?? []) {
-    if (shown.has(link.mediaId)) {
-      tx.remove(mediaLinks, link.id);
-    } else {
-      tx.update(mediaLinks, link.id, { targetId: keepId });
-    }
-  }
-  for (const note of snapshot.notesByTarget.get(from) ?? []) {
-    tx.update(researchNotes, note.id, { targetId: keepId });
   }
 };
 
@@ -371,11 +349,12 @@ export const mergePersons = (
     // One record would become its own parent.
     throw new Error("mergePersons cannot merge a parent with their child");
   }
+  const links = new LinkMover(tx, snapshot);
   moveNames(tx, snapshot, keepId, otherId);
   moveParticipations(tx, snapshot, keepId, otherId);
-  moveFamilies(tx, snapshot, keepId, otherId);
+  moveFamilies(tx, snapshot, links, keepId, otherId);
   moveAssociations(tx, snapshot, keepId, otherId);
-  moveLinks(tx, snapshot, "person", keepId, otherId);
+  links.all("person", otherId, keepId);
   const { patch, secondLineage } = personTakingIn(
     keep,
     other,

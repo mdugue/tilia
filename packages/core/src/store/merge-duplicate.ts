@@ -17,9 +17,10 @@ import type {
 } from "../snapshot/types";
 import { applyActions, recordAction, replayActions } from "./draft";
 import type { DraftAction } from "./draft";
-import { mergePersons, moveLinks } from "./merge";
+import { mergePersons } from "./merge";
 import type { MergedPair } from "./merge";
 import { canMergeFamilies, mergeFamilies } from "./merge-families";
+import { LinkMover } from "./merge-links";
 import type { Tx } from "./tx";
 
 /*
@@ -193,7 +194,7 @@ const foldEvent = (
   for (const entry of people.moved) {
     tx.update(eventParticipants, entry.id, { eventId: kept.id });
   }
-  moveLinks(tx, snapshot, "event", kept.id, gone.id);
+  new LinkMover(tx, snapshot).all("event", gone.id, kept.id);
   tx.update(events, kept.id, {
     isPrimary: kept.isPrimary || gone.isPrimary,
     uid: kept.uid ?? gone.uid,
@@ -208,7 +209,7 @@ const foldName = (
   gone: PersonName,
   kept: PersonName
 ): boolean => {
-  moveLinks(tx, snapshot, "name", kept.id, gone.id);
+  new LinkMover(tx, snapshot).all("name", gone.id, kept.id);
   tx.update(personNames, kept.id, {
     isPrimary: kept.isPrimary || gone.isPrimary,
   });
@@ -423,7 +424,7 @@ const settleParentage = (steps: Steps, personIds: readonly string[]): void => {
           coupleId
         )) {
           if (addsNothing(row, twin, ["extensions"])) {
-            moveLinks(tx, snapshot, "family_child", twin.id, row.id);
+            new LinkMover(tx, snapshot).all("family_child", row.id, twin.id);
             tx.remove(familyChildren, row.id);
           }
         }

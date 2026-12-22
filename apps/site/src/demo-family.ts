@@ -287,8 +287,6 @@ export type DemoKey = keyof typeof DEMO_PERSONS;
 /** Whether a string is the key of a person of the demo family. */
 export const isDemoKey = (key: string): key is DemoKey => key in DEMO_PERSONS;
 
-export const demoPerson = (key: DemoKey): DemoPerson => DEMO_PERSONS[key];
-
 /** Given name and surname, as the demo writes them. */
 export const demoName = (key: DemoKey): string => {
   const person: DemoPerson = DEMO_PERSONS[key];

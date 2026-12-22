@@ -5,7 +5,6 @@ import { sortRows } from "../../components/data-table/sort";
 import { partnerSlots } from "../../components/editors/family-label";
 import { filterYearOfEvent } from "../../lib/event-year";
 import { placePathsOf, shortPlaceLabel } from "../../lib/place-path";
-import { chronoKey } from "../person/timeline";
 
 export interface FamilyRow {
   id: string;
@@ -49,14 +48,6 @@ export const buildFamilyRows = (snapshot: TreeSnapshot): FamilyRow[] => {
     };
   });
 };
-
-/** Dated events first, in order; undated ones keep their stored order. */
-export const sortFamilyEvents = (events: readonly LifeEvent[]): LifeEvent[] =>
-  events.toSorted(
-    (a, b) =>
-      (chronoKey(a) ?? Number.MAX_SAFE_INTEGER) -
-        (chronoKey(b) ?? Number.MAX_SAFE_INTEGER) || a.sortOrder - b.sortOrder
-  );
 
 /** What the register sorts by when nothing else is chosen: the partners. */
 export const partnersSortValue = (row: FamilyRow): string | null =>
