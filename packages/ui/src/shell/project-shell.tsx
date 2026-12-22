@@ -46,6 +46,7 @@ import {
 import {
   Suspense,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -79,6 +80,12 @@ import { stepWithKeys } from "../lib/undo-keys";
 import { useIsMobile } from "../lib/use-media-query";
 import { byRecent, projectName, useApp } from "../state/app";
 import type { BackupLevel } from "../state/backup";
+import {
+  followFullView,
+  leaveFullView,
+  useFullView,
+  watchFullScreen,
+} from "../state/full-view";
 import { recordVisit } from "../state/history";
 import { useLinkedFile } from "../state/linked-file";
 import { pickAndImport } from "../state/merging";
@@ -345,6 +352,7 @@ const MemoryWarning = () => {
   }
   return (
     <output
+      data-beside=""
       className="border-border bg-warning-soft text-warning flex flex-wrap items-center gap-x-3 gap-y-2 border-b px-4 py-2 text-xs"
       data-slot="memory-warning"
     >
@@ -673,10 +681,45 @@ const MobileChrome = ({
   );
 };
 
+/** Keeps the full view with the address, and with what the browser does. */
+const FullViewWatch = ({ route }: { route: Route }) => {
+  const on = useFullView((state) => state.on);
+  // Before Escape means anything else on the page.
+  useCommand("tree.leaveFull", leaveFullView, { enabled: on });
+  // With the page, not after it: the next one comes with its header.
+  useLayoutEffect(() => {
+    followFullView(route);
+  }, [route]);
+  useEffect(() => {
+    const stop = watchFullScreen();
+    return () => {
+      stop();
+      leaveFullView();
+    };
+  }, []);
+  return null;
+};
+
+/**
+ * Whether the phone's chrome stands around the page. The two are different
+ * trees, so changing over builds the page anew: not while a full view has
+ * the window at another size, or a draft would be gone with it.
+ */
+const useMobileChrome = (): boolean => {
+  const narrow = useIsMobile();
+  const held = useFullView((state) => state.held);
+  const [mobile, setMobile] = useState(narrow);
+  if (!held && mobile !== narrow) {
+    setMobile(narrow);
+    return narrow;
+  }
+  return mobile;
+};
+
 /** Frame around every project view: navigation, search, global dialogs. */
 export const ProjectShell = () => {
   const route = useRoute();
-  const mobile = useIsMobile();
+  const mobile = useMobileChrome();
   usePageTitle(route);
   useCommand("app.sidebar", toggleSidebar);
   // In a text field the keys undo typing first (`stepWithKeys`).
@@ -733,6 +776,7 @@ export const ProjectShell = () => {
       ) : (
         <DesktopChrome route={route}>{outlet}</DesktopChrome>
       )}
+      <FullViewWatch route={route} />
       <GoKeys />
       <CommandPalette />
       <ShortcutHelp />

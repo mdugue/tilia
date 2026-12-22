@@ -84,6 +84,12 @@ export interface UnfoldScene {
   height: number;
 }
 
+/** The column of a panel on its side's drawing: the back is read from its other end. */
+export const columnOn = (
+  { columns }: Panels,
+  { back, column }: { back: boolean; column: number }
+): number => (back ? columns - 1 - column : column);
+
 interface RowFace {
   corner: Vector;
   down: Vector;
@@ -244,4 +250,122 @@ export const unfoldedAt = (
     ],
     width: top[0] - low[0],
   };
+};
+
+/** A part of a side of the sheet, in mm. */
+export interface SidePart {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/** What is seen of one side, and how much larger than at depth 0 at most. */
+interface SeenSide extends SidePart {
+  nearer: number;
+}
+
+interface SeenSides {
+  front: SeenSide | null;
+  back: SeenSide | null;
+}
+
+/** Looks sent through the view, across and down, to find what is in sight. */
+const LOOKS = 24;
+
+const dot = (a: Vector, b: Vector): number =>
+  a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
+/** A face turned to the eye, and the way from the eye to its corner. */
+interface Turned {
+  face: UnfoldFace;
+  from: Vector;
+  off: number;
+}
+
+/** Where a look meets a face: how far away, and where on the panel in mm. */
+const meets = (
+  { face, from, off }: Turned,
+  ray: Vector,
+  panel: { width: number; height: number },
+  scale: number
+): { away: number; across: number; down: number } | null => {
+  const away = off / dot(ray, face.out);
+  const at = sum(negated(from), ray, away);
+  const across = dot(at, face.across) / scale;
+  const down = dot(at, face.down) / scale;
+  const within =
+    away > 0 &&
+    across >= 0 &&
+    across <= panel.width &&
+    down >= 0 &&
+    down <= panel.height;
+  return within ? { across, away, down } : null;
+};
+
+/** `side` with the place `left`, `top` and `around` mm around it. */
+const grown = (
+  side: SeenSide | null,
+  { left, top }: { left: number; top: number },
+  around: number,
+  nearer: number
+): SeenSide => ({
+  bottom: Math.max(side?.bottom ?? 0, top + around),
+  left: Math.min(side?.left ?? Infinity, left - around),
+  nearer: Math.max(side?.nearer ?? 0, nearer),
+  right: Math.max(side?.right ?? 0, left + around),
+  top: Math.min(side?.top ?? Infinity, top - around),
+});
+
+/**
+ * Which part of the front and of the back is in sight, for painting just
+ * that: `view` is a box around the middle of the plan, in pixels, which is
+ * drawn at `scale` pixels a millimetre and seen from `distance` away. A
+ * panel under another one is not in sight.
+ */
+export const seenOf = (
+  { faces, middle }: UnfoldScene,
+  panels: Panels,
+  panel: { width: number; height: number },
+  scale: number,
+  distance: number,
+  view: SidePart
+): SeenSides => {
+  const seen: SeenSides = { back: null, front: null };
+  const turned = faces
+    .map((face): Turned => {
+      const [x, y, z] = sum(face.corner, middle, -1);
+      const from: Vector = [x * scale, y * scale, z * scale - distance];
+      return { face, from, off: dot(from, face.out) };
+    })
+    .filter(({ off }) => off < 0);
+  const stepX = (view.right - view.left) / LOOKS;
+  const stepY = (view.bottom - view.top) / LOOKS;
+  // What lies between two looks belongs to the part as well.
+  const around = Math.max(stepX, stepY) / scale;
+  for (let look = 0; look < LOOKS * LOOKS; look += 1) {
+    const ray: Vector = [
+      view.left + ((look % LOOKS) + 0.5) * stepX,
+      view.top + (Math.floor(look / LOOKS) + 0.5) * stepY,
+      -distance,
+    ];
+    let nearest = Infinity;
+    let hit: { face: UnfoldFace; left: number; top: number } | null = null;
+    for (const one of turned) {
+      const met = meets(one, ray, panel, scale);
+      if (met && met.away < nearest) {
+        nearest = met.away;
+        hit = {
+          face: one.face,
+          left: columnOn(panels, one.face) * panel.width + met.across,
+          top: one.face.row * panel.height + met.down,
+        };
+      }
+    }
+    if (hit) {
+      const side = hit.face.back ? "back" : "front";
+      seen[side] = grown(seen[side], hit, around, 1 / nearest);
+    }
+  }
+  return seen;
 };

@@ -3,6 +3,7 @@ import type { MediaItem } from "@urahn/core";
 import { ChevronLeftIcon, ChevronRightIcon, ImagePlusIcon } from "lucide-react";
 
 import { FileDrop } from "../../components/file-drop";
+import { useFullViewNeeds } from "../../components/full-view-button";
 import { IconButton } from "../../components/icon-button";
 import { MorphLink } from "../../components/morph";
 import { unlinkMedia } from "../../components/panels/link-media";
@@ -25,6 +26,7 @@ const ScanImage = ({ item }: { item: MediaItem }) => {
   const { original } = useOriginal(item, true);
   const source =
     original.status === "ready" ? original.url : item.thumbnailDataUrl;
+  useFullViewNeeds(source !== null || original.status === "loading");
   return source ? (
     <PictureStage
       alt={mediaTitleOf(item)}

@@ -14,6 +14,7 @@ import type { MouseEvent } from "react";
 
 import { createCanvasController } from "../../components/canvas/canvas";
 import { Canvas, CanvasItem } from "../../components/canvas/canvas-parts";
+import { sameRect } from "../../components/canvas/placement";
 import { missingParent } from "../../components/editors/family-plan";
 import { FaceArt } from "../../components/face-art";
 import { TREE_PANEL_SLOT } from "../../components/morph";
@@ -535,12 +536,6 @@ interface ChartCanvasProps {
  * The root person and their parents, in canvas units: a chart too large to
  * be read whole (a phone, many generations) starts there.
  */
-const sameRect = (a: CanvasRect, b: CanvasRect): boolean =>
-  a.left === b.left &&
-  a.top === b.top &&
-  a.right === b.right &&
-  a.bottom === b.bottom;
-
 const homeOf = (scene: ChartScene): CanvasRect | undefined => {
   const { minX, minY } = scene.bounds;
   const home = {
