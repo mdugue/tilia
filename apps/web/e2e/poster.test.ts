@@ -568,6 +568,8 @@ e2e(
       )
     ).toHaveCount(0);
     await byRoleStarting(page, "button", leave).click();
+    // The popover fades out with the same words the toast says.
+    await expect(byRoleStarting(page, "button", leave)).toHaveCount(0);
     await expect(toast(page, leave)).toBeVisible();
     await expect(families).toContainText(branch);
     // The panel lists what was left out, each with its way back.
