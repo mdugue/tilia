@@ -116,6 +116,7 @@ export default {
     },
     newHint: "A name is enough. You can add everything else later.",
     newTitle: "New person",
+    nothingYet: "Nothing is entered yet. A name is enough.",
     notes: {
       hint: "Thoughts, open questions and leads.",
       remove: "Remove note",

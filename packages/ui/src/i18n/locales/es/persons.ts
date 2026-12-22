@@ -120,6 +120,7 @@ export default {
     },
     newHint: "Basta con un nombre. Lo demás puedes completarlo más adelante.",
     newTitle: "Nueva persona",
+    nothingYet: "Todavía no hay nada escrito. Basta con un nombre.",
     notes: {
       hint: "Ideas, preguntas abiertas y pistas.",
       remove: "Quitar nota",

@@ -57,6 +57,8 @@ export interface DataTableProps<Row> {
   defaultSort?: SortState;
   /** Shown instead of the rows when there are none. */
   empty?: ReactNode;
+  /** Height of a row of the phone's list, where its first cell has two lines. */
+  mobileRowHeight?: number;
   /** CSS min-width of the desktop table before it scrolls sideways. */
   minWidth?: string;
   /**
@@ -189,6 +191,7 @@ interface BodyProps<Row> {
   sort: SortState | null;
   onSort: (columnId: string) => void;
   minWidth?: string;
+  mobileRowHeight?: number;
   morphSection?: ListSection;
   glideKey: unknown;
   findText?: (row: Row) => string;
@@ -418,7 +421,7 @@ const MobileRow = <Row,>({
       type="button"
     >
       <span className="block w-full truncate font-medium">
-        {primary?.cell(row)}
+        {(primary?.mobileCell ?? primary?.cell)?.(row)}
       </span>
       <span className="text-muted-foreground flex w-full items-center gap-x-2 overflow-hidden text-xs whitespace-nowrap">
         {rest.map((column) => (
@@ -486,6 +489,7 @@ const MobileList = <Row,>({
   morphSection,
   glideKey,
   findText,
+  mobileRowHeight = MOBILE_ROW_HEIGHT,
 }: BodyProps<Row>) => {
   const visible = useMemo(
     () => columns.filter((column) => !column.hideOnMobile),
@@ -498,7 +502,7 @@ const MobileList = <Row,>({
         className="flex-1"
         findText={findText}
         glideKey={glideKey}
-        itemHeight={MOBILE_ROW_HEIGHT}
+        itemHeight={mobileRowHeight}
         itemKey={rowId}
         items={rows}
         label={label}
@@ -537,6 +541,7 @@ export const DataTable = <Row,>({
   morphSection,
   glideKey,
   findText,
+  mobileRowHeight,
 }: DataTableProps<Row>) => {
   const locale = useLocale();
   const isMobile = useIsMobile();
@@ -573,6 +578,7 @@ export const DataTable = <Row,>({
           // A new sort glides as a new filter does.
           glideKey={[glideKey, sort]}
           label={label}
+          mobileRowHeight={mobileRowHeight}
           minWidth={minWidth}
           morphSection={morphSection}
           onRowAction={openRow}

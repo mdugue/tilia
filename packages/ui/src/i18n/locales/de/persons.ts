@@ -117,6 +117,7 @@ export default {
     },
     newHint: "Ein Name genügt. Alles Weitere kannst du später ergänzen.",
     newTitle: "Neue Person",
+    nothingYet: "Noch ist nichts eingetragen. Ein Name genügt.",
     notes: {
       hint: "Gedanken, offene Fragen und Spuren.",
       remove: "Notiz entfernen",

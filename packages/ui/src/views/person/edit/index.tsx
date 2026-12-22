@@ -1,3 +1,4 @@
+import { toast } from "@ui-sdk/react/toast";
 import { CheckIcon, XIcon } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 
@@ -65,7 +66,11 @@ export const NewPersonView = () => {
 
   /** Creates the person and leads to their page, or on to `then`. */
   const save = async (then?: Route) => {
-    if (storing.current || !dirty) {
+    if (storing.current) {
+      return;
+    }
+    if (!dirty) {
+      toast.error(t("edit.nothingYet"));
       return;
     }
     storing.current = true;
@@ -126,7 +131,7 @@ export const NewPersonView = () => {
     },
     {
       command: "edit.save",
-      disabled: saving || !dirty,
+      disabled: saving,
       icon: CheckIcon,
       id: "save",
       label: t("edit.save"),

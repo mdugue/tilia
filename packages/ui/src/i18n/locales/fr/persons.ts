@@ -121,6 +121,7 @@ export default {
     newHint:
       "Un nom suffit\u00A0: vous pourrez compléter tout le reste plus tard.",
     newTitle: "Nouvelle personne",
+    nothingYet: "Rien n’est encore saisi. Un nom suffit.",
     notes: {
       hint: "Réflexions, questions en suspens et pistes.",
       remove: "Retirer la note",
