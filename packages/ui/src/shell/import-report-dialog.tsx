@@ -84,7 +84,7 @@ const KeptStructures = ({ groups, total }: KeptOverview) => {
   const { t } = useTranslation("transfer");
   return (
     <details className="text-sm">
-      <summary className="cursor-default font-medium">
+      <summary className="font-medium">
         {t("report.kept.summary", { count: total })}
       </summary>
       <div className="text-muted-foreground mt-2 flex flex-col gap-2">
@@ -148,7 +148,7 @@ export const ImportReportDialog = () => {
             {kept.total > 0 ? <KeptStructures {...kept} /> : null}
             {report.warnings.length > 0 ? (
               <details className="text-sm">
-                <summary className="cursor-default font-medium">
+                <summary className="font-medium">
                   {t("report.warnings", { count: report.warnings.length })}
                 </summary>
                 <ul className="urahn-scroll text-muted-foreground mt-2 flex max-h-40 list-disc flex-col gap-1 ps-5">

@@ -17,6 +17,7 @@ import { ChevronDownIcon, XIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { countChanges } from "../../components/edit-page";
+import { IconButton } from "../../components/icon-button";
 import {
   OPEN_ANSWER,
   useSourceKindOptions,
@@ -194,7 +195,7 @@ const Proves = ({ citation, links }: ProvesProps) => {
                           });
                         }}
                       >
-                        {wordsOf([{ claim, link }])}
+                        <span>{wordsOf([{ claim, link }])}</span>
                         <XIcon aria-hidden="true" className="size-3" />
                       </Button>
                     ))}
@@ -207,10 +208,9 @@ const Proves = ({ citation, links }: ProvesProps) => {
                 ) : null}
               </span>
               {editing ? (
-                <Button
-                  aria-label={t("citations.unlink", { name: headName })}
+                <IconButton
+                  label={t("citations.unlink", { name: headName })}
                   className="size-6 shrink-0 p-0"
-                  data-variant="ghost"
                   onClick={() => {
                     void change((tx) => {
                       for (const { link } of items) {
@@ -220,7 +220,7 @@ const Proves = ({ citation, links }: ProvesProps) => {
                   }}
                 >
                   <XIcon aria-hidden="true" />
-                </Button>
+                </IconButton>
               ) : null}
             </li>
           );

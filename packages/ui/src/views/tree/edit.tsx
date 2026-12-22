@@ -157,7 +157,7 @@ export const TreeEditButton = () => {
       run={enter}
     >
       <PencilIcon aria-hidden="true" />
-      {mobile ? null : label}
+      {mobile ? null : <span>{label}</span>}
     </CommandButton>
   );
 };

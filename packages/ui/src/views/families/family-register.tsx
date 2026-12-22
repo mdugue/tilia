@@ -136,6 +136,8 @@ export const FamilyRegister = ({
         cell: (row) => String(row.childCount),
         header: t("register.children"),
         id: "children",
+        mobileCell: (row) =>
+          t("page.figures.children", { count: row.childCount }),
         sortValue: (row) => row.childCount,
         width: "6.5rem",
       },

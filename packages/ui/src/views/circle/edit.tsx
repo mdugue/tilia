@@ -218,7 +218,7 @@ export const SlotCard = ({
     <CanvasItem
       aria-haspopup="dialog"
       aria-label={label}
-      className="border-input text-muted-foreground hover:border-foreground/50 hover:text-foreground absolute flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed bg-transparent px-3 text-sm"
+      className="border-input text-muted-foreground hover:border-foreground/50 hover:text-foreground absolute flex items-center justify-center gap-1.5 rounded-xl border border-dashed bg-transparent px-3 text-sm"
       data-circle-key={slot.key}
       data-orbit="known"
       onClick={() => {

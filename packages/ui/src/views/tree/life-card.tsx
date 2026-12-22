@@ -1,5 +1,4 @@
 import { bindDrag, createLocalStorage, dragThreshold } from "@ui-sdk/core";
-import { Button } from "@ui-sdk/react/button";
 import type { MediaItem } from "@urahn/core";
 import {
   ChevronDownIcon,
@@ -15,6 +14,7 @@ import type {
 } from "react";
 import { create } from "zustand";
 
+import { IconButton } from "../../components/icon-button";
 import { buildJourney } from "../../components/map/geo";
 import type { MapPoint } from "../../components/map/map-canvas";
 import { MapFrame } from "../../components/map/map-frame";
@@ -568,17 +568,16 @@ const FloatingCard = ({
             </Morph>
           </button>
           {children ? null : (
-            <Button
+            <IconButton
               aria-expanded="true"
-              aria-label={t("lifeCard.fold")}
+              label={t("lifeCard.fold")}
               className="size-6"
-              data-variant="ghost"
               onClick={() => {
                 setPlace({ folded: true });
               }}
             >
               <ChevronDownIcon aria-hidden="true" />
-            </Button>
+            </IconButton>
           )}
         </div>
         {children ?? <PersonGlance glance={glance} personId={personId} />}
@@ -662,11 +661,12 @@ export const LifeCard = ({
     setOpenFor(null);
   }
   if (editing && !children) {
+    // On a phone the zoom tools take the foot of the tree: it stands above.
     // While the tree is edited the tree is what is worked on: of the
     // person only the way to their fields stays.
     return (
       <div
-        className={`absolute z-10 ${narrow ? "max-w-[calc(100%-1.5rem)]" : "max-w-80"} ${CORNER_CLASS[narrow ? "bottom-end" : (corners[0] ?? "bottom-end")]}`}
+        className={`absolute z-10 ${narrow ? "max-w-[calc(100%-1.5rem)] max-md:bottom-[calc(4.75rem+env(safe-area-inset-bottom))]" : "max-w-80"} ${CORNER_CLASS[narrow ? "bottom-end" : (corners[0] ?? "bottom-end")]}`}
       >
         <ProfileLink personId={personId} />
       </div>

@@ -51,6 +51,7 @@ import {
   useBackupLine,
 } from "../components/backup-card";
 import { ContextMenu } from "../components/context-menu";
+import { IconButton } from "../components/icon-button";
 import { PersonCard, personCard } from "../components/person-card";
 import { TutorialPlayer } from "../components/tutorials/tutorial-video";
 import { useTranslation } from "../i18n";
@@ -372,15 +373,13 @@ const ShortcutsButton = () => {
   const { t } = useTranslation("shell");
   const label = t("commands.app.shortcuts");
   return (
-    <KeyTip command="app.shortcuts" iconOnly label={label}>
-      <Button
-        aria-label={label}
-        data-variant="ghost"
-        onClick={openShortcutHelp}
-      >
-        <KeyboardIcon aria-hidden="true" />
-      </Button>
-    </KeyTip>
+    <IconButton
+      command="app.shortcuts"
+      label={label}
+      onClick={openShortcutHelp}
+    >
+      <KeyboardIcon aria-hidden="true" />
+    </IconButton>
   );
 };
 
@@ -478,7 +477,7 @@ const DesktopChrome = ({
     >
       <ResizablePanel
         collapsible
-        defaultSize="232px"
+        defaultSize="256px"
         id={SIDEBAR_PANEL}
         maxSize="360px"
         minSize="184px"

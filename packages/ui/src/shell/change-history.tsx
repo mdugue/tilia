@@ -1,4 +1,3 @@
-import { Button } from "@ui-sdk/react/button";
 import {
   Popover,
   PopoverContent,
@@ -9,6 +8,7 @@ import type { ChangeEntry } from "@urahn/core";
 import { HistoryIcon, Redo2Icon, Undo2Icon } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { IconButton } from "../components/icon-button";
 import { useLocale, useTranslation } from "../i18n";
 import { KeyTip } from "../keys/key-tip";
 import { relativeTime } from "../lib/relative-time";
@@ -146,9 +146,11 @@ export const ChangeHistory = () => {
   const history = useChangeHistory(open);
   return (
     <Popover onOpenChange={setOpen} open={open}>
-      <PopoverTrigger aria-label={t("open")} data-variant="ghost">
-        <HistoryIcon aria-hidden="true" />
-      </PopoverTrigger>
+      <KeyTip command={undefined} iconOnly label={t("open")}>
+        <PopoverTrigger aria-label={t("open")} data-variant="ghost">
+          <HistoryIcon aria-hidden="true" />
+        </PopoverTrigger>
+      </KeyTip>
       <PopoverContent
         align="start"
         className="flex w-80 flex-col p-0"
@@ -159,30 +161,26 @@ export const ChangeHistory = () => {
           <PopoverTitle className="font-display flex-1 text-base font-semibold">
             {t("title")}
           </PopoverTitle>
-          <KeyTip command="app.undo" iconOnly label={t("undo")}>
-            <Button
-              aria-label={t("undo")}
-              data-variant="ghost"
-              disabled={!canUndo}
-              onClick={async () => {
-                await run(undo);
-              }}
-            >
-              <Undo2Icon aria-hidden="true" />
-            </Button>
-          </KeyTip>
-          <KeyTip command="app.redo" iconOnly label={t("redo")}>
-            <Button
-              aria-label={t("redo")}
-              data-variant="ghost"
-              disabled={!canRedo}
-              onClick={async () => {
-                await run(redo);
-              }}
-            >
-              <Redo2Icon aria-hidden="true" />
-            </Button>
-          </KeyTip>
+          <IconButton
+            command="app.undo"
+            label={t("undo")}
+            disabled={!canUndo}
+            onClick={async () => {
+              await run(undo);
+            }}
+          >
+            <Undo2Icon aria-hidden="true" />
+          </IconButton>
+          <IconButton
+            command="app.redo"
+            label={t("redo")}
+            disabled={!canRedo}
+            onClick={async () => {
+              await run(redo);
+            }}
+          >
+            <Redo2Icon aria-hidden="true" />
+          </IconButton>
         </div>
         <HistoryList history={history} />
       </PopoverContent>

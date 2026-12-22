@@ -411,7 +411,7 @@ const ChartNodeView = ({
   };
   const slot = {
     "aria-label": node.label,
-    className: `group cursor-pointer outline-none ${leaving ? LEAVING : ""}`,
+    className: `group outline-none ${leaving ? LEAVING : ""}`,
     "data-sosa": node.sosa,
     lead: node.sosa === ROOT_SOSA,
     onBlur: () => {

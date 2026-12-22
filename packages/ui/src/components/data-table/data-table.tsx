@@ -1,5 +1,4 @@
 import type { VirtualItem } from "@ui-sdk/core";
-import { Button } from "@ui-sdk/react/button";
 import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon } from "lucide-react";
 import {
   Fragment,
@@ -16,6 +15,7 @@ import { useCommandHint } from "../../keys/commands";
 import { useListTarget } from "../../keys/targets";
 import { useIsMobile } from "../../lib/use-media-query";
 import type { ListSection } from "../../state/router";
+import { IconButton } from "../icon-button";
 import { markRegister, Morph, REGISTER_SLOT } from "../morph";
 import type { MorphAt } from "../morph";
 import { useRowGlide } from "./row-glide";
@@ -34,6 +34,11 @@ export interface DataTableColumn<Row> {
   /** CSS width such as "8rem"; columns without one share the rest. */
   width?: string;
   align?: "start" | "end";
+  /**
+   * The value in the two-line list on phones, where no header says what it
+   * is: a birth with its star, a number with its word.
+   */
+  mobileCell?: (row: Row) => ReactNode;
   /** Leave the column out of the two-line list on phones. */
   hideOnMobile?: boolean;
 }
@@ -351,7 +356,7 @@ const DesktopTable = <Row,>({
                   <tr
                     aria-current={id === selectedId ? "true" : undefined}
                     aria-rowindex={item.index + 2}
-                    className="group cursor-pointer"
+                    className="group cursor-action"
                     data-found={item.found ? "" : undefined}
                     data-index={item.index}
                     data-ring="inset"
@@ -418,7 +423,7 @@ const MobileRow = <Row,>({
       <span className="text-muted-foreground flex w-full items-center gap-x-2 overflow-hidden text-xs whitespace-nowrap">
         {rest.map((column) => (
           <span className="truncate empty:hidden" key={column.id}>
-            {column.cell(row)}
+            {(column.mobileCell ?? column.cell)(row)}
           </span>
         ))}
       </span>
@@ -456,16 +461,15 @@ const MobileSort = <Row,>({ columns, sort, onSort }: MobileSortProps<Row>) => {
         options={options}
         value={current.value}
       />
-      <Button
-        aria-label={t("table.reverse")}
+      <IconButton
+        label={t("table.reverse")}
         className="size-8"
-        data-variant="ghost"
         onClick={() => {
           onSort(current.value);
         }}
       >
         <Icon aria-hidden="true" />
-      </Button>
+      </IconButton>
     </div>
   );
 };

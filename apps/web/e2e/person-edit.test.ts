@@ -721,7 +721,7 @@ e2e("Back saves the page and leads back to reading", async (app) => {
   await expect(pageTitle(page, WALTER)).toBeVisible();
   await button(page, t("registers:record.edit")).click();
   await titleField(page, t("persons:name.surname")).fill("Lindemann");
-  await button(page, t("shell:nav.back")).click();
+  await page.goBack();
 
   await expect(pageTitle(page, "Walter Hermann Lindemann")).toBeVisible();
   await expect(button(page, t("registers:record.edit"))).toBeVisible();

@@ -43,7 +43,7 @@ const CENTER_HEIGHT = 64;
 
 const CARD =
   "absolute flex items-center gap-2 rounded-xl border ps-2 pe-3 text-start";
-const PLAIN = "border-border bg-elevated hover:border-input cursor-pointer";
+const PLAIN = "border-border bg-elevated hover:border-input";
 /** A name from an entry, no person yet: dashed like an empty place. */
 const NAME_ONLY = "border-border bg-background border-dashed";
 
@@ -434,7 +434,7 @@ const CircleCanvas = ({
       <CanvasItem
         aria-current="true"
         aria-label={name}
-        className={`border-accent bg-accent-soft absolute flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border ${leaving.has(CENTER_KEY(rootId)) ? LEAVING : ""}`}
+        className={`border-accent bg-accent-soft absolute flex flex-col items-center justify-center gap-1 rounded-xl border ${leaving.has(CENTER_KEY(rootId)) ? LEAVING : ""}`}
         data-circle-key={CENTER_KEY(rootId)}
         data-person-id={rootId}
         draggable={false}

@@ -1,13 +1,12 @@
-import { Button } from "@ui-sdk/react/button";
 import { pickAgain, pickOfDay, todayAsJdn } from "@urahn/core";
 import { ShuffleIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { create } from "zustand";
 
+import { IconButton } from "../../components/icon-button";
 import { MorphLink } from "../../components/morph";
 import { useLocale, useTranslation } from "../../i18n";
-import { KeyTip } from "../../keys/key-tip";
 import { useLabels } from "../../lib/labels";
 import { useApp } from "../../state/app";
 import { figuresKey } from "../../state/storage-keys";
@@ -223,22 +222,15 @@ export const Figures = ({ homeId }: FiguresProps) => {
     >
       {canShuffle ? (
         <div className="absolute end-0 top-3 z-10">
-          <KeyTip
-            command={undefined}
-            iconOnly
+          <IconButton
             label={t("overview.figures.shuffle")}
+            onClick={() => {
+              const keys = shuffle();
+              setArriving(keys.filter((key) => !drawn.includes(key)));
+            }}
           >
-            <Button
-              aria-label={t("overview.figures.shuffle")}
-              data-variant="ghost"
-              onClick={() => {
-                const keys = shuffle();
-                setArriving(keys.filter((key) => !drawn.includes(key)));
-              }}
-            >
-              <ShuffleIcon aria-hidden="true" />
-            </Button>
-          </KeyTip>
+            <ShuffleIcon aria-hidden="true" />
+          </IconButton>
         </div>
       ) : null}
       {figures.map((figure) => {

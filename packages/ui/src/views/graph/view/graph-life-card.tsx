@@ -2,6 +2,7 @@ import { Button } from "@ui-sdk/react/button";
 import { marriageOf } from "@urahn/core";
 import { XIcon } from "lucide-react";
 
+import { IconButton } from "../../../components/icon-button";
 import { useTranslation } from "../../../i18n";
 import { useSnapshot } from "../../../state/app";
 import { navigate } from "../../../state/router";
@@ -27,16 +28,15 @@ const UnionDetails = ({ familyId }: { familyId: string }) => {
         <h2 className="min-w-0 flex-1 text-base leading-snug font-semibold">
           {t(`domain:familyTitle.${family?.type ?? "unknown"}`)}
         </h2>
-        <Button
-          aria-label={t("common:actions.close")}
+        <IconButton
+          label={t("common:actions.close")}
           className="max-md:hidden"
-          data-variant="ghost"
           onClick={() => {
             selectUnion(null);
           }}
         >
           <XIcon aria-hidden="true" />
-        </Button>
+        </IconButton>
       </div>
       <dl className={FACTS}>
         <EventFact event={marriage} label={t("card.married")} />

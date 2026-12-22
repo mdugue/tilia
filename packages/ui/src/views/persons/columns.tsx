@@ -12,15 +12,13 @@ import type { PersonRow } from "./rows";
 
 type Labels = ReturnType<typeof useLabels>;
 
-const DateAndPlace = ({
-  date,
-  place,
-  title,
-}: {
+interface DateAndPlaceProps {
   date: string;
   place: string;
   title: string;
-}) => (
+}
+
+const DateAndPlace = ({ date, place, title }: DateAndPlaceProps) => (
   <>
     <span className="tabular-nums">{date}</span>
     {place ? (
@@ -31,6 +29,15 @@ const DateAndPlace = ({
     ) : null}
   </>
 );
+
+/** The same without a header above it: "* 1743 · Lindenthal". */
+const signed = (sign: string, value: DateAndPlaceProps) =>
+  value.date || value.place ? (
+    <>
+      {`${sign} `}
+      <DateAndPlace {...value} />
+    </>
+  ) : null;
 
 const NameCell = ({ row }: { row: PersonRow }) => (
   <span className="flex min-w-0 items-center gap-3">
@@ -51,76 +58,79 @@ const countText = (count: number): string => (count > 0 ? String(count) : "");
 export const personColumns = (
   t: TFunction<"registers">,
   labels: Labels
-): DataTableColumn<PersonRow>[] => [
-  {
-    cell: (row) => <NameCell row={row} />,
-    header: t("persons.columns.name"),
-    id: "name",
-    sortValue: (row) => row.name,
-  },
-  {
-    cell: (row) => (
-      <DateAndPlace
-        date={labels.date(row.birthDate, "short")}
-        place={labels.shortPlace(row.birthPlaceId)}
-        title={labels.place(row.birthPlaceId)}
-      />
-    ),
-    header: t("persons.columns.born"),
-    id: "born",
-    sortValue: (row) => row.birthSort,
-    width: "20%",
-  },
-  {
-    cell: (row) => (
-      <DateAndPlace
-        date={labels.date(row.deathDate, "short")}
-        place={labels.shortPlace(row.deathPlaceId)}
-        title={labels.place(row.deathPlaceId)}
-      />
-    ),
-    header: t("persons.columns.died"),
-    id: "died",
-    sortValue: (row) => row.deathSort,
-    width: "20%",
-  },
-  {
-    align: "end",
-    cell: (row) => <span className="tabular-nums">{formatAge(row)}</span>,
-    header: t("persons.columns.age"),
-    hideOnMobile: true,
-    id: "age",
-    sortValue: (row) => row.ageAtDeath,
-    width: "5.5rem",
-  },
-  {
-    cell: (row) => row.relatives,
-    header: t("persons.columns.relatives"),
-    hideOnMobile: true,
-    id: "relatives",
-    sortValue: (row) => row.relatives,
-    width: "17%",
-  },
-  {
-    align: "end",
-    cell: (row) => (
-      <span className="tabular-nums">{countText(row.childCount)}</span>
-    ),
-    header: t("persons.columns.children"),
-    hideOnMobile: true,
-    id: "children",
-    sortValue: (row) => row.childCount,
-    width: "6.5rem",
-  },
-  {
-    align: "end",
-    cell: (row) => (
-      <span className="tabular-nums">{countText(row.citationCount)}</span>
-    ),
-    header: t("persons.columns.citations"),
-    hideOnMobile: true,
-    id: "citations",
-    sortValue: (row) => row.citationCount,
-    width: "6.5rem",
-  },
-];
+): DataTableColumn<PersonRow>[] => {
+  const birth = (row: PersonRow): DateAndPlaceProps => ({
+    date: labels.date(row.birthDate, "short"),
+    place: labels.shortPlace(row.birthPlaceId),
+    title: labels.place(row.birthPlaceId),
+  });
+  const death = (row: PersonRow): DateAndPlaceProps => ({
+    date: labels.date(row.deathDate, "short"),
+    place: labels.shortPlace(row.deathPlaceId),
+    title: labels.place(row.deathPlaceId),
+  });
+  return [
+    {
+      cell: (row) => <NameCell row={row} />,
+      header: t("persons.columns.name"),
+      id: "name",
+      sortValue: (row) => row.name,
+      // Room for a long name; the relatives take what is left.
+      width: "25%",
+    },
+    {
+      cell: (row) => <DateAndPlace {...birth(row)} />,
+      mobileCell: (row) => signed("*", birth(row)),
+      header: t("persons.columns.born"),
+      id: "born",
+      sortValue: (row) => row.birthSort,
+      width: "16.5%",
+    },
+    {
+      cell: (row) => <DateAndPlace {...death(row)} />,
+      mobileCell: (row) => signed("†", death(row)),
+      header: t("persons.columns.died"),
+      id: "died",
+      sortValue: (row) => row.deathSort,
+      width: "16.5%",
+    },
+    {
+      align: "end",
+      cell: (row) => <span className="tabular-nums">{formatAge(row)}</span>,
+      header: t("persons.columns.age"),
+      hideOnMobile: true,
+      id: "age",
+      sortValue: (row) => row.ageAtDeath,
+      width: "4.75rem",
+    },
+    {
+      cell: (row) => row.relatives,
+      header: t("persons.columns.relatives"),
+      hideOnMobile: true,
+      id: "relatives",
+      sortValue: (row) => row.relatives,
+    },
+    {
+      align: "end",
+      cell: (row) => (
+        <span className="tabular-nums">{countText(row.childCount)}</span>
+      ),
+      header: t("persons.columns.children"),
+      hideOnMobile: true,
+      id: "children",
+      sortValue: (row) => row.childCount,
+      width: "5.75rem",
+    },
+    {
+      align: "end",
+      cell: (row) => (
+        <span className="tabular-nums">{countText(row.citationCount)}</span>
+      ),
+      header: t("persons.columns.citations"),
+      hideOnMobile: true,
+      id: "citations",
+      sortValue: (row) => row.citationCount,
+      width: "7rem",
+    },
+  ];
+};

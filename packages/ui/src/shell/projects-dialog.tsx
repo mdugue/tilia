@@ -23,6 +23,7 @@ import type { LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { FileDrop } from "../components/file-drop";
+import { IconButton } from "../components/icon-button";
 import { STORAGE_ICON } from "../components/storage-info";
 import { useLocale, useTranslation } from "../i18n";
 import { confirm } from "../lib/confirm";
@@ -158,14 +159,13 @@ const ProjectRow = ({ project }: { project: ProjectRef }) => {
         ) : null}
       </button>
       {passing ? null : (
-        <Button
-          aria-label={`${t(keys.confirm)}: ${project.name}`}
-          data-variant="ghost"
+        <IconButton
+          label={`${t(keys.confirm)}: ${project.name}`}
           // Deleting a project with many media files takes a moment.
           onClick={remove}
         >
           <Trash2Icon aria-hidden="true" />
-        </Button>
+        </IconButton>
       )}
     </li>
   );

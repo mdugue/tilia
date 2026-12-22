@@ -29,6 +29,7 @@ import {
 import { EventTypeSelect } from "../../../components/editors/event-type-select";
 import { TextField } from "../../../components/editors/form-parts";
 import { FormSection } from "../../../components/form-section";
+import { IconButton } from "../../../components/icon-button";
 import { PlacePicker } from "../../../components/pickers";
 import { useTranslation } from "../../../i18n";
 import { eventTitle, useLabels } from "../../../lib/labels";
@@ -155,14 +156,13 @@ const EventRow = (props: EventRowProps) => {
           >
             <ChevronRightIcon aria-hidden="true" className="urahn-disclosure" />
           </CollapsibleTrigger>
-          <Button
-            aria-label={t("edit.events.remove", { event: name })}
+          <IconButton
+            label={t("edit.events.remove", { event: name })}
             className="max-md:size-11"
-            data-variant="ghost"
             onClick={onToggle}
           >
             <XIcon aria-hidden="true" />
-          </Button>
+          </IconButton>
         </div>
         <div className={`max-md:col-span-2 ${QUIET_LABELS} ${FLOATING_HINT}`}>
           <DateField

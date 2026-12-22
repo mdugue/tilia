@@ -45,6 +45,7 @@ import {
 import type { ReactNode } from "react";
 
 import { useTranslation } from "../../i18n";
+import { KeyTip } from "../../keys/key-tip";
 import { citationFromLink, linkKey } from "../../lib/citation-from-link";
 import type { LinkCitation } from "../../lib/citation-from-link";
 import { change } from "../../lib/run";
@@ -160,30 +161,30 @@ export const EvidenceMark = ({
 }) => {
   const { t } = useTranslation("persons");
   const empty = count === 0;
+  const label = empty
+    ? t("evidence.addFor", { claim })
+    : t("evidence.mark", { claim, count });
   return (
-    <Button
-      aria-controls={controls}
-      aria-expanded={open}
-      aria-label={
-        empty
-          ? t("evidence.addFor", { claim })
-          : t("evidence.mark", { claim, count })
-      }
-      className="text-muted-foreground shrink-0 gap-1 px-1.5 text-xs tabular-nums"
-      data-empty={empty ? "" : undefined}
-      data-slot="evidence-mark"
-      data-variant="ghost"
-      onClick={onToggle}
-    >
-      {empty ? (
-        <BookPlusIcon aria-hidden="true" className="size-3.5" />
-      ) : (
-        <>
-          <BookOpenIcon aria-hidden="true" className="size-3.5" />
-          {count}
-        </>
-      )}
-    </Button>
+    <KeyTip command={undefined} iconOnly label={label}>
+      <Button
+        aria-controls={controls}
+        aria-expanded={open}
+        aria-label={label}
+        className="text-muted-foreground shrink-0 gap-1 px-1.5 text-xs tabular-nums"
+        data-empty={empty ? "" : undefined}
+        data-variant="ghost"
+        onClick={onToggle}
+      >
+        {empty ? (
+          <BookPlusIcon aria-hidden="true" className="size-3.5" />
+        ) : (
+          <>
+            <BookOpenIcon aria-hidden="true" className="size-3.5" />
+            {count}
+          </>
+        )}
+      </Button>
+    </KeyTip>
   );
 };
 

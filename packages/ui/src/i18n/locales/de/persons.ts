@@ -2,10 +2,8 @@ export default {
   card: { parents: "Eltern" },
   basics: {
     living: {
-      deceased: "verstorben",
       label: "Lebt die Person?",
       living: "lebt",
-      unknown: "unbekannt",
     },
     livingChoice: {
       deceased: "Verstorben",

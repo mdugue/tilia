@@ -144,7 +144,7 @@ const HeldTie = ({ tie, edits, fresh, titled }: HeldTieProps) => {
         />
         <TextValue
           autoFocus={fresh}
-          className="min-w-0 flex-1"
+          className="ms-0 min-w-0 flex-1"
           label={t("ties.words", { name })}
           onChange={(roleDetail) => {
             edits.patch(tie.id, stored, { roleDetail });

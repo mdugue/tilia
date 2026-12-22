@@ -4,10 +4,8 @@ export default {
   },
   basics: {
     living: {
-      deceased: "décédée",
       label: "Cette personne est-elle en vie\u00A0?",
       living: "en vie",
-      unknown: "on ne sait pas",
     },
     livingChoice: {
       deceased: "Décédée",

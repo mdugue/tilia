@@ -10,13 +10,14 @@ import {
   ChevronRightIcon,
   PlusIcon,
   StarIcon,
-  Trash2Icon,
+  XIcon,
 } from "lucide-react";
 import { useState } from "react";
 
 import { nameDraftLabel } from "../../../components/editors/name-draft";
 import type { NameDraft } from "../../../components/editors/name-draft";
 import { FormSection, GroupLabel } from "../../../components/form-section";
+import { IconButton } from "../../../components/icon-button";
 import { useTranslation } from "../../../i18n";
 import { newNameEntry, withMovedName, withPrimaryName } from "./draft";
 import type { NameEntry } from "./draft";
@@ -61,44 +62,40 @@ const FurtherName = ({
             {t(`domain:nameType.${entry.type}`)}
           </span>
         </CollapsibleTrigger>
-        <Button
-          aria-label={t("edit.name.moveUp", { name: label })}
+        <IconButton
+          label={t("edit.name.moveUp", { name: label })}
           className="max-md:size-11"
-          data-variant="ghost"
           disabled={!canMoveUp}
           onClick={() => {
             onMove(-1);
           }}
         >
           <ArrowUpIcon aria-hidden="true" />
-        </Button>
-        <Button
-          aria-label={t("edit.name.moveDown", { name: label })}
+        </IconButton>
+        <IconButton
+          label={t("edit.name.moveDown", { name: label })}
           className="max-md:size-11"
-          data-variant="ghost"
           disabled={!canMoveDown}
           onClick={() => {
             onMove(1);
           }}
         >
           <ArrowDownIcon aria-hidden="true" />
-        </Button>
-        <Button
-          aria-label={t("edit.name.makePrimary", { name: label })}
+        </IconButton>
+        <IconButton
+          label={t("edit.name.makePrimary", { name: label })}
           className="max-md:size-11"
-          data-variant="ghost"
           onClick={onPrimary}
         >
           <StarIcon aria-hidden="true" />
-        </Button>
-        <Button
-          aria-label={t("edit.name.remove", { name: label })}
+        </IconButton>
+        <IconButton
+          label={t("edit.name.remove", { name: label })}
           className="max-md:size-11"
-          data-variant="ghost"
           onClick={onRemove}
         >
-          <Trash2Icon aria-hidden="true" />
-        </Button>
+          <XIcon aria-hidden="true" />
+        </IconButton>
       </div>
       <CollapsiblePanel>
         <div className="ps-7 pt-2 pb-5">

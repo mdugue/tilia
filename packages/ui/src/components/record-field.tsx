@@ -17,13 +17,21 @@ import { Textarea } from "@ui-sdk/react/textarea";
 import { fromCanonical, toCanonical } from "@urahn/core";
 import type { TreeRows } from "@urahn/core";
 import { PlusIcon, Undo2Icon, XIcon } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  createContext,
+  use,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import type { ReactNode } from "react";
 
 import { useTranslation } from "../i18n";
 import { useLabels } from "../lib/labels";
 import { takeBack, useDraftDiff } from "../state/app";
 import { DateField } from "./date-field";
+import { IconButton } from "./icon-button";
 import { useEditing } from "./record-page";
 
 /*
@@ -36,8 +44,14 @@ import { useEditing } from "./record-page";
 /** How a value is set: as a fact, as the record's name, as running text. */
 type Look = "text" | "title" | "prose" | "quote";
 
+/** Whether the name of a value stands beside it, so a field need not repeat it. */
+const LabelledContext = createContext(false);
+
 interface TextValueProps {
-  /** Names the field; also its placeholder unless one is given. */
+  /**
+   * Names the field; also its placeholder unless one is given or the name
+   * stands beside it already (`Fact`).
+   */
   label: string;
   value: string;
   onChange: (value: string) => void;
@@ -77,6 +91,7 @@ export const TextValue = ({
   className = "",
 }: TextValueProps) => {
   const editing = useEditing();
+  const labelled = use(LabelledContext);
   const field = useRef<HTMLElement | null>(null);
   // A row can be asked to take the cursor after it is on the page (it is
   // there as soon as the draft has it), so this is not left to `autoFocus`.
@@ -100,7 +115,7 @@ export const TextValue = ({
     onValueChange: (next: string) => {
       onChange(next);
     },
-    placeholder: placeholder ?? label,
+    placeholder: placeholder ?? (labelled ? undefined : label),
     ref: (node: HTMLElement | null) => {
       field.current = node;
     },
@@ -382,7 +397,7 @@ const EDIT_ROW =
   "grid min-w-0 items-center gap-y-1 [&>:nth-child(-n+2)]:pe-(--row-gap)";
 
 /** A row whose lead stands under an event's kind; narrow, lead and field share the line. */
-export const EDIT_ROW_SHORT = `${EDIT_ROW} grid-cols-[auto_minmax(0,1fr)_var(--row-end)] @2xl:grid-cols-[var(--row-short)_minmax(0,1fr)_var(--row-evidence)_var(--row-end)]`;
+export const EDIT_ROW_SHORT = `${EDIT_ROW} @max-2xl:[&>:first-child]:pe-5! grid-cols-[auto_minmax(0,1fr)_var(--row-end)] @2xl:grid-cols-[var(--row-short)_minmax(0,1fr)_var(--row-evidence)_var(--row-end)]`;
 
 /** A row whose lead stands under an event's kind and date; narrow, the lead has a line of its own. */
 export const EDIT_ROW_LONG = `${EDIT_ROW} grid-cols-[minmax(0,1fr)_minmax(0,1fr)_var(--row-end)] @max-2xl:[&>:first-child]:col-span-3 @2xl:grid-cols-[var(--row-lead)_minmax(0,1fr)_var(--row-evidence)_var(--row-end)]`;
@@ -393,26 +408,16 @@ export const EDIT_END =
 
 /** Takes a link off the page; it stays there, struck through, until saved. */
 export const RemoveButton = ({ label, onClick }: LinkButtonProps) => (
-  <Button
-    aria-label={label}
-    className="shrink-0"
-    data-variant="ghost"
-    onClick={onClick}
-  >
+  <IconButton label={label} className="shrink-0" onClick={onClick}>
     <XIcon aria-hidden="true" />
-  </Button>
+  </IconButton>
 );
 
 /** Brings a link back that was taken off while the page is unsaved. */
 export const RestoreButton = ({ label, onClick }: LinkButtonProps) => (
-  <Button
-    aria-label={label}
-    className="shrink-0"
-    data-variant="ghost"
-    onClick={onClick}
-  >
+  <IconButton label={label} className="shrink-0" onClick={onClick}>
     <Undo2Icon aria-hidden="true" />
-  </Button>
+  </IconButton>
 );
 
 interface AddProps {
@@ -483,7 +488,9 @@ export const Fact = ({ label, empty = false, children }: FactProps) => {
       <dt className="record-label text-muted-foreground @max-md:min-h-0 @max-md:pt-2 @max-md:pb-0.5 @max-md:text-xs">
         {label}
       </dt>
-      <dd className="m-0 min-w-0">{children}</dd>
+      <dd className="m-0 min-w-0">
+        <LabelledContext value>{children}</LabelledContext>
+      </dd>
     </div>
   );
 };
