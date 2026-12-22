@@ -174,7 +174,7 @@ test("whom a partner was with before is a family of its own", () => {
       "Theo",
     ].toSorted()
   );
-  expect(britta.behind).toBe(idOf("Thomas"));
+  expect(britta.behind).toBe(thomas);
   expect(britta.brought).toBe(4);
   // All of them but Anna's own, Lena, Thomas and the strangers.
   expect(thomas.brought).toBe(19);
@@ -182,7 +182,7 @@ test("whom a partner was with before is a family of its own", () => {
     named(goneBy(snapshot, anna, families, left));
   const past = withLevel(NOTHING_LEFT_OUT, britta, "partner");
   expect(goneFrom(past)).toEqual(["Alois", "Georg", "Maria", "Sven"]);
-  expect(canStand(families, britta, past)).toBe(true);
+  expect(canStand(britta, past)).toBe(true);
   expect(familiesBehind(families, thomas)).toContain(britta);
   expect(familiesBehind(families, britta)).toEqual([]);
   // Without his family, hers has nowhere to stand. His children stay with
@@ -192,7 +192,7 @@ test("whom a partner was with before is a family of its own", () => {
   expect(goneFrom(alone)).toHaveLength(thomas.brought - thomas.line.length);
   expect(goneFrom(alone)).not.toContain("Mila");
   expect(goneFrom(alone)).toContain("Georg");
-  expect(canStand(families, britta, alone)).toBe(false);
+  expect(canStand(britta, alone)).toBe(false);
   // Without him, none of them has a tie to her.
   const without = withLevel(NOTHING_LEFT_OUT, thomas, "none");
   for (const name of ["Britta", "Lena", "Mila", "Thomas"]) {

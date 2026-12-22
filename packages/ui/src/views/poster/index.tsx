@@ -56,7 +56,7 @@ import type { CardSetup } from "./card";
 import { useGroupHues } from "./colour-choice";
 import type { GroupHues } from "./colour-choice";
 import { entryWidth } from "./colours";
-import { firstReach, reachTree } from "./cut";
+import { firstReach, reachNow } from "./cut";
 import { DesignPanel, PANEL_SECTIONS } from "./design-panel";
 import type { PanelSection } from "./design-panel";
 import { canDrawApart, releaseDrawer } from "./draw/client";
@@ -66,19 +66,26 @@ import type { SheetData } from "./draw/protocol";
 import type { PickArea } from "./draw/scene";
 import { drawingOfSvg } from "./export";
 import type { PosterDrawing } from "./export";
-import { leavesOut, NOTHING_LEFT_OUT } from "./families";
 import type { KinScope, LeaveWay } from "./families-choice";
 import { fontFilesFor } from "./fonts";
 import {
   keptPerson,
   keptPoster,
+  personChosen,
   useKept,
+  withoutPerson,
   withPerson,
   withPoster,
 } from "./kept";
 import type { Kept, LastPoster } from "./kept";
 import { useGone } from "./kin";
-import { drawnIn, hueOrderOf, layoutPoster, POSTER_PARTS } from "./layout";
+import {
+  drawnIn,
+  hueOrderOf,
+  layoutPoster,
+  POSTER_PARTS,
+  treeBefore,
+} from "./layout";
 import type {
   PosterKind,
   PosterLayout,
@@ -131,6 +138,7 @@ import { useFontMetrics } from "./use-metrics";
 import {
   NO_GROUPS,
   useArtWords,
+  useIncludeOf,
   usePosterOptions,
   useWordsData,
 } from "./use-options";
@@ -1109,9 +1117,9 @@ type ChangeKept = (change: (before: Kept) => Kept) => void;
 /**
  * How far a poster reaches from its person. Stems draw everyone: in a
  * large family the first poster holds to the relatives a sheet can carry
- * (`comfortableReach`), and "Wer aufs Poster kommt" widens it. `startedAt` is that first
- * reach while the poster still has it. A degree chosen holds for every
- * kind that can be held to one.
+ * (`comfortableReach`), and "Wer aufs Poster kommt" widens it.
+ * `startedAt` is that first reach while the poster still has it. A degree
+ * chosen holds for every kind that can be held to one.
  */
 const useReach = (
   rootId: string,
@@ -1134,12 +1142,10 @@ const useReach = (
       withPerson(before, rootId, { ...keptPerson(before, rootId), reach })
     );
   };
-  if (!reachOffered(kind, part, plain)) {
-    return { reach: null, setReach, startedAt: null };
-  }
-  return chosen === undefined
-    ? { reach: first, setReach, startedAt: first }
-    : { reach: chosen, setReach, startedAt: null };
+  return {
+    ...reachNow(chosen, first, reachOffered(kind, part, plain)),
+    setReach,
+  };
 };
 
 /** The families of a poster: who is left out, and how that changes. */
@@ -1147,21 +1153,22 @@ const useKin = (
   rootId: string,
   kept: Kept,
   changeKept: ChangeKept,
-  reach: number | null
-): { gone: ReadonlySet<string>; kin: KinScope } => {
+  reach: number | null,
+  look: PosterLook
+): KinScope => {
   const { part } = usePosterRoute();
   const { left } = keptPerson(kept, rootId);
   const { families, gone } = useGone(rootId, left);
   const snapshot = useSnapshot();
   const everyone = part === "everyone";
-  const near = useMemo(
+  const include = useIncludeOf(look);
+  const there = useMemo(
     () =>
-      everyone && reach !== null
-        ? reachTree(snapshot, rootId, reach, true).snapshot.persons
-        : null,
-    [everyone, reach, rootId, snapshot]
+      treeBefore(snapshot, { part, reach, rootId }, include).reached.snapshot
+        .persons,
+    [include, part, reach, rootId, snapshot]
   );
-  const kin = useMemo(
+  return useMemo(
     (): KinScope => ({
       families,
       left,
@@ -1175,13 +1182,12 @@ const useKin = (
       },
       everyone,
       gone,
-      near,
+      there,
       partners: part !== "ancestors",
       rootId,
     }),
-    [changeKept, everyone, families, gone, left, near, part, rootId]
+    [changeKept, everyone, families, gone, left, part, rootId, there]
   );
-  return { gone, kin };
 };
 
 /** Says that something changed the poster, with the way back. */
@@ -1231,8 +1237,7 @@ const useResets = (
   const forget = (changes: Parameters<typeof withPoster>[2]) => {
     changeKept((before) => withPoster(before, shownAs, changes));
   };
-  const leaving = leavesOut(person.left);
-  const reachChosen = person.reach !== undefined;
+  const chosenFor = personChosen(person);
   /** Whether a section differs besides the look, and what forgets that. */
   const beside: Partial<Record<PanelSection, [boolean, () => void]>> = {
     colours: [
@@ -1248,11 +1253,9 @@ const useResets = (
       },
     ],
     scope: [
-      leaving || reachChosen,
+      chosenFor,
       () => {
-        changeKept((before) =>
-          withPerson(before, rootId, { left: NOTHING_LEFT_OUT })
-        );
+        changeKept((before) => withoutPerson(before, rootId));
       },
     ],
     text: [
@@ -1263,8 +1266,9 @@ const useResets = (
     ],
   };
   const resets: Partial<Record<PanelSection, () => void>> = {};
+  const keysOf = lookKeysOf(kind, part, format === "card");
   for (const section of PANEL_SECTIONS) {
-    const keys = lookKeysOf(section, kind, part, format === "card");
+    const keys = keysOf[section];
     const [differs, restore] = beside[section] ?? [false, null];
     if (differs || lookDiffers(look, keys)) {
       resets[section] = said(() => {
@@ -1274,20 +1278,18 @@ const useResets = (
     }
   }
   const chosen =
-    leaving ||
-    reachChosen ||
-    [mark, paper, title].some((value) => value !== undefined);
+    chosenFor || [mark, paper, title].some((value) => value !== undefined);
   return {
     resetAll:
       chosen || anyDiffers(look)
         ? said(() => {
             changeLook(DEFAULT_LOOK);
             changeKept((before) =>
-              withPoster(
-                withPerson(before, rootId, { left: NOTHING_LEFT_OUT }),
-                shownAs,
-                { mark: null, paper: null, title: null }
-              )
+              withPoster(withoutPerson(before, rootId), shownAs, {
+                mark: null,
+                paper: null,
+                title: null,
+              })
             );
           })
         : null,
@@ -1458,7 +1460,7 @@ const Designing = ({ rootId }: { rootId: string }) => {
   useLastPoster(changeKept, { format, id: rootId, kind, part, plain });
   const pickPopover = useMemo(() => createPopoverController<Pick>(), []);
   const { reach, setReach, startedAt } = useReach(rootId, kept, changeKept);
-  const { gone, kin } = useKin(rootId, kept, changeKept, reach);
+  const kin = useKin(rootId, kept, changeKept, reach, look);
   /** Whom the choice pointed at in the popover would take off. */
   const [veiled, setVeiled] = useState<ReadonlySet<string> | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -1486,7 +1488,15 @@ const Designing = ({ rootId }: { rootId: string }) => {
   const options = usePosterOptions(
     look,
     nameStyle,
-    { card: format === "card", gone, kind, part, plain, reach, rootId },
+    {
+      card: format === "card",
+      gone: kin.gone,
+      kind,
+      part,
+      plain,
+      reach,
+      rootId,
+    },
     measured
   );
   const { layout, progress, stale } = usePosterLayout(options, metrics);

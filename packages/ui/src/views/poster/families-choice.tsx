@@ -1,5 +1,5 @@
 import { Button } from "@ui-sdk/react/button";
-import { ancestorsOf, firstGivenName } from "@urahn/core";
+import { ancestorsOf, childrenOf, firstGivenName } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 import type { TFunction } from "i18next";
 import { XIcon } from "lucide-react";
@@ -7,6 +7,7 @@ import { useMemo, useState } from "react";
 
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
+import { listOf } from "../../lib/lists";
 import { useSnapshot } from "../../state/app";
 import { Choice } from "./choice";
 import {
@@ -40,8 +41,8 @@ export interface KinScope {
   everyone: boolean;
   /** Who stays away by what was chosen. */
   gone: ReadonlySet<string>;
-  /** Who is within the degree of kinship a poster is held to; null: all. */
-  near: { has: (id: string) => boolean } | null;
+  /** Who would be on the poster with no one left out. */
+  there: { has: (id: string) => boolean };
   /** The poster shows partners at all; one of ancestors has none. */
   partners: boolean;
 }
@@ -51,15 +52,15 @@ type Labels = ReturnType<typeof useLabels>;
 /** Listed at first; a large family has more, shown when asked for. */
 const LISTED = 6;
 
-/** Those of them the poster's degree of kinship lets on. */
-const reached = ({ near }: KinScope, ids: readonly string[]): string[] =>
-  ids.filter((id) => near === null || near.has(id));
+/** Those of them who can be on this poster at all. */
+const present = ({ there }: KinScope, ids: readonly string[]): string[] =>
+  ids.filter((id) => there.has(id));
 
-/** The person's own partners: all of them, whom their own family is known or not. */
-const ownFamilies = ({ families, near, partners }: KinScope) =>
-  partners
-    ? families.married.filter((family) =>
-        family.own.some((id) => near === null || near.has(id))
+/** The person's own partners, whether or not their own family is known. */
+const ownFamilies = (kin: KinScope) =>
+  kin.partners
+    ? kin.families.married.filter(
+        (family) => present(kin, family.own).length > 0
       )
     : [];
 
@@ -69,8 +70,8 @@ const standing = (kin: KinScope, families: readonly MarriedFamily[]) =>
     ? families.filter(
         (family) =>
           family.own.length === 0 &&
-          reached(kin, family.others).length > 0 &&
-          canStand(kin.families, family, kin.left)
+          present(kin, family.others).length > 0 &&
+          canStand(family, kin.left)
       )
     : [];
 
@@ -86,12 +87,12 @@ const otherFamilies = (kin: KinScope): MarriedFamily[] => {
 };
 
 /** Whom no tie leads to; a poster held to a degree has none of them. */
-const looseOnes = ({ everyone, families, near }: KinScope) =>
-  everyone && near === null ? families.apart : [];
+const looseOnes = (kin: KinScope) =>
+  kin.everyone ? present(kin, kin.families.apart) : [];
 
 /** Everyone a partner brings, those behind their family included. */
 const broughtBy = (kin: KinScope, family: MarriedFamily): string[] =>
-  reached(kin, [
+  present(kin, [
     ...family.others,
     ...familiesBehind(kin.families, family).flatMap(({ others, partners }) => [
       ...partners,
@@ -112,10 +113,6 @@ export const familiesShown = (kin: KinScope): boolean =>
   looseOnes(kin).length > 0 ||
   kin.left.branches.length > 0;
 
-/** Names in a row, "Britta, Mila und Theo". */
-const listed = (names: readonly string[], locale: string): string =>
-  new Intl.ListFormat(locale, { type: "conjunction" }).format(names);
-
 /** So many partners a family is named by; the others are counted. */
 const NAMED = 2;
 
@@ -133,9 +130,9 @@ const partnersNamed = (
   const names = partners
     .slice(0, more > 0 ? NAMED : partners.length)
     .map((id) => labels.person(id, "short"));
-  return listed(
-    more > 0 ? [...names, t("kin.more", { count: more })] : names,
-    labels.locale
+  return listOf(
+    labels.locale,
+    more > 0 ? [...names, t("kin.more", { count: more })] : names
   );
 };
 
@@ -182,9 +179,9 @@ const givenNames = (
   personIds: readonly string[],
   labels: Labels
 ): string =>
-  listed(
-    personIds.map((id) => firstGivenName(snapshot, id) || labels.person(id)),
-    labels.locale
+  listOf(
+    labels.locale,
+    personIds.map((id) => firstGivenName(snapshot, id) || labels.person(id))
   );
 
 /** One switch for each family, the first few until all are asked for. */
@@ -238,11 +235,7 @@ const GoneToo = ({ family }: { family: MarriedFamily }) => {
   const labels = useLabels();
   const children = new Set(
     family.own.flatMap((id) =>
-      (snapshot.familiesByPartner.get(id) ?? []).flatMap((familyId) =>
-        (snapshot.childrenByFamily.get(familyId) ?? []).map(
-          (child) => child.childId
-        )
-      )
+      childrenOf(snapshot, id).map(({ childId }) => childId)
     )
   );
   return children.size > 0 ? (

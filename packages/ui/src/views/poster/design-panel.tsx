@@ -6,11 +6,6 @@ import {
   AccordionTrigger,
 } from "@ui-sdk/react/accordion";
 import { Button } from "@ui-sdk/react/button";
-import {
-  SegmentedControl,
-  SegmentedControlIndicator,
-  SegmentedControlItem,
-} from "@ui-sdk/react/segmented-control";
 import type { TFunction } from "i18next";
 import {
   ChartGanttIcon,
@@ -155,24 +150,15 @@ const StemsChoice = ({
   const shown = bridges && look.descent === "both" ? "father" : look.descent;
   return (
     <>
-      <SegmentedControl
-        aria-label={t("descent.label")}
-        className="w-full"
-        onValueChange={(next: unknown) => {
-          const found = offered.find((value) => value === next);
-          if (found) {
-            onChange({ descent: found });
-          }
+      <Choice
+        label={t("descent.label")}
+        nameOf={(value) => t(`descent.${value}`)}
+        onChange={(next) => {
+          onChange({ descent: next });
         }}
         value={shown}
-      >
-        <SegmentedControlIndicator />
-        {offered.map((value) => (
-          <SegmentedControlItem className="flex-1" key={value} value={value}>
-            {t(`descent.${value}`)}
-          </SegmentedControlItem>
-        ))}
-      </SegmentedControl>
+        values={offered}
+      />
       {bridges ? <BridgesChoice look={look} onChange={onChange} /> : null}
     </>
   );
@@ -514,24 +500,13 @@ const PartChoice = ({
     return null;
   }
   return (
-    <SegmentedControl
-      aria-label={t("part.label")}
-      className="w-full"
-      onValueChange={(next: unknown) => {
-        const found = parts.find((value) => value === next);
-        if (found) {
-          onChange(found);
-        }
-      }}
+    <Choice
+      label={t("part.label")}
+      nameOf={(value) => t(`part.${value}`)}
+      onChange={onChange}
       value={part}
-    >
-      <SegmentedControlIndicator />
-      {parts.map((value) => (
-        <SegmentedControlItem className="flex-1" key={value} value={value}>
-          {t(`part.${value}`)}
-        </SegmentedControlItem>
-      ))}
-    </SegmentedControl>
+      values={parts}
+    />
   );
 };
 
@@ -964,13 +939,7 @@ const Section = ({
     </AccordionHeader>
     <AccordionPanel className="text-foreground flex flex-col gap-3">
       {children}
-      {reset ? (
-        <ResetButton
-          onReset={() => {
-            reset();
-          }}
-        />
-      ) : null}
+      {reset ? <ResetButton onReset={reset} /> : null}
     </AccordionPanel>
   </AccordionItem>
 );

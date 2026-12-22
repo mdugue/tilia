@@ -1,3 +1,4 @@
+import { childrenOf, parentsOf, partnersOf } from "@urahn/core";
 import type { FamilyPartner, TreeSnapshot } from "@urahn/core";
 
 import { degreesFrom } from "./cut";
@@ -60,11 +61,11 @@ export interface MarriedFamily {
    */
   line: readonly string[];
   /**
-   * The family it married into, by its first partner; `null` for the one
-   * of the person. A partner's earlier partner brings a family as well,
-   * and it can stay away while the partner's own stays.
+   * The family it married into; `null` for the one of the person. A
+   * partner's earlier partner brings a family as well, and it can stay
+   * away while the partner's own stays.
    */
-  behind: string | null;
+  behind: MarriedFamily | null;
   /** How many come with the partners: `others` and the families behind them. */
   brought: number;
 }
@@ -78,9 +79,16 @@ export interface Families {
   married: readonly MarriedFamily[];
   /** Persons no tie leads to. */
   apart: readonly string[];
+  /** Everyone a tie leads to. */
+  tied: ReadonlySet<string>;
 }
 
-const NO_FAMILIES: Families = { apart: [], blood: new Set(), married: [] };
+const NO_FAMILIES: Families = {
+  apart: [],
+  blood: new Set(),
+  married: [],
+  tied: new Set(),
+};
 
 /**
  * Parents, partners, children and siblings: everyone one family away.
@@ -113,10 +121,8 @@ const marriedIn = (
   blood: ReadonlySet<string>,
   personId: string
 ): boolean =>
-  (snapshot.familiesByPartner.get(personId) ?? []).some((familyId) =>
-    (snapshot.partnersByFamily.get(familyId) ?? []).some((partner) =>
-      blood.has(partner.personId)
-    )
+  partnersOf(snapshot, personId).some(
+    ({ partnerId }) => partnerId !== null && blood.has(partnerId)
   );
 
 /** The person's partners in the order of their unions, with their children. */
@@ -184,6 +190,27 @@ const lineFrom = (snapshot: TreeSnapshot, personId: string): Set<string> => {
   return line;
 };
 
+/** The blood relatives of several persons at once, themselves included. */
+const bloodOf = (
+  snapshot: TreeSnapshot,
+  personIds: readonly string[]
+): Set<string> => {
+  const blood = new Set(personIds);
+  // A set also hands out what is added while it is walked: first everyone
+  // before them, then whoever descends from any of those.
+  for (const id of blood) {
+    for (const { parentId } of parentsOf(snapshot, id)) {
+      blood.add(parentId);
+    }
+  }
+  for (const id of blood) {
+    for (const { childId } of childrenOf(snapshot, id)) {
+      blood.add(childId);
+    }
+  }
+  return blood;
+};
+
 /** A group of persons tied to each other, past `known`, and their doors. */
 interface Group {
   members: readonly string[];
@@ -219,14 +246,18 @@ const groupsPast = (
 const familiesIn = (
   snapshot: TreeSnapshot,
   group: Group,
-  known: ReadonlySet<string>,
+  blood: ReadonlySet<string>,
   unions: ReadonlyMap<string, readonly string[]>
 ): MarriedFamily[] => {
   const order = [...unions.keys()];
   const found: MarriedFamily[] = [];
-  const open = [{ behind: null as string | null, group, known }];
+  // Whoever has a place already; no two groups have a tie to each other.
+  const kin = new Set(blood);
+  const open: { behind: MarriedFamily | null; group: Group }[] = [
+    { behind: null, group },
+  ];
   // A list also hands out what is added while it is walked.
-  for (const { behind, group: next, known: past } of open) {
+  for (const { behind, group: next } of open) {
     const doors = new Set(next.partners);
     const own = behind === null ? order.filter((id) => doors.has(id)) : [];
     const partners = [
@@ -234,44 +265,98 @@ const familiesIn = (
       ...next.partners.filter((id) => !own.includes(id)),
     ];
     const line = new Set(own.flatMap((id) => [...lineFrom(snapshot, id)]));
-    const kin = new Set(past);
-    for (const id of partners) {
+    for (const id of bloodOf(snapshot, partners)) {
       kin.add(id);
-      if (next.members.length > partners.length) {
-        for (const relative of degreesFrom(snapshot, id).keys()) {
-          kin.add(relative);
-        }
-      }
     }
     const others = next.members.filter((id) => kin.has(id) && !doors.has(id));
+    const behindIt: Group[] = [];
     for (const further of groupsPast(snapshot, next.members, kin)) {
       if (further.partners.length > 0) {
-        open.push({ behind: partners[0] ?? null, group: further, known: kin });
+        behindIt.push(further);
       } else {
-        // Tied without a partner: a brother or sister whose parents are
-        // not in the tree. They belong to this family.
+        // Tied without a partner, like a brother or sister whose parents
+        // are not in the tree: they belong to this family.
         others.push(...further.members);
       }
     }
-    found.push({
+    const family: MarriedFamily = {
       behind,
       brought: 0,
-      line: [...line].filter((id) => !(past.has(id) || own.includes(id))),
+      line: [...line].filter((id) => !(blood.has(id) || own.includes(id))),
       others,
       own,
       partners,
       shared: own.flatMap((id) => unions.get(id) ?? []),
-    });
+    };
+    found.push(family);
+    for (const further of behindIt) {
+      open.push({ behind: family, group: further });
+    }
   }
   // Whoever hangs on a family stands behind it in the list.
   for (const family of found.toReversed()) {
     family.brought += family.others.length;
-    const before = found.find(({ partners }) => partners[0] === family.behind);
-    if (before) {
-      before.brought += family.partners.length + family.brought;
+    if (family.behind) {
+      family.behind.brought += family.partners.length + family.brought;
     }
   }
   return found;
+};
+
+/** Everyone tied to `rootId`, past no one in `away` and no cut branch. */
+const tiedTo = (
+  snapshot: TreeSnapshot,
+  rootId: string,
+  away: ReadonlySet<string>,
+  branches: readonly LeftBranch[]
+): Set<string> => {
+  const up = new Set<string>();
+  const down = new Set<string>();
+  for (const { personId, way } of branches) {
+    if (way === "up") {
+      up.add(personId);
+    } else {
+      for (const id of snapshot.familiesByPartner.get(personId) ?? []) {
+        down.add(id);
+      }
+    }
+  }
+  const tied = new Set([rootId]);
+  const reach = (id: string) => {
+    if (!away.has(id) && snapshot.persons.has(id)) {
+      tied.add(id);
+    }
+  };
+  const reachPartners = (familyId: string) => {
+    for (const partner of snapshot.partnersByFamily.get(familyId) ?? []) {
+      reach(partner.personId);
+    }
+  };
+  const reachChildren = (familyId: string) => {
+    for (const child of down.has(familyId)
+      ? []
+      : (snapshot.childrenByFamily.get(familyId) ?? [])) {
+      if (!up.has(child.childId)) {
+        reach(child.childId);
+      }
+    }
+  };
+  for (const id of tied) {
+    for (const familyId of snapshot.familiesByPartner.get(id) ?? []) {
+      reachPartners(familyId);
+      reachChildren(familyId);
+    }
+    if (up.has(id)) {
+      continue;
+    }
+    for (const { familyId } of snapshot.familiesByChild.get(id) ?? []) {
+      if (!down.has(familyId)) {
+        reachPartners(familyId);
+        reachChildren(familyId);
+      }
+    }
+  }
+  return tied;
 };
 
 /** The families that married into the one of `rootId`. */
@@ -313,6 +398,7 @@ export const familiesAround = (
   return {
     apart,
     blood,
+    tied: tiedTo(snapshot, rootId, new Set(), []),
     married: ranked
       .toSorted(
         (a, b) => a.rank - b.rank || b.family.brought - a.family.brought
@@ -341,37 +427,24 @@ export const familiesBehind = (
   { married }: Families,
   family: MarriedFamily
 ): MarriedFamily[] => {
-  const doors = new Set(family.partners.slice(0, 1));
-  const found = new Set<MarriedFamily>();
-  let before = -1;
-  while (before < found.size) {
-    before = found.size;
+  const found = new Set([family]);
+  // A set also hands out what is added while it is walked.
+  for (const before of found) {
     for (const next of married) {
-      if (next.behind !== null && doors.has(next.behind) && !found.has(next)) {
+      if (next.behind === before) {
         found.add(next);
-        for (const id of next.partners.slice(0, 1)) {
-          doors.add(id);
-        }
       }
     }
   }
-  return married.filter((next) => found.has(next));
+  return married.filter((next) => next !== family && found.has(next));
 };
 
 /** Whether the family it hangs on is on the poster, so it can be there too. */
-export const canStand = (
-  { married }: Families,
-  family: MarriedFamily,
-  left: LeftOut
-): boolean => {
-  let { behind } = family;
-  while (behind !== null) {
-    const door = behind;
-    const before = married.find(({ partners }) => partners[0] === door);
-    if (!before || levelOf(before, left) !== null) {
+export const canStand = (family: MarriedFamily, left: LeftOut): boolean => {
+  for (let { behind } = family; behind; { behind } = behind) {
+    if (levelOf(behind, left)) {
       return false;
     }
-    ({ behind } = before);
   }
   return true;
 };
@@ -393,9 +466,6 @@ export const withLevel = (
   return { ...left, families };
 };
 
-const isBranch = (branch: LeftBranch, personId: string, way: BranchWay) =>
-  branch.personId === personId && branch.way === way;
-
 /** `left` with a branch left out as well, or back again. */
 export const withBranch = (
   left: LeftOut,
@@ -403,68 +473,12 @@ export const withBranch = (
   gone: boolean
 ): LeftOut => {
   const branches = left.branches.filter(
-    (branch) => !isBranch(branch, personId, way)
+    (branch) => !(branch.personId === personId && branch.way === way)
   );
   return {
     ...left,
     branches: gone ? [...branches, { personId, way }] : branches,
   };
-};
-
-/** Everyone tied to `rootId`, past no one in `away` and no cut branch. */
-const tiedTo = (
-  snapshot: TreeSnapshot,
-  rootId: string,
-  away: ReadonlySet<string>,
-  branches: readonly LeftBranch[]
-): Set<string> => {
-  const up = new Set<string>();
-  const down = new Set<string>();
-  for (const { personId, way } of branches) {
-    if (way === "up") {
-      up.add(personId);
-    } else {
-      for (const id of snapshot.familiesByPartner.get(personId) ?? []) {
-        down.add(id);
-      }
-    }
-  }
-  const tied = new Set([rootId]);
-  const reach = (id: string) => {
-    if (!away.has(id) && snapshot.persons.has(id)) {
-      tied.add(id);
-    }
-  };
-  const partnersOf = (familyId: string) => {
-    for (const partner of snapshot.partnersByFamily.get(familyId) ?? []) {
-      reach(partner.personId);
-    }
-  };
-  const childrenOf = (familyId: string) => {
-    for (const child of down.has(familyId)
-      ? []
-      : (snapshot.childrenByFamily.get(familyId) ?? [])) {
-      if (!up.has(child.childId)) {
-        reach(child.childId);
-      }
-    }
-  };
-  for (const id of tied) {
-    for (const familyId of snapshot.familiesByPartner.get(id) ?? []) {
-      partnersOf(familyId);
-      childrenOf(familyId);
-    }
-    if (up.has(id)) {
-      continue;
-    }
-    for (const { familyId } of snapshot.familiesByChild.get(id) ?? []) {
-      if (!down.has(familyId)) {
-        partnersOf(familyId);
-        childrenOf(familyId);
-      }
-    }
-  }
-  return tied;
 };
 
 /**
@@ -485,7 +499,7 @@ export const goneBy = (
     return gone;
   }
   for (const family of families.married) {
-    if (!canStand(families, family, left)) {
+    if (!canStand(family, left)) {
       for (const id of [...family.partners, ...family.others]) {
         gone.add(id);
       }
@@ -510,9 +524,8 @@ export const goneBy = (
   for (const id of away) {
     gone.add(id);
   }
-  const before = tiedTo(snapshot, rootId, new Set(), []);
   const after = tiedTo(snapshot, rootId, gone, left.branches);
-  for (const id of before) {
+  for (const id of families.tied) {
     if (!after.has(id)) {
       gone.add(id);
     }

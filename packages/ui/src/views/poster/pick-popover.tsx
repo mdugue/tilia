@@ -148,6 +148,9 @@ const TitlePick = ({ context }: { context: PickContext }) => {
 const elsewhere = (event: MouseEvent) =>
   event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
 
+/** A line of the popover: as wide as its words need, over two lines if they must. */
+const WAY = "h-auto min-h-9 justify-start py-1.5 text-start whitespace-normal";
+
 /**
  * A way on from a person: a real link, so Cmd/Ctrl-click opens it in a
  * new tab and leaves the popover open; a plain click closes it behind.
@@ -164,7 +167,7 @@ const Way = ({
   close: () => void;
 }) => (
   <Button
-    className="h-auto min-h-9 justify-start py-1.5 text-start whitespace-normal"
+    className={WAY}
     data-variant="ghost"
     onClick={(event: MouseEvent) => {
       if (!elsewhere(event)) {
@@ -196,7 +199,7 @@ const MarkWay = ({
   const marking = context.markId === personId;
   return (
     <Button
-      className="h-auto min-h-9 justify-start py-1.5 text-start whitespace-normal"
+      className={WAY}
       data-variant="ghost"
       onClick={() => {
         close();
@@ -240,7 +243,7 @@ const LeaveWays = ({
         };
         return (
           <Button
-            className="h-auto min-h-9 justify-start py-1.5 text-start whitespace-normal"
+            className={WAY}
             data-variant="ghost"
             key={way.key}
             onBlur={clear}

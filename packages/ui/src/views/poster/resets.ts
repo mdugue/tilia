@@ -1,5 +1,6 @@
 import { buildOf } from "./design-panel";
 import type { PanelSection } from "./design-panel";
+import { INCLUDE_KEYS } from "./include";
 import type { PosterKind, PosterPart } from "./layout";
 import { DEFAULT_LOOK } from "./look";
 import type { PosterLook } from "./look";
@@ -27,22 +28,18 @@ const TEXT_KEYS: readonly LookKey[] = [
   "shortNames",
 ];
 
-/** The keys behind what a section shows for this kind and part. */
+/** The keys behind what each section shows for this kind and part. */
 export const lookKeysOf = (
-  section: PanelSection,
   kind: PosterKind,
   part: PosterPart,
   card: boolean
-): readonly LookKey[] => {
+): Record<PanelSection, readonly LookKey[]> => {
   const build = buildOf(kind, part);
-  const keys: Record<PanelSection, readonly LookKey[]> = {
+  return {
     about: [],
     scope: [
-      "formerPartners",
-      "infants",
+      ...INCLUDE_KEYS,
       "livingYears",
-      "stepChildren",
-      "unnamed",
       ...(build.deep ? (["generations"] as const) : []),
       ...(build.siblings ? (["otherParents", "siblings"] as const) : []),
     ],
@@ -62,7 +59,6 @@ export const lookKeysOf = (
       ? ["folded", "foldMarks", "sheet"]
       : ["grid", "output", "sheet", "wall"],
   };
-  return keys[section];
 };
 
 /** Whether one of these choices is not as it starts. */

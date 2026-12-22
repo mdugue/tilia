@@ -157,7 +157,7 @@ export const useWordsData = (
 };
 
 /** The switches of who comes on, as one value that keeps while they do. */
-const useIncludeOf = ({
+export const useIncludeOf = ({
   formerPartners,
   stepChildren,
   infants,

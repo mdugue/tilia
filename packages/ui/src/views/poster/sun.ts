@@ -19,7 +19,7 @@ import type {
   Spot,
   TimeScale,
 } from "./arrange";
-import { groupsOf, legendEntries, OTHER } from "./colours";
+import { countKeys, groupsOf, legendEntries, OTHER } from "./colours";
 import type { LegendEntry } from "./colours";
 import type { Measure } from "./metrics";
 import { inTimeOrder, periodsOf } from "./periods";
@@ -828,22 +828,17 @@ export interface SunChoice {
 }
 
 /** How many persons each colour is for, partners as often as they stand. */
-const countKeys = (
+const countStems = (
   stems: readonly Stem[],
   key: (id: string, stem: Stem) => string | null
-): Map<string | null, number> => {
-  const counts = new Map<string | null, number>();
-  for (const stem of stems) {
-    for (const id of [
-      stem.founderId,
-      ...stem.fields.map((field) => field.personId),
-    ]) {
-      const found = key(id, stem);
-      counts.set(found, (counts.get(found) ?? 0) + 1);
-    }
-  }
-  return counts;
-};
+): Map<string | null, number> =>
+  countKeys(
+    stems.flatMap((stem) =>
+      [stem.founderId, ...stem.fields.map((field) => field.personId)].map(
+        (id) => key(id, stem)
+      )
+    )
+  );
 
 /** The same in the tree with whom the user left out. */
 const keysBefore = (
@@ -853,7 +848,7 @@ const keysBefore = (
   born: Periods | null
 ): Map<string | null, number> => {
   const family = familyOf(before, descent);
-  return countKeys(
+  return countStems(
     stemsOf(before, family),
     keyOf(before, family, colouring, born)
   );
@@ -880,7 +875,7 @@ export const layoutSun = (
   const born =
     colouring === "born" ? periodsOf(snapshot, period, words.century) : null;
   const key = keyOf(snapshot, family, colouring, born);
-  const counts = countKeys(stems, key);
+  const counts = countStems(stems, key);
   const stemKeys = new Map<Stem, string | null>();
   for (const stem of stems) {
     const own = [stem.founderId, ...stem.fields.map((field) => field.personId)];

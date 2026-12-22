@@ -2420,26 +2420,30 @@ export const drawnIn = (
   return drawn;
 };
 
-/**
- * The tree a poster is drawn from: who the switches let on, held to the
- * reach, without whom the user left out. `before` is the tree with those
- * still in it, by which the colours go: a family left out must not change
- * the colours of the others.
- */
-const posterTree = (
+/** Who can be on a poster: whom the switches let on, held to the reach. */
+export const treeBefore = (
   snapshot: TreeSnapshot,
-  options: PosterOptions,
+  { part, reach, rootId }: Pick<PosterOptions, "part" | "reach" | "rootId">,
   include: Include
 ) => {
   const included = includeTree(snapshot, include);
   const reached = reachTree(
     included.snapshot,
-    options.rootId,
-    options.reach,
-    options.part === "everyone"
+    rootId,
+    reach,
+    part === "everyone"
   );
+  return { included, reached };
+};
+
+/** The tree a poster is drawn from: the same without whom the user left out. */
+const posterTree = (
+  snapshot: TreeSnapshot,
+  options: PosterOptions,
+  include: Include
+) => {
+  const { included, reached } = treeBefore(snapshot, options, include);
   return {
-    before: reached.snapshot,
     included,
     reached,
     snapshot: withoutPersons(reached.snapshot, options.gone),
@@ -2487,7 +2491,6 @@ export const layoutPoster = (
   onProgress?: Progress
 ): PosterLayout => {
   const {
-    before,
     included,
     reached,
     snapshot: shown,
@@ -2502,7 +2505,9 @@ export const layoutPoster = (
     shown,
     {
       ...options,
-      ...(options.gone.size > 0 ? { before } : {}),
+      // The colours go by the tree with everyone still in it: a family
+      // left out must not change those of the others.
+      ...(options.gone.size > 0 ? { before: reached.snapshot } : {}),
       words: { ...options.words, years },
     },
     onProgress

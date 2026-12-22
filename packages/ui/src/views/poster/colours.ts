@@ -413,6 +413,17 @@ const bySize = <Key>(counts: ReadonlyMap<Key | null, number>): Key[] =>
     .toSorted((a, b) => b[1] - a[1])
     .map(([key]) => key);
 
+/** How many of `keys` there are of each. */
+export const countKeys = (
+  keys: Iterable<string | null>
+): Map<string | null, number> => {
+  const counts = new Map<string | null, number>();
+  for (const key of keys) {
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return counts;
+};
+
 /**
  * Every group by its key, one colour each, the largest first. `null` keys
  * (unknown) go to `OTHER`. Where persons were left out by hand, `whole`

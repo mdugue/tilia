@@ -1,6 +1,7 @@
 import { createLocalStorage } from "@ui-sdk/core";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { isRecord, storedRecord } from "../../lib/stored";
 import { useApp } from "../../state/app";
 import { projectKey } from "../../state/storage-keys";
 import { leavesOut, NOTHING_LEFT_OUT } from "./families";
@@ -47,14 +48,11 @@ export interface Kept {
   posters: Readonly<Record<string, KeptPoster>>;
 }
 
-const NOTHING_KEPT: Kept = { last: null, persons: {}, posters: {} };
 const KEPT_PERSON: KeptPerson = { left: NOTHING_LEFT_OUT };
 const KEPT_POSTER: KeptPoster = {};
 
 const recordOf = (value: unknown): Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value)
-    ? { ...value }
-    : {};
+  isRecord(value) ? value : {};
 
 const isLevel = (value: unknown): value is FamilyLevel =>
   value === "partner" || value === "none";
@@ -122,16 +120,12 @@ const mapped = <T>(
 
 /** What was stored, as far as it can still be read. */
 export const parseKept = (raw: string | null | undefined): Kept => {
-  try {
-    const stored = recordOf(JSON.parse(raw ?? "{}"));
-    return {
-      last: lastOf(stored.last),
-      persons: mapped(stored.persons, personOf),
-      posters: mapped(stored.posters, posterOf),
-    };
-  } catch {
-    return NOTHING_KEPT;
-  }
+  const stored = storedRecord(raw);
+  return {
+    last: lastOf(stored.last),
+    persons: mapped(stored.persons, personOf),
+    posters: mapped(stored.posters, posterOf),
+  };
 };
 
 /** `entries` with one of them changed; one that says nothing is dropped. */
@@ -150,19 +144,22 @@ const withEntry = <T extends object>(
 export const keptPerson = (kept: Kept, personId: string): KeptPerson =>
   kept.persons[personId] ?? KEPT_PERSON;
 
+/** Whether anything is chosen for a person. */
+export const personChosen = ({ left, reach }: KeptPerson): boolean =>
+  leavesOut(left) || reach !== undefined;
+
 export const withPerson = (
   kept: Kept,
   personId: string,
   person: KeptPerson
 ): Kept => ({
   ...kept,
-  persons: withEntry(
-    kept.persons,
-    personId,
-    person,
-    leavesOut(person.left) || person.reach !== undefined
-  ),
+  persons: withEntry(kept.persons, personId, person, personChosen(person)),
 });
+
+/** `kept` without anything chosen for a person. */
+export const withoutPerson = (kept: Kept, personId: string): Kept =>
+  withPerson(kept, personId, KEPT_PERSON);
 
 export const keptPoster = (kept: Kept, poster: string): KeptPoster =>
   kept.posters[poster] ?? KEPT_POSTER;

@@ -10,7 +10,7 @@ import { useSnapshot } from "../../state/app";
 import { formatRoute, useRoute } from "../../state/router";
 import { Drawing, nameFontOf, POSTER_THEMES } from "./art";
 import { useGroupHues } from "./colour-choice";
-import { firstReach, LARGE_FAMILY } from "./cut";
+import { firstReach, LARGE_FAMILY, reachNow } from "./cut";
 import { keptPerson, useKept } from "./kept";
 import type { KeptPerson, LastPoster } from "./kept";
 import { useGone } from "./kin";
@@ -97,14 +97,16 @@ const SmallPoster = ({
   kind,
   rootId,
   kept,
+  gone,
 }: {
   kind: PosterKind;
   rootId: string;
+  /** Whom the user left out. */
+  gone: ReadonlySet<string>;
   /** What was chosen for this person before. */
   kept: KeptPerson;
 }) => {
   const snapshot = useSnapshot();
-  const { gone } = useGone(rootId, kept.left);
   const [look] = usePosterLook();
   const measured = useFontMetrics(nameFontOf(look.font));
   const { metrics } = measured;
@@ -127,10 +129,11 @@ const SmallPoster = ({
     () => firstReach(snapshot, kind, rootId),
     [kind, snapshot, rootId]
   );
-  const reach =
-    kept.reach === undefined || !reachOffered(kind, part, false)
-      ? first
-      : kept.reach;
+  const { reach } = reachNow(
+    kept.reach,
+    first,
+    reachOffered(kind, part, false)
+  );
   const options = usePosterOptions(
     small,
     nameStyle,
@@ -249,6 +252,8 @@ export const PosterStart = ({ rootId: home }: { rootId: string }) => {
   // Whom the address asks for, else whom the last poster was about.
   const asked = route.view === "poster" ? route.id : undefined;
   const rootId = asked ? home : (last?.id ?? home);
+  const person = keptPerson(kept, rootId);
+  const { gone } = useGone(rootId, person.left);
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 py-8 md:py-12">
       <header className="flex flex-col gap-2">
@@ -276,7 +281,8 @@ export const PosterStart = ({ rootId: home }: { rootId: string }) => {
                 style={{ background: POSTER_THEMES[theme].background }}
               >
                 <SmallPoster
-                  kept={keptPerson(kept, rootId)}
+                  gone={gone}
+                  kept={person}
                   kind={kind}
                   rootId={rootId}
                 />

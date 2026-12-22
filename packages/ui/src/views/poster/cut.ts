@@ -1,3 +1,4 @@
+import { childrenOf, parentsOf, partnersOf } from "@urahn/core";
 import type { FamilyChild, TreeSnapshot } from "@urahn/core";
 
 import type { PosterKind } from "./layout";
@@ -17,12 +18,9 @@ export const degreesFrom = (
   // A map also hands out what is added while it is walked, here in the
   // order of the steps.
   for (const [id, degree] of up) {
-    for (const link of snapshot.familiesByChild.get(id) ?? []) {
-      for (const { personId } of snapshot.partnersByFamily.get(link.familyId) ??
-        []) {
-        if (!up.has(personId)) {
-          up.set(personId, degree + 1);
-        }
+    for (const { parentId } of parentsOf(snapshot, id)) {
+      if (!up.has(parentId)) {
+        up.set(parentId, degree + 1);
       }
     }
   }
@@ -37,10 +35,8 @@ export const degreesFrom = (
         continue;
       }
       degrees.set(id, degree);
-      for (const familyId of snapshot.familiesByPartner.get(id) ?? []) {
-        for (const child of snapshot.childrenByFamily.get(familyId) ?? []) {
-          (rings[degree + 1] ??= []).push(child.childId);
-        }
+      for (const { childId } of childrenOf(snapshot, id)) {
+        (rings[degree + 1] ??= []).push(childId);
       }
     }
   }
@@ -58,11 +54,9 @@ const degreesWithPartners = (
 ): Map<string, number> => {
   const degrees = degreesFrom(snapshot, rootId);
   const partners = new Set<string>();
-  for (const familyId of snapshot.familiesByPartner.get(rootId) ?? []) {
-    for (const { personId } of snapshot.partnersByFamily.get(familyId) ?? []) {
-      if (!degrees.has(personId)) {
-        partners.add(personId);
-      }
+  for (const { partnerId } of partnersOf(snapshot, rootId)) {
+    if (partnerId !== null && !degrees.has(partnerId)) {
+      partners.add(partnerId);
     }
   }
   for (const partner of partners) {
@@ -115,6 +109,23 @@ export const firstReach = (
   rootId: string
 ): number | null =>
   kind === "stems" ? comfortableReach(snapshot, rootId) : null;
+
+/**
+ * The reach a poster has: as chosen, else the one it begins with.
+ * `startedAt` is that one while nothing is chosen.
+ */
+export const reachNow = (
+  chosen: number | null | undefined,
+  first: number | null,
+  offered: boolean
+): { reach: number | null; startedAt: number | null } => {
+  if (!offered) {
+    return { reach: null, startedAt: null };
+  }
+  return chosen === undefined
+    ? { reach: first, startedAt: first }
+    : { reach: chosen, startedAt: null };
+};
 
 export interface ReachedTree {
   snapshot: TreeSnapshot;
