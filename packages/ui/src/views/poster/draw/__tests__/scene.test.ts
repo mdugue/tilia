@@ -88,7 +88,7 @@ describe("sceneOf", () => {
     );
     expect(hrefs).toEqual(["blob:x"]);
     expect(ops[0]).toMatchObject({ kind: "image", slice: true });
-    expect(ops[0]?.kind === "image" && ops[0].clip).toContain("a5,5");
+    expect(ops[0]?.kind === "image" && ops[0].clip?.d).toContain("a5,5");
   });
 
   it("asks for the face with old-style figures where the drawing does", () => {

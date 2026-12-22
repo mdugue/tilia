@@ -7,10 +7,14 @@ import { ARRANGEMENTS } from "./arrange";
 import type { Arrangement } from "./arrange";
 import { FONT_NAMES, THEME_NAMES } from "./art";
 import type { PosterFont, PosterTheme } from "./art";
+import { COVER_GROUNDS, COVER_MOTIFS } from "./back-parts";
+import type { CoverGround, CoverMotif } from "./back-parts";
 import { DEFAULT_TONE, POSTER_PALETTES } from "./colours";
 import type { PosterPalette } from "./colours";
 import { FAN_FORMS } from "./fan";
 import type { FanForm } from "./fan";
+import { FOLD_TEXTS } from "./fold";
+import type { FoldText } from "./fold";
 import {
   POSTER_KINDS,
   POSTER_PARTS,
@@ -78,6 +82,22 @@ export interface PosterLook {
   otherParents: boolean;
   /** Tree: how the generations lie on the sheet. */
   treeForm: TreeForm;
+  /** Folded plan: the form that suits the sheet best, or one of them. */
+  foldForm: TreeForm | "auto";
+  /** Folded plan: how large its names are at least. */
+  foldText: FoldText;
+  /** Folded plan: what its back carries. */
+  foldCover: boolean;
+  /** Folded plan: what its cover shows beside the title, and on which ground. */
+  foldMotif: CoverMotif;
+  foldGround: CoverGround;
+  foldRegister: boolean;
+  /** Whose parents are missing, with lines to fill in. */
+  foldGaps: boolean;
+  /** The lives of the dead in a few facts. */
+  foldLives: boolean;
+  /** Ruled panels to write on. */
+  foldNotes: boolean;
   /** Tree: boxes filled with their colour, ringed in it, or names alone. */
   boxStyle: BoxStyle;
   /** Tree: every other generation laid on a faint band. */
@@ -139,6 +159,15 @@ export const DEFAULT_LOOK: PosterLook = {
   families: false,
   emptyFields: true,
   folded: true,
+  foldCover: true,
+  foldForm: "auto",
+  foldGaps: false,
+  foldGround: "deep",
+  foldLives: false,
+  foldMotif: "lines",
+  foldNotes: false,
+  foldRegister: true,
+  foldText: "easy",
   foldMarks: true,
   font: "classic",
   generations: 4,
@@ -213,6 +242,27 @@ const read = (): PosterLook => {
       siblings: oneOf(field("siblings"), SIBLING_MODES, DEFAULT_LOOK.siblings),
       otherParents: field("otherParents") !== false,
       treeForm: oneOf(field("treeForm"), TREE_FORMS, DEFAULT_LOOK.treeForm),
+      foldCover: field("foldCover") !== false,
+      foldForm: oneOf(
+        field("foldForm"),
+        ["auto", ...TREE_FORMS] as const,
+        DEFAULT_LOOK.foldForm
+      ),
+      foldGaps: field("foldGaps") === true,
+      foldGround: oneOf(
+        field("foldGround"),
+        COVER_GROUNDS,
+        DEFAULT_LOOK.foldGround
+      ),
+      foldMotif: oneOf(
+        field("foldMotif"),
+        COVER_MOTIFS,
+        DEFAULT_LOOK.foldMotif
+      ),
+      foldLives: field("foldLives") === true,
+      foldNotes: field("foldNotes") === true,
+      foldRegister: field("foldRegister") !== false,
+      foldText: oneOf(field("foldText"), FOLD_TEXTS, DEFAULT_LOOK.foldText),
       boxStyle: oneOf(field("boxStyle"), BOX_STYLES, DEFAULT_LOOK.boxStyle),
       bands: field("bands") !== false,
       portraits: field("portraits") === true,
@@ -273,8 +323,8 @@ export const usePosterLook = (): [
   return [look, change];
 };
 
-/** What can be made: a poster, or a card folded from an A4 sheet. */
-export const FORMATS = ["poster", "card"] as const;
+/** What can be made: a poster, a plan folded like a road map, or a card. */
+export const FORMATS = ["poster", "plan", "card"] as const;
 export type Format = (typeof FORMATS)[number];
 
 /** Whether a person is only marked on the poster, which may also be no one. */

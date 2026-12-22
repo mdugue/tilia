@@ -1,7 +1,9 @@
+import { isTreatedAsLiving } from "@urahn/core";
 import { useMemo } from "react";
 
 import { useLocale, useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
+import { useSnapshot } from "../../state/app";
 import type { PosterLayout } from "./layout";
 import type { PaperFit } from "./paper";
 import { registerOf } from "./register";
@@ -13,18 +15,23 @@ interface Line {
   squares: string;
 }
 
-interface Letter {
+export interface Letter {
   letter: string;
   lines: Line[];
 }
 
-/** The register of the poster as it stands on its paper, by surname. */
+/**
+ * The register of the poster as it stands on its paper, by surname. The
+ * years of the living are left out where the poster leaves them out.
+ */
 export const useRegister = (
   layout: PosterLayout | null,
-  fit: PaperFit | undefined
+  fit: PaperFit | undefined,
+  livingYears: boolean
 ): Letter[] => {
   const labels = useLabels();
   const locale = useLocale();
+  const snapshot = useSnapshot();
   return useMemo(() => {
     if (!(layout && fit)) {
       return [];
@@ -35,7 +42,10 @@ export const useRegister = (
         name: labels.person(personId, "surname-first"),
         personId,
         squares: squares.join(", "),
-        years: labels.lifespan(personId),
+        years:
+          livingYears || !isTreatedAsLiving(snapshot, personId)
+            ? labels.lifespan(personId)
+            : "",
       }))
       .toSorted((a, b) => collator.compare(a.name, b.name));
     const letters: Letter[] = [];
@@ -49,7 +59,7 @@ export const useRegister = (
       }
     }
     return letters;
-  }, [layout, fit, labels, locale]);
+  }, [layout, fit, labels, livingYears, locale, snapshot]);
 };
 
 /**
