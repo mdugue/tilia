@@ -46,6 +46,7 @@ import type {
 import {
   BLEED,
   isLargePaper,
+  isReadable,
   OUTPUTS,
   READABLE,
   tileName,
@@ -416,7 +417,9 @@ const judgedOf = (
   t: TFunction<"poster">,
   locale: string
 ): string => {
-  const verdict = recommended ? t("recommended") : verdictOf(fit, t);
+  // The least bad of papers that are all too small is not a recommendation.
+  const verdict =
+    recommended && isReadable(fit) ? t("recommended") : verdictOf(fit, t);
   const points = pointsOf(fit, locale);
   return points ? t("judged", { points, verdict }) : verdict;
 };

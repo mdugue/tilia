@@ -559,7 +559,16 @@ e2e(
     );
     await plan.click();
     await expect(plan).toBeChecked();
-    await expect(page.getByText(t("poster:plan.clear"))).toBeVisible();
+    await expect(
+      page.getByText(
+        t("poster:plan.pocket", {
+          columns: 4,
+          height: "7",
+          rows: 3,
+          width: "7,4",
+        })
+      )
+    ).toBeVisible();
 
     const title = t("poster:defaultTitle.ancestors", { name: "Sabine Wolf" });
     const sheet = page.getByRole("img", {

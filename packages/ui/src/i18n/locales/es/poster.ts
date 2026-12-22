@@ -291,7 +291,15 @@ export default {
     anyForm: "Según la hoja",
     anyFormShort: "Posición según la hoja",
     panels: "{{columns}} × {{rows}} paneles",
+    pocket:
+      "Plegado mide {{width}} × {{height}} cm, {{columns}} × {{rows}} paneles.",
     paper: {
+      "A0-across": "A0 horizontal",
+      "A0-upright": "A0 vertical",
+      "A1-across": "A1 horizontal",
+      "A1-upright": "A1 vertical",
+      "A2-across": "A2 horizontal",
+      "A2-upright": "A2 vertical",
       "A3-across": "A3 horizontal",
       "A3-upright": "A3 vertical",
       "A4-across": "A4 horizontal",

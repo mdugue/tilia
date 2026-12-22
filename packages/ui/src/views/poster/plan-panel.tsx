@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { TextAreaField } from "../../components/editors/form-parts";
-import { useTranslation } from "../../i18n";
+import { useLocale, useTranslation } from "../../i18n";
 import {
   COVER_GROUNDS,
   COVER_MOTIFS,
@@ -10,11 +10,11 @@ import {
 } from "./back-parts";
 import type { BackCounts, HeldCount } from "./back-parts";
 import { Choice } from "./choice";
-import { FOLD_TEXTS, paperUnder } from "./fold";
+import { FOLD_TEXTS, isWhole, paperUnder } from "./fold";
 import type { PosterLook } from "./look";
-import { isLargePaper } from "./paper";
+import { isLargePaper, isReadable, panelSize } from "./paper";
 import type { Output, PaperFit } from "./paper";
-import { PaperAdvice, SmallestNote } from "./print-step";
+import { centimetres, PaperAdvice, SmallestNote } from "./print-step";
 import { SwitchRow } from "./section-title";
 import type { Plan } from "./use-plan";
 
@@ -27,6 +27,27 @@ const Note = ({ children }: { children: ReactNode }) => (
   <p className="text-muted-foreground m-0 text-xs">{children}</p>
 );
 
+/** What the plan measures in the hand, and in how many panels it opens. */
+const PocketNote = ({ fit }: { fit: PaperFit }) => {
+  const { t } = useTranslation("poster");
+  const locale = useLocale();
+  if (!fit.panels) {
+    return null;
+  }
+  const { columns, rows } = fit.panels;
+  const panel = panelSize(fit.panels, fit);
+  return (
+    <Note>
+      {t("plan.pocket", {
+        columns,
+        height: centimetres(panel.height, locale),
+        rows,
+        width: centimetres(panel.width, locale),
+      })}
+    </Note>
+  );
+};
+
 /** How the names of the plan come out: on creases or beside them all. */
 const CreaseNote = ({
   crossed,
@@ -37,14 +58,12 @@ const CreaseNote = ({
 }) => {
   const { t } = useTranslation("poster");
   const count = crossed ?? 0;
-  const tooSmall =
-    fit.readability === "partly" || fit.readability === "tooSmall";
   return (
     <Note>
       {crossed === 0 ? t("plan.clear") : null}
       {count > 0 ? t("plan.crossed", { count }) : null}
       {crossed === null ? t("plan.bent") : null}
-      {tooSmall ? ` ${t("plan.tooSmall")}` : null}
+      {isReadable(fit) ? null : ` ${t("plan.tooSmall")}`}
     </Note>
   );
 };
@@ -53,7 +72,7 @@ const CreaseNote = ({
 const FoldSteps = ({ fit }: { fit: PaperFit }) => {
   const { t } = useTranslation("poster");
   const paper = paperUnder(fit.width, fit.height);
-  const exact = fit.paper.id.startsWith("A");
+  const exact = isWhole(fit.paper);
   return (
     <section className="flex flex-col gap-1.5">
       <h3 className="m-0 text-sm font-medium">{t("plan.steps.title")}</h3>
@@ -268,6 +287,7 @@ export const PlanPanel = ({
           recommended={recommended}
         />
         <SmallestNote fit={fit} />
+        <PocketNote fit={fit} />
         <CreaseNote crossed={crossed} fit={fit} />
       </section>
       <section className="flex flex-col gap-1.5">
