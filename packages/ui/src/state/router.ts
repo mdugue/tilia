@@ -42,6 +42,8 @@ export type Route =
       part?: string;
       /** Stems: no one's ancestors stand out. */
       plain?: boolean;
+      /** The kept design it was opened from (`poster_designs`). */
+      design?: string;
       /** What is made: a poster (left out) or a card. */
       format?: string;
       /**
@@ -194,15 +196,17 @@ const treeRoute = (
 
 type PosterRoute = Extract<Route, { view: "poster" }>;
 
-/** `#/poster/<id>[/print|/register]?format=…&kind=…&part=…`. */
+/** `#/poster/<id>[/print|/register]?design=…&format=…&kind=…&part=…`. */
 const posterRoute = (
   id: string | undefined,
   other: string | undefined,
   query: string | undefined
 ): PosterRoute => {
   const params = new URLSearchParams(query ?? "");
+  const design = params.get("design");
   const format = params.get("format");
   return {
+    ...(design ? { design } : {}),
     ...(format ? { format } : {}),
     id: id || undefined,
     kind: params.get("kind") ?? undefined,
@@ -222,6 +226,9 @@ const formatPoster = (route: PosterRoute): string => {
     }
   }
   const params = new URLSearchParams();
+  if (route.design) {
+    params.set("design", route.design);
+  }
   if (route.format) {
     params.set("format", route.format);
   }

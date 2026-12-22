@@ -6,12 +6,13 @@ import type { ReactNode } from "react";
 import { PlusMark } from "../../components/plus-mark";
 import { useLocale, useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
-import { useSnapshot } from "../../state/app";
+import { useApp, useSnapshot } from "../../state/app";
 import { formatRoute, useRoute } from "../../state/router";
 import { Drawing, nameFontOf, POSTER_THEMES } from "./art";
 import { useGroupHues } from "./colour-choice";
 import { firstReach, LARGE_FAMILY, reachNow } from "./cut";
-import { keptPerson, useKept } from "./kept";
+import { DesignList } from "./design-list";
+import { keptPerson, postersSlot, useKept } from "./kept";
 import type { KeptPerson, LastPoster } from "./kept";
 import { useGone } from "./kin";
 import { hueOrderOf, layoutPoster, POSTER_KINDS, POSTER_PARTS } from "./layout";
@@ -204,12 +205,17 @@ const SmallPoster = ({
 const Resume = ({ last }: { last: LastPoster }) => {
   const { t } = useTranslation("poster");
   const labels = useLabels();
+  const { posterDesigns } = useSnapshot();
   const { format, id, kind, part, plain } = last;
+  // A design deleted since leaves its poster to the others of the project.
+  const design =
+    last.design && posterDesigns.has(last.design) ? last.design : null;
   const what = [t(`kind.${kind}`), t(`part.${part}`), labels.person(id)];
   return (
     <a
       className="border-border bg-elevated hover:bg-muted flex items-center gap-4 rounded-xl border p-4 text-inherit no-underline transition-colors"
       href={formatRoute({
+        ...(design ? { design } : {}),
         ...(format === "poster" ? {} : { format }),
         id,
         kind,
@@ -245,7 +251,8 @@ export const PosterStart = ({ rootId: home }: { rootId: string }) => {
   const snapshot = useSnapshot();
   const persons = snapshot.persons.size;
   const [{ theme }] = usePosterLook();
-  const [kept] = useKept();
+  const projectId = useApp((state) => state.project?.ref.id) ?? "";
+  const [kept] = useKept(useMemo(() => postersSlot(projectId), [projectId]));
   const route = useRoute();
   const last =
     kept.last && snapshot.persons.has(kept.last.id) ? kept.last : null;
@@ -269,6 +276,7 @@ export const PosterStart = ({ rootId: home }: { rootId: string }) => {
         </p>
       </header>
       {last ? <Resume last={last} /> : null}
+      <DesignList />
       <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2">
         {POSTER_KINDS.map((kind) => (
           <li key={kind}>

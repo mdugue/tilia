@@ -22,6 +22,7 @@ const PRIORITY = [
   "media_links",
   "citation_links",
   "place_names",
+  "poster_designs",
 ] as const;
 
 /** The change an action is named after. */
@@ -91,6 +92,12 @@ export const changeSubject = (
       displayName(snapshot, snapshot.names.get(id)?.personId ?? ""),
     persons: () => displayName(snapshot, id),
     places: () => placeLabel(snapshot, id, 2),
+    poster_designs: () => {
+      const design = snapshot.posterDesigns.get(id);
+      return design
+        ? (design.name ?? translate(`poster:kind.${design.kind}`))
+        : "";
+    },
     repositories: () => snapshot.repositories.get(id)?.name ?? "",
     sources: () => snapshot.sources.get(id)?.title ?? "",
   };

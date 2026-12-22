@@ -17,6 +17,7 @@ import {
   persons,
   placeNames,
   places,
+  posterDesigns,
   repositories,
   researchNotes,
   sources,
@@ -359,6 +360,11 @@ export const deletePerson = (tx: Tx, personId: string): void => {
   });
   tx.removeWhere(familyChildren, { params: [personId], sql: "child_id = ?" });
   tx.removeLinksTo("person", personId);
+  // A poster around them shows no one now; one of everyone still does.
+  tx.removeWhere(posterDesigns, {
+    params: [personId],
+    sql: "person_id = ? AND part <> 'everyone'",
+  });
   tx.remove(persons, personId);
 };
 

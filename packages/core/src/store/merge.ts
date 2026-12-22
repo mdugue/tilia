@@ -10,6 +10,7 @@ import {
   personAssociations,
   personNames,
   persons,
+  posterDesigns,
   researchNotes,
 } from "../schema";
 import type { GedcomExtensionNode, TargetKind } from "../schema";
@@ -393,6 +394,7 @@ export const mergePersons = (
   if (snapshot.meta.get(META_KEYS.homePersonId) === otherId) {
     tx.setMeta(META_KEYS.homePersonId, keepId);
   }
+  tx.updateMatching(posterDesigns, { personId: otherId }, { personId: keepId });
   carryKeptApart(tx, snapshot, new Map([[otherId, keepId]]));
   tx.remove(persons, otherId);
 };

@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { parseDate } from "../../dates";
 import { keptDetails } from "../../gedcom/kept";
+import { posterDesigns } from "../../schema";
 import {
   childrenOf,
   citationsFor,
@@ -255,6 +256,44 @@ describe("mergePersons", () => {
     });
     const after = await store.snapshot();
     expect(after.associationsByPerson.size).toBe(0);
+  });
+});
+
+const design = (personId: string, part: string) => ({
+  kind: "tree",
+  part,
+  personId,
+  settings: {},
+});
+
+describe("kept designs", () => {
+  test("a design goes along to the person who is kept", async () => {
+    const { ids, store } = await setup();
+    const id = await store.write((tx) =>
+      tx.insert(posterDesigns, design(ids.duplicate, "ancestors"))
+    );
+    const before = await store.snapshot();
+    await store.write((tx) => {
+      mergePersons(tx, before, ids.anna, ids.duplicate);
+    });
+    const after = await store.snapshot();
+    expect(after.posterDesigns.get(id)?.personId).toBe(ids.anna);
+  });
+
+  test("a deleted person takes their posters, not those of everyone", async () => {
+    const { ids, store } = await setup();
+    const everyone = await store.write((tx) => {
+      tx.insert(posterDesigns, design(ids.anna, "ancestors"));
+      return tx.insert(posterDesigns, design(ids.anna, "everyone"));
+    });
+    await store.write((tx) => {
+      deletePerson(tx, ids.anna);
+    });
+    const after = await store.snapshot();
+    expect([...after.posterDesigns.keys()]).toEqual([everyone]);
+    await store.undo();
+    const undone = await store.snapshot();
+    expect(undone.posterDesigns.size).toBe(2);
   });
 });
 

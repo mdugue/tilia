@@ -376,6 +376,31 @@ const fileName = (title: string, format: ExportFormat): string => {
   return `${base}.${format}`;
 };
 
+/** The whole sheet as a small JPEG in a `data:` URL, its longer side `side` pixels. */
+export const pictureUrlOf = async (
+  drawing: PosterDrawing,
+  { width, height }: { width: number; height: number },
+  side: number,
+  ground: string
+): Promise<string> => {
+  const scale = side / Math.max(width, height);
+  const canvas = await pictureOf(
+    drawing,
+    { height, left: 0, top: 0, width },
+    [
+      Math.max(1, Math.round(width * scale)),
+      Math.max(1, Math.round(height * scale)),
+    ],
+    ground,
+    () => {
+      // Too small to wait for.
+    }
+  );
+  const bytes = await bytesOf(await canvasBlob(canvas, MIME.jpg));
+  const text = Array.from(bytes, (byte) => String.fromCodePoint(byte)).join("");
+  return `data:${MIME.jpg};base64,${btoa(text)}`;
+};
+
 /** A picture is painted first, then written out: this share is the painting. */
 const PAINTED_SHARE = 0.9;
 

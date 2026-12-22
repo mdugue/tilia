@@ -60,8 +60,10 @@ import type { GroupHues } from "./colour-choice";
 import { entryWidth } from "./colours";
 import { CreaseLines } from "./crease-art";
 import { firstReach, reachNow } from "./cut";
+import { DesignBar } from "./design-bar";
 import { DesignPanel, PANEL_SECTIONS } from "./design-panel";
 import type { PanelSection } from "./design-panel";
+import { designFrom, useDesignPlace } from "./designs";
 import { canDrawApart, releaseDrawer } from "./draw/client";
 import { DrawnSheet } from "./draw/drawn-sheet";
 import { pickOnSheet } from "./draw/pick";
@@ -1560,14 +1562,54 @@ const ABOUT_NO_ONE = { gone: NO_ONE, rootId: "" };
 /** Remembers the poster on screen, for the start of "Gestalten" to lead back. */
 const useLastPoster = (
   changeKept: ChangeKept,
-  { format, id, kind, part, plain }: LastPoster
+  { design, format, id, kind, part, plain }: LastPoster
 ): void => {
   useEffect(() => {
     changeKept((before) => ({
       ...before,
-      last: { format, id, kind, part, plain },
+      last: { design, format, id, kind, part, plain },
     }));
-  }, [changeKept, format, id, kind, part, plain]);
+  }, [changeKept, design, format, id, kind, part, plain]);
+};
+
+/**
+ * Everything chosen for the poster on screen, kept on this device: with the
+ * design it was opened from, else with the project's other posters. Whom it
+ * leaves out holds for every poster of the person, title and paper for this
+ * one. `now` is all of it as a design to keep.
+ */
+const useChoices = (rootId: string) => {
+  const { format, kind, part, plain } = usePosterRoute();
+  const place = useDesignPlace(rootId);
+  const { opened } = place;
+  const [look, changeLook] = usePosterLook(place.look);
+  const [kept, changeKept] = useKept(place.kept);
+  const [, changeFree] = useKept(place.free);
+  useLastPoster(opened ? changeFree : changeKept, {
+    design: opened?.id,
+    format,
+    id: rootId,
+    kind,
+    part,
+    plain,
+  });
+  const now = useMemo(
+    () =>
+      designFrom({ format, kind, part, personId: rootId, plain }, look, kept),
+    [format, kind, part, rootId, plain, look, kept]
+  );
+  return {
+    changeKept,
+    changeLook,
+    /** What the address of this poster says of its design. */
+    inDesign: opened ? { design: opened.id } : {},
+    kept,
+    look,
+    /** What the design is called. */
+    named: opened?.name,
+    now,
+    opened,
+  };
 };
 
 /** A card's greeting, the season's while none is written; a poster has none. */
@@ -1696,6 +1738,8 @@ const useTurned = (
     backsRef,
     /** What a picture is made of: the side shown, and of a folded plan its front. */
     drawingOf: () => (side === "folded" ? frontOf() : shown()),
+    /** The front, whichever side is looked at. */
+    frontOf,
     frontRef,
     /** The pages of the PDF: a folded card's sheet, or the front, and a plan's back after it: once for each cover, which lies over the first back. */
     pagesOf: (): PosterPage[] => {
@@ -1736,13 +1780,11 @@ const useTurned = (
 const Designing = ({ rootId }: { rootId: string }) => {
   const { t } = useTranslation("poster");
   const { format, kind, part, step, plain } = usePosterRoute();
-  const [look, changeLook] = usePosterLook();
+  const { changeKept, changeLook, inDesign, kept, look, named, now, opened } =
+    useChoices(rootId);
   const asPlan = format === "plan";
   const planLook = usePlanLook(look, asPlan);
   const { theme, font, grid, output } = look;
-  // Kept on this device: whom it leaves out holds for every poster of the
-  // person, title and paper for this one.
-  const [kept, changeKept] = useKept();
   const shownAs = `${kind}:${part}:${rootId}`;
   const { ownTitle, markId, marked, paperId, recipients, changePoster } =
     useOwn(kept, changeKept, shownAs);
@@ -1756,7 +1798,6 @@ const Designing = ({ rootId }: { rootId: string }) => {
       changePoster({ paper: null });
     }
   };
-  useLastPoster(changeKept, { format, id: rootId, kind, part, plain });
   const pickPopover = useMemo(() => createPopoverController<Pick>(), []);
   const { reach, setReach, startedAt } = useReach(rootId, kept, changeKept);
   const kin = useKin(rootId, kept, changeKept, reach, look);
@@ -1842,6 +1883,7 @@ const Designing = ({ rootId }: { rootId: string }) => {
   const {
     backsRef,
     drawingOf,
+    frontOf,
     frontRef,
     pagesOf,
     planSide,
@@ -1950,6 +1992,7 @@ const Designing = ({ rootId }: { rootId: string }) => {
     const nextKind = next.kind ?? kind;
     const nextFormat = next.format ?? format;
     return {
+      ...inDesign,
       ...(nextFormat === "poster" ? {} : { format: nextFormat }),
       id: next.id ?? rootId,
       kind: nextKind,
@@ -2153,7 +2196,23 @@ const Designing = ({ rootId }: { rootId: string }) => {
   );
 
   return (
-    <Page stack title={t("title")} variant="flush">
+    <Page
+      actions={
+        <DesignBar
+          background={POSTER_THEMES[theme].background}
+          drawingOf={frontOf}
+          now={now}
+          opened={opened}
+          routeOf={(design) => ({ ...routeOf({}), design })}
+          laid={ready}
+          waits={making !== null}
+        />
+      }
+      stack
+      subtitle={named}
+      title={t("title")}
+      variant="flush"
+    >
       {body}
       {printing ? null : (
         <PickPopover

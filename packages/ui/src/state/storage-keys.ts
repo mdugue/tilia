@@ -71,6 +71,8 @@ export const previewFeatureKey = (feature: string): string =>
 const PROJECT_KEY_PREFIXES = {
   /** When the project was last saved as a project file. */
   backup: "tilia.backup.",
+  /** Kept designs with changes that are not in them yet. */
+  designs: "tilia.designs.",
   /** When this device first saw the project. */
   backupSince: "tilia.backup-since.",
   /** A linked file that is behind what is stored. */

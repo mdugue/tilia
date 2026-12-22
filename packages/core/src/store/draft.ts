@@ -17,6 +17,7 @@ import {
   persons,
   placeNames,
   places,
+  posterDesigns,
   repositories,
   researchNotes,
   sources,
@@ -232,6 +233,7 @@ const ROW_KEYS = new Map<string, RowKey>(
       [researchNotes, "notes"],
       [mediaItems, "media"],
       [mediaLinks, "mediaLinks"],
+      [posterDesigns, "posterDesigns"],
     ] as const
   ).map(([table, key]) => [getTableName(table), key])
 );

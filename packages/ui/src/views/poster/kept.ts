@@ -1,8 +1,6 @@
 import { createLocalStorage } from "@ui-sdk/core";
-import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { isRecord, storedRecord } from "../../lib/stored";
-import { useApp } from "../../state/app";
 import { projectKey } from "../../state/storage-keys";
 import { leavesOut, NOTHING_LEFT_OUT } from "./families";
 import type { FamilyLevel, LeftBranch, LeftOut } from "./families";
@@ -10,6 +8,8 @@ import { POSTER_KINDS, POSTER_PARTS } from "./layout";
 import type { PosterKind, PosterPart } from "./layout";
 import { FORMATS } from "./look";
 import type { Format } from "./look";
+import { useSlot } from "./slot";
+import type { Slot } from "./slot";
 
 /*
  * What Gestalten keeps of a project's posters on this device, so that
@@ -26,7 +26,7 @@ export interface KeptPerson {
 }
 
 /** What is chosen for one poster: a kind and part around a person. */
-interface KeptPoster {
+export interface KeptPoster {
   title?: string;
   paper?: string;
   /** Whose descendants stand out. */
@@ -37,6 +37,8 @@ interface KeptPoster {
 
 /** The poster last worked on, to go on with. */
 export interface LastPoster {
+  /** The kept design it was opened from. */
+  design?: string;
   format: Format;
   id: string;
   kind: PosterKind;
@@ -79,7 +81,7 @@ const leftOf = (value: unknown): LeftOut => {
   };
 };
 
-const personOf = (value: unknown): KeptPerson => {
+export const personOf = (value: unknown): KeptPerson => {
   const { left, reach } = recordOf(value);
   return {
     left: leftOf(left),
@@ -87,7 +89,7 @@ const personOf = (value: unknown): KeptPerson => {
   };
 };
 
-const posterOf = (value: unknown): KeptPoster => {
+export const posterOf = (value: unknown): KeptPoster => {
   const { mark, paper, recipients, title } = recordOf(value);
   return {
     ...(typeof mark === "string" ? { mark } : {}),
@@ -97,7 +99,7 @@ const posterOf = (value: unknown): KeptPoster => {
   };
 };
 
-const lastOf = (value: unknown): LastPoster | null => {
+export const lastOf = (value: unknown): LastPoster | null => {
   const last = recordOf(value);
   const kind = POSTER_KINDS.find((known) => known === last.kind);
   const part = kind && POSTER_PARTS[kind].find((known) => known === last.part);
@@ -105,6 +107,7 @@ const lastOf = (value: unknown): LastPoster | null => {
     return null;
   }
   return {
+    ...(typeof last.design === "string" ? { design: last.design } : {}),
     format: FORMATS.find((known) => known === last.format) ?? "poster",
     id: last.id,
     kind,
@@ -185,35 +188,11 @@ export const withPoster = (
   };
 };
 
-/**
- * What is kept for the open project, and how it changes: saved at once. A
- * change still counts once the page that offered it is gone, since "undo"
- * outlives it, and the page then on screen hears of it.
- */
-export const useKept = (): [Kept, (change: (before: Kept) => Kept) => void] => {
-  const projectId = useApp((state) => state.project?.ref.id) ?? "";
-  const storage = useMemo(
-    () => createLocalStorage(projectKey("posters", projectId)),
-    [projectId]
-  );
-  const [kept, setKept] = useState(() => parseKept(storage.get()));
-  useEffect(
-    () =>
-      storage.subscribe((raw) => {
-        // What this page changed itself it already has: the same objects
-        // mean the poster is not laid out again.
-        setKept((before) =>
-          JSON.stringify(before) === raw ? before : parseKept(raw)
-        );
-      }),
-    [storage]
-  );
-  const change = useCallback(
-    (update: (before: Kept) => Kept): void => {
-      setKept(update);
-      storage.set(JSON.stringify(update(parseKept(storage.get()))));
-    },
-    [storage]
-  );
-  return [kept, change];
-};
+/** Where the posters of a project are kept that belong to no design. */
+export const postersSlot = (projectId: string): Slot =>
+  createLocalStorage(projectKey("posters", projectId));
+
+/** What is kept for the open project, or for the design that is open. */
+export const useKept = (
+  slot: Slot
+): [Kept, (change: (before: Kept) => Kept) => void] => useSlot(slot, parseKept);

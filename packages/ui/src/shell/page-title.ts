@@ -147,6 +147,10 @@ const posterPage = (
     // The start, where the kind is chosen.
     return [view];
   }
+  const kept = route.design && snapshot.posterDesigns.get(route.design);
+  if (kept && kept.name) {
+    return [kept.name, view];
+  }
   const about =
     route.id && snapshot.persons.has(route.id) && part !== "everyone" && !plain
       ? translate(`poster:file.${part}`, {

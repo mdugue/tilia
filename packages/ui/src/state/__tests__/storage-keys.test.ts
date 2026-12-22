@@ -29,6 +29,7 @@ test("a deleted project takes every key of its own along", () => {
     [
       "tilia.backup.p1",
       "tilia.backup-since.p1",
+      "tilia.designs.p1",
       "tilia.file-behind.p1",
       "tilia.filters.p1",
       "tilia.firstSteps.p1",
