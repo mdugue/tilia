@@ -259,7 +259,7 @@ describe("mergePersons", () => {
   });
 });
 
-const design = (personId: string, part: string) => ({
+const design = (personId: string, part: "ancestors" | "everyone") => ({
   kind: "tree",
   part,
   personId,
@@ -276,8 +276,8 @@ describe("kept designs", () => {
     await store.write((tx) => {
       mergePersons(tx, before, ids.anna, ids.duplicate);
     });
-    const after = await store.snapshot();
-    expect(after.posterDesigns.get(id)?.personId).toBe(ids.anna);
+    const after = await store.designs();
+    expect(after.get(id)?.personId).toBe(ids.anna);
   });
 
   test("a deleted person takes their posters, not those of everyone", async () => {
@@ -289,11 +289,11 @@ describe("kept designs", () => {
     await store.write((tx) => {
       deletePerson(tx, ids.anna);
     });
-    const after = await store.snapshot();
-    expect([...after.posterDesigns.keys()]).toEqual([everyone]);
+    const after = await store.designs();
+    expect([...after.keys()]).toEqual([everyone]);
     await store.undo();
-    const undone = await store.snapshot();
-    expect(undone.posterDesigns.size).toBe(2);
+    const undone = await store.designs();
+    expect(undone.size).toBe(2);
   });
 });
 

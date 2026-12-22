@@ -5,6 +5,8 @@
  * the app's style sheets and put into the SVG as data.
  */
 
+import { dataUrlOf } from "./data-url";
+
 const QUOTES = /^["']|["']$/gu;
 const FIRST_URL = /url\(\s*["']?(?<url>[^"')]+)["']?\s*\)/u;
 
@@ -50,12 +52,7 @@ const dataUrl = async (url: string): Promise<string> => {
     throw new Error(`A font file could not be fetched (${response.status}).`);
   }
   const bytes = new Uint8Array(await response.arrayBuffer());
-  let binary = "";
-  for (const byte of bytes) {
-    binary += String.fromCodePoint(byte);
-  }
-  const type = response.headers.get("content-type") ?? "font/woff2";
-  return `data:${type};base64,${btoa(binary)}`;
+  return dataUrlOf(bytes, response.headers.get("content-type") ?? "font/woff2");
 };
 
 /** One face with its file inside, or nothing where the file cannot be read. */

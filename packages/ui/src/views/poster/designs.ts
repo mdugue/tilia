@@ -1,35 +1,42 @@
 import { createLocalStorage } from "@ui-sdk/core";
 import { posterDesigns } from "@urahn/core";
 import type { PosterDesign, TreeSnapshot } from "@urahn/core";
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { useTranslation } from "../../i18n";
 import { reportError } from "../../lib/error-reports";
 import { useLabels } from "../../lib/labels";
-import { change } from "../../lib/run";
-import { isRecord, storedRecord } from "../../lib/stored";
-import { projectName, useApp, useSnapshot } from "../../state/app";
+import { run } from "../../lib/run";
+import { recordOf, storedRecord } from "../../lib/stored";
+import {
+  designPreviews,
+  mutateDesigns,
+  projectName,
+  useApp,
+  useSnapshot,
+} from "../../state/app";
 import { useRoute } from "../../state/router";
 import type { Route } from "../../state/router";
 import { projectKey } from "../../state/storage-keys";
 import { pictureUrlOf } from "./export";
 import type { PosterDrawing } from "./export";
 import {
+  addressOf,
   keptPerson,
   keptPoster,
   lastOf,
   personOf,
+  posterKey,
   posterOf,
-  postersSlot,
+  usePostersSlot,
+  useProjectId,
   withPerson,
   withPoster,
 } from "./kept";
 import type { Kept, KeptPerson, KeptPoster, LastPoster } from "./kept";
-import { POSTER_KINDS, POSTER_PARTS } from "./layout";
 import type { PosterKind, PosterPart } from "./layout";
-import { FORMATS, lookFrom, lookSlot } from "./look";
+import { lookFrom, lookSlot, posterShownOf } from "./look";
 import type { Format, PosterLook } from "./look";
-import { sameChoice } from "./slot";
 import type { Slot } from "./slot";
 
 /*
@@ -52,29 +59,35 @@ export interface Design {
   poster: KeptPoster;
 }
 
-const recordOf = (value: unknown): Record<string, unknown> =>
-  isRecord(value) ? value : {};
+/** What the address says of a poster. */
+type Shown = Omit<Design, "look" | "person" | "poster">;
 
 /** A stored design, as far as this version can read it. */
 export const designOf = ({
-  kind: storedKind,
-  part: storedPart,
+  kind,
+  part,
   personId,
   settings,
-}: Pick<PosterDesign, "kind" | "part" | "personId" | "settings">): Design => {
-  const kind = POSTER_KINDS.find((known) => known === storedKind) ?? "tree";
-  const parts = POSTER_PARTS[kind];
-  const stored = recordOf(settings);
-  return {
-    format: FORMATS.find((known) => known === stored.format) ?? "poster",
+}: {
+  kind: string;
+  part: string;
+  personId: string;
+  settings: Record<string, unknown>;
+}): Design => {
+  const { format, plain } = settings;
+  const { step: _step, ...shown } = posterShownOf({
+    format: typeof format === "string" ? format : undefined,
     kind,
-    look: lookFrom(recordOf(stored.look)),
-    part:
-      parts.find((known) => known === storedPart) ?? parts[0] ?? "ancestors",
-    person: personOf(stored.person),
+    part,
+    plain: plain === true,
+    view: "poster",
+  });
+  return {
+    ...shown,
+    look: lookFrom(recordOf(settings.look)),
+    person: personOf(settings.person),
     personId,
-    plain: stored.plain === true,
-    poster: posterOf(stored.poster),
+    poster: posterOf(settings.poster),
   };
 };
 
@@ -85,22 +98,8 @@ const rowOf = ({ kind, part, personId, ...settings }: Design) => ({
   settings,
 });
 
-/** How a poster on a wall is looked at is no part of its design. */
-const compared = ({ look: { wall: _wall, ...look }, ...design }: Design) => ({
-  ...design,
-  look,
-});
-
-/** Whether two designs make the same poster. */
-export const sameDesign = (one: Design, other: Design): boolean =>
-  sameChoice(compared(one), compared(other));
-
-const posterKey = ({
-  kind,
-  part,
-  personId,
-}: Pick<Design, "kind" | "part" | "personId">): string =>
-  `${kind}:${part}:${personId}`;
+const keyOf = ({ kind, part, personId }: Shown): string =>
+  posterKey(kind, part, personId);
 
 /** The choices for person and poster, as `Kept` holds them. */
 const keptOf = (design: Design): Kept =>
@@ -110,20 +109,20 @@ const keptOf = (design: Design): Kept =>
       design.personId,
       design.person
     ),
-    posterKey(design),
+    keyOf(design),
     design.poster
   );
 
 /** The design on screen, from where its parts are kept. */
 export const designFrom = (
-  shown: Omit<Design, "look" | "person" | "poster">,
+  shown: Shown,
   look: PosterLook,
   kept: Kept
 ): Design => ({
   ...shown,
   look,
   person: keptPerson(kept, shown.personId),
-  poster: keptPoster(kept, posterKey(shown)),
+  poster: keptPoster(kept, keyOf(shown)),
 });
 
 /** A name no other design has: "Fächer", then "Fächer 2". */
@@ -177,34 +176,30 @@ const copySlot = (
   subscribe: (listener) => copiesOf(projectId).subscribe(listener),
 });
 
-/** The design's address, or that of the changes someone left it with. */
-const addressOf = (
-  id: string,
-  {
-    format,
-    kind,
-    part,
-    personId,
-    plain,
-  }: Omit<LastPoster, "id"> & {
-    personId: string;
-  }
-): Route => ({
-  design: id,
-  ...(format === "poster" ? {} : { format }),
-  id: personId,
-  kind,
-  part,
-  plain,
-  view: "poster",
-});
+/** The poster a design shows, as its address says it. */
+const posterOfDesign = (
+  design: string,
+  { format, kind, part, personId, plain }: Shown
+): LastPoster => ({ design, format, id: personId, kind, part, plain });
 
-/** The changes a design was left with, if any. */
-const leftOpen = (projectId: string, id: string): LastPoster | null =>
-  lastOf(readCopy(projectId, id).at);
-
-const useProjectId = (): string =>
-  useApp((state) => state.project?.ref.id) ?? "";
+/** Whom or what a poster is about: its own title, else what it shows of whom. */
+export const useSubjectOf = (): ((
+  part: PosterPart,
+  personId: string,
+  title?: string | null
+) => string) => {
+  const { t } = useTranslation("poster");
+  const labels = useLabels();
+  const project = useApp(projectName);
+  return useCallback(
+    (part, personId, title) =>
+      title?.trim() ||
+      (part === "everyone"
+        ? project
+        : t(`file.${part}`, { name: labels.person(personId) })),
+    [t, labels, project]
+  );
+};
 
 /** What a design is called: its name, else what it shows and of whom. */
 export const useDesignName = (): ((
@@ -212,22 +207,18 @@ export const useDesignName = (): ((
   name?: string | null
 ) => string) => {
   const { t } = useTranslation("poster");
-  const labels = useLabels();
-  const project = useApp(projectName);
+  const subjectOf = useSubjectOf();
   return useCallback(
     ({ format, kind, part, personId, poster }, name = null) =>
       name ??
       [
         format === "poster" ? null : t(`format.${format}`),
         t(`kind.${kind}`),
-        poster.title?.trim() ||
-          (part === "everyone"
-            ? project
-            : t(`file.${part}`, { name: labels.person(personId) })),
+        subjectOf(part, personId, poster.title),
       ]
         .filter((piece) => piece !== null)
         .join(" – "),
-    [t, labels, project]
+    [t, subjectOf]
   );
 };
 
@@ -245,29 +236,30 @@ export interface ListedDesign {
 const newestFirst = (one: PosterDesign, other: PosterDesign): number =>
   other.createdAt - one.createdAt || other.id.localeCompare(one.id);
 
+/** One change to the kept designs, with a failure reported. */
+const change = async <T>(
+  build: Parameters<typeof mutateDesigns<T>>[0]
+): Promise<T | undefined> => await run(async () => await mutateDesigns(build));
+
 /** Every design of the project, the newest first, and what can be done with one. */
 export const useDesigns = () => {
-  const { posterDesigns: rows } = useSnapshot();
+  const rows = useApp((state) => state.designs);
   const projectId = useProjectId();
   const nameOf = useDesignName();
-  const designs = useMemo(
-    () =>
-      [...rows.values()].toSorted(newestFirst).map((row): ListedDesign => {
-        const design = designOf(row);
-        const left = leftOpen(projectId, row.id);
-        return {
-          design,
-          name: nameOf(design, row.name),
-          open: left !== null,
-          route: addressOf(
-            row.id,
-            left ? { ...left, personId: left.id } : design
-          ),
-          row,
-        };
-      }),
-    [rows, projectId, nameOf]
-  );
+  const designs = useMemo(() => {
+    const copies = readCopies(projectId);
+    return [...rows.values()].toSorted(newestFirst).map((row): ListedDesign => {
+      const design = designOf(row);
+      const left = lastOf(recordOf(copies[row.id]).at);
+      return {
+        design,
+        name: nameOf(design, row.name),
+        open: left !== null,
+        route: addressOf(left ?? posterOfDesign(row.id, design)),
+        row,
+      };
+    });
+  }, [rows, projectId, nameOf]);
   const taken = useMemo(
     () => new Set(designs.map(({ name }) => name)),
     [designs]
@@ -313,6 +305,27 @@ export const useDesigns = () => {
   };
 };
 
+/** The small pictures of the kept designs; empty until they are read. */
+export const usePreviews = (): ReadonlyMap<string, string | null> => {
+  const designs = useApp((state) => state.designs);
+  const [previews, setPreviews] = useState<ReadonlyMap<string, string | null>>(
+    new Map()
+  );
+  useEffect(() => {
+    let shown = true;
+    void (async () => {
+      const read = designs.size > 0 ? await run(designPreviews) : undefined;
+      if (shown && read) {
+        setPreviews(read);
+      }
+    })();
+    return () => {
+      shown = false;
+    };
+  }, [designs]);
+  return previews;
+};
+
 /** Whom a design is around, where that person is still in the tree. */
 const present = (
   design: Design,
@@ -348,8 +361,8 @@ export const useDesignPlace = (
   const projectId = useProjectId();
   const nameOf = useDesignName();
   const id = route.view === "poster" ? route.design : undefined;
-  const row = id ? snapshot.posterDesigns.get(id) : undefined;
-  const free = useMemo(() => postersSlot(projectId), [projectId]);
+  const row = useApp(({ designs }) => (id ? designs.get(id) : undefined));
+  const free = usePostersSlot();
   const stored = useMemo(
     () => (row ? present(designOf(row), snapshot, rootId) : null),
     [row, snapshot, rootId]
@@ -371,19 +384,17 @@ export const useDesignPlace = (
             design: stored,
             id: row.id,
             leave: (now) => {
-              if (!now) {
-                writeCopy(projectId, row.id, null);
-                return;
-              }
-              const { format, kind, part, personId, plain } = now;
-              writeCopy(projectId, row.id, {
-                ...readCopy(projectId, row.id),
-                at: { format, id: personId, kind, part, plain },
-                look: now.look,
-              });
+              writeCopy(
+                projectId,
+                row.id,
+                now && {
+                  ...readCopy(projectId, row.id),
+                  at: posterOfDesign(row.id, now),
+                }
+              );
             },
             name: nameOf(stored, row.name),
-            route: addressOf(row.id, stored),
+            route: addressOf(posterOfDesign(row.id, stored)),
           }
         : null,
     [row, stored, nameOf, projectId]

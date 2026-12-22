@@ -1,5 +1,10 @@
 import { displayName, placeLabel } from "@urahn/core";
-import type { ChangeEntry, ChangeSummary, TreeSnapshot } from "@urahn/core";
+import type {
+  ChangeEntry,
+  ChangeSummary,
+  PosterDesign,
+  TreeSnapshot,
+} from "@urahn/core";
 
 import { eventTitle, familyTypeOfEvent } from "../lib/labels";
 
@@ -74,7 +79,8 @@ export const changeSubject = (
   entry: ChangeEntry,
   change: ChangeSummary,
   snapshot: TreeSnapshot,
-  translate: Translate
+  translate: Translate,
+  designs: ReadonlyMap<string, PosterDesign> = new Map()
 ): string => {
   const id = change.entityId;
   const resolvers: Record<string, () => string> = {
@@ -93,7 +99,7 @@ export const changeSubject = (
     persons: () => displayName(snapshot, id),
     places: () => placeLabel(snapshot, id, 2),
     poster_designs: () => {
-      const design = snapshot.posterDesigns.get(id);
+      const design = designs.get(id);
       return design
         ? (design.name ?? translate(`poster:kind.${design.kind}`))
         : "";
@@ -115,13 +121,14 @@ export const changeSubject = (
 export const describeChange = (
   entry: ChangeEntry,
   snapshot: TreeSnapshot,
-  translate: Translate
+  translate: Translate,
+  designs?: ReadonlyMap<string, PosterDesign>
 ): string => {
   const change = primaryChange(entry);
   if (!change) {
     return "";
   }
-  const subject = changeSubject(entry, change, snapshot, translate);
+  const subject = changeSubject(entry, change, snapshot, translate, designs);
   return translate(subject ? "changes:line" : "changes:lineBare", {
     kind: translate(`changes:kind.${change.tableName}`),
     operation: translate(`changes:operation.${change.operation}`),

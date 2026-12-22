@@ -3,6 +3,7 @@ import { createLocalStorage } from "@ui-sdk/core";
 import { storedRecord } from "../../lib/stored";
 import { useRoute } from "../../state/router";
 import type { PosterStep, Route } from "../../state/router";
+import { STORAGE_KEYS } from "../../state/storage-keys";
 import { ARRANGEMENTS } from "./arrange";
 import type { Arrangement } from "./arrange";
 import { FONT_NAMES, THEME_NAMES } from "./art";
@@ -111,8 +112,6 @@ export interface PosterLook {
   generations: number;
   /** Squares and a name register. */
   grid: boolean;
-  /** The export step shows the poster framed on a wall. */
-  wall: boolean;
   /** In one sheet, for a print shop, or on A4 or A3 sheets. */
   output: Output;
   /** The address of Urahn, small in a corner of the sheet. */
@@ -179,7 +178,6 @@ export const DEFAULT_LOOK: PosterLook = {
   greeting: "",
   legend: true,
   grid: false,
-  wall: false,
   own: {},
   palette: "earth",
   period: "auto",
@@ -192,6 +190,22 @@ export const GENERATIONS = [3, 4, 5, 6, 7, 8, 10] as const;
 
 /** The look of every poster that belongs to no design. */
 export const lookSlot: Slot = createLocalStorage("urahn.posterLook");
+
+const wallSlot: Slot = createLocalStorage(STORAGE_KEYS.posterWall);
+
+/**
+ * Whether the export step shows the poster framed on a wall: a way to look
+ * at it, no part of how it is made.
+ */
+export const useWall = (): [boolean, (next: boolean) => void] => {
+  const [wall, change] = useSlot(wallSlot, (raw) => raw === "true");
+  return [
+    wall,
+    (next) => {
+      change(() => next);
+    },
+  ];
+};
 
 const oneOf = <T extends string | number>(
   value: unknown,
@@ -292,7 +306,6 @@ export const lookFrom = (stored: Record<string, unknown>): PosterLook => {
     ),
     greeting: textOf(field("greeting")),
     grid: field("grid") === true,
-    wall: field("wall") === true,
     own: ownHues(field("own")),
     output: oneOf(field("output"), OUTPUTS, DEFAULT_LOOK.output),
     palette: oneOf(field("palette"), POSTER_PALETTES, DEFAULT_LOOK.palette),

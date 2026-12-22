@@ -94,13 +94,16 @@ const unchangedSince = (mark: string): boolean => {
 
 /** What a stored change was, in the words of the change history. */
 const labelOf = (stepped: Stepped): string | undefined => {
-  const { snapshot } = useApp.getState();
+  const { designs, snapshot } = useApp.getState();
   if (stepped.kind !== "stored" || !stepped.entry || !snapshot) {
     return undefined;
   }
   return (
-    describeChange(stepped.entry, snapshot, (key, values) =>
-      i18n.t(key, values ?? {})
+    describeChange(
+      stepped.entry,
+      snapshot,
+      (key, values) => i18n.t(key, values ?? {}),
+      designs
     ) || undefined
   );
 };

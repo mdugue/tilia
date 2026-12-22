@@ -37,6 +37,8 @@ export const STORAGE_KEYS = {
   maps: "tilia.maps",
   /** Names as entered, or in Latin letters where they have such a form. */
   nameScript: "tilia.name-script",
+  /** Posters are shown framed on a wall while their format is chosen. */
+  posterWall: "tilia.poster-wall",
   /** The project list of the web app (`apps/web/src/platform/registry.ts`). */
   projects: "tilia.projects.v1",
   /** Check options and the ignored issues of every project. */

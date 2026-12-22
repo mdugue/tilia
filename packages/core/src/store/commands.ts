@@ -32,6 +32,7 @@ import type {
   TargetKind,
 } from "../schema";
 import { shownForm } from "../snapshot/name-order";
+import type { PosterDesign } from "../snapshot/types";
 import type { InsertValues, PatchValues, Tx } from "./tx";
 
 /*
@@ -361,9 +362,10 @@ export const deletePerson = (tx: Tx, personId: string): void => {
   tx.removeWhere(familyChildren, { params: [personId], sql: "child_id = ?" });
   tx.removeLinksTo("person", personId);
   // A poster around them shows no one now; one of everyone still does.
+  const everyone: PosterDesign["part"] = "everyone";
   tx.removeWhere(posterDesigns, {
-    params: [personId],
-    sql: "person_id = ? AND part <> 'everyone'",
+    params: [personId, everyone],
+    sql: "person_id = ? AND part <> ?",
   });
   tx.remove(persons, personId);
 };

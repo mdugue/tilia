@@ -1,11 +1,12 @@
 import { describe, expect, test } from "bun:test";
 
 import { storedRecord } from "../../../lib/stored";
-import { designFrom, designOf, freshName, sameDesign } from "../designs";
+import { sameState } from "../../../state/draft-steps";
+import { designFrom, designOf, freshName } from "../designs";
 import type { Design } from "../designs";
 import { parseKept, withPerson, withPoster } from "../kept";
 import { DEFAULT_LOOK } from "../look";
-import { sameChoice } from "../slot";
+import { reused } from "../slot";
 
 const SHOWN = {
   format: "poster",
@@ -27,9 +28,6 @@ const stored = ({ kind, part, personId, ...settings }: Design) =>
     settings: storedRecord(JSON.stringify(settings)),
   });
 
-const seen = (look: Partial<typeof DEFAULT_LOOK>): Design =>
-  designFrom(SHOWN, { ...DEFAULT_LOOK, ...look }, NOTHING);
-
 describe("a kept design", () => {
   test("comes back as it was kept", () => {
     const kept = withPoster(
@@ -44,14 +42,8 @@ describe("a kept design", () => {
     const design = designFrom(SHOWN, look, kept);
     expect(design.poster.title).toBe("Für Oma");
     expect(design.person.reach).toBeNull();
-    expect(sameDesign(stored(design), design)).toBe(true);
-    expect(sameDesign(stored(design), START)).toBe(false);
-  });
-
-  test("says that it changed for a choice, not for a look at the wall", () => {
-    expect(sameDesign(seen({ wall: true }), START)).toBe(true);
-    expect(sameDesign(seen({ frame: true }), START)).toBe(false);
-    expect(sameDesign({ ...START, kind: "tree" }, START)).toBe(false);
+    expect(sameState(stored(design), design)).toBe(true);
+    expect(sameState(stored(design), START)).toBe(false);
   });
 
   test("written by another version is read as far as it goes", () => {
@@ -73,11 +65,10 @@ describe("a kept design", () => {
   });
 });
 
-test("choices are the same whatever the order they were made in", () => {
-  expect(
-    sameChoice({ a: 1, b: [1, { c: 2 }] }, { b: [1, { c: 2 }], a: 1 })
-  ).toBe(true);
-  expect(sameChoice({ a: 1 }, { a: 1, b: undefined })).toBe(true);
-  expect(sameChoice({ a: [1] }, { a: [1, 2] })).toBe(false);
-  expect(sameChoice({ a: null }, { a: undefined })).toBe(false);
+test("a part of a choice that says the same stays the same object", () => {
+  const before = { left: { a: [1] }, other: { b: 1 } };
+  expect(reused(before, { left: { a: [1] }, other: { b: 1 } })).toBe(before);
+  const next = reused(before, { left: { a: [1] }, other: { b: 2 } });
+  expect(next.left).toBe(before.left);
+  expect(next.other).toEqual({ b: 2 });
 });

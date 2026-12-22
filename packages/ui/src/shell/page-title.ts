@@ -136,7 +136,9 @@ const kinshipPage = (
 const posterPage = (
   route: Extract<Route, { view: "poster" }>,
   snapshot: TreeSnapshot,
-  translate: Translate
+  translate: Translate,
+  /** The name given to the kept design that is open. */
+  design: string | null
 ): string[] => {
   const view = translate("shell:nav.poster");
   const { format, kind, part, plain, step } = posterShownOf(route);
@@ -147,9 +149,8 @@ const posterPage = (
     // The start, where the kind is chosen.
     return [view];
   }
-  const kept = route.design && snapshot.posterDesigns.get(route.design);
-  if (kept && kept.name) {
-    return [kept.name, view];
+  if (design) {
+    return [design, view];
   }
   const about =
     route.id && snapshot.persons.has(route.id) && part !== "everyone" && !plain
@@ -172,7 +173,8 @@ const posterPage = (
 export const pageTitleParts = (
   route: Route,
   snapshot: TreeSnapshot,
-  translate: Translate
+  translate: Translate,
+  design: string | null = null
 ): string[] => {
   if (route.view === "tree") {
     return treePage(route, snapshot, translate);
@@ -181,7 +183,7 @@ export const pageTitleParts = (
     return kinshipPage(route, snapshot, translate);
   }
   if (route.view === "poster") {
-    return posterPage(route, snapshot, translate);
+    return posterPage(route, snapshot, translate, design);
   }
   if (route.view === "merge") {
     return [translate("shell:pageTitle.merge")];
@@ -200,10 +202,11 @@ export const windowTitle = (
   route: Route,
   snapshot: TreeSnapshot,
   project: string,
-  translate: Translate
+  translate: Translate,
+  design: string | null = null
 ): string =>
   [
-    ...pageTitleParts(route, snapshot, translate),
+    ...pageTitleParts(route, snapshot, translate, design),
     belongsToProject(route) ? project.trim() : "",
   ]
     .filter(Boolean)
@@ -214,9 +217,10 @@ export const documentTitle = (
   route: Route,
   snapshot: TreeSnapshot,
   project: string,
-  translate: Translate
+  translate: Translate,
+  design: string | null = null
 ): string =>
-  `${windowTitle(route, snapshot, project, translate)}${SEPARATOR}${APP_NAME}`;
+  `${windowTitle(route, snapshot, project, translate, design)}${SEPARATOR}${APP_NAME}`;
 
 let shownWindowTitle = APP_NAME;
 const listeners = new Set<() => void>();
@@ -251,14 +255,18 @@ export const subscribePageTitle = (listener: () => void): (() => void) => {
 export const usePageTitle = (route: Route): void => {
   const snapshot = useSnapshot();
   const project = useApp(projectName);
+  const designId = route.view === "poster" ? route.design : undefined;
+  const design = useApp(({ designs }) =>
+    designId ? (designs.get(designId)?.name ?? null) : null
+  );
   const { t } = useTranslation();
   useEffect(() => {
     const translate: Translate = (key, values) => t(key, values ?? {});
     showTitle(
-      documentTitle(route, snapshot, project, translate),
-      windowTitle(route, snapshot, project, translate)
+      documentTitle(route, snapshot, project, translate, design),
+      windowTitle(route, snapshot, project, translate, design)
     );
-  }, [route, snapshot, project, t]);
+  }, [route, snapshot, project, design, t]);
   useEffect(
     () => () => {
       showTitle(APP_NAME, APP_NAME);

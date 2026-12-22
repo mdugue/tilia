@@ -1,6 +1,9 @@
 import { createLocalStorage } from "@ui-sdk/core";
+import { useMemo } from "react";
 
-import { isRecord, storedRecord } from "../../lib/stored";
+import { recordOf, storedRecord } from "../../lib/stored";
+import { useApp } from "../../state/app";
+import type { Route } from "../../state/router";
 import { projectKey } from "../../state/storage-keys";
 import { leavesOut, NOTHING_LEFT_OUT } from "./families";
 import type { FamilyLevel, LeftBranch, LeftOut } from "./families";
@@ -46,6 +49,13 @@ export interface LastPoster {
   plain: boolean;
 }
 
+/** Where such a poster is found again. */
+export const addressOf = ({ format, ...poster }: LastPoster): Route => ({
+  ...poster,
+  ...(format === "poster" ? {} : { format }),
+  view: "poster",
+});
+
 export interface Kept {
   last: LastPoster | null;
   persons: Readonly<Record<string, KeptPerson>>;
@@ -54,9 +64,6 @@ export interface Kept {
 
 const KEPT_PERSON: KeptPerson = { left: NOTHING_LEFT_OUT };
 const KEPT_POSTER: KeptPoster = {};
-
-const recordOf = (value: unknown): Record<string, unknown> =>
-  isRecord(value) ? value : {};
 
 const isLevel = (value: unknown): value is FamilyLevel =>
   value === "partner" || value === "none";
@@ -167,6 +174,13 @@ export const withPerson = (
 export const withoutPerson = (kept: Kept, personId: string): Kept =>
   withPerson(kept, personId, KEPT_PERSON);
 
+/** What a poster's own choices are kept under. */
+export const posterKey = (
+  kind: PosterKind,
+  part: PosterPart,
+  personId: string
+): string => `${kind}:${part}:${personId}`;
+
 export const keptPoster = (kept: Kept, poster: string): KeptPoster =>
   kept.posters[poster] ?? KEPT_POSTER;
 
@@ -188,9 +202,17 @@ export const withPoster = (
   };
 };
 
-/** Where the posters of a project are kept that belong to no design. */
-export const postersSlot = (projectId: string): Slot =>
-  createLocalStorage(projectKey("posters", projectId));
+export const useProjectId = (): string =>
+  useApp((state) => state.project?.ref.id) ?? "";
+
+/** Where the open project's posters are kept that belong to no design. */
+export const usePostersSlot = (): Slot => {
+  const projectId = useProjectId();
+  return useMemo(
+    () => createLocalStorage(projectKey("posters", projectId)),
+    [projectId]
+  );
+};
 
 /** What is kept for the open project, or for the design that is open. */
 export const useKept = (

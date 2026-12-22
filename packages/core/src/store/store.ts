@@ -1,12 +1,14 @@
+import { getTableColumns, isNull } from "drizzle-orm";
+
 import { createDb } from "../db/client";
 import type { UrahnDb } from "../db/client";
 import { migrate } from "../db/migrate";
 import { uuidv7 } from "../ids";
 import type { DatabaseAdapter, SqlStatement } from "../ports";
-import { CHANGE_OPERATIONS } from "../schema";
+import { CHANGE_OPERATIONS, posterDesigns } from "../schema";
 import type { ChangeOperation } from "../schema";
 import { loadRows, loadSnapshot } from "../snapshot/build";
-import type { TreeRows, TreeSnapshot } from "../snapshot/types";
+import type { PosterDesign, TreeRows, TreeSnapshot } from "../snapshot/types";
 import { rebuildSearchStatements, searchTree } from "./search";
 import type { SearchHit, SearchOptions } from "./search";
 import { TABLE_INFO } from "./tables";
@@ -68,6 +70,13 @@ export interface TreeStore {
   snapshot: () => Promise<TreeSnapshot>;
   /** The live rows a snapshot is built from (`buildSnapshot`). */
   rows: () => Promise<TreeRows>;
+  /**
+   * The designs kept in Gestalten. They are no part of the tree, so they
+   * stand beside its snapshot, and their pictures are read only where they
+   * are shown (`designPreviews`).
+   */
+  designs: () => Promise<ReadonlyMap<string, PosterDesign>>;
+  designPreviews: () => Promise<ReadonlyMap<string, string | null>>;
   search: (input: string, options?: SearchOptions) => Promise<SearchHit[]>;
   rebuildSearchIndex: () => Promise<void>;
   /**
@@ -455,6 +464,21 @@ export const openTreeStore = async (
     adapter,
     changesSince,
     db,
+    designPreviews: async () => {
+      const rows = await db
+        .select({ id: posterDesigns.id, preview: posterDesigns.preview })
+        .from(posterDesigns)
+        .where(isNull(posterDesigns.deletedAt));
+      return new Map(rows.map(({ id, preview }) => [id, preview]));
+    },
+    designs: async () => {
+      const { preview: _preview, ...columns } = getTableColumns(posterDesigns);
+      const rows = await db
+        .select(columns)
+        .from(posterDesigns)
+        .where(isNull(posterDesigns.deletedAt));
+      return new Map(rows.map((row) => [row.id, row]));
+    },
     rebuildSearchIndex: async () => {
       await adapter.batch(rebuildSearchStatements());
     },

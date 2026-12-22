@@ -65,8 +65,6 @@ const incomingRows = (reading: GedcomReading, now: number): TreeRows => {
     notes: filled(researchNotes, rows.notes, now),
     persons: filled(persons, rows.persons, now),
     placeNames: filled(placeNames, rows.placeNames, now),
-    // A family file holds no designs of posters.
-    posterDesigns: [],
     places: filled(places, rows.places, now),
     repositories: filled(repositories, rows.repositories, now),
     sources: filled(sources, rows.sources, now),

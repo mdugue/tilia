@@ -57,7 +57,6 @@ const emptyRows = (): TreeRows => ({
   citationLinks: [],
   citations: [],
   associations: [],
-  posterDesigns: [],
   eventParticipants: [],
   events: [],
   families: [],

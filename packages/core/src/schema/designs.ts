@@ -2,6 +2,14 @@ import { index, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 import { baseColumns } from "./columns";
 
+/** Whom a poster can show, seen from its person. */
+export const DESIGN_PARTS = [
+  "ancestors",
+  "descendants",
+  "both",
+  "everyone",
+] as const;
+
 /**
  * A poster or card someone wanted to keep (D-148): how it is designed, not
  * the drawing itself, so it always shows the tree as it is now. It is work
@@ -21,7 +29,7 @@ export const posterDesigns = sqliteTable(
     personId: text("person_id").notNull(),
     /** The kind and part, as in the poster's address. */
     kind: text("kind").notNull(),
-    part: text("part").notNull(),
+    part: text("part", { enum: DESIGN_PARTS }).notNull(),
     /** Everything else chosen; only Gestalten reads it. */
     settings: text("settings", { mode: "json" })
       .$type<Record<string, unknown>>()

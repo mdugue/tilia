@@ -20,7 +20,7 @@ import { KeyTip } from "../../keys/key-tip";
 import { announceDeleted } from "../../lib/undo-keys";
 import { formatRoute } from "../../state/router";
 import { POSTER_THEMES } from "./art";
-import { useDesigns } from "./designs";
+import { useDesigns, usePreviews } from "./designs";
 import type { ListedDesign } from "./designs";
 
 /** The name of a design as a field, in its own place. */
@@ -67,12 +67,15 @@ const NameField = ({
 };
 
 const DesignCard = ({
-  listed: { design, name, open, route, row },
+  listed: { design, name, open, route },
+  preview,
   onDuplicate,
   onRemove,
   onRename,
 }: {
   listed: ListedDesign;
+  /** Its picture: `undefined` while it is read, `null` without one. */
+  preview: string | null | undefined;
   onDuplicate: () => void;
   onRemove: () => void;
   onRename: (name: string) => void;
@@ -86,19 +89,20 @@ const DesignCard = ({
         className="border-border relative grid aspect-[3/2] place-items-center border-b"
         style={{ background: POSTER_THEMES[design.look.theme].background }}
       >
-        {row.preview ? (
+        {preview ? (
           <img
             alt=""
             className="absolute inset-1.5 size-[calc(100%-0.75rem)] object-contain"
-            src={row.preview}
+            src={preview}
           />
-        ) : (
+        ) : null}
+        {preview === null ? (
           <FrameIcon
             aria-hidden="true"
             className="size-8"
             style={{ color: POSTER_THEMES[design.look.theme].line }}
           />
-        )}
+        ) : null}
       </span>
       <span className="flex min-h-14 items-center gap-1 py-2 ps-3 pe-1">
         {naming ? (
@@ -169,6 +173,7 @@ const DesignCard = ({
 export const DesignList = () => {
   const { t } = useTranslation("poster");
   const { add, designs, remove, rename } = useDesigns();
+  const previews = usePreviews();
   if (designs.length === 0) {
     return null;
   }
@@ -182,8 +187,13 @@ export const DesignList = () => {
           <DesignCard
             key={listed.row.id}
             listed={listed}
+            preview={previews.get(listed.row.id)}
             onDuplicate={() => {
-              void add(listed.design, listed.row.preview, listed.name);
+              void add(
+                listed.design,
+                previews.get(listed.row.id) ?? null,
+                listed.name
+              );
             }}
             onRemove={() => {
               void (async () => {

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { isRecord } from "../../lib/stored";
+import { sameState } from "../../state/draft-steps";
 
 /** Where a choice of Gestalten lies on this device, as text. */
 export interface Slot {
@@ -10,23 +11,26 @@ export interface Slot {
   subscribe: (listener: () => void) => () => void;
 }
 
-/** Whether two choices say the same; one left out says what `undefined` does. */
-export const sameChoice = (one: unknown, other: unknown): boolean => {
-  if (Object.is(one, other)) {
-    return true;
+/**
+ * `next`, made of the parts of `before` that say the same: what was worked
+ * out from a part that did not change stays as it is.
+ */
+export const reused = <T>(before: T, next: T): T => {
+  if (sameState(before, next)) {
+    return before;
   }
-  if (Array.isArray(one) && Array.isArray(other)) {
-    return (
-      one.length === other.length &&
-      one.every((item, index) => sameChoice(item, other[index]))
-    );
+  if (!(isRecord(before) && isRecord(next))) {
+    return next;
   }
-  if (!(isRecord(one) && isRecord(other))) {
-    return false;
-  }
-  return [...new Set([...Object.keys(one), ...Object.keys(other)])].every(
-    (key) => sameChoice(one[key], other[key])
-  );
+  return {
+    ...next,
+    ...Object.fromEntries(
+      Object.entries(next).map(([key, value]) => [
+        key,
+        reused(before[key], value),
+      ])
+    ),
+  };
 };
 
 /**
@@ -42,20 +46,20 @@ export const useSlot = <T>(
   const [held, setHeld] = useState(() => ({ slot, value: parse(slot.get()) }));
   let { value } = held;
   if (held.slot !== slot) {
-    const next = parse(slot.get());
-    value = sameChoice(value, next) ? value : next;
+    value = reused(value, parse(slot.get()));
     setHeld({ slot, value });
   }
   useEffect(
     () =>
       slot.subscribe(() => {
         const next = parse(slot.get());
-        setHeld((before) =>
-          // Another slot was turned to meanwhile.
-          before.slot !== slot || sameChoice(before.value, next)
+        setHeld((before) => {
+          const now = reused(before.value, next);
+          // Another slot may have been turned to meanwhile.
+          return before.slot !== slot || now === before.value
             ? before
-            : { slot, value: next }
-        );
+            : { slot, value: now };
+        });
       }),
     [slot, parse]
   );

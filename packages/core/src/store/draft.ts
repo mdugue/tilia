@@ -233,7 +233,6 @@ const ROW_KEYS = new Map<string, RowKey>(
       [researchNotes, "notes"],
       [mediaItems, "media"],
       [mediaLinks, "mediaLinks"],
-      [posterDesigns, "posterDesigns"],
     ] as const
   ).map(([table, key]) => [getTableName(table), key])
 );
@@ -292,6 +291,10 @@ const applyOp = (
   op: DraftOp,
   now: number
 ): void => {
+  if ("table" in op && op.table === posterDesigns) {
+    // Designs of posters are no part of the tree a draft shows.
+    return;
+  }
   switch (op.op) {
     case "insert": {
       const key = rowKeyOf(op.table);

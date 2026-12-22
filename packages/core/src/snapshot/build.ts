@@ -17,7 +17,6 @@ import {
   persons,
   placeNames,
   places,
-  posterDesigns,
   repositories,
   researchNotes,
   sources,
@@ -131,7 +130,6 @@ export const buildSnapshot = (
     ),
     placeNamesByPlace: groupBy(rows.placeNames, (row) => row.placeId),
     places: byId(rows.places),
-    posterDesigns: byId(rows.posterDesigns),
     repositories: byId(rows.repositories),
     sources: byId(rows.sources),
     sourcesByRepository: groupBy(rows.sources, (row) => row.repositoryId),
@@ -159,7 +157,6 @@ export const loadRows = async (db: UrahnDb): Promise<TreeRows> => {
     notes,
     media,
     mediaLinkRows,
-    designRows,
   ] = await Promise.all([
     // The stands a project keeps are large and read only where they are
     // used (tree-merge/remember.ts), never carried in a snapshot.
@@ -190,7 +187,6 @@ export const loadRows = async (db: UrahnDb): Promise<TreeRows> => {
     db.select().from(researchNotes).where(isNull(researchNotes.deletedAt)),
     db.select().from(mediaItems).where(isNull(mediaItems.deletedAt)),
     db.select().from(mediaLinks).where(isNull(mediaLinks.deletedAt)),
-    db.select().from(posterDesigns).where(isNull(posterDesigns.deletedAt)),
   ]);
   return {
     associations: associationRows,
@@ -209,7 +205,6 @@ export const loadRows = async (db: UrahnDb): Promise<TreeRows> => {
     persons: personRows,
     placeNames: placeNameRows,
     places: placeRows,
-    posterDesigns: designRows,
     repositories: repositoryRows,
     sources: sourceRows,
   };

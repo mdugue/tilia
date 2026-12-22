@@ -141,13 +141,16 @@ describe("a copy to pass on", () => {
 
     const copy = createBunSqliteTestAdapter(contents.sqlite);
     const opened = await openTreeStore(copy);
-    const { posterDesigns: kept, ...rows } = await loadRows(store.db);
-    expect(kept).toHaveLength(1);
+    const rows = await loadRows(store.db);
+    const designs = await store.designs();
+    expect(designs.size).toBe(1);
     expect(holds(unzipSync(backup)[DATABASE_FILE] ?? backup, DESIGN)).toBe(
       true
     );
     expect(holds(contents.sqlite, DESIGN)).toBe(false);
-    expect(await loadRows(opened.db)).toEqual({ ...rows, posterDesigns: [] });
+    expect(await loadRows(opened.db)).toEqual(rows);
+    const passedOn = await opened.designs();
+    expect(passedOn.size).toBe(0);
     expect(await opened.undoDepth()).toBe(0);
     expect(
       countOf(

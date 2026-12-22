@@ -1,3 +1,4 @@
+import { dataUrlOf } from "./data-url";
 import { fontFacesFor } from "./fonts";
 import { wrappedTo } from "./metrics";
 import { tileName } from "./paper";
@@ -396,9 +397,7 @@ export const pictureUrlOf = async (
       // Too small to wait for.
     }
   );
-  const bytes = await bytesOf(await canvasBlob(canvas, MIME.jpg));
-  const text = Array.from(bytes, (byte) => String.fromCodePoint(byte)).join("");
-  return `data:${MIME.jpg};base64,${btoa(text)}`;
+  return dataUrlOf(await bytesOf(await canvasBlob(canvas, MIME.jpg)), MIME.jpg);
 };
 
 /** A picture is painted first, then written out: this share is the painting. */

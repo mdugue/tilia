@@ -43,6 +43,7 @@ import { reportError } from "../../lib/error-reports";
 import { useLabels } from "../../lib/labels";
 import { run } from "../../lib/run";
 import { projectName, useApp, useSnapshot } from "../../state/app";
+import { sameState } from "../../state/draft-steps";
 import { formatRoute, navigate, useRoute } from "../../state/router";
 import type { PosterStep, Route } from "../../state/router";
 import { nameFontOf, PosterArt, POSTER_FONTS, POSTER_THEMES } from "./art";
@@ -67,7 +68,7 @@ import { firstReach, reachNow } from "./cut";
 import { DesignBar } from "./design-bar";
 import { DesignPanel, PANEL_SECTIONS } from "./design-panel";
 import type { PanelSection } from "./design-panel";
-import { designFrom, useDesignPlace } from "./designs";
+import { designFrom, useDesignPlace, useSubjectOf } from "./designs";
 import { canDrawApart, releaseDrawer } from "./draw/client";
 import { DrawnSheet, NO_PICKS } from "./draw/drawn-sheet";
 import { pickOnSheet } from "./draw/pick";
@@ -97,6 +98,7 @@ import {
   withoutPerson,
   withPerson,
   withPoster,
+  posterKey,
 } from "./kept";
 import type { Kept, LastPoster } from "./kept";
 import { useGone } from "./kin";
@@ -127,6 +129,7 @@ import {
   usePosterLook,
   usePosterRoute,
   colouringKeyOf,
+  useWall,
 } from "./look";
 import type { Format, PosterLook } from "./look";
 import { measureWith } from "./metrics";
@@ -259,13 +262,7 @@ const useFileTitle = (
   { card, output, ready, tiles }: FileSheet
 ): string => {
   const { t } = useTranslation("poster");
-  const labels = useLabels();
-  const project = useApp(projectName);
-  const who =
-    ownTitle?.trim() ||
-    (part === "everyone"
-      ? project
-      : t(`file.${part}`, { name: labels.person(rootId) }));
+  const who = useSubjectOf()(part, rootId, ownTitle);
   const paperOf = (shown: PaperFit): string =>
     shown.paper.id === READABLE
       ? t("sheetSize", {
@@ -1702,7 +1699,7 @@ const useChoices = (rootId: string) => {
   const [look, changeLook] = usePosterLook(place.look);
   const [kept, changeKept] = useKept(place.kept);
   const [, changeFree] = useKept(place.free);
-  useLastPoster(opened ? changeFree : changeKept, {
+  useLastPoster(changeFree, {
     design: opened?.id,
     format,
     id: rootId,
@@ -1715,14 +1712,18 @@ const useChoices = (rootId: string) => {
       designFrom({ format, kind, part, personId: rootId, plain }, look, kept),
     [format, kind, part, rootId, plain, look, kept]
   );
+  const changed = opened !== null && !sameState(now, opened.design);
+  // What is tried out on a design is kept beside it until it is taken over.
+  useEffect(() => {
+    opened?.leave(changed ? now : null);
+  }, [opened, changed, now]);
   return {
+    changed,
     changeKept,
     changeLook,
-    /** What the address of this poster says of its design. */
-    inDesign: opened ? { design: opened.id } : {},
     kept,
     look,
-    /** What the design is called. */
+    /** What the open design is called. */
     named: opened?.name,
     now,
     opened,
@@ -1897,12 +1898,13 @@ const useTurned = (
 const Designing = ({ rootId }: { rootId: string }) => {
   const { t } = useTranslation("poster");
   const { format, kind, part, step, plain } = usePosterRoute();
-  const { changeKept, changeLook, inDesign, kept, look, named, now, opened } =
+  const { changed, changeKept, changeLook, kept, look, named, now, opened } =
     useChoices(rootId);
   const asPlan = format === "plan";
   const planLook = usePlanLook(look, asPlan);
   const { theme, font, grid, output } = look;
-  const shownAs = `${kind}:${part}:${rootId}`;
+  const [wall, setWall] = useWall();
+  const shownAs = posterKey(kind, part, rootId);
   const { ownTitle, markId, marked, paperId, recipients, changePoster } =
     useOwn(kept, changeKept, shownAs);
   const setOwnTitle = (next: string | null) => {
@@ -2072,9 +2074,9 @@ const Designing = ({ rootId }: { rootId: string }) => {
       side,
       style,
       tiles,
-      wall: look.wall,
+      wall,
     }),
-    [backs, bleed, card, faces, ready, printing, side, style, tiles, look.wall]
+    [backs, bleed, card, faces, ready, printing, side, style, tiles, wall]
   );
   const { pending, shown } = useShown(drawn, stale);
   const drawnIds = useMemo(() => (layout ? drawnIn(layout) : NO_ONE), [layout]);
@@ -2113,7 +2115,7 @@ const Designing = ({ rootId }: { rootId: string }) => {
     const nextKind = next.kind ?? kind;
     const nextFormat = next.format ?? format;
     return {
-      ...inDesign,
+      design: opened?.id,
       ...(nextFormat === "poster" ? {} : { format: nextFormat }),
       id: next.id ?? rootId,
       kind: nextKind,
@@ -2214,13 +2216,11 @@ const Designing = ({ rootId }: { rootId: string }) => {
       onOutput={(next) => {
         changeLook({ output: next });
       }}
-      onWall={(next) => {
-        changeLook({ wall: next });
-      }}
+      onWall={setWall}
       output={output}
       recommended={recommended}
       tiles={tiles}
-      wall={look.wall}
+      wall={wall}
     />
   );
   const printPanel = asPlan ? planPanel : posterPanel;
@@ -2346,6 +2346,7 @@ const Designing = ({ rootId }: { rootId: string }) => {
           />
           <DesignBar
             background={POSTER_THEMES[theme].background}
+            changed={changed}
             drawingOf={frontOf}
             now={now}
             opened={opened}

@@ -4,7 +4,7 @@ import {
   BookmarkPlusIcon,
   RotateCcwIcon,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { ActionBar } from "../../components/action-bar";
 import type { PageAction } from "../../components/action-bar";
@@ -12,7 +12,7 @@ import { useTranslation } from "../../i18n";
 import { announceUndoable } from "../../lib/undo-keys";
 import { navigate } from "../../state/router";
 import type { Route } from "../../state/router";
-import { previewOf, sameDesign, useDesigns } from "./designs";
+import { previewOf, useDesigns } from "./designs";
 import type { Design, OpenDesign } from "./designs";
 import type { PosterDrawing } from "./export";
 
@@ -20,6 +20,8 @@ interface DesignBarProps {
   /** The poster on screen. */
   now: Design;
   opened: OpenDesign | null;
+  /** The poster on screen differs from the design that is open. */
+  changed: boolean;
   /** The poster on its sheet, once there is one. */
   laid: { fit: { width: number; height: number } } | null;
   /** The poster on screen is not the one chosen yet. */
@@ -38,6 +40,7 @@ interface DesignBarProps {
 export const DesignBar = ({
   now,
   opened,
+  changed,
   laid,
   waits,
   background,
@@ -47,11 +50,6 @@ export const DesignBar = ({
   const { t } = useTranslation("poster");
   const { add, update } = useDesigns();
   const [busy, setBusy] = useState(false);
-  const changed = opened !== null && !sameDesign(now, opened.design);
-  useEffect(() => {
-    opened?.leave(changed ? now : null);
-  }, [opened, changed, now]);
-
   const keep = async (
     store: (preview: string | null) => Promise<void>
   ): Promise<void> => {
@@ -83,20 +81,22 @@ export const DesignBar = ({
   };
 
   const disabled = busy || waits || !laid;
-  const actions: PageAction[] = [];
-  if (!opened) {
-    actions.push({
-      disabled,
-      icon: BookmarkIcon,
+  const isKept = opened !== null && !changed;
+  const label = opened ? t("designs.update") : t("designs.keep");
+  const actions: PageAction[] = [
+    {
+      disabled: disabled || isKept,
+      icon: isKept ? BookmarkCheckIcon : BookmarkIcon,
       id: "keep-design",
-      label: t("designs.keep"),
+      label: isKept ? t("designs.isKept") : label,
       priority: "aside",
       run: () => {
-        void keepNew();
+        void (opened ? takeOver() : keepNew());
       },
-    });
-  } else if (changed) {
-    actions.push(
+    },
+  ];
+  if (opened && changed) {
+    actions.unshift(
       {
         disabled,
         icon: BookmarkPlusIcon,
@@ -116,29 +116,8 @@ export const DesignBar = ({
           opened.leave(null);
           navigate(opened.route, { replace: true });
         },
-      },
-      {
-        disabled,
-        icon: BookmarkIcon,
-        id: "keep-design",
-        label: t("designs.update"),
-        priority: "aside",
-        run: () => {
-          void takeOver();
-        },
       }
     );
-  } else {
-    actions.push({
-      disabled: true,
-      icon: BookmarkCheckIcon,
-      id: "keep-design",
-      label: t("designs.isKept"),
-      priority: "aside",
-      run: () => {
-        // Kept as it is: nothing to do.
-      },
-    });
   }
   return <ActionBar actions={actions} label={t("designs.title")} />;
 };
