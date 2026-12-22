@@ -166,7 +166,9 @@ e2e("a family event is changed and gets a witness", async (app) => {
     "option",
     t("common:personPicker.asName", { name: "Pfarrer Roth" })
   ).click();
-  await expect(marriage.getByText("„Pfarrer Roth“")).toBeVisible();
+  await expect(
+    marriage.getByText("„Pfarrer Roth“", { exact: true })
+  ).toBeVisible();
   await saveRecord(page, FAMILY);
 
   await app.reload();

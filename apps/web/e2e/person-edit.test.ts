@@ -418,7 +418,9 @@ e2e("a godparent is added under the baptism and read there", async (app) => {
   const picker = dialog(page, adding);
   await picker.getByRole("combobox").fill("Vogel Anna");
   await byRoleStarting(picker, "option", "Vogel, Anna Rosina").click();
-  await expect(baptism.getByText("Anna Rosina Vogel")).toBeVisible();
+  await expect(
+    baptism.getByText("Anna Rosina Vogel", { exact: true })
+  ).toBeVisible();
   await saveRecord(page, gottlieb);
 
   await app.reopen();
@@ -454,7 +456,9 @@ e2e(
       "option",
       t("common:personPicker.asName", { name: "Pfarrer Roth" })
     ).click();
-    await expect(marriage.getByText("„Pfarrer Roth“")).toBeVisible();
+    await expect(
+      marriage.getByText("„Pfarrer Roth“", { exact: true })
+    ).toBeVisible();
     await saveRecord(page, august);
 
     await openRoute(app, `/person/${app.demo.personId(henriette)}`, henriette);
@@ -462,7 +466,9 @@ e2e(
       .getByRole("listitem")
       .filter({ hasText: "12. Juni 1815" });
     await expect(read).toContainText(t("domain:eventType.marriage"));
-    await expect(read.getByText("„Pfarrer Roth“")).toBeVisible();
+    await expect(
+      read.getByText("„Pfarrer Roth“", { exact: true })
+    ).toBeVisible();
   }
 );
 
@@ -483,14 +489,16 @@ e2e("a new event takes its people before the page is saved", async (app) => {
     "option",
     t("common:personPicker.asName", { name: "Onkel Fritz" })
   ).click();
-  await expect(confirmation.getByText("„Onkel Fritz“")).toBeVisible();
+  await expect(
+    confirmation.getByText("„Onkel Fritz“", { exact: true })
+  ).toBeVisible();
   await saveRecord(page, WALTER);
 
   await app.reopen();
   const read = life(page)
     .getByRole("listitem")
     .filter({ hasText: t("domain:eventType.confirmation") });
-  await expect(read.getByText("„Onkel Fritz“")).toBeVisible();
+  await expect(read.getByText("„Onkel Fritz“", { exact: true })).toBeVisible();
 });
 
 e2e("a suggested event is added with date, place and value", async (app) => {
