@@ -1,5 +1,5 @@
 import type { Citation, MediaItem, MediaLink } from "@urahn/core";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { RefObject } from "react";
 
 import { useLinkMedia } from "../../components/panels/link-media";
@@ -50,8 +50,11 @@ export const useSourceScans = (
     () => new Map(scans.map((scan, index) => [scan.item.id, index + 1])),
     [scans]
   );
-  const shown = scans.find((scan) => scan.item.id === chosen) ?? scans[0];
-  const index = shown ? scans.indexOf(shown) : 0;
+  const index = Math.max(
+    scans.findIndex((scan) => scan.item.id === chosen),
+    0
+  );
+  const shown = scans[index];
   // The first new scan is shown, picked or dropped.
   const showFirst = async (adding: Promise<string[]>) => {
     const [first] = await adding;
@@ -72,15 +75,12 @@ export const useSourceScans = (
       }
     },
     index,
-    ofCitation: useCallback(
-      (citationId) =>
-        mediaLinksOf(snapshot, "citation", citationId).flatMap((link) => {
-          const item = snapshot.media.get(link.mediaId);
-          const number = numbers.get(link.mediaId);
-          return item && number ? [{ item, link, number }] : [];
-        }),
-      [snapshot, numbers]
-    ),
+    ofCitation: (citationId) =>
+      mediaLinksOf(snapshot, "citation", citationId).flatMap((link) => {
+        const item = snapshot.media.get(link.mediaId);
+        const number = numbers.get(link.mediaId);
+        return item && number ? [{ item, link, number }] : [];
+      }),
     pane,
     scans,
     show: (mediaId) => {

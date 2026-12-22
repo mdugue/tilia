@@ -1,5 +1,5 @@
-/** The years something covers; `null` where nothing in it has a date. */
-export type Years = { from: number; to: number } | null;
+import { yearsText } from "../lib/event-year";
+import type { Years } from "../lib/event-year";
 
 /** The years a band is drawn across: the whole list shares one axis. */
 export interface BandAxis {
@@ -56,15 +56,14 @@ interface YearBandProps {
 
 /**
  * When something was (the family at a place, the entries of a source): a bar
- * from its first to its last year, on the axis the whole list shares. The years stand in its title
- * and, for screen readers, as text.
+ * from its first to its last year, on the axis the whole list shares. The
+ * years stand in its title and, for screen readers, as text.
  */
 export const YearBand = ({ axis, years, quiet = false }: YearBandProps) => {
   if (!years) {
     return <span aria-hidden="true" className="urahn-year-band" />;
   }
-  const text =
-    years.from === years.to ? String(years.from) : `${years.from}–${years.to}`;
+  const text = yearsText(years);
   const left = share(axis, years.from);
   const width = Math.max(share(axis, years.to) - left, 0);
   return (

@@ -16,7 +16,7 @@ import type {
   TranscriptionStatus,
 } from "@urahn/core";
 import { ChevronDownIcon, ImageIcon, PlusIcon, XIcon } from "lucide-react";
-import { useDeferredValue, useMemo, useState } from "react";
+import { memo, useDeferredValue, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
 import { SearchField } from "../../components/data-table/toolbar";
@@ -48,10 +48,17 @@ import type { RowEdits, RowKind } from "../../components/row-edits";
 import { useLocale, useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { change } from "../../lib/run";
-import { useSnapshot } from "../../state/app";
+import { useDraftDiff, useSnapshot } from "../../state/app";
+import { createListState } from "../../state/lists";
 import { mediaTitleOf } from "../media/thumb";
-import { CITATION_ORDERS, findCitations, sharedKindOf } from "./citation-list";
+import {
+  CITATION_ORDERS,
+  citationIndex,
+  findCitations,
+  sortCitations,
+} from "./citation-list";
 import type { CitationOrder } from "./citation-list";
+import { sharedBy } from "./grouping";
 import { ProveFromPerson } from "./prove-panel";
 import { RecordLink, useRecordWording } from "./record-link";
 import { describeRecord, groupProved } from "./record-ref";
@@ -283,18 +290,6 @@ const Proves = ({ citation, links }: ProvesProps) => {
   );
 };
 
-interface CitationHeadProps {
-  citation: Citation;
-  fields: CitationFields;
-  stored: CitationFields;
-  name: string;
-  fresh: boolean;
-  patch: (changes: Partial<CitationFields>) => void;
-  /** What was read, unless the whole source shares it. */
-  kind: string;
-  scans: SourceScans;
-}
-
 /** The scans an entry stands on: each turns the pane to it. */
 const CitationScans = ({
   citation,
@@ -362,26 +357,17 @@ const CitationScans = ({
   );
 };
 
-/** Read under the page: the date, and what was read where that differs. */
-const CitationFacts = ({
-  citation,
-  kind,
-}: Pick<CitationHeadProps, "citation" | "kind">) => {
-  const labels = useLabels();
-  const date = labels.date(citation.dateValue);
-  return (
-    <>
-      {date ? (
-        <span className="text-muted-foreground text-sm leading-6 tabular-nums">
-          {date}
-        </span>
-      ) : null}
-      {kind ? (
-        <span className="text-muted-foreground text-xs leading-5">{kind}</span>
-      ) : null}
-    </>
-  );
-};
+interface CitationHeadProps {
+  citation: Citation;
+  fields: CitationFields;
+  stored: CitationFields;
+  name: string;
+  fresh: boolean;
+  patch: (changes: Partial<CitationFields>) => void;
+  /** What was read, unless the whole source shares it. */
+  kind: string;
+  scans: SourceScans;
+}
 
 /**
  * Where an entry is found and when it was written: the first column of a
@@ -399,6 +385,8 @@ const CitationHead = ({
 }: CitationHeadProps) => {
   const { t } = useTranslation("sources");
   const editing = useEditing();
+  const labels = useLabels();
+  const written = labels.date(citation.dateValue);
   return (
     <div className="flex min-w-0 flex-col">
       {editing ? (
@@ -430,7 +418,16 @@ const CitationHead = ({
           >
             <Highlight text={name} />
           </span>
-          <CitationFacts citation={citation} kind={kind} />
+          {written ? (
+            <span className="text-muted-foreground text-sm leading-6 tabular-nums">
+              {written}
+            </span>
+          ) : null}
+          {kind ? (
+            <span className="text-muted-foreground text-xs leading-5">
+              {kind}
+            </span>
+          ) : null}
         </>
       )}
       <CitationScans citation={citation} scans={scans} />
@@ -490,27 +487,29 @@ const Words = ({
 }) => {
   const { t } = useTranslation("sources");
   const editing = useEditing();
+  if (editing) {
+    return (
+      <TextValue
+        label={t("persons:citationEditor.transcription")}
+        look="quote"
+        multiline
+        onChange={(transcription) => {
+          patch({ transcription });
+        }}
+        placeholder={t("persons:citationEditor.transcriptionPlaceholder")}
+        saved={stored.transcription}
+        value={fields.transcription}
+      />
+    );
+  }
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
-      {editing ? (
-        <TextValue
-          label={t("persons:citationEditor.transcription")}
-          look="quote"
-          multiline
-          onChange={(transcription) => {
-            patch({ transcription });
-          }}
-          placeholder={t("persons:citationEditor.transcriptionPlaceholder")}
-          saved={stored.transcription}
-          value={fields.transcription}
-        />
-      ) : null}
-      {!editing && fields.transcription ? (
+      {fields.transcription ? (
         <span className="record-value" data-look="quote">
           <Highlight text={fields.transcription} />
         </span>
       ) : null}
-      {editing || fields.transcriptionStatus === "manual" ? null : (
+      {fields.transcriptionStatus === "manual" ? null : (
         <span className="text-muted-foreground text-xs">
           {`${t("persons:citationEditor.transcriptionStatus")}: ${t(`domain:transcriptionStatus.${fields.transcriptionStatus}`)}`}
         </span>
@@ -519,186 +518,204 @@ const Words = ({
   );
 };
 
-const CitationRow = ({
-  citation,
-  edits,
-  fresh,
-  kindAtHead,
-  scans,
-}: CitationRowProps) => {
-  const { t } = useTranslation("sources");
-  const editing = useEditing();
-  const snapshot = useSnapshot();
-  const [more, setMore] = useState(false);
-  const sourceKindOptions = useSourceKindOptions();
-  const stored = citationFieldsOf(citation);
-  const readKind = (): string => {
-    if (citation.sourceKind) {
-      return kindAtHead ? "" : t(`domain:sourceKind.${citation.sourceKind}`);
-    }
-    return citation.quality === null
-      ? ""
-      : t("persons:evidence.fromFile", {
-          quality: t(`domain:quality.${citation.quality}`),
-        });
-  };
-  const fields = edits.of(citation.id, stored);
-  const links = snapshot.citationLinksByCitation.get(citation.id) ?? [];
-  const state = useRowState(
-    citation.id,
-    links.map((link) => link.id)
-  );
-  const patch = (changes: Partial<CitationFields>) => {
-    edits.patch(citation.id, stored, changes);
-  };
-  const edited = editing && countChanges(fields, stored) > 0;
-  const name = fields.page.trim() || t("citations.noPage");
-  // A fact without a value takes no room, in either state, until it is
-  // asked for: so the row is the same before and after "Edit".
-  const shows = (filled: boolean) => filled || (editing && more);
-  const hidden =
-    fields.transcriptionStatus === "manual" ||
-    fields.url.trim() === "" ||
-    fields.note.trim() === "";
+/** Kept as it is while a search is typed: only the list around it changes. */
+const CitationRow = memo(
+  ({ citation, edits, fresh, kindAtHead, scans }: CitationRowProps) => {
+    const { t } = useTranslation("sources");
+    const editing = useEditing();
+    const snapshot = useSnapshot();
+    const [more, setMore] = useState(false);
+    const sourceKindOptions = useSourceKindOptions();
+    const stored = citationFieldsOf(citation);
+    const readKind = (): string => {
+      if (citation.sourceKind) {
+        return kindAtHead ? "" : t(`domain:sourceKind.${citation.sourceKind}`);
+      }
+      return citation.quality === null
+        ? ""
+        : t("persons:evidence.fromFile", {
+            quality: t(`domain:quality.${citation.quality}`),
+          });
+    };
+    const fields = edits.of(citation.id, stored);
+    const links = snapshot.citationLinksByCitation.get(citation.id) ?? [];
+    const state = useRowState(
+      citation.id,
+      links.map((link) => link.id)
+    );
+    const patch = (changes: Partial<CitationFields>) => {
+      edits.patch(citation.id, stored, changes);
+    };
+    const edited = editing && countChanges(fields, stored) > 0;
+    const name = fields.page.trim() || t("citations.noPage");
+    // A fact without a value takes no room, in either state, until it is
+    // asked for: so the row is the same before and after "Edit".
+    const shows = (filled: boolean) => filled || (editing && more);
+    const hidden =
+      fields.transcriptionStatus === "manual" ||
+      fields.url.trim() === "" ||
+      fields.note.trim() === "";
 
-  return (
-    <li
-      aria-label={name}
-      className={`grid gap-x-4 gap-y-1 py-3 first:pt-0 ${editing ? ROW_EDIT : ROW_READ}`}
-      data-row={state ?? (edited ? "changed" : undefined)}
-    >
-      <CitationHead
-        citation={citation}
-        fields={fields}
-        fresh={fresh}
-        kind={readKind()}
-        name={name}
-        patch={patch}
-        scans={scans}
-        stored={stored}
-      />
-      <div className="flex min-w-0 flex-col gap-1.5">
-        {/* Beside each other where there is room: who, and in what words. */}
-        <div className="grid min-w-0 gap-x-6 gap-y-1.5 @4xl:grid-cols-2">
-          <Proves citation={citation} links={links} />
-          <Words fields={fields} patch={patch} stored={stored} />
-        </div>
-        {editing ? <ProveFromPerson citation={citation} /> : null}
-        <div className="flex min-w-0 flex-col gap-0.5">
-          {editing ? (
-            <Facts>
-              <Fact label={t("persons:evidence.sourceKind")}>
-                <ChoiceValue
-                  label={t("persons:evidence.sourceKind")}
-                  onChange={(sourceKind) => {
-                    patch({ sourceKind });
-                  }}
-                  options={sourceKindOptions}
-                  saved={stored.sourceKind}
-                  silent={OPEN_ANSWER}
-                  value={fields.sourceKind}
-                />
-              </Fact>
-            </Facts>
-          ) : null}
-          <OptionalFact
-            label={t("persons:citationEditor.transcriptionStatus")}
-            open={editing && shows(fields.transcriptionStatus !== "manual")}
-          >
-            <ChoiceValue
-              label={t("persons:citationEditor.transcriptionStatus")}
-              onChange={(transcriptionStatus) => {
-                patch({ transcriptionStatus });
-              }}
-              options={TRANSCRIPTION_STATUSES.map((value) => ({
-                label: t(`domain:transcriptionStatus.${value}`),
-                value,
-              }))}
-              saved={stored.transcriptionStatus}
-              value={fields.transcriptionStatus}
-            />
-          </OptionalFact>
-          <OptionalFact
-            label={t("persons:citationEditor.url")}
-            open={shows(fields.url.trim() !== "")}
-          >
+    return (
+      <li
+        aria-label={name}
+        className={`grid gap-x-4 gap-y-1 py-3 first:pt-0 ${editing ? ROW_EDIT : ROW_READ}`}
+        data-row={state ?? (edited ? "changed" : undefined)}
+      >
+        <CitationHead
+          citation={citation}
+          fields={fields}
+          fresh={fresh}
+          kind={readKind()}
+          name={name}
+          patch={patch}
+          scans={scans}
+          stored={stored}
+        />
+        <div className="flex min-w-0 flex-col gap-1.5">
+          {/* Beside each other where there is room: who, and in what words. */}
+          <div className="grid min-w-0 gap-x-6 gap-y-1.5 @4xl:grid-cols-2">
+            <Proves citation={citation} links={links} />
+            <Words fields={fields} patch={patch} stored={stored} />
+          </div>
+          {editing ? <ProveFromPerson citation={citation} /> : null}
+          <div className="flex min-w-0 flex-col gap-0.5">
             {editing ? (
-              <TextValue
-                label={t("persons:citationEditor.url")}
-                onChange={(url) => {
-                  patch({ url });
+              <Facts>
+                <Fact label={t("persons:evidence.sourceKind")}>
+                  <ChoiceValue
+                    label={t("persons:evidence.sourceKind")}
+                    onChange={(sourceKind) => {
+                      patch({ sourceKind });
+                    }}
+                    options={sourceKindOptions}
+                    saved={stored.sourceKind}
+                    silent={OPEN_ANSWER}
+                    value={fields.sourceKind}
+                  />
+                </Fact>
+              </Facts>
+            ) : null}
+            <OptionalFact
+              label={t("persons:citationEditor.transcriptionStatus")}
+              open={editing && shows(fields.transcriptionStatus !== "manual")}
+            >
+              <ChoiceValue
+                label={t("persons:citationEditor.transcriptionStatus")}
+                onChange={(transcriptionStatus) => {
+                  patch({ transcriptionStatus });
                 }}
-                placeholder="https://"
-                saved={stored.url}
-                value={fields.url}
+                options={TRANSCRIPTION_STATUSES.map((value) => ({
+                  label: t(`domain:transcriptionStatus.${value}`),
+                  value,
+                }))}
+                saved={stored.transcriptionStatus}
+                value={fields.transcriptionStatus}
               />
-            ) : (
-              <Value>
-                <a
-                  className="text-primary hover:underline"
-                  href={fields.url}
-                  rel="noopener noreferrer"
-                  target="_blank"
-                >
-                  {fields.url}
-                </a>
-              </Value>
-            )}
-          </OptionalFact>
-          <OptionalFact
-            label={t("persons:citationEditor.note")}
-            open={shows(fields.note.trim() !== "")}
-          >
-            <TextValue
-              label={t("persons:citationEditor.note")}
-              multiline
-              onChange={(note) => {
-                patch({ note });
-              }}
-              saved={stored.note}
-              value={fields.note}
-            />
-          </OptionalFact>
-          {editing && hidden ? (
-            // Its room closes while the fields it asked for open above it. They
-            // are measured first, so it waits for them, or the page would dip.
-            <Collapsible open={!more}>
-              <CollapsiblePanel className="delay-50">
-                <Button
-                  className="-ms-2"
-                  data-variant="ghost"
-                  onClick={() => {
-                    setMore(true);
+            </OptionalFact>
+            <OptionalFact
+              label={t("persons:citationEditor.url")}
+              open={shows(fields.url.trim() !== "")}
+            >
+              {editing ? (
+                <TextValue
+                  label={t("persons:citationEditor.url")}
+                  onChange={(url) => {
+                    patch({ url });
                   }}
-                >
-                  <ChevronDownIcon aria-hidden="true" />
-                  {t("citations.more")}
-                </Button>
-              </CollapsiblePanel>
-            </Collapsible>
-          ) : null}
+                  placeholder="https://"
+                  saved={stored.url}
+                  value={fields.url}
+                />
+              ) : (
+                <Value>
+                  <a
+                    className="text-primary hover:underline"
+                    href={fields.url}
+                    rel="noopener noreferrer"
+                    target="_blank"
+                  >
+                    {fields.url}
+                  </a>
+                </Value>
+              )}
+            </OptionalFact>
+            <OptionalFact
+              label={t("persons:citationEditor.note")}
+              open={shows(fields.note.trim() !== "")}
+            >
+              <TextValue
+                label={t("persons:citationEditor.note")}
+                multiline
+                onChange={(note) => {
+                  patch({ note });
+                }}
+                saved={stored.note}
+                value={fields.note}
+              />
+            </OptionalFact>
+            {editing && hidden ? (
+              // Its room closes while the fields it asked for open above it. They
+              // are measured first, so it waits for them, or the page would dip.
+              <Collapsible open={!more}>
+                <CollapsiblePanel className="delay-50">
+                  <Button
+                    className="-ms-2"
+                    data-variant="ghost"
+                    onClick={() => {
+                      setMore(true);
+                    }}
+                  >
+                    <ChevronDownIcon aria-hidden="true" />
+                    {t("citations.more")}
+                  </Button>
+                </CollapsiblePanel>
+              </Collapsible>
+            ) : null}
+          </div>
         </div>
-      </div>
-      {editing ? (
-        <span className="flex h-(--urahn-control-height) items-center justify-center">
-          <RemoveButton
-            label={t("persons:evidence.remove", { name })}
-            onClick={() => {
-              void change((tx) => {
-                deleteCitation(tx, citation.id);
-              });
-            }}
-          />
-        </span>
-      ) : null}
-    </li>
-  );
-};
+        {editing ? (
+          <span className="flex h-(--urahn-control-height) items-center justify-center">
+            <RemoveButton
+              label={t("persons:evidence.remove", { name })}
+              onClick={() => {
+                void change((tx) => {
+                  deleteCitation(tx, citation.id);
+                });
+              }}
+            />
+          </span>
+        ) : null}
+      </li>
+    );
+  }
+);
+CitationRow.displayName = "CitationRow";
 
 /** From this many citations on, a list is searched and sorted. */
 const TOOLS_FROM = 9;
 /** So many rows stand at once; the next ones are asked for. */
 const ROWS_SHOWN = 60;
+
+/** How the citations of a source are looked through. */
+interface CitationView {
+  query: string;
+  order: CitationOrder;
+  limit: number;
+}
+const DEFAULT_VIEW: CitationView = {
+  limit: ROWS_SHOWN,
+  order: "page",
+  query: "",
+};
+
+/**
+ * Per source, and it outlives the page: the way back from a person leads to
+ * the same rows, at the place they were left at.
+ */
+const useCitationViews = createListState<{
+  views: Readonly<Record<string, CitationView>>;
+}>({ views: {} });
 
 interface SourceCitationsProps {
   sourceId: string;
@@ -725,32 +742,55 @@ export const SourceCitations = ({
   const editing = useEditing();
   const snapshot = useSnapshot();
   const locale = useLocale();
-  const [fresh, setFresh] = useState<string | null>(null);
-  const [query, setQuery] = useState("");
-  const [order, setOrder] = useState<CitationOrder>("page");
-  const [limit, setLimit] = useState(ROWS_SHOWN);
+  const { added } = useDraftDiff();
+  // The rows added since the page is open, the newest last.
+  const [fresh, setFresh] = useState<readonly string[]>([]);
+  const { query, order, limit } = useCitationViews(
+    ({ views }) => views[sourceId] ?? DEFAULT_VIEW
+  );
+  const look = (changes: Partial<CitationView>) => {
+    useCitationViews.setState(({ views }) => ({
+      views: {
+        ...views,
+        [sourceId]: { ...(views[sourceId] ?? DEFAULT_VIEW), ...changes },
+      },
+    }));
+  };
   const asked = useDeferredValue(query);
   const hasTools = citations.length >= TOOLS_FROM;
-  const found = useMemo(
+  const searches = hasTools && asked.trim() !== "";
+  const sorted = useMemo(
     () =>
-      hasTools
-        ? findCitations(snapshot, citations, { locale, order, query: asked })
-        : citations,
-    [hasTools, snapshot, citations, locale, order, asked]
+      hasTools ? sortCitations(snapshot, citations, order, locale) : citations,
+    [hasTools, snapshot, citations, order, locale]
   );
-  // A new row is there whatever is searched, and however long the list is.
-  const rows = found.slice(0, limit);
-  const added = citations.find((citation) => citation.id === fresh);
-  if (editing && added && !rows.includes(added)) {
-    rows.push(added);
-  }
+  const index = useMemo(
+    () => (searches ? citationIndex(snapshot, citations, locale) : null),
+    [searches, snapshot, citations, locale]
+  );
+  const found = useMemo(
+    () => (index ? findCitations(sorted, index, asked) : sorted),
+    [index, sorted, asked]
+  );
+  const shown = found.slice(0, limit);
+  // New rows are there whatever is searched, and however long the list is.
+  const rows = editing
+    ? [
+        ...shown,
+        ...citations.filter(
+          (citation) =>
+            (added.has(citation.id) || fresh.includes(citation.id)) &&
+            !shown.includes(citation)
+        ),
+      ]
+    : shown;
   const more = Math.max(found.length - limit, 0);
-  const sharedKind = sharedKindOf(citations);
+  const sharedKind = sharedBy(citations, (citation) => citation.sourceKind);
   const gone = useGone("citations", (row) => row.sourceId === sourceId);
   const add = async () => {
     const id = await change((tx) => addCitation(tx, { sourceId }));
     if (id) {
-      setFresh(id);
+      setFresh([...fresh, id]);
     }
   };
 
@@ -772,8 +812,7 @@ export const SourceCitations = ({
           <SearchField
             label={t("citations.search")}
             onChange={(next) => {
-              setQuery(next);
-              setLimit(ROWS_SHOWN);
+              look({ limit: ROWS_SHOWN, query: next });
             }}
             value={query}
           />
@@ -781,7 +820,9 @@ export const SourceCitations = ({
             <ChoiceControl
               label={t("citations.order.label")}
               list
-              onChange={setOrder}
+              onChange={(next) => {
+                look({ order: next });
+              }}
               options={CITATION_ORDERS.map((value) => ({
                 label: t(`citations.order.${value}`),
                 value,
@@ -810,7 +851,7 @@ export const SourceCitations = ({
               <CitationRow
                 citation={citation}
                 edits={edits}
-                fresh={editing && fresh === citation.id}
+                fresh={editing && fresh.at(-1) === citation.id}
                 key={citation.id}
                 kindAtHead={sharedKind !== null}
                 scans={scans}
@@ -830,7 +871,7 @@ export const SourceCitations = ({
             className="-ms-2"
             data-variant="ghost"
             onClick={() => {
-              setLimit(limit + ROWS_SHOWN * 2);
+              look({ limit: limit + ROWS_SHOWN * 2 });
             }}
           >
             {t("citations.showMore", { count: more })}

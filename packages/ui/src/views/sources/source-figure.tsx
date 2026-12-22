@@ -20,6 +20,7 @@ import {
   StampIcon,
 } from "lucide-react";
 import type { LucideProps } from "lucide-react";
+import { useEffect, useState } from "react";
 import type { ComponentType } from "react";
 
 import { endPreview } from "../../components/person-card";
@@ -65,10 +66,22 @@ const scanCard = createHoverCardController<string>();
 /** As large as the card shows a scan at most, in rem and of the window. */
 const PREVIEW_WIDTH = 30;
 const PREVIEW_HEIGHT = "70vh";
+/** How long the pointer rests before the file itself is read, in ms. */
+const READ_DELAY = 200;
 
 const ScanPreview = ({ item }: { item: MediaItem }) => {
-  // The small picture stands until the file is read, in the same place.
-  const { original } = useOriginal(item, kindOfItem(item) === "image");
+  // The small picture stands until the file is read, in the same place. A
+  // pointer that only passes over the rows reads no file.
+  const [rests, setRests] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setRests(true);
+    }, READ_DELAY);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, []);
+  const { original } = useOriginal(item, rests && kindOfItem(item) === "image");
   const source =
     original.status === "ready" ? original.url : item.thumbnailDataUrl;
   const ratio = (item.width ?? 4) / (item.height ?? 3);

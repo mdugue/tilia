@@ -2,9 +2,9 @@ import { displayName } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 
 import { fact, remark, searchEntry } from "../../lib/search";
-import type { SearchEntry } from "../../lib/search";
+import type { SearchEntry, SearchText } from "../../lib/search";
 import { citationRemarks, remarkReader } from "../../lib/search-texts";
-import { archiveOf, reachOf } from "./grouping";
+import { archiveOf, sourceEntries } from "./grouping";
 
 /**
  * What the sources register is searched by: title and short title, what
@@ -15,7 +15,16 @@ export const buildSourceSearchIndex = (
   snapshot: TreeSnapshot
 ): SearchEntry[] => {
   const remarksOf = remarkReader(snapshot);
-  return [...snapshot.sources.values()].map((source) => {
+  // A person stands in many sources; the key of a name is built once.
+  const persons = new Map<string, SearchText[]>();
+  const personOf = (personId: string): SearchText[] => {
+    const texts =
+      persons.get(personId) ??
+      remark("linked", displayName(snapshot, personId));
+    persons.set(personId, texts);
+    return texts;
+  };
+  return sourceEntries(snapshot).map(({ source, personIds }) => {
     const repository = archiveOf(snapshot, source);
     const citations = snapshot.citationsBySource.get(source.id) ?? [];
     return searchEntry({
@@ -36,9 +45,7 @@ export const buildSourceSearchIndex = (
           ...remark("citation", citation.page),
           ...citationRemarks(citation),
         ]),
-        ...reachOf(snapshot, citations).personIds.flatMap((personId) =>
-          remark("linked", displayName(snapshot, personId))
-        ),
+        ...personIds.flatMap(personOf),
       ],
     });
   });

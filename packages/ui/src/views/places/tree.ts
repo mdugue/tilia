@@ -1,6 +1,6 @@
 import type { LifeEvent, Place, PlaceType, TreeSnapshot } from "@urahn/core";
 
-import { yearsOfEvent } from "../../lib/event-year";
+import { widenYears, yearsOfEvent } from "../../lib/event-year";
 import type { SearchResult } from "../../lib/search";
 import { eventPersonIds } from "../sources/record-ref";
 
@@ -59,21 +59,11 @@ export const buildPlaceTree = (
     const events = snapshot.eventsByPlace.get(place.id) ?? [];
     const persons = new Set<string>();
     let years: PlaceNode["years"] = null;
-    const widen = (span: PlaceNode["years"]): void => {
-      if (span) {
-        years = years
-          ? {
-              from: Math.min(years.from, span.from),
-              to: Math.max(years.to, span.to),
-            }
-          : { ...span };
-      }
-    };
     for (const event of events) {
       for (const personId of eventPersonIds(snapshot, event)) {
         persons.add(personId);
       }
-      widen(yearsOfEvent(event));
+      years = widenYears(years, yearsOfEvent(event));
     }
     const node: PlaceNode = {
       children: [],
@@ -94,7 +84,7 @@ export const buildPlaceTree = (
         for (const personId of built.persons) {
           persons.add(personId);
         }
-        widen(built.node.years);
+        years = widenYears(years, built.node.years);
       }
     }
     node.children.sort(byName(collator));

@@ -42,6 +42,7 @@ import { RegisterOptions } from "../../components/register-options";
 import { BandTicks, bandAxis, YearBand } from "../../components/year-band";
 import type { BandAxis } from "../../components/year-band";
 import { useLocale, useTranslation } from "../../i18n";
+import { yearsText } from "../../lib/event-year";
 import { foundRows } from "../../lib/search";
 import type { SearchResult } from "../../lib/search";
 import { useMediaQuery } from "../../lib/use-media-query";
@@ -360,14 +361,6 @@ const PlaceTree = ({
 const rowId = (node: PlaceNode): string => node.id;
 const placeName = (node: PlaceNode): string => node.name;
 
-const yearsText = (node: PlaceNode): string => {
-  if (!node.years) {
-    return "";
-  }
-  const { from, to } = node.years;
-  return from === to ? String(from) : `${from}–${to}`;
-};
-
 const placeColumns = (
   t: TFunction<"places">,
   locale: string
@@ -402,7 +395,9 @@ const placeColumns = (
     width: "5rem",
   },
   {
-    cell: (node) => <span className="tabular-nums">{yearsText(node)}</span>,
+    cell: (node) => (
+      <span className="tabular-nums">{yearsText(node.years)}</span>
+    ),
     header: t("fields.years"),
     hideOnMobile: true,
     id: "years",

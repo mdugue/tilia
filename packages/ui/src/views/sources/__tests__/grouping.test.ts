@@ -21,15 +21,17 @@ import {
 } from "../../../components/filters/model";
 import { i18n, initI18n } from "../../../i18n";
 import { RANK, searchEntries } from "../../../lib/search";
-import { findCitations } from "../citation-list";
+import { citationIndex, findCitations, sortCitations } from "../citation-list";
 import type { CitationOrder } from "../citation-list";
 import { sourceFilterFields } from "../filters";
 import {
   citationsInPageOrder,
+  defaultSourceOrder,
   flattenGroups,
   groupSources,
   listRepositories,
   sourceEntries,
+  sourceOrder,
 } from "../grouping";
 import type { SourceGroupHead } from "../grouping";
 import { describeRecord, eventPersonIds } from "../record-ref";
@@ -293,11 +295,12 @@ describe("what a source holds", () => {
 const pagesFound = async (query: string, order: CitationOrder) => {
   const { snapshot } = await loadDemo();
   const id = sourceId(snapshot, "Kirchenbuch Lindenthal, Taufen");
-  return findCitations(snapshot, citationsInPageOrder(snapshot, id), {
-    locale: "de",
-    order,
-    query,
-  }).map((citation) => citation.page);
+  const citations = citationsInPageOrder(snapshot, id);
+  return findCitations(
+    sortCitations(snapshot, citations, order, "de"),
+    citationIndex(snapshot, citations, "de"),
+    query
+  ).map((citation) => citation.page);
 };
 
 describe("findCitations", () => {
@@ -339,6 +342,19 @@ describe("citationsInPageOrder", () => {
     );
     expect(pages).toEqual(["Vorsatzblatt", null]);
     expect(citationsInPageOrder(snapshot, "missing")).toEqual([]);
+  });
+});
+
+describe("defaultSourceOrder", () => {
+  test("is the order the register begins with", async () => {
+    const { snapshot } = await loadDemo();
+    expect(defaultSourceOrder(snapshot, "de")).toEqual(
+      sourceOrder(
+        flattenGroups(
+          groupSources(snapshot, sourceEntries(snapshot), { locale: "de" })
+        )
+      )
+    );
   });
 });
 

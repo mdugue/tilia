@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import type { App } from "./harness/app";
 import { e2e, expect } from "./harness/e2e";
@@ -653,6 +653,36 @@ e2e(
     );
     await expect(citation(page, "S. 7, Nr. 3")).toBeVisible();
     await expect(citation(page, "S. 1, Nr. 3")).toHaveCount(0);
+
+    // The way back from another page leads to the same rows.
+    await openRoute(app, "/sources", t("shell:nav.sources"));
+    await page.goBack();
+    await expect(pageTitle(page, title)).toBeVisible();
+    await expect(
+      byRole(page, "searchbox", t("sources:citations.search"))
+    ).toHaveValue("hans carl hartmann");
+    await expect(citation(page, "S. 1, Nr. 3")).toHaveCount(0);
+  }
+);
+
+e2e(
+  "citations added to a long source stay in sight, also while it is searched",
+  { fixture: "hartmann" },
+  async (app) => {
+    const page = await openEdit(app, "Kirchenbuch Oberlinda, Taufen 1760–1819");
+    await byRole(page, "searchbox", t("sources:citations.search")).fill(
+      "hans carl hartmann"
+    );
+    await expect(citation(page, "S. 1, Nr. 3")).toHaveCount(0);
+    for (const place of ["Einband", "Vorsatz"]) {
+      await button(citations(page), t("sources:citations.add")).click();
+      await textbox(
+        citation(page, t("sources:citations.noPage")),
+        t("persons:citationEditor.page")
+      ).fill(place);
+    }
+    await expect(citation(page, "Einband")).toBeVisible();
+    await expect(citation(page, "Vorsatz")).toBeVisible();
   }
 );
 
@@ -686,5 +716,73 @@ e2e(
       page,
       region(page, t("sources:scan.label")).getByRole("img")
     );
+  }
+);
+
+/** Where a picture stands on the page, once it is drawn. */
+const boxOf = async (picture: Locator) => {
+  const box = await picture.boundingBox();
+  return box ?? { height: 0, width: 0, x: 0, y: 0 };
+};
+
+e2e(
+  "a scan that is close up moves with the arrow keys",
+  { fixture: "lindner-media" },
+  async (app) => {
+    const page = await openPage(app, BAPTISMS);
+    const picture = region(page, t("sources:scan.label")).getByRole("img");
+    await picture.hover();
+    const whole = await boxOf(picture);
+    // Close up after a double press, which also takes the focus there.
+    await picture.dblclick();
+    const width = async () => {
+      const box = await boxOf(picture);
+      return Math.round((box.width / whole.width) * 10) / 10;
+    };
+    await expect.poll(width).toBe(2.5);
+    const left = async () => {
+      const box = await boxOf(picture);
+      return box.x;
+    };
+    const before = await left();
+    await page.keyboard.press("ArrowRight");
+    await expect.poll(left).toBeLessThan(before);
+    await expect(pageTitle(page, BAPTISMS)).toBeVisible();
+  }
+);
+
+e2e(
+  "a scan is zoomed by two fingers of which one rests",
+  { fixture: "lindner-media" },
+  async (app) => {
+    const page = await openPage(app, BAPTISMS);
+    const picture = region(page, t("sources:scan.label")).getByRole("img");
+    await picture.hover();
+    const whole = await boxOf(picture);
+    const x = whole.x + whole.width / 2;
+    const y = whole.y + whole.height / 2;
+    const glass = await page.context().newCDPSession(page);
+    const touch = async (type: "touchStart" | "touchMove", apart: number) => {
+      await glass.send("Input.dispatchTouchEvent", {
+        touchPoints: [
+          { id: 0, x, y },
+          { id: 1, x: x + apart, y },
+        ],
+        type,
+      });
+    };
+    await touch("touchStart", 40);
+    for (const apart of [60, 80, 100]) {
+      await touch("touchMove", apart);
+    }
+    await glass.send("Input.dispatchTouchEvent", {
+      touchPoints: [],
+      type: "touchEnd",
+    });
+    const width = async () => {
+      const box = await boxOf(picture);
+      return box.width;
+    };
+    await expect.poll(width).toBeGreaterThan(whole.width * 1.5);
   }
 );

@@ -6,8 +6,8 @@ import type {
   TreeSnapshot,
 } from "@urahn/core";
 
-import type { Years } from "../../components/year-band";
-import { yearsOfDate, yearsOfEvent } from "../../lib/event-year";
+import { widenYears, yearsOfDate, yearsOfEvent } from "../../lib/event-year";
+import type { Years } from "../../lib/event-year";
 import { byRank } from "../../lib/search";
 import type { SearchResult } from "../../lib/search";
 import { personIdsOf } from "./record-ref";
@@ -51,6 +51,7 @@ export type SourceGroupHead =
   | { by: "none" };
 
 export interface SourceGroup {
+  key: string;
   head: SourceGroupHead;
   sources: SourceEntry[];
 }
@@ -93,14 +94,6 @@ export const citationsInPageOrder = (
   });
 };
 
-const widen = (years: Years, more: Years): Years =>
-  years && more
-    ? {
-        from: Math.min(years.from, more.from),
-        to: Math.max(years.to, more.to),
-      }
-    : (years ?? more);
-
 /**
  * The years a citation is from: when its entry was written down, else when
  * the events it proves took place.
@@ -116,7 +109,10 @@ export const yearsOfCitation = (
   let years: Years = null;
   for (const link of snapshot.citationLinksByCitation.get(citation.id) ?? []) {
     if (link.targetKind === "event") {
-      years = widen(years, yearsOfEvent(snapshot.events.get(link.targetId)));
+      years = widenYears(
+        years,
+        yearsOfEvent(snapshot.events.get(link.targetId))
+      );
     }
   }
   return years;
@@ -142,7 +138,7 @@ export const reachOf = (
   const personIds = new Set<string>();
   let years: Years = null;
   for (const citation of citations) {
-    years = widen(years, yearsOfCitation(snapshot, citation));
+    years = widenYears(years, yearsOfCitation(snapshot, citation));
     for (const personId of personsOfCitation(snapshot, citation)) {
       personIds.add(personId);
     }
@@ -160,9 +156,21 @@ const scanOf = (
     ({ item }) => item.thumbnailDataUrl
   )?.item ?? null;
 
-/** Every source with what the register shows and filters by. */
-export const sourceEntries = (snapshot: TreeSnapshot): SourceEntry[] =>
-  [...snapshot.sources.values()].map((source) => {
+const knownEntries = new WeakMap<TreeSnapshot, readonly SourceEntry[]>();
+
+/**
+ * Every source with what the register shows and filters by, worked out once
+ * per tree: it goes through every citation, and the way back from a source
+ * should not do so again.
+ */
+export const sourceEntries = (
+  snapshot: TreeSnapshot
+): readonly SourceEntry[] => {
+  const known = knownEntries.get(snapshot);
+  if (known) {
+    return known;
+  }
+  const entries = [...snapshot.sources.values()].map((source) => {
     const citations = citationsInPageOrder(snapshot, source.id);
     return {
       citationCount: citations.length,
@@ -172,16 +180,21 @@ export const sourceEntries = (snapshot: TreeSnapshot): SourceEntry[] =>
       ...reachOf(snapshot, citations),
     };
   });
+  knownEntries.set(snapshot, entries);
+  return entries;
+};
 
-const sharedTypeOf = (
-  sources: readonly SourceEntry[]
-): Source["type"] | null => {
-  const [first, ...rest] = sources;
-  if (!first || rest.length === 0) {
+/** What every row says the same; `null` where they differ or one stands alone. */
+export const sharedBy = <Row, Value>(
+  rows: readonly Row[],
+  valueOf: (row: Row) => Value
+): Value | null => {
+  const [first, ...rest] = rows;
+  if (first === undefined || rest.length === 0) {
     return null;
   }
-  const { type } = first.source;
-  return rest.every((entry) => entry.source.type === type) ? type : null;
+  const value = valueOf(first);
+  return rest.every((row) => valueOf(row) === value) ? value : null;
 };
 
 /** Sources without any date or citation go last, whatever they are sorted by. */
@@ -260,13 +273,13 @@ export const groupSources = (
   const groups = new Map<string, SourceGroup>();
   for (const entry of entries) {
     const { key, head } = headOf(snapshot, entry.source, view.grouping);
-    const group = groups.get(key) ?? { head, sources: [] };
+    const group = groups.get(key) ?? { head, key, sources: [] };
     group.sources.push(entry);
     groups.set(key, group);
   }
   return [...groups.values()]
-    .map(({ head, sources }) => ({
-      head,
+    .map(({ sources, ...group }) => ({
+      ...group,
       sources: sources.toSorted(
         (a, b) =>
           byHit(a.source, b.source) ||
@@ -302,23 +315,21 @@ export type SourceListItem =
       archiveAtHead: boolean;
     };
 
-const groupKey = (head: SourceGroupHead): string =>
-  head.by === "repository"
-    ? `group:${head.repository?.id ?? ""}`
-    : `group:${head.by === "type" ? head.type : head.by}`;
-
 /** Groups as one flat list (header, sources, header, …) for a windowed list. */
 export const flattenGroups = (
   groups: readonly SourceGroup[]
 ): SourceListItem[] => {
   const items: SourceListItem[] = [];
-  for (const { head, sources } of groups) {
-    const sharedType = head.by === "repository" ? sharedTypeOf(sources) : null;
+  for (const { head, key, sources } of groups) {
+    const sharedType =
+      head.by === "repository"
+        ? sharedBy(sources, (entry) => entry.source.type)
+        : null;
     if (head.by !== "none") {
       items.push({
         count: sources.length,
         head,
-        key: groupKey(head),
+        key: `group:${key}`,
         kind: "group",
         sharedType,
       });
@@ -341,6 +352,27 @@ export const sourceOrder = (items: readonly SourceListItem[]): string[] =>
   items.flatMap((item) =>
     item.kind === "source" ? [item.entry.source.id] : []
   );
+
+/**
+ * The order the register begins with. It goes by title alone, so a page that
+ * only turns to the next source does not go through every citation for it.
+ */
+export const defaultSourceOrder = (
+  snapshot: TreeSnapshot,
+  locale: string
+): string[] => {
+  const entries = [...snapshot.sources.values()].map((source): SourceEntry => ({
+    citationCount: 0,
+    id: source.id,
+    personIds: [],
+    scan: null,
+    source,
+    years: null,
+  }));
+  return sourceOrder(
+    flattenGroups(groupSources(snapshot, entries, { locale }))
+  );
+};
 
 export interface RepositoryEntry {
   repository: Repository;

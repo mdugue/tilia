@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 
+import type { Years } from "../../lib/event-year";
 import { bandAxis } from "../year-band";
-import type { Years } from "../year-band";
 
 const node = (years: Years) => ({ years });
 

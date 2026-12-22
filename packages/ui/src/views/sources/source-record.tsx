@@ -24,15 +24,13 @@ import {
 } from "../../components/record-page";
 import { useRowEdits } from "../../components/row-edits";
 import { useLocale, useTranslation } from "../../i18n";
+import { yearsText } from "../../lib/event-year";
 import { useSnapshot } from "../../state/app";
 import {
   citationsInPageOrder,
-  flattenGroups,
-  groupSources,
+  defaultSourceOrder,
   reachOf,
-  sourceEntries,
   listRepositories,
-  sourceOrder,
 } from "./grouping";
 import { CITATION_ROWS, SourceCitations } from "./source-citations";
 import {
@@ -67,7 +65,7 @@ const SourceReach = ({ citations }: { citations: readonly Citation[] }) => {
         personIds.length > 0
           ? t("common:count.persons", { count: personIds.length })
           : "",
-        years ? [...new Set([years.from, years.to])].map(String).join("–") : "",
+        yearsText(years),
       ]
         .filter(Boolean)
         .join(" · ")}
@@ -132,13 +130,7 @@ export const SourceRecord = ({ source, editing }: SourceRecordProps) => {
         hasScan ? <SourceScan scans={scans} sourceId={source.id} /> : undefined
       }
       crumb={<SectionCrumb section="sources" />}
-      defaultOrder={() =>
-        sourceOrder(
-          flattenGroups(
-            groupSources(snapshot, sourceEntries(snapshot), { locale })
-          )
-        )
-      }
+      defaultOrder={() => defaultSourceOrder(snapshot, locale)}
       editing={editing}
       fields={fields}
       id={source.id}

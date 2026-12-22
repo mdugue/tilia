@@ -471,10 +471,8 @@ export const Facts = ({
 
 /**
  * The columns of a fact, label and value; one column on a narrow page.
- * Something that belongs to the facts but is no fact of its own (a way to
- * add one) takes them too, to start where the values start.
  */
-export const FACT_COLUMNS =
+const FACT_COLUMNS =
   "grid grid-cols-[minmax(4.5rem,7.5rem)_minmax(0,1fr)] gap-x-3 @max-md:grid-cols-[minmax(0,1fr)]";
 
 interface FactProps {

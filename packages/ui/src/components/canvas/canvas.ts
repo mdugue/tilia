@@ -23,6 +23,7 @@ import {
 } from "./gestures";
 import type { DragSample, Velocity, WheelMemory } from "./gestures";
 import { homeView, homeZoom, startView, zoomToFit } from "./placement";
+import { bindTrackpadPinch } from "./trackpad-pinch";
 
 const DEFAULT_MIN_ZOOM = 0.1;
 const DEFAULT_MAX_ZOOM = 4;
@@ -40,6 +41,15 @@ const HOME_ZOOM = { max: 1, min: 0.75 } as const;
 /** Samples of a drag kept to tell how fast it is let go. */
 const DRAG_MEMORY = 8;
 const PERCENT = 100;
+/** How far an arrow key moves a picture, as a share of the frame. */
+const KEY_PAN = 0.2;
+/** Where each arrow key looks: the picture itself moves the other way. */
+const PAN_KEYS: ReadonlyMap<string, ScreenPoint> = new Map([
+  ["ArrowDown", { x: 0, y: -1 }],
+  ["ArrowLeft", { x: 1, y: 0 }],
+  ["ArrowRight", { x: -1, y: 0 }],
+  ["ArrowUp", { x: 0, y: 1 }],
+]);
 const ZOOM_KEYS: ReadonlySet<string> = new Set(["+", "=", "-", "_", "0"]);
 
 export interface CanvasController {
@@ -142,16 +152,6 @@ export interface CanvasState {
   /** A `picture` shows whole, so only zooming moves it. */
   whole: boolean;
 }
-
-/** What WebKit sends for a pinch on a trackpad, in place of a wheel. */
-interface PinchEvent extends UIEvent {
-  scale: number;
-  clientX: number;
-  clientY: number;
-}
-
-const isPinch = (event: Event): event is PinchEvent =>
-  "scale" in event && typeof event.scale === "number";
 
 /** Something on the canvas that can take the focus. */
 export interface ItemProps {
@@ -296,6 +296,20 @@ export const canvas = definePrimitive({
       );
     };
 
+    /** Puts the view where the content allows it. */
+    const place = (value: Viewport): void => {
+      const kept = overContent(
+        value,
+        context.store.get(),
+        isPicture() ? keepAtEdges : keepInView
+      );
+      const whole = isPicture() && kept.zoom <= wholeZoom() * WHOLE_SLACK;
+      if (whole !== context.store.get().whole) {
+        context.store.set({ whole });
+      }
+      context.store.set({ viewport: kept });
+    };
+
     const viewport = createViewport(context, {
       key: "viewport",
       maxZoom: () => context.options().maxZoom ?? DEFAULT_MAX_ZOOM,
@@ -315,18 +329,10 @@ export const canvas = definePrimitive({
         } else if (details.reason !== "drag") {
           dragTrail = [];
         }
-        const kept = overContent(
-          value,
-          context.store.get(),
-          isPicture() ? keepAtEdges : keepInView
-        );
-        const whole = isPicture() && kept.zoom <= wholeZoom() * WHOLE_SLACK;
-        if (whole !== context.store.get().whole) {
-          context.store.set({ whole });
+        if (byUser) {
+          context.store.set({ gliding: false });
         }
-        context.store.set(
-          byUser ? { gliding: false, viewport: kept } : { viewport: kept }
-        );
+        place(value);
         // Only a surface of `wheelZooms` keeps its picture while it moves.
         if (byUser && context.options().wheelZooms === true) {
           rest();
@@ -573,10 +579,13 @@ export const canvas = definePrimitive({
           startNow();
         } else if (isPicture()) {
           // What was whole stays whole, what was close keeps its edges.
-          if (whole) {
+          const now = viewport.get();
+          if (whole || now.zoom <= wholeZoom()) {
             fitNow();
           } else {
-            viewport.setViewport(viewport.get());
+            // Not through the viewport: it ignores a view that is the same,
+            // but the frame around it is another.
+            place(now);
           }
         }
       },
@@ -647,6 +656,27 @@ export const canvas = definePrimitive({
         }
       },
       isPicture,
+      /**
+       * An arrow key moves a picture that is close up. Returns whether it
+       * did: one that shows whole leaves the arrows to the page.
+       */
+      panByKey: (event: KeyboardEvent): boolean => {
+        const way = PAN_KEYS.get(event.key);
+        const { frame, whole } = context.store.get();
+        const withModifier =
+          event.altKey || event.ctrlKey || event.metaKey || event.shiftKey;
+        if (!way || !isPicture() || whole || withModifier) {
+          return false;
+        }
+        glide(() => {
+          viewport.panBy(
+            way.x * frame.width * KEY_PAN,
+            way.y * frame.height * KEY_PAN,
+            { reason: "imperative" }
+          );
+        });
+        return true;
+      },
       /** A trackpad pinch as WebKit reports it: the step since the last one. */
       pinchBy: (factor: number, at: ScreenPoint, event: Event): void => {
         stopCoast();
@@ -782,7 +812,7 @@ export const canvas = definePrimitive({
         // it has moved far enough to be a drag; the viewport only starts
         // from a press (and needs every finger for a pinch), so it gets one
         // made from that move, and the click the drag ends in is dropped.
-        const waiting = new Map<number, ScreenPoint>();
+        const waiting = new Map<number, PointerEvent>();
         let pressAt: ScreenPoint | null = null;
         let dragged = false;
         // A finger that rests on an item. Where that did something (a
@@ -809,6 +839,26 @@ export const canvas = definePrimitive({
             }
           }, HOLD_TIME);
         };
+        /** Hands a waiting finger to the viewport, from where it is. */
+        const handOver = (
+          { isPrimary, pointerId, pointerType }: PointerEvent,
+          at: ScreenPoint
+        ): void => {
+          waiting.delete(pointerId);
+          endHold();
+          dragged = true;
+          api.viewport.pointerdown(
+            new PointerEvent("pointerdown", {
+              button: 0,
+              buttons: 1,
+              clientX: at.x,
+              clientY: at.y,
+              isPrimary,
+              pointerId,
+              pointerType,
+            })
+          );
+        };
         const down = (event: PointerEvent): void => {
           api.grab();
           endHold();
@@ -822,27 +872,21 @@ export const canvas = definePrimitive({
             pressAt = at;
             api.viewport.pointerdown(event);
           } else if (api.inWorld(event.target)) {
-            waiting.set(event.pointerId, at);
+            waiting.set(event.pointerId, event);
             startHold(event);
+            // A second finger on a picture is a pinch, also while one of the
+            // two rests: neither waits to move.
+            if (api.isPicture() && !event.isPrimary) {
+              for (const finger of waiting.values()) {
+                handOver(finger, { x: finger.clientX, y: finger.clientY });
+              }
+            }
           }
         };
         const move = (event: PointerEvent): void => {
           const from = waiting.get(event.pointerId);
-          if (from && isDrag(from, event)) {
-            waiting.delete(event.pointerId);
-            endHold();
-            dragged = true;
-            api.viewport.pointerdown(
-              new PointerEvent("pointerdown", {
-                button: 0,
-                buttons: 1,
-                clientX: event.clientX,
-                clientY: event.clientY,
-                isPrimary: event.isPrimary,
-                pointerId: event.pointerId,
-                pointerType: event.pointerType,
-              })
-            );
+          if (from && isDrag({ x: from.clientX, y: from.clientY }, event)) {
+            handOver(event, { x: event.clientX, y: event.clientY });
           }
         };
         const release = (event: PointerEvent): void => {
@@ -875,32 +919,8 @@ export const canvas = definePrimitive({
             event.preventDefault();
           }
         };
-        // WebKit (Safari, the Mac app) reports a trackpad pinch by events of
-        // its own. Fingers on glass send them too, but pinch as pointers.
-        let fingers = 0;
-        let scale = 1;
-        const countFingers = (event: TouchEvent): void => {
-          fingers = event.touches.length;
-        };
-        const pinch = (event: Event): void => {
-          event.preventDefault();
-          if (!isPinch(event)) {
-            return;
-          }
-          if (event.type === "gesturestart") {
-            ({ scale } = event);
-          } else if (fingers === 0 && event.scale > 0) {
-            const at = { x: event.clientX, y: event.clientY };
-            api.pinchBy(event.scale / scale, at, event);
-            ({ scale } = event);
-          }
-        };
+        const unbindPinch = bindTrackpadPinch(el, api.pinchBy);
         el.addEventListener("touchstart", touch, { passive: false });
-        el.addEventListener("touchstart", countFingers, { passive: true });
-        el.addEventListener("touchend", countFingers);
-        el.addEventListener("touchcancel", countFingers);
-        el.addEventListener("gesturestart", pinch);
-        el.addEventListener("gesturechange", pinch);
         el.addEventListener("pointerdown", down);
         el.addEventListener("pointermove", move);
         el.addEventListener("pointerup", release);
@@ -911,11 +931,7 @@ export const canvas = definePrimitive({
         return () => {
           observer.disconnect();
           el.removeEventListener("touchstart", touch);
-          el.removeEventListener("touchstart", countFingers);
-          el.removeEventListener("touchend", countFingers);
-          el.removeEventListener("touchcancel", countFingers);
-          el.removeEventListener("gesturestart", pinch);
-          el.removeEventListener("gesturechange", pinch);
+          unbindPinch();
           el.removeEventListener("pointerdown", down);
           el.removeEventListener("pointermove", move);
           el.removeEventListener("pointerup", release);
@@ -936,6 +952,8 @@ export const canvas = definePrimitive({
           if (event.target === el && event.key === "Home") {
             event.preventDefault();
             api.home();
+          } else if (event.target === el && api.panByKey(event)) {
+            event.preventDefault();
           } else if (event.target === el || api.isZoomKey(event)) {
             api.viewport.keydown(event);
           }

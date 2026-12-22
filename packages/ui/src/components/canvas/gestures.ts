@@ -3,6 +3,8 @@
  * trackpad, how far one wheel step zooms, and how a drag runs out.
  */
 
+import { settle } from "./placement";
+
 type WheelSource = "mouse" | "trackpad";
 
 /** What a wheel event says about itself. */
@@ -233,10 +235,7 @@ export const keepAtEdges = (
   from: number,
   to: number,
   frame: number
-): number =>
-  to - from <= frame
-    ? (frame - from - to) / 2
-    : Math.min(0 - from, Math.max(frame - to, offset));
+): number => settle(offset, from, to, 1, frame, 0);
 
 /** Items this much further than the nearest row still belong to it. */
 const ROW_SLACK = 1.25;

@@ -104,17 +104,15 @@ const SourceDetails = ({
     .join(", ");
   return (
     <span className="text-muted-foreground truncate text-xs">
-      {/* A phone has no columns: what they say stands here, with its word. */}
-      <span className="md:hidden">
-        {[
-          source.callNumber,
-          citationCount > 0
-            ? t("citations.count", { count: citationCount })
-            : "",
-        ]
-          .filter(Boolean)
-          .map((part) => `${part} · `)}
-      </span>
+      {/* Where a column has no room, what it says stands here. */}
+      {source.callNumber ? (
+        <span className="lg:hidden">{`${source.callNumber} · `}</span>
+      ) : null}
+      {citationCount > 0 ? (
+        <span className="md:hidden">
+          {`${t("citations.count", { count: citationCount })} · `}
+        </span>
+      ) : null}
       {[archive, kind, names].filter(Boolean).join(" · ")}
     </span>
   );
@@ -280,7 +278,7 @@ export const useVisibleSources = () => {
   const state = useRegisterFilter(SOURCES_REGISTER);
   const query = useDeferredValue(state.query);
   const search = useRegisterSearch(snapshot, query, buildSourceSearchIndex);
-  const entries = useMemo(() => sourceEntries(snapshot), [snapshot]);
+  const entries = sourceEntries(snapshot);
   const found = useMemo(() => foundRows(entries, search), [entries, search]);
   const fields = useMemo(
     () => sourceFilterFields(t, snapshot.repositories),

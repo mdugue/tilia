@@ -55,11 +55,11 @@ export const PictureStage = ({
       <img
         alt={alt}
         className="absolute inset-0 m-auto max-h-full max-w-full p-6"
-        onLoad={({ currentTarget }) => {
-          setLoaded({
-            height: currentTarget.naturalHeight,
-            width: currentTarget.naturalWidth,
-          });
+        onLoad={({ currentTarget: { naturalHeight, naturalWidth } }) => {
+          // A drawing (SVG) may have no size of its own; it stays as it is.
+          if (naturalHeight > 0 && naturalWidth > 0) {
+            setLoaded({ height: naturalHeight, width: naturalWidth });
+          }
         }}
         src={source}
       />

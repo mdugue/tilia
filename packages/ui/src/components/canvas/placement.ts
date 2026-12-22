@@ -39,7 +39,7 @@ export const zoomToFit = (
  * the frame; otherwise as near `wanted` as it can be without leaving empty
  * room at an edge while content lies past the other one.
  */
-const settle = (
+export const settle = (
   wanted: number,
   from: number,
   to: number,
