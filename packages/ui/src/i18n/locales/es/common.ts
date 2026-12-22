@@ -18,6 +18,7 @@ export default {
     search: "Buscar",
     undo: "Deshacer",
     deleteAsk: "Eliminar…",
+    newTab: "Abrir en una pestaña nueva",
   },
   appName: "Urahn",
   plus: {

@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 import { FamilyLinkDialog } from "../../../components/editors/family-link-dialog";
 import type { LinkRequest } from "../../../components/editors/family-plan";
 import { RelationSelect } from "../../../components/editors/relation-select";
-import { markMorph, Morph } from "../../../components/morph";
+import { markFollowed, Morph } from "../../../components/morph";
 import type { MorphAt } from "../../../components/morph";
 import { useClaimEvidence } from "../../../components/panels/evidence";
 import { PersonChip } from "../../../components/person-chip";
@@ -63,11 +63,8 @@ const toggled = (ids: readonly string[], id: string): string[] =>
 /** A family as a profile shows it: the block its page opens from. */
 const KIN_SLOT = "kin";
 
-const kinMorph = (familyId: string): MorphAt => ({
-  id: familyId,
-  section: "families",
-  slot: KIN_SLOT,
-});
+const kinMorph = (familyId: string) =>
+  ({ id: familyId, section: "families", slot: KIN_SLOT }) satisfies MorphAt;
 
 /** A quiet way on under a list of persons: words, then a chevron. */
 export const WAY_ON =
@@ -79,8 +76,8 @@ const FamilyLink = ({ familyId }: { familyId: string }) => {
     <a
       className={WAY_ON}
       href={formatRoute(recordRoute("families", familyId))}
-      onClick={() => {
-        markMorph("families", familyId, KIN_SLOT);
+      onClick={(event) => {
+        markFollowed(event, kinMorph(familyId));
       }}
     >
       {t("family.openFamily")}

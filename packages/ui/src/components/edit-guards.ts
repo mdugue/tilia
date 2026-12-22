@@ -20,6 +20,9 @@ interface Guards {
   stays?: (to: Route) => boolean;
 }
 
+/** What every link inside the app looks like. */
+export const HASH_LINK = 'a[href^="#/"]';
+
 /** The in-app address a plain press on a link leads to, if it is one. */
 export const hashLinkOf = (event: MouseEvent): string | null => {
   const plain =
@@ -28,7 +31,7 @@ export const hashLinkOf = (event: MouseEvent): string | null => {
   if (!(plain && event.target instanceof Element)) {
     return null;
   }
-  return event.target.closest('a[href^="#/"]')?.getAttribute("href") ?? null;
+  return event.target.closest(HASH_LINK)?.getAttribute("href") ?? null;
 };
 
 // Under a dialog the save shortcut rests; the browser's own "save page"

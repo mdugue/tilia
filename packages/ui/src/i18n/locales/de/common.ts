@@ -9,6 +9,7 @@ export default {
     create: "Erstellen",
     delete: "Löschen",
     deleteAsk: "Löschen …",
+    newTab: "In neuem Tab öffnen",
     more: "Weitere Aktionen",
     edit: "Bearbeiten",
     open: "Öffnen",

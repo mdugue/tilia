@@ -3,7 +3,7 @@ import type { NameStyle } from "@urahn/core";
 
 import { useSnapshot } from "../state/app";
 import { formatRoute } from "../state/router";
-import { markMorph, Morph } from "./morph";
+import { markFollowed, Morph } from "./morph";
 import { PersonAvatar } from "./person-avatar";
 import { endPreview, notePreview, personCard } from "./person-card";
 import { openPersonMenu } from "./person-menu";
@@ -100,7 +100,11 @@ export const PersonChip = ({
         onClick={(event) => {
           endPreview(event);
           if (morphSlot) {
-            markMorph("persons", personId, morphSlot);
+            markFollowed(event, {
+              id: personId,
+              section: "persons",
+              slot: morphSlot,
+            });
           }
         }}
         onContextMenu={(event) => {

@@ -6,12 +6,13 @@ import {
 import { birthOf, deathOf, parentsOf } from "@urahn/core";
 import type { LifeEvent } from "@urahn/core";
 import { ArrowRightIcon } from "lucide-react";
+import type { MouseEvent } from "react";
 
 import { useTranslation } from "../i18n";
 import { useLabels, whenAndWhere } from "../lib/labels";
 import { useSnapshot } from "../state/app";
 import { currentRoute, formatRoute } from "../state/router";
-import { markMorph } from "./morph";
+import { markFollowed } from "./morph";
 import { PersonAvatar } from "./person-avatar";
 import { PersonDates } from "./person-text";
 
@@ -64,10 +65,14 @@ export const notePreview = (personId: string, slot: string): void => {
 };
 
 /** Follows the card's link: the card goes, and its place is the way. */
-const leaveCard = (personId: string): void => {
+const leaveCard = (event: MouseEvent, personId: string): void => {
   const here = previewed.address === formatRoute(currentRoute());
   if (here && previewed.personId === personId) {
-    markMorph("persons", personId, previewed.slot);
+    markFollowed(event, {
+      id: personId,
+      section: "persons",
+      slot: previewed.slot,
+    });
   }
   // Gone before the page changes: a card left over would cut it short.
   personCard.close();
@@ -123,8 +128,8 @@ const PersonPreview = ({ personId }: { personId: string }) => {
         data-ring="inset"
         data-slot="person-card-footer"
         href={formatRoute({ id: personId, view: "person" })}
-        onClick={() => {
-          leaveCard(personId);
+        onClick={(event) => {
+          leaveCard(event, personId);
         }}
       >
         {t("detail.showProfile")}
