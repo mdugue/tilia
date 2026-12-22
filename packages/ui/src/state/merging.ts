@@ -10,7 +10,6 @@ import type {
   IncomingTree,
   MergeBase,
   MergeOptions,
-  MergePlan,
   PersonPair,
   PickedFile,
   TreeSnapshot,
@@ -84,9 +83,7 @@ export interface Imported {
   changedIds: string[];
   removed: number;
   open: OpenPair[];
-  /** A row the import added: gone once it is taken back. */
-  witness: string | null;
-  depth: MergedFile["depth"];
+  steps: MergedFile["steps"];
 }
 
 export const useMerging = create<{
@@ -315,14 +312,6 @@ export const mergeOptionsFor = (
   };
 };
 
-/** A row that is there as long as the import is. */
-const witnessOf = ({ fileSourceId, rows }: MergePlan): string | null =>
-  fileSourceId ??
-  rows.persons.at(0)?.id ??
-  rows.events.at(0)?.id ??
-  rows.names.at(0)?.id ??
-  null;
-
 /** What the page knew of the file as it was taken. */
 interface TakenFile {
   fileSource: MergeOptions["fileSource"];
@@ -351,14 +340,13 @@ export const finishMerge = async ({
   if (!merged) {
     return;
   }
-  const { depth, plan } = merged;
+  const { plan, steps } = merged;
   const newByXref = new Map(
     plan.rows.persons.map((person) => [person.gedcomXref, person.id])
   );
   useMerging.setState({
     imported: {
       changedIds,
-      depth,
       fileName: file.name,
       newIds: plan.rows.persons.map((person) => person.id),
       open: open.flatMap(({ hereId, xref }) => {
@@ -367,7 +355,7 @@ export const finishMerge = async ({
       }),
       projectId,
       removed: plan.removals.persons.length,
-      witness: witnessOf(plan),
+      steps,
     },
     merging: null,
   });
@@ -376,7 +364,7 @@ export const finishMerge = async ({
 /** Takes the import back; false when the tree was changed since. */
 export const undoImport = async (): Promise<boolean> => {
   const { imported } = useMerging.getState();
-  if (!(imported && (await undoMerge(imported)))) {
+  if (!(imported && (await undoMerge(imported.steps)))) {
     return false;
   }
   useMerging.setState({ imported: null });
@@ -394,20 +382,4 @@ export const settleOpen = (newId: string): void => {
       },
     });
   }
-};
-
-/** Whether what an import left behind is still in the open tree. */
-export const importStands = (
-  imported: Imported,
-  projectId: string | undefined,
-  stored: TreeSnapshot
-): boolean => {
-  const { witness } = imported;
-  return (
-    imported.projectId === projectId &&
-    (witness === null ||
-      [stored.sources, stored.persons, stored.events, stored.names].some(
-        (rows) => rows.has(witness)
-      ))
-  );
 };

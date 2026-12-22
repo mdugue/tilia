@@ -14,7 +14,7 @@ export interface PersonGains {
   citations: number;
   notes: number;
   media: number;
-  /** Something of the person itself: sex, portrait, forms of a name. */
+  /** Something of the person itself: sex, portrait, forms of a name, ties. */
   isPatched: boolean;
 }
 
@@ -51,10 +51,17 @@ class Gains {
   readonly byPerson = new Map<string, PersonGains>();
   private readonly here: TreeSnapshot;
   private readonly plan: MergePlan;
+  /** The child of each link to a family here. */
+  private readonly childOf: ReadonlyMap<string, string>;
 
   constructor(here: TreeSnapshot, plan: MergePlan) {
     this.here = here;
     this.plan = plan;
+    this.childOf = new Map(
+      [...here.childrenByFamily.values()]
+        .flat()
+        .map((link) => [link.id, link.childId])
+    );
   }
 
   private of(personId: string): PersonGains {
@@ -80,6 +87,10 @@ class Gains {
     }
     if (kind === "family") {
       return this.partnersIn(id);
+    }
+    if (kind === "family_child") {
+      const childId = this.childOf.get(id);
+      return childId ? [childId] : [];
     }
     if (kind === "event") {
       const principals = (this.here.participantsByEvent.get(id) ?? []).flatMap(
@@ -204,6 +215,28 @@ class Gains {
     }
   }
 
+  /** Godparents, witnesses and the like, between persons who are here. */
+  ties(): void {
+    const { associations, participants } = this.plan.rows;
+    for (const { associateId, personId } of associations) {
+      if (
+        this.here.persons.has(personId) &&
+        this.here.persons.has(associateId)
+      ) {
+        this.of(personId).isPatched = true;
+        this.of(associateId).isPatched = true;
+      }
+    }
+    for (const { eventId, personId, role } of participants) {
+      // The principal of a new event has the event itself.
+      const isTie =
+        this.here.events.has(eventId) || (role ?? "principal") !== "principal";
+      if (isTie && personId && this.here.persons.has(personId)) {
+        this.of(personId).isPatched = true;
+      }
+    }
+  }
+
   patches(): void {
     for (const [personId, patch] of this.plan.personPatches) {
       if (SHOWN_COLUMNS.some((column) => column in patch)) {
@@ -232,6 +265,7 @@ export const gainsOf = (
   gains.namesAndEvents();
   gains.relatives();
   gains.citationsNotesAndMedia();
+  gains.ties();
   gains.patches();
   return new Map([...gains.byPerson].filter(([, entry]) => !isEmpty(entry)));
 };

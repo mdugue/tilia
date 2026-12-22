@@ -305,6 +305,27 @@ const nameOf = (name: {
   language?: string | null;
 }) => `${name.placeId}|${norm(name.name)}|${name.language ?? ""}`;
 
+/**
+ * A new person without the identities someone here has: the user said that
+ * the two are not one, and an identity names one person (D-105).
+ */
+const withoutIdentities = (
+  row: Row<typeof persons>,
+  taken: ReadonlySet<string>
+): Row<typeof persons> => {
+  if (!fileIdentitiesOf(row).some((value) => taken.has(value))) {
+    return row;
+  }
+  return {
+    ...row,
+    extensions:
+      row.extensions?.filter(
+        ({ tag, value }) => !(tag === "UID" && value && taken.has(value))
+      ) ?? null,
+    uid: row.uid && taken.has(row.uid) ? null : row.uid,
+  };
+};
+
 /** Rows that came first of their kind in the file, by whose they are here. */
 interface LeadingRows {
   names: ReadonlyMap<string, readonly Row<typeof personNames>[]>;
@@ -431,6 +452,9 @@ class Planner {
     for (const pair of pairs) {
       this.same.set(pair.incomingId, pair.hereId);
     }
+    const taken = new Set(
+      [...this.here.persons.values()].flatMap((person) => identitiesOf(person))
+    );
     for (const file of this.reading.rows.persons) {
       const row = { ...file, primaryMediaId: this.to(file.primaryMediaId) };
       const hereId = this.same.get(row.id);
@@ -446,7 +470,7 @@ class Planner {
           this.dropped.add(row.id);
           continue;
         }
-        this.rows.persons.push(row);
+        this.rows.persons.push(withoutIdentities(row, taken));
         this.cited.push({ id: row.id, kind: "person" });
         continue;
       }
@@ -1088,37 +1112,69 @@ class Planner {
   }
 
   /**
-   * Citations of the file that cite nothing once what they cited is left
-   * out go too, and then sources that only those cited.
+   * What the file has only for something that is left out goes too:
+   * citations, their sources and the repositories of those, places. What
+   * was at one of them (a note, a scan) goes with it, and may leave the
+   * next one without a use.
    */
   pruneUnused(): void {
+    const { rows } = this;
+    let more = true;
+    while (more) {
+      const gone = new Set([...this.unusedRecords(), ...this.unusedPlaces()]);
+      const stays = (row: { id: string }) => !gone.has(row.id);
+      const isAtOne = (row: { targetId: string }) => gone.has(row.targetId);
+      rows.citations = rows.citations.filter(stays);
+      rows.sources = rows.sources.filter(stays);
+      rows.repositories = rows.repositories.filter(stays);
+      rows.places = rows.places.filter(stays);
+      rows.placeNames = rows.placeNames.filter((row) => !gone.has(row.placeId));
+      rows.notes = rows.notes.filter((row) => !isAtOne(row));
+      rows.mediaLinks = rows.mediaLinks.filter((row) => !isAtOne(row));
+      rows.citationLinks = rows.citationLinks.filter((row) => !isAtOne(row));
+      more = gone.size > 0;
+    }
+    this.pruneUnusedMedia();
+  }
+
+  /** Citations that cite nothing any more, and what only they led to. */
+  unusedRecords(): string[] {
     const { rows } = this;
     const citedInFile = new Set(
       this.reading.rows.citationLinks.map((link) => link.citationId)
     );
     const citedNow = new Set(rows.citationLinks.map((link) => link.citationId));
-    const citations = rows.citations.filter(
-      (row) => !citedInFile.has(row.id) || citedNow.has(row.id)
-    );
+    const isCited = ({ id }: { id: string }) =>
+      !citedInFile.has(id) || citedNow.has(id);
     const usedInFile = new Set(
       this.reading.rows.citations.map((row) => row.sourceId)
     );
-    const usedNow = new Set(citations.map((row) => row.sourceId));
-    const sources = rows.sources.filter(
-      (row) => !usedInFile.has(row.id) || usedNow.has(row.id)
+    const usedNow = new Set(
+      rows.citations.filter(isCited).map((row) => row.sourceId)
     );
-    rows.citations.splice(0, rows.citations.length, ...citations);
-    rows.sources.splice(0, rows.sources.length, ...sources);
-    this.pruneUnusedPlaces();
-    this.pruneUnusedMedia();
+    const isUsed = ({ id }: { id: string }) =>
+      !usedInFile.has(id) || usedNow.has(id);
+    const sources = rows.sources.filter((row) => !isUsed(row));
+    const heldBy = new Set(
+      rows.sources.filter(isUsed).map((row) => row.repositoryId)
+    );
+    const left = new Set(sources.map((row) => row.repositoryId));
+    const repositories = rows.repositories.filter(
+      ({ id }) => left.has(id) && !heldBy.has(id)
+    );
+    return [
+      ...rows.citations.filter((row) => !isCited(row)),
+      ...sources,
+      ...repositories,
+    ].map((row) => row.id);
   }
 
   /** Places the file has only for events that are left out. */
-  pruneUnusedPlaces(): void {
+  unusedPlaces(): string[] {
     const { rows } = this;
     const parents = new Map(rows.places.map((row) => [row.id, row.parentId]));
-    /** The new places these events name, with the places they lie in. */
-    const placesOf = (placeIds: Iterable<string | null>): Set<string> => {
+    /** The new places among these, with the places they lie in. */
+    const withParents = (placeIds: Iterable<string | null>): Set<string> => {
       const used = new Set<string>();
       for (const placeId of placeIds) {
         let current = placeId;
@@ -1129,18 +1185,16 @@ class Planner {
       }
       return used;
     };
-    const inFile = placesOf(
+    const inFile = withParents(
       this.reading.rows.events.map((row) => this.to(row.placeId))
     );
-    const now = placesOf(rows.events.map((row) => row.placeId ?? null));
-    const goes = (placeId: string) => inFile.has(placeId) && !now.has(placeId);
-    const gone = new Set([...parents.keys()].filter(goes));
-    rows.places = rows.places.filter((row) => !gone.has(row.id));
-    rows.placeNames = rows.placeNames.filter((row) => !gone.has(row.placeId));
-    const isGone = (row: { targetId: string }) => gone.has(row.targetId);
-    rows.notes = rows.notes.filter((row) => !isGone(row));
-    rows.mediaLinks = rows.mediaLinks.filter((row) => !isGone(row));
-    rows.citationLinks = rows.citationLinks.filter((row) => !isGone(row));
+    const all = [...parents.keys()];
+    const stays = withParents([
+      ...rows.events.map((row) => row.placeId ?? null),
+      // One no event of the file names was in it for its own sake.
+      ...all.filter((id) => !inFile.has(id)),
+    ]);
+    return all.filter((id) => !stays.has(id));
   }
 
   /**

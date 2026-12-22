@@ -84,6 +84,13 @@ export interface TreeStore {
    * of them or none. False if there was none.
    */
   undo: (steps?: number) => Promise<boolean>;
+  /**
+   * The actions made after the one with this id that can be undone, newest
+   * first; all of them without one.
+   */
+  stepsAfter: (id: string | null) => Promise<string[]>;
+  /** Whether an action was made here and is not undone now. */
+  isInEffect: (id: string) => Promise<boolean>;
   /** Re-applies the action undone last. False if there was none. */
   redo: () => Promise<boolean>;
   /** Recent actions, newest first, undone ones included. */
@@ -361,6 +368,25 @@ export const openTreeStore = async (
     return true;
   };
 
+  const stepsAfter: TreeStore["stepsAfter"] = async (id) => {
+    const { rows } = await adapter.query({
+      // Ids are in the order they were made (UUIDv7).
+      params: [id ?? ""],
+      sql: `SELECT DISTINCT transaction_id FROM change_log
+        WHERE undone_at IS NULL AND transaction_id > ?
+        ORDER BY transaction_id DESC`,
+    });
+    return rows.map(([step]) => String(step));
+  };
+
+  const isInEffect: TreeStore["isInEffect"] = async (id) => {
+    const { rows } = await adapter.query({
+      params: [id],
+      sql: "SELECT 1 FROM change_steps WHERE id = ? AND json_array_length(toggles) % 2 = 0",
+    });
+    return rows.length > 0;
+  };
+
   const redo: TreeStore["redo"] = async () => {
     const earliest = await adapter.query({
       sql: "SELECT min(transaction_id) FROM change_log WHERE undone_at IS NOT NULL",
@@ -434,10 +460,12 @@ export const openTreeStore = async (
     search: async (input, searchOptions) =>
       await searchTree(adapter, input, searchOptions),
     history,
+    isInEffect,
     redo,
     redoDepth,
     rows: async () => await loadRows(db),
     snapshot: async () => await loadSnapshot(db),
+    stepsAfter,
     undo,
     undoDepth,
     write,

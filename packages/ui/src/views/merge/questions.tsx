@@ -195,11 +195,18 @@ export const Questions = ({
     ({ incomingId }: Question) => words.person(incoming, incomingId),
     [words, incoming]
   );
-  // One date apart, the rest alike: a slip of the pen, as a rule.
+  const askedAbout = new Map<string, number>();
+  for (const hereId of questions.flatMap(({ hereIds }) => hereIds)) {
+    askedAbout.set(hereId, (askedAbout.get(hereId) ?? 0) + 1);
+  }
+  // One date apart, the rest alike: a slip of the pen, as a rule. Where two
+  // of the file may be the one here, only the user can tell which.
   const likely = questions.filter(
-    ({ hereIds, isOpen, reason }) =>
+    ({ hereIds: [hereId, another], isOpen, reason }) =>
       isOpen &&
-      hereIds.length === 1 &&
+      hereId !== undefined &&
+      another === undefined &&
+      askedAbout.get(hereId) === 1 &&
       (reason === "birth" || reason === "death")
   );
   return (

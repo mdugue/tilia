@@ -1058,11 +1058,11 @@ export const readToMerge = async (
   return { family, incoming };
 };
 
-/** What merging a file wrote, and how far the change history grew by it. */
+/** What merging a file wrote, and which steps of the history it was. */
 export interface MergedFile {
   plan: MergePlan;
-  /** `undoDepth` before and after: the files of a GEDZIP are steps too. */
-  depth: { before: number; after: number };
+  /** Newest first: the merge itself, then the files of a GEDZIP. */
+  steps: string[];
 }
 
 /**
@@ -1081,7 +1081,7 @@ export const mergeFile = async (
     return null;
   }
   const merged = await asLongWork(async () => {
-    const before = await store.undoDepth();
+    const [before = null] = await store.stepsAfter(null);
     // Read before the file's media are stored: what is said of an item goes
     // by whether it was here already.
     const here = await store.snapshot();
@@ -1103,7 +1103,7 @@ export const mergeFile = async (
       { reindex: false }
     );
     await store.rebuildSearchIndex();
-    return { depth: { after: await store.undoDepth(), before }, plan };
+    return { plan, steps: await store.stepsAfter(before) };
   });
   await refresh();
   return merged;
@@ -1113,21 +1113,26 @@ export const mergeFile = async (
  * Takes a merged file back, with the files it brought, as long as nothing
  * was changed since. False when something was.
  */
-export const undoMerge = async ({
-  depth,
-}: Pick<MergedFile, "depth">): Promise<boolean> => {
+export const undoMerge = async (steps: readonly string[]): Promise<boolean> => {
+  if (steps.length === 0) {
+    return true;
+  }
   const store = storeToStep("Undo");
-  if ((await store.undoDepth()) !== depth.after) {
+  const [newest, ...older] = await store.stepsAfter(null);
+  if (newest !== steps[0]) {
     return false;
   }
-  // Each file of a GEDZIP is a step of its own.
-  const steps = depth.after - depth.before;
-  if (steps > 0) {
-    await store.undo(steps);
-  }
+  // The oldest of its steps may have left the history (`HISTORY_KEEP`).
+  await store.undo(1 + older.filter((step) => steps.includes(step)).length);
   await refresh();
   return true;
 };
+
+/** Whether what a merge wrote is still in the open tree. */
+export const mergeStands = async ([
+  step,
+]: readonly string[]): Promise<boolean> =>
+  step === undefined || (await requireStore().isInEffect(step));
 
 /**
  * Whether an edit page holds work of its own: an action in its draft or a

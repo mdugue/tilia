@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
+import { identityOf } from "../../ids";
 import {
   birthOf,
   displayName,
@@ -299,6 +300,73 @@ describe("new persons in branches", () => {
   });
 });
 
+describe("what goes with a person left out", () => {
+  test("a source takes its note, its scan and its archive along", async () => {
+    const file = await read(
+      ...person("I1", "Karl /Meier/", { more: ["1 SOUR @S1@"] }),
+      ...person("I2", "Emma /Kunz/", { more: ["1 SOUR @S2@"] }),
+      "0 @S1@ SOUR",
+      "1 TITL Taufbuch",
+      "1 NOTE Schwer lesbar.",
+      "1 OBJE @O1@",
+      "1 REPO @R1@",
+      "0 @S2@ SOUR",
+      "1 TITL Traubuch",
+      "1 REPO @R2@",
+      "0 @R1@ REPO",
+      "1 NAME Pfarrarchiv",
+      "0 @R2@ REPO",
+      "1 NAME Stadtarchiv",
+      "0 @O1@ OBJE",
+      "1 FILE seite.jpg",
+      "2 FORM jpg"
+    );
+    expect(file.reading.rows.mediaLinks).toHaveLength(1);
+    const leave = new Set([at(file.snapshot, "I1")]);
+    const { plan } = await mergeInto(COUPLE, file, () => ({ leave }));
+    const { rows } = plan;
+    expect(rows.sources.map(({ title }) => title)).toEqual(["Traubuch"]);
+    expect(rows.repositories.map(({ name }) => name)).toEqual(["Stadtarchiv"]);
+    expect(rows.notes).toEqual([]);
+    expect(rows.mediaLinks).toEqual([]);
+    expect(plan.media).toEqual([]);
+  });
+
+  test("a place that stays keeps the place it lies in", async () => {
+    const file = await read(
+      ...person("I1", "Karl /Meier/", {
+        more: ["1 BIRT", "2 PLAC Sachsen", "3 _LOC @L1@"],
+      }),
+      "0 @L1@ _LOC",
+      "1 NAME Sachsen",
+      "0 @L2@ _LOC",
+      "1 NAME Neustadt",
+      "1 _LOC @L1@"
+    );
+    const leave = new Set([at(file.snapshot, "I1")]);
+    const { plan } = await mergeInto(COUPLE, file, () => ({ leave }));
+    const ids = new Set(plan.rows.places.map(({ id }) => id));
+    expect(ids.size).toBe(2);
+    expect(
+      plan.rows.places.every(({ parentId }) => !parentId || ids.has(parentId))
+    ).toBe(true);
+  });
+});
+
+describe("a person set apart", () => {
+  test("does not share the identity of the one here", async () => {
+    const UID = "1 UID 0193aaaa-0000-7000-8000-000000000001";
+    const lines = person("H1", "Johann /Meier/", { more: [UID] });
+    const file = await read(...lines);
+    const { after } = await mergeInto(lines, file, () => ({
+      apart: new Set([at(file.snapshot, "H1")]),
+    }));
+    const identities = [...after.persons.values()].map(identityOf);
+    expect(identities).toHaveLength(2);
+    expect(new Set(identities).size).toBe(2);
+  });
+});
+
 describe("what a known person gets", () => {
   const OTHER = [
     ...person("I1", "Johann /Meier/", {
@@ -315,6 +383,29 @@ describe("what a known person gets", () => {
     expect(johann?.events).toHaveLength(3);
     expect(johann?.notes).toBe(1);
     expect(gains.get(at(here, "H2"))?.events).toHaveLength(1);
+  });
+
+  test("a godparent and a citation of the parentage count", async () => {
+    const TRIO = [
+      ...COUPLE.slice(0, -3),
+      ...person("H3", "Karl /Meier/", { birth: "1880" }),
+      ...family("F1", "HUSB @H1@", "WIFE @H2@", "CHIL @H3@"),
+      ...person("H4", "Otto /Seidel/", { birth: "1848" }),
+    ];
+    const file = await read(
+      ...COUPLE.slice(0, -3),
+      ...person("H3", "Karl /Meier/", {
+        birth: "1880",
+        more: ["1 ASSO @H4@", "2 RELA godparent"],
+      }),
+      ...family("F1", "HUSB @H1@", "WIFE @H2@", "CHIL @H3@"),
+      ...person("H4", "Otto /Seidel/", { birth: "1848" })
+    );
+    const { gains, here, plan } = await mergeInto(TRIO, file);
+    expect(plan.rows.associations).toHaveLength(1);
+    expect([...gains.keys()].toSorted()).toEqual(
+      [at(here, "H3"), at(here, "H4")].toSorted()
+    );
   });
 
   test("a file that says the same gives nobody anything", async () => {

@@ -1325,6 +1325,19 @@ const finishImport = async (page: Page, name: string) => {
   ).toBeVisible();
 };
 
+// Taken back the ordinary way, the import is over: a change made since is
+// not what "Import widerrufen" takes back.
+e2e("an import undone from the menu leaves no page behind", async (app) => {
+  const page = await openOverview(app);
+  await importInto(page, COUSIN_FILE);
+  await finishImport(page, "wolf.ged");
+  await linkStarting(page, "Kuno Wolf").click();
+  await expect(pageTitle(page, "Kuno Wolf")).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(pageTitle(page, "Kuno Wolf")).toHaveCount(0);
+  await openRoute(app, "/merge", t("shell:nav.overview"));
+});
+
 // Imported from the menu at the project's name: the page shows first what
 // comes, then what came, and takes it back.
 e2e("a file is imported into the open tree and taken back", async (app) => {

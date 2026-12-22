@@ -91,6 +91,8 @@ type MergeInput = Pick<Merging, "answers" | "citeFile" | "incoming">;
 /** Who the persons of the file are here, and about whom that is open. */
 export interface Reading extends Pairing {
   doubts: readonly PairingDoubt[];
+  /** The pairs there would be if the user had set nobody apart. */
+  joined: readonly PersonPair[];
 }
 
 export const readingOf = (
@@ -99,16 +101,22 @@ export const readingOf = (
   answers: Pick<MergeAnswers, "apart" | "same">,
   shared: SharedBase | null
 ): Reading => {
-  const pairing = pairingFor(
-    here,
-    incoming,
-    answers,
-    shared?.comparison ?? null
-  );
+  const comparison = shared?.comparison ?? null;
+  const pairing = pairingFor(here, incoming, answers, comparison);
   const { apart, pairs } = pairing;
+  const joined =
+    answers.apart.size > 0
+      ? pairingFor(
+          here,
+          incoming,
+          { apart: new Set(), same: answers.same },
+          comparison
+        ).pairs
+      : pairs;
   return {
     ...pairing,
     doubts: pairingDoubts(here, incoming.snapshot, pairs, apart),
+    joined,
   };
 };
 
@@ -182,7 +190,7 @@ export const mergeModelOf = (
   const xrefOf = (id: string) => theirs.persons.get(id)?.gedcomXref ?? null;
 
   // The questions stay where they were asked, answered or not.
-  const openIds = new Set(open.map((doubt) => doubt.incomingId));
+  const openById = new Map(open.map((doubt) => [doubt.incomingId, doubt]));
   const asked = new Set(first.doubts.map((doubt) => doubt.incomingId));
   const questions = [
     ...first.doubts,
@@ -193,7 +201,9 @@ export const mergeModelOf = (
       ? [
           {
             ...doubt,
-            isOpen: openIds.has(doubt.incomingId) && !answers.leave.has(xref),
+            // An answer may have taken one of those they could be.
+            ...openById.get(doubt.incomingId),
+            isOpen: openById.has(doubt.incomingId) && !answers.leave.has(xref),
             pairedTo: hereOf.get(doubt.incomingId) ?? null,
             xref,
           },
@@ -234,8 +244,12 @@ export const mergeModelOf = (
     places.get(pair.incomingId) ?? 0;
   const inOrder = (list: KnownPerson[]): KnownPerson[] =>
     list.toSorted((a, b) => placeOf(a) - placeOf(b));
-  // Someone set apart stays in the list, with the way back.
-  const setApart = first.pairs
+  // Someone set apart stays in the list, with the way back, also where they
+  // were found through an answer.
+  const everPaired = new Map(
+    [...now.joined, ...first.pairs].map((pair) => [pair.incomingId, pair])
+  );
+  const setApart = [...everPaired.values()]
     .filter(
       (pair) =>
         !(hereOf.has(pair.incomingId) || inQuestion.has(pair.incomingId)) &&
@@ -264,7 +278,7 @@ export const mergeModelOf = (
           !(
             hereOf.has(person.id) ||
             // Not known to be new before the question is answered.
-            openIds.has(person.id) ||
+            openById.has(person.id) ||
             comparison?.stayDeleted.has(recordKey("person", person))
           )
       )
@@ -285,7 +299,7 @@ export const mergeModelOf = (
       .map(({ pair }) => pair.hereId),
     deletedIds,
     known: inOrder([...changed, ...setApart]),
-    newCount: plan.rows.persons.filter(({ id }) => !openIds.has(id)).length,
+    newCount: plan.rows.persons.filter(({ id }) => !openById.has(id)).length,
     // Nobody a question is open about: the file may have them.
     onlyHere:
       here.persons.size -
