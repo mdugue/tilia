@@ -1253,7 +1253,7 @@ export const es: SiteText = {
             title: "Abrir Urahn",
           },
           {
-            text: "Cuando Urahn te dé la bienvenida, haz clic en «Traer tu árbol» y elige el archivo. En un proyecto nuevo y vacío, el resumen ofrece lo mismo en «¿Ya tienes un árbol en otro programa?». Haz clic allí en «Elegir archivo…» o suelta el archivo encima. Cuando ya tienes proyectos, el menú del proyecto lleva a ello con «Todos los proyectos…» y «Abrir un archivo…».",
+            text: "Cuando Urahn te dé la bienvenida, haz clic en «Traer tu árbol» y elige el archivo. En un proyecto nuevo y vacío, el resumen ofrece lo mismo en «¿Ya tienes un árbol en otro programa?». Haz clic allí en «Elegir archivo…» o suelta el archivo encima. Cuando ya tienes proyectos, haz clic arriba a la izquierda en el nombre de tu proyecto y luego en «Abrir un archivo…».",
             title: "Elegir el archivo",
           },
           {

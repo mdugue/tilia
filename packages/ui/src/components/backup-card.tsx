@@ -2,6 +2,7 @@ import { Button } from "@ui-sdk/react/button";
 import type { TFunction } from "i18next";
 import {
   ArrowUpRightIcon,
+  FolderInputIcon,
   HardDriveDownloadIcon,
   ShareIcon,
 } from "lucide-react";
@@ -30,12 +31,15 @@ import {
   useProjectStorage,
   useStoragePersisted,
 } from "../state/storage";
+import { InFileIcon } from "./storage-info";
 
 const DESKTOP_APP_URL = "https://urahn.app/";
 
-interface BackupLine {
+export interface BackupLine {
   level: BackupLevel;
   label: string;
+  /** The file that is kept up to date, while nothing is in the way. */
+  file?: { name: string; pending: boolean };
 }
 
 const lineOf = (
@@ -59,11 +63,15 @@ const fileLine = (
   t: TFunction<"transfer">
 ): BackupLine => {
   if (problem) {
-    return { label: t(`file.problem.${problem}.line`), level: "urgent" };
+    return {
+      label: t(`file.problem.${problem}.line`),
+      level: "urgent",
+    };
   }
   return {
     label: t(pending ? "status.fileSaving" : "status.file", { name }),
     level: "calm",
+    file: { name, pending },
   };
 };
 
@@ -84,6 +92,9 @@ export const useBackupLine = (): BackupLine | null => {
       label: t(`folder.problem.${folderProblem}.line`),
       level: "urgent",
     };
+  }
+  if (link.loading) {
+    return null;
   }
   if (link.file) {
     return fileLine(link.file.name, link.problem, link.pending, t);
@@ -163,7 +174,7 @@ const useWriteBlocked = (): boolean => {
 };
 
 /** Whether the project is in a file that Urahn keeps up to date. */
-const useKeptInFile = (): boolean =>
+export const useKeptInFile = (): boolean =>
   useLinkedFile((state) => state.file !== null && state.problem === null);
 
 /**
@@ -172,9 +183,12 @@ const useKeptInFile = (): boolean =>
  */
 const SaveButton = ({
   className,
+  quiet = false,
   withDescription = false,
 }: {
   className?: string;
+  /** Beside another button that is the main one. */
+  quiet?: boolean;
   withDescription?: boolean;
 }) => {
   const { t } = useTranslation("transfer");
@@ -188,7 +202,7 @@ const SaveButton = ({
     <>
       <Button
         className={className}
-        data-variant={needsBackup(storage) ? "solid" : undefined}
+        data-variant={needsBackup(storage) && !quiet ? "solid" : undefined}
         onClick={runSave}
       >
         <HardDriveDownloadIcon aria-hidden="true" />
@@ -200,6 +214,26 @@ const SaveButton = ({
         </p>
       ) : null}
     </>
+  );
+};
+
+/**
+ * After a file was read in: where its project is now, with the way to a
+ * file of its own. Nothing where the app keeps it in a folder already.
+ */
+export const KeepReadIn = () => {
+  const { t } = useTranslation("transfer");
+  const kept = useKeptInFile();
+  if (!needsBackup(useProjectStorage()) || kept) {
+    return null;
+  }
+  return (
+    <div className="border-border flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center">
+      <p className="min-w-0 flex-1 text-sm text-pretty">
+        {t("report.keptHere")}
+      </p>
+      <SaveButton className="shrink-0" quiet />
+    </div>
   );
 };
 
@@ -251,9 +285,15 @@ const Kept = () => {
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-3">
       <div className="text-muted-foreground flex flex-col gap-1.5 text-sm text-pretty">
-        <p>
-          {file ? t("where.file", { name: file.name }) : t(`where.${storage}`)}
-        </p>
+        {file ? (
+          <p className="text-foreground flex items-start gap-2 font-medium">
+            <InFileIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+            <span className="min-w-0 break-words">{file.name}</span>
+          </p>
+        ) : null}
+        {file && problem !== null ? null : (
+          <p>{t(file ? "where.fileKept" : `where.${storage}`)}</p>
+        )}
         {promised === null ? null : (
           <p>{t(promised ? "where.persisted" : "where.evictable")}</p>
         )}
@@ -278,12 +318,28 @@ const Kept = () => {
   );
 };
 
-/** The quieter ways: export and the desktop app. */
+/** The quieter ways: another place, export and the desktop app. */
 const Further = ({ onLeave }: { onLeave?: () => void }) => {
   const { t } = useTranslation("transfer");
   const onWeb = useApp((state) => state.platform?.kind === "web");
+  const kept = useKeptInFile();
   return (
     <div className="border-border -mx-1 mt-1 flex flex-col border-t pt-2">
+      {kept ? (
+        <Button
+          className="w-full justify-start"
+          data-variant="ghost"
+          onClick={runLinkFile}
+        >
+          <FolderInputIcon aria-hidden="true" />
+          <span className="flex min-w-0 flex-col items-start leading-tight">
+            {t("shell:project.move")}
+            <span className="text-muted-foreground text-xs font-normal">
+              {t("file.moveHint")}
+            </span>
+          </span>
+        </Button>
+      ) : null}
       <Button
         className="w-full justify-start"
         data-variant="ghost"

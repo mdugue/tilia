@@ -125,6 +125,15 @@ export const getFile = async (id: string): Promise<FileRecord | null> => {
   return isFileRecord(value) ? value : null;
 };
 
+export const listFiles = async (): Promise<FileRecord[]> => {
+  const values: unknown[] = await withStore(
+    "readonly",
+    (store) => store.getAll(),
+    FILES
+  );
+  return values.filter(isFileRecord);
+};
+
 export const saveFileRecord = async (record: FileRecord): Promise<void> => {
   await withStore("readwrite", (store) => store.put(record), FILES);
 };

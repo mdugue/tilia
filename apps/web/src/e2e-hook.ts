@@ -56,43 +56,68 @@ const memoryFileHost = (): LinkedFileHost<FileSlot> => {
   const files = new Map<string, StoredFile>();
   const links = new Map<string, LinkRecord<FileSlot>>();
   Object.assign(globalThis, { urahnE2eFiles: files });
-  const slot = (name: string): FileSlot => ({
-    createWritable: async () => {
-      let written = new Uint8Array();
-      return await Promise.resolve({
-        close: async () => {
-          const before = files.get(name)?.lastModified ?? 0;
-          files.set(name, { bytes: written, lastModified: before + 1 });
-          await Promise.resolve();
-        },
-        write: async (data: ArrayBuffer) => {
-          written = new Uint8Array(data);
-          await Promise.resolve();
-        },
-      });
-    },
-    getFile: async () => {
-      const file = files.get(name);
-      if (!file) {
-        throw new DOMException("The file is gone.", "NotFoundError");
-      }
-      const { bytes } = file;
-      return await Promise.resolve({
-        arrayBuffer: async () => {
-          const copy = new Uint8Array(bytes.length);
-          copy.set(bytes);
-          return await Promise.resolve(copy.buffer);
-        },
-        lastModified: file.lastModified,
-        size: bytes.length,
-      });
-    },
-    name,
-  });
+  /** A handle; it goes on naming its file once that is renamed (`move`). */
+  const slot = (
+    first: string
+  ): FileSlot & { move: (to: string) => Promise<void> } => {
+    let name = first;
+    return {
+      createWritable: async () => {
+        let written = new Uint8Array();
+        return await Promise.resolve({
+          close: async () => {
+            const before = files.get(name)?.lastModified ?? 0;
+            files.set(name, { bytes: written, lastModified: before + 1 });
+            await Promise.resolve();
+          },
+          write: async (data: ArrayBuffer) => {
+            written = new Uint8Array(data);
+            await Promise.resolve();
+          },
+        });
+      },
+      getFile: async () => {
+        const file = files.get(name);
+        if (!file) {
+          throw new DOMException("The file is gone.", "NotFoundError");
+        }
+        const { bytes } = file;
+        return await Promise.resolve({
+          arrayBuffer: async () => {
+            const copy = new Uint8Array(bytes.length);
+            copy.set(bytes);
+            return await Promise.resolve(copy.buffer);
+          },
+          lastModified: file.lastModified,
+          size: bytes.length,
+        });
+      },
+      // As the browser does for a file of its own: a name taken is refused.
+      move: async (to) => {
+        const file = files.get(name);
+        if (!file || files.has(to)) {
+          throw new DOMException(
+            "The name is taken.",
+            "NoModificationAllowedError"
+          );
+        }
+        files.delete(name);
+        files.set(to, file);
+        name = to;
+        await Promise.resolve();
+      },
+      get name() {
+        return name;
+      },
+    };
+  };
   return {
+    // The name offered, unless a test typed another (`urahnE2eSaveAs`).
     choose: async (suggestedName) => {
-      files.set(suggestedName, { bytes: new Uint8Array(), lastModified: 1 });
-      return await Promise.resolve(slot(suggestedName));
+      const typed: unknown = Reflect.get(globalThis, "urahnE2eSaveAs");
+      const name = typeof typed === "string" ? typed : suggestedName;
+      files.set(name, { bytes: new Uint8Array(), lastModified: 1 });
+      return await Promise.resolve(slot(name));
     },
     forget: async (projectId) => {
       links.delete(projectId);
@@ -100,6 +125,10 @@ const memoryFileHost = (): LinkedFileHost<FileSlot> => {
     },
     get: async (projectId) =>
       await Promise.resolve(links.get(projectId) ?? null),
+    isSame: async (one, other) =>
+      await Promise.resolve(one.name === other.name),
+    list: async () => await Promise.resolve([...links.values()]),
+    names: new Set(),
     // The open dialog answers with the file a test named in `urahnE2ePick`.
     pick: async () => {
       const name: unknown = Reflect.get(globalThis, "urahnE2ePick");

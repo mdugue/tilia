@@ -172,19 +172,24 @@ const fileMenu = (state: ShellState, platform: Platform): SubmenuOptions => ({
       enabled: state.hasProject,
     }),
     SEPARATOR,
-    command("open-folder", shellLabel("file.openFolder"), {
-      accelerator: shellAccelerator("desktop.openFolder", platform),
+    command("new-project", shellLabel("file.newProject"), {
+      accelerator: shellAccelerator("desktop.newProject", platform),
+    }),
+    command("open-file", shellLabel("file.open"), {
+      accelerator: shellAccelerator("desktop.openFile", platform),
     }),
     recentMenu(state, platform),
-    command("create-folder", shellLabel("file.createFolder"), {
-      accelerator: shellAccelerator("desktop.createFolder", platform),
+    command("projects", shellLabel("file.projects"), {
+      accelerator: shellAccelerator("desktop.projects", platform),
     }),
-    command("import-file", shellLabel("file.import"), {
-      accelerator: shellAccelerator("desktop.importFile", platform),
-    }),
-    command("load-demo", shellLabel("file.loadDemo")),
     SEPARATOR,
+    command("rename", shellLabel("file.rename"), {
+      enabled: state.hasProject,
+    }),
     command("backup", shellLabel("file.backup"), {
+      enabled: state.hasProject,
+    }),
+    command("duplicate", shellLabel("file.duplicate"), {
       enabled: state.hasProject,
     }),
     command("transfer", shellLabel("file.export"), {
@@ -192,9 +197,9 @@ const fileMenu = (state: ShellState, platform: Platform): SubmenuOptions => ({
       enabled: state.hasProject,
     }),
     SEPARATOR,
-    command("projects", shellLabel("file.projects"), {
-      accelerator: shellAccelerator("desktop.projects", platform),
-    }),
+    command("open-folder", shellLabel("file.openFolder")),
+    command("create-folder", shellLabel("file.createFolder")),
+    command("load-demo", shellLabel("file.loadDemo")),
     SEPARATOR,
     { item: "CloseWindow", text: shellLabel("file.closeWindow") },
     ...(platform === "macos" ? [] : fileMenuEnd(platform)),

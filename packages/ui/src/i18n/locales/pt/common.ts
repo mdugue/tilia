@@ -120,6 +120,10 @@ export default {
       text: "Feche-o lá e você poderá excluí-lo.",
       title: "O projeto está aberto em outra aba",
     },
+    "own-file": {
+      text: "Escolha outro nome de arquivo para manter os dois projetos.",
+      title: "Esse é o arquivo de “{{project}}”",
+    },
     "poster-changed": {
       text: "Ele foi alterado ou fechado enquanto o arquivo era criado. Salve de novo.",
       title: "O pôster não foi salvo",

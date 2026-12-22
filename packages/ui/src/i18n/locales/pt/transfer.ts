@@ -42,6 +42,13 @@ export default {
   file: {
     saved: "Salvo em {{name}}",
     linked: "O Urahn agora mantém “{{name}}” atualizado",
+    moveHint: "Mostra a pasta do arquivo",
+    leftBehind:
+      "O arquivo anterior, “{{name}}”, fica onde está, mas não é mais atualizado.",
+    readIn: "“{{name}}” está aberto",
+    readInHint:
+      "O que você mudar agora fica só neste navegador, ainda não no arquivo.",
+    nameKept: "O arquivo ainda se chama “{{name}}”.",
     problem: {
       "changed-outside": {
         action: "Substituir o arquivo",
@@ -167,6 +174,7 @@ export default {
     title: "Mesclar com {{name}}",
   },
   report: {
+    keptHere: "O projeto está agora neste navegador.",
     counts: {
       citations: "Citações",
       events: "Eventos",
@@ -226,7 +234,6 @@ export default {
     desktop: "É uma pasta no seu computador.",
     evictable:
       "Se faltar espaço, o navegador também pode removê-lo por conta própria.",
-    file: "Seguro no arquivo “{{name}}”. O Urahn o mantém atualizado sozinho.",
     fileKept: "O Urahn mantém o arquivo atualizado sozinho.",
     folder: "Fica em uma pasta no seu computador.",
     memory:

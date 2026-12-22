@@ -26,7 +26,9 @@ import { openExport } from "./export-dialog";
 import { NAV_ITEMS, shownViews } from "./nav";
 import type { NavView } from "./nav";
 import { currentWindowTitle, subscribePageTitle } from "./page-title";
+import { openCreateProject, openDuplicate } from "./project-actions";
 import { openProjects } from "./projects-dialog";
+import { openRename } from "./rename-dialog";
 import { toggleSidebar } from "./sidebar-layout";
 import { openWelcome } from "./welcome-dialog";
 
@@ -42,7 +44,10 @@ export type ShellCommand =
   | "transfer"
   | "backup"
   | "welcome"
-  | "import-file"
+  | "open-file"
+  | "new-project"
+  | "rename"
+  | "duplicate"
   | "open-folder"
   | "create-folder"
   | "load-demo"
@@ -125,9 +130,14 @@ const SIMPLE: Record<string, () => void> = {
   "create-folder": () => {
     void run(async () => await openFolder("create"));
   },
-  "import-file": () => {
+  duplicate: openDuplicate,
+  "new-project": () => {
+    openCreateProject();
+  },
+  "open-file": () => {
     void run(pickAndOpen);
   },
+  rename: openRename,
   "load-demo": () => {
     void run(async () => {
       await loadDemoProject("small");

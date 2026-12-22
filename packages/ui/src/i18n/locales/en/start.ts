@@ -12,6 +12,12 @@ export default {
       memory:
         "An empty project. It stays only until you close or reload the tab.",
     },
+    choosePlace: "Choose location…",
+    inBrowserHint:
+      "The project will be in this browser. You can save it as a file later, too.",
+    inFile: "Save to a file on your computer",
+    inFileHint:
+      "Next, you choose where it goes. After that, Urahn keeps it up to date by itself.",
     nameLabel: "Project name",
     title: "New project",
   },
@@ -60,7 +66,12 @@ export default {
     updateUnknown: "Checking for a new version failed",
     updateUnknownText: "Check your internet connection and try again later.",
   },
-  location: { folder: "Folder", file: "{{name}}", opfs: "In this browser" },
+  location: {
+    folder: "Folder",
+    folderNamed: "Folder “{{name}}”",
+    file: "{{name}}",
+    opfs: "In this browser",
+  },
   projects: {
     current: "Open",
     title: "Your projects",

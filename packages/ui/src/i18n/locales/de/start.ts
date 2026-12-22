@@ -12,6 +12,12 @@ export default {
       memory:
         "Ein leeres Projekt. Es bleibt nur, bis du den Tab schließt oder neu lädst.",
     },
+    choosePlace: "Speicherort wählen …",
+    inBrowserHint:
+      "Das Projekt liegt dann in diesem Browser. Als Datei speichern kannst du es auch später.",
+    inFile: "In einer Datei auf dem Computer speichern",
+    inFileHint:
+      "Im nächsten Schritt wählst du, wo sie liegt. Danach hält Urahn sie von selbst aktuell.",
     nameLabel: "Projektname",
     title: "Neues Projekt",
   },
@@ -39,7 +45,12 @@ export default {
     action: "Datei öffnen …",
     drop: "Datei hier ablegen",
   },
-  location: { folder: "Ordner", file: "{{name}}", opfs: "In diesem Browser" },
+  location: {
+    folder: "Ordner",
+    folderNamed: "Ordner „{{name}}“",
+    file: "{{name}}",
+    opfs: "In diesem Browser",
+  },
   native: {
     createFolderTitle: "Neuen Projektordner anlegen",
     kindGedcom: "GEDCOM-Datei",
