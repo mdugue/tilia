@@ -110,4 +110,5 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   188: "Der Stammbaum mit „Alle“ zeigt die ganze Familie in einem Bild: Jede Person steht dort einmal, Paare verbinden ihre Familien, und Farben und Generationen helfen beim Lesen",
   189: "Stammbaum, Poster, Scans und Fotos lassen sich im Vollbild betrachten, mit Zoom und Verschieben wie gewohnt. Auch der gefaltete Faltplan lässt sich jetzt heranholen",
   190: "Die Prüfung findet auch doppelte Orte, Quellen, Archive und Fundstellen. Du siehst die Einträge nebeneinander, führst sie mit einem Klick zusammen und verlierst dabei keine Angabe. Personen, Orte, Quellen und Archive lassen sich auch selbst mit einem anderen Eintrag zusammenführen",
+  191: "In „Gestalten“ findest du jede Person auf dem Poster mit „Person finden“ oder Cmd/Strg+F: Die Ansicht gleitet zu ihr, bis der Name gut zu lesen ist, und rahmt sie ein",
 };

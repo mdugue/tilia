@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { homeView, startView } from "../placement";
+import { closeView, homeView, startView } from "../placement";
 import type { StartOptions } from "../placement";
 
 const READING = { max: 1, min: 0.75 } as const;
@@ -99,5 +99,30 @@ describe("homeView", () => {
   test("leaves no empty room at an edge while content lies past the other", () => {
     const view = homeView(PEDIGREE, PEDIGREE_HOME, FRAME, 1, PADDING);
     expect(onScreen(PEDIGREE, view).left).toBeCloseTo(PADDING);
+  });
+});
+
+describe("closeView", () => {
+  test("a box stands in the middle at the zoom asked for", () => {
+    const box = { bottom: 60, left: 100, right: 140, top: 40 };
+    const view = closeView(box, FRAME, 4, PADDING);
+    expect(view.zoom).toBe(4);
+    const seen = onScreen(box, view);
+    expect(seen.left + seen.right).toBeCloseTo(FRAME.width);
+    expect(seen.top + seen.bottom).toBeCloseTo(FRAME.height);
+  });
+
+  test("a box a little too large for it is shown whole", () => {
+    const box = { bottom: 100, left: 0, right: 200, top: 0 };
+    const seen = onScreen(box, closeView(box, FRAME, 4, PADDING));
+    expect(seen.left).toBeCloseTo(PADDING);
+    expect(seen.right).toBeCloseTo(FRAME.width - PADDING);
+  });
+
+  test("what is far longer than the frame shows its beginning", () => {
+    const life = { bottom: 4, left: 50, right: 1050, top: 0 };
+    const view = closeView(life, FRAME, 4, PADDING);
+    expect(view.zoom).toBe(2);
+    expect(onScreen(life, view).left).toBeCloseTo(PADDING);
   });
 });

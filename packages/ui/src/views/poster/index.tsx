@@ -8,13 +8,14 @@ import {
 import { toast } from "@ui-sdk/react/toast";
 import { descendantsOf, META_KEYS } from "@urahn/core";
 import type { NameStyle } from "@urahn/core";
-import { FrameIcon, LoaderCircleIcon, PrinterIcon, XIcon } from "lucide-react";
+import { FrameIcon, LoaderCircleIcon, PrinterIcon } from "lucide-react";
 import {
   memo,
   startTransition,
   useCallback,
   useDeferredValue,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -22,7 +23,10 @@ import {
 import type { ReactNode, RefObject } from "react";
 
 import { createCanvasController } from "../../components/canvas/canvas";
-import type { ScreenPoint } from "../../components/canvas/canvas";
+import type {
+  CanvasController,
+  ScreenPoint,
+} from "../../components/canvas/canvas";
 import { Canvas } from "../../components/canvas/canvas-parts";
 import {
   Empty,
@@ -63,17 +67,26 @@ import { firstReach, reachNow } from "./cut";
 import { DesignPanel, PANEL_SECTIONS } from "./design-panel";
 import type { PanelSection } from "./design-panel";
 import { canDrawApart, releaseDrawer } from "./draw/client";
-import { DrawnSheet } from "./draw/drawn-sheet";
+import { DrawnSheet, NO_PICKS } from "./draw/drawn-sheet";
 import { pickOnSheet } from "./draw/pick";
 import type { SheetData } from "./draw/protocol";
 import type { PickArea } from "./draw/scene";
 import { drawingOfSvg } from "./export";
 import type { PosterDrawing, PosterPage } from "./export";
 import type { KinScope, LeaveWay } from "./families-choice";
+import { areasOnPage, namedOn, nameHeightOf, placesIn } from "./find";
 import type { TextMeasure } from "./fold";
 import { FoldBackArt } from "./fold-back";
 import { coverBox } from "./fold-cover";
 import { fontFilesFor } from "./fonts";
+import {
+  ClearMark,
+  FindButton,
+  FindDialog,
+  FoundFrame,
+  FoundNotice,
+} from "./found";
+import type { Found } from "./found";
 import {
   keptPerson,
   keptPoster,
@@ -177,6 +190,8 @@ const FIT_MAX_ZOOM = 4;
 const PERCENT = 100;
 /** Of the wait for a large poster, laying it out is about this share. */
 const LAID_SHARE = 0.85;
+/** So high, in pixels, a name found on the poster is shown. */
+const READ_AT = 15;
 
 /** The part a kind shows after a switch: the same, else the nearest. */
 const partFor = (kind: PosterKind, part: PosterPart): PosterPart => {
@@ -525,6 +540,60 @@ const useSheetData = (
   }, [laid, style, faces, bleed, greeting, back, wordsData, fonts]);
 };
 
+/**
+ * The places where the person found stands on the sheet, and the one the
+ * view is led to: once for each search and each "next", not again when the
+ * poster is drawn anew.
+ */
+const useFoundPlace = ({
+  found,
+  laid,
+  picks,
+  offset,
+  controller,
+  onPlaces,
+  ledToRef,
+}: {
+  found: Found | null;
+  laid: { fit: PaperFit; layout: PosterLayout };
+  picks: readonly PickArea[];
+  /** Where the sheet lies in the canvas (on the wall). */
+  offset: { x: number; y: number } | null;
+  controller: CanvasController;
+  onPlaces: (count: number) => void;
+  /** The search the view was led to last. */
+  ledToRef: RefObject<Found | null>;
+}) => {
+  const { fit, layout } = laid;
+  const personId = found?.personId;
+  const places = useMemo(
+    () => (personId === undefined ? [] : placesIn(picks, personId)),
+    [picks, personId]
+  );
+  const place = found ? places[found.at % places.length] : undefined;
+  useEffect(() => {
+    onPlaces(places.length);
+  }, [onPlaces, places]);
+  useEffect(() => {
+    if (!(found && place) || ledToRef.current === found) {
+      return;
+    }
+    ledToRef.current = found;
+    const { x, y } = offset ?? { x: 0, y: 0 };
+    const { box } = place;
+    controller.show(
+      {
+        bottom: box.bottom + y,
+        left: box.left + x,
+        right: box.right + x,
+        top: box.top + y,
+      },
+      READ_AT / Math.max(nameHeightOf(layout, found.personId) * fit.scale, 0.1)
+    );
+  }, [found, place, offset, controller, layout, fit.scale, ledToRef]);
+  return place;
+};
+
 /** The poster or card on its paper, on a surface that pans and zooms. */
 const Preview = ({
   art,
@@ -538,6 +607,11 @@ const Preview = ({
   apart = null,
   overlay,
   veiled = null,
+  found,
+  laid,
+  onPlaces,
+  ledToRef,
+  paper,
 }: {
   /** What is drawn on the sheet, in millimetres. */
   art: ReactNode;
@@ -563,6 +637,15 @@ const Preview = ({
   overlay?: ReactNode;
   /** Whom the poster shows as if they were gone, painted by the worker. */
   veiled?: ReadonlySet<string> | null;
+  /** Whom the search led to: framed, and brought into view. */
+  found: Found | null;
+  laid: { fit: PaperFit; layout: PosterLayout };
+  /** Told at how many places the person found stands. */
+  onPlaces: (count: number) => void;
+  /** Kept outside: a folded plan takes this view away and brings it back. */
+  ledToRef: RefObject<Found | null>;
+  /** The paper's colour. */
+  paper: string;
 }) => {
   const { t } = useTranslation("poster");
   const controller = useMemo(() => createCanvasController(), []);
@@ -580,14 +663,35 @@ const Preview = ({
     [scene, width, height]
   );
   const label = t("previewLabel", { title });
-  const picksRef = useRef<readonly PickArea[]>([]);
+  const [picks, setPicks] = useState(NO_PICKS);
   const drawnApart = apart !== null;
+  const foundId = found?.personId;
+  // A sheet drawn apart sends its shapes; of one the page draws itself only
+  // those of the person looked for are read.
+  const drawnHere = drawnApart ? null : art;
+  useLayoutEffect(() => {
+    if (drawnHere && svgRef.current) {
+      setPicks(
+        foundId === undefined ? NO_PICKS : areasOnPage(svgRef.current, foundId)
+      );
+    }
+  }, [drawnHere, foundId, svgRef]);
+  const place = useFoundPlace({
+    controller,
+    found,
+    laid,
+    ledToRef,
+    offset: scene,
+    onPlaces,
+    picks,
+  });
+  const frame = place ? <FoundFrame colour={paper} place={place} /> : null;
   const onPress = useMemo(
     () =>
       onPick
         ? (target: Element, at: ScreenPoint): boolean => {
             const pick = drawnApart
-              ? pickOnSheet(target, at, picksRef.current, width)
+              ? pickOnSheet(target, at, picks, width)
               : pickAt(target, at);
             if (pick) {
               onPick(pick, at);
@@ -595,35 +699,33 @@ const Preview = ({
             return pick !== null;
           }
         : undefined,
-    [onPick, drawnApart, width]
+    [onPick, drawnApart, picks, width]
   );
-  const background = apart
-    ? POSTER_THEMES[apart.sheet.style.theme].background
-    : "";
   const className = scene ? "block max-w-none" : "block max-w-none shadow-lg";
   const sheet = apart ? (
     <DrawnSheet
       {...apart}
-      background={background}
+      background={paper}
       className={className}
       label={label}
-      picksRef={picksRef}
+      onPicks={setPicks}
     >
-      {overlay ? (
+      {overlay || frame ? (
         <svg
           aria-hidden="true"
-          className="absolute inset-0 size-full"
+          className="absolute inset-0 size-full overflow-visible [--canvas-zoom:inherit]"
           viewBox={`0 0 ${width} ${height}`}
         >
           {overlay}
+          {frame}
         </svg>
       ) : null}
       {veiled ? (
         <Veil
-          colour={background}
+          colour={paper}
           height={height}
           personIds={veiled}
-          picksRef={picksRef}
+          picks={picks}
           width={width}
         />
       ) : null}
@@ -631,14 +733,17 @@ const Preview = ({
   ) : (
     <svg
       aria-label={label}
-      className={className}
+      className={`${className} [--canvas-zoom:inherit]`}
       ref={svgRef}
       role="img"
       style={{ height, width }}
       viewBox={`0 0 ${width} ${height}`}
     >
       {art}
-      {overlay ? <g data-export="skip">{overlay}</g> : null}
+      <g className="[--canvas-zoom:inherit]" data-export="skip">
+        {overlay}
+        {frame}
+      </g>
     </svg>
   );
   return (
@@ -1010,8 +1115,12 @@ const StageView = ({
   side,
   backsRef,
   frontRef,
+  found,
   ...preview
 }: {
+  /** Whom the search led to. */
+  found: Found | null;
+  onPlaces: (count: number) => void;
   /** A folded plan's back, once for each cover; else none. */
   backs: readonly FoldBack[];
   /** How a folded plan is looked at; anything else shows its front. */
@@ -1079,10 +1188,15 @@ const StageView = ({
     () => backs.map((each, index) => (index === 0 ? each : coverOnly(each))),
     [backs]
   );
+  const ledToRef = useRef<Found>(null);
   const shown = {
     ...preview,
+    found: turned ? null : found,
     height: fit.height,
+    laid,
+    ledToRef,
     onPick: printing || turned ? undefined : onPick,
+    paper: POSTER_THEMES[style.theme].background,
     title: style.title,
     width: fit.width,
   };
@@ -1551,10 +1665,7 @@ const MarkNotice = ({
   return (
     <output data-slot="poster-notice">
       {t("mark.notice", { name: labels.person(markId) })}
-      <Button data-variant="ghost" onClick={onClear}>
-        <XIcon aria-hidden="true" />
-        {t("mark.clear")}
-      </Button>
+      <ClearMark onClear={onClear} />
     </output>
   );
 };
@@ -1837,6 +1948,9 @@ const Designing = ({ rootId }: { rootId: string }) => {
   });
   const paperSummary = usePaperSummary(ready?.fit, card);
   const [section, setSection] = useState<PanelSection | null>(null);
+  const [found, setFound] = useState<Found | null>(null);
+  const [places, setPlaces] = useState(0);
+  const [finding, setFinding] = useState(false);
   const fileTitle = useFileTitle(
     { kind, ownTitle, part, plain, reach, rootId },
     { card, output, ready, tiles }
@@ -1922,6 +2036,7 @@ const Designing = ({ rootId }: { rootId: string }) => {
   );
   const { pending, shown } = useShown(drawn, stale);
   const drawnIds = useMemo(() => (layout ? drawnIn(layout) : NO_ONE), [layout]);
+  const namedIds = useMemo(() => (layout ? namedOn(layout) : NO_ONE), [layout]);
   const making = makingNote({
     drawing,
     options,
@@ -1996,8 +2111,10 @@ const Designing = ({ rootId }: { rootId: string }) => {
       frontRef={frontRef}
       drawing={`${format}:${kind}:${part}:${rootId}`}
       drawnRef={drawnRef}
+      found={found}
       onBusy={setDrawing}
       onPick={onPick}
+      onPlaces={setPlaces}
       progress={progress}
       sheetRef={sheetRef}
       svgRef={svgRef}
@@ -2138,19 +2255,34 @@ const Designing = ({ rootId }: { rootId: string }) => {
           <div className="contents">
             {making ? <Updating progress={making.progress} /> : null}
           </div>
-          <div data-beside="" data-slot="poster-notices">
-            <AloneNotice part={part} shown={ready?.layout.shown} />
-            <ReachNotice
-              onAll={() => {
-                setReach(null);
-              }}
-              reach={startedAt}
-            />
-            <MarkNotice
-              markId={markId}
+          <div data-slot="poster-notices">
+            <div data-beside="" className="contents">
+              <AloneNotice part={part} shown={ready?.layout.shown} />
+              <ReachNotice
+                onAll={() => {
+                  setReach(null);
+                }}
+                reach={startedAt}
+              />
+              <MarkNotice
+                markId={markId}
+                onClear={() => {
+                  changePoster({ mark: null });
+                }}
+              />
+            </div>
+            <FoundNotice
+              found={found}
               onClear={() => {
-                changePoster({ mark: null });
+                setFound(null);
               }}
+              onNext={() => {
+                setFound((before) =>
+                  before ? { ...before, at: before.at + 1 } : null
+                );
+              }}
+              places={places}
+              shown={side === "front"}
             />
           </div>
         </>
@@ -2159,8 +2291,29 @@ const Designing = ({ rootId }: { rootId: string }) => {
   );
 
   return (
-    <Page stack title={t("title")} variant="flush">
+    <Page
+      actions={
+        <FindButton
+          disabled={namedIds.size === 0}
+          onOpen={() => {
+            setFinding(true);
+          }}
+          shown={side === "front"}
+        />
+      }
+      stack
+      title={t("title")}
+      variant="flush"
+    >
       {body}
+      <FindDialog
+        named={namedIds}
+        onFind={(personId) => {
+          setFound({ at: 0, personId });
+        }}
+        onOpenChange={setFinding}
+        open={finding}
+      />
       {printing ? null : (
         <PickPopover
           context={{

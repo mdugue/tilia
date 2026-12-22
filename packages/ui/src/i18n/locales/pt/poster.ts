@@ -569,6 +569,12 @@ export default {
     all: "Restaurar tudo ao padrão",
     done: "Padrão restaurado",
   },
+  find: {
+    action: "Encontrar uma pessoa",
+    among: "A busca inclui todas as pessoas deste pôster.",
+    next: "Próximo lugar",
+    place: "{{name}}, lugar {{position}} de {{total}}",
+  },
   mark: {
     notice: "Descendentes de {{name}} destacados",
     clear: "Tirar o destaque",
