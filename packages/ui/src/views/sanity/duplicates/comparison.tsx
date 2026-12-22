@@ -1,10 +1,10 @@
 import { Button } from "@ui-sdk/react/button";
 import { DialogClose } from "@ui-sdk/react/dialog";
-import { Radio, RadioGroup, RadioIndicator } from "@ui-sdk/react/radio";
 import {
   canMergeRecords,
   compareRecords,
   keepFirst,
+  leadingRecord,
   mergesInside,
   unchosenValues,
 } from "@urahn/core";
@@ -18,14 +18,14 @@ import { useMemo, useState } from "react";
 
 import { Option } from "../../../components/option";
 import { useTranslation } from "../../../i18n";
+import { withValues } from "../../../lib/with-values";
 import { useSnapshot } from "../../../state/app";
 import { formatRoute } from "../../../state/router";
-import { CELL, KEPT, LABEL, ROW, STACKED_ROW } from "../grid";
+import { ComparisonRow } from "../comparison-row";
+import { CELL, ROW } from "../grid";
 import { pageOfRecord, storeMerges } from "./actions";
 import { useRecordWords } from "./words";
 import type { RecordWords } from "./words";
-
-const Nothing = () => <span className="text-muted-foreground">–</span>;
 
 interface RecordHeadProps {
   kind: MergeKind;
@@ -77,7 +77,6 @@ const FieldRow = ({
 }: FieldRowProps) => {
   const snapshot = useSnapshot();
   const { differs, field, says } = compared;
-  const label = words.field(kind, field);
   const valueOf = (id: string): string =>
     words.value(snapshot, kind, id, field);
   const saidOf = (id: string): string => says[ids.indexOf(id)] ?? "";
@@ -88,75 +87,23 @@ const FieldRow = ({
     : ids.filter(
         (id, index) => saidOf(id) !== "" && says.indexOf(saidOf(id)) === index
       );
-  const row = isPair ? ROW : STACKED_ROW;
-  const texts = (
-    <>
-      {shown.map((id) => (
-        <span className={CELL} key={id}>
-          <span className="min-w-0 break-words hyphens-auto">
-            {valueOf(id) || <Nothing />}
-          </span>
-        </span>
-      ))}
-    </>
-  );
-  if (!differs) {
-    return (
-      <div className={row}>
-        <span className={LABEL}>{label}</span>
-        {texts}
-      </div>
-    );
-  }
-  const leading = shown.find((id) => saidOf(id) === saidOf(chosen)) ?? null;
-  const choices = shown.map((id) =>
-    saidOf(id) === "" ? (
-      <span className={CELL} key={id}>
-        <Nothing />
-      </span>
-    ) : (
-      // oxlint-disable-next-line jsx-a11y/label-has-associated-control -- the radio inside is the control
-      <label className={`${CELL} ${id === leading ? KEPT : ""}`} key={id}>
-        <Radio aria-label={valueOf(id)} className="mt-0.5" value={id}>
-          <RadioIndicator />
-        </Radio>
-        <span className="min-w-0 break-words hyphens-auto">{valueOf(id)}</span>
-      </label>
-    )
-  );
   return (
-    <RadioGroup
-      aria-label={label}
-      className={row}
-      onValueChange={(next: string | null) => {
-        if (next) {
-          onChoose(next);
-        }
-      }}
-      value={leading}
-    >
-      <span className={LABEL}>{label}</span>
-      {isPair ? choices : <div className="flex flex-col gap-1">{choices}</div>}
-    </RadioGroup>
+    <ComparisonRow
+      cells={shown.map((id) => ({
+        content: saidOf(id) ? valueOf(id) : null,
+        id,
+        name: valueOf(id),
+      }))}
+      chosen={
+        differs
+          ? (shown.find((id) => saidOf(id) === saidOf(chosen)) ?? null)
+          : null
+      }
+      label={words.field(kind, field)}
+      onChoose={onChoose}
+      stacked={!isPair}
+    />
   );
-};
-
-/** One thing that would become one along with the records. */
-const keyOfMerge = ({ keepId }: RecordMerge): string => keepId;
-
-/** The set with the id in it, or without. */
-const toggled = (
-  set: ReadonlySet<string>,
-  id: string,
-  isIn: boolean
-): ReadonlySet<string> => {
-  const next = new Set(set);
-  if (isIn) {
-    next.add(id);
-  } else {
-    next.delete(id);
-  }
-  return next;
 };
 
 export interface ComparisonProps {
@@ -210,11 +157,9 @@ export const RecordComparison = ({
       mergesInside(snapshot, { keepId: first, kind, otherIds: ids.slice(1) }),
     [snapshot, first, kind, ids]
   );
-  const chosenOf = ({ choice, field }: ComparedField): string => {
-    const chosen = choices[field];
-    return chosen && ids.includes(chosen) ? chosen : choice;
-  };
-  const unchosen = unchosenValues(compared, kind, ids, chosenOf);
+  const chosenOf = (entry: ComparedField): string =>
+    leadingRecord(entry, ids, choices);
+  const unchosen = unchosenValues(compared, ids, chosenOf);
   const canMerge = canMergeRecords(snapshot, kind, ids);
   const store = async () => {
     const leads = compared.find(
@@ -225,7 +170,7 @@ export const RecordComparison = ({
       : "";
     const done = await storeMerges(
       snapshot,
-      [merge, ...within.filter((inner) => !separate.has(keyOfMerge(inner)))],
+      [merge, ...within.filter((inner) => !separate.has(inner.keepId))],
       words.notes(snapshot),
       t("done", { name })
     );
@@ -253,7 +198,7 @@ export const RecordComparison = ({
                   checked={!leftOut.has(id)}
                   disabled={!leftOut.has(id) && ids.length === 2}
                   onChange={(isIn) => {
-                    setLeftOut((before) => toggled(before, id, !isIn));
+                    setLeftOut((before) => withValues(before, [id], !isIn));
                   }}
                 >
                   <RecordHead id={id} kind={kind} words={words} />
@@ -285,11 +230,11 @@ export const RecordComparison = ({
           </legend>
           {within.map((inner) => (
             <Option
-              checked={!separate.has(keyOfMerge(inner))}
-              key={keyOfMerge(inner)}
+              checked={!separate.has(inner.keepId)}
+              key={inner.keepId}
               onChange={(isIn) => {
                 setSeparate((before) =>
-                  toggled(before, keyOfMerge(inner), !isIn)
+                  withValues(before, [inner.keepId], !isIn)
                 );
               }}
             >

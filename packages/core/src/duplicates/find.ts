@@ -1,7 +1,7 @@
-import { colognePhonetic } from "../phonetics";
+import { groupBy, pushTo } from "../collections";
+import { colognePhonetic, editDistance } from "../phonetics";
 import { placeChain } from "../snapshot/selectors";
 import type {
-  Citation,
   Place,
   Repository,
   Source,
@@ -10,14 +10,14 @@ import type {
 import { identitiesOf } from "../store/merge";
 import { norm } from "../tree-merge/keys";
 import { keptApart, pairKey } from "./apart";
-import { compareRecords, isWithinChain, keepFirst, plainName } from "./fields";
+import { isWithinChain, keepFirst, plainName, saysOf } from "./fields";
 import type { MergeField, MergeKind } from "./fields";
 import {
-  conflict,
-  informantsConflict,
+  citationEntry,
+  citationsConflict,
+  isAtOdds,
   isSameCitation,
   placesConflict,
-  scansOfCitation,
 } from "./likeness";
 import { canMergeRecords } from "./merge";
 
@@ -69,6 +69,14 @@ interface Pair {
   reason: DuplicateReason;
 }
 
+/** Whether the user called the two different. */
+type IsApart = (a: { id: string }, b: { id: string }) => boolean;
+
+const apartIn = (snapshot: TreeSnapshot): IsApart => {
+  const apart = keptApart(snapshot);
+  return (a, b) => apart.size > 0 && apart.has(pairKey(a.id, b.id));
+};
+
 type Verdict = Pick<Pair, "certain" | "reason"> | null;
 
 /**
@@ -76,15 +84,6 @@ type Verdict = Pick<Pair, "certain" | "reason"> | null;
  * "Friedhof" without a town in a tree that has fifty of them.
  */
 const MAX_CHOICES = 3;
-
-const push = <K, V>(map: Map<K, V[]>, key: K, value: V): void => {
-  const list = map.get(key);
-  if (list) {
-    list.push(value);
-  } else {
-    map.set(key, [value]);
-  }
-};
 
 /** The finds without these records; one that names no two is none. */
 const without = (
@@ -95,65 +94,159 @@ const without = (
     .map((find) => ({ ...find, ids: find.ids.filter((id) => !gone.has(id)) }))
     .filter(({ ids }) => ids.length > 1);
 
+/** How the records of one kind are searched for some that are one. */
+interface Search<Entry extends { id: string }> {
+  kind: MergeKind;
+  entries: readonly Entry[];
+  /** Only records that share one of these are compared. */
+  keysOf: (entry: Entry) => Iterable<string>;
+  /** The same for records alike in all that tells them apart. */
+  exactOf: (entry: Entry) => string;
+  /** Something speaks against the two being one. */
+  isOpposed: (a: Entry, b: Entry) => boolean;
+  /** Keeps two out of one group that may still be a question of their own. */
+  isQuestion?: (a: Entry, b: Entry) => boolean;
+  /** What speaks for two that nothing speaks against. */
+  judge: (a: Entry, b: Entry) => Verdict;
+}
+
 /**
- * The pairs as groups. Two groups become one only if nothing speaks against
- * any of their records being one with any other; a record that would fit
- * two groups is a question in both.
+ * So many records under one key are compared only with those exactly like
+ * them: what hundreds are called says nothing, and each would be compared
+ * with each.
  */
-const grouped = (
+const MAX_SHARING = 200;
+
+/** Compares the records that share a key; each two that match, once. */
+const matchingPairs = <Entry extends { id: string }>({
+  entries,
+  exactOf,
+  isOpposed,
+  judge,
+  keysOf,
+}: Search<Entry>): Pair[] => {
+  const buckets = new Map<string, Entry[]>();
+  for (const entry of entries) {
+    for (const key of new Set(keysOf(entry))) {
+      pushTo(buckets, key, entry);
+    }
+  }
+  const pairs = new Map<string, Pair>();
+  const isMatch = (a: Entry, b: Entry): boolean => {
+    const verdict = isOpposed(a, b) ? null : judge(a, b);
+    if (verdict) {
+      pairs.set(pairKey(a.id, b.id), { a: a.id, b: b.id, ...verdict });
+    }
+    return verdict !== null;
+  };
+  for (const sharing of buckets.values()) {
+    if (sharing.length <= MAX_SHARING) {
+      for (const [index, a] of sharing.entries()) {
+        for (const b of sharing.slice(index + 1)) {
+          isMatch(a, b);
+        }
+      }
+    } else {
+      for (const alike of groupBy(sharing, exactOf).values()) {
+        // One stands for all it matches; those it does not match go on.
+        let left = alike;
+        for (
+          let round = 0;
+          round < MAX_SHARING && left.length > 1;
+          round += 1
+        ) {
+          const [first, ...others] = left;
+          left = first ? others.filter((other) => !isMatch(first, other)) : [];
+        }
+      }
+    }
+  }
+  return [...pairs.values()];
+};
+
+interface Group {
+  ids: Set<string>;
+  pairs: Pair[];
+  /** Groups found to have a record that cannot be one with one of these. */
+  opposed: Set<Group>;
+}
+
+/**
+ * The records that are probably one, as groups. Two groups become one only
+ * if nothing speaks against any of their records being one with any other;
+ * a record that would fit two groups is a question in both.
+ */
+const findAmong = <Entry extends { id: string }>(
   snapshot: TreeSnapshot,
-  kind: MergeKind,
-  pairs: readonly Pair[],
-  isOpposed: (a: string, b: string) => boolean
+  search: Search<Entry>
 ): DuplicateFind[] => {
-  const homes = new Map<string, Set<string>>();
-  const joined = new Map<Set<string>, Pair[]>();
-  const apart: Pair[] = [];
-  const homeOf = (id: string): Set<string> => {
-    const home = homes.get(id) ?? new Set([id]);
-    homes.set(id, home);
+  const { entries, isOpposed, isQuestion, kind } = search;
+  const byId = new Map(entries.map((entry) => [entry.id, entry]));
+  const groupOf = new Map<string, Group>();
+  const homeOf = (id: string): Group => {
+    const home = groupOf.get(id) ?? {
+      ids: new Set([id]),
+      opposed: new Set<Group>(),
+      pairs: [],
+    };
+    groupOf.set(id, home);
     return home;
   };
-  const inOrder = pairs.toSorted(
+  const areOpposed = (one: Group, other: Group): boolean => {
+    // Groups only grow, so what was opposed once stays so.
+    if (one.opposed.has(other) || other.opposed.has(one)) {
+      return true;
+    }
+    const others = [...other.ids].flatMap((id) => byId.get(id) ?? []);
+    const found = [...one.ids].some((id) => {
+      const a = byId.get(id);
+      return (
+        a !== undefined &&
+        others.some((b) => isOpposed(a, b) || isQuestion?.(a, b))
+      );
+    });
+    if (found) {
+      one.opposed.add(other);
+    }
+    return found;
+  };
+  const apart: Pair[] = [];
+  for (const pair of matchingPairs(search).toSorted(
     (a, b) => Number(b.certain) - Number(a.certain)
-  );
-  for (const pair of inOrder) {
+  )) {
     const home = homeOf(pair.a);
     const other = homeOf(pair.b);
     if (home === other) {
-      push(joined, home, pair);
-    } else if ([...home].some((a) => [...other].some((b) => isOpposed(a, b)))) {
+      home.pairs.push(pair);
+    } else if (areOpposed(home, other)) {
       apart.push(pair);
     } else {
-      for (const id of other) {
-        home.add(id);
-        homes.set(id, home);
+      for (const id of other.ids) {
+        home.ids.add(id);
+        groupOf.set(id, home);
       }
-      for (const known of [pair, ...(joined.get(other) ?? [])]) {
-        push(joined, home, known);
-      }
-      joined.delete(other);
+      home.pairs = [...home.pairs, ...other.pairs, pair];
     }
   }
   const open = new Set(apart.flatMap(({ a, b }) => [a, b]));
-  const groups = [...joined].map(([ids, known]): DuplicateFind => {
-    const weakest = known.find((pair) => !pair.certain) ?? known[0];
-    return {
+  const groups = [...new Set(groupOf.values())].map(
+    ({ ids, pairs }): DuplicateFind => ({
       certain:
-        known.every((pair) => pair.certain) &&
+        pairs.every((pair) => pair.certain) &&
         ![...ids].some((id) => open.has(id)),
-      ids: keepFirst(snapshot, kind, [...ids]),
+      ids: [...ids],
       kind,
-      reason: weakest?.reason ?? "same",
-    };
-  });
+      reason:
+        (pairs.find((pair) => !pair.certain) ?? pairs[0])?.reason ?? "same",
+    })
+  );
   const further = apart.map(({ a, b, reason }): DuplicateFind => ({
     certain: false,
-    ids: keepFirst(snapshot, kind, [a, b]),
+    ids: [a, b],
     kind,
     reason,
   }));
-  const finds = [...groups, ...further];
+  const finds = [...groups, ...further].filter(({ ids }) => ids.length > 1);
   const choices = new Map<string, number>();
   for (const { ids } of finds) {
     for (const id of ids) {
@@ -163,31 +256,10 @@ const grouped = (
   const vague = new Set(
     [...choices].flatMap(([id, count]) => (count > MAX_CHOICES ? [id] : []))
   );
-  return without(finds, vague);
-};
-
-/** Compares the records that share a key, each pair once. */
-const comparePairs = <Row extends { id: string }>(
-  buckets: ReadonlyMap<string, readonly Row[]>,
-  judge: (a: Row, b: Row) => Verdict
-): Pair[] => {
-  const pairs: Pair[] = [];
-  const seen = new Set<string>();
-  for (const rows of buckets.values()) {
-    for (const [index, a] of rows.entries()) {
-      for (const b of rows.slice(index + 1)) {
-        const key = pairKey(a.id, b.id);
-        if (a.id !== b.id && !seen.has(key)) {
-          seen.add(key);
-          const verdict = judge(a, b);
-          if (verdict) {
-            pairs.push({ a: a.id, b: b.id, ...verdict });
-          }
-        }
-      }
-    }
-  }
-  return pairs;
+  return without(finds, vague).map((find) => ({
+    ...find,
+    ids: keepFirst(snapshot, kind, find.ids),
+  }));
 };
 
 const NUMBERS = /\d+/gu;
@@ -197,25 +269,6 @@ const numbersIn = (text: string): string =>
 
 const inOrder = (words: string): string =>
   words.split(" ").toSorted().join(" ");
-
-/** Letters to change, add or leave out to make one text the other. */
-const editDistance = (a: string, b: string): number => {
-  let before = Array.from({ length: b.length + 1 }, (_, index) => index);
-  for (let row = 0; row < a.length; row += 1) {
-    const current = [row + 1];
-    for (let column = 1; column <= b.length; column += 1) {
-      current.push(
-        Math.min(
-          (before[column] ?? 0) + 1,
-          (current[column - 1] ?? 0) + 1,
-          (before[column - 1] ?? 0) + (a[row] === b[column - 1] ? 0 : 1)
-        )
-      );
-    }
-    before = current;
-  }
-  return before.at(-1) ?? 0;
-};
 
 const MAX_EDITS = 2;
 /** One letter in this many may differ, in short names. */
@@ -241,32 +294,28 @@ interface PlaceEntry {
   aroundIds: ReadonlySet<string>;
 }
 
-const placeEntries = (snapshot: TreeSnapshot): PlaceEntry[] =>
-  [...snapshot.places.values()].map((place) => {
-    const around = placeChain(snapshot, place.id).slice(1);
-    return {
-      around: around.map(({ name }) => plainName(name)),
-      aroundIds: new Set(around.map(({ id }) => id)),
-      furtherNames: (snapshot.placeNamesByPlace.get(place.id) ?? []).map(
-        ({ name }) => plainName(name)
-      ),
-      id: place.id,
-      name: plainName(place.name),
-      place,
-    };
-  });
+const placeEntry = (snapshot: TreeSnapshot, place: Place): PlaceEntry => {
+  const around = place.parentId ? placeChain(snapshot, place.parentId) : [];
+  return {
+    around: around.map(({ name }) => plainName(name)),
+    aroundIds: new Set(around.map(({ id }) => id)),
+    furtherNames: (snapshot.placeNamesByPlace.get(place.id) ?? []).map(
+      ({ name }) => plainName(name)
+    ),
+    id: place.id,
+    name: plainName(place.name),
+    place,
+  };
+};
 
 /** One says where it lies as the other does, or less of it. */
 const areAroundAlike = (a: readonly string[], b: readonly string[]): boolean =>
   isWithinChain(a, b) || isWithinChain(b, a);
 
-const placesOpposed =
-  (apart: ReadonlySet<string>) =>
-  (a: PlaceEntry, b: PlaceEntry): boolean =>
-    apart.has(pairKey(a.id, b.id)) ||
-    a.aroundIds.has(b.id) ||
-    b.aroundIds.has(a.id) ||
-    placesConflict(a.place, b.place);
+const placesOpposed = (a: PlaceEntry, b: PlaceEntry): boolean =>
+  a.aroundIds.has(b.id) ||
+  b.aroundIds.has(a.id) ||
+  placesConflict(a.place, b.place);
 
 type Known = Parameters<typeof identitiesOf>[0];
 
@@ -275,12 +324,17 @@ const sharesIdentity = (a: Known, b: Known): boolean => {
   return identitiesOf(b).some((identity) => known.has(identity));
 };
 
+/** The coordinates differ, if only a little: one of them is to be chosen. */
+const arePlacedApart = (a: Place, b: Place): boolean =>
+  a.lat !== null && b.lat !== null && !(a.lat === b.lat && a.lng === b.lng);
+
 const judgePlaces = (a: PlaceEntry, b: PlaceEntry): Verdict => {
+  const isSettled = !arePlacedApart(a.place, b.place);
   if (
     (a.place.govId && norm(a.place.govId) === norm(b.place.govId)) ||
     sharesIdentity(a.place, b.place)
   ) {
-    return { certain: true, reason: "identity" };
+    return { certain: isSettled, reason: "identity" };
   }
   if (!areAroundAlike(a.around, b.around)) {
     return null;
@@ -289,7 +343,7 @@ const judgePlaces = (a: PlaceEntry, b: PlaceEntry): Verdict => {
     const isSame = a.around.join("\n") === b.around.join("\n");
     // Two bare names may still be two places: "Neustadt" and "Neustadt".
     return {
-      certain: isSame && a.around.length > 0,
+      certain: isSettled && isSame && a.around.length > 0,
       reason: isSame ? "same" : "less",
     };
   }
@@ -309,33 +363,16 @@ const judgePlaces = (a: PlaceEntry, b: PlaceEntry): Verdict => {
     : null;
 };
 
-const placeBuckets = (
-  entries: readonly PlaceEntry[]
-): Map<string, PlaceEntry[]> => {
-  const buckets = new Map<string, PlaceEntry[]>();
-  for (const entry of entries) {
-    const { furtherNames, name, place } = entry;
-    const keys = new Set<string>();
-    for (const said of [name, ...furtherNames]) {
-      if (said) {
-        keys.add(`words|${inOrder(said)}`);
-      }
-    }
-    const sound = colognePhonetic(name);
-    if (sound) {
-      keys.add(`sound|${sound}`);
-    }
-    if (place.govId) {
-      keys.add(`gov|${norm(place.govId)}`);
-    }
-    for (const identity of identitiesOf(place)) {
-      keys.add(`uid|${identity}`);
-    }
-    for (const key of keys) {
-      push(buckets, key, entry);
-    }
-  }
-  return buckets;
+const placeKeys = ({ furtherNames, name, place }: PlaceEntry): string[] => {
+  const sound = colognePhonetic(name);
+  return [
+    ...[name, ...furtherNames].flatMap((said) =>
+      said ? [`words|${inOrder(said)}`] : []
+    ),
+    ...(sound ? [`sound|${sound}`] : []),
+    ...(place.govId ? [`gov|${norm(place.govId)}`] : []),
+    ...identitiesOf(place).map((identity) => `uid|${identity}`),
+  ];
 };
 
 const MIN_INSIDE_LETTERS = 4;
@@ -352,17 +389,11 @@ const NOT_INSIDE = new Set(
  */
 const placesInside = (
   entries: readonly PlaceEntry[],
-  apart: ReadonlySet<string>
+  isApart: IsApart
 ): InsideFind[] => {
-  const byName = new Map<string, PlaceEntry[]>();
-  for (const entry of entries) {
-    if (
-      entry.place.type !== "building" &&
-      entry.name.length >= MIN_INSIDE_LETTERS
-    ) {
-      push(byName, entry.name, entry);
-    }
-  }
+  const byName = groupBy(entries, ({ name, place }) =>
+    place.type !== "building" && name.length >= MIN_INSIDE_LETTERS ? name : null
+  );
   const finds: InsideFind[] = [];
   for (const entry of entries) {
     const words = entry.name.split(" ");
@@ -384,7 +415,7 @@ const placesInside = (
         other !== entry &&
         !entry.aroundIds.has(other.id) &&
         !other.aroundIds.has(entry.id) &&
-        !apart.has(pairKey(entry.id, other.id)) &&
+        !isApart(entry, other) &&
         areAroundAlike(entry.around, other.around)
     );
     const [only] = possible;
@@ -395,97 +426,102 @@ const placesInside = (
   return finds;
 };
 
-const findPlaces = (
-  snapshot: TreeSnapshot,
-  apart: ReadonlySet<string>
-): Duplicates => {
-  const entries = placeEntries(snapshot);
-  const byId = new Map(entries.map((entry) => [entry.id, entry]));
-  const isOpposed = placesOpposed(apart);
-  const pairs = comparePairs(placeBuckets(entries), (a, b) =>
-    isOpposed(a, b) ? null : judgePlaces(a, b)
+const findPlaces = (snapshot: TreeSnapshot, isApart: IsApart): Duplicates => {
+  const entries = [...snapshot.places.values()].map((place) =>
+    placeEntry(snapshot, place)
   );
-  const finds = grouped(snapshot, "place", pairs, (first, second) => {
-    const a = byId.get(first);
-    const b = byId.get(second);
-    return !a || !b || isOpposed(a, b) || !areAroundAlike(a.around, b.around);
+  const finds = findAmong(snapshot, {
+    entries,
+    exactOf: ({ around, name }) => [name, ...around].join("\n"),
+    isOpposed: (a, b) => isApart(a, b) || placesOpposed(a, b),
+    isQuestion: (a, b) => !areAroundAlike(a.around, b.around),
+    judge: judgePlaces,
+    keysOf: placeKeys,
+    kind: "place",
   });
-  const together = new Set(
-    finds.flatMap(({ ids }) =>
-      ids.flatMap((a) => ids.map((b) => pairKey(a, b)))
-    )
-  );
+  const findsWith = new Map<string, DuplicateFind[]>();
+  for (const find of finds) {
+    for (const id of find.ids) {
+      pushTo(findsWith, id, find);
+    }
+  }
   return {
     finds,
-    inside: placesInside(entries, apart).filter(
-      ({ insideId, placeId }) => !together.has(pairKey(insideId, placeId))
+    inside: placesInside(entries, isApart).filter(
+      ({ insideId, placeId }) =>
+        !findsWith.get(placeId)?.some(({ ids }) => ids.includes(insideId))
     ),
   };
 };
 
-const repositoryNameOf = (snapshot: TreeSnapshot, source: Source): string =>
-  plainName(
+interface SourceEntry {
+  id: string;
+  source: Source;
+  title: string;
+  says: ReturnType<typeof saysOf>;
+  repository: string;
+}
+
+const sourceEntry = (snapshot: TreeSnapshot, source: Source): SourceEntry => ({
+  id: source.id,
+  repository: plainName(
     source.repositoryId
       ? snapshot.repositories.get(source.repositoryId)?.name
       : null
-  );
+  ),
+  says: saysOf(snapshot, "source", source),
+  source,
+  title: plainName(source.title),
+});
 
-const sourcesConflict = (
-  snapshot: TreeSnapshot,
-  a: Source,
-  b: Source
-): boolean =>
-  conflict(a.author, b.author) ||
-  conflict(a.callNumber, b.callNumber) ||
-  conflict(repositoryNameOf(snapshot, a), repositoryNameOf(snapshot, b));
+const sourcesConflict = (a: SourceEntry, b: SourceEntry): boolean =>
+  isAtOdds(a.says.get("author"), b.says.get("author")) ||
+  isAtOdds(a.says.get("callNumber"), b.says.get("callNumber")) ||
+  isAtOdds(a.repository, b.repository);
 
 /** Beside the title they tell one source from another. */
-const TELLING_FIELDS: ReadonlySet<MergeField> = new Set([
+const TELLING_FIELDS = [
   "author",
   "repository",
   "callNumber",
-]);
+] as const satisfies MergeField[];
+
+const judgeSources = (a: SourceEntry, b: SourceEntry): Verdict => {
+  if (sharesIdentity(a.source, b.source)) {
+    return { certain: true, reason: "identity" };
+  }
+  const isSame = TELLING_FIELDS.every(
+    (field) => a.says.get(field) === b.says.get(field)
+  );
+  // A title alone, "Kirchenbuch", does not say which one.
+  const isNamed = TELLING_FIELDS.some((field) => a.says.get(field));
+  const differs = [...a.says].some(([field, said]) =>
+    isAtOdds(said, b.says.get(field))
+  );
+  return {
+    certain: isSame && isNamed && !differs,
+    reason: isSame ? "same" : "less",
+  };
+};
 
 const findSources = (
   snapshot: TreeSnapshot,
-  apart: ReadonlySet<string>
-): DuplicateFind[] => {
-  const buckets = new Map<string, Source[]>();
-  for (const source of snapshot.sources.values()) {
-    const title = plainName(source.title);
-    if (title) {
-      push(buckets, `title|${title}`, source);
-    }
-    for (const identity of identitiesOf(source)) {
-      push(buckets, `uid|${identity}`, source);
-    }
-  }
-  const isOpposed = (a: Source, b: Source): boolean =>
-    apart.has(pairKey(a.id, b.id)) || sourcesConflict(snapshot, a, b);
-  const pairs = comparePairs(buckets, (a, b) => {
-    if (isOpposed(a, b)) {
-      return null;
-    }
-    if (sharesIdentity(a, b)) {
-      return { certain: true, reason: "identity" };
-    }
-    const compared = compareRecords(snapshot, "source", [a.id, b.id]);
-    const isSame = compared
-      .filter(({ field }) => TELLING_FIELDS.has(field))
-      .every(({ says: [first, second] }) => first === second);
-    // A title alone, "Kirchenbuch", does not say which one.
-    const isNamed = Boolean(a.author || a.callNumber || a.repositoryId);
-    return {
-      certain: isSame && isNamed && compared.every((entry) => !entry.differs),
-      reason: isSame ? "same" : "less",
-    };
+  isApart: IsApart
+): DuplicateFind[] =>
+  findAmong(snapshot, {
+    entries: [...snapshot.sources.values()].map((source) =>
+      sourceEntry(snapshot, source)
+    ),
+    exactOf: ({ says, title }) =>
+      [title, ...TELLING_FIELDS.map((field) => says.get(field))].join("\n"),
+    isOpposed: (a, b) => isApart(a, b) || sourcesConflict(a, b),
+    judge: judgeSources,
+    keysOf: ({ source, title }) => [
+      ...(title ? [`title|${title}`] : []),
+      ...identitiesOf(source).map((identity) => `uid|${identity}`),
+    ],
+    kind: "source",
   });
-  return grouped(snapshot, "source", pairs, (first, second) => {
-    const a = snapshot.sources.get(first);
-    const b = snapshot.sources.get(second);
-    return !a || !b || isOpposed(a, b);
-  });
-};
 
 /** "Sächs. Staatsarchiv" for "Sächsisches Staatsarchiv", word by word. */
 const isAbbreviated = (short: string, long: string): boolean => {
@@ -525,81 +561,64 @@ const judgeRepositories = (a: Repository, b: Repository): Verdict => {
     : null;
 };
 
+const repositoriesConflict = (a: Repository, b: Repository): boolean =>
+  isAtOdds(plainName(a.address), plainName(b.address)) ||
+  isAtOdds(norm(a.url), norm(b.url));
+
 const findRepositories = (
   snapshot: TreeSnapshot,
-  apart: ReadonlySet<string>
-): DuplicateFind[] => {
-  // Archives are few: all that begin alike are compared.
-  const buckets = new Map<string, Repository[]>();
-  for (const repository of snapshot.repositories.values()) {
-    const name = plainName(repository.name);
-    if (name) {
-      push(buckets, `first|${name.slice(0, 2)}`, repository);
-      push(buckets, `words|${inOrder(name)}`, repository);
-    }
-    for (const identity of identitiesOf(repository)) {
-      push(buckets, `uid|${identity}`, repository);
-    }
-  }
-  const isOpposed = (a: Repository, b: Repository): boolean =>
-    apart.has(pairKey(a.id, b.id)) ||
-    conflict(plainName(a.address), plainName(b.address)) ||
-    conflict(a.url, b.url);
-  const pairs = comparePairs(buckets, (a, b) =>
-    isOpposed(a, b) ? null : judgeRepositories(a, b)
-  );
-  return grouped(snapshot, "repository", pairs, (first, second) => {
-    const a = snapshot.repositories.get(first);
-    const b = snapshot.repositories.get(second);
-    return !a || !b || isOpposed(a, b);
+  isApart: IsApart
+): DuplicateFind[] =>
+  findAmong(snapshot, {
+    entries: [...snapshot.repositories.values()],
+    exactOf: ({ name }) => plainName(name),
+    isOpposed: (a, b) => isApart(a, b) || repositoriesConflict(a, b),
+    judge: judgeRepositories,
+    // Archives are few: all that begin alike are compared.
+    keysOf: (repository) => {
+      const name = plainName(repository.name);
+      return [
+        ...(name
+          ? [`first|${name.slice(0, 2)}`, `words|${inOrder(name)}`]
+          : []),
+        ...identitiesOf(repository).map((identity) => `uid|${identity}`),
+      ];
+    },
+    kind: "repository",
   });
-};
 
 const findCitations = (
   snapshot: TreeSnapshot,
-  apart: ReadonlySet<string>
-): DuplicateFind[] => {
-  const buckets = new Map<string, Citation[]>();
-  for (const citation of snapshot.citations.values()) {
-    const page = norm(citation.page);
-    if (page) {
-      push(buckets, `${citation.sourceId}|${page}`, citation);
-    }
-  }
-  const isOpposed = (a: Citation, b: Citation): boolean =>
-    apart.has(pairKey(a.id, b.id)) ||
-    conflict(a.dateValue, b.dateValue) ||
-    conflict(a.transcription, b.transcription) ||
-    conflict(a.url, b.url) ||
-    conflict(
-      scansOfCitation(snapshot, a.id),
-      scansOfCitation(snapshot, b.id)
-    ) ||
-    informantsConflict(snapshot, a, b);
-  const pairs = comparePairs(buckets, (a, b) => {
-    if (isOpposed(a, b)) {
-      return null;
-    }
-    const isSame = isSameCitation(snapshot, a, b);
-    return { certain: isSame, reason: isSame ? "same" : "less" };
-  });
-  return grouped(snapshot, "citation", pairs, (first, second) => {
-    const a = snapshot.citations.get(first);
-    const b = snapshot.citations.get(second);
-    return !a || !b || isOpposed(a, b);
-  });
-};
+  isApart: IsApart
+): DuplicateFind[] =>
+  [...snapshot.citationsBySource.values()].flatMap((citations) =>
+    citations.length < 2
+      ? []
+      : findAmong(snapshot, {
+          entries: citations.map((citation) =>
+            citationEntry(snapshot, citation)
+          ),
+          exactOf: ({ all }) => all,
+          isOpposed: (a, b) => isApart(a, b) || citationsConflict(a, b),
+          judge: (a, b) => {
+            const isSame = isSameCitation(a, b);
+            return { certain: isSame, reason: isSame ? "same" : "less" };
+          },
+          keysOf: ({ page }) => (page ? [page] : []),
+          kind: "citation",
+        })
+  );
 
 /** Every find among places, sources, archives and citations. */
 export const findDuplicates = (snapshot: TreeSnapshot): Duplicates => {
-  const apart = keptApart(snapshot);
-  const places = findPlaces(snapshot, apart);
+  const isApart = apartIn(snapshot);
+  const places = findPlaces(snapshot, isApart);
   return {
     finds: [
       ...places.finds,
-      ...findSources(snapshot, apart),
-      ...findRepositories(snapshot, apart),
-      ...findCitations(snapshot, apart),
+      ...findSources(snapshot, isApart),
+      ...findRepositories(snapshot, isApart),
+      ...findCitations(snapshot, isApart),
     ],
     inside: places.inside,
   };
@@ -627,46 +646,35 @@ export const namesakeOf = (
   if (!said) {
     return null;
   }
-  const apart = keptApart(snapshot);
-  const isOther = (otherId: string, otherName: string): boolean =>
-    otherId !== id &&
-    plainName(otherName) === said &&
-    !apart.has(pairKey(id, otherId));
-  let found: string[] = [];
-  if (kind === "place") {
-    const place = snapshot.places.get(id);
-    const namesOf = (placeId: string | null): string[] =>
-      placeId
-        ? placeChain(snapshot, placeId).map((entry) => plainName(entry.name))
-        : [];
-    const around = namesOf(parentId);
-    const aroundIds = new Set(
-      parentId ? placeChain(snapshot, parentId).map((entry) => entry.id) : []
-    );
+  let found: { id: string }[] = [];
+  const place = kind === "place" && snapshot.places.get(id);
+  const source = kind === "source" && snapshot.sources.get(id);
+  if (place) {
+    const renamed = placeEntry(snapshot, { ...place, name, parentId });
     found = [...snapshot.places.values()]
+      .filter((other) => plainName(other.name) === said)
+      .map((other) => placeEntry(snapshot, other))
       .filter(
         (other) =>
-          isOther(other.id, other.name) &&
-          place !== undefined &&
-          !aroundIds.has(other.id) &&
-          !placesConflict(place, other) &&
-          areAroundAlike(around, namesOf(other.parentId))
-      )
-      .map((other) => other.id);
-  } else {
-    const source = snapshot.sources.get(id);
+          !placesOpposed(renamed, other) &&
+          areAroundAlike(renamed.around, other.around)
+      );
+  } else if (source) {
+    const renamed = sourceEntry(snapshot, { ...source, title: name });
     found = [...snapshot.sources.values()]
-      .filter(
-        (other) =>
-          isOther(other.id, other.title) &&
-          source !== undefined &&
-          !sourcesConflict(snapshot, source, other)
-      )
-      .map((other) => other.id);
+      .filter((other) => plainName(other.title) === said)
+      .map((other) => sourceEntry(snapshot, other))
+      .filter((other) => !sourcesConflict(renamed, other));
   }
-  const mergeable = found.filter((otherId) =>
-    canMergeRecords(snapshot, kind, [id, otherId])
-  );
+  const isApart = apartIn(snapshot);
+  // Leaves out the record itself, too.
+  const mergeable = found
+    .filter(
+      (other) =>
+        !isApart({ id }, other) &&
+        canMergeRecords(snapshot, kind, [id, other.id])
+    )
+    .map((other) => other.id);
   return mergeable.length > MAX_CHOICES
     ? null
     : (keepFirst(snapshot, kind, mergeable)[0] ?? null);

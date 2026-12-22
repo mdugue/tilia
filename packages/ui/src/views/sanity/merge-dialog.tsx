@@ -8,7 +8,6 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@ui-sdk/react/dialog";
-import { Radio, RadioGroup, RadioIndicator } from "@ui-sdk/react/radio";
 import {
   Select,
   SelectContent,
@@ -19,7 +18,6 @@ import {
 } from "@ui-sdk/react/select";
 import { canMergePersons, mergeDuplicate, mergedPairOf } from "@urahn/core";
 import { useState } from "react";
-import type { ReactNode } from "react";
 
 import { PersonAvatar } from "../../components/person-avatar";
 import { DatesLine } from "../../components/person-text";
@@ -36,6 +34,8 @@ import type {
   FieldKey,
   FieldValue,
 } from "./compare";
+import { ComparisonRow, Nothing } from "./comparison-row";
+import type { ComparisonCell } from "./comparison-row";
 import { callDifferent } from "./duplicates/actions";
 import { CELL, KEPT, LABEL, ROW } from "./grid";
 
@@ -62,8 +62,6 @@ export const openMergeDialog = (payload: MergePayload): void => {
   void mergeDialog.open({ payload: { ...payload, opening: openings } });
 };
 
-const Nothing = () => <span className="text-muted-foreground">–</span>;
-
 interface FieldRowProps {
   field: ComparedField;
   sides: MergePayload["sides"];
@@ -80,67 +78,30 @@ const FieldRow = ({ field, sides, chosen, onChoose }: FieldRowProps) => {
     : t(`merge.rows.${key}`);
   const textOf = (value: FieldValue): string =>
     key === "sex" ? t(`domain:sex.${value.id}`) : value.text;
-  const contentOf = (value: FieldValue | null, index: number): ReactNode => {
-    const side = sides[index];
-    if (value && key === "portrait" && side) {
-      return <PersonAvatar personId={side.personId} size="lg" />;
+  const cells = sides.map((side, index): ComparisonCell => {
+    const value = values[index];
+    if (!value) {
+      return { content: null, id: side.personId, name: "" };
     }
-    return (value && textOf(value)) || <Nothing />;
-  };
-  if (chosen === null) {
-    return (
-      <div className={ROW}>
-        <span className={LABEL}>{label}</span>
-        {values.map((value, index) => (
-          <span className={CELL} key={sides[index]?.personId}>
-            <span className="min-w-0 break-words hyphens-auto">
-              {contentOf(value, index)}
-            </span>
-          </span>
-        ))}
-      </div>
-    );
-  }
-  return (
-    <RadioGroup
-      aria-label={label}
-      className={ROW}
-      onValueChange={(next: string | null) => {
-        if (next) {
-          onChoose(next);
+    return key === "portrait"
+      ? {
+          content: <PersonAvatar personId={side.personId} size="lg" />,
+          id: value.id,
+          name: t("merge.portraitOf", { name: side.name, number: index + 1 }),
         }
-      }}
-      value={chosen}
-    >
-      <span className={LABEL}>{label}</span>
-      {values.map((value, index) =>
-        value ? (
-          // oxlint-disable-next-line jsx-a11y/label-has-associated-control -- the radio inside is the control
-          <label
-            className={`${CELL} ${value.id === chosen ? KEPT : ""}`}
-            key={value.id}
-          >
-            <Radio
-              aria-label={
-                key === "portrait"
-                  ? t("merge.portraitOf", {
-                      name: sides[index]?.name ?? "",
-                      number: index + 1,
-                    })
-                  : textOf(value) || label
-              }
-              className="mt-0.5"
-              value={value.id}
-            >
-              <RadioIndicator />
-            </Radio>
-            <span className="min-w-0 break-words hyphens-auto">
-              {contentOf(value, index)}
-            </span>
-          </label>
-        ) : null
-      )}
-    </RadioGroup>
+      : {
+          content: textOf(value) || <Nothing />,
+          id: value.id,
+          name: textOf(value) || label,
+        };
+  });
+  return (
+    <ComparisonRow
+      cells={cells}
+      chosen={chosen}
+      label={label}
+      onChoose={onChoose}
+    />
   );
 };
 

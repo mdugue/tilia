@@ -16,6 +16,7 @@ import type {
 } from "@urahn/core";
 import { create } from "zustand";
 
+import { withValues } from "../lib/with-values";
 import {
   mayLeaveProject,
   mergeFile,
@@ -155,22 +156,6 @@ const answer = (change: (answers: MergeAnswers) => Partial<MergeAnswers>) => {
       },
     });
   }
-};
-
-const withValues = (
-  set: ReadonlySet<string>,
-  values: readonly string[],
-  on: boolean
-): Set<string> => {
-  const next = new Set(set);
-  for (const value of values) {
-    if (on) {
-      next.add(value);
-    } else {
-      next.delete(value);
-    }
-  }
-  return next;
 };
 
 /** Says who persons of the file are here: each is asked about once. */

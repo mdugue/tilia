@@ -6,8 +6,8 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@ui-sdk/react/dialog";
-import { canMergeRecords } from "@urahn/core";
-import type { MergeKind, TreeSnapshot } from "@urahn/core";
+import { canMergeRecords, rowsOfKind } from "@urahn/core";
+import type { MergeKind } from "@urahn/core";
 import { useMemo, useState } from "react";
 
 import { PersonPickerDialog } from "../../../components/person-picker/dialog";
@@ -16,6 +16,7 @@ import {
   RepositoryPicker,
   SourcePicker,
 } from "../../../components/pickers";
+import type { PickerProps } from "../../../components/pickers";
 import { useLocale, useTranslation } from "../../../i18n";
 import { useSnapshot } from "../../../state/app";
 import { comparisonOf } from "../compare";
@@ -26,21 +27,10 @@ import type { MergeWith } from "./open";
 import { nameOfRecord } from "./words";
 
 const PICKERS = {
-  place: PlacePicker,
+  // A new place would be stored at once, and it is no duplicate.
+  place: (props: PickerProps) => <PlacePicker {...props} canCreate={false} />,
   repository: RepositoryPicker,
   source: SourcePicker,
-};
-
-const recordsOf = (
-  snapshot: TreeSnapshot,
-  kind: MergeKind
-): Iterable<string> => {
-  if (kind === "place") {
-    return snapshot.places.keys();
-  }
-  return kind === "source"
-    ? snapshot.sources.keys()
-    : snapshot.repositories.keys();
 };
 
 interface BodyProps extends MergeWith {
@@ -55,7 +45,7 @@ const Body = ({ kind, id, otherId, keeps, onMerged }: BodyProps) => {
   // The record itself, and a place that lies in it or around it.
   const excluded = useMemo(
     () =>
-      [...recordsOf(snapshot, kind)].filter(
+      [...rowsOfKind(snapshot, kind).keys()].filter(
         (other) => !canMergeRecords(snapshot, kind, [id, other])
       ),
     [snapshot, kind, id]
@@ -73,7 +63,6 @@ const Body = ({ kind, id, otherId, keeps, onMerged }: BodyProps) => {
       </div>
       {Picker && !otherId ? (
         <Picker
-          canCreate={false}
           exclude={excluded}
           label={t(`with.record.${kind}`)}
           onChange={setChosen}

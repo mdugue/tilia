@@ -1,4 +1,4 @@
-import { colognePhonetic, normalizeName } from "@urahn/core";
+import { colognePhonetic, editDistance, normalizeName } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 
 import { searchWords } from "../../lib/search";
@@ -28,25 +28,6 @@ const MIN_WORD_LENGTH = 3;
 const MAX_VARIANTS = 4;
 const MIN_EDITS = 2;
 const LETTERS_PER_EDIT = 3;
-
-/** Levenshtein distance, one row at a time. */
-const editDistance = (a: string, b: string): number => {
-  let row = Array.from({ length: b.length + 1 }, (_, index) => index);
-  for (const [i, letter] of a.split("").entries()) {
-    const next = [i + 1];
-    for (const [j, other] of b.split("").entries()) {
-      next.push(
-        Math.min(
-          (next[j] ?? 0) + 1,
-          (row[j + 1] ?? 0) + 1,
-          (row[j] ?? 0) + (letter === other ? 0 : 1)
-        )
-      );
-    }
-    row = next;
-  }
-  return row.at(-1) ?? 0;
-};
 
 /**
  * Whether a recorded name is the searched word written differently. The

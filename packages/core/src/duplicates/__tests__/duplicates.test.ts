@@ -15,11 +15,12 @@ import {
   addPlaceName,
   addRepository,
   addSource,
+  mergePersons,
   openTreeStore,
 } from "../../store";
 import type { Tx } from "../../store";
 import { createBunSqliteTestAdapter } from "../../testing";
-import { setKeptApart } from "../apart";
+import { keptApart, pairKey, setKeptApart } from "../apart";
 import { findDuplicates, namesakeOf } from "../find";
 import type { DuplicateFind } from "../find";
 import {
@@ -260,6 +261,9 @@ const twoTowns = (tx: Tx) => {
   return { bare, districts, events, full, land, old };
 };
 
+const linkOf = (snapshot: TreeSnapshot, citationId: string) =>
+  snapshot.citationLinksByCitation.get(citationId)?.[0];
+
 describe("mergeRecords", () => {
   test("everything at the places is at the one that stays", async () => {
     const { ids, store } = await treeWith(twoTowns);
@@ -404,6 +408,111 @@ describe("mergeRecords", () => {
     ]);
   });
 
+  test("coordinates and kind of a place are not lost", async () => {
+    const { ids, store } = await treeWith((tx) => {
+      const land = addPlace(tx, { name: "Sachsen" });
+      return [
+        addPlace(tx, { lat: 51, lng: 13, name: "Neustadt", parentId: land }),
+        addPlace(tx, { lat: 51.05, lng: 13, name: "Neustadt", parentId: land }),
+      ];
+    });
+    const before = await store.snapshot();
+    expect(finds(before)).toMatchObject([{ certain: false, kind: "place" }]);
+    await store.write((tx) => {
+      mergeRecords(tx, before, [mergeOf(before, "place", ids)], WORDS);
+    });
+    const after = await store.snapshot();
+    expect([...after.notesByTarget.values()].flat()).toMatchObject([
+      { body: "left: position" },
+    ]);
+  });
+
+  test("two merges never put a place inside itself", async () => {
+    const { ids, store } = await treeWith((tx) => {
+      const c = addPlace(tx, { govId: "2", name: "C" });
+      const b = addPlace(tx, { govId: "1", name: "B" });
+      const a = addPlace(tx, { govId: "1", name: "A", parentId: c });
+      const d = addPlace(tx, { govId: "2", name: "D", parentId: b });
+      return { ab: [a, b], cd: [c, d] };
+    });
+    const before = await store.snapshot();
+    await store.write((tx) => {
+      mergeRecords(
+        tx,
+        before,
+        [mergeOf(before, "place", ids.ab), mergeOf(before, "place", ids.cd)],
+        WORDS
+      );
+    });
+    const { places } = await store.snapshot();
+    expect(places.size).toBe(3);
+    expect([...places.values()].some(({ parentId }) => !parentId)).toBe(true);
+  });
+
+  test("the search finds what moved by the name that stayed", async () => {
+    const { ids, store } = await treeWith((tx) => {
+      const places = ["Breslau", "Wroclaw"].map((name) =>
+        addPlace(tx, { name })
+      );
+      const bert = addPerson(tx, { name: { given: "Bert" } });
+      addEvent(tx, { placeId: places[1], principalId: bert, type: "birth" });
+      const sources = ["Taufbuch", "Kirchenregister"].map((title) =>
+        addSource(tx, { title })
+      );
+      const cited = addCitation(tx, { page: "7", sourceId: sources[1] ?? "" });
+      return { bert, cited, places, sources };
+    });
+    const before = await store.snapshot();
+    const [place = "", otherPlace = ""] = ids.places;
+    const [source = "", otherSource = ""] = ids.sources;
+    await store.write((tx) => {
+      mergeRecords(
+        tx,
+        before,
+        [
+          { keepId: place, kind: "place", otherIds: [otherPlace] },
+          { keepId: source, kind: "source", otherIds: [otherSource] },
+        ],
+        WORDS
+      );
+    });
+    const found = async (text: string) => {
+      const hits = await store.search(text);
+      return hits.map(({ id }) => id);
+    };
+    expect(await found("Breslau")).toContain(ids.bert);
+    expect(await found("Taufbuch")).toContain(ids.cited);
+  });
+
+  test("what a file said at a citation's statement is kept", async () => {
+    const node = { tag: "_X", value: "1" };
+    const { ids, store } = await treeWith((tx) => {
+      const id = addPerson(tx, { name: { given: "Anna" } });
+      const sourceId = addSource(tx, { title: "Buch" });
+      const targets = [{ id, kind: "person" as const }];
+      return [1, 2].map(() =>
+        addCitation(tx, { page: "1", sourceId, targets })
+      );
+    });
+    const [first = "", second = ""] = ids;
+    const link = linkOf(await store.snapshot(), second);
+    await store.write((tx) => {
+      tx.update(citationLinks, link?.id ?? "", { extensions: [node] });
+    });
+    const before = await store.snapshot();
+    await store.write((tx) => {
+      mergeRecords(
+        tx,
+        before,
+        [{ keepId: first, kind: "citation", otherIds: [second] }],
+        WORDS
+      );
+    });
+    const after = await store.snapshot();
+    expect(after.citationLinksByCitation.get(first)).toHaveLength(1);
+    expect(linkOf(after, first)?.extensions).toEqual([node]);
+  });
+
   test("two views of who knew it both stay", async () => {
     const { ids, store } = await treeWith((tx) => {
       const anna = addPerson(tx, { name: { given: "Anna" } });
@@ -484,6 +593,42 @@ describe("records called different", () => {
     });
     expect(await hints()).toEqual([]);
   });
+
+  test("holds for the person another one became part of", async () => {
+    const { ids, store } = await treeWith((tx) =>
+      ["Anna", "Berta", "Clara"].map((given) =>
+        addPerson(tx, { name: { given, surname: "Beispiel" } })
+      )
+    );
+    const [anna = "", berta = "", clara = ""] = ids;
+    const before = await store.snapshot();
+    await store.write((tx) => {
+      setKeptApart(tx, before, [berta, clara], true);
+    });
+    const snapshot = await store.snapshot();
+    await store.write((tx) => {
+      mergePersons(tx, snapshot, anna, berta);
+    });
+    expect(keptApart(await store.snapshot())).toContain(pairKey(anna, clara));
+    // Nobody called Anna and Clara different: undoing the merge ends it.
+    await store.undo();
+    expect([...keptApart(await store.snapshot())]).toEqual([
+      pairKey(berta, clara),
+    ]);
+  });
+});
+
+test("among hundreds of one name only the same are compared", async () => {
+  const { found, ids } = await cases((tx) => {
+    const others = Array.from({ length: 300 }, (_, index) =>
+      addSource(tx, { author: `Pfarrer ${index}`, title: "Kirchenbuch" })
+    );
+    return [
+      ...others.slice(0, 1),
+      addSource(tx, { author: "Pfarrer 0", title: "Kirchenbuch" }),
+    ];
+  });
+  expect(found.map((find) => find.ids)).toEqual([ids.toSorted()]);
 });
 
 test("a place is put inside another", async () => {

@@ -8,6 +8,7 @@ import { useRowGlide } from "../../../components/data-table/row-glide";
 import { useListVirtualizer } from "../../../components/data-table/use-list-virtualizer";
 import { SearchHighlight } from "../../../components/highlight";
 import { useLocale, useTranslation } from "../../../i18n";
+import { withValues } from "../../../lib/with-values";
 import { useSnapshot } from "../../../state/app";
 import { IssueCard } from "../issue-list";
 import { callDifferent, storeMerges } from "./actions";
@@ -110,15 +111,7 @@ export const DuplicateList = ({
           <FindCard
             find={entry.find}
             onOpenChange={(open) => {
-              setOpened((before) => {
-                const next = new Set(before);
-                if (open) {
-                  next.add(entry.key);
-                } else {
-                  next.delete(entry.key);
-                }
-                return next;
-              });
+              setOpened((before) => withValues(before, [entry.key], open));
             }}
             open={opened.has(entry.key)}
           />

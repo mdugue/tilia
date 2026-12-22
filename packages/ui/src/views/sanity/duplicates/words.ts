@@ -1,4 +1,4 @@
-import { placeLabel, referencesTo } from "@urahn/core";
+import { placeLabel, referencesTo, rowsOfKind } from "@urahn/core";
 import type {
   MergeField,
   MergeKind,
@@ -91,13 +91,7 @@ const textOf = (
   id: string,
   field: MergeField
 ): string => {
-  const rows: Record<MergeKind, ReadonlyMap<string, object>> = {
-    citation: snapshot.citations,
-    place: snapshot.places,
-    repository: snapshot.repositories,
-    source: snapshot.sources,
-  };
-  const row = rows[kind].get(id);
+  const row = rowsOfKind(snapshot, kind).get(id);
   const value: unknown = row && Reflect.get(row, field);
   return typeof value === "string" ? value.trim() : "";
 };

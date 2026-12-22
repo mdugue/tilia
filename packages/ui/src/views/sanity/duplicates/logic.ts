@@ -16,6 +16,7 @@ import type {
 } from "@urahn/core";
 
 import type { FilterField } from "../../../components/filters/model";
+import { groupBy } from "../../../lib/group-by";
 import { searchKey, searchWords } from "../../../lib/search";
 
 /** Key of the duplicates in the filter store. */
@@ -68,39 +69,34 @@ const kindOf = (
   );
 };
 
-/** Everything found, one kind after the other, the certain finds first. */
+/** Everything found, as the questions of the list. */
 export const entriesOf = (
   { finds, inside }: Duplicates,
   issues: readonly SanityIssue[],
   nameOf: NameOfEntry
-): DuplicateEntry[] => {
-  const entries: DuplicateEntry[] = [
-    ...issues.map((issue): DuplicateEntry => ({
-      issue,
-      key: issue.id,
-      kind: issue.code === "duplicate_family" ? "family" : "person",
-      names: issue.personIds.map((id) => nameOf("person", id)),
-      type: "issue",
-    })),
-    ...finds.map((find): DuplicateEntry => ({
-      find,
-      key: `find:${find.ids.join("|")}`,
-      kind: find.kind,
-      names: find.ids.map((id) => nameOf(find.kind, id)),
-      type: "find",
-    })),
-    ...inside.map((find): DuplicateEntry => ({
-      inside: find,
-      key: `inside:${find.placeId}`,
-      kind: "place",
-      names: [nameOf("place", find.placeId), nameOf("place", find.insideId)],
-      type: "inside",
-    })),
-  ];
-  return DUPLICATE_KINDS.flatMap((kind) =>
-    entries.filter((entry) => entry.kind === kind)
-  );
-};
+): DuplicateEntry[] => [
+  ...issues.map((issue): DuplicateEntry => ({
+    issue,
+    key: issue.id,
+    kind: issue.code === "duplicate_family" ? "family" : "person",
+    names: issue.personIds.map((id) => nameOf("person", id)),
+    type: "issue",
+  })),
+  ...finds.map((find): DuplicateEntry => ({
+    find,
+    key: `find:${find.ids.join("|")}`,
+    kind: find.kind,
+    names: find.ids.map((id) => nameOf(find.kind, id)),
+    type: "find",
+  })),
+  ...inside.map((find): DuplicateEntry => ({
+    inside: find,
+    key: `inside:${find.placeId}`,
+    kind: "place",
+    names: [nameOf("place", find.placeId), nameOf("place", find.insideId)],
+    type: "inside",
+  })),
+];
 
 /** The pairs called different whose records are both still there. */
 export const apartEntriesOf = (
@@ -178,10 +174,11 @@ export type DuplicateRow =
 /** Entries under a heading for each kind, for a virtualised list. */
 export const duplicateRows = (
   entries: readonly DuplicateEntry[]
-): DuplicateRow[] =>
-  DUPLICATE_KINDS.flatMap((kind): DuplicateRow[] => {
-    const ofKind = entries.filter((entry) => entry.kind === kind);
-    return ofKind.length === 0
+): DuplicateRow[] => {
+  const byKind = groupBy(entries, ({ kind }) => kind);
+  return DUPLICATE_KINDS.flatMap((kind): DuplicateRow[] => {
+    const ofKind = byKind.get(kind);
+    return ofKind === undefined
       ? []
       : [
           { count: ofKind.length, key: `kind:${kind}`, kind, type: "header" },
@@ -192,3 +189,4 @@ export const duplicateRows = (
           })),
         ];
   });
+};

@@ -27,7 +27,7 @@ interface Option {
   detail: string;
 }
 
-interface PickerProps {
+export interface PickerProps {
   label: string;
   value: string | null;
   onChange: (id: string | null) => void;
@@ -214,13 +214,8 @@ export const PlacePicker = ({
   return <OptionPicker {...props} offer={offer} options={options} />;
 };
 
-interface RecordPickerProps extends PickerProps {
-  /** Like `PlacePicker`; sources and archives are only ever chosen. */
-  canCreate?: false;
-}
-
 /** Searchable selector of a source, by title, author and call number. */
-export const SourcePicker = ({ exclude, ...props }: RecordPickerProps) => {
+export const SourcePicker = ({ exclude, ...props }: PickerProps) => {
   const { sources } = useSnapshot();
   const options = useMemo(() => {
     const hidden = new Set(exclude);
@@ -249,7 +244,7 @@ export const SourcePicker = ({ exclude, ...props }: RecordPickerProps) => {
 };
 
 /** Searchable selector of an archive. */
-export const RepositoryPicker = ({ exclude, ...props }: RecordPickerProps) => {
+export const RepositoryPicker = ({ exclude, ...props }: PickerProps) => {
   const { repositories } = useSnapshot();
   const options = useMemo(() => {
     const hidden = new Set(exclude);

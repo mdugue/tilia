@@ -21,6 +21,7 @@ import { carryKeptApart, keptApart, pairKey } from "./apart";
 import {
   compareRecords,
   keepFirst,
+  leadingRecord,
   rowsOfKind,
   unchosenValues,
 } from "./fields";
@@ -30,7 +31,12 @@ import type {
   MergeKind,
   UnchosenValue,
 } from "./fields";
-import { isSameCitation, placesConflict } from "./likeness";
+import {
+  citationEntry,
+  isAtOdds,
+  isSameCitation,
+  placesConflict,
+} from "./likeness";
 
 /*
  * Several records of one place, source, archive or citation become one.
@@ -72,12 +78,14 @@ const idsOf = ({ keepId, otherIds }: RecordMerge): string[] => [
 
 /**
  * Whether the records can be one: they exist, they are several, no place
- * lies in another of them, and citations are of one source.
+ * lies in another of them, and citations are of one source. `sourceAt`
+ * names the source a citation has once other merges are done.
  */
 export const canMergeRecords = (
   snapshot: TreeSnapshot,
   kind: MergeKind,
-  ids: readonly string[]
+  ids: readonly string[],
+  sourceAt: (sourceId: string) => string = (sourceId) => sourceId
 ): boolean => {
   const rows = rowsOfKind(snapshot, kind);
   const all = new Set(ids);
@@ -96,7 +104,9 @@ export const canMergeRecords = (
   }
   return (
     kind !== "citation" ||
-    new Set(ids.map((id) => snapshot.citations.get(id)?.sourceId)).size === 1
+    new Set(
+      ids.map((id) => sourceAt(snapshot.citations.get(id)?.sourceId ?? ""))
+    ).size === 1
   );
 };
 
@@ -139,9 +149,11 @@ export const mergesInside = (
     apart.has(pairKey(a.id, b.id));
   if (merge.kind === "source") {
     return alikeGroups(
-      idsOf(merge).flatMap((id) => snapshot.citationsBySource.get(id) ?? []),
-      ({ page }) => norm(page),
-      (a, b) => !isJudged(a, b) && isSameCitation(snapshot, a, b)
+      idsOf(merge)
+        .flatMap((id) => snapshot.citationsBySource.get(id) ?? [])
+        .map((citation) => citationEntry(snapshot, citation)),
+      ({ page }) => page,
+      (a, b) => !isJudged(a, b) && isSameCitation(a, b)
     ).map((group) =>
       mergeOf(
         snapshot,
@@ -169,39 +181,66 @@ export const mergesInside = (
 
 /** Merges that share a record are one merge; the first one names who stays. */
 const combined = (merges: readonly RecordMerge[]): RecordMerge[] => {
-  const result: { merge: RecordMerge; ids: Set<string> }[] = [];
-  for (const merge of merges) {
-    const ids = new Set(idsOf(merge));
-    const touched = result.filter((entry) =>
-      [...ids].some((id) => entry.ids.has(id))
-    );
-    const [home, ...rest] = touched;
-    if (home) {
-      for (const entry of rest) {
-        for (const id of entry.ids) {
-          ids.add(id);
-        }
-        result.splice(result.indexOf(entry), 1);
-      }
-      for (const id of ids) {
-        home.ids.add(id);
-      }
-      const choices: RecordMerge["choices"] = { ...merge.choices };
-      for (const entry of [...rest, home]) {
-        Object.assign(choices, entry.merge.choices);
-      }
-      const { keepId, kind } = home.merge;
-      home.merge = {
-        choices,
-        keepId,
-        kind,
-        otherIds: [...home.ids].filter((id) => id !== keepId),
-      };
-    } else {
-      result.push({ ids, merge });
+  interface Home {
+    merge: RecordMerge;
+    ids: Set<string>;
+    order: number;
+  }
+  const homes = new Map<string, Home>();
+  for (const [order, merge] of merges.entries()) {
+    const known = idsOf(merge)
+      .flatMap((id) => homes.get(id) ?? [])
+      .toSorted((a, b) => a.order - b.order);
+    const [home = { ids: new Set<string>(), merge, order }] = known;
+    for (const id of [
+      ...idsOf(merge),
+      ...known.flatMap(({ ids }) => [...ids]),
+    ]) {
+      home.ids.add(id);
+      homes.set(id, home);
     }
   }
-  return result.map(({ merge }) => merge);
+  return [...new Set(homes.values())].map(({ ids, merge }) => ({
+    ...merge,
+    otherIds: [...ids].filter((id) => id !== merge.keepId),
+  }));
+};
+
+/**
+ * The merges without those that would put a place inside itself: A lies in
+ * C and D in B, so A and B can become one or C and D, but not both.
+ */
+const withoutLoops = (
+  snapshot: TreeSnapshot,
+  merges: readonly RecordMerge[]
+): RecordMerge[] => {
+  const members = new Map<string, readonly string[]>();
+  const around = (ids: readonly string[]): string[] =>
+    ids.flatMap((id) => snapshot.places.get(id)?.parentId ?? []);
+  return merges.filter((merge) => {
+    if (merge.kind !== "place") {
+      return true;
+    }
+    const ids = idsOf(merge);
+    const own = new Set(ids);
+    const seen = new Set<string>();
+    let next = around(ids);
+    while (next.length > 0) {
+      const reached = next.flatMap((id) => members.get(id) ?? [id]);
+      if (reached.some((id) => own.has(id))) {
+        return false;
+      }
+      const fresh = reached.filter((id) => !seen.has(id));
+      for (const id of fresh) {
+        seen.add(id);
+      }
+      next = around(fresh);
+    }
+    for (const id of ids) {
+      members.set(id, ids);
+    }
+    return true;
+  });
 };
 
 const TABLES = {
@@ -232,6 +271,25 @@ const joinedText = (texts: readonly (string | null)[]): string | null => {
   }
   return kept.length > 0 ? kept.join(PARAGRAPH) : null;
 };
+
+/** What files said beyond the fields: the nodes of both, each once. */
+const joinedNodes = (
+  kept: GedcomExtensionNode[] | null,
+  further: GedcomExtensionNode[] | null
+): GedcomExtensionNode[] | null => {
+  const known = new Set((kept ?? []).map((node) => JSON.stringify(node)));
+  const added = (further ?? []).filter(
+    (node) => !known.has(JSON.stringify(node))
+  );
+  return added.length > 0 ? [...(kept ?? []), ...added] : kept;
+};
+
+/** A row that says nothing beyond its fields can give way to its double. */
+const isPlain = ({
+  extensions,
+}: {
+  extensions: GedcomExtensionNode[] | null;
+}): boolean => (extensions ?? []).length === 0;
 
 /** One run of `mergeRecords`: which record each of them becomes. */
 class Merging {
@@ -271,10 +329,8 @@ class Merging {
       ...rows.get(id),
     });
     const compared = compareRecords(snapshot, kind, ids);
-    const chosenOf = ({ choice, field }: ComparedField): string => {
-      const chosen = merge.choices?.[field];
-      return chosen && ids.includes(chosen) ? chosen : choice;
-    };
+    const chosenOf = (entry: ComparedField): string =>
+      leadingRecord(entry, ids, merge.choices);
     const patch: Record<string, unknown> = {};
     for (const entry of compared) {
       const from = recordOf(chosenOf(entry));
@@ -297,7 +353,7 @@ class Merging {
       );
     }
     patch.extensions = this.extensionsOf(merge);
-    const unchosen = unchosenValues(compared, kind, ids, chosenOf);
+    const unchosen = unchosenValues(compared, ids, chosenOf);
     const isName = ({ field }: UnchosenValue): boolean =>
       kind === "place" && field === "name";
     const noted = unchosen.filter((value) => !isName(value));
@@ -332,24 +388,18 @@ class Merging {
     const rows = rowsOfKind(this.snapshot, kind);
     const keep = rows.get(keepId);
     let extensions = keep?.extensions ?? null;
-    const identities: string[] = [];
     for (const id of otherIds) {
       const other = rows.get(id);
       if (keep && other) {
         extensions = extensionsTakingIn(
           { ...keep, extensions },
-          [],
+          // A citation has no identity of its own in a file.
+          kind === "citation" ? [] : identitiesOf(other),
           other.extensions
         );
-        // A citation has no identity of its own in a file.
-        if (kind !== "citation") {
-          identities.push(...identitiesOf(other));
-        }
       }
     }
-    return keep
-      ? extensionsTakingIn({ ...keep, extensions }, identities, null)
-      : extensions;
+    return extensions;
   }
 
   /** Further names move along, and the names not chosen join them. */
@@ -384,9 +434,18 @@ class Merging {
 
   /** Rows that name one of the others name the kept record. */
   references({ keepId, kind, otherIds }: RecordMerge): void {
-    const { tx } = this;
+    const { snapshot, tx } = this;
     for (const otherId of otherIds) {
       if (kind === "place") {
+        // The search knows a person by the places of their events.
+        for (const { id } of snapshot.eventsByPlace.get(otherId) ?? []) {
+          for (const { personId } of snapshot.participantsByEvent.get(id) ??
+            []) {
+            if (personId) {
+              tx.reindexLater("person", personId);
+            }
+          }
+        }
         tx.updateMatching(places, { parentId: otherId }, { parentId: keepId });
         tx.updateMatching(events, { placeId: otherId }, { placeId: keepId });
       } else if (kind === "repository") {
@@ -396,6 +455,9 @@ class Merging {
           { repositoryId: keepId }
         );
       } else if (kind === "source") {
+        for (const { id } of snapshot.citationsBySource.get(otherId) ?? []) {
+          tx.reindexLater("citation", id);
+        }
         tx.updateMatching(
           citations,
           { sourceId: otherId },
@@ -431,23 +493,23 @@ class Merging {
       const targetId = this.at(link.targetId);
       const key = `${citationId}|${link.targetKind}|${targetId}`;
       const twin = kept.get(key);
-      const saysMore =
-        twin !== undefined &&
-        link.informant !== null &&
-        twin.informant !== link.informant;
-      if (twin && saysMore && twin.informant === null) {
-        kept.set(key, { ...twin, informant: link.informant });
-        tx.update(citationLinks, twin.id, { informant: link.informant });
-      }
-      if (twin && !(saysMore && twin.informant !== null)) {
-        tx.remove(citationLinks, link.id);
-      } else {
+      const isAtOddsWithTwin =
+        twin !== undefined && isAtOdds(twin.informant, link.informant);
+      if (!twin || isAtOddsWithTwin) {
         if (!twin) {
           kept.set(key, link);
         }
         if (isMoved(link)) {
           tx.update(citationLinks, link.id, { citationId, targetId });
         }
+      } else {
+        const informant = twin.informant ?? link.informant;
+        const extensions = joinedNodes(twin.extensions, link.extensions);
+        if (informant !== twin.informant || extensions !== twin.extensions) {
+          kept.set(key, { ...twin, extensions, informant });
+          tx.update(citationLinks, twin.id, { extensions, informant });
+        }
+        tx.remove(citationLinks, link.id);
       }
     }
   }
@@ -465,6 +527,7 @@ class Merging {
       )
     );
     const addsNothing = (link: MediaLink): boolean =>
+      isPlain(link) &&
       shown.some(
         (other) =>
           other.mediaId === link.mediaId &&
@@ -485,7 +548,7 @@ class Merging {
         }
       }
       for (const note of snapshot.notesByTarget.get(from) ?? []) {
-        if (read.has(norm(note.body))) {
+        if (read.has(norm(note.body)) && isPlain(note)) {
           tx.remove(researchNotes, note.id);
         } else {
           read.add(norm(note.body));
@@ -507,24 +570,26 @@ export const mergeRecords = (
   asked: readonly RecordMerge[],
   words: MergeWords
 ): void => {
-  const merges = combined(asked);
-  const merging = new Merging(tx, snapshot, words, merges);
-  for (const merge of merges) {
-    const ids = idsOf(merge);
+  const possible = combined(asked);
+  const sourceAt = new Map(
+    possible.flatMap(({ keepId, otherIds }) =>
+      otherIds.map((id): [string, string] => [id, keepId])
+    )
+  );
+  for (const merge of possible) {
     // Citations of two sources are of one once those are.
-    const ofOneSource =
-      merge.kind !== "citation" ||
-      new Set(
-        ids.map((id) => merging.at(snapshot.citations.get(id)?.sourceId ?? ""))
-      ).size === 1;
-    const isPossible =
-      merge.kind === "citation"
-        ? ids.length > 1 && ids.every((id) => snapshot.citations.has(id))
-        : canMergeRecords(snapshot, merge.kind, ids);
-    if (!(isPossible && ofOneSource)) {
+    const isPossible = canMergeRecords(
+      snapshot,
+      merge.kind,
+      idsOf(merge),
+      (sourceId) => sourceAt.get(sourceId) ?? sourceId
+    );
+    if (!isPossible) {
       throw new Error(`These records cannot become one ${merge.kind}`);
     }
   }
+  const merges = withoutLoops(snapshot, possible);
+  const merging = new Merging(tx, snapshot, words, merges);
   for (const merge of merges) {
     merging.references(merge);
   }

@@ -232,6 +232,16 @@ const saidBy = (
   }));
 };
 
+/** What one record says in each of its fields; empty where nothing. */
+export const saysOf = <K extends MergeKind>(
+  snapshot: TreeSnapshot,
+  kind: K,
+  row: MergeRows[K]
+): ReadonlyMap<MergeField, string> =>
+  new Map(
+    specsOf(kind).map(([field, spec]) => [field, spec.read(row, snapshot)])
+  );
+
 const distinct = (says: readonly string[]): Set<string> =>
   new Set(says.filter(Boolean));
 
@@ -308,6 +318,16 @@ export const compareRecords = (
     says,
   }));
 
+/** The record whose value leads: the one chosen, if it is still taken. */
+export const leadingRecord = (
+  { choice, field }: ComparedField,
+  ids: readonly string[],
+  choices: Partial<Record<MergeField, string>> = {}
+): string => {
+  const chosen = choices[field];
+  return chosen && ids.includes(chosen) ? chosen : choice;
+};
+
 /** A value that leads nowhere after the merge: which record had said it. */
 export interface UnchosenValue {
   field: MergeField;
@@ -316,20 +336,15 @@ export interface UnchosenValue {
 
 /**
  * What the records say beyond the values chosen, each once. Left out is what
- * the choice says as well (a shorter way of saying where a place lies), and
- * kind and position of a place, of which there is one.
+ * the choice says as well (a shorter way of saying where a place lies).
  */
 export const unchosenValues = (
   compared: readonly ComparedField[],
-  kind: MergeKind,
   ids: readonly string[],
   chosenOf: (field: ComparedField) => string
 ): UnchosenValue[] =>
   compared.flatMap((entry) => {
     const { field, says } = entry;
-    if (kind === "place" && (field === "type" || field === "position")) {
-      return [];
-    }
     const chosen = says[ids.indexOf(chosenOf(entry))] ?? "";
     const seen = new Set(["", chosen]);
     return ids.flatMap((id, index) => {
