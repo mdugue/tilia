@@ -113,4 +113,5 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   191: "In „Gestalten“ findest du jede Person auf dem Poster mit „Person finden“ oder Cmd/Strg+F: Die Ansicht gleitet zu ihr, bis der Name gut zu lesen ist, und rahmt sie ein",
   192: "Faltpläne gibt es jetzt auch in A2, A1 und A0, ganz ohne Zuschneiden: Zusammengefaltet passen sie in einen langen Briefumschlag, und große Familien bekommen deutlich größere Namen. „Empfehlung“ steht nur noch an einem Papier, auf dem sich die Namen gut lesen lassen, und die Linien verlaufen im Faltplan so ruhig wie im Poster",
   193: "In „Gestalten“ kannst du dir Poster und Karten als Entwürfe merken. Du findest sie auf der Startseite wieder, mit Vorschau und eigenem Namen, und ein gemerkter Entwurf bleibt, wie er ist, bis du ihn aktualisierst",
+  194: "„Ort nachschlagen“ füllt mit einem Klick aus, was bei einem Ort noch fehlt: Art, Bundesland und Land, Koordinaten und weitere Namen, auch gleich beim Anlegen. Was du eingetragen hast, bleibt stehen. Koordinaten fügst du so ein, wie du sie aus einer Karte kopierst, und den Punkt auf der Karte ziehst du an die richtige Stelle",
 };

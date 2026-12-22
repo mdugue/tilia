@@ -663,7 +663,7 @@ export const de: SiteText = {
             parts: [
               {
                 kind: "text",
-                text: "Aus dem Netz holt Urahn nur zweierlei: die Bilder der Landkarte, was sich in den Einstellungen abschalten lässt, und auf deinen Klick die Koordinaten eines Ortes. Dabei geht der Ortsname mit den Orten, in denen er liegt, an den Suchdienst von OpenStreetMap, sonst nichts. Die Links unter „Weitersuchen“ öffnen auf deinen Klick eine Seite bei genealogy.net, GEDBAS, FamilySearch, dem GOV, Matricula oder OpenStreetMap in deinem Browser.",
+                text: "Aus dem Netz holt Urahn nur zweierlei: die Bilder der Landkarte, was sich in den Einstellungen abschalten lässt, und auf deinen Klick Art, Lage und weitere Namen eines Ortes. Dabei geht der Ortsname mit den Orten, in denen er liegt, an den Suchdienst von OpenStreetMap, sonst nichts. Die Links unter „Weitersuchen“ öffnen auf deinen Klick eine Seite bei genealogy.net, GEDBAS, FamilySearch, dem GOV, Matricula oder OpenStreetMap in deinem Browser.",
               },
               {
                 browser:
@@ -1497,7 +1497,7 @@ export const de: SiteText = {
         title: "Dateien, die dir gehören",
       },
       {
-        text: "Urahn arbeitet ohne Internet. Ins Netz geht es nur für die Landkarte, wenn du die Koordinaten eines Ortes nachschlägst, wenn du einen Link unter „Weitersuchen“ anklickst, und für einen anonymen Fehlerbericht, falls etwas schiefgeht. Karte und Fehlerberichte lassen sich abschalten.",
+        text: "Urahn arbeitet ohne Internet. Ins Netz geht es nur für die Landkarte, wenn du einen Ort nachschlägst, wenn du einen Link unter „Weitersuchen“ anklickst, und für einen anonymen Fehlerbericht, falls etwas schiefgeht. Karte und Fehlerberichte lassen sich abschalten.",
         title: "Funktioniert offline",
       },
       {
@@ -1618,7 +1618,7 @@ export const de: SiteText = {
           "Die Desktop-App speichert deine Projekte ausschließlich auf deinem Gerät. Sie überträgt keine Angaben über die Personen in deinem Stammbaum, weder an mich noch an andere.",
           "Die Web-App unter app.urahn.app wird wie diese Website von Vercel ausgeliefert. Deine Projekte liegen im Speicher deines Browsers auf deinem Gerät und werden nicht hochgeladen.",
           "Zeigt Urahn eine Landkarte, lädt es die Kartenbilder von OpenFreeMap (tiles.openfreemap.org). Dabei erfährt der Dienst deine IP-Adresse und den gezeigten Kartenausschnitt, aber nichts über deinen Stammbaum. In den Einstellungen von Urahn kannst du die Karten abschalten.",
-          "Wenn du bei einem Ort auf „Koordinaten suchen“ klickst, schickt Urahn den Ortsnamen an Nominatim, den Suchdienst von OpenStreetMap (nominatim.openstreetmap.org). Der Dienst erfährt dabei deine IP-Adresse und den gesuchten Namen. Das geschieht nur auf deinen Klick, nie von selbst.",
+          "Wenn du bei einem Ort auf „Ort nachschlagen“ klickst, schickt Urahn den Ortsnamen mit den Orten, in denen er liegt, an Nominatim, den Suchdienst von OpenStreetMap (nominatim.openstreetmap.org). Der Dienst erfährt dabei deine IP-Adresse und den gesuchten Namen. Vorher fragt Urahn bei urahn.app nach, ob dieser Suchdienst noch der richtige ist. Dabei geht kein Ortsname mit. Hat der Dienst gewechselt, nennt Urahn dir den neuen, bevor es etwas dorthin schickt. Das geschieht nur auf deinen Klick, nie von selbst.",
           "Auf dem Profil einer Person und auf der Seite eines Ortes stehen unter „Weitersuchen“ Links zu anderen Websites: zur Suche von genealogy.net, zu GEDBAS, FamilySearch, dem GOV und Matricula. Ein solcher Link enthält Nachname, Vorname, Geburtsjahr oder Geburtsort, damit die Suche dort schon ausgefüllt ist. Er öffnet sich erst auf deinen Klick in deinem Browser, und die Website erfährt, was in der Adresse steht, so als hättest du es selbst eingetippt. Welche Angaben ein Link mitnimmt, sagt das kleine Globus-Zeichen daneben, wenn du darauf zeigst. Personen, die als privat markiert sind, bekommen keine solchen Links.",
           "Die Desktop-App fragt nach dem Start bei GitHub (github.com) nach, ob es eine neue Version gibt, und lädt sie von dort, wenn du zustimmst. GitHub erfährt dabei deine IP-Adresse, aber nichts über deinen Stammbaum.",
         ],

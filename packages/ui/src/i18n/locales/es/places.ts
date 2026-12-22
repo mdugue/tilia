@@ -13,6 +13,8 @@ export default {
     within: "en {{place}}",
   },
   problems: {
+    position:
+      "No se pueden leer las coordenadas. Introduce la latitud y la longitud, por ejemplo «51.016, 13.65».",
     name: "Un lugar necesita un nombre.",
     emptyName:
       "Uno de los otros nombres está vacío. Escribe el nombre o quita la fila.",
@@ -42,20 +44,25 @@ export default {
     place: "Lugar",
     years: "Período",
     govId: "Identificador GOV",
-    lat: "Latitud",
-    latInvalid: "Un número de −90 a 90",
-    lng: "Longitud",
-    lngInvalid: "Un número de −180 a 180",
+    position: "Coordenadas",
+    positionHint: "51.016, 13.65",
     name: "Nombre",
     parent: "Pertenece a",
     parentNone: "Nivel superior",
     type: "Tipo",
   },
   geocode: {
+    credit: "Datos de OpenStreetMap",
+    differs: "El resultado dice otra cosa:",
     failed: "La búsqueda no funcionó. ¿Tienes conexión?",
+    moved:
+      "Los lugares se buscan ahora en {{host}}. Haz clic otra vez si el nombre del lugar puede enviarse allí.",
     none: "No se encontró ningún lugar con este nombre.",
+    off: "Ahora mismo no se pueden buscar lugares. Inténtalo más tarde.",
     results: "Resultados",
-    search: "Buscar coordenadas",
+    search: "Buscar datos del lugar",
+    take: "Usar",
+    takeNamed: "Usar para {{field}}",
   },
   map: {
     all: "Mapa de los lugares",
@@ -63,7 +70,8 @@ export default {
     approximate:
       "Ubicación aproximada: este lugar no tiene coordenadas propias y se muestra el lugar al que pertenece.",
     label: "Mapa de {{name}}",
-    none: "Aún sin coordenadas. Introdúcelas abajo o búscalas por el nombre del lugar.",
+    move: "¿El lugar está en otro sitio? Arrastra el punto hasta allí.",
+    put: "Haz clic en el mapa para situar el lugar.",
   },
   matches_one: "{{count}} resultado",
   matches_other: "{{count}} resultados",
@@ -85,8 +93,9 @@ export default {
   },
   new: {
     action: "Nuevo lugar",
+    around: "También se creará: {{places}}",
     description:
-      "Las coordenadas, el identificador GOV y otros nombres puedes añadirlos después.",
+      "Con «Buscar datos del lugar», Urahn completa el tipo, la ubicación y otros nombres. También puedes añadirlos más tarde.",
     title: "Nuevo lugar",
   },
   noMatch: {

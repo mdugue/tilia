@@ -21,5 +21,6 @@ bun run --filter @urahn/site build   # writes dist/
 - The author's photo: `public/manuel-dugue.webp` (192 × 192).
 - Pictures for shared links: `public/og-<locale>.png` (1200 × 630), screenshots of the hero without header and buttons.
 - Page views are counted by Vercel Web Analytics (the script in `src/pages/layout.ts`; the hosting serves it, so nothing is installed). The privacy page describes it.
+- `public/place-lookup.json` names the service at which the app looks places up, so it can be moved without an update of the app (the usage policy of Nominatim asks for that). `endpoint` answers like Nominatim's `/search`; `null` switches the lookup off. A new host needs a line in the privacy page first.
 - `public/sw.js` removes the service worker the web app left behind when it still lived at this address.
 - GEDCOM extension tags: `src/gedcom.ts`. A GEDCOM 7 file written by Urahn declares each tag with the address `urahn.app/gedcom/ext/<tag>`; the pages there are English only and stay out of the sitemap. A tag of another program gets the overview (the rewrite in `vercel.json`). A test in `packages/core` fails when the exporter writes a tag this list does not have.
