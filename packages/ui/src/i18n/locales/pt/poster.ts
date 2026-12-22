@@ -300,7 +300,12 @@ export default {
       "A4-across": "A4 paisagem",
       "A4-upright": "A4 retrato",
     },
-    side: { label: "Lado", front: "Frente", back: "Verso" },
+    side: {
+      label: "Visualização",
+      front: "Frente",
+      back: "Verso",
+      folded: "Dobrado",
+    },
     text: {
       label: "Tamanho do texto",
       compact: "Compacto",
@@ -318,6 +323,39 @@ export default {
     howTo: "A letra e o número indicam o painel na frente.",
     printHint:
       "Imprima nos dois lados e escolha “Tamanho real” ou 100% na janela de impressão.",
+    unfold: {
+      label: "Dobrar e desdobrar",
+      preview: "Dobrado: {{title}}",
+      closed: "Fechado",
+      strip: "Estendido",
+      open: "Aberto",
+      back: "Verso",
+    },
+    dedication: {
+      label: "Dedicatória",
+      example: "Para Leonie",
+      hint: "Aparece na capa. Várias linhas geram vários exemplares em um só PDF, cada um com sua dedicatória.",
+    },
+    bent: "Nomes dispostos ao redor de um anel cruzam uma dobra em alguns pontos. Eles continuam legíveis.",
+    gaps: {
+      title: "Espaços em branco",
+      howTo:
+        "Pessoas cujos pais ainda faltam. Se você sabe de algo, anote aqui.",
+      father: "Pai",
+      mother: "Mãe",
+      parent: "Genitor",
+    },
+    lives: {
+      title: "Vidas em resumo",
+      children_one: "{{count}} filho",
+      children_other: "{{count}} filhos",
+    },
+    notes: "Espaço para anotações",
+    held_one: "{{held}} de {{count}} pessoa cabe no verso.",
+    held_other: "{{held}} de {{count}} pessoas cabem no verso.",
+    nobody: "Ninguém nesta folha entra aqui.",
+    full: "Não há mais painel livre no verso.",
+    blank: "O verso fica em branco.",
     steps: {
       title: "Como dobrar",
       printShort: "Imprima nos dois lados, virando pela borda curta.",

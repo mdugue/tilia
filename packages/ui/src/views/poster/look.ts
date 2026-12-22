@@ -88,6 +88,12 @@ export interface PosterLook {
   /** Folded plan: what its back carries. */
   foldCover: boolean;
   foldRegister: boolean;
+  /** Whose parents are missing, with lines to fill in. */
+  foldGaps: boolean;
+  /** The lives of the dead in a few facts. */
+  foldLives: boolean;
+  /** Ruled panels to write on. */
+  foldNotes: boolean;
   /** Tree: boxes filled with their colour, ringed in it, or names alone. */
   boxStyle: BoxStyle;
   /** Tree: every other generation laid on a faint band. */
@@ -149,6 +155,9 @@ const DEFAULT_LOOK: PosterLook = {
   folded: true,
   foldCover: true,
   foldForm: "auto",
+  foldGaps: false,
+  foldLives: false,
+  foldNotes: false,
   foldRegister: true,
   foldText: "easy",
   foldMarks: true,
@@ -232,6 +241,9 @@ const read = (): PosterLook => {
         ["auto", ...TREE_FORMS] as const,
         DEFAULT_LOOK.foldForm
       ),
+      foldGaps: field("foldGaps") === true,
+      foldLives: field("foldLives") === true,
+      foldNotes: field("foldNotes") === true,
       foldRegister: field("foldRegister") !== false,
       foldText: oneOf(field("foldText"), FOLD_TEXTS, DEFAULT_LOOK.foldText),
       boxStyle: oneOf(field("boxStyle"), BOX_STYLES, DEFAULT_LOOK.boxStyle),
@@ -290,10 +302,6 @@ export const usePosterLook = (): [
 export const FORMATS = ["poster", "plan", "card"] as const;
 export type Format = (typeof FORMATS)[number];
 
-/** Only a tree is folded so far: the other kinds are a poster or a card. */
-export const formatsOf = (kind: PosterKind): readonly Format[] =>
-  kind === "tree" ? FORMATS : FORMATS.filter((format) => format !== "plan");
-
 /** Whether a person is only marked on the poster, which may also be no one. */
 export const marksSomeone = (kind: PosterKind, part: PosterPart) =>
   kind === "stems" || (kind === "timeline" && part === "everyone");
@@ -314,7 +322,7 @@ export const posterShownOf = (route: Route): PosterShown => {
   const parts = POSTER_PARTS[kind];
   const part = oneOf(poster?.part, parts, parts[0] ?? "ancestors");
   return {
-    format: oneOf(poster?.format, formatsOf(kind), "poster"),
+    format: oneOf(poster?.format, FORMATS, "poster"),
     kind,
     part,
     // Only the stems and a timeline of everyone mark someone without being

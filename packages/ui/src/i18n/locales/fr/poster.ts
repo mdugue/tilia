@@ -301,7 +301,7 @@ export default {
       "A4-across": "A4 paysage",
       "A4-upright": "A4 portrait",
     },
-    side: { label: "Face", front: "Recto", back: "Verso" },
+    side: { label: "Affichage", front: "Recto", back: "Verso", folded: "Plié" },
     text: {
       label: "Taille du texte",
       compact: "Compacte",
@@ -319,6 +319,39 @@ export default {
     howTo: "La lettre et le chiffre indiquent le volet au recto.",
     printHint:
       "Imprimez en recto verso et choisissez « Taille réelle » ou 100 % dans la fenêtre d’impression.",
+    unfold: {
+      label: "Plier et déplier",
+      preview: "Plié : {{title}}",
+      closed: "Fermé",
+      strip: "Étiré",
+      open: "Ouvert",
+      back: "Verso",
+    },
+    dedication: {
+      label: "Dédicace",
+      example: "Pour Léonie",
+      hint: "Elle figure sur la couverture. Plusieurs lignes donnent plusieurs exemplaires dans un seul PDF, chacun avec sa dédicace.",
+    },
+    bent: "Les noms disposés autour d’un anneau traversent parfois un pli. Ils restent lisibles.",
+    gaps: {
+      title: "Zones blanches",
+      howTo:
+        "Les personnes dont il manque les parents. Si vous en savez plus, notez-le ici.",
+      father: "Père",
+      mother: "Mère",
+      parent: "Parent",
+    },
+    lives: {
+      title: "Vies en bref",
+      children_one: "{{count}} enfant",
+      children_other: "{{count}} enfants",
+    },
+    notes: "Place pour des notes",
+    held_one: "{{held}} personne sur {{count}} tient au verso.",
+    held_other: "{{held}} personnes sur {{count}} tiennent au verso.",
+    nobody: "Personne sur cette feuille n’est concerné.",
+    full: "Il ne reste plus de volet libre au verso.",
+    blank: "Le verso reste vierge.",
     steps: {
       title: "Comment la plier",
       printShort: "Imprimez en recto verso, en retournant sur le bord court.",

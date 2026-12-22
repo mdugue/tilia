@@ -6,6 +6,25 @@ import {
   nameFontOf,
 } from "./art";
 import type { PosterStyle } from "./art";
+import {
+  HEADING,
+  HOW_TO,
+  HOW_TO_STEP,
+  LETTER_ROOM,
+  LINE_STEP,
+  LINE_TEXT,
+  PAD,
+  placeBack,
+  WRITE_STEP,
+  wrappedTo,
+} from "./back-parts";
+import type {
+  Cell,
+  EntryPart,
+  FoldBack,
+  PlacedEntries,
+  PlacedRegister,
+} from "./back-parts";
 import { hueOf, inkOn, mix } from "./colours";
 import type { Measure } from "./metrics";
 import type { Panels } from "./paper";
@@ -14,73 +33,8 @@ import type { Panels } from "./paper";
  * The back of a folded plan. Folded as the steps say, the panel at the top
  * right lies outside and is the cover; with an even number of columns the
  * one at the top left is the outside of the other end. The panels between
- * and below carry the name register.
+ * and below carry what `back-parts.ts` puts on them.
  */
-
-export interface RegisterLine {
-  name: string;
-  years: string;
-  squares: string;
-  /** The letter the names from here on begin with, where a new one starts. */
-  letter: string | null;
-}
-
-export interface FoldBack {
-  cover: boolean;
-  register: { heading: string; howTo: string; lines: RegisterLine[] } | null;
-}
-
-/** Room inside a panel, off its creases, in mm. */
-const PAD = 9;
-const LINE_TEXT = 2.9;
-const LINE_STEP = 4.3;
-/** A register with room to spare grows by this much at most. */
-const MOST_GROWTH = 1.25;
-/** A crowded register shrinks no further than this share of its size. */
-const LEAST_SHRINK = 0.6;
-const HEADING = 6;
-const HOW_TO = 2.9;
-const HEAD_ROOM = 21;
-/** Names stand in from the letter they begin with. */
-const LETTER_ROOM = 6;
-
-interface Cell {
-  x: number;
-  y: number;
-}
-
-/** The panels free for the register, in reading order. */
-export const freePanels = (
-  { columns, rows }: Panels,
-  cover: boolean
-): { column: number; row: number }[] =>
-  Array.from({ length: columns * rows }, (_, index) => ({
-    column: index % columns,
-    row: Math.floor(index / columns),
-  })).filter(
-    ({ column, row }) =>
-      !cover ||
-      row > 0 ||
-      !(column === columns - 1 || (column === 0 && columns % 2 === 0))
-  );
-
-/** Text broken at its spaces into lines no wider than `room` font heights. */
-export const wrappedTo = (
-  text: string,
-  room: number,
-  measure: Measure
-): string[] => {
-  const lines: string[] = [];
-  for (const word of text.split(" ")) {
-    const last = lines.at(-1);
-    if (last !== undefined && measure(`${last} ${word}`) <= room) {
-      lines[lines.length - 1] = `${last} ${word}`;
-    } else {
-      lines.push(word);
-    }
-  }
-  return lines;
-};
 
 const MOST_TITLE_LINES = 4;
 const TITLE_SHRINK = 0.92;
@@ -141,131 +95,72 @@ const Rings = ({
 
 const RINGS = 4;
 
-/** How many lines of the register the back holds, one every `step` mm. */
-const linesHeld = (
-  { columns, rows }: Panels,
-  height: number,
-  cover: boolean,
-  head: number,
-  step: number
-): number => {
-  const high = height / rows - 2 * PAD;
-  const free = freePanels({ columns, rows }, cover).length;
-  return free === 0
-    ? 0
-    : Math.floor((high - head) / step) + (free - 1) * Math.floor(high / step);
-};
+/** What the parts are drawn with. */
+interface Pens {
+  ink: string;
+  muted: string;
+  /** A line to write on. */
+  rule: string;
+  measure: Measure;
+  titleFont: string;
+  wide: number;
+}
 
-/** The heading takes this much with its explanation on `lines` lines. */
-const headOf = (lines: number): number =>
-  HEAD_ROOM + (lines - 1) * HOW_TO * 1.35 - 7;
-
-/** An explanation on a narrow panel may take this many lines. */
-const LONG_HOW_TO = 3;
-
-/** How many names find no place in the register, however small it is set. */
-export const namesLeftOut = (
-  { cover, register }: FoldBack,
-  panels: Panels,
-  height: number
-): number =>
-  register
-    ? Math.max(
-        0,
-        register.lines.length -
-          linesHeld(
-            panels,
-            height,
-            cover,
-            headOf(LONG_HOW_TO),
-            LINE_STEP * LEAST_SHRINK
-          )
-      )
-    : 0;
+/** A part's heading, with its explanation under it. */
+const PartHead = ({
+  at,
+  heading,
+  howTo,
+  pens: { ink, muted, titleFont },
+}: {
+  at: Cell;
+  heading: string;
+  howTo: readonly string[];
+  pens: Pens;
+}) => (
+  <g>
+    <text
+      fill={ink}
+      fontFamily={titleFont}
+      fontSize={HEADING}
+      x={at.x}
+      y={at.y + HEADING * 0.8}
+    >
+      {heading}
+    </text>
+    <text fill={muted} fontSize={HOW_TO}>
+      {howTo.map((line, index) => (
+        <tspan key={line} x={at.x} y={at.y + HEADING + 4 + index * HOW_TO_STEP}>
+          {line}
+        </tspan>
+      ))}
+    </text>
+  </g>
+);
 
 /** The register, panel by panel, as large as its names let it be. */
 const Register = ({
   register,
-  panels,
-  panelWidth,
-  panelHeight,
-  cover,
-  ink,
-  muted,
-  measure,
-  titleFont,
+  placed: { cells, howTo, places, text },
+  pens,
 }: {
   register: NonNullable<FoldBack["register"]>;
-  panels: Panels;
-  panelWidth: number;
-  panelHeight: number;
-  cover: boolean;
-  ink: string;
-  muted: string;
-  measure: Measure;
-  titleFont: string;
+  placed: PlacedRegister;
+  pens: Pens;
 }) => {
-  const cells = freePanels(panels, cover).map(({ column, row }) => ({
-    x: column * panelWidth + PAD,
-    y: row * panelHeight + PAD,
-  }));
   const [first] = cells;
   if (!first) {
     return null;
   }
-  const wide = panelWidth - 2 * PAD;
-  const howTo = wrappedTo(register.howTo, wide / HOW_TO, measure);
-  const head = headOf(howTo.length);
-  const high = panelHeight - 2 * PAD;
-  const held = (step: number) =>
-    linesHeld(panels, panelHeight * panels.rows, cover, head, step);
-  const { length } = register.lines;
-  /** How many panels the names go on, the first one shorter by the heading. */
-  const panelsFor = (step: number) =>
-    Math.ceil((length * step + head) / (Math.floor(high / step) * step));
-  let shrink = MOST_GROWTH;
-  while (
-    shrink > LEAST_SHRINK &&
-    (held(LINE_STEP * shrink) < length ||
-      // Larger names are no reason to begin another panel.
-      (shrink > 1 && panelsFor(LINE_STEP * shrink) > panelsFor(LINE_STEP)))
-  ) {
-    shrink = Math.max(LEAST_SHRINK, shrink * 0.95);
-  }
-  const step = LINE_STEP * shrink;
-  const text = LINE_TEXT * shrink;
-  const places: Cell[] = cells.flatMap((cell, index) => {
-    const from = index === 0 ? head : 0;
-    return Array.from(
-      { length: Math.floor((high - from) / step) },
-      (_, line) => ({
-        x: cell.x,
-        y: cell.y + from + (line + 0.8) * step,
-      })
-    );
-  });
+  const { ink, measure, muted, wide } = pens;
   return (
     <g>
-      <text
-        fill={ink}
-        fontFamily={titleFont}
-        fontSize={HEADING}
-        x={first.x}
-        y={first.y + HEADING * 0.8}
-      >
-        {register.heading}
-      </text>
-      <text fill={muted} fontSize={HOW_TO}>
-        {howTo.map((line, index) => (
-          <tspan
-            key={line}
-            x={first.x}
-            y={first.y + HEADING + 4 + index * HOW_TO * 1.35}
-          >
-            {line}
-          </tspan>
-        ))}
-      </text>
+      <PartHead
+        at={first}
+        heading={register.heading}
+        howTo={howTo}
+        pens={pens}
+      />
       {register.lines.map((line, index) => {
         const place = places[index];
         if (!place) {
@@ -326,6 +221,147 @@ const Register = ({
   );
 };
 
+/** A line for the pen, from `from` to the panel's inner edge. */
+const Ruled = ({
+  from,
+  to,
+  y,
+  colour,
+}: {
+  from: number;
+  to: number;
+  y: number;
+  colour: string;
+}) => (
+  <line stroke={colour} strokeWidth={0.2} x1={from} x2={to} y1={y} y2={y} />
+);
+
+/**
+ * The entries of a part under their names: facts to read, or, where they
+ * are `written`, a word each with a line to write on after it.
+ */
+const Entries = ({
+  part,
+  placed: { entries, head, howTo },
+  pens,
+  written = false,
+}: {
+  part: EntryPart;
+  placed: PlacedEntries;
+  pens: Pens;
+  written?: boolean;
+}) => {
+  const { ink, measure, muted, rule, wide } = pens;
+  const step = written ? WRITE_STEP : LINE_STEP;
+  return (
+    <g>
+      <PartHead at={head} heading={part.heading} howTo={howTo} pens={pens} />
+      {entries.map(({ entry: { name, squares, years }, lines, x, y }) => {
+        const foot = y + LINE_TEXT;
+        const room = wide - (measure(squares, true) + 1) * LINE_TEXT;
+        const shown = written && years ? `${name}  ${years}` : name;
+        return (
+          <g key={`${x}:${y}`}>
+            <text
+              fill={ink}
+              fontSize={Math.min(
+                LINE_TEXT,
+                room / Math.max(measure(shown, true), 1)
+              )}
+              fontWeight={600}
+              x={x}
+              y={foot}
+            >
+              {shown}
+            </text>
+            <text
+              fill={ink}
+              fontSize={LINE_TEXT}
+              fontWeight={600}
+              textAnchor="end"
+              x={x + wide}
+              y={foot}
+            >
+              {squares}
+            </text>
+            {lines.map((line, index) => {
+              const base = foot + (index + 1) * step;
+              return (
+                <g key={`${line}:${base}`}>
+                  <text fill={muted} fontSize={LINE_TEXT} x={x} y={base}>
+                    {line}
+                  </text>
+                  {written ? (
+                    <Ruled
+                      colour={rule}
+                      from={x + (measure(line) + 0.6) * LINE_TEXT}
+                      to={x + wide}
+                      y={base + 0.6}
+                    />
+                  ) : null}
+                </g>
+              );
+            })}
+          </g>
+        );
+      })}
+    </g>
+  );
+};
+
+/** Panels ruled to write on, the first one under a heading. */
+const Notes = ({
+  cells,
+  heading,
+  high,
+  pens,
+}: {
+  cells: readonly Cell[];
+  heading: string;
+  high: number;
+  pens: Pens;
+}) => (
+  <g>
+    {cells.map((cell, index) => {
+      const from = index === 0 ? HEADING + WRITE_STEP : WRITE_STEP;
+      const count = Math.floor((high - from) / WRITE_STEP) + 1;
+      return (
+        <g key={`${cell.x}:${cell.y}`}>
+          {index === 0 ? (
+            <PartHead at={cell} heading={heading} howTo={[]} pens={pens} />
+          ) : null}
+          {Array.from({ length: Math.max(0, count) }, (_, line) => (
+            <Ruled
+              colour={pens.rule}
+              from={cell.x}
+              key={line}
+              to={cell.x + pens.wide}
+              y={cell.y + from + line * WRITE_STEP}
+            />
+          ))}
+        </g>
+      );
+    })}
+  </g>
+);
+
+/** A dedication's height as a share of the panel's width, and the room it takes. */
+const DEDICATION_SHARE = 0.062;
+const DEDICATION_DROP = 2;
+
+/** One line of the cover, smaller where it would not fit. */
+const coverLine = (
+  written: string,
+  width: number,
+  largest: number,
+  measure: Measure
+): { text: string; size: number } | null => {
+  const text = written.trim();
+  return text
+    ? { size: Math.min(largest, width / Math.max(measure(text), 1)), text }
+    : null;
+};
+
 /** The whole back, as it is printed: `width` × `height` mm, with its bleed. */
 export const FoldBackArt = ({
   back,
@@ -358,13 +394,36 @@ export const FoldBackArt = ({
   const small = Math.max(2.4, panelWidth * 0.034);
   // A cover is a little higher than wide, or as wide as high (A4 across).
   const radius = Math.min(wide / 2, panelHeight * 0.26);
+  const dedication = coverLine(
+    back.dedication,
+    wide,
+    panelWidth * DEDICATION_SHARE,
+    style.titleMeasure
+  );
   const title = coverTitle(
     style.title,
     wide,
-    // The line under the title and some air stay clear of the rings.
-    panelHeight - 2 * PAD - radius - small * 4,
+    // The lines under the title and some air stay clear of the rings.
+    panelHeight -
+      2 * PAD -
+      radius -
+      small * 4 -
+      (dedication ? dedication.size * DEDICATION_DROP : 0),
     style.titleMeasure
   );
+  const underTitle =
+    PAD +
+    title.size * (0.8 + (title.lines.length - 1) * TITLE_LINE_HEIGHT) +
+    small * 2;
+  const pens: Pens = {
+    ink: colours.ink,
+    measure: style.measure,
+    muted: colours.muted,
+    rule: mix(colours.muted, colours.background, 0.35),
+    titleFont: POSTER_FONTS[style.font],
+    wide,
+  };
+  const placed = placeBack(back, panels, { height, width }, style.measure);
   return (
     <g
       fontFamily={nameFontOf(style.font)}
@@ -377,17 +436,25 @@ export const FoldBackArt = ({
         x={-bleed}
         y={-bleed}
       />
-      {back.register ? (
+      {back.register && placed.register ? (
         <Register
-          cover={back.cover}
-          ink={colours.ink}
-          measure={style.measure}
-          muted={colours.muted}
-          panelHeight={panelHeight}
-          panelWidth={panelWidth}
-          panels={panels}
+          pens={pens}
+          placed={placed.register}
           register={back.register}
-          titleFont={POSTER_FONTS[style.font]}
+        />
+      ) : null}
+      {back.gaps && placed.gaps ? (
+        <Entries part={back.gaps} pens={pens} placed={placed.gaps} written />
+      ) : null}
+      {back.lives && placed.lives ? (
+        <Entries part={back.lives} pens={pens} placed={placed.lives} />
+      ) : null}
+      {back.notes ? (
+        <Notes
+          cells={placed.notes}
+          heading={back.notes.heading}
+          high={placed.high}
+          pens={pens}
         />
       ) : null}
       {back.cover ? (
@@ -427,15 +494,22 @@ export const FoldBackArt = ({
               wide / Math.max(style.measure(style.subtitle), 1)
             )}
             x={left + PAD}
-            y={
-              PAD +
-              title.size *
-                (0.8 + (title.lines.length - 1) * TITLE_LINE_HEIGHT) +
-              small * 2
-            }
+            y={underTitle}
           >
             {style.subtitle}
           </text>
+          {dedication ? (
+            <text
+              fill={onGround}
+              fontFamily={POSTER_FONTS[style.font]}
+              fontSize={dedication.size}
+              fontStyle="italic"
+              x={left + PAD}
+              y={underTitle + dedication.size * DEDICATION_DROP * 0.85}
+            >
+              {dedication.text}
+            </text>
+          ) : null}
           <Rings
             hues={rings}
             paper={ground}

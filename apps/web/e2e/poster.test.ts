@@ -525,9 +525,85 @@ e2e(
       await back.click();
       await expect(back).not.toBeChecked();
     }
-    await expect(sides).toHaveCount(0);
+    await expect(
+      byRole(sides, "radio", t("poster:plan.side.back"))
+    ).toHaveCount(0);
     const front = await readFile(await saveFile(savePdf));
     expect(front.toString("latin1")).toContain("/Count 1");
+  }
+);
+
+e2e(
+  "the back of a plan takes gaps to fill in and a cover for each recipient",
+  { drawing: "page", fixture: "lindner-media" },
+  async (app) => {
+    const page = await openGestalten(app, "/poster?kind=tree&part=ancestors");
+    await openSection(page, t("poster:sections.paper"));
+    await byRole(
+      page.getByRole("radiogroup", { name: t("poster:format.label") }),
+      "radio",
+      t("poster:format.plan")
+    ).click();
+    const sides = page.getByRole("radiogroup", {
+      name: t("poster:plan.side.label"),
+    });
+    await byRole(sides, "radio", t("poster:plan.side.back")).click();
+    const sheet = page.getByRole("img", {
+      name: t("poster:previewLabel", {
+        title: t("poster:defaultTitle.ancestors", { name: "Sabine Wolf" }),
+      }),
+    });
+    await expect(
+      sheet.getByText(t("poster:register.title"), { exact: true })
+    ).toBeVisible();
+    // Nothing but the cover and the register is on it until it is asked for.
+    const gaps = sheet.getByText(t("poster:plan.gaps.title"), { exact: true });
+    await expect(gaps).toHaveCount(0);
+    await byRole(page, "switch", t("poster:plan.gaps.title")).click();
+    await expect(gaps).toBeVisible();
+
+    await page
+      .getByLabel(t("poster:plan.dedication.label"))
+      .fill("Für Leonie\nFür Oma Inge");
+    await expect(sheet.getByText("Für Leonie", { exact: true })).toBeVisible();
+    const pdf = await readFile(
+      await saveFile(button(page, t("poster:savePdf")))
+    );
+    expect(pdf.toString("latin1")).toContain("/Count 4");
+  }
+);
+
+e2e(
+  "a fan becomes a plan that unfolds on the page",
+  { fixture: "lindner-media" },
+  async (app) => {
+    const page = await openGestalten(app, "/poster?kind=fan&part=ancestors");
+    await openSection(page, t("poster:sections.paper"));
+    await byRole(
+      page.getByRole("radiogroup", { name: t("poster:format.label") }),
+      "radio",
+      t("poster:format.plan")
+    ).click();
+    await byRole(
+      page.getByRole("radiogroup", { name: t("poster:plan.side.label") }),
+      "radio",
+      t("poster:plan.side.folded")
+    ).click();
+    const closed = button(page, t("poster:plan.unfold.closed"));
+    const open = button(page, t("poster:plan.unfold.open"));
+    await expect(closed).toHaveAttribute("aria-pressed", "true");
+    await open.click();
+    await expect(open).toHaveAttribute("aria-pressed", "true");
+    await expect(closed).toHaveAttribute("aria-pressed", "false");
+    // The arrow keys fold it on from there.
+    const way = page.getByRole("slider", {
+      name: t("poster:plan.unfold.label"),
+    });
+    await way.press("End");
+    await expect(button(page, t("poster:plan.unfold.back"))).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
   }
 );
 

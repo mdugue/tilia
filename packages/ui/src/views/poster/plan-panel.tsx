@@ -1,8 +1,8 @@
+import { TextAreaField } from "../../components/editors/form-parts";
 import { useTranslation } from "../../i18n";
+import type { BackCounts, HeldCount } from "./back-parts";
 import { Choice } from "./choice";
 import { FOLD_TEXTS, paperUnder } from "./fold";
-import { namesLeftOut } from "./fold-back";
-import type { FoldBack } from "./fold-back";
 import type { PosterLook } from "./look";
 import { isLargePaper } from "./paper";
 import type { PaperFit } from "./paper";
@@ -11,18 +11,27 @@ import type { Output } from "./print-step";
 import { SwitchRow } from "./section-title";
 import type { Plan } from "./use-plan";
 
-/** The two sides of a plan, one shown at a time. */
-export const PLAN_SIDES = ["front", "back"] as const;
+/** How a plan is looked at: one of its sides laid flat, or folded up in the hand. */
+export const PLAN_SIDES = ["front", "back", "folded"] as const;
 export type PlanSide = (typeof PLAN_SIDES)[number];
 
 /** How the names of the plan come out: on creases or beside them all. */
-const CreaseNote = ({ crossed, fit }: { crossed: number; fit: PaperFit }) => {
+const CreaseNote = ({
+  crossed,
+  fit,
+}: {
+  crossed: number | null;
+  fit: PaperFit;
+}) => {
   const { t } = useTranslation("poster");
+  const count = crossed ?? 0;
   const tooSmall =
     fit.readability === "partly" || fit.readability === "tooSmall";
   return (
     <p className="text-muted-foreground m-0 text-xs">
-      {crossed === 0 ? t("plan.clear") : t("plan.crossed", { count: crossed })}
+      {crossed === 0 ? t("plan.clear") : null}
+      {count > 0 ? t("plan.crossed", { count }) : null}
+      {crossed === null ? t("plan.bent") : null}
       {tooSmall ? ` ${t("plan.tooSmall")}` : null}
     </p>
   );
@@ -53,28 +62,143 @@ const FoldSteps = ({ fit }: { fit: PaperFit }) => {
   );
 };
 
+/** Under a part that not all of it finds room for: how much does. */
+const HeldNote = ({ counted }: { counted: HeldCount | null }) => {
+  const { t } = useTranslation("poster");
+  if (!counted || (counted.held === counted.of && counted.of > 0)) {
+    return null;
+  }
+  return (
+    <p className="text-muted-foreground m-0 text-xs">
+      {counted.of === 0
+        ? t("plan.nobody")
+        : t("plan.held", { count: counted.of, held: counted.held })}
+    </p>
+  );
+};
+
+/** What the back carries, each part on its own: only the cover and the register are on at first. */
+const BackSection = ({
+  blank,
+  counts,
+  look,
+  onChange,
+  onRecipients,
+  recipients,
+}: {
+  blank: boolean;
+  counts: BackCounts;
+  look: PosterLook;
+  onChange: (change: Partial<PosterLook>) => void;
+  /** Who the plans are for, one a line. */
+  recipients: string;
+  onRecipients: (written: string) => void;
+}) => {
+  const { t } = useTranslation("poster");
+  return (
+    <section className="flex flex-col gap-2">
+      <span className="text-sm font-medium">{t("plan.back")}</span>
+      <SwitchRow
+        checked={look.foldCover}
+        onChange={(foldCover) => {
+          onChange({ foldCover });
+        }}
+      >
+        {t("plan.cover")}
+      </SwitchRow>
+      {look.foldCover ? (
+        <div className="flex flex-col gap-1">
+          <TextAreaField
+            label={t("plan.dedication.label")}
+            onChange={onRecipients}
+            placeholder={t("plan.dedication.example")}
+            rows={2}
+            value={recipients}
+          />
+          <p className="text-muted-foreground m-0 text-xs">
+            {t("plan.dedication.hint")}
+          </p>
+        </div>
+      ) : null}
+      <SwitchRow
+        checked={look.foldRegister}
+        onChange={(foldRegister) => {
+          onChange({ foldRegister });
+        }}
+      >
+        {t("register.title")}
+      </SwitchRow>
+      {counts.leftOut > 0 ? (
+        <p className="text-muted-foreground m-0 text-xs">
+          {t("plan.leftOut", { count: counts.leftOut })}
+        </p>
+      ) : null}
+      <SwitchRow
+        checked={look.foldGaps}
+        onChange={(foldGaps) => {
+          onChange({ foldGaps });
+        }}
+      >
+        {t("plan.gaps.title")}
+      </SwitchRow>
+      <HeldNote counted={counts.gaps} />
+      <SwitchRow
+        checked={look.foldLives}
+        onChange={(foldLives) => {
+          onChange({ foldLives });
+        }}
+      >
+        {t("plan.lives.title")}
+      </SwitchRow>
+      <HeldNote counted={counts.lives} />
+      <SwitchRow
+        checked={look.foldNotes}
+        onChange={(foldNotes) => {
+          onChange({ foldNotes });
+        }}
+      >
+        {t("plan.notes")}
+      </SwitchRow>
+      {counts.notes === 0 ? (
+        <p className="text-muted-foreground m-0 text-xs">{t("plan.full")}</p>
+      ) : null}
+      {blank ? (
+        <p className="text-muted-foreground m-0 text-xs">{t("plan.blank")}</p>
+      ) : null}
+    </section>
+  );
+};
+
 /**
  * A folded plan's paper: the sheet that suits the tree or another one, how
  * large its names are, what its back carries, and how it is folded.
  */
 export const PlanPanel = ({
-  back,
+  blank,
+  counts,
   plan: { crossed, fits, ready, recommended },
   look,
   onLook,
   onChoosePaper,
   onSide,
   onOutput,
+  onRecipients,
   output,
+  recipients,
   side,
 }: {
   plan: Plan;
-  back: FoldBack | null;
+  /** Nothing is printed on the back. */
+  blank: boolean;
+  /** How much of the back's parts finds room. */
+  counts: BackCounts;
+  recipients: string;
+  onRecipients: (written: string) => void;
   look: PosterLook;
   onLook: (change: Partial<PosterLook>) => void;
   onChoosePaper: (id: string) => void;
-  /** The side shown; `null` while the back is blank. */
-  side: PlanSide | null;
+  /** How the plan is shown now. */
+  side: PlanSide;
   onSide: (side: PlanSide) => void;
   output: Output;
   onOutput: (output: Output) => void;
@@ -84,10 +208,19 @@ export const PlanPanel = ({
     return null;
   }
   const { fit } = ready;
-  const leftOut = back ? namesLeftOut(back, fit.panels, fit.height) : 0;
   const shop = output === "shop";
   return (
     <>
+      <section className="flex flex-col gap-1.5">
+        <span className="text-sm font-medium">{t("plan.side.label")}</span>
+        <Choice
+          label={t("plan.side.label")}
+          nameOf={(value) => t(`plan.side.${value}`)}
+          onChange={onSide}
+          value={side}
+          values={PLAN_SIDES.filter((value) => !(blank && value === "back"))}
+        />
+      </section>
       <section className="flex flex-col gap-2">
         <PaperAdvice
           chosen={fit}
@@ -110,41 +243,25 @@ export const PlanPanel = ({
           values={FOLD_TEXTS}
         />
       </section>
-      <section className="flex flex-col gap-2">
-        <span className="text-sm font-medium">{t("plan.back")}</span>
-        {side ? (
-          <Choice
-            label={t("plan.side.label")}
-            nameOf={(value) => t(`plan.side.${value}`)}
-            onChange={onSide}
-            value={side}
-            values={PLAN_SIDES}
-          />
-        ) : null}
-        <SwitchRow
-          checked={look.foldCover}
-          onChange={(foldCover) => {
-            onLook({ foldCover });
+      <BackSection
+        blank={blank}
+        counts={counts}
+        look={look}
+        onChange={(change) => {
+          onLook(change);
+          // What was changed is on the back: it is turned over to show it.
+          if (side === "front") {
             onSide("back");
-          }}
-        >
-          {t("plan.cover")}
-        </SwitchRow>
-        <SwitchRow
-          checked={look.foldRegister}
-          onChange={(foldRegister) => {
-            onLook({ foldRegister });
+          }
+        }}
+        onRecipients={(written) => {
+          onRecipients(written);
+          if (side === "front") {
             onSide("back");
-          }}
-        >
-          {t("register.title")}
-        </SwitchRow>
-        {leftOut > 0 ? (
-          <p className="text-muted-foreground m-0 text-xs">
-            {t("plan.leftOut", { count: leftOut })}
-          </p>
-        ) : null}
-      </section>
+          }
+        }}
+        recipients={recipients}
+      />
       <SwitchRow
         checked={shop}
         onChange={(next) => {

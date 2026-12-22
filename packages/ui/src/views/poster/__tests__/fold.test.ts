@@ -11,11 +11,18 @@ import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 
 import { chooseFold, FOLD_SHEETS, namesOnCreases, paperUnder } from "../fold";
 import type { FoldFit, FoldText, TextMeasure } from "../fold";
-import { freePanels, namesLeftOut, wrappedTo } from "../fold-back";
 import { onFoldedSheet } from "../fold-dodge";
+import { timelineOnFold } from "../fold-rows";
 import { BOX_WIDTH, layoutPoster, textRoomOf } from "../layout";
-import type { PosterBox, PosterLayout, PosterPart, TreeForm } from "../layout";
+import type {
+  PosterBox,
+  PosterKind,
+  PosterLayout,
+  PosterPart,
+  TreeForm,
+} from "../layout";
 import { registerOf } from "../register";
+import { AXIS } from "../timeline";
 import { WORDS } from "./words";
 
 const FORMS: readonly TreeForm[] = ["staggered", "classic", "sideways"];
@@ -45,7 +52,8 @@ const tree = (
   part: PosterPart,
   rootId: string,
   generations: number,
-  treeForm: TreeForm
+  treeForm: TreeForm,
+  kind: PosterKind = "tree"
 ): PosterLayout =>
   layoutPoster(snapshot, {
     across: false,
@@ -64,7 +72,7 @@ const tree = (
       stepChildren: true,
       unnamed: true,
     },
-    kind: "tree",
+    kind,
     legend: true,
     livingYears: true,
     otherParents: false,
@@ -195,37 +203,59 @@ describe("names and creases", () => {
 });
 
 /** A back with a register of `count` names. */
-const back = (count: number) => ({
-  cover: true,
-  register: {
-    heading: "Names",
-    howTo: "How to",
-    lines: Array.from({ length: count }, () => ({
-      letter: null,
-      name: "A",
-      squares: "A1",
-      years: "",
-    })),
-  },
-});
 
-describe("the back", () => {
-  test("cover and, with an even number of columns, the other end stay free", () => {
-    expect(freePanels({ columns: 4, rows: 3 }, true)).toHaveLength(10);
-    expect(freePanels({ columns: 3, rows: 3 }, true)).toHaveLength(8);
-    expect(freePanels({ columns: 3, rows: 3 }, false)).toHaveLength(9);
-  });
+describe("the other kinds", () => {
+  test.each([4, 5, 6])(
+    "the middle of a fan of %d generations lies in a panel",
+    (generations) => {
+      const layout = tree("ancestors", home, generations, "classic", "fan");
+      const { best } = chooseFold([{ form: "classic", layout }], "easy");
+      const { fan } = layout;
+      if (!(best && fan)) {
+        throw new Error("No fan on a sheet");
+      }
+      const x = best.left + fan.centre.x * best.scale;
+      const y = best.top + fan.centre.y * best.scale;
+      const wide = best.width / best.panels.columns;
+      const high = best.height / best.panels.rows;
+      // The name in the middle, 34 mm wide and 18 high at scale 1.
+      expect(Math.floor((x - 17 * best.scale) / wide)).toBe(
+        Math.floor((x + 17 * best.scale) / wide)
+      );
+      expect(Math.floor((y - 9 * best.scale) / high)).toBe(
+        Math.floor((y + 9 * best.scale) / high)
+      );
+    }
+  );
 
-  test("names the register has no room for are counted", () => {
-    const panels = { columns: 3, rows: 3 };
-    expect(namesLeftOut(back(40), panels, 297)).toBe(0);
-    expect(namesLeftOut(back(1000), panels, 297)).toBeGreaterThan(0);
-  });
-
-  test("a text is broken at its spaces", () => {
-    expect(wrappedTo("aa bb cc", 5, (text) => text.length)).toEqual([
-      "aa bb",
-      "cc",
-    ]);
+  test("a crease across runs between two rows of a timeline", () => {
+    for (const part of ["ancestors", "descendants"] as const) {
+      const layout = tree(
+        part,
+        part === "ancestors" ? home : elder,
+        6,
+        "classic",
+        "timeline"
+      );
+      const { best } = chooseFold([{ form: "classic", layout }], "easy");
+      if (!best) {
+        throw new Error("No sheet was found");
+      }
+      const { crossed, layout: placed } = timelineOnFold(
+        layout,
+        best,
+        WORDS.width
+      );
+      const { timeline, fold } = placed;
+      if (!(timeline && fold)) {
+        throw new Error("No timeline on a sheet");
+      }
+      for (let row = 1; row < best.panels.rows; row += 1) {
+        const crease = (row * best.height) / best.panels.rows;
+        const rows = ((crease - fold.top) / best.scale - AXIS) / timeline.pitch;
+        expect(Math.abs(rows - Math.round(rows))).toBeLessThan(0.01);
+      }
+      expect(crossed).toBeLessThan(timeline.bars.length / 5);
+    }
   });
 });

@@ -67,8 +67,8 @@ test("a PDF of sheets has a page for each, every object where the table says", (
   const offsets = [
     ...text.slice(start).matchAll(/^(?<at>\d{10}) 00000 n $/gmu),
   ].map((match) => Number(match.groups?.at));
-  // Catalog, page tree, and per sheet its page, content and picture.
-  expect(offsets).toHaveLength(2 + 3 * 3);
+  // Catalog, page tree, per sheet its page and content, and the one picture.
+  expect(offsets).toHaveLength(2 + 3 * 2 + 1);
   for (const [index, offset] of offsets.entries()) {
     expect(text.slice(offset).startsWith(`${index + 1} 0 obj`)).toBe(true);
   }
@@ -78,4 +78,28 @@ test("a PDF of several pages names them all", () => {
   const page = { height: 100, pictures: [], width: 200 };
   const text = new TextDecoder("latin1").decode(pdfOfPages([page, page]));
   expect(text).toContain("/Count 2");
+});
+
+test("a picture that comes on several pages is written once", () => {
+  const picture = {
+    height: 100,
+    jpeg: new Uint8Array([0xff, 0xd8, 0xff, 0xd9]),
+    pixelHeight: 5,
+    pixelWidth: 20,
+    width: 200,
+    x: 0,
+    y: 0,
+  };
+  const front = { height: 100, pictures: [picture], width: 200 };
+  const text = new TextDecoder("latin1").decode(
+    pdfOfPages([
+      front,
+      { height: 100, pictures: [{ ...picture }], width: 200 },
+      front,
+      { height: 100, pictures: [{ ...picture }], width: 200 },
+    ])
+  );
+  expect(text).toContain("/Count 4");
+  expect(text.split("/Subtype /Image")).toHaveLength(4);
+  expect(text.split("/Im0 5 0 R")).toHaveLength(3);
 });

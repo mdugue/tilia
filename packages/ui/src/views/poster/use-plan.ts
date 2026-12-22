@@ -2,15 +2,22 @@ import type { TreeSnapshot } from "@urahn/core";
 import { useDeferredValue, useMemo } from "react";
 
 import { useTranslation } from "../../i18n";
+import { useLabels } from "../../lib/labels";
+import { useSnapshot } from "../../state/app";
 import type { ArtWords } from "./art-words";
+import { gapsOf, livesOf, nearestFirst } from "./back-content";
+import type { BackWords } from "./back-content";
+import { countsOf, placeBack } from "./back-parts";
+import type { BackCounts, FoldBack, RegisterLine } from "./back-parts";
 import { chooseFold, namesOnCreases } from "./fold";
 import type { FoldFit, FoldForm, TextMeasure } from "./fold";
-import type { FoldBack, RegisterLine } from "./fold-back";
 import { onFoldedSheet } from "./fold-dodge";
+import { timelineOnFold } from "./fold-rows";
 import { layoutPoster } from "./layout";
 import type { PosterLayout, PosterOptions, TreeForm } from "./layout";
+import { sideOf } from "./look";
 import type { PosterLook } from "./look";
-import type { useRegister } from "./register-page";
+import type { Letter } from "./register-page";
 
 /** The forms tried for a sheet, the one drawn where they do as well first. */
 const TRIED: readonly TreeForm[] = ["staggered", "classic", "sideways"];
@@ -35,8 +42,8 @@ export interface Plan {
   fits: FoldFit[];
   recommended: FoldFit | undefined;
   ready: { fit: FoldFit; layout: PosterLayout } | null;
-  /** How many names still lie on a crease. */
-  crossed: number;
+  /** How many names still lie on a crease; `null` where they are bent around rings, and some always do. */
+  crossed: number | null;
 }
 
 const NO_PLAN: Plan = {
@@ -47,7 +54,7 @@ const NO_PLAN: Plan = {
 };
 
 /**
- * A tree as a plan to fold: the sheet that suits it (`chooseFold`) or the
+ * A poster as a plan to fold: the sheet that suits it (`chooseFold`) or the
  * one chosen, and the drawing on it with its names off the creases. `layout`
  * is the first form as the page has it; `null` where no plan is made.
  */
@@ -62,13 +69,18 @@ export const usePlan = (
   const calm = useDeferredValue(options);
   const { foldForm, foldText, sheet } = look;
   const { measure, nameStyle, words } = text;
+  const side = calm ? sideOf(calm.kind, sheet) : sheet;
   const forms = useMemo((): FoldForm[] => {
     if (!(layout && calm)) {
       return [];
     }
     const first = { form: calm.treeForm, layout };
     // Everyone is laid out by the worker, and only there.
-    if (foldForm !== "auto" || calm.part === "everyone") {
+    if (
+      calm.kind !== "tree" ||
+      foldForm !== "auto" ||
+      calm.part === "everyone"
+    ) {
       return [first];
     }
     return [
@@ -80,8 +92,8 @@ export const usePlan = (
     ];
   }, [layout, calm, snapshot, foldForm]);
   const choice = useMemo(
-    () => (forms.length > 0 ? chooseFold(forms, foldText, sheet) : null),
-    [forms, foldText, sheet]
+    () => (forms.length > 0 ? chooseFold(forms, foldText, side) : null),
+    [forms, foldText, side]
   );
   return useMemo(() => {
     const fit =
@@ -90,27 +102,96 @@ export const usePlan = (
     if (!(choice && fit && drawn)) {
       return NO_PLAN;
     }
+    const { fits, best: recommended } = choice;
+    if (drawn.boxes.length === 0) {
+      const { crossed, layout: placed } = timelineOnFold(drawn, fit, measure);
+      return {
+        crossed: drawn.timeline ? crossed : null,
+        fits,
+        ready: { fit, layout: placed },
+        recommended,
+      };
+    }
     const measured = { measure, nameStyle, words };
     const placed = onFoldedSheet(drawn, fit, measured);
     return {
       crossed: namesOnCreases(placed, fit, measured),
-      fits: choice.fits,
+      fits,
       ready: { fit, layout: placed },
-      recommended: choice.best,
+      recommended,
     };
   }, [choice, forms, paperId, measure, nameStyle, words]);
 };
 
-/** What a plan's back carries, as chosen; `null` where it stays blank. */
-export const usePlanBack = (
-  letters: ReturnType<typeof useRegister>,
-  plan: boolean,
-  { foldCover, foldRegister }: PosterLook
-): FoldBack | null => {
+/** The words of the back's parts, in the page's language. */
+const useBackWords = (nameStyle: TextMeasure["nameStyle"]): BackWords => {
   const { t } = useTranslation("poster");
+  const labels = useLabels();
+  return useMemo(
+    () => ({
+      children: (count) => t("plan.lives.children", { count }),
+      event: labels.event,
+      father: t("plan.gaps.father"),
+      mother: t("plan.gaps.mother"),
+      name: (personId) => labels.person(personId, nameStyle),
+      parent: t("plan.gaps.parent"),
+      when: ({ dateValue, placeId }) =>
+        [labels.date(dateValue, "short"), labels.place(placeId, 1)]
+          .filter(Boolean)
+          .join(", "),
+    }),
+    [t, labels, nameStyle]
+  );
+};
+
+const NO_COUNTS: BackCounts = {
+  gaps: null,
+  leftOut: 0,
+  lives: null,
+  notes: null,
+};
+
+/** What a plan's back carries, as chosen, and how much of it finds room; `null` where it stays blank. */
+export const usePlanBack = (
+  letters: readonly Letter[],
+  fit: FoldFit | undefined,
+  rootId: string,
+  look: PosterLook,
+  { measure, nameStyle }: TextMeasure
+): { back: FoldBack | null; counts: BackCounts } => {
+  const { t } = useTranslation("poster");
+  const snapshot = useSnapshot();
+  const words = useBackWords(nameStyle);
+  const {
+    foldCover,
+    foldGaps,
+    foldLives,
+    foldNotes,
+    foldRegister,
+    livingYears,
+  } = look;
+  const shown = useMemo(
+    () =>
+      foldGaps || foldLives
+        ? nearestFirst(
+            snapshot,
+            rootId,
+            letters.flatMap(({ lines }) => lines)
+          )
+        : [],
+    [snapshot, rootId, letters, foldGaps, foldLives]
+  );
+  const gaps = useMemo(
+    () => (foldGaps ? gapsOf(snapshot, shown, words) : null),
+    [foldGaps, snapshot, shown, words]
+  );
+  const lives = useMemo(
+    () => (foldLives ? livesOf(snapshot, shown, words, livingYears) : null),
+    [foldLives, snapshot, shown, words, livingYears]
+  );
   return useMemo(() => {
-    if (!(plan && (foldCover || foldRegister))) {
-      return null;
+    if (!(fit && (foldCover || foldRegister || gaps || lives || foldNotes))) {
+      return { back: null, counts: NO_COUNTS };
     }
     const lines = letters.flatMap(({ letter, lines: under }) =>
       under.map(({ name, squares, years }, index): RegisterLine => ({
@@ -120,14 +201,65 @@ export const usePlanBack = (
         years,
       }))
     );
-    return {
+    const back: FoldBack = {
       cover: foldCover,
+      dedication: "",
+      gaps: gaps && {
+        entries: gaps,
+        heading: t("plan.gaps.title"),
+        howTo: t("plan.gaps.howTo"),
+      },
+      lives: lives && {
+        entries: lives,
+        heading: t("plan.lives.title"),
+        // The register says it already.
+        howTo: foldRegister ? "" : t("plan.howTo"),
+      },
+      notes: foldNotes ? { heading: t("plan.notes") } : null,
       register: foldRegister
         ? { heading: t("register.title"), howTo: t("plan.howTo"), lines }
         : null,
     };
-  }, [letters, plan, foldCover, foldRegister, t]);
+    return {
+      back,
+      counts: countsOf(back, placeBack(back, fit.panels, fit, measure)),
+    };
+  }, [
+    letters,
+    fit,
+    foldCover,
+    foldRegister,
+    foldNotes,
+    gaps,
+    lives,
+    measure,
+    t,
+  ]);
 };
+
+/** More covers than this are not made in one file. */
+const MOST_COVERS = 20;
+
+/** The back once for each line of `written`: every one its own cover. */
+export const useBacks = (
+  back: FoldBack | null,
+  written: string
+): readonly FoldBack[] =>
+  useMemo(() => {
+    if (!back) {
+      return [];
+    }
+    const names = back.cover
+      ? written
+          .split("\n")
+          .map((line) => line.trim())
+          .filter(Boolean)
+          .slice(0, MOST_COVERS)
+      : [];
+    return names.length > 0
+      ? names.map((dedication) => ({ ...back, dedication }))
+      : [back];
+  }, [back, written]);
 
 /** The words and widths a plan's names are measured with. */
 export const useTextMeasure = (

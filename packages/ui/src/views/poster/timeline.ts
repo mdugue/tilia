@@ -35,8 +35,10 @@ export const TIMELINE_FONT = 2.2;
 /** The years after a name: this share of the name's height, this far behind it, in mm. */
 export const YEARS_SHARE = 0.82;
 export const YEARS_GAP = 1.3;
-const PAD = 0.8;
-const GAP = 1.5;
+/** The name stands in from the start of its bar. */
+export const NAME_PAD = 0.8;
+const PAD = NAME_PAD;
+export const GAP = 1.5;
 /** Room above and below the rows for the years. */
 export const AXIS = 14;
 /** Room left and right of the lives, in mm. */
@@ -83,6 +85,8 @@ export interface TimelineBar {
   strong: boolean;
   /** How far the bar and its name take up the row. */
   reach: number;
+  /** Where its name begins on a sheet to fold, moved past a crease; else at the bar's start. */
+  nameX?: number;
 }
 
 interface TimelineLink {

@@ -1,0 +1,201 @@
+import { beforeAll, describe, expect, test } from "bun:test";
+
+import {
+  createDemoTree,
+  isTreatedAsLiving,
+  loadSnapshot,
+  openTreeStore,
+  parentsOf,
+} from "@urahn/core";
+import type { TreeSnapshot } from "@urahn/core";
+import { createBunSqliteTestAdapter } from "@urahn/core/testing";
+
+import { gapsOf, livesOf, nearestFirst } from "../back-content";
+import type { BackWords, OnFront } from "../back-content";
+import {
+  countsOf,
+  freePanels,
+  placeBack,
+  sharedOut,
+  wrappedTo,
+} from "../back-parts";
+import type { FoldBack, PersonEntry } from "../back-parts";
+
+const measure = (text: string): number => text.length * 0.5;
+const A4 = { height: 297, width: 210 };
+const PANELS = { columns: 3, rows: 3 };
+
+const entries = (count: number): PersonEntry[] =>
+  Array.from({ length: count }, (_, index) => ({
+    lines: ["Vater", "Mutter"],
+    name: `Person ${index}`,
+    squares: "A1",
+    years: "",
+  }));
+
+const back = (names: number, more: Partial<FoldBack> = {}): FoldBack => ({
+  cover: true,
+  dedication: "",
+  gaps: null,
+  lives: null,
+  notes: null,
+  register: {
+    heading: "Register",
+    howTo: "Buchstabe und Zahl nennen das Feld auf der Vorderseite.",
+    lines: Array.from({ length: names }, () => ({
+      letter: null,
+      name: "Johann Lange",
+      squares: "A1",
+      years: "",
+    })),
+  },
+  ...more,
+});
+
+const part = (count: number) => ({
+  entries: entries(count),
+  heading: "Weiße Flecken",
+  howTo: "Wer etwas weiß, trägt es hier ein.",
+});
+
+const counted = (content: FoldBack) =>
+  countsOf(content, placeBack(content, PANELS, A4, measure));
+
+/** The panel of an A4 sheet a place lies in. */
+const panelOf = ({ x, y }: { x: number; y: number }): string =>
+  `${Math.floor(x / 70)}:${Math.floor(y / 99)}`;
+
+describe("the back's panels", () => {
+  test("cover and, with an even number of columns, the other end stay free", () => {
+    expect(freePanels({ columns: 4, rows: 3 }, true)).toHaveLength(10);
+    expect(freePanels(PANELS, true)).toHaveLength(8);
+    expect(freePanels(PANELS, false)).toHaveLength(9);
+  });
+
+  test("names the register has no room for are counted", () => {
+    expect(counted(back(40)).leftOut).toBe(0);
+    expect(counted(back(1000)).leftOut).toBeGreaterThan(0);
+  });
+
+  test("no name leaves the register for another part", () => {
+    const full = counted(back(1000)).leftOut;
+    const shared = counted(
+      back(1000, { gaps: part(5), lives: part(5), notes: { heading: "" } })
+    );
+    expect(shared.leftOut).toBe(full);
+    expect(shared).toMatchObject({ gaps: { held: 0, of: 5 }, notes: 0 });
+  });
+
+  test("a small family has room for every part", () => {
+    expect(
+      counted(
+        back(20, { gaps: part(4), lives: part(4), notes: { heading: "" } })
+      )
+    ).toEqual({
+      gaps: { held: 4, of: 4 },
+      leftOut: 0,
+      lives: { held: 4, of: 4 },
+      notes: 3,
+    });
+  });
+
+  test("no entry runs out of its panel or lies on another part's", () => {
+    const placed = placeBack(
+      back(60, { gaps: part(40), lives: part(40), notes: { heading: "" } }),
+      PANELS,
+      A4,
+      measure
+    );
+    const used = [
+      placed.register?.cells ?? [],
+      placed.gaps?.entries ?? [],
+      placed.lives?.entries ?? [],
+      placed.notes,
+    ].map((cells) => new Set(cells.map(panelOf)));
+    const all = used.flatMap((panels) => [...panels]);
+    expect(new Set(all).size).toBe(all.length);
+    for (const { lines, y } of placed.gaps?.entries ?? []) {
+      expect((y % 99) + 4.3 + lines.length * 7.5).toBeLessThanOrEqual(90.01);
+    }
+  });
+
+  test("panels are shared out in turn, each part no more than it fills", () => {
+    expect(sharedOut(5, [9, 1, 4])).toEqual([2, 1, 2]);
+    expect(sharedOut(9, [2, 0, 3])).toEqual([2, 0, 3]);
+    expect(sharedOut(0, [2, 2])).toEqual([0, 0]);
+  });
+
+  test("a text is broken at its spaces", () => {
+    expect(wrappedTo("aa bb cc", 5, (text) => text.length)).toEqual([
+      "aa bb",
+      "cc",
+    ]);
+  });
+});
+
+describe("what the back says", () => {
+  let snapshot: TreeSnapshot;
+  let home = "";
+  let front: OnFront[] = [];
+
+  const words: BackWords = {
+    children: (count) => `${count} Kinder`,
+    event: (event) => event.type,
+    father: "Vater",
+    mother: "Mutter",
+    name: (personId) => personId,
+    parent: "Elternteil",
+    when: (event) => event.dateValue ?? "",
+  };
+
+  beforeAll(async () => {
+    const store = await openTreeStore(createBunSqliteTestAdapter());
+    const { homePersonId } = await createDemoTree(store, {});
+    snapshot = await loadSnapshot(store.db);
+    home = homePersonId;
+    front = [...snapshot.persons.keys()].map((personId) => ({
+      personId,
+      squares: "A1",
+      years: "",
+    }));
+  });
+
+  test("the nearest ancestors come before everyone else", () => {
+    const [first, second, third] = nearestFirst(snapshot, home, front);
+    expect(first?.personId).toBe(home);
+    const parents = parentsOf(snapshot, home).map(({ parentId }) => parentId);
+    expect(parents).toContain(second?.personId ?? "");
+    expect(parents).toContain(third?.personId ?? "");
+  });
+
+  test("a gap names exactly the parents who are missing", () => {
+    const gaps = new Map(
+      gapsOf(snapshot, front, words).map(({ lines, name }) => [name, lines])
+    );
+    expect(gaps.size).toBeGreaterThan(0);
+    for (const { personId } of front) {
+      const known = new Set(
+        parentsOf(snapshot, personId).map(({ parentId }) => parentId)
+      ).size;
+      expect(gaps.get(personId)?.length ?? 0).toBe(Math.max(0, 2 - known));
+    }
+  });
+
+  test("lives are told of the dead alone", () => {
+    const lives = livesOf(snapshot, front, words, true);
+    expect(lives.length).toBeGreaterThan(5);
+    expect(lives.some(({ name }) => isTreatedAsLiving(snapshot, name))).toBe(
+      false
+    );
+  });
+
+  test("without the years of the living, no wedding with one of them is dated", () => {
+    const dated = livesOf(snapshot, front, words, false).flatMap(({ lines }) =>
+      lines.filter((line) => line.startsWith("∞ ") && line.includes(", "))
+    );
+    for (const line of dated) {
+      const partner = line.slice(2, line.indexOf(","));
+      expect(isTreatedAsLiving(snapshot, partner)).toBe(false);
+    }
+  });
+});

@@ -29,7 +29,7 @@ interface PosterGrid {
 }
 
 /** Where the drawing stands in the room it does not fill: a little above the middle. */
-const OPTICAL_MIDDLE = 0.46;
+export const OPTICAL_MIDDLE = 0.46;
 
 /** The entries of a legend that stands under the drawing, else none. */
 export const footLegend = (
@@ -160,7 +160,11 @@ export const placesOf = (layout: PosterLayout): Place[] => {
   const { timeline } = layout;
   if (timeline) {
     for (const bar of timeline.bars) {
-      places.push([bar.personId, bar.x0, rowY(bar.row, timeline.pitch)]);
+      places.push([
+        bar.personId,
+        bar.nameX ?? bar.x0,
+        rowY(bar.row, timeline.pitch),
+      ]);
     }
   }
   return places;

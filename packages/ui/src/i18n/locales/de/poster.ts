@@ -300,7 +300,12 @@ export default {
       "A4-across": "A4 quer",
       "A4-upright": "A4 hoch",
     },
-    side: { label: "Seite", front: "Vorderseite", back: "Rückseite" },
+    side: {
+      label: "Ansicht",
+      front: "Vorderseite",
+      back: "Rückseite",
+      folded: "Gefaltet",
+    },
     text: {
       label: "Schriftgröße",
       compact: "Kompakt",
@@ -318,6 +323,38 @@ export default {
     howTo: "Buchstabe und Zahl nennen das Feld auf der Vorderseite.",
     printHint:
       "Beidseitig drucken und im Druckdialog „Tatsächliche Größe“ bzw. 100 % wählen.",
+    unfold: {
+      label: "Auf- und zufalten",
+      preview: "Gefaltet: {{title}}",
+      closed: "Zugeklappt",
+      strip: "Aufgezogen",
+      open: "Offen",
+      back: "Rückseite",
+    },
+    dedication: {
+      label: "Widmung",
+      example: "Für Leonie",
+      hint: "Steht auf dem Umschlag. Mehrere Zeilen ergeben mehrere Exemplare in einem PDF, jedes mit eigener Widmung.",
+    },
+    bent: "Namen, die um einen Ring laufen, queren an einigen Stellen einen Knick. Lesbar bleiben sie.",
+    gaps: {
+      title: "Weiße Flecken",
+      howTo: "Wessen Eltern noch fehlen. Wer etwas weiß, trägt es hier ein.",
+      father: "Vater",
+      mother: "Mutter",
+      parent: "Elternteil",
+    },
+    lives: {
+      title: "Lebensläufe",
+      children_one: "{{count}} Kind",
+      children_other: "{{count}} Kinder",
+    },
+    notes: "Platz für Notizen",
+    held_one: "{{held}} von {{count}} Person passt auf die Rückseite.",
+    held_other: "{{held}} von {{count}} Personen passen auf die Rückseite.",
+    nobody: "Dafür ist auf dieser Seite niemand dabei.",
+    full: "Dafür ist auf der Rückseite kein Feld mehr frei.",
+    blank: "Die Rückseite bleibt leer.",
     steps: {
       title: "So wird daraus ein Faltplan",
       printShort: "Beidseitig drucken, über die kurze Kante gewendet.",

@@ -300,7 +300,7 @@ export default {
       "A4-across": "A4 landscape",
       "A4-upright": "A4 portrait",
     },
-    side: { label: "Side", front: "Front", back: "Back" },
+    side: { label: "View", front: "Front", back: "Back", folded: "Folded" },
     text: {
       label: "Text size",
       compact: "Compact",
@@ -318,6 +318,39 @@ export default {
     howTo: "Letter and number name the panel on the front.",
     printHint:
       "Print on both sides and choose “Actual size” or 100% in the print dialog.",
+    unfold: {
+      label: "Fold and unfold",
+      preview: "Folded: {{title}}",
+      closed: "Closed",
+      strip: "Pulled apart",
+      open: "Open",
+      back: "Back",
+    },
+    dedication: {
+      label: "Dedication",
+      example: "For Leonie",
+      hint: "Printed on the cover. Several lines make several copies in one PDF, each with its own dedication.",
+    },
+    bent: "Names set around a ring cross a fold in some places. They stay readable.",
+    gaps: {
+      title: "Blank spots",
+      howTo:
+        "People whose parents are still missing. If you know more, write it in here.",
+      father: "Father",
+      mother: "Mother",
+      parent: "Parent",
+    },
+    lives: {
+      title: "Life stories",
+      children_one: "{{count}} child",
+      children_other: "{{count}} children",
+    },
+    notes: "Room for notes",
+    held_one: "{{held}} of {{count}} person fits on the back.",
+    held_other: "{{held}} of {{count}} people fit on the back.",
+    nobody: "Nobody on this sheet belongs here.",
+    full: "No panel is left for this on the back.",
+    blank: "The back stays blank.",
     steps: {
       title: "How to fold it",
       printShort: "Print on both sides, flipped on the short edge.",

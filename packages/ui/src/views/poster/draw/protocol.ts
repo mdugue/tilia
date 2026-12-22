@@ -1,6 +1,6 @@
 import type { PosterStyle } from "../art";
 import type { ArtWordsData } from "../art-words";
-import type { FoldBack } from "../fold-back";
+import type { FoldBack } from "../back-parts";
 import type { FontFile } from "../fonts";
 import type { PosterLayout } from "../layout";
 import type { FontMetrics } from "../metrics";

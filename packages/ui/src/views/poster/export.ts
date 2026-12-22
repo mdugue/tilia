@@ -355,7 +355,7 @@ const PAINTED_SHARE = 0.9;
  */
 export const exportPoster = async ({
   drawing,
-  back,
+  backs = [],
   format,
   width,
   height,
@@ -365,8 +365,8 @@ export const exportPoster = async ({
   progress,
 }: {
   drawing: PosterDrawing;
-  /** The reverse of the sheet, the second page of a PDF. */
-  back?: PosterDrawing | null;
+  /** The reverse of the sheet, the second page of a PDF; with several, the sheet comes again before each. */
+  backs?: readonly PosterDrawing[];
   format: ExportFormat;
   width: number;
   height: number;
@@ -391,7 +391,7 @@ export const exportPoster = async ({
   }
   const dpi = dpiFor(format, width, height);
   if (format === "pdf") {
-    const sides = back ? [drawing, back] : [drawing];
+    const sides = [drawing, ...backs];
     const pages: PdfPage[] = [];
     for (const [index, side] of sides.entries()) {
       pages.push(
@@ -400,8 +400,13 @@ export const exportPoster = async ({
         })
       );
     }
+    const [front, ...reverses] = pages;
     return {
-      bytes: pdfOfPages(pages),
+      bytes: pdfOfPages(
+        front && reverses.length > 0
+          ? reverses.flatMap((reverse) => [front, reverse])
+          : pages
+      ),
       dpi,
       mimeType,
       name,

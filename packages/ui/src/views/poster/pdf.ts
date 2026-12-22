@@ -46,14 +46,20 @@ export const pdfOfPages = (pages: readonly PdfPage[]): Uint8Array => {
     write("\nendobj\n");
   };
   // Objects: 1 catalog, 2 pages, then per page its page, its content and
-  // its pictures.
+  // its pictures. A picture that comes again on another page is kept once.
   const pageIds: number[] = [];
+  const pictureIds = new Map<PdfPicture, number>();
   let next = 3;
   const plan = pages.map((page) => {
     const id = next;
     pageIds.push(id);
-    next += 2 + page.pictures.length;
-    return { content: id + 1, first: id + 2, id, page };
+    next += 2;
+    const fresh = page.pictures.filter((picture) => !pictureIds.has(picture));
+    for (const picture of fresh) {
+      pictureIds.set(picture, next);
+      next += 1;
+    }
+    return { content: id + 1, fresh, id, page };
   });
   write("%PDF-1.4\n%âãÏÓ\n");
   object(1, () => {
@@ -64,9 +70,11 @@ export const pdfOfPages = (pages: readonly PdfPage[]): Uint8Array => {
       `<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${pages.length} >>`
     );
   });
-  for (const { id, content, first, page } of plan) {
+  for (const { id, content, fresh, page } of plan) {
     const names = page.pictures
-      .map((_, index) => `/Im${index} ${first + index} 0 R`)
+      .map(
+        (picture, index) => `/Im${index} ${pictureIds.get(picture) ?? 0} 0 R`
+      )
       .join(" ");
     object(id, () => {
       write(
@@ -84,8 +92,8 @@ export const pdfOfPages = (pages: readonly PdfPage[]): Uint8Array => {
       write(drawn);
       write("\nendstream");
     });
-    for (const [index, picture] of page.pictures.entries()) {
-      object(first + index, () => {
+    for (const picture of fresh) {
+      object(pictureIds.get(picture) ?? 0, () => {
         write(
           `<< /Type /XObject /Subtype /Image /Width ${picture.pixelWidth} /Height ${picture.pixelHeight} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${picture.jpeg.length} >>\nstream\n`
         );

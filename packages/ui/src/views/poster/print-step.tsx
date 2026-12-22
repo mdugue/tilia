@@ -450,7 +450,7 @@ const hintOf = (tiled: boolean, bleed: number) => {
  */
 export const ExportFoot = ({
   background,
-  backOf,
+  backsOf,
   bleed,
   card,
   drawingOf,
@@ -483,8 +483,8 @@ export const ExportFoot = ({
   drawingOf: () => PosterDrawing | null;
   /** A folded plan's front, also while its back is shown. */
   frontOf: () => PosterDrawing | null;
-  /** A folded plan's back, the second page of its PDF; else none. */
-  backOf: () => PosterDrawing | null;
+  /** A folded plan's back, the second page of its PDF, one for each cover; else none. */
+  backsOf: () => PosterDrawing[];
   /** The sheets to glue the poster from, where it is split. */
   tiles: TilePlan | null;
   title: string;
@@ -541,7 +541,7 @@ export const ExportFoot = ({
         ? drawingOfSvg(sheetRef.current)
         : frontOf(),
       {
-        back: backOf(),
+        backs: backsOf(),
         background,
         format: "pdf",
         height: sheet.height,

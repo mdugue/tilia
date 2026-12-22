@@ -300,7 +300,12 @@ export default {
       "A4-across": "A4 horizontal",
       "A4-upright": "A4 vertical",
     },
-    side: { label: "Cara", front: "Anverso", back: "Reverso" },
+    side: {
+      label: "Vista",
+      front: "Anverso",
+      back: "Reverso",
+      folded: "Plegado",
+    },
     text: {
       label: "Tamaño del texto",
       compact: "Compacto",
@@ -318,6 +323,38 @@ export default {
     howTo: "La letra y el número indican el panel del anverso.",
     printHint:
       "Imprime a doble cara y elige «Tamaño real» o 100 % en el cuadro de impresión.",
+    unfold: {
+      label: "Plegar y desplegar",
+      preview: "Plegado: {{title}}",
+      closed: "Cerrado",
+      strip: "Extendido",
+      open: "Abierto",
+      back: "Reverso",
+    },
+    dedication: {
+      label: "Dedicatoria",
+      example: "Para Leonie",
+      hint: "Aparece en la portada. Con varias líneas obtienes varios ejemplares en un solo PDF, cada uno con su dedicatoria.",
+    },
+    bent: "Los nombres dispuestos alrededor de un anillo cruzan un pliegue en algunos puntos. Siguen siendo legibles.",
+    gaps: {
+      title: "Espacios en blanco",
+      howTo: "Personas cuyos padres aún faltan. Si sabes algo, anótalo aquí.",
+      father: "Padre",
+      mother: "Madre",
+      parent: "Progenitor",
+    },
+    lives: {
+      title: "Vidas en breve",
+      children_one: "{{count}} hijo",
+      children_other: "{{count}} hijos",
+    },
+    notes: "Espacio para notas",
+    held_one: "{{held}} de {{count}} persona cabe en el reverso.",
+    held_other: "{{held}} de {{count}} personas caben en el reverso.",
+    nobody: "En esta hoja no hay nadie para este apartado.",
+    full: "En el reverso ya no queda ningún panel libre.",
+    blank: "El reverso queda en blanco.",
     steps: {
       title: "Cómo plegarlo",
       printShort: "Imprime a doble cara, volteando por el borde corto.",

@@ -51,7 +51,7 @@ import type {
   PosterPart,
   TreeForm,
 } from "./layout";
-import { formatsOf, GENERATIONS, marksSomeone, sideOf } from "./look";
+import { FORMATS, GENERATIONS, marksSomeone, sideOf } from "./look";
 import type { Format, PosterLook } from "./look";
 import { SHEET_SIDES, sheetAround } from "./paper";
 import { centimetres } from "./print-step";
@@ -83,11 +83,9 @@ const FORMAT_ICONS: Record<Format, ReactNode> = {
 /** What is made: a poster, a plan to fold, or a card. */
 const FormatChoice = ({
   format,
-  kind,
   onChange,
 }: {
   format: Format;
-  kind: PosterKind;
   onChange: (format: Format) => void;
 }) => {
   const { t } = useTranslation("poster");
@@ -98,7 +96,7 @@ const FormatChoice = ({
       onChange={onChange}
       pictures={FORMAT_ICONS}
       value={format}
-      values={formatsOf(kind)}
+      values={FORMATS}
     />
   );
 };
@@ -1253,7 +1251,6 @@ export const DesignPanel = ({
         >
           <FormatChoice
             format={format}
-            kind={kind}
             onChange={(next) => {
               onShow({ format: next });
             }}

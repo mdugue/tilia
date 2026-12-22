@@ -15,7 +15,7 @@ import type { PaperFit, Panels, SheetSide } from "./paper";
 import { drawingHeight, frameOf } from "./register";
 
 /*
- * "Faltplan": a tree on a sheet that is folded like a road map. No format
+ * "Faltplan": a poster on a sheet that is folded like a road map. No format
  * is fixed: one pocket size, and the sheet grows panel by panel. Which
  * sheet a tree goes on follows from the tree: the smallest one on which its
  * names are as large as asked for, with few creases through them.
@@ -128,6 +128,14 @@ const OFFERED = new Set([
   "8x3",
   "4x5",
 ]);
+/** For a fan, whose middle wants a panel of its own: an odd number of columns. */
+const OFFERED_FOR_FANS = new Set([
+  "A4-upright",
+  "A3-upright",
+  "3x3",
+  "5x3",
+  "7x5",
+]);
 
 /** The smallest paper a plan can be printed on, to be cut out of it. */
 export const paperUnder = (width: number, height: number): string | null => {
@@ -213,7 +221,42 @@ const judgePlace = (
   return { crossed, root, used: used.size };
 };
 
-/** A tree on one sheet: as large as it fits, where fewest creases meet its names. */
+/** This much on either side of a fan's middle stays clear of creases: its name stands there, at scale 1. */
+const HEART = { high: 9, wide: 17 } as const;
+/** A fan folded through the person in its middle is only taken where nothing else is. */
+const HEART_COST = 4;
+
+/**
+ * A drawing without boxes standing at `left`, `top`: whether a crease runs
+ * through the middle of a fan, and through how many of the stems' middles.
+ * A timeline's rows are moved off the creases later (`fold-rows.ts`).
+ */
+const judgeHearts = (
+  layout: PosterLayout,
+  scale: number,
+  left: number,
+  top: number,
+  panelWidth: number,
+  panelHeight: number
+): { crossed: number; root: boolean } => {
+  const wide = HEART.wide * scale;
+  const high = HEART.high * scale;
+  const onCrease = ({ x, y }: { x: number; y: number }): boolean => {
+    const across = left + x * scale;
+    const down = top + y * scale;
+    return (
+      panelAt(across - wide, panelWidth) !==
+        panelAt(across + wide, panelWidth) ||
+      panelAt(down - high, panelHeight) !== panelAt(down + high, panelHeight)
+    );
+  };
+  return {
+    crossed: (layout.sun?.fans ?? []).filter(onCrease).length,
+    root: layout.fan ? onCrease(layout.fan.centre) : false,
+  };
+};
+
+/** A drawing on one sheet: as large as it fits, where fewest creases meet its names. */
 const judge = ({ form, layout }: FoldForm, sheet: FoldSheet): Judged | null => {
   const { width, height, panels } = sheet;
   const frame = frameOf(layout, width, height);
@@ -228,23 +271,29 @@ const judge = ({ form, layout }: FoldForm, sheet: FoldSheet): Judged | null => {
   const spareY = frame.room - high * scale;
   const panelWidth = width / panels.columns;
   const panelHeight = height / panels.rows;
-  const count = Math.max(1, layout.boxes.length);
+  const boxed = layout.boxes.length > 0;
+  const count = Math.max(
+    1,
+    boxed ? layout.boxes.length : (layout.sun?.fans.length ?? 0)
+  );
+  const rootCost = boxed ? ROOT_COST : HEART_COST;
+  const all = panels.columns * panels.rows;
+  const placeAt = (left: number, top: number) =>
+    boxed
+      ? judgePlace(layout.boxes, scale, left, top, panelWidth, panelHeight)
+      : {
+          ...judgeHearts(layout, scale, left, top, panelWidth, panelHeight),
+          used: all,
+        };
   let best = { burden: Number.POSITIVE_INFINITY, left: 0, top: 0, used: 1 };
   for (const i of PLACES_ACROSS) {
     for (const j of PLACES_DOWN) {
       const left = frame.margin + spareX + (spareX * i) / 3;
       const top = frame.margin + frame.head + (spareY * j) / 6;
-      const { crossed, root, used } = judgePlace(
-        layout.boxes,
-        scale,
-        left,
-        top,
-        panelWidth,
-        panelHeight
-      );
+      const { crossed, root, used } = placeAt(left, top);
       const burden =
         (crossed / count) * NAME_COST +
-        (root ? ROOT_COST : 0) +
+        (root ? rootCost : 0) +
         Math.hypot(
           (spareX * i) / 3 / width,
           (spareY * (j - MIDDLE_DOWN)) / 6 / height
@@ -256,7 +305,7 @@ const judge = ({ form, layout }: FoldForm, sheet: FoldSheet): Judged | null => {
     }
   }
   const share = readableShare(layout.nameSizes, scale);
-  const empty = 1 - best.used / (panels.columns * panels.rows);
+  const empty = 1 - best.used / all;
   return {
     cost:
       ((width * height) / SQUARE_MM) * (1 + best.burden + EMPTY_COST * empty),
@@ -337,6 +386,9 @@ export const chooseFold = (
     .toSorted((a, b) => b.fit.scale - a.fit.scale)[0]?.fit;
   const best =
     cheapest(FOLD_POINTS[text]) ?? cheapest(READABLE_POINTS) ?? largest;
+  const offered = drawn.some(({ layout }) => layout.fan)
+    ? OFFERED_FOR_FANS
+    : OFFERED;
   const fits = judged.flatMap(({ on, sheet }): FoldFit[] => {
     if (sheet.id === best?.paper.id) {
       return [best];
@@ -344,7 +396,7 @@ export const chooseFold = (
     const [suited] = on.toSorted(
       (a, b) => b.fit.scale - a.fit.scale || a.cost - b.cost
     );
-    return suited && OFFERED.has(sheet.id) ? [suited.fit] : [];
+    return suited && offered.has(sheet.id) ? [suited.fit] : [];
   });
   return { best, fits };
 };
