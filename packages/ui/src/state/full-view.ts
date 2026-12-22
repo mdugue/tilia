@@ -17,9 +17,18 @@ interface FullView {
   /** The picture the address shows; `null` where there is none. */
   place: string | null;
   on: boolean;
+  /**
+   * The window is another size for the view, or on its way back: what is laid
+   * out by its width stays, so a page and its draft are not built anew.
+   */
+  held: boolean;
 }
 
-export const useFullView = create<FullView>(() => ({ on: false, place: null }));
+export const useFullView = create<FullView>(() => ({
+  held: false,
+  on: false,
+  place: null,
+}));
 
 /**
  * What an address shows that can fill the screen. Two addresses of the same
@@ -46,8 +55,16 @@ export const fullViewPlace = (route: Route): string | null => {
   return null;
 };
 
+/** The window has its old size this long after the screen was given back, in ms. */
+const SETTLE_TIME = 300;
+
 /** Whether the screen was filled for the view, and is to be given back. */
 let filled = false;
+/** What the screen was last set for: the view, or the page around it. */
+let screenIsFor = false;
+/** The screen is changing now. */
+let changing = false;
+let settling: ReturnType<typeof setTimeout> | undefined;
 
 const fillScreen = async (): Promise<boolean> => {
   const { fillScreen: native } = getNativeBridge();
@@ -64,7 +81,6 @@ const fillScreen = async (): Promise<boolean> => {
 };
 
 const giveBackScreen = async (): Promise<void> => {
-  filled = false;
   const { fillScreen: native } = getNativeBridge();
   if (native) {
     await native(false);
@@ -73,31 +89,48 @@ const giveBackScreen = async (): Promise<void> => {
   }
 };
 
-const show = (on: boolean): void => {
-  useFullView.setState({ on });
-  document.documentElement.toggleAttribute("data-full-view", on);
+/**
+ * Brings the screen to what the view is now, one change after the other:
+ * filling it again before it was given back would do nothing.
+ */
+const matchScreen = async (): Promise<void> => {
+  if (changing) {
+    return;
+  }
+  changing = true;
+  while (screenIsFor !== useFullView.getState().on) {
+    screenIsFor = !screenIsFor;
+    try {
+      if (screenIsFor) {
+        // oxlint-disable-next-line no-await-in-loop -- one after the other is the point
+        filled = await fillScreen();
+      } else if (filled) {
+        filled = false;
+        // oxlint-disable-next-line no-await-in-loop -- as above
+        await giveBackScreen();
+      }
+    } catch {
+      // Refused: the picture has the whole window all the same.
+    }
+  }
+  changing = false;
+  if (!screenIsFor) {
+    settling = setTimeout(() => {
+      useFullView.setState({ held: false });
+    }, SETTLE_TIME);
+  }
 };
 
-const enterFullView = async (): Promise<void> => {
-  show(true);
-  try {
-    filled = await fillScreen();
-    if (filled && !useFullView.getState().on) {
-      // Left again before the screen was filled.
-      await giveBackScreen();
-    }
-  } catch {
-    // Refused: the picture has the whole window all the same.
-  }
+const show = (on: boolean): void => {
+  clearTimeout(settling);
+  useFullView.setState({ held: true, on });
+  document.documentElement.toggleAttribute("data-full-view", on);
+  void matchScreen();
 };
 
 export const leaveFullView = (): void => {
-  if (!useFullView.getState().on) {
-    return;
-  }
-  show(false);
-  if (filled) {
-    void giveBackScreen();
+  if (useFullView.getState().on) {
+    show(false);
   }
 };
 
@@ -106,7 +139,7 @@ export const toggleFullView = (): void => {
   if (on) {
     leaveFullView();
   } else if (place !== null) {
-    void enterFullView();
+    show(true);
   }
 };
 
@@ -119,10 +152,17 @@ export const followFullView = (route: Route): void => {
   }
 };
 
-const onFullscreenChange = (): void => {
-  if (filled && !document.fullscreenElement) {
+/** The system or the browser took the screen back: the view ends with it. */
+export const screenTakenBack = (): void => {
+  if (filled) {
     filled = false;
     leaveFullView();
+  }
+};
+
+const onFullscreenChange = (): void => {
+  if (!document.fullscreenElement) {
+    screenTakenBack();
   }
 };
 

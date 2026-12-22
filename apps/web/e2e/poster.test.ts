@@ -726,6 +726,13 @@ e2e(
     await expect.poll(left).toBeCloseTo(box?.x ?? 0, 0);
     await drag();
     await expect(closed).toHaveAttribute("aria-pressed", "false");
+
+    // Whole before the full view, whole in it and after it.
+    const whole = await width();
+    await button(page, t("common:canvas.fullView")).click();
+    await expect.poll(width).toBeGreaterThan(whole + 20);
+    await button(page, t("common:canvas.leaveFullView")).click();
+    await expect.poll(width).toBeCloseTo(whole, 0);
   }
 );
 

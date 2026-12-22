@@ -1,12 +1,11 @@
 import { Button } from "@ui-sdk/react/button";
 import { fileNameOfPath, hasMediaFile, playbackCopyOf } from "@urahn/core";
 import type { MediaItem, MediaKind, MediaLink } from "@urahn/core";
-import { useEffect } from "react";
 
+import { useFullViewNeeds } from "../../components/full-view-button";
 import { PictureStage } from "../../components/picture-stage";
 import { useLocale, useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
-import { leaveFullView } from "../../state/full-view";
 import { useRecordWording } from "../sources/record-link";
 import { describeRecord } from "../sources/record-ref";
 import { cropToPercent, dragOutEntry, formatBytes, kindOfItem } from "./logic";
@@ -170,17 +169,12 @@ export const Preview = ({ item, links, onSaveCopy }: PreviewProps) => {
   const copy = kind === "video" ? playbackCopyOf(snapshot, item.id) : null;
   const { original, load } = useOriginal(copy ?? item, LOADED_KINDS.has(kind));
   const saveCopy = <SaveCopyButton onSaveCopy={onSaveCopy} />;
-  // Going on from a photo to a film: nothing here has the screen alone.
-  const isPicture =
+  useFullViewNeeds(
     kind === "image" &&
-    (original.status === "ready" ||
-      original.status === "loading" ||
-      (original.status === "missing" && item.thumbnailDataUrl !== null));
-  useEffect(() => {
-    if (!isPicture) {
-      leaveFullView();
-    }
-  }, [isPicture]);
+      (original.status === "ready" ||
+        original.status === "loading" ||
+        (original.status === "missing" && item.thumbnailDataUrl !== null))
+  );
 
   if (!LOADED_KINDS.has(kind)) {
     return (

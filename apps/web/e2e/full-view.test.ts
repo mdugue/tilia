@@ -6,8 +6,15 @@ import {
   byRoleStarting,
   linkStarting,
   pageTitle,
+  region,
+  textbox,
 } from "./harness/query";
-import { openRoute } from "./harness/steps";
+import {
+  openEditPage,
+  openRoute,
+  pickFiles,
+  pictureFile,
+} from "./harness/steps";
 import { t } from "./harness/text";
 
 // The full view: the picture of a page alone on the screen, still moved,
@@ -100,5 +107,41 @@ e2e(
     await expect(pageTitle(page, title)).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(pageTitle(page, t("shell:nav.media"))).toBeVisible();
+  }
+);
+
+e2e(
+  "a draft outlives the full view, which ends with the last scan",
+  { viewport: { height: 800, width: 720 } },
+  async (app) => {
+    const title = "Familienbibel Lindner";
+    const page = await openEditPage(
+      app,
+      `/sources/${app.demo.sourceId(title)}`,
+      title
+    );
+    const scans = region(page, t("sources:scan.label"));
+    await pickFiles(button(scans, t("sources:scan.add")), [
+      pictureFile("bibel-seite-1.png"),
+    ]);
+    const text = textbox(page, t("sources:fields.text"));
+    await text.fill("Einträge auf dem Vorsatzblatt.");
+    // A filled screen is wider than the narrow window it was; the test sets
+    // the sizes itself, which it could not do to a window that fills it.
+    await page.evaluate(() => {
+      Object.defineProperty(document, "fullscreenEnabled", { value: false });
+    });
+    await button(page, t("common:canvas.fullView")).click();
+    await expect(text).toBeHidden();
+    await page.setViewportSize({ height: 900, width: 1440 });
+    await expect(button(page, t("common:canvas.leaveFullView"))).toBeVisible();
+    await page.setViewportSize({ height: 800, width: 720 });
+    await button(page, t("common:canvas.leaveFullView")).click();
+    await expect(text).toHaveValue("Einträge auf dem Vorsatzblatt.");
+
+    await button(page, t("common:canvas.fullView")).click();
+    await expect(text).toBeHidden();
+    await button(scans, t("sources:scan.remove")).click();
+    await expect(text).toBeVisible();
   }
 );

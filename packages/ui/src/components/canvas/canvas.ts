@@ -675,6 +675,10 @@ export const canvas = definePrimitive({
           follows();
           lay(startNow);
         } else if (follows()) {
+          // Whole however it came to be: also dragged, or zoomed out by hand.
+          if (whole && isPicture()) {
+            laid = fitNow;
+          }
           followFrame(frame, moved);
         } else if (isPicture()) {
           // What was whole stays whole, what was close keeps its edges.

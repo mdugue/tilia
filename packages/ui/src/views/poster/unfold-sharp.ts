@@ -57,6 +57,8 @@ interface PlanSide {
   content: unknown;
   /** Written out once for all that is painted of it; `null` for a blank side. */
   drawing: () => PosterDrawing | null;
+  /** Lets go of what was written out: it could not be painted. */
+  forget: () => void;
 }
 
 /** A part of a side as a picture, `null` where the side is blank. */
@@ -165,7 +167,16 @@ const usePainted = (
     const queue = queueRef.current;
     queueRef.current = run(async () => {
       await queue;
-      await paint();
+      try {
+        await paint();
+      } catch (error) {
+        // The next one asked for tries again, from the start.
+        side.forget();
+        if (askedRef.current === asked) {
+          askedRef.current = null;
+        }
+        throw error;
+      }
     });
   }, [side, wanted, queueRef]);
   useEffect(
@@ -206,6 +217,9 @@ export const useSide = (
         const svg = drawing ? null : drawn();
         drawing = svg ? drawingOfSvg(svg) : drawing;
         return drawing;
+      },
+      forget: () => {
+        drawing = null;
       },
     };
   }, [content, drawn]);

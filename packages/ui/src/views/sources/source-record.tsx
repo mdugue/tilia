@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 
 import { mergeFields } from "../../components/edit-session";
 import type { FieldDraft } from "../../components/edit-session";
+import { useFullViewNeeds } from "../../components/full-view-button";
 import { IconButton } from "../../components/icon-button";
 import { RecordNotes } from "../../components/panels/record-evidence";
 import { deleteRecord } from "../../components/record-actions";
@@ -26,6 +27,7 @@ import { useRowEdits } from "../../components/row-edits";
 import { useLocale, useTranslation } from "../../i18n";
 import { yearsText } from "../../lib/event-year";
 import { useSnapshot } from "../../state/app";
+import { kindOfItem } from "../media/logic";
 import {
   citationsInPageOrder,
   defaultSourceOrder,
@@ -123,6 +125,8 @@ export const SourceRecord = ({ source, editing }: SourceRecordProps) => {
   );
   const scans = useSourceScans(source.id, citations);
   const hasScan = scans.scans.length > 0;
+  const { shown } = scans;
+  useFullViewNeeds(shown !== undefined && kindOfItem(shown.item) === "image");
 
   return (
     <RecordPage

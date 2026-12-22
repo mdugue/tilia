@@ -1,8 +1,9 @@
 import { ExpandIcon, ShrinkIcon } from "lucide-react";
+import { useEffect } from "react";
 
 import { useTranslation } from "../i18n";
 import { useCommand } from "../keys/commands";
-import { toggleFullView, useFullView } from "../state/full-view";
+import { leaveFullView, toggleFullView, useFullView } from "../state/full-view";
 import type { MenuAction } from "./context-menu";
 
 /**
@@ -26,4 +27,17 @@ export const useFullViewAction = (): MenuAction | null => {
         run: toggleFullView,
       }
     : null;
+};
+
+/**
+ * For a page whose picture can turn into something else (a film, a file that
+ * is missing): without a picture nothing leads out of the full view, so it
+ * ends.
+ */
+export const useFullViewNeeds = (picture: boolean): void => {
+  useEffect(() => {
+    if (!picture) {
+      leaveFullView();
+    }
+  }, [picture]);
 };

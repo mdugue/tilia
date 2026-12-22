@@ -1,6 +1,6 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { leaveFullView } from "@urahn/ui";
+import { screenTakenBack } from "@urahn/ui";
 
 import { externalUrl, isWindowDragTarget, wantsTextContextMenu } from "./drag";
 import { hostPlatform } from "./platform";
@@ -16,7 +16,7 @@ const trackFullscreen = async (): Promise<void> => {
     const root = document.documentElement;
     if (!fullscreen && Object.hasOwn(root.dataset, "fullscreen")) {
       // The system gave the screen back: the picture's full view ends too.
-      leaveFullView();
+      screenTakenBack();
     }
     root.toggleAttribute("data-fullscreen", fullscreen);
   };
@@ -99,6 +99,10 @@ const toggleFullscreen = async (): Promise<void> => {
   await appWindow.setFullscreen(!(await appWindow.isFullscreen()));
 };
 
+/** A system that animates the change is done with it after this long at most. */
+const CHANGE_STEPS = 20;
+const CHANGE_STEP_MS = 100;
+
 /** For the full view of a picture; `true` when the window changed for it. */
 export const fillScreen = async (full: boolean): Promise<boolean> => {
   const appWindow = getCurrentWindow();
@@ -106,6 +110,17 @@ export const fillScreen = async (full: boolean): Promise<boolean> => {
     return false;
   }
   await appWindow.setFullscreen(full);
+  // The next change is asked for once this one has happened.
+  for (let step = 0; step < CHANGE_STEPS; step += 1) {
+    // oxlint-disable-next-line no-await-in-loop -- asked again until it is so
+    if ((await appWindow.isFullscreen()) === full) {
+      break;
+    }
+    // oxlint-disable-next-line no-await-in-loop, promise/avoid-new -- as above; a pause has no other form
+    await new Promise((resolve) => {
+      setTimeout(resolve, CHANGE_STEP_MS);
+    });
+  }
   return true;
 };
 

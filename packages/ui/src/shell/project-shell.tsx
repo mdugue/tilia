@@ -698,10 +698,26 @@ const FullViewWatch = ({ route }: { route: Route }) => {
   return null;
 };
 
+/**
+ * Whether the phone's chrome stands around the page. The two are different
+ * trees, so changing over builds the page anew: not while a full view has
+ * the window at another size, or a draft would be gone with it.
+ */
+const useMobileChrome = (): boolean => {
+  const narrow = useIsMobile();
+  const held = useFullView((state) => state.held);
+  const [mobile, setMobile] = useState(narrow);
+  if (!held && mobile !== narrow) {
+    setMobile(narrow);
+    return narrow;
+  }
+  return mobile;
+};
+
 /** Frame around every project view: navigation, search, global dialogs. */
 export const ProjectShell = () => {
   const route = useRoute();
-  const mobile = useIsMobile();
+  const mobile = useMobileChrome();
   usePageTitle(route);
   useCommand("app.sidebar", toggleSidebar);
   // In a text field the keys undo typing first (`stepWithKeys`).
