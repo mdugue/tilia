@@ -12,12 +12,14 @@ import { Drawing, nameFontOf, POSTER_THEMES } from "./art";
 import { useGroupHues } from "./colour-choice";
 import { firstReach, LARGE_FAMILY, reachNow } from "./cut";
 import { DesignList } from "./design-list";
+import { MarkArt } from "./draw/mark-art";
 import { keptPerson, usePostersSlot, useKept, addressOf } from "./kept";
 import type { KeptPerson, LastPoster } from "./kept";
 import { useGone } from "./kin";
 import { hueOrderOf, layoutPoster, POSTER_KINDS, POSTER_PARTS } from "./layout";
 import type { PosterKind } from "./layout";
 import { colouringKeyOf, reachOffered, usePosterLook } from "./look";
+import type { PosterLook } from "./look";
 import { measureWith } from "./metrics";
 import { useFontMetrics } from "./use-metrics";
 import { NO_GROUPS, useArtWords, usePosterOptions } from "./use-options";
@@ -87,6 +89,27 @@ const SKETCHES: Record<PosterKind, ReactNode> = {
     </g>
   ),
 };
+
+/** The drawing alone, as `look` has it. */
+const smallArt = (
+  look: PosterLook,
+  drawn: Pick<
+    Parameters<typeof Drawing>[0],
+    "hues" | "layout" | "measure" | "tone" | "words"
+  >
+) =>
+  Drawing({
+    ...drawn,
+    bands: look.bands,
+    boxStyle: look.boxStyle,
+    bridges: look.bridges,
+    font: look.font,
+    marked: null,
+    marks: false,
+    scale: 1,
+    theme: look.theme,
+    ties: look.ties,
+  });
 
 /**
  * A kind as a small poster of this family, around the same person and in
@@ -161,7 +184,14 @@ const SmallPoster = ({
     keepColours,
     hueOrderOf(kind, part, look[colouringKeyOf(kind)])
   );
-  if (!layout || layout.shown < FEWEST_SHOWN) {
+  const art = useMemo(
+    () =>
+      layout && layout.shown >= FEWEST_SHOWN
+        ? smallArt(look, { hues, layout, measure, tone, words })
+        : null,
+    [layout, look, hues, measure, tone, words]
+  );
+  if (!(layout && art)) {
     return (
       <svg
         aria-hidden="true"
@@ -180,22 +210,7 @@ const SmallPoster = ({
       data-slot="poster-small"
       viewBox={`0 0 ${layout.width} ${layout.height}`}
     >
-      <Drawing
-        bands={look.bands}
-        boxStyle={look.boxStyle}
-        bridges={look.bridges}
-        font={look.font}
-        hues={hues}
-        layout={layout}
-        marked={null}
-        marks={false}
-        measure={measure}
-        scale={1}
-        words={words}
-        theme={look.theme}
-        ties={look.ties}
-        tone={tone}
-      />
+      <MarkArt of={art} />
     </svg>
   );
 };

@@ -1,5 +1,4 @@
-import { useId } from "react";
-
+/** @jsxImportSource ./draw */
 import { hueOf, inkOn, mix, inked } from "./colours";
 import { personMark } from "./pick";
 import { DiscText, FAINT, RingField, RingName, textArc } from "./ring-art";
@@ -95,29 +94,17 @@ export const SunFanArt = ({
         <path
           d={segment.path}
           fill={colours.background}
-          key={`edge-${segment.personId}`}
           stroke={colours.background}
           strokeLinejoin="round"
           strokeWidth={4}
         />
       ))}
       {shown.map(({ segment, faint }) => (
-        <RingField
-          colours={colours}
-          faint={faint}
-          key={segment.personId}
-          segment={segment}
-        />
+        <RingField colours={colours} faint={faint} segment={segment} />
       ))}
       <Founder colours={colours} fan={fan} marked={marked} />
       {shown.map(({ segment, faint }) => (
-        <RingName
-          colours={colours}
-          curved
-          faint={faint}
-          key={segment.personId}
-          segment={segment}
-        />
+        <RingName colours={colours} curved faint={faint} segment={segment} />
       ))}
     </g>
   );
@@ -143,25 +130,18 @@ const Crown = ({
   colours: PaperColours;
   faint: boolean;
 }) => {
-  const id = useId();
   const { angle, radius, size, text } = crown;
   return (
     <g opacity={faint ? FAINT : undefined} pointerEvents="none">
-      <path
-        d={textArc(fan.x, fan.y, radius, angle, CROWN_ARC)}
-        fill="none"
-        id={id}
-      />
       <text
+        along={textArc(fan.x, fan.y, radius, angle, CROWN_ARC)}
         dominantBaseline="central"
         fill={mix(hueOf(fan.group, colours.hues), colours.ink, CROWN_INK)}
         fontSize={size}
         fontWeight={600}
         textAnchor="middle"
       >
-        <textPath href={`#${id}`} startOffset="50%">
-          {text}
-        </textPath>
+        {text}
       </text>
     </g>
   );
@@ -233,7 +213,7 @@ const TimeAxis = ({
   return (
     <g pointerEvents="none">
       {axis.ticks.map((tick) => (
-        <g key={tick.year}>
+        <g>
           <line
             stroke={colours.muted}
             strokeOpacity={0.35}
@@ -334,12 +314,7 @@ export const SunArt = ({
       <TimeAxis axis={sun.axis} colours={colours} undated={undated} />
     ) : null}
     {sun.fans.map((fan) => (
-      <SunFanArt
-        colours={colours}
-        fan={fan}
-        key={fan.founderId}
-        marked={marked}
-      />
+      <SunFanArt colours={colours} fan={fan} marked={marked} />
     ))}
     {sun.fans.map((fan) =>
       fan.crown ? (
@@ -352,7 +327,6 @@ export const SunArt = ({
             !marked.has(fan.founderId) &&
             !fan.segments.some((segment) => marked.has(segment.personId))
           }
-          key={fan.founderId}
         />
       ) : null
     )}
@@ -362,7 +336,6 @@ export const SunArt = ({
         fillOpacity={0.3}
         fontSize={label.size}
         fontWeight={700}
-        key={label.name}
         textAnchor="middle"
         x={label.x}
         y={label.y}
@@ -372,12 +345,7 @@ export const SunArt = ({
     ))}
     {bridges
       ? bridgesShown(sun, marked).map(({ bridge, faint }) => (
-          <Bridge
-            bridge={bridge}
-            colours={colours}
-            faint={faint}
-            key={`${bridge.fromId}:${bridge.toId}`}
-          />
+          <Bridge bridge={bridge} colours={colours} faint={faint} />
         ))
       : null}
     {ties
@@ -387,7 +355,6 @@ export const SunArt = ({
             colours={colours}
             dash={TIE_DASH}
             faint={marked !== null && !marked.has(tie.fromId)}
-            key={`tie:${tie.fromId}:${tie.toId}`}
           />
         ))
       : null}

@@ -1,5 +1,4 @@
-import { useId, useMemo } from "react";
-
+/** @jsxImportSource ./draw */
 import { hueOf, inkOn, mix, pairHue } from "./colours";
 import type { Hues } from "./colours";
 import { personMark } from "./pick";
@@ -107,11 +106,9 @@ export const RingField = ({
   faint?: boolean;
 }) => {
   const { corner } = colours;
-  // Rounding is the costliest part of a field; a large fan has thousands.
-  const path = useMemo(
-    () => (corner ? roundedSectorPath(segment.sector, corner) : segment.path),
-    [segment, corner]
-  );
+  const path = corner
+    ? roundedSectorPath(segment.sector, corner)
+    : segment.path;
   return (
     <path
       {...personMark(segment.personId, segment.hue)}
@@ -148,6 +145,9 @@ export const textArc = (
   return `M${x0.toFixed(2)},${y0.toFixed(2)}A${radius.toFixed(2)},${radius.toFixed(2)} 0 ${large} ${below ? 0 : 1} ${x1.toFixed(2)},${y1.toFixed(2)}`;
 };
 
+/** Places of names, to a hundredth of a millimetre: a long number is only a larger file. */
+const rounded = (value: number): number => Number(value.toFixed(2));
+
 /** The arc of a name in its field. */
 const arcFor = ({ sector }: RingSegment, radius: number): string =>
   textArc(
@@ -172,7 +172,6 @@ const CurvedName = ({
   ink: string;
   faint: boolean;
 }) => {
-  const id = useId();
   const { inner, outer } = segment.sector;
   const middle = (inner + outer) / 2;
   // Lines further down in the block lie nearer the middle above the
@@ -183,25 +182,20 @@ const CurvedName = ({
       {rows.map((row, index) => {
         const radius =
           middle + inward * (segment.offsets[index] ?? 0) * segment.fontSize;
-        const pathId = `${id}-${index}`;
         return (
-          <g key={`${index}:${row.line}`}>
-            <path d={arcFor(segment, radius)} fill="none" id={pathId} />
-            <text
-              dominantBaseline="central"
-              fill={ink}
-              fillOpacity={row.small ? 0.75 : undefined}
-              fontSize={
-                row.small ? segment.fontSize * YEARS_SIZE : segment.fontSize
-              }
-              fontWeight={segment.strong && !row.small ? 600 : 400}
-              textAnchor="middle"
-            >
-              <textPath href={`#${pathId}`} startOffset="50%">
-                {row.line}
-              </textPath>
-            </text>
-          </g>
+          <text
+            along={arcFor(segment, radius)}
+            dominantBaseline="central"
+            fill={ink}
+            fillOpacity={row.small ? 0.75 : undefined}
+            fontSize={
+              row.small ? segment.fontSize * YEARS_SIZE : segment.fontSize
+            }
+            fontWeight={segment.strong && !row.small ? 600 : 400}
+            textAnchor="middle"
+          >
+            {row.line}
+          </text>
         );
       })}
     </g>
@@ -224,8 +218,8 @@ export const RingName = ({
     return null;
   }
   const ink = inkOn(fillOf(segment, colours), colours.ink, colours.box);
-  const x = segment.x.toFixed(2);
-  const y = segment.y.toFixed(2);
+  const x = rounded(segment.x);
+  const y = rounded(segment.y);
   const rows = [
     ...segment.lines.map((line) => ({ line, small: false })),
     ...(segment.years ? [{ line: segment.years, small: true }] : []),
@@ -247,12 +241,10 @@ export const RingName = ({
         <tspan
           fillOpacity={row.small ? 0.75 : undefined}
           fontSize={row.small ? `${YEARS_SIZE}em` : undefined}
-          key={`${index}:${row.line}`}
           x={x}
-          y={(
-            segment.y +
-            (segment.offsets[index] ?? 0) * segment.fontSize
-          ).toFixed(2)}
+          y={rounded(
+            segment.y + (segment.offsets[index] ?? 0) * segment.fontSize
+          )}
         >
           {row.line}
         </tspan>
@@ -290,9 +282,6 @@ export const DiscText = ({
         <tspan
           fontSize={row.small ? fontSize * 0.8 : fontSize}
           fontWeight={row.bold ? 600 : 400}
-          // Two rows may say the same, so the place makes the key.
-          // oxlint-disable-next-line react/no-array-index-key
-          key={index}
           x={x}
           y={top + index * fontSize * LINE_HEIGHT}
         >

@@ -24,7 +24,9 @@ export interface View {
   top: number;
 }
 
-type Context = OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D;
+export type Context =
+  | OffscreenCanvasRenderingContext2D
+  | CanvasRenderingContext2D;
 
 /** Letters lower than this many pixels are not drawn. */
 const SMALLEST_TEXT = 1.2;

@@ -1,6 +1,7 @@
 import type { PosterStyle } from "../art";
 import type { ArtWordsData } from "../art-words";
 import type { FoldBack } from "../back-parts";
+import type { CardSetup } from "../card-fit";
 import type { FontFile } from "../fonts";
 import type { PosterLayout } from "../layout";
 import type { FontMetrics } from "../metrics";
@@ -18,25 +19,48 @@ export type StyleData = Omit<
   words: ArtWordsData;
 };
 
-/** Everything a poster on its sheet is drawn from. */
+/** What is drawn on a sheet. */
+export type SheetContent =
+  | {
+      kind: "poster";
+      layout: PosterLayout;
+      /** How far the drawing is shrunk on the sheet. */
+      scale: number;
+    }
+  | {
+      kind: "card";
+      fit: PaperFit;
+      greeting: string;
+      layout: PosterLayout;
+      /** The whole sheet as it is printed; without it the card's front. */
+      printed: Pick<CardSetup, "foldMarks" | "folded"> | null;
+    }
+  /** The back of a folded plan. */
+  | { kind: "back"; back: FoldBack; panels: Panels };
+
+/**
+ * Everything a sheet is drawn from, as plain data: `artOf` makes its marks,
+ * in the worker that paints it as on the page that prints it.
+ */
 export interface SheetData {
-  layout: PosterLayout;
+  content: SheetContent;
   style: StyleData;
-  /** The sheet, in millimetres, and how far the drawing is shrunk on it. */
+  /** The sheet, in millimetres. */
   width: number;
   height: number;
-  scale: number;
+  /** How far the paper's colour runs past it, for a print shop. */
   bleed: number;
-  /** A card's front in place of the poster: its paper and greeting. */
-  card: { fit: PaperFit; greeting: string } | null;
-  /** The back of a folded plan in place of its front. */
-  back: { back: FoldBack; panels: Panels } | null;
-  fonts: readonly FontFile[];
 }
 
 /** What the page asks the worker that draws. */
 export type DrawRequest =
-  | { kind: "sheet"; id: number; sheet: SheetData }
+  | {
+      kind: "sheet";
+      id: number;
+      sheet: SheetData;
+      /** The files of the faces it is set in. */
+      fonts: readonly FontFile[];
+    }
   | {
       kind: "paint";
       id: number;
@@ -46,7 +70,8 @@ export type DrawRequest =
       width: number;
       height: number;
     }
-  | { kind: "markup"; id: number; sheet: number }
+  /** The sheet's drawing as SVG text (`svgText`). */
+  | { kind: "svg"; id: number; sheet: number }
   | {
       kind: "pictures";
       id: number;
@@ -64,5 +89,5 @@ export type DrawReply =
     }
   | { kind: "pictures"; id: number }
   | { kind: "paint"; id: number; picture: ImageBitmap | null }
-  | { kind: "markup"; id: number; markup: string | null }
+  | { kind: "svg"; id: number; svg: string | null }
   | { kind: "failed"; id: number; message: string };

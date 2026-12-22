@@ -1,3 +1,4 @@
+/** @jsxImportSource ./draw */
 import { hueOf, inkOn, mix, pairHue, inked } from "./colours";
 import type { Hues } from "./colours";
 import type { Measure } from "./metrics";
@@ -87,7 +88,6 @@ const Bar = ({
         fill={fill}
         fillOpacity={opacity}
         height={height}
-        key={opacity}
         width={step}
         x={outwards === 1 ? edge + index * step : edge - (index + 1) * step}
         y={y}
@@ -283,22 +283,21 @@ const LinkLine = ({
   return (
     <g>
       {[
-        { id: "near", ink: LINK_INK, ways: near },
-        { id: "far", ink: linkInk(farthest), ways: far },
-      ].map(({ id, ink, ways }) =>
+        { ink: LINK_INK, ways: near },
+        { ink: linkInk(farthest), ways: far },
+      ].map(({ ink, ways }) =>
         ways.length > 0 ? (
           <path
             d={ways.join("")}
             fill="none"
-            key={id}
             stroke={colours.ink}
             strokeOpacity={ink}
             strokeWidth={inked(LINK_WIDTH, colours)}
           />
         ) : null
       )}
-      {[...dots].map(([key, at]) => (
-        <circle cx={at.x} cy={at.y} fill={dot} key={key} r={LINK_DOT} />
+      {[...dots.values()].map((at) => (
+        <circle cx={at.x} cy={at.y} fill={dot} r={LINK_DOT} />
       ))}
     </g>
   );
@@ -328,7 +327,7 @@ export const TimelineArt = ({
   return (
     <g>
       {timeline.eras.map((era) => (
-        <g key={era.id}>
+        <g>
           <rect
             fill={colours.line}
             fillOpacity={0.1}
@@ -340,7 +339,7 @@ export const TimelineArt = ({
         </g>
       ))}
       {timeline.ticks.map((tick) => (
-        <g key={tick.year}>
+        <g>
           <line
             stroke={colours.stroke}
             strokeOpacity={tick.major ? 0.9 : 0.45}
@@ -381,7 +380,6 @@ export const TimelineArt = ({
           fill={colours.muted}
           fontSize={YEAR_FONT}
           fontStyle="italic"
-          key={label.id}
           // A halo in the paper's colour lifts the words off the lines.
           paintOrder="stroke"
           stroke={colours.background}
@@ -397,7 +395,6 @@ export const TimelineArt = ({
         <Bar
           bar={bar}
           colours={colours}
-          key={bar.personId}
           marked={timeline.marked}
           pitch={timeline.pitch}
         />
@@ -406,7 +403,6 @@ export const TimelineArt = ({
         <LinkLine
           colours={colours}
           dot={dot}
-          key={`${link.x}:${link.children.join(",")}`}
           link={link}
           pitch={timeline.pitch}
         />
@@ -415,7 +411,6 @@ export const TimelineArt = ({
         <BarName
           bar={bar}
           colours={colours}
-          key={bar.personId}
           marked={timeline.marked}
           pitch={timeline.pitch}
         />

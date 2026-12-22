@@ -1,5 +1,4 @@
-import { memo } from "react";
-
+/** @jsxImportSource ./draw */
 import type { ArtWords } from "./art-words";
 import { hueOf, LEAST_LINE, mix } from "./colours";
 import type { Hues, LegendEntry } from "./colours";
@@ -168,14 +167,13 @@ const Legend = ({
           dominantBaseline="central"
           fill={mix(colours.ink, colours.background, LEAD_PALE)}
           fontSize={font}
-          key={item.label}
           x={item.x + font * 0.9}
           y={item.y}
         >
           {item.label}
         </text>
       ) : (
-        <g {...groupMark(item.group)} key={item.label}>
+        <g {...groupMark(item.group)}>
           <circle
             cx={item.x}
             cy={item.y}
@@ -249,7 +247,6 @@ const GridArt = ({
       <g stroke={colours.stroke} strokeOpacity={0.7} strokeWidth={0.25}>
         {[...columns, grid.columns].map((column) => (
           <line
-            key={`x${column}`}
             x1={grid.left + column * grid.cellWidth}
             x2={grid.left + column * grid.cellWidth}
             y1={grid.top}
@@ -258,7 +255,6 @@ const GridArt = ({
         ))}
         {[...rows, grid.rows].map((row) => (
           <line
-            key={`y${row}`}
             x1={grid.left}
             x2={right}
             y1={grid.top + row * grid.cellHeight}
@@ -270,7 +266,7 @@ const GridArt = ({
         const x = grid.left + (column + 0.5) * grid.cellWidth;
         const name = columnName(column);
         return (
-          <g dominantBaseline="central" key={`c${column}`}>
+          <g dominantBaseline="central">
             <text x={x} y={middle}>
               {name}
             </text>
@@ -283,7 +279,7 @@ const GridArt = ({
       {rows.map((row) => {
         const y = grid.top + (row + 0.5) * grid.cellHeight;
         return (
-          <g dominantBaseline="central" key={`r${row}`}>
+          <g dominantBaseline="central">
             <text x={middle} y={y}>
               {row + 1}
             </text>
@@ -303,12 +299,8 @@ const FIELD_CORNER = 0.7;
 /** On a drawing shrunk far, the gap stops growing at this, in the drawing's mm, so narrow fields keep their colour. */
 const MOST_GAP = 1;
 
-/**
- * What the layout draws, without the title: a large family has thousands
- * of parts, so this is drawn again only when the layout or its colours
- * change, not when the title is typed.
- */
-const DrawingParts = ({
+/** What the layout draws, without the title. */
+export const Drawing = ({
   layout,
   theme,
   hues,
@@ -354,7 +346,7 @@ const DrawingParts = ({
   return (
     // Years in old-style figures, as in a printed book; a face without
     // them keeps its own.
-    <g fontFamily={nameFontOf(font)} style={BOOK_FIGURES}>
+    <g fontFamily={nameFontOf(font)} {...BOOK_FIGURES}>
       {layout.fan ? (
         <g
           transform={
@@ -412,10 +404,6 @@ const DrawingParts = ({
     </g>
   );
 };
-export const Drawing = memo(DrawingParts);
-
-/** The app's own letter alternates stay off a poster. */
-const PLAIN_LETTERS = { fontFeatureSettings: "normal" } as const;
 
 const TITLE_SIZE = 11;
 /** Share of the width a title may take. */
@@ -575,13 +563,7 @@ const TitleArt = ({
         textAnchor={align}
       >
         {lines.map((line, index) => (
-          <tspan
-            // A title may say the same twice; the place makes the key.
-            // oxlint-disable-next-line react/no-array-index-key
-            key={index}
-            x={x}
-            y={top + fontSize * 0.86 + index * step}
-          >
+          <tspan x={x} y={top + fontSize * 0.86 + index * step}>
             {line}
           </tspan>
         ))}
@@ -592,7 +574,7 @@ const TitleArt = ({
           fontFamily={nameFont}
           fontSize={small * 1.18}
           letterSpacing={small * SUBTITLE_SPACING}
-          style={SMALL_CAPS}
+          {...SMALL_CAPS}
           textAnchor={align}
           x={x}
           y={last + small * SUBTITLE_DROP}
@@ -666,7 +648,7 @@ export const PosterArt = ({
   return (
     // The app sets alternates of its own face on the page; a poster's faces
     // keep their plain letters, as an exported file shows them.
-    <g fontFamily={POSTER_FONTS[style.font]} style={PLAIN_LETTERS}>
+    <g fontFamily={POSTER_FONTS[style.font]} fontFeatureSettings="normal">
       <rect
         fill={colours.background}
         height={height + 2 * bleed}

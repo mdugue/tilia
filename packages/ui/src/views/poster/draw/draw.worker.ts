@@ -1,24 +1,19 @@
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-
-import { PosterArt } from "../art";
-import { artWordsFrom } from "../art-words";
-import { CardFront } from "../card";
-import { FoldBackArt } from "../fold-back";
 import { OLD_FIGURES, oldFiguresName } from "../fonts";
 import type { FontFile } from "../fonts";
-import { measureWith } from "../metrics";
-import { parseMarkup } from "./markup";
-import { lettersOf, paintScene, setFont } from "./paint";
+import type { Mark } from "./marks";
+import { rulerOn } from "./measure";
+import { paintScene } from "./paint";
 import type { DrawReply, DrawRequest, SheetData } from "./protocol";
 import { sceneOf } from "./scene";
-import type { MeasureText, Scene } from "./scene";
+import type { Scene } from "./scene";
+import { artOf } from "./sheet";
+import { svgText } from "./svg";
 
 /*
- * Draws a poster or card off the page: it makes the drawing's SVG as the
- * page would, reads it into a list to paint, and paints the part asked
- * for on a canvas of its own. The page gets pictures; the thousands of
- * shapes never stand in its document.
+ * Draws a poster or card off the page: it makes the drawing's marks, turns
+ * them into a list to paint, and paints the part asked for on a canvas of
+ * its own. The page gets pictures; the thousands of shapes never stand in
+ * its document.
  */
 
 /** The part of the dedicated worker scope this file uses. */
@@ -38,30 +33,7 @@ const reply = (message: DrawReply, transfer: Transferable[] = []): void => {
   scope.postMessage(message, transfer);
 };
 
-/** Text is measured large and brought down: small sizes round. */
-const MEASURED_AT = 100;
-const ruler = new OffscreenCanvas(1, 1).getContext("2d");
-let ruled = "";
-/** Widths at `MEASURED_AT`: a family's names and years come again and again. */
-const widths = new Map<string, number>();
-
-const measure: MeasureText = (face, text) => {
-  if (!ruler) {
-    return text.length * face.size * 0.5;
-  }
-  const key = `${face.font.replace(`${face.size}px`, `${MEASURED_AT}px`)}|${face.caps}`;
-  if (key !== ruled) {
-    setFont(ruler, face, MEASURED_AT);
-    ruled = key;
-  }
-  const known = `${key}|${text}`;
-  let width = widths.get(known);
-  if (width === undefined) {
-    ({ width } = ruler.measureText(lettersOf(ruler, face, text)));
-    widths.set(known, width);
-  }
-  return (width * face.size) / MEASURED_AT + face.spacing * text.length;
-};
+const ruler = rulerOn(new OffscreenCanvas(1, 1).getContext("2d"));
 
 /** Font files asked for once, loaded or not. */
 const fontsAsked = new Map<string, Promise<void>>();
@@ -99,8 +71,7 @@ const fontsReady = async (files: readonly FontFile[]): Promise<void> => {
     })
   );
   // A face loaded since the last text was measured changes its widths.
-  ruled = "";
-  widths.clear();
+  ruler.forget();
 };
 
 const pictures = new Map<string, ImageBitmap>();
@@ -126,50 +97,8 @@ const picturesReady = async (
   return unread;
 };
 
-const SVG = "http://www.w3.org/2000/svg";
-
-const markupOf = ({
-  layout,
-  style: data,
-  width,
-  height,
-  scale,
-  bleed,
-  card,
-  back,
-}: SheetData): string => {
-  const style = {
-    ...data,
-    measure: measureWith(data.metrics),
-    titleMeasure: measureWith(data.titleMetrics),
-    words: artWordsFrom(data.words),
-  };
-  const art = () => {
-    if (card) {
-      return createElement(CardFront, { ...card, layout, style });
-    }
-    return back
-      ? createElement(FoldBackArt, { ...back, bleed, height, style, width })
-      : createElement(PosterArt, {
-          bleed,
-          height,
-          layout,
-          scale,
-          style,
-          width,
-        });
-  };
-  return renderToStaticMarkup(
-    createElement(
-      "svg",
-      { viewBox: `0 0 ${width} ${height}`, xmlns: SVG },
-      art()
-    )
-  );
-};
-
 /** The sheet the worker holds: one at a time, the last one asked for. */
-let held: { id: number; markup: string; scene: Scene } | null = null;
+let held: { id: number; art: Mark; scene: Scene } | null = null;
 let surface: OffscreenCanvas | null = null;
 
 /** The sheet asked for last: one that a newer one follows is not drawn. */
@@ -186,17 +115,21 @@ const forget = (hrefs: readonly string[]): void => {
   }
 };
 
-const take = async (id: number, sheet: SheetData): Promise<void> => {
+const take = async (
+  id: number,
+  sheet: SheetData,
+  fonts: readonly FontFile[]
+): Promise<void> => {
   if (id !== newest) {
     // Overtaken while it waited: the page shows the newer sheet anyway.
     reply({ id, kind: "sheet", picks: [], unread: [] });
     return;
   }
-  await fontsReady(sheet.fonts);
-  const markup = markupOf(sheet);
-  const scene = sceneOf(parseMarkup(markup), measure);
+  await fontsReady(fonts);
+  const art = artOf(sheet);
+  const scene = sceneOf(art, ruler.measure);
   const unread = await picturesReady(scene.hrefs);
-  held = { id, markup, scene };
+  held = { art, id, scene };
   forget(scene.hrefs);
   reply({ id, kind: "sheet", picks: scene.picks, unread });
 };
@@ -230,7 +163,7 @@ let queue: Promise<void> = Promise.resolve();
 const answer = async (request: DrawRequest): Promise<void> => {
   try {
     if (request.kind === "sheet") {
-      await take(request.id, request.sheet);
+      await take(request.id, request.sheet, request.fonts);
     } else if (request.kind === "paint") {
       paint(request.id, request);
     } else if (request.kind === "pictures") {
@@ -241,8 +174,8 @@ const answer = async (request: DrawRequest): Promise<void> => {
     } else {
       reply({
         id: request.id,
-        kind: "markup",
-        markup: held?.id === request.sheet ? held.markup : null,
+        kind: "svg",
+        svg: held?.id === request.sheet ? svgText(held.art) : null,
       });
     }
   } catch (error) {

@@ -34,8 +34,9 @@ import { run } from "../../lib/run";
 import { usePlatform } from "../../state/app";
 import { POSTER_THEMES } from "./art";
 import type { PosterStyle } from "./art";
-import { cardSheet, SheetSketch } from "./card";
-import type { CardSetup } from "./card";
+import { SheetSketch } from "./card";
+import { cardSheet } from "./card-fit";
+import type { CardSetup } from "./card-fit";
 import { dpiFor, EXPORT_FORMATS, exportPoster, exportTiles } from "./export";
 import type {
   ExportFormat,
@@ -698,7 +699,7 @@ export const CardPrintPanel = ({
   /** The card once laid out; until then there is nothing to say. */
   laid: { fit: PaperFit } | null;
   onLook: (change: { folded?: boolean; foldMarks?: boolean }) => void;
-  style: PosterStyle;
+  style: Pick<PosterStyle, "theme">;
   saving: Saving;
   /** The front, as the preview shows it. */
   drawingOf: () => PosterDrawing | null;

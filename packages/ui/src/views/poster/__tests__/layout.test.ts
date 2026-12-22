@@ -10,11 +10,10 @@ import {
 } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 import { createBunSqliteTestAdapter } from "@urahn/core/testing";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 
 import { POSTER_THEMES } from "../art";
 import { comfortableReach, degreesFrom } from "../cut";
+import type { Mark } from "../draw/marks";
 import type { FanForm } from "../fan";
 import { BOX_WIDTH, layoutPoster, TREE_FORMS } from "../layout";
 import type {
@@ -361,25 +360,32 @@ test("families with children of the same year keep their lines apart", async () 
   expect(sideBySide).toBeGreaterThan(0);
 });
 
+/** A mark and all in it, in the order they are drawn. */
+const marksIn = (mark: Mark): Mark[] => [
+  mark,
+  ...mark.children.flatMap((child) =>
+    typeof child === "string" ? [] : marksIn(child)
+  ),
+];
+
 /** What the lines of a timeline are drawn as: their paths and their dots. */
 const drawnLinks = (tree: TreeSnapshot) => {
   const { timeline } = posterOf(tree, "timeline", "everyone", "");
   if (!timeline) {
     throw new Error("No timeline");
   }
-  const markup = renderToStaticMarkup(
-    createElement(TimelineArt, {
-      colours: { ...POSTER_THEMES.night, hues: ["#336699"] },
-      eraName: (id) => id,
-      measure: WORDS.width,
-      timeline,
-    })
+  const art = TimelineArt({
+    colours: { ...POSTER_THEMES.night, hues: ["#336699"] },
+    eraName: (id) => id,
+    measure: WORDS.width,
+    timeline,
+  });
+  const marks = art ? marksIn(art) : [];
+  const dots = marks.flatMap((mark) =>
+    mark.tag === "circle" ? [mark.props.cx] : []
   );
-  const dots = [...markup.matchAll(/<circle cx="(?<x>[^"]+)"/gu)].map((match) =>
-    Number(match.groups?.x)
-  );
-  const paths = [...markup.matchAll(/<path d="(?<d>[^"]+)"/gu)].map(
-    (match) => match.groups?.d ?? ""
+  const paths = marks.flatMap((mark) =>
+    mark.tag === "path" ? [mark.props.d] : []
   );
   return { dots, paths, timeline };
 };

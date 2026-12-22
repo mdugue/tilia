@@ -1,6 +1,5 @@
-import { useId, useMemo } from "react";
-
-import { FaceArt } from "../../components/face-art";
+/** @jsxImportSource ./draw */
+import { faceIn } from "../../lib/face-frame";
 import type { FaceFrame } from "../../lib/face-frame";
 import { hueOf, inkOn, mix, pairHue, OTHER, inked } from "./colours";
 import { startBox } from "./joins";
@@ -149,20 +148,13 @@ const Portrait = ({
   /** Width of the hairline around it. */
   line: number;
 }) => {
-  const clip = useId();
   const radius = PORTRAIT_SIZE / 2;
   return (
     <g pointerEvents="none">
-      <clipPath id={clip}>
-        <circle cx={x} cy={y} r={radius} />
-      </clipPath>
-      <FaceArt
-        clipPath={`url(#${clip})`}
-        frame={frame ?? null}
+      <image
+        {...faceIn(frame ?? null, x - radius, y - radius, PORTRAIT_SIZE)}
+        clip={<circle cx={x} cy={y} r={radius} />}
         href={href}
-        size={PORTRAIT_SIZE}
-        x={x - radius}
-        y={y - radius}
       />
       <circle
         cx={x}
@@ -261,11 +253,7 @@ const TreeBox = ({
         y={nameTop}
       >
         {lines.map((line, index) => (
-          <tspan
-            dy={index === 0 ? 0 : fontSize * NAME_LEADING}
-            key={line}
-            x={middle}
-          >
+          <tspan dy={index === 0 ? 0 : fontSize * NAME_LEADING} x={middle}>
             {line}
           </tspan>
         ))}
@@ -313,7 +301,6 @@ const TreeBox = ({
               NAME_ROOM,
               measure
             )}
-            key={box.partners[index]}
             textAnchor="middle"
             x={middle}
             y={datesY + 6.5 + index * 8}
@@ -570,7 +557,7 @@ const Row = ({ row, colours }: { row: RowLabel; colours: TreeColours }) => (
     fontSize={ROW_FONT}
     letterSpacing={ROW_SPACING}
     pointerEvents="none"
-    style={SMALL_CAPS}
+    {...SMALL_CAPS}
     textAnchor={row.x === undefined ? "start" : "middle"}
     x={row.x ?? 0}
     y={row.y}
@@ -631,49 +618,30 @@ export const TreeArt = ({
   measure: Measure;
 }) => {
   const { net = false } = layout;
-  const lines = useMemo(
-    () =>
-      drawnLines(
-        layout.lines.filter(({ dashed }) => !dashed),
-        layout.boxes,
-        net
-      ),
-    [layout.lines, layout.boxes, net]
+  const lines = drawnLines(
+    layout.lines.filter(({ dashed }) => !dashed),
+    layout.boxes,
+    net
   );
   /** A family's line in its colour, so it can be followed where lines cross. */
   const strokeOf = (hue: number | null): string =>
     hue === null || hue === OTHER
       ? colours.line
       : mix(colours.tone ?? hueOf(hue, colours.hues), colours.ink, LINE_INK);
-  const halfPaths = useMemo(
-    () =>
-      clearOfBoxes(
-        layout.lines.filter(({ dashed }) => dashed),
-        layout.boxes
-      ).map((line) => bentPath(line.points)),
-    [layout.lines, layout.boxes]
-  );
+  const halfPaths = clearOfBoxes(
+    layout.lines.filter(({ dashed }) => dashed),
+    layout.boxes
+  ).map((line) => bentPath(line.points));
   const bandFill = mix(colours.ink, colours.box, BAND_PALENESS);
   return (
     <g>
       {bands
-        ? layout.bands?.map((band) => (
-            <BandArt
-              band={band}
-              fill={bandFill}
-              key={
-                band.kind === "ring"
-                  ? `${band.inner}:${band.up}`
-                  : `${band.left}:${band.top}`
-              }
-            />
-          ))
+        ? layout.bands?.map((band) => <BandArt band={band} fill={bandFill} />)
         : null}
       {lines.map(({ hue, path, width }) => (
         <path
           d={path}
           fill="none"
-          key={path}
           stroke={strokeOf(hue)}
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -684,7 +652,6 @@ export const TreeArt = ({
         <path
           d={path}
           fill="none"
-          key={path}
           stroke={colours.line}
           strokeDasharray={HALF_DASH}
           strokeLinecap="round"
@@ -693,11 +660,7 @@ export const TreeArt = ({
         />
       ))}
       {layout.couples?.map((couple) => (
-        <CoupleYear
-          colours={colours}
-          couple={couple}
-          key={`${couple.first}:${couple.second}:${couple.x}`}
-        />
+        <CoupleYear colours={colours} couple={couple} />
       ))}
       {layout.boxes.map((box) => (
         <TreeBox
@@ -705,12 +668,11 @@ export const TreeArt = ({
           boxStyle={boxStyle}
           colours={colours}
           even={net}
-          key={box.key}
           measure={measure}
         />
       ))}
       {layout.rows?.map((row) => (
-        <Row colours={colours} key={`${row.label}:${row.y}`} row={row} />
+        <Row colours={colours} row={row} />
       ))}
     </g>
   );

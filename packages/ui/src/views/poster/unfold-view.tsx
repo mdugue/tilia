@@ -10,7 +10,6 @@ import {
   createContext,
   memo,
   use,
-  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -29,6 +28,7 @@ import { useTranslation } from "../../i18n";
 import { motionTokens } from "../../lib/css-token";
 import { glide, mix } from "../tree/glide";
 import { freePanels } from "./back-parts";
+import type { SheetData } from "./draw/protocol";
 import { panelSize } from "./paper";
 import type { Panels } from "./paper";
 import { columnOn, scaleIn, stopsOf, unfoldedAt } from "./unfold";
@@ -420,13 +420,9 @@ const scaleOf = (
 };
 
 interface PlanDrawings {
-  /** The front as drawn in the page. */
-  frontRef: RefObject<SVGSVGElement | null>;
-  /** The backs; the first one is shown. */
-  backsRef: RefObject<HTMLElement | null>;
-  /** What each side shows: another value paints it anew. */
-  front: unknown;
-  back: unknown;
+  /** The two sides; the back can be blank. */
+  front: SheetData;
+  back: SheetData | null;
   /** The paper's colour, there until the pictures are. */
   ground: string;
 }
@@ -437,9 +433,7 @@ const AtContext = createContext(0);
 /** The plan itself, in the middle of the canvas: its panels in space. */
 const PlanStage = ({
   back,
-  backsRef,
   front,
-  frontRef,
   ground,
   label,
   panels,
@@ -483,13 +477,8 @@ const PlanStage = ({
     perMm,
   };
   const queueRef = useRef(Promise.resolve());
-  const frontOf = useCallback(() => frontRef.current, [frontRef]);
-  const backOf = useCallback(
-    () => backsRef.current?.querySelector("svg"),
-    [backsRef]
-  );
-  const frontSide = useSide(frontOf, sheet, front, sizes, rest.front, queueRef);
-  const backSide = useSide(backOf, sheet, back, sizes, rest.back, queueRef);
+  const frontSide = useSide(front, sheet, sizes, rest.front, queueRef);
+  const backSide = useSide(back, sheet, sizes, rest.back, queueRef);
   const panel = panelSize(panels, sheet);
   // Each time, as a face or a sharp part of one may be new and has no place yet.
   useLayoutEffect(() => {
@@ -678,7 +667,7 @@ const PlanCanvas = memo(PlanCanvasView);
 /**
  * The plan folded up, to open and turn over by dragging, with a slider or
  * by its stops, and to be zoomed like a scan: brought closer, a drag moves
- * it. Both sides are painted once from their drawings in the page, and once
+ * it. Both sides are painted once, and once
  * more what a zoom brings close; opening only moves the panels.
  */
 export const FoldedPlan = ({

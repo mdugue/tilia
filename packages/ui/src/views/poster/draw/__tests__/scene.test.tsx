@@ -1,19 +1,23 @@
+/** @jsxImportSource .. */
 import { describe, expect, it } from "bun:test";
 
-import { parseMarkup } from "../markup";
+import type { Mark } from "../marks";
 import { sceneOf } from "../scene";
 import type { MeasureText } from "../scene";
 
 /** Every letter half as wide as the face is high. */
 const measure: MeasureText = (face, text) => text.length * face.size * 0.5;
 
-const scene = (inner: string) =>
-  sceneOf(parseMarkup(`<svg viewBox="0 0 100 100">${inner}</svg>`), measure);
+const scene = (art: Mark | null) =>
+  sceneOf({ children: art ? [art] : [], props: {}, tag: "g" }, measure);
 
 describe("sceneOf", () => {
   it("gives a shape the colours and the place of its groups", () => {
+    const pick = { group: 3, kind: "person", personId: "p1" } as const;
     const { ops, picks } = scene(
-      '<g fill="#abc" transform="translate(10 20) scale(2)" opacity="0.5"><path d="M0,0L5,0L5,5Z" data-pick="person" data-person="p1" data-group="3" stroke="#000" stroke-width="2"/></g>'
+      <g fill="#abc" opacity={0.5} transform="translate(10 20) scale(2)">
+        <path d="M0,0L5,0L5,5Z" pick={pick} stroke="#000" strokeWidth={2} />
+      </g>
     );
     expect(ops).toHaveLength(1);
     const [shape] = ops;
@@ -24,25 +28,44 @@ describe("sceneOf", () => {
     });
     // Half the line's width around it, in the group's scale.
     expect(shape?.box).toEqual({ bottom: 32, left: 8, right: 22, top: 18 });
-    expect(picks).toEqual([
-      expect.objectContaining({
-        pick: { group: 3, kind: "person", personId: "p1" },
-      }),
-    ]);
+    expect(picks).toEqual([expect.objectContaining({ pick })]);
   });
 
   it("leaves out what has no colour, but keeps where it is pressed", () => {
     const { ops, picks } = scene(
-      '<rect data-pick="title" fill="none" pointer-events="all" width="50" height="10"/><path id="a" d="M0,0L1,1" fill="none"/><g pointer-events="none"><circle data-pick="title" r="3"/></g>'
+      <>
+        <rect
+          fill="none"
+          height={10}
+          pick={{ kind: "title" }}
+          pointerEvents="all"
+          width={50}
+        />
+        <path d="M0,0L1,1" fill="none" />
+        <g pointerEvents="none">
+          <circle cx={0} cy={0} pick={{ kind: "title" }} r={3} />
+        </g>
+      </>
     );
     expect(ops.map((op) => op.kind)).toEqual(["shape"]);
-    expect(picks).toHaveLength(1);
-    expect(picks[0]?.pick).toEqual({ kind: "title" });
+    expect(picks.map(({ pick }) => pick)).toEqual([{ kind: "title" }]);
   });
 
   it("sets lines of a text around their middle, each span in its face", () => {
     const { ops } = scene(
-      '<text font-size="4" text-anchor="middle" dominant-baseline="central" fill="#111"><tspan x="50" y="10">Anna</tspan><tspan x="50" y="15" font-size="0.5em" fill-opacity="0.75">1900</tspan></text>'
+      <text
+        dominantBaseline="central"
+        fill="#111"
+        fontSize={4}
+        textAnchor="middle"
+      >
+        <tspan x={50} y={10}>
+          Anna
+        </tspan>
+        <tspan fillOpacity={0.75} fontSize="0.5em" x={50} y={15}>
+          1900
+        </tspan>
+      </text>
     );
     const [text] = ops;
     expect(text).toMatchObject({ kind: "text", middle: true, size: 4 });
@@ -57,7 +80,13 @@ describe("sceneOf", () => {
 
   it("keeps spans in one line together and moves them down by dy", () => {
     const { ops } = scene(
-      '<text x="20" y="5" font-size="2" text-anchor="end"><tspan fill="#999">∞ </tspan>Otto<tspan dy="3" x="20">1880</tspan></text>'
+      <text fontSize={2} textAnchor="end" x={20} y={5}>
+        <tspan fill="#999">{"∞ "}</tspan>
+        Otto
+        <tspan dy={3} x={20}>
+          1880
+        </tspan>
+      </text>
     );
     const runs = ops[0]?.kind === "text" ? ops[0].runs : [];
     expect(runs.map((run) => [run.text, run.x, run.y])).toEqual([
@@ -69,7 +98,14 @@ describe("sceneOf", () => {
 
   it("sets a text on a curve letter by letter around the middle", () => {
     const { ops } = scene(
-      '<g><path d="M-10,0A10,10 0 0 1 10,0" fill="none" id="r1"/><text font-size="2" text-anchor="middle" dominant-baseline="central"><textPath href="#r1" startOffset="50%">ab</textPath></text></g>'
+      <text
+        along="M-10,0A10,10 0 0 1 10,0"
+        dominantBaseline="central"
+        fontSize={2}
+        textAnchor="middle"
+      >
+        ab
+      </text>
     );
     const [glyphs] = ops;
     expect(glyphs?.kind).toBe("glyphs");
@@ -84,7 +120,15 @@ describe("sceneOf", () => {
 
   it("names the pictures it shows and how they are cut", () => {
     const { ops, hrefs } = scene(
-      '<clipPath id="c"><circle cx="5" cy="5" r="5"/></clipPath><image href="blob:x" x="0" y="0" width="10" height="10" clip-path="url(#c)" preserveAspectRatio="xMidYMid slice"/>'
+      <image
+        clip={<circle cx={5} cy={5} r={5} />}
+        height={10}
+        href="blob:x"
+        preserveAspectRatio="xMidYMid slice"
+        width={10}
+        x={0}
+        y={0}
+      />
     );
     expect(hrefs).toEqual(["blob:x"]);
     expect(ops[0]).toMatchObject({ kind: "image", slice: true });
@@ -93,7 +137,17 @@ describe("sceneOf", () => {
 
   it("asks for the face with old-style figures where the drawing does", () => {
     const { ops } = scene(
-      '<g font-family="&quot;Book&quot;, serif" style="font-variant-numeric:oldstyle-nums proportional-nums"><text font-size="4">1900</text></g><text font-size="4" font-family="Book">1900</text>'
+      <>
+        <g
+          fontFamily='"Book", serif'
+          fontVariantNumeric="oldstyle-nums proportional-nums"
+        >
+          <text fontSize={4}>1900</text>
+        </g>
+        <text fontFamily="Book" fontSize={4}>
+          1900
+        </text>
+      </>
     );
     expect(
       ops.map((op) => (op.kind === "text" ? op.runs[0]?.font : null))

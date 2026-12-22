@@ -4,12 +4,15 @@ import {
   CollapsibleTrigger,
 } from "@ui-sdk/react/collapsible";
 import { ChevronRightIcon } from "lucide-react";
+import { useMemo } from "react";
 
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { paperColours } from "./art";
 import type { PosterTheme } from "./art";
 import type { Hues } from "./colours";
+import { MarkArt } from "./draw/mark-art";
+import type { PaperColours } from "./ring-art";
 import { CORE, RING } from "./rings";
 import type { Descent } from "./rings";
 import type { SunColouring, SunFan, SunLayout } from "./sun";
@@ -64,6 +67,9 @@ const Mark = ({ x, y, number }: { x: number; y: number; number: number }) => (
   </g>
 );
 
+const exampleArt = (fan: SunFan, colours: PaperColours) =>
+  SunFanArt({ colours, fan });
+
 export const StemsGuide = ({
   sun,
   colouring,
@@ -84,8 +90,16 @@ export const StemsGuide = ({
 }) => {
   const { t } = useTranslation("poster");
   const labels = useLabels();
-  const fan = exampleOf(sun);
-  if (!fan) {
+  const fan = useMemo(() => exampleOf(sun), [sun]);
+  const colours = useMemo(
+    () => paperColours(theme, hues, tone),
+    [theme, hues, tone]
+  );
+  const example = useMemo(
+    () => fan && exampleArt(fan, colours),
+    [fan, colours]
+  );
+  if (!(fan && example)) {
     return null;
   }
   const children = fan.segments.filter(
@@ -97,7 +111,6 @@ export const StemsGuide = ({
   );
   const married = fan.segments.find((segment) => segment.married);
   const radius = CORE + fan.depth * RING + 4;
-  const colours = paperColours(theme, hues, tone);
   const steps = [
     {
       at: [fan.x, fan.y - CORE * 0.6] as const,
@@ -148,7 +161,7 @@ export const StemsGuide = ({
               x={fan.x - radius}
               y={fan.y - radius}
             />
-            <SunFanArt colours={colours} fan={fan} />
+            <MarkArt of={example} />
             {steps.map((step, index) => (
               <Mark
                 key={step.text}
