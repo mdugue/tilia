@@ -2432,7 +2432,12 @@ const posterTree = (
   include: Include
 ) => {
   const included = includeTree(snapshot, include);
-  const reached = reachTree(included.snapshot, options.rootId, options.reach);
+  const reached = reachTree(
+    included.snapshot,
+    options.rootId,
+    options.reach,
+    options.part === "everyone"
+  );
   return {
     before: reached.snapshot,
     included,

@@ -47,6 +47,32 @@ export const degreesFrom = (
   return degrees;
 };
 
+/**
+ * The same, counted from each of the person's partners as well: a poster
+ * of everyone shows whom a partner brings, their parents and the children
+ * they have with someone else, as near as the person's own.
+ */
+const degreesWithPartners = (
+  snapshot: TreeSnapshot,
+  rootId: string
+): Map<string, number> => {
+  const degrees = degreesFrom(snapshot, rootId);
+  const partners = new Set<string>();
+  for (const familyId of snapshot.familiesByPartner.get(rootId) ?? []) {
+    for (const { personId } of snapshot.partnersByFamily.get(familyId) ?? []) {
+      if (!degrees.has(personId)) {
+        partners.add(personId);
+      }
+    }
+  }
+  for (const partner of partners) {
+    for (const [id, degree] of degreesFrom(snapshot, partner)) {
+      degrees.set(id, Math.min(degree, degrees.get(id) ?? Infinity));
+    }
+  }
+  return degrees;
+};
+
 /** From here on a family does not fit one sheet legibly, whatever the kind. */
 export const LARGE_FAMILY = 300;
 /** As many relatives as a first poster shows with names one can still read. */
@@ -68,7 +94,7 @@ export const comfortableReach = (
   if (snapshot.persons.size < LARGE_FAMILY || !snapshot.persons.has(rootId)) {
     return null;
   }
-  const degrees = [...degreesFrom(snapshot, rootId).values()];
+  const degrees = [...degreesWithPartners(snapshot, rootId).values()];
   const within = (most: number) =>
     degrees.filter((degree) => degree <= most).length;
   let reach = NEAREST_START;
@@ -92,7 +118,7 @@ export const firstReach = (
 
 export interface ReachedTree {
   snapshot: TreeSnapshot;
-  /** Blood relatives the reach leaves out. */
+  /** Relatives the reach leaves out. */
   left: number;
 }
 
@@ -100,17 +126,21 @@ export interface ReachedTree {
  * A tree held to relatives up to `reach` degrees from `rootId`: a child
  * stays linked to its parents only where both ends are that close. Partners
  * stay beside whom they married; everyone else is left out, so no distant
- * relative stands alone on stems or a timeline.
+ * relative stands alone on stems or a timeline. With `partnersToo` the
+ * families of the person's own partners count like their own.
  */
 export const reachTree = (
   snapshot: TreeSnapshot,
   rootId: string,
-  reach: number | null
+  reach: number | null,
+  partnersToo = false
 ): ReachedTree => {
   if (reach === null || !snapshot.persons.has(rootId)) {
     return { left: 0, snapshot };
   }
-  const degrees = degreesFrom(snapshot, rootId);
+  const degrees = partnersToo
+    ? degreesWithPartners(snapshot, rootId)
+    : degreesFrom(snapshot, rootId);
   const near = (id: string) => (degrees.get(id) ?? Infinity) <= reach;
   const keeps = (link: FamilyChild) =>
     near(link.childId) &&

@@ -446,7 +446,9 @@ export default {
       partner: "Nur {{name}}",
       none: "Ohne",
     },
-    goneToo: "Auch {{name}} fehlen dann auf dem Poster.",
+    goneToo: "Nicht mit auf dem Poster: {{name}}.",
+    narrow:
+      "Weitere angeheiratete Familien stehen erst auf dem Poster, wenn du unter „{{section}}“ „{{all}}“ wählst.",
     others: "Weitere angeheiratete Familien",
     showAll: "Alle {{count}} Familien zeigen",
     apart: "Ohne Verbindung zu {{name}}",

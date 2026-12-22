@@ -448,6 +448,8 @@ export default {
       none: "Sin",
     },
     goneToo: "Tampoco aparecen: {{name}}.",
+    narrow:
+      "Las demás familias políticas aparecen en el póster cuando eliges «{{all}}» en «{{section}}».",
     others: "Otras familias políticas",
     showAll: "Mostrar las {{count}} familias",
     apart: "Sin conexión con {{name}}",

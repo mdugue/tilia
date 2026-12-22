@@ -9,7 +9,7 @@ import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
 import { Choice } from "./choice";
-import { goneBy, levelOf, withBranch, withLevel } from "./families";
+import { canStand, goneBy, levelOf, withBranch, withLevel } from "./families";
 import type {
   Families,
   FamilyLevel,
@@ -27,9 +27,11 @@ export interface KinScope {
   left: LeftOut;
   onLeft: (left: LeftOut) => void;
   /**
-   * The poster shows the partners' own families as well: everyone, not
-   * held to a degree of kinship. Elsewhere it shows the partners alone.
+   * The poster shows the families of the person's partners as well.
+   * Elsewhere it shows the partners alone.
    */
+  everyone: boolean;
+  /** Not held to a degree of kinship: every other family is there too. */
   wide: boolean;
   /** The poster shows partners at all; one of ancestors has none. */
   partners: boolean;
@@ -45,17 +47,25 @@ const ownFamilies = ({ families, partners }: KinScope) =>
   partners ? families.married.filter((family) => family.own.length > 0) : [];
 
 /** Families further off, as far as there is anyone in them to leave out. */
-const otherFamilies = ({ families, wide }: KinScope) =>
-  wide
+const furtherFamilies = ({ everyone, families }: KinScope) =>
+  everyone
     ? families.married.filter(
         (family) => family.own.length === 0 && family.others.length > 0
+      )
+    : [];
+
+/** Those of them that stand on the poster, or would but for their switch. */
+const otherFamilies = (kin: KinScope) =>
+  kin.wide
+    ? furtherFamilies(kin).filter((family) =>
+        canStand(kin.families, family, kin.left)
       )
     : [];
 
 /** Whether there is anything to choose, or anything chosen, on this poster. */
 export const familiesShown = (kin: KinScope): boolean =>
   ownFamilies(kin).length > 0 ||
-  otherFamilies(kin).length > 0 ||
+  furtherFamilies(kin).length > 0 ||
   kin.left.branches.length > 0 ||
   (kin.wide && kin.families.apart.length > 0);
 
@@ -85,7 +95,7 @@ export const familiesSummary = (
   const words = [...ownFamilies(kin), ...otherFamilies(kin)].flatMap(
     (family) => {
       const level = levelOf(family, kin.left);
-      if (!level || (level === "partner" && !kin.wide)) {
+      if (!level || (level === "partner" && !kin.everyone)) {
         return [];
       }
       const name = partnersNamed(family, labels);
@@ -127,7 +137,7 @@ const OwnFamily = ({
   const { t } = useTranslation("poster");
   const snapshot = useSnapshot();
   const labels = useLabels();
-  const hasFamily = kin.wide && family.others.length > 0;
+  const hasFamily = kin.everyone && family.others.length > 0;
   const level = levelOf(family, kin.left);
   const name = givenNames(snapshot, family.own, labels);
   const title = t("kin.familyOf", { name: partnersNamed(family, labels) });
@@ -139,14 +149,26 @@ const OwnFamily = ({
   const values = hasFamily
     ? (["all", "partner", "none"] as const)
     : (["all", "none"] as const);
+  // Their children with someone else belong to their family.
+  const theirs = family.own.flatMap((id) =>
+    (snapshot.familiesByPartner.get(id) ?? []).flatMap((familyId) =>
+      (snapshot.childrenByFamily.get(familyId) ?? [])
+        .map((child) => child.childId)
+        .filter((childId) => family.others.includes(childId))
+    )
+  );
   const shown = level === "none" || (level && hasFamily) ? level : "all";
+  const goneToo = [
+    ...(shown === "none" ? family.shared : []),
+    ...(shown !== "all" && hasFamily ? theirs : []),
+  ];
   return (
     <div className="flex flex-col gap-1.5">
       <span className="flex items-baseline gap-2 text-sm font-medium">
         <span className="min-w-0 flex-1">{title}</span>
-        {hasFamily ? (
+        {hasFamily && kin.wide ? (
           <span className="text-muted-foreground font-normal tabular-nums">
-            {t("subtitle", { count: family.others.length })}
+            {t("subtitle", { count: family.brought })}
           </span>
         ) : null}
       </span>
@@ -159,10 +181,10 @@ const OwnFamily = ({
         value={shown}
         values={values}
       />
-      {level === "none" && family.shared.length > 0 ? (
+      {goneToo.length > 0 ? (
         <p className="text-muted-foreground m-0 text-xs">
           {t("kin.goneToo", {
-            name: givenNames(snapshot, family.shared, labels),
+            name: givenNames(snapshot, goneToo, labels),
           })}
         </p>
       ) : null}
@@ -178,6 +200,16 @@ const OtherFamilies = ({ kin }: { kin: KinScope }) => {
   const others = otherFamilies(kin);
   const { apart } = kin.families;
   const loose = kin.wide && apart.length > 0;
+  if (!kin.wide && furtherFamilies(kin).length > 0) {
+    return (
+      <p className="text-muted-foreground m-0 text-xs">
+        {t("kin.narrow", {
+          all: t("reach.all"),
+          section: t("sections.scope"),
+        })}
+      </p>
+    );
+  }
   if (others.length === 0 && !loose) {
     return null;
   }
@@ -196,7 +228,7 @@ const OtherFamilies = ({ kin }: { kin: KinScope }) => {
             {t("kin.familyOf", { name: partnersNamed(family, labels) })}
           </span>
           <span className="text-muted-foreground tabular-nums">
-            {family.others.length}
+            {family.brought}
           </span>
         </SwitchRow>
       ))}
@@ -306,14 +338,14 @@ const waysFrom = (
   labels: Labels,
   t: TFunction<"poster">
 ): Omit<LeaveWay, "personIds">[] => {
-  const { families, left, rootId, wide } = kin;
+  const { everyone, families, left, rootId, wide } = kin;
   const name = labels.person(personId, "short");
   const family = families.married.find(
     ({ others, partners }) =>
       partners.includes(personId) || others.includes(personId)
   );
   const ways: Omit<LeaveWay, "personIds">[] = [];
-  if (family && wide) {
+  if (family && everyone) {
     ways.push({
       key: "family",
       label: t("kin.leave.family", { name: partnersNamed(family, labels) }),

@@ -448,6 +448,8 @@ export default {
       none: "Sans",
     },
     goneToo: "Ne figurent pas non plus : {{name}}.",
+    narrow:
+      "Les autres familles par alliance ne figurent sur l’affiche que si vous choisissez « {{all}} » sous « {{section}} ».",
     others: "Autres familles par alliance",
     showAll: "Afficher les {{count}} familles",
     apart: "Sans lien avec {{name}}",

@@ -447,6 +447,8 @@ export default {
       none: "Sem",
     },
     goneToo: "Também ficam de fora: {{name}}.",
+    narrow:
+      "As outras famílias por casamento só entram no pôster quando você escolhe “{{all}}” em “{{section}}”.",
     others: "Outras famílias por casamento",
     showAll: "Mostrar todas as {{count}} famílias",
     apart: "Sem ligação com {{name}}",

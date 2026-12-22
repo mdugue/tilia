@@ -1164,6 +1164,7 @@ const useKin = (
           })
         );
       },
+      everyone: part === "everyone",
       partners: part !== "ancestors",
       rootId,
       wide: part === "everyone" && reach === null,

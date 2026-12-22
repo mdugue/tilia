@@ -447,6 +447,8 @@ export default {
       none: "Without",
     },
     goneToo: "This also leaves out {{name}}.",
+    narrow:
+      "Other families that married in join the poster once you choose “{{all}}” under “{{section}}”.",
     others: "Other families that married in",
     showAll: "Show all {{count}} families",
     apart: "Not connected to {{name}}",

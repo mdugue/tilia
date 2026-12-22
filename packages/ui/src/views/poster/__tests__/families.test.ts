@@ -6,6 +6,7 @@ import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 
 import { degreesFrom, reachTree } from "../cut";
 import {
+  canStand,
   familiesAround,
   goneBy,
   levelOf,
@@ -138,6 +139,74 @@ test("each partner brings a family, the person's own partners first", () => {
   expect(named(britta.others)).toEqual(["Alois", "Georg", "Maria", "Sven"]);
   expect(named(britta.shared)).toEqual(["Mila", "Theo"]);
   expect(named(apart)).toEqual(["Fremd", "Fremde", "Kind"]);
+});
+
+test("whom a partner was with before is a family of its own", () => {
+  // Seen from Anna: Thomas has children with Britta, whose parents and
+  // brother can stay away while his own family and those children stay.
+  const anna = idOf("Anna");
+  const families = familiesAround(snapshot, anna);
+  const byPartner = (name: string) =>
+    families.married.find(({ partners }) => partners.includes(idOf(name)));
+  const [thomas, britta] = [byPartner("Thomas"), byPartner("Britta")];
+  if (!(thomas && britta)) {
+    throw new Error("a family is missing");
+  }
+  expect(families.married.slice(0, 2)).toEqual([thomas, britta]);
+  expect(thomas.behind).toBeNull();
+  expect(named(thomas.others)).toEqual(
+    [
+      "Dieter",
+      "Heinrich",
+      "Ida",
+      "Katrin",
+      "Mila",
+      "Monika",
+      "Paul",
+      "Theo",
+    ].toSorted()
+  );
+  expect(britta.behind).toBe(idOf("Thomas"));
+  expect(britta.brought).toBe(4);
+  // All of them but Anna's own, Lena and Thomas.
+  expect(thomas.brought).toBe(17);
+  const goneFrom = (left: LeftOut) =>
+    named(goneBy(snapshot, anna, families, left));
+  const past = withLevel(NOTHING_LEFT_OUT, britta, "partner");
+  expect(goneFrom(past)).toEqual(["Alois", "Georg", "Maria", "Sven"]);
+  expect(canStand(families, britta, past)).toBe(true);
+  // Without his family, hers has nowhere to stand.
+  const alone = withLevel(NOTHING_LEFT_OUT, thomas, "partner");
+  expect(goneFrom(alone)).toHaveLength(thomas.brought);
+  expect(canStand(families, britta, alone)).toBe(false);
+});
+
+test("near relatives of everyone's poster include a partner's", () => {
+  const near = reachTree(snapshot, idOf("Anna"), 2, true).snapshot.persons;
+  expect(named(near.keys())).toEqual(
+    [
+      "Anna",
+      "Britta",
+      "Dieter",
+      "Heinrich",
+      "Helga",
+      "Ida",
+      "Jan",
+      "Katrin",
+      "Lena",
+      "Markus",
+      "Mila",
+      "Monika",
+      "Rolf",
+      "Theo",
+      "Thomas",
+    ].toSorted()
+  );
+  // A poster of her own line stays with hers.
+  const own = reachTree(snapshot, idOf("Anna"), 2).snapshot.persons;
+  expect(named(own.keys())).toEqual(
+    ["Anna", "Helga", "Lena", "Rolf", "Thomas"].toSorted()
+  );
 });
 
 test("a partner's family goes and the partner stays, or all of them go", () => {
