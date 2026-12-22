@@ -5,6 +5,7 @@ import {
   ProgressIndicator,
   ProgressTrack,
 } from "@ui-sdk/react/progress";
+import { toast } from "@ui-sdk/react/toast";
 import { descendantsOf, META_KEYS } from "@urahn/core";
 import type { NameStyle } from "@urahn/core";
 import { FrameIcon, LoaderCircleIcon, PrinterIcon, XIcon } from "lucide-react";
@@ -53,9 +54,10 @@ import {
 } from "./card";
 import type { CardSetup } from "./card";
 import { useGroupHues } from "./colour-choice";
+import type { GroupHues } from "./colour-choice";
 import { entryWidth } from "./colours";
-import { firstReach } from "./cut";
-import { DesignPanel } from "./design-panel";
+import { firstReach, reachNow } from "./cut";
+import { DesignPanel, PANEL_SECTIONS } from "./design-panel";
 import type { PanelSection } from "./design-panel";
 import { canDrawApart, releaseDrawer } from "./draw/client";
 import { DrawnSheet } from "./draw/drawn-sheet";
@@ -64,8 +66,26 @@ import type { SheetData } from "./draw/protocol";
 import type { PickArea } from "./draw/scene";
 import { drawingOfSvg } from "./export";
 import type { PosterDrawing } from "./export";
+import type { KinScope, LeaveWay } from "./families-choice";
 import { fontFilesFor } from "./fonts";
-import { hueOrderOf, layoutPoster, POSTER_PARTS } from "./layout";
+import {
+  keptPerson,
+  keptPoster,
+  personChosen,
+  useKept,
+  withoutPerson,
+  withPerson,
+  withPoster,
+} from "./kept";
+import type { Kept, LastPoster } from "./kept";
+import { useGone } from "./kin";
+import {
+  drawnIn,
+  hueOrderOf,
+  layoutPoster,
+  POSTER_PARTS,
+  treeBefore,
+} from "./layout";
 import type {
   PosterKind,
   PosterLayout,
@@ -77,8 +97,16 @@ import {
   layoutInWorker,
   releaseLayoutWorker,
 } from "./layout-client";
-import { isPosterStart, sideOf, usePosterLook, usePosterRoute } from "./look";
-import type { Format } from "./look";
+import {
+  DEFAULT_LOOK,
+  drawsPartners,
+  isPosterStart,
+  reachOffered,
+  sideOf,
+  usePosterLook,
+  usePosterRoute,
+} from "./look";
+import type { Format, PosterLook } from "./look";
 import { measureWith } from "./metrics";
 import type { FontMetrics } from "./metrics";
 import {
@@ -89,7 +117,7 @@ import {
   recommendedPaper,
   withBleed,
 } from "./paper";
-import type { PaperFit, SheetSide, TilePlan } from "./paper";
+import type { Output, PaperFit, SheetSide, TilePlan } from "./paper";
 import { pickAt } from "./pick";
 import type { Pick } from "./pick";
 import { PickPopover } from "./pick-popover";
@@ -101,20 +129,27 @@ import {
   PrintPanel,
   usePaperSummary,
 } from "./print-step";
-import type { Output } from "./print-step";
 import { drawingHeight, footLegend, frameOf } from "./register";
 import { useRegister, RegisterDocument } from "./register-page";
+import {
+  anyDiffers,
+  lookDiffers,
+  lookKeysOf,
+  lookOf,
+  startsAs,
+} from "./resets";
 import { PosterStart } from "./start";
 import { PosterTiles, TileGrid } from "./tiles";
 import { stretchTimeline } from "./timeline";
 import { useFontMetrics } from "./use-metrics";
 import {
-  NO_CUT,
   NO_GROUPS,
   useArtWords,
+  useIncludeOf,
   usePosterOptions,
   useWordsData,
 } from "./use-options";
+import { Veil } from "./veil";
 import { OnTheWall, wallScene } from "./wall";
 
 const AUTO = "auto";
@@ -214,8 +249,7 @@ const useFileTitle = (
       ? t("file.shop", { paper: paperOf(shown) })
       : paperOf(shown);
   };
-  // The same rule as the design panel's "Umfang".
-  const reaches = (part !== "everyone" || kind === "stems") && !plain;
+  const reaches = reachOffered(kind, part, plain);
   return [
     card ? t("file.card") : null,
     t(`kind.${kind}`),
@@ -481,6 +515,7 @@ const Preview = ({
   wall = false,
   apart = null,
   overlay,
+  veiled = null,
 }: {
   /** What is drawn on the sheet, in millimetres. */
   art: ReactNode;
@@ -503,6 +538,8 @@ const Preview = ({
    */
   apart?: Apart | null;
   overlay?: ReactNode;
+  /** Whom the poster shows as if they were gone, painted by the worker. */
+  veiled?: ReadonlySet<string> | null;
 }) => {
   const { t } = useTranslation("poster");
   const controller = useMemo(() => createCanvasController(), []);
@@ -537,16 +574,28 @@ const Preview = ({
         : undefined,
     [onPick, drawnApart, width]
   );
+  const background = apart
+    ? POSTER_THEMES[apart.sheet.style.theme].background
+    : "";
   const className = scene ? "block max-w-none" : "block max-w-none shadow-lg";
   const sheet = apart ? (
     <DrawnSheet
       {...apart}
-      background={POSTER_THEMES[apart.sheet.style.theme].background}
+      background={background}
       className={className}
       label={label}
       picksRef={picksRef}
     >
       {overlay}
+      {veiled ? (
+        <Veil
+          colour={background}
+          height={height}
+          personIds={veiled}
+          picksRef={picksRef}
+          width={width}
+        />
+      ) : null}
     </DrawnSheet>
   ) : (
     <svg
@@ -917,6 +966,8 @@ const StageView = ({
   onBusy: (busy: boolean) => void;
   svgRef: RefObject<SVGSVGElement | null>;
   tiles: TilePlan | null;
+  /** Whom a choice pointed at would take off the poster. */
+  veiled: ReadonlySet<string> | null;
 }) => {
   const { fit, layout } = laid;
   const [broken, setBroken] = useState(false);
@@ -1051,7 +1102,7 @@ const Workspace = ({
   panel: ReactNode;
   foot?: ReactNode;
 }) => (
-  <div className="grid h-full min-h-0 grid-rows-[minmax(0,1fr)_minmax(0,1.2fr)] md:grid-cols-[minmax(0,1fr)_22rem] md:grid-rows-1">
+  <div className="grid h-full min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_minmax(0,1.2fr)] md:grid-cols-[minmax(0,1fr)_22rem] md:grid-rows-1">
     <div className="bg-muted relative overflow-hidden contain-strict">
       {stage}
     </div>
@@ -1068,36 +1119,204 @@ const Workspace = ({
   </div>
 );
 
-/**
- * State that belongs to one poster: it goes back to `initial` when `key`
- * (which poster) changes, also by Back or a link.
- */
-const useKeyed = <T,>(key: string, initial: T): [T, (value: T) => void] => {
-  const [kept, setKept] = useState<{ key: string; value: T } | null>(null);
-  const value = kept?.key === key ? kept.value : initial;
-  return [
-    value,
-    (next: T) => {
-      setKept({ key, value: next });
-    },
-  ];
-};
+type KeptChange = (before: Kept) => Kept;
+type ChangeKept = (change: KeptChange) => void;
+
+const unchanged: KeptChange = (kept) => kept;
 
 /**
  * How far a poster reaches from its person. Stems draw everyone: in a
  * large family the first poster holds to the relatives a sheet can carry
- * (`comfortableReach`), and "Umfang" widens it. `startedAt` is that first
- * reach while the poster still has it.
+ * (`comfortableReach`), and "Wer aufs Poster kommt" widens it.
+ * `startedAt` is that first reach while the poster still has it. A degree
+ * chosen holds for every kind that can be held to one.
  */
-const useReach = (shownAs: string, rootId: string) => {
-  const { kind, plain } = usePosterRoute();
+const useReach = (
+  rootId: string,
+  kept: Kept,
+  changeKept: ChangeKept
+): {
+  reach: number | null;
+  setReach: (reach: number | null) => void;
+  startedAt: number | null;
+} => {
+  const { kind, part, plain } = usePosterRoute();
   const snapshot = useSnapshot();
   const first = useMemo(
     () => (plain ? null : firstReach(snapshot, kind, rootId)),
     [kind, plain, snapshot, rootId]
   );
-  const [reach, setReach] = useKeyed<number | null>(shownAs, first);
-  return { reach, setReach, startedAt: reach === first ? first : null };
+  const chosen = keptPerson(kept, rootId).reach;
+  const setReach = (reach: number | null) => {
+    changeKept((before) =>
+      withPerson(before, rootId, { ...keptPerson(before, rootId), reach })
+    );
+  };
+  return {
+    ...reachNow(chosen, first, reachOffered(kind, part, plain)),
+    setReach,
+  };
+};
+
+/** The families of a poster: who is left out, and how that changes. */
+const useKin = (
+  rootId: string,
+  kept: Kept,
+  changeKept: ChangeKept,
+  reach: number | null,
+  look: PosterLook
+): KinScope => {
+  const { kind, part } = usePosterRoute();
+  const { left } = keptPerson(kept, rootId);
+  const { families, gone } = useGone(rootId, left);
+  const snapshot = useSnapshot();
+  const everyone = part === "everyone";
+  const include = useIncludeOf(look);
+  const there = useMemo(
+    () =>
+      treeBefore(snapshot, { part, reach, rootId }, include).reached.snapshot,
+    [include, part, reach, rootId, snapshot]
+  );
+  return useMemo(
+    (): KinScope => ({
+      families,
+      left,
+      onLeft: (next) => {
+        changeKept((before) =>
+          withPerson(before, rootId, {
+            ...keptPerson(before, rootId),
+            left: next,
+          })
+        );
+      },
+      everyone,
+      gone,
+      there,
+      children: part !== "ancestors",
+      partners: drawsPartners(kind, part),
+      rootId,
+    }),
+    [changeKept, everyone, families, gone, kind, left, part, rootId, there]
+  );
+};
+
+/** Says that something changed the poster, with the way back. */
+const sayChanged = (
+  title: string,
+  description: string | undefined,
+  undoLabel: string,
+  onUndo: () => void
+): void => {
+  toast.success(title, {
+    action: { label: undoLabel, onAction: onUndo },
+    description,
+  });
+};
+
+/** Everything chosen for a poster, to go back to. */
+interface Chosen {
+  look: PosterLook;
+  kept: Kept;
+}
+
+/**
+ * The ways back to how a poster starts: one for each section of the panel
+ * where something in it differs, and one for everything.
+ */
+const useResets = (
+  { look, kept }: Chosen,
+  changeLook: (change: Partial<PosterLook>) => void,
+  changeKept: ChangeKept,
+  shown: { rootId: string; shownAs: string; groups: GroupHues }
+): {
+  resets: Partial<Record<PanelSection, () => void>>;
+  resetAll: (() => void) | null;
+} => {
+  const { t } = useTranslation("poster");
+  const { format, kind, part } = usePosterRoute();
+  const { rootId, shownAs, groups } = shown;
+  const person = keptPerson(kept, rootId);
+  const { mark, paper, title } = keptPoster(kept, shownAs);
+  /** `before` is what the reset changes; "undo" puts back only that. */
+  const said =
+    (
+      reset: Partial<PosterLook>,
+      forget: KeptChange,
+      before: Partial<PosterLook>,
+      restore: KeptChange
+    ) =>
+    () => {
+      changeLook(reset);
+      changeKept(forget);
+      sayChanged(t("reset.done"), undefined, t("common:actions.undo"), () => {
+        changeLook(before);
+        changeKept(restore);
+      });
+    };
+  const chosenFor = personChosen(person);
+  const poster =
+    (change: Parameters<typeof withPoster>[2]): KeptChange =>
+    (now) =>
+      withPoster(now, shownAs, change);
+  const forgetPerson: KeptChange = (now) => withoutPerson(now, rootId);
+  const restorePerson: KeptChange = (now) => withPerson(now, rootId, person);
+  /** What a section holds besides the look: whether it differs, both ways. */
+  const beside: Partial<
+    Record<PanelSection, [boolean, forget: KeptChange, restore: KeptChange]>
+  > = {
+    paper: [
+      paper !== undefined,
+      poster({ paper: null }),
+      poster({ paper: paper ?? null }),
+    ],
+    scope: [chosenFor, forgetPerson, restorePerson],
+    text: [
+      title !== undefined,
+      poster({ title: null }),
+      poster({ title: title ?? null }),
+    ],
+  };
+  const resets: Partial<Record<PanelSection, () => void>> = {};
+  const keysOf = lookKeysOf(kind, part, format === "card");
+  for (const section of PANEL_SECTIONS) {
+    const keys = keysOf[section];
+    const [differs, forget, restore] = beside[section] ?? [
+      false,
+      unchanged,
+      unchanged,
+    ];
+    const recoloured = section === "colours" && groups.changed;
+    if (differs || recoloured || lookDiffers(look, keys)) {
+      resets[section] = said(
+        { ...startsAs(keys), ...(recoloured ? { own: groups.others } : {}) },
+        forget,
+        lookOf(look, recoloured ? [...keys, "own"] : keys),
+        restore
+      );
+    }
+  }
+  const chosen =
+    chosenFor || [mark, paper, title].some((value) => value !== undefined);
+  return {
+    resetAll:
+      chosen || anyDiffers(look)
+        ? said(
+            DEFAULT_LOOK,
+            (now) =>
+              poster({ mark: null, paper: null, title: null })(
+                forgetPerson(now)
+              ),
+            look,
+            (now) =>
+              poster({
+                mark: mark ?? null,
+                paper: paper ?? null,
+                title: title ?? null,
+              })(restorePerson(now))
+          )
+        : null,
+    resets,
+  };
 };
 
 interface Shown {
@@ -1111,11 +1330,10 @@ interface Shown {
 
 /**
  * Stems: a person whose descendants stand out, through sons and daughters
- * alike, everyone else pale. It belongs to the poster it was set on.
+ * alike, everyone else pale.
  */
-const useMarked = (shownAs: string) => {
+const useMarked = (markId: string | null) => {
   const snapshot = useSnapshot();
-  const [markId, setMarkId] = useKeyed<string | null>(shownAs, null);
   const marked = useMemo(
     () =>
       markId && snapshot.persons.has(markId)
@@ -1126,30 +1344,20 @@ const useMarked = (shownAs: string) => {
         : null,
     [markId, snapshot]
   );
-  return { markId: marked ? markId : null, marked, setMarkId };
+  return { markId: marked ? markId : null, marked };
 };
 
-/** Said over the poster while branches are cut off it, with the way back. */
-const CutNotice = ({
-  cut,
-  onClear,
-}: {
-  cut: readonly string[];
-  onClear: () => void;
-}) => {
-  const { t } = useTranslation("poster");
-  if (cut.length === 0) {
-    return null;
-  }
-  return (
-    <output data-slot="poster-notice">
-      {t("cut.notice", { count: cut.length })}
-      <Button data-variant="ghost" onClick={onClear}>
-        <XIcon aria-hidden="true" />
-        {t("cut.clear")}
-      </Button>
-    </output>
-  );
+/** What is kept for this one poster: its title, its paper, whom it marks. */
+const useOwn = (kept: Kept, changeKept: ChangeKept, shownAs: string) => {
+  const { mark = null, paper = AUTO, title = null } = keptPoster(kept, shownAs);
+  return {
+    ...useMarked(mark),
+    changePoster: (change: Parameters<typeof withPoster>[2]) => {
+      changeKept((before) => withPoster(before, shownAs, change));
+    },
+    ownTitle: title,
+    paperId: paper,
+  };
 };
 
 /**
@@ -1202,6 +1410,21 @@ const MarkNotice = ({
   );
 };
 
+const NO_ONE: ReadonlySet<string> = new Set();
+
+/** Remembers the poster on screen, for the start of "Gestalten" to lead back. */
+const useLastPoster = (
+  changeKept: ChangeKept,
+  { format, id, kind, part, plain }: LastPoster
+): void => {
+  useEffect(() => {
+    changeKept((before) => ({
+      ...before,
+      last: { format, id, kind, part, plain },
+    }));
+  }, [changeKept, format, id, kind, part, plain]);
+};
+
 /** A card's greeting, the season's while none is written; a poster has none. */
 const useGreeting = (format: Format, written: string): string | null => {
   const season = useSeasonGreeting();
@@ -1243,19 +1466,32 @@ const Designing = ({ rootId }: { rootId: string }) => {
   const { t } = useTranslation("poster");
   const { format, kind, part, step, plain } = usePosterRoute();
   const [look, changeLook] = usePosterLook();
-  const { theme, font, grid } = look;
-  // Another poster starts with its own title and the paper advised for it.
+  const { theme, font, grid, output } = look;
+  // Kept on this device: whom it leaves out holds for every poster of the
+  // person, title and paper for this one.
+  const [kept, changeKept] = useKept();
   const shownAs = `${kind}:${part}:${rootId}`;
-  const [ownTitle, setOwnTitle] = useKeyed<string | null>(shownAs, null);
-  const [paperId, setPaperId] = useKeyed(
-    `${shownAs}:${look.generations}`,
-    AUTO
+  const { ownTitle, markId, marked, paperId, changePoster } = useOwn(
+    kept,
+    changeKept,
+    shownAs
   );
-  const [output, setOutput] = useState<Output>("sheet");
+  const setOwnTitle = (next: string | null) => {
+    changePoster({ title: next });
+  };
+  /** Another depth is another drawing: the paper is advised anew. */
+  const onLook = (change: Partial<PosterLook>) => {
+    changeLook(change);
+    if (change.generations !== undefined && paperId !== AUTO) {
+      changePoster({ paper: null });
+    }
+  };
+  useLastPoster(changeKept, { format, id: rootId, kind, part, plain });
   const pickPopover = useMemo(() => createPopoverController<Pick>(), []);
-  const { markId, marked, setMarkId } = useMarked(shownAs);
-  const [cut, setCut] = useKeyed<readonly string[]>(shownAs, NO_CUT);
-  const { reach, setReach, startedAt } = useReach(shownAs, rootId);
+  const { reach, setReach, startedAt } = useReach(rootId, kept, changeKept);
+  const kin = useKin(rootId, kept, changeKept, reach, look);
+  /** Whom the choice pointed at in the popover would take off. */
+  const [veiled, setVeiled] = useState<ReadonlySet<string> | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const drawnRef = useRef<() => PosterDrawing>(null);
   const saving = useSaving();
@@ -1281,7 +1517,15 @@ const Designing = ({ rootId }: { rootId: string }) => {
   const options = usePosterOptions(
     look,
     nameStyle,
-    { card: format === "card", cut, kind, part, plain, reach, rootId },
+    {
+      card: format === "card",
+      gone: kin.gone,
+      kind,
+      part,
+      plain,
+      reach,
+      rootId,
+    },
     measured
   );
   const { layout, progress, stale } = usePosterLayout(options, metrics);
@@ -1294,6 +1538,12 @@ const Designing = ({ rootId }: { rootId: string }) => {
       changeLook({ own });
     },
     hueOrderOf(kind, part, look.colouring)
+  );
+  const { resets, resetAll } = useResets(
+    { kept, look },
+    changeLook,
+    changeKept,
+    { groups, rootId, shownAs }
   );
   const defaultTitle = usePosterTitle(kind, part, rootId);
   const subtitle = useSubtitle(layout);
@@ -1374,6 +1624,7 @@ const Designing = ({ rootId }: { rootId: string }) => {
     [bleed, card, faces, ready, printing, style, tiles, look.wall]
   );
   const { pending, shown } = useShown(drawn, stale);
+  const drawnIds = useMemo(() => (layout ? drawnIn(layout) : NO_ONE), [layout]);
   const making = makingNote({
     drawing,
     options,
@@ -1388,6 +1639,20 @@ const Designing = ({ rootId }: { rootId: string }) => {
     },
     [pickPopover]
   );
+
+  const onLeave = ({ label, next, personIds }: LeaveWay) => {
+    const { left, onLeft } = kin;
+    setVeiled(null);
+    onLeft(next);
+    sayChanged(
+      label,
+      t("kin.left", { count: personIds.size }),
+      t("common:actions.undo"),
+      () => {
+        onLeft(left);
+      }
+    );
+  };
 
   /** Kind, part, person and step live in the address. */
   const routeOf = (next: Shown): Route => {
@@ -1436,6 +1701,7 @@ const Designing = ({ rootId }: { rootId: string }) => {
       progress={progress}
       sheetRef={sheetRef}
       svgRef={svgRef}
+      veiled={veiled}
     />
   );
   const printPanel = card ? (
@@ -1453,7 +1719,9 @@ const Designing = ({ rootId }: { rootId: string }) => {
       fit={ready?.fit}
       fits={fits}
       grid={grid}
-      onChoosePaper={setPaperId}
+      onChoosePaper={(paper) => {
+        changePoster({ paper: paper === AUTO ? null : paper });
+      }}
       onGrid={(next) => {
         changeLook({ grid: next });
       }}
@@ -1461,7 +1729,9 @@ const Designing = ({ rootId }: { rootId: string }) => {
         changeLook({ grid: true });
         show({ step: "register" });
       }}
-      onOutput={setOutput}
+      onOutput={(next) => {
+        changeLook({ output: next });
+      }}
       onWall={(next) => {
         changeLook({ wall: next });
       }}
@@ -1488,11 +1758,13 @@ const Designing = ({ rootId }: { rootId: string }) => {
     <DesignPanel
       format={format}
       groups={groups}
+      kin={kin}
       kind={kind}
       layout={ready ? layout : null}
       look={look}
-      onLook={changeLook}
+      onLook={onLook}
       onOpen={onOpen}
+      onResetAll={resetAll}
       onShow={show}
       onTitle={setOwnTitle}
       open={openSection}
@@ -1500,16 +1772,13 @@ const Designing = ({ rootId }: { rootId: string }) => {
       paperSummary={paperSummary}
       part={part}
       plain={plain}
+      resets={resets}
       rootId={rootId}
       scope={{
-        cut,
         laid: ready?.layout,
         look,
-        onLook: changeLook,
+        onLook,
         onReach: setReach,
-        onRestore: (personId) => {
-          setCut(cut.filter((id) => id !== personId));
-        },
         reach,
       }}
       title={style.title}
@@ -1554,16 +1823,10 @@ const Designing = ({ rootId }: { rootId: string }) => {
               }}
               reach={startedAt}
             />
-            <CutNotice
-              cut={cut}
-              onClear={() => {
-                setCut(NO_CUT);
-              }}
-            />
             <MarkNotice
               markId={markId}
               onClear={() => {
-                setMarkId(null);
+                changePoster({ mark: null });
               }}
             />
           </div>
@@ -1583,15 +1846,13 @@ const Designing = ({ rootId }: { rootId: string }) => {
             legend: layout?.groups ?? [],
             hrefOf: (next) => formatRoute(routeOf(next)),
             markId,
-            cut,
-            onCut: (personId: string) => {
-              setCut(
-                cut.includes(personId)
-                  ? cut.filter((id) => id !== personId)
-                  : [...cut, personId]
-              );
+            drawn: drawnIds,
+            kin,
+            onLeave,
+            onPreview: setVeiled,
+            onMark: (mark) => {
+              changePoster({ mark });
             },
-            onMark: setMarkId,
             onTitle: setOwnTitle,
             ownTitle: ownTitle !== null,
             part,

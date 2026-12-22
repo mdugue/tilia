@@ -19,7 +19,7 @@ import type {
   Spot,
   TimeScale,
 } from "./arrange";
-import { groupsOf, legendEntries, OTHER } from "./colours";
+import { countKeys, groupsOf, legendEntries, OTHER } from "./colours";
 import type { LegendEntry } from "./colours";
 import type { Measure } from "./metrics";
 import { inTimeOrder, periodsOf } from "./periods";
@@ -823,7 +823,36 @@ export interface SunChoice {
   arrangement?: Arrangement;
   /** A legend goes with the drawing and names its groups. */
   legend?: boolean;
+  /** The tree with whom the user left out, by which the colours go. */
+  before?: TreeSnapshot;
 }
+
+/** How many persons each colour is for, partners as often as they stand. */
+const countStems = (
+  stems: readonly Stem[],
+  key: (id: string, stem: Stem) => string | null
+): Map<string | null, number> =>
+  countKeys(
+    stems.flatMap((stem) =>
+      [stem.founderId, ...stem.fields.map((field) => field.personId)].map(
+        (id) => key(id, stem)
+      )
+    )
+  );
+
+/** The same in the tree with whom the user left out. */
+const keysBefore = (
+  before: TreeSnapshot,
+  descent: Descent,
+  colouring: SunColouring,
+  born: Periods | null
+): Map<string | null, number> => {
+  const family = familyOf(before, descent);
+  return countStems(
+    stemsOf(before, family),
+    keyOf(before, family, colouring, born)
+  );
+};
 
 export const layoutSun = (
   snapshot: TreeSnapshot,
@@ -831,6 +860,7 @@ export const layoutSun = (
   words: SunWords,
   {
     arrangement = "fill",
+    before,
     colouring = "origin",
     descent = "father",
     legend: named = false,
@@ -843,16 +873,14 @@ export const layoutSun = (
   const names = namesOf(snapshot, words);
   const stems = stemsOf(snapshot, family);
   const born =
-    colouring === "born" ? periodsOf(snapshot, period, words.century) : null;
+    colouring === "born"
+      ? periodsOf(before ?? snapshot, period, words.century)
+      : null;
   const key = keyOf(snapshot, family, colouring, born);
-  const counts = new Map<string | null, number>();
+  const counts = countStems(stems, key);
   const stemKeys = new Map<Stem, string | null>();
   for (const stem of stems) {
     const own = [stem.founderId, ...stem.fields.map((field) => field.personId)];
-    for (const id of own) {
-      const found = key(id, stem);
-      counts.set(found, (counts.get(found) ?? 0) + 1);
-    }
     stemKeys.set(
       stem,
       colouring === "lineage"
@@ -862,7 +890,8 @@ export const layoutSun = (
   }
   const groups = groupsOf(
     counts,
-    colouring === "born" ? inTimeOrder : undefined
+    colouring === "born" ? inTimeOrder : undefined,
+    before ? keysBefore(before, descent, colouring, born) : counts
   );
   const groupOfKey = (found: string | null): number =>
     found === null ? OTHER : (groups.get(found) ?? OTHER);

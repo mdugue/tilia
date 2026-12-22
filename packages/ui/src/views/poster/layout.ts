@@ -12,7 +12,8 @@ import type { FaceFrame } from "../../lib/face-frame";
 import type { Arrangement } from "./arrange";
 import { entryWidth, legendEntries, OTHER, SIDES } from "./colours";
 import type { HueOrder, LegendEntry } from "./colours";
-import { cutTree, reachTree } from "./cut";
+import { reachTree } from "./cut";
+import { withoutPersons } from "./families";
 import { hasSides, layoutFanPoster } from "./fan";
 import type { FanForm, FanPoster, FanWords } from "./fan";
 import { countsAmong, INCLUDE_ALL, INCLUDE_KEYS, includeTree } from "./include";
@@ -120,8 +121,8 @@ export interface PosterOptions {
   families: boolean;
   /** On a fan, the fields of unknown ancestors left empty rather than out. */
   emptyFields: boolean;
-  /** Persons past whom the drawing stops (`cutTree`). */
-  cut: readonly string[];
+  /** Persons left out by hand, their families with them (`goneBy`). */
+  gone: ReadonlySet<string>;
   /** Only relatives this many degrees from the person (`reachTree`); null: all. */
   reach: number | null;
   /** Fan: the person's circle on a ring around it. */
@@ -145,6 +146,12 @@ export interface PosterOptions {
   /** Drawn for a card: its low room gets no air between the generations. */
   card?: boolean;
   words: PosterWords;
+}
+
+/** The options as a kind is laid out from them. */
+interface BuildOptions extends PosterOptions {
+  /** The tree with whom the user left out still in it, for the colours. */
+  before?: TreeSnapshot;
 }
 
 /** Told how far a long layout has come, from 0 to 1. */
@@ -198,9 +205,7 @@ export interface PosterBox {
   partners: readonly string[];
   /** A line at the foot of the box: where the rest of the family went. */
   note: string | null;
-  /** How many persons a cut branch leaves out past this one (`cutTree`). */
-  behind?: number;
-  /** The lifespan as printed, the count a cut leaves out included. */
+  /** The lifespan as printed. */
   years?: string;
   /** The partners' lifespans as printed, in the order of `partners`. */
   partnerYears?: readonly string[];
@@ -458,7 +463,7 @@ const partnersAndChildren = (snapshot: TreeSnapshot, personId: string) => {
 
 /**
  * A person's descendants. Below the person each child begins a branch of
- * its own colour, from `firstBranch` on; deeper down a branch keeps it.
+ * its own colour, `branchOf`; deeper down a branch keeps it.
  */
 const descendantTree = (
   snapshot: TreeSnapshot,
@@ -466,7 +471,7 @@ const descendantTree = (
   depth: number,
   seen: Set<string>,
   hue = OTHER,
-  firstBranch: number | null = null
+  branchOf: ((childId: string) => number) | null = null
 ): TreeNode => {
   seen.add(personId);
   const { partners, children } = partnersAndChildren(snapshot, personId);
@@ -487,8 +492,7 @@ const descendantTree = (
   for (const { id, from } of children) {
     // A person met twice (cousins who married) is drawn once.
     if (!seen.has(id)) {
-      const branch =
-        firstBranch === null ? hue : firstBranch + node.children.length;
+      const branch = branchOf ? branchOf(id) : hue;
       node.children.push({
         ...descendantTree(snapshot, id, depth - 1, seen, branch),
         from,
@@ -2194,7 +2198,7 @@ const drawAround = (
  * the person in the middle with their brothers and sisters, the
  * generations named in the margin and coloured by side and branch.
  */
-const treePoster = (snapshot: TreeSnapshot, options: PosterOptions): Built => {
+const treePoster = (snapshot: TreeSnapshot, options: BuildOptions): Built => {
   const { part, rootId, generations, words } = options;
   const portraitOf = portraitsIn(snapshot, options.portraits === true);
   if (part === "everyone") {
@@ -2208,6 +2212,12 @@ const treePoster = (snapshot: TreeSnapshot, options: PosterOptions): Built => {
           words,
           portraitOf
         );
+  // Numbered by all their children: a child left out changes no colour.
+  const children = partnersAndChildren(
+    options.before ?? snapshot,
+    rootId
+  ).children.map(({ id }) => id);
+  const firstBranch = up ? SIDES : 0;
   const down =
     part === "ancestors"
       ? null
@@ -2218,7 +2228,7 @@ const treePoster = (snapshot: TreeSnapshot, options: PosterOptions): Built => {
             generations,
             new Set(),
             OTHER,
-            up ? SIDES : 0
+            (id) => firstBranch + children.indexOf(id)
           ),
           words,
           portraitOf
@@ -2258,7 +2268,7 @@ const treePoster = (snapshot: TreeSnapshot, options: PosterOptions): Built => {
   };
 };
 
-const fanPoster = (snapshot: TreeSnapshot, options: PosterOptions): Built => {
+const fanPoster = (snapshot: TreeSnapshot, options: BuildOptions): Built => {
   const part = options.part === "everyone" ? "both" : options.part;
   const fan = layoutFanPoster(
     snapshot,
@@ -2269,7 +2279,8 @@ const fanPoster = (snapshot: TreeSnapshot, options: PosterOptions): Built => {
     options.families,
     options.fanForm,
     options.across,
-    options.emptyFields
+    options.emptyFields,
+    options.before
   );
   const ring = options.umfeld
     ? umfeldRing(snapshot, options.rootId, fan, options.words.name, (text) =>
@@ -2291,7 +2302,7 @@ const fanPoster = (snapshot: TreeSnapshot, options: PosterOptions): Built => {
 
 const sunPoster = (
   snapshot: TreeSnapshot,
-  options: PosterOptions,
+  options: BuildOptions,
   onProgress?: Progress
 ): Built => {
   const sun = layoutSun(
@@ -2315,7 +2326,7 @@ const sunPoster = (
 
 const timelinePoster = (
   snapshot: TreeSnapshot,
-  options: PosterOptions
+  options: BuildOptions
 ): Built => {
   const part = options.part === "both" ? "everyone" : options.part;
   const timeline = layoutTimeline(
@@ -2341,7 +2352,7 @@ const BUILDERS: Record<
   PosterKind,
   (
     snapshot: TreeSnapshot,
-    options: PosterOptions,
+    options: BuildOptions,
     onProgress?: Progress
   ) => Built
 > = {
@@ -2381,7 +2392,9 @@ const marriageText = (
 };
 
 /** Everyone a laid-out poster draws, partners included. */
-const drawnIn = (built: Built): Set<string> => {
+export const drawnIn = (
+  built: Pick<PosterLayout, "boxes" | "fan" | "sun" | "timeline">
+): Set<string> => {
   const drawn = new Set<string>();
   for (const box of built.boxes) {
     drawn.add(box.personId);
@@ -2413,23 +2426,33 @@ const drawnIn = (built: Built): Set<string> => {
   return drawn;
 };
 
-/** The tree a poster is drawn from: who the switches let on, held to the reach, cut. */
+/** Who can be on a poster: whom the switches let on, held to the reach. */
+export const treeBefore = (
+  snapshot: TreeSnapshot,
+  { part, reach, rootId }: Pick<PosterOptions, "part" | "reach" | "rootId">,
+  include: Include
+) => {
+  const included = includeTree(snapshot, include);
+  const reached = reachTree(
+    included.snapshot,
+    rootId,
+    reach,
+    part === "everyone"
+  );
+  return { included, reached };
+};
+
+/** The tree a poster is drawn from: the same without whom the user left out. */
 const posterTree = (
   snapshot: TreeSnapshot,
   options: PosterOptions,
   include: Include
 ) => {
-  const included = includeTree(
-    snapshot,
-    options.rootId,
-    include,
-    options.part !== "everyone" && options.kind !== "stems"
-  );
-  const reached = reachTree(included.snapshot, options.rootId, options.reach);
+  const { included, reached } = treeBefore(snapshot, options, include);
   return {
     included,
     reached,
-    ...cutTree(reached.snapshot, options.rootId, options.cut),
+    snapshot: withoutPersons(reached.snapshot, options.gone),
   };
 };
 
@@ -2477,25 +2500,22 @@ export const layoutPoster = (
     included,
     reached,
     snapshot: shown,
-    hidden,
   } = posterTree(snapshot, options, options.include);
-  const years =
-    hidden.size === 0 && options.livingYears
-      ? options.words.years
-      : (personId: string) => {
-          const own =
-            options.livingYears || !isTreatedAsLiving(snapshot, personId)
-              ? options.words.years(personId)
-              : "";
-          const behind = hidden.get(personId);
-          if (behind === undefined) {
-            return own;
-          }
-          return own ? `${own} · +${behind}` : `+${behind}`;
-        };
+  const years = options.livingYears
+    ? options.words.years
+    : (personId: string) =>
+        isTreatedAsLiving(snapshot, personId)
+          ? ""
+          : options.words.years(personId);
   const drawn = BUILDERS[options.kind](
     shown,
-    { ...options, words: { ...options.words, years } },
+    {
+      ...options,
+      // The colours go by the tree with everyone still in it: a family
+      // left out must not change those of the others.
+      ...(options.gone.size > 0 ? { before: reached.snapshot } : {}),
+      words: { ...options.words, years },
+    },
     onProgress
   );
   const laid = drawn.couples
@@ -2510,15 +2530,11 @@ export const layoutPoster = (
   const boxes =
     years === options.words.years
       ? laid.boxes
-      : laid.boxes.map((box) => {
-          const behind = hidden.get(box.personId);
-          return {
-            ...box,
-            ...(behind === undefined ? {} : { behind }),
-            partnerYears: box.partners.map((id) => years(id)),
-            years: years(box.personId),
-          };
-        });
+      : laid.boxes.map((box) => ({
+          ...box,
+          partnerYears: box.partners.map((id) => years(id)),
+          years: years(box.personId),
+        }));
   // A name too long for its box is set smaller: the paper advice counts it so.
   const built =
     boxes.length > 0

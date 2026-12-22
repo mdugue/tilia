@@ -1,5 +1,5 @@
 import { createLocalStorage } from "@ui-sdk/core";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { useRoute } from "../../state/router";
 import type { PosterStep, Route } from "../../state/router";
@@ -25,8 +25,8 @@ import type {
   SiblingMode,
   TreeForm,
 } from "./layout";
-import { SHEET_SIDES } from "./paper";
-import type { SheetSide } from "./paper";
+import { OUTPUTS, SHEET_SIDES } from "./paper";
+import type { Output, SheetSide } from "./paper";
 import { POSTER_PERIODS } from "./periods";
 import type { PosterPeriod } from "./periods";
 import { DESCENTS } from "./rings";
@@ -68,7 +68,6 @@ export interface PosterLook {
   sheet: SheetSide;
   /** Who comes on besides the line of blood. */
   formerPartners: boolean;
-  inLawAncestors: boolean;
   stepChildren: boolean;
   infants: boolean;
   unnamed: boolean;
@@ -90,6 +89,8 @@ export interface PosterLook {
   grid: boolean;
   /** The export step shows the poster framed on a wall. */
   wall: boolean;
+  /** In one sheet, for a print shop, or on A4 or A3 sheets. */
+  output: Output;
   /** The address of Urahn, small in a corner of the sheet. */
   credit: boolean;
   /** What the colours stand for, named on the poster. */
@@ -112,7 +113,7 @@ export interface PosterLook {
   tone: string;
 }
 
-const DEFAULT_LOOK: PosterLook = {
+export const DEFAULT_LOOK: PosterLook = {
   arrangement: "fill",
   bridges: true,
   ties: false,
@@ -121,13 +122,13 @@ const DEFAULT_LOOK: PosterLook = {
   frame: false,
   sheet: "auto",
   formerPartners: false,
-  inLawAncestors: false,
   stepChildren: false,
   infants: true,
   unnamed: false,
   livingYears: true,
   siblings: "all",
   otherParents: true,
+  output: "sheet",
   treeForm: "staggered",
   boxStyle: "filled",
   bands: true,
@@ -205,7 +206,6 @@ const read = (): PosterLook => {
       frame: field("frame") === true,
       sheet: oneOf(field("sheet"), SHEET_SIDES, DEFAULT_LOOK.sheet),
       formerPartners: field("formerPartners") === true,
-      inLawAncestors: field("inLawAncestors") === true,
       stepChildren: field("stepChildren") === true,
       infants: field("infants") !== false,
       unnamed: field("unnamed") === true,
@@ -239,6 +239,7 @@ const read = (): PosterLook => {
       grid: field("grid") === true,
       wall: field("wall") === true,
       own: ownHues(field("own")),
+      output: oneOf(field("output"), OUTPUTS, DEFAULT_LOOK.output),
       palette: oneOf(field("palette"), POSTER_PALETTES, DEFAULT_LOOK.palette),
       shortNames: field("shortNames") === true,
       theme: oneOf(field("theme"), THEME_NAMES, DEFAULT_LOOK.theme),
@@ -255,12 +256,19 @@ export const usePosterLook = (): [
   (change: Partial<PosterLook>) => void,
 ] => {
   const [look, setLook] = useState(read);
+  useEffect(
+    () =>
+      storage.subscribe((raw) => {
+        // "Undo" can come from a page that was left. What this one changed
+        // itself it already has.
+        setLook((before) => (JSON.stringify(before) === raw ? before : read()));
+      }),
+    []
+  );
   const change = (next: Partial<PosterLook>): void => {
-    setLook((before) => {
-      const merged = { ...before, ...next };
-      storage.set(JSON.stringify(merged));
-      return merged;
-    });
+    setLook((before) => ({ ...before, ...next }));
+    // Saved beside the state: "undo" can come after the page is left.
+    storage.set(JSON.stringify({ ...read(), ...next }));
   };
   return [look, change];
 };
@@ -272,6 +280,20 @@ export type Format = (typeof FORMATS)[number];
 /** Whether a person is only marked on the poster, which may also be no one. */
 export const marksSomeone = (kind: PosterKind, part: PosterPart) =>
   kind === "stems" || (kind === "timeline" && part === "everyone");
+
+/** Whether the person's own partners are drawn: not on a descendants' timeline. */
+export const drawsPartners = (kind: PosterKind, part: PosterPart): boolean =>
+  part !== "ancestors" && !(kind === "timeline" && part === "descendants");
+
+/**
+ * Whether a degree of kinship can be chosen: it means nothing where
+ * everyone is drawn anyway, or where no one is in the middle.
+ */
+export const reachOffered = (
+  kind: PosterKind,
+  part: PosterPart,
+  plain: boolean
+): boolean => (part !== "everyone" || kind === "stems") && !plain;
 
 /** What a poster's address asks for, as far as it can be shown. */
 export interface PosterShown {
