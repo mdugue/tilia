@@ -25,7 +25,7 @@ import { drawingHeight, frameOf } from "./register";
 
 /** One panel, which is what the folded plan measures in the hand. */
 const POCKET: readonly [number, number] = [105, 198];
-/** Rows are folded first, in a zigzag: an odd number leaves the cover outside. */
+/** Rows are folded first, in a zigzag: an odd number shows one panel of the front outside. */
 const ROWS = [1, 3, 5] as const;
 /** Fewer panels in one row are an A4 sheet, and that is offered as such. */
 const LEAST_COLUMNS: Record<(typeof ROWS)[number], number> = {
@@ -52,33 +52,60 @@ const FOLD_POINTS: Record<FoldText, number> = {
 export interface FoldSheet {
   /** "A4-across", else the panels: "5x3". */
   id: string;
+  /** Folded so that the middle of a fan has a panel of its own; no use to others. */
+  forFans?: true;
   panels: Panels;
   width: number;
   height: number;
 }
 
-/** The sheets a home printer takes, folded into panels of their own size. */
-const HOME_SHEETS: readonly FoldSheet[] = (["A4", "A3"] as const).flatMap(
-  (id) => {
-    const [short, long] = PAPERS.find((paper) => paper.id === id)?.size ?? [
-      0, 0,
-    ];
-    return [
-      {
-        height: long,
-        id: `${id}-upright`,
-        panels: { columns: 3, rows: 3 },
-        width: short,
-      },
-      {
-        height: short,
-        id: `${id}-across`,
-        panels: { columns: 4, rows: 3 },
-        width: long,
-      },
-    ];
-  }
-);
+/** A sheet of an A size, whole: its panels take the size that divides it. */
+const wholeSheet = (
+  size: "A0" | "A1" | "A2" | "A3" | "A4",
+  side: "upright" | "across" | "fan",
+  columns: number,
+  rows: number
+): FoldSheet => {
+  const [short, long] = PAPERS.find(({ id }) => id === size)?.size ?? [0, 0];
+  const across = side === "across";
+  return {
+    height: across ? short : long,
+    id: `${size}-${side}`,
+    panels: { columns, rows },
+    width: across ? long : short,
+    ...(side === "fan" ? { forFans: true } : {}),
+  };
+};
+
+/** Whether a sheet is printed and folded as it is bought, with nothing to cut off. */
+export const isWhole = ({ id }: { id: string }): boolean => id.startsWith("A");
+
+/** The sheets a home printer takes. */
+const HOME_SHEETS: readonly FoldSheet[] = [
+  wholeSheet("A4", "upright", 3, 3),
+  wholeSheet("A4", "across", 4, 3),
+  wholeSheet("A3", "upright", 3, 3),
+  wholeSheet("A3", "across", 4, 3),
+];
+
+/**
+ * The sheets of a print shop, with nothing to cut off: each folds into about
+ * 99 × 210 or 105 × 198 mm. With an even number of rows the front lies
+ * wholly inside; the columns are even too, or the panel at the other end
+ * would stand on its head.
+ */
+const LARGE_SHEETS: readonly FoldSheet[] = [
+  wholeSheet("A2", "upright", 4, 3),
+  wholeSheet("A2", "across", 6, 2),
+  wholeSheet("A1", "upright", 6, 4),
+  wholeSheet("A1", "across", 8, 3),
+  wholeSheet("A0", "upright", 8, 6),
+  wholeSheet("A0", "across", 12, 4),
+  wholeSheet("A0", "fan", 7, 5),
+];
+
+/** Pocket sheets that are an A size but for a millimetre. */
+const AS_WHOLE = new Set(["4x3", "8x3"]);
 
 const pocketSheets = (): FoldSheet[] => {
   const sheets: FoldSheet[] = [];
@@ -91,14 +118,16 @@ const pocketSheets = (): FoldSheet[] => {
     ) {
       const width = columns * panelWidth;
       const height = rows * panelHeight;
+      const id = `${columns}x${rows}`;
       if (
+        !AS_WHOLE.has(id) &&
         columns * rows <= MOST_LAYERS &&
         Math.min(width, height) <= ROLL_WIDTH &&
         Math.max(width, height) <= ROLL_LENGTH
       ) {
         sheets.push({
           height,
-          id: `${columns}x${rows}`,
+          id,
           panels: { columns, rows },
           width,
         });
@@ -116,33 +145,28 @@ const bySize = (
 /** Every sheet a plan can go on, the smallest first. */
 export const FOLD_SHEETS: readonly FoldSheet[] = [
   ...HOME_SHEETS,
+  ...LARGE_SHEETS,
   ...pocketSheets(),
 ].toSorted(bySize);
 
-/** Offered beside the one that fits, for whoever wants a certain sheet. */
-const OFFERED = new Set([
-  "A4-upright",
-  "A4-across",
-  "A3-upright",
-  "A3-across",
-  "4x3",
-  "8x3",
-  "4x5",
-]);
-/** For a fan, whose middle wants a panel of its own: an odd number of columns. */
+/**
+ * Offered for a fan beside the sheet that fits: its middle wants a panel of
+ * its own, so an odd number of columns. All others are offered the A sizes.
+ */
 const OFFERED_FOR_FANS = new Set([
   "A4-upright",
   "A3-upright",
   "3x3",
   "5x3",
   "7x5",
+  "A0-fan",
 ]);
 
 /** The smallest paper a plan can be printed on, to be cut out of it. */
 export const paperUnder = (width: number, height: number): string | null => {
   const short = Math.min(width, height);
   const long = Math.max(width, height);
-  const found = PAPERS.filter((paper) => paper.id.startsWith("A")).find(
+  const found = PAPERS.filter(isWhole).find(
     ({ size }) => size[0] >= short && size[1] >= long
   );
   return found?.id ?? null;
@@ -176,13 +200,19 @@ export const TEXT_INSET = 3;
 /** The drawing is tried at this many places, in thirds and sixths of its spare room. */
 const PLACES_ACROSS = [-3, -2, -1, 0, 1, 2, 3] as const;
 const PLACES_DOWN = [0, 1, 2, 3, 4, 5, 6] as const;
+/** Less room than this, in mm, is none. */
+const NO_ROOM = 1e-6;
 /** Where it stands when all places are as good: the middle, a little above it. */
 const MIDDLE_DOWN = 2.8;
 const NAME_COST = 0.15;
+/** Boxes above one another leave each other little room to step aside, so more names stay there. */
+const STAGGERED_NAME_COST = 0.9;
 const ROOT_COST = 0.15;
 /** For standing off the middle, by the share of the sheet it is off. */
 const PLACE_COST = 0.6;
 const EMPTY_COST = 0.25;
+/** A sheet that is no A size is cut out of a larger one, which is paid for too. */
+const CUT_COST = 0.15;
 /** Another form of the tree must save this much to be taken over the first. */
 const FORM_GAIN = 0.95;
 const SQUARE_MM = 1e4;
@@ -278,6 +308,7 @@ const judge = ({ form, layout }: FoldForm, sheet: FoldSheet): Judged | null => {
     1,
     boxed ? layout.boxes.length : (layout.sun?.fans.length ?? 0)
   );
+  const nameCost = form === "staggered" ? STAGGERED_NAME_COST : NAME_COST;
   const rootCost = boxed ? ROOT_COST : HEART_COST;
   const all = panels.columns * panels.rows;
   const placeAt = (left: number, top: number) =>
@@ -288,13 +319,14 @@ const judge = ({ form, layout }: FoldForm, sheet: FoldSheet): Judged | null => {
           used: all,
         };
   let best = { burden: Number.POSITIVE_INFINITY, left: 0, top: 0, used: 1 };
-  for (const i of PLACES_ACROSS) {
-    for (const j of PLACES_DOWN) {
+  // Where the drawing fills the sheet, all places along that side are one.
+  for (const i of spareX < NO_ROOM ? [0] : PLACES_ACROSS) {
+    for (const j of spareY < NO_ROOM ? [0] : PLACES_DOWN) {
       const left = frame.margin + spareX + (spareX * i) / 3;
       const top = frame.margin + frame.head + (spareY * j) / 6;
       const { crossed, root, used } = placeAt(left, top);
       const burden =
-        (crossed / count) * NAME_COST +
+        (crossed / count) * nameCost +
         (root ? rootCost : 0) +
         Math.hypot(
           (spareX * i) / 3 / width,
@@ -310,7 +342,8 @@ const judge = ({ form, layout }: FoldForm, sheet: FoldSheet): Judged | null => {
   const empty = 1 - best.used / all;
   return {
     cost:
-      ((width * height) / SQUARE_MM) * (1 + best.burden + EMPTY_COST * empty),
+      ((width * height) / SQUARE_MM) *
+      (1 + best.burden + EMPTY_COST * empty + (isWhole(sheet) ? 0 : CUT_COST)),
     fit: {
       form,
       height,
@@ -377,7 +410,10 @@ export const chooseFold = (
   text: FoldText,
   side: SheetSide = "auto"
 ): FoldChoice => {
-  const judged = sheets.filter(({ sheet }) => standsOn(sheet, side));
+  const fan = drawn.some(({ layout }) => layout.fan);
+  const judged = sheets.filter(
+    ({ sheet }) => standsOn(sheet, side) && (fan || !sheet.forFans)
+  );
   const cheapest = (points: number): FoldFit | undefined => {
     const perForm = drawn.flatMap(({ form }) => {
       const enough = judged
@@ -396,12 +432,11 @@ export const chooseFold = (
   };
   const largest = judged
     .flatMap(({ on }) => on)
-    .toSorted((a, b) => b.fit.scale - a.fit.scale)[0]?.fit;
+    .toSorted((a, b) => b.fit.scale - a.fit.scale || a.cost - b.cost)[0]?.fit;
   const best =
     cheapest(FOLD_POINTS[text]) ?? cheapest(READABLE_POINTS) ?? largest;
-  const offered = drawn.some(({ layout }) => layout.fan)
-    ? OFFERED_FOR_FANS
-    : OFFERED;
+  const isOffered = (sheet: FoldSheet): boolean =>
+    fan ? OFFERED_FOR_FANS.has(sheet.id) : isWhole(sheet);
   const fits = judged.flatMap(({ on, sheet }): FoldFit[] => {
     if (sheet.id === best?.paper.id) {
       return [best];
@@ -410,7 +445,7 @@ export const chooseFold = (
     const [suited] = on.toSorted(
       (a, b) => b.fit.scale - a.fit.scale || a.cost - b.cost
     );
-    return suited && offered.has(sheet.id) ? [suited.fit] : [];
+    return suited && isOffered(sheet) ? [suited.fit] : [];
   });
   return { best, fits };
 };
