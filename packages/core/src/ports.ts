@@ -96,6 +96,8 @@ export interface MediaDerivativeAdapter {
 export interface ProjectRef {
   id: string;
   name: string;
+  /** What its folder is called, where that is not the project's name. */
+  folderName?: string;
   /** Where the project lives; shown to the user. */
   location: "opfs" | "folder";
   updatedAt?: number;
@@ -222,7 +224,7 @@ export interface LinkedFileAdapter {
    * Gives the file another name in its folder; `null` where that is not
    * possible, and the file keeps its name then. Needs a user gesture. A
    * file the app may write would be replaced without a question, so a name
-   * that another project's file bears is refused: nobody can tell whether
+   * that another file of the app bears is refused: nobody can tell whether
    * the two lie in the same folder.
    */
   rename: (projectId: string, name: string) => Promise<LinkedFile | null>;

@@ -45,7 +45,12 @@ export default {
     action: "Datei öffnen …",
     drop: "Datei hier ablegen",
   },
-  location: { folder: "Ordner", file: "{{name}}", opfs: "In diesem Browser" },
+  location: {
+    folder: "Ordner",
+    folderNamed: "Ordner „{{name}}“",
+    file: "{{name}}",
+    opfs: "In diesem Browser",
+  },
   native: {
     createFolderTitle: "Neuen Projektordner anlegen",
     kindGedcom: "GEDCOM-Datei",

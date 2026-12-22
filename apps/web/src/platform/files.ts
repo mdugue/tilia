@@ -6,6 +6,7 @@ import {
   extensionOf,
   hasAllowedExtension,
 } from "./extensions";
+import { storedFileNames } from "./file-names";
 import { isNamed } from "./fs-entries";
 import { toArrayBuffer } from "./media-store";
 
@@ -149,6 +150,7 @@ const saveThroughPicker = async (
     const writable = await handle.createWritable();
     await writable.write(blob);
     await writable.close();
+    storedFileNames.add(handle.name.toLowerCase());
     return "saved";
   } catch (error) {
     // Anything but a user cancel (expired gesture, odd MIME type, …) falls

@@ -135,7 +135,7 @@ const ProjectRow = ({ project }: { project: ProjectRef }) => {
       confirmLabel: t(keys.confirm),
       description: t(keys.description),
       destructive: project.location !== "folder",
-      title: t(keys.title, { name: project.name }),
+      title: t(keys.title, { name: project.folderName ?? project.name }),
     });
     if (agreed) {
       await run(async () => {
@@ -144,6 +144,12 @@ const ProjectRow = ({ project }: { project: ProjectRef }) => {
     }
   };
   const file = useLinkedName(project.id);
+  let place = t(`location.${project.location}`);
+  if (file) {
+    place = t("location.file", { name: file });
+  } else if (project.folderName) {
+    place = t("location.folderNamed", { name: project.folderName });
+  }
   return (
     <li className="flex items-center gap-1 pe-1" data-slot="project-row">
       <button
@@ -162,9 +168,7 @@ const ProjectRow = ({ project }: { project: ProjectRef }) => {
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium">{project.name}</span>
           <span className="text-muted-foreground block truncate text-xs">
-            {file
-              ? t("location.file", { name: file })
-              : t(`location.${project.location}`)}
+            {place}
             {project.updatedAt
               ? ` · ${formatDay(project.updatedAt, locale)}`
               : ""}

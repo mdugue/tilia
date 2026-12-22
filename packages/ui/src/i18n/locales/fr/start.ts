@@ -47,6 +47,7 @@ export default {
   },
   location: {
     folder: "Dossier",
+    folderNamed: "Dossier «\u00A0{{name}}\u00A0»",
     file: "{{name}}",
     opfs: "Dans ce navigateur",
   },

@@ -1444,6 +1444,8 @@ export const duplicateProject = async (name: string): Promise<void> => {
   if (!original) {
     return;
   }
+  // Also an empty one the app made itself: a copy is no reason to drop it.
+  keepProject();
   const project = await whileBusy(
     "preparing",
     async () => await copyOf(original, name)

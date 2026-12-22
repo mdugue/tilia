@@ -272,7 +272,14 @@ const ProjectMenu = () => {
                 value={`project:${project.id}`}
               >
                 <LinkedProjectIcon project={project} />
-                <span className="min-w-0 flex-1 truncate">{project.name}</span>
+                <span className="min-w-0 flex-1 truncate">
+                  {project.name}
+                  {project.folderName ? (
+                    <span className="text-muted-foreground">
+                      {` · ${project.folderName}`}
+                    </span>
+                  ) : null}
+                </span>
               </MenuItem>
             ))}
           </MenuGroup>

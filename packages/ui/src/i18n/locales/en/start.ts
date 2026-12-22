@@ -66,7 +66,12 @@ export default {
     updateUnknown: "Checking for a new version failed",
     updateUnknownText: "Check your internet connection and try again later.",
   },
-  location: { folder: "Folder", file: "{{name}}", opfs: "In this browser" },
+  location: {
+    folder: "Folder",
+    folderNamed: "Folder “{{name}}”",
+    file: "{{name}}",
+    opfs: "In this browser",
+  },
   projects: {
     current: "Open",
     title: "Your projects",

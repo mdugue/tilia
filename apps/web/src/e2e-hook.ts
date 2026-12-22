@@ -128,6 +128,7 @@ const memoryFileHost = (): LinkedFileHost<FileSlot> => {
     isSame: async (one, other) =>
       await Promise.resolve(one.name === other.name),
     list: async () => await Promise.resolve([...links.values()]),
+    names: new Set(),
     // The open dialog answers with the file a test named in `urahnE2ePick`.
     pick: async () => {
       const name: unknown = Reflect.get(globalThis, "urahnE2ePick");

@@ -14,9 +14,18 @@ export const rememberName = (projectId: string, name: string): void => {
   nameOf(projectId).set(name);
 };
 
-/** Projects under the names they bear now, as far as this device saw them. */
-export const withNames = (projects: readonly ProjectRef[]): ProjectRef[] =>
-  projects.map((project) => ({
-    ...project,
-    name: nameOf(project.id).get() ?? project.name,
-  }));
+/**
+ * Projects under the names they bear now, as far as this device saw them.
+ * A folder copied or renamed by hand is told apart by its own name.
+ */
+export const withNames = (
+  projects: readonly ProjectRef[],
+  known: (projectId: string) => string | null = (projectId) =>
+    nameOf(projectId).get()
+): ProjectRef[] =>
+  projects.map((project) => {
+    const name = known(project.id) ?? project.name;
+    return project.location === "folder" && name !== project.name
+      ? { ...project, folderName: project.name, name }
+      : { ...project, name };
+  });

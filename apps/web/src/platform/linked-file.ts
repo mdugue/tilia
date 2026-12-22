@@ -6,6 +6,8 @@ import type {
   PickedFile,
 } from "@urahn/core";
 
+import { storedFileNames } from "./file-names";
+import type { FileNames } from "./file-names";
 import {
   isAbort,
   openFilePickerHost,
@@ -67,6 +69,8 @@ export interface LinkedFileHost<Handle extends FileSlot> {
   /** Every project's file. */
   list: () => Promise<LinkRecord<Handle>[]>;
   save: (record: LinkRecord<Handle>) => Promise<void>;
+  /** The names, in lower case, of files that must not be replaced. */
+  names: FileNames;
   forget: (projectId: string) => Promise<void>;
 }
 
@@ -194,6 +198,7 @@ export const systemFileHost: LinkedFileHost<FileSystemFileHandle> = {
   get: getFile,
   isSame: async (one, other) => await one.isSameEntry(other),
   list: listFiles,
+  names: storedFileNames,
   pick: pickWithSystemDialog,
   save: saveFileRecord,
 };
@@ -235,6 +240,7 @@ export const createLinkedFileAdapter = <Handle extends FileSlot>(
   ): Promise<LinkedFile> => {
     const record = { handle, id, writtenAt };
     await host.save(record);
+    host.names.add(handle.name.toLowerCase());
     return await describe(record);
   };
   const placeOf = (handle: Handle, writtenAt?: number): LinkedFileChoice => ({
@@ -323,11 +329,14 @@ export const createLinkedFileAdapter = <Handle extends FileSlot>(
       }
       const { handle } = record;
       const records = await host.list();
-      const isTaken = records.some(
-        (other) =>
-          other.id !== projectId &&
-          other.handle.name.toLowerCase() === name.toLowerCase()
-      );
+      const from = handle.name.toLowerCase();
+      const to = name.toLowerCase();
+      const isTaken =
+        records.some(
+          (other) =>
+            other.id !== projectId && other.handle.name.toLowerCase() === to
+        ) ||
+        (to !== from && host.names.has(to));
       if (isTaken) {
         return null;
       }
@@ -335,12 +344,15 @@ export const createLinkedFileAdapter = <Handle extends FileSlot>(
       try {
         await handle.move(name);
       } catch (error) {
-        if (error instanceof DOMException) {
-          // The name is taken, the file is held, or renaming is refused.
+        if (error instanceof DOMException || error instanceof TypeError) {
+          // The name is taken or none for a file here (a `TypeError`), the
+          // file is held, or renaming is refused.
           return null;
         }
         throw error;
       }
+      host.names.delete(from);
+      host.names.add(to);
       // A file that was the app's own stays so; one changed outside does not
       // become it by its new name.
       const after = await find(handle);
@@ -400,6 +412,7 @@ export const createLinkedFileAdapter = <Handle extends FileSlot>(
         id: projectId,
         writtenAt: written.lastModified,
       });
+      host.names.add(handle.name.toLowerCase());
       return "written";
     },
   };

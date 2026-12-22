@@ -832,6 +832,26 @@ e2e(
   }
 );
 
+e2e("the empty project the app made stays once it is copied", async (app) => {
+  const page = await openOverview(app);
+  const projects = await openProjects(page);
+  await button(projects, `${t("start:delete.confirm")}: ${DEMO_NAME}`).click();
+  await button(
+    question(page, t("start:delete.title", { name: DEMO_NAME })),
+    t("start:delete.confirm")
+  ).click();
+  await expect(button(page, t("shell:project.menu"))).toHaveText(BLANK_NAME);
+  await button(projects, t("common:actions.close")).click();
+
+  const copying = await openDuplicate(page);
+  await button(copying, t("shell:project.duplicateAction")).click();
+  await expect(button(page, t("shell:project.menu"))).toHaveText(
+    t("shell:project.copyName", { name: BLANK_NAME })
+  );
+  await button(page, t("shell:project.toOriginal")).click();
+  await expect(button(page, t("shell:project.menu"))).toHaveText(BLANK_NAME);
+});
+
 e2e(
   "a duplicate is not saved over the file it was made from",
   { saveDialog: true },

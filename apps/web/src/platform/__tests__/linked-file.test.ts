@@ -76,6 +76,7 @@ const createHost = () => {
     isSame: async (one, other) =>
       await Promise.resolve(one.name === other.name),
     list: async () => await Promise.resolve([...links.values()]),
+    names: new Set(),
     // As if the user picked the one file there is.
     pick: async () => {
       const [name] = sizes.keys();
@@ -221,6 +222,48 @@ describe("the file of a project", () => {
     sizes.delete("Specht.urahn");
     expect(await files.rename("project", "specht.urahn")).toBeNull();
     expect(await files.rename("project", "Meise.urahn")).not.toBeNull();
+  });
+
+  test("does not take the name of a file left behind, but its own again", async () => {
+    const { host, sizes } = createHost();
+    const files = createLinkedFileAdapter({
+      ...host,
+      choose: async (name) => {
+        const chosen = await host.choose(name);
+        return chosen && movable(sizes, chosen);
+      },
+    });
+    const first = await files.choose(FILE);
+    await first?.place.linkTo("project");
+    const second = await files.choose("Specht.urahn");
+    await second?.place.linkTo("project");
+    // The browser would replace it, so the app must not ask it to.
+    sizes.delete(FILE);
+    expect(await files.rename("project", FILE)).toBeNull();
+    expect(await files.rename("project", "Meise.urahn")).not.toBeNull();
+    expect(await files.rename("project", "Specht.urahn")).not.toBeNull();
+  });
+
+  test("keeps its name where the browser takes the new one for unsafe", async () => {
+    const { host, sizes } = createHost();
+    const files = createLinkedFileAdapter({
+      ...host,
+      choose: async (name) => {
+        const chosen = await host.choose(name);
+        return (
+          chosen &&
+          Object.assign(movable(sizes, chosen), {
+            move: async () => {
+              await Promise.resolve();
+              throw new TypeError("Name is not allowed.");
+            },
+          })
+        );
+      },
+    });
+    const own = await files.choose(FILE);
+    await own?.place.linkTo("project");
+    expect(await files.rename("project", "Con.urahn")).toBeNull();
   });
 
   test("keeps its name where the browser cannot rename it", async () => {

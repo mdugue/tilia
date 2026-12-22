@@ -47,6 +47,7 @@ export default {
   },
   location: {
     folder: "Carpeta",
+    folderNamed: "Carpeta «{{name}}»",
     file: "{{name}}",
     opfs: "En este navegador",
   },

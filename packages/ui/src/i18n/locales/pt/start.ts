@@ -47,6 +47,7 @@ export default {
   },
   location: {
     folder: "Pasta",
+    folderNamed: "Pasta “{{name}}”",
     file: "{{name}}",
     opfs: "Neste navegador",
   },

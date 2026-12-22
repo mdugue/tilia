@@ -29,6 +29,8 @@ export const STORAGE_KEYS = {
   /** The switches of the family graph. */
   graphSettings: "tilia.graph.settings",
   lastProject: "tilia.lastProject",
+  /** The names of the files the web app has written on this computer. */
+  fileNames: "tilia.file-names",
   /** `urahn.*` from before the rule: kept so the setting survives. */
   lifeCard: "urahn.life-card",
   locale: "tilia.locale",
