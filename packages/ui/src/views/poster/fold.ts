@@ -149,20 +149,10 @@ export const FOLD_SHEETS: readonly FoldSheet[] = [
   ...pocketSheets(),
 ].toSorted(bySize);
 
-/** Offered beside the one that fits, for whoever wants a certain sheet. */
-const OFFERED = new Set([
-  "A4-upright",
-  "A4-across",
-  "A3-upright",
-  "A3-across",
-  "A2-upright",
-  "A2-across",
-  "A1-upright",
-  "A1-across",
-  "A0-upright",
-  "A0-across",
-]);
-/** For a fan, whose middle wants a panel of its own: an odd number of columns. */
+/**
+ * Offered for a fan beside the sheet that fits: its middle wants a panel of
+ * its own, so an odd number of columns. All others are offered the A sizes.
+ */
 const OFFERED_FOR_FANS = new Set([
   "A4-upright",
   "A3-upright",
@@ -176,7 +166,7 @@ const OFFERED_FOR_FANS = new Set([
 export const paperUnder = (width: number, height: number): string | null => {
   const short = Math.min(width, height);
   const long = Math.max(width, height);
-  const found = PAPERS.filter((paper) => paper.id.startsWith("A")).find(
+  const found = PAPERS.filter(isWhole).find(
     ({ size }) => size[0] >= short && size[1] >= long
   );
   return found?.id ?? null;
@@ -210,6 +200,8 @@ export const TEXT_INSET = 3;
 /** The drawing is tried at this many places, in thirds and sixths of its spare room. */
 const PLACES_ACROSS = [-3, -2, -1, 0, 1, 2, 3] as const;
 const PLACES_DOWN = [0, 1, 2, 3, 4, 5, 6] as const;
+/** Less room than this, in mm, is none. */
+const NO_ROOM = 1e-6;
 /** Where it stands when all places are as good: the middle, a little above it. */
 const MIDDLE_DOWN = 2.8;
 const NAME_COST = 0.15;
@@ -324,8 +316,9 @@ const judge = ({ form, layout }: FoldForm, sheet: FoldSheet): Judged | null => {
           used: all,
         };
   let best = { burden: Number.POSITIVE_INFINITY, left: 0, top: 0, used: 1 };
-  for (const i of PLACES_ACROSS) {
-    for (const j of PLACES_DOWN) {
+  // Where the drawing fills the sheet, all places along that side are one.
+  for (const i of spareX < NO_ROOM ? [0] : PLACES_ACROSS) {
+    for (const j of spareY < NO_ROOM ? [0] : PLACES_DOWN) {
       const left = frame.margin + spareX + (spareX * i) / 3;
       const top = frame.margin + frame.head + (spareY * j) / 6;
       const { crossed, root, used } = placeAt(left, top);
@@ -439,7 +432,8 @@ export const chooseFold = (
     .toSorted((a, b) => b.fit.scale - a.fit.scale || a.cost - b.cost)[0]?.fit;
   const best =
     cheapest(FOLD_POINTS[text]) ?? cheapest(READABLE_POINTS) ?? largest;
-  const offered = fan ? OFFERED_FOR_FANS : OFFERED;
+  const isOffered = (sheet: FoldSheet): boolean =>
+    fan ? OFFERED_FOR_FANS.has(sheet.id) : isWhole(sheet);
   const fits = judged.flatMap(({ on, sheet }): FoldFit[] => {
     if (sheet.id === best?.paper.id) {
       return [best];
@@ -448,7 +442,7 @@ export const chooseFold = (
     const [suited] = on.toSorted(
       (a, b) => b.fit.scale - a.fit.scale || a.cost - b.cost
     );
-    return suited && offered.has(sheet.id) ? [suited.fit] : [];
+    return suited && isOffered(sheet) ? [suited.fit] : [];
   });
   return { best, fits };
 };

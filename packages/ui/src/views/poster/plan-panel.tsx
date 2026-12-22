@@ -12,7 +12,7 @@ import type { BackCounts, HeldCount } from "./back-parts";
 import { Choice } from "./choice";
 import { FOLD_TEXTS, isWhole, paperUnder } from "./fold";
 import type { PosterLook } from "./look";
-import { isLargePaper, panelSize } from "./paper";
+import { isLargePaper, isReadable, panelSize } from "./paper";
 import type { Output, PaperFit } from "./paper";
 import { centimetres, PaperAdvice, SmallestNote } from "./print-step";
 import { SwitchRow } from "./section-title";
@@ -58,14 +58,12 @@ const CreaseNote = ({
 }) => {
   const { t } = useTranslation("poster");
   const count = crossed ?? 0;
-  const tooSmall =
-    fit.readability === "partly" || fit.readability === "tooSmall";
   return (
     <Note>
       {crossed === 0 ? t("plan.clear") : null}
       {count > 0 ? t("plan.crossed", { count }) : null}
       {crossed === null ? t("plan.bent") : null}
-      {tooSmall ? ` ${t("plan.tooSmall")}` : null}
+      {isReadable(fit) ? null : ` ${t("plan.tooSmall")}`}
     </Note>
   );
 };

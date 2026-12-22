@@ -362,6 +362,12 @@ const readableFit = (
   };
 };
 
+/** Whether nearly all names on a paper are large enough to read. */
+export const isReadable = ({
+  readability,
+}: Pick<PaperFit, "readability">): boolean =>
+  readability === "good" || readability === "roomy";
+
 /**
  * The papers a drawing can go on, and the readable size where none is
  * enough. `sizes` are the heights of its names at scale 1, smallest first.
@@ -375,10 +381,9 @@ export const fitPapers = (
   legend: readonly number[] = []
 ): PaperFit[] => {
   const fits = paperFits(width, height, sizes, side, legend);
-  const enough = fits.some(
-    (fit) => fit.readability === "good" || fit.readability === "roomy"
-  );
-  return enough ? fits : [...fits, readableFit(width, height, sizes, legend)];
+  return fits.some(isReadable)
+    ? fits
+    : [...fits, readableFit(width, height, sizes, legend)];
 };
 
 /**

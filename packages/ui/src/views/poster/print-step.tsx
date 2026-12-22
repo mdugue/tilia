@@ -46,6 +46,7 @@ import type {
 import {
   BLEED,
   isLargePaper,
+  isReadable,
   OUTPUTS,
   READABLE,
   tileName,
@@ -417,9 +418,8 @@ const judgedOf = (
   locale: string
 ): string => {
   // The least bad of papers that are all too small is not a recommendation.
-  const readable = fit.readability === "good" || fit.readability === "roomy";
   const verdict =
-    recommended && readable ? t("recommended") : verdictOf(fit, t);
+    recommended && isReadable(fit) ? t("recommended") : verdictOf(fit, t);
   const points = pointsOf(fit, locale);
   return points ? t("judged", { points, verdict }) : verdict;
 };
