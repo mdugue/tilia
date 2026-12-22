@@ -12,7 +12,7 @@ import {
 import { Page } from "../../components/page";
 import { useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
-import { navigate, useRoute } from "../../state/router";
+import { formatRoute, navigate, useRoute } from "../../state/router";
 import { PersonsCrumb } from "./breadcrumb";
 import { NewPersonView } from "./edit";
 import { PersonRecord } from "./record";
@@ -33,7 +33,10 @@ const NotFound = () => {
           <EmptyDescription>{t("common:errors.notFound")}</EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
-          <a className="text-primary text-sm font-medium" href="#/persons">
+          <a
+            className="text-primary text-sm font-medium"
+            href={formatRoute({ view: "persons" })}
+          >
             {t("detail.backToPersons")}
           </a>
         </EmptyContent>

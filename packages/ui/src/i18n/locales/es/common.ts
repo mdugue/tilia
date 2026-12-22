@@ -133,6 +133,10 @@ export default {
       text: "Cambiaste el póster o saliste de él mientras se creaba el archivo. Guárdalo otra vez.",
       title: "El póster no se guardó",
     },
+    "project-not-here": {
+      text: "Se eliminó o está guardado en otro navegador o en otro dispositivo. Por eso ves otro proyecto.",
+      title: "El proyecto de este enlace no está aquí",
+    },
     "project-unavailable": {
       text: "Urahn abrió otro proyecto en su lugar. Puedes intentarlo de nuevo desde «Todos los proyectos…» en el menú del proyecto.",
       title: "No se pudo abrir «{{name}}»",

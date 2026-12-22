@@ -1139,12 +1139,7 @@ e2e("a link opens its new tab in the project of its own tab", async (app) => {
   await second.goto(`${new URL(first.url()).origin}/`);
   await createProject(second, "Familie Vogel");
 
-  // Back to the first tab. Every page of a test counts as focused, so the
-  // event the browser sends then is sent here.
-  await first.bringToFront();
-  await first.evaluate(() => {
-    window.dispatchEvent(new Event("focus"));
-  });
+  // The project opened last is another one by now; the link names its own.
   const opened = first.context().waitForEvent("page");
   await first
     .getByRole("row")
@@ -1153,6 +1148,49 @@ e2e("a link opens its new tab in the project of its own tab", async (app) => {
   await expect(
     pageTitle(await opened, "Friedrich Wilhelm Brandt")
   ).toBeVisible();
+});
+
+e2e(
+  "a bookmark leads to its own project, and Back to the one before",
+  async (app) => {
+    const route = `/person/${app.demo.personId("Sabine Wolf")}`;
+    const page = await openRoute(app, route, "Sabine Wolf");
+    const bookmark = page.url();
+    await createProject(page, "Familie Vogel");
+
+    await page.goBack();
+    await expect(pageTitle(page, "Sabine Wolf")).toBeVisible();
+    await page.goForward();
+    await expect(button(page, t("shell:project.menu"))).toHaveText(
+      "Familie Vogel"
+    );
+
+    const second = await page.context().newPage();
+    await second.goto(bookmark);
+    await expect(pageTitle(second, "Sabine Wolf")).toBeVisible();
+    await expect(button(page, t("shell:project.menu"))).toHaveText(
+      "Familie Vogel"
+    );
+  }
+);
+
+e2e("a link to a project that is not here says so", async (app) => {
+  const page = await openRoute(app, "/persons", t("shell:nav.persons"));
+  const here = page.url();
+  const said = toast(page, t("common:problems.project-not-here.title"));
+  await page.evaluate(() => {
+    location.hash = "/@somewhere-else/person/nobody";
+  });
+  await expect(said).toBeVisible();
+  await expect(pageTitle(page, t("shell:nav.persons"))).toBeVisible();
+  await expect(page).toHaveURL(here);
+
+  const second = await page.context().newPage();
+  await second.goto(`${new URL(here).origin}/#/@somewhere-else/person/nobody`);
+  await expect(
+    toast(second, t("common:problems.project-not-here.title"))
+  ).toBeVisible();
+  await expect(button(second, t("shell:project.menu"))).toBeVisible();
 });
 
 /** What the browser does when the user switches to another tab. */

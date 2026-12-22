@@ -242,12 +242,44 @@ const formatPoster = (route: PosterRoute): string => {
     params.set("highlight", "none");
   }
   const look = params.toString();
-  return `#/${parts.join("/")}${look ? `?${look}` : ""}`;
+  return addressOf(`${parts.join("/")}${look ? `?${look}` : ""}`);
 };
 
-/** `#/person/<id>`, `#/kinship/<a>/<b>`, `#/persons`. */
+/*
+ * Whose pages an address means comes first in it: `#/@<project>/person/<id>`
+ * (D-153). A link, a bookmark and a new tab then lead to the same tree, and
+ * not to the one that happens to be open. It stands behind the `#`, so no
+ * server ever sees it. An address without it (typed by hand, or from before
+ * the rule) means the open tree and is written out as soon as it is shown.
+ */
+const TREE_MARK = "@";
+const TREE_PART = /^#?\/?@(?<id>[^/?]*)\/?/u;
+
+/** The project whose pages the app shows, as its addresses name it. */
+let openTree: string | null = null;
+
+/** Addresses made from now on name this project; `null` names none. */
+export const nameTree = (id: string | null): void => {
+  openTree = id;
+};
+
+/** The project an address names, if it names one. */
+export const treeOf = (hash: string): string | null => {
+  const id = TREE_PART.exec(hash)?.groups?.id;
+  return id ? decodeURIComponent(id) : null;
+};
+
+const addressOf = (path: string): string =>
+  openTree === null
+    ? `#/${path}`
+    : `#/${TREE_MARK}${encodeURIComponent(openTree)}/${path}`;
+
+/** `#/person/<id>`, `#/kinship/<a>/<b>`, `#/persons`, in any project. */
 export const parseRoute = (hash: string): Route => {
-  const [path = "", query] = hash.replace(/^#\/?/u, "").split("?");
+  const [path = "", query] = hash
+    .replace(TREE_PART, "")
+    .replace(/^#?\/?/u, "")
+    .split("?");
   const [view, id, other, last] = path
     .split("/")
     .map((part) => decodeURIComponent(part));
@@ -319,7 +351,9 @@ export const formatRoute = (route: Route): string => {
   if ("id" in route && route.id && isEditRoute(route)) {
     parts.push(EDIT);
   }
-  const path = `#/${parts.map((part) => encodeURIComponent(part)).join("/")}`;
+  const path = addressOf(
+    parts.map((part) => encodeURIComponent(part)).join("/")
+  );
   return route.view === "tree" ? `${path}${formatLook(route)}` : path;
 };
 
@@ -444,6 +478,82 @@ const holdStep = (guard: NavigationGuard, delta: number): void => {
   void ask();
 };
 
+/**
+ * Opens the project an address names, without changing the address. False
+ * where it is not there or the page that is edited stays.
+ */
+type TreeOpener = (id: string) => Promise<boolean>;
+let treeOpener: TreeOpener | null = null;
+
+export const openTreesWith = (opener: TreeOpener): void => {
+  treeOpener = opener;
+};
+
+/**
+ * What the app goes on showing while the project of a new address opens:
+ * the page it came from. `null` while address and page agree.
+ */
+let shownMeanwhile: string | null = null;
+
+const writeEntry = (hash: string): void => {
+  globalThis.history.replaceState({ [INDEX_KEY]: position }, "", hash);
+  hashAt.set(position, hash);
+};
+
+/** Shows what the address says by now. */
+const showAddress = (): void => {
+  shownMeanwhile = null;
+  globalThis.dispatchEvent(new HashChangeEvent("hashchange"));
+};
+
+/**
+ * Goes where the address leads when that is another project. The address
+ * may change again while one opens; one that leads nowhere is written over
+ * with the page that is shown.
+ */
+const followAddress = async (opener: TreeOpener): Promise<void> => {
+  const tree = treeOf(globalThis.location.hash);
+  if (tree === null || tree === openTree) {
+    showAddress();
+    return;
+  }
+  const opened = await opener(tree);
+  if (shownMeanwhile === null) {
+    return;
+  }
+  if (opened) {
+    // The address has changed once more in the meantime.
+    await followAddress(opener);
+    return;
+  }
+  writeEntry(shownMeanwhile);
+  showAddress();
+};
+
+/**
+ * The app shows project `id` from now on, at a page of its own:
+ * - `stay`: the one the address names already;
+ * - `next`: its overview, and Back leads to the project before;
+ * - `instead`: its overview, in place of a page that is gone.
+ */
+export const enterTree = (
+  id: string,
+  arrival: "stay" | "next" | "instead"
+): void => {
+  nameTree(id);
+  if (arrival !== "stay") {
+    shownMeanwhile = null;
+    applyNavigation({ view: "overview" }, arrival === "instead");
+    return;
+  }
+  if (shownMeanwhile === null) {
+    // The start: the page is there, its address may not name the project.
+    writeEntry(formatRoute(parseRoute(globalThis.location.hash)));
+  } else if (treeOf(globalThis.location.hash) === id) {
+    showAddress();
+  }
+};
+
 const trackHistory = (event: Event): void => {
   const known = indexOfState(globalThis.history.state);
   const own = ownStep;
@@ -461,16 +571,17 @@ const trackHistory = (event: Event): void => {
     holdStep(navigationGuard, known - position);
     return;
   }
+  const before = hashAt.get(position) ?? "";
   if (known === null) {
     // A new entry (link click or `navigate`): everything ahead is gone.
     position += 1;
     entries += 1;
     entryAt.set(position, entries);
     top = position;
-    globalThis.history.replaceState(
-      { [INDEX_KEY]: position },
-      "",
-      globalThis.location.hash
+    writeEntry(
+      treeOf(globalThis.location.hash) === null
+        ? formatRoute(parseRoute(globalThis.location.hash))
+        : globalThis.location.hash
     );
   } else {
     position = known;
@@ -480,6 +591,18 @@ const trackHistory = (event: Event): void => {
   globalThis.sessionStorage?.setItem(SESSION_KEYS.historyTop, String(top));
   for (const listener of historyListeners) {
     listener();
+  }
+  if (shownMeanwhile !== null) {
+    // `followAddress` is on its way and looks at the address again.
+    event.stopImmediatePropagation();
+    return;
+  }
+  const tree = treeOf(globalThis.location.hash);
+  if (tree !== null && tree !== openTree && treeOpener) {
+    // Nobody shows a page of a project that is not open yet.
+    event.stopImmediatePropagation();
+    shownMeanwhile = before;
+    void followAddress(treeOpener);
   }
 };
 
@@ -617,6 +740,7 @@ const subscribe = (onChange: () => void): (() => void) => {
 };
 
 const getHash = (): string =>
+  shownMeanwhile ??
   (onHeld ? hashAt.get(position) : undefined) ??
   globalThis.location?.hash ??
   "";

@@ -19,7 +19,13 @@ import {
   rememberOrder,
   useLists,
 } from "../state/lists";
-import { goUp, navigate, recordRoute, useRoute } from "../state/router";
+import {
+  formatRoute,
+  goUp,
+  navigate,
+  recordRoute,
+  useRoute,
+} from "../state/router";
 import type { ListSection, RecordSectionName } from "../state/router";
 import { ActionBar } from "./action-bar";
 import type { PageAction } from "./action-bar";
@@ -63,7 +69,12 @@ export const Crumb = ({ href, label }: CrumbProps) => {
 /** The crumb of a record in one of the four record sections. */
 export const SectionCrumb = ({ section }: { section: RecordSectionName }) => {
   const { t } = useTranslation();
-  return <Crumb href={`#/${section}`} label={t(`${section}:title`)} />;
+  return (
+    <Crumb
+      href={formatRoute({ view: section })}
+      label={t(`${section}:title`)}
+    />
+  );
 };
 
 /**

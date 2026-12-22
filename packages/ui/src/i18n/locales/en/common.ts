@@ -132,6 +132,10 @@ export default {
       text: "It was changed or closed while the file was being made. Save it again.",
       title: "The poster wasn’t saved",
     },
+    "project-not-here": {
+      text: "It was deleted, or it is kept in another browser or on another device. That is why you see a different project.",
+      title: "The project this link leads to is not here",
+    },
     "project-unavailable": {
       text: "Urahn opened another project instead. You can try again from “All projects…” in the project menu.",
       title: "“{{name}}” could not be opened",

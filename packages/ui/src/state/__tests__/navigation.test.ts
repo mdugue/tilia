@@ -1,16 +1,22 @@
-import { describe, expect, test } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 
 import { routeOfVisit, visitOfRoute, withVisit } from "../history";
 import type { Visit } from "../history";
 import {
   editStateOf,
   formatRoute,
+  nameTree,
   navigationKind,
   parentRoute,
   parseRoute,
   sectionOf,
   staysInTreeEdit,
 } from "../router";
+
+// Another test file may have opened a project.
+beforeAll(() => {
+  nameTree(null);
+});
 
 describe("routes", () => {
   test("person pages belong to the persons section", () => {

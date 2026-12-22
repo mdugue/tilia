@@ -132,6 +132,10 @@ export default {
       text: "Ele foi alterado ou fechado enquanto o arquivo era criado. Salve de novo.",
       title: "O pôster não foi salvo",
     },
+    "project-not-here": {
+      text: "Ele foi excluído ou está em outro navegador ou em outro dispositivo. Por isso você vê outro projeto.",
+      title: "O projeto deste link não está aqui",
+    },
     "project-unavailable": {
       text: "O Urahn abriu outro projeto no lugar. Você pode tentar de novo em “Todos os projetos…” no menu do projeto.",
       title: "Não foi possível abrir “{{name}}”",

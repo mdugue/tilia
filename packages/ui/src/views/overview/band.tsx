@@ -107,7 +107,8 @@ const yearsUnder = (band: FamilyBand): number[] => {
 /** A name of the band as the place its register opens from. */
 const bandSlot = (group: BandGroup): string => `band:${group.key}`;
 
-const PERSONS_HREF = formatRoute({ view: "persons" });
+/** Asked for anew each time: an address names the open project. */
+const personsHref = (): string => formatRoute({ view: "persons" });
 
 /**
  * Where the group leads: a line to its founder's tree, a name to the
@@ -124,7 +125,7 @@ const followGroup = (
   if (!hashLinkOf(event.nativeEvent)) {
     return;
   }
-  markDrill(bandSlot(group), PERSONS_HREF, "surname");
+  markDrill(bandSlot(group), personsHref(), "surname");
   updateRegisterFilter(PERSONS_REGISTER, {
     filters: [
       { field: "surname", kind: "values", op: "is", values: [group.label] },
@@ -304,7 +305,7 @@ export const FamilyBandChart = ({
                   href={
                     group.founderId
                       ? formatRoute({ id: group.founderId, view: "tree" })
-                      : PERSONS_HREF
+                      : personsHref()
                   }
                   onBlur={() => {
                     setHot(null);
