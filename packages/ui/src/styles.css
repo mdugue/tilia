@@ -611,7 +611,8 @@
       border-radius: 9999px;
       pointer-events: auto;
 
-      &:last-child {
+      /* The last button; its closed tooltip stands after it. */
+      &:nth-last-child(1 of [data-slot="button"]) {
         margin-inline-start: auto;
       }
 
@@ -1758,7 +1759,8 @@ mark {
     border-end-start-radius: var(--ui-radius);
   }
 
-  & > :last-child {
+  /* The last button; its closed tooltip stands after it. */
+  & > :nth-last-child(1 of :not([role="tooltip"])) {
     border-start-end-radius: var(--ui-radius);
     border-end-end-radius: var(--ui-radius);
   }

@@ -69,10 +69,6 @@ export const NewPersonView = () => {
     if (storing.current) {
       return;
     }
-    if (!dirty) {
-      toast.error(t("edit.nothingYet"));
-      return;
-    }
     storing.current = true;
     setSaving(true);
     // A file that is still being read in belongs to the person.
@@ -80,6 +76,12 @@ export const NewPersonView = () => {
     await settlePage();
     if (draftSession() !== opened) {
       // The page was left while Save waited for a file: nothing to store.
+      return;
+    }
+    if (!differsFrom(latest.current, initial)) {
+      storing.current = false;
+      setSaving(false);
+      toast.error(t("edit.nothingYet"));
       return;
     }
     const savedId = await run(
