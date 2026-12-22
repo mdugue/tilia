@@ -43,7 +43,7 @@ const PAPER_KEYS: Record<Format, readonly LookKey[]> = {
     "output",
     "sheet",
   ],
-  poster: ["grid", "output", "sheet", "wall"],
+  poster: ["grid", "output", "sheet"],
 };
 
 /** The keys behind what each section shows for this kind and part. */

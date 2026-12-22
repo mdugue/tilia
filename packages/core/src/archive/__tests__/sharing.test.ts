@@ -9,6 +9,7 @@ import { identityOf } from "../../ids";
 import { importMedia } from "../../media";
 import type { MediaDerivativeAdapter, UrahnPlatform } from "../../ports";
 import { KnownProblemError } from "../../problem";
+import { posterDesigns } from "../../schema";
 import { loadRows } from "../../snapshot";
 import {
   addPerson,
@@ -33,6 +34,8 @@ const KEPT = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 1]);
 const DROPPED = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 2]);
 /** A name that only a deleted person and the change history hold. */
 const SECRET = "Verschwiegenheitsprobe";
+/** A poster kept in Gestalten: work of its maker, not part of the tree. */
+const DESIGN = "Entwurfsprobe";
 
 const copies: Pick<UrahnPlatform, "openDatabaseCopy"> = {
   openDatabaseCopy: async (sqlite) =>
@@ -61,6 +64,18 @@ const buildProject = async () => {
     deletePerson(tx, secret);
     deleteMedia(tx, dropped.mediaId);
   });
+  const {
+    persons: [someone],
+  } = await loadRows(store.db);
+  await store.write((tx) =>
+    tx.insert(posterDesigns, {
+      kind: "fan",
+      name: DESIGN,
+      part: "ancestors",
+      personId: someone?.id ?? "",
+      settings: { format: "poster" },
+    })
+  );
   return { db, media, store };
 };
 
@@ -126,7 +141,16 @@ describe("a copy to pass on", () => {
 
     const copy = createBunSqliteTestAdapter(contents.sqlite);
     const opened = await openTreeStore(copy);
-    expect(await loadRows(opened.db)).toEqual(await loadRows(store.db));
+    const rows = await loadRows(store.db);
+    const designs = await store.designs();
+    expect(designs.size).toBe(1);
+    expect(holds(unzipSync(backup)[DATABASE_FILE] ?? backup, DESIGN)).toBe(
+      true
+    );
+    expect(holds(contents.sqlite, DESIGN)).toBe(false);
+    expect(await loadRows(opened.db)).toEqual(rows);
+    const passedOn = await opened.designs();
+    expect(passedOn.size).toBe(0);
     expect(await opened.undoDepth()).toBe(0);
     expect(
       countOf(

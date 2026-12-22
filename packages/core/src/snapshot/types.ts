@@ -13,6 +13,7 @@ import type {
   persons,
   placeNames,
   places,
+  posterDesigns,
   repositories,
   researchNotes,
   sources,
@@ -37,6 +38,8 @@ export type CitationLink = typeof citationLinks.$inferSelect;
 export type ResearchNote = typeof researchNotes.$inferSelect;
 export type MediaItem = typeof mediaItems.$inferSelect;
 export type MediaLink = typeof mediaLinks.$inferSelect;
+/** A design kept in Gestalten; its picture is read on its own. */
+export type PosterDesign = Omit<typeof posterDesigns.$inferSelect, "preview">;
 
 /** Key for polymorphic lookups, e.g. `person:0190…`. */
 export type TargetKey = `${TargetKind}:${string}`;

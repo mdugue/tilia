@@ -55,6 +55,7 @@ import type {
   MergePlan,
   OpenProject,
   PickedFile,
+  PosterDesign,
   ProjectRef,
   UrahnPlatform,
   TreeRows,
@@ -103,6 +104,11 @@ export interface AppState {
   /** The stored rows both snapshots are built from. */
   rows: TreeRows | null;
   /**
+   * The designs kept in Gestalten, beside the tree: keeping one leaves
+   * `snapshot` the same object, so no view works anything out again.
+   */
+  designs: ReadonlyMap<string, PosterDesign>;
+  /**
    * What the open edit page has done and not stored yet, one entry per user
    * action; `null` while no edit page is open. See `mutate`.
    */
@@ -135,6 +141,7 @@ export interface ProjectProblem {
 
 export const useApp = create<AppState>(() => ({
   blankId: null,
+  designs: new Map(),
   missedProject: null,
   treeRootId: null,
   draft: null,
@@ -271,9 +278,14 @@ nameScriptPreference.subscribe(() => {
 /** Reloads the snapshot after a write. An open draft stays on top of it. */
 export const refresh = async (): Promise<void> => {
   const store = requireStore();
-  const [rows, depths] = await Promise.all([store.rows(), depthsOf(store)]);
+  const [rows, designs, depths] = await Promise.all([
+    store.rows(),
+    store.designs(),
+    depthsOf(store),
+  ]);
   useApp.setState((state) => ({
     ...snapshotsOf(rows, state.draft),
+    designs,
     ...depths,
     revision: state.revision + 1,
   }));
@@ -366,13 +378,15 @@ const activate = async <T>(
     // Only what is known of the project's files depends on it.
     await rememberTree(project.ref.id, project.db).catch(() => null);
     openedAt = Date.now();
-    const [rows, depths] = await whileBusy(
+    const [rows, designs, depths] = await whileBusy(
       "opening",
-      async () => await Promise.all([store.rows(), depthsOf(store)])
+      async () =>
+        await Promise.all([store.rows(), store.designs(), depthsOf(store)])
     );
     const snapshots = snapshotsOf(rows, null);
     useApp.setState((state) => ({
       ...snapshots,
+      designs,
       draft: null,
       treeRootId: pickTreeRoot(snapshots.stored, project.ref.id),
       phase: "ready",
@@ -791,6 +805,30 @@ export const mutate = async <T>(build: (tx: Tx) => T): Promise<T> => {
   await refresh();
   return result;
 };
+
+/**
+ * `mutate` for the designs kept in Gestalten and nothing else: one step in
+ * the history like any other, but the tree is not read again.
+ */
+export const mutateDesigns = async <T>(build: (tx: Tx) => T): Promise<T> => {
+  const store = requireStore();
+  const result = await store.write(build);
+  const [designs, depths] = await Promise.all([
+    store.designs(),
+    depthsOf(store),
+  ]);
+  useApp.setState((state) => ({
+    designs,
+    ...depths,
+    revision: state.revision + 1,
+  }));
+  return result;
+};
+
+/** The small pictures of the kept designs, by the design. */
+export const designPreviews = async (): Promise<
+  ReadonlyMap<string, string | null>
+> => await requireStore().designPreviews();
 
 /** Shows the draft's new list of actions as a step Cmd/Ctrl+Z can undo. */
 const changeDraft = (

@@ -17,6 +17,7 @@ import {
   persons,
   placeNames,
   places,
+  posterDesigns,
   repositories,
   researchNotes,
   sources,
@@ -39,6 +40,7 @@ export type DraftOp =
   | { op: "remove"; table: DomainTable; id: string }
   | { op: "removeMatching"; table: DomainTable; match: Values }
   | { op: "removeLinksTo"; kind: TargetKind; id: string }
+  | { op: "repointDesigns"; fromId: string; toId: string }
   | { op: "setMeta"; key: string; value: string }
   | { op: "reindexLater"; kind: SearchKind; id: string };
 
@@ -113,6 +115,10 @@ export class DraftTx implements Tx {
     this.ops.push({ id, kind, op: "removeLinksTo" });
   }
 
+  repointDesigns(fromId: string, toId: string): void {
+    this.ops.push({ fromId, op: "repointDesigns", toId });
+  }
+
   setMeta(key: string, value: string): void {
     this.ops.push({ key, op: "setMeta", value });
   }
@@ -167,6 +173,10 @@ export const replayActions = (
         }
         case "removeLinksTo": {
           tx.removeLinksTo(op.kind, op.id);
+          break;
+        }
+        case "repointDesigns": {
+          tx.repointDesigns(op.fromId, op.toId);
           break;
         }
         case "setMeta": {
@@ -290,6 +300,10 @@ const applyOp = (
   op: DraftOp,
   now: number
 ): void => {
+  if ("table" in op && op.table === posterDesigns) {
+    // Designs of posters are no part of the tree a draft shows.
+    return;
+  }
   switch (op.op) {
     case "insert": {
       const key = rowKeyOf(op.table);
@@ -332,8 +346,9 @@ const applyOp = (
       meta.set(op.key, op.value);
       break;
     }
+    case "repointDesigns":
     case "reindexLater": {
-      // The search index is no part of the rows a draft shows.
+      // Neither designs nor the search index are part of the rows a draft shows.
       break;
     }
     default:

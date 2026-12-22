@@ -1,8 +1,9 @@
 import { createLocalStorage } from "@ui-sdk/core";
-import { useEffect, useState } from "react";
 
+import { storedRecord } from "../../lib/stored";
 import { useRoute } from "../../state/router";
 import type { PosterStep, Route } from "../../state/router";
+import { STORAGE_KEYS } from "../../state/storage-keys";
 import { ARRANGEMENTS } from "./arrange";
 import type { Arrangement } from "./arrange";
 import { FONT_NAMES, THEME_NAMES } from "./art";
@@ -35,6 +36,8 @@ import { POSTER_PERIODS } from "./periods";
 import type { PosterPeriod } from "./periods";
 import { DESCENTS } from "./rings";
 import type { Descent } from "./rings";
+import { useSlot } from "./slot";
+import type { Slot } from "./slot";
 import { SUN_COLOURINGS } from "./sun";
 import type { SunColouring } from "./sun";
 
@@ -109,8 +112,6 @@ export interface PosterLook {
   generations: number;
   /** Squares and a name register. */
   grid: boolean;
-  /** The export step shows the poster framed on a wall. */
-  wall: boolean;
   /** In one sheet, for a print shop, or on A4 or A3 sheets. */
   output: Output;
   /** The address of Urahn, small in a corner of the sheet. */
@@ -177,7 +178,6 @@ export const DEFAULT_LOOK: PosterLook = {
   greeting: "",
   legend: true,
   grid: false,
-  wall: false,
   own: {},
   palette: "earth",
   period: "auto",
@@ -188,7 +188,24 @@ export const DEFAULT_LOOK: PosterLook = {
 
 export const GENERATIONS = [3, 4, 5, 6, 7, 8, 10] as const;
 
-const storage = createLocalStorage("urahn.posterLook");
+/** The look of every poster that belongs to no design. */
+export const lookSlot: Slot = createLocalStorage("urahn.posterLook");
+
+const wallSlot: Slot = createLocalStorage(STORAGE_KEYS.posterWall);
+
+/**
+ * Whether the export step shows the poster framed on a wall: a way to look
+ * at it, no part of how it is made.
+ */
+export const useWall = (): [boolean, (next: boolean) => void] => {
+  const [wall, change] = useSlot(wallSlot, (raw) => raw === "true");
+  return [
+    wall,
+    (next) => {
+      change(() => next);
+    },
+  ];
+};
 
 const oneOf = <T extends string | number>(
   value: unknown,
@@ -220,113 +237,94 @@ const ownHues = (value: unknown): Record<string, string> => {
 const textOf = (value: unknown): string =>
   typeof value === "string" ? value : "";
 
-const read = (): PosterLook => {
-  try {
-    const raw: unknown = JSON.parse(storage.get() ?? "{}");
-    const stored = typeof raw === "object" && raw !== null ? raw : {};
-    const field = (key: keyof PosterLook): unknown => Reflect.get(stored, key);
-    return {
-      arrangement: oneOf(
-        field("arrangement"),
-        ARRANGEMENTS,
-        DEFAULT_LOOK.arrangement
-      ),
-      bridges: field("bridges") !== false,
-      ties: field("ties") === true,
-      umfeld: field("umfeld") === true,
-      fanForm: oneOf(field("fanForm"), FAN_FORMS, DEFAULT_LOOK.fanForm),
-      frame: field("frame") === true,
-      sheet: oneOf(field("sheet"), SHEET_SIDES, DEFAULT_LOOK.sheet),
-      formerPartners: field("formerPartners") === true,
-      stepChildren: field("stepChildren") === true,
-      infants: field("infants") !== false,
-      unnamed: field("unnamed") === true,
-      livingYears: field("livingYears") !== false,
-      siblings: oneOf(field("siblings"), SIBLING_MODES, DEFAULT_LOOK.siblings),
-      otherParents: field("otherParents") !== false,
-      treeForm: oneOf(field("treeForm"), TREE_FORMS, DEFAULT_LOOK.treeForm),
-      foldCover: field("foldCover") !== false,
-      foldForm: oneOf(
-        field("foldForm"),
-        ["auto", ...TREE_FORMS] as const,
-        DEFAULT_LOOK.foldForm
-      ),
-      foldGaps: field("foldGaps") === true,
-      foldGround: oneOf(
-        field("foldGround"),
-        COVER_GROUNDS,
-        DEFAULT_LOOK.foldGround
-      ),
-      foldMotif: oneOf(
-        field("foldMotif"),
-        COVER_MOTIFS,
-        DEFAULT_LOOK.foldMotif
-      ),
-      foldLives: field("foldLives") === true,
-      foldNotes: field("foldNotes") === true,
-      foldRegister: field("foldRegister") !== false,
-      foldText: oneOf(field("foldText"), FOLD_TEXTS, DEFAULT_LOOK.foldText),
-      boxStyle: oneOf(field("boxStyle"), BOX_STYLES, DEFAULT_LOOK.boxStyle),
-      bands: field("bands") !== false,
-      portraits: field("portraits") === true,
-      colouring: oneOf(
-        field("colouring"),
-        SUN_COLOURINGS,
-        DEFAULT_LOOK.colouring
-      ),
-      treeColouring: oneOf(
-        field("treeColouring"),
-        SUN_COLOURINGS,
-        DEFAULT_LOOK.treeColouring
-      ),
-      credit: field("credit") !== false,
-      period: oneOf(field("period"), POSTER_PERIODS, DEFAULT_LOOK.period),
-      families: field("families") === true,
-      emptyFields: field("emptyFields") !== false,
-      folded: field("folded") !== false,
-      foldMarks: field("foldMarks") !== false,
-      legend: field("legend") !== false,
-      descent: oneOf(field("descent"), DESCENTS, DEFAULT_LOOK.descent),
-      font: oneOf(field("font"), FONT_NAMES, DEFAULT_LOOK.font),
-      generations: oneOf(
-        field("generations"),
-        GENERATIONS,
-        DEFAULT_LOOK.generations
-      ),
-      greeting: textOf(field("greeting")),
-      grid: field("grid") === true,
-      wall: field("wall") === true,
-      own: ownHues(field("own")),
-      output: oneOf(field("output"), OUTPUTS, DEFAULT_LOOK.output),
-      palette: oneOf(field("palette"), POSTER_PALETTES, DEFAULT_LOOK.palette),
-      shortNames: field("shortNames") === true,
-      theme: oneOf(field("theme"), THEME_NAMES, DEFAULT_LOOK.theme),
-      tone: colourOf(field("tone")) ?? DEFAULT_LOOK.tone,
-    };
-  } catch {
-    return DEFAULT_LOOK;
-  }
+/** A stored look; what it does not say, or says wrongly, is as it starts. */
+export const lookFrom = (stored: Record<string, unknown>): PosterLook => {
+  const field = (key: keyof PosterLook): unknown => stored[key];
+  return {
+    arrangement: oneOf(
+      field("arrangement"),
+      ARRANGEMENTS,
+      DEFAULT_LOOK.arrangement
+    ),
+    bridges: field("bridges") !== false,
+    ties: field("ties") === true,
+    umfeld: field("umfeld") === true,
+    fanForm: oneOf(field("fanForm"), FAN_FORMS, DEFAULT_LOOK.fanForm),
+    frame: field("frame") === true,
+    sheet: oneOf(field("sheet"), SHEET_SIDES, DEFAULT_LOOK.sheet),
+    formerPartners: field("formerPartners") === true,
+    stepChildren: field("stepChildren") === true,
+    infants: field("infants") !== false,
+    unnamed: field("unnamed") === true,
+    livingYears: field("livingYears") !== false,
+    siblings: oneOf(field("siblings"), SIBLING_MODES, DEFAULT_LOOK.siblings),
+    otherParents: field("otherParents") !== false,
+    treeForm: oneOf(field("treeForm"), TREE_FORMS, DEFAULT_LOOK.treeForm),
+    foldCover: field("foldCover") !== false,
+    foldForm: oneOf(
+      field("foldForm"),
+      ["auto", ...TREE_FORMS] as const,
+      DEFAULT_LOOK.foldForm
+    ),
+    foldGaps: field("foldGaps") === true,
+    foldGround: oneOf(
+      field("foldGround"),
+      COVER_GROUNDS,
+      DEFAULT_LOOK.foldGround
+    ),
+    foldMotif: oneOf(field("foldMotif"), COVER_MOTIFS, DEFAULT_LOOK.foldMotif),
+    foldLives: field("foldLives") === true,
+    foldNotes: field("foldNotes") === true,
+    foldRegister: field("foldRegister") !== false,
+    foldText: oneOf(field("foldText"), FOLD_TEXTS, DEFAULT_LOOK.foldText),
+    boxStyle: oneOf(field("boxStyle"), BOX_STYLES, DEFAULT_LOOK.boxStyle),
+    bands: field("bands") !== false,
+    portraits: field("portraits") === true,
+    colouring: oneOf(
+      field("colouring"),
+      SUN_COLOURINGS,
+      DEFAULT_LOOK.colouring
+    ),
+    treeColouring: oneOf(
+      field("treeColouring"),
+      SUN_COLOURINGS,
+      DEFAULT_LOOK.treeColouring
+    ),
+    credit: field("credit") !== false,
+    period: oneOf(field("period"), POSTER_PERIODS, DEFAULT_LOOK.period),
+    families: field("families") === true,
+    emptyFields: field("emptyFields") !== false,
+    folded: field("folded") !== false,
+    foldMarks: field("foldMarks") !== false,
+    legend: field("legend") !== false,
+    descent: oneOf(field("descent"), DESCENTS, DEFAULT_LOOK.descent),
+    font: oneOf(field("font"), FONT_NAMES, DEFAULT_LOOK.font),
+    generations: oneOf(
+      field("generations"),
+      GENERATIONS,
+      DEFAULT_LOOK.generations
+    ),
+    greeting: textOf(field("greeting")),
+    grid: field("grid") === true,
+    own: ownHues(field("own")),
+    output: oneOf(field("output"), OUTPUTS, DEFAULT_LOOK.output),
+    palette: oneOf(field("palette"), POSTER_PALETTES, DEFAULT_LOOK.palette),
+    shortNames: field("shortNames") === true,
+    theme: oneOf(field("theme"), THEME_NAMES, DEFAULT_LOOK.theme),
+    tone: colourOf(field("tone")) ?? DEFAULT_LOOK.tone,
+  };
 };
 
+const parseLook = (raw: string | null | undefined): PosterLook =>
+  lookFrom(storedRecord(raw));
+
 /** The look of the poster, as it was left last time. */
-export const usePosterLook = (): [
-  PosterLook,
-  (change: Partial<PosterLook>) => void,
-] => {
-  const [look, setLook] = useState(read);
-  useEffect(
-    () =>
-      storage.subscribe((raw) => {
-        // "Undo" can come from a page that was left. What this one changed
-        // itself it already has.
-        setLook((before) => (JSON.stringify(before) === raw ? before : read()));
-      }),
-    []
-  );
+export const usePosterLook = (
+  slot: Slot = lookSlot
+): [PosterLook, (change: Partial<PosterLook>) => void] => {
+  const [look, update] = useSlot(slot, parseLook);
   const change = (next: Partial<PosterLook>): void => {
-    setLook((before) => ({ ...before, ...next }));
-    // Saved beside the state: "undo" can come after the page is left.
-    storage.set(JSON.stringify({ ...read(), ...next }));
+    update((before) => ({ ...before, ...next }));
   };
   return [look, change];
 };

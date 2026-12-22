@@ -11,6 +11,7 @@ import {
   personNames,
   persons,
   places,
+  posterDesigns,
   repositories,
   sources,
   events,
@@ -90,7 +91,8 @@ const danglingLinks = (): SqlStatement[] =>
 
 /**
  * What leaves a copy of a project before it is passed on to someone else:
- * the deleted records (kept for undo, never removed in the project), the
+ * the designs kept in Gestalten (work of whoever made them, not part of the
+ * tree), the deleted records (kept for undo, never removed in the project), the
  * change history with the earlier state of every changed record, and the
  * words of removed records in the search index (built anew, then compacted). The steps themselves
  * (`change_steps`: an id and a time each) stay, since they name the state
@@ -109,6 +111,7 @@ export const sharingPruneStatements = (): SqlStatement[] => {
       sql: `DELETE FROM ${getTableName(table)} WHERE deleted_at IS NOT NULL`,
     })),
     ...Array.from({ length: REPAIR_ROUNDS }, () => repair).flat(),
+    { sql: `DELETE FROM ${getTableName(posterDesigns)}` },
     { sql: "DELETE FROM change_log" },
     ...rebuildSearchStatements(),
     { sql: "INSERT INTO search_index (search_index) VALUES ('optimize')" },

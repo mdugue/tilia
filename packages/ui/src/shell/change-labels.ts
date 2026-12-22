@@ -1,5 +1,10 @@
 import { displayName, placeLabel } from "@urahn/core";
-import type { ChangeEntry, ChangeSummary, TreeSnapshot } from "@urahn/core";
+import type {
+  ChangeEntry,
+  ChangeSummary,
+  PosterDesign,
+  TreeSnapshot,
+} from "@urahn/core";
 
 import { eventTitle, familyTypeOfEvent } from "../lib/labels";
 
@@ -22,6 +27,7 @@ const PRIORITY = [
   "media_links",
   "citation_links",
   "place_names",
+  "poster_designs",
 ] as const;
 
 /** The change an action is named after. */
@@ -73,7 +79,8 @@ export const changeSubject = (
   entry: ChangeEntry,
   change: ChangeSummary,
   snapshot: TreeSnapshot,
-  translate: Translate
+  translate: Translate,
+  designs: ReadonlyMap<string, PosterDesign> = new Map()
 ): string => {
   const id = change.entityId;
   const resolvers: Record<string, () => string> = {
@@ -91,6 +98,12 @@ export const changeSubject = (
       displayName(snapshot, snapshot.names.get(id)?.personId ?? ""),
     persons: () => displayName(snapshot, id),
     places: () => placeLabel(snapshot, id, 2),
+    poster_designs: () => {
+      const design = designs.get(id);
+      return design
+        ? (design.name ?? translate(`poster:kind.${design.kind}`))
+        : "";
+    },
     repositories: () => snapshot.repositories.get(id)?.name ?? "",
     sources: () => snapshot.sources.get(id)?.title ?? "",
   };
@@ -108,13 +121,14 @@ export const changeSubject = (
 export const describeChange = (
   entry: ChangeEntry,
   snapshot: TreeSnapshot,
-  translate: Translate
+  translate: Translate,
+  designs?: ReadonlyMap<string, PosterDesign>
 ): string => {
   const change = primaryChange(entry);
   if (!change) {
     return "";
   }
-  const subject = changeSubject(entry, change, snapshot, translate);
+  const subject = changeSubject(entry, change, snapshot, translate, designs);
   return translate(subject ? "changes:line" : "changes:lineBare", {
     kind: translate(`changes:kind.${change.tableName}`),
     operation: translate(`changes:operation.${change.operation}`),

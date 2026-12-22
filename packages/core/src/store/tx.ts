@@ -4,6 +4,7 @@ import { toStatement } from "../db/client";
 import type { UrahnDb } from "../db/client";
 import { uuidv7 } from "../ids";
 import type { SqlStatement, SqlValue } from "../ports";
+import { posterDesigns } from "../schema";
 import type { TargetKind } from "../schema";
 import { reindexStatements } from "./search";
 import type { IdFilter, SearchKind } from "./search";
@@ -185,6 +186,11 @@ export interface Tx {
   removeWhere: (table: DomainTable, where: IdFilter) => void;
   /** Soft-deletes citation links, media links and notes of a record. */
   removeLinksTo: (kind: TargetKind, id: string) => void;
+  /**
+   * Has every kept design say `toId` wherever it says `fromId`: around
+   * whom it is, whom it marks and whom it leaves out.
+   */
+  repointDesigns: (fromId: string, toId: string) => void;
   setMeta: (key: string, value: string) => void;
   /** Escape hatch for statements the helpers do not cover. */
   raw: (statement: SqlStatement) => void;
@@ -350,6 +356,22 @@ export class SqlTx implements Tx {
         sql: "target_kind = ? AND target_id = ?",
       });
     }
+  }
+
+  repointDesigns(fromId: string, toId: string): void {
+    const names = {
+      params: [fromId, fromId],
+      sql: "deleted_at IS NULL AND (person_id = ? OR instr(settings, ?) > 0)",
+    };
+    this.logBefore(posterDesigns, "update", names);
+    // An id stands in the settings as a value and as a key; no other text
+    // there can look like one.
+    this.statements.push({
+      params: [fromId, toId, fromId, toId, this.now, ...names.params],
+      sql: `UPDATE ${tableInfo(posterDesigns).name}
+        SET person_id = replace(person_id, ?, ?), settings = replace(settings, ?, ?), updated_at = ?
+        WHERE ${names.sql}`,
+    });
   }
 
   setMeta(key: string, value: string): void {

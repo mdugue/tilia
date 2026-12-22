@@ -15,6 +15,7 @@ import {
   persons,
   placeNames,
   places,
+  posterDesigns,
   repositories,
   researchNotes,
   sources,
@@ -39,6 +40,7 @@ export const DOMAIN_TABLES = [
   researchNotes,
   mediaItems,
   mediaLinks,
+  posterDesigns,
 ] as const;
 
 export type DomainTable = (typeof DOMAIN_TABLES)[number];
