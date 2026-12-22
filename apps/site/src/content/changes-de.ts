@@ -109,4 +109,5 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   187: "Einträge in den Listen der Personen, Familien und Orte sind jetzt richtige Links: Mit Cmd/Strg+Klick, der mittleren Maustaste oder „In neuem Tab öffnen“ im Kontextmenü öffnest du sie in einem neuen Browser-Tab",
   188: "Der Stammbaum mit „Alle“ zeigt die ganze Familie in einem Bild: Jede Person steht dort einmal, Paare verbinden ihre Familien, und Farben und Generationen helfen beim Lesen",
   190: "Die Prüfung findet auch doppelte Orte, Quellen, Archive und Fundstellen. Du siehst die Einträge nebeneinander, führst sie mit einem Klick zusammen und verlierst dabei keine Angabe. Personen, Orte, Quellen und Archive lassen sich auch selbst mit einem anderen Eintrag zusammenführen",
+  193: "In „Gestalten“ kannst du dir Poster und Karten als Entwürfe merken. Du findest sie auf der Startseite wieder, mit Vorschau und eigenem Namen, und ein gemerkter Entwurf bleibt, wie er ist, bis du ihn aktualisierst.",
 };
