@@ -1,16 +1,183 @@
+import type { PlaceType } from "@urahn/core";
+
 import { isRecord } from "../../lib/stored";
+import { NOMINATIM } from "./lookup-service";
+
+/** A place around a hit, as the service names it today. */
+export interface GeocodeLevel {
+  name: string;
+  type: PlaceType;
+}
+
+export interface GeocodeName {
+  name: string;
+  language: string | null;
+}
 
 export interface GeocodeHit {
+  /** The name in the language of the app. */
+  name: string;
+  /** Name and everything around it in one line, to tell hits apart. */
   label: string;
   lat: number;
   lng: number;
+  /** `other` when the service's kind has no counterpart here. */
+  type: PlaceType;
+  /** What it lies in, innermost first. */
+  levels: GeocodeLevel[];
+  /** What it is called there, and was called before. */
+  names: GeocodeName[];
 }
 
-const ENDPOINT = "https://nominatim.openstreetmap.org/search";
 const LIMIT = 5;
 
+/** Parts of Nominatim's address, innermost first. */
+const LEVELS: readonly (readonly [key: string, type: PlaceType])[] = [
+  ["neighbourhood", "district"],
+  ["quarter", "district"],
+  ["suburb", "district"],
+  ["borough", "district"],
+  ["city_district", "district"],
+  ["hamlet", "village"],
+  ["village", "village"],
+  ["town", "city"],
+  ["city", "city"],
+  ["municipality", "municipality"],
+  ["county", "county"],
+  ["district", "county"],
+  ["state_district", "region"],
+  ["region", "region"],
+  ["state", "state"],
+  ["country", "country"],
+];
+
+const TYPES: ReadonlyMap<string, PlaceType> = new Map([
+  ...LEVELS,
+  ["isolated_dwelling", "village"],
+]);
+
+/** What Nominatim calls anything that stands in a place. */
+const BUILDING_CATEGORIES: ReadonlySet<string> = new Set([
+  "amenity",
+  "building",
+  "historic",
+  "landuse",
+  "leisure",
+  "man_made",
+  "office",
+  "railway",
+  "shop",
+  "tourism",
+]);
+
+/** A country, a state and a region may be called like a town in them. */
+const MAY_SHARE_NAME: ReadonlySet<PlaceType> = new Set([
+  "country",
+  "region",
+  "state",
+]);
+
+/** The language of the names on the spot, where a country has one. */
+const LANGUAGE_OF: Readonly<Record<string, string>> = {
+  at: "de",
+  br: "pt",
+  cz: "cs",
+  de: "de",
+  dk: "da",
+  ee: "et",
+  es: "es",
+  fr: "fr",
+  gb: "en",
+  gr: "el",
+  hr: "hr",
+  hu: "hu",
+  it: "it",
+  lt: "lt",
+  lv: "lv",
+  nl: "nl",
+  no: "no",
+  pl: "pl",
+  pt: "pt",
+  ro: "ro",
+  rs: "sr",
+  ru: "ru",
+  se: "sv",
+  si: "sl",
+  sk: "sk",
+  tr: "tr",
+  ua: "uk",
+  us: "en",
+};
+
+const OLD_NAME = /^old_name(?::(?<language>[a-z]{2,3}))?$/u;
+
+const textOf = (value: unknown): string =>
+  typeof value === "string" ? value.trim() : "";
+
+const typeOf = (entry: Record<string, unknown>): PlaceType => {
+  const type = TYPES.get(textOf(entry.addresstype));
+  if (type) {
+    return type;
+  }
+  return BUILDING_CATEGORIES.has(textOf(entry.category)) ? "building" : "other";
+};
+
+const levelsOf = (
+  address: Record<string, unknown>,
+  self: { name: string; type: PlaceType }
+): GeocodeLevel[] => {
+  const levels: GeocodeLevel[] = [];
+  const hasState = textOf(address.state) !== "";
+  for (const [key, type] of LEVELS) {
+    const name = textOf(address[key]);
+    // "Metropolitanes Frankreich" around a state says nothing.
+    const isIdle = name === "" || (key === "region" && hasState);
+    // The address names the hit itself too, sometimes twice.
+    const isSelf =
+      name === self.name && (type === self.type || !MAY_SHARE_NAME.has(type));
+    if (!isIdle && !isSelf && levels.at(-1)?.name !== name) {
+      levels.push({ name, type });
+    }
+  }
+  return levels;
+};
+
+const namesOf = (
+  details: Record<string, unknown>,
+  {
+    name,
+    country,
+    language,
+  }: { name: string; country: string; language: string }
+): GeocodeName[] => {
+  const names: GeocodeName[] = [];
+  const add = (text: string, spoken: string | null) => {
+    if (text !== "" && !names.some((other) => other.name === text)) {
+      names.push({ language: spoken, name: text });
+    }
+  };
+  const local = textOf(details.name);
+  const spoken = LANGUAGE_OF[country] ?? null;
+  const said = spoken === null ? "" : textOf(details[`name:${spoken}`]);
+  add(local, said === "" || said === local ? spoken : null);
+  add(name, language);
+  add(textOf(details["name:la"]), "la");
+  for (const [key, value] of Object.entries(details)) {
+    const old = OLD_NAME.exec(key);
+    if (old) {
+      for (const part of textOf(value).split(";")) {
+        add(part.trim(), old.groups?.language ?? null);
+      }
+    }
+  }
+  return names;
+};
+
 /** Reads Nominatim's answer defensively; anything unexpected is dropped. */
-export const parseGeocodeHits = (payload: unknown): GeocodeHit[] => {
+export const parseGeocodeHits = (
+  payload: unknown,
+  language: string
+): GeocodeHit[] => {
   if (!Array.isArray(payload)) {
     return [];
   }
@@ -21,16 +188,26 @@ export const parseGeocodeHits = (payload: unknown): GeocodeHit[] => {
     }
     const lat = Number(entry.lat);
     const lng = Number(entry.lon);
-    const label = entry.display_name;
-    const seen =
-      typeof label === "string" && hits.some((hit) => hit.label === label);
-    if (
-      typeof label === "string" &&
-      !seen &&
-      Number.isFinite(lat) &&
-      Number.isFinite(lng)
-    ) {
-      hits.push({ label, lat, lng });
+    const label = textOf(entry.display_name);
+    const isNew = label !== "" && !hits.some((hit) => hit.label === label);
+    if (isNew && Number.isFinite(lat) && Number.isFinite(lng)) {
+      const name = textOf(entry.name) || (label.split(",")[0] ?? label);
+      const type = typeOf(entry);
+      const address = isRecord(entry.address) ? entry.address : {};
+      const details = isRecord(entry.namedetails) ? entry.namedetails : {};
+      hits.push({
+        label,
+        lat,
+        levels: levelsOf(address, { name, type }),
+        lng,
+        name,
+        names: namesOf(details, {
+          country: textOf(address.country_code),
+          language,
+          name,
+        }),
+        type,
+      });
     }
   }
   return hits;
@@ -43,43 +220,74 @@ export const parseGeocodeHits = (payload: unknown): GeocodeHit[] => {
  */
 const SETTLEMENT = "settlement";
 
-const search = async (
-  query: string,
-  language: string,
-  featureType: string | null
-): Promise<GeocodeHit[]> => {
-  const url = new URL(ENDPOINT);
-  url.searchParams.set("q", query);
-  url.searchParams.set("format", "jsonv2");
-  url.searchParams.set("limit", String(LIMIT));
-  url.searchParams.set("accept-language", language);
-  if (featureType !== null) {
-    url.searchParams.set("featureType", featureType);
+/** Nominatim answers one request a second at the most. */
+const PAUSE_MS = 1000;
+let nextAt = 0;
+
+const myTurn = async (): Promise<void> => {
+  const wait = nextAt - Date.now();
+  nextAt = Math.max(nextAt, Date.now()) + PAUSE_MS;
+  if (wait > 0) {
+    // oxlint-disable-next-line promise/avoid-new -- a pause is only to be had from a timer
+    await new Promise((resolve) => {
+      setTimeout(resolve, wait);
+    });
   }
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`Geocoding failed with status ${response.status}`);
-  }
-  const payload: unknown = await response.json();
-  return parseGeocodeHits(payload);
 };
 
+interface LookupQuestion {
+  /** The name with the places around it. */
+  query: string;
+  /** The name alone, asked for when nothing fits with what is around it. */
+  name: string;
+  /** A building is looked for among all places, not settlements first. */
+  building?: boolean;
+}
+
 /**
- * Looks a place name up at OpenStreetMap's Nominatim. Only ever called on
- * an explicit click: the query leaves the device. Towns, districts and
- * regions are asked for first; only when none fits (a country, a church, a
- * cemetery) or the place is a building does everything else count.
+ * Looks a place name up at OpenStreetMap's Nominatim, or at the service
+ * that answers like it. Only ever called on an explicit click: the query
+ * leaves the device. Towns, districts and regions are asked for first;
+ * only when none fits (a country, a church, a cemetery) or the place is a
+ * building does everything else count. An older district around the place
+ * may be unknown there, so the name alone is asked for last.
  */
 export const geocode = async (
-  query: string,
+  { query, name, building = false }: LookupQuestion,
   language: string,
-  { building = false }: { building?: boolean } = {}
+  endpoint: string = NOMINATIM
 ): Promise<GeocodeHit[]> => {
+  const search = async (
+    text: string,
+    featureType: string | null
+  ): Promise<GeocodeHit[]> => {
+    await myTurn();
+    const url = new URL(endpoint);
+    url.searchParams.set("q", text);
+    url.searchParams.set("format", "jsonv2");
+    url.searchParams.set("limit", String(LIMIT));
+    url.searchParams.set("addressdetails", "1");
+    url.searchParams.set("namedetails", "1");
+    url.searchParams.set("accept-language", language);
+    if (featureType !== null) {
+      url.searchParams.set("featureType", featureType);
+    }
+    const response = await fetch(url);
+    if (!response.ok) {
+      throw new Error(`Geocoding failed with status ${response.status}`);
+    }
+    const payload: unknown = await response.json();
+    return parseGeocodeHits(payload, language);
+  };
   if (!building) {
-    const settlements = await search(query, language, SETTLEMENT);
+    const settlements = await search(query, SETTLEMENT);
     if (settlements.length > 0) {
       return settlements;
     }
   }
-  return await search(query, language, null);
+  const all = await search(query, null);
+  if (all.length > 0 || name === query) {
+    return all;
+  }
+  return await search(name, building ? null : SETTLEMENT);
 };

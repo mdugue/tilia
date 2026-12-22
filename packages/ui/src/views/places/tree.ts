@@ -225,28 +225,3 @@ export const eventsAtPlace = (
       (b.event.dateSortMin ?? Number.MAX_SAFE_INTEGER)
   );
 };
-
-const COORDINATE_LIMIT = { lat: 90, lng: 180 } as const;
-const DECIMAL = /^[+-]?\d+(?:[.,]\d+)?$/u;
-
-export type CoordinateResult =
-  | { ok: true; value: number | null }
-  | { ok: false };
-
-/** Reads "51,03" or "-13.58"; empty means "not recorded". */
-export const parseCoordinate = (
-  text: string,
-  axis: "lat" | "lng"
-): CoordinateResult => {
-  const trimmed = text.trim();
-  if (trimmed === "") {
-    return { ok: true, value: null };
-  }
-  if (!DECIMAL.test(trimmed)) {
-    return { ok: false };
-  }
-  const value = Number(trimmed.replace(",", "."));
-  return Math.abs(value) <= COORDINATE_LIMIT[axis]
-    ? { ok: true, value }
-    : { ok: false };
-};

@@ -666,7 +666,7 @@ export const es: SiteText = {
             parts: [
               {
                 kind: "text",
-                text: "Urahn solo descarga dos cosas de la red: las imágenes del mapa, que puedes desactivar en la configuración, y, cuando haces clic para pedirlo, las coordenadas de un lugar. Para eso, el nombre del lugar, con los lugares en que se encuentra, va al servicio de búsqueda de OpenStreetMap, y nada más. Los enlaces de «Buscar en otros sitios» abren una página de genealogy.net, GEDBAS, FamilySearch, el GOV, Matricula u OpenStreetMap en tu navegador cuando haces clic en ellos.",
+                text: "Urahn solo descarga dos cosas de la red: las imágenes del mapa, que puedes desactivar en la configuración, y, cuando haces clic para pedirlo, el tipo, la ubicación y otros nombres de un lugar. Para eso, el nombre del lugar, con los lugares en que se encuentra, va al servicio de búsqueda de OpenStreetMap, y nada más. Los enlaces de «Buscar en otros sitios» abren una página de genealogy.net, GEDBAS, FamilySearch, el GOV, Matricula u OpenStreetMap en tu navegador cuando haces clic en ellos.",
               },
               {
                 browser:
@@ -1503,7 +1503,7 @@ export const es: SiteText = {
         title: "Archivos que te pertenecen",
       },
       {
-        text: "Urahn funciona sin internet. Solo se conecta para el mapa, cuando buscas las coordenadas de un lugar, cuando haces clic en un enlace de «Buscar en otros sitios» y para un informe de errores anónimo si algo falla. El mapa y los informes de errores se pueden desactivar.",
+        text: "Urahn funciona sin internet. Solo se conecta para el mapa, cuando buscas los datos de un lugar, cuando haces clic en un enlace de «Buscar en otros sitios» y para un informe de errores anónimo si algo falla. El mapa y los informes de errores se pueden desactivar.",
         title: "Funciona sin conexión",
       },
       {
@@ -1636,7 +1636,7 @@ export const es: SiteText = {
           "La aplicación de escritorio guarda tus proyectos solo en tu dispositivo. No transmite nada sobre las personas de tu árbol genealógico, ni a mí ni a nadie.",
           "La aplicación web de app.urahn.app la entrega Vercel, igual que esta web. Tus proyectos se guardan en el almacenamiento de tu navegador en tu dispositivo y no se suben.",
           "Cuando Urahn muestra un mapa, carga las teselas del mapa de OpenFreeMap (tiles.openfreemap.org). El servicio conoce tu dirección IP y la parte del mapa que se muestra, pero nada de tu árbol genealógico. Puedes desactivar los mapas en la configuración de Urahn.",
-          "Cuando haces clic en «Buscar coordenadas» en un lugar, Urahn envía el nombre del lugar a Nominatim, el servicio de búsqueda de OpenStreetMap (nominatim.openstreetmap.org). El servicio conoce tu dirección IP y el nombre que has buscado. Esto solo ocurre con tu clic, nunca por sí solo.",
+          "Cuando haces clic en «Buscar datos del lugar» en un lugar, Urahn envía su nombre, con los lugares en que se encuentra, a Nominatim, el servicio de búsqueda de OpenStreetMap (nominatim.openstreetmap.org). El servicio conoce tu dirección IP y el nombre que has buscado. Antes, Urahn pregunta a urahn.app si este sigue siendo el servicio correcto, sin enviar ningún nombre de lugar. Si el servicio ha cambiado, Urahn te dice cuál es el nuevo antes de enviarle nada. Esto solo ocurre con tu clic, nunca por sí solo.",
           "En el perfil de una persona y en la página de un lugar, «Buscar en otros sitios» tiene enlaces a otras webs: la búsqueda de genealogy.net, GEDBAS, FamilySearch, el GOV y Matricula. Un enlace así lleva el apellido, el nombre de pila, el año de nacimiento o el lugar de nacimiento, para que la búsqueda de allí ya esté rellenada. Solo se abre en tu navegador cuando haces clic en él, y la web conoce lo que va en la dirección, como si lo hubieras escrito tú. Señala el pequeño globo junto a un enlace para ver lo que lleva. Las personas marcadas como privadas no tienen esos enlaces.",
           "Después de iniciarse, la aplicación de escritorio pregunta a GitHub (github.com) si hay una versión nueva y la descarga de allí si estás de acuerdo. GitHub conoce tu dirección IP, pero nada de tu árbol genealógico.",
         ],

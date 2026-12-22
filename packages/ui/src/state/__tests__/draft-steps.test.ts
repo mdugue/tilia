@@ -16,7 +16,7 @@ import {
   takeBack,
   useApp,
 } from "../app";
-import { recordStep, stepCounts } from "../draft-steps";
+import { asOneStep, recordStep, stepCounts } from "../draft-steps";
 import { formatRoute } from "../router";
 
 // Opening a project leads to its overview; here the address is there already.
@@ -134,6 +134,40 @@ describe("Cmd/Ctrl+Z on an edit page", () => {
     await stepRecent("redo");
     expect(shown).toEqual(["no surname", "before", "Ann"]);
   });
+});
+
+test("an action and the fields it fills go back in one step", async () => {
+  await openWithHistory();
+  beginDraft();
+  recordStep(sexStep("F"));
+  const shown: string[] = [];
+  await asOneStep(async () => {
+    await mutate((tx) => addPerson(tx, { sex: "M" }));
+    recordStep({
+      ...sexStep("X"),
+      redo: () => {
+        shown.push("redone");
+      },
+      undo: () => {
+        shown.push("undone");
+      },
+    });
+  });
+  // Typing on in the same field is a step of its own.
+  recordStep(sexStep("U"));
+  expect(stepCounts().back).toBe(3);
+
+  await stepRecent("undo");
+  await stepRecent("undo");
+  expect(persons()).toBe(1);
+  await stepRecent("redo");
+  expect(persons()).toBe(2);
+  expect(shown).toEqual(["undone", "redone"]);
+
+  await asOneStep(async () => {
+    await Promise.resolve();
+  });
+  expect(stepCounts().back).toBe(2);
 });
 
 test("a field set to what it held is no step", async () => {

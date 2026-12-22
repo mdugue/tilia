@@ -4,8 +4,9 @@ import {
   Marker,
   setWorkerUrl,
 } from "maplibre-gl";
+import type { LngLat, MapMouseEvent } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 export interface MapPoint {
   key: string;
@@ -30,6 +31,11 @@ export interface MapCanvasProps {
   /** The points the map is framed on; all of them when not given. */
   frameKeys?: readonly string[];
   onSelect?: (key: string) => void;
+  /**
+   * Lets a point be put on the map by hand: the pin with this key is
+   * dragged, or, while no pin has it, a click puts it there.
+   */
+  put?: { key: string; onPut: (at: { lat: number; lng: number }) => void };
   onError: () => void;
   label: string;
 }
@@ -47,6 +53,29 @@ const SINGLE_ZOOM = 10;
 const APPROXIMATE_ZOOM = 7;
 const MAX_FIT_ZOOM = 13;
 const FIT_PADDING = 56;
+/** About a metre. */
+const PUT_DIGITS = 5;
+
+/** Listens for a click that puts a point on the map; returns the end of it. */
+const takeClicks = (
+  map: MapLibreMap,
+  onClick: (at: LngLat) => void
+): (() => void) => {
+  const click = ({ lngLat, originalEvent }: MapMouseEvent) => {
+    const { target } = originalEvent;
+    // A press on another place's pin leads there.
+    if (!(target instanceof Element && target.closest(".urahn-map-pin"))) {
+      onClick(lngLat);
+    }
+  };
+  map.on("click", click);
+  map.getCanvas().style.cursor = "crosshair";
+  return () => {
+    map.off("click", click);
+    map.getCanvas().style.cursor = "";
+  };
+};
+
 const WORLD_VIEW = { center: [10, 50] as [number, number], zoom: 3 };
 
 const accentColor = (): string =>
@@ -186,14 +215,17 @@ const MapCanvas = ({
   selectedKey = null,
   frameKeys,
   onSelect,
+  put,
   onError,
   label,
 }: MapCanvasProps) => {
   const container = useRef<HTMLElement>(null);
   const [map, setMap] = useState<MapLibreMap | null>(null);
-  const latest = useRef({ onError, onSelect, selectedKey });
+  const latest = useRef({ onError, onSelect, put, selectedKey });
+  /** The point was put on the map itself, which then stays as it is. */
+  const wasPut = useRef(false);
   useEffect(() => {
-    latest.current = { onError, onSelect, selectedKey };
+    latest.current = { onError, onSelect, put, selectedKey };
   });
 
   useEffect(() => {
@@ -232,6 +264,24 @@ const MapCanvas = ({
     };
   }, [scheme]);
 
+  const putKey = put?.key ?? null;
+  const isPut = points.some(
+    (point) => point.key === putKey && !point.approximate
+  );
+  const takesClick = putKey !== null && !isPut;
+  const putAt = useCallback((lngLat: LngLat) => {
+    const { lat, lng } = lngLat.wrap();
+    wasPut.current = true;
+    latest.current.put?.onPut({
+      lat: Number(lat.toFixed(PUT_DIGITS)),
+      lng: Number(lng.toFixed(PUT_DIGITS)),
+    });
+  }, []);
+  useEffect(
+    () => (map && takesClick ? takeClicks(map, putAt) : undefined),
+    [map, takesClick, putAt]
+  );
+
   const selectable = onSelect !== undefined;
   useEffect(() => {
     const select = selectable
@@ -241,21 +291,34 @@ const MapCanvas = ({
       : undefined;
     const offsets = spreadOffsets(points);
     const markers = map
-      ? points.map((point, position) =>
-          new Marker({
+      ? points.map((point, position) => {
+          const isMovable = point.key === putKey && !point.approximate;
+          const marker = new Marker({
+            draggable: isMovable,
             element: pinElement(point, select),
-            offset: [offsets[position] ?? 0, 0],
+            // A pin that is put by hand stands exactly where it says.
+            offset: [isMovable ? 0 : (offsets[position] ?? 0), 0],
           })
             .setLngLat([point.lng, point.lat])
-            .addTo(map)
-        )
+            .addTo(map);
+          if (isMovable) {
+            marker.getElement().dataset.movable = "";
+            marker.on("dragend", () => {
+              putAt(marker.getLngLat());
+            });
+          }
+          return marker;
+        })
       : [];
     if (map) {
       drawPath(map, path ?? []);
       const framed = frameKeys
         ? points.filter((point) => frameKeys.includes(point.key))
         : points;
-      frame(map, framed.length > 0 ? framed : points);
+      if (!wasPut.current) {
+        frame(map, framed.length > 0 ? framed : points);
+      }
+      wasPut.current = false;
     }
     markSelected(
       markers.map((marker) => marker.getElement()),
@@ -266,7 +329,7 @@ const MapCanvas = ({
         marker.remove();
       }
     };
-  }, [map, points, path, selectable, frameKeys]);
+  }, [map, points, path, selectable, frameKeys, putKey, putAt]);
 
   useEffect(() => {
     markSelected(

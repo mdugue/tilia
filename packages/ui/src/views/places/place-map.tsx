@@ -1,3 +1,4 @@
+import { usePreference } from "@ui-sdk/react/preferences";
 import type { Place } from "@urahn/core";
 import { useMemo } from "react";
 
@@ -8,24 +9,38 @@ import { RecordBlock } from "../../components/record-page";
 import { useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
 import { navigate } from "../../state/router";
+import { mapsPreference } from "../../state/settings";
+import type { Position } from "./position";
 
 const MAX_NEIGHBOURS = 200;
+
+interface PlaceMapProps {
+  place: Place;
+  /** Where the page says it lies, a draft included; null for nowhere yet. */
+  location: Position | null;
+  /** While editing: the pin was put on the map or moved. */
+  onPut?: (at: Position) => void;
+}
 
 /**
  * The place on a map, with the places inside it as small dots that lead to
  * their own pages. Says so when only an enclosing place has coordinates.
+ * While editing, the place is put on the map by a click and its pin moved.
  */
-export const PlaceMap = ({ place }: { place: Place }) => {
+export const PlaceMap = ({ place, location, onPut }: PlaceMapProps) => {
   const { t } = useTranslation("places");
   const snapshot = useSnapshot();
-  const own = useMemo(
-    () => coordinatesOf(snapshot, place.id),
-    [snapshot, place.id]
-  );
-  const points = useMemo((): MapPoint[] => {
-    if (!own) {
-      return [];
+  const { value: maps } = usePreference(mapsPreference);
+  const lat = location?.lat ?? null;
+  const lng = location?.lng ?? null;
+  const own = useMemo(() => {
+    if (lat !== null && lng !== null) {
+      return { approximate: false, lat, lng };
     }
+    const around = coordinatesOf(snapshot, place.parentId);
+    return around ? { ...around, approximate: true } : null;
+  }, [snapshot, place.parentId, lat, lng]);
+  const points = useMemo((): MapPoint[] => {
     const inside = (snapshot.placeChildren.get(place.id) ?? [])
       .filter((child) => child.lat !== null && child.lng !== null)
       .slice(0, MAX_NEIGHBOURS)
@@ -38,28 +53,26 @@ export const PlaceMap = ({ place }: { place: Place }) => {
         title: child.name,
         tone: "minor",
       }));
-    return [
-      ...inside,
-      {
-        approximate: own.approximate,
-        badge: "",
-        key: place.id,
-        lat: own.lat,
-        lng: own.lng,
-        title: place.name,
-        tone: "main",
-      },
-    ];
+    return own
+      ? [
+          ...inside,
+          {
+            approximate: own.approximate,
+            badge: "",
+            key: place.id,
+            lat: own.lat,
+            lng: own.lng,
+            title: place.name,
+            tone: "main",
+          },
+        ]
+      : inside;
   }, [snapshot, place, own]);
+  const isExact = own !== null && !own.approximate;
 
-  if (!own) {
-    return (
-      <RecordBlock>
-        <p className="border-border text-muted-foreground rounded-2xl border border-dashed px-4 py-6 text-center text-sm">
-          {t("map.none")}
-        </p>
-      </RecordBlock>
-    );
+  let note = own?.approximate ? t("map.approximate") : null;
+  if (onPut && maps === "on") {
+    note = t(isExact ? "map.move" : "map.put");
   }
   return (
     <RecordBlock>
@@ -73,12 +86,9 @@ export const PlaceMap = ({ place }: { place: Place }) => {
             }
           }}
           points={points}
+          put={onPut ? { key: place.id, onPut } : undefined}
         />
-        {own.approximate ? (
-          <p className="text-muted-foreground text-xs">
-            {t("map.approximate")}
-          </p>
-        ) : null}
+        {note ? <p className="text-muted-foreground text-xs">{note}</p> : null}
       </div>
     </RecordBlock>
   );
