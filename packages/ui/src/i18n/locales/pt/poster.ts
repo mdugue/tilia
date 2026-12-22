@@ -291,7 +291,15 @@ export default {
     anyForm: "De acordo com a folha",
     anyFormShort: "Posição de acordo com a folha",
     panels: "{{columns}} × {{rows}} painéis",
+    pocket:
+      "Dobrado mede {{width}} × {{height}} cm, {{columns}} × {{rows}} painéis.",
     paper: {
+      "A0-across": "A0 paisagem",
+      "A0-upright": "A0 retrato",
+      "A1-across": "A1 paisagem",
+      "A1-upright": "A1 retrato",
+      "A2-across": "A2 paisagem",
+      "A2-upright": "A2 retrato",
       "A3-across": "A3 paisagem",
       "A3-upright": "A3 retrato",
       "A4-across": "A4 paisagem",
