@@ -2,6 +2,7 @@ import { birthOf, deathOf, placeLabel, primaryName } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 
 import { isExactEvent, yearOfEvent } from "../../lib/event-year";
+import { groupBy } from "../../lib/group-by";
 import { countKeys, groupsOf, OTHER } from "./colours";
 import type { LegendEntry } from "./colours";
 import type { Measure } from "./metrics";
@@ -106,8 +107,9 @@ interface TimelineLink {
   x: number;
   /** Where the children's bars begin. */
   born: number;
-  /** The rows of the parents and of the children. */
-  parents: number[];
+  /** Where the parents' bars lie: a parent may be dead by then, or drawn no older than the child. */
+  parents: Pick<TimelineBar, "reach" | "row" | "x0" | "x1">[];
+  /** The rows of the children. */
   children: number[];
 }
 
@@ -891,7 +893,10 @@ const relaxRows = (rows: Rows, family: Family): Rows => {
   return withoutGaps(rows, rowOf);
 };
 
-/** How far before a birth its line runs, and the next ones where that place is taken, in mm. */
+/**
+ * How far before a birth its line runs (less than `GAP`, so the life before in
+ * the row is clear of it), and the next ones where that place is taken, in mm.
+ */
 const LANE_FIRST = 1;
 const LANE_STEP = 1.2;
 /** The places a line can take before a birth. */
@@ -922,23 +927,45 @@ class Along<T extends { x: number }> {
     }
   }
 
-  /** Everything less than `LINES_APART` from `x`. */
-  near(x: number): T[] {
+  /** Calls `visit` with everything less than `LINES_APART` from `x`. */
+  near(x: number, visit: (item: T) => void): void {
     const key = Math.floor(x / LINES_APART);
-    return [key - 1, key, key + 1]
-      .flatMap((at) => this.#near.get(at) ?? [])
-      .filter((item) => Math.abs(item.x - x) < LINES_APART);
+    for (let at = key - 1; at <= key + 1; at += 1) {
+      for (const item of this.#near.get(at) ?? []) {
+        if (Math.abs(item.x - x) < LINES_APART) {
+          visit(item);
+        }
+      }
+    }
   }
 }
 
-/** The rows a line runs through, from the first to the last. */
-const spanOf = ({
-  parents,
-  children,
-}: Pick<TimelineLink, "parents" | "children">): [number, number] => [
-  Math.min(...parents, ...children),
-  Math.max(...parents, ...children),
-];
+/** The children each couple had in one year, and where they and their parents stand. */
+const siblingsOf = (rows: Rows, family: Family): Omit<TimelineLink, "x">[] => {
+  const siblings = new Map<string, Omit<TimelineLink, "x">>();
+  const bars = new Map(rows.bars.map((bar) => [bar.personId, bar]));
+  for (const { personId, row, x0 } of rows.bars) {
+    const father = family.father.get(personId);
+    const mother = family.mother.get(personId);
+    const parents = [father, mother].flatMap((id) => {
+      const bar = id === undefined ? undefined : bars.get(id);
+      return bar
+        ? [{ reach: bar.reach, row: bar.row, x0: bar.x0, x1: bar.x1 }]
+        : [];
+    });
+    if (parents.length === 0) {
+      continue;
+    }
+    const key = `${father}:${mother}:${x0}`;
+    const known = siblings.get(key);
+    if (known) {
+      known.children.push(row);
+    } else {
+      siblings.set(key, { born: x0, children: [row], parents });
+    }
+  }
+  return [...siblings.values()];
+};
 
 /**
  * The children of a couple born in one year share one line. Where several
@@ -948,81 +975,65 @@ const spanOf = ({
  * can be followed from the parents to their children.
  */
 const linksOf = (rows: Rows, family: Family): TimelineLink[] => {
-  const byFamily = new Map<string, TimelineLink>();
+  const livesIn = groupBy(rows.bars, (bar) => bar.row);
   const starts = new Along<{ x: number; row: number }>();
-  const livesIn = new Map<number, TimelineBar[]>();
   for (const bar of rows.bars) {
     starts.add({ row: bar.row, x: bar.x0 });
-    const others = livesIn.get(bar.row);
-    if (others) {
-      others.push(bar);
-    } else {
-      livesIn.set(bar.row, [bar]);
-    }
-    const father = family.father.get(bar.personId);
-    const mother = family.mother.get(bar.personId);
-    const parents = [father, mother]
-      .map((id) => (id === undefined ? undefined : rows.rowOf.get(id)))
-      .filter((row) => row !== undefined);
-    if (parents.length === 0) {
-      continue;
-    }
-    const key = `${father}:${mother}:${bar.x0}`;
-    const link = byFamily.get(key);
-    if (link) {
-      link.children.push(bar.row);
-    } else {
-      byFamily.set(key, {
-        born: bar.x0,
-        children: [bar.row],
-        parents,
-        x: bar.x0 - LANE_FIRST,
-      });
-    }
   }
   const taken = new Along<{ x: number; top: number; bottom: number }>();
-  const costOf = (link: TimelineLink, x: number): number => {
-    const [top, bottom] = spanOf(link);
+  const lines = siblingsOf(rows, family)
+    .map((siblings) => {
+      const through = [
+        ...siblings.parents.map((parent) => parent.row),
+        ...siblings.children,
+      ];
+      return {
+        bottom: Math.max(...through),
+        siblings,
+        top: Math.min(...through),
+      };
+    })
+    .toSorted((a, b) => a.bottom - a.top - (b.bottom - b.top));
+  const costOf = (
+    { siblings, top, bottom }: (typeof lines)[number],
+    x: number
+  ): number => {
     let cost = 0;
-    for (const other of taken.near(x)) {
+    taken.near(x, (other) => {
       const shared =
         Math.min(bottom, other.bottom) - Math.max(top, other.top) + 1;
       if (shared > 0) {
         cost += COST_ON_LINE + shared;
       }
-    }
-    for (const { row } of starts.near(x)) {
+    });
+    starts.near(x, ({ row }) => {
       if (row >= top && row <= bottom) {
         cost += COST_ALONG_BAR;
       }
-    }
-    for (const row of link.children) {
-      const before = livesIn
+    });
+    for (const row of siblings.children) {
+      const onLife = livesIn
         .get(row)
-        ?.some((bar) => bar.x0 < link.born && bar.reach > x);
-      cost += before ? COST_ON_LIFE : 0;
+        ?.some((bar) => bar.x0 < siblings.born && bar.reach > x);
+      cost += onLife ? COST_ON_LIFE : 0;
     }
     return cost;
   };
-  const links = [...byFamily.values()];
-  const length = (link: TimelineLink) => {
-    const [top, bottom] = spanOf(link);
-    return bottom - top;
-  };
-  for (const link of links.toSorted((a, b) => length(a) - length(b))) {
+  return lines.map((line) => {
+    const { siblings, top, bottom } = line;
+    let best = siblings.born - LANE_FIRST;
     let least = Number.POSITIVE_INFINITY;
     for (let lane = 0; lane < LANES; lane += 1) {
-      const x = link.born - LANE_FIRST - lane * LANE_STEP;
-      const cost = costOf(link, x) + lane * COST_FURTHER;
+      const x = siblings.born - LANE_FIRST - lane * LANE_STEP;
+      const cost = costOf(line, x) + lane * COST_FURTHER;
       if (cost < least) {
         least = cost;
-        link.x = x;
+        best = x;
       }
     }
-    const [top, bottom] = spanOf(link);
-    taken.add({ bottom, top, x: link.x });
-  }
-  return links;
+    taken.add({ bottom, top, x: best });
+    return { ...siblings, x: best };
+  });
 };
 
 /** Rows grow apart at most this much to fill a sheet. */

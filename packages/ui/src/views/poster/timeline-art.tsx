@@ -224,12 +224,12 @@ const LINK_BEND = 1;
 type Link = TimelineLayout["links"][number];
 
 /**
- * How much ink a way over so many rows takes: in a tree of thousands the
+ * How much ink a way over so many rows, more than `LINK_NEAR`, takes: in a tree of thousands the
  * ones that run through hundreds of rows would stand like a fence before
  * all the short ones.
  */
 const linkInk = (rows: number): number =>
-  Math.max(LINK_FAINT, LINK_INK * Math.min(1, LINK_NEAR / rows));
+  Math.max(LINK_FAINT, (LINK_INK * LINK_NEAR) / rows);
 
 /**
  * The line from a couple to the children they had in one year: one fine line
@@ -238,7 +238,9 @@ const linkInk = (rows: number): number =>
  * edge, with a dot, and bends into the start of each child's bar: so a line
  * that only passes a bar is told from one that ends there. The ways to near
  * parents are one path, so where they run together they are no darker; those
- * to a parent far off are another, fainter one.
+ * to a parent far off are another, fainter one. Where a parent's bar is over
+ * by then or begins only later, the line goes along to it, and a child in the
+ * same row is joined straight from its end.
  */
 const LinkLine = ({
   link,
@@ -258,36 +260,45 @@ const LinkLine = ({
   const near: string[] = [];
   const far: string[] = [];
   let farthest = 0;
-  const dots = new Set<number>();
+  const dots = new Map<string, { x: number; y: number }>();
   for (const parent of link.parents) {
+    const start = Math.min(Math.max(x, parent.x0), parent.x1);
     for (const child of link.children) {
-      const down = child > parent ? 1 : -1;
-      const from = rowY(parent, pitch) + down * half;
       const to = rowY(child, pitch);
-      dots.add(from);
-      const rows = Math.abs(child - parent);
+      if (child === parent.row) {
+        dots.set(`${parent.reach}:${to}`, { x: parent.reach, y: to });
+        near.push(`M${parent.reach} ${to}H${born}`);
+        continue;
+      }
+      const down = child > parent.row ? 1 : -1;
+      const from = rowY(parent.row, pitch) + down * half;
+      dots.set(`${start}:${from}`, { x: start, y: from });
+      const rows = Math.abs(child - parent.row);
       farthest = Math.max(farthest, rows);
       (rows > LINK_NEAR ? far : near).push(
-        `M${x} ${from}V${to - down * bend}Q${x} ${to} ${x + bend} ${to}H${born}`
+        `M${start} ${from}H${x}V${to - down * bend}Q${x} ${to} ${x + bend} ${to}H${born}`
       );
     }
   }
   return (
     <g>
-      {[near, far].map((ways) =>
+      {[
+        { id: "near", ink: LINK_INK, ways: near },
+        { id: "far", ink: linkInk(farthest), ways: far },
+      ].map(({ id, ink, ways }) =>
         ways.length > 0 ? (
           <path
             d={ways.join("")}
             fill="none"
-            key={ways === near ? "near" : "far"}
+            key={id}
             stroke={colours.ink}
-            strokeOpacity={ways === near ? LINK_INK : linkInk(farthest)}
+            strokeOpacity={ink}
             strokeWidth={inked(LINK_WIDTH, colours)}
           />
         ) : null
       )}
-      {[...dots].map((y) => (
-        <circle cx={x} cy={y} fill={dot} key={y} r={LINK_DOT} />
+      {[...dots].map(([key, at]) => (
+        <circle cx={at.x} cy={at.y} fill={dot} key={key} r={LINK_DOT} />
       ))}
     </g>
   );
@@ -395,7 +406,7 @@ export const TimelineArt = ({
         <LinkLine
           colours={colours}
           dot={dot}
-          key={`${link.x}:${link.parents.join(",")}:${link.children.join(",")}`}
+          key={`${link.x}:${link.children.join(",")}`}
           link={link}
           pitch={timeline.pitch}
         />

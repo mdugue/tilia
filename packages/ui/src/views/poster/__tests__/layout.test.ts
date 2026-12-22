@@ -10,7 +10,10 @@ import {
 } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 import { createBunSqliteTestAdapter } from "@urahn/core/testing";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 
+import { POSTER_THEMES } from "../art";
 import { comfortableReach, degreesFrom } from "../cut";
 import type { FanForm } from "../fan";
 import { BOX_WIDTH, layoutPoster, TREE_FORMS } from "../layout";
@@ -22,6 +25,7 @@ import type {
   TreeForm,
 } from "../layout";
 import { fitPapers, recommendedPaper } from "../paper";
+import { TimelineArt } from "../timeline-art";
 import { clearOfBoxes } from "../tree-art";
 import { treeOf } from "./family-tree";
 import type { TestFamily } from "./family-tree";
@@ -301,7 +305,9 @@ test("on a time axis every child is joined to both parents, mostly close by", ()
   }
   const lengths = (timeline?.links ?? [])
     .flatMap(({ parents, children }) =>
-      children.flatMap((row) => parents.map((parent) => Math.abs(row - parent)))
+      children.flatMap((row) =>
+        parents.map((parent) => Math.abs(row - parent.row))
+      )
     )
     .toSorted((a, b) => a - b);
   expect(lengths[Math.floor(lengths.length / 2)] ?? 0).toBeLessThanOrEqual(6);
@@ -338,7 +344,7 @@ test("families with children of the same year keep their lines apart", async () 
   // The children of a couple share one line.
   expect(links).toHaveLength(1 + couples.length);
   const spans = links.map(({ x, parents, children }) => {
-    const rows = [...parents, ...children];
+    const rows = [...parents.map((parent) => parent.row), ...children];
     return { bottom: Math.max(...rows), top: Math.min(...rows), x };
   });
   let sideBySide = 0;
@@ -351,6 +357,46 @@ test("families with children of the same year keep their lines apart", async () 
     }
   }
   expect(sideBySide).toBeGreaterThan(0);
+});
+
+/** What the lines of a timeline are drawn as: their paths and their dots. */
+const drawnLinks = (tree: TreeSnapshot) => {
+  const { timeline } = posterOf(tree, "timeline", "everyone", "");
+  if (!timeline) {
+    throw new Error("No timeline");
+  }
+  const markup = renderToStaticMarkup(
+    createElement(TimelineArt, {
+      colours: { ...POSTER_THEMES.night, hues: ["#336699"] },
+      eraName: (id) => id,
+      measure: WORDS.width,
+      timeline,
+    })
+  );
+  const dots = [...markup.matchAll(/<circle cx="(?<x>[^"]+)"/gu)].map((match) =>
+    Number(match.groups?.x)
+  );
+  const paths = [...markup.matchAll(/<path d="(?<d>[^"]+)"/gu)].map(
+    (match) => match.groups?.d ?? ""
+  );
+  return { dots, paths, timeline };
+};
+
+test("a line begins at the parent's bar, however the years fall", async () => {
+  // A parent drawn no older than the child: the bar begins after the line.
+  const late = drawnLinks(
+    await treeOf([[["Karl"], ["Otto"]]], { Karl: 1900, Otto: 1900 })
+  );
+  const karl = late.timeline.bars.find((bar) => bar.text === "Karl");
+  expect(late.dots).toEqual([karl?.x0 ?? 0]);
+  // A child in the row of a parent whose life is over is joined straight.
+  const after = drawnLinks(
+    await treeOf([[["Karl"], ["Otto"]]], { Karl: 1800, Otto: 1880 })
+  );
+  const [father, child] = after.timeline.bars;
+  expect(child?.row).toBe(father?.row ?? -1);
+  expect(after.dots).toEqual([father?.reach ?? 0]);
+  expect(after.paths.join("")).not.toContain("V");
 });
 
 test("a timeline following both parents blends every child's colour", () => {
