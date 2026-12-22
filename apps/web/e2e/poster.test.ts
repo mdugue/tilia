@@ -551,7 +551,7 @@ e2e(
     const branch = t("poster:kin.branch.down", {
       name: "Wilhelm Lindner",
     });
-    const families = byRoleStarting(page, "button", t("poster:sections.kin"));
+    const families = byRoleStarting(page, "button", t("poster:sections.scope"));
     // His box comes first; the legend at the foot names his branch as well.
     await poster
       .getByText("August Wilhelm Lindner", { exact: true })
@@ -573,14 +573,12 @@ e2e(
     await expect(toast(page, leave)).toBeVisible();
     await expect(families).toContainText(branch);
     // The panel lists what was left out, each with its way back.
-    await openSection(page, t("poster:sections.kin"));
+    await openSection(page, t("poster:sections.scope"));
     const chip = button(page, t("poster:kin.showAgain", { name: branch }));
     await expect(poster.getByText("Carl August Lindner")).toHaveCount(0);
     await chip.click();
-    // He married a cousin: without a family that married in and with no one
-    // left out there is nothing to choose, and the section goes.
     await expect(poster.getByText("Carl August Lindner").first()).toBeVisible();
-    await expect(families).toHaveCount(0);
+    await expect(families).not.toContainText(branch);
   }
 );
 
@@ -593,16 +591,16 @@ e2e(
       app,
       `/poster/${app.demo.personId("Renate Brandt")}?kind=timeline&part=everyone`
     );
-    const families = byRoleStarting(page, "button", t("poster:sections.kin"));
+    const families = byRoleStarting(page, "button", t("poster:sections.scope"));
     const without = t("poster:kin.withoutFamily", husband);
-    await openSection(page, t("poster:sections.kin"));
+    await openSection(page, t("poster:sections.scope"));
     const choice = page.getByRole("radiogroup", {
       name: t("poster:kin.familyOf", husband),
     });
     const alone = byRole(
       choice,
       "radio",
-      t("poster:kin.level.partner", { name: "Dieter" })
+      t("poster:kin.level.children", { name: "Dieter" })
     );
     await alone.click();
     await expect(families).toContainText(without);
@@ -622,7 +620,7 @@ e2e(
     await expect(byRole(kinds, "radio", t("poster:kind.stems"))).toBeChecked();
     await expect(families).toContainText(without);
 
-    await openSection(page, t("poster:sections.kin"));
+    await openSection(page, t("poster:sections.scope"));
     await expect(alone).toBeChecked();
     await button(page, t("poster:reset.section")).click();
     await expect(toast(page, t("poster:reset.done"))).toBeVisible();
@@ -635,6 +633,35 @@ e2e(
     await expect(families).toContainText(without);
   }
 );
+
+// Renate's first husband hangs on her family: his relatives go on their own,
+// and with "Renate und Kinder" there is nothing left of them to choose.
+e2e("the family of a partner's other partner has its switch", async (app) => {
+  const page = await openGestalten(
+    app,
+    `/poster/${app.demo.personId("Jürgen Peschel")}?kind=timeline&part=everyone`
+  );
+  const section = byRoleStarting(page, "button", t("poster:sections.scope"));
+  const first = { name: "Dieter Wolf" };
+  await openSection(page, t("poster:sections.scope"));
+  const family = page.getByRole("switch", {
+    name: t("poster:kin.familyOf", first),
+  });
+  await family.click();
+  await expect(family).not.toBeChecked();
+  await expect(section).toContainText(t("poster:kin.withoutFamily", first));
+  await byRole(
+    page.getByRole("radiogroup", {
+      name: t("poster:kin.familyOf", { name: "Renate Brandt" }),
+    }),
+    "radio",
+    t("poster:kin.level.children", { name: "Renate" })
+  ).click();
+  await expect(family).toHaveCount(0);
+  await expect(section).toContainText(
+    t("poster:kin.withoutFamily", { name: "Renate Brandt" })
+  );
+});
 
 e2e("a poster is held to near relatives", async (app) => {
   const name = "Johann Gottlieb Lindner";

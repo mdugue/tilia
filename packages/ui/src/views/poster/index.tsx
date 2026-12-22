@@ -56,7 +56,7 @@ import type { CardSetup } from "./card";
 import { useGroupHues } from "./colour-choice";
 import type { GroupHues } from "./colour-choice";
 import { entryWidth } from "./colours";
-import { firstReach } from "./cut";
+import { firstReach, reachTree } from "./cut";
 import { DesignPanel, PANEL_SECTIONS } from "./design-panel";
 import type { PanelSection } from "./design-panel";
 import { canDrawApart, releaseDrawer } from "./draw/client";
@@ -1109,7 +1109,7 @@ type ChangeKept = (change: (before: Kept) => Kept) => void;
 /**
  * How far a poster reaches from its person. Stems draw everyone: in a
  * large family the first poster holds to the relatives a sheet can carry
- * (`comfortableReach`), and "Umfang" widens it. `startedAt` is that first
+ * (`comfortableReach`), and "Wer aufs Poster kommt" widens it. `startedAt` is that first
  * reach while the poster still has it. A degree chosen holds for every
  * kind that can be held to one.
  */
@@ -1152,6 +1152,15 @@ const useKin = (
   const { part } = usePosterRoute();
   const { left } = keptPerson(kept, rootId);
   const { families, gone } = useGone(rootId, left);
+  const snapshot = useSnapshot();
+  const everyone = part === "everyone";
+  const near = useMemo(
+    () =>
+      everyone && reach !== null
+        ? reachTree(snapshot, rootId, reach, true).snapshot.persons
+        : null,
+    [everyone, reach, rootId, snapshot]
+  );
   const kin = useMemo(
     (): KinScope => ({
       families,
@@ -1164,12 +1173,13 @@ const useKin = (
           })
         );
       },
-      everyone: part === "everyone",
+      everyone,
+      gone,
+      near,
       partners: part !== "ancestors",
       rootId,
-      wide: part === "everyone" && reach === null,
     }),
-    [families, left, changeKept, part, rootId, reach]
+    [changeKept, everyone, families, gone, left, near, part, rootId]
   );
   return { gone, kin };
 };
@@ -1231,17 +1241,6 @@ const useResets = (
         changeLook({ own: groups.others });
       },
     ],
-    kin: [
-      leaving,
-      () => {
-        changeKept((before) =>
-          withPerson(before, rootId, {
-            ...keptPerson(before, rootId),
-            left: NOTHING_LEFT_OUT,
-          })
-        );
-      },
-    ],
     paper: [
       paper !== undefined,
       () => {
@@ -1249,10 +1248,10 @@ const useResets = (
       },
     ],
     scope: [
-      reachChosen,
+      leaving || reachChosen,
       () => {
         changeKept((before) =>
-          withPerson(before, rootId, { left: keptPerson(before, rootId).left })
+          withPerson(before, rootId, { left: NOTHING_LEFT_OUT })
         );
       },
     ],

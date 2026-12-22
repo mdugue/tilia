@@ -1,7 +1,6 @@
 import { OptionSelect } from "../../components/editors/form-parts";
 import { useTranslation } from "../../i18n";
 import { INCLUDE_KEYS } from "./include";
-import type { IncludeCounts } from "./include";
 import type { PosterLayout } from "./layout";
 import type { PosterLook } from "./look";
 import { SectionTitle, SwitchRow } from "./section-title";
@@ -20,21 +19,15 @@ export interface Scope {
 }
 
 /**
- * Who comes on besides the line of blood: earlier partners, step
+ * Who else comes on besides the line of blood: earlier partners, step
  * children, infants, the unnamed, each with how many it
  * concerns, and whether the living show their years. A switch that is
  * about no one is left out.
  */
-const IncludeChoice = ({
-  counts,
-  look,
-  onLook,
-}: {
-  counts: IncludeCounts | undefined;
-  look: PosterLook;
-  onLook: (change: Partial<PosterLook>) => void;
-}) => {
+export const IncludeChoice = ({ scope }: { scope: Scope }) => {
   const { t } = useTranslation("poster");
+  const { laid, look, onLook } = scope;
+  const counts = laid?.included;
   return (
     <div className="flex flex-col gap-2">
       <SectionTitle>{t("include.title")}</SectionTitle>
@@ -64,35 +57,29 @@ const IncludeChoice = ({
   );
 };
 
-/**
- * How far a poster reaches, the same for every kind: a degree of kinship
- * for the whole, and who else comes on.
- */
+/** How far a poster reaches, the same for every kind: a degree of kinship. */
 export const ReachChoice = ({ scope }: { scope: Scope }) => {
   const { t } = useTranslation("poster");
-  const { reach, onReach, laid, look, onLook } = scope;
+  const { reach, onReach, laid } = scope;
   const left = laid?.left;
   return (
-    <>
-      <div className="flex flex-col gap-1">
-        <OptionSelect
-          label={t("reach.label")}
-          onChange={(next) => {
-            onReach(next === "0" ? null : Number(next));
-          }}
-          options={REACHES.map((value) => ({
-            label: value === 0 ? t("reach.all") : t(`reach.d${value}`),
-            value: String(value),
-          }))}
-          value={String(reach ?? 0)}
-        />
-        {reach !== null && left ? (
-          <p className="text-muted-foreground m-0 text-xs">
-            {t("reach.left", { count: left })}
-          </p>
-        ) : null}
-      </div>
-      <IncludeChoice counts={laid?.included} look={look} onLook={onLook} />
-    </>
+    <div className="flex flex-col gap-1">
+      <OptionSelect
+        label={t("reach.label")}
+        onChange={(next) => {
+          onReach(next === "0" ? null : Number(next));
+        }}
+        options={REACHES.map((value) => ({
+          label: value === 0 ? t("reach.all") : t(`reach.d${value}`),
+          value: String(value),
+        }))}
+        value={String(reach ?? 0)}
+      />
+      {reach !== null && left ? (
+        <p className="text-muted-foreground m-0 text-xs">
+          {t("reach.left", { count: left })}
+        </p>
+      ) : null}
+    </div>
   );
 };

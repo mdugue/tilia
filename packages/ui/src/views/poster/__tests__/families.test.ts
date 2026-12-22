@@ -8,6 +8,7 @@ import { degreesFrom, reachTree } from "../cut";
 import {
   canStand,
   familiesAround,
+  familiesBehind,
   goneBy,
   levelOf,
   NOTHING_LEFT_OUT,
@@ -43,6 +44,9 @@ const FAMILIES: readonly [partners: string[], children: string[]][] = [
   [["Jan", "Mila"], ["Ida"]],
   // Someone else's family, with no tie to the others.
   [["Fremd", "Fremde"], ["Kind"]],
+  // Brothers and sisters whose parents are not in the tree.
+  [[], ["Rosa", "Hedwig"]],
+  [[], ["Heinrich", "Otto"]],
 ];
 
 const gedcomOf = (): string => {
@@ -64,7 +68,7 @@ const gedcomOf = (): string => {
     ]),
     ...FAMILIES.flatMap(([[first, second], children], index) => [
       `0 @F${index}@ FAM`,
-      `1 HUSB @${first}@`,
+      ...(first ? [`1 HUSB @${first}@`] : []),
       ...(second ? [`1 WIFE @${second}@`] : []),
       ...children.map((child) => `1 CHIL @${child}@`),
     ]),
@@ -138,6 +142,9 @@ test("each partner brings a family, the person's own partners first", () => {
   const britta = familyOf("Britta");
   expect(named(britta.others)).toEqual(["Alois", "Georg", "Maria", "Sven"]);
   expect(named(britta.shared)).toEqual(["Mila", "Theo"]);
+  // A sister without parents in the tree belongs to the family of hers;
+  // a brother of a blood relative is no stranger either.
+  expect(named(familyOf("Markus").others)).toEqual(["Hedwig", "Karl", "Rosa"]);
   expect(named(apart)).toEqual(["Fremd", "Fremde", "Kind"]);
 });
 
@@ -162,23 +169,35 @@ test("whom a partner was with before is a family of its own", () => {
       "Katrin",
       "Mila",
       "Monika",
+      "Otto",
       "Paul",
       "Theo",
     ].toSorted()
   );
   expect(britta.behind).toBe(idOf("Thomas"));
   expect(britta.brought).toBe(4);
-  // All of them but Anna's own, Lena and Thomas.
-  expect(thomas.brought).toBe(17);
+  // All of them but Anna's own, Lena, Thomas and the strangers.
+  expect(thomas.brought).toBe(19);
   const goneFrom = (left: LeftOut) =>
     named(goneBy(snapshot, anna, families, left));
   const past = withLevel(NOTHING_LEFT_OUT, britta, "partner");
   expect(goneFrom(past)).toEqual(["Alois", "Georg", "Maria", "Sven"]);
   expect(canStand(families, britta, past)).toBe(true);
-  // Without his family, hers has nowhere to stand.
+  expect(familiesBehind(families, thomas)).toContain(britta);
+  expect(familiesBehind(families, britta)).toEqual([]);
+  // Without his family, hers has nowhere to stand. His children stay with
+  // him, and so do their mother and whom they are with.
   const alone = withLevel(NOTHING_LEFT_OUT, thomas, "partner");
-  expect(goneFrom(alone)).toHaveLength(thomas.brought);
+  expect(named(thomas.line)).toEqual(["Britta", "Ida", "Jan", "Mila", "Theo"]);
+  expect(goneFrom(alone)).toHaveLength(thomas.brought - thomas.line.length);
+  expect(goneFrom(alone)).not.toContain("Mila");
+  expect(goneFrom(alone)).toContain("Georg");
   expect(canStand(families, britta, alone)).toBe(false);
+  // Without him, none of them has a tie to her.
+  const without = withLevel(NOTHING_LEFT_OUT, thomas, "none");
+  for (const name of ["Britta", "Lena", "Mila", "Thomas"]) {
+    expect(goneFrom(without)).toContain(name);
+  }
 });
 
 test("near relatives of everyone's poster include a partner's", () => {
@@ -233,6 +252,7 @@ test("a partner's family goes and the partner stays, or all of them go", () => {
   // Of a family further off the partner always stays.
   const markus = familyOf("Markus");
   expect(goneWith(withLevel(NOTHING_LEFT_OUT, markus, "none"))).toEqual([
+    "Hedwig",
     "Karl",
     "Rosa",
   ]);

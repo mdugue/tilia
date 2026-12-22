@@ -37,7 +37,6 @@ export const lookKeysOf = (
   const build = buildOf(kind, part);
   const keys: Record<PanelSection, readonly LookKey[]> = {
     about: [],
-    kin: [],
     scope: [
       "formerPartners",
       "infants",

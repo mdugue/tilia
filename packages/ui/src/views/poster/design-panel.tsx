@@ -69,7 +69,7 @@ import {
 import type { Format, PosterLook } from "./look";
 import { SHEET_SIDES, sheetAround } from "./paper";
 import { centimetres } from "./print-step";
-import { ReachChoice } from "./reach-choice";
+import { IncludeChoice, ReachChoice } from "./reach-choice";
 import type { Scope } from "./reach-choice";
 import { drawingHeight, footLegend } from "./register";
 import { DESCENTS, LINE_DESCENTS } from "./rings";
@@ -902,7 +902,6 @@ const highlightLabel = (
 
 /** The sections of the panel, one open at a time. */
 export type PanelSection =
-  | "kin"
   | "scope"
   | "build"
   | "colours"
@@ -911,7 +910,6 @@ export type PanelSection =
   | "about";
 
 export const PANEL_SECTIONS: readonly PanelSection[] = [
-  "kin",
   "scope",
   "build",
   "colours",
@@ -1032,11 +1030,12 @@ const buildSummary = (
   return words.filter(Boolean).join(" · ");
 };
 
-/** What the section "Umfang" says while closed: depth and reach. */
+/** What the first section says while closed: depth, reach, who is left out. */
 const scopeSummary = (
   { deep, reaches }: { deep: boolean; reaches: boolean },
   look: PosterLook,
   scope: Scope,
+  without: readonly string[],
   t: TFunction<"poster">
 ): string => {
   const words = [
@@ -1044,9 +1043,9 @@ const scopeSummary = (
     reaches && scope.reach !== null
       ? t("file.reach", { count: scope.reach })
       : null,
-    reaches && scope.reach === null && !deep ? t("reach.all") : null,
-  ];
-  return words.filter(Boolean).join(" · ");
+    ...without,
+  ].filter(Boolean);
+  return words.length > 0 ? words.join(" · ") : t("reach.all");
 };
 
 interface DesignProps {
@@ -1172,7 +1171,8 @@ export const DesignPanel = ({
   const builds = Object.entries(build).some(
     ([choice, offered]) => offered && choice !== "deep" && choice !== "siblings"
   );
-  const scoped = deep || reaches || siblings;
+  const families = familiesShown(kin);
+  const scoped = deep || reaches || siblings || families;
   const legend = layout?.groups ?? [];
   return (
     <>
@@ -1191,21 +1191,19 @@ export const DesignPanel = ({
         }}
         value={open ? [open] : []}
       >
-        {familiesShown(kin) ? (
-          <Section
-            reset={resets.kin}
-            summary={<Words>{familiesSummary(kin, labels, t)}</Words>}
-            title={t("sections.kin")}
-            value="kin"
-          >
-            <FamiliesChoice kin={kin} />
-          </Section>
-        ) : null}
         {scoped ? (
           <Section
             reset={resets.scope}
             summary={
-              <Words>{scopeSummary({ deep, reaches }, look, scope, t)}</Words>
+              <Words>
+                {scopeSummary(
+                  { deep, reaches },
+                  look,
+                  scope,
+                  familiesSummary(kin, labels, t),
+                  t
+                )}
+              </Words>
             }
             title={t("sections.scope")}
             value="scope"
@@ -1213,6 +1211,8 @@ export const DesignPanel = ({
             {deep ? <GenerationsChoice look={look} onChange={onLook} /> : null}
             {siblings ? <SiblingsChoice look={look} onChange={onLook} /> : null}
             {reaches ? <ReachChoice scope={scope} /> : null}
+            {families ? <FamiliesChoice kin={kin} /> : null}
+            {reaches ? <IncludeChoice scope={scope} /> : null}
           </Section>
         ) : null}
         {builds ? (
