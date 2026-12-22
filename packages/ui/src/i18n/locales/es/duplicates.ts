@@ -1,0 +1,117 @@
+export default {
+  tabs: {
+    label: "Qué se revisa",
+    hints: "Avisos",
+    duplicates: "Duplicados",
+  },
+  subtitle_one: "{{count, number}} posible duplicado",
+  subtitle_other: "{{count, number}} posibles duplicados",
+  search: "Buscar duplicados",
+  kinds: {
+    all: "Todos",
+    person: "Personas",
+    family: "Familias",
+    place: "Lugares",
+    source: "Fuentes",
+    repository: "Repositorios",
+    citation: "Citas",
+  },
+  kind: "Tipo",
+  reason: {
+    identity: "El mismo identificador",
+    same: "Los mismos datos",
+    less: "Sin contradicción, un registro dice más",
+    order: "Las mismas palabras en otro orden",
+    furtherName: "En un registro figura como otro nombre",
+    spelling: "Se escriben de forma parecida",
+    abbreviation: "Abreviado en un registro",
+  },
+  uses: {
+    none: "Sin uso",
+    place_one: "{{count, number}} evento",
+    place_other: "{{count, number}} eventos",
+    source_one: "{{count, number}} cita",
+    source_other: "{{count, number}} citas",
+    repository_one: "{{count, number}} fuente",
+    repository_other: "{{count, number}} fuentes",
+    citation_one: "Respalda {{count, number}} dato",
+    citation_other: "Respalda {{count, number}} datos",
+  },
+  merge: "Unir",
+  different: {
+    place: "Son lugares distintos",
+    source: "Son fuentes distintas",
+    repository: "Son repositorios distintos",
+    citation: "Son citas distintas",
+  },
+  done: "Unidos en: {{name}}",
+  unchosen: {
+    place:
+      "Si el nombre es distinto, se conserva como otro nombre; los demás datos, como nota.",
+    other: "Lo que no elijas se conserva como nota.",
+  },
+  within: {
+    title: "Unir también dentro",
+    citations_one: "Una cita repetida queda en una sola.",
+    citations_other:
+      "{{count, number}} citas repetidas quedan en una sola cada una.",
+  },
+  inside: {
+    title: "¿«{{name}}» está en {{place}}?",
+    action: "Ponerlo en {{place}}",
+    merge: "Unir…",
+    no: "No",
+    done: "«{{name}}» está ahora en {{place}}",
+  },
+  certain: {
+    tag: "Claro",
+    title_one: "Un duplicado está claro",
+    title_other: "{{count, number}} duplicados están claros",
+    text_one:
+      "Aquí no hay nada que decidir: abajo está marcado como claro y puedes deshacer la unión.",
+    text_other:
+      "Aquí no hay nada que decidir: abajo están marcados como claros y puedes deshacerlo todo en un solo paso.",
+    action_one: "Unir",
+    action_other: "Unir los {{count, number}}",
+    done_one: "Un duplicado unido",
+    done_other: "{{count, number}} duplicados unidos",
+  },
+  with: {
+    action: "Unir con…",
+    title: "Unir «{{name}}»",
+    description: "Elige el otro registro que se refiere a lo mismo.",
+    known:
+      "Los dos registros, uno al lado del otro. Donde difieren, eliges qué vale.",
+    person: "¿Con quién unir?",
+    record: {
+      place: "Otro lugar",
+      source: "Otra fuente",
+      repository: "Otro repositorio",
+    },
+  },
+  exists: "Ya existe: {{name}}",
+  apart: {
+    show: "Mostrar los marcados como distintos ({{count, number}})",
+    tag: "Marcados como distintos",
+    restore: "Volver a comparar",
+  },
+  note: "No elegido al unir: {{values}}",
+  fields: {
+    position: "Coordenadas",
+    page: "Lugar en la fuente",
+    date: "Fecha",
+    transcription: "Transcripción",
+    evidence: "¿Qué tienes?",
+    url: "Enlace",
+  },
+  noMatch: "Ningún duplicado coincide con la búsqueda y el filtro.",
+  empty: {
+    title: "No se encontraron duplicados",
+    description: "Ningún registro parece estar repetido.",
+  },
+  imported: {
+    title: "Quizá ya estaban",
+    lead: "Es probable que el árbol ya tuviera estos registros del archivo.",
+    all: "Mostrar todos los duplicados",
+  },
+} as const;

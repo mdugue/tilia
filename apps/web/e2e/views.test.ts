@@ -41,6 +41,7 @@ const VIEWS = [
   ["/kinship", "shell:nav.kinship"],
   ["/numbers", "shell:nav.numbers", "shell:numbers.title"],
   ["/sanity", "shell:nav.sanity"],
+  ["/sanity/duplicates", "shell:nav.sanity"],
   ["/settings", "shell:nav.settings"],
 ] as const;
 

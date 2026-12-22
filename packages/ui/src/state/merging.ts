@@ -16,6 +16,7 @@ import type {
 } from "@urahn/core";
 import { create } from "zustand";
 
+import { withValues } from "../lib/with-values";
 import {
   mayLeaveProject,
   mergeFile,
@@ -81,6 +82,8 @@ export interface Imported {
   /** New persons, and persons here who got something, by id. */
   newIds: string[];
   changedIds: string[];
+  /** New places, sources and archives, which may be there already. */
+  newRecordIds: string[];
   removed: number;
   open: OpenPair[];
   steps: MergedFile["steps"];
@@ -153,22 +156,6 @@ const answer = (change: (answers: MergeAnswers) => Partial<MergeAnswers>) => {
       },
     });
   }
-};
-
-const withValues = (
-  set: ReadonlySet<string>,
-  values: readonly string[],
-  on: boolean
-): Set<string> => {
-  const next = new Set(set);
-  for (const value of values) {
-    if (on) {
-      next.add(value);
-    } else {
-      next.delete(value);
-    }
-  }
-  return next;
 };
 
 /** Says who persons of the file are here: each is asked about once. */
@@ -349,6 +336,11 @@ export const finishMerge = async ({
       changedIds,
       fileName: file.name,
       newIds: plan.rows.persons.map((person) => person.id),
+      newRecordIds: [
+        ...plan.rows.places,
+        ...plan.rows.sources,
+        ...plan.rows.repositories,
+      ].map(({ id }) => id),
       open: open.flatMap(({ hereId, xref }) => {
         const newId = newByXref.get(xref);
         return newId ? [{ hereId, newId }] : [];

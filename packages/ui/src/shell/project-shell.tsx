@@ -98,6 +98,8 @@ import { useProjectStorage } from "../state/storage";
 import { STORAGE_KEYS } from "../state/storage-keys";
 import { openNewPerson, openPalette } from "../state/ui";
 import { ViewOutlet } from "../views/registry";
+import { MergeWithDialogs } from "../views/sanity/duplicates/merge-with";
+import { MergeDialog } from "../views/sanity/merge-dialog";
 import { BetaText } from "../views/settings-about";
 import { ChangeHistory } from "./change-history";
 import { CommandPalette } from "./command-palette";
@@ -790,6 +792,8 @@ export const ProjectShell = () => {
       <WelcomeDialog />
       <TutorialPlayer />
       <ImportReportDialog />
+      <MergeDialog />
+      <MergeWithDialogs />
     </>
   );
 };

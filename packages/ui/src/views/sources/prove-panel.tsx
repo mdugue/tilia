@@ -18,6 +18,7 @@ import { ChoiceControl, RemoveButton } from "../../components/record-field";
 import { useLocale, useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { change } from "../../lib/run";
+import { withValues } from "../../lib/with-values";
 import { useSnapshot } from "../../state/app";
 import { PROVE_SCOPES, proveCandidates } from "./prove";
 import type { ClaimGroup, ProveItem, ProveScope } from "./prove";
@@ -179,17 +180,13 @@ const ProvePanel = ({ citation, personId, onDone }: PanelProps) => {
   const labelOf = (group: ClaimGroup): string =>
     group.event ? labels.event(group.event) : t(`prove.kind.${group.kind}`);
   const tick = useCallback((items: readonly ProveItem[], on: boolean) => {
-    setLeft((now) => {
-      const next = new Set(now);
-      for (const item of items) {
-        if (on) {
-          next.delete(item.key);
-        } else {
-          next.add(item.key);
-        }
-      }
-      return next;
-    });
+    setLeft((now) =>
+      withValues(
+        now,
+        items.map(({ key }) => key),
+        !on
+      )
+    );
   }, []);
   const prove = async () => {
     setLinked(candidates);

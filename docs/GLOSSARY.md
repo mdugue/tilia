@@ -38,6 +38,7 @@ One word per concept, in German and English. German leads; English is written fr
 | The person a view is drawn around | Ausgangsperson | root person | Temporary, per view. Replaces "Proband" and "Fokusperson". |
 | A named part of the family that begins with one person | Linie | branch | The founder carries the name ("Begründet die Linie Dresden"); membership follows from descent. Not "Stamm" (the whole family) and not "Zweig". In code `lineage`, since `branch` is what a tree opens and closes. |
 | Consistency check | Prüfung | checks | Replaces "Plausibilitätsprüfung". |
+| Duplicate | Duplikat | duplicates | A record that is there twice. The action is "Zusammenführen", the other answer "Verschiedene Orte" (Quellen, Personen …). |
 | One result of the check | Hinweis | finding | Never "Fehler". |
 | Levels of a finding | Widerspruch, Auffälligkeit, Anregung | conflict, unusual, suggestion | Impossible, unlikely, worth a look. Missing citations are always an Anregung. |
 | Limits used by the check | Grenzwerte | thresholds |  |

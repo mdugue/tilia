@@ -27,7 +27,7 @@ interface Option {
   detail: string;
 }
 
-interface PickerProps {
+export interface PickerProps {
   label: string;
   value: string | null;
   onChange: (id: string | null) => void;
@@ -212,4 +212,51 @@ export const PlacePicker = ({
       }
     : undefined;
   return <OptionPicker {...props} offer={offer} options={options} />;
+};
+
+/** Searchable selector of a source, by title, author and call number. */
+export const SourcePicker = ({ exclude, ...props }: PickerProps) => {
+  const { sources } = useSnapshot();
+  const options = useMemo(() => {
+    const hidden = new Set(exclude);
+    return [...sources.values()]
+      .filter(({ id }) => !hidden.has(id))
+      .map((source) => ({
+        detail: source.callNumber ?? "",
+        keywords: [
+          normalizeName(
+            [
+              source.title,
+              source.author,
+              source.callNumber,
+              source.abbreviation,
+            ]
+              .filter(Boolean)
+              .join(" ")
+          ),
+        ],
+        label: source.title,
+        value: source.id,
+      }))
+      .toSorted((a, b) => a.label.localeCompare(b.label));
+  }, [sources, exclude]);
+  return <OptionPicker {...props} options={options} />;
+};
+
+/** Searchable selector of an archive. */
+export const RepositoryPicker = ({ exclude, ...props }: PickerProps) => {
+  const { repositories } = useSnapshot();
+  const options = useMemo(() => {
+    const hidden = new Set(exclude);
+    return [...repositories.values()]
+      .filter(({ id }) => !hidden.has(id))
+      .map(({ address, id, name }) => ({
+        detail: "",
+        keywords: [normalizeName(`${name} ${address ?? ""}`)],
+        label: name,
+        value: id,
+      }))
+      .toSorted((a, b) => a.label.localeCompare(b.label));
+  }, [repositories, exclude]);
+  return <OptionPicker {...props} options={options} />;
 };
