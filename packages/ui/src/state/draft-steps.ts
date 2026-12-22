@@ -94,6 +94,38 @@ export const stepForward = (): boolean => {
   return true;
 };
 
+/**
+ * Runs `work`, whose steps (an action, then the fields it fills) are one
+ * for the user: one Cmd/Ctrl+Z takes all of it back. `work` waits for
+ * nothing but the draft; steps taken elsewhere meanwhile would join it.
+ */
+export const asOneStep = async (work: () => Promise<void>): Promise<void> => {
+  const start = back.length;
+  joinable = false;
+  await work();
+  const steps = back.splice(start);
+  if (steps.length > 0) {
+    back.push({
+      key: null,
+      redo: () => {
+        for (const step of steps) {
+          step.redo();
+        }
+      },
+      states: {
+        after: steps.map((step) => step.states.after),
+        before: steps.map((step) => step.states.before),
+      },
+      undo: () => {
+        for (const step of steps.toReversed()) {
+          step.undo();
+        }
+      },
+    });
+  }
+  joinable = false;
+};
+
 /** Forgets every step, when a draft opens, is saved or ends. */
 export const forgetSteps = (): void => {
   back = [];

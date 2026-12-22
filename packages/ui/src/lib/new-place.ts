@@ -1,5 +1,5 @@
 import { addPlace, placeChain, placeLabel } from "@urahn/core";
-import type { Place, TreeSnapshot, Tx } from "@urahn/core";
+import type { Place, PlaceType, TreeSnapshot, Tx } from "@urahn/core";
 
 /**
  * A place typed into a place field that the tree does not have yet:
@@ -99,12 +99,29 @@ export const newPlaceOf = (
   };
 };
 
-/** Makes the places of `plan`, outermost first; returns the innermost. */
-export const addNewPlace = (tx: Tx, plan: NewPlace): string => {
-  let { parentId } = plan;
-  for (const name of plan.names.toReversed()) {
-    parentId = addPlace(tx, { name, parentId, type: "other" });
+/**
+ * Makes `levels` (innermost first) inside the place `within`; returns the
+ * innermost, or `within` when there is nothing to make.
+ */
+export const addLevels = (
+  tx: Tx,
+  levels: readonly { name: string; type: PlaceType }[],
+  within: string | null
+): string | null => {
+  let parentId = within;
+  for (const { name, type } of levels.toReversed()) {
+    parentId = addPlace(tx, { name, parentId, type });
   }
+  return parentId;
+};
+
+/** Makes the places of `plan`; returns the innermost. */
+export const addNewPlace = (tx: Tx, plan: NewPlace): string => {
+  const parentId = addLevels(
+    tx,
+    plan.names.map((name) => ({ name, type: "other" })),
+    plan.parentId
+  );
   if (parentId === null) {
     throw new Error("A new place needs at least one name");
   }

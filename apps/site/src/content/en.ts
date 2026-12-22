@@ -665,7 +665,7 @@ export const en: SiteText = {
             parts: [
               {
                 kind: "text",
-                text: "Urahn fetches only two things from the network: the pictures of the map, which you can switch off in the settings, and, when you click for it, the coordinates of a place. For that the place name, with the places it lies in, goes to OpenStreetMap's search service, and nothing else. The links under “Search elsewhere” open a page at genealogy.net, GEDBAS, FamilySearch, the GOV, Matricula or OpenStreetMap in your browser when you click them.",
+                text: "Urahn fetches only two things from the network: the pictures of the map, which you can switch off in the settings, and, when you click for it, the type, position and other names of a place. For that the place name, with the places it lies in, goes to OpenStreetMap's search service, and nothing else. The links under “Search elsewhere” open a page at genealogy.net, GEDBAS, FamilySearch, the GOV, Matricula or OpenStreetMap in your browser when you click them.",
               },
               {
                 browser:
@@ -1501,7 +1501,7 @@ export const en: SiteText = {
         title: "Files that belong to you",
       },
       {
-        text: "Urahn works without the internet. It goes online only for the map, when you look up the coordinates of a place, when you click a link under “Search elsewhere”, and for an anonymous error report if something goes wrong. Map and error reports can be switched off.",
+        text: "Urahn works without the internet. It goes online only for the map, when you look up a place, when you click a link under “Search elsewhere”, and for an anonymous error report if something goes wrong. Map and error reports can be switched off.",
         title: "Works offline",
       },
       {
@@ -1622,7 +1622,7 @@ export const en: SiteText = {
           "The desktop app stores your projects on your device only. It transmits nothing about the people in your family tree, neither to me nor to anyone else.",
           "The web app at app.urahn.app is delivered by Vercel like this website. Your projects are kept in your browser’s storage on your device and are not uploaded.",
           "When Urahn shows a map, it loads the map tiles from OpenFreeMap (tiles.openfreemap.org). The service learns your IP address and the section of the map shown, but nothing about your family tree. You can switch maps off in Urahn’s settings.",
-          "When you click “Look up coordinates” on a place, Urahn sends the name of the place to Nominatim, the search service of OpenStreetMap (nominatim.openstreetmap.org). The service learns your IP address and the name you searched for. This happens only on your click, never by itself.",
+          "When you click “Look up place” on a place, Urahn sends its name, with the places it lies in, to Nominatim, the search service of OpenStreetMap (nominatim.openstreetmap.org). The service learns your IP address and the name you searched for. Before that, Urahn asks urahn.app whether this is still the right service. No place name goes along. If the service has changed, Urahn names the new one before it sends anything there. This happens only on your click, never by itself.",
           "On a person's profile and on the page of a place, “Search elsewhere” has links to other websites: the search of genealogy.net, GEDBAS, FamilySearch, the GOV and Matricula. Such a link carries the surname, given name, year of birth or place of birth, so that the search there is already filled in. It opens in your browser only when you click it, and the website learns what is in the address, as if you had typed it yourself. Point at the small globe next to a link to see what it carries. People marked as private get no such links.",
           "After it starts, the desktop app asks GitHub (github.com) whether there is a new version, and downloads it from there if you agree. GitHub learns your IP address, but nothing about your family tree.",
         ],

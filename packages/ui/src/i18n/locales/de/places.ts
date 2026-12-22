@@ -13,6 +13,8 @@ export default {
     within: "in {{place}}",
   },
   problems: {
+    position:
+      "Die Koordinaten sind nicht lesbar. Trage Breiten- und Längengrad ein, zum Beispiel „51.016, 13.65“.",
     name: "Ein Ort braucht einen Namen.",
     emptyName:
       "Bei den weiteren Namen ist eine Zeile leer. Trage den Namen ein oder entferne die Zeile.",
@@ -44,20 +46,25 @@ export default {
     place: "Ort",
     years: "Zeitraum",
     govId: "GOV-Kennung",
-    lat: "Breitengrad",
-    latInvalid: "Eine Zahl von −90 bis 90",
-    lng: "Längengrad",
-    lngInvalid: "Eine Zahl von −180 bis 180",
+    position: "Koordinaten",
+    positionHint: "51.016, 13.65",
     name: "Name",
     parent: "Liegt in",
     parentNone: "Oberste Ebene",
     type: "Art",
   },
   geocode: {
-    failed: "Die Suche hat nicht funktioniert. Bist du online?",
+    credit: "Daten von OpenStreetMap",
+    differs: "Das steht im Treffer anders:",
+    failed: "Das Nachschlagen hat nicht geklappt. Bist du online?",
+    moved:
+      "Orte werden jetzt bei {{host}} nachgeschlagen. Klicke noch einmal, wenn der Ortsname dorthin gehen darf.",
     none: "Kein Ort mit diesem Namen gefunden.",
+    off: "Das Nachschlagen ist zurzeit nicht möglich. Versuche es später noch einmal.",
     results: "Treffer",
-    search: "Koordinaten suchen",
+    search: "Ort nachschlagen",
+    take: "Übernehmen",
+    takeNamed: "{{field}} übernehmen",
   },
   map: {
     all: "Karte der Orte",
@@ -65,7 +72,8 @@ export default {
     approximate:
       "Ungefähre Lage: Dieser Ort hat keine eigenen Koordinaten, gezeigt wird der übergeordnete Ort.",
     label: "Karte von {{name}}",
-    none: "Noch keine Koordinaten. Trage sie unten ein oder suche sie über den Ortsnamen.",
+    move: "Liegt der Ort woanders? Zieh den Punkt an die richtige Stelle.",
+    put: "Klicke auf die Karte, um den Ort dort einzutragen.",
   },
   matches_one: "{{count}} Treffer",
   matches_other: "{{count}} Treffer",
@@ -87,8 +95,9 @@ export default {
   },
   new: {
     action: "Neuer Ort",
+    around: "Wird mit angelegt: {{places}}",
     description:
-      "Koordinaten, GOV-Kennung und weitere Namen kannst du danach ergänzen.",
+      "Mit „Ort nachschlagen“ füllt Urahn Art, Lage und weitere Namen aus. Du kannst sie auch später ergänzen.",
     title: "Neuer Ort",
   },
   noMatch: {

@@ -32,18 +32,22 @@ import {
 import { useRowEdits } from "../../components/row-edits";
 import { useLocale, useTranslation } from "../../i18n";
 import { placeResearchLinks } from "../../lib/research-links";
+import { change } from "../../lib/run";
 import { useSnapshot } from "../../state/app";
+import { asOneStep } from "../../state/draft-steps";
 import { ExistsHint } from "../sanity/duplicates/exists";
-import { CoordinateLookup } from "./coordinate-lookup";
+import { addNames, makeParent, missingNames, takenValues } from "./lookup";
 import { usePlaceDraft } from "./place-draft";
 import type { PlaceDraft } from "./place-draft";
 import { PlaceEvents } from "./place-events";
+import { PlaceLookup } from "./place-lookup";
+import type { Taken } from "./place-lookup";
 import { PlaceMap } from "./place-map";
 import { nameFieldsOf, nameRows, PlaceNames } from "./place-names";
 import type { NameFields } from "./place-names";
+import { foundPositionText, parsePosition, positionOf } from "./position";
 import {
   buildPlaceTree,
-  parseCoordinate,
   placeAncestors,
   placeOrder,
   placeWithDescendants,
@@ -124,15 +128,6 @@ const Within = ({ placeId }: { placeId: string }) => {
   );
 };
 
-/** Where the draft puts the place, once both coordinates read. */
-const locationOf = (draft: PlaceDraft): { lat: number; lng: number } | null => {
-  const lat = parseCoordinate(draft.lat, "lat");
-  const lng = parseCoordinate(draft.lng, "lng");
-  return lat.ok && lng.ok && lat.value !== null && lng.value !== null
-    ? { lat: lat.value, lng: lng.value }
-    : null;
-};
-
 interface DetailsProps {
   draft: PlaceDraft;
   saved: PlaceDraft;
@@ -143,8 +138,7 @@ interface DetailsProps {
 const Details = ({ draft, saved, patch }: DetailsProps) => {
   const { t } = useTranslation("places");
   const editing = useEditing();
-  const snapshot = useSnapshot();
-  const located = locationOf(draft);
+  const located = positionOf(draft.position);
   const govId = draft.govId.trim();
   if (!editing && !located && govId === "") {
     return null;
@@ -152,26 +146,16 @@ const Details = ({ draft, saved, patch }: DetailsProps) => {
   return (
     <RecordSection title={t("sections.details")}>
       <Facts>
-        <Fact empty={draft.lat.trim() === ""} label={t("fields.lat")}>
+        <Fact empty={draft.position.trim() === ""} label={t("fields.position")}>
           <TextValue
-            className="max-w-48 tabular-nums"
-            label={t("fields.lat")}
-            onChange={(value) => {
-              patch({ lat: value });
+            className="max-w-96 tabular-nums"
+            label={t("fields.position")}
+            onChange={(position) => {
+              patch({ position });
             }}
-            saved={saved.lat}
-            value={draft.lat}
-          />
-        </Fact>
-        <Fact empty={draft.lng.trim() === ""} label={t("fields.lng")}>
-          <TextValue
-            className="max-w-48 tabular-nums"
-            label={t("fields.lng")}
-            onChange={(value) => {
-              patch({ lng: value });
-            }}
-            saved={saved.lng}
-            value={draft.lng}
+            placeholder={t("fields.positionHint")}
+            saved={saved.position}
+            value={draft.position}
           />
         </Fact>
         <Fact empty={govId === ""} label={t("fields.govId")}>
@@ -186,17 +170,6 @@ const Details = ({ draft, saved, patch }: DetailsProps) => {
           />
         </Fact>
       </Facts>
-      {editing ? (
-        <CoordinateLookup
-          building={draft.type === "building"}
-          onPick={(hit) => {
-            patch({ lat: String(hit.lat), lng: String(hit.lng) });
-          }}
-          query={[draft.name.trim(), placeLabel(snapshot, draft.parentId)]
-            .filter(Boolean)
-            .join(", ")}
-        />
-      ) : null}
     </RecordSection>
   );
 };
@@ -209,7 +182,7 @@ const PlaceResearch = ({ draft }: { draft: PlaceDraft }) => {
   const { t } = useTranslation("places");
   const links = placeResearchLinks({
     govId: draft.govId,
-    location: locationOf(draft),
+    location: positionOf(draft.position),
     name: draft.name,
   });
   if (links.length === 0) {
@@ -230,11 +203,8 @@ const problemOf = (
   if (draft.name.trim() === "") {
     return t("problems.name");
   }
-  if (!parseCoordinate(draft.lat, "lat").ok) {
-    return `${t("fields.lat")}: ${t("fields.latInvalid")}`;
-  }
-  if (!parseCoordinate(draft.lng, "lng").ok) {
-    return `${t("fields.lng")}: ${t("fields.lngInvalid")}`;
+  if (!parsePosition(draft.position).ok) {
+    return t("problems.position");
   }
   return names.some((name) => name.name.trim() === "")
     ? t("problems.emptyName")
@@ -274,6 +244,28 @@ export const PlaceRecord = ({ place, editing }: PlaceRecordProps) => {
   // it lies; the map says that the position is approximate.
   const onMap = coordinatesOf(snapshot, place.id) !== null;
   const target = { id: place.id, kind: "place" } as const;
+
+  /** Fills the draft from a hit of the lookup, as one step to undo. */
+  const take = async ({ fields: filled, hit, names, plan }: Taken) => {
+    await asOneStep(async () => {
+      const takesParent = plan !== null && filled.includes("parentId");
+      const added = missingNames(names, [
+        draft.name,
+        ...shownNames.map((entry) => entry.name),
+      ]);
+      const parentId = await change((tx) => {
+        addNames(tx, place.id, added);
+        return takesParent ? makeParent(tx, plan) : null;
+      });
+      if (parentId === undefined) {
+        return;
+      }
+      patch({
+        ...(takesParent ? { parentId } : {}),
+        ...takenValues(hit, filled),
+      });
+    });
+  };
 
   return (
     <RecordPage
@@ -315,43 +307,64 @@ export const PlaceRecord = ({ place, editing }: PlaceRecordProps) => {
             />
           ) : null}
           {editing ? (
-            <Facts>
-              <Fact label={t("fields.type")}>
-                <ChoiceValue
-                  label={t("fields.type")}
-                  onChange={(type) => {
-                    patch({ type });
-                  }}
-                  options={PLACE_TYPES.map((type) => ({
-                    label: t(`domain:placeType.${type}`),
-                    value: type,
-                  }))}
-                  saved={saved.type}
-                  value={draft.type}
-                />
-              </Fact>
-              <Fact label={t("fields.parent")}>
-                <span className="block max-w-96" data-quiet-labels="">
-                  <Control changed={draft.parentId !== saved.parentId}>
-                    <PlacePicker
-                      exclude={excluded}
-                      label={t("fields.parent")}
-                      onChange={(parentId) => {
-                        patch({ parentId });
-                      }}
-                      placeholder={t("fields.parentNone")}
-                      value={draft.parentId}
-                    />
-                  </Control>
-                </span>
-              </Fact>
-            </Facts>
+            <>
+              <PlaceLookup
+                around={placeLabel(snapshot, draft.parentId)}
+                hidden={excluded}
+                holds={draft}
+                name={draft.name.trim()}
+                onTake={take}
+              />
+              <Facts>
+                <Fact label={t("fields.type")}>
+                  <ChoiceValue
+                    label={t("fields.type")}
+                    onChange={(type) => {
+                      patch({ type });
+                    }}
+                    options={PLACE_TYPES.map((type) => ({
+                      label: t(`domain:placeType.${type}`),
+                      value: type,
+                    }))}
+                    saved={saved.type}
+                    value={draft.type}
+                  />
+                </Fact>
+                <Fact label={t("fields.parent")}>
+                  <span className="block max-w-96" data-quiet-labels="">
+                    <Control changed={draft.parentId !== saved.parentId}>
+                      <PlacePicker
+                        exclude={excluded}
+                        label={t("fields.parent")}
+                        onChange={(parentId) => {
+                          patch({ parentId });
+                        }}
+                        placeholder={t("fields.parentNone")}
+                        value={draft.parentId}
+                      />
+                    </Control>
+                  </span>
+                </Fact>
+              </Facts>
+            </>
           ) : (
             <Lies place={place} />
           )}
         </header>
       </RecordBlock>
-      {onMap || editing ? <PlaceMap place={place} /> : null}
+      {onMap || editing ? (
+        <PlaceMap
+          location={positionOf(draft.position)}
+          onPut={
+            editing
+              ? (at) => {
+                  patch({ position: foundPositionText(at) });
+                }
+              : undefined
+          }
+          place={place}
+        />
+      ) : null}
       <Details draft={draft} patch={patch} saved={saved} />
       <PlaceNames edits={nameEdits} placeId={place.id} />
       <PlaceEvents placeId={place.id} />

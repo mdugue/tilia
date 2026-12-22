@@ -1,5 +1,5 @@
 import { placeChain } from "@urahn/core";
-import type { TreeSnapshot } from "@urahn/core";
+import type { PlaceType, TreeSnapshot } from "@urahn/core";
 
 const NO_PLACE: readonly string[] = [];
 
@@ -26,7 +26,10 @@ export const placePathsOf = (
 };
 
 /** Places that lie inside a village or town and are known by it. */
-const INSIDE_SETTLEMENT = new Set(["building", "district"]);
+export const INSIDE_SETTLEMENT: ReadonlySet<PlaceType> = new Set([
+  "building",
+  "district",
+]);
 
 /**
  * A place as a column names it: the village or town first, so a church reads
