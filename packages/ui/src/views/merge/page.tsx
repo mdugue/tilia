@@ -5,6 +5,8 @@ import type { FileSourceInput } from "@urahn/core";
 import { useDeferredValue, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
+import { SearchField } from "../../components/data-table/toolbar";
+import { SearchHighlight } from "../../components/highlight";
 import { Option } from "../../components/option";
 import { Page } from "../../components/page";
 import { useLocale, useTranslation } from "../../i18n";
@@ -18,13 +20,16 @@ import {
   setCiteFile,
   sharedBase,
 } from "../../state/merging";
-import type { Merging } from "../../state/merging";
+import type { Merging, SharedBase } from "../../state/merging";
 import { navigate } from "../../state/router";
-import { Branches } from "./branches";
+import { Branches, useFolding } from "./branches";
 import { Known } from "./known";
 import { firstReadingOf, mergeModelOf } from "./model";
+import type { MergeModel } from "./model";
+import { Lead } from "./parts";
 import { DeletedInFile, Unchanged } from "./person-lists";
 import { Questions } from "./questions";
+import { useMergeSearch } from "./search";
 
 const leave = (): void => {
   endMerge();
@@ -53,8 +58,70 @@ interface TabContent {
   value: string;
   label: string;
   count: number;
+  /** There is something in it, found by the search or not. */
+  isThere: boolean;
   content: ReactNode;
 }
+
+/** What the import does, in a sentence, and what else there is to say. */
+const Summary = ({
+  model,
+  shared,
+}: {
+  model: MergeModel;
+  shared: SharedBase | null;
+}) => {
+  const { t } = useTranslation("transfer");
+  const locale = useLocale();
+  const { changedIds, newCount } = model;
+  const openCount = model.questions.filter(({ isOpen }) => isOpen).length;
+  const familiesRemoved = model.plan.removals.families.length;
+
+  const news = [
+    newCount > 0 ? t("merge.summary.new", { count: newCount }) : "",
+    changedIds.length > 0
+      ? t("merge.summary.changed", { count: changedIds.length })
+      : "",
+    model.removedCount > 0
+      ? t("merge.summary.deleted", { count: model.removedCount })
+      : "",
+  ].filter(Boolean);
+  const summary = [
+    ...(news.length + openCount > 0 ? news : [t("merge.summary.nothing")]),
+    ...(openCount > 0 ? [t("merge.summary.open", { count: openCount })] : []),
+  ].join(" ");
+  const further = [
+    shared
+      ? t("merge.summary.base", { date: formatDay(shared.base.at, locale) })
+      : "",
+    model.sourcesAdded > 0
+      ? t("merge.summary.sources", { count: model.sourcesAdded })
+      : "",
+    familiesRemoved > 0
+      ? t("merge.summary.familiesRemoved", { count: familiesRemoved })
+      : "",
+    model.stayDeleted > 0
+      ? t("merge.summary.stayDeleted", { count: model.stayDeleted })
+      : "",
+    // Said over the unchanged persons, where there are any.
+    model.same.length === 0 && model.onlyHere > 0
+      ? t("merge.same.onlyHere", { count: model.onlyHere })
+      : "",
+  ].filter(Boolean);
+
+  return (
+    <div className="flex flex-col gap-1">
+      <output className="m-0 block text-lg font-medium text-pretty">
+        {summary}
+      </output>
+      {further.length > 0 ? (
+        <p className="text-muted-foreground m-0 text-sm text-pretty">
+          {further.join(" ")}
+        </p>
+      ) : null}
+    </div>
+  );
+};
 
 /** What a file brings, before anything is stored (D-106, D-140). */
 export const MergePage = ({ merging }: { merging: Merging }) => {
@@ -87,65 +154,51 @@ export const MergePage = ({ merging }: { merging: Merging }) => {
       ),
     [here, settled, citeFile, incoming, shared, first, fileSource]
   );
-  const { branches, changedIds, deletedIds, known, newCount, questions } =
-    model;
+  const { changedIds, newCount } = model;
   const theirs = incoming.snapshot;
-  const open = questions.filter((question) => question.isOpen);
-  const familiesRemoved = model.plan.removals.families.length;
-
-  const news = [
-    newCount > 0 ? t("merge.summary.new", { count: newCount }) : "",
-    changedIds.length > 0
-      ? t("merge.summary.changed", { count: changedIds.length })
-      : "",
-    model.removedCount > 0
-      ? t("merge.summary.deleted", { count: model.removedCount })
-      : "",
-  ].filter(Boolean);
-  const summary = [
-    ...(news.length + open.length > 0 ? news : [t("merge.summary.nothing")]),
-    ...(open.length > 0
-      ? [t("merge.summary.open", { count: open.length })]
-      : []),
-  ].join(" ");
-  const further = [
-    shared
-      ? t("merge.summary.base", { date: formatDay(shared.base.at, locale) })
-      : "",
-    model.sourcesAdded > 0
-      ? t("merge.summary.sources", { count: model.sourcesAdded })
-      : "",
-    familiesRemoved > 0
-      ? t("merge.summary.familiesRemoved", { count: familiesRemoved })
-      : "",
-    model.stayDeleted > 0
-      ? t("merge.summary.stayDeleted", { count: model.stayDeleted })
-      : "",
-  ].filter(Boolean);
-
+  const folding = useFolding(model.branches.length === 1);
+  const [query, setQuery] = useState("");
+  const searched = useDeferredValue(query);
+  const found = useMergeSearch(model, searched, here, theirs);
+  const { assigned, branches, deletedIds, known, questions, same } =
+    found ?? model;
+  const open = model.questions.filter((question) => question.isOpen);
+  /** The persons of a list: all it is about, or those a search leaves. */
+  const countOf = (all: number, listed: readonly unknown[]): number =>
+    found ? listed.length : all;
   const tabs: TabContent[] = [
-    ...(questions.length > 0
-      ? [
-          {
-            content: (
-              <Questions
-                answers={answers}
-                here={here}
-                incoming={theirs}
-                questions={questions}
-              />
-            ),
-            count: open.length,
-            label: t("merge.tabs.ask"),
-            value: "ask",
-          },
-        ]
-      : []),
     {
       content: (
-        <Branches answers={answers} branches={branches} incoming={theirs} />
+        <Questions
+          answers={answers}
+          here={here}
+          incoming={theirs}
+          questions={questions}
+        />
       ),
-      count: newCount,
+      count: countOf(open.length, questions),
+      isThere: model.questions.length > 0,
+      label: t("merge.tabs.ask"),
+      value: "ask",
+    },
+    {
+      content: (
+        <Branches
+          answers={answers}
+          assigned={assigned}
+          branches={branches}
+          folding={folding}
+          here={here}
+          incoming={theirs}
+          isSearched={found !== null}
+          pairedIds={model.options.pairs.map(({ hereId }) => hereId)}
+        />
+      ),
+      count: countOf(newCount, [
+        ...assigned,
+        ...branches.flatMap(({ ids }) => ids),
+      ]),
+      isThere: model.branches.length + model.assigned.length > 0,
       label: t("merge.tabs.new"),
       value: "new",
     },
@@ -153,44 +206,47 @@ export const MergePage = ({ merging }: { merging: Merging }) => {
       content: (
         <Known answers={answers} here={here} incoming={theirs} known={known} />
       ),
-      count: changedIds.length,
+      count: countOf(changedIds.length, known),
+      isThere: model.known.length > 0,
       label: t("merge.tabs.changed"),
       value: "changed",
     },
-    ...(deletedIds.length > 0
-      ? [
-          {
-            content: (
-              <DeletedInFile answers={answers} here={here} ids={deletedIds} />
-            ),
-            count: deletedIds.filter((id) => !answers.keep.has(id)).length,
-            label: t("merge.tabs.deleted"),
-            value: "deleted",
-          },
-        ]
-      : []),
+    {
+      content: <DeletedInFile answers={answers} here={here} ids={deletedIds} />,
+      count: countOf(
+        deletedIds.filter((id) => !answers.keep.has(id)).length,
+        deletedIds
+      ),
+      isThere: model.deletedIds.length > 0,
+      label: t("merge.tabs.deleted"),
+      value: "deleted",
+    },
     {
       content: (
         <Unchanged
           answers={answers}
           here={here}
           onlyHere={model.onlyHere}
-          same={model.same}
+          same={same}
         />
       ),
-      count: model.sameCount,
+      count: countOf(model.sameCount, same),
+      isThere: model.same.length > 0,
       label: t("merge.tabs.same"),
       value: "same",
     },
-  ];
+  ].filter(({ isThere }) => isThere);
   // Opened where there is something to see, and then left to the user.
   const [tab, setTab] = useState(
     () => tabs.find(({ count }) => count > 0)?.value ?? "new"
   );
-  // A tab goes with its last entry; the first one takes its place.
-  const shownTab = tabs.some(({ value }) => value === tab)
-    ? tab
-    : (tabs[0]?.value ?? "new");
+  // A tab goes with its last entry, and a search leads to where it finds
+  // somebody; the first tab with something takes its place.
+  const shown =
+    tabs.find(({ count, value }) => value === tab && !(found && count === 0)) ??
+    tabs.find(({ count }) => count > 0) ??
+    tabs[0];
+  const isNobodyFound = found !== null && shown?.count === 0;
 
   const save = async () => {
     // The button shows by itself that this is still going on.
@@ -227,17 +283,8 @@ export const MergePage = ({ merging }: { merging: Merging }) => {
       title={t("merge.title", { name: file.name })}
       variant="flush"
     >
-      <div className="mx-auto flex h-full max-w-3xl flex-col gap-4 px-4 pt-6 pb-[env(safe-area-inset-bottom)]">
-        <div className="flex flex-col gap-2">
-          <output className="m-0 block text-lg font-medium text-pretty">
-            {summary}
-          </output>
-          {further.length > 0 ? (
-            <p className="text-muted-foreground m-0 text-sm text-pretty">
-              {further.join(" ")}
-            </p>
-          ) : null}
-        </div>
+      <div className="mx-auto flex h-full max-w-4xl flex-col gap-3 px-4 pt-4 pb-[env(safe-area-inset-bottom)] md:pt-6">
+        <Summary model={model} shared={shared} />
         <div className="text-sm">
           <Option
             checked={citeFile}
@@ -247,45 +294,65 @@ export const MergePage = ({ merging }: { merging: Merging }) => {
             {t("merge.citeFile")}
           </Option>
         </div>
-        <Tabs
-          className="flex min-h-0 flex-1 flex-col"
-          onValueChange={(next: string | null) => {
-            if (next) {
-              setTab(next);
-            }
-          }}
-          value={shownTab}
-        >
-          <TabsList
-            aria-label={t("merge.tabs.label")}
-            className="shrink-0 overflow-x-auto"
-            data-ring="inset"
+        {shown ? (
+          <Tabs
+            className="flex min-h-0 flex-1 flex-col"
+            onValueChange={(next: string | null) => {
+              if (next) {
+                setTab(next);
+              }
+            }}
+            value={shown.value}
           >
-            {tabs.map(({ count, label, value }) => (
-              <TabsTab
-                className="shrink-0 whitespace-nowrap"
-                key={value}
-                value={value}
+            <div className="flex shrink-0 flex-wrap-reverse items-center gap-x-4 gap-y-2">
+              <TabsList
+                aria-label={t("merge.tabs.label")}
+                className="min-w-0 flex-auto overflow-x-auto"
+                data-ring="inset"
               >
-                {label}{" "}
-                <span className="text-muted-foreground tabular-nums">
-                  {count.toLocaleString(locale)}
-                </span>
-              </TabsTab>
-            ))}
-          </TabsList>
-          {tabs.map(({ content, value }) => (
+                {tabs.map(({ count, label, value }) => (
+                  <TabsTab
+                    className="shrink-0 whitespace-nowrap"
+                    disabled={found !== null && count === 0}
+                    key={value}
+                    value={value}
+                  >
+                    {label}{" "}
+                    <span className="text-muted-foreground tabular-nums">
+                      {count.toLocaleString(locale)}
+                    </span>
+                  </TabsTab>
+                ))}
+              </TabsList>
+              <SearchField
+                className="w-full md:w-60"
+                label={t("merge.search")}
+                onChange={setQuery}
+                value={query}
+              />
+            </div>
             <TabsPanel
               className="min-h-0 flex-1 data-[hidden]:hidden"
-              key={value}
-              value={value}
+              key={shown.value}
+              value={shown.value}
             >
-              {value === shownTab ? (
-                <div className="flex h-full flex-col">{content}</div>
-              ) : null}
+              <SearchHighlight query={found ? searched : ""}>
+                {/* A search starts at the top of its list. */}
+                <div className="flex h-full flex-col" key={searched}>
+                  {isNobodyFound ? (
+                    <Lead>
+                      {t("common:personPicker.noMatch", {
+                        query: searched.trim(),
+                      })}
+                    </Lead>
+                  ) : (
+                    shown.content
+                  )}
+                </div>
+              </SearchHighlight>
             </TabsPanel>
-          ))}
-        </Tabs>
+          </Tabs>
+        ) : null}
       </div>
     </Page>
   );

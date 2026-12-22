@@ -153,18 +153,28 @@ export default {
     },
     ask: {
       lead: "Est-ce la même personne\u00A0? Ce que vous laissez ouvert s’ajoute comme personne distincte. Après l’importation, vous pourrez encore comparer et fusionner les deux.",
-      none: "Tout est clair, il n’y a rien à décider.",
       reason: {
         birth: "Beaucoup de choses concordent, mais la naissance diffère.",
         death: "Beaucoup de choses concordent, mais le décès diffère.",
+        givenName:
+          "Beaucoup de choses concordent, mais l’une des deux a plus de prénoms.",
         name: "Pour l’instant, seul le nom le laisse penser.",
         rival: "Une autre personne du fichier pourrait aussi correspondre.",
         several: "Plusieurs personnes sont possibles ici.",
+        surname:
+          "Beaucoup de choses concordent, mais le nom de famille diffère.",
       },
       same: "La même personne",
       two: "Deux personnes",
       noneOfThem: "Aucune d’elles",
       all: "Choisir partout «\u00A0La même personne\u00A0»",
+    },
+    search: "Rechercher des personnes",
+    assign: {
+      action: "Associer…",
+      done: "Correspond ici à {{name}}",
+      title: "Qui est {{name}} ici\u00A0?",
+      undo: "Annuler l’association",
     },
     facts: {
       parents: "Parents",
@@ -174,8 +184,7 @@ export default {
       more_other: "{{count, number}} autres personnes",
     },
     branch: {
-      lead: "Vous pouvez laisser de côté ce dont vous n’avez pas besoin, des branches entières ou certaines personnes.",
-      none: "Le fichier n’apporte aucune nouvelle personne.",
+      lead: "Vous pouvez laisser de côté ce dont vous n’avez pas besoin. Si quelqu’un est déjà ici, associez la personne.",
       persons_one: "{{count, number}} personne",
       persons_other: "{{count, number}} personnes",
       taken: "{{taken, number}} personnes sur {{total, number}}",
@@ -192,7 +201,6 @@ export default {
     },
     gains: {
       lead: "Lorsque les deux diffèrent, tout est conservé. Ce que vous choisissez vient en premier.",
-      none: "Le fichier n’apporte rien de nouveau sur les personnes connues.",
       added: "Ajouté\u00A0: {{items}}",
       removed: "Retiré\u00A0: {{items}}",
       relatives: "Désormais lié à\u00A0: {{names}}",
@@ -226,7 +234,6 @@ export default {
     },
     same: {
       lead: "Le fichier n’apporte rien de nouveau sur ces personnes.",
-      none: "Le fichier apporte du nouveau sur chaque personne connue.",
       onlyHere_one:
         "{{count, number}} autre personne n’existe qu’ici. Elle reste telle quelle.",
       onlyHere_other:

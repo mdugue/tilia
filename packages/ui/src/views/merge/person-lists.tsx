@@ -2,6 +2,7 @@ import { Button } from "@ui-sdk/react/button";
 import type { TreeSnapshot } from "@urahn/core";
 
 import { VirtualList } from "../../components/data-table/virtual-list";
+import { Highlight } from "../../components/highlight";
 import { PersonTextView } from "../../components/person-text";
 import { useTranslation } from "../../i18n";
 import { setKeep } from "../../state/merging";
@@ -43,7 +44,7 @@ export const DeletedInFile = ({
                 <PersonTextView
                   className={`flex-1 ${isKept ? "" : "line-through"}`}
                   facts={words.lifespan(here, id)}
-                  name={words.person(here, id)}
+                  name={<Highlight text={words.person(here, id)} />}
                   sex={here.persons.get(id)?.sex}
                 />
                 <Button
@@ -83,7 +84,7 @@ export const Unchanged = ({
     <>
       <Lead>
         {[
-          same.length > 0 ? t("merge.same.lead") : t("merge.same.none"),
+          t("merge.same.lead"),
           onlyHere > 0 ? t("merge.same.onlyHere", { count: onlyHere }) : "",
         ]
           .filter(Boolean)
@@ -107,7 +108,7 @@ export const Unchanged = ({
                       ? t("merge.gains.isApart")
                       : words.lifespan(here, hereId)
                   }
-                  name={words.person(here, hereId)}
+                  name={<Highlight text={words.person(here, hereId)} />}
                   sex={here.persons.get(hereId)?.sex}
                 />
                 <ApartButton isApart={isApart} slim xref={xref} />

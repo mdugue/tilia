@@ -3,6 +3,7 @@ import type { TreeSnapshot } from "@urahn/core";
 import { CheckIcon } from "lucide-react";
 
 import { MeasuredList } from "../../components/data-table/measured-list";
+import { Highlight } from "../../components/highlight";
 import { PersonTextView } from "../../components/person-text";
 import { useTranslation } from "../../i18n";
 import { forgetAnswer, setApart, setSame } from "../../state/merging";
@@ -60,7 +61,7 @@ const PersonCard = ({
       <div className="flex min-w-0 flex-col gap-0.5">
         <span className="text-muted-foreground text-xs">{heading}</span>
         <PersonTextView
-          name={words.person(snapshot, personId)}
+          name={<Highlight text={words.person(snapshot, personId)} />}
           sex={snapshot.persons.get(personId)?.sex}
         />
       </div>

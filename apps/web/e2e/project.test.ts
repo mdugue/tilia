@@ -1380,8 +1380,9 @@ e2e("a doubtful person is settled before the import", async (app) => {
   await expect(same).toHaveAttribute("aria-pressed", "true");
 
   await importTab(page, t("transfer:merge.tabs.new"));
-  await button(page, t("transfer:merge.branch.leave")).click();
-  await expect(button(page, t("transfer:merge.branch.take"))).toBeVisible();
+  const son = page.getByRole("checkbox", { name: "Kuno Wolf" });
+  await son.click();
+  await expect(son).not.toBeChecked();
 
   await importTab(page, t("transfer:merge.tabs.changed"));
   const born = page.getByRole("radiogroup", {
@@ -1401,6 +1402,74 @@ e2e("a doubtful person is settled before the import", async (app) => {
   await openOverview(app);
   await expect(personCount(page, DEMO_PERSONS)).toBeVisible();
 });
+
+// The search goes over every list and leads to where it finds somebody. A
+// person under another name is not recognised: the user says who they are.
+e2e("a person of the file is found and matched by hand", async (app) => {
+  const page = await openOverview(app);
+  const text = COUSIN_FILE.buffer.toString();
+  await importInto(page, {
+    ...COUSIN_FILE,
+    buffer: Buffer.from(
+      text
+        .replace("Sabine /Wolf/", "Bine /Neumann/")
+        .replace("2 DATE 27 JUN 1965", "2 DATE 1965")
+    ),
+  });
+  const search = page.getByRole("searchbox", {
+    name: t("transfer:merge.search"),
+  });
+  const son = page.getByRole("checkbox", { name: "Kuno Wolf" });
+  await expect(son).toBeVisible();
+  await search.fill("bine");
+  await expect(son).toHaveCount(0);
+  await button(
+    page,
+    `${t("transfer:merge.assign.action")}: Bine Neumann`
+  ).click();
+  await pickPerson(
+    page,
+    t("transfer:merge.assign.title", { name: "Bine Neumann" }),
+    "Wolf, Sabine"
+  );
+  await expect(button(page, t("transfer:merge.assign.undo"))).toBeVisible();
+  await search.fill("");
+  await expect(
+    page.getByText(
+      t("transfer:merge.branch.child", { count: 1, names: "Bine Neumann" })
+    )
+  ).toBeVisible();
+  await finishImport(page, "wolf.ged");
+
+  await linkStarting(page, "Kuno Wolf").click();
+  await expect(pageTitle(page, "Kuno Wolf")).toBeVisible();
+  await expect(linkStarting(page, "Sabine Wolf").first()).toBeVisible();
+  await openOverview(app);
+  await expect(personCount(page, DEMO_PERSONS + 1)).toBeVisible();
+});
+
+e2e(
+  "the search of an import leads to the list with the person",
+  async (app) => {
+    const page = await openOverview(app);
+    await importInto(page, COUSIN_FILE);
+    const search = page.getByRole("searchbox", {
+      name: t("transfer:merge.search"),
+    });
+    const unchanged = byRoleStarting(
+      page,
+      "tab",
+      t("transfer:merge.tabs.same")
+    );
+    await expect(unchanged).toHaveAttribute("aria-selected", "false");
+    await search.fill("sabine 1965");
+    await expect(unchanged).toHaveAttribute("aria-selected", "true");
+    await search.fill("Zebulon");
+    await expect(
+      page.getByText(t("common:personPicker.noMatch", { query: "Zebulon" }))
+    ).toBeVisible();
+  }
+);
 
 // Nothing has to be answered: both stand in the tree, and the page after
 // the import leads to comparing them.

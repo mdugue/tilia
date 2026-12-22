@@ -254,8 +254,8 @@ class Pairing {
    * settle who a second person is, so it is tried until nobody is found.
    */
   bySimilarity(): void {
-    const hereByName = this.sketches.byName("here", "full");
-    const incomingByName = this.sketches.byName("incoming", "full");
+    const hereByName = this.sketches.by("here", "full");
+    const incomingByName = this.sketches.by("incoming", "full");
     let before = -1;
     while (before !== this.pairs.length) {
       before = this.pairs.length;

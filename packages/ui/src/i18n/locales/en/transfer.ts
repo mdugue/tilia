@@ -147,18 +147,26 @@ export default {
     },
     ask: {
       lead: "Is this the same person? Anyone you leave open is added as a person of their own. You can still compare and merge the two after the import.",
-      none: "Everything is clear, there’s nothing to decide.",
       reason: {
         birth: "Much of it matches, but the birth differs.",
         death: "Much of it matches, but the death differs.",
+        givenName: "Much of it matches, but one of them has more given names.",
         name: "So far only the name suggests it.",
         rival: "Someone else in the file could be this person, too.",
         several: "More than one person here could be meant.",
+        surname: "Much of it matches, but the surname differs.",
       },
       same: "Same person",
       two: "Two people",
       noneOfThem: "None of them",
       all: "Choose “Same person” for all",
+    },
+    search: "Search people",
+    assign: {
+      action: "Match…",
+      done: "Is {{name}} here",
+      title: "Who is {{name}} here?",
+      undo: "Undo the match",
     },
     facts: {
       parents: "Parents",
@@ -168,8 +176,7 @@ export default {
       more_other: "{{count, number}} more people",
     },
     branch: {
-      lead: "You can leave out what you don’t need, whole branches or single people.",
-      none: "The file brings no new people.",
+      lead: "You can leave out what you don’t need. If someone is already here, match them.",
       persons_one: "{{count, number}} person",
       persons_other: "{{count, number}} people",
       taken: "{{taken, number}} of {{total, number}} people",
@@ -186,7 +193,6 @@ export default {
     },
     gains: {
       lead: "Where the two differ, both are kept. The one you select comes first.",
-      none: "The file has nothing new about the people you know.",
       added: "Added: {{items}}",
       removed: "Removed: {{items}}",
       relatives: "Now related to: {{names}}",
@@ -220,7 +226,6 @@ export default {
     },
     same: {
       lead: "The file has nothing new about these people.",
-      none: "The file has something new about every person you know.",
       onlyHere_one:
         "{{count, number}} more person is only in this tree and stays as they are.",
       onlyHere_other:

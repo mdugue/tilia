@@ -1,4 +1,6 @@
+import { colognePhonetic } from "../phonetics/cologne";
 import { computeFacts } from "../sanity/context";
+import type { Span } from "../sanity/context";
 import {
   isUnknownName,
   livedApart,
@@ -12,7 +14,9 @@ import {
 import type { YearRange } from "../sanity/likeness";
 import type { Sex } from "../schema";
 import { comparableSex, relativesOf } from "../snapshot/selectors";
-import type { TreeSnapshot } from "../snapshot/types";
+import type { PersonName, TreeSnapshot } from "../snapshot/types";
+
+const GIVEN_BREAK = /[\s-]+/u;
 
 /** What two trees are compared by, person by person. */
 export interface Sketch {
@@ -25,14 +29,51 @@ export interface Sketch {
   isUnnamed: boolean;
   /** Like `full`, without the names that are not known. */
   named: ReadonlySet<string>;
+  /**
+   * `surname|given` with each given name by itself; the other keys go by
+   * the first one only. "Johannes Karl" and "Karl" meet here.
+   */
+  short: ReadonlySet<string>;
+  /** The given names one by one, of every name the person has. */
+  givens: readonly ReadonlySet<string>[];
+  /** `given|day` where the very day of the birth is known, else empty. */
+  bornOn: ReadonlySet<string>;
   birth: YearRange | null;
   death: YearRange | null;
 }
 
+/** The given names of a name one by one, as they sound. */
+const singleGivens = (name: PersonName): Set<string> =>
+  new Set(
+    isUnknownName(name.given)
+      ? []
+      : (name.given ?? "")
+          .split(GIVEN_BREAK)
+          .map(colognePhonetic)
+          .filter(Boolean)
+  );
+
+/** The day of the birth itself; a baptism or a year is not one. */
+const birthdayOf = (snapshot: TreeSnapshot, birth: Span | null) =>
+  birth &&
+  birth.min === birth.max &&
+  snapshot.events.get(birth.eventId)?.type === "birth"
+    ? birth.min
+    : null;
+
 export const sketchOf = (snapshot: TreeSnapshot, personId: string): Sketch => {
   const given = new Set<string>();
   const full = new Set<string>();
+  const givens: Set<string>[] = [];
+  const short = new Set<string>();
   for (const name of snapshot.namesByPerson.get(personId) ?? []) {
+    const single = singleGivens(name);
+    if (single.size > 0) {
+      givens.push(single);
+    }
+    for (const key of name.cologneSurname ? single : []) {
+      short.add(`${name.cologneSurname}|${key}`);
+    }
     if (name.cologneGiven) {
       given.add(name.cologneGiven);
       if (name.cologneSurname) {
@@ -41,16 +82,26 @@ export const sketchOf = (snapshot: TreeSnapshot, personId: string): Sketch => {
     }
   }
   const { birth, death } = computeFacts(snapshot, personId);
+  const birthday = birthdayOf(snapshot, birth);
   return {
     birth: yearRangeOf(snapshot, birth),
+    bornOn: new Set(
+      birthday === null
+        ? []
+        : givens.flatMap((names) =>
+            [...names].map((key) => `${key}|${birthday}`)
+          )
+    ),
     death: yearRangeOf(snapshot, death),
     full,
     given,
+    givens,
     isUnnamed: (snapshot.namesByPerson.get(personId) ?? []).every((name) =>
       isUnknownName(name.given)
     ),
     named: nameKeysOf(snapshot, personId),
     sex: comparableSex(snapshot, personId),
+    short,
   };
 };
 
@@ -73,6 +124,15 @@ export const fits = (a: Sketch, b: Sketch): boolean =>
  */
 export const datedAlike = (a: Sketch, b: Sketch): boolean =>
   yearsAgree(a.birth, b.birth) || yearsClose(a.death, b.death);
+
+const isAmong = (names: ReadonlySet<string>, others: ReadonlySet<string>) =>
+  [...names].every((name) => others.has(name));
+
+/** All given names of the one are among those of the other. */
+export const isPartOfName = (a: Sketch, b: Sketch): boolean =>
+  a.givens.some((one) =>
+    b.givens.some((other) => isAmong(one, other) || isAmong(other, one))
+  );
 
 /** A relative of the same given name whom nothing speaks against. */
 export const looksLike = (a: Sketch, b: Sketch): boolean =>
@@ -99,14 +159,14 @@ export class Sketches {
     return sketch;
   }
 
-  /** The persons of one side by the sound of each of their whole names. */
-  byName(
+  /** The persons of one side by each of their keys of one kind. */
+  by(
     side: "here" | "incoming",
-    names: "full" | "named"
+    keys: "bornOn" | "full" | "named" | "short"
   ): Map<string, string[]> {
     const index = new Map<string, string[]>();
     for (const personId of this[side].persons.keys()) {
-      for (const key of this.of(side, personId)[names]) {
+      for (const key of this.of(side, personId)[keys]) {
         const list = index.get(key) ?? [];
         list.push(personId);
         index.set(key, list);

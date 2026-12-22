@@ -4,6 +4,7 @@ import { formatName } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 
 import { MeasuredList } from "../../components/data-table/measured-list";
+import { Highlight } from "../../components/highlight";
 import { PersonTextView } from "../../components/person-text";
 import { useTranslation } from "../../i18n";
 import { setKeep, setLead } from "../../state/merging";
@@ -123,7 +124,7 @@ const KnownRow = ({ known, here, incoming, answers }: KnownRowProps) => {
         <PersonTextView
           className="max-sm:col-span-2"
           facts={words.lifespan(here, hereId)}
-          name={name}
+          name={<Highlight text={name} />}
           sex={here.persons.get(hereId)?.sex}
         />
         <span className="text-muted-foreground col-start-1 text-xs">
@@ -198,9 +199,6 @@ interface KnownProps {
 export const Known = ({ known, here, incoming, answers }: KnownProps) => {
   const { t } = useTranslation("transfer");
   const words = useMergeWords();
-  if (known.length === 0) {
-    return <Lead>{t("merge.gains.none")}</Lead>;
-  }
   return (
     <>
       <Lead>{t("merge.gains.lead")}</Lead>

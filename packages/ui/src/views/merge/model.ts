@@ -67,12 +67,20 @@ export interface KnownPerson {
   change: { isTaken: boolean } | null;
 }
 
+/** New persons who belong together; a search leaves some of them. */
+export interface ListedBranch extends NewBranch {
+  /** How many they are without a search. */
+  size: number;
+}
+
 /** What a file brings, sorted by what there is to decide about it. */
 export interface MergeModel {
   options: MergeOptions;
   plan: MergePlan;
   questions: Question[];
-  branches: NewBranch[];
+  /** Persons the user said are someone here, without being asked. */
+  assigned: (PersonPair & { xref: string })[];
+  branches: ListedBranch[];
   /** New persons that are taken, but for those a question is open about. */
   newCount: number;
   known: KnownPerson[];
@@ -201,6 +209,13 @@ export const mergeModelOf = (
   });
   const inQuestion = new Set(questions.map(({ incomingId }) => incomingId));
 
+  const assigned = pairs.flatMap((pair) => {
+    const xref = xrefOf(pair.incomingId);
+    return pair.basis === "chosen" && xref && !inQuestion.has(pair.incomingId)
+      ? [{ ...pair, xref }]
+      : [];
+  });
+
   const knownOf = (pair: PersonPair): KnownPerson => {
     const person = here.persons.get(pair.hereId);
     const gained = gains.get(pair.hereId) ?? null;
@@ -265,7 +280,11 @@ export const mergeModelOf = (
       .map((person) => person.id)
   );
   return {
-    branches: branchesOf(theirs, newIds),
+    assigned,
+    branches: branchesOf(theirs, newIds).map((branch) => ({
+      ...branch,
+      size: branch.ids.length,
+    })),
     changedIds: changed.map(({ pair }) => pair.hereId),
     deletedIds,
     known: inOrder([...changed, ...setApart]),

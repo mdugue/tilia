@@ -145,6 +145,65 @@ describe("persons only the user can tell (D-140)", () => {
     ]);
   });
 
+  test("another partner does not speak against it, other parents do", async () => {
+    const here = await read(
+      ...person("H1", "Clara /Winter/"),
+      ...person("H2", "Paul /Sommer/"),
+      ...person("H3", "Ida /Sommer/"),
+      ...family("F1", "HUSB @H2@", "WIFE @H1@", "CHIL @H3@")
+    );
+    const family2 = [
+      ...person("I2", "Max /Herbst/"),
+      ...person("I3", "Otto /Winter/"),
+      ...person("I4", "Emma /Lenz/"),
+      ...family("F1", "HUSB @I2@", "WIFE @I1@"),
+      ...family("F2", "HUSB @I3@", "WIFE @I4@", "CHIL @I1@"),
+    ];
+    const file = await read(
+      ...person("I1", "Clara /Winter/", { birth: "24 FEB 1903" }),
+      ...family2
+    );
+    expect(doubtsOf(here, file)).toEqual([["I1", "name", ["H1"]]]);
+    expect(doubtsOf(file, here)).toEqual([["H1", "name", ["I1"]]]);
+
+    const withParents = await read(
+      ...person("H1", "Clara /Winter/"),
+      ...person("H2", "Hugo /Winter/"),
+      ...person("H3", "Rosa /Kern/"),
+      ...family("F1", "HUSB @H2@", "WIFE @H3@", "CHIL @H1@")
+    );
+    expect(doubtsOf(withParents, file)).toEqual([]);
+  });
+
+  test("the only namesake with a birth a few years off is asked about", async () => {
+    const here = await read(
+      ...person("H1", "Clara /Winter/", { birth: "1903" })
+    );
+    const off = async (birth: string) =>
+      doubtsOf(here, await read(...person("I1", "Clara /Winter/", { birth })));
+    expect(await off("1909")).toEqual([["I1", "birth", ["H1"]]]);
+    expect(await off("1930")).toEqual([]);
+  });
+
+  test("a second given name and another surname are asked about where a date agrees", async () => {
+    const here = await read(
+      ...person("H1", "Johannes Karl /Winter/", { birth: "1903" }),
+      ...person("H2", "Clara /Winter/", { birth: "24 FEB 1905" })
+    );
+    const file = await read(
+      ...person("I1", "Karl /Winter/", { birth: "1903" }),
+      ...person("I2", "Clara /Lenz/", { birth: "24 FEB 1905" }),
+      // The name they share is one of two that differ: another person.
+      ...person("I3", "Emil Karl /Winter/", { birth: "1903" }),
+      // Without the day itself, the surname would have to be the same.
+      ...person("I4", "Clara /Kern/", { birth: "1905" })
+    );
+    expect(doubtsOf(here, file)).toEqual([
+      ["I1", "givenName", ["H1"]],
+      ["I2", "surname", ["H2"]],
+    ]);
+  });
+
   test("one of the file who fits two persons here can be either", async () => {
     const here = await read(
       ...person("H1", "Georg /Richter/", { birth: "1728" }),
