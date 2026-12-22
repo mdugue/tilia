@@ -12,6 +12,12 @@ export default {
       memory:
         "Un proyecto vacío. Solo se conserva hasta que cierres o recargues la pestaña.",
     },
+    choosePlace: "Elegir ubicación…",
+    inBrowserHint:
+      "El proyecto quedará en este navegador. También puedes guardarlo como archivo más adelante.",
+    inFile: "Guardar en un archivo en tu equipo",
+    inFileHint:
+      "En el siguiente paso eliges dónde. Después, Urahn lo mantiene al día por sí solo.",
     nameLabel: "Nombre del proyecto",
     title: "Nuevo proyecto",
   },

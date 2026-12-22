@@ -79,7 +79,32 @@ const createHost = () => {
   return { host, sizes };
 };
 
+/** A handle that takes one of the same name for the same file. */
+const sameByName = (slot: FileSlot | null): FileSlot | null =>
+  slot &&
+  Object.assign(slot, {
+    isSameEntry: async (other: FileSlot) =>
+      await Promise.resolve(other.name === slot.name),
+  });
+
 const FILE = "Vogel.urahn";
+
+describe("a file chosen for a project", () => {
+  test("knows whether it is another project's file", async () => {
+    const { host } = createHost();
+    const files = createLinkedFileAdapter({
+      ...host,
+      choose: async (name) => sameByName(await host.choose(name)),
+    });
+    const first = await files.choose(FILE);
+    await first?.linkTo("first");
+    const again = await files.choose(FILE);
+    expect(await again?.isFileOf("first")).toBe(true);
+    expect(await again?.isFileOf("second")).toBe(false);
+    const other = await files.choose("Lindner.urahn");
+    expect(await other?.isFileOf("first")).toBe(false);
+  });
+});
 
 describe("a file picked to be opened", () => {
   test("is read, and tied to a project as the app's own", async () => {

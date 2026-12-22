@@ -171,6 +171,8 @@ export interface LinkedFile {
 /** A place the user chose for a project file, not yet tied to a project. */
 export interface LinkedFileChoice {
   name: string;
+  /** Whether it is the very file a project is kept in already. */
+  isFileOf: (projectId: string) => Promise<boolean>;
   linkTo: (projectId: string) => Promise<LinkedFile>;
 }
 

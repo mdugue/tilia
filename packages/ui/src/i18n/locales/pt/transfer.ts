@@ -42,7 +42,11 @@ export default {
   file: {
     saved: "Salvo em {{name}}",
     linked: "O Urahn agora mantém “{{name}}” atualizado",
-    leftBehind: "O arquivo anterior fica onde está, mas não é mais atualizado.",
+    leftBehind:
+      "O arquivo anterior, “{{name}}”, fica onde está, mas não é mais atualizado.",
+    readIn: "“{{name}}” está aberto",
+    readInHint:
+      "O que você mudar agora fica só neste navegador, ainda não no arquivo.",
     nameKept: "O arquivo ainda se chama “{{name}}”.",
     problem: {
       "changed-outside": {
@@ -169,6 +173,7 @@ export default {
     title: "Mesclar com {{name}}",
   },
   report: {
+    keptHere: "O projeto está agora neste navegador.",
     counts: {
       citations: "Citações",
       events: "Eventos",
@@ -212,6 +217,8 @@ export default {
   },
   status: {
     file: "Salvo em {{name}}",
+    fileKept: "Salvo em arquivo",
+    saving: "Salvando…",
     fileSaving: "Salvando em {{name}}…",
     local: "Só neste navegador",
     never: "Ainda não salvo como arquivo",

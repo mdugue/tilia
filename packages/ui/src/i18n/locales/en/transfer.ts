@@ -42,7 +42,11 @@ export default {
   file: {
     saved: "Saved to {{name}}",
     linked: "Urahn now keeps “{{name}}” up to date",
-    leftBehind: "The previous file stays where it is but is no longer updated.",
+    leftBehind:
+      "The previous file “{{name}}” stays where it is but is no longer updated.",
+    readIn: "“{{name}}” is open",
+    readInHint:
+      "Anything you change now is in this browser only, not in the file yet.",
     nameKept: "The file is still called “{{name}}”.",
     problem: {
       "changed-outside": {
@@ -170,6 +174,7 @@ export default {
     title: "Merge with {{name}}",
   },
   report: {
+    keptHere: "The project is now in this browser.",
     counts: {
       citations: "Citations",
       events: "Events",
@@ -213,6 +218,8 @@ export default {
   },
   status: {
     file: "Saved to {{name}}",
+    fileKept: "Saved to file",
+    saving: "Saving…",
     fileSaving: "Saving to {{name}}…",
     local: "In this browser only",
     never: "Not saved as a file yet",

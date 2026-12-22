@@ -45,6 +45,14 @@ interface MovableSlot extends FileSlot {
 const isMovable = (handle: FileSlot): handle is MovableSlot =>
   "move" in handle && typeof handle.move === "function";
 
+/** A handle that can tell whether another one is the same file. */
+interface ComparableSlot extends FileSlot {
+  isSameEntry: (other: FileSlot) => Promise<boolean>;
+}
+
+const isComparable = (handle: FileSlot): handle is ComparableSlot =>
+  "isSameEntry" in handle && typeof handle.isSameEntry === "function";
+
 /**
  * Where file handles come from and where they are kept between visits.
  * The app's own is `systemFileHost`; the end-to-end tests bring one that
@@ -221,10 +229,22 @@ export const createLinkedFileAdapter = <Handle extends FileSlot>(
     await host.save(record);
     return await describe(record);
   };
+  const isFileOf = async (
+    handle: Handle,
+    projectId: string
+  ): Promise<boolean> => {
+    const record = await host.get(projectId);
+    return (
+      record !== null &&
+      isComparable(handle) &&
+      (await handle.isSameEntry(record.handle))
+    );
+  };
   /** A file read as it is now, and its place, to be tied as it was read. */
   const opened = async (handle: Handle) => {
     const { file, lastModified } = await readSlot(handle);
     const place: LinkedFileChoice = {
+      isFileOf: async (projectId) => await isFileOf(handle, projectId),
       linkTo: async (projectId) => await link(handle, projectId, lastModified),
       name: handle.name,
     };
@@ -246,6 +266,7 @@ export const createLinkedFileAdapter = <Handle extends FileSlot>(
       const handle = await host.choose(suggestedName);
       return handle
         ? {
+            isFileOf: async (projectId) => await isFileOf(handle, projectId),
             linkTo: async (projectId) => await link(handle, projectId),
             name: handle.name,
           }

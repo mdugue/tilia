@@ -58,7 +58,6 @@ import { GO_COMMAND } from "../keys/go-keys";
 import { Keys } from "../keys/keys";
 import { runSave } from "../lib/backup-action";
 import { useLabels } from "../lib/labels";
-import { runDuplicate } from "../lib/project-actions";
 import { run } from "../lib/run";
 import { searchWords } from "../lib/search";
 import { namePartsWithForms } from "../lib/search-texts";
@@ -73,6 +72,7 @@ import { nameScriptPreference, themePreference } from "../state/settings";
 import { openNewPerson, openPalette, useUi } from "../state/ui";
 import { openExport } from "./export-dialog";
 import { NAV_ITEMS, useShownNavItems } from "./nav";
+import { openDuplicate } from "./project-actions";
 import { openProjects } from "./projects-dialog";
 import { openRename } from "./rename-dialog";
 import { openShortcutHelp } from "./shortcut-help";
@@ -307,7 +307,7 @@ const useActionEntries = (): Entry[] => {
       icon: CopyIcon,
       label: t("palette.duplicateProject"),
       run: () => {
-        void runDuplicate();
+        afterClose = openDuplicate;
       },
       value: "action:duplicate",
     },

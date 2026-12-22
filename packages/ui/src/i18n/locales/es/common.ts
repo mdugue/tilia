@@ -121,6 +121,10 @@ export default {
       text: "Ciérralo allí y podrás eliminarlo.",
       title: "El proyecto está abierto en otra pestaña",
     },
+    "own-file": {
+      text: "Dale al otro proyecto un nombre de archivo propio para conservar los dos.",
+      title: "Ese es el archivo de «{{project}}»",
+    },
     "poster-changed": {
       text: "Cambiaste el póster o saliste de él mientras se creaba el archivo. Guárdalo otra vez.",
       title: "El póster no se guardó",

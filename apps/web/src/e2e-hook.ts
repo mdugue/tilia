@@ -59,7 +59,10 @@ const memoryFileHost = (): LinkedFileHost<FileSlot> => {
   /** A handle; it goes on naming its file once that is renamed (`move`). */
   const slot = (
     first: string
-  ): FileSlot & { move: (to: string) => Promise<void> } => {
+  ): FileSlot & {
+    isSameEntry: (other: FileSlot) => Promise<boolean>;
+    move: (to: string) => Promise<void>;
+  } => {
     let name = first;
     return {
       createWritable: async () => {
@@ -92,6 +95,7 @@ const memoryFileHost = (): LinkedFileHost<FileSlot> => {
           size: bytes.length,
         });
       },
+      isSameEntry: async (other) => await Promise.resolve(other.name === name),
       // As the browser does for a file of its own: a name taken is refused.
       move: async (to) => {
         const file = files.get(name);

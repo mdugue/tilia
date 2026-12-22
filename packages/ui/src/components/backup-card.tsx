@@ -2,6 +2,7 @@ import { Button } from "@ui-sdk/react/button";
 import type { TFunction } from "i18next";
 import {
   ArrowUpRightIcon,
+  FolderInputIcon,
   HardDriveDownloadIcon,
   ShareIcon,
 } from "lucide-react";
@@ -33,9 +34,13 @@ import {
 
 const DESKTOP_APP_URL = "https://urahn.app/";
 
-interface BackupLine {
+export interface BackupLine {
   level: BackupLevel;
   label: string;
+  /** The label where there is little room, without the file's name. */
+  short?: string;
+  /** What tells one place the project is kept in from another. */
+  place: string;
 }
 
 const lineOf = (
@@ -59,11 +64,17 @@ const fileLine = (
   t: TFunction<"transfer">
 ): BackupLine => {
   if (problem) {
-    return { label: t(`file.problem.${problem}.line`), level: "urgent" };
+    return {
+      label: t(`file.problem.${problem}.line`),
+      level: "urgent",
+      place: name,
+    };
   }
   return {
     label: t(pending ? "status.fileSaving" : "status.file", { name }),
     level: "calm",
+    place: name,
+    short: t(pending ? "status.saving" : "status.fileKept"),
   };
 };
 
@@ -83,15 +94,18 @@ export const useBackupLine = (): BackupLine | null => {
     return {
       label: t(`folder.problem.${folderProblem}.line`),
       level: "urgent",
+      place: storage,
     };
   }
   if (link.file) {
     return fileLine(link.file.name, link.problem, link.pending, t);
   }
   if (storage === "memory") {
-    return { label: t("status.volatile"), level: "urgent" };
+    return { label: t("status.volatile"), level: "urgent", place: storage };
   }
-  return status ? { label: lineOf(status, age, t), level: status.level } : null;
+  return status
+    ? { label: lineOf(status, age, t), level: status.level, place: storage }
+    : null;
 };
 
 const DOT_CLASS: Record<BackupLevel, string> = {
@@ -203,6 +217,29 @@ const SaveButton = ({
   );
 };
 
+/**
+ * After a file was read in: where its project is now, with the way to a
+ * file of its own. Nothing where the app keeps it in a folder already.
+ */
+export const KeepReadIn = () => {
+  const { t } = useTranslation("transfer");
+  const kept = useKeptInFile();
+  if (!needsBackup(useProjectStorage()) || kept) {
+    return null;
+  }
+  return (
+    <div className="border-border flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center">
+      <p className="min-w-0 flex-1 text-sm text-pretty">
+        {t("report.keptHere")}
+      </p>
+      <Button className="shrink-0" onClick={runSave}>
+        <HardDriveDownloadIcon aria-hidden="true" />
+        {t("backup.action")}
+      </Button>
+    </div>
+  );
+};
+
 /** What keeps the project from reaching its file or folder on the computer. */
 const WriteProblem = () => {
   const { t } = useTranslation("transfer");
@@ -278,12 +315,23 @@ const Kept = () => {
   );
 };
 
-/** The quieter ways: export and the desktop app. */
+/** The quieter ways: another place, export and the desktop app. */
 const Further = ({ onLeave }: { onLeave?: () => void }) => {
   const { t } = useTranslation("transfer");
   const onWeb = useApp((state) => state.platform?.kind === "web");
+  const kept = useKeptInFile();
   return (
     <div className="border-border -mx-1 mt-1 flex flex-col border-t pt-2">
+      {kept ? (
+        <Button
+          className="w-full justify-start"
+          data-variant="ghost"
+          onClick={runLinkFile}
+        >
+          <FolderInputIcon aria-hidden="true" />
+          {t("shell:project.move")}
+        </Button>
+      ) : null}
       <Button
         className="w-full justify-start"
         data-variant="ghost"

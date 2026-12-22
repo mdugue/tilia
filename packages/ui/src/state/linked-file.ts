@@ -1,5 +1,5 @@
 import { createLocalStorage } from "@ui-sdk/core";
-import { createFlusher } from "@urahn/core";
+import { createFlusher, KnownProblemError } from "@urahn/core";
 import type {
   LinkedFile,
   LinkedFileAdapter,
@@ -258,6 +258,26 @@ export const chooseProjectFile = async (
 ): Promise<LinkedFileChoice | null> =>
   (await adapter()?.choose(exportFileName(project, "urahn"))) ?? null;
 
+/**
+ * Asks for the file of a project about to be made (a new one, a copy).
+ * `null` when the user cancels. The open project's own file is refused, or
+ * its tree would be gone from the computer: the browser has emptied the
+ * file by then, so it is written again.
+ */
+export const chooseNewProjectFile = async (
+  name: string
+): Promise<LinkedFileChoice | null> => {
+  const choice = await chooseProjectFile(name);
+  const projectId = openProjectId();
+  if (choice && projectId && (await choice.isFileOf(projectId))) {
+    await write(true);
+    throw new KnownProblemError("own-file", {
+      params: { project: projectName(useApp.getState()) },
+    });
+  }
+  return choice;
+};
+
 /** Ties a chosen file to the open project and writes it. */
 export const linkFile = async (choice: LinkedFileChoice): Promise<void> => {
   const projectId = openProjectId();
@@ -301,17 +321,27 @@ export const tieOpenedFile = async (
   }
 };
 
-/** Chooses a file for the open project and writes it. False when cancelled. */
-export const linkProjectFile = async (): Promise<boolean> => {
+/**
+ * Chooses a file for the open project and writes it; `null` when cancelled.
+ * `leftBehind` is the file it was kept in until then, if that still lies
+ * where it was.
+ */
+export const linkProjectFile = async (): Promise<{
+  leftBehind: string | null;
+} | null> => {
   const state = useApp.getState();
-  const choice = state.project
-    ? await chooseProjectFile(projectName(state))
-    : null;
-  if (!choice) {
-    return false;
+  const projectId = openProjectId();
+  const { file, problem } = useLinkedFile.getState();
+  const choice = projectId ? await chooseProjectFile(projectName(state)) : null;
+  if (!(projectId && choice)) {
+    return null;
   }
+  const stays =
+    file !== null &&
+    problem !== "missing" &&
+    !(await choice.isFileOf(projectId));
   await linkFile(choice);
-  return true;
+  return { leftBehind: stays ? file.name : null };
 };
 
 /** Whether another project here is kept in a file of this name. */
@@ -328,12 +358,20 @@ const isNameOfOther = async (
   return files.some((file) => file?.name.toLowerCase() === name.toLowerCase());
 };
 
+/** Whether the file can take a new name of its project, as far as is known. */
+export const canFollow = ({
+  file,
+  problem,
+}: Pick<LinkState, "file" | "problem">): boolean =>
+  file?.canRename === true && (problem === null || problem === "not-allowed");
+
 /**
  * Lets the open project's file follow a new name of the project. Called
  * right from the click, which the browser asks for. False when the file
  * kept its name: the browser cannot rename it, it is out of reach, or the
  * name is taken. Where another project's file bears the name, nobody can
- * tell whether it lies in the same folder, and it would be replaced.
+ * tell whether it lies in the same folder, and it would be replaced. After
+ * a restart of the browser the file has to be allowed again: asked here.
  */
 export const renameLinkedFile = async (project: string): Promise<boolean> => {
   const projectId = openProjectId();
@@ -342,11 +380,11 @@ export const renameLinkedFile = async (project: string): Promise<boolean> => {
   if (!(projectId && file) || file.name === name) {
     return true;
   }
-  if (
-    !file.canRename ||
-    problem !== null ||
-    (await isNameOfOther(projectId, name))
-  ) {
+  if (!canFollow({ file, problem }) || (await isNameOfOther(projectId, name))) {
+    return false;
+  }
+  const waits = problem === "not-allowed";
+  if (waits && !(await adapter()?.allow(projectId))) {
     return false;
   }
   // A write that still runs holds the file.
@@ -357,6 +395,9 @@ export const renameLinkedFile = async (project: string): Promise<boolean> => {
   }
   if (openProjectId() === projectId) {
     useLinkedFile.setState(linkOf(renamed));
+    if (waits) {
+      await write();
+    }
   }
   return true;
 };

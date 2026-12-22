@@ -45,7 +45,7 @@ import { openWelcome } from "./welcome-dialog";
 const projectsDialog = createDialogController();
 
 /** How a project is shown by where it is kept. */
-export const PROJECT_ICON: Record<ProjectRef["location"], LucideIcon> = {
+const PROJECT_ICON: Record<ProjectRef["location"], LucideIcon> = {
   folder: FolderOpenIcon,
   opfs: HardDriveIcon,
 };
@@ -103,6 +103,19 @@ const useLinkedName = (projectId: string): string | null => {
   return name;
 };
 
+/** The sign of a project by where it is kept, a file on the computer first. */
+export const ProjectIcon = ({
+  className,
+  project,
+}: {
+  className?: string;
+  project: ProjectRef;
+}) => {
+  const file = useLinkedName(project.id);
+  const Icon = file ? FileCheckIcon : PROJECT_ICON[project.location];
+  return <Icon aria-hidden="true" className={className} />;
+};
+
 const ProjectRow = ({ project }: { project: ProjectRef }) => {
   const { t } = useTranslation("start");
   const locale = useLocale();
@@ -124,7 +137,6 @@ const ProjectRow = ({ project }: { project: ProjectRef }) => {
     }
   };
   const file = useLinkedName(project.id);
-  const Icon = file ? FileCheckIcon : PROJECT_ICON[project.location];
   return (
     <li className="flex items-center gap-1 pe-1" data-slot="project-row">
       <button
@@ -135,9 +147,9 @@ const ProjectRow = ({ project }: { project: ProjectRef }) => {
         }}
         type="button"
       >
-        <Icon
-          aria-hidden="true"
+        <ProjectIcon
           className="text-muted-foreground size-4 shrink-0"
+          project={project}
         />
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium">{project.name}</span>

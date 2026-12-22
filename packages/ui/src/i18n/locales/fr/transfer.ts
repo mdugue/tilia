@@ -46,7 +46,10 @@ export default {
     saved: "Enregistré dans {{name}}",
     linked: "Urahn tient désormais «\u00A0{{name}}\u00A0» à jour",
     leftBehind:
-      "L’ancien fichier reste à sa place, mais n’est plus mis à jour.",
+      "L’ancien fichier «\u00A0{{name}}\u00A0» reste à sa place, mais n’est plus mis à jour.",
+    readIn: "«\u00A0{{name}}\u00A0» est ouvert",
+    readInHint:
+      "Ce que vous modifiez à présent est dans ce navigateur, pas encore dans le fichier.",
     nameKept: "Le fichier s’appelle toujours «\u00A0{{name}}\u00A0».",
     problem: {
       "changed-outside": {
@@ -175,6 +178,7 @@ export default {
     title: "Fusionner avec {{name}}",
   },
   report: {
+    keptHere: "Le projet est maintenant dans ce navigateur.",
     counts: {
       citations: "Citations",
       events: "Événements",
@@ -218,6 +222,8 @@ export default {
   },
   status: {
     file: "Enregistré dans {{name}}",
+    fileKept: "Enregistré dans un fichier",
+    saving: "Enregistrement…",
     fileSaving: "Enregistrement dans {{name}}…",
     local: "Dans ce navigateur uniquement",
     never: "Pas encore enregistré comme fichier",

@@ -9,6 +9,7 @@ import {
 } from "@ui-sdk/react/dialog";
 import { useId, useState } from "react";
 
+import { KeepReadIn } from "../components/backup-card";
 import { KeptList } from "../components/kept-list";
 import { useTranslation } from "../i18n";
 import { summarizeKept } from "../lib/kept-structures";
@@ -163,6 +164,7 @@ export const ImportReportDialog = () => {
                 </ul>
               </details>
             ) : null}
+            <KeepReadIn />
             <div className="flex justify-end">
               <DialogClose data-variant="solid">
                 {t("common:actions.close")}

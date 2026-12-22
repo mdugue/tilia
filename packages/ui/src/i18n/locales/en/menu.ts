@@ -30,7 +30,7 @@ export default {
     open: "Open File…",
     newProject: "New Project…",
     rename: "Rename Project…",
-    duplicate: "Duplicate Project",
+    duplicate: "Duplicate Project…",
     loadDemo: "Load Example Family",
     newPerson: "New Person…",
     openFolder: "Open Project Folder…",

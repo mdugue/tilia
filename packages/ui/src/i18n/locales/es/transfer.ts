@@ -44,7 +44,10 @@ export default {
     saved: "Guardado en {{name}}",
     linked: "Urahn mantiene ahora «{{name}}» al día",
     leftBehind:
-      "El archivo anterior se queda en su sitio, pero ya no se actualiza.",
+      "El archivo anterior, «{{name}}», se queda en su sitio, pero ya no se actualiza.",
+    readIn: "«{{name}}» está abierto",
+    readInHint:
+      "Lo que cambies a partir de ahora está solo en este navegador, todavía no en el archivo.",
     nameKept: "El archivo se sigue llamando «{{name}}».",
     problem: {
       "changed-outside": {
@@ -172,6 +175,7 @@ export default {
     title: "Combinar con {{name}}",
   },
   report: {
+    keptHere: "El proyecto está ahora en este navegador.",
     counts: {
       citations: "Citas",
       events: "Eventos",
@@ -215,6 +219,8 @@ export default {
   },
   status: {
     file: "Guardado en {{name}}",
+    fileKept: "Guardado en archivo",
+    saving: "Guardando…",
     fileSaving: "Guardando en {{name}}…",
     local: "Solo en este navegador",
     never: "Aún no se guardó como archivo",

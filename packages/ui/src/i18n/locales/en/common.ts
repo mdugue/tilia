@@ -120,6 +120,10 @@ export default {
       text: "Close it there, and it can be deleted.",
       title: "The project is open in another tab",
     },
+    "own-file": {
+      text: "Give the other project a file name of its own so that both are kept.",
+      title: "That file belongs to “{{project}}”",
+    },
     "poster-changed": {
       text: "It was changed or closed while the file was being made. Save it again.",
       title: "The poster wasn’t saved",

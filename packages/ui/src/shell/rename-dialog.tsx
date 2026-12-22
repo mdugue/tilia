@@ -14,7 +14,7 @@ import { useState } from "react";
 import { useTranslation } from "../i18n";
 import { runRename } from "../lib/project-actions";
 import { exportFileName, projectName, useApp } from "../state/app";
-import { useLinkedFile } from "../state/linked-file";
+import { canFollow, useLinkedFile } from "../state/linked-file";
 import { sidebarDrawer } from "./sidebar-layout";
 
 const renameDialog = createDialogController();
@@ -32,7 +32,7 @@ const RenameForm = () => {
   const [name, setName] = useState(current);
   const next = name.trim();
   // What the file is called afterwards, said before and not after.
-  const follows = file?.canRename === true && problem === null;
+  const follows = canFollow({ file, problem });
   const fileHint = follows
     ? t("project.renameFile", {
         name: exportFileName(next || current, "urahn"),

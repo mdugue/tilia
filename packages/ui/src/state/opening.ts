@@ -8,6 +8,7 @@ import {
 import type { LinkedFileChoice, PickedFile, ProjectRef } from "@urahn/core";
 
 import { i18n } from "../i18n";
+import { runSave } from "../lib/backup-action";
 import { run } from "../lib/run";
 import { openFileChoice } from "../shell/file-choice-dialog";
 import { askFileState } from "../shell/file-state-dialog";
@@ -26,6 +27,7 @@ import {
 } from "./app";
 import { linkedFileOf, tieOpenedFile, useLinkedFile } from "./linked-file";
 import { beginMerge, mergeOffered } from "./merging";
+import { storageKindOf } from "./storage";
 import { projectOfTree } from "./trees";
 
 /*
@@ -95,6 +97,31 @@ const tieIfFree = async (
   if (at.own || (await linkedFileOf(projectId)) === null) {
     await tieOpenedFile(at.place, options);
   }
+};
+
+/** How long the note on a file that is not written stays. */
+const READ_IN_MS = 12_000;
+
+/**
+ * A project file opened without its place (dropped, or in a browser that
+ * keeps the place to itself) was read in: what is changed from now on does
+ * not reach it. Said at once, with the way to a file that is kept.
+ */
+const noteReadIn = (file: PickedFile): void => {
+  if (
+    storageKindOf(requirePlatform()) !== "browser" ||
+    useLinkedFile.getState().file
+  ) {
+    return;
+  }
+  toast(i18n.t("transfer:file.readIn", { name: file.name }), {
+    action: {
+      label: i18n.t("transfer:backup.remindAction"),
+      onAction: runSave,
+    },
+    description: i18n.t("transfer:file.readInHint"),
+    duration: READ_IN_MS,
+  });
 };
 
 /**
@@ -247,6 +274,7 @@ const openOther = async (
   }
   if (made && isArchiveFile(file)) {
     await tieIfFree(at, { behind: false });
+    noteReadIn(file);
   }
   return made;
 };

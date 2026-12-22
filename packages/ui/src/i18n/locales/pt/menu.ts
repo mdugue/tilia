@@ -34,7 +34,7 @@ export default {
     open: "Abrir arquivo…",
     newProject: "Novo projeto…",
     rename: "Renomear projeto…",
-    duplicate: "Duplicar projeto",
+    duplicate: "Duplicar projeto…",
     loadDemo: "Carregar a família de exemplo",
     newPerson: "Nova pessoa…",
     openFolder: "Abrir pasta de projeto…",

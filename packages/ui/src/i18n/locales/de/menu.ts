@@ -30,7 +30,7 @@ export default {
     open: "Datei öffnen …",
     newProject: "Neues Projekt …",
     rename: "Projekt umbenennen …",
-    duplicate: "Projekt duplizieren",
+    duplicate: "Projekt duplizieren …",
     loadDemo: "Beispielfamilie laden",
     newPerson: "Neue Person …",
     openFolder: "Projektordner öffnen …",

@@ -31,9 +31,11 @@ import {
   ArrowLeftRightIcon,
   ChevronsUpDownIcon,
   CopyIcon,
+  FileCheckIcon,
   FileUpIcon,
   FolderInputIcon,
   HardDriveDownloadIcon,
+  HardDriveIcon,
   KeyboardIcon,
   LayersIcon,
   PencilIcon,
@@ -58,6 +60,7 @@ import {
   useBackupLine,
   useKeptInFile,
 } from "../components/backup-card";
+import type { BackupLine } from "../components/backup-card";
 import { ContextMenu } from "../components/context-menu";
 import { PersonCard, personCard } from "../components/person-card";
 import { TutorialPlayer } from "../components/tutorials/tutorial-video";
@@ -70,7 +73,6 @@ import { moveRegion, openFocusedMenu } from "../keys/regions";
 import { useRevealKeys } from "../keys/reveal";
 import { focusSearch } from "../keys/targets";
 import { runLinkFile, runSave } from "../lib/backup-action";
-import { runDuplicate } from "../lib/project-actions";
 import { run } from "../lib/run";
 import { stepWithKeys } from "../lib/undo-keys";
 import { useIsMobile } from "../lib/use-media-query";
@@ -97,10 +99,15 @@ import { Logo } from "./logo";
 import { NAV_GROUPS, navItemShown, SETTINGS_ITEM } from "./nav";
 import type { NavItem } from "./nav";
 import { usePageTitle } from "./page-title";
-import { CreateProjectDialog, openCreateProject } from "./project-actions";
+import {
+  CreateProjectDialog,
+  DuplicateDialog,
+  openCreateProject,
+  openDuplicate,
+} from "./project-actions";
 import {
   openProjects,
-  PROJECT_ICON,
+  ProjectIcon,
   ProjectsDialog,
   switchTo,
 } from "./projects-dialog";
@@ -149,11 +156,6 @@ const NavLink = ({ item, route }: { item: NavItem; route: Route }) => {
       </a>
     </KeyTip>
   );
-};
-
-const ProjectIcon = ({ location }: { location: ProjectRef["location"] }) => {
-  const Icon = PROJECT_ICON[location];
-  return <Icon aria-hidden="true" />;
 };
 
 /** How many other projects the project menu offers directly. */
@@ -225,12 +227,7 @@ const ProjectMenu = () => {
             {t("project.backup")}
           </MenuItem>
         )}
-        <MenuItem
-          onSelect={() => {
-            void runDuplicate();
-          }}
-          value="duplicate"
-        >
+        <MenuItem onSelect={openDuplicate} value="duplicate">
           <CopyIcon aria-hidden="true" />
           {t("project.duplicate")}
         </MenuItem>
@@ -274,7 +271,7 @@ const ProjectMenu = () => {
                 }}
                 value={`project:${project.id}`}
               >
-                <ProjectIcon location={project.location} />
+                <ProjectIcon project={project} />
                 <span className="min-w-0 flex-1 truncate">{project.name}</span>
               </MenuItem>
             ))}
@@ -349,15 +346,45 @@ const LINE_CLASS: Record<BackupLevel, string> = {
 };
 
 /**
+ * How often the place the work is saved in has changed while the app is
+ * open: with another project, or another file of the same one.
+ */
+const useArrivals = (place: string | null): number => {
+  const projectId = useApp((state) => state.project?.ref.id ?? "");
+  const key = place === null ? null : `${projectId}:${place}`;
+  const [seen, setSeen] = useState({ count: 0, key });
+  if (key !== null && seen.key !== key) {
+    // The first place that is known is where the work is, not a change.
+    setSeen({ count: seen.key === null ? 0 : seen.count + 1, key });
+  }
+  return seen.count;
+};
+
+/** A file or the browser while all is well, else a dot in its colour. */
+const PlaceSign = ({ line }: { line: BackupLine }) => {
+  if (line.level !== "calm") {
+    return (
+      <span className="flex w-3.5 shrink-0 justify-center">
+        <BackupDot level={line.level} />
+      </span>
+    );
+  }
+  const Icon = line.short ? FileCheckIcon : HardDriveIcon;
+  return <Icon aria-hidden="true" className="size-3.5 shrink-0" />;
+};
+
+/**
  * For projects kept by the browser, right under the tree's name: the file
  * it is kept in, or how far it is ahead of its backup, in a line that is
  * quiet until something is due. Behind it the card with the one thing to
- * do. Its dot and words stand under the logo and the name.
+ * do. Its sign and words stand under the logo and the name, and light up
+ * once when the work is saved in another place than before.
  */
 const BackupStatus = () => {
   const name = useApp(projectName);
   // A folder has no line, until it can no longer be written.
   const line = useBackupLine();
+  const arrivals = useArrivals(line?.place ?? null);
   const [open, setOpen] = useState(false);
   if (!line) {
     return null;
@@ -365,12 +392,21 @@ const BackupStatus = () => {
   return (
     <Popover onOpenChange={setOpen} open={open}>
       <PopoverTrigger
-        className={`h-6 w-full justify-start gap-[0.9375rem] ps-[0.8125rem] pe-2 text-xs ${LINE_CLASS[line.level]}`}
+        className={`h-6 w-full justify-start gap-[0.6875rem] ps-[0.5625rem] pe-2 text-xs ${LINE_CLASS[line.level]}`}
         data-no-drag
         data-variant="ghost"
       >
-        <BackupDot level={line.level} />
-        <span className="truncate">{line.label}</span>
+        <span
+          className="save-place inline-flex min-w-0 items-center gap-[inherit]"
+          data-arrived={arrivals > 0 ? "" : undefined}
+          key={arrivals}
+        >
+          <PlaceSign line={line} />
+          <span className="truncate">
+            {line.short ?? line.label}
+            {line.short ? <span className="sr-only">{line.place}</span> : null}
+          </span>
+        </span>
       </PopoverTrigger>
       <PopoverContent
         align="start"
@@ -661,6 +697,7 @@ export const ProjectShell = () => {
       <FileStateDialog />
       <ProjectsDialog />
       <CreateProjectDialog />
+      <DuplicateDialog />
       <RenameDialog />
       <WelcomeDialog />
       <TutorialPlayer />

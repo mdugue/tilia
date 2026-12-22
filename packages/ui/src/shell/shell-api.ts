@@ -6,7 +6,6 @@ import { acceleratorOf, COMMAND_IDS } from "../keys/catalog";
 import type { CommandId } from "../keys/catalog";
 import { boundCommandIds, runCommand, useLiveCommands } from "../keys/commands";
 import { runSave } from "../lib/backup-action";
-import { runDuplicate } from "../lib/project-actions";
 import { run } from "../lib/run";
 import { stepWithKeys } from "../lib/undo-keys";
 import {
@@ -27,7 +26,7 @@ import { openExport } from "./export-dialog";
 import { NAV_ITEMS, shownViews } from "./nav";
 import type { NavView } from "./nav";
 import { currentWindowTitle, subscribePageTitle } from "./page-title";
-import { openCreateProject } from "./project-actions";
+import { openCreateProject, openDuplicate } from "./project-actions";
 import { openProjects } from "./projects-dialog";
 import { openRename } from "./rename-dialog";
 import { toggleSidebar } from "./sidebar-layout";
@@ -131,9 +130,7 @@ const SIMPLE: Record<string, () => void> = {
   "create-folder": () => {
     void run(async () => await openFolder("create"));
   },
-  duplicate: () => {
-    void runDuplicate();
-  },
+  duplicate: openDuplicate,
   "new-project": () => {
     openCreateProject();
   },
