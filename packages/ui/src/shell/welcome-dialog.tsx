@@ -1,4 +1,3 @@
-import { Button } from "@ui-sdk/react/button";
 import {
   Collapsible,
   CollapsiblePanel,
@@ -33,6 +32,7 @@ import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { FileDrop } from "../components/file-drop";
+import { IconButton } from "../components/icon-button";
 import { LanguageSelect } from "../components/language-select";
 import { PersistenceNote } from "../components/storage-info";
 import { TutorialTile } from "../components/tutorials/tutorial-video";
@@ -214,14 +214,13 @@ const WelcomeBody = ({ head, demo, onCreate }: WelcomeBodyProps) => {
           <Logo className="size-10" detailed />
           <div className="-me-2 flex items-center gap-1">
             <LanguageSelect compact label={t("language")} />
-            <Button
-              aria-label={t("common:actions.close")}
-              data-variant="ghost"
+            <IconButton
+              label={t("common:actions.close")}
               disabled={loading}
               onClick={closeWelcome}
             >
               <XIcon aria-hidden="true" />
-            </Button>
+            </IconButton>
           </div>
         </div>
         <div className="flex flex-col gap-1.5">{head}</div>

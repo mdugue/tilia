@@ -36,7 +36,7 @@ export const IdentitySection = ({ draft, patch }: SectionProps) => {
   const living = useMemo(
     () =>
       LIVING_VALUES.map((value) => ({
-        label: t(`basics.living.${value}`),
+        label: t(`basics.livingChoice.${value}`),
         value,
       })),
     [t]

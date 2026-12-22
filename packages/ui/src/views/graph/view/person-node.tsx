@@ -52,7 +52,7 @@ const PersonBranch = ({ direction, person, name }: PersonBranchProps) => {
 };
 
 const FRAME =
-  "flex size-full cursor-pointer items-center gap-2.5 rounded-xl border ps-2.5 pe-3 text-start";
+  "flex size-full items-center gap-2.5 rounded-xl border ps-2.5 pe-3 text-start";
 /** The person the tree is built around: the accent surface and edge. */
 const FOCUS_TONE =
   "border-accent bg-accent-soft shadow-[0_0_0_1px_var(--urahn-accent)]";

@@ -4,6 +4,7 @@ import { targetKey, uuidv7 } from "@urahn/core";
 import { PlusIcon, Undo2Icon, XIcon } from "lucide-react";
 
 import { FormSection } from "../../../components/form-section";
+import { IconButton } from "../../../components/icon-button";
 import { useTranslation } from "../../../i18n";
 import { useSnapshot } from "../../../state/app";
 import type { SectionProps } from "./identity-section";
@@ -44,10 +45,9 @@ const NoteField = ({
           value={body}
         />
       )}
-      <Button
-        aria-label={t(removed ? "edit.notes.restore" : "edit.notes.remove")}
+      <IconButton
+        label={t(removed ? "edit.notes.restore" : "edit.notes.remove")}
         className="max-md:size-11"
-        data-variant="ghost"
         onClick={onToggle}
       >
         {removed ? (
@@ -55,7 +55,7 @@ const NoteField = ({
         ) : (
           <XIcon aria-hidden="true" />
         )}
-      </Button>
+      </IconButton>
     </li>
   );
 };

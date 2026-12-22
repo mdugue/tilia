@@ -44,7 +44,8 @@ import { buildSourceSearchIndex } from "./search";
 
 const GROUP_HEIGHT = 48;
 const SOURCE_HEIGHT = 48;
-const SOURCE_HEIGHT_MOBILE = 60;
+/** Room for a title of two lines: archives name their books at length. */
+const SOURCE_HEIGHT_MOBILE = 76;
 
 const itemKey = (item: SourceListItem): string => item.key;
 const sourceItemText = (item: SourceListItem): string =>
@@ -55,7 +56,7 @@ const sourceItemText = (item: SourceListItem): string =>
 /** The widths of the columns, shared by the rows and their header. */
 const TYPE_COLUMN = "w-40 shrink-0 truncate max-md:hidden";
 const CALL_NUMBER_COLUMN = "w-32 shrink-0 truncate max-md:hidden";
-const CITATIONS_COLUMN = "w-24 shrink-0 text-end tabular-nums";
+const CITATIONS_COLUMN = "w-24 shrink-0 text-end tabular-nums max-md:w-8";
 
 const SourceRow = ({
   entry,
@@ -80,7 +81,7 @@ const SourceRow = ({
     >
       <span className="flex min-w-0 flex-1 flex-col">
         <Morph at={registerMorph("sources", source.id)} part="title">
-          <span className="truncate font-medium">
+          <span className="font-medium max-md:line-clamp-2 max-md:leading-tight md:truncate">
             <Highlight text={source.title} />
           </span>
         </Morph>

@@ -3,12 +3,17 @@ import { Field, FieldLabel } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
 import { addPerson, linkMedia, mediaLinks, removeMediaLink } from "@urahn/core";
 import type { CropRect, MediaLink, Tx } from "@urahn/core";
-import { PlusIcon, ScanIcon, XIcon } from "lucide-react";
+import { PlusIcon, ScanIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { namesFromText } from "../../components/person-picker/create";
 import { PersonPickerDialog } from "../../components/person-picker/dialog";
-import { GoneRow, useGone, useRowState } from "../../components/record-field";
+import {
+  GoneRow,
+  RemoveButton,
+  useGone,
+  useRowState,
+} from "../../components/record-field";
 import { RecordSection, useEditing } from "../../components/record-page";
 import { useTranslation } from "../../i18n";
 import { change } from "../../lib/run";
@@ -212,7 +217,7 @@ const LinkRow = ({ link, image, regions }: LinkRowProps) => {
   return (
     <li className="flex flex-col gap-2" data-row={state}>
       <div className="flex min-h-(--urahn-control-height) items-center gap-1">
-        <RecordLink className="-ms-2 flex-1 text-sm" target={target} />
+        <RecordLink className="flex-1 text-sm" target={target} />
         {editing && regions && !region ? (
           <Button
             data-variant="ghost"
@@ -225,15 +230,12 @@ const LinkRow = ({ link, image, regions }: LinkRowProps) => {
           </Button>
         ) : null}
         {editing ? (
-          <Button
-            aria-label={t("links.unlinkNamed", { name })}
-            data-variant="ghost"
+          <RemoveButton
+            label={t("links.unlinkNamed", { name })}
             onClick={() => {
               void unlink(link);
             }}
-          >
-            <XIcon aria-hidden="true" />
-          </Button>
+          />
         ) : null}
       </div>
       {region ? (

@@ -10,7 +10,7 @@ import type { NodeProps } from "./node-shell";
 
 /** A person's frame, but dashed and empty: somebody can stand here. */
 const FRAME =
-  "border-input text-muted-foreground hover:border-foreground/50 hover:text-foreground flex size-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed bg-transparent px-3 text-sm";
+  "border-input text-muted-foreground hover:border-foreground/50 hover:text-foreground flex size-full items-center justify-center gap-1.5 rounded-xl border border-dashed bg-transparent px-3 text-sm";
 
 /**
  * An empty place of the tree while it is edited: the plus and who would

@@ -2,10 +2,8 @@ export default {
   card: { parents: "Eltern" },
   basics: {
     living: {
-      deceased: "verstorben",
       label: "Lebt die Person?",
       living: "lebt",
-      unknown: "unbekannt",
     },
     livingChoice: {
       deceased: "Verstorben",
@@ -119,6 +117,7 @@ export default {
     },
     newHint: "Ein Name genügt. Alles Weitere kannst du später ergänzen.",
     newTitle: "Neue Person",
+    nothingYet: "Noch ist nichts eingetragen. Ein Name genügt.",
     notes: {
       hint: "Gedanken, offene Fragen und Spuren.",
       remove: "Notiz entfernen",
@@ -284,7 +283,6 @@ export default {
     media: {
       add: "Datei hinzufügen",
       importing: "Wird importiert …",
-      isPortrait: "Porträt",
       open: "{{title}} anzeigen",
       setPortrait: "Als Porträt verwenden",
       unsetPortrait: "Nicht mehr als Porträt verwenden",

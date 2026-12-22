@@ -447,7 +447,7 @@ const RaiseButton = ({
   return (
     <Button
       aria-label={t("family.raiseLabel", { name: labels.person(childId) })}
-      className="-ms-2 h-auto min-h-0 py-0.5 text-xs"
+      className="-ms-3 h-auto min-h-0 py-0.5 text-xs"
       data-variant="ghost"
       onClick={() => {
         void change((tx) => {
@@ -461,7 +461,7 @@ const RaiseButton = ({
       }}
     >
       <HouseIcon aria-hidden="true" />
-      {t("family.raise")}
+      <span>{t("family.raise")}</span>
     </Button>
   );
 };

@@ -24,6 +24,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
 import { useLocale, useTranslation } from "../../i18n";
+import { IconButton } from "../icon-button";
 import { DrillTarget } from "../morph";
 import { FieldEditor } from "./editors";
 import {
@@ -159,14 +160,13 @@ const AddFilterMenu = <Row,>({ context }: { context: FilterContext<Row> }) => {
         {field ? (
           <>
             <div className="border-border flex items-center gap-1 border-b p-1.5">
-              <Button
-                aria-label={t("filters.back")}
+              <IconButton
+                label={t("filters.back")}
                 className="size-7 shrink-0 border-0 px-0"
-                data-variant="ghost"
                 onClick={back}
               >
                 <ArrowLeftIcon aria-hidden="true" />
-              </Button>
+              </IconButton>
               <span className="min-w-0 truncate text-sm font-medium">
                 {field.label}
               </span>
@@ -257,16 +257,15 @@ const FilterChip = <Row,>({ context, field, filter }: ChipProps<Row>) => {
           />
         </FilterPopoverContent>
       </Popover>
-      <Button
-        aria-label={t("filters.remove", { label: field.label })}
+      <IconButton
+        label={t("filters.remove", { label: field.label })}
         className={`${SEGMENT_CLASS} text-muted-foreground px-1.5`}
-        data-variant="ghost"
         onClick={() => {
           context.onChange((filters) => removeFilter(filters, field.id));
         }}
       >
         <XIcon aria-hidden="true" />
-      </Button>
+      </IconButton>
     </fieldset>
   );
 };

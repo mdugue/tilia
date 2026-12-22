@@ -16,6 +16,62 @@
  */
 @layer components {
   /*
+   * One cursor for everything that answers a press, whatever it is made of
+   * (a browser gives a plain button the arrow, a link the hand, and ui-sdk
+   * a mix). What cannot be pressed now has the arrow. What is dragged says
+   * so with its own (`grab`), which wins over this rule. A part that is
+   * pressed but is none of these (a table row) takes `cursor-action`.
+   */
+  :where(
+    a[href],
+    button,
+    summary,
+    [role="button"],
+    [role="tab"],
+    [role="radio"],
+    [role="checkbox"],
+    [role="switch"],
+    [role="option"],
+    [role="menuitem"],
+    [role="menuitemradio"],
+    [role="menuitemcheckbox"],
+    [data-slot="tree-label"],
+    label:has(
+      :is(
+        input:is([type="checkbox"], [type="radio"]),
+        [role="checkbox"],
+        [role="radio"],
+        [role="switch"]
+      )
+    )
+  ) {
+    cursor: var(--urahn-cursor-action);
+  }
+
+  :where(
+    :disabled,
+    [data-disabled],
+    [aria-disabled="true"],
+    label:has(:disabled)
+  ) {
+    cursor: default;
+  }
+
+  /*
+   * Back and forward (components/history-buttons.tsx) stand where nothing
+   * else offers them. A browser tab has its own beside the address.
+   */
+  [data-slot="history-steps"] {
+    display: flex;
+  }
+
+  @media (display-mode: browser) {
+    html:not([data-shell="desktop"]) [data-slot="history-steps"] {
+      display: none;
+    }
+  }
+
+  /*
    * The register of places (D-125): rows with a hairline, a deeper indent
    * with a guide line per level, the places at the top as headings.
    */
@@ -264,10 +320,13 @@
 
   .record-value {
     --record-inset: calc(var(--ui-spacing) * 2.5);
+    /* Its text starts at the column's edge, so its box stands out by the
+       inset; a row where it follows something sets --record-bleed: 0px. */
+    --bleed: var(--record-bleed, calc(var(--record-inset) + 1px));
     box-sizing: border-box;
-    width: calc(100% + var(--record-inset) + 1px);
-    max-width: calc(100% + var(--record-inset) + 1px);
-    margin-inline-start: calc(-1 * var(--record-inset) - 1px);
+    width: calc(100% + var(--bleed));
+    max-width: calc(100% + var(--bleed));
+    margin-inline-start: calc(-1 * var(--bleed));
     padding-inline: var(--record-inset);
     border-radius: var(--ui-radius);
     overflow-wrap: anywhere;
@@ -330,7 +389,9 @@
     display: flex;
     align-items: center;
     min-height: var(--urahn-control-height);
-    margin-inline-start: calc(var(--ui-spacing) * -2.5 - 1px);
+    margin-inline-start: calc(
+      -1 * var(--record-bleed, calc(var(--ui-spacing) * 2.5 + 1px))
+    );
     border-radius: var(--ui-radius);
 
     /* A list to pick from is never wider than the place it stands in. */
@@ -558,7 +619,8 @@
       border-radius: 9999px;
       pointer-events: auto;
 
-      &:last-child {
+      /* The last button; its closed tooltip stands after it. */
+      &:nth-last-child(1 of [data-slot="button"]) {
         margin-inline-start: auto;
       }
 
@@ -1131,7 +1193,7 @@
     /* Inset, the zoom tools' width and a gap. */
     inset-inline-start: calc(0.75rem + 2.75rem + 0.5rem);
     overflow: hidden;
-    cursor: pointer;
+    cursor: var(--urahn-cursor-action);
     transition: opacity var(--urahn-fade) var(--urahn-ease);
   }
 
@@ -1233,6 +1295,11 @@
    that scrolls (the band on the figures page). */
 @custom-variant roomy (@media (min-width: 48rem) and (min-height: 40rem));
 
+/* For what is pressed without being a button or a link: a table's row. */
+@utility cursor-action {
+  cursor: var(--urahn-cursor-action);
+}
+
 /*
  * The look in one place: warm paper neutrals, ink for the one solid button,
  * a quiet graphite for links, selection and focus. Every ui-sdk part reads these
@@ -1240,6 +1307,9 @@
  */
 :root {
   color-scheme: light dark;
+
+  /* The cursor over what can be pressed; the desktop shell has another. */
+  --urahn-cursor-action: pointer;
 
   --ui-background: light-dark(#ffffff, #171716);
   --ui-foreground: light-dark(#1d1c1a, #ecebe7);
@@ -1697,7 +1767,8 @@ mark {
     border-end-start-radius: var(--ui-radius);
   }
 
-  & > :last-child {
+  /* The last button; its closed tooltip stands after it. */
+  & > :nth-last-child(1 of :not([role="tooltip"])) {
     border-start-end-radius: var(--ui-radius);
     border-end-end-radius: var(--ui-radius);
   }
@@ -2976,6 +3047,8 @@ button[data-size="term"] {
  * content, the window is translucent) and data-fullscreen.
  */
 html[data-shell="desktop"] {
+  /* A desktop app keeps the arrow over its controls. */
+  --urahn-cursor-action: default;
   --ui-font-sans:
     -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI",
     system-ui, sans-serif;
@@ -2993,19 +3066,6 @@ html[data-shell="desktop"]
   :is(input, textarea, [contenteditable="true"], [data-selectable]) {
   -webkit-user-select: text;
   user-select: text;
-}
-
-html[data-shell="desktop"]
-  :is(
-    button,
-    a,
-    summary,
-    label,
-    [role="button"],
-    [role="tab"],
-    [role="radio"]
-  ) {
-  cursor: default;
 }
 
 html[data-shell="desktop"] :is(a, img, svg) {
@@ -3424,10 +3484,6 @@ html[data-platform="windows"] [data-slot="form-actions"] {
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
 }
 
-button.urahn-map-pin {
-  cursor: pointer;
-}
-
 .urahn-map-pin[data-tone="minor"] {
   min-width: 0.75rem;
   width: 0.75rem;
@@ -3457,6 +3513,10 @@ button.urahn-map-pin {
   background: color-mix(in srgb, var(--ui-background) 85%, transparent);
   color: var(--ui-muted-foreground, inherit);
   font-size: 0.6875rem;
+}
+
+.maplibregl-ctrl-attrib-button {
+  cursor: var(--urahn-cursor-action);
 }
 
 .maplibregl-ctrl-attrib a {

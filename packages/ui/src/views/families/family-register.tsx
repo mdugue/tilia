@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from "react";
+import type { ReactNode } from "react";
 
 import { openContextMenu } from "../../components/context-menu";
 import { DataTable } from "../../components/data-table/data-table";
@@ -31,7 +32,7 @@ const rememberFamilies = (rows: readonly FamilyRow[]): void => {
 };
 
 /** Both partners' faces, overlapping, in front of their names. */
-const partnersCell = (row: FamilyRow, text: string, kind: string) => (
+const partnersCell = (row: FamilyRow, names: ReactNode, kind: string) => (
   <span className="flex min-w-0 items-center gap-3">
     <Morph at={registerMorph("families", row.id)} part="figure">
       <span className="flex shrink-0 -space-x-2">
@@ -59,9 +60,7 @@ const partnersCell = (row: FamilyRow, text: string, kind: string) => (
     <span className="flex min-w-0 flex-col">
       <span className="flex min-w-0 items-baseline gap-2">
         <Morph at={registerMorph("families", row.id)} part="title">
-          <span className="truncate font-medium">
-            <Highlight text={text} />
-          </span>
+          <span className="min-w-0 truncate font-medium">{names}</span>
         </Morph>
         {kind ? (
           <span className="text-muted-foreground shrink-0 text-xs">{kind}</span>
@@ -72,12 +71,23 @@ const partnersCell = (row: FamilyRow, text: string, kind: string) => (
   </span>
 );
 
+/** On a phone each partner has a line, so that neither name is cut short. */
+const partnerLines = (names: readonly string[]) =>
+  names.map((name, slot) => (
+    // oxlint-disable-next-line react/no-array-index-key -- the two partner slots are positional
+    <span className="block truncate leading-tight" key={slot}>
+      {slot > 0 ? <span className="text-muted-foreground">∞ </span> : null}
+      <Highlight text={name} />
+    </span>
+  ));
+
 /** The village first; the whole chain of places in its title. */
-const placeCell = (row: FamilyRow, chain: string) => (
-  <span title={chain}>
-    <Highlight text={row.place} />
-  </span>
-);
+const placeCell = (row: FamilyRow, chain: string) =>
+  row.place ? (
+    <span title={chain}>
+      <Highlight text={row.place} />
+    </span>
+  ) : null;
 
 /** Sortable, virtualised list of all families. */
 export const FamilyRegister = ({
@@ -88,39 +98,47 @@ export const FamilyRegister = ({
 }: FamilyRegisterProps) => {
   const { t } = useTranslation("families");
   const labels = useLabels();
+  const names = useCallback(
+    (row: FamilyRow): string[] =>
+      row.partnerNames.map((name, index) => {
+        const fallback = row.partnerIds[index]
+          ? t("common:unnamed")
+          : t("unknownPartner");
+        return name || fallback;
+      }),
+    [t]
+  );
   const partners = useCallback(
+    (row: FamilyRow): string => names(row).join(" ∞ "),
+    [names]
+  );
+  // A marriage is what almost every family is, and "unknown" what most
+  // imported ones are: only another kind is said, beside the names.
+  const kindOf = useCallback(
     (row: FamilyRow): string =>
-      row.partnerNames
-        .map((name, index) => {
-          const fallback = row.partnerIds[index]
-            ? t("common:unnamed")
-            : t("unknownPartner");
-          return name || fallback;
-        })
-        .join(" ∞ "),
+      row.type === "marriage" || row.type === "unknown"
+        ? ""
+        : t(`domain:familyType.${row.type}`),
     [t]
   );
   const columns = useMemo(
     (): DataTableColumn<FamilyRow>[] => [
       {
-        // A marriage is what almost every family is, and "unknown" what most
-        // imported ones are: only another kind is said, beside the names.
         cell: (row) =>
-          partnersCell(
-            row,
-            partners(row),
-            row.type === "marriage" || row.type === "unknown"
-              ? ""
-              : t(`domain:familyType.${row.type}`)
-          ),
+          partnersCell(row, <Highlight text={partners(row)} />, kindOf(row)),
         header: t("register.partners"),
         id: "partners",
+        mobileCell: (row) => partnersCell(row, partnerLines(names(row)), ""),
         sortValue: partnersSortValue,
       },
       {
         cell: (row) => labels.date(row.marriage?.dateValue, "short"),
         header: t("register.marriage"),
         id: "marriage",
+        mobileCell: (row) =>
+          [kindOf(row), labels.date(row.marriage?.dateValue, "short")]
+            .filter(Boolean)
+            .join(" "),
         sortValue: (row) => row.marriage?.dateSortMin,
         width: "8rem",
       },
@@ -136,11 +154,13 @@ export const FamilyRegister = ({
         cell: (row) => String(row.childCount),
         header: t("register.children"),
         id: "children",
+        mobileCell: (row) =>
+          t("page.figures.children", { count: row.childCount }),
         sortValue: (row) => row.childCount,
         width: "6.5rem",
       },
     ],
-    [t, labels, partners]
+    [t, labels, partners, names, kindOf]
   );
 
   return (
@@ -156,6 +176,7 @@ export const FamilyRegister = ({
       }
       label={t("title")}
       minWidth="50rem"
+      mobileRowHeight={88}
       morphSection="families"
       onOrder={rememberFamilies}
       onRowAction={(row) => {

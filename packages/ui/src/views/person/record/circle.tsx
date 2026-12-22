@@ -216,7 +216,7 @@ export const CircleNameRow = ({
             }}
           >
             <UserPlusIcon aria-hidden="true" />
-            {t("circle.create")}
+            <span>{t("circle.create")}</span>
           </Button>
         ) : null
       }

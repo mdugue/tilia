@@ -1,4 +1,3 @@
-import { Button } from "@ui-sdk/react/button";
 import { Input } from "@ui-sdk/react/input";
 import { IMAGE_EXTENSIONS, targetKey } from "@urahn/core";
 import type { MediaImport, MediaItem, TreeSnapshot } from "@urahn/core";
@@ -7,6 +6,7 @@ import { useMemo, useState } from "react";
 import { flushSync } from "react-dom";
 
 import { FormSection } from "../../../components/form-section";
+import { IconButton } from "../../../components/icon-button";
 import {
   MediaAdd,
   MediaRail,
@@ -168,35 +168,27 @@ const MediaRow = ({ row, draft, patch, readOnly }: MediaRowProps) => {
       controls={
         <>
           {kindOfItem(item) === "image" && !row.removed ? (
-            <Button
-              aria-label={t(
+            <IconButton
+              label={t(
                 isPortrait
                   ? "panels.media.unsetPortrait"
                   : "panels.media.setPortrait"
               )}
               aria-pressed={isPortrait}
-              data-variant="ghost"
               onClick={() => {
                 patch({ portraitId: isPortrait ? null : item.id });
               }}
-              title={t(
-                isPortrait
-                  ? "panels.media.isPortrait"
-                  : "panels.media.setPortrait"
-              )}
             >
               <StarIcon
                 aria-hidden="true"
                 className={isPortrait ? "text-accent fill-current" : ""}
               />
-            </Button>
+            </IconButton>
           ) : null}
-          <Button
-            aria-label={t(
-              row.removed ? "edit.media.restore" : "edit.media.remove",
-              { title }
-            )}
-            data-variant="ghost"
+          <IconButton
+            label={t(row.removed ? "edit.media.restore" : "edit.media.remove", {
+              title,
+            })}
             onClick={toggleRemoved}
           >
             {row.removed ? (
@@ -204,7 +196,7 @@ const MediaRow = ({ row, draft, patch, readOnly }: MediaRowProps) => {
             ) : (
               <XIcon aria-hidden="true" />
             )}
-          </Button>
+          </IconButton>
         </>
       }
       gone={row.removed}

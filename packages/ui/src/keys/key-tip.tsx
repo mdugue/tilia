@@ -7,7 +7,7 @@ import { Keys } from "./keys";
 
 interface KeyTipProps {
   /** Its keys in the catalog; without live keys the tip only names it. */
-  command: CommandId | undefined;
+  command?: CommandId;
   /** What the control does, as the tooltip says it. */
   label: string;
   /** A control without words is named by its tooltip, keys or not. */
@@ -54,7 +54,7 @@ export const KeyTip = ({
       />
       <TooltipContent className="flex items-center gap-2" side={side}>
         {label}
-        <Keys command={command} />
+        {presses.length > 0 ? <Keys command={command} /> : null}
       </TooltipContent>
     </Tooltip>
   );

@@ -1,13 +1,13 @@
-import { Button } from "@ui-sdk/react/button";
 import { pickAgain, pickOfDay, todayAsJdn } from "@urahn/core";
 import { ShuffleIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { create } from "zustand";
 
+import { IconButton } from "../../components/icon-button";
 import { MorphLink } from "../../components/morph";
+import { Section } from "../../components/page";
 import { useLocale, useTranslation } from "../../i18n";
-import { KeyTip } from "../../keys/key-tip";
 import { useLabels } from "../../lib/labels";
 import { useApp } from "../../state/app";
 import { figuresKey } from "../../state/storage-keys";
@@ -217,55 +217,51 @@ export const Figures = ({ homeId }: FiguresProps) => {
     return null;
   }
   return (
-    <section
-      aria-label={t("overview.figures.label")}
-      className="border-border relative grid grid-cols-2 gap-x-6 gap-y-6 border-y py-6 sm:grid-cols-3"
-    >
-      {canShuffle ? (
-        <div className="absolute end-0 top-3 z-10">
-          <KeyTip
-            command={undefined}
-            iconOnly
-            label={t("overview.figures.shuffle")}
-          >
-            <Button
-              aria-label={t("overview.figures.shuffle")}
-              data-variant="ghost"
+    <div className="border-border border-y py-6">
+      <Section
+        actions={
+          canShuffle ? (
+            <IconButton
+              label={t("overview.figures.shuffle")}
               onClick={() => {
                 const keys = shuffle();
                 setArriving(keys.filter((key) => !drawn.includes(key)));
               }}
             >
               <ShuffleIcon aria-hidden="true" />
-            </Button>
-          </KeyTip>
-        </div>
-      ) : null}
-      {figures.map((figure) => {
-        const line = note(figure);
-        return (
-          <FigureLink
-            figure={figure}
-            key={figure.key}
-            motion={motionOf(figure.key)}
-          >
-            <span className="font-display group-hover:text-accent truncate text-3xl leading-none tabular-nums transition-colors">
-              {figure.value}
-            </span>
-            <span className="text-muted-foreground text-xs text-pretty">
-              {figure.label}
-            </span>
-            {line ? (
-              <span
-                className="text-muted-foreground truncate text-xs"
-                data-slot="figure-names"
+            </IconButton>
+          ) : null
+        }
+        title={t("nav.numbers")}
+      >
+        <div className="grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-3">
+          {figures.map((figure) => {
+            const line = note(figure);
+            return (
+              <FigureLink
+                figure={figure}
+                key={figure.key}
+                motion={motionOf(figure.key)}
               >
-                {line}
-              </span>
-            ) : null}
-          </FigureLink>
-        );
-      })}
-    </section>
+                <span className="font-display group-hover:text-accent truncate text-3xl leading-none tabular-nums transition-colors">
+                  {figure.value}
+                </span>
+                <span className="text-muted-foreground text-xs text-pretty">
+                  {figure.label}
+                </span>
+                {line ? (
+                  <span
+                    className="text-muted-foreground truncate text-xs"
+                    data-slot="figure-names"
+                  >
+                    {line}
+                  </span>
+                ) : null}
+              </FigureLink>
+            );
+          })}
+        </div>
+      </Section>
+    </div>
   );
 };

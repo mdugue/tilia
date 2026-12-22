@@ -1,15 +1,16 @@
-import { Button } from "@ui-sdk/react/button";
 import { ChevronLeftIcon, ChevronRightIcon, PanelLeftIcon } from "lucide-react";
 
 import { useTranslation } from "../i18n";
-import { KeyTip } from "../keys/key-tip";
 import { toggleSidebar } from "../shell/sidebar-layout";
 import { goBack, goForward, useHistoryPosition } from "../state/router";
+import { IconButton } from "./icon-button";
 
 /**
  * The sidebar switch, then back and forward through the pages visited, like
- * a browser's or Finder's toolbar buttons. Needed because the desktop app and an installed PWA have
- * no browser chrome. Phones use the page's own back arrow instead.
+ * Finder's toolbar buttons. A browser tab has both beside its address, so
+ * there the two stay away (`data-slot="history-steps"` in styles.css): they
+ * are for the desktop app and an installed web app, which have no bar of a
+ * browser. Phones use the page's own back arrow instead.
  */
 export const HistoryButtons = () => {
   const { t } = useTranslation("shell");
@@ -17,31 +18,29 @@ export const HistoryButtons = () => {
   return (
     <div className="hidden shrink-0 items-center md:flex" data-no-drag>
       {/* Always in the same place, so a hidden sidebar is one press away. */}
-      <KeyTip command="app.sidebar" iconOnly label={t("sidebar.toggle")}>
-        <Button
-          aria-label={t("sidebar.toggle")}
-          data-variant="ghost"
-          onClick={toggleSidebar}
+      <IconButton
+        command="app.sidebar"
+        label={t("sidebar.toggle")}
+        onClick={toggleSidebar}
+      >
+        <PanelLeftIcon aria-hidden="true" />
+      </IconButton>
+      <div data-slot="history-steps">
+        <IconButton
+          disabled={!canGoBack}
+          label={t("nav.back")}
+          onClick={goBack}
         >
-          <PanelLeftIcon aria-hidden="true" />
-        </Button>
-      </KeyTip>
-      <Button
-        aria-label={t("nav.back")}
-        data-variant="ghost"
-        disabled={!canGoBack}
-        onClick={goBack}
-      >
-        <ChevronLeftIcon aria-hidden="true" />
-      </Button>
-      <Button
-        aria-label={t("nav.forward")}
-        data-variant="ghost"
-        disabled={!canGoForward}
-        onClick={goForward}
-      >
-        <ChevronRightIcon aria-hidden="true" />
-      </Button>
+          <ChevronLeftIcon aria-hidden="true" />
+        </IconButton>
+        <IconButton
+          disabled={!canGoForward}
+          label={t("nav.forward")}
+          onClick={goForward}
+        >
+          <ChevronRightIcon aria-hidden="true" />
+        </IconButton>
+      </div>
     </div>
   );
 };

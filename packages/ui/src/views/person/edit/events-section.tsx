@@ -29,8 +29,10 @@ import {
 import { EventTypeSelect } from "../../../components/editors/event-type-select";
 import { TextField } from "../../../components/editors/form-parts";
 import { FormSection } from "../../../components/form-section";
+import { IconButton } from "../../../components/icon-button";
 import { PlacePicker } from "../../../components/pickers";
 import { useTranslation } from "../../../i18n";
+import { KeyTip } from "../../../keys/key-tip";
 import { eventTitle, useLabels } from "../../../lib/labels";
 import { useSnapshot } from "../../../state/app";
 import { useEventName } from "../record/event-row";
@@ -147,22 +149,26 @@ const EventRow = (props: EventRowProps) => {
           />
         </div>
         <div className="flex items-center justify-end md:col-start-4 md:row-start-1">
-          <CollapsibleTrigger
-            aria-label={t("edit.events.details", { event: name })}
+          <KeyTip iconOnly label={t("edit.events.details", { event: name })}>
+            <CollapsibleTrigger
+              aria-label={t("edit.events.details", { event: name })}
+              className="max-md:size-11"
+              data-variant="ghost"
+              render={<Button />}
+            >
+              <ChevronRightIcon
+                aria-hidden="true"
+                className="urahn-disclosure"
+              />
+            </CollapsibleTrigger>
+          </KeyTip>
+          <IconButton
+            label={t("edit.events.remove", { event: name })}
             className="max-md:size-11"
-            data-variant="ghost"
-            render={<Button />}
-          >
-            <ChevronRightIcon aria-hidden="true" className="urahn-disclosure" />
-          </CollapsibleTrigger>
-          <Button
-            aria-label={t("edit.events.remove", { event: name })}
-            className="max-md:size-11"
-            data-variant="ghost"
             onClick={onToggle}
           >
             <XIcon aria-hidden="true" />
-          </Button>
+          </IconButton>
         </div>
         <div className={`max-md:col-span-2 ${QUIET_LABELS} ${FLOATING_HINT}`}>
           <DateField
