@@ -149,6 +149,15 @@ const WAYS: Way[] = [
     what: "keeps the stand of a file written in full",
   },
   {
+    allowed: {
+      "state/app.ts":
+        "mergeFile asks storeAtOnce first; readToMerge hands in no services, which stores nothing",
+    },
+    pattern: /\breadIncoming\(/u,
+    root: UI,
+    what: "stores the files of a GEDZIP to be merged",
+  },
+  {
     // The list above names the functions of core that write on their own.
     // One that is added in a new file fails here first, and then gets its
     // own entry above.
@@ -156,6 +165,8 @@ const WAYS: Way[] = [
       "demo/demo.ts": "createDemoTree",
       "demo/large/tree.ts": "createLargeDemoTree",
       "gedcom/import/index.ts": "importGedcom, importGedzip",
+      "gedcom/import/media-files.ts":
+        "storeMediaFiles, for importGedzip and readIncoming",
       "media/playback.ts": "createPlaybackCopy",
       "media/service.ts": "importMedia, supplyMissingMedia",
       "store/surname-prefixes.ts": "setSurnamePrefixSplit",

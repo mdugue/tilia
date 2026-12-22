@@ -10,6 +10,7 @@ import {
   createBunSqliteTestAdapter,
   createMemoryMediaStore,
 } from "../../testing";
+import { readIncoming } from "../../tree-merge/incoming";
 import {
   exportGedcom,
   exportGedzip,
@@ -122,6 +123,40 @@ describe("GEDZIP", () => {
     expect(
       person.extensions?.some((extension) => extension.tag === "OBJE")
     ).toBe(false);
+  });
+
+  test("stores all files in one write, the same bytes once", async () => {
+    const adapter = createBunSqliteTestAdapter();
+    const store = await openTreeStore(adapter);
+    const files = createMemoryMediaStore();
+    const lines = [
+      "0 HEAD",
+      "1 GEDC",
+      "2 VERS 5.5.1",
+      ...["eins.jpg", "zwei.jpg", "drei.png"].flatMap((name, index) => [
+        `0 @O${index}@ OBJE`,
+        `1 FILE media/${name}`,
+      ]),
+      "0 TRLR",
+      "",
+    ];
+    const zip = zipSync({
+      "gedcom.ged": strToU8(lines.join("\n")),
+      "media/drei.png": REVERSE,
+      "media/eins.jpg": PORTRAIT,
+      "media/zwei.jpg": PORTRAIT,
+    });
+    const before = adapter.batchCount();
+    await readIncoming({ derivatives, files, store }, zip, {
+      now: fixedNow().getTime(),
+    });
+    expect(adapter.batchCount()).toBe(before + 1);
+    const { media } = await store.snapshot();
+    const names = new Set(
+      [...media.values()].map(({ originalName }) => originalName)
+    );
+    expect(media.size).toBe(2);
+    expect(names).toEqual(new Set(["drei.png", "eins.jpg"]));
   });
 
   test("export -> import keeps media rows, links, hashes and bytes", async () => {
