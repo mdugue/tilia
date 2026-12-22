@@ -115,4 +115,5 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   193: "In „Gestalten“ kannst du dir Poster und Karten als Entwürfe merken. Du findest sie auf der Startseite wieder, mit Vorschau und eigenem Namen, und ein gemerkter Entwurf bleibt, wie er ist, bis du ihn aktualisierst",
   194: "„Ort nachschlagen“ füllt mit einem Klick aus, was bei einem Ort noch fehlt: Art, Bundesland und Land, Koordinaten und weitere Namen, auch gleich beim Anlegen. Was du eingetragen hast, bleibt stehen. Koordinaten fügst du so ein, wie du sie aus einer Karte kopierst, und den Punkt auf der Karte ziehst du an die richtige Stelle",
   195: "Beim Zusammenführen von Personen und Familien bleibt jede Bildunterschrift, jeder Bildausschnitt und jede Angabe zum Beleg erhalten, und beim Bearbeiten geht nichts Eingetipptes mehr verloren, wenn du das Fenster schmaler ziehst",
+  196: "Im Zeitstrahl liegen die Linien zwischen Eltern und Kindern nicht mehr aufeinander, wenn mehrere Familien im selben Jahr Kinder bekamen, etwa bei Angaben wie „um 1900“",
 };
