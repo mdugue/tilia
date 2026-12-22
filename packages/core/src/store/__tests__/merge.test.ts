@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { parseDate } from "../../dates";
 import { keptDetails } from "../../gedcom/kept";
+import { posterDesigns } from "../../schema";
 import {
   childrenOf,
   citationsFor,
@@ -255,6 +256,75 @@ describe("mergePersons", () => {
     });
     const after = await store.snapshot();
     expect(after.associationsByPerson.size).toBe(0);
+  });
+});
+
+const design = (personId: string, part: "ancestors" | "everyone") => ({
+  kind: "tree",
+  part,
+  personId,
+  settings: {},
+});
+
+/** Marks a person and leaves them out, as a value and as a key. */
+const settingsOf = (id: string) => ({
+  person: {
+    left: {
+      branches: [{ personId: id, way: "down" }],
+      families: { [id]: "none" },
+    },
+  },
+  poster: { mark: id },
+});
+
+describe("kept designs", () => {
+  test("a design goes along to the person who is kept", async () => {
+    const { ids, store } = await setup();
+    const id = await store.write((tx) =>
+      tx.insert(posterDesigns, design(ids.duplicate, "ancestors"))
+    );
+    const before = await store.snapshot();
+    await store.write((tx) => {
+      mergePersons(tx, before, ids.anna, ids.duplicate);
+    });
+    const after = await store.designs();
+    expect(after.get(id)?.personId).toBe(ids.anna);
+  });
+
+  test("a design that marks or leaves out who is merged means who is kept", async () => {
+    const { ids, store } = await setup();
+    const marking = await store.write((tx) =>
+      tx.insert(posterDesigns, {
+        ...design("someone", "everyone"),
+        settings: settingsOf(ids.duplicate),
+      })
+    );
+    const before = await store.snapshot();
+    await store.write((tx) => {
+      mergePersons(tx, before, ids.anna, ids.duplicate);
+    });
+    const after = await store.designs();
+    expect(after.get(marking)?.settings).toEqual(settingsOf(ids.anna));
+    expect(after.get(marking)?.personId).toBe("someone");
+    await store.undo();
+    const undone = await store.designs();
+    expect(undone.get(marking)?.settings).toEqual(settingsOf(ids.duplicate));
+  });
+
+  test("a deleted person takes their posters, not those of everyone", async () => {
+    const { ids, store } = await setup();
+    const everyone = await store.write((tx) => {
+      tx.insert(posterDesigns, design(ids.anna, "ancestors"));
+      return tx.insert(posterDesigns, design(ids.anna, "everyone"));
+    });
+    await store.write((tx) => {
+      deletePerson(tx, ids.anna);
+    });
+    const after = await store.designs();
+    expect([...after.keys()]).toEqual([everyone]);
+    await store.undo();
+    const undone = await store.designs();
+    expect(undone.size).toBe(2);
   });
 });
 

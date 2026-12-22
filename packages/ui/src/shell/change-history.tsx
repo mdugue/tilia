@@ -69,6 +69,7 @@ const ChangeRow = ({ entry, steps, now }: RowProps) => {
   const { t } = useTranslation("changes");
   const locale = useLocale();
   const snapshot = useSnapshot();
+  const designs = useApp((state) => state.designs);
   const direction = entry.undone ? "redo" : "undo";
   return (
     <li>
@@ -83,8 +84,11 @@ const ChangeRow = ({ entry, steps, now }: RowProps) => {
         type="button"
       >
         <span className={`text-sm ${entry.undone ? "line-through" : ""}`}>
-          {describeChange(entry, snapshot, (key, values) =>
-            t(key, values ?? {})
+          {describeChange(
+            entry,
+            snapshot,
+            (key, values) => t(key, values ?? {}),
+            designs
           )}
         </span>
         <span className="text-muted-foreground text-xs">

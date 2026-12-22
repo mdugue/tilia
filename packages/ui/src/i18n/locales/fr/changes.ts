@@ -20,6 +20,7 @@ export default {
     persons: "Personne",
     place_names: "Nom de lieu",
     places: "Lieu",
+    poster_designs: "Création",
     repositories: "Dépôt",
     research_notes: "Note",
     sources: "Source",

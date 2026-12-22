@@ -1,3 +1,4 @@
+import { dataUrlOf } from "./data-url";
 import { fontFacesFor } from "./fonts";
 import { wrappedTo } from "./metrics";
 import { tileName } from "./paper";
@@ -374,6 +375,29 @@ const fileName = (title: string, format: ExportFormat): string => {
       .replaceAll(/\s+/gu, " ")
       .trim() || "Poster";
   return `${base}.${format}`;
+};
+
+/** The whole sheet as a small JPEG in a `data:` URL, its longer side `side` pixels. */
+export const pictureUrlOf = async (
+  drawing: PosterDrawing,
+  { width, height }: { width: number; height: number },
+  side: number,
+  ground: string
+): Promise<string> => {
+  const scale = side / Math.max(width, height);
+  const canvas = await pictureOf(
+    drawing,
+    { height, left: 0, top: 0, width },
+    [
+      Math.max(1, Math.round(width * scale)),
+      Math.max(1, Math.round(height * scale)),
+    ],
+    ground,
+    () => {
+      // Too small to wait for.
+    }
+  );
+  return dataUrlOf(await bytesOf(await canvasBlob(canvas, MIME.jpg)), MIME.jpg);
 };
 
 /** A picture is painted first, then written out: this share is the painting. */

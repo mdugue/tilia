@@ -393,6 +393,7 @@ export const mergePersons = (
   if (snapshot.meta.get(META_KEYS.homePersonId) === otherId) {
     tx.setMeta(META_KEYS.homePersonId, keepId);
   }
+  tx.repointDesigns(otherId, keepId);
   carryKeptApart(tx, snapshot, new Map([[otherId, keepId]]));
   tx.remove(persons, otherId);
 };

@@ -8,13 +8,16 @@
 export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
+/** `value` where it is an object, else an empty one. */
+export const recordOf = (value: unknown): Record<string, unknown> =>
+  isRecord(value) ? value : {};
+
 /** The object stored as JSON in `raw`; an empty one for anything else. */
 export const storedRecord = (
   raw: string | null | undefined
 ): Record<string, unknown> => {
   try {
-    const parsed: unknown = JSON.parse(raw ?? "null");
-    return isRecord(parsed) ? parsed : {};
+    return recordOf(JSON.parse(raw ?? "null"));
   } catch {
     return {};
   }
