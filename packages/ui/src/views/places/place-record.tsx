@@ -13,7 +13,7 @@ import {
   RecordNotes,
 } from "../../components/panels/record-evidence";
 import { PlacePicker } from "../../components/pickers";
-import { deleteRecord } from "../../components/record-actions";
+import { deleteRecord, mergePageAction } from "../../components/record-actions";
 import {
   ChoiceValue,
   Control,
@@ -33,6 +33,7 @@ import { useRowEdits } from "../../components/row-edits";
 import { useLocale, useTranslation } from "../../i18n";
 import { placeResearchLinks } from "../../lib/research-links";
 import { useSnapshot } from "../../state/app";
+import { ExistsHint } from "../sanity/duplicates/exists";
 import { CoordinateLookup } from "./coordinate-lookup";
 import { usePlaceDraft } from "./place-draft";
 import type { PlaceDraft } from "./place-draft";
@@ -279,6 +280,7 @@ export const PlaceRecord = ({ place, editing }: PlaceRecordProps) => {
       crumb={<SectionCrumb section="places" />}
       defaultOrder={() => placeOrder(buildPlaceTree(snapshot, locale).roots)}
       editing={editing}
+      extra={[mergePageAction("place", place.id)]}
       fields={fields}
       id={place.id}
       onDelete={async () => {
@@ -302,6 +304,16 @@ export const PlaceRecord = ({ place, editing }: PlaceRecordProps) => {
               value={draft.name}
             />
           </RecordTitle>
+          {editing && fields.problem === null ? (
+            <ExistsHint
+              id={place.id}
+              kind="place"
+              name={draft.name}
+              parentId={draft.parentId}
+              saved={saved.name}
+              write={fields.write}
+            />
+          ) : null}
           {editing ? (
             <Facts>
               <Fact label={t("fields.type")}>

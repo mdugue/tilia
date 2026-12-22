@@ -81,6 +81,8 @@ export interface Imported {
   /** New persons, and persons here who got something, by id. */
   newIds: string[];
   changedIds: string[];
+  /** New places, sources and archives, which may be there already. */
+  newRecordIds: string[];
   removed: number;
   open: OpenPair[];
   steps: MergedFile["steps"];
@@ -349,6 +351,11 @@ export const finishMerge = async ({
       changedIds,
       fileName: file.name,
       newIds: plan.rows.persons.map((person) => person.id),
+      newRecordIds: [
+        ...plan.rows.places,
+        ...plan.rows.sources,
+        ...plan.rows.repositories,
+      ].map(({ id }) => id),
       open: open.flatMap(({ hereId, xref }) => {
         const newId = newByXref.get(xref);
         return newId ? [{ hereId, newId }] : [];

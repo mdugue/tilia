@@ -1,3 +1,4 @@
+import { Button } from "@ui-sdk/react/button";
 import {
   Dialog,
   DialogBackdrop,
@@ -7,6 +8,7 @@ import {
 } from "@ui-sdk/react/dialog";
 import { addRepository, deleteRepository, repositories } from "@urahn/core";
 import type { Repository } from "@urahn/core";
+import { MergeIcon } from "lucide-react";
 import { useState } from "react";
 
 import { TextAreaField, TextField } from "../../components/data-table/toolbar";
@@ -15,6 +17,7 @@ import { useTranslation } from "../../i18n";
 import { confirm } from "../../lib/confirm";
 import { run } from "../../lib/run";
 import { mutate, useSnapshot } from "../../state/app";
+import { openMergeWith } from "../sanity/duplicates/open";
 
 interface Draft {
   name: string;
@@ -47,12 +50,14 @@ interface RepositoryFormProps {
   repository: Repository | null;
   onSaved: (repositoryId: string) => void;
   onDeleted: (repositoryId: string) => void;
+  onDone: () => void;
 }
 
 const RepositoryForm = ({
   repository,
   onSaved,
   onDeleted,
+  onDone,
 }: RepositoryFormProps) => {
   const { t } = useTranslation("sources");
   const snapshot = useSnapshot();
@@ -61,8 +66,8 @@ const RepositoryForm = ({
     setDraft((current) => ({ ...current, ...changes }));
   };
 
-  const save = async () => {
-    const id = await run(
+  const store = async () =>
+    await run(
       async () =>
         await mutate((tx) => {
           if (repository) {
@@ -72,8 +77,18 @@ const RepositoryForm = ({
           return addRepository(tx, valuesOf(draft));
         })
     );
+  const save = async () => {
+    const id = await store();
     if (id) {
       onSaved(id);
+    }
+  };
+  /** What was typed is kept; the sources follow the archive that stays. */
+  const mergeWithOther = async () => {
+    const id = await store();
+    if (id) {
+      onDone();
+      openMergeWith({ id, kind: "repository", onMerged: onSaved });
     }
   };
 
@@ -170,6 +185,19 @@ const RepositoryForm = ({
         }}
         value={draft.note}
       />
+      {repository && snapshot.repositories.size > 1 ? (
+        <Button
+          className="self-start"
+          data-variant="ghost"
+          disabled={draft.name.trim() === ""}
+          onClick={() => {
+            void mergeWithOther();
+          }}
+        >
+          <MergeIcon aria-hidden="true" />
+          {t("duplicates:with.action")}
+        </Button>
+      ) : null}
       <DialogFooter
         canSubmit={draft.name.trim() !== ""}
         onDelete={
@@ -209,6 +237,9 @@ export const RepositoryDialog = ({
           key={repository?.id ?? "new"}
           onDeleted={(repositoryId) => {
             onDeleted?.(repositoryId);
+            onOpenChange(false);
+          }}
+          onDone={() => {
             onOpenChange(false);
           }}
           onSaved={(repositoryId) => {

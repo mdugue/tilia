@@ -5,7 +5,7 @@ import {
   deleteSource,
   pruneOrphanMedia,
 } from "@urahn/core";
-import { FolderOpenIcon, Trash2Icon } from "lucide-react";
+import { FolderOpenIcon, MergeIcon, Trash2Icon } from "lucide-react";
 
 import { i18n } from "../i18n";
 import { confirm } from "../lib/confirm";
@@ -15,6 +15,8 @@ import { mutate, useApp } from "../state/app";
 import { currentRoute, navigate } from "../state/router";
 import type { Route } from "../state/router";
 import { mediaTitleOf } from "../views/media/thumb";
+import { openMergeWith } from "../views/sanity/duplicates/open";
+import type { PageAction } from "./action-bar";
 import type { MenuAction } from "./context-menu";
 
 /*
@@ -196,6 +198,39 @@ export const deleteRecord = async (
   }
 };
 
+/** The kinds that "Zusammenführen mit …" is offered for. */
+type MergeableKind = "person" | "place" | "source" | "repository";
+
+/** Asks which record is the same; the merge is stored at once. */
+const mergeWith = (kind: MergeableKind, id: string): void => {
+  if (storesNow()) {
+    openMergeWith({ id, kind });
+  }
+};
+
+/** "Zusammenführen mit …" for a context menu. */
+export const mergeMenuAction = (
+  kind: MergeableKind,
+  id: string
+): MenuAction => ({
+  icon: MergeIcon,
+  id: "merge",
+  label: i18n.t("duplicates:with.action"),
+  run: () => {
+    mergeWith(kind, id);
+  },
+});
+
+/** The same in the menu of a record's page. */
+export const mergePageAction = (
+  kind: MergeableKind,
+  id: string
+): PageAction => ({
+  ...mergeMenuAction(kind, id),
+  icon: MergeIcon,
+  priority: "rare",
+});
+
 /** The context menu of a family, place, source or media item. */
 export const recordMenuActions = (
   kind: RecordKind,
@@ -209,6 +244,7 @@ export const recordMenuActions = (
       navigate({ id, view: VIEW_OF[kind] });
     },
   },
+  ...(kind === "place" || kind === "source" ? [mergeMenuAction(kind, id)] : []),
   {
     destructive: true,
     icon: Trash2Icon,

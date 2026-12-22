@@ -26,6 +26,7 @@ import { DatesLine } from "../../components/person-text";
 import { useTranslation } from "../../i18n";
 import { run } from "../../lib/run";
 import { mutate, useApp, useSnapshot } from "../../state/app";
+import { currentRoute, navigate } from "../../state/router";
 import { isEventField } from "./compare";
 import type {
   ComparedField,
@@ -35,12 +36,18 @@ import type {
   FieldKey,
   FieldValue,
 } from "./compare";
+import { callDifferent } from "./duplicates/actions";
+import { CELL, KEPT, LABEL, ROW } from "./grid";
 
-/** The finding a comparison was opened from and what it shows. */
+/** What a comparison shows, and what else follows from the answer. */
 export interface MergePayload extends Compared {
-  issueId: string;
-  /** An ignored finding is not offered to be set aside again. */
-  ignored: boolean;
+  /**
+   * The app asks whether the two are one, so "different" is an answer; not
+   * set where the user said they are.
+   */
+  isQuestion?: boolean;
+  /** Once the user called them different. */
+  onDifferent?: () => void;
 }
 
 /** Each opening compares afresh, also for the same finding. */
@@ -54,13 +61,6 @@ export const openMergeDialog = (payload: MergePayload): void => {
   openings += 1;
   void mergeDialog.open({ payload: { ...payload, opening: openings } });
 };
-
-const KEPT = "bg-accent-soft";
-const ROW =
-  "grid grid-cols-[4.5rem_minmax(0,1fr)_minmax(0,1fr)] gap-1 sm:grid-cols-[8rem_minmax(0,1fr)_minmax(0,1fr)]";
-const LABEL =
-  "text-muted-foreground py-1.5 pe-1 text-xs hyphens-auto break-words sm:text-sm";
-const CELL = "flex min-w-0 items-start gap-2 rounded-md px-2 py-1.5 text-sm";
 
 const Nothing = () => <span className="text-muted-foreground">–</span>;
 
@@ -283,25 +283,21 @@ const RelativeRows = ({
   );
 };
 
-interface ComparisonProps extends MergePayload {
-  onDifferent: (issueId: string) => void;
-}
-
 /** The two records side by side, and what the one they become will say. */
 const Comparison = ({
-  issueId,
-  ignored,
   sides,
   keepId,
   mergeable,
   fields,
   relatives,
   same: probablySame,
+  isQuestion,
   onDifferent,
-}: ComparisonProps) => {
+}: MergePayload) => {
   const { t } = useTranslation("sanity");
   // The merge goes by the tree as it is now, the view by the payload.
   const snapshot = useSnapshot();
+  const [first, second] = sides;
   const [choices, setChoices] = useState<Partial<Record<FieldKey, string>>>({});
   const [same, setSame] = useState<Same>(probablySame);
   const choiceOf = (field: ComparedField): string | null =>
@@ -333,9 +329,10 @@ const Comparison = ({
   const merge = async () => {
     mergeDialog.close();
     const { rows } = useApp.getState();
-    const [first, second] = sides;
+    const otherId =
+      keepId === first.personId ? second.personId : first.personId;
     const sex = chosen("sex");
-    await run(
+    const done = await run(
       async () => {
         await mutate((tx) => {
           if (!rows) {
@@ -347,13 +344,13 @@ const Comparison = ({
             ),
             keepId,
             nameId: chosen("name"),
-            otherId:
-              keepId === first.personId ? second.personId : first.personId,
+            otherId,
             primaryMediaId: chosen("portrait") ?? undefined,
             relatives: [...same].map(([a, b]) => mergedPairOf(snapshot, a, b)),
             sex: sex === "M" || sex === "F" || sex === "X" ? sex : undefined,
           });
         });
+        return true;
       },
       {
         success:
@@ -362,6 +359,11 @@ const Comparison = ({
             : t("merge.done", { name }),
       }
     );
+    const route = currentRoute();
+    if (done && "id" in route && route.id === otherId) {
+      // The page of the person who became part of the other leads there.
+      navigate({ ...route, id: keepId }, { force: true, replace: true });
+    }
   };
   return (
     <div className="flex flex-col gap-4">
@@ -426,16 +428,17 @@ const Comparison = ({
         data-slot="form-actions"
       >
         <DialogClose>{t("common:actions.cancel")}</DialogClose>
-        {ignored ? null : (
+        {isQuestion ? (
           <Button
             onClick={() => {
-              onDifferent(issueId);
               mergeDialog.close();
+              void callDifferent([first.personId, second.personId]);
+              onDifferent?.();
             }}
           >
             {t("merge.different")}
           </Button>
-        )}
+        ) : null}
         {mergeable ? (
           <Button data-variant="solid" onClick={merge}>
             {t("merge.action")}
@@ -447,26 +450,15 @@ const Comparison = ({
 };
 
 /**
- * Compares the two persons of a possible duplicate and merges them into
- * one, with the values and relatives the user chose, or sets the finding
- * aside as two people.
+ * Compares two persons who may be one and merges them, with the values and
+ * relatives the user chose, or keeps them apart. Mounted once in the shell.
  */
-export const MergeDialog = ({
-  onDifferent,
-}: {
-  onDifferent: (issueId: string) => void;
-}) => (
+export const MergeDialog = () => (
   <Dialog controller={mergeDialog}>
     <DialogBackdrop />
     <DialogContent<Opened> data-size="wide">
       {({ payload }) =>
-        payload ? (
-          <Comparison
-            {...payload}
-            key={payload.opening}
-            onDifferent={onDifferent}
-          />
-        ) : null
+        payload ? <Comparison {...payload} key={payload.opening} /> : null
       }
     </DialogContent>
   </Dialog>

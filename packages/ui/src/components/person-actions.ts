@@ -16,7 +16,7 @@ import { setHomePerson, useApp } from "../state/app";
 import { currentRoute, navigate } from "../state/router";
 import { showInTree } from "../views/tree/root";
 import type { MenuAction } from "./context-menu";
-import { removed } from "./record-actions";
+import { mergeMenuAction, removed } from "./record-actions";
 
 /*
  * What can be done with a person, as plain functions and data: the person
@@ -147,6 +147,7 @@ export const personMenuActions = (personId: string): MenuAction[] => {
         void makeHomePerson(personId);
       },
     },
+    mergeMenuAction("person", personId),
     {
       destructive: true,
       icon: Trash2Icon,

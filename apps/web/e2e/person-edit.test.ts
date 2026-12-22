@@ -905,9 +905,9 @@ e2e.alone(
   { fixture: "hartmann" },
   async (app) => {
     const { page } = app;
-    const search = byRole(page, "searchbox", t("sanity:filter.person"));
+    const search = byRole(page, "searchbox", t("duplicates:search"));
     const compare = button(page, t("sanity:actions.compare"));
-    await openRoute(app, "/sanity", t("sanity:title"));
+    await openRoute(app, "/sanity/duplicates", t("sanity:title"));
     await search.fill("Johann Tobias Behrens");
     // Wait for the search: until then every duplicate offers a comparison.
     await expect(compare).toHaveCount(1);

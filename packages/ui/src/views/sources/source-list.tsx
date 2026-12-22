@@ -26,7 +26,10 @@ import {
   REGISTER_SLOT,
   registerMorph,
 } from "../../components/morph";
-import { recordMenuActions } from "../../components/record-actions";
+import {
+  mergeMenuAction,
+  recordMenuActions,
+} from "../../components/record-actions";
 import { ChoiceControl } from "../../components/record-field";
 import { RegisterOptions } from "../../components/register-options";
 import { BandTicks, bandAxis, YearBand } from "../../components/year-band";
@@ -192,8 +195,17 @@ const GroupHeader = ({
 }) => {
   const { t } = useTranslation("sources");
   const label = useGroupLabel()(item.head);
+  const archiveId =
+    item.head.by === "repository" ? item.head.repository?.id : undefined;
   return (
-    <div className="border-border/70 mx-2 flex h-full items-end gap-2 border-b px-3 pb-2 md:mx-3 md:px-4">
+    <div
+      onContextMenu={(event) => {
+        if (archiveId) {
+          openContextMenu([mergeMenuAction("repository", archiveId)], event);
+        }
+      }}
+      className="border-border/70 mx-2 flex h-full items-end gap-2 border-b px-3 pb-2 md:mx-3 md:px-4"
+    >
       <span className="min-w-0 truncate text-sm font-semibold">
         <Highlight text={label} />
       </span>
