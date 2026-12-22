@@ -415,7 +415,9 @@ describe("merging a file into the open tree (D-106)", () => {
     const johann = pairs.find((pair) => pair.hereId === ids.johann);
     // Anna was found only through Johann: without him she is no one here.
     expect(
-      pairPersons(here, incoming.snapshot, new Set([johann?.incomingId ?? ""]))
+      pairPersons(here, incoming.snapshot, {
+        apart: new Set([johann?.incomingId ?? ""]),
+      })
     ).toEqual([]);
   });
 

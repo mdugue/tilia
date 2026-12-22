@@ -36,7 +36,7 @@ import {
   useReplaceable,
 } from "../state/app";
 import { linkedFileOf } from "../state/linked-file";
-import { openDropped, pickAndOpen } from "../state/opening";
+import { openOrImportDropped, pickAndOpen } from "../state/opening";
 import { useStorageKind } from "../state/storage";
 import { openCreateProject } from "./project-actions";
 import { openWelcome } from "./welcome-dialog";
@@ -278,14 +278,14 @@ const importFirst = ([file]: File[]) => {
   if (file) {
     closeProjects();
     void run(async () => {
-      await openDropped(file);
+      await openOrImportDropped(file);
     });
   }
 };
 
 /**
  * Every project on this device: switch to one, delete one, or start
- * another. A file dropped on it is imported as a new project.
+ * another. A file dropped on it is opened, or imported into the open one.
  */
 export const ProjectsDialog = () => {
   const { t } = useTranslation("start");

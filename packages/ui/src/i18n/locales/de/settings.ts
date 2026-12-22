@@ -89,12 +89,7 @@ export default {
   storage: { section: "Speicherort und Sicherung" },
   title: "Einstellungen",
   preview: {
-    features: {
-      zusammenfuehren: {
-        label: "Stammbäume zusammenführen",
-        hint: "Eine GEDCOM-Datei mit dem offenen Stammbaum zusammenführen, statt ein neues Projekt daraus zu machen.",
-      },
-    },
+    features: {},
     hint: "Woran wir gerade arbeiten, kannst du hier schon ausprobieren. Es kann sich noch ändern oder wieder verschwinden. Was du einschaltest, gilt nur auf diesem Gerät.",
     section: "Vorschau-Funktionen",
   },

@@ -88,12 +88,7 @@ export default {
   storage: { section: "Storage and backup" },
   title: "Settings",
   preview: {
-    features: {
-      zusammenfuehren: {
-        label: "Merge family trees",
-        hint: "Merge a GEDCOM file into the open tree instead of making a new project from it.",
-      },
-    },
+    features: {},
     hint: "Try out what we are still working on. It may change or disappear again. What you switch on applies to this device only.",
     section: "Preview features",
   },

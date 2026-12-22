@@ -26,6 +26,7 @@ export default {
     undo: "Desfazer",
   },
   file: {
+    import: "Importar…",
     projects: "Todos os projetos…",
     closeWindow: "Fechar janela",
     createFolder: "Nova pasta de projeto…",

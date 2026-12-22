@@ -6,7 +6,7 @@ import { DEMO_PROJECT_NAME } from "@urahn/core";
 import { version } from "../../../package.json" with { type: "json" };
 import type { App } from "./harness/app";
 import { e2e, expect } from "./harness/e2e";
-import { DEMO_PERSONS } from "./harness/fixtures";
+import { DEMO_PERSONS, loadFixture } from "./harness/fixtures";
 import {
   button,
   byRole,
@@ -1247,8 +1247,21 @@ e2e("a duplicate is merged with husband and child", async (app) => {
   await expect(personCount(page, 5)).toBeVisible();
 });
 
-/** A cousin's file: Sabine as the demo has her, and a son the demo lacks. */
-const COUSIN_FILE = {
+/** Sabine's father as the demo has him: says who she is where her birth does not. */
+const FATHER = [
+  "0 @I3@ INDI",
+  "1 NAME Dieter /Wolf/",
+  "1 SEX M",
+  "1 BIRT",
+  "2 DATE 1935",
+  "1 FAMS @F2@",
+  "0 @F2@ FAM",
+  "1 HUSB @I3@",
+  "1 CHIL @I1@",
+];
+
+/** A cousin's file: Sabine of the demo, and a son the demo lacks. */
+const cousinFileWith = (born: number, father: string[] = []) => ({
   buffer: Buffer.from(
     [
       "0 HEAD",
@@ -1261,8 +1274,9 @@ const COUSIN_FILE = {
       "1 NAME Sabine /Wolf/",
       "1 SEX F",
       "1 BIRT",
-      "2 DATE 27 JUN 1965",
+      `2 DATE 27 JUN ${born}`,
       "1 FAMS @F1@",
+      ...(father.length > 0 ? ["1 FAMC @F2@"] : []),
       "0 @I2@ INDI",
       "1 NAME Kuno /Wolf/",
       "1 SEX M",
@@ -1272,64 +1286,238 @@ const COUSIN_FILE = {
       "0 @F1@ FAM",
       "1 WIFE @I1@",
       "1 CHIL @I2@",
+      ...father,
       "0 TRLR",
       "",
     ].join("\n")
   ),
   mimeType: "text/plain",
   name: "wolf.ged",
+});
+
+const COUSIN_FILE = cousinFileWith(1965);
+/** Another year of birth: only the user can tell whether it is Sabine. */
+const DOUBTFUL_FILE = cousinFileWith(1970, FATHER);
+
+/** Chooses a file with "Importieren …" and waits for what it brings. */
+const importInto = async (
+  page: Page,
+  file: { name: string; mimeType: string; buffer: Buffer }
+) => {
+  await button(page, t("shell:project.menu")).click();
+  await pickFiles(menuItem(page, t("shell:project.import")), [file]);
+  await expect(
+    pageTitle(page, t("transfer:merge.title", { name: file.name }))
+  ).toBeVisible();
 };
 
-// Merging is a preview feature: switched on first, then a file is opened
-// from the projects and merged into the open tree after its page has shown
-// who is already here.
-e2e("a file is merged into the open tree", async (app) => {
-  const settings = await openSettings(app);
-  const choice = settings.getByRole("radiogroup", {
-    exact: true,
-    name: t("settings:preview.features.zusammenfuehren.label"),
-  });
-  const on = byRole(choice, "radio", t("settings:switch.on"));
-  await on.click();
-  await expect(on).toBeChecked();
-  const page = await openOverview(app);
-  const projects = await openProjects(page);
-  await pickFiles(button(projects, t("start:import.action")), [COUSIN_FILE]);
-  const asking = dialog(
-    page,
-    t("transfer:merge.choice.title", { name: "wolf.ged" })
-  );
-  await button(asking, t("transfer:merge.choice.merge")).click();
+const importTab = async (page: Page, name: string) => {
+  const tab = byRoleStarting(page, "tab", name);
+  await tab.click();
+  await expect(tab).toHaveAttribute("aria-selected", "true");
+};
 
-  await expect(
-    pageTitle(page, t("transfer:merge.title", { name: "wolf.ged" }))
-  ).toBeVisible();
-  const likely = region(page, t("transfer:merge.likely", { count: 1 }));
-  await expect(likely).toContainText("Sabine Wolf");
-  await expect(
-    region(page, t("transfer:merge.new", { count: 1 }))
-  ).toContainText("Kuno Wolf");
+/** Imports the file as shown; the page then says so. */
+const finishImport = async (page: Page, name: string) => {
   await button(page, t("transfer:merge.action")).click();
+  await expect(
+    pageTitle(page, t("transfer:merge.done.title", { name }))
+  ).toBeVisible();
+};
 
-  await expect(pageTitle(page, t("shell:nav.overview"))).toBeVisible();
-  await expect(personCount(page, DEMO_PERSONS + 1)).toBeVisible();
-  await app.goto(`/person/${app.demo.personId("Sabine Wolf")}`);
-  await expect(pageTitle(page, "Sabine Wolf")).toBeVisible();
-  await expect(byRole(page, "link", "Kuno Wolf")).toBeVisible();
+// Taken back the ordinary way, the import is over: a change made since is
+// not what "Import widerrufen" takes back.
+e2e("an import undone from the menu leaves no page behind", async (app) => {
+  const page = await openOverview(app);
+  await importInto(page, COUSIN_FILE);
+  await finishImport(page, "wolf.ged");
+  await linkStarting(page, "Kuno Wolf").click();
+  await expect(pageTitle(page, "Kuno Wolf")).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(pageTitle(page, "Kuno Wolf")).toHaveCount(0);
+  await openRoute(app, "/merge", t("shell:nav.overview"));
+});
+
+// Imported from the menu at the project's name: the page shows first what
+// comes, then what came, and takes it back.
+e2e("a file is imported into the open tree and taken back", async (app) => {
+  const page = await openOverview(app);
+  await importInto(page, COUSIN_FILE);
+  await expect(
+    page.getByText(t("transfer:merge.summary.new", { count: 1 }))
+  ).toBeVisible();
+  const sons = t("transfer:merge.branch.child", {
+    count: 1,
+    names: "Sabine Wolf",
+  });
+  await expect(page.getByText(sons)).toBeVisible();
+  await expect(page.getByText("Kuno Wolf")).toBeVisible();
+  await finishImport(page, "wolf.ged");
+
+  await linkStarting(page, "Kuno Wolf").click();
+  await expect(pageTitle(page, "Kuno Wolf")).toBeVisible();
+  await expect(linkStarting(page, "Sabine Wolf").first()).toBeVisible();
+  // The way back leads to what the import left, with the way to undo it.
+  await page.goBack();
+  await button(page, t("transfer:merge.done.undo")).click();
+  await expect(toast(page, t("transfer:merge.done.undone"))).toBeVisible();
+  await expect(personCount(page, DEMO_PERSONS)).toBeVisible();
 });
 
 // A person found by name can be someone else: set apart, they come in as a
-// person of their own, and so does everyone found through them.
-e2e("a person set apart is merged as someone new", async (app) => {
-  const settings = await openSettings(app);
-  const choice = settings.getByRole("radiogroup", {
+// person of their own.
+e2e("a person set apart is imported as someone new", async (app) => {
+  const page = await openOverview(app);
+  await importInto(page, COUSIN_FILE);
+  await importTab(page, t("transfer:merge.tabs.same"));
+  await expect(page.getByText("Sabine Wolf")).toBeVisible();
+  await button(page, t("transfer:merge.gains.apart")).click();
+  await expect(
+    page.getByText(t("transfer:merge.summary.new", { count: 2 }))
+  ).toBeVisible();
+  await finishImport(page, "wolf.ged");
+
+  await button(page, t("transfer:merge.done.close")).click();
+  await expect(personCount(page, DEMO_PERSONS + 2)).toBeVisible();
+});
+
+// Five years apart is a question. Answered, both years are kept, the one of
+// the file first if the user says so; the son is left out.
+e2e("a doubtful person is settled before the import", async (app) => {
+  const page = await openOverview(app);
+  await importInto(page, DOUBTFUL_FILE);
+  const asked = page.getByRole("group", { exact: true, name: "Sabine Wolf" });
+  await expect(asked).toContainText(t("transfer:merge.ask.reason.birth"));
+  const same = button(asked, t("transfer:merge.ask.same"));
+  await same.click();
+  await expect(same).toHaveAttribute("aria-pressed", "true");
+
+  await importTab(page, t("transfer:merge.tabs.new"));
+  const son = page.getByRole("checkbox", { name: "Kuno Wolf" });
+  await son.click();
+  await expect(son).not.toBeChecked();
+
+  await importTab(page, t("transfer:merge.tabs.changed"));
+  const born = page.getByRole("radiogroup", {
     exact: true,
-    name: t("settings:preview.features.zusammenfuehren.label"),
+    name: t("transfer:merge.gains.first", {
+      name: "Sabine Wolf",
+      value: t("domain:eventType.birth"),
+    }),
   });
-  await byRole(choice, "radio", t("settings:switch.on")).click();
+  await born.getByRole("radio", { name: /1970/u }).click();
+  await finishImport(page, "wolf.ged");
+
+  await linkStarting(page, "Sabine Wolf").click();
+  await expect(pageTitle(page, "Sabine Wolf")).toBeVisible();
+  await expect(page.getByText("27. Juni 1970").first()).toBeVisible();
+  await expect(page.getByText(/27\. Juni 1965/u).first()).toBeVisible();
+  await openOverview(app);
+  await expect(personCount(page, DEMO_PERSONS)).toBeVisible();
+});
+
+// The search goes over every list and leads to where it finds somebody. A
+// person under another name is not recognised: the user says who they are.
+e2e("a person of the file is found and matched by hand", async (app) => {
+  const page = await openOverview(app);
+  const text = COUSIN_FILE.buffer.toString();
+  await importInto(page, {
+    ...COUSIN_FILE,
+    buffer: Buffer.from(
+      text
+        .replace("Sabine /Wolf/", "Bine /Neumann/")
+        .replace("2 DATE 27 JUN 1965", "2 DATE 1965")
+    ),
+  });
+  const search = page.getByRole("searchbox", {
+    name: t("transfer:merge.search"),
+  });
+  const son = page.getByRole("checkbox", { name: "Kuno Wolf" });
+  await expect(son).toBeVisible();
+  await search.fill("bine");
+  await expect(son).toHaveCount(0);
+  await button(
+    page,
+    `${t("transfer:merge.assign.action")}: Bine Neumann`
+  ).click();
+  await pickPerson(
+    page,
+    t("transfer:merge.assign.title", { name: "Bine Neumann" }),
+    "Wolf, Sabine"
+  );
+  await expect(button(page, t("transfer:merge.assign.undo"))).toBeVisible();
+  await search.fill("");
+  await expect(
+    page.getByText(
+      t("transfer:merge.branch.child", { count: 1, names: "Bine Neumann" })
+    )
+  ).toBeVisible();
+  await finishImport(page, "wolf.ged");
+
+  await linkStarting(page, "Kuno Wolf").click();
+  await expect(pageTitle(page, "Kuno Wolf")).toBeVisible();
+  await expect(linkStarting(page, "Sabine Wolf").first()).toBeVisible();
+  await openOverview(app);
+  await expect(personCount(page, DEMO_PERSONS + 1)).toBeVisible();
+});
+
+e2e(
+  "the search of an import leads to the list with the person",
+  async (app) => {
+    const page = await openOverview(app);
+    await importInto(page, COUSIN_FILE);
+    const search = page.getByRole("searchbox", {
+      name: t("transfer:merge.search"),
+    });
+    const unchanged = byRoleStarting(
+      page,
+      "tab",
+      t("transfer:merge.tabs.same")
+    );
+    await expect(unchanged).toHaveAttribute("aria-selected", "false");
+    await search.fill("sabine 1965");
+    await expect(unchanged).toHaveAttribute("aria-selected", "true");
+    await search.fill("Zebulon");
+    await expect(
+      page.getByText(t("common:personPicker.noMatch", { query: "Zebulon" }))
+    ).toBeVisible();
+  }
+);
+
+// Nothing has to be answered: both stand in the tree, and the page after
+// the import leads to comparing them.
+e2e("an open question is settled after the import", async (app) => {
+  const page = await openOverview(app);
+  await importInto(page, DOUBTFUL_FILE);
+  await finishImport(page, "wolf.ged");
+  await button(page, t("transfer:merge.done.compare")).click();
+  const comparison = dialog(page, t("sanity:merge.title"));
+  await button(comparison, t("sanity:merge.action")).click();
+  await expect(comparison).toHaveCount(0);
+  await expect(button(page, t("transfer:merge.done.compare"))).toHaveCount(0);
+  await button(page, t("transfer:merge.done.close")).click();
+  await expect(personCount(page, DEMO_PERSONS + 1)).toBeVisible();
+});
+
+// Dropped on the list of projects, a file can be meant either way: this is
+// the one place that asks.
+e2e("a file dropped beside an open tree can be imported", async (app) => {
   const page = await openOverview(app);
   const projects = await openProjects(page);
-  await pickFiles(button(projects, t("start:import.action")), [COUSIN_FILE]);
+  const transfer = await page.evaluateHandle(
+    ({ lines, name }) => {
+      const files = new DataTransfer();
+      files.items.add(new File([lines], name, { type: "text/plain" }));
+      return files;
+    },
+    { lines: COUSIN_FILE.buffer.toString("utf-8"), name: COUSIN_FILE.name }
+  );
+  const zone = projects.getByRole("heading", {
+    exact: true,
+    name: t("start:projects.title"),
+  });
+  await zone.dispatchEvent("dragover", { dataTransfer: transfer });
+  await zone.dispatchEvent("drop", { dataTransfer: transfer });
   await button(
     dialog(page, t("transfer:merge.choice.title", { name: "wolf.ged" })),
     t("transfer:merge.choice.merge")
@@ -1337,17 +1525,44 @@ e2e("a person set apart is merged as someone new", async (app) => {
   await expect(
     pageTitle(page, t("transfer:merge.title", { name: "wolf.ged" }))
   ).toBeVisible();
-
-  await button(page, t("transfer:merge.apart")).click();
-  await expect(button(page, t("transfer:merge.same"))).toBeVisible();
-  await expect(
-    region(page, t("transfer:merge.new", { count: 2 }))
-  ).toContainText("Sabine Wolf");
-  await button(page, t("transfer:merge.action")).click();
-
-  await expect(pageTitle(page, t("shell:nav.overview"))).toBeVisible();
-  await expect(personCount(page, DEMO_PERSONS + 2)).toBeVisible();
 });
+
+// Pictures keep what the file says of them, and go again with the import.
+e2e(
+  "an imported file brings its media with their titles",
+  { fixture: "empty" },
+  async (app) => {
+    const { archive, snapshot } = await loadFixture("lindner-media");
+    const title = [...snapshot.media.values()]
+      .map((item) => item.title ?? "")
+      .find((text) => text.length > 0);
+    if (!title) {
+      throw new Error("The demo media have no titles.");
+    }
+    const page = await openOverview(app);
+    await importInto(page, {
+      buffer: Buffer.from(archive),
+      mimeType: "application/octet-stream",
+      name: DEMO_FILE,
+    });
+    await button(page, t("transfer:merge.action")).click();
+    const done = pageTitle(
+      page,
+      t("transfer:merge.done.title", { name: DEMO_FILE })
+    );
+    await expect(done).toBeVisible({ timeout: DEMO_BUILD_MS });
+    await byRole(page, "link", t("shell:nav.media")).click();
+    await expect(pageTitle(page, t("shell:nav.media"))).toBeVisible();
+    await byRole(page, "searchbox", t("media:gallery.search")).fill(title);
+    await expect(page.getByText(title).first()).toBeVisible();
+
+    await page.goBack();
+    await button(page, t("transfer:merge.done.undo")).click();
+    await expect(toast(page, t("transfer:merge.done.undone"))).toBeVisible();
+    await openRoute(app, "/media", t("shell:nav.media"));
+    await expect(page.getByText(title)).toHaveCount(0);
+  }
+);
 
 /** A family file with one person and every pointer to them taken out. */
 const withoutPerson = (text: string, name: string): string => {
@@ -1370,12 +1585,6 @@ const withoutPerson = (text: string, name: string): string => {
 e2e(
   "a file that grew from this tree takes its one-sided changes",
   async (app) => {
-    const settings = await openSettings(app);
-    const choice = settings.getByRole("radiogroup", {
-      exact: true,
-      name: t("settings:preview.features.zusammenfuehren.label"),
-    });
-    await byRole(choice, "radio", t("settings:switch.on")).click();
     const page = await openOverview(app);
     const exporting = await openExport(page);
     const written = await Bun.file(
@@ -1386,41 +1595,25 @@ e2e(
       written.replace("2 DATE 27 JUN 1965", "2 DATE 27 JUN 1966"),
       "Johanna Christiana /Lindner/"
     );
-    const projects = await openProjects(page);
-    await pickFiles(button(projects, t("start:import.action")), [
-      {
-        buffer: Buffer.from(worked),
-        mimeType: "text/plain",
-        name: "zurueck.ged",
-      },
-    ]);
-    await button(
-      dialog(page, t("transfer:merge.choice.title", { name: "zurueck.ged" })),
-      t("transfer:merge.choice.merge")
-    ).click();
-    await expect(
-      pageTitle(page, t("transfer:merge.title", { name: "zurueck.ged" }))
-    ).toBeVisible();
+    await importInto(page, {
+      buffer: Buffer.from(worked),
+      mimeType: "text/plain",
+      name: "zurueck.ged",
+    });
 
-    const changed = region(
-      page,
-      t("transfer:merge.knownWithNew", { count: 1 })
+    await importTab(page, t("transfer:merge.tabs.changed"));
+    const changed = region(page, "Sabine Wolf");
+    await expect(changed).toContainText(
+      t("transfer:merge.gains.changedInFile")
     );
-    await expect(changed).toContainText("Sabine Wolf");
-    await expect(changed).toContainText(t("transfer:merge.changedInFile"));
-    const deleted = region(
-      page,
-      t("transfer:merge.deletedInFile", { count: 1 })
-    );
-    await expect(deleted).toContainText("Johanna Christiana Lindner");
-    const keep = button(deleted, t("transfer:merge.keepPerson"));
+    await importTab(page, t("transfer:merge.tabs.deleted"));
+    await expect(page.getByText("Johanna Christiana Lindner")).toBeVisible();
+    const keep = button(page, t("transfer:merge.deleted.keep"));
     await keep.click();
-    await expect(
-      button(deleted, t("transfer:merge.removePerson"))
-    ).toBeVisible();
-    await button(deleted, t("transfer:merge.removePerson")).click();
+    await button(page, t("transfer:merge.deleted.remove")).click();
     await expect(keep).toBeVisible();
-    await button(page, t("transfer:merge.action")).click();
+    await finishImport(page, "zurueck.ged");
+    await button(page, t("transfer:merge.done.close")).click();
 
     await expect(pageTitle(page, t("shell:nav.overview"))).toBeVisible();
     await expect(personCount(page, DEMO_PERSONS - 1)).toBeVisible();
@@ -1435,12 +1628,6 @@ e2e(
 // Merged back after a person was deleted here, that person is the one who
 // comes in new: the file was read with every identity it holds.
 e2e("a project file to pass on is merged back into its tree", async (app) => {
-  const settings = await openSettings(app);
-  const choice = settings.getByRole("radiogroup", {
-    exact: true,
-    name: t("settings:preview.features.zusammenfuehren.label"),
-  });
-  await byRole(choice, "radio", t("settings:switch.on")).click();
   let page = await openOverview(app);
   const exporting = await openExport(page);
   await byRoleStarting(
@@ -1460,21 +1647,14 @@ e2e("a project file to pass on is merged back into its tree", async (app) => {
   ).click();
   await expect(pageTitle(page, name)).toBeHidden();
 
-  // The file is of this tree: it opens it and offers to merge, since the
-  // tree went on.
-  const projects = await openProjects(page);
-  await pickFiles(button(projects, t("start:import.action")), file);
-  await expect(
-    toast(page, t("transfer:fileState.older", { name: DEMO_FILE }))
-  ).toBeVisible();
-  await button(page, t("transfer:fileState.merge")).click();
-  await expect(
-    pageTitle(page, t("transfer:merge.title", { name: DEMO_FILE }))
-  ).toBeVisible();
-  await expect(
-    region(page, t("transfer:merge.new", { count: 1 }))
-  ).toContainText(name);
-  await button(page, t("transfer:merge.action")).click();
+  await importInto(page, {
+    buffer: Buffer.from(await Bun.file(file).arrayBuffer()),
+    mimeType: "application/octet-stream",
+    name: DEMO_FILE,
+  });
+  await expect(page.getByText(name)).toBeVisible();
+  await finishImport(page, DEMO_FILE);
+  await button(page, t("transfer:merge.done.close")).click();
 
   await expect(pageTitle(page, t("shell:nav.overview"))).toBeVisible();
   await expect(personCount(page, DEMO_PERSONS)).toBeVisible();

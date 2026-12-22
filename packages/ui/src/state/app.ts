@@ -51,6 +51,7 @@ import type {
   IncomingTree,
   MediaFileRef,
   MergeOptions,
+  MergePlan,
   OpenProject,
   PickedFile,
   ProjectRef,
@@ -1057,22 +1058,33 @@ export const readToMerge = async (
   return { family, incoming };
 };
 
+/** What merging a file wrote, and which steps of the history it was. */
+export interface MergedFile {
+  plan: MergePlan;
+  /** Newest first: the merge itself, then the files of a GEDZIP. */
+  steps: string[];
+}
+
 /**
  * Merges a family file into the open tree as one step of the change
  * history (D-106). The file is read again, now keeping the files of a
- * GEDZIP, and `choose` pairs it with the tree as it is at that moment.
+ * GEDZIP, and `choose` pairs it with the tree as it was before.
  * Not while an edit page is open, whose Save is the only thing that writes.
  */
 export const mergeFile = async (
   family: PickedFile,
   choose: (here: TreeSnapshot, incoming: IncomingTree) => MergeOptions
-): Promise<void> => {
+): Promise<MergedFile | null> => {
   const store = storeAtOnce("Merging a file");
   const { project } = useApp.getState();
   if (!project) {
-    return;
+    return null;
   }
-  await asLongWork(async () => {
+  const merged = await asLongWork(async () => {
+    const [before = null] = await store.stepsAfter(null);
+    // Read before the file's media are stored: what is said of an item goes
+    // by whether it was here already.
+    const here = await store.snapshot();
     const incoming = await readIncoming(
       {
         derivatives: requirePlatform().derivatives,
@@ -1082,7 +1094,6 @@ export const mergeFile = async (
       family.bytes,
       { fileName: family.name, now: Date.now() }
     );
-    const here = await store.snapshot();
     const plan = planMerge(here, incoming, choose(here, incoming));
     // The index is built anew after it, as after an import.
     await store.write(
@@ -1092,9 +1103,36 @@ export const mergeFile = async (
       { reindex: false }
     );
     await store.rebuildSearchIndex();
+    return { plan, steps: await store.stepsAfter(before) };
   });
   await refresh();
+  return merged;
 };
+
+/**
+ * Takes a merged file back, with the files it brought, as long as nothing
+ * was changed since. False when something was.
+ */
+export const undoMerge = async (steps: readonly string[]): Promise<boolean> => {
+  if (steps.length === 0) {
+    return true;
+  }
+  const store = storeToStep("Undo");
+  const [newest, ...older] = await store.stepsAfter(null);
+  if (newest !== steps[0]) {
+    return false;
+  }
+  // The oldest of its steps may have left the history (`HISTORY_KEEP`).
+  await store.undo(1 + older.filter((step) => steps.includes(step)).length);
+  await refresh();
+  return true;
+};
+
+/** Whether what a merge wrote is still in the open tree. */
+export const mergeStands = async ([
+  step,
+]: readonly string[]): Promise<boolean> =>
+  step === undefined || (await requireStore().isInEffect(step));
 
 /**
  * Whether an edit page holds work of its own: an action in its draft or a

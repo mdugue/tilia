@@ -16,6 +16,7 @@ import {
   useApp,
   whenStarted,
 } from "../state/app";
+import { pickAndImport } from "../state/merging";
 import { openFile, pickAndOpen } from "../state/opening";
 import { subscribePreviewFeatures } from "../state/preview-features";
 import { goBack, goForward, goUp, navigate } from "../state/router";
@@ -45,6 +46,7 @@ export type ShellCommand =
   | "backup"
   | "welcome"
   | "open-file"
+  | "import-file"
   | "new-project"
   | "rename"
   | "duplicate"
@@ -136,6 +138,9 @@ const SIMPLE: Record<string, () => void> = {
   },
   "open-file": () => {
     void run(pickAndOpen);
+  },
+  "import-file": () => {
+    void run(pickAndImport);
   },
   rename: openRename,
   "load-demo": () => {

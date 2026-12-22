@@ -20,9 +20,7 @@ import { previewFeatureKey } from "./storage-keys";
  * When it is finished or dropped, delete the id: TypeScript then names every
  * place that still asks for it, and `preview-features.test.ts` the texts.
  */
-export const PREVIEW_FEATURES = [
-  "zusammenfuehren",
-] as const satisfies readonly string[];
+export const PREVIEW_FEATURES = [] as const satisfies readonly string[];
 
 export type PreviewFeature = (typeof PREVIEW_FEATURES)[number];
 
