@@ -16,7 +16,6 @@ import { buildPlaceSearchIndex } from "../search";
 import {
   buildPlaceTree,
   eventsAtPlace,
-  parseCoordinate,
   placeAncestors,
   placeWithDescendants,
   searchPlaceTree,
@@ -283,27 +282,6 @@ describe("eventsAtPlace", () => {
       (entry) => entry.event.dateSortMin ?? Number.MAX_SAFE_INTEGER
     );
     expect(keys).toEqual(keys.toSorted((a, b) => a - b));
-  });
-});
-
-describe("coordinates and links", () => {
-  test("parses decimal coordinates with comma or point", () => {
-    expect(parseCoordinate("51,03", "lat")).toEqual({ ok: true, value: 51.03 });
-    expect(parseCoordinate(" -98.6 ", "lng")).toEqual({
-      ok: true,
-      value: -98.6,
-    });
-    expect(parseCoordinate("", "lat")).toEqual({ ok: true, value: null });
-    expect(parseCoordinate("90", "lat")).toEqual({ ok: true, value: 90 });
-  });
-
-  test("rejects text and out-of-range values", () => {
-    expect(parseCoordinate("90.1", "lat").ok).toBe(false);
-    expect(parseCoordinate("-181", "lng").ok).toBe(false);
-    expect(parseCoordinate("180", "lng").ok).toBe(true);
-    expect(parseCoordinate("51°", "lat").ok).toBe(false);
-    expect(parseCoordinate("1e3", "lng").ok).toBe(false);
-    expect(parseCoordinate("5.", "lat").ok).toBe(false);
   });
 });
 

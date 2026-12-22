@@ -13,6 +13,8 @@ export default {
     within: "dans {{place}}",
   },
   problems: {
+    position:
+      "Ces coordonnées sont illisibles. Saisissez la latitude et la longitude, par exemple «\u00A051.016, 13.65\u00A0».",
     name: "Un lieu a besoin d’un nom.",
     emptyName:
       "L’un des autres noms est vide. Saisissez le nom ou retirez la ligne.",
@@ -42,20 +44,25 @@ export default {
     place: "Lieu",
     years: "Période",
     govId: "Identifiant GOV",
-    lat: "Latitude",
-    latInvalid: "Un nombre de −90 à 90",
-    lng: "Longitude",
-    lngInvalid: "Un nombre de −180 à 180",
+    position: "Coordonnées",
+    positionHint: "51.016, 13.65",
     name: "Nom",
     parent: "Situé dans",
     parentNone: "Niveau supérieur",
     type: "Type",
   },
   geocode: {
+    credit: "Données d’OpenStreetMap",
+    differs: "Le résultat indique autre chose\u00A0:",
     failed: "La recherche a échoué. Êtes-vous en ligne\u00A0?",
+    moved:
+      "Les lieux sont désormais recherchés sur {{host}}. Cliquez de nouveau si le nom du lieu peut y être envoyé.",
     none: "Aucun lieu trouvé sous ce nom.",
+    off: "La recherche de lieux n’est pas disponible pour le moment. Réessayez plus tard.",
     results: "Résultats",
-    search: "Rechercher les coordonnées",
+    search: "Rechercher les données du lieu",
+    take: "Reprendre",
+    takeNamed: "Reprendre pour {{field}}",
   },
   map: {
     all: "Carte des lieux",
@@ -63,7 +70,8 @@ export default {
     approximate:
       "Position approximative\u00A0: ce lieu n’a pas de coordonnées propres. La carte montre le lieu qui le contient.",
     label: "Carte\u00A0: {{name}}",
-    none: "Pas encore de coordonnées. Saisissez-les ci-dessous ou recherchez-les à partir du nom du lieu.",
+    move: "Le lieu se trouve ailleurs\u00A0? Faites glisser le point au bon endroit.",
+    put: "Cliquez sur la carte pour y placer le lieu.",
   },
   matches_one: "{{count}} résultat",
   matches_other: "{{count}} résultats",
@@ -85,8 +93,9 @@ export default {
   },
   new: {
     action: "Nouveau lieu",
+    around: "Sera aussi créé\u00A0: {{places}}",
     description:
-      "Vous pourrez ajouter ensuite les coordonnées, l’identifiant GOV et d’autres noms.",
+      "«\u00A0Rechercher les données du lieu\u00A0» remplit le type, la situation et les autres noms. Vous pouvez aussi les ajouter plus tard.",
     title: "Nouveau lieu",
   },
   noMatch: {

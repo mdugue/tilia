@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import type { App } from "./harness/app";
 import { e2e, expect } from "./harness/e2e";
@@ -57,32 +57,174 @@ e2e("name, kind and parent of a place are saved", async (app) => {
   await expect(path.getByRole("link")).toHaveText(["Sachsen", "Deutschland"]);
 });
 
-e2e("coordinates and the GOV id are saved", async (app) => {
+e2e("pasted coordinates and the GOV id are saved", async (app) => {
   const page = await openEdit(app, "Leipzig");
-  await textbox(page, t("places:fields.lat")).fill("51.34");
-  await textbox(page, t("places:fields.lng")).fill("12.37");
+  await textbox(page, t("places:fields.position")).fill("51,34° N 12,37° E");
   await textbox(page, t("places:fields.govId")).fill("LEIZIGJO61BI");
   await saveRecord(page, "Leipzig");
 
   await app.reopen();
   const details = region(page, t("places:sections.details"));
   await expect(details.getByRole("definition")).toHaveText([
-    "51.34",
-    "12.37",
+    "51.34, 12.37",
     "LEIZIGJO61BI",
   ]);
 });
 
-e2e("a latitude out of range is not saved", async (app) => {
+e2e("coordinates that do not read are not saved", async (app) => {
   const page = await openEdit(app);
-  await textbox(page, t("places:fields.lat")).fill("123");
+  await textbox(page, t("places:fields.position")).fill("123, 13");
   await button(page, t("registers:record.done")).click();
-  await expect(
-    page.getByText(
-      `${t("places:fields.lat")}: ${t("places:fields.latInvalid")}`
-    )
-  ).toBeVisible();
+  await expect(page.getByText(t("places:problems.position"))).toBeVisible();
   await expect(button(page, t("registers:record.done"))).toBeVisible();
+});
+
+/** Wrocław as the lookup service answers. */
+const WROCLAW = {
+  address: {
+    city: "Breslau",
+    country: "Polen",
+    country_code: "pl",
+    state: "Woiwodschaft Niederschlesien",
+  },
+  addresstype: "city",
+  category: "boundary",
+  display_name: "Breslau, Woiwodschaft Niederschlesien, Polen",
+  lat: "51.1089776",
+  lon: "17.0326689",
+  name: "Breslau",
+  namedetails: { name: "Wrocław", "name:de": "Breslau" },
+};
+
+/** Answers for the two hosts a lookup asks; returns what was looked up. */
+const answerLookup = async (page: Page): Promise<string[]> => {
+  const asked: string[] = [];
+  const headers = { "access-control-allow-origin": "*" };
+  await page
+    .context()
+    .route("https://urahn.app/place-lookup.json", async (route) => {
+      await route.fulfill({
+        headers,
+        json: { endpoint: "https://nominatim.openstreetmap.org/search" },
+      });
+    });
+  await page
+    .context()
+    .route("https://nominatim.openstreetmap.org/**", async (route) => {
+      asked.push(new URL(route.request().url()).searchParams.get("q") ?? "");
+      await route.fulfill({ headers, json: [WROCLAW] });
+    });
+  return asked;
+};
+
+const lookUp = async (scope: Page | Locator): Promise<void> => {
+  await byRoleStarting(scope, "button", t("places:geocode.search")).click();
+  await byRole(scope, "list", t("places:geocode.results"))
+    .getByRole("button")
+    .click();
+};
+
+e2e(
+  "a new place is looked up and gets kind, parents, coordinates and names",
+  { route: "/places" },
+  async (app) => {
+    const { page } = app;
+    const asked = await answerLookup(page);
+    await button(page, t("places:new.action")).click();
+    const creator = dialog(page, t("places:new.title"));
+    await textbox(creator, t("places:fields.name")).fill("Breslau");
+    await lookUp(creator);
+    await expect(
+      creator.getByText(
+        t("places:new.around", {
+          places: "Woiwodschaft Niederschlesien, Polen",
+        })
+      )
+    ).toBeVisible();
+    // Another hit replaces the first one, and is asked for without it.
+    await lookUp(creator);
+    await button(creator, t("common:actions.create")).click();
+
+    await expect(pageTitle(page, "Breslau")).toBeVisible();
+    await app.reopen();
+    await expect(pageTitle(page, "Breslau")).toBeVisible();
+    const path = page.getByRole("paragraph").filter({ hasText: "›" });
+    await expect(path).toContainText(t("domain:placeType.city"));
+    await expect(path.getByRole("link")).toHaveText([
+      "Woiwodschaft Niederschlesien",
+      "Polen",
+    ]);
+    await expect(
+      region(page, t("places:sections.details")).getByText("51.10898, 17.03267")
+    ).toBeVisible();
+    await expect(
+      byRole(furtherNames(page), "listitem", "Wrocław")
+    ).toBeVisible();
+    expect(asked).toStrictEqual(["Breslau", "Breslau"]);
+  }
+);
+
+e2e(
+  "another name for a new place drops what was looked up",
+  { route: "/places" },
+  async (app) => {
+    const { page } = app;
+    await answerLookup(page);
+    await button(page, t("places:new.action")).click();
+    const creator = dialog(page, t("places:new.title"));
+    const name = textbox(creator, t("places:fields.name"));
+    const kind = combobox(creator, t("places:fields.type"));
+    await name.fill("Breslau");
+    await lookUp(creator);
+    await expect(kind).toContainText(t("domain:placeType.city"));
+
+    await name.fill("Liegnitz");
+    await expect(kind).toContainText(t("domain:placeType.village"));
+    await button(creator, t("common:actions.create")).click();
+    await expect(pageTitle(page, "Liegnitz")).toBeVisible();
+    await expect(page.getByText("51.10898, 17.03267")).toHaveCount(0);
+    await expect(byRole(page.getByRole("main"), "link", "Polen")).toHaveCount(
+      0
+    );
+  }
+);
+
+e2e("what a lookup has just filled is not offered again", async (app) => {
+  const page = await openEdit(app);
+  await answerLookup(page);
+  const parent = combobox(page, t("places:fields.parent"));
+  await clearPicker(parent);
+  await lookUp(page);
+  await expect(parent).toHaveValue(/Niederschlesien/u);
+  const offer = (field: string) =>
+    button(page, t("places:geocode.takeNamed", { field: t(field) }));
+  await expect(offer("places:fields.position")).toBeVisible();
+  await expect(offer("places:fields.parent")).toBeHidden();
+});
+
+e2e("a lookup keeps what is entered and offers the rest", async (app) => {
+  const page = await openEdit(app);
+  await answerLookup(page);
+  const position = textbox(page, t("places:fields.position"));
+  const before = await position.inputValue();
+  await lookUp(page);
+  await expect(byRole(furtherNames(page), "listitem", "Wrocław")).toBeVisible();
+  await expect(position).toHaveValue(before);
+
+  await button(
+    page,
+    t("places:geocode.takeNamed", { field: t("places:fields.position") })
+  ).click();
+  await expect(position).toHaveValue("51.10898, 17.03267");
+  await saveRecord(page, LINDENTHAL);
+
+  await app.reopen();
+  await expect(
+    region(page, t("places:sections.details")).getByText("51.10898, 17.03267")
+  ).toBeVisible();
+  await expect(
+    page.getByRole("main").getByRole("link", { exact: true, name: "Sachsen" })
+  ).toBeVisible();
 });
 
 e2e("a place without a name is not saved", async (app) => {

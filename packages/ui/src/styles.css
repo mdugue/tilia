@@ -3528,6 +3528,10 @@ html[data-platform="windows"] [data-slot="form-actions"] {
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
 }
 
+.urahn-map-pin[data-movable] {
+  cursor: grab;
+}
+
 .urahn-map-pin[data-tone="minor"] {
   min-width: 0.75rem;
   width: 0.75rem;

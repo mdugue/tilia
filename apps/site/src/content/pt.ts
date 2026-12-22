@@ -664,7 +664,7 @@ export const pt: SiteText = {
             parts: [
               {
                 kind: "text",
-                text: "O Urahn busca só duas coisas na rede: as imagens do mapa, que você pode desligar nas configurações, e, quando você pede com um clique, as coordenadas de um lugar. Para isso, o nome do lugar, com os lugares em que ele fica, vai para o serviço de busca do OpenStreetMap, e nada mais. Os links em “Procurar em outros sites” abrem uma página do genealogy.net, GEDBAS, FamilySearch, GOV, Matricula ou OpenStreetMap no seu navegador quando você clica neles.",
+                text: "O Urahn busca só duas coisas na rede: as imagens do mapa, que você pode desligar nas configurações, e, quando você pede com um clique, o tipo, a localização e outros nomes de um lugar. Para isso, o nome do lugar, com os lugares em que ele fica, vai para o serviço de busca do OpenStreetMap, e nada mais. Os links em “Procurar em outros sites” abrem uma página do genealogy.net, GEDBAS, FamilySearch, GOV, Matricula ou OpenStreetMap no seu navegador quando você clica neles.",
               },
               {
                 browser:
@@ -1500,7 +1500,7 @@ export const pt: SiteText = {
         title: "Arquivos que pertencem a você",
       },
       {
-        text: "O Urahn funciona sem internet. Ele só se conecta para o mapa, quando você busca as coordenadas de um lugar, quando você clica em um link de “Procurar em outros sites” e para um relatório de erro anônimo se algo der errado. Mapa e relatórios de erro podem ser desligados.",
+        text: "O Urahn funciona sem internet. Ele só se conecta para o mapa, quando você busca os dados de um lugar, quando você clica em um link de “Procurar em outros sites” e para um relatório de erro anônimo se algo der errado. Mapa e relatórios de erro podem ser desligados.",
         title: "Funciona off-line",
       },
       {
@@ -1633,7 +1633,7 @@ export const pt: SiteText = {
           "O app para desktop guarda seus projetos só no seu aparelho. Ele não transmite nada sobre as pessoas da sua árvore genealógica, nem para mim nem para ninguém.",
           "O app web em app.urahn.app é entregue pela Vercel, como este site. Seus projetos ficam no armazenamento do navegador, no seu aparelho, e não são enviados.",
           "Quando o Urahn mostra um mapa, ele carrega os blocos do mapa do OpenFreeMap (tiles.openfreemap.org). O serviço fica sabendo do seu endereço IP e do trecho do mapa mostrado, mas nada sobre sua árvore genealógica. Você pode desligar os mapas nas configurações do Urahn.",
-          "Quando você clica em “Buscar coordenadas” em um lugar, o Urahn envia o nome do lugar ao Nominatim, o serviço de busca do OpenStreetMap (nominatim.openstreetmap.org). O serviço fica sabendo do seu endereço IP e do nome que você buscou. Isso só acontece com o seu clique, nunca sozinho.",
+          "Quando você clica em “Buscar dados do lugar” em um lugar, o Urahn envia o nome dele, com os lugares em que ele fica, ao Nominatim, o serviço de busca do OpenStreetMap (nominatim.openstreetmap.org). O serviço fica sabendo do seu endereço IP e do nome que você buscou. Antes disso, o Urahn pergunta ao urahn.app se esse ainda é o serviço certo, sem enviar nenhum nome de lugar. Se o serviço mudou, o Urahn informa qual é o novo antes de enviar algo a ele. Isso só acontece com o seu clique, nunca sozinho.",
           "No perfil de uma pessoa e na página de um lugar, “Procurar em outros sites” tem links para outros sites: a busca do genealogy.net, GEDBAS, FamilySearch, GOV e Matricula. Um link desses leva o sobrenome, o prenome, o ano de nascimento ou o local de nascimento, para que a busca de lá já venha preenchida. Ele só abre no seu navegador quando você clica, e o site fica sabendo do que está no endereço, como se você mesmo tivesse digitado. Aponte para o pequeno globo ao lado de um link para ver o que ele leva. Pessoas marcadas como privadas não ganham esses links.",
           "Depois de iniciar, o app para desktop pergunta ao GitHub (github.com) se há uma versão nova e a baixa de lá se você concordar. O GitHub fica sabendo do seu endereço IP, mas nada sobre sua árvore genealógica.",
         ],

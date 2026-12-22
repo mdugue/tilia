@@ -7,8 +7,8 @@
 **Decision.**
 
 - **MapLibre GL JS with OpenFreeMap vector tiles** (styles `positron` / `dark`, following the app theme). No account, no token, BSD / OSM licences. MapLibre is loaded lazily (`MapFrame` → `map-canvas`), its worker through the bundler (`?worker&url`).
-- **One frame, three uses.** `MapFrame` (any points), `JourneyMap` (numbered stops in chronological order, dashed path, the same stops as a list; map and list select each other) on the person page and, fed from the unsaved draft, in the edit view; `PlaceMap` on the place page with the places inside as small dots.
+- **One frame, three uses.** `MapFrame` (any points), `JourneyMap` (numbered stops in chronological order, dashed path, the same stops as a list; map and list select each other) on the person page and, fed from the unsaved draft, in the edit view; `PlaceMap` on the place page with the places inside as small dots; while editing, a click puts the place on it and its pin is dragged (`put` of `MapCanvas`, D-149).
 - **Missing coordinates are inherited** from the nearest enclosing place and drawn as "approximate" (dashed pin).
-- **Network.** Tiles are requested only while a map is on screen. Settings → Maps switches them off entirely; offline or without WebGL the frame says so instead. Geocoding (Nominatim) runs only on an explicit click in the place form and sends just the place name.
+- **Network.** Tiles are requested only while a map is on screen. Settings → Maps switches them off entirely; offline or without WebGL the frame says so instead. The lookup of a place (Nominatim) runs only on an explicit click and sends the name of the place with the places around it. Which service answers is named by `urahn.app/place-lookup.json`, asked once per session, so it can change without an update of the app (D-149).
 
 **Consequences.** Maps need a connection (no offline tiles yet). The tile host sees which areas are viewed, never tree data. Reverse geocoding and a map of all places are not built.
