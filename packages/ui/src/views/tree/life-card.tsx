@@ -102,6 +102,12 @@ const CORNER_CLASS: Record<Corner, string> = {
   "top-start": "start-3 top-3",
 };
 
+/**
+ * On a narrow screen: bottom right, and on a phone above the zoom tools,
+ * whose larger buttons take the foot of the tree there.
+ */
+const NARROW_EDIT_PLACE = `max-w-[calc(100%-1.5rem)] max-md:bottom-[calc(4.75rem+env(safe-area-inset-bottom))] ${CORNER_CLASS["bottom-end"]}`;
+
 /** What the person's card has to show; each part only when it is there. */
 const useGlance = (personId: string) => {
   const snapshot = useSnapshot();
@@ -661,12 +667,11 @@ export const LifeCard = ({
     setOpenFor(null);
   }
   if (editing && !children) {
-    // On a phone the zoom tools take the foot of the tree: it stands above.
     // While the tree is edited the tree is what is worked on: of the
     // person only the way to their fields stays.
     return (
       <div
-        className={`absolute z-10 ${narrow ? "max-w-[calc(100%-1.5rem)] max-md:bottom-[calc(4.75rem+env(safe-area-inset-bottom))]" : "max-w-80"} ${CORNER_CLASS[narrow ? "bottom-end" : (corners[0] ?? "bottom-end")]}`}
+        className={`absolute z-10 ${narrow ? NARROW_EDIT_PLACE : `max-w-80 ${CORNER_CLASS[corners[0] ?? "bottom-end"]}`}`}
       >
         <ProfileLink personId={personId} />
       </div>

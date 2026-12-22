@@ -82,11 +82,12 @@ const partnerLines = (names: readonly string[]) =>
   ));
 
 /** The village first; the whole chain of places in its title. */
-const placeCell = (row: FamilyRow, chain: string) => (
-  <span title={chain}>
-    <Highlight text={row.place} />
-  </span>
-);
+const placeCell = (row: FamilyRow, chain: string) =>
+  row.place ? (
+    <span title={chain}>
+      <Highlight text={row.place} />
+    </span>
+  ) : null;
 
 /** Sortable, virtualised list of all families. */
 export const FamilyRegister = ({
@@ -145,7 +146,6 @@ export const FamilyRegister = ({
         cell: (row) => placeCell(row, labels.place(row.marriage?.placeId)),
         header: t("register.place"),
         id: "place",
-        mobileCell: (row) => row.place || null,
         sortValue: (row) => row.place || null,
         width: "16rem",
       },

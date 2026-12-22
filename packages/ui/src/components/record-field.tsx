@@ -45,7 +45,7 @@ import { useEditing } from "./record-page";
 type Look = "text" | "title" | "prose" | "quote";
 
 /** Whether the name of a value stands beside it, so a field need not repeat it. */
-const LabelledContext = createContext(false);
+export const LabelledContext = createContext(false);
 
 interface TextValueProps {
   /**
@@ -397,7 +397,7 @@ const EDIT_ROW =
   "grid min-w-0 items-center gap-y-1 [&>:nth-child(-n+2)]:pe-(--row-gap)";
 
 /** A row whose lead stands under an event's kind; narrow, lead and field share the line. */
-export const EDIT_ROW_SHORT = `${EDIT_ROW} @max-2xl:[&>:first-child]:pe-5! grid-cols-[auto_minmax(0,1fr)_var(--row-end)] @2xl:grid-cols-[var(--row-short)_minmax(0,1fr)_var(--row-evidence)_var(--row-end)]`;
+export const EDIT_ROW_SHORT = `${EDIT_ROW} @max-2xl:[--record-bleed:0px] grid-cols-[auto_minmax(0,1fr)_var(--row-end)] @2xl:grid-cols-[var(--row-short)_minmax(0,1fr)_var(--row-evidence)_var(--row-end)]`;
 
 /** A row whose lead stands under an event's kind and date; narrow, the lead has a line of its own. */
 export const EDIT_ROW_LONG = `${EDIT_ROW} grid-cols-[minmax(0,1fr)_minmax(0,1fr)_var(--row-end)] @max-2xl:[&>:first-child]:col-span-3 @2xl:grid-cols-[var(--row-lead)_minmax(0,1fr)_var(--row-evidence)_var(--row-end)]`;

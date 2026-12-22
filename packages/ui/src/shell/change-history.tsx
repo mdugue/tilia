@@ -146,7 +146,7 @@ export const ChangeHistory = () => {
   const history = useChangeHistory(open);
   return (
     <Popover onOpenChange={setOpen} open={open}>
-      <KeyTip command={undefined} iconOnly label={t("open")}>
+      <KeyTip iconOnly label={t("open")}>
         <PopoverTrigger aria-label={t("open")} data-variant="ghost">
           <HistoryIcon aria-hidden="true" />
         </PopoverTrigger>

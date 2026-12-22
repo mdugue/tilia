@@ -93,7 +93,7 @@ const RareMenu = ({ actions }: { actions: readonly PageAction[] }) => {
   const destructive = actions.filter((action) => action.destructive);
   return (
     <Menu>
-      <KeyTip command={undefined} iconOnly label={t("actions.more")}>
+      <KeyTip iconOnly label={t("actions.more")}>
         <MenuTrigger
           render={
             <ToolbarButton

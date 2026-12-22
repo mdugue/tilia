@@ -131,7 +131,7 @@ const HeldTie = ({ tie, edits, fresh, titled }: HeldTieProps) => {
       personId={tie.associateId}
       state={state ?? (edited ? "changed" : undefined)}
     >
-      <span className="flex min-w-0 flex-1 basis-72 items-center gap-1">
+      <span className="flex min-w-0 flex-1 basis-72 items-center gap-1 [--record-bleed:0px]">
         <OptionSelect
           className="shrink-0"
           compact
@@ -144,7 +144,7 @@ const HeldTie = ({ tie, edits, fresh, titled }: HeldTieProps) => {
         />
         <TextValue
           autoFocus={fresh}
-          className="ms-0 min-w-0 flex-1"
+          className="min-w-0 flex-1"
           label={t("ties.words", { name })}
           onChange={(roleDetail) => {
             edits.patch(tie.id, stored, { roleDetail });

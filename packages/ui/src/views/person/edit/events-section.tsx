@@ -32,6 +32,7 @@ import { FormSection } from "../../../components/form-section";
 import { IconButton } from "../../../components/icon-button";
 import { PlacePicker } from "../../../components/pickers";
 import { useTranslation } from "../../../i18n";
+import { KeyTip } from "../../../keys/key-tip";
 import { eventTitle, useLabels } from "../../../lib/labels";
 import { useSnapshot } from "../../../state/app";
 import { useEventName } from "../record/event-row";
@@ -148,14 +149,19 @@ const EventRow = (props: EventRowProps) => {
           />
         </div>
         <div className="flex items-center justify-end md:col-start-4 md:row-start-1">
-          <CollapsibleTrigger
-            aria-label={t("edit.events.details", { event: name })}
-            className="max-md:size-11"
-            data-variant="ghost"
-            render={<Button />}
-          >
-            <ChevronRightIcon aria-hidden="true" className="urahn-disclosure" />
-          </CollapsibleTrigger>
+          <KeyTip iconOnly label={t("edit.events.details", { event: name })}>
+            <CollapsibleTrigger
+              aria-label={t("edit.events.details", { event: name })}
+              className="max-md:size-11"
+              data-variant="ghost"
+              render={<Button />}
+            >
+              <ChevronRightIcon
+                aria-hidden="true"
+                className="urahn-disclosure"
+              />
+            </CollapsibleTrigger>
+          </KeyTip>
           <IconButton
             label={t("edit.events.remove", { event: name })}
             className="max-md:size-11"

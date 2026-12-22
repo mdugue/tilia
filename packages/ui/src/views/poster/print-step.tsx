@@ -29,6 +29,7 @@ import { OptionSelect } from "../../components/editors/form-parts";
 import { PlusMark } from "../../components/plus-mark";
 import { printNow } from "../../components/print";
 import { useLocale, useTranslation } from "../../i18n";
+import { KeyTip } from "../../keys/key-tip";
 import { asLongWork } from "../../lib/long-work";
 import { run } from "../../lib/run";
 import { usePlatform } from "../../state/app";
@@ -581,18 +582,20 @@ export const ExportFoot = ({
           {t("savePdf")}
         </Button>
         <Menu>
-          <MenuTrigger
-            render={
-              <Button
-                aria-label={t("moreWays")}
-                className="border-background/30 rounded-s-none border-s"
-                data-variant="solid"
-                disabled={!fit || pending || share !== null}
-              />
-            }
-          >
-            <ChevronDownIcon aria-hidden="true" />
-          </MenuTrigger>
+          <KeyTip iconOnly label={t("moreWays")}>
+            <MenuTrigger
+              render={
+                <Button
+                  aria-label={t("moreWays")}
+                  className="border-background/30 rounded-s-none border-s"
+                  data-variant="solid"
+                  disabled={!fit || pending || share !== null}
+                />
+              }
+            >
+              <ChevronDownIcon aria-hidden="true" />
+            </MenuTrigger>
+          </KeyTip>
           <MenuContent>
             <MenuItem onSelect={printNow} value="print">
               <PrinterIcon aria-hidden="true" />

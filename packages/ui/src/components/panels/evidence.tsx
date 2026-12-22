@@ -165,7 +165,7 @@ export const EvidenceMark = ({
     ? t("evidence.addFor", { claim })
     : t("evidence.mark", { claim, count });
   return (
-    <KeyTip command={undefined} iconOnly label={label}>
+    <KeyTip iconOnly label={label}>
       <Button
         aria-controls={controls}
         aria-expanded={open}
@@ -180,7 +180,7 @@ export const EvidenceMark = ({
         ) : (
           <>
             <BookOpenIcon aria-hidden="true" className="size-3.5" />
-            {count}
+            <span>{count}</span>
           </>
         )}
       </Button>

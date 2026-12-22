@@ -12,8 +12,6 @@ type IconButtonProps = Omit<
   label: string;
   /** Its entry in the key catalog, when it has keys: the tooltip shows them. */
   command?: CommandId;
-  /** Where the tooltip opens, when above would cover what sits there. */
-  side?: ComponentProps<typeof KeyTip>["side"];
   /** The icon, `aria-hidden`. */
   children: ReactElement;
 };
@@ -26,11 +24,10 @@ type IconButtonProps = Omit<
 export const IconButton = ({
   label,
   command,
-  side,
   children,
   ...button
 }: IconButtonProps) => (
-  <KeyTip command={command} iconOnly label={label} side={side}>
+  <KeyTip command={command} iconOnly label={label}>
     <Button data-variant="ghost" {...button} aria-label={label}>
       {children}
     </Button>

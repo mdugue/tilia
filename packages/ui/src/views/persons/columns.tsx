@@ -59,16 +59,16 @@ export const personColumns = (
   t: TFunction<"registers">,
   labels: Labels
 ): DataTableColumn<PersonRow>[] => {
-  const birth = (row: PersonRow): DateAndPlaceProps => ({
-    date: labels.date(row.birthDate, "short"),
-    place: labels.shortPlace(row.birthPlaceId),
-    title: labels.place(row.birthPlaceId),
+  const at = (
+    date: PersonRow["birthDate"],
+    placeId: PersonRow["birthPlaceId"]
+  ): DateAndPlaceProps => ({
+    date: labels.date(date, "short"),
+    place: labels.shortPlace(placeId),
+    title: labels.place(placeId),
   });
-  const death = (row: PersonRow): DateAndPlaceProps => ({
-    date: labels.date(row.deathDate, "short"),
-    place: labels.shortPlace(row.deathPlaceId),
-    title: labels.place(row.deathPlaceId),
-  });
+  const birth = (row: PersonRow) => at(row.birthDate, row.birthPlaceId);
+  const death = (row: PersonRow) => at(row.deathDate, row.deathPlaceId);
   return [
     {
       cell: (row) => <NameCell row={row} />,

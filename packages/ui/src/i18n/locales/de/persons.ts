@@ -283,7 +283,6 @@ export default {
     media: {
       add: "Datei hinzufügen",
       importing: "Wird importiert …",
-      isPortrait: "Porträt",
       open: "{{title}} anzeigen",
       setPortrait: "Als Porträt verwenden",
       unsetPortrait: "Nicht mehr als Porträt verwenden",

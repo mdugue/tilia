@@ -1,10 +1,8 @@
 import { targetKey } from "@urahn/core";
-import { Undo2Icon, XIcon } from "lucide-react";
 
 import { useTranslation } from "../../i18n";
 import { useSnapshot, useStoredSnapshot } from "../../state/app";
-import { IconButton } from "../icon-button";
-import { useGone } from "../record-field";
+import { RemoveButton, RestoreButton, useGone } from "../record-field";
 import { unlinkMedia, useLinkMedia } from "./link-media";
 import { MediaAdd, MediaRail, MediaTile } from "./media-gallery";
 import type { Target } from "./target-label";
@@ -40,14 +38,12 @@ export const MediaStrip = ({ target }: MediaStripProps) => {
         return item ? (
           <MediaTile
             controls={
-              <IconButton
+              <RemoveButton
                 label={t("edit.media.remove", { title })}
                 onClick={() => {
                   void unlinkMedia(link);
                 }}
-              >
-                <XIcon aria-hidden="true" />
-              </IconButton>
+              />
             }
             item={item}
             place={`strip:${link.id}`}
@@ -67,12 +63,10 @@ export const MediaStrip = ({ target }: MediaStripProps) => {
               </span>
             }
             controls={
-              <IconButton
+              <RestoreButton
                 label={t("edit.media.restore", { title })}
                 onClick={restore}
-              >
-                <Undo2Icon aria-hidden="true" />
-              </IconButton>
+              />
             }
             gone
             item={item}

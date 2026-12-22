@@ -3,13 +3,17 @@ import { Field, FieldLabel } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
 import { addPerson, linkMedia, mediaLinks, removeMediaLink } from "@urahn/core";
 import type { CropRect, MediaLink, Tx } from "@urahn/core";
-import { PlusIcon, ScanIcon, XIcon } from "lucide-react";
+import { PlusIcon, ScanIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { IconButton } from "../../components/icon-button";
 import { namesFromText } from "../../components/person-picker/create";
 import { PersonPickerDialog } from "../../components/person-picker/dialog";
-import { GoneRow, useGone, useRowState } from "../../components/record-field";
+import {
+  GoneRow,
+  RemoveButton,
+  useGone,
+  useRowState,
+} from "../../components/record-field";
 import { RecordSection, useEditing } from "../../components/record-page";
 import { useTranslation } from "../../i18n";
 import { change } from "../../lib/run";
@@ -226,14 +230,12 @@ const LinkRow = ({ link, image, regions }: LinkRowProps) => {
           </Button>
         ) : null}
         {editing ? (
-          <IconButton
+          <RemoveButton
             label={t("links.unlinkNamed", { name })}
             onClick={() => {
               void unlink(link);
             }}
-          >
-            <XIcon aria-hidden="true" />
-          </IconButton>
+          />
         ) : null}
       </div>
       {region ? (

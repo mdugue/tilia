@@ -3,17 +3,15 @@
 // - the cursor comes from one rule in styles.css, never from a class;
 // - an icon alone is an `IconButton`, which names itself in a tooltip.
 import { describe, expect, test } from "bun:test";
-import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+
+import { readProductionSources } from "@urahn/core/testing";
 
 const ROOT = path.join(import.meta.dir, "../..");
 
-const sources = readdirSync(ROOT, { encoding: "utf-8", recursive: true })
-  .filter((file) => file.endsWith(".tsx") && !file.includes("__tests__"))
-  .map((file) => ({
-    file,
-    text: readFileSync(path.join(ROOT, file), "utf-8"),
-  }));
+const sources = [...(await readProductionSources(ROOT))]
+  .filter(([file]) => file.endsWith(".tsx"))
+  .map(([file, text]) => ({ file, text }));
 
 /** The end of an opening tag that starts before `from`: its own `>`. */
 const tagEnd = (text: string, from: number): number => {
@@ -33,7 +31,6 @@ const tagEnd = (text: string, from: number): number => {
 
 const BUTTON = /<(?<tag>Button|CommandButton)\b/gu;
 const ICON = /<\w*Icon\b[^>]*\/>/gu;
-const COMMENT = /\{\/\*.*?\*\/\}/gsu;
 
 interface LabelledButton {
   at: string;
@@ -52,11 +49,11 @@ const labelledButtons: LabelledButton[] = sources.flatMap(({ file, text }) =>
     }
     const content = text
       .slice(open + 1, text.indexOf(`</${tag}>`, open))
-      .replaceAll(COMMENT, "")
+      .replaceAll(/<\/?>|\{\}/gu, "")
       .replaceAll(ICON, "§")
       .trim();
-    const line = text.slice(0, match.index).split("\n").length;
-    return [{ at: `${file}:${line}`, content }];
+    const label = /aria-label=\{(?<label>.*)\}/u.exec(attributes);
+    return [{ at: `${file}: ${label?.groups?.label ?? tag}`, content }];
   })
 );
 

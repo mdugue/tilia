@@ -320,10 +320,13 @@
 
   .record-value {
     --record-inset: calc(var(--ui-spacing) * 2.5);
+    /* Its text starts at the column's edge, so its box stands out by the
+       inset; a row where it follows something sets --record-bleed: 0px. */
+    --bleed: var(--record-bleed, calc(var(--record-inset) + 1px));
     box-sizing: border-box;
-    width: calc(100% + var(--record-inset) + 1px);
-    max-width: calc(100% + var(--record-inset) + 1px);
-    margin-inline-start: calc(-1 * var(--record-inset) - 1px);
+    width: calc(100% + var(--bleed));
+    max-width: calc(100% + var(--bleed));
+    margin-inline-start: calc(-1 * var(--bleed));
     padding-inline: var(--record-inset);
     border-radius: var(--ui-radius);
     overflow-wrap: anywhere;
@@ -386,7 +389,9 @@
     display: flex;
     align-items: center;
     min-height: var(--urahn-control-height);
-    margin-inline-start: calc(var(--ui-spacing) * -2.5 - 1px);
+    margin-inline-start: calc(
+      -1 * var(--record-bleed, calc(var(--ui-spacing) * 2.5 + 1px))
+    );
     border-radius: var(--ui-radius);
 
     /* A list to pick from is never wider than the place it stands in. */
@@ -3467,10 +3472,6 @@ html[data-platform="windows"] [data-slot="form-actions"] {
   line-height: 1;
   font-variant-numeric: tabular-nums;
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
-}
-
-button.urahn-map-pin {
-  cursor: var(--urahn-cursor-action);
 }
 
 .urahn-map-pin[data-tone="minor"] {
