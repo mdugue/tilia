@@ -28,7 +28,7 @@ export const DrawnSheet = ({
   label,
   className,
   background,
-  picksRef,
+  onPicks,
   drawingRef,
   onBroken,
   onBusy,
@@ -39,8 +39,8 @@ export const DrawnSheet = ({
   className: string;
   /** The paper's colour, there before the first picture is. */
   background: string;
-  /** What can be pressed on the sheet shown. */
-  picksRef: RefObject<readonly PickArea[]>;
+  /** Told what can be pressed on the sheet shown, once it is. */
+  onPicks: (picks: readonly PickArea[]) => void;
   /** Gives the sheet shown, for a file; set while a sheet is drawn apart. */
   drawingRef: RefObject<(() => PosterDrawing) | null>;
   /** The worker could not draw: the page draws the poster itself. */
@@ -83,15 +83,15 @@ export const DrawnSheet = ({
       stage?.close();
       stageRef.current = null;
       drawingRef.current = null;
-      picksRef.current = NO_PICKS;
+      onPicks(NO_PICKS);
     };
-  }, [picksRef, drawingRef, over, fail]);
+  }, [onPicks, drawingRef, over, fail]);
   useEffect(() => {
     void (async () => {
       try {
         const picks = await stageRef.current?.show(sheet);
         if (picks) {
-          picksRef.current = picks;
+          onPicks(picks);
           setPainted(sheet);
         }
       } catch (error) {
@@ -101,7 +101,7 @@ export const DrawnSheet = ({
         }
       }
     })();
-  }, [sheet, picksRef, fail]);
+  }, [sheet, onPicks, fail]);
   const busy = painted !== sheet;
   // Before the browser paints: the note that the poster is being made
   // stays on screen without a frame between being laid out and being drawn.

@@ -22,7 +22,13 @@ import {
   wheelZoomFactor,
 } from "./gestures";
 import type { DragSample, Velocity, WheelMemory } from "./gestures";
-import { homeView, homeZoom, startView, zoomToFit } from "./placement";
+import {
+  closeView,
+  homeView,
+  homeZoom,
+  startView,
+  zoomToFit,
+} from "./placement";
 import { bindTrackpadPinch } from "./trackpad-pinch";
 
 const DEFAULT_MIN_ZOOM = 0.1;
@@ -73,6 +79,11 @@ export interface CanvasController {
   hold: (dx: number, dy: number) => ScreenPoint;
   /** Glides the least distance that shows a box, if it fits the frame. */
   reveal: (rect: CanvasRect) => void;
+  /**
+   * Glides to a box in the middle of the frame, close enough to read it:
+   * at `zoom`, or as near as the view already is.
+   */
+  show: (rect: CanvasRect, zoom: number) => void;
   zoomIn: () => void;
   zoomOut: () => void;
 }
@@ -606,6 +617,16 @@ export const canvas = definePrimitive({
             );
           });
         }
+      },
+      show: (rect: CanvasRect, zoom: number): void => {
+        const { frame } = context.store.get();
+        const { maxZoom = DEFAULT_MAX_ZOOM } = context.options();
+        const near = Math.min(maxZoom, Math.max(zoom, viewport.get().zoom));
+        glide(() => {
+          viewport.setViewport(closeView(rect, frame, near, REVEAL_PADDING), {
+            reason: "imperative",
+          });
+        });
       },
       settle: () => {
         context.store.set({ gliding: false });

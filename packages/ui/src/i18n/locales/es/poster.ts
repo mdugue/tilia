@@ -569,6 +569,12 @@ export default {
     all: "Restablecer todo",
     done: "Valores iniciales restablecidos",
   },
+  find: {
+    action: "Buscar una persona",
+    among: "Se busca entre todas las personas de este póster.",
+    next: "Siguiente lugar",
+    place: "{{name}}, lugar {{position}} de {{total}}",
+  },
   mark: {
     notice: "Descendientes de {{name}} resaltados",
     clear: "Quitar el resaltado",

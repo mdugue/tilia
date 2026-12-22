@@ -18,7 +18,7 @@ import {
   textbox,
   toast,
 } from "./harness/query";
-import { choose, openRoute, saveFile } from "./harness/steps";
+import { choose, openRoute, pickPerson, saveFile } from "./harness/steps";
 import { t } from "./harness/text";
 
 /** Opens Gestalten at `route`. */
@@ -206,6 +206,35 @@ e2e(
     const svg = await readFile(file, "utf-8");
     expect(svg).toContain("Unsere Familie");
     expect(svg).toContain("Dieter Wolf");
+  }
+);
+
+// Names on a poster are painted, so the browser's own find sees none of
+// them: Cmd/Ctrl+F opens the person search among those on the poster, and
+// the view goes to the person and frames them.
+e2e(
+  "Ctrl+F finds a person on a painted poster and leads to them",
+  async (app) => {
+    const page = await openGestalten(app, "/poster?kind=stems&part=everyone");
+    const poster = page.getByRole("img", {
+      name: t("poster:previewLabel", { title: DEMO_PROJECT_NAME }),
+    });
+    await expect(poster).toHaveAttribute("aria-busy", "false");
+    const widthOf = async () => {
+      const box = await poster.boundingBox();
+      return box?.width ?? 0;
+    };
+    const whole = await widthOf();
+
+    await page.keyboard.press("ControlOrMeta+f");
+    await pickPerson(page, t("poster:find.action"), "Wolf, Dieter");
+    const said = page.getByRole("status").filter({ hasText: "Dieter Wolf" });
+    await expect(said).toBeVisible();
+    // Close enough to read the name.
+    await expect.poll(widthOf).toBeGreaterThan(whole * 1.5);
+
+    await button(said, t("poster:mark.clear")).click();
+    await expect(said).toHaveCount(0);
   }
 );
 

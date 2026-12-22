@@ -112,6 +112,35 @@ export const homeZoom = (
     )
   );
 
+/**
+ * The view that shows `rect` in the middle of the frame at `zoom`, or
+ * further out where it does not fit at it. What is much longer than the
+ * frame (a life on a time axis) keeps half of `zoom` and shows its
+ * beginning, where its name stands.
+ */
+export const closeView = (
+  rect: CanvasRect,
+  frame: Frame,
+  zoom: number,
+  padding: number
+): Viewport => {
+  const near = Math.min(
+    zoom,
+    Math.max(zoom / HALF, zoomToFit(rect, frame, padding))
+  );
+  const along = (from: number, to: number, room: number): number => {
+    const size = (to - from) * near;
+    return size > room - HALF * padding
+      ? padding - from * near
+      : (room - size) / HALF - from * near;
+  };
+  return {
+    x: along(rect.left, rect.right, frame.width),
+    y: along(rect.top, rect.bottom, frame.height),
+    zoom: near,
+  };
+};
+
 export interface StartOptions {
   bounds: CanvasRect;
   frame: Frame;
