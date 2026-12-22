@@ -1,5 +1,4 @@
 import { useLayoutEffect, useRef } from "react";
-import type { RefObject } from "react";
 
 import type { PickArea } from "./draw/scene";
 
@@ -12,21 +11,21 @@ const SVG = "http://www.w3.org/2000/svg";
  */
 export const Veil = ({
   personIds,
-  picksRef,
+  picks,
   colour,
   width,
   height,
 }: {
   personIds: ReadonlySet<string>;
   /** The shapes of the sheet shown, and whom they stand for. */
-  picksRef: RefObject<readonly PickArea[]>;
+  picks: readonly PickArea[];
   colour: string;
   width: number;
   height: number;
 }) => {
   const shapesRef = useRef<SVGGElement>(null);
   useLayoutEffect(() => {
-    const shapes = picksRef.current.flatMap(({ d, matrix, pick }) => {
+    const shapes = picks.flatMap(({ d, matrix, pick }) => {
       if (pick.kind !== "person" || !personIds.has(pick.personId)) {
         return [];
       }
@@ -36,7 +35,7 @@ export const Veil = ({
       return [shape];
     });
     shapesRef.current?.replaceChildren(...shapes);
-  }, [personIds, picksRef]);
+  }, [personIds, picks]);
   return (
     <svg
       aria-hidden="true"

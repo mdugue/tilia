@@ -7,14 +7,26 @@
 export type Pick =
   | { kind: "title" }
   | { kind: "group"; group: number }
-  | { kind: "person"; personId: string; group: number | null };
+  | {
+      kind: "person";
+      personId: string;
+      group: number | null;
+      /** Who else is named in the shape: a partner in one's box or disc. */
+      named?: readonly string[];
+    };
 
-/** Marks a person's shape: a press on it picks them, and their colour. */
+/**
+ * Marks a person's shape: a press on it picks them, and their colour.
+ * `named` are the partners whose names stand in it without a shape of their
+ * own; the search leads to them there.
+ */
 export const personMark = (
   personId: string,
-  group?: number
+  group?: number,
+  named: readonly string[] = []
 ): Record<string, string | undefined> => ({
   "data-group": group === undefined ? undefined : String(group),
+  "data-named": named.length > 0 ? named.join(" ") : undefined,
   "data-person": personId,
   "data-pick": "person",
 });
@@ -32,6 +44,7 @@ export interface PickMarks {
   pick?: string;
   group?: string;
   person?: string;
+  named?: string;
 }
 
 /** What marks stand for. */
@@ -39,6 +52,7 @@ export const pickFromMarks = ({
   pick,
   group,
   person,
+  named,
 }: PickMarks): Pick | null => {
   if (!pick) {
     return null;
@@ -50,7 +64,14 @@ export const pickFromMarks = ({
   if (pick === "group" && groupId !== null) {
     return { group: groupId, kind: "group" };
   }
-  return person ? { group: groupId, kind: "person", personId: person } : null;
+  return person
+    ? {
+        group: groupId,
+        kind: "person",
+        named: named?.split(" "),
+        personId: person,
+      }
+    : null;
 };
 
 /** What the shape `el` stands for, if it is marked. */

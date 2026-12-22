@@ -23,6 +23,7 @@ import {
 } from "./gestures";
 import type { DragSample, Velocity, WheelMemory } from "./gestures";
 import {
+  closeView,
   homeView,
   homeZoom,
   sameRect,
@@ -80,6 +81,11 @@ export interface CanvasController {
   hold: (dx: number, dy: number) => ScreenPoint;
   /** Glides the least distance that shows a box, if it fits the frame. */
   reveal: (rect: CanvasRect) => void;
+  /**
+   * Glides to a box in the middle of the frame, close enough to read it:
+   * at `zoom`, or as near as the view already is.
+   */
+  show: (rect: CanvasRect, zoom: number) => void;
   zoomIn: () => void;
   zoomOut: () => void;
 }
@@ -710,6 +716,21 @@ export const canvas = definePrimitive({
             );
           });
         }
+      },
+      show: (rect: CanvasRect, zoom: number): void => {
+        const { frame } = context.store.get();
+        const { maxZoom = DEFAULT_MAX_ZOOM } = context.options();
+        // Whoever is closer already stays there, if the box fits.
+        const now = Math.min(
+          viewport.get().zoom,
+          zoomToFit(rect, frame, REVEAL_PADDING)
+        );
+        const near = Math.min(maxZoom, Math.max(zoom, now));
+        glide(() => {
+          viewport.setViewport(closeView(rect, frame, near, REVEAL_PADDING), {
+            reason: "imperative",
+          });
+        });
       },
       settle: () => {
         context.store.set({ gliding: false });

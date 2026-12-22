@@ -577,6 +577,12 @@ export default {
     all: "Alles auf Standard zurücksetzen",
     done: "Auf Standard zurückgesetzt",
   },
+  find: {
+    action: "Person finden",
+    among: "Gesucht wird unter allen, die auf diesem Poster stehen.",
+    next: "Nächste Stelle",
+    place: "{{name}}, Stelle {{position}} von {{total}}",
+  },
   mark: {
     notice: "Nachkommen von {{name}} hervorgehoben",
     clear: "Hervorhebung aufheben",

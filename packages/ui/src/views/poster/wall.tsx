@@ -113,12 +113,12 @@ export const OnTheWall = ({
   children: ReactNode;
 }) => (
   <div
-    className="relative"
+    className="relative [--canvas-zoom:inherit]"
     style={{ height: scene.height, width: scene.width }}
   >
     <Backdrop scene={scene} />
     <div
-      className="absolute shadow-2xl"
+      className="absolute shadow-2xl [--canvas-zoom:inherit]"
       style={{
         border: `${FRAME}px solid ${FRAME_COLOUR}`,
         left: scene.x - FRAME,
