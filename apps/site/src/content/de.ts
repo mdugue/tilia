@@ -1251,7 +1251,7 @@ export const de: SiteText = {
             title: "Urahn öffnen",
           },
           {
-            text: "Klick in der Begrüßung auf „Stammbaum mitbringen“ und such die Datei aus. In einem neuen, leeren Projekt steht dasselbe in der Übersicht unter „Schon einen Stammbaum in einem anderen Programm?“. Klick dort auf „Datei wählen …“ oder zieh die Datei darauf. Hast du schon Projekte, führt das Projektmenü über „Alle Projekte …“ zu „Datei öffnen …“.",
+            text: "Klick in der Begrüßung auf „Stammbaum mitbringen“ und such die Datei aus. In einem neuen, leeren Projekt steht dasselbe in der Übersicht unter „Schon einen Stammbaum in einem anderen Programm?“. Klick dort auf „Datei wählen …“ oder zieh die Datei darauf. Hast du schon Projekte, klick oben links auf den Namen deines Projekts und dann auf „Datei öffnen …“.",
             title: "Datei wählen",
           },
           {

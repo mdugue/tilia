@@ -29,6 +29,8 @@ export const STORAGE_KEYS = {
   /** The switches of the family graph. */
   graphSettings: "tilia.graph.settings",
   lastProject: "tilia.lastProject",
+  /** The names of the files the web app has written on this computer. */
+  fileNames: "tilia.file-names",
   /** `urahn.*` from before the rule: kept so the setting survives. */
   lifeCard: "urahn.life-card",
   locale: "tilia.locale",
@@ -79,6 +81,8 @@ const PROJECT_KEY_PREFIXES = {
   filters: "tilia.filters.",
   /** The person the tree was last built around. */
   focus: "tilia.focus.",
+  /** The project's name as it was last seen, for lists of projects. */
+  name: "tilia.name.",
   /** Persons recently chosen in a picker. */
   picked: "tilia.picked.",
   /** Records visited, newest first. */

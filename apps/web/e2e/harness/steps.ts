@@ -298,6 +298,17 @@ export const openOnComputer = async (
   await opener.click();
 };
 
+/** Saves through the save dialog's stand-in under a name of its own. */
+export const saveOnComputerAs = async (
+  opener: Locator,
+  name: string
+): Promise<void> => {
+  await opener.page().evaluate((fileName) => {
+    Object.assign(globalThis, { urahnE2eSaveAs: fileName });
+  }, name);
+  await opener.click();
+};
+
 /**
  * The names of the places in such a file, read from its `tree.sqlite` as
  * another program on the computer would: what the app has written there.

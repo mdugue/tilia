@@ -122,6 +122,10 @@ export default {
       text: "Fermez-le là-bas, et vous pourrez le supprimer.",
       title: "Le projet est ouvert dans un autre onglet",
     },
+    "own-file": {
+      text: "Choisissez un autre nom de fichier pour conserver les deux projets.",
+      title: "C’est le fichier de «\u00A0{{project}}\u00A0»",
+    },
     "poster-changed": {
       text: "Elle a été modifiée ou fermée pendant la création du fichier. Enregistrez-la à nouveau.",
       title: "L’affiche n’a pas été enregistrée",

@@ -112,9 +112,8 @@ export const COMMANDS = {
 
   // Only the desktop menu has these; the browser keeps the keys itself.
   "desktop.newPerson": { group: "desktop", keys: "mod+n" },
-  "desktop.openFolder": { group: "desktop", keys: "mod+o" },
-  "desktop.createFolder": { group: "desktop", keys: "mod+shift+n" },
-  "desktop.importFile": { group: "desktop", keys: "mod+shift+i" },
+  "desktop.newProject": { group: "desktop", keys: "mod+shift+n" },
+  "desktop.openFile": { group: "desktop", keys: "mod+o" },
   "desktop.projects": { group: "desktop", keys: "mod+shift+o" },
   "desktop.views": { group: "desktop", hintOnly: true, keys: "mod+1" },
   "desktop.back": { group: "desktop", keys: "mod+[" },

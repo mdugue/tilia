@@ -42,6 +42,13 @@ export default {
   file: {
     saved: "Saved to {{name}}",
     linked: "Urahn now keeps “{{name}}” up to date",
+    moveHint: "Shows the file’s folder",
+    leftBehind:
+      "The previous file “{{name}}” stays where it is but is no longer updated.",
+    readIn: "“{{name}}” is open",
+    readInHint:
+      "Anything you change now is in this browser only, not in the file yet.",
+    nameKept: "The file is still called “{{name}}”.",
     problem: {
       "changed-outside": {
         action: "Overwrite file",
@@ -168,6 +175,7 @@ export default {
     title: "Merge with {{name}}",
   },
   report: {
+    keptHere: "The project is now in this browser.",
     counts: {
       citations: "Citations",
       events: "Events",
@@ -227,7 +235,6 @@ export default {
     desktop: "Kept as a folder on your computer.",
     evictable:
       "If storage runs low, the browser may also remove it on its own.",
-    file: "Safe in the file “{{name}}”. Urahn keeps it up to date by itself.",
     fileKept: "Urahn keeps the file up to date by itself.",
     folder: "Kept in a folder on your computer.",
     memory:
