@@ -40,16 +40,41 @@ const MAP_ADDRESSES: readonly RegExp[] = [
 const ADDRESS = /^(?:https?:\/\/|geo:)/iu;
 
 const NUMBER = String.raw`\d+(?:[.,]\d+)?`;
-/** One of the two: "51,03", "-98.6", "N 51.03", "51° 1′ 48″ N". */
-const half = (name: string): string =>
-  String.raw`(?<${name}Before>[NSEW+-])?\s*(?<${name}Deg>${NUMBER})\s*°?\s*` +
+/** Where the letter of a half stands: "N 51.03", or "51° 1′ 48″ N". */
+type LetterAt = "front" | "end";
+/** One of the two: "51,03" and "-98.6" too; a letter stands only once. */
+const half = (name: string, letterAt: LetterAt): string =>
+  (letterAt === "front"
+    ? `(?<${name}Before>[NSEW])`
+    : `(?<${name}Before>[+-])?`) +
+  String.raw`\s*(?<${name}Deg>${NUMBER})\s*°?\s*` +
   String.raw`(?:(?<${name}Min>${NUMBER})\s*['′’]\s*)?` +
   String.raw`(?:(?<${name}Sec>${NUMBER})\s*(?:["″”]|'')\s*)?` +
-  String.raw`(?<${name}After>[NSEW])?`;
-const PAIR = new RegExp(
-  String.raw`^${half("a")}(?<between>\s*[,;/]\s*|\s+)${half("b")}$`,
-  "iu"
-);
+  (letterAt === "end" ? `(?<${name}After>[NSEW])?` : "");
+const pairOf = (first: LetterAt, second: LetterAt): RegExp =>
+  new RegExp(
+    String.raw`^${half("a", first)}(?:\s*[,;/]\s*|\s+)${half("b", second)}$`,
+    "iu"
+  );
+/** Both halves written alike come first: "N 51 E 13" is not "N 51 E" and 13. */
+const PAIRS: readonly RegExp[] = [
+  pairOf("front", "front"),
+  pairOf("end", "end"),
+  pairOf("front", "end"),
+  pairOf("end", "front"),
+];
+const pairGroups = (
+  typed: string
+): Record<string, string | undefined> | undefined => {
+  for (const pair of PAIRS) {
+    const found = pair.exec(typed)?.groups;
+    if (found) {
+      return found;
+    }
+  }
+  return undefined;
+};
+
 const WHOLE_NUMBERS = /^\d+,\d+$/u;
 
 const numberOf = (text: string | undefined): number =>
@@ -114,9 +139,7 @@ export const parsePosition = (text: string): PositionResult => {
     return { ok: false };
   }
   // "51,03" is one number with a comma, not 51 and 3.
-  const groups = WHOLE_NUMBERS.test(typed)
-    ? undefined
-    : PAIR.exec(typed)?.groups;
+  const groups = WHOLE_NUMBERS.test(typed) ? undefined : pairGroups(typed);
   if (!groups) {
     return { ok: false };
   }
@@ -135,8 +158,21 @@ export const parsePosition = (text: string): PositionResult => {
 };
 
 /** The text of the field for a place; `""` when it has no position. */
-export const positionText = (
-  lat: number | null | undefined,
-  lng: number | null | undefined
-): string =>
-  typeof lat === "number" && typeof lng === "number" ? `${lat}, ${lng}` : "";
+export const positionText = (lat: number | null, lng: number | null): string =>
+  lat !== null && lng !== null ? `${lat}, ${lng}` : "";
+
+/** The position the field names; null for none and for text that is none. */
+export const positionOf = (text: string): Position | null => {
+  const read = parsePosition(text);
+  return read.ok ? read.value : null;
+};
+
+/** About a metre: a pin or the middle of a town is no more exact. */
+const FOUND_DIGITS = 5;
+
+/** The text of the field for a spot found on a map, not typed. */
+export const foundPositionText = ({ lat, lng }: Position): string =>
+  positionText(
+    Number(lat.toFixed(FOUND_DIGITS)),
+    Number(lng.toFixed(FOUND_DIGITS))
+  );

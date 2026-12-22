@@ -8,10 +8,10 @@ import type { GeocodeHit } from "../../../components/map/geocode";
 import {
   addNames,
   compareHit,
-  hitPosition,
   makeParent,
   missingNames,
   planParent,
+  takenValues,
 } from "../lookup";
 
 const FREITAL: GeocodeHit = {
@@ -91,6 +91,19 @@ describe("planParent", () => {
     ).toEqual(["Sachsen", "Deutschland"]);
   });
 
+  test("a town is not the county called like it", async () => {
+    const { made, snapshot } = await treeWith((tx) => {
+      const { state } = germany(tx);
+      addPlace(tx, { name: "Meißen", parentId: state, type: "city" });
+      addPlace(tx, { name: "Meißen", parentId: state, type: "other" });
+      return state;
+    });
+    const [, ...outer] = FREITAL.levels;
+    const levels = [{ name: "Meißen", type: "county" } as const, ...outer];
+    const plan = planParent(snapshot, { ...FREITAL, levels });
+    expect(plan?.parentId).toBe(made);
+  });
+
   test("a place is never put into itself or what lies in it", async () => {
     const { made, snapshot } = await treeWith(germany);
     const hidden = new Set([made.state]);
@@ -161,7 +174,9 @@ describe("compareHit", () => {
       differs: [],
       empty: [],
     });
-    expect(hitPosition(FREITAL)).toBe("51.016, 13.65");
+    expect(takenValues(FREITAL, ["position"])).toEqual({
+      position: "51.016, 13.65",
+    });
   });
 });
 

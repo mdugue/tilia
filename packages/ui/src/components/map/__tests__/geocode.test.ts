@@ -142,6 +142,29 @@ describe("parseGeocodeHits", () => {
     ]);
   });
 
+  test("a district keeps the state its city is called like", () => {
+    const [hit] = parseGeocodeHits(
+      [
+        entry({
+          address: {
+            city: "Salzburg",
+            country: "Österreich",
+            state: "Salzburg",
+            suburb: "Altstadt",
+          },
+          addresstype: "suburb",
+          name: "Altstadt",
+        }),
+      ],
+      "de"
+    );
+    expect(hit?.levels.map((level) => level.type)).toEqual([
+      "city",
+      "state",
+      "country",
+    ]);
+  });
+
   test("collects the local, the translated and the old name", () => {
     const [hit] = parseGeocodeHits(
       [
@@ -226,7 +249,7 @@ describe("geocode", () => {
   test("prefers a district over a station of the same name", async () => {
     const asked = fakeNominatim(either);
     const name = "Berlin-Spandau";
-    const hits = await geocode({ name, query: name }, "de");
+    const hits = await geocode({ name, query: name }, "de", NOMINATIM);
     expect(hits.map((hit) => hit.label)).toEqual(["Spandau, Berlin"]);
     expect(asked).toEqual([[name, "settlement"]]);
   });
@@ -236,7 +259,7 @@ describe("geocode", () => {
       featureType === null ? [station] : []
     );
     const name = "Bahnhof Spandau";
-    const hits = await geocode({ name, query: name }, "de");
+    const hits = await geocode({ name, query: name }, "de", NOMINATIM);
     expect(hits.map((hit) => hit.label)).toEqual([station.display_name]);
     expect(asked).toEqual([
       [name, "settlement"],
@@ -247,7 +270,11 @@ describe("geocode", () => {
   test("a building is looked for everywhere at once", async () => {
     const asked = fakeNominatim(either);
     const query = "St. Marien, Lübeck";
-    await geocode({ building: true, name: "St. Marien", query }, "de");
+    await geocode(
+      { building: true, name: "St. Marien", query },
+      "de",
+      NOMINATIM
+    );
     expect(asked).toEqual([[query, null]]);
   });
 
@@ -256,7 +283,7 @@ describe("geocode", () => {
       query === "Spandau" ? [district] : []
     );
     const query = "Spandau, Osthavelland";
-    const hits = await geocode({ name: "Spandau", query }, "de");
+    const hits = await geocode({ name: "Spandau", query }, "de", NOMINATIM);
     expect(hits).toHaveLength(1);
     expect(asked.at(-1)).toEqual(["Spandau", "settlement"]);
   });

@@ -1,4 +1,3 @@
-import { usePreference } from "@ui-sdk/react/preferences";
 import type { Place } from "@urahn/core";
 import { useMemo } from "react";
 
@@ -9,7 +8,6 @@ import { RecordBlock } from "../../components/record-page";
 import { useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
 import { navigate } from "../../state/router";
-import { mapsPreference } from "../../state/settings";
 import type { Position } from "./position";
 
 const MAX_NEIGHBOURS = 200;
@@ -30,7 +28,6 @@ interface PlaceMapProps {
 export const PlaceMap = ({ place, location, onPut }: PlaceMapProps) => {
   const { t } = useTranslation("places");
   const snapshot = useSnapshot();
-  const { value: maps } = usePreference(mapsPreference);
   const lat = location?.lat ?? null;
   const lng = location?.lng ?? null;
   const own = useMemo(() => {
@@ -69,16 +66,12 @@ export const PlaceMap = ({ place, location, onPut }: PlaceMapProps) => {
       : inside;
   }, [snapshot, place, own]);
   const isExact = own !== null && !own.approximate;
-
-  let note = own?.approximate ? t("map.approximate") : null;
-  if (onPut && maps === "on") {
-    note = t(isExact ? "map.move" : "map.put");
-  }
   return (
     <RecordBlock>
       <div className="flex flex-col gap-1.5">
         <MapFrame
           className="h-72"
+          hint={onPut ? t(isExact ? "map.move" : "map.put") : undefined}
           label={t("map.label", { name: place.name })}
           onSelect={(key) => {
             if (key !== place.id) {
@@ -88,7 +81,11 @@ export const PlaceMap = ({ place, location, onPut }: PlaceMapProps) => {
           points={points}
           put={onPut ? { key: place.id, onPut } : undefined}
         />
-        {note ? <p className="text-muted-foreground text-xs">{note}</p> : null}
+        {own?.approximate && !onPut ? (
+          <p className="text-muted-foreground text-xs">
+            {t("map.approximate")}
+          </p>
+        ) : null}
       </div>
     </RecordBlock>
   );

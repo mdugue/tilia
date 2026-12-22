@@ -96,13 +96,14 @@ export const stepForward = (): boolean => {
 
 /**
  * Runs `work`, whose steps (an action, then the fields it fills) are one
- * for the user: one Cmd/Ctrl+Z takes all of it back.
+ * for the user: one Cmd/Ctrl+Z takes all of it back. `work` waits for
+ * nothing but the draft; steps taken elsewhere meanwhile would join it.
  */
 export const asOneStep = async (work: () => Promise<void>): Promise<void> => {
-  const before = back.at(-1);
+  const start = back.length;
   joinable = false;
   await work();
-  const steps = back.splice(before ? back.lastIndexOf(before) + 1 : 0);
+  const steps = back.splice(start);
   if (steps.length > 0) {
     back.push({
       key: null,

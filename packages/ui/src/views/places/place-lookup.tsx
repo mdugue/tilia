@@ -13,8 +13,9 @@ import {
 import { Outbound, OutboundMark } from "../../components/outbound";
 import { useLocale, useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
-import { compareHit, hitPosition, planParent } from "./lookup";
+import { compareHit, planParent } from "./lookup";
 import type { Fillable, FillField, ParentPlan } from "./lookup";
+import { foundPositionText } from "./position";
 
 /** A hit with the fields that are to be taken from it. */
 export interface Taken {
@@ -31,6 +32,8 @@ interface PlaceLookupProps {
   around: string;
   /** What the place holds now: only empty fields are filled at once. */
   holds: Fillable;
+  /** What it held before an earlier hit, which a new one replaces. */
+  before?: Fillable;
   /** Places it cannot lie in: itself and what lies in it. */
   hidden?: readonly string[];
   onTake: (taken: Taken) => void | Promise<void>;
@@ -91,7 +94,7 @@ const Differing = ({
   const { t } = useTranslation("places");
   const said: Record<FillField, string> = {
     parentId: plan?.label ?? "",
-    position: hitPosition(hit),
+    position: foundPositionText(hit),
     type: t(`domain:placeType.${hit.type}`),
   };
   const labels: Record<FillField, string> = {
@@ -140,6 +143,7 @@ export const PlaceLookup = ({
   name,
   around,
   holds,
+  before = holds,
   hidden,
   onTake,
 }: PlaceLookupProps) => {
@@ -149,10 +153,7 @@ export const PlaceLookup = ({
   const [status, setStatus] = useState<LookupStatus>("idle");
   // Both stay while their panel closes.
   const [hits, setHits] = useState<readonly GeocodeHit[]>([]);
-  const [taken, setTaken] = useState<{
-    hit: GeocodeHit;
-    plan: ParentPlan | null;
-  } | null>(null);
+  const [taken, setTaken] = useState<GeocodeHit | null>(null);
   const [service, setService] = useState(lookupService);
   const trigger = useRef<HTMLButtonElement>(null);
   const query = [name, around].filter(Boolean).join(", ");
@@ -189,21 +190,26 @@ export const PlaceLookup = ({
     void onTake(what);
   };
 
+  const planOf = (hit: GeocodeHit) =>
+    planParent(snapshot, hit, new Set(hidden));
+
   const pick = (hit: GeocodeHit) => {
-    const plan = planParent(snapshot, hit, new Set(hidden));
-    setTaken({ hit, plan });
+    const plan = planOf(hit);
+    setTaken(hit);
     setStatus("taken");
     take({
-      fields: compareHit(snapshot, hit, plan, holds).empty,
+      fields: compareHit(snapshot, hit, plan, before).empty,
       hit,
       names: hit.names,
       plan,
     });
   };
 
+  // Planned anew: what the hit made is among the places by now.
+  const plan = taken ? planOf(taken) : null;
   const differs =
     taken && status === "taken"
-      ? compareHit(snapshot, taken.hit, taken.plan, holds).differs
+      ? compareHit(snapshot, taken, plan, holds).differs
       : [];
   const isFound = status === "done" && hits.length > 0;
   const notes: Partial<Record<LookupStatus, string>> = {
@@ -270,11 +276,11 @@ export const PlaceLookup = ({
           {taken ? (
             <Differing
               differs={differs}
-              hit={taken.hit}
+              hit={taken}
               onTake={(field) => {
-                take({ fields: [field], names: [], ...taken });
+                take({ fields: [field], hit: taken, names: [], plan });
               }}
-              plan={taken.plan}
+              plan={plan}
             />
           ) : null}
         </CollapsiblePanel>

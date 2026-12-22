@@ -141,6 +141,8 @@ e2e(
         })
       )
     ).toBeVisible();
+    // Another hit replaces the first one, and is asked for without it.
+    await lookUp(creator);
     await button(creator, t("common:actions.create")).click();
 
     await expect(pageTitle(page, "Breslau")).toBeVisible();
@@ -158,9 +160,47 @@ e2e(
     await expect(
       byRole(furtherNames(page), "listitem", "Wrocław")
     ).toBeVisible();
-    expect(asked).toStrictEqual(["Breslau"]);
+    expect(asked).toStrictEqual(["Breslau", "Breslau"]);
   }
 );
+
+e2e(
+  "another name for a new place drops what was looked up",
+  { route: "/places" },
+  async (app) => {
+    const { page } = app;
+    await answerLookup(page);
+    await button(page, t("places:new.action")).click();
+    const creator = dialog(page, t("places:new.title"));
+    const name = textbox(creator, t("places:fields.name"));
+    const kind = combobox(creator, t("places:fields.type"));
+    await name.fill("Breslau");
+    await lookUp(creator);
+    await expect(kind).toContainText(t("domain:placeType.city"));
+
+    await name.fill("Liegnitz");
+    await expect(kind).toContainText(t("domain:placeType.village"));
+    await button(creator, t("common:actions.create")).click();
+    await expect(pageTitle(page, "Liegnitz")).toBeVisible();
+    await expect(page.getByText("51.10898, 17.03267")).toHaveCount(0);
+    await expect(byRole(page.getByRole("main"), "link", "Polen")).toHaveCount(
+      0
+    );
+  }
+);
+
+e2e("what a lookup has just filled is not offered again", async (app) => {
+  const page = await openEdit(app);
+  await answerLookup(page);
+  const parent = combobox(page, t("places:fields.parent"));
+  await clearPicker(parent);
+  await lookUp(page);
+  await expect(parent).toHaveValue(/Niederschlesien/u);
+  const offer = (field: string) =>
+    button(page, t("places:geocode.takeNamed", { field: t(field) }));
+  await expect(offer("places:fields.position")).toBeVisible();
+  await expect(offer("places:fields.parent")).toBeHidden();
+});
 
 e2e("a lookup keeps what is entered and offers the rest", async (app) => {
   const page = await openEdit(app);

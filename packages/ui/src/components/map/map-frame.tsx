@@ -39,6 +39,8 @@ const useScheme = (): "light" | "dark" => {
 type MapFrameProps = Omit<MapCanvasProps, "scheme" | "onError"> & {
   /** Tailwind height classes; the frame fills its width. */
   className?: string;
+  /** What can be done on the map, said below it while there is one. */
+  hint?: string;
 };
 
 /**
@@ -46,7 +48,11 @@ type MapFrameProps = Omit<MapCanvasProps, "scheme" | "onError"> & {
  * explains itself instead when maps are switched off, the device is offline
  * or the map cannot start (no WebGL).
  */
-export const MapFrame = ({ className = "h-64", ...canvas }: MapFrameProps) => {
+export const MapFrame = ({
+  className = "h-64",
+  hint,
+  ...canvas
+}: MapFrameProps) => {
   const { t } = useTranslation();
   const { value: maps } = usePreference(mapsPreference);
   const online = useOnline();
@@ -63,25 +69,30 @@ export const MapFrame = ({ className = "h-64", ...canvas }: MapFrameProps) => {
   }
 
   return (
-    <div
-      className={`border-border bg-muted relative isolate overflow-hidden rounded-2xl border ${className}`}
-    >
-      {reason ? (
-        <p className="text-muted-foreground absolute inset-0 flex flex-col items-center justify-center gap-2 px-6 text-center text-sm">
-          <MapPinOffIcon aria-hidden="true" className="size-5" />
-          {reason}
-        </p>
-      ) : (
-        <Suspense fallback={null}>
-          <MapCanvas
-            {...canvas}
-            onError={() => {
-              setFailed(true);
-            }}
-            scheme={scheme}
-          />
-        </Suspense>
-      )}
-    </div>
+    <>
+      <div
+        className={`border-border bg-muted relative isolate overflow-hidden rounded-2xl border ${className}`}
+      >
+        {reason ? (
+          <p className="text-muted-foreground absolute inset-0 flex flex-col items-center justify-center gap-2 px-6 text-center text-sm">
+            <MapPinOffIcon aria-hidden="true" className="size-5" />
+            {reason}
+          </p>
+        ) : (
+          <Suspense fallback={null}>
+            <MapCanvas
+              {...canvas}
+              onError={() => {
+                setFailed(true);
+              }}
+              scheme={scheme}
+            />
+          </Suspense>
+        )}
+      </div>
+      {hint && !reason ? (
+        <p className="text-muted-foreground text-xs">{hint}</p>
+      ) : null}
+    </>
   );
 };

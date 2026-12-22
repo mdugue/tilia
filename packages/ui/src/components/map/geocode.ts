@@ -1,7 +1,7 @@
 import type { PlaceType } from "@urahn/core";
 
+import { delay } from "../../lib/delay";
 import { isRecord } from "../../lib/stored";
-import { NOMINATIM } from "./lookup-service";
 
 /** A place around a hit, as the service names it today. */
 export interface GeocodeLevel {
@@ -135,7 +135,13 @@ const levelsOf = (
     // The address names the hit itself too, sometimes twice.
     const isSelf =
       name === self.name && (type === self.type || !MAY_SHARE_NAME.has(type));
-    if (!isIdle && !isSelf && levels.at(-1)?.name !== name) {
+    const inner = levels.at(-1);
+    // One area on two levels is said once; the state around the city of
+    // Salzburg is another place than the city.
+    const isSaid =
+      inner?.name === name &&
+      (!MAY_SHARE_NAME.has(type) || MAY_SHARE_NAME.has(inner.type));
+    if (!isIdle && !isSelf && !isSaid) {
       levels.push({ name, type });
     }
   }
@@ -228,10 +234,7 @@ const myTurn = async (): Promise<void> => {
   const wait = nextAt - Date.now();
   nextAt = Math.max(nextAt, Date.now()) + PAUSE_MS;
   if (wait > 0) {
-    // oxlint-disable-next-line promise/avoid-new -- a pause is only to be had from a timer
-    await new Promise((resolve) => {
-      setTimeout(resolve, wait);
-    });
+    await delay(wait);
   }
 };
 
@@ -255,7 +258,7 @@ interface LookupQuestion {
 export const geocode = async (
   { query, name, building = false }: LookupQuestion,
   language: string,
-  endpoint: string = NOMINATIM
+  endpoint: string
 ): Promise<GeocodeHit[]> => {
   const search = async (
     text: string,

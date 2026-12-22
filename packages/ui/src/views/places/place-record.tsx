@@ -36,7 +36,7 @@ import { change } from "../../lib/run";
 import { useSnapshot } from "../../state/app";
 import { asOneStep } from "../../state/draft-steps";
 import { ExistsHint } from "../sanity/duplicates/exists";
-import { addNames, hitPosition, makeParent, missingNames } from "./lookup";
+import { addNames, makeParent, missingNames, takenValues } from "./lookup";
 import { usePlaceDraft } from "./place-draft";
 import type { PlaceDraft } from "./place-draft";
 import { PlaceEvents } from "./place-events";
@@ -45,8 +45,7 @@ import type { Taken } from "./place-lookup";
 import { PlaceMap } from "./place-map";
 import { nameFieldsOf, nameRows, PlaceNames } from "./place-names";
 import type { NameFields } from "./place-names";
-import { parsePosition, positionText } from "./position";
-import type { Position } from "./position";
+import { foundPositionText, parsePosition, positionOf } from "./position";
 import {
   buildPlaceTree,
   placeAncestors,
@@ -129,12 +128,6 @@ const Within = ({ placeId }: { placeId: string }) => {
   );
 };
 
-/** Where the draft puts the place, once its coordinates read. */
-const locationOf = (draft: PlaceDraft): Position | null => {
-  const read = parsePosition(draft.position);
-  return read.ok ? read.value : null;
-};
-
 interface DetailsProps {
   draft: PlaceDraft;
   saved: PlaceDraft;
@@ -145,7 +138,7 @@ interface DetailsProps {
 const Details = ({ draft, saved, patch }: DetailsProps) => {
   const { t } = useTranslation("places");
   const editing = useEditing();
-  const located = locationOf(draft);
+  const located = positionOf(draft.position);
   const govId = draft.govId.trim();
   if (!editing && !located && govId === "") {
     return null;
@@ -189,7 +182,7 @@ const PlaceResearch = ({ draft }: { draft: PlaceDraft }) => {
   const { t } = useTranslation("places");
   const links = placeResearchLinks({
     govId: draft.govId,
-    location: locationOf(draft),
+    location: positionOf(draft.position),
     name: draft.name,
   });
   if (links.length === 0) {
@@ -260,22 +253,16 @@ export const PlaceRecord = ({ place, editing }: PlaceRecordProps) => {
         draft.name,
         ...shownNames.map((entry) => entry.name),
       ]);
-      const makesPlaces = takesParent && plan.create.length > 0;
-      let parentId = plan?.parentId ?? null;
-      if (added.length > 0 || makesPlaces) {
-        const made = await change((tx) => {
-          addNames(tx, place.id, added);
-          return makesPlaces ? makeParent(tx, plan) : parentId;
-        });
-        if (made === undefined) {
-          return;
-        }
-        parentId = made;
+      const parentId = await change((tx) => {
+        addNames(tx, place.id, added);
+        return takesParent ? makeParent(tx, plan) : null;
+      });
+      if (parentId === undefined) {
+        return;
       }
       patch({
         ...(takesParent ? { parentId } : {}),
-        ...(filled.includes("position") ? { position: hitPosition(hit) } : {}),
-        ...(filled.includes("type") ? { type: hit.type } : {}),
+        ...takenValues(hit, filled),
       });
     });
   };
@@ -367,11 +354,11 @@ export const PlaceRecord = ({ place, editing }: PlaceRecordProps) => {
       </RecordBlock>
       {onMap || editing ? (
         <PlaceMap
-          location={locationOf(draft)}
+          location={positionOf(draft.position)}
           onPut={
             editing
-              ? ({ lat, lng }) => {
-                  patch({ position: positionText(lat, lng) });
+              ? (at) => {
+                  patch({ position: foundPositionText(at) });
                 }
               : undefined
           }
