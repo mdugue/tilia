@@ -99,4 +99,5 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   177: "In „Stämme“ und im Fächer hebt sich der Partner auch in den äußeren Ringen wieder deutlich von den Geschwistern ab",
   178: "Den Stammbaum öffnen, umbenennen, an einem anderen Ort speichern oder duplizieren: alles im Menü an seinem Namen, und die Datei übernimmt den neuen Namen. Eine Kopie bekommt gleich ihre eigene Datei",
   179: "Viele Kleinigkeiten sitzen jetzt: Der Mauszeiger ist über allem, was sich drücken lässt, derselbe, und jedes Symbol sagt, was es tut. Die Personenliste kürzt Namen am Computer viel seltener, und auf dem Handy stehen auch Paare und Quellen mit vollem Namen da, und du siehst, was ein Datum oder eine Zahl bedeutet. Im Browser-Tab gibt es keine zweiten Knöpfe für Zurück und Vor mehr",
+  183: "Was sich aufklappen lässt, gleitet jetzt überall auf und zu, statt zu springen: die Bereiche in „Gestalten“, der Ortsbaum, lange Verwandtschaftswege und die Seiten auf urahn.app",
 };
