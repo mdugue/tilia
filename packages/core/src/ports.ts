@@ -171,8 +171,6 @@ export interface LinkedFile {
 /** A place the user chose for a project file, not yet tied to a project. */
 export interface LinkedFileChoice {
   name: string;
-  /** Whether it is the very file a project is kept in already. */
-  isFileOf: (projectId: string) => Promise<boolean>;
   linkTo: (projectId: string) => Promise<LinkedFile>;
 }
 
@@ -186,11 +184,14 @@ export interface LinkedFileAdapter {
    * Asks where the file should be; `null` when the user cancels. The dialog
    * opens in the folder of the file the project `near` is tied to, if any:
    * the app itself is not told where that is. Needs a user gesture.
+   *
+   * `owners` are the projects kept in that very file already. The dialog
+   * has emptied it by then, so their next write replaces what is there.
    */
   choose: (
     suggestedName: string,
     near?: string
-  ) => Promise<LinkedFileChoice | null>;
+  ) => Promise<{ owners: string[]; place: LinkedFileChoice } | null>;
   /**
    * Lets the user pick a file that is already there, read with the place
    * it lies in, so a project can be tied to it; `null` when cancelled.
@@ -220,8 +221,9 @@ export interface LinkedFileAdapter {
   /**
    * Gives the file another name in its folder; `null` where that is not
    * possible, and the file keeps its name then. Needs a user gesture. A
-   * file the app may write is replaced without a question, so the caller
-   * rules out the names of other projects' files.
+   * file the app may write would be replaced without a question, so a name
+   * that another project's file bears is refused: nobody can tell whether
+   * the two lie in the same folder.
    */
   rename: (projectId: string, name: string) => Promise<LinkedFile | null>;
   /** Forgets the link; the file stays where it is. */

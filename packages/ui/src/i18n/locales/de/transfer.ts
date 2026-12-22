@@ -220,8 +220,6 @@ export default {
   },
   status: {
     file: "Gespeichert in {{name}}",
-    fileKept: "In Datei gespeichert",
-    saving: "Speichert …",
     fileSaving: "Speichert in {{name}} …",
     local: "Nur im Browser",
     never: "Noch nicht als Datei gespeichert",

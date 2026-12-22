@@ -223,8 +223,6 @@ export default {
   },
   status: {
     file: "Enregistré dans {{name}}",
-    fileKept: "Enregistré dans un fichier",
-    saving: "Enregistrement…",
     fileSaving: "Enregistrement dans {{name}}…",
     local: "Dans le navigateur seulement",
     never: "Pas encore enregistré comme fichier",

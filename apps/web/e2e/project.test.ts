@@ -512,7 +512,7 @@ e2e("changes are counted until a backup holds them", async (app) => {
 
 const DEMO_FILE = `${DEMO_NAME}.urahn`;
 const fileStatus = (page: Page, name: string) =>
-  backupStatus(page, `${t("transfer:status.fileKept")} ${name}`);
+  backupStatus(page, t("transfer:status.file", { name }));
 
 /** Opens Leipzig for editing and gives the project a file on the computer. */
 const editLeipzigInFile = async (app: App): Promise<Page> => {
@@ -848,6 +848,31 @@ e2e(
     // The dialog is still there, and the file holds the tree as before.
     await expect(copying).toBeVisible();
     expect(await placeNamesInFile(page, DEMO_FILE)).toContain("Leipzig");
+  }
+);
+
+e2e(
+  "a project is not moved into the file of another project",
+  { saveDialog: true },
+  async (app) => {
+    const page = await editLeipzigInFile(app);
+    await createProject(page, "Familie Vogel", { inFile: true });
+    await expect(fileStatus(page, "Familie Vogel.urahn")).toBeVisible();
+    await button(page, t("shell:project.menu")).click();
+    await saveOnComputerAs(menuItem(page, t("shell:project.move")), DEMO_FILE);
+    await expect(
+      toast(page, t("common:problems.own-file.title", { project: DEMO_NAME }))
+    ).toBeVisible();
+    await expect(fileStatus(page, "Familie Vogel.urahn")).toBeVisible();
+
+    // The dialog has emptied the file: its own project writes it again.
+    await button(page, t("shell:project.menu")).click();
+    await menuItem(page, DEMO_NAME).click();
+    await expect(personCount(page, DEMO_PERSONS)).toBeVisible();
+    await expect(fileStatus(page, DEMO_FILE)).toBeVisible();
+    await expect
+      .poll(async () => await placeNamesInFile(page, DEMO_FILE).catch(() => []))
+      .toContain("Leipzig");
   }
 );
 

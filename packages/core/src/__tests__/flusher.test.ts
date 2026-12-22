@@ -48,6 +48,52 @@ const settle = async (): Promise<void> => {
 };
 
 describe("createFlusher", () => {
+  test("work between two writes leaves what waits waiting", async () => {
+    const timers = createFakeTimers();
+    const log: string[] = [];
+    const flusher = createFlusher(
+      async () => {
+        await settle();
+        log.push("write");
+      },
+      ignore,
+      { delayMs: DELAY_MS, timers }
+    );
+    flusher.schedule();
+    const running = flusher.flush();
+    // The first write has begun; what comes now is for the next one.
+    await Promise.resolve();
+    await Promise.resolve();
+    flusher.schedule();
+    const between = flusher.between(async () => {
+      await settle();
+      log.push("between");
+      return "done";
+    });
+    timers.fire();
+    expect(await between).toBe("done");
+    expect(log).toEqual(["write", "between"]);
+    await running;
+    await flusher.flush();
+    expect(log).toEqual(["write", "between", "write"]);
+  });
+
+  test("work that fails does not hold up the next write", async () => {
+    let writes = 0;
+    const flusher = createFlusher(async () => {
+      writes += 1;
+      await Promise.resolve();
+    }, ignore);
+    const failing = flusher.between(async () => {
+      await Promise.resolve();
+      throw new Error("refused");
+    });
+    expect(await rejectionOf(failing)).toBe("refused");
+    flusher.schedule();
+    await flusher.flush();
+    expect(writes).toBe(1);
+  });
+
   test("debounces many batches into one write", async () => {
     const timers = createFakeTimers();
     let writes = 0;

@@ -522,13 +522,9 @@ export const openProject = async (ref: ProjectRef): Promise<boolean> => {
   return true;
 };
 
-/** Creates an empty project and opens it. False when nothing was made. */
-export const createProject = async (name: string): Promise<boolean> => {
-  if (!(await mayLeaveProject())) {
-    return false;
-  }
+/** Creates an empty project and opens it. The caller asks `mayLeaveProject`. */
+export const createProject = async (name: string): Promise<void> => {
   await activate(await requirePlatform().createProject(name), nothingToPrepare);
-  return true;
 };
 
 export type DemoKind = "small" | "large";
@@ -1414,24 +1410,43 @@ export const projectFileBytes = async (): Promise<Uint8Array> => {
   return bytes;
 };
 
+/** A project with the stored state and the media of another, not opened yet. */
+const copyOf = async (
+  { db, media }: OpenProject,
+  name: string
+): Promise<OpenProject> => {
+  const platform = requirePlatform();
+  const copy = await platform.importProject(name, await db.exportBytes());
+  try {
+    // One after the other: only one photo or film is held in memory.
+    for (const ref of await media.list()) {
+      const bytes = await media.get(ref);
+      if (bytes) {
+        await copy.media.put(ref, bytes);
+      }
+    }
+  } catch (error) {
+    await copy.db.close().catch(() => null);
+    await platform.deleteProject(copy.ref).catch(() => null);
+    throw error;
+  }
+  return copy;
+};
+
 /**
  * Copies the open project, media and change history included, and opens
  * the copy. It is a tree of its own from then on: with the tree id of the
- * original, a file of either would open whichever was used last. False when
- * the page being edited stays.
+ * original, a file of either would open whichever was used last. The caller
+ * asks `mayLeaveProject`.
  */
-export const duplicateProject = async (name: string): Promise<boolean> => {
-  if (!(await mayLeaveProject())) {
-    return false;
+export const duplicateProject = async (name: string): Promise<void> => {
+  const { project: original } = useApp.getState();
+  if (!original) {
+    return;
   }
   const project = await whileBusy(
     "preparing",
-    async () =>
-      await importUrahnArchive(
-        requirePlatform(),
-        await projectFileBytes(),
-        name
-      )
+    async () => await copyOf(original, name)
   );
   await activateNew(project, async (store) => {
     await store.write(
@@ -1442,7 +1457,6 @@ export const duplicateProject = async (name: string): Promise<boolean> => {
       { log: false }
     );
   });
-  return true;
 };
 
 /** Exports the open project and hands the file to the user. */

@@ -1,4 +1,9 @@
-import { AppWindowIcon, FolderIcon, TriangleAlertIcon } from "lucide-react";
+import {
+  AppWindowIcon,
+  FileCheckIcon,
+  FolderIcon,
+  TriangleAlertIcon,
+} from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 import { useTranslation } from "../i18n";
@@ -10,6 +15,9 @@ export const STORAGE_ICON: Record<StorageKind, LucideIcon> = {
   desktop: FolderIcon,
   memory: TriangleAlertIcon,
 };
+
+/** The sign of a project that is kept in a file on the computer. */
+export const InFileIcon: LucideIcon = FileCheckIcon;
 
 /**
  * Whether the browser has promised to keep its storage, in a sentence.

@@ -14,7 +14,7 @@ import {
 } from "./files";
 import { hasPermissionApi } from "./folder";
 import { isNamed } from "./fs-entries";
-import { forgetFile, getFile, saveFileRecord } from "./handle-store";
+import { forgetFile, getFile, listFiles, saveFileRecord } from "./handle-store";
 import type { LinkRecord } from "./handle-store";
 import { toArrayBuffer } from "./media-store";
 
@@ -45,14 +45,6 @@ interface MovableSlot extends FileSlot {
 const isMovable = (handle: FileSlot): handle is MovableSlot =>
   "move" in handle && typeof handle.move === "function";
 
-/** A handle that can tell whether another one is the same file. */
-interface ComparableSlot extends FileSlot {
-  isSameEntry: (other: FileSlot) => Promise<boolean>;
-}
-
-const isComparable = (handle: FileSlot): handle is ComparableSlot =>
-  "isSameEntry" in handle && typeof handle.isSameEntry === "function";
-
 /**
  * Where file handles come from and where they are kept between visits.
  * The app's own is `systemFileHost`; the end-to-end tests bring one that
@@ -70,6 +62,10 @@ export interface LinkedFileHost<Handle extends FileSlot> {
     startIn?: Handle
   ) => Promise<Handle | null>;
   get: (projectId: string) => Promise<LinkRecord<Handle> | null>;
+  /** Whether two handles lead to one file. */
+  isSame: (one: Handle, other: Handle) => Promise<boolean>;
+  /** Every project's file. */
+  list: () => Promise<LinkRecord<Handle>[]>;
   save: (record: LinkRecord<Handle>) => Promise<void>;
   forget: (projectId: string) => Promise<void>;
 }
@@ -196,6 +192,8 @@ export const systemFileHost: LinkedFileHost<FileSystemFileHandle> = {
   choose: chooseWithSystemDialog,
   forget: forgetFile,
   get: getFile,
+  isSame: async (one, other) => await one.isSameEntry(other),
+  list: listFiles,
   pick: pickWithSystemDialog,
   save: saveFileRecord,
 };
@@ -239,16 +237,17 @@ export const createLinkedFileAdapter = <Handle extends FileSlot>(
     await host.save(record);
     return await describe(record);
   };
-  const isFileOf = async (
-    handle: Handle,
-    projectId: string
-  ): Promise<boolean> => {
-    const record = await host.get(projectId);
-    return (
-      record !== null &&
-      isComparable(handle) &&
-      (await handle.isSameEntry(record.handle))
+  const placeOf = (handle: Handle, writtenAt?: number): LinkedFileChoice => ({
+    linkTo: async (projectId) => await link(handle, projectId, writtenAt),
+    name: handle.name,
+  });
+  /** What ties projects to this very file. */
+  const linksTo = async (handle: Handle): Promise<LinkRecord<Handle>[]> => {
+    const records = await host.list();
+    const same = await Promise.all(
+      records.map(async (record) => await host.isSame(handle, record.handle))
     );
+    return records.filter((_, index) => same[index]);
   };
   /** The file of a project, to open a dialog beside it. */
   const beside = async (
@@ -263,12 +262,7 @@ export const createLinkedFileAdapter = <Handle extends FileSlot>(
   /** A file read as it is now, and its place, to be tied as it was read. */
   const opened = async (handle: Handle) => {
     const { file, lastModified } = await readSlot(handle);
-    const place: LinkedFileChoice = {
-      isFileOf: async (projectId) => await isFileOf(handle, projectId),
-      linkTo: async (projectId) => await link(handle, projectId, lastModified),
-      name: handle.name,
-    };
-    return { file, place };
+    return { file, place: placeOf(handle, lastModified) };
   };
   return {
     allow: async (projectId) => {
@@ -284,13 +278,15 @@ export const createLinkedFileAdapter = <Handle extends FileSlot>(
     },
     choose: async (suggestedName, near) => {
       const handle = await host.choose(suggestedName, await beside(near));
-      return handle
-        ? {
-            isFileOf: async (projectId) => await isFileOf(handle, projectId),
-            linkTo: async (projectId) => await link(handle, projectId),
-            name: handle.name,
-          }
-        : null;
+      if (!handle) {
+        return null;
+      }
+      const links = await linksTo(handle);
+      // Emptied by the dialog, the file is nobody's work any more.
+      await Promise.all(
+        links.map(async (record) => await link(record.handle, record.id))
+      );
+      return { owners: links.map(({ id }) => id), place: placeOf(handle) };
     },
     get: async (projectId) => {
       const record = await host.get(projectId);
@@ -326,6 +322,15 @@ export const createLinkedFileAdapter = <Handle extends FileSlot>(
         return null;
       }
       const { handle } = record;
+      const records = await host.list();
+      const isTaken = records.some(
+        (other) =>
+          other.id !== projectId &&
+          other.handle.name.toLowerCase() === name.toLowerCase()
+      );
+      if (isTaken) {
+        return null;
+      }
       const before = await find(handle);
       try {
         await handle.move(name);

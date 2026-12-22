@@ -67,7 +67,7 @@ export interface NewProject {
  */
 const make = async (
   { inFile, name, onAnswered }: NewProject,
-  work: (name: string) => Promise<boolean>
+  work: (name: string) => Promise<void>
 ): Promise<boolean> => {
   const made = await run(async () => {
     if (!(await mayLeaveProject())) {
@@ -78,9 +78,7 @@ const make = async (
       return false;
     }
     onAnswered();
-    if (!(await work(name))) {
-      return false;
-    }
+    await work(name);
     if (place) {
       await linkFile(place);
     }

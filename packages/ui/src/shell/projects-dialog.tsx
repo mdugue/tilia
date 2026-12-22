@@ -9,10 +9,8 @@ import {
 } from "@ui-sdk/react/dialog";
 import type { ProjectRef } from "@urahn/core";
 import {
-  AppWindowIcon,
   CheckIcon,
   FileUpIcon,
-  FileCheckIcon,
   FolderOpenIcon,
   FolderPlusIcon,
   PlusIcon,
@@ -23,7 +21,7 @@ import type { LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { FileDrop } from "../components/file-drop";
-import { STORAGE_ICON } from "../components/storage-info";
+import { InFileIcon, STORAGE_ICON } from "../components/storage-info";
 import { useLocale, useTranslation } from "../i18n";
 import { confirm } from "../lib/confirm";
 import { formatDay } from "../lib/format-day";
@@ -47,7 +45,7 @@ const projectsDialog = createDialogController();
 /** How a project is shown by where it is kept. */
 const PROJECT_ICON: Record<ProjectRef["location"], LucideIcon> = {
   folder: FolderOpenIcon,
-  opfs: AppWindowIcon,
+  opfs: STORAGE_ICON.browser,
 };
 
 /** A folder outside the library is only taken off the list; the rest is deleted. */
@@ -104,17 +102,26 @@ const useLinkedName = (projectId: string): string | null => {
 };
 
 /** The sign of a project by where it is kept, a file on the computer first. */
-export const ProjectIcon = ({
+const ProjectIcon = ({
   className,
-  project,
+  inFile,
+  location,
 }: {
   className?: string;
-  project: ProjectRef;
+  inFile: boolean;
+  location: ProjectRef["location"];
 }) => {
-  const file = useLinkedName(project.id);
-  const Icon = file ? FileCheckIcon : PROJECT_ICON[project.location];
+  const Icon = inFile ? InFileIcon : PROJECT_ICON[location];
   return <Icon aria-hidden="true" className={className} />;
 };
+
+/** The same for a list that says nothing else of the file. */
+export const LinkedProjectIcon = ({ project }: { project: ProjectRef }) => (
+  <ProjectIcon
+    inFile={useLinkedName(project.id) !== null}
+    location={project.location}
+  />
+);
 
 const ProjectRow = ({ project }: { project: ProjectRef }) => {
   const { t } = useTranslation("start");
@@ -149,7 +156,8 @@ const ProjectRow = ({ project }: { project: ProjectRef }) => {
       >
         <ProjectIcon
           className="text-muted-foreground size-4 shrink-0"
-          project={project}
+          inFile={file !== null}
+          location={project.location}
         />
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium">{project.name}</span>

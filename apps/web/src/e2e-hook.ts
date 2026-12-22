@@ -59,10 +59,7 @@ const memoryFileHost = (): LinkedFileHost<FileSlot> => {
   /** A handle; it goes on naming its file once that is renamed (`move`). */
   const slot = (
     first: string
-  ): FileSlot & {
-    isSameEntry: (other: FileSlot) => Promise<boolean>;
-    move: (to: string) => Promise<void>;
-  } => {
+  ): FileSlot & { move: (to: string) => Promise<void> } => {
     let name = first;
     return {
       createWritable: async () => {
@@ -95,7 +92,6 @@ const memoryFileHost = (): LinkedFileHost<FileSlot> => {
           size: bytes.length,
         });
       },
-      isSameEntry: async (other) => await Promise.resolve(other.name === name),
       // As the browser does for a file of its own: a name taken is refused.
       move: async (to) => {
         const file = files.get(name);
@@ -129,6 +125,9 @@ const memoryFileHost = (): LinkedFileHost<FileSlot> => {
     },
     get: async (projectId) =>
       await Promise.resolve(links.get(projectId) ?? null),
+    isSame: async (one, other) =>
+      await Promise.resolve(one.name === other.name),
+    list: async () => await Promise.resolve([...links.values()]),
     // The open dialog answers with the file a test named in `urahnE2ePick`.
     pick: async () => {
       const name: unknown = Reflect.get(globalThis, "urahnE2ePick");

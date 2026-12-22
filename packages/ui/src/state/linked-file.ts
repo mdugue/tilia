@@ -30,11 +30,19 @@ interface LinkState {
   problem: LinkProblem | null;
   /** A stored change has not reached the file yet. */
   pending: boolean;
+  /** It is not known yet whether the project has a file. */
+  loading: boolean;
+  /** How often the work was given another file since the app started. */
+  moves: number;
 }
 
-const UNLINKED: LinkState = { file: null, pending: false, problem: null };
+const UNLINKED = { file: null, pending: false, problem: null } as const;
 
-export const useLinkedFile = create<LinkState>(() => UNLINKED);
+export const useLinkedFile = create<LinkState>(() => ({
+  ...UNLINKED,
+  loading: false,
+  moves: 0,
+}));
 
 /** A stored change waits this long for a next one before the file is renewed. */
 const SETTLE_MS = 2000;
@@ -48,6 +56,14 @@ const linkOf = ({
   file: { canRename, name },
   problem,
 });
+
+/** The work is in this file from now on. */
+const moveTo = (file: LinkedFile): void => {
+  useLinkedFile.setState(({ moves }) => ({
+    ...linkOf(file),
+    moves: moves + 1,
+  }));
+};
 
 const adapter = (): LinkedFileAdapter | null =>
   useApp.getState().platform?.linkedFiles ?? null;
@@ -187,10 +203,11 @@ const schedule = (): void => {
 };
 
 const load = async (projectId: string | null): Promise<void> => {
-  useLinkedFile.setState(UNLINKED);
   reading = null;
   changedWhileReading = false;
   const files = adapter();
+  const loading = files !== null && projectId !== null;
+  useLinkedFile.setState({ ...UNLINKED, loading });
   if (!(files && projectId)) {
     return;
   }
@@ -201,6 +218,7 @@ const load = async (projectId: string | null): Promise<void> => {
     return;
   }
   reading = null;
+  useLinkedFile.setState({ loading: false });
   if (!file) {
     return;
   }
@@ -253,35 +271,45 @@ export const watchLinkedFile = (): (() => void) => {
 };
 
 /**
- * Asks where the project file should be, first beside the open project's;
- * `null` when the user cancels.
+ * Asks where a project file should be, first beside the open project's;
+ * `null` when the user cancels. The file of a project other than `own` is
+ * refused, or its tree would be gone from the computer: the browser has
+ * emptied the file by then, so that project writes it again, at once where
+ * it is open and else when it is opened next.
  */
-export const chooseProjectFile = async (
-  project: string
-): Promise<LinkedFileChoice | null> =>
-  (await adapter()?.choose(
+const chooseFile = async (project: string, own: string | null) => {
+  const near = openProjectId();
+  const chosen = await adapter()?.choose(
     exportFileName(project, "urahn"),
-    openProjectId() ?? undefined
-  )) ?? null;
+    near ?? undefined
+  );
+  if (!chosen) {
+    return null;
+  }
+  const holder = useApp
+    .getState()
+    .projects.find(({ id }) => id !== own && chosen.owners.includes(id));
+  if (holder) {
+    markBehind(holder.id);
+    if (holder.id === near) {
+      await write();
+    }
+    throw new KnownProblemError("own-file", {
+      params: { project: holder.name },
+    });
+  }
+  return chosen;
+};
 
 /**
- * Asks for the file of a project about to be made (a new one, a copy).
- * `null` when the user cancels. The open project's own file is refused, or
- * its tree would be gone from the computer: the browser has emptied the
- * file by then, so it is written again.
+ * Asks for the file of a project about to be made (a new one, a copy);
+ * `null` when the user cancels.
  */
 export const chooseNewProjectFile = async (
   name: string
 ): Promise<LinkedFileChoice | null> => {
-  const choice = await chooseProjectFile(name);
-  const projectId = openProjectId();
-  if (choice && projectId && (await choice.isFileOf(projectId))) {
-    await write(true);
-    throw new KnownProblemError("own-file", {
-      params: { project: projectName(useApp.getState()) },
-    });
-  }
-  return choice;
+  const chosen = await chooseFile(name, null);
+  return chosen?.place ?? null;
 };
 
 /** Ties a chosen file to the open project and writes it. */
@@ -293,7 +321,7 @@ export const linkFile = async (choice: LinkedFileChoice): Promise<void> => {
   const file = await choice.linkTo(projectId);
   keepProject();
   markBehind(projectId);
-  useLinkedFile.setState(linkOf(file));
+  moveTo(file);
   await write();
 };
 
@@ -318,9 +346,14 @@ export const tieOpenedFile = async (
   if (!projectId) {
     return;
   }
+  const isNew = useLinkedFile.getState().file === null;
   const file = await place.linkTo(projectId);
   keepProject();
-  useLinkedFile.setState(linkOf(file));
+  if (isNew) {
+    moveTo(file);
+  } else {
+    useLinkedFile.setState(linkOf(file));
+  }
   if (behind) {
     markBehind(projectId);
     await write();
@@ -338,30 +371,18 @@ export const linkProjectFile = async (): Promise<{
   const state = useApp.getState();
   const projectId = openProjectId();
   const { file, problem } = useLinkedFile.getState();
-  const choice = projectId ? await chooseProjectFile(projectName(state)) : null;
-  if (!(projectId && choice)) {
+  const chosen = projectId
+    ? await chooseFile(projectName(state), projectId)
+    : null;
+  if (!(projectId && chosen)) {
     return null;
   }
   const stays =
     file !== null &&
     problem !== "missing" &&
-    !(await choice.isFileOf(projectId));
-  await linkFile(choice);
+    !chosen.owners.includes(projectId);
+  await linkFile(chosen.place);
   return { leftBehind: stays ? file.name : null };
-};
-
-/** Whether another project here is kept in a file of this name. */
-const isNameOfOther = async (
-  projectId: string,
-  name: string
-): Promise<boolean> => {
-  const files = await Promise.all(
-    useApp
-      .getState()
-      .projects.filter((project) => project.id !== projectId)
-      .map(async (project) => await linkedFileOf(project.id))
-  );
-  return files.some((file) => file?.name.toLowerCase() === name.toLowerCase());
 };
 
 /** Whether the file can take a new name of its project, as far as is known. */
@@ -375,9 +396,8 @@ export const canFollow = ({
  * Lets the open project's file follow a new name of the project. Called
  * right from the click, which the browser asks for. False when the file
  * kept its name: the browser cannot rename it, it is out of reach, or the
- * name is taken. Where another project's file bears the name, nobody can
- * tell whether it lies in the same folder, and it would be replaced. After
- * a restart of the browser the file has to be allowed again: asked here.
+ * name is taken. After a restart of the browser the file has to be allowed
+ * again: asked here.
  */
 export const renameLinkedFile = async (project: string): Promise<boolean> => {
   const projectId = openProjectId();
@@ -386,26 +406,30 @@ export const renameLinkedFile = async (project: string): Promise<boolean> => {
   if (!(projectId && file) || file.name === name) {
     return true;
   }
-  if (!canFollow({ file, problem }) || (await isNameOfOther(projectId, name))) {
+  if (!canFollow({ file, problem })) {
     return false;
   }
   const waits = problem === "not-allowed";
   if (waits && !(await adapter()?.allow(projectId))) {
     return false;
   }
-  // A write that still runs holds the file.
-  await flusher.flush();
-  const renamed = await adapter()?.rename(projectId, name);
-  if (!renamed) {
-    return false;
-  }
+  // A write that still runs holds the file. One that waits is left waiting:
+  // the project's new name is about to be written too.
+  const renamed = await flusher.between(
+    async () => await adapter()?.rename(projectId, name)
+  );
   if (openProjectId() === projectId) {
-    useLinkedFile.setState(linkOf(renamed));
+    if (renamed) {
+      useLinkedFile.setState(linkOf(renamed));
+    } else if (waits) {
+      // Allowed again all the same.
+      useLinkedFile.setState({ problem: null });
+    }
     if (waits) {
-      await write();
+      schedule();
     }
   }
-  return true;
+  return Boolean(renamed);
 };
 
 /** Asks the user to allow writing again, then renews the file. */

@@ -26,12 +26,18 @@ const movable = (sizes: Map<string, number>, first: FileSlot): FileSlot => {
 /** A save dialog that answers at once, and the sizes of its files by name. */
 const createHost = () => {
   const sizes = new Map<string, number>();
+  // A new time with every write, as the system's clock gives it.
+  const times = new Map<string, number>();
+  const touch = (name: string): void => {
+    times.set(name, (times.get(name) ?? 0) + 1);
+  };
   const slot = (name: string): FileSlot => ({
     createWritable: async () => {
       let size = 0;
       return await Promise.resolve({
         close: async () => {
           sizes.set(name, size);
+          touch(name);
           await Promise.resolve();
         },
         write: async (data: ArrayBuffer) => {
@@ -47,7 +53,7 @@ const createHost = () => {
       }
       return await Promise.resolve({
         arrayBuffer: async () => await Promise.resolve(new ArrayBuffer(size)),
-        lastModified: 1,
+        lastModified: times.get(name) ?? 0,
         size,
       });
     },
@@ -58,6 +64,7 @@ const createHost = () => {
     // As the system dialog does, it leaves an empty file at the place.
     choose: async (suggestedName) => {
       sizes.set(suggestedName, 0);
+      touch(suggestedName);
       return await Promise.resolve(slot(suggestedName));
     },
     forget: async (projectId) => {
@@ -66,6 +73,9 @@ const createHost = () => {
     },
     get: async (projectId) =>
       await Promise.resolve(links.get(projectId) ?? null),
+    isSame: async (one, other) =>
+      await Promise.resolve(one.name === other.name),
+    list: async () => await Promise.resolve([...links.values()]),
     // As if the user picked the one file there is.
     pick: async () => {
       const [name] = sizes.keys();
@@ -79,30 +89,27 @@ const createHost = () => {
   return { host, sizes };
 };
 
-/** A handle that takes one of the same name for the same file. */
-const sameByName = (slot: FileSlot | null): FileSlot | null =>
-  slot &&
-  Object.assign(slot, {
-    isSameEntry: async (other: FileSlot) =>
-      await Promise.resolve(other.name === slot.name),
-  });
-
 const FILE = "Vogel.urahn";
 
+const bytesOf = (size: number) => async () =>
+  await Promise.resolve(new Uint8Array(size));
+
 describe("a file chosen for a project", () => {
-  test("knows whether it is another project's file", async () => {
-    const { host } = createHost();
-    const files = createLinkedFileAdapter({
-      ...host,
-      choose: async (name) => sameByName(await host.choose(name)),
-    });
+  test("tells whose file it is already, and lets them write it again", async () => {
+    const { host, sizes } = createHost();
+    const files = createLinkedFileAdapter(host);
     const first = await files.choose(FILE);
-    await first?.linkTo("first");
-    const again = await files.choose(FILE);
-    expect(await again?.isFileOf("first")).toBe(true);
-    expect(await again?.isFileOf("second")).toBe(false);
+    expect(first?.owners).toEqual([]);
+    await first?.place.linkTo("first");
+    expect(await files.write("first", bytesOf(7))).toBe("written");
+
     const other = await files.choose("Lindner.urahn");
-    expect(await other?.isFileOf("first")).toBe(false);
+    expect(other?.owners).toEqual([]);
+    const again = await files.choose(FILE);
+    expect(again?.owners).toEqual(["first"]);
+    // The dialog has emptied it, which is no change from outside.
+    expect(sizes.get(FILE)).toBe(0);
+    expect(await files.write("first", bytesOf(7))).toBe("written");
   });
 });
 
@@ -122,7 +129,7 @@ describe("the dialog for a file", () => {
       },
     });
     const first = await files.choose(FILE, "project");
-    await first?.linkTo("project");
+    await first?.place.linkTo("project");
     await files.choose("Lindner.urahn", "project");
     await files.pick(["urahn"], "project");
     expect(beside).toEqual([undefined, FILE, FILE]);
@@ -195,6 +202,25 @@ describe("the file of a project", () => {
     expect(await files.rename("project", "Meise.urahn")).toBeNull();
     const kept = await files.get("project");
     expect(kept?.name).toBe("Specht.urahn");
+  });
+
+  test("does not take the name of another project's file", async () => {
+    const { host, sizes } = createHost();
+    const files = createLinkedFileAdapter({
+      ...host,
+      choose: async (name) => {
+        const chosen = await host.choose(name);
+        return chosen && movable(sizes, chosen);
+      },
+    });
+    const own = await files.choose(FILE);
+    await own?.place.linkTo("project");
+    const other = await files.choose("Specht.urahn");
+    await other?.place.linkTo("other");
+    // It may lie in another folder, where nothing would refuse the name.
+    sizes.delete("Specht.urahn");
+    expect(await files.rename("project", "specht.urahn")).toBeNull();
+    expect(await files.rename("project", "Meise.urahn")).not.toBeNull();
   });
 
   test("keeps its name where the browser cannot rename it", async () => {

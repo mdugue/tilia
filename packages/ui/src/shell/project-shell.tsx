@@ -28,11 +28,9 @@ import {
 import type { ResizableLayoutChangeDetails } from "@ui-sdk/react/resizable";
 import type { ProjectRef } from "@urahn/core";
 import {
-  AppWindowIcon,
   ArrowLeftRightIcon,
   ChevronsUpDownIcon,
   CopyIcon,
-  FileCheckIcon,
   FileUpIcon,
   FolderInputIcon,
   HardDriveDownloadIcon,
@@ -63,6 +61,7 @@ import {
 import type { BackupLine } from "../components/backup-card";
 import { ContextMenu } from "../components/context-menu";
 import { PersonCard, personCard } from "../components/person-card";
+import { InFileIcon, STORAGE_ICON } from "../components/storage-info";
 import { TutorialPlayer } from "../components/tutorials/tutorial-video";
 import { useTranslation } from "../i18n";
 import { isBound, useCommand, useKeyHint } from "../keys/commands";
@@ -79,6 +78,7 @@ import { useIsMobile } from "../lib/use-media-query";
 import { byRecent, projectName, useApp } from "../state/app";
 import type { BackupLevel } from "../state/backup";
 import { recordVisit } from "../state/history";
+import { useLinkedFile } from "../state/linked-file";
 import { pickAndOpen } from "../state/opening";
 import { useOtherTabs } from "../state/other-tabs";
 import { usePreviewFeatures } from "../state/preview-features";
@@ -106,8 +106,8 @@ import {
   openDuplicate,
 } from "./project-actions";
 import {
+  LinkedProjectIcon,
   openProjects,
-  ProjectIcon,
   ProjectsDialog,
   switchTo,
 } from "./projects-dialog";
@@ -271,7 +271,7 @@ const ProjectMenu = () => {
                 }}
                 value={`project:${project.id}`}
               >
-                <ProjectIcon project={project} />
+                <LinkedProjectIcon project={project} />
                 <span className="min-w-0 flex-1 truncate">{project.name}</span>
               </MenuItem>
             ))}
@@ -347,11 +347,13 @@ const LINE_CLASS: Record<BackupLevel, string> = {
 
 /**
  * How often the place the work is saved in has changed while the app is
- * open: with another project, or another file of the same one.
+ * open: with another project, or another file of the same one. Counted once
+ * the place is `known`.
  */
-const useArrivals = (place: string | null): number => {
+const useArrivals = (known: boolean): number => {
   const projectId = useApp((state) => state.project?.ref.id ?? "");
-  const key = place === null ? null : `${projectId}:${place}`;
+  const moves = useLinkedFile((state) => state.moves);
+  const key = known ? `${projectId}:${moves}` : null;
   const [seen, setSeen] = useState({ count: 0, key });
   if (key !== null && seen.key !== key) {
     // The first place that is known is where the work is, not a change.
@@ -369,7 +371,7 @@ const PlaceSign = ({ line }: { line: BackupLine }) => {
       </span>
     );
   }
-  const Icon = line.file ? FileCheckIcon : AppWindowIcon;
+  const Icon = line.file ? InFileIcon : STORAGE_ICON.browser;
   return (
     <Icon
       aria-hidden="true"
@@ -402,11 +404,10 @@ const FileName = ({ name }: { name: string }) => {
  * once when the work is saved in another place than before.
  */
 const BackupStatus = () => {
-  const { t } = useTranslation("shell");
   const name = useApp(projectName);
   // A folder has no line, until it can no longer be written.
   const line = useBackupLine();
-  const arrivals = useArrivals(line?.place ?? null);
+  const arrivals = useArrivals(line !== null);
   const [open, setOpen] = useState(false);
   if (!line) {
     return null;
@@ -426,13 +427,7 @@ const BackupStatus = () => {
           <PlaceSign line={line} />
           {line.file ? (
             <>
-              <span className="sr-only">
-                {`${t(
-                  line.file.pending
-                    ? "transfer:status.saving"
-                    : "transfer:status.fileKept"
-                )} ${line.file.name}`}
-              </span>
+              <span className="sr-only">{line.label}</span>
               <FileName name={line.file.name} />
             </>
           ) : (

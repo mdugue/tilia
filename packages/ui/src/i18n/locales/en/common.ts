@@ -121,7 +121,7 @@ export default {
       title: "The project is open in another tab",
     },
     "own-file": {
-      text: "Give the other project a file name of its own so that both are kept.",
+      text: "Choose another file name so that both projects are kept.",
       title: "That file belongs to “{{project}}”",
     },
     "poster-changed": {

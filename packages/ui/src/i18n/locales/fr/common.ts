@@ -123,7 +123,7 @@ export default {
       title: "Le projet est ouvert dans un autre onglet",
     },
     "own-file": {
-      text: "Donnez à l’autre projet un nom de fichier différent pour conserver les deux.",
+      text: "Choisissez un autre nom de fichier pour conserver les deux projets.",
       title: "C’est le fichier de «\u00A0{{project}}\u00A0»",
     },
     "poster-changed": {

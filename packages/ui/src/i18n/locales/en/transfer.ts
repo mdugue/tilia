@@ -219,8 +219,6 @@ export default {
   },
   status: {
     file: "Saved to {{name}}",
-    fileKept: "Saved to file",
-    saving: "Saving…",
     fileSaving: "Saving to {{name}}…",
     local: "In this browser only",
     never: "Not saved as a file yet",

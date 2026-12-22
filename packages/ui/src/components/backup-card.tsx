@@ -2,7 +2,6 @@ import { Button } from "@ui-sdk/react/button";
 import type { TFunction } from "i18next";
 import {
   ArrowUpRightIcon,
-  FileCheckIcon,
   FolderInputIcon,
   HardDriveDownloadIcon,
   ShareIcon,
@@ -32,6 +31,7 @@ import {
   useProjectStorage,
   useStoragePersisted,
 } from "../state/storage";
+import { InFileIcon } from "./storage-info";
 
 const DESKTOP_APP_URL = "https://urahn.app/";
 
@@ -40,8 +40,6 @@ export interface BackupLine {
   label: string;
   /** The file that is kept up to date, while nothing is in the way. */
   file?: { name: string; pending: boolean };
-  /** What tells one place the project is kept in from another. */
-  place: string;
 }
 
 const lineOf = (
@@ -68,13 +66,11 @@ const fileLine = (
     return {
       label: t(`file.problem.${problem}.line`),
       level: "urgent",
-      place: name,
     };
   }
   return {
     label: t(pending ? "status.fileSaving" : "status.file", { name }),
     level: "calm",
-    place: name,
     file: { name, pending },
   };
 };
@@ -95,18 +91,18 @@ export const useBackupLine = (): BackupLine | null => {
     return {
       label: t(`folder.problem.${folderProblem}.line`),
       level: "urgent",
-      place: storage,
     };
+  }
+  if (link.loading) {
+    return null;
   }
   if (link.file) {
     return fileLine(link.file.name, link.problem, link.pending, t);
   }
   if (storage === "memory") {
-    return { label: t("status.volatile"), level: "urgent", place: storage };
+    return { label: t("status.volatile"), level: "urgent" };
   }
-  return status
-    ? { label: lineOf(status, age, t), level: status.level, place: storage }
-    : null;
+  return status ? { label: lineOf(status, age, t), level: status.level } : null;
 };
 
 const DOT_CLASS: Record<BackupLevel, string> = {
@@ -187,9 +183,12 @@ export const useKeptInFile = (): boolean =>
  */
 const SaveButton = ({
   className,
+  quiet = false,
   withDescription = false,
 }: {
   className?: string;
+  /** Beside another button that is the main one. */
+  quiet?: boolean;
   withDescription?: boolean;
 }) => {
   const { t } = useTranslation("transfer");
@@ -203,7 +202,7 @@ const SaveButton = ({
     <>
       <Button
         className={className}
-        data-variant={needsBackup(storage) ? "solid" : undefined}
+        data-variant={needsBackup(storage) && !quiet ? "solid" : undefined}
         onClick={runSave}
       >
         <HardDriveDownloadIcon aria-hidden="true" />
@@ -233,10 +232,7 @@ export const KeepReadIn = () => {
       <p className="min-w-0 flex-1 text-sm text-pretty">
         {t("report.keptHere")}
       </p>
-      <Button className="shrink-0" onClick={runSave}>
-        <HardDriveDownloadIcon aria-hidden="true" />
-        {t("backup.action")}
-      </Button>
+      <SaveButton className="shrink-0" quiet />
     </div>
   );
 };
@@ -291,10 +287,7 @@ const Kept = () => {
       <div className="text-muted-foreground flex flex-col gap-1.5 text-sm text-pretty">
         {file ? (
           <p className="text-foreground flex items-start gap-2 font-medium">
-            <FileCheckIcon
-              aria-hidden="true"
-              className="mt-0.5 size-4 shrink-0"
-            />
+            <InFileIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
             <span className="min-w-0 break-words">{file.name}</span>
           </p>
         ) : null}

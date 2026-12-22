@@ -27,7 +27,7 @@ import {
 } from "./app";
 import { linkedFileOf, tieOpenedFile, useLinkedFile } from "./linked-file";
 import { beginMerge, mergeOffered } from "./merging";
-import { storageKindOf } from "./storage";
+import { projectStorageOf } from "./storage";
 import { projectOfTree } from "./trees";
 
 /*
@@ -109,7 +109,7 @@ const READ_IN_MS = 12_000;
  */
 const noteReadIn = (file: PickedFile): void => {
   if (
-    storageKindOf(requirePlatform()) !== "browser" ||
+    projectStorageOf(useApp.getState()) !== "browser" ||
     useLinkedFile.getState().file
   ) {
     return;

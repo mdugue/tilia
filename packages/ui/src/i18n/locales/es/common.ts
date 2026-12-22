@@ -122,7 +122,7 @@ export default {
       title: "El proyecto está abierto en otra pestaña",
     },
     "own-file": {
-      text: "Dale al otro proyecto un nombre de archivo propio para conservar los dos.",
+      text: "Elige otro nombre de archivo para conservar los dos proyectos.",
       title: "Ese es el archivo de «{{project}}»",
     },
     "poster-changed": {

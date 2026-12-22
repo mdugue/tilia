@@ -218,8 +218,6 @@ export default {
   },
   status: {
     file: "Salvo em {{name}}",
-    fileKept: "Salvo em arquivo",
-    saving: "Salvando…",
     fileSaving: "Salvando em {{name}}…",
     local: "Só neste navegador",
     never: "Ainda não salvo como arquivo",

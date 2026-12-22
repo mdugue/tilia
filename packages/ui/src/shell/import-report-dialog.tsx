@@ -1,4 +1,3 @@
-import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox";
 import {
   Dialog,
   DialogBackdrop,
@@ -7,10 +6,11 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@ui-sdk/react/dialog";
-import { useId, useState } from "react";
+import { useState } from "react";
 
 import { KeepReadIn } from "../components/backup-card";
 import { KeptList } from "../components/kept-list";
+import { Option } from "../components/option";
 import { useTranslation } from "../i18n";
 import { summarizeKept } from "../lib/kept-structures";
 import type { KeptOverview } from "../lib/kept-structures";
@@ -37,7 +37,6 @@ const MAX_WARNINGS = 30;
  */
 const SurnamePrefixes = ({ nameIds }: { nameIds: readonly string[] }) => {
   const { t } = useTranslation("transfer");
-  const id = useId();
   const [split, setSplit] = useState(true);
   const [busy, setBusy] = useState(false);
   const turn = async (wanted: boolean) => {
@@ -54,29 +53,18 @@ const SurnamePrefixes = ({ nameIds }: { nameIds: readonly string[] }) => {
     setBusy(false);
   };
   return (
-    <label className="flex items-start gap-2 text-sm">
-      <Checkbox
-        aria-describedby={`${id}-hint`}
-        aria-labelledby={`${id}-label`}
+    <div className="text-sm">
+      <Option
         checked={split}
-        className="mt-0.5"
         disabled={busy}
-        onCheckedChange={(next: boolean | "indeterminate") => {
-          void turn(next === true);
+        hint={t("report.surnamePrefixes.hint", { count: nameIds.length })}
+        onChange={(next) => {
+          void turn(next);
         }}
       >
-        <CheckboxIndicator />
-      </Checkbox>
-      <span className="flex min-w-0 flex-col">
-        <span id={`${id}-label`}>{t("report.surnamePrefixes.label")}</span>
-        <span
-          className="text-muted-foreground text-xs text-pretty"
-          id={`${id}-hint`}
-        >
-          {t("report.surnamePrefixes.hint", { count: nameIds.length })}
-        </span>
-      </span>
-    </label>
+        {t("report.surnamePrefixes.label")}
+      </Option>
+    </div>
   );
 };
 
