@@ -19,6 +19,12 @@ export interface ZoomLimit {
 
 const HALF = 2;
 
+export const sameRect = (a: CanvasRect, b: CanvasRect): boolean =>
+  a.left === b.left &&
+  a.top === b.top &&
+  a.right === b.right &&
+  a.bottom === b.bottom;
+
 const widthOf = (rect: CanvasRect): number => rect.right - rect.left;
 const heightOf = (rect: CanvasRect): number => rect.bottom - rect.top;
 
