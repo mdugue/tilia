@@ -1,5 +1,10 @@
 import { formatName, placeLabel } from "@urahn/core";
-import type { LifeEvent, TargetKind, TreeSnapshot } from "@urahn/core";
+import type {
+  FamilyChild,
+  LifeEvent,
+  TargetKind,
+  TreeSnapshot,
+} from "@urahn/core";
 
 import type { Route } from "../../state/router";
 
@@ -61,14 +66,47 @@ export const eventPersonIds = (
   return partnerIdsOf(snapshot, event.familyId);
 };
 
-const findFamilyChild = (snapshot: TreeSnapshot, linkId: string) => {
-  for (const children of snapshot.childrenByFamily.values()) {
-    const match = children.find((child) => child.id === linkId);
-    if (match) {
-      return match;
-    }
+const childLinks = new WeakMap<TreeSnapshot, Map<string, FamilyChild>>();
+
+/** A child's place in a family by its id, looked up in an index per tree. */
+const findFamilyChild = (
+  snapshot: TreeSnapshot,
+  linkId: string
+): FamilyChild | null => {
+  let index = childLinks.get(snapshot);
+  if (!index) {
+    index = new Map(
+      [...snapshot.childrenByFamily.values()].flatMap((children) =>
+        children.map((child) => [child.id, child] as const)
+      )
+    );
+    childLinks.set(snapshot, index);
   }
-  return null;
+  return index.get(linkId) ?? null;
+};
+
+/** The persons a record speaks of: nobody for a place or a file. */
+export const personIdsOf = (
+  snapshot: TreeSnapshot,
+  ref: RecordRef
+): string[] => {
+  if (ref.kind === "person") {
+    return [ref.id];
+  }
+  if (ref.kind === "name") {
+    const name = snapshot.names.get(ref.id);
+    return name ? [name.personId] : [];
+  }
+  if (ref.kind === "event") {
+    const event = snapshot.events.get(ref.id);
+    return event ? eventPersonIds(snapshot, event) : [];
+  }
+  if (ref.kind === "family") {
+    return partnerIdsOf(snapshot, ref.id);
+  }
+  const link =
+    ref.kind === "family_child" ? findFamilyChild(snapshot, ref.id) : null;
+  return link ? [link.childId] : [];
 };
 
 type Resolved = Pick<RecordInfo, "label" | "route"> | null;

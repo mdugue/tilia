@@ -1,14 +1,15 @@
+import { displayName } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 
 import { fact, remark, searchEntry } from "../../lib/search";
 import type { SearchEntry } from "../../lib/search";
 import { citationRemarks, remarkReader } from "../../lib/search-texts";
-import { archiveOf } from "./grouping";
+import { archiveOf, reachOf } from "./grouping";
 
 /**
  * What the sources register is searched by: title and short title, what
  * the row and the head of its archive show, the source's other fields, and
- * the findings recorded from it with their wording.
+ * the findings recorded from it with their wording and whom they speak of.
  */
 export const buildSourceSearchIndex = (
   snapshot: TreeSnapshot
@@ -35,6 +36,9 @@ export const buildSourceSearchIndex = (
           ...remark("citation", citation.page),
           ...citationRemarks(citation),
         ]),
+        ...reachOf(snapshot, citations).personIds.flatMap((personId) =>
+          remark("linked", displayName(snapshot, personId))
+        ),
       ],
     });
   });

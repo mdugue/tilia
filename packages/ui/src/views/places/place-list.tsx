@@ -39,6 +39,8 @@ import { Highlight, SearchHighlight } from "../../components/highlight";
 import { markRegister, Morph, registerMorph } from "../../components/morph";
 import { recordMenuActions } from "../../components/record-actions";
 import { RegisterOptions } from "../../components/register-options";
+import { BandTicks, bandAxis, YearBand } from "../../components/year-band";
+import type { BandAxis } from "../../components/year-band";
 import { useLocale, useTranslation } from "../../i18n";
 import { foundRows } from "../../lib/search";
 import type { SearchResult } from "../../lib/search";
@@ -49,8 +51,6 @@ import { createListState, rememberOrder } from "../../state/lists";
 import { navigate } from "../../state/router";
 import { mapsPreference } from "../../state/settings";
 import { PLACES_REGISTER, placeFilterFields, placePresets } from "./filters";
-import { BandTicks, bandAxis, YearBand } from "./place-band";
-import type { BandAxis } from "./place-band";
 import { RegisterMap } from "./register-map";
 import { buildPlaceSearchIndex } from "./search";
 import { buildPlaceTree, placeOrder, searchPlaceTree } from "./tree";
@@ -202,7 +202,7 @@ const PlaceLabel = ({
         <FoundText id={node.id} />
       </span>
       {axis ? (
-        <span className="urahn-place-band max-sm:hidden">
+        <span className="urahn-band-column max-sm:hidden">
           <YearBand axis={axis} quiet={holdsOnly} years={node.years} />
         </span>
       ) : null}
@@ -282,7 +282,7 @@ const PlaceHeader = ({ axis }: { axis: BandAxis | null }) => {
     >
       <span className="min-w-0 flex-1">{t("fields.place")}</span>
       {axis ? (
-        <span className="urahn-place-band max-sm:hidden">
+        <span className="urahn-band-column max-sm:hidden">
           <BandTicks axis={axis} />
         </span>
       ) : null}

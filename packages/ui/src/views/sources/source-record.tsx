@@ -1,5 +1,5 @@
 import { SOURCE_TYPES } from "@urahn/core";
-import type { Source } from "@urahn/core";
+import type { Citation, Source } from "@urahn/core";
 import { PencilIcon, PlusIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -26,8 +26,10 @@ import { useRowEdits } from "../../components/row-edits";
 import { useLocale, useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
 import {
+  citationsInPageOrder,
   flattenGroups,
   groupSources,
+  reachOf,
   sourceEntries,
   listRepositories,
   sourceOrder,
@@ -39,17 +41,45 @@ import {
   useSourceDraft,
 } from "./source-form";
 import type { ArchiveRequest, SourceTextKey } from "./source-form";
-import { SourceScan } from "./source-scan";
+import { FirstScan, SourceScan } from "./source-scan";
+import { useSourceScans } from "./use-source-scans";
 
 interface SourceRecordProps {
   source: Source;
   editing: boolean;
 }
 
+/** What a source holds, under its title: how much, about whom, from when. */
+const SourceReach = ({ citations }: { citations: readonly Citation[] }) => {
+  const { t } = useTranslation("sources");
+  const snapshot = useSnapshot();
+  const { personIds, years } = useMemo(
+    () => reachOf(snapshot, citations),
+    [snapshot, citations]
+  );
+  if (citations.length === 0) {
+    return null;
+  }
+  return (
+    <p className="text-muted-foreground m-0 text-sm tabular-nums">
+      {[
+        t("citations.count", { count: citations.length }),
+        personIds.length > 0
+          ? t("common:count.persons", { count: personIds.length })
+          : "",
+        years ? [...new Set([years.from, years.to])].map(String).join("–") : "",
+      ]
+        .filter(Boolean)
+        .join(" · ")}
+    </p>
+  );
+};
+
 /**
  * A source, for reading and for editing. Its scans stand beside the text
- * in both states; while editing, title, facts and citations are fields in
- * the places where they are read.
+ * in both states, and without one the text has the whole page; while
+ * editing, title, facts and citations are fields in the places where they
+ * are read.
  */
 export const SourceRecord = ({ source, editing }: SourceRecordProps) => {
   const { t } = useTranslation("sources");
@@ -89,22 +119,30 @@ export const SourceRecord = ({ source, editing }: SourceRecordProps) => {
     value: draft[key],
   });
   const target = { id: source.id, kind: "source" } as const;
+  const citations = useMemo(
+    () => citationsInPageOrder(snapshot, source.id, locale),
+    [snapshot, source.id, locale]
+  );
+  const scans = useSourceScans(source.id, citations);
+  const hasScan = scans.scans.length > 0;
 
   return (
     <RecordPage
-      core={<SourceScan source={source} />}
+      core={
+        hasScan ? <SourceScan scans={scans} sourceId={source.id} /> : undefined
+      }
       crumb={<SectionCrumb section="sources" />}
       defaultOrder={() =>
         sourceOrder(
           flattenGroups(
-            groupSources(snapshot, sourceEntries(snapshot), null, locale)
+            groupSources(snapshot, sourceEntries(snapshot), { locale })
           )
         )
       }
       editing={editing}
       fields={fields}
       id={source.id}
-      layout="side"
+      layout={hasScan ? "side" : "head"}
       onDelete={async () => {
         await deleteRecord("source", source.id);
       }}
@@ -117,11 +155,15 @@ export const SourceRecord = ({ source, editing }: SourceRecordProps) => {
           <RecordTitle id={source.id} section="sources">
             <TextValue {...text("title")} look="title" required />
           </RecordTitle>
+          <SourceReach citations={citations} />
           <TextValue {...text("text")} look="prose" multiline />
+          {editing && !hasScan ? (
+            <FirstScan scans={scans} sourceId={source.id} />
+          ) : null}
         </header>
       </RecordBlock>
       <RecordSection title={t("sections.facts")}>
-        <Facts>
+        <Facts paired>
           <Fact label={t("fields.type")}>
             <ChoiceValue
               label={t("fields.type")}
@@ -202,7 +244,12 @@ export const SourceRecord = ({ source, editing }: SourceRecordProps) => {
           </Fact>
         </Facts>
       </RecordSection>
-      <SourceCitations edits={citationEdits} sourceId={source.id} />
+      <SourceCitations
+        citations={citations}
+        edits={citationEdits}
+        scans={scans}
+        sourceId={source.id}
+      />
       <RecordNotes
         hasOwn={draft.note.trim() !== ""}
         own={<TextValue {...text("note")} look="prose" multiline />}

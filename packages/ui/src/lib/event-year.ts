@@ -27,6 +27,15 @@ export const isExactEvent = (event: LifeEvent | undefined): boolean => {
   return date?.kind === "point" && date.qualifier === "EXACT";
 };
 
+/** The years a stored date may fall in, see `yearsOfEvent`. */
+export const yearsOfDate = (
+  value: string | null | undefined
+): { from: number; to: number } | null => {
+  const date = value ? fromCanonical(value) : null;
+  const year = yearOf(date);
+  return year === null ? yearSpanOf(date) : { from: year, to: year };
+};
+
 /**
  * The years an event may fall in: the year its date names (the middle of a
  * narrow "between"), else the years a wide date leaves open ("between 1800
@@ -34,11 +43,7 @@ export const isExactEvent = (event: LifeEvent | undefined): boolean => {
  */
 export const yearsOfEvent = (
   event: LifeEvent | undefined
-): { from: number; to: number } | null => {
-  const date = dateOf(event);
-  const year = yearOf(date);
-  return year === null ? yearSpanOf(date) : { from: year, to: year };
-};
+): { from: number; to: number } | null => yearsOfDate(event?.dateValue);
 
 /**
  * The year a register's year filter finds an event by: its year, and for a

@@ -264,8 +264,8 @@ e2e("a citation is changed and loses one of its links", async (app) => {
   await app.reopen();
   const stored = citation(page, "Vorsatzblatt, recto");
   await expect(stored.getByRole("link")).toHaveText([
-    "August Wilhelm Lindner",
-    "Friederike Wilhelmine Lindner",
+    /August Wilhelm Lindner$/u,
+    /Friederike Wilhelmine Lindner$/u,
   ]);
   await expect(stored).toContainText(t("domain:sourceKind.authored"));
   await expect(stored).toContainText("Anno 1788 den 7. Julii");
@@ -425,10 +425,11 @@ e2e("a citation proves what it says of a person, kind by kind", async (app) => {
   // his wedding at the union.
   const stored = citation(page, "Vorsatzblatt");
   await expect(stored.getByRole("link")).toHaveText([
-    "August Wilhelm Lindner",
-    "Friederike Wilhelmine Lindner",
-    "Carl August Lindner",
-    "Johann Gottlieb Lindner",
+    // A person's initials stand before the name, in place of a portrait.
+    /August Wilhelm Lindner$/u,
+    /Friederike Wilhelmine Lindner$/u,
+    /Carl August Lindner$/u,
+    /Johann Gottlieb Lindner$/u,
     "Johann Gottlieb Lindner & Maria Rosina Richter",
   ]);
   await expect(stored).toContainText(
@@ -590,8 +591,8 @@ e2e("a scan is added to a source and kept on Save", async (app) => {
 e2e("a scan dropped on the source while editing is added", async (app) => {
   const page = await openEdit(app);
   const scans = region(page, t("sources:scan.label"));
-  // Without a scan the pane shows the source as a card with its title.
-  const card = scans.getByText(BIBLE, { exact: true });
+  // Without a scan the page has a place for the first one.
+  const place = scans.getByText(t("sources:scan.drop"));
   const transfer = await page.evaluateHandle(
     ({ bytes, name }) => {
       const files = new DataTransfer();
@@ -607,8 +608,49 @@ e2e("a scan dropped on the source while editing is added", async (app) => {
       name: "bibel-seite-2.png",
     }
   );
-  await card.dispatchEvent("dragover", { dataTransfer: transfer });
-  await card.dispatchEvent("drop", { dataTransfer: transfer });
+  await place.dispatchEvent("dragover", { dataTransfer: transfer });
+  await place.dispatchEvent("drop", { dataTransfer: transfer });
   await expect(scans.getByRole("img", { name: "bibel-seite-2" })).toBeVisible();
   await expectChanges(page, 1);
 });
+
+const scan = (number: number) => t("sources:scan.number", { number });
+
+e2e(
+  "a citation turns to its scan, and gets one that is shown",
+  { fixture: "lindner-media" },
+  async (app) => {
+    const page = await openEdit(app, BAPTISMS);
+    const first = citation(page, "S. 31, Nr. 4");
+    await button(first, t("sources:scan.assign", { number: 1 })).click();
+    await expectChanges(page, 1);
+    await saveRecord(page, BAPTISMS);
+
+    await app.reopen();
+    await expect(button(first, scan(1))).toBeVisible();
+    await button(first, scan(2)).click();
+    await expect(
+      region(page, t("sources:scan.label")).getByText(
+        t("sources:scan.position", { current: 2, total: 6 })
+      )
+    ).toBeVisible();
+    await expect(button(first, scan(2))).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+  }
+);
+
+e2e(
+  "a long source is searched for a person",
+  { fixture: "hartmann" },
+  async (app) => {
+    const title = "Kirchenbuch Oberlinda, Taufen 1760–1819";
+    const page = await openPage(app, title);
+    await byRole(page, "searchbox", t("sources:citations.search")).fill(
+      "hans carl hartmann"
+    );
+    await expect(citation(page, "S. 7, Nr. 3")).toBeVisible();
+    await expect(citation(page, "S. 1, Nr. 3")).toHaveCount(0);
+  }
+);
