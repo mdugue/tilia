@@ -117,17 +117,28 @@ const NewPlaceForm = ({
         <DialogTitle>{t("new.title")}</DialogTitle>
         <DialogDescription>{t("new.description")}</DialogDescription>
       </div>
+      <TextField
+        autoFocus
+        label={t("fields.name")}
+        onChange={(name) => {
+          // What was looked up belongs to the name it was looked up for.
+          patch({ around: null, name, names: [], position: "" });
+        }}
+        required
+        value={draft.name}
+      />
+      <PlaceLookup
+        key={draft.name}
+        around={draft.around?.label ?? placeLabel(snapshot, draft.parentId)}
+        holds={{
+          parentId: draft.parentId,
+          position: draft.position,
+          type: draft.isTypeChosen ? draft.type : "other",
+        }}
+        name={draft.name.trim()}
+        onTake={take}
+      />
       <div className="grid gap-3 sm:grid-cols-2">
-        <TextField
-          autoFocus
-          label={t("fields.name")}
-          onChange={(name) => {
-            // What was looked up belongs to the name it was looked up for.
-            patch({ around: null, name, names: [], position: "" });
-          }}
-          required
-          value={draft.name}
-        />
         <SelectField
           label={t("fields.type")}
           onChange={(type) => {
@@ -139,16 +150,16 @@ const NewPlaceForm = ({
           }))}
           value={draft.type}
         />
+        <PlacePicker
+          canCreate={false}
+          label={t("fields.parent")}
+          onChange={(next) => {
+            patch({ around: null, parentId: next });
+          }}
+          placeholder={t("fields.parentNone")}
+          value={draft.parentId}
+        />
       </div>
-      <PlacePicker
-        canCreate={false}
-        label={t("fields.parent")}
-        onChange={(next) => {
-          patch({ around: null, parentId: next });
-        }}
-        placeholder={t("fields.parentNone")}
-        value={draft.parentId}
-      />
       {draft.around ? (
         <p className="text-muted-foreground m-0 flex flex-wrap items-center gap-x-3 text-sm">
           {t("new.around", { places: draft.around.label })}
@@ -161,17 +172,6 @@ const NewPlaceForm = ({
           </Button>
         </p>
       ) : null}
-      <PlaceLookup
-        key={draft.name}
-        around={draft.around?.label ?? placeLabel(snapshot, draft.parentId)}
-        holds={{
-          parentId: draft.parentId,
-          position: draft.position,
-          type: draft.isTypeChosen ? draft.type : "other",
-        }}
-        name={draft.name.trim()}
-        onTake={take}
-      />
       {draft.position ? (
         <p className="text-muted-foreground m-0 text-sm">
           {t("fields.position")}: {draft.position}

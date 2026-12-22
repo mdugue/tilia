@@ -321,6 +321,13 @@ export const PlaceRecord = ({ place, editing }: PlaceRecordProps) => {
           ) : null}
           {editing ? (
             <>
+              <PlaceLookup
+                around={placeLabel(snapshot, draft.parentId)}
+                hidden={excluded}
+                holds={draft}
+                name={draft.name.trim()}
+                onTake={take}
+              />
               <Facts>
                 <Fact label={t("fields.type")}>
                   <ChoiceValue
@@ -352,13 +359,6 @@ export const PlaceRecord = ({ place, editing }: PlaceRecordProps) => {
                   </span>
                 </Fact>
               </Facts>
-              <PlaceLookup
-                around={placeLabel(snapshot, draft.parentId)}
-                hidden={excluded}
-                holds={draft}
-                name={draft.name.trim()}
-                onTake={take}
-              />
             </>
           ) : (
             <Lies place={place} />

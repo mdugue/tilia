@@ -100,7 +100,7 @@ const Differing = ({
     type: t("fields.type"),
   };
   return (
-    <div className="pt-2 text-sm">
+    <div className="pt-2 pb-3 text-sm">
       <p className="text-muted-foreground m-0">{t("geocode.differs")}</p>
       <ul className="m-0 list-none p-0">
         {FIELDS.map((field) => (
@@ -234,7 +234,7 @@ export const PlaceLookup = ({
       <output className="text-muted-foreground block text-sm">{note}</output>
       <Collapsible open={isFound}>
         <CollapsiblePanel>
-          <div className="pt-2">
+          <div className="pt-2 pb-3">
             <div className="border-border rounded-lg border p-1">
               <ul
                 aria-label={t("geocode.results")}
