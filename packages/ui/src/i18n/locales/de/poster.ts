@@ -331,6 +331,18 @@ export default {
       open: "Offen",
       back: "Rückseite",
     },
+    motif: {
+      label: "Motiv",
+      lines: "Linien",
+      letter: "Initiale",
+      none: "Ohne",
+    },
+    ground: {
+      label: "Farbe des Umschlags",
+      deep: "Dunkel",
+      colour: "Kräftig",
+      paper: "Papier",
+    },
     dedication: {
       label: "Widmung",
       example: "Für Leonie",

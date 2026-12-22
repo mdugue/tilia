@@ -1,10 +1,8 @@
 import { CREASE_ROOM, namesOnCreases, TEXT_INSET } from "./fold";
 import type { FoldFit, TextMeasure } from "./fold";
 import {
-  BOX_PAD,
   boxName,
   BOX_WIDTH,
-  NAME_LEADING,
   NAME_ROOM,
   NOTE_SIZE,
   PARTNER_SIZE,
@@ -14,14 +12,14 @@ import {
   YEARS_SIZE,
 } from "./layout";
 import type { PosterBox, PosterLayout } from "./layout";
-import { NAME_SIZE } from "./paper";
 import { drawingHeight, frameOf } from "./register";
 
 /*
- * On a sheet to fold no name lies on a crease: first the texts of a box
- * move into the part of it beside the crease, on two lines where one is too
- * wide; where that is not enough, the box steps aside and pushes its
- * neighbours a little closer together. The lines to it go along.
+ * On a sheet to fold names keep off the creases as far as the tree stays as
+ * tidy as it was: a box steps aside together with those it stands in line
+ * with, and pushes its neighbours a little closer together. The lines to it
+ * go along. The texts keep the middle of their box, and a name that finds
+ * no such way out stays on the crease.
  */
 
 type Axis = "x" | "y";
@@ -31,8 +29,10 @@ const LEAST_GAP = 1;
 /** Boxes are tried this far from their place, in steps of this. */
 const STEP = 1;
 const FARTHEST = 44;
-/** One box moves no more than this many others. */
+/** One line of boxes moves no more than this many others. */
 const MOST_PUSHED = 14;
+/** Boxes this close to the same place stand in one line. */
+const IN_LINE = 0.5;
 /** Larger trees are unreadable on any sheet, so they are left as they are. */
 const MOST_BOXES = 1500;
 /** A point this close to a box is the end of a line to it. */
@@ -54,87 +54,26 @@ const creasesOf = (
     (_, index) => (((index + 1) * size) / count - from) / scale
   );
 
-/** How wide the widest text of a box is with its name on the lines it needs. */
-const widthsOf = (box: PosterBox, text: TextMeasure) => {
+/** Half the width of the widest text in a box. */
+const halfTextOf = (box: PosterBox, text: TextMeasure): number => {
   const { measure, nameStyle, words } = text;
-  const name = words.name(box.personId, nameStyle);
-  const others = [
-    measure(box.years ?? words.years(box.personId)) * YEARS_SIZE,
-    box.portrait ? PORTRAIT_SIZE : 0,
-    box.note ? Math.min(NAME_ROOM, measure(box.note) * NOTE_SIZE) : 0,
-    ...box.partners.map((partner, index) =>
-      Math.min(
-        NAME_ROOM,
-        measure(
-          `${box.partners.length > 1 ? `∞${index + 1} ` : "∞ "}${words.name(partner, "short")}`
-        ) * PARTNER_SIZE
+  const name = boxName(words.name(box.personId, nameStyle), measure);
+  return (
+    Math.max(
+      ...name.lines.map((line) => measure(line, true) * name.fontSize),
+      measure(box.years ?? words.years(box.personId)) * YEARS_SIZE,
+      box.portrait ? PORTRAIT_SIZE : 0,
+      box.note ? Math.min(NAME_ROOM, measure(box.note) * NOTE_SIZE) : 0,
+      ...box.partners.map((partner, index) =>
+        Math.min(
+          NAME_ROOM,
+          measure(
+            `${box.partners.length > 1 ? `∞${index + 1} ` : "∞ "}${words.name(partner, "short")}`
+          ) * PARTNER_SIZE
+        )
       )
-    ),
-  ];
-  const whole = boxName(name, measure);
-  const nameWidth = (lines: readonly string[]) =>
-    Math.max(...lines.map((line) => measure(line, true))) * whole.fontSize;
-  return {
-    lines: whole.lines.length,
-    name,
-    others: Math.max(...others),
-    size: whole.fontSize,
-    whole: Math.max(nameWidth(whole.lines), ...others),
-  };
-};
-
-/** The room beside a crease a box's texts take, or none where they do not fit. */
-const roomBeside = (
-  box: PosterBox,
-  x: number,
-  creases: readonly number[],
-  clear: number,
-  text: TextMeasure
-): (Pick<PosterBox, "room"> & { extra: number }) | null => {
-  const inside = creases.filter(
-    (crease) => crease > x - clear && crease < x + BOX_WIDTH + clear
+    ) / 2
   );
-  if (inside.length === 0) {
-    return { extra: 0 };
-  }
-  const needs = widthsOf(box, text);
-  const middle = x + BOX_WIDTH / 2;
-  if (
-    inside.every(
-      (crease) => Math.abs(crease - middle) >= needs.whole / 2 + clear
-    )
-  ) {
-    return { extra: 0 };
-  }
-  const edges = [
-    x + BOX_PAD - clear,
-    ...inside,
-    x + BOX_WIDTH - BOX_PAD + clear,
-  ];
-  let widest = { left: 0, width: 0 };
-  for (const [index, edge] of edges.entries()) {
-    const next = edges[index + 1];
-    const left = edge + clear;
-    const width = (next ?? edge) - clear - left;
-    if (next !== undefined && width > widest.width) {
-      widest = { left: left - x, width };
-    }
-  }
-  if (widest.width < needs.others) {
-    return null;
-  }
-  const { lines, fontSize } = boxName(needs.name, text.measure, widest.width);
-  // Names stay as large as they were: a smaller one is no way out.
-  if (fontSize < needs.size - 0.01) {
-    return null;
-  }
-  return {
-    extra:
-      box.partners.length > 0
-        ? Math.max(0, lines.length - needs.lines) * NAME_SIZE * NAME_LEADING
-        : 0,
-    room: widest,
-  };
 };
 
 interface Sizes {
@@ -155,23 +94,6 @@ const inWay = (a: PosterBox, b: PosterBox, axis: Axis): boolean => {
     a[across] < b[across] + lengthOf(b, across) + LEAST_GAP &&
     b[across] < a[across] + lengthOf(a, across) + LEAST_GAP
   );
-};
-
-/** A box pushed onto a crease goes on in the same direction until it is over it. */
-const acrossCrease = (
-  box: PosterBox,
-  axis: Axis,
-  by: number,
-  hit: (box: PosterBox) => boolean
-): PosterBox => {
-  const step = Math.sign(by) * STEP;
-  for (let on = 0; Math.abs(on) <= FARTHEST; on += step) {
-    const next = { ...box, [axis]: box[axis] + on };
-    if (!hit(next)) {
-      return next;
-    }
-  }
-  return box;
 };
 
 /**
@@ -205,47 +127,139 @@ const makesWay = (
   return by > 0 ? end + LEAST_GAP : from - LEAST_GAP - lengthOf(near, axis);
 };
 
+type Hit = (box: PosterBox) => boolean;
+
+/** Boxes that move together, by their place in the list. */
+type Line = readonly number[];
+
+/** The boxes in lines: those of a generation that share their place along `axis`. */
+const linesOf = (boxes: readonly PosterBox[], axis: Axis): Line[] => {
+  const order = boxes
+    .map((box, index) => ({ at: box[axis], generation: box.generation, index }))
+    .toSorted((a, b) => a.generation - b.generation || a.at - b.at);
+  const lines: number[][] = [];
+  let last: (typeof order)[number] | undefined;
+  for (const each of order) {
+    if (last?.generation === each.generation && each.at - last.at < IN_LINE) {
+      lines.at(-1)?.push(each.index);
+    } else {
+      lines.push([each.index]);
+    }
+    last = each;
+  }
+  return lines;
+};
+
+const boxesOf = (boxes: readonly PosterBox[], line: Line): PosterBox[] =>
+  line.flatMap((index) => boxes[index] ?? []);
+
+const movedBy = (box: PosterBox, axis: Axis, by: number): PosterBox => ({
+  ...box,
+  [axis]: box[axis] + by,
+});
+
+const hitsIn = (boxes: readonly PosterBox[], hit: Hit): number =>
+  boxes.filter((box) => hit(box)).length;
+
+/** A line pushed onto a crease goes on in the same direction until it is over it. */
+const acrossCrease = (
+  line: readonly PosterBox[],
+  axis: Axis,
+  by: number,
+  hit: Hit
+): number => {
+  const before = hitsIn(line, hit);
+  const step = Math.sign(by) * STEP;
+  for (let on = by; Math.abs(on - by) <= FARTHEST; on += step) {
+    const now = hitsIn(
+      line.map((box) => movedBy(box, axis, on)),
+      hit
+    );
+    if (now <= before) {
+      return on;
+    }
+  }
+  return by;
+};
+
 /**
- * Where the boxes stand once `index` has moved by `by` along `axis` and has
+ * How far `line` has to go on so that nothing in it is in the way of
+ * `placed`, which stood at `from`; `null` where it would have to go back.
+ */
+const pushFor = (
+  line: readonly PosterBox[],
+  from: readonly PosterBox[],
+  placed: readonly PosterBox[],
+  axis: Axis,
+  by: number
+): number | null => {
+  let push = 0;
+  for (const [index, box] of from.entries()) {
+    const now = placed[index];
+    if (!now) {
+      continue;
+    }
+    for (const near of line) {
+      if (!inWay(now, near, axis)) {
+        continue;
+      }
+      const to = makesWay(near, box, now, axis, by);
+      if (to === "blocked") {
+        return null;
+      }
+      if (to !== "stays" && Math.abs(to - near[axis]) > Math.abs(push)) {
+        push = to - near[axis];
+      }
+    }
+  }
+  return push;
+};
+
+/**
+ * How far every line has moved once `first` has by `by` along `axis` and has
  * pushed those in its way; `null` where they would leave the sheet or too
  * many had to move.
  */
 const pushed = (
   boxes: readonly PosterBox[],
-  index: number,
+  lines: readonly Line[],
+  first: Line,
   axis: Axis,
   by: number,
-  hit: (box: PosterBox) => boolean,
+  hit: Hit,
   sizes: Sizes
-): Map<number, PosterBox> | null => {
-  const moved = new Map<number, PosterBox>();
-  const queue: { index: number; to: number }[] = [
-    { index, to: (boxes[index]?.[axis] ?? 0) + by },
-  ];
+): Map<Line, PosterBox[]> | null => {
+  const moved = new Map<Line, PosterBox[]>();
+  const queue = [{ by, line: first }];
   for (let next = queue.shift(); next; next = queue.shift()) {
-    const box = moved.get(next.index) ?? boxes[next.index];
-    if (!box || moved.size > MOST_PUSHED) {
+    const from = moved.get(next.line) ?? boxesOf(boxes, next.line);
+    if (moved.size > MOST_PUSHED) {
       return null;
     }
-    const placed = acrossCrease({ ...box, [axis]: next.to }, axis, by, hit);
+    const go =
+      next.line === first ? next.by : acrossCrease(from, axis, next.by, hit);
+    const placed = from.map((box) => movedBy(box, axis, go));
     if (
-      placed[axis] < sizes.low[axis] ||
-      placed[axis] + lengthOf(box, axis) > sizes.high[axis]
+      placed.some(
+        (box) =>
+          box[axis] < sizes.low[axis] ||
+          box[axis] + lengthOf(box, axis) > sizes.high[axis]
+      )
     ) {
       return null;
     }
-    moved.set(next.index, placed);
-    for (const [each, plain] of boxes.entries()) {
-      const near = moved.get(each) ?? plain;
-      if (each === next.index || !inWay(placed, near, axis)) {
+    moved.set(next.line, placed);
+    for (const line of lines) {
+      if (line === next.line) {
         continue;
       }
-      const to = makesWay(near, box, placed, axis, by);
-      if (to === "blocked") {
+      const near = moved.get(line) ?? boxesOf(boxes, line);
+      const push = pushFor(near, from, placed, axis, by);
+      if (push === null) {
         return null;
       }
-      if (to !== "stays") {
-        queue.push({ index: each, to });
+      if (push !== 0) {
+        queue.push({ by: push, line });
       }
     }
   }
@@ -275,66 +289,53 @@ const cutAcross = (
   );
 
 /**
- * Moves every box that `hit` finds on a crease to the nearest place where
- * neither it nor a box it pushes is on one.
+ * Moves every line that `hit` finds on a crease to the nearest place where
+ * the fewest names of it and of the lines it pushes are on one.
  */
 const stepAside = (
   boxes: PosterBox[],
   axis: Axis,
-  hit: (box: PosterBox) => boolean,
+  hit: Hit,
   sizes: Sizes
 ): void => {
-  for (let index = 0; index < boxes.length; index += 1) {
-    const box = boxes[index];
-    if (!box || !hit(box)) {
-      continue;
-    }
-    for (const by of STEPS) {
-      if (hit({ ...box, [axis]: box[axis] + by })) {
+  const lines = linesOf(boxes, axis);
+  for (const line of lines) {
+    const here = boxesOf(boxes, line);
+    let fewest = hitsIn(here, hit);
+    let best: Map<Line, PosterBox[]> | null = null;
+    for (const by of fewest > 0 ? STEPS : []) {
+      const there = here.map((box) => movedBy(box, axis, by));
+      if (hitsIn(there, hit) >= fewest) {
         continue;
       }
-      const moved = pushed(boxes, index, axis, by, hit, sizes);
-      if (
-        moved &&
-        [...moved].every(([each, placed]) => {
-          const plain = boxes[each];
-          return !hit(placed) || (plain !== undefined && hit(plain));
-        })
-      ) {
-        for (const [each, placed] of moved) {
-          boxes[each] = placed;
+      const moved = pushed(boxes, lines, line, axis, by, hit, sizes);
+      if (!moved) {
+        continue;
+      }
+      let more = 0;
+      for (const [each, placed] of moved) {
+        more += hitsIn(placed, hit);
+        if (each !== line) {
+          more -= hitsIn(boxesOf(boxes, each), hit);
         }
+      }
+      if (more < fewest) {
+        fewest = more;
+        best = moved;
+      }
+      if (fewest <= 0) {
         break;
       }
     }
+    for (const [each, placed] of best ?? []) {
+      for (const [place, index] of each.entries()) {
+        const box = placed[place];
+        if (box) {
+          boxes[index] = box;
+        }
+      }
+    }
   }
-};
-
-/**
- * A box that needs `extra` height for its name on two lines: down, or up
- * where a neighbour stands below; `null` where neither is free.
- */
-const grown = (
-  boxes: readonly PosterBox[],
-  index: number,
-  extra: number
-): PosterBox | null => {
-  const box = boxes[index];
-  if (!box || extra === 0) {
-    return box ?? null;
-  }
-  const taller = { ...box, height: box.height + extra };
-  const free = (at: PosterBox): boolean =>
-    boxes.every(
-      (each, place) =>
-        place === index ||
-        !inWay(at, each, "x") ||
-        each.x >= at.x + BOX_WIDTH ||
-        each.x + BOX_WIDTH <= at.x
-    );
-  return (
-    [taller, { ...taller, y: box.y - extra }].find((each) => free(each)) ?? null
-  );
 };
 
 type Point = [number, number];
@@ -429,6 +430,48 @@ const LABEL_ROOM = 5;
 /** And the last ones this much closer to the legend at the foot. */
 const FOOT_ROOM = 2.5;
 
+/** How far the boxes that `inside` finds have moved, where all did alike; else not at all. */
+const sharedMove = (
+  before: readonly PosterBox[],
+  after: readonly PosterBox[],
+  axis: Axis,
+  inside: Hit
+): number => {
+  const moves = before.flatMap((box, index) => {
+    const now = after[index];
+    return now && inside(box) ? [now[axis] - box[axis]] : [];
+  });
+  const [first = 0] = moves;
+  return moves.every((move) => Math.abs(move - first) < IN_LINE) ? first : 0;
+};
+
+const middleOf = (box: PosterBox, axis: Axis): number =>
+  box[axis] + lengthOf(box, axis) / 2;
+
+/** The generations' bands, each where its boxes went. */
+const bandsAfter = (
+  bands: PosterLayout["bands"],
+  before: readonly PosterBox[],
+  after: readonly PosterBox[]
+): PosterLayout["bands"] =>
+  bands?.map((band) => {
+    if (band.kind === "ring") {
+      return band;
+    }
+    const by = sharedMove(
+      before,
+      after,
+      band.kind === "column" ? "x" : "y",
+      (box) =>
+        band.kind === "column"
+          ? middleOf(box, "x") > band.left && middleOf(box, "x") < band.right
+          : middleOf(box, "y") > band.top && middleOf(box, "y") < band.bottom
+    );
+    return band.kind === "column"
+      ? { ...band, left: band.left + by, right: band.right + by }
+      : { ...band, bottom: band.bottom + by, top: band.top + by };
+  });
+
 /** The layout standing at `left`, `top` of `fit`, its names off the creases. */
 const dodged = (
   layout: PosterLayout,
@@ -460,18 +503,16 @@ const dodged = (
     },
   };
   const boxes = [...layout.boxes];
-  const noRoom = (box: PosterBox): boolean =>
-    roomBeside(box, box.x, down, clear, text) === null;
-  stepAside(boxes, "x", noRoom, sizes);
+  const halves = new Map(
+    boxes.map((box) => [box.personId, halfTextOf(box, text)])
+  );
+  const cutDown = (box: PosterBox): boolean => {
+    const middle = box.x + BOX_WIDTH / 2;
+    const half = (halves.get(box.personId) ?? 0) + clear;
+    return down.some((crease) => Math.abs(crease - middle) < half);
+  };
+  stepAside(boxes, "x", cutDown, sizes);
   stepAside(boxes, "y", (box) => cutAcross(box, across, clear), sizes);
-  const placed = [...boxes];
-  for (const [index, box] of boxes.entries()) {
-    const found = roomBeside(box, box.x, down, clear, text);
-    const roomy = found?.room && grown(placed, index, found.extra);
-    if (roomy) {
-      placed[index] = { ...roomy, room: found.room };
-    }
-  }
   const moveAt = movesAt(layout.boxes, boxes);
   const follow = (line: Point[]): Point[] => {
     const start = moveAt(line[0]);
@@ -479,13 +520,23 @@ const dodged = (
     const begun = start ? followed(line, start) : line;
     return end ? followed(begun.toReversed(), end).toReversed() : begun;
   };
+  /** The name of a generation goes along with the boxes it is centred on. */
+  const along = (middle: number, axis: Axis): number =>
+    middle +
+    sharedMove(
+      layout.boxes,
+      boxes,
+      axis,
+      (box) => Math.abs(middleOf(box, axis) - middle) < AT_BOX
+    );
   return {
     ...layout,
-    boxes: placed,
+    bands: bandsAfter(layout.bands, layout.boxes, boxes),
+    boxes,
     couples: layout.couples?.map((couple) => {
       const half = (text.measure(couple.text ?? "") * COUPLE_SIZE) / 2;
       const free = (middle: number): boolean =>
-        placed.every(
+        boxes.every(
           ({ x, y, height: high }) =>
             middle + half < x ||
             middle - half > x + BOX_WIDTH ||
@@ -503,8 +554,15 @@ const dodged = (
         2;
       return {
         ...row,
-        ...(row.x === undefined ? {} : { x: beside(row.x, half, down, clear) }),
-        y: beside(row.y, ROW_FONT / 2, across, clear),
+        ...(row.x === undefined
+          ? {}
+          : { x: beside(along(row.x, "x"), half, down, clear) }),
+        y: beside(
+          row.x === undefined ? along(row.y, "y") : row.y,
+          ROW_FONT / 2,
+          across,
+          clear
+        ),
       };
     }),
   };

@@ -1,5 +1,5 @@
 import type { ArtWords } from "./art-words";
-import { boxName, BOX_WIDTH, textRoomOf } from "./layout";
+import { boxName, BOX_WIDTH } from "./layout";
 import type { PosterBox, PosterLayout, TreeForm } from "./layout";
 import type { Measure } from "./metrics";
 import {
@@ -419,11 +419,10 @@ export const namesOnCreases = (
   const place = layout.fold ?? fit;
   let count = 0;
   for (const box of layout.boxes) {
-    const { middle, width } = textRoomOf(box);
+    const middle = box.x + BOX_WIDTH / 2;
     const { lines, fontSize } = boxName(
       words.name(box.personId, nameStyle),
-      measure,
-      width
+      measure
     );
     const half =
       (Math.max(...lines.map((line) => measure(line, true))) * fontSize) / 2;

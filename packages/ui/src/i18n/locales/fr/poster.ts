@@ -327,6 +327,18 @@ export default {
       open: "Ouvert",
       back: "Verso",
     },
+    motif: {
+      label: "Motif",
+      lines: "Lignes",
+      letter: "Initiale",
+      none: "Aucun",
+    },
+    ground: {
+      label: "Couleur de la couverture",
+      deep: "Sombre",
+      colour: "Vive",
+      paper: "Papier",
+    },
     dedication: {
       label: "Dédicace",
       example: "Pour Léonie",

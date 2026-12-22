@@ -1,3 +1,4 @@
+import { primaryName } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 import { useDeferredValue, useMemo } from "react";
 
@@ -144,6 +145,9 @@ const useBackWords = (nameStyle: TextMeasure["nameStyle"]): BackWords => {
   );
 };
 
+/** A letter with the marks that belong to it. */
+const FIRST_LETTER = /\p{L}\p{M}*/u;
+
 const NO_COUNTS: BackCounts = {
   gaps: null,
   leftOut: 0,
@@ -165,7 +169,9 @@ export const usePlanBack = (
   const {
     foldCover,
     foldGaps,
+    foldGround,
     foldLives,
+    foldMotif,
     foldNotes,
     foldRegister,
     livingYears,
@@ -189,6 +195,12 @@ export const usePlanBack = (
     () => (foldLives ? livesOf(snapshot, shown, words, livingYears) : null),
     [foldLives, snapshot, shown, words, livingYears]
   );
+  const initial = useMemo(() => {
+    const name = primaryName(snapshot, rootId);
+    const written = name?.surname?.trim() || name?.given?.trim() || "";
+    const [first = ""] = FIRST_LETTER.exec(written) ?? [];
+    return first.toLocaleUpperCase();
+  }, [snapshot, rootId]);
   return useMemo(() => {
     if (!(fit && (foldCover || foldRegister || gaps || lives || foldNotes))) {
       return { back: null, counts: NO_COUNTS };
@@ -203,6 +215,12 @@ export const usePlanBack = (
     );
     const back: FoldBack = {
       cover: foldCover,
+      coverLook: {
+        ground: foldGround,
+        letter: initial,
+        motif: foldMotif,
+        seed: lines.map(({ name }) => name).join("\n"),
+      },
       dedication: "",
       gaps: gaps && {
         entries: gaps,
@@ -228,8 +246,11 @@ export const usePlanBack = (
     letters,
     fit,
     foldCover,
+    foldGround,
+    foldMotif,
     foldRegister,
     foldNotes,
+    initial,
     gaps,
     lives,
     measure,

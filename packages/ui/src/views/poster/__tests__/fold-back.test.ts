@@ -35,6 +35,7 @@ const entries = (count: number): PersonEntry[] =>
 
 const back = (names: number, more: Partial<FoldBack> = {}): FoldBack => ({
   cover: true,
+  coverLook: { ground: "deep", letter: "L", motif: "lines", seed: "Lange" },
   dedication: "",
   gaps: null,
   lives: null,

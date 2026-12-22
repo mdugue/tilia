@@ -13,7 +13,7 @@ import { chooseFold, FOLD_SHEETS, namesOnCreases, paperUnder } from "../fold";
 import type { FoldFit, FoldText, TextMeasure } from "../fold";
 import { onFoldedSheet } from "../fold-dodge";
 import { timelineOnFold } from "../fold-rows";
-import { BOX_WIDTH, layoutPoster, textRoomOf } from "../layout";
+import { BOX_WIDTH, layoutPoster } from "../layout";
 import type {
   PosterBox,
   PosterKind,
@@ -178,6 +178,41 @@ describe("names and creases", () => {
     }
   );
 
+  test("boxes in line stay in line, and their band goes with them", () => {
+    for (const part of ["ancestors", "both"] as const) {
+      const { placed, plain } = folded(part, home, 4);
+      for (const axis of ["x", "y"] as const) {
+        for (const [index, box] of plain.boxes.entries()) {
+          const next = plain.boxes.findIndex(
+            (other, at) =>
+              at > index &&
+              other.generation === box.generation &&
+              Math.abs(other[axis] - box[axis]) < 0.01
+          );
+          if (next !== -1) {
+            expect(placed.boxes[next]?.[axis]).toBeCloseTo(
+              placed.boxes[index]?.[axis] ?? 0,
+              2
+            );
+          }
+        }
+      }
+      for (const [index, band] of (placed.bands ?? []).entries()) {
+        const was = plain.bands?.[index];
+        if (band.kind === "column" && was?.kind === "column") {
+          const inside = plain.boxes.findIndex(
+            ({ x }) =>
+              x + BOX_WIDTH / 2 > was.left && x + BOX_WIDTH / 2 < was.right
+          );
+          expect(band.left - was.left).toBeCloseTo(
+            (placed.boxes[inside]?.x ?? 0) - (plain.boxes[inside]?.x ?? 0),
+            2
+          );
+        }
+      }
+    }
+  });
+
   test("the boxes had to step aside for that", () => {
     const { fit, plain } = folded("ancestors", home, 4);
     expect(namesOnCreases(plain, fit, TEXT)).toBeGreaterThan(0);
@@ -191,7 +226,7 @@ describe("names and creases", () => {
       throw new Error("The tree has no root");
     }
     const at = placed.fold ?? fit;
-    const x = at.left + textRoomOf(root).middle * fit.scale;
+    const x = at.left + (root.x + BOX_WIDTH / 2) * fit.scale;
     const y = at.top + (root.y + 5) * fit.scale;
     const letter = "ABCDEFGHIJKLMNOP"[Math.floor(x / (fit.width / columns))];
     const number = Math.floor(y / (fit.height / rows)) + 1;

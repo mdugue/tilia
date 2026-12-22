@@ -31,8 +31,25 @@ export interface EntryPart {
   entries: PersonEntry[];
 }
 
+/** What a cover shows beside its words. */
+export const COVER_MOTIFS = ["lines", "letter", "none"] as const;
+export type CoverMotif = (typeof COVER_MOTIFS)[number];
+/** What a cover is printed on: a deep or a full shade of the family's colour, or the sheet's own. */
+export const COVER_GROUNDS = ["deep", "colour", "paper"] as const;
+export type CoverGround = (typeof COVER_GROUNDS)[number];
+
+export interface CoverLook {
+  motif: CoverMotif;
+  ground: CoverGround;
+  /** The first letter of the family's name; empty where no name is known. */
+  letter: string;
+  /** What the lines come from: the names on the plan. */
+  seed: string;
+}
+
 export interface FoldBack {
   cover: boolean;
+  coverLook: CoverLook;
   /** Who the plan is for, as written on its cover; empty for no one. */
   dedication: string;
   register: { heading: string; howTo: string; lines: RegisterLine[] } | null;

@@ -331,6 +331,18 @@ export default {
       open: "Abierto",
       back: "Reverso",
     },
+    motif: {
+      label: "Motivo",
+      lines: "Líneas",
+      letter: "Inicial",
+      none: "Ninguno",
+    },
+    ground: {
+      label: "Color de la portada",
+      deep: "Oscuro",
+      colour: "Intenso",
+      paper: "Papel",
+    },
     dedication: {
       label: "Dedicatoria",
       example: "Para Leonie",

@@ -175,7 +175,9 @@ export const unfoldedAt = (
   const moving = Math.sin(Math.PI * (up % 1)) - Math.sin(Math.PI * turned) / 2;
   // Closed, it is seen from the left end, where the cover lies.
   const yaw = (Math.PI / 2) * (1 - apart) + Math.PI * turned - LEAN * moving;
-  const pitch = -PITCH * (1 - up);
+  // At rest the strip lies flat like the open sheet, so its letters are crisp;
+  // it leans back only while its rows unfold.
+  const pitch = -PITCH * Math.max(1 - apart, Math.sin(Math.PI * up));
   const seen = ([x, y, z]: Vector): Vector => {
     const side = x * Math.cos(yaw) + z * Math.sin(yaw);
     const depth = z * Math.cos(yaw) - x * Math.sin(yaw);

@@ -168,17 +168,16 @@ export const NAME_ROOM = BOX_WIDTH - 2 * BOX_PAD;
  */
 export const boxName = (
   text: string,
-  measure: Measure,
-  room = NAME_ROOM
+  measure: Measure
 ): { lines: string[]; fontSize: number } => {
   const bold = (line: string) => measure(line, true);
   const whole = bold(text);
-  const two = whole * NAME_SIZE > room ? narrowestSplit(text, bold) : null;
+  const two = whole * NAME_SIZE > NAME_ROOM ? narrowestSplit(text, bold) : null;
   const better = two !== null && two.width < whole;
   const lines = better ? two.lines : [text];
   const widest = better ? two.width : whole;
   return {
-    fontSize: Math.min(NAME_SIZE, room / Math.max(widest, 1)),
+    fontSize: Math.min(NAME_SIZE, NAME_ROOM / Math.max(widest, 1)),
     lines,
   };
 };
@@ -201,11 +200,6 @@ export interface PosterBox {
   pair?: readonly [number, number];
   /** The person the tree is about, or one of their siblings. */
   role?: "root" | "sibling";
-  /**
-   * The part of the box its texts stand in, from its left edge, where a
-   * crease of a folded sheet crosses the rest; without one, the whole box.
-   */
-  room?: { left: number; width: number };
   /** Partners shown in the same box (descendant trees). */
   partners: readonly string[];
   /** A line at the foot of the box: where the rest of the family went. */
@@ -600,15 +594,6 @@ const everyoneTrees = (snapshot: TreeSnapshot): TreeNode[] => {
   return trees;
 };
 
-/** Where the texts of a box stand: their middle, and the room they have. */
-export const textRoomOf = (box: PosterBox): { middle: number; width: number } =>
-  box.room
-    ? {
-        middle: box.x + box.room.left + box.room.width / 2,
-        width: box.room.width,
-      }
-    : { middle: box.x + BOX_WIDTH / 2, width: NAME_ROOM };
-
 /** The first line of a box's name, from the box's top. */
 const NAME_LINE = 5;
 
@@ -618,14 +603,14 @@ export const namesIn = (
 ): (readonly [string, number, number])[] => [
   [
     box.personId,
-    textRoomOf(box).middle,
+    box.x + BOX_WIDTH / 2,
     box.y + NAME_LINE + (box.portrait ? PORTRAIT_ROOM : 0),
   ],
   ...box.partners.map(
     (partner, index) =>
       [
         partner,
-        textRoomOf(box).middle,
+        box.x + BOX_WIDTH / 2,
         // Counted up from the foot, since a name on two lines makes the box taller.
         box.y +
           box.height -

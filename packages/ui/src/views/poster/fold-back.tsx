@@ -1,10 +1,4 @@
-import {
-  CREDIT,
-  paperColours,
-  POSTER_FONTS,
-  TITLE_LINE_HEIGHT,
-  nameFontOf,
-} from "./art";
+import { nameFontOf, paperColours, POSTER_FONTS } from "./art";
 import type { PosterStyle } from "./art";
 import {
   HEADING,
@@ -16,7 +10,6 @@ import {
   PAD,
   placeBack,
   WRITE_STEP,
-  wrappedTo,
 } from "./back-parts";
 import type {
   Cell,
@@ -25,7 +18,8 @@ import type {
   PlacedEntries,
   PlacedRegister,
 } from "./back-parts";
-import { hueOf, inkOn, mix } from "./colours";
+import { mix } from "./colours";
+import { FoldCover } from "./fold-cover";
 import type { Measure } from "./metrics";
 import type { Panels } from "./paper";
 
@@ -35,65 +29,6 @@ import type { Panels } from "./paper";
  * one at the top left is the outside of the other end. The panels between
  * and below carry what `back-parts.ts` puts on them.
  */
-
-const MOST_TITLE_LINES = 4;
-const TITLE_SHRINK = 0.92;
-const TITLE_TRIES = 24;
-
-/** The cover's title as large as it fits the panel in a few lines. */
-const coverTitle = (
-  title: string,
-  width: number,
-  high: number,
-  measure: Measure
-): { lines: string[]; size: number } => {
-  let size = width * 0.15;
-  let lines = wrappedTo(title, width / size, measure);
-  for (
-    let index = 0;
-    index < TITLE_TRIES &&
-    (lines.length > MOST_TITLE_LINES ||
-      lines.length * size * TITLE_LINE_HEIGHT > high ||
-      lines.some((line) => measure(line) * size > width));
-    index += 1
-  ) {
-    size *= TITLE_SHRINK;
-    lines = wrappedTo(title, width / size, measure);
-  }
-  return { lines, size };
-};
-
-/** Half rings in the colours of the family, one inside the other. */
-const Rings = ({
-  x,
-  y,
-  radius,
-  hues,
-  paper,
-}: {
-  x: number;
-  y: number;
-  radius: number;
-  hues: readonly string[];
-  paper: string;
-}) => (
-  <g>
-    {hues.map((hue, index) => {
-      const r = radius * (1 - index / (hues.length + 1));
-      return (
-        <path
-          d={`M${x - r} ${y} A${r} ${r} 0 0 1 ${x + r} ${y} Z`}
-          fill={hue}
-          key={r}
-          stroke={paper}
-          strokeWidth={radius * 0.025}
-        />
-      );
-    })}
-  </g>
-);
-
-const RINGS = 4;
 
 /** What the parts are drawn with. */
 interface Pens {
@@ -345,23 +280,6 @@ const Notes = ({
   </g>
 );
 
-/** A dedication's height as a share of the panel's width, and the room it takes. */
-const DEDICATION_SHARE = 0.062;
-const DEDICATION_DROP = 2;
-
-/** One line of the cover, smaller where it would not fit. */
-const coverLine = (
-  written: string,
-  width: number,
-  largest: number,
-  measure: Measure
-): { text: string; size: number } | null => {
-  const text = written.trim();
-  return text
-    ? { size: Math.min(largest, width / Math.max(measure(text), 1)), text }
-    : null;
-};
-
 /** The whole back, as it is printed: `width` × `height` mm, with its bleed. */
 export const FoldBackArt = ({
   back,
@@ -380,41 +298,7 @@ export const FoldBackArt = ({
 }) => {
   const colours = paperColours(style.theme, style.hues, style.tone);
   const panelWidth = width / panels.columns;
-  const panelHeight = height / panels.rows;
-  const rings = Array.from({ length: RINGS }, (_, index) =>
-    mix(style.tone ?? hueOf(index, style.hues), colours.box, 0.25)
-  );
-  // Deep in every theme: the first colour of the family, darkened.
-  const ground = mix(style.tone ?? hueOf(0, style.hues), "#101820", 0.55);
-  const onGround = inkOn(ground, "#ffffff", "#101820");
   const wide = panelWidth - 2 * PAD;
-  const left = width - panelWidth;
-  const bottom = panels.rows === 1 ? bleed : 0;
-  const end = panels.columns % 2 === 0;
-  const small = Math.max(2.4, panelWidth * 0.034);
-  // A cover is a little higher than wide, or as wide as high (A4 across).
-  const radius = Math.min(wide / 2, panelHeight * 0.26);
-  const dedication = coverLine(
-    back.dedication,
-    wide,
-    panelWidth * DEDICATION_SHARE,
-    style.titleMeasure
-  );
-  const title = coverTitle(
-    style.title,
-    wide,
-    // The lines under the title and some air stay clear of the rings.
-    panelHeight -
-      2 * PAD -
-      radius -
-      small * 4 -
-      (dedication ? dedication.size * DEDICATION_DROP : 0),
-    style.titleMeasure
-  );
-  const underTitle =
-    PAD +
-    title.size * (0.8 + (title.lines.length - 1) * TITLE_LINE_HEIGHT) +
-    small * 2;
   const pens: Pens = {
     ink: colours.ink,
     measure: style.measure,
@@ -458,85 +342,14 @@ export const FoldBackArt = ({
         />
       ) : null}
       {back.cover ? (
-        <g>
-          <rect
-            fill={ground}
-            height={panelHeight + bleed + bottom}
-            width={panelWidth + bleed}
-            x={left}
-            y={-bleed}
-          />
-          <text
-            fill={onGround}
-            fontFamily={POSTER_FONTS[style.font]}
-            fontSize={title.size}
-          >
-            {title.lines.map((line, index) => (
-              <tspan
-                // A title may say the same twice; the place makes the key.
-                // oxlint-disable-next-line react/no-array-index-key
-                key={index}
-                x={left + PAD}
-                y={
-                  PAD +
-                  title.size * 0.8 +
-                  index * title.size * TITLE_LINE_HEIGHT
-                }
-              >
-                {line}
-              </tspan>
-            ))}
-          </text>
-          <text
-            fill={mix(onGround, ground, 0.25)}
-            fontSize={Math.min(
-              small,
-              wide / Math.max(style.measure(style.subtitle), 1)
-            )}
-            x={left + PAD}
-            y={underTitle}
-          >
-            {style.subtitle}
-          </text>
-          {dedication ? (
-            <text
-              fill={onGround}
-              fontFamily={POSTER_FONTS[style.font]}
-              fontSize={dedication.size}
-              fontStyle="italic"
-              x={left + PAD}
-              y={underTitle + dedication.size * DEDICATION_DROP * 0.85}
-            >
-              {dedication.text}
-            </text>
-          ) : null}
-          <Rings
-            hues={rings}
-            paper={ground}
-            radius={radius}
-            x={left + panelWidth / 2}
-            y={panelHeight - PAD}
-          />
-          {end ? (
-            <rect
-              fill={ground}
-              height={panelHeight + bleed + bottom}
-              width={panelWidth + bleed}
-              x={-bleed}
-              y={-bleed}
-            />
-          ) : null}
-          {end && style.credit ? (
-            <text
-              fill={mix(onGround, ground, 0.35)}
-              fontSize={small}
-              x={PAD}
-              y={panelHeight - PAD}
-            >
-              {CREDIT}
-            </text>
-          ) : null}
-        </g>
+        <FoldCover
+          back={back}
+          bleed={bleed}
+          height={height}
+          panels={panels}
+          style={style}
+          width={width}
+        />
       ) : null}
     </g>
   );

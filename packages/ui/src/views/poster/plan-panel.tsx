@@ -1,5 +1,6 @@
 import { TextAreaField } from "../../components/editors/form-parts";
 import { useTranslation } from "../../i18n";
+import { COVER_GROUNDS, COVER_MOTIFS } from "./back-parts";
 import type { BackCounts, HeldCount } from "./back-parts";
 import { Choice } from "./choice";
 import { FOLD_TEXTS, paperUnder } from "./fold";
@@ -107,18 +108,38 @@ const BackSection = ({
         {t("plan.cover")}
       </SwitchRow>
       {look.foldCover ? (
-        <div className="flex flex-col gap-1">
-          <TextAreaField
-            label={t("plan.dedication.label")}
-            onChange={onRecipients}
-            placeholder={t("plan.dedication.example")}
-            rows={2}
-            value={recipients}
+        <>
+          <Choice
+            label={t("plan.motif.label")}
+            nameOf={(value) => t(`plan.motif.${value}`)}
+            onChange={(foldMotif) => {
+              onChange({ foldMotif });
+            }}
+            value={look.foldMotif}
+            values={COVER_MOTIFS}
           />
-          <p className="text-muted-foreground m-0 text-xs">
-            {t("plan.dedication.hint")}
-          </p>
-        </div>
+          <Choice
+            label={t("plan.ground.label")}
+            nameOf={(value) => t(`plan.ground.${value}`)}
+            onChange={(foldGround) => {
+              onChange({ foldGround });
+            }}
+            value={look.foldGround}
+            values={COVER_GROUNDS}
+          />
+          <div className="flex flex-col gap-1">
+            <TextAreaField
+              label={t("plan.dedication.label")}
+              onChange={onRecipients}
+              placeholder={t("plan.dedication.example")}
+              rows={2}
+              value={recipients}
+            />
+            <p className="text-muted-foreground m-0 text-xs">
+              {t("plan.dedication.hint")}
+            </p>
+          </div>
+        </>
       ) : null}
       <SwitchRow
         checked={look.foldRegister}

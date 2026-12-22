@@ -7,6 +7,8 @@ import { ARRANGEMENTS } from "./arrange";
 import type { Arrangement } from "./arrange";
 import { FONT_NAMES, THEME_NAMES } from "./art";
 import type { PosterFont, PosterTheme } from "./art";
+import { COVER_GROUNDS, COVER_MOTIFS } from "./back-parts";
+import type { CoverGround, CoverMotif } from "./back-parts";
 import { DEFAULT_TONE, POSTER_PALETTES } from "./colours";
 import type { PosterPalette } from "./colours";
 import { FAN_FORMS } from "./fan";
@@ -87,6 +89,9 @@ export interface PosterLook {
   foldText: FoldText;
   /** Folded plan: what its back carries. */
   foldCover: boolean;
+  /** Folded plan: what its cover shows beside the title, and on which ground. */
+  foldMotif: CoverMotif;
+  foldGround: CoverGround;
   foldRegister: boolean;
   /** Whose parents are missing, with lines to fill in. */
   foldGaps: boolean;
@@ -156,7 +161,9 @@ const DEFAULT_LOOK: PosterLook = {
   foldCover: true,
   foldForm: "auto",
   foldGaps: false,
+  foldGround: "deep",
   foldLives: false,
+  foldMotif: "lines",
   foldNotes: false,
   foldRegister: true,
   foldText: "easy",
@@ -242,6 +249,16 @@ const read = (): PosterLook => {
         DEFAULT_LOOK.foldForm
       ),
       foldGaps: field("foldGaps") === true,
+      foldGround: oneOf(
+        field("foldGround"),
+        COVER_GROUNDS,
+        DEFAULT_LOOK.foldGround
+      ),
+      foldMotif: oneOf(
+        field("foldMotif"),
+        COVER_MOTIFS,
+        DEFAULT_LOOK.foldMotif
+      ),
       foldLives: field("foldLives") === true,
       foldNotes: field("foldNotes") === true,
       foldRegister: field("foldRegister") !== false,

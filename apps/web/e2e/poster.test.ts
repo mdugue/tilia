@@ -562,6 +562,16 @@ e2e(
     await byRole(page, "switch", t("poster:plan.gaps.title")).click();
     await expect(gaps).toBeVisible();
 
+    // The cover takes the family's initial in place of the lines.
+    const initial = sheet.getByText("W", { exact: true });
+    const before = await initial.count();
+    await byRole(
+      page.getByRole("radiogroup", { name: t("poster:plan.motif.label") }),
+      "radio",
+      t("poster:plan.motif.letter")
+    ).click();
+    await expect(initial).toHaveCount(before + 1);
+
     await page
       .getByLabel(t("poster:plan.dedication.label"))
       .fill("Für Leonie\nFür Oma Inge");

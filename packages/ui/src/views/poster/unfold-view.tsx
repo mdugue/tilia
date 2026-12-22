@@ -24,8 +24,8 @@ import type { UnfoldFace, UnfoldScene } from "./unfold";
  * the print are the flat sheet.
  */
 
-/** A side is painted once, at this many pixels at most. */
-const MOST_PIXELS = 8_000_000;
+/** A side is painted at this many pixels at most: what a canvas on an iPhone still takes. */
+const MOST_PIXELS = 16_000_000;
 /** The closed plan takes this much of the stage's height. */
 const CLOSED_SHARE = 0.74;
 const WIDE_SHARE = 0.92;
@@ -36,7 +36,7 @@ const DISTANCE = 2600;
 /** This long after the last move the panels are drawn at the size they rest in. */
 const REST_MS = 120;
 /** A size this near to the one drawn looks as sharp: nothing is drawn anew. */
-const SHARP_ENOUGH = 0.08;
+const SHARP_ENOUGH = 0.01;
 const HIGH_SHARE = 0.94;
 /** From one stop to the next takes this many glides: paper is slower than a panel. */
 const GLIDES_A_STOP = 3;
@@ -75,20 +75,24 @@ const paintedSide = async (
       )
     : null;
 
-/** Both sides painted from their drawings in the page, anew when `content` changes. */
+/** Both sides painted from their drawings in the page at `density` pixels a millimetre, anew when `content` changes. */
 const useSides = (
   frontRef: RefObject<SVGSVGElement | null>,
   backsRef: RefObject<HTMLElement | null>,
   sheet: { width: number; height: number },
-  content: unknown
+  content: unknown,
+  density: number
 ): Sides | null => {
   const [sides, setSides] = useState<Sides | null>(null);
   const { width, height } = sheet;
   useEffect(() => {
-    let current = true;
+    let current = density > 0;
     void run(async () => {
+      if (!current) {
+        return;
+      }
       const perMm = Math.min(
-        6,
+        density,
         Math.sqrt(MOST_PIXELS / Math.max(1, width * height))
       );
       const front = await paintedSide(
@@ -108,7 +112,7 @@ const useSides = (
     return () => {
       current = false;
     };
-  }, [frontRef, backsRef, width, height, content]);
+  }, [frontRef, backsRef, width, height, content, density]);
   return sides;
 };
 
@@ -126,6 +130,7 @@ const Face = ({
   ground,
   faces,
   drawn,
+  ratio,
 }: {
   column: number;
   row: number;
@@ -137,6 +142,8 @@ const Face = ({
   faces: Map<string, HTMLElement>;
   /** Pixels of the page for a millimetre: as large as the panel is seen at rest, so its letters are sharp. */
   drawn: number;
+  /** Pixels of the screen for one of the page. */
+  ratio: number;
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const at = back ? panels.columns - 1 - column : column;
@@ -148,7 +155,7 @@ const Face = ({
     const wide = picture.width / panels.columns;
     const high = picture.height / panels.rows;
     const shown = (sheet.width / panels.columns) * drawn;
-    const share = Math.min(1, (shown * globalThis.devicePixelRatio) / wide);
+    const share = Math.min(1, (shown * ratio) / wide);
     canvas.width = Math.ceil(wide * share);
     canvas.height = Math.ceil(high * share);
     const context = canvas.getContext("2d");
@@ -166,7 +173,16 @@ const Face = ({
         canvas.height
       );
     }
-  }, [picture, sheet.width, panels.columns, panels.rows, at, row, drawn]);
+  }, [
+    picture,
+    sheet.width,
+    panels.columns,
+    panels.rows,
+    at,
+    row,
+    drawn,
+    ratio,
+  ]);
   const key = keyOf(column, row, back);
   return (
     <div
@@ -356,15 +372,15 @@ export const FoldedPlan = ({
   const { at, glideTo, put } = useWay(last);
   const drag = useDrag(at, last, put);
   const sheet = useMemo(() => ({ height, width }), [height, width]);
-  const sides = useSides(frontRef, backsRef, sheet, content);
   const stageRef = useRef<HTMLDivElement>(null);
   const faces = useMemo(() => new Map<string, HTMLElement>(), []);
-  const [room, setRoom] = useState({ height: 0, width: 0 });
+  const [room, setRoom] = useState({ height: 0, ratio: 1, width: 0 });
   useLayoutEffect(() => {
     const stage = stageRef.current;
     const measure = () => {
       setRoom({
         height: stage?.clientHeight ?? 0,
+        ratio: globalThis.devicePixelRatio || 1,
         width: stage?.clientWidth ?? 0,
       });
     };
@@ -373,10 +389,26 @@ export const FoldedPlan = ({
     if (stage) {
       observer.observe(stage);
     }
+    // Another screen has other pixels: the stage keeps its size there.
+    window.addEventListener("resize", measure);
     return () => {
+      window.removeEventListener("resize", measure);
       observer.disconnect();
     };
   }, []);
+  // Closed, the plan is seen largest. Whole steps, so that a window made
+  // larger does not paint both sides with every pixel.
+  const density = useMemo(
+    () =>
+      room.width > 0
+        ? Math.ceil(
+            scaleOf(unfoldedAt(panels, sheet, 0), panels, sheet, room) *
+              room.ratio
+          )
+        : 0,
+    [panels, sheet, room]
+  );
+  const sides = useSides(frontRef, backsRef, sheet, content, density);
   const scene = useMemo(
     () => unfoldedAt(panels, sheet, at),
     [panels, sheet, at]
@@ -431,6 +463,7 @@ export const FoldedPlan = ({
                 ground={ground}
                 key={keyOf(column, row, back)}
                 panels={panels}
+                ratio={room.ratio}
                 picture={(back ? sides?.back : sides?.front) ?? null}
                 row={row}
                 sheet={sheet}

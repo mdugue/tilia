@@ -326,6 +326,18 @@ export default {
       open: "Open",
       back: "Back",
     },
+    motif: {
+      label: "Motif",
+      lines: "Lines",
+      letter: "Initial",
+      none: "None",
+    },
+    ground: {
+      label: "Colour of the cover",
+      deep: "Dark",
+      colour: "Bold",
+      paper: "Paper",
+    },
     dedication: {
       label: "Dedication",
       example: "For Leonie",
