@@ -290,9 +290,51 @@ export default {
     label:
       "Blatt {{name}} · Reihe {{row}} von {{rows}}, Spalte {{column}} von {{columns}}",
   },
+  plan: {
+    anyForm: "Passend zum Blatt",
+    anyFormShort: "Lage passend",
+    panels: "{{columns}} × {{rows}} Felder",
+    paper: {
+      "A3-across": "A3 quer",
+      "A3-upright": "A3 hoch",
+      "A4-across": "A4 quer",
+      "A4-upright": "A4 hoch",
+    },
+    side: { label: "Seite", front: "Vorderseite", back: "Rückseite" },
+    text: {
+      label: "Schriftgröße",
+      compact: "Kompakt",
+      easy: "Bequem",
+      large: "Groß",
+    },
+    cover: "Umschlag mit Titel",
+    clear: "Kein Name liegt auf einem Knick.",
+    crossed_one: "{{count}} Name liegt auf einem Knick.",
+    crossed_other: "{{count}} Namen liegen auf einem Knick.",
+    back: "Rückseite gestalten",
+    leftOut_one: "{{count}} Name passt nicht mehr ins Register.",
+    leftOut_other: "{{count}} Namen passen nicht mehr ins Register.",
+    tooSmall: "Mit weniger Personen werden die Namen größer.",
+    howTo: "Buchstabe und Zahl nennen das Feld auf der Vorderseite.",
+    printHint:
+      "Beidseitig drucken und im Druckdialog „Tatsächliche Größe“ bzw. 100 % wählen.",
+    steps: {
+      title: "So wird daraus ein Faltplan",
+      printShort: "Beidseitig drucken, über die kurze Kante gewendet.",
+      printLong: "Beidseitig drucken, über die lange Kante gewendet.",
+      cut: "Der Plan passt auf ein Blatt {{paper}}. Schneide ihn auf sein Maß zu.",
+      cutRoll:
+        "Der Plan kommt von der Rolle. Lass ihn auf sein Maß zuschneiden.",
+      rows: "Vorderseite nach oben. Klapp das Blatt am obersten Querknick nach oben, am nächsten wieder nach unten, immer im Zickzack.",
+      columns:
+        "Den Streifen am linken Knick nach links klappen, am nächsten nach rechts, bis zum Ende im Zickzack.",
+      turn: "Umdrehen. Vorn liegt jetzt der Umschlag.",
+    },
+  },
   format: {
     label: "Was entsteht",
     poster: "Poster",
+    plan: "Faltplan",
     card: "Karte",
   },
   card: {

@@ -47,6 +47,7 @@ import {
 import type { ExportFormat, PosterDrawing, PosterFile } from "./export";
 import { BLEED, isLargePaper, READABLE, tileName, withBleed } from "./paper";
 import type { PaperFit, TilePlan } from "./paper";
+import { paperName } from "./paper-name";
 import { SwitchRow } from "./section-title";
 
 /*
@@ -81,7 +82,7 @@ export const centimetres = (mm: number, locale: string): string =>
   (mm / 10).toLocaleString(locale, { maximumFractionDigits: 1 });
 
 /** Paper choices, each with how readable the names become on it. */
-const PaperAdvice = ({
+export const PaperAdvice = ({
   fits,
   chosen,
   recommended,
@@ -107,7 +108,7 @@ const PaperAdvice = ({
           }}
         >
           <span className="flex items-baseline gap-2">
-            <span className="font-medium">{t(`paper.${fit.paper.id}`)}</span>
+            <span className="font-medium">{paperName(fit, t)}</span>
             <span className="text-xs tabular-nums opacity-75">
               {centimetres(fit.width, locale)} ×{" "}
               {centimetres(fit.height, locale)} cm
@@ -166,7 +167,7 @@ const useOutputInfo = (
       width: centimetres(fit.width, locale),
     });
   }
-  return t("sheetInfo", { paper: t(`paper.${fit.paper.id}`) });
+  return t("sheetInfo", { paper: paperName(fit, t) });
 };
 
 /** One sheet in full size, or the poster cut into A4 or A3 sheets. */
@@ -427,7 +428,7 @@ const useSmallestLine = (fit: PaperFit | undefined): string | null => {
 };
 
 /** Under the papers: how small the smallest name comes out on the chosen one. */
-const SmallestNote = ({ fit }: { fit: PaperFit }) => {
+export const SmallestNote = ({ fit }: { fit: PaperFit }) => {
   const line = useSmallestLine(fit);
   return line ? <p className="m-0 text-sm font-medium">{line}</p> : null;
 };
@@ -449,10 +450,12 @@ const hintOf = (tiled: boolean, bleed: number) => {
  */
 export const ExportFoot = ({
   background,
+  backOf,
   bleed,
   card,
   drawingOf,
   explains,
+  frontOf,
   fileTitle,
   fit,
   pending,
@@ -478,6 +481,10 @@ export const ExportFoot = ({
   sheetRef: RefObject<SVGSVGElement | null>;
   /** The poster or card front as it is shown now. */
   drawingOf: () => PosterDrawing | null;
+  /** A folded plan's front, also while its back is shown. */
+  frontOf: () => PosterDrawing | null;
+  /** A folded plan's back, the second page of its PDF; else none. */
+  backOf: () => PosterDrawing | null;
   /** The sheets to glue the poster from, where it is split. */
   tiles: TilePlan | null;
   title: string;
@@ -532,8 +539,9 @@ export const ExportFoot = ({
     await savePoster(
       card?.folded && sheetRef.current
         ? drawingOfSvg(sheetRef.current)
-        : drawingOf(),
+        : frontOf(),
       {
+        back: backOf(),
         background,
         format: "pdf",
         height: sheet.height,
@@ -636,7 +644,7 @@ export const ExportFoot = ({
       <SavingBar share={share} />
       {explains ? (
         <p className="text-muted-foreground m-0 text-xs">
-          {t(hintOf(tiled, bleed))}
+          {t(fit?.panels ? "plan.printHint" : hintOf(tiled, bleed))}
         </p>
       ) : null}
     </div>
@@ -777,8 +785,8 @@ export const usePaperSummary = (
     return "";
   }
   return [
-    t("format.poster"),
-    t(`paper.${fit.paper.id}`),
+    t(fit.panels ? "format.plan" : "format.poster"),
+    paperName(fit, t),
     verdictOf(fit, t),
   ].join(" · ");
 };

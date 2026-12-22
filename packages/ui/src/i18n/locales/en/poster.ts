@@ -290,9 +290,50 @@ export default {
     label:
       "Sheet {{name}} · row {{row}} of {{rows}}, column {{column}} of {{columns}}",
   },
+  plan: {
+    anyForm: "To suit the sheet",
+    anyFormShort: "Placement to suit",
+    panels: "{{columns}} × {{rows}} panels",
+    paper: {
+      "A3-across": "A3 landscape",
+      "A3-upright": "A3 portrait",
+      "A4-across": "A4 landscape",
+      "A4-upright": "A4 portrait",
+    },
+    side: { label: "Side", front: "Front", back: "Back" },
+    text: {
+      label: "Text size",
+      compact: "Compact",
+      easy: "Comfortable",
+      large: "Large",
+    },
+    cover: "Cover with the title",
+    clear: "No name lies on a fold.",
+    crossed_one: "{{count}} name lies on a fold.",
+    crossed_other: "{{count}} names lie on a fold.",
+    back: "The back",
+    leftOut_one: "{{count}} name no longer fits in the index.",
+    leftOut_other: "{{count}} names no longer fit in the index.",
+    tooSmall: "With fewer people the names get larger.",
+    howTo: "Letter and number name the panel on the front.",
+    printHint:
+      "Print on both sides and choose “Actual size” or 100% in the print dialog.",
+    steps: {
+      title: "How to fold it",
+      printShort: "Print on both sides, flipped on the short edge.",
+      printLong: "Print on both sides, flipped on the long edge.",
+      cut: "The map fits on a sheet of {{paper}}. Trim it to size.",
+      cutRoll: "The map is printed from the roll. Have it trimmed to size.",
+      rows: "Front side up. Fold the sheet upwards at the top horizontal crease, back down at the next one, and so on in a zigzag.",
+      columns:
+        "Fold the strip to the left at the left crease, to the right at the next one, in a zigzag to the end.",
+      turn: "Turn it over. The cover is now in front.",
+    },
+  },
   format: {
     label: "What to make",
     poster: "Poster",
+    plan: "Folding map",
     card: "Card",
   },
   card: {

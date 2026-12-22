@@ -479,6 +479,58 @@ e2e(
   }
 );
 
+// A plan is folded like a road map: the app works out the sheet that suits
+// the tree, and the PDF has the tree on its front and the cover with the
+// register of names on its back.
+e2e(
+  "a tree becomes a plan to fold and is saved as a PDF with a back",
+  { drawing: "page", fixture: "lindner-media" },
+  async (app) => {
+    const page = await openGestalten(app, "/poster?kind=tree&part=ancestors");
+    await openSection(page, t("poster:sections.paper"));
+    const plan = byRole(
+      page.getByRole("radiogroup", { name: t("poster:format.label") }),
+      "radio",
+      t("poster:format.plan")
+    );
+    await plan.click();
+    await expect(plan).toBeChecked();
+    await expect(page.getByText(t("poster:plan.clear"))).toBeVisible();
+
+    const title = t("poster:defaultTitle.ancestors", { name: "Sabine Wolf" });
+    const sheet = page.getByRole("img", {
+      name: t("poster:previewLabel", { title }),
+    });
+    const register = sheet.getByText(t("poster:register.title"), {
+      exact: true,
+    });
+    const sides = page.getByRole("radiogroup", {
+      name: t("poster:plan.side.label"),
+    });
+    await byRole(sides, "radio", t("poster:plan.side.back")).click();
+    await expect(register).toBeVisible();
+    await byRole(sides, "radio", t("poster:plan.side.front")).click();
+    await expect(register).toHaveCount(0);
+
+    const savePdf = button(page, t("poster:savePdf"));
+    const both = await readFile(await saveFile(savePdf));
+    expect(both.toString("latin1")).toContain("/Count 2");
+
+    // With nothing on its back, the plan is one page.
+    for (const part of [
+      "poster:plan.cover",
+      "poster:register.title",
+    ] as const) {
+      const back = byRole(page, "switch", t(part));
+      await back.click();
+      await expect(back).not.toBeChecked();
+    }
+    await expect(sides).toHaveCount(0);
+    const front = await readFile(await saveFile(savePdf));
+    expect(front.toString("latin1")).toContain("/Count 1");
+  }
+);
+
 // Short names make the names larger: the name a person went by and the
 // surname, in place of every given name.
 e2e(

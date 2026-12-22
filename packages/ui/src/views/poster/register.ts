@@ -3,7 +3,7 @@ import type { LegendEntry } from "./colours";
 import { namesIn } from "./layout";
 import type { PosterLayout } from "./layout";
 import { POSTER_MARGIN, sheetFrame, tileName } from "./paper";
-import type { SheetFrame } from "./paper";
+import type { Panels, SheetFrame } from "./paper";
 import { rowY } from "./timeline";
 
 /*
@@ -61,13 +61,17 @@ export const drawingHeight = (
 export const drawingOrigin = (
   layout: Pick<
     PosterLayout,
-    "width" | "height" | "legend" | "foot" | "footLegend"
+    "width" | "height" | "legend" | "foot" | "footLegend" | "fold"
   >,
   width: number,
   height: number,
   scale: number
 ): { left: number; top: number; frame: SheetFrame } => {
   const frame = frameOf(layout, width, height);
+  if (layout.fold) {
+    // A sheet to fold: the drawing stands where the creases miss its names.
+    return { frame, left: layout.fold.left, top: layout.fold.top };
+  }
   const spare = Math.max(0, frame.room - drawingHeight(layout) * scale);
   return {
     frame,
@@ -76,8 +80,25 @@ export const drawingOrigin = (
   };
 };
 
-/** The squares of a sheet of `width` × `height`, inside its margin. */
-export const posterGrid = (width: number, height: number): PosterGrid => {
+/**
+ * The squares of a sheet of `width` × `height`, inside its margin; on a
+ * sheet to fold they are its panels, so a square is found without
+ * unfolding everything.
+ */
+export const posterGrid = (
+  width: number,
+  height: number,
+  panels?: Panels
+): PosterGrid => {
+  if (panels) {
+    return {
+      ...panels,
+      cellHeight: height / panels.rows,
+      cellWidth: width / panels.columns,
+      left: 0,
+      top: 0,
+    };
+  }
   const innerWidth = width - 2 * POSTER_MARGIN;
   const innerHeight = height - 2 * POSTER_MARGIN;
   const side = Math.max(innerWidth, innerHeight) / ALONG_LONG_SIDE;
@@ -164,7 +185,7 @@ export const registerOf = (
   height: number,
   scale: number
 ): RegisterEntry[] => {
-  const grid = posterGrid(width, height);
+  const grid = posterGrid(width, height, layout.fold?.panels);
   const { left, top } = drawingOrigin(layout, width, height, scale);
   const squares = new Map<string, Set<string>>();
   for (const [personId, x, y] of placesOf(layout)) {

@@ -290,9 +290,50 @@ export default {
     label:
       "Folha {{name}} · fileira {{row}} de {{rows}}, coluna {{column}} de {{columns}}",
   },
+  plan: {
+    anyForm: "De acordo com a folha",
+    anyFormShort: "Posição de acordo com a folha",
+    panels: "{{columns}} × {{rows}} painéis",
+    paper: {
+      "A3-across": "A3 paisagem",
+      "A3-upright": "A3 retrato",
+      "A4-across": "A4 paisagem",
+      "A4-upright": "A4 retrato",
+    },
+    side: { label: "Lado", front: "Frente", back: "Verso" },
+    text: {
+      label: "Tamanho do texto",
+      compact: "Compacto",
+      easy: "Confortável",
+      large: "Grande",
+    },
+    cover: "Capa com o título",
+    clear: "Nenhum nome fica sobre uma dobra.",
+    crossed_one: "{{count}} nome fica sobre uma dobra.",
+    crossed_other: "{{count}} nomes ficam sobre uma dobra.",
+    back: "O verso",
+    leftOut_one: "{{count}} nome não cabe mais no índice.",
+    leftOut_other: "{{count}} nomes não cabem mais no índice.",
+    tooSmall: "Com menos pessoas, os nomes ficam maiores.",
+    howTo: "A letra e o número indicam o painel na frente.",
+    printHint:
+      "Imprima nos dois lados e escolha “Tamanho real” ou 100% na janela de impressão.",
+    steps: {
+      title: "Como dobrar",
+      printShort: "Imprima nos dois lados, virando pela borda curta.",
+      printLong: "Imprima nos dois lados, virando pela borda longa.",
+      cut: "O mapa cabe em uma folha {{paper}}. Corte no tamanho certo.",
+      cutRoll: "O mapa é impresso em rolo. Peça para cortar no tamanho certo.",
+      rows: "Com a frente para cima, dobre a folha para cima na primeira dobra horizontal, para baixo na seguinte e assim por diante, em zigue-zague.",
+      columns:
+        "Dobre a tira para a esquerda na dobra esquerda, para a direita na seguinte, em zigue-zague até o fim.",
+      turn: "Vire. A capa agora está na frente.",
+    },
+  },
   format: {
     label: "O que criar",
     poster: "Pôster",
+    plan: "Mapa dobrável",
     card: "Cartão",
   },
   card: {

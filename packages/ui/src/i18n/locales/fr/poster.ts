@@ -291,9 +291,51 @@ export default {
     label:
       "Feuille {{name}} · rangée {{row}} sur {{rows}}, colonne {{column}} sur {{columns}}",
   },
+  plan: {
+    anyForm: "Adaptée à la feuille",
+    anyFormShort: "Disposition adaptée",
+    panels: "{{columns}} × {{rows}} volets",
+    paper: {
+      "A3-across": "A3 paysage",
+      "A3-upright": "A3 portrait",
+      "A4-across": "A4 paysage",
+      "A4-upright": "A4 portrait",
+    },
+    side: { label: "Face", front: "Recto", back: "Verso" },
+    text: {
+      label: "Taille du texte",
+      compact: "Compacte",
+      easy: "Confortable",
+      large: "Grande",
+    },
+    cover: "Couverture avec le titre",
+    clear: "Aucun nom ne se trouve sur un pli.",
+    crossed_one: "{{count}} nom se trouve sur un pli.",
+    crossed_other: "{{count}} noms se trouvent sur un pli.",
+    back: "Le verso",
+    leftOut_one: "{{count}} nom ne tient plus dans l’index.",
+    leftOut_other: "{{count}} noms ne tiennent plus dans l’index.",
+    tooSmall: "Avec moins de personnes, les noms sont plus grands.",
+    howTo: "La lettre et le chiffre indiquent le volet au recto.",
+    printHint:
+      "Imprimez en recto verso et choisissez « Taille réelle » ou 100 % dans la fenêtre d’impression.",
+    steps: {
+      title: "Comment la plier",
+      printShort: "Imprimez en recto verso, en retournant sur le bord court.",
+      printLong: "Imprimez en recto verso, en retournant sur le bord long.",
+      cut: "La carte tient sur une feuille {{paper}}. Coupez-la à ses dimensions.",
+      cutRoll:
+        "La carte s’imprime sur rouleau. Faites-la couper à ses dimensions.",
+      rows: "Recto vers le haut, repliez la feuille vers le haut au premier pli horizontal, vers le bas au suivant, et ainsi de suite en accordéon.",
+      columns:
+        "Repliez la bande vers la gauche au pli de gauche, vers la droite au suivant, en accordéon jusqu’au bout.",
+      turn: "Retournez le tout. La couverture est devant.",
+    },
+  },
   format: {
     label: "Que créer",
     poster: "Affiche",
+    plan: "Carte à plier",
     card: "Carte",
   },
   card: {

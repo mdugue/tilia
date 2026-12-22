@@ -54,6 +54,7 @@ import {
 import type { CardSetup } from "./card";
 import { useGroupHues } from "./colour-choice";
 import { entryWidth } from "./colours";
+import { CreaseLines } from "./crease-art";
 import { firstReach } from "./cut";
 import { DesignPanel } from "./design-panel";
 import type { PanelSection } from "./design-panel";
@@ -64,6 +65,9 @@ import type { SheetData } from "./draw/protocol";
 import type { PickArea } from "./draw/scene";
 import { drawingOfSvg } from "./export";
 import type { PosterDrawing } from "./export";
+import type { TextMeasure } from "./fold";
+import { FoldBackArt } from "./fold-back";
+import type { FoldBack } from "./fold-back";
 import { fontFilesFor } from "./fonts";
 import { hueOrderOf, layoutPoster, POSTER_PARTS } from "./layout";
 import type {
@@ -77,8 +81,14 @@ import {
   layoutInWorker,
   releaseLayoutWorker,
 } from "./layout-client";
-import { isPosterStart, sideOf, usePosterLook, usePosterRoute } from "./look";
-import type { Format } from "./look";
+import {
+  formatsOf,
+  isPosterStart,
+  sideOf,
+  usePosterLook,
+  usePosterRoute,
+} from "./look";
+import type { Format, PosterLook } from "./look";
 import { measureWith } from "./metrics";
 import type { FontMetrics } from "./metrics";
 import {
@@ -89,10 +99,13 @@ import {
   recommendedPaper,
   withBleed,
 } from "./paper";
-import type { PaperFit, SheetSide, TilePlan } from "./paper";
+import type { PaperFit, Panels, SheetSide, TilePlan } from "./paper";
+import { paperName } from "./paper-name";
 import { pickAt } from "./pick";
 import type { Pick } from "./pick";
 import { PickPopover } from "./pick-popover";
+import { PlanPanel } from "./plan-panel";
+import type { PlanSide } from "./plan-panel";
 import {
   bleedOf,
   CardPrintPanel,
@@ -115,6 +128,7 @@ import {
   usePosterOptions,
   useWordsData,
 } from "./use-options";
+import { usePlan, usePlanBack, usePlanLook, useTextMeasure } from "./use-plan";
 import { OnTheWall, wallScene } from "./wall";
 
 const AUTO = "auto";
@@ -201,7 +215,7 @@ const useFileTitle = (
           height: Math.round(shown.height / 10),
           width: Math.round(shown.width / 10),
         })
-      : t(`paper.${shown.paper.id}`);
+      : paperName(shown, t);
   const sheetOf = (shown: PaperFit): string => {
     if (tiles && (output === "A4" || output === "A3")) {
       return t("file.tiles", {
@@ -218,6 +232,7 @@ const useFileTitle = (
   const reaches = (part !== "everyone" || kind === "stems") && !plain;
   return [
     card ? t("file.card") : null,
+    ready?.fit.panels ? t("format.plan") : null,
     t(`kind.${kind}`),
     who,
     reaches && reach !== null ? t("file.reach", { count: reach }) : null,
@@ -427,7 +442,8 @@ const useSheetData = (
   style: PosterStyle,
   faces: Faces,
   bleed: number,
-  greeting: string | null
+  greeting: string | null,
+  back: FoldBack | null
 ): SheetData | null => {
   const layout = laid?.layout ?? null;
   const { words, nameStyle, font } = style;
@@ -452,6 +468,7 @@ const useSheetData = (
       ...plain
     } = style;
     return {
+      back: back && fit.panels ? { back, panels: fit.panels } : null,
       bleed,
       card: greeting === null ? null : { fit, greeting },
       fonts,
@@ -466,7 +483,7 @@ const useSheetData = (
       },
       width: fit.width,
     };
-  }, [laid, style, faces, bleed, greeting, wordsData, fonts]);
+  }, [laid, style, faces, bleed, greeting, back, wordsData, fonts]);
 };
 
 /** The poster or card on its paper, on a surface that pans and zooms. */
@@ -609,6 +626,7 @@ const CardSheetSvg = ({
 
 /** What the printer gets: the whole sheet, or the sheets to glue. */
 const PrintOut = ({
+  back,
   bleed,
   fit,
   layout,
@@ -616,6 +634,8 @@ const PrintOut = ({
   tiles,
   card,
 }: {
+  /** A folded plan's back, on a page of its own. */
+  back: FoldBack | null;
   /** For a print shop, how far the paper's colour runs past the sheet. */
   bleed: number;
   fit: PaperFit;
@@ -641,13 +661,15 @@ const PrintOut = ({
     );
   }
   const { width, height } = withBleed(fit, bleed);
+  const sheet = {
+    height: `${height}mm`,
+    style: { display: "block" },
+    viewBox: `${-bleed} ${-bleed} ${width} ${height}`,
+    width: `${width}mm`,
+  };
   return (
     <PrintSheet page={`${width}mm ${height}mm`}>
-      <svg
-        height={`${height}mm`}
-        viewBox={`${-bleed} ${-bleed} ${width} ${height}`}
-        width={`${width}mm`}
-      >
+      <svg {...sheet}>
         <PosterArt
           bleed={bleed}
           height={fit.height}
@@ -657,6 +679,18 @@ const PrintOut = ({
           width={fit.width}
         />
       </svg>
+      {back && fit.panels ? (
+        <svg {...sheet} style={{ breakBefore: "page", display: "block" }}>
+          <FoldBackArt
+            back={back}
+            bleed={bleed}
+            height={fit.height}
+            panels={fit.panels}
+            style={style}
+            width={fit.width}
+          />
+        </svg>
+      ) : null}
     </PrintSheet>
   );
 };
@@ -890,8 +924,19 @@ const StageView = ({
   faces,
   drawnRef,
   onBusy,
+  back,
+  turned,
+  backRef,
+  frontRef,
   ...preview
 }: {
+  /** A folded plan's back; else none. */
+  back: FoldBack | null;
+  /** The back is shown. */
+  turned: boolean;
+  /** The back, drawn out of sight for the PDF, and the front while it is turned. */
+  backRef: RefObject<SVGSVGElement | null>;
+  frontRef: RefObject<SVGSVGElement | null>;
   laid: { fit: PaperFit; layout: PosterLayout };
   /** The paper's colour past the sheet, there for a print shop's file. */
   bleed: number;
@@ -932,7 +977,8 @@ const StageView = ({
     style,
     faces,
     bleed,
-    card?.greeting ?? null
+    card?.greeting ?? null,
+    turned ? back : null
   );
   const apart = useMemo(
     () => (sheet ? { drawingRef: drawnRef, onBroken, onBusy, sheet } : null),
@@ -941,7 +987,7 @@ const StageView = ({
   const shown = {
     ...preview,
     height: fit.height,
-    onPick: printing ? undefined : onPick,
+    onPick: printing || turned ? undefined : onPick,
     title: style.title,
     width: fit.width,
   };
@@ -974,21 +1020,59 @@ const StageView = ({
       </>
     );
   }
+  const front = (
+    <PosterArt
+      bleed={bleed}
+      height={fit.height}
+      layout={layout}
+      scale={fit.scale}
+      style={style}
+      width={fit.width}
+    />
+  );
+  if (fit.panels) {
+    const reverse = back ? (
+      <FoldBackArt
+        back={back}
+        bleed={bleed}
+        height={fit.height}
+        panels={fit.panels}
+        style={style}
+        width={fit.width}
+      />
+    ) : null;
+    const viewBox = `0 0 ${fit.width} ${fit.height}`;
+    return (
+      <>
+        <Preview
+          {...shown}
+          apart={apart}
+          art={turned ? reverse : front}
+          overlay={
+            <CreasesOver apart={apart !== null} fit={fit} panels={fit.panels} />
+          }
+        />
+        <div hidden>
+          {reverse ? (
+            <svg ref={backRef} viewBox={viewBox}>
+              {reverse}
+            </svg>
+          ) : null}
+          {turned ? (
+            <svg ref={frontRef} viewBox={viewBox}>
+              {front}
+            </svg>
+          ) : null}
+        </div>
+      </>
+    );
+  }
   return (
     <Preview
       {...shown}
       wall={printing && wall}
       apart={apart}
-      art={
-        <PosterArt
-          bleed={bleed}
-          height={fit.height}
-          layout={layout}
-          scale={fit.scale}
-          style={style}
-          width={fit.width}
-        />
-      }
+      art={front}
       overlay={
         printing && tiles ? (
           <TilesOver apart={apart !== null} fit={fit} plan={tiles} />
@@ -1022,6 +1106,30 @@ const TilesOver = ({
       <TileGrid plan={plan} />
     </g>
   );
+
+/** Where a plan is folded, over it: not part of a saved file. */
+const CreasesOver = ({
+  apart,
+  fit: { width, height },
+  panels,
+}: {
+  apart: boolean;
+  fit: PaperFit;
+  panels: Panels;
+}) => {
+  const lines = <CreaseLines height={height} panels={panels} width={width} />;
+  return apart ? (
+    <svg
+      aria-hidden="true"
+      className="absolute inset-0 size-full"
+      viewBox={`0 0 ${width} ${height}`}
+    >
+      {lines}
+    </svg>
+  ) : (
+    <g data-export="skip">{lines}</g>
+  );
+};
 
 const Stage = memo(StageView);
 
@@ -1239,10 +1347,89 @@ const useSubtitle = (layout: PosterLayout | null): string => {
  * gets advice from how large the names become, on one sheet or on A4 or A3
  * sheets with crop marks; a card is one A4 sheet folded to A5.
  */
+const nameStyleOf = ({ shortNames }: PosterLook): NameStyle =>
+  shortNames ? "short" : "full";
+
+/**
+ * The sheet the poster is on: the paper that suits it, or for a plan to fold
+ * the panels that do, with what its back carries.
+ */
+const useSheet = ({
+  format,
+  kind,
+  layout,
+  look,
+  options,
+  output,
+  paperId,
+  text,
+}: {
+  format: Format;
+  kind: PosterKind;
+  layout: PosterLayout | null;
+  look: PosterLook;
+  options: PosterOptions | null;
+  output: Output;
+  paperId: string;
+  text: TextMeasure;
+}) => {
+  const asPlan = format === "plan";
+  const plan = usePlan(
+    asPlan ? layout : null,
+    options,
+    useSnapshot(),
+    look,
+    paperId,
+    text
+  );
+  const paper = usePaper(
+    asPlan ? null : layout,
+    paperId,
+    output,
+    format,
+    sideOf(kind, look.sheet)
+  );
+  const back = usePlanBack(
+    useRegister(plan.ready?.layout ?? null, plan.ready?.fit),
+    asPlan,
+    look
+  );
+  return { ...paper, back, plan, ready: asPlan ? plan.ready : paper.ready };
+};
+
+/**
+ * Which side of a folded plan is shown, and both as drawings for its PDF.
+ * Designing is done on the front; the back is looked at under "Format".
+ */
+const useTurned = (
+  back: FoldBack | null,
+  printing: boolean,
+  shown: () => PosterDrawing | null
+) => {
+  const backRef = useRef<SVGSVGElement>(null);
+  const frontRef = useRef<SVGSVGElement>(null);
+  const [side, setSide] = useState<PlanSide>("front");
+  const planSide = back ? side : null;
+  const turned = printing && planSide === "back";
+  return {
+    backOf: () =>
+      back && backRef.current ? drawingOfSvg(backRef.current) : null,
+    backRef,
+    frontOf: () =>
+      turned && frontRef.current ? drawingOfSvg(frontRef.current) : shown(),
+    frontRef,
+    planSide,
+    setPlanSide: setSide,
+    turned,
+  };
+};
+
 const Designing = ({ rootId }: { rootId: string }) => {
   const { t } = useTranslation("poster");
   const { format, kind, part, step, plain } = usePosterRoute();
   const [look, changeLook] = usePosterLook();
+  const asPlan = format === "plan";
+  const planLook = usePlanLook(look, asPlan);
   const { theme, font, grid } = look;
   // Another poster starts with its own title and the paper advised for it.
   const shownAs = `${kind}:${part}:${rootId}`;
@@ -1277,9 +1464,9 @@ const Designing = ({ rootId }: { rootId: string }) => {
     () => ({ names: metrics, title: titleMetrics }),
     [metrics, titleMetrics]
   );
-  const nameStyle: NameStyle = look.shortNames ? "short" : "full";
+  const nameStyle = nameStyleOf(look);
   const options = usePosterOptions(
-    look,
+    planLook,
     nameStyle,
     { card: format === "card", cut, kind, part, plain, reach, rootId },
     measured
@@ -1297,13 +1484,17 @@ const Designing = ({ rootId }: { rootId: string }) => {
   );
   const defaultTitle = usePosterTitle(kind, part, rootId);
   const subtitle = useSubtitle(layout);
-  const { fits, recommended, ready, tiles } = usePaper(
-    layout,
-    paperId,
-    output,
+  const words = useArtWords();
+  const { back, fits, plan, ready, recommended, tiles } = useSheet({
     format,
-    sideOf(kind, look.sheet)
-  );
+    kind,
+    layout,
+    look,
+    options,
+    output,
+    paperId,
+    text: useTextMeasure(measure, words, nameStyle),
+  });
   const paperSummary = usePaperSummary(ready?.fit, card);
   const [section, setSection] = useState<PanelSection | null>(null);
   const fileTitle = useFileTitle(
@@ -1312,8 +1503,9 @@ const Designing = ({ rootId }: { rootId: string }) => {
   );
 
   const title = ownTitle ?? defaultTitle;
-  const words = useArtWords();
   const printing = step === "print";
+  const { backOf, backRef, frontOf, frontRef, planSide, setPlanSide, turned } =
+    useTurned(back, printing, drawingOf);
   const bleed = bleedOf(output, card);
   const { hues, tone } = groups;
   // Of its own: the print step, the wall and the tiles change no drawing,
@@ -1362,6 +1554,7 @@ const Designing = ({ rootId }: { rootId: string }) => {
   );
   const drawn = useMemo(
     () => ({
+      back,
       bleed,
       card,
       faces,
@@ -1369,9 +1562,10 @@ const Designing = ({ rootId }: { rootId: string }) => {
       printing,
       style,
       tiles,
+      turned,
       wall: look.wall,
     }),
-    [bleed, card, faces, ready, printing, style, tiles, look.wall]
+    [back, bleed, card, faces, ready, printing, style, tiles, turned, look.wall]
   );
   const { pending, shown } = useShown(drawn, stale);
   const making = makingNote({
@@ -1394,7 +1588,9 @@ const Designing = ({ rootId }: { rootId: string }) => {
     const nextKind = next.kind ?? kind;
     const nextFormat = next.format ?? format;
     return {
-      ...(nextFormat === "card" ? { format: nextFormat } : {}),
+      ...(nextFormat !== "poster" && formatsOf(nextKind).includes(nextFormat)
+        ? { format: nextFormat }
+        : {}),
       id: next.id ?? rootId,
       kind: nextKind,
       part: partFor(nextKind, next.part ?? part),
@@ -1429,6 +1625,8 @@ const Designing = ({ rootId }: { rootId: string }) => {
   const stage = (
     <Staged
       {...shown}
+      backRef={backRef}
+      frontRef={frontRef}
       drawing={`${format}:${kind}:${part}:${rootId}`}
       drawnRef={drawnRef}
       onBusy={setDrawing}
@@ -1438,7 +1636,20 @@ const Designing = ({ rootId }: { rootId: string }) => {
       svgRef={svgRef}
     />
   );
-  const printPanel = card ? (
+  const planPanel = (
+    <PlanPanel
+      back={back}
+      look={look}
+      onChoosePaper={setPaperId}
+      onLook={changeLook}
+      onOutput={setOutput}
+      onSide={setPlanSide}
+      output={output}
+      plan={plan}
+      side={planSide}
+    />
+  );
+  const posterPanel = card ? (
     <CardPrintPanel
       card={card}
       drawingOf={drawingOf}
@@ -1471,6 +1682,7 @@ const Designing = ({ rootId }: { rootId: string }) => {
       wall={look.wall}
     />
   );
+  const printPanel = asPlan ? planPanel : posterPanel;
   // "Format" is the print step (`/print` in the address): open, the poster
   // shows its sheets.
   const openSection = printing ? "paper" : section;
@@ -1520,6 +1732,8 @@ const Designing = ({ rootId }: { rootId: string }) => {
       foot={
         <ExportFoot
           background={POSTER_THEMES[theme].background}
+          backOf={backOf}
+          frontOf={frontOf}
           bleed={bleed}
           card={card}
           explains={printing}
@@ -1603,6 +1817,7 @@ const Designing = ({ rootId }: { rootId: string }) => {
       )}
       {ready ? (
         <PrintOut
+          back={back}
           bleed={bleed}
           card={card}
           fit={ready.fit}

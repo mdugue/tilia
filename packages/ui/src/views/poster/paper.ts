@@ -56,13 +56,13 @@ export const withBleed = (
 });
 /** Height of a person's name at scale 1, in mm (about 10 pt). */
 export const NAME_SIZE = 3.6;
-const MM_PER_POINT = 0.3528;
+export const MM_PER_POINT = 0.3528;
 /** A name this high can be read at arm's length. */
 export const READABLE_POINTS = 6;
 /** The readable size makes the smallest wanted names a little larger. */
 const READABLE_MARGIN = 1.03;
 /** Share of names that must be readable for a paper to be good. */
-const GOOD_SHARE = 0.95;
+export const GOOD_SHARE = 0.95;
 const PARTLY_SHARE = 0.5;
 
 type Readability = "roomy" | "good" | "partly" | "tooSmall";
@@ -71,8 +71,16 @@ type Readability = "roomy" | "good" | "partly" | "tooSmall";
 export const SHEET_SIDES = ["auto", "upright", "across"] as const;
 export type SheetSide = (typeof SHEET_SIDES)[number];
 
+/** The panels a sheet is folded into, edge to edge. */
+export interface Panels {
+  columns: number;
+  rows: number;
+}
+
 export interface PaperFit {
   paper: Paper;
+  /** A sheet to fold ("Faltplan"): its panels. */
+  panels?: Panels;
   landscape: boolean;
   /** Width and height of the sheet as it is used. */
   width: number;
@@ -95,17 +103,18 @@ export const smallestPoints = (
   return least === undefined ? null : (least * scale) / MM_PER_POINT;
 };
 
-const MAX_SCALE = 1.6;
+export const MAX_SCALE = 1.6;
 
-/** Share of `sizes` (mm at scale 1, smallest first) readable at `scale`. */
+/** Share of `sizes` (mm at scale 1, smallest first) at least `points` high at `scale`. */
 export const readableShare = (
   sizes: readonly number[],
-  scale: number
+  scale: number,
+  points = READABLE_POINTS
 ): number => {
   if (sizes.length === 0) {
     return 1;
   }
-  const least = (READABLE_POINTS * MM_PER_POINT) / scale;
+  const least = (points * MM_PER_POINT) / scale;
   let low = 0;
   let high = sizes.length;
   while (low < high) {

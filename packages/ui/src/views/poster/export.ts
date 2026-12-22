@@ -1,7 +1,7 @@
 import { fontFacesFor } from "./fonts";
 import { tileName } from "./paper";
 import type { PaperFit, TilePlan } from "./paper";
-import { MM_TO_POINTS, pdfOfPages, pdfOfPictures } from "./pdf";
+import { MM_TO_POINTS, pdfOfPages } from "./pdf";
 import type { PdfPage, PdfPicture } from "./pdf";
 import { marksOf, tilesOf } from "./tiles";
 
@@ -295,14 +295,14 @@ const writtenAhead = <T>() => {
   };
 };
 
-/** The page in strips, each drawn on its own, put together as one PDF. */
-const pdfOf = async (
+/** A page of a PDF in strips, each drawn on its own. */
+const pageOf = async (
   drawing: PosterDrawing,
   box: SheetBox,
   dpi: number,
   ground: string,
   progress: (share: number) => void
-): Promise<Uint8Array> => {
+): Promise<PdfPage> => {
   const pixels = pixelsFor(box.width, box.height, dpi);
   const [pixelWidth, pixelHeight] = pixels;
   const pictures = writtenAhead<PdfPicture>();
@@ -328,11 +328,11 @@ const pdfOf = async (
       };
     });
   }
-  return pdfOfPictures(
-    box.width * MM_TO_POINTS,
-    box.height * MM_TO_POINTS,
-    await pictures.all()
-  );
+  return {
+    height: box.height * MM_TO_POINTS,
+    pictures: await pictures.all(),
+    width: box.width * MM_TO_POINTS,
+  };
 };
 
 const fileName = (title: string, format: ExportFormat): string => {
@@ -355,6 +355,7 @@ const PAINTED_SHARE = 0.9;
  */
 export const exportPoster = async ({
   drawing,
+  back,
   format,
   width,
   height,
@@ -364,6 +365,8 @@ export const exportPoster = async ({
   progress,
 }: {
   drawing: PosterDrawing;
+  /** The reverse of the sheet, the second page of a PDF. */
+  back?: PosterDrawing | null;
   format: ExportFormat;
   width: number;
   height: number;
@@ -388,8 +391,17 @@ export const exportPoster = async ({
   }
   const dpi = dpiFor(format, width, height);
   if (format === "pdf") {
+    const sides = back ? [drawing, back] : [drawing];
+    const pages: PdfPage[] = [];
+    for (const [index, side] of sides.entries()) {
+      pages.push(
+        await pageOf(side, box, dpi, background, (share) => {
+          progress((index + share) / sides.length);
+        })
+      );
+    }
     return {
-      bytes: await pdfOf(drawing, box, dpi, background, progress),
+      bytes: pdfOfPages(pages),
       dpi,
       mimeType,
       name,

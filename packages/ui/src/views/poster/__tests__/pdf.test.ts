@@ -73,3 +73,9 @@ test("a PDF of sheets has a page for each, every object where the table says", (
     expect(text.slice(offset).startsWith(`${index + 1} 0 obj`)).toBe(true);
   }
 });
+
+test("a PDF of several pages names them all", () => {
+  const page = { height: 100, pictures: [], width: 200 };
+  const text = new TextDecoder("latin1").decode(pdfOfPages([page, page]));
+  expect(text).toContain("/Count 2");
+});

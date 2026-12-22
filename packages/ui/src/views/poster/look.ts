@@ -11,6 +11,8 @@ import { DEFAULT_TONE, POSTER_PALETTES } from "./colours";
 import type { PosterPalette } from "./colours";
 import { FAN_FORMS } from "./fan";
 import type { FanForm } from "./fan";
+import { FOLD_TEXTS } from "./fold";
+import type { FoldText } from "./fold";
 import {
   POSTER_KINDS,
   POSTER_PARTS,
@@ -79,6 +81,13 @@ export interface PosterLook {
   otherParents: boolean;
   /** Tree: how the generations lie on the sheet. */
   treeForm: TreeForm;
+  /** Folded plan: the form that suits the sheet best, or one of them. */
+  foldForm: TreeForm | "auto";
+  /** Folded plan: how large its names are at least. */
+  foldText: FoldText;
+  /** Folded plan: what its back carries. */
+  foldCover: boolean;
+  foldRegister: boolean;
   /** Tree: boxes filled with their colour, ringed in it, or names alone. */
   boxStyle: BoxStyle;
   /** Tree: every other generation laid on a faint band. */
@@ -138,6 +147,10 @@ const DEFAULT_LOOK: PosterLook = {
   families: false,
   emptyFields: true,
   folded: true,
+  foldCover: true,
+  foldForm: "auto",
+  foldRegister: true,
+  foldText: "easy",
   foldMarks: true,
   font: "classic",
   generations: 4,
@@ -213,6 +226,14 @@ const read = (): PosterLook => {
       siblings: oneOf(field("siblings"), SIBLING_MODES, DEFAULT_LOOK.siblings),
       otherParents: field("otherParents") !== false,
       treeForm: oneOf(field("treeForm"), TREE_FORMS, DEFAULT_LOOK.treeForm),
+      foldCover: field("foldCover") !== false,
+      foldForm: oneOf(
+        field("foldForm"),
+        ["auto", ...TREE_FORMS] as const,
+        DEFAULT_LOOK.foldForm
+      ),
+      foldRegister: field("foldRegister") !== false,
+      foldText: oneOf(field("foldText"), FOLD_TEXTS, DEFAULT_LOOK.foldText),
       boxStyle: oneOf(field("boxStyle"), BOX_STYLES, DEFAULT_LOOK.boxStyle),
       bands: field("bands") !== false,
       portraits: field("portraits") === true,
@@ -265,9 +286,13 @@ export const usePosterLook = (): [
   return [look, change];
 };
 
-/** What can be made: a poster, or a card folded from an A4 sheet. */
-export const FORMATS = ["poster", "card"] as const;
+/** What can be made: a poster, a plan folded like a road map, or a card. */
+export const FORMATS = ["poster", "plan", "card"] as const;
 export type Format = (typeof FORMATS)[number];
+
+/** Only a tree is folded so far: the other kinds are a poster or a card. */
+export const formatsOf = (kind: PosterKind): readonly Format[] =>
+  kind === "tree" ? FORMATS : FORMATS.filter((format) => format !== "plan");
 
 /** Whether a person is only marked on the poster, which may also be no one. */
 export const marksSomeone = (kind: PosterKind, part: PosterPart) =>
@@ -289,7 +314,7 @@ export const posterShownOf = (route: Route): PosterShown => {
   const parts = POSTER_PARTS[kind];
   const part = oneOf(poster?.part, parts, parts[0] ?? "ancestors");
   return {
-    format: oneOf(poster?.format, FORMATS, "poster"),
+    format: oneOf(poster?.format, formatsOf(kind), "poster"),
     kind,
     part,
     // Only the stems and a timeline of everyone mark someone without being

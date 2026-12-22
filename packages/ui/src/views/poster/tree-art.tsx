@@ -10,11 +10,15 @@ import {
   BOX_WIDTH,
   boxName,
   NAME_LEADING,
-  NAME_ROOM,
+  NOTE_SIZE,
+  PARTNER_SIZE,
+  PARTNER_YEARS_SIZE,
   PORTRAIT_ROOM,
   PORTRAIT_SIZE,
   ROW_FONT,
   ROW_SPACING,
+  textRoomOf,
+  YEARS_SIZE,
 } from "./layout";
 import type {
   Band,
@@ -37,10 +41,6 @@ export interface TreeColours extends PaperColours {
   stroke: string;
 }
 
-const YEARS_SIZE = 2.8;
-const PARTNER_SIZE = 2.7;
-const PARTNER_YEARS_SIZE = 2.4;
-const NOTE_SIZE = 2.5;
 const CORNER = 2.4;
 /** How round the bends of a line are, in mm. */
 const BEND = 3;
@@ -186,14 +186,15 @@ const TreeBox = ({
   /** "1878–1941", as printed, or the person's lifespan. */
   const yearsOf = (personId: string, given: string | undefined): string =>
     given ?? words.years(personId);
+  const { middle, width: room } = textRoomOf(box);
   const { lines, fontSize } = boxName(
     words.name(box.personId, nameStyle),
-    measure
+    measure,
+    room
   );
   const { fill, edge, mark: stroke } = boxPaint(box, boxStyle, colours);
   const ink = inkOn(fill, colours.ink, colours.box);
   const quiet = mix(ink, fill, 0.35);
-  const middle = box.x + BOX_WIDTH / 2;
   // Children with several partners: each partner gets a number, and each
   // child the number of the one it is from.
   const numbered = box.partners.length > 1;
@@ -293,8 +294,8 @@ const TreeBox = ({
         <line
           stroke={mix(ink, fill, 0.8)}
           strokeWidth={inked(0.2, colours)}
-          x1={box.x + PAD * 2}
-          x2={box.x + BOX_WIDTH - PAD * 2}
+          x1={middle - room / 2 + PAD}
+          x2={middle + room / 2 - PAD}
           y1={datesY + 2.6}
           y2={datesY + 2.6}
         />
@@ -307,7 +308,7 @@ const TreeBox = ({
             fill={ink}
             fontSize={Math.min(
               PARTNER_SIZE,
-              NAME_ROOM / Math.max(measure(`${mark}${name}`), 1)
+              room / Math.max(measure(`${mark}${name}`), 1)
             )}
             key={partnerId}
             textAnchor="middle"
@@ -330,10 +331,7 @@ const TreeBox = ({
       {box.note ? (
         <text
           fill={quiet}
-          fontSize={Math.min(
-            NOTE_SIZE,
-            NAME_ROOM / Math.max(measure(box.note), 1)
-          )}
+          fontSize={Math.min(NOTE_SIZE, room / Math.max(measure(box.note), 1))}
           fontStyle="italic"
           textAnchor="middle"
           x={middle}

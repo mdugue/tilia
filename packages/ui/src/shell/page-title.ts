@@ -154,9 +154,9 @@ const posterPage = (
         })
       : "";
   const what =
-    format === "card"
-      ? `${translate(`poster:kind.${kind}`)} · ${translate("poster:format.card")}`
-      : translate(`poster:kind.${kind}`);
+    format === "poster"
+      ? translate(`poster:kind.${kind}`)
+      : `${translate(`poster:kind.${kind}`)} · ${translate(`poster:format.${format}`)}`;
   return [about, what, view].filter(Boolean);
 };
 

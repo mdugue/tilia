@@ -290,9 +290,50 @@ export default {
     label:
       "Hoja {{name}} · fila {{row}} de {{rows}}, columna {{column}} de {{columns}}",
   },
+  plan: {
+    anyForm: "Según la hoja",
+    anyFormShort: "Posición según la hoja",
+    panels: "{{columns}} × {{rows}} paneles",
+    paper: {
+      "A3-across": "A3 horizontal",
+      "A3-upright": "A3 vertical",
+      "A4-across": "A4 horizontal",
+      "A4-upright": "A4 vertical",
+    },
+    side: { label: "Cara", front: "Anverso", back: "Reverso" },
+    text: {
+      label: "Tamaño del texto",
+      compact: "Compacto",
+      easy: "Cómodo",
+      large: "Grande",
+    },
+    cover: "Portada con el título",
+    clear: "Ningún nombre queda sobre un pliegue.",
+    crossed_one: "{{count}} nombre queda sobre un pliegue.",
+    crossed_other: "{{count}} nombres quedan sobre un pliegue.",
+    back: "El reverso",
+    leftOut_one: "{{count}} nombre ya no cabe en el índice.",
+    leftOut_other: "{{count}} nombres ya no caben en el índice.",
+    tooSmall: "Con menos personas, los nombres salen más grandes.",
+    howTo: "La letra y el número indican el panel del anverso.",
+    printHint:
+      "Imprime a doble cara y elige «Tamaño real» o 100 % en el cuadro de impresión.",
+    steps: {
+      title: "Cómo plegarlo",
+      printShort: "Imprime a doble cara, volteando por el borde corto.",
+      printLong: "Imprime a doble cara, volteando por el borde largo.",
+      cut: "El mapa cabe en una hoja {{paper}}. Recórtalo a su medida.",
+      cutRoll: "El mapa se imprime en rollo. Pide que lo recorten a su medida.",
+      rows: "Con el anverso hacia arriba, dobla la hoja hacia arriba por el primer pliegue horizontal, hacia abajo por el siguiente y así en zigzag.",
+      columns:
+        "Dobla la tira hacia la izquierda por el pliegue izquierdo, hacia la derecha por el siguiente y así en zigzag hasta el final.",
+      turn: "Dale la vuelta. La portada queda delante.",
+    },
+  },
   format: {
     label: "Qué crear",
     poster: "Póster",
+    plan: "Mapa plegable",
     card: "Tarjeta",
   },
   card: {
