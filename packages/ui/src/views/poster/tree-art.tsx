@@ -215,7 +215,7 @@ const TreeBox = ({
   const datesY = nameTop + (lines.length - 1) * (fontSize * NAME_LEADING) + 4.4;
   const bare = boxStyle === "text" && box.role !== "root";
   return (
-    <g {...personMark(box.personId, box.hue)}>
+    <g {...personMark(box.personId, box.hue, box.partners)}>
       <rect
         fill={fill}
         fillOpacity={bare ? 0 : 1}

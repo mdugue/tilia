@@ -105,7 +105,11 @@ export const FanPosterArt = ({
         />
       ))}
       <circle
-        {...personMark(centre.personId)}
+        {...personMark(
+          centre.personId,
+          undefined,
+          centre.partnerId ? [centre.partnerId] : []
+        )}
         cx={centre.x}
         cy={centre.y}
         fill={fill}

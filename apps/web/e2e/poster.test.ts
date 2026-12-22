@@ -18,7 +18,13 @@ import {
   textbox,
   toast,
 } from "./harness/query";
-import { choose, openRoute, saveFile } from "./harness/steps";
+import {
+  choose,
+  expectPinchZooms,
+  openRoute,
+  pickPerson,
+  saveFile,
+} from "./harness/steps";
 import { t } from "./harness/text";
 
 /** Opens Gestalten at `route`. */
@@ -206,6 +212,41 @@ e2e(
     const svg = await readFile(file, "utf-8");
     expect(svg).toContain("Unsere Familie");
     expect(svg).toContain("Dieter Wolf");
+  }
+);
+
+// Names on a poster are painted, so the browser's own find sees none of
+// them: Cmd/Ctrl+F opens the person search among those on the poster, and
+// the view goes to the person and frames them.
+e2e(
+  "Ctrl+F finds a person on a painted poster and leads to them",
+  async (app) => {
+    const page = await openGestalten(app, "/poster?kind=stems&part=everyone");
+    const poster = page.getByRole("img", {
+      name: t("poster:previewLabel", { title: DEMO_PROJECT_NAME }),
+    });
+    await expect(poster).toHaveAttribute("aria-busy", "false");
+    const widthOf = async () => {
+      const box = await poster.boundingBox();
+      return box?.width ?? 0;
+    };
+    const whole = await widthOf();
+
+    await page.keyboard.press("ControlOrMeta+f");
+    await pickPerson(page, t("poster:find.action"), "Wolf, Dieter");
+    const said = page.getByRole("status").filter({ hasText: "Dieter Wolf" });
+    await expect(said).toBeVisible();
+    // Close enough to read the name.
+    await expect.poll(widthOf).toBeGreaterThan(whole * 1.5);
+
+    await button(said, t("poster:mark.clear")).click();
+    await expect(said).toHaveCount(0);
+
+    // The poster alone on screen can be searched just as well.
+    await button(page, t("common:canvas.fullView")).click();
+    await page.keyboard.press("ControlOrMeta+f");
+    await pickPerson(page, t("poster:find.action"), "Wolf, Dieter");
+    await expect(said).toBeVisible();
   }
 );
 
@@ -657,6 +698,82 @@ e2e(
       "aria-pressed",
       "true"
     );
+  }
+);
+
+// Whole, a drag opens the plan; brought closer, it moves the plan instead.
+e2e(
+  "a folded plan is zoomed and moved without opening it",
+  { fixture: "lindner-media" },
+  async (app) => {
+    const page = await openGestalten(app, "/poster?kind=fan&part=ancestors");
+    await openSection(page, t("poster:sections.paper"));
+    await byRole(
+      page.getByRole("radiogroup", { name: t("poster:format.label") }),
+      "radio",
+      t("poster:format.plan")
+    ).click();
+    await byRole(
+      page.getByRole("radiogroup", { name: t("poster:plan.side.label") }),
+      "radio",
+      t("poster:plan.side.folded")
+    ).click();
+    const title = t("poster:defaultTitle.ancestors", { name: "Sabine Wolf" });
+    const plan = page.getByRole("img", {
+      name: t("poster:plan.unfold.preview", { title }),
+    });
+    const closed = button(page, t("poster:plan.unfold.closed"));
+    await expectPinchZooms(page, plan);
+
+    const box = await plan.boundingBox();
+    const middle = {
+      x: (box?.x ?? 0) + (box?.width ?? 0) / 2,
+      y: (box?.y ?? 0) + (box?.height ?? 0) / 2,
+    };
+    const drag = async () => {
+      await page.mouse.move(middle.x, middle.y);
+      await page.mouse.down();
+      await page.mouse.move(middle.x + 120, middle.y, { steps: 6 });
+      await page.mouse.up();
+    };
+    await button(page, t("common:canvas.zoomIn")).click();
+    await button(page, t("common:canvas.zoomIn")).click();
+    const left = async () => {
+      const now = await plan.boundingBox();
+      return now?.x ?? 0;
+    };
+    const width = async () => {
+      const now = await plan.boundingBox();
+      return now?.width ?? 0;
+    };
+    // Both steps of the zoom have arrived.
+    await expect.poll(width).toBeCloseTo((box?.width ?? 0) * 1.25 ** 2, 0);
+    const before = await left();
+    await drag();
+    await expect.poll(left).toBeGreaterThan(before + 50);
+    await expect(closed).toHaveAttribute("aria-pressed", "true");
+
+    // The full view shows more of it, at the same size.
+    const close = await width();
+    await button(page, t("common:canvas.fullView")).click();
+    await expect(closed).toBeVisible();
+    await expect(pageTitle(page, t("poster:title"))).toBeHidden();
+    await button(page, t("common:canvas.leaveFullView")).click();
+    await expect(pageTitle(page, t("poster:title"))).toBeVisible();
+    await expect.poll(width).toBeCloseTo(close, 0);
+
+    // A stop shows the whole plan again, and then a drag opens it.
+    await closed.click();
+    await expect.poll(left).toBeCloseTo(box?.x ?? 0, 0);
+    await drag();
+    await expect(closed).toHaveAttribute("aria-pressed", "false");
+
+    // Whole before the full view, whole in it and after it.
+    const whole = await width();
+    await button(page, t("common:canvas.fullView")).click();
+    await expect.poll(width).toBeGreaterThan(whole + 20);
+    await button(page, t("common:canvas.leaveFullView")).click();
+    await expect.poll(width).toBeCloseTo(whole, 0);
   }
 );
 

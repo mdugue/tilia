@@ -583,6 +583,12 @@ export default {
     all: "Tout réinitialiser",
     done: "Réglages réinitialisés",
   },
+  find: {
+    action: "Trouver une personne",
+    among: "La recherche porte sur toutes les personnes de ce poster.",
+    next: "Emplacement suivant",
+    place: "{{name}}, emplacement {{position}} sur {{total}}",
+  },
   mark: {
     notice: "Descendants de {{name}} mis en valeur",
     clear: "Retirer la mise en valeur",

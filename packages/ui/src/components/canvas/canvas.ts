@@ -22,11 +22,19 @@ import {
   wheelZoomFactor,
 } from "./gestures";
 import type { DragSample, Velocity, WheelMemory } from "./gestures";
-import { homeView, homeZoom, startView, zoomToFit } from "./placement";
+import {
+  closeView,
+  homeView,
+  homeZoom,
+  sameRect,
+  startView,
+  zoomToFit,
+} from "./placement";
 import { bindTrackpadPinch } from "./trackpad-pinch";
 
 const DEFAULT_MIN_ZOOM = 0.1;
 const DEFAULT_MAX_ZOOM = 4;
+/** Room left around what is shown whole, on every side. */
 const FIT_PADDING = 24;
 /** Room kept around a revealed box, clear of the chrome at the edges. */
 const REVEAL_PADDING = 56;
@@ -73,6 +81,11 @@ export interface CanvasController {
   hold: (dx: number, dy: number) => ScreenPoint;
   /** Glides the least distance that shows a box, if it fits the frame. */
   reveal: (rect: CanvasRect) => void;
+  /**
+   * Glides to a box in the middle of the frame, close enough to read it:
+   * at `zoom`, or as near as the view already is.
+   */
+  show: (rect: CanvasRect, zoom: number) => void;
   zoomIn: () => void;
   zoomOut: () => void;
 }
@@ -89,6 +102,8 @@ export interface CanvasOptions {
   maxZoom?: number;
   /** Fitting zooms in no further than this. */
   fitMaxZoom?: number;
+  /** The room left around what is shown whole, in pixels. */
+  fitPadding?: number;
   /** What screen readers hear after a zoom key. */
   zoomMessage: (percent: number) => string;
   /** A press on empty space that was not a drag. */
@@ -124,6 +139,13 @@ export interface CanvasOptions {
    * to leave the key to the nearest item that way.
    */
   itemMove?: (event: KeyboardEvent, from: string) => string | undefined;
+  /**
+   * The canvas has the screen to itself. On the way there and back, and when
+   * the screen is turned meanwhile, the view goes along with its frame:
+   * where it stood as it was laid (whole, at its start) it is laid anew,
+   * otherwise what was in the middle stays there.
+   */
+  full?: boolean;
   controller?: CanvasController;
   /**
    * What scrolling does: `auto` zooms with a mouse wheel and pans with a
@@ -178,6 +200,11 @@ export const prefersReducedMotion = (): boolean =>
  * the systems take for their own long press, so a context menu comes first.
  */
 const HOLD_TIME = 600;
+/**
+ * After the full view ends, the frame changes once more, or several times
+ * while the system gives the screen back: this long the view follows, in ms.
+ */
+const FOLLOW_TIME = 2000;
 /** A hand that stopped moving the view this long has let it rest, in ms. */
 const REST_TIME = 160;
 
@@ -259,6 +286,12 @@ export const canvas = definePrimitive({
     // resizes leave it alone, so nothing moves under the pointer when a
     // side panel opens.
     let placed = false;
+    /** How the view was laid, as long as no hand has moved it since. */
+    let laid: (() => void) | null = null;
+    /** Where the frame's corner is on the screen. */
+    let corner: ScreenPoint = { x: 0, y: 0 };
+    let wasFull = false;
+    let followsUntil = 0;
     // A drag that is let go while moving runs out; these follow it.
     let dragTrail: DragSample[] = [];
     let coasting = 0;
@@ -286,13 +319,15 @@ export const canvas = definePrimitive({
     };
     context.onDestroy(stopCoast);
 
+    const fitPadding = (): number =>
+      context.options().fitPadding ?? FIT_PADDING;
     const isPicture = (): boolean => context.options().picture === true;
     /** The zoom at which a picture shows whole: it never gets smaller. */
     const wholeZoom = (): number => {
       const { bounds, frame } = context.store.get();
       return Math.min(
         context.options().fitMaxZoom ?? 1,
-        Math.max(zoomToFit(bounds, frame, FIT_PADDING), Number.EPSILON)
+        Math.max(zoomToFit(bounds, frame, fitPadding()), Number.EPSILON)
       );
     };
 
@@ -330,6 +365,7 @@ export const canvas = definePrimitive({
           dragTrail = [];
         }
         if (byUser) {
+          laid = null;
           context.store.set({ gliding: false });
         }
         place(value);
@@ -416,7 +452,7 @@ export const canvas = definePrimitive({
       if (bounds.right > bounds.left && bounds.bottom > bounds.top) {
         viewport.fit(bounds, {
           maxZoom: context.options().fitMaxZoom,
-          padding: FIT_PADDING,
+          padding: fitPadding(),
         });
       }
     };
@@ -432,10 +468,10 @@ export const canvas = definePrimitive({
         frame,
         viewport.get().zoom,
         HOME_ZOOM,
-        FIT_PADDING,
+        fitPadding(),
         { minZoom: context.options().minZoom ?? DEFAULT_MIN_ZOOM }
       );
-      viewport.setViewport(homeView(bounds, home, frame, zoom, FIT_PADDING));
+      viewport.setViewport(homeView(bounds, home, frame, zoom, fitPadding()));
     };
 
     const startNow = (): void => {
@@ -447,7 +483,7 @@ export const canvas = definePrimitive({
         frame,
         home: options.home,
         minZoom: options.minZoom ?? DEFAULT_MIN_ZOOM,
-        padding: FIT_PADDING,
+        padding: fitPadding(),
         reading: HOME_ZOOM,
       });
       if (start) {
@@ -457,7 +493,63 @@ export const canvas = definePrimitive({
       }
     };
 
+    // A picture that takes another size (one that fills its frame) stays
+    // whole if it was.
+    let fitted = context.store.get().bounds;
+    context.onDestroy(
+      context.store.subscribe(() => {
+        const { bounds, whole } = context.store.get();
+        const same = sameRect(bounds, fitted);
+        fitted = bounds;
+        if (!same && placed && whole && isPicture()) {
+          fitNow();
+        }
+      })
+    );
+
+    const lay = (how: () => void): void => {
+      laid = how;
+      how();
+    };
+
+    /** Whether the view goes along with its frame now (`full`). */
+    const follows = (): boolean => {
+      const full = context.options().full === true;
+      const now = performance.now();
+      if (full !== wasFull) {
+        wasFull = full;
+        followsUntil = now + FOLLOW_TIME;
+      }
+      return full || now < followsUntil;
+    };
+
+    /**
+     * The frame is another one: the content first stays where it was on the
+     * screen, then glides to its place in the new frame.
+     */
+    const followFrame = (
+      before: CanvasState["frame"],
+      moved: ScreenPoint
+    ): void => {
+      const { frame, gliding } = context.store.get();
+      const now = viewport.get();
+      if (!gliding) {
+        place({ ...now, x: now.x - moved.x, y: now.y - moved.y });
+      }
+      glide(
+        laid ??
+          (() => {
+            viewport.setViewport({
+              x: now.x + (frame.width - before.width) / 2,
+              y: now.y + (frame.height - before.height) / 2,
+              zoom: now.zoom,
+            });
+          })
+      );
+    };
+
     const zoomBy = (factor: number, at?: ScreenPoint): void => {
+      laid = null;
       glide(() => {
         viewport.zoomBy(factor, at);
       });
@@ -520,10 +612,14 @@ export const canvas = definePrimitive({
         dragTrail = [];
       },
       fit: () => {
-        glide(fitNow);
+        glide(() => {
+          lay(fitNow);
+        });
       },
       start: () => {
-        glide(startNow);
+        glide(() => {
+          lay(startNow);
+        });
       },
       /** A press takes hold of the view: whatever still moved it stops. */
       grab: (): void => {
@@ -535,7 +631,9 @@ export const canvas = definePrimitive({
         if (!home) {
           return;
         }
-        glide(centreOnHome);
+        glide(() => {
+          lay(centreOnHome);
+        });
       },
       /** A drag let go while still moving runs out instead of stopping dead. */
       letGo: (): void => {
@@ -547,6 +645,7 @@ export const canvas = definePrimitive({
       },
       hold: (dx: number, dy: number): ScreenPoint => {
         stopCoast();
+        laid = null;
         const before = viewport.get();
         context.store.set({ gliding: false });
         viewport.panBy(-dx * before.zoom, -dy * before.zoom);
@@ -564,11 +663,14 @@ export const canvas = definePrimitive({
       /** A surface that is only looked at pans with a hand. */
       handPointer: (): boolean => context.options().wheelZooms === true,
       inWorld,
-      resize: (width: number, height: number): void => {
+      resize: (el: Element, width: number, height: number): void => {
         const { frame } = context.store.get();
         if (frame.width === width && frame.height === height) {
           return;
         }
+        const { left, top } = el.getBoundingClientRect();
+        const moved = { x: left - corner.x, y: top - corner.y };
+        corner = { x: left, y: top };
         const { whole } = context.store.get();
         context.store.set({ frame: { height, width } });
         if (width === 0 || height === 0) {
@@ -576,7 +678,14 @@ export const canvas = definePrimitive({
         }
         if (!placed) {
           placed = true;
-          startNow();
+          follows();
+          lay(startNow);
+        } else if (follows()) {
+          // Whole however it came to be: also dragged, or zoomed out by hand.
+          if (whole && isPicture()) {
+            laid = fitNow;
+          }
+          followFrame(frame, moved);
         } else if (isPicture()) {
           // What was whole stays whole, what was close keeps its edges.
           const now = viewport.get();
@@ -597,6 +706,7 @@ export const canvas = definePrimitive({
           (rect.right - rect.left) * zoom + 2 * REVEAL_PADDING <= frame.width &&
           (rect.bottom - rect.top) * zoom + 2 * REVEAL_PADDING <= frame.height;
         if (fits) {
+          laid = null;
           glide(() => {
             // Not a move of the user's: those end a glide.
             viewport.reveal(
@@ -606,6 +716,21 @@ export const canvas = definePrimitive({
             );
           });
         }
+      },
+      show: (rect: CanvasRect, zoom: number): void => {
+        const { frame } = context.store.get();
+        const { maxZoom = DEFAULT_MAX_ZOOM } = context.options();
+        // Whoever is closer already stays there, if the box fits.
+        const now = Math.min(
+          viewport.get().zoom,
+          zoomToFit(rect, frame, REVEAL_PADDING)
+        );
+        const near = Math.min(maxZoom, Math.max(zoom, now));
+        glide(() => {
+          viewport.setViewport(closeView(rect, frame, near, REVEAL_PADDING), {
+            reason: "imperative",
+          });
+        });
       },
       settle: () => {
         context.store.set({ gliding: false });
@@ -668,6 +793,7 @@ export const canvas = definePrimitive({
         if (!way || !isPicture() || whole || withModifier) {
           return false;
         }
+        laid = null;
         glide(() => {
           viewport.panBy(
             way.x * frame.width * KEY_PAN,
@@ -688,7 +814,9 @@ export const canvas = definePrimitive({
         } else if (context.store.get().whole) {
           zoomBy(PICTURE_PRESS_ZOOM, at);
         } else {
-          glide(fitNow);
+          glide(() => {
+            lay(fitNow);
+          });
         }
       },
       zoomIn: () => {
@@ -705,6 +833,8 @@ export const canvas = definePrimitive({
     bounds: "value",
     controller: "value",
     fitMaxZoom: "number",
+    fitPadding: "number",
+    full: "boolean",
     home: "value",
     itemMove: "action",
     maxZoom: "number",
@@ -800,13 +930,13 @@ export const canvas = definePrimitive({
       bind: (el, { api }) => {
         const observer = new ResizeObserver(([entry]) => {
           if (entry) {
-            api.resize(entry.contentRect.width, entry.contentRect.height);
+            api.resize(el, entry.contentRect.width, entry.contentRect.height);
           }
         });
         observer.observe(el);
         // The first size at once, not a frame later: a view that is fitted
         // with its page can be the place a page closes into (ADR 009).
-        api.resize(el.clientWidth, el.clientHeight);
+        api.resize(el, el.clientWidth, el.clientHeight);
 
         // A press on empty space pans at once. A press on an item pans once
         // it has moved far enough to be a drag; the viewport only starts

@@ -2,8 +2,8 @@ import { usePreference } from "@ui-sdk/react/preferences";
 import { createParts } from "@ui-sdk/react/primitive";
 import { Toolbar, ToolbarButton } from "@ui-sdk/react/toolbar";
 import {
+  FullscreenIcon,
   LocateFixedIcon,
-  MaximizeIcon,
   MinusIcon,
   PlusIcon,
 } from "lucide-react";
@@ -13,9 +13,11 @@ import { useTranslation } from "../../i18n";
 import { KeyStrip } from "../../keys/key-strip";
 import { KeyTip } from "../../keys/key-tip";
 import { useIsMobile } from "../../lib/use-media-query";
+import { useFullView } from "../../state/full-view";
 import { canvasScrollPreference } from "../../state/settings";
 import { openContextMenu } from "../context-menu";
 import type { MenuAction } from "../context-menu";
+import { useFullViewAction } from "../full-view-button";
 import { canvas } from "./canvas";
 import type { CanvasController, CanvasOptions, ScreenPoint } from "./canvas";
 
@@ -33,14 +35,15 @@ const ITEM_OR_CONTROL =
   "a, button, [role='button'], [role='link'], [data-slot='toolbar']";
 
 /**
- * Zoom in, zoom out, fit and the way home: once for the buttons and the
- * menu, where they are a group of their own after the view's entries.
+ * Zoom in, zoom out, fit, the way home and the full view: once for the
+ * buttons and the menu, where they are a group of their own after the view's entries.
  */
 const useZoomActions = (
   controller: CanvasController,
   homeLabel: string | undefined
 ): MenuAction[] => {
   const { t } = useTranslation("common");
+  const fullView = useFullViewAction();
   const actions: MenuAction[] = [
     {
       command: "tree.zoomIn",
@@ -59,7 +62,7 @@ const useZoomActions = (
     },
     {
       command: "tree.fit",
-      icon: MaximizeIcon,
+      icon: FullscreenIcon,
       id: "fit",
       label: t("canvas.fit"),
       run: controller.fit,
@@ -74,6 +77,9 @@ const useZoomActions = (
       run: controller.home,
     });
   }
+  if (fullView) {
+    actions.push(fullView);
+  }
   return actions;
 };
 
@@ -84,7 +90,7 @@ const ZoomButton = ({
   action: MenuAction;
   vertical: boolean;
 }) => {
-  const { command, icon: Icon, label, run } = action;
+  const { command, icon: Icon, id, label, run } = action;
   return (
     <KeyTip
       command={command}
@@ -92,7 +98,12 @@ const ZoomButton = ({
       label={label}
       side={vertical ? "right" : "top"}
     >
-      <ToolbarButton aria-label={label} data-variant="ghost" onClick={run}>
+      <ToolbarButton
+        aria-label={label}
+        data-tool={id}
+        data-variant="ghost"
+        onClick={run}
+      >
         {Icon ? <Icon aria-hidden="true" /> : null}
       </ToolbarButton>
     </KeyTip>
@@ -114,7 +125,10 @@ const ZoomControls = ({ actions }: { actions: MenuAction[] }) => {
   );
 };
 
-interface CanvasProps extends Omit<CanvasOptions, "scroll" | "zoomMessage"> {
+interface CanvasProps extends Omit<
+  CanvasOptions,
+  "full" | "scroll" | "zoomMessage"
+> {
   controller: CanvasController;
   /** Accessible name of the surface. */
   label: string;
@@ -163,9 +177,11 @@ export const Canvas = ({
   const { t } = useTranslation("common");
   const zoomActions = useZoomActions(controller, homeLabel);
   const { value: scroll } = usePreference(canvasScrollPreference);
+  const full = useFullView((state) => state.on);
   return (
     <parts.Root
       {...options}
+      full={full}
       scroll={scroll}
       aria-description={description}
       aria-label={label}

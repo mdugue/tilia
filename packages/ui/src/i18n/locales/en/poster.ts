@@ -581,6 +581,12 @@ export default {
     all: "Reset everything to default",
     done: "Reset to default",
   },
+  find: {
+    action: "Find a person",
+    among: "Searches everyone on this poster.",
+    next: "Next place",
+    place: "{{name}}, place {{position}} of {{total}}",
+  },
   mark: {
     notice: "Descendants of {{name}} highlighted",
     clear: "Remove highlight",

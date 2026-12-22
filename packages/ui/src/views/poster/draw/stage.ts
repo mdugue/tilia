@@ -276,6 +276,8 @@ export const createStage = (
     const left = sheet.left - base.left + layer.scrollLeft;
     const top = sheet.top - base.top + layer.scrollTop;
     over.style.transform = `translate(${left}px, ${top}px) scale(${zoom})`;
+    // As the canvas tells its world: a line over the sheet keeps its width.
+    over.style.setProperty("--canvas-zoom", String(zoom));
     if (!painted) {
       return zoom;
     }

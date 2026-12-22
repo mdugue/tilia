@@ -62,6 +62,7 @@ export const Page = ({
       >
         <header
           className="border-border flex min-h-12 shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-b px-2 py-1.5 max-md:pt-[max(0.375rem,env(safe-area-inset-top))] md:px-3 md:py-2"
+          data-beside=""
           data-drag-region
           data-slot="page-header"
         >
@@ -96,7 +97,10 @@ export const Page = ({
         </header>
       </ViewTransition>
       {toolbar ? (
-        <div className="border-border flex shrink-0 flex-wrap items-center gap-1.5 border-b px-3 py-1.5 md:px-4 md:py-2">
+        <div
+          className="border-border flex shrink-0 flex-wrap items-center gap-1.5 border-b px-3 py-1.5 md:px-4 md:py-2"
+          data-beside=""
+        >
           {toolbar}
         </div>
       ) : null}

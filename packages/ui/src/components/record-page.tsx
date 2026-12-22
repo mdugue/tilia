@@ -335,6 +335,7 @@ export const RecordPage = ({
                   ? "urahn-scroll urahn-page xl:min-h-0"
                   : "mx-auto w-full max-w-7xl"
               }
+              data-beside=""
               ref={columnRef}
             >
               <div
