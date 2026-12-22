@@ -51,6 +51,7 @@ import type {
   IncomingTree,
   MediaFileRef,
   MergeOptions,
+  MergePlan,
   OpenProject,
   PickedFile,
   ProjectRef,
@@ -1057,22 +1058,33 @@ export const readToMerge = async (
   return { family, incoming };
 };
 
+/** What merging a file wrote, and how far the change history grew by it. */
+export interface MergedFile {
+  plan: MergePlan;
+  /** `undoDepth` before and after: the files of a GEDZIP are steps too. */
+  depth: { before: number; after: number };
+}
+
 /**
  * Merges a family file into the open tree as one step of the change
  * history (D-106). The file is read again, now keeping the files of a
- * GEDZIP, and `choose` pairs it with the tree as it is at that moment.
+ * GEDZIP, and `choose` pairs it with the tree as it was before.
  * Not while an edit page is open, whose Save is the only thing that writes.
  */
 export const mergeFile = async (
   family: PickedFile,
   choose: (here: TreeSnapshot, incoming: IncomingTree) => MergeOptions
-): Promise<void> => {
+): Promise<MergedFile | null> => {
   const store = storeAtOnce("Merging a file");
   const { project } = useApp.getState();
   if (!project) {
-    return;
+    return null;
   }
-  await asLongWork(async () => {
+  const merged = await asLongWork(async () => {
+    const before = await store.undoDepth();
+    // Read before the file's media are stored: what is said of an item goes
+    // by whether it was here already.
+    const here = await store.snapshot();
     const incoming = await readIncoming(
       {
         derivatives: requirePlatform().derivatives,
@@ -1082,7 +1094,6 @@ export const mergeFile = async (
       family.bytes,
       { fileName: family.name, now: Date.now() }
     );
-    const here = await store.snapshot();
     const plan = planMerge(here, incoming, choose(here, incoming));
     // The index is built anew after it, as after an import.
     await store.write(
@@ -1092,8 +1103,29 @@ export const mergeFile = async (
       { reindex: false }
     );
     await store.rebuildSearchIndex();
+    return { depth: { after: await store.undoDepth(), before }, plan };
   });
   await refresh();
+  return merged;
+};
+
+/**
+ * Takes a merged file back, with the files it brought, as long as nothing
+ * was changed since. False when something was.
+ */
+export const undoMerge = async ({
+  depth,
+}: Pick<MergedFile, "depth">): Promise<boolean> => {
+  const store = storeToStep("Undo");
+  if ((await store.undoDepth()) !== depth.after) {
+    return false;
+  }
+  for (let left = depth.after - depth.before; left > 0; left -= 1) {
+    // Each file of a GEDZIP is a step; the index is built once, at the end.
+    await store.undo({ reindex: left === 1 });
+  }
+  await refresh();
+  return true;
 };
 
 /**

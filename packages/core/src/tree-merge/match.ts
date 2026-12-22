@@ -1,18 +1,5 @@
-import { computeFacts } from "../sanity/context";
-import {
-  isCloselyDated,
-  isUnknownName,
-  livedApart,
-  nameKeysOf,
-  sexesConflict,
-  shares,
-  yearRangeOf,
-  yearsClose,
-  yearsConflict,
-} from "../sanity/likeness";
-import type { YearRange } from "../sanity/likeness";
-import type { Sex } from "../schema";
-import { comparableSex, relativesOf } from "../snapshot/selectors";
+import { isCloselyDated, shares } from "../sanity/likeness";
+import { relativesOf } from "../snapshot/selectors";
 import type { KinRelation } from "../snapshot/selectors";
 import type { Person, TreeSnapshot } from "../snapshot/types";
 import {
@@ -20,9 +7,12 @@ import {
   fileIdentitiesOf,
   identitiesOf,
 } from "../store/merge";
+import { datedAlike, fits, looksLike, sketchOf, Sketches } from "./sketch";
+import type { Sketch } from "./sketch";
 
 /**
  * How a person of the file was found in the open tree, surest first:
+ * - `chosen`: the user said so;
  * - `identity`: both carry the same `UID` (D-105), the file came from here
  *   or from a copy of it;
  * - `reference`: the same number in the same list (`REFN` with `TYPE`,
@@ -32,9 +22,15 @@ import {
  * - `similar`: the only person here with the same names (by sound) and a
  *   birth or death within two years, or the same open birth ("after 1900");
  *   where a birth is not known, a relative of the same name whose dates fit
- *   as well counts instead.
+ *   as well counts instead. If a second person of the file fits as well,
+ *   none of them is paired.
  */
-export type PairBasis = "identity" | "reference" | "family" | "similar";
+export type PairBasis =
+  | "chosen"
+  | "identity"
+  | "reference"
+  | "family"
+  | "similar";
 
 export interface PersonPair {
   incomingId: string;
@@ -42,68 +38,13 @@ export interface PersonPair {
   basis: PairBasis;
 }
 
-interface Sketch {
-  sex: Sex;
-  /** Phonetic keys of the given names, of every name the person has. */
-  given: ReadonlySet<string>;
-  /** `surname|given` phonetic keys, of every name the person has. */
-  full: ReadonlySet<string>;
-  /** No given name is known ("N. N."): the name says nothing on its own. */
-  isUnnamed: boolean;
-  /** Like `full`, without the names that are not known. */
-  named: ReadonlySet<string>;
-  birth: YearRange | null;
-  death: YearRange | null;
+/** What the user said about persons of the file, by their row id there. */
+export interface PairingAnswers {
+  /** They are no one here, and nobody is found through them. */
+  apart?: ReadonlySet<string>;
+  /** They are this person here. */
+  same?: ReadonlyMap<string, string>;
 }
-
-const sketchOf = (snapshot: TreeSnapshot, personId: string): Sketch => {
-  const given = new Set<string>();
-  const full = new Set<string>();
-  for (const name of snapshot.namesByPerson.get(personId) ?? []) {
-    if (name.cologneGiven) {
-      given.add(name.cologneGiven);
-      if (name.cologneSurname) {
-        full.add(`${name.cologneSurname}|${name.cologneGiven}`);
-      }
-    }
-  }
-  const { birth, death } = computeFacts(snapshot, personId);
-  return {
-    birth: yearRangeOf(snapshot, birth),
-    death: yearRangeOf(snapshot, death),
-    full,
-    given,
-    isUnnamed: (snapshot.namesByPerson.get(personId) ?? []).every((name) =>
-      isUnknownName(name.given)
-    ),
-    named: nameKeysOf(snapshot, personId),
-    sex: comparableSex(snapshot, personId),
-  };
-};
-
-/** The two dates say the same: close to each other, or the same open date. */
-const yearsAgree = (a: YearRange | null, b: YearRange | null): boolean =>
-  a !== null &&
-  b !== null &&
-  (yearsClose(a, b) || (a[0] === b[0] && a[1] === b[1]));
-
-/** Nothing speaks against the two being one person. */
-const fits = (a: Sketch, b: Sketch): boolean =>
-  !sexesConflict(a.sex, b.sex) &&
-  !yearsConflict(a.birth, b.birth) &&
-  !yearsConflict(a.death, b.death) &&
-  !livedApart(a, b);
-
-/**
- * A birth or death is known on both sides and agrees. "Died after 1900" on
- * both sides is true of too many to say so.
- */
-const datedAlike = (a: Sketch, b: Sketch): boolean =>
-  yearsAgree(a.birth, b.birth) || yearsClose(a.death, b.death);
-
-/** A relative of the same given name whom nothing speaks against. */
-const looksLike = (a: Sketch, b: Sketch): boolean =>
-  shares(a.given, b.given) && fits(a, b);
 
 /** Numbers in a list that name a person outside this tree. */
 const referenceKeysOf = (person: Person): string[] => {
@@ -125,11 +66,28 @@ const referenceKeysOf = (person: Person): string[] => {
   return keys;
 };
 
+/** The persons under one of these names that pass, each once. */
+const namesakes = (
+  names: ReadonlySet<string>,
+  index: ReadonlyMap<string, readonly string[]>,
+  passes: (personId: string) => boolean
+): string[] => {
+  const found = new Set<string>();
+  for (const key of names) {
+    for (const personId of index.get(key) ?? []) {
+      if (!found.has(personId) && passes(personId)) {
+        found.add(personId);
+      }
+    }
+  }
+  return [...found];
+};
+
 class Pairing {
   readonly pairs: PersonPair[] = [];
   readonly hereOf = new Map<string, string>();
   readonly taken = new Set<string>();
-  private readonly sketches = new Map<string, Sketch>();
+  private readonly sketches: Sketches;
   readonly here: TreeSnapshot;
   readonly incoming: TreeSnapshot;
   /** Persons of the file the user said are no one here. */
@@ -143,16 +101,24 @@ class Pairing {
     this.here = here;
     this.incoming = incoming;
     this.apart = apart;
+    this.sketches = new Sketches(here, incoming);
   }
 
   sketch(side: "here" | "incoming", personId: string): Sketch {
-    const key = `${side}:${personId}`;
-    let sketch = this.sketches.get(key);
-    if (!sketch) {
-      sketch = sketchOf(side === "here" ? this.here : this.incoming, personId);
-      this.sketches.set(key, sketch);
+    return this.sketches.of(side, personId);
+  }
+
+  /** The pairs the user named come before any that are found. */
+  byAnswer(same: ReadonlyMap<string, string>): void {
+    for (const [incomingId, hereId] of same) {
+      if (
+        this.incoming.persons.has(incomingId) &&
+        this.here.persons.has(hereId) &&
+        this.isFree(incomingId, hereId)
+      ) {
+        this.add(incomingId, hereId, "chosen");
+      }
     }
-    return sketch;
   }
 
   isFree(incomingId: string, hereId: string): boolean {
@@ -199,6 +165,20 @@ class Pairing {
     }
   }
 
+  /**
+   * A second person of the file who is this person here just as well. One
+   * whose dates agree is not outdone by one who only has the name.
+   */
+  private isRival(incomingId: string, rivalId: string, hereId: string) {
+    const ours = this.sketch("here", hereId);
+    return (
+      rivalId !== incomingId &&
+      this.isFree(rivalId, hereId) &&
+      (datedAlike(this.sketch("incoming", rivalId), ours) ||
+        !datedAlike(this.sketch("incoming", incomingId), ours))
+    );
+  }
+
   /** From these pairs on, relatives of the same kind and given name. */
   walkFamilies(start: readonly PersonPair[]): void {
     const queue: [string, string][] = start.map((pair) => [
@@ -208,10 +188,8 @@ class Pairing {
     // The queue grows while it is walked; an array's iterator follows.
     for (const [fromIncoming, fromHere] of queue) {
       const hereRelatives = relativesOf(this.here, fromHere);
-      for (const [relation, incomingId] of relativesOf(
-        this.incoming,
-        fromIncoming
-      )) {
+      const incomingRelatives = relativesOf(this.incoming, fromIncoming);
+      for (const [relation, incomingId] of incomingRelatives) {
         if (this.hereOf.has(incomingId) || this.apart.has(incomingId)) {
           continue;
         }
@@ -223,9 +201,22 @@ class Pairing {
             looksLike(theirs, this.sketch("here", hereId))
         );
         const [only] = fitting;
-        if (fitting.length === 1 && only) {
-          this.add(incomingId, only[1], "family");
-          queue.push([incomingId, only[1]]);
+        if (fitting.length !== 1 || !only) {
+          continue;
+        }
+        const [, hereId] = only;
+        const contested = incomingRelatives.some(
+          ([kind, rivalId]) =>
+            kind === relation &&
+            this.isRival(incomingId, rivalId, hereId) &&
+            looksLike(
+              this.sketch("incoming", rivalId),
+              this.sketch("here", hereId)
+            )
+        );
+        if (!contested) {
+          this.add(incomingId, hereId, "family");
+          queue.push([incomingId, hereId]);
         }
       }
     }
@@ -244,55 +235,57 @@ class Pairing {
     ) {
       return false;
     }
-    const around = relativesOf(this.here, hereId);
-    return relativesOf(this.incoming, incomingId).some(([relation, id]) => {
-      const relative = this.sketch("incoming", id);
-      return around.some(([kind, otherId]) => {
-        const other = this.sketch("here", otherId);
-        return (
-          kind === relation &&
-          shares(relative.named, other.named) &&
-          fits(relative, other)
-        );
-      });
-    });
+    return this.sketches.shareRelative(incomingId, hereId);
   }
 
-  /** The only person here with the same names and a date that fits. */
+  /** The two have a name in common and a date or a relative that says so. */
+  private isSimilar(incomingId: string, hereId: string): boolean {
+    const theirs = this.sketch("incoming", incomingId);
+    const ours = this.sketch("here", hereId);
+    return (
+      fits(theirs, ours) &&
+      (datedAlike(theirs, ours) || this.kinAlike(incomingId, hereId))
+    );
+  }
+
+  /**
+   * The only person here with the same names and a date that fits, and only
+   * where no second person of the file fits them as well. Each pair can
+   * settle who a second person is, so it is tried until nobody is found.
+   */
   bySimilarity(): void {
-    const index = new Map<string, string[]>();
-    for (const personId of this.here.persons.keys()) {
-      for (const key of this.sketch("here", personId).full) {
-        const list = index.get(key) ?? [];
-        list.push(personId);
-        index.set(key, list);
-      }
-    }
-    for (const personId of this.incoming.persons.keys()) {
-      if (this.hereOf.has(personId) || this.apart.has(personId)) {
-        continue;
-      }
-      const theirs = this.sketch("incoming", personId);
-      const candidates = new Set<string>();
-      for (const key of theirs.full) {
-        for (const hereId of index.get(key) ?? []) {
-          const ours = this.sketch("here", hereId);
-          if (
-            !this.taken.has(hereId) &&
-            fits(theirs, ours) &&
-            (datedAlike(theirs, ours) || this.kinAlike(personId, hereId))
-          ) {
-            candidates.add(hereId);
-          }
+    const hereByName = this.sketches.byName("here", "full");
+    const incomingByName = this.sketches.byName("incoming", "full");
+    let before = -1;
+    while (before !== this.pairs.length) {
+      before = this.pairs.length;
+      for (const personId of this.incoming.persons.keys()) {
+        if (this.hereOf.has(personId) || this.apart.has(personId)) {
+          continue;
         }
-      }
-      const [only] = candidates;
-      if (candidates.size === 1 && only) {
-        this.add(personId, only, "similar");
-        // Relatives of a stranger found are found by family first.
-        this.walkFamilies([
-          { basis: "similar", hereId: only, incomingId: personId },
-        ]);
+        const [only, another] = namesakes(
+          this.sketch("incoming", personId).full,
+          hereByName,
+          (hereId) =>
+            this.isFree(personId, hereId) && this.isSimilar(personId, hereId)
+        );
+        if (!only || another) {
+          continue;
+        }
+        const rivals = namesakes(
+          this.sketch("here", only).full,
+          incomingByName,
+          (rivalId) =>
+            this.isRival(personId, rivalId, only) &&
+            this.isSimilar(rivalId, only)
+        );
+        if (rivals.length === 0) {
+          this.add(personId, only, "similar");
+          // Relatives of a stranger found are found by family first.
+          this.walkFamilies([
+            { basis: "similar", hereId: only, incomingId: personId },
+          ]);
+        }
       }
     }
   }
@@ -301,17 +294,17 @@ class Pairing {
 /**
  * Finds the persons of a file in the open tree. Each person is paired once
  * at most, and only where one candidate stands out: two that fit as well
- * leave the person unpaired, so it comes in as new and can still be merged
- * by hand (D-96). Relatives of a pair are tried before similar strangers.
- * Persons of the file in `apart` are paired with no one, and nobody is
- * found through them.
+ * leave the person unpaired, so it comes in as new unless the user says who
+ * it is (`pairingDoubts`). Relatives of a pair are tried before similar
+ * strangers. What the user said comes first.
  */
 export const pairPersons = (
   here: TreeSnapshot,
   incoming: TreeSnapshot,
-  apart: ReadonlySet<string> = new Set()
+  { apart = new Set(), same = new Map() }: PairingAnswers = {}
 ): PersonPair[] => {
   const pairing = new Pairing(here, incoming, apart);
+  pairing.byAnswer(same);
   pairing.byKeys(identitiesOf, fileIdentitiesOf, "identity");
   pairing.byKeys(referenceKeysOf, referenceKeysOf, "reference");
   pairing.walkFamilies(pairing.pairs);

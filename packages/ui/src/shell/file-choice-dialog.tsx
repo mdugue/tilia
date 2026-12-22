@@ -10,29 +10,35 @@ import {
 
 import { useTranslation } from "../i18n";
 
-/** How a file that comes while a tree is open is opened. */
+/** What a file dropped while a tree is open is meant for. */
 type FileChoice = "merge" | "project";
 
-const fileChoice = createDialogController<{ name: string }, FileChoice>();
+interface DroppedFile {
+  name: string;
+  /** The open project, which the file can be imported into. */
+  project: string;
+}
 
-/** Asks how a file is opened; undefined when cancelled. */
+const fileChoice = createDialogController<DroppedFile, FileChoice>();
+
+/** Asks what a dropped file is meant for; undefined when cancelled. */
 export const openFileChoice = async (
-  name: string
+  file: DroppedFile
 ): Promise<FileChoice | undefined> => {
-  const { returnValue } = await fileChoice.open({ payload: { name } });
+  const { returnValue } = await fileChoice.open({ payload: file });
   return returnValue;
 };
 
 /**
- * A family file opened while a tree is open: a project of its own, or
- * merged into this tree (D-106). Cancel opens nothing.
+ * A family file dropped while a tree is open: a project of its own, or
+ * imported into this tree (D-140). Cancel does nothing.
  */
 export const FileChoiceDialog = () => {
   const { t } = useTranslation("transfer");
   return (
     <Dialog controller={fileChoice}>
       <DialogBackdrop />
-      <DialogContent<{ name: string }>>
+      <DialogContent<DroppedFile>>
         {(state) => (
           <>
             <div data-slot="stack">
@@ -40,7 +46,9 @@ export const FileChoiceDialog = () => {
                 {t("merge.choice.title", { name: state.payload?.name ?? "" })}
               </DialogTitle>
               <DialogDescription>
-                {t("merge.choice.description")}
+                {t("merge.choice.description", {
+                  project: state.payload?.project ?? "",
+                })}
               </DialogDescription>
             </div>
             <div

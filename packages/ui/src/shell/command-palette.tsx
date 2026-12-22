@@ -24,6 +24,7 @@ import {
   ArrowLeftRightIcon,
   BookOpenTextIcon,
   HardDriveDownloadIcon,
+  ImportIcon,
   ImagesIcon,
   KeyboardIcon,
   LanguagesIcon,
@@ -65,6 +66,7 @@ import { stepWithKeys } from "../lib/undo-keys";
 import { useSnapshot, useTreeStore } from "../state/app";
 import { liveVisits, routeOfVisit, useHistory } from "../state/history";
 import type { VisitKind } from "../state/history";
+import { pickAndImport } from "../state/merging";
 import { pickAndOpen } from "../state/opening";
 import { navigate } from "../state/router";
 import type { Route } from "../state/router";
@@ -310,6 +312,14 @@ const useActionEntries = (): Entry[] => {
         afterClose = openDuplicate;
       },
       value: "action:duplicate",
+    },
+    {
+      icon: ImportIcon,
+      label: t("palette.importFile"),
+      run: () => {
+        void run(pickAndImport);
+      },
+      value: "action:import",
     },
     {
       icon: FileUpIcon,

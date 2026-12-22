@@ -88,12 +88,7 @@ export default {
   storage: { section: "Local de armazenamento e backup" },
   title: "Configurações",
   preview: {
-    features: {
-      zusammenfuehren: {
-        label: "Mesclar árvores",
-        hint: "Mescle um arquivo GEDCOM com a árvore aberta em vez de criar um novo projeto a partir dele.",
-      },
-    },
+    features: {},
     hint: "Experimente o que ainda estamos preparando. Pode mudar ou desaparecer de novo. O que você ativar vale só para este dispositivo.",
     section: "Recursos em prévia",
   },

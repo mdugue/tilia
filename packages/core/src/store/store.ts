@@ -80,7 +80,7 @@ export interface TreeStore {
    */
   redoDepth: (since?: number) => Promise<number>;
   /** Reverts the most recent action. False if there was none. */
-  undo: () => Promise<boolean>;
+  undo: (options?: { reindex?: boolean }) => Promise<boolean>;
   /** Re-applies the action undone last. False if there was none. */
   redo: () => Promise<boolean>;
   /** Recent actions, newest first, undone ones included. */
@@ -323,7 +323,7 @@ export const openTreeStore = async (
     return rows;
   };
 
-  const undo: TreeStore["undo"] = async () => {
+  const undo: TreeStore["undo"] = async ({ reindex = true } = {}) => {
     const latest = await adapter.query({
       sql: "SELECT max(transaction_id) FROM change_log WHERE undone_at IS NULL",
     });
@@ -343,7 +343,7 @@ export const openTreeStore = async (
         sql: "UPDATE change_log SET undone_at = ? WHERE transaction_id = ?",
       },
       toggleStatement(String(transactionId), time),
-      ...rebuildSearchStatements(),
+      ...(reindex ? rebuildSearchStatements() : []),
     ]);
     return true;
   };

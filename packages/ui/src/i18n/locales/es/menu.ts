@@ -26,6 +26,7 @@ export default {
     undo: "Deshacer",
   },
   file: {
+    import: "Importar…",
     projects: "Todos los proyectos…",
     closeWindow: "Cerrar ventana",
     createFolder: "Nueva carpeta de proyecto…",

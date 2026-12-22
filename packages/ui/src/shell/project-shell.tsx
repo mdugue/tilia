@@ -33,6 +33,7 @@ import {
   CopyIcon,
   FileUpIcon,
   FolderInputIcon,
+  ImportIcon,
   HardDriveDownloadIcon,
   KeyboardIcon,
   LayersIcon,
@@ -79,6 +80,7 @@ import { byRecent, projectName, useApp } from "../state/app";
 import type { BackupLevel } from "../state/backup";
 import { recordVisit } from "../state/history";
 import { useLinkedFile } from "../state/linked-file";
+import { pickAndImport } from "../state/merging";
 import { pickAndOpen } from "../state/opening";
 import { useOtherTabs } from "../state/other-tabs";
 import { usePreviewFeatures } from "../state/preview-features";
@@ -230,6 +232,15 @@ const ProjectMenu = () => {
         <MenuItem onSelect={openDuplicate} value="duplicate">
           <CopyIcon aria-hidden="true" />
           {t("project.duplicate")}
+        </MenuItem>
+        <MenuItem
+          onSelect={() => {
+            void run(pickAndImport);
+          }}
+          value="import"
+        >
+          <ImportIcon aria-hidden="true" />
+          {t("project.import")}
         </MenuItem>
         <MenuItem
           onSelect={() => {

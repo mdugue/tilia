@@ -8,12 +8,18 @@ import {
 } from "../gedcom/shared/meta.ts";
 import type { GedcomNode } from "../gedcom/syntax/index.ts";
 import { uuidv7 } from "../ids";
-import { events, familyChildren, personNames, persons } from "../schema";
+import {
+  events,
+  familyChildren,
+  mediaItems,
+  personNames,
+  persons,
+} from "../schema";
 import type {
+  EventType,
   NameForm,
   TargetKind,
   families,
-  mediaItems,
   places,
 } from "../schema";
 import type { LifeEvent, Person, TreeSnapshot } from "../snapshot/types";
@@ -67,7 +73,22 @@ export interface MergeOptions {
    * base says the file changed or deleted them.
    */
   keep?: ReadonlySet<string>;
+  /**
+   * Persons of the file, by their row id there, the user leaves out: they
+   * are not added, nor what only they bring.
+   */
+  leave?: ReadonlySet<string>;
+  /** Values of the file that come before the one here (`leadKey`). */
+  lead?: ReadonlySet<string>;
 }
+
+/**
+ * Names the value of a person here that the file has another version of:
+ * their name, or an event there is one of in a life. Both versions are
+ * kept; one of them comes first.
+ */
+export const leadKey = (personId: string, value: "name" | EventType): string =>
+  `${personId}|${value}`;
 
 /** Rows here that merging removes, by id (D-115). */
 export interface MergeRemovals {
@@ -76,6 +97,8 @@ export interface MergeRemovals {
   names: string[];
   events: string[];
   children: string[];
+  /** Items stored with the file that only what is left out shows. */
+  media: string[];
 }
 
 /** What one paired person gets from the file. */
@@ -303,6 +326,9 @@ class Planner {
   readonly matchedEvents = new Set<string>();
   /** Rows the file adds that its source is to be cited on. */
   readonly cited: { kind: TargetKind; id: string }[] = [];
+  /** Persons of the file the user leaves out. */
+  readonly leave: ReadonlySet<string>;
+  readonly lead: ReadonlySet<string>;
   /** Rows of the file not taken, nor anything that points at them. */
   readonly dropped = new Set<string>();
   /** Persons and families of the file that add nothing: changed only here. */
@@ -315,6 +341,7 @@ class Planner {
     children: [],
     events: [],
     families: [],
+    media: [],
     names: [],
     persons: [],
   };
@@ -334,6 +361,8 @@ class Planner {
     this.incoming = incoming;
     this.base = options.base ?? null;
     this.keep = options.keep ?? new Set();
+    this.leave = options.leave ?? new Set();
+    this.lead = options.lead ?? new Set();
   }
 
   /**
@@ -407,6 +436,10 @@ class Planner {
       }
       const ours = hereId ? this.here.persons.get(hereId) : undefined;
       if (!ours) {
+        if (this.leave.has(row.id)) {
+          this.dropped.add(row.id);
+          continue;
+        }
         this.rows.persons.push(row);
         this.cited.push({ id: row.id, kind: "person" });
         continue;
@@ -575,6 +608,23 @@ class Planner {
     );
   }
 
+  /**
+   * A new family that loses members to what the user leaves out, and holds
+   * no two of them together any more.
+   */
+  isTornApart(familyId: string): boolean {
+    if (this.leave.size === 0) {
+      return false;
+    }
+    const { childrenByFamily, partnersByFamily } = this.incoming.snapshot;
+    const members = [
+      ...(partnersByFamily.get(familyId) ?? []).map((link) => link.personId),
+      ...(childrenByFamily.get(familyId) ?? []).map((link) => link.childId),
+    ];
+    const left = members.filter((id) => !this.dropped.has(id));
+    return left.length < 2 && left.length < members.length;
+  }
+
   /** A family of the file: the one here it was found to be, or new. */
   placeFamily(row: Row<typeof families>, hereId: string | undefined): void {
     const verdict = this.verdict("family", row, hereId);
@@ -583,6 +633,10 @@ class Planner {
       return;
     }
     if (!hereId) {
+      if (this.isTornApart(row.id)) {
+        this.dropped.add(row.id);
+        return;
+      }
       this.rows.families.push(row);
       this.cited.push({ id: row.id, kind: "family" });
       return;
@@ -1049,6 +1103,109 @@ class Planner {
     );
     rows.citations.splice(0, rows.citations.length, ...citations);
     rows.sources.splice(0, rows.sources.length, ...sources);
+    this.pruneUnusedPlaces();
+    this.pruneUnusedMedia();
+  }
+
+  /** Places the file has only for events that are left out. */
+  pruneUnusedPlaces(): void {
+    const { rows } = this;
+    const parents = new Map(rows.places.map((row) => [row.id, row.parentId]));
+    /** The new places these events name, with the places they lie in. */
+    const placesOf = (placeIds: Iterable<string | null>): Set<string> => {
+      const used = new Set<string>();
+      for (const placeId of placeIds) {
+        let current = placeId;
+        while (current && parents.has(current) && !used.has(current)) {
+          used.add(current);
+          current = parents.get(current) ?? null;
+        }
+      }
+      return used;
+    };
+    const inFile = placesOf(
+      this.reading.rows.events.map((row) => this.to(row.placeId))
+    );
+    const now = placesOf(rows.events.map((row) => row.placeId ?? null));
+    const goes = (placeId: string) => inFile.has(placeId) && !now.has(placeId);
+    const gone = new Set([...parents.keys()].filter(goes));
+    rows.places = rows.places.filter((row) => !gone.has(row.id));
+    rows.placeNames = rows.placeNames.filter((row) => !gone.has(row.placeId));
+    const isGone = (row: { targetId: string }) => gone.has(row.targetId);
+    rows.notes = rows.notes.filter((row) => !isGone(row));
+    rows.mediaLinks = rows.mediaLinks.filter((row) => !isGone(row));
+    rows.citationLinks = rows.citationLinks.filter((row) => !isGone(row));
+  }
+
+  /**
+   * Media the file has only for what is left out: not added, and taken
+   * out again where its file was stored as the file was read.
+   */
+  pruneUnusedMedia(): void {
+    const usedInFile = new Set(
+      this.reading.rows.mediaLinks.map((row) => this.to(row.mediaId))
+    );
+    const usedNow = new Set(this.rows.mediaLinks.map((row) => row.mediaId));
+    const goes = (id: string) => usedInFile.has(id) && !usedNow.has(id);
+    this.media.splice(
+      0,
+      this.media.length,
+      ...this.media.filter((row) => !goes(row.id))
+    );
+    for (const id of this.reading.mediaUpdates.keys()) {
+      if (goes(id) && !this.here.media.has(id)) {
+        this.removals.media.push(id);
+      }
+    }
+  }
+
+  /** The file's version of a value comes first where the user wants it. */
+  putFirst(): void {
+    for (const row of this.rows.names) {
+      const { personId } = row;
+      if (
+        this.firstInFile.has(row.id) &&
+        this.lead.has(leadKey(personId, "name"))
+      ) {
+        row.isPrimary = true;
+        for (const name of this.here.namesByPerson.get(personId) ?? []) {
+          if (name.isPrimary) {
+            this.namePatches.set(name.id, {
+              ...this.namePatches.get(name.id),
+              isPrimary: false,
+            });
+          }
+        }
+      }
+    }
+    const ownerOf = new Map(
+      [...this.addedTo].flatMap(([personId, added]) =>
+        added.events.map((id): [string, string] => [id, personId])
+      )
+    );
+    for (const row of this.rows.events) {
+      const personId = ownerOf.get(row.id);
+      if (
+        personId &&
+        this.firstInFile.has(row.id) &&
+        this.lead.has(leadKey(personId, row.type))
+      ) {
+        row.isPrimary = true;
+        this.stepBack(personId, row.type);
+      }
+    }
+  }
+
+  /** The events here of a kind no longer come first of it. */
+  stepBack(personId: string, type: EventType): void {
+    for (const event of this.ownEventsHere(personId)) {
+      if (event.type === type && event.isPrimary) {
+        this.eventPatches.set(event.id, {
+          ...this.eventPatches.get(event.id),
+          isPrimary: false,
+        });
+      }
+    }
   }
 
   /** One pass over the rows; true when a row went whose id others may name. */
@@ -1300,6 +1457,7 @@ export const planMerge = (
   planner.prune();
   // What here a record of the file was found to be.
   const found = new Set(planner.same.values());
+  planner.putFirst();
   planner.removeReplaced(found);
   planner.removeDeleted(found);
   planner.fileSource(options.fileSource);
@@ -1357,5 +1515,8 @@ export const writeMerge = (tx: Tx, plan: MergePlan): void => {
   }
   for (const id of removals.persons) {
     deletePerson(tx, id);
+  }
+  for (const id of removals.media) {
+    tx.remove(mediaItems, id);
   }
 };

@@ -22,6 +22,7 @@ export default {
     undo: "Undo",
   },
   file: {
+    import: "Import…",
     projects: "All Projects…",
     closeWindow: "Close Window",
     createFolder: "New Project Folder…",

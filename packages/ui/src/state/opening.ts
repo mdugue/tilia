@@ -26,15 +26,17 @@ import {
   useApp,
 } from "./app";
 import { linkedFileOf, tieOpenedFile, useLinkedFile } from "./linked-file";
-import { beginMerge, mergeOffered } from "./merging";
+import { beginMerge } from "./merging";
 import { projectStorageOf } from "./storage";
 import { projectOfTree } from "./trees";
 
 /*
  * Opening a file (D-119). A project file (`.urahn`) of a tree that is
  * already here opens that project, and its state is compared with the
- * file's; any other file becomes a project of its own, or is merged into
- * the open tree if the user says so (D-106). Where the browser hands out
+ * file's; any other file becomes a project of its own. Opening never asks
+ * whether a file is meant for the open tree: that is "Importieren …"
+ * (`merging.ts`). Only a file dropped on the app can be meant either way
+ * (D-140). Where the browser hands out
  * the file's place, a project made from or opened with a project file is
  * kept in step with it from then on (D-62).
  */
@@ -201,28 +203,21 @@ const openKnown = async (
     return taken;
   }
   // The project went on from the file: it stays, and the file's state is
-  // one click away: merged in, which brings back what was deleted here
-  // since, where merging is offered, else as a project of its own. Only the
+  // one click away as a project of its own ("Importieren …" takes in what it
+  // holds beyond the project). Only the
   // project's own file catches up with it; any other older file, such as a
   // copy kept on purpose, stays as it is.
   if (relation === "older") {
     if (at?.own) {
       await tieIfFree(at, { behind: true });
     }
-    const merge = mergeOffered();
     toast(i18n.t("transfer:fileState.older", { name: file.name }), {
       duration: OFFER_MS,
       action: {
-        label: i18n.t(
-          merge ? "transfer:fileState.merge" : "transfer:fileState.openOld"
-        ),
+        label: i18n.t("transfer:fileState.openOld"),
         onAction: async () => {
           await run(async () => {
-            if (!merge) {
-              await importFile(file);
-            } else if (await mayLeaveProject()) {
-              await beginMerge(file);
-            }
+            await importFile(file);
           });
         },
       },
@@ -231,7 +226,6 @@ const openKnown = async (
   }
   // Both went on apart: only here is there something to decide.
   const answer = await askFileState({
-    canMerge: mergeOffered(),
     file: file.name,
     project: projectName(useApp.getState()),
     writtenAt: writtenAt(file),
@@ -249,29 +243,12 @@ const openKnown = async (
   return true;
 };
 
-/**
- * Opens a family file: as a project of its own, or, while a tree is open,
- * merged into it if the user says so. False when nothing happened.
- */
+/** Opens a family file as a project of its own; false when it did not. */
 const openOther = async (
   file: PickedFile,
   at: Place | null
 ): Promise<boolean> => {
-  let made = false;
-  if (mergeOffered()) {
-    const returnValue = await openFileChoice(file.name);
-    if (returnValue === "merge") {
-      // An edit page open with changes is asked about first, as on import.
-      if (!(await mayLeaveProject())) {
-        return false;
-      }
-      await beginMerge(file);
-      return true;
-    }
-    made = returnValue === "project" && (await importFile(file));
-  } else {
-    made = await importFile(file);
-  }
+  const made = await importFile(file);
   if (made && isArchiveFile(file)) {
     await tieIfFree(at, { behind: false });
     noteReadIn(file);
@@ -281,7 +258,7 @@ const openOther = async (
 
 /**
  * Opens a file: a project file of a tree that is here opens that project,
- * any other becomes a project or is merged. `at` is where the file lies,
+ * any other becomes a project. `at` is where the file lies,
  * where the platform knows it. False when nothing happened.
  */
 export const openFile = async (
@@ -292,12 +269,42 @@ export const openFile = async (
   return known ? await openKnown(known, file, at) : await openOther(file, at);
 };
 
-/** Opens a file that was dropped on the app. */
+const readDropped = async (file: File): Promise<PickedFile> => ({
+  bytes: new Uint8Array(await file.arrayBuffer()),
+  name: file.name,
+});
+
+/** Opens a file dropped where only opening one makes sense. */
 export const openDropped = async (file: File): Promise<boolean> =>
-  await openFile({
-    bytes: new Uint8Array(await file.arrayBuffer()),
+  await openFile(await readDropped(file));
+
+/**
+ * A file dropped while a tree is open: it can be meant for that tree or be
+ * one of its own, so this is the one place that asks. A project file of a
+ * tree that is here opens it, as always. False when nothing happened.
+ */
+export const openOrImportDropped = async (dropped: File): Promise<boolean> => {
+  const file = await readDropped(dropped);
+  const state = useApp.getState();
+  const isMeantToOpen =
+    (state.stored?.persons.size ?? 0) === 0 || projectOfFile(file) !== null;
+  if (isMeantToOpen) {
+    return await openFile(file);
+  }
+  const choice = await openFileChoice({
     name: file.name,
+    project: projectName(state),
   });
+  if (choice === "project") {
+    return await openFile(file);
+  }
+  // An edit page open with changes is asked about first, as on opening.
+  if (choice === "merge" && (await mayLeaveProject())) {
+    await beginMerge(file);
+    return true;
+  }
+  return false;
+};
 
 /**
  * Lets the user choose a file and opens it. Where the browser hands out the

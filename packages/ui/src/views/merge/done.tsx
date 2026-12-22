@@ -1,0 +1,172 @@
+import { Button } from "@ui-sdk/react/button";
+import { toast } from "@ui-sdk/react/toast";
+import { GitCompareArrowsIcon, Undo2Icon } from "lucide-react";
+
+import { MeasuredList } from "../../components/data-table/measured-list";
+import { VirtualList } from "../../components/data-table/virtual-list";
+import { ActionLabel, Page, Section } from "../../components/page";
+import { PersonChip } from "../../components/person-chip";
+import { useLocale, useTranslation } from "../../i18n";
+import { run } from "../../lib/run";
+import { useStoredSnapshot } from "../../state/app";
+import { settleOpen, undoImport } from "../../state/merging";
+import type { Imported, OpenPair } from "../../state/merging";
+import { navigate } from "../../state/router";
+import { comparisonOf } from "../sanity/compare";
+import { MergeDialog, openMergeDialog } from "../sanity/merge-dialog";
+import { useMergeWords } from "./words";
+
+/** Above this many persons a list is drawn as far as it is seen. */
+const LONG_LIST = 100;
+const ROW_HEIGHT = 44;
+const PAIR_HEIGHT = 53;
+
+const leave = (): void => {
+  navigate({ view: "overview" });
+};
+
+/** Two persons the user did not decide about, now both in the tree. */
+const OpenPairRow = ({ pair }: { pair: OpenPair }) => {
+  const { t } = useTranslation("transfer");
+  const locale = useLocale();
+  const snapshot = useStoredSnapshot();
+  return (
+    <div className="border-border flex flex-wrap items-center gap-x-3 gap-y-1 border-b py-2">
+      <span className="flex min-w-0 flex-1 basis-80 flex-wrap gap-1">
+        <PersonChip personId={pair.hereId} />
+        <PersonChip personId={pair.newId} />
+      </span>
+      <Button
+        onClick={() => {
+          openMergeDialog({
+            ...comparisonOf(
+              snapshot,
+              pair.hereId,
+              pair.newId,
+              locale,
+              t("common:unnamedPerson")
+            ),
+            ignored: false,
+            issueId: pair.newId,
+          });
+        }}
+      >
+        <GitCompareArrowsIcon aria-hidden="true" />
+        {t("merge.done.compare")}
+      </Button>
+    </div>
+  );
+};
+
+const OpenPairs = ({ pairs }: { pairs: readonly OpenPair[] }) => {
+  const { t } = useTranslation("transfer");
+  const { person } = useMergeWords();
+  const snapshot = useStoredSnapshot();
+  return pairs.length > LONG_LIST ? (
+    <div className="h-96">
+      <MeasuredList
+        estimate={PAIR_HEIGHT}
+        findText={({ newId }: OpenPair) => person(snapshot, newId)}
+        itemKey={({ newId }: OpenPair) => newId}
+        items={pairs}
+        label={t("merge.done.open")}
+        renderItem={(pair: OpenPair) => <OpenPairRow pair={pair} />}
+      />
+    </div>
+  ) : (
+    <ul className="m-0 list-none p-0">
+      {pairs.map((pair) => (
+        <li key={pair.newId}>
+          <OpenPairRow pair={pair} />
+        </li>
+      ))}
+    </ul>
+  );
+};
+
+const Persons = ({ ids, title }: { ids: readonly string[]; title: string }) =>
+  ids.length > 0 ? (
+    <Section title={title}>
+      {ids.length > LONG_LIST ? (
+        <div className="h-96">
+          <VirtualList
+            itemHeight={ROW_HEIGHT}
+            itemKey={(id: string) => id}
+            items={ids}
+            label={title}
+            renderItem={(id: string) => <PersonChip personId={id} />}
+          />
+        </div>
+      ) : (
+        <ul className="m-0 flex list-none flex-wrap gap-1 p-0">
+          {ids.map((id) => (
+            <li className="max-w-full min-w-0" key={id}>
+              <PersonChip className="bg-surface max-w-full" personId={id} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </Section>
+  ) : null;
+
+/** What an import left behind, with the way back and what is still open. */
+export const DonePage = ({ imported }: { imported: Imported }) => {
+  const { t } = useTranslation("transfer");
+  const { persons } = useStoredSnapshot();
+  const { changedIds, fileName, newIds, removed } = imported;
+  const summary = [
+    newIds.length > 0 ? t("merge.done.new", { count: newIds.length }) : "",
+    changedIds.length > 0
+      ? t("merge.done.changed", { count: changedIds.length })
+      : "",
+    removed > 0 ? t("merge.done.removed", { count: removed }) : "",
+  ].filter(Boolean);
+  // A pair one of whom was merged or deleted since has nothing to compare.
+  const open = imported.open.filter(
+    ({ hereId, newId }) => persons.has(hereId) && persons.has(newId)
+  );
+  const undo = async () => {
+    await run(async () => {
+      if (await undoImport()) {
+        toast.success(t("merge.done.undone"));
+        leave();
+      } else {
+        toast(t("merge.done.later"));
+      }
+    });
+  };
+  return (
+    <Page
+      actions={
+        <>
+          <Button data-variant="ghost" onClick={undo}>
+            <Undo2Icon aria-hidden="true" />
+            <ActionLabel>{t("merge.done.undo")}</ActionLabel>
+          </Button>
+          <Button data-variant="solid" onClick={leave}>
+            {t("merge.done.close")}
+          </Button>
+        </>
+      }
+      stack
+      title={t("merge.done.title", { name: fileName })}
+    >
+      <div className="mx-auto flex max-w-3xl flex-col gap-8">
+        <p className="m-0 text-lg font-medium text-pretty">
+          {summary.length > 0 ? summary.join(" ") : t("merge.done.nothing")}
+        </p>
+        {open.length > 0 ? (
+          <Section title={t("merge.done.open")}>
+            <p className="text-muted-foreground m-0 text-sm text-pretty">
+              {t("merge.done.openLead")}
+            </p>
+            <OpenPairs pairs={open} />
+          </Section>
+        ) : null}
+        <Persons ids={newIds} title={t("merge.done.newPersons")} />
+        <Persons ids={changedIds} title={t("merge.done.changedPersons")} />
+      </div>
+      <MergeDialog onDifferent={settleOpen} />
+    </Page>
+  );
+};
