@@ -17,6 +17,7 @@ import {
   createPerson,
   expectChanges,
   expectNoChanges,
+  expectPinchZooms,
   openEditPage,
   openRoute,
   pickFiles,
@@ -582,3 +583,11 @@ e2e(
     );
   }
 );
+
+e2e("a picture is zoomed by a pinch", FIXTURE, async (app) => {
+  const page = await openPage(app, FAMILY_PICTURE);
+  await expectPinchZooms(
+    page,
+    byRole(page, "group", FAMILY_PICTURE).getByRole("img")
+  );
+});

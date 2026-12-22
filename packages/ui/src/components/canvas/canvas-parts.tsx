@@ -126,8 +126,11 @@ interface CanvasProps extends Omit<CanvasOptions, "scroll" | "zoomMessage"> {
   keyStrip?: boolean;
   /** Legend, minimap and other chrome that stays put while the world moves. */
   overlay?: ReactNode;
-  /** Entries for the context menu of the empty surface, above the zoom ones. */
-  menuActions: () => MenuAction[];
+  /**
+   * Entries for the context menu of the empty surface, above the zoom ones;
+   * without it the browser's own menu opens.
+   */
+  menuActions?: () => MenuAction[];
   /**
    * A right click on the world, for a picture whose parts are not items
    * (the poster): `true` says it opened something of its own, and the
@@ -168,6 +171,10 @@ export const Canvas = ({
       aria-label={label}
       controller={controller}
       onContextMenu={(event: MouseEvent<HTMLElement>) => {
+        // A picture keeps the browser's own menu, which copies and saves it.
+        if (!menuActions) {
+          return;
+        }
         // Only the empty surface: items and the chrome have their own.
         if (
           event.target instanceof Element &&

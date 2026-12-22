@@ -1,7 +1,17 @@
 import { describe, expect, test } from "bun:test";
 
-import { addCitation, createDemoTree, openTreeStore } from "@urahn/core";
-import type { SourceType, TreeSnapshot } from "@urahn/core";
+import {
+  addCitation,
+  createDemoTree,
+  openTreeStore,
+  targetKey,
+} from "@urahn/core";
+import type {
+  MediaItem,
+  MediaLink,
+  SourceType,
+  TreeSnapshot,
+} from "@urahn/core";
 import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 
 import {
@@ -11,14 +21,19 @@ import {
 } from "../../../components/filters/model";
 import { i18n, initI18n } from "../../../i18n";
 import { RANK, searchEntries } from "../../../lib/search";
+import { citationIndex, findCitations, sortCitations } from "../citation-list";
+import type { CitationOrder } from "../citation-list";
 import { sourceFilterFields } from "../filters";
 import {
   citationsInPageOrder,
+  defaultSourceOrder,
   flattenGroups,
   groupSources,
   listRepositories,
   sourceEntries,
+  sourceOrder,
 } from "../grouping";
+import type { SourceGroupHead } from "../grouping";
 import { describeRecord, eventPersonIds } from "../record-ref";
 import type { RecordWording } from "../record-ref";
 import { buildSourceSearchIndex } from "../search";
@@ -60,8 +75,11 @@ const grouped = (
       sourceFilterFields(t, snapshot.repositories),
       type === "all" ? [] : valueIs("type", type)
     ),
-    search
+    { search }
   );
+
+const archiveIn = (head: SourceGroupHead | undefined) =>
+  head?.by === "repository" ? head.repository : undefined;
 
 /** What the register's search finds for a text. */
 const searchFor = (snapshot: TreeSnapshot, query: string) =>
@@ -71,7 +89,7 @@ describe("groupSources", () => {
   test("groups by archive, the unassigned sources last", async () => {
     const { snapshot } = await loadDemo();
     const groups = grouped(snapshot, ALL);
-    expect(groups.map((group) => group.repository?.name ?? null)).toEqual([
+    expect(groups.map((group) => archiveIn(group.head)?.name ?? null)).toEqual([
       "Archiwum Państwowe we Wrocławiu",
       "Pfarrarchiv Lindenthal",
       "Sächsisches Staatsarchiv, Hauptstaatsarchiv Dresden",
@@ -183,7 +201,7 @@ describe("groupSources", () => {
           (other) =>
             other.kind === "source" &&
             (other.entry.source.repositoryId ?? "") ===
-              (item.repository?.id ?? "")
+              (archiveIn(item.head)?.id ?? "")
         );
         const kinds = new Set(
           sources.map((other) =>
@@ -215,12 +233,92 @@ describe("groupSources", () => {
     });
     const groups = grouped(await store.snapshot(), ALL);
     expect(
-      groups.every((group) => group.repository?.id !== repository.id)
+      groups.every((group) => archiveIn(group.head)?.id !== repository.id)
     ).toBe(true);
-    expect(groups.at(-1)?.repository).toBeNull();
+    expect(archiveIn(groups.at(-1)?.head)).toBeNull();
     expect(groups.reduce((sum, group) => sum + group.sources.length, 0)).toBe(
       8
     );
+  });
+});
+
+describe("what a source holds", () => {
+  test("names whom its citations speak of, each once, and their years", async () => {
+    const { snapshot } = await loadDemo();
+    const entryOf = (title: string) => {
+      const id = sourceId(snapshot, title);
+      return sourceEntries(snapshot).find((entry) => entry.id === id);
+    };
+    const weddings = entryOf("Kirchenbuch Lindenthal, Trauungen");
+    // Three weddings, so both partners of each.
+    expect(weddings?.personIds).toHaveLength(6);
+    expect(entryOf("Kirchenbuch Lindenthal, Taufen")?.years).toEqual({
+      from: 1730,
+      to: 1760,
+    });
+    expect(entryOf("Familienbibel")?.years).toBeNull();
+  });
+
+  test("a source is found by a person it speaks of", async () => {
+    const { snapshot } = await loadDemo();
+    const found = searchFor(snapshot, "Kurt Paul Wolf")?.finds;
+    expect([...(found?.keys() ?? [])]).toEqual([
+      sourceId(snapshot, "Standesamt Breslau"),
+    ]);
+  });
+
+  test("the register is divided and sorted as asked", async () => {
+    const { snapshot } = await loadDemo();
+    const entries = sourceEntries(snapshot);
+    const byType = groupSources(snapshot, entries, {
+      view: { grouping: "type", sort: "citations" },
+    });
+    expect(byType.map((group) => group.head.by)).toEqual(
+      byType.map(() => "type")
+    );
+    const flat = flattenGroups(
+      groupSources(snapshot, entries, {
+        view: { grouping: "none", sort: "years" },
+      })
+    );
+    // One list without a head; what has no year stands at its end.
+    expect(flat.map((item) => item.kind)).toEqual(
+      entries.map(() => "source" as const)
+    );
+    const from = flat.map((item) =>
+      item.kind === "source" ? (item.entry.years?.from ?? 9999) : 0
+    );
+    expect(from).toEqual(from.toSorted((a, b) => a - b));
+  });
+});
+
+const pagesFound = async (query: string, order: CitationOrder) => {
+  const { snapshot } = await loadDemo();
+  const id = sourceId(snapshot, "Kirchenbuch Lindenthal, Taufen");
+  const citations = citationsInPageOrder(snapshot, id);
+  return findCitations(
+    sortCitations(snapshot, citations, order, "de"),
+    citationIndex(snapshot, citations, "de"),
+    query
+  ).map((citation) => citation.page);
+};
+
+describe("findCitations", () => {
+  test("searches person, wording and date", async () => {
+    expect(await pagesFound("richter rosina", "page")).toEqual([
+      "S. 118, Nr. 21",
+    ]);
+    expect(await pagesFound("huffschmidts", "page")).toEqual(["S. 31, Nr. 4"]);
+    expect(await pagesFound("märz 1758", "page")).toEqual(["S. 112, Nr. 9"]);
+    expect(await pagesFound("niemand", "page")).toEqual([]);
+  });
+
+  test("sorts by person, by surname", async () => {
+    expect(await pagesFound("", "person")).toEqual([
+      "S. 31, Nr. 4",
+      "S. 112, Nr. 9",
+      "S. 118, Nr. 21",
+    ]);
   });
 });
 
@@ -244,6 +342,19 @@ describe("citationsInPageOrder", () => {
     );
     expect(pages).toEqual(["Vorsatzblatt", null]);
     expect(citationsInPageOrder(snapshot, "missing")).toEqual([]);
+  });
+});
+
+describe("defaultSourceOrder", () => {
+  test("is the order the register begins with", async () => {
+    const { snapshot } = await loadDemo();
+    expect(defaultSourceOrder(snapshot, "de")).toEqual(
+      sourceOrder(
+        flattenGroups(
+          groupSources(snapshot, sourceEntries(snapshot), { locale: "de" })
+        )
+      )
+    );
   });
 });
 
@@ -436,4 +547,60 @@ describe("the sources register's filters", () => {
     );
     expect(uncited.every((entry) => entry.citationCount === 0)).toBe(true);
   });
+});
+
+test("a scan that only a citation has stands for its source in the list", async () => {
+  const { snapshot } = await loadDemo();
+  const id = sourceId(snapshot, "Kirchenbuch Lindenthal, Taufen");
+  const [citation] = citationsInPageOrder(snapshot, id);
+  const row = {
+    createdAt: 0,
+    deletedAt: null,
+    extensions: null,
+    updatedAt: 0,
+  };
+  const item: MediaItem = {
+    ...row,
+    byteSize: 1,
+    dateSortMax: null,
+    dateSortMin: null,
+    dateValue: null,
+    derivativeKind: null,
+    derivedFromId: null,
+    description: null,
+    fileExtension: "jpg",
+    gedcomXref: null,
+    height: 3,
+    id: "scan",
+    mimeType: "image/jpeg",
+    originalName: null,
+    sha256: "0",
+    thumbnailDataUrl: "data:image/webp;base64,",
+    title: null,
+    transcription: null,
+    transcriptionStatus: "manual",
+    uid: null,
+    width: 4,
+  };
+  const link: MediaLink = {
+    ...row,
+    caption: null,
+    cropRect: null,
+    id: "link",
+    mediaId: item.id,
+    sortOrder: 0,
+    targetId: citation?.id ?? "",
+    targetKind: "citation",
+  };
+  const withScan: TreeSnapshot = {
+    ...snapshot,
+    media: new Map([[item.id, item]]),
+    mediaLinksByTarget: new Map([
+      [targetKey("citation", link.targetId), [link]],
+    ]),
+  };
+  const scanIn = (tree: TreeSnapshot) =>
+    sourceEntries(tree).find((entry) => entry.id === id)?.scan ?? null;
+  expect(scanIn({ ...withScan, mediaLinksByTarget: new Map() })).toBeNull();
+  expect(scanIn(withScan)).toBe(item);
 });

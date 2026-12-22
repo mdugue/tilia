@@ -32,6 +32,7 @@ export default {
   },
   canvas: {
     fit: "Ajustar a la ventana",
+    pictureHint: "Amplía y reduce con + y −, muestra el tamaño original con 0",
     zoom: "Zoom",
     zoomIn: "Acercar",
     zoomLevel: "Zoom {{percent}}\u00A0%",

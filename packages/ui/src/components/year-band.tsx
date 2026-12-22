@@ -1,4 +1,5 @@
-import type { PlaceNode } from "./tree";
+import { yearsText } from "../lib/event-year";
+import type { Years } from "../lib/event-year";
 
 /** The years a band is drawn across: the whole list shares one axis. */
 export interface BandAxis {
@@ -12,14 +13,14 @@ const STEP_YEARS = 50;
 const MAX_TICKS = 5;
 const CENTURY = 100;
 
-/** One axis for every band of the list, on round years around its events. */
-export const bandAxis = (roots: readonly PlaceNode[]): BandAxis | null => {
+/** One axis for every band of a list, on round years around all of them. */
+export const bandAxis = (rows: Iterable<{ years: Years }>): BandAxis | null => {
   let from = Number.POSITIVE_INFINITY;
   let to = Number.NEGATIVE_INFINITY;
-  for (const root of roots) {
-    if (root.years) {
-      from = Math.min(from, root.years.from);
-      to = Math.max(to, root.years.to);
+  for (const row of rows) {
+    if (row.years) {
+      from = Math.min(from, row.years.from);
+      to = Math.max(to, row.years.to);
     }
   }
   if (!Number.isFinite(from)) {
@@ -48,22 +49,21 @@ const share = (axis: BandAxis, year: number): number =>
 
 interface YearBandProps {
   axis: BandAxis;
-  years: PlaceNode["years"];
-  /** A place only holding others is drawn lighter. */
-  quiet: boolean;
+  years: Years;
+  /** What only holds others, e.g. a country, is drawn lighter. */
+  quiet?: boolean;
 }
 
 /**
- * When the family was at a place: a bar from its first to its last dated
- * event, on the axis the whole list shares. The years stand in its title
- * and, for screen readers, as text.
+ * When something was (the family at a place, the entries of a source): a bar
+ * from its first to its last year, on the axis the whole list shares. The
+ * years stand in its title and, for screen readers, as text.
  */
-export const YearBand = ({ axis, years, quiet }: YearBandProps) => {
+export const YearBand = ({ axis, years, quiet = false }: YearBandProps) => {
   if (!years) {
     return <span aria-hidden="true" className="urahn-year-band" />;
   }
-  const text =
-    years.from === years.to ? String(years.from) : `${years.from}–${years.to}`;
+  const text = yearsText(years);
   const left = share(axis, years.from);
   const width = Math.max(share(axis, years.to) - left, 0);
   return (

@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
   coastStep,
+  keepAtEdges,
   keepInView,
   rowStep,
   releaseVelocity,
@@ -205,6 +206,18 @@ describe("keepInView", () => {
 
   test("counts from where the content starts", () => {
     expect(keepInView(0, 1000, 3000, 800)).toBe(-600);
+  });
+});
+
+describe("keepAtEdges", () => {
+  test("a picture smaller than the frame stands in its middle", () => {
+    expect(keepAtEdges(-300, 0, 100, 500)).toBe(200);
+  });
+
+  test("a larger one leaves no empty room at an edge", () => {
+    expect(keepAtEdges(40, 0, 800, 500)).toBe(0);
+    expect(keepAtEdges(-900, 0, 800, 500)).toBe(-300);
+    expect(keepAtEdges(-120, 0, 800, 500)).toBe(-120);
   });
 });
 
