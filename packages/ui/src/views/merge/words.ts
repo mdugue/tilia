@@ -71,7 +71,12 @@ const wordsIn = (
   const event: MergeWords["event"] = (snapshot, entry) =>
     [
       eventTitle(entry, translate),
-      [entry.description, entry.cause, whenAndWhere(snapshot, entry, locale)]
+      [
+        entry.value,
+        entry.description,
+        entry.cause,
+        whenAndWhere(snapshot, entry, locale),
+      ]
         .filter(Boolean)
         .join(", "),
     ]

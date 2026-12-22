@@ -1,4 +1,5 @@
 import { Button } from "@ui-sdk/react/button";
+import { UserRoundXIcon, Undo2Icon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { useTranslation } from "../../i18n";
@@ -20,15 +21,21 @@ export const Lead = ({
   </div>
 );
 
-/** Says that a pair found by the app is two persons, or takes that back. */
+/**
+ * Says that a pair found by the app is two persons, or takes that back.
+ * `slim`: only its sign on a phone, where the row is the person's name.
+ */
 export const ApartButton = ({
   isApart,
   xref,
+  slim = false,
 }: {
   isApart: boolean;
+  slim?: boolean;
   xref: string | null;
 }) => {
   const { t } = useTranslation("transfer");
+  const Sign = isApart ? Undo2Icon : UserRoundXIcon;
   return xref ? (
     <Button
       data-variant="ghost"
@@ -40,7 +47,10 @@ export const ApartButton = ({
         }
       }}
     >
-      {isApart ? t("merge.gains.same") : t("merge.gains.apart")}
+      {slim ? <Sign aria-hidden="true" className="md:hidden" /> : null}
+      <span className={slim ? "max-md:sr-only" : undefined}>
+        {isApart ? t("merge.gains.same") : t("merge.gains.apart")}
+      </span>
     </Button>
   ) : null;
 };

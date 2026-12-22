@@ -110,7 +110,7 @@ export const Unchanged = ({
                   name={words.person(here, hereId)}
                   sex={here.persons.get(hereId)?.sex}
                 />
-                <ApartButton isApart={isApart} xref={xref} />
+                <ApartButton isApart={isApart} slim xref={xref} />
               </div>
             );
           }}
