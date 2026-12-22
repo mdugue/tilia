@@ -258,7 +258,9 @@ const datedChildren = (
     }
   }
   return [...result.values()].toSorted(
-    (a, b) => a.birth.min - b.birth.min || a.childId.localeCompare(b.childId)
+    (a, b) =>
+      Number(a.birth.min > b.birth.min) - Number(a.birth.min < b.birth.min) ||
+      a.childId.localeCompare(b.childId)
   );
 };
 

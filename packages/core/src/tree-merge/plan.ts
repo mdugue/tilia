@@ -1,4 +1,4 @@
-import { emptyRows } from "../gedcom/import/context.ts";
+import { dropRows, emptyRows, rowsOfTable } from "../gedcom/import/context.ts";
 import type { ImportRows, Row } from "../gedcom/import/context.ts";
 import { writeRows } from "../gedcom/import/index.ts";
 import type { GedcomReading } from "../gedcom/import/index.ts";
@@ -8,18 +8,13 @@ import {
 } from "../gedcom/shared/meta.ts";
 import type { GedcomNode } from "../gedcom/syntax/index.ts";
 import { uuidv7 } from "../ids";
-import {
-  events,
-  familyChildren,
-  mediaItems,
-  personNames,
-  persons,
-} from "../schema";
+import { events, personNames, persons } from "../schema";
 import type {
   EventType,
   NameForm,
   TargetKind,
   families,
+  mediaItems,
   places,
 } from "../schema";
 import type { LifeEvent, Person, TreeSnapshot } from "../snapshot/types";
@@ -27,8 +22,11 @@ import { isNameWithheld } from "../snapshot/withheld";
 import {
   deleteEvent,
   deleteFamily,
+  deleteMedia,
+  deleteName,
   deletePerson,
   phoneticColumns,
+  removeChild,
 } from "../store/commands";
 import {
   SECOND_LINEAGE_LABEL,
@@ -36,6 +34,7 @@ import {
   identitiesOf,
   personTakingIn,
 } from "../store/merge";
+import { allThatGoes } from "../store/relations";
 import type { PatchValues, Tx } from "../store/tx";
 import { recordKey } from "./base";
 import type { BaseRecordKind } from "./base";
@@ -130,24 +129,6 @@ export interface MergePlan {
   /** Per person here the file changed: the names and events it drops. */
   removedFrom: ReadonlyMap<string, AddedToPerson>;
 }
-
-/** Fields by which a row points at another; a row pointing at a dropped one goes too. */
-const POINTERS = [
-  "id",
-  "personId",
-  "familyId",
-  "childId",
-  "eventId",
-  "associateId",
-  "citationId",
-  "targetId",
-] as const;
-
-const pointsAtAny = (row: object, ids: ReadonlySet<string>): boolean =>
-  POINTERS.some((field) => {
-    const value: unknown = Reflect.get(row, field);
-    return typeof value === "string" && ids.has(value);
-  });
 
 interface UniqueIndex {
   add: (key: string, id: string) => void;
@@ -1102,10 +1083,7 @@ class Planner {
    * that, until nothing more goes.
    */
   prune(): void {
-    let more = this.dropped.size > 0;
-    while (more) {
-      more = this.pruneOnce();
-    }
+    this.leaveOut(this.dropped);
     const cited = this.cited.filter((target) => !this.dropped.has(target.id));
     this.cited.splice(0, this.cited.length, ...cited);
     this.pruneUnused();
@@ -1118,22 +1096,11 @@ class Planner {
    * next one without a use.
    */
   pruneUnused(): void {
-    const { rows } = this;
-    let more = true;
-    while (more) {
-      const gone = new Set([...this.unusedRecords(), ...this.unusedPlaces()]);
-      const stays = (row: { id: string }) => !gone.has(row.id);
-      const isAtOne = (row: { targetId: string }) => gone.has(row.targetId);
-      rows.citations = rows.citations.filter(stays);
-      rows.sources = rows.sources.filter(stays);
-      rows.repositories = rows.repositories.filter(stays);
-      rows.places = rows.places.filter(stays);
-      rows.placeNames = rows.placeNames.filter((row) => !gone.has(row.placeId));
-      rows.notes = rows.notes.filter((row) => !isAtOne(row));
-      rows.mediaLinks = rows.mediaLinks.filter((row) => !isAtOne(row));
-      rows.citationLinks = rows.citationLinks.filter((row) => !isAtOne(row));
-      more = gone.size > 0;
-    }
+    let gone = new Set<string>();
+    do {
+      gone = new Set([...this.unusedRecords(), ...this.unusedPlaces()]);
+      this.leaveOut(gone);
+    } while (gone.size > 0);
     this.pruneUnusedMedia();
   }
 
@@ -1293,40 +1260,14 @@ class Planner {
     }
   }
 
-  /** One pass over the rows; true when a row went whose id others may name. */
-  pruneOnce(): boolean {
-    let more = false;
+  /** Takes these rows out, with every row that goes with one of them. */
+  leaveOut(ids: ReadonlySet<string>): void {
     const { rows } = this;
-    // The rows that can point at a person, family, name, event or child.
-    const tables: object[][] = [
-      rows.persons,
-      rows.names,
-      rows.families,
-      rows.partners,
-      rows.children,
-      rows.events,
-      rows.participants,
-      rows.associations,
-      rows.citationLinks,
-      rows.notes,
-      rows.mediaLinks,
-    ];
-    for (const table of tables) {
-      const kept: object[] = [];
-      for (const row of table) {
-        if (!pointsAtAny(row, this.dropped)) {
-          kept.push(row);
-          continue;
-        }
-        const { id } = row as { id?: unknown };
-        if (typeof id === "string" && !this.dropped.has(id)) {
-          this.dropped.add(id);
-          more = true;
-        }
-      }
-      table.splice(0, table.length, ...kept);
+    const gone = allThatGoes((table) => rowsOfTable(rows, table), ids);
+    dropRows(rows, gone);
+    for (const id of gone) {
+      this.dropped.add(id);
     }
-    return more;
   }
 
   /**
@@ -1584,15 +1525,13 @@ export const writeMerge = (tx: Tx, plan: MergePlan): void => {
   }
   const { removals } = plan;
   for (const id of removals.names) {
-    tx.remove(personNames, id);
-    tx.removeLinksTo("name", id);
+    deleteName(tx, id);
   }
   for (const id of removals.events) {
     deleteEvent(tx, id);
   }
   for (const id of removals.children) {
-    tx.remove(familyChildren, id);
-    tx.removeLinksTo("family_child", id);
+    removeChild(tx, id);
   }
   for (const id of removals.families) {
     deleteFamily(tx, id);
@@ -1601,6 +1540,6 @@ export const writeMerge = (tx: Tx, plan: MergePlan): void => {
     deletePerson(tx, id);
   }
   for (const id of removals.media) {
-    tx.remove(mediaItems, id);
+    deleteMedia(tx, id);
   }
 };

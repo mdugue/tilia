@@ -90,7 +90,7 @@ export const askDeletePlace = async (placeId: string): Promise<boolean> => {
   return (
     agreed &&
     (await removed((tx) => {
-      deletePlace(tx, placeId, place.parentId);
+      deletePlace(tx, placeId);
     }))
   );
 };

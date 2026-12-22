@@ -1,10 +1,13 @@
 import { describe, expect, test } from "bun:test";
 
 import { runSanityChecks } from "..";
+import { parseDate } from "../../dates";
 import { createTree, inYear, jdn } from "../../kinship/__tests__/fixture";
 import type { DateRange } from "../../kinship/__tests__/fixture";
 import { EVENT_TYPES } from "../../schema";
 import type { EventType } from "../../schema";
+import { addEvent, addPerson, openTreeStore } from "../../store";
+import { createBunSqliteTestAdapter } from "../../testing";
 import { allIds, idsOf, QUIET, TODAY } from "./helpers";
 
 type When = number | DateRange;
@@ -166,6 +169,28 @@ describe("person rules", () => {
       eventYear: 1850,
     });
     expect(before?.eventId).toBe("occupation");
+  });
+
+  test("an open date speaks against nothing on its open side", async () => {
+    const store = await openTreeStore(createBunSqliteTestAdapter());
+    const codes = async (death: string, move: string) => {
+      await store.write((tx) => {
+        const principalId = addPerson(tx, { name: { given: death } });
+        const born = parseDate("1910");
+        addEvent(tx, { date: born, principalId, type: "birth" });
+        addEvent(tx, { date: parseDate(death), principalId, type: "death" });
+        addEvent(tx, {
+          date: parseDate(move),
+          principalId,
+          type: "emigration",
+        });
+      });
+      return runSanityChecks(await store.snapshot(), QUIET).map(
+        ({ code }) => code
+      );
+    };
+    expect(await codes("nach 1945", "1975")).toEqual([]);
+    expect(await codes("vor 1945", "1975")).toEqual(["event_after_death"]);
   });
 
   test("events of other roles and negated events are ignored", () => {

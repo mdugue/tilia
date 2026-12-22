@@ -5,6 +5,7 @@ import {
   families,
   birthOrderKey,
   relationIn,
+  removeChild,
 } from "@urahn/core";
 import type { FamilyChild, FamilyPartner } from "@urahn/core";
 import { ArrowUpDownIcon } from "lucide-react";
@@ -321,8 +322,7 @@ const ChildRow = ({ child, partners, movable }: ChildRowProps) => {
             label={t("detail.removeChild.label", { name })}
             onClick={() => {
               void change((tx) => {
-                tx.remove(familyChildren, child.id);
-                tx.removeLinksTo("family_child", child.id);
+                removeChild(tx, child.id);
               });
             }}
           />

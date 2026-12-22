@@ -72,8 +72,8 @@ export const duplicateEntryOf = (
 ): DuplicateEntry => {
   const { birth, death } = context.factsOf(personId);
   return {
-    birth: yearRangeOf(context.snapshot, birth),
-    death: yearRangeOf(context.snapshot, death),
+    birth: yearRangeOf(birth),
+    death: yearRangeOf(death),
     givenKey: primaryName(context.snapshot, personId)?.soundexGiven ?? null,
     numbers: numbersByList(context.snapshot, personId),
     personId,
@@ -144,7 +144,7 @@ const narrow = (a: YearRange, b: YearRange): YearRange => {
 const possibleBirth = (context: SanityContext, personId: string): YearRange => {
   const { factsOf, limits, snapshot } = context;
   const facts = factsOf(personId);
-  let range: YearRange = yearRangeOf(snapshot, facts.birth) ?? [
+  let range: YearRange = yearRangeOf(facts.birth) ?? [
     Number.NEGATIVE_INFINITY,
     Number.POSITIVE_INFINITY,
   ];
@@ -152,14 +152,14 @@ const possibleBirth = (context: SanityContext, personId: string): YearRange => {
     (familyId) => snapshot.eventsByFamily.get(familyId) ?? []
   );
   for (const event of [...facts.events, ...familyEvents]) {
-    const years = yearRangeOf(snapshot, spanOfEvent(event));
+    const years = yearRangeOf(spanOfEvent(event));
     if (years) {
       range = narrow(range, [years[0] - limits.maxAge, years[1]]);
     }
   }
   const oldest = Math.max(limits.maxFatherAge, limits.maxMotherAge);
   for (const { childId, relation } of childrenOf(snapshot, personId)) {
-    const years = yearRangeOf(snapshot, factsOf(childId).birth);
+    const years = yearRangeOf(factsOf(childId).birth);
     if (years && relation === "biological") {
       range = narrow(range, [
         years[0] - oldest,
@@ -168,7 +168,7 @@ const possibleBirth = (context: SanityContext, personId: string): YearRange => {
     }
   }
   for (const { parentId, relation } of parentsOf(snapshot, personId)) {
-    const years = yearRangeOf(snapshot, factsOf(parentId).birth);
+    const years = yearRangeOf(factsOf(parentId).birth);
     if (years && relation === "biological") {
       range = narrow(range, [
         years[0] + limits.minParentAge,

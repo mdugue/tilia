@@ -17,7 +17,6 @@ import {
   persons,
   placeNames,
   places,
-  posterDesigns,
   repositories,
   researchNotes,
   sources,
@@ -32,7 +31,6 @@ import type {
   TargetKind,
 } from "../schema";
 import { shownForm } from "../snapshot/name-order";
-import type { PosterDesign } from "../snapshot/types";
 import type { InsertValues, PatchValues, Tx } from "./tx";
 
 /*
@@ -239,9 +237,7 @@ export const updateEvent = (
 };
 
 export const deleteEvent = (tx: Tx, eventId: string): void => {
-  tx.remove(events, eventId);
-  tx.removeMatching(eventParticipants, { eventId });
-  tx.removeLinksTo("event", eventId);
+  tx.removeRecord(events, eventId);
 };
 
 export interface AssociationInput {
@@ -309,21 +305,7 @@ export const addChild = (
 ): string => tx.insert(familyChildren, { childId, familyId, ...options });
 
 export const deleteFamily = (tx: Tx, familyId: string): void => {
-  tx.remove(families, familyId);
-  const byFamily = { params: [familyId], sql: "family_id = ?" };
-  tx.removeWhere(familyPartners, byFamily);
-  tx.removeWhere(citationLinks, {
-    params: [familyId],
-    sql: `target_kind = 'family_child'
-      AND target_id IN (SELECT id FROM family_children WHERE family_id = ?)`,
-  });
-  tx.removeWhere(familyChildren, byFamily);
-  tx.removeWhere(eventParticipants, {
-    params: [familyId],
-    sql: "event_id IN (SELECT id FROM events WHERE family_id = ?)",
-  });
-  tx.removeWhere(events, byFamily);
-  tx.removeLinksTo("family", familyId);
+  tx.removeRecord(families, familyId);
 };
 
 /**
@@ -332,42 +314,7 @@ export const deleteFamily = (tx: Tx, familyId: string): void => {
  * Unions stay, so the partner and children keep their structure.
  */
 export const deletePerson = (tx: Tx, personId: string): void => {
-  const byPerson = { params: [personId], sql: "person_id = ?" };
-  // Events where this person is the only principal die with the person.
-  tx.removeWhere(events, {
-    params: [personId, personId],
-    sql: `family_id IS NULL
-      AND id IN (SELECT event_id FROM event_participants
-        WHERE person_id = ? AND role = 'principal' AND deleted_at IS NULL)
-      AND id NOT IN (SELECT event_id FROM event_participants
-        WHERE person_id <> ? AND role = 'principal' AND deleted_at IS NULL)`,
-  });
-  tx.removeWhere(eventParticipants, byPerson);
-  tx.removeWhere(eventParticipants, {
-    sql: "event_id IN (SELECT id FROM events WHERE deleted_at IS NOT NULL)",
-    params: [],
-  });
-  tx.removeWhere(personNames, byPerson);
-  tx.removeWhere(personAssociations, byPerson);
-  tx.removeWhere(personAssociations, {
-    params: [personId],
-    sql: "associate_id = ?",
-  });
-  tx.removeWhere(familyPartners, byPerson);
-  tx.removeWhere(citationLinks, {
-    params: [personId],
-    sql: `target_kind = 'family_child'
-      AND target_id IN (SELECT id FROM family_children WHERE child_id = ?)`,
-  });
-  tx.removeWhere(familyChildren, { params: [personId], sql: "child_id = ?" });
-  tx.removeLinksTo("person", personId);
-  // A poster around them shows no one now; one of everyone still does.
-  const everyone: PosterDesign["part"] = "everyone";
-  tx.removeWhere(posterDesigns, {
-    params: [personId, everyone],
-    sql: "person_id = ? AND part <> ?",
-  });
-  tx.remove(persons, personId);
+  tx.removeRecord(persons, personId);
 };
 
 export type PlaceInput = Omit<InsertValues<typeof places>, "extensions">;
@@ -392,16 +339,8 @@ export const addPlaceName = (
   });
 
 /** Deletes a place; child places move up to its parent, events lose it. */
-export const deletePlace = (
-  tx: Tx,
-  placeId: string,
-  parentId: string | null
-): void => {
-  tx.updateMatching(places, { parentId: placeId }, { parentId });
-  tx.updateMatching(events, { placeId }, { placeId: null });
-  tx.removeMatching(placeNames, { placeId });
-  tx.removeLinksTo("place", placeId);
-  tx.remove(places, placeId);
+export const deletePlace = (tx: Tx, placeId: string): void => {
+  tx.removeRecord(places, placeId);
 };
 
 export const addRepository = (
@@ -464,33 +403,25 @@ export const updateCitation = (
 };
 
 export const deleteCitation = (tx: Tx, citationId: string): void => {
-  tx.removeMatching(citationLinks, { citationId });
-  tx.removeLinksTo("citation", citationId);
-  tx.remove(citations, citationId);
+  tx.removeRecord(citations, citationId);
 };
 
 export const deleteSource = (tx: Tx, sourceId: string): void => {
-  tx.removeWhere(citationLinks, {
-    params: [sourceId],
-    sql: "citation_id IN (SELECT id FROM citations WHERE source_id = ?)",
-  });
-  // The scans and the notes of its citations let go of them as well.
-  for (const table of [mediaLinks, researchNotes]) {
-    tx.removeWhere(table, {
-      params: [sourceId],
-      sql: "target_kind = 'citation' AND target_id IN (SELECT id FROM citations WHERE source_id = ?)",
-    });
-  }
-  tx.removeWhere(citations, { params: [sourceId], sql: "source_id = ?" });
-  tx.removeLinksTo("source", sourceId);
-  tx.remove(sources, sourceId);
+  tx.removeRecord(sources, sourceId);
 };
 
 /** Deletes an archive; its sources stay but lose the reference. */
 export const deleteRepository = (tx: Tx, repositoryId: string): void => {
-  tx.updateMatching(sources, { repositoryId }, { repositoryId: null });
-  tx.removeLinksTo("repository", repositoryId);
-  tx.remove(repositories, repositoryId);
+  tx.removeRecord(repositories, repositoryId);
+};
+
+export const deleteName = (tx: Tx, nameId: string): void => {
+  tx.removeRecord(personNames, nameId);
+};
+
+/** Takes a child out of a family; the child itself stays. */
+export const removeChild = (tx: Tx, familyChildId: string): void => {
+  tx.removeRecord(familyChildren, familyChildId);
 };
 
 export const addNote = (tx: Tx, target: CitationTarget, body: string): string =>
@@ -540,14 +471,5 @@ export const removeMediaLink = (
 
 /** Deletes the catalogue entry; the file itself is pruned separately. */
 export const deleteMedia = (tx: Tx, mediaId: string): void => {
-  tx.removeMatching(mediaLinks, { mediaId });
-  tx.updateMatching(
-    persons,
-    { primaryMediaId: mediaId },
-    { primaryMediaId: null }
-  );
-  tx.removeLinksTo("media", mediaId);
-  // Derivatives (playback copies) have no life without their original.
-  tx.removeMatching(mediaItems, { derivedFromId: mediaId });
-  tx.remove(mediaItems, mediaId);
+  tx.removeRecord(mediaItems, mediaId);
 };
