@@ -12,7 +12,7 @@ import { treeOf } from "./family-tree";
 const POSTER = path.join(import.meta.dir, "..");
 
 // Whoever forgets the switch prints the years of the living all the same:
-// so no layout, no drawing and no list goes by it itself (D-154).
+// so no layout, no drawing and no list goes by it itself (D-155).
 test("whose dates a poster tells is decided in cast.ts alone", () => {
   const askers = readdirSync(POSTER, { recursive: true })
     .map(String)

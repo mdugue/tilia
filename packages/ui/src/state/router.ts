@@ -247,7 +247,7 @@ const formatPoster = (route: PosterRoute): string => {
 
 /*
  * Whose pages an address means comes first in it: `#/@<project>/person/<id>`
- * (D-153). A link, a bookmark and a new tab then lead to the same tree, and
+ * (D-154). A link, a bookmark and a new tab then lead to the same tree, and
  * not to the one that happens to be open. It stands behind the `#`, so no
  * server ever sees it. An address without it (typed by hand, or from before
  * the rule) means the open tree and is written out as soon as it is shown.

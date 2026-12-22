@@ -9,7 +9,7 @@ import type { PosterOptions } from "./layout";
 
 /*
  * Who comes onto a poster and what it may say of them, settled in this one
- * place before anything is laid out (D-154). The layouts, the register and
+ * place before anything is laid out (D-155). The layouts, the register and
  * the back of a plan ask here; none of them goes by the switches itself.
  */
 

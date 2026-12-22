@@ -1,7 +1,7 @@
 /*
  * What joins the boxes of a tree. A line says which boxes it runs between,
  * so whoever moves a box, shortens a line or colours it asks the line and
- * never looks for boxes near its ends (D-155).
+ * never looks for boxes near its ends (D-156).
  */
 
 export type Point = [number, number];

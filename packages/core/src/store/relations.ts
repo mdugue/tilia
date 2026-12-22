@@ -26,7 +26,7 @@ import type { DomainTable } from "./tables";
 
 /**
  * Which record each row of the tree belongs to, said once per column
- * (D-152). Deleting, importing and the copy that is passed on all go by
+ * (D-153). Deleting, importing and the copy that is passed on all go by
  * this list, so a new table or column is entered here and nowhere else;
  * a test fails while one is missing.
  */

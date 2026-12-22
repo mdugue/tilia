@@ -68,7 +68,7 @@ export default defineConfig({
       rules: { "oxc/no-barrel-file": "off" },
     },
     {
-      // Drawings are written in JSX and are no React (D-156): marks have no
+      // Drawings are written in JSX and are no React (D-157): marks have no
       // keys, and the first line says which functions the JSX is made with.
       files: [
         "packages/ui/src/views/poster/**/*art.tsx",
