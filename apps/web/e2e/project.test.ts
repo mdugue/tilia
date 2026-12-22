@@ -1,6 +1,6 @@
 import path from "node:path";
 
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { DEMO_PROJECT_NAME } from "@urahn/core";
 
 import { version } from "../../../package.json" with { type: "json" };
@@ -37,6 +37,7 @@ import {
   pictureFile,
   placeNamesInFile,
   saveFile,
+  saveOnComputerAs,
   saveRecord,
 } from "./harness/steps";
 import { t } from "./harness/text";
@@ -76,13 +77,30 @@ const openWelcome = async (page: Page, typed: string) => {
   return welcome;
 };
 
-/** Starts another project from the list, as the create dialog asks. */
-const createProject = async (page: Page, name: string, choice?: string) => {
+/**
+ * Starts another project from the list, as the create dialog asks. Where it
+ * offers a file on the computer, `inFile` says whether that is taken; the
+ * box is ticked already while the open project is kept in one.
+ */
+const createProject = async (
+  page: Page,
+  name: string,
+  { inFile }: { inFile?: boolean } = {}
+) => {
   const projects = await openProjects(page);
   await button(projects, t("start:create.action")).click();
   const create = dialog(page, t("start:create.title"));
   await textbox(create, t("start:create.nameLabel")).fill(name);
-  await button(create, choice ?? t("common:actions.create")).click();
+  const box = byRoleStarting(create, "checkbox", t("start:create.inFile"));
+  if (inFile === false) {
+    await box.uncheck();
+  } else if (inFile) {
+    await expect(box).toBeChecked();
+  }
+  await button(
+    create,
+    t(inFile ? "start:create.choosePlace" : "common:actions.create")
+  ).click();
   await expect(button(page, t("shell:project.menu"))).toHaveText(name);
 };
 
@@ -458,6 +476,22 @@ e2e("a backup is saved and opens its own project again", async (app) => {
   await expect(projectsListed(page)).toHaveCount(1);
 });
 
+e2e("a project file read in says that it is not written", async (app) => {
+  const page = await openOverview(app);
+  const file = await saveBackup(page, t("transfer:status.local"));
+  const projects = await openProjects(page);
+  await button(projects, `${t("start:delete.confirm")}: ${DEMO_NAME}`).click();
+  await button(
+    question(page, t("start:delete.title", { name: DEMO_NAME })),
+    t("start:delete.confirm")
+  ).click();
+  await expect(button(page, t("shell:project.menu"))).toHaveText(BLANK_NAME);
+
+  await pickFiles(button(projects, t("start:import.action")), file);
+  await expect(personCount(page, DEMO_PERSONS)).toBeVisible();
+  await expect(toast(page, t("transfer:file.readInHint"))).toBeVisible();
+});
+
 e2e("changes are counted until a backup holds them", async (app) => {
   const page = await openEditPage(
     app,
@@ -536,7 +570,7 @@ e2e(
     await textbox(page, t("places:fields.name")).fill("Leipzig an der Pleiße");
     await saveRecord(page, "Leipzig an der Pleiße");
     // Left at once, before the file would have been renewed by itself.
-    await createProject(page, "Familie Vogel");
+    await createProject(page, "Familie Vogel", { inFile: false });
     await expect(backupStatus(page, t("transfer:status.local"))).toBeVisible();
 
     expect(await placeNamesInFile(page, DEMO_FILE)).toContain(
@@ -550,7 +584,7 @@ e2e(
   { saveDialog: true },
   async (app) => {
     const page = await editLeipzigInFile(app);
-    await createProject(page, "Familie Vogel");
+    await createProject(page, "Familie Vogel", { inFile: false });
     await expect(backupStatus(page, t("transfer:status.local"))).toBeVisible();
 
     const projects = await openProjects(page);
@@ -654,6 +688,214 @@ e2e(
   }
 );
 
+/** Renames the open project from the menu at its name. */
+const renameFromMenu = async (page: Page, name: string): Promise<void> => {
+  await button(page, t("shell:project.menu")).click();
+  await menuItem(page, t("shell:project.rename")).click();
+  const rename = dialog(page, t("shell:project.renameTitle"));
+  await textbox(rename, t("settings:project.name")).fill(name);
+  await button(rename, t("shell:project.renameAction")).click();
+  await expect(button(page, t("shell:project.menu"))).toHaveText(name);
+};
+
+e2e(
+  "a project renamed at its name takes its file along",
+  { saveDialog: true },
+  async (app) => {
+    // While a page is edited, too: the name belongs to no record.
+    const page = await editLeipzigInFile(app);
+    await textbox(page, t("places:fields.name")).fill("Leipzig an der Pleiße");
+    await renameFromMenu(page, "Familie Lindner");
+    await expect(fileStatus(page, "Familie Lindner.urahn")).toBeVisible();
+
+    await saveRecord(page, "Leipzig an der Pleiße");
+    await expect(fileStatus(page, "Familie Lindner.urahn")).toBeVisible();
+    expect(await placeNamesInFile(page, "Familie Lindner.urahn")).toContain(
+      "Leipzig an der Pleiße"
+    );
+
+    // The list of projects knows the new name as well.
+    await createProject(page, "Familie Vogel", { inFile: false });
+    await button(page, t("shell:project.menu")).click();
+    await menuItem(page, "Familie Lindner").click();
+    await expect(fileStatus(page, "Familie Lindner.urahn")).toBeVisible();
+  }
+);
+
+e2e(
+  "a file keeps its name where another project's file has the new one",
+  { saveDialog: true },
+  async (app) => {
+    const page = await editLeipzigInFile(app);
+    // Who works in a file goes on in one: its place is asked for right away.
+    await createProject(page, "Familie Vogel", { inFile: true });
+    await expect(fileStatus(page, "Familie Vogel.urahn")).toBeVisible();
+
+    await renameFromMenu(page, DEMO_NAME);
+    await expect(
+      toast(page, t("transfer:file.nameKept", { name: "Familie Vogel.urahn" }))
+    ).toBeVisible();
+    await expect(fileStatus(page, "Familie Vogel.urahn")).toBeVisible();
+  }
+);
+
+e2e(
+  "a project is kept in another file from the menu at its name",
+  { saveDialog: true },
+  async (app) => {
+    const page = await editLeipzigInFile(app);
+    await button(page, t("shell:project.menu")).click();
+    await saveOnComputerAs(
+      menuItem(page, t("shell:project.move")),
+      "Lindner auf dem Stick.urahn"
+    );
+    await expect(
+      toast(page, t("transfer:file.leftBehind", { name: DEMO_FILE }))
+    ).toBeVisible();
+    await expect(fileStatus(page, "Lindner auf dem Stick.urahn")).toBeVisible();
+
+    await textbox(page, t("places:fields.name")).fill("Leipzig an der Pleiße");
+    await saveRecord(page, "Leipzig an der Pleiße");
+    await expect(fileStatus(page, "Lindner auf dem Stick.urahn")).toBeVisible();
+    expect(
+      await placeNamesInFile(page, "Lindner auf dem Stick.urahn")
+    ).toContain("Leipzig an der Pleiße");
+    expect(await placeNamesInFile(page, DEMO_FILE)).toContain("Leipzig");
+  }
+);
+
+/** Opens the dialog that makes a copy of the open project. */
+const openDuplicate = async (page: Page): Promise<Locator> => {
+  await button(page, t("shell:project.menu")).click();
+  await menuItem(page, t("shell:project.duplicate")).click();
+  return dialog(page, t("shell:project.duplicateTitle"));
+};
+
+const DEMO_COPY = t("shell:project.copyName", { name: DEMO_NAME });
+
+e2e(
+  "a duplicate of a project in a file is kept in a file of its own",
+  { saveDialog: true },
+  async (app) => {
+    const page = await editLeipzigInFile(app);
+    const copying = await openDuplicate(page);
+    await expect(textbox(copying, t("start:create.nameLabel"))).toHaveValue(
+      DEMO_COPY
+    );
+    await button(copying, t("start:create.choosePlace")).click();
+    await expect(button(page, t("shell:project.menu"))).toHaveText(DEMO_COPY);
+    await expect(personCount(page, DEMO_PERSONS)).toBeVisible();
+    await expect(fileStatus(page, `${DEMO_COPY}.urahn`)).toBeVisible();
+
+    // What is changed now goes into the copy's file, not the original's.
+    await openEditPage(
+      app,
+      `/places/${app.demo.placeId("Leipzig")}`,
+      "Leipzig"
+    );
+    await textbox(page, t("places:fields.name")).fill("Leipzig an der Pleiße");
+    await saveRecord(page, "Leipzig an der Pleiße");
+    await expect(fileStatus(page, `${DEMO_COPY}.urahn`)).toBeVisible();
+    expect(await placeNamesInFile(page, `${DEMO_COPY}.urahn`)).toContain(
+      "Leipzig an der Pleiße"
+    );
+    expect(await placeNamesInFile(page, DEMO_FILE)).toContain("Leipzig");
+
+    // Each file finds its own project again.
+    await button(page, t("shell:project.menu")).click();
+    await openOnComputer(menuItem(page, t("shell:project.open")), DEMO_FILE);
+    await expect(button(page, t("shell:project.menu"))).toHaveText(DEMO_NAME);
+    await expect(fileStatus(page, DEMO_FILE)).toBeVisible();
+    await openProjects(page);
+    await expect(projectsListed(page)).toHaveCount(2);
+  }
+);
+
+e2e(
+  "a duplicate stays in the browser where that is chosen, and leads back",
+  { saveDialog: true },
+  async (app) => {
+    const page = await editLeipzigInFile(app);
+    const copying = await openDuplicate(page);
+    await byRoleStarting(
+      copying,
+      "checkbox",
+      t("start:create.inFile")
+    ).uncheck();
+    await button(copying, t("shell:project.duplicateAction")).click();
+    await expect(button(page, t("shell:project.menu"))).toHaveText(DEMO_COPY);
+    await expect(backupStatus(page, t("transfer:status.local"))).toBeVisible();
+
+    await button(page, t("shell:project.toOriginal")).click();
+    await expect(button(page, t("shell:project.menu"))).toHaveText(DEMO_NAME);
+    await expect(fileStatus(page, DEMO_FILE)).toBeVisible();
+  }
+);
+
+e2e("the empty project the app made stays once it is copied", async (app) => {
+  const page = await openOverview(app);
+  const projects = await openProjects(page);
+  await button(projects, `${t("start:delete.confirm")}: ${DEMO_NAME}`).click();
+  await button(
+    question(page, t("start:delete.title", { name: DEMO_NAME })),
+    t("start:delete.confirm")
+  ).click();
+  await expect(button(page, t("shell:project.menu"))).toHaveText(BLANK_NAME);
+  await button(projects, t("common:actions.close")).click();
+
+  const copying = await openDuplicate(page);
+  await button(copying, t("shell:project.duplicateAction")).click();
+  await expect(button(page, t("shell:project.menu"))).toHaveText(
+    t("shell:project.copyName", { name: BLANK_NAME })
+  );
+  await button(page, t("shell:project.toOriginal")).click();
+  await expect(button(page, t("shell:project.menu"))).toHaveText(BLANK_NAME);
+});
+
+e2e(
+  "a duplicate is not saved over the file it was made from",
+  { saveDialog: true },
+  async (app) => {
+    const page = await editLeipzigInFile(app);
+    const copying = await openDuplicate(page);
+    await saveOnComputerAs(
+      button(copying, t("start:create.choosePlace")),
+      DEMO_FILE
+    );
+    await expect(
+      toast(page, t("common:problems.own-file.title", { project: DEMO_NAME }))
+    ).toBeVisible();
+    // The dialog is still there, and the file holds the tree as before.
+    await expect(copying).toBeVisible();
+    expect(await placeNamesInFile(page, DEMO_FILE)).toContain("Leipzig");
+  }
+);
+
+e2e(
+  "a project is not moved into the file of another project",
+  { saveDialog: true },
+  async (app) => {
+    const page = await editLeipzigInFile(app);
+    await createProject(page, "Familie Vogel", { inFile: true });
+    await expect(fileStatus(page, "Familie Vogel.urahn")).toBeVisible();
+    await button(page, t("shell:project.menu")).click();
+    await saveOnComputerAs(menuItem(page, t("shell:project.move")), DEMO_FILE);
+    await expect(
+      toast(page, t("common:problems.own-file.title", { project: DEMO_NAME }))
+    ).toBeVisible();
+    await expect(fileStatus(page, "Familie Vogel.urahn")).toBeVisible();
+
+    // The dialog has emptied the file: its own project writes it again.
+    await button(page, t("shell:project.menu")).click();
+    await menuItem(page, DEMO_NAME).click();
+    await expect(personCount(page, DEMO_PERSONS)).toBeVisible();
+    await expect(fileStatus(page, DEMO_FILE)).toBeVisible();
+    await expect
+      .poll(async () => await placeNamesInFile(page, DEMO_FILE).catch(() => []))
+      .toContain("Leipzig");
+  }
+);
+
 e2e("GEDCOM 7 is exported, with and without the living", async (app) => {
   const page = await openOverview(app);
   const exporting = await openExport(page);
@@ -688,6 +930,8 @@ e2e("a file for older programs comes back as a new project", async (app) => {
   await expect(report).toContainText(
     new RegExp(`${DEMO_PERSONS}\\s*${t("transfer:report.counts.persons")}`, "u")
   );
+  // It is in the browser now, and can be kept in a file right away.
+  await expect(report).toContainText(t("transfer:report.keptHere"));
   await button(report, t("common:actions.close")).click();
   await expect(personCount(page, DEMO_PERSONS)).toBeVisible();
 });

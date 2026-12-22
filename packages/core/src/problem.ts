@@ -11,6 +11,8 @@
  *   projects are made in.
  * - `open-elsewhere`: another program has the project open.
  * - `open-in-tab`: another tab has the project open, so it cannot go.
+ * - `own-file`: the file chosen for another project is the one `project` is
+ *   kept in.
  * - `tab-closed`: the tab that held the database closed while a change of
  *   this one was on its way; whether it was stored is unknown.
  * - `tab-unresponsive`: the tab that holds the database does not answer
@@ -33,6 +35,7 @@ export type ProblemCode =
   | "library-denied"
   | "open-elsewhere"
   | "open-in-tab"
+  | "own-file"
   | "tab-closed"
   | "tab-unresponsive"
   | "storage-full"

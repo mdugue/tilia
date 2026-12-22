@@ -120,6 +120,10 @@ export default {
       text: "Schließe es dort, dann lässt es sich löschen.",
       title: "Das Projekt ist in einem anderen Tab geöffnet",
     },
+    "own-file": {
+      text: "Wähle einen anderen Dateinamen, damit beide Projekte erhalten bleiben.",
+      title: "Das ist die Datei von „{{project}}“",
+    },
     "poster-changed": {
       text: "Es wurde geändert oder verlassen, während die Datei entstand. Speichere es noch einmal.",
       title: "Das Poster wurde nicht gespeichert",

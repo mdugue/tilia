@@ -6,11 +6,14 @@ import {
   extensionOf,
   hasAllowedExtension,
 } from "./extensions";
+import { storedFileNames } from "./file-names";
 import { isNamed } from "./fs-entries";
 import { toArrayBuffer } from "./media-store";
 
 interface SaveFilePicker {
   showSaveFilePicker: (options: {
+    /** The dialog opens in this file's folder. */
+    startIn?: FileSystemFileHandle;
     suggestedName: string;
     types?: { description?: string; accept: Record<string, string[]> }[];
   }) => Promise<FileSystemFileHandle>;
@@ -19,6 +22,8 @@ interface SaveFilePicker {
 interface OpenFilePicker {
   showOpenFilePicker: (options: {
     excludeAcceptAllOption?: boolean;
+    /** The dialog opens in this file's folder. */
+    startIn?: FileSystemFileHandle;
     types?: { description?: string; accept: Record<string, string[]> }[];
   }) => Promise<FileSystemFileHandle[]>;
 }
@@ -145,6 +150,7 @@ const saveThroughPicker = async (
     const writable = await handle.createWritable();
     await writable.write(blob);
     await writable.close();
+    storedFileNames.add(handle.name.toLowerCase());
     return "saved";
   } catch (error) {
     // Anything but a user cancel (expired gesture, odd MIME type, …) falls

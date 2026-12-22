@@ -12,6 +12,12 @@ export default {
       memory:
         "Un projet vide. Il ne subsiste que jusqu’à la fermeture ou au rechargement de l’onglet.",
     },
+    choosePlace: "Choisir l’emplacement…",
+    inBrowserHint:
+      "Le projet sera dans ce navigateur. Vous pourrez aussi l’enregistrer comme fichier plus tard.",
+    inFile: "Enregistrer dans un fichier sur votre ordinateur",
+    inFileHint:
+      "À l’étape suivante, vous choisissez son emplacement. Urahn le tient ensuite à jour de lui-même.",
     nameLabel: "Nom du projet",
     title: "Nouveau projet",
   },
@@ -41,6 +47,7 @@ export default {
   },
   location: {
     folder: "Dossier",
+    folderNamed: "Dossier «\u00A0{{name}}\u00A0»",
     file: "{{name}}",
     opfs: "Dans ce navigateur",
   },

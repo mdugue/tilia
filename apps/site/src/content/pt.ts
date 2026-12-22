@@ -1251,7 +1251,7 @@ export const pt: SiteText = {
             title: "Abrir o Urahn",
           },
           {
-            text: "Quando o Urahn der as boas-vindas, clique em “Trazer sua árvore” e escolha o arquivo. Em um projeto novo e vazio, a visão geral tem o mesmo em “Já tem uma árvore em outro programa?”. Clique ali em “Escolher arquivo…” ou solte o arquivo em cima. Quando você já tem projetos, o menu de projetos leva até lá por “Todos os projetos…” e “Abrir um arquivo…”.",
+            text: "Quando o Urahn der as boas-vindas, clique em “Trazer sua árvore” e escolha o arquivo. Em um projeto novo e vazio, a visão geral tem o mesmo em “Já tem uma árvore em outro programa?”. Clique ali em “Escolher arquivo…” ou solte o arquivo em cima. Quando você já tem projetos, clique no nome do seu projeto no canto superior esquerdo e depois em “Abrir um arquivo…”.",
             title: "Escolher o arquivo",
           },
           {

@@ -11,10 +11,8 @@ import type { ProjectRef } from "@urahn/core";
 import {
   CheckIcon,
   FileUpIcon,
-  FileCheckIcon,
   FolderOpenIcon,
   FolderPlusIcon,
-  HardDriveIcon,
   PlusIcon,
   Trash2Icon,
   XIcon,
@@ -24,7 +22,7 @@ import { useEffect, useState } from "react";
 
 import { FileDrop } from "../components/file-drop";
 import { IconButton } from "../components/icon-button";
-import { STORAGE_ICON } from "../components/storage-info";
+import { InFileIcon, STORAGE_ICON } from "../components/storage-info";
 import { useLocale, useTranslation } from "../i18n";
 import { confirm } from "../lib/confirm";
 import { formatDay } from "../lib/format-day";
@@ -40,15 +38,15 @@ import {
 import { linkedFileOf } from "../state/linked-file";
 import { openDropped, pickAndOpen } from "../state/opening";
 import { useStorageKind } from "../state/storage";
-import { CreateProjectDialog } from "./project-actions";
+import { openCreateProject } from "./project-actions";
 import { openWelcome } from "./welcome-dialog";
 
 const projectsDialog = createDialogController();
 
 /** How a project is shown by where it is kept. */
-export const PROJECT_ICON: Record<ProjectRef["location"], LucideIcon> = {
+const PROJECT_ICON: Record<ProjectRef["location"], LucideIcon> = {
   folder: FolderOpenIcon,
-  opfs: HardDriveIcon,
+  opfs: STORAGE_ICON.browser,
 };
 
 /** A folder outside the library is only taken off the list; the rest is deleted. */
@@ -104,6 +102,28 @@ const useLinkedName = (projectId: string): string | null => {
   return name;
 };
 
+/** The sign of a project by where it is kept, a file on the computer first. */
+const ProjectIcon = ({
+  className,
+  inFile,
+  location,
+}: {
+  className?: string;
+  inFile: boolean;
+  location: ProjectRef["location"];
+}) => {
+  const Icon = inFile ? InFileIcon : PROJECT_ICON[location];
+  return <Icon aria-hidden="true" className={className} />;
+};
+
+/** The same for a list that says nothing else of the file. */
+export const LinkedProjectIcon = ({ project }: { project: ProjectRef }) => (
+  <ProjectIcon
+    inFile={useLinkedName(project.id) !== null}
+    location={project.location}
+  />
+);
+
 const ProjectRow = ({ project }: { project: ProjectRef }) => {
   const { t } = useTranslation("start");
   const locale = useLocale();
@@ -116,7 +136,7 @@ const ProjectRow = ({ project }: { project: ProjectRef }) => {
       confirmLabel: t(keys.confirm),
       description: t(keys.description),
       destructive: project.location !== "folder",
-      title: t(keys.title, { name: project.name }),
+      title: t(keys.title, { name: project.folderName ?? project.name }),
     });
     if (agreed) {
       await run(async () => {
@@ -125,7 +145,12 @@ const ProjectRow = ({ project }: { project: ProjectRef }) => {
     }
   };
   const file = useLinkedName(project.id);
-  const Icon = file ? FileCheckIcon : PROJECT_ICON[project.location];
+  let place = t(`location.${project.location}`);
+  if (file) {
+    place = t("location.file", { name: file });
+  } else if (project.folderName) {
+    place = t("location.folderNamed", { name: project.folderName });
+  }
   return (
     <li className="flex items-center gap-1 pe-1" data-slot="project-row">
       <button
@@ -136,16 +161,15 @@ const ProjectRow = ({ project }: { project: ProjectRef }) => {
         }}
         type="button"
       >
-        <Icon
-          aria-hidden="true"
+        <ProjectIcon
           className="text-muted-foreground size-4 shrink-0"
+          inFile={file !== null}
+          location={project.location}
         />
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium">{project.name}</span>
           <span className="text-muted-foreground block truncate text-xs">
-            {file
-              ? t("location.file", { name: file })
-              : t(`location.${project.location}`)}
+            {place}
             {project.updatedAt
               ? ` · ${formatDay(project.updatedAt, locale)}`
               : ""}
@@ -267,53 +291,41 @@ export const ProjectsDialog = () => {
   const { t } = useTranslation("start");
   const projects = useApp((state) => state.projects);
   const opening = useApp((state) => state.phase === "opening");
-  const [creating, setCreating] = useState(false);
   return (
-    <>
-      <Dialog controller={projectsDialog}>
-        <DialogBackdrop />
-        <DialogContent
-          aria-busy={opening}
-          className="group"
-          data-size="projects"
-        >
-          {/* A zone of its own: the dialog's content keeps its own slot. */}
-          <FileDrop className="contents" onFiles={importFirst}>
-            <div className="flex items-start justify-between gap-3">
-              <DialogTitle>{t("projects.title")}</DialogTitle>
-              <DialogClose
-                aria-label={t("common:actions.close")}
-                className="-me-2 -mt-1"
-                data-variant="ghost"
-              >
-                <XIcon aria-hidden="true" />
-              </DialogClose>
-            </div>
-            <StorageNote />
-            <p className="border-accent text-accent hidden rounded-2xl border-2 border-dashed px-4 py-8 text-center text-sm font-medium group-has-[[data-dragging]]:block">
-              {t("import.drop")}
-            </p>
-            <ul
-              className="urahn-scroll -mx-2 flex max-h-[50svh] flex-col gap-0.5 group-has-[[data-dragging]]:hidden"
-              data-ring="inset"
+    <Dialog controller={projectsDialog}>
+      <DialogBackdrop />
+      <DialogContent aria-busy={opening} className="group" data-size="projects">
+        {/* A zone of its own: the dialog's content keeps its own slot. */}
+        <FileDrop className="contents" onFiles={importFirst}>
+          <div className="flex items-start justify-between gap-3">
+            <DialogTitle>{t("projects.title")}</DialogTitle>
+            <DialogClose
+              aria-label={t("common:actions.close")}
+              className="-me-2 -mt-1"
+              data-variant="ghost"
             >
-              {projects.map((project) => (
-                <ProjectRow key={project.id} project={project} />
-              ))}
-            </ul>
-            <ProjectActions
-              onCreate={() => {
-                setCreating(true);
-              }}
-            />
-          </FileDrop>
-        </DialogContent>
-      </Dialog>
-      <CreateProjectDialog
-        onCreated={closeProjects}
-        onOpenChange={setCreating}
-        open={creating}
-      />
-    </>
+              <XIcon aria-hidden="true" />
+            </DialogClose>
+          </div>
+          <StorageNote />
+          <p className="border-accent text-accent hidden rounded-2xl border-2 border-dashed px-4 py-8 text-center text-sm font-medium group-has-[[data-dragging]]:block">
+            {t("import.drop")}
+          </p>
+          <ul
+            className="urahn-scroll -mx-2 flex max-h-[50svh] flex-col gap-0.5 group-has-[[data-dragging]]:hidden"
+            data-ring="inset"
+          >
+            {projects.map((project) => (
+              <ProjectRow key={project.id} project={project} />
+            ))}
+          </ul>
+          <ProjectActions
+            onCreate={() => {
+              openCreateProject(closeProjects);
+            }}
+          />
+        </FileDrop>
+      </DialogContent>
+    </Dialog>
   );
 };

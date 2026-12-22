@@ -565,6 +565,14 @@
     }
   }
 
+  /*
+   * The line under the tree's name (shell/project-shell.tsx): it lights up
+   * once when the work is saved in another place than before.
+   */
+  .save-place[data-arrived] {
+    animation: tab-sync-glow 2.4s var(--urahn-ease) both;
+  }
+
   @keyframes tab-sync-arrive {
     from {
       color: var(--color-accent);

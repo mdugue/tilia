@@ -1,5 +1,4 @@
 import { Button } from "@ui-sdk/react/button";
-import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox";
 import {
   createDialogController,
   Dialog,
@@ -11,8 +10,8 @@ import {
 } from "@ui-sdk/react/dialog";
 import { Radio, RadioGroup, RadioIndicator } from "@ui-sdk/react/radio";
 import { useId, useState } from "react";
-import type { ReactNode } from "react";
 
+import { Option } from "../components/option";
 import { useTranslation } from "../i18n";
 import { run } from "../lib/run";
 import {
@@ -96,41 +95,6 @@ const PurposeOption = ({
     </label>
   );
 };
-
-const Option = ({
-  checked,
-  disabled = false,
-  hint,
-  children,
-  onChange,
-}: {
-  checked: boolean;
-  disabled?: boolean;
-  hint?: string;
-  children: ReactNode;
-  onChange: (checked: boolean) => void;
-}) => (
-  <label className={`flex items-start gap-2 ${disabled ? "opacity-50" : ""}`}>
-    <Checkbox
-      checked={checked}
-      className="mt-0.5"
-      disabled={disabled}
-      onCheckedChange={(next: boolean | "indeterminate") => {
-        onChange(next === true);
-      }}
-    >
-      <CheckboxIndicator />
-    </Checkbox>
-    <span className="flex min-w-0 flex-col">
-      {children}
-      {hint ? (
-        <span className="text-muted-foreground text-xs text-pretty">
-          {hint}
-        </span>
-      ) : null}
-    </span>
-  </label>
-);
 
 /**
  * A project file made here is passed on: it leaves out what was deleted and

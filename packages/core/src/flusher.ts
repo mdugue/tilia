@@ -9,6 +9,11 @@ export interface Flusher {
   schedule: () => void;
   /** Flushes now if dirty; resolves once everything is written. */
   flush: () => Promise<void>;
+  /**
+   * Runs `work` after a write that still runs and before the next one. What
+   * waits to be written goes on waiting.
+   */
+  between: <T>(work: () => Promise<T>) => Promise<T>;
 }
 
 /**
@@ -66,23 +71,27 @@ export const createFlusher = (
     }
   };
 
-  const flush = async (): Promise<void> => {
-    cancelTimer?.();
-    cancelTimer = null;
+  const between = async <T>(work: () => Promise<T>): Promise<T> => {
     const previous = tail;
-    const run = (async (): Promise<void> => {
+    const run = (async (): Promise<T> => {
       await previous;
-      await writeIfDirty();
+      return await work();
     })();
-    // The chain itself must never reject, or later flushes would be skipped.
+    // The chain itself must never reject, or later writes would be skipped.
     tail = (async (): Promise<void> => {
       try {
         await run;
       } catch {
-        // Reported to the caller of this flush through `run`.
+        // Reported to the caller through `run`.
       }
     })();
-    await run;
+    return await run;
+  };
+
+  const flush = async (): Promise<void> => {
+    cancelTimer?.();
+    cancelTimer = null;
+    await between(writeIfDirty);
   };
 
   const flushInBackground = async (): Promise<void> => {
@@ -108,5 +117,5 @@ export const createFlusher = (
     }, delayMs);
   };
 
-  return { flush, schedule };
+  return { between, flush, schedule };
 };

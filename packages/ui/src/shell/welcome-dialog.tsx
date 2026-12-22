@@ -29,7 +29,6 @@ import {
   XIcon,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { useState } from "react";
 import type { ReactNode } from "react";
 
 import { FileDrop } from "../components/file-drop";
@@ -48,7 +47,7 @@ import { welcomePreference } from "../state/settings";
 import { useStorageKind } from "../state/storage";
 import { Logo } from "./logo";
 import {
-  CreateProjectDialog,
+  openCreateProject,
   DemoProgress,
   useDemoLoader,
 } from "./project-actions";
@@ -313,7 +312,6 @@ export const WelcomeDialog = () => {
   // Open at the very first start, until it is closed once.
   const first = welcomePreference.get().value === "first";
   const mobile = useIsMobile();
-  const [creating, setCreating] = useState(false);
   const demo = useDemoLoader(closeWelcome);
   const loading = demo.progress !== null;
   // The empty project the app made is already the place to begin in.
@@ -324,7 +322,7 @@ export const WelcomeDialog = () => {
       navigate({ view: "overview" });
       return;
     }
-    setCreating(true);
+    openCreateProject(closeWelcome);
   };
   const sheet = (
     <Drawer
@@ -386,14 +384,5 @@ export const WelcomeDialog = () => {
       </DialogContent>
     </Dialog>
   );
-  return (
-    <>
-      {mobile ? sheet : dialog}
-      <CreateProjectDialog
-        onCreated={closeWelcome}
-        onOpenChange={setCreating}
-        open={creating}
-      />
-    </>
-  );
+  return mobile ? sheet : dialog;
 };

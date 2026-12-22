@@ -32,19 +32,30 @@ const runBackup = async (): Promise<boolean> => {
   return saved;
 };
 
+/** Long enough to read that there are two files now. */
+const LEFT_BEHIND_MS = 10_000;
+
 /**
  * Chooses a file on the computer for the open project and confirms it.
  * False when cancelled.
  */
 export const runLinkFile = async (): Promise<boolean> => {
-  const linked = (await run(linkProjectFile)) === true;
+  const linked = await run(linkProjectFile);
   const { file, problem } = useLinkedFile.getState();
-  const name = file?.name;
   // A file that could not be written says so in the card instead.
-  if (linked && name && problem === null) {
-    toast.success(i18n.t("transfer:file.linked", { name }));
+  if (linked && file && problem === null) {
+    const { leftBehind } = linked;
+    const title = i18n.t("transfer:file.linked", { name: file.name });
+    if (leftBehind === null) {
+      toast.success(title);
+    } else {
+      toast.success(title, {
+        description: i18n.t("transfer:file.leftBehind", { name: leftBehind }),
+        duration: LEFT_BEHIND_MS,
+      });
+    }
   }
-  return linked;
+  return Boolean(linked);
 };
 
 /**

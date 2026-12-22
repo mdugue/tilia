@@ -8,6 +8,8 @@ import {
 import {
   Menu,
   MenuContent,
+  MenuGroup,
+  MenuGroupLabel,
   MenuItem,
   MenuSeparator,
   MenuTrigger,
@@ -28,9 +30,14 @@ import type { ProjectRef } from "@urahn/core";
 import {
   ArrowLeftRightIcon,
   ChevronsUpDownIcon,
+  CopyIcon,
+  FileUpIcon,
+  FolderInputIcon,
   HardDriveDownloadIcon,
   KeyboardIcon,
   LayersIcon,
+  PencilIcon,
+  PlusIcon,
   SearchIcon,
   ShareIcon,
   TriangleAlertIcon,
@@ -49,10 +56,13 @@ import {
   BackupCard,
   BackupDot,
   useBackupLine,
+  useKeptInFile,
 } from "../components/backup-card";
+import type { BackupLine } from "../components/backup-card";
 import { ContextMenu } from "../components/context-menu";
 import { IconButton } from "../components/icon-button";
 import { PersonCard, personCard } from "../components/person-card";
+import { InFileIcon, STORAGE_ICON } from "../components/storage-info";
 import { TutorialPlayer } from "../components/tutorials/tutorial-video";
 import { useTranslation } from "../i18n";
 import { isBound, useCommand, useKeyHint } from "../keys/commands";
@@ -62,12 +72,15 @@ import { Keys } from "../keys/keys";
 import { moveRegion, openFocusedMenu } from "../keys/regions";
 import { useRevealKeys } from "../keys/reveal";
 import { focusSearch } from "../keys/targets";
-import { runSave } from "../lib/backup-action";
+import { runLinkFile, runSave } from "../lib/backup-action";
+import { run } from "../lib/run";
 import { stepWithKeys } from "../lib/undo-keys";
 import { useIsMobile } from "../lib/use-media-query";
 import { byRecent, projectName, useApp } from "../state/app";
 import type { BackupLevel } from "../state/backup";
 import { recordVisit } from "../state/history";
+import { useLinkedFile } from "../state/linked-file";
+import { pickAndOpen } from "../state/opening";
 import { useOtherTabs } from "../state/other-tabs";
 import { usePreviewFeatures } from "../state/preview-features";
 import { navigate, sectionHref, sectionOf, useRoute } from "../state/router";
@@ -88,11 +101,18 @@ import { NAV_GROUPS, navItemShown, SETTINGS_ITEM } from "./nav";
 import type { NavItem } from "./nav";
 import { usePageTitle } from "./page-title";
 import {
+  CreateProjectDialog,
+  DuplicateDialog,
+  openCreateProject,
+  openDuplicate,
+} from "./project-actions";
+import {
+  LinkedProjectIcon,
   openProjects,
-  PROJECT_ICON,
   ProjectsDialog,
   switchTo,
 } from "./projects-dialog";
+import { openRename, RenameDialog } from "./rename-dialog";
 import { openShortcutHelp, ShortcutHelp } from "./shortcut-help";
 import {
   SIDEBAR_PANEL,
@@ -139,11 +159,6 @@ const NavLink = ({ item, route }: { item: NavItem; route: Route }) => {
   );
 };
 
-const ProjectIcon = ({ location }: { location: ProjectRef["location"] }) => {
-  const Icon = PROJECT_ICON[location];
-  return <Icon aria-hidden="true" />;
-};
-
 /** How many other projects the project menu offers directly. */
 const RECENT_PROJECTS = 4;
 
@@ -161,9 +176,14 @@ const useOtherProjects = (): ProjectRef[] => {
   );
 };
 
+/**
+ * What can be done with the open tree as a whole, and the ways to another
+ * one, behind its name (D-136).
+ */
 const ProjectMenu = () => {
   const { t } = useTranslation("shell");
   const name = useApp(projectName);
+  const kept = useKeptInFile();
   const others = useOtherProjects();
   return (
     <Menu>
@@ -183,36 +203,34 @@ const ProjectMenu = () => {
         />
       </MenuTrigger>
       <MenuContent align="start">
-        {others.map((project) => (
-          <MenuItem
-            key={project.id}
-            onSelect={() => {
-              void switchTo(project);
-            }}
-            value={`project:${project.id}`}
-          >
-            <ProjectIcon location={project.location} />
-            <span className="min-w-0 flex-1 truncate">{project.name}</span>
-          </MenuItem>
-        ))}
-        <MenuItem
-          onSelect={() => {
-            openProjects();
-          }}
-          value="projects"
-        >
-          <LayersIcon aria-hidden="true" />
-          {t("project.all")}
+        <MenuItem onSelect={openRename} value="rename">
+          <PencilIcon aria-hidden="true" />
+          {t("project.rename")}
         </MenuItem>
-        <MenuSeparator />
-        <MenuItem
-          onSelect={() => {
-            void runSave();
-          }}
-          value="backup"
-        >
-          <HardDriveDownloadIcon aria-hidden="true" />
-          {t("project.backup")}
+        {kept ? (
+          <MenuItem
+            onSelect={() => {
+              void runLinkFile();
+            }}
+            value="move"
+          >
+            <FolderInputIcon aria-hidden="true" />
+            {t("project.move")}
+          </MenuItem>
+        ) : (
+          <MenuItem
+            onSelect={() => {
+              void runSave();
+            }}
+            value="backup"
+          >
+            <HardDriveDownloadIcon aria-hidden="true" />
+            {t("project.backup")}
+          </MenuItem>
+        )}
+        <MenuItem onSelect={openDuplicate} value="duplicate">
+          <CopyIcon aria-hidden="true" />
+          {t("project.duplicate")}
         </MenuItem>
         <MenuItem
           onSelect={() => {
@@ -222,6 +240,59 @@ const ProjectMenu = () => {
         >
           <ShareIcon aria-hidden="true" />
           {t("project.export")}
+        </MenuItem>
+        <MenuSeparator />
+        <MenuItem
+          onSelect={() => {
+            openCreateProject();
+          }}
+          value="new"
+        >
+          <PlusIcon aria-hidden="true" />
+          {t("project.new")}
+        </MenuItem>
+        <MenuItem
+          onSelect={() => {
+            void run(pickAndOpen);
+          }}
+          value="open"
+        >
+          <FileUpIcon aria-hidden="true" />
+          {t("project.open")}
+        </MenuItem>
+        <MenuSeparator />
+        {others.length > 0 ? (
+          <MenuGroup>
+            <MenuGroupLabel>{t("menu:file.recent")}</MenuGroupLabel>
+            {others.map((project) => (
+              <MenuItem
+                key={project.id}
+                onSelect={() => {
+                  void switchTo(project);
+                }}
+                value={`project:${project.id}`}
+              >
+                <LinkedProjectIcon project={project} />
+                <span className="min-w-0 flex-1 truncate">
+                  {project.name}
+                  {project.folderName ? (
+                    <span className="text-muted-foreground">
+                      {` · ${project.folderName}`}
+                    </span>
+                  ) : null}
+                </span>
+              </MenuItem>
+            ))}
+          </MenuGroup>
+        ) : null}
+        <MenuItem
+          onSelect={() => {
+            openProjects();
+          }}
+          value="projects"
+        >
+          <LayersIcon aria-hidden="true" />
+          {t("project.all")}
         </MenuItem>
       </MenuContent>
     </Menu>
@@ -283,14 +354,68 @@ const LINE_CLASS: Record<BackupLevel, string> = {
 };
 
 /**
- * For projects kept by the browser: how far the project is ahead of its
- * backup, in a line that is quiet until a backup is due. Behind it the
- * card with the one thing to do.
+ * How often the place the work is saved in has changed while the app is
+ * open: with another project, or another file of the same one. Counted once
+ * the place is `known`.
+ */
+const useArrivals = (known: boolean): number => {
+  const projectId = useApp((state) => state.project?.ref.id ?? "");
+  const moves = useLinkedFile((state) => state.moves);
+  const key = known ? `${projectId}:${moves}` : null;
+  const [seen, setSeen] = useState({ count: 0, key });
+  if (key !== null && seen.key !== key) {
+    // The first place that is known is where the work is, not a change.
+    setSeen({ count: seen.key === null ? 0 : seen.count + 1, key });
+  }
+  return seen.count;
+};
+
+/** A file or the browser while all is well, else a dot in its colour. */
+const PlaceSign = ({ line }: { line: BackupLine }) => {
+  if (line.level !== "calm") {
+    return (
+      <span className="flex w-3.5 shrink-0 justify-center">
+        <BackupDot level={line.level} />
+      </span>
+    );
+  }
+  const Icon = line.file ? InFileIcon : STORAGE_ICON.browser;
+  return (
+    <Icon
+      aria-hidden="true"
+      className={`size-3.5 shrink-0 ${line.file?.pending ? "animate-pulse motion-reduce:animate-none" : ""}`}
+    />
+  );
+};
+
+/** The last letters of a file's name with its ending. */
+const FILE_END = /.{0,2}\.[^.]+$/u;
+
+/** A file's name, cut in its middle: its ending says what it is. */
+const FileName = ({ name }: { name: string }) => {
+  const end = FILE_END.exec(name)?.[0] ?? "";
+  return (
+    <span aria-hidden="true" className="flex min-w-0 whitespace-pre">
+      <span className="truncate">
+        {name.slice(0, name.length - end.length)}
+      </span>
+      <span className="shrink-0">{end}</span>
+    </span>
+  );
+};
+
+/**
+ * For projects kept by the browser, right under the tree's name: the file
+ * it is kept in, or how far it is ahead of its backup, in a line that is
+ * quiet until something is due. Behind it the card with the one thing to
+ * do. Its sign and words stand under the logo and the name, and light up
+ * once when the work is saved in another place than before.
  */
 const BackupStatus = () => {
   const name = useApp(projectName);
   // A folder has no line, until it can no longer be written.
   const line = useBackupLine();
+  const arrivals = useArrivals(line !== null);
   const [open, setOpen] = useState(false);
   if (!line) {
     return null;
@@ -298,18 +423,31 @@ const BackupStatus = () => {
   return (
     <Popover onOpenChange={setOpen} open={open}>
       <PopoverTrigger
-        className={`w-full justify-start gap-2 px-2 text-xs ${LINE_CLASS[line.level]}`}
+        className={`h-6 w-full justify-start gap-[0.6875rem] ps-[0.5625rem] pe-2 text-xs ${LINE_CLASS[line.level]}`}
         data-no-drag
         data-variant="ghost"
       >
-        <BackupDot level={line.level} />
-        <span className="truncate">{line.label}</span>
+        <span
+          className="save-place inline-flex min-w-0 items-center gap-[inherit]"
+          data-arrived={arrivals > 0 ? "" : undefined}
+          key={arrivals}
+        >
+          <PlaceSign line={line} />
+          {line.file ? (
+            <>
+              <span className="sr-only">{line.label}</span>
+              <FileName name={line.file.name} />
+            </>
+          ) : (
+            <span className="truncate">{line.label}</span>
+          )}
+        </span>
       </PopoverTrigger>
       <PopoverContent
         align="start"
         className="flex w-80 flex-col gap-3 p-4"
-        side="top"
-        sideOffset={8}
+        side="bottom"
+        sideOffset={4}
       >
         <PopoverTitle className="font-display text-base font-semibold">
           {name}
@@ -411,7 +549,10 @@ const Sidebar = ({ route }: { route: Route }) => {
       data-ring="inset"
       data-slot="app-sidebar"
     >
-      <ProjectMenu />
+      <div className="flex flex-col">
+        <ProjectMenu />
+        <BackupStatus />
+      </div>
       <SearchButton />
       <nav
         aria-label={t("nav.label")}
@@ -430,7 +571,6 @@ const Sidebar = ({ route }: { route: Route }) => {
       </nav>
       <div className="flex flex-col gap-1">
         <OtherTabs />
-        <BackupStatus />
         <div className="flex items-center gap-0.5" data-no-drag>
           <div className="min-w-0 flex-1">
             <NavLink item={SETTINGS_ITEM} route={route} />
@@ -589,6 +729,9 @@ export const ProjectShell = () => {
       <FileChoiceDialog />
       <FileStateDialog />
       <ProjectsDialog />
+      <CreateProjectDialog />
+      <DuplicateDialog />
+      <RenameDialog />
       <WelcomeDialog />
       <TutorialPlayer />
       <ImportReportDialog />

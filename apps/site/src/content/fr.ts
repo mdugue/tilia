@@ -1272,7 +1272,7 @@ export const fr: SiteText = {
             title: "Ouvrir Urahn",
           },
           {
-            text: "Quand Urahn vous accueille, cliquez sur « Apporter votre arbre » et choisissez le fichier. Dans un projet nouveau et vide, la page Accueil propose la même chose sous « Vous avez déjà un arbre dans un autre logiciel ? ». Cliquez-y sur « Choisir un fichier… » ou déposez-y le fichier. Une fois que vous avez des projets, le menu du projet y mène par « Tous les projets… » et « Ouvrir un fichier… ».",
+            text: "Quand Urahn vous accueille, cliquez sur « Apporter votre arbre » et choisissez le fichier. Dans un projet nouveau et vide, la page Accueil propose la même chose sous « Vous avez déjà un arbre dans un autre logiciel ? ». Cliquez-y sur « Choisir un fichier… » ou déposez-y le fichier. Une fois que vous avez des projets, cliquez en haut à gauche sur le nom de votre projet, puis sur « Ouvrir un fichier… ».",
             title: "Choisir le fichier",
           },
           {

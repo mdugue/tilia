@@ -43,6 +43,13 @@ export default {
   file: {
     saved: "Guardado en {{name}}",
     linked: "Urahn mantiene ahora «{{name}}» al día",
+    moveHint: "Muestra la carpeta del archivo",
+    leftBehind:
+      "El archivo anterior, «{{name}}», se queda en su sitio, pero ya no se actualiza.",
+    readIn: "«{{name}}» está abierto",
+    readInHint:
+      "Lo que cambies a partir de ahora está solo en este navegador, todavía no en el archivo.",
+    nameKept: "El archivo se sigue llamando «{{name}}».",
     problem: {
       "changed-outside": {
         action: "Sobrescribir el archivo",
@@ -169,6 +176,7 @@ export default {
     title: "Combinar con {{name}}",
   },
   report: {
+    keptHere: "El proyecto está ahora en este navegador.",
     counts: {
       citations: "Citas",
       events: "Eventos",
@@ -213,7 +221,7 @@ export default {
   status: {
     file: "Guardado en {{name}}",
     fileSaving: "Guardando en {{name}}…",
-    local: "Solo en este navegador",
+    local: "Solo en el navegador",
     never: "Aún no se guardó como archivo",
     safe: "Guardado como archivo {{when}}",
     unsaved_one: "{{count}} cambio solo en el navegador",
@@ -228,7 +236,6 @@ export default {
     desktop: "Es una carpeta de tu equipo.",
     evictable:
       "Si falta espacio, el navegador también puede eliminarlo por su cuenta.",
-    file: "A salvo en el archivo «{{name}}». Urahn lo mantiene al día por sí solo.",
     fileKept: "Urahn mantiene el archivo al día por sí solo.",
     folder: "Está en una carpeta de tu equipo.",
     memory:
