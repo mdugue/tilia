@@ -111,4 +111,5 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   189: "Stammbaum, Poster, Scans und Fotos lassen sich im Vollbild betrachten, mit Zoom und Verschieben wie gewohnt. Auch der gefaltete Faltplan lässt sich jetzt heranholen",
   190: "Die Prüfung findet auch doppelte Orte, Quellen, Archive und Fundstellen. Du siehst die Einträge nebeneinander, führst sie mit einem Klick zusammen und verlierst dabei keine Angabe. Personen, Orte, Quellen und Archive lassen sich auch selbst mit einem anderen Eintrag zusammenführen",
   191: "In „Gestalten“ findest du jede Person auf dem Poster mit „Person finden“ oder Cmd/Strg+F: Die Ansicht gleitet zu ihr, bis der Name gut zu lesen ist, und rahmt sie ein",
+  194: "„Ort nachschlagen“ füllt mit einem Klick aus, was bei einem Ort noch fehlt: Art, Bundesland und Land, Koordinaten und weitere Namen, auch gleich beim Anlegen. Was du eingetragen hast, bleibt stehen. Koordinaten fügst du so ein, wie du sie aus einer Karte kopierst, und den Punkt auf der Karte ziehst du an die richtige Stelle",
 };
