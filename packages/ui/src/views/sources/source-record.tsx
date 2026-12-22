@@ -7,7 +7,7 @@ import { mergeFields } from "../../components/edit-session";
 import type { FieldDraft } from "../../components/edit-session";
 import { IconButton } from "../../components/icon-button";
 import { RecordNotes } from "../../components/panels/record-evidence";
-import { deleteRecord } from "../../components/record-actions";
+import { deleteRecord, mergePageAction } from "../../components/record-actions";
 import {
   ChoiceValue,
   Fact,
@@ -26,6 +26,7 @@ import { useRowEdits } from "../../components/row-edits";
 import { useLocale, useTranslation } from "../../i18n";
 import { yearsText } from "../../lib/event-year";
 import { useSnapshot } from "../../state/app";
+import { ExistsHint } from "../sanity/duplicates/exists";
 import {
   citationsInPageOrder,
   defaultSourceOrder,
@@ -132,6 +133,7 @@ export const SourceRecord = ({ source, editing }: SourceRecordProps) => {
       crumb={<SectionCrumb section="sources" />}
       defaultOrder={() => defaultSourceOrder(snapshot, locale)}
       editing={editing}
+      extra={[mergePageAction("source", source.id)]}
       fields={fields}
       id={source.id}
       layout={hasScan ? "side" : "head"}
@@ -147,6 +149,15 @@ export const SourceRecord = ({ source, editing }: SourceRecordProps) => {
           <RecordTitle id={source.id} section="sources">
             <TextValue {...text("title")} look="title" required />
           </RecordTitle>
+          {editing && fields.problem === null ? (
+            <ExistsHint
+              id={source.id}
+              kind="source"
+              name={draft.title}
+              saved={saved.title}
+              write={fields.write}
+            />
+          ) : null}
           <SourceReach citations={citations} />
           <TextValue {...text("text")} look="prose" multiline />
           {editing && !hasScan ? (

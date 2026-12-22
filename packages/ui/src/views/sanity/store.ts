@@ -43,10 +43,6 @@ export const parseSanityState = (
   return {
     groupMode: groupMode ?? "severity",
     ignored: ignoredOf(stored.ignored),
-    includeDuplicates:
-      typeof stored.includeDuplicates === "boolean"
-        ? stored.includeDuplicates
-        : DEFAULT_PREFERENCES.includeDuplicates,
     includeMissingSources:
       typeof stored.includeMissingSources === "boolean"
         ? stored.includeMissingSources

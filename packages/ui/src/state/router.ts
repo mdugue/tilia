@@ -31,7 +31,7 @@ export type Route =
   | { view: "media"; id?: string; edit?: boolean }
   | { view: "kinship"; id?: string; other?: string }
   | { view: "numbers" }
-  | { view: "sanity" }
+  | { view: "sanity"; part?: "duplicates" }
   | { view: "merge" }
   | { view: "settings" }
   | {
@@ -116,6 +116,8 @@ const isView = (value: string | undefined): value is ViewName =>
 
 /** The last part of an edit page's address. */
 const EDIT = "edit";
+/** The other half of "Prüfung": `#/sanity/duplicates`. */
+const DUPLICATES = "duplicates";
 /** The steps after designing a poster, the last part of their address. */
 export const POSTER_STEPS = ["print", "register"] as const;
 export type PosterStep = (typeof POSTER_STEPS)[number];
@@ -257,6 +259,9 @@ export const parseRoute = (hash: string): Route => {
   if (view === "kinship") {
     return { id: id || undefined, other: other || undefined, view };
   }
+  if (view === "sanity") {
+    return id === DUPLICATES ? { part: DUPLICATES, view } : { view };
+  }
   if (view === "poster") {
     return posterRoute(id, other, query);
   }
@@ -295,6 +300,8 @@ export const formatRoute = (route: Route): string => {
     if (route.id) {
       parts.push(route.id);
     }
+  } else if (route.view === "sanity" && route.part) {
+    parts.push(route.part);
   } else if ("id" in route && route.id) {
     parts.push(route.id);
     if ("other" in route && route.other) {
