@@ -19,8 +19,7 @@
    * One cursor for everything that answers a press, whatever it is made of
    * (a browser gives a plain button the arrow, a link the hand, and ui-sdk
    * a mix). What cannot be pressed now has the arrow. What is dragged says
-   * so with its own (`grab`), which wins over this rule. A part that is
-   * pressed but is none of these (a table row) takes `cursor-action`.
+   * so with its own (`grab`), which wins over this rule.
    */
   :where(
     a[href],
@@ -1396,11 +1395,6 @@
 /* A window wide and tall enough to keep something in sight above a page
    that scrolls (the band on the figures page). */
 @custom-variant roomy (@media (min-width: 48rem) and (min-height: 40rem));
-
-/* For what is pressed without being a button or a link: a table's row. */
-@utility cursor-action {
-  cursor: var(--urahn-cursor-action);
-}
 
 /*
  * The look in one place: warm paper neutrals, ink for the one solid button,

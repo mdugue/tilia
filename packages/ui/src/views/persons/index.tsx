@@ -29,7 +29,6 @@ import { useRegisterSearch } from "../../lib/use-register-search";
 import { useSnapshot } from "../../state/app";
 import { useHistory } from "../../state/history";
 import { rememberOrder } from "../../state/lists";
-import { navigate } from "../../state/router";
 import { openNewPerson } from "../../state/ui";
 import { personColumns } from "./columns";
 import { personFilterFields, personPresets, PERSONS_REGISTER } from "./filters";
@@ -43,11 +42,6 @@ const OPENED_AT = Date.now();
 
 const rowId = (row: PersonRow): string => row.id;
 const personName = (row: PersonRow): string => row.name;
-
-const openRow = (row: PersonRow): void => {
-  // The table has marked the row as the place the profile opens from.
-  navigate({ id: row.id, view: "person" });
-};
 
 const rememberPersons = (rows: readonly PersonRow[]): void => {
   rememberOrder(
@@ -176,8 +170,7 @@ export const PersonsView = () => {
             label={t("persons.title")}
             minWidth="60rem"
             onOrder={rememberPersons}
-            morphSection="persons"
-            onRowAction={openRow}
+            section="persons"
             onRowContextMenu={(row, event) => {
               openPersonMenu(row.id, event);
             }}

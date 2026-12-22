@@ -14,10 +14,16 @@ import { useLocale, useTranslation } from "../../i18n";
 import { useCommandHint } from "../../keys/commands";
 import { useListTarget } from "../../keys/targets";
 import { useIsMobile } from "../../lib/use-media-query";
+import { formatRoute, recordRoute } from "../../state/router";
 import type { ListSection } from "../../state/router";
 import { IconButton } from "../icon-button";
-import { markRegister, Morph, REGISTER_SLOT } from "../morph";
-import type { MorphAt } from "../morph";
+import {
+  markFollowed,
+  Morph,
+  MorphLink,
+  REGISTER_SLOT,
+  registerMorph,
+} from "../morph";
 import { useRowGlide } from "./row-glide";
 import { moveRowIndex, nextSort, rankRows, sortRows } from "./sort";
 import type { SortState, SortValue } from "./sort";
@@ -39,6 +45,11 @@ export interface DataTableColumn<Row> {
    * is: a birth with its star, a number with its word.
    */
   mobileCell?: (row: Row) => ReactNode;
+  /**
+   * Shown while the pointer rests on the cell: what it cuts short. A
+   * `title` inside `cell` lies under the row's link and never shows.
+   */
+  title?: (row: Row) => string | undefined;
   /** Leave the column out of the two-line list on phones. */
   hideOnMobile?: boolean;
 }
@@ -49,8 +60,6 @@ export interface DataTableProps<Row> {
   rows: readonly Row[];
   columns: readonly DataTableColumn<Row>[];
   rowId: (row: Row) => string;
-  /** Click or Enter on a row. */
-  onRowAction?: (row: Row) => void;
   /** Right-click, or the context-menu key, on a row. */
   onRowContextMenu?: (row: Row, event: MouseEvent<HTMLElement>) => void;
   selectedId?: string | null;
@@ -72,10 +81,10 @@ export interface DataTableProps<Row> {
    */
   rank?: (row: Row) => number;
   /**
-   * The rows are the records of this section: a row grows into the page of
-   * its record and back (`Morph`).
+   * The rows are the records of this section: each is a link to the page of
+   * its record, and grows into it and back (`Morph`).
    */
-  morphSection?: ListSection;
+  section: ListSection;
   /**
    * Changes when somebody narrows the rows by a click (a filter, a view):
    * the rows that stay glide to their new places, as they do when a column
@@ -185,37 +194,69 @@ interface BodyProps<Row> {
   rows: readonly Row[];
   columns: readonly DataTableColumn<Row>[];
   rowId: (row: Row) => string;
-  onRowAction?: (row: Row) => void;
   onRowContextMenu?: (row: Row, event: MouseEvent<HTMLElement>) => void;
   selectedId?: string | null;
   sort: SortState | null;
   onSort: (columnId: string) => void;
   minWidth?: string;
   mobileRowHeight?: number;
-  morphSection?: ListSection;
+  section: ListSection;
   glideKey: unknown;
   findText?: (row: Row) => string;
 }
 
-/** A register row as the place its record's page opens from. */
-const rowMorph = (
-  section: ListSection | undefined,
-  id: string
-): MorphAt | undefined =>
-  section ? { id, section, slot: REGISTER_SLOT } : undefined;
+interface RowCellProps<Row> {
+  row: Row;
+  column: DataTableColumn<Row>;
+  href: string;
+  /** The cell that names the row: its link is the one that is read aloud. */
+  leads: boolean;
+}
+
+/**
+ * A cell is a link over its whole width, so the row can be opened like any
+ * link of the browser wherever it is pressed. One link across all cells
+ * would need a positioned `<tr>`, which not every browser has
+ * reliably (Safari).
+ */
+const RowCell = <Row,>({ row, column, href, leads }: RowCellProps<Row>) => (
+  <td
+    className={`border-border/70 group-hover:bg-muted/70 group-active:bg-muted group-aria-[current]:bg-accent-soft relative truncate border-b px-3 transition-colors first:ps-4 last:pe-4 ${ALIGN_CLASS[column.align ?? "start"]}`}
+    title={column.title?.(row)}
+  >
+    {leads ? (
+      <a
+        className="block truncate after:absolute after:inset-0"
+        href={href}
+        tabIndex={-1}
+      >
+        {column.cell(row)}
+      </a>
+    ) : (
+      <>
+        {column.cell(row)}
+        <a
+          aria-hidden="true"
+          className="absolute inset-0"
+          href={href}
+          tabIndex={-1}
+        />
+      </>
+    )}
+  </td>
+);
 
 const DesktopTable = <Row,>({
   label,
   rows,
   columns,
   rowId,
-  onRowAction,
   onRowContextMenu,
   selectedId,
   sort,
   onSort,
   minWidth,
-  morphSection,
+  section,
   glideKey,
   findText,
 }: BodyProps<Row>) => {
@@ -290,14 +331,11 @@ const DesktopTable = <Row,>({
   });
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTableRowElement>) => {
-    if (event.target !== event.currentTarget) {
-      return;
-    }
+    // The focus is on the row, or on its link after a click with the mouse.
     const index = Number(event.currentTarget.dataset.index);
-    const row = rows[index];
-    if (event.key === "Enter" && row !== undefined) {
+    if (event.key === "Enter") {
       event.preventDefault();
-      onRowAction?.(row);
+      event.currentTarget.querySelector("a")?.click();
       return;
     }
     const page = Math.max(
@@ -350,23 +388,25 @@ const DesktopTable = <Row,>({
               return null;
             }
             const id = rowId(row);
+            const at = registerMorph(section, id);
+            const href = formatRoute(recordRoute(section, id));
             return (
               <Fragment key={id}>
                 {gap ? (
                   <SpacerRow height={gap.height} span={columns.length} />
                 ) : null}
-                <Morph at={rowMorph(morphSection, id)} part="surface">
+                <Morph at={at} part="surface">
                   <tr
                     aria-current={id === selectedId ? "true" : undefined}
                     aria-rowindex={item.index + 2}
-                    className="group cursor-action"
+                    className="group"
                     data-found={item.found ? "" : undefined}
                     data-index={item.index}
                     data-ring="inset"
                     data-glide={id}
-                    onClick={() => {
+                    onClick={(event) => {
                       setActiveIndex(item.index);
-                      onRowAction?.(row);
+                      markFollowed(event, at);
                     }}
                     onContextMenu={(event) => {
                       onRowContextMenu?.(row, event);
@@ -375,13 +415,14 @@ const DesktopTable = <Row,>({
                     style={{ height: ROW_HEIGHT }}
                     tabIndex={item.index === active ? 0 : -1}
                   >
-                    {columns.map((column) => (
-                      <td
-                        className={`border-border/70 group-hover:bg-muted/70 group-active:bg-muted group-aria-[current]:bg-accent-soft truncate border-b px-3 transition-colors first:ps-4 last:pe-4 ${ALIGN_CLASS[column.align ?? "start"]}`}
+                    {columns.map((column, position) => (
+                      <RowCell
+                        column={column}
+                        href={href}
                         key={column.id}
-                      >
-                        {column.cell(row)}
-                      </td>
+                        leads={position === 0}
+                        row={row}
+                      />
                     ))}
                   </tr>
                 </Morph>
@@ -401,24 +442,25 @@ interface MobileRowProps<Row> {
   row: Row;
   columns: readonly DataTableColumn<Row>[];
   selected: boolean;
-  onRowAction?: (row: Row) => void;
+  section: ListSection;
+  id: string;
 }
 
 const MobileRow = <Row,>({
   row,
   columns,
   selected,
-  onRowAction,
+  section,
+  id,
 }: MobileRowProps<Row>) => {
   const [primary, ...rest] = columns;
   return (
-    <button
+    <MorphLink
       aria-current={selected ? "true" : undefined}
       className="border-border/70 hover:bg-muted/70 active:bg-muted aria-[current]:bg-accent-soft flex h-full w-full flex-col justify-center gap-1 border-b px-4 text-start"
-      onClick={() => {
-        onRowAction?.(row);
-      }}
-      type="button"
+      id={id}
+      section={section}
+      slot={REGISTER_SLOT}
     >
       <span className="block w-full truncate font-medium">
         {(primary?.mobileCell ?? primary?.cell)?.(row)}
@@ -430,7 +472,7 @@ const MobileRow = <Row,>({
           </span>
         ))}
       </span>
-    </button>
+    </MorphLink>
   );
 };
 
@@ -482,11 +524,10 @@ const MobileList = <Row,>({
   rows,
   columns,
   rowId,
-  onRowAction,
   selectedId,
   sort,
   onSort,
-  morphSection,
+  section,
   glideKey,
   findText,
   mobileRowHeight = MOBILE_ROW_HEIGHT,
@@ -507,14 +548,13 @@ const MobileList = <Row,>({
         items={rows}
         label={label}
         renderItem={(row) => (
-          <Morph at={rowMorph(morphSection, rowId(row))} part="surface">
-            <MobileRow
-              columns={visible}
-              onRowAction={onRowAction}
-              row={row}
-              selected={rowId(row) === selectedId}
-            />
-          </Morph>
+          <MobileRow
+            columns={visible}
+            id={rowId(row)}
+            row={row}
+            section={section}
+            selected={rowId(row) === selectedId}
+          />
         )}
       />
     </>
@@ -530,7 +570,6 @@ export const DataTable = <Row,>({
   rows,
   columns,
   rowId,
-  onRowAction,
   onRowContextMenu,
   selectedId,
   defaultSort,
@@ -538,7 +577,7 @@ export const DataTable = <Row,>({
   minWidth,
   onOrder,
   rank,
-  morphSection,
+  section,
   glideKey,
   findText,
   mobileRowHeight,
@@ -558,15 +597,6 @@ export const DataTable = <Row,>({
   };
   const Body = isMobile ? MobileList : DesktopTable;
 
-  const openRow = onRowAction
-    ? (row: Row) => {
-        if (morphSection) {
-          markRegister(morphSection, rowId(row));
-        }
-        onRowAction(row);
-      }
-    : undefined;
-
   return (
     <div className="flex h-full min-h-0 flex-col">
       {sorted.length === 0 && empty ? (
@@ -580,8 +610,7 @@ export const DataTable = <Row,>({
           label={label}
           mobileRowHeight={mobileRowHeight}
           minWidth={minWidth}
-          morphSection={morphSection}
-          onRowAction={openRow}
+          section={section}
           onRowContextMenu={onRowContextMenu}
           onSort={onSort}
           rowId={rowId}

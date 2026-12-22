@@ -134,7 +134,6 @@ const FamiliesRegister = () => {
         <SearchHighlight search={search}>
           <FamilyRegister
             glideKey={glideKey}
-            onSelect={openFamily}
             rank={search?.rank}
             rows={visible}
           />
