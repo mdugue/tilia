@@ -4,7 +4,6 @@ import {
   CollapsibleTrigger,
 } from "@ui-sdk/react/collapsible";
 import { ChevronRightIcon } from "lucide-react";
-import { useState } from "react";
 
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
@@ -85,7 +84,6 @@ export const StemsGuide = ({
 }) => {
   const { t } = useTranslation("poster");
   const labels = useLabels();
-  const [open, setOpen] = useState(true);
   const fan = exampleOf(sun);
   if (!fan) {
     return null;
@@ -125,11 +123,11 @@ export const StemsGuide = ({
       : null,
   ].filter((step) => step !== null);
   return (
-    <Collapsible onOpenChange={setOpen} open={open}>
+    <Collapsible defaultOpen>
       <CollapsibleTrigger className="hover:bg-muted text-foreground -mx-1.5 flex min-h-9 w-full items-center gap-2 rounded-md px-1.5 text-start text-sm font-medium">
         <ChevronRightIcon
           aria-hidden="true"
-          className={`text-muted-foreground size-4 shrink-0 transition-transform ${open ? "rotate-90" : ""}`}
+          className="urahn-disclosure text-muted-foreground size-4 shrink-0"
         />
         {t("guide.title")}
       </CollapsibleTrigger>

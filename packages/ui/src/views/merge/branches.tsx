@@ -197,7 +197,7 @@ const BranchRow = ({
         >
           <ChevronRightIcon
             aria-hidden="true"
-            className={`text-muted-foreground size-4 shrink-0 ${isOpen ? "rotate-90" : ""}`}
+            className="urahn-disclosure text-muted-foreground size-4 shrink-0"
           />
           {text}
         </button>
@@ -365,6 +365,7 @@ export const Branches = ({
       <div className="min-h-0 flex-1">
         <VirtualList
           findText={findText}
+          glideKey={toggled}
           isMeasured
           itemHeight={ROW_HEIGHT}
           itemKey={({ key }: Row) => key}

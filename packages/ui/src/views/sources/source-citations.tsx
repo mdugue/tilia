@@ -1,4 +1,5 @@
 import { Button } from "@ui-sdk/react/button";
+import { Collapsible, CollapsiblePanel } from "@ui-sdk/react/collapsible";
 import {
   addCitation,
   citationLinks,
@@ -15,6 +16,7 @@ import type {
 } from "@urahn/core";
 import { ChevronDownIcon, XIcon } from "lucide-react";
 import { useMemo, useState } from "react";
+import type { ReactNode } from "react";
 
 import { countChanges } from "../../components/edit-page";
 import { IconButton } from "../../components/icon-button";
@@ -329,6 +331,30 @@ const CitationHead = ({
   );
 };
 
+/**
+ * A fact that takes no room until it has a value or is asked for. It is a
+ * list of its own, because a panel cannot stand between the rows of one.
+ */
+const OptionalFact = ({
+  open,
+  label,
+  children,
+}: {
+  open: boolean;
+  label: string;
+  children: ReactNode;
+}) => (
+  <Collapsible className="-mt-0.5" open={open}>
+    <CollapsiblePanel>
+      <div className="pt-0.5">
+        <Facts>
+          <Fact label={label}>{children}</Fact>
+        </Facts>
+      </div>
+    </CollapsiblePanel>
+  </Collapsible>
+);
+
 interface CitationRowProps {
   citation: Citation;
   edits: RowEdits<CitationFields>;
@@ -416,76 +442,83 @@ const CitationRow = ({ citation, edits, fresh }: CitationRowProps) => {
         <Fact label={t("citations.proves")}>
           <Proves citation={citation} links={links} />
         </Fact>
-        {shows(fields.transcriptionStatus !== "manual") ? (
-          <Fact label={t("persons:citationEditor.transcriptionStatus")}>
-            <ChoiceValue
-              label={t("persons:citationEditor.transcriptionStatus")}
-              onChange={(transcriptionStatus) => {
-                patch({ transcriptionStatus });
-              }}
-              options={TRANSCRIPTION_STATUSES.map((value) => ({
-                label: t(`domain:transcriptionStatus.${value}`),
-                value,
-              }))}
-              saved={stored.transcriptionStatus}
-              value={fields.transcriptionStatus}
-            />
-          </Fact>
-        ) : null}
-        {shows(fields.url.trim() !== "") ? (
-          <Fact label={t("persons:citationEditor.url")}>
-            {editing ? (
-              <TextValue
-                label={t("persons:citationEditor.url")}
-                onChange={(url) => {
-                  patch({ url });
-                }}
-                placeholder="https://"
-                saved={stored.url}
-                value={fields.url}
-              />
-            ) : (
-              <Value>
-                <a
-                  className="text-primary hover:underline"
-                  href={fields.url}
-                  rel="noopener noreferrer"
-                  target="_blank"
-                >
-                  {fields.url}
-                </a>
-              </Value>
-            )}
-          </Fact>
-        ) : null}
-        {shows(fields.note.trim() !== "") ? (
-          <Fact label={t("persons:citationEditor.note")}>
-            <TextValue
-              label={t("persons:citationEditor.note")}
-              multiline
-              onChange={(note) => {
-                patch({ note });
-              }}
-              saved={stored.note}
-              value={fields.note}
-            />
-          </Fact>
-        ) : null}
       </Facts>
-      {editing ? <ProveFromPerson citation={citation} /> : null}
-      {editing && hidden && !more ? (
-        <div>
-          <Button
-            className="-ms-2"
-            data-variant="ghost"
-            onClick={() => {
-              setMore(true);
+      <OptionalFact
+        label={t("persons:citationEditor.transcriptionStatus")}
+        open={shows(fields.transcriptionStatus !== "manual")}
+      >
+        <ChoiceValue
+          label={t("persons:citationEditor.transcriptionStatus")}
+          onChange={(transcriptionStatus) => {
+            patch({ transcriptionStatus });
+          }}
+          options={TRANSCRIPTION_STATUSES.map((value) => ({
+            label: t(`domain:transcriptionStatus.${value}`),
+            value,
+          }))}
+          saved={stored.transcriptionStatus}
+          value={fields.transcriptionStatus}
+        />
+      </OptionalFact>
+      <OptionalFact
+        label={t("persons:citationEditor.url")}
+        open={shows(fields.url.trim() !== "")}
+      >
+        {editing ? (
+          <TextValue
+            label={t("persons:citationEditor.url")}
+            onChange={(url) => {
+              patch({ url });
             }}
-          >
-            <ChevronDownIcon aria-hidden="true" />
-            {t("citations.more")}
-          </Button>
-        </div>
+            placeholder="https://"
+            saved={stored.url}
+            value={fields.url}
+          />
+        ) : (
+          <Value>
+            <a
+              className="text-primary hover:underline"
+              href={fields.url}
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              {fields.url}
+            </a>
+          </Value>
+        )}
+      </OptionalFact>
+      <OptionalFact
+        label={t("persons:citationEditor.note")}
+        open={shows(fields.note.trim() !== "")}
+      >
+        <TextValue
+          label={t("persons:citationEditor.note")}
+          multiline
+          onChange={(note) => {
+            patch({ note });
+          }}
+          saved={stored.note}
+          value={fields.note}
+        />
+      </OptionalFact>
+      {editing ? <ProveFromPerson citation={citation} /> : null}
+      {editing && hidden ? (
+        // Its room closes while the fields it asked for open above it. They
+        // are measured first, so it waits for them, or the page would dip.
+        <Collapsible open={!more}>
+          <CollapsiblePanel className="delay-50">
+            <Button
+              className="-ms-2"
+              data-variant="ghost"
+              onClick={() => {
+                setMore(true);
+              }}
+            >
+              <ChevronDownIcon aria-hidden="true" />
+              {t("citations.more")}
+            </Button>
+          </CollapsiblePanel>
+        </Collapsible>
       ) : null}
     </li>
   );

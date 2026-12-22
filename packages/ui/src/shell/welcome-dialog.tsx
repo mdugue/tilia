@@ -140,7 +140,7 @@ const Kept = () => {
   const volatile = storage === "memory";
   const Icon = volatile ? TriangleAlertIcon : LockIcon;
   return (
-    <Collapsible className="flex min-w-0 flex-1 flex-col gap-2">
+    <Collapsible className="flex min-w-0 flex-1 flex-col">
       <p
         className={`flex items-baseline gap-2 text-[0.8125rem] ${volatile ? "text-warning" : "text-muted-foreground"}`}
       >
@@ -157,7 +157,7 @@ const Kept = () => {
         </span>
       </p>
       <CollapsiblePanel>
-        <div className="text-muted-foreground flex flex-col gap-1.5 ps-5.5 text-[0.8125rem] text-pretty">
+        <div className="text-muted-foreground flex flex-col gap-1.5 ps-5.5 pt-2 text-[0.8125rem] text-pretty">
           <p>{t(`data.${storage}`)}</p>
           {storage === "browser" ? <PersistenceNote /> : null}
           {storage === "browser" && platform.linkedFiles ? (

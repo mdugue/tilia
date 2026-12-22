@@ -92,7 +92,6 @@ interface GroupProps {
  */
 const ProveGroup = ({ group, label, left, number, onTick }: GroupProps) => {
   const { t } = useTranslation("sources");
-  const [open, setOpen] = useState(false);
   const total = group.items.length;
   const taken = group.items.filter((item) => !left.has(item.key)).length;
   const partly = taken > 0 && taken < total;
@@ -106,9 +105,9 @@ const ProveGroup = ({ group, label, left, number, onTick }: GroupProps) => {
         });
   return (
     <Collapsible
-      className={open ? "col-span-full" : undefined}
-      onOpenChange={setOpen}
-      open={open}
+      // As wide as the row for as long as the panel is there, so also on
+      // its way out.
+      className="has-[>[data-slot=collapsible-panel]]:col-span-full"
       render={<li />}
     >
       <div className="flex items-center gap-2 text-sm">
@@ -167,10 +166,14 @@ const ProvePanel = ({ citation, personId, onDone }: PanelProps) => {
   // What is left out, statement by statement, so that what the scope
   // brings in starts ticked.
   const [left, setLeft] = useState<ReadonlySet<string>>(new Set());
-  const candidates = useMemo(
+  const open = useMemo(
     () => proveCandidates(snapshot, citation.id, personId, scope),
     [snapshot, citation.id, personId, scope]
   );
+  // Once linked, the statements are no longer open; the panel goes on
+  // showing them while it closes, or it would shrink before that.
+  const [linked, setLinked] = useState<typeof open | null>(null);
+  const candidates = linked ?? open;
   const number = new Intl.NumberFormat(locale);
   const chosen = candidates.groups.flatMap((group) =>
     group.items.filter((item) => !left.has(item.key))
@@ -193,11 +196,17 @@ const ProvePanel = ({ citation, personId, onDone }: PanelProps) => {
     });
   }, []);
   const prove = async () => {
-    await change((tx) => {
-      for (const item of chosen) {
-        linkCitation(tx, citation.id, item.target);
-      }
-    });
+    setLinked(candidates);
+    try {
+      await change((tx) => {
+        for (const item of chosen) {
+          linkCitation(tx, citation.id, item.target);
+        }
+      });
+    } catch (error) {
+      setLinked(null);
+      throw error;
+    }
     onDone();
   };
 
@@ -283,13 +292,15 @@ export const ProveFromPerson = ({ citation }: { citation: Citation }) => {
   const { t } = useTranslation("sources");
   const id = useId();
   const [picking, setPicking] = useState(false);
+  /** Stays after `open` is over: the panel shows it while it closes. */
   const [personId, setPersonId] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
   return (
     <div className={`${FACT_COLUMNS} gap-y-2`}>
       <div className="col-start-2 @max-md:col-start-1">
         <Button
           aria-controls={id}
-          aria-expanded={personId !== null}
+          aria-expanded={open}
           className="-ms-2"
           data-variant="ghost"
           onClick={() => {
@@ -300,14 +311,14 @@ export const ProveFromPerson = ({ citation }: { citation: Citation }) => {
           {t("prove.start")}
         </Button>
       </div>
-      <Collapsible className="col-span-full" open={personId !== null}>
+      <Collapsible className="col-span-full" open={open}>
         <CollapsiblePanel id={id}>
           {personId ? (
             <ProvePanel
               citation={citation}
               key={personId}
               onDone={() => {
-                setPersonId(null);
+                setOpen(false);
               }}
               personId={personId}
             />
@@ -318,6 +329,7 @@ export const ProveFromPerson = ({ citation }: { citation: Citation }) => {
         onOpenChange={setPicking}
         onPick={(picked) => {
           setPersonId(picked);
+          setOpen(true);
         }}
         open={picking}
         title={t("prove.pick")}

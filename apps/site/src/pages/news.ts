@@ -158,7 +158,7 @@ const entryCard = (
               ? allLink(entry, text, locale)
               : html`<details class="news-details">
                   <summary>${summary}</summary>
-                  ${changeLists(sections.groups, text, locale)}
+                  <div>${changeLists(sections.groups, text, locale)}</div>
                 </details>`
           }
         </div>

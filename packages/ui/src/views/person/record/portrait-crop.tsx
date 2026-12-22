@@ -32,6 +32,10 @@ const startRegion = (item: MediaItem): CropRect => {
   };
 };
 
+/** The shape of the picture, where the file's size is known. */
+const aspectOf = (item: MediaItem): string | undefined =>
+  item.width && item.height ? `${item.width} / ${item.height}` : undefined;
+
 interface PortraitCropProps {
   /** The picture that is the portrait. */
   item: MediaItem;
@@ -64,20 +68,27 @@ export const PortraitCrop = ({
   // a picture that is about to be replaced.
   const fallback = original.status === "loading" ? null : item.thumbnailDataUrl;
   const source = original.status === "ready" ? original.url : fallback;
+  const awaited = original.status === "loading" || Boolean(source);
   return (
     <div className="flex max-w-xs flex-col gap-2 pb-4">
-      {source && !failed ? (
-        <RegionCropper
-          alt={mediaTitleOf(item)}
-          label={t("edit.portrait.crop")}
-          onCommit={onChange}
-          onError={() => {
-            setFailed(true);
-          }}
-          region={region ?? startRegion(item)}
-          round
-          source={source}
-        />
+      {awaited && !failed ? (
+        // The picture's room from the start: the panel unfolds to its full
+        // height while the file is still being read.
+        <div style={{ aspectRatio: aspectOf(item) }}>
+          {source ? (
+            <RegionCropper
+              alt={mediaTitleOf(item)}
+              label={t("edit.portrait.crop")}
+              onCommit={onChange}
+              onError={() => {
+                setFailed(true);
+              }}
+              region={region ?? startRegion(item)}
+              round
+              source={source}
+            />
+          ) : null}
+        </div>
       ) : null}
       <p className="text-muted-foreground m-0 text-xs">
         {t(failed ? "edit.portrait.cropFailed" : "edit.portrait.cropHint")}

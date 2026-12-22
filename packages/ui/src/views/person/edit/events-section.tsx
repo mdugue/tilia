@@ -41,7 +41,7 @@ import type { EventFields } from "./draft";
 import type { SectionProps } from "./identity-section";
 
 const ROW_CLASS =
-  "grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 md:grid-cols-[minmax(0,10rem)_minmax(0,10rem)_minmax(0,1fr)_4.25rem]";
+  "grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 md:grid-cols-[minmax(0,10rem)_minmax(0,10rem)_minmax(0,1fr)_4.25rem]";
 const QUIET_LABELS =
   "md:[&_[data-slot=field-label]]:sr-only md:[&_[data-slot=combobox-label]]:sr-only";
 const FLOATING_HINT =
@@ -66,7 +66,7 @@ const EventDetails = ({ row, onChange }: EventRowProps) => {
   };
   const valueKey = VALUE_LABELS.has(fields.type) ? fields.type : "generic";
   return (
-    <div className="flex flex-col gap-3 pb-3">
+    <div className="flex flex-col gap-3 pt-2 pb-3">
       <div className="grid gap-3 sm:grid-cols-2">
         {fields.type === "custom" ? (
           <TextField
@@ -170,7 +170,9 @@ const EventRow = (props: EventRowProps) => {
             <XIcon aria-hidden="true" />
           </IconButton>
         </div>
-        <div className={`max-md:col-span-2 ${QUIET_LABELS} ${FLOATING_HINT}`}>
+        <div
+          className={`max-md:col-span-2 max-md:mt-2 ${QUIET_LABELS} ${FLOATING_HINT}`}
+        >
           <DateField
             onChange={(date) => {
               onChange({ ...fields, date });
@@ -178,7 +180,7 @@ const EventRow = (props: EventRowProps) => {
             value={fields.date}
           />
         </div>
-        <div className={`max-md:col-span-2 ${QUIET_LABELS}`}>
+        <div className={`max-md:col-span-2 max-md:mt-2 ${QUIET_LABELS}`}>
           <PlacePicker
             label={t("eventEditor.place")}
             onChange={(placeId) => {

@@ -288,7 +288,15 @@
     font-weight: inherit;
   }
 
-  /* A disclosure: its arrow points ahead and turns down while it is open. */
+  /*
+   * A disclosure: its arrow points ahead and turns down while it is open.
+   * Where a trigger has no arrow of its own, ui-sdk draws one after it.
+   */
+  :is(
+    [data-slot="accordion-trigger"],
+    [data-slot="collapsible-trigger"]
+  )::after,
+  [data-slot="tree-indicator"],
   .urahn-disclosure {
     transition: rotate var(--urahn-quick) var(--urahn-ease);
   }
@@ -959,17 +967,21 @@
   }
 
   /*
-   * What a collapsible shows unfolds: the page below it glides instead of
-   * jumping. The panel is cut to its height on the way, so it leaves the
-   * focus ring of a field at its edge some room.
+   * What a collapsible, an accordion or a branch of a tree shows unfolds:
+   * the page below it glides instead of jumping. ui-sdk measures the height
+   * once and CSS does the rest (`interpolate-size` would spare the measuring,
+   * but Safari and Firefox do not have it). The panel is cut to its height
+   * on the way, so it leaves the focus ring of a field at its edge some
+   * room. It has no padding or gap of its own above or below: that would
+   * stay at height 0 and jump at the end, so it belongs on a child.
    */
-  [data-slot="collapsible-panel"] {
-    --panel-room: 0.25rem;
-    height: var(--collapsible-panel-height);
-    margin-inline: calc(var(--panel-room) * -1);
-    padding-inline: var(--panel-room);
+  :is(
+    [data-slot="collapsible-panel"],
+    [data-slot="accordion-panel"],
+    [data-slot="tree-group"][data-unfolds]
+  ) {
+    height: var(--unfold-height);
     overflow: hidden;
-    color: inherit;
     transition: height var(--urahn-glide) var(--urahn-ease-move);
 
     &:is([data-starting-style], [data-ending-style]) {
@@ -978,6 +990,61 @@
 
     @media (prefers-reduced-motion: reduce) {
       transition: none;
+    }
+  }
+
+  :is([data-slot="collapsible-panel"], [data-slot="accordion-panel"]) {
+    --panel-room: 0.25rem;
+    margin-inline: calc(var(--panel-room) * -1);
+    padding-inline: var(--panel-room);
+    padding-block: 0;
+    color: inherit;
+  }
+
+  [data-slot="collapsible-panel"] {
+    --unfold-height: var(--collapsible-panel-height);
+  }
+
+  [data-slot="accordion-panel"] {
+    --unfold-height: var(--accordion-panel-height);
+  }
+
+  [data-slot="tree-group"] {
+    --unfold-height: var(--tree-group-height);
+  }
+
+  /*
+   * Of a tree only the branches that were pressed move (`data-unfolds`): a
+   * branch that opens again brings every open one below it, and measuring
+   * hundreds of those would hold up the page. A pressed one among them
+   * stands at its full height, or the branch would be measured without it.
+   */
+  [data-slot="tree-group"][data-starting-style] [data-slot="tree-group"] {
+    height: auto;
+    transition: none;
+  }
+
+  /*
+   * The path between two persons (views/kinship/path-diagram.tsx) unfolds
+   * its folded generations: what stays glides to its new row, and what
+   * joins fades in once that is mostly done, so names do not cross. Every
+   * place is a `top` and a `height` in rem.
+   */
+  .path-diagram {
+    @media (prefers-reduced-motion: no-preference) {
+      transition: height var(--urahn-glide) var(--urahn-ease-move);
+
+      & > *,
+      & > ol > li {
+        transition:
+          top var(--urahn-glide) var(--urahn-ease-move),
+          height var(--urahn-glide) var(--urahn-ease-move),
+          opacity var(--urahn-fade) var(--urahn-ease) var(--urahn-quick);
+
+        @starting-style {
+          opacity: 0;
+        }
+      }
     }
   }
 
