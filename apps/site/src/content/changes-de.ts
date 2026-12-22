@@ -103,4 +103,5 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   181: "Gestalten kennt jetzt den Faltplan: Urahn berechnet das passende Blatt, hält die Namen von den Knicken fern und setzt Umschlag und Namensregister auf die Rückseite. In der Vorschau lässt er sich auf- und zufalten, und wer mag, ergänzt eine Widmung, Lebensläufe, Platz für Notizen oder Linien für fehlende Eltern",
   182: "Die Datei einer Verwandten kommt mit „Importieren …“ in deinen Stammbaum. Urahn zeigt zuerst, wer neu ist und wer neue Angaben bekommt, und fragt nur, wo es unklar ist. Zweige, die du nicht brauchst, lässt du weg, und mit einem Klick nimmst du den Import wieder zurück",
   183: "Was sich aufklappen lässt, gleitet jetzt überall auf und zu, statt zu springen: die Bereiche in „Gestalten“, der Ortsbaum, lange Verwandtschaftswege und die Seiten auf urahn.app",
+  184: "Wer in „Gestalten“ eine Datei gesichert hat, kann gleich die nächste sichern: Die Meldung „Poster exportiert“ steht nicht mehr über dem Knopf",
 };
