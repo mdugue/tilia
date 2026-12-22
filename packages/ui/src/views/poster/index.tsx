@@ -99,6 +99,7 @@ import {
 } from "./layout-client";
 import {
   DEFAULT_LOOK,
+  drawsPartners,
   isPosterStart,
   reachOffered,
   sideOf,
@@ -130,7 +131,13 @@ import {
 } from "./print-step";
 import { drawingHeight, footLegend, frameOf } from "./register";
 import { useRegister, RegisterDocument } from "./register-page";
-import { anyDiffers, lookDiffers, lookKeysOf, startsAs } from "./resets";
+import {
+  anyDiffers,
+  lookDiffers,
+  lookKeysOf,
+  lookOf,
+  startsAs,
+} from "./resets";
 import { PosterStart } from "./start";
 import { PosterTiles, TileGrid } from "./tiles";
 import { stretchTimeline } from "./timeline";
@@ -1112,7 +1119,10 @@ const Workspace = ({
   </div>
 );
 
-type ChangeKept = (change: (before: Kept) => Kept) => void;
+type KeptChange = (before: Kept) => Kept;
+type ChangeKept = (change: KeptChange) => void;
+
+const unchanged: KeptChange = (kept) => kept;
 
 /**
  * How far a poster reaches from its person. Stems draw everyone: in a
@@ -1156,7 +1166,7 @@ const useKin = (
   reach: number | null,
   look: PosterLook
 ): KinScope => {
-  const { part } = usePosterRoute();
+  const { kind, part } = usePosterRoute();
   const { left } = keptPerson(kept, rootId);
   const { families, gone } = useGone(rootId, left);
   const snapshot = useSnapshot();
@@ -1164,8 +1174,7 @@ const useKin = (
   const include = useIncludeOf(look);
   const there = useMemo(
     () =>
-      treeBefore(snapshot, { part, reach, rootId }, include).reached.snapshot
-        .persons,
+      treeBefore(snapshot, { part, reach, rootId }, include).reached.snapshot,
     [include, part, reach, rootId, snapshot]
   );
   return useMemo(
@@ -1183,10 +1192,11 @@ const useKin = (
       everyone,
       gone,
       there,
-      partners: part !== "ancestors",
+      children: part !== "ancestors",
+      partners: drawsPartners(kind, part),
       rootId,
     }),
-    [changeKept, everyone, families, gone, left, part, rootId, there]
+    [changeKept, everyone, families, gone, kind, left, part, rootId, there]
   );
 };
 
@@ -1227,54 +1237,62 @@ const useResets = (
   const { rootId, shownAs, groups } = shown;
   const person = keptPerson(kept, rootId);
   const { mark, paper, title } = keptPoster(kept, shownAs);
-  const said = (change: () => void) => () => {
-    change();
-    sayChanged(t("reset.done"), undefined, t("common:actions.undo"), () => {
-      changeLook(look);
-      changeKept(() => kept);
-    });
-  };
-  const forget = (changes: Parameters<typeof withPoster>[2]) => {
-    changeKept((before) => withPoster(before, shownAs, changes));
-  };
+  /** `before` is what the reset changes; "undo" puts back only that. */
+  const said =
+    (
+      reset: Partial<PosterLook>,
+      forget: KeptChange,
+      before: Partial<PosterLook>,
+      restore: KeptChange
+    ) =>
+    () => {
+      changeLook(reset);
+      changeKept(forget);
+      sayChanged(t("reset.done"), undefined, t("common:actions.undo"), () => {
+        changeLook(before);
+        changeKept(restore);
+      });
+    };
   const chosenFor = personChosen(person);
-  /** Whether a section differs besides the look, and what forgets that. */
-  const beside: Partial<Record<PanelSection, [boolean, () => void]>> = {
-    colours: [
-      groups.changed,
-      () => {
-        changeLook({ own: groups.others });
-      },
-    ],
+  const poster =
+    (change: Parameters<typeof withPoster>[2]): KeptChange =>
+    (now) =>
+      withPoster(now, shownAs, change);
+  const forgetPerson: KeptChange = (now) => withoutPerson(now, rootId);
+  const restorePerson: KeptChange = (now) => withPerson(now, rootId, person);
+  /** What a section holds besides the look: whether it differs, both ways. */
+  const beside: Partial<
+    Record<PanelSection, [boolean, forget: KeptChange, restore: KeptChange]>
+  > = {
     paper: [
       paper !== undefined,
-      () => {
-        forget({ paper: null });
-      },
+      poster({ paper: null }),
+      poster({ paper: paper ?? null }),
     ],
-    scope: [
-      chosenFor,
-      () => {
-        changeKept((before) => withoutPerson(before, rootId));
-      },
-    ],
+    scope: [chosenFor, forgetPerson, restorePerson],
     text: [
       title !== undefined,
-      () => {
-        forget({ title: null });
-      },
+      poster({ title: null }),
+      poster({ title: title ?? null }),
     ],
   };
   const resets: Partial<Record<PanelSection, () => void>> = {};
   const keysOf = lookKeysOf(kind, part, format === "card");
   for (const section of PANEL_SECTIONS) {
     const keys = keysOf[section];
-    const [differs, restore] = beside[section] ?? [false, null];
-    if (differs || lookDiffers(look, keys)) {
-      resets[section] = said(() => {
-        changeLook(startsAs(keys));
-        restore?.();
-      });
+    const [differs, forget, restore] = beside[section] ?? [
+      false,
+      unchanged,
+      unchanged,
+    ];
+    const recoloured = section === "colours" && groups.changed;
+    if (differs || recoloured || lookDiffers(look, keys)) {
+      resets[section] = said(
+        { ...startsAs(keys), ...(recoloured ? { own: groups.others } : {}) },
+        forget,
+        lookOf(look, recoloured ? [...keys, "own"] : keys),
+        restore
+      );
     }
   }
   const chosen =
@@ -1282,16 +1300,20 @@ const useResets = (
   return {
     resetAll:
       chosen || anyDiffers(look)
-        ? said(() => {
-            changeLook(DEFAULT_LOOK);
-            changeKept((before) =>
-              withPoster(withoutPerson(before, rootId), shownAs, {
-                mark: null,
-                paper: null,
-                title: null,
-              })
-            );
-          })
+        ? said(
+            DEFAULT_LOOK,
+            (now) =>
+              poster({ mark: null, paper: null, title: null })(
+                forgetPerson(now)
+              ),
+            look,
+            (now) =>
+              poster({
+                mark: mark ?? null,
+                paper: paper ?? null,
+                title: title ?? null,
+              })(restorePerson(now))
+          )
         : null,
     resets,
   };
@@ -1456,6 +1478,13 @@ const Designing = ({ rootId }: { rootId: string }) => {
   );
   const setOwnTitle = (next: string | null) => {
     changePoster({ title: next });
+  };
+  /** Another depth is another drawing: the paper is advised anew. */
+  const onLook = (change: Partial<PosterLook>) => {
+    changeLook(change);
+    if (change.generations !== undefined && paperId !== AUTO) {
+      changePoster({ paper: null });
+    }
   };
   useLastPoster(changeKept, { format, id: rootId, kind, part, plain });
   const pickPopover = useMemo(() => createPopoverController<Pick>(), []);
@@ -1733,7 +1762,7 @@ const Designing = ({ rootId }: { rootId: string }) => {
       kind={kind}
       layout={ready ? layout : null}
       look={look}
-      onLook={changeLook}
+      onLook={onLook}
       onOpen={onOpen}
       onResetAll={resetAll}
       onShow={show}
@@ -1748,7 +1777,7 @@ const Designing = ({ rootId }: { rootId: string }) => {
       scope={{
         laid: ready?.layout,
         look,
-        onLook: changeLook,
+        onLook,
         onReach: setReach,
         reach,
       }}

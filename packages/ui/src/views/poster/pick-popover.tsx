@@ -15,6 +15,7 @@ import {
   UserMinusIcon,
   XIcon,
 } from "lucide-react";
+import { useEffect } from "react";
 import type { MouseEvent, ReactNode } from "react";
 
 import { TextField } from "../../components/editors/form-parts";
@@ -232,6 +233,13 @@ const LeaveWays = ({
   const clear = () => {
     onPreview(null);
   };
+  // Closed under a resting pointer, the line says no goodbye of its own.
+  useEffect(
+    () => () => {
+      onPreview(null);
+    },
+    [onPreview]
+  );
   if (ways.length === 0) {
     return null;
   }

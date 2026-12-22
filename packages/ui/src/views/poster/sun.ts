@@ -873,7 +873,9 @@ export const layoutSun = (
   const names = namesOf(snapshot, words);
   const stems = stemsOf(snapshot, family);
   const born =
-    colouring === "born" ? periodsOf(snapshot, period, words.century) : null;
+    colouring === "born"
+      ? periodsOf(before ?? snapshot, period, words.century)
+      : null;
   const key = keyOf(snapshot, family, colouring, born);
   const counts = countStems(stems, key);
   const stemKeys = new Map<Stem, string | null>();

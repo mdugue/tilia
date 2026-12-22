@@ -1,5 +1,5 @@
 import { createLocalStorage } from "@ui-sdk/core";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { useRoute } from "../../state/router";
 import type { PosterStep, Route } from "../../state/router";
@@ -256,6 +256,15 @@ export const usePosterLook = (): [
   (change: Partial<PosterLook>) => void,
 ] => {
   const [look, setLook] = useState(read);
+  useEffect(
+    () =>
+      storage.subscribe((raw) => {
+        // "Undo" can come from a page that was left. What this one changed
+        // itself it already has.
+        setLook((before) => (JSON.stringify(before) === raw ? before : read()));
+      }),
+    []
+  );
   const change = (next: Partial<PosterLook>): void => {
     setLook((before) => ({ ...before, ...next }));
     // Saved beside the state: "undo" can come after the page is left.
@@ -271,6 +280,10 @@ export type Format = (typeof FORMATS)[number];
 /** Whether a person is only marked on the poster, which may also be no one. */
 export const marksSomeone = (kind: PosterKind, part: PosterPart) =>
   kind === "stems" || (kind === "timeline" && part === "everyone");
+
+/** Whether the person's own partners are drawn: not on a descendants' timeline. */
+export const drawsPartners = (kind: PosterKind, part: PosterPart): boolean =>
+  part !== "ancestors" && !(kind === "timeline" && part === "descendants");
 
 /**
  * Whether a degree of kinship can be chosen: it means nothing where

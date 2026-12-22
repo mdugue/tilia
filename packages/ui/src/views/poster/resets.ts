@@ -67,9 +67,16 @@ export const lookDiffers = (
   keys: readonly LookKey[]
 ): boolean => keys.some((key) => look[key] !== DEFAULT_LOOK[key]);
 
+/** These choices as they are in `look`. */
+export const lookOf = (
+  look: PosterLook,
+  keys: readonly LookKey[]
+): Partial<PosterLook> =>
+  Object.fromEntries(keys.map((key) => [key, look[key]]));
+
 /** These choices as they start. */
 export const startsAs = (keys: readonly LookKey[]): Partial<PosterLook> =>
-  Object.fromEntries(keys.map((key) => [key, DEFAULT_LOOK[key]]));
+  lookOf(DEFAULT_LOOK, keys);
 
 /** Whether anything of the look is not as it starts. */
 export const anyDiffers = ({ own, ...look }: PosterLook): boolean =>

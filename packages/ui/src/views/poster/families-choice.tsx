@@ -1,5 +1,10 @@
 import { Button } from "@ui-sdk/react/button";
-import { ancestorsOf, childrenOf, firstGivenName } from "@urahn/core";
+import {
+  ancestorsOf,
+  childrenOf,
+  firstGivenName,
+  partnersOf,
+} from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 import type { TFunction } from "i18next";
 import { XIcon } from "lucide-react";
@@ -42,9 +47,11 @@ export interface KinScope {
   /** Who stays away by what was chosen. */
   gone: ReadonlySet<string>;
   /** Who would be on the poster with no one left out. */
-  there: { has: (id: string) => boolean };
-  /** The poster shows partners at all; one of ancestors has none. */
+  there: TreeSnapshot;
+  /** The poster draws the person's own partners. */
   partners: boolean;
+  /** The poster draws the person's children. */
+  children: boolean;
 }
 
 type Labels = ReturnType<typeof useLabels>;
@@ -54,15 +61,22 @@ const LISTED = 6;
 
 /** Those of them who can be on this poster at all. */
 const present = ({ there }: KinScope, ids: readonly string[]): string[] =>
-  ids.filter((id) => there.has(id));
+  ids.filter((id) => there.persons.has(id));
 
-/** The person's own partners, whether or not their own family is known. */
-const ownFamilies = (kin: KinScope) =>
-  kin.partners
-    ? kin.families.married.filter(
-        (family) => present(kin, family.own).length > 0
-      )
-    : [];
+/**
+ * The person's own partners, whether or not their own family is known, as
+ * far as leaving them out takes anyone off this poster: them or a child.
+ */
+const ownFamilies = (kin: KinScope): MarriedFamily[] => {
+  const partners = new Set(
+    partnersOf(kin.there, kin.rootId).map(({ partnerId }) => partnerId)
+  );
+  return kin.families.married.filter(
+    (family) =>
+      (kin.partners && family.own.some((id) => partners.has(id))) ||
+      (kin.children && present(kin, family.shared).length > 0)
+  );
+};
 
 /** Of these, whose switch does something on this poster now. */
 const standing = (kin: KinScope, families: readonly MarriedFamily[]) =>
@@ -309,13 +323,18 @@ const OwnPartner = ({
 }) => {
   const { t } = useTranslation("poster");
   const labels = useLabels();
-  const away = levelOf(family, kin.left) === "none";
+  const level = levelOf(family, kin.left);
+  const away = level === "none";
+  // Their family may be left out on a poster of everyone: that stays so.
+  const [narrowed, setNarrowed] = useState(false);
   return (
     <div className="flex flex-col gap-1.5">
       <SwitchRow
         checked={!away}
         onChange={(next) => {
-          kin.onLeft(withLevel(kin.left, family, next ? null : "none"));
+          const back = narrowed ? "partner" : null;
+          setNarrowed(level === "partner");
+          kin.onLeft(withLevel(kin.left, family, next ? back : "none"));
         }}
       >
         <span className="min-w-0 flex-1">

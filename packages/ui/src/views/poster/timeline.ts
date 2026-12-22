@@ -341,7 +341,7 @@ const everyoneKey = (
 const keysOf = (
   snapshot: TreeSnapshot,
   family: Family,
-  { part, rootId, colouring, period }: TimelineColouring,
+  { part, rootId, colouring, born }: TimelineColouring,
   ids: readonly string[],
   words: TimelineWords,
   names: Names
@@ -354,10 +354,6 @@ const keysOf = (
     return { keyOf, labelOf: (key) => words.side(names.full(key)) };
   }
   const branches = branchKeys(family, rootId);
-  const born =
-    part === "everyone" && colouring === "born"
-      ? periodsOf(snapshot, period, words.century)
-      : null;
   const own =
     part === "descendants"
       ? (id: string) => branches.get(id) ?? null
@@ -406,7 +402,8 @@ interface TimelineColouring {
   part: TimelinePart;
   rootId: string;
   colouring: SunColouring;
-  period: PosterPeriod;
+  /** Periods of birth, for the colouring "born" of everyone. */
+  born: Periods | null;
   /** Children take the colour halfway between their parents' (not by time). */
   both: boolean;
 }
@@ -960,10 +957,14 @@ export const layoutTimeline = (
         ...descendantsFrom(family, rootId),
       ])
     : ancestorsOf(family, rootId);
+  const born =
+    part === "everyone" && how === "born"
+      ? periodsOf(before ?? snapshot, period, words.century)
+      : null;
   const { groupOf, legend, pairOf } = colouring(
     snapshot,
     family,
-    { both, colouring: how, part, period, rootId },
+    { born, both, colouring: how, part, rootId },
     ids,
     words,
     names,

@@ -663,6 +663,43 @@ e2e("the family of a partner's other partner has its switch", async (app) => {
   );
 });
 
+// The toast outlives its page: what was chosen since stays as it is.
+e2e("undoing a reset leaves another person's poster alone", async (app) => {
+  const route = (name: string) =>
+    `/poster/${app.demo.personId(name)}?kind=timeline&part=everyone`;
+  const page = await openGestalten(app, route("Renate Brandt"));
+  const section = byRoleStarting(page, "button", t("poster:sections.scope"));
+  const leaveOut = async (family: string, given: string) => {
+    await openSection(page, t("poster:sections.scope"));
+    await byRole(
+      page.getByRole("radiogroup", {
+        name: t("poster:kin.familyOf", { name: family }),
+      }),
+      "radio",
+      t("poster:kin.level.children", { name: given })
+    ).click();
+    await expect(section).toContainText(
+      t("poster:kin.withoutFamily", { name: family })
+    );
+  };
+  await leaveOut("Dieter Wolf", "Dieter");
+  await button(page, t("poster:reset.section")).click();
+  await expect(toast(page, t("poster:reset.done"))).toBeVisible();
+
+  await openRoute(app, "/persons", t("shell:nav.persons"));
+  await openGestalten(app, route("Jürgen Peschel"));
+  await leaveOut("Renate Brandt", "Renate");
+  await button(page, t("common:actions.undo")).click();
+  await expect(section).toContainText(
+    t("poster:kin.withoutFamily", { name: "Renate Brandt" })
+  );
+  await openRoute(app, "/persons", t("shell:nav.persons"));
+  await openGestalten(app, route("Renate Brandt"));
+  await expect(section).toContainText(
+    t("poster:kin.withoutFamily", { name: "Dieter Wolf" })
+  );
+});
+
 e2e("a poster is held to near relatives", async (app) => {
   const name = "Johann Gottlieb Lindner";
   const page = await openGestalten(

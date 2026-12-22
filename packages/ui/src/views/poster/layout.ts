@@ -463,7 +463,7 @@ const partnersAndChildren = (snapshot: TreeSnapshot, personId: string) => {
 
 /**
  * A person's descendants. Below the person each child begins a branch of
- * its own colour, from `firstBranch` on; deeper down a branch keeps it.
+ * its own colour, `branchOf`; deeper down a branch keeps it.
  */
 const descendantTree = (
   snapshot: TreeSnapshot,
@@ -471,7 +471,7 @@ const descendantTree = (
   depth: number,
   seen: Set<string>,
   hue = OTHER,
-  firstBranch: number | null = null
+  branchOf: ((childId: string) => number) | null = null
 ): TreeNode => {
   seen.add(personId);
   const { partners, children } = partnersAndChildren(snapshot, personId);
@@ -492,8 +492,7 @@ const descendantTree = (
   for (const { id, from } of children) {
     // A person met twice (cousins who married) is drawn once.
     if (!seen.has(id)) {
-      const branch =
-        firstBranch === null ? hue : firstBranch + node.children.length;
+      const branch = branchOf ? branchOf(id) : hue;
       node.children.push({
         ...descendantTree(snapshot, id, depth - 1, seen, branch),
         from,
@@ -2199,7 +2198,7 @@ const drawAround = (
  * the person in the middle with their brothers and sisters, the
  * generations named in the margin and coloured by side and branch.
  */
-const treePoster = (snapshot: TreeSnapshot, options: PosterOptions): Built => {
+const treePoster = (snapshot: TreeSnapshot, options: BuildOptions): Built => {
   const { part, rootId, generations, words } = options;
   const portraitOf = portraitsIn(snapshot, options.portraits === true);
   if (part === "everyone") {
@@ -2213,6 +2212,12 @@ const treePoster = (snapshot: TreeSnapshot, options: PosterOptions): Built => {
           words,
           portraitOf
         );
+  // Numbered by all their children: a child left out changes no colour.
+  const children = partnersAndChildren(
+    options.before ?? snapshot,
+    rootId
+  ).children.map(({ id }) => id);
+  const firstBranch = up ? SIDES : 0;
   const down =
     part === "ancestors"
       ? null
@@ -2223,7 +2228,7 @@ const treePoster = (snapshot: TreeSnapshot, options: PosterOptions): Built => {
             generations,
             new Set(),
             OTHER,
-            up ? SIDES : 0
+            (id) => firstBranch + children.indexOf(id)
           ),
           words,
           portraitOf
@@ -2263,7 +2268,7 @@ const treePoster = (snapshot: TreeSnapshot, options: PosterOptions): Built => {
   };
 };
 
-const fanPoster = (snapshot: TreeSnapshot, options: PosterOptions): Built => {
+const fanPoster = (snapshot: TreeSnapshot, options: BuildOptions): Built => {
   const part = options.part === "everyone" ? "both" : options.part;
   const fan = layoutFanPoster(
     snapshot,
@@ -2274,7 +2279,8 @@ const fanPoster = (snapshot: TreeSnapshot, options: PosterOptions): Built => {
     options.families,
     options.fanForm,
     options.across,
-    options.emptyFields
+    options.emptyFields,
+    options.before
   );
   const ring = options.umfeld
     ? umfeldRing(snapshot, options.rootId, fan, options.words.name, (text) =>

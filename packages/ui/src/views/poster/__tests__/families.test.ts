@@ -18,7 +18,7 @@ import {
 } from "../families";
 import type { LeftOut, MarriedFamily } from "../families";
 import { layoutPoster } from "../layout";
-import type { PosterOptions } from "../layout";
+import type { PosterKind, PosterOptions } from "../layout";
 import { WORDS } from "./words";
 
 /** A couple, or a parent alone, and their children. */
@@ -304,7 +304,11 @@ test("a tree without some persons keeps no link to them", () => {
   expect(withoutPersons(snapshot, new Set())).toBe(snapshot);
 });
 
-const laid = (kind: "stems" | "timeline", left: LeftOut) => {
+const laid = (
+  kind: PosterKind,
+  left: LeftOut,
+  changes: Partial<PosterOptions> = {}
+) => {
   const options: PosterOptions = {
     across: false,
     arrangement: "fill",
@@ -333,6 +337,7 @@ const laid = (kind: "stems" | "timeline", left: LeftOut) => {
     treeForm: "classic",
     umfeld: false,
     words: WORDS,
+    ...changes,
   };
   return layoutPoster(snapshot, options);
 };
@@ -348,6 +353,21 @@ test("whoever stays keeps their colour when a family goes", () => {
       const was = before.get(label);
       // Britta alone founds a stem of her own now: a new colour.
       expect(was === undefined || was === group).toBe(true);
+    }
+  }
+});
+
+test("a child's branch keeps its colour when another partner goes", () => {
+  // Lena is Thomas's child with Anna, Mila and Theo are Britta's.
+  const without = withLevel(NOTHING_LEFT_OUT, familyOf("Anna"), "none");
+  for (const kind of ["tree", "fan", "timeline"] as const) {
+    const all = laid(kind, NOTHING_LEFT_OUT, { part: "descendants" });
+    const some = laid(kind, without, { part: "descendants" });
+    const before = new Map(all.groups.map((item) => [item.label, item.group]));
+    expect(before.size).toBe(3);
+    expect(some.groups).toHaveLength(2);
+    for (const { group, label } of some.groups) {
+      expect(before.get(label)).toBe(group);
     }
   }
 });
