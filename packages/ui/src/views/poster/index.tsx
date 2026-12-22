@@ -1707,10 +1707,21 @@ const useChoices = (rootId: string) => {
     part,
     plain,
   });
+  const reached = useReach(rootId, kept, changeKept);
+  // Only stems begin at a reach the size of the tree decides.
+  const begins =
+    kind === "stems" && reachOffered(kind, part, plain)
+      ? reached.reach
+      : undefined;
   const now = useMemo(
     () =>
-      designFrom({ format, kind, part, personId: rootId, plain }, look, kept),
-    [format, kind, part, rootId, plain, look, kept]
+      designFrom(
+        { format, kind, part, personId: rootId, plain },
+        look,
+        kept,
+        begins
+      ),
+    [format, kind, part, rootId, plain, look, kept, begins]
   );
   const changed = opened !== null && !sameState(now, opened.design);
   // What is tried out on a design is kept beside it until it is taken over.
@@ -1727,6 +1738,7 @@ const useChoices = (rootId: string) => {
     named: opened?.name,
     now,
     opened,
+    ...reached,
   };
 };
 
@@ -1898,8 +1910,19 @@ const useTurned = (
 const Designing = ({ rootId }: { rootId: string }) => {
   const { t } = useTranslation("poster");
   const { format, kind, part, step, plain } = usePosterRoute();
-  const { changed, changeKept, changeLook, kept, look, named, now, opened } =
-    useChoices(rootId);
+  const {
+    changed,
+    changeKept,
+    changeLook,
+    kept,
+    look,
+    named,
+    now,
+    opened,
+    reach,
+    setReach,
+    startedAt,
+  } = useChoices(rootId);
   const asPlan = format === "plan";
   const planLook = usePlanLook(look, asPlan);
   const { theme, font, grid, output } = look;
@@ -1918,7 +1941,6 @@ const Designing = ({ rootId }: { rootId: string }) => {
     }
   };
   const pickPopover = useMemo(() => createPopoverController<Pick>(), []);
-  const { reach, setReach, startedAt } = useReach(rootId, kept, changeKept);
   const kin = useKin(rootId, kept, changeKept, reach, look);
   /** Whom the choice pointed at in the popover would take off. */
   const [veiled, setVeiled] = useState<ReadonlySet<string> | null>(null);

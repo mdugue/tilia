@@ -15,7 +15,8 @@ import {
   useApp,
   useSnapshot,
 } from "../../state/app";
-import { useRoute } from "../../state/router";
+import { sameState } from "../../state/draft-steps";
+import { currentRoute, navigate, useRoute } from "../../state/router";
 import type { Route } from "../../state/router";
 import { projectKey } from "../../state/storage-keys";
 import { pictureUrlOf } from "./export";
@@ -113,15 +114,23 @@ const keptOf = (design: Design): Kept =>
     design.poster
   );
 
-/** The design on screen, from where its parts are kept. */
+/**
+ * The design on screen, from where its parts are kept. `begins` is the
+ * reach the poster begins with where the size of the tree decides it: the
+ * design holds on to it, so a tree that grows takes no one off.
+ */
 export const designFrom = (
   shown: Shown,
   look: PosterLook,
-  kept: Kept
+  kept: Kept,
+  begins?: number | null
 ): Design => ({
   ...shown,
   look,
-  person: keptPerson(kept, shown.personId),
+  person: {
+    ...(begins === undefined ? {} : { reach: begins }),
+    ...keptPerson(kept, shown.personId),
+  },
   poster: keptPoster(kept, keyOf(shown)),
 });
 
@@ -158,20 +167,33 @@ const writeCopy = (projectId: string, id: string, copy: Copy | null): void => {
   }
 };
 
-const readCopy = (projectId: string, id: string): Copy =>
-  recordOf(readCopies(projectId)[id]);
+/**
+ * A copy as it holds in the tree of now: made around somebody who has
+ * since become one with the person of the design, it is around that one.
+ */
+export const followed = (
+  copy: Copy,
+  { personId }: Pick<PosterDesign, "personId">,
+  persons: Pick<TreeSnapshot["persons"], "has">
+): Copy => {
+  const at = lastOf(copy.at);
+  return at && !persons.has(at.id)
+    ? recordOf(JSON.parse(JSON.stringify(copy).replaceAll(at.id, personId)))
+    : copy;
+};
 
 /** One part of a design's copy; without a copy, as the design has it. */
 const copySlot = (
   projectId: string,
   id: string,
+  read: () => Copy,
   part: "kept" | "look",
   start: unknown
 ): Slot => ({
-  get: () => JSON.stringify(readCopy(projectId, id)[part] ?? start),
+  get: () => JSON.stringify(read()[part] ?? start),
   set: (raw) => {
     const value: unknown = JSON.parse(raw);
-    writeCopy(projectId, id, { ...readCopy(projectId, id), [part]: value });
+    writeCopy(projectId, id, { ...read(), [part]: value });
   },
   subscribe: (listener) => copiesOf(projectId).subscribe(listener),
 });
@@ -241,16 +263,59 @@ const change = async <T>(
   build: Parameters<typeof mutateDesigns<T>>[0]
 ): Promise<T | undefined> => await run(async () => await mutateDesigns(build));
 
+/** How to stop waiting for a design to be undone, by the design. */
+const waiting = new Map<string, () => void>();
+
+const stopWaiting = (id: string): void => {
+  waiting.get(id)?.();
+  waiting.delete(id);
+};
+
+const projectOf = ({
+  project,
+}: ReturnType<typeof useApp.getState>): string | undefined => project?.ref.id;
+
+/**
+ * Runs `act` once when keeping the design `id` is undone, whichever way:
+ * the button of the message, the keys or the history. Deleting it is not
+ * undoing it (`remove` stops the wait).
+ */
+const whenUndone = (id: string, act: () => void): void => {
+  const projectId = projectOf(useApp.getState());
+  waiting.set(
+    id,
+    useApp.subscribe((state) => {
+      const elsewhere = projectOf(state) !== projectId;
+      if (elsewhere || !state.designs.has(id)) {
+        stopWaiting(id);
+        if (!elsewhere) {
+          act();
+        }
+      }
+    })
+  );
+};
+
+/** The way from the poster on screen to the design kept from it. */
+interface DesignMove {
+  kept: Design;
+  now: Design;
+  opened: OpenDesign | null;
+  /** The address of the poster on screen, as one of a design or of none. */
+  routeOf: (design: string | undefined) => Route;
+}
+
 /** Every design of the project, the newest first, and what can be done with one. */
 export const useDesigns = () => {
   const rows = useApp((state) => state.designs);
+  const { persons } = useSnapshot();
   const projectId = useProjectId();
   const nameOf = useDesignName();
   const designs = useMemo(() => {
     const copies = readCopies(projectId);
     return [...rows.values()].toSorted(newestFirst).map((row): ListedDesign => {
       const design = designOf(row);
-      const left = lastOf(recordOf(copies[row.id]).at);
+      const left = lastOf(followed(recordOf(copies[row.id]), row, persons).at);
       return {
         design,
         name: nameOf(design, row.name),
@@ -259,7 +324,7 @@ export const useDesigns = () => {
         row,
       };
     });
-  }, [rows, projectId, nameOf]);
+  }, [rows, persons, projectId, nameOf]);
   const taken = useMemo(
     () => new Set(designs.map(({ name }) => name)),
     [designs]
@@ -282,11 +347,42 @@ export const useDesigns = () => {
       );
     },
     designs,
-    remove: async (id: string): Promise<boolean> =>
-      (await change((tx) => {
-        tx.remove(posterDesigns, id);
-        return true;
-      })) ?? false,
+    /**
+     * Goes from the design on screen, if one is open, to the one just
+     * kept from it: `kept` is what was stored, `now` what the poster has
+     * become since. The design left behind is as it was kept; undoing the
+     * new one brings its changes back.
+     */
+    moveTo: (id: string, { kept, now, opened, routeOf }: DesignMove): void => {
+      if (!sameState(kept, now)) {
+        writeCopy(projectId, id, {
+          at: posterOfDesign(id, now),
+          kept: keptOf(now),
+          look: now.look,
+        });
+      }
+      navigate(routeOf(id), { replace: true });
+      const before = opened && readCopies(projectId)[opened.id];
+      opened?.leave(null);
+      whenUndone(id, () => {
+        if (opened && before && !readCopies(projectId)[opened.id]) {
+          writeCopy(projectId, opened.id, recordOf(before));
+        }
+        const route = currentRoute();
+        if (route.view === "poster" && route.design === id) {
+          navigate(routeOf(opened?.id), { replace: true });
+        }
+      });
+    },
+    remove: async (id: string): Promise<boolean> => {
+      stopWaiting(id);
+      return (
+        (await change((tx) => {
+          tx.remove(posterDesigns, id);
+          return true;
+        })) ?? false
+      );
+    },
     rename: async (id: string, name: string): Promise<void> => {
       await change((tx) => {
         tx.update(posterDesigns, id, { name: name.trim() || null });
@@ -367,15 +463,26 @@ export const useDesignPlace = (
     () => (row ? present(designOf(row), snapshot, rootId) : null),
     [row, snapshot, rootId]
   );
+  const readCopy = useCallback(
+    (): Copy =>
+      row
+        ? followed(
+            recordOf(readCopies(projectId)[row.id]),
+            row,
+            snapshot.persons
+          )
+        : {},
+    [projectId, row, snapshot]
+  );
   const slots = useMemo(
     () =>
       row && stored
         ? {
-            kept: copySlot(projectId, row.id, "kept", keptOf(stored)),
-            look: copySlot(projectId, row.id, "look", stored.look),
+            kept: copySlot(projectId, row.id, readCopy, "kept", keptOf(stored)),
+            look: copySlot(projectId, row.id, readCopy, "look", stored.look),
           }
         : { kept: free, look: lookSlot },
-    [free, projectId, row, stored]
+    [free, projectId, readCopy, row, stored]
   );
   const opened = useMemo(
     (): OpenDesign | null =>
@@ -388,7 +495,7 @@ export const useDesignPlace = (
                 projectId,
                 row.id,
                 now && {
-                  ...readCopy(projectId, row.id),
+                  ...readCopy(),
                   at: posterOfDesign(row.id, now),
                 }
               );
@@ -397,7 +504,7 @@ export const useDesignPlace = (
             route: addressOf(posterOfDesign(row.id, stored)),
           }
         : null,
-    [row, stored, nameOf, projectId]
+    [row, stored, nameOf, projectId, readCopy]
   );
   return { ...slots, free, opened };
 };

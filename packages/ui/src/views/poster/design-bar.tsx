@@ -4,13 +4,13 @@ import {
   BookmarkPlusIcon,
   RotateCcwIcon,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { ActionBar } from "../../components/action-bar";
 import type { PageAction } from "../../components/action-bar";
 import { useTranslation } from "../../i18n";
 import { announceUndoable } from "../../lib/undo-keys";
-import { navigate } from "../../state/router";
+import { currentRoute, navigate } from "../../state/router";
 import type { Route } from "../../state/router";
 import { previewOf, useDesigns } from "./designs";
 import type { Design, OpenDesign } from "./designs";
@@ -28,8 +28,8 @@ interface DesignBarProps {
   waits: boolean;
   background: string;
   drawingOf: () => PosterDrawing | null;
-  /** The address of the poster on screen, as one of a kept design. */
-  routeOf: (design: string) => Route;
+  /** The address of the poster on screen, as one of a design or of none. */
+  routeOf: (design: string | undefined) => Route;
 }
 
 /**
@@ -48,8 +48,17 @@ export const DesignBar = ({
   routeOf,
 }: DesignBarProps) => {
   const { t } = useTranslation("poster");
-  const { add, update } = useDesigns();
+  const { add, moveTo, update } = useDesigns();
   const [busy, setBusy] = useState(false);
+  /** The poster as it is by now; `null` once the page is left. */
+  const latest =
+    useRef<Pick<DesignBarProps, "now" | "opened" | "routeOf">>(null);
+  useEffect(() => {
+    latest.current = { now, opened, routeOf };
+    return () => {
+      latest.current = null;
+    };
+  }, [now, opened, routeOf]);
   const keep = async (
     store: (preview: string | null) => Promise<void>
   ): Promise<void> => {
@@ -66,9 +75,16 @@ export const DesignBar = ({
       if (id === undefined) {
         return;
       }
-      navigate(routeOf(id), { replace: true });
-      // Its changes became a design of their own: this one is as it was.
-      opened?.leave(null);
+      // Painting the preview takes a while: whoever went elsewhere stays
+      // there, and what was changed since goes along as a change.
+      const here = latest.current;
+      if (
+        here &&
+        here.opened?.id === opened?.id &&
+        currentRoute().view === "poster"
+      ) {
+        moveTo(id, { ...here, kept: now });
+      }
       announceUndoable(t("designs.kept"), t("designs.keptWhere"));
     });
   };
@@ -83,7 +99,33 @@ export const DesignBar = ({
   const disabled = busy || waits || !laid;
   const isKept = opened !== null && !changed;
   const label = opened ? t("designs.update") : t("designs.keep");
+  const others: PageAction[] =
+    opened && changed
+      ? [
+          {
+            disabled,
+            icon: BookmarkPlusIcon,
+            id: "keep-design-new",
+            label: t("designs.keepNew"),
+            priority: "rare",
+            run: () => {
+              void keepNew();
+            },
+          },
+          {
+            icon: RotateCcwIcon,
+            id: "revert-design",
+            label: t("designs.revert"),
+            priority: "rare",
+            run: () => {
+              opened.leave(null);
+              navigate(opened.route, { replace: true });
+            },
+          },
+        ]
+      : [];
   const actions: PageAction[] = [
+    ...others,
     {
       disabled: disabled || isKept,
       icon: isKept ? BookmarkCheckIcon : BookmarkIcon,
@@ -95,29 +137,5 @@ export const DesignBar = ({
       },
     },
   ];
-  if (opened && changed) {
-    actions.unshift(
-      {
-        disabled,
-        icon: BookmarkPlusIcon,
-        id: "keep-design-new",
-        label: t("designs.keepNew"),
-        priority: "rare",
-        run: () => {
-          void keepNew();
-        },
-      },
-      {
-        icon: RotateCcwIcon,
-        id: "revert-design",
-        label: t("designs.revert"),
-        priority: "rare",
-        run: () => {
-          opened.leave(null);
-          navigate(opened.route, { replace: true });
-        },
-      }
-    );
-  }
   return <ActionBar actions={actions} label={t("designs.title")} />;
 };

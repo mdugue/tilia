@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { storedRecord } from "../../../lib/stored";
 import { sameState } from "../../../state/draft-steps";
-import { designFrom, designOf, freshName } from "../designs";
+import { designFrom, designOf, followed, freshName } from "../designs";
 import type { Design } from "../designs";
 import { parseKept, withPerson, withPoster } from "../kept";
 import { DEFAULT_LOOK } from "../look";
@@ -55,6 +55,26 @@ describe("a kept design", () => {
     });
     expect(design).toMatchObject({ format: "poster", kind: "tree" });
     expect(design.look).toEqual({ ...DEFAULT_LOOK, frame: true });
+  });
+
+  test("holds on to the reach the size of the tree gave it", () => {
+    const stems = { ...SHOWN, kind: "stems", part: "everyone" } as const;
+    expect(designFrom(stems, DEFAULT_LOOK, NOTHING, null).person.reach).toBe(
+      null
+    );
+    const chosen = withPerson(NOTHING, "p1", { ...START.person, reach: 4 });
+    expect(designFrom(stems, DEFAULT_LOOK, chosen, null).person.reach).toBe(4);
+  });
+
+  test("left with changes, it follows a person who was merged", () => {
+    const at = { format: "poster", id: "old", kind: "fan", part: "ancestors" };
+    const copy = { at, kept: { posters: { "fan:ancestors:old": {} } } };
+    const row = { personId: "kept" };
+    expect(followed(copy, row, new Set(["old", "kept"]))).toBe(copy);
+    expect(followed(copy, row, new Set(["kept"]))).toEqual({
+      at: { ...at, id: "kept" },
+      kept: { posters: { "fan:ancestors:kept": {} } },
+    });
   });
 
   test("gets a name no other one has", () => {

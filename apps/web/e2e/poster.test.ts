@@ -1378,6 +1378,14 @@ e2e(
     await menuItem(page, t("poster:designs.keepNew")).click();
     await expect(status(page, `${name} 2`)).toBeVisible();
 
+    // Undone, the first design is open again with what was tried out.
+    await button(page, t("common:actions.undo")).first().click();
+    await expect(status(page, name)).toBeVisible();
+    await expect(frame).toBeChecked();
+    await button(page, t("common:actions.more")).click();
+    await menuItem(page, t("poster:designs.keepNew")).click();
+    await expect(status(page, `${name} 2`)).toBeVisible();
+
     // The designs outlive the session.
     await app.reload();
     await openGestalten(app, "/poster");

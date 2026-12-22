@@ -266,6 +266,17 @@ const design = (personId: string, part: "ancestors" | "everyone") => ({
   settings: {},
 });
 
+/** Marks a person and leaves them out, as a value and as a key. */
+const settingsOf = (id: string) => ({
+  person: {
+    left: {
+      branches: [{ personId: id, way: "down" }],
+      families: { [id]: "none" },
+    },
+  },
+  poster: { mark: id },
+});
+
 describe("kept designs", () => {
   test("a design goes along to the person who is kept", async () => {
     const { ids, store } = await setup();
@@ -278,6 +289,26 @@ describe("kept designs", () => {
     });
     const after = await store.designs();
     expect(after.get(id)?.personId).toBe(ids.anna);
+  });
+
+  test("a design that marks or leaves out who is merged means who is kept", async () => {
+    const { ids, store } = await setup();
+    const marking = await store.write((tx) =>
+      tx.insert(posterDesigns, {
+        ...design("someone", "everyone"),
+        settings: settingsOf(ids.duplicate),
+      })
+    );
+    const before = await store.snapshot();
+    await store.write((tx) => {
+      mergePersons(tx, before, ids.anna, ids.duplicate);
+    });
+    const after = await store.designs();
+    expect(after.get(marking)?.settings).toEqual(settingsOf(ids.anna));
+    expect(after.get(marking)?.personId).toBe("someone");
+    await store.undo();
+    const undone = await store.designs();
+    expect(undone.get(marking)?.settings).toEqual(settingsOf(ids.duplicate));
   });
 
   test("a deleted person takes their posters, not those of everyone", async () => {

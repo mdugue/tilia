@@ -65,7 +65,10 @@ export const useSlot = <T>(
   );
   const change = useCallback(
     (update: (before: T) => T): void => {
-      setHeld((before) => ({ ...before, value: update(before.value) }));
+      // "Undo" may come once the page has turned to another slot.
+      setHeld((before) =>
+        before.slot === slot ? { slot, value: update(before.value) } : before
+      );
       slot.set(JSON.stringify(update(parse(slot.get()))));
     },
     [slot, parse]
