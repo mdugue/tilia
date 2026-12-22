@@ -1226,11 +1226,17 @@ const Workspace = ({
   panel: ReactNode;
   foot?: ReactNode;
 }) => (
-  <div className="grid h-full min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_minmax(0,1.2fr)] md:grid-cols-[minmax(0,1fr)_22rem] md:grid-rows-1">
+  <div
+    data-slot="poster-workspace"
+    className="grid h-full min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_minmax(0,1.2fr)] md:grid-cols-[minmax(0,1fr)_22rem] md:grid-rows-1"
+  >
     <div className="bg-muted relative overflow-hidden contain-strict">
       {stage}
     </div>
-    <aside className="border-border flex min-h-0 flex-col border-t md:border-s md:border-t-0">
+    <aside
+      data-beside=""
+      className="border-border flex min-h-0 flex-col border-t md:border-s md:border-t-0"
+    >
       <div className="urahn-scroll flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
         {panel}
       </div>
@@ -2132,7 +2138,7 @@ const Designing = ({ rootId }: { rootId: string }) => {
           <div className="contents">
             {making ? <Updating progress={making.progress} /> : null}
           </div>
-          <div data-slot="poster-notices">
+          <div data-beside="" data-slot="poster-notices">
             <AloneNotice part={part} shown={ready?.layout.shown} />
             <ReachNotice
               onAll={() => {

@@ -1092,7 +1092,9 @@
 
   /* Fingers pinch, and the buttons would cover much of it on a phone. */
   @media (pointer: coarse) {
-    [data-slot="canvas"][data-picture] > [data-slot="toolbar"] {
+    [data-slot="canvas"][data-picture]
+      > [data-slot="toolbar"]
+      > [data-slot="toolbar-button"]:not([data-tool="full-view"]) {
       display: none;
     }
   }
@@ -1115,7 +1117,7 @@
    * messages stand elsewhere: they stand over the poster instead, beside the
    * panel (22rem), or on a phone above it (1.2 of 2.2 parts of the page).
    */
-  :root:has([data-slot="panel-foot"])
+  :root:not([data-full-view]):has([data-slot="panel-foot"])
     [data-slot="toast-region"][data-side="bottom"] {
     bottom: calc(100% * 1.2 / 2.2);
 
@@ -1186,6 +1188,19 @@
   }
   [data-slot="poster-updating"] > [data-slot="progress"] {
     grid-column: 1 / -1;
+  }
+
+  /* The way into the full view, where the picture is no canvas. */
+  [data-slot="full-view-tool"] {
+    position: absolute;
+    z-index: 1;
+    inset-block-start: 0.75rem;
+    inset-inline-start: 0.75rem;
+    padding: 0.25rem;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+    background: var(--urahn-elevated);
+    box-shadow: 0 1px 2px var(--urahn-shadow-near);
   }
 
   /* What a press on the poster opens. */
@@ -2674,6 +2689,42 @@ button[data-size="term"] {
     :focus-visible
   )::after {
   opacity: 1;
+}
+
+/*
+ * The full view (`state/full-view.ts`): the picture of the page alone. What
+ * stands beside it (`data-beside`) hides, and what holds it gives it all the
+ * room. Nothing is taken out of the page, so all comes back as it was.
+ */
+html[data-full-view] {
+  & [data-beside],
+  & [data-app-frame] > [data-slot="resizable-handle"],
+  & [data-app-frame] > [data-slot="resizable-panel"]:first-child {
+    display: none;
+  }
+
+  & [data-app-frame] > [data-slot="resizable-panel"] {
+    flex: 1 1 100% !important;
+  }
+
+  & [data-slot="poster-workspace"] {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  }
+
+  & [data-slot="record-body"][data-layout="side"] {
+    display: block;
+    overflow: hidden;
+  }
+
+  & [data-slot="record-core"] {
+    height: 100%;
+    min-height: 0;
+  }
+
+  /* Without its header the picture would begin under a phone's camera. */
+  & [data-slot="page-body"] {
+    margin-block-start: env(safe-area-inset-top);
+  }
 }
 
 /*

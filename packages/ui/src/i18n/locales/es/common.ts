@@ -32,6 +32,8 @@ export default {
   },
   canvas: {
     fit: "Ajustar a la ventana",
+    fullView: "Ver a pantalla completa",
+    leaveFullView: "Salir de pantalla completa",
     pictureHint: "Amplía y reduce con + y −, muestra el tamaño original con 0",
     zoom: "Zoom",
     zoomIn: "Acercar",

@@ -18,6 +18,7 @@ import {
 import type { PointerEvent, RefObject } from "react";
 
 import { prefersReducedMotion } from "../../components/canvas/canvas";
+import { FullViewButton } from "../../components/full-view-button";
 import { useTranslation } from "../../i18n";
 import { motionTokens } from "../../lib/css-token";
 import { run } from "../../lib/run";
@@ -462,6 +463,7 @@ export const FoldedPlan = ({
   const inset = `${(100 / stops.length / 2).toFixed(3)}%`;
   return (
     <div className="flex h-full flex-col">
+      <FullViewButton />
       <div
         {...drag}
         aria-busy={!(frontSide.painted && backSide.painted)}

@@ -1,5 +1,6 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { openUrl } from "@tauri-apps/plugin-opener";
+import { leaveFullView } from "@urahn/ui";
 
 import { externalUrl, isWindowDragTarget, wantsTextContextMenu } from "./drag";
 import { hostPlatform } from "./platform";
@@ -12,7 +13,12 @@ const trackFullscreen = async (): Promise<void> => {
   const appWindow = getCurrentWindow();
   const apply = async (): Promise<void> => {
     const fullscreen = await appWindow.isFullscreen();
-    document.documentElement.toggleAttribute("data-fullscreen", fullscreen);
+    const root = document.documentElement;
+    if (!fullscreen && Object.hasOwn(root.dataset, "fullscreen")) {
+      // The system gave the screen back: the picture's full view ends too.
+      leaveFullView();
+    }
+    root.toggleAttribute("data-fullscreen", fullscreen);
   };
   await apply();
   await appWindow.onResized(() => {
@@ -91,6 +97,16 @@ const installDropGuard = (): void => {
 const toggleFullscreen = async (): Promise<void> => {
   const appWindow = getCurrentWindow();
   await appWindow.setFullscreen(!(await appWindow.isFullscreen()));
+};
+
+/** For the full view of a picture; `true` when the window changed for it. */
+export const fillScreen = async (full: boolean): Promise<boolean> => {
+  const appWindow = getCurrentWindow();
+  if ((await appWindow.isFullscreen()) === full) {
+    return false;
+  }
+  await appWindow.setFullscreen(full);
+  return true;
 };
 
 /** F11 toggles fullscreen on Windows, where no menu bar holds the shortcut. */

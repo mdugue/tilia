@@ -338,7 +338,9 @@ export default {
       zoomIn: "Ampliar",
       zoomOut: "Reduzir",
       fit: "Ajustar à janela",
+      full: "Tela cheia",
       home: "Voltar para a pessoa de partida",
+      leaveFull: "Sair da tela cheia",
       edit: "Editar árvore",
     },
     desktop: {

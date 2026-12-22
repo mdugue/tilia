@@ -106,7 +106,7 @@ const CORNER_CLASS: Record<Corner, string> = {
  * On a narrow screen: bottom right, and on a phone above the zoom tools,
  * whose larger buttons take the foot of the tree there.
  */
-const NARROW_EDIT_PLACE = `max-w-[calc(100%-1.5rem)] max-md:bottom-[calc(4.75rem+env(safe-area-inset-bottom))] ${CORNER_CLASS["bottom-end"]}`;
+const NARROW_PLACE = `max-w-[calc(100%-1.5rem)] max-md:bottom-[calc(4.75rem+env(safe-area-inset-bottom))] ${CORNER_CLASS["bottom-end"]}`;
 
 /** What the person's card has to show; each part only when it is there. */
 const useGlance = (personId: string) => {
@@ -620,7 +620,7 @@ const CardPill = ({
     <SummaryPill
       aria-haspopup="dialog"
       aria-label={`${t("panel.title")}: ${summary}`}
-      className="absolute end-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-10 h-11"
+      className={`absolute z-10 h-11 ${NARROW_PLACE}`}
       onClick={onOpen}
       summary={summary}
     />
@@ -671,7 +671,7 @@ export const LifeCard = ({
     // person only the way to their fields stays.
     return (
       <div
-        className={`absolute z-10 ${narrow ? NARROW_EDIT_PLACE : `max-w-80 ${CORNER_CLASS[corners[0] ?? "bottom-end"]}`}`}
+        className={`absolute z-10 ${narrow ? NARROW_PLACE : `max-w-80 ${CORNER_CLASS[corners[0] ?? "bottom-end"]}`}`}
       >
         <ProfileLink personId={personId} />
       </div>

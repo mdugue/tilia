@@ -339,7 +339,9 @@ export default {
       zoomIn: "Acercar",
       zoomOut: "Alejar",
       fit: "Ajustar a la ventana",
+      full: "Pantalla completa",
       home: "Volver a la persona de partida",
+      leaveFull: "Salir de pantalla completa",
       edit: "Editar árbol",
     },
     desktop: {

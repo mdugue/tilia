@@ -343,7 +343,9 @@ export default {
       zoomIn: "Zoom avant",
       zoomOut: "Zoom arrière",
       fit: "Ajuster à la fenêtre",
+      full: "Plein écran",
       home: "Revenir à la personne de départ",
+      leaveFull: "Quitter le plein écran",
       edit: "Modifier l’arbre",
     },
     desktop: {

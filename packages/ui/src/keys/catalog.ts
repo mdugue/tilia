@@ -108,6 +108,9 @@ export const COMMANDS = {
   "tree.zoomOut": { group: "tree", hintOnly: true, keys: "-" },
   "tree.fit": { group: "tree", hintOnly: true, keys: "0" },
   "tree.home": { group: "tree", hintOnly: true, keys: "home" },
+  // The picture alone on the screen: a tree, a poster, a scan, a photo.
+  "tree.full": { group: "tree", keys: "f" },
+  "tree.leaveFull": { group: "tree", keys: "escape" },
   "tree.edit": { group: "tree", keys: "e mod+e" },
 
   // Only the desktop menu has these; the browser keeps the keys itself.

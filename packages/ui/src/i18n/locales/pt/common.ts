@@ -31,6 +31,8 @@ export default {
   },
   canvas: {
     fit: "Ajustar à janela",
+    fullView: "Ver em tela cheia",
+    leaveFullView: "Sair da tela cheia",
     pictureHint: "Amplie e reduza com + e −, mostre o tamanho original com 0",
     zoom: "Zoom",
     zoomIn: "Ampliar",

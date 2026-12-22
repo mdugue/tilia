@@ -46,6 +46,7 @@ import {
 import {
   Suspense,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -79,6 +80,12 @@ import { stepWithKeys } from "../lib/undo-keys";
 import { useIsMobile } from "../lib/use-media-query";
 import { byRecent, projectName, useApp } from "../state/app";
 import type { BackupLevel } from "../state/backup";
+import {
+  followFullView,
+  leaveFullView,
+  useFullView,
+  watchFullScreen,
+} from "../state/full-view";
 import { recordVisit } from "../state/history";
 import { useLinkedFile } from "../state/linked-file";
 import { pickAndImport } from "../state/merging";
@@ -343,6 +350,7 @@ const MemoryWarning = () => {
   }
   return (
     <output
+      data-beside=""
       className="border-border bg-warning-soft text-warning flex flex-wrap items-center gap-x-3 gap-y-2 border-b px-4 py-2 text-xs"
       data-slot="memory-warning"
     >
@@ -671,6 +679,29 @@ const MobileChrome = ({
   );
 };
 
+/** Escape ends the full view before it means anything else on the page. */
+const LeaveFullViewKey = () => {
+  useCommand("tree.leaveFull", leaveFullView);
+  return null;
+};
+
+/** Keeps the full view with the address, and with what the browser does. */
+const FullViewWatch = ({ route }: { route: Route }) => {
+  const on = useFullView((state) => state.on);
+  // With the page, not after it: the next one comes with its header.
+  useLayoutEffect(() => {
+    followFullView(route);
+  }, [route]);
+  useEffect(() => {
+    const stop = watchFullScreen();
+    return () => {
+      stop();
+      leaveFullView();
+    };
+  }, []);
+  return on ? <LeaveFullViewKey /> : null;
+};
+
 /** Frame around every project view: navigation, search, global dialogs. */
 export const ProjectShell = () => {
   const route = useRoute();
@@ -731,6 +762,7 @@ export const ProjectShell = () => {
       ) : (
         <DesktopChrome route={route}>{outlet}</DesktopChrome>
       )}
+      <FullViewWatch route={route} />
       <GoKeys />
       <CommandPalette />
       <ShortcutHelp />
