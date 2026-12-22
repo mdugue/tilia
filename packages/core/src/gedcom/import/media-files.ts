@@ -1,10 +1,12 @@
 import { inArray } from "drizzle-orm";
 
+import { uuidv7 } from "../../ids";
 import { mediaKindOf } from "../../media/formats";
-import { fileNameOfPath, importMedia } from "../../media/service";
+import { fileNameOfPath, stageMedia } from "../../media/service";
 import type { MediaDerivativeAdapter, MediaStoreAdapter } from "../../ports";
 import { mediaItems } from "../../schema";
 import type { TreeStore } from "../../store/store";
+import type { InsertValues } from "../../store/tx";
 import type { GedcomNode } from "../syntax/index.ts";
 import type { ResolvedMedia } from "./context.ts";
 
@@ -91,8 +93,9 @@ const loadFacts = async (
 
 /**
  * Stores every referenced file whose bytes came with the import (GEDZIP)
- * in the content-addressed media store. Runs before the tree is mapped,
- * because `importMedia` commits on its own.
+ * in the content-addressed media store. Runs before the tree is mapped, in
+ * a write of its own: one for all files, since each write takes the
+ * database about as long as a hundred rows do.
  */
 export const storeMediaFiles = async (
   services: ImportServices,
@@ -108,23 +111,41 @@ export const storeMediaFiles = async (
   for (const [path, bytes] of mediaFiles) {
     available.set(mediaPathKey(path), bytes);
   }
+  const media = { derivatives: services.derivatives, files, store };
+  /** The files that are new here, by the SHA-256 of their bytes. */
+  const added = new Map<
+    string,
+    InsertValues<typeof mediaItems> & { id: string }
+  >();
   const seen = new Set<string>();
   for (const path of collectFilePaths(records)) {
     const key = mediaPathKey(path);
     const bytes = available.get(key);
     if (bytes && !resolved.has(key)) {
-      const result = await importMedia(
-        { derivatives: services.derivatives, files, store },
-        { bytes, name: baseName(path) }
+      const staged = await stageMedia(
+        media,
+        { bytes, name: baseName(path) },
+        (sha256) => added.get(sha256)?.id ?? null
       );
+      const mediaId = staged.deduplicated ? staged.mediaId : uuidv7();
+      if (!staged.deduplicated) {
+        added.set(staged.sha256, { ...staged.row, id: mediaId });
+      }
       resolved.set(key, {
         height: null,
-        isNew: !result.deduplicated && !seen.has(result.mediaId),
-        mediaId: result.mediaId,
+        isNew: !staged.deduplicated,
+        mediaId,
         width: null,
       });
-      seen.add(result.mediaId);
+      seen.add(mediaId);
     }
+  }
+  if (added.size > 0) {
+    await store.write((tx) => {
+      for (const row of added.values()) {
+        tx.insert(mediaItems, row);
+      }
+    });
   }
   const facts = await loadFacts(store, [...seen]);
   for (const entry of resolved.values()) {

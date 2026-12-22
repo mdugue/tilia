@@ -104,4 +104,5 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   182: "Die Datei einer Verwandten kommt mit „Importieren …“ in deinen Stammbaum. Urahn zeigt zuerst, wer neu ist und wer neue Angaben bekommt, und fragt nur, wo es unklar ist. Zweige, die du nicht brauchst, lässt du weg, und mit einem Klick nimmst du den Import wieder zurück",
   183: "Was sich aufklappen lässt, gleitet jetzt überall auf und zu, statt zu springen: die Bereiche in „Gestalten“, der Ortsbaum, lange Verwandtschaftswege und die Seiten auf urahn.app",
   184: "Wer in „Gestalten“ eine Datei gesichert hat, kann gleich die nächste sichern: Die Meldung „Poster exportiert“ steht nicht mehr über dem Knopf",
+  185: "Dateien mit vielen Bildern sind beim Importieren und Öffnen etwa doppelt so schnell im Stammbaum",
 };

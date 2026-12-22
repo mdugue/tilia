@@ -1061,7 +1061,7 @@ export const readToMerge = async (
 /** What merging a file wrote, and which steps of the history it was. */
 export interface MergedFile {
   plan: MergePlan;
-  /** Newest first: the merge itself, then the files of a GEDZIP. */
+  /** Newest first: the merge itself, then the files of a GEDZIP, if any. */
   steps: string[];
 }
 
