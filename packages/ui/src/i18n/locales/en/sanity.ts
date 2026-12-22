@@ -18,7 +18,6 @@ export default {
     severity: "Importance",
   },
   filter: {
-    duplicates: "Possible duplicates",
     missingSources: "Missing citations",
     person: "Filter by person",
     showIgnored: "Show hidden ({{count}})",

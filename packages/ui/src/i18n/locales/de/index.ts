@@ -1,6 +1,7 @@
 import changes from "./changes";
 import common from "./common";
 import domain from "./domain";
+import duplicates from "./duplicates";
 import families from "./families";
 import fan from "./fan";
 import glossary from "./glossary";
@@ -24,6 +25,7 @@ export const de = {
   changes,
   common,
   domain,
+  duplicates,
   shell,
   start,
   settings,

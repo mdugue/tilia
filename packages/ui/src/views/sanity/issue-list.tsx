@@ -130,7 +130,11 @@ const MergeFamiliesButton = ({ couple }: { couple: [string, string] }) => {
   );
 };
 
-const IssueCard = ({ issue, ignored, onToggleIgnored }: IssueCardProps) => {
+export const IssueCard = ({
+  issue,
+  ignored,
+  onToggleIgnored,
+}: IssueCardProps) => {
   const { t } = useTranslation("sanity");
   const snapshot = useSnapshot();
   const locale = useLocale();
@@ -192,8 +196,7 @@ const IssueCard = ({ issue, ignored, onToggleIgnored }: IssueCardProps) => {
                   locale,
                   t("common:unnamedPerson")
                 ),
-                ignored,
-                issueId: issue.id,
+                isQuestion: !ignored,
               });
             }}
           >
@@ -230,7 +233,7 @@ const IssueCard = ({ issue, ignored, onToggleIgnored }: IssueCardProps) => {
         ) : null}
         <IgnoreToggle
           ignored={ignored}
-          label={t("actions.ignore")}
+          label={t(pair ? "merge.different" : "actions.ignore")}
           onToggle={() => {
             onToggleIgnored(issue.id);
           }}

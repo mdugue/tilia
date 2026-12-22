@@ -8,14 +8,12 @@ describe("parseSanityState", () => {
     const raw = JSON.stringify({
       groupMode: "person",
       ignored: { project: ["a", 1, "b"] },
-      includeDuplicates: false,
       includeMissingSources: true,
       thresholds: { ...DEFAULT_THRESHOLDS, maxAge: 999 },
     });
     expect(parseSanityState(raw)).toEqual({
       groupMode: "person",
       ignored: { project: ["a", "b"] },
-      includeDuplicates: false,
       includeMissingSources: true,
       thresholds: { ...DEFAULT_THRESHOLDS, maxAge: 130 },
     });

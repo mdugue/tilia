@@ -1,0 +1,117 @@
+export default {
+  tabs: {
+    label: "Was geprüft wird",
+    hints: "Hinweise",
+    duplicates: "Duplikate",
+  },
+  subtitle_one: "{{count, number}} mögliches Duplikat",
+  subtitle_other: "{{count, number}} mögliche Duplikate",
+  search: "Duplikate suchen",
+  kinds: {
+    all: "Alle",
+    person: "Personen",
+    family: "Familien",
+    place: "Orte",
+    source: "Quellen",
+    repository: "Archive",
+    citation: "Fundstellen",
+  },
+  kind: "Art",
+  reason: {
+    identity: "Dieselbe Kennung",
+    same: "Gleiche Angaben",
+    less: "Kein Widerspruch, ein Eintrag enthält mehr",
+    order: "Dieselben Wörter in anderer Reihenfolge",
+    furtherName: "Bei einem Eintrag als weiterer Name genannt",
+    spelling: "Ähnlich geschrieben",
+    abbreviation: "Einmal abgekürzt",
+  },
+  uses: {
+    none: "Nicht verwendet",
+    place_one: "{{count, number}} Ereignis",
+    place_other: "{{count, number}} Ereignisse",
+    source_one: "{{count, number}} Fundstelle",
+    source_other: "{{count, number}} Fundstellen",
+    repository_one: "{{count, number}} Quelle",
+    repository_other: "{{count, number}} Quellen",
+    citation_one: "Belegt {{count, number}} Angabe",
+    citation_other: "Belegt {{count, number}} Angaben",
+  },
+  merge: "Zusammenführen",
+  different: {
+    place: "Verschiedene Orte",
+    source: "Verschiedene Quellen",
+    repository: "Verschiedene Archive",
+    citation: "Verschiedene Fundstellen",
+  },
+  done: "Zusammengeführt: {{name}}",
+  unchosen: {
+    place:
+      "Ein anderer Name bleibt als weiterer Name erhalten, andere Angaben als Notiz.",
+    other: "Was du nicht auswählst, bleibt als Notiz erhalten.",
+  },
+  within: {
+    title: "Auch darin zusammenführen",
+    citations_one: "Eine doppelte Fundstelle wird dabei eine.",
+    citations_other:
+      "{{count, number}} doppelte Fundstellen werden dabei eine.",
+  },
+  inside: {
+    title: "Liegt „{{name}}“ in {{place}}?",
+    action: "In {{place}} einordnen",
+    merge: "Zusammenführen …",
+    no: "Nein",
+    done: "„{{name}}“ liegt jetzt in {{place}}",
+  },
+  certain: {
+    tag: "Eindeutig",
+    title_one: "Ein Duplikat ist eindeutig",
+    title_other: "{{count, number}} Duplikate sind eindeutig",
+    text_one:
+      "Hier gibt es nichts zu entscheiden: Es ist unten als eindeutig markiert, und du kannst das Zusammenführen rückgängig machen.",
+    text_other:
+      "Hier gibt es nichts zu entscheiden: Sie sind unten als eindeutig markiert, und du kannst alles in einem Schritt rückgängig machen.",
+    action_one: "Zusammenführen",
+    action_other: "Alle {{count, number}} zusammenführen",
+    done_one: "Ein Duplikat zusammengeführt",
+    done_other: "{{count, number}} Duplikate zusammengeführt",
+  },
+  with: {
+    action: "Zusammenführen mit …",
+    title: "„{{name}}“ zusammenführen",
+    description: "Wähle den anderen Eintrag, der dasselbe meint.",
+    known:
+      "Beide Einträge nebeneinander. Wo sie sich unterscheiden, wählst du, was gilt.",
+    person: "Mit wem zusammenführen?",
+    record: {
+      place: "Anderer Ort",
+      source: "Andere Quelle",
+      repository: "Anderes Archiv",
+    },
+  },
+  exists: "Gibt es schon: {{name}}",
+  apart: {
+    show: "Als verschieden markierte zeigen ({{count, number}})",
+    tag: "Als verschieden markiert",
+    restore: "Wieder vergleichen",
+  },
+  note: "Beim Zusammenführen nicht ausgewählt: {{values}}",
+  fields: {
+    position: "Koordinaten",
+    page: "Fundstelle",
+    date: "Datum",
+    transcription: "Abschrift",
+    evidence: "Was liegt vor?",
+    url: "Link",
+  },
+  noMatch: "Kein Duplikat passt zu Suche und Filter.",
+  empty: {
+    title: "Keine Duplikate gefunden",
+    description: "Kein Eintrag scheint doppelt vorzukommen.",
+  },
+  imported: {
+    title: "Vielleicht schon vorhanden",
+    lead: "Diese Einträge aus der Datei gab es im Stammbaum wohl schon.",
+    all: "Alle Duplikate anzeigen",
+  },
+} as const;

@@ -10,6 +10,7 @@ import {
   askDeletePerson,
   makeHomePerson,
 } from "../../../components/person-actions";
+import { mergePageAction } from "../../../components/record-actions";
 import { RecordPage, RecordSection } from "../../../components/record-page";
 import { useRowEdits } from "../../../components/row-edits";
 import { useLocale, useTranslation } from "../../../i18n";
@@ -160,6 +161,7 @@ export const PersonRecord = ({ personId, editing }: PersonRecordProps) => {
             void makeHomePerson(personId);
           },
         },
+        mergePageAction("person", personId),
       ]}
       fields={fields}
       id={personId}

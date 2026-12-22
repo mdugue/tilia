@@ -1,5 +1,6 @@
 import { isNull, ne } from "drizzle-orm";
 
+import { groupBy } from "../collections";
 import type { UrahnDb } from "../db/client";
 import {
   citationLinks,
@@ -31,26 +32,6 @@ const byId = <T extends { id: string }>(rows: readonly T[]): Map<string, T> => {
   const map = new Map<string, T>();
   for (const row of rows) {
     map.set(row.id, row);
-  }
-  return map;
-};
-
-const groupBy = <T, K>(
-  rows: readonly T[],
-  keyOf: (row: T) => K | null | undefined
-): Map<K, T[]> => {
-  const map = new Map<K, T[]>();
-  for (const row of rows) {
-    const key = keyOf(row);
-    if (key === null || key === undefined) {
-      continue;
-    }
-    const list = map.get(key);
-    if (list) {
-      list.push(row);
-    } else {
-      map.set(key, [row]);
-    }
   }
   return map;
 };

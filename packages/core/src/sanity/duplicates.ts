@@ -1,4 +1,5 @@
 import { formatYearSpan } from "../dates/format";
+import { keptApart, pairKey } from "../duplicates/apart";
 import { ancestorsOf } from "../kinship/graph";
 import type { Sex } from "../schema";
 import {
@@ -118,6 +119,9 @@ const reportPair = (
   a: DuplicateEntry,
   b: DuplicateEntry
 ): void => {
+  if (keptApart(context.snapshot).has(pairKey(a.personId, b.personId))) {
+    return;
+  }
   const [first, second] = a.personId < b.personId ? [a, b] : [b, a];
   report(context, "duplicate_candidate", [first.personId, second.personId], {
     ...(first.birth ? { birthYears: yearsText(first.birth) } : {}),

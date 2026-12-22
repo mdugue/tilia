@@ -37,6 +37,19 @@ export const countChanges = <Draft extends object>(
     .length;
 };
 
+/** The draft with the record's new values in the fields nobody changed. */
+export const followed = <Draft extends object>(
+  draft: Draft,
+  base: Draft,
+  saved: Draft
+): Draft => {
+  const before = new Map(Object.entries(base));
+  const typed = Object.entries(draft).filter(
+    ([key, value]) => !sameValue(value, before.get(key))
+  );
+  return { ...saved, ...Object.fromEntries(typed) };
+};
+
 interface DraftOptions<Record, Draft> {
   draftOf: (record: Record) => Draft;
   write: (tx: Tx, record: Record, draft: Draft) => void;
@@ -65,8 +78,7 @@ export const useDraft = <Record, Draft extends object>(
     // typed in follow it, so the page does not offer to save them back.
     setSession({
       base: saved,
-      draft:
-        countChanges(session.draft, session.base) === 0 ? saved : session.draft,
+      draft: followed(session.draft, session.base, saved),
       editing,
     });
   }

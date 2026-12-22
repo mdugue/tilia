@@ -188,12 +188,12 @@ export const stepWithKeys = async (
 };
 
 /**
- * Says that a record was deleted, with a button that takes it back as long
- * as nothing else was changed since.
+ * Says what was just stored in one step, with a button that takes it back
+ * as long as nothing else was changed since.
  */
-export const announceDeleted = (description?: string): void => {
+export const announceUndoable = (title: string, description?: string): void => {
   const mark = historyMark();
-  toast.success(i18n.t("common:feedback.deleted"), {
+  toast.success(title, {
     action: {
       label: i18n.t("common:actions.undo"),
       onAction: async () => {
@@ -205,6 +205,11 @@ export const announceDeleted = (description?: string): void => {
     },
     description,
   });
+};
+
+/** Says that a record was deleted, with the way to take it back. */
+export const announceDeleted = (description?: string): void => {
+  announceUndoable(i18n.t("common:feedback.deleted"), description);
 };
 
 /**
