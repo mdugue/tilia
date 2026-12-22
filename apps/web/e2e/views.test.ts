@@ -1,3 +1,5 @@
+import type { Locator } from "@playwright/test";
+
 import { PHONE } from "./harness/app";
 import type { App } from "./harness/app";
 import { e2e, expect } from "./harness/e2e";
@@ -8,7 +10,9 @@ import {
   byRole,
   byRoleStarting,
   combobox,
+  escapeRegExp,
   linkStarting,
+  menuItem,
   pageTitle,
   region,
   textbox,
@@ -402,3 +406,86 @@ e2e("the tab names the page and its record", async (app) => {
   await openRoute(app, "/settings", t("shell:nav.settings"));
   await expect(app.page).toHaveTitle(`${t("shell:nav.settings")} – Urahn`);
 });
+
+// The rows of the registers, as somebody finds them there by name.
+const REGISTER_ROWS: readonly {
+  name: string;
+  route: string;
+  title: "places:title" | "shell:nav.families" | "shell:nav.persons";
+  record: (app: App) => string;
+  row: (page: App["page"]) => Locator;
+}[] = [
+  {
+    name: "a person",
+    record: ({ demo }) =>
+      `#/person/${demo.personId("Friedrich Wilhelm Brandt")}`,
+    route: "/persons",
+    row: (page) =>
+      page.getByRole("row").filter({ hasText: "Brandt, Friedrich Wilhelm" }),
+    title: "shell:nav.persons",
+  },
+  {
+    name: "a family",
+    record: ({ demo }) =>
+      `#/families/${demo.familyId("Friedrich Wilhelm Brandt", "Elsa Marie Lindner")}`,
+    route: "/families",
+    row: (page) =>
+      page.getByRole("row").filter({ hasText: "Brandt, Friedrich Wilhelm" }),
+    title: "shell:nav.families",
+  },
+  {
+    name: "a place in the tree",
+    record: ({ demo }) => `#/places/${demo.placeId("Leipzig")}`,
+    route: "/places",
+    row: (page) =>
+      page
+        .getByRole("treeitem", { name: /^Leipzig/u })
+        .locator("a")
+        .first(),
+    title: "places:title",
+  },
+];
+
+for (const { name, record, route, row, title } of REGISTER_ROWS) {
+  e2e(`${name} opens from its register in a new tab`, async (app) => {
+    const page = await openRoute(app, route, t(title));
+    const address = new RegExp(`${escapeRegExp(record(app))}$`, "u");
+
+    const pressed = page.context().waitForEvent("page");
+    await row(page).click({ modifiers: ["ControlOrMeta"] });
+    await expect(await pressed).toHaveURL(address);
+
+    // Our own menu stands where the browser's would offer it.
+    const chosen = page.context().waitForEvent("page");
+    await row(page).click({ button: "right" });
+    await menuItem(page, t("common:actions.newTab")).click();
+    await expect(await chosen).toHaveURL(address);
+
+    // The register is still there, and a plain press opens the record here.
+    await expect(pageTitle(page, t(title))).toBeVisible();
+    await row(page).click();
+    await expect(page).toHaveURL(address);
+  });
+}
+
+e2e(
+  "a row of the persons on a phone is a link",
+  { viewport: PHONE },
+  async (app) => {
+    const page = await openRoute(app, "/persons", t("shell:nav.persons"));
+    await byRole(page, "searchbox", t("registers:persons.search")).fill(
+      "Sabine Wolf"
+    );
+    const row = byRoleStarting(
+      byRole(page, "list", t("shell:nav.persons")),
+      "link",
+      "Wolf, Sabine"
+    );
+    await expect(row).toHaveAttribute(
+      "href",
+      `#/person/${app.demo.personId("Sabine Wolf")}`
+    );
+    await row.click();
+    await expect(pageTitle(page, "Sabine Wolf")).toBeVisible();
+  }
+);

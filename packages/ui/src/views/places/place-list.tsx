@@ -21,6 +21,7 @@ import { openContextMenu } from "../../components/context-menu";
 import { DataTable } from "../../components/data-table/data-table";
 import type { DataTableColumn } from "../../components/data-table/data-table";
 import { SearchField } from "../../components/data-table/toolbar";
+import { hashLinkOf } from "../../components/edit-guards";
 import {
   Empty,
   EmptyDescription,
@@ -49,7 +50,7 @@ import { useMediaQuery } from "../../lib/use-media-query";
 import { useRegisterSearch } from "../../lib/use-register-search";
 import { useSnapshot } from "../../state/app";
 import { createListState, rememberOrder } from "../../state/lists";
-import { navigate } from "../../state/router";
+import { formatRoute, navigate, recordRoute } from "../../state/router";
 import { mapsPreference } from "../../state/settings";
 import { PLACES_REGISTER, placeFilterFields, placePresets } from "./filters";
 import { RegisterMap } from "./register-map";
@@ -91,6 +92,7 @@ const rememberPlaces = (nodes: readonly PlaceNode[]): void => {
   );
 };
 
+/** For what is no link: a place on the map. */
 const selectPlace = (id: string): void => {
   markRegister("places", id);
   navigate({ id, view: "places" });
@@ -239,6 +241,11 @@ const PlaceItems = ({
       <TreeItem key={node.id} label={node.name} value={node.id}>
         <Morph at={registerMorph("places", node.id)} part="surface">
           <TreeItemLabel
+            render={({ children, ...props }) => (
+              <a {...props} href={formatRoute(recordRoute("places", node.id))}>
+                {children}
+              </a>
+            )}
             data-top={depth === 0 && isBranch ? "" : undefined}
             onContextMenu={(event) => {
               openContextMenu(recordMenuActions("place", node.id), event);
@@ -327,6 +334,13 @@ const PlaceTree = ({
       expandOnPress={false}
       expanded={open}
       items={items}
+      mode="none"
+      // The links lead on by themselves; this only marks where from.
+      onAction={(id, { event }) => {
+        if (event instanceof MouseEvent && hashLinkOf(event)) {
+          markRegister("places", id);
+        }
+      }}
       onExpandedChange={(ids: string[]) => {
         const before = new Set(open);
         const after = new Set(ids);
@@ -340,12 +354,6 @@ const PlaceTree = ({
           usePlaceList.setState({ expanded: ids });
         }
       }}
-      onValueChange={(next: string | null) => {
-        if (next) {
-          selectPlace(next);
-        }
-      }}
-      value={null}
     >
       <PlaceItems
         axis={axis}
@@ -438,10 +446,7 @@ const PlaceTable = ({ nodes, search, glideKey }: PlaceTableProps) => {
       glideKey={glideKey}
       defaultSort={{ columnId: "name", direction: "asc" }}
       label={t("tree.label")}
-      morphSection="places"
-      onRowAction={(node) => {
-        selectPlace(node.id);
-      }}
+      section="places"
       onOrder={rememberPlaces}
       onRowContextMenu={(node, event) => {
         openContextMenu(recordMenuActions("place", node.id), event);

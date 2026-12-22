@@ -15,14 +15,13 @@ type Labels = ReturnType<typeof useLabels>;
 interface DateAndPlaceProps {
   date: string;
   place: string;
-  title: string;
 }
 
-const DateAndPlace = ({ date, place, title }: DateAndPlaceProps) => (
+const DateAndPlace = ({ date, place }: DateAndPlaceProps) => (
   <>
     <span className="tabular-nums">{date}</span>
     {place ? (
-      <span className="text-muted-foreground" title={title}>
+      <span className="text-muted-foreground">
         {date ? " · " : ""}
         <Highlight text={place} />
       </span>
@@ -65,7 +64,6 @@ export const personColumns = (
   ): DateAndPlaceProps => ({
     date: labels.date(date, "short"),
     place: labels.shortPlace(placeId),
-    title: labels.place(placeId),
   });
   const birth = (row: PersonRow) => at(row.birthDate, row.birthPlaceId);
   const death = (row: PersonRow) => at(row.deathDate, row.deathPlaceId);
@@ -84,6 +82,7 @@ export const personColumns = (
       header: t("persons.columns.born"),
       id: "born",
       sortValue: (row) => row.birthSort,
+      title: (row) => labels.place(row.birthPlaceId) || undefined,
       width: "16.5%",
     },
     {
@@ -92,6 +91,7 @@ export const personColumns = (
       header: t("persons.columns.died"),
       id: "died",
       sortValue: (row) => row.deathSort,
+      title: (row) => labels.place(row.deathPlaceId) || undefined,
       width: "16.5%",
     },
     {

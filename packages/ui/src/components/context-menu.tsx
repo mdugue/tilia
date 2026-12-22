@@ -5,9 +5,11 @@ import {
   MenuItem,
   MenuSeparator,
 } from "@ui-sdk/react/menu";
+import { SquareArrowOutUpRightIcon } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { MouseEvent } from "react";
 
+import { i18n } from "../i18n";
 import type { CommandId } from "../keys/catalog";
 import { getNativeBridge } from "../shell/native-bridge";
 import type { NativeMenuEntry } from "../shell/native-bridge";
@@ -61,6 +63,43 @@ const menuPoint = (event: MouseEvent): { x: number; y: number } => {
   return { x: box.left, y: box.bottom };
 };
 
+/** The address of the link the menu was opened on; for the keyboard, in it. */
+const linkUnder = ({ target, currentTarget }: MouseEvent): string | null => {
+  if (!(target instanceof Element)) {
+    return null;
+  }
+  const link =
+    target.closest('a[href^="#/"]') ??
+    (target === currentTarget ? target.querySelector('a[href^="#/"]') : null);
+  return link?.getAttribute("href") ?? null;
+};
+
+/**
+ * Our menu takes the place of the browser's, so on a link it offers the
+ * new tab the browser's would have. A native shell has no tabs.
+ */
+const withNewTab = (
+  actions: readonly MenuAction[],
+  href: string | null
+): readonly MenuAction[] => {
+  const [first, ...rest] = actions;
+  if (href === null || first === undefined) {
+    return actions;
+  }
+  return [
+    first,
+    {
+      icon: SquareArrowOutUpRightIcon,
+      id: "new-tab",
+      label: i18n.t("common:actions.newTab"),
+      run: () => {
+        globalThis.open(href, "_blank", "noopener");
+      },
+    },
+    ...rest,
+  ];
+};
+
 /**
  * Opens a context menu with `actions` for an `onContextMenu` event: a
  * system menu in a native shell, the shared ui-sdk menu in the browser.
@@ -81,7 +120,10 @@ export const openContextMenu = (
     native(toNativeEntries(actions), at);
     return;
   }
-  void contextMenu.open({ anchor: at, payload: actions });
+  void contextMenu.open({
+    anchor: at,
+    payload: withNewTab(actions, linkUnder(event)),
+  });
 };
 
 const ContextMenuItems = ({ actions }: { actions: readonly MenuAction[] }) =>

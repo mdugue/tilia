@@ -17,7 +17,6 @@ import type { FamilyRow } from "./register";
 
 interface FamilyRegisterProps {
   rows: readonly FamilyRow[];
-  onSelect: (familyId: string) => void;
   /** How good each hit of the search is: better ones first. */
   rank?: (row: FamilyRow) => number;
   /** See `DataTable`'s `glideKey`. */
@@ -81,18 +80,12 @@ const partnerLines = (names: readonly string[]) =>
     </span>
   ));
 
-/** The village first; the whole chain of places in its title. */
-const placeCell = (row: FamilyRow, chain: string) =>
-  row.place ? (
-    <span title={chain}>
-      <Highlight text={row.place} />
-    </span>
-  ) : null;
+const placeCell = (row: FamilyRow) =>
+  row.place ? <Highlight text={row.place} /> : null;
 
 /** Sortable, virtualised list of all families. */
 export const FamilyRegister = ({
   rows,
-  onSelect,
   rank,
   glideKey,
 }: FamilyRegisterProps) => {
@@ -143,10 +136,12 @@ export const FamilyRegister = ({
         width: "8rem",
       },
       {
-        cell: (row) => placeCell(row, labels.place(row.marriage?.placeId)),
+        cell: placeCell,
         header: t("register.place"),
         id: "place",
         sortValue: (row) => row.place || null,
+        // The village stands in the cell, the whole chain of places here.
+        title: (row) => labels.place(row.marriage?.placeId) || undefined,
         width: "16rem",
       },
       {
@@ -177,11 +172,8 @@ export const FamilyRegister = ({
       label={t("title")}
       minWidth="50rem"
       mobileRowHeight={88}
-      morphSection="families"
+      section="families"
       onOrder={rememberFamilies}
-      onRowAction={(row) => {
-        onSelect(row.id);
-      }}
       onRowContextMenu={(row, event) => {
         openContextMenu(recordMenuActions("family", row.id), event);
       }}
