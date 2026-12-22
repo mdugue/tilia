@@ -27,7 +27,8 @@ import { bindTrackpadPinch } from "./trackpad-pinch";
 
 const DEFAULT_MIN_ZOOM = 0.1;
 const DEFAULT_MAX_ZOOM = 4;
-const FIT_PADDING = 24;
+/** Room left around what is shown whole, on every side. */
+export const FIT_PADDING = 24;
 /** Room kept around a revealed box, clear of the chrome at the edges. */
 const REVEAL_PADDING = 56;
 const ZOOM_STEP = 1.25;
@@ -475,6 +476,24 @@ export const canvas = definePrimitive({
         fitNow();
       }
     };
+
+    // A picture that takes another size (one that fills its frame) stays
+    // whole if it was.
+    let fitted = context.store.get().bounds;
+    context.onDestroy(
+      context.store.subscribe(() => {
+        const { bounds, whole } = context.store.get();
+        const same =
+          bounds.left === fitted.left &&
+          bounds.top === fitted.top &&
+          bounds.right === fitted.right &&
+          bounds.bottom === fitted.bottom;
+        fitted = bounds;
+        if (!same && placed && whole && isPicture()) {
+          fitNow();
+        }
+      })
+    );
 
     const lay = (how: () => void): void => {
       laid = how;

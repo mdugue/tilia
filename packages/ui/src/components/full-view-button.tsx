@@ -4,7 +4,6 @@ import { useTranslation } from "../i18n";
 import { useCommand } from "../keys/commands";
 import { toggleFullView, useFullView } from "../state/full-view";
 import type { MenuAction } from "./context-menu";
-import { IconButton } from "./icon-button";
 
 /**
  * "Vollbild" and the way out of it, for a page whose picture can have the
@@ -27,20 +26,4 @@ export const useFullViewAction = (): MenuAction | null => {
         run: toggleFullView,
       }
     : null;
-};
-
-/** The same as a button of its own, for a picture that is no `Canvas`. */
-export const FullViewButton = () => {
-  const action = useFullViewAction();
-  if (!action) {
-    return null;
-  }
-  const { command, icon: Icon, label, run } = action;
-  return (
-    <div data-slot="full-view-tool">
-      <IconButton command={command} label={label} onClick={run}>
-        {Icon ? <Icon aria-hidden="true" /> : <span />}
-      </IconButton>
-    </div>
-  );
 };
