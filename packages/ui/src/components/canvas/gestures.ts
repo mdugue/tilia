@@ -224,6 +224,20 @@ export const keepInView = (
   return Math.min(frame - kept - from, Math.max(kept - to, offset));
 };
 
+/**
+ * The offset along one axis of a picture that is looked at: centred while
+ * it is smaller than the frame, else without empty room at an edge.
+ */
+export const keepAtEdges = (
+  offset: number,
+  from: number,
+  to: number,
+  frame: number
+): number =>
+  to - from <= frame
+    ? (frame - from - to) / 2
+    : Math.min(0 - from, Math.max(frame - to, offset));
+
 /** Items this much further than the nearest row still belong to it. */
 const ROW_SLACK = 1.25;
 

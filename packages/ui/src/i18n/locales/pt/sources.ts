@@ -10,8 +10,6 @@ export default {
     previous: "Digitalização anterior",
     next: "Próxima digitalização",
     position: "{{current}} de {{total}}",
-    closer: "Ampliar",
-    fit: "Mostrar inteiro",
   },
   problems: {
     title: "Uma fonte precisa de um título.",

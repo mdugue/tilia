@@ -10,8 +10,6 @@ export default {
     previous: "Voriger Scan",
     next: "Nächster Scan",
     position: "{{current}} von {{total}}",
-    closer: "Vergrößern",
-    fit: "Ganz zeigen",
   },
   problems: {
     title: "Eine Quelle braucht einen Titel.",

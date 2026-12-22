@@ -2,7 +2,7 @@ import { Button } from "@ui-sdk/react/button";
 import { fileNameOfPath, hasMediaFile, playbackCopyOf } from "@urahn/core";
 import type { MediaItem, MediaKind, MediaLink } from "@urahn/core";
 
-import { Morph } from "../../components/morph";
+import { PictureStage } from "../../components/picture-stage";
 import { useLocale, useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
 import { useRecordWording } from "../sources/record-link";
@@ -34,15 +34,23 @@ const Region = ({ link }: { link: MediaLink }) => {
   );
   return (
     <div
-      className="border-primary pointer-events-none absolute rounded-sm border-2 shadow-[0_0_0_1px_var(--ui-background)]"
+      className="border-primary pointer-events-none absolute rounded-sm shadow-[0_0_0_calc(1px/var(--canvas-zoom))_var(--ui-background)] [--canvas-zoom:inherit]"
       style={{
+        // As thin at every zoom.
+        borderWidth: "calc(2px / var(--canvas-zoom))",
         height: `${rect.height}%`,
         left: `${rect.x}%`,
         top: `${rect.y}%`,
         width: `${rect.width}%`,
       }}
     >
-      <span className="bg-primary text-primary-foreground absolute start-0 top-0 max-w-full truncate rounded-br-sm px-1 text-xs leading-5 whitespace-nowrap">
+      <span
+        className="bg-primary text-primary-foreground absolute start-0 top-0 origin-top-left truncate rounded-br-sm px-1 text-xs leading-5 whitespace-nowrap [--canvas-zoom:inherit]"
+        style={{
+          maxWidth: "calc(100% * var(--canvas-zoom))",
+          scale: "calc(1 / var(--canvas-zoom))",
+        }}
+      >
         {label}
       </span>
     </div>
@@ -57,35 +65,30 @@ interface ImagePreviewProps {
   note: string | null;
 }
 
-/** The image with the linked regions drawn on top. */
+/** The image, to zoom into, with the linked regions drawn on top. */
 const ImagePreview = ({ item, links, source, note }: ImagePreviewProps) => (
-  <figure className="m-0 flex flex-col items-center gap-2">
-    <Morph at={{ hero: true, id: item.id, section: "media" }} part="figure">
-      <div className="relative inline-block max-w-full">
-        {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- a picture is draggable by itself; this only names the file */}
-        <img
-          alt={mediaTitleOf(item)}
-          className="border-border block max-h-[70dvh] max-w-full rounded-lg border object-contain"
-          height={item.height ?? undefined}
-          onDragStart={(event) => {
-            // Onto the desktop or into a folder: the original, under its name.
-            if (source.startsWith("blob:")) {
-              event.dataTransfer.setData(
-                "DownloadURL",
-                dragOutEntry(item, source)
-              );
-            }
-          }}
-          src={source}
-          width={item.width ?? undefined}
-        />
-        {links.map((link) => (
-          <Region key={link.id} link={link} />
-        ))}
-      </div>
-    </Morph>
+  <figure className="absolute inset-0 m-0">
+    <PictureStage
+      alt={mediaTitleOf(item)}
+      height={item.height}
+      morph={{ hero: true, id: item.id, section: "media" }}
+      onDragOut={(event) => {
+        // Onto the desktop or into a folder: the original, under its name.
+        if (source.startsWith("blob:")) {
+          event.dataTransfer.setData("DownloadURL", dragOutEntry(item, source));
+        }
+      }}
+      source={source}
+      width={item.width}
+    >
+      {links.map((link) => (
+        <Region key={link.id} link={link} />
+      ))}
+    </PictureStage>
     {note ? (
-      <figcaption className="text-muted-foreground text-xs">{note}</figcaption>
+      <figcaption className="text-muted-foreground bg-elevated/90 pointer-events-none absolute inset-x-0 top-3 mx-auto w-fit rounded-md px-2 py-0.5 text-xs">
+        {note}
+      </figcaption>
     ) : null}
   </figure>
 );

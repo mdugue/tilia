@@ -10,8 +10,6 @@ export default {
     previous: "Numérisation précédente",
     next: "Numérisation suivante",
     position: "{{current}} sur {{total}}",
-    closer: "Agrandir",
-    fit: "Afficher en entier",
   },
   problems: {
     title: "Une source doit avoir un titre.",

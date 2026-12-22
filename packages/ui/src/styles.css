@@ -1077,6 +1077,26 @@
     cursor: grabbing;
   }
 
+  /* A scan or a photo: a press goes close, then the hand moves it. */
+  [data-slot="canvas"][data-picture] {
+    cursor: grab;
+  }
+
+  [data-slot="canvas"][data-picture]:active {
+    cursor: grabbing;
+  }
+
+  [data-slot="canvas"][data-picture][data-whole] {
+    cursor: zoom-in;
+  }
+
+  /* Fingers pinch, and the buttons would cover much of it on a phone. */
+  @media (pointer: coarse) {
+    [data-slot="canvas"][data-picture] > [data-slot="toolbar"] {
+      display: none;
+    }
+  }
+
   /*
    * A large picture is moved as it is while the hand moves it, and drawn
    * sharp once the hand rests: drawing thousands of names on every frame
@@ -1899,7 +1919,8 @@ mark {
 
 /*
  * The viewport writes its zoom as `--canvas-zoom` on the world, and nothing
- * here reads it. Inherited, it made every zoom and pan style each person
+ * here reads it but the marks on a picture (`PictureStage`), which ask for it
+ * with `inherit`. Inherited by all, it made every zoom and pan style each person
  * and each shape of a poster again (thousands in a large family).
  */
 @property --canvas-zoom {

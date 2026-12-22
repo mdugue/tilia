@@ -19,6 +19,7 @@ import {
   discardChanges,
   expectChanges,
   expectNoChanges,
+  expectPinchZooms,
   openEditPage,
   openRoute,
   pickFiles,
@@ -669,5 +670,21 @@ e2e(
     // The preview lies over the title, which can still be pressed.
     await row.getByText(BAPTISMS).click();
     await expect(pageTitle(app.page, BAPTISMS)).toBeVisible();
+  }
+);
+
+e2e(
+  "a scan is zoomed by a pinch and stands whole again after a double press",
+  { fixture: "lindner-media" },
+  async (app) => {
+    const page = await openRoute(
+      app,
+      `/sources/${app.demo.sourceId(BAPTISMS)}`,
+      BAPTISMS
+    );
+    await expectPinchZooms(
+      page,
+      region(page, t("sources:scan.label")).getByRole("img")
+    );
   }
 );

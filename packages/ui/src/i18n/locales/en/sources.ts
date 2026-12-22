@@ -10,8 +10,6 @@ export default {
     previous: "Previous scan",
     next: "Next scan",
     position: "{{current}} of {{total}}",
-    closer: "Zoom in",
-    fit: "Show all",
   },
   problems: {
     title: "A source needs a title.",

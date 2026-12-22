@@ -10,8 +10,6 @@ export default {
     previous: "Escaneo anterior",
     next: "Escaneo siguiente",
     position: "{{current}} de {{total}}",
-    closer: "Ampliar",
-    fit: "Ver completo",
   },
   problems: {
     title: "Una fuente necesita un título.",

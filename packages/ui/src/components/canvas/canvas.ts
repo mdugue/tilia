@@ -13,6 +13,7 @@ import type { CanvasRect, Viewport } from "@ui-sdk/core";
 
 import {
   coastStep,
+  keepAtEdges,
   keepInView,
   releaseVelocity,
   rowStep,
@@ -21,7 +22,7 @@ import {
   wheelZoomFactor,
 } from "./gestures";
 import type { DragSample, Velocity, WheelMemory } from "./gestures";
-import { homeView, homeZoom, startView } from "./placement";
+import { homeView, homeZoom, startView, zoomToFit } from "./placement";
 
 const DEFAULT_MIN_ZOOM = 0.1;
 const DEFAULT_MAX_ZOOM = 4;
@@ -30,6 +31,10 @@ const FIT_PADDING = 24;
 const REVEAL_PADDING = 56;
 const ZOOM_STEP = 1.25;
 const DOUBLE_PRESS_ZOOM = 1.6;
+/** A double press on a picture brings it close enough to read at once. */
+const PICTURE_PRESS_ZOOM = 2.5;
+/** A zoom this near to the whole picture is the whole picture. */
+const WHOLE_SLACK = 1.001;
 /** Going home ends at a zoom at which the person can be read. */
 const HOME_ZOOM = { max: 1, min: 0.75 } as const;
 /** Samples of a drag kept to tell how fast it is let go. */
@@ -96,6 +101,13 @@ export interface CanvasOptions {
    */
   wheelZooms?: boolean;
   /**
+   * One picture in its frame (a scan, a photo): never smaller than whole,
+   * and without empty room at an edge once it is larger. While it shows
+   * whole there is nothing to move, so a finger or a scroll that does not
+   * zoom moves the page; a double press goes close and back.
+   */
+  picture?: boolean;
+  /**
    * Where an arrow key leads from the item with this `value`, for a picture
    * whose order is not where its items stand (the generations of a chart):
    * the `value` of the item to go to, the item's own to stay, `undefined`
@@ -127,7 +139,19 @@ export interface CanvasState {
    * as it is until the hand rests, then draws it sharp once.
    */
   moving: boolean;
+  /** A `picture` shows whole, so only zooming moves it. */
+  whole: boolean;
 }
+
+/** What WebKit sends for a pinch on a trackpad, in place of a wheel. */
+interface PinchEvent extends UIEvent {
+  scale: number;
+  clientX: number;
+  clientY: number;
+}
+
+const isPinch = (event: Event): event is PinchEvent =>
+  "scale" in event && typeof event.scale === "number";
 
 /** Something on the canvas that can take the focus. */
 export interface ItemProps {
@@ -211,15 +235,16 @@ const showsAll = ({ viewport, bounds, frame }: CanvasState): boolean => {
  */
 const overContent = (
   { x, y, zoom }: Viewport,
-  { bounds, frame }: CanvasState
+  { bounds, frame }: CanvasState,
+  keep: typeof keepInView
 ): Viewport => {
   const empty = bounds.right <= bounds.left || bounds.bottom <= bounds.top;
   if (empty || frame.width === 0 || frame.height === 0) {
     return { x, y, zoom };
   }
   return {
-    x: keepInView(x, bounds.left * zoom, bounds.right * zoom, frame.width),
-    y: keepInView(y, bounds.top * zoom, bounds.bottom * zoom, frame.height),
+    x: keep(x, bounds.left * zoom, bounds.right * zoom, frame.width),
+    y: keep(y, bounds.top * zoom, bounds.bottom * zoom, frame.height),
     zoom,
   };
 };
@@ -261,12 +286,25 @@ export const canvas = definePrimitive({
     };
     context.onDestroy(stopCoast);
 
+    const isPicture = (): boolean => context.options().picture === true;
+    /** The zoom at which a picture shows whole: it never gets smaller. */
+    const wholeZoom = (): number => {
+      const { bounds, frame } = context.store.get();
+      return Math.min(
+        context.options().fitMaxZoom ?? 1,
+        Math.max(zoomToFit(bounds, frame, FIT_PADDING), Number.EPSILON)
+      );
+    };
+
     const viewport = createViewport(context, {
       key: "viewport",
       maxZoom: () => context.options().maxZoom ?? DEFAULT_MAX_ZOOM,
       message: (zoom) =>
         context.options().zoomMessage(Math.round(zoom * PERCENT)),
-      minZoom: () => context.options().minZoom ?? DEFAULT_MIN_ZOOM,
+      minZoom: () =>
+        isPicture()
+          ? wholeZoom()
+          : (context.options().minZoom ?? DEFAULT_MIN_ZOOM),
       set: (value, details) => {
         const byUser = details.reason !== "imperative";
         if (details.reason === "drag" && coasting === 0) {
@@ -277,7 +315,15 @@ export const canvas = definePrimitive({
         } else if (details.reason !== "drag") {
           dragTrail = [];
         }
-        const kept = overContent(value, context.store.get());
+        const kept = overContent(
+          value,
+          context.store.get(),
+          isPicture() ? keepAtEdges : keepInView
+        );
+        const whole = isPicture() && kept.zoom <= wholeZoom() * WHOLE_SLACK;
+        if (whole !== context.store.get().whole) {
+          context.store.set({ whole });
+        }
         context.store.set(
           byUser ? { gliding: false, viewport: kept } : { viewport: kept }
         );
@@ -517,10 +563,21 @@ export const canvas = definePrimitive({
         if (frame.width === width && frame.height === height) {
           return;
         }
+        const { whole } = context.store.get();
         context.store.set({ frame: { height, width } });
-        if (!placed && width > 0 && height > 0) {
+        if (width === 0 || height === 0) {
+          return;
+        }
+        if (!placed) {
           placed = true;
           startNow();
+        } else if (isPicture()) {
+          // What was whole stays whole, what was close keeps its edges.
+          if (whole) {
+            fitNow();
+          } else {
+            viewport.setViewport(viewport.get());
+          }
         }
       },
       roving,
@@ -555,8 +612,11 @@ export const canvas = definePrimitive({
         const { scroll: setting = "auto", wheelZooms } = context.options();
         // A picture to look at zooms on every scroll, whatever the setting.
         const scroll = wheelZooms === true ? "zoom" : setting;
-        if (event.ctrlKey || event.metaKey || scroll === "pan") {
-          viewport.wheel(event);
+        const pinches = event.ctrlKey || event.metaKey;
+        if (pinches || scroll === "pan") {
+          if (pinches || !context.store.get().whole) {
+            viewport.wheel(event);
+          }
           return;
         }
         const source = wheelSource(event, lastWheel);
@@ -567,6 +627,11 @@ export const canvas = definePrimitive({
         // nothing to zoom by (1) and pans like the trackpad.
         const factor = wheelZoomFactor(event);
         const at = { x: event.clientX, y: event.clientY };
+        const zoomsIn = factor > 1 && (source === "mouse" || scroll === "zoom");
+        if (context.store.get().whole && !zoomsIn) {
+          // Nothing to move in a picture that shows whole: the page scrolls.
+          return;
+        }
         if (factor !== 1 && source === "mouse") {
           event.preventDefault();
           zoomBy(factor, at);
@@ -581,8 +646,20 @@ export const canvas = definePrimitive({
           viewport.wheel(event);
         }
       },
+      isPicture,
+      /** A trackpad pinch as WebKit reports it: the step since the last one. */
+      pinchBy: (factor: number, at: ScreenPoint, event: Event): void => {
+        stopCoast();
+        viewport.zoomBy(factor, at, { event, reason: "pinch" });
+      },
       zoomAt: (at: ScreenPoint): void => {
-        zoomBy(DOUBLE_PRESS_ZOOM, at);
+        if (!isPicture()) {
+          zoomBy(DOUBLE_PRESS_ZOOM, at);
+        } else if (context.store.get().whole) {
+          zoomBy(PICTURE_PRESS_ZOOM, at);
+        } else {
+          glide(fitNow);
+        }
       },
       zoomIn: () => {
         zoomBy(ZOOM_STEP);
@@ -605,6 +682,7 @@ export const canvas = definePrimitive({
     onBackgroundPress: "callback",
     onWorldPress: "callback",
     onHold: "callback",
+    picture: "boolean",
     wheelZooms: "boolean",
     scroll: "value",
     zoomMessage: "action",
@@ -661,24 +739,29 @@ export const canvas = definePrimitive({
       live: live((state) => ({ style: minimapView(state) })),
     }),
     pane: slot({
-      attrs: () => ({
+      attrs: (state, { api }) => ({
         style: css({
           inset: "0",
-          overflow: "scroll",
+          overflow: api.isPicture() ? "visible" : "scroll",
           "pointer-events": "none",
           position: "absolute",
           "scrollbar-width": "none",
-          "touch-action": "none",
+          "touch-action": state.whole ? "pan-y" : "none",
         }),
       }),
-      bind: (el, { api }) => api.viewport.bindFindable(el),
+      // A picture has no text to find, and a pane that scrolls would keep the
+      // finger that means the page.
+      bind: (el, { api }) =>
+        api.isPicture() ? undefined : api.viewport.bindFindable(el),
     }),
     root: slot({
       attrs: (state, { api }) => ({
         "data-hand": api.handPointer() ? "" : undefined,
+        "data-picture": api.isPicture() ? "" : undefined,
+        "data-whole": state.whole ? "" : undefined,
         style: css({
           overflow: "clip",
-          "touch-action": "none",
+          "touch-action": state.whole ? "pan-y" : "none",
           "user-select": "none",
         }),
         // With items the tab stop is one of them; the zoom keys work there.
@@ -786,6 +869,38 @@ export const canvas = definePrimitive({
             api.backgroundPress();
           }
         };
+        // Two fingers always zoom, also where one of them scrolls the page.
+        const touch = (event: TouchEvent): void => {
+          if (api.isPicture() && event.touches.length > 1) {
+            event.preventDefault();
+          }
+        };
+        // WebKit (Safari, the Mac app) reports a trackpad pinch by events of
+        // its own. Fingers on glass send them too, but pinch as pointers.
+        let fingers = 0;
+        let scale = 1;
+        const countFingers = (event: TouchEvent): void => {
+          fingers = event.touches.length;
+        };
+        const pinch = (event: Event): void => {
+          event.preventDefault();
+          if (!isPinch(event)) {
+            return;
+          }
+          if (event.type === "gesturestart") {
+            ({ scale } = event);
+          } else if (fingers === 0 && event.scale > 0) {
+            const at = { x: event.clientX, y: event.clientY };
+            api.pinchBy(event.scale / scale, at, event);
+            ({ scale } = event);
+          }
+        };
+        el.addEventListener("touchstart", touch, { passive: false });
+        el.addEventListener("touchstart", countFingers, { passive: true });
+        el.addEventListener("touchend", countFingers);
+        el.addEventListener("touchcancel", countFingers);
+        el.addEventListener("gesturestart", pinch);
+        el.addEventListener("gesturechange", pinch);
         el.addEventListener("pointerdown", down);
         el.addEventListener("pointermove", move);
         el.addEventListener("pointerup", release);
@@ -795,6 +910,12 @@ export const canvas = definePrimitive({
         el.addEventListener("contextmenu", endHold, true);
         return () => {
           observer.disconnect();
+          el.removeEventListener("touchstart", touch);
+          el.removeEventListener("touchstart", countFingers);
+          el.removeEventListener("touchend", countFingers);
+          el.removeEventListener("touchcancel", countFingers);
+          el.removeEventListener("gesturestart", pinch);
+          el.removeEventListener("gesturechange", pinch);
           el.removeEventListener("pointerdown", down);
           el.removeEventListener("pointermove", move);
           el.removeEventListener("pointerup", release);
@@ -806,7 +927,8 @@ export const canvas = definePrimitive({
       },
       on: {
         dblclick: (event, { el, api }) => {
-          if (event.target === el) {
+          const onPicture = api.isPicture() && api.inWorld(event.target);
+          if (event.target === el || onPicture) {
             api.zoomAt({ x: event.clientX, y: event.clientY });
           }
         },
@@ -854,6 +976,7 @@ export const canvas = definePrimitive({
     gliding: false,
     hasItems: false,
     moving: false,
+    whole: options.picture === true,
     viewport: { x: 0, y: 0, zoom: 1 },
   }),
   sync: ({ bounds }) => ({ bounds }),

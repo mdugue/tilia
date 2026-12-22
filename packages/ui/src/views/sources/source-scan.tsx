@@ -1,18 +1,12 @@
 import { Button } from "@ui-sdk/react/button";
 import type { MediaItem } from "@urahn/core";
-import {
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  ImagePlusIcon,
-  ZoomInIcon,
-  ZoomOutIcon,
-} from "lucide-react";
-import { useState } from "react";
+import { ChevronLeftIcon, ChevronRightIcon, ImagePlusIcon } from "lucide-react";
 
 import { FileDrop } from "../../components/file-drop";
 import { IconButton } from "../../components/icon-button";
 import { MorphLink } from "../../components/morph";
 import { unlinkMedia } from "../../components/panels/link-media";
+import { PictureStage } from "../../components/picture-stage";
 import { GoneRow, useGone } from "../../components/record-field";
 import { useEditing } from "../../components/record-page";
 import { useTranslation } from "../../i18n";
@@ -26,45 +20,22 @@ import type { SourceScans } from "./use-source-scans";
 /** The pane as the place a scan's own page opens from. */
 const SCAN_SLOT = "scan";
 
-/** The picture of one scan, to fit the pane or at twice that to read it. */
+/** The picture of one scan, to zoom into and read. */
 const ScanImage = ({ item }: { item: MediaItem }) => {
-  const { t } = useTranslation("sources");
-  const [close, setClose] = useState(false);
   const { original } = useOriginal(item, true);
   const source =
     original.status === "ready" ? original.url : item.thumbnailDataUrl;
-  if (!source) {
-    return (
-      <div className="relative size-full">
-        <MediaThumb caption={mediaTitleOf(item)} item={item} />
-      </div>
-    );
-  }
-  const Icon = close ? ZoomOutIcon : ZoomInIcon;
-  return (
-    <>
-      <div
-        className={`urahn-scroll absolute inset-0 ${close ? "" : "grid place-items-center"} p-4`}
-        data-ring="inset"
-      >
-        <img
-          alt={mediaTitleOf(item)}
-          className={`border-border rounded-sm border shadow-sm ${close ? "w-[200%] max-w-none" : "max-h-full max-w-full object-contain"}`}
-          src={source}
-        />
-      </div>
-      <IconButton
-        label={t(close ? "scan.fit" : "scan.closer")}
-        aria-pressed={close}
-        className="bg-elevated absolute end-3 top-3 shadow-sm"
-        data-variant="outline"
-        onClick={() => {
-          setClose(!close);
-        }}
-      >
-        <Icon aria-hidden="true" />
-      </IconButton>
-    </>
+  return source ? (
+    <PictureStage
+      alt={mediaTitleOf(item)}
+      height={item.height}
+      source={source}
+      width={item.width}
+    />
+  ) : (
+    <div className="relative size-full">
+      <MediaThumb caption={mediaTitleOf(item)} item={item} />
+    </div>
   );
 };
 
