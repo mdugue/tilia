@@ -21,7 +21,6 @@ import { openContextMenu } from "../../components/context-menu";
 import { DataTable } from "../../components/data-table/data-table";
 import type { DataTableColumn } from "../../components/data-table/data-table";
 import { SearchField } from "../../components/data-table/toolbar";
-import { hashLinkOf } from "../../components/edit-guards";
 import {
   Empty,
   EmptyDescription,
@@ -37,7 +36,13 @@ import {
 } from "../../components/filters/store";
 import { FoundText } from "../../components/found-text";
 import { Highlight, SearchHighlight } from "../../components/highlight";
-import { markRegister, Morph, registerMorph } from "../../components/morph";
+import {
+  markRegister,
+  Morph,
+  MorphLink,
+  REGISTER_SLOT,
+  registerMorph,
+} from "../../components/morph";
 import { recordMenuActions } from "../../components/record-actions";
 import { RegisterOptions } from "../../components/register-options";
 import { BandTicks, bandAxis, YearBand } from "../../components/year-band";
@@ -50,7 +55,7 @@ import { useMediaQuery } from "../../lib/use-media-query";
 import { useRegisterSearch } from "../../lib/use-register-search";
 import { useSnapshot } from "../../state/app";
 import { createListState, rememberOrder } from "../../state/lists";
-import { formatRoute, navigate, recordRoute } from "../../state/router";
+import { navigate } from "../../state/router";
 import { mapsPreference } from "../../state/settings";
 import { PLACES_REGISTER, placeFilterFields, placePresets } from "./filters";
 import { RegisterMap } from "./register-map";
@@ -155,10 +160,13 @@ const TopLabel = ({ node }: { node: PlaceNode }) => {
 /** The column that says whether a map can show the place. */
 const LOCATED_COLUMN = "flex w-6 shrink-0 justify-center";
 
+const locatedWords = (t: TFunction<"places">, located: boolean): string =>
+  t(located ? "list.locatedYes" : "list.locatedNo");
+
 /** A pin for a place with coordinates, a quiet dash for one without. */
 const LocatedMark = ({ located }: { located: boolean }) => {
   const { t } = useTranslation("places");
-  const words = t(located ? "list.locatedYes" : "list.locatedNo");
+  const words = locatedWords(t, located);
   return (
     <span className={LOCATED_COLUMN} title={words}>
       {located ? (
@@ -239,32 +247,28 @@ const PlaceItems = ({
     const isBranch = node.children.length > 0;
     return (
       <TreeItem key={node.id} label={node.name} value={node.id}>
-        <Morph at={registerMorph("places", node.id)} part="surface">
-          <TreeItemLabel
-            render={({ children, ...props }) => (
-              <a {...props} href={formatRoute(recordRoute("places", node.id))}>
-                {children}
-              </a>
-            )}
-            data-top={depth === 0 && isBranch ? "" : undefined}
-            onContextMenu={(event) => {
-              openContextMenu(recordMenuActions("place", node.id), event);
-            }}
-            onPointerEnter={() => {
-              onHighlight(node.id);
-            }}
-            onPointerLeave={() => {
-              onHighlight(null);
-            }}
-          >
-            {isBranch ? <TreeItemIndicator /> : null}
-            {depth === 0 && isBranch ? (
-              <TopLabel node={node} />
-            ) : (
-              <PlaceLabel axis={axis} node={node} />
-            )}
-          </TreeItemLabel>
-        </Morph>
+        <TreeItemLabel
+          render={
+            <MorphLink id={node.id} section="places" slot={REGISTER_SLOT} />
+          }
+          data-top={depth === 0 && isBranch ? "" : undefined}
+          onContextMenu={(event) => {
+            openContextMenu(recordMenuActions("place", node.id), event);
+          }}
+          onPointerEnter={() => {
+            onHighlight(node.id);
+          }}
+          onPointerLeave={() => {
+            onHighlight(null);
+          }}
+        >
+          {isBranch ? <TreeItemIndicator /> : null}
+          {depth === 0 && isBranch ? (
+            <TopLabel node={node} />
+          ) : (
+            <PlaceLabel axis={axis} node={node} />
+          )}
+        </TreeItemLabel>
         {isBranch ? (
           <TreeGroup data-unfolds={pressed.has(node.id) ? "" : undefined}>
             <PlaceItems
@@ -335,12 +339,6 @@ const PlaceTree = ({
       expanded={open}
       items={items}
       mode="none"
-      // The links lead on by themselves; this only marks where from.
-      onAction={(id, { event }) => {
-        if (event instanceof MouseEvent && hashLinkOf(event)) {
-          markRegister("places", id);
-        }
-      }}
       onExpandedChange={(ids: string[]) => {
         const before = new Set(open);
         const after = new Set(ids);
@@ -400,6 +398,7 @@ const placeColumns = (
     header: t("list.locatedShort"),
     id: "located",
     sortValue: (node) => (node.located ? 0 : 1),
+    title: (node) => locatedWords(t, node.located),
     width: "5rem",
   },
   {

@@ -1131,6 +1131,28 @@ e2e("two tabs work on the same project at once", async (app) => {
   await expect(pageTitle(second, "Lindenthal bei Leipzig")).toBeVisible();
 });
 
+e2e("a link opens its new tab in the project of its own tab", async (app) => {
+  const first = await openRoute(app, "/persons", t("shell:nav.persons"));
+  const second = await first.context().newPage();
+  await second.goto(`${new URL(first.url()).origin}/`);
+  await createProject(second, "Familie Vogel");
+
+  // Back to the first tab. Every page of a test counts as focused, so the
+  // event the browser sends then is sent here.
+  await first.bringToFront();
+  await first.evaluate(() => {
+    window.dispatchEvent(new Event("focus"));
+  });
+  const opened = first.context().waitForEvent("page");
+  await first
+    .getByRole("row")
+    .filter({ hasText: "Brandt, Friedrich Wilhelm" })
+    .click({ modifiers: ["ControlOrMeta"] });
+  await expect(
+    pageTitle(await opened, "Friedrich Wilhelm Brandt")
+  ).toBeVisible();
+});
+
 /** What the browser does when the user switches to another tab. */
 const hide = async (page: Page): Promise<void> => {
   await page.evaluate(() => {

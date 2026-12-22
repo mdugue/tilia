@@ -2,7 +2,7 @@ import { HoverCardTrigger } from "@ui-sdk/react/hover-card";
 import { relationTerm } from "@urahn/core";
 import type { DiagramPerson } from "@urahn/core";
 
-import { markMorph, Morph } from "../../components/morph";
+import { markFollowed, Morph } from "../../components/morph";
 import { PersonAvatar } from "../../components/person-avatar";
 import {
   endPreview,
@@ -43,7 +43,7 @@ export const Tile = ({ person }: { person: DiagramPerson }) => {
         href={formatRoute({ id: personId, view: "person" })}
         onClick={(event) => {
           endPreview(event);
-          markMorph("persons", personId, MORPH_SLOT);
+          markFollowed(event, at);
         }}
         onContextMenu={(event) => {
           openPersonMenu(personId, event);

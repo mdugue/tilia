@@ -13,6 +13,7 @@ import { i18n } from "../i18n";
 import type { CommandId } from "../keys/catalog";
 import { getNativeBridge } from "../shell/native-bridge";
 import type { NativeMenuEntry } from "../shell/native-bridge";
+import { HASH_LINK } from "./edit-guards";
 
 /**
  * One entry of a context menu, as plain data: a native shell shows it in a
@@ -63,14 +64,16 @@ const menuPoint = (event: MouseEvent): { x: number; y: number } => {
   return { x: box.left, y: box.bottom };
 };
 
-/** The address of the link the menu was opened on; for the keyboard, in it. */
-const linkUnder = ({ target, currentTarget }: MouseEvent): string | null => {
+/**
+ * The address of the link the menu was opened on. The keyboard opens it on
+ * the row of a table, which holds its links instead of standing in one.
+ */
+const linkUnder = ({ target }: MouseEvent): string | null => {
   if (!(target instanceof Element)) {
     return null;
   }
   const link =
-    target.closest('a[href^="#/"]') ??
-    (target === currentTarget ? target.querySelector('a[href^="#/"]') : null);
+    target.closest(HASH_LINK) ?? target.closest("tr")?.querySelector(HASH_LINK);
   return link?.getAttribute("href") ?? null;
 };
 

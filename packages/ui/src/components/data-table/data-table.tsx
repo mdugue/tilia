@@ -16,9 +16,14 @@ import { useListTarget } from "../../keys/targets";
 import { useIsMobile } from "../../lib/use-media-query";
 import { formatRoute, recordRoute } from "../../state/router";
 import type { ListSection } from "../../state/router";
-import { hashLinkOf } from "../edit-guards";
 import { IconButton } from "../icon-button";
-import { markRegister, Morph, registerMorph } from "../morph";
+import {
+  markFollowed,
+  Morph,
+  MorphLink,
+  REGISTER_SLOT,
+  registerMorph,
+} from "../morph";
 import { useRowGlide } from "./row-glide";
 import { moveRowIndex, nextSort, rankRows, sortRows } from "./sort";
 import type { SortState, SortValue } from "./sort";
@@ -40,7 +45,10 @@ export interface DataTableColumn<Row> {
    * is: a birth with its star, a number with its word.
    */
   mobileCell?: (row: Row) => ReactNode;
-  /** Shown while the pointer rests on the cell: what it cuts short. */
+  /**
+   * Shown while the pointer rests on the cell: what it cuts short. A
+   * `title` inside `cell` lies under the row's link and never shows.
+   */
   title?: (row: Row) => string | undefined;
   /** Leave the column out of the two-line list on phones. */
   hideOnMobile?: boolean;
@@ -196,24 +204,6 @@ interface BodyProps<Row> {
   glideKey: unknown;
   findText?: (row: Row) => string;
 }
-
-const rowHref = (section: ListSection, id: string): string =>
-  formatRoute(recordRoute(section, id));
-
-/**
- * The click of a row's link. The link leads to the page itself; the row is
- * only marked as the place the page opens from, unless the click opens a
- * tab or window of its own.
- */
-const markFollowed = (
-  section: ListSection,
-  id: string,
-  event: MouseEvent
-): void => {
-  if (hashLinkOf(event.nativeEvent)) {
-    markRegister(section, id);
-  }
-};
 
 interface RowCellProps<Row> {
   row: Row;
@@ -398,12 +388,14 @@ const DesktopTable = <Row,>({
               return null;
             }
             const id = rowId(row);
+            const at = registerMorph(section, id);
+            const href = formatRoute(recordRoute(section, id));
             return (
               <Fragment key={id}>
                 {gap ? (
                   <SpacerRow height={gap.height} span={columns.length} />
                 ) : null}
-                <Morph at={registerMorph(section, id)} part="surface">
+                <Morph at={at} part="surface">
                   <tr
                     aria-current={id === selectedId ? "true" : undefined}
                     aria-rowindex={item.index + 2}
@@ -414,7 +406,7 @@ const DesktopTable = <Row,>({
                     data-glide={id}
                     onClick={(event) => {
                       setActiveIndex(item.index);
-                      markFollowed(section, id, event);
+                      markFollowed(event, at);
                     }}
                     onContextMenu={(event) => {
                       onRowContextMenu?.(row, event);
@@ -423,12 +415,12 @@ const DesktopTable = <Row,>({
                     style={{ height: ROW_HEIGHT }}
                     tabIndex={item.index === active ? 0 : -1}
                   >
-                    {columns.map((column, at) => (
+                    {columns.map((column, position) => (
                       <RowCell
                         column={column}
-                        href={rowHref(section, id)}
+                        href={href}
                         key={column.id}
-                        leads={at === 0}
+                        leads={position === 0}
                         row={row}
                       />
                     ))}
@@ -463,13 +455,12 @@ const MobileRow = <Row,>({
 }: MobileRowProps<Row>) => {
   const [primary, ...rest] = columns;
   return (
-    <a
+    <MorphLink
       aria-current={selected ? "true" : undefined}
       className="border-border/70 hover:bg-muted/70 active:bg-muted aria-[current]:bg-accent-soft flex h-full w-full flex-col justify-center gap-1 border-b px-4 text-start"
-      href={rowHref(section, id)}
-      onClick={(event) => {
-        markFollowed(section, id, event);
-      }}
+      id={id}
+      section={section}
+      slot={REGISTER_SLOT}
     >
       <span className="block w-full truncate font-medium">
         {(primary?.mobileCell ?? primary?.cell)?.(row)}
@@ -481,7 +472,7 @@ const MobileRow = <Row,>({
           </span>
         ))}
       </span>
-    </a>
+    </MorphLink>
   );
 };
 
@@ -557,15 +548,13 @@ const MobileList = <Row,>({
         items={rows}
         label={label}
         renderItem={(row) => (
-          <Morph at={registerMorph(section, rowId(row))} part="surface">
-            <MobileRow
-              columns={visible}
-              id={rowId(row)}
-              row={row}
-              section={section}
-              selected={rowId(row) === selectedId}
-            />
-          </Morph>
+          <MobileRow
+            columns={visible}
+            id={rowId(row)}
+            row={row}
+            section={section}
+            selected={rowId(row) === selectedId}
+          />
         )}
       />
     </>

@@ -495,6 +495,15 @@ export const whenStarted = async (): Promise<void> => {
   await started;
 };
 
+// Tabs share what was open last, and a new tab starts with it: that is the
+// project of the tab in use, not of whichever tab opened one most recently.
+globalThis.addEventListener?.("focus", () => {
+  const { project } = useApp.getState();
+  if (project) {
+    lastProject.set(project.ref.id);
+  }
+});
+
 /**
  * Starts the app once: a second call (React runs a mount's effects twice
  * while developing) waits for the first instead of making a second empty

@@ -438,10 +438,7 @@ const REGISTER_ROWS: readonly {
     record: ({ demo }) => `#/places/${demo.placeId("Leipzig")}`,
     route: "/places",
     row: (page) =>
-      page
-        .getByRole("treeitem", { name: /^Leipzig/u })
-        .locator("a")
-        .first(),
+      byRoleStarting(page, "treeitem", "Leipzig").locator("a").first(),
     title: "places:title",
   },
 ];
@@ -468,6 +465,32 @@ for (const { name, record, route, row, title } of REGISTER_ROWS) {
   });
 }
 
+e2e("only a link offers a new tab in the context menu", async (app) => {
+  const page = await openRoute(app, "/persons", t("shell:nav.persons"));
+  const newTab = menuItem(page, t("common:actions.newTab"));
+  // The keyboard opens the menu on the row, which holds its links.
+  await page
+    .getByRole("row")
+    .filter({ hasText: "Brandt, Friedrich Wilhelm" })
+    .dispatchEvent("contextmenu");
+  await expect(newTab).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(newTab).toBeHidden();
+
+  // The empty space of a tree leads nowhere, though it is full of links.
+  const name = "Friedrich Wilhelm Brandt";
+  await openRoute(
+    app,
+    `/tree/graph/${app.demo.personId(name)}`,
+    t("shell:nav.tree")
+  );
+  await byRole(page, "group", t("graph:canvas.label", { name })).dispatchEvent(
+    "contextmenu"
+  );
+  await expect(menuItem(page, t("common:canvas.zoomIn"))).toBeVisible();
+  await expect(newTab).toBeHidden();
+});
+
 e2e(
   "a row of the persons on a phone is a link",
   { viewport: PHONE },
@@ -476,9 +499,8 @@ e2e(
     await byRole(page, "searchbox", t("registers:persons.search")).fill(
       "Sabine Wolf"
     );
-    const row = byRoleStarting(
+    const row = linkStarting(
       byRole(page, "list", t("shell:nav.persons")),
-      "link",
       "Wolf, Sabine"
     );
     await expect(row).toHaveAttribute(

@@ -1,5 +1,5 @@
 import { ViewTransition } from "react";
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps, MouseEvent, ReactNode } from "react";
 
 import {
   forgetMorphSource,
@@ -21,6 +21,7 @@ import {
   useRoute,
 } from "../state/router";
 import type { ListSection, Route } from "../state/router";
+import { hashLinkOf } from "./edit-guards";
 
 /*
  * A record opens out of the place it was pressed in (docs/adr/009). Small,
@@ -93,6 +94,20 @@ export const markMorphOn = (
   });
 };
 
+/**
+ * `onClick` of a link to a record: the link leads there by itself, this
+ * marks where from. A click that opens a tab or window of its own leaves
+ * this page as it is and marks nothing.
+ */
+export const markFollowed = (
+  event: MouseEvent,
+  { section, id, slot }: Required<Omit<MorphAt, "hero">>
+): void => {
+  if (hashLinkOf(event.nativeEvent)) {
+    markMorph(section, id, slot);
+  }
+};
+
 /** Opens a person's page out of the place in `slot`. */
 export const openPerson = (personId: string, slot: string): void => {
   markMorph("persons", personId, slot);
@@ -109,11 +124,8 @@ export const TREE_ROOT_SLOT = "tree-root";
 export const REGISTER_SLOT = "register";
 
 /** A register's row, tile or tree line as the place its record opens from. */
-export const registerMorph = (section: ListSection, id: string): MorphAt => ({
-  id,
-  section,
-  slot: REGISTER_SLOT,
-});
+export const registerMorph = (section: ListSection, id: string) =>
+  ({ id, section, slot: REGISTER_SLOT }) satisfies MorphAt;
 
 /** Call when a record is opened from its place in the register. */
 export const markRegister = (section: ListSection, id: string): void => {
@@ -206,7 +218,7 @@ export const MorphLink = ({
       {...rest}
       href={formatRoute(recordRoute(section, id))}
       onClick={(event) => {
-        markMorph(section, id, slot);
+        markFollowed(event, { id, section, slot });
         onClick?.(event);
       }}
     >
