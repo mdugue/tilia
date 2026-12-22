@@ -210,7 +210,7 @@ const Resume = ({ last }: { last: LastPoster }) => {
     <a
       className="border-border bg-elevated hover:bg-muted flex items-center gap-4 rounded-xl border p-4 text-inherit no-underline transition-colors"
       href={formatRoute({
-        ...(format === "card" ? { format } : {}),
+        ...(format === "poster" ? {} : { format }),
         id,
         kind,
         part,

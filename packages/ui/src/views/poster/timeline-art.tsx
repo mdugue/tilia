@@ -5,6 +5,7 @@ import { personMark } from "./pick";
 import {
   AXIS,
   BAR,
+  NAME_PAD,
   ROW,
   rowY,
   TIMELINE_FONT,
@@ -25,7 +26,6 @@ interface TimelineColours {
   hues: Hues;
 }
 
-const PAD = 0.8;
 /** A guessed or rough birth fades in, a death fades out, over this length. */
 const FADE = 12;
 const YEAR_FONT = 2.8;
@@ -119,50 +119,54 @@ const BarName = ({
   colours: TimelineColours;
   pitch: number;
   marked: boolean;
-}) => (
-  <text
-    {...personMark(bar.personId, bar.group)}
-    dominantBaseline="central"
-    // A name that starts on a fading bar is read against the paper; one
-    // that steps back for a marked line is set quietly.
-    fill={
-      marked && !bar.strong
-        ? colours.muted
-        : inkOn(
-            bar.fadeIn ? colours.box : barFill(bar, colours, marked),
-            colours.ink,
-            colours.box
-          )
-    }
-    fontSize={TIMELINE_FONT}
-    fontWeight={bar.strong ? 600 : 400}
-    // A rim in the bar's own colour: a line that passes behind the name
-    // stops short of its letters. Only where the name lies on the solid
-    // bar; on a fading start or past the bar's end it would show.
-    {...(bar.fadeIn || bar.reach > bar.x1
-      ? {}
-      : {
-          paintOrder: "stroke",
-          stroke: barFill(bar, colours, marked),
-          strokeLinejoin: "round",
-          strokeWidth: NAME_RIM,
-        })}
-    x={bar.x0 + PAD}
-    y={rowY(bar.row, pitch)}
-  >
-    {bar.text}
-    {bar.years ? (
-      <tspan
-        dx={YEARS_GAP}
-        fillOpacity={YEARS_INK}
-        fontSize={TIMELINE_FONT * YEARS_SHARE}
-        fontWeight={400}
-      >
-        {bar.years}
-      </tspan>
-    ) : null}
-  </text>
-);
+}) => {
+  // Moved past a crease, a name no longer stands on the fading start.
+  const fades = bar.fadeIn && bar.nameX === undefined;
+  return (
+    <text
+      {...personMark(bar.personId, bar.group)}
+      dominantBaseline="central"
+      // A name that starts on a fading bar is read against the paper; one
+      // that steps back for a marked line is set quietly.
+      fill={
+        marked && !bar.strong
+          ? colours.muted
+          : inkOn(
+              fades ? colours.box : barFill(bar, colours, marked),
+              colours.ink,
+              colours.box
+            )
+      }
+      fontSize={TIMELINE_FONT}
+      fontWeight={bar.strong ? 600 : 400}
+      // A rim in the bar's own colour: a line that passes behind the name
+      // stops short of its letters. Only where the name lies on the solid
+      // bar; on a fading start or past the bar's end it would show.
+      {...(fades || bar.reach > bar.x1
+        ? {}
+        : {
+            paintOrder: "stroke",
+            stroke: barFill(bar, colours, marked),
+            strokeLinejoin: "round",
+            strokeWidth: NAME_RIM,
+          })}
+      x={bar.nameX ?? bar.x0 + NAME_PAD}
+      y={rowY(bar.row, pitch)}
+    >
+      {bar.text}
+      {bar.years ? (
+        <tspan
+          dx={YEARS_GAP}
+          fillOpacity={YEARS_INK}
+          fontSize={TIMELINE_FONT * YEARS_SHARE}
+          fontWeight={400}
+        >
+          {bar.years}
+        </tspan>
+      ) : null}
+    </text>
+  );
+};
 
 /** Where the name of an era stands: over the axis, and under it where the one before would be in the way. */
 const ERA_ABOVE = 1.5;

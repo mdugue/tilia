@@ -1,4 +1,5 @@
 export { createDemoTree, DEMO_PROJECT_NAME } from "./demo";
+export { createRng, hashText } from "./kit/prng";
 export {
   createLargeDemoTree,
   LARGE_DEMO_DEFAULT_PERSONS,

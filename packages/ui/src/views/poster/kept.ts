@@ -31,6 +31,8 @@ interface KeptPoster {
   paper?: string;
   /** Whose descendants stand out. */
   mark?: string;
+  /** Whom the folded plans are for, one a line. */
+  recipients?: string;
 }
 
 /** The poster last worked on, to go on with. */
@@ -86,10 +88,11 @@ const personOf = (value: unknown): KeptPerson => {
 };
 
 const posterOf = (value: unknown): KeptPoster => {
-  const { mark, paper, title } = recordOf(value);
+  const { mark, paper, recipients, title } = recordOf(value);
   return {
     ...(typeof mark === "string" ? { mark } : {}),
     ...(typeof paper === "string" ? { paper } : {}),
+    ...(typeof recipients === "string" ? { recipients } : {}),
     ...(typeof title === "string" ? { title } : {}),
   };
 };

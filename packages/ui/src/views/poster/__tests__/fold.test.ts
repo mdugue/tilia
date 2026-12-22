@@ -1,0 +1,382 @@
+import { beforeAll, describe, expect, test } from "bun:test";
+
+import {
+  createLargeDemoTree,
+  loadSnapshot,
+  openTreeStore,
+  parentsOf,
+} from "@urahn/core";
+import type { TreeSnapshot } from "@urahn/core";
+import { createBunSqliteTestAdapter } from "@urahn/core/testing";
+
+import {
+  chooseFold,
+  FOLD_SHEETS,
+  judgeForms,
+  namesOnCreases,
+  paperUnder,
+} from "../fold";
+import type { FoldFit, FoldText, TextMeasure } from "../fold";
+import { onFoldedSheet } from "../fold-dodge";
+import { timelineOnFold } from "../fold-rows";
+import { BOX_WIDTH, layoutPoster } from "../layout";
+import type {
+  PosterBox,
+  PosterKind,
+  PosterLayout,
+  PosterPart,
+  TreeForm,
+} from "../layout";
+import { registerOf } from "../register";
+import { AXIS } from "../timeline";
+import { WORDS } from "./words";
+
+const FORMS: readonly TreeForm[] = ["staggered", "classic", "sideways"];
+const TEXT: TextMeasure = {
+  measure: WORDS.width,
+  nameStyle: "full",
+  words: { name: () => "Johann Gottlieb Hartmann", years: () => "1800–1870" },
+};
+
+let snapshot: TreeSnapshot;
+let home = "";
+/** A great-great-grandparent of the home person: someone with descendants. */
+let elder = "";
+
+beforeAll(async () => {
+  const store = await openTreeStore(createBunSqliteTestAdapter());
+  const { homePersonId } = await createLargeDemoTree(store, {});
+  snapshot = await loadSnapshot(store.db);
+  home = homePersonId;
+  elder = homePersonId;
+  for (let step = 0; step < 4; step += 1) {
+    elder = parentsOf(snapshot, elder)[0]?.parentId ?? elder;
+  }
+}, 60_000);
+
+const tree = (
+  part: PosterPart,
+  rootId: string,
+  generations: number,
+  treeForm: TreeForm,
+  kind: PosterKind = "tree"
+): PosterLayout =>
+  layoutPoster(snapshot, {
+    across: false,
+    arrangement: "fill",
+    colouring: "origin",
+    descent: "father",
+    emptyFields: false,
+    families: false,
+    fanForm: "centred",
+    generations,
+    gone: new Set(),
+    include: {
+      formerPartners: true,
+      infants: true,
+      stepChildren: true,
+      unnamed: true,
+    },
+    kind,
+    legend: true,
+    livingYears: true,
+    otherParents: false,
+    part,
+    period: "auto",
+    reach: null,
+    rootId,
+    siblings: "full",
+    treeForm,
+    umfeld: false,
+    words: { ...WORDS, name: () => "Johann Gottlieb Hartmann" },
+  });
+
+/** The best sheet for a tree, with the drawing as it was and as it goes on it. */
+const folded = (
+  part: PosterPart,
+  rootId: string,
+  generations: number,
+  text: FoldText = "easy"
+): { fit: FoldFit; plain: PosterLayout; placed: PosterLayout } => {
+  const forms = FORMS.map((form) => ({
+    form,
+    layout: tree(part, rootId, generations, form),
+  }));
+  const { best } = chooseFold(judgeForms(forms), text, "auto");
+  const plain = forms.find(({ form }) => form === best?.form)?.layout;
+  if (!(best && plain)) {
+    throw new Error("No sheet was found");
+  }
+  return { fit: best, placed: onFoldedSheet(plain, best, TEXT).layout, plain };
+};
+
+const areaOf = ({ width, height }: FoldFit): number => width * height;
+
+const overlap = (a: PosterBox, b: PosterBox): boolean =>
+  a.x < b.x + BOX_WIDTH - 0.1 &&
+  b.x < a.x + BOX_WIDTH - 0.1 &&
+  a.y < b.y + b.height - 0.1 &&
+  b.y < a.y + a.height - 0.1;
+
+const overlaps = (boxes: readonly PosterBox[]): number =>
+  boxes.reduce(
+    (count, box, index) =>
+      count +
+      boxes.slice(index + 1).filter((next) => overlap(box, next)).length,
+    0
+  );
+
+describe("the sheet", () => {
+  test("every sheet folds with the cover outside and can be printed", () => {
+    for (const { panels, width, height } of FOLD_SHEETS) {
+      expect(panels.rows % 2).toBe(1);
+      expect(panels.rows * panels.columns).toBeLessThanOrEqual(48);
+      expect(Math.min(width, height)).toBeLessThanOrEqual(841);
+    }
+  });
+
+  test("a small family goes on a home printer's paper", () => {
+    const { fit } = folded("ancestors", home, 3);
+    expect(["A4-across", "A4-upright"]).toContain(fit.paper.id);
+  });
+
+  test("a larger text and more people take a larger sheet", () => {
+    const compact = folded("ancestors", home, 6, "compact").fit;
+    const large = folded("ancestors", home, 6, "large").fit;
+    expect(areaOf(large)).toBeGreaterThan(areaOf(compact));
+    const fewer = folded("ancestors", home, 3).fit;
+    const more = folded("ancestors", home, 8).fit;
+    expect(areaOf(more)).toBeGreaterThan(areaOf(fewer));
+  });
+
+  test("a side that was asked for is kept", () => {
+    const forms = [
+      { form: "classic", layout: tree("ancestors", home, 4, "classic") },
+    ] as const;
+    const upright = chooseFold(judgeForms(forms), "easy", "upright").best;
+    const across = chooseFold(judgeForms(forms), "easy", "across").best;
+    expect(upright?.landscape).toBe(false);
+    expect(across?.landscape).toBe(true);
+  });
+
+  test("a plan is cut from the smallest paper that holds it", () => {
+    expect(paperUnder(420, 594)).toBe("A2");
+    expect(paperUnder(840, 594)).toBe("A1");
+    expect(paperUnder(1680, 594)).toBeNull();
+  });
+});
+
+describe("names and creases", () => {
+  test.each([
+    ["ancestors", 4],
+    ["ancestors", 6],
+    ["descendants", 4],
+    ["both", 4],
+  ] as const)(
+    "%s over %i generations: no name on a crease, no box over another",
+    (part, generations) => {
+      const root = part === "ancestors" ? home : elder;
+      const { fit, placed, plain } = folded(part, root, generations);
+      expect(namesOnCreases(placed, fit, TEXT)).toBe(0);
+      expect(overlaps(placed.boxes)).toBe(overlaps(plain.boxes));
+      expect(placed.boxes).toHaveLength(plain.boxes.length);
+    }
+  );
+
+  test("boxes in line stay in line, and their band goes with them", () => {
+    for (const part of ["ancestors", "both"] as const) {
+      const { placed, plain } = folded(part, home, 4);
+      for (const axis of ["x", "y"] as const) {
+        for (const [index, box] of plain.boxes.entries()) {
+          const next = plain.boxes.findIndex(
+            (other, at) =>
+              at > index &&
+              other.generation === box.generation &&
+              Math.abs(other[axis] - box[axis]) < 0.01
+          );
+          if (next !== -1) {
+            expect(placed.boxes[next]?.[axis]).toBeCloseTo(
+              placed.boxes[index]?.[axis] ?? 0,
+              2
+            );
+          }
+        }
+      }
+      for (const [index, band] of (placed.bands ?? []).entries()) {
+        const was = plain.bands?.[index];
+        if (band.kind === "column" && was?.kind === "column") {
+          const inside = plain.boxes.findIndex(
+            ({ x }) =>
+              x + BOX_WIDTH / 2 > was.left && x + BOX_WIDTH / 2 < was.right
+          );
+          expect(band.left - was.left).toBeCloseTo(
+            (placed.boxes[inside]?.x ?? 0) - (plain.boxes[inside]?.x ?? 0),
+            2
+          );
+        }
+      }
+    }
+  });
+
+  test("the boxes had to step aside for that", () => {
+    const { fit, plain } = folded("ancestors", home, 4);
+    expect(namesOnCreases(plain, fit, TEXT)).toBeGreaterThan(0);
+  });
+
+  test("the register names the panel a name stands in", () => {
+    const { fit, placed } = folded("ancestors", home, 4);
+    const { columns, rows } = fit.panels;
+    const root = placed.boxes.find(({ role }) => role === "root");
+    if (!root) {
+      throw new Error("The tree has no root");
+    }
+    const at = placed.fold ?? fit;
+    const x = at.left + (root.x + BOX_WIDTH / 2) * fit.scale;
+    const y = at.top + (root.y + 5) * fit.scale;
+    const letter = "ABCDEFGHIJKLMNOP"[Math.floor(x / (fit.width / columns))];
+    const number = Math.floor(y / (fit.height / rows)) + 1;
+    const entry = registerOf(placed, fit.width, fit.height, fit.scale).find(
+      ({ personId }) => personId === root.personId
+    );
+    expect(entry?.squares).toEqual([`${letter}${number}`]);
+  });
+});
+
+/** A back with a register of `count` names. */
+
+describe("the other kinds", () => {
+  test.each([4, 5, 6])(
+    "the middle of a fan of %d generations lies in a panel",
+    (generations) => {
+      const layout = tree("ancestors", home, generations, "classic", "fan");
+      const { best } = chooseFold(
+        judgeForms([{ form: "classic", layout }]),
+        "easy"
+      );
+      const { fan } = layout;
+      if (!(best && fan)) {
+        throw new Error("No fan on a sheet");
+      }
+      const x = best.left + fan.centre.x * best.scale;
+      const y = best.top + fan.centre.y * best.scale;
+      const wide = best.width / best.panels.columns;
+      const high = best.height / best.panels.rows;
+      // The name in the middle, 34 mm wide and 18 high at scale 1.
+      expect(Math.floor((x - 17 * best.scale) / wide)).toBe(
+        Math.floor((x + 17 * best.scale) / wide)
+      );
+      expect(Math.floor((y - 9 * best.scale) / high)).toBe(
+        Math.floor((y + 9 * best.scale) / high)
+      );
+    }
+  );
+
+  test("a crease across runs between two rows of a timeline", () => {
+    for (const part of ["ancestors", "descendants"] as const) {
+      const layout = tree(
+        part,
+        part === "ancestors" ? home : elder,
+        6,
+        "classic",
+        "timeline"
+      );
+      const { best } = chooseFold(
+        judgeForms([{ form: "classic", layout }]),
+        "easy"
+      );
+      if (!best) {
+        throw new Error("No sheet was found");
+      }
+      const { crossed, layout: placed } = timelineOnFold(
+        layout,
+        best,
+        WORDS.width
+      );
+      const { timeline, fold } = placed;
+      if (!(timeline && fold)) {
+        throw new Error("No timeline on a sheet");
+      }
+      for (let row = 1; row < best.panels.rows; row += 1) {
+        const crease = (row * best.height) / best.panels.rows;
+        const rows = ((crease - fold.top) / best.scale - AXIS) / timeline.pitch;
+        expect(Math.abs(rows - Math.round(rows))).toBeLessThan(0.01);
+      }
+      expect(crossed).toBeLessThan(timeline.bars.length / 5);
+    }
+  });
+});
+/** Whether `point` lies on a stretch of one of `lines` other than `own`. */
+const onAnother = (
+  [x, y]: readonly [number, number],
+  lines: PosterLayout["lines"],
+  own: number
+): boolean =>
+  lines.some(
+    (line, index) =>
+      index !== own &&
+      line.some(([x1, y1], at) => {
+        const [x2, y2] = line[at + 1] ?? [x1, y1];
+        return (
+          x > Math.min(x1, x2) - 0.1 &&
+          x < Math.max(x1, x2) + 0.1 &&
+          y > Math.min(y1, y2) - 0.1 &&
+          y < Math.max(y1, y2) + 0.1
+        );
+      })
+  );
+
+/** The box an end of a line lies on, by its place in the list; -1 for none. */
+const boxAt = (
+  boxes: readonly PosterBox[],
+  [x, y]: readonly [number, number]
+): number =>
+  boxes.findIndex(
+    (box) =>
+      x > box.x - 0.6 &&
+      x < box.x + BOX_WIDTH + 0.6 &&
+      y > box.y - 0.6 &&
+      y < box.y + box.height + 0.6
+  );
+
+/** The ends of lines in `plain` that lost their box or the line they met in `placed`, and how many there are in all. */
+const looseEnds = (plain: PosterLayout, placed: PosterLayout) => {
+  let all = 0;
+  let loose = 0;
+  for (const [index, line] of plain.lines.entries()) {
+    for (const place of [0, line.length - 1]) {
+      const was = line[place];
+      const now = placed.lines[index]?.[place];
+      const box = was ? boxAt(plain.boxes, was) : -1;
+      const joins = was && box === -1 && onAnother(was, plain.lines, index);
+      if (now && (box !== -1 || joins)) {
+        all += 1;
+        const holds =
+          box === -1
+            ? onAnother(now, placed.lines, index)
+            : boxAt(placed.boxes.slice(box, box + 1), now) === 0;
+        loose += holds ? 0 : 1;
+      }
+    }
+  }
+  return { all, loose };
+};
+
+test.each(["ancestors", "descendants", "both"] as const)(
+  "%s: every line still ends at its box or at the line it met",
+  (part) => {
+    for (const generations of [4, 6]) {
+      for (const form of FORMS) {
+        const root = part === "ancestors" ? home : elder;
+        const layout = tree(part, root, generations, form);
+        const { best } = chooseFold(judgeForms([{ form, layout }]), "easy");
+        if (!best) {
+          throw new Error("No sheet was found");
+        }
+        const { layout: placed } = onFoldedSheet(layout, best, TEXT);
+        const { all, loose } = looseEnds(layout, placed);
+        expect(all).toBeGreaterThan(5);
+        expect(loose).toBe(0);
+      }
+    }
+  }
+);

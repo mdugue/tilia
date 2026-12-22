@@ -479,6 +479,164 @@ e2e(
   }
 );
 
+// A plan is folded like a road map: the app works out the sheet that suits
+// the tree, and the PDF has the tree on its front and the cover with the
+// register of names on its back.
+e2e(
+  "a tree becomes a plan to fold and is saved as a PDF with a back",
+  { drawing: "page", fixture: "lindner-media" },
+  async (app) => {
+    const page = await openGestalten(app, "/poster?kind=tree&part=ancestors");
+    await openSection(page, t("poster:sections.paper"));
+    const plan = byRole(
+      page.getByRole("radiogroup", { name: t("poster:format.label") }),
+      "radio",
+      t("poster:format.plan")
+    );
+    await plan.click();
+    await expect(plan).toBeChecked();
+    await expect(page.getByText(t("poster:plan.clear"))).toBeVisible();
+
+    const title = t("poster:defaultTitle.ancestors", { name: "Sabine Wolf" });
+    const sheet = page.getByRole("img", {
+      name: t("poster:previewLabel", { title }),
+    });
+    const register = sheet.getByText(t("poster:register.title"), {
+      exact: true,
+    });
+    const sides = page.getByRole("radiogroup", {
+      name: t("poster:plan.side.label"),
+    });
+    await byRole(sides, "radio", t("poster:plan.side.back")).click();
+    await expect(register).toBeVisible();
+    await byRole(sides, "radio", t("poster:plan.side.front")).click();
+    await expect(register).toHaveCount(0);
+
+    const savePdf = button(page, t("poster:savePdf"));
+    const both = await readFile(await saveFile(savePdf));
+    expect(both.toString("latin1")).toContain("/Count 2");
+
+    // With nothing on its back, the plan is one page.
+    for (const part of [
+      "poster:plan.cover",
+      "poster:register.title",
+    ] as const) {
+      const back = byRole(page, "switch", t(part));
+      await back.click();
+      await expect(back).not.toBeChecked();
+    }
+    await expect(
+      byRole(sides, "radio", t("poster:plan.side.back"))
+    ).toHaveCount(0);
+    const front = await readFile(await saveFile(savePdf));
+    expect(front.toString("latin1")).toContain("/Count 1");
+  }
+);
+
+e2e(
+  "the back of a plan takes gaps to fill in and a cover for each recipient",
+  { drawing: "page", fixture: "lindner-media" },
+  async (app) => {
+    const page = await openGestalten(app, "/poster?kind=tree&part=ancestors");
+    await openSection(page, t("poster:sections.paper"));
+    await byRole(
+      page.getByRole("radiogroup", { name: t("poster:format.label") }),
+      "radio",
+      t("poster:format.plan")
+    ).click();
+    const sides = page.getByRole("radiogroup", {
+      name: t("poster:plan.side.label"),
+    });
+    await byRole(sides, "radio", t("poster:plan.side.back")).click();
+    const sheet = page.getByRole("img", {
+      name: t("poster:previewLabel", {
+        title: t("poster:defaultTitle.ancestors", { name: "Sabine Wolf" }),
+      }),
+    });
+    await expect(
+      sheet.getByText(t("poster:register.title"), { exact: true })
+    ).toBeVisible();
+    // Nothing but the cover and the register is on it until it is asked for.
+    const gaps = sheet.getByText(t("poster:plan.gaps.title"), { exact: true });
+    await expect(gaps).toHaveCount(0);
+    await byRole(page, "switch", t("poster:plan.gaps.title")).click();
+    await expect(gaps).toBeVisible();
+
+    // The cover takes the family's initial in place of the lines.
+    const initial = sheet.getByText("W", { exact: true });
+    const before = await initial.count();
+    await byRole(
+      page.getByRole("radiogroup", { name: t("poster:plan.motif.label") }),
+      "radio",
+      t("poster:plan.motif.letter")
+    ).click();
+    await expect(initial).toHaveCount(before + 1);
+
+    // Two copies for the same person stay two while another line is changed.
+    const dedications = page.getByLabel(t("poster:plan.dedication.label"));
+    await dedications.fill("Für Oma\nFür Leonie\nFür Leonie");
+    await expect(sheet.getByText("Für Oma", { exact: true })).toBeVisible();
+    await dedications.fill("Für Opa\nFür Leonie\nFür Leonie");
+    await expect(sheet.getByText("Für Opa", { exact: true })).toBeVisible();
+    const pdf = await readFile(
+      await saveFile(button(page, t("poster:savePdf")))
+    );
+    expect(pdf.toString("latin1")).toContain("/Count 6");
+
+    // One file holds twenty; what is left out is said.
+    await dedications.fill(
+      Array.from({ length: 22 }, (_, index) => `Für ${index}`).join("\n")
+    );
+    await expect(
+      page.getByText(t("poster:plan.dedication.most", { count: 2, most: 20 }))
+    ).toBeVisible();
+
+    // The plan is kept as it was left, until its section is taken back.
+    await dedications.fill("Für Oma Inge");
+    await openRoute(app, "/persons", t("shell:nav.persons"));
+    await openGestalten(app, "/poster");
+    await linkStarting(page, t("poster:start.resume")).click();
+    await openSection(page, t("poster:sections.paper"));
+    await expect(dedications).toHaveValue("Für Oma Inge");
+    await button(page, t("poster:reset.section")).click();
+    await expect(dedications).toHaveValue("");
+  }
+);
+
+e2e(
+  "a fan becomes a plan that unfolds on the page",
+  { fixture: "lindner-media" },
+  async (app) => {
+    const page = await openGestalten(app, "/poster?kind=fan&part=ancestors");
+    await openSection(page, t("poster:sections.paper"));
+    await byRole(
+      page.getByRole("radiogroup", { name: t("poster:format.label") }),
+      "radio",
+      t("poster:format.plan")
+    ).click();
+    await byRole(
+      page.getByRole("radiogroup", { name: t("poster:plan.side.label") }),
+      "radio",
+      t("poster:plan.side.folded")
+    ).click();
+    const closed = button(page, t("poster:plan.unfold.closed"));
+    const open = button(page, t("poster:plan.unfold.open"));
+    await expect(closed).toHaveAttribute("aria-pressed", "true");
+    await open.click();
+    await expect(open).toHaveAttribute("aria-pressed", "true");
+    await expect(closed).toHaveAttribute("aria-pressed", "false");
+    // The arrow keys fold it on from there.
+    const way = page.getByRole("slider", {
+      name: t("poster:plan.unfold.label"),
+    });
+    await way.press("End");
+    await expect(button(page, t("poster:plan.unfold.back"))).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+  }
+);
+
 // Short names make the names larger: the name a person went by and the
 // surname, in place of every given name.
 e2e(

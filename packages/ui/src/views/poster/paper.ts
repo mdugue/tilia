@@ -62,7 +62,7 @@ export const READABLE_POINTS = 6;
 /** The readable size makes the smallest wanted names a little larger. */
 const READABLE_MARGIN = 1.03;
 /** Share of names that must be readable for a paper to be good. */
-const GOOD_SHARE = 0.95;
+export const GOOD_SHARE = 0.95;
 const PARTLY_SHARE = 0.5;
 
 type Readability = "roomy" | "good" | "partly" | "tooSmall";
@@ -75,8 +75,40 @@ export type Output = (typeof OUTPUTS)[number];
 export const SHEET_SIDES = ["auto", "upright", "across"] as const;
 export type SheetSide = (typeof SHEET_SIDES)[number];
 
+/** The panels a sheet is folded into, edge to edge. */
+export interface Panels {
+  columns: number;
+  rows: number;
+}
+
+/** One panel of a sheet folded into `panels`. */
+export const panelSize = (
+  { columns, rows }: Panels,
+  { width, height }: { width: number; height: number }
+): { width: number; height: number } => ({
+  height: height / rows,
+  width: width / columns,
+});
+
+/**
+ * Where the creases between `count` panels run along a side of `size` mm;
+ * `from` and `scale` give them in the measure of a drawing that begins there.
+ */
+export const creasesOf = (
+  count: number,
+  size: number,
+  from = 0,
+  scale = 1
+): number[] =>
+  Array.from(
+    { length: count - 1 },
+    (_, index) => (((index + 1) * size) / count - from) / scale
+  );
+
 export interface PaperFit {
   paper: Paper;
+  /** A sheet to fold ("Faltplan"): its panels. */
+  panels?: Panels;
   landscape: boolean;
   /** Width and height of the sheet as it is used. */
   width: number;
@@ -99,17 +131,18 @@ export const smallestPoints = (
   return least === undefined ? null : (least * scale) / MM_PER_POINT;
 };
 
-const MAX_SCALE = 1.6;
+export const MAX_SCALE = 1.6;
 
-/** Share of `sizes` (mm at scale 1, smallest first) readable at `scale`. */
+/** Share of `sizes` (mm at scale 1, smallest first) at least `points` high at `scale`. */
 export const readableShare = (
   sizes: readonly number[],
-  scale: number
+  scale: number,
+  points = READABLE_POINTS
 ): number => {
   if (sizes.length === 0) {
     return 1;
   }
-  const least = (READABLE_POINTS * MM_PER_POINT) / scale;
+  const least = (points * MM_PER_POINT) / scale;
   let low = 0;
   let high = sizes.length;
   while (low < high) {

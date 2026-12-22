@@ -3,7 +3,7 @@ import type { PanelSection } from "./design-panel";
 import { INCLUDE_KEYS } from "./include";
 import type { PosterKind, PosterPart } from "./layout";
 import { DEFAULT_LOOK } from "./look";
-import type { PosterLook } from "./look";
+import type { Format, PosterLook } from "./look";
 
 /*
  * Which choices of the look stand in which section of the panel, so that
@@ -28,11 +28,28 @@ const TEXT_KEYS: readonly LookKey[] = [
   "shortNames",
 ];
 
+const PAPER_KEYS: Record<Format, readonly LookKey[]> = {
+  card: ["folded", "foldMarks", "sheet"],
+  plan: [
+    "foldCover",
+    "foldGaps",
+    "foldGround",
+    "foldLives",
+    "foldMotif",
+    "foldNotes",
+    "foldRegister",
+    "foldText",
+    "output",
+    "sheet",
+  ],
+  poster: ["grid", "output", "sheet", "wall"],
+};
+
 /** The keys behind what each section shows for this kind and part. */
 export const lookKeysOf = (
   kind: PosterKind,
   part: PosterPart,
-  card: boolean
+  format: Format
 ): Record<PanelSection, readonly LookKey[]> => {
   const build = buildOf(kind, part);
   return {
@@ -51,13 +68,12 @@ export const lookKeysOf = (
       ...(build.fanForm ? (["fanForm"] as const) : []),
       ...(build.stems ? (["arrangement", "bridges", "ties"] as const) : []),
       ...(build.treeForm ? (["bands", "treeForm"] as const) : []),
+      ...(build.treeForm && format === "plan" ? (["foldForm"] as const) : []),
       ...(build.umfeld ? (["umfeld"] as const) : []),
     ],
     colours: COLOUR_KEYS,
-    text: card ? [...TEXT_KEYS, "greeting"] : TEXT_KEYS,
-    paper: card
-      ? ["folded", "foldMarks", "sheet"]
-      : ["grid", "output", "sheet", "wall"],
+    text: format === "card" ? [...TEXT_KEYS, "greeting"] : TEXT_KEYS,
+    paper: PAPER_KEYS[format],
   };
 };
 

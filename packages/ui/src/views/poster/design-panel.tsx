@@ -11,6 +11,7 @@ import {
   ChartGanttIcon,
   FrameIcon,
   MailIcon,
+  MapIcon,
   NetworkIcon,
   RainbowIcon,
   RotateCcwIcon,
@@ -85,10 +86,11 @@ const KIND_ICONS: Record<PosterKind, ReactNode> = {
 
 const FORMAT_ICONS: Record<Format, ReactNode> = {
   card: <MailIcon aria-hidden="true" />,
+  plan: <MapIcon aria-hidden="true" />,
   poster: <FrameIcon aria-hidden="true" />,
 };
 
-/** What is made: a poster, or a card. */
+/** What is made: a poster, a plan to fold, or a card. */
 const FormatChoice = ({
   format,
   onChange,
@@ -339,9 +341,12 @@ const TREE_PICTURES: Record<TreeForm, ReactNode> = {
 
 /** Tree: how the generations lie, as four small pictures to choose from. */
 const TreeFormChoice = ({
+  plan,
   look,
   onChange,
 }: {
+  /** A plan to fold can take the form that suits its sheet by itself. */
+  plan: boolean;
   look: PosterLook;
   onChange: (change: Partial<PosterLook>) => void;
 }) => {
@@ -349,17 +354,31 @@ const TreeFormChoice = ({
   return (
     <div className="flex flex-col gap-1.5">
       <span className="text-sm font-medium">{t("treeForm.label")}</span>
-      <Choice
-        label={t("treeForm.label")}
-        nameOf={(value) => t(`treeForm.${value}`)}
-        onChange={(treeForm) => {
-          onChange({ treeForm });
-        }}
-        pictures={TREE_PICTURES}
-        stacked
-        value={look.treeForm}
-        values={TREE_FORMS}
-      />
+      {plan ? (
+        <SwitchRow
+          checked={look.foldForm === "auto"}
+          onChange={(next) => {
+            onChange({ foldForm: next ? "auto" : look.treeForm });
+          }}
+        >
+          {t("plan.anyForm")}
+        </SwitchRow>
+      ) : null}
+      {plan && look.foldForm === "auto" ? null : (
+        <Choice
+          label={t("treeForm.label")}
+          nameOf={(value) => t(`treeForm.${value}`)}
+          onChange={(treeForm) => {
+            onChange(plan ? { foldForm: treeForm } : { treeForm });
+          }}
+          pictures={TREE_PICTURES}
+          stacked
+          value={
+            plan && look.foldForm !== "auto" ? look.foldForm : look.treeForm
+          }
+          values={TREE_FORMS}
+        />
+      )}
     </div>
   );
 };
@@ -821,11 +840,13 @@ export const buildOf = (kind: PosterKind, part: PosterPart) => ({
 
 /** How the drawing is laid: its form, boxes, families and lines. */
 const BuildPanel = ({
+  plan,
   kind,
   part,
   look,
   onChange,
 }: {
+  plan: boolean;
   kind: PosterKind;
   part: PosterPart;
   look: PosterLook;
@@ -846,7 +867,9 @@ const BuildPanel = ({
       {fanForm ? (
         <FanFormChoice look={look} onChange={onChange} part={part} />
       ) : null}
-      {treeForm ? <TreeFormChoice look={look} onChange={onChange} /> : null}
+      {treeForm ? (
+        <TreeFormChoice look={look} onChange={onChange} plan={plan} />
+      ) : null}
       {boxStyle ? (
         <BoxStyleChoice bands={treeForm} look={look} onChange={onChange} />
       ) : null}
@@ -981,18 +1004,28 @@ const ColoursSummary = ({
   );
 };
 
+const formSummary = (
+  look: PosterLook,
+  plan: boolean,
+  t: TFunction<"poster">
+): string => {
+  const form = plan ? look.foldForm : look.treeForm;
+  return form === "auto" ? t("plan.anyFormShort") : t(`treeForm.${form}`);
+};
+
 /** What the section "Aufbau" says while closed: the forms chosen. */
 const buildSummary = (
   kind: PosterKind,
   part: PosterPart,
   look: PosterLook,
+  plan: boolean,
   t: TFunction<"poster">
 ): string => {
   const { treeForm, fanForm, boxStyle, stems, colouring } = buildOf(kind, part);
   // Stems follow one line; "both" is the timeline's alone.
   const descent = stems && look.descent === "both" ? "father" : look.descent;
   const words = [
-    treeForm ? t(`treeForm.${look.treeForm}`) : null,
+    treeForm ? formSummary(look, plan, t) : null,
     fanForm ? t(`fanForm.${fanFormOf(part, look.fanForm)}`) : null,
     boxStyle ? t(`boxStyle.${look.boxStyle}`) : null,
     stems ? t(`arrangement.${look.arrangement}`) : null,
@@ -1189,11 +1222,21 @@ export const DesignPanel = ({
         {builds ? (
           <Section
             reset={resets.build}
-            summary={<Words>{buildSummary(kind, part, look, t)}</Words>}
+            summary={
+              <Words>
+                {buildSummary(kind, part, look, format === "plan", t)}
+              </Words>
+            }
             title={t("sections.build")}
             value="build"
           >
-            <BuildPanel kind={kind} look={look} onChange={onLook} part={part} />
+            <BuildPanel
+              kind={kind}
+              look={look}
+              onChange={onLook}
+              part={part}
+              plan={format === "plan"}
+            />
           </Section>
         ) : null}
         <Section
