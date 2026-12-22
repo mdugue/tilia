@@ -24,12 +24,12 @@ export interface Found {
  * to look in, since the names are painted.
  */
 export const FindPerson = ({
-  drawn,
+  named,
   onFind,
   shown,
 }: {
-  /** Everyone the poster shows now. */
-  drawn: ReadonlySet<string>;
+  /** Everyone whose name stands on the poster now. */
+  named: ReadonlySet<string>;
   onFind: (personId: string) => void;
   /** Not while the back of a folded plan is looked at. */
   shown: boolean;
@@ -39,13 +39,13 @@ export const FindPerson = ({
   const [open, setOpen] = useState(false);
   const missing = useMemo(
     () =>
-      open ? [...snapshot.persons.keys()].filter((id) => !drawn.has(id)) : [],
-    [open, snapshot, drawn]
+      open ? [...snapshot.persons.keys()].filter((id) => !named.has(id)) : [],
+    [open, snapshot, named]
   );
   if (!shown) {
     return null;
   }
-  const nobody = drawn.size === 0;
+  const nobody = named.size === 0;
   return (
     <>
       <CommandButton
@@ -71,6 +71,17 @@ export const FindPerson = ({
         title={t("find.action")}
       />
     </>
+  );
+};
+
+/** Takes a mark off the poster; on a phone only its icon shows. */
+export const ClearMark = ({ onClear }: { onClear: () => void }) => {
+  const { t } = useTranslation("poster");
+  return (
+    <Button data-variant="ghost" onClick={onClear}>
+      <XIcon aria-hidden="true" />
+      <span className="max-md:sr-only">{t("mark.clear")}</span>
+    </Button>
   );
 };
 
@@ -111,10 +122,7 @@ export const FoundNotice = ({
           <ChevronRightIcon aria-hidden="true" />
         </Button>
       )}
-      <Button data-variant="ghost" onClick={onClear}>
-        <XIcon aria-hidden="true" />
-        <span className="max-md:sr-only">{t("mark.clear")}</span>
-      </Button>
+      <ClearMark onClear={onClear} />
     </output>
   );
 };

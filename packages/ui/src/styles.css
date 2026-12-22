@@ -1161,6 +1161,7 @@
    */
   [data-slot="poster-found"] {
     --canvas-zoom: inherit;
+    --screen-pixel: calc(1px / var(--canvas-zoom, 1) / var(--drawn-at, 1));
     opacity: 1;
     transition: opacity var(--urahn-fade) var(--urahn-ease);
 
@@ -1169,8 +1170,6 @@
     }
 
     & > path {
-      --canvas-zoom: inherit;
-      --screen-pixel: calc(1px / var(--canvas-zoom, 1) / var(--drawn-at, 1));
       fill: none;
       stroke-linejoin: round;
       stroke-width: calc(7 * var(--screen-pixel));

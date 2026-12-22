@@ -277,6 +277,7 @@ const stateOf = (parent: State, attrs: MarkupNode["attrs"]): State => {
   if (attrs["data-pick"]) {
     state.pick = pickFromMarks({
       group: attrs["data-group"],
+      named: attrs["data-named"],
       person: attrs["data-person"],
       pick: attrs["data-pick"],
     });

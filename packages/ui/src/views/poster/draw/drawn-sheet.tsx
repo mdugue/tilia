@@ -16,7 +16,8 @@ import type { PickArea } from "./scene";
 import { createStage } from "./stage";
 import type { Stage } from "./stage";
 
-const NO_PICKS: readonly PickArea[] = [];
+/** The shapes of a sheet that is not drawn yet. */
+export const NO_PICKS: readonly PickArea[] = [];
 
 /**
  * A poster or card as pictures a worker paints (`createStage`), in place of
@@ -83,9 +84,16 @@ export const DrawnSheet = ({
       stage?.close();
       stageRef.current = null;
       drawingRef.current = null;
-      onPicks(NO_PICKS);
     };
-  }, [onPicks, drawingRef, over, fail]);
+  }, [drawingRef, over, fail]);
+  // In a layout effect: where the page draws the sheet from now on, it says
+  // its own shapes in one, and these must be gone before.
+  useLayoutEffect(
+    () => () => {
+      onPicks(NO_PICKS);
+    },
+    [onPicks]
+  );
   useEffect(() => {
     void (async () => {
       try {

@@ -8,7 +8,7 @@ import {
 import { toast } from "@ui-sdk/react/toast";
 import { descendantsOf, META_KEYS } from "@urahn/core";
 import type { NameStyle } from "@urahn/core";
-import { FrameIcon, LoaderCircleIcon, PrinterIcon, XIcon } from "lucide-react";
+import { FrameIcon, LoaderCircleIcon, PrinterIcon } from "lucide-react";
 import {
   memo,
   startTransition,
@@ -67,19 +67,19 @@ import { firstReach, reachNow } from "./cut";
 import { DesignPanel, PANEL_SECTIONS } from "./design-panel";
 import type { PanelSection } from "./design-panel";
 import { canDrawApart, releaseDrawer } from "./draw/client";
-import { DrawnSheet } from "./draw/drawn-sheet";
+import { DrawnSheet, NO_PICKS } from "./draw/drawn-sheet";
 import { pickOnSheet } from "./draw/pick";
 import type { SheetData } from "./draw/protocol";
 import type { PickArea } from "./draw/scene";
 import { drawingOfSvg } from "./export";
 import type { PosterDrawing, PosterPage } from "./export";
 import type { KinScope, LeaveWay } from "./families-choice";
-import { areasOnPage, hostsOf, nameHeightOf, placesIn } from "./find";
+import { areasOnPage, namedOn, nameHeightOf, placesIn } from "./find";
 import type { TextMeasure } from "./fold";
 import { FoldBackArt } from "./fold-back";
 import { coverBox } from "./fold-cover";
 import { fontFilesFor } from "./fonts";
-import { FindPerson, FoundFrame, FoundNotice } from "./found";
+import { ClearMark, FindPerson, FoundFrame, FoundNotice } from "./found";
 import type { Found } from "./found";
 import {
   keptPerson,
@@ -534,8 +534,6 @@ const useSheetData = (
   }, [laid, style, faces, bleed, greeting, back, wordsData, fonts]);
 };
 
-const NO_AREAS: readonly PickArea[] = [];
-
 /**
  * The places where the person found stands on the sheet, and the one the
  * view is led to: once for each search and each "next", not again when the
@@ -545,51 +543,36 @@ const useFoundPlace = ({
   found,
   laid,
   picks,
-  svgRef,
   offset,
   controller,
   onPlaces,
+  ledToRef,
 }: {
   found: Found | null;
   laid: { fit: PaperFit; layout: PosterLayout };
-  /** The shapes of a sheet drawn apart; `null` where the page draws it. */
-  picks: readonly PickArea[] | null;
-  svgRef: RefObject<SVGSVGElement | null>;
+  picks: readonly PickArea[];
   /** Where the sheet lies in the canvas (on the wall). */
   offset: { x: number; y: number } | null;
   controller: CanvasController;
   onPlaces: (count: number) => void;
+  /** The search the view was led to last. */
+  ledToRef: RefObject<Found | null>;
 }) => {
   const { fit, layout } = laid;
   const personId = found?.personId;
-  const hosts = useMemo(
-    () => (personId === undefined ? null : hostsOf(layout, personId)),
-    [layout, personId]
-  );
-  const [onPage, setOnPage] = useState(NO_AREAS);
-  const byPage = picks === null;
-  useLayoutEffect(() => {
-    setOnPage(
-      byPage && hosts && svgRef.current
-        ? areasOnPage(svgRef.current, hosts)
-        : NO_AREAS
-    );
-  }, [byPage, hosts, svgRef]);
-  const areas = picks ?? onPage;
   const places = useMemo(
-    () => (hosts ? placesIn(areas, hosts) : []),
-    [areas, hosts]
+    () => (personId === undefined ? [] : placesIn(picks, personId)),
+    [picks, personId]
   );
   const place = found ? places[found.at % places.length] : undefined;
   useEffect(() => {
     onPlaces(places.length);
   }, [onPlaces, places]);
-  const ledTo = useRef<Found>(null);
   useEffect(() => {
-    if (!(found && place) || ledTo.current === found) {
+    if (!(found && place) || ledToRef.current === found) {
       return;
     }
-    ledTo.current = found;
+    ledToRef.current = found;
     const { x, y } = offset ?? { x: 0, y: 0 };
     const { box } = place;
     controller.show(
@@ -601,7 +584,7 @@ const useFoundPlace = ({
       },
       READ_AT / Math.max(nameHeightOf(layout, found.personId) * fit.scale, 0.1)
     );
-  }, [found, place, offset, controller, layout, fit.scale]);
+  }, [found, place, offset, controller, layout, fit.scale, ledToRef]);
   return place;
 };
 
@@ -621,6 +604,7 @@ const Preview = ({
   found,
   laid,
   onPlaces,
+  ledToRef,
   paper,
 }: {
   /** What is drawn on the sheet, in millimetres. */
@@ -652,6 +636,8 @@ const Preview = ({
   laid: { fit: PaperFit; layout: PosterLayout };
   /** Told at how many places the person found stands. */
   onPlaces: (count: number) => void;
+  /** Kept outside: a folded plan takes this view away and brings it back. */
+  ledToRef: RefObject<Found | null>;
   /** The paper's colour. */
   paper: string;
 }) => {
@@ -671,16 +657,27 @@ const Preview = ({
     [scene, width, height]
   );
   const label = t("previewLabel", { title });
-  const [picks, setPicks] = useState(NO_AREAS);
+  const [picks, setPicks] = useState(NO_PICKS);
   const drawnApart = apart !== null;
+  const foundId = found?.personId;
+  // A sheet drawn apart sends its shapes; of one the page draws itself only
+  // those of the person looked for are read.
+  const drawnHere = drawnApart ? null : art;
+  useLayoutEffect(() => {
+    if (drawnHere && svgRef.current) {
+      setPicks(
+        foundId === undefined ? NO_PICKS : areasOnPage(svgRef.current, foundId)
+      );
+    }
+  }, [drawnHere, foundId, svgRef]);
   const place = useFoundPlace({
     controller,
     found,
     laid,
+    ledToRef,
     offset: scene,
     onPlaces,
-    picks: drawnApart ? picks : null,
-    svgRef,
+    picks,
   });
   const frame = place ? <FoundFrame colour={paper} place={place} /> : null;
   const onPress = useMemo(
@@ -1185,11 +1182,13 @@ const StageView = ({
     () => backs.map((each, index) => (index === 0 ? each : coverOnly(each))),
     [backs]
   );
+  const ledToRef = useRef<Found>(null);
   const shown = {
     ...preview,
     found: turned ? null : found,
     height: fit.height,
     laid,
+    ledToRef,
     onPick: printing || turned ? undefined : onPick,
     paper: POSTER_THEMES[style.theme].background,
     title: style.title,
@@ -1654,10 +1653,7 @@ const MarkNotice = ({
   return (
     <output data-slot="poster-notice">
       {t("mark.notice", { name: labels.person(markId) })}
-      <Button data-variant="ghost" onClick={onClear}>
-        <XIcon aria-hidden="true" />
-        {t("mark.clear")}
-      </Button>
+      <ClearMark onClear={onClear} />
     </output>
   );
 };
@@ -2027,6 +2023,7 @@ const Designing = ({ rootId }: { rootId: string }) => {
   );
   const { pending, shown } = useShown(drawn, stale);
   const drawnIds = useMemo(() => (layout ? drawnIn(layout) : NO_ONE), [layout]);
+  const namedIds = useMemo(() => (layout ? namedOn(layout) : NO_ONE), [layout]);
   const making = makingNote({
     drawing,
     options,
@@ -2282,7 +2279,7 @@ const Designing = ({ rootId }: { rootId: string }) => {
     <Page
       actions={
         <FindPerson
-          drawn={drawnIds}
+          named={namedIds}
           onFind={(personId) => {
             setFound({ at: 0, personId });
           }}

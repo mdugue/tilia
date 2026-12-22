@@ -1,10 +1,12 @@
 import type { CanvasRect } from "@ui-sdk/core";
 
-import { boxUnder } from "./draw/matrix";
+import { boxUnder, IDENTITY } from "./draw/matrix";
 import type { Matrix } from "./draw/matrix";
 import type { PickArea } from "./draw/scene";
+import { drawnIn } from "./layout";
 import type { PosterLayout } from "./layout";
 import { pickFromMarks } from "./pick";
+import type { Pick as Picked } from "./pick";
 
 /*
  * Where a person stands on a poster, to lead the view there. The names are
@@ -23,38 +25,51 @@ export interface FoundPlace {
 const WHOLE_SHARE = 0.85;
 const HALF = 2;
 
-type Drawn = Pick<PosterLayout, "boxes" | "fan" | "nameSizes" | "sun">;
+/** Whether a shape is `personId`'s own, or names them inside someone else's. */
+const shows = (pick: Picked, personId: string): boolean =>
+  pick.kind === "person" &&
+  (pick.personId === personId || pick.named?.includes(personId) === true);
 
 /**
- * Whose shapes a person is found by: their own, and the box or disc of a
- * partner whose name theirs stands under.
+ * Whose name stands on the poster. The people around someone (Umfeld) are
+ * on it too; of a founder's partners the disc names only the first.
  */
-export const hostsOf = (layout: Drawn, personId: string): Set<string> => {
-  const hosts = new Set([personId]);
-  for (const box of layout.boxes) {
-    if (box.partners.includes(personId)) {
-      hosts.add(box.personId);
+export const namedOn = (
+  layout: Pick<PosterLayout, "boxes" | "fan" | "sun" | "timeline" | "umfeld">
+): Set<string> => {
+  const { sun, umfeld } = layout;
+  const named = drawnIn({
+    ...layout,
+    sun: sun && {
+      ...sun,
+      fans: sun.fans.map((fan) => ({
+        ...fan,
+        partnerIds: fan.partnerIds.slice(0, 1),
+      })),
+    },
+  });
+  for (const { personId } of umfeld?.entries ?? []) {
+    if (personId) {
+      named.add(personId);
     }
   }
-  if (layout.fan?.centre.partnerId === personId) {
-    hosts.add(layout.fan.centre.personId);
-  }
-  for (const fan of layout.sun?.fans ?? []) {
-    if (fan.partnerIds.includes(personId)) {
-      hosts.add(fan.founderId);
-    }
-  }
-  return hosts;
+  return named;
 };
 
 /** How high a person's name is set, in millimetres at scale 1. */
-export const nameHeightOf = (layout: Drawn, personId: string): number => {
+export const nameHeightOf = (
+  layout: Pick<PosterLayout, "fan" | "nameSizes" | "sun">,
+  personId: string
+): number => {
   const segments = [
     ...(layout.fan?.segments ?? []),
     ...(layout.sun?.fans ?? []).flatMap((fan) => fan.segments),
   ];
   const own = segments
-    .filter((segment) => segment.personId === personId)
+    // A field too small for its name says nothing about how close to go.
+    .filter(
+      (segment) => segment.personId === personId && segment.lines.length > 0
+    )
     .map((segment) => segment.fontSize);
   const { nameSizes } = layout;
   return own.length > 0
@@ -93,21 +108,20 @@ const outlineOf = ({ areas, box }: Cluster): FoundPlace["outline"] => {
   );
   return largest && areaOf(largest.box) >= areaOf(box) * WHOLE_SHARE
     ? { d: largest.d, matrix: largest.matrix }
-    : { d: rectPath(box), matrix: [1, 0, 0, 1, 0, 0] };
+    : { d: rectPath(box), matrix: IDENTITY };
 };
 
 /**
- * Every place where one of `hosts` stands, from the top down: shapes that
- * touch (a life's bar and the name on it) are one place. Someone two lines
+ * Every place where a person stands, from the top down: shapes that touch (a life's bar and the name on it) are one place. Someone two lines
  * lead to stands in several.
  */
 export const placesIn = (
   areas: readonly PickArea[],
-  hosts: ReadonlySet<string>
+  personId: string
 ): FoundPlace[] => {
   let clusters: Cluster[] = [];
   for (const area of areas) {
-    if (area.pick.kind !== "person" || !hosts.has(area.pick.personId)) {
+    if (!shows(area.pick, personId)) {
       continue;
     }
     let joined: Cluster = { areas: [area], box: area.box };
@@ -133,14 +147,11 @@ export const placesIn = (
 };
 
 /** The same shapes of a poster the page draws itself. */
-export const areasOnPage = (
-  svg: SVGSVGElement,
-  hosts: ReadonlySet<string>
-): PickArea[] =>
+export const areasOnPage = (svg: SVGSVGElement, personId: string): PickArea[] =>
   [...svg.querySelectorAll<SVGGraphicsElement>("[data-pick='person']")].flatMap(
     (el) => {
       const pick = pickFromMarks(el.dataset);
-      if (pick?.kind !== "person" || !hosts.has(pick.personId)) {
+      if (!(pick && shows(pick, personId))) {
         return [];
       }
       const { x, y, width, height } = el.getBBox();
@@ -148,7 +159,7 @@ export const areasOnPage = (
       const at = el.getCTM();
       const matrix: Matrix = at
         ? [at.a, at.b, at.c, at.d, at.e, at.f]
-        : [1, 0, 0, 1, 0, 0];
+        : IDENTITY;
       const d = el.getAttribute("d") ?? rectPath(own);
       return [{ box: boxUnder(matrix, own), d, matrix, pick }];
     }

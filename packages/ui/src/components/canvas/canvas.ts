@@ -621,7 +621,12 @@ export const canvas = definePrimitive({
       show: (rect: CanvasRect, zoom: number): void => {
         const { frame } = context.store.get();
         const { maxZoom = DEFAULT_MAX_ZOOM } = context.options();
-        const near = Math.min(maxZoom, Math.max(zoom, viewport.get().zoom));
+        // Whoever is closer already stays there, if the box fits.
+        const now = Math.min(
+          viewport.get().zoom,
+          zoomToFit(rect, frame, REVEAL_PADDING)
+        );
+        const near = Math.min(maxZoom, Math.max(zoom, now));
         glide(() => {
           viewport.setViewport(closeView(rect, frame, near, REVEAL_PADDING), {
             reason: "imperative",

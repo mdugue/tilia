@@ -128,15 +128,11 @@ export const closeView = (
     zoom,
     Math.max(zoom / HALF, zoomToFit(rect, frame, padding))
   );
-  const along = (from: number, to: number, room: number): number => {
-    const size = (to - from) * near;
-    return size > room - HALF * padding
-      ? padding - from * near
-      : (room - size) / HALF - from * near;
-  };
+  // As far to its beginning as there is.
+  const start = Number.POSITIVE_INFINITY;
   return {
-    x: along(rect.left, rect.right, frame.width),
-    y: along(rect.top, rect.bottom, frame.height),
+    x: settle(start, rect.left, rect.right, near, frame.width, padding),
+    y: settle(start, rect.top, rect.bottom, near, frame.height, padding),
     zoom: near,
   };
 };

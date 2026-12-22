@@ -39,7 +39,7 @@ const Founder = ({
   const faint = marked !== null && !strong;
   return (
     <g
-      {...personMark(fan.founderId, fan.group)}
+      {...personMark(fan.founderId, fan.group, fan.partnerIds.slice(0, 1))}
       opacity={faint ? FAINT : undefined}
     >
       <circle
