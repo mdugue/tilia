@@ -17,8 +17,14 @@ import {
   addPlace,
 } from "../../store/commands";
 import { openTreeStore } from "../../store/store";
+import type { Tx } from "../../store/tx";
 import { createBunSqliteTestAdapter } from "../../testing";
-import { adoptRelative, findingsOf, researchBriefOf } from "../index";
+import {
+  adoptRelative,
+  findingsOf,
+  researchBriefOf,
+  researchLeadsOf,
+} from "../index";
 import type { RecordPerson, RecordRelative, ResearchRecord } from "../index";
 
 const entry = (
@@ -322,5 +328,77 @@ describe("adoptRelative", () => {
     expect(await states()).toEqual(before);
     const { families } = await store.snapshot();
     expect(families.size).toBe(0);
+  });
+});
+
+const person = (
+  tx: Tx,
+  given: string,
+  date: string,
+  isPrivate = false
+): string => {
+  const id = addPerson(tx, {
+    isPrivate,
+    name: { given, surname: "Meier" },
+    sex: "M",
+  });
+  addEvent(tx, {
+    date: fromCanonical(date),
+    placeId: addPlace(tx, { name: "Lindenau" }),
+    principalId: id,
+    type: "birth",
+  });
+  return id;
+};
+
+describe("researchLeadsOf", () => {
+  /** 1 January 2026, so that nobody's age depends on the day of the test. */
+  const TODAY = 2_461_042;
+
+  test("says which parent is missing, and how many relatives help", async () => {
+    const { johann, store } = await setup();
+    expect(researchLeadsOf(await store.snapshot(), TODAY)).toEqual([
+      {
+        knownParent: null,
+        personId: johann,
+        relativeCount: 0,
+      },
+    ]);
+  });
+
+  test("leaves out the living, the private and who is known too vaguely", async () => {
+    const { johann, store } = await setup();
+    await store.write((tx) => {
+      person(tx, "Lebend", "1990");
+      person(tx, "Privat", "1800", true);
+      person(tx, "Vage", "BEF 1800");
+      person(tx, "N. N.", "1800");
+    });
+    const leads = researchLeadsOf(await store.snapshot(), TODAY);
+    expect(leads.map(({ personId }) => personId)).toEqual([johann]);
+  });
+
+  test("a family lacking a parent stands once, before who has no relatives", async () => {
+    const { johann, store } = await setup();
+    const [father, ...children] = await store.write((tx) => {
+      const ids = ["1770", "1799", "1804"].map((year) =>
+        person(tx, `Kind ${year}`, year)
+      );
+      const [parent = "", ...rest] = ids;
+      const familyId = addFamily(tx, { partner1Id: parent });
+      for (const childId of rest) {
+        addChild(tx, familyId, childId);
+      }
+      return ids;
+    });
+    const leads = researchLeadsOf(await store.snapshot(), TODAY);
+    expect(leads).toHaveLength(3);
+    expect(leads.at(-1)?.personId).toBe(johann);
+    const ofFamily = leads.filter(({ personId }) =>
+      children.includes(personId)
+    );
+    expect(ofFamily).toHaveLength(1);
+    expect(ofFamily[0]?.knownParent).toBe("M");
+    expect(leads.map(({ personId }) => personId)).toContain(father ?? "");
   });
 });

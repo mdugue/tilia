@@ -1,6 +1,6 @@
 # Urahn Atelier
 
-Urahn with agents that search elsewhere. The first piece: "Verwandte finden" on a person's page asks WikiTree for entries about the person, has each match checked by a second agent, compares the family there with the tree and takes a relative over with a citation. Why it is built this way: [ADR 019](../../docs/adr/019-atelier-searches-elsewhere-and-writes-nothing-itself.md).
+Urahn with agents that search elsewhere. The first piece: "Verwandte finden" on a person's page asks WikiTree for entries about the person, has each match checked by a second agent, compares the family there with the tree and takes a relative over with a citation. "Lohnende Suchen" in the sidebar lists whom a search is worth starting for. Why it is built this way: [ADR 019](../../docs/adr/019-atelier-searches-elsewhere-and-writes-nothing-itself.md).
 
 | Path | What |
 | --- | --- |

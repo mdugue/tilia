@@ -1,4 +1,4 @@
-import { useEffect, ViewTransition } from "react";
+import { lazy, Suspense, useEffect, ViewTransition } from "react";
 import type { ComponentType } from "react";
 
 import { viewShown } from "../shell/nav";
@@ -20,10 +20,19 @@ import { SettingsView } from "./settings";
 import { SourcesView } from "./sources";
 import { TreeView } from "./tree";
 
+// Only Urahn Atelier shows it (ADR 019), so Urahn does not load it.
+const LeadsPage = lazy(async () => await import("./leads"));
+const LeadsView = () => (
+  <Suspense fallback={null}>
+    <LeadsPage />
+  </Suspense>
+);
+
 /** Every view reads its parameters from `useRoute()`; none takes props. */
 const VIEWS: Record<ViewName, ComponentType> = {
   families: FamiliesView,
   kinship: KinshipView,
+  leads: LeadsView,
   media: MediaView,
   merge: MergeView,
   numbers: NumbersView,

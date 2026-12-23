@@ -36,7 +36,11 @@ const searchNameOf = (snapshot: TreeSnapshot, personId: string) => {
   );
 };
 
-const personOf = (snapshot: TreeSnapshot, personId: string): ResearchPerson => {
+/** A person as a search describes them, by the name at birth. */
+export const researchPersonOf = (
+  snapshot: TreeSnapshot,
+  personId: string
+): ResearchPerson => {
   const name = searchNameOf(snapshot, personId);
   const surname = [name?.surnamePrefix, name?.surname]
     .filter(Boolean)
@@ -61,7 +65,7 @@ export const researchBriefOf = (
   language: Locale
 ): ResearchBrief | null => {
   const isOpen = (id: string) => snapshot.persons.get(id)?.isPrivate === false;
-  const person = personOf(snapshot, personId);
+  const person = researchPersonOf(snapshot, personId);
   if (!(isOpen(personId) && person.surname)) {
     return null;
   }
@@ -78,6 +82,9 @@ export const researchBriefOf = (
     relatives: around
       .filter(([, id]) => isOpen(id))
       .slice(0, MAX_RELATIVES)
-      .map(([relation, id]) => ({ person: personOf(snapshot, id), relation })),
+      .map(([relation, id]) => ({
+        person: researchPersonOf(snapshot, id),
+        relation,
+      })),
   };
 };

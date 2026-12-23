@@ -299,6 +299,36 @@ export default {
       sources: "Sources",
     },
   },
+  leads: {
+    columns: {
+      clues: "Known",
+      missing: "Missing",
+      name: "Person",
+      search: "Search",
+    },
+    empty: {
+      description:
+        "This lists deceased persons whose parents are missing and about whom enough is known.",
+      title: "No worthwhile search",
+    },
+    intro:
+      "Estimated from your tree alone. Only the search shows whether WikiTree knows the person.",
+    missing: {
+      both: "Both parents",
+      father: "Father",
+      mother: "Mother",
+      one: "One parent",
+    },
+    relatives_one: "{{count}} relative",
+    relatives_other: "{{count}} relatives",
+    search: {
+      failed: "Not possible",
+      found_one: "{{count}} entry found",
+      found_other: "{{count}} entries found",
+      nothing: "Nothing found",
+      searching: "Searching…",
+    },
+  },
   find: {
     adoptLabel: "Add {{name}}",
     adopted: "{{name}} added",

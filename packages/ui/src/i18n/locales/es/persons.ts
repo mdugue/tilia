@@ -304,6 +304,36 @@ export default {
       sources: "Fuentes",
     },
   },
+  leads: {
+    columns: {
+      clues: "Se conoce",
+      missing: "Falta",
+      name: "Persona",
+      search: "Búsqueda",
+    },
+    empty: {
+      description:
+        "Aquí aparecen personas fallecidas a las que les faltan padres y de las que se sabe lo suficiente.",
+      title: "Ninguna búsqueda prometedora",
+    },
+    intro:
+      "Estimado solo a partir de tu árbol. Si WikiTree conoce a la persona, lo muestra la búsqueda.",
+    missing: {
+      both: "Ambos padres",
+      father: "Padre",
+      mother: "Madre",
+      one: "Uno de los padres",
+    },
+    relatives_one: "{{count}} pariente",
+    relatives_other: "{{count}} parientes",
+    search: {
+      failed: "No es posible",
+      found_one: "{{count}} entrada encontrada",
+      found_other: "{{count}} entradas encontradas",
+      nothing: "Nada encontrado",
+      searching: "Buscando…",
+    },
+  },
   find: {
     adoptLabel: "Añadir a {{name}}",
     adopted: "{{name}}: se añadió al árbol",

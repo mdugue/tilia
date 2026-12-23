@@ -91,9 +91,36 @@ e2e(
   }
 );
 
+e2e(
+  "a worthwhile search is started from the list",
+  { research: [MATCH] },
+  async (app) => {
+    const title = t("shell:nav.leads");
+    const page = await openRoute(app, "/leads", title);
+    const row = byRole(page, "table", title)
+      .getByRole("row")
+      .filter({ hasText: JOHANN });
+    await expect(row).toContainText(t("persons:leads.missing.both"));
+    await row.getByRole("link").click();
+    await expect(pageTitle(page, JOHANN)).toBeVisible();
+    const find = region(page, t("persons:find.title"));
+    await find.getByLabel(t("persons:find.key.label")).fill("vck_own-key");
+    await button(find, t("persons:find.key.save")).click();
+    await button(find, t("persons:find.start")).click();
+    await expect(byRole(find, "list", t("persons:find.missing"))).toBeVisible();
+    await app.goto("/leads");
+    await expect(row).toContainText(
+      t("persons:leads.search.found", { count: 1 })
+    );
+  }
+);
+
 e2e("Urahn itself offers no search for relatives", async (app) => {
   const route = `/person/${app.demo.personId(JOHANN)}`;
   const page = await openRoute(app, route, JOHANN);
   await expect(region(page, t("persons:research.title"))).toBeVisible();
   await expect(region(page, t("persons:find.title"))).toHaveCount(0);
+  await expect(linkStarting(page, t("shell:nav.leads"))).toHaveCount(0);
+  await app.goto("/leads");
+  await expect(pageTitle(page, t("shell:nav.overview"))).toBeVisible();
 });

@@ -7,6 +7,7 @@ import {
   LayoutDashboardIcon,
   MapPinIcon,
   NetworkIcon,
+  SearchIcon,
   SettingsIcon,
   SplitIcon,
   UsersIcon,
@@ -14,6 +15,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
+import { useApp } from "../state/app";
 import {
   previewFeatureOn,
   usePreviewFeatures,
@@ -28,6 +30,8 @@ export interface NavItem {
   icon: LucideIcon;
   /** Shown only while this preview feature is switched on. */
   preview?: PreviewFeature;
+  /** Shown only where the platform brings a search: Urahn Atelier. */
+  needsResearch?: boolean;
 }
 
 export const NAV_GROUPS: {
@@ -56,6 +60,7 @@ export const NAV_GROUPS: {
       { icon: SplitIcon, view: "kinship" },
       { icon: ChartColumnIcon, view: "numbers" },
       { icon: CircleCheckBigIcon, view: "sanity" },
+      { icon: SearchIcon, needsResearch: true, view: "leads" },
       { icon: FrameIcon, view: "poster" },
     ],
     key: "groupTools",
@@ -70,9 +75,10 @@ export const NAV_ITEMS: NavItem[] = [
   SETTINGS_ITEM,
 ];
 
-/** Whether a section shows now: always, or while its preview feature is on. */
+/** Whether a section shows now: what it needs is there and switched on. */
 export const navItemShown = (item: NavItem): boolean =>
-  item.preview === undefined || previewFeatureOn(item.preview);
+  (item.preview === undefined || previewFeatureOn(item.preview)) &&
+  (!item.needsResearch || useApp.getState().platform?.research !== undefined);
 
 /** Whether a view may be shown now; a view outside the sidebar always may. */
 export const viewShown = (view: ViewName): boolean => {

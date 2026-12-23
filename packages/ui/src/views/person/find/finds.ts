@@ -23,12 +23,12 @@ const findFor = (
   return find;
 };
 
-export const useFind = (
-  store: TreeStore,
-  adapter: ResearchAdapter,
-  personId: string
-) => {
-  const find = findFor(store, adapter, personId);
+/** The search for a person, if one was started since the project is open. */
+export const startedFind = (store: TreeStore, personId: string) =>
+  finds.get(store)?.get(personId);
+
+/** What a search has come to, kept up to date while it runs. */
+export const useFindState = (find: Find) => {
   const subscribe = useCallback(
     (onChange: () => void) => {
       const subscription = find.subscribe(onChange);
@@ -38,6 +38,14 @@ export const useFind = (
     },
     [find]
   );
-  const state = useSyncExternalStore(subscribe, () => find.getSnapshot());
-  return { find, state };
+  return useSyncExternalStore(subscribe, () => find.getSnapshot());
+};
+
+export const useFind = (
+  store: TreeStore,
+  adapter: ResearchAdapter,
+  personId: string
+) => {
+  const find = findFor(store, adapter, personId);
+  return { find, state: useFindState(find) };
 };

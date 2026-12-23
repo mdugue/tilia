@@ -8,6 +8,7 @@ export default {
     groupTree: "Ansichten",
     kinship: "Verwandtschaft",
     label: "Hauptnavigation",
+    leads: "Lohnende Suchen",
     media: "Medien",
     numbers: "Zahlen",
     overview: "Übersicht",

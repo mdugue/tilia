@@ -8,6 +8,7 @@ export default {
     groupTree: "Vistas",
     kinship: "Parentesco",
     label: "Navegación principal",
+    leads: "Búsquedas prometedoras",
     media: "Multimedia",
     numbers: "Cifras",
     overview: "Resumen",

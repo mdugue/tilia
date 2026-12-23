@@ -304,6 +304,36 @@ export default {
       sources: "Sources",
     },
   },
+  leads: {
+    columns: {
+      clues: "Connu",
+      missing: "Manque",
+      name: "Personne",
+      search: "Recherche",
+    },
+    empty: {
+      description:
+        "Cette liste réunit les personnes décédées dont il manque un parent et que l’on connaît assez bien.",
+      title: "Aucune recherche prometteuse",
+    },
+    intro:
+      "Estimé à partir de votre arbre seul. Seule la recherche montre si WikiTree connaît la personne.",
+    missing: {
+      both: "Les deux parents",
+      father: "Père",
+      mother: "Mère",
+      one: "Un parent",
+    },
+    relatives_one: "{{count}} proche",
+    relatives_other: "{{count}} proches",
+    search: {
+      failed: "Impossible",
+      found_one: "{{count}} fiche trouvée",
+      found_other: "{{count}} fiches trouvées",
+      nothing: "Rien trouvé",
+      searching: "Recherche en cours…",
+    },
+  },
   find: {
     adoptLabel: "Ajouter {{name}}",
     adopted: "{{name}} dans l’arbre",

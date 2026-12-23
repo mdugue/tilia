@@ -303,6 +303,36 @@ export default {
       sources: "Fontes",
     },
   },
+  leads: {
+    columns: {
+      clues: "Conhecido",
+      missing: "Falta",
+      name: "Pessoa",
+      search: "Busca",
+    },
+    empty: {
+      description:
+        "Aqui aparecem pessoas falecidas sem um dos pais ou ambos e sobre as quais se sabe o suficiente.",
+      title: "Nenhuma busca promissora",
+    },
+    intro:
+      "Estimado apenas a partir da sua árvore. Só a busca mostra se o WikiTree conhece a pessoa.",
+    missing: {
+      both: "Ambos os pais",
+      father: "Pai",
+      mother: "Mãe",
+      one: "Um dos pais",
+    },
+    relatives_one: "{{count}} parente",
+    relatives_other: "{{count}} parentes",
+    search: {
+      failed: "Não foi possível",
+      found_one: "{{count}} registro encontrado",
+      found_other: "{{count}} registros encontrados",
+      nothing: "Nada encontrado",
+      searching: "Buscando…",
+    },
+  },
   find: {
     adoptLabel: "Adicionar {{name}}",
     adopted: "{{name}}: adição concluída",
