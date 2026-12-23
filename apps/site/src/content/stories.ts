@@ -9,8 +9,10 @@ import { STORY_0_4_0 } from "./stories/0.4.0";
 import { STORY_0_4_1 } from "./stories/0.4.1";
 import { STORY_0_4_2 } from "./stories/0.4.2";
 import { STORY_0_5_0 } from "./stories/0.5.0";
+import { STORY_0_6_0 } from "./stories/0.6.0";
 
 export const STORIES: readonly Story[] = [
+  STORY_0_6_0,
   STORY_0_5_0,
   STORY_0_4_2,
   STORY_0_4_1,
