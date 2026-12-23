@@ -211,9 +211,52 @@ jobs:
         with:
           workspaces: apps/desktop/src-tauri
           key: release-${{ matrix.name }}
-      # Builds the frontend first (`beforeBuildCommand`). Not signed with a
-      # certificate: macOS gets an ad-hoc signature (tauri.macos.conf.json),
-      # Windows none. tauri.release.conf.json asks for the update package and
+      # Signs the Mac app with the Developer ID and has Apple notarize it once
+      # the five secrets are there (docs/RELEASING.md, "Signing"). Without any
+      # of them the app keeps the ad-hoc signature of tauri.macos.conf.json
+      # and the release goes on; with only some of them it stops here. The
+      # variables are set only when they have a value: Tauri takes an empty
+      # APPLE_CERTIFICATE for a certificate and fails on it.
+      - name: Prepare signing by Apple
+        id: apple
+        if: matrix.name == 'macOS'
+        shell: bash
+        env:
+          CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          API_KEY: ${{ secrets.APPLE_API_KEY }}
+          API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+        run: |
+          missing=()
+          for name in CERTIFICATE CERTIFICATE_PASSWORD API_ISSUER API_KEY API_KEY_P8; do
+            if [ -z "${!name}" ]; then
+              missing+=("APPLE_${name}")
+            fi
+          done
+          if [ "${#missing[@]}" -eq 5 ]; then
+            echo "::warning::The Mac app is not signed by Apple: the secrets are missing (docs/RELEASING.md, \"Signing\")"
+            exit 0
+          fi
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "::error::Secrets for signing the Mac app are missing: ${missing[*]} (docs/RELEASING.md, \"Signing\")"
+            exit 1
+          fi
+          key="${RUNNER_TEMP}/apple-api-key.p8"
+          (umask 077 && printf '%s\n' "${API_KEY_P8}" > "${key}")
+          {
+            # Part of the certificate's name: any other kind is refused.
+            echo "APPLE_SIGNING_IDENTITY=Developer ID Application"
+            echo "APPLE_CERTIFICATE=$(printf '%s' "${CERTIFICATE}" | tr -d '[:space:]')"
+            echo "APPLE_CERTIFICATE_PASSWORD=${CERTIFICATE_PASSWORD}"
+            echo "APPLE_API_ISSUER=${API_ISSUER}"
+            echo "APPLE_API_KEY=${API_KEY}"
+            echo "APPLE_API_KEY_PATH=${key}"
+          } >> "${GITHUB_ENV}"
+          echo "signed=true" >> "${GITHUB_OUTPUT}"
+      # Builds the frontend first (`beforeBuildCommand`). The Mac app is signed
+      # as the step above prepared it, the Windows installer not at all.
+      # tauri.release.conf.json asks for the update package and
       # its signature, which is made with the updater's own key and is what
       # an installed app checks before it replaces itself.
       #
@@ -247,6 +290,25 @@ jobs:
           uploadUpdaterSignatures: false
           updaterJsonPreferNsis: true
           uploadWorkflowArtifacts: ${{ needs.draft.result != 'success' }}
+      # Tauri goes on when Apple's ticket could not be attached to the app, so
+      # this looks at both ways the app reaches a Mac: the disk image and the
+      # package an installed app updates itself with. A failure leaves the
+      # release a draft.
+      - name: Look at the signature and Apple's ticket
+        if: steps.apple.outputs.signed == 'true'
+        shell: bash
+        working-directory: apps/desktop/src-tauri/target/universal-apple-darwin/release/bundle
+        run: |
+          mkdir "${RUNNER_TEMP}/update" "${RUNNER_TEMP}/image"
+          tar -xzf macos/*.app.tar.gz -C "${RUNNER_TEMP}/update"
+          codesign --verify --strict dmg/*.dmg
+          hdiutil attach dmg/*.dmg -nobrowse -readonly -mountpoint "${RUNNER_TEMP}/image"
+          for app in "${RUNNER_TEMP}/update/Urahn.app" "${RUNNER_TEMP}/image/Urahn.app"; do
+            codesign --verify --deep --strict --verbose=2 "${app}"
+            codesign --display --verbose=2 "${app}"
+            xcrun stapler validate "${app}"
+          done
+          hdiutil detach "${RUNNER_TEMP}/image"
       # The same program, packed for the Microsoft Store (docs/RELEASING.md,
       # "Microsoft Store"). Kept with the run, never published: the Store
       # signs it once it is submitted in Partner Center. Without an identity
