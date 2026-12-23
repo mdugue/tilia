@@ -1,6 +1,7 @@
 // Asks the real sources, to see that they still answer as the adapters
 // expect. Reads only, costs nothing:
 //   bun run --filter @urahn/atelier probe Schumann 1810
+import { createArchives } from "../server/archives.ts";
 import { createNewspapers } from "../server/newspapers.ts";
 import { createWikiTree } from "../server/wikitree.ts";
 
@@ -24,4 +25,12 @@ say(`Newspapers: ${total} pages for ${surname} from ${year}`);
 const [page] = passages;
 if (page) {
   say(JSON.stringify(await newspapers.read(page.id, surname), null, 2));
+}
+
+const archives = createArchives();
+const files = await archives.search({ fromYear: Number(year), surname });
+say(`Archives: ${files.total} files for ${surname} from ${year}`);
+const [file] = files.passages;
+if (file) {
+  say(JSON.stringify(await archives.read(file.id, surname), null, 2));
 }

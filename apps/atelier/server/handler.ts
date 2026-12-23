@@ -6,9 +6,10 @@ import type { ResearchRefusal } from "../src/research/refusal.ts";
 import type { ResearchBrief } from "../src/research/types.ts";
 import { findRelatives } from "./agents.ts";
 import type { AgentModels } from "./agents.ts";
+import { createArchives } from "./archives.ts";
 import { createNewspapers } from "./newspapers.ts";
-import type { Newspapers } from "./newspapers.ts";
 import { isFromOurPage } from "./our-page.ts";
+import type { PassageSource } from "./passages.ts";
 import { createWikiTree } from "./wikitree.ts";
 import type { WikiTree } from "./wikitree.ts";
 
@@ -78,11 +79,13 @@ const DEFAULT_MODEL = "anthropic/claude-sonnet-5.6";
 const modelsFor = (key: string): AgentModels => {
   const gateway = createGateway({ apiKey: key });
   const {
+    ATELIER_ARCHIVIST_MODEL,
     ATELIER_READER_MODEL,
     ATELIER_RESEARCHER_MODEL,
     ATELIER_SCEPTIC_MODEL,
   } = process.env;
   return {
+    archivist: gateway(ATELIER_ARCHIVIST_MODEL || DEFAULT_MODEL),
     reader: gateway(ATELIER_READER_MODEL || DEFAULT_MODEL),
     researcher: gateway(ATELIER_RESEARCHER_MODEL || DEFAULT_MODEL),
     sceptic: gateway(ATELIER_SCEPTIC_MODEL || DEFAULT_MODEL),
@@ -90,8 +93,9 @@ const modelsFor = (key: string): AgentModels => {
 };
 
 export interface HandlerDeps {
+  archives?: PassageSource;
   modelsOf?: (key: string) => AgentModels;
-  newspapers?: Newspapers;
+  newspapers?: PassageSource;
   wikiTree?: WikiTree;
 }
 
@@ -102,6 +106,7 @@ export interface HandlerDeps {
 export const handleResearch = async (
   request: Request,
   {
+    archives = createArchives(),
     modelsOf = modelsFor,
     newspapers = createNewspapers(),
     wikiTree = createWikiTree(),
@@ -133,6 +138,7 @@ export const handleResearch = async (
       };
       try {
         const result = await findRelatives(brief, {
+          archives,
           models: modelsOf(key),
           newspapers,
           onStep: (step) => {

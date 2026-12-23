@@ -70,27 +70,35 @@ export interface ResearchMatch {
   differs: string[];
   /** What the second look found against it. */
   objections: string[];
-  /** What the notices found in newspapers say about this entry. */
+  /** What the notices found in newspapers and archives say about it. */
   witnesses: ResearchWitness[];
 }
 
-/** A passage on a page of a newspaper, as its machine-read text has it. */
-export interface NewspaperPassage {
-  /** The page at the portal. */
+/**
+ * A text that names somebody: a passage on a page of a newspaper as a
+ * machine read it, or what an archive's finding aid says of a file.
+ */
+export interface Passage {
+  kind: "newspaper" | "archive";
+  /** The page or file at the portal. */
   id: string;
   url: string;
-  paper: string;
-  /** The day of the issue, as a canonical date. */
+  /** The newspaper, or the fonds the file belongs to. */
+  title: string;
+  /** The archive that keeps the file. */
+  archive: string | null;
+  /** The day of the issue or the years of the file, as a canonical date. */
   date: string | null;
+  /** The page, or the file's reference number. */
   page: string | null;
   text: string;
 }
 
 /** A passage that may be about the person sought. */
 export interface ResearchNotice {
-  /** The portal the page comes from. */
+  /** The portal the passage comes from. */
   site: string;
-  passage: NewspaperPassage;
+  passage: Passage;
   confidence: "likely" | "possible";
   agrees: string[];
   differs: string[];

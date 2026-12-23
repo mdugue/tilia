@@ -24,7 +24,7 @@ export const pt: Messages = {
     },
     failed: "A busca não é possível agora. Tente mais tarde.",
     intro:
-      "Compara a árvore com o WikiTree e com jornais antigos do Deutsches Zeitungsportal. O nome, as datas e os parentes mais próximos são enviados a um modelo de linguagem; as palavras da busca, também aos dois sites.",
+      "Compara a árvore com o WikiTree, com jornais antigos do Deutsches Zeitungsportal e com processos de arquivos alemães na Deutsche Digitale Bibliothek. O nome, as datas e os parentes mais próximos são enviados a um modelo de linguagem; as palavras da busca, também a esses sites.",
     key: {
       hint: "Suas buscas usam a sua própria chave e são cobradas de você lá. Ela fica neste navegador e só vai ao servidor do Atelier durante uma busca; o servidor não a guarda.",
       label: "Sua chave para o Vercel AI Gateway",
@@ -41,16 +41,22 @@ export const pt: Messages = {
       adopt: "Adicionar como citação",
       adoptLabel: "Adicionar {{issue}} como citação",
       adopted: "Citação adicionada",
+      archive: {
+        likely: "Provavelmente esta pessoa em um processo de arquivo",
+        possible: "Talvez esta pessoa em um processo de arquivo",
+        wording:
+          "É assim que o arquivo descreve o processo ({{site}}). Só o próprio processo mostra o que há nele.",
+      },
       cited: "Citado nesta pessoa.",
-      confidence: {
+      contradicts: "O que jornais e processos dizem de outro modo",
+      newspaper: {
         likely: "Provavelmente esta pessoa no jornal",
         possible: "Talvez esta pessoa no jornal",
+        wording:
+          "Texto lido por máquina ({{site}}). Confira as palavras na imagem da página.",
       },
-      contradicts: "O que os jornais dizem de outro modo",
-      machineRead:
-        "Texto lido por máquina ({{site}}). Confira as palavras na imagem da página.",
       page: "p. {{page}}",
-      supports: "O que os jornais confirmam",
+      supports: "O que jornais e processos confirmam",
     },
     objections: "Objeções da segunda verificação",
     relation: {

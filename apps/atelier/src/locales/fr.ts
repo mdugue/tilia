@@ -24,7 +24,7 @@ export const fr: Messages = {
     },
     failed: "La recherche est impossible pour le moment. Réessayez plus tard.",
     intro:
-      "Compare l’arbre avec WikiTree et avec les journaux anciens du Deutsches Zeitungsportal. Le nom, les dates et les proches parents sont envoyés à un modèle de langage, les mots cherchés aussi aux deux sites.",
+      "Compare l’arbre avec WikiTree, avec les journaux anciens du Deutsches Zeitungsportal et avec les dossiers d’archives allemandes de la Deutsche Digitale Bibliothek. Le nom, les dates et les proches parents sont envoyés à un modèle de langage, les mots cherchés aussi à ces sites.",
     key: {
       hint: "Vos recherches utilisent votre propre clé et vous sont facturées là-bas. Elle reste dans ce navigateur et n’est envoyée au serveur d’Atelier que pour une recherche ; il ne l’enregistre pas.",
       label: "Votre clé pour Vercel AI Gateway",
@@ -42,16 +42,22 @@ export const fr: Messages = {
       adopt: "Ajouter comme citation",
       adoptLabel: "Ajouter {{issue}} comme citation",
       adopted: "Citation ajoutée",
+      archive: {
+        likely: "Probablement cette personne dans un dossier d’archives",
+        possible: "Peut-être cette personne dans un dossier d’archives",
+        wording:
+          "C’est ainsi que les archives décrivent le dossier ({{site}}). Seul le dossier lui-même montre ce qu’il contient.",
+      },
       cited: "Cité pour cette personne.",
-      confidence: {
+      contradicts: "Ce que journaux et dossiers disent autrement",
+      newspaper: {
         likely: "Probablement cette personne dans le journal",
         possible: "Peut-être cette personne dans le journal",
+        wording:
+          "Texte lu par une machine ({{site}}). Vérifiez les mots sur l’image de la page.",
       },
-      contradicts: "Ce que les journaux disent autrement",
-      machineRead:
-        "Texte lu par une machine ({{site}}). Vérifiez les mots sur l’image de la page.",
       page: "p. {{page}}",
-      supports: "Ce que les journaux confirment",
+      supports: "Ce que journaux et dossiers confirment",
     },
     objections: "Objections de la contre-vérification",
     relation: {

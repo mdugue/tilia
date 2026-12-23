@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
-import { createNewspapers, windowsAround } from "../newspapers.ts";
+import { createNewspapers } from "../newspapers.ts";
+import { windowsAround } from "../passages.ts";
 
 const ID = "AUB6FPO62MVCCD7PNCJZ3ZFTRULVA3NF-ALTO6951449_DDB_FULLTEXT";
 
@@ -33,11 +34,13 @@ describe("search", () => {
     expect(total).toBe(31);
     expect(passages).toEqual([
       {
+        archive: null,
         date: "14 DEC 1857",
         id: ID,
+        kind: "newspaper",
         page: "2",
-        paper: "Kölnische Zeitung",
         text: "der Bauer Meier in",
+        title: "Kölnische Zeitung",
         url: "https://www.deutsche-digitale-bibliothek.de/newspaper/item/AUB6FPO62MVCCD7PNCJZ3ZFTRULVA3NF?issuepage=2",
       },
     ]);
@@ -75,7 +78,7 @@ describe("search", () => {
   ])("%s is one paper: %s", async (title, paper) => {
     const { newspapers } = answering({ paper_title: title });
     const { passages } = await newspapers.search({ surname: "Meier" });
-    expect(passages[0]?.paper).toBe(paper);
+    expect(passages[0]?.title).toBe(paper);
   });
 
   test("a name without a letter asks nothing", async () => {

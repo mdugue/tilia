@@ -4,9 +4,10 @@ import { MockLanguageModelV4 } from "ai/test";
 
 import { createResearch } from "../../src/research/client.ts";
 import type { ResearchBrief, ResearchStep } from "../../src/research/types.ts";
+import { createArchives } from "../archives.ts";
 import { handleResearch } from "../handler.ts";
 import { createNewspapers } from "../newspapers.ts";
-import type { Newspapers } from "../newspapers.ts";
+import type { PassageSource } from "../passages.ts";
 import { createWikiTree } from "../wikitree.ts";
 import { parametersOf, PEOPLE, SEARCH } from "./family.ts";
 
@@ -48,6 +49,28 @@ const newspapers = createNewspapers(
               paper_title: "Lindenauer Bote",
               plainpagefulltext: `Getreide 3 Thlr. ${NOTICE} Zu verkaufen ein Pferd.`,
               publication_date: "1857-12-14T12:00:00Z",
+            },
+          ],
+          numFound: 1,
+        },
+      })
+    )
+);
+
+const FILE_ID = "FILE1";
+const FILE_TEXT = "Meier, Johann, Bauer in Lindenau: Auswanderung nach Amerika";
+const archives = createArchives(
+  async () =>
+    await Promise.resolve(
+      Response.json({
+        response: {
+          docs: [
+            {
+              apd_context: "Amt Lindenau",
+              apd_reference_number: ["12 Nr. 7"],
+              dataprovider_fct: ["Staatsarchiv Tannberg"],
+              id: FILE_ID,
+              label: [FILE_TEXT],
             },
           ],
           numFound: 1,
@@ -107,22 +130,35 @@ const scripted = (turns: Turn[], failure?: Error) => {
 const search = async (
   turns: Turn[],
   {
+    digging = [{ answer: { notices: [] } }],
     failure,
     portal = newspapers,
     reading = [{ answer: { notices: [] } }],
-  }: { failure?: Error; portal?: Newspapers; reading?: Turn[] } = {}
+  }: {
+    digging?: Turn[];
+    failure?: Error;
+    portal?: PassageSource;
+    reading?: Turn[];
+  } = {}
 ) => {
   const { model, prompts } = scripted(turns, failure);
   const reader = scripted(reading, failure);
+  const archivist = scripted(digging, failure);
   const keys: string[] = [];
   const steps: ResearchStep[] = [];
   const research = createResearch(async (url, init) => {
     const request = new Request(new URL(url, "http://localhost"), init);
     request.headers.set("sec-fetch-site", "same-origin");
     return await handleResearch(request, {
+      archives,
       modelsOf: (key) => {
         keys.push(key);
-        return { reader: reader.model, researcher: model, sceptic: model };
+        return {
+          archivist: archivist.model,
+          reader: reader.model,
+          researcher: model,
+          sceptic: model,
+        };
       },
       newspapers: portal,
       wikiTree,
@@ -165,7 +201,7 @@ const readMeier: Turn[] = [
   { answer: { matches: [match("Meier-1")] } },
 ];
 const quoting = (quote: string): Turn[] => [
-  { input: { id: PAGE_ID, word: "Meier" }, tool: "readPage" },
+  { input: { id: PAGE_ID, word: "Meier" }, tool: "readText" },
   {
     answer: {
       notices: [
@@ -253,7 +289,7 @@ describe("handleResearch", () => {
         passage: {
           date: "14 DEC 1857",
           page: "4",
-          paper: "Lindenauer Bote",
+          title: "Lindenauer Bote",
           text: NOTICE,
         },
       },
@@ -275,7 +311,7 @@ describe("handleResearch", () => {
       ],
       {
         reading: [
-          { input: { surname: "Meier" }, tool: "searchPages" },
+          { input: { surname: "Meier" }, tool: "searchTexts" },
           ...(answer ? [answer] : []),
         ],
       }
@@ -290,6 +326,59 @@ describe("handleResearch", () => {
     expect(notices).toEqual([]);
   });
 
+  test("a file in an archive is found and held against the entry", async () => {
+    const verdict = {
+      answer: {
+        holds: true,
+        notices: [
+          { number: 1, reason: "Beide in Lindenau.", verdict: "supports" },
+        ],
+        objections: [],
+      },
+    };
+    const { matches, notices, prompts, steps } = await search(
+      [...readMeier, verdict, verdict],
+      {
+        digging: [
+          {
+            input: { surname: "Meier", words: ["Auswanderung"] },
+            tool: "searchTexts",
+          },
+          {
+            answer: {
+              notices: [
+                {
+                  agrees: [],
+                  confidence: "likely",
+                  differs: [],
+                  id: FILE_ID,
+                  quote: FILE_TEXT,
+                },
+              ],
+            },
+          },
+        ],
+      }
+    );
+    expect(steps).toContainEqual({
+      kind: "search",
+      site: "Deutsche Digitale Bibliothek",
+      what: "Meier Auswanderung",
+    });
+    expect(notices).toMatchObject([
+      {
+        passage: {
+          archive: "Staatsarchiv Tannberg",
+          kind: "archive",
+          text: FILE_TEXT,
+        },
+        site: "Deutsche Digitale Bibliothek",
+      },
+    ]);
+    expect(matches[0]?.witnesses).toHaveLength(1);
+    expect(prompts.join("")).toContain("file 12 Nr. 7");
+  });
+
   test("a source that does not answer is named, the other still counts", async () => {
     const { matches, unreachable } = await search(
       [...readMeier, { answer: { holds: true, notices: [], objections: [] } }],
@@ -298,7 +387,7 @@ describe("handleResearch", () => {
           async () => await Promise.resolve(new Response(null, { status: 503 }))
         ),
         reading: [
-          { input: { surname: "Meier" }, tool: "searchPages" },
+          { input: { surname: "Meier" }, tool: "searchTexts" },
           { answer: { notices: [] } },
         ],
       }

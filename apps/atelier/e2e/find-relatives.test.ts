@@ -29,6 +29,9 @@ const entry = (id: string, facts: Partial<RecordPerson>): RecordPerson => ({
 
 const OBJECTION = "Im selben Dorf gab es zwei Schmiede dieses Namens.";
 const PAPER = "Dresdner Anzeiger";
+const ARCHIVE = "Sächsisches Staatsarchiv";
+const FONDS = "Amt Tannberg";
+const REFERENCE = "20118 Nr. 7";
 const WITNESS = "Auch die Anzeige nennt ihn Schmied in Lindenau.";
 const NOTICE_TEXT =
   "Lindenau. Allhier verschied der Schmied Johann Chriftoph Lindner.";
@@ -76,14 +79,33 @@ const FOUND: ResearchResult = {
       differs: [],
       objections: [],
       passage: {
+        archive: null,
         date: "14 DEC 1761",
         id: "AB12-1",
+        kind: "newspaper",
         page: "4",
-        paper: PAPER,
         text: NOTICE_TEXT,
+        title: PAPER,
         url: "https://www.deutsche-digitale-bibliothek.de/newspaper/item/AB12?issuepage=4",
       },
       site: "DDB-Zeitungsportal",
+    },
+    {
+      agrees: ["Name und Ort stimmen überein."],
+      confidence: "possible",
+      differs: [],
+      objections: [],
+      passage: {
+        archive: ARCHIVE,
+        date: "FROM 1740 TO 1765",
+        id: "FILE1",
+        kind: "archive",
+        page: REFERENCE,
+        text: "Lindner, Johann Christoph, Schmied: Erbteilung",
+        title: FONDS,
+        url: "https://www.deutsche-digitale-bibliothek.de/item/FILE1",
+      },
+      site: "Deutsche Digitale Bibliothek",
     },
   ],
   unreachable: [],
@@ -164,6 +186,29 @@ e2e(
   }
 );
 
+e2e("a file in an archive is cited with its reference", async (app) => {
+  await answer(app);
+  const route = `/person/${app.demo.personId(JOHANN)}`;
+  const page = await openRoute(app, route, JOHANN);
+  const find = region(page, t("atelier:find.title"));
+  await find.getByLabel(t("atelier:find.key.label")).fill("vck_own-key");
+  await button(find, t("atelier:find.key.save")).click();
+  await button(find, t("atelier:find.start")).click();
+
+  const file = find.getByRole("region", { name: ARCHIVE });
+  await expect(
+    file.getByText(t("atelier:find.notice.archive.possible"))
+  ).toBeVisible();
+  await expect(file.getByRole("link")).toContainText(REFERENCE);
+  await file.getByRole("button", { name: new RegExp(ARCHIVE, "u") }).click();
+  await expect(file.getByText(t("atelier:find.notice.cited"))).toBeVisible();
+
+  await app.reopen();
+  await expect(
+    region(page, t("persons:panels.tab.sources")).getByText(FONDS)
+  ).toBeVisible();
+});
+
 e2e("a worthwhile search is started from the list", async (app) => {
   await answer(app);
   const title = t("atelier:leads.title");
@@ -181,6 +226,6 @@ e2e("a worthwhile search is started from the list", async (app) => {
   await expect(byRole(find, "list", t("atelier:find.missing"))).toBeVisible();
   await app.goto("/extra/leads");
   await expect(row).toContainText(
-    t("atelier:leads.search.found", { count: 2 })
+    t("atelier:leads.search.found", { count: 3 })
   );
 });

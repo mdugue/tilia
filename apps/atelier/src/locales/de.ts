@@ -26,7 +26,7 @@ export const de: Messages = {
     failed:
       "Die Suche ist gerade nicht möglich. Versuch es später noch einmal.",
     intro:
-      "Vergleicht den Baum mit WikiTree und mit alten Zeitungen im Deutschen Zeitungsportal. Name, Lebensdaten und nächste Verwandte gehen dafür an ein Sprachmodell, die Suchwörter auch an die beiden Seiten.",
+      "Vergleicht den Baum mit WikiTree, mit alten Zeitungen im Deutschen Zeitungsportal und mit Akten deutscher Archive in der Deutschen Digitalen Bibliothek. Name, Lebensdaten und nächste Verwandte gehen dafür an ein Sprachmodell, die Suchwörter auch an diese Seiten.",
     key: {
       hint: "Deine Suchen laufen über deinen eigenen Schlüssel und werden dir dort berechnet. Er bleibt in diesem Browser und geht nur bei einer Suche an den Server von Atelier, der ihn nicht speichert.",
       label: "Dein Schlüssel fürs Vercel AI Gateway",
@@ -44,16 +44,22 @@ export const de: Messages = {
       adopt: "Als Fundstelle angeben",
       adoptLabel: "{{issue}} als Fundstelle angeben",
       adopted: "Fundstelle angegeben",
+      archive: {
+        likely: "Wahrscheinlich diese Person in einer Archivakte",
+        possible: "Vielleicht diese Person in einer Archivakte",
+        wording:
+          "So beschreibt das Archiv die Akte ({{site}}). Was darin steht, zeigt erst die Akte selbst.",
+      },
       cited: "Steht als Fundstelle an dieser Person.",
-      confidence: {
+      contradicts: "Was Zeitungen und Akten anders sagen",
+      newspaper: {
         likely: "Wahrscheinlich diese Person in der Zeitung",
         possible: "Vielleicht diese Person in der Zeitung",
+        wording:
+          "Maschinell gelesener Text ({{site}}). Prüf den Wortlaut am Bild der Seite.",
       },
-      contradicts: "Was die Zeitungen anders sagen",
-      machineRead:
-        "Maschinell gelesener Text ({{site}}). Prüf den Wortlaut am Bild der Seite.",
       page: "S. {{page}}",
-      supports: "Was die Zeitungen bestätigen",
+      supports: "Was Zeitungen und Akten bestätigen",
     },
     objections: "Einwände der Gegenprüfung",
     relation: {

@@ -23,7 +23,12 @@ import { researchBriefOf } from "../brief";
 import { findingsOf } from "../compare";
 import { researchLeadsOf } from "../leads";
 import { adoptNotice, noticeCitationOf } from "../notice";
-import type { RecordPerson, RecordRelative, ResearchRecord } from "../types";
+import type {
+  Passage,
+  RecordPerson,
+  RecordRelative,
+  ResearchRecord,
+} from "../types";
 
 const entry = (
   id: string,
@@ -403,12 +408,14 @@ describe("researchLeadsOf", () => {
 
 test("a notice is cited on the person, its paper once", async () => {
   const { johann, store } = await setup();
-  const passage = {
+  const passage: Passage = {
+    archive: null,
     date: "14 DEC 1857",
     id: "AB12-1",
+    kind: "newspaper",
     page: "4",
-    paper: "Lindenauer Bote",
     text: "Geftern verschied der Bauer Johann Meier.",
+    title: "Lindenauer Bote",
     url: "https://example.org/AB12?issuepage=4",
   };
   const other = { ...passage, url: "https://example.org/CD34?issuepage=1" };
@@ -427,5 +434,44 @@ test("a notice is cited on the person, its paper once", async () => {
     page: "S. 4",
     sourceKind: "derivative",
     transcription: passage.text,
+  });
+});
+
+test("a file is cited with its fonds, and the archive that keeps it", async () => {
+  const { johann, store } = await setup();
+  const file: Passage = {
+    archive: "Staatsarchiv Tannberg",
+    date: "FROM 1839 TO 1906",
+    id: "FILE1",
+    kind: "archive",
+    page: "12 Nr. 7",
+    text: "Meier, Johann: Auswanderung",
+    title: "Amt Lindenau",
+    url: "https://example.org/FILE1",
+  };
+  const elsewhere = {
+    ...file,
+    archive: "Stadtarchiv Lindenau",
+    url: "https://example.org/FILE2",
+  };
+  const again = { ...file, url: "https://example.org/FILE3" };
+  for (const each of [file, elsewhere, again]) {
+    // oxlint-disable-next-line no-await-in-loop -- the next sees the last
+    const snapshot = await store.snapshot();
+    // oxlint-disable-next-line no-await-in-loop -- as above
+    await store.write((tx) =>
+      adoptNotice(tx, snapshot, johann, each, each.page)
+    );
+  }
+  const snapshot = await store.snapshot();
+  // The same fonds name in two archives is two sources.
+  expect(snapshot.repositories.size).toBe(2);
+  expect(snapshot.sources.size).toBe(2);
+  const id = noticeCitationOf(snapshot, johann, file);
+  expect(snapshot.citations.get(id ?? "")).toMatchObject({
+    dateValue: "FROM 1839 TO 1906",
+    page: "12 Nr. 7",
+    sourceKind: "derivative",
+    transcriptionStatus: "manual",
   });
 });
