@@ -3,7 +3,6 @@ import { e2e, expect } from "./harness/e2e";
 import {
   button,
   byRole,
-  byRoleStarting,
   linkStarting,
   pageTitle,
   region,
@@ -77,16 +76,12 @@ e2e(
       `/poster/${app.demo.personId(SABINE)}?kind=tree`,
       t("poster:title")
     );
-    const colours = byRoleStarting(
-      page,
-      "button",
-      t("poster:sections.colours")
-    );
-    await expect(colours).toBeVisible();
+    const style = byRole(page, "tab", t("poster:sections.style"));
+    await expect(style).toBeVisible();
     await button(page, t("common:canvas.fullView")).click();
     await expect(button(page, t("common:canvas.leaveFullView"))).toBeVisible();
     await expect(pageTitle(page, t("poster:title"))).toBeHidden();
-    await expect(colours).toBeHidden();
+    await expect(style).toBeHidden();
     await button(page, t("common:canvas.leaveFullView")).click();
     await expect(pageTitle(page, t("poster:title"))).toBeVisible();
   }

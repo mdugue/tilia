@@ -17,8 +17,10 @@ import type { ReactNode } from "react";
 import { OptionSelect } from "../../components/editors/form-parts";
 import { useLocale, useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
+import { Choice } from "./choice";
 import { hueOf, huesOf, OTHER, PALETTES, POSTER_PALETTES } from "./colours";
 import type { HueOrder, Hues, LegendEntry, PosterPalette } from "./colours";
+import { Fold } from "./fold-row";
 import type { PosterKind, PosterPart } from "./kinds";
 import { choosesColouring, coloursInTime } from "./layout";
 import { colouringKeyOf } from "./look";
@@ -253,6 +255,32 @@ export const useGroupHues = (
   };
 };
 
+/** Up to this many colours stand for a set, or for the groups of a poster. */
+const DOTS = 5;
+/** On a choice as narrow as a set's there is room for fewer. */
+const SET_DOTS = 4;
+
+const Dots = ({ hues }: { hues: readonly string[] }) => (
+  <span aria-hidden="true" className="flex shrink-0 -space-x-1">
+    {hues.map((hue) => (
+      <span
+        className="ring-background size-3 rounded-full ring-1"
+        key={hue}
+        style={{ background: hue }}
+      />
+    ))}
+  </span>
+);
+
+/** The sets as dots of their colours, "one colour" as the one chosen. */
+const paletteDots = (tone: string): Record<PosterPalette, ReactNode> => ({
+  cool: <Dots hues={PALETTES.cool.slice(0, SET_DOTS)} />,
+  earth: <Dots hues={PALETTES.earth.slice(0, SET_DOTS)} />,
+  mono: <Dots hues={[tone]} />,
+  vivid: <Dots hues={PALETTES.vivid.slice(0, SET_DOTS)} />,
+  warm: <Dots hues={PALETTES.warm.slice(0, SET_DOTS)} />,
+});
+
 /**
  * The colours of a poster: what they stand for (stems), a set to start
  * from, and any group of the legend in a colour of one's own.
@@ -292,7 +320,7 @@ export const ColoursSection = ({
     [snapshot]
   );
   return (
-    <div className="flex flex-col gap-2">
+    <>
       {choosesColouring(kind, part) ? (
         <OptionSelect
           label={t("colouring.label")}
@@ -321,17 +349,20 @@ export const ColoursSection = ({
           value={period}
         />
       ) : null}
-      <OptionSelect
-        label={t("colours.palette")}
-        onChange={(next) => {
-          onChange({ palette: next });
-        }}
-        options={POSTER_PALETTES.map((value) => ({
-          label: t(`colours.palettes.${value}`),
-          value,
-        }))}
-        value={palette}
-      />
+      <div className="flex flex-col gap-1.5">
+        <span className="text-sm font-medium">{t("colours.palette")}</span>
+        <Choice
+          label={t("colours.palette")}
+          nameOf={(value) => t(`colours.palettes.${value}`)}
+          onChange={(next) => {
+            onChange({ palette: next });
+          }}
+          pictures={paletteDots(tone)}
+          stacked
+          value={palette}
+          values={POSTER_PALETTES}
+        />
+      </div>
       {palette === "mono" ? (
         <ToneChoice
           onChange={(next) => {
@@ -341,7 +372,20 @@ export const ColoursSection = ({
         />
       ) : null}
       {legend.length > 0 ? (
-        <>
+        <Fold
+          summary={
+            <Dots
+              hues={[
+                ...new Set(
+                  legend
+                    .slice(0, DOTS)
+                    .map((item) => hueOf(item.group, groups.hues))
+                ),
+              ]}
+            />
+          }
+          title={t("colours.groups")}
+        >
           <ul className="m-0 flex list-none flex-col p-0">
             {listed.map((item) => (
               <GroupColour
@@ -368,8 +412,8 @@ export const ColoursSection = ({
           <p className="text-muted-foreground m-0 text-xs">
             {t("colours.hint")}
           </p>
-        </>
+        </Fold>
       ) : null}
-    </div>
+    </>
   );
 };

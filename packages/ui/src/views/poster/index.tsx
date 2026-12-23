@@ -135,7 +135,6 @@ import {
   onePage,
   useSaving,
   PrintPanel,
-  usePaperSummary,
 } from "./print-step";
 import { drawingHeight, footLegend, frameOf } from "./register";
 import { useRegister, RegisterDocument } from "./register-page";
@@ -1062,7 +1061,7 @@ const unchanged: KeptChange = (kept) => kept;
 /**
  * How far a poster reaches from its person. Stems draw everyone: in a
  * large family the first poster holds to the relatives a sheet can carry
- * (`comfortableReach`), and "Wer aufs Poster kommt" widens it.
+ * (`comfortableReach`), and the degree under "Inhalt" widens it.
  * `startedAt` is that first reach while the poster still has it. A degree
  * chosen holds for every kind that can be held to one.
  */
@@ -1156,7 +1155,7 @@ interface Chosen {
 }
 
 /**
- * The ways back to how a poster starts: one for each section of the panel
+ * The ways back to how a poster starts: one for each tab of the panel
  * where something in it differs, and one for everything.
  */
 const useResets = (
@@ -1173,7 +1172,7 @@ const useResets = (
   const { rootId, shownAs, groups } = shown;
   const person = keptPerson(kept, rootId);
   const { mark, paper, recipients, title } = keptPoster(kept, shownAs);
-  /** The dedications stand under "Format", but only of a folded plan. */
+  /** The dedications stand under "Papier", but only of a folded plan. */
   const dedicated = format === "plan" && recipients !== undefined;
   /** `before` is what the reset changes; "undo" puts back only that. */
   const said =
@@ -1198,7 +1197,7 @@ const useResets = (
       withPoster(now, shownAs, change);
   const forgetPerson: KeptChange = (now) => withoutPerson(now, rootId);
   const restorePerson: KeptChange = (now) => withPerson(now, rootId, person);
-  /** What a section holds besides the look: whether it differs, both ways. */
+  /** What a tab holds besides the look: whether it differs, both ways. */
   const beside: Partial<
     Record<PanelSection, [boolean, forget: KeptChange, restore: KeptChange]>
   > = {
@@ -1210,7 +1209,7 @@ const useResets = (
         ...(dedicated ? { recipients } : {}),
       }),
     ],
-    scope: [chosenFor, forgetPerson, restorePerson],
+    content: [chosenFor, forgetPerson, restorePerson],
     text: [
       title !== undefined,
       poster({ title: null }),
@@ -1226,7 +1225,7 @@ const useResets = (
       unchanged,
       unchanged,
     ];
-    const recoloured = section === "colours" && groups.changed;
+    const recoloured = section === "style" && groups.changed;
     if (differs || recoloured || lookDiffers(look, keys)) {
       resets[section] = said(
         { ...startsAs(keys), ...(recoloured ? { own: groups.others } : {}) },
@@ -1520,7 +1519,7 @@ const useSheet = ({
 
 /**
  * How a folded plan is looked at, and what files are made of.
- * Designing is done on the front; the rest is looked at under "Format".
+ * Designing is done on the front; the rest is looked at under "Papier".
  */
 const useTurned = (
   sheets: Sheets | null,
@@ -1677,8 +1676,7 @@ const Designing = ({ rootId }: { rootId: string }) => {
     recipients,
     text: useMemo(() => ({ measure, nameStyle }), [measure, nameStyle]),
   });
-  const paperSummary = usePaperSummary(ready?.fit, card);
-  const [section, setSection] = useState<PanelSection | null>(null);
+  const [section, setSection] = useState<PanelSection>("content");
   const [found, setFound] = useState<Found | null>(null);
   const [places, setPlaces] = useState(0);
   const [finding, setFinding] = useState(false);
@@ -1788,7 +1786,7 @@ const Designing = ({ rootId }: { rootId: string }) => {
   };
   /**
    * Another person, or the name register, is a step back can return from;
-   * kind, part, format and "Format" opened change the entry in place, so
+   * kind, part, format and "Papier" opened change the entry in place, so
    * designing does not fill the history.
    */
   const show = (next: Shown) => {
@@ -1880,10 +1878,10 @@ const Designing = ({ rootId }: { rootId: string }) => {
     />
   );
   const printPanel = asPlan ? planPanel : posterPanel;
-  // "Format" is the print step (`/print` in the address): open, the poster
+  // "Papier" is the print step (`/print` in the address): open, the poster
   // shows its sheets.
   const openSection = printing ? "paper" : section;
-  const onOpen = (next: PanelSection | null) => {
+  const onOpen = (next: PanelSection) => {
     if (next === "paper") {
       show({ step: "print" });
       return;
@@ -1908,7 +1906,6 @@ const Designing = ({ rootId }: { rootId: string }) => {
       onTitle={setOwnTitle}
       open={openSection}
       paper={printPanel}
-      paperSummary={paperSummary}
       part={part}
       plain={plain}
       resets={resets}

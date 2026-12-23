@@ -6,8 +6,11 @@ export default {
   start: {
     resume: "Seguir con tu póster",
     plus: "Durante la beta todo es gratis. Lo que lleva esta marca probablemente formará parte de Urahn Plus más adelante.",
-    intro:
-      "Tu árbol genealógico se convierte en un póster o una tarjeta para colgar, regalar e imprimir.",
+    format: {
+      poster: "Para colgar y regalar, desde A4 hasta los formatos grandes.",
+      plan: "Grande como un póster, plegado como un mapa de carreteras.",
+      card: "Con tu saludo en la portada, para plegar y enviar.",
+    },
     kind: {
       fan: "Los antepasados en semicírculo alrededor de una persona.",
       stems: "Toda la familia, cada tronco como un abanico propio.",
@@ -34,13 +37,14 @@ export default {
   aroundWhom: "En torno a",
   previewLabel: "Vista previa del póster «{{title}}»",
   sections: {
-    scope: "Quién aparece en el póster",
-    build: "Estructura",
+    label: "Ajustes",
+    content: "Contenido",
+    style: "Estilo",
+    text: "Texto",
+    paper: "Papel",
+    scope: "Quién más aparece",
     who: "Tipo y persona",
     about: "Guía",
-    colours: "Colores",
-    look: "Texto",
-    paper: "Formato",
   },
   highlight: "Resaltar los antepasados de",
   families: {
@@ -89,6 +93,7 @@ export default {
     "61x91": "61 × 91,5 cm",
     "70x100": "70 × 100 cm",
   },
+  allPapers: "Mostrar los {{count}} tamaños",
   recommended: "Recomendado",
   output: {
     label: "Salida",
@@ -142,17 +147,18 @@ export default {
       "Cada vida es una barra desde el nacimiento hasta la muerte. Los hijos quedan cerca de sus padres, las parejas una junto a otra, y detrás corre la época que vivieron. Si un nacimiento o una muerte solo se estima, la barra se desvanece en ese extremo; quien aún puede estar vivo llega en color pleno hasta hoy.",
   },
   colours: {
+    groups: "Colores de los grupos",
     tone: "Tono",
     toneHint:
       "Los abanicos y los troncos se aclaran hacia fuera, como copas de árboles vistas desde arriba.",
     showAll: "Mostrar los {{count}} grupos",
     palette: "Juego de colores",
     palettes: {
-      earth: "Tonos tierra",
+      earth: "Tierra",
       vivid: "Intensos",
       cool: "Fríos",
       warm: "Cálidos",
-      mono: "Un solo color",
+      mono: "Único",
     },
     of: "Color de {{name}}",
     presets: "Sugerencias",
@@ -286,7 +292,6 @@ export default {
   },
   plan: {
     anyForm: "Según la hoja",
-    anyFormShort: "Posición según la hoja",
     panels: "{{columns}} × {{rows}} paneles",
     pocket:
       "Plegado mide {{width}} × {{height}} cm, {{columns}} × {{rows}} paneles.",
@@ -314,6 +319,7 @@ export default {
       easy: "Cómodo",
       large: "Grande",
     },
+    coverShort: "Portada",
     cover: "Portada con el título",
     clear: "Ningún nombre queda sobre un pliegue.",
     crossed_one: "{{count}} nombre queda sobre un pliegue.",
@@ -391,11 +397,12 @@ export default {
     plan: "Mapa plegable",
     card: "Tarjeta",
   },
+  series: {
+    title: "Tarjetas en serie",
+    planned: "Previsto",
+    text: "Un diseño para muchos: cada persona recibe su propia tarjeta, por ejemplo todas las que viven.",
+  },
   card: {
-    summary: {
-      folded: "Tarjeta plegada A5",
-      single: "Tarjeta A5",
-    },
     christmas: "Feliz Navidad",
     greeting: "Un abrazo",
     greetingField: "Saludo",
@@ -408,9 +415,6 @@ export default {
       marks: "Marcas de plegado en el borde",
     },
     readability: {
-      roomy:
-        "Todos los nombres se leen bien; el más pequeño mide {{points}} pt.",
-      good: "Todos los nombres se leen bien; el más pequeño mide {{points}} pt.",
       partly:
         "El {{percent}} % de los nombres mide 6 pt o más; el más pequeño, {{points}} pt. Con menos generaciones se ven más grandes.",
       tooSmall:
@@ -536,6 +540,7 @@ export default {
     left_other: "Quedan fuera {{count}} parientes más lejanos.",
   },
   kin: {
+    short: "Familias",
     own: "Parejas y sus familias",
     more: "{{count}} más",
     familyOf: "Familia de {{name}}",
@@ -587,7 +592,7 @@ export default {
     duplicate: "Duplicar",
   },
   reset: {
-    section: "Restablecer",
+    section: "Restablecer sección",
     all: "Restablecer todo",
     done: "Valores iniciales restablecidos",
   },

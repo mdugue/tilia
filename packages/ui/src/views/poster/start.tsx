@@ -1,27 +1,36 @@
 import type { NameStyle } from "@urahn/core";
 import { ArrowRightIcon } from "lucide-react";
 import { useDeferredValue, useMemo } from "react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import { PlusMark } from "../../components/plus-mark";
 import { useLocale, useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useApp, useSnapshot } from "../../state/app";
-import { formatRoute, useRoute } from "../../state/router";
-import { Drawing, nameFontOf, POSTER_THEMES } from "./art";
+import { formatRoute, navigate, useRoute } from "../../state/router";
+import { Drawing, nameFontOf, POSTER_FONTS, POSTER_THEMES } from "./art";
 import { artWordsData } from "./art-words";
+import { useSeasonGreeting } from "./card";
 import { useGroupHues } from "./colour-choice";
 import { firstReach, LARGE_FAMILY, reachNow } from "./cut";
 import { DesignList } from "./design-list";
 import { MarkArt } from "./draw/mark-art";
+import { FormatChoice } from "./format-choice";
 import { keptPerson, usePostersSlot, useKept, addressOf } from "./kept";
 import type { KeptPerson, LastPoster } from "./kept";
 import { useGone } from "./kin";
 import { POSTER_KINDS, POSTER_PARTS } from "./kinds";
 import type { PosterKind } from "./kinds";
 import { hueOrderOf, layoutPoster } from "./layout";
-import { colouringKeyOf, reachOffered, usePosterLook } from "./look";
+import {
+  colouringKeyOf,
+  reachOffered,
+  usePosterLook,
+  usePosterRoute,
+} from "./look";
+import type { Format } from "./look";
 import { measureWith } from "./metrics";
+import { SeriesTeaser } from "./series-teaser";
 import { useFontMetrics } from "./use-metrics";
 import { NO_GROUPS, useArtWords, usePosterOptions } from "./use-options";
 
@@ -210,6 +219,69 @@ const SmallPoster = ({
   );
 };
 
+/** The creases of a plan, faint over its small picture: three across, one along. */
+const creases = (line: string): CSSProperties => {
+  const crease = `color-mix(in srgb, ${line} 55%, transparent)`;
+  const at = (place: string) =>
+    `transparent calc(${place} - 0.5px), ${crease} calc(${place} - 0.5px) calc(${place} + 0.5px), transparent calc(${place} + 0.5px)`;
+  return {
+    backgroundImage: [
+      `linear-gradient(to right, ${at("25%")})`,
+      `linear-gradient(to right, ${at("50%")})`,
+      `linear-gradient(to right, ${at("75%")})`,
+      `linear-gradient(to bottom, ${at("50%")})`,
+    ].join(", "),
+  };
+};
+
+/**
+ * What the small picture lies on: a poster fills its tile, a plan shows its
+ * creases, a card stands upright with its greeting over the drawing.
+ */
+const SmallSheet = ({
+  format,
+  children,
+}: {
+  format: Format;
+  children: ReactNode;
+}) => {
+  const [{ font, greeting, theme }] = usePosterLook();
+  const season = useSeasonGreeting();
+  const { background, ink, line } = POSTER_THEMES[theme];
+  if (format === "card") {
+    return (
+      <span
+        aria-hidden="true"
+        className="border-border bg-muted grid aspect-[2/1] place-items-center border-b py-3"
+      >
+        <span
+          className="flex aspect-[1/1.414] h-full min-h-0 flex-col rounded-sm pt-3 shadow-md"
+          style={{ background }}
+        >
+          <span
+            className="truncate px-2 text-center text-[0.625rem]"
+            style={{ color: ink, fontFamily: POSTER_FONTS[font] }}
+          >
+            {greeting || season}
+          </span>
+          <span className="relative min-h-0 flex-1">{children}</span>
+        </span>
+      </span>
+    );
+  }
+  return (
+    <span
+      className="border-border relative block aspect-[2/1] border-b"
+      style={{ background }}
+    >
+      {children}
+      {format === "plan" ? (
+        <span className="absolute inset-0" style={creases(line)} />
+      ) : null}
+    </span>
+  );
+};
+
 /** Back to the poster last worked on, as it was left. */
 const Resume = ({ last }: { last: LastPoster }) => {
   const { t } = useTranslation("poster");
@@ -241,8 +313,8 @@ const Resume = ({ last }: { last: LastPoster }) => {
 
 /**
  * Where "Gestalten" begins when the address names no kind yet: what is
- * made here, and the four kinds to choose from, each as a small poster of
- * this very family with a sentence. A first poster of whatever comes first
+ * made here (a poster, a plan, a card), and the four kinds to choose from,
+ * each as a small picture of this very family with a sentence. A first poster of whatever comes first
  * would say less, and for a large family it is the one that looks worst.
  */
 export const PosterStart = ({ rootId: home }: { rootId: string }) => {
@@ -251,7 +323,8 @@ export const PosterStart = ({ rootId: home }: { rootId: string }) => {
   const labels = useLabels();
   const snapshot = useSnapshot();
   const persons = snapshot.persons.size;
-  const [{ theme }] = usePosterLook();
+  const { format } = usePosterRoute();
+  const made = format === "poster" ? {} : { format };
   const [kept] = useKept(usePostersSlot());
   const route = useRoute();
   const last =
@@ -263,34 +336,46 @@ export const PosterStart = ({ rootId: home }: { rootId: string }) => {
   const { gone } = useGone(rootId, person.left);
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 py-8 md:py-12">
-      <header className="flex flex-col gap-2">
-        <h2 className="m-0 text-2xl font-semibold text-balance">
-          {t("start.title")}
-        </h2>
-        <p className="text-muted-foreground m-0 text-pretty">
-          {t("start.intro")}
-        </p>
-      </header>
+      <h2 className="m-0 text-2xl font-semibold text-balance">
+        {t("start.title")}
+      </h2>
       {last ? <Resume last={last} /> : null}
       <DesignList />
+      <div className="flex flex-col gap-2">
+        <div className="max-w-md">
+          <FormatChoice
+            format={format}
+            onChange={(next) => {
+              navigate(
+                {
+                  ...(next === "poster" ? {} : { format: next }),
+                  id: asked,
+                  view: "poster",
+                },
+                { replace: true }
+              );
+            }}
+          />
+        </div>
+        <p className="text-muted-foreground m-0 text-sm text-pretty">
+          {t(`start.format.${format}`)}
+        </p>
+      </div>
       <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2">
         {POSTER_KINDS.map((kind) => (
           <li key={kind}>
             <a
               className="border-border bg-elevated hover:bg-muted flex h-full flex-col overflow-hidden rounded-xl border text-inherit no-underline transition-colors"
-              href={formatRoute({ id: rootId, kind, view: "poster" })}
+              href={formatRoute({ ...made, id: rootId, kind, view: "poster" })}
             >
-              <span
-                className="border-border relative block aspect-[2/1] border-b"
-                style={{ background: POSTER_THEMES[theme].background }}
-              >
+              <SmallSheet format={format}>
                 <SmallPoster
                   gone={gone}
                   kept={person}
                   kind={kind}
                   rootId={rootId}
                 />
-              </span>
+              </SmallSheet>
               <span className="flex flex-col gap-1 p-4">
                 <span className="font-medium">{t(`kind.${kind}`)}</span>
                 <span className="text-muted-foreground text-sm text-pretty">
@@ -301,6 +386,7 @@ export const PosterStart = ({ rootId: home }: { rootId: string }) => {
           </li>
         ))}
       </ul>
+      {format === "card" ? <SeriesTeaser /> : null}
       <div className="text-muted-foreground flex flex-col gap-2 text-sm text-pretty">
         {persons >= LARGE_FAMILY ? (
           <p className="m-0">

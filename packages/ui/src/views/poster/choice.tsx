@@ -5,6 +5,16 @@ import {
 } from "@ui-sdk/react/segmented-control";
 import type { ReactNode } from "react";
 
+/** This many words side by side fit a panel in every language only closer together. */
+const MANY = 4;
+
+const kindOf = (stacked: boolean, count: number): string | undefined => {
+  if (stacked) {
+    return "stacked";
+  }
+  return count >= MANY ? "snug" : undefined;
+};
+
 /**
  * One of a few values as a segmented control. `stacked` sets each picture above
  * its name, for four choices in a narrow panel.
@@ -31,7 +41,7 @@ export const Choice = <T extends string>({
   <SegmentedControl
     aria-label={label}
     className="w-full"
-    data-kind={stacked ? "stacked" : undefined}
+    data-kind={kindOf(stacked, values.length)}
     onValueChange={(next: unknown) => {
       const found = values.find((option) => option === next);
       if (found !== undefined) {

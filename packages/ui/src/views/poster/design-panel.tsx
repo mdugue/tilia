@@ -1,17 +1,15 @@
-import {
-  Accordion,
-  AccordionHeader,
-  AccordionItem,
-  AccordionPanel,
-  AccordionTrigger,
-} from "@ui-sdk/react/accordion";
 import { Button } from "@ui-sdk/react/button";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTitle,
+  PopoverTrigger,
+} from "@ui-sdk/react/popover";
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
 import type { TFunction } from "i18next";
 import {
   ChartGanttIcon,
-  FrameIcon,
-  MailIcon,
-  MapIcon,
+  InfoIcon,
   NetworkIcon,
   RainbowIcon,
   RotateCcwIcon,
@@ -22,15 +20,16 @@ import type { ReactNode } from "react";
 import { OptionSelect, TextField } from "../../components/editors/form-parts";
 import { RootPersonButton } from "../../components/person-picker/root-button";
 import { useLocale, useTranslation } from "../../i18n";
+import { KeyTip } from "../../keys/key-tip";
 import { useLabels } from "../../lib/labels";
 import { ARRANGEMENTS } from "./arrange";
-import { FONT_NAMES, THEME_NAMES } from "./art";
+import { FONT_NAMES, POSTER_THEMES, THEME_NAMES } from "./art";
+import type { PosterTheme } from "./art";
 import { useSeasonGreeting } from "./card";
 import { Choice } from "./choice";
 import { ColoursSection } from "./colour-choice";
 import type { GroupHues } from "./colour-choice";
-import { entryWidth, hueOf } from "./colours";
-import type { LegendEntry } from "./colours";
+import { entryWidth } from "./colours";
 import {
   familiesShown,
   FamiliesChoice,
@@ -39,6 +38,8 @@ import {
 import type { KinScope } from "./families-choice";
 import { FAN_FORMS, fanFormOf, SHAPED_FORMS } from "./fan";
 import type { FanForm } from "./fan";
+import { Fold } from "./fold-row";
+import { FormatChoice } from "./format-choice";
 import { StemsGuide } from "./guide";
 import { POSTER_KINDS, POSTER_PARTS } from "./kinds";
 import type { PosterKind, PosterPart } from "./kinds";
@@ -50,7 +51,6 @@ import {
 } from "./layout";
 import type { BoxStyle, PosterLayout, TreeForm } from "./layout";
 import {
-  FORMATS,
   GENERATIONS,
   marksSomeone,
   reachOffered,
@@ -61,11 +61,12 @@ import {
 import type { Format, PosterLook } from "./look";
 import { SHEET_SIDES, sheetAround } from "./paper";
 import { centimetres } from "./print-step";
-import { IncludeChoice, ReachChoice } from "./reach-choice";
+import { IncludeChoice, includesShown, ReachChoice } from "./reach-choice";
 import type { Scope } from "./reach-choice";
 import { drawingHeight, footLegend } from "./register";
 import { DESCENTS, LINE_DESCENTS } from "./rings";
 import { SwitchRow } from "./section-title";
+import { SeriesTeaser } from "./series-teaser";
 
 /*
  * The panel beside the poster while it is designed. Most of it can also be
@@ -78,33 +79,6 @@ const KIND_ICONS: Record<PosterKind, ReactNode> = {
   stems: <SunIcon aria-hidden="true" />,
   timeline: <ChartGanttIcon aria-hidden="true" />,
   tree: <NetworkIcon aria-hidden="true" />,
-};
-
-const FORMAT_ICONS: Record<Format, ReactNode> = {
-  card: <MailIcon aria-hidden="true" />,
-  plan: <MapIcon aria-hidden="true" />,
-  poster: <FrameIcon aria-hidden="true" />,
-};
-
-/** What is made: a poster, a plan to fold, or a card. */
-const FormatChoice = ({
-  format,
-  onChange,
-}: {
-  format: Format;
-  onChange: (format: Format) => void;
-}) => {
-  const { t } = useTranslation("poster");
-  return (
-    <Choice
-      label={t("format.label")}
-      nameOf={(value) => t(`format.${value}`)}
-      onChange={onChange}
-      pictures={FORMAT_ICONS}
-      value={format}
-      values={FORMATS}
-    />
-  );
 };
 
 /** The four kinds of poster, each with its icon above its name. */
@@ -526,7 +500,7 @@ const PartChoice = ({
 
 /**
  * The words on it: title (on a card the greeting and the line under it),
- * font, short names, legend and the credit line.
+ * font, how names and years are written, legend and the credit line.
  */
 const LookPanel = ({
   card,
@@ -580,6 +554,14 @@ const LookPanel = ({
         {t("shortNames.label")}
       </SwitchRow>
       <SwitchRow
+        checked={look.livingYears}
+        onChange={(next) => {
+          onChange({ livingYears: next });
+        }}
+      >
+        {t("include.livingDates")}
+      </SwitchRow>
+      <SwitchRow
         checked={look.legend}
         onChange={(next) => {
           onChange({ legend: next });
@@ -599,14 +581,6 @@ const LookPanel = ({
       {look.credit ? null : (
         <p className="text-muted-foreground m-0 text-xs">{t("plusNote")}</p>
       )}
-      <SwitchRow
-        checked={look.frame}
-        onChange={(next) => {
-          onChange({ frame: next });
-        }}
-      >
-        {t("frame")}
-      </SwitchRow>
     </>
   );
 };
@@ -627,7 +601,6 @@ const AboutPanel = ({
 }) => {
   const { t } = useTranslation("poster");
   const locale = useLocale();
-  const undated = layout?.timeline?.undated ?? 0;
   const natural = layout
     ? sheetAround(
         layout.width,
@@ -648,9 +621,6 @@ const AboutPanel = ({
           })}
         </p>
       ) : null}
-      {undated > 0 ? (
-        <p className="m-0">{t("undated", { count: undated })}</p>
-      ) : null}
       <p className="m-0">{t("pick.hint")}</p>
       {layout?.sun ? (
         <StemsGuide
@@ -667,7 +637,31 @@ const AboutPanel = ({
   );
 };
 
-/** The background of the paper, beside the colours of the drawing. */
+/** A small sheet in a background's own colours. */
+const ThemePicture = ({ theme }: { theme: PosterTheme }) => (
+  <span
+    aria-hidden="true"
+    className="grid h-5 w-7 place-items-center rounded-sm border"
+    style={{
+      background: POSTER_THEMES[theme].background,
+      borderColor: POSTER_THEMES[theme].line,
+    }}
+  >
+    <span
+      className="h-0.5 w-3 rounded-full"
+      style={{ background: POSTER_THEMES[theme].ink }}
+    />
+  </span>
+);
+
+const THEME_PICTURES: Record<PosterTheme, ReactNode> = {
+  night: <ThemePicture theme="night" />,
+  parchment: <ThemePicture theme="parchment" />,
+  sage: <ThemePicture theme="sage" />,
+  white: <ThemePicture theme="white" />,
+};
+
+/** The paper the drawing stands on: its background, and a fine frame. */
 const ThemeChoice = ({
   look,
   onChange,
@@ -677,17 +671,30 @@ const ThemeChoice = ({
 }) => {
   const { t } = useTranslation("poster");
   return (
-    <OptionSelect
-      label={t("theme.label")}
-      onChange={(next) => {
-        onChange({ theme: next });
-      }}
-      options={THEME_NAMES.map((value) => ({
-        label: t(`theme.${value}`),
-        value,
-      }))}
-      value={look.theme}
-    />
+    <>
+      <div className="flex flex-col gap-1.5">
+        <span className="text-sm font-medium">{t("theme.label")}</span>
+        <Choice
+          label={t("theme.label")}
+          nameOf={(value) => t(`theme.${value}`)}
+          onChange={(theme) => {
+            onChange({ theme });
+          }}
+          pictures={THEME_PICTURES}
+          stacked
+          value={look.theme}
+          values={THEME_NAMES}
+        />
+      </div>
+      <SwitchRow
+        checked={look.frame}
+        onChange={(next) => {
+          onChange({ frame: next });
+        }}
+      >
+        {t("frame")}
+      </SwitchRow>
+    </>
   );
 };
 
@@ -887,156 +894,41 @@ const highlightLabel = (
   return marksSomeone(kind, part) ? t("highlightLineOf") : t("aroundWhom");
 };
 
-/** The sections of the panel, one open at a time. */
-export type PanelSection =
-  | "scope"
-  | "build"
-  | "colours"
-  | "text"
-  | "paper"
-  | "about";
-
-export const PANEL_SECTIONS: readonly PanelSection[] = [
-  "scope",
-  "build",
-  "colours",
-  "text",
-  "paper",
-  "about",
-];
-
-/** Takes a section, or the whole poster, back to how it starts. */
-const ResetButton = ({
-  whole = false,
-  onReset,
-}: {
-  whole?: boolean;
-  onReset: () => void;
-}) => {
-  const { t } = useTranslation("poster");
-  return (
-    <Button className="self-start" data-variant="ghost" onClick={onReset}>
-      <RotateCcwIcon aria-hidden="true" />
-      {whole ? t("reset.all") : t("reset.section")}
-    </Button>
-  );
-};
-
 /**
- * One section of the panel: its name, and beside it what is chosen in it,
- * so the closed panel still says how the poster is made.
+ * The tabs of the panel, in the order a poster is made: who is on it, how
+ * it looks, what is written on it, and the paper it goes on.
  */
-const Section = ({
-  value,
-  title,
-  summary,
-  reset,
-  children,
+export const PANEL_SECTIONS = ["content", "style", "text", "paper"] as const;
+export type PanelSection = (typeof PANEL_SECTIONS)[number];
+
+/** The ways back to how the open tab starts, and the whole poster with it. */
+const ResetRow = ({
+  section,
+  all,
 }: {
-  value: PanelSection;
-  title: string;
-  summary?: ReactNode;
-  /** Back to how it starts; only while something in it is not. */
-  reset?: () => void;
-  children: ReactNode;
-}) => (
-  <AccordionItem value={value}>
-    <AccordionHeader>
-      <AccordionTrigger className="gap-3">
-        <span className="shrink-0">{title}</span>
-        <span className="text-muted-foreground flex min-w-0 flex-1 items-center justify-end gap-1.5 text-sm font-normal">
-          {summary}
-        </span>
-      </AccordionTrigger>
-    </AccordionHeader>
-    <AccordionPanel>
-      <div className="flex flex-col gap-3 pb-4">
-        {children}
-        {reset ? <ResetButton onReset={reset} /> : null}
-      </div>
-    </AccordionPanel>
-  </AccordionItem>
-);
-
-/** A summary in words, cut short where the panel ends. */
-const Words = ({ children }: { children: string }) => (
-  <span className="min-w-0 truncate">{children}</span>
-);
-
-/** Up to this many colours stand beside "Farben". */
-const SUMMARY_DOTS = 5;
-
-/** The first colours of the poster as dots, and the set they come from. */
-const ColoursSummary = ({
-  legend,
-  groups,
-  palette,
-}: {
-  legend: readonly LegendEntry[];
-  groups: GroupHues;
-  palette: PosterLook["palette"];
+  section: (() => void) | undefined;
+  all: (() => void) | null;
 }) => {
   const { t } = useTranslation("poster");
+  if (!(section || all)) {
+    return null;
+  }
   return (
-    <>
-      <span aria-hidden="true" className="flex shrink-0 -space-x-0.5">
-        {legend.slice(0, SUMMARY_DOTS).map((item) => (
-          <span
-            className="ring-background size-3 rounded-full ring-2"
-            key={item.label}
-            style={{ background: hueOf(item.group, groups.hues) }}
-          />
-        ))}
-      </span>
-      <Words>{t(`colours.palettes.${palette}`)}</Words>
-    </>
+    <div className="border-border flex flex-wrap items-center gap-1 border-t pt-3">
+      {section ? (
+        <Button data-variant="ghost" onClick={section}>
+          <RotateCcwIcon aria-hidden="true" />
+          <span>{t("reset.section")}</span>
+        </Button>
+      ) : null}
+      {all ? (
+        <Button data-variant="ghost" onClick={all}>
+          {section ? null : <RotateCcwIcon aria-hidden="true" />}
+          <span>{t("reset.all")}</span>
+        </Button>
+      ) : null}
+    </div>
   );
-};
-
-const formSummary = (
-  look: PosterLook,
-  plan: boolean,
-  t: TFunction<"poster">
-): string => {
-  const form = plan ? look.foldForm : look.treeForm;
-  return form === "auto" ? t("plan.anyFormShort") : t(`treeForm.${form}`);
-};
-
-/** What the section "Aufbau" says while closed: the forms chosen. */
-const buildSummary = (
-  kind: PosterKind,
-  part: PosterPart,
-  look: PosterLook,
-  plan: boolean,
-  t: TFunction<"poster">
-): string => {
-  const { treeForm, fanForm, boxStyle, stems, colouring } = buildOf(kind, part);
-  const words = [
-    treeForm ? formSummary(look, plan, t) : null,
-    fanForm ? t(`fanForm.${fanFormOf(part, look.fanForm)}`) : null,
-    boxStyle ? t(`boxStyle.${look.boxStyle}`) : null,
-    stems ? t(`arrangement.${look.arrangement}`) : null,
-    colouring ? t(`descent.${descentOf(kind, look.descent)}`) : null,
-  ];
-  return words.filter(Boolean).join(" · ");
-};
-
-/** What the first section says while closed: depth, reach, who is left out. */
-const scopeSummary = (
-  { deep, reaches }: { deep: boolean; reaches: boolean },
-  look: PosterLook,
-  scope: Scope,
-  without: readonly string[],
-  t: TFunction<"poster">
-): string => {
-  const words = [
-    deep ? t("generationCount", { count: look.generations }) : null,
-    reaches && scope.reach !== null
-      ? t("file.reach", { count: scope.reach })
-      : null,
-    ...without,
-  ].filter(Boolean);
-  return words.length > 0 ? words.join(" · ") : t("reach.all");
 };
 
 interface DesignProps {
@@ -1063,19 +955,18 @@ interface DesignProps {
   scope: Scope;
   /** The families that married in, and who of them is left out. */
   kin: KinScope;
-  /** What takes a section back to how it starts, where it is not. */
+  /** What takes a tab back to how it starts, where it is not. */
   resets: Partial<Record<PanelSection, () => void>>;
   /** The same for everything at once. */
   onResetAll: (() => void) | null;
-  /** The section that is open, if any. */
-  open: PanelSection | null;
-  onOpen: (section: PanelSection | null) => void;
-  /** Paper, sheets and register (or a card's fold), and what is chosen there. */
+  /** The tab that is open. */
+  open: PanelSection;
+  onOpen: (section: PanelSection) => void;
+  /** Paper, sheets and register (or a card's fold). */
   paper: ReactNode;
-  paperSummary: string;
 }
 
-/** At the top of the panel: which kind, whose poster, and which part. */
+/** What the first tab begins with: which kind, whose poster, and which part. */
 const WhoChoice = ({
   kind,
   part,
@@ -1126,10 +1017,111 @@ const WhoChoice = ({
 };
 
 /**
- * The panel beside the poster: what it shows and whose it is at the top,
- * then a few closed sections, each saying what is chosen in it. Only one
- * is open at a time, so the panel stays short; "Format" shows the poster
- * on its sheets while it is open.
+ * Who is on the poster: the kind, the person and the part, how deep and how
+ * far it reaches, and folded under them the single persons and families.
+ */
+const ContentPanel = ({
+  format,
+  kind,
+  part,
+  plain,
+  rootId,
+  onShow,
+  layout,
+  look,
+  onLook,
+  scope,
+  kin,
+}: Pick<
+  DesignProps,
+  | "format"
+  | "kind"
+  | "part"
+  | "plain"
+  | "rootId"
+  | "onShow"
+  | "layout"
+  | "look"
+  | "onLook"
+  | "scope"
+  | "kin"
+>) => {
+  const { t } = useTranslation("poster");
+  const labels = useLabels();
+  const { deep, siblings } = buildOf(kind, part);
+  const reaches = reachOffered(kind, part, plain);
+  const families = familiesShown(kin);
+  const included = reaches && includesShown(scope);
+  const undated = layout?.timeline?.undated ?? 0;
+  const leftOut = familiesSummary(kin, labels, t);
+  // With everyone on it, the line says what can be chosen there.
+  const offered = [
+    siblings ? t("siblings.label") : null,
+    families ? t("kin.short") : null,
+  ].filter((word) => word !== null);
+  return (
+    <>
+      <WhoChoice
+        kind={kind}
+        onShow={onShow}
+        part={part}
+        plain={plain}
+        rootId={rootId}
+      />
+      {format === "card" ? <SeriesTeaser /> : null}
+      {deep ? <GenerationsChoice look={look} onChange={onLook} /> : null}
+      {reaches ? <ReachChoice scope={scope} /> : null}
+      {undated > 0 ? (
+        <p className="text-muted-foreground m-0 text-xs">
+          {t("undated", { count: undated })}
+        </p>
+      ) : null}
+      {/* Always there: it also says how to leave someone out on the poster. */}
+      <Fold
+        summary={(leftOut.length > 0 ? leftOut : offered).join(" · ")}
+        title={t("sections.scope")}
+      >
+        {siblings ? <SiblingsChoice look={look} onChange={onLook} /> : null}
+        <FamiliesChoice kin={kin} />
+        {included ? <IncludeChoice scope={scope} /> : null}
+      </Fold>
+    </>
+  );
+};
+
+/** How to read this kind of poster, behind a sign beside the tabs. */
+const AboutButton = (about: Parameters<typeof AboutPanel>[0]) => {
+  const { t } = useTranslation("poster");
+  return (
+    <Popover>
+      <KeyTip iconOnly label={t("sections.about")}>
+        <PopoverTrigger
+          aria-label={t("sections.about")}
+          className="text-muted-foreground ms-auto"
+          data-variant="ghost"
+        >
+          <InfoIcon aria-hidden="true" />
+        </PopoverTrigger>
+      </KeyTip>
+      <PopoverContent
+        align="end"
+        className="urahn-scroll max-h-[min(36rem,80dvh)] w-88 max-w-[calc(100vw-2rem)] overflow-y-auto"
+      >
+        <PopoverTitle className="text-sm font-semibold">
+          {t(`kind.${about.kind}`)}
+        </PopoverTitle>
+        <div className="text-muted-foreground mt-2 flex flex-col gap-3 text-sm">
+          <AboutPanel {...about} />
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+};
+
+/**
+ * The panel beside the poster: what is made at the top, then four tabs, so
+ * that only the choices of one question are in sight at a time. "Papier"
+ * shows the poster on its sheets while it is open.
  */
 export const DesignPanel = ({
   format,
@@ -1151,148 +1143,109 @@ export const DesignPanel = ({
   open,
   onOpen,
   paper,
-  paperSummary,
 }: DesignProps) => {
   const { t } = useTranslation("poster");
-  const labels = useLabels();
-  const reaches = reachOffered(kind, part, plain);
-  const build = buildOf(kind, part);
-  const { deep, siblings } = build;
-  // A timeline of ancestors has nothing to lay out but its sheet.
-  const builds = Object.entries(build).some(
-    ([choice, offered]) => offered && choice !== "deep" && choice !== "siblings"
-  );
-  const families = familiesShown(kin);
-  const scoped = deep || reaches || siblings || families;
-  const legend = layout?.groups ?? [];
-  return (
-    <>
-      <WhoChoice
+  const bodies: Record<PanelSection, ReactNode> = {
+    content: (
+      <ContentPanel
+        format={format}
+        kin={kin}
         kind={kind}
+        layout={layout}
+        look={look}
+        onLook={onLook}
         onShow={onShow}
         part={part}
         plain={plain}
         rootId={rootId}
+        scope={scope}
       />
-      <Accordion
-        className="max-w-none"
-        onValueChange={(next: unknown) => {
-          const opened: unknown = Array.isArray(next) ? next[0] : undefined;
-          onOpen(PANEL_SECTIONS.find((section) => section === opened) ?? null);
+    ),
+    paper: (
+      <>
+        <SheetChoice kind={kind} look={look} onChange={onLook} />
+        {paper}
+      </>
+    ),
+    style: (
+      <>
+        <BuildPanel
+          kind={kind}
+          look={look}
+          onChange={onLook}
+          part={part}
+          plan={format === "plan"}
+        />
+        <ThemeChoice look={look} onChange={onLook} />
+        <ColoursSection
+          colouring={look[colouringKeyOf(kind)]}
+          groups={groups}
+          kind={kind}
+          legend={layout?.groups ?? []}
+          onChange={onLook}
+          palette={look.palette}
+          part={part}
+          period={look.period}
+          tone={look.tone}
+        />
+      </>
+    ),
+    text: (
+      <LookPanel
+        card={format === "card"}
+        look={look}
+        onChange={onLook}
+        onTitle={onTitle}
+        title={title}
+      />
+    ),
+  };
+  return (
+    <>
+      <FormatChoice
+        format={format}
+        onChange={(next) => {
+          onShow({ format: next });
         }}
-        value={open ? [open] : []}
-      >
-        {scoped ? (
-          <Section
-            reset={resets.scope}
-            summary={
-              <Words>
-                {scopeSummary(
-                  { deep, reaches },
-                  look,
-                  scope,
-                  familiesSummary(kin, labels, t),
-                  t
-                )}
-              </Words>
-            }
-            title={t("sections.scope")}
-            value="scope"
-          >
-            {deep ? <GenerationsChoice look={look} onChange={onLook} /> : null}
-            {siblings ? <SiblingsChoice look={look} onChange={onLook} /> : null}
-            {reaches ? <ReachChoice scope={scope} /> : null}
-            {families ? <FamiliesChoice kin={kin} /> : null}
-            {reaches ? <IncludeChoice scope={scope} /> : null}
-          </Section>
-        ) : null}
-        {builds ? (
-          <Section
-            reset={resets.build}
-            summary={
-              <Words>
-                {buildSummary(kind, part, look, format === "plan", t)}
-              </Words>
-            }
-            title={t("sections.build")}
-            value="build"
-          >
-            <BuildPanel
-              kind={kind}
-              look={look}
-              onChange={onLook}
-              part={part}
-              plan={format === "plan"}
-            />
-          </Section>
-        ) : null}
-        <Section
-          reset={resets.colours}
-          summary={
-            <ColoursSummary
-              groups={groups}
-              legend={legend}
-              palette={look.palette}
-            />
+      />
+      <Tabs
+        onValueChange={(next: unknown) => {
+          const chosen = PANEL_SECTIONS.find((section) => section === next);
+          if (chosen) {
+            onOpen(chosen);
           }
-          title={t("sections.colours")}
-          value="colours"
-        >
-          <ThemeChoice look={look} onChange={onLook} />
-          <ColoursSection
-            colouring={look[colouringKeyOf(kind)]}
-            period={look.period}
+        }}
+        value={open}
+      >
+        {/* Stays in reach while a long tab scrolls under it. */}
+        <div className="bg-background border-border sticky -top-4 z-10 -mx-4 flex items-center border-b px-4">
+          <TabsList
+            aria-label={t("sections.label")}
+            className="-ms-2.5 border-0"
+          >
+            {PANEL_SECTIONS.map((section) => (
+              <TabsTab className="h-10 px-2.5" key={section} value={section}>
+                {t(`sections.${section}`)}
+              </TabsTab>
+            ))}
+          </TabsList>
+          <AboutButton
             groups={groups}
             kind={kind}
-            legend={legend}
-            part={part}
-            onChange={onLook}
-            palette={look.palette}
-            tone={look.tone}
-          />
-        </Section>
-        <Section
-          reset={resets.text}
-          summary={<Words>{title}</Words>}
-          title={t("sections.look")}
-          value="text"
-        >
-          <LookPanel
-            card={format === "card"}
+            layout={layout}
             look={look}
-            onChange={onLook}
-            onTitle={onTitle}
-            title={title}
+            rootId={plain ? "" : rootId}
           />
-        </Section>
-        <Section
-          reset={resets.paper}
-          summary={<Words>{paperSummary}</Words>}
-          title={t("sections.paper")}
-          value="paper"
-        >
-          <FormatChoice
-            format={format}
-            onChange={(next) => {
-              onShow({ format: next });
-            }}
-          />
-          <SheetChoice kind={kind} look={look} onChange={onLook} />
-          {paper}
-        </Section>
-        <Section title={t("sections.about")} value="about">
-          <div className="text-muted-foreground flex flex-col gap-3 text-sm">
-            <AboutPanel
-              groups={groups}
-              kind={kind}
-              layout={layout}
-              look={look}
-              rootId={plain ? "" : rootId}
-            />
-          </div>
-        </Section>
-      </Accordion>
-      {onResetAll ? <ResetButton onReset={onResetAll} whole /> : null}
+        </div>
+        {PANEL_SECTIONS.map((section) => (
+          <TabsPanel key={section} value={section}>
+            <div className="flex flex-col gap-4 pt-1">
+              {bodies[section]}
+              <ResetRow all={onResetAll} section={resets[section]} />
+            </div>
+          </TabsPanel>
+        ))}
+      </Tabs>
     </>
   );
 };

@@ -18,20 +18,26 @@ export interface Scope {
   onLook: (change: Partial<PosterLook>) => void;
 }
 
+/** The switches that are about someone on this poster. */
+const includesOf = ({ laid }: Scope) =>
+  INCLUDE_KEYS.filter((key) => (laid?.included?.[key] ?? 0) > 0);
+
+/** Whether there is any of them to switch. */
+export const includesShown = (scope: Scope): boolean =>
+  includesOf(scope).length > 0;
+
 /**
  * Who else comes on besides the line of blood: earlier partners, step
- * children, infants, the unnamed, each with how many it
- * concerns, and whether the living show their years. A switch that is
- * about no one is left out.
+ * children, infants, the unnamed, each with how many it concerns. A switch
+ * that is about no one is left out.
  */
 export const IncludeChoice = ({ scope }: { scope: Scope }) => {
   const { t } = useTranslation("poster");
   const { laid, look, onLook } = scope;
-  const counts = laid?.included;
   return (
     <div className="flex flex-col gap-2">
       <SectionTitle>{t("include.title")}</SectionTitle>
-      {INCLUDE_KEYS.filter((key) => (counts?.[key] ?? 0) > 0).map((key) => (
+      {includesOf(scope).map((key) => (
         <SwitchRow
           checked={look[key]}
           key={key}
@@ -41,18 +47,10 @@ export const IncludeChoice = ({ scope }: { scope: Scope }) => {
         >
           <span className="flex-1">{t(`include.${key}`)}</span>
           <span className="text-muted-foreground tabular-nums">
-            {counts?.[key]}
+            {laid?.included?.[key]}
           </span>
         </SwitchRow>
       ))}
-      <SwitchRow
-        checked={look.livingYears}
-        onChange={(next) => {
-          onLook({ livingYears: next });
-        }}
-      >
-        {t("include.livingDates")}
-      </SwitchRow>
     </div>
   );
 };
