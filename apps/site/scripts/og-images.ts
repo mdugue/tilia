@@ -1,12 +1,14 @@
 /**
- * Draws the pictures a shared link shows, `public/og-<locale>.png`: the name,
- * the headline of the start page and the app icon on the ground of the site.
- * Run it after the headline (`hero.title`) or the icon has changed, with
- * `bun scripts/og-images.ts` from apps/site (needs Bun.WebView).
+ * Draws the pictures a shared link shows, `public/og-<locale>.jpg`: the name
+ * and the headline of the start page on its circles of paper, in the styles
+ * of the site. Run it after the headline (`hero.title`), the logo or the look
+ * of the circles has changed, with `bun scripts/og-images.ts` from apps/site
+ * (needs Bun.WebView).
  */
 import path from "node:path";
 
 import { headline } from "../src/headline";
+import { rings } from "../src/pages/rings";
 import { TEXTS } from "../src/site";
 import { SITE_LOCALES } from "../src/site-locales";
 
@@ -19,31 +21,32 @@ const dataUrl = async (file: string, type: string): Promise<string> => {
   return `data:${type};base64,${bytes.toBase64()}`;
 };
 
-const [font, mark, icon] = await Promise.all([
+const [font, mark, grain, siteStyles] = await Promise.all([
   dataUrl("fonts/bricolage-grotesque-latin-opsz-normal.woff2", "font/woff2"),
   dataUrl("logo.svg", "image/svg+xml"),
-  dataUrl("app-icon.png", "image/png"),
+  dataUrl("paper/grain.webp", "image/webp"),
+  Bun.file(path.join(import.meta.dir, "..", "src", "styles.css")).text(),
 ]);
 
-/** Colours and type as in `src/styles.css`. */
+/** The styles of the site, so that the circles look as on the start page. */
+const styles = siteStyles.replace("/paper/grain.webp", grain);
+
 const page = (title: string): string => `<!doctype html><meta charset="utf-8">
+<style>${styles}</style>
 <style>
   @font-face { font-family: Bricolage; font-weight: 200 800; src: url("${font}"); }
-  * { box-sizing: border-box; margin: 0; }
   body {
-    align-items: center; background: #f6f5f2; color: #1d1c1a; display: flex;
-    font-family: Bricolage; gap: 72px; height: ${HEIGHT}px; overflow: hidden;
-    padding: 0 88px 0 80px; width: ${WIDTH}px;
+    align-items: center; color-scheme: light; display: flex; flex-direction: column;
+    font-family: Bricolage; height: ${HEIGHT}px; justify-content: center; margin: 0;
+    overflow: hidden; position: relative; text-align: center; width: ${WIDTH}px;
   }
-  div { flex: 1; }
-  p { align-items: center; display: flex; font-size: 40px; font-weight: 600; gap: 16px; letter-spacing: -0.03em; margin-bottom: 44px; }
-  p img { height: 44px; width: 44px; }
-  h1 { font-size: 78px; font-weight: 700; letter-spacing: -0.045em; line-height: 1.02; text-wrap: balance; }
-  .sentence { display: block; }
-  .icon { filter: drop-shadow(0 2px 3px rgb(43 33 22 / 0.1)) drop-shadow(0 22px 36px rgb(43 33 22 / 0.16)); height: 368px; width: 368px; }
+  .hero-rings { inset-block-start: 36px; width: 1120px; }
+  p { align-items: center; display: flex; font-size: 46px; font-weight: 600; gap: 18px; letter-spacing: -0.03em; margin: 0 0 40px; position: relative; }
+  p img { height: 56px; width: 56px; }
+  h1 { font-family: Bricolage; font-size: 100px; font-weight: 700; letter-spacing: -0.045em; line-height: 1; margin: 0; position: relative; }
+  .sentence { white-space: nowrap; }
 </style>
-<div><p><img src="${mark}">Urahn</p><h1>${headline(title).markup}</h1></div>
-<img class="icon" src="${icon}">`;
+${rings().markup}<p><img src="${mark}">Urahn</p><h1>${headline(title).markup}</h1>`;
 
 const view = new Bun.WebView({ height: HEIGHT, width: WIDTH });
 try {
@@ -58,8 +61,11 @@ try {
     await view.evaluate(
       "Promise.all([document.fonts.ready, ...[...document.images].map((image) => image.decode())]).then(() => true)"
     );
-    const file = `og-${locale}.png`;
-    await Bun.write(path.join(PUBLIC, file), await view.screenshot());
+    const file = `og-${locale}.jpg`;
+    await Bun.write(
+      path.join(PUBLIC, file),
+      await view.screenshot({ format: "jpeg", quality: 90 })
+    );
     console.info(`wrote ${file}`);
   }
 } finally {

@@ -1390,7 +1390,7 @@ export const de: SiteText = {
     description:
       "Urahn ist ein Stammbaum-Programm für macOS, Windows und den Browser. Du legst einfach los, und dein Stammbaum bleibt bei dir: kein Konto, keine Cloud. Öffnet GEDCOM-Dateien aus Ancestry, MyHeritage und anderen Programmen.",
     imageAlt:
-      "Das App-Symbol von Urahn, Ringe aus Papier, neben dem Satz „Dein Stammbaum. Und er bleibt bei dir.“",
+      "Kreise aus Papier, darauf der Name Urahn und der Satz „Dein Stammbaum. Und er bleibt bei dir.“",
     locale: "de_DE",
     title: "Stammbaum und Ahnenforschung ohne Cloud",
   },
@@ -1559,7 +1559,7 @@ export const de: SiteText = {
         },
         { file: "/shots/persons-de-light.webp", label: "Personenliste, hell" },
         { file: "/shots/persons-de-dark.webp", label: "Personenliste, dunkel" },
-        { file: "/og-de.png", label: "Bild für geteilte Links" },
+        { file: "/og-de.jpg", label: "Bild für geteilte Links" },
         { file: "/logo.svg", label: "Zeichen (SVG)" },
         { file: "/app-icon.png", label: "App-Symbol (PNG)" },
       ],

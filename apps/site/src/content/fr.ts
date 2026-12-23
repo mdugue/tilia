@@ -1414,7 +1414,7 @@ export const fr: SiteText = {
     description:
       "Urahn est un logiciel de généalogie pour macOS, Windows et le navigateur. Vous commencez tout simplement, et votre arbre reste chez vous : sans compte, sans cloud. Ouvre les fichiers GEDCOM d’Ancestry, de MyHeritage et d’autres logiciels.",
     imageAlt:
-      "L’icône d’Urahn, des anneaux de papier, à côté de la phrase « Votre arbre généalogique. Et il reste chez vous. »",
+      "Des cercles de papier avec le nom Urahn et la phrase « Votre arbre généalogique. Et il reste chez vous. »",
     locale: "fr_FR",
     title: "Logiciel de généalogie sans cloud",
   },
@@ -1595,7 +1595,7 @@ export const fr: SiteText = {
           file: "/shots/persons-en-dark.webp",
           label: "Liste des personnes, sombre",
         },
-        { file: "/og-en.png", label: "Image pour les liens partagés" },
+        { file: "/og-fr.jpg", label: "Image pour les liens partagés" },
         { file: "/logo.svg", label: "Logo (SVG)" },
         { file: "/app-icon.png", label: "Icône de l’application (PNG)" },
       ],

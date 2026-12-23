@@ -310,4 +310,4 @@ export const alternates = (address: Address): Alternate[] => [
 
 /** The picture a shared link shows, 1200 x 630, one per language. */
 export const socialImagePath = (locale: SiteLocale): string =>
-  `/og-${locale}.png`;
+  `/og-${locale}.jpg`;
