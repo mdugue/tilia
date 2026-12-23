@@ -6,7 +6,8 @@ export default {
     noPersons: "Ainda não há pessoas",
     noPersonsHint:
       "Assim que houver pessoas, você poderá ver aqui qual é o parentesco entre elas.",
-    sameHint: "É a mesma pessoa duas vezes.",
+    pickHint: "Escolha duas pessoas, e o Urahn mostra o parentesco entre elas.",
+    sameHint: "É a mesma pessoa duas vezes. Escolha outra para A ou B.",
   },
   facts: {
     commonAncestors: "Antepassados comuns",

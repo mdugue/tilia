@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 
 import { forgetIgnoredIssues, useSanityStore } from "../../views/sanity/store";
 import {
+  figuresKey,
   forgetProjectKeys,
   previewFeatureKey,
   projectKey,
@@ -16,6 +17,7 @@ test("persisted names keep their old spelling", () => {
   expect(STORAGE_KEYS.characterKeys).toBe("urahn.character-keys");
   expect(previewFeatureKey("x")).toBe("tilia.preview.x");
   expect(projectKey("focus", "p1")).toBe("tilia.focus.p1");
+  expect(figuresKey("p1", "de")).toBe("tilia.figures.p1.de");
 });
 
 test("a deleted project takes every key of its own along", () => {
@@ -37,6 +39,11 @@ test("a deleted project takes every key of its own along", () => {
       "tilia.posters.p1",
       "tilia.recent.p1",
       "tilia.tree.p1",
+      "tilia.figures.p1.de",
+      "tilia.figures.p1.en",
+      "tilia.figures.p1.es",
+      "tilia.figures.p1.fr",
+      "tilia.figures.p1.pt",
     ].toSorted()
   );
   expect(projectKeys("p2").some((key) => key.includes("p1"))).toBe(false);

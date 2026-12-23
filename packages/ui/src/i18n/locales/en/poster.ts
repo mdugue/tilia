@@ -6,6 +6,17 @@ export default {
   start: {
     resume: "Continue your poster",
     plus: "Everything is free during the beta. What carries this mark will probably be part of Urahn Plus later.",
+    intro:
+      "Your family tree becomes a poster or a card to hang up, give away and print.",
+    kind: {
+      fan: "The ancestors in a half circle around one person.",
+      stems: "The whole family, each stem as a fan of its own.",
+      timeline: "Who lived when, and who knew whom?",
+      tree: "The classic, generation by generation.",
+    },
+    large:
+      "With {{persons}} persons, every form starts with a part around {{name}}, which you can widen afterwards.",
+    title: "What would you like to make?",
   },
   title: "Create",
   empty: "No one in the tree yet",

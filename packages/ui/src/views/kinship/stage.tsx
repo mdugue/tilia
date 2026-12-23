@@ -33,7 +33,9 @@ const Slot = ({ label, personId, other, onPick }: SlotProps) => {
         }}
         type="button"
       >
-        <span className="sr-only">{label}</span>
+        <span className="text-muted-foreground text-xs font-medium whitespace-nowrap">
+          {label}
+        </span>
         {personId ? (
           <>
             <PersonAvatar
@@ -93,39 +95,36 @@ export const Stage = ({ fromId, toId, term, update }: StageProps) => {
         personId={fromId}
       />
       {/* Level with the two portraits, whatever the names below them. */}
-      <div className="flex flex-col items-center gap-3 pt-[2.875rem] max-md:pt-8">
-        {fromId && toId ? (
-          <>
-            <span className="flex items-center gap-2">
-              <span
-                aria-hidden="true"
-                className="bg-muted-foreground/35 h-px w-4 md:w-10"
-              />
-              {term ? (
-                <span className="font-display bg-accent-soft text-accent max-w-28 rounded-full px-3 py-1 text-center text-sm leading-tight font-semibold text-balance md:max-w-64 md:px-4 md:text-xl">
-                  {term}
-                </span>
-              ) : (
-                <span
-                  aria-hidden="true"
-                  className="border-muted-foreground/40 size-2 rounded-full border"
-                />
-              )}
-              <span
-                aria-hidden="true"
-                className="bg-muted-foreground/35 h-px w-4 md:w-10"
-              />
+      <div className="flex flex-col items-center gap-3 pt-[4.125rem] max-md:pt-[3.125rem]">
+        <span className="flex items-center gap-2">
+          <span
+            aria-hidden="true"
+            className="bg-muted-foreground/35 h-px w-4 md:w-10"
+          />
+          {term ? (
+            <span className="font-display bg-accent-soft text-accent max-w-28 rounded-full px-3 py-1 text-center text-sm leading-tight font-semibold text-balance md:max-w-64 md:px-4 md:text-xl">
+              {term}
             </span>
-            <IconButton
-              label={t("swap")}
-              onClick={() => {
-                update(toId, fromId);
-              }}
-            >
-              <ArrowLeftRightIcon aria-hidden="true" />
-            </IconButton>
-          </>
-        ) : null}
+          ) : (
+            <span
+              aria-hidden="true"
+              className="border-muted-foreground/40 size-2 rounded-full border"
+            />
+          )}
+          <span
+            aria-hidden="true"
+            className="bg-muted-foreground/35 h-px w-4 md:w-10"
+          />
+        </span>
+        <IconButton
+          label={t("swap")}
+          disabled={!(fromId && toId)}
+          onClick={() => {
+            update(toId, fromId);
+          }}
+        >
+          <ArrowLeftRightIcon aria-hidden="true" />
+        </IconButton>
       </div>
       <Slot
         label={t("personB")}

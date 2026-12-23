@@ -6,7 +6,8 @@ export default {
     noPersons: "No people yet",
     noPersonsHint:
       "Once there are people, you can look up here how they’re related.",
-    sameHint: "That’s the same person twice.",
+    pickHint: "Choose two people, and Urahn shows how they are related.",
+    sameHint: "That’s the same person twice. Choose someone else for A or B.",
   },
   facts: {
     commonAncestors: "Common ancestors",

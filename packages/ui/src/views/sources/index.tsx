@@ -1,4 +1,4 @@
-import { PlusIcon } from "lucide-react";
+import { BookOpenIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 
 import { ActionLabel, Page } from "../../components/page";
@@ -59,7 +59,7 @@ export const SourcesView = () => {
   }
   const source = snapshot.sources.get(open.id);
   if (!source) {
-    return <RecordMissing section="sources" />;
+    return <RecordMissing icon={<BookOpenIcon />} section="sources" />;
   }
   return <SourceRecord editing={open.edit} key={source.id} source={source} />;
 };

@@ -159,7 +159,7 @@ e2e("the settings name the version and copy it", async (app) => {
 e2e("the overview offers only the profiles that were opened", async (app) => {
   const before = region(await openOverview(app), t("shell:overview.continue"));
   await expect(
-    before.getByText(t("shell:overview.continueEmpty"))
+    before.getByText(t("shell:overview.continueEmpty.title"))
   ).toBeVisible();
   await expect(before.getByRole("link")).toHaveCount(0);
 

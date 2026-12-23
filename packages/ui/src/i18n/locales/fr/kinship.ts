@@ -6,7 +6,10 @@ export default {
     noPersons: "Pas encore de personnes",
     noPersonsHint:
       "Dès qu’il y aura des personnes, vous pourrez voir ici quel lien de parenté les unit.",
-    sameHint: "C’est deux fois la même personne.",
+    pickHint:
+      "Choisissez deux personnes, et Urahn montre leur lien de parenté.",
+    sameHint:
+      "C’est deux fois la même personne. Choisissez-en une autre pour A ou B.",
   },
   facts: {
     commonAncestors: "Ancêtres communs",

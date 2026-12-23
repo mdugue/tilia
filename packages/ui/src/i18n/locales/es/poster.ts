@@ -6,6 +6,17 @@ export default {
   start: {
     resume: "Seguir con tu póster",
     plus: "Durante la beta todo es gratis. Lo que lleva esta marca probablemente formará parte de Urahn Plus más adelante.",
+    intro:
+      "Tu árbol genealógico se convierte en un póster o una tarjeta para colgar, regalar e imprimir.",
+    kind: {
+      fan: "Los antepasados en semicírculo alrededor de una persona.",
+      stems: "Toda la familia, cada tronco como un abanico propio.",
+      timeline: "Quién vivió cuándo y quién conoció a quién.",
+      tree: "El clásico, generación por generación.",
+    },
+    large:
+      "Con {{persons}} personas, cada forma empieza con una parte en torno a {{name}}, que puedes ampliar después.",
+    title: "¿Qué quieres crear?",
   },
   title: "Crear",
   empty: "Aún no hay nadie en el árbol",

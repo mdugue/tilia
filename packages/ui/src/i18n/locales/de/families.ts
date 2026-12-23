@@ -57,6 +57,38 @@ export default {
   },
   page: {
     elsewhere: "Das änderst du auf der Seite der jeweiligen Familie.",
+    figures: {
+      ages: "Alter bei der Heirat",
+      and: "und",
+      children_one: "{{count}} Kind",
+      children_other: "{{count}} Kinder",
+      diedYoung_one: "eines starb als Kind",
+      diedYoung_other: "{{count}} starben als Kind",
+      inFamily: "in dieser Familie",
+      span: "zwischen erstem und letztem Kind",
+      until: {
+        civil: {
+          annulment: "verpartnert bis zur Annullierung",
+          death: "verpartnert, bis {{name}} starb",
+          divorce: "verpartnert bis zur Aufhebung",
+          separation: "verpartnert bis zur Trennung",
+        },
+        married: {
+          annulment: "verheiratet bis zur Annullierung",
+          death: "verheiratet, bis {{name}} starb",
+          divorce: "verheiratet bis zur Scheidung",
+          separation: "verheiratet bis zur Trennung",
+        },
+        together: {
+          annulment: "zusammen bis zur Annullierung",
+          death: "zusammen, bis {{name}} starb",
+          divorce: "zusammen bis zur Scheidung",
+          separation: "zusammen bis zur Trennung",
+        },
+      },
+      years_one: "{{count}} Jahr",
+      years_other: "{{count}} Jahre",
+    },
     generations: {
       openFamily: "Familie anzeigen",
       title: "Eltern",

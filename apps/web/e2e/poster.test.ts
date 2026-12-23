@@ -1268,15 +1268,14 @@ e2e("designing a poster adds no entries to the history", async (app) => {
   await expect(pageTitle(page, t("shell:nav.overview"))).toBeVisible();
 });
 
-// Gestalten begins with the four kinds, each a small poster of this family,
-// and a poster to work on only once one is chosen.
+// Gestalten begins by saying what can be made: the four kinds with a
+// sentence each, and a first poster only once one is chosen.
 e2e("Gestalten begins with the kinds to choose from", async (app) => {
   const page = await openGestalten(app, "/poster");
-  for (const kind of ["tree", "fan", "stems", "timeline"] as const) {
-    await expect(
-      linkStarting(page.getByRole("main"), t(`poster:kind.${kind}`))
-    ).toBeVisible();
-  }
+  await expect(
+    page.getByRole("heading", { exact: true, name: t("poster:start.title") })
+  ).toBeVisible();
+  await expect(page.getByText(t("poster:start.kind.stems"))).toBeVisible();
 
   await linkStarting(page.getByRole("main"), t("poster:kind.fan")).click();
   const kinds = page.getByRole("radiogroup", { name: t("poster:kind.label") });

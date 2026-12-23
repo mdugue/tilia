@@ -1,7 +1,13 @@
 import { Button } from "@ui-sdk/react/button";
 import { lineagesOf, originalMedia } from "@urahn/core";
 import type { Lineage } from "@urahn/core";
-import { FileUpIcon, NetworkIcon, UserPlusIcon } from "lucide-react";
+import {
+  FileUpIcon,
+  HistoryIcon,
+  NetworkIcon,
+  TreeDeciduousIcon,
+  UserPlusIcon,
+} from "lucide-react";
 import { useMemo } from "react";
 
 import { BackupStrip } from "../../components/backup-card";
@@ -10,6 +16,7 @@ import {
   EmptyContent,
   EmptyDescription,
   EmptyHeader,
+  EmptyMedia,
   EmptyTitle,
 } from "../../components/empty";
 import { Page, Section } from "../../components/page";
@@ -27,6 +34,7 @@ import { FirstSteps, ImportOffer, useFirstSteps } from "../first-steps";
 import { followTreeLink, showInTree, useTreeAhead } from "../tree/root";
 import { FamilyBandChart } from "./band";
 import { homeIdOf } from "./figure-list";
+import { Figures } from "./figures";
 import { Upcoming } from "./upcoming";
 
 /** How many persons the block "Weiter, wo du warst" offers. */
@@ -181,6 +189,9 @@ export const OverviewView = () => {
       <Page title={t("nav.overview")}>
         <Empty>
           <EmptyHeader>
+            <EmptyMedia>
+              <TreeDeciduousIcon />
+            </EmptyMedia>
             <EmptyTitle>{t("overview.noPersons")}</EmptyTitle>
             <EmptyDescription>{t("overview.noPersonsHint")}</EmptyDescription>
           </EmptyHeader>
@@ -255,6 +266,7 @@ export const OverviewView = () => {
           </div>
         </div>
         {firstSteps ? <FirstSteps model={firstSteps} /> : null}
+        <Figures homeId={homeId} />
         <Section title={t("overview.continue")}>
           {people.length > 0 ? (
             <ul className="grid grid-cols-1 gap-x-6 sm:grid-cols-3">
@@ -270,9 +282,17 @@ export const OverviewView = () => {
               ))}
             </ul>
           ) : (
-            <p className="text-muted-foreground m-0 text-sm">
-              {t("overview.continueEmpty")}
-            </p>
+            <Empty size="section">
+              <EmptyHeader>
+                <EmptyMedia>
+                  <HistoryIcon />
+                </EmptyMedia>
+                <EmptyTitle>{t("overview.continueEmpty.title")}</EmptyTitle>
+                <EmptyDescription>
+                  {t("overview.continueEmpty.description")}
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           )}
         </Section>
         {lineages.length > 0 ? (

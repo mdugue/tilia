@@ -3,6 +3,8 @@ import { ChevronRightIcon, NetworkIcon } from "lucide-react";
 import { useMemo } from "react";
 
 import { useFamilyLabel } from "../../components/editors/family-label";
+import { Figures } from "../../components/figures";
+import type { Figure } from "../../components/figures";
 import { MorphLink } from "../../components/morph";
 import {
   RecordCitations,
@@ -15,6 +17,7 @@ import {
   RecordPage,
   RecordSection,
   SectionCrumb,
+  RecordBlock,
 } from "../../components/record-page";
 import { useRowEdits } from "../../components/row-edits";
 import { useLocale, useTranslation } from "../../i18n";
@@ -30,6 +33,59 @@ import { familyOrder } from "./register";
 import { buildFamilyStory } from "./story";
 import type { FamilyStory } from "./story";
 import { UnionFrame } from "./union-frame";
+
+/** What one would otherwise work out in one's head, when the dates allow it. */
+const useFigures = (story: FamilyStory): Figure[] => {
+  const { t } = useTranslation("families");
+  const labels = useLabels();
+  const figures: Figure[] = [];
+  if (story.years !== null && story.end) {
+    const { end } = story;
+    figures.push({
+      key: "years",
+      label: t(`page.figures.until.${story.bond}.${end.reason}`, {
+        name:
+          end.reason === "death" ? labels.person(end.personId, "short") : "",
+      }),
+      value: t("page.figures.years", { count: story.years }),
+    });
+  }
+  const ages = story.agesAtMarriage.filter((age) => age !== null);
+  if (ages.length > 0) {
+    figures.push({
+      key: "ages",
+      label: t("page.figures.ages"),
+      value: ages.join(` ${t("page.figures.and")} `),
+    });
+  }
+  if (story.childIds.length > 0) {
+    figures.push({
+      key: "children",
+      label:
+        story.diedYoung > 0
+          ? t("page.figures.diedYoung", { count: story.diedYoung })
+          : t("page.figures.inFamily"),
+      value: t("page.figures.children", { count: story.childIds.length }),
+    });
+  }
+  if (story.childSpan !== null && story.childSpan > 0) {
+    figures.push({
+      key: "span",
+      label: t("page.figures.span"),
+      value: t("page.figures.years", { count: story.childSpan }),
+    });
+  }
+  return figures;
+};
+
+const StoryFigures = ({ story }: { story: FamilyStory }) => {
+  const figures = useFigures(story);
+  return figures.length === 0 ? null : (
+    <RecordBlock>
+      <Figures figures={figures} />
+    </RecordBlock>
+  );
+};
 
 /** The parents of one partner, with the way to their family. */
 const ParentsOfPartner = ({ personId }: { personId: string }) => {
@@ -210,7 +266,9 @@ export const FamilyRecord = ({ familyId, editing }: FamilyRecordProps) => {
       <FamilyHead familyId={familyId} story={story} />
       {editing ? (
         <UnionFrame edits={eventEdits} familyId={familyId} story={story} />
-      ) : null}
+      ) : (
+        <StoryFigures story={story} />
+      )}
       <FamilyChildren familyId={familyId} />
       <FamilyTime edits={eventEdits} familyId={familyId} story={story} />
       <Parents story={story} />

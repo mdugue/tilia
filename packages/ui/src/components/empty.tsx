@@ -19,6 +19,11 @@ export const EmptyHeader = (props: ComponentProps<"div">) => (
   <div data-slot="empty-header" {...props} />
 );
 
+/** The picture above the title, usually one icon in a quiet circle. */
+export const EmptyMedia = (props: ComponentProps<"div">) => (
+  <div aria-hidden="true" data-slot="empty-media" {...props} />
+);
+
 export const EmptyTitle = (props: ComponentProps<"p">) => (
   <p data-slot="empty-title" {...props} />
 );

@@ -179,9 +179,9 @@ export const DesignList = () => {
   }
   return (
     <section aria-labelledby="kept-designs" className="flex flex-col gap-3">
-      <h2 className="m-0 text-base font-semibold" id="kept-designs">
+      <h3 className="m-0 text-base font-semibold" id="kept-designs">
         {t("designs.title")}
-      </h2>
+      </h3>
       <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-3">
         {designs.map((listed) => (
           <DesignCard
@@ -209,9 +209,9 @@ export const DesignList = () => {
         ))}
       </ul>
       {/* What follows on the page are the kinds to begin with. */}
-      <h2 className="m-0 mt-3 -mb-3 text-base font-semibold">
+      <h3 className="m-0 mt-3 -mb-3 text-base font-semibold">
         {t("designs.fresh")}
-      </h2>
+      </h3>
     </section>
   );
 };

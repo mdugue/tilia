@@ -297,7 +297,7 @@ e2e("the figures page counts the family and names its oldest", async (app) => {
   const page = await openRoute(app, "/numbers", t("shell:numbers.title"));
   /** A figure's line: its name (the term) and its value beside it. */
   const row = (label: string) =>
-    page.getByText(label, { exact: true }).locator("xpath=ancestor::dt/..");
+    page.getByText(label, { exact: true }).locator("xpath=..");
   await expect(
     row(t("shell:numbers.persons")).getByRole("definition")
   ).toHaveText(String(DEMO_PERSONS));

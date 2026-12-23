@@ -1,4 +1,5 @@
 import { createLocalStorage } from "@ui-sdk/core";
+import { LOCALES } from "@urahn/core";
 
 /*
  * Every key Urahn keeps in the browser's storage on this device (E8).
@@ -101,9 +102,17 @@ export type ProjectKeyKind = keyof typeof PROJECT_KEY_PREFIXES;
 export const projectKey = (kind: ProjectKeyKind, projectId: string): string =>
   `${PROJECT_KEY_PREFIXES[kind]}${projectId}`;
 
+/** The overview's figures as last seen, per project and language. */
+export const figuresKey = (projectId: string, locale: string): string =>
+  `tilia.figures.${projectId}.${locale}`;
+
 /** Every key this device may keep for a project. */
-export const projectKeys = (projectId: string): string[] =>
-  Object.values(PROJECT_KEY_PREFIXES).map((prefix) => `${prefix}${projectId}`);
+export const projectKeys = (projectId: string): string[] => [
+  ...Object.values(PROJECT_KEY_PREFIXES).map(
+    (prefix) => `${prefix}${projectId}`
+  ),
+  ...LOCALES.map((locale) => figuresKey(projectId, locale)),
+];
 
 /**
  * Removes what this device kept for a project. The ignored issues live

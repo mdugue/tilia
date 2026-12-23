@@ -128,21 +128,31 @@ const VersionRow = () => {
   );
 };
 
+/** What "Beta" means: in the settings and behind the badge in the sidebar. */
+export const BetaText = () => {
+  const { t } = useTranslation("settings");
+  return (
+    <>
+      <p>{t("beta.text")}</p>
+      <p>
+        {t("beta.feedback")}{" "}
+        <a
+          className="text-foreground underline underline-offset-2"
+          href={`mailto:${CONTACT_ADDRESS}`}
+        >
+          {CONTACT_ADDRESS}
+        </a>
+      </p>
+    </>
+  );
+};
+
 export const BetaSection = () => {
   const { t } = useTranslation("settings");
   return (
     <Section title={t("beta.section")}>
       <div className="text-muted-foreground flex flex-col gap-2 text-sm text-pretty">
-        <p>{t("beta.text")}</p>
-        <p>
-          {t("beta.feedback")}{" "}
-          <a
-            className="text-foreground underline underline-offset-2"
-            href={`mailto:${CONTACT_ADDRESS}`}
-          >
-            {CONTACT_ADDRESS}
-          </a>
-        </p>
+        <BetaText />
       </div>
     </Section>
   );

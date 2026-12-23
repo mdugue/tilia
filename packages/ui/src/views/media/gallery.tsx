@@ -1,6 +1,6 @@
 import { Button } from "@ui-sdk/react/button";
 import type { MediaItem } from "@urahn/core";
-import { FileQuestionIcon } from "lucide-react";
+import { FileQuestionIcon, ImagesIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -11,6 +11,7 @@ import {
   EmptyContent,
   EmptyDescription,
   EmptyHeader,
+  EmptyMedia,
   EmptyTitle,
 } from "../../components/empty";
 import { FoundText } from "../../components/found-text";
@@ -182,6 +183,9 @@ export const Gallery = ({
     body = (
       <Empty>
         <EmptyHeader>
+          <EmptyMedia>
+            <ImagesIcon />
+          </EmptyMedia>
           <EmptyTitle>{t("empty.title")}</EmptyTitle>
           <EmptyDescription>{t("empty.description")}</EmptyDescription>
         </EmptyHeader>
@@ -192,6 +196,9 @@ export const Gallery = ({
     body = (
       <Empty>
         <EmptyHeader>
+          <EmptyMedia>
+            <ImagesIcon />
+          </EmptyMedia>
           <EmptyTitle>{t("noMatch.title")}</EmptyTitle>
           <EmptyDescription>{t("noMatch.description")}</EmptyDescription>
         </EmptyHeader>

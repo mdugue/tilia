@@ -6,7 +6,8 @@ export default {
     noPersons: "Noch keine Personen",
     noPersonsHint:
       "Sobald es Personen gibt, kannst du hier nachsehen, wie sie verwandt sind.",
-    sameHint: "Das ist zweimal dieselbe Person.",
+    pickHint: "Wähle zwei Personen, und Urahn zeigt, wie sie verwandt sind.",
+    sameHint: "Zweimal dieselbe Person: Wähle für A oder B eine andere.",
   },
   facts: {
     commonAncestors: "Gemeinsame Vorfahren",

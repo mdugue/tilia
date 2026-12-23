@@ -35,6 +35,7 @@ import {
   FolderInputIcon,
   ImportIcon,
   HardDriveDownloadIcon,
+  KeyboardIcon,
   LayersIcon,
   PencilIcon,
   PlusIcon,
@@ -61,6 +62,7 @@ import {
 } from "../components/backup-card";
 import type { BackupLine } from "../components/backup-card";
 import { ContextMenu } from "../components/context-menu";
+import { IconButton } from "../components/icon-button";
 import { PersonCard, personCard } from "../components/person-card";
 import { InFileIcon, STORAGE_ICON } from "../components/storage-info";
 import { TutorialPlayer } from "../components/tutorials/tutorial-video";
@@ -98,6 +100,7 @@ import { openNewPerson, openPalette } from "../state/ui";
 import { ViewOutlet } from "../views/registry";
 import { MergeWithDialogs } from "../views/sanity/duplicates/merge-with";
 import { MergeDialog } from "../views/sanity/merge-dialog";
+import { BetaText } from "../views/settings-about";
 import { ChangeHistory } from "./change-history";
 import { CommandPalette } from "./command-palette";
 import { ExportDialog, openExport } from "./export-dialog";
@@ -121,7 +124,7 @@ import {
   switchTo,
 } from "./projects-dialog";
 import { openRename, RenameDialog } from "./rename-dialog";
-import { ShortcutHelp } from "./shortcut-help";
+import { openShortcutHelp, ShortcutHelp } from "./shortcut-help";
 import {
   SIDEBAR_PANEL,
   sidebarDrawer,
@@ -524,6 +527,37 @@ const OtherTabs = () => {
   );
 };
 
+/** The way to the overview of all keys, where people look for help. */
+const ShortcutsButton = () => {
+  const { t } = useTranslation("shell");
+  const label = t("commands.app.shortcuts");
+  return (
+    <IconButton
+      command="app.shortcuts"
+      label={label}
+      onClick={openShortcutHelp}
+    >
+      <KeyboardIcon aria-hidden="true" />
+    </IconButton>
+  );
+};
+
+/** A small "Beta" in the sidebar; what it means unfolds above it. */
+const BetaBadge = () => {
+  const { t } = useTranslation("shell");
+  return (
+    <Popover>
+      <PopoverTrigger data-size="beta" data-variant="outline">
+        {t("start:beta.label")}
+      </PopoverTrigger>
+      <PopoverContent align="end" data-size="beta" side="top">
+        <PopoverTitle>{t("settings:beta.section")}</PopoverTitle>
+        <BetaText />
+      </PopoverContent>
+    </Popover>
+  );
+};
+
 const Sidebar = ({ route }: { route: Route }) => {
   const { t } = useTranslation("shell");
   // A section comes and goes with its preview switch.
@@ -546,15 +580,14 @@ const Sidebar = ({ route }: { route: Route }) => {
         className="urahn-scroll flex min-h-0 flex-1 flex-col gap-4 pt-1"
       >
         {NAV_GROUPS.map((group) => (
-          <fieldset
-            aria-label={t(`nav.${group.key}`)}
-            className="flex flex-col gap-px"
-            key={group.key}
-          >
+          <div className="flex flex-col gap-px" key={group.key}>
+            <p className="text-muted-foreground px-2 pb-1 text-xs font-medium">
+              {t(`nav.${group.key}`)}
+            </p>
             {group.items.filter(navItemShown).map((item) => (
               <NavLink item={item} key={item.view} route={route} />
             ))}
-          </fieldset>
+          </div>
         ))}
       </nav>
       <div className="flex flex-col gap-1">
@@ -564,6 +597,8 @@ const Sidebar = ({ route }: { route: Route }) => {
             <NavLink item={SETTINGS_ITEM} route={route} />
           </div>
           <ChangeHistory />
+          <ShortcutsButton />
+          <BetaBadge />
         </div>
       </div>
     </aside>

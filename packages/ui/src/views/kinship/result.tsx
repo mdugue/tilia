@@ -12,7 +12,6 @@ import {
 } from "@urahn/core";
 import type { Relation, RelationFacts } from "@urahn/core";
 import { useMemo, useState } from "react";
-import type { ReactNode } from "react";
 
 import { Figures } from "../../components/figures";
 import type { Figure } from "../../components/figures";
@@ -320,12 +319,12 @@ const NotRelated = () => {
   );
 };
 
-/** Said when A and B are one person; an empty place asks for one by itself. */
-const SameHint = () => {
+/** What is still missing before there is anything to compare. */
+const PickHint = ({ same }: { same: boolean }) => {
   const { t } = useTranslation("kinship");
   return (
     <p className="text-muted-foreground m-0 max-w-prose self-center text-center text-sm text-pretty">
-      {t("empty.sameHint")}
+      {same ? t("empty.sameHint") : t("empty.pickHint")}
     </p>
   );
 };
@@ -357,10 +356,8 @@ export const KinshipResult = ({
         ? t(`facts.kind.${relationKind(selected)}`)
         : full;
   }
-  let body: ReactNode = null;
-  if (fromId !== null && fromId === toId) {
-    body = <SameHint />;
-  } else if (pair && selected) {
+  let body = <PickHint same={fromId !== null && fromId === toId} />;
+  if (pair && selected) {
     body = <Related kinship={kinship} pair={pair} relation={selected} />;
   } else if (pair) {
     body = <NotRelated />;

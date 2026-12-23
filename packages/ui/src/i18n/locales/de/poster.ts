@@ -6,6 +6,17 @@ export default {
   start: {
     resume: "Weiter gestalten",
     plus: "In der Beta ist alles frei. Was dieses Zeichen trägt, gehört voraussichtlich später zu Urahn Plus.",
+    intro:
+      "Aus deinem Stammbaum wird ein Poster oder eine Karte zum Aufhängen, Verschenken und Drucken.",
+    kind: {
+      fan: "Die Vorfahren im Halbkreis um eine Person.",
+      stems: "Die ganze Familie, jeder Stamm als eigener Fächer.",
+      timeline: "Wer hat wann gelebt, und wer kannte wen?",
+      tree: "Der Klassiker, Generation für Generation.",
+    },
+    large:
+      "Bei {{persons}} Personen beginnt jede Form mit einem Ausschnitt um {{name}}, den du danach erweitern kannst.",
+    title: "Was möchtest du gestalten?",
   },
   title: "Gestalten",
   empty: "Noch niemand im Stammbaum",
