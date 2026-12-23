@@ -32,6 +32,13 @@ export const STORY_0_4_1: Story = {
     fr: "Rouvrez simplement votre fichier de projet",
     pt: "Abra de novo seu arquivo de projeto, simples assim",
   },
+  hero: {
+    de: "Ein offener Umschlag aus Papier, aus dem Ringe mit den Porträts einer Familie aufsteigen",
+    en: "An open paper envelope with rings rising out of it that carry the portraits of a family",
+    es: "Un sobre de papel abierto del que salen anillos con los retratos de una familia",
+    fr: "Une enveloppe de papier ouverte d'où sortent des anneaux portant les portraits d'une famille",
+    pt: "Um envelope de papel aberto de onde saem anéis com os retratos de uma família",
+  },
   highlights: [
     {
       picture: {
@@ -41,6 +48,16 @@ export const STORY_0_4_1: Story = {
           "Project menu, All projects with the button Datei öffnen …, a backup of the demo family being opened",
       },
       prs: [138],
+      shot: {
+        alt: {
+          de: "Das Fenster „Deine Projekte“ mit dem Knopf „Datei öffnen …“",
+          en: "The “Your projects” window with the button “Open File…”",
+          es: "La ventana con tus proyectos y el botón para abrir un archivo",
+          fr: "La fenêtre de vos projets avec le bouton pour ouvrir un fichier",
+          pt: "A janela com seus projetos e o botão para abrir um arquivo",
+        },
+        name: "news-projects",
+      },
       text: {
         de: "Mit „Datei öffnen …“ unter „Alle Projekte …“ öffnest du eine Projektdatei wieder, auf diesem oder einem anderen Rechner, und arbeitest im selben Projekt weiter, statt jedes Mal eine zweite Kopie zu bekommen. Ist die Datei weiter als das Projekt, bietet Urahn an, ihren Stand zu übernehmen. Den alten Projektordner brauchst du dafür nicht mehr.",
         en: "With “Open File…” under “All projects…” you open a project file again, on this computer or another, and keep working in the same project instead of getting a second copy each time. If the file is further along than the project, Urahn offers to take its state. You no longer need the old project folder for this.",

@@ -54,6 +54,13 @@ export const STORY_0_5_0: Story = {
     fr: "Votre arbre généalogique au mur",
     pt: "Sua árvore de família na parede",
   },
+  hero: {
+    de: "Ein gerahmter Fächer aus farbigem Papier an der Wand, mit einer jungen Frau in der Mitte und ihren Vorfahren darüber",
+    en: "A framed fan of coloured paper on the wall, with a young woman in the middle and her ancestors above her",
+    es: "Un abanico de papel de colores enmarcado en la pared, con una joven en el centro y sus antepasados encima",
+    fr: "Un éventail de papier coloré encadré au mur, avec une jeune femme au milieu et ses ancêtres au-dessus",
+    pt: "Um leque de papel colorido emoldurado na parede, com uma jovem no meio e seus antepassados acima",
+  },
   highlights: [
     {
       picture: {
@@ -64,6 +71,16 @@ export const STORY_0_5_0: Story = {
           "Gestalten: the family tree poster with colours by side and named generations, the short panel with „Als PDF sichern“ at its foot",
       },
       prs: [169, 150, 162],
+      shot: {
+        alt: {
+          de: "Die Vorfahren von Sabine Wolf als Stammbaum auf einem Poster, unten rechts der Knopf „Als PDF sichern“",
+          en: "The ancestors of Sabine Wolf as a tree on a poster, with the button “Save as PDF” at the bottom right",
+          es: "Los antepasados de Sabine Wolf como árbol en un póster, con el botón para guardar el PDF abajo a la derecha",
+          fr: "Les ancêtres de Sabine Wolf en arbre sur une affiche, avec le bouton d'enregistrement en PDF en bas à droite",
+          pt: "Os antepassados de Sabine Wolf como árvore em um pôster, com o botão para salvar o PDF embaixo à direita",
+        },
+        name: "news-poster",
+      },
       text: {
         de: "„Gestalten“ ist jetzt für alle da, ohne Schalter in den Einstellungen. Du wählst Darstellung, Person und Teil der Familie, darunter stehen wenige zugeklappte Zeilen, und „Als PDF sichern“ wartet immer unten. Was voraussichtlich später zu Urahn Plus gehört, etwa Poster ab A3, trägt ein kleines Zeichen und ist in der Beta frei. Was du heute ohne dieses Zeichen nutzt, bleibt frei.",
         en: "“Create” is now there for everyone, without a switch in the settings. You pick the view, the person and the part of the family, a few folded rows sit below, and “Save as PDF” always waits at the foot. What will probably belong to Urahn Plus later, such as posters from A3 up, carries a small mark and is free in the beta. What you use today without that mark stays free.",
@@ -88,6 +105,16 @@ export const STORY_0_5_0: Story = {
           "Gestalten, Fächer with many generations filling the sheet, parents in the colours of their sides",
       },
       prs: [158, 156, 163, 153, 161],
+      shot: {
+        alt: {
+          de: "Die Stämme der Familie Lindner auf einem Poster, jede Herkunft in ihrer Farbe",
+          en: "The stems of the Lindner family on a poster, each origin in its own colour",
+          es: "Los troncos de la familia Lindner en un póster, cada origen con su color",
+          fr: "Les souches de la famille Lindner sur une affiche, chaque origine dans sa couleur",
+          pt: "Os troncos da família Lindner em um pôster, cada origem na sua cor",
+        },
+        name: "news-stems",
+      },
       text: {
         de: "Der Stammbaum zum Aufhängen trägt die Farben der Familienseiten, nennt die Generationen und zeigt Geschwister und das Heiratsjahr der Eltern. Ein Fächer mit vielen Generationen füllt das Blatt, auch wenn die Zweige verschieden tief reichen, und in „Stämme“ folgen die Namen der Rundung. Bei den Nachkommen siehst du, von welchem Partner ein Kind ist, und im Zeitstrahl hängt jedes Kind an beiden Eltern.",
         en: "The tree for the wall carries the colours of the family's sides, names the generations and shows siblings and the parents' wedding year. A fan with many generations fills the sheet, even when the branches reach back unevenly, and in “Stems” the names follow the curve. Among the descendants you see which partner a child comes from, and in the timeline every child hangs on both parents.",
@@ -112,6 +139,16 @@ export const STORY_0_5_0: Story = {
           "Edit page of a person, birth and death right under the name, the way on to his wife still in editing",
       },
       prs: [166],
+      shot: {
+        alt: {
+          de: "Johann Gottlieb Lindner beim Bearbeiten, Geburt und Tod direkt unter dem Namen, darunter Eltern und Geschwister",
+          en: "Johann Gottlieb Lindner while editing, birth and death right under the name, parents and siblings below",
+          es: "Johann Gottlieb Lindner en edición, nacimiento y muerte justo bajo el nombre, debajo padres y hermanos",
+          fr: "Johann Gottlieb Lindner en modification, naissance et décès juste sous le nom, puis parents, frères et sœurs",
+          pt: "Johann Gottlieb Lindner em edição, nascimento e morte logo abaixo do nome, depois pais e irmãos",
+        },
+        name: "news-edit",
+      },
       text: {
         de: "Wer einmal „Bearbeiten“ drückt, bleibt dabei, auch auf dem Weg zur nächsten Person, zur Familie oder in den Stammbaum. Was du verlässt, ist gespeichert, auch mit „Zurück“, und lässt sich mit einem Klick zurücknehmen. So trägst du eine ganze Familie ein, ohne bei jedem Schritt neu anzufangen.",
         en: "Press “Edit” once and you stay in it, on the way to the next person, the family or the tree. What you leave is saved, also with “Back”, and can be undone in one click. So you enter a whole family without starting over at every step.",

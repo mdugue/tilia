@@ -80,18 +80,68 @@ export const MARK: MarkGeometry = {
 };
 
 /**
- * The mark for 16 px slots and their multiples, drawn on a 16 unit grid so
- * that every edge falls on a whole pixel. Same construction as `MARK`, with
- * a one-pixel outer ring and a smaller core to keep both gaps open.
+ * The mark for 16 px slots and their multiples (browser tab, sidebar), set
+ * by hand on a 16 unit grid. The thin outer ring keeps both gaps open; its
+ * 1.5 px are three whole pixels on a high-density screen, and at 16 px the
+ * softer inner edge closes the breaks a one-pixel circle has.
  */
 export const MARK_PIXEL: MarkGeometry = {
   center: 8,
   core: { cy: 12, radius: 2 },
   diameter: 16,
   rings: [
-    { cy: 8, radius: 8, stroke: 1 },
+    { cy: 8, radius: 8, stroke: 1.5 },
     { cy: 10, radius: 5, stroke: 2 },
   ],
+};
+
+/** How a length of the mark falls on a drawing whose outer radius is `radius`. */
+const fitted = (length: number, radius: number): number =>
+  Math.round((length * radius) / OUTER_RADIUS);
+
+/** The gap above the core that keeps it apart from the middle ring. */
+const CORE_GAP = 2;
+
+/**
+ * The mark for small sizes: `radius` whole pixels large (at least 6), with
+ * every edge on a whole pixel, so that nothing blurs. The rings keep the
+ * places of `MARK` as closely as the grid allows; where it does not, the
+ * middle ring gives way first, then the core sinks, so that both gaps stay
+ * open and a pixel of each ring shows below the one inside it.
+ */
+export const fitMark = (radius: number): MarkGeometry => {
+  if (radius === MARK_PIXEL.center) {
+    return MARK_PIXEL;
+  }
+  const [, middle] = MARK_RINGS;
+  const middleRadius = fitted(middle?.radius ?? 0, radius);
+  const middleDrop = Math.min(
+    fitted((middle?.cy ?? MARK_CENTER) - MARK_CENTER, radius),
+    radius - middleRadius - 1
+  );
+  const coreRadius = fitted(CORE_RADIUS, radius);
+  const coreDrop = Math.min(
+    Math.ceil(((CORE_CY - MARK_CENTER) * radius) / OUTER_RADIUS),
+    middleDrop + middleRadius - coreRadius - 1
+  );
+  const roomAboveCore = coreDrop - coreRadius - (middleDrop - middleRadius);
+  const middleStroke = Math.min(
+    fitted(MARK_STROKE, radius),
+    roomAboveCore - CORE_GAP
+  );
+  const outerStroke = Math.max(
+    1,
+    Math.min(fitted(OUTER_STROKE, radius), middleStroke - 1)
+  );
+  return {
+    center: radius,
+    core: { cy: radius + coreDrop, radius: coreRadius },
+    diameter: radius * 2,
+    rings: [
+      { cy: radius, radius, stroke: outerStroke },
+      { cy: radius + middleDrop, radius: middleRadius, stroke: middleStroke },
+    ],
+  };
 };
 
 /**
@@ -139,6 +189,8 @@ export const markCircles = (
 
 /** The two grounds of the app icon: paper by day, warm anthracite at night. */
 export interface PaperScheme {
+  /** How bright the light catches the upper cut edges of a layer. */
+  edge: number;
   /** Ground at the bottom of the plate. */
   ground: string;
   /** Colour the tones mix towards: dark ink on paper, light ink at night. */
@@ -152,26 +204,31 @@ export interface PaperScheme {
 }
 
 export const PAPER_LIGHT: PaperScheme = {
+  edge: 0.42,
   ground: "#ebe4d8",
   ink: "#2e2b27",
-  shadow: "#5a4a32",
-  shadowOpacity: [0.2, 0.25],
+  shadow: "#2b2116",
+  shadowOpacity: [0.15, 0.24],
   top: "#f8f5ef",
 };
 export const PAPER_DARK: PaperScheme = {
+  edge: 0.2,
   ground: "#24221e",
   ink: "#e6ddcd",
   shadow: "#000000",
-  shadowOpacity: [0.5, 0.55],
+  shadowOpacity: [0.18, 0.28],
   top: "#36322c",
 };
 
 export interface PlateIconOptions {
   /** Corner radius as a share of the edge; 0 leaves a full-bleed square. */
   corner: number;
+  /** The drawing of the mark; small plates get one from `fitMark`. */
+  geometry?: MarkGeometry;
   /**
-   * Each layer casts a soft shadow and catches light at its top, as if cut
-   * from paper. Meant for 64 px and up; smaller plates stay flat.
+   * Each layer casts a soft shadow and catches light on its cut edges, as a
+   * thin sheet of paper does. Meant for 64 px and up; smaller plates stay
+   * flat.
    */
   layered: boolean;
   /** Share of the edge the mark's diameter covers. */
@@ -210,48 +267,169 @@ export const markLayerPaths = ({
   circlePath(center, core.cy, core.radius),
 ];
 
-/** Shadow sizes in mark units: a long soft one and a short one underneath. */
-const LAYER_SHADOW = { long: [0.75, 0.6], short: [0.17, 0.13] } as const;
+/**
+ * One corner of Apple's continuous rounded rectangle, in corner radii from
+ * the corner itself: two end points of the straight edges and three curves
+ * between them. The curve starts earlier than a circle's and has no visible
+ * joint with the edge.
+ */
+const CORNER_START = 1.5287;
+const CORNER_CURVES = [
+  [1.0885, 0, 0.8684, 0, 0.6315, 0.0749],
+  [0.3728, 0.1691, 0.1691, 0.3728, 0.0749, 0.6315],
+  [0, 0.8684, 0, 1.0885, 0, CORNER_START],
+] as const;
+
+/** The outline of the plate, `inset` units inside its edge. */
+export const platePath = (corner: number, inset = 0): string => {
+  const near = inset;
+  const far = PLATE_EDGE - inset;
+  if (corner === 0) {
+    return `M ${near} ${near} H ${far} V ${far} H ${near} Z`;
+  }
+  const radius = PLATE_EDGE * corner - inset;
+  /** Turns "along the edge we come from, along the next one" into x and y. */
+  const corners: ((back: number, on: number) => [number, number])[] = [
+    (back, on) => [far - back, near + on],
+    (back, on) => [far - on, far - back],
+    (back, on) => [near + back, far - on],
+    (back, on) => [near + on, near + back],
+  ];
+  const parts = corners.map((place) => {
+    const point = (back: number, on: number): string =>
+      place(back * radius, on * radius)
+        .map(round)
+        .join(" ");
+    const curves = CORNER_CURVES.map(
+      ([x1, y1, x2, y2, x, y]) =>
+        `C ${point(x1, y1)} ${point(x2, y2)} ${point(x, y)}`
+    );
+    return `L ${point(CORNER_START, 0)} ${curves.join(" ")}`;
+  });
+  return `M${parts.join(" ").slice(1)} Z`;
+};
+
+/** Shadow sizes in mark units: a wide soft one and a contact shadow. */
+const LAYER_SHADOW = { long: [0.6, 0.7], short: [0.14, 0.12] } as const;
+/** How thick the lit and the shaded cut edge of a layer are, in mark units. */
+const CUT_EDGE = 0.16;
+const SHADED_EDGE = 0.14;
+
+/** The part of a shape's edge that faces up (`dy` > 0) or down, coloured. */
+const cut = (name: string, dy: number, color: string, opacity: number) =>
+  `<feOffset in="SourceAlpha" dy="${dy}" result="${name}-moved" /><feComposite in="SourceAlpha" in2="${name}-moved" operator="out" result="${name}-line" /><feFlood flood-color="${color}" flood-opacity="${opacity}" /><feComposite in2="${name}-line" operator="in" result="${name}" />`;
+
+/**
+ * A sheet of paper: a line of light where the cut faces up, a line of shade
+ * where it faces down, and two shadows on what lies below.
+ */
+const paperFilter = (scheme: PaperScheme): string => {
+  const [longY, longBlur] = LAYER_SHADOW.long;
+  const [shortY, shortBlur] = LAYER_SHADOW.short;
+  const [longOpacity, shortOpacity] = scheme.shadowOpacity;
+  const shadow = (name: string, dy: number, blur: number, opacity: number) =>
+    `<feGaussianBlur in="SourceAlpha" stdDeviation="${blur}" /><feOffset dy="${dy}" result="${name}-shape" /><feFlood flood-color="${scheme.shadow}" flood-opacity="${opacity}" /><feComposite in2="${name}-shape" operator="in" result="${name}" />`;
+  const merged = ["long", "short", "SourceGraphic", "shade", "lit"]
+    .map((name) => `<feMergeNode in="${name}" />`)
+    .join("");
+  return `<filter id="paper" x="-30%" y="-30%" width="160%" height="170%" color-interpolation-filters="sRGB">${shadow("long", longY, longBlur, longOpacity)}${shadow("short", shortY, shortBlur, shortOpacity)}${cut("lit", CUT_EDGE, "#ffffff", scheme.edge)}${cut("shade", -CUT_EDGE, scheme.shadow, SHADED_EDGE)}<feMerge>${merged}</feMerge></filter>`;
+};
+
+/** Light from above lifts a layer's top this far; its bottom is its tone. */
+const LAYER_LIGHT = 0.12;
+const WARM_LIGHT = "#fff4e2";
+/** A hairline that keeps the plate's edge visible on a white ground. */
+const RIM = { opacity: 0.1, width: 4 } as const;
 
 /** The app icon: the mark in tones of ink on a plate of paper. */
 export const plateIconSvg = ({
   corner,
+  geometry = MARK,
   layered,
   markScale,
   scheme,
   tones,
 }: PlateIconOptions): string => {
-  const radius = round(PLATE_EDGE * corner);
-  const [longOpacity, shortOpacity] = scheme.shadowOpacity;
   const defs = [
     `<linearGradient id="ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${scheme.top}" /><stop offset="1" stop-color="${scheme.ground}" /></linearGradient>`,
   ];
   if (layered) {
-    const [longY, longBlur] = LAYER_SHADOW.long;
-    const [shortY, shortBlur] = LAYER_SHADOW.short;
-    defs.push(
-      `<filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="${longY}" stdDeviation="${longBlur}" flood-color="${scheme.shadow}" flood-opacity="${longOpacity}" /><feDropShadow dx="0" dy="${shortY}" stdDeviation="${shortBlur}" flood-color="${scheme.shadow}" flood-opacity="${shortOpacity}" /></filter>`,
-      `<linearGradient id="light" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.22" /><stop offset="0.5" stop-color="#ffffff" stop-opacity="0" /><stop offset="1" stop-color="#000000" stop-opacity="0.06" /></linearGradient>`
-    );
+    defs.push(paperFilter(scheme));
   }
-  const layers = markLayerPaths().map((path, index) => {
+  const layers = markLayerPaths(geometry).map((path, index) => {
     const color = mixHex(scheme.ink, scheme.ground, tones[index] ?? 1);
-    const shape = `<path d="${path}" fill="${color}" fill-rule="evenodd" />`;
-    return layered
-      ? `<g filter="url(#shadow)">${shape}<path d="${path}" fill="url(#light)" fill-rule="evenodd" /></g>`
-      : shape;
+    if (!layered) {
+      return `<path d="${path}" fill="${color}" fill-rule="evenodd" />`;
+    }
+    const id = `layer-${index}`;
+    defs.push(
+      `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${mixHex(WARM_LIGHT, color, LAYER_LIGHT)}" /><stop offset="1" stop-color="${color}" /></linearGradient>`
+    );
+    return `<path d="${path}" fill="url(#${id})" fill-rule="evenodd" filter="url(#paper)" />`;
   });
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${PLATE_EDGE} ${PLATE_EDGE}"><defs>${defs.join("")}</defs><rect width="${PLATE_EDGE}" height="${PLATE_EDGE}" rx="${radius}" fill="url(#ground)" /><g transform="${markTransform(PLATE_EDGE, markScale)}">${layers.join("")}</g></svg>`;
+  const rim =
+    layered && corner > 0
+      ? `<path d="${platePath(corner, RIM.width / 2)}" fill="none" stroke="${scheme.shadow}" stroke-opacity="${RIM.opacity}" stroke-width="${RIM.width}" />`
+      : "";
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${PLATE_EDGE} ${PLATE_EDGE}"><defs>${defs.join("")}</defs><path d="${platePath(corner)}" fill="url(#ground)" />${rim}<g transform="${markTransform(PLATE_EDGE, markScale, geometry)}">${layers.join("")}</g></svg>`;
 };
 
-/** The mark alone on a transparent square, one colour, tones as opacity. */
+/** Below this edge the layers' shadows would only blur the mark. */
+const LAYERED_EDGE = 64;
+/** Up to this edge the mark is larger, stronger and drawn on whole pixels. */
+const SMALL_EDGE = 50;
+const PLATE_MARK_SCALE = 0.6;
+const SMALL_MARK_SCALE = 0.7;
+/** Smaller than this the core and the middle ring run into each other. */
+const SMALLEST_RADIUS = 6;
+
+/** The light plate drawn for exactly `size` pixels, as every icon shows it. */
+export const plateIconFor = (size: number, corner: number): string => {
+  if (size > SMALL_EDGE) {
+    return plateIconSvg({
+      corner,
+      layered: size >= LAYERED_EDGE,
+      markScale: PLATE_MARK_SCALE,
+      scheme: PAPER_LIGHT,
+      tones: MARK_TONES,
+    });
+  }
+  const radius = Math.max(
+    SMALLEST_RADIUS,
+    Math.round((size * SMALL_MARK_SCALE) / 2)
+  );
+  const geometry = fitMark(radius);
+  return plateIconSvg({
+    corner,
+    geometry,
+    layered: false,
+    markScale: geometry.diameter / size,
+    scheme: PAPER_LIGHT,
+    tones: MARK_TONES_SMALL,
+  });
+};
+
+/**
+ * The mark alone on a transparent square, one colour, tones as opacity. A
+ * layer is cut out of the ones below it, so no seam shows where they meet.
+ */
 export const bareMarkSvg = (
   color: string,
   markScale: number,
   tones: readonly number[]
 ): string => {
-  const paints = tones.map((opacity) => ({ color, opacity }));
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${PLATE_EDGE} ${PLATE_EDGE}"><g transform="${markTransform(PLATE_EDGE, markScale)}">${markCircles(paints)}</g></svg>`;
+  const { core, rings } = MARK;
+  const [, middle] = rings;
+  const upper = [middle, core].filter((shape) => shape !== undefined);
+  const masks = upper.map(
+    ({ cy, radius }, index) =>
+      `<mask id="below-${index}" maskUnits="userSpaceOnUse" x="0" y="0" width="${MARK_VIEW_BOX}" height="${MARK_VIEW_BOX}"><rect width="${MARK_VIEW_BOX}" height="${MARK_VIEW_BOX}" fill="#fff" /><circle cx="${MARK_CENTER}" cy="${cy}" r="${radius}" fill="#000" /></mask>`
+  );
+  const layers = markLayerPaths().map((path, index) => {
+    const mask = index < upper.length ? ` mask="url(#below-${index})"` : "";
+    return `<path d="${path}" fill="${color}" fill-opacity="${tones[index] ?? 1}" fill-rule="evenodd"${mask} />`;
+  });
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${PLATE_EDGE} ${PLATE_EDGE}"><defs>${masks.join("")}</defs><g transform="${markTransform(PLATE_EDGE, markScale)}">${layers.join("")}</g></svg>`;
 };
 
 const HEX_RADIX = 16;
@@ -285,6 +463,17 @@ export const LIGHT_SCHEME: SchemeColors = {
 export const DARK_SCHEME: SchemeColors = {
   background: "#171716",
   foreground: "#ecebe7",
+};
+
+/** The mark by itself in opaque tones, edge to edge, for print and large sizes. */
+export const markSvg = (scheme: SchemeColors): string => {
+  const inset = MARK_CENTER - OUTER_RADIUS;
+  const circles = markCircles(
+    MARK_TONES.map((tone) => ({
+      color: mixHex(scheme.foreground, scheme.background, tone),
+    }))
+  );
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${inset} ${inset} ${MARK_DIAMETER} ${MARK_DIAMETER}">${circles}</svg>\n`;
 };
 
 /**

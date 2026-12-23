@@ -219,15 +219,15 @@ ol {
 }
 
 .mark-outer {
-  stroke: color-mix(in srgb, var(--text) 36%, var(--page));
+  stroke: color-mix(in srgb, var(--text) 48%, var(--page));
 }
 
 .mark-inner {
-  stroke: color-mix(in srgb, var(--text) 60%, var(--page));
+  stroke: color-mix(in srgb, var(--text) 68%, var(--page));
 }
 
 .mark-core {
-  fill: color-mix(in srgb, var(--text) 84%, var(--page));
+  fill: color-mix(in srgb, var(--text) 90%, var(--page));
 }
 
 .brand-name {
@@ -2042,6 +2042,10 @@ main {
 
 .news-highlight-large h2 {
   margin-block-end: 0.25rem;
+}
+
+.news-release-page > .news-hero {
+  margin-block-start: 1.5rem;
 }
 
 .news-highlight-large .shot {
