@@ -26,7 +26,7 @@ Look at the change where it is hard: in the demo family and, for lists, charts a
 
 ## 3. What CI checks and this does not
 
-- `cargo check` of the desktop shell, on Linux, macOS and Windows. A change under `apps/desktop/src-tauri` is verified only once CI has run.
+- The desktop shell: `cargo test` on Linux, and `cargo check` on macOS and Windows when `apps/desktop/src-tauri` changed. A change under `apps/desktop/src-tauri` is verified only once CI has run.
 - The whole end-to-end suite in three shards.
 
 ## Report
