@@ -142,8 +142,6 @@ test("a hidden tab keeps a pool it just took over for a while", async () => {
   expect(state().matches({ leading: "fresh" })).toBe(true);
 
   await pass(HANDOVER_COOLDOWN_MS);
-  tab.send(SEEN_B);
-  await settle();
   expect(state().matches("seeking")).toBe(true);
 });
 
@@ -184,4 +182,23 @@ test("a word from a tab that does not lead changes nothing", () => {
   tab.send({ tab: "b", type: "resign" });
   expect(state().matches("following")).toBe(true);
   expect(did).toEqual(["move to leader"]);
+});
+
+test("a tab whose worker did not load passes the lock on and does not queue", async () => {
+  const { did, pass, state, tab } = createTab();
+  tab.send(LEAD_A);
+  tab.send({ type: "workerFailed" });
+  tab.send({ takeover: true, type: "granted" });
+  await pass(HANDOVER_SETTLE_MS);
+
+  expect(state().matches("following")).toBe(true);
+  expect(did).toEqual(["move to leader", "let go"]);
+});
+
+test("a tab that keeps its own databases passes the lock on", () => {
+  const { did, state, tab } = createTab();
+  tab.send({ shared: false, tab: "a", type: "lead" });
+  tab.send({ takeover: true, type: "granted" });
+  expect(state().matches("alone")).toBe(true);
+  expect(did).toEqual(["move to worker", "let go"]);
 });

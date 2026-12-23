@@ -47,6 +47,8 @@ export const HANDOVER_COOLDOWN_MS = 5000;
 export const STEP_BACK_MS = 1000;
 
 interface TabContext {
+  /** Whether the worker of this tab can take the pool. */
+  able: boolean;
   /** The tab this one sends its requests to. */
   leader: string | null;
   /** Whether this tab is on screen. */
@@ -101,6 +103,10 @@ export const createTabMachine = (effects: TabEffects) => {
     { context, event }: { context: TabContext; event: { takeover: boolean } },
     enq: Enqueue
   ) => {
+    if (!context.able) {
+      enq(effects.letGo);
+      return {};
+    }
     if (event.takeover) {
       return { target: "takingOver" };
     }
@@ -160,6 +166,8 @@ export const createTabMachine = (effects: TabEffects) => {
         seen: types<{ shown: boolean; tab: string }>(),
         vacant: types<{ tab: string }>(),
         who: types<object>(),
+        /** The worker of this tab did not load: it never answers. */
+        workerFailed: types<object>(),
         /** This tab came on screen or went off it. */
         shown: types<{ shown: boolean }>(),
       },
@@ -167,6 +175,7 @@ export const createTabMachine = (effects: TabEffects) => {
     },
   }).createMachine({
     context: ({ input }) => ({
+      able: true,
       leader: null,
       shown: input.shown,
       shownTabs: [],
@@ -180,6 +189,7 @@ export const createTabMachine = (effects: TabEffects) => {
       },
       seen: ({ context, event }) => ({ context: withTab(context, event) }),
       shown: ({ event }) => ({ context: { shown: event.shown } }),
+      workerFailed: () => ({ context: { able: false } }),
     },
     states: {
       /** No tab leads that this one knows of; it waits in line for the lock. */
@@ -216,7 +226,7 @@ export const createTabMachine = (effects: TabEffects) => {
                 : "leading.settled",
             };
           },
-          onError: { target: "broken" },
+          onError: () => ({ context: { able: false }, target: "broken" }),
           src: "startPool",
         },
         tags: ["here"],
@@ -266,9 +276,11 @@ export const createTabMachine = (effects: TabEffects) => {
            */
           steppingBack: {
             after: {
-              stepBack: (_, enq) => {
+              stepBack: ({ context }, enq) => {
                 enq(effects.letGo);
-                enq(effects.queueForLock);
+                if (context.able) {
+                  enq(effects.queueForLock);
+                }
                 return { target: "#tab.seeking" };
               },
             },
@@ -291,7 +303,13 @@ export const createTabMachine = (effects: TabEffects) => {
         },
         states: {
           /** Just taken over: the pool does not go on at once. */
-          fresh: { after: { cooldown: { target: "settled" } } },
+          fresh: {
+            after: {
+              cooldown: ({ context }) => ({
+                target: shouldLeave(context) ? "checking" : "settled",
+              }),
+            },
+          },
           settled: {
             on: {
               seen: ({ context, event }) =>
@@ -355,7 +373,7 @@ export const createTabMachine = (effects: TabEffects) => {
       alone: { tags: ["here"] },
       /**
        * SQLite did not start in this tab. Its worker says why to whoever
-       * asks; the lock goes to a tab where it may.
+       * asks; the lock goes to a tab where it may, for good.
        */
       broken: {
         entry: (_, enq) => {
@@ -366,7 +384,6 @@ export const createTabMachine = (effects: TabEffects) => {
             if (!event.shared) {
               return {};
             }
-            enq(effects.queueForLock);
             enq(effects.moveTo, "leader");
             return { context: { leader: event.tab }, target: "following" };
           },

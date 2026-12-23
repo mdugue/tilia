@@ -216,10 +216,14 @@ export const createTabLink = ({
   /** What the link itself needs to know from this tab's worker. */
   const ownWorker = createRpcClient(worker);
 
+  /** An error before the first answer means that the worker did not load. */
+  let workerAnswers = false;
+
   worker.addEventListener("message", ({ data }) => {
     if (!isResponseEnvelope(data)) {
       return;
     }
+    workerAnswers = true;
     const route = routes.get(data.id);
     if (!route) {
       return;
@@ -247,6 +251,9 @@ export const createTabLink = ({
           to: route.to,
         });
       }
+    }
+    if (!workerAnswers) {
+      tabs.send({ type: "workerFailed" });
     }
     for (const listener of listeners.error) {
       listener(event);
@@ -332,9 +339,11 @@ export const createTabLink = ({
       }
     }, NO_LEADER_MS);
   };
-  const hold = (envelope: RequestEnvelope): void => {
-    held.push(envelope);
-    waitForLeader();
+  const hold = (...envelopes: RequestEnvelope[]): void => {
+    held.push(...envelopes);
+    if (held.length > 0) {
+      waitForLeader();
+    }
   };
   const takeHeld = (): RequestEnvelope[] => {
     if (patience) {
@@ -366,14 +375,17 @@ export const createTabLink = ({
   const tabs = createActor(
     createTabMachine({
       leaderGone: (leader, orderly) => {
+        const isLost = ({ request }: RequestEnvelope): boolean =>
+          !orderly && request.type === "batch";
         const unanswered = [...sent.values()];
         sent.clear();
-        for (const envelope of unanswered) {
-          if (!orderly && envelope.request.type === "batch") {
-            answer(envelope.request, lostAnswer(envelope.id));
-          } else {
-            hold(envelope);
-          }
+        // They are older than what already waits, and changes keep their order.
+        hold(
+          ...unanswered.filter((envelope) => !isLost(envelope)),
+          ...held.splice(0)
+        );
+        for (const envelope of unanswered.filter(isLost)) {
+          answer(envelope.request, lostAnswer(envelope.id));
         }
         if (!orderly) {
           for (const project of visitors.keys()) {

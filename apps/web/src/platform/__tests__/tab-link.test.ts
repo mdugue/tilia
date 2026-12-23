@@ -404,3 +404,43 @@ test("a tab whose worker does not start leaves the pool to the next", async () =
   await openTree(second.rpc, 7);
   expect(await tabOf(second.rpc, 7)).toBe("second");
 });
+
+test("a tab whose worker did not load never keeps the pool from the others", async () => {
+  const browser = createBrowser();
+  const first = openTab(browser, "first");
+  await settle();
+  const second = openTab(browser, "second");
+  await settle();
+  second.worker.crash();
+  const third = openTab(browser, "third");
+  await openTree(third.rpc, 7);
+
+  first.worker.die();
+  browser.close("first");
+  expect(await tabOf(third.rpc, 7)).toBe("third");
+  await openTree(second.rpc, 9);
+  expect(await tabOf(second.rpc, 9)).toBe("third");
+});
+
+test("changes keep their order when the leading tab goes", async () => {
+  const browser = createBrowser();
+  const first = openTab(browser, "first", { shown: () => false });
+  await settle();
+  const second = openTab(browser, "second", { shown: () => false });
+  await openTree(second.rpc, 7);
+
+  first.worker.die();
+  const query = tabOf(second.rpc, 7);
+  await settle();
+  browser.close("first");
+  await settle();
+  const batch = second.rpc.call({ db: 7, statements: [], type: "batch" });
+  await query;
+  await batch;
+  expect(second.worker.asked.map((request) => request.type)).toEqual([
+    "init",
+    "open",
+    "query",
+    "batch",
+  ]);
+});
