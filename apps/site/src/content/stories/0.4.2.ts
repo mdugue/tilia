@@ -22,11 +22,11 @@ export const STORY_0_4_2: Story = {
     pt: "Em casa no Windows 11, uma fonte para muitos dados",
   },
   hero: {
-    de: "Ein aufgeschlagenes Buch aus Papier, von dem Streifen zu neun Porträts ringsum führen",
-    en: "An open paper book with strips leading from it to nine portraits all around",
-    es: "Un libro de papel abierto del que salen tiras hacia nueve retratos a su alrededor",
-    fr: "Un livre de papier ouvert d'où partent des bandes vers neuf portraits tout autour",
-    pt: "Um livro de papel aberto de onde saem tiras para nove retratos ao redor",
+    de: "Ein aufgeschlagenes Buch aus Papier, von dem feine Fäden zu neun Porträts ringsum führen",
+    en: "An open paper book with fine threads leading from it to nine portraits all around",
+    es: "Un libro de papel abierto del que salen hilos finos hacia nueve retratos a su alrededor",
+    fr: "Un livre de papier ouvert d'où partent des fils fins vers neuf portraits tout autour",
+    pt: "Um livro de papel aberto de onde saem fios finos para nove retratos ao redor",
   },
   highlights: [
     {

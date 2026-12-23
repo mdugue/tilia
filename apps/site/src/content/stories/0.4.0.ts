@@ -88,11 +88,11 @@ export const STORY_0_4_0: Story = {
     pt: "Cada dado com sua fonte",
   },
   hero: {
-    de: "Ein Papierstreifen führt vom Porträt einer Frau zu einer markierten Zeile in einem aufgeschlagenen Buch aus Papier",
-    en: "A strip of paper leads from the portrait of a woman to a marked line in an open paper book",
-    es: "Una tira de papel lleva del retrato de una mujer a una línea marcada en un libro de papel abierto",
-    fr: "Une bande de papier relie le portrait d'une femme à une ligne surlignée dans un livre de papier ouvert",
-    pt: "Uma tira de papel leva do retrato de uma mulher a uma linha marcada em um livro de papel aberto",
+    de: "Ein feiner Papierfaden führt vom Porträt einer Frau zu einer markierten Zeile in einem aufgeschlagenen Buch aus Papier",
+    en: "A fine thread of paper leads from the portrait of a woman to a marked line in an open paper book",
+    es: "Un hilo fino de papel lleva del retrato de una mujer a una línea marcada en un libro de papel abierto",
+    fr: "Un fin fil de papier relie le portrait d'une femme à une ligne surlignée dans un livre de papier ouvert",
+    pt: "Um fio fino de papel leva do retrato de uma mulher a uma linha marcada em um livro de papel aberto",
   },
   highlights: [
     {
