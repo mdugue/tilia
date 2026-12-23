@@ -18,6 +18,7 @@ const box = (
   partners,
   personId,
   text: { name: personId, partners: [], years: "" },
+  width: 48,
   x,
   y,
 });

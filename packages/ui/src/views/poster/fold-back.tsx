@@ -23,6 +23,7 @@ import { FoldCover } from "./fold-cover";
 import { fittedSize } from "./metrics";
 import type { Measure } from "./metrics";
 import type { Panels } from "./paper";
+import { personMark } from "./pick";
 
 /*
  * The back of a folded plan. Folded as the steps say, the panel at the top
@@ -102,7 +103,7 @@ const Register = ({
         if (!place) {
           return null;
         }
-        const { squares, name, years, letter } = line;
+        const { squares, name, personId, years, letter } = line;
         const between = years ? "  " : "";
         const room = wide - LETTER_ROOM - (measure(squares, true) + 1) * text;
         const size = fittedSize(
@@ -112,7 +113,7 @@ const Register = ({
           measure
         );
         return (
-          <g>
+          <g {...personMark(personId)}>
             {letter ? (
               <text
                 fill={muted}
@@ -190,11 +191,11 @@ const Entries = ({
   return (
     <g>
       <PartHead at={head} heading={part.heading} howTo={howTo} pens={pens} />
-      {entries.map(({ lines, name, squares, x, y }) => {
+      {entries.map(({ lines, name, personId, squares, x, y }) => {
         const foot = y + LINE_TEXT;
         const room = wide - (measure(squares, true) + 1) * LINE_TEXT;
         return (
-          <g>
+          <g {...personMark(personId)}>
             <text
               fill={ink}
               fontSize={fittedSize(name, LINE_TEXT, room, measure, true)}

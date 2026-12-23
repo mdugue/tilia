@@ -655,26 +655,30 @@ export const PosterArt = ({
         x={-bleed}
         y={-bleed}
       />
-      <rect
-        {...TITLE_MARK}
-        fill="none"
-        height={frame.head}
-        pointerEvents="all"
-        width={width - 2 * frame.margin}
-        x={frame.margin}
-        y={frame.margin}
-      />
-      <TitleArt
-        align={align}
-        colours={colours}
-        frame={frame}
-        left={flush ? left : frame.margin}
-        measure={style.titleMeasure}
-        nameFont={nameFontOf(style.font)}
-        right={flush ? left + drawnWidth : width - frame.margin}
-        subtitle={style.subtitle}
-        title={style.title}
-      />
+      {layout.untitled ? null : (
+        <>
+          <rect
+            {...TITLE_MARK}
+            fill="none"
+            height={frame.head}
+            pointerEvents="all"
+            width={width - 2 * frame.margin}
+            x={frame.margin}
+            y={frame.margin}
+          />
+          <TitleArt
+            align={align}
+            colours={colours}
+            frame={frame}
+            left={flush ? left : frame.margin}
+            measure={style.titleMeasure}
+            nameFont={nameFontOf(style.font)}
+            right={flush ? left + drawnWidth : width - frame.margin}
+            subtitle={style.subtitle}
+            title={style.title}
+          />
+        </>
+      )}
       <g transform={`translate(${left} ${top}) scale(${scale})`}>
         <Drawing
           layout={layout}

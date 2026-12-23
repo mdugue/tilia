@@ -60,6 +60,7 @@ export default {
     "{{count}} personne, environ {{width}} × {{height}} cm en taille réelle.",
   natural_other:
     "{{count}} personnes, environ {{width}} × {{height}} cm en taille réelle.",
+  titleShown: "Afficher le titre",
   titleField: "Titre",
   theme: {
     label: "Fond",
@@ -123,8 +124,6 @@ export default {
     "Le PDF contient chaque feuille avec ses traits de coupe, et en tête une page qui montre où va chacune. À l’impression, choisissez « Taille réelle » ou 100 %.",
   laying: "Un instant, l'affiche se met en place.",
   layingHint: "Pour une grande famille, cela prend une ou deux secondes.",
-  previewHint:
-    "Faites glisser pour déplacer l'affiche ; la molette ou deux doigts zooment.",
   kind: {
     label: "Type d'affiche",
     tree: "Arbre",
@@ -337,6 +336,7 @@ export default {
     },
     motif: {
       label: "Motif",
+      plan: "La carte",
       lines: "Lignes",
       letter: "Initiale",
       none: "Aucun",

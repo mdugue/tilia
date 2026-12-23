@@ -10,6 +10,7 @@ import type { BackWords } from "./back-content";
 import { countsOf, dedicationsIn, MOST_COVERS, placeBack } from "./back-parts";
 import type { BackCounts, FoldBack, RegisterLine } from "./back-parts";
 import { castOf } from "./cast";
+import { coverPictureOf } from "./cover-picture";
 import { chooseFold, judgeForms } from "./fold";
 import type { FoldFit, FoldForm } from "./fold";
 import { onFoldedSheet } from "./fold-dodge";
@@ -156,6 +157,7 @@ export interface BackText {
 /** What a plan's back carries, as chosen, and how much of it finds room; `null` where it stays blank. */
 export const usePlanBack = (
   letters: readonly Letter[],
+  layout: PosterLayout | null,
   fit: FoldFit | undefined,
   options: PosterOptions | null,
   look: PosterLook,
@@ -205,14 +207,23 @@ export const usePlanBack = (
     const [first = ""] = FIRST_LETTER.exec(written) ?? [];
     return first.toLocaleUpperCase();
   }, [snapshot, rootId]);
+  const picture = useMemo(
+    () =>
+      foldCover && foldMotif === "plan" && layout
+        ? coverPictureOf(layout)
+        : null,
+    [foldCover, foldMotif, layout]
+  );
+  const kind = options ? t(`kind.${options.kind}`) : "";
   return useMemo(() => {
     if (!(fit && (foldCover || foldRegister || gaps || lives || foldNotes))) {
       return { back: null, counts: NO_COUNTS };
     }
     const lines = letters.flatMap(({ letter, lines: under }) =>
-      under.map(({ name, squares, years }, index): RegisterLine => ({
+      under.map(({ name, personId, squares, years }, index): RegisterLine => ({
         letter: index === 0 ? letter : null,
         name,
+        personId,
         squares,
         years,
       }))
@@ -221,8 +232,10 @@ export const usePlanBack = (
       cover: foldCover,
       coverLook: {
         ground: foldGround,
+        kind,
         letter: initial,
         motif: foldMotif,
+        picture,
         seed: lines.map(({ name }) => name).join("\n"),
       },
       dedication: "",
@@ -258,8 +271,10 @@ export const usePlanBack = (
     foldNotes,
     initial,
     gaps,
+    kind,
     lives,
     measure,
+    picture,
     t,
   ]);
 };

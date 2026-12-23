@@ -11,6 +11,7 @@ import { entryWidth, legendEntries, OTHER, SIDES } from "./colours";
 import type { HueOrder, LegendEntry } from "./colours";
 import { netsOf } from "./everyone";
 import { groupsOf } from "./everyone/groups";
+import type { Groups } from "./everyone/groups";
 import { kinOf } from "./everyone/kin";
 import { hasSides, layoutFanPoster } from "./fan";
 import type { FanForm, FanPoster, FanWords } from "./fan";
@@ -21,7 +22,13 @@ import type { Anchor, JoinLine, Point } from "./joins";
 import type { PosterKind, PosterPart } from "./kinds";
 import { narrowestSplit } from "./metrics";
 import type { Measure } from "./metrics";
-import { flowRows, FOOT_DOT, NAME_SIZE } from "./paper";
+import {
+  flowRows,
+  FOOT_DOT,
+  GOOD_SHARE,
+  MM_PER_POINT,
+  NAME_SIZE,
+} from "./paper";
 import type { Panels } from "./paper";
 import type { PosterPeriod } from "./periods";
 import { birthKey } from "./rings";
@@ -102,6 +109,8 @@ export interface PosterOptions extends Casting {
   arrangement: Arrangement;
   /** Whether the poster names what its colours stand for. */
   legend: boolean;
+  /** Whether the sheet carries no title. */
+  untitled?: boolean;
   /** A fan's children under both parents (`layoutFanPoster`). */
   families: boolean;
   /** On a fan, the fields of unknown ancestors left empty rather than out. */
@@ -136,6 +145,7 @@ interface BuildOptions extends PosterOptions {
 /** Told how far a long layout has come, from 0 to 1. */
 type Progress = (share: number) => void;
 
+/** Width of a box where nothing asks for a narrower one. */
 export const BOX_WIDTH = 48;
 /** Room inside a box, around its contents. */
 export const BOX_PAD = 3;
@@ -145,25 +155,37 @@ export const PARTNER_SIZE = 2.7;
 export const PARTNER_YEARS_SIZE = 2.4;
 /** Height of the year two people married, over the line between them. */
 export const COUPLE_SIZE = 2.6;
-/** Room for a name in a box, in mm: names stand in the middle of it. */
-export const NAME_ROOM = BOX_WIDTH - 2 * BOX_PAD;
+/** Room for a name in a box of `width` mm: names stand in the middle of it. */
+export const nameRoom = (width: number): number => width - 2 * BOX_PAD;
+
+/** A name takes at most this many lines in its box. */
+const MOST_NAME_LINES = 3;
 
 /**
- * A name in a box: on one line where it fits, else in the two lines that
- * leave the wider one narrowest, and smaller where even they do not fit.
+ * A name in a box of `boxWidth` mm: on one line where it fits, else on two
+ * or three, cut where the widest is narrowest, and smaller where even they
+ * do not fit.
  */
 export const boxName = (
   text: string,
-  measure: Measure
+  measure: Measure,
+  boxWidth: number
 ): { lines: string[]; fontSize: number; width: number } => {
   const bold = (line: string) => measure(line, true);
-  const whole = bold(text);
-  const two = whole * NAME_SIZE > NAME_ROOM ? narrowestSplit(text, bold) : null;
-  const better = two !== null && two.width < whole;
-  const lines = better ? two.lines : [text];
-  const widest = better ? two.width : whole;
-  const fontSize = Math.min(NAME_SIZE, NAME_ROOM / Math.max(widest, 1));
-  return { fontSize, lines, width: widest * fontSize };
+  const room = nameRoom(boxWidth);
+  let best = { lines: [text], width: bold(text) };
+  for (
+    let count = 2;
+    count <= MOST_NAME_LINES && best.width * NAME_SIZE > room;
+    count += 1
+  ) {
+    const split = narrowestSplit(text, bold, count);
+    if (split && split.width < best.width) {
+      best = split;
+    }
+  }
+  const fontSize = Math.min(NAME_SIZE, room / Math.max(best.width, 1));
+  return { fontSize, lines: best.lines, width: best.width * fontSize };
 };
 
 /** Before a partner's name in a box: "∞ ", or numbered where there are several. */
@@ -209,6 +231,7 @@ interface PlacedBox {
   from: number | null;
   x: number;
   y: number;
+  width: number;
   height: number;
   generation: number;
 }
@@ -259,6 +282,8 @@ export interface PosterLayout {
    * (`sheetFrame`).
    */
   foot?: number;
+  /** The sheet carries no title: its room goes to the drawing. */
+  untitled?: boolean;
   /** On a sheet to fold: its panels, and where the drawing stands on it, in mm. */
   fold?: { panels: Panels; left: number; top: number };
   /** One fan around a person (kind "fan"). */
@@ -366,28 +391,34 @@ const picturedOf = (node: Partial<Pictured>): Partial<Pictured> => ({
 /** Lines of a box's name, as `boxName` sets them in tree-art. */
 export const NAME_LEADING = 1.2;
 
+/** Lines of a name that a box without partners holds as it is. */
+const FREE_NAME_LINES = 2;
+
 /**
- * A name set on two lines pushes the partners under it further down, so a
- * box with partners grows by that line.
+ * Every further line of a name pushes the partners under it down, so a box
+ * with partners grows by it; one without has room for a second line.
  */
 const roomForNames = (
   node: TreeNode,
   words: PosterWords,
-  portraitOf: (personId: string) => Pictured | null
+  portraitOf: (personId: string) => Pictured | null,
+  boxWidth = BOX_WIDTH
 ): TreeNode => {
   const children = node.children.map((child) =>
-    roomForNames(child, words, portraitOf)
+    roomForNames(child, words, portraitOf, boxWidth)
   );
   const pictured = portraitOf(node.personId) ?? {};
-  if (node.partners.length === 0) {
-    return { ...node, ...pictured, children };
-  }
-  const { lines, fontSize } = boxName(words.name(node.personId), words.width);
+  const { lines, fontSize } = boxName(
+    words.name(node.personId),
+    words.width,
+    boxWidth
+  );
+  const held = node.partners.length === 0 ? FREE_NAME_LINES : 1;
   return {
     ...node,
     ...pictured,
     children,
-    extra: (lines.length - 1) * fontSize * NAME_LEADING,
+    extra: Math.max(0, lines.length - held) * fontSize * NAME_LEADING,
   };
 };
 
@@ -566,14 +597,14 @@ export const namesIn = (
 ): (readonly [string, number, number])[] => [
   [
     box.personId,
-    box.x + BOX_WIDTH / 2,
+    box.x + box.width / 2,
     box.y + NAME_LINE + (box.portrait ? PORTRAIT_ROOM : 0),
   ],
   ...box.partners.map(
     (partner, index) =>
       [
         partner,
-        box.x + BOX_WIDTH / 2,
+        box.x + box.width / 2,
         // Counted up from the foot, since a name on two lines makes the box taller.
         box.y + box.height - (box.partners.length - index) * PARTNER_HEIGHT,
       ] as const
@@ -729,6 +760,7 @@ const drawTree = (
       partners: item.node.partners,
       personId: item.node.personId,
       ...picturedOf(item.node),
+      width: BOX_WIDTH,
       x: item.column * columnStep,
       y,
     };
@@ -864,7 +896,7 @@ const extentOf = (
   let width = 0;
   for (const box of boxes) {
     height = Math.max(height, box.y + box.height);
-    width = Math.max(width, box.x + BOX_WIDTH);
+    width = Math.max(width, box.x + box.width);
   }
   return { height, width };
 };
@@ -969,6 +1001,7 @@ const asideBox = (
   partners: [],
   personId,
   role: "sibling",
+  width: BOX_WIDTH,
   x: at.x,
   y: at.y,
 });
@@ -1456,7 +1489,7 @@ const framed = (drawing: Drawing): Drawing => {
   for (const box of drawing.boxes) {
     left = Math.min(left, box.x);
     top = Math.min(top, box.y);
-    right = Math.max(right, box.x + BOX_WIDTH);
+    right = Math.max(right, box.x + box.width);
     bottom = Math.max(bottom, box.y + box.height);
   }
   for (const [x, y] of points) {
@@ -1767,7 +1800,7 @@ const straightBands = (drawing: Drawing, across: boolean): Band[] => {
   const spans = new Map<number, { low: number; high: number }>();
   for (const box of drawing.boxes) {
     const low = across ? box.x : box.y;
-    const high = across ? box.x + BOX_WIDTH : box.y + box.height;
+    const high = across ? box.x + box.width : box.y + box.height;
     const span = spans.get(box.generation);
     spans.set(box.generation, {
       high: Math.max(span?.high ?? high, high),
@@ -1827,7 +1860,7 @@ const nearAnyBox = (
   boxes.some(
     (box) =>
       x + width / 2 + LABEL_ROOM > box.x &&
-      x - width / 2 - LABEL_ROOM < box.x + BOX_WIDTH &&
+      x - width / 2 - LABEL_ROOM < box.x + box.width &&
       y + height / 2 + LABEL_ROOM > box.y &&
       y - height / 2 - LABEL_ROOM < box.y + box.height
   );
@@ -2048,6 +2081,17 @@ const PILES = [1, 2, 3, 4, 6] as const;
 /** With this many boxes the highest pile is always the one, so the others are not tried. */
 const MANY_BOXES = 1000;
 const HIGH_PILES = [6] as const;
+/**
+ * Boxes of everyone may be narrower than the others: most names fill half of
+ * one, and a wide tree is printed the larger the less room its boxes take.
+ */
+const NARROW_WIDTHS = [40, 34] as const;
+/** Names that come out this large on A0, in points, need no narrower boxes. */
+const LARGE_ENOUGH = 8;
+/** What narrower boxes must gain in the size of the names to be taken. */
+const NARROW_GAIN = 1.08;
+/** The short side of A0 between its margins, in mm. */
+const A0_SHORT = 757;
 /** Between families that nothing joins. */
 const NET_GAP = 34;
 
@@ -2190,24 +2234,30 @@ const inGenerations = (
   };
 };
 
-/**
- * Everyone: every person once and every family joined to those it married
- * into, the generations in rows, coloured like the stems.
- */
-const everyonePoster = (
-  snapshot: TreeSnapshot,
-  options: BuildOptions,
-  portraitOf: (personId: string) => Pictured | null
-): Built => {
-  const { words } = options;
-  const kin = kinOf(snapshot);
-  const groups = groupsOf(kin);
-  const { groupOf, legend } = everyoneColours(
-    snapshot,
-    options,
+/** Everyone laid out with boxes of one width. */
+interface Everyone {
+  drawing: Drawing;
+  /** How many boxes each family has, the largest first. */
+  sizes: number[];
+  /** Heights of the names at scale 1, in mm, the smallest first. */
+  names: number[];
+}
+
+/** Everyone in boxes of `boxWidth` mm, in the piles that let them be printed largest. */
+const everyoneIn = (
+  boxWidth: number,
+  {
+    groups,
+    groupOf,
+    portraitOf,
     words,
-    (tree) => [...(tree === snapshot ? kin : kinOf(tree)).boxes.keys()]
-  );
+  }: {
+    groups: Groups;
+    groupOf: (personId: string) => number;
+    portraitOf: (personId: string) => Pictured | null;
+    words: PosterWords;
+  }
+): Everyone => {
   const nodes = new Map(
     [...groups.boxes.values()].map(({ id, partners }) => [
       id,
@@ -2220,12 +2270,13 @@ const everyonePoster = (
           personId: id,
         },
         words,
-        portraitOf
+        portraitOf,
+        boxWidth
       ),
     ])
   );
   const nets = netsOf(groups, {
-    boxWidth: BOX_WIDTH,
+    boxWidth,
     heightOf: (id) => {
       const node = nodes.get(id);
       return node ? heightOf(node) : BASE_HEIGHT;
@@ -2250,6 +2301,7 @@ const everyonePoster = (
                   partners: node.partners,
                   personId: id,
                   ...picturedOf(node),
+                  width: boxWidth,
                   x,
                   y,
                 },
@@ -2275,6 +2327,75 @@ const everyonePoster = (
       sizes = families.map((family) => family.boxes.length);
     }
   }
+  return {
+    drawing: best,
+    names: [...nodes.keys()]
+      .map((id) => boxName(words.name(id), words.width, boxWidth).fontSize)
+      .toSorted((a, b) => a - b),
+    sizes,
+  };
+};
+
+/** The smallest name and the one that `GOOD_SHARE` of them reach, in points on A0. */
+const namesOnA0 = ({ drawing, names }: Everyone) => {
+  const scale = (onSheet(drawing) * A0_SHORT) / MM_PER_POINT;
+  const most = names[Math.floor(names.length * (1 - GOOD_SHARE))] ?? NAME_SIZE;
+  return { least: (names[0] ?? NAME_SIZE) * scale, most: most * scale };
+};
+
+/**
+ * Everyone in the usual boxes, or in narrower ones where the tree is so wide
+ * that its names would be small even on A0 and they come out clearly larger;
+ * no name may be printed smaller for it.
+ */
+const widthFor = (
+  count: number,
+  inWidth: (boxWidth: number) => Everyone
+): Everyone => {
+  // So many persons are always too wide: only the narrowest is laid out.
+  const [narrowest = BOX_WIDTH] = NARROW_WIDTHS.toReversed();
+  if (count > MANY_BOXES) {
+    return inWidth(narrowest);
+  }
+  const usual = inWidth(BOX_WIDTH);
+  const { least, most } = namesOnA0(usual);
+  if (most >= LARGE_ENOUGH) {
+    return usual;
+  }
+  let best = usual;
+  let size = most * NARROW_GAIN;
+  for (const width of NARROW_WIDTHS) {
+    const tried = inWidth(width);
+    const now = namesOnA0(tried);
+    if (now.most > size && now.least >= least) {
+      best = tried;
+      size = now.most;
+    }
+  }
+  return best;
+};
+
+/**
+ * Everyone: every person once and every family joined to those it married
+ * into, the generations in rows, coloured like the stems.
+ */
+const everyonePoster = (
+  snapshot: TreeSnapshot,
+  options: BuildOptions,
+  portraitOf: (personId: string) => Pictured | null
+): Built => {
+  const { words } = options;
+  const kin = kinOf(snapshot);
+  const groups = groupsOf(kin);
+  const { groupOf, legend } = everyoneColours(
+    snapshot,
+    options,
+    words,
+    (tree) => [...(tree === snapshot ? kin : kinOf(tree)).boxes.keys()]
+  );
+  const inWidth = (boxWidth: number): Everyone =>
+    everyoneIn(boxWidth, { groupOf, groups, portraitOf, words });
+  const { drawing: best, sizes } = widthFor(groups.boxes.size, inWidth);
   const { drawing, rows, bands } = inGenerations(
     options.card ? best : aired(best),
     sizes,
@@ -2576,7 +2697,7 @@ const lettered = (built: Built, words: PosterWords): Lettered => {
     ...built,
     boxes,
     nameSizes: boxes
-      .map(({ text }) => boxName(text.name, words.width).fontSize)
+      .map(({ text, width }) => boxName(text.name, words.width, width).fontSize)
       .toSorted((a, b) => a - b),
   };
 };
@@ -2625,6 +2746,7 @@ export const layoutPoster = (
       shown: tree,
     }),
     left,
+    untitled: options.untitled === true,
   };
   if (!options.legend) {
     return { ...built, ...who, groups, legend: [] };

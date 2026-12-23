@@ -33,6 +33,10 @@ const WIDEST = 3.2;
 export const ROW = 3.6;
 export const BAR = 2.8;
 export const TIMELINE_FONT = 2.2;
+const BAR_GROWTH = 1.5;
+/** Bars grow a little with their rows, never into each other. */
+export const barHeight = (pitch: number): number =>
+  Math.min(BAR * BAR_GROWTH, pitch - (ROW - BAR));
 /** The years after a name: this share of the name's height, this far behind it, in mm. */
 export const YEARS_SHARE = 0.82;
 export const YEARS_GAP = 1.3;

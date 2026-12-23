@@ -27,13 +27,21 @@ const entries = (count: number): PersonEntry[] =>
   Array.from({ length: count }, (_, index) => ({
     lines: ["Vater", "Mutter"],
     name: `Person ${index}`,
+    personId: `person-${index}`,
     squares: "A1",
     years: "",
   }));
 
 const back = (names: number, more: Partial<FoldBack> = {}): FoldBack => ({
   cover: true,
-  coverLook: { ground: "deep", letter: "L", motif: "lines", seed: "Lange" },
+  coverLook: {
+    ground: "deep",
+    kind: "Stammbaum",
+    letter: "L",
+    motif: "lines",
+    picture: null,
+    seed: "Lange",
+  },
   dedication: "",
   gaps: null,
   lives: null,
@@ -44,6 +52,7 @@ const back = (names: number, more: Partial<FoldBack> = {}): FoldBack => ({
     lines: Array.from({ length: names }, () => ({
       letter: null,
       name: "Johann Lange",
+      personId: "johann",
       squares: "A1",
       years: "",
     })),
@@ -143,6 +152,7 @@ describe("the back's panels", () => {
             "† 1870",
           ],
           name: "Johann Lange",
+          personId: "johann",
           squares: "A1",
           years: "",
         },

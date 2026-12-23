@@ -4,9 +4,8 @@ import type { FoldFit } from "./fold";
 import type { JoinLine, Point } from "./joins";
 import {
   boxName,
-  BOX_WIDTH,
   COUPLE_SIZE,
-  NAME_ROOM,
+  nameRoom,
   PARTNER_SIZE,
   PORTRAIT_SIZE,
   partnerMark,
@@ -67,16 +66,16 @@ const WHOLE_ELBOW = 4;
 
 /** Half the width of the widest text in a box. */
 const halfTextOf = (
-  { partners, portrait, text }: PosterBox,
+  { partners, portrait, text, width }: PosterBox,
   measure: Measure
 ): number =>
   Math.max(
-    boxName(text.name, measure).width,
+    boxName(text.name, measure, width).width,
     measure(text.years) * YEARS_SIZE,
     portrait ? PORTRAIT_SIZE : 0,
     ...text.partners.map(({ name }, index) =>
       Math.min(
-        NAME_ROOM,
+        nameRoom(width),
         measure(`${partnerMark(index, partners.length)}${name}`) * PARTNER_SIZE
       )
     )
@@ -106,7 +105,7 @@ interface Sizes {
 }
 
 const lengthOf = (box: PosterBox, axis: Axis): number =>
-  axis === "x" ? BOX_WIDTH : box.height;
+  axis === "x" ? box.width : box.height;
 
 const other = (axis: Axis): Axis => (axis === "x" ? "y" : "x");
 
@@ -491,7 +490,7 @@ const PASSING = 1.5;
 /** Whether a stretch from `from` to `to` meets a box or comes too close to it. */
 const meets = (from: Point, to: Point, box: PosterBox): boolean =>
   Math.max(from[0], to[0]) > box.x - PASSING &&
-  Math.min(from[0], to[0]) < box.x + BOX_WIDTH + PASSING &&
+  Math.min(from[0], to[0]) < box.x + box.width + PASSING &&
   Math.max(from[1], to[1]) > box.y - PASSING &&
   Math.min(from[1], to[1]) < box.y + box.height + PASSING;
 
@@ -870,7 +869,7 @@ const boxesAside = (
     piled,
   };
   const cutDown = (box: PosterBox): boolean => {
-    const middle = box.x + BOX_WIDTH / 2;
+    const middle = box.x + box.width / 2;
     const half = (halves.get(box.personId) ?? 0) + clear;
     return down.some((crease) => Math.abs(crease - middle) < half);
   };
@@ -937,9 +936,9 @@ const withBoxes = (
       const half = (measure(couple.text ?? "") * COUPLE_SIZE) / 2;
       const free = (middle: number): boolean =>
         boxes.every(
-          ({ x, y, height: high }) =>
+          ({ x, y, height: high, width: wide }) =>
             middle + half < x ||
-            middle - half > x + BOX_WIDTH ||
+            middle - half > x + wide ||
             couple.y < y ||
             couple.y - COUPLE_SIZE > y + high
         );

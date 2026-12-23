@@ -60,6 +60,7 @@ export default {
     "{{count}} person, about {{width}} × {{height}} cm at full size.",
   natural_other:
     "{{count}} people, about {{width}} × {{height}} cm at full size.",
+  titleShown: "Show the title",
   titleField: "Title",
   theme: {
     label: "Background",
@@ -122,8 +123,6 @@ export default {
     "The PDF holds every sheet with crop marks, and a first page that shows where each one goes. When printing, choose “Actual size” or 100 %.",
   laying: "One moment, laying out the poster.",
   layingHint: "For a large family this takes a second or two.",
-  previewHint:
-    "Drag to move the poster, use the mouse wheel or two fingers to zoom.",
   kind: {
     label: "Kind of poster",
     tree: "Family tree",
@@ -336,6 +335,7 @@ export default {
     },
     motif: {
       label: "Motif",
+      plan: "The map",
       lines: "Lines",
       letter: "Initial",
       none: "None",

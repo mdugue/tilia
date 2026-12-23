@@ -3,7 +3,7 @@ import type { LegendEntry } from "./colours";
 import { namesIn } from "./layout";
 import type { PosterLayout } from "./layout";
 import { panelSize, POSTER_MARGIN, sheetFrame, tileName } from "./paper";
-import type { Panels, SheetFrame } from "./paper";
+import type { Panels, SheetFrame, SheetWords } from "./paper";
 import { rowY } from "./timeline";
 
 /*
@@ -41,12 +41,20 @@ export const footLegend = (
   return layout.footLegend ?? layout.legend;
 };
 
-/** The frame of the sheet a layout goes on: its legend at the foot counted in. */
+/** What stands on the sheet around the drawing of `layout`. */
+export const wordsAround = (
+  layout: Pick<PosterLayout, "legend" | "foot" | "footLegend" | "untitled">
+): SheetWords => ({
+  legend: footLegend(layout).map(entryWidth),
+  untitled: layout.untitled,
+});
+
+/** The frame of the sheet a layout goes on, for its title and its legend. */
 export const frameOf = (
-  layout: Pick<PosterLayout, "legend" | "foot" | "footLegend">,
+  layout: Pick<PosterLayout, "legend" | "foot" | "footLegend" | "untitled">,
   width: number,
   height: number
-): SheetFrame => sheetFrame(width, height, footLegend(layout).map(entryWidth));
+): SheetFrame => sheetFrame(width, height, wordsAround(layout));
 
 /** Height of the drawing alone: a legend under it goes to the sheet's foot. */
 export const drawingHeight = (
@@ -61,7 +69,7 @@ export const drawingHeight = (
 export const drawingOrigin = (
   layout: Pick<
     PosterLayout,
-    "width" | "height" | "legend" | "foot" | "footLegend" | "fold"
+    "width" | "height" | "legend" | "foot" | "footLegend" | "fold" | "untitled"
   >,
   width: number,
   height: number,

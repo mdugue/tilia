@@ -84,7 +84,14 @@ export const FanPosterArt = ({
     ...centre.lines.map((text) => ({ bold: true, text })),
     ...(centre.years ? [{ bold: false, small: true, text: centre.years }] : []),
     ...(centre.partner
-      ? [{ bold: false, small: true, text: `∞ ${centre.partner}` }]
+      ? [
+          {
+            bold: false,
+            small: true,
+            text: `∞ ${centre.partner}`,
+            ...(centre.partnerId ? { personId: centre.partnerId } : {}),
+          },
+        ]
       : []),
   ];
   return (

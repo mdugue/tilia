@@ -5,6 +5,7 @@ import { PAD } from "./back-parts";
 import type { CoverGround, FoldBack } from "./back-parts";
 import { hueOf, inkOn, mix } from "./colours";
 import { contoursOf } from "./contours";
+import type { CoverPicture } from "./cover-picture";
 import { fittedSize, wrappedTo } from "./metrics";
 import type { Measure } from "./metrics";
 import { panelSize } from "./paper";
@@ -66,6 +67,17 @@ const LINES = 13;
 const LINES_ACROSS = 0.78;
 const LINES_DOWN = 0.82;
 const LINE_WIDTH = 0.22;
+/** The plan itself, small: as wide as the title at most, and this much of the panel high. */
+const PICTURE_SHARE = 0.42;
+/** Boxes of a small family stay small on the cover too. */
+const MOST_PICTURE_SCALE = 0.4;
+/** Lines between the boxes, on the paper, in mm. */
+const PICTURE_LINE = 0.15;
+/** The ground showing between two fields or lives that touch, in mm. */
+const PICTURE_GAP = 0.2;
+/** The kind of plan over the title: its letters' distance, and the room it takes, in heights. */
+const KIND_SPACING = 0.14;
+const KIND_ROOM = 3;
 /** A capital's height as a share of its size. */
 const CAPITAL = 0.7;
 
@@ -86,6 +98,62 @@ export const coverBox = (
     width: panel.width + bleed,
   };
 };
+
+/** The word over the title; empty where the title names the kind itself. */
+const kindOver = (title: string, kind: string): string =>
+  title.toLocaleLowerCase().includes(kind.toLocaleLowerCase())
+    ? ""
+    : kind.toLocaleUpperCase();
+
+/** As large as the lower part of the cover lets it be. */
+const pictureScale = (
+  { height, width }: CoverPicture,
+  wide: number,
+  panelHeight: number
+): number =>
+  Math.min(
+    wide / width,
+    (panelHeight * PICTURE_SHARE) / height,
+    MOST_PICTURE_SCALE
+  );
+
+/** The plan inside, small, standing on `foot` with its middle at `middle`. */
+const Picture = ({
+  picture: { height, lines, shapes, width },
+  scale,
+  middle,
+  foot,
+  fill,
+  ground,
+  line,
+}: {
+  picture: CoverPicture;
+  scale: number;
+  middle: number;
+  foot: number;
+  fill: string;
+  ground: string;
+  line: string;
+}) => (
+  <g
+    transform={`translate(${middle - (width * scale) / 2} ${foot - height * scale}) scale(${scale})`}
+  >
+    {lines ? (
+      <path
+        d={lines}
+        fill="none"
+        stroke={line}
+        strokeWidth={PICTURE_LINE / scale}
+      />
+    ) : null}
+    <path
+      d={shapes}
+      fill={fill}
+      stroke={ground}
+      strokeWidth={PICTURE_GAP / scale}
+    />
+  </g>
+);
 
 /** The whole cover: its panel, and the outside of the other end. */
 export const FoldCover = ({
@@ -122,8 +190,17 @@ export const FoldCover = ({
   const { left } = box;
   const end = panels.columns % 2 === 0;
   const small = Math.max(2.4, panelWidth * 0.034);
+  const kind = kindOver(style.title, coverLook.kind);
+  const head = PAD + (kind ? small * KIND_ROOM : 0);
+  const { picture } = coverLook;
+  const pictured = picture ? pictureScale(picture, wide, panelHeight) : 0;
   const letter = Math.min(panelWidth, panelHeight) * LETTER_SHARE;
-  const kept = { letter: letter * CAPITAL, lines: panelHeight * 0.3, none: 0 };
+  const kept = {
+    letter: letter * CAPITAL,
+    lines: panelHeight * 0.3,
+    none: 0,
+    plan: (picture?.height ?? 0) * pictured + small,
+  };
   const dedicated = fittedSize(
     dedication,
     panelWidth * DEDICATION_SHARE,
@@ -135,14 +212,15 @@ export const FoldCover = ({
     wide,
     // The lines under the title and some air stay clear of the motif.
     panelHeight -
-      2 * PAD -
+      head -
+      PAD -
       kept[coverLook.motif] -
       small * 4 -
       (dedication ? dedicated * DEDICATION_DROP : 0),
     style.titleMeasure
   );
   const underTitle =
-    PAD +
+    head +
     title.size * (0.8 + (title.lines.length - 1) * TITLE_LINE_HEIGHT) +
     small * 2;
   const panel = { height: box.height, width: box.width, y: box.top };
@@ -170,6 +248,17 @@ export const FoldCover = ({
           ))}
         </g>
       ) : null}
+      {picture ? (
+        <Picture
+          fill={quiet}
+          foot={panelHeight - PAD}
+          ground={ground}
+          line={mix(quiet, ground, 0.15)}
+          middle={left + PAD + wide / 2}
+          picture={picture}
+          scale={pictured}
+        />
+      ) : null}
       {coverLook.motif === "letter" && coverLook.letter ? (
         <text
           fill={quiet}
@@ -182,6 +271,18 @@ export const FoldCover = ({
           {coverLook.letter}
         </text>
       ) : null}
+      {kind ? (
+        <text
+          fill={mix(onGround, ground, 0.25)}
+          fontSize={small}
+          fontWeight={600}
+          letterSpacing={small * KIND_SPACING}
+          x={left + PAD}
+          y={PAD + small}
+        >
+          {kind}
+        </text>
+      ) : null}
       <text
         fill={onGround}
         fontFamily={POSTER_FONTS[style.font]}
@@ -190,7 +291,7 @@ export const FoldCover = ({
         {title.lines.map((line, index) => (
           <tspan
             x={left + PAD}
-            y={PAD + title.size * 0.8 + index * title.size * TITLE_LINE_HEIGHT}
+            y={head + title.size * 0.8 + index * title.size * TITLE_LINE_HEIGHT}
           >
             {line}
           </tspan>

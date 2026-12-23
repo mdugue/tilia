@@ -255,6 +255,15 @@ export const RingName = ({
 
 const LINE_HEIGHT = 1.15;
 
+/** A line of the text in a disc. */
+interface DiscRow {
+  text: string;
+  bold: boolean;
+  small?: boolean;
+  /** Someone else than the disc is about: a press on their name picks them. */
+  personId?: string;
+}
+
 /** Lines of text in the middle disc of a fan. */
 export const DiscText = ({
   x,
@@ -266,28 +275,27 @@ export const DiscText = ({
   x: number;
   y: number;
   /** Each row and whether it is bold. */
-  rows: { text: string; bold: boolean; small?: boolean }[];
+  rows: DiscRow[];
   fontSize: number;
   fill: string;
 }) => {
   const top = y - ((rows.length - 1) / 2) * fontSize * LINE_HEIGHT;
   return (
-    <text
-      dominantBaseline="central"
-      fill={fill}
-      fontSize={fontSize}
-      textAnchor="middle"
-    >
+    <g>
       {rows.map((row, index) => (
-        <tspan
+        <text
+          {...(row.personId ? personMark(row.personId) : {})}
+          dominantBaseline="central"
+          fill={fill}
           fontSize={row.small ? fontSize * 0.8 : fontSize}
           fontWeight={row.bold ? 600 : 400}
+          textAnchor="middle"
           x={x}
           y={top + index * fontSize * LINE_HEIGHT}
         >
           {row.text}
-        </tspan>
+        </text>
       ))}
-    </text>
+    </g>
   );
 };

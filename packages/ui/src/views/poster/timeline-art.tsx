@@ -6,9 +6,8 @@ import type { Measure } from "./metrics";
 import { personMark } from "./pick";
 import {
   AXIS,
-  BAR,
+  barHeight,
   NAME_PAD,
-  ROW,
   rowY,
   TIMELINE_FONT,
   YEARS_GAP,
@@ -34,11 +33,6 @@ const YEAR_FONT = 2.8;
 /** The written years as a share of the axis's length, and the largest they get. */
 const YEAR_GROWTH = 0.006;
 const YEAR_LARGEST = 7;
-
-const BAR_GROWTH = 1.5;
-/** Bars grow a little with their rows, never into each other. */
-const barHeight = (pitch: number): number =>
-  Math.min(BAR * BAR_GROWTH, pitch - (ROW - BAR));
 
 /** With one person's blood line marked, everyone else is this pale. */
 const STEPPED_BACK = 0.85;

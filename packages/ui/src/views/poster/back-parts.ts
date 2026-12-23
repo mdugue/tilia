@@ -1,3 +1,4 @@
+import type { CoverPicture } from "./cover-picture";
 import { fittedSize, wrappedTo } from "./metrics";
 import type { Measure } from "./metrics";
 import { panelSize } from "./paper";
@@ -11,6 +12,7 @@ import type { Panels } from "./paper";
  */
 
 export interface RegisterLine {
+  personId: string;
   name: string;
   years: string;
   squares: string;
@@ -20,6 +22,7 @@ export interface RegisterLine {
 
 /** Someone on the front, and lines about them. */
 export interface PersonEntry {
+  personId: string;
   name: string;
   years: string;
   squares: string;
@@ -36,13 +39,17 @@ export interface EntryPart {
 }
 
 /** What a cover shows beside its words. */
-export const COVER_MOTIFS = ["lines", "letter", "none"] as const;
+export const COVER_MOTIFS = ["plan", "lines", "letter", "none"] as const;
 export type CoverMotif = (typeof COVER_MOTIFS)[number];
 /** What a cover is printed on: a deep or a full shade of the family's colour, or the sheet's own. */
 export const COVER_GROUNDS = ["deep", "colour", "paper"] as const;
 export type CoverGround = (typeof COVER_GROUNDS)[number];
 
 export interface CoverLook {
+  /** What kind of plan it is ("Zeitstrahl"), said over its title. */
+  kind: string;
+  /** The plan itself, small; `null` where the cover shows something else. */
+  picture: CoverPicture | null;
   motif: CoverMotif;
   ground: CoverGround;
   /** The first letter of the family's name; empty where no name is known. */
@@ -153,6 +160,7 @@ export interface PlacedRegister {
 }
 
 export interface PlacedEntry extends Cell {
+  personId: string;
   name: string;
   /** As many of its squares as leave the name readable; the register has them all. */
   squares: string;
@@ -213,6 +221,7 @@ const rowsOf = (
         ends: index === under.length - 1,
         letter: null,
         name: "",
+        personId: line.personId,
         squares: text,
         years: "",
       })),
@@ -347,6 +356,7 @@ const placeEntries = (
     entries.push({
       lines,
       name,
+      personId: entry.personId,
       squares: squaresBeside(name, entry.squares, room),
       x: at.x,
       y: at.y + down,

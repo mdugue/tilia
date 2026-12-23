@@ -19,7 +19,7 @@ import { comfortableReach, degreesFrom } from "../cut";
 import type { Mark } from "../draw/marks";
 import type { FanForm } from "../fan";
 import type { PosterKind, PosterPart } from "../kinds";
-import { BOX_WIDTH, layoutPoster, TREE_FORMS } from "../layout";
+import { boxName, BOX_WIDTH, layoutPoster, TREE_FORMS } from "../layout";
 import type { PosterBox, PosterOptions, TreeForm } from "../layout";
 import { fitPapers, recommendedPaper } from "../paper";
 import { TimelineArt } from "../timeline-art";
@@ -218,7 +218,9 @@ test("the line to a brother or sister leaves the one up to the parents, not one 
   const root = tree.boxes.find((box) => box.role === "root");
   const sister = tree.boxes.find((box) => box.role === "sibling");
   const line = tree.lines.find(({ to }) => to === sister?.key);
-  expect(line?.points[0]?.[0]).toBeCloseTo((root?.x ?? 0) + BOX_WIDTH / 2);
+  expect(line?.points[0]?.[0]).toBeCloseTo(
+    (root?.x ?? 0) + (root?.width ?? 0) / 2
+  );
   const above = tree.lines.find(
     ({ id }) => line && "line" in line.from && line.from.line === id
   );
@@ -635,7 +637,7 @@ const overlapping = (boxes: readonly PosterBox[]) =>
       .slice(index + 1)
       .some(
         (other) =>
-          Math.abs(box.x - other.x) < BOX_WIDTH - 0.5 &&
+          Math.abs(box.x - other.x) < box.width - 0.5 &&
           box.y < other.y + other.height - 0.5 &&
           other.y < box.y + box.height - 0.5
       )
@@ -672,7 +674,7 @@ test("every tree form draws the same people without overlaps", () => {
 
 const gapTo = (box: PosterBox, [x, y]: readonly [number, number]) =>
   Math.hypot(
-    Math.max(box.x - x, 0, x - box.x - BOX_WIDTH),
+    Math.max(box.x - x, 0, x - box.x - box.width),
     Math.max(box.y - y, 0, y - box.y - box.height)
   );
 
@@ -843,6 +845,34 @@ test("a life on the time axis carries its years, and one line to its parents", (
   });
   const living = hidden.timeline?.bars.filter((bar) => bar.years === "") ?? [];
   expect(living.length).toBeGreaterThan(0);
+});
+
+const everyoneWithin = (reach: number | null) =>
+  poster("tree", "everyone", home, 4, {
+    reach,
+    words: { ...WORDS, name: (personId) => displayName(snapshot, personId) },
+  }).boxes;
+
+test("where even A0 would print small names, the boxes of everyone are narrower", () => {
+  const few = everyoneWithin(4);
+  const many = everyoneWithin(8);
+  const all = everyoneWithin(null);
+  expect(new Set(few.map(({ width }) => width))).toEqual(new Set([BOX_WIDTH]));
+  for (const boxes of [many, all]) {
+    const [first] = boxes;
+    expect(first?.width).toBeLessThan(BOX_WIDTH);
+    expect(boxes.every(({ width }) => width === first?.width)).toBe(true);
+    expect(overlapping(boxes)).toHaveLength(0);
+  }
+});
+
+test("a name too long for two lines of a narrow box takes a third, not smaller letters", () => {
+  const name = "Johann Gottlieb Lindner";
+  const wide = boxName(name, WORDS.width, BOX_WIDTH);
+  const narrow = boxName(name, WORDS.width, 34);
+  expect(wide.lines).toEqual(["Johann Gottlieb", "Lindner"]);
+  expect(narrow.lines).toEqual(["Johann", "Gottlieb", "Lindner"]);
+  expect(narrow.fontSize).toBe(wide.fontSize);
 });
 
 test("a tree on a card keeps its generations close", () => {

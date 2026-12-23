@@ -6,11 +6,10 @@ import { startBox } from "./joins";
 import type { JoinLine } from "./joins";
 import {
   BOX_PAD as PAD,
-  BOX_WIDTH,
   boxName,
   COUPLE_SIZE,
   NAME_LEADING,
-  NAME_ROOM,
+  nameRoom,
   partnerMark,
   PARTNER_SIZE,
   PARTNER_YEARS_SIZE,
@@ -185,9 +184,9 @@ const TreeBox = ({
   even: boolean;
   measure: Measure;
 }) => {
-  const { lines, fontSize } = boxName(box.text.name, measure);
+  const { lines, fontSize } = boxName(box.text.name, measure, box.width);
   const { fill, edge, mark: stroke } = boxPaint(box, boxStyle, colours, even);
-  const middle = box.x + BOX_WIDTH / 2;
+  const middle = box.x + box.width / 2;
   const ink = inkOn(fill, colours.ink, colours.box);
   const quiet = mix(ink, fill, 0.35);
   const top = box.y + (box.portrait ? PORTRAIT_ROOM : 0);
@@ -206,7 +205,7 @@ const TreeBox = ({
           box.role === "root" || boxStyle === "outlined" ? 0.5 : 0.3,
           colours
         )}
-        width={BOX_WIDTH}
+        width={box.width}
         x={box.x}
         y={box.y}
       />
@@ -218,7 +217,7 @@ const TreeBox = ({
           rx={CORNER - 0.6}
           stroke={colours.tone ?? colours.line}
           strokeWidth={inked(0.18, colours)}
-          width={BOX_WIDTH - 1.6}
+          width={box.width - 1.6}
           x={box.x + 0.8}
           y={box.y + 0.8}
         />
@@ -272,7 +271,7 @@ const TreeBox = ({
           fill={quiet}
           fontSize={2.6}
           textAnchor="end"
-          x={box.x + BOX_WIDTH - PAD}
+          x={box.x + box.width - PAD}
           y={box.y + box.height - PAD}
         >
           {`∞${box.from}`}
@@ -283,7 +282,7 @@ const TreeBox = ({
           stroke={mix(ink, fill, 0.8)}
           strokeWidth={inked(0.2, colours)}
           x1={box.x + PAD * 2}
-          x2={box.x + BOX_WIDTH - PAD * 2}
+          x2={box.x + box.width - PAD * 2}
           y1={datesY + 2.6}
           y2={datesY + 2.6}
         />
@@ -292,13 +291,15 @@ const TreeBox = ({
         // Children with several partners: each partner gets a number, and
         // each child the number of the one it is from.
         const mark = partnerMark(index, box.partners.length);
+        const personId = box.partners[index];
         return (
           <text
+            {...(personId ? personMark(personId, box.hue) : {})}
             fill={ink}
             fontSize={fittedSize(
               `${mark}${name}`,
               PARTNER_SIZE,
-              NAME_ROOM,
+              nameRoom(box.width),
               measure
             )}
             textAnchor="middle"
@@ -328,7 +329,7 @@ type Point = readonly [number, number];
 /** How far a point lies outside a box; 0 on or in it. */
 const gapTo = (box: PosterBox, [x, y]: Point): number =>
   Math.hypot(
-    Math.max(box.x - x, 0, x - box.x - BOX_WIDTH),
+    Math.max(box.x - x, 0, x - box.x - box.width),
     Math.max(box.y - y, 0, y - box.y - box.height)
   );
 

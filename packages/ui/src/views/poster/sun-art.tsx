@@ -31,9 +31,18 @@ const Founder = ({
     strong ? paler : 0.2
   );
   const { lines, partner, fontSize } = fan.founder;
+  const [partnerId] = fan.partnerIds;
   const rows = [
     ...lines.map((text) => ({ bold: true, text })),
-    ...(partner ? [{ bold: false, text: `∞ ${partner}` }] : []),
+    ...(partner
+      ? [
+          {
+            bold: false,
+            text: `∞ ${partner}`,
+            ...(partnerId ? { personId: partnerId } : {}),
+          },
+        ]
+      : []),
   ];
   const faint = marked !== null && !strong;
   return (

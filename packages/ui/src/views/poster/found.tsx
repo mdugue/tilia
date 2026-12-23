@@ -25,17 +25,11 @@ export interface Found {
 export const FindButton = ({
   disabled,
   onOpen,
-  shown,
 }: {
   disabled: boolean;
   onOpen: () => void;
-  /** Not while the back of a folded plan is looked at. */
-  shown: boolean;
 }) => {
   const { t } = useTranslation("poster");
-  if (!shown) {
-    return null;
-  }
   return (
     <CommandButton
       aria-haspopup="dialog"

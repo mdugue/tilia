@@ -56,7 +56,7 @@ export const withBleed = (
 });
 /** Height of a person's name at scale 1, in mm (about 10 pt). */
 export const NAME_SIZE = 3.6;
-const MM_PER_POINT = 0.3528;
+export const MM_PER_POINT = 0.3528;
 /** A name this high can be read at arm's length. */
 export const READABLE_POINTS = 6;
 /** The readable size makes the smallest wanted names a little larger. */
@@ -190,6 +190,14 @@ export const FOOT_GAP = 2.2;
 /** The dot before an entry, with its gap, in text heights. */
 export const FOOT_DOT = 1.6;
 
+/** What stands on a sheet around its drawing. */
+export interface SheetWords {
+  /** Widths of the entries of a legend at the foot, in text heights; none without one. */
+  legend?: readonly number[];
+  /** The title is left out, and its room goes to the drawing. */
+  untitled?: boolean;
+}
+
 /**
  * How a sheet is divided: the title stands at its head and the legend at
  * its foot, both sized by the sheet and not by the drawing, so they read
@@ -238,13 +246,13 @@ export const flowRows = (
 };
 
 /**
- * The frame of a sheet of `sheetW` × `sheetH` mm whose legend has entries
- * of `legend` widths (in text heights; none for no legend at the foot).
+ * The frame of a sheet of `sheetW` × `sheetH` mm with these words around
+ * its drawing.
  */
 export const sheetFrame = (
   sheetW: number,
   sheetH: number,
-  legend: readonly number[] = []
+  { legend = [], untitled = false }: SheetWords = {}
 ): SheetFrame => {
   const short = Math.min(sheetW, sheetH);
   const margin = Math.max(POSTER_MARGIN, short * MARGIN_SHARE);
@@ -255,7 +263,7 @@ export const sheetFrame = (
     FOOT_GAP * text,
     sheetW - 2 * margin
   );
-  const head = title * HEAD_ROOM;
+  const head = untitled ? 0 : title * HEAD_ROOM;
   const foot =
     rows.length === 0 ? 0 : (rows.length * FOOT_ROW + FOOT_AIR) * text;
   return {
@@ -275,9 +283,9 @@ const scaleOn = (
   height: number,
   sheetW: number,
   sheetH: number,
-  legend: readonly number[]
+  words: SheetWords
 ): number => {
-  const frame = sheetFrame(sheetW, sheetH, legend);
+  const frame = sheetFrame(sheetW, sheetH, words);
   return Math.min((sheetW - 2 * frame.margin) / width, frame.room / height);
 };
 
@@ -287,12 +295,12 @@ const paperFits = (
   height: number,
   sizes: readonly number[],
   side: SheetSide,
-  legend: readonly number[]
+  words: SheetWords
 ): PaperFit[] =>
   PAPERS.map((paper) => {
     const [short, long] = paper.size;
-    const upright = scaleOn(width, height, short, long, legend);
-    const across = scaleOn(width, height, long, short, legend);
+    const upright = scaleOn(width, height, short, long, words);
+    const across = scaleOn(width, height, long, short, words);
     const landscape = side === "auto" ? across > upright : side === "across";
     const fitted = landscape ? across : upright;
     const scale = Math.min(fitted, MAX_SCALE);
@@ -316,14 +324,14 @@ export const sheetAround = (
   width: number,
   height: number,
   scale: number,
-  legend: readonly number[]
+  words: SheetWords
 ): { width: number; height: number } => {
   let sheetW = width * scale + 2 * POSTER_MARGIN;
   let sheetH = height * scale + 2 * POSTER_MARGIN;
   // The frame depends on the sheet and the sheet on the frame: a few
   // rounds settle it.
   for (let round = 0; round < FRAME_ROUNDS; round += 1) {
-    const frame = sheetFrame(sheetW, sheetH, legend);
+    const frame = sheetFrame(sheetW, sheetH, words);
     sheetW = width * scale + 2 * frame.margin;
     sheetH = height * scale + 2 * frame.margin + frame.head + frame.foot;
   }
@@ -343,7 +351,7 @@ const readableFit = (
   width: number,
   height: number,
   sizes: readonly number[],
-  legend: readonly number[]
+  words: SheetWords
 ): PaperFit => {
   // Names too small to be drawn at all have no size to grow from.
   const drawn = sizes.filter((size) => size > 0);
@@ -353,7 +361,7 @@ const readableFit = (
     width,
     height,
     scale,
-    legend
+    words
   );
   const short = Math.min(sheetW, sheetH);
   const long = Math.max(sheetW, sheetH);
@@ -385,13 +393,12 @@ export const fitPapers = (
   height: number,
   sizes: readonly number[] = [NAME_SIZE],
   side: SheetSide = "auto",
-  /** Widths of the entries of a legend at the foot, in text heights. */
-  legend: readonly number[] = []
+  words: SheetWords = {}
 ): PaperFit[] => {
-  const fits = paperFits(width, height, sizes, side, legend);
+  const fits = paperFits(width, height, sizes, side, words);
   return fits.some(isReadable)
     ? fits
-    : [...fits, readableFit(width, height, sizes, legend)];
+    : [...fits, readableFit(width, height, sizes, words)];
 };
 
 /**

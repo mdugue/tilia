@@ -60,6 +60,7 @@ export default {
     "{{count}} Person, in Originalgröße etwa {{width}} × {{height}} cm.",
   natural_other:
     "{{count}} Personen, in Originalgröße etwa {{width}} × {{height}} cm.",
+  titleShown: "Titel zeigen",
   titleField: "Titel",
   theme: {
     label: "Hintergrund",
@@ -123,7 +124,6 @@ export default {
     "Das PDF enthält jedes Blatt mit Schnittmarken und vorne eine Seite, die zeigt, welches wohin gehört. Beim Drucken „Tatsächliche Größe“ bzw. 100 % wählen.",
   laying: "Einen Moment, das Poster wird gelegt.",
   layingHint: "Bei großen Familien dauert das ein, zwei Sekunden.",
-  previewHint: "Ziehen verschiebt das Poster, Mausrad oder zwei Finger zoomen.",
   kind: {
     label: "Darstellung",
     tree: "Stammbaum",
@@ -341,6 +341,7 @@ export default {
     },
     motif: {
       label: "Motiv",
+      plan: "Der Plan",
       lines: "Linien",
       letter: "Initiale",
       none: "Ohne",
