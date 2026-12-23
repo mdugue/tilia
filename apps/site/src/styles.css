@@ -123,6 +123,11 @@ h3 {
   text-wrap: balance;
 }
 
+/* The sentences of a headline, each on lines of its own. */
+.sentence {
+  display: block;
+}
+
 h2 {
   font-size: clamp(1.75rem, 4vw, 2.5rem);
 }
