@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 
+import { routeShown } from "../../shell/nav";
 import { routeOfVisit, visitOfRoute, withVisit } from "../history";
 import type { Visit } from "../history";
 import {
@@ -148,6 +149,14 @@ describe("routes", () => {
     const plain = parseRoute("#/poster/p1?kind=stems&highlight=none");
     expect(plain).toMatchObject({ plain: true });
     expect(formatRoute(plain)).toBe("#/poster/p1?kind=stems&highlight=none");
+  });
+
+  test("a page an app built on Urahn adds has an address", () => {
+    const route = parseRoute("#/extra/leads");
+    expect(route).toEqual({ page: "leads", view: "extra" });
+    expect(formatRoute(route)).toBe("#/extra/leads");
+    // Urahn itself has none, so the address leads to the overview.
+    expect(routeShown(route)).toBe(false);
   });
 
   test("links to the former graph and fan pages still work", () => {

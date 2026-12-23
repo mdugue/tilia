@@ -16,7 +16,6 @@
     "place-edit.test.ts": 12335,
     "full-view.test.ts": 6689,
     "keyboard.test.ts": 4985,
-    "tree-edit.test.ts": 4431,
-    "find-relatives.test.ts": 6000
+    "tree-edit.test.ts": 4431
   }
 }

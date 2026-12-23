@@ -1,10 +1,11 @@
+import { z } from "zod";
+
 import type {
   RecordPerson,
   RecordRelative,
   ResearchFact,
   ResearchRecord,
-} from "@urahn/core";
-import { z } from "zod";
+} from "../src/research/types.ts";
 
 /*
  * WikiTree through its public API: one large tree that everyone writes at,

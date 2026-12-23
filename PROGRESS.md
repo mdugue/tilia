@@ -15,7 +15,7 @@ What exists, what is open, and where to look. The rules are in `AGENTS.md` and `
 ## Tests
 
 - Unit tests next to the code (`bun test`), part of the gates (`bun run gates`).
-- End-to-end suite (`apps/web/e2e`, ADR 011, `bun run e2e`): Chromium, one file per kind of record and concern (`person-edit`, `person-relatives`, `family-edit`, `place-edit`, `source-edit`, `media-edit`, `tree-edit`, `edit-sessions`, `history`, `project`, `views`, `full-view`, `poster`, `duplicates`, `find-relatives`, `keyboard`, `scale`); CI runs it in three shards.
+- End-to-end suite (`apps/web/e2e`, ADR 011, `bun run e2e`): Chromium, one file per kind of record and concern (`person-edit`, `person-relatives`, `family-edit`, `place-edit`, `source-edit`, `media-edit`, `tree-edit`, `edit-sessions`, `history`, `project`, `views`, `full-view`, `poster`, `duplicates`, `keyboard`, `scale`); CI runs it in three shards. Atelier has its own few in `apps/atelier/e2e`.
 - Storage smoke check (`apps/web/scripts/smoke.ts` with `smoke.test.ts`, in-page part `apps/web/src/smoke-hook.ts`): OPFS, rollback, reload, offline, memory fallback, in WebKit; runs on macOS only.
 
 ## Open
@@ -42,7 +42,6 @@ The participants and citations of an event on a person, dropping files onto a pa
 
 ## Never verified at runtime
 
-- Atelier: a search with a real model (both sources were asked live on 2026-12-23 and answered).
 - Desktop: the app updating itself (needs two published releases and a real Mac and Windows machine), the "Open / create project folder" dialogs, GEDCOM import through the desktop file dialog, Windows and Linux builds and their look, dragging the window by the header, Cmd+Z in a text field, the native menu in Spanish, French and Portuguese, the menu "Eintrag" on macOS and Windows, anything of D-80 on a real machine, the Liquid Glass window and the Icon Composer document (D-82) on macOS 26.
 - Browsers: real iOS Safari, Firefox, the PWA install prompt.
 - Accessibility: a screen reader.

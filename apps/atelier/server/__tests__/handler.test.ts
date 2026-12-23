@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
 
-import type { ResearchBrief, ResearchStep } from "@urahn/core";
 import { MockLanguageModelV4 } from "ai/test";
 
-import { createResearch } from "../../src/research.ts";
+import { createResearch } from "../../src/research/client.ts";
+import type { ResearchBrief, ResearchStep } from "../../src/research/types.ts";
 import { handleResearch } from "../handler.ts";
 import { createNewspapers } from "../newspapers.ts";
 import type { Newspapers } from "../newspapers.ts";

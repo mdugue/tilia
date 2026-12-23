@@ -8,7 +8,6 @@ export default {
     groupTree: "Views",
     kinship: "Kinship",
     label: "Main navigation",
-    leads: "Worthwhile searches",
     media: "Media",
     numbers: "Figures",
     overview: "Overview",

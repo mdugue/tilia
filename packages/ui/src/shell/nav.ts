@@ -7,7 +7,6 @@ import {
   LayoutDashboardIcon,
   MapPinIcon,
   NetworkIcon,
-  SearchIcon,
   SettingsIcon,
   SplitIcon,
   UsersIcon,
@@ -15,23 +14,21 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
-import { useApp } from "../state/app";
+import { addedPage } from "../state/extension";
 import {
   previewFeatureOn,
   usePreviewFeatures,
 } from "../state/preview-features";
 import type { PreviewFeature } from "../state/preview-features";
-import type { ViewName } from "../state/router";
+import type { Route, ViewName } from "../state/router";
 
-export type NavView = Exclude<ViewName, "person">;
+export type NavView = Exclude<ViewName, "person" | "extra">;
 
 export interface NavItem {
   view: NavView;
   icon: LucideIcon;
   /** Shown only while this preview feature is switched on. */
   preview?: PreviewFeature;
-  /** Shown only where the platform brings a search: Urahn Atelier. */
-  needsResearch?: boolean;
 }
 
 export const NAV_GROUPS: {
@@ -60,7 +57,6 @@ export const NAV_GROUPS: {
       { icon: SplitIcon, view: "kinship" },
       { icon: ChartColumnIcon, view: "numbers" },
       { icon: CircleCheckBigIcon, view: "sanity" },
-      { icon: SearchIcon, needsResearch: true, view: "leads" },
       { icon: FrameIcon, view: "poster" },
     ],
     key: "groupTools",
@@ -75,14 +71,19 @@ export const NAV_ITEMS: NavItem[] = [
   SETTINGS_ITEM,
 ];
 
-/** Whether a section shows now: what it needs is there and switched on. */
+/** Whether a section shows now: always, or while its preview feature is on. */
 export const navItemShown = (item: NavItem): boolean =>
-  (item.preview === undefined || previewFeatureOn(item.preview)) &&
-  (!item.needsResearch || useApp.getState().platform?.research !== undefined);
+  item.preview === undefined || previewFeatureOn(item.preview);
 
-/** Whether a view may be shown now; a view outside the sidebar always may. */
-export const viewShown = (view: ViewName): boolean => {
-  const item = NAV_ITEMS.find((candidate) => candidate.view === view);
+/**
+ * Whether a place may be shown now: a page of an extension where there is
+ * one, a view outside the sidebar always.
+ */
+export const routeShown = (route: Route): boolean => {
+  if (route.view === "extra") {
+    return addedPage(route.page) !== undefined;
+  }
+  const item = NAV_ITEMS.find((candidate) => candidate.view === route.view);
   return item === undefined || navItemShown(item);
 };
 

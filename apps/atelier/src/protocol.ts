@@ -1,9 +1,5 @@
-import type {
-  ResearchRefusal,
-  ResearchResult,
-  ResearchStep,
-} from "@urahn/core";
-
+import type { ResearchRefusal } from "./research/refusal";
+import type { ResearchResult, ResearchStep } from "./research/types";
 /** One line of the answer of `/api/research`. */
 export type ResearchLine =
   | { type: "step"; step: ResearchStep }

@@ -1,7 +1,7 @@
 import { Button } from "@ui-sdk/react/button";
 import { Field, FieldLabel } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
 import { isExpired, requestLink, tokenIn, verifyAddress } from "./session";
@@ -113,7 +113,21 @@ export const SignIn = ({
   language: string;
   texts: SignInTexts;
 }) => {
-  const token = tokenIn(location.hash);
+  const [token, setToken] = useState(() => tokenIn(location.hash));
+  useEffect(() => {
+    // The link may be opened in the tab that asked for it. Urahn's router
+    // then rewrites an address it does not know, so the event is asked.
+    const follow = ({ newURL }: HashChangeEvent): void => {
+      const next = tokenIn(new URL(newURL).hash);
+      if (next) {
+        setToken(next);
+      }
+    };
+    globalThis.addEventListener("hashchange", follow);
+    return () => {
+      globalThis.removeEventListener("hashchange", follow);
+    };
+  }, []);
   return token ? (
     <Confirm texts={texts} token={token} />
   ) : (

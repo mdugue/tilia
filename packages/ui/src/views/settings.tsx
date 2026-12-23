@@ -11,7 +11,7 @@ import {
 import { homePersonOf } from "@urahn/core";
 import type { TFunction } from "i18next";
 import { KeyboardIcon } from "lucide-react";
-import { useId, useState } from "react";
+import { Suspense, useId, useState } from "react";
 import type { ReactNode } from "react";
 
 import { LanguageSelect } from "../components/language-select";
@@ -22,10 +22,10 @@ import { useTranslation } from "../i18n";
 import { useModifierName } from "../keys/commands";
 import { Keys } from "../keys/keys";
 import { runRename } from "../lib/project-actions";
-import { run } from "../lib/run";
 import { openShortcutHelp } from "../shell/shortcut-help";
 import { openWelcome } from "../shell/welcome-dialog";
-import { projectName, useApp, usePlatform, useSnapshot } from "../state/app";
+import { projectName, useApp, useSnapshot } from "../state/app";
+import { addedSections } from "../state/extension";
 import { PREVIEW_FEATURES, previewSwitch } from "../state/preview-features";
 import type { PreviewFeature, PreviewTexts } from "../state/preview-features";
 import {
@@ -247,39 +247,20 @@ const PreviewSection = () => {
   );
 };
 
-/** Who is signed in, where projects are kept in an account. */
-const AccountSection = () => {
-  const { t } = useTranslation("settings");
-  const { account } = usePlatform();
-  if (!account) {
-    return null;
-  }
-  return (
-    <Section title={t("account.section")}>
-      <SettingRows>
-        <SettingRow>
-          <p className="m-0">{t("account.as", { email: account.email })}</p>
-          <Button
-            onClick={() => {
-              void run(account.signOut);
-            }}
-          >
-            {t("account.signOut")}
-          </Button>
-        </SettingRow>
-      </SettingRows>
-    </Section>
-  );
-};
-
 export const SettingsView = () => {
   const { t } = useTranslation("settings");
   const snapshot = useSnapshot();
 
   const homeId = homePersonOf(snapshot);
+  const added = addedSections();
   return (
     <Page title={t("title")}>
       <div className="mx-auto flex max-w-xl flex-col gap-10">
+        {added.SettingsSection ? (
+          <Suspense fallback={null}>
+            <added.SettingsSection />
+          </Suspense>
+        ) : null}
         <Section title={t("section")}>
           <SettingRows>
             <SettingRow>
@@ -313,8 +294,6 @@ export const SettingsView = () => {
             />
           </SettingRows>
         </Section>
-
-        <AccountSection />
 
         <Section title={t("project.section")}>
           <SettingRows>

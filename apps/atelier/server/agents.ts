@@ -1,3 +1,7 @@
+import { generateText, isStepCount, Output, tool, ToolLoopAgent } from "ai";
+import type { LanguageModel } from "ai";
+import { z } from "zod";
+
 import type {
   NewspaperPassage,
   RecordPerson,
@@ -8,11 +12,7 @@ import type {
   ResearchRecord,
   ResearchResult,
   ResearchStep,
-} from "@urahn/core";
-import { generateText, isStepCount, Output, tool, ToolLoopAgent } from "ai";
-import type { LanguageModel } from "ai";
-import { z } from "zod";
-
+} from "../src/research/types.ts";
 import { NEWSPAPERS } from "./newspapers.ts";
 import type { Newspapers } from "./newspapers.ts";
 import { WIKITREE } from "./wikitree.ts";

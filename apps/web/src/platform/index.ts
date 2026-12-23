@@ -2,7 +2,6 @@ import type {
   MediaStoreAdapter,
   OpenProject,
   ProjectRef,
-  ResearchAdapter,
   UrahnPlatform,
 } from "@urahn/core";
 import { createThumbnail } from "@urahn/ui/thumbnail";
@@ -71,8 +70,6 @@ export interface WebPlatformOptions {
    * (end-to-end tests); enables projects kept in a file.
    */
   fileHost?: LinkedFileHost<FileSlot>;
-  /** The search of Urahn Atelier (ADR 019); Urahn itself passes none. */
-  research?: ResearchAdapter;
 }
 
 interface Backend {
@@ -334,7 +331,6 @@ export const createWebPlatform = (
       return backend.mediaFor(projectId);
     },
     ...linkedFilesOf(options.fileHost),
-    research: options.research,
     openDatabaseCopy: async (sqlite) => {
       const connectionId = allocateConnectionId();
       await rpc.call({ bytes: sqlite, db: connectionId, type: "openCopy" });

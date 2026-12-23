@@ -2,7 +2,6 @@ import { META_KEYS, migrate } from "@urahn/core";
 import type {
   DatabaseAdapter,
   OpenProject,
-  PlatformAccount,
   ProjectRef,
   UrahnPlatform,
 } from "@urahn/core";
@@ -43,8 +42,7 @@ const onReturn = (look: () => void): (() => void) => {
  */
 export const createAccountPlatform = (
   web: WebPlatform,
-  api: TreesApi,
-  account: PlatformAccount
+  api: TreesApi
 ): UrahnPlatform => {
   const openEmpty = async (): Promise<DatabaseAdapter> =>
     await web.openDatabaseCopy(new Uint8Array());
@@ -132,7 +130,6 @@ export const createAccountPlatform = (
   };
 
   return {
-    account,
     createProject: async (name) => {
       const local = await openEmpty();
       // Here and not on the server, where each step would be a round trip.
@@ -164,7 +161,6 @@ export const createAccountPlatform = (
     openProject: async (ref) =>
       ref.location === "account" ? await open(ref) : await web.openProject(ref),
     persistence: "account",
-    research: web.research,
     storagePersisted: web.storagePersisted,
   };
 };

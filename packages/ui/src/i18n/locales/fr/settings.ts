@@ -1,9 +1,4 @@
 export default {
-  account: {
-    as: "Connecté en tant que {{email}}",
-    section: "Compte",
-    signOut: "Se déconnecter",
-  },
   plus: {
     section: "Urahn Plus",
     text: "Urahn reste gratuit. Urahn Plus viendra sans doute plus tard, par exemple pour les grandes affiches. Tout est gratuit pendant la bêta.",
