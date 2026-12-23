@@ -5,6 +5,8 @@ import { z } from "zod";
 import type { ResearchLine } from "../src/protocol.ts";
 import { findRelatives } from "./agents.ts";
 import type { AgentModels } from "./agents.ts";
+import { createNewspapers } from "./newspapers.ts";
+import type { Newspapers } from "./newspapers.ts";
 import { createWikiTree } from "./wikitree.ts";
 import type { WikiTree } from "./wikitree.ts";
 
@@ -77,8 +79,13 @@ const DEFAULT_MODEL = "anthropic/claude-sonnet-5.6";
 
 const modelsFor = (key: string): AgentModels => {
   const gateway = createGateway({ apiKey: key });
-  const { ATELIER_RESEARCHER_MODEL, ATELIER_SCEPTIC_MODEL } = process.env;
+  const {
+    ATELIER_READER_MODEL,
+    ATELIER_RESEARCHER_MODEL,
+    ATELIER_SCEPTIC_MODEL,
+  } = process.env;
   return {
+    reader: gateway(ATELIER_READER_MODEL || DEFAULT_MODEL),
     researcher: gateway(ATELIER_RESEARCHER_MODEL || DEFAULT_MODEL),
     sceptic: gateway(ATELIER_SCEPTIC_MODEL || DEFAULT_MODEL),
   };
@@ -86,16 +93,21 @@ const modelsFor = (key: string): AgentModels => {
 
 export interface HandlerDeps {
   modelsOf?: (key: string) => AgentModels;
+  newspapers?: Newspapers;
   wikiTree?: WikiTree;
 }
 
 /**
  * Answers a brief with one JSON object per line: every step as it happens,
- * then the matches, or that the search failed.
+ * then the result, or that the search failed.
  */
 export const handleResearch = async (
   request: Request,
-  { modelsOf = modelsFor, wikiTree = createWikiTree() }: HandlerDeps = {}
+  {
+    modelsOf = modelsFor,
+    newspapers = createNewspapers(),
+    wikiTree = createWikiTree(),
+  }: HandlerDeps = {}
 ): Promise<Response> => {
   if (!isFromOurPage(request)) {
     return new Response(null, { status: 403 });
@@ -122,15 +134,16 @@ export const handleResearch = async (
         }
       };
       try {
-        const matches = await findRelatives(brief, {
+        const result = await findRelatives(brief, {
           models: modelsOf(key),
+          newspapers,
           onStep: (step) => {
             say({ step, type: "step" });
           },
           signal,
           wikiTree,
         });
-        say({ matches, type: "matches" });
+        say({ result, type: "result" });
       } catch (error) {
         if (!signal.aborted) {
           // The name says enough; the message may quote what was searched.

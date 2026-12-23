@@ -1,33 +1,47 @@
 import type {
+  NewspaperPassage,
   RecordPerson,
   ResearchBrief,
   ResearchMatch,
+  ResearchNotice,
   ResearchPerson,
   ResearchRecord,
+  ResearchResult,
   ResearchStep,
 } from "@urahn/core";
 import { generateText, isStepCount, Output, tool, ToolLoopAgent } from "ai";
 import type { LanguageModel } from "ai";
 import { z } from "zod";
 
+import { NEWSPAPERS } from "./newspapers.ts";
+import type { Newspapers } from "./newspapers.ts";
 import { WIKITREE } from "./wikitree.ts";
 import type { WikiTree } from "./wikitree.ts";
 
 /*
- * Two agents (ADR 019). The researcher searches and says which entries may
- * be the person; the sceptic reads one entry without knowing why it was
- * chosen and looks for what speaks against it. Neither writes a name, a
- * date or a relative: those come from the entry as the source returned it.
+ * Three agents (ADR 019). The researcher looks for the person at WikiTree
+ * and the reader in old newspapers, at the same time and without knowing of
+ * each other, so what agrees in the end was found twice. The sceptic reads
+ * each find without knowing why it was chosen, looks for what speaks against
+ * it and holds the newspapers against the entries. None of them writes a
+ * name, a date or a relative: those come from what the source returned.
  */
 
 /** Each agent runs on a model of its own, so one can be changed alone. */
 export interface AgentModels {
+  /** Searches the newspapers. */
+  reader: LanguageModel;
+  /** Searches WikiTree. */
   researcher: LanguageModel;
   sceptic: LanguageModel;
 }
 const MAX_STEPS = 16;
 const MAX_MATCHES = 3;
+const MAX_NOTICES = 5;
 const MAX_REASONS = 6;
+/** Letters of a page that are shown and cited. */
+const MAX_QUOTE = 1500;
+const MIN_QUOTE = 20;
 
 const LANGUAGES: Record<ResearchBrief["language"], string> = {
   de: "German",
@@ -52,11 +66,26 @@ How to work:
 
 Answer with at most ${MAX_MATCHES} entries that may be the person, the best first. "likely" needs at least two independent details besides the name; a detail that contradicts makes it "possible" at most. An entry that cannot be the person is left out. Each reason is one short sentence that names the detail on both sides.`;
 
-const SCEPTIC = `You review genealogical identifications. You get a person from a family tree and one entry of an online tree, and look for what speaks against them being the same person: dates, places, relatives and names that do not fit, and namesakes the entry could be instead.
+const READER = `You are a careful genealogist who knows historical German newspapers. You are given a person from a family tree and look in the "DDB-Zeitungsportal" (German newspapers from 1671 to the 1950s, whole pages read by machine) for notices about the same person: deaths, funerals, thanks of the bereaved, engagements, weddings, births, anniversaries, court and business notices. They name relatives, places and occupations.
 
 ${RULES}
 
-Say only what you can point to in the data. Missing details are not an objection. No objection is a good answer. Each objection is one short sentence. "holds" is false only if a detail contradicts so clearly that they are most likely two persons.`;
+How to work:
+- The text is read by machine from blackletter, with mistakes (f for s, n for u, missing letters), and a page holds many notices. Read the page around the name before you judge it.
+- Search with the full name around the year of death first, then around weddings and births. Add a place or a word such as "gestorben" or "verschied" when there are many hits; try a spelling variant or "misread" when there are none. Vary only one thing at a time.
+- Women often appear as "geb." with their birth name, or under their husband's name. A death notice of a relative may name the person among the bereaved.
+- A name alone on a page is no find. Place, date, occupation or relatives have to fit.
+- If the person lived outside the German-speaking countries or the years covered, say so by finding nothing. Finding nothing is a good answer.
+
+Answer with at most ${MAX_NOTICES} notices that may be about the person, the best first. "quote" is the notice itself, copied letter by letter from the page as you read it, mistakes included; start and end with the notice. "likely" needs at least two independent details besides the name. Each reason is one short sentence that names the detail on both sides.`;
+
+const SCEPTIC = `You review genealogical identifications. You get a person from a family tree and one find, an entry of an online tree or a notice from an old newspaper, and look for what speaks against them being the same person: dates, places, relatives and names that do not fit, and namesakes the entry could be instead.
+
+${RULES}
+
+Say only what you can point to in the data. Missing details are not an objection. No objection is a good answer. Each objection is one short sentence. "holds" is false only if a detail contradicts so clearly that they are most likely two persons.
+
+If notices from newspapers come with an entry, hold each against the entry, not against the tree: "supports" where a detail besides the name appears in both, "contradicts" where a detail in one rules out the other. Leave out a notice that says neither. The reason names the detail.`;
 
 const reasons = z.array(z.string()).describe("Short sentences, at most six.");
 
@@ -71,7 +100,28 @@ const researcherAnswer = z.object({
   ),
 });
 
+const readerAnswer = z.object({
+  notices: z.array(
+    z.object({
+      agrees: reasons,
+      confidence: z.enum(["likely", "possible"]),
+      differs: reasons,
+      id: z.string().describe("The page's id."),
+      quote: z.string().describe("The notice, copied from the page."),
+    })
+  ),
+});
+
 const scepticAnswer = z.object({ holds: z.boolean(), objections: reasons });
+const comparingAnswer = scepticAnswer.extend({
+  notices: z.array(
+    z.object({
+      number: z.number().int().describe("The notice's number."),
+      reason: z.string(),
+      verdict: z.enum(["supports", "contradicts"]),
+    })
+  ),
+});
 
 const factText = ({ date, place }: ResearchPerson["birth"]): string =>
   [date, place].filter(Boolean).join(", ") || "?";
@@ -98,38 +148,109 @@ const describeRecord = ({ person, relatives }: ResearchRecord): string =>
     ),
   ].join("\n");
 
+/** One page with its text; `text` is what the source's machine read. */
+const describePassage = ({ date, id, page, paper, text }: NewspaperPassage) =>
+  `${id}: ${paper}, ${date ?? "?"}, page ${page ?? "?"}\n${text}`;
+
 export interface ResearchDeps {
   models: AgentModels;
+  newspapers: Newspapers;
   wikiTree: WikiTree;
   onStep: (step: ResearchStep) => void;
   signal?: AbortSignal;
 }
 
-const review = async (
+const taskFor = (brief: ResearchBrief): string =>
+  `Write the reasons in ${LANGUAGES[brief.language]}.\n\n<tree>\n${describeBrief(brief)}\n</tree>`;
+
+/**
+ * Asks a source on behalf of an agent. One that does not answer is told to
+ * the agent and to the user: it must not look like nothing found.
+ */
+const createAsk =
+  (site: string, unreachable: Set<string>, signal: AbortSignal | undefined) =>
+  async (request: () => Promise<string>): Promise<string> => {
+    try {
+      return await request();
+    } catch (error) {
+      if (signal?.aborted) {
+        throw error;
+      }
+      unreachable.add(site);
+      return "The source did not answer.";
+    }
+  };
+type Ask = ReturnType<typeof createAsk>;
+
+/** What the sceptic says of a find; `T` is what it is asked for. */
+const review = async <T>(
   brief: ResearchBrief,
-  match: ResearchMatch,
+  find: string,
+  schema: z.ZodType<T>,
   { models, signal }: ResearchDeps
-): Promise<ResearchMatch> => {
+): Promise<T> => {
   const { output } = await generateText({
     abortSignal: signal,
-    model: models.sceptic,
-    output: Output.object({ schema: scepticAnswer }),
-    prompt: `Write the objections in ${LANGUAGES[brief.language]}.\n\n<tree>\n${describeBrief(brief)}\n</tree>\n\n<entry>\n${describeRecord(match.record)}\n</entry>`,
-    reasoning: "medium",
     instructions: SCEPTIC,
+    model: models.sceptic,
+    output: Output.object({ schema }),
+    prompt: `Write the objections and reasons in ${LANGUAGES[brief.language]}.\n\n<tree>\n${describeBrief(brief)}\n</tree>\n\n${find}`,
+    reasoning: "medium",
   });
+  return output;
+};
+
+const reviewMatch = async (
+  brief: ResearchBrief,
+  match: ResearchMatch,
+  notices: readonly ResearchNotice[],
+  deps: ResearchDeps
+): Promise<ResearchMatch> => {
+  const entry = `<entry>\n${describeRecord(match.record)}\n</entry>`;
+  const told = notices.map(
+    ({ passage }, index) =>
+      `<notice number="${index + 1}">\n${describePassage(passage)}\n</notice>`
+  );
+  const verdict = await review(
+    brief,
+    [entry, ...told].join("\n\n"),
+    comparingAnswer,
+    deps
+  );
   return {
     ...match,
-    confidence: output.holds ? match.confidence : "possible",
-    objections: output.objections.slice(0, MAX_REASONS),
+    confidence: verdict.holds ? match.confidence : "possible",
+    objections: verdict.objections.slice(0, MAX_REASONS),
+    witnesses: verdict.notices.flatMap(({ number, reason, verdict: says }) => {
+      const passageId = notices[number - 1]?.passage.id;
+      return passageId ? [{ passageId, reason, verdict: says }] : [];
+    }),
   };
 };
 
-export const findRelatives = async (
+const reviewNotice = async (
   brief: ResearchBrief,
+  notice: ResearchNotice,
   deps: ResearchDeps
+): Promise<ResearchNotice> => {
+  const { holds, objections } = await review(
+    brief,
+    `<notice>\n${describePassage(notice.passage)}\n</notice>`,
+    scepticAnswer,
+    deps
+  );
+  return {
+    ...notice,
+    confidence: holds ? notice.confidence : "possible",
+    objections: objections.slice(0, MAX_REASONS),
+  };
+};
+
+const searchWikiTree = async (
+  brief: ResearchBrief,
+  { models, onStep, signal, wikiTree }: ResearchDeps,
+  ask: Ask
 ): Promise<ResearchMatch[]> => {
-  const { models, onStep, signal, wikiTree } = deps;
   /** What the source returned in this run: the only entries that count. */
   const read = new Map<string, ResearchRecord>();
   const researcher = new ToolLoopAgent({
@@ -144,12 +265,14 @@ export const findRelatives = async (
           "Reads one WikiTree entry with parents, partners, children and siblings.",
         execute: async ({ id }, { abortSignal }) => {
           onStep({ kind: "read", site: WIKITREE, what: id });
-          const record = await wikiTree.read(id, abortSignal);
-          if (!record) {
-            return "No open entry with this id.";
-          }
-          read.set(record.person.id, record);
-          return describeRecord(record);
+          return await ask(async () => {
+            const record = await wikiTree.read(id, abortSignal);
+            if (!record) {
+              return "No open entry with this id.";
+            }
+            read.set(record.person.id, record);
+            return describeRecord(record);
+          });
         },
         inputSchema: z.object({ id: z.string() }),
       }),
@@ -164,10 +287,12 @@ export const findRelatives = async (
               .filter(Boolean)
               .join(" "),
           });
-          const hits = await wikiTree.search(query, abortSignal);
-          return hits.length > 0
-            ? hits.map(describeEntry).join("\n")
-            : "No hits.";
+          return await ask(async () => {
+            const hits = await wikiTree.search(query, abortSignal);
+            return hits.length > 0
+              ? hits.map(describeEntry).join("\n")
+              : "No hits.";
+          });
         },
         inputSchema: z.object({
           birthPlace: z.string().optional(),
@@ -189,7 +314,7 @@ export const findRelatives = async (
   });
   const { output } = await researcher.generate({
     abortSignal: signal,
-    prompt: `Write the reasons in ${LANGUAGES[brief.language]}.\n\n<tree>\n${describeBrief(brief)}\n</tree>`,
+    prompt: taskFor(brief),
   });
   const found = new Map<string, ResearchMatch>();
   for (const { agrees, confidence, differs, id } of output.matches) {
@@ -201,14 +326,170 @@ export const findRelatives = async (
         differs: differs.slice(0, MAX_REASONS),
         objections: [],
         record,
+        witnesses: [],
       });
     }
   }
-  if (found.size === 0) {
-    return [];
+  return [...found.values()];
+};
+
+const SPACES = /\s+/gu;
+
+/** The quote as it stands in what was read; `null` if it does not. */
+const quoteIn = (texts: readonly string[], quote: string): string | null => {
+  const wanted = quote.replaceAll(SPACES, " ").trim().slice(0, MAX_QUOTE);
+  return wanted.length >= MIN_QUOTE &&
+    texts.some((text) => text.includes(wanted))
+    ? wanted
+    : null;
+};
+
+const searchNewspapers = async (
+  brief: ResearchBrief,
+  { models, newspapers, onStep, signal }: ResearchDeps,
+  ask: Ask
+): Promise<ResearchNotice[]> => {
+  /** What was read of each page in this run: only that can be quoted. */
+  const read = new Map<
+    string,
+    { passage: NewspaperPassage; texts: string[] }
+  >();
+  const reader = new ToolLoopAgent({
+    instructions: READER,
+    model: models.reader,
+    output: Output.object({ schema: readerAnswer }),
+    reasoning: "medium",
+    stopWhen: isStepCount(MAX_STEPS),
+    tools: {
+      readPage: tool({
+        description:
+          "Reads the text of one page around every place where a word stands.",
+        execute: async ({ id, word }, { abortSignal }) => {
+          onStep({ kind: "read", site: NEWSPAPERS, what: word });
+          return await ask(async () => {
+            const passage = await newspapers.read(id, word, abortSignal);
+            if (!passage) {
+              return "This page does not have the word as written.";
+            }
+            const texts = read.get(id)?.texts ?? [];
+            read.set(id, { passage, texts: [...texts, passage.text] });
+            return describePassage(passage);
+          });
+        },
+        inputSchema: z.object({
+          id: z.string(),
+          word: z
+            .string()
+            .describe("As it stands in the hit, misread letters included."),
+        }),
+      }),
+      searchPages: tool({
+        description:
+          "Searches the pages of historical German newspapers. Gives the number of hits and the first of them with the text around the name.",
+        execute: async (query, { abortSignal }) => {
+          onStep({
+            kind: "search",
+            site: NEWSPAPERS,
+            what: [query.given, query.surname, ...(query.words ?? [])]
+              .filter(Boolean)
+              .join(" "),
+          });
+          return await ask(async () => {
+            const { passages, total } = await newspapers.search(
+              query,
+              abortSignal
+            );
+            return passages.length > 0
+              ? [`${total} pages.`, ...passages.map(describePassage)].join(
+                  "\n\n"
+                )
+              : "No hits.";
+          });
+        },
+        inputSchema: z.object({
+          fromYear: z.number().int().optional(),
+          given: z.string().optional().describe("One given name."),
+          misread: z
+            .boolean()
+            .optional()
+            .describe("Also find the surname with one letter misread."),
+          surname: z.string(),
+          toYear: z.number().int().optional(),
+          words: z
+            .array(z.string())
+            .max(3)
+            .optional()
+            .describe("Further words that must stand on the page."),
+        }),
+      }),
+    },
+  });
+  const { output } = await reader.generate({
+    abortSignal: signal,
+    prompt: taskFor(brief),
+  });
+  const found = new Map<string, ResearchNotice>();
+  for (const { agrees, confidence, differs, id, quote } of output.notices) {
+    const page = read.get(id);
+    const text = page && quoteIn(page.texts, quote);
+    if (text && found.size < MAX_NOTICES) {
+      found.set(id, {
+        agrees: agrees.slice(0, MAX_REASONS),
+        confidence,
+        differs: differs.slice(0, MAX_REASONS),
+        objections: [],
+        passage: { ...page.passage, text },
+        site: NEWSPAPERS,
+      });
+    }
   }
-  onStep({ kind: "review" });
-  return await Promise.all(
-    [...found.values()].map(async (match) => await review(brief, match, deps))
-  );
+  return [...found.values()];
+};
+
+export const findRelatives = async (
+  brief: ResearchBrief,
+  given: ResearchDeps
+): Promise<ResearchResult> => {
+  const { onStep } = given;
+  /** Ends one search where the other failed: nobody waits for it, or pays. */
+  const failed = new AbortController();
+  const signal = given.signal
+    ? AbortSignal.any([given.signal, failed.signal])
+    : failed.signal;
+  const deps = { ...given, signal };
+  const unreachable = new Set<string>();
+  const endOther = async <T>(search: Promise<T>): Promise<T> => {
+    try {
+      return await search;
+    } catch (error) {
+      failed.abort();
+      throw error;
+    }
+  };
+  const [matches, notices] = await Promise.all([
+    endOther(
+      searchWikiTree(brief, deps, createAsk(WIKITREE, unreachable, signal))
+    ),
+    endOther(
+      searchNewspapers(brief, deps, createAsk(NEWSPAPERS, unreachable, signal))
+    ),
+  ]);
+  if (matches.length + notices.length > 0) {
+    onStep({ kind: "review" });
+  }
+  const [reviewedMatches, reviewedNotices] = await Promise.all([
+    Promise.all(
+      matches.map(
+        async (match) => await reviewMatch(brief, match, notices, deps)
+      )
+    ),
+    Promise.all(
+      notices.map(async (notice) => await reviewNotice(brief, notice, deps))
+    ),
+  ]);
+  return {
+    matches: reviewedMatches,
+    notices: reviewedNotices,
+    unreachable: [...unreachable],
+  };
 };

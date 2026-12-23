@@ -328,8 +328,8 @@ export default {
     relatives_other: "{{count}} parientes",
     search: {
       failed: "No es posible",
-      found_one: "{{count}} entrada encontrada",
-      found_other: "{{count}} entradas encontradas",
+      found_one: "{{count}} hallazgo",
+      found_other: "{{count}} hallazgos",
       nothing: "Nada encontrado",
       searching: "Buscando…",
     },
@@ -353,7 +353,7 @@ export default {
     },
     failed: "La búsqueda no es posible en este momento. Inténtalo más tarde.",
     intro:
-      "Compara el árbol con WikiTree. El nombre, las fechas y los parientes más cercanos se envían a WikiTree y a un modelo de lenguaje.",
+      "Compara el árbol con WikiTree y con periódicos antiguos del Deutsches Zeitungsportal. El nombre, las fechas y los parientes más cercanos se envían a un modelo de lenguaje; las palabras de búsqueda, también a los dos sitios.",
     key: {
       hint: "Tus búsquedas usan tu propia clave y se te cobran allí. Se queda en este navegador y solo se envía al servidor de Atelier al buscar; el servidor no la guarda.",
       label: "Tu clave para Vercel AI Gateway",
@@ -365,7 +365,22 @@ export default {
     },
     missing: "Parientes que faltan aquí",
     noRelatives: "La entrada no nombra parientes.",
-    nothing: "No se encontró ninguna entrada que coincida.",
+    nothing: "No se encontró nada que coincida.",
+    notice: {
+      adopt: "Añadir como cita",
+      adoptLabel: "Añadir {{issue}} como cita",
+      adopted: "Cita añadida",
+      cited: "Citado en esta persona.",
+      confidence: {
+        likely: "Probablemente esta persona en el periódico",
+        possible: "Quizás esta persona en el periódico",
+      },
+      contradicts: "Lo que los periódicos dicen de otro modo",
+      machineRead:
+        "Texto leído por máquina ({{site}}). Comprueba las palabras en la imagen de la página.",
+      page: "pág. {{page}}",
+      supports: "Lo que confirman los periódicos",
+    },
     objections: "Objeciones de la segunda revisión",
     relation: {
       child: "Hijo o hija",
@@ -393,6 +408,7 @@ export default {
       search: "Busca {{what}} en {{site}}",
     },
     title: "Encontrar parientes",
+    unreachable: "{{site}}: sin respuesta. Aun así, puede haber algo allí.",
   },
   research: {
     sources: {

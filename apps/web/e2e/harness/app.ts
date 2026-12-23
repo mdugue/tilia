@@ -5,7 +5,7 @@ import path from "node:path";
 
 import { chromium } from "@playwright/test";
 import type { Browser, BrowserContext, Page } from "@playwright/test";
-import type { ResearchMatch } from "@urahn/core";
+import type { ResearchResult } from "@urahn/core";
 import { STORAGE_KEYS } from "@urahn/ui/storage-keys";
 
 import { indexFixture, loadFixture } from "./fixtures";
@@ -36,10 +36,10 @@ export interface AppOptions {
    */
   saveDialog?: boolean;
   /**
-   * The search for relatives of Urahn Atelier (ADR 019) answers with these
-   * matches. Without them the app is Urahn, which has no such search.
+   * The search for relatives of Urahn Atelier (ADR 019) answers with
+   * this. Without it the app is Urahn, which has no such search.
    */
-  research?: ResearchMatch[];
+  research?: ResearchResult;
   /**
    * `page`: a browser that cannot paint on a canvas in a worker. The app
    * then draws a poster in the page itself, as SVG, where a test can read
@@ -232,7 +232,7 @@ export const openApp = async (options: AppOptions = {}): Promise<Session> => {
       // Without the save dialog of the system the app saves a file as a
       // download, which a test can wait for and read.
       Reflect.deleteProperty(globalThis, "showSaveFilePicker");
-      Object.assign(globalThis, { urahnE2eMatches: setup.matches });
+      Object.assign(globalThis, { urahnE2eFound: setup.found });
       // Page changes without the browser's view transitions: each one takes
       // pictures of the old and the new page, about half of what a page
       // change costs here. The app then swaps pages at once, as it does in
@@ -249,7 +249,7 @@ export const openApp = async (options: AppOptions = {}): Promise<Session> => {
     },
     {
       drawnInPage: options.drawing === "page",
-      matches: options.research ?? null,
+      found: options.research ?? null,
       transitions: options.transitions === true,
     }
   );

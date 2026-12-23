@@ -9,8 +9,8 @@ import { ResearchRefusedError } from "@urahn/core";
 import type {
   ResearchAdapter,
   ResearchBrief,
-  ResearchMatch,
   ResearchRefusal,
+  ResearchResult,
   ResearchStep,
 } from "@urahn/core";
 import { createActor, createAsyncLogic, setup, types } from "xstate";
@@ -22,14 +22,17 @@ export interface ResearchAsk {
 
 export interface FindContext {
   ask: ResearchAsk | null;
-  matches: readonly ResearchMatch[];
   /** Why the last search was turned away, where the user can mend it. */
   refusal: ResearchRefusal | null;
+  /** What the last search brought back. */
+  result: ResearchResult;
   steps: readonly ResearchStep[];
 }
 
+const NOTHING: ResearchResult = { matches: [], notices: [], unreachable: [] };
+
 const start = ({ event }: { event: { ask: ResearchAsk } }) => ({
-  context: { ask: event.ask, matches: [], refusal: null, steps: [] },
+  context: { ask: event.ask, refusal: null, result: NOTHING, steps: [] },
   target: "searching",
 });
 
@@ -68,7 +71,7 @@ const createFindMachine = (
       },
     },
   }).createMachine({
-    context: { ask: null, matches: [], refusal: null, steps: [] },
+    context: { ask: null, refusal: null, result: NOTHING, steps: [] },
     initial: "idle",
     states: {
       failed: { on: { start } },
@@ -83,7 +86,7 @@ const createFindMachine = (
             return context.ask;
           },
           onDone: ({ event }) => ({
-            context: { matches: event.output },
+            context: { result: event.output },
             target: "found",
           }),
           onError: ({ event }) => ({

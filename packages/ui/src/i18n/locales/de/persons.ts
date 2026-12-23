@@ -324,8 +324,8 @@ export default {
     relatives_other: "{{count}} Verwandte",
     search: {
       failed: "Nicht möglich",
-      found_one: "{{count}} Eintrag gefunden",
-      found_other: "{{count}} Einträge gefunden",
+      found_one: "{{count}} Fund",
+      found_other: "{{count}} Funde",
       nothing: "Nichts gefunden",
       searching: "Sucht …",
     },
@@ -350,7 +350,7 @@ export default {
     failed:
       "Die Suche ist gerade nicht möglich. Versuch es später noch einmal.",
     intro:
-      "Vergleicht den Baum mit WikiTree. Name, Lebensdaten und nächste Verwandte gehen dafür an WikiTree und an ein Sprachmodell.",
+      "Vergleicht den Baum mit WikiTree und mit alten Zeitungen im Deutschen Zeitungsportal. Name, Lebensdaten und nächste Verwandte gehen dafür an ein Sprachmodell, die Suchwörter auch an die beiden Seiten.",
     key: {
       hint: "Deine Suchen laufen über deinen eigenen Schlüssel und werden dir dort berechnet. Er bleibt in diesem Browser und geht nur bei einer Suche an den Server von Atelier, der ihn nicht speichert.",
       label: "Dein Schlüssel fürs Vercel AI Gateway",
@@ -363,7 +363,22 @@ export default {
     },
     missing: "Verwandte, die hier fehlen",
     noRelatives: "Der Eintrag nennt keine Verwandten.",
-    nothing: "Kein passender Eintrag gefunden.",
+    nothing: "Nichts Passendes gefunden.",
+    notice: {
+      adopt: "Als Fundstelle angeben",
+      adoptLabel: "{{issue}} als Fundstelle angeben",
+      adopted: "Fundstelle angegeben",
+      cited: "Steht als Fundstelle an dieser Person.",
+      confidence: {
+        likely: "Wahrscheinlich diese Person in der Zeitung",
+        possible: "Vielleicht diese Person in der Zeitung",
+      },
+      contradicts: "Was die Zeitungen anders sagen",
+      machineRead:
+        "Maschinell gelesener Text ({{site}}). Prüf den Wortlaut am Bild der Seite.",
+      page: "S. {{page}}",
+      supports: "Was die Zeitungen bestätigen",
+    },
     objections: "Einwände der Gegenprüfung",
     relation: {
       child: "Kind",
@@ -391,6 +406,7 @@ export default {
       search: "Sucht bei {{site}} nach {{what}}",
     },
     title: "Verwandte finden",
+    unreachable: "{{site}}: keine Antwort. Dort kann es trotzdem etwas geben.",
   },
   research: {
     sources: {

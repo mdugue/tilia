@@ -1,9 +1,13 @@
-import type { ResearchMatch, ResearchRefusal, ResearchStep } from "@urahn/core";
+import type {
+  ResearchRefusal,
+  ResearchResult,
+  ResearchStep,
+} from "@urahn/core";
 
 /** One line of the answer of `/api/research`. */
 export type ResearchLine =
   | { type: "step"; step: ResearchStep }
-  | { type: "matches"; matches: ResearchMatch[] }
+  | { type: "result"; result: ResearchResult }
   | { type: "failed"; refusal: ResearchRefusal | null };
 
 /** Our own server, one build: a glance at the shape is enough. */

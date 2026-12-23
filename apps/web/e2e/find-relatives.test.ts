@@ -1,4 +1,4 @@
-import type { RecordPerson, ResearchMatch } from "@urahn/core";
+import type { RecordPerson, ResearchResult } from "@urahn/core";
 
 import { e2e, expect } from "./harness/e2e";
 import {
@@ -25,40 +25,71 @@ const entry = (id: string, facts: Partial<RecordPerson>): RecordPerson => ({
   ...facts,
 });
 
-const MATCH: ResearchMatch = {
-  agrees: ["Beide waren Schmied in Lindenau."],
-  confidence: "likely",
-  differs: ["Der Todestag fehlt im Eintrag."],
-  objections: ["Im selben Dorf gab es zwei Schmiede dieses Namens."],
-  record: {
-    person: entry("Lindner-42", { given: "Johann Christoph", sex: "M" }),
-    relatives: [
-      {
-        coParentId: null,
-        person: entry("Lindner-41", {
-          birth: { date: "ABT 1670", place: "Lindenau" },
-          given: "Hans Adam",
-          sex: "M",
-        }),
-        relation: "parent",
+const OBJECTION = "Im selben Dorf gab es zwei Schmiede dieses Namens.";
+const PAPER = "Dresdner Anzeiger";
+const WITNESS = "Auch die Anzeige nennt ihn Schmied in Lindenau.";
+const NOTICE_TEXT =
+  "Lindenau. Allhier verschied der Schmied Johann Chriftoph Lindner.";
+
+const FOUND: ResearchResult = {
+  matches: [
+    {
+      agrees: ["Beide waren Schmied in Lindenau."],
+      confidence: "likely",
+      differs: ["Der Todestag fehlt im Eintrag."],
+      objections: [OBJECTION],
+      witnesses: [
+        { passageId: "AB12-1", reason: WITNESS, verdict: "supports" },
+      ],
+      record: {
+        person: entry("Lindner-42", { given: "Johann Christoph", sex: "M" }),
+        relatives: [
+          {
+            coParentId: null,
+            person: entry("Lindner-41", {
+              birth: { date: "ABT 1670", place: "Lindenau" },
+              given: "Hans Adam",
+              sex: "M",
+            }),
+            relation: "parent",
+          },
+          {
+            coParentId: null,
+            person: entry("Kühn-7", {
+              given: "Maria Elisabeth",
+              sex: "F",
+              surname: "Kühn",
+            }),
+            relation: "partner",
+          },
+        ],
+        site: "WikiTree",
       },
-      {
-        coParentId: null,
-        person: entry("Kühn-7", {
-          given: "Maria Elisabeth",
-          sex: "F",
-          surname: "Kühn",
-        }),
-        relation: "partner",
+    },
+  ],
+  notices: [
+    {
+      agrees: ["Name, Beruf und Ort stimmen überein."],
+      confidence: "likely",
+      differs: [],
+      objections: [],
+      passage: {
+        date: "14 DEC 1761",
+        id: "AB12-1",
+        page: "4",
+        paper: PAPER,
+        text: NOTICE_TEXT,
+        url: "https://www.deutsche-digitale-bibliothek.de/newspaper/item/AB12?issuepage=4",
       },
-    ],
-    site: "WikiTree",
-  },
+      site: "DDB-Zeitungsportal",
+    },
+  ],
+  unreachable: [],
 };
 
 e2e(
   "a father found at WikiTree is taken over with his source",
-  { research: [MATCH] },
+  { research: FOUND },
   async (app) => {
     const route = `/person/${app.demo.personId(JOHANN)}`;
     const page = await openRoute(app, route, JOHANN);
@@ -71,7 +102,7 @@ e2e(
     const missing = byRole(find, "list", t("persons:find.missing"));
     // His wife is in the tree already, so only the father is missing.
     await expect(missing.getByRole("listitem")).toHaveCount(1);
-    await expect(find.getByText(MATCH.objections[0] ?? "")).toBeVisible();
+    await expect(find.getByText(OBJECTION)).toBeVisible();
     await button(
       missing,
       t("persons:find.adoptLabel", { name: "Hans Adam Lindner" })
@@ -92,8 +123,37 @@ e2e(
 );
 
 e2e(
+  "a notice in a newspaper is held against the entry and cited",
+  { research: FOUND },
+  async (app) => {
+    const route = `/person/${app.demo.personId(JOHANN)}`;
+    const page = await openRoute(app, route, JOHANN);
+    const find = region(page, t("persons:find.title"));
+    await find.getByLabel(t("persons:find.key.label")).fill("vck_own-key");
+    await button(find, t("persons:find.key.save")).click();
+    await button(find, t("persons:find.start")).click();
+
+    await expect(
+      byRole(find, "list", t("persons:find.notice.supports"))
+    ).toContainText(WITNESS);
+    const notice = find.getByRole("region", { name: PAPER });
+    await expect(notice.getByText(NOTICE_TEXT)).toBeVisible();
+    await notice.getByRole("button", { name: new RegExp(PAPER, "u") }).click();
+    await expect(toast(page, t("persons:find.notice.adopted"))).toBeVisible();
+    await expect(
+      notice.getByText(t("persons:find.notice.cited"))
+    ).toBeVisible();
+
+    await app.reopen();
+    await expect(
+      region(page, t("persons:panels.tab.sources")).getByText(PAPER)
+    ).toBeVisible();
+  }
+);
+
+e2e(
   "a worthwhile search is started from the list",
-  { research: [MATCH] },
+  { research: FOUND },
   async (app) => {
     const title = t("shell:nav.leads");
     const page = await openRoute(app, "/leads", title);
@@ -110,7 +170,7 @@ e2e(
     await expect(byRole(find, "list", t("persons:find.missing"))).toBeVisible();
     await app.goto("/leads");
     await expect(row).toContainText(
-      t("persons:leads.search.found", { count: 1 })
+      t("persons:leads.search.found", { count: 2 })
     );
   }
 );

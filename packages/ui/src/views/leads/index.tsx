@@ -69,7 +69,8 @@ const SearchState = ({ find }: { find: Find }) => {
   if (!state.matches("found")) {
     return null;
   }
-  const count = state.context.matches.length;
+  const { matches, notices } = state.context.result;
+  const count = matches.length + notices.length;
   return count > 0
     ? t("leads.search.found", { count })
     : t("leads.search.nothing");

@@ -13,6 +13,7 @@ import { useLocale, useTranslation } from "../../../i18n";
 import { useSnapshot, useTreeStore } from "../../../state/app";
 import { useFind } from "./finds";
 import { FoundEntry } from "./found-entry";
+import { FoundNotice } from "./found-notice";
 import { useResearchKey } from "./key";
 import { KeyForm } from "./key-form";
 
@@ -54,7 +55,8 @@ const FindRelatives = ({ adapter, personId }: FindRelativesProps) => {
   if (!brief) {
     return null;
   }
-  const { matches, refusal, steps } = state.context;
+  const { refusal, result, steps } = state.context;
+  const { matches, notices, unreachable } = result;
   const isSearching = state.matches("searching");
   const isFound = state.matches("found");
   const isIdle = state.matches("idle");
@@ -74,13 +76,32 @@ const FindRelatives = ({ adapter, personId }: FindRelativesProps) => {
       <output className="text-sm empty:hidden">
         {isSearching ? t("find.searching") : null}
         {state.matches("failed") ? t(FAILURES[refusal ?? "other"]) : null}
-        {isFound && matches.length === 0 ? t("find.nothing") : null}
+        {isFound && matches.length + notices.length === 0
+          ? t("find.nothing")
+          : null}
       </output>
+      {isFound
+        ? unreachable.map((site) => (
+            <p className="text-muted-foreground m-0 text-sm" key={site}>
+              {t("find.unreachable", { site })}
+            </p>
+          ))
+        : null}
       {isFound
         ? matches.map((match) => (
             <FoundEntry
               key={match.record.person.id}
               match={match}
+              notices={notices}
+              personId={personId}
+            />
+          ))
+        : null}
+      {isFound
+        ? notices.map((notice) => (
+            <FoundNotice
+              key={notice.passage.id}
+              notice={notice}
               personId={personId}
             />
           ))

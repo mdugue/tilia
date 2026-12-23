@@ -323,8 +323,8 @@ export default {
     relatives_other: "{{count}} relatives",
     search: {
       failed: "Not possible",
-      found_one: "{{count}} entry found",
-      found_other: "{{count}} entries found",
+      found_one: "{{count}} find",
+      found_other: "{{count}} finds",
       nothing: "Nothing found",
       searching: "Searching…",
     },
@@ -348,7 +348,7 @@ export default {
     },
     failed: "The search is not possible right now. Try again later.",
     intro:
-      "Compares the tree with WikiTree. The name, life dates and closest relatives go to WikiTree and to a language model.",
+      "Compares the tree with WikiTree and with old newspapers in the Deutsches Zeitungsportal. The name, life dates and closest relatives go to a language model, the search words also to the two sites.",
     key: {
       hint: "Your searches run on your own key and are billed to you there. It stays in this browser and goes to the Atelier server only for a search; the server does not store it.",
       label: "Your key for the Vercel AI Gateway",
@@ -360,7 +360,22 @@ export default {
     },
     missing: "Relatives missing here",
     noRelatives: "The entry names no relatives.",
-    nothing: "No matching entry found.",
+    nothing: "Nothing suitable found.",
+    notice: {
+      adopt: "Cite this",
+      adoptLabel: "Cite {{issue}}",
+      adopted: "Citation added",
+      cited: "Cited on this person.",
+      confidence: {
+        likely: "Probably this person in the newspaper",
+        possible: "Perhaps this person in the newspaper",
+      },
+      contradicts: "What the newspapers say differently",
+      machineRead:
+        "Text read by machine ({{site}}). Check the wording against the picture of the page.",
+      page: "p. {{page}}",
+      supports: "What the newspapers confirm",
+    },
     objections: "Objections from the second check",
     relation: {
       child: "Child",
@@ -388,6 +403,7 @@ export default {
       search: "Searching {{site}} for {{what}}",
     },
     title: "Find relatives",
+    unreachable: "{{site}}: no answer. There may still be something there.",
   },
   research: {
     sources: {

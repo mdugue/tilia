@@ -327,8 +327,8 @@ export default {
     relatives_other: "{{count}} parentes",
     search: {
       failed: "Não foi possível",
-      found_one: "{{count}} registro encontrado",
-      found_other: "{{count}} registros encontrados",
+      found_one: "{{count}} achado",
+      found_other: "{{count}} achados",
       nothing: "Nada encontrado",
       searching: "Buscando…",
     },
@@ -351,7 +351,7 @@ export default {
     },
     failed: "A busca não é possível agora. Tente mais tarde.",
     intro:
-      "Compara a árvore com o WikiTree. O nome, as datas e os parentes mais próximos são enviados ao WikiTree e a um modelo de linguagem.",
+      "Compara a árvore com o WikiTree e com jornais antigos do Deutsches Zeitungsportal. O nome, as datas e os parentes mais próximos são enviados a um modelo de linguagem; as palavras da busca, também aos dois sites.",
     key: {
       hint: "Suas buscas usam a sua própria chave e são cobradas de você lá. Ela fica neste navegador e só vai ao servidor do Atelier durante uma busca; o servidor não a guarda.",
       label: "Sua chave para o Vercel AI Gateway",
@@ -363,7 +363,22 @@ export default {
     },
     missing: "Parentes que faltam aqui",
     noRelatives: "O registro não cita parentes.",
-    nothing: "Nenhum registro correspondente encontrado.",
+    nothing: "Nada correspondente encontrado.",
+    notice: {
+      adopt: "Adicionar como citação",
+      adoptLabel: "Adicionar {{issue}} como citação",
+      adopted: "Citação adicionada",
+      cited: "Citado nesta pessoa.",
+      confidence: {
+        likely: "Provavelmente esta pessoa no jornal",
+        possible: "Talvez esta pessoa no jornal",
+      },
+      contradicts: "O que os jornais dizem de outro modo",
+      machineRead:
+        "Texto lido por máquina ({{site}}). Confira as palavras na imagem da página.",
+      page: "p. {{page}}",
+      supports: "O que os jornais confirmam",
+    },
     objections: "Objeções da segunda verificação",
     relation: {
       child: "Filho ou filha",
@@ -391,6 +406,7 @@ export default {
       search: "Busca {{what}} no {{site}}",
     },
     title: "Encontrar parentes",
+    unreachable: "{{site}}: sem resposta. Mesmo assim, pode haver algo lá.",
   },
   research: {
     sources: {

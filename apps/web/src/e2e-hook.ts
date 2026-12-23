@@ -3,7 +3,7 @@
 // archive is fetched from the test server and imported, and the app then
 // opens it like any project that was open when it was last left.
 import { importUrahnArchive } from "@urahn/core";
-import type { ResearchAdapter, ResearchMatch } from "@urahn/core";
+import type { ResearchAdapter, ResearchResult } from "@urahn/core";
 import { STORAGE_KEYS } from "@urahn/ui/storage-keys";
 
 import type {
@@ -144,18 +144,20 @@ const memoryFileHost = (): LinkedFileHost<FileSlot> => {
   };
 };
 
-const areMatches = (value: unknown): value is ResearchMatch[] =>
-  Array.isArray(value);
+const isResult = (value: unknown): value is ResearchResult =>
+  typeof value === "object" && value !== null && "matches" in value;
 
 /**
  * Stands in for the server of Urahn Atelier (ADR 019): answers at once with
- * the matches a test put into `globalThis.urahnE2eMatches`.
+ * what a test put into `globalThis.urahnE2eFound`.
  */
 const answeringResearch = (): ResearchAdapter => ({
   findRelatives: async (_brief, { onStep }) => {
     onStep({ kind: "review" });
-    const matches: unknown = Reflect.get(globalThis, "urahnE2eMatches");
-    return await Promise.resolve(areMatches(matches) ? matches : []);
+    const found: unknown = Reflect.get(globalThis, "urahnE2eFound");
+    return await Promise.resolve(
+      isResult(found) ? found : { matches: [], notices: [], unreachable: [] }
+    );
   },
 });
 

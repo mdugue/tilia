@@ -20,8 +20,10 @@ import { openTreeStore } from "../../store/store";
 import type { Tx } from "../../store/tx";
 import { createBunSqliteTestAdapter } from "../../testing";
 import {
+  adoptNotice,
   adoptRelative,
   findingsOf,
+  noticeCitationOf,
   researchBriefOf,
   researchLeadsOf,
 } from "../index";
@@ -400,5 +402,34 @@ describe("researchLeadsOf", () => {
     expect(ofFamily).toHaveLength(1);
     expect(ofFamily[0]?.knownParent).toBe("M");
     expect(leads.map(({ personId }) => personId)).toContain(father ?? "");
+  });
+});
+
+test("a notice is cited on the person, its paper once", async () => {
+  const { johann, store } = await setup();
+  const passage = {
+    date: "14 DEC 1857",
+    id: "AB12-1",
+    page: "4",
+    paper: "Lindenauer Bote",
+    text: "Geftern verschied der Bauer Johann Meier.",
+    url: "https://example.org/AB12?issuepage=4",
+  };
+  const other = { ...passage, url: "https://example.org/CD34?issuepage=1" };
+  for (const each of [passage, other]) {
+    // oxlint-disable-next-line no-await-in-loop -- the second sees the first
+    const snapshot = await store.snapshot();
+    expect(noticeCitationOf(snapshot, johann, each)).toBeNull();
+    // oxlint-disable-next-line no-await-in-loop -- as above
+    await store.write((tx) => adoptNotice(tx, snapshot, johann, each, "S. 4"));
+  }
+  const snapshot = await store.snapshot();
+  expect(snapshot.sources.size).toBe(1);
+  const id = noticeCitationOf(snapshot, johann, passage);
+  expect(snapshot.citations.get(id ?? "")).toMatchObject({
+    dateValue: "14 DEC 1857",
+    page: "S. 4",
+    sourceKind: "derivative",
+    transcription: passage.text,
   });
 });

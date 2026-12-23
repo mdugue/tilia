@@ -328,8 +328,8 @@ export default {
     relatives_other: "{{count}} proches",
     search: {
       failed: "Impossible",
-      found_one: "{{count}} fiche trouvée",
-      found_other: "{{count}} fiches trouvées",
+      found_one: "{{count}} résultat",
+      found_other: "{{count}} résultats",
       nothing: "Rien trouvé",
       searching: "Recherche en cours…",
     },
@@ -352,7 +352,7 @@ export default {
     },
     failed: "La recherche est impossible pour le moment. Réessayez plus tard.",
     intro:
-      "Compare l’arbre avec WikiTree. Le nom, les dates et les proches parents sont envoyés à WikiTree et à un modèle de langage.",
+      "Compare l’arbre avec WikiTree et avec les journaux anciens du Deutsches Zeitungsportal. Le nom, les dates et les proches parents sont envoyés à un modèle de langage, les mots cherchés aussi aux deux sites.",
     key: {
       hint: "Vos recherches utilisent votre propre clé et vous sont facturées là-bas. Elle reste dans ce navigateur et n’est envoyée au serveur d’Atelier que pour une recherche ; il ne l’enregistre pas.",
       label: "Votre clé pour Vercel AI Gateway",
@@ -365,7 +365,22 @@ export default {
     },
     missing: "Proches qui manquent ici",
     noRelatives: "La fiche ne nomme aucun proche.",
-    nothing: "Aucune fiche correspondante trouvée.",
+    nothing: "Rien de correspondant trouvé.",
+    notice: {
+      adopt: "Ajouter comme citation",
+      adoptLabel: "Ajouter {{issue}} comme citation",
+      adopted: "Citation ajoutée",
+      cited: "Cité pour cette personne.",
+      confidence: {
+        likely: "Probablement cette personne dans le journal",
+        possible: "Peut-être cette personne dans le journal",
+      },
+      contradicts: "Ce que les journaux disent autrement",
+      machineRead:
+        "Texte lu par une machine ({{site}}). Vérifiez les mots sur l’image de la page.",
+      page: "p. {{page}}",
+      supports: "Ce que les journaux confirment",
+    },
     objections: "Objections de la contre-vérification",
     relation: {
       child: "Enfant",
@@ -393,6 +408,8 @@ export default {
       search: "Cherche {{what}} sur {{site}}",
     },
     title: "Trouver des proches",
+    unreachable:
+      "{{site}}\u00A0: pas de réponse. Il peut quand même y avoir quelque chose.",
   },
   research: {
     sources: {

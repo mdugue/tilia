@@ -1,4 +1,5 @@
 export { adoptRelative } from "./adopt";
+export { adoptNotice, noticeCitationOf } from "./notice";
 export { researchBriefOf } from "./brief";
 export { findingsOf, RESEARCH_DOUBTS } from "./compare";
 export type { ResearchDoubt, ResearchFinding } from "./compare";

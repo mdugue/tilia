@@ -1,5 +1,5 @@
 import { ResearchRefusedError } from "@urahn/core";
-import type { ResearchAdapter, ResearchMatch } from "@urahn/core";
+import type { ResearchAdapter, ResearchResult } from "@urahn/core";
 
 import { isResearchLine } from "./protocol";
 import type { ResearchLine } from "./protocol";
@@ -50,19 +50,19 @@ export const createResearch = (
     if (!(response.ok && response.body)) {
       throw new Error(`The search answered with status ${response.status}.`);
     }
-    let matches: ResearchMatch[] | null = null;
+    let result: ResearchResult | null = null;
     for await (const line of linesOf(response.body)) {
       if (line.type === "step") {
         onStep(line.step);
-      } else if (line.type === "matches") {
-        ({ matches } = line);
+      } else if (line.type === "result") {
+        ({ result } = line);
       } else if (line.refusal) {
         throw new ResearchRefusedError(line.refusal);
       }
     }
-    if (!matches) {
+    if (!result) {
       throw new Error("The search ended without an answer.");
     }
-    return matches;
+    return result;
   },
 });

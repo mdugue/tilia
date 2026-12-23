@@ -4,7 +4,7 @@ import { ResearchRefusedError } from "@urahn/core";
 import type {
   ResearchAdapter,
   ResearchBrief,
-  ResearchMatch,
+  ResearchResult,
   ResearchStep,
 } from "@urahn/core";
 
@@ -23,6 +23,7 @@ const BRIEF: ResearchBrief = {
   relatives: [],
 };
 const ASK = { brief: BRIEF, key: "own-key" };
+const NOTHING: ResearchResult = { matches: [], notices: [], unreachable: [] };
 const REVIEW: ResearchStep = { kind: "review" };
 
 /** A search that waits until the test lets it end. */
@@ -30,17 +31,17 @@ const createSearch = () => {
   const calls: {
     signal: AbortSignal;
     say: (step: ResearchStep) => void;
-    end: (matches: ResearchMatch[] | Error) => void;
+    end: (result: ResearchResult | Error) => void;
   }[] = [];
   const adapter: ResearchAdapter = {
     findRelatives: async (_brief, { onStep, signal }) =>
       // oxlint-disable-next-line promise/avoid-new -- the test says when it ends
       await new Promise((resolve, reject) => {
-        const end = (matches: ResearchMatch[] | Error) => {
-          if (matches instanceof Error) {
-            reject(matches);
+        const end = (result: ResearchResult | Error) => {
+          if (result instanceof Error) {
+            reject(result);
           } else {
-            resolve(matches);
+            resolve(result);
           }
         };
         calls.push({ end, say: onStep, signal });
@@ -59,7 +60,7 @@ test("steps come in while it searches, then what was found", async () => {
   calls[0]?.say(REVIEW);
   expect(find.getSnapshot().value).toBe("searching");
   expect(find.getSnapshot().context.steps).toEqual([REVIEW]);
-  calls[0]?.end([]);
+  calls[0]?.end(NOTHING);
   await settle();
   expect(find.getSnapshot().value).toBe("found");
 });
@@ -71,7 +72,7 @@ test("a search that is stopped is ended and says nothing more", async () => {
   expect(calls[0]?.signal.aborted).toBe(true);
   find.send({ ask: ASK, type: "start" });
   calls[0]?.say(REVIEW);
-  calls[0]?.end([]);
+  calls[0]?.end(NOTHING);
   await settle();
   expect(find.getSnapshot().value).toBe("searching");
   expect(find.getSnapshot().context.steps).toEqual([]);

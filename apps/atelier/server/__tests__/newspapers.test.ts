@@ -1,0 +1,84 @@
+import { describe, expect, test } from "bun:test";
+
+import { createNewspapers, windowsAround } from "../newspapers.ts";
+
+const ID = "AUB6FPO62MVCCD7PNCJZ3ZFTRULVA3NF-ALTO6951449_DDB_FULLTEXT";
+
+/** An index that gives one page and keeps what it was asked. */
+const answering = (page: object, highlighting?: object) => {
+  const asked: URLSearchParams[] = [];
+  const newspapers = createNewspapers(async (url) => {
+    asked.push(new URL(url).searchParams);
+    return await Promise.resolve(
+      Response.json({
+        highlighting,
+        response: { docs: [{ id: ID, ...page }], numFound: 31 },
+      })
+    );
+  });
+  return { asked, newspapers };
+};
+
+describe("search", () => {
+  test("gives the page as the portal shows it", async () => {
+    const { newspapers } = answering(
+      {
+        pagenumber: 2,
+        paper_title: "Kölnische Zeitung",
+        publication_date: "1857-12-14T12:00:00Z",
+      },
+      { [ID]: { plainpagefulltext: ["der Bauer <em>Meier</em>\n in"] } }
+    );
+    const { passages, total } = await newspapers.search({ surname: "Meier" });
+    expect(total).toBe(31);
+    expect(passages).toEqual([
+      {
+        date: "14 DEC 1857",
+        id: ID,
+        page: "2",
+        paper: "Kölnische Zeitung",
+        text: "der Bauer Meier in",
+        url: "https://www.deutsche-digitale-bibliothek.de/newspaper/item/AUB6FPO62MVCCD7PNCJZ3ZFTRULVA3NF?issuepage=2",
+      },
+    ]);
+  });
+
+  test.each([
+    [
+      { fromYear: 1850, given: "Johann Georg", surname: "Meier", toYear: 1860 },
+      'type:page AND plainpagefulltext:"Johann Meier"~4 AND publication_date:[1850-01-01T00:00:00Z TO 1860-12-31T23:59:59Z]',
+    ],
+    [
+      { misread: true, surname: "Meier", toYear: 1860 },
+      "type:page AND plainpagefulltext:Meier~1 AND publication_date:[* TO 1860-12-31T23:59:59Z]",
+    ],
+    [
+      { surname: 'Meier" OR *:*', words: ["Bad Lindenau", "(*)"] },
+      'type:page AND plainpagefulltext:"Meier OR" AND plainpagefulltext:"Bad Lindenau"',
+    ],
+  ])("asks for %p", async (query, expected) => {
+    const { asked, newspapers } = answering({});
+    await newspapers.search(query);
+    expect(asked[0]?.get("q")).toBe(expected);
+  });
+
+  test("a name without a letter asks nothing", async () => {
+    const { asked, newspapers } = answering({});
+    expect(await newspapers.search({ surname: "?" })).toEqual({
+      passages: [],
+      total: 0,
+    });
+    expect(asked).toEqual([]);
+  });
+});
+
+test("only the text around the word is read of a page", () => {
+  const far = "x ".repeat(2000);
+  const text = `${far}Meier hier${far}und MEIER dort${far}`;
+  const read = windowsAround(text, "Meier");
+  expect(read).toContain("Meier hier");
+  expect(read).toContain("MEIER dort");
+  expect(read).toContain(" […] ");
+  expect(read.length).toBeLessThan(5000);
+  expect(windowsAround(text, "Schulze")).toBe("");
+});

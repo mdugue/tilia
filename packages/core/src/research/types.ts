@@ -72,6 +72,47 @@ export interface ResearchMatch {
   differs: string[];
   /** What the second look found against it. */
   objections: string[];
+  /** What the notices found in newspapers say about this entry. */
+  witnesses: ResearchWitness[];
+}
+
+/** A passage on a page of a newspaper, as its machine-read text has it. */
+export interface NewspaperPassage {
+  /** The page at the portal. */
+  id: string;
+  url: string;
+  paper: string;
+  /** The day of the issue, as a canonical date. */
+  date: string | null;
+  page: string | null;
+  text: string;
+}
+
+/** A passage that may be about the person sought. */
+export interface ResearchNotice {
+  /** The portal the page comes from. */
+  site: string;
+  passage: NewspaperPassage;
+  confidence: "likely" | "possible";
+  agrees: string[];
+  differs: string[];
+  objections: string[];
+}
+
+/** One notice held against one entry of another source. */
+export interface ResearchWitness {
+  /** The `passage.id` of the notice. */
+  passageId: string;
+  verdict: "supports" | "contradicts";
+  reason: string;
+}
+
+/** What a run brings back, each source by itself. */
+export interface ResearchResult {
+  matches: ResearchMatch[];
+  notices: ResearchNotice[];
+  /** Sources that did not answer: nothing found there means nothing. */
+  unreachable: string[];
 }
 
 export type ResearchStep =
@@ -92,5 +133,5 @@ export interface ResearchAdapter {
   findRelatives: (
     brief: ResearchBrief,
     options: ResearchOptions
-  ) => Promise<ResearchMatch[]>;
+  ) => Promise<ResearchResult>;
 }

@@ -1,7 +1,18 @@
 import { Button } from "@ui-sdk/react/button";
 import { adoptRelative, findingsOf } from "@urahn/core";
-import type { RecordPerson, ResearchFinding, ResearchMatch } from "@urahn/core";
-import { CheckIcon, TriangleAlertIcon, EqualNotIcon } from "lucide-react";
+import type {
+  RecordPerson,
+  ResearchFinding,
+  ResearchMatch,
+  ResearchNotice,
+  ResearchWitness,
+} from "@urahn/core";
+import {
+  CheckIcon,
+  EqualNotIcon,
+  NewspaperIcon,
+  TriangleAlertIcon,
+} from "lucide-react";
 import { useId, useMemo } from "react";
 
 import { OutboundMark } from "../../../components/outbound";
@@ -11,6 +22,8 @@ import type { Locale } from "../../../i18n";
 import { formatDateValue } from "../../../lib/labels";
 import { run } from "../../../lib/run";
 import { mutate, useSnapshot } from "../../../state/app";
+import { issueText } from "./issue";
+import { Reasons } from "./reasons";
 
 const nameOf = ({ given, surname }: RecordPerson, unnamed: string): string =>
   [given, surname].filter(Boolean).join(" ") || unnamed;
@@ -41,35 +54,6 @@ const EntryLink = ({ entry }: { entry: RecordPerson }) => (
     <OutboundMark />
   </a>
 );
-
-/** Reasons of one kind, each with the sign of its kind; none, no list. */
-const Reasons = ({
-  icon: Icon,
-  label,
-  reasons,
-  tone,
-}: {
-  icon: typeof CheckIcon;
-  label: string;
-  reasons: readonly string[];
-  tone: string;
-}) =>
-  reasons.length > 0 ? (
-    <ul
-      aria-label={label}
-      className="m-0 flex list-none flex-col gap-1 p-0 text-sm"
-    >
-      {reasons.map((reason) => (
-        <li className="flex items-start gap-2" key={reason}>
-          <Icon
-            aria-hidden="true"
-            className={`mt-0.5 size-4 shrink-0 ${tone}`}
-          />
-          {reason}
-        </li>
-      ))}
-    </ul>
-  ) : null;
 
 interface FindingRowProps {
   finding: ResearchFinding;
@@ -135,6 +119,8 @@ const FindingRow = ({ finding, match, personId }: FindingRowProps) => {
 
 interface FoundEntryProps {
   match: ResearchMatch;
+  /** The notices of the same search, which the entry was held against. */
+  notices: readonly ResearchNotice[];
   personId: string;
 }
 
@@ -142,7 +128,7 @@ interface FoundEntryProps {
  * An entry that may be about the person: first why it may be them and what
  * speaks against it, then what it knows that the tree does not.
  */
-export const FoundEntry = ({ match, personId }: FoundEntryProps) => {
+export const FoundEntry = ({ match, notices, personId }: FoundEntryProps) => {
   const { t } = useTranslation("persons");
   const snapshot = useSnapshot();
   const locale = useLocale();
@@ -153,6 +139,15 @@ export const FoundEntry = ({ match, personId }: FoundEntryProps) => {
     [snapshot, personId, match.record]
   );
   const life = lifeOf(person, locale);
+  const said = (verdict: ResearchWitness["verdict"]): string[] =>
+    match.witnesses
+      .filter((witness) => witness.verdict === verdict)
+      .map(({ passageId, reason }) => {
+        const passage = notices.find(
+          (notice) => notice.passage.id === passageId
+        )?.passage;
+        return passage ? `${issueText(passage, locale)}: ${reason}` : reason;
+      });
   return (
     <section
       aria-labelledby={id}
@@ -188,6 +183,18 @@ export const FoundEntry = ({ match, personId }: FoundEntryProps) => {
         icon={TriangleAlertIcon}
         label={t("find.objections")}
         reasons={match.objections}
+        tone="text-warning"
+      />
+      <Reasons
+        icon={NewspaperIcon}
+        label={t("find.notice.supports")}
+        reasons={said("supports")}
+        tone="text-primary"
+      />
+      <Reasons
+        icon={NewspaperIcon}
+        label={t("find.notice.contradicts")}
+        reasons={said("contradicts")}
         tone="text-warning"
       />
       {findings.length > 0 ? (

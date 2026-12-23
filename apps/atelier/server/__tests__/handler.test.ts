@@ -5,6 +5,8 @@ import { MockLanguageModelV4 } from "ai/test";
 
 import { createResearch } from "../../src/research.ts";
 import { handleResearch } from "../handler.ts";
+import { createNewspapers } from "../newspapers.ts";
+import type { Newspapers } from "../newspapers.ts";
 import { createWikiTree } from "../wikitree.ts";
 import { parametersOf, PEOPLE, SEARCH } from "./family.ts";
 
@@ -29,6 +31,29 @@ const wikiTree = createWikiTree(async (_url, init) => {
     Response.json(action === "getPeople" ? PEOPLE : SEARCH)
   );
 });
+
+const PAGE_ID = "ISSUE1-ALTO1_DDB_FULLTEXT";
+const NOTICE =
+  "Lindenau. Geftern verschied der Bauer Johann Meier, 56 Jahre alt.";
+const newspapers = createNewspapers(
+  async () =>
+    await Promise.resolve(
+      Response.json({
+        response: {
+          docs: [
+            {
+              id: PAGE_ID,
+              pagenumber: 4,
+              paper_title: "Lindenauer Bote",
+              plainpagefulltext: `Getreide 3 Thlr. ${NOTICE} Zu verkaufen ein Pferd.`,
+              publication_date: "1857-12-14T12:00:00Z",
+            },
+          ],
+          numFound: 1,
+        },
+      })
+    )
+);
 
 type Turn = { tool: string; input: unknown } | { answer: unknown };
 
@@ -78,8 +103,16 @@ const scripted = (turns: Turn[], failure?: Error) => {
 };
 
 /** The app's side and the server's side, without a network between them. */
-const search = async (turns: Turn[], failure?: Error) => {
+const search = async (
+  turns: Turn[],
+  {
+    failure,
+    portal = newspapers,
+    reading = [{ answer: { notices: [] } }],
+  }: { failure?: Error; portal?: Newspapers; reading?: Turn[] } = {}
+) => {
   const { model, prompts } = scripted(turns, failure);
+  const reader = scripted(reading, failure);
   const keys: string[] = [];
   const steps: ResearchStep[] = [];
   const research = createResearch(async (url, init) => {
@@ -88,19 +121,20 @@ const search = async (turns: Turn[], failure?: Error) => {
     return await handleResearch(request, {
       modelsOf: (key) => {
         keys.push(key);
-        return { researcher: model, sceptic: model };
+        return { reader: reader.model, researcher: model, sceptic: model };
       },
+      newspapers: portal,
       wikiTree,
     });
   });
-  const matches = await research.findRelatives(BRIEF, {
+  const result = await research.findRelatives(BRIEF, {
     key: KEY,
     onStep: (step) => {
       steps.push(step);
     },
     signal: new AbortController().signal,
   });
-  return { keys, matches, prompts, steps };
+  return { ...result, keys, prompts, steps };
 };
 
 const match = (id: string) => ({
@@ -125,13 +159,40 @@ const ask = async (
   return status;
 };
 
+const readMeier: Turn[] = [
+  { input: { id: "Meier-1" }, tool: "readEntry" },
+  { answer: { matches: [match("Meier-1")] } },
+];
+const quoting = (quote: string): Turn[] => [
+  { input: { id: PAGE_ID, word: "Meier" }, tool: "readPage" },
+  {
+    answer: {
+      notices: [
+        {
+          agrees: ["Der Ort stimmt überein."],
+          confidence: "likely",
+          differs: [],
+          id: PAGE_ID,
+          quote,
+        },
+      ],
+    },
+  },
+];
+
 describe("handleResearch", () => {
   test("searches, reads, has the match reviewed and streams the steps", async () => {
     const { keys, matches, prompts, steps } = await search([
       { input: { birthYear: 1801, surname: "Meier" }, tool: "searchPersons" },
       { input: { id: "Meier-1" }, tool: "readEntry" },
       { answer: { matches: [match("Meier-1")] } },
-      { answer: { holds: false, objections: ["Der Ort ist häufig."] } },
+      {
+        answer: {
+          holds: false,
+          notices: [],
+          objections: ["Der Ort ist häufig."],
+        },
+      },
     ]);
     expect(steps).toEqual([
       { kind: "search", site: "WikiTree", what: "Meier 1801" },
@@ -160,6 +221,65 @@ describe("handleResearch", () => {
     expect(steps).toEqual([]);
   });
 
+  test("holds a notice from a newspaper against the entry", async () => {
+    // Asked at the same time, so in either order: one answer fits both.
+    const verdict = {
+      answer: {
+        holds: true,
+        notices: [
+          { number: 1, reason: "Beide in Lindenau.", verdict: "supports" },
+          { number: 9, reason: "Gibt es nicht.", verdict: "contradicts" },
+        ],
+        objections: [],
+      },
+    };
+    const { matches, notices, prompts, unreachable } = await search(
+      [...readMeier, verdict, verdict],
+      { reading: quoting(NOTICE) }
+    );
+    expect(notices).toMatchObject([
+      {
+        confidence: "likely",
+        passage: {
+          date: "14 DEC 1857",
+          page: "4",
+          paper: "Lindenauer Bote",
+          text: NOTICE,
+        },
+      },
+    ]);
+    expect(matches[0]?.witnesses).toEqual([
+      { passageId: PAGE_ID, reason: "Beide in Lindenau.", verdict: "supports" },
+    ]);
+    expect(unreachable).toEqual([]);
+    // Neither is told why the other source's find was chosen.
+    expect(prompts.join("")).not.toContain("Der Ort stimmt überein");
+  });
+
+  test("a notice that does not stand on the page does not count", async () => {
+    const { notices } = await search([{ answer: { matches: [] } }], {
+      reading: quoting("Geftern verschied der Bauer Hans Meier aus Lindenau."),
+    });
+    expect(notices).toEqual([]);
+  });
+
+  test("a source that does not answer is named, the other still counts", async () => {
+    const { matches, unreachable } = await search(
+      [...readMeier, { answer: { holds: true, notices: [], objections: [] } }],
+      {
+        portal: createNewspapers(
+          async () => await Promise.resolve(new Response(null, { status: 503 }))
+        ),
+        reading: [
+          { input: { surname: "Meier" }, tool: "searchPages" },
+          { answer: { notices: [] } },
+        ],
+      }
+    );
+    expect(matches).toHaveLength(1);
+    expect(unreachable).toEqual(["DDB-Zeitungsportal"]);
+  });
+
   test("a failing model ends as a failure, without its message", async () => {
     await expect(search([])).rejects.toThrow("ended without an answer");
   });
@@ -181,7 +301,7 @@ describe("handleResearch", () => {
     "a provider answering %d says it is the %s",
     async (statusCode, refusal) => {
       const failure = Object.assign(new Error("no"), { statusCode });
-      await expect(search([], failure)).rejects.toMatchObject({ refusal });
+      await expect(search([], { failure })).rejects.toMatchObject({ refusal });
     }
   );
 });
