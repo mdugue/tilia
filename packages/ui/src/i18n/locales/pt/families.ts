@@ -66,6 +66,14 @@ export default {
     search: "Buscar famílias",
     type: "Tipo",
   },
+  ties: {
+    action: "Mesclar",
+    description:
+      "Os dois registros desta família dizem coisas diferentes sobre estes filhos. O que você escolher é mantido.",
+    inMerge: "Os registros não coincidem sobre estes filhos",
+    question: "{{child}} como filho ou filha de {{parent}}",
+    title: "O que está certo?",
+  },
   title: "Famílias",
   unknownPartner: "cônjuge desconhecido",
   page: {

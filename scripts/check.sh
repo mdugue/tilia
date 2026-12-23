@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# The checks a change has to pass before it is called done: the Stop hook of a
-# cloud session runs this (.claude/hooks/on-stop.sh), and so does CI (qa.yml).
+# The checks a change has to pass before it is called done; CI runs this
+# script too (qa.yml).
 # Works from a fresh clone with Bun installed and needs no services.
 # Left to CI because they take too long here: the end-to-end tests
-# (`bun run e2e`) and `cargo check` of the desktop shell.
+# (`bun run e2e`) and the tests of the desktop shell (`cargo test`).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

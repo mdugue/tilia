@@ -26,14 +26,14 @@ The single commands and the end-to-end tests are listed in `AGENTS.md`, "Command
 | --- | --- |
 | `packages/core` | Domain: Drizzle SQLite schema and migrations, historical dates, phonetics, kinship, plausibility checks, GEDCOM 5.5.1 / 7.0, GEDZIP, `.urahn` archives, storage ports |
 | `packages/ui` | The whole frontend: person pages, registers, one tree page (graph, fan chart, pedigree, circle "Umfeld"), tools, DE/EN/ES/FR/PT |
-| `apps/web` | PWA shell; SQLite WASM in OPFS inside a worker, optional project folders (Chromium) |
+| `apps/web` | PWA shell; SQLite WASM in OPFS inside a worker |
 | `apps/desktop` | Tauri shell; project folders `Name.urahn/` with `tree.sqlite` and `media/` |
 | `apps/site` | The public site at urahn.app (DE/EN/ES/FR/PT), built by a Bun script without dependencies |
 | `apps/video` | Tutorial videos: Playwright records the web app, Remotion builds the video |
 
 ## File formats
 
-- **Project folder** (desktop, Chromium): `Name.urahn/tree.sqlite` + `media/<aa>/<sha256>.<ext>`
+- **Project folder** (desktop): `Name.urahn/tree.sqlite` + `media/<aa>/<sha256>.<ext>`
 - **`.urahn`**: ZIP of manifest, `tree.sqlite` and media — the lossless way between desktop, web and iPhone
 - **`.ged` / `.gdz`**: GEDCOM 5.5.1 and 7.0 import and export, GEDZIP with media
 

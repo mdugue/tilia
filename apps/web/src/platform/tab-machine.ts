@@ -340,8 +340,7 @@ export const createTabMachine = (effects: TabEffects) => {
       handingOver: {
         invoke: {
           onDone: ({ event }, enq) => {
-            // Databases in memory cannot move, nor a folder that cannot be
-            // written now: then this tab keeps leading.
+            // Databases in memory cannot move: then this tab keeps leading.
             if (!event.output) {
               return stay(null, enq);
             }

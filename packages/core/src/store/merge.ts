@@ -10,8 +10,10 @@ import {
   persons,
 } from "../schema";
 import type { GedcomExtensionNode } from "../schema";
+import { homePersonOf } from "../snapshot/selectors";
 import { targetKey } from "../snapshot/types";
 import type { Person, TreeSnapshot } from "../snapshot/types";
+import type { ChildTies } from "./child-ties";
 import { addEvent } from "./commands";
 import {
   childForBoth,
@@ -22,7 +24,7 @@ import {
   saysAll,
   tieForBoth,
 } from "./merge-links";
-import { META_KEYS } from "./store";
+import { META_KEYS } from "./meta-keys";
 import type { PatchValues, Tx } from "./tx";
 
 /*
@@ -170,7 +172,8 @@ const moveFamilies = (
   snapshot: TreeSnapshot,
   links: LinkMover,
   keepId: string,
-  otherId: string
+  otherId: string,
+  ties: ChildTies
 ): void => {
   const partnerIn = new Set(snapshot.familiesByPartner.get(keepId));
   for (const familyId of snapshot.familiesByPartner.get(otherId) ?? []) {
@@ -196,11 +199,17 @@ const moveFamilies = (
     if (kept) {
       // What hangs on the parentage stays, at the row that is kept.
       links.all("family_child", child.id, kept.id);
-      const both = childForBoth(kept, child);
+      const both = childForBoth(kept, child, (slot, first, second) => {
+        const parentId = (
+          snapshot.partnersByFamily.get(child.familyId) ?? []
+        ).find((partner) => partner.slot === slot)?.personId;
+        return ties.settle(kept, parentId, first, second);
+      });
       if (!saysAll(kept, both)) {
         tx.update(familyChildren, kept.id, both);
       }
       tx.remove(familyChildren, child.id);
+      ties.fold(child.id, kept.id);
     } else {
       tx.update(familyChildren, child.id, { childId: keepId });
     }
@@ -331,7 +340,8 @@ export const mergePersons = (
   tx: Tx,
   snapshot: TreeSnapshot,
   keepId: string,
-  otherId: string
+  otherId: string,
+  ties: ChildTies
 ): void => {
   const keep = snapshot.persons.get(keepId);
   const other = snapshot.persons.get(otherId);
@@ -345,7 +355,7 @@ export const mergePersons = (
   const links = new LinkMover(tx, snapshot);
   moveNames(tx, snapshot, keepId, otherId);
   moveParticipations(tx, snapshot, keepId, otherId);
-  moveFamilies(tx, snapshot, links, keepId, otherId);
+  moveFamilies(tx, snapshot, links, keepId, otherId, ties);
   moveAssociations(tx, snapshot, keepId, otherId);
   links.all("person", otherId, keepId);
   const { patch, secondLineage } = personTakingIn(
@@ -362,7 +372,7 @@ export const mergePersons = (
     });
   }
   tx.update(persons, keepId, patch);
-  if (snapshot.meta.get(META_KEYS.homePersonId) === otherId) {
+  if (homePersonOf(snapshot) === otherId) {
     tx.setMeta(META_KEYS.homePersonId, keepId);
   }
   tx.repointDesigns(otherId, keepId);

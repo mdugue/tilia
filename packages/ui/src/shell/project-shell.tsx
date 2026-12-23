@@ -62,6 +62,7 @@ import {
 } from "../components/backup-card";
 import type { BackupLine } from "../components/backup-card";
 import { ContextMenu } from "../components/context-menu";
+import { TiesDialog } from "../components/editors/child-ties";
 import { IconButton } from "../components/icon-button";
 import { PersonCard, personCard } from "../components/person-card";
 import { InFileIcon, STORAGE_ICON } from "../components/storage-info";
@@ -94,7 +95,7 @@ import { useOtherTabs } from "../state/other-tabs";
 import { usePreviewFeatures } from "../state/preview-features";
 import { navigate, sectionHref, sectionOf, useRoute } from "../state/router";
 import type { Route } from "../state/router";
-import { useProjectStorage } from "../state/storage";
+import { useStorageKind } from "../state/storage";
 import { STORAGE_KEYS } from "../state/storage-keys";
 import { openNewPerson, openPalette } from "../state/ui";
 import { ViewOutlet } from "../views/registry";
@@ -346,7 +347,7 @@ const SearchButton = () => {
  */
 const MemoryWarning = () => {
   const { t } = useTranslation("shell");
-  const storage = useProjectStorage();
+  const storage = useStorageKind();
   if (storage !== "memory") {
     return null;
   }
@@ -800,6 +801,7 @@ export const ProjectShell = () => {
       <TutorialPlayer />
       <ImportReportDialog />
       <MergeDialog />
+      <TiesDialog />
       <MergeWithDialogs />
     </>
   );

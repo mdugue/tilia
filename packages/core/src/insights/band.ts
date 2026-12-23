@@ -1,6 +1,7 @@
 import { fromCanonical } from "../dates/canonical";
 import { yearSpanOf } from "../dates/sort";
 import { descendantsOf } from "../kinship/graph";
+import { normalizeName } from "../phonetics";
 import { todayAsJdn, yearOfJdn } from "../sanity/context";
 import {
   birthOf,
@@ -54,7 +55,7 @@ const surnameOf = (snapshot: TreeSnapshot, personId: string): string =>
   primaryName(snapshot, personId)?.surname?.trim() ?? "";
 
 const sameName = (left: string, right: string): boolean =>
-  left.localeCompare(right, undefined, { sensitivity: "base" }) === 0;
+  normalizeName(left) === normalizeName(right);
 
 interface Claim {
   founderId: string;

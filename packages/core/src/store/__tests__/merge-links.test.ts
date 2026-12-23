@@ -8,6 +8,7 @@ import {
   mediaItems,
 } from "../../schema";
 import { createBunSqliteTestAdapter } from "../../testing";
+import { ChildTies } from "../child-ties";
 import {
   addAssociation,
   addChild,
@@ -57,7 +58,7 @@ const mergedTwins = async (arrange: (tx: Tx, twins: Twins) => void) => {
   });
   const before = await store.snapshot();
   await store.write((tx) => {
-    mergePersons(tx, before, twins.kept, twins.other);
+    mergePersons(tx, before, twins.kept, twins.other, new ChildTies());
   });
   return { after: await store.snapshot(), kept: twins.kept };
 };
@@ -110,7 +111,7 @@ test("a picture at several families of a couple keeps what each says", async () 
   const [keepId = "", ...otherIds] = ids;
   const before = await store.snapshot();
   await store.write((tx) => {
-    mergeFamilies(tx, before, keepId, otherIds);
+    mergeFamilies(tx, before, keepId, otherIds, new ChildTies());
   });
   const after = await store.snapshot();
   expect(after.mediaLinksByTarget.get(`family:${keepId}`)).toMatchObject([
@@ -224,6 +225,8 @@ const RELATIONS = [
   { alone: "biological", couple: "unknown", expected: "unknown" },
   { alone: "biological", couple: "adopted", expected: "adopted" },
   { alone: "foster", couple: "unknown", expected: "foster" },
+  // A file's "adopted" stands at both places of a family with one parent.
+  { alone: "adopted", couple: "biological", expected: "biological" },
 ] as const;
 
 for (const { alone, couple, expected } of RELATIONS) {
@@ -247,9 +250,11 @@ for (const { alone, couple, expected } of RELATIONS) {
       const [keepId, otherId] =
         keeps === "alone" ? [ids.ofOne, ids.ofTwo] : [ids.ofTwo, ids.ofOne];
       const before = await store.snapshot();
+      const ties = new ChildTies();
       await store.write((tx) => {
-        mergeFamilies(tx, before, keepId, [otherId]);
+        mergeFamilies(tx, before, keepId, [otherId], ties);
       });
+      expect(ties.clashes).toEqual([]);
       const after = await store.snapshot();
       const [row, ...more] = after.familiesByChild.get(ids.child) ?? [];
       expect(more).toEqual([]);

@@ -88,25 +88,6 @@ export default {
     stay: "Keep working here",
     took: "Loaded the state from “{{name}}”",
   },
-  folder: {
-    problem: {
-      failed: {
-        action: "Try again",
-        line: "Folder not saved",
-        text: "Urahn couldn’t write the latest changes to the project folder. They only last while this tab stays open. Urahn will try again by itself with your next change.",
-      },
-      missing: {
-        action: "Try again",
-        line: "Folder can’t be reached",
-        text: "Urahn can no longer find the project folder. It may have been moved or deleted, or the drive isn’t connected. The latest changes only last while this tab stays open.",
-      },
-      "not-allowed": {
-        action: "Allow access",
-        line: "Allow access to the folder",
-        text: "Urahn isn’t allowed to write to the project folder right now. The latest changes only last while this tab stays open.",
-      },
-    },
-  },
   merge: {
     action: "Import",
     title: "Import “{{name}}”",
@@ -330,7 +311,6 @@ export default {
     evictable:
       "If storage runs low, the browser may also remove it on its own.",
     fileKept: "Urahn keeps the file up to date by itself.",
-    folder: "Kept in a folder on your computer.",
     memory:
       "This browser isn’t giving Urahn permanent storage right now. The project stays only until you close or reload the tab.",
     persisted: "The browser has promised not to remove it on its own.",

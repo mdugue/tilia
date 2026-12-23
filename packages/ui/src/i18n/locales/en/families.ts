@@ -120,6 +120,14 @@ export default {
     search: "Search families",
     type: "Type",
   },
+  ties: {
+    action: "Merge",
+    description:
+      "The two records of this family say different things about these children. What you choose is kept.",
+    inMerge: "The records disagree about these children",
+    question: "{{child}} as a child of {{parent}}",
+    title: "Which is right?",
+  },
   title: "Families",
   unknownPartner: "unknown",
 } as const;

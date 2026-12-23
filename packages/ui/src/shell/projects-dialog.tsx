@@ -252,7 +252,7 @@ const ProjectActions = ({ onCreate }: { onCreate: () => void }) => {
         {t("import.action")}
       </Button>
       {/* In the browser a project file does what a folder did (D-119). */}
-      {platform.kind === "desktop" && platform.supportsFolders ? (
+      {platform.openFolder ? (
         <>
           <Button
             data-variant="ghost"

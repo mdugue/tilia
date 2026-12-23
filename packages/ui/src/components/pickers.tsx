@@ -10,12 +10,12 @@ import {
   ComboboxLabel,
   ComboboxList,
 } from "@ui-sdk/react/combobox";
-import { normalizeName, placeLabel } from "@urahn/core";
+import { collatorFor, normalizeName, placeLabel } from "@urahn/core";
 import { MapPinPlusIcon, XIcon } from "lucide-react";
 import { useMemo } from "react";
 import type { ReactElement } from "react";
 
-import { useTranslation } from "../i18n";
+import { useLocale, useTranslation } from "../i18n";
 import { addNewPlace, newPlaceOf } from "../lib/new-place";
 import { change } from "../lib/run";
 import { useSnapshot } from "../state/app";
@@ -55,6 +55,11 @@ interface CreateOffer {
 }
 
 const MAX_VISIBLE = 60;
+
+const byLabel = (locale: string) => {
+  const collator = collatorFor(locale);
+  return (a: Option, b: Option): number => collator.compare(a.label, b.label);
+};
 
 const OptionPicker = ({
   label,
@@ -183,6 +188,7 @@ export const PlacePicker = ({
   /** False where a new place would be stored at once (a dialog). */
   canCreate?: boolean;
 }) => {
+  const locale = useLocale();
   const snapshot = useSnapshot();
   const options = useMemo(() => {
     const hidden = new Set(exclude);
@@ -200,8 +206,8 @@ export const PlacePicker = ({
           value: place.id,
         };
       })
-      .toSorted((a, b) => a.label.localeCompare(b.label));
-  }, [snapshot, exclude]);
+      .toSorted(byLabel(locale));
+  }, [snapshot, exclude, locale]);
   const offer: CreateOffer | undefined = canCreate
     ? {
         create: async (query) => {
@@ -217,6 +223,7 @@ export const PlacePicker = ({
 /** Searchable selector of a source, by title, author and call number. */
 export const SourcePicker = ({ exclude, ...props }: PickerProps) => {
   const { sources } = useSnapshot();
+  const locale = useLocale();
   const options = useMemo(() => {
     const hidden = new Set(exclude);
     return [...sources.values()]
@@ -238,14 +245,15 @@ export const SourcePicker = ({ exclude, ...props }: PickerProps) => {
         label: source.title,
         value: source.id,
       }))
-      .toSorted((a, b) => a.label.localeCompare(b.label));
-  }, [sources, exclude]);
+      .toSorted(byLabel(locale));
+  }, [sources, exclude, locale]);
   return <OptionPicker {...props} options={options} />;
 };
 
 /** Searchable selector of an archive. */
 export const RepositoryPicker = ({ exclude, ...props }: PickerProps) => {
   const { repositories } = useSnapshot();
+  const locale = useLocale();
   const options = useMemo(() => {
     const hidden = new Set(exclude);
     return [...repositories.values()]
@@ -256,7 +264,7 @@ export const RepositoryPicker = ({ exclude, ...props }: PickerProps) => {
         label: name,
         value: id,
       }))
-      .toSorted((a, b) => a.label.localeCompare(b.label));
-  }, [repositories, exclude]);
+      .toSorted(byLabel(locale));
+  }, [repositories, exclude, locale]);
   return <OptionPicker {...props} options={options} />;
 };

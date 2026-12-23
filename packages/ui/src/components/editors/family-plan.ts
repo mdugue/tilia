@@ -3,12 +3,13 @@ import {
   addFamily,
   addPartner,
   canMergeFamilies,
+  ChildTies,
   familiesOfCouple,
   familyChildren,
   familyPartners,
   mergeFamilies,
 } from "@urahn/core";
-import type { FamilyType, TreeSnapshot, Tx } from "@urahn/core";
+import type { FamilyType, TieAnswer, TreeSnapshot, Tx } from "@urahn/core";
 
 export type PartnerSlot = 1 | 2;
 
@@ -29,7 +30,11 @@ export type FamilyPlan =
    * The person would make a couple that already has a family: the two
    * families become one instead (D-120).
    */
-  | { kind: "merge-family"; keepId: string; otherId: string }
+  | {
+      kind: "merge-family";
+      keepId: string;
+      otherId: string;
+    }
   | {
       kind: "none";
       reason: "family-full" | "already-linked" | "self" | "couple-exists";
@@ -316,24 +321,31 @@ export const planLink = (
 /**
  * Writes a plan for `personId` (the person being linked). Returns the
  * family the person now belongs to, or `null` when nothing was written.
- * A merge reads the tree the plan was made from.
+ * A merge needs the tree the plan was made from, and which ties of children
+ * are right where the two families differ (`tieClashesOf`).
  */
 export const applyFamilyPlan = (
   tx: Tx,
   plan: FamilyPlan,
   personId: string,
-  snapshot?: TreeSnapshot
+  merging?: { snapshot: TreeSnapshot; ties: readonly TieAnswer[] }
 ): string | null => {
   if (plan.kind === "none") {
     return null;
   }
   if (plan.kind === "merge-family") {
-    if (!snapshot) {
+    if (!merging) {
       throw new Error(
         "A merge of two families needs the tree it was planned on"
       );
     }
-    mergeFamilies(tx, snapshot, plan.keepId, [plan.otherId]);
+    mergeFamilies(
+      tx,
+      merging.snapshot,
+      plan.keepId,
+      [plan.otherId],
+      new ChildTies(merging.ties)
+    );
     return plan.keepId;
   }
   if (plan.kind === "fill-slot") {

@@ -1,7 +1,7 @@
 import { buildOf } from "./design-panel";
 import type { PanelSection } from "./design-panel";
 import { INCLUDE_KEYS } from "./include";
-import type { PosterKind, PosterPart } from "./layout";
+import type { PosterKind, PosterPart } from "./kinds";
 import { DEFAULT_LOOK } from "./look";
 import type { Format, PosterLook } from "./look";
 

@@ -168,12 +168,7 @@ export const runSmoke = async (
       serverRunning = false;
       await reload(view);
       await waitForHook(view);
-      // The folder project was forgotten by the first verification.
-      const offlineReport = { ...report, folder: null };
-      offline = await callHook<SmokeVerification>(
-        view,
-        `window.urahnSmoke.verify(${JSON.stringify(offlineReport)})`
-      );
+      offline = await callHook<SmokeVerification>(view, verifyCall);
       log(`offline: ${offline.steps.join(", ")}`);
     }
     return { afterReload, offline, report };

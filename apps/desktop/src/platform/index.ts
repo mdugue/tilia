@@ -1,4 +1,5 @@
 import type { UrahnPlatform } from "@urahn/core";
+import { createThumbnail } from "@urahn/ui/thumbnail";
 
 import { createArchiveAdapter } from "./archive";
 import { openDatabaseCopy } from "./database";
@@ -7,7 +8,6 @@ import { createPlaybackDerive } from "./playback";
 import { createProjectManager } from "./projects";
 import type { ProjectManager } from "./projects";
 import { createTauriDeps } from "./tauri";
-import { createThumbnail } from "./thumbnail";
 
 /**
  * The Tauri implementation of the platform ports. Construction is synchronous
@@ -26,5 +26,4 @@ export const createDesktopPlatform = (
   kind: "desktop",
   openDatabaseCopy: async (sqlite) =>
     await openDatabaseCopy(deps.invoke, sqlite),
-  supportsFolders: true,
 });

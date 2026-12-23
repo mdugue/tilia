@@ -88,25 +88,6 @@ export default {
     stay: "Continuar trabalhando aqui",
     took: "Estado de “{{name}}” carregado",
   },
-  folder: {
-    problem: {
-      failed: {
-        action: "Tentar de novo",
-        line: "Pasta não salva",
-        text: "O Urahn não conseguiu gravar as últimas alterações na pasta do projeto. Elas só ficam guardadas enquanto esta aba estiver aberta. Na próxima alteração, o Urahn tenta de novo sozinho.",
-      },
-      missing: {
-        action: "Tentar de novo",
-        line: "Pasta inacessível",
-        text: "O Urahn não encontra mais a pasta do projeto. Talvez tenha sido movida ou excluída, ou o disco não esteja conectado. As últimas alterações só ficam guardadas enquanto esta aba estiver aberta.",
-      },
-      "not-allowed": {
-        action: "Permitir acesso",
-        line: "Permitir acesso à pasta",
-        text: "No momento, o Urahn não tem permissão para gravar na pasta do projeto. As últimas alterações só ficam guardadas enquanto esta aba estiver aberta.",
-      },
-    },
-  },
   merge: {
     action: "Importar",
     title: "Importar “{{name}}”",
@@ -330,7 +311,6 @@ export default {
     evictable:
       "Se faltar espaço, o navegador também pode removê-lo por conta própria.",
     fileKept: "O Urahn mantém o arquivo atualizado sozinho.",
-    folder: "Fica em uma pasta no seu computador.",
     memory:
       "No momento, este navegador não dá ao Urahn um armazenamento permanente. O projeto só fica até você fechar ou recarregar a aba.",
     persisted: "O navegador se comprometeu a não removê-lo por conta própria.",

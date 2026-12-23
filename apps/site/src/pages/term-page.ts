@@ -1,15 +1,11 @@
 import { ARTICLE_DATES } from "../articles";
-import type {
-  GlossaryFigureId,
-  SiteLocale,
-  SiteText,
-  TermPageId,
-} from "../content/types";
+import type { GlossaryFigureId, SiteText, TermPageId } from "../content/types";
 import { sameAs, termAnchor } from "../glossary";
 import type { Markup } from "../html";
 import { html } from "../html";
 import { SITE_ORIGIN, WEB_APP_URL } from "../links";
 import { pagePath, socialImagePath } from "../routes";
+import type { SiteLocale } from "../site-locales";
 import { crumbs } from "./crumbs";
 import { termFigure } from "./glossary";
 import { glossaryCompanions } from "./glossary-companions";

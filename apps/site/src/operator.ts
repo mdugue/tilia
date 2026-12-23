@@ -1,4 +1,4 @@
-import type { SiteLocale } from "./content/types";
+import type { SiteLocale } from "./site-locales";
 
 /** Who runs the site. Legal notice and privacy policy are built from this. */
 export interface Operator {

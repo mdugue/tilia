@@ -16,9 +16,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@ui-sdk/react/select";
-import { canMergePersons, mergeDuplicate, mergedPairOf } from "@urahn/core";
-import { useState } from "react";
+import {
+  canMergePersons,
+  duplicateTieClashes,
+  mergeDuplicate,
+  mergedPairOf,
+} from "@urahn/core";
+import { useMemo, useState } from "react";
 
+import { answersTo, TieQuestions } from "../../components/editors/child-ties";
+import type { TieChoices } from "../../components/editors/child-ties";
 import { PersonAvatar } from "../../components/person-avatar";
 import { DatesLine } from "../../components/person-text";
 import { useTranslation } from "../../i18n";
@@ -261,6 +268,7 @@ const Comparison = ({
   const [first, second] = sides;
   const [choices, setChoices] = useState<Partial<Record<FieldKey, string>>>({});
   const [same, setSame] = useState<Same>(probablySame);
+  const [ties, setTies] = useState<TieChoices>(new Map());
   const choiceOf = (field: ComparedField): string | null =>
     choices[field.key] ?? field.choice;
   const chosen = (key: FieldKey): string | null => {
@@ -287,11 +295,29 @@ const Comparison = ({
       !canMergePersons(snapshot, firstId, secondId)
     );
   };
+  const rows = useApp((state) => state.rows);
+  const otherId = keepId === first.personId ? second.personId : first.personId;
+  const relativePairs = useMemo(
+    () =>
+      // Another tab may have taken one of them out of the tree since.
+      [...same]
+        .filter(([a, b]) => canMergePersons(snapshot, a, b))
+        .map(([a, b]) => mergedPairOf(snapshot, a, b)),
+    [same, snapshot]
+  );
+  const clashes = useMemo(
+    () =>
+      mergeable && rows && canMergePersons(snapshot, keepId, otherId)
+        ? duplicateTieClashes(rows, snapshot, {
+            keepId,
+            otherId,
+            relatives: relativePairs,
+          })
+        : [],
+    [keepId, mergeable, otherId, relativePairs, rows, snapshot]
+  );
   const merge = async () => {
     mergeDialog.close();
-    const { rows } = useApp.getState();
-    const otherId =
-      keepId === first.personId ? second.personId : first.personId;
     const sex = chosen("sex");
     const done = await run(
       async () => {
@@ -307,8 +333,9 @@ const Comparison = ({
             nameId: chosen("name"),
             otherId,
             primaryMediaId: chosen("portrait") ?? undefined,
-            relatives: [...same].map(([a, b]) => mergedPairOf(snapshot, a, b)),
+            relatives: relativePairs,
             sex: sex === "M" || sex === "F" || sex === "X" ? sex : undefined,
+            ties: answersTo(clashes, ties),
           });
         });
         return true;
@@ -381,6 +408,12 @@ const Comparison = ({
           />
         ))}
       </div>
+      {clashes.length > 0 ? (
+        <section className="flex flex-col gap-2">
+          <h3 className="text-sm font-medium">{t("families:ties.inMerge")}</h3>
+          <TieQuestions choices={ties} clashes={clashes} onChoose={setTies} />
+        </section>
+      ) : null}
       <p className="text-sm text-pretty">
         {mergeable ? t("merge.summary") : t("merge.parentAndChild")}
       </p>

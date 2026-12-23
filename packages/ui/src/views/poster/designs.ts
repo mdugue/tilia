@@ -35,7 +35,7 @@ import {
   withPoster,
 } from "./kept";
 import type { Kept, KeptPerson, KeptPoster, LastPoster } from "./kept";
-import type { PosterKind, PosterPart } from "./layout";
+import type { PosterKind, PosterPart } from "./kinds";
 import { lookFrom, lookSlot, posterShownOf } from "./look";
 import type { Format, PosterLook } from "./look";
 import type { Slot } from "./slot";

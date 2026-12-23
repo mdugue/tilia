@@ -80,7 +80,7 @@ describe("family link planning", () => {
     const second = planAddParent(snapshot, ernst, ids.mother);
     expect(second).toMatchObject({ keepId: ids.family, kind: "merge-family" });
     const kept = await store.write((tx) =>
-      applyFamilyPlan(tx, second, ids.mother, snapshot)
+      applyFamilyPlan(tx, second, ids.mother, { snapshot, ties: [] })
     );
     expect(kept).toBe(ids.family);
     const after = await store.snapshot();

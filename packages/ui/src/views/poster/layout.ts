@@ -6,6 +6,7 @@ import { portraitOf as personPortrait } from "../../lib/face-frame";
 import type { FaceFrame } from "../../lib/face-frame";
 import type { Arrangement } from "./arrange";
 import { castOf, tellsDates } from "./cast";
+import type { Casting } from "./cast";
 import { entryWidth, legendEntries, OTHER, SIDES } from "./colours";
 import type { HueOrder, LegendEntry } from "./colours";
 import { netsOf } from "./everyone";
@@ -14,9 +15,10 @@ import { kinOf } from "./everyone/kin";
 import { hasSides, layoutFanPoster } from "./fan";
 import type { FanForm, FanPoster, FanWords } from "./fan";
 import { countsAmong, INCLUDE_ALL, INCLUDE_KEYS } from "./include";
-import type { Include, IncludeCounts, IncludedTree } from "./include";
+import type { IncludeCounts, IncludedTree } from "./include";
 import { joinLine, startBox, withPoints } from "./joins";
 import type { Anchor, JoinLine, Point } from "./joins";
+import type { PosterKind, PosterPart } from "./kinds";
 import { narrowestSplit } from "./metrics";
 import type { Measure } from "./metrics";
 import { flowRows, FOOT_DOT, NAME_SIZE } from "./paper";
@@ -39,23 +41,6 @@ import type { UmfeldRing } from "./umfeld";
  * can. The tree is a tidy layout: every leaf takes the next free column and
  * a box stands centred over the boxes it leads to.
  */
-export type PosterKind = "tree" | "fan" | "stems" | "timeline";
-export type PosterPart = "ancestors" | "descendants" | "both" | "everyone";
-
-export const POSTER_KINDS: readonly PosterKind[] = [
-  "tree",
-  "fan",
-  "stems",
-  "timeline",
-];
-
-/** The parts each kind can show, the first one where it starts. */
-export const POSTER_PARTS: Record<PosterKind, readonly PosterPart[]> = {
-  fan: ["ancestors", "descendants", "both"],
-  stems: ["everyone"],
-  timeline: ["ancestors", "descendants", "everyone"],
-  tree: ["ancestors", "descendants", "both", "everyone"],
-};
 
 /** Words a layout prints but cannot know itself. */
 export interface PosterWords extends SunWords, FanWords, TimelineWords {
@@ -106,10 +91,8 @@ export const hueOrderOf = (
     : "plain";
 };
 
-export interface PosterOptions {
+export interface PosterOptions extends Casting {
   kind: PosterKind;
-  part: PosterPart;
-  rootId: string;
   generations: number;
   colouring: SunColouring;
   /** The periods of birth when the colours go by it. */
@@ -123,18 +106,12 @@ export interface PosterOptions {
   families: boolean;
   /** On a fan, the fields of unknown ancestors left empty rather than out. */
   emptyFields: boolean;
-  /** Persons left out by hand, their families with them (`goneBy`). */
-  gone: ReadonlySet<string>;
-  /** Only relatives this many degrees from the person (`reachTree`); null: all. */
-  reach: number | null;
   /** Fan: the person's circle on a ring around it. */
   umfeld: boolean;
   /** Fan: how it lies on the sheet (`FanForm`). */
   fanForm: FanForm;
   /** The sheet lies across: a turned fan is fitted to a wide room. */
   across: boolean;
-  /** Who comes on besides the line of blood (`includeTree`). */
-  include: Include;
   /** The years of the living; off, a living person shows the name only. */
   livingYears: boolean;
   /** Tree: the person's brothers and sisters beside them. */

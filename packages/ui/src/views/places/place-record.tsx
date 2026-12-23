@@ -1,4 +1,4 @@
-import { PLACE_TYPES, placeLabel } from "@urahn/core";
+import { collatorFor, PLACE_TYPES, placeLabel } from "@urahn/core";
 import type { Place } from "@urahn/core";
 import { useMemo } from "react";
 
@@ -86,10 +86,7 @@ const Within = ({ placeId }: { placeId: string }) => {
   const nodes = useMemo(
     () =>
       (snapshot.placeChildren.get(placeId) ?? []).toSorted((a, b) =>
-        a.name.localeCompare(b.name, locale, {
-          numeric: true,
-          sensitivity: "base",
-        })
+        collatorFor(locale).compare(a.name, b.name)
       ),
     [snapshot, placeId, locale]
   );

@@ -1,6 +1,7 @@
-import type { Figure, SiteLocale } from "../content/types";
+import type { Figure } from "../content/types";
 import { html } from "../html";
 import type { Markup } from "../html";
+import type { SiteLocale } from "../site-locales";
 
 const SHOT_WIDTH = 1920;
 const SHOT_HEIGHT = 1200;

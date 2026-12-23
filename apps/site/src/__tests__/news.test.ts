@@ -4,7 +4,6 @@ import { existsSync } from "node:fs";
 import { readReleases } from "../../scripts/changes";
 import type { News } from "../changes";
 import { STORIES } from "../content/stories";
-import { SITE_LOCALES } from "../content/types";
 import { escapeHtml } from "../html";
 import { SITE_ORIGIN } from "../links";
 import { feedPath, newsEntries, versionPath } from "../news";
@@ -12,6 +11,7 @@ import { shotLocale } from "../pages/shot";
 import { pagePath } from "../routes";
 import { buildSite } from "../site";
 import type { SiteFile } from "../site";
+import { SITE_LOCALES } from "../site-locales";
 import type { Story } from "../stories";
 
 const ASSETS = { css: "", lexicon: "", script: "" };

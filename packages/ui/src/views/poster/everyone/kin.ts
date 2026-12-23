@@ -1,4 +1,4 @@
-import { isBiological } from "@urahn/core";
+import { isBiological, relationIn } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 
 import { birthKey } from "../rings";
@@ -60,13 +60,11 @@ const couplesOf = (snapshot: TreeSnapshot): Couple[] => {
     };
     couples.set(key, couple);
     for (const child of snapshot.childrenByFamily.get(familyId) ?? []) {
-      const { childId, relationToPartner1, relationToPartner2 } = child;
+      const { childId } = child;
       if (known(childId) && !partners.includes(childId)) {
         const born =
           slots.length === 0 ||
-          slots.some(({ slot }) =>
-            isBiological(slot === 1 ? relationToPartner1 : relationToPartner2)
-          );
+          slots.some(({ slot }) => isBiological(relationIn(child, slot)));
         couple.children.set(childId, {
           born: born || couple.children.get(childId)?.born === true,
         });

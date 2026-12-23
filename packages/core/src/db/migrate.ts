@@ -1,11 +1,7 @@
 import type { DatabaseAdapter, SqlStatement } from "../ports";
 import { KnownProblemError } from "../problem";
+import type { Migration } from "./migration";
 import { MIGRATIONS } from "./migrations.generated";
-
-export interface Migration {
-  id: string;
-  statements: string[];
-}
 
 const BOOKKEEPING_TABLE = `CREATE TABLE IF NOT EXISTS tilia_migrations (
   id TEXT PRIMARY KEY NOT NULL,

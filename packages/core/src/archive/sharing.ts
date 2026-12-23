@@ -2,6 +2,7 @@ import { getTableName } from "drizzle-orm";
 
 import type { SqlStatement } from "../ports";
 import { posterDesigns } from "../schema";
+import { META_KEYS } from "../store/meta-keys";
 import {
   BELONGINGS,
   belongingWhere,
@@ -9,7 +10,6 @@ import {
   sqlColumn,
 } from "../store/relations";
 import { rebuildSearchStatements } from "../store/search";
-import { META_KEYS } from "../store/store";
 import { DOMAIN_TABLES } from "../store/tables";
 
 /**

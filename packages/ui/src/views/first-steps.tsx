@@ -1,6 +1,6 @@
 import { createLocalStorage } from "@ui-sdk/core";
 import { Button } from "@ui-sdk/react/button";
-import { META_KEYS, originalMedia, parentsOf } from "@urahn/core";
+import { homePersonOf, originalMedia, parentsOf } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 import { CheckIcon, FileUpIcon } from "lucide-react";
 import { useCallback, useMemo, useSyncExternalStore } from "react";
@@ -59,8 +59,8 @@ const useHidden = (projectId: string | undefined): boolean => {
  * entered. Any person will do; nothing here asks for the home person.
  */
 const startPersonOf = (snapshot: TreeSnapshot): string | null => {
-  const home = snapshot.meta.get(META_KEYS.homePersonId);
-  if (home && snapshot.persons.has(home)) {
+  const home = homePersonOf(snapshot);
+  if (home) {
     return home;
   }
   // Ids are UUIDv7, so the smallest is the oldest.

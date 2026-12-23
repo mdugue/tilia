@@ -4,13 +4,14 @@
  * with its headline and highlights; the page of the version has the rest.
  */
 import type { News } from "./changes";
-import type { SiteLocale, SiteText } from "./content/types";
+import type { SiteText } from "./content/types";
 import { escapeHtml, html } from "./html";
 import { SITE_ORIGIN } from "./links";
 import { feedPath, hasPage, newsEntries, versionPath } from "./news";
 import type { VersionEntry } from "./news";
 import { versionDescription, versionTitle } from "./pages/news";
 import { pagePath } from "./routes";
+import type { SiteLocale } from "./site-locales";
 
 const NOON = "T12:00:00Z";
 

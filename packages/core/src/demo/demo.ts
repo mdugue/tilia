@@ -10,7 +10,7 @@ import type {
   SourceType,
 } from "../schema";
 import type { CitationTarget } from "../store/commands";
-import { META_KEYS } from "../store/store";
+import { META_KEYS } from "../store/meta-keys";
 import type { TreeStore } from "../store/store";
 import { DemoBuilder } from "./kit/builder";
 import { midJdnOf } from "./kit/dates";

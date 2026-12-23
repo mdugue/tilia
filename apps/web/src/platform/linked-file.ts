@@ -14,11 +14,10 @@ import {
   requireExtensions,
   saveFilePickerHost,
 } from "./files";
-import { hasPermissionApi } from "./folder";
-import { isNamed } from "./fs-entries";
 import { forgetFile, getFile, listFiles, saveFileRecord } from "./handle-store";
 import type { LinkRecord } from "./handle-store";
 import { toArrayBuffer } from "./media-store";
+import { isNamed } from "./protocol";
 
 /** What keeping a file up to date needs of a file handle. */
 export interface FileSlot {
@@ -133,6 +132,18 @@ const pickWithSystemDialog = async (
     throw error;
   }
 };
+
+interface PermissionCapable {
+  queryPermission: (descriptor: typeof READ_WRITE) => Promise<PermissionState>;
+  requestPermission: (
+    descriptor: typeof READ_WRITE
+  ) => Promise<PermissionState>;
+}
+
+const hasPermissionApi = <Handle extends object>(
+  handle: Handle
+): handle is Handle & PermissionCapable =>
+  "queryPermission" in handle && "requestPermission" in handle;
 
 /** Handles without a permission API (OPFS, tests) are always writable. */
 const isWritable = async (handle: FileSlot): Promise<boolean> =>

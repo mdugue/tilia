@@ -6,9 +6,9 @@
  */
 import type { Change, News } from "./changes";
 import { STORIES } from "./content/stories";
-import type { SiteLocale } from "./content/types";
 import type { Address } from "./routes";
 import { ADDRESSES } from "./routes";
+import type { SiteLocale } from "./site-locales";
 import { isNewerVersion, storyOf } from "./stories";
 import type { Story } from "./stories";
 

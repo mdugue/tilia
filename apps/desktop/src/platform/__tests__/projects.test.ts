@@ -18,7 +18,7 @@ describe("desktop platform", () => {
   test("describes itself", () => {
     const platform = createDesktopPlatform(createFakeDeps());
     expect(platform.kind).toBe("desktop");
-    expect(platform.supportsFolders).toBe(true);
+    expect(platform.openFolder).toBeFunction();
   });
 
   test("createProject makes de-duplicated folders in the library", async () => {

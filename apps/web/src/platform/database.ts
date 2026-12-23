@@ -2,13 +2,6 @@ import type { DatabaseAdapter, SqlStatement } from "@urahn/core";
 
 import type { RpcClient } from "./rpc";
 
-export interface DatabaseHooks {
-  /** Runs after every committed batch (folder mode schedules a flush). */
-  afterBatch?: () => void;
-  /** Runs before the worker connection is closed (folder mode flushes). */
-  beforeClose?: () => Promise<void>;
-}
-
 /**
  * Connections of every tab can meet in one worker (`tab-link.ts`), so
  * their ids are drawn at random instead of counted.
@@ -21,8 +14,7 @@ export const allocateConnectionId = (): number => {
 /** Main-thread `DatabaseAdapter`: a thin proxy to one worker connection. */
 export const createWorkerDatabase = (
   rpc: RpcClient,
-  connectionId: number,
-  hooks: DatabaseHooks = {}
+  connectionId: number
 ): DatabaseAdapter => {
   let closed = false;
 
@@ -36,15 +28,11 @@ export const createWorkerDatabase = (
     batch: async (statements: readonly SqlStatement[]): Promise<void> => {
       assertOpen();
       await rpc.call({ db: connectionId, statements, type: "batch" });
-      hooks.afterBatch?.();
     },
     close: async (): Promise<void> => {
       if (closed) {
         return;
       }
-      // If the final flush fails the connection stays open: the data only
-      // exists in the worker, and the caller can retry `close()`.
-      await hooks.beforeClose?.();
       closed = true;
       await rpc.call({ db: connectionId, type: "close" });
     },

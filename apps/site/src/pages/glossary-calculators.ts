@@ -1,9 +1,10 @@
 import { calendarAnswer } from "../calendar";
 import type { CalendarDay } from "../calendar";
-import type { GlossaryId, SiteLocale, SiteText } from "../content/types";
+import type { GlossaryId, SiteText } from "../content/types";
 import { html } from "../html";
 import type { Markup } from "../html";
 import { toKurrent } from "../kurrent";
+import type { SiteLocale } from "../site-locales";
 
 /**
  * The small calculators under some terms of the lexicon. They answer in the

@@ -1,6 +1,7 @@
-import type { SiteLocale, SiteText, WidgetForm } from "../content/types";
+import type { SiteText, WidgetForm } from "../content/types";
 import { html } from "../html";
 import type { Markup } from "../html";
+import type { SiteLocale } from "../site-locales";
 import { widgetView } from "../widgets";
 import type { Values, WidgetName } from "../widgets";
 import { KEKULE_START } from "./glossary-calculators";

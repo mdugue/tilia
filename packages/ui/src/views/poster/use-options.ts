@@ -7,13 +7,8 @@ import { useSnapshot } from "../../state/app";
 import { useRoleLine } from "../circle/index";
 import type { ArtWords } from "./art-words";
 import type { Include } from "./include";
-import type {
-  PosterKind,
-  PosterLayout,
-  PosterOptions,
-  PosterPart,
-  PosterWords,
-} from "./layout";
+import type { PosterKind, PosterPart } from "./kinds";
+import type { PosterLayout, PosterOptions, PosterWords } from "./layout";
 import { colouringKeyOf, descentOf, sideOf } from "./look";
 import type { PosterLook } from "./look";
 import type { FontMetrics } from "./metrics";

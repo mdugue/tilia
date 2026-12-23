@@ -1,6 +1,6 @@
 /** Where the site points to. One place, so a move changes one line. */
 
-import type { SiteLocale } from "./content/types";
+import type { SiteLocale } from "./site-locales";
 
 export const SITE_ORIGIN = "https://urahn.app";
 export const WEB_APP_URL = "https://app.urahn.app";

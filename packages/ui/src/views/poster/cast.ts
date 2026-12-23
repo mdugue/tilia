@@ -5,7 +5,7 @@ import { reachTree } from "./cut";
 import { withoutPersons } from "./families";
 import { includeTree } from "./include";
 import type { Include, IncludedTree } from "./include";
-import type { PosterOptions } from "./layout";
+import type { PosterPart } from "./kinds";
 
 /*
  * Who comes onto a poster and what it may say of them, settled in this one
@@ -14,11 +14,15 @@ import type { PosterOptions } from "./layout";
  */
 
 /** Who the user lets onto a poster. */
-export interface Casting extends Pick<
-  PosterOptions,
-  "gone" | "part" | "reach" | "rootId"
-> {
+export interface Casting {
+  rootId: string;
+  part: PosterPart;
+  /** Who comes on besides the line of blood (`includeTree`). */
   include: Include;
+  /** Only relatives this many degrees from the person (`reachTree`); null: all. */
+  reach: number | null;
+  /** Persons left out by hand, their families with them (`goneBy`). */
+  gone: ReadonlySet<string>;
 }
 
 export interface Cast {

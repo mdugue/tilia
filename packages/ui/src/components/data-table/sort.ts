@@ -1,3 +1,5 @@
+import { collatorFor } from "@urahn/core";
+
 export type SortDirection = "asc" | "desc";
 
 export interface SortState {
@@ -52,10 +54,7 @@ export const sortRows = <Row>(
   if (!(sort && sortValue)) {
     return rows;
   }
-  const collator = new Intl.Collator(locale, {
-    numeric: true,
-    sensitivity: "base",
-  });
+  const collator = collatorFor(locale);
   const sign = sort.direction === "asc" ? 1 : -1;
   const present: { row: Row; value: string | number }[] = [];
   const missing: Row[] = [];

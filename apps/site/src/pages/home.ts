@@ -1,10 +1,9 @@
 import type { News } from "../changes";
-import { GLOSSARY_IDS, SITE_LOCALES } from "../content/types";
+import { GLOSSARY_IDS } from "../content/types";
 import type {
   Feature,
   InstallGuide,
   Showcase,
-  SiteLocale,
   SiteText,
 } from "../content/types";
 import { html } from "../html";
@@ -26,6 +25,8 @@ import type { DownloadSystem } from "../links";
 import { hasPage, newsEntries, versionPath } from "../news";
 import { ANCHORS, pagePath, socialImagePath } from "../routes";
 import type { PageId } from "../routes";
+import { SITE_LOCALES } from "../site-locales";
+import type { SiteLocale } from "../site-locales";
 import { articleEntries } from "./guides";
 import { titled } from "./layout";
 import type { PageContent } from "./layout";

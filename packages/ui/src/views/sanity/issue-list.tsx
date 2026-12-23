@@ -1,8 +1,11 @@
 import { Button } from "@ui-sdk/react/button";
 import {
+  ChildTies,
+  familiesOfCouple,
   formatSanityIssue,
-  mergeCoupleFamilies,
+  mergeFamilies,
   sanityCodeLabel,
+  tieClashesOf,
 } from "@urahn/core";
 import type { SanityIssue } from "@urahn/core";
 import {
@@ -19,6 +22,7 @@ import type { ReactNode } from "react";
 
 import { useRowGlide } from "../../components/data-table/row-glide";
 import { useListVirtualizer } from "../../components/data-table/use-list-virtualizer";
+import { askTies } from "../../components/editors/child-ties";
 import { openPerson } from "../../components/morph";
 import { PersonChip } from "../../components/person-chip";
 import { useLocale, useTranslation } from "../../i18n";
@@ -104,10 +108,18 @@ const MergeFamiliesButton = ({ couple }: { couple: [string, string] }) => {
   const labels = useLabels();
   const [first, second] = couple;
   const merge = async () => {
+    const [keepId, ...others] = familiesOfCouple(snapshot, first, second);
+    if (!keepId) {
+      return;
+    }
+    const ties = await askTies(tieClashesOf(snapshot, keepId, others));
+    if (!ties) {
+      return;
+    }
     await run(
       async () => {
         await mutate((tx) => {
-          mergeCoupleFamilies(tx, snapshot, first, second);
+          mergeFamilies(tx, snapshot, keepId, others, new ChildTies(ties));
         });
       },
       {

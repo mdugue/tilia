@@ -1,7 +1,7 @@
 import type { ProjectRef } from "@urahn/core";
 import { STORAGE_KEYS } from "@urahn/ui/storage-keys";
 
-/** A stored OPFS project. Folder projects live in IndexedDB (handles). */
+/** A project stored in OPFS. */
 export interface RegistryEntry {
   id: string;
   name: string;
@@ -87,12 +87,9 @@ export const removeEntry = (
   id: string
 ): RegistryEntry[] => entries.filter((existing) => existing.id !== id);
 
-export const toProjectRef = (
-  entry: RegistryEntry,
-  location: ProjectRef["location"]
-): ProjectRef => ({
+export const toProjectRef = (entry: RegistryEntry): ProjectRef => ({
   id: entry.id,
-  location,
+  location: "opfs",
   name: entry.name,
   updatedAt: entry.updatedAt,
 });

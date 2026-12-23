@@ -3,7 +3,7 @@
 import { migrate } from "@urahn/core";
 import type { MediaFileRef, OpenProject, SqlValue } from "@urahn/core";
 
-import type { WebPlatform, WebPlatformOptions } from "./platform";
+import type { WebPlatform } from "./platform";
 
 export interface SmokeReport {
   persistence: string;
@@ -14,14 +14,7 @@ export interface SmokeReport {
   importedId: string;
   media: MediaFileRef;
   thumbnailType: string;
-  /** `null` when the engine has no File System Access API. */
-  folder: FolderReport | null;
   steps: string[];
-}
-
-export interface FolderReport {
-  id: string;
-  databaseBytes: number;
 }
 
 export interface SmokeVerification {
@@ -53,9 +46,6 @@ const IMAGE_HEIGHT = 320;
 const MEDIA_BYTES = 4096;
 const BYTE_RANGE = 256;
 const HEX_RADIX = 16;
-const FLUSH_WAIT_MS = 600;
-const SCRATCH_PARENT = "smoke-folders";
-const SCRATCH_FOLDER = "Smoke.urahn";
 
 const assert = (condition: boolean, message: string): void => {
   if (!condition) {
@@ -237,109 +227,6 @@ const checkDelete = async (
   steps.push("delete project");
 };
 
-const scratchFolder = async (): Promise<FileSystemDirectoryHandle> => {
-  const root = await navigator.storage.getDirectory();
-  const parent = await root.getDirectoryHandle(SCRATCH_PARENT, {
-    create: true,
-  });
-  return await parent.getDirectoryHandle(SCRATCH_FOLDER, { create: true });
-};
-
-/** Stands in for `showDirectoryPicker`: a project folder inside OPFS. */
-export const smokePlatformOptions: WebPlatformOptions = {
-  pickDirectory: scratchFolder,
-};
-
-const hasFolderAccess = (): boolean => "showDirectoryPicker" in globalThis;
-
-/**
- * Folder mode against a real directory handle: the database must end up as
- * a valid `tree.sqlite` next to `media/<2 hex>/<sha256>.<ext>`.
- */
-const checkFolder = async (
-  platform: WebPlatform,
-  steps: string[]
-): Promise<FolderReport | null> => {
-  if (!(platform.openFolder && hasFolderAccess())) {
-    return null;
-  }
-  const created = await platform.openFolder("create");
-  if (!created) {
-    throw new Error("Smoke assertion failed: folder project was created");
-  }
-  assert(created.ref.location === "folder", "folder project location");
-  assert(created.ref.name === "Smoke", "name comes from the folder name");
-  await checkDatabase(created, steps);
-  const media = await checkMedia(created, steps);
-  await created.db.close();
-
-  const directory = await scratchFolder();
-  const fileHandle = await directory.getFileHandle("tree.sqlite");
-  const file = await fileHandle.getFile();
-  const header = new Uint8Array(
-    await file.slice(0, SQLITE_MAGIC.length).arrayBuffer()
-  );
-  assert(
-    new TextDecoder().decode(header) === SQLITE_MAGIC,
-    "tree.sqlite in the folder is a SQLite file after close"
-  );
-  const mediaDirectory = await directory.getDirectoryHandle("media");
-  const shard = await mediaDirectory.getDirectoryHandle(
-    media.sha256.slice(0, 2)
-  );
-  await shard.getFileHandle(`${media.sha256}.${media.extension}`);
-
-  const reopened = await platform.openFolder("open");
-  if (!reopened) {
-    throw new Error("Smoke assertion failed: folder project was reopened");
-  }
-  assert(reopened.ref.id === created.ref.id, "same folder keeps its id");
-  assert(
-    sameJson(await queryItems(reopened), EXPECTED_ROWS),
-    "folder database was written back and read again"
-  );
-  // Left open on purpose: the write-behind flush alone (no `close()`) must
-  // bring this batch to disk before the reload.
-  await reopened.db.batch([
-    { params: [5, "Emil"], sql: "INSERT INTO smoke_items VALUES (?, ?)" },
-  ]);
-  const flushed = Promise.withResolvers<null>();
-  setTimeout(flushed.resolve, FLUSH_WAIT_MS, null);
-  await flushed.promise;
-  const refs = await platform.listProjects();
-  const folders = refs.filter((ref) => ref.location === "folder");
-  assert(folders.length === 1, "the folder is listed exactly once");
-  steps.push("folder mode");
-  return { databaseBytes: file.size, id: created.ref.id };
-};
-
-const verifyFolder = async (
-  platform: WebPlatform,
-  folder: FolderReport,
-  steps: string[]
-): Promise<void> => {
-  const refs = await platform.listProjects();
-  const ref = refs.find((candidate) => candidate.id === folder.id);
-  if (!ref) {
-    throw new Error("Smoke assertion failed: folder handle survived reload");
-  }
-  const project = await platform.openProject(ref);
-  assert(
-    sameJson(await queryItems(project), [...EXPECTED_ROWS, [5, "Emil"]]),
-    "folder rows incl. the write-behind batch survived the reload"
-  );
-  await project.db.close();
-  await platform.deleteProject(ref);
-  const remaining = await platform.listProjects();
-  assert(
-    remaining.every((candidate) => candidate.id !== folder.id),
-    "a forgotten folder is no longer listed"
-  );
-  const directory = await scratchFolder();
-  await directory.getFileHandle("tree.sqlite");
-  steps.push("reopened folder project, then forgot it (files kept)");
-};
-
 const run = async (platform: WebPlatform): Promise<SmokeReport> => {
   const steps: string[] = [];
   const persistence = await platform.ready();
@@ -367,7 +254,6 @@ const run = async (platform: WebPlatform): Promise<SmokeReport> => {
 
   const thumbnailType = await checkThumbnail(platform, steps);
   await checkDelete(platform, steps);
-  const folder = await checkFolder(platform, steps);
 
   const listed = await platform.listProjects();
   const ids = new Set(listed.map((ref) => ref.id));
@@ -378,7 +264,6 @@ const run = async (platform: WebPlatform): Promise<SmokeReport> => {
 
   return {
     crossOriginIsolated: globalThis.crossOriginIsolated,
-    folder,
     importedId: imported.ref.id,
     media,
     migrations,
@@ -429,9 +314,6 @@ const verify = async (
     }
     await project.db.close();
     steps.push(`reopened ${ref.name}`);
-  }
-  if (report.folder) {
-    await verifyFolder(platform, report.folder, steps);
   }
   const registration = await navigator.serviceWorker?.getRegistration();
   return {

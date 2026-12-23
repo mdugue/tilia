@@ -22,8 +22,7 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           tree-utile-token: ${{ secrets.TREE_UTILE_TOKEN }}
-      # The same script the Stop hook of a cloud session runs
-      # (.claude/hooks/on-stop.sh), so the two cannot drift apart.
+      # The same script anyone can run on their own machine.
       - name: Format, types, lint, tests, builds
         run: bash scripts/check.sh
 
@@ -73,7 +72,7 @@ jobs:
           include-hidden-files: true
 
   desktop-rust:
-    name: Desktop shell (cargo check)
+    name: Desktop shell (cargo test)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -93,12 +92,16 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: apps/desktop/src-tauri
-      - name: cargo check
-        run: cargo check --locked --manifest-path apps/desktop/src-tauri/Cargo.toml
+      # Compiles the shell and runs its tests: the database, files opened
+      # from the system, playback copies.
+      - name: cargo test
+        run: cargo test --locked --manifest-path apps/desktop/src-tauri/Cargo.toml
 
-  # Whether this run has to compile the shell on macOS and Windows. Those
-  # runners cost ten and two times a Linux minute, so a pull request pays for
-  # them only when it touches the shell itself; main always does.
+  # Whether this run has to compile the shell on macOS and Windows: when the
+  # shell itself changed. A release counts, since it writes its version into
+  # tauri.conf.json. Otherwise nothing there can
+  # have broken, and a macOS runner that no machine picks up turned main red
+  # for changes that never touched it.
   desktop-rust-scope:
     name: Desktop shell (which systems)
     runs-on: ubuntu-24.04
@@ -113,14 +116,13 @@ jobs:
         id: scope
         shell: bash
         env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
+          # On main: from the commit before the push to the one pushed.
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           native=true
-          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
-            if git diff --quiet "$BASE...$HEAD" -- apps/desktop/src-tauri .github/workflows/qa.yml; then
-              native=false
-            fi
+          if git diff --quiet "$BASE...$HEAD" -- apps/desktop/src-tauri .github/workflows/qa.yml; then
+            native=false
           fi
           echo "native=$native" >> "$GITHUB_OUTPUT"
 

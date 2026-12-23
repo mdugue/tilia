@@ -8,6 +8,7 @@ import {
   byRoleStarting,
   combobox,
   dialog,
+  linkStarting,
   menuItem,
   pageTitle,
   titleField,
@@ -39,7 +40,7 @@ const source = (index: number): string[] => [
 ];
 
 /** A family file as another program writes it: places as texts, no ids. */
-const twiceFile = (name: string) => ({
+const fileOf = (name: string, records: readonly string[]) => ({
   buffer: Buffer.from(
     [
       "0 HEAD",
@@ -48,14 +49,7 @@ const twiceFile = (name: string) => ({
       "2 VERS 5.5.1",
       "2 FORM LINEAGE-LINKED",
       "1 CHAR UTF-8",
-      ...person(1, "Anna", "Dresden"),
-      ...person(2, "Bruno", "Dresden, Deutschland"),
-      ...person(3, "Clara", "Dresden, Deutschland"),
-      ...person(4, "Dora", "Hainsberg (Freital)"),
-      ...person(5, "Emil", "Freital"),
-      ...person(6, "Frieda", "Kleinort"),
-      ...source(1),
-      ...source(2),
+      ...records,
       "0 TRLR",
       "",
     ].join("\n")
@@ -63,6 +57,44 @@ const twiceFile = (name: string) => ({
   mimeType: "text/plain",
   name,
 });
+
+const twiceFile = (name: string) =>
+  fileOf(name, [
+    ...person(1, "Anna", "Dresden"),
+    ...person(2, "Bruno", "Dresden, Deutschland"),
+    ...person(3, "Clara", "Dresden, Deutschland"),
+    ...person(4, "Dora", "Hainsberg (Freital)"),
+    ...person(5, "Emil", "Freital"),
+    ...person(6, "Frieda", "Kleinort"),
+    ...source(1),
+    ...source(2),
+  ]);
+
+/** A couple with two families; only one of them says Paul was adopted. */
+const twoFamiliesFile = fileOf("zwei-familien.ged", [
+  "0 @I1@ INDI",
+  "1 NAME Otto /Tannfeld/",
+  "1 SEX M",
+  "1 FAMS @F1@",
+  "1 FAMS @F2@",
+  "0 @I2@ INDI",
+  "1 NAME Rosa /Kern/",
+  "1 SEX F",
+  "1 FAMS @F1@",
+  "1 FAMS @F2@",
+  "0 @I3@ INDI",
+  "1 NAME Paul /Tannfeld/",
+  "1 FAMC @F1@",
+  "2 PEDI birth",
+  "1 FAMC @F2@",
+  "2 PEDI adopted",
+  ...["1", "2"].flatMap((id) => [
+    `0 @F${id}@ FAM`,
+    "1 HUSB @I1@",
+    "1 WIFE @I2@",
+    "1 CHIL @I3@",
+  ]),
+]);
 
 const tab = (page: Page, name: "hints" | "duplicates"): Locator =>
   byRoleStarting(page, "tab", t(`duplicates:tabs.${name}`));
@@ -76,19 +108,31 @@ const openDuplicates = async (app: App): Promise<Page> => {
   return page;
 };
 
-/** The file as a tree of its own, with its duplicates on screen. */
-const openTwice = async (app: App): Promise<Page> => {
+interface FamilyFile {
+  buffer: Buffer;
+  mimeType: string;
+  name: string;
+}
+
+/** The file as a tree of its own. */
+const openFile = async (app: App, file: FamilyFile): Promise<Page> => {
   const page = await openRoute(app, "/overview", t("shell:nav.overview"));
   await button(page, t("shell:project.menu")).click();
   await menuItem(page, t("shell:project.all")).click();
   await pickFiles(
     button(dialog(page, t("start:projects.title")), t("start:import.action")),
-    [twiceFile("doppelt.ged")]
+    [file]
   );
   await button(
     dialog(page, t("transfer:report.title")),
     t("common:actions.close")
   ).click();
+  return page;
+};
+
+/** The file with its duplicates on screen. */
+const openTwice = async (app: App): Promise<Page> => {
+  await openFile(app, twiceFile("doppelt.ged"));
   return await openDuplicates(app);
 };
 
@@ -315,4 +359,37 @@ e2e("places the tree has already are shown after an import", async (app) => {
   await expect(pageTitle(page, t("sanity:title"))).toBeVisible();
   await tab(page, "hints").click();
   await expect(tab(page, "hints")).toHaveAttribute("aria-selected", "true");
+});
+
+e2e("a child told in two ways is asked about before merging", async (app) => {
+  await openFile(app, twoFamiliesFile);
+  const page = await openDuplicates(app);
+  const merge = button(page, t("sanity:mergeFamilies.action"));
+  await merge.click();
+  const asked = dialog(page, t("families:ties.title"));
+  await button(asked, t("common:actions.cancel")).click();
+  await expect(asked).toHaveCount(0);
+  await expect(merge).toBeVisible();
+
+  await merge.click();
+  const adopted = t("domain:parentRelation.adopted");
+  for (const parent of ["Otto Tannfeld", "Rosa Kern"]) {
+    const question = byRole(
+      asked,
+      "radiogroup",
+      t("families:ties.question", { child: "Paul Tannfeld", parent })
+    );
+    await expect(
+      byRole(question, "radio", t("domain:parentRelation.biological"))
+    ).toBeChecked();
+    await byRole(question, "radio", adopted).click();
+  }
+  await button(asked, t("families:ties.action")).click();
+  await expect(asked).toHaveCount(0);
+  await expect(merge).toHaveCount(0);
+
+  await openRoute(app, "/persons", t("shell:nav.persons"));
+  await linkStarting(page, "Tannfeld, Paul").click();
+  await expect(pageTitle(page, "Paul Tannfeld")).toBeVisible();
+  await expect(page.locator("main").getByText(adopted)).toHaveCount(2);
 });

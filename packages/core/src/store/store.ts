@@ -9,20 +9,12 @@ import { CHANGE_OPERATIONS, posterDesigns } from "../schema";
 import type { ChangeOperation } from "../schema";
 import { loadRows, loadSnapshot } from "../snapshot/build";
 import type { PosterDesign, TreeRows, TreeSnapshot } from "../snapshot/types";
+import { META_KEYS } from "./meta-keys";
 import { rebuildSearchStatements, searchTree } from "./search";
 import type { SearchHit, SearchOptions } from "./search";
 import { TABLE_INFO } from "./tables";
 import { SqlTx } from "./tx";
 import type { Tx, WriteOptions } from "./tx";
-
-export const META_KEYS = {
-  createdAt: "created_at",
-  gedcomHeader: "gedcom_header",
-  homePersonId: "home_person_id",
-  keptApart: "kept_apart",
-  name: "name",
-  treeId: "tree_id",
-} as const;
 
 /** One kind of change inside a user action, e.g. "2 events updated". */
 export interface ChangeSummary {

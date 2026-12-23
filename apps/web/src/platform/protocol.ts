@@ -17,8 +17,6 @@ export type WorkerRequest =
   | { type: "init"; takeover?: boolean }
   | { type: "release" }
   | { type: "open"; db: number; file: string }
-  | { type: "openFolder"; db: number; folder: FileSystemDirectoryHandle }
-  | { type: "flush"; db: number }
   | { type: "import"; file: string; bytes: Uint8Array }
   | { type: "openCopy"; db: number; bytes: Uint8Array }
   | { type: "deleteFile"; file: string }
@@ -33,8 +31,6 @@ export interface WorkerResults {
   init: InitResult;
   release: boolean;
   open: null;
-  openFolder: null;
-  flush: null;
   import: null;
   openCopy: null;
   deleteFile: null;
@@ -74,6 +70,13 @@ export const isResponseEnvelope = (value: unknown): value is ResponseEnvelope =>
   isRecord(value) &&
   typeof value.id === "number" &&
   typeof value.ok === "boolean";
+
+/**
+ * Whether a failure is the browser's own of this name ("NotFoundError"),
+ * also when it arrives from the worker, rebuilt as an `Error` by its name.
+ */
+export const isNamed = (error: unknown, name: string): boolean =>
+  error instanceof Error && error.name === name;
 
 /**
  * A browser's own failure is known by its name ("QuotaExceededError"), so

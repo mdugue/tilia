@@ -60,16 +60,16 @@ describe("createRegistry", () => {
 });
 
 describe("project refs", () => {
-  test("carry the location and sort newest first", () => {
+  test("say where the project is and sort newest first", () => {
     const refs = sortProjects([
-      toProjectRef(A, "opfs"),
-      { id: "n", location: "folder", name: "No date" },
-      toProjectRef(B, "folder"),
+      toProjectRef(A),
+      { id: "n", location: "opfs", name: "No date" },
+      toProjectRef(B),
     ]);
     expect(refs.map((ref) => ref.id)).toEqual(["b", "a", "n"]);
     expect(refs[0]).toEqual({
       id: "b",
-      location: "folder",
+      location: "opfs",
       name: "Schmidt",
       updatedAt: 20,
     });

@@ -1,5 +1,5 @@
-import { META_KEYS, treeFigures } from "@urahn/core";
-import type { FigureSpan, TreeFigures, TreeSnapshot } from "@urahn/core";
+import { treeFigures } from "@urahn/core";
+import type { FigureSpan, TreeFigures } from "@urahn/core";
 import { useMemo } from "react";
 
 import { useLocale, useTranslation } from "../../i18n";
@@ -34,16 +34,14 @@ export const withRecorded = (
     ? label
     : `${label} ${t("overview.figures.asOf", { year: entry.recordedYear })}`;
 
-/** The home person, while they are still in the tree. */
-export const homeIdOf = (snapshot: TreeSnapshot): string | null => {
-  const id = snapshot.meta.get(META_KEYS.homePersonId);
-  return id && snapshot.persons.has(id) ? id : null;
-};
-
 /** Everything the tree lets count, worked out once per tree. */
 export const useTreeFigures = (homeId: string | null): TreeFigures => {
   const snapshot = useSnapshot();
-  return useMemo(() => treeFigures(snapshot, homeId), [snapshot, homeId]);
+  const locale = useLocale();
+  return useMemo(
+    () => treeFigures(snapshot, homeId, locale),
+    [snapshot, homeId, locale]
+  );
 };
 
 export interface Figure {

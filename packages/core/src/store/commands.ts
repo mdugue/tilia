@@ -140,17 +140,6 @@ export const updatePerson = (
   tx.update(persons, personId, patch);
 };
 
-/** Makes one name the primary one; the caller passes all name ids. */
-export const setPrimaryName = (
-  tx: Tx,
-  nameIds: readonly string[],
-  primaryId: string
-): void => {
-  for (const nameId of nameIds) {
-    tx.update(personNames, nameId, { isPrimary: nameId === primaryId });
-  }
-};
-
 export interface ParticipantInput {
   /** `null` for a witness known by name only (then set `personPhrase`). */
   personId: string | null;

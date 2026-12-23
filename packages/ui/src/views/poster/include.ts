@@ -1,5 +1,5 @@
-import { birthOf, deathOf } from "@urahn/core";
-import type { FamilyChild, ParentRelation, TreeSnapshot } from "@urahn/core";
+import { birthOf, deathOf, isTakenIn } from "@urahn/core";
+import type { FamilyChild, TreeSnapshot } from "@urahn/core";
 
 /**
  * Who else comes onto a poster besides the line of blood, switch by
@@ -35,22 +35,7 @@ export const INCLUDE_ALL: Include = {
   unnamed: true,
 };
 
-const NOT_OWN: ReadonlySet<ParentRelation> = new Set([
-  "step",
-  "foster",
-  "guardian",
-]);
 const DAYS_IN_YEAR = 366;
-
-/** A child of the partners only by marriage or care, not by birth or law. */
-const isStepLink = (link: FamilyChild): boolean => {
-  const relations = [link.relationToPartner1, link.relationToPartner2].filter(
-    (relation): relation is ParentRelation => relation !== null
-  );
-  return (
-    relations.length > 0 && relations.every((relation) => NOT_OWN.has(relation))
-  );
-};
 
 const diedInfant = (snapshot: TreeSnapshot, personId: string): boolean => {
   const born = birthOf(snapshot, personId)?.dateSortMin;
@@ -148,7 +133,7 @@ export const includeTree = (
   const infants = new Set<string>();
   const unnamed = new Set<string>();
   for (const [childId, links] of snapshot.familiesByChild) {
-    if (links.some(isStepLink)) {
+    if (links.some((link) => isTakenIn(snapshot, link))) {
       steps.add(childId);
     }
     if (diedInfant(snapshot, childId)) {
@@ -167,7 +152,7 @@ export const includeTree = (
     unnamed,
   };
   const dropChild = (link: FamilyChild): boolean =>
-    (!include.stepChildren && isStepLink(link)) ||
+    (!include.stepChildren && isTakenIn(snapshot, link)) ||
     (!include.infants && infants.has(link.childId)) ||
     (!include.unnamed && unnamed.has(link.childId));
   const familiesByChild = new Map<string, readonly FamilyChild[]>();

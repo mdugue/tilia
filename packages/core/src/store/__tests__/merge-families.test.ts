@@ -3,8 +3,9 @@ import { describe, expect, test } from "bun:test";
 import { parseDate } from "../../dates";
 import { checkPerson, runSanityChecks } from "../../sanity";
 import { familyChildren } from "../../schema";
-import { citationsFor } from "../../snapshot";
+import { citationsFor, parentsOf } from "../../snapshot";
 import { createBunSqliteTestAdapter } from "../../testing";
+import { ChildTies } from "../child-ties";
 import {
   addChild,
   addCitation,
@@ -16,8 +17,8 @@ import {
 import {
   canMergeFamilies,
   familiesOfCouple,
-  mergeCoupleFamilies,
   mergeFamilies,
+  tieClashesOf,
 } from "../merge-families";
 import { openTreeStore } from "../store";
 
@@ -76,10 +77,9 @@ describe("mergeFamilies", () => {
       ids.first,
       ids.second,
     ]);
-    const kept = await store.write((tx) =>
-      mergeCoupleFamilies(tx, before, ids.peter, ids.maria)
-    );
-    expect(kept).toBe(ids.first);
+    await store.write((tx) => {
+      mergeFamilies(tx, before, ids.first, [ids.second], new ChildTies());
+    });
     const after = await store.snapshot();
     expect(after.families.has(ids.second)).toBe(false);
     expect(familiesOfCouple(after, ids.peter, ids.maria)).toEqual([ids.first]);
@@ -124,7 +124,7 @@ describe("mergeFamilies", () => {
     const before = await store.snapshot();
     expect(canMergeFamilies(before, ids.first, lone)).toBe(true);
     await store.write((tx) => {
-      mergeFamilies(tx, before, ids.first, [lone]);
+      mergeFamilies(tx, before, ids.first, [lone], new ChildTies());
     });
     const after = await store.snapshot();
     expect(after.childrenByFamily.get(ids.first)).toHaveLength(2);
@@ -192,5 +192,66 @@ describe("duplicate_family", () => {
         (issue) => issue.code === "duplicate_family"
       )
     ).toBe(false);
+  });
+});
+
+/** Setup, and a third family of the two that tells of Bernd once more. */
+const twoTies = async () => {
+  const { ids, store } = await setup();
+  const third = await store.write((tx) => {
+    const family = addFamily(tx, {
+      partner1Id: ids.maria,
+      partner2Id: ids.peter,
+    });
+    addChild(tx, family, ids.bernd, { relationToPartner2: "foster" });
+    return family;
+  });
+  return { ids: { ...ids, third }, store };
+};
+
+describe("a child told in two ways", () => {
+  test("both ties are named before merging, the kept one first", async () => {
+    const { ids, store } = await twoTies();
+    const snapshot = await store.snapshot();
+    // In the second family Maria adopted Bernd; the third says otherwise.
+    expect(tieClashesOf(snapshot, ids.second, [ids.third])).toEqual([
+      {
+        childId: ids.bernd,
+        parentId: ids.maria,
+        relations: ["adopted", "biological"],
+      },
+      {
+        childId: ids.bernd,
+        parentId: ids.peter,
+        relations: ["biological", "foster"],
+      },
+    ]);
+    expect(tieClashesOf(snapshot, ids.first, [ids.second])).toEqual([]);
+    expect(tieClashesOf(snapshot, ids.first, [])).toEqual([]);
+  });
+
+  test("the answer holds, and without one the kept family's tie", async () => {
+    const { ids, store } = await twoTies();
+    const snapshot = await store.snapshot();
+    await store.write((tx) => {
+      mergeFamilies(
+        tx,
+        snapshot,
+        ids.first,
+        [ids.second, ids.third],
+        new ChildTies([
+          { childId: ids.bernd, parentId: ids.peter, relation: "foster" },
+        ])
+      );
+    });
+    const parents = parentsOf(await store.snapshot(), ids.bernd);
+    expect(
+      new Map(parents.map((link) => [link.parentId, link.relation]))
+    ).toEqual(
+      new Map([
+        [ids.peter, "foster"],
+        [ids.maria, "adopted"],
+      ])
+    );
   });
 });

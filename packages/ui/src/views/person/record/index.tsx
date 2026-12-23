@@ -1,4 +1,4 @@
-import { META_KEYS } from "@urahn/core";
+import { homePersonOf } from "@urahn/core";
 import { FrameIcon, HouseIcon, NetworkIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -121,7 +121,7 @@ export const PersonRecord = ({ personId, editing }: PersonRecordProps) => {
   };
   const counts = panelCounts(snapshot, personId);
   const suggestions = usePersonSuggestions(personId);
-  const isHome = snapshot.meta.get(META_KEYS.homePersonId) === personId;
+  const isHome = homePersonOf(snapshot) === personId;
   const target = { id: personId, kind: "person" } as const;
 
   return (

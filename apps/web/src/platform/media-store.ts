@@ -1,7 +1,7 @@
 import type { MediaFileRef, MediaStoreAdapter } from "@urahn/core";
 
-import { isNamed } from "./fs-entries";
 import { isShardDirectory, mediaPath, parseMediaFileName } from "./media-path";
+import { isNamed } from "./protocol";
 
 /** Writes `bytes` to a file handle; lets OPFS fall back to the worker. */
 export type FileWriter = (
@@ -73,8 +73,8 @@ const listShard = async (
 };
 
 /**
- * Content-addressed media store over a directory handle (an OPFS directory
- * or the `media/` directory of a local project folder).
+ * Content-addressed media store over a directory of the browser's own
+ * storage (OPFS).
  */
 export const createDirectoryMediaStore = (
   getRoot: () => Promise<FileSystemDirectoryHandle>,

@@ -1,4 +1,9 @@
-import { childrenOf, parentsOf, partnersOf } from "@urahn/core";
+import {
+  childrenOf,
+  familyIdsAround,
+  parentsOf,
+  partnersOf,
+} from "@urahn/core";
 import type { FamilyPartner, TreeSnapshot } from "@urahn/core";
 
 import { degreesFrom } from "./cut";
@@ -99,13 +104,7 @@ const neighboursOf = function* neighboursOf(
   snapshot: TreeSnapshot,
   personId: string
 ): Generator<string> {
-  const families = [
-    ...(snapshot.familiesByPartner.get(personId) ?? []),
-    ...(snapshot.familiesByChild.get(personId) ?? []).map(
-      (link) => link.familyId
-    ),
-  ];
-  for (const familyId of families) {
+  for (const familyId of familyIdsAround(snapshot, personId)) {
     for (const partner of snapshot.partnersByFamily.get(familyId) ?? []) {
       yield partner.personId;
     }

@@ -6,7 +6,8 @@
  */
 import { sentence } from "./changes";
 import type { Change } from "./changes";
-import type { SiteLocale, SiteText } from "./content/types";
+import type { SiteText } from "./content/types";
+import type { SiteLocale } from "./site-locales";
 import { AREA_NAMES, groupHeading, storySections } from "./stories";
 import type { Story, StoryLine } from "./stories";
 

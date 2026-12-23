@@ -1,5 +1,5 @@
+import { META_KEYS } from "../../store/meta-keys";
 import type { TreeStore } from "../../store/store";
-import { META_KEYS } from "../../store/store";
 import { DemoBuilder } from "../kit/builder";
 import { createIdFactory, DEMO_BASE_MS } from "../kit/ids";
 import { createRng } from "../kit/prng";

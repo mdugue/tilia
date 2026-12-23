@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
 
 import { STORIES } from "../content/stories";
-import { SITE_LOCALES } from "../content/types";
-import type { SiteLocale } from "../content/types";
 import { TEXTS } from "../site";
+import { SITE_LOCALES } from "../site-locales";
+import type { SiteLocale } from "../site-locales";
 import { storyTexts } from "../stories";
 
 /**

@@ -1,5 +1,6 @@
+import { collatorFor } from "../collator";
 import { countMissingMedia } from "../media/service";
-import { displayName, parentsOf } from "../snapshot/selectors";
+import { displayName, familyIdsAround, parentsOf } from "../snapshot/selectors";
 import type { TreeSnapshot } from "../snapshot/types";
 import { createContext, report } from "./context";
 import type { SanityContext } from "./context";
@@ -29,7 +30,7 @@ const CODE_RANK = new Map<string, number>(
 /** Sorts persons without a name after everyone else. */
 const UNNAMED_LAST = "\uFFFF";
 
-const collator = new Intl.Collator("de", { sensitivity: "base" });
+const collator = collatorFor("de");
 
 /** Sorted by severity, then code, then name of the primary person. */
 const finish = (
@@ -113,13 +114,6 @@ export const runSanityChecks = (
   return finish(context);
 };
 
-const familiesAround = (snapshot: TreeSnapshot, personId: string): string[] => [
-  ...(snapshot.familiesByPartner.get(personId) ?? []),
-  ...(snapshot.familiesByChild.get(personId) ?? []).map(
-    (link) => link.familyId
-  ),
-];
-
 /**
  * The same rules, restricted to the issues that involve one person. Only
  * that person's surroundings are examined, so it is cheap enough to run on
@@ -135,7 +129,7 @@ export const checkPerson = (
   }
   const context = createContext(snapshot, options);
   checkPersonUnit(context, personId);
-  for (const familyId of new Set(familiesAround(snapshot, personId))) {
+  for (const familyId of new Set(familyIdsAround(snapshot, personId))) {
     checkFamilyUnit(context, familyId);
   }
   for (const link of parentsOf(snapshot, personId)) {

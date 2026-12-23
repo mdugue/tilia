@@ -15,7 +15,8 @@ import {
   linkMedia,
   updatePerson,
 } from "../../store/commands";
-import { META_KEYS, openTreeStore } from "../../store/store";
+import { META_KEYS } from "../../store/meta-keys";
+import { openTreeStore } from "../../store/store";
 import {
   createBunSqliteTestAdapter,
   createMemoryMediaStore,

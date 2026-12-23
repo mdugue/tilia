@@ -103,35 +103,10 @@ export interface ProjectRef {
   updatedAt?: number;
 }
 
-/**
- * What keeps a project from being written to the place it is kept: as for
- * a project file (`LinkedFileProblem`), but nothing watches a folder for
- * changes from outside.
- */
-export type ProjectWriteProblem = Exclude<LinkedFileProblem, "changed-outside">;
-
-/**
- * For a project whose stored changes reach their place a moment later and
- * can fail on the way (a folder picked in the browser).
- */
-export interface ProjectWrites {
-  /**
-   * Calls back whenever a write fails or succeeds again (`null`). Returns
-   * what ends it.
-   */
-  watch: (
-    listener: (problem: ProjectWriteProblem | null) => void
-  ) => () => void;
-  /** Asks for access again where needed, then writes. Needs a user gesture. */
-  retry: () => Promise<void>;
-}
-
 export interface OpenProject {
   ref: ProjectRef;
   db: DatabaseAdapter;
   media: MediaStoreAdapter;
-  /** Absent where a stored change is on disk at once. */
-  writes?: ProjectWrites;
   /**
    * Calls `listener` when another tab or window stored a change in this
    * project; returns what ends it. Absent where nobody else can.
@@ -248,8 +223,6 @@ export interface UrahnPlatform {
   storagePersisted?: () => Promise<boolean>;
   files: ArchiveAdapter;
   derivatives: MediaDerivativeAdapter;
-  /** True when a local project folder can be opened directly. */
-  supportsFolders: boolean;
   listProjects: () => Promise<ProjectRef[]>;
   createProject: (name: string) => Promise<OpenProject>;
   openProject: (ref: ProjectRef) => Promise<OpenProject>;
@@ -264,6 +237,9 @@ export interface UrahnPlatform {
   deleteProject: (ref: ProjectRef) => Promise<void>;
   /** Absent where a project cannot be tied to a file (see the adapter). */
   linkedFiles?: LinkedFileAdapter;
-  /** Opens (or creates) a `*.urahn/` project folder chosen by the user. */
+  /**
+   * Opens (or creates) a `*.urahn/` project folder chosen by the user.
+   * Absent in the browser, where a project file does that (D-119).
+   */
   openFolder?: (mode: "open" | "create") => Promise<OpenProject | null>;
 }

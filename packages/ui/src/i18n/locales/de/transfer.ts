@@ -88,25 +88,6 @@ export default {
     stay: "Hier weiterarbeiten",
     took: "Stand aus „{{name}}“ geladen",
   },
-  folder: {
-    problem: {
-      failed: {
-        action: "Erneut versuchen",
-        line: "Ordner nicht gespeichert",
-        text: "Urahn konnte die letzten Änderungen nicht in den Projektordner schreiben. Sie bleiben nur erhalten, solange dieser Tab offen ist. Mit der nächsten Änderung versucht Urahn es von selbst noch einmal.",
-      },
-      missing: {
-        action: "Erneut versuchen",
-        line: "Ordner nicht erreichbar",
-        text: "Urahn findet den Projektordner nicht mehr. Vielleicht wurde er verschoben oder gelöscht, oder der Datenträger ist nicht angeschlossen. Die letzten Änderungen bleiben nur erhalten, solange dieser Tab offen ist.",
-      },
-      "not-allowed": {
-        action: "Zugriff erlauben",
-        line: "Zugriff auf Ordner erlauben",
-        text: "Urahn darf gerade nicht in den Projektordner schreiben. Die letzten Änderungen bleiben nur erhalten, solange dieser Tab offen ist.",
-      },
-    },
-  },
   merge: {
     action: "Importieren",
     title: "„{{name}}“ importieren",
@@ -331,7 +312,6 @@ export default {
     evictable:
       "Wird der Speicherplatz knapp, darf der Browser es auch von sich aus entfernen.",
     fileKept: "Urahn hält die Datei von selbst aktuell.",
-    folder: "Liegt in einem Ordner auf deinem Computer.",
     memory:
       "Dieser Browser gibt Urahn gerade keinen dauerhaften Speicher. Das Projekt bleibt nur, bis du den Tab schließt oder neu lädst.",
     persisted: "Der Browser hat zugesagt, es nicht von sich aus zu entfernen.",

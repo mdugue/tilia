@@ -263,7 +263,7 @@ describe("searchPersonRows", () => {
   test("offers other spellings instead of mixing them in", async () => {
     const { rows, search, snapshot } = await loadDemo();
     expect(search("Lintner")).toHaveLength(0);
-    const variants = spellingVariants(snapshot, "Lintner johann");
+    const variants = spellingVariants(snapshot, "Lintner johann", "de");
     expect(variants.length).toBeGreaterThan(0);
     const [first] = variants;
     expect(normalizeName(first?.spelling ?? "")).toContain("lind");
@@ -275,12 +275,12 @@ describe("searchPersonRows", () => {
     ).toHaveLength(first?.count ?? -1);
     // A spelling the query already finds is not offered again.
     expect(
-      spellingVariants(snapshot, first?.spelling ?? "").some(
+      spellingVariants(snapshot, first?.spelling ?? "", "de").some(
         (variant) => variant.spelling === first?.spelling
       )
     ).toBe(false);
     // Words without letters have no sound.
-    expect(spellingVariants(snapshot, "1234")).toHaveLength(0);
+    expect(spellingVariants(snapshot, "1234", "de")).toHaveLength(0);
   });
 
   test("returns every row for an empty query", async () => {

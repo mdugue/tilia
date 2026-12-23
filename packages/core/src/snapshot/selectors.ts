@@ -1,10 +1,13 @@
+import { collatorFor } from "../collator";
 import type { EventType, ParentRelation, Sex, TargetKind } from "../schema";
+import { META_KEYS } from "../store/meta-keys";
 import { joinSurnameFirst, shownForm } from "./name-order";
 import type { NameLike, NameScript } from "./name-order";
 import { targetKey } from "./types";
 import type {
   Citation,
   EventParticipant,
+  FamilyChild,
   LifeEvent,
   Person,
   PersonName,
@@ -197,6 +200,43 @@ export const birthOf = (snapshot: TreeSnapshot, personId: string) =>
 export const deathOf = (snapshot: TreeSnapshot, personId: string) =>
   principalEvent(snapshot, personId, ["death", "burial", "cremation"]);
 
+/**
+ * The home person, while they are still in the tree: only where the views
+ * start from, so everything that reads it copes with `null`.
+ */
+export const homePersonOf = (snapshot: TreeSnapshot): string | null => {
+  const id = snapshot.meta.get(META_KEYS.homePersonId);
+  return id && snapshot.persons.has(id) ? id : null;
+};
+
+/**
+ * The first of these persons who is still in the tree, else the home
+ * person, else the first of the tree: whom a view about one person shows.
+ */
+export const personToShow = (
+  snapshot: TreeSnapshot,
+  ...wanted: readonly (string | null | undefined)[]
+): string | null => {
+  const [first] = snapshot.persons.keys();
+  return (
+    wanted.find((id) => id && snapshot.persons.has(id)) ??
+    homePersonOf(snapshot) ??
+    first ??
+    null
+  );
+};
+
+/** The families of a person: those they are a partner in, then as a child. */
+export const familyIdsAround = (
+  snapshot: TreeSnapshot,
+  personId: string
+): string[] => [
+  ...(snapshot.familiesByPartner.get(personId) ?? []),
+  ...(snapshot.familiesByChild.get(personId) ?? []).map(
+    (link) => link.familyId
+  ),
+];
+
 export interface ParentLink {
   familyId: string;
   parentId: string;
@@ -215,6 +255,36 @@ export const relationIn = (
   slot: number | undefined
 ): ParentRelation =>
   slot === 1 ? link.relationToPartner1 : link.relationToPartner2;
+
+/** Ties by a marriage or by care, not by birth or adoption. */
+const NOT_OWN: ReadonlySet<ParentRelation> = new Set([
+  "step",
+  "foster",
+  "guardian",
+]);
+
+/** What a child is to the partners the family names; to both slots without one. */
+const tiesIn = (snapshot: TreeSnapshot, link: FamilyChild) => {
+  const partners = snapshot.partnersByFamily.get(link.familyId) ?? EMPTY;
+  return partners.length === 0
+    ? [link.relationToPartner1, link.relationToPartner2]
+    : partners.map((partner) => relationIn(link, partner.slot));
+};
+
+/**
+ * Whether a child is the couple's own, by birth or adoption (an unsaid tie
+ * counts as one): whoever is the step or foster child or the ward of one
+ * partner only grew up in the family.
+ */
+export const isChildOfUnion = (
+  snapshot: TreeSnapshot,
+  link: FamilyChild
+): boolean =>
+  tiesIn(snapshot, link).every((relation) => !NOT_OWN.has(relation));
+
+/** Whether a child is nobody's own in the family, only taken in by it. */
+export const isTakenIn = (snapshot: TreeSnapshot, link: FamilyChild): boolean =>
+  tiesIn(snapshot, link).every((relation) => NOT_OWN.has(relation));
 
 export const parentsOf = (
   snapshot: TreeSnapshot,
@@ -362,7 +432,7 @@ export const sortedPersons = (
   snapshot: TreeSnapshot,
   locale = "de"
 ): Person[] => {
-  const collator = new Intl.Collator(locale, { sensitivity: "base" });
+  const collator = collatorFor(locale);
   const keyed = [...snapshot.persons.values()].map((person) => ({
     key: displayName(snapshot, person.id, "surname-first"),
     person,

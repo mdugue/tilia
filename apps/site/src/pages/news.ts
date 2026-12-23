@@ -1,13 +1,14 @@
 import { sentence } from "../changes";
 import type { Change, News } from "../changes";
 import { CHANGES_DE } from "../content/changes-de";
-import type { SiteLocale, SiteText } from "../content/types";
+import type { SiteText } from "../content/types";
 import { html } from "../html";
 import type { Markup } from "../html";
 import { SITE_ORIGIN } from "../links";
 import { feedPath, hasPage, newsEntries, versionPath } from "../news";
 import type { NewsEntry, VersionEntry } from "../news";
 import { ANCHORS, pagePath, socialImagePath } from "../routes";
+import type { SiteLocale } from "../site-locales";
 import { AREA_NAMES, AREAS, groupHeading, storySections } from "../stories";
 import type { Highlight, StoryGroup, StoryLine } from "../stories";
 import { crumbs } from "./crumbs";

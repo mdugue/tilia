@@ -100,10 +100,6 @@ export default {
       text: "Diese Daten wurden mit einer neueren Version von Urahn gespeichert. Aktualisiere Urahn, dann lassen sie sich öffnen. Bis dahin bleiben sie unverändert.",
       title: "Dafür ist ein neueres Urahn nötig",
     },
-    "not-allowed": {
-      text: "Ohne deine Erlaubnis lässt sich das Projekt nicht öffnen. Versuche es noch einmal und erlaube den Zugriff, wenn der Browser fragt.",
-      title: "Urahn darf nicht in „{{name}}“ schreiben",
-    },
     "not-family-file": {
       text: "Urahn liest Projektdateien (.urahn) und GEDCOM-Dateien (.ged, .gdz).",
       title: "„{{name}}“ ist keine Stammbaum-Datei",
@@ -111,10 +107,6 @@ export default {
     "not-project": {
       text: "Ein Projektordner endet auf .urahn und enthält die Datei tree.sqlite.",
       title: "„{{folder}}“ ist kein Urahn-Projekt",
-    },
-    "open-elsewhere": {
-      text: "Schließe es dort, dann lässt es sich hier öffnen.",
-      title: "Das Projekt ist in einem anderen Programm geöffnet",
     },
     "open-in-tab": {
       text: "Schließe es dort, dann lässt es sich löschen.",

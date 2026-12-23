@@ -1,8 +1,9 @@
-import type { ArticleId, SiteLocale, SiteText } from "../content/types";
+import type { ArticleId, SiteText } from "../content/types";
 import { articleTerms, isTermPage, termAnchor } from "../glossary";
 import { html } from "../html";
 import type { Markup } from "../html";
 import { pagePath } from "../routes";
+import type { SiteLocale } from "../site-locales";
 
 /**
  * The end of an article: the terms it uses, each a link to its own page or

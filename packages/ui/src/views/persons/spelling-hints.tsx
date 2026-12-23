@@ -16,8 +16,8 @@ export const SpellingHints = ({ query }: { query: string }) => {
   const locale = useLocale();
   const snapshot = useSnapshot();
   const variants = useMemo(
-    () => spellingVariants(snapshot, query),
-    [snapshot, query]
+    () => spellingVariants(snapshot, query, locale),
+    [snapshot, query, locale]
   );
   if (variants.length === 0) {
     return null;

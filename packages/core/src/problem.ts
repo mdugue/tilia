@@ -3,13 +3,11 @@
  * what is the matter and what to do. Everything else is an unknown failure
  * and is shown without its technical text.
  *
- * - `not-allowed`: the user has not (or no longer) allowed writing to `name`.
  * - `folder-missing`: the project folder `folder` is gone.
  * - `not-project`: `folder` holds no project.
  * - `cannot-create`: no project folder can be made at `folder`.
  * - `library-denied`: the system keeps the app out of the folder new
  *   projects are made in.
- * - `open-elsewhere`: another program has the project open.
  * - `open-in-tab`: another tab has the project open, so it cannot go.
  * - `own-file`: the file chosen for another project is the one `project` is
  *   kept in.
@@ -29,12 +27,10 @@
  * - `poster-changed`: the poster was changed or left while its file was made.
  */
 export type ProblemCode =
-  | "not-allowed"
   | "folder-missing"
   | "not-project"
   | "cannot-create"
   | "library-denied"
-  | "open-elsewhere"
   | "open-in-tab"
   | "own-file"
   | "tab-closed"

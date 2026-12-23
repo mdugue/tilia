@@ -121,6 +121,14 @@ export default {
     search: "Familien suchen",
     type: "Art",
   },
+  ties: {
+    action: "Zusammenführen",
+    description:
+      "Über diese Kinder sagen die beiden Einträge der Familie Verschiedenes. Es gilt, was du auswählst.",
+    inMerge: "Über diese Kinder sagen die Einträge Verschiedenes",
+    question: "{{child}} als Kind von {{parent}}",
+    title: "Was stimmt?",
+  },
   title: "Familien",
   unknownPartner: "unbekannt",
 } as const;

@@ -2,12 +2,12 @@ import { describe, expect, test } from "bun:test";
 
 import {
   computeThumbnailGeometry,
+  encodingWithoutWebp,
   createThumbnail,
   pollUntil,
   POSTER_TIMEOUT_MS,
   posterTimeOf,
   seekToPosterFrame,
-  thumbnailEncodings,
   thumbnailSourceOf,
   withTimeout,
 } from "../thumbnail";
@@ -69,21 +69,14 @@ describe("thumbnail geometry", () => {
 });
 
 describe("thumbnail encoding", () => {
-  test("prefers WebP, then JPEG for photos and PNG otherwise", () => {
-    expect(thumbnailEncodings("image/jpeg").map(({ type }) => type)).toEqual([
-      "image/webp",
-      "image/jpeg",
-    ]);
-    expect(thumbnailEncodings("image/png").map(({ type }) => type)).toEqual([
-      "image/webp",
-      "image/png",
-    ]);
+  test("without WebP a photo becomes JPEG, whatever kind of file it was", () => {
+    const opaque = new Uint8ClampedArray([10, 20, 30, 255, 40, 50, 60, 255]);
+    expect(encodingWithoutWebp(opaque).type).toBe("image/jpeg");
   });
 
-  test("encodes video poster frames like photos", () => {
-    expect(
-      thumbnailEncodings("video/quicktime").map(({ type }) => type)
-    ).toEqual(["image/webp", "image/jpeg"]);
+  test("a picture that lets something shine through stays PNG", () => {
+    const clear = new Uint8ClampedArray([10, 20, 30, 255, 40, 50, 60, 254]);
+    expect(encodingWithoutWebp(clear).type).toBe("image/png");
   });
 
   test("returns null for audio and documents without touching browser APIs", async () => {

@@ -5,11 +5,10 @@ import { PAD } from "./back-parts";
 import type { CoverGround, FoldBack } from "./back-parts";
 import { hueOf, inkOn, mix } from "./colours";
 import { contoursOf } from "./contours";
-import type { SheetBox } from "./export";
 import { fittedSize, wrappedTo } from "./metrics";
 import type { Measure } from "./metrics";
 import { panelSize } from "./paper";
-import type { Panels } from "./paper";
+import type { Panels, SheetBox } from "./paper";
 
 /*
  * The cover of a folded plan: its title, who it is for, and a quiet motif

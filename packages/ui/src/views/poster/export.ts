@@ -6,7 +6,7 @@ import { escaped, svgText } from "./draw/svg";
 import { fontFacesFor } from "./fonts";
 import { wrappedTo } from "./metrics";
 import { tileName } from "./paper";
-import type { PaperFit, TilePlan } from "./paper";
+import type { PaperFit, SheetBox, TilePlan } from "./paper";
 import { MM_TO_POINTS, pdfOfPages } from "./pdf";
 import type { PdfPage, PdfPicture } from "./pdf";
 import { marksOf, tilesOf } from "./tiles";
@@ -122,14 +122,6 @@ const drawSvg = async (
 
 const bytesOf = async (blob: Blob): Promise<Uint8Array> =>
   new Uint8Array(await blob.arrayBuffer());
-
-/** A part of the sheet, in millimetres. */
-export interface SheetBox {
-  left: number;
-  top: number;
-  width: number;
-  height: number;
-}
 
 /**
  * A poster as it is saved: the text of its drawing as SVG, and pictures of

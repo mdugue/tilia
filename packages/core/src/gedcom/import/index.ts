@@ -18,7 +18,7 @@ import {
   researchNotes,
   sources,
 } from "../../schema";
-import { META_KEYS } from "../../store/store";
+import { META_KEYS } from "../../store/meta-keys";
 import type { TreeStore } from "../../store/store";
 import type { PatchValues, RowStamps, Tx } from "../../store/tx";
 import { fileStandOf } from "../../tree-merge/base.ts";

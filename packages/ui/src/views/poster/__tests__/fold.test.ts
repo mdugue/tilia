@@ -20,15 +20,9 @@ import type { FoldFit, FoldText } from "../fold";
 import { onFoldedSheet } from "../fold-dodge";
 import { timelineOnFold } from "../fold-rows";
 import type { JoinLine } from "../joins";
+import type { PosterKind, PosterPart } from "../kinds";
 import { BOX_WIDTH, layoutPoster } from "../layout";
-import type {
-  PosterWords,
-  PosterBox,
-  PosterKind,
-  PosterLayout,
-  PosterPart,
-  TreeForm,
-} from "../layout";
+import type { PosterBox, PosterLayout, PosterWords, TreeForm } from "../layout";
 import { registerOf } from "../register";
 import { AXIS } from "../timeline";
 import { WORDS } from "./words";

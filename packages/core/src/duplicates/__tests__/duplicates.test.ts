@@ -19,6 +19,7 @@ import {
   openTreeStore,
 } from "../../store";
 import type { Tx } from "../../store";
+import { ChildTies } from "../../store/child-ties";
 import { createBunSqliteTestAdapter } from "../../testing";
 import { keptApart, pairKey, setKeptApart } from "../apart";
 import { findDuplicates, namesakeOf } from "../find";
@@ -607,7 +608,7 @@ describe("records called different", () => {
     });
     const snapshot = await store.snapshot();
     await store.write((tx) => {
-      mergePersons(tx, snapshot, anna, berta);
+      mergePersons(tx, snapshot, anna, berta, new ChildTies());
     });
     expect(keptApart(await store.snapshot())).toContain(pairKey(anna, clara));
     // Nobody called Anna and Clara different: undoing the merge ends it.

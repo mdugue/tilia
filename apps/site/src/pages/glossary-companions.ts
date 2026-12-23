@@ -2,7 +2,6 @@ import type {
   CompanionId,
   CompanionText,
   GlossaryId,
-  SiteLocale,
   SiteText,
 } from "../content/types";
 import {
@@ -20,6 +19,7 @@ import { html } from "../html";
 import type { Markup } from "../html";
 import { kekuleGeneration } from "../kekule";
 import { toKurrent } from "../kurrent";
+import type { SiteLocale } from "../site-locales";
 import {
   companionFigure,
   glossFigure,

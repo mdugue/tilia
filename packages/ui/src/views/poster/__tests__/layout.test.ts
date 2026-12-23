@@ -18,14 +18,9 @@ import { artWordsData } from "../art-words";
 import { comfortableReach, degreesFrom } from "../cut";
 import type { Mark } from "../draw/marks";
 import type { FanForm } from "../fan";
+import type { PosterKind, PosterPart } from "../kinds";
 import { BOX_WIDTH, layoutPoster, TREE_FORMS } from "../layout";
-import type {
-  PosterBox,
-  PosterKind,
-  PosterOptions,
-  PosterPart,
-  TreeForm,
-} from "../layout";
+import type { PosterBox, PosterOptions, TreeForm } from "../layout";
 import { fitPapers, recommendedPaper } from "../paper";
 import { TimelineArt } from "../timeline-art";
 import { clearOfBoxes } from "../tree-art";

@@ -1,5 +1,4 @@
-import { SITE_LOCALES } from "../content/types";
-import type { SiteLocale, SiteText } from "../content/types";
+import type { SiteText } from "../content/types";
 import { html, trusted } from "../html";
 import type { Markup } from "../html";
 import {
@@ -19,6 +18,8 @@ import {
   socialImagePath,
 } from "../routes";
 import type { Address } from "../routes";
+import { SITE_LOCALES } from "../site-locales";
+import type { SiteLocale } from "../site-locales";
 import { crumbData } from "./crumbs";
 import type { CrumbParent } from "./crumbs";
 

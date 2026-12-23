@@ -12,7 +12,6 @@ import type {
   Guide,
   GuideId,
   LegalSection,
-  SiteLocale,
   SiteText,
   TextTable,
 } from "../content/types";
@@ -22,6 +21,7 @@ import { SITE_ORIGIN, WEB_APP_URL, hasVideo } from "../links";
 import type { VideoId } from "../links";
 import { OPERATOR } from "../operator";
 import { pagePath } from "../routes";
+import type { SiteLocale } from "../site-locales";
 import { crumbs } from "./crumbs";
 import { glossaryLinks } from "./glossary-links";
 import { titled } from "./layout";

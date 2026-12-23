@@ -1,6 +1,6 @@
-import { SITE_LOCALES } from "./content/types";
-import type { SiteLocale } from "./content/types";
 import { SITE_ORIGIN } from "./links";
+import { SITE_LOCALES } from "./site-locales";
+import type { SiteLocale } from "./site-locales";
 
 /** Where one page lives in each language. */
 export type Address = Readonly<Record<SiteLocale, string>>;

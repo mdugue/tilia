@@ -1,20 +1,23 @@
-import type {
-  CropRect,
-  MediaDerivativeAdapter,
-  ThumbnailResult,
-} from "@urahn/core";
-
-import { toArrayBuffer } from "./media-store";
+/**
+ * Thumbnails made with plain browser APIs, the same in the browser and in
+ * the desktop app: both pass `createThumbnail` on as their derivative
+ * adapter (`@urahn/ui/thumbnail`).
+ */
+import type { CropRect, MediaDerivativeAdapter } from "@urahn/core";
 
 export const THUMBNAIL_MAX_EDGE = 256;
-const WEBP = "image/webp";
-const JPEG = "image/jpeg";
-const QUALITY = 0.8;
-const BASE64_CHUNK = 0x80_00;
 
-export interface PixelRect {
-  x: number;
-  y: number;
+const QUALITY = 0.8;
+const BASE64_CHUNK_SIZE = 0x80_00;
+const OPAQUE = 255;
+
+export interface ThumbnailGeometry {
+  /** Source rectangle in pixels of the original image. */
+  sourceX: number;
+  sourceY: number;
+  sourceWidth: number;
+  sourceHeight: number;
+  /** Size of the thumbnail in pixels. */
   width: number;
   height: number;
 }
@@ -22,148 +25,149 @@ export interface PixelRect {
 const clamp = (value: number, min: number, max: number): number =>
   Math.min(Math.max(value, min), max);
 
-/** Converts a fractional crop into whole source pixels inside the image. */
-export const cropToPixels = (
-  width: number,
-  height: number,
-  crop?: CropRect
-): PixelRect => {
-  if (!crop) {
-    return { height, width, x: 0, y: 0 };
-  }
-  const x = clamp(Math.round(crop.x * width), 0, width - 1);
-  const y = clamp(Math.round(crop.y * height), 0, height - 1);
-  return {
-    height: clamp(Math.round(crop.height * height), 1, height - y),
-    width: clamp(Math.round(crop.width * width), 1, width - x),
-    x,
-    y,
-  };
-};
-
-/** Scales down (never up) so the longer edge is at most `maxEdge`. */
-export const fitWithin = (
-  width: number,
-  height: number,
+/**
+ * Resolves the optional crop (fractions 0..1) to source pixels and scales the
+ * result so its longer edge is at most `maxEdge`. Never scales up.
+ */
+export const computeThumbnailGeometry = (
+  imageWidth: number,
+  imageHeight: number,
+  crop?: CropRect,
   maxEdge: number = THUMBNAIL_MAX_EDGE
-): { width: number; height: number } => {
-  const scale = Math.min(1, maxEdge / Math.max(width, height));
+): ThumbnailGeometry => {
+  const left = clamp(crop?.x ?? 0, 0, 1);
+  const top = clamp(crop?.y ?? 0, 0, 1);
+  const right = clamp(left + (crop?.width ?? 1), left, 1);
+  const bottom = clamp(top + (crop?.height ?? 1), top, 1);
+
+  const sourceX = Math.min(Math.round(left * imageWidth), imageWidth - 1);
+  const sourceY = Math.min(Math.round(top * imageHeight), imageHeight - 1);
+  const sourceWidth = clamp(
+    Math.round((right - left) * imageWidth),
+    1,
+    imageWidth - sourceX
+  );
+  const sourceHeight = clamp(
+    Math.round((bottom - top) * imageHeight),
+    1,
+    imageHeight - sourceY
+  );
+
+  const scale = Math.min(1, maxEdge / Math.max(sourceWidth, sourceHeight));
   return {
-    height: Math.max(1, Math.round(height * scale)),
-    width: Math.max(1, Math.round(width * scale)),
+    height: Math.max(1, Math.round(sourceHeight * scale)),
+    sourceHeight,
+    sourceWidth,
+    sourceX,
+    sourceY,
+    width: Math.max(1, Math.round(sourceWidth * scale)),
   };
 };
 
-interface Surface {
-  draw: (
-    image: CanvasImageSource,
-    source: PixelRect,
-    opaque: boolean
-  ) => boolean;
-  encode: (type: string) => Promise<Blob | null>;
+interface Encoding {
+  type: string;
+  quality?: number;
 }
 
-const paint = (
-  context: OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D,
-  size: { width: number; height: number },
+const WEBP: Encoding = { quality: QUALITY, type: "image/webp" };
+
+/**
+ * What to write where the browser cannot write WebP (Safari and WKWebView on
+ * macOS give PNG instead): JPEG, which is far smaller for a photo, unless
+ * the picture lets something shine through. Goes by the pixels (RGBA), since
+ * the file's type does not tell.
+ */
+export const encodingWithoutWebp = (pixels: Uint8ClampedArray): Encoding => {
+  for (let alpha = 3; alpha < pixels.length; alpha += 4) {
+    if (pixels[alpha] !== OPAQUE) {
+      return { type: "image/png" };
+    }
+  }
+  return { quality: QUALITY, type: "image/jpeg" };
+};
+
+const canvasToBlob = async (
+  canvas: HTMLCanvasElement,
+  type: string,
+  quality?: number
+): Promise<Blob | null> => {
+  const { promise, resolve } = Promise.withResolvers<Blob | null>();
+  canvas.toBlob(resolve, type, quality);
+  return await promise;
+};
+
+const draw = (
   image: CanvasImageSource,
-  source: PixelRect,
-  opaque: boolean
-): void => {
-  context.clearRect(0, 0, size.width, size.height);
-  if (opaque) {
-    // JPEG has no alpha channel: flatten onto white instead of black.
-    context.fillStyle = "#ffffff";
-    context.fillRect(0, 0, size.width, size.height);
+  geometry: ThumbnailGeometry
+): OffscreenCanvas | HTMLCanvasElement | null => {
+  const { width, height } = geometry;
+  let canvas: OffscreenCanvas | HTMLCanvasElement | null = null;
+  if (typeof OffscreenCanvas === "function") {
+    canvas = new OffscreenCanvas(width, height);
+  } else {
+    canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+  }
+  const context = canvas.getContext("2d");
+  if (context === null) {
+    return null;
   }
   context.imageSmoothingQuality = "high";
   context.drawImage(
     image,
-    source.x,
-    source.y,
-    source.width,
-    source.height,
+    geometry.sourceX,
+    geometry.sourceY,
+    geometry.sourceWidth,
+    geometry.sourceHeight,
     0,
     0,
-    size.width,
-    size.height
+    width,
+    height
   );
+  return canvas;
 };
 
-const createOffscreenSurface = (size: {
-  width: number;
-  height: number;
-}): Surface => {
-  const canvas = new OffscreenCanvas(size.width, size.height);
-  const context = canvas.getContext("2d");
-  return {
-    draw: (image, source, opaque) => {
-      if (!context) {
-        return false;
-      }
-      paint(context, size, image, source, opaque);
-      return true;
-    },
-    encode: async (type) =>
-      await canvas.convertToBlob({ quality: QUALITY, type }),
-  };
+/** The canvas in this encoding; `null` where the browser cannot write it. */
+const encodeAs = async (
+  canvas: OffscreenCanvas | HTMLCanvasElement,
+  { quality, type }: Encoding
+): Promise<Blob | null> => {
+  const blob =
+    canvas instanceof HTMLCanvasElement
+      ? await canvasToBlob(canvas, type, quality)
+      : await canvas.convertToBlob({ quality, type });
+  // An unsupported type silently yields PNG; accept only what was asked for.
+  return blob?.type === type ? blob : null;
 };
 
-const createElementSurface = (size: {
-  width: number;
-  height: number;
-}): Surface => {
-  const canvas = document.createElement("canvas");
-  canvas.width = size.width;
-  canvas.height = size.height;
+const encode = async (
+  canvas: OffscreenCanvas | HTMLCanvasElement
+): Promise<Blob | null> => {
+  const webp = await encodeAs(canvas, WEBP);
+  if (webp) {
+    return webp;
+  }
   const context = canvas.getContext("2d");
-  return {
-    draw: (image, source, opaque) => {
-      if (!context) {
-        return false;
-      }
-      paint(context, size, image, source, opaque);
-      return true;
-    },
-    encode: async (type) => {
-      const { promise, resolve } = Promise.withResolvers<Blob | null>();
-      canvas.toBlob(resolve, type, QUALITY);
-      return await promise;
-    },
-  };
+  if (context === null) {
+    return null;
+  }
+  const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+  return await encodeAs(canvas, encodingWithoutWebp(data));
 };
 
 const toDataUrl = async (blob: Blob): Promise<string> => {
   const bytes = new Uint8Array(await blob.arrayBuffer());
   let binary = "";
-  for (let offset = 0; offset < bytes.length; offset += BASE64_CHUNK) {
+  for (let start = 0; start < bytes.length; start += BASE64_CHUNK_SIZE) {
     binary += String.fromCodePoint(
-      ...bytes.subarray(offset, offset + BASE64_CHUNK)
+      ...bytes.subarray(start, start + BASE64_CHUNK_SIZE)
     );
   }
   return `data:${blob.type};base64,${btoa(binary)}`;
 };
 
-/** WebP where the browser can encode it (not Safari), else JPEG. */
-const encode = async (
-  surface: Surface,
-  image: CanvasImageSource,
-  source: PixelRect
-): Promise<Blob | null> => {
-  if (!surface.draw(image, source, false)) {
-    return null;
-  }
-  const webp = await surface.encode(WEBP);
-  if (webp?.type === WEBP) {
-    return webp;
-  }
-  surface.draw(image, source, true);
-  const jpeg = await surface.encode(JPEG);
-  return jpeg?.type === JPEG ? jpeg : null;
-};
-
 // --- Sources: still images, SVG and video poster frames -------------------
-// This block is the same in the web and the desktop adapter.
 
 export const POSTER_TIMEOUT_MS = 5000;
 const POSTER_FRACTION = 0.1;
@@ -438,38 +442,34 @@ const loadDrawable = async (
   return drawable;
 };
 
-// --- End of the shared block ----------------------------------------------
-
 /**
  * `MediaDerivativeAdapter.thumbnail`: images (including SVG) are scaled
  * down, videos contribute a poster frame; `null` for everything else and
  * for anything this engine cannot decode.
  */
-const thumbnail: MediaDerivativeAdapter["thumbnail"] = async (
+export const createThumbnail: MediaDerivativeAdapter["thumbnail"] = async (
   bytes,
   mimeType,
   crop
-): Promise<ThumbnailResult | null> => {
+) => {
   const kind = thumbnailSourceOf(mimeType);
   if (kind === "none") {
     return null;
   }
-  const blob = new Blob([toArrayBuffer(bytes)], { type: mimeType });
+  // The copy is backed by a plain ArrayBuffer, which is what Blob accepts.
+  const blob = new Blob([new Uint8Array(bytes)], { type: mimeType });
   const drawable = await loadDrawable(kind, blob);
   if (!drawable) {
     return null;
   }
   try {
-    // The size describes the ORIGINAL (for videos the intrinsic frame size).
+    // The size describes the ORIGINAL (for videos the intrinsic frame size);
+    // it ends up in `media_items.width/height` and converts crop regions.
     const { width, height } = drawable;
-    const source = cropToPixels(width, height, crop);
-    const size = fitWithin(source.width, source.height);
-    const surface =
-      typeof OffscreenCanvas === "undefined"
-        ? createElementSurface(size)
-        : createOffscreenSurface(size);
-    const encoded = await encode(surface, drawable.source, source);
-    if (!encoded) {
+    const geometry = computeThumbnailGeometry(width, height, crop);
+    const canvas = draw(drawable.source, geometry);
+    const encoded = canvas === null ? null : await encode(canvas);
+    if (encoded === null) {
       return null;
     }
     return { dataUrl: await toDataUrl(encoded), height, width };
@@ -479,7 +479,3 @@ const thumbnail: MediaDerivativeAdapter["thumbnail"] = async (
     drawable.release();
   }
 };
-
-export const createDerivativeAdapter = (): MediaDerivativeAdapter => ({
-  thumbnail,
-});
