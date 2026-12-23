@@ -72,6 +72,7 @@
         "@urahn/ui": "workspace:*",
         "react": "catalog:",
         "react-dom": "catalog:",
+        "xstate": "6.0.0-beta.14",
       },
       "devDependencies": {
         "@playwright/test": "1.66.1",
@@ -1942,6 +1943,8 @@
     "wrap-ansi": ["wrap-ansi@10.0.2", "", { "dependencies": { "ansi-styles": "^6.2.3", "string-width": "^8.2.0" } }, "sha512-6OLRNZqRntVGBm26ghZ5eZhCuWWyOkRCSn8XsOIuq5stpCE/tjLbdozd93naILZig0lmD8ANfRwnhn0DLeXGlg=="],
 
     "ws": ["ws@8.23.0", "", { "peerDependencies": { "bufferutil": "^4.0.1", "utf-8-validate": ">=5.0.2" }, "optionalPeers": ["bufferutil", "utf-8-validate"] }, "sha512-wCkmX8QMOrKjgO8HW2WyDbTSGeqkocxgDzS9iR79rEAexty6/2qzilx3Ag8Tqf9ykop3irLKle0MtVn5qjVnoQ=="],
+
+    "xstate": ["xstate@6.0.0-beta.14", "", { "bin": { "xstate": "./bin/xstate.js" } }, "sha512-HrnIZ9nrvwQDJsWwIg3sZ7Twu3keNvVTk3Jnz4mYlpsB1ATkiyc5H+XBcg04+M+kwK7u1ZGCrE64iF2eOvHw1g=="],
 
     "yallist": ["yallist@4.0.0", "", {}, "sha512-3wdGidZyq5PB084XLES5TpOSRA3wjXAlIWMhum2kRcv/41Sn2emQ0dycQW4uZXLejwKvg6EsvbdlVL+FYEct7A=="],
 
