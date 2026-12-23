@@ -1,5 +1,45 @@
 # Changelog
 
+## [0.6.0](https://github.com/mdugue/tilia/compare/v0.5.0...v0.6.0) (2026-12-23)
+
+
+### New
+
+* a tree of everyone joins all families in one picture, with colours and generations ([#188](https://github.com/mdugue/tilia/issues/188)) ([62e8e63](https://github.com/mdugue/tilia/commit/62e8e630028be41748f8658c3af6de78a7e9a228))
+* duplicates are merged value by value, together with partners, parents and children ([#176](https://github.com/mdugue/tilia/issues/176)) ([95ed946](https://github.com/mdugue/tilia/commit/95ed946e055733f25c2b4777404cfc9778e6ec32))
+* entries in the lists of persons, families and places open in a new tab like any link ([#187](https://github.com/mdugue/tilia/issues/187)) ([6b144d2](https://github.com/mdugue/tilia/commit/6b144d2c85bf525323c2a3b76626d0b76fb46d8f))
+* every control has the same cursor, icon buttons say what they do, and lists cut fewer names short ([#179](https://github.com/mdugue/tilia/issues/179)) ([f33f5f0](https://github.com/mdugue/tilia/commit/f33f5f076ea48296ad92395d4083c51684f17e16))
+* everything that unfolds glides open and closed, in the app and on the site ([#183](https://github.com/mdugue/tilia/issues/183)) ([0baecdf](https://github.com/mdugue/tilia/commit/0baecdf8c7cd1e1255bde83c19ac52e8d5a12f82))
+* find a person on a poster with Cmd/Ctrl+F ([#191](https://github.com/mdugue/tilia/issues/191)) ([20e97a1](https://github.com/mdugue/tilia/commit/20e97a19250ce41043645c7ab851ab677a0f97f5))
+* find duplicate places, sources, archives and citations and make them one ([#190](https://github.com/mdugue/tilia/issues/190)) ([7189321](https://github.com/mdugue/tilia/commit/71893214b501f947520b670b312b7dcd3dffbd76))
+* fold a poster like a road map, on the sheet that suits the family, with a cover and a register of names ([#181](https://github.com/mdugue/tilia/issues/181)) ([1f0d2d4](https://github.com/mdugue/tilia/commit/1f0d2d4c193c4ac3a8af5256a7423ded5b1742de))
+* fold plans from whole A2, A1 and A0 sheets, with lines as calm as on the poster ([#192](https://github.com/mdugue/tilia/issues/192)) ([a642fc8](https://github.com/mdugue/tilia/commit/a642fc870aa583cdf9afd588479b545137fef596))
+* Gestalten is easier to find your way in, and a file being made can be called off ([#203](https://github.com/mdugue/tilia/issues/203)) ([fc5df08](https://github.com/mdugue/tilia/commit/fc5df08775c0e4fafac106a2acc80ac5cce06d9d))
+* importing a file into the tree shows first what it brings and asks only about unclear persons ([#182](https://github.com/mdugue/tilia/issues/182)) ([56f32b2](https://github.com/mdugue/tilia/commit/56f32b265bbb51968556fc7ba0de1986c7b33dcb))
+* keep designs of posters and cards in the tree and come back to them ([#193](https://github.com/mdugue/tilia/issues/193)) ([baad496](https://github.com/mdugue/tilia/commit/baad49602d857e8047117b8f1a57f3c290cae9b1))
+* larger names on posters of large families, a title you can leave out, and a folded plan that shows on its cover what is inside ([#204](https://github.com/mdugue/tilia/issues/204)) ([58cb5f1](https://github.com/mdugue/tilia/commit/58cb5f1f410179051a04b3326076b65a38568a70))
+* leave a partner's whole family off a poster, and Gestalten remembers it ([#180](https://github.com/mdugue/tilia/issues/180)) ([0aefd53](https://github.com/mdugue/tilia/commit/0aefd538bf2c0d21b483635e087640824b370740))
+* links that always open their own family tree, and deleting that leaves nothing behind ([#198](https://github.com/mdugue/tilia/issues/198)) ([75103cb](https://github.com/mdugue/tilia/commit/75103cb95a6e1ee3655f751732e9ec8e402e3f5f))
+* look a place up once and get its kind, parents, coordinates and other names ([#194](https://github.com/mdugue/tilia/issues/194)) ([5a06264](https://github.com/mdugue/tilia/commit/5a06264c3d062190eac49ffd780640953d05b027))
+* open, rename, move and duplicate a family tree from the menu at its name ([#178](https://github.com/mdugue/tilia/issues/178)) ([7dbf12f](https://github.com/mdugue/tilia/commit/7dbf12fe92669b01c41280ea2fc59315f291e53e))
+* posters with a title and legend sized by the sheet, and drawings that fill their paper ([#174](https://github.com/mdugue/tilia/issues/174)) ([0459ac2](https://github.com/mdugue/tilia/commit/0459ac2385325b7ae10e0021902f799fd456b57b))
+* shorter hints and calmer headings, and nothing said twice ([#197](https://github.com/mdugue/tilia/issues/197)) ([bd540cc](https://github.com/mdugue/tilia/commit/bd540cc3bc0d2f023f4092d82090fca0648d2fdb))
+* the list of sources shows who is in each one and from when, and a source's page shows each entry with its scan ([#186](https://github.com/mdugue/tilia/issues/186)) ([df05904](https://github.com/mdugue/tilia/commit/df059044532a54da86b5180cfac9f7321c008a07))
+* trees, posters, scans and photos can be looked at full screen, and still zoomed and moved ([#189](https://github.com/mdugue/tilia/issues/189)) ([e99b721](https://github.com/mdugue/tilia/commit/e99b721fd652b19047b4122aae70040e4842b29e))
+* when two records of a family disagree about a child, you choose which is right ([#200](https://github.com/mdugue/tilia/issues/200)) ([b85ac3f](https://github.com/mdugue/tilia/commit/b85ac3fcf9e6929ff57171bd8d590e56710f3db1))
+
+
+### Fixed
+
+* a file with many pictures is imported in about half the time ([#185](https://github.com/mdugue/tilia/issues/185)) ([ee137e0](https://github.com/mdugue/tilia/commit/ee137e07b2bb8807f9b0c6a00b1518220ec9267a))
+* after a place or a source is renamed, the search finds persons and citations by the new name ([#201](https://github.com/mdugue/tilia/issues/201)) ([c18e597](https://github.com/mdugue/tilia/commit/c18e59700f2c4963c0dd5c0ea29571c4a1cbff0d))
+* keep every caption, region and citation when merging, and unsaved input when the window changes its width ([#195](https://github.com/mdugue/tilia/issues/195)) ([049abef](https://github.com/mdugue/tilia/commit/049abef441730bb10d435f737ac2e3dc64361bb6))
+* large posters are saved as PDF, PNG or JPEG much faster, with a bar that shows how far the file is ([#173](https://github.com/mdugue/tilia/issues/173)) ([f84a00a](https://github.com/mdugue/tilia/commit/f84a00a5025fce45aeac32f6d9b0105445148978))
+* on the timeline, families with children of the same year keep their lines apart ([#196](https://github.com/mdugue/tilia/issues/196)) ([00a7791](https://github.com/mdugue/tilia/commit/00a7791b5a03e23195265bc5d2b5d4d1acf34d4c))
+* partners stand out from brothers and sisters again on stems and fans ([#177](https://github.com/mdugue/tilia/issues/177)) ([18cbea6](https://github.com/mdugue/tilia/commit/18cbea6c1ca0919e551d6c7de2921e92db5cd9c7))
+* the message about a saved poster no longer covers the button that saves it ([#184](https://github.com/mdugue/tilia/issues/184)) ([2282303](https://github.com/mdugue/tilia/commit/228230383654fd5c046d2911e69e792e92195fdb))
+* when a tab cannot get the database, the other tabs wait for it instead of working on an empty one ([#199](https://github.com/mdugue/tilia/issues/199)) ([fb42f7f](https://github.com/mdugue/tilia/commit/fb42f7f868210b7ef0526def93e601c4bd56c67f))
+
 ## [0.5.0](https://github.com/mdugue/tilia/compare/v0.4.2...v0.5.0) (2026-12-21)
 
 
