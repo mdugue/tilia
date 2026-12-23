@@ -137,7 +137,7 @@ const addressTags = (
     <meta property="og:url" content="${url}" />
     <meta property="og:locale" content="${text.meta.locale}" />
     <meta property="og:image" content="${image}" />
-    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:width" content="${IMAGE_WIDTH}" />
     <meta property="og:image:height" content="${IMAGE_HEIGHT}" />
     <meta property="og:image:alt" content="${text.meta.imageAlt}" />
