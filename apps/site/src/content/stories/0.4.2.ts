@@ -48,6 +48,16 @@ export const STORY_0_4_2: Story = {
           "Quellen › Familienbibel Lindner › Bearbeiten › Vorsatzblatt › Angaben einer Person belegen › Johann Gottlieb Lindner › Mit Nachkommen",
       },
       prs: [142],
+      shot: {
+        alt: {
+          de: "Die Familienbibel Lindner als Quelle: Für Johann Gottlieb Lindner sind Namen, Eltern, Verbindungen und Geburt angehakt",
+          en: "The Lindner family bible as a source: names, parents, relationships and birth are ticked for Johann Gottlieb Lindner",
+          es: "La biblia de la familia Lindner como fuente: para Johann Gottlieb Lindner están marcados nombres, padres, relaciones y nacimiento",
+          fr: "La bible de la famille Lindner comme source : pour Johann Gottlieb Lindner, noms, parents, unions et naissance sont cochés",
+          pt: "A bíblia da família Lindner como fonte: para Johann Gottlieb Lindner estão marcados nomes, pais, relações e nascimento",
+        },
+        name: "news-many",
+      },
       text: {
         de: "Ein Foto einer Familientafel oder eine Familienbibel belegt jetzt in einem Schritt alle Namen, Daten und Beziehungen einer Person, auf Wunsch mit allen Nachkommen oder Vorfahren. Du wählst auf der Seite der Quelle unter „Angaben einer Person belegen“ die Person und hakst ab, was die Quelle zeigt. Belegst du Angabe für Angabe, bietet Urahn die zuletzt benutzte Fundstelle wieder an, statt jedes Mal eine neue anzulegen.",
         en: "A photo of a family chart or a family bible now proves all the names, dates and relations of a person in one step, with all their descendants or ancestors if you like. On the source's page, pick the person under “Cite details of a person” and tick what the source shows. When you cite detail by detail, Urahn offers the citation you used last instead of making a new one each time.",

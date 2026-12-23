@@ -41,6 +41,16 @@ export const STORY_0_4_1: Story = {
           "Project menu, All projects with the button Datei öffnen …, a backup of the demo family being opened",
       },
       prs: [138],
+      shot: {
+        alt: {
+          de: "Das Fenster „Deine Projekte“ mit dem Knopf „Datei öffnen …“",
+          en: "The “Your projects” window with the button “Open File…”",
+          es: "La ventana con tus proyectos y el botón para abrir un archivo",
+          fr: "La fenêtre de vos projets avec le bouton pour ouvrir un fichier",
+          pt: "A janela com seus projetos e o botão para abrir um arquivo",
+        },
+        name: "news-projects",
+      },
       text: {
         de: "Mit „Datei öffnen …“ unter „Alle Projekte …“ öffnest du eine Projektdatei wieder, auf diesem oder einem anderen Rechner, und arbeitest im selben Projekt weiter, statt jedes Mal eine zweite Kopie zu bekommen. Ist die Datei weiter als das Projekt, bietet Urahn an, ihren Stand zu übernehmen. Den alten Projektordner brauchst du dafür nicht mehr.",
         en: "With “Open File…” under “All projects…” you open a project file again, on this computer or another, and keep working in the same project instead of getting a second copy each time. If the file is further along than the project, Urahn offers to take its state. You no longer need the old project folder for this.",
