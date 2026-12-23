@@ -15,7 +15,7 @@ import { chooseFold, judgeForms } from "./fold";
 import type { FoldFit, FoldForm } from "./fold";
 import { onFoldedSheet } from "./fold-dodge";
 import { timelineOnFold } from "./fold-rows";
-import { layoutPoster } from "./layout";
+import { layoutPoster, withTitle } from "./layout";
 import type { PosterLayout, PosterOptions, TreeForm } from "./layout";
 import { sideOf } from "./look";
 import type { PosterLook } from "./look";
@@ -59,7 +59,8 @@ const NO_PLAN: Plan = {
 /**
  * A poster as a plan to fold: the sheet that suits it (`chooseFold`) or the
  * one chosen, and the drawing on it with its names off the creases. `layout`
- * is the first form as the page has it; `null` where no plan is made.
+ * is the first form as it was laid out, its title not yet taken off (that
+ * tries no form anew); `null` where no plan is made.
  */
 export const usePlan = (
   layout: PosterLayout | null,
@@ -70,9 +71,9 @@ export const usePlan = (
   measure: Measure
 ): Plan => {
   const calm = useDeferredValue(options);
-  const { foldForm, foldText, sheet } = look;
+  const { foldForm, foldText, sheet, titled } = look;
   const side = calm ? sideOf(calm.kind, sheet) : sheet;
-  const forms = useMemo((): FoldForm[] => {
+  const tried = useMemo((): FoldForm[] => {
     if (!(layout && calm)) {
       return [];
     }
@@ -93,6 +94,14 @@ export const usePlan = (
       })),
     ];
   }, [layout, calm, snapshot, foldForm]);
+  const forms = useMemo(
+    () =>
+      tried.map((each) => ({
+        ...each,
+        layout: withTitle(each.layout, titled),
+      })),
+    [tried, titled]
+  );
   const judged = useMemo(
     () => (forms.length > 0 ? judgeForms(forms) : null),
     [forms]

@@ -197,7 +197,6 @@ export const usePosterOptions = (
     sheet,
     siblings,
     otherParents,
-    titled,
     treeForm,
     portraits,
   } = look;
@@ -233,8 +232,6 @@ export const usePosterOptions = (
             otherParents,
             treeForm,
             portraits,
-            // A card has its greeting there.
-            untitled: !(titled || card),
             // Plain stems: no one's ancestors stand out.
             rootId: plain ? "" : rootId,
             words,
@@ -262,7 +259,6 @@ export const usePosterOptions = (
       livingYears,
       ready,
       siblings,
-      titled,
       otherParents,
       treeForm,
       portraits,

@@ -31,6 +31,9 @@ interface PosterGrid {
 /** Where the drawing stands in the room it does not fill: a little above the middle. */
 export const OPTICAL_MIDDLE = 0.46;
 
+/** What says which words stand around a drawing. */
+type Framed = Pick<PosterLayout, "legend" | "foot" | "footLegend" | "untitled">;
+
 /** The entries of a legend that stands under the drawing, else none. */
 export const footLegend = (
   layout: Pick<PosterLayout, "legend" | "foot" | "footLegend">
@@ -42,16 +45,14 @@ export const footLegend = (
 };
 
 /** What stands on the sheet around the drawing of `layout`. */
-export const wordsAround = (
-  layout: Pick<PosterLayout, "legend" | "foot" | "footLegend" | "untitled">
-): SheetWords => ({
+export const wordsAround = (layout: Framed): SheetWords => ({
   legend: footLegend(layout).map(entryWidth),
   untitled: layout.untitled,
 });
 
 /** The frame of the sheet a layout goes on, for its title and its legend. */
 export const frameOf = (
-  layout: Pick<PosterLayout, "legend" | "foot" | "footLegend" | "untitled">,
+  layout: Framed,
   width: number,
   height: number
 ): SheetFrame => sheetFrame(width, height, wordsAround(layout));
@@ -67,10 +68,7 @@ export const drawingHeight = (
  * of the width.
  */
 export const drawingOrigin = (
-  layout: Pick<
-    PosterLayout,
-    "width" | "height" | "legend" | "foot" | "footLegend" | "fold" | "untitled"
-  >,
+  layout: Framed & Pick<PosterLayout, "width" | "height" | "fold">,
   width: number,
   height: number,
   scale: number

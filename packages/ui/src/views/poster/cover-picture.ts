@@ -39,13 +39,13 @@ export const coverPictureOf = ({
   timeline,
   width,
 }: PosterLayout): CoverPicture => {
+  const pitch = timeline?.pitch ?? 0;
+  const high = barHeight(pitch);
   const shapes = [
     ...boxes.map((box) => rect(box.x, box.y, box.width, box.height)),
-    ...(timeline?.bars ?? []).map((bar) => {
-      const high = barHeight(timeline?.pitch ?? 0);
-      const y = rowY(bar.row, timeline?.pitch ?? 0) - high / 2;
-      return rect(bar.x0, y, bar.x1 - bar.x0, high);
-    }),
+    ...(timeline?.bars ?? []).map((bar) =>
+      rect(bar.x0, rowY(bar.row, pitch) - high / 2, bar.x1 - bar.x0, high)
+    ),
     ...(fan ? [disc(fan.centre.x, fan.centre.y, fan.centre.radius)] : []),
     ...(fan?.segments ?? []).map(({ path }) => path),
     ...(sun?.fans ?? []).flatMap((each) => [

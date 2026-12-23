@@ -1,7 +1,7 @@
 /*
  * What a press on the poster lands on. The drawing marks what can be
- * picked, on the shape or on a group around it; the names over a field are
- * not marked and leave a press to the field. `draw/pick.ts` finds the shape.
+ * picked, on the shape or on a group around it. The names over a field are
+ * not marked and leave a press to the field, except a partner's: it picks them. `draw/pick.ts` finds the shape.
  */
 
 export type Pick =
@@ -17,8 +17,8 @@ export type Pick =
 
 /**
  * Marks a person's shape: a press on it picks them, and their colour.
- * `named` are the partners whose names stand in it without a shape of their
- * own; the search leads to them there.
+ * `named` are the partners whose names stand in it: the search leads to them
+ * there and frames the whole shape.
  */
 export const personMark = (
   personId: string,

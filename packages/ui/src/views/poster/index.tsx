@@ -92,7 +92,7 @@ import type { Kept, LastPoster } from "./kept";
 import { useGone } from "./kin";
 import { POSTER_PARTS } from "./kinds";
 import type { PosterKind, PosterPart } from "./kinds";
-import { drawnIn, hueOrderOf, layoutPoster } from "./layout";
+import { drawnIn, hueOrderOf, layoutPoster, withTitle } from "./layout";
 import type { PosterLayout, PosterOptions } from "./layout";
 import {
   cancelLayout,
@@ -1457,6 +1457,13 @@ const useSubtitle = (layout: PosterLayout | null): string => {
 const nameStyleOf = ({ shortNames }: PosterLook): NameStyle =>
   shortNames ? "short" : "full";
 
+/** The layout as the sheet takes it: with the room its title needs, or without. */
+const useTitled = (
+  laid: PosterLayout | null,
+  titled: boolean
+): PosterLayout | null =>
+  useMemo(() => laid && withTitle(laid, titled), [laid, titled]);
+
 /**
  * The sheet the poster is on: the paper that suits it, or for a plan to fold
  * the panels that do, with what its back carries.
@@ -1464,6 +1471,7 @@ const nameStyleOf = ({ shortNames }: PosterLook): NameStyle =>
 const useSheet = ({
   format,
   kind,
+  laid,
   layout,
   look,
   options,
@@ -1474,6 +1482,8 @@ const useSheet = ({
 }: {
   format: Format;
   kind: PosterKind;
+  /** The layout before its title is taken off, for the forms of a plan. */
+  laid: PosterLayout | null;
   layout: PosterLayout | null;
   look: PosterLook;
   options: PosterOptions | null;
@@ -1485,7 +1495,7 @@ const useSheet = ({
 }) => {
   const asPlan = format === "plan";
   const plan = usePlan(
-    asPlan ? layout : null,
+    asPlan ? laid : null,
     options,
     useSnapshot(),
     look,
@@ -1644,7 +1654,9 @@ const Designing = ({ rootId }: { rootId: string }) => {
     },
     measured
   );
-  const { layout, progress, stale } = usePosterLayout(options, metrics);
+  const { layout: laid, progress, stale } = usePosterLayout(options, metrics);
+  // A card has its greeting where the title stands.
+  const layout = useTitled(laid, look.titled || format === "card");
   // The worker still paints the poster that was laid out.
   const [drawing, setDrawing] = useState(false);
   const groups = useGroupHues(
@@ -1667,6 +1679,7 @@ const Designing = ({ rootId }: { rootId: string }) => {
   const { backs, counts, fits, plan, ready, recommended, tiles } = useSheet({
     format,
     kind,
+    laid,
     layout,
     look,
     options,

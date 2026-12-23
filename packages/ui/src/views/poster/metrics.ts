@@ -81,8 +81,11 @@ export const narrowestSplit = (
   for (let cut = 1; cut < words.length; cut += 1) {
     const first = words.slice(0, cut).join(" ");
     const rest = narrowestSplit(words.slice(cut).join(" "), measure, count - 1);
-    const width = Math.max(measure(first), rest?.width ?? 0);
-    if (rest && (!best || width < best.width)) {
+    if (!rest) {
+      break;
+    }
+    const width = Math.max(measure(first), rest.width);
+    if (!best || width < best.width) {
       best = { lines: [first, ...rest.lines], width };
     }
   }

@@ -48,7 +48,7 @@ export type CoverGround = (typeof COVER_GROUNDS)[number];
 export interface CoverLook {
   /** What kind of plan it is ("Zeitstrahl"), said over its title. */
   kind: string;
-  /** The plan itself, small; `null` where the cover shows something else. */
+  /** The plan itself, small: set for the motif "plan", else `null`. */
   picture: CoverPicture | null;
   motif: CoverMotif;
   ground: CoverGround;

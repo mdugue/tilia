@@ -1,6 +1,7 @@
 /** @jsxImportSource ./draw */
 import { hueOf, inkOn, mix, pairHue } from "./colours";
 import type { Hues } from "./colours";
+import { partnerMark } from "./layout";
 import { personMark } from "./pick";
 import { nameMiddle, point, roundedSectorPath, YEARS_SIZE } from "./rings";
 import type { RingSegment } from "./rings";
@@ -261,8 +262,18 @@ interface DiscRow {
   bold: boolean;
   small?: boolean;
   /** Someone else than the disc is about: a press on their name picks them. */
-  personId?: string;
+  personId?: string | null;
 }
+
+/** The row that names a partner in a disc, if there is one. */
+export const partnerRow = (
+  name: string | null | undefined,
+  personId: string | null | undefined,
+  small = false
+): DiscRow[] =>
+  name
+    ? [{ bold: false, personId, small, text: `${partnerMark(0, 1)}${name}` }]
+    : [];
 
 /** Lines of text in the middle disc of a fan. */
 export const DiscText = ({
@@ -274,7 +285,6 @@ export const DiscText = ({
 }: {
   x: number;
   y: number;
-  /** Each row and whether it is bold. */
   rows: DiscRow[];
   fontSize: number;
   fill: string;

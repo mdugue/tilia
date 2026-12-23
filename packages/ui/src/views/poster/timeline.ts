@@ -31,7 +31,7 @@ const YEAR = 2;
 const YEAR_STEPS = [1.6, 1.25, 1, 0.8] as const;
 const WIDEST = 3.2;
 export const ROW = 3.6;
-export const BAR = 2.8;
+const BAR = 2.8;
 export const TIMELINE_FONT = 2.2;
 const BAR_GROWTH = 1.5;
 /** Bars grow a little with their rows, never into each other. */

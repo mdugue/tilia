@@ -56,7 +56,7 @@ export const withBleed = (
 });
 /** Height of a person's name at scale 1, in mm (about 10 pt). */
 export const NAME_SIZE = 3.6;
-export const MM_PER_POINT = 0.3528;
+const MM_PER_POINT = 0.3528;
 /** A name this high can be read at arm's length. */
 export const READABLE_POINTS = 6;
 /** The readable size makes the smallest wanted names a little larger. */
@@ -130,13 +130,21 @@ export interface PaperFit {
   smallest: number | null;
 }
 
+/** A height in mm, drawn at `scale`, in points. */
+export const pointsOf = (size: number, scale: number): number =>
+  (size * scale) / MM_PER_POINT;
+
+/** The size that `GOOD_SHARE` of `sizes` (mm at scale 1, smallest first) reach. */
+export const goodSize = (sizes: readonly number[]): number =>
+  sizes[Math.floor(sizes.length * (1 - GOOD_SHARE))] ?? NAME_SIZE;
+
 /** The smallest of `sizes` (mm at scale 1, smallest first) drawn, in points at `scale`. */
 export const smallestPoints = (
   sizes: readonly number[],
   scale: number
 ): number | null => {
   const least = sizes.find((size) => size > 0);
-  return least === undefined ? null : (least * scale) / MM_PER_POINT;
+  return least === undefined ? null : pointsOf(least, scale);
 };
 
 export const MAX_SCALE = 1.6;
@@ -277,6 +285,13 @@ export const sheetFrame = (
   };
 };
 
+/** The short side of a paper between its margins, in mm. */
+export const shortRoom = (id: string): number => {
+  const [short = 0, long = 0] =
+    PAPERS.find((paper) => paper.id === id)?.size ?? [];
+  return short - 2 * sheetFrame(short, long).margin;
+};
+
 /** Scale of a drawing of `width` × `height` mm between head and foot of a sheet. */
 const scaleOn = (
   width: number,
@@ -354,8 +369,7 @@ const readableFit = (
   words: SheetWords
 ): PaperFit => {
   // Names too small to be drawn at all have no size to grow from.
-  const drawn = sizes.filter((size) => size > 0);
-  const small = drawn[Math.floor(drawn.length * (1 - GOOD_SHARE))] ?? NAME_SIZE;
+  const small = goodSize(sizes.filter((size) => size > 0));
   const scale = (READABLE_POINTS * MM_PER_POINT * READABLE_MARGIN) / small;
   const { width: sheetW, height: sheetH } = sheetAround(
     width,

@@ -193,13 +193,13 @@ export const FoldCover = ({
   const kind = kindOver(style.title, coverLook.kind);
   const head = PAD + (kind ? small * KIND_ROOM : 0);
   const { picture } = coverLook;
-  const pictured = picture ? pictureScale(picture, wide, panelHeight) : 0;
+  const scale = picture ? pictureScale(picture, wide, panelHeight) : 0;
   const letter = Math.min(panelWidth, panelHeight) * LETTER_SHARE;
   const kept = {
     letter: letter * CAPITAL,
     lines: panelHeight * 0.3,
     none: 0,
-    plan: (picture?.height ?? 0) * pictured + small,
+    plan: (picture?.height ?? 0) * scale + small,
   };
   const dedicated = fittedSize(
     dedication,
@@ -256,7 +256,7 @@ export const FoldCover = ({
           line={mix(quiet, ground, 0.15)}
           middle={left + PAD + wide / 2}
           picture={picture}
-          scale={pictured}
+          scale={scale}
         />
       ) : null}
       {coverLook.motif === "letter" && coverLook.letter ? (
