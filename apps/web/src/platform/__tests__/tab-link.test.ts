@@ -170,8 +170,10 @@ const createWorker = (tab: string, noPool: () => boolean = () => false) => {
 const openTab = (
   browser: ReturnType<typeof createBrowser>,
   tab: string,
-  shown: () => boolean = () => true,
-  noPool?: () => boolean
+  {
+    noPool,
+    shown = () => true,
+  }: { noPool?: () => boolean; shown?: () => boolean } = {}
 ) => {
   const worker = createWorker(tab, noPool);
   const link = createTabLink({
@@ -192,6 +194,13 @@ const settle = async (): Promise<void> => {
 
 const QUERY = { statement: { sql: "SELECT 1" }, type: "query" } as const;
 
+const openTree = async (
+  rpc: ReturnType<typeof createRpcClient>,
+  db: number
+): Promise<void> => {
+  await rpc.call({ db, file: "/projects/a/tree.sqlite", type: "open" });
+};
+
 const tabOf = async (
   rpc: ReturnType<typeof createRpcClient>,
   db: number
@@ -210,11 +219,7 @@ test("a second tab works on the database of the tab that leads", async () => {
     persistence: "opfs",
     reason: "",
   });
-  await second.rpc.call({
-    db: 7,
-    file: "/projects/a/tree.sqlite",
-    type: "open",
-  });
+  await openTree(second.rpc, 7);
   expect(await tabOf(second.rpc, 7)).toBe("first");
   expect(second.worker.asked).toEqual([]);
   expect(first.worker.asked.map((request) => request.type)).toContain("open");
@@ -240,11 +245,7 @@ test("when the leading tab closes, the next one takes the pool over", async () =
   const first = openTab(browser, "first");
   await settle();
   const second = openTab(browser, "second");
-  await second.rpc.call({
-    db: 7,
-    file: "/projects/a/tree.sqlite",
-    type: "open",
-  });
+  await openTree(second.rpc, 7);
 
   first.worker.die();
   const query = tabOf(second.rpc, 7);
@@ -334,14 +335,10 @@ test("a leading tab that closed without a word is no longer counted", async () =
 
 test("a hidden leading tab hands the pool to a tab on screen", async () => {
   const browser = createBrowser();
-  const first = openTab(browser, "first", () => false);
+  const first = openTab(browser, "first", { shown: () => false });
   await settle();
   const second = openTab(browser, "second");
-  await second.rpc.call({
-    db: 7,
-    file: "/projects/a/tree.sqlite",
-    type: "open",
-  });
+  await openTree(second.rpc, 7);
 
   expect(await tabOf(second.rpc, 7)).toBe("second");
   expect(first.worker.asked.map((request) => request.type)).toContain(
@@ -351,14 +348,10 @@ test("a hidden leading tab hands the pool to a tab on screen", async () => {
 
 test("a hidden tab keeps leading while no other tab is on screen", async () => {
   const browser = createBrowser();
-  openTab(browser, "first", () => false);
+  openTab(browser, "first", { shown: () => false });
   await settle();
-  const second = openTab(browser, "second", () => false);
-  await second.rpc.call({
-    db: 7,
-    file: "/projects/a/tree.sqlite",
-    type: "open",
-  });
+  const second = openTab(browser, "second", { shown: () => false });
+  await openTree(second.rpc, 7);
 
   expect(await tabOf(second.rpc, 7)).toBe("first");
 });
@@ -367,19 +360,10 @@ test("a tab that cannot take the pool over leaves it to the next in line", async
   const browser = createBrowser();
   const first = openTab(browser, "first");
   await settle();
-  const second = openTab(
-    browser,
-    "second",
-    () => true,
-    () => true
-  );
+  const second = openTab(browser, "second", { noPool: () => true });
   await settle();
   const third = openTab(browser, "third");
-  await third.rpc.call({
-    db: 9,
-    file: "/projects/a/tree.sqlite",
-    type: "open",
-  });
+  await openTree(third.rpc, 9);
 
   first.worker.die();
   browser.close("first");
@@ -391,11 +375,7 @@ test("a tab that cannot take the pool over leaves it to the next in line", async
   expect(await tabOf(third.rpc, 9)).toBe("third");
   expect(third.worker.asked[0]).toEqual({ takeover: true, type: "init" });
   // The tab that failed works on the third one's databases now.
-  await second.rpc.call({
-    db: 7,
-    file: "/projects/a/tree.sqlite",
-    type: "open",
-  });
+  await openTree(second.rpc, 7);
   expect(await tabOf(second.rpc, 7)).toBe("third");
 });
 
@@ -404,17 +384,8 @@ test("the only tab left tries again until it has the pool", async () => {
   const first = openTab(browser, "first");
   await settle();
   let blocked = true;
-  const second = openTab(
-    browser,
-    "second",
-    () => true,
-    () => blocked
-  );
-  await second.rpc.call({
-    db: 7,
-    file: "/projects/a/tree.sqlite",
-    type: "open",
-  });
+  const second = openTab(browser, "second", { noPool: () => blocked });
+  await openTree(second.rpc, 7);
 
   first.worker.die();
   browser.close("first");
@@ -430,10 +401,6 @@ test("a tab whose worker does not start leaves the pool to the next", async () =
   first.worker.crash();
   await settle();
   const second = openTab(browser, "second");
-  await second.rpc.call({
-    db: 7,
-    file: "/projects/a/tree.sqlite",
-    type: "open",
-  });
+  await openTree(second.rpc, 7);
   expect(await tabOf(second.rpc, 7)).toBe("second");
 });

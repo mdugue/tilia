@@ -8,13 +8,12 @@
 //                 leading ──▶ handingOver ──▶ seeking
 import { createAsyncLogic, setup, types } from "xstate";
 
-/** Where the pool of a tab that leads keeps its databases. */
-export type PoolPlace = "disk" | "memory";
+import type { Persistence } from "./protocol";
 
 /** What the machine has the link do. */
 export interface TabEffects {
   /** Has the worker install the pool; rejects where it cannot. */
-  startPool: (takeover: boolean) => Promise<PoolPlace>;
+  startPool: (takeover: boolean) => Promise<Persistence>;
   /** Has the worker let the pool go; `false` when that would lose something. */
   releasePool: () => Promise<boolean>;
   /** Whether another tab waits for the lock this one holds. */
@@ -71,21 +70,75 @@ const shouldLeave = ({
 }: Pick<TabContext, "shown" | "shownTabs">): boolean =>
   !shown && shownTabs.length > 0;
 
-/** The context once the leader left without a word (closed or crashed). */
-const withoutLeader = (context: TabContext): Partial<TabContext> => ({
-  leader: null,
-  shownTabs: context.shownTabs.filter((other) => other !== context.leader),
-});
+type Enqueue = <Args extends unknown[]>(
+  effect: (...args: Args) => void,
+  ...args: Args
+) => void;
 
-export const createTabMachine = (effects: TabEffects) =>
-  setup({
+/** What is new, and whether it is a reason to hand the pool on. */
+const reconsider = (context: TabContext, news: Partial<TabContext>) =>
+  shouldLeave({ ...context, ...news })
+    ? { context: news, target: "checking" }
+    : { context: news };
+
+export const createTabMachine = (effects: TabEffects) => {
+  /** The leader, if there was one, left without a word (closed or crashed). */
+  const dropLeader = (
+    { leader, shownTabs }: TabContext,
+    enq: Enqueue
+  ): Partial<TabContext> => {
+    if (leader !== null) {
+      enq(effects.leaderGone, leader, false);
+    }
+    return {
+      leader: null,
+      shownTabs: shownTabs.filter((other) => other !== leader),
+    };
+  };
+
+  /** The lock came to a tab that waited in line for it. */
+  const granted = (
+    { context, event }: { context: TabContext; event: { takeover: boolean } },
+    enq: Enqueue
+  ) => {
+    if (event.takeover) {
+      return { target: "takingOver" };
+    }
+    const next = dropLeader(context, enq);
+    enq(effects.moveTo, "worker");
+    return { context: next, target: "starting" };
+  };
+
+  /** Another tab leads from now on. */
+  const lead = (
+    {
+      context,
+      event,
+    }: { context: TabContext; event: { shared: boolean; tab: string } },
+    enq: Enqueue
+  ) => {
+    if (event.tab === context.leader) {
+      return {};
+    }
+    const next = dropLeader(context, enq);
+    if (!event.shared) {
+      enq(effects.moveTo, "worker");
+      return { context: next, target: "alone" };
+    }
+    enq(effects.moveTo, "leader");
+    return { context: { ...next, leader: event.tab }, target: "following" };
+  };
+
+  /** The pool did not move: this tab keeps leading. */
+  const stay = (_: unknown, enq: Enqueue) => {
+    enq(effects.stay);
+    return { target: "leading.settled" };
+  };
+
+  return setup({
     actors: {
-      lockWanted: createAsyncLogic({
-        run: async () => await effects.lockWanted(),
-      }),
-      releasePool: createAsyncLogic({
-        run: async () => await effects.releasePool(),
-      }),
+      lockWanted: createAsyncLogic({ run: effects.lockWanted }),
+      releasePool: createAsyncLogic({ run: effects.releasePool }),
       startPool: createAsyncLogic({
         run: async ({ input }: { input: { takeover: boolean } }) =>
           await effects.startPool(input.takeover),
@@ -121,55 +174,21 @@ export const createTabMachine = (effects: TabEffects) =>
     id: "tab",
     initial: "seeking",
     on: {
+      // Only a tab in line has a use for the lock; any other passes it on.
+      granted: (_, enq) => {
+        enq(effects.letGo);
+      },
       seen: ({ context, event }) => ({ context: withTab(context, event) }),
       shown: ({ event }) => ({ context: { shown: event.shown } }),
     },
     states: {
       /** No tab leads that this one knows of; it waits in line for the lock. */
-      seeking: {
-        on: {
-          granted: ({ event }, enq) => {
-            if (event.takeover) {
-              return { target: "takingOver" };
-            }
-            enq(effects.moveTo, "worker");
-            return { target: "starting" };
-          },
-          lead: ({ event }, enq) => {
-            if (!event.shared) {
-              enq(effects.moveTo, "worker");
-              return { target: "alone" };
-            }
-            enq(effects.moveTo, "leader");
-            return { context: { leader: event.tab }, target: "following" };
-          },
-        },
-      },
+      seeking: { on: { granted, lead } },
       /** Another tab leads; this one still waits in line for the lock. */
       following: {
         on: {
-          granted: ({ context, event }, enq) => {
-            if (event.takeover) {
-              return { target: "takingOver" };
-            }
-            enq(effects.leaderGone, context.leader ?? "", false);
-            enq(effects.moveTo, "worker");
-            return { context: withoutLeader(context), target: "starting" };
-          },
-          lead: ({ context, event }, enq) => {
-            if (event.tab === context.leader) {
-              return {};
-            }
-            enq(effects.leaderGone, context.leader ?? "", false);
-            if (!event.shared) {
-              enq(effects.moveTo, "worker");
-              return { context: withoutLeader(context), target: "alone" };
-            }
-            enq(effects.moveTo, "leader");
-            return {
-              context: { ...withoutLeader(context), leader: event.tab },
-            };
-          },
+          granted,
+          lead,
           resign: ({ context, event }, enq) => {
             if (event.tab !== context.leader) {
               return {};
@@ -177,10 +196,10 @@ export const createTabMachine = (effects: TabEffects) =>
             enq(effects.leaderGone, event.tab, true);
             return { context: { leader: null }, target: "seeking" };
           },
-          vacant: ({ context }, enq) => {
-            enq(effects.leaderGone, context.leader ?? "", false);
-            return { context: withoutLeader(context), target: "seeking" };
-          },
+          vacant: ({ context }, enq) => ({
+            context: dropLeader(context, enq),
+            target: "seeking",
+          }),
         },
       },
       /** The lock was free: the worker installs the pool for the first time. */
@@ -209,15 +228,10 @@ export const createTabMachine = (effects: TabEffects) =>
           /** A goodbye sent just before the lock came may still be on its way. */
           settling: {
             after: {
-              settle: ({ context }, enq) => {
-                if (context.leader !== null) {
-                  enq(effects.leaderGone, context.leader, false);
-                }
-                return {
-                  context: withoutLeader(context),
-                  target: "installing",
-                };
-              },
+              settle: ({ context }, enq) => ({
+                context: dropLeader(context, enq),
+                target: "installing",
+              }),
             },
             on: {
               resign: ({ context, event }, enq) => {
@@ -280,18 +294,10 @@ export const createTabMachine = (effects: TabEffects) =>
           fresh: { after: { cooldown: { target: "settled" } } },
           settled: {
             on: {
-              seen: ({ context, event }) => {
-                const next = withTab(context, event);
-                return shouldLeave({ ...context, ...next })
-                  ? { context: next, target: "checking" }
-                  : { context: next };
-              },
-              shown: ({ context, event }) => {
-                const next = { shown: event.shown };
-                return shouldLeave({ ...context, ...next })
-                  ? { context: next, target: "checking" }
-                  : { context: next };
-              },
+              seen: ({ context, event }) =>
+                reconsider(context, withTab(context, event)),
+              shown: ({ context, event }) =>
+                reconsider(context, { shown: event.shown }),
             },
           },
           /** Hidden while others are on screen: does one of them wait? */
@@ -310,7 +316,7 @@ export const createTabMachine = (effects: TabEffects) =>
             },
           },
         },
-        tags: ["here", "serving"],
+        tags: ["here"],
       },
       /** The worker lets go of the pool; nothing may reach it meanwhile. */
       handingOver: {
@@ -319,18 +325,14 @@ export const createTabMachine = (effects: TabEffects) =>
             // Databases in memory cannot move, nor a folder that cannot be
             // written now: then this tab keeps leading.
             if (!event.output) {
-              enq(effects.stay);
-              return { target: "leading.settled" };
+              return stay(null, enq);
             }
             enq(effects.sayResign);
             enq(effects.letGo);
             enq(effects.queueForLock);
             return { target: "seeking" };
           },
-          onError: (_, enq) => {
-            enq(effects.stay);
-            return { target: "leading.settled" };
-          },
+          onError: stay,
           src: "releasePool",
         },
       },
@@ -373,3 +375,4 @@ export const createTabMachine = (effects: TabEffects) =>
       },
     },
   });
+};

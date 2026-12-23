@@ -17,6 +17,7 @@ import type {
   WorkerRequest,
 } from "./protocol";
 import { isResponseEnvelope, POOL_LOCK_NAME } from "./protocol";
+import { createRpcClient } from "./rpc";
 import type { WorkerPort } from "./rpc";
 import { createTabMachine } from "./tab-machine";
 
@@ -101,12 +102,6 @@ const isLinkMessage = (value: unknown): value is LinkMessage =>
   "kind" in value &&
   LINK_KINDS.has(String(value.kind));
 
-const isOnDisk = (result: unknown): boolean =>
-  typeof result === "object" &&
-  result !== null &&
-  "persistence" in result &&
-  result.persistence === "opfs";
-
 /**
  * Where a request runs: in the worker of the tab that leads, which holds
  * the databases, or in the tab's own (media files kept in the browser).
@@ -151,6 +146,7 @@ const lostAnswer = (
 
 /** How long a request waits for a tab to lead before it gives up. */
 const NO_LEADER_MS = 10_000;
+
 export const createTabLink = ({
   worker,
   channel,
@@ -177,8 +173,7 @@ export const createTabLink = ({
   const held: RequestEnvelope[] = [];
   /** What other tabs asked while this one was handing the pool on. */
   const askedMeanwhile: { envelope: RequestEnvelope; from: string }[] = [];
-  /** Requests of the link itself (ids below 0): what to do with the answer. */
-  const own = new Map<number, (response: ResponseEnvelope) => void>();
+  /** Requests of the link itself count down: nobody waits for the answer. */
   let nextOwnId = -1;
 
   /** Keeps track of the connections, so a new leader can open them again. */
@@ -195,13 +190,9 @@ export const createTabLink = ({
 
   const answer = (request: WorkerRequest, response: ResponseEnvelope): void => {
     settle(request, response);
-    const done = own.get(response.id);
-    if (done) {
-      own.delete(response.id);
-      done(response);
-      return;
+    if (response.id > 0) {
+      emit(response);
     }
-    emit(response);
   };
 
   // The worker sees ids of its own: requests come from this tab and others.
@@ -209,17 +200,21 @@ export const createTabLink = ({
     number,
     { to: string | null; id: number; request: WorkerRequest }
   >();
-  let nextWorkerId = 1;
+  // They count down; `ownWorker`, on the same worker, counts up.
+  let nextWorkerId = -1;
   const toWorker = (
     { id, request }: RequestEnvelope,
     to: string | null,
     transfer: Transferable[] = []
   ): void => {
     const workerId = nextWorkerId;
-    nextWorkerId += 1;
+    nextWorkerId -= 1;
     routes.set(workerId, { id, request, to });
     worker.postMessage({ id: workerId, request }, transfer);
   };
+
+  /** What the link itself needs to know from this tab's worker. */
+  const ownWorker = createRpcClient(worker);
 
   worker.addEventListener("message", ({ data }) => {
     if (!isResponseEnvelope(data)) {
@@ -239,18 +234,18 @@ export const createTabLink = ({
   });
   worker.addEventListener("error", (event) => {
     for (const [workerId, route] of routes) {
-      const response: ResponseEnvelope = {
-        error: `Database worker failed: ${event.message ?? "unknown error"}`,
-        id: route.id,
-        name: "DatabaseWorkerError",
-        ok: false,
-      };
       if (route.to !== null) {
         routes.delete(workerId);
-        channel.send({ kind: "answer", response, to: route.to });
-      } else if (own.has(route.id)) {
-        routes.delete(workerId);
-        answer(route.request, response);
+        channel.send({
+          kind: "answer",
+          response: {
+            error: `Database worker failed: ${event.message ?? "unknown error"}`,
+            id: route.id,
+            name: "DatabaseWorkerError",
+            ok: false,
+          },
+          to: route.to,
+        });
       }
     }
     for (const listener of listeners.error) {
@@ -258,13 +253,9 @@ export const createTabLink = ({
     }
   });
 
-  const ownRequest = (
-    request: WorkerRequest,
-    done: (response: ResponseEnvelope) => void = () => null
-  ): RequestEnvelope => {
+  const ownRequest = (request: WorkerRequest): RequestEnvelope => {
     const id = nextOwnId;
     nextOwnId -= 1;
-    own.set(id, done);
     return { id, request };
   };
 
@@ -318,9 +309,7 @@ export const createTabLink = ({
 
   /** A request whose answer nobody waits for (the page is leaving). */
   const tellLeader = (request: WorkerRequest): void => {
-    const id = nextOwnId;
-    nextOwnId -= 1;
-    channel.send({ from: tab, id, kind: "ask", request });
+    channel.send({ from: tab, kind: "ask", ...ownRequest(request) });
   };
 
   const ask = (envelope: RequestEnvelope): void => {
@@ -343,11 +332,9 @@ export const createTabLink = ({
       }
     }, NO_LEADER_MS);
   };
-  const hold = (envelopes: Iterable<RequestEnvelope>): void => {
-    held.push(...envelopes);
-    if (held.length > 0) {
-      waitForLeader();
-    }
+  const hold = (envelope: RequestEnvelope): void => {
+    held.push(envelope);
+    waitForLeader();
   };
   const takeHeld = (): RequestEnvelope[] => {
     if (patience) {
@@ -357,23 +344,9 @@ export const createTabLink = ({
     return held.splice(0);
   };
 
-  /** Asks this tab's worker something the link itself needs to know. */
-  const askWorker = async (request: WorkerRequest): Promise<unknown> => {
-    const { promise, resolve } = Promise.withResolvers<ResponseEnvelope>();
-    toWorker(ownRequest(request, resolve), null);
-    const response = await promise;
-    if (!response.ok) {
-      throw new Error(response.error);
-    }
-    return response.result;
-  };
-
   /** Lets go of the lock; `null` while this tab does not hold it. */
   let unlock: (() => void) | null = null;
   const holdLock = async (takeover: boolean): Promise<void> => {
-    if (tabs.getSnapshot().matches("alone")) {
-      return;
-    }
     const { promise, resolve } = Promise.withResolvers<null>();
     unlock = () => {
       resolve(null);
@@ -393,16 +366,14 @@ export const createTabLink = ({
   const tabs = createActor(
     createTabMachine({
       leaderGone: (leader, orderly) => {
-        const lost: RequestEnvelope[] = [];
-        const again: RequestEnvelope[] = [];
-        for (const envelope of sent.values()) {
-          const unsure = !orderly && envelope.request.type === "batch";
-          (unsure ? lost : again).push(envelope);
-        }
+        const unanswered = [...sent.values()];
         sent.clear();
-        hold(again);
-        for (const envelope of lost) {
-          answer(envelope.request, lostAnswer(envelope.id));
+        for (const envelope of unanswered) {
+          if (!orderly && envelope.request.type === "batch") {
+            answer(envelope.request, lostAnswer(envelope.id));
+          } else {
+            hold(envelope);
+          }
         }
         if (!orderly) {
           for (const project of visitors.keys()) {
@@ -418,9 +389,7 @@ export const createTabLink = ({
         // Without a lock to pass on (no Web Locks) every tab leads for itself.
         unlock !== null && ((await locks?.wanted()) ?? false),
       moveTo: (place) => {
-        const reopened = [...opened.values()].map((request) =>
-          ownRequest(request)
-        );
+        const reopened = [...opened.values()].map(ownRequest);
         for (const envelope of [...reopened, ...takeHeld()]) {
           if (place === "leader") {
             ask(envelope);
@@ -430,10 +399,7 @@ export const createTabLink = ({
         }
       },
       queueForLock,
-      releasePool: async () => {
-        const released = await askWorker({ type: "release" });
-        return released === true;
-      },
+      releasePool: async () => await ownWorker.call({ type: "release" }),
       sayLead: (shared) => {
         channel.send({ kind: "lead", shared, tab });
       },
@@ -445,10 +411,13 @@ export const createTabLink = ({
       sayVacant: () => {
         channel.send({ kind: "vacant", tab });
       },
-      startPool: async (takeover) =>
-        isOnDisk(await askWorker({ takeover, type: "init" }))
-          ? "disk"
-          : "memory",
+      startPool: async (takeover) => {
+        const { persistence } = await ownWorker.call({
+          takeover,
+          type: "init",
+        });
+        return persistence;
+      },
       stay: () => {
         for (const envelope of takeHeld()) {
           toWorker(envelope, null);
@@ -482,7 +451,7 @@ export const createTabLink = ({
 
   const hearAsk = (data: Extract<LinkMessage, { kind: "ask" }>): void => {
     const state = tabs.getSnapshot();
-    if (state.hasTag("serving")) {
+    if (state.matches("leading")) {
       toWorker(data, data.from);
     } else if (state.matches("handingOver")) {
       askedMeanwhile.push({ envelope: data, from: data.from });
@@ -595,7 +564,7 @@ export const createTabLink = ({
       } else if (state.matches("following")) {
         ask(envelope);
       } else {
-        hold([envelope]);
+        hold(envelope);
       }
     },
   };
