@@ -18,6 +18,8 @@ Texts of urahn.app also follow `writing-site-texts` (search terms, checks agains
    - es: «Tu árbol se queda contigo: sin cuenta, sin nube.» fr: « Votre arbre reste chez vous : sans compte, sans cloud. » pt: “A sua árvore fica com você: sem conta, sem nuvem.” The benefit first, then the fact. Not: „lässt deine Forschung auf deinem eigenen Rechner“, „liegt auf deinem Gerät“, „lokal gespeichert“, "local-first", "your data is stored locally". An answer to "where is my tree stored?" (FAQ, privacy page) still names the place exactly; that is a fact, not a pitch.
 3. **Then what is special in the work itself:** bring what you already have (GEDCOM, nothing is lost), as precise as the source ("um 1702"), the relationship by its name with the path, the people around a life (Umfeld), many views of one family.
 
+The start page of urahn.app is the one exception to this order: its headline is „Dein Stammbaum. Und er bleibt bei dir.“, chosen by Manuel (D-166), and the lead goes on with the simplicity.
+
 ## How it sounds
 
 - Start from the reader's question, not from the product: „Wer waren die Menschen vor dir?“
