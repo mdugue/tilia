@@ -32,7 +32,7 @@ import { articleEntries } from "./guides";
 import { titled } from "./layout";
 import type { PageContent } from "./layout";
 import { headlineOf } from "./news";
-import { imageSet, shot, shotUrl } from "./shot";
+import { shot, shotUrl } from "./shot";
 import { poster, videoData } from "./video";
 
 const downloadButton = (system: DownloadSystem, guide: InstallGuide): Markup =>
@@ -51,38 +51,26 @@ const installerLink = (system: DownloadSystem, guide: InstallGuide): Markup =>
       >`
     : html``;
 
-/** The rings are square; the smaller copy is for phones and 1x screens. */
-const RINGS_WIDTH = 1800;
-const RINGS_SMALL = 900;
-/** Follows the width of `.hero-rings img` in the stylesheet. */
-const RINGS_SIZES =
-  "(min-width: 81.25rem) 97.5rem, (min-width: 40rem) 120vw, 48rem";
+/** The size of each circle against the outermost one. */
+const RING_SIZES = [1, 0.84, 0.685, 0.536, 0.396, 0.272] as const;
+/** How far a ring drops for every unit it is smaller, as in the mark. */
+const RING_DROP = 10 / 18;
 
-const ringsSet = (scheme: "dark" | "light"): string =>
-  imageSet(`/paper/rings-${scheme}`, RINGS_SMALL, RINGS_WIDTH);
+const percent = (share: number): string => `${(share * 100).toFixed(2)}%`;
 
 /**
  * The mark's growth rings as circles of paper laid on each other, behind the
  * headline and the screenshot. Decoration only, so it has no words.
  */
 const rings = (): Markup => html`
-  <picture class="hero-rings">
-    <source
-      srcset="${ringsSet("dark")}"
-      sizes="${RINGS_SIZES}"
-      media="(prefers-color-scheme: dark)"
-      type="image/webp"
-    />
-    <img
-      src="/paper/rings-light.webp"
-      srcset="${ringsSet("light")}"
-      sizes="${RINGS_SIZES}"
-      width="${RINGS_WIDTH}"
-      height="${RINGS_WIDTH}"
-      alt=""
-      decoding="async"
-    />
-  </picture>
+  <div class="hero-rings" aria-hidden="true">
+    ${RING_SIZES.map((size, index) => {
+      const top = ((1 - size) / 2) * (1 + RING_DROP);
+      return html`<span
+        style="--ring: ${index}; width: ${percent(size)}; top: ${percent(top)}"
+      ></span>`;
+    })}
+  </div>
 `;
 
 const hero = (text: SiteText, locale: SiteLocale): Markup => html`

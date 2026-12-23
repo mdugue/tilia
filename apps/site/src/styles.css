@@ -693,17 +693,40 @@ main {
 
 /*
  * The growth rings of the mark as circles of paper, centred behind the
- * headline and the screenshot, in the tones of the page.
+ * headline and the screenshot, in the tones of the page. They are drawn here
+ * and not in a picture, so edges and grain are sharp on every screen.
  */
-.hero-rings img {
+.hero-rings {
+  --sheet: light-dark(#f3f0ea, #171615);
+  --core: light-dark(#d2cabd, #38342f);
   position: absolute;
-  inset-block-start: clamp(-10rem, -12vw, -3.75rem);
+  inset-block-start: clamp(2.5rem, 5.5vw, 4.3rem);
   inset-inline-start: 50%;
-  width: clamp(48rem, 120vw, 97.5rem);
-  max-width: none;
-  height: auto;
+  width: clamp(36.5rem, 91vw, 74rem);
+  aspect-ratio: 1;
   transform: translateX(-50%);
   pointer-events: none;
+}
+
+.hero-rings span {
+  position: absolute;
+  inset-inline: 0;
+  margin-inline: auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: url("/paper/grain.webp") calc(var(--ring) * 137px)
+    calc(var(--ring) * 89px) / 24rem;
+  background-color: color-mix(
+    in srgb,
+    var(--core) calc(var(--ring) * 20%),
+    var(--sheet)
+  );
+  background-blend-mode: hard-light;
+  box-shadow:
+    inset 0 1px 0 light-dark(rgb(255 255 255 / 70%), rgb(255 255 255 / 6%)),
+    0 0 1px light-dark(rgb(70 55 35 / 24%), rgb(0 0 0 / 60%)),
+    0 1px 4px light-dark(rgb(70 55 35 / 9%), rgb(0 0 0 / 30%)),
+    0 4px 28px light-dark(rgb(70 55 35 / 13%), rgb(0 0 0 / 34%));
 }
 
 /*
@@ -711,8 +734,8 @@ main {
  * small text, so the rings hang on the screenshot (57.5vw high), behind it.
  */
 @media (max-width: 39.99rem) {
-  .hero-rings img {
-    inset-block: auto calc(57.5vw - 12.75rem);
+  .hero-rings {
+    inset-block: auto calc(57.5vw - 8.3rem);
   }
 }
 
