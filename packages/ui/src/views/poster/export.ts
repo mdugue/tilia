@@ -166,6 +166,21 @@ export const drawingOfSheet = (sheet: SheetData): PosterDrawing => {
   };
 };
 
+/**
+ * `drawing` until `signal` calls the work off: no further part is painted
+ * then, and whoever asks for one hears it as the signal's reason.
+ */
+const untilStopped = (
+  drawing: PosterDrawing,
+  signal: AbortSignal | undefined
+): PosterDrawing => ({
+  paint: async (box, width, height) => {
+    signal?.throwIfAborted();
+    return await drawing.paint(box, width, height);
+  },
+  svg: drawing.svg,
+});
+
 /** Lays `picture` on `context` at `x`, `y` and lets it go. */
 const lay = (
   context: OffscreenCanvasRenderingContext2D,
@@ -300,12 +315,14 @@ const pagesOf = async (
   sheet: SheetBox,
   dpi: number,
   ground: string,
-  progress: (share: number) => void
+  progress: (share: number) => void,
+  signal: AbortSignal | undefined
 ): Promise<PdfPage[]> => {
   const layers = new Set(pages.flat());
   const painted = new Map<PageLayer, PdfPicture[]>();
   for (const layer of layers) {
-    const { drawing, part = sheet } = layer;
+    const { part = sheet } = layer;
+    const drawing = untilStopped(layer.drawing, signal);
     const before = painted.size;
     painted.set(
       layer,
@@ -361,7 +378,7 @@ const PAINTED_SHARE = 0.9;
  * The poster as a file: the part of `width` × `height` mm from `origin`
  * (the whole sheet unless a part of it is asked for, such as a card's
  * front). A PDF has all `pages`, any other file the first one's drawing.
- * `progress` hears how far it is, 0 to 1.
+ * `progress` hears how far it is, 0 to 1; `signal` calls it off.
  */
 export const exportPoster = async ({
   pages,
@@ -372,6 +389,7 @@ export const exportPoster = async ({
   title,
   background,
   progress,
+  signal,
 }: {
   pages: readonly PosterPage[];
   format: ExportFormat;
@@ -381,6 +399,7 @@ export const exportPoster = async ({
   title: string;
   background: string;
   progress: (share: number) => void;
+  signal?: AbortSignal;
 }): Promise<PosterFile> => {
   const drawing = pages[0]?.[0]?.drawing;
   if (!drawing) {
@@ -403,14 +422,16 @@ export const exportPoster = async ({
   const dpi = dpiFor(format, width, height);
   if (format === "pdf") {
     return {
-      bytes: pdfOfPages(await pagesOf(pages, box, dpi, background, progress)),
+      bytes: pdfOfPages(
+        await pagesOf(pages, box, dpi, background, progress, signal)
+      ),
       dpi,
       mimeType,
       name,
     };
   }
   const canvas = await pictureOf(
-    drawing,
+    untilStopped(drawing, signal),
     box,
     pixelsFor(width, height, dpi),
     background,
@@ -522,6 +543,7 @@ export const exportTiles = async ({
   background,
   words,
   progress,
+  signal,
 }: {
   drawing: PosterDrawing;
   fit: PaperFit;
@@ -530,7 +552,9 @@ export const exportTiles = async ({
   background: string;
   words: TileWords;
   progress: (share: number) => void;
+  signal?: AbortSignal;
 }): Promise<PosterFile> => {
+  const stoppable = untilStopped(drawing, signal);
   const tiles = tilesOf(plan);
   const { margin } = plan;
   const scale = Math.min(
@@ -566,7 +590,7 @@ export const exportTiles = async ({
   const pages = writtenAhead<PdfPage>();
   let done = 0;
   const add = async (placed: Placed, over: string): Promise<void> => {
-    const write = await sheetPage(plan, drawing, background, placed, over);
+    const write = await sheetPage(plan, stoppable, background, placed, over);
     await pages.add(async () => {
       const page = await write();
       done += 1;

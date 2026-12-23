@@ -86,6 +86,13 @@ const PERCENT = 100;
 export const centimetres = (mm: number, locale: string): string =>
   (mm / 10).toLocaleString(locale, { maximumFractionDigits: 1 });
 
+/** The papers listed first: what a home printer and a copy shop have. */
+const COMMON_PAPER = /^A[2-4]/u;
+const FRAME_SIZE = /^\d+x/u;
+/** A frame named by its measures: they need not stand beside it again, unless it lies across. */
+const saysItsSize = ({ panels, paper, width, height }: PaperFit): boolean =>
+  !panels && FRAME_SIZE.test(paper.id) && width <= height;
+
 /** Paper choices, each with how readable the names become on it. */
 export const PaperAdvice = ({
   fits,
@@ -100,6 +107,21 @@ export const PaperAdvice = ({
 }) => {
   const { t } = useTranslation("poster");
   const locale = useLocale();
+  const [allListed, setAllListed] = useState(false);
+  const common = fits.filter(
+    (fit) =>
+      COMMON_PAPER.test(fit.paper.id) ||
+      fit.paper.id === READABLE ||
+      fit.paper.id === chosen.paper.id ||
+      fit.paper.id === recommended?.paper.id
+  );
+  const listed = allListed ? fits : common;
+  // The readable size is made to measure and can be large: whole centimetres do.
+  const measure = (fit: PaperFit, mm: number) =>
+    centimetres(
+      fit.paper.id === READABLE ? Math.round(mm / 10) * 10 : mm,
+      locale
+    );
   const paperButton = (fit: PaperFit) => {
     const selected = fit.paper.id === chosen.paper.id;
     return (
@@ -114,10 +136,11 @@ export const PaperAdvice = ({
         >
           <span className="flex items-baseline gap-2">
             <span className="font-medium">{paperName(fit, t)}</span>
-            <span className="text-xs tabular-nums opacity-75">
-              {centimetres(fit.width, locale)} ×{" "}
-              {centimetres(fit.height, locale)} cm
-            </span>
+            {saysItsSize(fit) ? null : (
+              <span className="text-xs tabular-nums opacity-75">
+                {measure(fit, fit.width)} × {measure(fit, fit.height)} cm
+              </span>
+            )}
           </span>
           <span className="text-xs tabular-nums">
             {judgedOf(fit, fit === recommended, t, locale)}
@@ -126,8 +149,8 @@ export const PaperAdvice = ({
       </li>
     );
   };
-  const home = fits.filter((fit) => !isLargePaper(fit.paper));
-  const large = fits.filter((fit) => isLargePaper(fit.paper));
+  const home = listed.filter((fit) => !isLargePaper(fit.paper));
+  const large = listed.filter((fit) => isLargePaper(fit.paper));
   return (
     <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
       {home.map(paperButton)}
@@ -138,6 +161,19 @@ export const PaperAdvice = ({
         </li>
       ) : null}
       {large.map(paperButton)}
+      {listed.length < fits.length ? (
+        <li>
+          <Button
+            className="w-full justify-start"
+            data-variant="ghost"
+            onClick={() => {
+              setAllListed(true);
+            }}
+          >
+            {t("allPapers", { count: fits.length })}
+          </Button>
+        </li>
+      ) : null}
     </ul>
   );
 };
@@ -213,23 +249,28 @@ const OutputSection = ({
 export const onePage = (drawing: PosterDrawing | null): PosterPage[] =>
   drawing ? [[{ drawing }]] : [];
 
-type Making = (progress: (share: number) => void) => Promise<PosterFile>;
+type Making = (
+  progress: (share: number) => void,
+  signal: AbortSignal
+) => Promise<PosterFile>;
 
-/** What `exportPoster` needs besides the pages and who hears of progress. */
+/** What `exportPoster` needs besides the pages, who hears of progress and what stops it. */
 type PosterSaving = Omit<
   Parameters<typeof exportPoster>[0],
-  "pages" | "progress"
+  "pages" | "progress" | "signal"
 >;
 
 /**
  * Makes a file as long work and saves it where the user says; `share` is
  * how far it is (0 to 1) while one is made, else `null`. One at a time: a
- * second press while one is made does nothing.
+ * second press while one is made does nothing. `stop` calls it off, as long
+ * as the file is not made yet.
  */
 export const useSaving = () => {
   const { t } = useTranslation("poster");
   const platform = usePlatform();
   const [share, setShare] = useState<number | null>(null);
+  const [stop, setStop] = useState<(() => void) | null>(null);
   const busy = useRef(false);
   const save = async (make: Making): Promise<void> => {
     if (busy.current) {
@@ -237,20 +278,35 @@ export const useSaving = () => {
     }
     busy.current = true;
     setShare(0);
+    const controller = new AbortController();
+    const { signal } = controller;
+    // A part being painted cannot be broken off; nobody waits for it.
+    const stopped = Promise.withResolvers<null>();
+    setStop(() => () => {
+      controller.abort();
+      stopped.resolve(null);
+    });
     await run(async () => {
       const file = await asLongWork(
         async (report) =>
-          await make((next) => {
-            setShare(next);
-            report(next);
-          })
+          await Promise.race([
+            make((next) => {
+              if (!signal.aborted) {
+                setShare(next);
+                report(next);
+              }
+            }, signal),
+            stopped.promise,
+          ])
       );
-      // A save dialog closed without saving says nothing.
-      if (await platform.files.saveFile(file)) {
+      setStop(null);
+      // Called off, or a save dialog closed without saving, says nothing.
+      if (file && (await platform.files.saveFile(file))) {
         toast.success(t("export.done"));
       }
     });
     busy.current = false;
+    setStop(null);
     setShare(null);
   };
   /** Saves `pages` as one file; without any there is nothing to save yet. */
@@ -260,34 +316,40 @@ export const useSaving = () => {
   ): Promise<void> => {
     if (pages.length > 0) {
       await save(
-        async (progress) => await exportPoster({ ...options, pages, progress })
+        async (progress, signal) =>
+          await exportPoster({ ...options, pages, progress, signal })
       );
     }
   };
-  return { save, savePoster, share };
+  return { save, savePoster, share, stop };
 };
 
 type Saving = ReturnType<typeof useSaving>;
 
-/** How far the file being made is, under the buttons that make it. */
-const SavingBar = ({ share }: { share: number | null }) => {
+/** How far the file being made is, under the buttons that make it, and the way to call it off. */
+const SavingBar = ({ saving: { share, stop } }: { saving: Saving }) => {
   const { t } = useTranslation("poster");
   if (share === null) {
     return null;
   }
   return (
-    <Progress
-      aria-label={t("export.making")}
-      className="flex w-full flex-col gap-1"
-      value={Math.round(share * PERCENT)}
-    >
-      <span className="text-muted-foreground text-xs">
-        {t("export.making")}
-      </span>
-      <ProgressTrack>
-        <ProgressIndicator />
-      </ProgressTrack>
-    </Progress>
+    <div className="flex items-center gap-2">
+      <Progress
+        aria-label={t("export.making")}
+        className="flex min-w-0 flex-1 flex-col gap-1"
+        value={Math.round(share * PERCENT)}
+      >
+        <span className="text-muted-foreground text-xs">
+          {t("export.making")}
+        </span>
+        <ProgressTrack>
+          <ProgressIndicator />
+        </ProgressTrack>
+      </Progress>
+      <Button data-variant="ghost" disabled={!stop} onClick={() => stop?.()}>
+        {t("common:actions.cancel")}
+      </Button>
+    </div>
   );
 };
 
@@ -361,15 +423,12 @@ export const PrintPanel = ({
   }
   return (
     <>
-      <section className="flex flex-col gap-2">
-        <PaperAdvice
-          chosen={fit}
-          fits={fits}
-          onChoose={onChoosePaper}
-          recommended={recommended}
-        />
-        <SmallestNote fit={fit} />
-      </section>
+      <PaperAdvice
+        chosen={fit}
+        fits={fits}
+        onChoose={onChoosePaper}
+        recommended={recommended}
+      />
       <OutputSection
         fit={fit}
         onOutput={onOutput}
@@ -437,12 +496,6 @@ const useSmallestLine = (fit: PaperFit | undefined): string | null => {
   return points ? `${verdict} · ${t("smallest", { points })}` : verdict;
 };
 
-/** Under the papers: how small the smallest name comes out on the chosen one. */
-export const SmallestNote = ({ fit }: { fit: PaperFit }) => {
-  const line = useSmallestLine(fit);
-  return line ? <p className="m-0 text-sm font-medium">{line}</p> : null;
-};
-
 /** The line under the way out: how to print what it gives. */
 const hintOf = (tiled: boolean, bleed: number) => {
   if (tiled) {
@@ -468,7 +521,7 @@ export const ExportFoot = ({
   fit,
   pagesOf,
   pending,
-  saving: { save, savePoster, share },
+  saving,
   tiles,
   title,
 }: {
@@ -495,6 +548,7 @@ export const ExportFoot = ({
 }) => {
   const { t } = useTranslation("poster");
   const locale = useLocale();
+  const { save, savePoster, share } = saving;
   const tiled = tiles !== null && card === null;
   const trimmed = fit && (card ? cardSheet(fit, card.folded) : fit);
   // A poster for a print shop is saved with its bleed around it.
@@ -506,13 +560,14 @@ export const ExportFoot = ({
     const drawing = drawingOf();
     if (tiles && !card && fit && drawing) {
       await save(
-        async (progress) =>
+        async (progress, signal) =>
           await exportTiles({
             background,
             drawing,
             fit,
             plan: tiles,
             progress,
+            signal,
             title: fileTitle,
             words: {
               heading: t("tiles.heading", { title }),
@@ -639,7 +694,7 @@ export const ExportFoot = ({
           </MenuContent>
         </Menu>
       </div>
-      <SavingBar share={share} />
+      <SavingBar saving={saving} />
       {explains ? (
         <p className="text-muted-foreground m-0 text-xs">
           {t(fit?.panels ? "plan.printHint" : hintOf(tiled, bleed))}
@@ -739,12 +794,15 @@ export const CardPrintPanel = ({
             </SwitchRow>
           </>
         ) : null}
-        <p className="text-muted-foreground m-0 text-xs">
-          {t(`card.readability.${fit.readability}`, {
-            percent: Math.floor(fit.share * PERCENT),
-            points: pointsOf(fit, locale) ?? "–",
-          })}
-        </p>
+        {/* That all is well to read stands over the PDF already. */}
+        {fit.readability === "partly" || fit.readability === "tooSmall" ? (
+          <p className="text-muted-foreground m-0 text-xs">
+            {t(`card.readability.${fit.readability}`, {
+              percent: Math.floor(fit.share * PERCENT),
+              points: pointsOf(fit, locale) ?? "–",
+            })}
+          </p>
+        ) : null}
       </section>
       <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
         <FileButton
@@ -765,26 +823,4 @@ export const CardPrintPanel = ({
       </ul>
     </>
   );
-};
-
-/**
- * What the section "Format" says while closed: a card, folded or not; a
- * poster, its paper and how its names read there.
- */
-export const usePaperSummary = (
-  fit: PaperFit | undefined,
-  card: CardSetup | null
-): string => {
-  const { t } = useTranslation("poster");
-  if (card) {
-    return t(card.folded ? "card.summary.folded" : "card.summary.single");
-  }
-  if (!fit) {
-    return "";
-  }
-  return [
-    t(fit.panels ? "format.plan" : "format.poster"),
-    paperName(fit, t),
-    verdictOf(fit, t),
-  ].join(" · ");
 };
