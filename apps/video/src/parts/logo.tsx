@@ -1,3 +1,5 @@
+import { MARK } from "@urahn/ui/brand/mark";
+
 import { COLOR } from "./brand";
 
 /** On a dark ground the rings turn round: the light one in the middle. */
@@ -6,7 +8,9 @@ const TONES = {
   light: ["#61605f", "#a5a4a3", "#f3f1ec"],
 } as const;
 
-/** The three rings of the Urahn mark (apps/site/public/favicon.svg). */
+const INSET = MARK.center - MARK.diameter / 2;
+
+/** The Urahn mark at full detail, edge to edge (packages/ui/src/brand/mark.ts). */
 export const Logo = ({
   size,
   tone = "dark",
@@ -14,32 +18,32 @@ export const Logo = ({
   size: number;
   tone?: keyof typeof TONES;
 }) => {
-  const [outer, middle, inner] = TONES[tone];
+  const colors = TONES[tone];
   return (
     <svg
       aria-label="Urahn"
       height={size}
       role="img"
-      viewBox="0 0 16 16"
+      viewBox={`${INSET} ${INSET} ${MARK.diameter} ${MARK.diameter}`}
       width={size}
     >
+      {MARK.rings.map((ring, index) => (
+        <circle
+          cx={MARK.center}
+          cy={ring.cy}
+          fill="none"
+          key={ring.radius}
+          r={ring.radius - ring.stroke / 2}
+          stroke={colors[index]}
+          strokeWidth={ring.stroke}
+        />
+      ))}
       <circle
-        cx="8"
-        cy="8"
-        fill="none"
-        r="7.5"
-        stroke={outer}
-        strokeWidth="1"
+        cx={MARK.center}
+        cy={MARK.core.cy}
+        fill={colors[MARK.rings.length]}
+        r={MARK.core.radius}
       />
-      <circle
-        cx="8"
-        cy="10"
-        fill="none"
-        r="4"
-        stroke={middle}
-        strokeWidth="2"
-      />
-      <circle cx="8" cy="12" fill={inner} r="2" />
     </svg>
   );
 };

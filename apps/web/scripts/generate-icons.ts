@@ -10,7 +10,9 @@
 // - icon-monochrome-512.png: alpha-only mark for themed icons
 //
 // The site (apps/site/public) carries copies of favicon.svg, favicon.ico and
-// apple-touch-icon.png; this script writes them there too.
+// apple-touch-icon.png; this script writes them there too, with two pictures
+// for the press page: logo.svg (the mark at full detail, for print and large
+// sizes) and app-icon.png (1024 px).
 //
 // Run with `bun apps/web/scripts/generate-icons.ts` (needs Bun.WebView).
 import path from "node:path";
@@ -22,9 +24,8 @@ import {
   faviconSvg,
   LIGHT_SCHEME,
   MARK_TONES,
-  MARK_TONES_SMALL,
-  PAPER_LIGHT,
-  plateIconSvg,
+  markSvg,
+  plateIconFor,
 } from "@urahn/ui/brand/mark";
 
 const PUBLIC_DIR = path.join(import.meta.dir, "..", "public");
@@ -32,19 +33,13 @@ const SITE_PUBLIC_DIR = path.join(import.meta.dir, "../../site/public");
 const SITE_COPIES = ["favicon.svg", "favicon.ico", "apple-touch-icon.png"];
 
 const PLATE_CORNER = 0.225;
-/** The mark's share of the edge, as in the desktop app icon. */
-const MARK_SCALE = 0.6;
-/** Small plates get a larger mark and stronger tones to stay legible. */
-const SMALL_MARK_SCALE = 0.68;
-const SMALL_EDGE = 48;
-/** Below this edge the layers' shadows would only blur the mark. */
-const LAYERED_EDGE = 64;
 /** Maskable crops keep a circle of 80 % of the edge; the mark stays inside. */
 const SAFE_ZONE_MARK_SCALE = 0.6;
 const ICO_SIZES = [16, 32, 48];
 const APPLE_TOUCH_EDGE = 180;
 const MANIFEST_EDGES = [192, 512];
 const LARGE_EDGE = 512;
+const PRESS_EDGE = 1024;
 
 const view = new Bun.WebView({ height: 64, width: 64 });
 await view.navigate("data:text/html,<p></p>");
@@ -65,18 +60,6 @@ const rasterize = async (svg: string, size: number): Promise<Uint8Array> => {
   return Buffer.from(base64, "base64");
 };
 
-const plate = (size: number, corner: number, markScale?: number): string => {
-  const small = size <= SMALL_EDGE;
-  const defaultScale = small ? SMALL_MARK_SCALE : MARK_SCALE;
-  return plateIconSvg({
-    corner,
-    layered: size >= LAYERED_EDGE,
-    markScale: markScale ?? defaultScale,
-    scheme: PAPER_LIGHT,
-    tones: small ? MARK_TONES_SMALL : MARK_TONES,
-  });
-};
-
 const write = async (file: string, bytes: Uint8Array | string) => {
   await Bun.write(path.join(PUBLIC_DIR, file), bytes);
   console.info(`wrote ${file}`);
@@ -87,22 +70,22 @@ try {
 
   const icoImages = [];
   for (const size of ICO_SIZES) {
-    const png = await rasterize(plate(size, PLATE_CORNER), size);
+    const png = await rasterize(plateIconFor(size, PLATE_CORNER), size);
     icoImages.push({ png, size });
   }
   await write("favicon.ico", encodeIco(icoImages));
 
   await write(
     "apple-touch-icon.png",
-    await rasterize(plate(APPLE_TOUCH_EDGE, 0), APPLE_TOUCH_EDGE)
+    await rasterize(plateIconFor(APPLE_TOUCH_EDGE, 0), APPLE_TOUCH_EDGE)
   );
   for (const size of MANIFEST_EDGES) {
-    const png = await rasterize(plate(size, PLATE_CORNER), size);
+    const png = await rasterize(plateIconFor(size, PLATE_CORNER), size);
     await write(`icon-${size}.png`, png);
   }
   await write(
     "icon-maskable-512.png",
-    await rasterize(plate(LARGE_EDGE, 0, SAFE_ZONE_MARK_SCALE), LARGE_EDGE)
+    await rasterize(plateIconFor(LARGE_EDGE, 0), LARGE_EDGE)
   );
   await write(
     "icon-monochrome-512.png",
@@ -118,6 +101,15 @@ try {
     );
     console.info(`copied ${file} to the site`);
   }
+  await Bun.write(
+    path.join(SITE_PUBLIC_DIR, "logo.svg"),
+    markSvg(LIGHT_SCHEME)
+  );
+  await Bun.write(
+    path.join(SITE_PUBLIC_DIR, "app-icon.png"),
+    await rasterize(plateIconFor(PRESS_EDGE, PLATE_CORNER), PRESS_EDGE)
+  );
+  console.info("wrote logo.svg and app-icon.png for the press page");
 } finally {
   view.close();
 }

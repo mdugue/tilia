@@ -19,7 +19,7 @@ bun run --filter @urahn/site build   # writes dist/
 - Download links and the address of the web app: `src/links.ts`.
 - Screenshots: `public/shots`, taken from the web app with the demo family in light and dark, in German and English (Spanish, French and Portuguese pages use the English pictures, `shotLocale` in `src/pages/shot.ts`), saved at 1920 × 1200 and 960 × 600. The home page uses a 1280 × 800 window; pictures within an article (all others) a 960 × 600 window, so that the text in them stays readable at the width of the text. A picture within a text has an alt text and a caption (`Figure`).
 - The author's photo: `public/manuel-dugue.webp` (192 × 192).
-- Pictures for shared links: `public/og-<locale>.png` (1200 × 630), screenshots of the hero without header and buttons.
+- Pictures for shared links: `public/og-<locale>.png` (1200 × 630): name, headline and app icon, drawn by `bun scripts/og-images.ts`. Run it again when the headline or the icon changes.
 - Page views are counted by Vercel Web Analytics (the script in `src/pages/layout.ts`; the hosting serves it, so nothing is installed). The privacy page describes it.
 - `public/place-lookup.json` names the service at which the app looks places up, so it can be moved without an update of the app (the usage policy of Nominatim asks for that). `endpoint` answers like Nominatim's `/search`; `null` switches the lookup off. A new host needs a line in the privacy page first.
 - `public/sw.js` removes the service worker the web app left behind when it still lived at this address.
