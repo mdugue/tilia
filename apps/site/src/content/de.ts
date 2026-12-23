@@ -4,7 +4,7 @@ import type { SiteText } from "./types";
 export const de: SiteText = {
   byline: {
     about:
-      "Ich bin Manuel Dugué und entwickle seit über zwanzig Jahren Software, heute als Product Engineer in Dresden, oft für Forschungsinstitute. Urahn ist mein eigenes Projekt, und ich baue es mit so wenigen Teilen wie möglich. Die Daten bleiben bei den Menschen, denen sie gehören. Fehlt hier etwas oder stimmt etwas nicht mehr, schreib mir.",
+      "Ich bin Manuel Dugué und entwickle seit über zwanzig Jahren Software, heute als Product Engineer in Dresden, oft für Forschungsinstitute. Urahn ist mein eigenes Projekt, und ich halte es so einfach wie möglich. Die Daten bleiben bei den Menschen, denen sie gehören. Fehlt hier etwas oder stimmt etwas nicht mehr? Schreib mir.",
     by: "Von",
     home: "manuel.fyi",
     mail: "E-Mail schreiben",
@@ -81,7 +81,7 @@ export const de: SiteText = {
             ],
             good: "Wer ohne Installation und ohne Konto anfangen will, zwischen Mac, Windows und Browser wechselt oder GEDCOM 7 braucht.",
             limit:
-              "Urahn ist in der Beta. Drucken und Berichte fehlen noch, und Urahn sucht nicht in Online-Archiven.",
+              "Urahn ist in der Beta. Den Stammbaum druckst du als Poster, gedruckte Berichte fehlen noch, und Urahn sucht nicht in Online-Archiven.",
             name: "Urahn",
             summary:
               "Urahn ist das Programm, zu dem diese Website gehört. Es braucht kein Konto und läuft auf dem Mac, unter Windows und im Browser.",
@@ -301,7 +301,7 @@ export const de: SiteText = {
     allReleases: "Alle Versionen und Änderungen",
     browser: {
       link: "Urahn im Browser öffnen",
-      text: "Urahn läuft auch ohne Installation im Browser, am Rechner und auf dem Handy. Deine Daten liegen dann in diesem Browser auf diesem Gerät.",
+      text: "Urahn läuft auch im Browser, am Rechner und auf dem Handy. Du installierst nichts, und deine Daten bleiben in diesem Browser auf deinem Gerät.",
       title: "Lieber erst ausprobieren?",
     },
     guides: {
@@ -329,8 +329,8 @@ export const de: SiteText = {
       },
     },
     intro:
-      "Urahn ist in der Beta. Du kannst damit arbeiten, aber es ändert sich noch einiges. Exportiere deinen Stammbaum deshalb ab und zu als Sicherung.",
-    title: "Urahn laden",
+      "Urahn ist in der Beta. Du kannst damit arbeiten, aber es ändert sich noch einiges. Sichere deinen Stammbaum deshalb ab und zu als Datei.",
+    title: "Urahn herunterladen",
     unsigned:
       "Die Beta für den Mac ist noch nicht bei Apple signiert. macOS fragt deshalb beim ersten Start nach, die Schritte stehen unter dem Download. Im Microsoft Store hat Microsoft Urahn geprüft und signiert.",
   },
@@ -413,7 +413,7 @@ export const de: SiteText = {
           "Gertrud Elsa Brandt ist die Schwester von Sabines Großvater, also ihre Großtante im vierten Grad.",
         shot: "kinship",
       },
-      lead: "Den Verwandtschaftsgrad zweier Personen bestimmst du, indem du die Geburten zählst, die zwischen ihnen liegen (§ 1589 BGB). Eltern und Kinder sind im ersten Grad verwandt, Geschwister im zweiten und Cousins im vierten.",
+      lead: "Für den Verwandtschaftsgrad zählst du die Geburten, die zwischen zwei Personen liegen (§ 1589 BGB). Eltern und Kinder sind im ersten Grad verwandt, Geschwister im zweiten und Cousins im vierten.",
       related: {
         link: "Was ist eine Ahnentafel?",
         page: "ahnentafel",
@@ -515,7 +515,7 @@ export const de: SiteText = {
           "Eine GEDCOM-Datei der Beispielfamilie Lindner, als Stammbaum in der Web-App.",
         shot: "tree",
       },
-      lead: "Die Web-App von Urahn ist ein GEDCOM-Viewer im Browser, der die Datei nicht hochlädt. Sie liest die .ged-Datei auf deinem Gerät und zeigt den Stammbaum als Baum, Fächer und Ahnentafel.",
+      lead: "Mit dem GEDCOM-Viewer von Urahn siehst du dir eine GEDCOM-Datei im Browser an, und hochgeladen wird dabei nichts. Urahn liest die .ged-Datei auf deinem Gerät und zeigt deinen Stammbaum als Baum, Fächer und Ahnentafel.",
       related: {
         link: "GEDCOM-Datei öffnen",
         page: "openGedcom",
@@ -531,7 +531,7 @@ export const de: SiteText = {
         },
         {
           paragraphs: [
-            "Nein. Die Web-App liest die Datei im Browser und legt, was sie gelesen hat, im Speicher des Browsers auf deinem Gerät ab. Es gibt kein Konto, und dein Stammbaum geht an keinen Server.",
+            "Nein. Die Web-App liest die Datei im Browser und speichert deinen Stammbaum auf deinem Gerät, im Speicher des Browsers. Es gibt kein Konto, und dein Stammbaum geht an keinen Server.",
             "Dieser Speicher gehört zu einem Browser auf einem Gerät. Löschst du die Website-Daten des Browsers, ist auch das Projekt gelöscht. Die .ged-Datei selbst verändert Urahn nicht.",
           ],
           title: "Wird die Datei hochgeladen?",
@@ -589,40 +589,40 @@ export const de: SiteText = {
   facts: {
     items: [
       {
-        text: "Urahn liest und schreibt GEDCOM 5.5.1 und 7.0, mit Bildern als GEDZIP. Du übernimmst deinen Stammbaum aus einem anderen Programm und kannst ihn jederzeit wieder exportieren.",
+        text: "Bring deinen Stammbaum aus einem anderen Programm mit und exportier ihn wieder, wann du willst. Urahn liest und schreibt GEDCOM 5.5.1 und 7.0, mit Bildern als GEDZIP.",
         title: "GEDCOM importieren und exportieren",
       },
       {
-        text: "Urahn nimmt ein Datum so auf, wie es in der Quelle steht, etwa „um 1740“, „vor 1788“ oder einen Tag im julianischen Kalender, und sortiert es richtig ein.",
-        title: "Daten, wie die Quellen sie nennen",
+        text: "Nicht jede Quelle nennt den genauen Tag. Du schreibst „um 1740“ oder „vor 1788“, so wie es dort steht, und Urahn sortiert es richtig ein. Den julianischen Kalender kennt es auch.",
+        title: "„Um 1740“ genügt",
       },
       {
-        text: "Woher du etwas weißt, trägst du direkt an der Angabe ein: an den Eltern, an der Ehe, an jedem Ereignis, zum Beispiel mit Seite und Nummer im Kirchenbuch. Was noch nicht belegt ist, findest du mit einem Klick. Urahn ist nach dem Genealogical Proof Standard gebaut, Pflicht ist davon nichts.",
-        title: "Quellen und Belege",
+        text: "Die Quelle trägst du direkt bei der Angabe ein, zum Beispiel mit Seite und Nummer im Kirchenbuch. Was noch keinen Beleg hat, findest du mit einem Klick. Urahn ist nach dem Genealogical Proof Standard gebaut, Pflicht ist davon nichts.",
+        title: "Woher weißt du das?",
       },
       {
-        text: "Wähl zwei Personen aus. Urahn nennt die Verwandtschaft beim Namen und zeigt den Weg, der die beiden verbindet.",
+        text: "Wähl zwei Personen aus, und Urahn nennt dir die Verwandtschaft beim Namen, zum Beispiel „Urgroßtante“. Dazu siehst du den Weg, der die beiden verbindet.",
         title: "Wie sind die beiden verwandt?",
       },
       {
-        text: "Die Prüfung findet Widersprüche, etwa ein Kind, das vor seiner Mutter geboren sein soll, und führt dich zur Stelle.",
-        title: "Prüfung auf Widersprüche",
+        text: "Solche Widersprüche findet die Prüfung und bringt dich gleich an die richtige Stelle.",
+        title: "Älter als die eigene Mutter?",
       },
       {
-        text: "Fotos, Urkunden, Ton und Film gehören zum Projekt. Aus einem Gruppenbild schneidest du das Porträt einer Person aus, und Orte erscheinen auf der Karte.",
-        title: "Bilder, Dokumente, Orte",
+        text: "Fotos, Urkunden, Ton und Film liegen direkt bei deinem Stammbaum. Aus einem Gruppenbild schneidest du ein Porträt aus, und auf der Karte siehst du, wo deine Familie gelebt hat.",
+        title: "Fotos, Urkunden, Orte",
       },
     ],
-    title: "Was sonst noch drin ist",
+    title: "Was Urahn noch kann",
   },
   faq: {
     contact: {
       subject: "Rückmeldung zu Urahn",
-      text: "Schreib mir, was nicht funktioniert, was fehlt oder was dich stört. Beschreib kurz, was du getan hast und was dann passiert ist. Echte Familiendaten brauchst du dafür nicht mitzuschicken.",
-      title: "Fehler gefunden oder einen Wunsch?",
+      text: "Schreib mir, was nicht funktioniert, was fehlt oder was dich stört. Beschreib kurz, was du getan hast und was dann passiert ist. Echte Familiendaten sind dafür nicht nötig.",
+      title: "Fehler gefunden? Oder einen Wunsch?",
     },
     description:
-      "Fragen und Antworten zu Urahn: wo dein Stammbaum liegt, wie er hinein- und wieder herauskommt und was die Beta bedeutet.",
+      "Fragen und Antworten zu Urahn: wo dein Stammbaum liegt, wie du ihn mitbringst und wieder mitnimmst und was die Beta bedeutet.",
     groups: [
       {
         icon: "data",
@@ -652,7 +652,7 @@ export const de: SiteText = {
               },
               {
                 kind: "text",
-                text: "Wer auf Dauer mit Urahn forscht, nimmt am besten die Desktop-App. Dort ist das Projekt ein Ordner auf deiner Festplatte.",
+                text: "Willst du auf Dauer mit Urahn forschen, nimm am besten die Desktop-App. Dort ist das Projekt ein Ordner auf deiner Festplatte.",
               },
             ],
             short:
@@ -663,7 +663,7 @@ export const de: SiteText = {
             parts: [
               {
                 kind: "text",
-                text: "Aus dem Netz holt Urahn nur zweierlei: die Bilder der Landkarte, was sich in den Einstellungen abschalten lässt, und auf deinen Klick Art, Lage und weitere Namen eines Ortes. Dabei geht der Ortsname mit den Orten, in denen er liegt, an den Suchdienst von OpenStreetMap, sonst nichts. Die Links unter „Weitersuchen“ öffnen auf deinen Klick eine Seite bei genealogy.net, GEDBAS, FamilySearch, dem GOV, Matricula oder OpenStreetMap in deinem Browser.",
+                text: "Zwei Dinge holt Urahn aus dem Netz. Das eine sind die Bilder der Landkarte, die du in den Einstellungen abschalten kannst. Das andere sind Art, Lage und weitere Namen eines Ortes, wenn du ihn nachschlägst. Dafür geht der Ortsname mit den Orten, in denen er liegt, an den Suchdienst von OpenStreetMap, sonst nichts. Die Links unter „Weitersuchen“ öffnen auf deinen Klick eine Seite bei genealogy.net, GEDBAS, FamilySearch, dem GOV, Matricula oder OpenStreetMap in deinem Browser.",
               },
               {
                 browser:
@@ -713,17 +713,17 @@ export const de: SiteText = {
             parts: [
               {
                 kind: "text",
-                text: "Urahn schreibt GEDCOM 5.5.1 und 7.0 sowie GEDZIP mit allen Bildern. Dazu kommt die Projektdatei (.urahn), die ein Projekt vollständig enthält.",
+                text: "Urahn schreibt GEDCOM 5.5.1 und 7.0 sowie GEDZIP mit allen Bildern. Oder du speicherst das ganze Projekt als Projektdatei (.urahn).",
               },
             ],
-            short: "Jederzeit.",
-            title: "Und komme ich auch wieder heraus?",
+            short: "Ja, jederzeit.",
+            title: "Kann ich meinen Stammbaum wieder mitnehmen?",
           },
           {
             parts: [
               {
                 kind: "text",
-                text: "So zieht ein Stammbaum vom Browser in die Desktop-App um, vom Mac auf einen Windows-Rechner oder aufs Handy.",
+                text: "So bringst du einen Stammbaum vom Browser in die Desktop-App, vom Mac auf einen Windows-Rechner oder aufs Handy.",
               },
               {
                 kind: "note",
@@ -834,7 +834,7 @@ export const de: SiteText = {
               },
             ],
             short: "Ja, wenn du möchtest. Pflicht ist nichts davon.",
-            title: "Hilft Urahn, sauber zu belegen?",
+            title: "Hilft Urahn mir bei Quellen und Belegen?",
           },
         ],
         title: "GEDCOM und andere Programme",
@@ -847,7 +847,7 @@ export const de: SiteText = {
             parts: [
               {
                 kind: "text",
-                text: "Du musst nichts installieren. Dazu gibt es Urahn als Desktop-App für macOS (Apple-Chip und Intel) und für Windows 10 und 11. Die Oberfläche gibt es auf Deutsch, Englisch, Spanisch, Französisch und Portugiesisch.",
+                text: "Installieren musst du dafür nichts. Als Desktop-App gibt es Urahn für macOS (Apple-Chip und Intel) und für Windows 10 und 11. Die Oberfläche gibt es auf Deutsch, Englisch, Spanisch, Französisch und Portugiesisch.",
               },
             ],
             short:
@@ -860,7 +860,7 @@ export const de: SiteText = {
                 browser:
                   "Das Projekt liegt im Speicher des Browsers. Das ist der schnellste Weg, Urahn kennenzulernen, und es funktioniert auch auf dem Handy.",
                 desktop:
-                  "Das Projekt ist ein Ordner auf deiner Festplatte. Die App fühlt sich an wie ein Programm deines Systems und kommt auch mit großen Sammlungen von Bildern und Videos zurecht. Für die dauerhafte Arbeit ist sie die bessere Wahl.",
+                  "Das Projekt ist ein Ordner auf deiner Festplatte. Auch große Sammlungen von Bildern und Videos sind kein Problem. Für die dauerhafte Arbeit ist die Desktop-App die bessere Wahl.",
                 kind: "pair",
               },
               {
@@ -927,8 +927,7 @@ export const de: SiteText = {
         title: "Beta und Preis",
       },
     ],
-    intro:
-      "Das Wichtigste zu Urahn, kurz beantwortet. Fehlt deine Frage, schreib mir.",
+    intro: "Fehlt deine Frage? Schreib mir.",
     labels: {
       browser: "Im Browser",
       desktop: "Desktop-App",
@@ -952,7 +951,7 @@ export const de: SiteText = {
       },
     },
     intro:
-      "Vergleiche und Anleitungen für alle, die einen Stammbaum anfangen oder ihn in ein anderes Programm mitnehmen wollen. Die Schritte nennen die Bezeichnungen, die du auf dem Bildschirm siehst.",
+      "Du fängst gerade mit deinem Stammbaum an oder willst das Programm wechseln? Hier stehen Anleitungen, Schritt für Schritt, und Vergleiche. Knöpfe und Menüs heißen darin so wie auf deinem Bildschirm.",
     items: {
       ahnenblattMac: {
         description:
@@ -1350,7 +1349,7 @@ export const de: SiteText = {
         shot: "import",
       },
       link: "Wie öffne ich eine GEDCOM-Datei?",
-      text: "Mit der Datei kannst du deinen Stammbaum in jedem Programm für Familienforschung öffnen, zum Beispiel in Urahn, direkt im Browser.",
+      text: "Die Datei öffnest du in jedem Programm für Familienforschung, zum Beispiel in Urahn, direkt im Browser.",
       title: "Und dann?",
     },
     path: "Klickpfad",
@@ -1358,12 +1357,12 @@ export const de: SiteText = {
     title: "Ratgeber",
   },
   hero: {
-    browser: "Oder probier es gleich im Browser aus.",
-    lead: "Mit Urahn hältst du fest, was du über deine Familie weißt. Du legst einfach los, ein Handbuch brauchst du nicht. Und dein Stammbaum bleibt bei dir: kein Konto, keine Cloud.",
-    note: "Urahn ist in der Beta und läuft auf macOS und Windows.",
+    browser: "Oder probier Urahn gleich im Browser aus.",
+    lead: "Mit Urahn machst du aus Namen, Fotos und Erzählungen einen Stammbaum. Du legst einfach los, auch ohne Handbuch. Und dein Stammbaum bleibt bei dir: kein Konto, keine Cloud.",
+    note: "Die Beta kostet nichts und läuft auf macOS und Windows.",
     shotAlt:
       "Urahn mit dem Stammbaum der Beispielfamilie: vier Generationen als Baum, daneben die ausgewählte Person mit Eltern und Bildern.",
-    title: "Ahnenforschung, die sich von selbst erklärt.",
+    title: "Wer waren die Menschen vor dir?",
   },
   imprint: {
     description: "Impressum von Urahn: Anbieter, Anschrift und Kontakt.",
@@ -1389,9 +1388,9 @@ export const de: SiteText = {
   },
   meta: {
     description:
-      "Urahn ist ein Stammbaum-Programm für macOS, Windows und den Browser, mit dem du einfach loslegst. Dein Stammbaum bleibt bei dir: kein Konto, keine Cloud. Liest GEDCOM aus Ancestry, MyHeritage und anderen Programmen.",
+      "Urahn ist ein Stammbaum-Programm für macOS, Windows und den Browser. Du legst einfach los, und dein Stammbaum bleibt bei dir: kein Konto, keine Cloud. Öffnet GEDCOM-Dateien aus Ancestry, MyHeritage und anderen Programmen.",
     imageAlt:
-      "Das App-Symbol von Urahn, Ringe aus Papier, neben dem Satz „Ahnenforschung, die sich von selbst erklärt.“",
+      "Das App-Symbol von Urahn, Ringe aus Papier, neben der Frage „Wer waren die Menschen vor dir?“",
     locale: "de_DE",
     title: "Stammbaum und Ahnenforschung ohne Cloud",
   },
@@ -1404,7 +1403,7 @@ export const de: SiteText = {
   more: {
     faq: {
       link: "Alle Fragen",
-      text: "Wo dein Stammbaum gespeichert ist, wie er in Urahn kommt und was die Beta bedeutet.",
+      text: "Wo dein Stammbaum liegt, wie du ihn mitbringst und was die Beta bedeutet.",
       title: "Fragen und Antworten",
     },
     glossary: {
@@ -1414,12 +1413,12 @@ export const de: SiteText = {
     },
     guides: {
       link: "Alle Ratgeber",
-      text: "Anleitungen und Vergleiche für den Anfang der Forschung und für den Wechsel aus einem anderen Programm.",
+      text: "Anleitungen und Vergleiche, wenn du mit der Ahnenforschung anfängst oder das Programm wechselst.",
       title: "Ratgeber",
     },
     news: {
       link: "Alle Versionen",
-      text: "Was in den letzten Versionen dazugekommen ist, die neueste zuerst.",
+      text: "Was in den letzten Versionen dazugekommen ist.",
       title: "Neu in Urahn",
     },
     title: "Zum Weiterlesen",
@@ -1494,19 +1493,19 @@ export const de: SiteText = {
         title: "Kein Konto",
       },
       {
-        text: "Deinen Stammbaum sicherst du als Datei und gibst ihn weiter, an wen du willst: als Projektdatei (.urahn) mit allen Bildern oder als GEDCOM.",
-        title: "Dateien, die dir gehören",
+        text: "Du sicherst deinen Stammbaum als Datei und gibst ihn weiter, an wen du willst. In der Projektdatei (.urahn) stecken auch alle Bilder. Eine GEDCOM-Datei lesen auch andere Programme.",
+        title: "Eine Datei, die dir gehört",
       },
       {
-        text: "Urahn arbeitet ohne Internet. Ins Netz geht es nur für die Landkarte, wenn du einen Ort nachschlägst, wenn du einen Link unter „Weitersuchen“ anklickst, und für einen anonymen Fehlerbericht, falls etwas schiefgeht. Karte und Fehlerberichte lassen sich abschalten.",
-        title: "Funktioniert offline",
+        text: "Ins Netz geht Urahn für die Landkarte, für neue Versionen und mit einem anonymen Fehlerbericht, falls etwas schiefgeht. Alles andere stößt du selbst an, etwa wenn du einen Ort nachschlägst. Landkarte und Fehlerberichte kannst du abschalten.",
+        title: "Läuft auch ohne Internet",
       },
       {
-        text: "Angaben über Personen gehen an kein KI-Modell und an keinen anderen Dienst.",
-        title: "Keine KI, keine Auswertung",
+        text: "Urahn schickt keine Angaben über Personen an ein KI-Modell und auch an keinen anderen Dienst.",
+        title: "Keine KI liest mit",
       },
     ],
-    lead: "Ein Stammbaum enthält die Daten deiner Familie, auch die der Lebenden. Deshalb bleibt er bei dir: kein Konto, keine Cloud.",
+    lead: "In einem Stammbaum stehen auch Menschen, die noch leben. Ihre Daten gehen sonst niemanden etwas an. Deshalb gibt es bei Urahn kein Konto und keine Cloud.",
     title: "Dein Stammbaum bleibt bei dir",
   },
   press: {
@@ -1571,8 +1570,8 @@ export const de: SiteText = {
       "Alles, was du für einen Bericht über Urahn brauchst. Urahn lässt sich ohne Anmeldung im Browser ausprobieren, mit einer Beispielfamilie über elf Generationen.",
     summary: {
       paragraphs: [
-        "Urahn ist ein Programm für die Familienforschung, bei dem der Stammbaum auf dem eigenen Gerät bleibt: ohne Konto und ohne Cloud.",
-        "Personen, Familien, Orte, Quellen und Bilder liegen in einem Projekt, das als Ordner auf der Festplatte oder im Speicher des Browsers gespeichert ist. Urahn zeigt den Stammbaum als Baum, Fächer und Ahnentafel, nimmt Datumsangaben so auf, wie sie in den Quellen stehen, prüft auf Widersprüche und nennt die Verwandtschaft zweier Personen beim Namen. Über GEDCOM 5.5.1 und 7.0 zieht ein Stammbaum aus anderen Programmen ein und jederzeit wieder aus.",
+        "Urahn ist ein Stammbaum-Programm, mit dem man ohne Handbuch loslegt. Der Stammbaum bleibt auf dem eigenen Gerät, ohne Konto und ohne Cloud.",
+        "Personen, Familien, Orte, Quellen und Bilder liegen in einem Projekt, das als Ordner auf der Festplatte oder im Speicher des Browsers gespeichert ist. Urahn zeigt den Stammbaum als Baum, Fächer und Ahnentafel, nimmt Datumsangaben so auf, wie sie in den Quellen stehen, prüft auf Widersprüche und nennt die Verwandtschaft zweier Personen beim Namen. Stammbäume aus anderen Programmen öffnet Urahn als GEDCOM-Datei (5.5.1 und 7.0) und exportiert sie auch wieder so.",
       ],
       title: "Urahn in Kürze",
     },
@@ -1656,20 +1655,20 @@ export const de: SiteText = {
     {
       alt: "Fächerdiagramm mit fünf Generationen von Vorfahren rund um eine Person.",
       shot: "fan",
-      text: "Wechsle zwischen Baum, Fächer und Ahnentafel. Ein Klick stellt eine andere Person in die Mitte, und im Bearbeiten-Modus ergänzt du Eltern, Partner und Kinder direkt im Baum.",
-      title: "Ein Stammbaum, drei Ansichten",
+      text: "Sieh dir deine Familie als Baum, Fächer oder Ahnentafel an. Klickst du auf jemanden, ordnet sich alles um diese Person. Eltern, Partner und Kinder trägst du direkt im Baum ein.",
+      title: "Ein Klick, und Oma steht in der Mitte",
     },
     {
       alt: "Profil einer Person mit Porträt, Bildern, Lebenslauf, Eltern und Lebensorten.",
       shot: "person",
-      text: "Geburt, Heirat, Beruf, Umzug: Aus den Ereignissen entsteht der Lebenslauf. Daneben stehen Familie, Bilder und Orte, und zu jeder Angabe die Quelle, aus der sie stammt.",
-      title: "Jede Person mit ihrer Geschichte",
+      text: "Du trägst Geburt, Hochzeit, Beruf und Umzüge ein, und Urahn ordnet sie zu einem Lebenslauf. Daneben stehen Familie, Fotos und Orte. Und bei jeder Angabe kannst du festhalten, woher du sie hast.",
+      title: "Ein ganzes Leben auf einer Seite",
     },
     {
       alt: "Personenliste mit Lebensdaten, Eltern und Partnern, darüber Filter wie „Ohne Belege“ und „Ohne Eltern“.",
       shot: "persons",
-      text: "Wer hat noch keine Eltern, wem fehlt das Geburtsdatum, was ist nicht belegt? Die Listen zeigen dir, wo es weitergeht, und die Suche findet auch, was in Notizen und Ereignissen steht.",
-      title: "Sehen, wo noch etwas fehlt",
+      text: "Bei wem fehlen die Eltern, bei wem das Geburtsdatum, wo der Beleg? Die Listen zeigen dir, wo du weitersuchen kannst. Und die Suche findet auch, was du irgendwann in eine Notiz geschrieben hast.",
+      title: "Wer fehlt noch?",
     },
   ],
   videos: {
@@ -1677,19 +1676,19 @@ export const de: SiteText = {
       addRelatives: {
         alt: "Titelbild des Videos: „Add relatives, right in the tree“ neben einem Stammbaum mit Sabine Wolf.",
         caption:
-          "Du stellst den Stammbaum auf Bearbeiten und klickst auf den freien Platz, an den ein Elternteil, Partner oder Kind gehört.",
+          "Stell den Baum auf Bearbeiten, klick auf einen freien Platz und trag Eltern, Partner oder Kind ein.",
         title: "Verwandte eintragen",
       },
       backup: {
         alt: "Titelbild des Videos: „Stammbaum sichern“ neben der Datei „wolf-family.urahn“.",
         caption:
-          "Das ganze Projekt als eine Datei sichern und für andere Programme ein GEDCOM mit den Fotos exportieren.",
+          "Sichere dein ganzes Projekt in einer Datei. Für andere Programme exportierst du ein GEDCOM mit den Fotos.",
         title: "Den Stammbaum sichern",
       },
       kinship: {
         alt: "Titelbild des Videos: „Wie sind wir verwandt?“ neben dem Weg von Richard Wolf zu Otto Wolf, mit dem Wort „Großonkel“.",
         caption:
-          "Zwei Personen auswählen. Urahn nennt den Verwandtschaftsgrad und zeigt den Weg von der einen zur anderen.",
+          "Wähl zwei Personen aus, und Urahn sagt dir, wie sie verwandt sind. Den Weg von der einen zur anderen siehst du auch.",
         title: "Wie sind wir verwandt?",
       },
       openGedcom: {
@@ -1700,14 +1699,15 @@ export const de: SiteText = {
       },
       views: {
         alt: "Titelbild des Videos: „Drei Blicke auf deine Familie“ neben einem Fächer.",
-        caption: "Dieselbe Familie als Baum, als Fächer und als Ahnentafel.",
+        caption:
+          "Dieselbe Familie, einmal als Baum, einmal als Fächer und einmal als Ahnentafel.",
         title: "Baum, Fächer oder Ahnentafel",
       },
     },
-    lead: "In einer knappen Minute: eine GEDCOM-Datei aus Ancestry, MyHeritage oder einem anderen Programm in Urahn öffnen, ohne Konto und direkt im Browser.",
+    lead: "Das Video zeigt in einer knappen Minute, wie du eine GEDCOM-Datei aus Ancestry, MyHeritage oder einem anderen Programm in Urahn öffnest, direkt im Browser und ohne Konto.",
     more: "Weitere kurze Videos",
-    note: "Mit Untertiteln. Erst wenn du auf „Video abspielen“ klickst, lädt die Seite etwas von YouTube.",
+    note: "Mit Untertiteln. YouTube wird erst geladen, wenn du auf „Video abspielen“ klickst.",
     play: "Video abspielen",
-    title: "Deinen Stammbaum mitbringen",
+    title: "Du hast schon einen Stammbaum? Bring ihn mit.",
   },
 };

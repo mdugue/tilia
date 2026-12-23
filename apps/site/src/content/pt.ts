@@ -4,7 +4,7 @@ import type { SiteText } from "./types";
 export const pt: SiteText = {
   byline: {
     about:
-      "Sou Manuel Dugué. Desenvolvo software há mais de vinte anos, hoje como engenheiro de produto em Dresden, muitas vezes para institutos de pesquisa. O Urahn é um projeto meu, e eu o construo com o menor número de peças possível. Os dados ficam com as pessoas a quem pertencem. Se algo aqui estiver faltando ou desatualizado, me escreva.",
+      "Sou Manuel Dugué. Desenvolvo software há mais de vinte anos, hoje como engenheiro de produto em Dresden, muitas vezes para institutos de pesquisa. O Urahn é um projeto meu, e eu o mantenho o mais simples possível. Os dados ficam com as pessoas a quem pertencem. Falta algo aqui ou alguma coisa está desatualizada? Me escreva.",
     by: "Por",
     home: "manuel.fyi",
     mail: "Enviar um e-mail",
@@ -81,7 +81,7 @@ export const pt: SiteText = {
             ],
             good: "Começar sem instalação e sem conta, alternar entre Mac, Windows e navegador ou trabalhar com GEDCOM 7.",
             limit:
-              "O Urahn está em beta. Impressão e relatórios ainda não existem, e o Urahn não pesquisa em arquivos on-line.",
+              "O Urahn está em beta. A árvore pode ser impressa como pôster, relatórios impressos ainda não existem, e o Urahn não pesquisa em arquivos on-line.",
             name: "Urahn",
             summary:
               "O Urahn é o programa a que este site pertence. Ele não precisa de conta e roda no Mac, no Windows e no navegador.",
@@ -302,7 +302,7 @@ export const pt: SiteText = {
     allReleases: "Todas as versões e mudanças",
     browser: {
       link: "Abrir o Urahn no navegador",
-      text: "O Urahn também roda no navegador sem instalar nada, no computador ou no celular. Seus dados ficam então neste navegador, neste aparelho.",
+      text: "O Urahn também roda no navegador, no computador e no celular. Você não instala nada, e os seus dados ficam neste navegador, no seu aparelho.",
       title: "Prefere experimentar primeiro?",
     },
     guides: {
@@ -330,7 +330,7 @@ export const pt: SiteText = {
       },
     },
     intro:
-      "O Urahn está em beta. Você já pode trabalhar com ele, mas as coisas ainda mudam. Por isso, exporte sua árvore genealógica de vez em quando como backup.",
+      "O Urahn está em beta. Você já pode trabalhar com ele, mas as coisas ainda mudam. Por isso, salve a sua árvore como arquivo de vez em quando.",
     title: "Baixar o Urahn",
     unsigned:
       "O beta para Mac ainda não é assinado junto à Apple, por isso o macOS pergunta antes da primeira inicialização. Os passos estão embaixo do download. Na Microsoft Store, a Microsoft verificou e assinou o Urahn.",
@@ -516,7 +516,7 @@ export const pt: SiteText = {
           "Um arquivo GEDCOM da família de exemplo Lindner, mostrado como árvore no app web.",
         shot: "tree",
       },
-      lead: "O app web do Urahn é um visualizador GEDCOM que roda no seu navegador sem enviar o arquivo. Ele lê o arquivo .ged no seu aparelho e mostra a família como árvore, leque e ascendência.",
+      lead: "Com o visualizador GEDCOM do Urahn, você vê um arquivo GEDCOM no navegador, e nada é enviado. O Urahn lê o arquivo .ged no seu aparelho e mostra a família como árvore, leque e ascendência.",
       related: {
         link: "Como abrir um arquivo GEDCOM",
         page: "openGedcom",
@@ -532,7 +532,7 @@ export const pt: SiteText = {
         },
         {
           paragraphs: [
-            "Não. O app web lê o arquivo no navegador e guarda o que leu no armazenamento do navegador, no seu aparelho. Não há conta, e sua árvore genealógica não vai para nenhum servidor.",
+            "Não. O app web lê o arquivo no navegador e salva a sua árvore no seu aparelho, no armazenamento do navegador. Não há conta, e a sua árvore genealógica não vai para nenhum servidor.",
             "Esse armazenamento pertence a um navegador em um aparelho. Se você apagar os dados do site no navegador, o projeto também é apagado. O Urahn não altera o próprio arquivo .ged.",
           ],
           title: "O arquivo é enviado?",
@@ -591,40 +591,40 @@ export const pt: SiteText = {
   facts: {
     items: [
       {
-        text: "O Urahn lê e grava GEDCOM 5.5.1 e 7.0, com imagens como GEDZIP. Você traz sua árvore de outro programa e pode exportá-la de novo a qualquer momento.",
+        text: "Traga a sua árvore de outro programa e exporte de novo quando quiser. O Urahn lê e grava GEDCOM 5.5.1 e 7.0, com imagens como GEDZIP.",
         title: "Importação e exportação GEDCOM",
       },
       {
-        text: "O Urahn registra uma data do jeito que a fonte a dá, como “por volta de 1740”, “antes de 1788” ou um dia no calendário juliano, e a ordena corretamente.",
-        title: "Datas como as fontes as trazem",
+        text: "Nem toda fonte traz o dia exato. Você escreve “por volta de 1740” ou “antes de 1788”, do jeito que está lá, e o Urahn ordena certo. Ele também conhece o calendário juliano.",
+        title: "“Por volta de 1740” já basta",
       },
       {
-        text: "Você registra como sabe algo bem onde a informação está: nos pais, no casamento, em cada evento, com a página e o assento do registro paroquial, por exemplo. Um clique mostra o que ainda não tem citação. O Urahn segue o Genealogical Proof Standard, e nada disso é obrigatório.",
-        title: "Fontes e citações",
+        text: "Você anota a fonte direto no dado, por exemplo com a página e o assento do registro paroquial. Um clique mostra o que ainda não tem citação. O Urahn segue o Genealogical Proof Standard, e nada disso é obrigatório.",
+        title: "Como você sabe disso?",
       },
       {
-        text: "Escolha duas pessoas. O Urahn diz qual é o parentesco entre elas e mostra o caminho que as liga.",
+        text: "Escolha duas pessoas, e o Urahn diz o nome do parentesco, por exemplo “tia-bisavó”. Você também vê o caminho que as liga.",
         title: "Qual é o parentesco entre estas duas?",
       },
       {
-        text: "As verificações encontram contradições, como um filho que teria nascido antes da mãe, e levam você direto ao ponto.",
-        title: "Verificação de contradições",
+        text: "As verificações encontram contradições como essa e levam você direto ao ponto.",
+        title: "Mais velho que a própria mãe?",
       },
       {
-        text: "Fotos, certidões, áudio e vídeo fazem parte do projeto. Recorte o retrato de uma pessoa de uma foto de grupo e veja os lugares no mapa.",
-        title: "Imagens, documentos, lugares",
+        text: "Fotos, certidões, áudio e vídeo ficam junto da sua árvore. Recorte um retrato de uma foto de grupo e veja no mapa onde a sua família viveu.",
+        title: "Fotos, certidões, lugares",
       },
     ],
-    title: "O que mais tem dentro",
+    title: "O que mais o Urahn faz",
   },
   faq: {
     contact: {
       subject: "Comentários sobre o Urahn",
       text: "Conte o que não funciona, o que está faltando ou o que atrapalha você. Descreva rapidamente o que você fez e o que aconteceu em seguida. Não é preciso enviar dados reais da família.",
-      title: "Encontrou um erro ou tem um pedido?",
+      title: "Encontrou um erro? Ou sente falta de algo?",
     },
     description:
-      "Perguntas e respostas sobre o Urahn: onde fica sua árvore genealógica, como ela entra e sai de novo e o que significa o beta.",
+      "Perguntas e respostas sobre o Urahn: onde fica sua árvore genealógica, como trazê-la e levá-la de volta e o que significa o beta.",
     groups: [
       {
         icon: "data",
@@ -712,17 +712,17 @@ export const pt: SiteText = {
             parts: [
               {
                 kind: "text",
-                text: "O Urahn grava GEDCOM 5.5.1 e 7.0 e também GEDZIP com todas as imagens. Há ainda o arquivo de projeto (.urahn), que guarda um projeto por completo.",
+                text: "O Urahn grava GEDCOM 5.5.1 e 7.0 e também GEDZIP com todas as imagens. Ou você salva o projeto inteiro como arquivo de projeto (.urahn).",
               },
             ],
-            short: "A qualquer momento.",
-            title: "E posso sair de novo?",
+            short: "Sim, a qualquer momento.",
+            title: "Posso levar minha árvore de volta?",
           },
           {
             parts: [
               {
                 kind: "text",
-                text: "É assim que uma árvore passa do navegador para o app para desktop, de um Mac para um PC com Windows ou para um celular.",
+                text: "É assim que você leva uma árvore do navegador para o app para desktop, de um Mac para um PC com Windows ou para um celular.",
               },
               {
                 kind: "note",
@@ -927,8 +927,7 @@ export const pt: SiteText = {
         title: "Beta e preço",
       },
     ],
-    intro:
-      "O essencial sobre o Urahn, em respostas curtas. Se a sua pergunta não estiver aqui, me escreva.",
+    intro: "Sua pergunta não está aqui? Me escreva.",
     labels: {
       browser: "No navegador",
       desktop: "App para desktop",
@@ -952,7 +951,7 @@ export const pt: SiteText = {
       },
     },
     intro:
-      "Comparativos e guias passo a passo para quem está começando uma árvore genealógica ou levando uma para outro programa. Os passos usam as palavras que você vê na tela.",
+      "Está começando a sua árvore ou quer mudar de programa? Aqui há guias passo a passo e comparativos. Os botões e menus têm os mesmos nomes que na sua tela.",
     items: {
       ahnenblattMac: {
         description:
@@ -1350,7 +1349,7 @@ export const pt: SiteText = {
         shot: "import",
       },
       link: "Como abro um arquivo GEDCOM?",
-      text: "Com o arquivo, você pode abrir sua árvore genealógica em qualquer programa de genealogia, por exemplo no Urahn, direto no navegador.",
+      text: "O arquivo abre em qualquer programa de genealogia, por exemplo no Urahn, direto no navegador.",
       title: "E depois?",
     },
     path: "Caminho de cliques",
@@ -1358,12 +1357,12 @@ export const pt: SiteText = {
     title: "Guias",
   },
   hero: {
-    browser: "Ou experimente agora mesmo no navegador.",
-    lead: "No Urahn você guarda o que sabe sobre a sua família. Você simplesmente começa, sem precisar de manual. E a sua árvore fica com você: sem conta, sem nuvem.",
-    note: "O Urahn está em beta e roda no macOS e no Windows.",
+    browser: "Ou experimente o Urahn agora mesmo no navegador.",
+    lead: "Com o Urahn, você transforma nomes, fotos e lembranças em uma árvore genealógica. Você simplesmente começa, sem precisar de manual. E a sua árvore fica com você: sem conta, sem nuvem.",
+    note: "O beta é grátis e roda no macOS e no Windows.",
     shotAlt:
       "O Urahn mostrando a árvore genealógica da família de exemplo: quatro gerações como árvore, ao lado a pessoa selecionada com pais e imagens.",
-    title: "Genealogia que se explica sozinha.",
+    title: "Quem veio antes de você?",
   },
   imprint: {
     description: "Aviso legal do Urahn: responsável, endereço e contato.",
@@ -1391,9 +1390,9 @@ export const pt: SiteText = {
   },
   meta: {
     description:
-      "O Urahn é um programa de árvore genealógica para macOS, Windows e navegador em que você simplesmente começa. A sua árvore fica com você: sem conta, sem nuvem. Lê GEDCOM do Ancestry, do MyHeritage e de outros programas.",
+      "O Urahn é um programa de árvore genealógica para macOS, Windows e navegador. Você simplesmente começa, e a sua árvore fica com você: sem conta, sem nuvem. Abre arquivos GEDCOM do Ancestry, do MyHeritage e de outros programas.",
     imageAlt:
-      "O ícone do Urahn, anéis de papel, ao lado da frase “Genealogia que se explica sozinha.”",
+      "O ícone do Urahn, anéis de papel, ao lado da pergunta “Quem veio antes de você?”",
     locale: "pt_BR",
     title: "Programa de genealogia sem nuvem",
   },
@@ -1406,7 +1405,7 @@ export const pt: SiteText = {
   more: {
     faq: {
       link: "Todas as perguntas",
-      text: "Onde sua árvore genealógica fica guardada, como ela entra no Urahn e o que significa o beta.",
+      text: "Onde fica a sua árvore, como trazê-la e o que significa o beta.",
       title: "Perguntas e respostas",
     },
     glossary: {
@@ -1416,12 +1415,12 @@ export const pt: SiteText = {
     },
     guides: {
       link: "Todos os guias",
-      text: "Tutoriais e comparativos para começar sua pesquisa e para mudar de outro programa.",
+      text: "Tutoriais e comparativos para começar na genealogia ou mudar de programa.",
       title: "Guias",
     },
     news: {
       link: "Todas as versões",
-      text: "O que as últimas versões trouxeram, da mais nova para a mais antiga.",
+      text: "O que as últimas versões trouxeram.",
       title: "Novidades no Urahn",
     },
     title: "Para ler mais",
@@ -1496,19 +1495,19 @@ export const pt: SiteText = {
         title: "Sem conta",
       },
       {
-        text: "Você faz o backup da sua árvore como arquivo e repassa para quem quiser: como arquivo de projeto (.urahn) com todas as imagens ou como GEDCOM.",
-        title: "Arquivos que pertencem a você",
+        text: "Você salva a sua árvore como arquivo e passa para quem quiser. O arquivo de projeto (.urahn) leva junto todas as imagens. Um arquivo GEDCOM também abre em outros programas.",
+        title: "Um arquivo que é seu",
       },
       {
-        text: "O Urahn funciona sem internet. Ele só se conecta para o mapa, quando você busca os dados de um lugar, quando você clica em um link de “Procurar em outros sites” e para um relatório de erro anônimo se algo der errado. Mapa e relatórios de erro podem ser desligados.",
-        title: "Funciona off-line",
+        text: "O Urahn se conecta para o mapa, para novas versões e com um relatório de erro anônimo se algo der errado. O resto só acontece quando você pede, por exemplo ao buscar os dados de um lugar. Mapa e relatórios de erro podem ser desligados.",
+        title: "Funciona também sem internet",
       },
       {
-        text: "Dados de pessoas não são enviados a nenhum modelo de IA nem a nenhum outro serviço.",
-        title: "Sem IA, sem criação de perfis",
+        text: "O Urahn não envia dados de pessoas a nenhum modelo de IA nem a outros serviços.",
+        title: "Nenhuma IA lê os seus dados",
       },
     ],
-    lead: "Uma árvore genealógica traz os dados da sua família, inclusive os dos vivos. Por isso ela fica com você: sem conta, sem nuvem.",
+    lead: "Em uma árvore genealógica também há pessoas vivas. Os dados delas não interessam a mais ninguém. Por isso o Urahn não tem conta nem nuvem.",
     title: "A sua árvore fica com você",
   },
   press: {
@@ -1585,8 +1584,8 @@ export const pt: SiteText = {
       "Tudo o que você precisa para escrever sobre o Urahn. Você pode experimentar o Urahn no navegador sem cadastro, com uma família de exemplo de onze gerações.",
     summary: {
       paragraphs: [
-        "O Urahn é um programa de pesquisa genealógica que guarda a árvore genealógica no seu próprio aparelho: sem conta e sem nuvem.",
-        "Pessoas, famílias, lugares, fontes e imagens ficam em um único projeto, guardado como pasta no disco ou no armazenamento do navegador. O Urahn mostra a árvore como gráfico, leque e ascendência, aceita as datas do jeito que as fontes as trazem, verifica contradições e diz qual é o parentesco entre duas pessoas. Com GEDCOM 5.5.1 e 7.0, uma árvore vem de outros programas e sai de novo a qualquer momento.",
+        "O Urahn é um programa de árvore genealógica que se começa a usar sem manual. A árvore fica no próprio aparelho, sem conta e sem nuvem.",
+        "Pessoas, famílias, lugares, fontes e imagens ficam em um único projeto, guardado como pasta no disco ou no armazenamento do navegador. O Urahn mostra a árvore como gráfico, leque e ascendência, aceita as datas do jeito que as fontes as trazem, verifica contradições e diz qual é o parentesco entre duas pessoas. Ele abre árvores de outros programas como arquivos GEDCOM (5.5.1 e 7.0) e as exporta do mesmo jeito.",
       ],
       title: "O Urahn em poucas palavras",
     },
@@ -1670,20 +1669,20 @@ export const pt: SiteText = {
     {
       alt: "Leque com cinco gerações de antepassados em volta de uma pessoa.",
       shot: "fan",
-      text: "Alterne entre árvore, leque e ascendência. Um clique coloca outra pessoa no centro, e no modo de edição você adiciona pais, parceiros e filhos direto na árvore.",
-      title: "Uma árvore genealógica, três vistas",
+      text: "Veja a sua família como árvore, leque ou ascendência. Clique em alguém, e tudo se organiza em volta dessa pessoa. Pais, parceiros e filhos você adiciona direto na árvore.",
+      title: "Um clique, e a sua avó está no centro",
     },
     {
       alt: "Perfil de uma pessoa com retrato, imagens, linha do tempo, pais e lugares.",
       shot: "person",
-      text: "Nascimento, casamento, profissão, uma mudança: os eventos formam uma linha do tempo. Ao lado estão a família, as imagens e os lugares, e para cada dado a fonte de onde ele vem.",
-      title: "Cada pessoa com sua história",
+      text: "Você anota nascimento, casamento, profissão e mudanças, e o Urahn monta a linha do tempo de uma vida. Ao lado estão a família, as fotos e os lugares. E em cada dado você pode anotar de onde ele veio.",
+      title: "Uma vida inteira em uma página",
     },
     {
       alt: "Lista de pessoas com datas de vida, pais e parceiros, com filtros como “Sem citações” e “Sem pais” em cima.",
       shot: "persons",
-      text: "Quem ainda não tem pais, de quem falta a data de nascimento, o que não está apoiado em uma fonte? As listas mostram onde continuar, e a busca também encontra o que está escrito em notas e eventos.",
-      title: "Veja o que ainda falta",
+      text: "De quem faltam os pais, de quem falta a data de nascimento, o que está sem fonte? As listas mostram onde continuar procurando. E a busca também encontra o que você escreveu um dia em uma nota.",
+      title: "Quem ainda falta?",
     },
   ],
   videos: {
@@ -1691,19 +1690,19 @@ export const pt: SiteText = {
       addRelatives: {
         alt: "Capa do vídeo, em inglês: “Add relatives, right in the tree” ao lado de uma árvore genealógica com Sabine Wolf.",
         caption:
-          "Coloque a árvore em modo de edição e clique no lugar vazio onde entra um pai ou mãe, um parceiro ou um filho.",
+          "Coloque a árvore em modo de edição, clique em um lugar vazio e adicione pai, mãe, parceiro ou filho.",
         title: "Adicionar parentes",
       },
       backup: {
         alt: "Capa do vídeo: “Backup da sua árvore” ao lado do arquivo “wolf-family.urahn”.",
         caption:
-          "Salve o projeto inteiro como um único arquivo e exporte um arquivo GEDCOM com as fotos para outros programas.",
+          "Salve o projeto inteiro em um único arquivo. Para outros programas, exporte um arquivo GEDCOM com as fotos.",
         title: "Fazer backup da sua árvore",
       },
       kinship: {
         alt: "Capa do vídeo: “Qual é o nosso parentesco?” ao lado do caminho de Richard Wolf a Otto Wolf, com a palavra “Tio-avô”.",
         caption:
-          "Escolha duas pessoas. O Urahn diz qual é o parentesco e mostra o caminho de uma até a outra.",
+          "Escolha duas pessoas, e o Urahn diz qual é o parentesco. Você também vê o caminho de uma até a outra.",
         title: "Qual é o nosso parentesco?",
       },
       openGedcom: {
@@ -1714,14 +1713,15 @@ export const pt: SiteText = {
       },
       views: {
         alt: "Capa do vídeo: “Três jeitos de ver sua família” ao lado de um leque.",
-        caption: "A mesma família como árvore, leque e ascendência.",
+        caption:
+          "A mesma família, uma vez como árvore, outra como leque e outra como ascendência.",
         title: "Árvore, leque ou ascendência",
       },
     },
-    lead: "Em menos de um minuto: abrir no Urahn um arquivo GEDCOM do Ancestry, do MyHeritage ou de outro programa, sem conta e direto no navegador.",
+    lead: "Em menos de um minuto, o vídeo mostra como abrir no Urahn um arquivo GEDCOM do Ancestry, do MyHeritage ou de outro programa, direto no navegador e sem conta.",
     more: "Mais vídeos curtos",
     note: "Com legendas. Nada carrega do YouTube até você clicar em “Reproduzir vídeo”.",
     play: "Reproduzir vídeo",
-    title: "Traga sua árvore genealógica",
+    title: "Já tem uma árvore genealógica? Traga com você.",
   },
 };

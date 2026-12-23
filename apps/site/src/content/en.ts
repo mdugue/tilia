@@ -4,7 +4,7 @@ import type { SiteText } from "./types";
 export const en: SiteText = {
   byline: {
     about:
-      "I'm Manuel Dugué. I've been building software for over twenty years, now as a product engineer in Dresden, often for research institutes. Urahn is my own project, and I build it with as few parts as I can. The data stays with the people it belongs to. If something here is missing or out of date, write to me.",
+      "I'm Manuel Dugué. I've been building software for over twenty years, now as a product engineer in Dresden, often for research institutes. Urahn is my own project, and I keep it as simple as I can. The data stays with the people it belongs to. Is something here missing or out of date? Write to me.",
     by: "By",
     home: "manuel.fyi",
     mail: "Send an email",
@@ -81,7 +81,7 @@ export const en: SiteText = {
             ],
             good: "Starting without an install or an account, moving between Mac, Windows and the browser, or working with GEDCOM 7.",
             limit:
-              "Urahn is in beta. Printing and reports aren't there yet, and Urahn doesn't search online archives.",
+              "Urahn is in beta. You can print the tree as a poster, printed reports aren't there yet, and Urahn doesn't search online archives.",
             name: "Urahn",
             summary:
               "Urahn is the program this website belongs to. It needs no account and runs on the Mac, on Windows and in the browser.",
@@ -300,7 +300,7 @@ export const en: SiteText = {
     allReleases: "All versions and changes",
     browser: {
       link: "Open Urahn in the browser",
-      text: "Urahn also runs in the browser without installing anything, on a computer or a phone. Your data then lives in this browser on this device.",
+      text: "Urahn also runs in the browser, on a computer or a phone. There’s nothing to install, and your data stays in this browser on your device.",
       title: "Rather try it first?",
     },
     guides: {
@@ -328,7 +328,7 @@ export const en: SiteText = {
       },
     },
     intro:
-      "Urahn is in beta. You can work with it, but things still change. So export your family tree as a backup from time to time.",
+      "Urahn is in beta. You can work with it, but things still change. So save your tree as a file from time to time.",
     title: "Download Urahn",
     unsigned:
       "The Mac beta is not yet signed with Apple, so macOS asks before the first start. The steps are listed under the download. In the Microsoft Store, Microsoft has checked and signed Urahn.",
@@ -518,7 +518,7 @@ export const en: SiteText = {
           "A GEDCOM file of the sample Lindner family, shown as a tree in the web app.",
         shot: "tree",
       },
-      lead: "Urahn’s web app is a GEDCOM viewer that runs in your browser without uploading the file. It reads the .ged file on your device and shows the family as a tree, a fan chart and a pedigree.",
+      lead: "With Urahn’s GEDCOM viewer you look at a GEDCOM file in your browser, and nothing is uploaded. Urahn reads the .ged file on your device and shows the family as a tree, a fan chart and a pedigree.",
       related: {
         link: "How to open a GEDCOM file",
         page: "openGedcom",
@@ -534,7 +534,7 @@ export const en: SiteText = {
         },
         {
           paragraphs: [
-            "No. The web app reads the file in the browser and keeps what it read in the browser’s storage on your device. There is no account, and your family tree goes to no server.",
+            "No. The web app reads the file in the browser and saves your tree on your device, in the browser’s storage. There is no account, and your family tree goes to no server.",
             "This storage belongs to one browser on one device. If you clear the browser’s site data, the project is deleted as well. Urahn does not change the .ged file itself.",
           ],
           title: "Is the file uploaded?",
@@ -592,40 +592,40 @@ export const en: SiteText = {
   facts: {
     items: [
       {
-        text: "Urahn reads and writes GEDCOM 5.5.1 and 7.0, with pictures as GEDZIP. You bring your tree over from another program and can export it again at any time.",
+        text: "Bring your tree over from another program and export it again whenever you like. Urahn reads and writes GEDCOM 5.5.1 and 7.0, with pictures as GEDZIP.",
         title: "GEDCOM import and export",
       },
       {
-        text: "Urahn records a date the way the source gives it, such as “about 1740”, “before 1788” or a day in the Julian calendar, and sorts it correctly.",
-        title: "Dates as the sources state them",
+        text: "Not every source gives the exact day. You write “about 1740” or “before 1788”, just as it says there, and Urahn sorts it correctly. It knows the Julian calendar, too.",
+        title: "“About 1740” will do",
       },
       {
-        text: "You record how you know something right where it stands: at the parents, the marriage, each event, with the page and entry in the parish register, say. One click shows what has no citation yet. Urahn is built to the Genealogical Proof Standard, and none of it is required.",
-        title: "Sources and citations",
+        text: "You add the source right at the detail it backs up, with the page and entry in the parish register, say. One click shows what has no citation yet. Urahn is built to the Genealogical Proof Standard, and none of it is required.",
+        title: "How do you know that?",
       },
       {
-        text: "Pick two people. Urahn names their relationship and shows the path that connects them.",
+        text: "Pick two people, and Urahn gives you the word for it, such as “great-great-aunt”. You also see the path that connects them.",
         title: "How are these two related?",
       },
       {
-        text: "The checks find contradictions, such as a child said to be born before its mother, and take you to the spot.",
-        title: "Checks for contradictions",
+        text: "The checks find contradictions like this and take you straight to the spot.",
+        title: "Older than their own mother?",
       },
       {
-        text: "Photos, certificates, sound and film belong to the project. Cut a person’s portrait out of a group picture, and see places on the map.",
-        title: "Pictures, documents, places",
+        text: "Photos, certificates, sound and film are kept right with your tree. Cut a portrait out of a group picture, and see on the map where your family lived.",
+        title: "Photos, certificates, places",
       },
     ],
-    title: "What else is inside",
+    title: "What else Urahn can do",
   },
   faq: {
     contact: {
       subject: "Feedback on Urahn",
       text: "Tell me what does not work, what is missing or what gets in your way. Describe briefly what you did and what happened then. There is no need to send real family data.",
-      title: "Found a bug or have a wish?",
+      title: "Found a bug? Or have a wish?",
     },
     description:
-      "Questions and answers about Urahn: where your family tree lives, how it gets in and out again, and what the beta means.",
+      "Questions and answers about Urahn: where your family tree is stored, how you bring it in and take it out again, and what the beta means.",
     groups: [
       {
         icon: "data",
@@ -641,7 +641,7 @@ export const en: SiteText = {
               },
             ],
             short: "On your device. It is not uploaded anywhere.",
-            title: "Where does my family tree live?",
+            title: "Where is my family tree stored?",
           },
           {
             parts: [
@@ -714,17 +714,17 @@ export const en: SiteText = {
             parts: [
               {
                 kind: "text",
-                text: "Urahn writes GEDCOM 5.5.1 and 7.0 as well as GEDZIP with all pictures. There is also the project file (.urahn), which holds a project completely.",
+                text: "Urahn writes GEDCOM 5.5.1 and 7.0 as well as GEDZIP with all pictures. Or you save the whole project as a project file (.urahn).",
               },
             ],
-            short: "At any time.",
-            title: "And can I get out again?",
+            short: "Yes, at any time.",
+            title: "Can I take my tree out again?",
           },
           {
             parts: [
               {
                 kind: "text",
-                text: "That is how a tree moves from the browser to the desktop app, from a Mac to a Windows PC or to a phone.",
+                text: "This is how you take a tree from the browser to the desktop app, from a Mac to a Windows PC or to a phone.",
               },
               {
                 kind: "note",
@@ -928,8 +928,7 @@ export const en: SiteText = {
         title: "Beta and price",
       },
     ],
-    intro:
-      "The essentials about Urahn, answered briefly. If your question is missing, write to me.",
+    intro: "Is your question missing? Write to me.",
     labels: {
       browser: "In the browser",
       desktop: "Desktop app",
@@ -953,7 +952,7 @@ export const en: SiteText = {
       },
     },
     intro:
-      "Comparisons and step-by-step guides for anyone starting a family tree or taking one to another program. The steps use the words you see on the screen.",
+      "Just starting your family tree, or switching to another program? Here are step-by-step guides and comparisons. Buttons and menus have the same names here as on your screen.",
     items: {
       ahnenblattMac: {
         description:
@@ -1351,7 +1350,7 @@ export const en: SiteText = {
         shot: "import",
       },
       link: "How do I open a GEDCOM file?",
-      text: "With the file you can open your family tree in any family history program, for example in Urahn, right in the browser.",
+      text: "You can open the file in any family history program, for example in Urahn, right in the browser.",
       title: "And then?",
     },
     path: "Click path",
@@ -1359,12 +1358,12 @@ export const en: SiteText = {
     title: "Guides",
   },
   hero: {
-    browser: "Or try it in the browser right away.",
-    lead: "Urahn is where you keep what you know about your family. You simply start; you won’t need a manual. And your tree stays with you: no account, no cloud.",
-    note: "Urahn is in beta and runs on macOS and Windows.",
+    browser: "Or try Urahn in your browser right away.",
+    lead: "Urahn turns names, photos and family stories into a family tree. You simply start, no manual needed. And your tree stays with you: no account, no cloud.",
+    note: "The beta is free and runs on macOS and Windows.",
     shotAlt:
       "Urahn showing the family tree of the sample family: four generations as a tree, next to it the selected person with parents and pictures.",
-    title: "Family history that explains itself.",
+    title: "Who came before you?",
   },
   imprint: {
     description: "Legal notice for Urahn: provider, address and contact.",
@@ -1392,9 +1391,9 @@ export const en: SiteText = {
   },
   meta: {
     description:
-      "Urahn is family tree software for macOS, Windows and the browser that you can simply start with. Your tree stays with you: no account, no cloud. Reads GEDCOM from Ancestry, MyHeritage and other programs.",
+      "Urahn is family tree software for macOS, Windows and the browser. You simply start, and your tree stays with you: no account, no cloud. Opens GEDCOM files from Ancestry, MyHeritage and other programs.",
     imageAlt:
-      "The Urahn app icon, rings cut from paper, next to the line “Family history that explains itself.”",
+      "The Urahn app icon, rings cut from paper, next to the question “Who came before you?”",
     locale: "en_GB",
     title: "Genealogy software without the cloud",
   },
@@ -1407,7 +1406,7 @@ export const en: SiteText = {
   more: {
     faq: {
       link: "All questions",
-      text: "Where your family tree is stored, how it gets into Urahn and what the beta means.",
+      text: "Where your family tree is stored, how you bring it along and what the beta means.",
       title: "Questions and answers",
     },
     glossary: {
@@ -1417,12 +1416,12 @@ export const en: SiteText = {
     },
     guides: {
       link: "All guides",
-      text: "How-tos and comparisons for starting your research and for moving over from another program.",
+      text: "How-tos and comparisons for starting your research or switching programs.",
       title: "Guides",
     },
     news: {
       link: "All versions",
-      text: "What the latest versions added, newest first.",
+      text: "What the latest versions added.",
       title: "What's new in Urahn",
     },
     title: "Further reading",
@@ -1497,19 +1496,19 @@ export const en: SiteText = {
         title: "No account",
       },
       {
-        text: "You back up your tree as a file and pass it on to whoever you like: as a project file (.urahn) with all its pictures, or as GEDCOM.",
-        title: "Files that belong to you",
+        text: "You save your tree as a file and pass it on to whoever you like. The project file (.urahn) has all your pictures in it. A GEDCOM file can be read by other programs, too.",
+        title: "A file that belongs to you",
       },
       {
-        text: "Urahn works without the internet. It goes online only for the map, when you look up a place, when you click a link under “Search elsewhere”, and for an anonymous error report if something goes wrong. Map and error reports can be switched off.",
-        title: "Works offline",
+        text: "Urahn goes online for the map, for new versions and with an anonymous error report if something goes wrong. Anything else happens when you ask for it, such as looking up a place. You can switch off the map and the error reports.",
+        title: "Works without the internet",
       },
       {
-        text: "Details about people are not sent to any AI model or to any other service.",
-        title: "No AI, no profiling",
+        text: "Urahn sends no details about people to an AI model or to any other service.",
+        title: "No AI reads along",
       },
     ],
-    lead: "A family tree holds your family’s data, including that of the living. So it stays with you: no account, no cloud.",
+    lead: "A family tree also holds people who are still alive. Their details are nobody else’s business. That’s why Urahn has no account and no cloud.",
     title: "Your tree stays with you",
   },
   press: {
@@ -1574,8 +1573,8 @@ export const en: SiteText = {
       "Everything you need to write about Urahn. You can try Urahn in the browser without signing up, with a sample family spanning eleven generations.",
     summary: {
       paragraphs: [
-        "Urahn is a program for family history research that keeps the family tree on your own device: no account and no cloud.",
-        "Persons, families, places, sources and pictures live in one project, stored as a folder on disk or in the browser's storage. Urahn shows the tree as a graph, a fan chart and a pedigree, takes dates the way the sources give them, checks for contradictions and names how two persons are related. Through GEDCOM 5.5.1 and 7.0 a tree moves in from other programs and out again at any time.",
+        "Urahn is family tree software that people can start using without a manual. The tree stays on their own device, with no account and no cloud.",
+        "Persons, families, places, sources and pictures are kept in one project, stored as a folder on disk or in the browser's storage. Urahn shows the tree as a graph, a fan chart and a pedigree, takes dates the way the sources give them, checks for contradictions and names how two persons are related. It opens trees from other programs as GEDCOM files (5.5.1 and 7.0) and exports them the same way.",
       ],
       title: "Urahn in brief",
     },
@@ -1659,20 +1658,20 @@ export const en: SiteText = {
     {
       alt: "Fan chart with five generations of ancestors around one person.",
       shot: "fan",
-      text: "Switch between tree, fan chart and pedigree. One click puts another person in the centre, and in edit mode you add parents, partners and children right in the tree.",
-      title: "One family tree, three views",
+      text: "See your family as a tree, a fan chart or a pedigree. Click on someone, and everything arranges itself around them. You add parents, partners and children right in the tree.",
+      title: "One click, and Grandma is in the centre",
     },
     {
       alt: "Profile of a person with portrait, pictures, life story, parents and places.",
       shot: "person",
-      text: "Birth, marriage, occupation, a move: events add up to a life story. Next to it are family, pictures and places, and for every detail the source it comes from.",
-      title: "Every person with their story",
+      text: "You enter births, weddings, jobs and moves, and Urahn puts them in order as the story of a life. Family, photos and places are right beside it. And for every detail you can note where you got it from.",
+      title: "A whole life on one page",
     },
     {
       alt: "List of people with life dates, parents and partners, with filters such as “No citations” and “No parents” above it.",
       shot: "persons",
-      text: "Who has no parents yet, whose date of birth is missing, what is not backed by a source? The lists show where to continue, and the search also finds what is written in notes and events.",
-      title: "See what is still missing",
+      text: "Who has no parents yet, who has no date of birth, what has no source? The lists show you where to look next. And the search also finds what you once wrote in a note.",
+      title: "Who is still missing?",
     },
   ],
   videos: {
@@ -1680,19 +1679,19 @@ export const en: SiteText = {
       addRelatives: {
         alt: "Video title card: “Add relatives, right in the tree” next to a family tree with Sabine Wolf.",
         caption:
-          "Switch the tree to editing and click the empty place where a parent, partner or child belongs.",
+          "Switch the tree to editing, click an empty place and add a parent, partner or child.",
         title: "Add relatives",
       },
       backup: {
         alt: "Video title card: “Back up your tree” next to the backup card of the app.",
         caption:
-          "Save the whole project as one file, and export a GEDCOM file with the photos for other programs.",
+          "Save your whole project in one file. For other programs, export a GEDCOM file with the photos.",
         title: "Back up your tree",
       },
       kinship: {
         alt: "Video title card: “How are we related?” next to the kinship page, with Sabine Wolf and the word “uncle”.",
         caption:
-          "Pick two people. Urahn names the relationship and shows the path from one to the other.",
+          "Pick two people, and Urahn tells you how they are related. You see the path from one to the other, too.",
         title: "How are we related?",
       },
       openGedcom: {
@@ -1703,14 +1702,15 @@ export const en: SiteText = {
       },
       views: {
         alt: "Video title card: “Tree, fan & pedigree” next to a family tree.",
-        caption: "The same family as a tree, a fan chart and a pedigree chart.",
+        caption:
+          "The same family, once as a tree, once as a fan chart and once as a pedigree.",
         title: "Tree, fan chart or pedigree",
       },
     },
-    lead: "In under a minute: open a GEDCOM file from Ancestry, MyHeritage or another program in Urahn, without an account and right in your browser.",
+    lead: "In under a minute, the video shows how to open a GEDCOM file from Ancestry, MyHeritage or another program in Urahn, right in your browser and without an account.",
     more: "More short videos",
     note: "In English, with captions. Nothing loads from YouTube until you click “Play video”.",
     play: "Play video",
-    title: "Bring your family tree along",
+    title: "Already have a family tree? Bring it along.",
   },
 };
