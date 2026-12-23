@@ -141,100 +141,103 @@ const BackSection = ({
     look.foldNotes ? t("plan.notes") : null,
   ].filter(Boolean);
   return (
-    <Fold
-      onOpen={onOpen}
-      open={open}
-      summary={carried.join(" · ")}
-      title={t("plan.back")}
-    >
-      <SwitchRow
-        checked={look.foldCover}
-        onChange={(foldCover) => {
-          onChange({ foldCover });
-        }}
+    <div className="flex flex-col gap-1">
+      <Fold
+        onOpen={onOpen}
+        open={open}
+        summary={carried.join(" · ")}
+        title={t("plan.back")}
       >
-        {t("plan.cover")}
-      </SwitchRow>
-      {look.foldCover ? (
-        <>
-          <Choice
-            label={t("plan.motif.label")}
-            nameOf={(value) => t(`plan.motif.${value}`)}
-            onChange={(foldMotif) => {
-              onChange({ foldMotif });
-            }}
-            value={look.foldMotif}
-            values={COVER_MOTIFS}
-          />
-          <Choice
-            label={t("plan.ground.label")}
-            nameOf={(value) => t(`plan.ground.${value}`)}
-            onChange={(foldGround) => {
-              onChange({ foldGround });
-            }}
-            value={look.foldGround}
-            values={COVER_GROUNDS}
-          />
-          <div className="flex flex-col gap-1">
-            <TextAreaField
-              label={t("plan.dedication.label")}
-              onChange={onRecipients}
-              placeholder={t("plan.dedication.example")}
-              rows={2}
-              value={recipients}
+        <SwitchRow
+          checked={look.foldCover}
+          onChange={(foldCover) => {
+            onChange({ foldCover });
+          }}
+        >
+          {t("plan.cover")}
+        </SwitchRow>
+        {look.foldCover ? (
+          <>
+            <Choice
+              label={t("plan.motif.label")}
+              nameOf={(value) => t(`plan.motif.${value}`)}
+              onChange={(foldMotif) => {
+                onChange({ foldMotif });
+              }}
+              value={look.foldMotif}
+              values={COVER_MOTIFS}
             />
-            <Note>{t("plan.dedication.hint")}</Note>
-            {surplus > 0 ? (
-              <Note>
-                {t("plan.dedication.most", {
-                  count: surplus,
-                  most: MOST_COVERS,
-                })}
-              </Note>
-            ) : null}
-          </div>
-        </>
-      ) : null}
-      <SwitchRow
-        checked={look.foldRegister}
-        onChange={(foldRegister) => {
-          onChange({ foldRegister });
-        }}
-      >
-        {t("register.title")}
-      </SwitchRow>
+            <Choice
+              label={t("plan.ground.label")}
+              nameOf={(value) => t(`plan.ground.${value}`)}
+              onChange={(foldGround) => {
+                onChange({ foldGround });
+              }}
+              value={look.foldGround}
+              values={COVER_GROUNDS}
+            />
+            <div className="flex flex-col gap-1">
+              <TextAreaField
+                label={t("plan.dedication.label")}
+                onChange={onRecipients}
+                placeholder={t("plan.dedication.example")}
+                rows={2}
+                value={recipients}
+              />
+              <Note>{t("plan.dedication.hint")}</Note>
+              {surplus > 0 ? (
+                <Note>
+                  {t("plan.dedication.most", {
+                    count: surplus,
+                    most: MOST_COVERS,
+                  })}
+                </Note>
+              ) : null}
+            </div>
+          </>
+        ) : null}
+        <SwitchRow
+          checked={look.foldRegister}
+          onChange={(foldRegister) => {
+            onChange({ foldRegister });
+          }}
+        >
+          {t("register.title")}
+        </SwitchRow>
+        <SwitchRow
+          checked={look.foldGaps}
+          onChange={(foldGaps) => {
+            onChange({ foldGaps });
+          }}
+        >
+          {t("plan.gaps.title")}
+        </SwitchRow>
+        <HeldNote counted={counts.gaps} />
+        <SwitchRow
+          checked={look.foldLives}
+          onChange={(foldLives) => {
+            onChange({ foldLives });
+          }}
+        >
+          {t("plan.lives.title")}
+        </SwitchRow>
+        <HeldNote counted={counts.lives} />
+        <SwitchRow
+          checked={look.foldNotes}
+          onChange={(foldNotes) => {
+            onChange({ foldNotes });
+          }}
+        >
+          {t("plan.notes")}
+        </SwitchRow>
+        {counts.notes === 0 ? <Note>{t("plan.full")}</Note> : null}
+      </Fold>
+      {/* Not folded away: what the print lacks is seen before it is saved. */}
       {counts.leftOut > 0 ? (
         <Note>{t("plan.leftOut", { count: counts.leftOut })}</Note>
       ) : null}
-      <SwitchRow
-        checked={look.foldGaps}
-        onChange={(foldGaps) => {
-          onChange({ foldGaps });
-        }}
-      >
-        {t("plan.gaps.title")}
-      </SwitchRow>
-      <HeldNote counted={counts.gaps} />
-      <SwitchRow
-        checked={look.foldLives}
-        onChange={(foldLives) => {
-          onChange({ foldLives });
-        }}
-      >
-        {t("plan.lives.title")}
-      </SwitchRow>
-      <HeldNote counted={counts.lives} />
-      <SwitchRow
-        checked={look.foldNotes}
-        onChange={(foldNotes) => {
-          onChange({ foldNotes });
-        }}
-      >
-        {t("plan.notes")}
-      </SwitchRow>
-      {counts.notes === 0 ? <Note>{t("plan.full")}</Note> : null}
       {blank ? <Note>{t("plan.blank")}</Note> : null}
-    </Fold>
+    </div>
   );
 };
 
