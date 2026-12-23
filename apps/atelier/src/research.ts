@@ -1,3 +1,4 @@
+import { ResearchRefusedError } from "@urahn/core";
 import type { ResearchAdapter, ResearchMatch } from "@urahn/core";
 
 import { isResearchLine } from "./protocol";
@@ -36,10 +37,13 @@ const linesOf = async function* linesOf(
 export const createResearch = (
   request: (url: string, init: RequestInit) => Promise<Response> = fetch
 ): ResearchAdapter => ({
-  findRelatives: async (brief, { onStep, signal }) => {
+  findRelatives: async (brief, { key, onStep, signal }) => {
     const response = await request("/api/research", {
       body: JSON.stringify(brief),
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        Authorization: `Bearer ${key}`,
+        "Content-Type": "application/json",
+      },
       method: "POST",
       signal,
     });
@@ -52,6 +56,8 @@ export const createResearch = (
         onStep(line.step);
       } else if (line.type === "matches") {
         ({ matches } = line);
+      } else if (line.refusal) {
+        throw new ResearchRefusedError(line.refusal);
       }
     }
     if (!matches) {

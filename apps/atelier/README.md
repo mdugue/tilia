@@ -13,12 +13,14 @@ Urahn with agents that search elsewhere. The first piece: "Verwandte finden" on 
 ## Run
 
 ```sh
-AI_GATEWAY_API_KEY=… bun run --filter @urahn/atelier dev    # http://localhost:5174
+bun run --filter @urahn/atelier dev    # http://localhost:5174
 bun run --filter @urahn/atelier probe Clemens 1835          # does WikiTree still answer as expected?
 ```
+
+A search needs a key for the Vercel AI Gateway. It is entered in the section itself, once per browser, and everyone uses their own; the server has none (ADR 019).
 
 The tests need neither key nor network: the model and the source are stood in for. The recorded answers follow WikiTree's documentation; the adapter has not met the live API yet, so run the probe first.
 
 ## Publish
 
-A Vercel project of its own with the root directory `apps/atelier`, `TREE_UTILE_TOKEN` as in the other projects, and the AI Gateway switched on. **Before the first deployment** turn on Deployment Protection for all deployments and set a budget in the gateway: whoever reaches `/api/research` spends money. `ATELIER_MODEL` picks another model.
+A Vercel project of its own with the root directory `apps/atelier` and `TREE_UTILE_TOKEN` as in the other projects. No key for a model belongs in its settings: every search runs on the key of the person who starts it. Turn on Deployment Protection while Atelier is not meant for everyone. `ATELIER_MODEL` picks another model.

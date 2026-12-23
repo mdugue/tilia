@@ -323,6 +323,16 @@ export default {
     failed: "La recherche est impossible pour le moment. Réessayez plus tard.",
     intro:
       "Compare l’arbre avec WikiTree. Le nom, les dates et les proches parents sont envoyés à WikiTree et à un modèle de langage.",
+    key: {
+      hint: "Vos recherches utilisent votre propre clé et vous sont facturées là-bas. Elle reste dans ce navigateur et n’est envoyée au serveur d’Atelier que pour une recherche ; il ne l’enregistre pas.",
+      label: "Votre clé pour Vercel AI Gateway",
+      noCredit: "Le crédit de votre clé ne suffit pas pour la recherche.",
+      refused:
+        "La clé n’a pas été acceptée. Retirez-la et saisissez-en une autre.",
+      remove: "Retirer la clé",
+      save: "Mémoriser la clé",
+      where: "Où en obtenir une ?",
+    },
     missing: "Proches qui manquent ici",
     noRelatives: "La fiche ne nomme aucun proche.",
     nothing: "Aucune fiche correspondante trouvée.",

@@ -79,10 +79,18 @@ export type ResearchStep =
   | { kind: "read"; site: string; what: string }
   | { kind: "review" };
 
+export interface ResearchOptions {
+  /** The user's own key for the model: they pay for their searches. */
+  key: string;
+  onStep: (step: ResearchStep) => void;
+  signal: AbortSignal;
+}
+
 /** Searches public sources for a person; absent where nothing is asked. */
 export interface ResearchAdapter {
+  /** Rejects with `ResearchRefusedError` where the key was turned away. */
   findRelatives: (
     brief: ResearchBrief,
-    options: { onStep: (step: ResearchStep) => void; signal: AbortSignal }
+    options: ResearchOptions
   ) => Promise<ResearchMatch[]>;
 }

@@ -17,6 +17,7 @@ const answer = async (
     new Request("http://localhost/api/research", {
       body: new Uint8Array(await buffer(incoming)),
       headers: {
+        authorization: incoming.headers.authorization ?? "",
         "sec-fetch-site": String(incoming.headers["sec-fetch-site"]),
       },
       method: "POST",
@@ -32,7 +33,7 @@ const answer = async (
 
 /**
  * Answers `/api/research` in `vite dev`, where Vercel runs `api/` once
- * published. Needs `AI_GATEWAY_API_KEY` in the environment.
+ * published. The key comes from the page, as it does there.
  */
 export const researchInDev = (): Plugin => ({
   apply: "serve",

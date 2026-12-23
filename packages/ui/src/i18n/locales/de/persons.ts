@@ -321,6 +321,16 @@ export default {
       "Die Suche ist gerade nicht möglich. Versuch es später noch einmal.",
     intro:
       "Vergleicht den Baum mit WikiTree. Name, Lebensdaten und nächste Verwandte gehen dafür an WikiTree und an ein Sprachmodell.",
+    key: {
+      hint: "Deine Suchen laufen über deinen eigenen Schlüssel und werden dir dort berechnet. Er bleibt in diesem Browser und geht nur bei einer Suche an den Server von Atelier, der ihn nicht speichert.",
+      label: "Dein Schlüssel fürs Vercel AI Gateway",
+      noCredit: "Das Guthaben deines Schlüssels reicht nicht für die Suche.",
+      refused:
+        "Der Schlüssel wurde nicht angenommen. Entferne ihn und trag einen anderen ein.",
+      remove: "Schlüssel entfernen",
+      save: "Schlüssel merken",
+      where: "Woher bekomme ich einen?",
+    },
     missing: "Verwandte, die hier fehlen",
     noRelatives: "Der Eintrag nennt keine Verwandten.",
     nothing: "Kein passender Eintrag gefunden.",

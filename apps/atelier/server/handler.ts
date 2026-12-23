@@ -1,10 +1,12 @@
-import type { ResearchBrief } from "@urahn/core";
+import type { ResearchBrief, ResearchRefusal } from "@urahn/core";
+import { createGateway } from "ai";
+import type { LanguageModel } from "ai";
 import { z } from "zod";
 
 import type { ResearchLine } from "../src/protocol.ts";
 import { DEFAULT_MODEL, findRelatives } from "./agents.ts";
-import type { ResearchDeps } from "./agents.ts";
 import { createWikiTree } from "./wikitree.ts";
+import type { WikiTree } from "./wikitree.ts";
 
 const MAX_TEXT = 300;
 const MAX_RELATIVES = 40;
@@ -31,7 +33,7 @@ const briefSchema: z.ZodType<ResearchBrief> = z.object({
     .max(MAX_RELATIVES),
 });
 
-/** A page of another site must not spend our budget through a visitor. */
+/** Only our own page may use this server, not another site's. */
 const isFromOurPage = (request: Request): boolean =>
   request.headers.get("sec-fetch-site") === "same-origin";
 
@@ -43,7 +45,41 @@ const briefOf = async (request: Request): Promise<ResearchBrief | null> => {
   }
 };
 
-export type HandlerDeps = Partial<Pick<ResearchDeps, "model" | "wikiTree">>;
+const BEARER = /^Bearer (?<key>[\w.-]{8,512})$/u;
+
+/**
+ * The user's own key. There is no other: without it nothing is asked, so a
+ * search is never paid for by whoever runs this server. It is used for this
+ * one request, neither kept nor logged.
+ */
+const keyOf = (request: Request): string | null =>
+  BEARER.exec(request.headers.get("authorization") ?? "")?.groups?.key ?? null;
+
+const REFUSALS: Partial<Record<number, ResearchRefusal>> = {
+  401: "key",
+  402: "credit",
+  403: "key",
+};
+
+/** The gateway's errors carry the status it answered with. */
+const refusalOf = (error: unknown): ResearchRefusal | null => {
+  if (
+    error instanceof Error &&
+    "statusCode" in error &&
+    typeof error.statusCode === "number"
+  ) {
+    return REFUSALS[error.statusCode] ?? null;
+  }
+  return null;
+};
+
+const modelFor = (key: string): LanguageModel =>
+  createGateway({ apiKey: key })(process.env.ATELIER_MODEL || DEFAULT_MODEL);
+
+export interface HandlerDeps {
+  modelOf?: (key: string) => LanguageModel;
+  wikiTree?: WikiTree;
+}
 
 /**
  * Answers a brief with one JSON object per line: every step as it happens,
@@ -51,13 +87,14 @@ export type HandlerDeps = Partial<Pick<ResearchDeps, "model" | "wikiTree">>;
  */
 export const handleResearch = async (
   request: Request,
-  {
-    model = process.env.ATELIER_MODEL || DEFAULT_MODEL,
-    wikiTree = createWikiTree(),
-  }: HandlerDeps = {}
+  { modelOf = modelFor, wikiTree = createWikiTree() }: HandlerDeps = {}
 ): Promise<Response> => {
   if (!isFromOurPage(request)) {
     return new Response(null, { status: 403 });
+  }
+  const key = keyOf(request);
+  if (!key) {
+    return new Response(null, { status: 401 });
   }
   const brief = await briefOf(request);
   if (!brief) {
@@ -78,7 +115,7 @@ export const handleResearch = async (
       };
       try {
         const matches = await findRelatives(brief, {
-          model,
+          model: modelOf(key),
           onStep: (step) => {
             say({ step, type: "step" });
           },
@@ -94,7 +131,7 @@ export const handleResearch = async (
             error instanceof Error ? error.name : "unknown"
           );
         }
-        say({ type: "failed" });
+        say({ refusal: refusalOf(error), type: "failed" });
       }
       if (!signal.aborted) {
         controller.close();

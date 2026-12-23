@@ -5,22 +5,31 @@
 //     └─────stop───────┘
 //
 // "found" and "failed" can start again. Leaving "searching" ends the request.
+import { ResearchRefusedError } from "@urahn/core";
 import type {
   ResearchAdapter,
   ResearchBrief,
   ResearchMatch,
+  ResearchRefusal,
   ResearchStep,
 } from "@urahn/core";
 import { createActor, createAsyncLogic, setup, types } from "xstate";
 
+export interface ResearchAsk {
+  brief: ResearchBrief;
+  key: string;
+}
+
 export interface FindContext {
-  brief: ResearchBrief | null;
+  ask: ResearchAsk | null;
   matches: readonly ResearchMatch[];
+  /** Why the last search was turned away, where the user can mend it. */
+  refusal: ResearchRefusal | null;
   steps: readonly ResearchStep[];
 }
 
-const start = ({ event }: { event: { brief: ResearchBrief } }) => ({
-  context: { brief: event.brief, matches: [], steps: [] },
+const start = ({ event }: { event: { ask: ResearchAsk } }) => ({
+  context: { ask: event.ask, matches: [], refusal: null, steps: [] },
   target: "searching",
 });
 
@@ -35,10 +44,11 @@ const createFindMachine = (
           input,
           signal,
         }: {
-          input: { brief: ResearchBrief };
+          input: ResearchAsk;
           signal: AbortSignal;
         }) =>
           await findRelatives(input.brief, {
+            key: input.key,
             onStep: (step) => {
               // What a search that was ended still says is about no other.
               if (!signal.aborted) {
@@ -52,13 +62,13 @@ const createFindMachine = (
     schemas: {
       context: types<FindContext>(),
       events: {
-        start: types<{ brief: ResearchBrief }>(),
+        start: types<{ ask: ResearchAsk }>(),
         step: types<{ step: ResearchStep }>(),
         stop: types<object>(),
       },
     },
   }).createMachine({
-    context: { brief: null, matches: [], steps: [] },
+    context: { ask: null, matches: [], refusal: null, steps: [] },
     initial: "idle",
     states: {
       failed: { on: { start } },
@@ -67,16 +77,24 @@ const createFindMachine = (
       searching: {
         invoke: {
           input: ({ context }) => {
-            if (!context.brief) {
-              throw new Error("A search needs a brief.");
+            if (!context.ask) {
+              throw new Error("A search needs a brief and a key.");
             }
-            return { brief: context.brief };
+            return context.ask;
           },
           onDone: ({ event }) => ({
             context: { matches: event.output },
             target: "found",
           }),
-          onError: () => ({ target: "failed" }),
+          onError: ({ event }) => ({
+            context: {
+              refusal:
+                event.error instanceof ResearchRefusedError
+                  ? event.error.refusal
+                  : null,
+            },
+            target: "failed",
+          }),
           src: "find",
         },
         on: {

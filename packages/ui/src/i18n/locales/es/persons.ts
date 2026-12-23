@@ -324,6 +324,15 @@ export default {
     failed: "La búsqueda no es posible en este momento. Inténtalo más tarde.",
     intro:
       "Compara el árbol con WikiTree. El nombre, las fechas y los parientes más cercanos se envían a WikiTree y a un modelo de lenguaje.",
+    key: {
+      hint: "Tus búsquedas usan tu propia clave y se te cobran allí. Se queda en este navegador y solo se envía al servidor de Atelier al buscar; el servidor no la guarda.",
+      label: "Tu clave para Vercel AI Gateway",
+      noCredit: "El saldo de tu clave no alcanza para la búsqueda.",
+      refused: "La clave no fue aceptada. Quítala e introduce otra.",
+      remove: "Quitar la clave",
+      save: "Recordar la clave",
+      where: "¿Dónde consigo una?",
+    },
     missing: "Parientes que faltan aquí",
     noRelatives: "La entrada no nombra parientes.",
     nothing: "No se encontró ninguna entrada que coincida.",

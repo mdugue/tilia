@@ -322,6 +322,15 @@ export default {
     failed: "A busca não é possível agora. Tente mais tarde.",
     intro:
       "Compara a árvore com o WikiTree. O nome, as datas e os parentes mais próximos são enviados ao WikiTree e a um modelo de linguagem.",
+    key: {
+      hint: "Suas buscas usam a sua própria chave e são cobradas de você lá. Ela fica neste navegador e só vai ao servidor do Atelier durante uma busca; o servidor não a guarda.",
+      label: "Sua chave para o Vercel AI Gateway",
+      noCredit: "O crédito da sua chave não basta para a busca.",
+      refused: "A chave não foi aceita. Remova-a e informe outra.",
+      remove: "Remover a chave",
+      save: "Lembrar a chave",
+      where: "Onde consigo uma?",
+    },
     missing: "Parentes que faltam aqui",
     noRelatives: "O registro não cita parentes.",
     nothing: "Nenhum registro correspondente encontrado.",

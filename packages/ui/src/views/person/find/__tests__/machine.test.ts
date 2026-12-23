@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 
+import { ResearchRefusedError } from "@urahn/core";
 import type {
   ResearchAdapter,
   ResearchBrief,
@@ -21,6 +22,7 @@ const BRIEF: ResearchBrief = {
   },
   relatives: [],
 };
+const ASK = { brief: BRIEF, key: "own-key" };
 const REVIEW: ResearchStep = { kind: "review" };
 
 /** A search that waits until the test lets it end. */
@@ -53,7 +55,7 @@ const settle = async (): Promise<void> => {
 
 test("steps come in while it searches, then what was found", async () => {
   const { calls, find } = createSearch();
-  find.send({ brief: BRIEF, type: "start" });
+  find.send({ ask: ASK, type: "start" });
   calls[0]?.say(REVIEW);
   expect(find.getSnapshot().value).toBe("searching");
   expect(find.getSnapshot().context.steps).toEqual([REVIEW]);
@@ -64,10 +66,10 @@ test("steps come in while it searches, then what was found", async () => {
 
 test("a search that is stopped is ended and says nothing more", async () => {
   const { calls, find } = createSearch();
-  find.send({ brief: BRIEF, type: "start" });
+  find.send({ ask: ASK, type: "start" });
   find.send({ type: "stop" });
   expect(calls[0]?.signal.aborted).toBe(true);
-  find.send({ brief: BRIEF, type: "start" });
+  find.send({ ask: ASK, type: "start" });
   calls[0]?.say(REVIEW);
   calls[0]?.end([]);
   await settle();
@@ -77,10 +79,21 @@ test("a search that is stopped is ended and says nothing more", async () => {
 
 test("a failure can be followed by another try", async () => {
   const { calls, find } = createSearch();
-  find.send({ brief: BRIEF, type: "start" });
+  find.send({ ask: ASK, type: "start" });
   calls[0]?.end(new Error("gone"));
   await settle();
   expect(find.getSnapshot().value).toBe("failed");
-  find.send({ brief: BRIEF, type: "start" });
+  find.send({ ask: ASK, type: "start" });
   expect(calls).toHaveLength(2);
+});
+
+test("a key that is turned away is told apart from other failures", async () => {
+  const { calls, find } = createSearch();
+  find.send({ ask: ASK, type: "start" });
+  calls[0]?.end(new ResearchRefusedError("key"));
+  await settle();
+  expect(find.getSnapshot().value).toBe("failed");
+  expect(find.getSnapshot().context.refusal).toBe("key");
+  find.send({ ask: ASK, type: "start" });
+  expect(find.getSnapshot().context.refusal).toBeNull();
 });

@@ -319,6 +319,15 @@ export default {
     failed: "The search is not possible right now. Try again later.",
     intro:
       "Compares the tree with WikiTree. The name, life dates and closest relatives go to WikiTree and to a language model.",
+    key: {
+      hint: "Your searches run on your own key and are billed to you there. It stays in this browser and goes to the Atelier server only for a search; the server does not store it.",
+      label: "Your key for the Vercel AI Gateway",
+      noCredit: "The credit on your key is not enough for the search.",
+      refused: "The key was not accepted. Remove it and enter another one.",
+      remove: "Remove key",
+      save: "Remember key",
+      where: "Where do I get one?",
+    },
     missing: "Relatives missing here",
     noRelatives: "The entry names no relatives.",
     nothing: "No matching entry found.",

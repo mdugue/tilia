@@ -41,6 +41,8 @@ export const STORAGE_KEYS = {
   posterWall: "tilia.poster-wall",
   /** The project list of the web app (`apps/web/src/platform/registry.ts`). */
   projects: "tilia.projects.v1",
+  /** The user's own key for the model, in Urahn Atelier (ADR 019). */
+  researchKey: "tilia.research-key",
   /** Check options and the ignored issues of every project. */
   sanity: "tilia.sanity",
   /** Width of the sidebar (`autoSaveId` in `shell/project-shell.tsx`). */

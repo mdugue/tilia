@@ -63,6 +63,9 @@ e2e(
     const route = `/person/${app.demo.personId(JOHANN)}`;
     const page = await openRoute(app, route, JOHANN);
     const find = region(page, t("persons:find.title"));
+    // The search runs on the user's own key, asked for once.
+    await find.getByLabel(t("persons:find.key.label")).fill("vck_own-key");
+    await button(find, t("persons:find.key.save")).click();
     await button(find, t("persons:find.start")).click();
 
     const missing = byRole(find, "list", t("persons:find.missing"));
@@ -79,6 +82,7 @@ e2e(
     await expect(find.getByText(t("persons:find.complete"))).toBeVisible();
 
     await app.reopen();
+    await expect(button(page, t("persons:find.key.remove"))).toBeVisible();
     await linkStarting(page, "Hans Adam Lindner").first().click();
     await expect(pageTitle(page, "Hans Adam Lindner")).toBeVisible();
     await expect(

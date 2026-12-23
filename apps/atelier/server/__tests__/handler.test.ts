@@ -8,6 +8,7 @@ import { handleResearch } from "../handler.ts";
 import { createWikiTree } from "../wikitree.ts";
 import { parametersOf, PEOPLE, SEARCH } from "./family.ts";
 
+const KEY = "vck_test-key";
 const nothing = { date: null, place: null };
 const BRIEF: ResearchBrief = {
   language: "de",
@@ -32,12 +33,15 @@ const wikiTree = createWikiTree(async (_url, init) => {
 type Turn = { tool: string; input: unknown } | { answer: unknown };
 
 /** A model that says these turns, one after the other. */
-const scripted = (turns: Turn[]) => {
+const scripted = (turns: Turn[], failure?: Error) => {
   const prompts: string[] = [];
   const model = new MockLanguageModelV4({
     doGenerate: async ({ prompt }) => {
       prompts.push(JSON.stringify(prompt));
       const turn = turns[prompts.length - 1];
+      if (failure) {
+        throw failure;
+      }
       if (!turn) {
         throw new Error("The model was asked more often than expected.");
       }
@@ -74,21 +78,29 @@ const scripted = (turns: Turn[]) => {
 };
 
 /** The app's side and the server's side, without a network between them. */
-const search = async (turns: Turn[]) => {
-  const { model, prompts } = scripted(turns);
+const search = async (turns: Turn[], failure?: Error) => {
+  const { model, prompts } = scripted(turns, failure);
+  const keys: string[] = [];
   const steps: ResearchStep[] = [];
   const research = createResearch(async (url, init) => {
     const request = new Request(new URL(url, "http://localhost"), init);
     request.headers.set("sec-fetch-site", "same-origin");
-    return await handleResearch(request, { model, wikiTree });
+    return await handleResearch(request, {
+      modelOf: (key) => {
+        keys.push(key);
+        return model;
+      },
+      wikiTree,
+    });
   });
   const matches = await research.findRelatives(BRIEF, {
+    key: KEY,
     onStep: (step) => {
       steps.push(step);
     },
     signal: new AbortController().signal,
   });
-  return { matches, prompts, steps };
+  return { keys, matches, prompts, steps };
 };
 
 const match = (id: string) => ({
@@ -98,11 +110,15 @@ const match = (id: string) => ({
   id,
 });
 
-const ask = async (body: unknown, site: string) => {
+const ask = async (
+  body: unknown,
+  site: string,
+  authorization = `Bearer ${KEY}`
+) => {
   const { status } = await handleResearch(
     new Request("http://localhost/api/research", {
       body: JSON.stringify(body),
-      headers: { "sec-fetch-site": site },
+      headers: { authorization, "sec-fetch-site": site },
       method: "POST",
     })
   );
@@ -111,7 +127,7 @@ const ask = async (body: unknown, site: string) => {
 
 describe("handleResearch", () => {
   test("searches, reads, has the match reviewed and streams the steps", async () => {
-    const { matches, prompts, steps } = await search([
+    const { keys, matches, prompts, steps } = await search([
       { input: { birthYear: 1801, surname: "Meier" }, tool: "searchPersons" },
       { input: { id: "Meier-1" }, tool: "readEntry" },
       { answer: { matches: [match("Meier-1")] } },
@@ -128,6 +144,8 @@ describe("handleResearch", () => {
       objections: ["Der Ort ist häufig."],
       record: { person: { id: "Meier-1" }, site: "WikiTree" },
     });
+    // It runs on the key that came with the request.
+    expect(keys).toEqual([KEY]);
     // The relatives come from the source, all of them.
     expect(matches[0]?.record.relatives).toHaveLength(4);
     // The sceptic is not told why the researcher chose the entry.
@@ -150,4 +168,20 @@ describe("handleResearch", () => {
     expect(await ask(BRIEF, "cross-site")).toBe(403);
     expect(await ask({ person: "Johann" }, "same-origin")).toBe(400);
   });
+
+  test("asks nothing without a key of the user's own", async () => {
+    expect(await ask(BRIEF, "same-origin", "")).toBe(401);
+    expect(await ask(BRIEF, "same-origin", "Bearer ")).toBe(401);
+  });
+
+  test.each([
+    [401, "key"],
+    [402, "credit"],
+  ] as const)(
+    "a provider answering %d says it is the %s",
+    async (statusCode, refusal) => {
+      const failure = Object.assign(new Error("no"), { statusCode });
+      await expect(search([], failure)).rejects.toMatchObject({ refusal });
+    }
+  );
 });
