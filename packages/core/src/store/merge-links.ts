@@ -1,5 +1,9 @@
 import { citationLinks, mediaLinks, researchNotes } from "../schema";
-import type { GedcomExtensionNode, TargetKind } from "../schema";
+import type {
+  GedcomExtensionNode,
+  ParentRelation,
+  TargetKind,
+} from "../schema";
 import { targetKey } from "../snapshot/types";
 import type {
   CitationLink,
@@ -99,9 +103,10 @@ export const tieForBoth = saidByBoth<PersonAssociation, "roleDetail">(
 );
 
 /**
- * Lets the first row `there` that means the same thing (`isSame`) and does
- * not contradict `row` speak for it too. Gives that row's id and what has to
- * be written to it, `null` where `row` has to stay a row of its own.
+ * Lets a row `there` that means the same thing (`isSame`) and does not
+ * contradict `row` speak for it too: one that says all of it already, else
+ * the first that can be filled in. Gives that row's id and what has to be
+ * written to it, `null` where `row` has to stay a row of its own.
  */
 export const foldInto = <Row extends { id: string }, Said extends Partial<Row>>(
   there: Row[],
@@ -109,40 +114,56 @@ export const foldInto = <Row extends { id: string }, Said extends Partial<Row>>(
   isSame: (kept: Row) => boolean,
   forBoth: (kept: Row, other: Row) => Said | null
 ): { id: string; patch: Said | null } | null => {
-  for (const [index, kept] of there.entries()) {
+  const fitting = there.flatMap((kept, index) => {
     const both = isSame(kept) ? forBoth(kept, row) : null;
-    if (both) {
-      there[index] = { ...kept, ...both };
-      return { id: kept.id, patch: saysAll(kept, both) ? null : both };
-    }
+    return both ? [{ both, index, isFull: saysAll(kept, both), kept }] : [];
+  });
+  const twin = fitting.find((found) => found.isFull) ?? fitting[0];
+  if (!twin) {
+    return null;
   }
-  return null;
+  there[twin.index] = { ...twin.kept, ...twin.both };
+  return { id: twin.kept.id, patch: twin.isFull ? null : twin.both };
 };
+
+/** The two partner places of a family. */
+export type Slot = 1 | 2;
+
+type ChildSaid = Pick<
+  FamilyChild,
+  "extensions" | "relationToPartner1" | "relationToPartner2"
+>;
 
 /**
  * A child twice in one family: a relation nobody knew is taken from the
  * other row. `other` names its relations by the places of the row kept.
+ * `places` are those with a partner in the family each row comes from: at
+ * an empty one "biological" is what a new row holds, and nobody said it.
+ * Left out where both rows are of one family.
  */
 export const childForBoth = (
   kept: FamilyChild,
-  other: Pick<
-    FamilyChild,
-    "extensions" | "relationToPartner1" | "relationToPartner2"
-  >
-): Pick<
-  FamilyChild,
-  "extensions" | "relationToPartner1" | "relationToPartner2"
-> => ({
-  extensions: joinedNodes(kept.extensions, other.extensions),
-  relationToPartner1:
-    kept.relationToPartner1 === "unknown"
-      ? other.relationToPartner1
-      : kept.relationToPartner1,
-  relationToPartner2:
-    kept.relationToPartner2 === "unknown"
-      ? other.relationToPartner2
-      : kept.relationToPartner2,
-});
+  other: ChildSaid,
+  places?: { kept: ReadonlySet<Slot>; other: ReadonlySet<Slot> }
+): ChildSaid => {
+  const relationAt = (slot: Slot): ParentRelation => {
+    const column = slot === 1 ? "relationToPartner1" : "relationToPartner2";
+    const isSaid = (relation: ParentRelation, by?: ReadonlySet<Slot>) =>
+      !by || by.has(slot) || relation !== "biological";
+    const said = [
+      ...(isSaid(kept[column], places?.kept) ? [kept[column]] : []),
+      ...(isSaid(other[column], places?.other) ? [other[column]] : []),
+    ];
+    return (
+      said.find((relation) => relation !== "unknown") ?? said[0] ?? kept[column]
+    );
+  };
+  return {
+    extensions: joinedNodes(kept.extensions, other.extensions),
+    relationToPartner1: relationAt(1),
+    relationToPartner2: relationAt(2),
+  };
+};
 
 /**
  * Moves links from record to record within one merge. It remembers what it

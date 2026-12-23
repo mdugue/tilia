@@ -197,3 +197,71 @@ test("a child twice in a family takes over a relation that was known once", asyn
     },
   ]);
 });
+
+test("a picture told twice already gets no third telling", async () => {
+  const { after, kept: keptId } = await mergedTwins((tx, { kept, other }) => {
+    const picture = addPicture(tx);
+    linkMedia(tx, picture, { id: kept, kind: "person" });
+    for (const id of [kept, other]) {
+      linkMedia(
+        tx,
+        picture,
+        { id, kind: "person" },
+        { caption: "Hochzeit", cropRect: FACE }
+      );
+    }
+  });
+  expect(
+    after.mediaLinksByTarget
+      .get(`person:${keptId}`)
+      ?.map((link) => link.caption)
+  ).toEqual([null, "Hochzeit"]);
+});
+
+// A family with one parent says nothing about the other place: "biological"
+// there is only what a new row holds.
+const RELATIONS = [
+  { alone: "biological", couple: "unknown", expected: "unknown" },
+  { alone: "biological", couple: "adopted", expected: "adopted" },
+  { alone: "foster", couple: "unknown", expected: "foster" },
+] as const;
+
+for (const { alone, couple, expected } of RELATIONS) {
+  for (const keeps of ["alone", "couple"] as const) {
+    test(`${alone} at an empty place and ${couple} are ${expected}, ${keeps} kept`, async () => {
+      const store = await open();
+      const ids = await store.write((tx) => {
+        const partner1Id = addPerson(tx, { name: { given: "Karl" } });
+        const partner2Id = addPerson(tx, { name: { given: "Maria" } });
+        const child = addPerson(tx, { name: { given: "Anna" } });
+        const ofOne = addFamily(tx, { partner1Id });
+        // The places the other way round: the mapping has to follow.
+        const ofTwo = addFamily(tx, {
+          partner1Id: partner2Id,
+          partner2Id: partner1Id,
+        });
+        addChild(tx, ofOne, child, { relationToPartner2: alone });
+        addChild(tx, ofTwo, child, { relationToPartner1: couple });
+        return { child, ofOne, ofTwo, partner2Id };
+      });
+      const [keepId, otherId] =
+        keeps === "alone" ? [ids.ofOne, ids.ofTwo] : [ids.ofTwo, ids.ofOne];
+      const before = await store.snapshot();
+      await store.write((tx) => {
+        mergeFamilies(tx, before, keepId, [otherId]);
+      });
+      const after = await store.snapshot();
+      const [row, ...more] = after.familiesByChild.get(ids.child) ?? [];
+      expect(more).toEqual([]);
+      const place = after.partnersByFamily
+        .get(keepId)
+        ?.find((partner) => partner.personId === ids.partner2Id)?.slot;
+      expect(
+        place === 1 ? row?.relationToPartner1 : row?.relationToPartner2
+      ).toBe(expected);
+      expect(
+        place === 1 ? row?.relationToPartner2 : row?.relationToPartner1
+      ).toBe("biological");
+    });
+  }
+}

@@ -464,6 +464,16 @@ e2e("what is typed outlives another width of the window", async (app) => {
   await given.fill("Sabina");
   await page.setViewportSize({ height: 800, width: 600 });
   await expect(given).toHaveValue("Sabina");
+  // The frame is still the one with the sidebar, and so is its button.
+  const sidebar = page.getByRole("navigation", {
+    exact: true,
+    name: t("shell:nav.label"),
+  });
+  await expect(sidebar).toBeVisible();
+  await button(page, t("shell:sidebar.toggle")).click();
+  await expect(sidebar).toBeHidden();
+  await button(page, t("shell:sidebar.toggle")).click();
+  await expect(sidebar).toBeVisible();
   await page.setViewportSize({ height: 800, width: 1280 });
   await expect(given).toHaveValue("Sabina");
   await page.setViewportSize({ height: 800, width: 600 });

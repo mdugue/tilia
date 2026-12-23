@@ -23,6 +23,7 @@ import {
   fact,
   seededStore,
 } from "../../../../components/editors/__tests__/fixture";
+import { personMedia } from "../../../../components/panels/media-gallery";
 import {
   applyDraft,
   createFromDraft,
@@ -574,6 +575,42 @@ describe("person draft: media and notes", () => {
       "Taufeintrag",
     ]);
     expect(after.media.has(photo)).toBe(true);
+  });
+
+  test("of a picture linked twice, only the region that is shown changes", async () => {
+    const { store, ids } = await seededStore();
+    const photo = await catalogue(store, "photo");
+    const region = { height: 0.2, width: 0.2, x: 0.1, y: 0.1 };
+    const other = { ...region, x: 0.6 };
+    await store.write((tx) => {
+      const target = { id: ids.anna, kind: "person" } as const;
+      linkMedia(tx, photo, target, { cropRect: region });
+      linkMedia(tx, photo, target, { cropRect: other, sortOrder: 1 });
+      tx.update(persons, ids.anna, { primaryMediaId: photo });
+    });
+    const before = await store.snapshot();
+    const stored = draftFromSnapshot(before, ids.anna);
+    const [first, second] = linksOf(before, ids.anna);
+    const chosen = { ...region, y: 0.3 };
+    expect(
+      planDraft(before, ids.anna, {
+        ...stored,
+        mediaCrops: { [photo]: chosen },
+      })
+    ).toEqual([{ cropRect: chosen, linkId: first?.id ?? "", op: "set-crop" }]);
+    // The page shows the picture once, and it stays the portrait as long as
+    // one of the links does.
+    expect(personMedia(before, ids.anna).map((item) => item.id)).toEqual([
+      photo,
+    ]);
+    const removedMediaLinks = [first?.id ?? ""];
+    expect(
+      effectivePortrait(before, ids.anna, { ...stored, removedMediaLinks })
+    ).toBe(photo);
+    removedMediaLinks.push(second?.id ?? "");
+    expect(
+      effectivePortrait(before, ids.anna, { ...stored, removedMediaLinks })
+    ).toBeNull();
   });
 
   test("notes are added, changed and deleted in the same step", async () => {

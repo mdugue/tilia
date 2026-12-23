@@ -84,6 +84,22 @@ const rowsOf = (
   return rows;
 };
 
+/**
+ * What the page shows while it is read. A file linked twice, with two
+ * regions, looks the same twice: it is shown once for each caption.
+ */
+const shownRowsOf = (rows: readonly Row[]): Row[] =>
+  rows.filter((row, index) =>
+    rows.every(
+      (other, at) =>
+        at === index ||
+        other.item.id !== row.item.id ||
+        (row.caption
+          ? other.caption !== row.caption || at > index
+          : !other.caption && at > index)
+    )
+  );
+
 interface MediaRowProps extends SectionProps {
   row: Row;
   readOnly: boolean;
@@ -107,6 +123,7 @@ const MediaRow = ({ row, draft, patch, readOnly }: MediaRowProps) => {
           ) : null
         }
         item={item}
+        place={`rail:${row.key}`}
       />
     );
   }
@@ -201,6 +218,7 @@ const MediaRow = ({ row, draft, patch, readOnly }: MediaRowProps) => {
       }
       gone={row.removed}
       item={item}
+      place={`rail:${row.key}`}
     />
   );
 };
@@ -299,10 +317,10 @@ export const MediaSection = ({
   const { t } = useTranslation("persons");
   const snapshot = useSnapshot();
   const { add, busy, pick } = useAddMedia(personId, patch);
-  const rows = useMemo(
-    () => rowsOf(snapshot, personId, draft),
-    [snapshot, personId, draft]
-  );
+  const rows = useMemo(() => {
+    const all = rowsOf(snapshot, personId, draft);
+    return readOnly ? shownRowsOf(all) : all;
+  }, [snapshot, personId, draft, readOnly]);
   if (readOnly && rows.length === 0) {
     return null;
   }

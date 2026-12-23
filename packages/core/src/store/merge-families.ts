@@ -3,6 +3,7 @@ import type { ParentRelation } from "../schema";
 import type { Family, FamilyChild, TreeSnapshot } from "../snapshot/types";
 import { extensionsTakingIn, identitiesOf } from "./merge";
 import { childForBoth, LinkMover, saysAll } from "./merge-links";
+import type { Slot } from "./merge-links";
 import type { Tx } from "./tx";
 
 /*
@@ -13,8 +14,6 @@ import type { Tx } from "./tx";
  * becomes one (`merge-links.ts`). Two weddings stay two weddings until the
  * user decides.
  */
-
-type Slot = 1 | 2;
 
 const SLOTS: readonly Slot[] = [1, 2];
 
@@ -149,8 +148,8 @@ const relationsAfter = (
 interface Kept {
   familyId: string;
   partners: Map<Slot, string>;
-  /** Child person → their row. */
-  childRows: Map<string, FamilyChild>;
+  /** Child person → their row, and the places it said a relation to. */
+  childRows: Map<string, { places: ReadonlySet<Slot>; row: FamilyChild }>;
   sortOrder: number;
   links: LinkMover;
   identities: string[];
@@ -160,13 +159,15 @@ interface Kept {
 
 const keptOf = (tx: Tx, snapshot: TreeSnapshot, keep: Family): Kept => {
   const children = snapshot.childrenByFamily.get(keep.id) ?? [];
+  const partners = partnerMap(snapshot, keep.id);
+  const places = new Set(partners.keys());
   return {
-    childRows: new Map(children.map((child) => [child.childId, child])),
+    childRows: new Map(children.map((row) => [row.childId, { places, row }])),
     extensions: keep.extensions,
     familyId: keep.id,
     identities: [],
     links: new LinkMover(tx, snapshot),
-    partners: partnerMap(snapshot, keep.id),
+    partners,
     sortOrder: Math.max(-1, ...children.map((child) => child.sortOrder)) + 1,
     type: keep.type,
   };
@@ -201,20 +202,31 @@ const moveChildren = (
   otherId: string,
   mapping: Map<Slot, Slot>
 ): void => {
+  const places = new Set(
+    [...partnerMap(snapshot, otherId).keys()].flatMap(
+      (slot) => mapping.get(slot) ?? []
+    )
+  );
   for (const child of snapshot.childrenByFamily.get(otherId) ?? []) {
     const moved = { ...child, ...relationsAfter(child, mapping) };
-    const keptRow = kept.childRows.get(child.childId);
-    if (keptRow) {
+    const there = kept.childRows.get(child.childId);
+    if (there) {
       // What hangs on the parentage stays, at the row that is kept.
-      kept.links.all("family_child", child.id, keptRow.id);
-      const both = childForBoth(keptRow, moved);
-      if (!saysAll(keptRow, both)) {
-        kept.childRows.set(child.childId, { ...keptRow, ...both });
-        tx.update(familyChildren, keptRow.id, both);
+      kept.links.all("family_child", child.id, there.row.id);
+      const both = childForBoth(there.row, moved, {
+        kept: there.places,
+        other: places,
+      });
+      kept.childRows.set(child.childId, {
+        places: new Set([...there.places, ...places]),
+        row: { ...there.row, ...both },
+      });
+      if (!saysAll(there.row, both)) {
+        tx.update(familyChildren, there.row.id, both);
       }
       tx.remove(familyChildren, child.id);
     } else {
-      kept.childRows.set(child.childId, moved);
+      kept.childRows.set(child.childId, { places, row: moved });
       tx.update(familyChildren, child.id, {
         familyId: kept.familyId,
         relationToPartner1: moved.relationToPartner1,

@@ -144,17 +144,20 @@ export const MediaAdd = ({
   );
 };
 
-/** The media items linked to one record, in the order they were linked. */
+/**
+ * The media items linked to one record, in the order they were linked, each
+ * once: a merge can leave two links to one file (two captions, two regions).
+ */
 export const linkedMedia = (
   snapshot: TreeSnapshot,
   target: Target
-): MediaItem[] =>
-  (
-    snapshot.mediaLinksByTarget.get(targetKey(target.kind, target.id)) ?? []
-  ).flatMap((link) => {
-    const item = snapshot.media.get(link.mediaId);
-    return item ? [item] : [];
-  });
+): MediaItem[] => {
+  const links =
+    snapshot.mediaLinksByTarget.get(targetKey(target.kind, target.id)) ?? [];
+  return [...new Set(links.map((link) => link.mediaId))].flatMap(
+    (mediaId) => snapshot.media.get(mediaId) ?? []
+  );
+};
 
 /** A person's pictures and documents, the portrait first. */
 export const personMedia = (
