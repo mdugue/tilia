@@ -51,7 +51,7 @@ const ProblemPage = ({
       data-slot="problem-page"
     >
       <div className="mx-auto flex min-h-full max-w-2xl flex-col gap-8 px-5 py-12 sm:px-6 md:py-20">
-        <Logo className="size-14" detailed />
+        <Logo className="size-12" detailed />
         <div className="flex flex-col gap-3" role="alert">
           <h1 className="font-display text-3xl leading-tight sm:text-4xl">
             {title}

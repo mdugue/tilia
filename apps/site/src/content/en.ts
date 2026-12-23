@@ -1394,7 +1394,7 @@ export const en: SiteText = {
     description:
       "Urahn is family tree software for macOS, Windows and the browser that you can simply start with. Your tree stays with you: no account, no cloud. Reads GEDCOM from Ancestry, MyHeritage and other programs.",
     imageAlt:
-      "Urahn showing the family tree of a family across four generations.",
+      "The Urahn app icon, rings cut from paper, next to the line “Family history that explains itself.”",
     locale: "en_GB",
     title: "Genealogy software without the cloud",
   },
@@ -1564,7 +1564,8 @@ export const en: SiteText = {
         },
         { file: "/shots/persons-en-dark.webp", label: "List of persons, dark" },
         { file: "/og-en.png", label: "Picture for shared links" },
-        { file: "/favicon.svg", label: "Mark (SVG)" },
+        { file: "/logo.svg", label: "Mark (SVG)" },
+        { file: "/app-icon.png", label: "App icon (PNG)" },
       ],
       text: "The pictures show an invented sample family and may be used for reports about Urahn.",
       title: "Pictures",

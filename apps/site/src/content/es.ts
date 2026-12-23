@@ -1396,7 +1396,7 @@ export const es: SiteText = {
     description:
       "Urahn es un programa de árbol genealógico para macOS, Windows y el navegador con el que empiezas sin más. Tu árbol se queda contigo: sin cuenta, sin nube. Lee GEDCOM de Ancestry, MyHeritage y otros programas.",
     imageAlt:
-      "Urahn mostrando el árbol genealógico de una familia a lo largo de cuatro generaciones.",
+      "El icono de Urahn, unos anillos de papel, junto a la frase «Genealogía que se explica sola.»",
     locale: "es_ES",
     title: "Programa de genealogía sin nube",
   },
@@ -1578,7 +1578,8 @@ export const es: SiteText = {
           label: "Lista de personas, oscuro",
         },
         { file: "/og-en.png", label: "Imagen para enlaces compartidos" },
-        { file: "/favicon.svg", label: "Logotipo (SVG)" },
+        { file: "/logo.svg", label: "Logotipo (SVG)" },
+        { file: "/app-icon.png", label: "Icono de la app (PNG)" },
       ],
       text: "Las imágenes muestran una familia de ejemplo inventada y se pueden usar en artículos sobre Urahn. Las capturas de pantalla muestran la interfaz en inglés.",
       title: "Imágenes",
