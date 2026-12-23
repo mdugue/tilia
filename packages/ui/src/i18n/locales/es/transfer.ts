@@ -89,25 +89,6 @@ export default {
     stay: "Seguir trabajando aquí",
     took: "Estado de «{{name}}» cargado",
   },
-  folder: {
-    problem: {
-      failed: {
-        action: "Reintentar",
-        line: "Carpeta no guardada",
-        text: "Urahn no ha podido escribir los últimos cambios en la carpeta del proyecto. Solo se conservan mientras esta pestaña siga abierta. Con el próximo cambio, Urahn lo intentará de nuevo por sí solo.",
-      },
-      missing: {
-        action: "Reintentar",
-        line: "Carpeta no disponible",
-        text: "Urahn ya no encuentra la carpeta del proyecto. Puede que se haya movido o eliminado, o que el disco no esté conectado. Los últimos cambios solo se conservan mientras esta pestaña siga abierta.",
-      },
-      "not-allowed": {
-        action: "Permitir el acceso",
-        line: "Permitir el acceso a la carpeta",
-        text: "Ahora mismo Urahn no tiene permiso para escribir en la carpeta del proyecto. Los últimos cambios solo se conservan mientras esta pestaña siga abierta.",
-      },
-    },
-  },
   merge: {
     action: "Importar",
     title: "Importar «{{name}}»",
@@ -334,7 +315,6 @@ export default {
     evictable:
       "Si falta espacio, el navegador también puede eliminarlo por su cuenta.",
     fileKept: "Urahn mantiene el archivo al día por sí solo.",
-    folder: "Está en una carpeta de tu equipo.",
     memory:
       "Ahora mismo este navegador no le da a Urahn un almacenamiento permanente. El proyecto solo se conserva hasta que cierres o recargues la pestaña.",
     persisted: "El navegador se ha comprometido a no eliminarlo por su cuenta.",

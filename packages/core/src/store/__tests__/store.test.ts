@@ -25,7 +25,8 @@ import {
   removeMediaLink,
   updateName,
 } from "../commands";
-import { HISTORY_KEEP, META_KEYS, openTreeStore } from "../store";
+import { META_KEYS } from "../meta-keys";
+import { HISTORY_KEEP, openTreeStore } from "../store";
 
 const setup = async () => {
   let clock = 1_700_000_000_000;

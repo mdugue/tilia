@@ -67,6 +67,14 @@ export default {
     search: "Rechercher des familles",
     type: "Type",
   },
+  ties: {
+    action: "Fusionner",
+    description:
+      "Les deux fiches de cette famille se contredisent au sujet de ces enfants. Votre choix est conservé.",
+    inMerge: "Les fiches se contredisent au sujet de ces enfants",
+    question: "{{child}}, enfant de {{parent}}",
+    title: "Qu’est-ce qui est exact ?",
+  },
   title: "Familles",
   unknownPartner: "personne inconnue",
   page: {

@@ -6,6 +6,7 @@ import type {
   SanitySeverity,
 } from "@urahn/core";
 
+import { collatorFor } from "../../lib/collator";
 import { isRecord } from "../../lib/stored";
 
 export const SEVERITIES: readonly SanitySeverity[] = [
@@ -147,7 +148,8 @@ const bySeverityThenCode = (a: SanityIssue, b: SanityIssue): number =>
 
 const groupBySeverity = (
   issues: readonly SanityIssue[],
-  nameOf: NameOf
+  nameOf: NameOf,
+  locale: string
 ): IssueGroup[] =>
   SEVERITIES.map((severity) => ({
     issues: issues
@@ -155,7 +157,10 @@ const groupBySeverity = (
       .toSorted(
         (a, b) =>
           bySeverityThenCode(a, b) ||
-          primaryName(a, nameOf).localeCompare(primaryName(b, nameOf))
+          collatorFor(locale).compare(
+            primaryName(a, nameOf),
+            primaryName(b, nameOf)
+          )
       ),
     key: `severity:${severity}`,
     personId: null,
@@ -169,7 +174,8 @@ const worstRank = (group: IssueGroup): number =>
 
 const groupByPerson = (
   issues: readonly SanityIssue[],
-  nameOf: NameOf
+  nameOf: NameOf,
+  locale: string
 ): IssueGroup[] => {
   const groups = new Map<string, IssueGroup>();
   for (const issue of issues) {
@@ -195,7 +201,7 @@ const groupByPerson = (
       (a, b) =>
         worstRank(a) - worstRank(b) ||
         b.issues.length - a.issues.length ||
-        nameOfGroup(a).localeCompare(nameOfGroup(b))
+        collatorFor(locale).compare(nameOfGroup(a), nameOfGroup(b))
     );
 };
 
@@ -206,11 +212,12 @@ const groupByPerson = (
 export const groupIssues = (
   issues: readonly SanityIssue[],
   mode: GroupMode,
-  nameOf: NameOf
+  nameOf: NameOf,
+  locale = "de"
 ): IssueGroup[] =>
   mode === "severity"
-    ? groupBySeverity(issues, nameOf)
-    : groupByPerson(issues, nameOf);
+    ? groupBySeverity(issues, nameOf, locale)
+    : groupByPerson(issues, nameOf, locale);
 
 export type ListRow =
   | { kind: "lead"; key: string }

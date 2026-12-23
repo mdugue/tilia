@@ -91,25 +91,6 @@ export default {
     stay: "Continuer ici",
     took: "État chargé depuis «\u00A0{{name}}\u00A0»",
   },
-  folder: {
-    problem: {
-      failed: {
-        action: "Réessayer",
-        line: "Dossier non enregistré",
-        text: "Urahn n’a pas pu écrire les dernières modifications dans le dossier du projet. Elles ne sont conservées que tant que cet onglet reste ouvert. Urahn réessaiera de lui-même à la prochaine modification.",
-      },
-      missing: {
-        action: "Réessayer",
-        line: "Dossier inaccessible",
-        text: "Urahn ne trouve plus le dossier du projet. Il a peut-être été déplacé ou supprimé, ou le disque n’est pas connecté. Les dernières modifications ne sont conservées que tant que cet onglet reste ouvert.",
-      },
-      "not-allowed": {
-        action: "Autoriser l’accès",
-        line: "Autoriser l’accès au dossier",
-        text: "Urahn n’a pas le droit d’écrire dans le dossier du projet pour le moment. Les dernières modifications ne sont conservées que tant que cet onglet reste ouvert.",
-      },
-    },
-  },
   merge: {
     action: "Importer",
     title: "Importer «\u00A0{{name}}\u00A0»",
@@ -340,7 +321,6 @@ export default {
     evictable:
       "Si l’espace vient à manquer, le navigateur peut aussi le supprimer de lui-même.",
     fileKept: "Urahn tient le fichier à jour de lui-même.",
-    folder: "Se trouve dans un dossier de votre ordinateur.",
     memory:
       "Ce navigateur n’accorde pour l’instant aucun stockage durable à Urahn. Le projet n’est conservé que jusqu’à la fermeture ou au rechargement de l’onglet.",
     persisted: "Le navigateur s’est engagé à ne pas le supprimer de lui-même.",

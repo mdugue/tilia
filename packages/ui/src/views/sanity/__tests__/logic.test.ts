@@ -95,6 +95,23 @@ describe("groupIssues", () => {
     expect(groupIssues([], "severity", nameOf)).toEqual([]);
   });
 
+  test("names stand in the order of the app's language", () => {
+    const names = ["Zorn", "Öz", "Olsen"];
+    const issues = ISSUES.slice(0, names.length).map((finding, index) => ({
+      ...finding,
+      id: String(index),
+      personIds: [names[index] ?? ""],
+      severity: "error" as const,
+    }));
+    const order = (locale: string) =>
+      groupIssues(issues, "person", (id) => id, locale).map(
+        (group) => group.personId
+      );
+    expect(order("de")).toEqual(["Olsen", "Öz", "Zorn"]);
+    // Swedish has Ö as a letter of its own, after Z.
+    expect(order("sv")).toEqual(["Olsen", "Zorn", "Öz"]);
+  });
+
   test("by person: the primary person, worst and most findings first", () => {
     const groups = groupIssues(ISSUES, "person", nameOf);
     expect(groups.map((group) => group.personId)).toEqual([

@@ -113,10 +113,6 @@ export default {
       text: "Una carpeta de proyecto termina en .urahn y contiene el archivo tree.sqlite.",
       title: "«{{folder}}» no es un proyecto de Urahn",
     },
-    "open-elsewhere": {
-      text: "Ciérralo allí y podrás abrirlo aquí.",
-      title: "El proyecto está abierto en otro programa",
-    },
     "open-in-tab": {
       text: "Ciérralo allí y podrás eliminarlo.",
       title: "El proyecto está abierto en otra pestaña",

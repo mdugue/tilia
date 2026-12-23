@@ -90,8 +90,8 @@ const useHints = ({
     searched
   );
   const rows = useMemo(
-    () => flattenGroups(groupIssues(visible, groupMode, nameOf)),
-    [visible, groupMode, nameOf]
+    () => flattenGroups(groupIssues(visible, groupMode, nameOf, locale)),
+    [visible, groupMode, nameOf, locale]
   );
   const kept = useMemo(() => summarizeKept(keptDetails(snapshot)), [snapshot]);
   const keptIgnored = kept.total > 0 && kept.total <= keptLeftAt(ignoredIds);

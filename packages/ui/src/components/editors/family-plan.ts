@@ -3,12 +3,13 @@ import {
   addFamily,
   addPartner,
   canMergeFamilies,
+  ChildTies,
   familiesOfCouple,
   familyChildren,
   familyPartners,
   mergeFamilies,
 } from "@urahn/core";
-import type { FamilyType, TreeSnapshot, Tx } from "@urahn/core";
+import type { FamilyType, TieAnswer, TreeSnapshot, Tx } from "@urahn/core";
 
 export type PartnerSlot = 1 | 2;
 
@@ -29,7 +30,13 @@ export type FamilyPlan =
    * The person would make a couple that already has a family: the two
    * families become one instead (D-120).
    */
-  | { kind: "merge-family"; keepId: string; otherId: string }
+  | {
+      kind: "merge-family";
+      keepId: string;
+      otherId: string;
+      /** Which ties of children are right where the two families differ. */
+      ties?: readonly TieAnswer[];
+    }
   | {
       kind: "none";
       reason: "family-full" | "already-linked" | "self" | "couple-exists";
@@ -333,7 +340,13 @@ export const applyFamilyPlan = (
         "A merge of two families needs the tree it was planned on"
       );
     }
-    mergeFamilies(tx, snapshot, plan.keepId, [plan.otherId]);
+    mergeFamilies(
+      tx,
+      snapshot,
+      plan.keepId,
+      [plan.otherId],
+      new ChildTies(plan.ties)
+    );
     return plan.keepId;
   }
   if (plan.kind === "fill-slot") {

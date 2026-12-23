@@ -28,7 +28,8 @@ import {
   mergePersons,
   personWeight,
 } from "../merge";
-import { META_KEYS, openTreeStore } from "../store";
+import { META_KEYS } from "../meta-keys";
+import { openTreeStore } from "../store";
 
 const setup = async () => {
   let clock = 1_700_000_000_000;

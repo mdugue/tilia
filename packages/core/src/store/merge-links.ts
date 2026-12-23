@@ -139,11 +139,17 @@ type ChildSaid = Pick<
  * other row. `other` names its relations by the places of the row kept.
  * `places` are those with a partner in the family each row comes from: at
  * an empty one "biological" is what a new row holds, and nobody said it.
- * Left out where both rows are of one family.
+ * Left out where both rows are of one family. Two known relations that
+ * differ are for `settle` to decide.
  */
 export const childForBoth = (
   kept: FamilyChild,
   other: ChildSaid,
+  settle: (
+    slot: Slot,
+    kept: ParentRelation,
+    other: ParentRelation
+  ) => ParentRelation,
   places?: { kept: ReadonlySet<Slot>; other: ReadonlySet<Slot> }
 ): ChildSaid => {
   const relationAt = (slot: Slot): ParentRelation => {
@@ -154,9 +160,10 @@ export const childForBoth = (
       ...(isSaid(kept[column], places?.kept) ? [kept[column]] : []),
       ...(isSaid(other[column], places?.other) ? [other[column]] : []),
     ];
-    return (
-      said.find((relation) => relation !== "unknown") ?? said[0] ?? kept[column]
-    );
+    const [first, second] = said.filter((relation) => relation !== "unknown");
+    return first && second && first !== second
+      ? settle(slot, first, second)
+      : (first ?? said[0] ?? kept[column]);
   };
   return {
     extensions: joinedNodes(kept.extensions, other.extensions),

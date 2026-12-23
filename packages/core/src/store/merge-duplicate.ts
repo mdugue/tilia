@@ -15,6 +15,8 @@ import type {
   TreeRows,
   TreeSnapshot,
 } from "../snapshot/types";
+import { ChildTies } from "./child-ties";
+import type { TieAnswer, TieClash } from "./child-ties";
 import { applyActions, recordAction, replayActions } from "./draft";
 import type { DraftAction } from "./draft";
 import { mergePersons } from "./merge";
@@ -45,6 +47,8 @@ export interface DuplicateMerge extends MergedPair {
   eventIds?: readonly string[];
   primaryMediaId?: string | null;
   sex?: Sex;
+  /** The ties of children that are right where two records differ. */
+  ties?: readonly TieAnswer[];
 }
 
 /** Details of an event; two events that share them say the same. */
@@ -289,7 +293,11 @@ const foldAlike = <T>(
   }
 };
 
-const mergePair = (steps: Steps, { keepId, otherId }: MergedPair): void => {
+const mergePair = (
+  steps: Steps,
+  { keepId, otherId }: MergedPair,
+  ties: ChildTies
+): void => {
   const { snapshot } = steps;
   const namesOf = (id: string) =>
     (snapshot.namesByPerson.get(id) ?? []).map((name) => name.id);
@@ -298,7 +306,7 @@ const mergePair = (steps: Steps, { keepId, otherId }: MergedPair): void => {
     names: [namesOf(keepId), namesOf(otherId)],
   } as const;
   steps.run((tx, now) => {
-    mergePersons(tx, now, keepId, otherId);
+    mergePersons(tx, now, keepId, otherId, ties);
   });
   foldAlike(steps, EVENTS, ...before.events);
   foldAlike(steps, NAMES, ...before.names);
@@ -397,7 +405,8 @@ const nextFamilies = (
 
 const mergeSameFamilies = (
   steps: Steps,
-  personIds: readonly string[]
+  personIds: readonly string[],
+  ties: ChildTies
 ): void => {
   for (
     let pair = nextFamilies(steps.snapshot, personIds);
@@ -408,7 +417,7 @@ const mergeSameFamilies = (
     const kept = familyEvents(steps.snapshot, keepId);
     const others = familyEvents(steps.snapshot, otherId);
     steps.run((tx, snapshot) => {
-      mergeFamilies(tx, snapshot, keepId, [otherId]);
+      mergeFamilies(tx, snapshot, keepId, [otherId], ties);
     });
     foldAlike(steps, EVENTS, kept, others);
   }
@@ -440,7 +449,8 @@ const settleParentage = (steps: Steps, personIds: readonly string[]): void => {
           aloneId,
           coupleId
         )) {
-          const both = childForBoth(twin, row);
+          // Both rows name one kind of parentage: there is nothing to settle.
+          const both = childForBoth(twin, row, (_slot, first) => first);
           if (!saysAll(twin, both)) {
             tx.update(familyChildren, twin.id, both);
           }
@@ -486,6 +496,67 @@ const applyChoices = (steps: Steps, merge: DuplicateMerge): void => {
   });
 };
 
+/** The steps of a merge up to the choices; `ties` learns what differs. */
+const mergedSteps = (
+  rows: TreeRows,
+  merge: Pick<DuplicateMerge, "keepId" | "otherId" | "relatives">,
+  now: number,
+  ties: ChildTies
+): Steps => {
+  const pairs = [...merge.relatives, merge];
+  const ids = pairs.flatMap((pair) => [pair.keepId, pair.otherId]);
+  if (new Set(ids).size !== ids.length) {
+    throw new Error("mergeDuplicate needs each person in one pair only");
+  }
+  const steps = new Steps(rows, now);
+  for (const pair of pairs) {
+    mergePair(steps, pair, ties);
+  }
+  const kept = pairs.map((pair) => pair.keepId);
+  mergeSameFamilies(steps, kept, ties);
+  settleParentage(steps, kept);
+  return steps;
+};
+
+/** Whether any family around these persons knows two kinds of parentage. */
+const knowsTwoTies = (
+  snapshot: TreeSnapshot,
+  personIds: readonly string[]
+): boolean => {
+  const known = new Set(
+    personIds
+      .flatMap((id) => [
+        ...(snapshot.familiesByPartner.get(id) ?? []),
+        ...(snapshot.familiesByChild.get(id) ?? []).map((row) => row.familyId),
+      ])
+      .flatMap((familyId) => childrenIn(snapshot, familyId))
+      .flatMap((row) => [row.relationToPartner1, row.relationToPartner2])
+  );
+  known.delete("unknown");
+  return known.size > 1;
+};
+
+/**
+ * Where the records say different things about a child of the families that
+ * become one, before merging. `snapshot` is what `rows` make.
+ */
+export const duplicateTieClashes = (
+  rows: TreeRows,
+  snapshot: TreeSnapshot,
+  merge: Pick<DuplicateMerge, "keepId" | "otherId" | "relatives">
+): TieClash[] => {
+  const ids = [...merge.relatives, merge].flatMap((pair) => [
+    pair.keepId,
+    pair.otherId,
+  ]);
+  if (!knowsTwoTies(snapshot, ids)) {
+    return [];
+  }
+  const ties = new ChildTies();
+  mergedSteps(rows, merge, 0, ties);
+  return ties.clashes;
+};
+
 /**
  * Merges two records of a person as one undoable change: first the
  * relatives named as recorded twice, then the person, then the families
@@ -496,18 +567,7 @@ export const mergeDuplicate = (
   rows: TreeRows,
   merge: DuplicateMerge
 ): void => {
-  const pairs = [...merge.relatives, merge];
-  const ids = pairs.flatMap((pair) => [pair.keepId, pair.otherId]);
-  if (new Set(ids).size !== ids.length) {
-    throw new Error("mergeDuplicate needs each person in one pair only");
-  }
-  const steps = new Steps(rows, tx.now);
-  for (const pair of pairs) {
-    mergePair(steps, pair);
-  }
-  const kept = pairs.map((pair) => pair.keepId);
-  mergeSameFamilies(steps, kept);
-  settleParentage(steps, kept);
+  const steps = mergedSteps(rows, merge, tx.now, new ChildTies(merge.ties));
   applyChoices(steps, merge);
   replayActions(tx, steps.actions);
 };

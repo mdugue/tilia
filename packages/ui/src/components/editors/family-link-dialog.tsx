@@ -1,5 +1,5 @@
 import { toast } from "@ui-sdk/react/toast";
-import { addPerson } from "@urahn/core";
+import { addPerson, tieClashesOf } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 import { useMemo } from "react";
 
@@ -8,6 +8,7 @@ import { useLabels } from "../../lib/labels";
 import { run } from "../../lib/run";
 import { mutate, useSnapshot } from "../../state/app";
 import { namesFromText } from "../person-picker/create";
+import { askTies } from "./child-ties";
 import { applyFamilyPlan, planLink } from "./family-plan";
 import type { LinkRequest } from "./family-plan";
 import { likelySurnames } from "./likely-surnames";
@@ -84,13 +85,26 @@ export const FamilyLinkDialog = ({
     if (!request) {
       return;
     }
-    const plan = planLink(snapshot, request, pickedId);
+    let plan = planLink(snapshot, request, pickedId);
     if (plan.kind === "none") {
       toast.error(t(`link.refused.${plan.reason}`));
       return;
     }
+    if (plan.kind === "merge-family") {
+      const clashes = tieClashesOf(snapshot, plan.keepId, [plan.otherId]);
+      if (clashes.length > 0) {
+        // The search is answered; the question takes its place.
+        onClose();
+      }
+      const ties = await askTies(clashes);
+      if (!ties) {
+        return;
+      }
+      plan = { ...plan, ties };
+    }
+    const settled = plan;
     const done = await run(async () => {
-      await mutate((tx) => applyFamilyPlan(tx, plan, pickedId, snapshot));
+      await mutate((tx) => applyFamilyPlan(tx, settled, pickedId, snapshot));
       return true;
     });
     if (done && plan.kind === "merge-family") {

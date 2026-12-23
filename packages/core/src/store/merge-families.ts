@@ -1,6 +1,9 @@
 import { events, families, familyChildren, familyPartners } from "../schema";
 import type { ParentRelation } from "../schema";
 import type { Family, FamilyChild, TreeSnapshot } from "../snapshot/types";
+import { ChildTies } from "./child-ties";
+import type { TieAnswer, TieClash } from "./child-ties";
+import { recordAction } from "./draft";
 import { extensionsTakingIn, identitiesOf } from "./merge";
 import { childForBoth, LinkMover, saysAll } from "./merge-links";
 import type { Slot } from "./merge-links";
@@ -200,7 +203,8 @@ const moveChildren = (
   snapshot: TreeSnapshot,
   kept: Kept,
   otherId: string,
-  mapping: Map<Slot, Slot>
+  mapping: Map<Slot, Slot>,
+  ties: ChildTies
 ): void => {
   const places = new Set(
     [...partnerMap(snapshot, otherId).keys()].flatMap(
@@ -213,10 +217,17 @@ const moveChildren = (
     if (there) {
       // What hangs on the parentage stays, at the row that is kept.
       kept.links.all("family_child", child.id, there.row.id);
-      const both = childForBoth(there.row, moved, {
-        kept: there.places,
-        other: places,
-      });
+      const both = childForBoth(
+        there.row,
+        moved,
+        (slot, first, second) => {
+          const parentId = kept.partners.get(slot);
+          return parentId
+            ? ties.settle(child.childId, parentId, first, second)
+            : first;
+        },
+        { kept: there.places, other: places }
+      );
       kept.childRows.set(child.childId, {
         places: new Set([...there.places, ...places]),
         row: { ...there.row, ...both },
@@ -242,11 +253,12 @@ const takeIn = (
   tx: Tx,
   snapshot: TreeSnapshot,
   kept: Kept,
-  other: Family
+  other: Family,
+  ties: ChildTies
 ): void => {
   const mapping = placeMapping(kept.partners, partnerMap(snapshot, other.id));
   movePartners(tx, snapshot, kept, other.id, mapping);
-  moveChildren(tx, snapshot, kept, other.id, mapping);
+  moveChildren(tx, snapshot, kept, other.id, mapping, ties);
   for (const event of snapshot.eventsByFamily.get(other.id) ?? []) {
     tx.update(events, event.id, { familyId: kept.familyId });
   }
@@ -271,7 +283,8 @@ export const mergeFamilies = (
   tx: Tx,
   snapshot: TreeSnapshot,
   keepId: string,
-  otherIds: readonly string[]
+  otherIds: readonly string[],
+  ties = new ChildTies()
 ): void => {
   const keep = snapshot.families.get(keepId);
   if (!keep || otherIds.length === 0) {
@@ -284,7 +297,7 @@ export const mergeFamilies = (
   for (const otherId of otherIds) {
     const other = snapshot.families.get(otherId);
     if (other) {
-      takeIn(tx, snapshot, kept, other);
+      takeIn(tx, snapshot, kept, other, ties);
     }
   }
   tx.update(families, keepId, {
@@ -297,6 +310,22 @@ export const mergeFamilies = (
   });
 };
 
+/** Where the families say different things about a child, before merging. */
+export const tieClashesOf = (
+  snapshot: TreeSnapshot,
+  keepId: string,
+  otherIds: readonly string[]
+): TieClash[] => {
+  if (otherIds.length === 0 || !canMergeAll(snapshot, keepId, otherIds)) {
+    return [];
+  }
+  const ties = new ChildTies();
+  recordAction((tx) => {
+    mergeFamilies(tx, snapshot, keepId, otherIds, ties);
+  }, 0);
+  return ties.clashes;
+};
+
 /**
  * Merges every family of a couple into the oldest one, as one change.
  * Returns the family that stays, or `null` when the two have fewer than
@@ -306,12 +335,13 @@ export const mergeCoupleFamilies = (
   tx: Tx,
   snapshot: TreeSnapshot,
   firstId: string,
-  secondId: string
+  secondId: string,
+  answers: readonly TieAnswer[] = []
 ): string | null => {
   const [keepId, ...others] = familiesOfCouple(snapshot, firstId, secondId);
   if (!keepId || others.length === 0) {
     return null;
   }
-  mergeFamilies(tx, snapshot, keepId, others);
+  mergeFamilies(tx, snapshot, keepId, others, new ChildTies(answers));
   return keepId;
 };

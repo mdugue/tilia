@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 
 import { parseDate } from "../../dates";
+import { familyChildren } from "../../schema";
 import {
   childrenOf,
   citationsFor,
@@ -8,6 +9,7 @@ import {
   parentsOf,
   partnersOf,
 } from "../../snapshot";
+import type { TreeSnapshot } from "../../snapshot";
 import { createBunSqliteTestAdapter } from "../../testing";
 import { pairRelatives } from "../../tree-merge/match";
 import {
@@ -18,7 +20,7 @@ import {
   addPerson,
   addSource,
 } from "../commands";
-import { mergeDuplicate } from "../merge-duplicate";
+import { duplicateTieClashes, mergeDuplicate } from "../merge-duplicate";
 import { openTreeStore } from "../store";
 import type { Tx } from "../tx";
 
@@ -263,5 +265,46 @@ test("a child of the father alone gets no mother by the merge", async () => {
   expect(parentIds(ids.emma)).toEqual([ids.father]);
   expect(parentIds(ids.karl).toSorted()).toEqual(
     [ids.father, ids.anna].toSorted()
+  );
+});
+
+const familyOf = (snapshot: TreeSnapshot, childId: string) =>
+  snapshot.familiesByChild.get(childId)?.[0];
+
+test("a child told in two ways is asked about, and the answer holds", async () => {
+  const { ids, store } = await setup();
+  const [a, b] = ids;
+  const start = await store.snapshot();
+  await store.write((tx) => {
+    tx.update(familyChildren, familyOf(start, b.karl)?.id ?? "", {
+      relationToPartner1: "adopted",
+    });
+  });
+  const merge = {
+    keepId: a.anna,
+    otherId: b.anna,
+    relatives: [
+      { keepId: a.johann, otherId: b.johann },
+      { keepId: a.karl, otherId: b.karl },
+    ],
+  };
+  const rows = await store.rows();
+  const clashes = duplicateTieClashes(rows, await store.snapshot(), merge);
+  expect(clashes).toHaveLength(1);
+  expect(clashes[0]).toMatchObject({ childId: a.karl, parentId: a.johann });
+  expect(clashes[0]?.relations.toSorted()).toEqual(["adopted", "biological"]);
+
+  await store.write((tx) => {
+    mergeDuplicate(tx, rows, {
+      ...merge,
+      ties: [{ childId: a.karl, parentId: a.johann, relation: "adopted" }],
+    });
+  });
+  const after = parentsOf(await store.snapshot(), a.karl);
+  expect(after.find((link) => link.parentId === a.johann)?.relation).toBe(
+    "adopted"
+  );
+  expect(after.find((link) => link.parentId === a.anna)?.relation).toBe(
+    "biological"
   );
 });
