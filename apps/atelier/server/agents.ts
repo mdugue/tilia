@@ -3,7 +3,7 @@ import type { LanguageModel } from "ai";
 import { z } from "zod";
 
 import type {
-  NewspaperPassage,
+  Passage,
   RecordPerson,
   ResearchBrief,
   ResearchMatch,
@@ -13,22 +13,24 @@ import type {
   ResearchResult,
   ResearchStep,
 } from "../src/research/types.ts";
-import { NEWSPAPERS } from "./newspapers.ts";
-import type { Newspapers } from "./newspapers.ts";
+import type { PassageSource } from "./passages.ts";
 import { WIKITREE } from "./wikitree.ts";
 import type { WikiTree } from "./wikitree.ts";
 
 /*
- * Three agents (ADR 019). The researcher looks for the person at WikiTree
- * and the reader in old newspapers, at the same time and without knowing of
- * each other, so what agrees in the end was found twice. The sceptic reads
- * each find without knowing why it was chosen, looks for what speaks against
- * it and holds the newspapers against the entries. None of them writes a
+ * Four agents (ADR 019). The researcher looks for the person at WikiTree,
+ * the reader in old newspapers and the archivist among the files of German
+ * archives, at the same time and without knowing of each other, so what
+ * agrees in the end was found twice. The sceptic reads each find without
+ * knowing why it was chosen, looks for what speaks against it and holds
+ * newspapers and files against the entries. None of them writes a
  * name, a date or a relative: those come from what the source returned.
  */
 
 /** Each agent runs on a model of its own, so one can be changed alone. */
 export interface AgentModels {
+  /** Searches the archives. */
+  archivist: LanguageModel;
   /** Searches the newspapers. */
   reader: LanguageModel;
   /** Searches WikiTree. */
@@ -84,13 +86,26 @@ How to work:
 
 Answer with at most ${MAX_NOTICES} notices that may be about the person, the best first. "quote" is the notice itself, copied letter by letter from the page as you read it, mistakes included; start and end with the notice. "likely" needs at least two independent details besides the name. Each reason is one short sentence that names the detail on both sides.`;
 
-const SCEPTIC = `You review genealogical identifications. You get a person from a family tree and one find, an entry of an online tree or a notice from an old newspaper, and look for what speaks against them being the same person: dates, places, relatives and names that do not fit, and namesakes the entry could be instead.
+const ARCHIVIST = `You are a careful genealogist who knows German archives. You are given a person from a family tree and look among the files of German archives (state, city, church, university and company archives) for files about the same person or their closest family: emigration, estates and wills, guardianship, marriage permits, citizenship, taxes, land and houses, court cases, personnel, students, denazification. You see what the finding aid says of a file, not the file itself.
+
+${RULES}
+
+How to work:
+- Search with one given name and the birth name first, within the years of the person's life. An estate file may be a few years younger than the death; a file may cover the person as a child in the parents' name.
+- With many hits add a place, an occupation or a word such as "Auswanderung", "Nachlass", "Testament", "Vormundschaft" or "Heirat". With none try a spelling variant or "misread", the married name, a parent or the partner. Vary only one thing at a time.
+- A long description lists many people: read it around the name before you judge it.
+- Most files name nobody but officials, authors or firms. A name alone is no find: place, date of birth, occupation or relatives have to fit, and the years of the file have to fit the person's life.
+- If the person lived outside the German-speaking countries, say so by finding nothing. Finding nothing is a good answer.
+
+Answer with at most ${MAX_NOTICES} files that may be about the person, the best first. "quote" is what the finding aid says of them, copied letter by letter as you read it; from a long list only the part about the person and their family. "likely" needs at least two independent details besides the name. Each reason is one short sentence that names the detail on both sides.`;
+
+const SCEPTIC = `You review genealogical identifications. You get a person from a family tree and one find, an entry of an online tree, a notice from an old newspaper or an archive's description of a file, and look for what speaks against them being the same person: dates, places, relatives and names that do not fit, and namesakes the entry could be instead.
 
 ${RULES}
 
 Say only what you can point to in the data. Missing details are not an objection. No objection is a good answer. Each objection is one short sentence. "holds" is false only if a detail contradicts so clearly that they are most likely two persons.
 
-If notices from newspapers come with an entry, hold each against the entry, not against the tree: "supports" where a detail besides the name appears in both, "contradicts" where a detail in one rules out the other. Leave out a notice that says neither. The reason names the detail.`;
+If notices from newspapers or archives come with an entry, hold each against the entry, not against the tree: "supports" where a detail besides the name appears in both, "contradicts" where a detail in one rules out the other. Leave out a notice that says neither. The reason names the detail.`;
 
 const reasons = z.array(z.string()).describe("Short sentences, at most six.");
 
@@ -105,14 +120,14 @@ const researcherAnswer = z.object({
   ),
 });
 
-const readerAnswer = z.object({
+const passagesAnswer = z.object({
   notices: z.array(
     z.object({
       agrees: reasons,
       confidence: z.enum(["likely", "possible"]),
       differs: reasons,
-      id: z.string().describe("The page's id."),
-      quote: z.string().describe("The notice, copied from the page."),
+      id: z.string().describe("The id of the page or file."),
+      quote: z.string().describe("The words about the person, copied."),
     })
   ),
 });
@@ -153,13 +168,20 @@ const describeRecord = ({ person, relatives }: ResearchRecord): string =>
     ),
   ].join("\n");
 
-/** One page with its text; `text` is what the source's machine read. */
-const describePassage = ({ date, id, page, paper, text }: NewspaperPassage) =>
-  `${id}: ${paper}, ${date ?? "?"}, page ${page ?? "?"}\n${text}`;
+/** One page or file with its text, as the source has it. */
+const describePassage = (passage: Passage): string => {
+  const { archive, date, id, kind, page, text, title } = passage;
+  const where =
+    kind === "archive"
+      ? [archive, title, `file ${page ?? "?"}`, date ?? "no years given"]
+      : [title, date ?? "?", `page ${page ?? "?"}`];
+  return `${id}: ${where.filter(Boolean).join(", ")}\n${text}`;
+};
 
 export interface ResearchDeps {
+  archives: PassageSource;
   models: AgentModels;
-  newspapers: Newspapers;
+  newspapers: PassageSource;
   wikiTree: WikiTree;
   onStep: (step: ResearchStep) => void;
   signal?: AbortSignal;
@@ -365,43 +387,50 @@ const quoteIn = (texts: readonly string[], quote: string): string | null => {
     : null;
 };
 
-const searchNewspapers = async (
+/** An agent that searches texts, and where. */
+interface PassageAgent {
+  instructions: string;
+  model: LanguageModel;
+  /** What the agent is told of its two tools. */
+  tells: { read: string; search: string };
+  source: PassageSource;
+}
+
+const searchPassages = async (
   brief: ResearchBrief,
-  { models, newspapers, onStep, signal }: ResearchDeps,
+  { instructions, model, source, tells }: PassageAgent,
+  { onStep, signal }: ResearchDeps,
   ask: Ask
 ): Promise<ResearchNotice[]> => {
+  const { site } = source;
   /**
-   * What the source showed of each page in this run, in a hit or when it was
+   * What the source showed of each text in this run, in a hit or when it was
    * read: only that can be quoted.
    */
-  const read = new Map<
-    string,
-    { passage: NewspaperPassage; texts: string[] }
-  >();
-  const keep = (passage: NewspaperPassage) => {
+  const read = new Map<string, { passage: Passage; texts: string[] }>();
+  const keep = (passage: Passage) => {
     const texts = read.get(passage.id)?.texts ?? [];
     read.set(passage.id, {
       passage,
       texts: [...texts, passage.text.replaceAll(SPACES, " ")],
     });
   };
-  const reader = new ToolLoopAgent({
-    instructions: READER,
-    model: models.reader,
-    output: Output.object({ schema: readerAnswer }),
+  const agent = new ToolLoopAgent({
+    instructions,
+    model,
+    output: Output.object({ schema: passagesAnswer }),
     providerOptions: CACHED,
     reasoning: "medium",
     stopWhen: isStepCount(MAX_STEPS),
     tools: {
-      readPage: tool({
-        description:
-          "Reads the text of one page around every place where a word stands.",
+      readText: tool({
+        description: tells.read,
         execute: async ({ id, word }, { abortSignal }) => {
-          onStep({ kind: "read", site: NEWSPAPERS, what: word });
+          onStep({ kind: "read", site, what: word });
           return await ask(async () => {
-            const passage = await newspapers.read(id, word, abortSignal);
+            const passage = await source.read(id, word, abortSignal);
             if (!passage) {
-              return "This page does not have the word as written.";
+              return "This text does not have the word as written.";
             }
             keep(passage);
             return describePassage(passage);
@@ -414,27 +443,23 @@ const searchNewspapers = async (
             .describe("As it stands in the hit, misread letters included."),
         }),
       }),
-      searchPages: tool({
-        description:
-          "Searches the pages of historical German newspapers. Gives the number of hits and the first of them with the text around the name.",
+      searchTexts: tool({
+        description: tells.search,
         execute: async (query, { abortSignal }) => {
           onStep({
             kind: "search",
-            site: NEWSPAPERS,
+            site,
             what: [query.given, query.surname, ...(query.words ?? [])]
               .filter(Boolean)
               .join(" "),
           });
           return await ask(async () => {
-            const { passages, total } = await newspapers.search(
-              query,
-              abortSignal
-            );
+            const { passages, total } = await source.search(query, abortSignal);
             for (const passage of passages) {
               keep(passage);
             }
             return passages.length > 0
-              ? [`${total} pages.`, ...passages.map(describePassage)].join(
+              ? [`${total} hits.`, ...passages.map(describePassage)].join(
                   "\n\n"
                 )
               : "No hits.";
@@ -446,53 +471,75 @@ const searchNewspapers = async (
           misread: z
             .boolean()
             .optional()
-            .describe("Also find the surname with one letter misread."),
+            .describe("Also find the surname with one letter different."),
           surname: z.string(),
           toYear: z.number().int().optional(),
           words: z
             .array(z.string())
             .max(3)
             .optional()
-            .describe("Further words that must stand on the page."),
+            .describe("Further words that must stand in the text."),
         }),
       }),
     },
   });
-  const { output } = await reader.generate({
+  const { output } = await agent.generate({
     abortSignal: signal,
     prompt: taskFor(brief),
   });
   const found = new Map<string, ResearchNotice>();
   for (const { agrees, confidence, differs, id, quote } of output.notices) {
-    const page = read.get(id);
-    const text = page && quoteIn(page.texts, quote);
+    const known = read.get(id);
+    const text = known && quoteIn(known.texts, quote);
     if (text && found.size < MAX_NOTICES) {
       found.set(id, {
         agrees: agrees.slice(0, MAX_REASONS),
         confidence,
         differs: differs.slice(0, MAX_REASONS),
         objections: [],
-        passage: { ...page.passage, text },
-        site: NEWSPAPERS,
+        passage: { ...known.passage, text },
+        site,
       });
     }
   }
   return [...found.values()];
 };
 
+const readerOf = ({ models, newspapers }: ResearchDeps): PassageAgent => ({
+  instructions: READER,
+  model: models.reader,
+  source: newspapers,
+  tells: {
+    read: "Reads the text of one page around every place where a word stands.",
+    search:
+      "Searches the pages of historical German newspapers. Gives the number of hits and the first of them with the text around the name.",
+  },
+});
+
+const archivistOf = ({ archives, models }: ResearchDeps): PassageAgent => ({
+  instructions: ARCHIVIST,
+  model: models.archivist,
+  source: archives,
+  tells: {
+    read: "Reads what the finding aid says of one file around every place where a word stands.",
+    search:
+      "Searches the finding aids of German archives. Gives the number of hits and the first of them; files without a date are always among them.",
+  },
+});
+
 export const findRelatives = async (
   brief: ResearchBrief,
   given: ResearchDeps
 ): Promise<ResearchResult> => {
   const { onStep } = given;
-  /** Ends one search where the other failed: nobody waits for it, or pays. */
+  /** Ends the searches where one failed: nobody waits for it, or pays. */
   const failed = new AbortController();
   const signal = given.signal
     ? AbortSignal.any([given.signal, failed.signal])
     : failed.signal;
   const deps = { ...given, signal };
   const unreachable = new Set<string>();
-  const endOther = async <T>(search: Promise<T>): Promise<T> => {
+  const endOthers = async <T>(search: Promise<T>): Promise<T> => {
     try {
       return await search;
     } catch (error) {
@@ -500,14 +547,23 @@ export const findRelatives = async (
       throw error;
     }
   };
-  const [matches, notices] = await Promise.all([
-    endOther(
+  const inTexts = async (agent: PassageAgent) =>
+    await endOthers(
+      searchPassages(
+        brief,
+        agent,
+        deps,
+        createAsk(agent.source.site, unreachable, signal)
+      )
+    );
+  const [matches, inPapers, inArchives] = await Promise.all([
+    endOthers(
       searchWikiTree(brief, deps, createAsk(WIKITREE, unreachable, signal))
     ),
-    endOther(
-      searchNewspapers(brief, deps, createAsk(NEWSPAPERS, unreachable, signal))
-    ),
+    inTexts(readerOf(deps)),
+    inTexts(archivistOf(deps)),
   ]);
+  const notices = [...inPapers, ...inArchives];
   if (matches.length + notices.length > 0) {
     onStep({ kind: "review" });
   }

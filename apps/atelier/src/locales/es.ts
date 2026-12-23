@@ -20,7 +20,7 @@ export const es: Messages = {
     },
     failed: "La búsqueda no es posible en este momento. Inténtalo más tarde.",
     intro:
-      "Compara el árbol con WikiTree y con periódicos antiguos del Deutsches Zeitungsportal. El nombre, las fechas y los parientes más cercanos se envían a un modelo de lenguaje; las palabras de búsqueda, también a los dos sitios.",
+      "Compara el árbol con WikiTree, con periódicos antiguos del Deutsches Zeitungsportal y con expedientes de archivos alemanes en la Deutsche Digitale Bibliothek. El nombre, las fechas y los parientes más cercanos se envían a un modelo de lenguaje; las palabras de búsqueda, también a estos sitios.",
     key: {
       hint: "Tus búsquedas usan tu propia clave y se te cobran allí. Se queda en este navegador y solo se envía al servidor de Atelier al buscar; el servidor no la guarda.",
       label: "Tu clave para Vercel AI Gateway",
@@ -37,16 +37,22 @@ export const es: Messages = {
       adopt: "Añadir como cita",
       adoptLabel: "Añadir {{issue}} como cita",
       adopted: "Cita añadida",
+      archive: {
+        likely: "Probablemente esta persona en un expediente de archivo",
+        possible: "Quizás esta persona en un expediente de archivo",
+        wording:
+          "Así describe el archivo el expediente ({{site}}). Lo que contiene solo lo muestra el propio expediente.",
+      },
       cited: "Citado en esta persona.",
-      confidence: {
+      contradicts: "Lo que periódicos y expedientes dicen de otro modo",
+      newspaper: {
         likely: "Probablemente esta persona en el periódico",
         possible: "Quizás esta persona en el periódico",
+        wording:
+          "Texto leído por máquina ({{site}}). Comprueba las palabras en la imagen de la página.",
       },
-      contradicts: "Lo que los periódicos dicen de otro modo",
-      machineRead:
-        "Texto leído por máquina ({{site}}). Comprueba las palabras en la imagen de la página.",
       page: "pág. {{page}}",
-      supports: "Lo que confirman los periódicos",
+      supports: "Lo que confirman periódicos y expedientes",
     },
     objections: "Objeciones de la segunda revisión",
     relation: {

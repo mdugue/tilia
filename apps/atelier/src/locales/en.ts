@@ -20,7 +20,7 @@ export const en: Messages = {
     },
     failed: "The search is not possible right now. Try again later.",
     intro:
-      "Compares the tree with WikiTree and with old newspapers in the Deutsches Zeitungsportal. The name, life dates and closest relatives go to a language model, the search words also to the two sites.",
+      "Compares the tree with WikiTree, with old newspapers in the Deutsches Zeitungsportal and with files of German archives in the Deutsche Digitale Bibliothek. The name, life dates and closest relatives go to a language model, the search words also to these sites.",
     key: {
       hint: "Your searches run on your own key and are billed to you there. It stays in this browser and goes to the Atelier server only for a search; the server does not store it.",
       label: "Your key for the Vercel AI Gateway",
@@ -37,16 +37,22 @@ export const en: Messages = {
       adopt: "Cite this",
       adoptLabel: "Cite {{issue}}",
       adopted: "Citation added",
+      archive: {
+        likely: "Probably this person in an archive file",
+        possible: "Perhaps this person in an archive file",
+        wording:
+          "This is how the archive describes the file ({{site}}). Only the file itself shows what is in it.",
+      },
       cited: "Cited on this person.",
-      confidence: {
+      contradicts: "What newspapers and files say differently",
+      newspaper: {
         likely: "Probably this person in the newspaper",
         possible: "Perhaps this person in the newspaper",
+        wording:
+          "Text read by machine ({{site}}). Check the wording against the picture of the page.",
       },
-      contradicts: "What the newspapers say differently",
-      machineRead:
-        "Text read by machine ({{site}}). Check the wording against the picture of the page.",
       page: "p. {{page}}",
-      supports: "What the newspapers confirm",
+      supports: "What newspapers and files confirm",
     },
     objections: "Objections from the second check",
     relation: {

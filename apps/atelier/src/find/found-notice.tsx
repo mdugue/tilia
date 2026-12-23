@@ -21,8 +21,8 @@ interface FoundNoticeProps {
 }
 
 /**
- * A notice in a newspaper that may be about the person, in the words the
- * portal's machine read. It can be cited on the person; what it says of
+ * A notice in a newspaper or a file in an archive that may be about the
+ * person, in the words the portal has for it. It can be cited on the person; what it says of
  * dates and relatives is the reader's to enter.
  */
 export const FoundNotice = ({ notice, personId }: FoundNoticeProps) => {
@@ -32,9 +32,11 @@ export const FoundNotice = ({ notice, personId }: FoundNoticeProps) => {
   const id = useId();
   const { passage, site } = notice;
   const issue = issueText(passage, locale);
-  const page = passage.page
-    ? t("find.notice.page", { page: passage.page })
-    : null;
+  const { kind } = passage;
+  const page =
+    kind === "newspaper" && passage.page
+      ? t("find.notice.page", { page: passage.page })
+      : passage.page;
   const isCited = noticeCitationOf(snapshot, personId, passage) !== null;
   const adopt = async () => {
     await run(
@@ -52,7 +54,7 @@ export const FoundNotice = ({ notice, personId }: FoundNoticeProps) => {
     >
       <div className="flex flex-col gap-0.5">
         <span className="text-muted-foreground text-xs">
-          {t(`find.notice.confidence.${notice.confidence}`)}
+          {t(`find.notice.${kind}.${notice.confidence}`)}
         </span>
         <div className="flex flex-wrap items-baseline gap-x-3">
           <h3 className="m-0 text-base font-semibold" id={id}>
@@ -77,7 +79,7 @@ export const FoundNotice = ({ notice, personId }: FoundNoticeProps) => {
         {passage.text}
       </blockquote>
       <p className="text-muted-foreground m-0 text-xs">
-        {t("find.notice.machineRead", { site })}
+        {t(`find.notice.${kind}.wording`, { site })}
       </p>
       <Reasons
         icon={CheckIcon}

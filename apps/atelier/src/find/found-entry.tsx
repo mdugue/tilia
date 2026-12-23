@@ -13,7 +13,7 @@ import type { Locale } from "@urahn/ui/extension";
 import {
   CheckIcon,
   EqualNotIcon,
-  NewspaperIcon,
+  FileTextIcon,
   TriangleAlertIcon,
 } from "lucide-react";
 import { useId, useMemo } from "react";
@@ -191,13 +191,13 @@ export const FoundEntry = ({ match, notices, personId }: FoundEntryProps) => {
         tone="text-warning"
       />
       <Reasons
-        icon={NewspaperIcon}
+        icon={FileTextIcon}
         label={t("find.notice.supports")}
         reasons={said("supports")}
         tone="text-primary"
       />
       <Reasons
-        icon={NewspaperIcon}
+        icon={FileTextIcon}
         label={t("find.notice.contradicts")}
         reasons={said("contradicts")}
         tone="text-warning"

@@ -1,11 +1,13 @@
 import { formatDateValue } from "@urahn/ui/extension";
 import type { Locale } from "@urahn/ui/extension";
 
-import type { NewspaperPassage } from "../research/types";
+import type { Passage } from "../research/types";
 
-/** "Dresdner Anzeiger, 14.12.1857" */
+/** "Dresdner Anzeiger, 14.12.1857", "Stadtarchiv Kiel, Polizei, 1888" */
 export const issueText = (
-  { date, paper }: NewspaperPassage,
+  { archive, date, title }: Passage,
   locale: Locale
 ): string =>
-  [paper, formatDateValue(date, locale, "short")].filter(Boolean).join(", ");
+  [archive, title, formatDateValue(date, locale, "short")]
+    .filter(Boolean)
+    .join(", ");
