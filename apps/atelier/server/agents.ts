@@ -35,6 +35,11 @@ export interface AgentModels {
   researcher: LanguageModel;
   sceptic: LanguageModel;
 }
+/**
+ * An agent sends its whole search again with every step; what was sent before
+ * costs a tenth. Read by the gateway only.
+ */
+const CACHED = { gateway: { caching: "auto" } } as const;
 const MAX_STEPS = 16;
 const MAX_MATCHES = 3;
 const MAX_NOTICES = 5;
@@ -253,10 +258,13 @@ const searchWikiTree = async (
 ): Promise<ResearchMatch[]> => {
   /** What the source returned in this run: the only entries that count. */
   const read = new Map<string, ResearchRecord>();
+  /** Entries it named in a search, so an answer may name them unread. */
+  const seen = new Set<string>();
   const researcher = new ToolLoopAgent({
     instructions: RESEARCHER,
     model: models.researcher,
     output: Output.object({ schema: researcherAnswer }),
+    providerOptions: CACHED,
     reasoning: "medium",
     stopWhen: isStepCount(MAX_STEPS),
     tools: {
@@ -289,6 +297,9 @@ const searchWikiTree = async (
           });
           return await ask(async () => {
             const hits = await wikiTree.search(query, abortSignal);
+            for (const { id } of hits) {
+              seen.add(id);
+            }
             return hits.length > 0
               ? hits.map(describeEntry).join("\n")
               : "No hits.";
@@ -318,6 +329,16 @@ const searchWikiTree = async (
   });
   const found = new Map<string, ResearchMatch>();
   for (const { agrees, confidence, differs, id } of output.matches) {
+    if (seen.has(id) && !read.has(id)) {
+      // Judged by the hit alone: the entry is read now, for its relatives.
+      await ask(async () => {
+        const record = await wikiTree.read(id, signal);
+        if (record) {
+          read.set(id, record);
+        }
+        return id;
+      });
+    }
     const record = read.get(id);
     if (record && found.size < MAX_MATCHES) {
       found.set(id, {
@@ -349,15 +370,26 @@ const searchNewspapers = async (
   { models, newspapers, onStep, signal }: ResearchDeps,
   ask: Ask
 ): Promise<ResearchNotice[]> => {
-  /** What was read of each page in this run: only that can be quoted. */
+  /**
+   * What the source showed of each page in this run, in a hit or when it was
+   * read: only that can be quoted.
+   */
   const read = new Map<
     string,
     { passage: NewspaperPassage; texts: string[] }
   >();
+  const keep = (passage: NewspaperPassage) => {
+    const texts = read.get(passage.id)?.texts ?? [];
+    read.set(passage.id, {
+      passage,
+      texts: [...texts, passage.text.replaceAll(SPACES, " ")],
+    });
+  };
   const reader = new ToolLoopAgent({
     instructions: READER,
     model: models.reader,
     output: Output.object({ schema: readerAnswer }),
+    providerOptions: CACHED,
     reasoning: "medium",
     stopWhen: isStepCount(MAX_STEPS),
     tools: {
@@ -371,8 +403,7 @@ const searchNewspapers = async (
             if (!passage) {
               return "This page does not have the word as written.";
             }
-            const texts = read.get(id)?.texts ?? [];
-            read.set(id, { passage, texts: [...texts, passage.text] });
+            keep(passage);
             return describePassage(passage);
           });
         },
@@ -399,6 +430,9 @@ const searchNewspapers = async (
               query,
               abortSignal
             );
+            for (const passage of passages) {
+              keep(passage);
+            }
             return passages.length > 0
               ? [`${total} pages.`, ...passages.map(describePassage)].join(
                   "\n\n"
