@@ -1360,11 +1360,11 @@ export const es: SiteText = {
   },
   hero: {
     browser: "O prueba Urahn ahora mismo en el navegador.",
-    lead: "Con Urahn conviertes nombres, fotos y recuerdos en un árbol genealógico. Empiezas sin más, no hace falta manual. Y tu árbol se queda contigo: sin cuenta, sin nube.",
+    lead: "Con Urahn conviertes nombres, fotos y recuerdos en un árbol genealógico. Empiezas sin más, no hace falta manual. Sin cuenta, sin nube.",
     note: "La beta es gratis y funciona en macOS y Windows.",
     shotAlt:
       "Urahn mostrando el árbol de la familia de ejemplo: cuatro generaciones en forma de árbol y, al lado, la persona seleccionada con sus padres y sus imágenes.",
-    title: "¿Quiénes vinieron antes que tú?",
+    title: "Tu árbol genealógico. Y se queda contigo.",
   },
   imprint: {
     description: "Aviso legal de Urahn: responsable, dirección y contacto.",
@@ -1395,7 +1395,7 @@ export const es: SiteText = {
     description:
       "Urahn es un programa de árbol genealógico para macOS, Windows y el navegador. Empiezas sin más, y tu árbol se queda contigo: sin cuenta, sin nube. Abre archivos GEDCOM de Ancestry, MyHeritage y otros programas.",
     imageAlt:
-      "El icono de Urahn, unos anillos de papel, junto a la pregunta «¿Quiénes vinieron antes que tú?»",
+      "El icono de Urahn, unos anillos de papel, junto a la frase «Tu árbol genealógico. Y se queda contigo.»",
     locale: "es_ES",
     title: "Programa de genealogía sin nube",
   },

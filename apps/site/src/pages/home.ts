@@ -6,6 +6,7 @@ import type {
   Showcase,
   SiteText,
 } from "../content/types";
+import { headline } from "../headline";
 import { html } from "../html";
 import type { Markup } from "../html";
 import {
@@ -87,7 +88,7 @@ const rings = (): Markup => html`
 const hero = (text: SiteText, locale: SiteLocale): Markup => html`
   <section class="hero">
     ${rings()}
-    <h1>${text.hero.title}</h1>
+    <h1>${headline(text.hero.title)}</h1>
     <p class="lead">${text.hero.lead}</p>
     <div class="hero-actions">
       ${DOWNLOAD_SYSTEMS.map((system) =>

@@ -1359,11 +1359,11 @@ export const en: SiteText = {
   },
   hero: {
     browser: "Or try Urahn in your browser right away.",
-    lead: "Urahn turns names, photos and family stories into a family tree. You simply start, no manual needed. And your tree stays with you: no account, no cloud.",
+    lead: "Urahn turns names, photos and family stories into a family tree. You simply start, no manual needed. No account, no cloud.",
     note: "The beta is free and runs on macOS and Windows.",
     shotAlt:
       "Urahn showing the family tree of the sample family: four generations as a tree, next to it the selected person with parents and pictures.",
-    title: "Who came before you?",
+    title: "Your family tree. And it stays with you.",
   },
   imprint: {
     description: "Legal notice for Urahn: provider, address and contact.",
@@ -1393,7 +1393,7 @@ export const en: SiteText = {
     description:
       "Urahn is family tree software for macOS, Windows and the browser. You simply start, and your tree stays with you: no account, no cloud. Opens GEDCOM files from Ancestry, MyHeritage and other programs.",
     imageAlt:
-      "The Urahn app icon, rings cut from paper, next to the question “Who came before you?”",
+      "The Urahn app icon, rings cut from paper, next to the line “Your family tree. And it stays with you.”",
     locale: "en_GB",
     title: "Genealogy software without the cloud",
   },

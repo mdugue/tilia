@@ -1358,11 +1358,11 @@ export const de: SiteText = {
   },
   hero: {
     browser: "Oder probier Urahn gleich im Browser aus.",
-    lead: "Mit Urahn machst du aus Namen, Fotos und Erzählungen einen Stammbaum. Du legst einfach los, auch ohne Handbuch. Und dein Stammbaum bleibt bei dir: kein Konto, keine Cloud.",
+    lead: "Mit Urahn machst du aus Namen, Fotos und Erzählungen einen Stammbaum. Du legst einfach los, auch ohne Handbuch. Kein Konto, keine Cloud.",
     note: "Die Beta kostet nichts und läuft auf macOS und Windows.",
     shotAlt:
       "Urahn mit dem Stammbaum der Beispielfamilie: vier Generationen als Baum, daneben die ausgewählte Person mit Eltern und Bildern.",
-    title: "Wer waren die Menschen vor dir?",
+    title: "Dein Stammbaum. Und er bleibt bei dir.",
   },
   imprint: {
     description: "Impressum von Urahn: Anbieter, Anschrift und Kontakt.",
@@ -1390,7 +1390,7 @@ export const de: SiteText = {
     description:
       "Urahn ist ein Stammbaum-Programm für macOS, Windows und den Browser. Du legst einfach los, und dein Stammbaum bleibt bei dir: kein Konto, keine Cloud. Öffnet GEDCOM-Dateien aus Ancestry, MyHeritage und anderen Programmen.",
     imageAlt:
-      "Das App-Symbol von Urahn, Ringe aus Papier, neben der Frage „Wer waren die Menschen vor dir?“",
+      "Das App-Symbol von Urahn, Ringe aus Papier, neben dem Satz „Dein Stammbaum. Und er bleibt bei dir.“",
     locale: "de_DE",
     title: "Stammbaum und Ahnenforschung ohne Cloud",
   },

@@ -6,6 +6,7 @@
  */
 import path from "node:path";
 
+import { headline } from "../src/headline";
 import { TEXTS } from "../src/site";
 import { SITE_LOCALES } from "../src/site-locales";
 
@@ -38,9 +39,10 @@ const page = (title: string): string => `<!doctype html><meta charset="utf-8">
   p { align-items: center; display: flex; font-size: 40px; font-weight: 600; gap: 16px; letter-spacing: -0.03em; margin-bottom: 44px; }
   p img { height: 44px; width: 44px; }
   h1 { font-size: 78px; font-weight: 700; letter-spacing: -0.045em; line-height: 1.02; text-wrap: balance; }
+  .sentence { display: block; }
   .icon { filter: drop-shadow(0 2px 3px rgb(43 33 22 / 0.1)) drop-shadow(0 22px 36px rgb(43 33 22 / 0.16)); height: 368px; width: 368px; }
 </style>
-<div><p><img src="${mark}">Urahn</p><h1>${title}</h1></div>
+<div><p><img src="${mark}">Urahn</p><h1>${headline(title).markup}</h1></div>
 <img class="icon" src="${icon}">`;
 
 const view = new Bun.WebView({ height: HEIGHT, width: WIDTH });
