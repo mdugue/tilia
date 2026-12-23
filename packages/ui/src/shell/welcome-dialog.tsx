@@ -211,7 +211,7 @@ const WelcomeBody = ({ head, demo, onCreate }: WelcomeBodyProps) => {
     <FileDrop className="contents" onFiles={openDroppedAndClose}>
       <div className="flex flex-col gap-3">
         <div className="flex items-start justify-between gap-3">
-          <Logo className="size-10" detailed />
+          <Logo className="size-9" detailed />
           <div className="-me-2 flex items-center gap-1">
             <LanguageSelect compact label={t("language")} />
             <IconButton

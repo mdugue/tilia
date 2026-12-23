@@ -151,15 +151,16 @@ const addressTags = (
 
 /**
  * The name with the Urahn mark: two growth rings and a core, each one step
- * stronger than the one around it, the outer ring thinner (geometry of
- * `packages/ui/src/brand/mark.ts`).
+ * stronger than the one around it, the outer ring thinner. Drawn for its
+ * 28 px, every edge on a whole pixel: `fitMark(11)` of
+ * `packages/ui/src/brand/mark.ts`, whose test compares the two.
  */
 const brand = (text: SiteText, homePath: string): Markup => html`
   <a class="brand" href="${homePath}" aria-label="${text.nav.home}">
-    <svg class="brand-mark" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-      <circle cx="32" cy="32" r="22.75" stroke-width="5.5" class="mark-outer" />
-      <circle cx="32" cy="37" r="12.5" stroke-width="8" class="mark-inner" />
-      <circle cx="32" cy="42" r="7.5" class="mark-core" />
+    <svg class="brand-mark" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+      <circle cx="14" cy="14" r="10" stroke-width="2" class="mark-outer" />
+      <circle cx="14" cy="16" r="5.5" stroke-width="3" class="mark-inner" />
+      <circle cx="14" cy="19" r="3" class="mark-core" />
     </svg>
     <span class="brand-name">Urahn</span>
   </a>

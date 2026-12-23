@@ -21,12 +21,11 @@ import { encodeIcns, encodeIco } from "@urahn/ui/brand/ico";
 import {
   MARK,
   MARK_TONES,
-  MARK_TONES_SMALL,
   markLayerPaths,
   mixHex,
   PAPER_DARK,
   PAPER_LIGHT,
-  plateIconSvg,
+  plateIconFor,
 } from "@urahn/ui/brand/mark";
 
 /** Apple's macOS grid: the rounded square is 824 px on a 1024 px canvas. */
@@ -38,14 +37,14 @@ const MACOS_CORNER = 0.225;
 const ICNS_POINTS = [16, 32, 128, 256, 512];
 
 const PLATE_CORNER = 0.225;
+/** As in `plateIconFor`; macOS 26 draws the layers itself. */
 const MARK_SCALE = 0.6;
-const SMALL_MARK_SCALE = 0.68;
-const SMALL_EDGE = 48;
-/** Below this edge the layers' shadows would only blur the mark. */
-const LAYERED_EDGE = 64;
 
-/** Microsoft's minimum set plus 64 px for 200 % scaling of 32 px slots. */
-const ICO_SIZES = [16, 24, 32, 48, 64, 256];
+/**
+ * The sizes Windows asks for at 100, 125, 150, 200 and 250 % scaling, so
+ * that it never has to scale a picture for the taskbar or the title bar.
+ */
+const ICO_SIZES = [16, 20, 24, 32, 40, 48, 64, 256];
 const LINUX_PNGS = [
   { file: "32x32.png", size: 32 },
   { file: "64x64.png", size: 64 },
@@ -98,21 +97,14 @@ const rasterize = async (svg: string, size: number): Promise<Uint8Array> =>
     `context.drawImage(await load("${svgUrl(svg)}"), 0, 0, ${size}, ${size});`
   );
 
-const plate = (size: number, corner = PLATE_CORNER): string => {
-  const small = size <= SMALL_EDGE;
-  return plateIconSvg({
-    corner,
-    layered: size >= LAYERED_EDGE,
-    markScale: small ? SMALL_MARK_SCALE : MARK_SCALE,
-    scheme: PAPER_LIGHT,
-    tones: small ? MARK_TONES_SMALL : MARK_TONES,
-  });
-};
+const plate = (size: number, corner = PLATE_CORNER): string =>
+  plateIconFor(size, corner);
 
 /** One macOS icon: the plate on Apple's grid with its shadow. */
 const macosIcon = async (size: number): Promise<Uint8Array> => {
   const share = size / MACOS_GRID.canvas;
-  const body = Math.round(MACOS_GRID.body * share);
+  // An even inset on both sides keeps the plate on whole pixels.
+  const body = Math.round((MACOS_GRID.body * share) / 2) * 2;
   const inset = (size - body) / 2;
   return await drawPng(
     size,

@@ -2,15 +2,17 @@ import { expect, test } from "bun:test";
 
 import { encodeIcns, encodeIco } from "../ico";
 import {
+  bareMarkSvg,
   faviconSvg,
+  fitMark,
   MARK_CORE,
-  MARK_PIXEL,
   MARK_RINGS,
   MARK_STROKE,
   MARK_TONES,
   markLayerPaths,
   mixHex,
   PAPER_LIGHT,
+  plateIconFor,
   plateIconSvg,
 } from "../mark";
 
@@ -31,21 +33,65 @@ test("the rings step evenly from the outer ring to the core", () => {
   expect(steps(bottoms)[0]).toBeLessThan(0);
 });
 
-test("the pixel mark keeps every edge on a whole unit", () => {
-  const { core, rings } = MARK_PIXEL;
-  const edges = [
-    ...rings.flatMap(({ cy, radius, stroke }) => [
-      cy - radius,
-      cy + radius,
-      cy - radius + stroke,
-      cy + radius - stroke,
-    ]),
-    core.cy - core.radius,
-    core.cy + core.radius,
-  ];
-  for (const edge of edges) {
-    expect(Number.isInteger(edge)).toBe(true);
+/** The radii the small icons use: 16 px (6) to 50 px (18). */
+const SMALL_RADII = Array.from({ length: 13 }, (_, index) => index + 6);
+
+test.each(SMALL_RADII)(
+  "the mark fitted to a radius of %i px stays sharp and open",
+  (size) => {
+    const { center, core, rings } = fitMark(size);
+    const [outer, middle] = rings;
+    if (!(outer && middle)) {
+      throw new Error("The mark has two rings");
+    }
+    for (const value of [
+      core.cy,
+      core.radius,
+      ...rings.flatMap(({ cy, radius, stroke }) => [cy, radius, stroke]),
+    ]) {
+      // Whole pixels; `MARK_PIXEL` (8) also uses halves, whole at 2x.
+      expect(Number.isInteger(size === 8 ? value * 2 : value)).toBe(true);
+    }
+    const middleTop = middle.cy - middle.radius;
+    const middleBottom = middle.cy + middle.radius;
+    // Open above the middle ring and above the core …
+    expect(middleTop - outer.stroke).toBeGreaterThanOrEqual(2);
+    expect(
+      core.cy - core.radius - (middleTop + middle.stroke)
+    ).toBeGreaterThanOrEqual(2);
+    // … and each ring shows below the one inside it.
+    expect(center * 2 - middleBottom).toBeGreaterThanOrEqual(1);
+    expect(middleBottom - (core.cy + core.radius)).toBeGreaterThanOrEqual(1);
+    expect(outer.stroke).toBeLessThanOrEqual(middle.stroke);
   }
+);
+
+test("small plates put the mark on whole pixels", () => {
+  // 32 px of 1024 units: a pixel is 32 units, the middle is at 16 px.
+  expect(plateIconFor(32, 0.225)).toContain("scale(32)");
+  expect(plateIconFor(32, 0.225)).not.toContain("<filter");
+  expect(plateIconFor(512, 0.225)).toContain("<filter");
+});
+
+test("the header of the site draws the mark fitted to its 28 px", async () => {
+  const layout = await Bun.file(
+    new URL("../../../../../apps/site/src/pages/layout.ts", import.meta.url)
+  ).text();
+  const { center, core, rings } = fitMark(11);
+  const shift = 14 - center;
+  for (const { cy, radius, stroke } of rings) {
+    expect(layout).toContain(
+      `cx="14" cy="${cy + shift}" r="${radius - stroke / 2}" stroke-width="${stroke}"`
+    );
+  }
+  expect(layout).toContain(
+    `cx="14" cy="${core.cy + shift}" r="${core.radius}"`
+  );
+});
+
+test("the one-colour mark cuts every layer out of the one below", () => {
+  const svg = bareMarkSvg("#ffffff", 0.6, MARK_TONES);
+  expect(svg.match(/mask="url/gu)).toHaveLength(MARK_RINGS.length);
 });
 
 test("the mark grows lighter towards the outside", () => {
@@ -66,8 +112,8 @@ test("the plate draws every layer of the mark on paper", () => {
     scheme: PAPER_LIGHT,
     tones: MARK_TONES,
   });
-  expect(svg.match(/fill-rule="evenodd"/gu)).toHaveLength(
-    (MARK_RINGS.length + 1) * 2
+  expect(svg.match(/filter="url\(#paper\)"/gu)).toHaveLength(
+    MARK_RINGS.length + 1
   );
   expect(svg).toContain(PAPER_LIGHT.top);
   expect(markLayerPaths()).toHaveLength(MARK_RINGS.length + 1);
