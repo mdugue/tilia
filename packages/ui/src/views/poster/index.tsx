@@ -567,7 +567,17 @@ const Preview = ({
     [scene, width, height]
   );
   const label = t("previewLabel", { title });
-  const [picks, setPicks] = useState(NO_PICKS);
+  // Of the side they were read from: a plan turned over shows the other one's
+  // only once it is drawn, and until then there is nothing to find or press.
+  const side = sheet.content.kind;
+  const [read, setRead] = useState({ picks: NO_PICKS, side });
+  const picks = read.side === side ? read.picks : NO_PICKS;
+  const setPicks = useCallback(
+    (next: readonly PickArea[]) => {
+      setRead({ picks: next, side });
+    },
+    [side]
+  );
   const place = useFoundPlace({
     controller,
     found,

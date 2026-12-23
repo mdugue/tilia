@@ -6,10 +6,10 @@ import { startBox } from "./joins";
 import type { JoinLine } from "./joins";
 import {
   BOX_PAD as PAD,
-  boxName,
   COUPLE_SIZE,
   NAME_LEADING,
   nameRoom,
+  nameIn,
   partnerMark,
   PARTNER_SIZE,
   PARTNER_YEARS_SIZE,
@@ -184,7 +184,7 @@ const TreeBox = ({
   even: boolean;
   measure: Measure;
 }) => {
-  const { lines, fontSize } = boxName(box.text.name, measure, box.width);
+  const { lines, fontSize } = nameIn(box, measure);
   const { fill, edge, mark: stroke } = boxPaint(box, boxStyle, colours, even);
   const middle = box.x + box.width / 2;
   const ink = inkOn(fill, colours.ink, colours.box);

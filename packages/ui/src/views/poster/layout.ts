@@ -159,23 +159,33 @@ export const nameRoom = (width: number): number => width - 2 * BOX_PAD;
 
 /** A name takes at most this many lines in its box. */
 const MOST_NAME_LINES = 3;
+/** Lines of a name that a box without partners holds as it is. */
+const FREE_NAME_LINES = 2;
+
+/** A name as it stands in its box: its lines, their size and the widest. */
+interface BoxedName {
+  lines: string[];
+  fontSize: number;
+  width: number;
+}
 
 /**
  * A name in a box of `boxWidth` mm: on one line where it fits, else on two
- * or three, cut where the widest is narrowest, and smaller where even they
- * do not fit.
+ * or more, up to `most`, cut where the widest is narrowest, and smaller
+ * where even they do not fit.
  */
 export const boxName = (
   text: string,
   measure: Measure,
-  boxWidth: number
-): { lines: string[]; fontSize: number; width: number } => {
+  boxWidth: number,
+  most = MOST_NAME_LINES
+): BoxedName => {
   const bold = (line: string) => measure(line, true);
   const room = nameRoom(boxWidth);
   let best = { lines: [text], width: bold(text) };
   for (
     let count = 2;
-    count <= MOST_NAME_LINES && best.width * NAME_SIZE > room;
+    count <= most && best.width * NAME_SIZE > room;
     count += 1
   ) {
     const split = narrowestSplit(text, bold, count);
@@ -238,6 +248,21 @@ interface PlacedBox {
 export interface PosterBox extends PlacedBox {
   text: BoxText;
 }
+
+/**
+ * The name in its box. A brother's or sister's box beside the tree does not
+ * grow with its name, so it stands on the lines there is room for.
+ */
+export const nameIn = (
+  { role, text, width }: Pick<PosterBox, "role" | "text" | "width">,
+  measure: Measure
+): BoxedName =>
+  boxName(
+    text.name,
+    measure,
+    width,
+    role === "sibling" ? FREE_NAME_LINES : MOST_NAME_LINES
+  );
 
 export interface PosterLayout {
   boxes: PosterBox[];
@@ -398,9 +423,6 @@ const picturedOf = (node: Partial<Pictured>): Partial<Pictured> => ({
 
 /** Lines of a box's name, as `boxName` sets them in tree-art. */
 export const NAME_LEADING = 1.2;
-
-/** Lines of a name that a box without partners holds as it is. */
-const FREE_NAME_LINES = 2;
 
 /**
  * Every further line of a name pushes the partners under it down, so a box
@@ -2369,18 +2391,16 @@ const widthFor = (
   count: number,
   inWidth: (boxWidth: number, piles: readonly number[]) => Everyone
 ): Everyone => {
-  // So many persons are always too wide: only the narrowest is laid out.
-  if (count > MANY_BOXES) {
-    return inWidth(NARROWEST, HIGH_PILES);
-  }
-  const usual = inWidth(BOX_WIDTH, PILES);
+  const large = count > MANY_BOXES;
+  const usual = inWidth(BOX_WIDTH, large ? HIGH_PILES : PILES);
   const { least, most } = namesOnA0(usual);
   if (most >= LARGE_ENOUGH) {
     return usual;
   }
   let best = usual;
   let size = most * NARROW_GAIN;
-  for (const width of NARROW_WIDTHS) {
+  // So many persons are always too wide for the width between.
+  for (const width of large ? [NARROWEST] : NARROW_WIDTHS) {
     // The piles that suit the usual boxes suit narrower ones: not tried anew.
     const tried = inWidth(width, [usual.pile]);
     const now = namesOnA0(tried);
@@ -2718,7 +2738,7 @@ const lettered = (built: Built, words: PosterWords): Lettered => {
     ...built,
     boxes,
     nameSizes: boxes
-      .map(({ text, width }) => boxName(text.name, words.width, width).fontSize)
+      .map((box) => nameIn(box, words.width).fontSize)
       .toSorted((a, b) => a - b),
   };
 };

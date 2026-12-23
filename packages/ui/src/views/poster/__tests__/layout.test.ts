@@ -19,7 +19,13 @@ import { comfortableReach, degreesFrom } from "../cut";
 import type { Mark } from "../draw/marks";
 import type { FanForm } from "../fan";
 import type { PosterKind, PosterPart } from "../kinds";
-import { boxName, BOX_WIDTH, layoutPoster, TREE_FORMS } from "../layout";
+import {
+  boxName,
+  BOX_WIDTH,
+  layoutPoster,
+  nameIn,
+  TREE_FORMS,
+} from "../layout";
 import type { PosterBox, PosterOptions, TreeForm } from "../layout";
 import { fitPapers, recommendedPaper } from "../paper";
 import { TimelineArt } from "../timeline-art";
@@ -873,6 +879,42 @@ test("a name too long for two lines of a narrow box takes a third, not smaller l
   expect(wide.lines).toEqual(["Johann Gottlieb", "Lindner"]);
   expect(narrow.lines).toEqual(["Johann", "Gottlieb", "Lindner"]);
   expect(narrow.fontSize).toBe(wide.fontSize);
+});
+
+const linesOf = (box: PosterBox) => nameIn(box, WORDS.width).lines.length;
+
+test("a long name of a brother or sister stays in the room of their box", () => {
+  const { boxes } = poster("tree", "both", home, 2, {
+    siblings: "all",
+    words: {
+      ...WORDS,
+      name: () => "Friedrich Wilhelm Christian von Hohenstein-Waldeck",
+    },
+  });
+  const beside = boxes.filter(({ role }) => role === "sibling");
+  const others = boxes.filter(({ role }) => role !== "sibling");
+  expect(beside.length).toBeGreaterThan(0);
+  expect(Math.max(...beside.map(linesOf))).toBe(2);
+  expect(Math.max(...others.map(linesOf))).toBe(3);
+});
+
+test("one long name keeps a very large tree from being printed smaller", async () => {
+  const large = await treeOf(
+    Array.from({ length: 220 }, (_, index) => [
+      [`Vater${index}`, `Mutter${index}`],
+      [1, 2, 3].map((child) => `Kind${index}-${child}`),
+    ])
+  );
+  const [longest] = large.persons.keys();
+  const widthWith = (name: string) =>
+    posterOf(large, "tree", "everyone", "", 4, {
+      words: {
+        ...WORDS,
+        name: (id) => (id === longest ? name : "Anna Wolf"),
+      },
+    }).boxes[0]?.width;
+  expect(widthWith("Anna Wolf")).toBeLessThan(BOX_WIDTH);
+  expect(widthWith("Hohenstein-Waldeck-Pyrmonter")).toBe(BOX_WIDTH);
 });
 
 test("a tree on a card keeps its generations close", () => {

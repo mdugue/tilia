@@ -3,11 +3,11 @@ import { CREASE_ROOM, namesOnCreases, TEXT_INSET } from "./fold";
 import type { FoldFit } from "./fold";
 import type { JoinLine, Point } from "./joins";
 import {
-  boxName,
   COUPLE_SIZE,
   nameRoom,
   PARTNER_SIZE,
   PORTRAIT_SIZE,
+  nameIn,
   partnerMark,
   ROW_FONT,
   SIBLING_JOIN,
@@ -65,12 +65,10 @@ const ELBOW_POINTS = 6;
 const WHOLE_ELBOW = 4;
 
 /** Half the width of the widest text in a box. */
-const halfTextOf = (
-  { partners, portrait, text, width }: PosterBox,
-  measure: Measure
-): number =>
-  Math.max(
-    boxName(text.name, measure, width).width,
+const halfTextOf = (box: PosterBox, measure: Measure): number => {
+  const { partners, portrait, text, width } = box;
+  const widest = Math.max(
+    nameIn(box, measure).width,
     measure(text.years) * YEARS_SIZE,
     portrait ? PORTRAIT_SIZE : 0,
     ...text.partners.map(({ name }, index) =>
@@ -79,7 +77,9 @@ const halfTextOf = (
         measure(`${partnerMark(index, partners.length)}${name}`) * PARTNER_SIZE
       )
     )
-  ) / 2;
+  );
+  return widest / 2;
+};
 
 const plus = ([x, y]: Point, [byX, byY]: Point): Point => [x + byX, y + byY];
 

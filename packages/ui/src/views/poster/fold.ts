@@ -1,4 +1,4 @@
-import { boxName } from "./layout";
+import { nameIn } from "./layout";
 import type { PosterBox, PosterLayout, TreeForm } from "./layout";
 import type { Measure } from "./metrics";
 import {
@@ -460,7 +460,7 @@ export const namesOnCreases = (
   let count = 0;
   for (const box of layout.boxes) {
     const middle = box.x + box.width / 2;
-    const name = boxName(box.text.name, measure, box.width);
+    const name = nameIn(box, measure);
     const half = name.width / 2;
     const crosses = (from: number, to: number, size: number) =>
       panelAt(from, size) !== panelAt(to, size);
