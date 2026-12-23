@@ -11,7 +11,7 @@ import {
 } from "../../state/app";
 import { pickMediaFiles, readDroppedMedia } from "../../views/media/pick";
 import { useTakeIn } from "../../views/media/take-in";
-import type { Target } from "./target-label";
+import type { Target } from "./target";
 
 /**
  * Takes a file off a record. A file the page itself took in while it is

@@ -71,11 +71,6 @@ export default {
       "Se basa en lo que alguien oyó o supo después, como la edad en un registro de defunción.",
     unknown: "No se sabe de dónde viene el dato.",
   },
-  lifespan: {
-    born: "* {{year}}",
-    died: "† {{year}}",
-    living: "vive",
-  },
   nameType: {
     aka: "Alias",
     birth: "Nombre de nacimiento",

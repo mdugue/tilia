@@ -2,15 +2,42 @@
 // The names are the services' own and stay the same in every language; the
 // website is named by `settings:about.website`.
 
-export const WEBSITE_URL = "https://urahn.app/";
+import type { Locale } from "@urahn/core";
+
+const WEBSITE_URL = "https://urahn.app";
+
+/** The pages of the website that the app leads to. */
+type WebsitePage = "glossary" | "home" | "news";
 
 /**
- * The page of the website that says what changed in each version and what
- * the web app has before the desktop app. The site is German and English.
+ * Where they are in each language: the addresses in
+ * `apps/site/src/routes.ts` (`__tests__/glossary.test.ts` compares them).
  */
-export const whatsNewUrl = (locale: string): string =>
-  // The addresses of `news` in `apps/site/src/routes.ts`.
-  `${WEBSITE_URL}${locale === "de" ? "neu/" : "en/whats-new/"}`;
+const WEBSITE_PATHS: Readonly<
+  Record<WebsitePage, Readonly<Record<Locale, string>>>
+> = {
+  glossary: {
+    de: "/lexikon/",
+    en: "/en/glossary/",
+    es: "/es/glosario/",
+    fr: "/fr/glossaire/",
+    pt: "/pt/glossario/",
+  },
+  home: { de: "/", en: "/en/", es: "/es/", fr: "/fr/", pt: "/pt/" },
+  // What changed in each version and what the web app has before the
+  // desktop app.
+  news: {
+    de: "/neu/",
+    en: "/en/whats-new/",
+    es: "/es/novedades/",
+    fr: "/fr/nouveautes/",
+    pt: "/pt/novidades/",
+  },
+};
+
+/** The address of a page of the website in the language of the app. */
+export const websiteUrl = (page: WebsitePage, locale: Locale): string =>
+  `${WEBSITE_URL}${WEBSITE_PATHS[page][locale]}`;
 
 /** Where questions and what someone noticed go. */
 export const CONTACT_ADDRESS = "hello@urahn.app";

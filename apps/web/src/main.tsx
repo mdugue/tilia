@@ -1,6 +1,6 @@
 import "./index.css";
 import { App, rootOptions, startErrorReports } from "@urahn/ui";
-import { SESSION_KEYS } from "@urahn/ui/storage-keys";
+import { sessionValue } from "@urahn/ui/storage-keys";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
@@ -17,7 +17,7 @@ startErrorReports({
 });
 countVisit();
 // The app's own files loaded: the guard in index.html may help again.
-sessionStorage.removeItem(SESSION_KEYS.startAfresh);
+sessionValue("startAfresh").remove();
 reloadWhenPartsAreMissing(import.meta.env.VITE_URAHN_RELEASE ?? "dev");
 
 // Test hook for `scripts/smoke.ts`: dev builds and `?smoke` only. With

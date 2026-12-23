@@ -360,7 +360,6 @@ export default {
     },
   },
   recent: {
-    empty: "Rien n’a encore été consulté.",
     kind: {
       family: "Famille",
       media: "Média",
@@ -386,10 +385,8 @@ export default {
   redo: { nothing: "Rien à rétablir" },
   undo: {
     changedSince: "Autre chose a été modifié depuis",
-    nothing: "Rien à annuler",
     older:
       "Vous trouverez les modifications plus anciennes sous « Modifications », en bas de la barre latérale.",
-    tooltip: "Annuler",
   },
   sidebar: {
     open: "Ouvrir la barre latérale",

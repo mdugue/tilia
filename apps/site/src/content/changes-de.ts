@@ -114,6 +114,7 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   192: "Faltpläne gibt es jetzt auch in A2, A1 und A0, ganz ohne Zuschneiden: Zusammengefaltet passen sie in einen langen Briefumschlag, und große Familien bekommen deutlich größere Namen. „Empfehlung“ steht nur noch an einem Papier, auf dem sich die Namen gut lesen lassen, und die Linien verlaufen im Faltplan so ruhig wie im Poster",
   193: "In „Gestalten“ kannst du dir Poster und Karten als Entwürfe merken. Du findest sie auf der Startseite wieder, mit Vorschau und eigenem Namen, und ein gemerkter Entwurf bleibt, wie er ist, bis du ihn aktualisierst",
   194: "„Ort nachschlagen“ füllt mit einem Klick aus, was bei einem Ort noch fehlt: Art, Bundesland und Land, Koordinaten und weitere Namen, auch gleich beim Anlegen. Was du eingetragen hast, bleibt stehen. Koordinaten fügst du so ein, wie du sie aus einer Karte kopierst, und den Punkt auf der Karte ziehst du an die richtige Stelle",
+  195: "Beim Zusammenführen von Personen und Familien bleibt jede Bildunterschrift, jeder Bildausschnitt und jede Angabe zum Beleg erhalten, und beim Bearbeiten geht nichts Eingetipptes mehr verloren, wenn du das Fenster schmaler ziehst",
   196: "Im Zeitstrahl liegen die Linien zwischen Eltern und Kindern nicht mehr aufeinander, wenn mehrere Familien im selben Jahr Kinder bekamen, etwa bei Angaben wie „um 1900“",
   197: "Eine ruhigere Oberfläche: Die Einstellungen und Hinweise sagen es in einem kurzen Satz, und Angaben stehen nicht mehr doppelt da",
 };

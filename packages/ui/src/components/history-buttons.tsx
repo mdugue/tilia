@@ -10,13 +10,16 @@ import { IconButton } from "./icon-button";
  * Finder's toolbar buttons. A browser tab has both beside its address, so
  * there the two stay away (`data-slot="history-steps"` in styles.css): they
  * are for the desktop app and an installed web app, which have no bar of a
- * browser. Phones use the page's own back arrow instead.
+ * browser. In a phone's frame the page's own back arrow stands instead.
  */
 export const HistoryButtons = () => {
   const { t } = useTranslation("shell");
   const { canGoBack, canGoForward } = useHistoryPosition();
   return (
-    <div className="hidden shrink-0 items-center md:flex" data-no-drag>
+    <div
+      className="hidden shrink-0 items-center in-data-app-frame:flex"
+      data-no-drag
+    >
       {/* Always in the same place, so a hidden sidebar is one press away. */}
       <IconButton
         command="app.sidebar"

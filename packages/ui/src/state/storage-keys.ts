@@ -1,4 +1,4 @@
-import { createLocalStorage } from "@ui-sdk/core";
+import { createLocalStorage, createSessionStorage } from "@ui-sdk/core";
 import { LOCALES } from "@urahn/core";
 
 /*
@@ -61,6 +61,10 @@ export const SESSION_KEYS = {
    */
   startAfresh: "tilia.startAfresh",
 } as const;
+
+/** A value kept for this tab; empty where the browser blocks storage. */
+export const sessionValue = (key: keyof typeof SESSION_KEYS) =>
+  createSessionStorage(SESSION_KEYS[key]);
 
 /** The switch of a preview feature (`state/preview-features.ts`). */
 export const previewFeatureKey = (feature: string): string =>

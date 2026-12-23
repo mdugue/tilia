@@ -34,7 +34,6 @@ import {
   decodeTextPreview,
   describeUnsupported,
   effectiveMimeType,
-  isImage,
   kindOfItem,
   playbackHintOf,
   shouldAutoLoad,
@@ -297,9 +296,7 @@ describe("gallery helpers", () => {
     expect(columnsFor(1200, 150)).toBe(8);
   });
 
-  test("classifies and formats files", () => {
-    expect(isImage("image/jpeg")).toBe(true);
-    expect(isImage("application/pdf")).toBe(false);
+  test("formats the size of a file", () => {
     expect(formatBytes(512, "en")).toBe("512 B");
     expect(formatBytes(1536, "en")).toBe("1.5 KB");
     expect(formatBytes(1536, "de")).toBe("1,5 KB");

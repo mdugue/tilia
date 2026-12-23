@@ -1,8 +1,6 @@
 export default {
   actions: {
     apply: "Übernehmen",
-    add: "Hinzufügen",
-    back: "Zurück",
     cancel: "Abbrechen",
     close: "Schließen",
     confirm: "Bestätigen",
@@ -17,10 +15,8 @@ export default {
     view: "Anzeigen",
     remove: "Entfernen",
     save: "Speichern",
-    search: "Suchen",
     undo: "Rückgängig",
   },
-  appName: "Urahn",
   plus: {
     mark: "Plus",
     title: "In der Beta frei, voraussichtlich später Teil von Urahn Plus",
@@ -193,5 +189,4 @@ export default {
   unnamed: "Ohne Namen",
   /** A person without a name. */
   unnamedPerson: "N. N.",
-  yesNo: { no: "Nein", yes: "Ja" },
 } as const;

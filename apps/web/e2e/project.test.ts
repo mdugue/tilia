@@ -1683,3 +1683,19 @@ e2e("a project file to pass on is merged back into its tree", async (app) => {
   await expect(pageTitle(page, t("shell:nav.overview"))).toBeVisible();
   await expect(personCount(page, DEMO_PERSONS)).toBeVisible();
 });
+
+e2e(
+  "the app starts where the browser blocks its session storage",
+  async (app) => {
+    await app.page.addInitScript(() => {
+      Object.defineProperty(globalThis, "sessionStorage", {
+        get: () => {
+          throw new DOMException("Access is denied", "SecurityError");
+        },
+      });
+    });
+    await app.reload();
+    const page = await openSettings(app);
+    await expect(pageTitle(page, t("settings:title"))).toBeVisible();
+  }
+);

@@ -160,11 +160,7 @@ pub fn validate_database_path(path: &str) -> Result<PathBuf, String> {
     let is_database_file = candidate
         .file_name()
         .is_some_and(|name| name == DATABASE_FILE_NAME);
-    let is_in_project = candidate
-        .parent()
-        .and_then(Path::file_name)
-        .and_then(|name| name.to_str())
-        .is_some_and(|name| name.ends_with(PROJECT_FOLDER_SUFFIX));
+    let is_in_project = candidate.parent().is_some_and(is_project_folder_name);
     if candidate.is_absolute() && is_database_file && is_in_project {
         Ok(candidate)
     } else {
@@ -579,6 +575,9 @@ mod tests {
         let sep = std::path::MAIN_SEPARATOR;
         let valid = format!("{root}{sep}Family.urahn{sep}tree.sqlite");
         assert!(validate_database_path(&valid).is_ok());
+        // `project_allow` lets such a folder in, so it has to open too.
+        let shouted = format!("{root}{sep}Family.URAHN{sep}tree.sqlite");
+        assert!(validate_database_path(&shouted).is_ok());
         for invalid in [
             format!("{root}{sep}Family.urahn{sep}other.sqlite"),
             format!("{root}{sep}Family{sep}tree.sqlite"),

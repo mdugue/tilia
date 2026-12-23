@@ -72,11 +72,6 @@ export default {
       "L’information repose sur ce que quelqu’un a entendu ou appris plus tard, comme l’âge dans un acte de sépulture.",
     unknown: "On ne peut pas dire d’où vient l’information.",
   },
-  lifespan: {
-    born: "° {{year}}",
-    died: "† {{year}}",
-    living: "en vie",
-  },
   nameType: {
     aka: "Alias",
     birth: "Nom de naissance",
