@@ -120,4 +120,5 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   198: "Ein Link oder Lesezeichen öffnet immer den Stammbaum, zu dem es gehört, auch wenn gerade ein anderer offen ist. Wer eine Person oder Familie löscht, findet danach nichts mehr davon in der Suche oder in Dateien. Auf Postern und Faltplänen beginnen die Linien zu Geschwistern genau dort, wo sie hingehören",
   199: "Bekommt ein Tab die Datenbank nicht, warten die anderen Tabs darauf und arbeiten nicht mit einer leeren weiter",
   200: "Sagen zwei Einträge einer Familie Verschiedenes über ein Kind, etwa „leiblich“ und „adoptiert“, wählst du vor dem Zusammenführen, was stimmt",
+  201: "Nach dem Umbenennen eines Ortes oder einer Quelle findet die Suche Personen und Belege unter dem neuen Namen",
 };
