@@ -20,7 +20,6 @@ import { watchTouchHover } from "../lib/touch-hover";
 import { initApp, openFolder, useApp } from "../state/app";
 import { watchLinkedFile } from "../state/linked-file";
 import { watchOtherTabs } from "../state/other-tabs";
-import { watchProjectWrites } from "../state/project-writes";
 import { RouteProvider } from "../state/router";
 import {
   errorReportsPreference,
@@ -120,8 +119,6 @@ export const App = ({ platform }: AppProps) => {
   }, [ready]);
   // Projects kept in step with a file on the computer: see `linked-file.ts`.
   useEffect(() => (ready ? watchLinkedFile() : undefined), [ready]);
-  // A folder picked in the browser that can no longer be written.
-  useEffect(() => (ready ? watchProjectWrites() : undefined), [ready]);
   // What another tab of the browser stores in the same project.
   useEffect(() => (ready ? watchOtherTabs() : undefined), [ready]);
   // A finger does not hover: see `touch-hover.ts`.
@@ -144,7 +141,7 @@ export const App = ({ platform }: AppProps) => {
   if (failure) {
     // Where no project can be made in the usual place, one in a folder
     // elsewhere lets the app start after all.
-    const toFolder = platform.supportsFolders
+    const toFolder = platform.openFolder
       ? (mode: "open" | "create") => {
           void run(async () => {
             if (await openFolder(mode)) {

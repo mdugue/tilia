@@ -1,5 +1,5 @@
 import { Button } from "@ui-sdk/react/button";
-import { lineagesOf, originalMedia } from "@urahn/core";
+import { homePersonOf, lineagesOf, originalMedia } from "@urahn/core";
 import type { Lineage } from "@urahn/core";
 import {
   FileUpIcon,
@@ -33,7 +33,6 @@ import { openNewPerson } from "../../state/ui";
 import { FirstSteps, ImportOffer, useFirstSteps } from "../first-steps";
 import { followTreeLink, showInTree, useTreeAhead } from "../tree/root";
 import { FamilyBandChart } from "./band";
-import { homeIdOf } from "./figure-list";
 import { Figures } from "./figures";
 import { Upcoming } from "./upcoming";
 
@@ -154,7 +153,7 @@ export const OverviewView = () => {
   const { t } = useTranslation("shell");
   const snapshot = useSnapshot();
   const name = useApp(projectName);
-  const homeId = homeIdOf(snapshot);
+  const homeId = homePersonOf(snapshot);
   const people = useContinue();
   const locale = useLocale();
   const lineages = useMemo(

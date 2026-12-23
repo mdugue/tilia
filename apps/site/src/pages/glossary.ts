@@ -12,7 +12,6 @@ import type {
   ExplainerId,
   GlossaryId,
   GlossaryTerm,
-  SiteLocale,
   SiteText,
 } from "../content/types";
 import {
@@ -27,6 +26,7 @@ import { html } from "../html";
 import type { Markup } from "../html";
 import { SITE_ORIGIN, WEB_APP_URL } from "../links";
 import { pagePath, socialImagePath } from "../routes";
+import type { SiteLocale } from "../site-locales";
 import { glossaryCompanions } from "./glossary-companions";
 import { glossaryFigure } from "./glossary-figures";
 import { articleData, authorBox, byline } from "./guides";

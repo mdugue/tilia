@@ -15,7 +15,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@ui-sdk/react/dialog";
-import { META_KEYS } from "@urahn/core";
+import { homePersonOf } from "@urahn/core";
 import { SearchIcon, UserPlusIcon, UserRoundPenIcon } from "lucide-react";
 import { useLayoutEffect, useMemo, useState } from "react";
 
@@ -83,7 +83,10 @@ const useStartGroups = (exclude: ReadonlySet<string>): Group[] => {
   const visits = useHistory((state) => state.visits);
   return useMemo(() => {
     const seen = new Set(exclude);
-    const take = (ids: readonly (string | undefined)[], limit: number) => {
+    const take = (
+      ids: readonly (string | null | undefined)[],
+      limit: number
+    ) => {
       const result: string[] = [];
       for (const id of ids) {
         if (id && snapshot.persons.has(id) && !seen.has(id)) {
@@ -101,7 +104,7 @@ const useStartGroups = (exclude: ReadonlySet<string>): Group[] => {
       visits.filter((visit) => visit.kind === "person").map((v) => v.id),
       RECENT_LIMIT
     );
-    const home = take([snapshot.meta.get(META_KEYS.homePersonId)], 1);
+    const home = take([homePersonOf(snapshot)], 1);
     const groups: Group[] = [
       { ids: picked, key: "picked", label: t("personPicker.picked") },
       { ids: opened, key: "opened", label: t("personPicker.opened") },

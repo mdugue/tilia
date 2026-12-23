@@ -1,4 +1,4 @@
-import { childrenOf, META_KEYS, parentsOf, partnersOf } from "@urahn/core";
+import { childrenOf, homePersonOf, parentsOf, partnersOf } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 
 /**
@@ -49,8 +49,8 @@ export const kinGroupsOf = (
   snapshot: TreeSnapshot
 ): ReadonlyMap<string, KinGroup> => {
   const groups = new Map<string, KinGroup>();
-  const homeId = snapshot.meta.get(META_KEYS.homePersonId);
-  if (!(homeId && snapshot.persons.has(homeId))) {
+  const homeId = homePersonOf(snapshot);
+  if (!homeId) {
     for (const personId of snapshot.persons.keys()) {
       const linked =
         (snapshot.familiesByChild.get(personId)?.length ?? 0) > 0 ||

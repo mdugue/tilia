@@ -12,7 +12,8 @@
  */
 import { CHANGE_KINDS } from "./changes";
 import type { Change, ChangeKind } from "./changes";
-import type { SiteLocale, SiteText } from "./content/types";
+import type { SiteText } from "./content/types";
+import type { SiteLocale } from "./site-locales";
 
 /** The languages of the app (`LOCALES` in `packages/core/src/locale.ts`). */
 export const STORY_LOCALES = ["de", "en", "es", "fr", "pt"] as const;

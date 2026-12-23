@@ -5,8 +5,7 @@ import { en } from "./content/en";
 import { es } from "./content/es";
 import { fr } from "./content/fr";
 import { pt } from "./content/pt";
-import { SITE_LOCALES } from "./content/types";
-import type { SiteLocale, SiteText } from "./content/types";
+import type { SiteText } from "./content/types";
 import { newsFeed } from "./feed";
 import { GEDCOM_EXTENSIONS, GEDCOM_EXTENSIONS_PATH } from "./gedcom";
 import { SITE_ORIGIN } from "./links";
@@ -33,6 +32,8 @@ import { newsPage, versionPage } from "./pages/news";
 import { termPage } from "./pages/term-page";
 import { ADDRESSES, LANGUAGE_NAMES, PAGE_IDS, alternates } from "./routes";
 import type { Address, PageId } from "./routes";
+import { SITE_LOCALES } from "./site-locales";
+import type { SiteLocale } from "./site-locales";
 
 export const TEXTS: Readonly<Record<SiteLocale, SiteText>> = {
   de,

@@ -1,5 +1,6 @@
 import type { LifeEvent, Place, PlaceType, TreeSnapshot } from "@urahn/core";
 
+import { collatorFor } from "../../lib/collator";
 import { widenYears, yearsOfEvent } from "../../lib/event-year";
 import type { SearchResult } from "../../lib/search";
 import { eventPersonIds } from "../sources/record-ref";
@@ -49,10 +50,7 @@ export const buildPlaceTree = (
   snapshot: TreeSnapshot,
   locale = "de"
 ): PlaceTree => {
-  const collator = new Intl.Collator(locale, {
-    numeric: true,
-    sensitivity: "base",
-  });
+  const collator = collatorFor(locale);
   const byId = new Map<string, PlaceNode>();
   // Built bottom up: who was at a place is who was there or anywhere below.
   const build = (place: Place): { node: PlaceNode; persons: Set<string> } => {

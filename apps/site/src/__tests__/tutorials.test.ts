@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
-import { SITE_LOCALES } from "../content/types";
 import { VIDEO_IDS, hasVideo, video } from "../links";
+import { SITE_LOCALES } from "../site-locales";
 
 /**
  * The app lists the same tutorials in

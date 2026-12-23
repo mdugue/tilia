@@ -44,10 +44,11 @@ import {
 } from "react";
 import type { ReactNode } from "react";
 
-import { useTranslation } from "../../i18n";
+import { useLocale, useTranslation } from "../../i18n";
 import { KeyTip } from "../../keys/key-tip";
 import { citationFromLink, linkKey } from "../../lib/citation-from-link";
 import type { LinkCitation } from "../../lib/citation-from-link";
+import { collatorFor } from "../../lib/collator";
 import { change } from "../../lib/run";
 import { useSnapshot, useStoredSnapshot } from "../../state/app";
 import { useSteppedChange } from "../../state/draft-steps";
@@ -523,8 +524,6 @@ const MAX_SOURCES = 60;
  * one from what was typed, and the citations already used on the page,
  * each one press away.
  */
-const byTitle = new Intl.Collator();
-
 /** The citation that already keeps the address of `link`, if any. */
 const citationAt = (
   snapshot: TreeSnapshot,
@@ -588,6 +587,7 @@ const AddCitation = ({
 }) => {
   const { t } = useTranslation("persons");
   const snapshot = useSnapshot();
+  const locale = useLocale();
   const suggestions = use(SuggestionsContext);
   const citationName = useCitationName();
   const linkWords = {
@@ -643,8 +643,10 @@ const AddCitation = ({
           label: source.title,
           value: source.id,
         }))
-        .toSorted((left, right) => byTitle.compare(left.label, right.label)),
-    [sources, t]
+        .toSorted((left, right) =>
+          collatorFor(locale).compare(left.label, right.label)
+        ),
+    [sources, t, locale]
   );
   const cite = async (build: (tx: Tx) => string, isNew: boolean) => {
     const citationId = await change(build);

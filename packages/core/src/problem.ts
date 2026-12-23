@@ -9,7 +9,6 @@
  * - `cannot-create`: no project folder can be made at `folder`.
  * - `library-denied`: the system keeps the app out of the folder new
  *   projects are made in.
- * - `open-elsewhere`: another program has the project open.
  * - `open-in-tab`: another tab has the project open, so it cannot go.
  * - `own-file`: the file chosen for another project is the one `project` is
  *   kept in.
@@ -33,7 +32,6 @@ export type ProblemCode =
   | "not-project"
   | "cannot-create"
   | "library-denied"
-  | "open-elsewhere"
   | "open-in-tab"
   | "own-file"
   | "tab-closed"

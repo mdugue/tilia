@@ -1,8 +1,9 @@
-import type { SiteLocale, SiteText } from "../content/types";
+import type { SiteText } from "../content/types";
 import { html } from "../html";
 import type { Markup } from "../html";
 import { SITE_ORIGIN } from "../links";
 import { pagePath } from "../routes";
+import type { SiteLocale } from "../site-locales";
 
 /** The sections a page can stand below: its trail leads through them. */
 export type CrumbParent = "glossary" | "guides" | "news";

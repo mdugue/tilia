@@ -29,7 +29,7 @@ import { hueOf } from "./colours";
 import type { LegendEntry } from "./colours";
 import { useLeaveWays } from "./families-choice";
 import type { KinScope, LeaveWay } from "./families-choice";
-import type { PosterKind, PosterPart } from "./layout";
+import type { PosterKind, PosterPart } from "./kinds";
 import type { Pick } from "./pick";
 
 /*

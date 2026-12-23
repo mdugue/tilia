@@ -22,6 +22,7 @@ import { hasSides, layoutFanPoster } from "./fan";
 import type { FanForm, FanPoster, FanWords } from "./fan";
 import { countsAmong, INCLUDE_ALL, INCLUDE_KEYS, includeTree } from "./include";
 import type { Include, IncludeCounts, IncludedTree } from "./include";
+import type { PosterKind, PosterPart } from "./kinds";
 import { narrowestSplit } from "./metrics";
 import type { Measure } from "./metrics";
 import { flowRows, FOOT_DOT, NAME_SIZE } from "./paper";
@@ -44,23 +45,6 @@ import type { UmfeldRing } from "./umfeld";
  * can. The tree is a tidy layout: every leaf takes the next free column and
  * a box stands centred over the boxes it leads to.
  */
-export type PosterKind = "tree" | "fan" | "stems" | "timeline";
-export type PosterPart = "ancestors" | "descendants" | "both" | "everyone";
-
-export const POSTER_KINDS: readonly PosterKind[] = [
-  "tree",
-  "fan",
-  "stems",
-  "timeline",
-];
-
-/** The parts each kind can show, the first one where it starts. */
-export const POSTER_PARTS: Record<PosterKind, readonly PosterPart[]> = {
-  fan: ["ancestors", "descendants", "both"],
-  stems: ["everyone"],
-  timeline: ["ancestors", "descendants", "everyone"],
-  tree: ["ancestors", "descendants", "both", "everyone"],
-};
 
 /** Words a layout prints but cannot know itself. */
 export interface PosterWords extends SunWords, FanWords, TimelineWords {

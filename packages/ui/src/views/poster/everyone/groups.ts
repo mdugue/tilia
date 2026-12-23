@@ -3,12 +3,18 @@ import { numbersIn } from "./kin";
 import type { Kin, KinBox, KinUnion } from "./kin";
 import { withoutLoops } from "./ranks";
 import type { Link } from "./ranks";
-import type { Pair } from "./standing";
 
 /*
  * Boxes that stand side by side: partners who each have a family of their
  * own in the tree.
  */
+
+/** Two partners who each have a box. */
+export interface Pair {
+  first: string;
+  second: string;
+  union: number;
+}
 
 export interface Group {
   /** Boxes from left to right; none for the parents no one knows of siblings. */

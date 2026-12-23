@@ -5,7 +5,13 @@ import {
   DrawerContent,
   DrawerTitle,
 } from "@ui-sdk/react/drawer";
-import { birthOf, deathOf, findRelation, relationTerm } from "@urahn/core";
+import {
+  birthOf,
+  deathOf,
+  findRelation,
+  homePersonOf,
+  relationTerm,
+} from "@urahn/core";
 import type { LifeEvent } from "@urahn/core";
 import { FileTextIcon, PencilIcon } from "lucide-react";
 import { useMemo } from "react";
@@ -23,7 +29,6 @@ import { KeyTip } from "../../keys/key-tip";
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
 import { formatRoute, navigate } from "../../state/router";
-import { homeIdOf } from "../overview/figure-list";
 import { usePlaceVisits } from "../person/detail/places-section";
 import { treePlace, useTreeEditing, useTreeMode } from "./root";
 
@@ -61,7 +66,7 @@ export const useHomeRelation = (
 ): { homeId: string; term: string } | null => {
   const snapshot = useSnapshot();
   const locale = useLocale();
-  const homeId = homeIdOf(snapshot);
+  const homeId = homePersonOf(snapshot);
   const known = homeId === personId ? null : homeId;
   return useMemo(() => {
     const relation = known ? findRelation(snapshot, known, personId) : null;

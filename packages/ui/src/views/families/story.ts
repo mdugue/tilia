@@ -1,6 +1,7 @@
 import {
   birthOf,
   deathOf,
+  isChildOfUnion,
   marriageOf,
   unionEndOf,
   unionStartOf,
@@ -153,13 +154,9 @@ export const buildFamilyStory = (
   const ending = unionEndOf(snapshot, familyId);
   const startYear = yearOfEvent(began ?? marriage);
   const ended = endOfUnion(snapshot, ending, partnerIds, startYear);
-  // A step-child who grew up here was not born to the union.
+  // Whoever only grew up here is no child of the union.
   const childIds = (snapshot.childrenByFamily.get(familyId) ?? [])
-    .filter(
-      (child) =>
-        child.relationToPartner1 !== "step" &&
-        child.relationToPartner2 !== "step"
-    )
+    .filter((child) => isChildOfUnion(snapshot, child))
     .map((child) => child.childId);
   const births = childIds
     .map((personId) => yearOfEvent(birthOf(snapshot, personId)))

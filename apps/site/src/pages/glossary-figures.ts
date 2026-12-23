@@ -1,10 +1,7 @@
-import type {
-  GlossaryFigure,
-  GlossaryFigureId,
-  SiteLocale,
-} from "../content/types";
+import type { GlossaryFigure, GlossaryFigureId } from "../content/types";
 import { html } from "../html";
 import type { Markup } from "../html";
+import type { SiteLocale } from "../site-locales";
 
 /**
  * The drawings of the lexicon, drawn here as SVG so that they take the

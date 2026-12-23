@@ -12,7 +12,8 @@ import type {
   UrahnPlatform,
 } from "../ports";
 import { KnownProblemError } from "../problem";
-import { META_KEYS, openTreeStore } from "../store/store";
+import { META_KEYS } from "../store/meta-keys";
+import { openTreeStore } from "../store/store";
 import { sharingPruneStatements } from "./sharing";
 
 export const URAHN_ARCHIVE_EXTENSION = "urahn";

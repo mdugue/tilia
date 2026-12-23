@@ -6,6 +6,7 @@ import type {
   TreeSnapshot,
 } from "@urahn/core";
 
+import { collatorFor } from "../../lib/collator";
 import { widenYears, yearsOfDate, yearsOfEvent } from "../../lib/event-year";
 import type { Years } from "../../lib/event-year";
 import { byRank } from "../../lib/search";
@@ -64,16 +65,6 @@ export const archiveOf = (
   source.repositoryId
     ? (snapshot.repositories.get(source.repositoryId) ?? null)
     : null;
-
-const collators = new Map<string, Intl.Collator>();
-
-const collatorFor = (locale: string): Intl.Collator => {
-  const known =
-    collators.get(locale) ??
-    new Intl.Collator(locale, { numeric: true, sensitivity: "base" });
-  collators.set(locale, known);
-  return known;
-};
 
 /** Citations of a source in page order ("S. 9" before "S. 10"). */
 export const citationsInPageOrder = (

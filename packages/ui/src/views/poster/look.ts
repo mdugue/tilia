@@ -16,20 +16,10 @@ import { FAN_FORMS } from "./fan";
 import type { FanForm } from "./fan";
 import { FOLD_TEXTS } from "./fold";
 import type { FoldText } from "./fold";
-import {
-  POSTER_KINDS,
-  POSTER_PARTS,
-  SIBLING_MODES,
-  TREE_FORMS,
-  BOX_STYLES,
-} from "./layout";
-import type {
-  BoxStyle,
-  PosterKind,
-  PosterPart,
-  SiblingMode,
-  TreeForm,
-} from "./layout";
+import { POSTER_KINDS, POSTER_PARTS } from "./kinds";
+import type { PosterKind, PosterPart } from "./kinds";
+import { SIBLING_MODES, TREE_FORMS, BOX_STYLES } from "./layout";
+import type { BoxStyle, SiblingMode, TreeForm } from "./layout";
 import { OUTPUTS, SHEET_SIDES } from "./paper";
 import type { Output, SheetSide } from "./paper";
 import { POSTER_PERIODS } from "./periods";

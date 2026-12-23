@@ -1,4 +1,3 @@
-import type { SiteLocale } from "../content/types";
 import {
   CARRIED_TO_FIVE,
   CARRIED_TO_SEVEN,
@@ -9,6 +8,7 @@ import type { GedcomExtension } from "../gedcom";
 import { html } from "../html";
 import type { Markup } from "../html";
 import { SITE_ORIGIN } from "../links";
+import type { SiteLocale } from "../site-locales";
 import { titled } from "./layout";
 import type { PageContent } from "./layout";
 

@@ -15,8 +15,9 @@ import {
   withoutPersons,
 } from "../families";
 import type { LeftOut, MarriedFamily } from "../families";
+import type { PosterKind } from "../kinds";
 import { layoutPoster } from "../layout";
-import type { PosterKind, PosterOptions } from "../layout";
+import type { PosterOptions } from "../layout";
 import { treeOf } from "./family-tree";
 import type { TestFamily } from "./family-tree";
 import { WORDS } from "./words";

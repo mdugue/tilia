@@ -1,5 +1,5 @@
 import { groupBy } from "../../../lib/group-by";
-import type { ChildLink, Groups } from "./groups";
+import type { ChildLink, Groups, Pair } from "./groups";
 import type { Item } from "./order";
 
 /*
@@ -26,13 +26,6 @@ const ASIDE_STEP = 2.5;
 const LEAST_ASIDE = 1.5;
 /** Children of such partners hang this far from where the line turns up to the box: clear of the bend, and with room to be moved straight. */
 const FROM_BEND = 8;
-
-/** Two partners who each have a box. */
-export interface Pair {
-  first: string;
-  second: string;
-  union: number;
-}
 
 /** A pair in its item. */
 export interface PlacedPair extends Pair {

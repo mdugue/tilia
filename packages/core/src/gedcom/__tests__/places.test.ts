@@ -11,7 +11,8 @@ import {
   addPlaceName,
   addSource,
 } from "../../store/commands";
-import { META_KEYS, openTreeStore } from "../../store/store";
+import { META_KEYS } from "../../store/meta-keys";
+import { openTreeStore } from "../../store/store";
 import { createBunSqliteTestAdapter } from "../../testing";
 import { exportGedcom, importGedcom } from "../index.ts";
 import type { GedcomVersion } from "../index.ts";

@@ -8,7 +8,7 @@ import {
   SegmentedControlIndicator,
   SegmentedControlItem,
 } from "@ui-sdk/react/segmented-control";
-import { META_KEYS } from "@urahn/core";
+import { homePersonOf } from "@urahn/core";
 import type { TFunction } from "i18next";
 import { KeyboardIcon } from "lucide-react";
 import { useId, useState } from "react";
@@ -250,7 +250,7 @@ export const SettingsView = () => {
   const { t } = useTranslation("settings");
   const snapshot = useSnapshot();
 
-  const homeId = snapshot.meta.get(META_KEYS.homePersonId) ?? null;
+  const homeId = homePersonOf(snapshot);
   return (
     <Page title={t("title")}>
       <div className="mx-auto flex max-w-xl flex-col gap-10">

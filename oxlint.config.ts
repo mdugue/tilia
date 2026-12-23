@@ -71,6 +71,9 @@ export default defineConfig({
   rules: {
     // Storage and file IO are sequential on purpose (ordering, one connection).
     "no-await-in-loop": "off",
+    // Two modules that need each other share a third one. Types count too:
+    // a circle of types is one import away from a circle at runtime (D-159).
+    "import/no-cycle": ["error", { ignoreTypes: false }],
     // Binary formats (UUIDv7, ANSEL, ZIP, hashes) need bit operations.
     "no-bitwise": "off",
     // "" means "not recorded" throughout the domain, so `||` on strings and

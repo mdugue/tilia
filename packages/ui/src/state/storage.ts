@@ -2,7 +2,6 @@ import type { UrahnPlatform } from "@urahn/core";
 import { useEffect, useState } from "react";
 
 import { useApp } from "./app";
-import type { AppState } from "./app";
 
 /**
  * Where projects created in the app end up: ordinary folders (`desktop`),
@@ -20,25 +19,8 @@ export const storageKindOf = (platform: UrahnPlatform | null): StorageKind => {
 export const useStorageKind = (): StorageKind =>
   useApp((state) => storageKindOf(state.platform));
 
-/**
- * Where the open project is kept. `folder`: a folder the user picked in
- * the browser, which overrides what the browser itself would do.
- */
-export type ProjectStorage = StorageKind | "folder";
-
-export const projectStorageOf = (
-  state: Pick<AppState, "platform" | "project">
-): ProjectStorage => {
-  const kind = storageKindOf(state.platform);
-  return kind !== "desktop" && state.project?.ref.location === "folder"
-    ? "folder"
-    : kind;
-};
-
-export const useProjectStorage = (): ProjectStorage => useApp(projectStorageOf);
-
 /** A project the browser keeps needs a backup; a folder on disk does not. */
-export const needsBackup = (storage: ProjectStorage): boolean =>
+export const needsBackup = (storage: StorageKind): boolean =>
   storage === "browser" || storage === "memory";
 
 /**

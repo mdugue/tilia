@@ -1,6 +1,7 @@
 import { colognePhonetic, editDistance, normalizeName } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 
+import { collatorFor } from "../../lib/collator";
 import { searchWords } from "../../lib/search";
 
 const WHITESPACE = /\s+/u;
@@ -53,7 +54,8 @@ const isVariant = (word: string, text: string): boolean => {
  */
 export const spellingVariants = (
   snapshot: TreeSnapshot,
-  query: string
+  query: string,
+  locale: string
 ): SpellingVariant[] => {
   const words = searchWords(query);
   const keys = new Map<string, string>();
@@ -107,7 +109,8 @@ export const spellingVariants = (
       spelling,
     }))
     .toSorted(
-      (a, b) => b.count - a.count || a.spelling.localeCompare(b.spelling)
+      (a, b) =>
+        b.count - a.count || collatorFor(locale).compare(a.spelling, b.spelling)
     )
     .slice(0, MAX_VARIANTS);
 };

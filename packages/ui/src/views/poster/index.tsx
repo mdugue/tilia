@@ -6,7 +6,7 @@ import {
   ProgressTrack,
 } from "@ui-sdk/react/progress";
 import { toast } from "@ui-sdk/react/toast";
-import { descendantsOf, META_KEYS } from "@urahn/core";
+import { descendantsOf, homePersonOf } from "@urahn/core";
 import type { NameStyle } from "@urahn/core";
 import { FrameIcon, LoaderCircleIcon, PrinterIcon } from "lucide-react";
 import {
@@ -102,19 +102,10 @@ import {
 } from "./kept";
 import type { Kept, LastPoster } from "./kept";
 import { useGone } from "./kin";
-import {
-  drawnIn,
-  hueOrderOf,
-  layoutPoster,
-  POSTER_PARTS,
-  treeBefore,
-} from "./layout";
-import type {
-  PosterKind,
-  PosterLayout,
-  PosterOptions,
-  PosterPart,
-} from "./layout";
+import { POSTER_PARTS } from "./kinds";
+import type { PosterKind, PosterPart } from "./kinds";
+import { drawnIn, hueOrderOf, layoutPoster, treeBefore } from "./layout";
+import type { PosterLayout, PosterOptions } from "./layout";
 import {
   cancelLayout,
   layoutInWorker,
@@ -975,12 +966,10 @@ const useRootId = (): string => {
   const snapshot = useSnapshot();
   const route = useRoute();
   const routed = route.view === "poster" ? route.id : undefined;
-  const home = snapshot.meta.get(META_KEYS.homePersonId);
-  return (
-    [routed, home, snapshot.persons.keys().next().value].find(
-      (id): id is string => id !== undefined && snapshot.persons.has(id)
-    ) ?? ""
-  );
+  const [first] = snapshot.persons.keys();
+  return routed && snapshot.persons.has(routed)
+    ? routed
+    : (homePersonOf(snapshot) ?? first ?? "");
 };
 
 /** The name register, a document of its own beside the poster. */

@@ -1,4 +1,4 @@
-import { META_KEYS } from "@urahn/core";
+import { homePersonOf } from "@urahn/core";
 import { UserRoundPlusIcon } from "lucide-react";
 import { useEffect } from "react";
 import type { MouseEvent } from "react";
@@ -54,7 +54,7 @@ export const useTreeRootId = (): string | null => {
   }, [linkedId, stored]);
   const [first] = snapshot.persons.keys();
   const rootId =
-    [linkedId, stored, snapshot.meta.get(META_KEYS.homePersonId), first].find(
+    [linkedId, stored, homePersonOf(snapshot), first].find(
       (id) => id !== undefined && id !== null && snapshot.persons.has(id)
     ) ?? null;
   // An address without a person gets the one that is shown: Back from the

@@ -17,7 +17,6 @@ import {
   addCitation,
   deleteCitation,
   deleteEvent,
-  setPrimaryName,
   deletePerson,
   updateEvent,
 } from "../../store/commands";
@@ -377,7 +376,7 @@ describe("merging with a shared base (D-115)", () => {
       throw new Error("Anna's names are missing");
     }
     await copy.write((tx) => {
-      setPrimaryName(tx, [schulz.id, meier.id], schulz.id);
+      tx.update(personNames, schulz.id, { isPrimary: true });
       tx.remove(personNames, meier.id);
     });
     const { after } = await mergeBack(here, copy);

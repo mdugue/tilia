@@ -31,6 +31,7 @@ import {
 } from "../../components/record-page";
 import { useRowEdits } from "../../components/row-edits";
 import { useLocale, useTranslation } from "../../i18n";
+import { collatorFor } from "../../lib/collator";
 import { placeResearchLinks } from "../../lib/research-links";
 import { change } from "../../lib/run";
 import { useSnapshot } from "../../state/app";
@@ -86,10 +87,7 @@ const Within = ({ placeId }: { placeId: string }) => {
   const nodes = useMemo(
     () =>
       (snapshot.placeChildren.get(placeId) ?? []).toSorted((a, b) =>
-        a.name.localeCompare(b.name, locale, {
-          numeric: true,
-          sensitivity: "base",
-        })
+        collatorFor(locale).compare(a.name, b.name)
       ),
     [snapshot, placeId, locale]
   );

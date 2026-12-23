@@ -40,21 +40,15 @@ import type { KinScope } from "./families-choice";
 import { FAN_FORMS, fanFormOf, SHAPED_FORMS } from "./fan";
 import type { FanForm } from "./fan";
 import { StemsGuide } from "./guide";
+import { POSTER_KINDS, POSTER_PARTS } from "./kinds";
+import type { PosterKind, PosterPart } from "./kinds";
 import {
   choosesColouring,
-  POSTER_KINDS,
-  POSTER_PARTS,
   SIBLING_MODES,
   TREE_FORMS,
   BOX_STYLES,
 } from "./layout";
-import type {
-  BoxStyle,
-  PosterKind,
-  PosterLayout,
-  PosterPart,
-  TreeForm,
-} from "./layout";
+import type { BoxStyle, PosterLayout, TreeForm } from "./layout";
 import {
   FORMATS,
   GENERATIONS,

@@ -1,8 +1,9 @@
-import type { SiteLocale, SiteText, Tutorial } from "../content/types";
+import type { SiteText, Tutorial } from "../content/types";
 import { html } from "../html";
 import type { Markup } from "../html";
 import { SITE_ORIGIN, VIDEO_UPLOADED, video } from "../links";
 import type { VideoId } from "../links";
+import type { SiteLocale } from "../site-locales";
 import { SIZES, imageSet } from "./shot";
 
 const POSTER_WIDTH = 1280;

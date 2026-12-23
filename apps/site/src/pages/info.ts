@@ -3,13 +3,13 @@ import type {
   FaqItem,
   FaqPart,
   LegalSection,
-  SiteLocale,
   SiteText,
 } from "../content/types";
 import { html } from "../html";
 import type { Markup } from "../html";
 import { OPERATOR } from "../operator";
 import { pagePath } from "../routes";
+import type { SiteLocale } from "../site-locales";
 import { titled } from "./layout";
 import type { PageContent } from "./layout";
 

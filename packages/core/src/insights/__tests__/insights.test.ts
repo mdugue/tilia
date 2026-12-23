@@ -113,6 +113,11 @@ test("a family counts as large from four children on", async () => {
     for (const given of ["A", "B", "C", "D", "E"]) {
       addChild(tx, family, addPerson(tx, { name: { given } }));
     }
+    // Who was only taken in is no child of the family.
+    addChild(tx, family, addPerson(tx, { name: { given: "F" } }), {
+      relationToPartner1: "foster",
+      relationToPartner2: "foster",
+    });
     return family;
   });
   const largest = treeFigures(await store.snapshot(), null).largestFamily;

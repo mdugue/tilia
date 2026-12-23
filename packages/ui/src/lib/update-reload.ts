@@ -1,5 +1,5 @@
 import { useApp } from "../state/app";
-import { projectStorageOf } from "../state/storage";
+import { storageKindOf } from "../state/storage";
 import { reloadAfresh } from "./reload-afresh";
 
 /**
@@ -11,7 +11,7 @@ import { reloadAfresh } from "./reload-afresh";
  */
 export const reloadAfterUpdate = (): boolean => {
   const state = useApp.getState();
-  if (state.project !== null && projectStorageOf(state) === "memory") {
+  if (state.project !== null && storageKindOf(state.platform) === "memory") {
     return false;
   }
   void reloadAfresh();

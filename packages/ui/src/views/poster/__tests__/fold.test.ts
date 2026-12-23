@@ -19,14 +19,9 @@ import {
 import type { FoldFit, FoldText, TextMeasure } from "../fold";
 import { onFoldedSheet } from "../fold-dodge";
 import { timelineOnFold } from "../fold-rows";
+import type { PosterKind, PosterPart } from "../kinds";
 import { BOX_WIDTH, layoutPoster } from "../layout";
-import type {
-  PosterBox,
-  PosterKind,
-  PosterLayout,
-  PosterPart,
-  TreeForm,
-} from "../layout";
+import type { PosterBox, PosterLayout, TreeForm } from "../layout";
 import { registerOf } from "../register";
 import { AXIS } from "../timeline";
 import { WORDS } from "./words";

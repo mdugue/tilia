@@ -1,7 +1,7 @@
 import { childrenOf, parentsOf, partnersOf } from "@urahn/core";
 import type { FamilyChild, TreeSnapshot } from "@urahn/core";
 
-import type { PosterKind } from "./layout";
+import type { PosterKind } from "./kinds";
 
 /**
  * How closely each blood relative is related to `rootId`, counted as

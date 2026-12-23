@@ -5,6 +5,7 @@ import {
   birthOf,
   deathOf,
   firstGivenName,
+  isChildOfUnion,
   parentsOf,
   primaryName,
 } from "../snapshot/selectors";
@@ -252,7 +253,8 @@ const livingFigures = (
 /** Persons grouped by a name, the most frequent first. */
 const byName = (
   personIds: readonly string[],
-  nameOf: (personId: string) => string
+  nameOf: (personId: string) => string,
+  collator: Intl.Collator
 ): NameBearers[] => {
   const groups = new Map<string, string[]>();
   for (const personId of personIds) {
@@ -271,20 +273,25 @@ const byName = (
     .toSorted(
       (left, right) =>
         right.personIds.length - left.personIds.length ||
-        left.name.localeCompare(right.name)
+        collator.compare(left.name, right.name)
     );
 };
 
 const nameFigures = (
-  snapshot: TreeSnapshot
+  snapshot: TreeSnapshot,
+  locale: string
 ): Pick<TreeFigures, "givenNames" | "surnames"> => {
   const ids = [...snapshot.persons.keys()];
+  const collator = new Intl.Collator(locale, { sensitivity: "base" });
   const surnames = byName(
     ids,
-    (personId) => primaryName(snapshot, personId)?.surname?.trim() ?? ""
+    (personId) => primaryName(snapshot, personId)?.surname?.trim() ?? "",
+    collator
   );
-  const givenNames = byName(ids, (personId) =>
-    firstGivenName(snapshot, personId)
+  const givenNames = byName(
+    ids,
+    (personId) => firstGivenName(snapshot, personId),
+    collator
   );
   return {
     givenNames: givenNames.slice(0, TOP_NAMES),
@@ -297,7 +304,8 @@ const averageChildrenOf = (
 ): TreeFigures["averageChildren"] => {
   let children = 0;
   let families = 0;
-  for (const kids of snapshot.childrenByFamily.values()) {
+  for (const links of snapshot.childrenByFamily.values()) {
+    const kids = links.filter((link) => isChildOfUnion(snapshot, link));
     if (kids.length > 0) {
       children += kids.length;
       families += 1;
@@ -312,7 +320,8 @@ const largestFamilyOf = (
   snapshot: TreeSnapshot
 ): TreeFigures["largestFamily"] => {
   let largest: TreeFigures["largestFamily"] = null;
-  for (const [familyId, children] of snapshot.childrenByFamily) {
+  for (const [familyId, links] of snapshot.childrenByFamily) {
+    const children = links.filter((link) => isChildOfUnion(snapshot, link));
     if (
       children.length >= LARGE_FAMILY &&
       (!largest || children.length > largest.children)
@@ -343,12 +352,13 @@ const largestFamilyOf = (
 export const treeFigures = (
   snapshot: TreeSnapshot,
   homeId: string | null,
-  today: number = todayAsJdn()
+  today: number = todayAsJdn(),
+  locale = "de"
 ): TreeFigures => ({
   ...homeFigures(snapshot, homeId),
   ...lifeFigures(snapshot),
   ...livingFigures(snapshot, today),
-  ...nameFigures(snapshot),
+  ...nameFigures(snapshot, locale),
   averageChildren: averageChildrenOf(snapshot),
   generations: generationsOf(snapshot),
   largestFamily: largestFamilyOf(snapshot),

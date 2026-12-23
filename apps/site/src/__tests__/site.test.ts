@@ -7,7 +7,6 @@ import {
   EXPLAINER_IDS,
   GLOSSARY_IDS,
   GUIDE_IDS,
-  SITE_LOCALES,
   TERM_PAGE_IDS,
 } from "../content/types";
 import type {
@@ -16,7 +15,6 @@ import type {
   ExplainerId,
   Figure,
   GuideId,
-  SiteLocale,
   SiteText,
 } from "../content/types";
 import {
@@ -52,6 +50,8 @@ import {
   socialImagePath,
 } from "../routes";
 import { TEXTS, buildSite } from "../site";
+import { SITE_LOCALES } from "../site-locales";
+import type { SiteLocale } from "../site-locales";
 
 const ASSETS = { css: "", lexicon: "", script: "" };
 const RELEASE_WORKFLOW = new URL(

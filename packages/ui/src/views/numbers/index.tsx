@@ -3,7 +3,7 @@ import {
   CollapsiblePanel,
   CollapsibleTrigger,
 } from "@ui-sdk/react/collapsible";
-import { SEXES } from "@urahn/core";
+import { homePersonOf, SEXES } from "@urahn/core";
 import type { Sex } from "@urahn/core";
 import { ChartColumnIcon, ChevronRightIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -39,7 +39,6 @@ import { FAMILIES_REGISTER } from "../families/filters";
 import { FamilyBandChart } from "../overview/band";
 import {
   ancestorsLabel,
-  homeIdOf,
   useTreeFigures,
   withRecorded,
 } from "../overview/figure-list";
@@ -499,7 +498,7 @@ export const NumbersView = () => {
   const locale = useLocale();
   const labels = useLabels();
   const snapshot = useSnapshot();
-  const homeId = homeIdOf(snapshot);
+  const homeId = homePersonOf(snapshot);
   const figures = useTreeFigures(homeId);
   const people = usePersonFigures();
   const number = (value: number) => value.toLocaleString(locale);

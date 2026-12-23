@@ -97,9 +97,9 @@ export const appearing = (
   };
 };
 
-/** What leaves: it fades before the next picture comes. */
+/** What leaves: it fades before the next picture comes (`exitMs`). */
 export const LEAVING =
-  "pointer-events-none opacity-0 transition-opacity duration-100 ease-linear";
+  "pointer-events-none opacity-0 transition-opacity duration-(--urahn-quick) ease-(--urahn-ease)";
 
 export interface Point {
   x: number;

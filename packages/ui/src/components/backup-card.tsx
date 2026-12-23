@@ -26,10 +26,9 @@ import {
 } from "../state/linked-file";
 import type { LinkProblem } from "../state/linked-file";
 import { loadLinkedFile } from "../state/opening";
-import { retryProjectWrites, useProjectWrites } from "../state/project-writes";
 import {
   needsBackup,
-  useProjectStorage,
+  useStorageKind,
   useStoragePersisted,
 } from "../state/storage";
 import { InFileIcon } from "./storage-info";
@@ -80,18 +79,11 @@ const fileLine = (
  */
 export const useBackupLine = (): BackupLine | null => {
   const { t } = useTranslation("transfer");
-  const storage = useProjectStorage();
+  const storage = useStorageKind();
   const link = useLinkedFile();
   // Only a project the browser alone keeps has something to count.
   const status = useBackupStatus(storage === "browser" && !link.file);
   const age = useBackupAge();
-  const folderProblem = useProjectWrites((state) => state.problem);
-  if (folderProblem) {
-    return {
-      label: t(`folder.problem.${folderProblem}.line`),
-      level: "urgent",
-    };
-  }
   if (link.loading) {
     return null;
   }
@@ -163,14 +155,9 @@ const WayOut = ({
   </div>
 );
 
-/** Whether something keeps the project from its file or folder. */
-const useWriteBlocked = (): boolean => {
-  const blockedFile = useLinkedFile(
-    (state) => state.file !== null && state.problem !== null
-  );
-  const folderProblem = useProjectWrites((state) => state.problem);
-  return blockedFile || folderProblem !== null;
-};
+/** Whether something keeps the project from its file. */
+const useWriteBlocked = (): boolean =>
+  useLinkedFile((state) => state.file !== null && state.problem !== null);
 
 /** Whether the project is in a file that Urahn keeps up to date. */
 export const useKeptInFile = (): boolean =>
@@ -191,7 +178,7 @@ const SaveButton = ({
   withDescription?: boolean;
 }) => {
   const { t } = useTranslation("transfer");
-  const storage = useProjectStorage();
+  const storage = useStorageKind();
   const inPlace = useCanLinkFiles();
   const kept = useKeptInFile();
   if (kept) {
@@ -223,7 +210,7 @@ const SaveButton = ({
 export const KeepReadIn = () => {
   const { t } = useTranslation("transfer");
   const kept = useKeptInFile();
-  if (!needsBackup(useProjectStorage()) || kept) {
+  if (!needsBackup(useStorageKind()) || kept) {
     return null;
   }
   return (
@@ -236,20 +223,10 @@ export const KeepReadIn = () => {
   );
 };
 
-/** What keeps the project from reaching its file or folder on the computer. */
+/** What keeps the project from reaching its file on the computer. */
 const WriteProblem = () => {
   const { t } = useTranslation("transfer");
   const { file, problem } = useLinkedFile();
-  const folderProblem = useProjectWrites((state) => state.problem);
-  if (folderProblem) {
-    return (
-      <WayOut
-        action={t(`folder.problem.${folderProblem}.action`)}
-        solve={retryProjectWrites}
-        text={t(`folder.problem.${folderProblem}.text`)}
-      />
-    );
-  }
   if (file && problem) {
     return (
       <WayOut
@@ -274,7 +251,7 @@ const WriteProblem = () => {
 const Kept = () => {
   const { t } = useTranslation("transfer");
   const locale = useLocale();
-  const storage = useProjectStorage();
+  const storage = useStorageKind();
   const status = useBackupStatus();
   // Known at once, where the count of changes has to be read first.
   const lastBackup = useLastBackup();
@@ -420,12 +397,12 @@ const StripLink = ({
 export const BackupStrip = () => {
   const { t } = useTranslation("transfer");
   const line = useBackupLine();
-  const storage = useProjectStorage();
+  const storage = useStorageKind();
   const file = useLinkedFile((state) => state.file);
   const blocked = useWriteBlocked();
   const locale = useLocale();
   const onWeb = useApp((state) => state.platform?.kind === "web");
-  // A folder (on the computer, or the desktop app's) has no backup age to
+  // The folder of the desktop app has no backup age to
   // tell: where it lies is then the whole state.
   const state = line ?? { label: t(`where.${storage}`), level: "calm" };
   let detail: string | null = line ? t(`where.${storage}`) : null;

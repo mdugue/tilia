@@ -14,7 +14,7 @@ import {
   retryLinkedFile,
   useLinkedFile,
 } from "../state/linked-file";
-import { needsBackup, projectStorageOf, storageKindOf } from "../state/storage";
+import { needsBackup, storageKindOf } from "../state/storage";
 import { MINUTE_MS, relativeTime } from "./relative-time";
 import { run } from "./run";
 
@@ -107,7 +107,7 @@ export const announceSaved = async (): Promise<void> => {
   const saved = i18n.t("common:feedback.saved");
   const link = useLinkedFile.getState();
   const onDisk =
-    !needsBackup(projectStorageOf(useApp.getState())) ||
+    !needsBackup(storageKindOf(useApp.getState().platform)) ||
     (link.file !== null && link.problem === null);
   // The edit is saved whether or not its backup can be counted.
   const status = onDisk ? null : await readBackupStatus().catch(() => null);

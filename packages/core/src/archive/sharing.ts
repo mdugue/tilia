@@ -16,8 +16,8 @@ import {
   sources,
   events,
 } from "../schema";
+import { META_KEYS } from "../store/meta-keys";
 import { rebuildSearchStatements } from "../store/search";
-import { META_KEYS } from "../store/store";
 import { DOMAIN_TABLES, LINK_TABLES } from "../store/tables";
 import type { DomainTable } from "../store/tables";
 

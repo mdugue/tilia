@@ -1,5 +1,5 @@
 import type { TreeSnapshot } from "../snapshot/types";
-import { META_KEYS } from "../store/store";
+import { META_KEYS } from "../store/meta-keys";
 import type { Tx } from "../store/tx";
 
 /*

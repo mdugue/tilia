@@ -1,5 +1,5 @@
 import { toast } from "@ui-sdk/react/toast";
-import { deletePerson, displayName, META_KEYS } from "@urahn/core";
+import { deletePerson, displayName, homePersonOf } from "@urahn/core";
 import {
   FrameIcon,
   HouseIcon,
@@ -31,8 +31,10 @@ const nameOf = (personId: string | null | undefined): string => {
   );
 };
 
-const homePersonId = (): string | undefined =>
-  useApp.getState().snapshot?.meta.get(META_KEYS.homePersonId);
+const homePersonId = (): string | null => {
+  const { snapshot } = useApp.getState();
+  return snapshot ? homePersonOf(snapshot) : null;
+};
 
 const isHomePerson = (personId: string): boolean => homePersonId() === personId;
 
@@ -50,12 +52,7 @@ export const makeHomePerson = async (personId: string): Promise<void> => {
     return;
   }
   const previous = homePersonId();
-  const back =
-    previous &&
-    previous !== personId &&
-    useApp.getState().snapshot?.persons.has(previous) === true
-      ? previous
-      : null;
+  const back = previous === personId ? null : previous;
   const done = await run(async () => {
     await setHomePerson(personId);
     return true;

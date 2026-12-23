@@ -1,4 +1,5 @@
-import { META_KEYS } from "../../store/store";
+import { homePersonOf } from "../../snapshot/selectors";
+import { META_KEYS } from "../../store/meta-keys";
 import { standNode, STAND_TAG } from "../../tree-merge/base.ts";
 import {
   HOME_PERSON_TAGS,
@@ -38,7 +39,7 @@ const homeNode = (
   ctx: ExportContext,
   preserved: readonly GedcomNode[]
 ): GedcomNode | undefined => {
-  const homeId = ctx.snapshot.meta.get(META_KEYS.homePersonId);
+  const homeId = homePersonOf(ctx.snapshot);
   const xref = xrefOf(ctx, "person", homeId);
   const original = preserved.find((child) => HOME_PERSON_TAGS.has(child.tag));
   return xref ? pointerNode(original?.tag ?? "_HOME", xref) : undefined;
