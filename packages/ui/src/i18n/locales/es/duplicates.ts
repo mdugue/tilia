@@ -107,7 +107,6 @@ export default {
   noMatch: "Ningún duplicado coincide con la búsqueda y el filtro.",
   empty: {
     title: "No se encontraron duplicados",
-    description: "Ningún registro parece estar repetido.",
   },
   imported: {
     title: "Quizá ya estaban",

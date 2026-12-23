@@ -86,8 +86,7 @@ export default {
     continue: "Sigue donde lo dejaste",
     continueEmpty: {
       title: "Todavía no has visto ningún perfil",
-      description:
-        "Los perfiles que veas aparecerán aquí para que vuelvas a ellos rápidamente.",
+      description: "Aquí encontrarás los últimos perfiles que hayas visto.",
     },
     figures: {
       shuffle: "Mostrar otras cifras",

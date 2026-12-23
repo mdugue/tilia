@@ -94,7 +94,6 @@ const WelcomeSection = () => {
     <Section title={t("welcome.section")}>
       <SettingRows>
         <SettingRow>
-          <SettingHint>{t("welcome.hint")}</SettingHint>
           <Button
             onClick={() => {
               openWelcome();

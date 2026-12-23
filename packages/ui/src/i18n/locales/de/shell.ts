@@ -85,8 +85,7 @@ export default {
     continue: "Weiter, wo du warst",
     continueEmpty: {
       title: "Noch kein Profil angesehen",
-      description:
-        "Sobald du dir Profile ansiehst, findest du die zuletzt besuchten hier wieder.",
+      description: "Zuletzt besuchte Profile findest du hier wieder.",
     },
     figures: {
       shuffle: "Andere Zahlen zeigen",

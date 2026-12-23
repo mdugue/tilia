@@ -33,7 +33,7 @@ const Slot = ({ label, personId, other, onPick }: SlotProps) => {
         }}
         type="button"
       >
-        <span className="text-muted-foreground text-xs font-medium tracking-wide whitespace-nowrap uppercase max-md:text-[0.6875rem]">
+        <span className="text-muted-foreground text-xs font-medium whitespace-nowrap">
           {label}
         </span>
         {personId ? (

@@ -261,10 +261,6 @@ export const PosterStart = ({ rootId: home }: { rootId: string }) => {
         <p className="text-muted-foreground m-0 text-pretty">
           {t("start.intro")}
         </p>
-        <p className="text-muted-foreground m-0 flex items-baseline gap-2 text-sm text-pretty">
-          <PlusMark />
-          <span>{t("start.plus")}</span>
-        </p>
       </header>
       {last ? <Resume last={last} /> : null}
       <DesignList />
@@ -296,12 +292,20 @@ export const PosterStart = ({ rootId: home }: { rootId: string }) => {
           </li>
         ))}
       </ul>
-      <p className="text-muted-foreground m-0 text-sm text-pretty">
-        {t("start.around", { name: labels.person(rootId) })}{" "}
-        {persons >= LARGE_FAMILY
-          ? t("start.large", { persons: persons.toLocaleString(locale) })
-          : null}
-      </p>
+      <div className="text-muted-foreground flex flex-col gap-2 text-sm text-pretty">
+        {persons >= LARGE_FAMILY ? (
+          <p className="m-0">
+            {t("start.large", {
+              name: labels.person(rootId),
+              persons: persons.toLocaleString(locale),
+            })}
+          </p>
+        ) : null}
+        <p className="m-0 flex items-baseline gap-2">
+          <PlusMark />
+          <span>{t("start.plus")}</span>
+        </p>
+      </div>
     </div>
   );
 };

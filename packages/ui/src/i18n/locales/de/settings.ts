@@ -1,7 +1,7 @@
 export default {
   plus: {
     section: "Urahn Plus",
-    text: "Urahn bleibt kostenlos. Voraussichtlich kommt später Urahn Plus dazu, für das, was aus deinem Stammbaum ein größeres Ergebnis macht, etwa ein Poster für die Wand. Solange Urahn in der Beta ist, kannst du alles frei nutzen, auch was das Zeichen „Plus“ trägt.",
+    text: "Urahn bleibt kostenlos. Voraussichtlich kommt später Urahn Plus dazu, etwa für große Poster. In der Beta ist alles frei.",
     free: {
       title: "Immer frei",
       records:
@@ -21,9 +21,9 @@ export default {
       "Was du heute ohne das Zeichen „Plus“ nutzt, bleibt frei, auch wenn Urahn Plus kommt. Neues kann zu Plus gehören, aber nichts, was frei ist, wird nachträglich kostenpflichtig.",
   },
   beta: {
-    feedback: "Alles, was dir auffällt, hilft weiter. Schreib an",
+    feedback: "Schreib uns, was dir auffällt:",
     section: "Beta",
-    text: "Urahn ist noch in der Beta. Die Grundlagen stehen, aber manches ändert sich noch, und Fehler sind möglich. Deine Daten bleiben trotzdem auf deinem Gerät; speichere dein Projekt aber ab und zu als Datei.",
+    text: "Urahn ist noch in der Beta. Manches ändert sich, und Fehler sind möglich. Speichere dein Projekt ab und zu als Datei.",
   },
   about: {
     credits:
@@ -42,8 +42,6 @@ export default {
     builtOn: "vom {{day}}",
     copyVersion: "Version kopieren",
     versionCopied: "Kopiert",
-    versionWeb:
-      "Die Web-App ist immer auf dem neuesten Stand und aktualisiert sich von selbst. Die Zeichen hinter der Nummer nennen den genauen Stand. Schreibst du uns wegen eines Fehlers, kopier die Version einfach mit in deine Nachricht.",
   },
   appearance: {
     dark: "Dunkel",
@@ -52,35 +50,34 @@ export default {
     system: "Automatisch",
   },
   errorReports: {
-    hint: "Geht etwas schief, schickt Urahn einen anonymen Fehlerbericht, damit sich der Fehler beheben lässt. Er nennt die Stelle im Programm, die Version von Urahn, Browser und Betriebssystem, aber nichts aus deinem Stammbaum.",
+    hint: "Anonym, wenn etwas schiefgeht. Aus deinem Stammbaum steht nichts darin.",
     label: "Fehlerberichte",
   },
   maps: {
-    hint: "Kartenbilder lädt Urahn von OpenFreeMap. Sind Karten ausgeschaltet, stellt Urahn dafür keine Verbindung her.",
+    hint: "Die Kartenbilder kommen von OpenFreeMap.",
     label: "Karten",
   },
   nameScript: {
     "as-entered": "Wie eingetragen",
-    hint: "Ist ein Name etwa in chinesischen Zeichen und dazu in Pinyin eingetragen, zeigen Stammbaum, Listen und Diagramme auf Wunsch die lateinische Form. Auf der Seite der Person stehen immer beide.",
+    hint: "Zum Beispiel Pinyin statt chinesischer Zeichen.",
     label: "Namen in anderen Schriften",
     latin: "In lateinischer Schrift",
   },
   keys: {
     label: "Kürzel mit einzelnen Tasten",
-    hint: "Tasten wie E oder N lösen allein etwas aus. Bei Sprachsteuerung oder unruhiger Hand schaltest du sie besser aus; Kürzel mit {{key}} gelten weiter.",
+    hint: "Zum Beispiel E zum Bearbeiten. Kürzel mit {{key}} gelten immer.",
     overview: "Alle Tastenkürzel",
   },
   language: { label: "Sprache" },
   project: {
     homePerson: "Startperson",
-    homePersonHint:
-      "Von ihr aus öffnen sich Stammbaum und Vorfahren und rechnet die Verwandtschaft. An den Daten ändert sie nichts.",
+    homePersonHint: "Mit ihr öffnen sich Stammbaum und Verwandtschaft.",
     name: "Projektname",
     section: "Projekt",
   },
   scroll: {
     auto: "Automatisch",
-    hint: "Automatisch zoomt das Mausrad, und zwei Finger auf dem Trackpad verschieben das Bild. Hält Urahn deine Maus für ein Trackpad, etwa eine Magic Mouse, wähle „Zoomen“. Scrollen mit gedrückter {{key}}-Taste und Aufziehen mit zwei Fingern zoomen immer.",
+    hint: "Verschiebt deine Maus das Bild, statt zu zoomen? Dann wähle „Zoomen“.",
     label: "Scrollen in Stammbäumen",
     pan: "Verschieben",
     zoom: "Zoomen",
@@ -98,7 +95,6 @@ export default {
     on: "An",
   },
   welcome: {
-    hint: "Die drei Wege zum Anfangen, kurze Videos und wo deine Daten liegen.",
     section: "Willkommen",
     show: "Jetzt zeigen",
   },

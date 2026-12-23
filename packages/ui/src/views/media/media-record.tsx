@@ -40,7 +40,6 @@ import {
   searchMedia,
   formatBytes,
   kindOfItem,
-  shortHash,
 } from "./logic";
 import { useMediaDraft } from "./media-draft";
 import { MediaLinks } from "./media-links";
@@ -73,11 +72,6 @@ const FileFacts = ({ item }: { item: MediaItem }) => {
         {item.width && item.height ? (
           <Fact label={t("facts.dimensions")}>
             <Value>{`${item.width} × ${item.height} px`}</Value>
-          </Fact>
-        ) : null}
-        {hasFile ? (
-          <Fact label={t("facts.sha256")}>
-            <Value>{shortHash(item.sha256)}</Value>
           </Fact>
         ) : null}
         <Fact label={t("facts.imported")}>
@@ -166,7 +160,6 @@ export const MediaRecord = ({ item, editing }: MediaRecordProps) => {
         await deleteRecord("media", item.id);
       }}
       section="media"
-      subtitle={date}
       title={title}
     >
       <RecordBlock>

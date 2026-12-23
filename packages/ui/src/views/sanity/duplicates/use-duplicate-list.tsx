@@ -8,7 +8,6 @@ import { SearchField } from "../../../components/data-table/toolbar";
 import {
   Empty,
   EmptyContent,
-  EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
@@ -168,7 +167,6 @@ export const useDuplicateList = ({
             <CircleCheckIcon />
           </EmptyMedia>
           <EmptyTitle>{t("empty.title")}</EmptyTitle>
-          <EmptyDescription>{t("empty.description")}</EmptyDescription>
         </EmptyHeader>
       </Empty>
     );

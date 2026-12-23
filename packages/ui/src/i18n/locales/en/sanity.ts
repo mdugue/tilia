@@ -8,7 +8,6 @@ export default {
     restore: "Show again",
   },
   allClear: {
-    hint: "The checks found nothing unusual.",
     ignoredHint_one: "No open findings. {{count}} finding is hidden.",
     ignoredHint_other: "No open findings. {{count}} findings are hidden.",
     title: "Everything adds up",

@@ -7,7 +7,7 @@ export default {
     noPersonsHint:
       "Dès qu’il y aura des personnes, vous pourrez voir ici quel lien de parenté les unit.",
     pickHint:
-      "Choisissez la personne A et la personne B. Urahn indique alors leur lien de parenté et le chemin qui les relie.",
+      "Choisissez deux personnes, et Urahn montre leur lien de parenté.",
     sameHint:
       "C’est deux fois la même personne. Choisissez-en une autre pour A ou B.",
   },
@@ -68,7 +68,6 @@ export default {
     title_other: "{{count}} liens de parenté",
     via: "par {{name}}",
   },
-  subtitle: "Quel lien de parenté unit deux personnes\u00A0?",
   swap: "Intervertir les personnes",
   title: "Parenté",
 } as const;

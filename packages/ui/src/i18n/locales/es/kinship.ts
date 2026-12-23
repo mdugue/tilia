@@ -6,8 +6,7 @@ export default {
     noPersons: "Aún no hay personas",
     noPersonsHint:
       "En cuanto haya personas, aquí podrás consultar qué parentesco las une.",
-    pickHint:
-      "Elige la persona A y la persona B. Urahn te mostrará qué parentesco las une y el camino que las conecta.",
+    pickHint: "Elige dos personas y Urahn te muestra qué parentesco tienen.",
     sameHint: "Es la misma persona dos veces. Elige otra para A o B.",
   },
   facts: {
@@ -67,7 +66,6 @@ export default {
     title_other: "Emparentados de {{count}} maneras",
     via: "a través de {{name}}",
   },
-  subtitle: "¿Qué parentesco une a dos personas?",
   swap: "Intercambiar personas",
   title: "Parentesco",
 } as const;

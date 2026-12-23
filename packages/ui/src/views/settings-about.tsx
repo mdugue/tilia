@@ -124,7 +124,6 @@ const VersionRow = () => {
           {copied ? t("about.versionCopied") : t("about.copyVersion")}
         </Button>
       </div>
-      {kind === "web" ? <p>{t("about.versionWeb")}</p> : null}
     </div>
   );
 };

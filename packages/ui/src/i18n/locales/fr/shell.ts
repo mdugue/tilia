@@ -86,8 +86,7 @@ export default {
     continue: "Reprendre là où vous en étiez",
     continueEmpty: {
       title: "Aucun profil consulté pour l’instant",
-      description:
-        "Les profils que vous consultez apparaîtront ici, pour y revenir rapidement.",
+      description: "Vous retrouverez ici les derniers profils consultés.",
     },
     figures: {
       shuffle: "Afficher d’autres chiffres",

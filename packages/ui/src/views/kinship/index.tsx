@@ -74,7 +74,7 @@ export const KinshipView = () => {
   ) : null;
 
   return (
-    <Page actions={actions} subtitle={t("subtitle")} title={t("title")}>
+    <Page actions={actions} title={t("title")}>
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 md:pt-2">
         <KinshipResult
           fromId={fromId}
