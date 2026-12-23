@@ -84,7 +84,13 @@ import { loadHistory } from "./history";
 import { resetLists } from "./lists";
 import { useMorphSources } from "./morph-sources";
 import { rememberName, withNames } from "./project-names";
-import { canLeavePage, enterTree, resetSections, treeOf } from "./router";
+import {
+  canLeavePage,
+  enterTree,
+  nameTree,
+  resetSections,
+  treeOf,
+} from "./router";
 import { nameScriptPreference } from "./settings";
 import { forgetProjectKeys, projectKey, STORAGE_KEYS } from "./storage-keys";
 import { rememberTree } from "./trees";
@@ -354,7 +360,7 @@ type Prepare<T> = (store: TreeStore) => Promise<T>;
 const nothingToPrepare: Prepare<null> = async () => await Promise.resolve(null);
 
 /** How the address follows a project that opens, see `enterTree`. */
-type Arrival = Parameters<typeof enterTree>[1];
+type Arrival = Parameters<typeof enterTree>[0];
 
 /** The projects open one after the other, never two at once. */
 let turn: Promise<unknown> = Promise.resolve();
@@ -403,6 +409,7 @@ const replaceProject = async <T>(
         await Promise.all([store.rows(), store.designs(), depthsOf(store)])
     );
     const snapshots = snapshotsOf(rows, null);
+    nameTree(project.ref.id);
     useApp.setState((state) => ({
       ...snapshots,
       designs,
@@ -435,7 +442,6 @@ const replaceProject = async <T>(
   loadHistory(project.ref.id);
   // A page of the project before has no place here; it was asked first.
   enterTree(
-    project.ref.id,
     arrival === "next" && (previous === null || replaced) ? "instead" : arrival
   );
   if (previous && previous.db !== project.db) {
@@ -570,11 +576,18 @@ export const initApp = async (platform: UrahnPlatform): Promise<void> => {
 };
 
 /** Opens another project. False when the page being edited stays. */
-export const openProject = async (ref: ProjectRef): Promise<boolean> => {
+export const openProject = async (
+  ref: ProjectRef,
+  arrival?: Arrival
+): Promise<boolean> => {
   if (!(await mayLeaveProject())) {
     return false;
   }
-  await activate(await requirePlatform().openProject(ref), nothingToPrepare);
+  await activate(
+    await requirePlatform().openProject(ref),
+    nothingToPrepare,
+    arrival
+  );
   return true;
 };
 
@@ -589,15 +602,7 @@ export const openAddressed = async (id: string): Promise<boolean> => {
   if (!ref) {
     throw new KnownProblemError("project-not-here");
   }
-  if (!(await mayLeaveProject())) {
-    return false;
-  }
-  await activate(
-    await requirePlatform().openProject(ref),
-    nothingToPrepare,
-    "stay"
-  );
-  return true;
+  return await openProject(ref, "stay");
 };
 
 /** Creates an empty project and opens it. The caller asks `mayLeaveProject`. */

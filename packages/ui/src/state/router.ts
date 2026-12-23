@@ -258,7 +258,11 @@ const TREE_PART = /^#?\/?@(?<id>[^/?]*)\/?/u;
 /** The project whose pages the app shows, as its addresses name it. */
 let openTree: string | null = null;
 
-/** Addresses made from now on name this project; `null` names none. */
+/**
+ * Addresses made from now on name this project; `null` names none. Said in
+ * the same step as the project is put into the app: an address made between
+ * the two would lead to the wrong one, and a page may keep it.
+ */
 export const nameTree = (id: string | null): void => {
   openTree = id;
 };
@@ -531,16 +535,13 @@ const followAddress = async (opener: TreeOpener): Promise<void> => {
 };
 
 /**
- * The app shows project `id` from now on, at a page of its own:
+ * The app shows another project (`nameTree`) from now on, at a page of its
+ * own:
  * - `stay`: the one the address names already;
  * - `next`: its overview, and Back leads to the project before;
  * - `instead`: its overview, in place of a page that is gone.
  */
-export const enterTree = (
-  id: string,
-  arrival: "stay" | "next" | "instead"
-): void => {
-  nameTree(id);
+export const enterTree = (arrival: "stay" | "next" | "instead"): void => {
   if (arrival !== "stay") {
     shownMeanwhile = null;
     applyNavigation({ view: "overview" }, arrival === "instead");
@@ -549,7 +550,7 @@ export const enterTree = (
   if (shownMeanwhile === null) {
     // The start: the page is there, its address may not name the project.
     writeEntry(formatRoute(parseRoute(globalThis.location.hash)));
-  } else if (treeOf(globalThis.location.hash) === id) {
+  } else if (treeOf(globalThis.location.hash) === openTree) {
     showAddress();
   }
 };
@@ -835,7 +836,7 @@ const applyNavigation = (route: Route, replace: boolean): void => {
     return;
   }
   if (replace) {
-    globalThis.history.replaceState({ [INDEX_KEY]: position }, "", hash);
+    writeEntry(hash);
     globalThis.dispatchEvent(new HashChangeEvent("hashchange"));
   } else {
     globalThis.location.hash = hash;

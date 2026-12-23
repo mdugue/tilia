@@ -1174,6 +1174,21 @@ e2e(
   }
 );
 
+e2e("every link of a project that is opened again is its own", async (app) => {
+  const page = await openOverview(app);
+  const own = new URL(page.url()).hash.split("/")[1] ?? "";
+  expect(own.startsWith("@")).toBe(true);
+  await createProject(page, "Familie Vogel");
+  await button(page, t("shell:project.menu")).click();
+  await byRoleStarting(page, "menuitem", DEMO_NAME).click();
+  await expect(personCount(page, DEMO_PERSONS)).toBeVisible();
+
+  const links = page.locator('a[href^="#/"]');
+  await expect(links.first()).toHaveAttribute("href", new RegExp(own, "u"));
+  const others = page.locator(`a[href^="#/"]:not([href^="#/${own}"])`);
+  await expect(others).toHaveCount(0);
+});
+
 e2e("a link to a project that is not here says so", async (app) => {
   const page = await openRoute(app, "/persons", t("shell:nav.persons"));
   const here = page.url();
