@@ -23,4 +23,4 @@ The tests need neither key nor network: the model and the source are stood in fo
 
 ## Publish
 
-A Vercel project of its own with the root directory `apps/atelier` and `TREE_UTILE_TOKEN` as in the other projects. No key for a model belongs in its settings: every search runs on the key of the person who starts it. Turn on Deployment Protection while Atelier is not meant for everyone. `ATELIER_MODEL` picks another model.
+A Vercel project of its own with the root directory `apps/atelier` and `TREE_UTILE_TOKEN` as in the other projects. No key for a model belongs in its settings: every search runs on the key of the person who starts it. Turn on Deployment Protection while Atelier is not meant for everyone. `ATELIER_RESEARCHER_MODEL` and `ATELIER_SCEPTIC_MODEL` pick another model for one agent.

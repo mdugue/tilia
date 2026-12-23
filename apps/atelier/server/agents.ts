@@ -20,7 +20,11 @@ import type { WikiTree } from "./wikitree.ts";
  * date or a relative: those come from the entry as the source returned it.
  */
 
-export const DEFAULT_MODEL = "anthropic/claude-opus-5.6";
+/** Each agent runs on a model of its own, so one can be changed alone. */
+export interface AgentModels {
+  researcher: LanguageModel;
+  sceptic: LanguageModel;
+}
 const MAX_STEPS = 16;
 const MAX_MATCHES = 3;
 const MAX_REASONS = 6;
@@ -95,7 +99,7 @@ const describeRecord = ({ person, relatives }: ResearchRecord): string =>
   ].join("\n");
 
 export interface ResearchDeps {
-  model: LanguageModel;
+  models: AgentModels;
   wikiTree: WikiTree;
   onStep: (step: ResearchStep) => void;
   signal?: AbortSignal;
@@ -104,11 +108,11 @@ export interface ResearchDeps {
 const review = async (
   brief: ResearchBrief,
   match: ResearchMatch,
-  { model, signal }: ResearchDeps
+  { models, signal }: ResearchDeps
 ): Promise<ResearchMatch> => {
   const { output } = await generateText({
     abortSignal: signal,
-    model,
+    model: models.sceptic,
     output: Output.object({ schema: scepticAnswer }),
     prompt: `Write the objections in ${LANGUAGES[brief.language]}.\n\n<tree>\n${describeBrief(brief)}\n</tree>\n\n<entry>\n${describeRecord(match.record)}\n</entry>`,
     reasoning: "medium",
@@ -125,12 +129,12 @@ export const findRelatives = async (
   brief: ResearchBrief,
   deps: ResearchDeps
 ): Promise<ResearchMatch[]> => {
-  const { model, onStep, signal, wikiTree } = deps;
+  const { models, onStep, signal, wikiTree } = deps;
   /** What the source returned in this run: the only entries that count. */
   const read = new Map<string, ResearchRecord>();
   const researcher = new ToolLoopAgent({
     instructions: RESEARCHER,
-    model,
+    model: models.researcher,
     output: Output.object({ schema: researcherAnswer }),
     reasoning: "medium",
     stopWhen: isStepCount(MAX_STEPS),

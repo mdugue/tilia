@@ -86,9 +86,9 @@ const search = async (turns: Turn[], failure?: Error) => {
     const request = new Request(new URL(url, "http://localhost"), init);
     request.headers.set("sec-fetch-site", "same-origin");
     return await handleResearch(request, {
-      modelOf: (key) => {
+      modelsOf: (key) => {
         keys.push(key);
-        return model;
+        return { researcher: model, sceptic: model };
       },
       wikiTree,
     });

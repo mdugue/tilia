@@ -1,10 +1,10 @@
 import type { ResearchBrief, ResearchRefusal } from "@urahn/core";
 import { createGateway } from "ai";
-import type { LanguageModel } from "ai";
 import { z } from "zod";
 
 import type { ResearchLine } from "../src/protocol.ts";
-import { DEFAULT_MODEL, findRelatives } from "./agents.ts";
+import { findRelatives } from "./agents.ts";
+import type { AgentModels } from "./agents.ts";
 import { createWikiTree } from "./wikitree.ts";
 import type { WikiTree } from "./wikitree.ts";
 
@@ -73,11 +73,19 @@ const refusalOf = (error: unknown): ResearchRefusal | null => {
   return null;
 };
 
-const modelFor = (key: string): LanguageModel =>
-  createGateway({ apiKey: key })(process.env.ATELIER_MODEL || DEFAULT_MODEL);
+const DEFAULT_MODEL = "anthropic/claude-sonnet-5.6";
+
+const modelsFor = (key: string): AgentModels => {
+  const gateway = createGateway({ apiKey: key });
+  const { ATELIER_RESEARCHER_MODEL, ATELIER_SCEPTIC_MODEL } = process.env;
+  return {
+    researcher: gateway(ATELIER_RESEARCHER_MODEL || DEFAULT_MODEL),
+    sceptic: gateway(ATELIER_SCEPTIC_MODEL || DEFAULT_MODEL),
+  };
+};
 
 export interface HandlerDeps {
-  modelOf?: (key: string) => LanguageModel;
+  modelsOf?: (key: string) => AgentModels;
   wikiTree?: WikiTree;
 }
 
@@ -87,7 +95,7 @@ export interface HandlerDeps {
  */
 export const handleResearch = async (
   request: Request,
-  { modelOf = modelFor, wikiTree = createWikiTree() }: HandlerDeps = {}
+  { modelsOf = modelsFor, wikiTree = createWikiTree() }: HandlerDeps = {}
 ): Promise<Response> => {
   if (!isFromOurPage(request)) {
     return new Response(null, { status: 403 });
@@ -115,7 +123,7 @@ export const handleResearch = async (
       };
       try {
         const matches = await findRelatives(brief, {
-          model: modelOf(key),
+          models: modelsOf(key),
           onStep: (step) => {
             say({ step, type: "step" });
           },
