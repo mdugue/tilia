@@ -30,7 +30,15 @@ Texts of urahn.app also follow `writing-site-texts` (search terms, checks agains
 - No big words: "revolutionär", "mächtig", "nahtlos", "ultimativ", "powerful", "seamless". No exclamation marks.
 - Long descriptions are built from short blocks with a heading that states the benefit (EINFACH, WEIL DURCHDACHT · VIELE BLICKE AUF EINE FAMILIE · BLEIBT BEI DIR · BRING MIT, WAS DU SCHON HAST · SO GENAU WIE DIE QUELLE · AUCH DIE MENSCHEN DRUMHERUM).
 - German is written first and must read as natural German; the other languages are written anew from it, not translated word by word (es "tú", fr "vous", pt-BR "você"; view names and kinship terms as the app has them).
-- To users we speak as "wir". Nothing is submitted, posted or sent without Manuel's yes.
+- Nothing is submitted, posted or sent without Manuel's yes.
+
+## "Wir" or "ich"
+
+Who speaks decides it (D-160, Manuel 2026-12-23: "we" under someone else's post "wirkt sehr unpersönlich").
+
+- **"Wir" / "we" where Urahn speaks as Urahn:** the site, store listings, release stories, bios, press texts, the account's own posts about the app or the demo family ("our made-up demo family"), mails to users. The reader meets the product and the people behind it.
+- **"Ich" / "I", or no pronoun at all, where a person talks with a person:** replies under someone else's post, answers to comments, mentions and direct messages, conversations in a thread or a forum. Manuel reads and approves every one of these, so the "I" is him; it never claims more than that. Most good replies need no pronoun: the tip comes first ("Then 1850 might be the way in."). Never "we'd suggest", "on our part", "we love this" in a reply.
+- A reply that speaks about Urahn itself (someone asks what it does) may say "I make Urahn" or "in Urahn you …"; it still does not turn into a pitch.
 
 ## How pictures look
 
