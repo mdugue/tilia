@@ -1,7 +1,3 @@
-import { fromCanonical } from "../dates";
-import type { Sex } from "../schema";
-import { comparableSex, isTakenIn, partnersOf } from "../snapshot/selectors";
-import type { TreeSnapshot } from "../snapshot/types";
 import {
   addChild,
   addCitation,
@@ -12,9 +8,13 @@ import {
   addPerson,
   addPlace,
   addSource,
-} from "../store/commands";
-import type { CitationTarget } from "../store/commands";
-import type { Tx } from "../store/tx";
+  comparableSex,
+  fromCanonical,
+  isTakenIn,
+  partnersOf,
+} from "@urahn/core";
+import type { CitationTarget, Sex, TreeSnapshot, Tx } from "@urahn/core";
+
 import { counterpartOf } from "./compare";
 import type { RecordRelative, ResearchFact, ResearchRecord } from "./types";
 

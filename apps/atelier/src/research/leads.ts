@@ -1,16 +1,18 @@
-import { spanOfEvent } from "../sanity/context";
-import { isCloselyDated, isUnknownName, yearRangeOf } from "../sanity/likeness";
-import type { Sex } from "../schema/people";
-import { isTreatedAsLiving } from "../snapshot/living";
 import {
   birthOf,
   comparableSex,
   deathOf,
+  isCloselyDated,
+  isTreatedAsLiving,
+  isUnknownName,
   parentsOf,
   relativesOf,
   siblingsOf,
-} from "../snapshot/selectors";
-import type { LifeEvent, TreeSnapshot } from "../snapshot/types";
+  spanOfEvent,
+  yearRangeOf,
+} from "@urahn/core";
+import type { LifeEvent, Sex, TreeSnapshot } from "@urahn/core";
+
 import { researchPersonOf } from "./brief";
 
 /** A person a search is worth starting for: a parent is missing. */

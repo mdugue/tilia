@@ -1,7 +1,7 @@
-import type { NewspaperPassage } from "@urahn/core";
+import { formatDateValue } from "@urahn/ui/extension";
+import type { Locale } from "@urahn/ui/extension";
 
-import type { Locale } from "../../../i18n";
-import { formatDateValue } from "../../../lib/labels";
+import type { NewspaperPassage } from "../research/types";
 
 /** "Dresdner Anzeiger, 14.12.1857" */
 export const issueText = (

@@ -1,26 +1,25 @@
-import { dateToColumns, fromCanonical } from "../dates";
-import { colognePhonetic } from "../phonetics";
-import { spanOfEvent } from "../sanity/context";
-import {
-  isCloselyDated,
-  isUnknownName,
-  livedApart,
-  sexesConflict,
-  yearRangeOf,
-  yearsClose,
-  yearsConflict,
-} from "../sanity/likeness";
-import type { YearRange } from "../sanity/likeness";
 import {
   birthOf,
   childrenOf,
+  colognePhonetic,
   comparableSex,
+  dateToColumns,
   deathOf,
+  fromCanonical,
+  isCloselyDated,
+  isUnknownName,
+  livedApart,
   parentsOf,
   partnersOf,
+  sexesConflict,
   siblingsOf,
-} from "../snapshot/selectors";
-import type { TreeSnapshot } from "../snapshot/types";
+  spanOfEvent,
+  yearRangeOf,
+  yearsClose,
+  yearsConflict,
+} from "@urahn/core";
+import type { TreeSnapshot, YearRange } from "@urahn/core";
+
 import type {
   RecordPerson,
   RecordRelative,

@@ -22,7 +22,8 @@ export interface SmokeOutcome {
   offline: SmokeVerification | null;
 }
 
-const DIST_DIR = path.join(import.meta.dir, "..", "dist");
+/** `E2E_DIST`: the build of an app that is made of this one (Atelier). */
+const DIST_DIR = Bun.env.E2E_DIST ?? path.join(import.meta.dir, "..", "dist");
 const HOOK_TIMEOUT_MS = 20_000;
 const POLL_MS = 100;
 const RELOAD_SETTLE_MS = 1000;

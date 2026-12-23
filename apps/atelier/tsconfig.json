@@ -7,5 +7,5 @@
     "outDir": "../../node_modules/.tmp/tsc/atelier",
     "tsBuildInfoFile": "../../node_modules/.tmp/tsc/atelier.tsbuildinfo"
   },
-  "include": ["src", "server", "api", "scripts", "*.ts"]
+  "include": ["src", "server", "api", "scripts", "e2e", "*.ts"]
 }

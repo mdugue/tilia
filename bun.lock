@@ -18,12 +18,17 @@
     "apps/atelier": {
       "name": "@urahn/atelier",
       "dependencies": {
+        "@ui-sdk/core": "catalog:",
+        "@ui-sdk/react": "catalog:",
         "@urahn/core": "workspace:*",
         "@urahn/ui": "workspace:*",
         "@urahn/web": "workspace:*",
         "ai": "^7.1.19",
+        "i18next": "^27.2.15",
+        "lucide-react": "^1.94.0",
         "react": "catalog:",
         "react-dom": "catalog:",
+        "xstate": "6.0.0-beta.14",
         "zod": "^4.6.7",
       },
       "devDependencies": {
@@ -142,7 +147,6 @@
         "react": "catalog:",
         "react-dom": "catalog:",
         "react-i18next": "^18.0.4",
-        "xstate": "6.0.0-beta.14",
         "zustand": "^5.1.0",
       },
       "devDependencies": {

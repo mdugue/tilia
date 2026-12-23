@@ -5,15 +5,22 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "probe": "bun scripts/probe.ts"
+    "probe": "bun scripts/probe.ts",
+    "e2e": "vite build && bun run e2e:only",
+    "e2e:only": "E2E_DIST=\"$PWD/dist\" bun test --no-isolate --preload ./e2e/texts.ts ./e2e"
   },
   "dependencies": {
+    "@ui-sdk/core": "catalog:",
+    "@ui-sdk/react": "catalog:",
     "@urahn/core": "workspace:*",
     "@urahn/ui": "workspace:*",
     "@urahn/web": "workspace:*",
     "ai": "^7.1.19",
+    "i18next": "^27.2.15",
+    "lucide-react": "^1.94.0",
     "react": "catalog:",
     "react-dom": "catalog:",
+    "xstate": "6.0.0-beta.14",
     "zod": "^4.6.7"
   },
   "devDependencies": {

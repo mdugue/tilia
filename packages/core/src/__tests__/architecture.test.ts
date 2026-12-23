@@ -5,13 +5,19 @@ import { readProductionSources } from "../testing";
 
 const repoRoot = path.join(import.meta.dir, "..", "..", "..", "..");
 
+/**
+ * Urahn Atelier builds on Urahn and never the other way round (D-176).
+ */
+const ATELIER = "apps/atelier/src";
+const ATELIER_IMPORT = /["'](?:@urahn\/atelier|[./]*\/atelier)[/"']/u;
+
 /** Runtime source roots that must stay free of Bun/Node-only APIs. */
 const RUNTIME_ROOTS = [
   "packages/core/src",
   "packages/ui/src",
   "apps/web/src",
   "apps/desktop/src",
-  "apps/atelier/src",
+  ATELIER,
 ];
 
 const FORBIDDEN: { label: string; pattern: RegExp }[] = [
@@ -47,6 +53,20 @@ describe("runtime boundary", () => {
       }
     }
     expect(scanned).toBeGreaterThan(0);
+    expect(violations).toEqual([]);
+  });
+
+  test("Urahn knows nothing of Atelier", async () => {
+    const roots = RUNTIME_ROOTS.filter((root) => root !== ATELIER);
+    const violations: string[] = [];
+    for (const root of roots) {
+      const sources = await readProductionSources(path.join(repoRoot, root));
+      for (const [file, source] of sources) {
+        if (ATELIER_IMPORT.test(source)) {
+          violations.push(`${root}/${file}`);
+        }
+      }
+    }
     expect(violations).toEqual([]);
   });
 

@@ -1,33 +1,29 @@
 import { describe, expect, test } from "bun:test";
 
-import { fromCanonical } from "../../dates";
-import {
-  childrenOf,
-  displayName,
-  parentsOf,
-  partnersOf,
-  placeLabel,
-  siblingsOf,
-} from "../../snapshot";
 import {
   addChild,
   addEvent,
   addFamily,
   addPerson,
   addPlace,
-} from "../../store/commands";
-import { openTreeStore } from "../../store/store";
-import type { Tx } from "../../store/tx";
-import { createBunSqliteTestAdapter } from "../../testing";
-import {
-  adoptNotice,
-  adoptRelative,
-  findingsOf,
-  noticeCitationOf,
-  researchBriefOf,
-  researchLeadsOf,
-} from "../index";
-import type { RecordPerson, RecordRelative, ResearchRecord } from "../index";
+  childrenOf,
+  displayName,
+  fromCanonical,
+  openTreeStore,
+  parentsOf,
+  partnersOf,
+  placeLabel,
+  siblingsOf,
+} from "@urahn/core";
+import type { Tx } from "@urahn/core";
+import { createBunSqliteTestAdapter } from "@urahn/core/testing";
+
+import { adoptRelative } from "../adopt";
+import { researchBriefOf } from "../brief";
+import { findingsOf } from "../compare";
+import { researchLeadsOf } from "../leads";
+import { adoptNotice, noticeCitationOf } from "../notice";
+import type { RecordPerson, RecordRelative, ResearchRecord } from "../types";
 
 const entry = (
   id: string,

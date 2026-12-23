@@ -7,7 +7,7 @@ import react from "ultracite/oxlint/react";
 
 // eslint-plugin-playwright, for the end-to-end suite only (the video
 // recorder waits for the camera on purpose).
-const E2E_FILES = ["apps/web/e2e/**/*.ts"];
+const E2E_FILES = ["apps/web/e2e/**/*.ts", "apps/atelier/e2e/**/*.ts"];
 const playwrightJsPlugins = scopePlaywright({ files: E2E_FILES });
 
 // Rationale for every deviation from the presets: docs/DECISIONS.md (D-03).

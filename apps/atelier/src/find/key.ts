@@ -1,13 +1,12 @@
 import { createLocalStorage } from "@ui-sdk/core";
 import { useState } from "react";
 
-import { STORAGE_KEYS } from "../../../state/storage-keys";
-
 /*
  * The user's own key for the model (ADR 019). It stays on this device, never
  * in the project: a tree that is passed on must not carry it along.
+ * The name starts like those of Urahn (`state/storage-keys.ts` there).
  */
-const stored = createLocalStorage(STORAGE_KEYS.researchKey);
+const stored = createLocalStorage("tilia.research-key");
 
 export const useResearchKey = () => {
   const [key, setKey] = useState(() => stored.get() || null);

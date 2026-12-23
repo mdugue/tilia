@@ -1,29 +1,31 @@
-import { birthOf, deathOf, displayName, researchLeadsOf } from "@urahn/core";
-import type { ResearchLead } from "@urahn/core";
-import type { TFunction } from "i18next";
-import { SearchCheckIcon } from "lucide-react";
-import { useMemo } from "react";
-
-import { DataTable } from "../../components/data-table/data-table";
-import type { DataTableColumn } from "../../components/data-table/data-table";
+import { birthOf, deathOf, displayName } from "@urahn/core";
 import {
+  DataTable,
   Empty,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from "../../components/empty";
-import { REGISTER_SLOT } from "../../components/morph";
-import { Page } from "../../components/page";
-import { PersonAvatar } from "../../components/person-avatar";
-import { openPersonMenu } from "../../components/person-menu";
-import { PersonText } from "../../components/person-text";
-import { useTranslation } from "../../i18n";
-import { useLabels } from "../../lib/labels";
-import { useSnapshot, useTreeStore } from "../../state/app";
-import { rememberOrder } from "../../state/lists";
-import { startedFind, useFindState } from "../person/find/finds";
-import type { Find } from "../person/find/machine";
+  Page,
+  PersonAvatar,
+  PersonText,
+  REGISTER_SLOT,
+  openPersonMenu,
+  rememberOrder,
+  useLabels,
+  useSnapshot,
+  useTranslation,
+  useTreeStore,
+} from "@urahn/ui/extension";
+import type { DataTableColumn } from "@urahn/ui/extension";
+import type { TFunction } from "i18next";
+import { SearchCheckIcon } from "lucide-react";
+import { useMemo } from "react";
+
+import { startedFind, useFindState } from "../find/finds";
+import type { Find } from "../find/machine";
+import { researchLeadsOf } from "../research/leads";
+import type { ResearchLead } from "../research/leads";
 
 interface LeadRow extends ResearchLead {
   name: string;
@@ -43,13 +45,13 @@ const rememberLeads = (rows: readonly LeadRow[]): void => {
 const MISSING = { F: "father", M: "mother", U: "one", X: "one" } as const;
 
 const missingText = (
-  t: TFunction<"persons">,
+  t: TFunction<"atelier">,
   { knownParent }: LeadRow
 ): string => t(`leads.missing.${knownParent ? MISSING[knownParent] : "both"}`);
 
 /** Beside the years: where the person lived and who can be compared. */
 const cluesText = (
-  t: TFunction<"persons">,
+  t: TFunction<"atelier">,
   { place, relativeCount }: LeadRow
 ): string =>
   [place, relativeCount > 0 && t("leads.relatives", { count: relativeCount })]
@@ -58,7 +60,7 @@ const cluesText = (
 
 /** How the search for the person went. */
 const SearchState = ({ find }: { find: Find }) => {
-  const { t } = useTranslation("persons");
+  const { t } = useTranslation("atelier");
   const state = useFindState(find);
   if (state.matches("searching")) {
     return t("leads.search.searching");
@@ -76,7 +78,7 @@ const SearchState = ({ find }: { find: Find }) => {
     : t("leads.search.nothing");
 };
 
-const leadColumns = (t: TFunction<"persons">): DataTableColumn<LeadRow>[] => [
+const leadColumns = (t: TFunction<"atelier">): DataTableColumn<LeadRow>[] => [
   {
     cell: ({ personId }) => (
       <span className="flex min-w-0 items-center gap-3">
@@ -122,7 +124,7 @@ const leadColumns = (t: TFunction<"persons">): DataTableColumn<LeadRow>[] => [
  * of a source here: a row leads to the person, where the search starts.
  */
 const LeadsPage = () => {
-  const { t } = useTranslation("persons");
+  const { t } = useTranslation("atelier");
   const snapshot = useSnapshot();
   const labels = useLabels();
   const store = useTreeStore();
@@ -141,7 +143,7 @@ const LeadsPage = () => {
     [snapshot, labels, store, unnamed]
   );
   const columns = useMemo(() => leadColumns(t), [t]);
-  const title = t("shell:nav.leads");
+  const title = t("leads.title");
   return (
     <Page
       subtitle={t("common:count.persons", { count: rows.length })}

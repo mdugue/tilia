@@ -3,8 +3,6 @@
  * these async interfaces; adapters live in `apps/*` (and `testing/` for tests).
  */
 
-import type { ResearchAdapter } from "./research/types";
-
 export type SqlValue = string | number | null;
 
 export interface SqlStatement {
@@ -239,11 +237,6 @@ export interface UrahnPlatform {
   deleteProject: (ref: ProjectRef) => Promise<void>;
   /** Absent where a project cannot be tied to a file (see the adapter). */
   linkedFiles?: LinkedFileAdapter;
-  /**
-   * Searches public sources with agents. Only Urahn Atelier brings one
-   * (ADR 019): Urahn itself sends nothing of a tree to a model.
-   */
-  research?: ResearchAdapter;
   /**
    * Opens (or creates) a `*.urahn/` project folder chosen by the user.
    * Absent in the browser, where a project file does that (D-119).

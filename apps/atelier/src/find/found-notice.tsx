@@ -1,13 +1,17 @@
 import { Button } from "@ui-sdk/react/button";
-import { adoptNotice, noticeCitationOf } from "@urahn/core";
-import type { ResearchNotice } from "@urahn/core";
+import {
+  OutboundMark,
+  mutate,
+  run,
+  useLocale,
+  useSnapshot,
+  useTranslation,
+} from "@urahn/ui/extension";
 import { CheckIcon, EqualNotIcon, TriangleAlertIcon } from "lucide-react";
 import { useId } from "react";
 
-import { OutboundMark } from "../../../components/outbound";
-import { useLocale, useTranslation } from "../../../i18n";
-import { run } from "../../../lib/run";
-import { mutate, useSnapshot } from "../../../state/app";
+import { adoptNotice, noticeCitationOf } from "../research/notice";
+import type { ResearchNotice } from "../research/types";
 import { issueText } from "./issue";
 import { Reasons } from "./reasons";
 
@@ -22,7 +26,7 @@ interface FoundNoticeProps {
  * dates and relatives is the reader's to enter.
  */
 export const FoundNotice = ({ notice, personId }: FoundNoticeProps) => {
-  const { t } = useTranslation("persons");
+  const { t } = useTranslation("atelier");
   const snapshot = useSnapshot();
   const locale = useLocale();
   const id = useId();

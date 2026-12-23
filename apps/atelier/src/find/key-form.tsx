@@ -1,16 +1,14 @@
 import { Button } from "@ui-sdk/react/button";
 import { Field, FieldDescription, FieldLabel } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
+import { ExternalLink, useTranslation } from "@urahn/ui/extension";
 import { useState } from "react";
-
-import { ExternalLink } from "../../../components/external-link";
-import { useTranslation } from "../../../i18n";
 
 const KEY_PAGE = "https://vercel.com/docs/ai-gateway";
 
 /** Asks for the user's own key, which pays for their searches. */
 export const KeyForm = ({ onSave }: { onSave: (key: string) => void }) => {
-  const { t } = useTranslation("persons");
+  const { t } = useTranslation("atelier");
   const [draft, setDraft] = useState("");
   const key = draft.trim();
   return (

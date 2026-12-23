@@ -1,6 +1,7 @@
-import type { ResearchAdapter, TreeStore } from "@urahn/core";
+import type { TreeStore } from "@urahn/core";
 import { useCallback, useSyncExternalStore } from "react";
 
+import type { ResearchAdapter } from "../research/types";
 import { createFind } from "./machine";
 import type { Find } from "./machine";
 

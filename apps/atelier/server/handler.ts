@@ -1,8 +1,9 @@
-import type { ResearchBrief, ResearchRefusal } from "@urahn/core";
 import { createGateway } from "ai";
 import { z } from "zod";
 
 import type { ResearchLine } from "../src/protocol.ts";
+import type { ResearchRefusal } from "../src/research/refusal.ts";
+import type { ResearchBrief } from "../src/research/types.ts";
 import { findRelatives } from "./agents.ts";
 import type { AgentModels } from "./agents.ts";
 import { createNewspapers } from "./newspapers.ts";

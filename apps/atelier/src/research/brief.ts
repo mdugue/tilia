@@ -1,5 +1,3 @@
-import type { Locale } from "../locale";
-import type { LifeEvent, TreeSnapshot } from "../snapshot";
 import {
   birthOf,
   comparableSex,
@@ -8,7 +6,9 @@ import {
   primaryName,
   relativesOf,
   siblingsOf,
-} from "../snapshot/selectors";
+} from "@urahn/core";
+import type { LifeEvent, Locale, TreeSnapshot } from "@urahn/core";
+
 import type {
   ResearchBrief,
   ResearchFact,

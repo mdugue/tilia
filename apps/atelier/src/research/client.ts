@@ -1,8 +1,7 @@
-import { ResearchRefusedError } from "@urahn/core";
-import type { ResearchAdapter, ResearchResult } from "@urahn/core";
-
-import { isResearchLine } from "./protocol";
-import type { ResearchLine } from "./protocol";
+import { isResearchLine } from "../protocol";
+import type { ResearchLine } from "../protocol";
+import { ResearchRefusedError } from "./refusal";
+import type { ResearchAdapter, ResearchResult } from "./types";
 
 /**
  * Reads the lines of a stream.

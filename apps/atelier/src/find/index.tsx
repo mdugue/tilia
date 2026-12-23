@@ -1,16 +1,17 @@
 import { Button } from "@ui-sdk/react/button";
-import { researchBriefOf } from "@urahn/core";
-import type {
-  ResearchAdapter,
-  ResearchRefusal,
-  ResearchStep,
-} from "@urahn/core";
+import {
+  OutboundMark,
+  RecordSection,
+  useLocale,
+  useSnapshot,
+  useTranslation,
+  useTreeStore,
+} from "@urahn/ui/extension";
 import { useMemo } from "react";
 
-import { OutboundMark } from "../../../components/outbound";
-import { RecordSection } from "../../../components/record-page";
-import { useLocale, useTranslation } from "../../../i18n";
-import { useSnapshot, useTreeStore } from "../../../state/app";
+import { researchBriefOf } from "../research/brief";
+import type { ResearchRefusal } from "../research/refusal";
+import type { ResearchAdapter, ResearchStep } from "../research/types";
 import { useFind } from "./finds";
 import { FoundEntry } from "./found-entry";
 import { FoundNotice } from "./found-notice";
@@ -43,7 +44,7 @@ interface FindRelativesProps {
  * runs on the user's own key.
  */
 const FindRelatives = ({ adapter, personId }: FindRelativesProps) => {
-  const { t } = useTranslation("persons");
+  const { t } = useTranslation("atelier");
   const snapshot = useSnapshot();
   const locale = useLocale();
   const { find, state } = useFind(useTreeStore(), adapter, personId);

@@ -1,6 +1,4 @@
-import type { Locale } from "../locale";
-import type { Sex } from "../schema/people";
-
+import type { Locale, Sex } from "@urahn/core";
 /*
  * What a research run is asked and what it brings back. Plain JSON, because
  * it travels between the app and the server that searches (ADR 019).

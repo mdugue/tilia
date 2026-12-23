@@ -1,13 +1,12 @@
 import { expect, test } from "bun:test";
 
-import { ResearchRefusedError } from "@urahn/core";
+import { ResearchRefusedError } from "../../research/refusal";
 import type {
   ResearchAdapter,
   ResearchBrief,
   ResearchResult,
   ResearchStep,
-} from "@urahn/core";
-
+} from "../../research/types";
 import { createFind } from "../machine";
 
 const fact = { date: null, place: null };

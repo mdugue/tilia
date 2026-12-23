@@ -1,3 +1,5 @@
+import { createActor, createAsyncLogic, setup, types } from "xstate";
+
 // One search for relatives, as a state machine (ADR 018, ADR 019).
 //
 //   idle ──start──▶ searching ──▶ found
@@ -5,15 +7,14 @@
 //     └─────stop───────┘
 //
 // "found" and "failed" can start again. Leaving "searching" ends the request.
-import { ResearchRefusedError } from "@urahn/core";
+import { ResearchRefusedError } from "../research/refusal";
+import type { ResearchRefusal } from "../research/refusal";
 import type {
   ResearchAdapter,
   ResearchBrief,
-  ResearchRefusal,
   ResearchResult,
   ResearchStep,
-} from "@urahn/core";
-import { createActor, createAsyncLogic, setup, types } from "xstate";
+} from "../research/types";
 
 export interface ResearchAsk {
   brief: ResearchBrief;

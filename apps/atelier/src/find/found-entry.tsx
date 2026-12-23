@@ -1,12 +1,15 @@
 import { Button } from "@ui-sdk/react/button";
-import { adoptRelative, findingsOf } from "@urahn/core";
-import type {
-  RecordPerson,
-  ResearchFinding,
-  ResearchMatch,
-  ResearchNotice,
-  ResearchWitness,
-} from "@urahn/core";
+import {
+  OutboundMark,
+  PersonChip,
+  formatDateValue,
+  mutate,
+  run,
+  useLocale,
+  useSnapshot,
+  useTranslation,
+} from "@urahn/ui/extension";
+import type { Locale } from "@urahn/ui/extension";
 import {
   CheckIcon,
   EqualNotIcon,
@@ -15,13 +18,15 @@ import {
 } from "lucide-react";
 import { useId, useMemo } from "react";
 
-import { OutboundMark } from "../../../components/outbound";
-import { PersonChip } from "../../../components/person-chip";
-import { useLocale, useTranslation } from "../../../i18n";
-import type { Locale } from "../../../i18n";
-import { formatDateValue } from "../../../lib/labels";
-import { run } from "../../../lib/run";
-import { mutate, useSnapshot } from "../../../state/app";
+import { adoptRelative } from "../research/adopt";
+import { findingsOf } from "../research/compare";
+import type { ResearchFinding } from "../research/compare";
+import type {
+  RecordPerson,
+  ResearchMatch,
+  ResearchNotice,
+  ResearchWitness,
+} from "../research/types";
 import { issueText } from "./issue";
 import { Reasons } from "./reasons";
 
@@ -63,7 +68,7 @@ interface FindingRowProps {
 
 /** A relative the entry names: to take over, or why there is nothing to do. */
 const FindingRow = ({ finding, match, personId }: FindingRowProps) => {
-  const { t } = useTranslation("persons");
+  const { t } = useTranslation("atelier");
   const locale = useLocale();
   const snapshot = useSnapshot();
   const { person, relation } = finding.relative;
@@ -129,7 +134,7 @@ interface FoundEntryProps {
  * speaks against it, then what it knows that the tree does not.
  */
 export const FoundEntry = ({ match, notices, personId }: FoundEntryProps) => {
-  const { t } = useTranslation("persons");
+  const { t } = useTranslation("atelier");
   const snapshot = useSnapshot();
   const locale = useLocale();
   const id = useId();

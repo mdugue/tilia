@@ -1,8 +1,11 @@
-import { fromCanonical } from "../dates";
-import { citationsFor } from "../snapshot/selectors";
-import type { TreeSnapshot } from "../snapshot/types";
-import { addCitation, addSource } from "../store/commands";
-import type { Tx } from "../store/tx";
+import {
+  addCitation,
+  addSource,
+  citationsFor,
+  fromCanonical,
+} from "@urahn/core";
+import type { TreeSnapshot, Tx } from "@urahn/core";
+
 import type { NewspaperPassage } from "./types";
 
 /** The citation by which the person has this page already, if there is one. */

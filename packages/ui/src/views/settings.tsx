@@ -11,7 +11,7 @@ import {
 import { homePersonOf } from "@urahn/core";
 import type { TFunction } from "i18next";
 import { KeyboardIcon } from "lucide-react";
-import { useId, useState } from "react";
+import { Suspense, useId, useState } from "react";
 import type { ReactNode } from "react";
 
 import { LanguageSelect } from "../components/language-select";
@@ -25,6 +25,7 @@ import { runRename } from "../lib/project-actions";
 import { openShortcutHelp } from "../shell/shortcut-help";
 import { openWelcome } from "../shell/welcome-dialog";
 import { projectName, useApp, useSnapshot } from "../state/app";
+import { addedSections } from "../state/extension";
 import { PREVIEW_FEATURES, previewSwitch } from "../state/preview-features";
 import type { PreviewFeature, PreviewTexts } from "../state/preview-features";
 import {
@@ -251,9 +252,15 @@ export const SettingsView = () => {
   const snapshot = useSnapshot();
 
   const homeId = homePersonOf(snapshot);
+  const added = addedSections();
   return (
     <Page title={t("title")}>
       <div className="mx-auto flex max-w-xl flex-col gap-10">
+        {added.SettingsSection ? (
+          <Suspense fallback={null}>
+            <added.SettingsSection />
+          </Suspense>
+        ) : null}
         <Section title={t("section")}>
           <SettingRows>
             <SettingRow>

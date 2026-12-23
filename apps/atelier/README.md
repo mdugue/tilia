@@ -4,7 +4,11 @@ Urahn with agents that search elsewhere. The first piece: "Verwandte finden" on 
 
 | Path | What |
 | --- | --- |
-| `src/` | The browser side: Urahn's app with the port `research` |
+| `src/extension.tsx` | What Atelier puts into Urahn: pages, sections, texts |
+| `src/research/` | What is asked, the comparison with the tree, taking over |
+| `src/find/`, `src/leads/` | "Verwandte finden" and "Lohnende Suchen" |
+| `src/locales/` | The texts, in five languages |
+| `e2e/` | End-to-end tests, on the harness of `apps/web/e2e` |
 | `api/research.ts` | The Vercel Function; everything it does is in `server/` |
 | `server/agents.ts` | Researcher, newspaper reader and sceptic |
 | `server/wikitree.ts` | The online tree, through its public API |
@@ -16,6 +20,7 @@ Urahn with agents that search elsewhere. The first piece: "Verwandte finden" on 
 ```sh
 bun run --filter @urahn/atelier dev    # http://localhost:5174
 bun run --filter @urahn/atelier probe Schumann 1810    # do the sources still answer as expected?
+bun run --filter @urahn/atelier e2e    # builds, then a few seconds
 ```
 
 A search needs a key for the Vercel AI Gateway. It is entered in the section itself, once per browser, and everyone uses their own; the server has none (ADR 019).

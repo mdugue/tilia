@@ -65,6 +65,19 @@ export const loadBundle = async (locale: Locale): Promise<Bundle> =>
 
 export const NAMESPACES: string[] = Object.keys(de);
 
+/** The texts of an app built on Urahn, in a namespace of their own. */
+export interface AddedTexts {
+  namespace: string;
+  load: Record<Locale, () => Promise<Messages>>;
+}
+
+let addedTexts: AddedTexts | null = null;
+
+/** Before the first `initI18n`: a language already loaded stays as it is. */
+export const addTexts = (texts: AddedTexts): void => {
+  addedTexts = texts;
+};
+
 const savedLocale = createLocalStorage(STORAGE_KEYS.locale);
 
 /** Saved choice, else the first system language Urahn speaks, else English. */
@@ -94,6 +107,10 @@ const addBundle = (locale: Locale, bundle: Bundle): void => {
 const applyLocale = async (locale: Locale): Promise<void> => {
   if (!i18n.hasResourceBundle(locale, "common")) {
     addBundle(locale, await loadBundle(locale));
+  }
+  if (addedTexts && !i18n.hasResourceBundle(locale, addedTexts.namespace)) {
+    const { load, namespace } = addedTexts;
+    i18n.addResourceBundle(locale, namespace, await load[locale]());
   }
   await i18n.changeLanguage(locale);
   globalThis.document?.documentElement.setAttribute("lang", locale);

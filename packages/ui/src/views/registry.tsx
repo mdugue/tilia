@@ -1,9 +1,10 @@
-import { lazy, Suspense, useEffect, ViewTransition } from "react";
+import { Suspense, useEffect, ViewTransition } from "react";
 import type { ComponentType } from "react";
 
-import { viewShown } from "../shell/nav";
+import { routeShown } from "../shell/nav";
+import { addedPage } from "../state/extension";
 import { usePreviewFeatures } from "../state/preview-features";
-import { formatRoute, isRecordPage, navigate } from "../state/router";
+import { formatRoute, isRecordPage, navigate, useRoute } from "../state/router";
 import type { Route, ViewName } from "../state/router";
 import { FamiliesView } from "./families";
 import { KinshipView } from "./kinship";
@@ -20,19 +21,22 @@ import { SettingsView } from "./settings";
 import { SourcesView } from "./sources";
 import { TreeView } from "./tree";
 
-// Only Urahn Atelier shows it (ADR 019), so Urahn does not load it.
-const LeadsPage = lazy(async () => await import("./leads"));
-const LeadsView = () => (
-  <Suspense fallback={null}>
-    <LeadsPage />
-  </Suspense>
-);
+/** The page of an app built on Urahn that the address names. */
+const ExtraView = () => {
+  const route = useRoute();
+  const added = route.view === "extra" ? addedPage(route.page) : undefined;
+  return added ? (
+    <Suspense fallback={null}>
+      <added.Page />
+    </Suspense>
+  ) : null;
+};
 
 /** Every view reads its parameters from `useRoute()`; none takes props. */
 const VIEWS: Record<ViewName, ComponentType> = {
+  extra: ExtraView,
   families: FamiliesView,
   kinship: KinshipView,
-  leads: LeadsView,
   media: MediaView,
   merge: MergeView,
   numbers: NumbersView,
@@ -54,8 +58,12 @@ const VIEWS: Record<ViewName, ComponentType> = {
  * where it is. The tree and the kinship calculator only re-centre and
  * stay mounted.
  */
-const pageKey = (route: Route): string =>
-  isRecordPage(route) ? formatRoute({ ...route, edit: undefined }) : route.view;
+const pageKey = (route: Route): string => {
+  if (isRecordPage(route)) {
+    return formatRoute({ ...route, edit: undefined });
+  }
+  return route.view === "extra" ? formatRoute(route) : route.view;
+};
 
 const PAGE_MOVES = {
   default: "none",
@@ -83,12 +91,13 @@ const PAGE_EXITS = {
 } as const;
 
 /**
- * A view behind a preview switch that is off (D-91) leads to the overview,
- * also from a link or Back, as if it were not there.
+ * A view behind a preview switch that is off (D-91), or a page nobody
+ * added, leads to the overview, also from a link or Back, as if it were not
+ * there.
  */
-const useViewShown = (view: ViewName): boolean => {
+const useRouteShown = (route: Route): boolean => {
   usePreviewFeatures();
-  const shown = viewShown(view);
+  const shown = routeShown(route);
   useEffect(() => {
     if (!shown) {
       navigate({ view: "overview" }, { replace: true });
@@ -99,7 +108,7 @@ const useViewShown = (view: ViewName): boolean => {
 
 export const ViewOutlet = ({ route }: { route: Route }) => {
   const View = VIEWS[route.view];
-  if (!useViewShown(route.view)) {
+  if (!useRouteShown(route)) {
     return null;
   }
   return (

@@ -1,6 +1,6 @@
-import type { NewspaperPassage } from "@urahn/core";
 import { z } from "zod";
 
+import type { NewspaperPassage } from "../src/research/types.ts";
 import { canonicalDate } from "./wikitree.ts";
 
 /*
