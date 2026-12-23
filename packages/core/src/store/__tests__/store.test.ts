@@ -1,7 +1,12 @@
 import { describe, expect, test } from "bun:test";
 
 import { parseDate } from "../../dates";
-import { mediaItems, persons as personRows } from "../../schema";
+import {
+  mediaItems,
+  persons as personRows,
+  places,
+  sources,
+} from "../../schema";
 import {
   birthOf,
   childrenOf,
@@ -77,14 +82,14 @@ const seedFamily = async (store: Awaited<ReturnType<typeof setup>>["store"]) =>
       value: "Hufschmied",
     });
     const source = addSource(tx, { title: "Kirchenbuch Lindenau 1720–1790" });
-    addCitation(tx, {
+    const citation = addCitation(tx, {
       page: "S. 42, Nr. 17",
       quality: 3,
       sourceId: source,
       targets: [{ id: birth, kind: "event" }],
       transcription: "Carolus Fridericus, filius Joh. Georgii Meier",
     });
-    return { birth, child, family, father, mother, place };
+    return { birth, child, citation, family, father, mother, place, source };
   });
 
 describe("TreeStore", () => {
@@ -169,6 +174,36 @@ describe("TreeStore", () => {
     expect(await store.search("Schäfer")).toEqual([]);
     const hits = await store.search("Weber");
     expect(hits.map((hit) => hit.id)).toEqual([ids.mother]);
+  });
+
+  test("persons are found by the new name of a place, not by the old one", async () => {
+    const { store } = await setup();
+    const ids = await seedFamily(store);
+    const personsAt = async (name: string) => {
+      const hits = await store.search(name, { kinds: ["person"] });
+      return hits.map((hit) => hit.id);
+    };
+    expect(await personsAt("Lindenau")).toEqual([ids.child]);
+    await store.write((tx) => {
+      tx.update(places, ids.place, { name: "Grünhain" });
+    });
+    expect(await personsAt("Lindenau")).toEqual([]);
+    expect(await personsAt("Grünhain")).toEqual([ids.child]);
+  });
+
+  test("citations are found by the new title of a source, not by the old one", async () => {
+    const { store } = await setup();
+    const ids = await seedFamily(store);
+    const citationsIn = async (title: string) => {
+      const hits = await store.search(title, { kinds: ["citation"] });
+      return hits.map((hit) => hit.id);
+    };
+    expect(await citationsIn("Kirchenbuch")).toEqual([ids.citation]);
+    await store.write((tx) => {
+      tx.update(sources, ids.source, { title: "Taufregister" });
+    });
+    expect(await citationsIn("Kirchenbuch")).toEqual([]);
+    expect(await citationsIn("Taufregister")).toEqual([ids.citation]);
   });
 
   test("deleting a person cascades but keeps the union", async () => {
