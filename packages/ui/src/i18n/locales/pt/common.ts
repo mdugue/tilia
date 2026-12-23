@@ -141,6 +141,18 @@ export default {
       text: "Outra aba com o Urahn acabou de ser fechada. Veja se a sua alteração está lá e, se não estiver, faça-a de novo.",
       title: "A alteração talvez não tenha sido salva",
     },
+    "changed-elsewhere": {
+      text: "A versão mais recente foi carregada. Dê uma olhada e salve de novo.",
+      title: "O projeto foi alterado em outro lugar",
+    },
+    "server-unreachable": {
+      text: "Verifique sua conexão com a internet e tente de novo.",
+      title: "Não é possível acessar sua conta no momento",
+    },
+    "signed-out": {
+      text: "Recarregue a página e entre de novo.",
+      title: "Sua sessão terminou",
+    },
     "tab-unresponsive": {
       text: "Recarregue ou feche as outras abas com o Urahn e depois recarregue esta.",
       title: "Outra aba com o Urahn não está respondendo",

@@ -143,6 +143,18 @@ export default {
       text: "Un autre onglet avec Urahn vient d’être fermé. Vérifiez si votre modification est là, et sinon refaites-la.",
       title: "La modification n’a peut-être pas été enregistrée",
     },
+    "changed-elsewhere": {
+      text: "La dernière version est chargée. Jetez-y un œil, puis enregistrez de nouveau.",
+      title: "Le projet a été modifié ailleurs entre-temps",
+    },
+    "server-unreachable": {
+      text: "Vérifiez votre connexion internet, puis réessayez.",
+      title: "Votre compte est injoignable pour le moment",
+    },
+    "signed-out": {
+      text: "Rechargez la page et reconnectez-vous.",
+      title: "Vous n’êtes plus connecté",
+    },
     "tab-unresponsive": {
       text: "Rechargez ou fermez les autres onglets avec Urahn, puis rechargez celui-ci.",
       title: "Un autre onglet avec Urahn ne répond pas",

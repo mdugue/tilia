@@ -5,13 +5,17 @@ import { useApp } from "./app";
 
 /**
  * Where projects created in the app end up: ordinary folders (`desktop`),
- * the browser's private storage (`browser`) or nowhere lasting (`memory`).
+ * the browser's private storage (`browser`), an account on a server
+ * (`account`) or nowhere lasting (`memory`).
  */
-export type StorageKind = "desktop" | "browser" | "memory";
+export type StorageKind = "desktop" | "browser" | "account" | "memory";
 
 export const storageKindOf = (platform: UrahnPlatform | null): StorageKind => {
   if (platform?.kind === "desktop") {
     return "desktop";
+  }
+  if (platform?.persistence === "account") {
+    return "account";
   }
   return platform?.persistence === "memory" ? "memory" : "browser";
 };

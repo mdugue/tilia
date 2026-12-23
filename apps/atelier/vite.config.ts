@@ -6,6 +6,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
 import { version } from "../../package.json" with { type: "json" };
+import { accountsInDev } from "./scripts/accounts-in-dev.ts";
 import { researchInDev } from "./scripts/research-in-dev.ts";
 
 const HOSTING_HEADERS = {
@@ -26,6 +27,7 @@ export default defineConfig({
     tailwindcss(),
     outdatedPlugin({ kind: "web" }),
     licensesPlugin({ appFolder: import.meta.dirname }),
+    accountsInDev(),
     researchInDev(),
   ],
   // The marks of the web app: the same Urahn.

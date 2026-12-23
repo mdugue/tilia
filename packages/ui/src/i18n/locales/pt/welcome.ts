@@ -1,5 +1,7 @@
 export default {
   backup: {
+    account:
+      "Salve seu projeto como arquivo de vez em quando; assim você tem uma cópia mesmo sem a sua conta.",
     browser:
       "Salve seu projeto como arquivo no seu computador. No Chrome e no Edge, o Urahn mantém esse arquivo atualizado sozinho depois disso; em outros navegadores, salve-o de novo ao fim de cada sessão.",
     desktop:
@@ -8,6 +10,8 @@ export default {
       "Salve seu projeto como arquivo antes de fechar ou recarregar a aba. Do contrário, ele se perde.",
   },
   data: {
+    account:
+      "Os projetos novos ficam na sua conta. Por enquanto, fotos e documentos ficam no dispositivo em que você os adiciona.",
     browser:
       "Neste navegador, neste dispositivo, não na nuvem nem nos seus outros dispositivos. Se você apagar os dados de sites do navegador, seus projetos também são apagados.",
     desktop:
@@ -21,6 +25,7 @@ export default {
     persisted: "O navegador se comprometeu a não removê-los por conta própria.",
   },
   kept: {
+    account: "Seus projetos ficam na sua conta.",
     line: "Tudo fica no seu dispositivo, sem conta e sem nuvem.",
     memory:
       "Este navegador não está guardando nada agora: salve seu projeto como arquivo antes de fechar a aba.",

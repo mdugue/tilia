@@ -101,7 +101,7 @@ export interface ProjectRef {
   /** What its folder is called, where that is not the project's name. */
   folderName?: string;
   /** Where the project lives; shown to the user. */
-  location: "opfs" | "folder";
+  location: "opfs" | "folder" | "account";
   updatedAt?: number;
 }
 
@@ -209,20 +209,30 @@ export interface LinkedFileAdapter {
   unlink: (projectId: string) => Promise<void>;
 }
 
+/** The account projects are kept in. Only Urahn Atelier has them (ADR 020). */
+export interface PlatformAccount {
+  email: string;
+  /** Ends the session on this device; the page starts anew. */
+  signOut: () => Promise<void>;
+}
+
 /** Everything a shell (web, desktop) must provide to host the shared UI. */
 export interface UrahnPlatform {
   kind: "web" | "desktop";
   /**
    * Where browser-managed projects are kept. `memory` means nothing
-   * survives a reload (e.g. private browsing); absent until known.
+   * survives a reload (e.g. private browsing), `account` that new ones go to
+   * an account on a server (Urahn Atelier); absent until known.
    */
-  persistence?: "opfs" | "memory";
+  persistence?: "opfs" | "memory" | "account";
   /**
    * Whether the browser has promised not to evict this origin's storage on
    * its own (`navigator.storage.persisted()`). Absent where the question
    * does not arise (desktop: projects are ordinary folders).
    */
   storagePersisted?: () => Promise<boolean>;
+  /** Who is signed in; new projects then go to the account. */
+  account?: PlatformAccount;
   files: ArchiveAdapter;
   derivatives: MediaDerivativeAdapter;
   listProjects: () => Promise<ProjectRef[]>;

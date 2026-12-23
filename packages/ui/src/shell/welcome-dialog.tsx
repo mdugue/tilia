@@ -132,6 +132,13 @@ const Task = ({
   </div>
 );
 
+const KEPT_LINE = {
+  account: "kept.account",
+  browser: "kept.line",
+  desktop: "kept.line",
+  memory: "kept.memory",
+} as const;
+
 /** Where projects are kept, in a line, with the whole story unfolding under it. */
 const Kept = () => {
   const { t } = useTranslation("welcome");
@@ -150,7 +157,7 @@ const Kept = () => {
           className={`size-3.5 shrink-0 ${volatile ? "" : "text-accent"}`}
         />
         <span className="text-pretty">
-          {t(volatile ? "kept.memory" : "kept.line")}{" "}
+          {t(KEPT_LINE[storage])}{" "}
           <CollapsibleTrigger className="text-foreground underline underline-offset-2">
             {t("kept.more")}
           </CollapsibleTrigger>

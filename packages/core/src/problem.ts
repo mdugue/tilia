@@ -9,6 +9,10 @@
  * - `library-denied`: the system keeps the app out of the folder new
  *   projects are made in.
  * - `open-in-tab`: another tab has the project open, so it cannot go.
+ * - `changed-elsewhere`: the project in the account was changed on another
+ *   device since; its newer state is loaded, the change was not stored.
+ * - `server-unreachable`: the server with the account does not answer.
+ * - `signed-out`: the server no longer knows who is asking.
  * - `own-file`: the file chosen for another project is the one `project` is
  *   kept in.
  * - `tab-closed`: the tab that held the database closed while a change of
@@ -32,6 +36,9 @@ export type ProblemCode =
   | "cannot-create"
   | "library-denied"
   | "open-in-tab"
+  | "changed-elsewhere"
+  | "server-unreachable"
+  | "signed-out"
   | "own-file"
   | "tab-closed"
   | "tab-unresponsive"

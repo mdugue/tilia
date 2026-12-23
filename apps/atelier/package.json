@@ -8,10 +8,14 @@
     "probe": "bun scripts/probe.ts"
   },
   "dependencies": {
+    "@libsql/client": "^0.18.0",
+    "@ui-sdk/react": "catalog:",
     "@urahn/core": "workspace:*",
     "@urahn/ui": "workspace:*",
     "@urahn/web": "workspace:*",
     "ai": "^7.1.19",
+    "better-auth": "^1.7.31",
+    "kysely": "^0.29.0",
     "react": "catalog:",
     "react-dom": "catalog:",
     "zod": "^4.6.7"
