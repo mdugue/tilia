@@ -21,6 +21,13 @@ export const STORY_0_2_0: Story = {
     fr: "Un pas en arrière est toujours possible",
     pt: "Sempre dá para voltar um passo",
   },
+  hero: {
+    de: "Ein in Papier geschnittener Pfeil, der im Kreis zurückführt, darin Porträts, in der Mitte eine alte Frau",
+    en: "An arrow cut into layers of paper that leads back in a circle, with portraits along it and an old woman in the middle",
+    es: "Una flecha recortada en capas de papel que vuelve en círculo, con retratos a lo largo y una anciana en el centro",
+    fr: "Une flèche découpée dans des couches de papier qui revient en cercle, avec des portraits et une vieille dame au milieu",
+    pt: "Uma seta recortada em camadas de papel que volta em círculo, com retratos ao longo dela e uma senhora idosa no meio",
+  },
   highlights: [
     {
       prs: [63],

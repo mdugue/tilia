@@ -133,6 +133,12 @@ export interface Story {
   fixed: readonly StoryLine[];
   /** One short line over the version, the gist of it. */
   headline: Told;
+  /**
+   * What the picture at the top of the version shows, as its alt text: a
+   * scene of layered paper, `public/heroes/<version>.webp` and a 960 wide
+   * copy. One picture for every language, so it carries no words.
+   */
+  hero?: Readonly<Record<SiteLocale, string>>;
   highlights: readonly Highlight[];
   /** Other new things a user notices. */
   more: readonly StoryLine[];

@@ -54,6 +54,13 @@ export const STORY_0_5_0: Story = {
     fr: "Votre arbre généalogique au mur",
     pt: "Sua árvore de família na parede",
   },
+  hero: {
+    de: "Ein gerahmter Fächer aus farbigem Papier an der Wand, mit einer jungen Frau in der Mitte und ihren Vorfahren darüber",
+    en: "A framed fan of coloured paper on the wall, with a young woman in the middle and her ancestors above her",
+    es: "Un abanico de papel de colores enmarcado en la pared, con una joven en el centro y sus antepasados encima",
+    fr: "Un éventail de papier coloré encadré au mur, avec une jeune femme au milieu et ses ancêtres au-dessus",
+    pt: "Um leque de papel colorido emoldurado na parede, com uma jovem no meio e seus antepassados acima",
+  },
   highlights: [
     {
       picture: {

@@ -15,7 +15,7 @@ import { crumbs } from "./crumbs";
 import { longDate } from "./guides";
 import { titled } from "./layout";
 import type { PageContent } from "./layout";
-import { shot, shotUrl } from "./shot";
+import { shot, shotUrl, versionHero, versionHeroUrl } from "./shot";
 
 /** Fills `{name}` in a text of the page. */
 const fill = (template: string, values: Record<string, string>): string =>
@@ -120,8 +120,8 @@ const changeLists = (
   );
 
 /**
- * A version on the page of all versions: its headline, its highlights
- * with the first picture, and the way to every change. What the web app
+ * A version on the page of all versions: its headline, its picture, its
+ * highlights, and the way to every change. What the web app
  * has before a story is written is one list to open.
  */
 const entryCard = (
@@ -166,7 +166,9 @@ const entryCard = (
       </section>
     `;
   }
-  const lead = leadShot(story.highlights);
+  // The hero stands for its version; without one, its first screenshot.
+  const lead =
+    story.hero === undefined ? leadShot(story.highlights) : undefined;
   return html`
     <section class="news-entry" id="${id}">
       <div class="news-rail">${meta(entry, text, locale)}</div>
@@ -182,6 +184,11 @@ const entryCard = (
             : html`<p class="news-note">
                 ${fill(text.news.unreleased.text, { version: entry.since })}
               </p>`
+        }
+        ${
+          story.hero === undefined
+            ? undefined
+            : versionHero(story.version, story.hero[locale], "text", first)
         }
         <div class="news-highlights">
           ${story.highlights.map(
@@ -289,6 +296,18 @@ export const versionDescription = (
     }
   );
 
+/** The picture that stands for a version: its hero, a screenshot, or that of the site. */
+const versionImage = (entry: VersionEntry, locale: SiteLocale): string => {
+  const { story } = entry;
+  if (story?.hero !== undefined) {
+    return versionHeroUrl(story.version);
+  }
+  const lead = leadShot(story?.highlights ?? []);
+  return lead?.shot === undefined
+    ? socialImagePath(locale)
+    : shotUrl(lead.shot.name, locale);
+};
+
 /** The data of a version for search engines: a post about a version of the app. */
 const versionData = (
   entry: VersionEntry,
@@ -296,8 +315,6 @@ const versionData = (
   locale: SiteLocale
 ): object => {
   const url = `${SITE_ORIGIN}${versionPath(locale, entry.version)}`;
-  const lead =
-    entry.story === undefined ? undefined : leadShot(entry.story.highlights);
   const title = versionTitle(entry, text, locale);
   return {
     "@context": "https://schema.org",
@@ -315,11 +332,7 @@ const versionData = (
         ...(entry.date === undefined ? {} : { datePublished: entry.date }),
         description: versionDescription(entry, text, locale),
         headline: title,
-        image: `${SITE_ORIGIN}${
-          lead?.shot === undefined
-            ? socialImagePath(locale)
-            : shotUrl(lead.shot.name, locale)
-        }`,
+        image: `${SITE_ORIGIN}${versionImage(entry, locale)}`,
         inLanguage: locale,
         mainEntityOfPage: url,
         publisher: { "@type": "Organization", name: "Urahn", url: SITE_ORIGIN },
@@ -354,12 +367,22 @@ export const versionPage =
                   ${fill(text.news.unreleased.text, { version: entry.since })}
                 </p>`
           }
+          ${
+            entry.story?.hero === undefined
+              ? undefined
+              : versionHero(
+                  entry.version,
+                  entry.story.hero[locale],
+                  "text",
+                  true
+                )
+          }
           ${sections.highlights.map(
             (highlight, at) => html`
               <section class="news-highlight news-highlight-large">
                 <h2>${highlight.title[locale]}</h2>
                 <p>${highlight.text[locale]}</p>
-                ${highlightShot(highlight, locale, at === 0)}
+                ${highlightShot(highlight, locale, at === 0 && entry.story?.hero === undefined)}
               </section>
             `
           )}

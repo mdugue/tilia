@@ -2044,6 +2044,10 @@ main {
   margin-block-end: 0.25rem;
 }
 
+.news-release-page > .news-hero {
+  margin-block-start: 1.5rem;
+}
+
 .news-highlight-large .shot {
   margin-block-start: 1.25rem;
 }

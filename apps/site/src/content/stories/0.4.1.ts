@@ -32,6 +32,13 @@ export const STORY_0_4_1: Story = {
     fr: "Rouvrez simplement votre fichier de projet",
     pt: "Abra de novo seu arquivo de projeto, simples assim",
   },
+  hero: {
+    de: "Ein offener Umschlag aus Papier, aus dem Ringe mit den Porträts einer Familie aufsteigen",
+    en: "An open paper envelope with rings rising out of it that carry the portraits of a family",
+    es: "Un sobre de papel abierto del que salen anillos con los retratos de una familia",
+    fr: "Une enveloppe de papier ouverte d'où sortent des anneaux portant les portraits d'une famille",
+    pt: "Um envelope de papel aberto de onde saem anéis com os retratos de uma família",
+  },
   highlights: [
     {
       picture: {

@@ -71,6 +71,32 @@ export const shot = (
   </picture>
 `;
 
+/** The address of the picture at the top of a version. */
+export const versionHeroUrl = (version: string): string =>
+  `/heroes/${version}.webp`;
+
+/** The picture at the top of a version, the same in every language and scheme. */
+export const versionHero = (
+  version: string,
+  alt: string,
+  place: Place,
+  eager: boolean
+): Markup => html`
+  <picture class="shot news-hero">
+    <img
+      src="${versionHeroUrl(version)}"
+      srcset="${imageSet(`/heroes/${version}`, SHOT_SMALL, SHOT_WIDTH)}"
+      sizes="${SIZES[place]}"
+      width="${SHOT_WIDTH}"
+      height="${SHOT_HEIGHT}"
+      alt="${alt}"
+      loading="${eager ? "eager" : "lazy"}"
+      fetchpriority="${eager ? "high" : "auto"}"
+      decoding="async"
+    />
+  </picture>
+`;
+
 /** A screenshot within a text, with its caption. */
 export const figure = (item: Figure, locale: SiteLocale): Markup => html`
   <figure class="figure">
