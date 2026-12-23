@@ -372,21 +372,47 @@ type Arrival = Parameters<typeof enterTree>[0];
 /** The projects open one after the other, never two at once. */
 let turn: Promise<unknown> = Promise.resolve();
 
-/** Opens a project in place of the one open now, once it is its turn. */
-const activate = async <T>(
-  project: OpenProject,
-  prepare: Prepare<T>,
-  arrival?: Arrival
-): Promise<T> => {
+const inTurn = async <T>(work: () => Promise<T>): Promise<T> => {
   const before = turn;
   const { promise, resolve } = Promise.withResolvers<null>();
   turn = promise;
   await before;
   try {
-    return await replaceProject(project, prepare, arrival);
+    return await work();
   } finally {
     resolve(null);
   }
+};
+
+/** Shows a project that was just made or picked, once it is its turn. */
+const activate = async <T>(
+  project: OpenProject,
+  prepare: Prepare<T>,
+  arrival?: Arrival
+): Promise<T> =>
+  await inTurn(async () => await replaceProject(project, prepare, arrival));
+
+/**
+ * Opens a project this device keeps. Its database is opened in its turn
+ * too: the desktop app has one connection for each, and the project before
+ * may be this one, on its way out.
+ */
+const activateKept = async (
+  ref: ProjectRef,
+  arrival: Arrival = "next"
+): Promise<void> => {
+  await inTurn(async () => {
+    if (useApp.getState().project?.ref.id === ref.id) {
+      // Asked for twice in quick succession.
+      enterTree(arrival);
+      return;
+    }
+    await replaceProject(
+      await requirePlatform().openProject(ref),
+      nothingToPrepare,
+      arrival
+    );
+  });
 };
 
 const replaceProject = async <T>(
@@ -400,6 +426,23 @@ const replaceProject = async <T>(
     await settleProject();
   }
   useApp.setState({ phase: "opening" });
+  // In the same step as the project is put into the app: a page of the one
+  // before would otherwise be drawn with this one's data and stay.
+  const showProject = (id: string): void => {
+    lastProject.set(id);
+    resetSections();
+    resetListPlaces();
+    resetScrollPlaces();
+    useMorphSources.setState({}, true);
+    resetLists();
+    loadHistory(id);
+    // A page of the project before has no place here; it was asked first.
+    enterTree(
+      arrival === "next" && (previous === null || replaced)
+        ? "instead"
+        : arrival
+    );
+  };
   // What a project needs to open is said; what `prepare` builds says itself.
   const load = async (): Promise<T> => {
     const store = await whileBusy(
@@ -428,6 +471,7 @@ const replaceProject = async <T>(
       revision: state.revision + 1,
       store,
     }));
+    showProject(project.ref.id);
     return prepared;
   };
   let prepared: T;
@@ -438,19 +482,6 @@ const replaceProject = async <T>(
     useApp.setState({ phase: previous ? "ready" : "start" });
     throw error;
   }
-  // At once, before the project is on screen: set after the clean-up below,
-  // it could undo the choice of a tab the user went to in the meantime.
-  lastProject.set(project.ref.id);
-  resetSections();
-  resetListPlaces();
-  resetScrollPlaces();
-  useMorphSources.setState({}, true);
-  resetLists();
-  loadHistory(project.ref.id);
-  // A page of the project before has no place here; it was asked first.
-  enterTree(
-    arrival === "next" && (previous === null || replaced) ? "instead" : arrival
-  );
   if (previous && previous.db !== project.db) {
     // Switching projects (e.g. from the native menu): release the old one.
     await previous.db.close().catch(() => null);
@@ -473,11 +504,7 @@ const tryOpen = async (
   arrival: Arrival
 ): Promise<{ failed: unknown } | null> => {
   try {
-    await activate(
-      await requirePlatform().openProject(ref),
-      nothingToPrepare,
-      arrival
-    );
+    await activateKept(ref, arrival);
     return null;
   } catch (error) {
     return { failed: error };
@@ -510,10 +537,13 @@ const openSomeProject = async ({
 }): Promise<ProjectProblem | null> => {
   const { projects } = useApp.getState();
   const named = address === undefined ? null : treeOf(address);
-  const firstId = named ?? lastProject.get();
+  const lastId = lastProject.get();
   const candidates = [
-    ...projects.filter((entry) => entry.id === firstId),
-    ...projects.filter((entry) => entry.id !== firstId).toSorted(byRecent),
+    ...new Set([
+      ...projects.filter((entry) => entry.id === named),
+      ...projects.filter((entry) => entry.id === lastId),
+      ...projects.toSorted(byRecent),
+    ]),
   ].filter((entry) => entry.id !== except);
   let missed: ProjectProblem | null =
     named === null || candidates.some((entry) => entry.id === named)
@@ -521,7 +551,7 @@ const openSomeProject = async ({
       : { error: new KnownProblemError("project-not-here"), name: "" };
   for (const ref of candidates) {
     // Only the project the address means has a page to come back to.
-    const isMeant = address !== undefined && ref.id === firstId;
+    const isMeant = address !== undefined && ref.id === (named ?? lastId);
     const outcome = await tryOpen(ref, isMeant ? "stay" : "instead");
     if (!outcome) {
       return missed;
@@ -588,11 +618,7 @@ export const openProject = async (
   if (!(await mayLeaveProject())) {
     return false;
   }
-  await activate(
-    await requirePlatform().openProject(ref),
-    nothingToPrepare,
-    arrival
-  );
+  await activateKept(ref, arrival);
   return true;
 };
 

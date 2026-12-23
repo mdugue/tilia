@@ -40,7 +40,7 @@ export const PageSheet = ({
   }, [art, onPicks]);
   return (
     <div
-      className={className}
+      className={`${className} [--canvas-zoom:inherit]`}
       data-slot="poster-drawn"
       style={{ height, position: "relative", width }}
     >

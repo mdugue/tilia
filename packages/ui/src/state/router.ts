@@ -267,10 +267,19 @@ export const nameTree = (id: string | null): void => {
   openTree = id;
 };
 
+/** A part of an address as it was meant; one that was cut off, as it stands. */
+const decoded = (part: string): string => {
+  try {
+    return decodeURIComponent(part);
+  } catch {
+    return part;
+  }
+};
+
 /** The project an address names, if it names one. */
 export const treeOf = (hash: string): string | null => {
   const id = TREE_PART.exec(hash)?.groups?.id;
-  return id ? decodeURIComponent(id) : null;
+  return id ? decoded(id) : null;
 };
 
 const addressOf = (path: string): string =>
@@ -284,9 +293,7 @@ export const parseRoute = (hash: string): Route => {
     .replace(TREE_PART, "")
     .replace(/^#?\/?/u, "")
     .split("?");
-  const [view, id, other, last] = path
-    .split("/")
-    .map((part) => decodeURIComponent(part));
+  const [view, id, other, last] = path.split("/").map(decoded);
   if (view === "tree") {
     return isTreeMode(id)
       ? treeRoute(id, other, query, last === EDIT)
@@ -529,7 +536,8 @@ const followAddress = async (opener: TreeOpener): Promise<void> => {
     await followAddress(opener);
     return;
   }
-  writeEntry(shownMeanwhile);
+  // Written out: the address before may have named no project, or no page.
+  writeEntry(formatRoute(parseRoute(shownMeanwhile)));
   showAddress();
 };
 
@@ -803,6 +811,18 @@ export const navigate = (
     options.force === true,
     route
   );
+};
+
+/**
+ * Gives the page `from` a fuller or another address, without being asked
+ * to. Nothing happens where the address has gone on already: a page is
+ * still drawn for a moment after that, also with another project's data,
+ * and would write over the place that is next.
+ */
+export const readdress = (from: Route, to: Route): void => {
+  if (shownMeanwhile === null && getRoute() === from) {
+    navigate(to, { replace: true });
+  }
 };
 
 /**

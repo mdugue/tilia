@@ -3,6 +3,7 @@ import { beforeAll, expect, test } from "bun:test";
 import {
   childrenOf,
   createLargeDemoTree,
+  displayName,
   isBiological,
   loadSnapshot,
   openTreeStore,
@@ -205,6 +206,29 @@ test("the person's brothers and sisters stand beside them in their row", () => {
   }
   const without = poster("tree", "ancestors", middle, 3);
   expect(without.boxes.some((box) => box.role === "sibling")).toBe(false);
+});
+
+test("the line to a brother or sister leaves the one up to the parents, not one to a child", async () => {
+  // One known parent straight above, and children to both sides below.
+  const family = await treeOf([
+    [["Mutter"], ["Kind", "Schwester"]],
+    [["Kind"], ["Anna", "Berta", "Clara"]],
+  ]);
+  const personOf = (name: string): string =>
+    [...family.persons.keys()].find((id) => displayName(family, id) === name) ??
+    "";
+  const tree = posterOf(family, "tree", "both", personOf("Kind"), 2, {
+    siblings: "full",
+  });
+  const root = tree.boxes.find((box) => box.role === "root");
+  const sister = tree.boxes.find((box) => box.role === "sibling");
+  const line = tree.lines.find(({ to }) => to === sister?.key);
+  expect(line?.points[0]?.[0]).toBeCloseTo((root?.x ?? 0) + BOX_WIDTH / 2);
+  const above = tree.lines.find(
+    ({ id }) => line && "line" in line.from && line.from.line === id
+  );
+  const parent = tree.boxes.find(({ key }) => key === above?.to);
+  expect(parent?.personId).toBe(personOf("Mutter"));
 });
 
 test("brothers and sisters are born to the person's parents, never step-children", () => {

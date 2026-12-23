@@ -1189,6 +1189,35 @@ e2e("every link of a project that is opened again is its own", async (app) => {
   await expect(others).toHaveCount(0);
 });
 
+e2e("a tree page keeps its address when another project opens", async (app) => {
+  const route = `/person/${app.demo.personId("Sabine Wolf")}`;
+  const page = await openRoute(app, route, "Sabine Wolf");
+  const person = new URL(page.url()).hash;
+  const projects = await openProjects(page);
+  await pickFiles(button(projects, t("start:import.action")), [FOREIGN_FILE]);
+  const report = dialog(page, t("transfer:report.title"));
+  await expect(report).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(report).toBeHidden();
+  const goTo = async (hash: string): Promise<void> => {
+    await page.evaluate((to) => {
+      location.hash = to;
+    }, hash);
+  };
+  // The tree of one project, then a page of the other, and back.
+  await goTo("/tree");
+  await expect(page).toHaveURL(/#\/@[^/]+\/tree\/graph\/[^/]+$/u);
+  const tree = page.url();
+  await goTo(person);
+  await expect(pageTitle(page, "Sabine Wolf")).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(tree);
+  await expect(button(page, t("shell:project.menu"))).toHaveText("tannfeld");
+  await page.goForward();
+  await expect(pageTitle(page, "Sabine Wolf")).toBeVisible();
+  expect(new URL(page.url()).hash).toBe(person);
+});
+
 e2e("a link to a project that is not here says so", async (app) => {
   const page = await openRoute(app, "/persons", t("shell:nav.persons"));
   const here = page.url();
@@ -1207,6 +1236,26 @@ e2e("a link to a project that is not here says so", async (app) => {
   ).toBeVisible();
   await expect(button(second, t("shell:project.menu"))).toBeVisible();
 });
+
+e2e(
+  "a link to a project that is gone opens the one of last time",
+  async (app) => {
+    const page = await openOverview(app);
+    await createProject(page, "Familie Vogel");
+    await button(page, t("shell:project.menu")).click();
+    await byRoleStarting(page, "menuitem", DEMO_NAME).click();
+    await expect(button(page, t("shell:project.menu"))).toHaveText(DEMO_NAME);
+
+    const second = await page.context().newPage();
+    const { origin } = new URL(page.url());
+    // Cut off in the middle of a letter, too.
+    await second.goto(`${origin}/#/@gone%C3/person/nobody`);
+    await expect(
+      toast(second, t("common:problems.project-not-here.title"))
+    ).toBeVisible();
+    await expect(button(second, t("shell:project.menu"))).toHaveText(DEMO_NAME);
+  }
+);
 
 /** What the browser does when the user switches to another tab. */
 const hide = async (page: Page): Promise<void> => {

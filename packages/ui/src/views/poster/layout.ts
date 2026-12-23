@@ -1150,7 +1150,11 @@ const withSiblings = (
   ];
   const centre = root.x + BOX_WIDTH / 2;
   const mid = root.y - GAP_Y / 2;
-  const own = drawing.lines.filter((line) => startBox(line) === root.key);
+  // The lines up to the parents; those down to the children begin there too.
+  const own = drawing.lines.filter(
+    (line) =>
+      startBox(line) === root.key && (line.points.at(-1)?.[1] ?? 0) < root.y
+  );
   // From where the person's own line has bent toward that side, or straight
   // from it where it does not.
   const lines = siblings.map((box) => {

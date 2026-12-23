@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { mergeStands, useApp, useStoredSnapshot } from "../../state/app";
 import { useMerging } from "../../state/merging";
 import type { Imported } from "../../state/merging";
-import { navigate } from "../../state/router";
+import { readdress, useRoute } from "../../state/router";
 import { DonePage } from "./done";
 import { MergePage } from "./page";
 
@@ -42,14 +42,15 @@ const useStanding = (imported: Imported | null): Imported | null => {
  * page is not there and leads to the overview.
  */
 export const MergeView = () => {
+  const route = useRoute();
   const { imported, merging } = useMerging();
   const standing = useStanding(imported);
   const isShown = merging !== null || standing !== null;
   useEffect(() => {
     if (!isShown) {
-      navigate({ view: "overview" }, { replace: true });
+      readdress(route, { view: "overview" });
     }
-  }, [isShown]);
+  }, [isShown, route]);
   if (merging) {
     return <MergePage merging={merging} />;
   }
