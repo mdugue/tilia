@@ -1,9 +1,3 @@
-import {
-  Collapsible,
-  CollapsiblePanel,
-  CollapsibleTrigger,
-} from "@ui-sdk/react/collapsible";
-import { ChevronRightIcon } from "lucide-react";
 import { useMemo } from "react";
 
 import { useTranslation } from "../../i18n";
@@ -12,6 +6,7 @@ import { paperColours } from "./art";
 import type { PosterTheme } from "./art";
 import type { Hues } from "./colours";
 import { MarkArt } from "./draw/mark-art";
+import { Fold } from "./fold-row";
 import type { PaperColours } from "./ring-art";
 import { CORE, RING } from "./rings";
 import type { Descent } from "./rings";
@@ -136,59 +131,50 @@ export const StemsGuide = ({
       : null,
   ].filter((step) => step !== null);
   return (
-    <Collapsible defaultOpen>
-      <CollapsibleTrigger className="hover:bg-muted text-foreground -mx-1.5 flex min-h-9 w-full items-center gap-2 rounded-md px-1.5 text-start text-sm font-medium">
-        <ChevronRightIcon
-          aria-hidden="true"
-          className="urahn-disclosure text-muted-foreground size-4 shrink-0"
-        />
-        {t("guide.title")}
-      </CollapsibleTrigger>
-      <CollapsiblePanel>
-        <div className="flex flex-col gap-2 pt-1 text-xs">
-          <svg
-            aria-label={t("guide.exampleLabel", {
-              name: labels.person(fan.founderId),
-            })}
-            className="bg-background w-full rounded-md"
-            role="img"
-            viewBox={`${fan.x - radius} ${fan.y - radius} ${2 * radius} ${2 * radius}`}
-          >
-            <rect
-              fill={colours.background}
-              height={2 * radius}
-              width={2 * radius}
-              x={fan.x - radius}
-              y={fan.y - radius}
+    <Fold defaultOpen title={t("guide.title")}>
+      <div className="flex flex-col gap-2 text-xs">
+        <svg
+          aria-label={t("guide.exampleLabel", {
+            name: labels.person(fan.founderId),
+          })}
+          className="bg-background w-full rounded-md"
+          role="img"
+          viewBox={`${fan.x - radius} ${fan.y - radius} ${2 * radius} ${2 * radius}`}
+        >
+          <rect
+            fill={colours.background}
+            height={2 * radius}
+            width={2 * radius}
+            x={fan.x - radius}
+            y={fan.y - radius}
+          />
+          <MarkArt of={example} />
+          {steps.map((step, index) => (
+            <Mark
+              key={step.text}
+              number={index + 1}
+              x={step.at[0]}
+              y={step.at[1]}
             />
-            <MarkArt of={example} />
-            {steps.map((step, index) => (
-              <Mark
-                key={step.text}
-                number={index + 1}
-                x={step.at[0]}
-                y={step.at[1]}
-              />
-            ))}
-          </svg>
-          <ol className="m-0 flex list-none flex-col gap-1.5 p-0">
-            {steps.map((step, index) => (
-              <li className="flex gap-2" key={step.text}>
-                <span className="bg-destructive text-background grid size-4 shrink-0 place-items-center rounded-full text-[0.625rem] font-bold">
-                  {index + 1}
-                </span>
-                <span>{step.text}</span>
-              </li>
-            ))}
-          </ol>
-          <p className="text-muted-foreground m-0">
-            {t(`guide.colour.${colouring}`)}
-            {highlightId
-              ? ` ${t("guide.strong", { name: labels.person(highlightId) })}`
-              : null}
-          </p>
-        </div>
-      </CollapsiblePanel>
-    </Collapsible>
+          ))}
+        </svg>
+        <ol className="m-0 flex list-none flex-col gap-1.5 p-0">
+          {steps.map((step, index) => (
+            <li className="flex gap-2" key={step.text}>
+              <span className="bg-destructive text-background grid size-4 shrink-0 place-items-center rounded-full text-[0.625rem] font-bold">
+                {index + 1}
+              </span>
+              <span>{step.text}</span>
+            </li>
+          ))}
+        </ol>
+        <p className="text-muted-foreground m-0">
+          {t(`guide.colour.${colouring}`)}
+          {highlightId
+            ? ` ${t("guide.strong", { name: labels.person(highlightId) })}`
+            : null}
+        </p>
+      </div>
+    </Fold>
   );
 };

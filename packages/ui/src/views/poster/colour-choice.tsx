@@ -349,20 +349,18 @@ export const ColoursSection = ({
           value={period}
         />
       ) : null}
-      <div className="flex flex-col gap-1.5">
-        <span className="text-sm font-medium">{t("colours.palette")}</span>
-        <Choice
-          label={t("colours.palette")}
-          nameOf={(value) => t(`colours.palettes.${value}`)}
-          onChange={(next) => {
-            onChange({ palette: next });
-          }}
-          pictures={paletteDots(tone)}
-          stacked
-          value={palette}
-          values={POSTER_PALETTES}
-        />
-      </div>
+      <Choice
+        titled
+        label={t("colours.palette")}
+        nameOf={(value) => t(`colours.palettes.${value}`)}
+        onChange={(next) => {
+          onChange({ palette: next });
+        }}
+        pictures={paletteDots(tone)}
+        stacked
+        value={palette}
+        values={POSTER_PALETTES}
+      />
       {palette === "mono" ? (
         <ToneChoice
           onChange={(next) => {

@@ -1771,10 +1771,9 @@ const Designing = ({ rootId }: { rootId: string }) => {
   /** Kind, part, person and step live in the address. */
   const routeOf = (next: Shown): Route => {
     const nextKind = next.kind ?? kind;
-    const nextFormat = next.format ?? format;
     return {
       design: opened?.id,
-      ...(nextFormat === "poster" ? {} : { format: nextFormat }),
+      format: next.format ?? format,
       id: next.id ?? rootId,
       kind: nextKind,
       part: partFor(nextKind, next.part ?? part),

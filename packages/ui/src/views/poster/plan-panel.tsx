@@ -287,22 +287,20 @@ export const PlanPanel = ({
   };
   return (
     <>
-      <section className="flex flex-col gap-1.5">
-        <span className="text-sm font-medium">{t("plan.side.label")}</span>
-        <Choice
-          label={t("plan.side.label")}
-          nameOf={(value) => t(`plan.side.${value}`)}
-          onChange={(next) => {
-            onSide(next);
-            // Whoever turns the plan over sees what its back can carry.
-            if (next === "back") {
-              setBackOpen(true);
-            }
-          }}
-          value={side}
-          values={PLAN_SIDES.filter((value) => !(blank && value === "back"))}
-        />
-      </section>
+      <Choice
+        titled
+        label={t("plan.side.label")}
+        nameOf={(value) => t(`plan.side.${value}`)}
+        onChange={(next) => {
+          onSide(next);
+          // Whoever turns the plan over sees what its back can carry.
+          if (next === "back") {
+            setBackOpen(true);
+          }
+        }}
+        value={side}
+        values={PLAN_SIDES.filter((value) => !(blank && value === "back"))}
+      />
       <section className="flex flex-col gap-2">
         <PaperAdvice
           chosen={fit}
@@ -313,18 +311,16 @@ export const PlanPanel = ({
         <PocketNote fit={fit} />
         <CreaseNote crossed={crossed} fit={fit} />
       </section>
-      <section className="flex flex-col gap-1.5">
-        <span className="text-sm font-medium">{t("plan.text.label")}</span>
-        <Choice
-          label={t("plan.text.label")}
-          nameOf={(value) => t(`plan.text.${value}`)}
-          onChange={(foldText) => {
-            onLook({ foldText });
-          }}
-          value={look.foldText}
-          values={FOLD_TEXTS}
-        />
-      </section>
+      <Choice
+        titled
+        label={t("plan.text.label")}
+        nameOf={(value) => t(`plan.text.${value}`)}
+        onChange={(foldText) => {
+          onLook({ foldText });
+        }}
+        value={look.foldText}
+        values={FOLD_TEXTS}
+      />
       <BackSection
         blank={blank}
         counts={counts}

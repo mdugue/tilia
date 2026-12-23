@@ -61,7 +61,7 @@ import {
 import type { Format, PosterLook } from "./look";
 import { SHEET_SIDES, sheetAround } from "./paper";
 import { centimetres } from "./print-step";
-import { IncludeChoice, includesShown, ReachChoice } from "./reach-choice";
+import { IncludeChoice, ReachChoice } from "./reach-choice";
 import type { Scope } from "./reach-choice";
 import { drawingHeight, footLegend } from "./register";
 import { DESCENTS, LINE_DESCENTS } from "./rings";
@@ -252,21 +252,19 @@ const FanFormChoice = ({
   // Turned and corner forms are drawn for ancestors; elsewhere the fan lies close fitted.
   const shown = fanFormOf(part, look.fanForm);
   return (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-sm font-medium">{t("fanForm.label")}</span>
-      <Choice
-        disabled={(value) => !shaped && SHAPED_FORMS.includes(value)}
-        label={t("fanForm.label")}
-        nameOf={(value) => t(`fanForm.${value}`)}
-        onChange={(fanForm) => {
-          onChange({ fanForm });
-        }}
-        pictures={FORM_PICTURES}
-        stacked
-        value={shown}
-        values={FAN_FORMS}
-      />
-    </div>
+    <Choice
+      titled
+      disabled={(value) => !shaped && SHAPED_FORMS.includes(value)}
+      label={t("fanForm.label")}
+      nameOf={(value) => t(`fanForm.${value}`)}
+      onChange={(fanForm) => {
+        onChange({ fanForm });
+      }}
+      pictures={FORM_PICTURES}
+      stacked
+      value={shown}
+      values={FAN_FORMS}
+    />
   );
 };
 
@@ -368,21 +366,19 @@ const SheetChoice = ({
       ? SHEET_SIDES.filter((side) => side !== "auto")
       : SHEET_SIDES;
   return (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-sm font-medium">{t("sheet.label")}</span>
-      <Choice
-        label={t("sheet.label")}
-        nameOf={(value) => t(`sheet.${value}`)}
-        onChange={(sheet) => {
-          // A fan's upright is "auto", so the other kinds still pick their larger side.
-          onChange({
-            sheet: kind === "fan" && sheet === "upright" ? "auto" : sheet,
-          });
-        }}
-        value={sideOf(kind, look.sheet)}
-        values={sides}
-      />
-    </div>
+    <Choice
+      titled
+      label={t("sheet.label")}
+      nameOf={(value) => t(`sheet.${value}`)}
+      onChange={(sheet) => {
+        // A fan's upright is "auto", so the other kinds still pick their larger side.
+        onChange({
+          sheet: kind === "fan" && sheet === "upright" ? "auto" : sheet,
+        });
+      }}
+      value={sideOf(kind, look.sheet)}
+      values={sides}
+    />
   );
 };
 
@@ -418,8 +414,8 @@ const SiblingsChoice = ({
   const { t } = useTranslation("poster");
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="text-sm font-medium">{t("siblings.label")}</span>
       <Choice
+        titled
         label={t("siblings.label")}
         nameOf={(value) => t(`siblings.${value}`)}
         onChange={(siblings) => {
@@ -672,20 +668,18 @@ const ThemeChoice = ({
   const { t } = useTranslation("poster");
   return (
     <>
-      <div className="flex flex-col gap-1.5">
-        <span className="text-sm font-medium">{t("theme.label")}</span>
-        <Choice
-          label={t("theme.label")}
-          nameOf={(value) => t(`theme.${value}`)}
-          onChange={(theme) => {
-            onChange({ theme });
-          }}
-          pictures={THEME_PICTURES}
-          stacked
-          value={look.theme}
-          values={THEME_NAMES}
-        />
-      </div>
+      <Choice
+        titled
+        label={t("theme.label")}
+        nameOf={(value) => t(`theme.${value}`)}
+        onChange={(theme) => {
+          onChange({ theme });
+        }}
+        pictures={THEME_PICTURES}
+        stacked
+        value={look.theme}
+        values={THEME_NAMES}
+      />
       <SwitchRow
         checked={look.frame}
         onChange={(next) => {
@@ -788,20 +782,18 @@ const BoxStyleChoice = ({
   const { t } = useTranslation("poster");
   return (
     <>
-      <div className="flex flex-col gap-1.5">
-        <span className="text-sm font-medium">{t("boxStyle.label")}</span>
-        <Choice
-          label={t("boxStyle.label")}
-          nameOf={(value) => t(`boxStyle.${value}`)}
-          onChange={(boxStyle) => {
-            onChange({ boxStyle });
-          }}
-          pictures={BOX_PICTURES}
-          stacked
-          value={look.boxStyle}
-          values={BOX_STYLES}
-        />
-      </div>
+      <Choice
+        titled
+        label={t("boxStyle.label")}
+        nameOf={(value) => t(`boxStyle.${value}`)}
+        onChange={(boxStyle) => {
+          onChange({ boxStyle });
+        }}
+        pictures={BOX_PICTURES}
+        stacked
+        value={look.boxStyle}
+        values={BOX_STYLES}
+      />
       <SwitchRow
         checked={look.portraits}
         onChange={(next) => {
@@ -1051,7 +1043,6 @@ const ContentPanel = ({
   const { deep, siblings } = buildOf(kind, part);
   const reaches = reachOffered(kind, part, plain);
   const families = familiesShown(kin);
-  const included = reaches && includesShown(scope);
   const undated = layout?.timeline?.undated ?? 0;
   const leftOut = familiesSummary(kin, labels, t);
   // With everyone on it, the line says what can be chosen there.
@@ -1083,7 +1074,7 @@ const ContentPanel = ({
       >
         {siblings ? <SiblingsChoice look={look} onChange={onLook} /> : null}
         <FamiliesChoice kin={kin} />
-        {included ? <IncludeChoice scope={scope} /> : null}
+        {reaches ? <IncludeChoice scope={scope} /> : null}
       </Fold>
     </>
   );

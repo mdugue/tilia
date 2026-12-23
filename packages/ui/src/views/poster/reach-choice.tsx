@@ -18,26 +18,22 @@ export interface Scope {
   onLook: (change: Partial<PosterLook>) => void;
 }
 
-/** The switches that are about someone on this poster. */
-const includesOf = ({ laid }: Scope) =>
-  INCLUDE_KEYS.filter((key) => (laid?.included?.[key] ?? 0) > 0);
-
-/** Whether there is any of them to switch. */
-export const includesShown = (scope: Scope): boolean =>
-  includesOf(scope).length > 0;
-
 /**
  * Who else comes on besides the line of blood: earlier partners, step
  * children, infants, the unnamed, each with how many it concerns. A switch
- * that is about no one is left out.
+ * that is about no one is left out, and without any there is nothing.
  */
 export const IncludeChoice = ({ scope }: { scope: Scope }) => {
   const { t } = useTranslation("poster");
   const { laid, look, onLook } = scope;
+  const keys = INCLUDE_KEYS.filter((key) => (laid?.included?.[key] ?? 0) > 0);
+  if (keys.length === 0) {
+    return null;
+  }
   return (
     <div className="flex flex-col gap-2">
       <SectionTitle>{t("include.title")}</SectionTitle>
-      {includesOf(scope).map((key) => (
+      {keys.map((key) => (
         <SwitchRow
           checked={look[key]}
           key={key}

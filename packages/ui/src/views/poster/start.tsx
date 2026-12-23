@@ -248,36 +248,40 @@ const SmallSheet = ({
   const [{ font, greeting, theme }] = usePosterLook();
   const season = useSeasonGreeting();
   const { background, ink, line } = POSTER_THEMES[theme];
-  if (format === "card") {
-    return (
+  const card = format === "card";
+  // The picture keeps its place in every format, so it is not laid out anew.
+  return (
+    <span
+      aria-hidden="true"
+      className={
+        card
+          ? "border-border bg-muted grid aspect-[2/1] place-items-center border-b py-3"
+          : "border-border grid aspect-[2/1] border-b"
+      }
+    >
       <span
-        aria-hidden="true"
-        className="border-border bg-muted grid aspect-[2/1] place-items-center border-b py-3"
+        className={
+          card
+            ? "flex aspect-[1/1.414] h-full min-h-0 flex-col rounded-sm pt-3 shadow-md"
+            : "flex min-h-0 flex-col"
+        }
+        style={{ background }}
       >
-        <span
-          className="flex aspect-[1/1.414] h-full min-h-0 flex-col rounded-sm pt-3 shadow-md"
-          style={{ background }}
-        >
+        {card ? (
           <span
             className="truncate px-2 text-center text-[0.625rem]"
             style={{ color: ink, fontFamily: POSTER_FONTS[font] }}
           >
             {greeting || season}
           </span>
-          <span className="relative min-h-0 flex-1">{children}</span>
+        ) : null}
+        <span className="relative min-h-0 flex-1">
+          {children}
+          {format === "plan" ? (
+            <span className="absolute inset-0" style={creases(line)} />
+          ) : null}
         </span>
       </span>
-    );
-  }
-  return (
-    <span
-      className="border-border relative block aspect-[2/1] border-b"
-      style={{ background }}
-    >
-      {children}
-      {format === "plan" ? (
-        <span className="absolute inset-0" style={creases(line)} />
-      ) : null}
     </span>
   );
 };
@@ -324,7 +328,6 @@ export const PosterStart = ({ rootId: home }: { rootId: string }) => {
   const snapshot = useSnapshot();
   const persons = snapshot.persons.size;
   const { format } = usePosterRoute();
-  const made = format === "poster" ? {} : { format };
   const [kept] = useKept(usePostersSlot());
   const route = useRoute();
   const last =
@@ -348,7 +351,7 @@ export const PosterStart = ({ rootId: home }: { rootId: string }) => {
             onChange={(next) => {
               navigate(
                 {
-                  ...(next === "poster" ? {} : { format: next }),
+                  format: next,
                   id: asked,
                   view: "poster",
                 },
@@ -366,7 +369,7 @@ export const PosterStart = ({ rootId: home }: { rootId: string }) => {
           <li key={kind}>
             <a
               className="border-border bg-elevated hover:bg-muted flex h-full flex-col overflow-hidden rounded-xl border text-inherit no-underline transition-colors"
-              href={formatRoute({ ...made, id: rootId, kind, view: "poster" })}
+              href={formatRoute({ format, id: rootId, kind, view: "poster" })}
             >
               <SmallSheet format={format}>
                 <SmallPoster
