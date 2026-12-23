@@ -124,4 +124,5 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   203: "„Gestalten“ fragt eins nach dem anderen: oben Poster, Faltplan oder Karte, darunter Inhalt, Stil, Text und Papier. Selten Gebrauchtes ist eingeklappt, und Hintergrund und Farben wählst du nach Bildern. Dauert ein großes PDF zu lange, brichst du es ab",
   204: "Auf Postern großer Familien sind die Namen größer, der Titel lässt sich weglassen, und ein Faltplan zeigt schon zusammengeklappt, was in ihm steckt. Personen klickst und findest du auf jedem Poster und auch auf der Rückseite eines Plans",
   209: "Logo und App-Icon sind in jeder Größe schärfer, von der Taskleiste bis zum Startbildschirm",
+  213: "Die Beispielfamilie spricht die Sprache der App: Berufe, Rollen, Notizen und Bildtitel stehen auf Englisch, Spanisch, Französisch und Portugiesisch da, wenn Urahn in dieser Sprache läuft",
 };

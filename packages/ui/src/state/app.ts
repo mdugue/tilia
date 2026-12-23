@@ -8,6 +8,7 @@ import {
   DraftUnsupportedError,
   createLargeDemoTree,
   DEMO_PROJECT_NAME,
+  demoText,
   exportGedcom,
   exportGedzip,
   exportUrahnArchive,
@@ -67,7 +68,7 @@ import type {
 import { create } from "zustand";
 
 import { resetListPlaces } from "../components/data-table/use-list-virtualizer";
-import { i18n } from "../i18n";
+import { currentLocale, i18n } from "../i18n";
 import { whileBusy } from "../lib/busy";
 import { asLongWork } from "../lib/long-work";
 import { resetScrollPlaces } from "../lib/scroll-place";
@@ -649,14 +650,16 @@ export const loadDemoProject = async (
   }
   const platform = requirePlatform();
   const large = kind === "large";
+  const locale = currentLocale();
   const project = await platform.createProject(
-    large ? LARGE_DEMO_PROJECT_NAME : DEMO_PROJECT_NAME
+    large ? LARGE_DEMO_PROJECT_NAME : demoText(locale, DEMO_PROJECT_NAME)
   );
   const { demoPortraitProvider } = await import("../demo-portraits/provider");
   const prepare = async (store: TreeStore): Promise<void> => {
     const options = {
       derivatives: platform.derivatives,
       files: project.media,
+      locale,
       onProgress,
       portraits: demoPortraitProvider(),
     };
