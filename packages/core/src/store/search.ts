@@ -35,7 +35,7 @@ const FORM_PARTS = [
  * One `INSERT … SELECT` per kind that derives the search document from the
  * current rows. `{filter}` is replaced by an id filter (or removed).
  */
-const DOCUMENT_SQL: Record<SearchKind, string> = {
+export const DOCUMENT_SQL: Record<SearchKind, string> = {
   citation: `SELECT 'citation', c.id, ${text("s.title", "c.page")}, ${text("c.transcription", "c.note")}
     FROM citations c JOIN sources s ON s.id = c.source_id
     WHERE c.deleted_at IS NULL {filter:c.id}`,

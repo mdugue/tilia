@@ -67,14 +67,23 @@ const personsBy =
   (ids: string): string =>
     `IN (SELECT person_id FROM ${table} WHERE ${column} ${ids})`;
 
+interface ReindexRule {
+  kind: SearchKind;
+  of: (ids: string) => string;
+  /**
+   * Not for a row just added: only rows written along with it can name it,
+   * and those have rules of their own.
+   */
+  skipsNew?: true;
+}
+
 /**
  * How a write to a table maps to the search documents it affects: `of` turns
  * a condition on the ids of its rows into one on the ids of the documents.
+ * A table has a rule for every document that `DOCUMENT_SQL` reads it for: a
+ * person is found by the places of their events, a citation by its source.
  */
-const REINDEX_RULES: Record<
-  string,
-  { kind: SearchKind; of: (ids: string) => string }[]
-> = {
+export const REINDEX_RULES: Record<string, ReindexRule[]> = {
   citations: [{ kind: "citation", of: (ids) => ids }],
   event_participants: [
     { kind: "person", of: personsBy("event_participants", "id") },
@@ -89,10 +98,25 @@ const REINDEX_RULES: Record<
       of: (ids) => `IN (SELECT place_id FROM place_names WHERE id ${ids})`,
     },
   ],
-  places: [{ kind: "place", of: (ids) => ids }],
+  places: [
+    { kind: "place", of: (ids) => ids },
+    {
+      kind: "person",
+      of: (ids) =>
+        `IN (SELECT person_id FROM event_participants WHERE event_id IN (SELECT id FROM events WHERE place_id ${ids}))`,
+      skipsNew: true,
+    },
+  ],
   repositories: [{ kind: "repository", of: (ids) => ids }],
   research_notes: [{ kind: "note", of: (ids) => ids }],
-  sources: [{ kind: "source", of: (ids) => ids }],
+  sources: [
+    { kind: "source", of: (ids) => ids },
+    {
+      kind: "citation",
+      of: (ids) => `IN (SELECT id FROM citations WHERE source_id ${ids})`,
+      skipsNew: true,
+    },
+  ],
 };
 
 /** Rows that name one of the rows `owners` selects, see `BELONGINGS`. */
@@ -280,7 +304,7 @@ export class SqlTx implements Tx {
       toStatement(this.db.insert(table).values(row as never))
     );
     this.logInsert(table, id);
-    this.touch(table, id);
+    this.touch(table, id, "new");
     return id;
   }
 
@@ -530,8 +554,8 @@ export class SqlTx implements Tx {
     });
   }
 
-  private touch(table: DomainTable, id: string): void {
-    this.reindexRows(table, id, { params: [id], sql: "= ?" });
+  private touch(table: DomainTable, id: string, row?: "new"): void {
+    this.reindexRows(table, id, { params: [id], sql: "= ?" }, row);
   }
 
   /** The search documents of every row of `table` this write has changed. */
@@ -542,12 +566,20 @@ export class SqlTx implements Tx {
     });
   }
 
-  private reindexRows(table: DomainTable, key: string, ids: IdFilter): void {
+  private reindexRows(
+    table: DomainTable,
+    key: string,
+    ids: IdFilter,
+    row?: "new"
+  ): void {
     if (!this.options.reindex) {
       return;
     }
     const { name } = tableInfo(table);
     for (const rule of REINDEX_RULES[name] ?? []) {
+      if (row === "new" && rule.skipsNew) {
+        continue;
+      }
       this.reindex.set(
         `${name}:${rule.kind}:${key}`,
         reindexStatements(rule.kind, {

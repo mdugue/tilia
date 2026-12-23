@@ -119,4 +119,5 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   197: "Eine ruhigere Oberfläche: Die Einstellungen und Hinweise sagen es in einem kurzen Satz, und Angaben stehen nicht mehr doppelt da",
   198: "Ein Link oder Lesezeichen öffnet immer den Stammbaum, zu dem es gehört, auch wenn gerade ein anderer offen ist. Wer eine Person oder Familie löscht, findet danach nichts mehr davon in der Suche oder in Dateien. Auf Postern und Faltplänen beginnen die Linien zu Geschwistern genau dort, wo sie hingehören",
   199: "Bekommt ein Tab die Datenbank nicht, warten die anderen Tabs darauf und arbeiten nicht mit einer leeren weiter",
+  201: "Nach dem Umbenennen eines Ortes oder einer Quelle findet die Suche Personen und Belege unter dem neuen Namen",
 };

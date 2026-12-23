@@ -469,3 +469,18 @@ e2e(
     await expect(byRoleStarting(tree, "treeitem", "Leipzig")).toHaveCount(0);
   }
 );
+
+e2e("a person is found by the new name of a place", async (app) => {
+  const page = await openEdit(app, "Görlitz");
+  await nameField(page).fill("Zgorzelec");
+  await saveRecord(page, "Zgorzelec");
+
+  await page.keyboard.press("ControlOrMeta+k");
+  const palette = dialog(page, t("shell:palette.title"));
+  const search = palette.getByRole("combobox");
+  const found = palette.getByRole("option", { name: "Martha Seidel" });
+  await search.fill("Zgorzelec");
+  await expect(found).toBeVisible();
+  await search.fill("Görlitz");
+  await expect(found).toHaveCount(0);
+});
