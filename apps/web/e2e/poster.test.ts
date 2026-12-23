@@ -191,6 +191,12 @@ e2e(
     await page.getByRole("switch", { name: t("poster:credit") }).click();
     await expect(credit).toHaveCount(0);
     await expect(page.getByText(t("poster:plusNote"))).toBeVisible();
+
+    // Without its title the drawing has the sheet to itself.
+    const written = shown.getByText("Unsere Familie", { exact: true });
+    await expect(written).toHaveCount(1);
+    await page.getByRole("switch", { name: t("poster:titleShown") }).click();
+    await expect(written).toHaveCount(0);
   }
 );
 
@@ -670,6 +676,56 @@ e2e(
     ).toHaveCount(0);
     const front = await readFile(await saveFile(savePdf));
     expect(front.toString("latin1")).toContain("/Count 1");
+  }
+);
+
+// Whatever is open in the panel and whichever side is seen: a name opens the
+// choice for its person, and the search leads to the front.
+e2e(
+  "a plan answers a press and the search on both sides, its cover says what is inside",
+  { drawing: "page", fixture: "lindner-media" },
+  async (app) => {
+    const page = await openGestalten(app, "/poster?kind=timeline");
+    await openTab(page, "paper");
+    await byRole(
+      page.getByRole("radiogroup", { name: t("poster:format.label") }),
+      "radio",
+      t("poster:format.plan")
+    ).click();
+    const sides = page.getByRole("radiogroup", {
+      name: t("poster:plan.side.label"),
+    });
+    const front = byRole(sides, "radio", t("poster:plan.side.front"));
+    const back = byRole(sides, "radio", t("poster:plan.side.back"));
+    const sheet = page.getByRole("img", {
+      name: t("poster:previewLabel", {
+        title: t("poster:defaultTitle.ancestors", { name: "Sabine Wolf" }),
+      }),
+    });
+    const toPerson = page.getByRole("link", {
+      name: t("persons:detail.showProfile"),
+    });
+
+    await sheet.getByText(/^Dieter Wolf/u).click();
+    await expect(toPerson).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(toPerson).toHaveCount(0);
+
+    await back.click();
+    await expect(
+      sheet.getByText(t("poster:kind.timeline").toUpperCase(), { exact: true })
+    ).toBeVisible();
+    await sheet.getByText("Wolf, Dieter", { exact: true }).click();
+    await expect(toPerson).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(toPerson).toHaveCount(0);
+
+    await page.keyboard.press("ControlOrMeta+f");
+    await pickPerson(page, t("poster:find.action"), "Wolf, Dieter");
+    await expect(
+      page.getByRole("status").filter({ hasText: "Dieter Wolf" })
+    ).toBeVisible();
+    await expect(front).toBeChecked();
   }
 );
 

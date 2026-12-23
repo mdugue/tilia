@@ -11,6 +11,7 @@ import { entryWidth, legendEntries, OTHER, SIDES } from "./colours";
 import type { HueOrder, LegendEntry } from "./colours";
 import { netsOf } from "./everyone";
 import { groupsOf } from "./everyone/groups";
+import type { Groups } from "./everyone/groups";
 import { kinOf } from "./everyone/kin";
 import { hasSides, layoutFanPoster } from "./fan";
 import type { FanForm, FanPoster, FanWords } from "./fan";
@@ -21,7 +22,14 @@ import type { Anchor, JoinLine, Point } from "./joins";
 import type { PosterKind, PosterPart } from "./kinds";
 import { narrowestSplit } from "./metrics";
 import type { Measure } from "./metrics";
-import { flowRows, FOOT_DOT, NAME_SIZE } from "./paper";
+import {
+  flowRows,
+  FOOT_DOT,
+  goodSize,
+  NAME_SIZE,
+  pointsOf,
+  shortRoom,
+} from "./paper";
 import type { Panels } from "./paper";
 import type { PosterPeriod } from "./periods";
 import { birthKey } from "./rings";
@@ -136,6 +144,7 @@ interface BuildOptions extends PosterOptions {
 /** Told how far a long layout has come, from 0 to 1. */
 type Progress = (share: number) => void;
 
+/** Width of a box where nothing asks for a narrower one. */
 export const BOX_WIDTH = 48;
 /** Room inside a box, around its contents. */
 export const BOX_PAD = 3;
@@ -145,25 +154,47 @@ export const PARTNER_SIZE = 2.7;
 export const PARTNER_YEARS_SIZE = 2.4;
 /** Height of the year two people married, over the line between them. */
 export const COUPLE_SIZE = 2.6;
-/** Room for a name in a box, in mm: names stand in the middle of it. */
-export const NAME_ROOM = BOX_WIDTH - 2 * BOX_PAD;
+/** Room for a name in a box of `width` mm: names stand in the middle of it. */
+export const nameRoom = (width: number): number => width - 2 * BOX_PAD;
+
+/** A name takes at most this many lines in its box. */
+const MOST_NAME_LINES = 3;
+/** Lines of a name that a box without partners holds as it is. */
+const FREE_NAME_LINES = 2;
+
+/** A name as it stands in its box: its lines, their size and the widest. */
+interface BoxedName {
+  lines: string[];
+  fontSize: number;
+  width: number;
+}
 
 /**
- * A name in a box: on one line where it fits, else in the two lines that
- * leave the wider one narrowest, and smaller where even they do not fit.
+ * A name in a box of `boxWidth` mm: on one line where it fits, else on two
+ * or more, up to `most`, cut where the widest is narrowest, and smaller
+ * where even they do not fit.
  */
 export const boxName = (
   text: string,
-  measure: Measure
-): { lines: string[]; fontSize: number; width: number } => {
+  measure: Measure,
+  boxWidth: number,
+  most = MOST_NAME_LINES
+): BoxedName => {
   const bold = (line: string) => measure(line, true);
-  const whole = bold(text);
-  const two = whole * NAME_SIZE > NAME_ROOM ? narrowestSplit(text, bold) : null;
-  const better = two !== null && two.width < whole;
-  const lines = better ? two.lines : [text];
-  const widest = better ? two.width : whole;
-  const fontSize = Math.min(NAME_SIZE, NAME_ROOM / Math.max(widest, 1));
-  return { fontSize, lines, width: widest * fontSize };
+  const room = nameRoom(boxWidth);
+  let best = { lines: [text], width: bold(text) };
+  for (
+    let count = 2;
+    count <= most && best.width * NAME_SIZE > room;
+    count += 1
+  ) {
+    const split = narrowestSplit(text, bold, count);
+    if (split && split.width < best.width) {
+      best = split;
+    }
+  }
+  const fontSize = Math.min(NAME_SIZE, room / Math.max(best.width, 1));
+  return { fontSize, lines: best.lines, width: best.width * fontSize };
 };
 
 /** Before a partner's name in a box: "∞ ", or numbered where there are several. */
@@ -209,6 +240,7 @@ interface PlacedBox {
   from: number | null;
   x: number;
   y: number;
+  width: number;
   height: number;
   generation: number;
 }
@@ -216,6 +248,21 @@ interface PlacedBox {
 export interface PosterBox extends PlacedBox {
   text: BoxText;
 }
+
+/**
+ * The name in its box. A brother's or sister's box beside the tree does not
+ * grow with its name, so it stands on the lines there is room for.
+ */
+export const nameIn = (
+  { role, text, width }: Pick<PosterBox, "role" | "text" | "width">,
+  measure: Measure
+): BoxedName =>
+  boxName(
+    text.name,
+    measure,
+    width,
+    role === "sibling" ? FREE_NAME_LINES : MOST_NAME_LINES
+  );
 
 export interface PosterLayout {
   boxes: PosterBox[];
@@ -259,6 +306,8 @@ export interface PosterLayout {
    * (`sheetFrame`).
    */
   foot?: number;
+  /** The sheet carries no title: its room goes to the drawing (`withTitle`). */
+  untitled?: boolean;
   /** On a sheet to fold: its panels, and where the drawing stands on it, in mm. */
   fold?: { panels: Panels; left: number; top: number };
   /** One fan around a person (kind "fan"). */
@@ -270,6 +319,15 @@ export interface PosterLayout {
   /** The circle of the fan's person on a ring around it. */
   umfeld?: UmfeldRing;
 }
+
+/**
+ * A layout with or without its title. The title is the sheet's and not the
+ * drawing's, so leaving it out lays nothing out anew.
+ */
+export const withTitle = (
+  layout: PosterLayout,
+  titled: boolean
+): PosterLayout => (titled ? layout : { ...layout, untitled: true });
 
 export const LEGEND_FONT = 3.2;
 const LEGEND_ROW = 6;
@@ -367,27 +425,30 @@ const picturedOf = (node: Partial<Pictured>): Partial<Pictured> => ({
 export const NAME_LEADING = 1.2;
 
 /**
- * A name set on two lines pushes the partners under it further down, so a
- * box with partners grows by that line.
+ * Every further line of a name pushes the partners under it down, so a box
+ * with partners grows by it; one without has room for a second line.
  */
 const roomForNames = (
   node: TreeNode,
   words: PosterWords,
-  portraitOf: (personId: string) => Pictured | null
+  portraitOf: (personId: string) => Pictured | null,
+  boxWidth: number
 ): TreeNode => {
   const children = node.children.map((child) =>
-    roomForNames(child, words, portraitOf)
+    roomForNames(child, words, portraitOf, boxWidth)
   );
   const pictured = portraitOf(node.personId) ?? {};
-  if (node.partners.length === 0) {
-    return { ...node, ...pictured, children };
-  }
-  const { lines, fontSize } = boxName(words.name(node.personId), words.width);
+  const { lines, fontSize } = boxName(
+    words.name(node.personId),
+    words.width,
+    boxWidth
+  );
+  const held = node.partners.length === 0 ? FREE_NAME_LINES : 1;
   return {
     ...node,
     ...pictured,
     children,
-    extra: (lines.length - 1) * fontSize * NAME_LEADING,
+    extra: Math.max(0, lines.length - held) * fontSize * NAME_LEADING,
   };
 };
 
@@ -566,14 +627,14 @@ export const namesIn = (
 ): (readonly [string, number, number])[] => [
   [
     box.personId,
-    box.x + BOX_WIDTH / 2,
+    centreX(box),
     box.y + NAME_LINE + (box.portrait ? PORTRAIT_ROOM : 0),
   ],
   ...box.partners.map(
     (partner, index) =>
       [
         partner,
-        box.x + BOX_WIDTH / 2,
+        centreX(box),
         // Counted up from the foot, since a name on two lines makes the box taller.
         box.y + box.height - (box.partners.length - index) * PARTNER_HEIGHT,
       ] as const
@@ -641,6 +702,9 @@ interface Drawing {
   width: number;
   height: number;
 }
+
+/** The middle of a box across. */
+const centreX = (box: PlacedBox): number => box.x + box.width / 2;
 
 const STEP = BOX_WIDTH + GAP_X;
 
@@ -729,6 +793,7 @@ const drawTree = (
       partners: item.node.partners,
       personId: item.node.personId,
       ...picturedOf(item.node),
+      width: BOX_WIDTH,
       x: item.column * columnStep,
       y,
     };
@@ -740,12 +805,12 @@ const drawTree = (
       return;
     }
     const kids = item.children.map(boxOf);
-    const centre = box.x + BOX_WIDTH / 2;
+    const centre = centreX(box);
     if (upward) {
       // One line from the child up to each parent, bent round twice.
       const mid = (top[item.depth] ?? box.y) - GAP_Y / 2;
       for (const kid of kids) {
-        const x = kid.x + BOX_WIDTH / 2;
+        const x = centreX(kid);
         lines.push(
           joinLine({
             from: { boxes: [box.key] },
@@ -775,7 +840,7 @@ const drawTree = (
     const bottom = box.y + box.height;
     const mid = (top[item.depth + 1] ?? bottom + GAP_Y) - GAP_Y / 2;
     for (const kid of kids) {
-      const x = kid.x + BOX_WIDTH / 2;
+      const x = centreX(kid);
       lines.push(
         joinLine({
           from: { boxes: [box.key] },
@@ -864,7 +929,7 @@ const extentOf = (
   let width = 0;
   for (const box of boxes) {
     height = Math.max(height, box.y + box.height);
-    width = Math.max(width, box.x + BOX_WIDTH);
+    width = Math.max(width, box.x + box.width);
   }
   return { height, width };
 };
@@ -969,6 +1034,7 @@ const asideBox = (
   partners: [],
   personId,
   role: "sibling",
+  width: BOX_WIDTH,
   x: at.x,
   y: at.y,
 });
@@ -1007,7 +1073,7 @@ const halfSiblingsAround = (
   }
 ): { halves: PlacedBox[]; halfLines: JoinLine[] } => {
   const { root, before, after, drawn, taken } = around;
-  const centre = root.x + BOX_WIDTH / 2;
+  const centre = centreX(root);
   const mid = root.y - GAP_Y / 2;
   const halves: PlacedBox[] = [];
   const halfLines: JoinLine[] = [];
@@ -1021,7 +1087,7 @@ const halfSiblingsAround = (
     const box = drawing.boxes.find(
       (each) => each.personId === parent.parentId && each.generation === 1
     );
-    const parentCentre = box ? box.x + BOX_WIDTH / 2 : centre;
+    const parentCentre = box ? centreX(box) : centre;
     const towards = Math.sign(parentCentre - centre) || (index === 0 ? -1 : 1);
     const side = towards < 0 ? "left" : "right";
     const top = box ? box.y + box.height : mid;
@@ -1077,7 +1143,7 @@ const halfSiblingsAround = (
         const sibling = siblingBox(root, id, towards * taken[side]);
         halves.push(sibling);
         drawn.add(id);
-        const x = sibling.x + BOX_WIDTH / 2;
+        const x = centreX(sibling);
         halfLines.push(
           joinLine({
             dashed: true,
@@ -1125,7 +1191,7 @@ const withSiblings = (
     ...left.map((id, index) => siblingBox(root, id, -(index + 1))),
     ...right.map((id, index) => siblingBox(root, id, index + 1)),
   ];
-  const centre = root.x + BOX_WIDTH / 2;
+  const centre = centreX(root);
   const mid = root.y - GAP_Y / 2;
   // The lines up to the parents; those down to the children begin there too.
   const own = drawing.lines.filter(
@@ -1135,7 +1201,7 @@ const withSiblings = (
   // From where the person's own line has bent toward that side, or straight
   // from it where it does not.
   const lines = siblings.map((box) => {
-    const x = box.x + BOX_WIDTH / 2;
+    const x = centreX(box);
     const side = Math.sign(x - centre);
     const bent = own.find(
       ({ points }) =>
@@ -1173,7 +1239,7 @@ const withSiblings = (
       ...drawing,
       boxes,
       lines: [...drawing.lines, ...lines, ...halfLines],
-      width: Math.max(drawing.width, ...boxes.map((box) => box.x + BOX_WIDTH)),
+      width: Math.max(drawing.width, ...boxes.map((box) => box.x + box.width)),
     },
     -leftmost
   );
@@ -1430,7 +1496,7 @@ const onItsSide = (drawing: Drawing): Drawing => {
   const boxes = drawing.boxes.map((box) => ({
     ...box,
     x: columnOf(box.generation),
-    y: (box.x + BOX_WIDTH / 2) * down - box.height / 2,
+    y: centreX(box) * down - box.height / 2,
   }));
   return framed({
     boxes,
@@ -1456,7 +1522,7 @@ const framed = (drawing: Drawing): Drawing => {
   for (const box of drawing.boxes) {
     left = Math.min(left, box.x);
     top = Math.min(top, box.y);
-    right = Math.max(right, box.x + BOX_WIDTH);
+    right = Math.max(right, box.x + box.width);
     bottom = Math.max(bottom, box.y + box.height);
   }
   for (const [x, y] of points) {
@@ -1514,8 +1580,6 @@ const outwardOf = ([x, y]: readonly [number, number]) => {
   const length = Math.hypot(x, y) || 1;
   return [x / length, y / length] as const;
 };
-
-const centreX = (box: PlacedBox) => box.x + BOX_WIDTH / 2;
 
 /**
  * Turns as near the wanted ones as they can be, in order, at least `gap`
@@ -1695,7 +1759,7 @@ const onArcs = (drawing: Drawing): Drawing => {
       return { ...box, x: box.x - rootX, y: box.y - rootY };
     }
     const [x, y] = bend([centreX(box), box.y + box.height / 2]);
-    return { ...box, x: x - BOX_WIDTH / 2, y: y - box.height / 2 };
+    return { ...box, x: x - box.width / 2, y: y - box.height / 2 };
   });
   const bent = (line: readonly [number, number][]) =>
     finely(line, ARC_STEP).map(bend);
@@ -1767,7 +1831,7 @@ const straightBands = (drawing: Drawing, across: boolean): Band[] => {
   const spans = new Map<number, { low: number; high: number }>();
   for (const box of drawing.boxes) {
     const low = across ? box.x : box.y;
-    const high = across ? box.x + BOX_WIDTH : box.y + box.height;
+    const high = across ? box.x + box.width : box.y + box.height;
     const span = spans.get(box.generation);
     spans.set(box.generation, {
       high: Math.max(span?.high ?? high, high),
@@ -1804,10 +1868,7 @@ const radiiAround = (drawing: Drawing, x: number, y: number) => {
     if (box.generation === 0) {
       continue;
     }
-    const radius = Math.hypot(
-      box.x + BOX_WIDTH / 2 - x,
-      box.y + box.height / 2 - y
-    );
+    const radius = Math.hypot(centreX(box) - x, box.y + box.height / 2 - y);
     radii.set(box.generation, Math.max(radii.get(box.generation) ?? 0, radius));
   }
   return radii;
@@ -1827,7 +1888,7 @@ const nearAnyBox = (
   boxes.some(
     (box) =>
       x + width / 2 + LABEL_ROOM > box.x &&
-      x - width / 2 - LABEL_ROOM < box.x + BOX_WIDTH &&
+      x - width / 2 - LABEL_ROOM < box.x + box.width &&
       y + height / 2 + LABEL_ROOM > box.y &&
       y - height / 2 - LABEL_ROOM < box.y + box.height
   );
@@ -1846,7 +1907,7 @@ const arcsOf = (
   if (!root) {
     return { bands: [], rows: [] };
   }
-  const x = root.x + BOX_WIDTH / 2;
+  const x = centreX(root);
   const y = root.y + root.height / 2;
   const radii = radiiAround(drawing, x, y);
   const bands: Band[] = [];
@@ -1911,7 +1972,7 @@ const laidOut = (
   const columns = new Map<number, number>();
   for (const box of turned.boxes) {
     if (box.generation !== 0) {
-      columns.set(box.generation, box.x + BOX_WIDTH / 2);
+      columns.set(box.generation, centreX(box));
     }
   }
   if (columns.size < 2) {
@@ -2048,6 +2109,18 @@ const PILES = [1, 2, 3, 4, 6] as const;
 /** With this many boxes the highest pile is always the one, so the others are not tried. */
 const MANY_BOXES = 1000;
 const HIGH_PILES = [6] as const;
+/**
+ * Boxes of everyone may be narrower than the others: most names fill half of
+ * one, and a wide tree is printed the larger the less room its boxes take.
+ */
+const NARROWEST = 34;
+const NARROW_WIDTHS = [40, NARROWEST] as const;
+/** Names that come out this large on A0, in points, need no narrower boxes. */
+const LARGE_ENOUGH = 8;
+/** What narrower boxes must gain in the size of the names to be taken. */
+const NARROW_GAIN = 1.08;
+/** The short side of A0 between its margins, in mm. */
+const A0_ROOM = shortRoom("A0");
 /** Between families that nothing joins. */
 const NET_GAP = 34;
 
@@ -2190,24 +2263,35 @@ const inGenerations = (
   };
 };
 
-/**
- * Everyone: every person once and every family joined to those it married
- * into, the generations in rows, coloured like the stems.
- */
-const everyonePoster = (
-  snapshot: TreeSnapshot,
-  options: BuildOptions,
-  portraitOf: (personId: string) => Pictured | null
-): Built => {
-  const { words } = options;
-  const kin = kinOf(snapshot);
-  const groups = groupsOf(kin);
-  const { groupOf, legend } = everyoneColours(
-    snapshot,
-    options,
+/** Everyone laid out with boxes of one width. */
+interface Everyone {
+  drawing: Drawing;
+  /** How many boxes each family has, the largest first. */
+  sizes: number[];
+  /** How high brothers and sisters are piled in it. */
+  pile: number;
+  /** Heights of the names at scale 1, in mm, the smallest first. */
+  names: number[];
+}
+
+/** Everyone in boxes of `boxWidth` mm, in the piles that let them be printed largest. */
+const everyoneIn = (
+  boxWidth: number,
+  {
+    groups,
+    groupOf,
+    piles,
+    portraitOf,
     words,
-    (tree) => [...(tree === snapshot ? kin : kinOf(tree)).boxes.keys()]
-  );
+  }: {
+    groups: Groups;
+    groupOf: (personId: string) => number;
+    /** How high piles may be: each is tried. */
+    piles: readonly number[];
+    portraitOf: (personId: string) => Pictured | null;
+    words: PosterWords;
+  }
+): Everyone => {
   const nodes = new Map(
     [...groups.boxes.values()].map(({ id, partners }) => [
       id,
@@ -2220,12 +2304,13 @@ const everyonePoster = (
           personId: id,
         },
         words,
-        portraitOf
+        portraitOf,
+        boxWidth
       ),
     ])
   );
   const nets = netsOf(groups, {
-    boxWidth: BOX_WIDTH,
+    boxWidth,
     heightOf: (id) => {
       const node = nodes.get(id);
       return node ? heightOf(node) : BASE_HEIGHT;
@@ -2250,6 +2335,7 @@ const everyonePoster = (
                   partners: node.partners,
                   personId: id,
                   ...picturedOf(node),
+                  width: boxWidth,
                   x,
                   y,
                 },
@@ -2267,14 +2353,88 @@ const everyonePoster = (
       }));
   let best = EMPTY;
   let sizes: number[] = [];
-  for (const most of nodes.size > MANY_BOXES ? HIGH_PILES : PILES) {
+  let pile = 1;
+  for (const most of piles) {
     const families = drawn(most);
     const next = stacked(families);
     if (sizes.length === 0 || onSheet(next) > onSheet(best)) {
       best = next;
+      pile = most;
       sizes = families.map((family) => family.boxes.length);
     }
   }
+  return {
+    drawing: best,
+    names: [...nodes.keys()]
+      .map((id) => boxName(words.name(id), words.width, boxWidth).fontSize)
+      .toSorted((a, b) => a - b),
+    pile,
+    sizes,
+  };
+};
+
+/** The smallest name and the one that nearly all of them reach, in points on A0. */
+const namesOnA0 = ({ drawing, names }: Everyone) => {
+  const scale = onSheet(drawing) * A0_ROOM;
+  return {
+    least: pointsOf(names[0] ?? NAME_SIZE, scale),
+    most: pointsOf(goodSize(names), scale),
+  };
+};
+
+/**
+ * Everyone in the usual boxes, or in narrower ones where the tree is so wide
+ * that its names would be small even on A0 and they come out clearly larger;
+ * no name may be printed smaller for it.
+ */
+const widthFor = (
+  count: number,
+  inWidth: (boxWidth: number, piles: readonly number[]) => Everyone
+): Everyone => {
+  const large = count > MANY_BOXES;
+  const usual = inWidth(BOX_WIDTH, large ? HIGH_PILES : PILES);
+  const { least, most } = namesOnA0(usual);
+  if (most >= LARGE_ENOUGH) {
+    return usual;
+  }
+  let best = usual;
+  let size = most * NARROW_GAIN;
+  // So many persons are always too wide for the width between.
+  for (const width of large ? [NARROWEST] : NARROW_WIDTHS) {
+    // The piles that suit the usual boxes suit narrower ones: not tried anew.
+    const tried = inWidth(width, [usual.pile]);
+    const now = namesOnA0(tried);
+    if (now.most > size && now.least >= least) {
+      best = tried;
+      size = now.most;
+    }
+  }
+  return best;
+};
+
+/**
+ * Everyone: every person once and every family joined to those it married
+ * into, the generations in rows, coloured like the stems.
+ */
+const everyonePoster = (
+  snapshot: TreeSnapshot,
+  options: BuildOptions,
+  portraitOf: (personId: string) => Pictured | null
+): Built => {
+  const { words } = options;
+  const kin = kinOf(snapshot);
+  const groups = groupsOf(kin);
+  const { groupOf, legend } = everyoneColours(
+    snapshot,
+    options,
+    words,
+    (tree) => [...(tree === snapshot ? kin : kinOf(tree)).boxes.keys()]
+  );
+  const { drawing: best, sizes } = widthFor(
+    groups.boxes.size,
+    (boxWidth, piles) =>
+      everyoneIn(boxWidth, { groupOf, groups, piles, portraitOf, words })
+  );
   const { drawing, rows, bands } = inGenerations(
     options.card ? best : aired(best),
     sizes,
@@ -2301,7 +2461,8 @@ const treePoster = (snapshot: TreeSnapshot, options: BuildOptions): Built => {
       : roomForNames(
           ancestorTree(snapshot, rootId, generations, new Set()),
           words,
-          portraitOf
+          portraitOf,
+          BOX_WIDTH
         );
   // Numbered by all their children: a child left out changes no colour.
   const children = partnersAndChildren(
@@ -2322,7 +2483,8 @@ const treePoster = (snapshot: TreeSnapshot, options: BuildOptions): Built => {
             (id) => firstBranch + children.indexOf(id)
           ),
           words,
-          portraitOf
+          portraitOf,
+          BOX_WIDTH
         );
   const form = options.treeForm;
   const straight = drawAround(up, down, false);
@@ -2576,7 +2738,7 @@ const lettered = (built: Built, words: PosterWords): Lettered => {
     ...built,
     boxes,
     nameSizes: boxes
-      .map(({ text }) => boxName(text.name, words.width).fontSize)
+      .map((box) => nameIn(box, words.width).fontSize)
       .toSorted((a, b) => a - b),
   };
 };

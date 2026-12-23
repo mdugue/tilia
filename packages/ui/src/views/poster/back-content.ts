@@ -89,7 +89,7 @@ export const gapsOf = (
   shown.flatMap(({ personId, squares, years }) => {
     const lines = missingParents(snapshot, personId, words);
     return lines.length > 0
-      ? [{ lines, name: words.name(personId), squares, years }]
+      ? [{ lines, name: words.name(personId), personId, squares, years }]
       : [];
   });
 
@@ -209,6 +209,6 @@ export const livesOf = (
     }
     const lines = factsOf(snapshot, personId, words, told);
     return lines.length >= FEWEST_FACTS
-      ? [{ lines, name: words.name(personId), squares, years }]
+      ? [{ lines, name: words.name(personId), personId, squares, years }]
       : [];
   });

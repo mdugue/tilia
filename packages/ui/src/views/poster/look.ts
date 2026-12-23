@@ -108,6 +108,8 @@ export interface PosterLook {
   credit: boolean;
   /** What the colours stand for, named on the poster. */
   legend: boolean;
+  /** The title on the poster; without it the drawing takes its room. */
+  titled: boolean;
   /** On a fan, the children of a couple under both parents. */
   families: boolean;
   /** On a fan, the fields of ancestors no one knows yet, left empty. */
@@ -158,7 +160,7 @@ export const DEFAULT_LOOK: PosterLook = {
   foldGaps: false,
   foldGround: "deep",
   foldLives: false,
-  foldMotif: "lines",
+  foldMotif: "plan",
   foldNotes: false,
   foldRegister: true,
   foldText: "easy",
@@ -167,6 +169,7 @@ export const DEFAULT_LOOK: PosterLook = {
   generations: 4,
   greeting: "",
   legend: true,
+  titled: true,
   grid: false,
   own: {},
   palette: "earth",
@@ -287,6 +290,7 @@ export const lookFrom = (stored: Record<string, unknown>): PosterLook => {
     folded: field("folded") !== false,
     foldMarks: field("foldMarks") !== false,
     legend: field("legend") !== false,
+    titled: field("titled") !== false,
     descent: oneOf(field("descent"), DESCENTS, DEFAULT_LOOK.descent),
     font: oneOf(field("font"), FONT_NAMES, DEFAULT_LOOK.font),
     generations: oneOf(

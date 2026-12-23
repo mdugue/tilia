@@ -29,7 +29,6 @@ import { useSeasonGreeting } from "./card";
 import { Choice } from "./choice";
 import { ColoursSection } from "./colour-choice";
 import type { GroupHues } from "./colour-choice";
-import { entryWidth } from "./colours";
 import {
   familiesShown,
   FamiliesChoice,
@@ -63,7 +62,7 @@ import { SHEET_SIDES, sheetAround } from "./paper";
 import { centimetres } from "./print-step";
 import { IncludeChoice, ReachChoice } from "./reach-choice";
 import type { Scope } from "./reach-choice";
-import { drawingHeight, footLegend } from "./register";
+import { drawingHeight, wordsAround } from "./register";
 import { DESCENTS, LINE_DESCENTS } from "./rings";
 import { SwitchRow } from "./section-title";
 import { SeriesTeaser } from "./series-teaser";
@@ -525,6 +524,16 @@ const LookPanel = ({
           value={look.greeting}
         />
       ) : null}
+      {card ? null : (
+        <SwitchRow
+          checked={look.titled}
+          onChange={(next) => {
+            onChange({ titled: next });
+          }}
+        >
+          {t("titleShown")}
+        </SwitchRow>
+      )}
       <TextField
         label={card ? t("card.lineField") : t("titleField")}
         onChange={onTitle}
@@ -598,12 +607,7 @@ const AboutPanel = ({
   const { t } = useTranslation("poster");
   const locale = useLocale();
   const natural = layout
-    ? sheetAround(
-        layout.width,
-        drawingHeight(layout),
-        1,
-        footLegend(layout).map(entryWidth)
-      )
+    ? sheetAround(layout.width, drawingHeight(layout), 1, wordsAround(layout))
     : null;
   return (
     <>

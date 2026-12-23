@@ -65,20 +65,28 @@ export const wrappedTo = (
 };
 
 /**
- * A text in two lines, cut between words where the wider line is narrowest;
- * `null` for a single word.
+ * A text in `count` lines, cut between words where the widest line is
+ * narrowest; `null` where it has fewer words.
  */
 export const narrowestSplit = (
   text: string,
-  measure: (line: string) => number
+  measure: (line: string) => number,
+  count = 2
 ): { lines: string[]; width: number } | null => {
+  if (count === 1) {
+    return { lines: [text], width: measure(text) };
+  }
   const words = text.split(" ");
   let best: { lines: string[]; width: number } | null = null;
   for (let cut = 1; cut < words.length; cut += 1) {
-    const lines = [words.slice(0, cut).join(" "), words.slice(cut).join(" ")];
-    const width = Math.max(...lines.map((line) => measure(line)));
+    const first = words.slice(0, cut).join(" ");
+    const rest = narrowestSplit(words.slice(cut).join(" "), measure, count - 1);
+    if (!rest) {
+      break;
+    }
+    const width = Math.max(measure(first), rest.width);
     if (!best || width < best.width) {
-      best = { lines, width };
+      best = { lines: [first, ...rest.lines], width };
     }
   }
   return best;

@@ -1,4 +1,4 @@
-import { boxName, BOX_WIDTH } from "./layout";
+import { nameIn } from "./layout";
 import type { PosterBox, PosterLayout, TreeForm } from "./layout";
 import type { Measure } from "./metrics";
 import {
@@ -232,11 +232,11 @@ const judgePlace = (
   let crossed = 0;
   let root = false;
   const used = new Set<number>();
-  // Half a box holds a name on two lines beside a crease, give or take.
-  const half = (BOX_WIDTH / 2) * scale;
   for (const box of boxes) {
+    // Half a box holds a name on two lines beside a crease, give or take.
+    const half = (box.width / 2) * scale;
     const x0 = left + box.x * scale;
-    const x1 = x0 + BOX_WIDTH * scale;
+    const x1 = x0 + box.width * scale;
     const y0 = top + (box.y + TEXT_INSET) * scale;
     const y1 = y0 + (box.height - 2 * TEXT_INSET) * scale;
     used.add(
@@ -459,8 +459,8 @@ export const namesOnCreases = (
   const place = layout.fold ?? fit;
   let count = 0;
   for (const box of layout.boxes) {
-    const middle = box.x + BOX_WIDTH / 2;
-    const name = boxName(box.text.name, measure);
+    const middle = box.x + box.width / 2;
+    const name = nameIn(box, measure);
     const half = name.width / 2;
     const crosses = (from: number, to: number, size: number) =>
       panelAt(from, size) !== panelAt(to, size);

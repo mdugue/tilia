@@ -10,11 +10,12 @@ import type { BackWords } from "./back-content";
 import { countsOf, dedicationsIn, MOST_COVERS, placeBack } from "./back-parts";
 import type { BackCounts, FoldBack, RegisterLine } from "./back-parts";
 import { castOf } from "./cast";
+import { coverPictureOf } from "./cover-picture";
 import { chooseFold, judgeForms } from "./fold";
 import type { FoldFit, FoldForm } from "./fold";
 import { onFoldedSheet } from "./fold-dodge";
 import { timelineOnFold } from "./fold-rows";
-import { layoutPoster } from "./layout";
+import { layoutPoster, withTitle } from "./layout";
 import type { PosterLayout, PosterOptions, TreeForm } from "./layout";
 import { sideOf } from "./look";
 import type { PosterLook } from "./look";
@@ -58,7 +59,8 @@ const NO_PLAN: Plan = {
 /**
  * A poster as a plan to fold: the sheet that suits it (`chooseFold`) or the
  * one chosen, and the drawing on it with its names off the creases. `layout`
- * is the first form as the page has it; `null` where no plan is made.
+ * is the first form as it was laid out, its title not yet taken off (that
+ * tries no form anew); `null` where no plan is made.
  */
 export const usePlan = (
   layout: PosterLayout | null,
@@ -69,9 +71,9 @@ export const usePlan = (
   measure: Measure
 ): Plan => {
   const calm = useDeferredValue(options);
-  const { foldForm, foldText, sheet } = look;
+  const { foldForm, foldText, sheet, titled } = look;
   const side = calm ? sideOf(calm.kind, sheet) : sheet;
-  const forms = useMemo((): FoldForm[] => {
+  const tried = useMemo((): FoldForm[] => {
     if (!(layout && calm)) {
       return [];
     }
@@ -92,6 +94,14 @@ export const usePlan = (
       })),
     ];
   }, [layout, calm, snapshot, foldForm]);
+  const forms = useMemo(
+    () =>
+      tried.map((each) => ({
+        ...each,
+        layout: withTitle(each.layout, titled),
+      })),
+    [tried, titled]
+  );
   const judged = useMemo(
     () => (forms.length > 0 ? judgeForms(forms) : null),
     [forms]
@@ -156,6 +166,7 @@ export interface BackText {
 /** What a plan's back carries, as chosen, and how much of it finds room; `null` where it stays blank. */
 export const usePlanBack = (
   letters: readonly Letter[],
+  layout: PosterLayout | null,
   fit: FoldFit | undefined,
   options: PosterOptions | null,
   look: PosterLook,
@@ -205,14 +216,23 @@ export const usePlanBack = (
     const [first = ""] = FIRST_LETTER.exec(written) ?? [];
     return first.toLocaleUpperCase();
   }, [snapshot, rootId]);
+  const picture = useMemo(
+    () =>
+      foldCover && foldMotif === "plan" && layout
+        ? coverPictureOf(layout)
+        : null,
+    [foldCover, foldMotif, layout]
+  );
+  const kind = options ? t(`kind.${options.kind}`) : "";
   return useMemo(() => {
     if (!(fit && (foldCover || foldRegister || gaps || lives || foldNotes))) {
       return { back: null, counts: NO_COUNTS };
     }
     const lines = letters.flatMap(({ letter, lines: under }) =>
-      under.map(({ name, squares, years }, index): RegisterLine => ({
+      under.map(({ name, personId, squares, years }, index): RegisterLine => ({
         letter: index === 0 ? letter : null,
         name,
+        personId,
         squares,
         years,
       }))
@@ -221,8 +241,10 @@ export const usePlanBack = (
       cover: foldCover,
       coverLook: {
         ground: foldGround,
+        kind,
         letter: initial,
         motif: foldMotif,
+        picture,
         seed: lines.map(({ name }) => name).join("\n"),
       },
       dedication: "",
@@ -258,8 +280,10 @@ export const usePlanBack = (
     foldNotes,
     initial,
     gaps,
+    kind,
     lives,
     measure,
+    picture,
     t,
   ]);
 };

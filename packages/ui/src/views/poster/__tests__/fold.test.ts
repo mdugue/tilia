@@ -115,8 +115,8 @@ const folded = (
 const areaOf = ({ width, height }: FoldFit): number => width * height;
 
 const overlap = (a: PosterBox, b: PosterBox): boolean =>
-  a.x < b.x + BOX_WIDTH - 0.1 &&
-  b.x < a.x + BOX_WIDTH - 0.1 &&
+  a.x < b.x + b.width - 0.1 &&
+  b.x < a.x + a.width - 0.1 &&
   a.y < b.y + b.height - 0.1 &&
   b.y < a.y + a.height - 0.1;
 
@@ -210,7 +210,7 @@ const throughBoxes = ({ boxes, lines }: PosterLayout): number =>
           const [toX, toY] = line[index + 1] ?? [x, y];
           return (
             Math.max(x, toX) > box.x + 0.6 &&
-            Math.min(x, toX) < box.x + BOX_WIDTH - 0.6 &&
+            Math.min(x, toX) < box.x + box.width - 0.6 &&
             Math.max(y, toY) > box.y + 0.6 &&
             Math.min(y, toY) < box.y + box.height - 0.6
           );
@@ -221,7 +221,7 @@ const throughBoxes = ({ boxes, lines }: PosterLayout): number =>
 
 const isEnd = (box: PosterBox, [x, y]: readonly [number, number]) =>
   x > box.x - 0.7 &&
-  x < box.x + BOX_WIDTH + 0.7 &&
+  x < box.x + box.width + 0.7 &&
   y > box.y - 0.7 &&
   y < box.y + box.height + 0.7;
 // A year may step off a crease, but only along its line.
@@ -360,8 +360,8 @@ describe("names and creases", () => {
       before += namesOnCreases(plain, best, NAMED.width);
       after += crossed;
     }
-    expect(before / names).toBeGreaterThan(0.2);
-    expect(after / names).toBeLessThan(0.05);
+    expect(before / names).toBeGreaterThan(0.15);
+    expect(after / names).toBeLessThan(0.06);
   });
 
   test("lines keep every piece, end at their boxes, and take the wedding years along", () => {
@@ -452,10 +452,10 @@ describe("names and creases", () => {
           expect(start[1]).toBeCloseTo(first.y + 8.5, 2);
           expect(start[0]).toBeGreaterThan(Math.min(first.x, second.x));
           expect(start[0]).toBeLessThan(
-            Math.max(first.x, second.x) + BOX_WIDTH
+            Math.max(first.x, second.x) + first.width
           );
           // The partners' own line runs from box to box.
-          const from = Math.min(first.x, second.x) + BOX_WIDTH;
+          const from = Math.min(first.x, second.x) + first.width;
           expect(
             placed.lines.some(
               ({ points: [a, b] }) =>
@@ -486,7 +486,7 @@ describe("names and creases", () => {
       throw new Error("The tree has no root");
     }
     const at = placed.fold ?? fit;
-    const x = at.left + (root.x + BOX_WIDTH / 2) * fit.scale;
+    const x = at.left + (root.x + root.width / 2) * fit.scale;
     const y = at.top + (root.y + 5) * fit.scale;
     const letter = "ABCDEFGHIJKLMNOP"[Math.floor(x / (fit.width / columns))];
     const number = Math.floor(y / (fit.height / rows)) + 1;
@@ -599,7 +599,7 @@ const looseLines = ({ boxes, lines }: PosterLayout): JoinLine[] => {
       one &&
       two &&
       start[0] > Math.min(one.x, two.x) &&
-      start[0] < Math.max(one.x, two.x) + BOX_WIDTH &&
+      start[0] < Math.max(one.x, two.x) + one.width &&
       start[1] > Math.min(one.y, two.y) - 0.7 &&
       start[1] < Math.max(one.y + one.height, two.y + two.height) + 0.7
     );

@@ -28,6 +28,7 @@ const TEXT_KEYS: readonly LookKey[] = [
   "legend",
   "livingYears",
   "shortNames",
+  "titled",
 ];
 
 const PAPER_KEYS: Record<Format, readonly LookKey[]> = {

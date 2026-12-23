@@ -60,6 +60,7 @@ export default {
     "{{count}} persona, unos {{width}} × {{height}} cm a tamaño real.",
   natural_other:
     "{{count}} personas, unos {{width}} × {{height}} cm a tamaño real.",
+  titleShown: "Mostrar el título",
   titleField: "Título",
   theme: {
     label: "Fondo",
@@ -122,8 +123,6 @@ export default {
     "El PDF trae cada hoja con marcas de corte y, delante, una página que muestra dónde va cada una. Al imprimir, elige “Tamaño real” o 100 %.",
   laying: "Un momento, se está componiendo el póster.",
   layingHint: "Con una familia grande tarda uno o dos segundos.",
-  previewHint:
-    "Arrastra para mover el póster; la rueda del ratón o dos dedos hacen zoom.",
   kind: {
     label: "Tipo de póster",
     tree: "Árbol",
@@ -341,6 +340,7 @@ export default {
     },
     motif: {
       label: "Motivo",
+      plan: "El mapa",
       lines: "Líneas",
       letter: "Inicial",
       none: "Ninguno",

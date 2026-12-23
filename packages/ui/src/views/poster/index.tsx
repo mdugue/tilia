@@ -52,7 +52,6 @@ import type { CardSetup } from "./card-fit";
 import { castOf } from "./cast";
 import { useGroupHues } from "./colour-choice";
 import type { GroupHues } from "./colour-choice";
-import { entryWidth } from "./colours";
 import { CreaseLines } from "./crease-lines";
 import { firstReach, reachNow } from "./cut";
 import { DesignBar } from "./design-bar";
@@ -93,7 +92,7 @@ import type { Kept, LastPoster } from "./kept";
 import { useGone } from "./kin";
 import { POSTER_PARTS } from "./kinds";
 import type { PosterKind, PosterPart } from "./kinds";
-import { drawnIn, hueOrderOf, layoutPoster } from "./layout";
+import { drawnIn, hueOrderOf, layoutPoster, withTitle } from "./layout";
 import type { PosterLayout, PosterOptions } from "./layout";
 import {
   cancelLayout,
@@ -136,7 +135,7 @@ import {
   useSaving,
   PrintPanel,
 } from "./print-step";
-import { drawingHeight, footLegend, frameOf } from "./register";
+import { drawingHeight, frameOf, wordsAround } from "./register";
 import { useRegister, RegisterDocument } from "./register-page";
 import {
   anyDiffers,
@@ -533,7 +532,7 @@ const Preview = ({
    * What a press on the poster that was not a drag, or a right click,
    * picked, and where it was on screen.
    */
-  onPick?: (pick: Pick, at: ScreenPoint) => void;
+  onPick: (pick: Pick, at: ScreenPoint) => void;
   /** The poster framed on a wall, to see how big it is. */
   wall?: boolean;
   /** The worker paints the sheet; without it the page draws it. */
@@ -568,7 +567,17 @@ const Preview = ({
     [scene, width, height]
   );
   const label = t("previewLabel", { title });
-  const [picks, setPicks] = useState(NO_PICKS);
+  // Of the side they were read from: a plan turned over shows the other one's
+  // only once it is drawn, and until then there is nothing to find or press.
+  const side = sheet.content.kind;
+  const [read, setRead] = useState({ picks: NO_PICKS, side });
+  const picks = read.side === side ? read.picks : NO_PICKS;
+  const setPicks = useCallback(
+    (next: readonly PickArea[]) => {
+      setRead({ picks: next, side });
+    },
+    [side]
+  );
   const place = useFoundPlace({
     controller,
     found,
@@ -579,17 +588,14 @@ const Preview = ({
     picks,
   });
   const frame = place ? <FoundFrame colour={paper} place={place} /> : null;
-  const onPress = useMemo(
-    () =>
-      onPick
-        ? (target: Element, at: ScreenPoint): boolean => {
-            const pick = pickOnSheet(target, at, picks, width);
-            if (pick) {
-              onPick(pick, at);
-            }
-            return pick !== null;
-          }
-        : undefined,
+  const onPress = useCallback(
+    (target: Element, at: ScreenPoint): boolean => {
+      const pick = pickOnSheet(target, at, picks, width);
+      if (pick) {
+        onPick(pick, at);
+      }
+      return pick !== null;
+    },
     [onPick, picks, width]
   );
   const className = scene ? "block max-w-none" : "block max-w-none shadow-lg";
@@ -598,7 +604,7 @@ const Preview = ({
       {overlay || frame ? (
         <svg
           aria-hidden="true"
-          className="absolute inset-0 size-full overflow-visible [--canvas-zoom:inherit]"
+          className="pointer-events-none absolute inset-0 size-full overflow-visible [--canvas-zoom:inherit]"
           viewBox={`0 0 ${width} ${height}`}
         >
           {overlay}
@@ -628,14 +634,16 @@ const Preview = ({
     <Canvas
       bounds={bounds}
       controller={controller}
-      description={onPick ? t("pick.previewHint") : t("previewHint")}
+      description={t("pick.previewHint")}
       fitMaxZoom={FIT_MAX_ZOOM}
       key={`${drawing}:${width}x${height}:${wall}`}
       label={label}
       maxZoom={MAX_ZOOM}
       menuActions={NO_ACTIONS}
       onWorldMenu={onPress}
-      onWorldPress={onPress}
+      onWorldPress={(target, at) => {
+        onPress(target, at);
+      }}
       wheelZooms
     >
       {scene ? <OnTheWall scene={scene}>{shown}</OnTheWall> : shown}
@@ -854,7 +862,7 @@ const usePaper = (
             drawingHeight(layout),
             layout.nameSizes,
             side,
-            footLegend(layout).map(entryWidth)
+            wordsAround(layout)
           )
         : [],
     [layout, card, side]
@@ -924,7 +932,7 @@ const StageView = ({
   sheets: Sheets;
   /** While printing: the poster framed on a wall. */
   wall: boolean;
-  /** The print step: the drawing is not pressed but shown with its sheets. */
+  /** The print step: the drawing is shown with its sheets. */
   printing: boolean;
   drawing: string;
   onPick: (pick: Pick, at: ScreenPoint) => void;
@@ -985,7 +993,7 @@ const StageView = ({
       found={turned ? null : found}
       laid={laid}
       ledToRef={ledToRef}
-      onPick={printing || turned ? undefined : onPick}
+      onPick={onPick}
       overlay={creases ?? cuts}
       paper={paper}
       sheet={turned ? back : front}
@@ -1459,6 +1467,13 @@ const useSubtitle = (layout: PosterLayout | null): string => {
 const nameStyleOf = ({ shortNames }: PosterLook): NameStyle =>
   shortNames ? "short" : "full";
 
+/** The layout as the sheet takes it: with the room its title needs, or without. */
+const useTitled = (
+  laid: PosterLayout | null,
+  titled: boolean
+): PosterLayout | null =>
+  useMemo(() => laid && withTitle(laid, titled), [laid, titled]);
+
 /**
  * The sheet the poster is on: the paper that suits it, or for a plan to fold
  * the panels that do, with what its back carries.
@@ -1466,6 +1481,7 @@ const nameStyleOf = ({ shortNames }: PosterLook): NameStyle =>
 const useSheet = ({
   format,
   kind,
+  laid,
   layout,
   look,
   options,
@@ -1476,6 +1492,8 @@ const useSheet = ({
 }: {
   format: Format;
   kind: PosterKind;
+  /** The layout before its title is taken off, for the forms of a plan. */
+  laid: PosterLayout | null;
   layout: PosterLayout | null;
   look: PosterLook;
   options: PosterOptions | null;
@@ -1487,7 +1505,7 @@ const useSheet = ({
 }) => {
   const asPlan = format === "plan";
   const plan = usePlan(
-    asPlan ? layout : null,
+    asPlan ? laid : null,
     options,
     useSnapshot(),
     look,
@@ -1503,6 +1521,7 @@ const useSheet = ({
   );
   const { back, counts } = usePlanBack(
     useRegister(plan.ready?.layout ?? null, plan.ready?.fit, look.livingYears),
+    plan.ready?.layout ?? null,
     plan.ready?.fit,
     options,
     look,
@@ -1645,7 +1664,9 @@ const Designing = ({ rootId }: { rootId: string }) => {
     },
     measured
   );
-  const { layout, progress, stale } = usePosterLayout(options, metrics);
+  const { layout: laid, progress, stale } = usePosterLayout(options, metrics);
+  // A card has its greeting where the title stands.
+  const layout = useTitled(laid, look.titled || format === "card");
   // The worker still paints the poster that was laid out.
   const [drawing, setDrawing] = useState(false);
   const groups = useGroupHues(
@@ -1668,6 +1689,7 @@ const Designing = ({ rootId }: { rootId: string }) => {
   const { backs, counts, fits, plan, ready, recommended, tiles } = useSheet({
     format,
     kind,
+    laid,
     layout,
     look,
     options,
@@ -1994,7 +2016,6 @@ const Designing = ({ rootId }: { rootId: string }) => {
             onOpen={() => {
               setFinding(true);
             }}
-            shown={side === "front"}
           />
           <DesignBar
             background={POSTER_THEMES[theme].background}
@@ -2017,35 +2038,35 @@ const Designing = ({ rootId }: { rootId: string }) => {
       <FindDialog
         named={namedIds}
         onFind={(personId) => {
+          // A folded plan is searched on its front, whichever side is seen.
+          setPlanSide("front");
           setFound({ at: 0, personId });
         }}
         onOpenChange={setFinding}
         open={finding}
       />
-      {printing ? null : (
-        <PickPopover
-          context={{
-            groups,
-            kind,
-            legend: layout?.groups ?? [],
-            hrefOf: (next) => formatRoute(routeOf(next)),
-            markId,
-            drawn: drawnIds,
-            kin,
-            onLeave,
-            onPreview: setVeiled,
-            onMark: (mark) => {
-              changePoster({ mark });
-            },
-            onTitle: setOwnTitle,
-            ownTitle: ownTitle !== null,
-            part,
-            rootId: plain ? "" : rootId,
-            title: style.title,
-          }}
-          controller={pickPopover}
-        />
-      )}
+      <PickPopover
+        context={{
+          groups,
+          kind,
+          legend: layout?.groups ?? [],
+          hrefOf: (next) => formatRoute(routeOf(next)),
+          markId,
+          drawn: drawnIds,
+          kin,
+          onLeave,
+          onPreview: setVeiled,
+          onMark: (mark) => {
+            changePoster({ mark });
+          },
+          onTitle: setOwnTitle,
+          ownTitle: ownTitle !== null,
+          part,
+          rootId: plain ? "" : rootId,
+          title: style.title,
+        }}
+        controller={pickPopover}
+      />
       {sheets ? <PrintOut sheets={sheets} tiles={tiles} /> : null}
     </Page>
   );

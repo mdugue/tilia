@@ -1,7 +1,14 @@
 /** @jsxImportSource ./draw */
 import { hueOf, inkOn, mix, inked } from "./colours";
 import { personMark } from "./pick";
-import { DiscText, FAINT, RingField, RingName, textArc } from "./ring-art";
+import {
+  DiscText,
+  FAINT,
+  partnerRow,
+  RingField,
+  RingName,
+  textArc,
+} from "./ring-art";
 import type { PaperColours } from "./ring-art";
 import { CORE } from "./rings";
 import type { RingSegment } from "./rings";
@@ -31,9 +38,10 @@ const Founder = ({
     strong ? paler : 0.2
   );
   const { lines, partner, fontSize } = fan.founder;
+  const [partnerId] = fan.partnerIds;
   const rows = [
     ...lines.map((text) => ({ bold: true, text })),
-    ...(partner ? [{ bold: false, text: `∞ ${partner}` }] : []),
+    ...partnerRow(partner, partnerId),
   ];
   const faint = marked !== null && !strong;
   return (
