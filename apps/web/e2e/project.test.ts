@@ -1241,13 +1241,16 @@ e2e(
   "a link to a project that is gone opens the one of last time",
   async (app) => {
     const page = await openOverview(app);
-    await createProject(page, "Familie Vogel");
-    await button(page, t("shell:project.menu")).click();
-    await byRoleStarting(page, "menuitem", DEMO_NAME).click();
-    await expect(button(page, t("shell:project.menu"))).toHaveText(DEMO_NAME);
+    const { href, origin } = new URL(page.url());
+    // Another project is newer, and the tab with this one was used last.
+    const other = await page.context().newPage();
+    await other.goto(href);
+    await createProject(other, "Familie Vogel");
+    await page.evaluate(() => {
+      dispatchEvent(new Event("focus"));
+    });
 
     const second = await page.context().newPage();
-    const { origin } = new URL(page.url());
     // Cut off in the middle of a letter, too.
     await second.goto(`${origin}/#/@gone%C3/person/nobody`);
     await expect(
