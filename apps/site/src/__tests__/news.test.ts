@@ -111,6 +111,10 @@ describe("the page of a version", () => {
         for (const line of [...story.more, ...story.fixed]) {
           expect(page).toContain(escapeHtml(line.text[locale]));
         }
+        if (story.hero !== undefined) {
+          expect(page).toContain(`src="/heroes/${story.version}.webp"`);
+          expect(page).toContain(escapeHtml(story.hero[locale]));
+        }
         for (const highlight of story.highlights) {
           expect(page).toContain(escapeHtml(highlight.title[locale]));
           if (highlight.shot !== undefined) {
@@ -209,6 +213,21 @@ describe("the pictures of the highlights", () => {
       ).filter(
         (file) =>
           !existsSync(new URL(`../../public/shots/${file}`, import.meta.url))
+      );
+      expect(missing).toEqual([]);
+    });
+  }
+});
+
+describe("the picture at the top of a version", () => {
+  for (const { hero, version } of STORIES) {
+    if (hero === undefined) {
+      continue;
+    }
+    test(`${version}: exists in both sizes`, () => {
+      const missing = [`${version}.webp`, `${version}-960.webp`].filter(
+        (file) =>
+          !existsSync(new URL(`../../public/heroes/${file}`, import.meta.url))
       );
       expect(missing).toEqual([]);
     });

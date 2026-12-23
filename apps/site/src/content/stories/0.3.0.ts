@@ -43,6 +43,13 @@ export const STORY_0_3_0: Story = {
     fr: "Qui d'autre était là",
     pt: "Quem mais estava lá",
   },
+  hero: {
+    de: "Ringe aus geschichtetem Papier, in der Mitte das Porträt eines Mannes, um ihn herum die Menschen seines Lebens",
+    en: "Rings of layered paper with the portrait of a man in the middle and the people of his life around him",
+    es: "Anillos de papel en capas con el retrato de un hombre en el centro y las personas de su vida alrededor",
+    fr: "Des anneaux de papier superposés, au milieu le portrait d'un homme, autour de lui les gens de sa vie",
+    pt: "Anéis de papel em camadas com o retrato de um homem no meio e as pessoas de sua vida ao redor",
+  },
   highlights: [
     {
       picture: {
