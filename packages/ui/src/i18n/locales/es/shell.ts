@@ -86,8 +86,7 @@ export default {
     continue: "Sigue donde lo dejaste",
     continueEmpty: {
       title: "Todavía no has visto ningún perfil",
-      description:
-        "Los perfiles que veas aparecerán aquí para que vuelvas a ellos rápidamente.",
+      description: "Aquí encontrarás los últimos perfiles que hayas visto.",
     },
     figures: {
       shuffle: "Mostrar otras cifras",
@@ -357,7 +356,6 @@ export default {
     },
   },
   recent: {
-    empty: "Aún no has visto nada.",
     kind: {
       family: "Familia",
       media: "Multimedia",
@@ -383,10 +381,8 @@ export default {
   redo: { nothing: "No hay nada que rehacer" },
   undo: {
     changedSince: "Desde entonces ha cambiado otra cosa",
-    nothing: "No hay nada que deshacer",
     older:
       "Encontrarás los cambios anteriores en «Cambios», abajo en la barra lateral.",
-    tooltip: "Deshacer",
   },
   sidebar: {
     open: "Abrir la barra lateral",

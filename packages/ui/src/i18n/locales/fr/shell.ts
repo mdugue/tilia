@@ -86,8 +86,7 @@ export default {
     continue: "Reprendre là où vous en étiez",
     continueEmpty: {
       title: "Aucun profil consulté pour l’instant",
-      description:
-        "Les profils que vous consultez apparaîtront ici, pour y revenir rapidement.",
+      description: "Vous retrouverez ici les derniers profils consultés.",
     },
     figures: {
       shuffle: "Afficher d’autres chiffres",
@@ -361,7 +360,6 @@ export default {
     },
   },
   recent: {
-    empty: "Rien n’a encore été consulté.",
     kind: {
       family: "Famille",
       media: "Média",
@@ -387,10 +385,8 @@ export default {
   redo: { nothing: "Rien à rétablir" },
   undo: {
     changedSince: "Autre chose a été modifié depuis",
-    nothing: "Rien à annuler",
     older:
       "Vous trouverez les modifications plus anciennes sous « Modifications », en bas de la barre latérale.",
-    tooltip: "Annuler",
   },
   sidebar: {
     open: "Ouvrir la barre latérale",

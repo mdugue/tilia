@@ -11,7 +11,9 @@ import { IconButton } from "./icon-button";
  * reached from the navigation (not from another page, which leaves a back
  * arrow there), the header begins with the way to the navigation and a
  * page without a control of its own beside the title offers the search.
- * On a larger screen the sidebar and its search stand beside the page.
+ * On a larger screen the sidebar and its search stand beside the page, in
+ * the frame of `DesktopChrome` (`data-app-frame`). The buttons go by that
+ * frame and not by the width, which can change while a page is edited.
  */
 
 export const PhoneMenuButton = () => {
@@ -19,7 +21,7 @@ export const PhoneMenuButton = () => {
   return (
     <DrawerTrigger
       aria-label={t("sidebar.open")}
-      className="md:hidden"
+      className="in-data-app-frame:hidden"
       controller={sidebarDrawer}
       data-variant="ghost"
     >
@@ -33,7 +35,7 @@ export const PhoneSearchButton = () => {
   return (
     <IconButton
       label={t("palette.title")}
-      className="md:hidden"
+      className="in-data-app-frame:hidden"
       onClick={() => {
         openPalette();
       }}

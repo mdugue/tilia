@@ -19,9 +19,6 @@ export const KIND_FILTERS: readonly KindFilter[] = [
   "documents",
 ];
 
-export const isImage = (mimeType: string): boolean =>
-  mimeType.startsWith("image/");
-
 type TypedItem = Pick<MediaItem, "mimeType" | "fileExtension">;
 
 /**
@@ -174,11 +171,6 @@ export const formatBytes = (bytes: number, locale = "de"): string => {
   }).format(value);
   return `${formatted} ${BYTE_UNITS[unit] ?? "B"}`;
 };
-
-const SHORT_HASH_LENGTH = 12;
-
-export const shortHash = (sha256: string): string =>
-  sha256.slice(0, SHORT_HASH_LENGTH);
 
 export const REGION_FIELDS = ["x", "y", "width", "height"] as const;
 export type RegionField = (typeof REGION_FIELDS)[number];

@@ -354,6 +354,13 @@ const isUntouchedBlank = (state: AppState): boolean =>
 /** Whether the project open now would give way to the next one. */
 export const useReplaceable = (): boolean => useApp(isUntouchedBlank);
 
+/** Deletes a project, and with it what this device kept for it. */
+const dropProject = async (ref: ProjectRef): Promise<void> => {
+  await requirePlatform().deleteProject(ref);
+  forgetProjectKeys(ref.id);
+  forgetIgnoredIssues(ref.id);
+};
+
 /** Builds the content of a project that was just made, and says how it went. */
 type Prepare<T> = (store: TreeStore) => Promise<T>;
 
@@ -450,9 +457,7 @@ const replaceProject = async <T>(
   }
   if (replaced && replaced.ref.id !== project.ref.id) {
     setBlank(null);
-    await requirePlatform()
-      .deleteProject(replaced.ref)
-      .catch(() => null);
+    await dropProject(replaced.ref).catch(() => null);
   }
   rememberName(project.ref.id, projectName(useApp.getState()));
   await refreshProjects();
@@ -607,7 +612,8 @@ export const openAddressed = async (id: string): Promise<boolean> => {
 
 /** Creates an empty project and opens it. The caller asks `mayLeaveProject`. */
 export const createProject = async (name: string): Promise<void> => {
-  await activate(await requirePlatform().createProject(name), nothingToPrepare);
+  const project = await requirePlatform().createProject(name);
+  await activateNew(project, nothingToPrepare);
 };
 
 export type DemoKind = "small" | "large";
@@ -641,7 +647,7 @@ export const loadDemoProject = async (
       ? createLargeDemoTree(store, options)
       : createDemoTree(store, options));
   };
-  await activate(project, prepare);
+  await activateNew(project, prepare);
   return true;
 };
 
@@ -677,8 +683,8 @@ const requireGenealogyFile = (file: PickedFile): void => {
 };
 
 /**
- * Opens a project that was just made for a file. If that fails, the
- * project goes again, so a file that cannot be read leaves nothing behind.
+ * Opens a project that was just made for a file or a demo family. If that
+ * fails, the project goes again, so nothing half made is left behind.
  */
 const activateNew = async <T>(
   project: OpenProject,
@@ -687,9 +693,7 @@ const activateNew = async <T>(
   try {
     return await activate(project, prepare);
   } catch (error) {
-    await requirePlatform()
-      .deleteProject(project.ref)
-      .catch(() => null);
+    await dropProject(project.ref).catch(() => null);
     await refreshProjects().catch(() => null);
     throw error;
   }
@@ -818,10 +822,7 @@ export const deleteProject = async (ref: ProjectRef): Promise<void> => {
   if (isOpen) {
     await openSomeProject({ except: ref.id });
   }
-  await requirePlatform().deleteProject(ref);
-  // What this device kept for the project goes with it.
-  forgetProjectKeys(ref.id);
-  forgetIgnoredIssues(ref.id);
+  await dropProject(ref);
   await refreshProjects();
 };
 

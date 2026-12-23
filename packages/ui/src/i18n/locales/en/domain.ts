@@ -71,11 +71,6 @@ export default {
       "It rests on what someone heard or learned later, such as the age in a burial entry.",
     unknown: "There is no telling where the information came from.",
   },
-  lifespan: {
-    born: "b. {{year}}",
-    died: "d. {{year}}",
-    living: "living",
-  },
   nameType: {
     aka: "Alias",
     birth: "Birth name",

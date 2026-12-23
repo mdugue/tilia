@@ -86,8 +86,7 @@ export default {
     continue: "Pick up where you left off",
     continueEmpty: {
       title: "No profiles viewed yet",
-      description:
-        "The profiles you view will appear here, so you can get back to them quickly.",
+      description: "The profiles you viewed last appear here.",
     },
     figures: {
       shuffle: "Show other figures",
@@ -357,7 +356,6 @@ export default {
     },
   },
   recent: {
-    empty: "Nothing viewed yet.",
     kind: {
       family: "Family",
       media: "Media",
@@ -383,9 +381,7 @@ export default {
   redo: { nothing: "Nothing to redo" },
   undo: {
     changedSince: "Something else has changed since",
-    nothing: "Nothing to undo",
     older: "Older changes are under “Changes” at the bottom of the sidebar.",
-    tooltip: "Undo",
   },
   otherTab: {
     open: "Open in {{count}} tabs",

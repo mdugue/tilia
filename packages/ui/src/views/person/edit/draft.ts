@@ -777,16 +777,18 @@ export const suggestedEventTypes = (
 const personLinks = (snapshot: TreeSnapshot, personId: string) =>
   snapshot.mediaLinksByTarget.get(targetKey("person", personId)) ?? [];
 
-/** The portrait after saving: gone when its link is being removed. */
+/** The portrait after saving: gone when its last link is being removed. */
 export const effectivePortrait = (
   snapshot: TreeSnapshot,
   personId: string,
   draft: PersonDraft
 ): string | null => {
   const removed = new Set(draft.removedMediaLinks);
-  const unlinked = personLinks(snapshot, personId).some(
-    (link) => removed.has(link.id) && link.mediaId === draft.portraitId
+  const linked = personLinks(snapshot, personId).filter(
+    (link) => link.mediaId === draft.portraitId
   );
+  const unlinked =
+    linked.length > 0 && linked.every((link) => removed.has(link.id));
   // Taken off and added again on the same page, the file is linked anew.
   const addedAgain = draft.addedMedia.some(
     (entry) => entry.mediaId === draft.portraitId
@@ -875,6 +877,9 @@ const planMedia = (
   const links = personLinks(snapshot, personId);
   const removed = new Set(draft.removedMediaLinks);
   const ops: DraftOp[] = [];
+  // A picture can be linked twice, with two regions: the one chosen here is
+  // that of the first link, which `personCrop` reads.
+  const placed = new Set<string>();
   for (const link of links) {
     const caption = draft.mediaCaptions[link.id];
     if (removed.has(link.id)) {
@@ -885,9 +890,14 @@ const planMedia = (
       ops.push({ caption: text(caption), linkId: link.id, op: "set-caption" });
     }
     const cropRect = draft.mediaCrops[link.mediaId];
-    if (cropRect !== undefined && !sameCrop(cropRect, link.cropRect)) {
+    if (
+      cropRect !== undefined &&
+      !placed.has(link.mediaId) &&
+      !sameCrop(cropRect, link.cropRect)
+    ) {
       ops.push({ cropRect, linkId: link.id, op: "set-crop" });
     }
+    placed.add(link.mediaId);
   }
   const kept = links.filter((link) => !removed.has(link.id));
   const nextOrder = Math.max(

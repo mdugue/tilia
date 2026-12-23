@@ -2,19 +2,19 @@ import {
   citationLinks,
   citations,
   events,
-  mediaLinks,
   placeNames,
   places,
   repositories,
   researchNotes,
   sources,
 } from "../schema";
-import type { GedcomExtensionNode, TargetKind } from "../schema";
+import type { GedcomExtensionNode } from "../schema";
 import { placeChain } from "../snapshot/selectors";
 import { targetKey } from "../snapshot/types";
-import type { CitationLink, MediaLink, TreeSnapshot } from "../snapshot/types";
+import type { CitationLink, TreeSnapshot } from "../snapshot/types";
 import { addNote, addPlaceName } from "../store/commands";
 import { extensionsTakingIn, identitiesOf } from "../store/merge";
+import { citationLinkForBoth, foldInto, LinkMover } from "../store/merge-links";
 import type { Tx } from "../store/tx";
 import { norm } from "../tree-merge/keys";
 import { carryKeptApart, keptApart, pairKey } from "./apart";
@@ -31,12 +31,7 @@ import type {
   MergeKind,
   UnchosenValue,
 } from "./fields";
-import {
-  citationEntry,
-  isAtOdds,
-  isSameCitation,
-  placesConflict,
-} from "./likeness";
+import { citationEntry, isSameCitation, placesConflict } from "./likeness";
 
 /*
  * Several records of one place, source, archive or citation become one.
@@ -272,18 +267,6 @@ const joinedText = (texts: readonly (string | null)[]): string | null => {
   return kept.length > 0 ? kept.join(PARAGRAPH) : null;
 };
 
-/** What files said beyond the fields: the nodes of both, each once. */
-const joinedNodes = (
-  kept: GedcomExtensionNode[] | null,
-  further: GedcomExtensionNode[] | null
-): GedcomExtensionNode[] | null => {
-  const known = new Set((kept ?? []).map((node) => JSON.stringify(node)));
-  const added = (further ?? []).filter(
-    (node) => !known.has(JSON.stringify(node))
-  );
-  return added.length > 0 ? [...(kept ?? []), ...added] : kept;
-};
-
 /** A row that says nothing beyond its fields can give way to its double. */
 const isPlain = ({
   extensions,
@@ -482,7 +465,7 @@ class Merging {
         }
       }
     }
-    const kept = new Map<string, CitationLink>();
+    const kept = new Map<string, CitationLink[]>();
     const isMoved = (link: CitationLink): boolean =>
       this.into.has(link.citationId) || this.into.has(link.targetId);
     // Links that stay where they are come first: they are the ones kept.
@@ -492,24 +475,19 @@ class Merging {
       const citationId = this.at(link.citationId);
       const targetId = this.at(link.targetId);
       const key = `${citationId}|${link.targetKind}|${targetId}`;
-      const twin = kept.get(key);
-      const isAtOddsWithTwin =
-        twin !== undefined && isAtOdds(twin.informant, link.informant);
-      if (!twin || isAtOddsWithTwin) {
-        if (!twin) {
-          kept.set(key, link);
+      const there = kept.get(key) ?? [];
+      kept.set(key, there);
+      const twin = foldInto(there, link, () => true, citationLinkForBoth);
+      if (twin) {
+        if (twin.patch) {
+          tx.update(citationLinks, twin.id, twin.patch);
         }
+        tx.remove(citationLinks, link.id);
+      } else {
+        there.push(link);
         if (isMoved(link)) {
           tx.update(citationLinks, link.id, { citationId, targetId });
         }
-      } else {
-        const informant = twin.informant ?? link.informant;
-        const extensions = joinedNodes(twin.extensions, link.extensions);
-        if (informant !== twin.informant || extensions !== twin.extensions) {
-          kept.set(key, { ...twin, extensions, informant });
-          tx.update(citationLinks, twin.id, { extensions, informant });
-        }
-        tx.remove(citationLinks, link.id);
       }
     }
   }
@@ -517,37 +495,16 @@ class Merging {
   /** Pictures and notes of the others move to the kept record. */
   attached({ keepId, kind, otherIds }: RecordMerge): void {
     const { snapshot, tx } = this;
-    const target: TargetKind = kind;
-    const shown = [
-      ...(snapshot.mediaLinksByTarget.get(targetKey(target, keepId)) ?? []),
-    ];
+    const links = new LinkMover(tx, snapshot);
     const read = new Set(
-      (snapshot.notesByTarget.get(targetKey(target, keepId)) ?? []).map(
+      (snapshot.notesByTarget.get(targetKey(kind, keepId)) ?? []).map(
         ({ body }) => norm(body)
       )
     );
-    const addsNothing = (link: MediaLink): boolean =>
-      isPlain(link) &&
-      shown.some(
-        (other) =>
-          other.mediaId === link.mediaId &&
-          (link.cropRect === null ||
-            JSON.stringify(link.cropRect) === JSON.stringify(other.cropRect)) &&
-          (!link.caption || norm(link.caption) === norm(other.caption))
-      );
-    let sortOrder = Math.max(-1, ...shown.map((link) => link.sortOrder)) + 1;
     for (const otherId of otherIds) {
-      const from = targetKey(target, otherId);
-      for (const link of snapshot.mediaLinksByTarget.get(from) ?? []) {
-        if (addsNothing(link)) {
-          tx.remove(mediaLinks, link.id);
-        } else {
-          shown.push(link);
-          tx.update(mediaLinks, link.id, { sortOrder, targetId: keepId });
-          sortOrder += 1;
-        }
-      }
-      for (const note of snapshot.notesByTarget.get(from) ?? []) {
+      links.media(kind, otherId, keepId);
+      for (const note of snapshot.notesByTarget.get(targetKey(kind, otherId)) ??
+        []) {
         if (read.has(norm(note.body)) && isPlain(note)) {
           tx.remove(researchNotes, note.id);
         } else {

@@ -133,11 +133,11 @@ const useHints = ({
             <CircleCheckIcon />
           </EmptyMedia>
           <EmptyTitle>{t("allClear.title")}</EmptyTitle>
-          <EmptyDescription>
-            {ignoredCount > 0
-              ? t("allClear.ignoredHint", { count: ignoredCount })
-              : t("allClear.hint")}
-          </EmptyDescription>
+          {ignoredCount > 0 ? (
+            <EmptyDescription>
+              {t("allClear.ignoredHint", { count: ignoredCount })}
+            </EmptyDescription>
+          ) : null}
         </EmptyHeader>
       </Empty>
     );

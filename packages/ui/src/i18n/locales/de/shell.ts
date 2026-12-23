@@ -85,8 +85,7 @@ export default {
     continue: "Weiter, wo du warst",
     continueEmpty: {
       title: "Noch kein Profil angesehen",
-      description:
-        "Sobald du dir Profile ansiehst, findest du die zuletzt besuchten hier wieder.",
+      description: "Zuletzt besuchte Profile findest du hier wieder.",
     },
     figures: {
       shuffle: "Andere Zahlen zeigen",
@@ -358,7 +357,6 @@ export default {
     },
   },
   recent: {
-    empty: "Noch nichts angesehen.",
     kind: {
       family: "Familie",
       media: "Medium",
@@ -384,10 +382,8 @@ export default {
   redo: { nothing: "Nichts zu wiederholen" },
   undo: {
     changedSince: "Seitdem hat sich schon etwas anderes geändert",
-    nothing: "Nichts rückgängig zu machen",
     older:
       "Ältere Änderungen findest du unter „Änderungen“ unten in der Seitenleiste.",
-    tooltip: "Rückgängig",
   },
   otherTab: {
     open: "In {{count}} Tabs offen",

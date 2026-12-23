@@ -169,7 +169,6 @@ export const PersonRecord = ({ personId, editing }: PersonRecordProps) => {
         await askDeletePerson(personId);
       }}
       section="persons"
-      subtitle={labels.lifespan(personId)}
       title={labels.person(personId)}
     >
       <EvidenceSuggestions suggestions={suggestions}>

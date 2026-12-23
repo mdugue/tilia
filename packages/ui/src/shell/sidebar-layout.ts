@@ -3,7 +3,6 @@ import { createResizableController } from "@ui-sdk/react/resizable";
 
 import { prefersReducedMotion } from "../components/canvas/canvas";
 import { cssMs, cssToken } from "../lib/css-token";
-import { MOBILE_QUERY } from "../lib/use-media-query";
 
 /** The id of the navigation panel inside the project shell's split. */
 export const SIDEBAR_PANEL = "urahn-sidebar";
@@ -89,9 +88,13 @@ export const slideSidebar = async (
   }
 };
 
-/** Hides the sidebar or brings it back; on a phone, closes or opens the sheet. */
+/**
+ * Hides the sidebar or brings it back; on a phone, closes or opens the
+ * sheet. Which of the two there is, the frame around the page says and not
+ * the width: while a page is edited the frame stays (`useMobileChrome`).
+ */
 export const toggleSidebar = (): void => {
-  if (globalThis.matchMedia(MOBILE_QUERY).matches) {
+  if (!document.querySelector("[data-app-frame]")) {
     sidebarDrawer.toggle();
     return;
   }

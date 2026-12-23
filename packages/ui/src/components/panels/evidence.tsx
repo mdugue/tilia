@@ -64,7 +64,7 @@ import {
 import { useEditing } from "../record-page";
 import { lastUsedCitation } from "./last-citation";
 import { linkedMedia, MediaRail, MediaTile } from "./media-gallery";
-import type { Target } from "./target-label";
+import type { Target } from "./target";
 
 /*
  * Evidence where a statement stands (D-98): every statement that can be

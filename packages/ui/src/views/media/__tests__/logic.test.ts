@@ -34,14 +34,12 @@ import {
   decodeTextPreview,
   describeUnsupported,
   effectiveMimeType,
-  isImage,
   kindOfItem,
   playbackHintOf,
   shouldAutoLoad,
   splitSupported,
   fitRegion,
   regionDraftOf,
-  shortHash,
   dragOutEntry,
 } from "../logic";
 import { buildMediaSearchIndex } from "../search";
@@ -298,15 +296,12 @@ describe("gallery helpers", () => {
     expect(columnsFor(1200, 150)).toBe(8);
   });
 
-  test("classifies and formats files", () => {
-    expect(isImage("image/jpeg")).toBe(true);
-    expect(isImage("application/pdf")).toBe(false);
+  test("formats the size of a file", () => {
     expect(formatBytes(512, "en")).toBe("512 B");
     expect(formatBytes(1536, "en")).toBe("1.5 KB");
     expect(formatBytes(1536, "de")).toBe("1,5 KB");
     expect(formatBytes(5 * 1024 * 1024, "en")).toBe("5 MB");
     expect(formatBytes(3 * 1024 ** 4, "en")).toBe("3,072 GB");
-    expect(shortHash("0123456789abcdef0123")).toBe("0123456789ab");
   });
 });
 

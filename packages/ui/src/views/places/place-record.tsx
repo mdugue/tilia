@@ -279,7 +279,6 @@ export const PlaceRecord = ({ place, editing }: PlaceRecordProps) => {
         await deleteRecord("place", place.id);
       }}
       section="places"
-      subtitle={t(`domain:placeType.${place.type}`)}
       title={draft.name.trim() || place.name}
     >
       <RecordBlock>

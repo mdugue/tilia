@@ -8,7 +8,6 @@ export default {
     restore: "Mostrar de novo",
   },
   allClear: {
-    hint: "A verificação não encontrou nada fora do comum.",
     ignoredHint_one: "Nenhum aviso pendente. {{count}} aviso está oculto.",
     ignoredHint_other: "Nenhum aviso pendente. {{count}} avisos estão ocultos.",
     title: "Tudo em ordem",

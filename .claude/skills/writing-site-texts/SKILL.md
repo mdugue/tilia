@@ -1,6 +1,6 @@
 ---
 name: writing-site-texts
-description: Writes and reviews the public texts of urahn.app (apps/site/src/content, German and English) so they read as written by a person and not by a language model, and so they answer what people search for. Use when adding or changing any page, guide, comparison, FAQ answer, meta description or alt text of the site, when writing an article or a new page candidate, or when asked whether a text sounds like AI.
+description: Writes and reviews the public texts of urahn.app (apps/site/src/content, in all five languages) so they read as written by a person and not by a language model, and so they answer what people search for. Use when adding or changing any page, guide, comparison, FAQ answer, meta description or alt text of the site, when writing an article or a new page candidate, or when asked whether a text sounds like AI.
 ---
 
 # Writing site texts

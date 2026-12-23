@@ -9,7 +9,7 @@ import { citationCountOf, ClaimEvidencePanel } from "./evidence";
 import { linkedMedia, MediaTiles } from "./media-gallery";
 import { MediaStrip } from "./media-strip";
 import { NoteList } from "./note-list";
-import type { Target } from "./target-label";
+import type { Target } from "./target";
 
 interface RecordNotesProps {
   target: Target;
