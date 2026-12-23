@@ -2,7 +2,7 @@ import { events, families, familyChildren, familyPartners } from "../schema";
 import type { ParentRelation } from "../schema";
 import type { Family, FamilyChild, TreeSnapshot } from "../snapshot/types";
 import { ChildTies } from "./child-ties";
-import type { TieAnswer, TieClash } from "./child-ties";
+import type { TieClash } from "./child-ties";
 import { recordAction } from "./draft";
 import { extensionsTakingIn, identitiesOf } from "./merge";
 import { childForBoth, LinkMover, saysAll } from "./merge-links";
@@ -147,12 +147,82 @@ const relationsAfter = (
         relationToPartner2: child.relationToPartner1,
       };
 
+/** A child's row, and the partner places it says a relation to. */
+interface ChildAt {
+  places: ReadonlySet<Slot>;
+  row: FamilyChild;
+}
+
+/** A child's row as it reads by the places of the family that stays. */
+const childMoved = (
+  row: FamilyChild,
+  partners: Map<Slot, string>,
+  mapping: Map<Slot, Slot>
+): ChildAt => ({
+  places: new Set(
+    [...partners.keys()].flatMap((slot) => mapping.get(slot) ?? [])
+  ),
+  row: { ...row, ...relationsAfter(row, mapping) },
+});
+
+/** Lets the child's row in one family speak for the one in another too. */
+const foldChildRow = (
+  tx: Tx,
+  links: LinkMover,
+  there: ChildAt,
+  gone: ChildAt,
+  partners: Map<Slot, string>,
+  ties: ChildTies
+): ChildAt => {
+  // What hangs on the parentage stays, at the row that is kept.
+  links.all("family_child", gone.row.id, there.row.id);
+  const both = childForBoth(
+    there.row,
+    gone.row,
+    (slot, first, second) =>
+      ties.settle(there.row, partners.get(slot), first, second),
+    { kept: there.places, other: gone.places }
+  );
+  if (!saysAll(there.row, both)) {
+    tx.update(familyChildren, there.row.id, both);
+  }
+  tx.remove(familyChildren, gone.row.id);
+  ties.fold(gone.row.id, there.row.id);
+  return {
+    places: new Set([...there.places, ...gone.places]),
+    row: { ...there.row, ...both },
+  };
+};
+
+/**
+ * Takes a child out of a family whose partners all stand in the one of
+ * `twin` too, the same child's row there: it says the parentage of both.
+ */
+export const foldChild = (
+  tx: Tx,
+  snapshot: TreeSnapshot,
+  child: FamilyChild,
+  twin: FamilyChild,
+  ties: ChildTies
+): void => {
+  const partners = partnerMap(snapshot, twin.familyId);
+  const from = partnerMap(snapshot, child.familyId);
+  foldChildRow(
+    tx,
+    new LinkMover(tx, snapshot),
+    { places: new Set(partners.keys()), row: twin },
+    childMoved(child, from, placeMapping(partners, from)),
+    partners,
+    ties
+  );
+};
+
 /** What the family that stays holds, as each merged family adds to it. */
 interface Kept {
   familyId: string;
   partners: Map<Slot, string>;
-  /** Child person → their row, and the places it said a relation to. */
-  childRows: Map<string, { places: ReadonlySet<Slot>; row: FamilyChild }>;
+  /** By child person. */
+  childRows: Map<string, ChildAt>;
   sortOrder: number;
   links: LinkMover;
   identities: string[];
@@ -206,42 +276,21 @@ const moveChildren = (
   mapping: Map<Slot, Slot>,
   ties: ChildTies
 ): void => {
-  const places = new Set(
-    [...partnerMap(snapshot, otherId).keys()].flatMap(
-      (slot) => mapping.get(slot) ?? []
-    )
-  );
+  const from = partnerMap(snapshot, otherId);
   for (const child of snapshot.childrenByFamily.get(otherId) ?? []) {
-    const moved = { ...child, ...relationsAfter(child, mapping) };
+    const moved = childMoved(child, from, mapping);
     const there = kept.childRows.get(child.childId);
     if (there) {
-      // What hangs on the parentage stays, at the row that is kept.
-      kept.links.all("family_child", child.id, there.row.id);
-      const both = childForBoth(
-        there.row,
-        moved,
-        (slot, first, second) => {
-          const parentId = kept.partners.get(slot);
-          return parentId
-            ? ties.settle(child.childId, parentId, first, second)
-            : first;
-        },
-        { kept: there.places, other: places }
+      kept.childRows.set(
+        child.childId,
+        foldChildRow(tx, kept.links, there, moved, kept.partners, ties)
       );
-      kept.childRows.set(child.childId, {
-        places: new Set([...there.places, ...places]),
-        row: { ...there.row, ...both },
-      });
-      if (!saysAll(there.row, both)) {
-        tx.update(familyChildren, there.row.id, both);
-      }
-      tx.remove(familyChildren, child.id);
     } else {
-      kept.childRows.set(child.childId, { places, row: moved });
+      kept.childRows.set(child.childId, moved);
       tx.update(familyChildren, child.id, {
         familyId: kept.familyId,
-        relationToPartner1: moved.relationToPartner1,
-        relationToPartner2: moved.relationToPartner2,
+        relationToPartner1: moved.row.relationToPartner1,
+        relationToPartner2: moved.row.relationToPartner2,
         sortOrder: kept.sortOrder,
       });
       kept.sortOrder += 1;
@@ -284,7 +333,7 @@ export const mergeFamilies = (
   snapshot: TreeSnapshot,
   keepId: string,
   otherIds: readonly string[],
-  ties = new ChildTies()
+  ties: ChildTies
 ): void => {
   const keep = snapshot.families.get(keepId);
   if (!keep || otherIds.length === 0) {
@@ -324,24 +373,4 @@ export const tieClashesOf = (
     mergeFamilies(tx, snapshot, keepId, otherIds, ties);
   }, 0);
   return ties.clashes;
-};
-
-/**
- * Merges every family of a couple into the oldest one, as one change.
- * Returns the family that stays, or `null` when the two have fewer than
- * two families.
- */
-export const mergeCoupleFamilies = (
-  tx: Tx,
-  snapshot: TreeSnapshot,
-  firstId: string,
-  secondId: string,
-  answers: readonly TieAnswer[] = []
-): string | null => {
-  const [keepId, ...others] = familiesOfCouple(snapshot, firstId, secondId);
-  if (!keepId || others.length === 0) {
-    return null;
-  }
-  mergeFamilies(tx, snapshot, keepId, others, new ChildTies(answers));
-  return keepId;
 };

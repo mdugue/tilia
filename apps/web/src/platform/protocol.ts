@@ -72,6 +72,13 @@ export const isResponseEnvelope = (value: unknown): value is ResponseEnvelope =>
   typeof value.ok === "boolean";
 
 /**
+ * Whether a failure is the browser's own of this name ("NotFoundError"),
+ * also when it arrives from the worker, rebuilt as an `Error` by its name.
+ */
+export const isNamed = (error: unknown, name: string): boolean =>
+  error instanceof Error && error.name === name;
+
+/**
  * A browser's own failure is known by its name ("QuotaExceededError"), so
  * the name goes along with the message.
  */

@@ -6,7 +6,7 @@ import {
   ProgressTrack,
 } from "@ui-sdk/react/progress";
 import { toast } from "@ui-sdk/react/toast";
-import { descendantsOf, homePersonOf } from "@urahn/core";
+import { descendantsOf, personToShow } from "@urahn/core";
 import type { NameStyle } from "@urahn/core";
 import { FrameIcon, LoaderCircleIcon, PrinterIcon } from "lucide-react";
 import {
@@ -788,10 +788,7 @@ const useRootId = (): string => {
   const snapshot = useSnapshot();
   const route = useRoute();
   const routed = route.view === "poster" ? route.id : undefined;
-  const [first] = snapshot.persons.keys();
-  return routed && snapshot.persons.has(routed)
-    ? routed
-    : (homePersonOf(snapshot) ?? first ?? "");
+  return personToShow(snapshot, routed) ?? "";
 };
 
 /** The name register, a document of its own beside the poster. */

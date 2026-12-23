@@ -8,9 +8,9 @@ import type {
 } from "@sqlite.org/sqlite-wasm";
 import type { SqlStatement } from "@urahn/core";
 
-import { isNamed } from "./fs-entries";
 import {
   errorMessage,
+  isNamed,
   isRequestEnvelope,
   stackFrames,
   WorkerProblemError,

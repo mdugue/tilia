@@ -1,8 +1,9 @@
 import { Button } from "@ui-sdk/react/button";
 import {
+  ChildTies,
   familiesOfCouple,
   formatSanityIssue,
-  mergeCoupleFamilies,
+  mergeFamilies,
   sanityCodeLabel,
   tieClashesOf,
 } from "@urahn/core";
@@ -108,16 +109,17 @@ const MergeFamiliesButton = ({ couple }: { couple: [string, string] }) => {
   const [first, second] = couple;
   const merge = async () => {
     const [keepId, ...others] = familiesOfCouple(snapshot, first, second);
-    const ties = await askTies(
-      keepId ? tieClashesOf(snapshot, keepId, others) : []
-    );
+    if (!keepId) {
+      return;
+    }
+    const ties = await askTies(tieClashesOf(snapshot, keepId, others));
     if (!ties) {
       return;
     }
     await run(
       async () => {
         await mutate((tx) => {
-          mergeCoupleFamilies(tx, snapshot, first, second, ties);
+          mergeFamilies(tx, snapshot, keepId, others, new ChildTies(ties));
         });
       },
       {

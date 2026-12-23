@@ -8,6 +8,7 @@ import { families, familyChildren, mediaItems } from "../../schema";
 import { loadRows } from "../../snapshot";
 import type { TreeRows, TreeSnapshot } from "../../snapshot";
 import { createBunSqliteTestAdapter } from "../../testing";
+import { ChildTies } from "../child-ties";
 import {
   addEvent,
   addNote,
@@ -212,7 +213,7 @@ const MERGES: [string, (tx: Tx, snapshot: TreeSnapshot) => void][] = [
       const [first = "", second = ""] = [...snapshot.persons.values()]
         .filter(({ sex }) => sex === "F")
         .map(({ id }) => id);
-      mergePersons(tx, snapshot, first, second);
+      mergePersons(tx, snapshot, first, second, new ChildTies());
     },
   ],
   [
@@ -224,7 +225,7 @@ const MERGES: [string, (tx: Tx, snapshot: TreeSnapshot) => void][] = [
       const [first = "", second = ""] = (
         snapshot.familiesByChild.get(child?.childId ?? "") ?? []
       ).map((row) => row.familyId);
-      mergeFamilies(tx, snapshot, first, [second]);
+      mergeFamilies(tx, snapshot, first, [second], new ChildTies());
     },
   ],
   ...(["place", "source", "repository"] as const).map(

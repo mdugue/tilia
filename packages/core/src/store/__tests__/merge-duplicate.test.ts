@@ -308,3 +308,162 @@ test("a child told in two ways is asked about, and the answer holds", async () =
     "biological"
   );
 });
+
+type Tie = "adopted" | "biological" | "step";
+
+/**
+ * Otto entered twice, with Paul as a child of each: in a family with Rosa
+ * and, once or twice, in one where Otto stands alone.
+ */
+const twoOttos = async (couple: [Tie, Tie], alone: Tie[], again?: Tie) => {
+  const store = await openTreeStore(createBunSqliteTestAdapter());
+  const ids = await store.write((tx) => {
+    const otto = person(tx, "Otto", "Kern", "M").id;
+    const second = person(tx, "Otto", "Kern", "M").id;
+    const rosa = person(tx, "Rosa", "Kern", "F").id;
+    const paul = person(tx, "Paul", "Kern", "M").id;
+    const union = addFamily(tx, { partner1Id: otto, partner2Id: rosa });
+    addChild(tx, union, paul, {
+      relationToPartner1: couple[0],
+      relationToPartner2: couple[1],
+    });
+    if (again) {
+      const twice = addFamily(tx, { partner1Id: second, partner2Id: rosa });
+      addChild(tx, twice, paul, { relationToPartner1: again });
+    }
+    for (const tie of alone) {
+      addChild(tx, addFamily(tx, { partner1Id: second }), paul, {
+        relationToPartner1: tie,
+      });
+    }
+    return { otto, paul, rosa, second };
+  });
+  const merge = { keepId: ids.otto, otherId: ids.second, relatives: [] };
+  return {
+    clashes: duplicateTieClashes(
+      await store.rows(),
+      await store.snapshot(),
+      merge
+    ),
+    ids,
+    mergeWith: async (relation: Tie) => {
+      const rows = await store.rows();
+      await store.write((tx) => {
+        mergeDuplicate(tx, rows, {
+          ...merge,
+          ties: [{ childId: ids.paul, parentId: ids.otto, relation }],
+        });
+      });
+      const after = await store.snapshot();
+      return after.familiesByChild
+        .get(ids.paul)
+        ?.map((row) => [row.relationToPartner1, row.relationToPartner2]);
+    },
+    store,
+  };
+};
+
+test.each(["adopted", "biological"] as const)(
+  "which families are one does not hang on the answer: %s",
+  async (answer) => {
+    const { clashes, ids, mergeWith } = await twoOttos(
+      ["biological", "biological"],
+      ["biological"],
+      "adopted"
+    );
+    expect(clashes).toHaveLength(1);
+    expect(clashes[0]).toMatchObject({
+      childId: ids.paul,
+      parentId: ids.otto,
+    });
+    expect(await mergeWith(answer)).toEqual([[answer, "biological"]]);
+  }
+);
+
+test("a parent recorded alone with another tie is asked about too", async () => {
+  const { clashes, mergeWith } = await twoOttos(
+    ["biological", "biological"],
+    ["adopted"]
+  );
+  expect(clashes.map((clash) => clash.relations)).toEqual([
+    ["biological", "adopted"],
+  ]);
+  expect(await mergeWith("adopted")).toEqual([["adopted", "biological"]]);
+});
+
+test("a parent alone who agrees with the couple asks nothing", async () => {
+  const { clashes, mergeWith } = await twoOttos(
+    ["adopted", "adopted"],
+    ["adopted"]
+  );
+  expect(clashes).toEqual([]);
+  expect(await mergeWith("adopted")).toEqual([["adopted", "adopted"]]);
+});
+
+test("the family with a step-parent stays apart from the one of the birth", async () => {
+  const { clashes, mergeWith } = await twoOttos(
+    ["biological", "step"],
+    ["biological"]
+  );
+  expect(clashes).toEqual([]);
+  expect(await mergeWith("biological")).toHaveLength(2);
+});
+
+test("a parent asked about before becoming one with their other record", async () => {
+  const store = await openTreeStore(createBunSqliteTestAdapter());
+  const ids = await store.write((tx) => {
+    const otto = person(tx, "Otto", "Kern", "M").id;
+    const second = person(tx, "Otto", "Kern", "M").id;
+    const paul = person(tx, "Paul", "Kern", "M").id;
+    const twin = person(tx, "Paul", "Kern", "M").id;
+    const family = addFamily(tx, { partner1Id: second });
+    addChild(tx, family, paul);
+    addChild(tx, family, twin, { relationToPartner1: "foster" });
+    return { otto, paul, second, twin };
+  });
+  const merge = {
+    keepId: ids.otto,
+    otherId: ids.second,
+    relatives: [{ keepId: ids.paul, otherId: ids.twin }],
+  };
+  const rows = await store.rows();
+  const clashes = duplicateTieClashes(rows, await store.snapshot(), merge);
+  expect(clashes).toEqual([
+    {
+      childId: ids.paul,
+      parentId: ids.otto,
+      relations: ["biological", "foster"],
+    },
+  ]);
+  await store.write((tx) => {
+    mergeDuplicate(tx, rows, {
+      ...merge,
+      ties: [{ childId: ids.paul, parentId: ids.otto, relation: "foster" }],
+    });
+  });
+  expect(
+    parentsOf(await store.snapshot(), ids.paul).map((link) => link.relation)
+  ).toEqual(["foster"]);
+});
+
+test("an answer leaves what another family says of the child alone", async () => {
+  const { store, ...tree } = await twoOttos(
+    ["biological", "biological"],
+    [],
+    "adopted"
+  );
+  const { ids } = tree;
+  await store.write((tx) => {
+    const maria = person(tx, "Maria", "Kern", "F").id;
+    const later = addFamily(tx, { partner1Id: ids.otto, partner2Id: maria });
+    addChild(tx, later, ids.paul, {
+      relationToPartner1: "adopted",
+      relationToPartner2: "adopted",
+    });
+  });
+  const relations = await tree.mergeWith("biological");
+  expect(relations?.toSorted()).toEqual([
+    ["adopted", "adopted"],
+    ["biological", "biological"],
+  ]);
+});

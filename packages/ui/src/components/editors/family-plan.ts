@@ -34,8 +34,6 @@ export type FamilyPlan =
       kind: "merge-family";
       keepId: string;
       otherId: string;
-      /** Which ties of children are right where the two families differ. */
-      ties?: readonly TieAnswer[];
     }
   | {
       kind: "none";
@@ -323,29 +321,30 @@ export const planLink = (
 /**
  * Writes a plan for `personId` (the person being linked). Returns the
  * family the person now belongs to, or `null` when nothing was written.
- * A merge reads the tree the plan was made from.
+ * A merge needs the tree the plan was made from, and which ties of children
+ * are right where the two families differ (`tieClashesOf`).
  */
 export const applyFamilyPlan = (
   tx: Tx,
   plan: FamilyPlan,
   personId: string,
-  snapshot?: TreeSnapshot
+  merging?: { snapshot: TreeSnapshot; ties: readonly TieAnswer[] }
 ): string | null => {
   if (plan.kind === "none") {
     return null;
   }
   if (plan.kind === "merge-family") {
-    if (!snapshot) {
+    if (!merging) {
       throw new Error(
         "A merge of two families needs the tree it was planned on"
       );
     }
     mergeFamilies(
       tx,
-      snapshot,
+      merging.snapshot,
       plan.keepId,
       [plan.otherId],
-      new ChildTies(plan.ties)
+      new ChildTies(merging.ties)
     );
     return plan.keepId;
   }

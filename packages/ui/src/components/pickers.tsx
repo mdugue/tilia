@@ -10,13 +10,12 @@ import {
   ComboboxLabel,
   ComboboxList,
 } from "@ui-sdk/react/combobox";
-import { normalizeName, placeLabel } from "@urahn/core";
+import { collatorFor, normalizeName, placeLabel } from "@urahn/core";
 import { MapPinPlusIcon, XIcon } from "lucide-react";
 import { useMemo } from "react";
 import type { ReactElement } from "react";
 
 import { useLocale, useTranslation } from "../i18n";
-import { collatorFor } from "../lib/collator";
 import { addNewPlace, newPlaceOf } from "../lib/new-place";
 import { change } from "../lib/run";
 import { useSnapshot } from "../state/app";

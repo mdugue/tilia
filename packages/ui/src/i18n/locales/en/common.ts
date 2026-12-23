@@ -100,10 +100,6 @@ export default {
       text: "This was saved with a newer version of Urahn. Update Urahn and it will open. Until then it stays as it is.",
       title: "This needs a newer Urahn",
     },
-    "not-allowed": {
-      text: "The project can’t be opened without your permission. Try again and allow access when the browser asks.",
-      title: "Urahn isn’t allowed to write to “{{name}}”",
-    },
     "not-family-file": {
       text: "Urahn reads project files (.urahn) and GEDCOM files (.ged, .gdz).",
       title: "“{{name}}” isn’t a family tree file",

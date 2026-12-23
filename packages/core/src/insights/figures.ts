@@ -1,3 +1,4 @@
+import { collatorFor } from "../collator";
 import { ahnentafel } from "../kinship/ahnentafel";
 import { todayAsJdn, yearOfJdn } from "../sanity/context";
 import { outdatedRecordYearOf } from "../snapshot/living";
@@ -282,7 +283,7 @@ const nameFigures = (
   locale: string
 ): Pick<TreeFigures, "givenNames" | "surnames"> => {
   const ids = [...snapshot.persons.keys()];
-  const collator = new Intl.Collator(locale, { sensitivity: "base" });
+  const collator = collatorFor(locale);
   const surnames = byName(
     ids,
     (personId) => primaryName(snapshot, personId)?.surname?.trim() ?? "",
@@ -352,8 +353,8 @@ const largestFamilyOf = (
 export const treeFigures = (
   snapshot: TreeSnapshot,
   homeId: string | null,
-  today: number = todayAsJdn(),
-  locale = "de"
+  locale = "de",
+  today: number = todayAsJdn()
 ): TreeFigures => ({
   ...homeFigures(snapshot, homeId),
   ...lifeFigures(snapshot),

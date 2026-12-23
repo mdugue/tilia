@@ -1,3 +1,4 @@
+import { collatorFor } from "@urahn/core";
 import type {
   Citation,
   MediaItem,
@@ -6,7 +7,6 @@ import type {
   TreeSnapshot,
 } from "@urahn/core";
 
-import { collatorFor } from "../../lib/collator";
 import { widenYears, yearsOfDate, yearsOfEvent } from "../../lib/event-year";
 import type { Years } from "../../lib/event-year";
 import { byRank } from "../../lib/search";

@@ -1,6 +1,6 @@
+import { collatorFor } from "@urahn/core";
 import type { LifeEvent, Place, PlaceType, TreeSnapshot } from "@urahn/core";
 
-import { collatorFor } from "../../lib/collator";
 import { widenYears, yearsOfEvent } from "../../lib/event-year";
 import type { SearchResult } from "../../lib/search";
 import { eventPersonIds } from "../sources/record-ref";

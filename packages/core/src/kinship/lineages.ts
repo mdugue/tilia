@@ -1,3 +1,4 @@
+import { collatorFor } from "../collator";
 import { birthOf } from "../snapshot/selectors";
 import type { TreeSnapshot } from "../snapshot/types";
 import { descendantsOf } from "./graph";
@@ -19,7 +20,7 @@ export const lineagesOf = (
   snapshot: TreeSnapshot,
   locale = "de"
 ): Lineage[] => {
-  const collator = new Intl.Collator(locale, { sensitivity: "base" });
+  const collator = collatorFor(locale);
   const found: (Lineage & { born: number })[] = [];
   for (const person of snapshot.persons.values()) {
     const name = person.lineage;

@@ -8,7 +8,6 @@ import { createThumbnail } from "@urahn/ui/thumbnail";
 
 import { allocateConnectionId, createWorkerDatabase } from "./database";
 import { createArchiveAdapter } from "./files";
-import { isNamed } from "./fs-entries";
 import {
   createLinkedFileAdapter,
   supportsLinkedFiles,
@@ -23,6 +22,7 @@ import {
   writeWithWritable,
 } from "./media-store";
 import type { FileReader, FileWriter } from "./media-store";
+import { isNamed } from "./protocol";
 import type { Persistence } from "./protocol";
 import {
   createMemoryStore,

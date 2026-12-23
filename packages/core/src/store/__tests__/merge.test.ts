@@ -10,6 +10,7 @@ import {
   partnersOf,
 } from "../../snapshot";
 import { createBunSqliteTestAdapter } from "../../testing";
+import { ChildTies } from "../child-ties";
 import {
   addAssociation,
   addChild,
@@ -82,7 +83,7 @@ describe("mergePersons", () => {
     const before = await store.snapshot();
     expect(personWeight(before, ids.anna)).toBeGreaterThan(0);
     await store.write((tx) => {
-      mergePersons(tx, before, ids.anna, ids.duplicate);
+      mergePersons(tx, before, ids.anna, ids.duplicate, new ChildTies());
     });
     const after = await store.snapshot();
     expect(after.persons.has(ids.duplicate)).toBe(false);
@@ -116,7 +117,7 @@ describe("mergePersons", () => {
     });
     const withUid = await store.snapshot();
     await store.write((tx) => {
-      mergePersons(tx, withUid, ids.anna, ids.duplicate);
+      mergePersons(tx, withUid, ids.anna, ids.duplicate, new ChildTies());
     });
     const after = await store.snapshot();
     const kept = after.persons.get(ids.anna);
@@ -145,7 +146,7 @@ describe("mergePersons", () => {
     });
     const before = await store.snapshot();
     await store.write((tx) => {
-      mergePersons(tx, before, ids.anna, ids.duplicate);
+      mergePersons(tx, before, ids.anna, ids.duplicate, new ChildTies());
     });
     const after = await store.snapshot();
     const links = after.citationLinksByCitation.get(citation) ?? [];
@@ -164,7 +165,7 @@ describe("mergePersons", () => {
     });
     const before = await store.snapshot();
     await store.write((tx) => {
-      mergePersons(tx, before, ids.anna, ids.duplicate);
+      mergePersons(tx, before, ids.anna, ids.duplicate, new ChildTies());
     });
     const after = await store.snapshot();
     expect(after.persons.get(ids.anna)?.lineage).toBe("Hamburg");
@@ -178,7 +179,7 @@ describe("mergePersons", () => {
     const { ids, store } = await setup();
     const before = await store.snapshot();
     await store.write((tx) => {
-      mergePersons(tx, before, ids.anna, ids.duplicate);
+      mergePersons(tx, before, ids.anna, ids.duplicate, new ChildTies());
     });
     expect(await store.undo()).toBe(true);
     const restored = await store.snapshot();
@@ -193,7 +194,7 @@ describe("mergePersons", () => {
     const { ids, store } = await setup();
     const snapshot = await store.snapshot();
     const merging = store.write((tx) => {
-      mergePersons(tx, snapshot, ids.anna, ids.anna);
+      mergePersons(tx, snapshot, ids.anna, ids.anna, new ChildTies());
     });
     let message = "";
     try {
@@ -213,7 +214,7 @@ describe("mergePersons", () => {
     let message = "";
     try {
       await store.write((tx) => {
-        mergePersons(tx, snapshot, ids.child, ids.anna);
+        mergePersons(tx, snapshot, ids.child, ids.anna, new ChildTies());
       });
     } catch (error) {
       message = error instanceof Error ? error.message : "";
@@ -237,7 +238,7 @@ describe("mergePersons", () => {
     });
     const snapshot = await store.snapshot();
     await store.write((tx) => {
-      mergePersons(tx, snapshot, ids.anna, ids.duplicate);
+      mergePersons(tx, snapshot, ids.anna, ids.duplicate, new ChildTies());
     });
     const after = await store.snapshot();
     expect(after.associationsByPerson.get(godson)).toMatchObject([
@@ -286,7 +287,7 @@ describe("kept designs", () => {
     );
     const before = await store.snapshot();
     await store.write((tx) => {
-      mergePersons(tx, before, ids.anna, ids.duplicate);
+      mergePersons(tx, before, ids.anna, ids.duplicate, new ChildTies());
     });
     const after = await store.designs();
     expect(after.get(id)?.personId).toBe(ids.anna);
@@ -302,7 +303,7 @@ describe("kept designs", () => {
     );
     const before = await store.snapshot();
     await store.write((tx) => {
-      mergePersons(tx, before, ids.anna, ids.duplicate);
+      mergePersons(tx, before, ids.anna, ids.duplicate, new ChildTies());
     });
     const after = await store.designs();
     expect(after.get(marking)?.settings).toEqual(settingsOf(ids.anna));

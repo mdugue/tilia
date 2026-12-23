@@ -33,7 +33,7 @@ The single commands and the end-to-end tests are listed in `AGENTS.md`, "Command
 
 ## File formats
 
-- **Project folder** (desktop, Chromium): `Name.urahn/tree.sqlite` + `media/<aa>/<sha256>.<ext>`
+- **Project folder** (desktop): `Name.urahn/tree.sqlite` + `media/<aa>/<sha256>.<ext>`
 - **`.urahn`**: ZIP of manifest, `tree.sqlite` and media — the lossless way between desktop, web and iPhone
 - **`.ged` / `.gdz`**: GEDCOM 5.5.1 and 7.0 import and export, GEDZIP with media
 

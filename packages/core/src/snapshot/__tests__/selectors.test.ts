@@ -3,7 +3,12 @@ import { expect, test } from "bun:test";
 import { createTree } from "../../kinship/__tests__/fixture";
 import type { ParentRelation } from "../../schema";
 import { META_KEYS } from "../../store/meta-keys";
-import { homePersonOf, isChildOfUnion, isTakenIn } from "../selectors";
+import {
+  homePersonOf,
+  isChildOfUnion,
+  isTakenIn,
+  personToShow,
+} from "../selectors";
 
 const childOf = (
   partners: string[],
@@ -56,4 +61,17 @@ test("a home person who left the tree is none", () => {
   expect(withHome("anna")).toBe("anna");
   expect(withHome("gone")).toBeNull();
   expect(homePersonOf(snapshot)).toBeNull();
+});
+
+test("a view shows whom it wants, else the home person, else the first", () => {
+  const tree = createTree().person("anna", "F").person("berta", "F").build();
+  const [first] = tree.persons.keys();
+  const home = {
+    ...tree,
+    meta: new Map([[META_KEYS.homePersonId, "berta"]]),
+  };
+  expect(personToShow(home, "gone", "anna")).toBe("anna");
+  expect(personToShow(home, null, "gone")).toBe("berta");
+  expect(personToShow(tree)).toBe(first ?? null);
+  expect(personToShow(createTree().build(), "anna")).toBeNull();
 });

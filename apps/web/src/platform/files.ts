@@ -7,8 +7,8 @@ import {
   hasAllowedExtension,
 } from "./extensions";
 import { storedFileNames } from "./file-names";
-import { isNamed } from "./fs-entries";
 import { toArrayBuffer } from "./media-store";
+import { isNamed } from "./protocol";
 
 interface SaveFilePicker {
   showSaveFilePicker: (options: {

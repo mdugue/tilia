@@ -1,4 +1,4 @@
-import { normalizeName, SANITY_CODES } from "@urahn/core";
+import { collatorFor, normalizeName, SANITY_CODES } from "@urahn/core";
 import type {
   SanityCode,
   SanityIssue,
@@ -6,7 +6,6 @@ import type {
   SanitySeverity,
 } from "@urahn/core";
 
-import { collatorFor } from "../../lib/collator";
 import { isRecord } from "../../lib/stored";
 
 export const SEVERITIES: readonly SanitySeverity[] = [

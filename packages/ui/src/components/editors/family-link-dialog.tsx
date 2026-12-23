@@ -85,26 +85,27 @@ export const FamilyLinkDialog = ({
     if (!request) {
       return;
     }
-    let plan = planLink(snapshot, request, pickedId);
+    const plan = planLink(snapshot, request, pickedId);
     if (plan.kind === "none") {
       toast.error(t(`link.refused.${plan.reason}`));
       return;
     }
-    if (plan.kind === "merge-family") {
-      const clashes = tieClashesOf(snapshot, plan.keepId, [plan.otherId]);
-      if (clashes.length > 0) {
-        // The search is answered; the question takes its place.
-        onClose();
-      }
-      const ties = await askTies(clashes);
-      if (!ties) {
-        return;
-      }
-      plan = { ...plan, ties };
+    const clashes =
+      plan.kind === "merge-family"
+        ? tieClashesOf(snapshot, plan.keepId, [plan.otherId])
+        : [];
+    if (clashes.length > 0) {
+      // The search is answered; the question takes its place.
+      onClose();
     }
-    const settled = plan;
+    const ties = await askTies(clashes);
+    if (!ties) {
+      return;
+    }
     const done = await run(async () => {
-      await mutate((tx) => applyFamilyPlan(tx, settled, pickedId, snapshot));
+      await mutate((tx) =>
+        applyFamilyPlan(tx, plan, pickedId, { snapshot, ties })
+      );
       return true;
     });
     if (done && plan.kind === "merge-family") {

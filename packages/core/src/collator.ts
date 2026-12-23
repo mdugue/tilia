@@ -6,9 +6,14 @@ const collators = new Map<string, Intl.Collator>();
  * "S. 10". A bare `localeCompare` or `Intl.Collator` asks the browser.
  */
 export const collatorFor = (locale: string): Intl.Collator => {
-  const known =
-    collators.get(locale) ??
-    new Intl.Collator(locale, { numeric: true, sensitivity: "base" });
-  collators.set(locale, known);
-  return known;
+  const known = collators.get(locale);
+  if (known) {
+    return known;
+  }
+  const collator = new Intl.Collator(locale, {
+    numeric: true,
+    sensitivity: "base",
+  });
+  collators.set(locale, collator);
+  return collator;
 };

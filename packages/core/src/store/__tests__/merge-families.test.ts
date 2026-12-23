@@ -5,6 +5,7 @@ import { checkPerson, runSanityChecks } from "../../sanity";
 import { familyChildren } from "../../schema";
 import { citationsFor, parentsOf } from "../../snapshot";
 import { createBunSqliteTestAdapter } from "../../testing";
+import { ChildTies } from "../child-ties";
 import {
   addChild,
   addCitation,
@@ -16,7 +17,6 @@ import {
 import {
   canMergeFamilies,
   familiesOfCouple,
-  mergeCoupleFamilies,
   mergeFamilies,
   tieClashesOf,
 } from "../merge-families";
@@ -77,10 +77,9 @@ describe("mergeFamilies", () => {
       ids.first,
       ids.second,
     ]);
-    const kept = await store.write((tx) =>
-      mergeCoupleFamilies(tx, before, ids.peter, ids.maria)
-    );
-    expect(kept).toBe(ids.first);
+    await store.write((tx) => {
+      mergeFamilies(tx, before, ids.first, [ids.second], new ChildTies());
+    });
     const after = await store.snapshot();
     expect(after.families.has(ids.second)).toBe(false);
     expect(familiesOfCouple(after, ids.peter, ids.maria)).toEqual([ids.first]);
@@ -125,7 +124,7 @@ describe("mergeFamilies", () => {
     const before = await store.snapshot();
     expect(canMergeFamilies(before, ids.first, lone)).toBe(true);
     await store.write((tx) => {
-      mergeFamilies(tx, before, ids.first, [lone]);
+      mergeFamilies(tx, before, ids.first, [lone], new ChildTies());
     });
     const after = await store.snapshot();
     expect(after.childrenByFamily.get(ids.first)).toHaveLength(2);
@@ -235,9 +234,15 @@ describe("a child told in two ways", () => {
     const { ids, store } = await twoTies();
     const snapshot = await store.snapshot();
     await store.write((tx) => {
-      mergeCoupleFamilies(tx, snapshot, ids.maria, ids.peter, [
-        { childId: ids.bernd, parentId: ids.peter, relation: "foster" },
-      ]);
+      mergeFamilies(
+        tx,
+        snapshot,
+        ids.first,
+        [ids.second, ids.third],
+        new ChildTies([
+          { childId: ids.bernd, parentId: ids.peter, relation: "foster" },
+        ])
+      );
     });
     const parents = parentsOf(await store.snapshot(), ids.bernd);
     expect(

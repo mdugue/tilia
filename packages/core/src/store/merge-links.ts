@@ -137,10 +137,12 @@ type ChildSaid = Pick<
 /**
  * A child twice in one family: a relation nobody knew is taken from the
  * other row. `other` names its relations by the places of the row kept.
- * `places` are those with a partner in the family each row comes from: at
- * an empty one "biological" is what a new row holds, and nobody said it.
- * Left out where both rows are of one family. Two known relations that
- * differ are for `settle` to decide.
+ * `places` are those with a partner in the family each row comes from; left
+ * out where both rows are of one family. What stands at an empty one is no
+ * statement about the partner who comes to it: "biological" is what a new
+ * row holds, and a file's "adopted" is written to both places of a family
+ * with one parent. It counts only where nobody says more, and never against
+ * what is said. Two known relations that differ are for `settle` to decide.
  */
 export const childForBoth = (
   kept: FamilyChild,
@@ -154,16 +156,19 @@ export const childForBoth = (
 ): ChildSaid => {
   const relationAt = (slot: Slot): ParentRelation => {
     const column = slot === 1 ? "relationToPartner1" : "relationToPartner2";
-    const isSaid = (relation: ParentRelation, by?: ReadonlySet<Slot>) =>
-      !by || by.has(slot) || relation !== "biological";
-    const said = [
-      ...(isSaid(kept[column], places?.kept) ? [kept[column]] : []),
-      ...(isSaid(other[column], places?.other) ? [other[column]] : []),
+    const rows = [
+      { places: places?.kept, relation: kept[column] },
+      { places: places?.other, relation: other[column] },
     ];
-    const [first, second] = said.filter((relation) => relation !== "unknown");
-    return first && second && first !== second
-      ? settle(slot, first, second)
-      : (first ?? said[0] ?? kept[column]);
+    const said = rows.filter((row) => row.places?.has(slot) ?? true);
+    const [first, second] = said.filter((row) => row.relation !== "unknown");
+    if (first && second && first.relation !== second.relation) {
+      return settle(slot, first.relation, second.relation);
+    }
+    const filled = rows.find(
+      ({ relation }) => relation !== "unknown" && relation !== "biological"
+    );
+    return (first ?? filled ?? said[0])?.relation ?? kept[column];
   };
   return {
     extensions: joinedNodes(kept.extensions, other.extensions),

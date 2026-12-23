@@ -17,6 +17,7 @@ import {
   CITATION_SOURCE_KINDS,
   citationLinks,
   citations,
+  collatorFor,
   INFORMANT_KINDS,
   linkCitation,
   normalizeName,
@@ -48,7 +49,6 @@ import { useLocale, useTranslation } from "../../i18n";
 import { KeyTip } from "../../keys/key-tip";
 import { citationFromLink, linkKey } from "../../lib/citation-from-link";
 import type { LinkCitation } from "../../lib/citation-from-link";
-import { collatorFor } from "../../lib/collator";
 import { change } from "../../lib/run";
 import { useSnapshot, useStoredSnapshot } from "../../state/app";
 import { useSteppedChange } from "../../state/draft-steps";
@@ -519,11 +519,6 @@ const CitationEditRow = ({
 
 const MAX_SOURCES = 60;
 
-/**
- * The way to cite a statement: a search over the sources that also creates
- * one from what was typed, and the citations already used on the page,
- * each one press away.
- */
 /** The citation that already keeps the address of `link`, if any. */
 const citationAt = (
   snapshot: TreeSnapshot,
@@ -574,6 +569,11 @@ const citeNewLink = (
 /** How many citations used on the page the search offers at most. */
 const MAX_OFFERS = 3;
 
+/**
+ * The way to cite a statement: a search over the sources that also creates
+ * one from what was typed, and the citations already used on the page,
+ * each one press away.
+ */
 const AddCitation = ({
   target,
   claim,

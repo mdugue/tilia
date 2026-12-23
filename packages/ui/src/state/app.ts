@@ -21,7 +21,7 @@ import {
   isGenealogyFile,
   KnownProblemError,
   mediaItems,
-  homePersonOf,
+  personToShow,
   META_KEYS,
   NO_DIFF,
   openTreeStore,
@@ -301,14 +301,7 @@ export const refresh = async (): Promise<void> => {
 const pickTreeRoot = (
   snapshot: TreeSnapshot,
   projectId: string
-): string | null => {
-  const saved = treeRootOf(projectId).get();
-  if (saved && snapshot.persons.has(saved)) {
-    return saved;
-  }
-  const [first] = snapshot.persons.keys();
-  return homePersonOf(snapshot) ?? first ?? null;
-};
+): string | null => personToShow(snapshot, treeRootOf(projectId).get());
 
 const closing = new Set<() => Promise<void>>();
 

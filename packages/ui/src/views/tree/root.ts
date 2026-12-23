@@ -1,4 +1,4 @@
-import { homePersonOf } from "@urahn/core";
+import { personToShow } from "@urahn/core";
 import { UserRoundPlusIcon } from "lucide-react";
 import { useEffect } from "react";
 import type { MouseEvent } from "react";
@@ -53,11 +53,7 @@ export const useTreeRootId = (): string | null => {
       setTreeRoot(linkedId);
     }
   }, [linkedId, stored]);
-  const [first] = snapshot.persons.keys();
-  const rootId =
-    [linkedId, stored, homePersonOf(snapshot), first].find(
-      (id) => id !== undefined && id !== null && snapshot.persons.has(id)
-    ) ?? null;
+  const rootId = personToShow(snapshot, linkedId, stored);
   // An address without a person gets the one that is shown: Back from the
   // next person's tree then leads to this one, not to whoever was last.
   const unnamed = route.view === "tree" && linkedId === null ? route : null;

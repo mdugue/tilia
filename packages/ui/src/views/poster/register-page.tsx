@@ -1,3 +1,4 @@
+import { collatorFor } from "@urahn/core";
 import { useMemo } from "react";
 
 import { useLocale, useTranslation } from "../../i18n";
@@ -36,7 +37,7 @@ export const useRegister = (
     if (!(layout && fit)) {
       return [];
     }
-    const collator = new Intl.Collator(locale, { sensitivity: "base" });
+    const collator = collatorFor(locale);
     const lines = registerOf(layout, fit.width, fit.height, fit.scale)
       .map(({ personId, squares }) => ({
         name: labels.person(personId, "surname-first"),

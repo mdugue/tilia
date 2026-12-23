@@ -298,7 +298,11 @@ const Comparison = ({
   const rows = useApp((state) => state.rows);
   const otherId = keepId === first.personId ? second.personId : first.personId;
   const relativePairs = useMemo(
-    () => [...same].map(([a, b]) => mergedPairOf(snapshot, a, b)),
+    () =>
+      // Another tab may have taken one of them out of the tree since.
+      [...same]
+        .filter(([a, b]) => canMergePersons(snapshot, a, b))
+        .map(([a, b]) => mergedPairOf(snapshot, a, b)),
     [same, snapshot]
   );
   const clashes = useMemo(

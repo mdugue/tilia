@@ -9,6 +9,7 @@ export const THUMBNAIL_MAX_EDGE = 256;
 
 const QUALITY = 0.8;
 const BASE64_CHUNK_SIZE = 0x80_00;
+const OPAQUE = 255;
 
 export interface ThumbnailGeometry {
   /** Source rectangle in pixels of the original image. */
@@ -63,22 +64,26 @@ export const computeThumbnailGeometry = (
   };
 };
 
+interface Encoding {
+  type: string;
+  quality?: number;
+}
+
+const WEBP: Encoding = { quality: QUALITY, type: "image/webp" };
+
 /**
- * Encoders to try, best first. WebP is not encodable everywhere (Safari and
- * WKWebView on macOS give PNG instead), so photos and video frames fall back
- * to JPEG and everything else to PNG, which keeps transparency.
+ * What to write where the browser cannot write WebP (Safari and WKWebView on
+ * macOS give PNG instead): JPEG, which is far smaller for a photo, unless
+ * the picture lets something shine through. Goes by the pixels (RGBA), since
+ * the file's type does not tell.
  */
-export const thumbnailEncodings = (
-  sourceMimeType: string
-): { type: string; quality?: number }[] => {
-  const type = sourceMimeType.toLowerCase();
-  const isPhotographic = type === "image/jpeg" || type.startsWith("video/");
-  return [
-    { quality: QUALITY, type: "image/webp" },
-    isPhotographic
-      ? { quality: QUALITY, type: "image/jpeg" }
-      : { type: "image/png" },
-  ];
+export const encodingWithoutWebp = (pixels: Uint8ClampedArray): Encoding => {
+  for (let alpha = 3; alpha < pixels.length; alpha += 4) {
+    if (pixels[alpha] !== OPAQUE) {
+      return { type: "image/png" };
+    }
+  }
+  return { quality: QUALITY, type: "image/jpeg" };
 };
 
 const canvasToBlob = async (
@@ -123,21 +128,32 @@ const draw = (
   return canvas;
 };
 
-const encode = async (
+/** The canvas in this encoding; `null` where the browser cannot write it. */
+const encodeAs = async (
   canvas: OffscreenCanvas | HTMLCanvasElement,
-  sourceMimeType: string
+  { quality, type }: Encoding
 ): Promise<Blob | null> => {
-  for (const { quality, type } of thumbnailEncodings(sourceMimeType)) {
-    const blob =
-      canvas instanceof HTMLCanvasElement
-        ? await canvasToBlob(canvas, type, quality)
-        : await canvas.convertToBlob({ quality, type });
-    // An unsupported type silently yields PNG; accept only what was asked for.
-    if (blob?.type === type) {
-      return blob;
-    }
+  const blob =
+    canvas instanceof HTMLCanvasElement
+      ? await canvasToBlob(canvas, type, quality)
+      : await canvas.convertToBlob({ quality, type });
+  // An unsupported type silently yields PNG; accept only what was asked for.
+  return blob?.type === type ? blob : null;
+};
+
+const encode = async (
+  canvas: OffscreenCanvas | HTMLCanvasElement
+): Promise<Blob | null> => {
+  const webp = await encodeAs(canvas, WEBP);
+  if (webp) {
+    return webp;
   }
-  return null;
+  const context = canvas.getContext("2d");
+  if (context === null) {
+    return null;
+  }
+  const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+  return await encodeAs(canvas, encodingWithoutWebp(data));
 };
 
 const toDataUrl = async (blob: Blob): Promise<string> => {
@@ -152,7 +168,6 @@ const toDataUrl = async (blob: Blob): Promise<string> => {
 };
 
 // --- Sources: still images, SVG and video poster frames -------------------
-// This block is the same in the web and the desktop adapter.
 
 export const POSTER_TIMEOUT_MS = 5000;
 const POSTER_FRACTION = 0.1;
@@ -427,8 +442,6 @@ const loadDrawable = async (
   return drawable;
 };
 
-// --- End of the shared block ----------------------------------------------
-
 /**
  * `MediaDerivativeAdapter.thumbnail`: images (including SVG) are scaled
  * down, videos contribute a poster frame; `null` for everything else and
@@ -455,7 +468,7 @@ export const createThumbnail: MediaDerivativeAdapter["thumbnail"] = async (
     const { width, height } = drawable;
     const geometry = computeThumbnailGeometry(width, height, crop);
     const canvas = draw(drawable.source, geometry);
-    const encoded = canvas === null ? null : await encode(canvas, mimeType);
+    const encoded = canvas === null ? null : await encode(canvas);
     if (encoded === null) {
       return null;
     }

@@ -42,7 +42,7 @@ The participants and citations of an event on a person, dropping files onto a pa
 ## Never verified at runtime
 
 - Desktop: the app updating itself (needs two published releases and a real Mac and Windows machine), the "Open / create project folder" dialogs, GEDCOM import through the desktop file dialog, Windows and Linux builds and their look, dragging the window by the header, Cmd+Z in a text field, the native menu in Spanish, French and Portuguese, the menu "Eintrag" on macOS and Windows, anything of D-80 on a real machine, the Liquid Glass window and the Icon Composer document (D-82) on macOS 26.
-- Browsers: real iOS Safari, Firefox, the real `showDirectoryPicker` prompt, the PWA install prompt.
+- Browsers: real iOS Safari, Firefox, the PWA install prompt.
 - Accessibility: a screen reader.
 - Languages: the texts read by a native speaker.
 - Site: a published desktop build sending error reports, the live visit count.

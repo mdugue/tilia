@@ -1,7 +1,11 @@
-import { colognePhonetic, editDistance, normalizeName } from "@urahn/core";
+import {
+  collatorFor,
+  colognePhonetic,
+  editDistance,
+  normalizeName,
+} from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 
-import { collatorFor } from "../../lib/collator";
 import { searchWords } from "../../lib/search";
 
 const WHITESPACE = /\s+/u;

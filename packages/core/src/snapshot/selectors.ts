@@ -1,3 +1,4 @@
+import { collatorFor } from "../collator";
 import type { EventType, ParentRelation, Sex, TargetKind } from "../schema";
 import { META_KEYS } from "../store/meta-keys";
 import { joinSurnameFirst, shownForm } from "./name-order";
@@ -208,6 +209,34 @@ export const homePersonOf = (snapshot: TreeSnapshot): string | null => {
   return id && snapshot.persons.has(id) ? id : null;
 };
 
+/**
+ * The first of these persons who is still in the tree, else the home
+ * person, else the first of the tree: whom a view about one person shows.
+ */
+export const personToShow = (
+  snapshot: TreeSnapshot,
+  ...wanted: readonly (string | null | undefined)[]
+): string | null => {
+  const [first] = snapshot.persons.keys();
+  return (
+    wanted.find((id) => id && snapshot.persons.has(id)) ??
+    homePersonOf(snapshot) ??
+    first ??
+    null
+  );
+};
+
+/** The families of a person: those they are a partner in, then as a child. */
+export const familyIdsAround = (
+  snapshot: TreeSnapshot,
+  personId: string
+): string[] => [
+  ...(snapshot.familiesByPartner.get(personId) ?? []),
+  ...(snapshot.familiesByChild.get(personId) ?? []).map(
+    (link) => link.familyId
+  ),
+];
+
 export interface ParentLink {
   familyId: string;
   parentId: string;
@@ -403,7 +432,7 @@ export const sortedPersons = (
   snapshot: TreeSnapshot,
   locale = "de"
 ): Person[] => {
-  const collator = new Intl.Collator(locale, { sensitivity: "base" });
+  const collator = collatorFor(locale);
   const keyed = [...snapshot.persons.values()].map((person) => ({
     key: displayName(snapshot, person.id, "surname-first"),
     person,

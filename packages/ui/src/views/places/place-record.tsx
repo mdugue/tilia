@@ -1,4 +1,4 @@
-import { PLACE_TYPES, placeLabel } from "@urahn/core";
+import { collatorFor, PLACE_TYPES, placeLabel } from "@urahn/core";
 import type { Place } from "@urahn/core";
 import { useMemo } from "react";
 
@@ -31,7 +31,6 @@ import {
 } from "../../components/record-page";
 import { useRowEdits } from "../../components/row-edits";
 import { useLocale, useTranslation } from "../../i18n";
-import { collatorFor } from "../../lib/collator";
 import { placeResearchLinks } from "../../lib/research-links";
 import { change } from "../../lib/run";
 import { useSnapshot } from "../../state/app";

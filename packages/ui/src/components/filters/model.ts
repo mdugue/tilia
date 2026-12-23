@@ -1,4 +1,4 @@
-import { normalizeName } from "@urahn/core";
+import { collatorFor, normalizeName } from "@urahn/core";
 
 import { searchWords } from "../../lib/search";
 import { isRecord } from "../../lib/stored";
@@ -309,7 +309,7 @@ export const facetOptions = <Row>(
       value,
     }));
   }
-  const collator = new Intl.Collator(locale, { sensitivity: "base" });
+  const collator = collatorFor(locale);
   return [...counts]
     .map(([value, count]) => ({ count, label: textOf(value), value }))
     .toSorted(

@@ -39,7 +39,7 @@ export const useTreeFigures = (homeId: string | null): TreeFigures => {
   const snapshot = useSnapshot();
   const locale = useLocale();
   return useMemo(
-    () => treeFigures(snapshot, homeId, undefined, locale),
+    () => treeFigures(snapshot, homeId, locale),
     [snapshot, homeId, locale]
   );
 };

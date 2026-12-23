@@ -13,7 +13,7 @@ import type { GedcomExtensionNode } from "../schema";
 import { homePersonOf } from "../snapshot/selectors";
 import { targetKey } from "../snapshot/types";
 import type { Person, TreeSnapshot } from "../snapshot/types";
-import { ChildTies } from "./child-ties";
+import type { ChildTies } from "./child-ties";
 import { addEvent } from "./commands";
 import {
   childForBoth,
@@ -203,12 +203,13 @@ const moveFamilies = (
         const parentId = (
           snapshot.partnersByFamily.get(child.familyId) ?? []
         ).find((partner) => partner.slot === slot)?.personId;
-        return parentId ? ties.settle(keepId, parentId, first, second) : first;
+        return ties.settle(kept, parentId, first, second);
       });
       if (!saysAll(kept, both)) {
         tx.update(familyChildren, kept.id, both);
       }
       tx.remove(familyChildren, child.id);
+      ties.fold(child.id, kept.id);
     } else {
       tx.update(familyChildren, child.id, { childId: keepId });
     }
@@ -340,7 +341,7 @@ export const mergePersons = (
   snapshot: TreeSnapshot,
   keepId: string,
   otherId: string,
-  ties = new ChildTies()
+  ties: ChildTies
 ): void => {
   const keep = snapshot.persons.get(keepId);
   const other = snapshot.persons.get(otherId);

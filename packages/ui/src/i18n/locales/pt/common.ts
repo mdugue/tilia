@@ -100,10 +100,6 @@ export default {
       text: "Isto foi salvo com uma versão mais nova do Urahn. Atualize o Urahn e você poderá abrir. Até lá, nada muda.",
       title: "É preciso um Urahn mais novo",
     },
-    "not-allowed": {
-      text: "Sem a sua permissão, o projeto não pode ser aberto. Tente de novo e permita o acesso quando o navegador pedir.",
-      title: "O Urahn não tem permissão para gravar em “{{name}}”",
-    },
     "not-family-file": {
       text: "O Urahn lê arquivos de projeto (.urahn) e arquivos GEDCOM (.ged, .gdz).",
       title: "“{{name}}” não é um arquivo de árvore genealógica",

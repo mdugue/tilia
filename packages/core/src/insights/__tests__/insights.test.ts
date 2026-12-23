@@ -223,7 +223,7 @@ test("the living are counted with the oldest and the youngest", async () => {
     return { old, young };
   });
   const today = gregorianSystem.toJdn(2026, 12, 10);
-  const figures = treeFigures(await store.snapshot(), null, today);
+  const figures = treeFigures(await store.snapshot(), null, "de", today);
   expect(figures.oldestLiving).toEqual({
     personId: ids.old,
     span: [1930, 2026],
@@ -249,7 +249,7 @@ test("a living person last recorded years ago carries that year", async () => {
   const today = gregorianSystem.toJdn(2026, 12, 10);
   const snapshot = await store.snapshot();
   expect(lastRecordedYearOf(snapshot, old)).toBe(2012);
-  expect(treeFigures(snapshot, null, today).oldestLiving).toEqual({
+  expect(treeFigures(snapshot, null, "de", today).oldestLiving).toEqual({
     personId: old,
     recordedYear: 2012,
     span: [1924, 2026],
