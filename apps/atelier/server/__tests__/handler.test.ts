@@ -39,6 +39,7 @@ const newspapers = createNewspapers(
   async () =>
     await Promise.resolve(
       Response.json({
+        highlighting: { [PAGE_ID]: { plainpagefulltext: [NOTICE] } },
         response: {
           docs: [
             {
@@ -213,6 +214,15 @@ describe("handleResearch", () => {
     expect(prompts.at(-1)).not.toContain("stimmt überein");
   });
 
+  test("an entry judged by the hit alone is read for its relatives", async () => {
+    const { matches } = await search([
+      { input: { birthYear: 1801, surname: "Meier" }, tool: "searchPersons" },
+      { answer: { matches: [match("Meier-1")] } },
+      { answer: { holds: true, notices: [], objections: [] } },
+    ]);
+    expect(matches[0]?.record.relatives).toHaveLength(4);
+  });
+
   test("an entry the source never returned does not count", async () => {
     const { matches, steps } = await search([
       { answer: { matches: [match("Meier-999")] } },
@@ -254,6 +264,23 @@ describe("handleResearch", () => {
     expect(unreachable).toEqual([]);
     // Neither is told why the other source's find was chosen.
     expect(prompts.join("")).not.toContain("Der Ort stimmt überein");
+  });
+
+  test("a notice can be quoted from the hit that showed it", async () => {
+    const [, answer] = quoting(NOTICE);
+    const { notices } = await search(
+      [
+        { answer: { matches: [] } },
+        { answer: { holds: true, objections: [] } },
+      ],
+      {
+        reading: [
+          { input: { surname: "Meier" }, tool: "searchPages" },
+          ...(answer ? [answer] : []),
+        ],
+      }
+    );
+    expect(notices.map(({ passage }) => passage.text)).toEqual([NOTICE]);
   });
 
   test("a notice that does not stand on the page does not count", async () => {
