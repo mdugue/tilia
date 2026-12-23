@@ -17,8 +17,6 @@ export type WorkerRequest =
   | { type: "init"; takeover?: boolean }
   | { type: "release" }
   | { type: "open"; db: number; file: string }
-  | { type: "openFolder"; db: number; folder: FileSystemDirectoryHandle }
-  | { type: "flush"; db: number }
   | { type: "import"; file: string; bytes: Uint8Array }
   | { type: "openCopy"; db: number; bytes: Uint8Array }
   | { type: "deleteFile"; file: string }
@@ -33,8 +31,6 @@ export interface WorkerResults {
   init: InitResult;
   release: boolean;
   open: null;
-  openFolder: null;
-  flush: null;
   import: null;
   openCopy: null;
   deleteFile: null;

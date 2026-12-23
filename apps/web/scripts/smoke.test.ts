@@ -47,23 +47,3 @@ test.skipIf(skipped)(
   },
   SMOKE_TIMEOUT_MS
 );
-
-// Chromium is the only engine with folder access; opt-in because it needs an
-// installed Chrome: URAHN_SMOKE_CHROME=1 bun test apps/web
-test.skipIf(skipped || Bun.env.URAHN_SMOKE_CHROME !== "1")(
-  "folder mode keeps a valid project folder (Chrome)",
-  async () => {
-    const lines: string[] = [];
-    const outcome = await runSmoke({
-      backend: "chrome",
-      ephemeral: false,
-      log: (line) => {
-        lines.push(line);
-      },
-    });
-    expect(outcome.report.folder?.databaseBytes).toBeGreaterThan(0);
-    expect(outcome.report.steps).toContain("folder mode");
-    expect(outcome.afterReload.steps).toHaveLength(3);
-  },
-  SMOKE_TIMEOUT_MS
-);

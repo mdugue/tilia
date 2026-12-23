@@ -4,18 +4,10 @@ import type {
   ProjectRef,
   UrahnPlatform,
 } from "@urahn/core";
+import { createThumbnail } from "@urahn/ui/thumbnail";
 
 import { allocateConnectionId, createWorkerDatabase } from "./database";
 import { createArchiveAdapter } from "./files";
-import {
-  forgetFolderProject,
-  listFolderRecords,
-  openFolder,
-  openKnownFolder,
-  supportsFolderAccess,
-  toFolderRef,
-} from "./folder";
-import type { DirectoryChooser } from "./folder";
 import { isNamed } from "./fs-entries";
 import {
   createLinkedFileAdapter,
@@ -43,12 +35,10 @@ import { createRpcClient } from "./rpc";
 import type { RpcClient, WorkerPort } from "./rpc";
 import { browserChannel, browserLocks, createTabLink } from "./tab-link";
 import type { TabLink } from "./tab-link";
-import { createDerivativeAdapter } from "./thumbnail";
 
 /** Where the tabs of one browser talk about the database. */
 const LINK_CHANNEL = "urahn-database";
 
-export type { DirectoryChooser } from "./folder";
 export type { LinkRecord } from "./handle-store";
 export type { FileSlot, LinkedFileHost } from "./linked-file";
 export type { Persistence } from "./protocol";
@@ -78,8 +68,6 @@ export interface WebPlatformOptions {
    * (end-to-end tests); enables projects kept in a file.
    */
   fileHost?: LinkedFileHost<FileSlot>;
-  /** Replaces `showDirectoryPicker` (smoke test); enables folder mode. */
-  pickDirectory?: DirectoryChooser;
 }
 
 interface Backend {
@@ -303,7 +291,7 @@ export const createWebPlatform = (
     return shared({
       db: createWorkerDatabase(rpc, connectionId),
       media: backend.mediaFor(id),
-      ref: toProjectRef(entry, "opfs"),
+      ref: toProjectRef(entry),
     });
   };
 
@@ -313,10 +301,6 @@ export const createWebPlatform = (
       return await openStored(backend, crypto.randomUUID(), name);
     },
     deleteProject: async (ref: ProjectRef) => {
-      if (ref.location === "folder") {
-        await forgetFolderProject(ref);
-        return;
-      }
       const backend = await backendPromise;
       await rpc.call({ file: projectDatabaseFile(ref.id), type: "deleteFile" });
       await backend.deleteMedia(ref.id);
@@ -326,7 +310,7 @@ export const createWebPlatform = (
     },
     // No `derive`: the browser ships no video converter, so the UI offers
     // no playback copies here and plays those made on the desktop.
-    derivatives: createDerivativeAdapter(),
+    derivatives: { thumbnail: createThumbnail },
     files: createArchiveAdapter(),
     importProject: async (name, sqlite) => {
       const backend = await backendPromise;
@@ -347,19 +331,9 @@ export const createWebPlatform = (
     },
     listProjects: async () => {
       const backend = await backendPromise;
-      const stored = backend.registry
-        .list()
-        .map((entry) => toProjectRef(entry, "opfs"));
-      const folderRecords = platform.supportsFolders
-        ? await listFolderRecords()
-        : [];
-      const folders = folderRecords.map(toFolderRef);
-      return sortProjects([...stored, ...folders]);
+      return sortProjects(backend.registry.list().map(toProjectRef));
     },
     openProject: async (ref) => {
-      if (ref.location === "folder") {
-        return shared(await openKnownFolder(rpc, ref));
-      }
       const backend = await backendPromise;
       const entry = backend.registry
         .list()
@@ -383,14 +357,6 @@ export const createWebPlatform = (
       const backend = await backendPromise;
       return backend.persistence === "opfs" && (await isStoragePersisted());
     },
-    supportsFolders:
-      supportsFolderAccess() || options.pickDirectory !== undefined,
   };
-  if (platform.supportsFolders) {
-    platform.openFolder = async (mode) => {
-      const project = await openFolder(rpc, mode, options.pickDirectory);
-      return project ? shared(project) : null;
-    };
-  }
   return platform;
 };

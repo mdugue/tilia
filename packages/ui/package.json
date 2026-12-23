@@ -11,6 +11,7 @@
     "./outdated": "./scripts/outdated.ts",
     "./storage-keys": "./src/state/storage-keys.ts",
     "./styles.css": "./src/styles.css",
+    "./thumbnail": "./src/lib/thumbnail.ts",
     "./error-reports": "./scripts/error-reports.ts",
     "./build-info": "./scripts/build-info.ts"
   },

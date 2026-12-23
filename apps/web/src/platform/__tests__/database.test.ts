@@ -53,59 +53,20 @@ describe("createWorkerDatabase", () => {
     ]);
   });
 
-  test("runs afterBatch only for committed batches", async () => {
-    let committed = 0;
-    const hooks = {
-      afterBatch: () => {
-        committed += 1;
-      },
-    };
-    const ok = createWorkerDatabase(createFakeRpc().rpc, 1, hooks);
-    await ok.batch([]);
-    expect(committed).toBe(1);
-    const failing = createWorkerDatabase(
-      createFakeRpc({}, "batch").rpc,
-      2,
-      hooks
-    );
+  test("a batch that fails says why", async () => {
+    const failing = createWorkerDatabase(createFakeRpc({}, "batch").rpc, 2);
     expect(await rejectionOf(failing.batch([]))).toContain("constraint failed");
-    expect(committed).toBe(1);
   });
 
-  test("close flushes first, closes once and blocks later use", async () => {
-    const order: string[] = [];
+  test("closes once and blocks later use", async () => {
     const { rpc, requests } = createFakeRpc();
-    const db = createWorkerDatabase(rpc, 3, {
-      beforeClose: async () => {
-        await Promise.resolve();
-        order.push("flush");
-      },
-    });
+    const db = createWorkerDatabase(rpc, 3);
     await db.close();
     await db.close();
-    expect(order).toEqual(["flush"]);
     expect(requests).toEqual([{ db: 3, type: "close" }]);
     expect(await rejectionOf(db.query({ sql: "SELECT 1" }))).toContain(
       "closed"
     );
-  });
-
-  test("a failed final flush keeps the connection open for a retry", async () => {
-    const { rpc, requests } = createFakeRpc();
-    let attempts = 0;
-    const db = createWorkerDatabase(rpc, 4, {
-      beforeClose: async () => {
-        await Promise.resolve();
-        attempts += 1;
-        if (attempts === 1) {
-          throw new Error("folder not writable");
-        }
-      },
-    });
-    expect(await rejectionOf(db.close())).toContain("folder not writable");
-    expect(requests).toEqual([]);
-    await db.close();
-    expect(requests).toEqual([{ db: 4, type: "close" }]);
   });
 
   test("connection ids are positive whole numbers that differ", () => {

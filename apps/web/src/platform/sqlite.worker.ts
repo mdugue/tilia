@@ -8,8 +8,7 @@ import type {
 } from "@sqlite.org/sqlite-wasm";
 import type { SqlStatement } from "@urahn/core";
 
-import { DATABASE_FILE, findFile, isNamed, WAL_FILE } from "./fs-entries";
-import { writeWithWritable } from "./media-store";
+import { isNamed } from "./fs-entries";
 import {
   errorMessage,
   isRequestEnvelope,
@@ -26,26 +25,10 @@ interface Engine {
   result: InitResult;
 }
 
-/**
- * The database of a project folder, read into memory once however many
- * tabs show the folder, and written back as a whole (`flush`).
- */
-interface FolderCopy {
-  handle: FileSystemDirectoryHandle;
-  db: Database;
-  users: number;
-  /** Changed since it was last written to the folder. */
-  dirty: boolean;
-  /** The write under way, so that two never overlap. */
-  writing: Promise<void>;
-}
-
 interface Connection {
   db: Database;
   /** Set for memory-fallback project files: serialised back on close. */
   memoryFile: string | null;
-  /** Set for a project folder. */
-  folder: FolderCopy | null;
 }
 
 /** `createSyncAccessHandle` exists in workers only and is not in lib.dom. */
@@ -267,7 +250,6 @@ const open = async (id: number, file: string): Promise<null> => {
     await reservePoolCapacity(engine.pool);
     register(id, {
       db: new engine.pool.OpfsSAHPoolDb(file),
-      folder: null,
       memoryFile: null,
     });
     return null;
@@ -278,128 +260,14 @@ const open = async (id: number, file: string): Promise<null> => {
   };
   shared.users += 1;
   memoryOpen.set(file, shared);
-  register(id, { db: shared.db, folder: null, memoryFile: file });
-  return null;
-};
-
-/** Reads `tree.sqlite`; refuses a database with an unmerged WAL next to it. */
-const readFolder = async (
-  folder: FileSystemDirectoryHandle
-): Promise<Uint8Array | null> => {
-  const file = await findFile(folder, DATABASE_FILE);
-  if (!file) {
-    return null;
-  }
-  const wal = await findFile(folder, WAL_FILE);
-  if (wal && wal.size > 0) {
-    throw new WorkerProblemError(
-      "open-elsewhere",
-      "Another program has the project open."
-    );
-  }
-  return new Uint8Array(await file.arrayBuffer());
-};
-
-const writeFolder = async (
-  folder: FileSystemDirectoryHandle,
-  bytes: Uint8Array
-): Promise<void> => {
-  const handle = await folder.getFileHandle(DATABASE_FILE, { create: true });
-  // Chromium writes to a swap file and replaces the target on close, so a
-  // crash mid-write leaves the previous, valid database in place.
-  await writeWithWritable(
-    handle,
-    { directory: "", fileName: DATABASE_FILE },
-    bytes
-  );
-};
-
-/** Writes a changed copy to its folder; waits for a write under way. */
-const writeCopy = async (copy: FolderCopy): Promise<void> => {
-  const before = copy.writing;
-  const write = async (): Promise<void> => {
-    await before.catch(() => null);
-    if (!copy.dirty) {
-      return;
-    }
-    copy.dirty = false;
-    try {
-      await writeFolder(
-        copy.handle,
-        exportDatabase(await getSqlite(), copy.db)
-      );
-    } catch (error) {
-      copy.dirty = true;
-      throw error;
-    }
-  };
-  copy.writing = write();
-  await copy.writing;
-};
-
-/**
- * The worker writes a folder itself right after a change: the tab that
- * made it may lead nothing, and the tab that leads may close before the
- * other one asks for the write (`flush`). Changes made while a write is
- * under way go out in one write after it. A write that fails here is left
- * to that `flush`, which reports it.
- */
-const writeSoon = (copy: FolderCopy): void => {
-  copy.dirty = true;
-  writeCopy(copy).catch(() => null);
-};
-
-const folderCopies = new Set<FolderCopy>();
-
-const findCopy = async (
-  handle: FileSystemDirectoryHandle
-): Promise<FolderCopy | undefined> => {
-  const copies = [...folderCopies];
-  const same = await Promise.all(
-    copies.map(async (copy) => await copy.handle.isSameEntry(handle))
-  );
-  return copies.find((_copy, index) => same[index]);
-};
-
-const openFolder = async (
-  id: number,
-  handle: FileSystemDirectoryHandle
-): Promise<null> => {
-  assertFree(id);
-  let copy = await findCopy(handle);
-  if (!copy) {
-    const bytes = await readFolder(handle);
-    if (!bytes) {
-      // A brand-new folder gets its (still empty) database file right away.
-      await writeFolder(handle, new Uint8Array());
-    }
-    copy = {
-      db: openMemoryDatabase(await getSqlite(), bytes),
-      dirty: false,
-      handle,
-      users: 0,
-      writing: Promise.resolve(),
-    };
-    folderCopies.add(copy);
-  }
-  copy.users += 1;
-  register(id, { db: copy.db, folder: copy, memoryFile: null });
-  return null;
-};
-
-const flush = async (id: number): Promise<null> => {
-  const { folder } = getConnection(id);
-  if (folder) {
-    await writeCopy(folder);
-  }
+  register(id, { db: shared.db, memoryFile: file });
   return null;
 };
 
 /**
- * Lets go of the pool so that another tab can lead: writes every folder
- * back and closes every connection, which the tabs then open again there.
- * `false` where that would lose something: databases in memory, or a
- * folder that cannot be written now.
+ * Lets go of the pool so that another tab can lead: closes every
+ * connection, which the tabs then open again there. `false` where that
+ * would lose something: databases in memory.
  */
 const release = async (): Promise<boolean> => {
   if (!enginePromise) {
@@ -409,21 +277,10 @@ const release = async (): Promise<boolean> => {
   if (!pool) {
     return false;
   }
-  try {
-    await Promise.all([...folderCopies].map(writeCopy));
-  } catch {
-    return false;
-  }
   for (const connection of connections.values()) {
-    if (!connection.folder) {
-      connection.db.close();
-    }
-  }
-  for (const copy of folderCopies) {
-    copy.db.close();
+    connection.db.close();
   }
   connections.clear();
-  folderCopies.clear();
   if (!pool.isPaused()) {
     pool.pauseVfs();
   }
@@ -486,39 +343,12 @@ const runBatch = (db: Database, statements: readonly SqlStatement[]): null => {
   return null;
 };
 
-/**
- * Changes as far as a folder cares: rows inserted, updated or deleted
- * (triggers included), the schema, which `CREATE` and `DROP` change, and
- * the version number a database may carry in its header.
- */
-const changeMark = (db: Database): string => {
-  const [versions] = db.exec({
-    returnValue: "resultRows",
-    rowMode: "array",
-    sql: "SELECT schema_version, user_version FROM pragma_schema_version, pragma_user_version",
-  });
-  return `${db.changes(true)}:${JSON.stringify(versions)}`;
-};
-
 const close = async (id: number): Promise<null> => {
   const connection = connections.get(id);
   if (!connection) {
     return null;
   }
   connections.delete(id);
-  const { folder } = connection;
-  if (folder) {
-    folder.users -= 1;
-    if (folder.users === 0) {
-      folderCopies.delete(folder);
-      try {
-        await writeCopy(folder);
-      } finally {
-        folder.db.close();
-      }
-    }
-    return null;
-  }
   const shared =
     connection.memoryFile === null
       ? undefined
@@ -596,7 +426,6 @@ const openCopy = async (id: number, bytes: Uint8Array): Promise<null> => {
   assertFree(id);
   register(id, {
     db: openMemoryDatabase(await getSqlite(), bytes),
-    folder: null,
     memoryFile: null,
   });
   return null;
@@ -614,12 +443,6 @@ const handle = async (request: WorkerRequest): Promise<unknown> => {
     case "open": {
       return await open(request.db, request.file);
     }
-    case "openFolder": {
-      return await openFolder(request.db, request.folder);
-    }
-    case "flush": {
-      return await flush(request.db);
-    }
     case "import": {
       return await importFile(request.file, request.bytes);
     }
@@ -633,15 +456,7 @@ const handle = async (request: WorkerRequest): Promise<unknown> => {
       return runQuery(getConnection(request.db).db, request.statement);
     }
     case "batch": {
-      const { db, folder } = getConnection(request.db);
-      const before = folder ? changeMark(db) : "";
-      const result = runBatch(db, request.statements);
-      // A batch that changed nothing (a table created if missing, a delete
-      // of no rows) does not write the whole database to the folder again.
-      if (folder && changeMark(db) !== before) {
-        writeSoon(folder);
-      }
-      return result;
+      return runBatch(getConnection(request.db).db, request.statements);
     }
     case "export": {
       return await exportBytes(request.db);

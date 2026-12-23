@@ -14,7 +14,6 @@ import {
   requireExtensions,
   saveFilePickerHost,
 } from "./files";
-import { hasPermissionApi } from "./folder";
 import { isNamed } from "./fs-entries";
 import { forgetFile, getFile, listFiles, saveFileRecord } from "./handle-store";
 import type { LinkRecord } from "./handle-store";
@@ -133,6 +132,22 @@ const pickWithSystemDialog = async (
     throw error;
   }
 };
+
+type AccessMode = "read" | "readwrite";
+
+interface PermissionCapable {
+  queryPermission: (descriptor: {
+    mode: AccessMode;
+  }) => Promise<PermissionState>;
+  requestPermission: (descriptor: {
+    mode: AccessMode;
+  }) => Promise<PermissionState>;
+}
+
+const hasPermissionApi = <Handle extends object>(
+  handle: Handle
+): handle is Handle & PermissionCapable =>
+  "queryPermission" in handle && "requestPermission" in handle;
 
 /** Handles without a permission API (OPFS, tests) are always writable. */
 const isWritable = async (handle: FileSlot): Promise<boolean> =>

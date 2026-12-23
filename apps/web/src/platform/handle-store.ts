@@ -1,11 +1,3 @@
-/** A local project folder the user granted access to. */
-export interface FolderRecord {
-  id: string;
-  name: string;
-  updatedAt: number;
-  handle: FileSystemDirectoryHandle;
-}
-
 /** The file a browser project is kept in step with. */
 export interface LinkRecord<Handle> {
   /** The project's id. */
@@ -19,15 +11,9 @@ export interface LinkRecord<Handle> {
 
 export type FileRecord = LinkRecord<FileSystemFileHandle>;
 
-/** One store each; `version` 1 for both, so no tab of an older build is shut out. */
-interface HandleDatabase {
-  name: string;
-  store: string;
-}
-
-const FOLDERS: HandleDatabase = { name: "tilia", store: "folders" };
-const FILES: HandleDatabase = { name: "urahn-files", store: "files" };
-/** The same for both databases; raising it shuts out tabs of an older build. */
+const DATABASE_NAME = "urahn-files";
+const STORE = "files";
+/** Raising it shuts out tabs of an older build. */
 const DATABASE_VERSION = 1;
 
 const requestResult = async <T>(request: IDBRequest<T>): Promise<T> => {
@@ -41,69 +27,31 @@ const requestResult = async <T>(request: IDBRequest<T>): Promise<T> => {
   return await promise;
 };
 
-const openDatabase = async ({
-  name,
-  store,
-}: HandleDatabase): Promise<IDBDatabase> => {
-  const request = indexedDB.open(name, DATABASE_VERSION);
+const openDatabase = async (): Promise<IDBDatabase> => {
+  const request = indexedDB.open(DATABASE_NAME, DATABASE_VERSION);
   request.addEventListener("upgradeneeded", () => {
-    if (!request.result.objectStoreNames.contains(store)) {
-      request.result.createObjectStore(store, { keyPath: "id" });
+    if (!request.result.objectStoreNames.contains(STORE)) {
+      request.result.createObjectStore(STORE, { keyPath: "id" });
     }
   });
   return await requestResult(request);
 };
 
+/**
+ * File handles are structured-cloneable, so IndexedDB is the one place they
+ * survive a reload (localStorage cannot hold them).
+ */
 const withStore = async <T>(
   mode: IDBTransactionMode,
-  run: (store: IDBObjectStore) => IDBRequest<T>,
-  target: HandleDatabase = FOLDERS
+  run: (store: IDBObjectStore) => IDBRequest<T>
 ): Promise<T> => {
-  const database = await openDatabase(target);
+  const database = await openDatabase();
   try {
-    const store = database
-      .transaction(target.store, mode)
-      .objectStore(target.store);
+    const store = database.transaction(STORE, mode).objectStore(STORE);
     return await requestResult(run(store));
   } finally {
     database.close();
   }
-};
-
-const isFolderRecord = (value: unknown): value is FolderRecord =>
-  typeof value === "object" &&
-  value !== null &&
-  "id" in value &&
-  typeof value.id === "string" &&
-  "name" in value &&
-  typeof value.name === "string" &&
-  "updatedAt" in value &&
-  typeof value.updatedAt === "number" &&
-  "handle" in value &&
-  value.handle instanceof FileSystemDirectoryHandle;
-
-/**
- * Directory handles are structured-cloneable, so IndexedDB is the one place
- * they survive a reload (localStorage cannot hold them).
- */
-export const listFolders = async (): Promise<FolderRecord[]> => {
-  const values: unknown[] = await withStore("readonly", (store) =>
-    store.getAll()
-  );
-  return values.filter(isFolderRecord);
-};
-
-export const getFolder = async (id: string): Promise<FolderRecord | null> => {
-  const value: unknown = await withStore("readonly", (store) => store.get(id));
-  return isFolderRecord(value) ? value : null;
-};
-
-export const saveFolder = async (record: FolderRecord): Promise<void> => {
-  await withStore("readwrite", (store) => store.put(record));
-};
-
-export const forgetFolder = async (id: string): Promise<void> => {
-  await withStore("readwrite", (store) => store.delete(id));
 };
 
 const isFileRecord = (value: unknown): value is FileRecord =>
@@ -117,27 +65,21 @@ const isFileRecord = (value: unknown): value is FileRecord =>
   value.handle instanceof FileSystemFileHandle;
 
 export const getFile = async (id: string): Promise<FileRecord | null> => {
-  const value: unknown = await withStore(
-    "readonly",
-    (store) => store.get(id),
-    FILES
-  );
+  const value: unknown = await withStore("readonly", (store) => store.get(id));
   return isFileRecord(value) ? value : null;
 };
 
 export const listFiles = async (): Promise<FileRecord[]> => {
-  const values: unknown[] = await withStore(
-    "readonly",
-    (store) => store.getAll(),
-    FILES
+  const values: unknown[] = await withStore("readonly", (store) =>
+    store.getAll()
   );
   return values.filter(isFileRecord);
 };
 
 export const saveFileRecord = async (record: FileRecord): Promise<void> => {
-  await withStore("readwrite", (store) => store.put(record), FILES);
+  await withStore("readwrite", (store) => store.put(record));
 };
 
 export const forgetFile = async (id: string): Promise<void> => {
-  await withStore("readwrite", (store) => store.delete(id), FILES);
+  await withStore("readwrite", (store) => store.delete(id));
 };

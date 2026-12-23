@@ -4,8 +4,7 @@
 // and keeps the pool in its worker, and the other tabs send their requests
 // for it over a BroadcastChannel. When the leading tab closes, the next one
 // in line takes over; when it is hidden while another tab waits, it hands
-// the pool on (a phone stops hidden tabs). The databases of project folders
-// live in the leading tab's worker too, so that there is one copy of each.
+// the pool on (a phone stops hidden tabs).
 import type {
   RequestEnvelope,
   ResponseEnvelope,
@@ -107,12 +106,10 @@ const RUNS_IN: Record<WorkerRequest["type"], "leader" | "here"> = {
   close: "leader",
   deleteFile: "leader",
   export: "leader",
-  flush: "leader",
   import: "leader",
   init: "leader",
   open: "leader",
   openCopy: "leader",
-  openFolder: "leader",
   query: "leader",
   readFile: "here",
   release: "leader",
@@ -202,10 +199,7 @@ export const createTabLink = ({
 
   /** Keeps track of the connections, so a new leader can open them again. */
   const settle = (request: WorkerRequest, response: ResponseEnvelope): void => {
-    if (
-      (request.type === "open" || request.type === "openFolder") &&
-      response.ok
-    ) {
+    if (request.type === "open" && response.ok) {
       opened.set(request.db, request);
     } else if (request.type === "close") {
       opened.delete(request.db);
@@ -488,8 +482,8 @@ export const createTabLink = ({
       ownRequest({ type: "release" }, (response) => {
         stepping = false;
         const asked = askedMeanwhile.splice(0);
-        // Databases in memory cannot move, nor a folder that cannot be
-        // written now: then this tab keeps leading and answers after all.
+        // Databases in memory cannot move: then this tab keeps leading and
+        // answers after all.
         if (!(response.ok && response.result === true)) {
           for (const envelope of held.splice(0)) {
             toWorker(envelope, null);
@@ -637,13 +631,10 @@ export const createTabLink = ({
     window.addEventListener("pagehide", () => {
       sayOfAll("gone");
       channel.send({ kind: "seen", shown: false, tab });
-      // The connections of a following tab live on in the leading one. A
-      // folder's stay: the worker writes it after each change anyway.
+      // The connections of a following tab live on in the leading one.
       if (!leading) {
-        for (const [db, request] of opened) {
-          if (request.type === "open") {
-            tellLeader({ db, type: "close" });
-          }
+        for (const db of opened.keys()) {
+          tellLeader({ db, type: "close" });
         }
       }
     });
@@ -653,9 +644,7 @@ export const createTabLink = ({
         sayShown();
         if (!leading) {
           for (const request of opened.values()) {
-            if (request.type === "open") {
-              ask(ownRequest(request));
-            }
+            ask(ownRequest(request));
           }
         }
       }
