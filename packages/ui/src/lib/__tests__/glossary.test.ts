@@ -1,6 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
+import { LOCALES } from "@urahn/core";
+import type { Locale } from "@urahn/core";
+
 import de from "../../i18n/locales/de/glossary";
+import { websiteUrl } from "../channels";
 import { GLOSSARY_ANCHORS, glossaryUrl } from "../glossary";
 import type { GlossaryTerm } from "../glossary";
 
@@ -37,13 +41,20 @@ const siteFunction = (
 
 const termAnchor = siteFunction(await siteModule("glossary.ts"), "termAnchor");
 const pagePath = siteFunction(await siteModule("routes.ts"), "pagePath");
-const german = await siteModule("content/glossary-de.ts");
-const english = await siteModule("content/glossary-en.ts");
-const glossaries = { de: german.glossaryDe, en: english.glossaryEn };
+/** The lexicon of each language: `glossaryDe` of `glossary-de.ts`. */
+const glossaries = new Map(
+  await Promise.all(
+    LOCALES.map(async (locale): Promise<[Locale, unknown]> => {
+      const module = await siteModule(`content/glossary-${locale}.ts`);
+      const name = `glossary${locale.charAt(0).toUpperCase()}${locale.slice(1)}`;
+      return [locale, module[name]];
+    })
+  )
+);
 
 /** The name of a term on one of the lexicon's pages, `null` without it. */
-const siteTerm = (locale: "de" | "en", id: string): string | null => {
-  const glossary = glossaries[locale];
+const siteTerm = (locale: Locale, id: string): string | null => {
+  const glossary = glossaries.get(locale);
   const terms = isRecord(glossary) ? glossary.terms : null;
   const entry = isRecord(terms) ? terms[id] : null;
   return isRecord(entry) && typeof entry.term === "string" ? entry.term : null;
@@ -52,24 +63,13 @@ const siteTerm = (locale: "de" | "en", id: string): string | null => {
 const TERMS = Object.keys(GLOSSARY_ANCHORS).filter(isTerm);
 
 describe.each(TERMS)("the app explains %s", (term) => {
-  test("as a term of the lexicon, with the anchors of its pages", () => {
-    const germanTerm = siteTerm("de", term);
-    const englishTerm = siteTerm("en", term);
-    expect(germanTerm).not.toBeNull();
-    expect(englishTerm).not.toBeNull();
-    const anchors: { de: string; en: string } = GLOSSARY_ANCHORS[term];
-    expect(anchors).toEqual({
-      de: termAnchor(germanTerm ?? ""),
-      en: termAnchor(englishTerm ?? ""),
-    });
-  });
-
-  test("with a link that lands on its entry", () => {
-    expect(glossaryUrl(term, "de")).toBe(
-      `https://urahn.app${pagePath("de", "glossary")}#${GLOSSARY_ANCHORS[term].de}`
-    );
-    expect(glossaryUrl(term, "fr")).toBe(
-      `https://urahn.app${pagePath("en", "glossary")}#${GLOSSARY_ANCHORS[term].en}`
+  test.each(LOCALES)("as a term of the lexicon, linked in %s", (locale) => {
+    const name = siteTerm(locale, term);
+    expect(name).not.toBeNull();
+    const anchor: string = GLOSSARY_ANCHORS[term][locale];
+    expect(anchor).toBe(termAnchor(name ?? ""));
+    expect(glossaryUrl(term, locale)).toBe(
+      `https://urahn.app${pagePath(locale, "glossary")}#${anchor}`
     );
   });
 
@@ -83,13 +83,10 @@ test("every hint text belongs to a term the app explains", () => {
   expect(Object.keys(de.terms).toSorted()).toEqual(TERMS.toSorted());
 });
 
-test("a link goes to the German lexicon in German, else to the English one", () => {
-  expect(glossaryUrl("ahnenschwund", "de")).toBe(
-    `https://urahn.app${pagePath("de", "glossary")}#ahnenschwund`
-  );
-  for (const locale of ["en", "es", "fr", "pt"]) {
-    expect(glossaryUrl("ahnenschwund", locale)).toBe(
-      `https://urahn.app${pagePath("en", "glossary")}#pedigree-collapse`
+test.each(LOCALES)("links to the website lead to its pages in %s", (locale) => {
+  for (const page of ["glossary", "home", "news"] as const) {
+    expect(websiteUrl(page, locale)).toBe(
+      `https://urahn.app${pagePath(locale, page)}`
     );
   }
 });

@@ -1,7 +1,7 @@
 import { ancestorsOf, descendantsOf, targetKey } from "@urahn/core";
 import type { LifeEvent, TreeSnapshot } from "@urahn/core";
 
-import type { Target } from "../../components/panels/target-label";
+import type { Target } from "../../components/panels/target";
 import { claimsOfPerson } from "../person/claims";
 
 /** Whose statements a citation is to prove: one person, or their line. */

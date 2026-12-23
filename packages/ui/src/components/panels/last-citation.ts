@@ -1,7 +1,7 @@
 import { targetKey } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 
-import type { Target } from "./target-label";
+import type { Target } from "./target";
 
 /**
  * The citation last linked anywhere in the tree that does not prove this

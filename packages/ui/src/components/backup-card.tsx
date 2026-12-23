@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 
 import { useLocale, useTranslation } from "../i18n";
 import { runLinkFile, runSave, useBackupAge } from "../lib/backup-action";
+import { websiteUrl } from "../lib/channels";
 import { formatDay } from "../lib/format-day";
 import { run } from "../lib/run";
 import { openExport } from "../shell/export-dialog";
@@ -32,8 +33,6 @@ import {
   useStoragePersisted,
 } from "../state/storage";
 import { InFileIcon } from "./storage-info";
-
-const DESKTOP_APP_URL = "https://urahn.app/";
 
 export interface BackupLine {
   level: BackupLevel;
@@ -321,6 +320,7 @@ const Kept = () => {
 /** The quieter ways: another place, export and the desktop app. */
 const Further = ({ onLeave }: { onLeave?: () => void }) => {
   const { t } = useTranslation("transfer");
+  const locale = useLocale();
   const onWeb = useApp((state) => state.platform?.kind === "web");
   const kept = useKeptInFile();
   return (
@@ -354,7 +354,7 @@ const Further = ({ onLeave }: { onLeave?: () => void }) => {
       {onWeb ? (
         <a
           className="text-foreground hover:bg-control-hover flex items-center gap-2 rounded-md px-2 py-1.5 no-underline"
-          href={DESKTOP_APP_URL}
+          href={websiteUrl("home", locale)}
           rel="noopener noreferrer"
           target="_blank"
         >
@@ -423,6 +423,7 @@ export const BackupStrip = () => {
   const storage = useProjectStorage();
   const file = useLinkedFile((state) => state.file);
   const blocked = useWriteBlocked();
+  const locale = useLocale();
   const onWeb = useApp((state) => state.platform?.kind === "web");
   // A folder (on the computer, or the desktop app's) has no backup age to
   // tell: where it lies is then the whole state.
@@ -465,7 +466,7 @@ export const BackupStrip = () => {
         {onWeb ? (
           <a
             className="group inline-flex"
-            href={DESKTOP_APP_URL}
+            href={websiteUrl("home", locale)}
             rel="noopener noreferrer"
             target="_blank"
           >

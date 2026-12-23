@@ -71,11 +71,6 @@ export default {
       "Die Angabe beruht auf dem, was jemand gehört oder später erfahren hat, etwa das Alter im Sterbeeintrag.",
     unknown: "Es lässt sich nicht sagen, woher die Angabe stammt.",
   },
-  lifespan: {
-    born: "* {{year}}",
-    died: "† {{year}}",
-    living: "lebt",
-  },
   nameType: {
     aka: "Alias",
     birth: "Geburtsname",

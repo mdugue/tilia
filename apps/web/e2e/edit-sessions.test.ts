@@ -454,3 +454,37 @@ e2e(
     await expectNoNewFile(app);
   }
 );
+
+// Turning a phone or drawing the window narrower changes the frame around
+// the page (`useMobileChrome`), which must wait for the end of the draft.
+e2e("what is typed outlives another width of the window", async (app) => {
+  const { page } = app;
+  await openEditPage(app, `/person/${app.demo.personId(SABINE)}`, SABINE);
+  const given = titleField(page, t("persons:name.given"));
+  await given.fill("Sabina");
+  await page.setViewportSize({ height: 800, width: 600 });
+  await expect(given).toHaveValue("Sabina");
+  // The frame is still the one with the sidebar, and so is its button.
+  const sidebar = page.getByRole("navigation", {
+    exact: true,
+    name: t("shell:nav.label"),
+  });
+  await expect(sidebar).toBeVisible();
+  await button(page, t("shell:sidebar.toggle")).click();
+  await expect(sidebar).toBeHidden();
+  await button(page, t("shell:sidebar.toggle")).click();
+  await expect(sidebar).toBeVisible();
+  await page.setViewportSize({ height: 800, width: 1280 });
+  await expect(given).toHaveValue("Sabina");
+  await page.setViewportSize({ height: 800, width: 600 });
+  await saveRecord(page, "Sabina Wolf");
+  // Read again, the page has the frame of a phone: the register it leads
+  // back to begins with the way to the navigation.
+  await page
+    .getByRole("main")
+    .getByRole("link", { exact: true, name: t("registers:persons.title") })
+    .click();
+  await expect(button(page, t("shell:sidebar.open"))).toBeVisible();
+  await app.goto(`/person/${app.demo.personId(SABINE)}`);
+  await expect(pageTitle(page, "Sabina Wolf")).toBeVisible();
+});

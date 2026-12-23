@@ -1504,9 +1504,7 @@
     "Bricolage Grotesque Variable", "Bricolage Grotesque", var(--ui-font-sans);
   --urahn-warning: light-dark(#8a5a00, #e8b95a);
   --urahn-warning-soft: light-dark(#fbf0d6, #3a2f14);
-  --urahn-danger-soft: light-dark(#fbe6e3, #3d1d19);
   --urahn-info: light-dark(#235f96, #86b9e8);
-  --urahn-info-soft: light-dark(#e3eef9, #1a2b3b);
   --urahn-sex-m: light-dark(#3a76ad, #86b8e6);
   --urahn-sex-f: light-dark(#b0497a, #eaa0c0);
   --urahn-sex-x: light-dark(#6f60a6, #b5a8e8);
@@ -1567,9 +1565,7 @@
   --color-accent-soft: var(--urahn-accent-soft);
   --color-warning: var(--urahn-warning);
   --color-warning-soft: var(--urahn-warning-soft);
-  --color-danger-soft: var(--urahn-danger-soft);
   --color-info: var(--urahn-info);
-  --color-info-soft: var(--urahn-info-soft);
   --color-sex-m: var(--urahn-sex-m);
   --color-sex-f: var(--urahn-sex-f);
   --color-sex-x: var(--urahn-sex-x);

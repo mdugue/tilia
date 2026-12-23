@@ -8,13 +8,13 @@ What exists, what is open, and where to look. The rules are in `AGENTS.md` and `
 - **Web app** (`apps/web`): SQLite WASM in OPFS through a worker (ADR 004), several tabs on one database (D-78), project folders through the File System Access API, PWA.
 - **Desktop app** (`apps/desktop`): Tauri v2 with its own `rusqlite` commands (ADR 006), native menu and window habits, files opened from the system, self-update (D-65), an MSIX package for the Microsoft Store (D-80), playback copies through `avconvert` or `ffmpeg`.
 - **UI** (`packages/ui`): registers for persons, families, places, sources and media with search over all text and filters (D-31, D-70); one page per record in two states with drafts (D-52, D-55); the tree as graph, fan chart, pedigree and Umfeld on one canvas, with an edit mode (ADR 010, ADR 013, ADR 015); overview with the "Zeitband" and figures (D-86), "Zahlen"; kinship calculator, plausibility checks, change history; keyboard throughout (D-79); five languages (D-49); phones (D-68); preview features (D-91); error reports and visit counts (D-67).
-- **Site** (`apps/site`): urahn.app in German and English, the lexicon, "Neu in Urahn" with a story per version (D-81).
+- **Site** (`apps/site`): urahn.app in five languages, the lexicon, "Neu in Urahn" with a story per version (D-81).
 - **Tutorial videos** (`apps/video`): recorded with Playwright from the demo family, built with Remotion.
 
 ## Tests
 
 - Unit tests next to the code (`bun test`), part of the gates (`bun run gates`).
-- End-to-end suite (`apps/web/e2e`, ADR 011, `bun run e2e`): Chromium, one file per kind of record and concern (`person-edit`, `person-relatives`, `family-edit`, `place-edit`, `source-edit`, `media-edit`, `tree-edit`, `edit-sessions`, `history`, `project`, `views`, `keyboard`, `scale`); CI runs it in three shards.
+- End-to-end suite (`apps/web/e2e`, ADR 011, `bun run e2e`): Chromium, one file per kind of record and concern (`person-edit`, `person-relatives`, `family-edit`, `place-edit`, `source-edit`, `media-edit`, `tree-edit`, `edit-sessions`, `history`, `project`, `views`, `full-view`, `poster`, `duplicates`, `keyboard`, `scale`); CI runs it in three shards.
 - Storage smoke check (`apps/web/scripts/smoke.ts` with `smoke.test.ts`, in-page part `apps/web/src/smoke-hook.ts`): OPFS, rollback, reload, offline, memory fallback, in WebKit; runs on macOS only.
 
 ## Open
@@ -27,7 +27,7 @@ What exists, what is open, and where to look. The rules are in `AGENTS.md` and `
 - Lines of a family (D-61): no descendant view, no membership shown on a profile.
 - Step relations (D-88): not yet in the kinship calculator and the tree views; no word for a step-parent on the child's page.
 - Error reports (D-67): nothing from Rust or from workers yet.
-- Microsoft Store package (D-80): no `resources.pri`, no ARM64 package, not submitted from the workflow.
+- Microsoft Store package (D-80): no `resources.pri`, no ARM64 package, and each version is uploaded to Partner Center by hand.
 - A page of a missing person repeats its title as a paragraph.
 
 **Waiting for a decision**
@@ -50,7 +50,7 @@ The participants and citations of an event on a person, dropping files onto a pa
 ## Where to look
 
 - Rules: `AGENTS.md` (hard rules, commands, commits, e2e), `packages/ui/AGENTS.md` (frontend).
-- Architecture: `docs/adr/` (001 storage ports, 002 historical dates, 003 GEDCOM round trip, 004 worker and OPFS, 005 graph layout, 006 Tauri storage, 007 navigation model, 008 maps, 009 view transitions, 010 tree canvas, 011 end-to-end tests, 012 GEDCOM places and standards, 013 no hidden steps and moving subjects, 014 events are edited where their principals live, 015 the picture is the page).
+- Architecture: `docs/adr/` (001 storage ports, 002 historical dates, 003 GEDCOM round trip, 004 worker and OPFS, 005 graph layout, 006 Tauri storage, 007 navigation model, 008 maps, 009 view transitions, 010 tree canvas, 011 end-to-end tests, 012 GEDCOM places and standards, 013 no hidden steps and moving subjects, 014 events are edited where their principals live, 015 the picture is the page, 016 the proof standard made easy, 017 one voice and one look).
 - History of decisions: `docs/DECISIONS.md`.
 - Domain: `docs/DOMAIN_ANALYSIS.md`, words of the interface: `docs/GLOSSARY.md`, demo data: `docs/DEMO_FAMILIES.md`.
 - Releases: `docs/RELEASING.md`.

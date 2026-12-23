@@ -12,7 +12,7 @@
  * reloading forever.
  */
 import { reloadAfterUpdate } from "@urahn/ui";
-import { SESSION_KEYS } from "@urahn/ui/storage-keys";
+import { sessionValue } from "@urahn/ui/storage-keys";
 
 /** Whether a part that failed to load is reason to load the tab anew. */
 export const reloadsForMissingPart = (
@@ -21,13 +21,17 @@ export const reloadsForMissingPart = (
 ): boolean => reloadedFrom !== release;
 
 export const reloadWhenPartsAreMissing = (release: string): void => {
+  const reloadedFrom = sessionValue("reloadForUpdate");
   globalThis.addEventListener("vite:preloadError", () => {
-    const reloadedFrom = sessionStorage.getItem(SESSION_KEYS.reloadForUpdate);
-    if (!reloadsForMissingPart(reloadedFrom, release)) {
+    if (
+      // Without it nothing would end the reloading.
+      !reloadedFrom.available() ||
+      !reloadsForMissingPart(reloadedFrom.get(), release)
+    ) {
       return;
     }
     if (reloadAfterUpdate()) {
-      sessionStorage.setItem(SESSION_KEYS.reloadForUpdate, release);
+      reloadedFrom.set(release);
     }
   });
 };

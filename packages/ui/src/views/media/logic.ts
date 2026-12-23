@@ -19,9 +19,6 @@ export const KIND_FILTERS: readonly KindFilter[] = [
   "documents",
 ];
 
-export const isImage = (mimeType: string): boolean =>
-  mimeType.startsWith("image/");
-
 type TypedItem = Pick<MediaItem, "mimeType" | "fileExtension">;
 
 /**

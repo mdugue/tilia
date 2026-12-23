@@ -19,8 +19,7 @@ import {
   CHANNELS,
   CONTACT_ADDRESS,
   SUPPORT_URL,
-  WEBSITE_URL,
-  whatsNewUrl,
+  websiteUrl,
 } from "../lib/channels";
 import { formatDay } from "../lib/format-day";
 import { useApp } from "../state/app";
@@ -216,8 +215,14 @@ export const AboutSection = () => {
         <div className="flex flex-col gap-2">
           <p className="text-foreground font-medium">{t("about.follow")}</p>
           <ul className="flex flex-wrap gap-2">
-            <OutLink href={WEBSITE_URL} label={t("about.website")} />
-            <OutLink href={whatsNewUrl(locale)} label={t("about.whatsNew")} />
+            <OutLink
+              href={websiteUrl("home", locale)}
+              label={t("about.website")}
+            />
+            <OutLink
+              href={websiteUrl("news", locale)}
+              label={t("about.whatsNew")}
+            />
             {CHANNELS.map((channel) => (
               <OutLink
                 href={channel.url}

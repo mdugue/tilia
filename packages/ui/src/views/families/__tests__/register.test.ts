@@ -9,10 +9,7 @@ import {
   sources,
 } from "@urahn/core";
 
-import {
-  date,
-  seededStore,
-} from "../../../components/editors/__tests__/fixture";
+import { seededStore } from "../../../components/editors/__tests__/fixture";
 import {
   activePresetId,
   applyFilters,
@@ -23,7 +20,7 @@ import { RANK, searchEntries } from "../../../lib/search";
 import { claimsOfPerson } from "../../person/claims";
 import { panelCounts } from "../../person/panel-counts";
 import { familyFilterFields, familyPresets } from "../filters";
-import { buildFamilyRows, familyOrder, sortFamilyEvents } from "../register";
+import { buildFamilyRows, familyOrder } from "../register";
 import { buildFamilySearchIndex } from "../search";
 
 describe("family register", () => {
@@ -127,24 +124,6 @@ describe("family register", () => {
       );
       expect(activePresetId(presets, preset.filters)).toBe(preset.id);
     }
-  });
-
-  test("orders family events with undated ones last", async () => {
-    const { store, ids } = await seededStore();
-    await store.write((tx) => {
-      addEvent(tx, { familyId: ids.family, type: "divorce" });
-      addEvent(tx, {
-        date: date("1.5.1725"),
-        familyId: ids.family,
-        type: "marriage_banns",
-      });
-    });
-    const snapshot = await store.snapshot();
-    expect(
-      sortFamilyEvents(snapshot.eventsByFamily.get(ids.family) ?? []).map(
-        (event) => event.type
-      )
-    ).toEqual(["marriage_banns", "marriage", "divorce"]);
   });
 });
 

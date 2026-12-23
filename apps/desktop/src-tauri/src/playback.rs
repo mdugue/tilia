@@ -15,6 +15,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex};
+use std::thread::JoinHandle;
 use std::time::Duration;
 
 use tauri::Manager;
@@ -107,7 +108,8 @@ fn command_for(converter: &Converter, input: &Path, output: &Path) -> Command {
                     "-map", "0:v:0", "-map", "0:a:0?",
                     "-c:v", "libx264", "-preset", "veryfast", "-crf", "22",
                     "-pix_fmt", "yuv420p",
-                    "-vf", "scale='min(1920,iw)':-2",
+                    // Even numbers only: H.264 in 4:2:0 refuses an odd width.
+                    "-vf", "scale='trunc(min(1920,iw)/2)*2':-2",
                     "-c:a", "aac", "-b:a", "160k",
                     "-movflags", "+faststart",
                 ])
@@ -147,6 +149,16 @@ fn watch_progress(mut stdout: impl Read + Send + 'static, job: Arc<Job>) {
     });
 }
 
+/// Reads what the converter complains about while it runs: a pipe nobody
+/// empties fills up, and the converter would wait for it forever.
+fn collect_complaints(mut stderr: impl Read + Send + 'static) -> JoinHandle<String> {
+    std::thread::spawn(move || {
+        let mut bytes = Vec::new();
+        let _ = stderr.read_to_end(&mut bytes);
+        String::from_utf8_lossy(&bytes).trim().to_owned()
+    })
+}
+
 /// Runs the converter until it finishes or the job is cancelled.
 pub fn convert(
     converter: &Converter,
@@ -163,6 +175,7 @@ pub fn convert(
     if let Some(stdout) = child.stdout.take() {
         watch_progress(stdout, Arc::clone(job));
     }
+    let complaints = child.stderr.take().map(collect_complaints);
     let status = loop {
         if job.cancel.load(Ordering::Relaxed) {
             let _ = child.kill();
@@ -179,11 +192,10 @@ pub fn convert(
         job.progress.store(100, Ordering::Relaxed);
         return Ok(());
     }
-    let mut message = String::new();
-    if let Some(mut stderr) = child.stderr.take() {
-        let _ = stderr.read_to_string(&mut message);
-    }
-    Err(format!("the converter failed ({status}): {}", message.trim()))
+    let message = complaints
+        .and_then(|reader| reader.join().ok())
+        .unwrap_or_default();
+    Err(format!("the converter failed ({status}): {message}"))
 }
 
 /// Writes the input, converts it and returns the MP4; leaves no files behind.

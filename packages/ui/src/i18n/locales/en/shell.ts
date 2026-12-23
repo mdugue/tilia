@@ -356,7 +356,6 @@ export default {
     },
   },
   recent: {
-    empty: "Nothing viewed yet.",
     kind: {
       family: "Family",
       media: "Media",
@@ -382,9 +381,7 @@ export default {
   redo: { nothing: "Nothing to redo" },
   undo: {
     changedSince: "Something else has changed since",
-    nothing: "Nothing to undo",
     older: "Older changes are under “Changes” at the bottom of the sidebar.",
-    tooltip: "Undo",
   },
   otherTab: {
     open: "Open in {{count}} tabs",

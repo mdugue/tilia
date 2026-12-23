@@ -8,7 +8,7 @@ Local-first genealogy suite. Bun workspaces monorepo:
 | `packages/ui` | Shared React 19 frontend (`@ui-sdk/react`, Tailwind, ELK worker, i18n DE/EN/ES/FR/PT) |
 | `apps/web` | Vite PWA; SQLite WASM in OPFS (worker), File System Access bridge |
 | `apps/desktop` | Tauri v2 shell; own `rusqlite` commands for the database (ADR 006), `plugin-fs` / `plugin-dialog` adapters |
-| `apps/site` | Public site at urahn.app (the web app lives at app.urahn.app): static pages in DE/EN with the desktop downloads, built by a Bun script without dependencies; see its README and `docs/RELEASING.md` |
+| `apps/site` | Public site at urahn.app (the web app lives at app.urahn.app): static pages in DE/EN/ES/FR/PT with the desktop downloads, built by a Bun script without dependencies; see its README and `docs/RELEASING.md` |
 | `apps/video` | Tutorial videos: Playwright records the web app with the demo family (`scripts/record.ts`), Remotion builds the video around it; see its README, the `tutorial-videos` skill and the `remotion-best-practices` skill |
 
 **After a context reset read this file, then `PROGRESS.md`, then `docs/DECISIONS.md` and `docs/adr/`.** Working in `packages/ui`: also `packages/ui/AGENTS.md`.
@@ -68,7 +68,7 @@ Lint gotchas: every `.ts` file must belong to a tsconfig `include` (otherwise ty
 
 `bun run e2e` (`bun test` under the hood) drives the production build in headless Chromium through Playwright. Each test gets its own browser context with a copy of the demo family, imported from an archive (`?e2e=<fixture>`). **Before writing or repairing one, follow the `e2e-tests` skill** (`.claude/skills/e2e-tests/SKILL.md`). The short form:
 
-- A change to something a user can edit comes with an e2e test, in the file of its record (`person-edit`, `person-relatives`, `family-edit`, `place-edit`, `source-edit`, `media-edit`, `tree-edit`, `edit-sessions`, `history`, `project`, `views`, `keyboard`, `scale`).
+- A change to something a user can edit comes with an e2e test, in the file of its record (`person-edit`, `person-relatives`, `family-edit`, `place-edit`, `source-edit`, `media-edit`, `tree-edit`, `edit-sessions`, `history`, `project`, `views`, `full-view`, `poster`, `duplicates`, `keyboard`, `scale`).
 - Data comes from the demo family, found by name (`app.demo.personId("Sabine Wolf")`); nothing is clicked together first, and no test relies on another.
 - Elements by role and exact name (`harness/query.ts`), texts by i18n key (`t("common:actions.save")`). No test ids, no `waitForTimeout`, no `.skip`, no retries. `bun run lint` checks the suite with eslint-plugin-playwright (D-130).
 - After anything that navigates, expect the title of where it lands. Saved means a page opened anew shows it (`app.reopen()`); `app.reload()` only where data must outlive the session.

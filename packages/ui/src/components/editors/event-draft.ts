@@ -3,11 +3,6 @@ import type { EventType, ParticipantRole } from "@urahn/core";
 
 export type CompanionRole = Exclude<ParticipantRole, "principal">;
 
-export interface NewPlaceDraft {
-  name: string;
-  parentId: string | null;
-}
-
 /** The events of a couple, edited with the family (ADR 014). */
 export const UNION_TYPES: readonly EventType[] = [
   "engagement",

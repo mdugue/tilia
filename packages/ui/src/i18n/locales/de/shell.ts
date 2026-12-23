@@ -357,7 +357,6 @@ export default {
     },
   },
   recent: {
-    empty: "Noch nichts angesehen.",
     kind: {
       family: "Familie",
       media: "Medium",
@@ -383,10 +382,8 @@ export default {
   redo: { nothing: "Nichts zu wiederholen" },
   undo: {
     changedSince: "Seitdem hat sich schon etwas anderes geändert",
-    nothing: "Nichts rückgängig zu machen",
     older:
       "Ältere Änderungen findest du unter „Änderungen“ unten in der Seitenleiste.",
-    tooltip: "Rückgängig",
   },
   otherTab: {
     open: "In {{count}} Tabs offen",
