@@ -13,6 +13,7 @@ import type { ReactNode } from "react";
 export const Fold = ({
   title,
   summary,
+  defaultOpen,
   open,
   onOpen,
   children,
@@ -20,18 +21,21 @@ export const Fold = ({
   title: string;
   /** What is chosen in it, in words or as dots. */
   summary?: ReactNode;
+  /** Open to begin with. */
+  defaultOpen?: boolean;
   /** Only where something else opens it too. */
   open?: boolean;
   onOpen?: (open: boolean) => void;
   children: ReactNode;
 }) => (
   <Collapsible
+    defaultOpen={defaultOpen}
     onOpenChange={(next: boolean) => {
       onOpen?.(next);
     }}
     open={open}
   >
-    <CollapsibleTrigger className="hover:bg-muted -mx-1.5 flex min-h-9 w-[calc(100%+0.75rem)] items-center gap-2 rounded-md px-1.5 text-start text-sm font-medium">
+    <CollapsibleTrigger className="hover:bg-muted text-foreground -mx-1.5 flex min-h-9 w-[calc(100%+0.75rem)] items-center gap-2 rounded-md px-1.5 text-start text-sm font-medium">
       <ChevronRightIcon
         aria-hidden="true"
         className="urahn-disclosure text-muted-foreground size-4 shrink-0"

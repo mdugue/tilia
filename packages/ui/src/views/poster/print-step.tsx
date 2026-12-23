@@ -88,8 +88,10 @@ export const centimetres = (mm: number, locale: string): string =>
 
 /** The papers listed first: what a home printer and a copy shop have. */
 const COMMON_PAPER = /^A[2-4]/u;
-/** A paper named by its measures: they need not stand beside it again. */
-const NAMED_BY_SIZE = /^\d+x/u;
+const FRAME_SIZE = /^\d+x/u;
+/** A frame named by its measures: they need not stand beside it again, unless it lies across. */
+const saysItsSize = ({ panels, paper, width, height }: PaperFit): boolean =>
+  !panels && FRAME_SIZE.test(paper.id) && width <= height;
 
 /** Paper choices, each with how readable the names become on it. */
 export const PaperAdvice = ({
@@ -134,7 +136,7 @@ export const PaperAdvice = ({
         >
           <span className="flex items-baseline gap-2">
             <span className="font-medium">{paperName(fit, t)}</span>
-            {NAMED_BY_SIZE.test(fit.paper.id) ? null : (
+            {saysItsSize(fit) ? null : (
               <span className="text-xs tabular-nums opacity-75">
                 {measure(fit, fit.width)} × {measure(fit, fit.height)} cm
               </span>

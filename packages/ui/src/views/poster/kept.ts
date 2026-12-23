@@ -50,9 +50,8 @@ export interface LastPoster {
 }
 
 /** Where such a poster is found again. */
-export const addressOf = ({ format, ...poster }: LastPoster): Route => ({
+export const addressOf = (poster: LastPoster): Route => ({
   ...poster,
-  ...(format === "poster" ? {} : { format }),
   view: "poster",
 });
 
