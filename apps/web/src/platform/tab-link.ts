@@ -6,6 +6,11 @@
 // in line takes over; when it is hidden while another tab waits, it hands
 // the pool on (a phone stops hidden tabs). The databases of project folders
 // live in the leading tab's worker too, so that there is one copy of each.
+//
+// Which tab leads is decided by the state machine in `tab-machine.ts`; this
+// file carries out what it decides and passes the requests on.
+import { createActor } from "xstate";
+
 import type {
   RequestEnvelope,
   ResponseEnvelope,
@@ -13,6 +18,7 @@ import type {
 } from "./protocol";
 import { isResponseEnvelope, POOL_LOCK_NAME } from "./protocol";
 import type { WorkerPort } from "./rpc";
+import { createTabMachine } from "./tab-machine";
 
 /** How the tabs reach each other: a `BroadcastChannel`; tests pass a fake. */
 export interface ChannelPort {
@@ -41,6 +47,8 @@ export type LinkMessage =
   /** `shared`: the databases are on disk, so other tabs may use them. */
   | { kind: "lead"; tab: string; shared: boolean }
   | { kind: "resign"; tab: string }
+  /** The last leader is gone and `tab`, next in line, has no pool yet. */
+  | { kind: "vacant"; tab: string }
   | { kind: "changed"; project: string }
   | { kind: "here"; project: string; tab: string; reply?: boolean }
   | { kind: "gone"; project: string; tab: string }
@@ -80,6 +88,7 @@ const LINK_KINDS = new Set([
   "who",
   "lead",
   "resign",
+  "vacant",
   "changed",
   "here",
   "gone",
@@ -142,19 +151,6 @@ const lostAnswer = (
 
 /** How long a request waits for a tab to lead before it gives up. */
 const NO_LEADER_MS = 10_000;
-/** How long the channel gets to deliver what a resigning leader said. */
-const HANDOVER_SETTLE_MS = 100;
-/** How long a tab that took the pool over keeps it before handing it on. */
-const HANDOVER_COOLDOWN_MS = 5000;
-
-const pause = async (ms: number): Promise<void> => {
-  const { promise, resolve } = Promise.withResolvers<null>();
-  setTimeout(() => {
-    resolve(null);
-  }, ms);
-  await promise;
-};
-
 export const createTabLink = ({
   worker,
   channel,
@@ -173,29 +169,14 @@ export const createTabLink = ({
     }
   };
 
-  let leading = false;
-  /** Between deciding to hand the pool on and having done it. */
-  let stepping = false;
-  let leader: string | null = null;
-  /** The last leader let go in order: whatever it left unanswered, it never ran. */
-  let resigned = false;
-  let letGo: (() => void) | null = null;
-  /** Only a pool on disk can go to another tab; one in memory would be lost. */
-  let movable = false;
-  /** The leader's databases are in memory: this tab keeps its own. */
-  let alone = false;
-  /** This tab leads and knows whether its pool is on disk. */
-  let ready = false;
-  /** When this tab last took the pool over from another. */
-  let tookOverAt = 0;
-  let noLeader: ReturnType<typeof setTimeout> | null = null;
-
   /** How this tab opened its connections, to open them again elsewhere. */
   const opened = new Map<number, WorkerRequest>();
   /** Sent to the leading tab and not answered yet. */
   const sent = new Map<number, RequestEnvelope>();
   /** Waiting for a tab to lead. */
   const held: RequestEnvelope[] = [];
+  /** What other tabs asked while this one was handing the pool on. */
+  const askedMeanwhile: { envelope: RequestEnvelope; from: string }[] = [];
   /** Requests of the link itself (ids below 0): what to do with the answer. */
   const own = new Map<number, (response: ResponseEnvelope) => void>();
   let nextOwnId = -1;
@@ -258,18 +239,18 @@ export const createTabLink = ({
   });
   worker.addEventListener("error", (event) => {
     for (const [workerId, route] of routes) {
+      const response: ResponseEnvelope = {
+        error: `Database worker failed: ${event.message ?? "unknown error"}`,
+        id: route.id,
+        name: "DatabaseWorkerError",
+        ok: false,
+      };
       if (route.to !== null) {
         routes.delete(workerId);
-        channel.send({
-          kind: "answer",
-          response: {
-            error: `Database worker failed: ${event.message ?? "unknown error"}`,
-            id: route.id,
-            name: "DatabaseWorkerError",
-            ok: false,
-          },
-          to: route.to,
-        });
+        channel.send({ kind: "answer", response, to: route.to });
+      } else if (own.has(route.id)) {
+        routes.delete(workerId);
+        answer(route.request, response);
       }
     }
     for (const listener of listeners.error) {
@@ -310,22 +291,10 @@ export const createTabLink = ({
       tell(project);
     }
   };
-  /** The other tabs on screen: one of them should lead, not a hidden one. */
-  const shownTabs = new Set<string>();
   const sayShown = (): void => {
     channel.send({ kind: "seen", shown: shown(), tab });
   };
 
-  /** A leader that is followed without having resigned closed or crashed. */
-  const leftWithoutWord = (next: string): void => {
-    if (leader === null || leader === next || leader === tab || resigned) {
-      return;
-    }
-    shownTabs.delete(leader);
-    for (const project of visitors.keys()) {
-      depart(project, leader);
-    }
-  };
   /** Tells the others which projects this tab has open, or that it left. */
   const sayOfAll = (kind: "here" | "gone"): void => {
     for (const project of visits.keys()) {
@@ -359,211 +328,164 @@ export const createTabLink = ({
     channel.send({ from: tab, kind: "ask", ...envelope });
   };
 
-  /**
-   * What goes to a new leader: the connections of this tab first,
-   * then what the last one left unanswered, then what waited.
-   */
-  const carryOver = (): RequestEnvelope[] => {
-    const again: RequestEnvelope[] = [...opened.values()].map((request) =>
-      ownRequest(request)
-    );
-    for (const envelope of sent.values()) {
-      if (resigned || envelope.request.type !== "batch") {
-        again.push(envelope);
-      } else {
-        answer(envelope.request, lostAnswer(envelope.id));
+  let patience: ReturnType<typeof setTimeout> | null = null;
+  /** Gives up on what waits for a leader when none comes. */
+  const waitForLeader = (): void => {
+    patience ??= setTimeout(() => {
+      patience = null;
+      if (tabs.getSnapshot().matches("handingOver")) {
+        // This tab still has the pool: it either stays or somebody waits.
+        waitForLeader();
+        return;
       }
-    }
-    again.push(...held);
-    sent.clear();
-    held.length = 0;
-    resigned = false;
-    return again;
+      for (const envelope of held.splice(0)) {
+        answer(envelope.request, lostAnswer(envelope.id, "tab-unresponsive"));
+      }
+    }, NO_LEADER_MS);
   };
-
-  const follow = (next: string): void => {
-    leftWithoutWord(next);
-    leader = next;
-    for (const envelope of carryOver()) {
-      ask(envelope);
+  const hold = (envelopes: Iterable<RequestEnvelope>): void => {
+    held.push(...envelopes);
+    if (held.length > 0) {
+      waitForLeader();
     }
   };
-
-  const foundLeader = (): void => {
-    if (noLeader) {
-      clearTimeout(noLeader);
-      noLeader = null;
+  const takeHeld = (): RequestEnvelope[] => {
+    if (patience) {
+      clearTimeout(patience);
+      patience = null;
     }
+    return held.splice(0);
   };
 
-  const lead = (takeover: boolean): void => {
-    foundLeader();
-    leftWithoutWord(tab);
-    leading = true;
-    ready = false;
-    leader = tab;
-    tookOverAt = takeover ? Date.now() : 0;
-    const again = carryOver();
-    toWorker(
-      ownRequest({ takeover, type: "init" }, (response) => {
-        movable = response.ok && isOnDisk(response.result);
-        ready = true;
-        channel.send({ kind: "lead", shared: movable, tab });
-        void handOver();
-      }),
-      null
-    );
-    for (const envelope of again) {
-      toWorker(envelope, null);
+  /** Asks this tab's worker something the link itself needs to know. */
+  const askWorker = async (request: WorkerRequest): Promise<unknown> => {
+    const { promise, resolve } = Promise.withResolvers<ResponseEnvelope>();
+    toWorker(ownRequest(request, resolve), null);
+    const response = await promise;
+    if (!response.ok) {
+      throw new Error(response.error);
     }
+    return response.result;
   };
 
-  /**
-   * The leader keeps its databases in memory (no lasting storage in this
-   * browser): they would be gone with it, so this tab keeps its own.
-   */
-  const goAlone = (): void => {
-    foundLeader();
-    alone = true;
-    leading = true;
-    leader = tab;
-    for (const envelope of carryOver()) {
-      toWorker(envelope, null);
-    }
-  };
-
-  const holdAsLeader = async (takeover: boolean): Promise<void> => {
-    if (alone) {
+  /** Lets go of the lock; `null` while this tab does not hold it. */
+  let unlock: (() => void) | null = null;
+  const holdLock = async (takeover: boolean): Promise<void> => {
+    if (tabs.getSnapshot().matches("alone")) {
       return;
     }
-    // A resign sent just before the lock came free may still be on its way.
-    if (takeover) {
-      await pause(HANDOVER_SETTLE_MS);
-    }
     const { promise, resolve } = Promise.withResolvers<null>();
-    letGo = () => {
+    unlock = () => {
       resolve(null);
     };
-    lead(takeover);
+    tabs.send({ takeover, type: "granted" });
     await promise;
   };
-
   /** Queues for the pool; whoever gets it after waiting takes it over. */
-  const waitToLead = (): void => {
+  const queueForLock = (): void => {
     locks
       ?.acquire(true, async () => {
-        await holdAsLeader(true);
+        await holdLock(true);
       })
       .catch(() => null);
   };
 
+  const tabs = createActor(
+    createTabMachine({
+      leaderGone: (leader, orderly) => {
+        const lost: RequestEnvelope[] = [];
+        const again: RequestEnvelope[] = [];
+        for (const envelope of sent.values()) {
+          const unsure = !orderly && envelope.request.type === "batch";
+          (unsure ? lost : again).push(envelope);
+        }
+        sent.clear();
+        hold(again);
+        for (const envelope of lost) {
+          answer(envelope.request, lostAnswer(envelope.id));
+        }
+        if (!orderly) {
+          for (const project of visitors.keys()) {
+            depart(project, leader);
+          }
+        }
+      },
+      letGo: () => {
+        unlock?.();
+        unlock = null;
+      },
+      lockWanted: async () =>
+        // Without a lock to pass on (no Web Locks) every tab leads for itself.
+        unlock !== null && ((await locks?.wanted()) ?? false),
+      moveTo: (place) => {
+        const reopened = [...opened.values()].map((request) =>
+          ownRequest(request)
+        );
+        for (const envelope of [...reopened, ...takeHeld()]) {
+          if (place === "leader") {
+            ask(envelope);
+          } else {
+            toWorker(envelope, null);
+          }
+        }
+      },
+      queueForLock,
+      releasePool: async () => {
+        const released = await askWorker({ type: "release" });
+        return released === true;
+      },
+      sayLead: (shared) => {
+        channel.send({ kind: "lead", shared, tab });
+      },
+      sayResign: () => {
+        // The other tabs ask the next leader again.
+        askedMeanwhile.length = 0;
+        channel.send({ kind: "resign", tab });
+      },
+      sayVacant: () => {
+        channel.send({ kind: "vacant", tab });
+      },
+      startPool: async (takeover) =>
+        isOnDisk(await askWorker({ takeover, type: "init" }))
+          ? "disk"
+          : "memory",
+      stay: () => {
+        for (const envelope of takeHeld()) {
+          toWorker(envelope, null);
+        }
+        for (const { envelope, from } of askedMeanwhile.splice(0)) {
+          toWorker(envelope, from);
+        }
+      },
+    }),
+    { input: { shown: shown() } }
+  );
+
   const claim = async (): Promise<void> => {
     if (!locks) {
-      lead(false);
+      tabs.send({ takeover: false, type: "granted" });
       return;
     }
     try {
       await locks.acquire(false, async (granted) => {
         if (granted) {
-          await holdAsLeader(false);
+          await holdLock(false);
           return;
         }
-        waitToLead();
+        queueForLock();
       });
     } catch {
       // Web Locks that refuse (a sandboxed page): this tab simply leads.
-      if (!leading) {
-        lead(false);
-      }
-    }
-  };
-
-  /** What other tabs asked while this one was handing the pool on. */
-  const askedMeanwhile: { envelope: RequestEnvelope; from: string }[] = [];
-
-  /** Hands the pool on to a tab that waits for it. */
-  const resign = (): void => {
-    stepping = true;
-    toWorker(
-      ownRequest({ type: "release" }, (response) => {
-        stepping = false;
-        const asked = askedMeanwhile.splice(0);
-        // Databases in memory cannot move, nor a folder that cannot be
-        // written now: then this tab keeps leading and answers after all.
-        if (!(response.ok && response.result === true)) {
-          for (const envelope of held.splice(0)) {
-            toWorker(envelope, null);
-          }
-          for (const { envelope, from } of asked) {
-            toWorker(envelope, from);
-          }
-          return;
-        }
-        // Otherwise the other tabs ask the next leader again.
-        leading = false;
-        ready = false;
-        leader = null;
-        resigned = true;
-        channel.send({ kind: "resign", tab });
-        letGo?.();
-        letGo = null;
-        waitToLead();
-      }),
-      null
-    );
-  };
-
-  /**
-   * A hidden tab may be stopped (a phone does that), so it leads only while
-   * no other tab is on screen. The lock may go to another hidden tab first,
-   * which then hands it on in turn.
-   */
-  // Without a lock to pass on (no Web Locks) every tab leads for itself.
-  const mayHandOver = (): boolean =>
-    !shown() &&
-    leading &&
-    letGo !== null &&
-    movable &&
-    !stepping &&
-    shownTabs.size > 0 &&
-    Date.now() - tookOverAt > HANDOVER_COOLDOWN_MS;
-
-  const handOver = async (): Promise<void> => {
-    // A tab on screen that is not waiting (gone without a word) gets nothing.
-    if (mayHandOver() && (await locks?.wanted()) && mayHandOver()) {
-      resign();
+      tabs.send({ takeover: false, type: "granted" });
     }
   };
 
   const hearAsk = (data: Extract<LinkMessage, { kind: "ask" }>): void => {
-    if (alone) {
-      return;
-    }
-    if (leading && stepping) {
-      askedMeanwhile.push({ envelope: data, from: data.from });
-    } else if (leading) {
+    const state = tabs.getSnapshot();
+    if (state.hasTag("serving")) {
       toWorker(data, data.from);
-    }
-  };
-
-  const hearLead = (data: Extract<LinkMessage, { kind: "lead" }>): void => {
-    if (leading || data.tab === leader) {
-      return;
-    }
-    if (data.shared) {
-      foundLeader();
-      follow(data.tab);
-    } else {
-      goAlone();
-    }
-  };
-
-  const hearSeen = (data: Extract<LinkMessage, { kind: "seen" }>): void => {
-    if (data.shown) {
-      shownTabs.add(data.tab);
-      void handOver();
-    } else {
-      shownTabs.delete(data.tab);
+    } else if (state.matches("handingOver")) {
+      askedMeanwhile.push({ envelope: data, from: data.from });
     }
   };
 
@@ -588,21 +510,17 @@ export const createTabLink = ({
         return;
       }
       case "who": {
-        if (leading && ready) {
-          channel.send({ kind: "lead", shared: movable, tab });
-        }
+        tabs.send({ type: "who" });
         sayShown();
         return;
       }
       case "lead": {
-        hearLead(data);
+        tabs.send({ shared: data.shared, tab: data.tab, type: "lead" });
         return;
       }
-      case "resign": {
-        if (data.tab === leader) {
-          leader = null;
-          resigned = true;
-        }
+      case "resign":
+      case "vacant": {
+        tabs.send({ tab: data.tab, type: data.kind });
         return;
       }
       case "changed": {
@@ -617,7 +535,7 @@ export const createTabLink = ({
         return;
       }
       case "seen": {
-        hearSeen(data);
+        tabs.send({ shown: data.shown, tab: data.tab, type: "seen" });
         break;
       }
       default: {
@@ -629,7 +547,7 @@ export const createTabLink = ({
   if (typeof document !== "undefined") {
     document.addEventListener("visibilitychange", () => {
       sayShown();
-      void handOver();
+      tabs.send({ shown: shown(), type: "shown" });
     });
   }
   // A page kept for the back button is gone until it is shown again.
@@ -639,7 +557,7 @@ export const createTabLink = ({
       channel.send({ kind: "seen", shown: false, tab });
       // The connections of a following tab live on in the leading one. A
       // folder's stay: the worker writes it after each change anyway.
-      if (!leading) {
+      if (tabs.getSnapshot().matches("following")) {
         for (const [db, request] of opened) {
           if (request.type === "open") {
             tellLeader({ db, type: "close" });
@@ -651,7 +569,7 @@ export const createTabLink = ({
       if (event.persisted) {
         sayOfAll("here");
         sayShown();
-        if (!leading) {
+        if (tabs.getSnapshot().matches("following")) {
           for (const request of opened.values()) {
             if (request.type === "open") {
               ask(ownRequest(request));
@@ -661,34 +579,23 @@ export const createTabLink = ({
       }
     });
   }
+  tabs.start();
   void claim();
   channel.send({ kind: "who" });
   sayShown();
-
-  /** Gives up on what waits for a leader when none comes. */
-  const waitForLeader = (): void => {
-    noLeader ??= setTimeout(() => {
-      noLeader = null;
-      if (leader === null) {
-        for (const envelope of held.splice(0)) {
-          answer(envelope.request, lostAnswer(envelope.id, "tab-unresponsive"));
-        }
-      }
-    }, NO_LEADER_MS);
-  };
 
   const port: WorkerPort = {
     addEventListener: (type, listener) => {
       listeners[type].push(listener);
     },
     postMessage: (envelope, transfer) => {
-      if (staysHere(envelope.request) || (leading && !stepping)) {
+      const state = tabs.getSnapshot();
+      if (staysHere(envelope.request) || state.hasTag("here")) {
         toWorker(envelope, null, transfer);
-      } else if (leader !== null && !leading) {
+      } else if (state.matches("following")) {
         ask(envelope);
       } else {
-        held.push(envelope);
-        waitForLeader();
+        hold([envelope]);
       }
     },
   };
