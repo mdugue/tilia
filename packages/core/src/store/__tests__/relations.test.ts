@@ -4,7 +4,7 @@ import { getTableName } from "drizzle-orm";
 
 import { createDemoTree } from "../../demo";
 import { mergeOf, mergeRecords } from "../../duplicates";
-import { mediaItems } from "../../schema";
+import { families, familyChildren, mediaItems } from "../../schema";
 import { loadRows } from "../../snapshot";
 import type { TreeRows, TreeSnapshot } from "../../snapshot";
 import { createBunSqliteTestAdapter } from "../../testing";
@@ -23,6 +23,7 @@ import {
 } from "../commands";
 import { applyActions, diffRows, recordAction } from "../draft";
 import { mergePersons } from "../merge";
+import { mergeFamilies } from "../merge-families";
 import { BELONGINGS, MENTIONS, sqlColumn } from "../relations";
 import { openTreeStore } from "../store";
 import { DOMAIN_TABLES, tableInfo } from "../tables";
@@ -190,6 +191,20 @@ test("a draft shows what deleting will do to the stored rows", async () => {
   }
 });
 
+/** Another family of the first couple with a child, with the same child. */
+const familyTwice = (tx: Tx, snapshot: TreeSnapshot): void => {
+  const [child] = [...snapshot.families.keys()].flatMap(
+    (id) => snapshot.childrenByFamily.get(id)?.slice(0, 1) ?? []
+  );
+  const familyId = tx.insert(families, { type: "unknown" });
+  const rowId = tx.insert(familyChildren, {
+    childId: child?.childId ?? "",
+    familyId,
+  });
+  addNote(tx, { id: familyId, kind: "family" }, "Zweitschrift");
+  addNote(tx, { id: rowId, kind: "family_child" }, "Zweitschrift");
+};
+
 const MERGES: [string, (tx: Tx, snapshot: TreeSnapshot) => void][] = [
   [
     "persons",
@@ -198,6 +213,18 @@ const MERGES: [string, (tx: Tx, snapshot: TreeSnapshot) => void][] = [
         .filter(({ sex }) => sex === "F")
         .map(({ id }) => id);
       mergePersons(tx, snapshot, first, second);
+    },
+  ],
+  [
+    "families with the same child",
+    (tx, snapshot) => {
+      const [child] = [...snapshot.families.keys()].flatMap(
+        (id) => snapshot.childrenByFamily.get(id)?.slice(0, 1) ?? []
+      );
+      const [first = "", second = ""] = (
+        snapshot.familiesByChild.get(child?.childId ?? "") ?? []
+      ).map((row) => row.familyId);
+      mergeFamilies(tx, snapshot, first, [second]);
     },
   ],
   ...(["place", "source", "repository"] as const).map(
@@ -226,6 +253,10 @@ test.each(MERGES)("merged %s leave nothing behind", async (_name, merge) => {
   const before = await store.rows();
   await store.write((tx) => {
     annotate(tx, before);
+  });
+  const first = await store.snapshot();
+  await store.write((tx) => {
+    familyTwice(tx, first);
   });
   const snapshot = await store.snapshot();
   await store.write((tx) => {

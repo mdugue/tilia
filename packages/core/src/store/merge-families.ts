@@ -159,9 +159,8 @@ interface Kept {
   /** Child person → row id. */
   childRows: Map<string, string>;
   sortOrder: number;
-  /** Target key → citations already linked there. */
-  cited: Map<string, Set<string>>;
-  media: Set<string>;
+  /** Target key → citations and media already linked there. */
+  linked: Map<string, Set<string>>;
   identities: string[];
   extensions: Family["extensions"];
   type: Family["type"];
@@ -171,42 +170,43 @@ const keptOf = (snapshot: TreeSnapshot, keep: Family): Kept => {
   const children = snapshot.childrenByFamily.get(keep.id) ?? [];
   return {
     childRows: new Map(children.map((child) => [child.childId, child.id])),
-    cited: new Map(),
     extensions: keep.extensions,
     familyId: keep.id,
     identities: [],
-    media: new Set(
-      (snapshot.mediaLinksByTarget.get(targetKey("family", keep.id)) ?? []).map(
-        (link) => link.mediaId
-      )
-    ),
+    linked: new Map(),
     partners: partnerMap(snapshot, keep.id),
     sortOrder: Math.max(-1, ...children.map((child) => child.sortOrder)) + 1,
     type: keep.type,
   };
 };
 
-const citedAt = (
+const linkedAt = (
   snapshot: TreeSnapshot,
   kept: Kept,
   kind: TargetKind,
   id: string
 ): Set<string> => {
   const key = targetKey(kind, id);
-  let cited = kept.cited.get(key);
-  if (!cited) {
-    cited = new Set(
-      (snapshot.citationLinksByTarget.get(key) ?? []).map(
+  let linked = kept.linked.get(key);
+  if (!linked) {
+    linked = new Set([
+      ...(snapshot.citationLinksByTarget.get(key) ?? []).map(
         (link) => link.citationId
-      )
-    );
-    kept.cited.set(key, cited);
+      ),
+      ...(snapshot.mediaLinksByTarget.get(key) ?? []).map(
+        (link) => link.mediaId
+      ),
+    ]);
+    kept.linked.set(key, linked);
   }
-  return cited;
+  return linked;
 };
 
-/** Moves the citations of one row to another; one already there stays. */
-const moveCitationsTo = (
+/**
+ * Moves citations, media and notes of one row to another; a link already
+ * there stays once, also one that came from a family taken in before.
+ */
+const moveLinksTo = (
   tx: Tx,
   snapshot: TreeSnapshot,
   kept: Kept,
@@ -214,16 +214,28 @@ const moveCitationsTo = (
   fromId: string,
   toId: string
 ): void => {
-  const cited = citedAt(snapshot, kept, kind, toId);
-  for (const link of snapshot.citationLinksByTarget.get(
-    targetKey(kind, fromId)
-  ) ?? []) {
-    if (cited.has(link.citationId)) {
-      tx.remove(citationLinks, link.id);
+  const from = targetKey(kind, fromId);
+  const linked = linkedAt(snapshot, kept, kind, toId);
+  const move = (
+    table: typeof citationLinks | typeof mediaLinks,
+    linkId: string,
+    what: string
+  ): void => {
+    if (linked.has(what)) {
+      tx.remove(table, linkId);
     } else {
-      cited.add(link.citationId);
-      tx.update(citationLinks, link.id, { targetId: toId });
+      linked.add(what);
+      tx.update(table, linkId, { targetId: toId });
     }
+  };
+  for (const link of snapshot.citationLinksByTarget.get(from) ?? []) {
+    move(citationLinks, link.id, link.citationId);
+  }
+  for (const link of snapshot.mediaLinksByTarget.get(from) ?? []) {
+    move(mediaLinks, link.id, link.mediaId);
+  }
+  for (const note of snapshot.notesByTarget.get(from) ?? []) {
+    tx.update(researchNotes, note.id, { targetId: toId });
   }
 };
 
@@ -259,8 +271,8 @@ const moveChildren = (
   for (const child of snapshot.childrenByFamily.get(otherId) ?? []) {
     const keptRow = kept.childRows.get(child.childId);
     if (keptRow) {
-      // The citations of the parentage stay, at the row that is kept.
-      moveCitationsTo(tx, snapshot, kept, "family_child", child.id, keptRow);
+      // What proves the parentage stays, at the row that is kept.
+      moveLinksTo(tx, snapshot, kept, "family_child", child.id, keptRow);
       tx.remove(familyChildren, child.id);
     } else {
       kept.childRows.set(child.childId, child.id);
@@ -271,27 +283,6 @@ const moveChildren = (
       });
       kept.sortOrder += 1;
     }
-  }
-};
-
-const moveFamilyLinks = (
-  tx: Tx,
-  snapshot: TreeSnapshot,
-  kept: Kept,
-  otherId: string
-): void => {
-  const from = targetKey("family", otherId);
-  moveCitationsTo(tx, snapshot, kept, "family", otherId, kept.familyId);
-  for (const link of snapshot.mediaLinksByTarget.get(from) ?? []) {
-    if (kept.media.has(link.mediaId)) {
-      tx.remove(mediaLinks, link.id);
-    } else {
-      kept.media.add(link.mediaId);
-      tx.update(mediaLinks, link.id, { targetId: kept.familyId });
-    }
-  }
-  for (const note of snapshot.notesByTarget.get(from) ?? []) {
-    tx.update(researchNotes, note.id, { targetId: kept.familyId });
   }
 };
 
@@ -307,7 +298,7 @@ const takeIn = (
   for (const event of snapshot.eventsByFamily.get(other.id) ?? []) {
     tx.update(events, event.id, { familyId: kept.familyId });
   }
-  moveFamilyLinks(tx, snapshot, kept, other.id);
+  moveLinksTo(tx, snapshot, kept, "family", other.id, kept.familyId);
   kept.identities.push(...identitiesOf(other));
   kept.extensions = extensionsTakingIn(
     { extensions: kept.extensions, id: kept.familyId },

@@ -1524,22 +1524,17 @@ export const writeMerge = (tx: Tx, plan: MergePlan): void => {
     tx.setMeta(key, value);
   }
   const { removals } = plan;
-  for (const id of removals.names) {
-    deleteName(tx, id);
-  }
-  for (const id of removals.events) {
-    deleteEvent(tx, id);
-  }
-  for (const id of removals.children) {
-    removeChild(tx, id);
-  }
-  for (const id of removals.families) {
-    deleteFamily(tx, id);
-  }
-  for (const id of removals.persons) {
-    deletePerson(tx, id);
-  }
-  for (const id of removals.media) {
-    deleteMedia(tx, id);
+  const goes = [
+    [deleteName, removals.names],
+    [deleteEvent, removals.events],
+    [removeChild, removals.children],
+    [deleteFamily, removals.families],
+    [deletePerson, removals.persons],
+    [deleteMedia, removals.media],
+  ] as const;
+  for (const [remove, ids] of goes) {
+    for (const id of ids) {
+      remove(tx, id);
+    }
   }
 };

@@ -5,7 +5,13 @@ import type { UrahnDb } from "../db/client";
 import { uuidv7 } from "../ids";
 import type { SqlStatement, SqlValue } from "../ports";
 import { events, persons, posterDesigns } from "../schema";
-import { BELONGINGS, MENTIONS, PRINCIPAL, sqlColumn } from "./relations";
+import {
+  BELONGINGS,
+  belongingWhere,
+  MENTIONS,
+  PRINCIPAL,
+  sqlColumn,
+} from "./relations";
 import type { Belonging } from "./relations";
 import { reindexStatements } from "./search";
 import type { IdFilter, SearchKind } from "./search";
@@ -90,24 +96,11 @@ const REINDEX_RULES: Record<
 };
 
 /** Rows that name one of the rows `owners` selects, see `BELONGINGS`. */
-const belongingFilter = (
-  { column, except, of, only, table }: Belonging,
-  owners: IdFilter
-): IdFilter => {
-  const conditions = [
-    `${sqlColumn(table, column)} IN (SELECT id FROM ${tableInfo(of).name} WHERE ${owners.sql})`,
-  ];
-  const params = [...owners.params];
-  if (only) {
-    conditions.push(`${sqlColumn(table, only.column)} = ?`);
-    params.push(only.value);
-  }
-  if (except) {
-    conditions.push(`${sqlColumn(table, except.column)} <> ?`);
-    params.push(except.value);
-  }
-  return { params, sql: `(${conditions.join(" AND ")})` };
-};
+const belongingFilter = (belonging: Belonging, owners: IdFilter): IdFilter =>
+  belongingWhere(belonging, {
+    params: owners.params,
+    sql: `IN (SELECT id FROM ${tableInfo(belonging.of).name} WHERE ${owners.sql})`,
+  });
 
 /** Events about this person and nobody else, see `allThatGoes`. */
 const ownEventsFilter = (personId: string): IdFilter => ({
@@ -244,8 +237,6 @@ export interface Tx {
   removeRecord: (table: DomainTable, id: string) => void;
   /** Soft-deletes one row and nothing else: a link, a row merged away. */
   remove: (table: DomainTable, id: string) => void;
-  /** Soft-deletes every live row whose columns have the given values. */
-  removeMatching: <T extends DomainTable>(table: T, match: RowMatch<T>) => void;
   /**
    * Has every kept design say `toId` wherever it says `fromId`: around
    * whom it is, whom it marks and whom it leaves out.
@@ -387,10 +378,6 @@ export class SqlTx implements Tx {
       params: [...set.params, this.now, ...live.params],
       sql: `UPDATE ${tableInfo(table).name} SET ${set.sql}, updated_at = ? WHERE ${live.sql}`,
     });
-  }
-
-  removeMatching<T extends DomainTable>(table: T, match: RowMatch<T>): void {
-    this.removeWhere(table, matchFilter(table, match));
   }
 
   removeRecord(table: DomainTable, id: string): void {

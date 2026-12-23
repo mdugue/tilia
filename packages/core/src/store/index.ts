@@ -1,7 +1,6 @@
 export * from "./commands";
 export * from "./draft";
 export * from "./draft-unsupported";
-export * from "./relations";
 export * from "./search";
 export * from "./store";
 export * from "./tables";

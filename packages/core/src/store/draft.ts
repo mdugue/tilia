@@ -38,7 +38,6 @@ export type DraftOp =
   | { op: "updateMatching"; table: DomainTable; match: Values; patch: Values }
   | { op: "removeRecord"; table: DomainTable; id: string }
   | { op: "remove"; table: DomainTable; id: string }
-  | { op: "removeMatching"; table: DomainTable; match: Values }
   | { op: "repointDesigns"; fromId: string; toId: string }
   | { op: "setMeta"; key: string; value: string }
   | { op: "reindexLater"; kind: SearchKind; id: string };
@@ -105,10 +104,6 @@ export class DraftTx implements Tx {
     this.ops.push({ id, op: "remove", table });
   }
 
-  removeMatching<T extends DomainTable>(table: T, match: RowMatch<T>): void {
-    this.ops.push({ match: { ...match }, op: "removeMatching", table });
-  }
-
   repointDesigns(fromId: string, toId: string): void {
     this.ops.push({ fromId, op: "repointDesigns", toId });
   }
@@ -163,10 +158,6 @@ export const replayActions = (
         }
         case "remove": {
           tx.remove(op.table, op.id);
-          break;
-        }
-        case "removeMatching": {
-          tx.removeMatching(op.table, op.match);
           break;
         }
         case "repointDesigns": {
@@ -294,33 +285,36 @@ const patched = (row: Row, patch: Values, now: number): Row => {
 const isOneOf = (ids: ReadonlySet<string>, value: unknown): boolean =>
   typeof value === "string" && ids.has(value);
 
-/** What the columns say that mention a row which goes (`MENTIONS`). */
-const withoutMentions = (tables: Tables, gone: ReadonlySet<string>) => {
-  const patches = new Map<RowKey, Map<string, Values>>();
+/** Empties the columns that mention a row which goes (`MENTIONS`). */
+const forgetMentions = (
+  tables: Tables,
+  gone: ReadonlySet<string>,
+  now: number
+): void => {
   for (const { becomes, column, of, table } of MENTIONS) {
     const key = rowKeyOf(table);
-    for (const row of tables[key]) {
-      const mentioned = row[column];
-      if (isOneOf(gone, mentioned)) {
-        const owner = tables[rowKeyOf(of)].find(({ id }) => id === mentioned);
-        const value = becomes === "inherits" ? (owner?.[column] ?? null) : null;
-        const byId = patches.get(key) ?? new Map<string, Values>();
-        patches.set(key, byId);
-        byId.set(row.id, { ...byId.get(row.id), [column]: value });
-      }
+    const mentions = (row: Row): boolean => isOneOf(gone, row[column]);
+    if (!tables[key].some(mentions)) {
+      continue;
     }
+    const inherited = new Map(
+      becomes === "inherits"
+        ? tables[rowKeyOf(of)]
+            .filter(({ id }) => gone.has(id))
+            .map((row): [unknown, unknown] => [row.id, row[column]])
+        : []
+    );
+    tables[key] = tables[key].map((row) =>
+      mentions(row)
+        ? patched(row, { [column]: inherited.get(row[column]) ?? null }, now)
+        : row
+    );
   }
-  return patches;
 };
 
 const removeRecord = (tables: Tables, id: string, now: number): void => {
   const gone = allThatGoes(rowsIn(tables), [id]);
-  for (const [key, patches] of withoutMentions(tables, gone)) {
-    tables[key] = tables[key].map((row) => {
-      const patch = patches.get(row.id);
-      return patch ? patched(row, patch, now) : row;
-    });
-  }
+  forgetMentions(tables, gone, now);
   for (const key of ROW_KEYS.values()) {
     if (tables[key].some((row) => gone.has(row.id))) {
       tables[key] = tables[key].filter((row) => !gone.has(row.id));
@@ -365,11 +359,6 @@ const applyOp = (
     case "remove": {
       const key = rowKeyOf(op.table);
       tables[key] = tables[key].filter((row) => row.id !== op.id);
-      break;
-    }
-    case "removeMatching": {
-      const key = rowKeyOf(op.table);
-      tables[key] = tables[key].filter((row) => !matches(row, op.match));
       break;
     }
     case "setMeta": {
@@ -506,12 +495,8 @@ const removerOf = (
     for (const op of action.ops) {
       const direct =
         op.op === "remove" && rowKeyOf(op.table) === key && op.id === row.id;
-      const matched =
-        op.op === "removeMatching" &&
-        rowKeyOf(op.table) === key &&
-        matches(row, op.match);
       const along = op.op === "removeRecord" && goneWith(op).has(row.id);
-      if (direct || matched || along) {
+      if (direct || along) {
         return action.id;
       }
     }

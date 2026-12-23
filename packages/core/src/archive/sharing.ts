@@ -2,7 +2,12 @@ import { getTableName } from "drizzle-orm";
 
 import type { SqlStatement } from "../ports";
 import { posterDesigns } from "../schema";
-import { BELONGINGS, MENTIONS, sqlColumn } from "../store/relations";
+import {
+  BELONGINGS,
+  belongingWhere,
+  MENTIONS,
+  sqlColumn,
+} from "../store/relations";
 import { rebuildSearchStatements } from "../store/search";
 import { META_KEYS } from "../store/store";
 import { DOMAIN_TABLES } from "../store/tables";
@@ -13,19 +18,14 @@ import { DOMAIN_TABLES } from "../store/tables";
  * too, and what only mentions one is emptied.
  */
 const repairStatements = (): SqlStatement[] => [
-  ...BELONGINGS.map(({ column, except, of, only, table }): SqlStatement => {
-    const conditions = [
-      `${sqlColumn(table, column)} NOT IN (SELECT id FROM ${getTableName(of)})`,
-    ];
-    if (only) {
-      conditions.push(`${sqlColumn(table, only.column)} = ?`);
-    }
-    if (except) {
-      conditions.push(`${sqlColumn(table, except.column)} <> ?`);
-    }
+  ...BELONGINGS.map((belonging): SqlStatement => {
+    const { params, sql } = belongingWhere(belonging, {
+      params: [],
+      sql: `NOT IN (SELECT id FROM ${getTableName(belonging.of)})`,
+    });
     return {
-      params: [only, except].flatMap((match) => (match ? [match.value] : [])),
-      sql: `DELETE FROM ${getTableName(table)} WHERE ${conditions.join(" AND ")}`,
+      params,
+      sql: `DELETE FROM ${getTableName(belonging.table)} WHERE ${sql}`,
     };
   }),
   ...MENTIONS.map(({ column, of, table }): SqlStatement => {

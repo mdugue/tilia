@@ -18,9 +18,11 @@ import {
   posterDesigns,
   repositories,
   sources,
+  TARGET_KINDS,
 } from "../schema";
 import type { ParticipantRole, TargetKind } from "../schema";
 import type { PosterDesign } from "../snapshot/types";
+import type { IdFilter } from "./search";
 import { LINK_TABLES } from "./tables";
 import type { DomainTable } from "./tables";
 
@@ -32,7 +34,7 @@ import type { DomainTable } from "./tables";
  */
 
 /** The table a polymorphic link (`target_kind`, `target_id`) points into. */
-export const TARGET_TABLES: Record<TargetKind, DomainTable> = {
+const TARGET_TABLES: Record<TargetKind, DomainTable> = {
   citation: citations,
   event: events,
   family: families,
@@ -50,14 +52,14 @@ export interface Belonging {
   table: DomainTable;
   column: string;
   of: DomainTable;
-  /** Only the rows that have this value in that column. */
-  only?: { column: string; value: string };
+  /** The table is one of links, and only those to a record of this kind. */
+  kind?: TargetKind;
   /** Not the rows that have this value in that column: they stay. */
   except?: { column: string; value: string };
 }
 
 /** Rows of `table` that name a row of `of` in `column` stay without it. */
-export interface Mention {
+interface Mention {
   table: DomainTable;
   column: string;
   of: DomainTable;
@@ -71,10 +73,10 @@ export interface Mention {
 /** Notes, scans and citation links of a record of any kind. */
 const linksTo = (): Belonging[] =>
   LINK_TABLES.flatMap((table) =>
-    Object.entries(TARGET_TABLES).map(([kind, of]) => ({
+    TARGET_KINDS.map((kind) => ({
       column: "targetId",
-      of,
-      only: { column: "targetKind", value: kind },
+      kind,
+      of: TARGET_TABLES[kind],
       table,
     }))
   );
@@ -143,23 +145,54 @@ export const sqlColumn = (table: DomainTable, column: string): string => {
   return found.name;
 };
 
+/**
+ * The rows of a belonging whose owner is `owner`, as a condition in SQL
+ * (`IN (…)`).
+ */
+export const belongingWhere = (
+  { column, except, kind, table }: Belonging,
+  owner: IdFilter
+): IdFilter => {
+  const conditions = [`${sqlColumn(table, column)} ${owner.sql}`];
+  const params = [...owner.params];
+  if (kind) {
+    conditions.push(`${sqlColumn(table, "targetKind")} = ?`);
+    params.push(kind);
+  }
+  if (except) {
+    conditions.push(`${sqlColumn(table, except.column)} <> ?`);
+    params.push(except.value);
+  }
+  return { params, sql: `(${conditions.join(" AND ")})` };
+};
+
 type Row = object & { id: string };
 
 const read = (row: object, column: string): unknown => Reflect.get(row, column);
 
 const goesWith = (
   row: Row,
-  { column, except, only }: Belonging,
+  { column, except }: Belonging,
   gone: ReadonlySet<string>
 ): boolean => {
   const owner = read(row, column);
   return (
     typeof owner === "string" &&
     gone.has(owner) &&
-    (!only || read(row, only.column) === only.value) &&
     (!except || read(row, except.column) !== except.value)
   );
 };
+
+/**
+ * The belongings, each column once: an id says by itself which table it is
+ * of, so rows in memory need not be asked for the kind of record they link.
+ */
+const COLUMNS = BELONGINGS.filter(
+  ({ column, table }, at) =>
+    BELONGINGS.findIndex(
+      (other) => other.table === table && other.column === column
+    ) === at
+);
 
 /**
  * The events that are about nobody else: an event of a person goes with the
@@ -170,20 +203,21 @@ const ownEventsOf = (
   rowsOf: (table: DomainTable) => readonly Row[],
   gone: ReadonlySet<string>
 ): string[] => {
-  const about = new Set<string>();
-  const others = new Set<string>();
-  for (const row of rowsOf(eventParticipants)) {
-    if (read(row, "role") === PRINCIPAL) {
-      const personId = read(row, "personId");
-      const eventId = String(read(row, "eventId"));
-      if (typeof personId === "string") {
-        (gone.has(personId) ? about : others).add(eventId);
-      }
-    }
-  }
+  const isGone = (row: Row): boolean => gone.has(String(read(row, "personId")));
+  const principals = rowsOf(eventParticipants).filter(
+    (row) => read(row, "role") === PRINCIPAL
+  );
+  const about = new Set(
+    principals.filter(isGone).map((row) => read(row, "eventId"))
+  );
   if (about.size === 0) {
     return [];
   }
+  const others = new Set(
+    principals
+      .filter((row) => about.has(read(row, "eventId")) && !isGone(row))
+      .map((row) => read(row, "eventId"))
+  );
   return rowsOf(events)
     .filter(
       (row) =>
@@ -202,10 +236,13 @@ export const allThatGoes = (
   ids: Iterable<string>
 ): Set<string> => {
   const gone = new Set(ids);
+  if (gone.size === 0) {
+    return gone;
+  }
   for (const id of ownEventsOf(rowsOf, gone)) {
     gone.add(id);
   }
-  for (const belonging of BELONGINGS) {
+  for (const belonging of COLUMNS) {
     for (const row of rowsOf(belonging.table)) {
       if (goesWith(row, belonging, gone)) {
         gone.add(row.id);

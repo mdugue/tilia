@@ -166,6 +166,32 @@ const moveCitations = (
   }
 };
 
+/** Moves citations, media and notes; a link already there stays once. */
+export const moveLinks = (
+  tx: Tx,
+  snapshot: TreeSnapshot,
+  kind: TargetKind,
+  keepId: string,
+  otherId: string
+): void => {
+  const from = targetKey(kind, otherId);
+  const to = targetKey(kind, keepId);
+  moveCitations(tx, snapshot, kind, otherId, keepId);
+  const shown = new Set(
+    (snapshot.mediaLinksByTarget.get(to) ?? []).map((link) => link.mediaId)
+  );
+  for (const link of snapshot.mediaLinksByTarget.get(from) ?? []) {
+    if (shown.has(link.mediaId)) {
+      tx.remove(mediaLinks, link.id);
+    } else {
+      tx.update(mediaLinks, link.id, { targetId: keepId });
+    }
+  }
+  for (const note of snapshot.notesByTarget.get(from) ?? []) {
+    tx.update(researchNotes, note.id, { targetId: keepId });
+  }
+};
+
 const moveFamilies = (
   tx: Tx,
   snapshot: TreeSnapshot,
@@ -194,38 +220,12 @@ const moveFamilies = (
   for (const child of snapshot.familiesByChild.get(otherId) ?? []) {
     const kept = childIn.get(child.familyId);
     if (kept) {
-      // The citations of the parentage stay, at the row that is kept.
-      moveCitations(tx, snapshot, "family_child", child.id, kept);
+      // What proves the parentage stays, at the row that is kept.
+      moveLinks(tx, snapshot, "family_child", kept, child.id);
       tx.remove(familyChildren, child.id);
     } else {
       tx.update(familyChildren, child.id, { childId: keepId });
     }
-  }
-};
-
-/** Moves citations, media and notes; a link already there stays once. */
-export const moveLinks = (
-  tx: Tx,
-  snapshot: TreeSnapshot,
-  kind: TargetKind,
-  keepId: string,
-  otherId: string
-): void => {
-  const from = targetKey(kind, otherId);
-  const to = targetKey(kind, keepId);
-  moveCitations(tx, snapshot, kind, otherId, keepId);
-  const shown = new Set(
-    (snapshot.mediaLinksByTarget.get(to) ?? []).map((link) => link.mediaId)
-  );
-  for (const link of snapshot.mediaLinksByTarget.get(from) ?? []) {
-    if (shown.has(link.mediaId)) {
-      tx.remove(mediaLinks, link.id);
-    } else {
-      tx.update(mediaLinks, link.id, { targetId: keepId });
-    }
-  }
-  for (const note of snapshot.notesByTarget.get(from) ?? []) {
-    tx.update(researchNotes, note.id, { targetId: keepId });
   }
 };
 
