@@ -81,14 +81,16 @@ export const MARK: MarkGeometry = {
 
 /**
  * The mark for 16 px slots and their multiples (browser tab, sidebar), set
- * by hand on a 16 unit grid: a one-pixel outer ring keeps both gaps open.
+ * by hand on a 16 unit grid. The thin outer ring keeps both gaps open; its
+ * 1.5 px are three whole pixels on a high-density screen, and at 16 px the
+ * softer inner edge closes the breaks a one-pixel circle has.
  */
 export const MARK_PIXEL: MarkGeometry = {
   center: 8,
   core: { cy: 12, radius: 2 },
   diameter: 16,
   rings: [
-    { cy: 8, radius: 8, stroke: 1 },
+    { cy: 8, radius: 8, stroke: 1.5 },
     { cy: 10, radius: 5, stroke: 2 },
   ],
 };
@@ -210,11 +212,11 @@ export const PAPER_LIGHT: PaperScheme = {
   top: "#f8f5ef",
 };
 export const PAPER_DARK: PaperScheme = {
-  edge: 0.3,
+  edge: 0.2,
   ground: "#24221e",
   ink: "#e6ddcd",
   shadow: "#000000",
-  shadowOpacity: [0.5, 0.55],
+  shadowOpacity: [0.18, 0.28],
   top: "#36322c",
 };
 

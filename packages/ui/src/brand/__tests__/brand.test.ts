@@ -49,7 +49,8 @@ test.each(SMALL_RADII)(
       core.radius,
       ...rings.flatMap(({ cy, radius, stroke }) => [cy, radius, stroke]),
     ]) {
-      expect(Number.isInteger(value)).toBe(true);
+      // Whole pixels; `MARK_PIXEL` (8) also uses halves, whole at 2x.
+      expect(Number.isInteger(size === 8 ? value * 2 : value)).toBe(true);
     }
     const middleTop = middle.cy - middle.radius;
     const middleBottom = middle.cy + middle.radius;
