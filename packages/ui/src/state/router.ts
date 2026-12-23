@@ -18,7 +18,7 @@ import {
   spendDrill,
 } from "./morph-sources";
 import type { DrillKind, MorphPage } from "./morph-sources";
-import { SESSION_KEYS } from "./storage-keys";
+import { sessionValue } from "./storage-keys";
 
 export type Route =
   | { view: "overview" }
@@ -338,31 +338,12 @@ const indexOfState = (state: unknown): number | null => {
   return typeof value === "number" ? value : null;
 };
 
-/**
- * The furthest history position of this tab. A browser that blocks storage
- * throws at the first touch; then it is known until the next reload.
- */
-const storedTop = {
-  read: (): number => {
-    try {
-      return Number(sessionStorage.getItem(SESSION_KEYS.historyTop)) || 0;
-    } catch {
-      return 0;
-    }
-  },
-  write: (value: number): void => {
-    try {
-      sessionStorage.setItem(SESSION_KEYS.historyTop, String(value));
-    } catch {
-      // Blocked: only the forward button after a reload depends on it.
-    }
-  },
-};
+const historyTop = sessionValue("historyTop");
 
 let position = indexOfState(globalThis.history?.state) ?? 0;
 /** The history position of the page React currently shows. */
 let shownPosition = position;
-let top = Math.max(position, storedTop.read());
+let top = Math.max(position, Number(historyTop.get()) || 0);
 const historyListeners = new Set<() => void>();
 /** The hash of each history entry seen in this session, by position. */
 const hashAt = new Map<number, string>([
@@ -495,7 +476,7 @@ const trackHistory = (event: Event): void => {
     top = Math.max(top, position);
   }
   hashAt.set(position, globalThis.location.hash);
-  storedTop.write(top);
+  historyTop.set(String(top));
   for (const listener of historyListeners) {
     listener();
   }

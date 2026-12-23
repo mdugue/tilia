@@ -15,6 +15,8 @@ import type { Person, TreeSnapshot } from "../snapshot/types";
 import { addEvent } from "./commands";
 import {
   childForBoth,
+  foldInto,
+  joinedNodes,
   LinkMover,
   participantForBoth,
   saysAll,
@@ -92,18 +94,15 @@ const moveParticipations = (
 ): void => {
   const there = [...(snapshot.participationsByPerson.get(keepId) ?? [])];
   for (const entry of snapshot.participationsByPerson.get(otherId) ?? []) {
-    const index = there.findIndex(
-      (kept) =>
-        kept.eventId === entry.eventId &&
-        kept.role === entry.role &&
-        participantForBoth(kept, entry) !== null
+    const twin = foldInto(
+      there,
+      entry,
+      (kept) => kept.eventId === entry.eventId && kept.role === entry.role,
+      participantForBoth
     );
-    const twin = there[index];
-    const both = twin && participantForBoth(twin, entry);
-    if (twin && both) {
-      if (!saysAll(twin, both)) {
-        there[index] = { ...twin, ...both };
-        tx.update(eventParticipants, twin.id, both);
+    if (twin) {
+      if (twin.patch) {
+        tx.update(eventParticipants, twin.id, twin.patch);
       }
       tx.remove(eventParticipants, entry.id);
     } else {
@@ -127,7 +126,7 @@ const moveAssociations = (
   const there = [
     ...(snapshot.associationsByPerson.get(keepId) ?? []),
     ...(snapshot.associationsByAssociate.get(keepId) ?? []),
-  ].filter((tie) => tie.personId !== otherId && tie.associateId !== otherId);
+  ];
   const moved = (id: string): string => (id === otherId ? keepId : id);
   const ties = [
     ...(snapshot.associationsByPerson.get(otherId) ?? []),
@@ -141,21 +140,22 @@ const moveAssociations = (
     seen.add(tie.id);
     const personId = moved(tie.personId);
     const associateId = moved(tie.associateId);
-    const index = there.findIndex(
+    if (personId === associateId) {
+      tx.remove(personAssociations, tie.id);
+      continue;
+    }
+    const twin = foldInto(
+      there,
+      tie,
       (kept) =>
         kept.personId === personId &&
         kept.associateId === associateId &&
-        kept.role === tie.role &&
-        tieForBoth(kept, tie) !== null
+        kept.role === tie.role,
+      tieForBoth
     );
-    const twin = there[index];
-    const both = twin && tieForBoth(twin, tie);
-    if (personId === associateId) {
-      tx.remove(personAssociations, tie.id);
-    } else if (twin && both) {
-      if (!saysAll(twin, both)) {
-        there[index] = { ...twin, ...both };
-        tx.update(personAssociations, twin.id, both);
+    if (twin) {
+      if (twin.patch) {
+        tx.update(personAssociations, twin.id, twin.patch);
       }
       tx.remove(personAssociations, tie.id);
     } else {
@@ -268,17 +268,10 @@ export const extensionsTakingIn = (
   const added: GedcomExtensionNode[] = [...new Set(identities)]
     .filter((value) => value && !known.has(value))
     .map((value) => ({ read: true, tag: "UID", value }));
-  const kept = new Set(
-    (keep.extensions ?? []).map((node) => JSON.stringify(node))
-  );
-  for (const node of carried ?? []) {
-    if (node.tag !== "UID" && !kept.has(JSON.stringify(node))) {
-      added.push(node);
-    }
-  }
-  return added.length > 0
-    ? [...(keep.extensions ?? []), ...added]
-    : keep.extensions;
+  return joinedNodes(keep.extensions, [
+    ...added,
+    ...(carried ?? []).filter((node) => node.tag !== "UID"),
+  ]);
 };
 
 /** The identities a file gave a record: none it did not write itself. */

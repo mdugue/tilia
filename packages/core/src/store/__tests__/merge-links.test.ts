@@ -45,10 +45,25 @@ const addTwins = (tx: Tx) => ({
   other: addPerson(tx, { name: { given: "Anna" } }),
 });
 
-test("a picture at both persons keeps the region and caption of either", async () => {
+type Twins = ReturnType<typeof addTwins>;
+
+/** Two records of one person, told by `arrange` and merged. */
+const mergedTwins = async (arrange: (tx: Tx, twins: Twins) => void) => {
   const store = await open();
-  const ids = await store.write((tx) => {
-    const { kept, other } = addTwins(tx);
+  const twins = await store.write((tx) => {
+    const added = addTwins(tx);
+    arrange(tx, added);
+    return added;
+  });
+  const before = await store.snapshot();
+  await store.write((tx) => {
+    mergePersons(tx, before, twins.kept, twins.other);
+  });
+  return { after: await store.snapshot(), kept: twins.kept };
+};
+
+test("a picture at both persons keeps the region and caption of either", async () => {
+  const { after, kept: keptId } = await mergedTwins((tx, { kept, other }) => {
     const picture = addPicture(tx);
     linkMedia(tx, picture, { id: kept, kind: "person" });
     linkMedia(
@@ -57,22 +72,14 @@ test("a picture at both persons keeps the region and caption of either", async (
       { id: other, kind: "person" },
       { caption: "Hochzeit", cropRect: FACE }
     );
-    return { kept, other };
   });
-  const before = await store.snapshot();
-  await store.write((tx) => {
-    mergePersons(tx, before, ids.kept, ids.other);
-  });
-  const after = await store.snapshot();
-  expect(after.mediaLinksByTarget.get(`person:${ids.kept}`)).toMatchObject([
+  expect(after.mediaLinksByTarget.get(`person:${keptId}`)).toMatchObject([
     { caption: "Hochzeit", cropRect: FACE },
   ]);
 });
 
 test("two regions of one picture stay two", async () => {
-  const store = await open();
-  const ids = await store.write((tx) => {
-    const { kept, other } = addTwins(tx);
+  const { after, kept: keptId } = await mergedTwins((tx, { kept, other }) => {
     const picture = addPicture(tx);
     for (const [id, cropRect] of [
       [kept, FACE],
@@ -80,16 +87,10 @@ test("two regions of one picture stay two", async () => {
     ] as const) {
       linkMedia(tx, picture, { id, kind: "person" }, { cropRect });
     }
-    return { kept, other };
   });
-  const before = await store.snapshot();
-  await store.write((tx) => {
-    mergePersons(tx, before, ids.kept, ids.other);
-  });
-  const after = await store.snapshot();
   expect(
     after.mediaLinksByTarget
-      .get(`person:${ids.kept}`)
+      .get(`person:${keptId}`)
       ?.map((link) => link.cropRect)
   ).toEqual([FACE, OTHER_FACE]);
 });
@@ -118,9 +119,7 @@ test("a picture at several families of a couple keeps what each says", async () 
 });
 
 test("a citation at both persons keeps who knew it", async () => {
-  const store = await open();
-  const ids = await store.write((tx) => {
-    const { kept, other } = addTwins(tx);
+  const { after, kept: keptId } = await mergedTwins((tx, { kept, other }) => {
     const citation = addCitation(tx, {
       sourceId: addSource(tx, { title: "Taufbuch" }),
       targets: [{ id: kept, kind: "person" }],
@@ -131,22 +130,14 @@ test("a citation at both persons keeps who knew it", async () => {
       targetId: other,
       targetKind: "person",
     });
-    return { kept, other };
   });
-  const before = await store.snapshot();
-  await store.write((tx) => {
-    mergePersons(tx, before, ids.kept, ids.other);
-  });
-  const after = await store.snapshot();
-  expect(after.citationLinksByTarget.get(`person:${ids.kept}`)).toMatchObject([
+  expect(after.citationLinksByTarget.get(`person:${keptId}`)).toMatchObject([
     { informant: "primary" },
   ]);
 });
 
 test("a witness entered twice at one event keeps the note", async () => {
-  const store = await open();
-  const ids = await store.write((tx) => {
-    const { kept, other } = addTwins(tx);
+  const { after, kept: keptId } = await mergedTwins((tx, { kept, other }) => {
     const eventId = addEvent(tx, {
       principalId: addPerson(tx, { name: { given: "Karl" } }),
       type: "baptism",
@@ -159,22 +150,14 @@ test("a witness entered twice at one event keeps the note", async () => {
       personId: other,
       role: "witness",
     });
-    return { kept, other };
   });
-  const before = await store.snapshot();
-  await store.write((tx) => {
-    mergePersons(tx, before, ids.kept, ids.other);
-  });
-  const after = await store.snapshot();
-  expect(after.participationsByPerson.get(ids.kept)).toMatchObject([
+  expect(after.participationsByPerson.get(keptId)).toMatchObject([
     { age: "32y", note: "in Vertretung" },
   ]);
 });
 
 test("ties of one role told differently both stay", async () => {
-  const store = await open();
-  const ids = await store.write((tx) => {
-    const { kept, other } = addTwins(tx);
+  const { after, kept: keptId } = await mergedTwins((tx, { kept, other }) => {
     const friend = addPerson(tx, { name: { given: "Karl" } });
     for (const [personId, roleDetail] of [
       [kept, "Nachbar"],
@@ -187,25 +170,17 @@ test("ties of one role told differently both stay", async () => {
         roleDetail,
       });
     }
-    return { kept, other };
   });
-  const before = await store.snapshot();
-  await store.write((tx) => {
-    mergePersons(tx, before, ids.kept, ids.other);
-  });
-  const after = await store.snapshot();
   expect(
     after.associationsByPerson
-      .get(ids.kept)
+      .get(keptId)
       ?.map((tie) => tie.roleDetail)
       .toSorted()
   ).toEqual(["Nachbar", "Pflegekind"]);
 });
 
 test("a child twice in a family takes over a relation that was known once", async () => {
-  const store = await open();
-  const ids = await store.write((tx) => {
-    const { kept, other } = addTwins(tx);
+  const { after, kept: keptId } = await mergedTwins((tx, { kept, other }) => {
     const family = addFamily(tx, {
       partner1Id: addPerson(tx, { name: { given: "Karl" } }),
     });
@@ -214,14 +189,8 @@ test("a child twice in a family takes over a relation that was known once", asyn
     tx.update(familyChildren, row, {
       extensions: [{ tag: "_NOTE", value: "Akte 12" }],
     });
-    return { kept, other };
   });
-  const before = await store.snapshot();
-  await store.write((tx) => {
-    mergePersons(tx, before, ids.kept, ids.other);
-  });
-  const after = await store.snapshot();
-  expect(after.familiesByChild.get(ids.kept)).toMatchObject([
+  expect(after.familiesByChild.get(keptId)).toMatchObject([
     {
       extensions: [{ tag: "_NOTE", value: "Akte 12" }],
       relationToPartner1: "adopted",

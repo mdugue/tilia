@@ -202,28 +202,24 @@ const moveChildren = (
   mapping: Map<Slot, Slot>
 ): void => {
   for (const child of snapshot.childrenByFamily.get(otherId) ?? []) {
+    const moved = { ...child, ...relationsAfter(child, mapping) };
     const keptRow = kept.childRows.get(child.childId);
     if (keptRow) {
       // What hangs on the parentage stays, at the row that is kept.
       kept.links.all("family_child", child.id, keptRow.id);
-      const both = childForBoth(keptRow, {
-        extensions: child.extensions,
-        ...relationsAfter(child, mapping),
-      });
+      const both = childForBoth(keptRow, moved);
       if (!saysAll(keptRow, both)) {
         kept.childRows.set(child.childId, { ...keptRow, ...both });
         tx.update(familyChildren, keptRow.id, both);
       }
       tx.remove(familyChildren, child.id);
     } else {
-      kept.childRows.set(child.childId, {
-        ...child,
-        ...relationsAfter(child, mapping),
-      });
+      kept.childRows.set(child.childId, moved);
       tx.update(familyChildren, child.id, {
         familyId: kept.familyId,
+        relationToPartner1: moved.relationToPartner1,
+        relationToPartner2: moved.relationToPartner2,
         sortOrder: kept.sortOrder,
-        ...relationsAfter(child, mapping),
       });
       kept.sortOrder += 1;
     }

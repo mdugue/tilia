@@ -709,9 +709,13 @@ const FullViewWatch = ({ route }: { route: Route }) => {
  */
 const useMobileChrome = (): boolean => {
   const narrow = useIsMobile();
-  const isEditing = useApp((state) => state.draft !== null);
-  const held = useFullView((state) => state.held) || isEditing;
   const [mobile, setMobile] = useState(narrow);
+  // Asked only while the two differ: a draft that opens or closes would
+  // otherwise render the whole shell once more.
+  const isEditing = useApp(
+    (state) => mobile !== narrow && state.draft !== null
+  );
+  const held = useFullView((state) => state.held) || isEditing;
   if (!held && mobile !== narrow) {
     setMobile(narrow);
     return narrow;

@@ -20,7 +20,13 @@ import type { DraftAction } from "./draft";
 import { mergePersons } from "./merge";
 import type { MergedPair } from "./merge";
 import { canMergeFamilies, mergeFamilies } from "./merge-families";
-import { LinkMover } from "./merge-links";
+import {
+  childForBoth,
+  foldInto,
+  LinkMover,
+  participantForBoth,
+  saysAll,
+} from "./merge-links";
 import type { Tx } from "./tx";
 
 /*
@@ -69,14 +75,6 @@ const NAME_DETAILS = [
   "dateValue",
   "extensions",
 ] as const satisfies readonly (keyof PersonName)[];
-
-const PARTICIPANT_DETAILS = [
-  "personPhrase",
-  "age",
-  "roleDetail",
-  "note",
-  "extensions",
-] as const satisfies readonly (keyof EventParticipant)[];
 
 const textOf = (value: unknown): string => {
   if (value === null || value === undefined) {
@@ -151,31 +149,47 @@ const ownEvents = (snapshot: TreeSnapshot, personId: string): string[] =>
 const familyEvents = (snapshot: TreeSnapshot, familyId: string): string[] =>
   (snapshot.eventsByFamily.get(familyId) ?? []).map((event) => event.id);
 
-/** Whoever took part in the event that goes and is not yet at the other. */
+const isSameParticipant = (a: EventParticipant, b: EventParticipant): boolean =>
+  a.personId === b.personId &&
+  a.role === b.role &&
+  (b.personId !== null || a.personPhrase === b.personPhrase);
+
+const participantTwin = (there: EventParticipant[], entry: EventParticipant) =>
+  foldInto(
+    there,
+    entry,
+    (kept) => isSameParticipant(kept, entry),
+    participantForBoth
+  );
+
+interface TakingPart {
+  moved: EventParticipant[];
+  /** Who stands at both events: one row speaks for the two. */
+  folded: {
+    entry: EventParticipant;
+    into: NonNullable<ReturnType<typeof participantTwin>>;
+  }[];
+}
+
+/** Who comes along from the event that goes; `null` where two contradict. */
 const participantsToMove = (
   snapshot: TreeSnapshot,
   goneId: string,
   keptId: string
-): { moved: EventParticipant[]; dropped: EventParticipant[] } | null => {
-  const there = snapshot.participantsByEvent.get(keptId) ?? [];
-  const moved: EventParticipant[] = [];
-  const dropped: EventParticipant[] = [];
+): TakingPart | null => {
+  const there = [...(snapshot.participantsByEvent.get(keptId) ?? [])];
+  const people: TakingPart = { folded: [], moved: [] };
   for (const entry of snapshot.participantsByEvent.get(goneId) ?? []) {
-    const twin = there.find(
-      (other) =>
-        other.personId === entry.personId &&
-        other.role === entry.role &&
-        (entry.personId !== null || other.personPhrase === entry.personPhrase)
-    );
-    if (!twin) {
-      moved.push(entry);
-    } else if (addsNothing(entry, twin, PARTICIPANT_DETAILS)) {
-      dropped.push(entry);
-    } else {
+    const into = participantTwin(there, entry);
+    if (into) {
+      people.folded.push({ entry, into });
+    } else if (there.some((kept) => isSameParticipant(kept, entry))) {
       return null;
+    } else {
+      people.moved.push(entry);
     }
   }
-  return { dropped, moved };
+  return people;
 };
 
 const foldEvent = (
@@ -188,7 +202,10 @@ const foldEvent = (
   if (!people) {
     return false;
   }
-  for (const entry of people.dropped) {
+  for (const { entry, into } of people.folded) {
+    if (into.patch) {
+      tx.update(eventParticipants, into.id, into.patch);
+    }
     tx.remove(eventParticipants, entry.id);
   }
   for (const entry of people.moved) {
@@ -423,10 +440,12 @@ const settleParentage = (steps: Steps, personIds: readonly string[]): void => {
           aloneId,
           coupleId
         )) {
-          if (addsNothing(row, twin, ["extensions"])) {
-            new LinkMover(tx, snapshot).all("family_child", row.id, twin.id);
-            tx.remove(familyChildren, row.id);
+          const both = childForBoth(twin, row);
+          if (!saysAll(twin, both)) {
+            tx.update(familyChildren, twin.id, both);
           }
+          new LinkMover(tx, snapshot).all("family_child", row.id, twin.id);
+          tx.remove(familyChildren, row.id);
         }
       });
     }

@@ -460,10 +460,7 @@ e2e(
 e2e("what is typed outlives another width of the window", async (app) => {
   const { page } = app;
   await openEditPage(app, `/person/${app.demo.personId(SABINE)}`, SABINE);
-  const given = textbox(
-    page.getByRole("heading", { level: 2 }),
-    t("persons:name.given")
-  );
+  const given = titleField(page, t("persons:name.given"));
   await given.fill("Sabina");
   await page.setViewportSize({ height: 800, width: 600 });
   await expect(given).toHaveValue("Sabina");

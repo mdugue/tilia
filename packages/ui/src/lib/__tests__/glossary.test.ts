@@ -41,22 +41,20 @@ const siteFunction = (
 
 const termAnchor = siteFunction(await siteModule("glossary.ts"), "termAnchor");
 const pagePath = siteFunction(await siteModule("routes.ts"), "pagePath");
-const [germanTerms, english, spanish, french, portuguese] = await Promise.all(
-  LOCALES.map(
-    async (locale) => await siteModule(`content/glossary-${locale}.ts`)
+/** The lexicon of each language: `glossaryDe` of `glossary-de.ts`. */
+const glossaries = new Map(
+  await Promise.all(
+    LOCALES.map(async (locale): Promise<[Locale, unknown]> => {
+      const module = await siteModule(`content/glossary-${locale}.ts`);
+      const name = `glossary${locale.charAt(0).toUpperCase()}${locale.slice(1)}`;
+      return [locale, module[name]];
+    })
   )
 );
-const glossaries: Record<Locale, unknown> = {
-  de: germanTerms?.glossaryDe,
-  en: english?.glossaryEn,
-  es: spanish?.glossaryEs,
-  fr: french?.glossaryFr,
-  pt: portuguese?.glossaryPt,
-};
 
 /** The name of a term on one of the lexicon's pages, `null` without it. */
 const siteTerm = (locale: Locale, id: string): string | null => {
-  const glossary = glossaries[locale];
+  const glossary = glossaries.get(locale);
   const terms = isRecord(glossary) ? glossary.terms : null;
   const entry = isRecord(terms) ? terms[id] : null;
   return isRecord(entry) && typeof entry.term === "string" ? entry.term : null;

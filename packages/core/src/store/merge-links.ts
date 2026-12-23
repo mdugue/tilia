@@ -10,6 +10,7 @@ import type {
   TargetKey,
   TreeSnapshot,
 } from "../snapshot/types";
+import { norm } from "../tree-merge/keys";
 import type { Tx } from "./tx";
 
 /*
@@ -32,101 +33,90 @@ export const joinedNodes = (
   return added.length > 0 ? [...(kept ?? []), ...added] : kept;
 };
 
-/** One value of two where at most one is given or both are the same. */
-const oneOf = <T>(kept: T, other: T): { value: T } | null => {
-  if (other === null || JSON.stringify(kept) === JSON.stringify(other)) {
-    return { value: kept };
-  }
-  return kept === null ? { value: other } : null;
-};
-
-const textOrNull = (text: string | null): string | null =>
-  text?.trim() ? text.trim() : null;
-
 /** Whether a row already says all that it is to say for both. */
 export const saysAll = <Row extends object>(
   row: Row,
   both: Partial<Row>
 ): boolean => JSON.stringify({ ...row, ...both }) === JSON.stringify(row);
 
-/** What the link that stays says for both, `null` where they differ. */
-export const citationLinkForBoth = (
-  kept: CitationLink,
-  other: CitationLink
-): Pick<CitationLink, "extensions" | "informant"> | null => {
-  const informant = oneOf(kept.informant, other.informant);
-  return (
-    informant && {
-      extensions: joinedNodes(kept.extensions, other.extensions),
-      informant: informant.value,
-    }
-  );
-};
+const isUnsaid = (value: unknown): boolean =>
+  value === null || (typeof value === "string" && !value.trim());
 
-/** What the link that stays says for both, `null` where they differ. */
-export const mediaLinkForBoth = (
-  kept: MediaLink,
-  other: MediaLink
-): Pick<MediaLink, "caption" | "cropRect" | "extensions"> | null => {
-  const caption = oneOf(textOrNull(kept.caption), textOrNull(other.caption));
-  const cropRect = oneOf(kept.cropRect, other.cropRect);
-  return (
-    caption &&
-    cropRect && {
-      caption: caption.value,
-      cropRect: cropRect.value,
-      extensions: joinedNodes(kept.extensions, other.extensions),
-    }
-  );
-};
+const isAlike = (a: unknown, b: unknown): boolean =>
+  typeof a === "string" && typeof b === "string"
+    ? norm(a) === norm(b)
+    : JSON.stringify(a) === JSON.stringify(b);
 
-/** The same person twice in one role at one event, `null` where they differ. */
-export const participantForBoth = (
-  kept: EventParticipant,
-  other: EventParticipant
-): Pick<
+interface Extended {
+  extensions: GedcomExtensionNode[] | null;
+}
+
+/**
+ * What one row says for two, from the columns that may be left out:
+ * whatever either of them says, and `null` where they say it differently.
+ */
+const saidByBoth =
+  <Row extends Extended, Column extends keyof Row>(
+    ...columns: readonly Column[]
+  ) =>
+  (kept: Row, other: Row): Pick<Row, Column | "extensions"> | null => {
+    const extensions = joinedNodes(kept.extensions, other.extensions);
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the loop fills in every column
+    const both = { extensions } as Pick<Row, Column | "extensions">;
+    for (const column of columns) {
+      if (isUnsaid(kept[column])) {
+        both[column] = other[column];
+      } else if (
+        isUnsaid(other[column]) ||
+        isAlike(kept[column], other[column])
+      ) {
+        both[column] = kept[column];
+      } else {
+        return null;
+      }
+    }
+    return both;
+  };
+
+export const citationLinkForBoth = saidByBoth<CitationLink, "informant">(
+  "informant"
+);
+
+export const mediaLinkForBoth = saidByBoth<MediaLink, "caption" | "cropRect">(
+  "caption",
+  "cropRect"
+);
+
+/** The same person in one role at one event. */
+export const participantForBoth = saidByBoth<
   EventParticipant,
-  "age" | "extensions" | "note" | "personPhrase" | "roleDetail"
-> | null => {
-  const age = oneOf(textOrNull(kept.age), textOrNull(other.age));
-  const note = oneOf(textOrNull(kept.note), textOrNull(other.note));
-  const personPhrase = oneOf(
-    textOrNull(kept.personPhrase),
-    textOrNull(other.personPhrase)
-  );
-  const roleDetail = oneOf(
-    textOrNull(kept.roleDetail),
-    textOrNull(other.roleDetail)
-  );
-  return (
-    age &&
-    note &&
-    personPhrase &&
-    roleDetail && {
-      age: age.value,
-      extensions: joinedNodes(kept.extensions, other.extensions),
-      note: note.value,
-      personPhrase: personPhrase.value,
-      roleDetail: roleDetail.value,
-    }
-  );
-};
+  "age" | "note" | "personPhrase" | "roleDetail"
+>("age", "note", "personPhrase", "roleDetail");
 
-/** The same tie between two persons twice, `null` where they differ. */
-export const tieForBoth = (
-  kept: PersonAssociation,
-  other: PersonAssociation
-): Pick<PersonAssociation, "extensions" | "roleDetail"> | null => {
-  const roleDetail = oneOf(
-    textOrNull(kept.roleDetail),
-    textOrNull(other.roleDetail)
-  );
-  return (
-    roleDetail && {
-      extensions: joinedNodes(kept.extensions, other.extensions),
-      roleDetail: roleDetail.value,
+/** The same tie between two persons. */
+export const tieForBoth = saidByBoth<PersonAssociation, "roleDetail">(
+  "roleDetail"
+);
+
+/**
+ * Lets the first row `there` that means the same thing (`isSame`) and does
+ * not contradict `row` speak for it too. Gives that row's id and what has to
+ * be written to it, `null` where `row` has to stay a row of its own.
+ */
+export const foldInto = <Row extends { id: string }, Said extends Partial<Row>>(
+  there: Row[],
+  row: Row,
+  isSame: (kept: Row) => boolean,
+  forBoth: (kept: Row, other: Row) => Said | null
+): { id: string; patch: Said | null } | null => {
+  for (const [index, kept] of there.entries()) {
+    const both = isSame(kept) ? forBoth(kept, row) : null;
+    if (both) {
+      there[index] = { ...kept, ...both };
+      return { id: kept.id, patch: saysAll(kept, both) ? null : both };
     }
-  );
+  }
+  return null;
 };
 
 /**
@@ -179,17 +169,15 @@ export class LinkMover {
     for (const link of snapshot.citationLinksByTarget.get(
       targetKey(kind, fromId)
     ) ?? []) {
-      const index = there.findIndex(
-        (other) =>
-          other.citationId === link.citationId &&
-          citationLinkForBoth(other, link) !== null
+      const twin = foldInto(
+        there,
+        link,
+        (kept) => kept.citationId === link.citationId,
+        citationLinkForBoth
       );
-      const twin = there[index];
-      const both = twin && citationLinkForBoth(twin, link);
-      if (twin && both) {
-        if (!saysAll(twin, both)) {
-          there[index] = { ...twin, ...both };
-          tx.update(citationLinks, twin.id, both);
+      if (twin) {
+        if (twin.patch) {
+          tx.update(citationLinks, twin.id, twin.patch);
         }
         tx.remove(citationLinks, link.id);
       } else {
@@ -209,23 +197,21 @@ export class LinkMover {
     for (const link of snapshot.mediaLinksByTarget.get(
       targetKey(kind, fromId)
     ) ?? []) {
-      const index = there.findIndex(
-        (other) =>
-          other.mediaId === link.mediaId &&
-          mediaLinkForBoth(other, link) !== null
+      const twin = foldInto(
+        there,
+        link,
+        (kept) => kept.mediaId === link.mediaId,
+        mediaLinkForBoth
       );
-      const twin = there[index];
-      const both = twin && mediaLinkForBoth(twin, link);
-      if (twin && both) {
-        if (!saysAll(twin, both)) {
-          there[index] = { ...twin, ...both };
-          tx.update(mediaLinks, twin.id, both);
+      if (twin) {
+        if (twin.patch) {
+          tx.update(mediaLinks, twin.id, twin.patch);
         }
         tx.remove(mediaLinks, link.id);
       } else {
         // After the pictures already there, in the order they had.
         const sortOrder =
-          Math.max(-1, ...there.map((other) => other.sortOrder)) + 1;
+          Math.max(-1, ...there.map((kept) => kept.sortOrder)) + 1;
         there.push({ ...link, sortOrder });
         tx.update(mediaLinks, link.id, { sortOrder, targetId: toId });
       }
