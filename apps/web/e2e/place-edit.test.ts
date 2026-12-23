@@ -413,11 +413,11 @@ e2e(
     await byRole(page, "radio", t("places:mode.list")).click();
     await page.keyboard.press("Escape");
     const table = byRole(page, "table", t("places:tree.label"));
-    await expect(
-      table.getByRole("row").filter({ hasText: LINDENTHAL })
-    ).toBeVisible();
+    const found = table.getByRole("row").filter({ hasText: LINDENTHAL });
+    // Until the search has narrowed the list, "Amt Lindenthal" is in it too.
+    await expect(found).toHaveCount(1);
 
-    await table.getByRole("row").filter({ hasText: LINDENTHAL }).click();
+    await found.click();
     await expect(pageTitle(page, LINDENTHAL)).toBeVisible();
     await page.goBack();
     await expect(pageTitle(page, t("places:title"))).toBeVisible();
