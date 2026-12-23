@@ -80,15 +80,22 @@ const createBrowser = () => {
   return { channelOf, close, locksOf };
 };
 
-/** A worker that answers with the name of its tab. */
-const createWorker = (tab: string) => {
+/**
+ * A worker that answers with the name of its tab. `noPool` makes it fail to
+ * take the pool over as long as it says so.
+ */
+const createWorker = (tab: string, noPool: () => boolean = () => false) => {
   const listeners: Listener[] = [];
+  const errorListeners: Listener[] = [];
   const asked: WorkerRequest[] = [];
   const open = new Set<number>();
   let alive = true;
   const result = (request: WorkerRequest): unknown => {
     switch (request.type) {
       case "init": {
+        if (noPool()) {
+          throw new Error("The database pool could not be taken over.");
+        }
         return { persistence: "opfs", reason: "" };
       }
       case "open":
@@ -122,9 +129,7 @@ const createWorker = (tab: string) => {
   };
   const port: WorkerPort = {
     addEventListener: (type, listener) => {
-      if (type === "message") {
-        listeners.push(listener);
-      }
+      (type === "message" ? listeners : errorListeners).push(listener);
     },
     postMessage: ({ id, request }) => {
       asked.push(request);
@@ -146,6 +151,13 @@ const createWorker = (tab: string) => {
   };
   return {
     asked,
+    /** The worker's file does not load: it never answers anything. */
+    crash: () => {
+      alive = false;
+      for (const listener of errorListeners) {
+        listener({ message: "Failed to load the worker." });
+      }
+    },
     die: () => {
       alive = false;
     },
@@ -156,9 +168,12 @@ const createWorker = (tab: string) => {
 const openTab = (
   browser: ReturnType<typeof createBrowser>,
   tab: string,
-  shown: () => boolean = () => true
+  {
+    noPool,
+    shown = () => true,
+  }: { noPool?: () => boolean; shown?: () => boolean } = {}
 ) => {
-  const worker = createWorker(tab);
+  const worker = createWorker(tab, noPool);
   const link = createTabLink({
     channel: browser.channelOf(tab),
     locks: browser.locksOf(tab),
@@ -176,6 +191,13 @@ const settle = async (): Promise<void> => {
 };
 
 const QUERY = { statement: { sql: "SELECT 1" }, type: "query" } as const;
+
+const openTree = async (
+  rpc: ReturnType<typeof createRpcClient>,
+  db: number
+): Promise<void> => {
+  await rpc.call({ db, file: "/projects/a/tree.sqlite", type: "open" });
+};
 
 const tabOf = async (
   rpc: ReturnType<typeof createRpcClient>,
@@ -195,11 +217,7 @@ test("a second tab works on the database of the tab that leads", async () => {
     persistence: "opfs",
     reason: "",
   });
-  await second.rpc.call({
-    db: 7,
-    file: "/projects/a/tree.sqlite",
-    type: "open",
-  });
+  await openTree(second.rpc, 7);
   expect(await tabOf(second.rpc, 7)).toBe("first");
   expect(second.worker.asked).toEqual([]);
   expect(first.worker.asked.map((request) => request.type)).toContain("open");
@@ -225,11 +243,7 @@ test("when the leading tab closes, the next one takes the pool over", async () =
   const first = openTab(browser, "first");
   await settle();
   const second = openTab(browser, "second");
-  await second.rpc.call({
-    db: 7,
-    file: "/projects/a/tree.sqlite",
-    type: "open",
-  });
+  await openTree(second.rpc, 7);
 
   first.worker.die();
   const query = tabOf(second.rpc, 7);
@@ -319,14 +333,10 @@ test("a leading tab that closed without a word is no longer counted", async () =
 
 test("a hidden leading tab hands the pool to a tab on screen", async () => {
   const browser = createBrowser();
-  const first = openTab(browser, "first", () => false);
+  const first = openTab(browser, "first", { shown: () => false });
   await settle();
   const second = openTab(browser, "second");
-  await second.rpc.call({
-    db: 7,
-    file: "/projects/a/tree.sqlite",
-    type: "open",
-  });
+  await openTree(second.rpc, 7);
 
   expect(await tabOf(second.rpc, 7)).toBe("second");
   expect(first.worker.asked.map((request) => request.type)).toContain(
@@ -336,14 +346,99 @@ test("a hidden leading tab hands the pool to a tab on screen", async () => {
 
 test("a hidden tab keeps leading while no other tab is on screen", async () => {
   const browser = createBrowser();
-  openTab(browser, "first", () => false);
+  openTab(browser, "first", { shown: () => false });
   await settle();
-  const second = openTab(browser, "second", () => false);
-  await second.rpc.call({
-    db: 7,
-    file: "/projects/a/tree.sqlite",
-    type: "open",
-  });
+  const second = openTab(browser, "second", { shown: () => false });
+  await openTree(second.rpc, 7);
 
   expect(await tabOf(second.rpc, 7)).toBe("first");
+});
+
+test("a tab that cannot take the pool over leaves it to the next in line", async () => {
+  const browser = createBrowser();
+  const first = openTab(browser, "first");
+  await settle();
+  const second = openTab(browser, "second", { noPool: () => true });
+  await settle();
+  const third = openTab(browser, "third");
+  await openTree(third.rpc, 9);
+
+  first.worker.die();
+  browser.close("first");
+  await Bun.sleep(150);
+  // The databases are on disk, only not at hand: a tab that opened them by
+  // itself now could end up with an empty one in memory.
+  expect(third.worker.asked).toEqual([]);
+
+  expect(await tabOf(third.rpc, 9)).toBe("third");
+  expect(third.worker.asked[0]).toEqual({ takeover: true, type: "init" });
+  // The tab that failed works on the third one's databases now.
+  await openTree(second.rpc, 7);
+  expect(await tabOf(second.rpc, 7)).toBe("third");
+});
+
+test("the only tab left tries again until it has the pool", async () => {
+  const browser = createBrowser();
+  const first = openTab(browser, "first");
+  await settle();
+  let blocked = true;
+  const second = openTab(browser, "second", { noPool: () => blocked });
+  await openTree(second.rpc, 7);
+
+  first.worker.die();
+  browser.close("first");
+  await Bun.sleep(150);
+  const query = tabOf(second.rpc, 7);
+  blocked = false;
+  expect(await query).toBe("second");
+});
+
+test("a tab whose worker does not start leaves the pool to the next", async () => {
+  const browser = createBrowser();
+  const first = openTab(browser, "first");
+  first.worker.crash();
+  await settle();
+  const second = openTab(browser, "second");
+  await openTree(second.rpc, 7);
+  expect(await tabOf(second.rpc, 7)).toBe("second");
+});
+
+test("a tab whose worker did not load never keeps the pool from the others", async () => {
+  const browser = createBrowser();
+  const first = openTab(browser, "first");
+  await settle();
+  const second = openTab(browser, "second");
+  await settle();
+  second.worker.crash();
+  const third = openTab(browser, "third");
+  await openTree(third.rpc, 7);
+
+  first.worker.die();
+  browser.close("first");
+  expect(await tabOf(third.rpc, 7)).toBe("third");
+  await openTree(second.rpc, 9);
+  expect(await tabOf(second.rpc, 9)).toBe("third");
+});
+
+test("changes keep their order when the leading tab goes", async () => {
+  const browser = createBrowser();
+  const first = openTab(browser, "first", { shown: () => false });
+  await settle();
+  const second = openTab(browser, "second", { shown: () => false });
+  await openTree(second.rpc, 7);
+
+  first.worker.die();
+  const query = tabOf(second.rpc, 7);
+  await settle();
+  browser.close("first");
+  await settle();
+  const batch = second.rpc.call({ db: 7, statements: [], type: "batch" });
+  await query;
+  await batch;
+  expect(second.worker.asked.map((request) => request.type)).toEqual([
+    "init",
+    "open",
+    "query",
+    "batch",
+  ]);
 });

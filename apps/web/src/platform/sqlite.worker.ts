@@ -132,6 +132,25 @@ const getSqlite = async (): Promise<Sqlite3Static> => {
 };
 
 /**
+ * Whether databases may be on disk. Not in a browser that gives no storage
+ * (some private windows) nor where the pool was never made.
+ */
+const hasPoolOnDisk = async (): Promise<boolean> => {
+  let root: FileSystemDirectoryHandle;
+  try {
+    root = await navigator.storage.getDirectory();
+  } catch {
+    return false;
+  }
+  try {
+    await root.getDirectoryHandle(POOL_DIRECTORY);
+    return true;
+  } catch (error) {
+    return !isNamed(error, "NotFoundError");
+  }
+};
+
+/**
  * The database pool. Only the tab that leads asks for it (`tab-link.ts`);
  * `takeover` says another tab held it a moment ago.
  */
@@ -140,7 +159,7 @@ const startEngine = async (takeover: boolean): Promise<Engine> => {
   const { pool, reason } = await installPool(sqlite3);
   // The other tabs keep their projects on disk: databases in memory would
   // lose what they store from now on.
-  if (takeover && !pool) {
+  if (takeover && !pool && (await hasPoolOnDisk())) {
     throw new Error(`The database pool could not be taken over: ${reason}`);
   }
   return {
