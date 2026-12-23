@@ -20,7 +20,7 @@ bun run --filter @urahn/atelier probe Schumann 1810    # do the sources still an
 
 A search needs a key for the Vercel AI Gateway. It is entered in the section itself, once per browser, and everyone uses their own; the server has none (ADR 019).
 
-The tests need neither key nor network: the model and the sources are stood in for. The recorded answers follow the documentation of WikiTree and published clients of the DDB; neither adapter has met the live API yet, so run the probe first.
+The tests need neither key nor network: the model and the sources are stood in for. The recorded answers follow what the sources really send; the probe tells whether they still do.
 
 ## Publish
 

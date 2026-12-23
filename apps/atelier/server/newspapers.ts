@@ -16,6 +16,8 @@ const PAGE = "https://www.deutsche-digitale-bibliothek.de/newspaper/item/";
 const TIMEOUT_MS = 30_000;
 const MAX_HITS = 12;
 const SNIPPET_LENGTH = 350;
+/** Letters of a page that are looked through for the text around a hit. */
+const LONGEST_PAGE = 500_000;
 /** How far apart, in words, a given name and a surname may stand. */
 const NAME_DISTANCE = 4;
 /** Letters before and after a word that are read with it. */
@@ -53,6 +55,14 @@ const wordsOf = (text: string): string[] =>
 
 const phrase = (words: string[]): string => `"${words.join(" ")}"`;
 
+const EDITION = /,[^,]*ausgabe$/iu;
+
+/** "Leipziger Tageblatt : Amtsblatt …, 02-Abendausgabe" by its name alone. */
+const nameOfPaper = (title: string): string => {
+  const [name = ""] = flat(title).split(" : ");
+  return name.replace(EDITION, "");
+};
+
 const DAY = /^\d{4}-\d{2}-\d{2}/u;
 
 const passageOf = (entry: Page, text: string): NewspaperPassage => {
@@ -63,7 +73,7 @@ const passageOf = (entry: Page, text: string): NewspaperPassage => {
     date: canonicalDate(DAY.exec(entry.publication_date ?? "")?.[0]),
     id: entry.id,
     page: number,
-    paper: flat(entry.paper_title ?? "") || NEWSPAPERS,
+    paper: nameOfPaper(entry.paper_title ?? "") || NEWSPAPERS,
     text,
     url: `${PAGE}${encodeURIComponent(issue)}${number ? `?issuepage=${encodeURIComponent(number)}` : ""}`,
   };
@@ -192,7 +202,9 @@ export const createNewspapers = (request: Fetch = fetch): Newspapers => {
           hl: "true",
           "hl.fl": FIELD,
           "hl.fragsize": String(SNIPPET_LENGTH),
-          "hl.method": "unified",
+          "hl.maxAnalyzedChars": String(LONGEST_PAGE),
+          // The index's own default ("unified") marks nothing here.
+          "hl.method": "original",
           "hl.snippets": "2",
           q: queryOf(query),
           rows: String(MAX_HITS),

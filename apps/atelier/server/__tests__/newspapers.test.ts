@@ -62,6 +62,22 @@ describe("search", () => {
     expect(asked[0]?.get("q")).toBe(expected);
   });
 
+  test.each([
+    [
+      "Düsseldorfer Zeitung : politisches Unterhaltungsblatt",
+      "Düsseldorfer Zeitung",
+    ],
+    [
+      "Berliner Tageblatt und Handels-Zeitung, Abend-Ausgabe",
+      "Berliner Tageblatt und Handels-Zeitung",
+    ],
+    ["Leipziger Tageblatt : Amtsblatt, 02-Abendausgabe", "Leipziger Tageblatt"],
+  ])("%s is one paper: %s", async (title, paper) => {
+    const { newspapers } = answering({ paper_title: title });
+    const { passages } = await newspapers.search({ surname: "Meier" });
+    expect(passages[0]?.paper).toBe(paper);
+  });
+
   test("a name without a letter asks nothing", async () => {
     const { asked, newspapers } = answering({});
     expect(await newspapers.search({ surname: "?" })).toEqual({
