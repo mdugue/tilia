@@ -455,7 +455,7 @@ const hintOf = (tiled: boolean, bleed: number) => {
  * The way out, at the head of the panel where it is seen first: the PDF
  * made here, and the printer. The PDF is the poster as previewed: on one
  * sheet, on sheets to glue (a page each, after a page that shows how they
- * fit), a folded card's whole sheet (drawn out of sight) or a card's front
+ * fit), a folded card's whole sheet or a card's front
  * alone. Split onto sheets, the whole poster in one piece is in the menu.
  */
 export const ExportFoot = ({

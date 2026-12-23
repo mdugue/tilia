@@ -12,6 +12,8 @@ import type { TreeSnapshot } from "@urahn/core";
 import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 
 import { POSTER_THEMES } from "../art";
+import type { ArtWords } from "../art-words";
+import { artWordsData } from "../art-words";
 import { comfortableReach, degreesFrom } from "../cut";
 import type { Mark } from "../draw/marks";
 import type { FanForm } from "../fan";
@@ -368,15 +370,22 @@ const marksIn = (mark: Mark): Mark[] => [
   ),
 ];
 
+const ART_WORDS: ArtWords = {
+  era: (id) => id,
+  role: () => "",
+  undated: "",
+};
+
 /** What the lines of a timeline are drawn as: their paths and their dots. */
 const drawnLinks = (tree: TreeSnapshot) => {
-  const { timeline } = posterOf(tree, "timeline", "everyone", "");
+  const layout = posterOf(tree, "timeline", "everyone", "");
+  const { timeline } = layout;
   if (!timeline) {
     throw new Error("No timeline");
   }
   const art = TimelineArt({
     colours: { ...POSTER_THEMES.night, hues: ["#336699"] },
-    eraName: (id) => id,
+    eras: artWordsData(ART_WORDS, layout).eras,
     measure: WORDS.width,
     timeline,
   });

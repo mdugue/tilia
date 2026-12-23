@@ -85,6 +85,9 @@ it("a page shows the elements a file has", () => {
       </text>
     </g>
   );
+  if (!art) {
+    throw new Error("Nothing was drawn");
+  }
   const page = renderToStaticMarkup(
     createElement("svg", null, createElement(MarkArt, { of: art }))
   );

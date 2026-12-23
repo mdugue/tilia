@@ -1,4 +1,4 @@
-import { nameFontOf, POSTER_FONTS } from "../art";
+import { familiesOf } from "../art";
 import type { PosterFont } from "../art";
 import { fontFilesFor } from "../fonts";
 import type { FontFile } from "../fonts";
@@ -47,7 +47,7 @@ const files = new Map<PosterFont, readonly FontFile[]>();
 const filesFor = (font: PosterFont): readonly FontFile[] => {
   let known = files.get(font);
   if (!known) {
-    known = fontFilesFor(`${POSTER_FONTS[font]},${nameFontOf(font)}`);
+    known = fontFilesFor(familiesOf(font));
     files.set(font, known);
   }
   return known;

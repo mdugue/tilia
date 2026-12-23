@@ -1,5 +1,5 @@
 /** @jsxImportSource ./draw */
-import type { ArtWords } from "./art-words";
+import type { ArtWordsData } from "./art-words";
 import { hueOf, LEAST_LINE, mix } from "./colours";
 import type { Hues, LegendEntry } from "./colours";
 import { CreaseMarks } from "./crease-art";
@@ -95,6 +95,10 @@ const BOOK_FIGURES = {
  */
 export const nameFontOf = (font: PosterFont): string =>
   font === "modern" ? POSTER_FONTS.modern : TEXT_FONT;
+
+/** Every family a drawing names once `font` is chosen. */
+export const familiesOf = (font: PosterFont): string =>
+  `${POSTER_FONTS[font]},${nameFontOf(font)}`;
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the keys of a const object are its key type
 export const FONT_NAMES = Object.keys(POSTER_FONTS) as PosterFont[];
 
@@ -128,8 +132,24 @@ export interface PosterStyle {
   /** Tree: every other generation on a faint band. */
   bands: boolean;
   /** The words the drawing looks up. */
-  words: ArtWords;
+  words: ArtWordsData;
 }
+
+/** What of it the drawing itself asks for, without the title and the sheet. */
+export type DrawingStyle = Pick<
+  PosterStyle,
+  | "bands"
+  | "boxStyle"
+  | "bridges"
+  | "font"
+  | "hues"
+  | "marked"
+  | "measure"
+  | "theme"
+  | "ties"
+  | "tone"
+  | "words"
+>;
 
 type Colours = (typeof POSTER_THEMES)[PosterTheme] & {
   hues: Hues;
@@ -302,43 +322,23 @@ const MOST_GAP = 1;
 /** What the layout draws, without the title. */
 export const Drawing = ({
   layout,
-  theme,
-  hues,
-  tone,
-  bridges,
-  ties,
-  marked,
-  measure,
-  boxStyle,
-  bands,
-  font,
+  style,
   scale,
   marks,
-  words,
   legend = true,
 }: {
   /** The legend where the layout placed it; a poster sets one at the sheet's foot itself. */
   legend?: boolean;
-  words: ArtWords;
-  /** The names' face follows the title's (`nameFontOf`). */
-  font: PosterFont;
   /** How far the drawing is shrunk on the paper: gaps and corners are measured there. */
   scale: number;
   /** Numbers of the generations beside a fan: on posters, not on cards. */
   marks: boolean;
   layout: PosterLayout;
-  theme: PosterTheme;
-  hues: Hues;
-  tone: string | null;
-  bridges: boolean;
-  ties: boolean;
-  marked: ReadonlySet<string> | null;
-  measure: Measure;
-  boxStyle: BoxStyle;
-  bands: boolean;
+  style: DrawingStyle;
 }) => {
+  const { measure, words } = style;
   const colours = {
-    ...paperColours(theme, hues, tone),
+    ...paperColours(style.theme, style.hues, style.tone),
     corner: FIELD_CORNER / scale,
     gap: Math.min(FIELD_GAP / scale, MOST_GAP),
     thin: LEAST_LINE / scale,
@@ -346,7 +346,7 @@ export const Drawing = ({
   return (
     // Years in old-style figures, as in a printed book; a face without
     // them keeps its own.
-    <g fontFamily={nameFontOf(font)} {...BOOK_FIGURES}>
+    <g fontFamily={nameFontOf(style.font)} {...BOOK_FIGURES}>
       {layout.fan ? (
         <g
           transform={
@@ -366,35 +366,34 @@ export const Drawing = ({
             <UmfeldArt
               colours={colours}
               line={colours.line}
-              middle={layout.fan.centre.personId}
               ring={layout.umfeld}
-              words={words}
+              roles={words.roles}
             />
           ) : null}
         </g>
       ) : null}
       {layout.sun ? (
         <SunArt
-          bridges={bridges}
+          bridges={style.bridges}
           colours={colours}
-          marked={marked}
+          marked={style.marked}
           sun={layout.sun}
-          ties={ties}
+          ties={style.ties}
           undated={words.undated}
         />
       ) : null}
       {layout.timeline ? (
         <TimelineArt
           colours={colours}
-          eraName={words.era}
+          eras={words.eras}
           measure={measure}
           timeline={layout.timeline}
         />
       ) : null}
       {layout.boxes.length > 0 ? (
         <TreeArt
-          bands={bands}
-          boxStyle={boxStyle}
+          bands={style.bands}
+          boxStyle={style.boxStyle}
           colours={colours}
           layout={layout}
           measure={measure}
@@ -678,21 +677,11 @@ export const PosterArt = ({
       />
       <g transform={`translate(${left} ${top}) scale(${scale})`}>
         <Drawing
-          font={style.font}
+          layout={layout}
           legend={atFoot.length === 0}
           marks
           scale={scale}
-          bridges={style.bridges}
-          ties={style.ties}
-          hues={style.hues}
-          tone={style.tone}
-          layout={layout}
-          marked={style.marked}
-          measure={style.measure}
-          boxStyle={style.boxStyle}
-          bands={style.bands}
-          theme={style.theme}
-          words={style.words}
+          style={style}
         />
       </g>
       {atFoot.length > 0 ? (

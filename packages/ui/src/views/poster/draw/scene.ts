@@ -515,8 +515,15 @@ const textInto = (
   }
 };
 
-const clipOf = (clip: Mark | null | undefined): Clip | null =>
-  clip && isShape(clip) ? { d: outlineOf(clip) } : null;
+const clipOf = (clip: Mark | null | undefined): Clip | null => {
+  if (!clip) {
+    return null;
+  }
+  if (!isShape(clip)) {
+    throw new Error(`A mark is cut to a shape, not to <${clip.tag}>`);
+  }
+  return { d: outlineOf(clip) };
+};
 
 const shapeInto = (
   mark: ShapeMark,

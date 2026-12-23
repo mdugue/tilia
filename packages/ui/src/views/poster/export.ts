@@ -1,5 +1,5 @@
+import { familiesOf } from "./art";
 import { dataUrlOf } from "./data-url";
-import type { Mark } from "./draw/marks";
 import type { SheetData } from "./draw/protocol";
 import { artOf } from "./draw/sheet";
 import { escaped, svgText } from "./draw/svg";
@@ -143,36 +143,18 @@ export interface PosterDrawing {
   paint: (box: SheetBox, width: number, height: number) => Promise<ImageBitmap>;
 }
 
-const familiesInto = (mark: Mark, into: Set<string>): void => {
-  if (mark.props.fontFamily) {
-    into.add(mark.props.fontFamily);
-  }
-  for (const child of mark.children) {
-    if (typeof child === "object") {
-      familiesInto(child, into);
-    }
-  }
-};
-
-/** The faces of every font family the drawing names, ready to embed. */
-const fontsIn = async (art: Mark): Promise<string> => {
-  const families = new Set<string>();
-  familiesInto(art, families);
-  return await fontFacesFor([...families].join(","));
-};
-
 /**
  * A sheet that no worker holds as a poster to save: each picture is its SVG
- * drawn by the browser, with the fonts it names; written out once, when
+ * drawn by the browser, with the fonts it is set in; written out once, when
  * first asked.
  */
 export const drawingOfSheet = (sheet: SheetData): PosterDrawing => {
   let written: { svg: string; fonts: Promise<string> } | null = null;
   const write = () => {
-    if (!written) {
-      const art = artOf(sheet);
-      written = { fonts: fontsIn(art), svg: svgText(art) };
-    }
+    written ??= {
+      fonts: fontFacesFor(familiesOf(sheet.style.font)),
+      svg: svgText(artOf(sheet)),
+    };
     return written;
   };
   return {

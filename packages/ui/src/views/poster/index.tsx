@@ -807,7 +807,7 @@ const RegisterPage = ({
   progress,
   title,
 }: {
-  laid: { fit: PaperFit; layout: PosterLayout } | null;
+  laid: Laid | null;
   livingYears: boolean;
   posterHref: string;
   progress: number | null;
@@ -1366,8 +1366,6 @@ const MarkNotice = ({
     </output>
   );
 };
-
-/** A poster of no one, until its options are there. */
 
 /** Remembers the poster on screen, for the start of "Gestalten" to lead back. */
 const useLastPoster = (

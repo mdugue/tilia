@@ -1234,6 +1234,8 @@ export type Band =
 /** What stands beside a row: a generation's name ("Großeltern"), or when it was born ("um 1850"). */
 export interface RowLabel {
   label: string;
+  /** The boxes it names, by their keys; none for a heading over all that follows. */
+  boxes: readonly string[];
   /** The middle of the row's boxes. */
   y: number;
   /** Set for a heading, centred here: over the columns of a tree on its side, or over families nothing joins. */
@@ -1265,6 +1267,12 @@ const inMargin = (
   };
 };
 
+const keysIn = (
+  boxes: readonly PlacedBox[],
+  generation: number
+): readonly string[] =>
+  boxes.filter((box) => box.generation === generation).map(({ key }) => key);
+
 /** The generations named in the margin. */
 const withRows = (
   drawing: Drawing,
@@ -1273,6 +1281,7 @@ const withRows = (
   const rows = rowsOf(drawing.boxes);
   rows.delete(0);
   const labels = [...rows].map(([generation, { top, bottom }]) => ({
+    boxes: keysIn(drawing.boxes, generation),
     label: words.generation(generation),
     // Ancestors stand on a line, descendants hang from one.
     y: generation > 0 ? bottom - BASE_HEIGHT / 2 : top + BASE_HEIGHT / 2,
@@ -1874,7 +1883,12 @@ const arcsOf = (
       (at) => !nearAnyBox(drawing.boxes, at, middle, width, ROW_FONT)
     );
     if (side !== undefined) {
-      rows.push({ label, x: side, y: middle });
+      rows.push({
+        boxes: keysIn(drawing.boxes, generation),
+        label,
+        x: side,
+        y: middle,
+      });
     }
     if (banded(generation)) {
       const inner = radii.get(generation - step) ?? 0;
@@ -1928,6 +1942,7 @@ const laidOut = (
     bands: straightBands(lowered, true),
     drawing: { ...lowered, height: turned.height + head },
     rows: [...columns].map(([generation, x]) => ({
+      boxes: keysIn(turned.boxes, generation),
       label: words.generation(generation),
       x,
       y: ROW_FONT,
@@ -2167,6 +2182,7 @@ const inGenerations = (
       ? []
       : [
           {
+            boxes: keysIn(main, generation),
             label: words.around(Math.round(middle / DECADE) * DECADE),
             y: top + BASE_HEIGHT / 2,
           },
@@ -2179,6 +2195,7 @@ const inGenerations = (
     rest.length > 0 && second < first * SMALL_SHARE
       ? [
           {
+            boxes: [],
             label: words.apart,
             x: aside.width / 2,
             y: Math.min(...rest.map(({ y }) => y)) - HEAD_LIFT,

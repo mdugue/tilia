@@ -1,5 +1,4 @@
 import type { PosterStyle } from "../art";
-import type { ArtWordsData } from "../art-words";
 import type { FoldBack } from "../back-parts";
 import type { CardSetup } from "../card-fit";
 import type { FontFile } from "../fonts";
@@ -10,13 +9,9 @@ import type { View } from "./paint";
 import type { PickArea } from "./scene";
 
 /** A poster's style without what only the page has: functions become data. */
-export type StyleData = Omit<
-  PosterStyle,
-  "measure" | "titleMeasure" | "words"
-> & {
+export type StyleData = Omit<PosterStyle, "measure" | "titleMeasure"> & {
   metrics: FontMetrics;
   titleMetrics: FontMetrics;
-  words: ArtWordsData;
 };
 
 /** What is drawn on a sheet. */

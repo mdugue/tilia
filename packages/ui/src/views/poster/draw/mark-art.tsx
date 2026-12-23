@@ -24,10 +24,9 @@ const elementOf = (
  * printing, and where a browser cannot paint in a worker. Give it the same
  * `of` while the drawing is the same: a large one is thousands of shapes.
  */
-export const MarkArt = memo(({ of }: { of: Mark | null }) => {
-  const id = useId();
-  return of ? elementOf(svgOf(of, id), 0) : null;
-});
+export const MarkArt = memo(({ of }: { of: Mark }) =>
+  elementOf(svgOf(of, useId()), 0)
+);
 MarkArt.displayName = "MarkArt";
 
 /** A whole sheet, drawn once for the same `of`. */

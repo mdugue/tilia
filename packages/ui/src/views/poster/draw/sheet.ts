@@ -1,5 +1,4 @@
 import { PosterArt } from "../art";
-import { artWordsFrom } from "../art-words";
 import { CardFront, CardSheetArt } from "../card-art";
 import { FoldBackArt } from "../fold-back";
 import { measureWith } from "../metrics";
@@ -17,7 +16,6 @@ const drawnOn = ({
     ...data,
     measure: measureWith(data.metrics),
     titleMeasure: measureWith(data.titleMetrics),
-    words: artWordsFrom(data.words),
   };
   if (content.kind === "back") {
     return FoldBackArt({ ...content, bleed, height, style, width });

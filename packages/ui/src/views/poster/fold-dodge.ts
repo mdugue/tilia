@@ -15,7 +15,7 @@ import {
   rowWidth,
   YEARS_SIZE,
 } from "./layout";
-import type { Couple, PosterBox, PosterLayout } from "./layout";
+import type { Couple, PosterBox, PosterLayout, RowLabel } from "./layout";
 import type { Measure } from "./metrics";
 import { creasesOf, readableShare } from "./paper";
 import { drawingHeight, frameOf } from "./register";
@@ -56,8 +56,8 @@ const MOST_BOXES = 1500;
 /** So is any tree on a sheet where half its names are smaller than this, in points. */
 const LEAST_POINTS = 2;
 const LEAST_SHARE = 0.5;
-/** A point this close to a box is the end of a line to it. */
-const AT_BOX = 0.6;
+/** Points of lines this close to each other are one place. */
+const SAME_PLACE = 0.6;
 /** A finely bent line follows its box over this length, not as a whole. */
 const FOLLOWS = 20;
 /** A line with more points than an elbow has is a curve. */
@@ -95,7 +95,7 @@ const meanOf = (moves: readonly Point[]): Point => {
 };
 
 const samePlace = (a: Point, b: Point): boolean =>
-  Math.abs(a[0] - b[0]) < AT_BOX && Math.abs(a[1] - b[1]) < AT_BOX;
+  Math.abs(a[0] - b[0]) < SAME_PLACE && Math.abs(a[1] - b[1]) < SAME_PLACE;
 
 interface Sizes {
   /** Sheet edges in the drawing's mm: no box is pushed past them. */
@@ -172,10 +172,10 @@ const pieceAt = (line: readonly Point[], [x, y]: Point): number | undefined => {
   const found = line.slice(1).findIndex(([toX, toY], index) => {
     const [fromX, fromY] = line[index] ?? [toX, toY];
     return (
-      x > Math.min(fromX, toX) - AT_BOX &&
-      x < Math.max(fromX, toX) + AT_BOX &&
-      y > Math.min(fromY, toY) - AT_BOX &&
-      y < Math.max(fromY, toY) + AT_BOX
+      x > Math.min(fromX, toX) - SAME_PLACE &&
+      x < Math.max(fromX, toX) + SAME_PLACE &&
+      y > Math.min(fromY, toY) - SAME_PLACE &&
+      y < Math.max(fromY, toY) + SAME_PLACE
     );
   });
   return found === -1 ? undefined : found;
@@ -726,8 +726,8 @@ const followed = (line: readonly Point[], by: Point): Point[] => {
       return point;
     }
     const [x, y] = point;
-    stillX &&= Math.abs(x - first[0]) < AT_BOX;
-    stillY &&= Math.abs(y - first[1]) < AT_BOX;
+    stillX &&= Math.abs(x - first[0]) < SAME_PLACE;
+    stillY &&= Math.abs(y - first[1]) < SAME_PLACE;
     return [point[0] + (stillX ? by[0] : 0), point[1] + (stillY ? by[1] : 0)];
   });
 };
@@ -922,15 +922,11 @@ const withBoxes = (
       lines[place]?.points ?? []
     );
   };
-  /** The name of a generation goes along with the boxes it is centred on. */
-  const along = (middle: number, axis: Axis): number =>
-    middle +
-    sharedMove(
-      layout.boxes,
-      boxes,
-      axis,
-      (box) => Math.abs(middleOf(box, axis) - middle) < AT_BOX
-    );
+  /** The name of a generation goes along with the boxes it names. */
+  const along = (row: RowLabel, axis: Axis): number => {
+    const named = new Set(row.boxes);
+    return sharedMove(layout.boxes, boxes, axis, ({ key }) => named.has(key));
+  };
   return {
     ...layout,
     bands: bandsAfter(layout.bands, layout.boxes, boxes),
@@ -957,9 +953,9 @@ const withBoxes = (
         ...row,
         ...(row.x === undefined
           ? {}
-          : { x: beside(along(row.x, "x"), half, down, clear) }),
+          : { x: beside(row.x + along(row, "x"), half, down, clear) }),
         y: beside(
-          row.x === undefined ? along(row.y, "y") : row.y,
+          row.x === undefined ? row.y + along(row, "y") : row.y,
           ROW_FONT / 2,
           across,
           clear

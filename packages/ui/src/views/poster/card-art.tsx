@@ -116,22 +116,7 @@ export const CardFront = ({
         width={width}
       />
       <g transform={`translate(${left} ${down}) scale(${scale})`}>
-        <Drawing
-          font={style.font}
-          marks={false}
-          scale={scale}
-          words={style.words}
-          bridges={style.bridges}
-          ties={style.ties}
-          hues={style.hues}
-          tone={style.tone}
-          layout={layout}
-          marked={style.marked}
-          measure={style.measure}
-          boxStyle={style.boxStyle}
-          bands={style.bands}
-          theme={style.theme}
-        />
+        <Drawing layout={layout} marks={false} scale={scale} style={style} />
       </g>
     </g>
   );

@@ -3,12 +3,7 @@ import { ERAS } from "./timeline";
 import type { EraId } from "./timeline";
 import type { UmfeldEntry } from "./umfeld";
 
-/**
- * The words a drawing looks up itself: handed to it, so the same drawing
- * can be made where the page's language and tree are not at hand (the
- * worker that draws a poster). Names and years are not among them: a
- * layout carries those of everyone on it, as printed.
- */
+/** Where the words of a drawing come from: the page's language and tree. */
 export interface ArtWords {
   /** Over the stems without a year. */
   undated: string;
@@ -17,7 +12,12 @@ export interface ArtWords {
   role: (entry: UmfeldEntry, middle: string) => string;
 }
 
-/** `ArtWords` as plain data: what the drawing of `layout` will ask for. */
+/**
+ * The words a drawing looks up itself, as data, so that it can be made
+ * where the page's language and tree are not at hand (the worker that draws
+ * a poster). Names and years are not among them: a layout carries those of
+ * everyone on it, as printed.
+ */
 export interface ArtWordsData {
   undated: string;
   eras: Readonly<Record<EraId, string>>;
@@ -25,6 +25,7 @@ export interface ArtWordsData {
   roles: ReadonlyMap<string, string>;
 }
 
+/** The words the drawing of `layout` will ask for. */
 export const artWordsData = (
   words: ArtWords,
   layout: PosterLayout
@@ -47,9 +48,3 @@ export const artWordsData = (
     undated: words.undated,
   };
 };
-
-export const artWordsFrom = (data: ArtWordsData): ArtWords => ({
-  era: (id) => data.eras[id],
-  role: (entry) => data.roles.get(entry.key) ?? "",
-  undated: data.undated,
-});

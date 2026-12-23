@@ -1,4 +1,5 @@
 /** @jsxImportSource ./draw */
+import type { ArtWordsData } from "./art-words";
 import { hueOf, inkOn, mix, pairHue, inked } from "./colours";
 import type { Hues } from "./colours";
 import type { Measure } from "./metrics";
@@ -13,7 +14,7 @@ import {
   YEARS_GAP,
   YEARS_SHARE,
 } from "./timeline";
-import type { EraId, TimelineBar, TimelineLayout } from "./timeline";
+import type { TimelineBar, TimelineLayout } from "./timeline";
 
 interface TimelineColours {
   background: string;
@@ -189,7 +190,7 @@ interface EraLabel {
  */
 const eraLabels = (
   timeline: TimelineLayout,
-  nameOf: (id: EraId) => string,
+  eras: ArtWordsData["eras"],
   measure: Measure
 ): EraLabel[] => {
   const ends = {
@@ -197,7 +198,7 @@ const eraLabels = (
     below: Number.NEGATIVE_INFINITY,
   };
   return timeline.eras.map((era) => {
-    const text = nameOf(era.id);
+    const text = eras[era.id];
     const x = era.x0 + 0.8;
     const below = ends.above + ERA_GAP > x && ends.below < ends.above;
     const end = x + measure(text) * YEAR_FONT * ITALIC;
@@ -308,13 +309,13 @@ export const TimelineArt = ({
   timeline,
   colours,
   measure,
-  eraName,
+  eras,
 }: {
   timeline: TimelineLayout;
   colours: TimelineColours;
   measure: Measure;
   /** The name of a time the family lived through. */
-  eraName: (id: EraId) => string;
+  eras: ArtWordsData["eras"];
 }) => {
   const bottom = timeline.height - AXIS;
   const dot = mix(colours.ink, colours.box, 1 - LINK_INK - 0.2);
@@ -375,7 +376,7 @@ export const TimelineArt = ({
           ) : null}
         </g>
       ))}
-      {eraLabels(timeline, eraName, measure).map((label) => (
+      {eraLabels(timeline, eras, measure).map((label) => (
         <text
           fill={colours.muted}
           fontSize={YEAR_FONT}

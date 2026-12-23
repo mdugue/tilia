@@ -293,6 +293,42 @@ describe("names and creases", () => {
     }
   });
 
+  test("the name of a generation goes where its boxes go", () => {
+    let gone = 0;
+    for (const form of FORMS) {
+      const plain = tree("descendants", elder, 5, form);
+      const { best } = chooseFold(
+        judgeForms([{ form, layout: plain }]),
+        "easy",
+        "auto"
+      );
+      if (!best) {
+        throw new Error("No sheet was found");
+      }
+      const { layout: placed } = onFoldedSheet(plain, best, NAMED.width);
+      const axis = form === "sideways" ? "x" : "y";
+      const was = new Map(plain.boxes.map((box) => [box.key, box[axis]]));
+      for (const [index, row] of (plain.rows ?? []).entries()) {
+        const moves = placed.boxes.flatMap((box) =>
+          row.boxes.includes(box.key)
+            ? [box[axis] - (was.get(box.key) ?? 0)]
+            : []
+        );
+        const [move = 0] = moves;
+        const together = moves.every((each) => Math.abs(each - move) < 0.01);
+        const label = (placed.rows?.[index]?.[axis] ?? 0) - (row[axis] ?? 0);
+        if (together && Math.abs(move) > 0.01) {
+          gone += 1;
+          // It may step off a crease from there, by less than its own size.
+          expect(Math.abs(label - move)).toBeLessThan(
+            axis === "x" ? BOX_WIDTH : 5
+          );
+        }
+      }
+    }
+    expect(gone).toBeGreaterThan(0);
+  });
+
   test("no line gets a bend the poster does not have, and names still keep off the creases", () => {
     const layouts = [
       ...FORMS.map((form) => tree("both", elder, 4, form)),

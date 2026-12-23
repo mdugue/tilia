@@ -1,7 +1,7 @@
 /** @jsxImportSource .. */
 import { describe, expect, it } from "bun:test";
 
-import type { Mark } from "../marks";
+import type { Look, Mark } from "../marks";
 import { sceneOf } from "../scene";
 import type { MeasureText } from "../scene";
 
@@ -10,6 +10,20 @@ const measure: MeasureText = (face, text) => text.length * face.size * 0.5;
 
 const scene = (art: Mark | null) =>
   sceneOf({ children: art ? [art] : [], props: {}, tag: "g" }, measure);
+
+/** A shape to press, a shape and a text, all in a group that looks like `look`. */
+const inGroup = (look: Look) =>
+  scene(
+    <g {...look}>
+      <g pick={{ kind: "title" }}>
+        <path d="M0,0L5,0L5,5Z" stroke="#000" />
+      </g>
+      <path d="M0,0L5,0L5,5Z" />
+      <text x={10} y={10}>
+        Anna
+      </text>
+    </g>
+  );
 
 describe("sceneOf", () => {
   it("gives a shape the colours and the place of its groups", () => {
@@ -155,5 +169,41 @@ describe("sceneOf", () => {
       'normal 400 4px "book Old Figures", "serif Old Figures", "Book", serif',
       "normal 400 4px Book",
     ]);
+  });
+
+  it("paints every look a mark can have", () => {
+    // Named one by one: a new look has to be entered here, and is then seen
+    // to be missing in the painter's list.
+    const looks: Required<Look> = {
+      dominantBaseline: "central",
+      fill: "#123456",
+      fillOpacity: 0.5,
+      fontFamily: "Book",
+      fontFeatureSettings: "normal",
+      fontSize: 3,
+      fontStyle: "italic",
+      fontVariantCaps: "all-small-caps",
+      fontVariantNumeric: "oldstyle-nums proportional-nums",
+      fontWeight: 600,
+      letterSpacing: 0.2,
+      opacity: 0.5,
+      paintOrder: "stroke",
+      pick: { kind: "title" },
+      pointerEvents: "none",
+      stroke: "#654321",
+      strokeDasharray: "1 2",
+      strokeLinecap: "round",
+      strokeLinejoin: "round",
+      strokeOpacity: 0.5,
+      strokeWidth: 3,
+      textAnchor: "middle",
+      transform: "translate(1 2)",
+    };
+    const plain = inGroup({});
+    const unseen = Object.entries(looks).flatMap(([name, value]) =>
+      Bun.deepEquals(inGroup({ [name]: value }), plain) ? [name] : []
+    );
+    // A canvas sets no letter alternates by itself.
+    expect(unseen).toEqual(["fontFeatureSettings"]);
   });
 });

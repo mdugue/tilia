@@ -30,6 +30,22 @@ export interface Sheets {
   printed: SheetData | null;
 }
 
+const onSheet = (
+  { height, width }: PaperFit,
+  style: StyleData,
+  bleed: number,
+  content: SheetContent
+): SheetData => ({ bleed, content, height, style, width });
+
+const frontOf = (
+  { fit, layout }: Laid,
+  isCard: boolean,
+  greeting: string
+): SheetContent =>
+  isCard
+    ? { fit, greeting, kind: "card", layout, printed: null }
+    : { kind: "poster", layout, scale: fit.scale };
+
 /**
  * Everything there is to draw, as data; `null` while nothing is laid out.
  * Each sheet stays the same object while it would look the same: whoever
@@ -50,50 +66,40 @@ export const useSheets = (
     () => (layout ? { ...look, words: artWordsData(words, layout) } : null),
     [look, words, layout]
   );
-  return useMemo(() => {
-    if (!(laid && style)) {
-      return null;
-    }
-    const { fit } = laid;
-    const { height, panels, scale, width } = fit;
-    const on = (content: SheetContent): SheetData => ({
-      bleed,
-      content,
-      height,
-      style,
-      width,
-    });
-    if (card) {
-      const { greeting } = card;
-      const drawn = {
-        fit,
-        greeting,
-        kind: "card",
-        layout: laid.layout,
-      } as const;
-      return {
-        backs: [],
-        front: on({ ...drawn, printed: null }),
-        laid,
-        printed: {
-          ...on({ ...drawn, printed: card }),
-          ...cardSheet(fit, card.folded),
-        },
-      };
-    }
-    return {
-      backs: panels
-        ? backs.map((back, index) =>
-            on({
-              back: index === 0 ? back : coverOnly(back),
-              kind: "back",
-              panels,
-            })
-          )
-        : [],
-      front: on({ kind: "poster", layout: laid.layout, scale }),
-      laid,
-      printed: null,
-    };
-  }, [laid, style, backs, bleed, card]);
+  const isCard = card !== null;
+  const greeting = card?.greeting ?? "";
+  const front = useMemo(
+    () =>
+      laid && style
+        ? onSheet(laid.fit, style, bleed, frontOf(laid, isCard, greeting))
+        : null,
+    [laid, style, bleed, isCard, greeting]
+  );
+  const backSheets = useMemo(() => {
+    const panels = laid?.fit.panels;
+    return panels && style && !isCard
+      ? backs.map((back, index) =>
+          onSheet(laid.fit, style, bleed, {
+            back: index === 0 ? back : coverOnly(back),
+            kind: "back",
+            panels,
+          })
+        )
+      : [];
+  }, [laid, style, bleed, isCard, backs]);
+  const printed = useMemo(
+    () =>
+      card && front?.content.kind === "card"
+        ? {
+            ...front,
+            content: { ...front.content, printed: card },
+            ...cardSheet(front.content.fit, card.folded),
+          }
+        : null,
+    [front, card]
+  );
+  return useMemo(
+    () => (laid && front ? { backs: backSheets, front, laid, printed } : null),
+    [laid, front, backSheets, printed]
+  );
 };
