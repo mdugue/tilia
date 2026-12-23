@@ -678,7 +678,8 @@ main {
 
 .hero {
   position: relative;
-  padding-block-start: clamp(2.5rem, 9vw, 7rem);
+  padding-block-start: clamp(3.5rem, 7vw, 5.5rem);
+  text-align: center;
 }
 
 .hero > :not(.hero-rings) {
@@ -686,50 +687,57 @@ main {
 }
 
 /*
- * The one loud thing on the page: the growth rings, far larger than the
- * headline and cut off by the edge of the window.
+ * The growth rings of the mark as circles of paper, centred behind the
+ * headline and the screenshot, in the tones of the page.
  */
-.hero-rings {
+.hero-rings img {
   position: absolute;
-  inset-block-start: clamp(0.5rem, 2vw, 2rem);
-  inset-inline-end: clamp(-16rem, -14vw, -7rem);
-  width: clamp(19rem, 56vw, 44rem);
+  inset-block-start: clamp(-10rem, -12vw, -3.75rem);
+  inset-inline-start: 50%;
+  width: clamp(48rem, 120vw, 97.5rem);
+  max-width: none;
   height: auto;
+  transform: translateX(-50%);
   pointer-events: none;
 }
 
-.hero-rings circle {
-  stroke: color-mix(
-    in srgb,
-    var(--text) calc(4% + var(--ring) * 1.5%),
-    var(--page)
-  );
+/*
+ * On a phone the lower edges lie close together and would run through the
+ * small text, so the rings hang on the screenshot (57.5vw high), behind it.
+ */
+@media (max-width: 39.99rem) {
+  .hero-rings img {
+    inset-block: auto calc(57.5vw - 12.75rem);
+  }
 }
 
 .hero h1 {
   max-width: 11em;
-  font-size: clamp(2.75rem, 8.5vw, 6rem);
+  margin-inline: auto;
+  font-size: clamp(2.6rem, 6.4vw, 5.2rem);
   line-height: 1;
   letter-spacing: -0.04em;
 }
 
 .hero .lead {
-  max-width: 34rem;
-  margin-block-start: 1.75rem;
+  max-width: 36rem;
+  margin: 1.75rem auto 0;
   color: var(--text);
 }
 
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 0.75rem;
   margin-block-start: 2rem;
 }
 
 .hero-note {
   max-width: 34rem;
-  margin-block-start: 1rem;
-  color: var(--muted);
+  margin: 1rem auto 0;
+  /* Darker than other small text: it stands on the paper of the rings. */
+  color: color-mix(in srgb, var(--text) 45%, var(--muted));
   font-size: 0.9375rem;
 }
 

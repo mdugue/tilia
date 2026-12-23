@@ -31,7 +31,7 @@ import { articleEntries } from "./guides";
 import { titled } from "./layout";
 import type { PageContent } from "./layout";
 import { headlineOf } from "./news";
-import { shot, shotUrl } from "./shot";
+import { imageSet, shot, shotUrl } from "./shot";
 import { poster, videoData } from "./video";
 
 const downloadButton = (system: DownloadSystem, guide: InstallGuide): Markup =>
@@ -50,38 +50,38 @@ const installerLink = (system: DownloadSystem, guide: InstallGuide): Markup =>
       >`
     : html``;
 
-const RING_COUNT = 9;
-const RING_BOX = 600;
-const RING_OUTER = 288;
-const RING_STEP = 31;
-const RING_WIDTH = 15;
-/** How far a ring drops for every unit it is smaller, as in the mark. */
-const RING_DROP = 10 / 18;
+/** The rings are square; the smaller copy is for phones and 1x screens. */
+const RINGS_WIDTH = 1800;
+const RINGS_SMALL = 900;
+/** Follows the width of `.hero-rings img` in the stylesheet. */
+const RINGS_SIZES =
+  "(min-width: 81.25rem) 97.5rem, (min-width: 40rem) 120vw, 48rem";
+
+const ringsSet = (scheme: "dark" | "light"): string =>
+  imageSet(`/paper/rings-${scheme}`, RINGS_SMALL, RINGS_WIDTH);
 
 /**
- * The mark's growth rings, grown to nine: one for each generation of the
- * family in the screenshots. Each ring rests on the lower inside edge of
- * the one around it and is a step darker.
+ * The mark's growth rings as circles of paper laid on each other, behind the
+ * headline and the screenshot. Decoration only, so it has no words.
  */
 const rings = (): Markup => html`
-  <svg
-    class="hero-rings"
-    viewBox="0 0 ${RING_BOX} ${RING_BOX}"
-    fill="none"
-    aria-hidden="true"
-  >
-    ${Array.from({ length: RING_COUNT }, (_, index) => {
-      const radius = RING_OUTER - index * RING_STEP;
-      const cy = RING_BOX / 2 + (RING_OUTER - radius) * RING_DROP;
-      return html`<circle
-        cx="${RING_BOX / 2}"
-        cy="${Math.round(cy)}"
-        r="${radius}"
-        stroke-width="${RING_WIDTH}"
-        style="--ring: ${index}"
-      />`;
-    })}
-  </svg>
+  <picture class="hero-rings">
+    <source
+      srcset="${ringsSet("dark")}"
+      sizes="${RINGS_SIZES}"
+      media="(prefers-color-scheme: dark)"
+      type="image/webp"
+    />
+    <img
+      src="/paper/rings-light.webp"
+      srcset="${ringsSet("light")}"
+      sizes="${RINGS_SIZES}"
+      width="${RINGS_WIDTH}"
+      height="${RINGS_WIDTH}"
+      alt=""
+      decoding="async"
+    />
+  </picture>
 `;
 
 const hero = (text: SiteText, locale: SiteLocale): Markup => html`
