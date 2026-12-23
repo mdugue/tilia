@@ -51,38 +51,26 @@ const installerLink = (system: DownloadSystem, guide: InstallGuide): Markup =>
       >`
     : html``;
 
-const RING_COUNT = 9;
-const RING_BOX = 600;
-const RING_OUTER = 288;
-const RING_STEP = 31;
-const RING_WIDTH = 15;
+/** The size of each circle against the outermost one. */
+const RING_SIZES = [1, 0.84, 0.685, 0.536, 0.396, 0.272] as const;
 /** How far a ring drops for every unit it is smaller, as in the mark. */
 const RING_DROP = 10 / 18;
 
+const percent = (share: number): string => `${(share * 100).toFixed(2)}%`;
+
 /**
- * The mark's growth rings, grown to nine: one for each generation of the
- * family in the screenshots. Each ring rests on the lower inside edge of
- * the one around it and is a step darker.
+ * The mark's growth rings as circles of paper laid on each other, behind the
+ * headline and the screenshot. Decoration only, so it has no words.
  */
 const rings = (): Markup => html`
-  <svg
-    class="hero-rings"
-    viewBox="0 0 ${RING_BOX} ${RING_BOX}"
-    fill="none"
-    aria-hidden="true"
-  >
-    ${Array.from({ length: RING_COUNT }, (_, index) => {
-      const radius = RING_OUTER - index * RING_STEP;
-      const cy = RING_BOX / 2 + (RING_OUTER - radius) * RING_DROP;
-      return html`<circle
-        cx="${RING_BOX / 2}"
-        cy="${Math.round(cy)}"
-        r="${radius}"
-        stroke-width="${RING_WIDTH}"
-        style="--ring: ${index}"
-      />`;
+  <div class="hero-rings" aria-hidden="true">
+    ${RING_SIZES.map((size, index) => {
+      const top = ((1 - size) / 2) * (1 + RING_DROP);
+      return html`<span
+        style="--ring: ${index}; width: ${percent(size)}; top: ${percent(top)}"
+      ></span>`;
     })}
-  </svg>
+  </div>
 `;
 
 const hero = (text: SiteText, locale: SiteLocale): Markup => html`
