@@ -6,15 +6,16 @@ import { DEFAULT_LOOK } from "./look";
 import type { Format, PosterLook } from "./look";
 
 /*
- * Which choices of the look stand in which section of the panel, so that
- * a section can be taken back to how it starts, and offers that only
+ * Which choices of the look stand in which tab of the panel, so that
+ * a tab can be taken back to how it starts, and offers that only
  * while one of its own choices differs.
  */
 
 type LookKey = keyof PosterLook;
 
-const COLOUR_KEYS: readonly LookKey[] = [
+const STYLE_KEYS: readonly LookKey[] = [
   "colouring",
+  "frame",
   "treeColouring",
   "palette",
   "period",
@@ -24,8 +25,8 @@ const COLOUR_KEYS: readonly LookKey[] = [
 const TEXT_KEYS: readonly LookKey[] = [
   "credit",
   "font",
-  "frame",
   "legend",
+  "livingYears",
   "shortNames",
 ];
 
@@ -46,7 +47,7 @@ const PAPER_KEYS: Record<Format, readonly LookKey[]> = {
   poster: ["grid", "output", "sheet"],
 };
 
-/** The keys behind what each section shows for this kind and part. */
+/** The keys behind what each tab shows for this kind and part. */
 export const lookKeysOf = (
   kind: PosterKind,
   part: PosterPart,
@@ -54,14 +55,13 @@ export const lookKeysOf = (
 ): Record<PanelSection, readonly LookKey[]> => {
   const build = buildOf(kind, part);
   return {
-    about: [],
-    scope: [
+    content: [
       ...INCLUDE_KEYS,
-      "livingYears",
       ...(build.deep ? (["generations"] as const) : []),
       ...(build.siblings ? (["otherParents", "siblings"] as const) : []),
     ],
-    build: [
+    style: [
+      ...STYLE_KEYS,
       ...(build.boxStyle ? (["bands", "boxStyle", "portraits"] as const) : []),
       ...(build.colouring ? (["descent"] as const) : []),
       ...(build.emptyFields ? (["emptyFields"] as const) : []),
@@ -72,7 +72,6 @@ export const lookKeysOf = (
       ...(build.treeForm && format === "plan" ? (["foldForm"] as const) : []),
       ...(build.umfeld ? (["umfeld"] as const) : []),
     ],
-    colours: COLOUR_KEYS,
     text: format === "card" ? [...TEXT_KEYS, "greeting"] : TEXT_KEYS,
     paper: PAPER_KEYS[format],
   };

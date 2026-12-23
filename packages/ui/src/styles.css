@@ -2019,6 +2019,11 @@ mark {
   }
 }
 
+[data-slot="segmented-control"][data-kind="snug"]
+  > [data-slot="segmented-control-item"] {
+  padding-inline: calc(var(--ui-spacing) * 1.5);
+}
+
 [data-slot="segmented-control-indicator"] {
   border: 0;
   border-radius: var(--ui-radius);

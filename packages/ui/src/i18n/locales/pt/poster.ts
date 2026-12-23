@@ -6,8 +6,11 @@ export default {
   start: {
     resume: "Continuar seu pôster",
     plus: "Durante o beta, tudo é grátis. O que leva esta marca provavelmente fará parte do Urahn Plus mais tarde.",
-    intro:
-      "Sua árvore genealógica vira um pôster ou um cartão para pendurar, presentear e imprimir.",
+    format: {
+      poster: "Para pendurar e presentear, do A4 aos formatos grandes.",
+      plan: "Grande como um pôster, dobrado como um mapa rodoviário.",
+      card: "Com a sua mensagem na frente, para dobrar e enviar.",
+    },
     kind: {
       fan: "Os antepassados em semicírculo ao redor de uma pessoa.",
       stems: "A família inteira, cada tronco como um leque próprio.",
@@ -34,13 +37,14 @@ export default {
   aroundWhom: "Em torno de",
   previewLabel: "Prévia do pôster “{{title}}”",
   sections: {
-    scope: "Quem entra no pôster",
-    build: "Estrutura",
+    label: "Ajustes",
+    content: "Conteúdo",
+    style: "Estilo",
+    text: "Texto",
+    paper: "Papel",
+    scope: "Quem mais aparece",
     who: "Tipo e pessoa",
     about: "Guia",
-    colours: "Cores",
-    look: "Texto",
-    paper: "Formato",
   },
   highlight: "Destacar os antepassados de",
   families: {
@@ -89,6 +93,7 @@ export default {
     "61x91": "61 × 91,5 cm",
     "70x100": "70 × 100 cm",
   },
+  allPapers: "Mostrar os {{count}} tamanhos",
   recommended: "Recomendado",
   output: {
     label: "Saída",
@@ -142,17 +147,18 @@ export default {
       "Cada vida é uma barra do nascimento à morte. Os filhos ficam perto dos pais, os casais lado a lado, e ao fundo corre a época que viveram. Quando um nascimento ou uma morte é apenas estimado, a barra se apaga aos poucos nessa ponta; quem ainda pode estar vivo segue em cor cheia até hoje.",
   },
   colours: {
+    groups: "Cores dos grupos",
     tone: "Tom",
     toneHint:
       "Leques e troncos ficam mais claros para fora, como copas de árvores vistas de cima.",
     showAll: "Mostrar todos os {{count}} grupos",
     palette: "Conjunto de cores",
     palettes: {
-      earth: "Tons de terra",
+      earth: "Terra",
       vivid: "Vivas",
       cool: "Frias",
       warm: "Quentes",
-      mono: "Uma só cor",
+      mono: "Única",
     },
     of: "Cor de {{name}}",
     presets: "Sugestões",
@@ -286,7 +292,6 @@ export default {
   },
   plan: {
     anyForm: "De acordo com a folha",
-    anyFormShort: "Posição de acordo com a folha",
     panels: "{{columns}} × {{rows}} painéis",
     pocket:
       "Dobrado mede {{width}} × {{height}} cm, {{columns}} × {{rows}} painéis.",
@@ -314,6 +319,7 @@ export default {
       easy: "Confortável",
       large: "Grande",
     },
+    coverShort: "Capa",
     cover: "Capa com o título",
     clear: "Nenhum nome fica sobre uma dobra.",
     crossed_one: "{{count}} nome fica sobre uma dobra.",
@@ -392,11 +398,12 @@ export default {
     plan: "Mapa dobrável",
     card: "Cartão",
   },
+  series: {
+    title: "Cartões em série",
+    planned: "Previsto",
+    text: "Um design para muitos: cada pessoa recebe o próprio cartão, por exemplo todas as pessoas vivas.",
+  },
   card: {
-    summary: {
-      folded: "Cartão dobrado A5",
-      single: "Cartão A5",
-    },
     christmas: "Feliz Natal",
     greeting: "Um abraço carinhoso",
     greetingField: "Saudação",
@@ -409,8 +416,6 @@ export default {
       marks: "Marcas de dobra na borda",
     },
     readability: {
-      roomy: "Todos os nomes ficam legíveis; o menor tem {{points}} pt.",
-      good: "Todos os nomes ficam legíveis; o menor tem {{points}} pt.",
       partly:
         "{{percent}}% dos nomes têm 6 pt ou mais, o menor {{points}} pt. Com menos gerações, eles ficam maiores.",
       tooSmall:
@@ -536,6 +541,7 @@ export default {
     left_other: "{{count}} parentes mais distantes ficam de fora.",
   },
   kin: {
+    short: "Famílias",
     own: "Parceiros e suas famílias",
     more: "mais {{count}}",
     familyOf: "Família de {{name}}",
@@ -587,8 +593,8 @@ export default {
     duplicate: "Duplicar",
   },
   reset: {
-    section: "Restaurar o padrão",
-    all: "Restaurar tudo ao padrão",
+    section: "Restaurar esta aba",
+    all: "Restaurar tudo",
     done: "Padrão restaurado",
   },
   find: {

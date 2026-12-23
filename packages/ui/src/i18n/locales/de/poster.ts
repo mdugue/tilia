@@ -6,8 +6,11 @@ export default {
   start: {
     resume: "Weiter gestalten",
     plus: "In der Beta ist alles frei. Was dieses Zeichen trägt, gehört voraussichtlich später zu Urahn Plus.",
-    intro:
-      "Aus deinem Stammbaum wird ein Poster oder eine Karte zum Aufhängen, Verschenken und Drucken.",
+    format: {
+      poster: "Zum Aufhängen und Verschenken, von A4 bis zum großen Format.",
+      plan: "Groß wie ein Poster, zusammengefaltet wie eine Landkarte.",
+      card: "Mit deinem Gruß vorn, zum Falten und Verschicken.",
+    },
     kind: {
       fan: "Die Vorfahren im Halbkreis um eine Person.",
       stems: "Die ganze Familie, jeder Stamm als eigener Fächer.",
@@ -34,13 +37,14 @@ export default {
   aroundWhom: "Rund um",
   previewLabel: "Vorschau des Posters „{{title}}“",
   sections: {
-    scope: "Wer aufs Poster kommt",
-    build: "Aufbau",
+    label: "Einstellungen",
+    content: "Inhalt",
+    style: "Stil",
+    text: "Text",
+    paper: "Papier",
+    scope: "Wer noch dazukommt",
     who: "Art und Person",
     about: "Erklärung",
-    colours: "Farben",
-    look: "Text",
-    paper: "Format",
   },
   highlight: "Vorfahren hervorheben von",
   families: {
@@ -89,6 +93,7 @@ export default {
     "61x91": "61 × 91,5 cm",
     "70x100": "70 × 100 cm",
   },
+  allPapers: "Alle {{count}} Größen zeigen",
   recommended: "Empfehlung",
   output: {
     label: "Ausgabe",
@@ -142,6 +147,7 @@ export default {
       "Jedes Leben ein Balken von der Geburt bis zum Tod. Kinder stehen nah bei ihren Eltern, Paare nebeneinander, und dahinter läuft die Zeit, die sie erlebt haben. Ist eine Geburt oder ein Tod nur geschätzt, läuft der Balken dort blass aus; wer noch leben kann, reicht kräftig bis heute.",
   },
   colours: {
+    groups: "Farben der Gruppen",
     tone: "Farbton",
     toneHint:
       "Fächer und Stämme werden nach außen blasser, wie Baumkronen von oben.",
@@ -286,7 +292,6 @@ export default {
   },
   plan: {
     anyForm: "Passend zum Blatt",
-    anyFormShort: "Lage passend",
     panels: "{{columns}} × {{rows}} Felder",
     pocket:
       "Zusammengefaltet {{width}} × {{height}} cm, {{columns}} × {{rows}} Felder.",
@@ -314,6 +319,7 @@ export default {
       easy: "Bequem",
       large: "Groß",
     },
+    coverShort: "Umschlag",
     cover: "Umschlag mit Titel",
     clear: "Kein Name liegt auf einem Knick.",
     crossed_one: "{{count}} Name liegt auf einem Knick.",
@@ -392,11 +398,12 @@ export default {
     plan: "Faltplan",
     card: "Karte",
   },
+  series: {
+    title: "Karten in Serie",
+    planned: "Geplant",
+    text: "Eine Gestaltung für viele: Jede Person bekommt ihre eigene Karte, etwa alle Lebenden.",
+  },
   card: {
-    summary: {
-      folded: "Klappkarte A5",
-      single: "Karte A5",
-    },
     christmas: "Frohe Weihnachten",
     greeting: "Herzliche Grüße",
     greetingField: "Gruß",
@@ -409,8 +416,6 @@ export default {
       marks: "Falzmarken am Rand",
     },
     readability: {
-      roomy: "Alle Namen sind gut lesbar, der kleinste hat {{points}} pt.",
-      good: "Alle Namen sind gut lesbar, der kleinste hat {{points}} pt.",
       partly:
         "{{percent}} % der Namen haben 6 pt oder mehr, der kleinste {{points}} pt. Mit weniger Generationen werden sie größer.",
       tooSmall:
@@ -536,6 +541,7 @@ export default {
     left_other: "{{count}} entferntere Verwandte bleiben weg.",
   },
   kin: {
+    short: "Familien",
     own: "Partner und ihre Familien",
     more: "{{count}} weiteren",
     familyOf: "Familie von {{name}}",
@@ -587,8 +593,8 @@ export default {
     duplicate: "Duplizieren",
   },
   reset: {
-    section: "Auf Standard zurücksetzen",
-    all: "Alles auf Standard zurücksetzen",
+    section: "Bereich zurücksetzen",
+    all: "Alles zurücksetzen",
     done: "Auf Standard zurückgesetzt",
   },
   find: {

@@ -6,8 +6,11 @@ export default {
   start: {
     resume: "Continue your poster",
     plus: "Everything is free during the beta. What carries this mark will probably be part of Urahn Plus later.",
-    intro:
-      "Your family tree becomes a poster or a card to hang up, give away and print.",
+    format: {
+      poster: "To hang up or give away, from A4 to large sizes.",
+      plan: "As large as a poster, folded up like a road map.",
+      card: "With your greeting on the front, to fold and send.",
+    },
     kind: {
       fan: "The ancestors in a half circle around one person.",
       stems: "The whole family, each stem as a fan of its own.",
@@ -34,13 +37,14 @@ export default {
   aroundWhom: "Around",
   previewLabel: "Preview of the poster “{{title}}”",
   sections: {
-    scope: "Who goes on the poster",
-    build: "Layout",
+    label: "Settings",
+    content: "Content",
+    style: "Style",
+    text: "Text",
+    paper: "Paper",
+    scope: "Who else is on it",
     who: "Kind and person",
     about: "Guide",
-    colours: "Colours",
-    look: "Text",
-    paper: "Format",
   },
   highlight: "Highlight the ancestors of",
   families: {
@@ -89,6 +93,7 @@ export default {
     "61x91": "61 × 91.5 cm",
     "70x100": "70 × 100 cm",
   },
+  allPapers: "Show all {{count}} sizes",
   recommended: "Recommended",
   output: {
     label: "Output",
@@ -142,17 +147,18 @@ export default {
       "Every life is a bar from birth to death. Children stand near their parents, couples side by side, and behind them runs the time they lived through. Where a birth or death is only estimated, the bar fades out at that end; anyone who may still be alive runs solid up to today.",
   },
   colours: {
+    groups: "Colours of the groups",
     tone: "Colour",
     toneHint:
       "Fans and stems grow paler outwards, like treetops seen from above.",
     showAll: "Show all {{count}} groups",
     palette: "Colour set",
     palettes: {
-      earth: "Earth tones",
+      earth: "Earth",
       vivid: "Vivid",
       cool: "Cool",
       warm: "Warm",
-      mono: "One colour",
+      mono: "Single",
     },
     of: "Colour for {{name}}",
     presets: "Suggestions",
@@ -287,7 +293,6 @@ export default {
   },
   plan: {
     anyForm: "To suit the sheet",
-    anyFormShort: "Placement to suit",
     panels: "{{columns}} × {{rows}} panels",
     pocket: "Folded {{width}} × {{height}} cm, {{columns}} × {{rows}} panels.",
     paper: {
@@ -309,6 +314,7 @@ export default {
       easy: "Comfortable",
       large: "Large",
     },
+    coverShort: "Cover",
     cover: "Cover with the title",
     clear: "No name lies on a fold.",
     crossed_one: "{{count}} name lies on a fold.",
@@ -387,11 +393,12 @@ export default {
     plan: "Folding map",
     card: "Card",
   },
+  series: {
+    title: "Cards in a series",
+    planned: "Planned",
+    text: "One design for many: each person gets a card of their own, for example everyone living.",
+  },
   card: {
-    summary: {
-      folded: "Folded card A5",
-      single: "Card A5",
-    },
     christmas: "Merry Christmas",
     greeting: "Warm wishes",
     greetingField: "Greeting",
@@ -404,8 +411,6 @@ export default {
       marks: "Fold marks at the edge",
     },
     readability: {
-      roomy: "Every name is easy to read; the smallest is {{points}} pt.",
-      good: "Every name is easy to read; the smallest is {{points}} pt.",
       partly:
         "{{percent}}% of the names are 6 pt or more, the smallest {{points}} pt. Fewer generations make them larger.",
       tooSmall:
@@ -531,6 +536,7 @@ export default {
     left_other: "{{count}} more distant relatives are left out.",
   },
   kin: {
+    short: "Families",
     own: "Partners and their families",
     more: "{{count}} more",
     familyOf: "Family of {{name}}",
@@ -582,8 +588,8 @@ export default {
     duplicate: "Duplicate",
   },
   reset: {
-    section: "Reset to default",
-    all: "Reset everything to default",
+    section: "Reset this tab",
+    all: "Reset everything",
     done: "Reset to default",
   },
   find: {

@@ -229,7 +229,8 @@ const formatPoster = (route: PosterRoute): string => {
   if (route.design) {
     params.set("design", route.design);
   }
-  if (route.format) {
+  // A poster is what an address without a format means.
+  if (route.format && route.format !== "poster") {
     params.set("format", route.format);
   }
   if (route.kind) {

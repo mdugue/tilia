@@ -6,8 +6,11 @@ export default {
   start: {
     resume: "Reprendre votre poster",
     plus: "Tout est gratuit pendant la bêta. Ce qui porte cette mention fera sans doute partie d’Urahn Plus par la suite.",
-    intro:
-      "Votre arbre généalogique devient une affiche ou une carte à accrocher, à offrir et à imprimer.",
+    format: {
+      poster: "À accrocher ou à offrir, du A4 aux grands formats.",
+      plan: "Grande comme une affiche, pliée comme une carte routière.",
+      card: "Avec votre message au recto, à plier et à envoyer.",
+    },
     kind: {
       fan: "Les ancêtres en demi-cercle autour d’une personne.",
       stems: "Toute la famille, chaque souche formant son propre éventail.",
@@ -34,13 +37,14 @@ export default {
   aroundWhom: "Autour de",
   previewLabel: "Aperçu de l'affiche « {{title}} »",
   sections: {
-    scope: "Qui figure sur l’affiche",
-    build: "Structure",
+    label: "Réglages",
+    content: "Contenu",
+    style: "Style",
+    text: "Texte",
+    paper: "Papier",
+    scope: "Qui d’autre y figure",
     who: "Type et personne",
     about: "Guide",
-    colours: "Couleurs",
-    look: "Texte",
-    paper: "Format",
   },
   highlight: "Mettre en valeur les ancêtres de",
   families: {
@@ -89,6 +93,7 @@ export default {
     "61x91": "61 × 91,5 cm",
     "70x100": "70 × 100 cm",
   },
+  allPapers: "Afficher les {{count}} formats",
   recommended: "Recommandé",
   output: {
     label: "Sortie",
@@ -143,17 +148,18 @@ export default {
       "Chaque vie est une barre de la naissance à la mort. Les enfants sont près de leurs parents, les couples côte à côte, et derrière défile l'époque qu'ils ont vécue. Quand une naissance ou un décès n'est qu'estimé, la barre s'estompe de ce côté ; qui peut être encore en vie va en couleur pleine jusqu'à aujourd'hui.",
   },
   colours: {
+    groups: "Couleurs des groupes",
     tone: "Teinte",
     toneHint:
       "Les éventails et les souches pâlissent vers l’extérieur, comme des cimes vues d’en haut.",
     showAll: "Afficher les {{count}} groupes",
     palette: "Jeu de couleurs",
     palettes: {
-      earth: "Tons terre",
+      earth: "Terre",
       vivid: "Vives",
       cool: "Froides",
       warm: "Chaudes",
-      mono: "Monochrome",
+      mono: "Unie",
     },
     of: "Couleur de {{name}}",
     presets: "Suggestions",
@@ -287,7 +293,6 @@ export default {
   },
   plan: {
     anyForm: "Adaptée à la feuille",
-    anyFormShort: "Disposition adaptée",
     panels: "{{columns}} × {{rows}} volets",
     pocket:
       "Pliée, la carte mesure {{width}} × {{height}} cm, {{columns}} × {{rows}} volets.",
@@ -310,6 +315,7 @@ export default {
       easy: "Confortable",
       large: "Grande",
     },
+    coverShort: "Couverture",
     cover: "Couverture avec le titre",
     clear: "Aucun nom ne se trouve sur un pli.",
     crossed_one: "{{count}} nom se trouve sur un pli.",
@@ -389,11 +395,12 @@ export default {
     plan: "Carte à plier",
     card: "Carte",
   },
+  series: {
+    title: "Cartes en série",
+    planned: "Prévu",
+    text: "Une création pour plusieurs : chaque personne reçoit sa propre carte, par exemple toutes les personnes vivantes.",
+  },
   card: {
-    summary: {
-      folded: "Carte pliée A5",
-      single: "Carte A5",
-    },
     christmas: "Joyeux Noël",
     greeting: "Bien chaleureusement",
     greetingField: "Message",
@@ -406,8 +413,6 @@ export default {
       marks: "Repères de pliage au bord",
     },
     readability: {
-      roomy: "Tous les noms se lisent bien ; le plus petit fait {{points}} pt.",
-      good: "Tous les noms se lisent bien ; le plus petit fait {{points}} pt.",
       partly:
         "{{percent}} % des noms font 6 pt ou plus, le plus petit {{points}} pt. Avec moins de générations, ils deviennent plus grands.",
       tooSmall:
@@ -533,6 +538,7 @@ export default {
     left_other: "{{count}} parents plus éloignés sont laissés de côté.",
   },
   kin: {
+    short: "Familles",
     own: "Partenaires et leurs familles",
     more: "{{count}} autres",
     familyOf: "Famille de {{name}}",
@@ -584,7 +590,7 @@ export default {
     duplicate: "Dupliquer",
   },
   reset: {
-    section: "Réinitialiser",
+    section: "Réinitialiser l’onglet",
     all: "Tout réinitialiser",
     done: "Réglages réinitialisés",
   },
