@@ -222,8 +222,11 @@ const readExistingMeta = async (store: TreeStore): Promise<ExistingMeta> => {
       EXTRA_RECORDS_META_KEY,
       META_KEYS.homePersonId,
       IMPORT_TIMES_META_KEY,
+      META_KEYS.homePersonId,
     ],
-    sql: "SELECT key, value FROM tree_meta WHERE key IN (?, ?, ?)",
+    // A home person who was deleted since is none.
+    sql: `SELECT key, value FROM tree_meta WHERE key IN (?, ?, ?)
+      AND (key <> ? OR value IN (SELECT id FROM persons WHERE deleted_at IS NULL))`,
   });
   const meta = new Map(
     rows.map(([key, value]) => [String(key), String(value)])

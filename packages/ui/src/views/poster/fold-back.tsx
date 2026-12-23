@@ -1,5 +1,4 @@
-import { memo } from "react";
-
+/** @jsxImportSource ./draw */
 import { nameFontOf, paperColours, POSTER_FONTS } from "./art";
 import type { PosterStyle } from "./art";
 import {
@@ -67,7 +66,7 @@ const PartHead = ({
     </text>
     <text fill={muted} fontSize={HOW_TO}>
       {howTo.map((line, index) => (
-        <tspan key={line} x={at.x} y={at.y + HEADING + 4 + index * HOW_TO_STEP}>
+        <tspan x={at.x} y={at.y + HEADING + 4 + index * HOW_TO_STEP}>
           {line}
         </tspan>
       ))}
@@ -113,7 +112,7 @@ const Register = ({
           measure
         );
         return (
-          <g key={`${name}:${squares}:${place.x}:${place.y}`}>
+          <g>
             {letter ? (
               <text
                 fill={muted}
@@ -195,7 +194,7 @@ const Entries = ({
         const foot = y + LINE_TEXT;
         const room = wide - (measure(squares, true) + 1) * LINE_TEXT;
         return (
-          <g key={`${x}:${y}`}>
+          <g>
             <text
               fill={ink}
               fontSize={fittedSize(name, LINE_TEXT, room, measure, true)}
@@ -218,7 +217,7 @@ const Entries = ({
             {lines.map((line, index) => {
               const base = foot + (index + 1) * step;
               return (
-                <g key={`${line}:${base}`}>
+                <g>
                   <text fill={muted} fontSize={LINE_TEXT} x={x} y={base}>
                     {line}
                   </text>
@@ -257,7 +256,7 @@ const Notes = ({
       const from = index === 0 ? HEADING + WRITE_STEP : WRITE_STEP;
       const count = Math.floor((high - from) / WRITE_STEP) + 1;
       return (
-        <g key={`${cell.x}:${cell.y}`}>
+        <g>
           {index === 0 ? (
             <PartHead at={cell} heading={heading} howTo={[]} pens={pens} />
           ) : null}
@@ -265,7 +264,6 @@ const Notes = ({
             <Ruled
               colour={pens.rule}
               from={cell.x}
-              key={line}
               to={cell.x + pens.wide}
               y={cell.y + from + line * WRITE_STEP}
             />
@@ -277,7 +275,7 @@ const Notes = ({
 );
 
 /** The whole back, as it is printed: `width` × `height` mm, with its bleed. */
-const BackArt = ({
+export const FoldBackArt = ({
   back,
   panels,
   width,
@@ -303,10 +301,7 @@ const BackArt = ({
     wide: placed.wide,
   };
   return (
-    <g
-      fontFamily={nameFontOf(style.font)}
-      style={{ fontFeatureSettings: "normal" }}
-    >
+    <g fontFamily={nameFontOf(style.font)} fontFeatureSettings="normal">
       <rect
         fill={colours.background}
         height={height + 2 * bleed}
@@ -348,6 +343,3 @@ const BackArt = ({
     </g>
   );
 };
-
-/** Drawn anew only for another back: with a long register it is thousands of shapes. */
-export const FoldBackArt = memo(BackArt);

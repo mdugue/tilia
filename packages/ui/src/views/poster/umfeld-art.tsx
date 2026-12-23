@@ -1,4 +1,5 @@
-import type { ArtWords } from "./art-words";
+/** @jsxImportSource ./draw */
+import type { ArtWordsData } from "./art-words";
 import { inked } from "./colours";
 import { personMark } from "./pick";
 import type { PaperColours } from "./ring-art";
@@ -17,19 +18,17 @@ export const UmfeldArt = ({
   ring,
   colours,
   line,
-  middle,
-  words,
+  roles,
 }: {
   ring: UmfeldRing;
   colours: PaperColours;
   /** The colour of lines on this paper. */
   line: string;
-  middle: string;
-  words: ArtWords;
+  roles: ArtWordsData["roles"];
 }) => {
   const { cx, cy, radius, from } = ring;
   return (
-    <g data-slot="poster-umfeld">
+    <g>
       <circle
         cx={cx}
         cy={cy}
@@ -42,12 +41,9 @@ export const UmfeldArt = ({
       {ring.entries.map((entry) => {
         const dx = (entry.x - cx) / radius;
         const dy = (entry.y - cy) / radius;
-        const role = words.role(entry, middle);
+        const role = roles.get(entry.key);
         return (
-          <g
-            key={entry.key}
-            {...(entry.personId ? personMark(entry.personId) : {})}
-          >
+          <g {...(entry.personId ? personMark(entry.personId) : {})}>
             <line
               stroke={line}
               strokeDasharray={SPOKE_DASH}

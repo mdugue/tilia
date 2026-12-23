@@ -1,16 +1,14 @@
-import { useId } from "react";
-
+/** @jsxImportSource ./draw */
 import { CREDIT, POSTER_FONTS, paperColours, TITLE_LINE_HEIGHT } from "./art";
 import type { PosterStyle } from "./art";
 import { PAD } from "./back-parts";
 import type { CoverGround, FoldBack } from "./back-parts";
 import { hueOf, inkOn, mix } from "./colours";
 import { contoursOf } from "./contours";
-import type { SheetBox } from "./export";
 import { fittedSize, wrappedTo } from "./metrics";
 import type { Measure } from "./metrics";
 import { panelSize } from "./paper";
-import type { Panels } from "./paper";
+import type { Panels, SheetBox } from "./paper";
 
 /*
  * The cover of a folded plan: its title, who it is for, and a quiet motif
@@ -105,7 +103,6 @@ export const FoldCover = ({
   bleed: number;
   style: PosterStyle;
 }) => {
-  const clip = useId();
   const colours = paperColours(style.theme, style.hues, style.tone);
   const hue = style.tone ?? hueOf(0, style.hues);
   const ground = groundOf(coverLook.ground, hue, colours);
@@ -149,14 +146,13 @@ export const FoldCover = ({
     title.size * (0.8 + (title.lines.length - 1) * TITLE_LINE_HEIGHT) +
     small * 2;
   const panel = { height: box.height, width: box.width, y: box.top };
+  /** Each line ends at the cover's edge. */
+  const edge = <rect {...panel} x={left} />;
   return (
     <g>
       <rect {...panel} fill={ground} x={left} />
       {coverLook.motif === "lines" ? (
         <g>
-          <clipPath id={clip}>
-            <rect {...panel} x={left} />
-          </clipPath>
           {contoursOf(coverLook.seed, {
             count: LINES,
             radius: Math.min(panelHeight * 0.42, panelWidth * 0.72),
@@ -164,11 +160,9 @@ export const FoldCover = ({
             y: panelHeight * LINES_DOWN + (panels.rows === 1 ? bleed : 0),
           }).map((path, index) => (
             <path
-              // On each line: the drawing's painter cuts shapes, not groups.
-              clipPath={`url(#${clip})`}
+              clip={edge}
               d={path}
               fill="none"
-              key={path}
               // Further out the lines fade, so the title stands on calm ground.
               stroke={mix(quiet, ground, (index / LINES) * 0.75)}
               strokeWidth={LINE_WIDTH}
@@ -195,9 +189,6 @@ export const FoldCover = ({
       >
         {title.lines.map((line, index) => (
           <tspan
-            // A title may say the same twice; the place makes the key.
-            // oxlint-disable-next-line react/no-array-index-key
-            key={index}
             x={left + PAD}
             y={PAD + title.size * 0.8 + index * title.size * TITLE_LINE_HEIGHT}
           >

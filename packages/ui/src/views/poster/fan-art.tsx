@@ -1,3 +1,4 @@
+/** @jsxImportSource ./draw */
 import { inked, inkOn, mix } from "./colours";
 import type { FanPoster } from "./fan";
 import { personMark } from "./pick";
@@ -89,25 +90,15 @@ export const FanPosterArt = ({
   return (
     <g>
       {fan.empty.map((sector) => (
-        <EmptyField
-          colours={colours}
-          key={`${sector.inner}-${sector.from}`}
-          sector={sector}
-        />
+        <EmptyField colours={colours} sector={sector} />
       ))}
-      {fan.segments.map((segment, index) => (
-        <RingField
-          colours={rings}
-          // A person met twice in the ancestors has two fields.
-          // oxlint-disable-next-line react/no-array-index-key
-          key={`${segment.personId}-${index}`}
-          segment={segment}
-        />
+      {fan.segments.map((segment) => (
+        <RingField colours={rings} segment={segment} />
       ))}
       <circle
         {...personMark(
           centre.personId,
-          undefined,
+          null,
           centre.partnerId ? [centre.partnerId] : []
         )}
         cx={centre.x}
@@ -122,7 +113,6 @@ export const FanPosterArt = ({
           cx={centre.x}
           cy={centre.y}
           fill="none"
-          key={inset}
           pointerEvents="none"
           r={centre.radius - inset / scale}
           stroke={tone ? colours.box : accent}
@@ -136,14 +126,8 @@ export const FanPosterArt = ({
         x={centre.x}
         y={centre.y}
       />
-      {fan.segments.map((segment, index) => (
-        <RingName
-          colours={rings}
-          curved
-          // oxlint-disable-next-line react/no-array-index-key
-          key={`${segment.personId}-${index}`}
-          segment={segment}
-        />
+      {fan.segments.map((segment) => (
+        <RingName colours={rings} curved segment={segment} />
       ))}
       {marks
         ? fan.marks.map((mark) => (
@@ -151,7 +135,6 @@ export const FanPosterArt = ({
               dominantBaseline="central"
               fill={colours.muted}
               fontSize={MARK_SIZE / scale}
-              key={mark.label}
               pointerEvents="none"
               textAnchor="middle"
               x={mark.x}

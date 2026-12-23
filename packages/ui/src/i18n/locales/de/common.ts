@@ -124,6 +124,10 @@ export default {
       text: "Es wurde geändert oder verlassen, während die Datei entstand. Speichere es noch einmal.",
       title: "Das Poster wurde nicht gespeichert",
     },
+    "project-not-here": {
+      text: "Es wurde gelöscht oder liegt in einem anderen Browser oder auf einem anderen Gerät. Deshalb siehst du ein anderes Projekt.",
+      title: "Das Projekt zu diesem Link ist hier nicht vorhanden",
+    },
     "project-unavailable": {
       text: "Urahn hat stattdessen ein anderes Projekt geöffnet. Unter „Alle Projekte …“ im Projektmenü kannst du es noch einmal versuchen.",
       title: "„{{name}}“ ließ sich nicht öffnen",

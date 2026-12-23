@@ -1,5 +1,3 @@
-import { fromCanonical } from "../dates/canonical";
-import type { HistoricalDate } from "../dates/types";
 import type { Sex } from "../schema";
 import { relativesOf } from "../snapshot/selectors";
 import type { PersonName, TreeSnapshot } from "../snapshot/types";
@@ -18,31 +16,12 @@ export const sexesConflict = (a: Sex, b: Sex): boolean =>
 /** The first and the last year a date may mean; an open side is infinite. */
 export type YearRange = readonly [number, number];
 
-const isOpenBefore = (date: HistoricalDate): boolean =>
-  date.kind === "before" || (date.kind === "period" && !date.from);
-
-const isOpenAfter = (date: HistoricalDate): boolean =>
-  date.kind === "after" || (date.kind === "period" && !date.to);
-
-/**
- * The years of an event's days. The stored days end an open side after a
- * generation, for sorting only (`dates/sort.ts`): "after 1900" does not
- * speak against 1930, so here that side stays open.
- */
-export const yearRangeOf = (
-  snapshot: TreeSnapshot,
-  days: Span | null
-): YearRange | null => {
-  if (!days) {
-    return null;
-  }
-  const value = snapshot.events.get(days.eventId)?.dateValue;
-  const date = value ? fromCanonical(value) : null;
-  return [
-    date && isOpenBefore(date) ? Number.NEGATIVE_INFINITY : yearOfJdn(days.min),
-    date && isOpenAfter(date) ? Number.POSITIVE_INFINITY : yearOfJdn(days.max),
+/** The years of an event's days; a side that is open there is open here. */
+export const yearRangeOf = (days: Span | null): YearRange | null =>
+  days && [
+    Number.isFinite(days.min) ? yearOfJdn(days.min) : days.min,
+    Number.isFinite(days.max) ? yearOfJdn(days.max) : days.max,
   ];
-};
 
 /** The years between two dates; none (0 or less) where one is not known. */
 export const yearsApart = (a: YearRange | null, b: YearRange | null): number =>

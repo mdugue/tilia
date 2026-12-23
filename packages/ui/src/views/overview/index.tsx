@@ -52,7 +52,7 @@ const Stat = ({ label, value, view }: StatProps) => {
   return (
     <a
       className="text-muted-foreground hover:text-foreground no-underline transition-colors"
-      href={`#/${view}`}
+      href={formatRoute({ view })}
     >
       <span className="text-foreground font-medium tabular-nums">
         {value.toLocaleString(locale)}

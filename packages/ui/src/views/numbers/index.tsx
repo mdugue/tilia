@@ -35,6 +35,7 @@ import { useLocale, useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
 import { formatRoute } from "../../state/router";
+import type { Route } from "../../state/router";
 import { FAMILIES_REGISTER } from "../families/filters";
 import { FamilyBandChart } from "../overview/band";
 import {
@@ -114,12 +115,9 @@ const StickyBand = ({ children }: { children: ReactNode }) => {
   );
 };
 
-const PERSONS_HREF = formatRoute({ view: "persons" });
-const FAMILIES_HREF = formatRoute({ view: "families" });
-
-/** Where a figure leads: an address, and what to set up before going. */
+/** Where a figure leads: a page, and what to set up before going. */
 interface FigureLink {
-  href: string;
+  to: Route;
   /** Runs before the link is followed, to narrow the register. */
   before?: () => void;
   /** The filter field it narrows by, whose chip the row becomes. */
@@ -128,7 +126,7 @@ interface FigureLink {
 
 /** The persons register, narrowed to exactly what a figure counts. */
 const personsWith = (filters: ActiveFilter[]): FigureLink => ({
-  href: PERSONS_HREF,
+  to: { view: "persons" },
   field: filters[0]?.field,
   before: () => {
     updateRegisterFilter(PERSONS_REGISTER, { filters, query: "" });
@@ -136,14 +134,14 @@ const personsWith = (filters: ActiveFilter[]): FigureLink => ({
 });
 
 const ALL_PERSONS: FigureLink = {
-  href: PERSONS_HREF,
+  to: { view: "persons" },
   before: () => {
     resetRegisterFilter(PERSONS_REGISTER);
   },
 };
 
 const ALL_FAMILIES: FigureLink = {
-  href: FAMILIES_HREF,
+  to: { view: "families" },
   before: () => {
     resetRegisterFilter(FAMILIES_REGISTER);
   },
@@ -162,14 +160,14 @@ const RowLink = ({
 }) => (
   <a
     className="text-inherit no-underline after:absolute after:inset-0 after:rounded-md after:content-['']"
-    href={link.href}
+    href={formatRoute(link.to)}
     onClick={(event) => {
       // A press that opens another tab leaves this one as it is.
       if (!(link.before && hashLinkOf(event.nativeEvent))) {
         return;
       }
       // What narrows a register opens it out of this row.
-      markDrill(slot, link.href, link.field ?? null);
+      markDrill(slot, formatRoute(link.to), link.field ?? null);
       link.before();
     }}
   >
@@ -706,11 +704,7 @@ export const NumbersView = () => {
                   <Row
                     label={ancestorsLabel(t, ancestors.generation)}
                     link={{
-                      href: formatRoute({
-                        id: homeId,
-                        mode: "fan",
-                        view: "tree",
-                      }),
+                      to: { id: homeId, mode: "fan", view: "tree" },
                     }}
                     mark={{
                       personIds: ancestors.personIds,

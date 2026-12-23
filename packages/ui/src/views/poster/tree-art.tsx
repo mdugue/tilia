@@ -1,10 +1,9 @@
-import type { NameStyle } from "@urahn/core";
-import { useId, useMemo } from "react";
-
-import { FaceArt } from "../../components/face-art";
+/** @jsxImportSource ./draw */
+import { faceIn } from "../../lib/face-frame";
 import type { FaceFrame } from "../../lib/face-frame";
-import type { ArtWords } from "./art-words";
 import { hueOf, inkOn, mix, pairHue, OTHER, inked } from "./colours";
+import { startBox } from "./joins";
+import type { JoinLine } from "./joins";
 import {
   BOX_PAD as PAD,
   BOX_WIDTH,
@@ -53,8 +52,6 @@ const SMALL_CAPS = { fontVariantCaps: "all-small-caps" } as const;
 const LINE_WIDTHS = [0.7, 0.6, 0.5, 0.42, 0.36, 0.32] as const;
 /** A line stops this short of a box, so it never quite touches it. */
 const LINE_GAP = 1.2;
-/** Boxes are looked up in squares this large. */
-const CELL = 60;
 /** Above the line between two parents, the year they married. */
 const COUPLE_LIFT = 1.4;
 
@@ -151,20 +148,13 @@ const Portrait = ({
   /** Width of the hairline around it. */
   line: number;
 }) => {
-  const clip = useId();
   const radius = PORTRAIT_SIZE / 2;
   return (
     <g pointerEvents="none">
-      <clipPath id={clip}>
-        <circle cx={x} cy={y} r={radius} />
-      </clipPath>
-      <FaceArt
-        clipPath={`url(#${clip})`}
-        frame={frame ?? null}
+      <image
+        {...faceIn(frame ?? null, x - radius, y - radius, PORTRAIT_SIZE)}
+        clip={<circle cx={x} cy={y} r={radius} />}
         href={href}
-        size={PORTRAIT_SIZE}
-        x={x - radius}
-        y={y - radius}
       />
       <circle
         cx={x}
@@ -187,8 +177,6 @@ const TreeBox = ({
   colours,
   even,
   measure,
-  nameStyle,
-  words,
 }: {
   box: PosterBox;
   boxStyle: BoxStyle;
@@ -196,16 +184,8 @@ const TreeBox = ({
   /** Everyone alike: no one is further out than another. */
   even: boolean;
   measure: Measure;
-  nameStyle: NameStyle;
-  words: ArtWords;
 }) => {
-  /** "1878–1941", as printed, or the person's lifespan. */
-  const yearsOf = (personId: string, given: string | undefined): string =>
-    given ?? words.years(personId);
-  const { lines, fontSize } = boxName(
-    words.name(box.personId, nameStyle),
-    measure
-  );
+  const { lines, fontSize } = boxName(box.text.name, measure);
   const { fill, edge, mark: stroke } = boxPaint(box, boxStyle, colours, even);
   const middle = box.x + BOX_WIDTH / 2;
   const ink = inkOn(fill, colours.ink, colours.box);
@@ -273,11 +253,7 @@ const TreeBox = ({
         y={nameTop}
       >
         {lines.map((line, index) => (
-          <tspan
-            dy={index === 0 ? 0 : fontSize * NAME_LEADING}
-            key={line}
-            x={middle}
-          >
+          <tspan dy={index === 0 ? 0 : fontSize * NAME_LEADING} x={middle}>
             {line}
           </tspan>
         ))}
@@ -289,7 +265,7 @@ const TreeBox = ({
         x={middle}
         y={datesY}
       >
-        {yearsOf(box.personId, box.years)}
+        {box.text.years}
       </text>
       {box.from === null ? null : (
         <text
@@ -312,8 +288,7 @@ const TreeBox = ({
           y2={datesY + 2.6}
         />
       ) : null}
-      {box.partners.map((partnerId, index) => {
-        const name = words.name(partnerId, "short");
+      {box.text.partners.map(({ name, years }, index) => {
         // Children with several partners: each partner gets a number, and
         // each child the number of the one it is from.
         const mark = partnerMark(index, box.partners.length);
@@ -326,7 +301,6 @@ const TreeBox = ({
               NAME_ROOM,
               measure
             )}
-            key={partnerId}
             textAnchor="middle"
             x={middle}
             y={datesY + 6.5 + index * 8}
@@ -339,7 +313,7 @@ const TreeBox = ({
               fontSize={PARTNER_YEARS_SIZE}
               x={middle}
             >
-              {yearsOf(partnerId, box.partnerYears?.[index])}
+              {years}
             </tspan>
           </text>
         );
@@ -358,31 +332,6 @@ const gapTo = (box: PosterBox, [x, y]: Point): number =>
     Math.max(box.y - y, 0, y - box.y - box.height)
   );
 
-/** The box a point lies on, in or close to, found through a grid. */
-const boxNear = (boxes: readonly PosterBox[]) => {
-  const grid = new Map<string, PosterBox[]>();
-  for (const box of boxes) {
-    const right = Math.floor((box.x + BOX_WIDTH + LINE_GAP) / CELL);
-    const bottom = Math.floor((box.y + box.height + LINE_GAP) / CELL);
-    for (let cx = Math.floor((box.x - LINE_GAP) / CELL); cx <= right; cx += 1) {
-      for (
-        let cy = Math.floor((box.y - LINE_GAP) / CELL);
-        cy <= bottom;
-        cy += 1
-      ) {
-        const key = `${cx}:${cy}`;
-        grid.set(key, [...(grid.get(key) ?? []), box]);
-      }
-    }
-  }
-  return (point: Point) =>
-    (
-      grid.get(
-        `${Math.floor(point[0] / CELL)}:${Math.floor(point[1] / CELL)}`
-      ) ?? []
-    ).find((box) => gapTo(box, point) < LINE_GAP);
-};
-
 /** Halvings to find where a piece comes clear of a box. */
 const SEARCH_STEPS = 16;
 
@@ -392,10 +341,9 @@ const SEARCH_STEPS = 16;
  */
 const clearStart = (
   line: readonly Point[],
-  near: (point: Point) => PosterBox | undefined
+  box: PosterBox | undefined
 ): Point[] => {
   const [first] = line;
-  const box = first ? near(first) : undefined;
   if (!(first && box)) {
     return [...line];
   }
@@ -426,20 +374,30 @@ interface ClearLine {
   points: Point[];
   /** The generation furthest out among the boxes it joins; 0 for none. */
   depth: number;
+  hue: number | null;
 }
 
-/** Lines whose ends lie on a box stop just short of it, with a round end. */
+/** Lines stop just short of the boxes they join, with a round end. */
 export const clearOfBoxes = (
-  lines: readonly (readonly Point[])[],
+  lines: readonly JoinLine[],
   boxes: readonly PosterBox[]
 ): ClearLine[] => {
-  const find = boxNear(boxes);
-  const depthAt = (point: Point | undefined) =>
-    Math.abs((point && find(point)?.generation) ?? 0);
-  return lines.map((line) => ({
-    depth: Math.max(depthAt(line[0]), depthAt(line.at(-1))),
-    points: clearStart(clearStart(line, find).toReversed(), find).toReversed(),
-  }));
+  const byKey = new Map(boxes.map((box) => [box.key, box]));
+  return lines.map((line) => {
+    const from = byKey.get(startBox(line) ?? "");
+    const to = byKey.get(line.to);
+    return {
+      depth: Math.max(
+        Math.abs(from?.generation ?? 0),
+        Math.abs(to?.generation ?? 0)
+      ),
+      hue: line.hue,
+      points: clearStart(
+        clearStart(line.points, from).toReversed(),
+        to
+      ).toReversed(),
+    };
+  });
 };
 
 /** How strong a line is drawn, thinner further out. */
@@ -487,7 +445,7 @@ export const bentPath = (points: readonly (readonly [number, number])[]) => {
 };
 
 /** A line of a tree: its path, how strong it is, and the family whose colour it has. */
-interface TreeLine {
+interface DrawnLine {
   path: string;
   width: number;
   hue: number | null;
@@ -532,12 +490,9 @@ const lengthOf = (line: readonly Point[]): number => {
 };
 
 /** The lines of a tree of everyone: what a couple's children share is drawn once, or it would look bolder. */
-const familyLines = (
-  lines: readonly ClearLine[],
-  hues: readonly number[]
-): TreeLine[] => {
+const familyLines = (lines: readonly ClearLine[]): DrawnLine[] => {
   const byStart = new Map<string, Point[][]>();
-  return lines.map(({ points }, index) => {
+  return lines.map(({ hue, points }) => {
     const start = points[0]?.map((at) => at.toFixed(2)).join(" ") ?? "";
     const before = byStart.get(start) ?? [];
     byStart.set(start, [...before, points]);
@@ -549,7 +504,7 @@ const familyLines = (
       }
     }
     return {
-      hue: hues[index] ?? null,
+      hue,
       path: bentPath(left),
       width: LINE_WIDTH,
     };
@@ -557,16 +512,16 @@ const familyLines = (
 };
 
 /** Lines as they are drawn, each once. */
-const treeLines = (
-  lines: readonly Point[][],
+const drawnLines = (
+  lines: readonly JoinLine[],
   boxes: readonly PosterBox[],
-  hues: readonly number[] | undefined
-): TreeLine[] => {
+  net: boolean
+): DrawnLine[] => {
   const clear = clearOfBoxes(lines, boxes);
-  const drawn = hues
-    ? familyLines(clear, hues)
-    : clear.map(({ depth, points }) => ({
-        hue: null,
+  const drawn = net
+    ? familyLines(clear)
+    : clear.map(({ depth, hue, points }) => ({
+        hue,
         path: bentPath(points),
         width: widthOf(depth),
       }));
@@ -602,7 +557,7 @@ const Row = ({ row, colours }: { row: RowLabel; colours: TreeColours }) => (
     fontSize={ROW_FONT}
     letterSpacing={ROW_SPACING}
     pointerEvents="none"
-    style={SMALL_CAPS}
+    {...SMALL_CAPS}
     textAnchor={row.x === undefined ? "start" : "middle"}
     x={row.x ?? 0}
     y={row.y}
@@ -653,57 +608,40 @@ export const TreeArt = ({
   layout,
   colours,
   measure,
-  nameStyle,
   boxStyle,
   bands,
-  words,
 }: {
   boxStyle: BoxStyle;
   bands: boolean;
   layout: PosterLayout;
   colours: TreeColours;
   measure: Measure;
-  nameStyle: NameStyle;
-  words: ArtWords;
 }) => {
-  const { lineHues } = layout;
-  const lines = useMemo(
-    () => treeLines(layout.lines, layout.boxes, lineHues),
-    [layout.lines, layout.boxes, lineHues]
+  const { net = false } = layout;
+  const lines = drawnLines(
+    layout.lines.filter(({ dashed }) => !dashed),
+    layout.boxes,
+    net
   );
   /** A family's line in its colour, so it can be followed where lines cross. */
   const strokeOf = (hue: number | null): string =>
     hue === null || hue === OTHER
       ? colours.line
       : mix(colours.tone ?? hueOf(hue, colours.hues), colours.ink, LINE_INK);
-  const halfPaths = useMemo(
-    () =>
-      clearOfBoxes(layout.halfLines ?? [], layout.boxes).map((line) =>
-        bentPath(line.points)
-      ),
-    [layout.halfLines, layout.boxes]
-  );
+  const halfPaths = clearOfBoxes(
+    layout.lines.filter(({ dashed }) => dashed),
+    layout.boxes
+  ).map((line) => bentPath(line.points));
   const bandFill = mix(colours.ink, colours.box, BAND_PALENESS);
   return (
     <g>
       {bands
-        ? layout.bands?.map((band) => (
-            <BandArt
-              band={band}
-              fill={bandFill}
-              key={
-                band.kind === "ring"
-                  ? `${band.inner}:${band.up}`
-                  : `${band.left}:${band.top}`
-              }
-            />
-          ))
+        ? layout.bands?.map((band) => <BandArt band={band} fill={bandFill} />)
         : null}
       {lines.map(({ hue, path, width }) => (
         <path
           d={path}
           fill="none"
-          key={path}
           stroke={strokeOf(hue)}
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -714,7 +652,6 @@ export const TreeArt = ({
         <path
           d={path}
           fill="none"
-          key={path}
           stroke={colours.line}
           strokeDasharray={HALF_DASH}
           strokeLinecap="round"
@@ -723,26 +660,19 @@ export const TreeArt = ({
         />
       ))}
       {layout.couples?.map((couple) => (
-        <CoupleYear
-          colours={colours}
-          couple={couple}
-          key={`${couple.first}:${couple.second}:${couple.x}`}
-        />
+        <CoupleYear colours={colours} couple={couple} />
       ))}
       {layout.boxes.map((box) => (
         <TreeBox
           box={box}
           boxStyle={boxStyle}
           colours={colours}
-          even={layout.lineHues !== undefined}
-          key={box.key}
+          even={net}
           measure={measure}
-          nameStyle={nameStyle}
-          words={words}
         />
       ))}
       {layout.rows?.map((row) => (
-        <Row colours={colours} key={`${row.label}:${row.y}`} row={row} />
+        <Row colours={colours} row={row} />
       ))}
     </g>
   );

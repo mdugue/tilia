@@ -118,6 +118,10 @@ export const presetStorage = async (context: BrowserContext): Promise<void> => {
 /** A route with no record on it, to leave a page for. */
 const ELSEWHERE = { route: "/settings", title: t("settings:title") };
 
+/** The address of the page without the project it names (`#/@<project>`). */
+export const routeOf = (page: Page): string =>
+  new URL(page.url()).hash.replace(/^#(?:\/@[^/]*)?/u, "");
+
 const setRoute = async (page: Page, route: string): Promise<void> => {
   await page.evaluate((hash) => {
     location.hash = hash;
@@ -250,12 +254,19 @@ export const openApp = async (options: AppOptions = {}): Promise<Session> => {
     throw error;
   }
 
+  // Without a route the app begins on its overview, which a test may still ask for.
+  let hasMoved = options.route !== undefined;
   const app: App = {
     demo: indexFixture(fixture.snapshot),
     goto: async (route) => {
+      const isThere = routeOf(page) === route;
+      if (isThere && !hasMoved) {
+        return;
+      }
+      hasMoved = true;
       // Setting the address it already has changes nothing: the page
       // would stay as it is and pass for one that was opened anew.
-      if (new URL(page.url()).hash.slice(1) === route) {
+      if (isThere) {
         throw new Error(
           `The page is on ${route} already. To see what was stored, use reopen().`
         );
@@ -275,7 +286,7 @@ export const openApp = async (options: AppOptions = {}): Promise<Session> => {
       await started(page, async () => await page.reload());
     },
     reopen: async () => {
-      const route = new URL(page.url()).hash.slice(1);
+      const route = routeOf(page);
       if (route === ELSEWHERE.route) {
         throw new Error(
           `reopen() leaves the page for ${ELSEWHERE.route} and cannot reopen that page itself; use reload().`

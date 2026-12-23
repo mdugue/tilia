@@ -1,0 +1,44 @@
+import { describe, expect, test } from "bun:test";
+import path from "node:path";
+
+import { formatRoute, nameTree, parseRoute, treeOf } from "../router";
+
+const SOURCES = path.join(import.meta.dir, "..", "..");
+/** Where addresses are made. */
+const ROUTER = "state/router.ts";
+/** An address written out by hand, in quotes; comments name them freely. */
+const BY_HAND = /["'`]#\/[^"]/u;
+/** An address worked out once, when the file is loaded. */
+const KEPT = /^(?:export )?const \w+ = formatRoute\(/mu;
+
+describe("the project in an address", () => {
+  test("is read, and the page it means is the same", () => {
+    const hash = "#/@a%2Fb/tree/fan/p1?generations=7";
+    expect(treeOf(hash)).toBe("a/b");
+    expect(parseRoute(hash)).toEqual(parseRoute("#/tree/fan/p1?generations=7"));
+    expect(treeOf("#/person/p1")).toBeNull();
+    expect(parseRoute("#/@a")).toEqual({ view: "overview" });
+    nameTree("a/b");
+    expect(formatRoute(parseRoute("#/person/p1"))).toBe("#/@a%2Fb/person/p1");
+    nameTree(null);
+    expect(formatRoute(parseRoute(hash))).toBe("#/tree/fan/p1?generations=7");
+  });
+
+  test("is in every address the app makes", async () => {
+    const wrong: string[] = [];
+    for await (const file of new Bun.Glob("**/*.{ts,tsx}").scan(SOURCES)) {
+      if (file.includes("__tests__") || file === ROUTER) {
+        continue;
+      }
+      const text = await Bun.file(path.join(SOURCES, file)).text();
+      const code = text
+        .split("\n")
+        .filter((line) => !/^\s*(?:\/\/|\/?\*)/u.test(line))
+        .join("\n");
+      if (BY_HAND.test(code) || KEPT.test(code)) {
+        wrong.push(file);
+      }
+    }
+    expect(wrong).toEqual([]);
+  });
+});

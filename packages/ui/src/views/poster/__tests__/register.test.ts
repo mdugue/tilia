@@ -17,6 +17,7 @@ const box = (
   hue: -1,
   partners,
   personId,
+  text: { name: personId, partners: [], years: "" },
   x,
   y,
 });

@@ -4,7 +4,7 @@ import type { PickArea } from "./scene";
 
 /*
  * What a press on a drawn poster lands on: the page has no shapes to ask,
- * only the outlines of those that stand for something, as the worker
+ * only the outlines of those that stand for something, as `sceneOf`
  * wrote them down. The last one drawn at the point is on top.
  */
 

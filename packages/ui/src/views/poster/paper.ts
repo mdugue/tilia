@@ -105,6 +105,14 @@ export const creasesOf = (
     (_, index) => (((index + 1) * size) / count - from) / scale
   );
 
+/** A part of the sheet, in millimetres. */
+export interface SheetBox {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
 export interface PaperFit {
   paper: Paper;
   /** A sheet to fold ("Faltplan"): its panels. */

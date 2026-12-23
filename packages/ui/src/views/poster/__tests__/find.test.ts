@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import type { PickArea } from "../draw/scene";
 import { namedOn, nameHeightOf, placesIn } from "../find";
-import { personMark, pickFromMarks } from "../pick";
+import { personMark } from "../pick";
 import { layoutSun } from "../sun";
 import { treeOf } from "./family-tree";
 import { WORDS } from "./words";
@@ -68,16 +68,7 @@ describe("placesIn", () => {
 });
 
 test("someone only named in a partner's shape is found there", () => {
-  const mark = personMark("anna", 2, ["ben", "carl"]);
-  const pick = pickFromMarks({
-    group: mark["data-group"],
-    named: mark["data-named"],
-    person: mark["data-person"],
-    pick: mark["data-pick"],
-  });
-  if (!pick) {
-    throw new Error("the mark says nothing");
-  }
+  const { pick } = personMark("anna", 2, ["ben", "carl"]);
   const areas = [{ ...area("anna", [0, 0, 10, 10]), pick }];
   expect(placesIn(areas, "carl")).toHaveLength(1);
   expect(placesIn(areas, "anna")).toHaveLength(1);

@@ -17,10 +17,10 @@ import { reportError } from "../lib/error-reports";
 import { knownProblemOf } from "../lib/problem";
 import { reportFailure, run } from "../lib/run";
 import { watchTouchHover } from "../lib/touch-hover";
-import { initApp, openFolder, useApp } from "../state/app";
+import { initApp, openAddressed, openFolder, useApp } from "../state/app";
 import { watchLinkedFile } from "../state/linked-file";
 import { watchOtherTabs } from "../state/other-tabs";
-import { RouteProvider } from "../state/router";
+import { openTreesWith, RouteProvider } from "../state/router";
 import {
   errorReportsPreference,
   mapsPreference,
@@ -117,6 +117,12 @@ export const App = ({ platform }: AppProps) => {
       );
     }
   }, [ready]);
+  // Back, or a link, into another project than the open one.
+  useEffect(() => {
+    openTreesWith(
+      async (id) => (await run(async () => await openAddressed(id))) === true
+    );
+  }, []);
   // Projects kept in step with a file on the computer: see `linked-file.ts`.
   useEffect(() => (ready ? watchLinkedFile() : undefined), [ready]);
   // What another tab of the browser stores in the same project.

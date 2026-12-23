@@ -5,15 +5,16 @@ import {
   addPerson,
   dateToColumns,
   deleteEvent,
+  deleteName,
   familyChildren,
   familyPartners,
   fromCanonical,
   linkMedia,
   mediaLinks,
   normalizeFormLanguage,
-  personNames,
   principalEvent,
   relationIn,
+  removeChild,
   researchNotes,
   targetKey,
   toCanonical,
@@ -1093,8 +1094,7 @@ const applyPersonOp = (tx: Tx, personId: string, op: PersonOp): void => {
       break;
     }
     case "remove-name": {
-      tx.remove(personNames, op.nameId);
-      tx.removeLinksTo("name", op.nameId);
+      deleteName(tx, op.nameId);
       break;
     }
     case "add-event": {
@@ -1120,8 +1120,7 @@ const applyPersonOp = (tx: Tx, personId: string, op: PersonOp): void => {
       break;
     }
     case "remove-child-link": {
-      tx.remove(familyChildren, op.linkId);
-      tx.removeLinksTo("family_child", op.linkId);
+      removeChild(tx, op.linkId);
       break;
     }
     case "remove-partner-row": {

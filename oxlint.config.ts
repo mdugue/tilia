@@ -67,6 +67,17 @@ export default defineConfig({
       files: ["packages/**/index.ts"],
       rules: { "oxc/no-barrel-file": "off" },
     },
+    {
+      // Drawings are written in JSX and are no React (D-157): marks have no
+      // keys, and the first line says which functions the JSX is made with.
+      files: [
+        "packages/ui/src/views/poster/**/*art.tsx",
+        "packages/ui/src/views/poster/fold-back.tsx",
+        "packages/ui/src/views/poster/fold-cover.tsx",
+        "packages/ui/src/views/poster/draw/__tests__/*.tsx",
+      ],
+      rules: { "jsdoc/check-tag-names": "off", "react/jsx-key": "off" },
+    },
   ],
   rules: {
     // Storage and file IO are sequential on purpose (ordering, one connection).

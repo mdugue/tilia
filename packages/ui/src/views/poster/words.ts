@@ -11,6 +11,8 @@ import type { FontMetrics } from "./metrics";
  */
 export interface PosterWordsData {
   names: ReadonlyMap<string, string>;
+  /** The same in short, for the partners in someone's box. */
+  shortNames: ReadonlyMap<string, string>;
   years: ReadonlyMap<string, string>;
   unnamed: string;
   /** How the names above were written: in full or short. */
@@ -52,6 +54,7 @@ export const wordsFromData = (data: PosterWordsData): PosterWords => ({
       : data.generations.down[-generation]) ?? "",
   name: (personId) => data.names.get(personId) ?? data.unnamed,
   nameStyle: data.nameStyle,
+  shortName: (personId) => data.shortNames.get(personId) ?? data.unnamed,
   side: (name) => fill(data.side, name),
   stem: (name) => fill(data.stem, name),
   unknown: data.unknown,

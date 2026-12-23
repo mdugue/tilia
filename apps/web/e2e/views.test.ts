@@ -447,7 +447,11 @@ const REGISTER_ROWS: readonly {
 for (const { name, record, route, row, title } of REGISTER_ROWS) {
   e2e(`${name} opens from its register in a new tab`, async (app) => {
     const page = await openRoute(app, route, t(title));
-    const address = new RegExp(`${escapeRegExp(record(app))}$`, "u");
+    // The project comes first in the address, so the new tab is in it too.
+    const address = new RegExp(
+      `#/@[^/]+${escapeRegExp(record(app).slice(1))}$`,
+      "u"
+    );
 
     const pressed = page.context().waitForEvent("page");
     await row(page).click({ modifiers: ["ControlOrMeta"] });
@@ -506,7 +510,7 @@ e2e(
     );
     await expect(row).toHaveAttribute(
       "href",
-      `#/person/${app.demo.personId("Sabine Wolf")}`
+      new RegExp(`^#/@[^/]+/person/${app.demo.personId("Sabine Wolf")}$`, "u")
     );
     await row.click();
     await expect(pageTitle(page, "Sabine Wolf")).toBeVisible();

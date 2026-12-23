@@ -22,11 +22,10 @@ import {
   researchNotes,
   sources,
 } from "../schema";
-import type { TargetKind } from "../schema";
 import type { TreeRows } from "../snapshot/types";
 import { DraftUnsupportedError } from "./draft-unsupported";
-import type { IdFilter, SearchKind } from "./search";
-import { LINK_TABLES } from "./tables";
+import { allThatGoes, MENTIONS } from "./relations";
+import type { SearchKind } from "./search";
 import type { DomainTable } from "./tables";
 import type { InsertValues, PatchValues, RowMatch, Tx } from "./tx";
 
@@ -37,9 +36,8 @@ export type DraftOp =
   | { op: "insert"; table: DomainTable; id: string; values: Values }
   | { op: "update"; table: DomainTable; id: string; patch: Values }
   | { op: "updateMatching"; table: DomainTable; match: Values; patch: Values }
+  | { op: "removeRecord"; table: DomainTable; id: string }
   | { op: "remove"; table: DomainTable; id: string }
-  | { op: "removeMatching"; table: DomainTable; match: Values }
-  | { op: "removeLinksTo"; kind: TargetKind; id: string }
   | { op: "repointDesigns"; fromId: string; toId: string }
   | { op: "setMeta"; key: string; value: string }
   | { op: "reindexLater"; kind: SearchKind; id: string };
@@ -98,21 +96,12 @@ export class DraftTx implements Tx {
     });
   }
 
+  removeRecord(table: DomainTable, id: string): void {
+    this.ops.push({ id, op: "removeRecord", table });
+  }
+
   remove(table: DomainTable, id: string): void {
     this.ops.push({ id, op: "remove", table });
-  }
-
-  removeMatching<T extends DomainTable>(table: T, match: RowMatch<T>): void {
-    this.ops.push({ match: { ...match }, op: "removeMatching", table });
-  }
-
-  // oxlint-disable-next-line class-methods-use-this -- part of the Tx contract
-  removeWhere(_table: DomainTable, _where: IdFilter): void {
-    throw new DraftUnsupportedError("Deleting by a raw condition");
-  }
-
-  removeLinksTo(kind: TargetKind, id: string): void {
-    this.ops.push({ id, kind, op: "removeLinksTo" });
   }
 
   repointDesigns(fromId: string, toId: string): void {
@@ -163,16 +152,12 @@ export const replayActions = (
           tx.updateMatching(op.table, op.match, op.patch);
           break;
         }
+        case "removeRecord": {
+          tx.removeRecord(op.table, op.id);
+          break;
+        }
         case "remove": {
           tx.remove(op.table, op.id);
-          break;
-        }
-        case "removeMatching": {
-          tx.removeMatching(op.table, op.match);
-          break;
-        }
-        case "removeLinksTo": {
-          tx.removeLinksTo(op.kind, op.id);
           break;
         }
         case "repointDesigns": {
@@ -257,8 +242,11 @@ const rowKeyOf = (table: DomainTable): RowKey => {
   return key;
 };
 
-/** The rows that point at a record of any kind, see `LINK_TABLES`. */
-const LINK_ROWS: readonly RowKey[] = LINK_TABLES.map(rowKeyOf);
+/** Designs of posters are no part of the tree a draft shows. */
+const rowsIn =
+  (tables: Tables) =>
+  (table: DomainTable): readonly Row[] =>
+    table === posterDesigns ? [] : tables[rowKeyOf(table)];
 
 /** A new row as the database would hold it: defaults filled in, alive. */
 export const newRow = (
@@ -294,6 +282,46 @@ const patched = (row: Row, patch: Values, now: number): Row => {
   return next;
 };
 
+const isOneOf = (ids: ReadonlySet<string>, value: unknown): boolean =>
+  typeof value === "string" && ids.has(value);
+
+/** Empties the columns that mention a row which goes (`MENTIONS`). */
+const forgetMentions = (
+  tables: Tables,
+  gone: ReadonlySet<string>,
+  now: number
+): void => {
+  for (const { becomes, column, of, table } of MENTIONS) {
+    const key = rowKeyOf(table);
+    const mentions = (row: Row): boolean => isOneOf(gone, row[column]);
+    if (!tables[key].some(mentions)) {
+      continue;
+    }
+    const inherited = new Map(
+      becomes === "inherits"
+        ? tables[rowKeyOf(of)]
+            .filter(({ id }) => gone.has(id))
+            .map((row): [unknown, unknown] => [row.id, row[column]])
+        : []
+    );
+    tables[key] = tables[key].map((row) =>
+      mentions(row)
+        ? patched(row, { [column]: inherited.get(row[column]) ?? null }, now)
+        : row
+    );
+  }
+};
+
+const removeRecord = (tables: Tables, id: string, now: number): void => {
+  const gone = allThatGoes(rowsIn(tables), [id]);
+  forgetMentions(tables, gone, now);
+  for (const key of ROW_KEYS.values()) {
+    if (tables[key].some((row) => gone.has(row.id))) {
+      tables[key] = tables[key].filter((row) => !gone.has(row.id));
+    }
+  }
+};
+
 const applyOp = (
   tables: Tables,
   meta: Map<string, string>,
@@ -324,22 +352,13 @@ const applyOp = (
       );
       break;
     }
+    case "removeRecord": {
+      removeRecord(tables, op.id, now);
+      break;
+    }
     case "remove": {
       const key = rowKeyOf(op.table);
       tables[key] = tables[key].filter((row) => row.id !== op.id);
-      break;
-    }
-    case "removeMatching": {
-      const key = rowKeyOf(op.table);
-      tables[key] = tables[key].filter((row) => !matches(row, op.match));
-      break;
-    }
-    case "removeLinksTo": {
-      for (const key of LINK_ROWS) {
-        tables[key] = tables[key].filter(
-          (row) => !(row.targetKind === op.kind && row.targetId === op.id)
-        );
-      }
       break;
     }
     case "setMeta": {
@@ -452,26 +471,32 @@ const addedLinks = (
   return { has: (row) => added.has(joined(row)) };
 };
 
+/** Per deleted record of a draft: the stored rows that went with it. */
+type GoneWith = (op: Extract<DraftOp, { op: "removeRecord" }>) => Set<string>;
+
+const goneWithin = (stored: TreeRows): GoneWith => {
+  const known = new Map<string, Set<string>>();
+  const rowsOf = rowsIn(stored);
+  return ({ id }) => {
+    const gone = known.get(id) ?? allThatGoes(rowsOf, [id]);
+    known.set(id, gone);
+    return gone;
+  };
+};
+
 /** The action that removed a row for good, i.e. the last one that did. */
 const removerOf = (
   actions: readonly DraftAction[],
   key: RowKey,
-  row: Row
+  row: Row,
+  goneWith: GoneWith
 ): string | null => {
   for (const action of actions.toReversed()) {
     for (const op of action.ops) {
       const direct =
         op.op === "remove" && rowKeyOf(op.table) === key && op.id === row.id;
-      const matched =
-        op.op === "removeMatching" &&
-        rowKeyOf(op.table) === key &&
-        matches(row, op.match);
-      const linked =
-        op.op === "removeLinksTo" &&
-        LINK_ROWS.includes(key) &&
-        row.targetKind === op.kind &&
-        row.targetId === op.id;
-      if (direct || matched || linked) {
+      const along = op.op === "removeRecord" && goneWith(op).has(row.id);
+      if (direct || along) {
         return action.id;
       }
     }
@@ -483,7 +508,8 @@ const removerOf = (
 const writerOf = (
   actions: readonly DraftAction[],
   key: RowKey,
-  row: Row
+  row: Row,
+  goneWith: GoneWith
 ): string => {
   for (const action of actions) {
     for (const op of action.ops) {
@@ -495,7 +521,13 @@ const writerOf = (
         op.op === "updateMatching" &&
         rowKeyOf(op.table) === key &&
         matches(row, op.match);
-      if (direct || matched) {
+      const emptied =
+        op.op === "removeRecord" &&
+        MENTIONS.some(
+          ({ column, table }) =>
+            rowKeyOf(table) === key && isOneOf(goneWith(op), row[column])
+        );
+      if (direct || matched || emptied) {
         return action.id;
       }
     }
@@ -519,6 +551,7 @@ export const diffRows = (
   const changed = new Set<string>();
   const removed = new Map<string, RemovedRow>();
   const steps = new Set<string>();
+  const goneWith = goneWithin(stored);
   for (const key of ROW_KEYS.values()) {
     if (stored[key] === shown[key]) {
       continue;
@@ -532,18 +565,20 @@ export const diffRows = (
     for (const row of before) {
       const now = after.get(row.id);
       if (!now) {
-        const actionId = again.has(row) ? null : removerOf(actions, key, row);
+        const actionId = again.has(row)
+          ? null
+          : removerOf(actions, key, row, goneWith);
         removed.set(row.id, { actionId, row, rows: key });
         steps.add(actionId ?? row.id);
       } else if (now !== row && differs(row, now)) {
         changed.add(row.id);
-        steps.add(writerOf(actions, key, row));
+        steps.add(writerOf(actions, key, row, goneWith));
       }
       after.delete(row.id);
     }
     for (const row of after.values()) {
       added.add(row.id);
-      steps.add(writerOf(actions, key, row));
+      steps.add(writerOf(actions, key, row, goneWith));
     }
   }
   return { added, changed, removed, size: steps.size };

@@ -45,7 +45,7 @@ const generationWords = (
 const useWordTemplates = (
   metrics: FontMetrics,
   nameStyle: NameStyle
-): Omit<PosterWordsData, "names" | "years"> => {
+): Omit<PosterWordsData, "names" | "shortNames" | "years"> => {
   const { t } = useTranslation("poster");
   return useMemo(
     () => ({
@@ -85,8 +85,14 @@ const usePosterWords = (
   const labels = useLabels();
   return useMemo(
     () => ({
-      ...wordsFromData({ ...templates, names: NO_ONE, years: NO_ONE }),
+      ...wordsFromData({
+        ...templates,
+        names: NO_ONE,
+        shortNames: NO_ONE,
+        years: NO_ONE,
+      }),
       name: (personId: string) => labels.person(personId, nameStyle),
+      shortName: (personId: string) => labels.person(personId, "short"),
       years: (personId: string) => labels.lifespan(personId),
     }),
     [templates, labels, nameStyle]
@@ -105,17 +111,14 @@ const once = <T>(make: () => T): (() => T) => {
 /** The words a drawing looks up, in the page's language and tree. */
 export const useArtWords = (): ArtWords => {
   const { t } = useTranslation("poster");
-  const labels = useLabels();
   const roleLine = useRoleLine();
   return useMemo(
     () => ({
       era: (id) => t(`era.${id}`),
-      name: (personId, style) => labels.person(personId, style),
       role: (entry, middle) => roleLine(entry.member, middle),
       undated: t("arrangement.undated"),
-      years: (personId) => labels.lifespan(personId),
     }),
-    [t, labels, roleLine]
+    [t, roleLine]
   );
 };
 
@@ -134,12 +137,14 @@ export const useWordsData = (
     () =>
       once(() => {
         const names = new Map<string, string>();
+        const shortNames = new Map<string, string>();
         const years = new Map<string, string>();
         for (const id of snapshot.persons.keys()) {
           names.set(id, labels.person(id, nameStyle));
+          shortNames.set(id, labels.person(id, "short"));
           years.set(id, labels.lifespan(id));
         }
-        return { names, years };
+        return { names, shortNames, years };
       }),
     [labels, snapshot, nameStyle]
   );

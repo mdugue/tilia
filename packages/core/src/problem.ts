@@ -21,6 +21,7 @@
  * - `not-family-file`: the file `name` is of no kind the app reads.
  * - `project-unavailable`: the project `name` did not open at the start, so
  *   another one did.
+ * - `project-not-here`: the address names a project this device does not have.
  * - `media-missing`: the original file of a media item is not in the project.
  * - `newer-version`: a project or `.urahn` file was saved by a newer version
  *   of Urahn, which this one cannot read without losing what it adds.
@@ -40,6 +41,7 @@ export type ProblemCode =
   | "unreadable-file"
   | "not-family-file"
   | "project-unavailable"
+  | "project-not-here"
   | "media-missing"
   | "newer-version"
   | "poster-changed";

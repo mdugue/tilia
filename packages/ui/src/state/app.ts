@@ -85,7 +85,13 @@ import { loadHistory } from "./history";
 import { resetLists } from "./lists";
 import { useMorphSources } from "./morph-sources";
 import { rememberName, withNames } from "./project-names";
-import { canLeavePage, navigate, resetSections } from "./router";
+import {
+  canLeavePage,
+  enterTree,
+  nameTree,
+  resetSections,
+  treeOf,
+} from "./router";
 import { nameScriptPreference } from "./settings";
 import { forgetProjectKeys, projectKey, STORAGE_KEYS } from "./storage-keys";
 import { rememberTree } from "./trees";
@@ -358,14 +364,59 @@ type Prepare<T> = (store: TreeStore) => Promise<T>;
 
 const nothingToPrepare: Prepare<null> = async () => await Promise.resolve(null);
 
-/**
- * Opens a project in place of the one open now, and leads to its overview;
- * `keepRoute` stays at the address the app was started with.
- */
+/** How the address follows a project that opens, see `enterTree`. */
+type Arrival = Parameters<typeof enterTree>[0];
+
+/** The projects open one after the other, never two at once. */
+let turn: Promise<unknown> = Promise.resolve();
+
+const inTurn = async <T>(work: () => Promise<T>): Promise<T> => {
+  const before = turn;
+  const { promise, resolve } = Promise.withResolvers<null>();
+  turn = promise;
+  await before;
+  try {
+    return await work();
+  } finally {
+    resolve(null);
+  }
+};
+
+/** Shows a project that was just made or picked, once it is its turn. */
 const activate = async <T>(
   project: OpenProject,
   prepare: Prepare<T>,
-  keepRoute = false
+  arrival?: Arrival
+): Promise<T> =>
+  await inTurn(async () => await replaceProject(project, prepare, arrival));
+
+/**
+ * Opens a project this device keeps. Its database is opened in its turn
+ * too: the desktop app has one connection for each, and the project before
+ * may be this one, on its way out.
+ */
+const activateKept = async (
+  ref: ProjectRef,
+  arrival: Arrival = "next"
+): Promise<void> => {
+  await inTurn(async () => {
+    if (useApp.getState().project?.ref.id === ref.id) {
+      // Asked for twice in quick succession.
+      enterTree(arrival);
+      return;
+    }
+    await replaceProject(
+      await requirePlatform().openProject(ref),
+      nothingToPrepare,
+      arrival
+    );
+  });
+};
+
+const replaceProject = async <T>(
+  project: OpenProject,
+  prepare: Prepare<T>,
+  arrival: Arrival = "next"
 ): Promise<T> => {
   const previous = useApp.getState().project;
   const replaced = isUntouchedBlank(useApp.getState()) ? previous : null;
@@ -373,6 +424,23 @@ const activate = async <T>(
     await settleProject();
   }
   useApp.setState({ phase: "opening" });
+  // In the same step as the project is put into the app: a page of the one
+  // before would otherwise be drawn with this one's data and stay.
+  const showProject = (id: string): void => {
+    lastProject.set(id);
+    resetSections();
+    resetListPlaces();
+    resetScrollPlaces();
+    useMorphSources.setState({}, true);
+    resetLists();
+    loadHistory(id);
+    // A page of the project before has no place here; it was asked first.
+    enterTree(
+      arrival === "next" && (previous === null || replaced)
+        ? "instead"
+        : arrival
+    );
+  };
   // What a project needs to open is said; what `prepare` builds says itself.
   const load = async (): Promise<T> => {
     const store = await whileBusy(
@@ -389,6 +457,7 @@ const activate = async <T>(
         await Promise.all([store.rows(), store.designs(), depthsOf(store)])
     );
     const snapshots = snapshotsOf(rows, null);
+    nameTree(project.ref.id);
     useApp.setState((state) => ({
       ...snapshots,
       designs,
@@ -400,6 +469,7 @@ const activate = async <T>(
       revision: state.revision + 1,
       store,
     }));
+    showProject(project.ref.id);
     return prepared;
   };
   let prepared: T;
@@ -410,22 +480,9 @@ const activate = async <T>(
     useApp.setState({ phase: previous ? "ready" : "start" });
     throw error;
   }
-  // At once, before the project is on screen: set after the clean-up below,
-  // it could undo the choice of a tab the user went to in the meantime.
-  lastProject.set(project.ref.id);
-  resetSections();
-  resetListPlaces();
-  resetScrollPlaces();
-  useMorphSources.setState({}, true);
-  resetLists();
-  loadHistory(project.ref.id);
   if (previous && previous.db !== project.db) {
     // Switching projects (e.g. from the native menu): release the old one.
     await previous.db.close().catch(() => null);
-  }
-  if (!keepRoute) {
-    // A page of the project before has no place here; it was asked first.
-    navigate({ view: "overview" }, { force: true, replace: true });
   }
   if (replaced && replaced.ref.id !== project.ref.id) {
     setBlank(null);
@@ -442,14 +499,10 @@ const activate = async <T>(
  */
 const tryOpen = async (
   ref: ProjectRef,
-  keepRoute: boolean
+  arrival: Arrival
 ): Promise<{ failed: unknown } | null> => {
   try {
-    await activate(
-      await requirePlatform().openProject(ref),
-      nothingToPrepare,
-      keepRoute
-    );
+    await activateKept(ref, arrival);
     return null;
   } catch (error) {
     return { failed: error };
@@ -457,51 +510,63 @@ const tryOpen = async (
 };
 
 /** An empty project, made by the app itself: see `isUntouchedBlank`. */
-const openBlankProject = async (keepRoute: boolean): Promise<void> => {
+const openBlankProject = async (): Promise<void> => {
   const project = await requirePlatform().createProject(
     i18n.t("start:create.defaultName")
   );
   setBlank(project.ref.id);
-  await activate(project, nothingToPrepare, keepRoute);
+  await activate(project, nothingToPrepare, "instead");
 };
 
 /**
- * The project to go on with when none is open: the one that was open when
- * the app was last left, else the one changed most recently, else a new
- * empty one. The app never stands without a project. Returns the project
- * that should have opened first and did not.
+ * The project to go on with when none is open: the one the address names
+ * (at the start), else the one that was open when the app was last left,
+ * else the one changed most recently, else a new empty one. The app never
+ * stands without a project. Returns the project that should have opened
+ * first and did not.
  */
 const openSomeProject = async ({
   except,
-  keepRoute = false,
+  address,
 }: {
   except?: string;
-  keepRoute?: boolean;
+  /** The address the app was started with. */
+  address?: string;
 }): Promise<ProjectProblem | null> => {
   const { projects } = useApp.getState();
+  const named = address === undefined ? null : treeOf(address);
   const lastId = lastProject.get();
   const candidates = [
-    ...projects.filter((entry) => entry.id === lastId),
-    ...projects.filter((entry) => entry.id !== lastId).toSorted(byRecent),
+    ...new Set([
+      ...projects.filter((entry) => entry.id === named),
+      ...projects.filter((entry) => entry.id === lastId),
+      ...projects.toSorted(byRecent),
+    ]),
   ].filter((entry) => entry.id !== except);
-  let missed: ProjectProblem | null = null;
+  let missed: ProjectProblem | null =
+    named === null || candidates.some((entry) => entry.id === named)
+      ? null
+      : { error: new KnownProblemError("project-not-here"), name: "" };
   for (const ref of candidates) {
-    // Only the project that was open has a page to come back to.
-    const outcome = await tryOpen(ref, keepRoute && ref.id === lastId);
+    // Only the project the address means has a page to come back to.
+    const isMeant = address !== undefined && ref.id === (named ?? lastId);
+    const outcome = await tryOpen(ref, isMeant ? "stay" : "instead");
     if (!outcome) {
       return missed;
     }
     missed ??= { error: outcome.failed, name: ref.name };
   }
-  await openBlankProject(false);
+  await openBlankProject();
   return missed;
 };
 
 const startApp = async (platform: UrahnPlatform): Promise<void> => {
   useApp.setState({ blankId: blankProject.get() ?? null, platform });
   await refreshProjects();
-  // A reload stays where it was.
-  const missedProject = await openSomeProject({ keepRoute: true });
+  // A reload stays where it was, and a link leads to the tree it is from.
+  const missedProject = await openSomeProject({
+    address: globalThis.location.hash,
+  });
   useApp.setState({ missedProject });
 };
 
@@ -515,8 +580,8 @@ export const whenStarted = async (): Promise<void> => {
   await started;
 };
 
-// Tabs share what was open last, and a new tab starts with it: that is the
-// project of the tab in use, not of whichever tab opened one most recently.
+// An address that names no project starts with the one of the tab in use, not
+// of whichever tab opened one most recently.
 globalThis.addEventListener?.("focus", () => {
   const { project } = useApp.getState();
   if (project) {
@@ -544,12 +609,29 @@ export const initApp = async (platform: UrahnPlatform): Promise<void> => {
 };
 
 /** Opens another project. False when the page being edited stays. */
-export const openProject = async (ref: ProjectRef): Promise<boolean> => {
+export const openProject = async (
+  ref: ProjectRef,
+  arrival?: Arrival
+): Promise<boolean> => {
   if (!(await mayLeaveProject())) {
     return false;
   }
-  await activate(await requirePlatform().openProject(ref), nothingToPrepare);
+  await activateKept(ref, arrival);
   return true;
+};
+
+/**
+ * The address names another project than the open one: Back leads into the
+ * one before, or a link was opened in this tab. False when the page being
+ * edited stays.
+ */
+export const openAddressed = async (id: string): Promise<boolean> => {
+  await refreshProjects();
+  const ref = useApp.getState().projects.find((entry) => entry.id === id);
+  if (!ref) {
+    throw new KnownProblemError("project-not-here");
+  }
+  return await openProject(ref, "stay");
 };
 
 /** Creates an empty project and opens it. The caller asks `mayLeaveProject`. */

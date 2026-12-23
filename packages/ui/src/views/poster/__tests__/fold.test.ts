@@ -16,21 +16,23 @@ import {
   namesOnCreases,
   paperUnder,
 } from "../fold";
-import type { FoldFit, FoldText, TextMeasure } from "../fold";
+import type { FoldFit, FoldText } from "../fold";
 import { onFoldedSheet } from "../fold-dodge";
 import { timelineOnFold } from "../fold-rows";
+import type { JoinLine } from "../joins";
 import type { PosterKind, PosterPart } from "../kinds";
 import { BOX_WIDTH, layoutPoster } from "../layout";
-import type { PosterBox, PosterLayout, TreeForm } from "../layout";
+import type { PosterBox, PosterLayout, PosterWords, TreeForm } from "../layout";
 import { registerOf } from "../register";
 import { AXIS } from "../timeline";
 import { WORDS } from "./words";
 
 const FORMS: readonly TreeForm[] = ["staggered", "classic", "sideways"];
-const TEXT: TextMeasure = {
-  measure: WORDS.width,
-  nameStyle: "full",
-  words: { name: () => "Johann Gottlieb Hartmann", years: () => "1800–1870" },
+/** Every name as long as a real one. */
+const NAMED: PosterWords = {
+  ...WORDS,
+  name: () => "Johann Gottlieb Hartmann",
+  shortName: () => "Johann Gottlieb Hartmann",
 };
 
 let snapshot: TreeSnapshot;
@@ -84,7 +86,7 @@ const tree = (
     siblings: "full",
     treeForm,
     umfeld: false,
-    words: { ...WORDS, name: () => "Johann Gottlieb Hartmann" },
+    words: NAMED,
   });
 
 /** The best sheet for a tree, with the drawing as it was and as it goes on it. */
@@ -103,7 +105,11 @@ const folded = (
   if (!(best && plain)) {
     throw new Error("No sheet was found");
   }
-  return { fit: best, placed: onFoldedSheet(plain, best, TEXT).layout, plain };
+  return {
+    fit: best,
+    placed: onFoldedSheet(plain, best, NAMED.width).layout,
+    plain,
+  };
 };
 
 const areaOf = ({ width, height }: FoldFit): number => width * height;
@@ -188,7 +194,7 @@ describe("the sheet", () => {
 });
 
 /** How often a line turns. */
-const bendsIn = (line: PosterLayout["lines"][number]): number =>
+const bendsIn = ({ points: line }: JoinLine): number =>
   line.slice(1, -1).filter(([x, y], index) => {
     const [[x0, y0] = [x, y], , [x1, y1] = [x, y]] = line.slice(index);
     return Math.abs((x - x0) * (y1 - y) - (y - y0) * (x1 - x)) > 0.01;
@@ -197,7 +203,7 @@ const bendsIn = (line: PosterLayout["lines"][number]): number =>
 /** How often a line runs through a box. */
 const throughBoxes = ({ boxes, lines }: PosterLayout): number =>
   lines.reduce(
-    (count, line) =>
+    (count, { points: line }) =>
       count +
       boxes.filter((box) =>
         line.some(([x, y], index) => {
@@ -223,8 +229,8 @@ const isByCorner = (
   { x, y }: { x: number; y: number },
   lines: PosterLayout["lines"]
 ) =>
-  lines.some((line) =>
-    line.some(
+  lines.some(({ points }) =>
+    points.some(
       (point) => Math.abs(point[0] - x) < 8 && Math.abs(point[1] - y) < 0.1
     )
   );
@@ -240,7 +246,7 @@ describe("names and creases", () => {
     (part, generations) => {
       const root = part === "ancestors" ? home : elder;
       const { fit, placed, plain } = folded(part, root, generations);
-      expect(namesOnCreases(placed, fit, TEXT)).toBeLessThanOrEqual(1);
+      expect(namesOnCreases(placed, fit, NAMED.width)).toBeLessThanOrEqual(1);
       expect(overlaps(placed.boxes)).toBe(overlaps(plain.boxes));
       expect(placed.boxes).toHaveLength(plain.boxes.length);
     }
@@ -281,6 +287,42 @@ describe("names and creases", () => {
     }
   });
 
+  test("the name of a generation goes where its boxes go", () => {
+    let gone = 0;
+    for (const form of FORMS) {
+      const plain = tree("descendants", elder, 5, form);
+      const { best } = chooseFold(
+        judgeForms([{ form, layout: plain }]),
+        "easy",
+        "auto"
+      );
+      if (!best) {
+        throw new Error("No sheet was found");
+      }
+      const { layout: placed } = onFoldedSheet(plain, best, NAMED.width);
+      const axis = form === "sideways" ? "x" : "y";
+      const was = new Map(plain.boxes.map((box) => [box.key, box[axis]]));
+      for (const [index, row] of (plain.rows ?? []).entries()) {
+        const moves = placed.boxes.flatMap((box) =>
+          row.boxes.includes(box.key)
+            ? [box[axis] - (was.get(box.key) ?? 0)]
+            : []
+        );
+        const [move = 0] = moves;
+        const together = moves.every((each) => Math.abs(each - move) < 0.01);
+        const label = (placed.rows?.[index]?.[axis] ?? 0) - (row[axis] ?? 0);
+        if (together && Math.abs(move) > 0.01) {
+          gone += 1;
+          // It may step off a crease from there, by less than its own size.
+          expect(Math.abs(label - move)).toBeLessThan(
+            axis === "x" ? BOX_WIDTH : 5
+          );
+        }
+      }
+    }
+    expect(gone).toBeGreaterThan(0);
+  });
+
   test("no line gets a bend the poster does not have, and names still keep off the creases", () => {
     const layouts = [
       ...FORMS.map((form) => tree("both", elder, 4, form)),
@@ -297,13 +339,17 @@ describe("names and creases", () => {
       if (!best) {
         throw new Error("No sheet was found");
       }
-      const { crossed, layout: placed } = onFoldedSheet(plain, best, TEXT);
+      const { crossed, layout: placed } = onFoldedSheet(
+        plain,
+        best,
+        NAMED.width
+      );
       expect(placed.lines.map(bendsIn)).toEqual(plain.lines.map(bendsIn));
       // Nor does one run through a box that it passes by in the poster.
       expect(throughBoxes(placed)).toBe(throughBoxes(plain));
       // A pile keeps its distance from its rail.
-      for (const [index, line] of plain.lines.entries()) {
-        const now = placed.lines[index] ?? [];
+      for (const [index, { points: line }] of plain.lines.entries()) {
+        const now = placed.lines[index]?.points ?? [];
         const stub = (points: typeof line) =>
           (points.at(-1)?.[0] ?? 0) - (points.at(-2)?.[0] ?? 0);
         if (Math.abs(stub(line)) > 0.1 && Math.abs(stub(line)) < 4) {
@@ -311,7 +357,7 @@ describe("names and creases", () => {
         }
       }
       names += plain.boxes.length;
-      before += namesOnCreases(plain, best, TEXT);
+      before += namesOnCreases(plain, best, NAMED.width);
       after += crossed;
     }
     expect(before / names).toBeGreaterThan(0.2);
@@ -334,9 +380,9 @@ describe("names and creases", () => {
         if (!best) {
           throw new Error("No sheet was found");
         }
-        const placed = onFoldedSheet(plain, best, TEXT).layout;
-        for (const [index, line] of plain.lines.entries()) {
-          const now = placed.lines[index] ?? [];
+        const placed = onFoldedSheet(plain, best, NAMED.width).layout;
+        for (const [index, { points: line }] of plain.lines.entries()) {
+          const now = placed.lines[index]?.points ?? [];
           expect(now).toHaveLength(line.length);
           for (const [at, [x, y]] of line.slice(1).entries()) {
             const [fromX, fromY] = line[at] ?? [x, y];
@@ -386,12 +432,12 @@ describe("names and creases", () => {
       if (!best) {
         throw new Error("No sheet was found");
       }
-      const placed = onFoldedSheet(plain, best, TEXT).layout;
-      const boxOf = new Map(placed.boxes.map((box) => [box.personId, box]));
+      const placed = onFoldedSheet(plain, best, NAMED.width).layout;
+      const boxOf = new Map(placed.boxes.map((box) => [box.key, box]));
       stepped += placed.boxes.filter(
         (box, index) => box.y !== plain.boxes[index]?.y
       ).length;
-      for (const [index, line] of placed.lines.entries()) {
+      for (const { from: anchor, points: line, to } of placed.lines) {
         for (const [at, [x, y]] of line.entries()) {
           const [lastX, lastY] = line[at - 1] ?? [x, y];
           expect(
@@ -399,8 +445,8 @@ describe("names and creases", () => {
           ).toBeLessThan(0.01);
         }
         const [start] = line;
-        const [first, second] = (placed.lineFrom?.[index] ?? []).map((id) =>
-          boxOf.get(id)
+        const [first, second] = ("boxes" in anchor ? anchor.boxes : []).map(
+          (key) => boxOf.get(key)
         );
         if (start && first && second) {
           expect(start[1]).toBeCloseTo(first.y + 8.5, 2);
@@ -412,7 +458,7 @@ describe("names and creases", () => {
           const from = Math.min(first.x, second.x) + BOX_WIDTH;
           expect(
             placed.lines.some(
-              ([a, b]) =>
+              ({ points: [a, b] }) =>
                 Math.abs((a?.[0] ?? 0) - from) < 0.01 &&
                 Math.abs((a?.[1] ?? 0) - first.y - 8.5) < 0.01 &&
                 Math.abs((b?.[1] ?? 0) - first.y - 8.5) < 0.01
@@ -420,15 +466,8 @@ describe("names and creases", () => {
           ).toBe(true);
         }
         const end = line.at(-1) ?? [0, 0];
-        expect(
-          placed.boxes.some(
-            ({ x, y, height }) =>
-              end[0] > x - 0.7 &&
-              end[0] < x + BOX_WIDTH + 0.7 &&
-              end[1] > y - 0.7 &&
-              end[1] < y + height + 0.7
-          )
-        ).toBe(true);
+        const last = boxOf.get(to);
+        expect(last && isEnd(last, end)).toBe(true);
       }
     }
     expect(stepped).toBeGreaterThan(0);
@@ -436,7 +475,7 @@ describe("names and creases", () => {
 
   test("the boxes had to step aside for that", () => {
     const { fit, plain } = folded("ancestors", home, 4);
-    expect(namesOnCreases(plain, fit, TEXT)).toBeGreaterThan(0);
+    expect(namesOnCreases(plain, fit, NAMED.width)).toBeGreaterThan(0);
   });
 
   test("the register names the panel a name stands in", () => {
@@ -521,64 +560,54 @@ describe("the other kinds", () => {
     }
   });
 });
-/** Whether `point` lies on a stretch of one of `lines` other than `own`. */
-const onAnother = (
+
+/** Whether `point` lies on a stretch of `line`. */
+const isOn = (
   [x, y]: readonly [number, number],
-  lines: PosterLayout["lines"],
-  own: number
+  line: JoinLine | undefined
 ): boolean =>
-  lines.some(
-    (line, index) =>
-      index !== own &&
-      line.some(([x1, y1], at) => {
-        const [x2, y2] = line[at + 1] ?? [x1, y1];
-        return (
-          x > Math.min(x1, x2) - 0.1 &&
-          x < Math.max(x1, x2) + 0.1 &&
-          y > Math.min(y1, y2) - 0.1 &&
-          y < Math.max(y1, y2) + 0.1
-        );
-      })
-  );
+  (line?.points ?? []).some(([x1, y1], at, points) => {
+    const [x2, y2] = points[at + 1] ?? [x1, y1];
+    return (
+      x > Math.min(x1, x2) - 0.1 &&
+      x < Math.max(x1, x2) + 0.1 &&
+      y > Math.min(y1, y2) - 0.1 &&
+      y < Math.max(y1, y2) + 0.1
+    );
+  });
 
-/** The box an end of a line lies on, by its place in the list; -1 for none. */
-const boxAt = (
-  boxes: readonly PosterBox[],
-  [x, y]: readonly [number, number]
-): number =>
-  boxes.findIndex(
-    (box) =>
-      x > box.x - 0.6 &&
-      x < box.x + BOX_WIDTH + 0.6 &&
-      y > box.y - 0.6 &&
-      y < box.y + box.height + 0.6
-  );
-
-/** The ends of lines in `plain` that lost their box or the line they met in `placed`, and how many there are in all. */
-const looseEnds = (plain: PosterLayout, placed: PosterLayout) => {
-  let all = 0;
-  let loose = 0;
-  for (const [index, line] of plain.lines.entries()) {
-    for (const place of [0, line.length - 1]) {
-      const was = line[place];
-      const now = placed.lines[index]?.[place];
-      const box = was ? boxAt(plain.boxes, was) : -1;
-      const joins = was && box === -1 && onAnother(was, plain.lines, index);
-      if (now && (box !== -1 || joins)) {
-        all += 1;
-        const holds =
-          box === -1
-            ? onAnother(now, placed.lines, index)
-            : boxAt(placed.boxes.slice(box, box + 1), now) === 0;
-        loose += holds ? 0 : 1;
-      }
+/** The lines of a tree that do not end at the box they name, or do not begin at their box, between their boxes or on their line. */
+const looseLines = ({ boxes, lines }: PosterLayout): JoinLine[] => {
+  const boxOf = new Map(boxes.map((box) => [box.key, box]));
+  const lineOf = new Map(lines.map((line) => [line.id, line]));
+  return lines.filter(({ from, points, to }) => {
+    const start = points[0] ?? [0, 0];
+    const end = points.at(-1) ?? [0, 0];
+    const last = boxOf.get(to);
+    if (!(last && isEnd(last, end))) {
+      return true;
     }
-  }
-  return { all, loose };
+    if ("line" in from) {
+      return !isOn(start, lineOf.get(from.line));
+    }
+    const [one, two] = from.boxes.map((key) => boxOf.get(key));
+    if (from.boxes.length === 1) {
+      return !(one && isEnd(one, start));
+    }
+    // Between two boxes, on the way from the one to the other.
+    return !(
+      one &&
+      two &&
+      start[0] > Math.min(one.x, two.x) &&
+      start[0] < Math.max(one.x, two.x) + BOX_WIDTH &&
+      start[1] > Math.min(one.y, two.y) - 0.7 &&
+      start[1] < Math.max(one.y + one.height, two.y + two.height) + 0.7
+    );
+  });
 };
 
 test.each(["ancestors", "descendants", "both"] as const)(
-  "%s: every line still ends at its box or at the line it met",
+  "%s: every line runs between what it names, in the poster and on a plan",
   (part) => {
     for (const generations of [4, 6]) {
       for (const form of FORMS) {
@@ -588,10 +617,10 @@ test.each(["ancestors", "descendants", "both"] as const)(
         if (!best) {
           throw new Error("No sheet was found");
         }
-        const { layout: placed } = onFoldedSheet(layout, best, TEXT);
-        const { all, loose } = looseEnds(layout, placed);
-        expect(all).toBeGreaterThan(5);
-        expect(loose).toBe(0);
+        const { layout: placed } = onFoldedSheet(layout, best, NAMED.width);
+        expect(layout.lines.length).toBeGreaterThan(5);
+        expect(looseLines(layout)).toEqual([]);
+        expect(looseLines(placed)).toEqual([]);
       }
     }
   }

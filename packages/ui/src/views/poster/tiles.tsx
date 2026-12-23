@@ -1,9 +1,7 @@
 import { useId } from "react";
+import type { ReactNode } from "react";
 
 import { useTranslation } from "../../i18n";
-import { PosterArt } from "./art";
-import type { PosterStyle } from "./art";
-import type { PosterLayout } from "./layout";
 import { tileName } from "./paper";
 import type { PaperFit, TilePlan } from "./paper";
 
@@ -145,13 +143,14 @@ const pageStyle = (plan: TilePlan) => ({
  * its part of the poster, crop marks and its name.
  */
 export const PosterTiles = ({
-  layout,
-  style,
+  art,
+  title,
   fit,
   plan,
 }: {
-  layout: PosterLayout;
-  style: PosterStyle;
+  /** The whole poster. */
+  art: ReactNode;
+  title: string;
   fit: PaperFit;
   plan: TilePlan;
 }) => {
@@ -176,13 +175,7 @@ export const PosterTiles = ({
             overflow="visible"
             viewBox={`0 0 ${fit.width} ${fit.height}`}
           >
-            <PosterArt
-              height={fit.height}
-              layout={layout}
-              scale={fit.scale}
-              style={style}
-              width={fit.width}
-            />
+            {art}
           </symbol>
         </defs>
       </svg>
@@ -194,7 +187,7 @@ export const PosterTiles = ({
         }}
       >
         <h1 style={{ fontSize: "16pt", margin: "0 0 4mm" }}>
-          {t("tiles.heading", { title: style.title })}
+          {t("tiles.heading", { title })}
         </h1>
         <svg
           height={`${fit.height * overviewScale}mm`}

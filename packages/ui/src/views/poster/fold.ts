@@ -1,4 +1,3 @@
-import type { ArtWords } from "./art-words";
 import { boxName, BOX_WIDTH } from "./layout";
 import type { PosterBox, PosterLayout, TreeForm } from "./layout";
 import type { Measure } from "./metrics";
@@ -450,25 +449,18 @@ export const chooseFold = (
   return { best, fits };
 };
 
-/** What the texts of a box need, measured as they are drawn. */
-export interface TextMeasure {
-  measure: Measure;
-  words: Pick<ArtWords, "name" | "years">;
-  nameStyle: Parameters<ArtWords["name"]>[1];
-}
-
 /** How many names of a folded plan still lie on a crease. */
 export const namesOnCreases = (
   layout: PosterLayout,
   fit: FoldFit,
-  { measure, nameStyle, words }: TextMeasure
+  measure: Measure
 ): number => {
   const panel = panelSize(fit.panels, fit);
   const place = layout.fold ?? fit;
   let count = 0;
   for (const box of layout.boxes) {
     const middle = box.x + BOX_WIDTH / 2;
-    const name = boxName(words.name(box.personId, nameStyle), measure);
+    const name = boxName(box.text.name, measure);
     const half = name.width / 2;
     const crosses = (from: number, to: number, size: number) =>
       panelAt(from, size) !== panelAt(to, size);

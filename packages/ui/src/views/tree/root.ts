@@ -20,6 +20,7 @@ import {
   isTreeEdit,
   navigate,
   parseRoute,
+  readdress,
   treeModeOf,
   useRoute,
 } from "../../state/router";
@@ -62,7 +63,7 @@ export const useTreeRootId = (): string | null => {
   const unnamed = route.view === "tree" && linkedId === null ? route : null;
   useEffect(() => {
     if (unnamed && rootId) {
-      navigate({ ...unnamed, id: rootId }, { replace: true });
+      readdress(unnamed, { ...unnamed, id: rootId });
     }
   }, [unnamed, rootId]);
   return rootId;

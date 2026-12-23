@@ -1,4 +1,9 @@
-import { fromJdn } from "../dates";
+import { fromCanonical, fromJdn } from "../dates";
+import {
+  isOpenAfter,
+  isOpenBefore,
+  OPEN_BOUND_WINDOW_DAYS,
+} from "../dates/sort";
 import type { EventType } from "../schema";
 import type { LifeEvent, TreeSnapshot } from "../snapshot/types";
 import { SANITY_SEVERITIES } from "./types";
@@ -42,7 +47,10 @@ export const yearsBetween = (fromDay: number, toDay: number): number => {
   return Math.max(0, years);
 };
 
-/** A date as a closed range of Julian Day Numbers. */
+/**
+ * A date as a range of Julian Day Numbers. An open side is infinite, unlike
+ * in the stored days, which end it after a generation for sorting.
+ */
 export interface Span {
   min: number;
   max: number;
@@ -57,7 +65,17 @@ export const spanOfEvent = (event: LifeEvent): Span | null => {
   if (min === null || max === null || event.isNegated) {
     return null;
   }
-  return { eventId: event.id, max, min, proxy: false };
+  // Only a wide range can be one with an open side; the others need no look.
+  const date =
+    max - min >= OPEN_BOUND_WINDOW_DAYS - 1 && event.dateValue
+      ? fromCanonical(event.dateValue)
+      : null;
+  return {
+    eventId: event.id,
+    max: date && isOpenAfter(date) ? Number.POSITIVE_INFINITY : max,
+    min: date && isOpenBefore(date) ? Number.NEGATIVE_INFINITY : min,
+    proxy: false,
+  };
 };
 
 export interface PersonFacts {
