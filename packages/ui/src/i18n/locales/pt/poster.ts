@@ -5,20 +5,17 @@ export default {
     "O que tem a marca “Plus” é grátis durante o beta. Provavelmente vai fazer parte do Urahn Plus mais tarde.",
   start: {
     resume: "Continuar seu pôster",
-    plus: "Durante o beta, o Gestalten é grátis para todos. Uma parte, como pôsteres a partir de A3, provavelmente vai fazer parte do Urahn Plus mais tarde; por isso tem a marca “Plus”.",
-    around: "Você começa com {{name}}.",
+    plus: "Durante o beta, tudo é grátis. O que leva esta marca provavelmente fará parte do Urahn Plus mais tarde.",
     intro:
-      "Sua árvore genealógica vira um pôster ou um cartão para pendurar, presentear e imprimir. Escolha uma forma. Pessoa, abrangência, cores e formato você ajusta depois, com calma.",
+      "Sua árvore genealógica vira um pôster ou um cartão para pendurar, presentear e imprimir.",
     kind: {
-      fan: "Os antepassados em semicírculo ao redor de uma pessoa. Continua compacto mesmo com muitas gerações.",
-      stems:
-        "A família inteira em uma folha, cada tronco como um leque próprio. Uma família grande rende um pôster grande.",
-      timeline:
-        "Vidas em uma linha do tempo: quem viveu quando e quem conheceu quem?",
-      tree: "O clássico: geração por geração, com nomes e datas.",
+      fan: "Os antepassados em semicírculo ao redor de uma pessoa.",
+      stems: "A família inteira, cada tronco como um leque próprio.",
+      timeline: "Quem viveu quando e quem conheceu quem?",
+      tree: "O clássico, geração por geração.",
     },
     large:
-      "Com {{persons}} pessoas, nem tudo cabe de forma legível em uma folha. Por isso, cada forma começa com uma parte em torno desta pessoa, que você amplia em “Quem entra no pôster”.",
+      "Com {{persons}} pessoas, cada forma começa com uma parte em torno de {{name}}, que você pode ampliar depois.",
     title: "O que você quer criar?",
   },
   title: "Criar",

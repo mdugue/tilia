@@ -8,7 +8,6 @@ export default {
     restore: "Volver a mostrar",
   },
   allClear: {
-    hint: "La revisión no encontró nada llamativo.",
     ignoredHint_one: "No hay avisos pendientes. {{count}} aviso está oculto.",
     ignoredHint_other:
       "No hay avisos pendientes. {{count}} avisos están ocultos.",

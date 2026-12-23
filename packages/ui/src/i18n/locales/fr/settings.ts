@@ -1,7 +1,7 @@
 export default {
   plus: {
     section: "Urahn Plus",
-    text: "Urahn reste gratuit. Plus tard viendra sans doute Urahn Plus, pour ce qui fait de votre arbre quelque chose de plus grand, comme une affiche pour le mur. Tant qu’Urahn est en bêta, vous pouvez tout utiliser gratuitement, y compris ce qui porte la mention « Plus ».",
+    text: "Urahn reste gratuit. Urahn Plus viendra sans doute plus tard, par exemple pour les grandes affiches. Tout est gratuit pendant la bêta.",
     free: {
       title: "Toujours gratuit",
       records:
@@ -23,9 +23,9 @@ export default {
       "Ce que vous utilisez aujourd’hui sans la mention « Plus » reste gratuit, même si Urahn Plus arrive. Des nouveautés pourront en faire partie, mais rien de gratuit ne deviendra payant.",
   },
   beta: {
-    feedback: "Tout ce que vous remarquez nous aide. Écrivez à",
+    feedback: "Dites-nous ce que vous remarquez :",
     section: "Bêta",
-    text: "Urahn est encore en bêta. Les bases sont là, mais certaines choses vont changer et des erreurs sont possibles. Vos données restent malgré tout sur votre appareil\u00A0; enregistrez quand même votre projet comme fichier de temps en temps.",
+    text: "Urahn est encore en bêta. Certaines choses vont changer et des erreurs sont possibles. Enregistrez votre projet comme fichier de temps en temps.",
   },
   about: {
     credits:
@@ -44,8 +44,6 @@ export default {
     builtOn: "du {{day}}",
     copyVersion: "Copier la version",
     versionCopied: "Copiée",
-    versionWeb:
-      "L’application web est toujours à jour et se met à jour d’elle-même. Les caractères après le numéro indiquent la version précise. Si vous nous écrivez au sujet d’un problème, copiez simplement la version dans votre message.",
   },
   appearance: {
     dark: "Sombre",
@@ -54,35 +52,34 @@ export default {
     system: "Automatique",
   },
   errorReports: {
-    hint: "En cas de problème, Urahn envoie un rapport d’erreur anonyme afin que le défaut puisse être corrigé. Il indique l’endroit du programme, la version d’Urahn, le navigateur et le système d’exploitation, mais rien de votre arbre généalogique.",
+    hint: "Anonymes, en cas de problème. Ils ne contiennent rien de votre arbre généalogique.",
     label: "Rapports d’erreur",
   },
   maps: {
-    hint: "Urahn charge les images des cartes depuis OpenFreeMap. Si vous désactivez les cartes, aucune connexion n’est établie pour cela.",
+    hint: "Les images des cartes viennent d’OpenFreeMap.",
     label: "Cartes",
   },
   nameScript: {
     "as-entered": "Tels que saisis",
-    hint: "Si un nom est saisi, par exemple, en caractères chinois et aussi en pinyin, les arbres, listes et diagrammes peuvent afficher la forme latine. La page de la personne affiche toujours les deux.",
+    hint: "Par exemple le pinyin au lieu des caractères chinois.",
     label: "Noms dans d’autres écritures",
     latin: "En écriture latine",
   },
   keys: {
     label: "Raccourcis à une seule touche",
-    hint: "Des touches comme E ou N agissent à elles seules. Avec la commande vocale ou une main peu sûre, mieux vaut les désactiver ; les raccourcis avec {{key}} restent actifs.",
+    hint: "Par exemple E pour modifier. Les raccourcis avec {{key}} restent toujours actifs.",
     overview: "Tous les raccourcis clavier",
   },
   language: { label: "Langue" },
   project: {
     homePerson: "Personne principale",
-    homePersonHint:
-      "L’arbre et les ancêtres s’ouvrent sur cette personne, et la parenté se calcule à partir d’elle. Elle ne change rien aux données.",
+    homePersonHint: "L’arbre et la parenté s’ouvrent sur cette personne.",
     name: "Nom du projet",
     section: "Projet",
   },
   scroll: {
     auto: "Automatique",
-    hint: "En automatique, la molette de la souris zoome et deux doigts sur le trackpad déplacent la vue. Si Urahn prend votre souris pour un trackpad, une Magic Mouse par exemple, choisissez «\u00A0Zoomer\u00A0». Faire défiler en maintenant {{key}} ou pincer zoome toujours.",
+    hint: "Votre souris déplace l’image au lieu de zoomer ? Choisissez alors « Zoomer ».",
     label: "Défilement dans les arbres",
     pan: "Déplacer",
     zoom: "Zoomer",
@@ -100,7 +97,6 @@ export default {
     on: "Oui",
   },
   welcome: {
-    hint: "Les trois façons de commencer, de courtes vidéos et l’endroit où vos données sont conservées.",
     section: "Accueil",
     show: "Afficher maintenant",
   },

@@ -175,11 +175,6 @@ export const formatBytes = (bytes: number, locale = "de"): string => {
   return `${formatted} ${BYTE_UNITS[unit] ?? "B"}`;
 };
 
-const SHORT_HASH_LENGTH = 12;
-
-export const shortHash = (sha256: string): string =>
-  sha256.slice(0, SHORT_HASH_LENGTH);
-
 export const REGION_FIELDS = ["x", "y", "width", "height"] as const;
 export type RegionField = (typeof REGION_FIELDS)[number];
 export type RegionDraft = Record<RegionField, string>;

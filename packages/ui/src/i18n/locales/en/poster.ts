@@ -5,19 +5,17 @@ export default {
     "What is marked “Plus” is free during the beta. It will probably be part of Urahn Plus later.",
   start: {
     resume: "Continue your poster",
-    plus: "Gestalten is free for everyone during the beta. Some of it, such as posters from A3 up, will probably be part of Urahn Plus later, which is why it carries the “Plus” mark.",
-    around: "You start with {{name}}.",
+    plus: "Everything is free during the beta. What carries this mark will probably be part of Urahn Plus later.",
     intro:
-      "Your family tree becomes a poster or a card to hang up, give away and print. Pick a form. Person, scope, colours and format can all be set afterwards, at your own pace.",
+      "Your family tree becomes a poster or a card to hang up, give away and print.",
     kind: {
-      fan: "The ancestors as a half circle around one person. Stays compact even with many generations.",
-      stems:
-        "The whole family on one sheet, each stem as a fan of its own. A large family makes a large poster.",
-      timeline: "Lifetimes on a time axis: who lived when, and who knew whom?",
-      tree: "The classic: generation by generation, with names and dates.",
+      fan: "The ancestors in a half circle around one person.",
+      stems: "The whole family, each stem as a fan of its own.",
+      timeline: "Who lived when, and who knew whom?",
+      tree: "The classic, generation by generation.",
     },
     large:
-      "With {{persons}} persons, not everything fits legibly on one sheet. So every form starts with a part around this person, which you widen under “Who goes on the poster”.",
+      "With {{persons}} persons, every form starts with a part around {{name}}, which you can widen afterwards.",
     title: "What would you like to make?",
   },
   title: "Create",

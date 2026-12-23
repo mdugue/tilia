@@ -1,7 +1,7 @@
 export default {
   plus: {
     section: "Urahn Plus",
-    text: "O Urahn continua gratuito. Provavelmente mais tarde vem o Urahn Plus, para o que transforma sua árvore em algo maior, como um pôster para a parede. Enquanto o Urahn estiver em beta, você pode usar tudo de graça, inclusive o que tem a marca “Plus”.",
+    text: "O Urahn continua grátis. O Urahn Plus provavelmente virá mais tarde, por exemplo para pôsteres grandes. Durante o beta, tudo é grátis.",
     free: {
       title: "Sempre grátis",
       records:
@@ -21,9 +21,9 @@ export default {
       "O que você usa hoje sem a marca “Plus” continua grátis, mesmo se o Urahn Plus vier. Novidades podem fazer parte do Plus, mas nada que é grátis vai passar a custar dinheiro.",
   },
   beta: {
-    feedback: "Tudo o que você notar ajuda. Escreva para",
+    feedback: "Conte para nós o que você notar:",
     section: "Beta",
-    text: "O Urahn ainda está em beta. O básico já funciona, mas algumas coisas vão mudar e podem ocorrer erros. Seus dados continuam no seu dispositivo; mesmo assim, salve seu projeto como arquivo de vez em quando.",
+    text: "O Urahn ainda está em beta. Algumas coisas vão mudar e pode haver erros. Salve seu projeto como arquivo de vez em quando.",
   },
   about: {
     credits:
@@ -41,8 +41,6 @@ export default {
     builtOn: "de {{day}}",
     copyVersion: "Copiar versão",
     versionCopied: "Copiada",
-    versionWeb:
-      "O app web está sempre atualizado e se atualiza sozinho. Os caracteres depois do número indicam a versão exata. Se você nos escrever sobre um erro, é só copiar a versão na sua mensagem.",
   },
   appearance: {
     dark: "Escuro",
@@ -51,35 +49,34 @@ export default {
     system: "Automático",
   },
   errorReports: {
-    hint: "Se algo der errado, o Urahn envia um relatório de erro anônimo para que a falha possa ser corrigida. Ele informa o ponto do programa, a versão do Urahn, o navegador e o sistema operacional, mas nada da sua árvore genealógica.",
+    hint: "Anônimos, quando algo dá errado. Não contêm nada da sua árvore genealógica.",
     label: "Relatórios de erro",
   },
   maps: {
-    hint: "O Urahn carrega as imagens dos mapas do OpenFreeMap. Com os mapas desativados, nenhuma conexão é feita para isso.",
+    hint: "As imagens dos mapas vêm do OpenFreeMap.",
     label: "Mapas",
   },
   nameScript: {
     "as-entered": "Como foram digitados",
-    hint: "Se um nome estiver registrado, por exemplo, em caracteres chineses e também em pinyin, árvores, listas e diagramas podem mostrar a forma latina. A página da pessoa sempre mostra as duas.",
+    hint: "Por exemplo, pinyin em vez de caracteres chineses.",
     label: "Nomes em outras escritas",
     latin: "Em escrita latina",
   },
   keys: {
     label: "Atalhos de uma tecla",
-    hint: "Teclas como E ou N fazem algo sozinhas. Se você usa controle por voz ou tem a mão instável, é melhor desativá-las; atalhos com {{key}} continuam funcionando.",
+    hint: "Por exemplo, E para editar. Os atalhos com {{key}} sempre funcionam.",
     overview: "Todos os atalhos de teclado",
   },
   language: { label: "Idioma" },
   project: {
     homePerson: "Pessoa principal",
-    homePersonHint:
-      "A árvore e os antepassados abrem com essa pessoa, e o parentesco é calculado a partir dela. Ela não muda nada nos dados.",
+    homePersonHint: "A árvore e o parentesco abrem com esta pessoa.",
     name: "Nome do projeto",
     section: "Projeto",
   },
   scroll: {
     auto: "Automático",
-    hint: "No automático, a roda do mouse dá zoom e dois dedos no trackpad movem a visualização. Se o Urahn confundir seu mouse com um trackpad, como um Magic Mouse, escolha “Zoom”. Rolar segurando {{key}} ou fazer o gesto de pinça sempre dá zoom.",
+    hint: "Seu mouse move a imagem em vez de dar zoom? Então escolha “Zoom”.",
     label: "Rolagem nas árvores",
     pan: "Mover",
     zoom: "Zoom",
@@ -97,7 +94,6 @@ export default {
     on: "Sim",
   },
   welcome: {
-    hint: "As três formas de começar, vídeos curtos e onde seus dados ficam guardados.",
     section: "Boas-vindas",
     show: "Mostrar agora",
   },

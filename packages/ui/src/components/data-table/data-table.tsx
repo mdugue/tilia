@@ -172,7 +172,7 @@ const HeaderCell = <Row,>({ column, sort, onSort }: HeaderCellProps<Row>) => {
       style={{ height: HEADER_HEIGHT }}
     >
       <button
-        className="hover:text-foreground data-[active]:text-foreground inline-flex max-w-full items-center gap-1 rounded-sm"
+        className="hover:text-foreground data-[active]:text-foreground group/sort inline-flex max-w-full items-center gap-1 rounded-sm"
         data-active={state === "none" ? undefined : ""}
         onClick={() => {
           onSort(column.id);
@@ -182,7 +182,7 @@ const HeaderCell = <Row,>({ column, sort, onSort }: HeaderCellProps<Row>) => {
         <span className="truncate">{column.header}</span>
         <Icon
           aria-hidden="true"
-          className={`size-3 shrink-0 ${state === "none" ? "opacity-40" : ""}`}
+          className={`size-3 shrink-0 ${state === "none" ? "opacity-0 transition-opacity group-hover/sort:opacity-60 group-focus-visible/sort:opacity-60" : ""}`}
         />
       </button>
     </th>

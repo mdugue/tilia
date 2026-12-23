@@ -581,7 +581,7 @@ const Sidebar = ({ route }: { route: Route }) => {
       >
         {NAV_GROUPS.map((group) => (
           <div className="flex flex-col gap-px" key={group.key}>
-            <p className="text-muted-foreground px-2 pb-1 text-[0.6875rem] font-medium tracking-wide uppercase opacity-80">
+            <p className="text-muted-foreground px-2 pb-1 text-xs font-medium">
               {t(`nav.${group.key}`)}
             </p>
             {group.items.filter(navItemShown).map((item) => (

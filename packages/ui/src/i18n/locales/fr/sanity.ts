@@ -8,7 +8,6 @@ export default {
     restore: "Afficher de nouveau",
   },
   allClear: {
-    hint: "La vérification n’a rien relevé d’inhabituel.",
     ignoredHint_one:
       "Aucune remarque en attente. {{count}} remarque est masquée.",
     ignoredHint_other:

@@ -24,7 +24,6 @@ export default {
     imported: "Importado el",
     originalName: "Nombre del archivo",
     originalPath: "Ruta original",
-    sha256: "SHA-256",
     size: "Tamaño",
     type: "Tipo de archivo",
   },

@@ -139,10 +139,7 @@ export const Section = ({ title, term, actions, children }: SectionProps) => {
     <section aria-labelledby={id} className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
         <div className="flex min-w-0 flex-1 items-center">
-          <h2
-            className="text-muted-foreground text-xs font-medium tracking-wide uppercase"
-            id={id}
-          >
+          <h2 className="text-sm font-semibold" id={id}>
             {title}
           </h2>
           <TermHint term={term} />

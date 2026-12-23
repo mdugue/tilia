@@ -6,8 +6,7 @@ export default {
     noPersons: "No people yet",
     noPersonsHint:
       "Once there are people, you can look up here how they’re related.",
-    pickHint:
-      "Choose person A and person B. Urahn then shows how the two are related and the path that connects them.",
+    pickHint: "Choose two people, and Urahn shows how they are related.",
     sameHint: "That’s the same person twice. Choose someone else for A or B.",
   },
   facts: {
@@ -66,7 +65,6 @@ export default {
     title_other: "Related in {{count}} ways",
     via: "through {{name}}",
   },
-  subtitle: "How are two people related?",
   swap: "Swap people",
   title: "Kinship",
 } as const;

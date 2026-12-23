@@ -107,7 +107,6 @@ export default {
   noMatch: "Kein Duplikat passt zu Suche und Filter.",
   empty: {
     title: "Keine Duplikate gefunden",
-    description: "Kein Eintrag scheint doppelt vorzukommen.",
   },
   imported: {
     title: "Vielleicht schon vorhanden",

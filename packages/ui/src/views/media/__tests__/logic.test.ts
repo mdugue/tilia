@@ -41,7 +41,6 @@ import {
   splitSupported,
   fitRegion,
   regionDraftOf,
-  shortHash,
   dragOutEntry,
 } from "../logic";
 import { buildMediaSearchIndex } from "../search";
@@ -306,7 +305,6 @@ describe("gallery helpers", () => {
     expect(formatBytes(1536, "de")).toBe("1,5 KB");
     expect(formatBytes(5 * 1024 * 1024, "en")).toBe("5 MB");
     expect(formatBytes(3 * 1024 ** 4, "en")).toBe("3,072 GB");
-    expect(shortHash("0123456789abcdef0123")).toBe("0123456789ab");
   });
 });
 

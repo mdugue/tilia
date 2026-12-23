@@ -145,7 +145,6 @@ export const SourceRecord = ({ source, editing }: SourceRecordProps) => {
         await deleteRecord("source", source.id);
       }}
       section="sources"
-      subtitle={t(`domain:sourceType.${source.type}`)}
       title={draft.title.trim() || source.title}
     >
       <RecordBlock>
