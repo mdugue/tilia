@@ -98,6 +98,13 @@ export const STORY_0_6_0: Story = {
     fr: "Un arbre généalogique à déplier",
     pt: "Uma árvore de família para desdobrar",
   },
+  hero: {
+    de: "Eine halb aufgefaltete Landkarte aus Papier, auf der ein gestrichelter Weg von einem Porträt zum nächsten führt",
+    en: "A half unfolded paper map with a dashed path that leads from one portrait to the next",
+    es: "Un mapa de papel a medio desplegar con un camino de trazos que va de un retrato al siguiente",
+    fr: "Une carte de papier à moitié dépliée où un chemin en pointillé mène d'un portrait à l'autre",
+    pt: "Um mapa de papel meio desdobrado em que um caminho tracejado leva de um retrato ao outro",
+  },
   highlights: [
     {
       picture: {

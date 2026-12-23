@@ -87,6 +87,13 @@ export const STORY_0_4_0: Story = {
     fr: "Chaque donnée avec sa source",
     pt: "Cada dado com sua fonte",
   },
+  hero: {
+    de: "Ein feiner Papierfaden führt vom Porträt einer Frau zu einer markierten Zeile in einem aufgeschlagenen Buch aus Papier",
+    en: "A fine thread of paper leads from the portrait of a woman to a marked line in an open paper book",
+    es: "Un hilo fino de papel lleva del retrato de una mujer a una línea marcada en un libro de papel abierto",
+    fr: "Un fin fil de papier relie le portrait d'une femme à une ligne surlignée dans un livre de papier ouvert",
+    pt: "Um fio fino de papel leva do retrato de uma mulher a uma linha marcada em um livro de papel aberto",
+  },
   highlights: [
     {
       picture: {
@@ -97,6 +104,16 @@ export const STORY_0_4_0: Story = {
           "Edit page: a citation under the parents and under the baptism, the list of sources at the end of the profile",
       },
       prs: [111],
+      shot: {
+        alt: {
+          de: "Johann Gottlieb Lindner beim Bearbeiten: Unter der Taufe von 1758 steht das Kirchenbuch Lindenthal mit Seite und Nummer",
+          en: "Johann Gottlieb Lindner while editing: below his baptism in 1758 stands the Lindenthal church register with page and number",
+          es: "Johann Gottlieb Lindner en edición: bajo su bautizo de 1758 está el libro parroquial de Lindenthal con página y número",
+          fr: "Johann Gottlieb Lindner en modification : sous son baptême de 1758 figure le registre paroissial de Lindenthal avec la page et le numéro",
+          pt: "Johann Gottlieb Lindner em edição: abaixo do batismo de 1758 está o livro paroquial de Lindenthal com página e número",
+        },
+        name: "news-cite",
+      },
       text: {
         de: "Einen Beleg hängst du jetzt dort an, wo die Angabe steht: an die Eltern, an die Ehe, an die Taufe, in einem Schritt und ohne Dialog. Am Ende des Profils siehst du, auf welchen Quellen eine Person beruht. Ob eine Quelle verlässlich ist, beantwortest du mit zwei einfachen Fragen statt mit einer Zahl.",
         en: "You now cite a source right where the statement is: at the parents, the marriage, the baptism, in one step and without a dialog. The end of the profile shows which sources a person rests on. Whether a source is reliable comes down to two plain questions instead of a number.",
@@ -121,6 +138,16 @@ export const STORY_0_4_0: Story = {
           "Profile, section Weitersuchen with genealogy.net, GEDBAS and FamilySearch, the small globe with its tooltip",
       },
       prs: [106, 115],
+      shot: {
+        alt: {
+          de: "Das Profil von Maria Elisabeth Kühn mit der Karte ihrer Lebensorte und den Links zu genealogy.net, GEDBAS und FamilySearch",
+          en: "The profile of Maria Elisabeth Kühn with the map of the places in her life and links to genealogy.net, GEDBAS and FamilySearch",
+          es: "El perfil de Maria Elisabeth Kühn con el mapa de los lugares de su vida y los enlaces a genealogy.net, GEDBAS y FamilySearch",
+          fr: "Le profil de Maria Elisabeth Kühn avec la carte des lieux de sa vie et les liens vers genealogy.net, GEDBAS et FamilySearch",
+          pt: "O perfil de Maria Elisabeth Kühn com o mapa dos lugares de sua vida e os links para genealogy.net, GEDBAS e FamilySearch",
+        },
+        name: "news-further",
+      },
       text: {
         de: "Auf dem Profil sucht „Weitersuchen“ mit einem Klick bei genealogy.net, GEDBAS und FamilySearch, schon ausgefüllt, und ein Ort führt zu seinen Kirchenbüchern bei Matricula. Findest du dort jemanden, fügst du die Adresse beim Beleg ein, und Urahn legt die Fundstelle mit Quelle und Link an. Ein kleiner Globus zeigt vorher, was an die Website geht.",
         en: "On a profile, “Search elsewhere” searches genealogy.net, GEDBAS and FamilySearch in one click, already filled in, and a place leads to its church books on Matricula. Found someone there? Paste the address when you cite, and Urahn makes the citation with source and link. A small globe shows beforehand what goes to the website.",
@@ -145,6 +172,16 @@ export const STORY_0_4_0: Story = {
           "Gestalten: the fan as a poster with the side panel, colours by origin",
       },
       prs: [71, 116, 124, 128],
+      shot: {
+        alt: {
+          de: "Die Vorfahren von Sabine Wolf als Fächer auf einem Poster, daneben die Einstellungen",
+          en: "The ancestors of Sabine Wolf as a fan on a poster, with the settings beside it",
+          es: "Los antepasados de Sabine Wolf como abanico en un póster, con los ajustes al lado",
+          fr: "Les ancêtres de Sabine Wolf en éventail sur une affiche, avec les réglages à côté",
+          pt: "Os antepassados de Sabine Wolf como leque em um pôster, com os ajustes ao lado",
+        },
+        name: "news-fan",
+      },
       text: {
         de: "Unter „Gestalten“ wird die Familie zum Poster oder zur Klappkarte mit eigenem Gruß: als Stammbaum, Fächer, Stämme oder Zeitstrahl, in deinen Farben und Schriften, zum Drucken oder als Datei. Wer es ausprobieren will, schaltet es in den Einstellungen unter „Vorschau-Funktionen“ ein.",
         en: "Under “Create”, the family becomes a poster or a folded card with your own greeting: as a tree, fan, stems or timeline, in your colours and fonts, to print or save as a file. To try it, switch it on in the settings under “Preview features”.",
