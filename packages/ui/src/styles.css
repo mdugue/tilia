@@ -708,6 +708,42 @@
     }
   }
 
+  /* On an empty page the icon lies on the innermost of three rings of paper. */
+  [data-slot="empty"][data-size="page"] [data-slot="empty-media"] {
+    --ring: 0;
+    position: relative;
+    width: 8.5rem;
+    height: 8.5rem;
+    margin-bottom: 0.75rem;
+
+    &::before,
+    &::after {
+      position: absolute;
+      aspect-ratio: 1;
+      content: "";
+    }
+
+    &::before {
+      --ring: 1.5;
+      top: 22%;
+      width: 68%;
+    }
+
+    &::after {
+      --ring: 3;
+      top: 45%;
+      width: 38%;
+    }
+
+    & svg {
+      position: absolute;
+      z-index: 1;
+      top: 64%;
+      translate: 0 -50%;
+      color: var(--ui-foreground);
+    }
+  }
+
   [data-slot="empty-title"] {
     font-family: var(--font-display);
     font-size: 1.25rem;
@@ -2380,12 +2416,14 @@ button[data-size="term"] {
   [data-slot="dialog-content"],
   [data-slot="drawer-content"]
 )[data-size="welcome"] {
-  /* A warm light from the top corner, in the accent of the system. */
-  background-image: radial-gradient(
-    110% 55% at 0% 0%,
-    var(--urahn-accent-soft),
-    transparent 70%
-  );
+  /* Rings of paper in the top corner, behind everything else. */
+  isolation: isolate;
+
+  & [data-slot="paper-rings"] > div {
+    inset-block-start: -13.5rem;
+    inset-inline-end: -8rem;
+    width: 26rem;
+  }
 
   & :is([data-slot="dialog-title"], [data-slot="drawer-title"]) {
     font-family: var(--urahn-font-display);
@@ -2396,6 +2434,7 @@ button[data-size="term"] {
 
   & :is([data-slot="dialog-description"], [data-slot="drawer-description"]) {
     font-size: 0.9375rem;
+    text-wrap: balance;
   }
 }
 
@@ -2403,6 +2442,54 @@ button[data-size="term"] {
   width: min(40rem, calc(100vw - 2rem));
   gap: 1.75rem;
   padding: 2rem 2.25rem 1.5rem;
+}
+
+/*
+ * Paper: circles laid on each other like the rings of the mark. Only where
+ * nothing is worked on, in the welcome and on empty pages. `--ring` counts
+ * from the outside; each one lies a step darker on the one before.
+ */
+[data-slot="paper-rings"] {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+
+  & > div {
+    position: absolute;
+    aspect-ratio: 1;
+  }
+
+  & span {
+    position: absolute;
+    inset-inline: 0;
+    margin-inline: auto;
+    aspect-ratio: 1;
+  }
+}
+
+[data-slot="paper-rings"] span,
+[data-slot="empty"][data-size="page"] [data-slot="empty-media"],
+[data-slot="empty"][data-size="page"] [data-slot="empty-media"]::before,
+[data-slot="empty"][data-size="page"] [data-slot="empty-media"]::after {
+  --sheet: light-dark(#f3f0ea, #1e1d1b);
+  --core: light-dark(#d2cabd, #423d37);
+  border-radius: 50%;
+  background: url("./assets/paper-grain.webp") calc(var(--ring) * 137px)
+    calc(var(--ring) * 89px) / 12rem;
+  background-color: color-mix(
+    in srgb,
+    var(--core) calc(var(--ring) * 20%),
+    var(--sheet)
+  );
+  background-blend-mode: hard-light;
+  box-shadow:
+    inset 0 1px 0 light-dark(rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.06)),
+    0 0 1px light-dark(rgb(70 55 35 / 0.24), rgb(0 0 0 / 0.6)),
+    0 1px 4px light-dark(rgb(70 55 35 / 0.09), rgb(0 0 0 / 0.3)),
+    0 3px 16px light-dark(rgb(70 55 35 / 0.12), rgb(0 0 0 / 0.34));
 }
 
 /* What lies behind the welcome only hints that the app is there. */
@@ -2416,6 +2503,12 @@ button[data-size="term"] {
   gap: 0.75rem;
 
   padding: 0.75rem 1rem 0;
+
+  & [data-slot="paper-rings"] > div {
+    inset-block-start: -10rem;
+    inset-inline-end: -5.5rem;
+    width: 16.5rem;
+  }
 
   & [data-slot="welcome-scroll"] {
     gap: 1.5rem;

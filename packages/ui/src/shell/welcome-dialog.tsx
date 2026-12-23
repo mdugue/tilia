@@ -34,6 +34,7 @@ import type { ReactNode } from "react";
 import { FileDrop } from "../components/file-drop";
 import { IconButton } from "../components/icon-button";
 import { LanguageSelect } from "../components/language-select";
+import { PaperRings } from "../components/paper-rings";
 import { PersistenceNote } from "../components/storage-info";
 import { TutorialTile } from "../components/tutorials/tutorial-video";
 import type { TutorialId } from "../components/tutorials/tutorials";
@@ -209,7 +210,8 @@ const WelcomeBody = ({ head, demo, onCreate }: WelcomeBodyProps) => {
   // own slot, which the drop zone would otherwise take over.
   return (
     <FileDrop className="contents" onFiles={openDroppedAndClose}>
-      <div className="flex flex-col gap-3">
+      <PaperRings />
+      <div className="relative flex flex-col gap-3">
         <div className="flex items-start justify-between gap-3">
           <Logo className="size-9" detailed />
           <div className="-me-2 flex items-center gap-1">
