@@ -1,0 +1,326 @@
+import { describe, expect, test } from "bun:test";
+
+import { fromCanonical } from "../../dates";
+import {
+  childrenOf,
+  displayName,
+  parentsOf,
+  partnersOf,
+  placeLabel,
+  siblingsOf,
+} from "../../snapshot";
+import {
+  addChild,
+  addEvent,
+  addFamily,
+  addPerson,
+  addPlace,
+} from "../../store/commands";
+import { openTreeStore } from "../../store/store";
+import { createBunSqliteTestAdapter } from "../../testing";
+import { adoptRelative, findingsOf, researchBriefOf } from "../index";
+import type { RecordPerson, RecordRelative, ResearchRecord } from "../index";
+
+const entry = (
+  id: string,
+  [given, surname]: readonly [string, string],
+  facts: Partial<RecordPerson> = {}
+): RecordPerson => ({
+  birth: { date: null, place: null },
+  death: { date: null, place: null },
+  given,
+  id,
+  sex: "U",
+  surname,
+  url: `https://www.wikitree.com/wiki/${id}`,
+  ...facts,
+});
+
+const born = (date: string, place: string | null = null) => ({
+  birth: { date, place },
+});
+
+const HEINRICH = entry("Meier-1", ["Heinrich", "Meier"], {
+  ...born("1770", "Lindenau, Sachsen"),
+  death: { date: "4 MAY 1830", place: null },
+  sex: "M",
+});
+const MARIE = entry("Vogel-2", ["Marie", "Vogel"], {
+  ...born("ABT 1775"),
+  sex: "F",
+});
+const ANNA = entry("Schaefer-3", ["Anna Katharina", "Schäfer"], {
+  ...born("1804"),
+  sex: "F",
+});
+const KARL = entry("Meier-4", ["Karl", "Meier"], {
+  ...born("1828"),
+  sex: "M",
+});
+const EMMA = entry("Meier-5", ["Emma", "Meier"], {
+  ...born("1831"),
+  sex: "F",
+});
+const GEORG = entry("Meier-6", ["Georg", "Meier"], {
+  ...born("1799"),
+  sex: "M",
+});
+
+const relative = (
+  relation: RecordRelative["relation"],
+  person: RecordPerson,
+  coParentId: string | null = null
+): RecordRelative => ({ coParentId, person, relation });
+
+const RECORD: ResearchRecord = {
+  person: entry("Meier-7", ["Johann", "Meier"], { ...born("1801"), sex: "M" }),
+  relatives: [
+    relative("parent", HEINRICH),
+    relative("parent", MARIE),
+    relative("partner", ANNA),
+    relative("child", KARL, ANNA.id),
+    relative("child", EMMA, ANNA.id),
+    relative("sibling", GEORG),
+  ],
+  site: "WikiTree",
+};
+
+const byName = (a: string | null, b: string | null): number =>
+  (a ?? "").localeCompare(b ?? "", "de");
+
+/** Johann Meier, born 1801 in Lindenau, alone in his tree. */
+const setup = async () => {
+  const store = await openTreeStore(createBunSqliteTestAdapter(), {
+    name: "Test",
+  });
+  const johann = await store.write((tx) => {
+    const saxony = addPlace(tx, { name: "Sachsen" });
+    const id = addPerson(tx, {
+      name: { given: "Johann", surname: "Meier" },
+      sex: "M",
+    });
+    addEvent(tx, {
+      date: fromCanonical("12 MAR 1801"),
+      placeId: addPlace(tx, { name: "Lindenau", parentId: saxony }),
+      principalId: id,
+      type: "birth",
+    });
+    return id;
+  });
+  const adopt = async (which: RecordRelative) => {
+    const snapshot = await store.snapshot();
+    return await store.write((tx) =>
+      adoptRelative(tx, snapshot, johann, RECORD, which)
+    );
+  };
+  const states = async () => {
+    const snapshot = await store.snapshot();
+    return findingsOf(snapshot, johann, RECORD).map(
+      ({ relative: { person }, state }) => `${person.given}: ${state}`
+    );
+  };
+  return { adopt, johann, states, store };
+};
+
+describe("researchBriefOf", () => {
+  test("names the person and the relatives, private ones left out", async () => {
+    const { johann, store } = await setup();
+    await store.write((tx) => {
+      const wife = addPerson(tx, {
+        name: { given: "Anna", surname: "Schäfer" },
+        sex: "F",
+      });
+      const child = addPerson(tx, { isPrivate: true, name: { given: "Ida" } });
+      const family = addFamily(tx, { partner1Id: johann, partner2Id: wife });
+      addChild(tx, family, child);
+    });
+    const brief = researchBriefOf(await store.snapshot(), johann, "de");
+    expect(brief?.person).toEqual({
+      birth: { date: "12 MAR 1801", place: "Lindenau, Sachsen" },
+      death: { date: null, place: null },
+      given: "Johann",
+      sex: "M",
+      surname: "Meier",
+    });
+    expect(
+      brief?.relatives.map(({ relation, person }) => [relation, person.given])
+    ).toEqual([["partner", "Anna"]]);
+  });
+
+  test("a private person or one without a surname is not searched", async () => {
+    const { store } = await setup();
+    const [secret, nameless] = await store.write((tx) => [
+      addPerson(tx, { isPrivate: true, name: { given: "A", surname: "B" } }),
+      addPerson(tx, { name: { given: "Anna" } }),
+    ]);
+    const snapshot = await store.snapshot();
+    expect(researchBriefOf(snapshot, secret ?? "", "de")).toBeNull();
+    expect(researchBriefOf(snapshot, nameless ?? "", "de")).toBeNull();
+  });
+});
+
+describe("findingsOf", () => {
+  test("everyone the entry names and the tree does not have is new", async () => {
+    const { states } = await setup();
+    expect(await states()).toEqual([
+      "Heinrich: new",
+      "Marie: new",
+      "Anna Katharina: new",
+      "Karl: new",
+      "Emma: new",
+      "Georg: new",
+    ]);
+  });
+
+  test("a wife with her married name is the one the entry names", async () => {
+    const { johann, states, store } = await setup();
+    await store.write((tx) => {
+      const wife = addPerson(tx, {
+        name: { given: "Catharina", surname: "Meyer" },
+        sex: "F",
+      });
+      addFamily(tx, { partner1Id: johann, partner2Id: wife });
+    });
+    expect(await states()).not.toContain("Anna Katharina: new");
+  });
+
+  test("another father in the tree is a contradiction, not a gap", async () => {
+    const { johann, states, store } = await setup();
+    await store.write((tx) => {
+      const father = addPerson(tx, {
+        name: { given: "Wilhelm", surname: "Meier" },
+        sex: "M",
+      });
+      addChild(tx, addFamily(tx, { partner1Id: father }), johann);
+    });
+    const found = await states();
+    expect(found).toContain("Heinrich: contradicts");
+    expect(found).toContain("Marie: new");
+  });
+
+  test("somebody already in the tree is named, not added again", async () => {
+    const { states, store } = await setup();
+    await store.write((tx) => {
+      const id = addPerson(tx, {
+        name: { given: "Georg", surname: "Mayer" },
+        sex: "M",
+      });
+      addEvent(tx, {
+        date: fromCanonical("1799"),
+        principalId: id,
+        type: "birth",
+      });
+    });
+    expect(await states()).toContain("Georg: elsewhere");
+  });
+
+  test("dates that cannot be are said", async () => {
+    const { johann, store } = await setup();
+    const boy = entry("Meier-8", ["Heinrich", "Meier"], {
+      ...born("1795"),
+      sex: "M",
+    });
+    const dead = entry("Meier-9", ["Eva", "Vogel"], {
+      death: { date: "1790", place: null },
+      sex: "F",
+    });
+    const findings = findingsOf(await store.snapshot(), johann, {
+      ...RECORD,
+      relatives: [relative("parent", boy), relative("parent", dead)],
+    });
+    expect(findings.map(({ doubts }) => doubts)).toEqual([
+      ["parent_age"],
+      ["parent_dead"],
+    ]);
+  });
+});
+
+describe("adoptRelative", () => {
+  test("the whole family comes in as one, whatever is taken over first", async () => {
+    const orders = [
+      RECORD.relatives,
+      RECORD.relatives.toReversed(),
+      [3, 2, 0, 5, 4, 1].flatMap((at) => RECORD.relatives[at] ?? []),
+    ];
+    const outcomes: unknown[] = [];
+    for (const order of orders) {
+      // oxlint-disable-next-line no-await-in-loop -- one tree after another
+      const { adopt, johann, states, store } = await setup();
+      for (const which of order) {
+        // oxlint-disable-next-line no-await-in-loop -- each builds on the last
+        await adopt(which);
+      }
+      // oxlint-disable-next-line no-await-in-loop -- one tree after another
+      const snapshot = await store.snapshot();
+      const names = (ids: (string | null)[]) =>
+        ids
+          .map((id) => (id ? displayName(snapshot, id) : null))
+          .toSorted(byName);
+      // oxlint-disable-next-line no-await-in-loop -- one tree after another
+      expect(await states()).toEqual([]);
+      expect(snapshot.families.size).toBe(2);
+      outcomes.push({
+        children: names(childrenOf(snapshot, johann).map((l) => l.childId)),
+        parents: names(parentsOf(snapshot, johann).map((l) => l.parentId)),
+        partners: names(partnersOf(snapshot, johann).map((l) => l.partnerId)),
+        siblings: names(siblingsOf(snapshot, johann)),
+      });
+    }
+    const expected = {
+      children: ["Emma Meier", "Karl Meier"],
+      parents: ["Heinrich Meier", "Marie Vogel"],
+      partners: ["Anna Katharina Schäfer"],
+      siblings: ["Georg Meier"],
+    };
+    expect(outcomes).toEqual([expected, expected, expected]);
+  });
+
+  test("a child of another mother gets a family of its own", async () => {
+    const { adopt, johann, store } = await setup();
+    await adopt(relative("child", KARL, ANNA.id));
+    const other = entry("Meier-10", ["Otto", "Meier"], { sex: "M" });
+    await adopt(relative("child", other, "Kranz-1"));
+    const snapshot = await store.snapshot();
+    expect(snapshot.familiesByPartner.get(johann)).toHaveLength(2);
+  });
+
+  test("name, birth, death and tie carry one citation of the entry", async () => {
+    const { adopt, store } = await setup();
+    const father = await adopt(relative("parent", HEINRICH));
+    await adopt(relative("parent", MARIE));
+    const snapshot = await store.snapshot();
+    // The source is founded once, the place found again.
+    expect([...snapshot.sources.values()].map((s) => s.title)).toEqual([
+      "WikiTree",
+    ]);
+    expect(snapshot.places.size).toBe(2);
+    const citation = [...snapshot.citations.values()].find(
+      (each) => each.page === HEINRICH.id
+    );
+    expect(citation).toMatchObject({
+      sourceKind: "authored",
+      url: HEINRICH.url,
+    });
+    expect(
+      (snapshot.citationLinksByCitation.get(citation?.id ?? "") ?? [])
+        .map((link) => link.targetKind)
+        .toSorted()
+    ).toEqual(["event", "event", "family", "name"]);
+    const birth = snapshot.participationsByPerson
+      .get(father)
+      ?.map((part) => snapshot.events.get(part.eventId))
+      .find((event) => event?.type === "birth");
+    expect(birth?.dateValue).toBe("1770");
+    expect(placeLabel(snapshot, birth?.placeId)).toBe("Lindenau, Sachsen");
+  });
+
+  test("one step takes it back", async () => {
+    const { adopt, states, store } = await setup();
+    const before = await states();
+    await adopt(relative("partner", ANNA));
+    await store.undo();
+    expect(await states()).toEqual(before);
+    const { families } = await store.snapshot();
+    expect(families.size).toBe(0);
+  });
+});

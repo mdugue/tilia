@@ -16,6 +16,7 @@ export * from "./media";
 export * from "./phonetics";
 export type * from "./ports";
 export * from "./problem";
+export * from "./research";
 export * from "./sanity";
 export * from "./schema";
 export * from "./snapshot";

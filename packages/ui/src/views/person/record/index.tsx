@@ -1,6 +1,6 @@
 import { homePersonOf } from "@urahn/core";
 import { FrameIcon, HouseIcon, NetworkIcon } from "lucide-react";
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 
 import { mergeFields } from "../../../components/edit-session";
 import type { FieldDraft } from "../../../components/edit-session";
@@ -15,7 +15,11 @@ import { RecordPage, RecordSection } from "../../../components/record-page";
 import { useRowEdits } from "../../../components/row-edits";
 import { useLocale, useTranslation } from "../../../i18n";
 import { useLabels } from "../../../lib/labels";
-import { useSnapshot, useStoredSnapshot } from "../../../state/app";
+import {
+  usePlatform,
+  useSnapshot,
+  useStoredSnapshot,
+} from "../../../state/app";
 import { useSteppedChange } from "../../../state/draft-steps";
 import { navigate } from "../../../state/router";
 import { personOrder } from "../../persons/rows";
@@ -44,6 +48,9 @@ import { PersonKin } from "./kin";
 import { PersonResearch } from "./research";
 import { PersonTies, tieRows } from "./ties";
 import { PersonTimeline } from "./timeline";
+
+// Only Urahn Atelier shows it (ADR 019), so Urahn does not load it.
+const FindRelatives = lazy(async () => await import("../find"));
 
 interface PersonRecordProps {
   personId: string;
@@ -123,6 +130,7 @@ export const PersonRecord = ({ personId, editing }: PersonRecordProps) => {
   const suggestions = usePersonSuggestions(personId);
   const isHome = homePersonOf(snapshot) === personId;
   const target = { id: personId, kind: "person" } as const;
+  const { research } = usePlatform();
 
   return (
     <RecordPage
@@ -201,6 +209,11 @@ export const PersonRecord = ({ personId, editing }: PersonRecordProps) => {
           </RecordSection>
         ) : null}
         <RecordNotes target={target} />
+        {research && !editing ? (
+          <Suspense fallback={null}>
+            <FindRelatives adapter={research} personId={personId} />
+          </Suspense>
+        ) : null}
         <PersonResearch draft={draft} />
       </EvidenceSuggestions>
     </RecordPage>

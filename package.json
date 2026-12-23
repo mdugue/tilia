@@ -35,7 +35,7 @@
     "test": "bun test --parallel",
     "e2e": "bun run --cwd apps/web e2e",
     "e2e:only": "bun run --cwd apps/web e2e:only",
-    "gates": "bun fmt --check && bun check && bun run lint && bun test --parallel && bun run --filter @urahn/web build && bun run --filter @urahn/desktop build && bun run --filter @urahn/site build && cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml"
+    "gates": "bun fmt --check && bun check && bun run lint && bun test --parallel && bun run --filter @urahn/web build && bun run --filter @urahn/desktop build && bun run --filter @urahn/atelier build && bun run --filter @urahn/site build && cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml"
   },
   "devDependencies": {
     "@types/bun": "catalog:",

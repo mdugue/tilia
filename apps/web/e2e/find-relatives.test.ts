@@ -1,0 +1,95 @@
+import type { RecordPerson, ResearchMatch } from "@urahn/core";
+
+import { e2e, expect } from "./harness/e2e";
+import {
+  button,
+  byRole,
+  linkStarting,
+  pageTitle,
+  region,
+  toast,
+} from "./harness/query";
+import { openRoute } from "./harness/steps";
+import { t } from "./harness/text";
+
+const JOHANN = "Johann Christoph Lindner";
+
+const entry = (id: string, facts: Partial<RecordPerson>): RecordPerson => ({
+  birth: { date: null, place: null },
+  death: { date: null, place: null },
+  given: null,
+  id,
+  sex: "U",
+  surname: "Lindner",
+  url: `https://www.wikitree.com/wiki/${id}`,
+  ...facts,
+});
+
+const MATCH: ResearchMatch = {
+  agrees: ["Beide waren Schmied in Lindenau."],
+  confidence: "likely",
+  differs: ["Der Todestag fehlt im Eintrag."],
+  objections: ["Im selben Dorf gab es zwei Schmiede dieses Namens."],
+  record: {
+    person: entry("Lindner-42", { given: "Johann Christoph", sex: "M" }),
+    relatives: [
+      {
+        coParentId: null,
+        person: entry("Lindner-41", {
+          birth: { date: "ABT 1670", place: "Lindenau" },
+          given: "Hans Adam",
+          sex: "M",
+        }),
+        relation: "parent",
+      },
+      {
+        coParentId: null,
+        person: entry("Kühn-7", {
+          given: "Maria Elisabeth",
+          sex: "F",
+          surname: "Kühn",
+        }),
+        relation: "partner",
+      },
+    ],
+    site: "WikiTree",
+  },
+};
+
+e2e(
+  "a father found at WikiTree is taken over with his source",
+  { research: [MATCH] },
+  async (app) => {
+    const route = `/person/${app.demo.personId(JOHANN)}`;
+    const page = await openRoute(app, route, JOHANN);
+    const find = region(page, t("persons:find.title"));
+    await button(find, t("persons:find.start")).click();
+
+    const missing = byRole(find, "list", t("persons:find.missing"));
+    // His wife is in the tree already, so only the father is missing.
+    await expect(missing.getByRole("listitem")).toHaveCount(1);
+    await expect(find.getByText(MATCH.objections[0] ?? "")).toBeVisible();
+    await button(
+      missing,
+      t("persons:find.adoptLabel", { name: "Hans Adam Lindner" })
+    ).click();
+    await expect(
+      toast(page, t("persons:find.adopted", { name: "Hans Adam Lindner" }))
+    ).toBeVisible();
+    await expect(find.getByText(t("persons:find.complete"))).toBeVisible();
+
+    await app.reopen();
+    await linkStarting(page, "Hans Adam Lindner").first().click();
+    await expect(pageTitle(page, "Hans Adam Lindner")).toBeVisible();
+    await expect(
+      region(page, t("persons:panels.tab.sources")).getByText("WikiTree")
+    ).toBeVisible();
+  }
+);
+
+e2e("Urahn itself offers no search for relatives", async (app) => {
+  const route = `/person/${app.demo.personId(JOHANN)}`;
+  const page = await openRoute(app, route, JOHANN);
+  await expect(region(page, t("persons:research.title"))).toBeVisible();
+  await expect(region(page, t("persons:find.title"))).toHaveCount(0);
+});

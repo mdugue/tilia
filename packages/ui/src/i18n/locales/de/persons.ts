@@ -300,6 +300,58 @@ export default {
       sources: "Quellen",
     },
   },
+  find: {
+    adoptLabel: "{{name}} übernehmen",
+    adopted: "{{name}} übernommen",
+    again: "Noch einmal suchen",
+    agrees: "Was übereinstimmt",
+    complete: "Alle Verwandten aus diesem Eintrag stehen schon im Baum.",
+    confidence: {
+      likely: "Wahrscheinlich dieselbe Person bei {{site}}",
+      possible: "Vielleicht dieselbe Person bei {{site}}",
+    },
+    differs: "Was abweicht",
+    doubt: {
+      apart: "Die beiden haben nicht zur selben Zeit gelebt.",
+      parent_age:
+        "Der Elternteil wäre bei der Geburt des Kindes zu jung gewesen.",
+      parent_dead: "Das Kind wäre nach dem Tod des Elternteils geboren.",
+    },
+    failed:
+      "Die Suche ist gerade nicht möglich. Versuch es später noch einmal.",
+    intro:
+      "Vergleicht den Baum mit WikiTree. Name, Lebensdaten und nächste Verwandte gehen dafür an WikiTree und an ein Sprachmodell.",
+    missing: "Verwandte, die hier fehlen",
+    noRelatives: "Der Eintrag nennt keine Verwandten.",
+    nothing: "Kein passender Eintrag gefunden.",
+    objections: "Einwände der Gegenprüfung",
+    relation: {
+      child: "Kind",
+      child_F: "Tochter",
+      child_M: "Sohn",
+      parent: "Elternteil",
+      parent_F: "Mutter",
+      parent_M: "Vater",
+      partner: "Partner",
+      partner_F: "Partnerin",
+      partner_M: "Partner",
+      sibling: "Geschwister",
+      sibling_F: "Schwester",
+      sibling_M: "Bruder",
+    },
+    searching: "Sucht … Das kann ein paar Minuten dauern.",
+    start: "Verwandte suchen",
+    state: {
+      contradicts: "Im Baum steht hier",
+      elsewhere: "Vielleicht schon im Baum",
+    },
+    steps: {
+      read: "Liest {{what}} bei {{site}}",
+      review: "Prüft die Treffer gegen",
+      search: "Sucht bei {{site}} nach {{what}}",
+    },
+    title: "Verwandte finden",
+  },
   research: {
     sources: {
       compgen: "genealogy.net, alle Datenbanken",

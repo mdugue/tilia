@@ -11,6 +11,7 @@ const RUNTIME_ROOTS = [
   "packages/ui/src",
   "apps/web/src",
   "apps/desktop/src",
+  "apps/atelier/src",
 ];
 
 const FORBIDDEN: { label: string; pattern: RegExp }[] = [

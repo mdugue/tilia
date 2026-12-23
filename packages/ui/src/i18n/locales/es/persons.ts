@@ -304,6 +304,57 @@ export default {
       sources: "Fuentes",
     },
   },
+  find: {
+    adoptLabel: "Añadir a {{name}}",
+    adopted: "{{name}}: se añadió al árbol",
+    again: "Buscar otra vez",
+    agrees: "Lo que coincide",
+    complete: "Todos los parientes de esta entrada ya están en el árbol.",
+    confidence: {
+      likely: "Probablemente la misma persona en {{site}}",
+      possible: "Quizás la misma persona en {{site}}",
+    },
+    differs: "Lo que difiere",
+    doubt: {
+      apart: "No vivieron en la misma época.",
+      parent_age:
+        "El progenitor habría sido demasiado joven cuando nació el hijo.",
+      parent_dead: "El hijo habría nacido después de la muerte del progenitor.",
+    },
+    failed: "La búsqueda no es posible en este momento. Inténtalo más tarde.",
+    intro:
+      "Compara el árbol con WikiTree. El nombre, las fechas y los parientes más cercanos se envían a WikiTree y a un modelo de lenguaje.",
+    missing: "Parientes que faltan aquí",
+    noRelatives: "La entrada no nombra parientes.",
+    nothing: "No se encontró ninguna entrada que coincida.",
+    objections: "Objeciones de la segunda revisión",
+    relation: {
+      child: "Hijo o hija",
+      child_F: "Hija",
+      child_M: "Hijo",
+      parent: "Progenitor",
+      parent_F: "Madre",
+      parent_M: "Padre",
+      partner: "Pareja",
+      partner_F: "Pareja",
+      partner_M: "Pareja",
+      sibling: "Hermano o hermana",
+      sibling_F: "Hermana",
+      sibling_M: "Hermano",
+    },
+    searching: "Buscando… Puede tardar unos minutos.",
+    start: "Buscar parientes",
+    state: {
+      contradicts: "En el árbol figura aquí",
+      elsewhere: "Quizás ya está en el árbol",
+    },
+    steps: {
+      read: "Lee {{what}} en {{site}}",
+      review: "Revisa los resultados otra vez",
+      search: "Busca {{what}} en {{site}}",
+    },
+    title: "Encontrar parientes",
+  },
   research: {
     sources: {
       compgen: "genealogy.net, todas las bases de datos",

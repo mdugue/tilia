@@ -1,0 +1,100 @@
+import { Button } from "@ui-sdk/react/button";
+import { researchBriefOf } from "@urahn/core";
+import type { ResearchAdapter, ResearchStep } from "@urahn/core";
+import { useMemo } from "react";
+
+import { OutboundMark } from "../../../components/outbound";
+import { RecordSection } from "../../../components/record-page";
+import { useLocale, useTranslation } from "../../../i18n";
+import { useSnapshot, useTreeStore } from "../../../state/app";
+import { useFind } from "./finds";
+import { FoundEntry } from "./found-entry";
+
+const stepText = (
+  t: (key: string, values: Record<string, string>) => string,
+  step: ResearchStep
+): string =>
+  step.kind === "review"
+    ? t("find.steps.review", {})
+    : t(`find.steps.${step.kind}`, { site: step.site, what: step.what });
+
+interface FindRelativesProps {
+  adapter: ResearchAdapter;
+  personId: string;
+}
+
+/**
+ * Searches public sources for the person and compares the family there with
+ * the tree (ADR 019). Only where the platform brings a search: that is
+ * Urahn Atelier. Nothing goes out without the click on the button.
+ */
+const FindRelatives = ({ adapter, personId }: FindRelativesProps) => {
+  const { t } = useTranslation("persons");
+  const snapshot = useSnapshot();
+  const locale = useLocale();
+  const { find, state } = useFind(useTreeStore(), adapter, personId);
+  const brief = useMemo(
+    () => researchBriefOf(snapshot, personId, locale),
+    [snapshot, personId, locale]
+  );
+  if (!brief) {
+    return null;
+  }
+  const { matches, steps } = state.context;
+  const isSearching = state.matches("searching");
+  const isFound = state.matches("found");
+  const isIdle = state.matches("idle");
+  return (
+    <RecordSection title={t("find.title")}>
+      {isIdle ? (
+        <p className="text-muted-foreground m-0 text-sm">{t("find.intro")}</p>
+      ) : null}
+      {isSearching ? (
+        <ol className="text-muted-foreground m-0 flex list-none flex-col gap-1 p-0 text-sm">
+          {steps.map((step, index) => (
+            // oxlint-disable-next-line react/no-array-index-key -- steps are only ever added at the end
+            <li key={index}>{stepText(t, step)}</li>
+          ))}
+        </ol>
+      ) : null}
+      <output className="text-sm empty:hidden">
+        {isSearching ? t("find.searching") : null}
+        {state.matches("failed") ? t("find.failed") : null}
+        {isFound && matches.length === 0 ? t("find.nothing") : null}
+      </output>
+      {isFound
+        ? matches.map((match) => (
+            <FoundEntry
+              key={match.record.person.id}
+              match={match}
+              personId={personId}
+            />
+          ))
+        : null}
+      <div>
+        {isSearching ? (
+          <Button
+            data-variant="ghost"
+            onClick={() => {
+              find.send({ type: "stop" });
+            }}
+          >
+            {t("common:actions.cancel")}
+          </Button>
+        ) : (
+          <Button
+            data-variant={isIdle ? undefined : "ghost"}
+            onClick={() => {
+              find.send({ brief, type: "start" });
+            }}
+          >
+            {t(isIdle ? "find.start" : "find.again")}
+            <OutboundMark />
+          </Button>
+        )}
+      </div>
+    </RecordSection>
+  );
+};
+
+export default FindRelatives;

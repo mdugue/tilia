@@ -299,6 +299,57 @@ export default {
       sources: "Sources",
     },
   },
+  find: {
+    adoptLabel: "Add {{name}}",
+    adopted: "{{name}} added",
+    again: "Search again",
+    agrees: "What matches",
+    complete: "All relatives in this entry are already in the tree.",
+    confidence: {
+      likely: "Probably the same person at {{site}}",
+      possible: "Perhaps the same person at {{site}}",
+    },
+    differs: "What differs",
+    doubt: {
+      apart: "The two did not live at the same time.",
+      parent_age:
+        "The parent would have been too young when the child was born.",
+      parent_dead: "The child would be born after the parent’s death.",
+    },
+    failed: "The search is not possible right now. Try again later.",
+    intro:
+      "Compares the tree with WikiTree. The name, life dates and closest relatives go to WikiTree and to a language model.",
+    missing: "Relatives missing here",
+    noRelatives: "The entry names no relatives.",
+    nothing: "No matching entry found.",
+    objections: "Objections from the second check",
+    relation: {
+      child: "Child",
+      child_F: "Daughter",
+      child_M: "Son",
+      parent: "Parent",
+      parent_F: "Mother",
+      parent_M: "Father",
+      partner: "Partner",
+      partner_F: "Partner",
+      partner_M: "Partner",
+      sibling: "Sibling",
+      sibling_F: "Sister",
+      sibling_M: "Brother",
+    },
+    searching: "Searching… This can take a few minutes.",
+    start: "Search for relatives",
+    state: {
+      contradicts: "The tree has here",
+      elsewhere: "Perhaps already in the tree",
+    },
+    steps: {
+      read: "Reading {{what}} at {{site}}",
+      review: "Double-checking the matches",
+      search: "Searching {{site}} for {{what}}",
+    },
+    title: "Find relatives",
+  },
   research: {
     sources: {
       compgen: "genealogy.net, all databases",
