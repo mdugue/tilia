@@ -35,6 +35,8 @@ The runtime boundary (the first two rules) is enforced by `packages/core/src/__t
 - SQL values crossing a port are `string | number | null` only (no blobs, no booleans, no bigint).
 - SQLite 3.54+: no column may be named `rowid`, `oid` or `_rowid_`.
 - Primary keys are UUIDv7 (`uuidv7()`); every domain table has `created_at`, `updated_at`, `deleted_at` (soft delete).
+- What belongs to a record is said once, in `packages/core/src/store/relations.ts` (D-153): a new column that names another row is entered there, and deleting (`tx.removeRecord`), import and the shared copy follow. `tx.remove` takes one row and nothing else.
+- `date_sort_min/max` are for sorting: an open date ("after 1900") ends there after 25 years. Whether two dates contradict each other is asked of `spanOfEvent` / `yearRangeOf` (`sanity/`), where the open side is infinite.
 - Never connect children to parents via columns on `persons`; use `families` / `family_partners` / `family_children`.
 - A couple has one family (D-120): a divorce and a second wedding are events of it. Nothing in the UI founds a second family of two persons who are already a couple; where a file brings one, "Prüfung" names it and `mergeFamilies` makes them one.
 - GEDCOM: nothing an import reads is dropped, and import → export → import yields the same tree (ADR 003). Use the structure the target version has before a `_TAG` of our own; a new tag the exporter writes gets its entry in `apps/site/src/gedcom.ts` (ADR 012). Every person, family, source, repository, media item and place is written with its identity, `identityOf` (its `UID`, else its id), and the import keeps it (D-105).

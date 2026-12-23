@@ -1,12 +1,13 @@
 import { expect, test } from "bun:test";
 
 import { netsOf } from "../everyone";
-import type { Net, NetBox, Point } from "../everyone/draw";
+import type { Net, NetBox } from "../everyone/draw";
 import { groupsOf } from "../everyone/groups";
 import { kinOf } from "../everyone/kin";
 import type { Item } from "../everyone/order";
 import { tracksOf } from "../everyone/tracks";
 import type { Bar } from "../everyone/tracks";
+import type { Point } from "../joins";
 import { treeOf } from "./family-tree";
 import type { TestFamily } from "./family-tree";
 
@@ -53,6 +54,10 @@ const drawn = async (families: readonly TestFamily[], most = 1) => {
         ?.partners.map(nameOf),
   };
 };
+
+/** Whether a line joins two partners; the others go to a child. */
+const joinsPartners = ({ couples }: Net, id: string): boolean =>
+  couples.some(({ first, second }) => id === `${first}+${second}`);
 
 const overlaps = ({ boxes }: Net): boolean =>
   boxes.some((a, index) =>
@@ -203,7 +208,7 @@ test("a person with three partners who all have families is joined to each", asy
 });
 
 test("lines to partners who are not neighbours never lie on each other", async () => {
-  const { nets } = await drawn([
+  const { lineTo, nets } = await drawn([
     ...["Anna", "Britta", "Clara", "Doris", "Mitte"].map((name): TestFamily => [
       [`Vater${name}`],
       [name],
@@ -215,8 +220,12 @@ test("lines to partners who are not neighbours never lie on each other", async (
   ]);
   expect(nets).toHaveLength(1);
   const [net] = nets;
-  const under = (net?.lines ?? []).filter(
-    ({ from, points }) => from.length === 0 && points[0]?.[1] !== points[1]?.[1]
+  if (!net) {
+    throw new Error("There is no family");
+  }
+  const under = net.lines.filter(
+    ({ id, points }) =>
+      joinsPartners(net, id) && points[0]?.[1] !== points[1]?.[1]
   );
   const apart = under.filter(
     ({ points }) => points.length === 4 && points[0]?.[1] === points[3]?.[1]
@@ -228,10 +237,12 @@ test("lines to partners who are not neighbours never lie on each other", async (
   for (const points of [a, b]) {
     const [, from, to] = points ?? [];
     expect(
-      net?.lines.some(({ from: persons, points: [start] }) => {
+      net.lines.some(({ from: anchor, id, points: [start] }) => {
         const [x, y] = start ?? [0, 0];
         return (
-          persons.length === 1 &&
+          !joinsPartners(net, id) &&
+          "boxes" in anchor &&
+          anchor.boxes.length === 1 &&
           y === from?.[1] &&
           x > from[0] &&
           x < (to?.[0] ?? 0)
@@ -240,9 +251,9 @@ test("lines to partners who are not neighbours never lie on each other", async (
     ).toBe(true);
   }
   // Nor do the lines to the children begin at one place.
-  const starts = (net?.lines ?? [])
-    .filter(({ from }) => from.length > 0)
-    .map(({ points }) => points[0]?.join(" "));
+  const starts = ["Anna", "Britta", "Clara", "Doris"].flatMap(
+    (name) => lineTo(`Kind${name}`)?.points[0]?.join(" ") ?? []
+  );
   expect(starts).toHaveLength(4);
   expect(new Set(starts).size).toBe(4);
   expect(nets.some(crossesBoxes)).toBe(false);

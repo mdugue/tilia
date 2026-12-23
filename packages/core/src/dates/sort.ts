@@ -75,6 +75,18 @@ export const sortRange = (date: HistoricalDate): JdnRange | null => {
   return null;
 };
 
+/**
+ * Nothing says how early (or how late) the date may be: the side that
+ * `sortRange` ends after `OPEN_BOUND_WINDOW_DAYS`. Whoever asks whether two
+ * dates contradict each other must ask here first: "after 1900" does not
+ * speak against 1930.
+ */
+export const isOpenBefore = (date: HistoricalDate): boolean =>
+  date.kind === "before" || (date.kind === "period" && !date.from);
+
+export const isOpenAfter = (date: HistoricalDate): boolean =>
+  date.kind === "after" || (date.kind === "period" && !date.to);
+
 const midpoint = (range: JdnRange): number =>
   Math.floor((range.min + range.max) / 2);
 

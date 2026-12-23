@@ -1,4 +1,8 @@
+import { familiesOf } from "./art";
 import { dataUrlOf } from "./data-url";
+import type { SheetData } from "./draw/protocol";
+import { artOf } from "./draw/sheet";
+import { escaped, svgText } from "./draw/svg";
 import { fontFacesFor } from "./fonts";
 import { wrappedTo } from "./metrics";
 import { tileName } from "./paper";
@@ -63,47 +67,17 @@ export const dpiFor = (
   return Math.max(1, Math.floor(Math.min(BEST_DPI, bySide, byArea)));
 };
 
-const SVG_START = "<svg";
-
 /**
- * The drawing as SVG text without the sheet marks, copied and written out
- * once; each call fills in which part it shows and at what size, so the
- * strips of a PDF do not copy thousands of shapes again.
+ * A file's SVG around what a drawing wrote (`svgText`): which part it
+ * shows, and at what size.
  */
-const svgWriter = (
-  svg: SVGSVGElement,
-  fonts: string
-): ((view: string, width: string, height: string) => string) => {
-  const copy = svg.cloneNode(true);
-  if (!(copy instanceof SVGSVGElement)) {
-    throw new TypeError("The poster's drawing could not be copied.");
-  }
-  for (const skipped of copy.querySelectorAll("[data-export='skip']")) {
-    skipped.remove();
-  }
-  const size = ["viewBox", "width", "height"];
-  for (const name of ["class", "style", "role", "aria-label", ...size]) {
-    copy.removeAttribute(name);
-  }
-  if (fonts) {
-    const style = document.createElementNS(
-      "http://www.w3.org/2000/svg",
-      "style"
-    );
-    style.textContent = fonts;
-    copy.prepend(style);
-  }
-  copy.setAttribute("xmlns", "http://www.w3.org/2000/svg");
-  // The size goes in as text: placeholders in the copy would be read as
-  // lengths by the browser and complained about.
-  const whole = new XMLSerializer().serializeToString(copy);
-  if (!whole.startsWith(SVG_START)) {
-    throw new TypeError("The poster's drawing could not be written out.");
-  }
-  const text = whole.slice(SVG_START.length);
-  return (view, width, height) =>
-    `${SVG_START} viewBox="${view}" width="${width}" height="${height}"${text}`;
-};
+const svgFile = (
+  drawn: string,
+  { height, left, top, width }: SheetBox,
+  size: { width: string; height: string },
+  fonts = ""
+): string =>
+  `<svg viewBox="${left} ${top} ${width} ${height}" width="${size.width}" height="${size.height}" xmlns="http://www.w3.org/2000/svg">${fonts ? `<style>${escaped(fonts)}</style>` : ""}${drawn}</svg>`;
 
 const canvasBlob = async (
   canvas: OffscreenCanvas,
@@ -158,57 +132,45 @@ export interface SheetBox {
 }
 
 /**
- * A poster as it is saved: its drawing as SVG, and pictures of parts of it.
- * A poster the worker paints gives both from there, so its thousands of
- * shapes are never read on the page; one drawn on the page gives its SVG.
+ * A poster as it is saved: the text of its drawing as SVG, and pictures of
+ * parts of it. The sheet shown gives both from the worker that paints it;
+ * any other is drawn from its marks (`drawingOfSheet`).
  */
 export interface PosterDrawing {
-  svg: () => Promise<SVGSVGElement>;
+  /** Its elements, without the `svg` around them. */
+  svg: () => Promise<string>;
   /** The part `box` at `width` × `height` pixels, on a clear ground. */
   paint: (box: SheetBox, width: number, height: number) => Promise<ImageBitmap>;
 }
 
-/** The faces of every font family the drawing names, ready to embed. */
-const fontsIn = async (svg: SVGSVGElement): Promise<string> =>
-  await fontFacesFor(
-    [
-      ...new Set(
-        [...svg.querySelectorAll("[font-family]")].map(
-          (element) => element.getAttribute("font-family") ?? ""
-        )
-      ),
-    ].join(",")
-  );
-
 /**
- * A drawing on the page as a poster to save: each picture is the SVG drawn
- * by the browser, with the fonts it names; written out once, when first asked.
+ * A sheet that no worker holds as a poster to save: each picture is its SVG
+ * drawn by the browser, with the fonts it is set in; written out once, when
+ * first asked.
  */
-export const drawingOfSvg = (svg: SVGSVGElement): PosterDrawing => {
-  let writer: Promise<ReturnType<typeof svgWriter>> | null = null;
-  const found = Promise.resolve(svg);
+export const drawingOfSheet = (sheet: SheetData): PosterDrawing => {
+  let written: { svg: string; fonts: Promise<string> } | null = null;
+  const write = () => {
+    written ??= {
+      fonts: fontFacesFor(familiesOf(sheet.style.font)),
+      svg: svgText(artOf(sheet)),
+    };
+    return written;
+  };
   return {
-    paint: async ({ left, top, width, height }, pixelWidth, pixelHeight) => {
-      writer ??= (async () => svgWriter(svg, await fontsIn(svg)))();
-      const write = await writer;
-      const { canvas, context } = groundOf(
-        pixelWidth,
-        pixelHeight,
-        "transparent"
-      );
+    paint: async (box, width, height) => {
+      const { fonts, svg } = write();
+      const { canvas, context } = groundOf(width, height, "transparent");
+      const size = { height: String(height), width: String(width) };
       await drawSvg(
         context,
-        write(
-          `${left} ${top} ${width} ${height}`,
-          String(pixelWidth),
-          String(pixelHeight)
-        ),
-        pixelWidth,
-        pixelHeight
+        svgFile(svg, box, size, await fonts),
+        width,
+        height
       );
       return await createImageBitmap(canvas);
     },
-    svg: async () => await found,
+    svg: async () => await Promise.resolve(write().svg),
   };
 };
 
@@ -436,10 +398,10 @@ export const exportPoster = async ({
   const mimeType = MIME[format];
   const box = { height, left: origin[0], top: origin[1], width };
   if (format === "svg") {
-    const svg = await drawing.svg();
+    const size = { height: `${height}mm`, width: `${width}mm` };
     return {
       bytes: new TextEncoder().encode(
-        `<?xml version="1.0" encoding="UTF-8"?>\n${svgWriter(svg, "")(`${box.left} ${box.top} ${width} ${height}`, `${width}mm`, `${height}mm`)}`
+        `<?xml version="1.0" encoding="UTF-8"?>\n${svgFile(await drawing.svg(), box, size)}`
       ),
       dpi: null,
       mimeType,
@@ -475,17 +437,6 @@ export interface TileWords {
   steps: readonly string[];
   label: (column: number, row: number) => string;
 }
-
-const XML_ESCAPES: Record<string, string> = {
-  '"': "&quot;",
-  "&": "&amp;",
-  "'": "&apos;",
-  "<": "&lt;",
-  ">": "&gt;",
-};
-const XML_SPECIAL = /["&'<>]/gu;
-const escaped = (text: string): string =>
-  text.replaceAll(XML_SPECIAL, (sign) => XML_ESCAPES[sign] ?? sign);
 
 const STEP_SIZE = 3.5;
 const STEP_LEADING = 5;

@@ -5,6 +5,7 @@ import {
   familyChildren,
   mediaItems,
   mediaLinks,
+  places,
   researchNotes,
 } from "../../schema";
 import { buildSnapshot } from "../../snapshot";
@@ -22,7 +23,6 @@ import {
   addSource,
   deleteCitation,
   deleteEvent,
-  deletePerson,
   deletePlace,
   deleteRepository,
   linkCitation,
@@ -159,7 +159,7 @@ describe("draft", () => {
       },
       (tx) => {
         deleteCitation(tx, ids.citation);
-        deletePlace(tx, ids.village, null);
+        deletePlace(tx, ids.village);
       }
     );
     const shown = applyActions(await store.rows(), actions);
@@ -319,7 +319,7 @@ describe("draft", () => {
   test("refuses what only the database can do", () => {
     expect(() =>
       recordAction((tx) => {
-        deletePerson(tx, "someone");
+        tx.insertMany(places, []);
       }, NOW)
     ).toThrow(DraftUnsupportedError);
   });

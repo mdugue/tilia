@@ -151,7 +151,7 @@ describe("buildPlaceTree", () => {
     const county = idOf(snapshot, "Amt Lindenthal");
     const saxony = idOf(snapshot, "Sachsen");
     await store.write((tx) => {
-      deletePlace(tx, county, saxony);
+      deletePlace(tx, county);
     });
     const after = await store.snapshot();
     const tree = buildPlaceTree(after);

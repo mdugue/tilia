@@ -1,8 +1,7 @@
 import { withOldFigures } from "../fonts";
-import { pickFromMarks } from "../pick";
 import type { Pick } from "../pick";
 import { pathBox } from "./bounds";
-import type { MarkupNode } from "./markup";
+import type { Look, Mark, MarkOf } from "./marks";
 import { boxUnder, IDENTITY, matrixOf, multiply } from "./matrix";
 import type { Box, Matrix } from "./matrix";
 import { trackOf } from "./track";
@@ -10,7 +9,7 @@ import { trackOf } from "./track";
 /*
  * A drawing as a list of things to paint, in order: every shape with the
  * colours and the place its groups gave it, every text set letter by
- * letter where it runs on a curve. Made once from the drawing's SVG; a
+ * letter where it runs on a curve. Made once from the drawing's marks; a
  * canvas then paints the list for any part of the sheet at any size.
  */
 
@@ -27,7 +26,7 @@ export interface ShapePaint {
   strokeFirst: boolean;
 }
 
-/** The outline an element is cut to, by its own `clip-path`; a group's is not read. */
+/** The outline a mark is cut to. */
 interface Clip {
   d: string;
 }
@@ -62,7 +61,7 @@ export interface TextOp {
   kind: "text";
   matrix: Matrix;
   box: Box;
-  /** Set on its middle (`dominant-baseline: central`), not on its line. */
+  /** Set on its middle (`dominantBaseline`), not on its line. */
   middle: boolean;
   /** The largest size in it: text too small to read is left out. */
   size: number;
@@ -125,6 +124,7 @@ export interface Scene {
 /** How wide `text` is in a face, in the drawing's units. */
 export type MeasureText = (face: TextFace, text: string) => number;
 
+/** The look a mark has, all told: its own and that of the groups around it. */
 interface State {
   matrix: Matrix;
   fill: string;
@@ -135,164 +135,90 @@ interface State {
   strokeOpacity: number;
   family: string;
   size: number;
-  weight: string;
+  weight: number;
   slant: string;
-  anchor: string;
-  baseline: string;
+  anchor: NonNullable<Look["textAnchor"]>;
+  middle: boolean;
   cap: string;
   join: string;
-  dash: string;
-  paintOrder: string;
+  dash: string | null;
+  strokeFirst: boolean;
   spacing: number;
   caps: boolean;
   /** Old-style figures, as in a printed book. */
   oldFigures: boolean;
-  events: string;
+  events: "all" | "none" | "auto";
   pick: Pick | null;
 }
 
 const START: State = {
   anchor: "start",
-  baseline: "auto",
   cap: "butt",
   caps: false,
-  dash: "none",
+  dash: null,
   events: "auto",
   family: "sans-serif",
   fill: "#000",
   fillOpacity: 1,
   join: "miter",
   matrix: IDENTITY,
+  middle: false,
   oldFigures: false,
   opacity: 1,
-  paintOrder: "normal",
   pick: null,
   size: 16,
   slant: "normal",
   spacing: 0,
   stroke: "none",
+  strokeFirst: false,
   strokeOpacity: 1,
   strokeWidth: 1,
-  weight: "400",
+  weight: 400,
 };
 
-/** What an attribute changes for an element and all inside it. */
-const INHERITED: Readonly<
-  Record<string, (state: State, value: string) => void>
-> = {
-  "dominant-baseline": (state, value) => {
-    state.baseline = value;
-  },
-  fill: (state, value) => {
-    state.fill = value;
-  },
-  "fill-opacity": (state, value) => {
-    state.fillOpacity = Number(value);
-  },
-  "font-family": (state, value) => {
-    state.family = value;
-  },
-  "font-size": (state, value) => {
-    state.size = value.endsWith("em")
-      ? state.size * leading(value)
-      : leading(value);
-  },
-  "font-style": (state, value) => {
-    state.slant = value;
-  },
-  "font-variant-caps": (state, value) => {
-    state.caps = value === "all-small-caps";
-  },
-  "font-variant-numeric": (state, value) => {
-    state.oldFigures = value.includes("oldstyle-nums");
-  },
-  "font-weight": (state, value) => {
-    state.weight = value;
-  },
-  "letter-spacing": (state, value) => {
-    state.spacing = value.endsWith("em")
-      ? state.size * leading(value)
-      : leading(value) || 0;
-  },
-  opacity: (state, value) => {
-    state.opacity *= Number(value);
-  },
-  "paint-order": (state, value) => {
-    state.paintOrder = value;
-  },
-  "pointer-events": (state, value) => {
-    state.events = value;
-  },
-  stroke: (state, value) => {
-    state.stroke = value;
-  },
-  "stroke-dasharray": (state, value) => {
-    state.dash = value;
-  },
-  "stroke-linecap": (state, value) => {
-    state.cap = value;
-  },
-  "stroke-linejoin": (state, value) => {
-    state.join = value;
-  },
-  "stroke-opacity": (state, value) => {
-    state.strokeOpacity = Number(value);
-  },
-  "stroke-width": (state, value) => {
-    state.strokeWidth = leading(value);
-  },
-  "text-anchor": (state, value) => {
-    state.anchor = value;
-  },
-  transform: (state, value) => {
-    state.matrix = multiply(state.matrix, matrixOf(value));
-  },
-};
+const EM = "em";
 
-/** `style="a:b;c:d"` as attributes. */
-const declared = (style: string | undefined): [string, string][] =>
-  style
-    ? style
-        .split(";")
-        .map((part) => part.split(":"))
-        .flatMap(([name, value]) =>
-          name && value ? [[name.trim(), value.trim()] as [string, string]] : []
-        )
-    : [];
+const sizeIn = (parent: State, size: Look["fontSize"]): number =>
+  typeof size === "string"
+    ? parent.size * Number(size.slice(0, -EM.length))
+    : (size ?? parent.size);
 
-const stateOf = (parent: State, attrs: MarkupNode["attrs"]): State => {
-  const state = { ...parent };
-  // The size first: lengths in `em` are measured in it.
-  const all = [...Object.entries(attrs), ...declared(attrs.style)];
-  for (const [name, value] of all) {
-    if (name === "font-size") {
-      INHERITED[name]?.(state, value);
-    }
-  }
-  for (const [name, value] of all) {
-    if (name !== "font-size") {
-      INHERITED[name]?.(state, value);
-    }
-  }
-  if (attrs["data-pick"]) {
-    state.pick = pickFromMarks({
-      group: attrs["data-group"],
-      named: attrs["data-named"],
-      person: attrs["data-person"],
-      pick: attrs["data-pick"],
-    });
-  }
-  return state;
-};
+/** The lines of a mark. */
+const lineOf = (parent: State, look: Look) => ({
+  cap: look.strokeLinecap ?? parent.cap,
+  dash: look.strokeDasharray ?? parent.dash,
+  join: look.strokeLinejoin ?? parent.join,
+  stroke: look.stroke ?? parent.stroke,
+  strokeFirst: look.paintOrder ? true : parent.strokeFirst,
+  strokeOpacity: look.strokeOpacity ?? parent.strokeOpacity,
+  strokeWidth: look.strokeWidth ?? parent.strokeWidth,
+});
 
-const LEADING = /^\s*-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/iu;
+/** The letters of a mark. */
+const lettersOf = (parent: State, look: Look) => ({
+  anchor: look.textAnchor ?? parent.anchor,
+  caps: look.fontVariantCaps ? true : parent.caps,
+  family: look.fontFamily ?? parent.family,
+  middle: look.dominantBaseline ? true : parent.middle,
+  oldFigures: look.fontVariantNumeric ? true : parent.oldFigures,
+  size: sizeIn(parent, look.fontSize),
+  slant: look.fontStyle ?? parent.slant,
+  spacing: look.letterSpacing ?? parent.spacing,
+  weight: look.fontWeight ?? parent.weight,
+});
 
-/** The number a length starts with: 0.85 of "0.85em", 50 of "50%". */
-const leading = (value: string): number =>
-  Number(LEADING.exec(value)?.[0] ?? Number.NaN);
-
-const number = (value: string | undefined): number =>
-  value === undefined ? 0 : leading(value) || 0;
+const stateOf = (parent: State, look: Look): State => ({
+  ...lineOf(parent, look),
+  ...lettersOf(parent, look),
+  events: look.pointerEvents ?? parent.events,
+  fill: look.fill ?? parent.fill,
+  fillOpacity: look.fillOpacity ?? parent.fillOpacity,
+  matrix: look.transform
+    ? multiply(parent.matrix, matrixOf(look.transform))
+    : parent.matrix,
+  opacity: parent.opacity * (look.opacity ?? 1),
+  pick: look.pick ?? parent.pick,
+});
 
 const rectPath = (
   x: number,
@@ -312,42 +238,30 @@ const rectPath = (
 const circlePath = (cx: number, cy: number, r: number): string =>
   `M${cx - r},${cy}a${r},${r} 0 1 0 ${2 * r},0a${r},${r} 0 1 0 ${-2 * r},0Z`;
 
-/** The outline of a shape element as a path; "" for none. */
-const outlineOf = ({ tag, attrs }: MarkupNode): string => {
-  switch (tag) {
-    case "path": {
-      return attrs.d ?? "";
-    }
-    case "rect": {
-      return rectPath(
-        number(attrs.x),
-        number(attrs.y),
-        number(attrs.width),
-        number(attrs.height),
-        number(attrs.rx)
-      );
-    }
-    case "circle": {
-      return circlePath(number(attrs.cx), number(attrs.cy), number(attrs.r));
-    }
-    case "line": {
-      return `M${number(attrs.x1)},${number(attrs.y1)}L${number(attrs.x2)},${number(attrs.y2)}`;
-    }
-    default: {
-      return "";
-    }
+type ShapeMark = MarkOf<"circle" | "line" | "path" | "rect">;
+
+/** The outline of a shape as a path. */
+const outlineOf = (mark: ShapeMark): string => {
+  if (mark.tag === "rect") {
+    const { height, rx, width, x = 0, y = 0 } = mark.props;
+    return rectPath(x, y, width, height, rx);
   }
+  if (mark.tag === "circle") {
+    const { cx, cy, r } = mark.props;
+    return circlePath(cx, cy, r);
+  }
+  if (mark.tag === "line") {
+    const { x1, x2, y1, y2 } = mark.props;
+    return `M${x1},${y1}L${x2},${y2}`;
+  }
+  return mark.props.d;
 };
 
-const SHAPES: ReadonlySet<string> = new Set(["path", "rect", "circle", "line"]);
-/** What is not drawn where it stands. */
-const UNDRAWN: ReadonlySet<string> = new Set([
-  "defs",
-  "clipPath",
-  "title",
-  "desc",
-  "style",
-]);
+const isShape = (mark: Mark): mark is ShapeMark =>
+  mark.tag === "path" ||
+  mark.tag === "rect" ||
+  mark.tag === "circle" ||
+  mark.tag === "line";
 
 const DASH_GAP = /[\s,]+/u;
 
@@ -356,7 +270,7 @@ const paintOf = (state: State): ShapePaint => {
   return {
     cap: state.cap,
     dash:
-      state.dash === "none"
+      state.dash === null
         ? null
         : state.dash.split(DASH_GAP).map(Number).filter(Number.isFinite),
     fill: state.fill === "none" ? null : state.fill,
@@ -365,7 +279,7 @@ const paintOf = (state: State): ShapePaint => {
     lineWidth: state.strokeWidth,
     stroke: stroked ? state.stroke : null,
     strokeAlpha: state.opacity * state.strokeOpacity,
-    strokeFirst: state.paintOrder.startsWith("stroke"),
+    strokeFirst: state.strokeFirst,
   };
 };
 
@@ -393,49 +307,34 @@ interface Piece {
   dy: number;
 }
 
-const SPACES = /\s+/gu;
-
-const optional = (value: string | undefined): number | undefined =>
-  value === undefined ? undefined : leading(value);
-
 interface Building {
   ops: Op[];
   picks: PickArea[];
   hrefs: Set<string>;
-  ids: Map<string, MarkupNode>;
   measure: MeasureText;
 }
 
-const anchorShift = (anchor: string, width: number): number => {
+const anchorShift = (anchor: State["anchor"], width: number): number => {
   if (anchor === "middle") {
     return -width / 2;
   }
   return anchor === "end" ? -width : 0;
 };
 
-/** The text of a `textPath` as letters along its line. */
+/** A text as letters along the path it is set on, around the path's middle. */
 const glyphsAlong = (
-  node: MarkupNode,
-  parent: State,
+  text: string,
+  along: string,
+  state: State,
   building: Building
 ): void => {
-  const state = stateOf(parent, node.attrs);
-  const text = node.children
-    .filter((child) => typeof child === "string")
-    .join("")
-    .replaceAll(SPACES, " ");
-  const line = building.ids.get((node.attrs.href ?? "").slice(1));
-  const track = line ? trackOf(line.attrs.d ?? "") : null;
+  const track = trackOf(along);
   if (!(track && text)) {
     return;
   }
   const face = faceOf(state);
-  const offset = node.attrs.startOffset ?? "0";
   const from =
-    (offset.endsWith("%")
-      ? (track.length * leading(offset)) / 100
-      : leading(offset)) +
-    anchorShift(state.anchor, building.measure(face, text));
+    track.length / 2 + anchorShift(state.anchor, building.measure(face, text));
   const glyphs: Glyph[] = [];
   const box: Box = {
     bottom: Number.NEGATIVE_INFINITY,
@@ -471,44 +370,36 @@ const glyphsAlong = (
     glyphs,
     kind: "glyphs",
     matrix: state.matrix,
-    middle: state.baseline === "central" || state.baseline === "middle",
+    middle: state.middle,
   });
 };
 
-/** The pieces of a text element, in reading order. */
+/** The pieces of a text, in reading order. */
 const piecesOf = (
-  node: MarkupNode,
+  { children, props }: MarkOf<"text" | "tspan">,
   state: State,
-  building: Building,
   into: Piece[]
 ): void => {
+  const { dx = 0, dy = 0, x, y } = props;
   let first = true;
-  for (const child of node.children) {
+  for (const child of children) {
     if (typeof child === "string") {
-      const text = child.replaceAll(SPACES, " ");
-      if (text) {
-        into.push({
-          dx: first ? number(node.attrs.dx) : 0,
-          dy: first ? number(node.attrs.dy) : 0,
-          state,
-          text,
-          x: first ? optional(node.attrs.x) : undefined,
-          y: first ? optional(node.attrs.y) : undefined,
-        });
-        first = false;
-      }
-    } else if (child.tag === "textPath") {
-      glyphsAlong(child, state, building);
+      into.push(
+        first
+          ? { dx, dy, state, text: child, x, y }
+          : { dx: 0, dy: 0, state, text: child }
+      );
+      first = false;
     } else if (child.tag === "tspan") {
       const start = into.length;
-      piecesOf(child, stateOf(state, child.attrs), building, into);
+      piecesOf(child, stateOf(state, child.props), into);
       const opened = into[start];
-      // Where this element stands holds for a span that opens it.
+      // Where this text stands holds for a part that opens it.
       if (first && opened) {
-        opened.x ??= optional(node.attrs.x);
-        opened.y ??= optional(node.attrs.y);
-        opened.dx += number(node.attrs.dx);
-        opened.dy += number(node.attrs.dy);
+        opened.x ??= x;
+        opened.y ??= y;
+        opened.dx += dx;
+        opened.dy += dy;
       }
       first &&= into.length === start;
     }
@@ -516,7 +407,11 @@ const piecesOf = (
 };
 
 /** Runs that stand in one line from one place: `text-anchor` moves them together. */
-const settled = (chunk: TextRun[], anchor: string, end: number): TextRun[] => {
+const settled = (
+  chunk: TextRun[],
+  anchor: State["anchor"],
+  end: number
+): TextRun[] => {
   const [head] = chunk;
   if (!head) {
     return [];
@@ -530,7 +425,7 @@ const settled = (chunk: TextRun[], anchor: string, end: number): TextRun[] => {
 const runsOf = (pieces: readonly Piece[], measure: MeasureText): TextRun[] => {
   const runs: TextRun[] = [];
   let chunk: TextRun[] = [];
-  let anchor = "start";
+  let anchor: State["anchor"] = "start";
   let x = 0;
   let y = 0;
   for (const piece of pieces) {
@@ -559,13 +454,18 @@ const runsOf = (pieces: readonly Piece[], measure: MeasureText): TextRun[] => {
 };
 
 const textInto = (
-  node: MarkupNode,
+  mark: MarkOf<"text">,
   parent: State,
   building: Building
 ): void => {
-  const state = stateOf(parent, node.attrs);
+  const state = stateOf(parent, mark.props);
   const pieces: Piece[] = [];
-  piecesOf(node, state, building, pieces);
+  piecesOf(mark, state, pieces);
+  if (mark.props.along !== undefined) {
+    const text = pieces.map((piece) => piece.text).join("");
+    glyphsAlong(text, mark.props.along, state, building);
+    return;
+  }
   const runs = runsOf(pieces, building.measure);
   if (runs.length === 0) {
     return;
@@ -596,7 +496,7 @@ const textInto = (
         : { colour: state.stroke, join: state.join, width: state.strokeWidth },
     kind: "text",
     matrix: state.matrix,
-    middle: state.baseline === "central" || state.baseline === "middle",
+    middle: state.middle,
     runs,
     size,
   });
@@ -615,24 +515,23 @@ const textInto = (
   }
 };
 
-const CLIP_URL = /url\(#(?<id>[^)]+)\)/u;
-
-const clipOf = ({ attrs }: MarkupNode, { ids }: Building): Clip | null => {
-  const id = CLIP_URL.exec(attrs["clip-path"] ?? "")?.groups?.id;
-  const shape = id
-    ? ids.get(id)?.children.find((child) => typeof child === "object")
-    : undefined;
-  const d = shape ? outlineOf(shape) : "";
-  return d ? { d } : null;
+const clipOf = (clip: Mark | null | undefined): Clip | null => {
+  if (!clip) {
+    return null;
+  }
+  if (!isShape(clip)) {
+    throw new Error(`A mark is cut to a shape, not to <${clip.tag}>`);
+  }
+  return { d: outlineOf(clip) };
 };
 
 const shapeInto = (
-  node: MarkupNode,
+  mark: ShapeMark,
   parent: State,
   building: Building
 ): void => {
-  const state = stateOf(parent, node.attrs);
-  const d = outlineOf(node);
+  const state = stateOf(parent, mark.props);
+  const d = outlineOf(mark);
   const around = d ? pathBox(d) : null;
   if (!around) {
     return;
@@ -645,7 +544,7 @@ const shapeInto = (
   if (paint.fill || paint.stroke) {
     building.ops.push({
       box,
-      clip: clipOf(node, building),
+      clip: "clip" in mark.props ? clipOf(mark.props.clip) : null,
       d,
       kind: "shape",
       matrix: state.matrix,
@@ -660,20 +559,15 @@ const shapeInto = (
 };
 
 const imageInto = (
-  node: MarkupNode,
+  { props }: MarkOf<"image">,
   parent: State,
   building: Building
 ): void => {
-  const state = stateOf(parent, node.attrs);
-  const { attrs } = node;
-  const href = attrs.href ?? "";
-  const width = number(attrs.width);
-  const height = number(attrs.height);
+  const state = stateOf(parent, props);
+  const { height, href, width, x, y } = props;
   if (!(href && width > 0 && height > 0)) {
     return;
   }
-  const x = number(attrs.x);
-  const y = number(attrs.y);
   building.hrefs.add(href);
   building.ops.push({
     alpha: state.opacity,
@@ -683,31 +577,28 @@ const imageInto = (
       right: x + width,
       top: y,
     }),
-    clip: clipOf(node, building),
+    clip: clipOf(props.clip),
     height,
     href,
     kind: "image",
     matrix: state.matrix,
-    slice: (attrs.preserveAspectRatio ?? "").includes("slice"),
+    slice: props.preserveAspectRatio !== "none",
     width,
     x,
     y,
   });
 };
 
-const into = (node: MarkupNode, state: State, building: Building): void => {
-  if (UNDRAWN.has(node.tag)) {
-    return;
-  }
-  if (node.tag === "text") {
-    textInto(node, state, building);
-  } else if (node.tag === "image") {
-    imageInto(node, state, building);
-  } else if (SHAPES.has(node.tag)) {
-    shapeInto(node, state, building);
+const into = (mark: Mark, state: State, building: Building): void => {
+  if (isShape(mark)) {
+    shapeInto(mark, state, building);
+  } else if (mark.tag === "text") {
+    textInto(mark, state, building);
+  } else if (mark.tag === "image") {
+    imageInto(mark, state, building);
   } else {
-    const inside = stateOf(state, node.attrs);
-    for (const child of node.children) {
+    const inside = stateOf(state, mark.props);
+    for (const child of mark.children) {
       if (typeof child === "object") {
         into(child, inside, building);
       }
@@ -715,33 +606,15 @@ const into = (node: MarkupNode, state: State, building: Building): void => {
   }
 };
 
-const idsInto = (node: MarkupNode, ids: Map<string, MarkupNode>): void => {
-  if (node.attrs.id) {
-    ids.set(node.attrs.id, node);
-  }
-  for (const child of node.children) {
-    if (typeof child === "object") {
-      idsInto(child, ids);
-    }
-  }
-};
-
-/** The drawing `root` (an `svg` element) as a list to paint. */
-export const sceneOf = (root: MarkupNode, measure: MeasureText): Scene => {
+/** The drawing `mark` as a list to paint. */
+export const sceneOf = (mark: Mark, measure: MeasureText): Scene => {
   const building: Building = {
     hrefs: new Set(),
-    ids: new Map(),
     measure,
     ops: [],
     picks: [],
   };
-  idsInto(root, building.ids);
-  // The root's own attributes size the picture; they do not move it.
-  for (const child of root.children) {
-    if (typeof child === "object") {
-      into(child, START, building);
-    }
-  }
+  into(mark, START, building);
   return {
     hrefs: [...building.hrefs],
     ops: building.ops,

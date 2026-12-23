@@ -117,5 +117,6 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   195: "Beim Zusammenführen von Personen und Familien bleibt jede Bildunterschrift, jeder Bildausschnitt und jede Angabe zum Beleg erhalten, und beim Bearbeiten geht nichts Eingetipptes mehr verloren, wenn du das Fenster schmaler ziehst",
   196: "Im Zeitstrahl liegen die Linien zwischen Eltern und Kindern nicht mehr aufeinander, wenn mehrere Familien im selben Jahr Kinder bekamen, etwa bei Angaben wie „um 1900“",
   197: "Eine ruhigere Oberfläche: Die Einstellungen und Hinweise sagen es in einem kurzen Satz, und Angaben stehen nicht mehr doppelt da",
+  198: "Ein Link oder Lesezeichen öffnet immer den Stammbaum, zu dem es gehört, auch wenn gerade ein anderer offen ist. Wer eine Person oder Familie löscht, findet danach nichts mehr davon in der Suche oder in Dateien. Auf Postern und Faltplänen beginnen die Linien zu Geschwistern genau dort, wo sie hingehören",
   199: "Bekommt ein Tab die Datenbank nicht, warten die anderen Tabs darauf und arbeiten nicht mit einer leeren weiter",
 };

@@ -17,12 +17,11 @@ import {
   useApp,
 } from "../app";
 import { asOneStep, recordStep, stepCounts } from "../draft-steps";
-import { formatRoute } from "../router";
 
 // Opening a project leads to its overview; here the address is there already.
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only the address is read
 globalThis.location ??= {
-  hash: formatRoute({ view: "overview" }),
+  hash: "#/@test/overview",
 } as unknown as Location;
 
 /** Opens a project the way the app does, after one stored person. */

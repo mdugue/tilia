@@ -4,11 +4,18 @@ import { toStatement } from "../db/client";
 import type { UrahnDb } from "../db/client";
 import { uuidv7 } from "../ids";
 import type { SqlStatement, SqlValue } from "../ports";
-import { posterDesigns } from "../schema";
-import type { TargetKind } from "../schema";
+import { events, persons, posterDesigns } from "../schema";
+import {
+  BELONGINGS,
+  belongingWhere,
+  MENTIONS,
+  PRINCIPAL,
+  sqlColumn,
+} from "./relations";
+import type { Belonging } from "./relations";
 import { reindexStatements } from "./search";
 import type { IdFilter, SearchKind } from "./search";
-import { LINK_TABLES, tableInfo } from "./tables";
+import { tableInfo } from "./tables";
 import type { DomainTable } from "./tables";
 
 type Managed = "id" | "createdAt" | "updatedAt" | "deletedAt";
@@ -54,39 +61,86 @@ export type WriteOptions = {
     }
 );
 
-/** How a write to a table maps to the search documents it affects. */
-const REINDEX_RULES: Record<string, { kind: SearchKind; sql: string }[]> = {
-  citations: [{ kind: "citation", sql: "= ?" }],
+/** Persons of `table` whose rows there have a `column` the ids select. */
+const personsBy =
+  (table: string, column: string) =>
+  (ids: string): string =>
+    `IN (SELECT person_id FROM ${table} WHERE ${column} ${ids})`;
+
+/**
+ * How a write to a table maps to the search documents it affects: `of` turns
+ * a condition on the ids of its rows into one on the ids of the documents.
+ */
+const REINDEX_RULES: Record<
+  string,
+  { kind: SearchKind; of: (ids: string) => string }[]
+> = {
+  citations: [{ kind: "citation", of: (ids) => ids }],
   event_participants: [
-    {
-      kind: "person",
-      sql: "IN (SELECT person_id FROM event_participants WHERE id = ?)",
-    },
+    { kind: "person", of: personsBy("event_participants", "id") },
   ],
-  events: [
-    {
-      kind: "person",
-      sql: "IN (SELECT person_id FROM event_participants WHERE event_id = ?)",
-    },
-  ],
-  media_items: [{ kind: "media", sql: "= ?" }],
-  person_names: [
-    {
-      kind: "person",
-      sql: "IN (SELECT person_id FROM person_names WHERE id = ?)",
-    },
-  ],
-  persons: [{ kind: "person", sql: "= ?" }],
+  events: [{ kind: "person", of: personsBy("event_participants", "event_id") }],
+  media_items: [{ kind: "media", of: (ids) => ids }],
+  person_names: [{ kind: "person", of: personsBy("person_names", "id") }],
+  persons: [{ kind: "person", of: (ids) => ids }],
   place_names: [
     {
       kind: "place",
-      sql: "IN (SELECT place_id FROM place_names WHERE id = ?)",
+      of: (ids) => `IN (SELECT place_id FROM place_names WHERE id ${ids})`,
     },
   ],
-  places: [{ kind: "place", sql: "= ?" }],
-  repositories: [{ kind: "repository", sql: "= ?" }],
-  research_notes: [{ kind: "note", sql: "= ?" }],
-  sources: [{ kind: "source", sql: "= ?" }],
+  places: [{ kind: "place", of: (ids) => ids }],
+  repositories: [{ kind: "repository", of: (ids) => ids }],
+  research_notes: [{ kind: "note", of: (ids) => ids }],
+  sources: [{ kind: "source", of: (ids) => ids }],
+};
+
+/** Rows that name one of the rows `owners` selects, see `BELONGINGS`. */
+const belongingFilter = (belonging: Belonging, owners: IdFilter): IdFilter =>
+  belongingWhere(belonging, {
+    params: owners.params,
+    sql: `IN (SELECT id FROM ${tableInfo(belonging.of).name} WHERE ${owners.sql})`,
+  });
+
+/** Events about this person and nobody else, see `allThatGoes`. */
+const ownEventsFilter = (personId: string): IdFilter => ({
+  params: [personId, PRINCIPAL, personId, PRINCIPAL],
+  sql: `(family_id IS NULL
+    AND id IN (SELECT event_id FROM event_participants
+      WHERE person_id = ? AND role = ? AND deleted_at IS NULL)
+    AND NOT EXISTS (SELECT 1 FROM event_participants
+      WHERE event_id = events.id AND person_id <> ? AND role = ?
+        AND deleted_at IS NULL))`,
+});
+
+const either = (a: IdFilter | undefined, b: IdFilter): IdFilter =>
+  a ? { params: [...a.params, ...b.params], sql: `${a.sql} OR ${b.sql}` } : b;
+
+/**
+ * The rows that go with a record, one condition per table, in the order to
+ * remove them: none of the conditions asks whether the owner is still
+ * there, and the participants come after the events they decide about.
+ */
+const goingWith = (
+  table: DomainTable,
+  id: string
+): Map<DomainTable, IdFilter> => {
+  const going = new Map<DomainTable, IdFilter>([
+    [table, { params: [id], sql: "id = ?" }],
+  ]);
+  if (table === persons) {
+    going.set(events, ownEventsFilter(id));
+  }
+  for (const belonging of BELONGINGS) {
+    const owners = going.get(belonging.of);
+    if (owners) {
+      going.set(
+        belonging.table,
+        either(going.get(belonging.table), belongingFilter(belonging, owners))
+      );
+    }
+  }
+  return going;
 };
 
 interface DriverColumn {
@@ -136,14 +190,11 @@ const matchFilter = <T extends DomainTable>(
   return { params, sql: conditions.join(" AND ") };
 };
 
-/** `match`, for the rows that are not deleted. */
-const liveFilter = <T extends DomainTable>(
-  table: T,
-  match: RowMatch<T>
-): IdFilter => {
-  const { sql, params } = matchFilter(table, match);
-  return { params, sql: `(${sql}) AND deleted_at IS NULL` };
-};
+/** `filter`, for the rows that are not deleted. */
+const liveFilter = ({ params, sql }: IdFilter): IdFilter => ({
+  params,
+  sql: `(${sql}) AND deleted_at IS NULL`,
+});
 
 const SEQUENCE_WIDTH = 6;
 /** SQLite's default limit is 32766 bound parameters per statement. */
@@ -178,14 +229,14 @@ export interface Tx {
     match: RowMatch<T>,
     patch: PatchValues<T>
   ) => void;
-  /** Soft-deletes one row. */
+  /**
+   * Soft-deletes a record with everything that has no life without it, and
+   * empties what only mentions it (`BELONGINGS`, `MENTIONS`). The way to
+   * delete anything another row may point at.
+   */
+  removeRecord: (table: DomainTable, id: string) => void;
+  /** Soft-deletes one row and nothing else: a link, a row merged away. */
   remove: (table: DomainTable, id: string) => void;
-  /** Soft-deletes every live row whose columns have the given values. */
-  removeMatching: <T extends DomainTable>(table: T, match: RowMatch<T>) => void;
-  /** Soft-deletes all live rows matching a raw condition on `table`. */
-  removeWhere: (table: DomainTable, where: IdFilter) => void;
-  /** Soft-deletes citation links, media links and notes of a record. */
-  removeLinksTo: (kind: TargetKind, id: string) => void;
   /**
    * Has every kept design say `toId` wherever it says `fromId`: around
    * whom it is, whom it marks and whom it leaves out.
@@ -299,33 +350,59 @@ export class SqlTx implements Tx {
     match: RowMatch<T>,
     patch: PatchValues<T>
   ): void {
-    const live = liveFilter(table, match);
-    this.logBefore(table, "update", live);
-    const columns: Record<
-      string,
-      { name: string; mapToDriverValue: (value: unknown) => unknown }
-    > = getTableColumns(table);
+    const columns: Record<string, DriverColumn> = getTableColumns(table);
     const assignments: string[] = [];
     const params: SqlValue[] = [];
-    for (const [key, value] of Object.entries({
-      ...patch,
-      updatedAt: this.now,
-    })) {
+    for (const [key, value] of Object.entries(patch)) {
       const column = columns[key];
       if (column && value !== undefined) {
         assignments.push(`${column.name} = ?`);
         params.push(driverValue(column, value));
       }
     }
+    this.updateWhere(
+      table,
+      { params, sql: assignments.join(", ") },
+      matchFilter(table, match)
+    );
+  }
+
+  private updateWhere(
+    table: DomainTable,
+    set: IdFilter,
+    where: IdFilter
+  ): void {
+    const live = liveFilter(where);
+    this.logBefore(table, "update", live);
     this.statements.push({
-      params: [...params, ...live.params],
-      sql: `UPDATE ${tableInfo(table).name} SET ${assignments.join(", ")} WHERE ${live.sql}`,
+      params: [...set.params, this.now, ...live.params],
+      sql: `UPDATE ${tableInfo(table).name} SET ${set.sql}, updated_at = ? WHERE ${live.sql}`,
     });
   }
 
-  removeMatching<T extends DomainTable>(table: T, match: RowMatch<T>): void {
-    const { sql, params } = matchFilter(table, match);
-    this.removeWhere(table, { params, sql });
+  removeRecord(table: DomainTable, id: string): void {
+    const going = goingWith(table, id);
+    for (const { column, of, table: mentioning, becomes } of MENTIONS) {
+      const gone = going.get(of);
+      if (gone) {
+        const name = sqlColumn(mentioning, column);
+        const { name: owners } = tableInfo(of);
+        const value =
+          becomes === "inherits"
+            ? `(SELECT gone.${name} FROM ${owners} gone WHERE gone.id = ${owners}.${name})`
+            : "NULL";
+        this.updateWhere(
+          mentioning,
+          { params: [], sql: `${name} = ${value}` },
+          belongingFilter({ column, of, table: mentioning }, gone)
+        );
+        this.touchChanged(mentioning);
+      }
+    }
+    for (const [from, where] of going) {
+      this.removeWhere(from, where);
+      this.touchChanged(from);
+    }
   }
 
   /** Soft-deletes one row. */
@@ -335,27 +412,14 @@ export class SqlTx implements Tx {
   }
 
   /** Soft-deletes all live rows matching a raw condition on `table`. */
-  removeWhere(table: DomainTable, where: IdFilter): void {
+  private removeWhere(table: DomainTable, where: IdFilter): void {
     const { name } = tableInfo(table);
-    const live = {
-      params: where.params,
-      sql: `(${where.sql}) AND deleted_at IS NULL`,
-    };
+    const live = liveFilter(where);
     this.logBefore(table, "delete", live);
     this.statements.push({
       params: [this.now, this.now, ...live.params],
       sql: `UPDATE ${name} SET deleted_at = ?, updated_at = ? WHERE ${live.sql}`,
     });
-  }
-
-  /** Soft-deletes citation links, media links and notes of a record. */
-  removeLinksTo(kind: TargetKind, id: string): void {
-    for (const table of LINK_TABLES) {
-      this.removeWhere(table, {
-        params: [kind, id],
-        sql: "target_kind = ? AND target_id = ?",
-      });
-    }
   }
 
   repointDesigns(fromId: string, toId: string): void {
@@ -467,14 +531,29 @@ export class SqlTx implements Tx {
   }
 
   private touch(table: DomainTable, id: string): void {
+    this.reindexRows(table, id, { params: [id], sql: "= ?" });
+  }
+
+  /** The search documents of every row of `table` this write has changed. */
+  private touchChanged(table: DomainTable): void {
+    this.reindexRows(table, "changed", {
+      params: [this.now],
+      sql: `IN (SELECT id FROM ${tableInfo(table).name} WHERE updated_at = ?)`,
+    });
+  }
+
+  private reindexRows(table: DomainTable, key: string, ids: IdFilter): void {
     if (!this.options.reindex) {
       return;
     }
     const { name } = tableInfo(table);
     for (const rule of REINDEX_RULES[name] ?? []) {
       this.reindex.set(
-        `${name}:${rule.kind}:${id}`,
-        reindexStatements(rule.kind, { params: [id], sql: rule.sql })
+        `${name}:${rule.kind}:${key}`,
+        reindexStatements(rule.kind, {
+          params: ids.params,
+          sql: rule.of(ids.sql),
+        })
       );
     }
   }

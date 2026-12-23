@@ -1,7 +1,5 @@
-import type { NameStyle } from "@urahn/core";
-import { memo } from "react";
-
-import type { ArtWords } from "./art-words";
+/** @jsxImportSource ./draw */
+import type { ArtWordsData } from "./art-words";
 import { hueOf, LEAST_LINE, mix } from "./colours";
 import type { Hues, LegendEntry } from "./colours";
 import { CreaseMarks } from "./crease-art";
@@ -97,6 +95,10 @@ const BOOK_FIGURES = {
  */
 export const nameFontOf = (font: PosterFont): string =>
   font === "modern" ? POSTER_FONTS.modern : TEXT_FONT;
+
+/** Every family a drawing names once `font` is chosen. */
+export const familiesOf = (font: PosterFont): string =>
+  `${POSTER_FONTS[font]},${nameFontOf(font)}`;
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the keys of a const object are its key type
 export const FONT_NAMES = Object.keys(POSTER_FONTS) as PosterFont[];
 
@@ -125,15 +127,29 @@ export interface PosterStyle {
   titleMeasure: Measure;
   /** A hairline around the sheet, a little inside its edge. */
   frame: boolean;
-  /** Names in full, or the name a person went by with the surname. */
-  nameStyle: NameStyle;
   /** Tree: how its boxes are drawn. */
   boxStyle: BoxStyle;
   /** Tree: every other generation on a faint band. */
   bands: boolean;
   /** The words the drawing looks up. */
-  words: ArtWords;
+  words: ArtWordsData;
 }
+
+/** What of it the drawing itself asks for, without the title and the sheet. */
+export type DrawingStyle = Pick<
+  PosterStyle,
+  | "bands"
+  | "boxStyle"
+  | "bridges"
+  | "font"
+  | "hues"
+  | "marked"
+  | "measure"
+  | "theme"
+  | "ties"
+  | "tone"
+  | "words"
+>;
 
 type Colours = (typeof POSTER_THEMES)[PosterTheme] & {
   hues: Hues;
@@ -171,14 +187,13 @@ const Legend = ({
           dominantBaseline="central"
           fill={mix(colours.ink, colours.background, LEAD_PALE)}
           fontSize={font}
-          key={item.label}
           x={item.x + font * 0.9}
           y={item.y}
         >
           {item.label}
         </text>
       ) : (
-        <g {...groupMark(item.group)} key={item.label}>
+        <g {...groupMark(item.group)}>
           <circle
             cx={item.x}
             cy={item.y}
@@ -252,7 +267,6 @@ const GridArt = ({
       <g stroke={colours.stroke} strokeOpacity={0.7} strokeWidth={0.25}>
         {[...columns, grid.columns].map((column) => (
           <line
-            key={`x${column}`}
             x1={grid.left + column * grid.cellWidth}
             x2={grid.left + column * grid.cellWidth}
             y1={grid.top}
@@ -261,7 +275,6 @@ const GridArt = ({
         ))}
         {[...rows, grid.rows].map((row) => (
           <line
-            key={`y${row}`}
             x1={grid.left}
             x2={right}
             y1={grid.top + row * grid.cellHeight}
@@ -273,7 +286,7 @@ const GridArt = ({
         const x = grid.left + (column + 0.5) * grid.cellWidth;
         const name = columnName(column);
         return (
-          <g dominantBaseline="central" key={`c${column}`}>
+          <g dominantBaseline="central">
             <text x={x} y={middle}>
               {name}
             </text>
@@ -286,7 +299,7 @@ const GridArt = ({
       {rows.map((row) => {
         const y = grid.top + (row + 0.5) * grid.cellHeight;
         return (
-          <g dominantBaseline="central" key={`r${row}`}>
+          <g dominantBaseline="central">
             <text x={middle} y={y}>
               {row + 1}
             </text>
@@ -306,52 +319,26 @@ const FIELD_CORNER = 0.7;
 /** On a drawing shrunk far, the gap stops growing at this, in the drawing's mm, so narrow fields keep their colour. */
 const MOST_GAP = 1;
 
-/**
- * What the layout draws, without the title: a large family has thousands
- * of parts, so this is drawn again only when the layout or its colours
- * change, not when the title is typed.
- */
-const DrawingParts = ({
+/** What the layout draws, without the title. */
+export const Drawing = ({
   layout,
-  theme,
-  hues,
-  tone,
-  bridges,
-  ties,
-  marked,
-  measure,
-  nameStyle,
-  boxStyle,
-  bands,
-  font,
+  style,
   scale,
   marks,
-  words,
   legend = true,
 }: {
   /** The legend where the layout placed it; a poster sets one at the sheet's foot itself. */
   legend?: boolean;
-  words: ArtWords;
-  /** The names' face follows the title's (`nameFontOf`). */
-  font: PosterFont;
   /** How far the drawing is shrunk on the paper: gaps and corners are measured there. */
   scale: number;
   /** Numbers of the generations beside a fan: on posters, not on cards. */
   marks: boolean;
   layout: PosterLayout;
-  theme: PosterTheme;
-  hues: Hues;
-  tone: string | null;
-  bridges: boolean;
-  ties: boolean;
-  marked: ReadonlySet<string> | null;
-  measure: Measure;
-  nameStyle: NameStyle;
-  boxStyle: BoxStyle;
-  bands: boolean;
+  style: DrawingStyle;
 }) => {
+  const { measure, words } = style;
   const colours = {
-    ...paperColours(theme, hues, tone),
+    ...paperColours(style.theme, style.hues, style.tone),
     corner: FIELD_CORNER / scale,
     gap: Math.min(FIELD_GAP / scale, MOST_GAP),
     thin: LEAST_LINE / scale,
@@ -359,7 +346,7 @@ const DrawingParts = ({
   return (
     // Years in old-style figures, as in a printed book; a face without
     // them keeps its own.
-    <g fontFamily={nameFontOf(font)} style={BOOK_FIGURES}>
+    <g fontFamily={nameFontOf(style.font)} {...BOOK_FIGURES}>
       {layout.fan ? (
         <g
           transform={
@@ -379,50 +366,43 @@ const DrawingParts = ({
             <UmfeldArt
               colours={colours}
               line={colours.line}
-              middle={layout.fan.centre.personId}
               ring={layout.umfeld}
-              words={words}
+              roles={words.roles}
             />
           ) : null}
         </g>
       ) : null}
       {layout.sun ? (
         <SunArt
-          bridges={bridges}
+          bridges={style.bridges}
           colours={colours}
-          marked={marked}
+          marked={style.marked}
           sun={layout.sun}
-          ties={ties}
+          ties={style.ties}
           undated={words.undated}
         />
       ) : null}
       {layout.timeline ? (
         <TimelineArt
           colours={colours}
-          eraName={words.era}
+          eras={words.eras}
           measure={measure}
           timeline={layout.timeline}
         />
       ) : null}
       {layout.boxes.length > 0 ? (
         <TreeArt
-          bands={bands}
-          boxStyle={boxStyle}
+          bands={style.bands}
+          boxStyle={style.boxStyle}
           colours={colours}
           layout={layout}
           measure={measure}
-          nameStyle={nameStyle}
-          words={words}
         />
       ) : null}
       {legend ? <Legend colours={colours} items={layout.legend} /> : null}
     </g>
   );
 };
-export const Drawing = memo(DrawingParts);
-
-/** The app's own letter alternates stay off a poster. */
-const PLAIN_LETTERS = { fontFeatureSettings: "normal" } as const;
 
 const TITLE_SIZE = 11;
 /** Share of the width a title may take. */
@@ -582,13 +562,7 @@ const TitleArt = ({
         textAnchor={align}
       >
         {lines.map((line, index) => (
-          <tspan
-            // A title may say the same twice; the place makes the key.
-            // oxlint-disable-next-line react/no-array-index-key
-            key={index}
-            x={x}
-            y={top + fontSize * 0.86 + index * step}
-          >
+          <tspan x={x} y={top + fontSize * 0.86 + index * step}>
             {line}
           </tspan>
         ))}
@@ -599,7 +573,7 @@ const TitleArt = ({
           fontFamily={nameFont}
           fontSize={small * 1.18}
           letterSpacing={small * SUBTITLE_SPACING}
-          style={SMALL_CAPS}
+          {...SMALL_CAPS}
           textAnchor={align}
           x={x}
           y={last + small * SUBTITLE_DROP}
@@ -673,7 +647,7 @@ export const PosterArt = ({
   return (
     // The app sets alternates of its own face on the page; a poster's faces
     // keep their plain letters, as an exported file shows them.
-    <g fontFamily={POSTER_FONTS[style.font]} style={PLAIN_LETTERS}>
+    <g fontFamily={POSTER_FONTS[style.font]} fontFeatureSettings="normal">
       <rect
         fill={colours.background}
         height={height + 2 * bleed}
@@ -703,22 +677,11 @@ export const PosterArt = ({
       />
       <g transform={`translate(${left} ${top}) scale(${scale})`}>
         <Drawing
-          font={style.font}
+          layout={layout}
           legend={atFoot.length === 0}
           marks
           scale={scale}
-          bridges={style.bridges}
-          ties={style.ties}
-          hues={style.hues}
-          tone={style.tone}
-          layout={layout}
-          marked={style.marked}
-          measure={style.measure}
-          nameStyle={style.nameStyle}
-          boxStyle={style.boxStyle}
-          bands={style.bands}
-          theme={style.theme}
-          words={style.words}
+          style={style}
         />
       </g>
       {atFoot.length > 0 ? (

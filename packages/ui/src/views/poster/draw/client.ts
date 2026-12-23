@@ -1,3 +1,7 @@
+import { familiesOf } from "../art";
+import type { PosterFont } from "../art";
+import { fontFilesFor } from "../fonts";
+import type { FontFile } from "../fonts";
 import type { View } from "./paint";
 import type { DrawReply, DrawRequest, SheetData } from "./protocol";
 import type { PickArea } from "./scene";
@@ -27,8 +31,8 @@ export interface Drawer {
     view: View,
     size: { width: number; height: number }
   ) => Promise<ImageBitmap | null>;
-  /** The sheet as SVG text, for a file. */
-  markup: (sheet: number) => Promise<string | null>;
+  /** The sheet's drawing as SVG text (`svgText`), for a file. */
+  svg: (sheet: number) => Promise<string | null>;
   /** Ends the worker. */
   close: () => void;
 }
@@ -37,6 +41,17 @@ interface Waiting {
   resolve: (reply: DrawReply) => void;
   reject: (error: Error) => void;
 }
+
+/** Read once for each face: the page's style sheets are long. */
+const files = new Map<PosterFont, readonly FontFile[]>();
+const filesFor = (font: PosterFont): readonly FontFile[] => {
+  let known = files.get(font);
+  if (!known) {
+    known = fontFilesFor(familiesOf(font));
+    files.set(font, known);
+  }
+  return known;
+};
 
 /** A picture read on the page, for the ones a worker cannot read. */
 const pictureOf = async (href: string): Promise<ImageBitmap | null> => {
@@ -93,10 +108,6 @@ export const createDrawer = (): Drawer => {
       worker.terminate();
       failAll(new Error("The worker that draws was closed"));
     },
-    markup: async (sheet) => {
-      const got = await ask((id) => ({ id, kind: "markup", sheet }));
-      return got.kind === "markup" ? got.markup : null;
-    },
     paint: async (sheet, view, { width, height }) => {
       const got = await ask((id) => ({
         height,
@@ -108,8 +119,13 @@ export const createDrawer = (): Drawer => {
       }));
       return got.kind === "paint" ? got.picture : null;
     },
+    svg: async (sheet) => {
+      const got = await ask((id) => ({ id, kind: "svg", sheet }));
+      return got.kind === "svg" ? got.svg : null;
+    },
     take: async (sheet) => {
-      const got = await ask((id) => ({ id, kind: "sheet", sheet }));
+      const fonts = filesFor(sheet.style.font);
+      const got = await ask((id) => ({ fonts, id, kind: "sheet", sheet }));
       if (got.kind !== "sheet") {
         return { picks: [], sheet: got.id };
       }
@@ -195,8 +211,6 @@ const createDrawerPool = (count: number): Drawer => {
         helper.close();
       }
     },
-    markup: async (sheet) =>
-      held?.sheet === sheet ? await lead.markup(held.lead) : null,
     paint: async (sheet, view, size) => {
       if (held?.sheet !== sheet) {
         return null;
@@ -247,6 +261,8 @@ const createDrawerPool = (count: number): Drawer => {
       // picture unfinished: there is none.
       return complete ? whole.transferToImageBitmap() : null;
     },
+    svg: async (sheet) =>
+      held?.sheet === sheet ? await lead.svg(held.lead) : null,
     take: async (sheet) => {
       asked += 1;
       const mine = asked;

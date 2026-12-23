@@ -3,6 +3,7 @@ import { beforeAll, expect, test } from "bun:test";
 import {
   childrenOf,
   createLargeDemoTree,
+  displayName,
   isBiological,
   loadSnapshot,
   openTreeStore,
@@ -10,11 +11,12 @@ import {
 } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 import { createBunSqliteTestAdapter } from "@urahn/core/testing";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 
 import { POSTER_THEMES } from "../art";
+import type { ArtWords } from "../art-words";
+import { artWordsData } from "../art-words";
 import { comfortableReach, degreesFrom } from "../cut";
+import type { Mark } from "../draw/marks";
 import type { FanForm } from "../fan";
 import { BOX_WIDTH, layoutPoster, TREE_FORMS } from "../layout";
 import type {
@@ -107,7 +109,7 @@ test("everyone stands on a tree once, in a colour, on a sheet shaped like paper"
   const drawn = layout.boxes.flatMap((box) => [box.personId, ...box.partners]);
   expect(drawn).toHaveLength(snapshot.persons.size);
   expect(new Set(drawn).size).toBe(snapshot.persons.size);
-  expect(layout.lineHues).toHaveLength(layout.lines.length);
+  expect(layout.lines.every(({ hue }) => hue !== null)).toBe(true);
   expect(new Set(layout.boxes.map((box) => box.hue)).size).toBeGreaterThan(10);
   expect(layout.groups.length).toBeGreaterThan(10);
   const fit = recommendedPaper(
@@ -206,6 +208,29 @@ test("the person's brothers and sisters stand beside them in their row", () => {
   expect(without.boxes.some((box) => box.role === "sibling")).toBe(false);
 });
 
+test("the line to a brother or sister leaves the one up to the parents, not one to a child", async () => {
+  // One known parent straight above, and children to both sides below.
+  const family = await treeOf([
+    [["Mutter"], ["Kind", "Schwester"]],
+    [["Kind"], ["Anna", "Berta", "Clara"]],
+  ]);
+  const personOf = (name: string): string =>
+    [...family.persons.keys()].find((id) => displayName(family, id) === name) ??
+    "";
+  const tree = posterOf(family, "tree", "both", personOf("Kind"), 2, {
+    siblings: "full",
+  });
+  const root = tree.boxes.find((box) => box.role === "root");
+  const sister = tree.boxes.find((box) => box.role === "sibling");
+  const line = tree.lines.find(({ to }) => to === sister?.key);
+  expect(line?.points[0]?.[0]).toBeCloseTo((root?.x ?? 0) + BOX_WIDTH / 2);
+  const above = tree.lines.find(
+    ({ id }) => line && "line" in line.from && line.from.line === id
+  );
+  const parent = tree.boxes.find(({ key }) => key === above?.to);
+  expect(parent?.personId).toBe(personOf("Mutter"));
+});
+
 test("brothers and sisters are born to the person's parents, never step-children", () => {
   const bornTo = (id: string) =>
     new Set(
@@ -254,8 +279,10 @@ test("half-siblings stand further out, on a dashed line from their parent", () =
   const count = (layout: typeof full) =>
     layout.boxes.filter((box) => box.role === "sibling").length;
   expect(count(half)).toBeGreaterThan(count(full));
-  expect(half.halfLines?.length).toBe(count(half) - count(full));
-  expect(full.halfLines ?? []).toHaveLength(0);
+  const dashed = (layout: typeof full) =>
+    layout.lines.filter((line) => line.dashed).length;
+  expect(dashed(half)).toBe(count(half) - count(full));
+  expect(dashed(full)).toBe(0);
   // With their other parents, each other parent stands in the parents' row.
   const withParents = poster("tree", "ancestors", rootId, 3, {
     otherParents: true,
@@ -359,25 +386,39 @@ test("families with children of the same year keep their lines apart", async () 
   expect(sideBySide).toBeGreaterThan(0);
 });
 
+/** A mark and all in it, in the order they are drawn. */
+const marksIn = (mark: Mark): Mark[] => [
+  mark,
+  ...mark.children.flatMap((child) =>
+    typeof child === "string" ? [] : marksIn(child)
+  ),
+];
+
+const ART_WORDS: ArtWords = {
+  era: (id) => id,
+  role: () => "",
+  undated: "",
+};
+
 /** What the lines of a timeline are drawn as: their paths and their dots. */
 const drawnLinks = (tree: TreeSnapshot) => {
-  const { timeline } = posterOf(tree, "timeline", "everyone", "");
+  const layout = posterOf(tree, "timeline", "everyone", "");
+  const { timeline } = layout;
   if (!timeline) {
     throw new Error("No timeline");
   }
-  const markup = renderToStaticMarkup(
-    createElement(TimelineArt, {
-      colours: { ...POSTER_THEMES.night, hues: ["#336699"] },
-      eraName: (id) => id,
-      measure: WORDS.width,
-      timeline,
-    })
+  const art = TimelineArt({
+    colours: { ...POSTER_THEMES.night, hues: ["#336699"] },
+    eras: artWordsData(ART_WORDS, layout).eras,
+    measure: WORDS.width,
+    timeline,
+  });
+  const marks = art ? marksIn(art) : [];
+  const dots = marks.flatMap((mark) =>
+    mark.tag === "circle" ? [mark.props.cx] : []
   );
-  const dots = [...markup.matchAll(/<circle cx="(?<x>[^"]+)"/gu)].map((match) =>
-    Number(match.groups?.x)
-  );
-  const paths = [...markup.matchAll(/<path d="(?<d>[^"]+)"/gu)].map(
-    (match) => match.groups?.d ?? ""
+  const paths = marks.flatMap((mark) =>
+    mark.tag === "path" ? [mark.props.d] : []
   );
   return { dots, paths, timeline };
 };
@@ -658,6 +699,25 @@ test("every tree form stops its lines short of the boxes", () => {
   expect(touching).toEqual([]);
 });
 
+test("brothers and sisters hang on the line to their only known parent", async () => {
+  const family = await treeOf([[["Mutter"], ["Kind", "Bruder", "Schwester"]]]);
+  const [child] =
+    [...family.persons.keys()].filter(
+      (id) => family.namesByPerson.get(id)?.[0]?.given === "Kind"
+    ) ?? [];
+  const { lines } = posterOf(family, "tree", "ancestors", child ?? "", 3, {
+    siblings: "all",
+  });
+  const own = lines.find(({ from }) => "boxes" in from);
+  const others = lines.filter(({ from }) => "line" in from);
+  expect(others).toHaveLength(2);
+  for (const { from, points } of others) {
+    expect(from).toEqual({ line: own?.id ?? "" });
+    // They begin on that line, not a little beside it.
+    expect(points[0]?.[0]).toBe(own?.points[0]?.[0] ?? 0);
+  }
+});
+
 const sum = (counts: Record<string, number> | undefined) =>
   Object.values(counts ?? {}).reduce((total, count) => total + count, 0);
 
@@ -698,7 +758,7 @@ test("a wide tree lets its generations move apart, its boxes as they are", () =>
     layout.boxes.map((box) => Math.round((box.y + box.height) * 10))
   );
   for (const line of layout.lines) {
-    const ends = [line[0], line.at(-1)].map((point) =>
+    const ends = [line.points[0], line.points.at(-1)].map((point) =>
       Math.round((point?.[1] ?? 0) * 10)
     );
     expect(ends.some((y) => tops.has(y) || bottoms.has(y))).toBe(true);

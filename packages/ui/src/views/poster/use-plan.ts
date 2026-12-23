@@ -1,23 +1,24 @@
 import { primaryName } from "@urahn/core";
-import type { TreeSnapshot } from "@urahn/core";
+import type { NameStyle, TreeSnapshot } from "@urahn/core";
 import { useDeferredValue, useMemo } from "react";
 
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
-import type { ArtWords } from "./art-words";
 import { gapsOf, livesOf, nearestFirst } from "./back-content";
 import type { BackWords } from "./back-content";
 import { countsOf, dedicationsIn, MOST_COVERS, placeBack } from "./back-parts";
 import type { BackCounts, FoldBack, RegisterLine } from "./back-parts";
+import { castOf } from "./cast";
 import { chooseFold, judgeForms } from "./fold";
-import type { FoldFit, FoldForm, TextMeasure } from "./fold";
+import type { FoldFit, FoldForm } from "./fold";
 import { onFoldedSheet } from "./fold-dodge";
 import { timelineOnFold } from "./fold-rows";
 import { layoutPoster } from "./layout";
 import type { PosterLayout, PosterOptions, TreeForm } from "./layout";
 import { sideOf } from "./look";
 import type { PosterLook } from "./look";
+import type { Measure } from "./metrics";
 import type { Letter } from "./register-page";
 
 /** The forms tried for a sheet, the one drawn where they do as well first. */
@@ -65,11 +66,10 @@ export const usePlan = (
   snapshot: TreeSnapshot,
   look: PosterLook,
   paperId: string,
-  text: TextMeasure
+  measure: Measure
 ): Plan => {
   const calm = useDeferredValue(options);
   const { foldForm, foldText, sheet } = look;
-  const { measure, nameStyle, words } = text;
   const side = calm ? sideOf(calm.kind, sheet) : sheet;
   const forms = useMemo((): FoldForm[] => {
     if (!(layout && calm)) {
@@ -111,13 +111,13 @@ export const usePlan = (
     const { crossed, layout: placed } =
       drawn.boxes.length === 0
         ? timelineOnFold(drawn, fit, measure)
-        : onFoldedSheet(drawn, fit, { measure, nameStyle, words });
+        : onFoldedSheet(drawn, fit, measure);
     return { crossed, fits, ready: { fit, layout: placed }, recommended };
-  }, [choice, forms, paperId, measure, nameStyle, words]);
+  }, [choice, forms, paperId, measure]);
 };
 
 /** The words of the back's parts, in the page's language. */
-const useBackWords = (nameStyle: TextMeasure["nameStyle"]): BackWords => {
+const useBackWords = (nameStyle: NameStyle): BackWords => {
   const { t } = useTranslation("poster");
   const labels = useLabels();
   return useMemo(
@@ -147,17 +147,24 @@ const NO_COUNTS: BackCounts = {
   notes: null,
 };
 
+/** How the names on the back are written and measured. */
+export interface BackText {
+  measure: Measure;
+  nameStyle: NameStyle;
+}
+
 /** What a plan's back carries, as chosen, and how much of it finds room; `null` where it stays blank. */
 export const usePlanBack = (
   letters: readonly Letter[],
   fit: FoldFit | undefined,
-  { gone, rootId }: Pick<PosterOptions, "gone" | "rootId">,
+  options: PosterOptions | null,
   look: PosterLook,
-  { measure, nameStyle }: TextMeasure
+  { measure, nameStyle }: BackText
 ): { back: FoldBack | null; counts: BackCounts } => {
   const { t } = useTranslation("poster");
   const snapshot = useSnapshot();
   const words = useBackWords(nameStyle);
+  const rootId = options?.rootId ?? "";
   const {
     foldCover,
     foldGaps,
@@ -166,7 +173,6 @@ export const usePlanBack = (
     foldMotif,
     foldNotes,
     foldRegister,
-    livingYears,
   } = look;
   const shown = useMemo(
     () =>
@@ -185,8 +191,13 @@ export const usePlanBack = (
   );
   const lives = useMemo(
     () =>
-      foldLives ? livesOf(snapshot, shown, words, { gone, livingYears }) : null,
-    [foldLives, gone, snapshot, shown, words, livingYears]
+      foldLives && options
+        ? livesOf(snapshot, shown, words, {
+            livingYears: options.livingYears,
+            named: castOf(snapshot, options).named,
+          })
+        : null,
+    [foldLives, options, snapshot, shown, words]
   );
   const initial = useMemo(() => {
     const name = primaryName(snapshot, rootId);
@@ -269,11 +280,3 @@ export const useBacks = (
       ? names.map((dedication) => ({ ...back, dedication }))
       : [back];
   }, [back, written]);
-
-/** The words and widths a plan's names are measured with. */
-export const useTextMeasure = (
-  measure: TextMeasure["measure"],
-  words: ArtWords,
-  nameStyle: TextMeasure["nameStyle"]
-): TextMeasure =>
-  useMemo(() => ({ measure, nameStyle, words }), [measure, nameStyle, words]);

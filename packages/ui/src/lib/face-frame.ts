@@ -12,6 +12,20 @@ export interface FaceFrame {
   height: number;
 }
 
+/** Where a drawing lays a picture whose face fills a square of `size` at `x`, `y`: by `frame`, or cut about its middle. */
+export const faceIn = (
+  frame: FaceFrame | null,
+  x: number,
+  y: number,
+  size: number
+) => ({
+  height: size * (frame?.height ?? 1),
+  preserveAspectRatio: frame ? ("none" as const) : ("xMidYMid slice" as const),
+  width: size * (frame?.width ?? 1),
+  x: x + size * (frame?.left ?? 0),
+  y: y + size * (frame?.top ?? 0),
+});
+
 const HALF = 2;
 
 const clamp = (value: number, min: number, max: number): number =>

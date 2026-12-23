@@ -130,6 +130,10 @@ export default {
       text: "Elle a été modifiée ou fermée pendant la création du fichier. Enregistrez-la à nouveau.",
       title: "L’affiche n’a pas été enregistrée",
     },
+    "project-not-here": {
+      text: "Il a été supprimé, ou il se trouve dans un autre navigateur ou sur un autre appareil. C’est pourquoi un autre projet est affiché.",
+      title: "Le projet de ce lien ne se trouve pas ici",
+    },
     "project-unavailable": {
       text: "Urahn a ouvert un autre projet à la place. Vous pouvez réessayer depuis «\u00A0Tous les projets…\u00A0» dans le menu du projet.",
       title: "Impossible d’ouvrir «\u00A0{{name}}\u00A0»",

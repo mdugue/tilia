@@ -1,5 +1,5 @@
 import { uuidv7 } from "../../ids";
-import type {
+import {
   citationLinks,
   citations,
   eventParticipants,
@@ -7,19 +7,21 @@ import type {
   families,
   familyChildren,
   familyPartners,
-  GedcomExtensionNode,
-  mediaItems,
   mediaLinks,
-  ParentRelation,
   personAssociations,
   personNames,
   persons,
   placeNames,
   places,
-  PlaceType,
   repositories,
   researchNotes,
   sources,
+} from "../../schema";
+import type {
+  GedcomExtensionNode,
+  mediaItems,
+  ParentRelation,
+  PlaceType,
   TargetKind,
 } from "../../schema";
 import type { DomainTable } from "../../store/tables";
@@ -181,6 +183,49 @@ export interface ImportContext {
   header: GedcomNode | null;
   homePersonId: string | null;
 }
+
+/** Where the rows of a table sit in `ImportRows`; the media are kept apart. */
+const ROWS_OF = new Map<DomainTable, keyof ImportRows>([
+  [persons, "persons"],
+  [personNames, "names"],
+  [families, "families"],
+  [familyPartners, "partners"],
+  [familyChildren, "children"],
+  [places, "places"],
+  [placeNames, "placeNames"],
+  [events, "events"],
+  [eventParticipants, "participants"],
+  [personAssociations, "associations"],
+  [repositories, "repositories"],
+  [sources, "sources"],
+  [citations, "citations"],
+  [citationLinks, "citationLinks"],
+  [researchNotes, "notes"],
+  [mediaLinks, "mediaLinks"],
+]);
+
+export const rowsOfTable = (
+  rows: ImportRows,
+  table: DomainTable
+): readonly { id: string }[] => {
+  const key = ROWS_OF.get(table);
+  return key ? rows[key] : [];
+};
+
+/** Takes the rows with these ids out, from every table. */
+export const dropRows = (rows: ImportRows, ids: ReadonlySet<string>): void => {
+  for (const key of ROWS_OF.values()) {
+    const list: { id: string }[] = rows[key];
+    let kept = 0;
+    for (const row of list) {
+      if (!ids.has(row.id)) {
+        list[kept] = row;
+        kept += 1;
+      }
+    }
+    list.length = kept;
+  }
+};
 
 export const emptyRows = (): ImportRows => ({
   associations: [],

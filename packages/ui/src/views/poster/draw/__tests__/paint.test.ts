@@ -1,6 +1,5 @@
 import { describe, expect, it } from "bun:test";
 
-import { parseMarkup } from "../markup";
 import { paintScene } from "../paint";
 import { sceneOf } from "../scene";
 
@@ -27,9 +26,18 @@ describe("paintScene", () => {
   it("makes small capitals and spacing where a canvas knows neither", () => {
     const { context, said } = plainCanvas();
     const scene = sceneOf(
-      parseMarkup(
-        '<svg viewBox="0 0 100 100"><text x="5" y="20" font-size="10" font-family="Book" letter-spacing="2" style="font-variant-caps:all-small-caps">Ab</text></svg>'
-      ),
+      {
+        children: ["Ab"],
+        props: {
+          fontFamily: "Book",
+          fontSize: 10,
+          fontVariantCaps: "all-small-caps",
+          letterSpacing: 2,
+          x: 5,
+          y: 20,
+        },
+        tag: "text",
+      },
       (face, text) => text.length * face.size
     );
     paintScene(

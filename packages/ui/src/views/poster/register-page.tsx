@@ -1,9 +1,9 @@
-import { isTreatedAsLiving } from "@urahn/core";
 import { useMemo } from "react";
 
 import { useLocale, useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
+import { tellsDates } from "./cast";
 import type { PosterLayout } from "./layout";
 import type { PaperFit } from "./paper";
 import { registerOf } from "./register";
@@ -42,10 +42,9 @@ export const useRegister = (
         name: labels.person(personId, "surname-first"),
         personId,
         squares: squares.join(", "),
-        years:
-          livingYears || !isTreatedAsLiving(snapshot, personId)
-            ? labels.lifespan(personId)
-            : "",
+        years: tellsDates(snapshot, personId, livingYears)
+          ? labels.lifespan(personId)
+          : "",
       }))
       .toSorted((a, b) => collator.compare(a.name, b.name));
     const letters: Letter[] = [];

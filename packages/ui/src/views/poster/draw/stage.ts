@@ -34,18 +34,6 @@ const SAME_SIZE = 0.001;
  */
 const MARGINS = [0.25, 0.1] as const;
 
-/** The worker's SVG text as a drawing that can be written out. */
-const svgOf = (markup: string): SVGSVGElement => {
-  const root = new DOMParser().parseFromString(
-    markup,
-    "image/svg+xml"
-  ).documentElement;
-  if (!(root instanceof SVGSVGElement)) {
-    throw new TypeError("The poster's drawing could not be read.");
-  }
-  return root;
-};
-
 export interface Stage {
   /**
    * Shows `sheet` once the worker has it; the sheet before stays until
@@ -463,8 +451,7 @@ export const createStage = (
                 { height, width }
               )
           ),
-        svg: async () =>
-          svgOf(await read(async (id) => await drawer.markup(id))),
+        svg: async () => await read(async (id) => await drawer.svg(id)),
       };
     },
     show: async (sheet) => {

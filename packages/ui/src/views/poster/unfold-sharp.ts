@@ -2,7 +2,8 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import type { RefObject } from "react";
 
 import { run } from "../../lib/run";
-import { drawingOfSvg } from "./export";
+import type { SheetData } from "./draw/protocol";
+import { drawingOfSheet } from "./export";
 import type { PosterDrawing } from "./export";
 import { panelSize } from "./paper";
 import type { Panels } from "./paper";
@@ -51,10 +52,8 @@ interface Wanted extends SeenPart {
   inView: SidePart;
 }
 
-/** One side as it is drawn in the page. */
+/** One side to paint. */
 interface PlanSide {
-  /** What it shows: another value is another drawing. */
-  content: unknown;
   /** Written out once for all that is painted of it; `null` for a blank side. */
   drawing: () => PosterDrawing | null;
   /** Lets go of what was written out: it could not be painted. */
@@ -199,12 +198,11 @@ const usePainted = (
  * One side of the plan as pictures: the whole of it at `perMm` pixels a
  * millimetre, and over it what is in view, sharper than the panels are drawn
  * (`drawnMm`), where they are too coarse. `ready` once the whole shows
- * `content`.
+ * `drawn`.
  */
 export const useSide = (
-  drawn: () => SVGSVGElement | null | undefined,
+  drawn: SheetData | null,
   sheet: Sheet,
-  content: unknown,
   { perMm, drawnMm }: { perMm: number; drawnMm: number },
   seen: SeenPart | null,
   queueRef: RefObject<Promise<void>>
@@ -212,17 +210,15 @@ export const useSide = (
   const side = useMemo((): PlanSide => {
     let drawing: PosterDrawing | null = null;
     return {
-      content,
       drawing: () => {
-        const svg = drawing ? null : drawn();
-        drawing = svg ? drawingOfSvg(svg) : drawing;
+        drawing ??= drawn && drawingOfSheet(drawn);
         return drawing;
       },
       forget: () => {
         drawing = null;
       },
     };
-  }, [content, drawn]);
+  }, [drawn]);
   const all = useMemo((): Wanted => {
     const whole = { bottom: sheet.height, left: 0, right: sheet.width, top: 0 };
     return { ...whole, inView: whole, perMm };

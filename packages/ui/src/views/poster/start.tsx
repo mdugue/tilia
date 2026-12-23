@@ -9,9 +9,11 @@ import { useLabels } from "../../lib/labels";
 import { useApp, useSnapshot } from "../../state/app";
 import { formatRoute, useRoute } from "../../state/router";
 import { Drawing, nameFontOf, POSTER_THEMES } from "./art";
+import { artWordsData } from "./art-words";
 import { useGroupHues } from "./colour-choice";
 import { firstReach, LARGE_FAMILY, reachNow } from "./cut";
 import { DesignList } from "./design-list";
+import { MarkArt } from "./draw/mark-art";
 import { keptPerson, usePostersSlot, useKept, addressOf } from "./kept";
 import type { KeptPerson, LastPoster } from "./kept";
 import { useGone } from "./kin";
@@ -88,6 +90,9 @@ const SKETCHES: Record<PosterKind, ReactNode> = {
   ),
 };
 
+/** The drawing as marks, made while rendering and kept. */
+const artOf = (drawn: Parameters<typeof Drawing>[0]) => Drawing(drawn);
+
 /**
  * A kind as a small poster of this family, around the same person and in
  * the look kept on this device: a few generations, without legend or
@@ -161,7 +166,26 @@ const SmallPoster = ({
     keepColours,
     hueOrderOf(kind, part, look[colouringKeyOf(kind)])
   );
-  if (!layout || layout.shown < FEWEST_SHOWN) {
+  const art = useMemo(
+    () =>
+      layout && layout.shown >= FEWEST_SHOWN
+        ? artOf({
+            layout,
+            marks: false,
+            scale: 1,
+            style: {
+              ...look,
+              hues,
+              marked: null,
+              measure,
+              tone,
+              words: artWordsData(words, layout),
+            },
+          })
+        : null,
+    [layout, look, hues, measure, tone, words]
+  );
+  if (!(layout && art)) {
     return (
       <svg
         aria-hidden="true"
@@ -180,23 +204,7 @@ const SmallPoster = ({
       data-slot="poster-small"
       viewBox={`0 0 ${layout.width} ${layout.height}`}
     >
-      <Drawing
-        bands={look.bands}
-        boxStyle={look.boxStyle}
-        bridges={look.bridges}
-        font={look.font}
-        hues={hues}
-        layout={layout}
-        marked={null}
-        marks={false}
-        measure={measure}
-        nameStyle={nameStyle}
-        scale={1}
-        words={words}
-        theme={look.theme}
-        ties={look.ties}
-        tone={tone}
-      />
+      <MarkArt of={art} />
     </svg>
   );
 };

@@ -1,3 +1,5 @@
+/** @jsxImportSource ./draw */
+import type { ArtWordsData } from "./art-words";
 import { hueOf, inkOn, mix, pairHue, inked } from "./colours";
 import type { Hues } from "./colours";
 import type { Measure } from "./metrics";
@@ -12,7 +14,7 @@ import {
   YEARS_GAP,
   YEARS_SHARE,
 } from "./timeline";
-import type { EraId, TimelineBar, TimelineLayout } from "./timeline";
+import type { TimelineBar, TimelineLayout } from "./timeline";
 
 interface TimelineColours {
   background: string;
@@ -87,7 +89,6 @@ const Bar = ({
         fill={fill}
         fillOpacity={opacity}
         height={height}
-        key={opacity}
         width={step}
         x={outwards === 1 ? edge + index * step : edge - (index + 1) * step}
         y={y}
@@ -189,7 +190,7 @@ interface EraLabel {
  */
 const eraLabels = (
   timeline: TimelineLayout,
-  nameOf: (id: EraId) => string,
+  eras: ArtWordsData["eras"],
   measure: Measure
 ): EraLabel[] => {
   const ends = {
@@ -197,7 +198,7 @@ const eraLabels = (
     below: Number.NEGATIVE_INFINITY,
   };
   return timeline.eras.map((era) => {
-    const text = nameOf(era.id);
+    const text = eras[era.id];
     const x = era.x0 + 0.8;
     const below = ends.above + ERA_GAP > x && ends.below < ends.above;
     const end = x + measure(text) * YEAR_FONT * ITALIC;
@@ -283,22 +284,21 @@ const LinkLine = ({
   return (
     <g>
       {[
-        { id: "near", ink: LINK_INK, ways: near },
-        { id: "far", ink: linkInk(farthest), ways: far },
-      ].map(({ id, ink, ways }) =>
+        { ink: LINK_INK, ways: near },
+        { ink: linkInk(farthest), ways: far },
+      ].map(({ ink, ways }) =>
         ways.length > 0 ? (
           <path
             d={ways.join("")}
             fill="none"
-            key={id}
             stroke={colours.ink}
             strokeOpacity={ink}
             strokeWidth={inked(LINK_WIDTH, colours)}
           />
         ) : null
       )}
-      {[...dots].map(([key, at]) => (
-        <circle cx={at.x} cy={at.y} fill={dot} key={key} r={LINK_DOT} />
+      {[...dots.values()].map((at) => (
+        <circle cx={at.x} cy={at.y} fill={dot} r={LINK_DOT} />
       ))}
     </g>
   );
@@ -309,13 +309,13 @@ export const TimelineArt = ({
   timeline,
   colours,
   measure,
-  eraName,
+  eras,
 }: {
   timeline: TimelineLayout;
   colours: TimelineColours;
   measure: Measure;
   /** The name of a time the family lived through. */
-  eraName: (id: EraId) => string;
+  eras: ArtWordsData["eras"];
 }) => {
   const bottom = timeline.height - AXIS;
   const dot = mix(colours.ink, colours.box, 1 - LINK_INK - 0.2);
@@ -328,7 +328,7 @@ export const TimelineArt = ({
   return (
     <g>
       {timeline.eras.map((era) => (
-        <g key={era.id}>
+        <g>
           <rect
             fill={colours.line}
             fillOpacity={0.1}
@@ -340,7 +340,7 @@ export const TimelineArt = ({
         </g>
       ))}
       {timeline.ticks.map((tick) => (
-        <g key={tick.year}>
+        <g>
           <line
             stroke={colours.stroke}
             strokeOpacity={tick.major ? 0.9 : 0.45}
@@ -376,12 +376,11 @@ export const TimelineArt = ({
           ) : null}
         </g>
       ))}
-      {eraLabels(timeline, eraName, measure).map((label) => (
+      {eraLabels(timeline, eras, measure).map((label) => (
         <text
           fill={colours.muted}
           fontSize={YEAR_FONT}
           fontStyle="italic"
-          key={label.id}
           // A halo in the paper's colour lifts the words off the lines.
           paintOrder="stroke"
           stroke={colours.background}
@@ -397,7 +396,6 @@ export const TimelineArt = ({
         <Bar
           bar={bar}
           colours={colours}
-          key={bar.personId}
           marked={timeline.marked}
           pitch={timeline.pitch}
         />
@@ -406,7 +404,6 @@ export const TimelineArt = ({
         <LinkLine
           colours={colours}
           dot={dot}
-          key={`${link.x}:${link.children.join(",")}`}
           link={link}
           pitch={timeline.pitch}
         />
@@ -415,7 +412,6 @@ export const TimelineArt = ({
         <BarName
           bar={bar}
           colours={colours}
-          key={bar.personId}
           marked={timeline.marked}
           pitch={timeline.pitch}
         />

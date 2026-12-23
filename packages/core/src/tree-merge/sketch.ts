@@ -84,7 +84,7 @@ export const sketchOf = (snapshot: TreeSnapshot, personId: string): Sketch => {
   const { birth, death } = computeFacts(snapshot, personId);
   const birthday = birthdayOf(snapshot, birth);
   return {
-    birth: yearRangeOf(snapshot, birth),
+    birth: yearRangeOf(birth),
     bornOn: new Set(
       birthday === null
         ? []
@@ -92,7 +92,7 @@ export const sketchOf = (snapshot: TreeSnapshot, personId: string): Sketch => {
             [...names].map((key) => `${key}|${birthday}`)
           )
     ),
-    death: yearRangeOf(snapshot, death),
+    death: yearRangeOf(death),
     full,
     given,
     givens,

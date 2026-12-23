@@ -1,11 +1,10 @@
 import type { CanvasRect } from "@ui-sdk/core";
 
-import { boxUnder, IDENTITY } from "./draw/matrix";
+import { IDENTITY } from "./draw/matrix";
 import type { Matrix } from "./draw/matrix";
 import type { PickArea } from "./draw/scene";
 import { drawnIn } from "./layout";
 import type { PosterLayout } from "./layout";
-import { pickFromMarks } from "./pick";
 import type { Pick as Picked } from "./pick";
 
 /*
@@ -145,22 +144,3 @@ export const placesIn = (
     )
     .map((cluster) => ({ box: cluster.box, outline: outlineOf(cluster) }));
 };
-
-/** The same shapes of a poster the page draws itself. */
-export const areasOnPage = (svg: SVGSVGElement, personId: string): PickArea[] =>
-  [...svg.querySelectorAll<SVGGraphicsElement>("[data-pick='person']")].flatMap(
-    (el) => {
-      const pick = pickFromMarks(el.dataset);
-      if (!(pick && shows(pick, personId))) {
-        return [];
-      }
-      const { x, y, width, height } = el.getBBox();
-      const own = { bottom: y + height, left: x, right: x + width, top: y };
-      const at = el.getCTM();
-      const matrix: Matrix = at
-        ? [at.a, at.b, at.c, at.d, at.e, at.f]
-        : IDENTITY;
-      const d = el.getAttribute("d") ?? rectPath(own);
-      return [{ box: boxUnder(matrix, own), d, matrix, pick }];
-    }
-  );

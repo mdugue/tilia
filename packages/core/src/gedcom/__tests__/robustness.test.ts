@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
+import { deletePerson } from "../../store/commands";
 import { openTreeStore } from "../../store/store";
 import { createBunSqliteTestAdapter } from "../../testing";
 import { exportGedcom, importGedcom } from "../index.ts";
@@ -241,6 +242,18 @@ describe("import: malformed input", () => {
       .filter((record) => record.tag === "INDI")
       .map((record) => record.xref);
     expect(new Set(xrefs).size).toBe(3);
+  });
+
+  test("a home person who was deleted gives way to the one of the file", async () => {
+    const store = await openTreeStore(createBunSqliteTestAdapter());
+    const first = await importGedcom({ store }, withSubmitter("@U1@"));
+    await store.write((tx) => {
+      tx.setMeta("home_person_id", first.homePersonId ?? "");
+      deletePerson(tx, first.homePersonId ?? "");
+    });
+    const second = await importGedcom({ store }, withSubmitter("@U2@"));
+    const snapshot = await store.snapshot();
+    expect(snapshot.meta.get("home_person_id")).toBe(second.homePersonId ?? "");
   });
 
   test("a second import appends and keeps earlier extra records", async () => {
