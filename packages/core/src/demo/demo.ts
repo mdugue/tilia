@@ -23,6 +23,7 @@ import type { DemoCatalog } from "./model";
 import type { DemoOptions, DemoResult } from "./options";
 import { planSmallMedia } from "./small-media";
 import type { SmallCitation } from "./small-media";
+import { demoText, localizeDemo } from "./texts";
 
 /*
  * The bundled demo project: eleven generations of the fictional Lindner /
@@ -1815,12 +1816,14 @@ export const createDemoTree = async (
       );
     });
   }
+  const locale = options.locale ?? "de";
+  localizeDemo(builder, locale);
   options.onProgress?.(MEDIA_PROGRESS.to, "write");
   await store.write(
     (tx) => {
       builder.flush(tx);
       tx.setMeta(META_KEYS.homePersonId, homePersonId);
-      tx.setMeta(META_KEYS.name, DEMO_PROJECT_NAME);
+      tx.setMeta(META_KEYS.name, demoText(locale, DEMO_PROJECT_NAME));
     },
     { log: false, reindex: false }
   );
