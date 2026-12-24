@@ -708,40 +708,29 @@
     }
   }
 
-  /* On an empty page the icon lies on the innermost of three rings of paper. */
-  [data-slot="empty"][data-size="page"] [data-slot="empty-media"] {
-    --ring: 0;
-    --veil: 80%;
-    position: relative;
-    width: 6rem;
-    height: 6rem;
-    margin-bottom: 0.5rem;
+  /*
+   * On a page that has nothing yet a picture of paper says what belongs
+   * here (`EmptyPicture`), and in the welcome too. In the dark it is
+   * dimmed, so that the paper does not glow.
+   */
+  [data-slot="empty-picture"] {
+    max-width: 100%;
+    height: auto;
+    pointer-events: none;
 
-    &::before,
-    &::after {
-      position: absolute;
-      aspect-ratio: 1;
-      content: "";
+    [data-slot="empty"] & {
+      width: 13rem;
+      margin-block: -0.5rem 0.25rem;
     }
 
-    &::before {
-      --ring: 1;
-      top: 19%;
-      width: 72%;
+    :root[data-theme="dark"] & {
+      filter: brightness(0.86);
     }
 
-    &::after {
-      --ring: 2;
-      top: 39%;
-      width: 46%;
-    }
-
-    & svg {
-      position: absolute;
-      z-index: 1;
-      top: 62%;
-      translate: 0 -50%;
-      color: var(--ui-foreground);
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) & {
+        filter: brightness(0.86);
+      }
     }
   }
 
@@ -2435,45 +2424,6 @@ button[data-size="term"] {
   width: min(40rem, calc(100vw - 2rem));
   gap: 1.75rem;
   padding: 1.5rem 2.25rem;
-}
-
-/*
- * Paper: circles laid on each other like the rings of the mark. Only where
- * nothing is worked on, in the welcome and on empty pages, and quiet there:
- * `--veil` says how much of the grain stays hidden. `--ring` counts from the
- * outside; each circle lies a step darker on the one before.
- */
-[data-slot="paper-rings"] {
-  --veil: 72%;
-  position: relative;
-  aspect-ratio: 1;
-  pointer-events: none;
-
-  & > span {
-    position: absolute;
-    inset-inline: 0;
-    margin-inline: auto;
-    aspect-ratio: 1;
-  }
-}
-
-[data-slot="paper-rings"] > span,
-[data-slot="empty"][data-size="page"] [data-slot="empty-media"],
-[data-slot="empty"][data-size="page"] [data-slot="empty-media"]::before,
-[data-slot="empty"][data-size="page"] [data-slot="empty-media"]::after {
-  --sheet: light-dark(#f6f4f0, #1e1d1b);
-  --core: light-dark(#ddd7cc, #3a3632);
-  --tone: color-mix(in srgb, var(--core) calc(var(--ring) * 20%), var(--sheet));
-  --veiled: color-mix(in srgb, var(--tone) var(--veil), transparent);
-  border-radius: 50%;
-  background:
-    linear-gradient(var(--veiled), var(--veiled)),
-    url("./assets/paper-grain.webp") calc(var(--ring) * 137px)
-      calc(var(--ring) * 89px) / 12rem var(--tone);
-  background-blend-mode: normal, hard-light;
-  box-shadow:
-    0 0 1px light-dark(rgb(70 55 35 / 0.16), rgb(0 0 0 / 0.5)),
-    0 1px 3px light-dark(rgb(70 55 35 / 0.05), rgb(0 0 0 / 0.16));
 }
 
 /* What lies behind the welcome only hints that the app is there. */

@@ -5,7 +5,7 @@ import {
 } from "@ui-sdk/react/collapsible";
 import { homePersonOf, SEXES } from "@urahn/core";
 import type { Sex } from "@urahn/core";
-import { ChartColumnIcon, ChevronRightIcon } from "lucide-react";
+import { ChevronRightIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -14,9 +14,9 @@ import {
   Empty,
   EmptyDescription,
   EmptyHeader,
-  EmptyMedia,
   EmptyTitle,
 } from "../../components/empty";
+import { EmptyPicture } from "../../components/empty-picture";
 import {
   applyFilters,
   EMPTY_VALUE,
@@ -507,9 +507,7 @@ export const NumbersView = () => {
       <Page title={t("numbers.title")}>
         <Empty>
           <EmptyHeader>
-            <EmptyMedia>
-              <ChartColumnIcon />
-            </EmptyMedia>
+            <EmptyPicture motif="numbers" />
             <EmptyTitle>{t("numbers.title")}</EmptyTitle>
             <EmptyDescription>{t("numbers.empty")}</EmptyDescription>
           </EmptyHeader>

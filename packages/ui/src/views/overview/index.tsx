@@ -5,7 +5,6 @@ import {
   FileUpIcon,
   HistoryIcon,
   NetworkIcon,
-  TreeDeciduousIcon,
   UserPlusIcon,
 } from "lucide-react";
 import { useMemo } from "react";
@@ -19,6 +18,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "../../components/empty";
+import { EmptyPicture } from "../../components/empty-picture";
 import { Page, Section } from "../../components/page";
 import { PersonChip } from "../../components/person-chip";
 import { useLocale, useTranslation } from "../../i18n";
@@ -188,9 +188,7 @@ export const OverviewView = () => {
       <Page title={t("nav.overview")}>
         <Empty>
           <EmptyHeader>
-            <EmptyMedia>
-              <TreeDeciduousIcon />
-            </EmptyMedia>
+            <EmptyPicture motif="tree" />
             <EmptyTitle>{t("overview.noPersons")}</EmptyTitle>
             <EmptyDescription>{t("overview.noPersonsHint")}</EmptyDescription>
           </EmptyHeader>

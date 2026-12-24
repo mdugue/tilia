@@ -80,7 +80,7 @@ export default defineConfig({
         // can be created offline with its real pictures.
         globPatterns: [
           "**/*.{js,css,html,wasm,svg,png,jpg,ico,woff2,webmanifest}",
-          "**/paper-grain-*.webp",
+          "**/paper-*.webp",
         ],
         maximumFileSizeToCacheInBytes: PRECACHE_LIMIT_BYTES,
         navigateFallback: "index.html",

@@ -31,10 +31,10 @@ import {
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { EmptyPicture } from "../components/empty-picture";
 import { FileDrop } from "../components/file-drop";
 import { IconButton } from "../components/icon-button";
 import { LanguageSelect } from "../components/language-select";
-import { PaperRings } from "../components/paper-rings";
 import { PersistenceNote } from "../components/storage-info";
 import { TutorialTile } from "../components/tutorials/tutorial-video";
 import type { TutorialId } from "../components/tutorials/tutorials";
@@ -224,7 +224,7 @@ const WelcomeBody = ({ head, demo, onCreate }: WelcomeBodyProps) => {
           </IconButton>
         </div>
         {/* Reaches up between the two controls, so it takes no line of its own. */}
-        <PaperRings className="-mt-10 w-24 sm:w-28" />
+        <EmptyPicture className="-mt-12 w-40 sm:w-48" motif="tree" />
         <div className="flex max-w-sm flex-col gap-2 text-center">{head}</div>
       </div>
       {loading ? (

@@ -7,9 +7,9 @@ import {
   EmptyContent,
   EmptyDescription,
   EmptyHeader,
-  EmptyMedia,
   EmptyTitle,
 } from "../../components/empty";
+import { EmptyPicture } from "../../components/empty-picture";
 import { FilterBar, PresetBar } from "../../components/filters/filter-bar";
 import {
   updateRegisterFilter,
@@ -97,9 +97,7 @@ const FamiliesRegister = () => {
       <Page title={t("title")}>
         <Empty>
           <EmptyHeader>
-            <EmptyMedia>
-              <UsersRoundIcon />
-            </EmptyMedia>
+            <EmptyPicture motif="families" />
             <EmptyTitle>{t("register.empty")}</EmptyTitle>
             <EmptyDescription>{t("register.emptyHint")}</EmptyDescription>
           </EmptyHeader>
