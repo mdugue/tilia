@@ -272,7 +272,7 @@ e2e("a person is deleted from the profile", async (app) => {
   );
   await button(asked, t("common:actions.delete")).click();
 
-  await expect(pageTitle(page, t("registers:persons.title"))).toBeVisible();
+  await expect(pageTitle(page, t("shell:nav.family"))).toBeVisible();
   await expect(registerCount(page, 52)).toBeVisible();
   await app.goto(`/person/${app.demo.personId(WALTER)}`);
   await expect(pageTitle(page, t("persons:detail.notFound"))).toBeVisible();

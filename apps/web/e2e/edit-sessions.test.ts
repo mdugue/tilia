@@ -450,7 +450,7 @@ e2e(
     await button(page, t("common:actions.cancel")).click();
     await discardChanges(page);
 
-    await expect(pageTitle(page, t("registers:persons.title"))).toBeVisible();
+    await expect(pageTitle(page, t("shell:nav.family"))).toBeVisible();
     await expectNoNewFile(app);
   }
 );

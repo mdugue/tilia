@@ -86,10 +86,16 @@ const YearsToggle = () => {
 /**
  * The bar under the header, the same in every lens: which one it is, the
  * search and the filter. While the tree is edited there is nothing to
- * search it for, only the places to fill. `filter` takes the place of the
- * persons' filter where the rows are families.
+ * search it for, only the places to fill. `filter` and `searchLabel` take
+ * the place of the persons' where the rows are families.
  */
-export const FamilyBar = ({ filter }: { filter?: ReactNode }) => {
+export const FamilyBar = ({
+  filter,
+  searchLabel,
+}: {
+  filter?: ReactNode;
+  searchLabel?: string;
+}) => {
   const { t } = useTranslation("registers");
   const editing = useTreeEditing();
   const { canReset, context, query, reset } = useFamilyFilter();
@@ -100,7 +106,7 @@ export const FamilyBar = ({ filter }: { filter?: ReactNode }) => {
         <>
           <SearchField
             className="min-w-24 flex-1 md:ms-auto md:max-w-xs"
-            label={t("persons.search")}
+            label={searchLabel ?? t("persons.search")}
             onChange={setFamilyQuery}
             value={query}
           />

@@ -174,6 +174,7 @@ export const FamiliesList = ({ chrome }: { chrome: LensChrome }) => {
                 ) : null}
               </>
             }
+            searchLabel={t("register.search")}
           />
           <div className="flex min-w-0 basis-full items-center gap-2 max-md:flex-wrap">
             <ListGroup />

@@ -208,6 +208,7 @@ e2e("names in another script are shown in Latin letters", async (app) => {
   await openRoute(app, "/settings", t("settings:title"));
   await byRole(page, "radio", t("settings:nameScript.latin")).click();
   await app.goto("/family/list");
+  await byRole(page, "searchbox", t("registers:persons.search")).fill("Walter");
   await expect(byRole(page, "cell", "Lindner, Walter")).toBeVisible();
   await expect(byRole(page, "cell", "Линднер, Вальтер")).toHaveCount(0);
 
