@@ -7,7 +7,7 @@ Each video is made in English first and then in the other languages of the app: 
 Each video has three parts:
 
 1. **Recording** (`scripts/record.ts`, the steps of each tutorial in `scripts/steps/<video>.ts`): Playwright opens the production build of the web app in a fresh Chromium in the video's language, either empty or with the demo family already open (served as a project the app's e2e hook imports), and clicks through the steps, finding buttons by their i18n key. It writes the recording to `public/recordings/<video>.<lang>.mp4` (not committed) and, next to the video's code, `src/<video>/marks.<lang>.json`: when each step happened and where on the page. The page is laid out at 1280 × 720 and recorded twice as sharp, so the video can zoom in.
-2. **Opening shot** (`scripts/opener.ts`): a still of the drawing the tutorial is about (a tree, the fan chart, a kinship path), dark, laid out at 2560 × 1440 and taken three times as sharp, with a blurred copy, in `public/openers/` (not committed). Under the title the camera glides low over it in a steep perspective (`src/parts/opener.tsx`); the `tutorial-videos` skill has the rules.
+2. **Opening shot** (`src/parts/paper-opener.tsx`): a small landscape of paper that shows what the tutorial is about. `scripts/paper` at the root renders it, once as a still and once as a flight of 72 frames; `scripts/flight.ts` makes `public/paper/<id>.mp4` (as long as the title scene) and `<id>.jpg` from them. Both are committed and hold no word, so one pair serves every language. The YouTube thumbnail is the still with the words of `thumb`, exactly where the flight lands. The video about the name keeps the earlier flight over the app's own tree in the dark (`scripts/opener.ts`, `src/parts/opener.tsx`; its picture is not committed).
 3. **Video** ([Remotion](https://www.remotion.dev), `src/parts/tutorial-video.tsx` for all of them): the opening shot with the title, question, the recording in a browser window with camera moves, pointer, dragged file and captions, the gains, and the closing card. Camera, pointer and captions are placed from `marks.json`, so a new recording moves them along. The camera keeps a few rules (`src/parts/camera.ts`, checked by a test); the `tutorial-videos` skill explains them and how to check a render.
 
 A tutorial is `src/<video>/index.ts` (its steps on the marks, its camera, its music, its thumbnail) and `src/<video>/copy.ts` (what it shows and says, one block per language), listed in `src/videos.ts`. When everything happens is worked out in one place, `src/parts/tutorial.ts`; video, voice and subtitles all read it from there. A new tutorial is those two files, its steps in `scripts/steps/` and an entry in `src/videos.ts`, `scripts/record.ts` and `scripts/opener.ts`.
@@ -32,7 +32,7 @@ Only the demo family appears; no real data goes into a recording.
 ```sh
 bun run --filter @urahn/web build      # the app the recording shows
 bun run --filter @urahn/video record --video add-relatives     # recording + marks.en.json
-bun run --filter @urahn/video opener --video add-relatives     # public/openers/add-relatives.en.jpg
+bun run --filter @urahn/video flight --video add-relatives --frames out/add-relatives --still out/add-relatives.png  # public/paper, from scripts/paper
 bun run --filter @urahn/video studio                           # preview and adjust in Remotion Studio
 bun run --filter @urahn/video voice --video add-relatives      # public/voice/add-relatives/en/*.wav
 bunx remotion render src/index.ts add-relatives-en out/add-relatives.en.mp4

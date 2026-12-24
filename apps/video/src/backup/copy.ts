@@ -54,9 +54,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
         say: "At the bottom you see where your tree is kept.",
       },
     },
-    subline: "one file, every program",
     thumb: { lines: ["Back up", "your tree"], tag: "One file · any program" },
-    title: "Back up and take it along",
   },
   de: {
     gains: [
@@ -101,12 +99,10 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
         say: "Unten siehst du, wo dein Stammbaum liegt.",
       },
     },
-    subline: "eine Datei, jedes Programm",
     thumb: {
       lines: ["Stammbaum", "sichern"],
       tag: "Eine Datei · jedes Programm",
     },
-    title: "Sichern und mitnehmen",
   },
   es: {
     gains: [
@@ -151,12 +147,10 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
         say: "Abajo ves dónde se guarda tu árbol.",
       },
     },
-    subline: "un archivo, cualquier programa",
     thumb: {
       lines: ["Copia de", "tu árbol"],
       tag: "Un archivo · cualquier programa",
     },
-    title: "Guardar una copia y llevártela",
   },
   fr: {
     gains: [
@@ -201,12 +195,10 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
         say: "En bas, vous voyez où votre arbre est conservé.",
       },
     },
-    subline: "un fichier, tous les logiciels",
     thumb: {
       lines: ["Sauvegarder", "votre arbre"],
       tag: "Un fichier · tous les logiciels",
     },
-    title: "Sauvegarder et emporter",
   },
   pt: {
     gains: [
@@ -251,11 +243,9 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
         say: "Lá embaixo você vê onde sua árvore fica guardada.",
       },
     },
-    subline: "um arquivo, qualquer programa",
     thumb: {
       lines: ["Backup da", "sua árvore"],
       tag: "Um arquivo · qualquer programa",
     },
-    title: "Fazer backup e levar junto",
   },
 };

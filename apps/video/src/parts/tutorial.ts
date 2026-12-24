@@ -10,7 +10,6 @@ import { LANGS } from "./lang";
 import type { Lang } from "./lang";
 import type { Track } from "./music";
 import { beatInFile } from "./music";
-import type { Flight } from "./opener";
 import type { Caption, DraggedFile } from "./screen";
 import type { Line, Placed } from "./timing";
 import { arrange, CLAIM_BEAT, lineTimes } from "./timing";
@@ -24,8 +23,6 @@ export interface StepCopy {
 
 /** Everything a tutorial shows and says in one language. */
 export interface TutorialCopy<StepId extends string> {
-  title: string;
-  subline: string;
   question: readonly [string, string];
   /** A line under the question, and names it leads to, shown as chips. */
   lead?: string;
@@ -35,7 +32,7 @@ export interface TutorialCopy<StepId extends string> {
   steps: Record<StepId, StepCopy>;
   gains: readonly string[];
   say: { title: string; question: string; gains: string };
-  /** The YouTube thumbnail: two short lines and a tag. */
+  /** The words over the opening, and the same on the YouTube thumbnail: two short lines and a tag. */
   thumb: { lines: readonly [string, string]; tag: string };
 }
 
@@ -56,15 +53,8 @@ export interface Tutorial<StepId extends string = string> {
   copy: Partial<Record<Lang, TutorialCopy<StepId>>>;
   /** What `bun run record` wrote, per language recorded so far. */
   marks: Partial<Record<Lang, Marks>>;
-  /**
-   * The opening shot under the title: where the camera glides over the
-   * picture `bun run opener` took (`public/openers/<id>.<lang>.jpg`).
-   */
-  opener: Flight;
   /** Where the camera looks over the recording, given the time of each mark. */
   shots: (at: (id: string) => number) => Shot[];
-  /** The part of the recording the thumbnail shows: from a mark on, which page pixels, how close. */
-  thumb: { at: string; after: number; x: number; y: number; scale: number };
   /** The colour of the topic, shared with its YouTube thumbnail. */
   tone: Tone;
 }

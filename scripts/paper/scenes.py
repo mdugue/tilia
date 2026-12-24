@@ -79,18 +79,18 @@ def kinship():
 
 
 def views():
-    x, y = 0.215, -0.13
-    height = terraces([blob(x, y + 0.10, r, i + 11, 0.012, 1.14) for i, r in enumerate((0.335, 0.312, 0.29))], BLUE[:3] + [BLUE[4]])
+    x, y = 0.245, -0.12
+    height = terraces([blob(x, y + 0.092, r, i + 11, 0.011, 1.10) for i, r in enumerate((0.302, 0.281, 0.261))], BLUE[:3] + [BLUE[4]])
     card = height(x, y)
-    top = fan(x, y, [(0.066, 0.124, 2), (0.124, 0.182, 4), (0.182, 0.232, 8), (0.232, 0.268, 16)], QUARTERS, card)
-    portrait("f-1900-02.jpg", x, y, top, 0.054)
+    top = fan(x, y, [(0.061, 0.115, 2), (0.115, 0.168, 4), (0.168, 0.214, 8), (0.214, 0.247, 16)], QUARTERS, card)
+    portrait("f-1900-02.jpg", x, y, top, 0.050)
     for file, r, a in (
-        ("f-1880-01.jpg", 0.095, 42), ("m-1880-02.jpg", 0.095, 138),
-        ("fs-1850-02.jpg", 0.153, 18), ("m-1850-01.jpg", 0.153, 66),
-        ("f-1850-01.jpg", 0.153, 114), ("m-1850-02.jpg", 0.153, 162),
+        ("f-1880-01.jpg", 0.088, 42), ("m-1880-02.jpg", 0.088, 138),
+        ("fs-1850-02.jpg", 0.1415, 18), ("m-1850-01.jpg", 0.1415, 66),
+        ("f-1850-01.jpg", 0.1415, 114), ("m-1850-02.jpg", 0.1415, 162),
     ):
         a = math.radians(a)
-        portrait(file, x + r * math.cos(a), y + r * math.sin(a), top - (0 if r < 0.12 else 0.0022), 0.0205)
+        portrait(file, x + r * math.cos(a), y + r * math.sin(a), top - (0 if r < 0.11 else 0.0022), 0.019)
     return (x, y)
 
 

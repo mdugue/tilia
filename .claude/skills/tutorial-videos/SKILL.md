@@ -23,34 +23,28 @@ Where the rules come from: screen-recording tools (Screen Studio, Screenify, 240
 8. **Timing**: 1 to 1.5 s per move, by distance; ease `bezier(0.45, 0, 0.2, 1)`, a soft start and a softer landing. No springs, no overshoot.
 9. **The pointer is not followed.** It moves inside a still frame; its own travel (0.95 s) is drawn smoothly from the marks.
 
-## The opening shot (mood)
+## The opening shot (paper)
 
-Every tutorial opens with one short shot that breaks the calm on purpose (`src/parts/opener.tsx`, picture by `bun run opener --video <id>`): the camera glides low over the app's own drawing (a tree, a fan chart, a kinship path) of the demo family, seen from very close in a steep perspective, in the dark, while the title opens the topic. Manuel asked for it in December 2026 once the rest had become calm.
+Every tutorial opens with one shot over a small landscape of cut paper that says what it is about (Manuel, 2026-12-24, D-170): the camera starts low and close to a face, rises, and comes to rest on the picture of the thumbnail, while the title appears. Before that the videos flew over the app's own drawing in the dark; that shot stays in the video about the name.
 
-What it is called: a **hero shot** or **slow reveal** in product films (Apple style), a **flyover** with a wide-angle look when the camera travels over a plane, an **establishing shot** where it opens a topic. In editing terms it is a **pattern interrupt**: a deliberate change of picture that makes people look again. Placed under the title it is a **title sequence** (a cold open would come before the title).
+1. **One per video**, at the opening. It is the one moment of mood; the app part stays calm.
+2. **Short**: the title scene, one or two bars (3 to 5.3 s). The camera eases out of rest and rests again for the last third of a second, then a hard cut on the bar into the dark question scene.
+3. **It ends on the thumbnail.** Same picture, same words in the same place, so the video begins with what people clicked on.
+4. **A thing with a meaning, not a pattern**: the scene answers the question of the video. open-gedcom: a family comes out of an envelope; add-relatives: three people and an empty place with a plus; views: a fan chart; kinship: a gold thread from two people to their common ancestor; backup: a tree and its copy.
+5. **No words in the scene.** One rendering serves all five languages; the title lies as text on the empty left third, in the topic's dark tone (`tone.mid`).
+6. **Quiet paper**: thin sheets, small steps, soft wide light, muted tones of the topic, at most one gold thread, faces only from the demo family. How it is made: `scripts/paper/README.md`.
 
-Rules (from product-film and editing guides: Manfrotto on Apple-style tech films, the "cinematic-shot" UI skill, CapCut on B-roll pacing, Soundstripe on low-angle shots):
+A new tutorial gets a scene in `scripts/paper/scenes.py` (what is told right of the middle, the left third empty) and names the place where the camera starts. Look at a draft (960 × 540, 12 samples) with the longest title of the five languages over it before rendering the flight, which takes about a quarter of an hour. Then `bun run flight --video <id> --frames … --still …`.
 
-1. **One per video**, at the opening, while the topic is named. A mood shot works by contrast; a second one makes it a sizzle reel. The app part stays as it is.
-2. **Short**: the title scene, one or two bars (about 3 to 4.5 s). Punctuation shots in product films last 2 to 3.5 s, cutaways in tutorials 3 to 6 s.
-3. **The app's own picture**, never stock: the drawing that belongs to the topic, taken dark (`colorScheme: "dark"`), laid out at 2560 × 1440 and drawn three times as sharp, so coming close never enlarges pixels. Only the demo family.
-4. **Steep but fixed perspective**: plane tilted about 66°, eye distance about 0.4 of the frame width (760 px), magnified about 3 times at the focus. The angle does not change during the shot: no roll, no swoop, no shake.
-5. **One straight glide**, along the drawing (from the person into the past, along the path). It eases out of rest over the first third, then keeps a steady speed and is still moving when the shot ends; it never comes to a stop. A slight push towards the plane adds depth. Pace: the focus travels about 350 to 450 CSS px of the page.
-6. **Shallow focus**: a sharp band through the focus, the rest out of focus, as with a macro lens. The out-of-focus layer is a copy of the picture at a quarter of the size, blurred once by `scripts/opener.ts` and drawn on the same plane, so it blurs more the nearer it comes. Do not use a CSS `blur()` over the moving 3D plane: it made every frame take seconds (141 frames at half size: almost 6 minutes). Haze in the distance, a warm pool of light on the focus, dark edges, a dark stage (`#0f0f0e`).
-7. **Text stays legible**: the title rises 0.7 s in, light on a dark gradient at the bottom, logo in its light tone. Nothing else is to be read in the shot.
-8. **Out with a hard cut on the bar** into the light question scene. A crossfade from dark to light passes through a dull grey.
-
-Each tutorial sets `opener: { from, to, turn }` in `src/<id>/index.ts`: two points of the picture in CSS pixels (a still of the picture at a known width helps to read them off) and how far the plane is turned. Text on the plane should read roughly upright at the end (the fan chart's names run along the arcs, so its plane is turned against them), and the shot should end on something that belongs to the topic: the oldest ancestors, the row of children, the term "6th great-grandfather". Check it with stills at frames 20 and 85 before rendering (`bunx remotion still … --frame=85 --scale=0.5`, a few seconds each).
-
-What the five do: open-gedcom flies from Sabine Wolf up her line into the past; add-relatives over the top of the tree where it branches; backup sideways along the row of children; views outward over the fan chart; kinship up the path to the word between the two persons.
+An already finished video gets a new opening without a new recording: render only the frames of the title scene and put them before the rest, since the scene ends with a hard cut and the sound stays.
 
 ## The topic's colour
 
-Every tutorial has a colour of its own, the same in every language (Manuel, 2026-12-09): views blue, kinship berry, open-gedcom forest, backup umber (`backup`), add-relatives petrol. The tones are `TONES` in `src/parts/brand.ts` (deep, mid, high) and a tutorial names its own in `src/<id>/index.ts` (`tone`). The scenes around the recording stand on `toneGround(tone)`, the opening picture is taken on the tone's dark, and text on it uses `ON_TONE`. A new tutorial takes a new tone that sits apart from the others in the playlist; it never reuses one, and it is never the old linden green.
+Every tutorial has a colour of its own, the same in every language (Manuel, 2026-12-09): views blue, kinship berry, open-gedcom forest, backup umber (`backup`), add-relatives petrol. The tones are `TONES` in `src/parts/brand.ts` (deep, mid, high) and a tutorial names its own in `src/<id>/index.ts` (`tone`). The scenes around the recording stand on `toneGround(tone)`, text on it uses `ON_TONE`, and the words over the paper take the middle tone. A new tutorial takes a new tone that sits apart from the others in the playlist; it never reuses one, and it is never the old linden green.
 
-## Thumbnails (look A, "Licht-Objekt")
+## Thumbnails
 
-Manuel's pick (2026-12-09): one lit object on the topic's dark colour, a short headline in Bricolage, the ring mark, grain. The object stands for the topic: views a fan, kinship a gold path between two cards, open-gedcom a .ged page, backup file cards, add-relatives a card with a "+" slot. The generator is in the project folder `social/youtube-thumbs/source/gen2.cjs` (`node gen2.cjs <outDir> [topic…]`, needs `assets/` with the fonts and `fan.png`), the files are `social/youtube-thumbs/look-a/<topic>.<lang>.png` (1280×720), the headline in each language. A new tutorial gets an object and an entry there before it is uploaded; the site poster is made from the English one.
+The still of the opening shot with two short lines (`thumb.lines`), a tag (`thumb.tag`) and the mark: `bunx remotion still src/index.ts <id>-thumb-<lang> out/<id>.<lang>.png` (1280×720). The words are 76 px and may reach to the middle of the picture; the longest ones are Spanish and Portuguese. The bottom right corner stays free for YouTube's time. The posters in the app and on the site are the same pictures. The earlier look ("Licht-Objekt", dark) is in the project folder `social/youtube-thumbs/`.
 
 ## End screen
 
