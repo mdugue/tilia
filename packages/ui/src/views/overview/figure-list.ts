@@ -4,7 +4,7 @@ import { useMemo } from "react";
 
 import { useLocale, useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
-import { formatRoute } from "../../state/router";
+import { registerRoute, formatRoute } from "../../state/router";
 
 /** Ancestors who stand twice are mostly a couple: name both, count the rest. */
 const IMPLEX_NAMES = 2;
@@ -35,8 +35,10 @@ export const withRecorded = (
     : `${label} ${t("overview.figures.asOf", { year: entry.recordedYear })}`;
 
 /** Everything the tree lets count, worked out once per tree. */
-export const useTreeFigures = (homeId: string | null): TreeFigures => {
-  const snapshot = useSnapshot();
+export const useTreeFigures = (
+  snapshot: TreeSnapshot,
+  homeId: string | null
+): TreeFigures => {
   const locale = useLocale();
   return useMemo(
     () => treeFigures(snapshot, homeId, locale),
@@ -113,7 +115,7 @@ const homeFigures = (
   if (!homeId) {
     return list;
   }
-  const fan = { href: formatRoute({ id: homeId, mode: "fan", view: "tree" }) };
+  const fan = { href: formatRoute({ id: homeId, mode: "fan", view: "family" }) };
   if (figures.ancestors) {
     list.push({
       ...plain,
@@ -153,7 +155,7 @@ const homeFigures = (
 export const useFigureSet = (homeId: string | null): FigureSet => {
   const { t } = useTranslation("shell");
   const locale = useLocale();
-  const figures = useTreeFigures(homeId);
+  const figures = useTreeFigures(useSnapshot(), homeId);
   return useMemo(() => {
     const number = (value: number) => value.toLocaleString(locale);
     const fixed: Figure[] = [];
@@ -167,8 +169,8 @@ export const useFigureSet = (homeId: string | null): FigureSet => {
         }),
         target: {
           href: homeId
-            ? formatRoute({ id: homeId, mode: "pedigree", view: "tree" })
-            : formatRoute({ view: "tree" }),
+            ? formatRoute({ id: homeId, mode: "pedigree", view: "family" })
+            : formatRoute({ view: "family" }),
         },
         value: number(figures.generations),
       });
@@ -182,7 +184,7 @@ export const useFigureSet = (homeId: string | null): FigureSet => {
         personIds: [figures.earliest.personId],
         span: [figures.earliest.year, figures.earliest.year],
         target: {
-          href: formatRoute({ id: figures.earliest.personId, view: "tree" }),
+          href: formatRoute({ id: figures.earliest.personId, view: "family" }),
         },
         // A year, not an amount: no thousands separator.
         value: String(figures.earliest.year),
@@ -263,7 +265,7 @@ export const useFigureSet = (homeId: string | null): FigureSet => {
         ...plain,
         key: "average",
         label: t("overview.figures.averageLife"),
-        target: { href: formatRoute({ view: "persons" }) },
+        target: { href: formatRoute(registerRoute("persons")) },
         value: number(figures.averageLife.years),
       });
     }
@@ -272,7 +274,7 @@ export const useFigureSet = (homeId: string | null): FigureSet => {
         ...plain,
         key: "children",
         label: t("overview.figures.averageChildren"),
-        target: { href: formatRoute({ view: "families" }) },
+        target: { href: formatRoute(registerRoute("families")) },
         value: figures.averageChildren.children.toLocaleString(locale, {
           maximumFractionDigits: 1,
         }),
@@ -292,7 +294,7 @@ export const useFigureSet = (homeId: string | null): FigureSet => {
           count: figures.surnames.count,
         }),
         marked: topSurname.personIds,
-        target: { href: formatRoute({ view: "persons" }) },
+        target: { href: formatRoute(registerRoute("persons")) },
         value: number(figures.surnames.count),
         weight: between(figures.surnames.count, ...MANY_SURNAMES),
       });
@@ -307,7 +309,7 @@ export const useFigureSet = (homeId: string | null): FigureSet => {
         key: "givenName",
         label: t("overview.figures.givenName"),
         marked: topGiven.personIds,
-        target: { href: formatRoute({ view: "persons" }) },
+        target: { href: formatRoute(registerRoute("persons")) },
         value: topGiven.name,
         weight: NAME_WEIGHT,
       });

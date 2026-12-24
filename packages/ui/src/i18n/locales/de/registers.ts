@@ -94,6 +94,7 @@ export default {
       hasPortrait: "Hat Porträt",
       hasSources: "Belegt",
       kin: "Verwandtschaft",
+      line: "Gerade Linie",
       private: "Privat",
       recent: "In den letzten 30 Tagen geändert",
       sex: "Geschlecht",
@@ -105,6 +106,10 @@ export default {
       label: "Auch geschrieben als",
       use_one: "Nach {{spelling}} suchen, {{count}} Person",
       use_other: "Nach {{spelling}} suchen, {{count}} Personen",
+    },
+    line: {
+      ancestors: "Vorfahren",
+      descendants: "Nachkommen",
     },
     kin: {
       blood: "Verwandt",
@@ -119,6 +124,7 @@ export default {
     presets: {
       all: "Alle",
       circle: "Umfeld",
+      line: "Gerade Linie",
       living: "Lebende",
       noBirthDate: "Ohne Geburtsdatum",
       noParents: "Ohne Eltern",

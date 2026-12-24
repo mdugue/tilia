@@ -33,7 +33,7 @@ import {
   useJourney,
   usePlaceVisits,
 } from "../person/detail/life-path";
-import { treePlace, useTreeEditing, useTreeMode } from "./root";
+import { treePlace, useTreeEditing, useLens } from "./root";
 
 /** Phone-sized touch targets; no effect from `md` upwards. */
 export const TOUCH = "max-md:min-h-11";
@@ -157,7 +157,7 @@ const Places = ({ personId }: { personId: string }) => {
 export const ProfileLink = ({ personId }: { personId: string }) => {
   const { t } = useTranslation("persons");
   const editing = useTreeEditing();
-  const mode = useTreeMode();
+  const mode = useLens();
   const labels = useLabels();
   if (editing) {
     // Whoever the tree is built around is edited on their profile; what

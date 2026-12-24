@@ -20,67 +20,71 @@ import { useCommand } from "../../keys/commands";
 import { KeyTip } from "../../keys/key-tip";
 import { Keys } from "../../keys/keys";
 import { useIsMobile } from "../../lib/use-media-query";
-import { isTreeMode, navigate, TREE_MODES, useRoute } from "../../state/router";
-import type { TreeMode } from "../../state/router";
-import { useTreeEditing, useTreeMode } from "./root";
+import {
+  isLens,
+  LENSES,
+  navigate,
+  throughLens,
+  useRoute,
+} from "../../state/router";
+import type { Lens } from "../../state/router";
+import { useLens, useTreeRootId } from "../tree/root";
 
-const MODE_COMMAND: Record<TreeMode, CommandId> = {
+export const LENS_COMMAND: Record<Lens, CommandId> = {
+  circle: "tree.circle",
   fan: "tree.fan",
   graph: "tree.graph",
-  pedigree: "tree.pedigree",
-  circle: "tree.circle",
+  list: "tree.list",
   map: "tree.map",
+  pedigree: "tree.pedigree",
+  time: "tree.time",
 };
 
-/** 1 to 5 choose the variant, in the order the switch shows them. */
-const ModeKey = ({
+/** 1 to 7 choose the lens, in the order the switch shows them. */
+const LensKey = ({
   mode,
   choose,
 }: {
-  mode: TreeMode;
-  choose: (next: TreeMode) => void;
+  mode: Lens;
+  choose: (next: Lens) => void;
 }) => {
-  useCommand(MODE_COMMAND[mode], () => {
+  useCommand(LENS_COMMAND[mode], () => {
     choose(mode);
   });
   return null;
 };
 
-/** A variant whose key (1 to 5) its tooltip names. */
-const ModeItem = ({ mode }: { mode: TreeMode }) => {
+/** A lens whose key (1 to 7) its tooltip names. */
+const LensItem = ({ mode }: { mode: Lens }) => {
   const { t } = useTranslation("shell");
   const label = t(`tree.modes.${mode}`);
   return (
-    <KeyTip command={MODE_COMMAND[mode]} label={label} side="bottom">
+    <KeyTip command={LENS_COMMAND[mode]} label={label} side="bottom">
       <SegmentedControlItem value={mode}>{label}</SegmentedControlItem>
     </KeyTip>
   );
 };
 
 /**
- * The family graph and its ancestor-chart variants are one page: the graph
- * comes first and is the default, the charts are one press away. A phone's
- * header has no room for all labels beside the person and Save, so there
- * the variant in effect names a menu of all of them.
+ * The ways to look at the family, one press apart. On a phone the lens in
+ * effect names a menu of all of them. The list, the map and the time have
+ * nothing to edit: going there from the tree's edit mode stores what was
+ * added, as every way on does (D-130).
  */
-export const TreeModeSwitch = () => {
+export const LensSwitch = () => {
   const { t } = useTranslation("shell");
   const route = useRoute();
-  const mode = useTreeMode();
+  const mode = useLens();
+  const rootId = useTreeRootId();
   const mobile = useIsMobile();
 
   const choose = (next: unknown) => {
-    if (isTreeMode(next) && route.view === "tree") {
-      navigate({ ...route, mode: next });
+    if (isLens(next) && next !== mode && route.view === "family") {
+      navigate(throughLens(route, next, rootId));
     }
   };
-  // The map has nothing to edit: while the tree is edited it is not offered.
-  const editing = useTreeEditing();
-  const modes = editing
-    ? TREE_MODES.filter((option) => option !== "map")
-    : TREE_MODES;
-  const keys = modes.map((option) => (
-    <ModeKey choose={choose} key={option} mode={option} />
+  const keys = LENSES.map((option) => (
+    <LensKey choose={choose} key={option} mode={option} />
   ));
   if (mobile) {
     return (
@@ -97,13 +101,13 @@ export const TreeModeSwitch = () => {
           </MenuTrigger>
           <MenuContent>
             <MenuRadioGroup onValueChange={choose} value={mode}>
-              {modes.map((option) => (
+              {LENSES.map((option) => (
                 <MenuRadioItem closeOnSelect key={option} value={option}>
                   <MenuItemIndicator />
                   <span className="flex-1">{t(`tree.modes.${option}`)}</span>
                   <Keys
                     className="text-muted-foreground ms-4"
-                    command={MODE_COMMAND[option]}
+                    command={LENS_COMMAND[option]}
                   />
                 </MenuRadioItem>
               ))}
@@ -122,8 +126,8 @@ export const TreeModeSwitch = () => {
         value={mode}
       >
         <SegmentedControlIndicator />
-        {modes.map((option) => (
-          <ModeItem key={option} mode={option} />
+        {LENSES.map((option) => (
+          <LensItem key={option} mode={option} />
         ))}
       </SegmentedControl>
     </>

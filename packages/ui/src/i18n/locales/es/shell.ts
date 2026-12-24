@@ -17,7 +17,7 @@ export default {
     sanity: "Revisión",
     settings: "Configuración",
     sources: "Fuentes",
-    tree: "Árbol",
+    family: "Familia",
   },
   /** The title of the tab and the window, before the project's name. */
   pageTitle: {
@@ -27,6 +27,9 @@ export default {
   },
   numbers: {
     title: "La familia en cifras",
+    among: "A quién se cuenta",
+    amongAll: "Todos",
+    amongFiltered: "{{count, number}} filtradas",
     life: "Vidas",
     families: "Familias",
     fromHome: "Desde {{name}}",
@@ -276,7 +279,7 @@ export default {
       list: "En una lista",
       record: "En la página de un registro",
       edit: "Al editar",
-      tree: "En el árbol",
+      tree: "En Familia",
       desktop: "En el menú de la app de escritorio",
     },
   },
@@ -297,7 +300,7 @@ export default {
     },
     go: {
       overview: "Resumen",
-      tree: "Árbol",
+      family: "Familia",
       persons: "Personas",
       families: "Familias",
       places: "Lugares",
@@ -327,11 +330,14 @@ export default {
       cancel: "Descartar",
     },
     tree: {
+      list: "Lista",
       graph: "Árbol",
       fan: "Abanico",
       pedigree: "Ascendencia",
       circle: "Entorno",
       map: "Mapa",
+      time: "Tiempo",
+      all: "Mostrar a todos como puntos",
       move: "A la persona siguiente",
       root: "Convertir en persona de partida",
       preview: "Mostrar u ocultar la vista previa",
@@ -349,12 +355,15 @@ export default {
       newProject: "Nuevo proyecto…",
       openFile: "Abrir archivo…",
       projects: "Todos los proyectos…",
-      views: "Secciones de la barra lateral, 1 a 8",
+      views: "Secciones de la barra lateral, 1 a 9",
       back: "Atrás",
       forward: "Adelante",
       up: "Nivel superior",
       quit: "Salir",
     },
+  },
+  lens: {
+    group: "Filas de la lista",
   },
   recent: {
     kind: {
@@ -370,14 +379,16 @@ export default {
     editTitle: "Editar árbol",
     empty: "Este proyecto aún está vacío",
     emptyHint:
-      "En cuanto haya personas, el árbol mostrará sus antepasados, parejas y descendientes.",
+      "En cuanto haya personas, las verás aquí como lista, árbol, mapa y en una línea de tiempo.",
     mode: "Vista",
     modes: {
       circle: "Entorno",
       fan: "Abanico",
       graph: "Árbol",
+      list: "Lista",
       map: "Mapa",
       pedigree: "Ascendencia",
+      time: "Tiempo",
     },
   },
   redo: { nothing: "No hay nada que rehacer" },

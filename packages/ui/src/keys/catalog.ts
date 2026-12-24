@@ -60,7 +60,7 @@ export const COMMANDS = {
   "app.contextMenu": { group: "app", keys: "shift+f10" },
 
   "go.overview": { group: "go", keys: "g>h" },
-  "go.tree": { group: "go", keys: "g>s" },
+  "go.family": { group: "go", keys: "g>s" },
   "go.persons": { group: "go", keys: "g>p" },
   "go.families": { group: "go", keys: "g>f" },
   "go.places": { group: "go", keys: "g>o" },
@@ -91,11 +91,14 @@ export const COMMANDS = {
   "edit.save": { allowInInput: true, group: "edit", keys: "mod+s" },
   "edit.cancel": { allowInInput: true, group: "edit", keys: "escape" },
 
-  "tree.graph": { group: "tree", keys: "1" },
-  "tree.fan": { group: "tree", keys: "2" },
-  "tree.pedigree": { group: "tree", keys: "3" },
-  "tree.circle": { group: "tree", keys: "4" },
-  "tree.map": { group: "tree", keys: "5" },
+  "tree.list": { group: "tree", keys: "1" },
+  "tree.graph": { group: "tree", keys: "2" },
+  "tree.fan": { group: "tree", keys: "3" },
+  "tree.pedigree": { group: "tree", keys: "4" },
+  "tree.circle": { group: "tree", keys: "5" },
+  "tree.map": { group: "tree", keys: "6" },
+  "tree.time": { group: "tree", keys: "7" },
+  "tree.all": { group: "tree", keys: "a" },
   "tree.move": {
     group: "tree",
     hintOnly: true,

@@ -21,10 +21,10 @@ import {
   navigate,
   parseRoute,
   readdress,
-  treeModeOf,
+  lensOf,
   useRoute,
 } from "../../state/router";
-import type { Route, TreeMode } from "../../state/router";
+import type { Lens, Route, TreeLook } from "../../state/router";
 import { openNewPerson } from "../../state/ui";
 
 /**
@@ -35,7 +35,7 @@ import { openNewPerson } from "../../state/ui";
 export const useTreeEditing = (): boolean => isTreeEdit(useRoute());
 
 /** The kind of tree shown. */
-export const useTreeMode = (): TreeMode => treeModeOf(useRoute()) ?? "graph";
+export const useLens = (): Lens => lensOf(useRoute()) ?? "graph";
 
 /**
  * The person the tree page is built around: the one the link names, else
@@ -46,7 +46,7 @@ export const useTreeRootId = (): string | null => {
   const snapshot = useSnapshot();
   const route = useRoute();
   const stored = useApp((state) => state.treeRootId);
-  const linked = route.view === "tree" ? route.id : undefined;
+  const linked = route.view === "family" ? route.id : undefined;
   const linkedId = linked && snapshot.persons.has(linked) ? linked : null;
   useEffect(() => {
     if (linkedId && linkedId !== stored) {
@@ -56,12 +56,19 @@ export const useTreeRootId = (): string | null => {
   const rootId = personToShow(snapshot, linkedId, stored);
   // An address without a person gets the one that is shown: Back from the
   // next person's tree then leads to this one, not to whoever was last.
-  const unnamed = route.view === "tree" && linkedId === null ? route : null;
+  // A list names nobody, only which lens it is.
+  const lens = lensOf(route);
+  const bare =
+    route.view === "family" &&
+    (route.mode === undefined || (lens !== "list" && linkedId === null))
+      ? route
+      : null;
   useEffect(() => {
-    if (unnamed && rootId) {
-      readdress(unnamed, { ...unnamed, id: rootId });
+    if (bare && lens && rootId) {
+      const id = lens === "list" ? undefined : rootId;
+      readdress(bare, { ...bare, id, mode: lens });
     }
-  }, [unnamed, rootId]);
+  }, [bare, lens, rootId]);
   return rootId;
 };
 
@@ -70,9 +77,13 @@ export const useTreeRootId = (): string | null => {
  * variant and, while the tree is being edited, still with its empty places.
  */
 export const useTreeHref = (): ((personId: string) => string) => {
-  const mode = useTreeMode();
+  const mode = useLens();
   const edit = useTreeEditing() || undefined;
-  return (personId) => formatRoute({ edit, id: personId, mode, view: "tree" });
+  const route = useRoute();
+  const look: TreeLook = route.view === "family" ? route : {};
+  const { all, year } = look;
+  return (personId) =>
+    formatRoute({ all, edit, id: personId, mode, view: "family", year });
 };
 
 /**
@@ -80,7 +91,7 @@ export const useTreeHref = (): ((personId: string) => string) => {
  * profile opens from: their box in the graph, and beside a chart, whose
  * drawing has no boxes of its own, their head in the panel.
  */
-export const treePlace = (mode: TreeMode | undefined): string =>
+export const treePlace = (mode: Lens | undefined): string =>
   (mode ?? "graph") === "graph" ? TREE_ROOT_SLOT : TREE_PANEL_SLOT;
 
 /** How long a profile waits for the tree it closes into before it goes. */
@@ -151,15 +162,15 @@ const openTree = async (
   }
 };
 
-type TreeRoute = Extract<Route, { view: "tree" }>;
+type TreeRoute = Extract<Route, { view: "family" }>;
 
 /**
  * Goes into a tree from another page. A family graph is waited for; a
  * chart draws itself at once.
  */
 const goToTree = async (tree: TreeRoute): Promise<void> => {
-  const graph = treeModeOf(tree) === "graph";
-  const entering = currentRoute().view !== "tree" && graph && tree.id;
+  const graph = lensOf(tree) === "graph";
+  const entering = currentRoute().view !== "family" && graph && tree.id;
   if (!entering || (await waitForTree(entering))) {
     navigate(tree);
   }
@@ -171,7 +182,7 @@ const goToTree = async (tree: TreeRoute): Promise<void> => {
  */
 export const followTreeLink = (event: MouseEvent<HTMLAnchorElement>): void => {
   const route = parseRoute(hashLinkOf(event.nativeEvent) ?? "");
-  if (route.view !== "tree") {
+  if (route.view !== "family") {
     return;
   }
   event.preventDefault();
@@ -179,15 +190,23 @@ export const followTreeLink = (event: MouseEvent<HTMLAnchorElement>): void => {
 };
 
 /** Builds the tree around a person, in the given or the current variant. */
-export const showInTree = (personId: string, mode?: TreeMode): void => {
+export const showInTree = (personId: string, mode?: Lens): void => {
   const route = currentRoute();
-  const current = route.view === "tree" ? route : undefined;
+  const current = route.view === "family" ? route : undefined;
+  if (current && !mode && lensOf(current) === "list") {
+    // The list has no picture to build anew: it marks and shows the row.
+    setTreeRoot(personId);
+    return;
+  }
   const shown = mode ?? current?.mode;
   const tree: Route = {
+    // Asked for by name, the tree is the one around the person.
+    all: mode ? undefined : current?.all,
     edit: current?.edit,
     id: personId,
     mode: shown,
-    view: "tree",
+    view: "family",
+    year: current?.year,
   };
   const place = treePlace(shown);
   const fromProfile =

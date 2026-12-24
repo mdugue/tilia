@@ -1205,7 +1205,7 @@ e2e("a tree page keeps its address when another project opens", async (app) => {
     }, hash);
   };
   // The tree of one project, then a page of the other, and back.
-  await goTo("/tree");
+  await goTo("/family");
   await expect(page).toHaveURL(/#\/@[^/]+\/tree\/graph\/[^/]+$/u);
   const tree = page.url();
   await goTo(person);

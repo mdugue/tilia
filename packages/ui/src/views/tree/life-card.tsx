@@ -40,7 +40,7 @@ import {
   TreeSheet,
   useHomeRelation,
 } from "./life-card-parts";
-import { treePlace, useTreeEditing, useTreeMode } from "./root";
+import { treePlace, useTreeEditing, useLens } from "./root";
 
 /*
  * Beside a tree the person it is built around needs only a glance: where
@@ -214,7 +214,7 @@ const MediaGlance = ({
   media: readonly MediaItem[];
 }) => {
   const { t } = useTranslation("persons");
-  const mode = useTreeMode();
+  const mode = useLens();
   const shown = media.slice(0, MEDIA_SHOWN);
   const more = media.length - shown.length;
   return (

@@ -171,11 +171,11 @@ const ADDRESSES: EditAddress[] = [
     untouched: expectTitle(VILLAGE),
   },
   ...TREE_KINDS.map((kind): EditAddress => ({
-    back: t("shell:nav.tree"),
+    back: t("shell:nav.family"),
     change: async (app) => {
       const page = await openRoute(
         app,
-        `/tree/${kind}/${app.demo.personId(PAUL)}/edit`,
+        `/family/${kind}/${app.demo.personId(PAUL)}/edit`,
         t("shell:tree.editTitle")
       );
       // A chart has a place for either parent, both named alike and both
@@ -190,11 +190,11 @@ const ADDRESSES: EditAddress[] = [
     untouched: expectNoNewPerson,
   })),
   {
-    back: t("shell:nav.tree"),
+    back: t("shell:nav.family"),
     change: async (app) => {
       const page = await openRoute(
         app,
-        `/tree/circle/${app.demo.personId(PAUL)}/edit`,
+        `/family/circle/${app.demo.personId(PAUL)}/edit`,
         t("shell:tree.editTitle")
       );
       await button(

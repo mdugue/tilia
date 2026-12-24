@@ -1,6 +1,7 @@
 import { create } from "zustand";
 
 import { getNativeBridge } from "../shell/native-bridge";
+import { lensOf } from "./router";
 import type { Route } from "./router";
 
 /*
@@ -37,8 +38,9 @@ export const useFullView = create<FullView>(() => ({
  * and a record its fields beside the picture, so editing ends it.
  */
 export const fullViewPlace = (route: Route): string | null => {
-  if (route.view === "tree") {
-    return route.edit ? null : "tree";
+  if (route.view === "family") {
+    // The list is a list: there is no picture to fill the screen with.
+    return route.edit || lensOf(route) === "list" ? null : "tree";
   }
   if (route.view === "poster") {
     // The start of "Gestalten" and the register of names are lists.

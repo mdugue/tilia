@@ -23,7 +23,7 @@ export const VIEWS: Recording = {
       })
       .waitFor();
   },
-  route: "/tree",
+  route: "/family",
   steps: async (session) => {
     const { click, mark, page, pause, stepAside } = session;
     await pause(2600);

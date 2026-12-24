@@ -31,6 +31,8 @@ export const STORAGE_KEYS = {
   lastProject: "tilia.lastProject",
   /** The names of the files the web app has written on this computer. */
   fileNames: "tilia.file-names",
+  /** The lens somebody looked at the family through last. */
+  lens: "tilia.lens",
   /** `urahn.*` from before the rule: kept so the setting survives. */
   lifeCard: "urahn.life-card",
   locale: "tilia.locale",
@@ -46,8 +48,6 @@ export const STORAGE_KEYS = {
   /** Width of the sidebar (`autoSaveId` in `shell/project-shell.tsx`). */
   sidebar: "tilia.sidebar",
   theme: "tilia.theme",
-  /** Whose places the tree's map shows. */
-  treeMap: "tilia.tree-map",
   welcome: "tilia.welcome",
 } as const;
 

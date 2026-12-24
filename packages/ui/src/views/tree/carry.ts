@@ -3,8 +3,7 @@ import type { RefObject } from "react";
 
 import { prefersReducedMotion } from "../../components/canvas/canvas";
 import { PERSON_ATTRIBUTE } from "../../components/person-card";
-import { currentRoute, treeModeOf } from "../../state/router";
-import type { TreeMode } from "../../state/router";
+import { currentRoute, pictureOf } from "../../state/router";
 import { appearing, glide, MOTION_LIMIT } from "./glide";
 import type { Point } from "./glide";
 
@@ -23,7 +22,7 @@ const FRESH_MS = 3000;
 const NEAR = 1;
 
 /** Where the persons stood in the variant that was left for `to`. */
-let left: { at: number; to: TreeMode; places: Map<string, Point> } | null =
+let left: { at: number; to: string; places: Map<string, Point> } | null =
   null;
 
 const centreOf = (element: Element): Point => {
@@ -47,7 +46,7 @@ const personsIn = (root: Element): Map<string, Element> => {
 const inSight = ({ x, y }: Point): boolean =>
   x >= 0 && y >= 0 && x <= window.innerWidth && y <= window.innerHeight;
 
-const remember = (root: Element, to: TreeMode): void => {
+const remember = (root: Element, to: string): void => {
   const places = new Map<string, Point>();
   for (const [personId, element] of personsIn(root)) {
     const place = centreOf(element);
@@ -59,7 +58,7 @@ const remember = (root: Element, to: TreeMode): void => {
 };
 
 /** The variant the address names; `null` away from the tree. */
-const variantNow = (): TreeMode | null => treeModeOf(currentRoute());
+const variantNow = (): string | null => pictureOf(currentRoute());
 
 /**
  * Where the persons stood in the variant that was just left for this

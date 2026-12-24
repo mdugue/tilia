@@ -174,7 +174,7 @@ export interface Recording {
    * puts them, as a download, instead of opening a dialog no one sees.
    */
   downloads?: boolean;
-  /** The address inside the app the recording starts on, e.g. `/tree`. */
+  /** The address inside the app the recording starts on, e.g. `/family`. */
   route?: string;
   /** What the recording waits for before its first frame. */
   ready: (session: Session) => Promise<void>;

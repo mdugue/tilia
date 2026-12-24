@@ -12,7 +12,8 @@ import { Page } from "../../components/page";
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
-import type { TreeChrome } from "../tree";
+import type { LensChrome } from "../family/chrome";
+import { PictureTop } from "../family/picture-top";
 import { useTreeEditing } from "../tree/root";
 import { useViewMenu } from "../tree/view-menu";
 import { graphModelOf } from "./model/remember";
@@ -64,7 +65,7 @@ export const GraphPage = ({
   chrome,
   focusId,
 }: {
-  chrome: TreeChrome;
+  chrome: LensChrome;
   focusId: string;
 }) => {
   const snapshot = useSnapshot();
@@ -97,6 +98,10 @@ export const GraphPage = ({
       locale,
     ]
   );
+  const shown = useMemo(
+    () => new Set(model.persons.map(({ personId }) => personId)),
+    [model]
+  );
   const { graph, status, retry, late } = useGraphLayout(model);
   const viewMenu = useViewMenu(<ViewOptions />, chrome.actions);
 
@@ -111,6 +116,7 @@ export const GraphPage = ({
               <GraphCanvas graph={graph} focusName={labels.person(focusId)} />
             </div>
           ) : null}
+          <PictureTop reach shown={shown} />
           {viewMenu.floating}
           <StatusNote status={status} onRetry={retry} />
           <GraphLifeCard focusId={focusId} />

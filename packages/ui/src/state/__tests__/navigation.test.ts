@@ -21,7 +21,7 @@ beforeAll(() => {
 describe("routes", () => {
   test("person pages belong to the persons section", () => {
     expect(sectionOf({ id: "p1", view: "person" })).toBe("persons");
-    expect(sectionOf({ mode: "fan", view: "tree" })).toBe("tree");
+    expect(sectionOf({ mode: "fan", view: "family" })).toBe("tree");
   });
 
   test("the edit mode of a person is part of the URL", () => {
@@ -33,23 +33,23 @@ describe("routes", () => {
   });
 
   test("the tree variants share one page", () => {
-    expect(parseRoute("#/tree")).toEqual({ view: "tree" });
-    expect(formatRoute({ view: "tree" })).toBe("#/tree");
-    expect(parseRoute("#/tree/fan/p1")).toEqual({
+    expect(parseRoute("#/family")).toEqual({ view: "family" });
+    expect(formatRoute({ view: "family" })).toBe("#/family");
+    expect(parseRoute("#/family/fan/p1")).toEqual({
       id: "p1",
       mode: "fan",
-      view: "tree",
+      view: "family",
     });
-    expect(formatRoute({ id: "p1", view: "tree" })).toBe("#/tree/graph/p1");
-    expect(parseRoute("#/tree/graph/p1")).toEqual({ id: "p1", view: "tree" });
-    expect(formatRoute({ mode: "pedigree", view: "tree" })).toBe(
-      "#/tree/pedigree"
+    expect(formatRoute({ id: "p1", view: "family" })).toBe("#/family/graph/p1");
+    expect(parseRoute("#/family/graph/p1")).toEqual({ id: "p1", view: "family" });
+    expect(formatRoute({ mode: "pedigree", view: "family" })).toBe(
+      "#/family/pedigree"
     );
   });
 
   test("the tree's address says which branches are open and what it shows", () => {
     const route = parseRoute(
-      "#/tree/graph/p1?open=up:p2,down:p3&siblings=1&partners=0&circle=1"
+      "#/family/graph/p1?open=up:p2,down:p3&siblings=1&partners=0&circle=1"
     );
     expect(route).toEqual({
       circle: true,
@@ -57,36 +57,36 @@ describe("routes", () => {
       open: ["up:p2", "down:p3"],
       partners: false,
       siblings: true,
-      view: "tree",
+      view: "family",
     });
     expect(formatRoute(route)).toBe(
-      "#/tree/graph/p1?open=up%3Ap2,down%3Ap3&siblings=1&partners=0&circle=1"
+      "#/family/graph/p1?open=up%3Ap2,down%3Ap3&siblings=1&partners=0&circle=1"
     );
     expect(parseRoute(formatRoute(route))).toEqual(route);
-    expect(parseRoute("#/tree?open=up:p2")).toEqual({
+    expect(parseRoute("#/family?open=up:p2")).toEqual({
       open: ["up:p2"],
-      view: "tree",
+      view: "family",
     });
-    expect(formatRoute({ open: [], view: "tree" })).toBe("#/tree");
-    expect(parseRoute("#/tree/graph/p1?open=&siblings=yes")).toEqual({
+    expect(formatRoute({ open: [], view: "family" })).toBe("#/family");
+    expect(parseRoute("#/family/graph/p1?open=&siblings=yes")).toEqual({
       id: "p1",
       siblings: false,
-      view: "tree",
+      view: "family",
     });
   });
 
   test("a chart's address names its generations", () => {
-    const route = parseRoute("#/tree/fan/p1?generations=7");
+    const route = parseRoute("#/family/fan/p1?generations=7");
     expect(route).toEqual({
       generations: 7,
       id: "p1",
       mode: "fan",
-      view: "tree",
+      view: "family",
     });
-    expect(formatRoute(route)).toBe("#/tree/fan/p1?generations=7");
+    expect(formatRoute(route)).toBe("#/family/fan/p1?generations=7");
     expect(
-      formatRoute({ generations: 4, id: "p1", siblings: true, view: "tree" })
-    ).toBe("#/tree/graph/p1?siblings=1&generations=4");
+      formatRoute({ generations: 4, id: "p1", siblings: true, view: "family" })
+    ).toBe("#/family/graph/p1?siblings=1&generations=4");
     // Left out, or not a number of generations: the viewer's setting decides.
     for (const query of [
       "",
@@ -96,29 +96,29 @@ describe("routes", () => {
       "?generations=2.5",
       "?generations=-3",
     ]) {
-      expect(parseRoute(`#/tree/fan/p1${query}`)).toEqual({
+      expect(parseRoute(`#/family/fan/p1${query}`)).toEqual({
         id: "p1",
         mode: "fan",
-        view: "tree",
+        view: "family",
       });
     }
   });
 
   test("the tree with its empty places has an edit address of its own", () => {
-    const route = parseRoute("#/tree/fan/p1/edit");
-    expect(route).toEqual({ edit: true, id: "p1", mode: "fan", view: "tree" });
-    expect(formatRoute(route)).toBe("#/tree/fan/p1/edit");
+    const route = parseRoute("#/family/fan/p1/edit");
+    expect(route).toEqual({ edit: true, id: "p1", mode: "fan", view: "family" });
+    expect(formatRoute(route)).toBe("#/family/fan/p1/edit");
     expect(
-      formatRoute({ edit: true, id: "p1", siblings: true, view: "tree" })
-    ).toBe("#/tree/graph/p1/edit?siblings=1");
-    expect(parseRoute("#/tree/graph/p1/edit?open=up:p2")).toEqual({
+      formatRoute({ edit: true, id: "p1", siblings: true, view: "family" })
+    ).toBe("#/family/graph/p1/edit?siblings=1");
+    expect(parseRoute("#/family/graph/p1/edit?open=up:p2")).toEqual({
       edit: true,
       id: "p1",
       open: ["up:p2"],
-      view: "tree",
+      view: "family",
     });
     // Without a person there is nothing to edit around.
-    expect(formatRoute({ edit: true, view: "tree" })).toBe("#/tree");
+    expect(formatRoute({ edit: true, view: "family" })).toBe("#/family");
   });
 
   test("the poster's address says what it shows and around whom", () => {
@@ -151,8 +151,8 @@ describe("routes", () => {
   });
 
   test("links to the former graph and fan pages still work", () => {
-    expect(parseRoute("#/graph/p1")).toEqual({ id: "p1", view: "tree" });
-    expect(parseRoute("#/fan")).toEqual({ mode: "fan", view: "tree" });
+    expect(parseRoute("#/graph/p1")).toEqual({ id: "p1", view: "family" });
+    expect(parseRoute("#/fan")).toEqual({ mode: "fan", view: "family" });
   });
 
   test("a page change is deeper, back up or sideways", () => {
@@ -169,9 +169,9 @@ describe("routes", () => {
     expect(navigationKind(person, { id: "p2", view: "person" }, true)).toBe(
       "nav-back"
     );
-    expect(navigationKind(person, { view: "tree" })).toBe("nav-lateral");
+    expect(navigationKind(person, { view: "family" })).toBe("nav-lateral");
     expect(
-      navigationKind({ view: "tree" }, { mode: "fan", view: "tree" })
+      navigationKind({ view: "family" }, { mode: "fan", view: "family" })
     ).toBe("nav-lateral");
   });
 
@@ -193,18 +193,18 @@ describe("editStateOf", () => {
       id: "f1",
       view: "families",
     });
-    expect(editStateOf({ id: "p1", mode: "fan", view: "tree" })).toEqual({
+    expect(editStateOf({ id: "p1", mode: "fan", view: "family" })).toEqual({
       edit: true,
       id: "p1",
       mode: "fan",
-      view: "tree",
+      view: "family",
     });
   });
 
   test("registers, tools and a person who is not created have none", () => {
     expect(editStateOf({ view: "persons" })).toBeNull();
     expect(editStateOf({ view: "overview" })).toBeNull();
-    expect(editStateOf({ view: "tree" })).toBeNull();
+    expect(editStateOf({ view: "family" })).toBeNull();
     expect(editStateOf({ id: "new", view: "person" })).toBeNull();
   });
 
@@ -224,7 +224,7 @@ describe("visit history", () => {
       kind: "family",
     });
     expect(visitOfRoute({ view: "families" })).toBeNull();
-    expect(visitOfRoute({ id: "p1", view: "tree" })).toBeNull();
+    expect(visitOfRoute({ id: "p1", view: "family" })).toBeNull();
     expect(visitOfRoute({ edit: true, id: "new", view: "person" })).toBeNull();
   });
 
@@ -292,25 +292,25 @@ describe("parentRoute", () => {
   });
 
   test("the tree with its empty places sits below the tree", () => {
-    const edit = parseRoute("#/tree/fan/p1/edit?siblings=1");
-    expect(parentRoute(edit)).toEqual(parseRoute("#/tree/fan/p1?siblings=1"));
+    const edit = parseRoute("#/family/fan/p1/edit?siblings=1");
+    expect(parentRoute(edit)).toEqual(parseRoute("#/family/fan/p1?siblings=1"));
   });
 
   test("moving on inside the tree's edit mode is no step of its own", () => {
-    const edit = parseRoute("#/tree/graph/p1/edit");
-    expect(staysInTreeEdit(edit, parseRoute("#/tree/graph/p2/edit"))).toBe(
+    const edit = parseRoute("#/family/graph/p1/edit");
+    expect(staysInTreeEdit(edit, parseRoute("#/family/graph/p2/edit"))).toBe(
       true
     );
-    expect(staysInTreeEdit(edit, parseRoute("#/tree/fan/p1/edit"))).toBe(true);
+    expect(staysInTreeEdit(edit, parseRoute("#/family/fan/p1/edit"))).toBe(true);
     // Entering and leaving the mode are steps, and so is any other page.
-    expect(staysInTreeEdit(parseRoute("#/tree/graph/p1"), edit)).toBe(false);
-    expect(staysInTreeEdit(edit, parseRoute("#/tree/graph/p1"))).toBe(false);
+    expect(staysInTreeEdit(parseRoute("#/family/graph/p1"), edit)).toBe(false);
+    expect(staysInTreeEdit(edit, parseRoute("#/family/graph/p1"))).toBe(false);
     expect(staysInTreeEdit(edit, parseRoute("#/person/p1/edit"))).toBe(false);
   });
 
   test("top-level pages and tree views have no parent", () => {
     expect(parentRoute({ view: "persons" })).toBeNull();
-    expect(parentRoute({ id: "p1", view: "tree" })).toBeNull();
+    expect(parentRoute({ id: "p1", view: "family" })).toBeNull();
     expect(parentRoute({ id: "a", other: "b", view: "kinship" })).toBeNull();
   });
 });

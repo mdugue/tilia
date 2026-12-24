@@ -17,7 +17,7 @@ export default {
     sanity: "Vérification",
     settings: "Paramètres",
     sources: "Sources",
-    tree: "Arbre",
+    family: "Famille",
   },
   /** The title of the tab and the window, before the project's name. */
   pageTitle: {
@@ -27,6 +27,9 @@ export default {
   },
   numbers: {
     title: "La famille en chiffres",
+    among: "Qui est compté",
+    amongAll: "Tous",
+    amongFiltered: "{{count, number}} filtrées",
     life: "Vies",
     families: "Familles",
     fromHome: "Vu depuis {{name}}",
@@ -280,7 +283,7 @@ export default {
       list: "Dans une liste",
       record: "Sur la page d’une fiche",
       edit: "En modification",
-      tree: "Dans l’arbre",
+      tree: "Dans « Famille »",
       desktop: "Dans le menu de l’app de bureau",
     },
   },
@@ -301,7 +304,7 @@ export default {
     },
     go: {
       overview: "Accueil",
-      tree: "Arbre",
+      family: "Famille",
       persons: "Personnes",
       families: "Familles",
       places: "Lieux",
@@ -331,11 +334,14 @@ export default {
       cancel: "Abandonner",
     },
     tree: {
+      list: "Liste",
       graph: "Arbre",
       fan: "Éventail",
       pedigree: "Ascendance",
       circle: "Entourage",
       map: "Carte",
+      time: "Temps",
+      all: "Afficher tout le monde en points",
       move: "Vers la personne suivante",
       root: "Choisir comme personne de départ",
       preview: "Afficher ou masquer l’aperçu",
@@ -353,12 +359,15 @@ export default {
       newProject: "Nouveau projet…",
       openFile: "Ouvrir un fichier…",
       projects: "Tous les projets…",
-      views: "Sections de la barre latérale, 1 à 8",
+      views: "Sections de la barre latérale, 1 à 9",
       back: "Précédent",
       forward: "Suivant",
       up: "Niveau supérieur",
       quit: "Quitter",
     },
+  },
+  lens: {
+    group: "Lignes de la liste",
   },
   recent: {
     kind: {
@@ -374,14 +383,16 @@ export default {
     editTitle: "Modifier l’arbre",
     empty: "Ce projet est encore vide",
     emptyHint:
-      "Dès qu’il y aura des personnes, l’arbre montrera leurs ancêtres, leurs conjoints et leurs descendants.",
+      "Dès qu’il y aura des personnes, vous les verrez ici en liste, en arbre, sur une carte et dans le temps.",
     mode: "Présentation",
     modes: {
       circle: "Entourage",
       fan: "Éventail",
       graph: "Arbre",
+      list: "Liste",
       map: "Carte",
       pedigree: "Ascendance",
+      time: "Temps",
     },
   },
   redo: { nothing: "Rien à rétablir" },

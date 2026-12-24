@@ -27,7 +27,7 @@ import { useTreeEditing } from "./root";
 
 const enter = (): void => {
   const route = currentRoute();
-  if (route.view === "tree") {
+  if (route.view === "family") {
     navigate({ ...route, edit: true });
   }
 };
@@ -35,7 +35,7 @@ const enter = (): void => {
 /** The tree that is on screen, read: where "Fertig" and "Verwerfen" lead. */
 const readTree = (): Route => {
   const route = currentRoute();
-  return route.view === "tree" ? { ...route, edit: undefined } : route;
+  return route.view === "family" ? { ...route, edit: undefined } : route;
 };
 
 /**
@@ -100,7 +100,7 @@ export const useTreeEditSession = (): {
 } => {
   const editing = useTreeEditing();
   const route = useRoute();
-  const rootId = route.view === "tree" ? route.id : undefined;
+  const rootId = route.view === "family" ? route.id : undefined;
   // Whose tree the mode was entered on: the last one that was read, or
   // the first one an address led to.
   const entered = useRef<string | undefined>(undefined);
@@ -117,7 +117,7 @@ export const useTreeEditSession = (): {
   const back = (): Route => {
     const shown = readTree();
     const dropped =
-      shown.view === "tree" && shown.id !== undefined && waitsForSave(shown.id);
+      shown.view === "family" && shown.id !== undefined && waitsForSave(shown.id);
     return dropped ? { ...shown, id: entered.current } : shown;
   };
   // Without a draft there is nothing to count: the size is 0 while reading.

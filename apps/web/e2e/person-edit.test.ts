@@ -840,7 +840,7 @@ e2e(
     await openRoute(app, "/overview", t("shell:nav.overview"));
     await expect(lineage(page, "Lindenthal")).toBeVisible();
     await lineage(page, "Verdun").click();
-    await expect(pageTitle(page, t("shell:nav.tree"))).toBeVisible();
+    await expect(pageTitle(page, t("shell:nav.family"))).toBeVisible();
     await expect(
       byRole(page, "group", t("graph:canvas.label", { name: WALTER }))
     ).toBeVisible();

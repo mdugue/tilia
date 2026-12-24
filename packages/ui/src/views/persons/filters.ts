@@ -11,16 +11,24 @@ import type { PersonRow } from "./rows";
 /** Key of the persons register in the filter store. */
 export const PERSONS_REGISTER = "persons";
 
+/** The straight line of the person in the centre, who is in both parts. */
+export const LINE_SIDES = ["ancestors", "descendants"] as const;
+export type LineSide = (typeof LINE_SIDES)[number];
+
 const RECENT_DAYS = 30;
+
+const onNoLine = (): readonly LineSide[] => [];
 
 /**
  * Everything the persons register can be filtered by. `now` anchors
- * "recently changed", so the fields stay pure.
+ * "recently changed", so the fields stay pure; `lineOf` says where somebody
+ * stands to the person in the centre.
  */
 export const personFilterFields = (
   t: TFunction<"registers">,
   placeLabel: (placeId: string) => string,
-  now: number
+  now: number,
+  lineOf: (personId: string) => readonly LineSide[] = onNoLine
 ): FilterField<PersonRow>[] => {
   const recentSince = now - RECENT_DAYS * DAY_MS;
   return [
@@ -68,6 +76,20 @@ export const personFilterFields = (
         return group ? t(`persons.kin.${group}`) : value;
       },
       valuesOf: (row) => row.kin ?? EMPTY_VALUE,
+    },
+    {
+      id: "line",
+      kind: "values",
+      label: t("persons.fields.line"),
+      options: LINE_SIDES,
+      valueLabel: (value) => {
+        const side = LINE_SIDES.find((entry) => entry === value);
+        return side ? t(`persons.line.${side}`) : value;
+      },
+      valuesOf: (row) => {
+        const sides = lineOf(row.id);
+        return sides.length > 0 ? sides : EMPTY_VALUE;
+      },
     },
     {
       id: "birthYear",
@@ -144,6 +166,13 @@ export const personPresets = (t: TFunction<"registers">): FilterPreset[] => [
     ],
     id: "living",
     label: t("persons.presets.living"),
+  },
+  {
+    filters: [
+      { field: "line", kind: "values", op: "is", values: [...LINE_SIDES] },
+    ],
+    id: "line",
+    label: t("persons.presets.line"),
   },
   {
     filters: [{ field: "hasSources", kind: "flag", value: false }],

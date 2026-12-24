@@ -17,7 +17,7 @@ export default {
     sanity: "Verificação",
     settings: "Configurações",
     sources: "Fontes",
-    tree: "Árvore",
+    family: "Família",
   },
   /** The title of the tab and the window, before the project's name. */
   pageTitle: {
@@ -27,6 +27,9 @@ export default {
   },
   numbers: {
     title: "A família em números",
+    among: "Quem é contado",
+    amongAll: "Todos",
+    amongFiltered: "{{count, number}} filtradas",
     life: "Vidas",
     families: "Famílias",
     fromHome: "A partir de {{name}}",
@@ -275,7 +278,7 @@ export default {
       list: "Em uma lista",
       record: "Na página de um registro",
       edit: "Ao editar",
-      tree: "Na árvore",
+      tree: "Em Família",
       desktop: "No menu do app para desktop",
     },
   },
@@ -296,7 +299,7 @@ export default {
     },
     go: {
       overview: "Visão geral",
-      tree: "Árvore",
+      family: "Família",
       persons: "Pessoas",
       families: "Famílias",
       places: "Lugares",
@@ -326,11 +329,14 @@ export default {
       cancel: "Descartar",
     },
     tree: {
+      list: "Lista",
       graph: "Árvore",
       fan: "Leque",
       pedigree: "Ascendência",
       circle: "Círculo social",
       map: "Mapa",
+      time: "Tempo",
+      all: "Mostrar todos como pontos",
       move: "Para a próxima pessoa",
       root: "Tornar pessoa de partida",
       preview: "Mostrar ou ocultar a prévia",
@@ -348,12 +354,15 @@ export default {
       newProject: "Novo projeto…",
       openFile: "Abrir arquivo…",
       projects: "Todos os projetos…",
-      views: "Seções da barra lateral, 1 a 8",
+      views: "Seções da barra lateral, 1 a 9",
       back: "Voltar",
       forward: "Avançar",
       up: "Nível acima",
       quit: "Sair",
     },
+  },
+  lens: {
+    group: "Linhas da lista",
   },
   recent: {
     kind: {
@@ -369,14 +378,16 @@ export default {
     editTitle: "Editar árvore",
     empty: "Este projeto ainda está vazio",
     emptyHint:
-      "Assim que houver pessoas, a árvore mostrará seus antepassados, cônjuges e descendentes.",
+      "Assim que houver pessoas, você as verá aqui em lista, árvore, mapa e na linha do tempo.",
     mode: "Visualização",
     modes: {
       circle: "Círculo social",
       fan: "Leque",
       graph: "Árvore",
+      list: "Lista",
       map: "Mapa",
       pedigree: "Ascendência",
+      time: "Tempo",
     },
   },
   redo: { nothing: "Nada para refazer" },

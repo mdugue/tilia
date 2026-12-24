@@ -95,6 +95,7 @@ export default {
       hasPortrait: "Has portrait",
       hasSources: "Has citations",
       kin: "Kinship",
+      line: "Direct line",
       private: "Private",
       recent: "Changed in the last 30 days",
       sex: "Sex",
@@ -106,6 +107,10 @@ export default {
       label: "Also spelled",
       use_one: "Search for {{spelling}}, {{count}} person",
       use_other: "Search for {{spelling}}, {{count}} people",
+    },
+    line: {
+      ancestors: "Ancestors",
+      descendants: "Descendants",
     },
     kin: {
       blood: "Related",
@@ -120,6 +125,7 @@ export default {
     presets: {
       all: "All",
       circle: "Associates",
+      line: "Direct line",
       living: "Living",
       noBirthDate: "No birth date",
       noParents: "No parents",

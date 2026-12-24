@@ -92,7 +92,7 @@ interface Opener {
 
 const OPENERS: Record<string, Opener> = {
   "add-relatives": {
-    route: "/tree",
+    route: "/family",
     subject: async (app) => {
       const canvas = await rootOn(app, "Sabine Wolf", "Renate Brandt");
       await onlyTheDrawing(app, canvas);
@@ -100,7 +100,7 @@ const OPENERS: Record<string, Opener> = {
     },
   },
   backup: {
-    route: "/tree",
+    route: "/family",
     subject: async (app) => {
       const canvas = await rootOn(app, "Sabine Wolf", "Hans Friedrich Brandt");
       await onlyTheDrawing(app, canvas);
@@ -130,7 +130,7 @@ const OPENERS: Record<string, Opener> = {
     },
   },
   "open-gedcom": {
-    route: "/tree",
+    route: "/family",
     subject: async (app) => {
       const canvas = await wholeTree(app, "Sabine Wolf");
       await onlyTheDrawing(app, canvas);
@@ -138,7 +138,7 @@ const OPENERS: Record<string, Opener> = {
     },
   },
   views: {
-    route: "/tree",
+    route: "/family",
     subject: async (app) => {
       const { page, t } = app;
       await wholeTree(app, "Sabine Wolf");

@@ -148,7 +148,7 @@ e2e("single keys can be switched off, held keys stay", async (app) => {
 
 e2e("the kinds of tree carry their keys, and 2 picks the fan", async (app) => {
   const { page } = app;
-  await openRoute(app, "/tree", t("shell:nav.tree"));
+  await openRoute(app, "/family", t("shell:nav.family"));
   const fan = byRole(page, "radio", t("shell:tree.modes.fan"));
   await expect(fan).toHaveAttribute("aria-keyshortcuts", "2");
 
@@ -159,8 +159,8 @@ e2e("the kinds of tree carry their keys, and 2 picks the fan", async (app) => {
 e2e("the arrow keys go through the generations of a fan", async (app) => {
   const page = await openRoute(
     app,
-    `/tree/fan/${app.demo.personId(SABINE)}`,
-    t("shell:nav.tree")
+    `/family/fan/${app.demo.personId(SABINE)}`,
+    t("shell:nav.family")
   );
   const chart = await chartOfSabine(page, "fan:chart.fanTitle");
 
@@ -175,8 +175,8 @@ e2e("the arrow keys go through the generations of a fan", async (app) => {
 e2e("the arrow keys go through the generations of a pedigree", async (app) => {
   const page = await openRoute(
     app,
-    `/tree/pedigree/${app.demo.personId(SABINE)}`,
-    t("shell:nav.tree")
+    `/family/pedigree/${app.demo.personId(SABINE)}`,
+    t("shell:nav.family")
   );
   const chart = await chartOfSabine(page, "fan:chart.pedigreeTitle");
 

@@ -27,8 +27,8 @@ import { run } from "../../lib/run";
 import { projectName, useApp, useSnapshot } from "../../state/app";
 import { liveVisits, useHistory } from "../../state/history";
 import { pickAndOpen } from "../../state/opening";
-import { formatRoute, navigate } from "../../state/router";
-import type { ViewName } from "../../state/router";
+import { formatRoute, navigate, registerRoute } from "../../state/router";
+import type { ListSection } from "../../state/router";
 import { openNewPerson } from "../../state/ui";
 import { FirstSteps, ImportOffer, useFirstSteps } from "../first-steps";
 import { followTreeLink, showInTree, useTreeAhead } from "../tree/root";
@@ -44,15 +44,15 @@ const LINEAGE_SLOT = "overview-lineages";
 interface StatProps {
   label: string;
   value: number;
-  view: Exclude<ViewName, "person">;
+  section: ListSection;
 }
 
-const Stat = ({ label, value, view }: StatProps) => {
+const Stat = ({ label, section, value }: StatProps) => {
   const locale = useLocale();
   return (
     <a
       className="text-muted-foreground hover:text-foreground no-underline transition-colors"
-      href={formatRoute({ view })}
+      href={formatRoute(registerRoute(section))}
     >
       <span className="text-foreground font-medium tabular-nums">
         {value.toLocaleString(locale)}
@@ -71,27 +71,27 @@ const Counts = () => {
       <Stat
         label={t("overview.stats.persons")}
         value={snapshot.persons.size}
-        view="persons"
+        section="persons"
       />
       <Stat
         label={t("overview.stats.families")}
         value={snapshot.families.size}
-        view="families"
+        section="families"
       />
       <Stat
         label={t("overview.stats.places")}
         value={snapshot.places.size}
-        view="places"
+        section="places"
       />
       <Stat
         label={t("overview.stats.sources")}
         value={snapshot.sources.size}
-        view="sources"
+        section="sources"
       />
       <Stat
         label={t("overview.stats.media")}
         value={originalMedia(snapshot.media.values()).length}
-        view="media"
+        section="media"
       />
     </p>
   );
@@ -112,7 +112,7 @@ const Lineages = ({ lineages }: { lineages: readonly Lineage[] }) => {
         >
           <a
             className="font-display min-w-0 truncate text-lg leading-tight no-underline hover:underline"
-            href={formatRoute({ id: founderId, view: "tree" })}
+            href={formatRoute({ id: founderId, view: "family" })}
             onClick={followTreeLink}
           >
             {name}
@@ -246,7 +246,7 @@ export const OverviewView = () => {
                   if (homeId) {
                     showInTree(homeId, "graph");
                   } else {
-                    navigate({ view: "tree" });
+                    navigate({ view: "family" });
                   }
                 }}
               >

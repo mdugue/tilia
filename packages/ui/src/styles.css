@@ -3939,6 +3939,40 @@ html[data-platform="windows"] [data-slot="form-actions"] {
   font-variant-numeric: tabular-nums;
 }
 
+/* The name of a place, with everybody there as dots over it. */
+.urahn-map-press {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border-radius: 1rem;
+
+  &:hover .urahn-map-chip {
+    border-color: var(--ui-input);
+    background: var(--ui-muted);
+  }
+}
+
+.urahn-map-crowd {
+  margin-block-end: -0.25rem;
+  overflow: visible;
+  fill: none;
+  stroke: color-mix(in srgb, var(--ui-foreground) 78%, var(--ui-background));
+  stroke-linecap: round;
+
+  & > [data-line] {
+    stroke: var(--urahn-map-line);
+  }
+}
+
+/* The person in the centre stands in front of the crowd they are in. */
+.urahn-map-faces[data-crowded] {
+  position: absolute;
+  z-index: 1;
+  inset-block-end: 2rem;
+  margin: 0;
+}
+
 /* As high above the point as the faces of a place. */
 .urahn-map-way > * {
   position: absolute;
@@ -4318,5 +4352,216 @@ html[data-reveal-keys] [data-keys]::after {
 @media (prefers-reduced-motion: no-preference) {
   [data-slot="key-strip"] {
     animation: urahn-go-bar-in var(--urahn-quick) var(--urahn-ease);
+  }
+}
+
+/* --- One family, many lenses (ADR 020) ----------------------------------- */
+
+/* In a picture around a person: who does not match what is looked for. */
+:where([data-person-id]) {
+  transition: opacity var(--urahn-quick) var(--urahn-ease);
+}
+
+[data-person-id][data-pale] {
+  opacity: 0.28;
+}
+
+/* Everybody as a dot. */
+.urahn-everyone {
+  --canvas-zoom: inherit;
+
+  display: block;
+  max-width: none;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  cursor: inherit;
+
+  & [data-ground] {
+    pointer-events: all;
+  }
+
+  & g,
+  & path {
+    --canvas-zoom: inherit;
+
+    pointer-events: none;
+  }
+
+  & [data-stroke="thread"] {
+    stroke: var(--ui-border);
+    stroke-width: 1;
+  }
+
+  & [data-stroke="line"] {
+    stroke: var(--urahn-accent);
+    stroke-width: 2;
+  }
+
+  & [data-stroke="lit"],
+  & [data-stroke="pale"],
+  & [data-stroke="line-dot"] {
+    stroke: color-mix(in srgb, var(--ui-foreground) 62%, var(--ui-background));
+    /* However small a large family is shown, a person stays a dot. */
+    stroke-width: max(9px, calc(2.75px / var(--canvas-zoom)));
+  }
+
+  & [data-stroke="pale"] {
+    stroke: color-mix(in srgb, var(--ui-foreground) 16%, var(--ui-background));
+  }
+
+  & [data-stroke="line-dot"] {
+    stroke: var(--urahn-accent);
+  }
+}
+
+.urahn-dot {
+  --canvas-zoom: inherit;
+
+  position: absolute;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin: -0.375rem;
+  border-radius: 999px;
+
+  &:is(:hover, :focus-visible) {
+    background: var(--ui-foreground);
+  }
+
+  &[aria-current] {
+    z-index: 1;
+    /* Found at once in the whole, and never larger than life. */
+    scale: max(1, calc(1 / var(--canvas-zoom)));
+    background: var(--urahn-accent);
+    box-shadow: 0 0 0 3px var(--urahn-accent-soft);
+  }
+}
+
+.urahn-dot-name {
+  position: absolute;
+  inset-block-end: calc(100% + 0.375rem);
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  padding: 0.0625rem 0.5rem;
+  border: 1px solid var(--ui-border);
+  border-radius: 999px;
+  background: var(--urahn-elevated);
+  color: var(--ui-foreground);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* Lives as bars on the years. */
+.urahn-time-axis {
+  position: sticky;
+  z-index: 3;
+  inset-block-start: 0;
+  height: 2rem;
+  border-block-end: 1px solid var(--ui-border);
+  background: var(--ui-background);
+  color: var(--ui-muted-foreground);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+
+  & > span {
+    position: absolute;
+    inset-block-start: 0.5rem;
+    transform: translateX(-50%);
+  }
+}
+
+.urahn-lives {
+  position: relative;
+  box-sizing: content-box;
+  /* The last lives can be scrolled out from under the life card. */
+  padding-block-end: 14rem;
+  overflow: hidden;
+  background-image: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--ui-border) 60%, transparent) 1px,
+    transparent 1px
+  );
+  background-repeat: repeat-x;
+
+  & > ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+}
+
+.urahn-life {
+  position: absolute;
+  inset-block-start: 0;
+  height: 2rem;
+  margin-inline-start: 1rem;
+  padding-block: 0.1875rem;
+  transition: transform var(--urahn-glide) var(--urahn-ease-move);
+
+  & > a {
+    display: flex;
+    align-items: center;
+    height: 100%;
+    padding-inline: 0.5rem;
+    border-radius: 0.5rem;
+    background: color-mix(in srgb, var(--ui-foreground) 9%, var(--ui-background));
+    color: var(--ui-foreground);
+    font-size: 0.75rem;
+    font-weight: 500;
+
+    &:hover {
+      background: color-mix(
+        in srgb,
+        var(--ui-foreground) 15%,
+        var(--ui-background)
+      );
+    }
+
+    &[aria-current] {
+      background: var(--urahn-accent-soft);
+      box-shadow: inset 0 0 0 1px var(--urahn-accent);
+    }
+
+    /* No birth or no death is known: the bar has no edge there. */
+    &[data-open-start] {
+      border-start-start-radius: 0;
+      border-end-start-radius: 0;
+      mask-image: linear-gradient(to right, transparent, #000 1.5rem);
+    }
+
+    &[data-open-end] {
+      border-start-end-radius: 0;
+      border-end-end-radius: 0;
+      mask-image: linear-gradient(to left, transparent, #000 1.5rem);
+    }
+
+    &[data-open-start][data-open-end] {
+      mask-image: linear-gradient(
+        to right,
+        transparent,
+        #000 1.5rem calc(100% - 1.5rem),
+        transparent
+      );
+    }
+  }
+}
+
+.urahn-time-now {
+  position: absolute;
+  z-index: 2;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 2px;
+  margin-inline-start: -1px;
+  background: var(--urahn-accent);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .urahn-life,
+  :where([data-person-id]) {
+    transition: none;
   }
 }

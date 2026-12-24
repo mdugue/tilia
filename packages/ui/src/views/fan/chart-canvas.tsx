@@ -28,6 +28,7 @@ import {
 import { openPersonMenu } from "../../components/person-menu";
 import { SEX_TONE } from "../../components/person-text";
 import { useSnapshot } from "../../state/app";
+import { usePale } from "../family/lit";
 import { useCarried } from "../tree/carry";
 import { openSlot } from "../tree/edit";
 import { LEAVING } from "../tree/glide";
@@ -391,6 +392,7 @@ const ChartNodeView = ({
   handlers,
 }: ChartNodeProps) => {
   const { personId } = node;
+  const pale = usePale(personId);
   if (personId === null && !editing) {
     // Outside the edit mode a chart has no empty slots; one is still
     // seen here while it fades after the mode was left.
@@ -472,6 +474,7 @@ const ChartNodeView = ({
   return (
     <CanvasItem
       {...slot}
+      {...pale}
       aria-current={node.sosa === ROOT_SOSA ? "true" : undefined}
       data-person-id={personId}
       draggable={false}

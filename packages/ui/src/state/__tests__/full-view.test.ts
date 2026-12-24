@@ -3,9 +3,9 @@ import { expect, test } from "bun:test";
 import { fullViewPlace } from "../full-view";
 
 test("another person's tree and another kind of tree keep the full view", () => {
-  const tree = fullViewPlace({ id: "a", view: "tree" });
+  const tree = fullViewPlace({ id: "a", view: "family" });
   expect(tree).toBeString();
-  expect(fullViewPlace({ id: "b", mode: "fan", view: "tree" })).toBe(tree);
+  expect(fullViewPlace({ id: "b", mode: "fan", view: "family" })).toBe(tree);
 });
 
 test("the next picture keeps the full view, another source does not", () => {
@@ -18,7 +18,7 @@ test("the next picture keeps the full view, another source does not", () => {
 });
 
 test("editing is another place, and a tree is not edited in the full view", () => {
-  expect(fullViewPlace({ edit: true, id: "a", view: "tree" })).toBeNull();
+  expect(fullViewPlace({ edit: true, id: "a", view: "family" })).toBeNull();
   expect(fullViewPlace({ edit: true, id: "a", view: "media" })).not.toBe(
     fullViewPlace({ id: "a", view: "media" })
   );

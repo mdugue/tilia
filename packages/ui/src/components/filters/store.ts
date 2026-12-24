@@ -30,6 +30,13 @@ const filtersOf = (projectId: string) =>
   createLocalStorage(projectKey("filters", projectId));
 
 /**
+ * What narrows every lens of "Familie" at once ends with the session: a tree
+ * that opens half pale because of a filter set last week looks broken
+ * (ADR 020).
+ */
+const SESSION_ONLY: ReadonlySet<string> = new Set(["persons", "families"]);
+
+/**
  * What goes to storage: the filters. The search text is
  * kept for the session only, so a forgotten query never hides records the
  * next day.
@@ -37,10 +44,9 @@ const filtersOf = (projectId: string) =>
 export const serializeRegisters = (registers: Registers): string =>
   JSON.stringify(
     Object.fromEntries(
-      Object.entries(registers).map(([register, state]) => [
-        register,
-        { filters: state.filters },
-      ])
+      Object.entries(registers)
+        .filter(([register]) => !SESSION_ONLY.has(register))
+        .map(([register, state]) => [register, { filters: state.filters }])
     )
   );
 
@@ -60,7 +66,7 @@ export const parseRegisters = (raw: string | null | undefined): Registers => {
   }
   const registers: Registers = {};
   for (const [register, value] of Object.entries(parsed)) {
-    if (isRecord(value)) {
+    if (isRecord(value) && !SESSION_ONLY.has(register)) {
       registers[register] = {
         filters: completeFilters(parseFilters(value.filters)),
         query: "",
@@ -89,8 +95,8 @@ const initialProjectId = useHistory.getState().projectId;
 
 /**
  * Filters of all registers of the open project. They live outside the
- * views, so they survive opening a record and coming back, and they are
- * stored per project.
+ * views, so they survive opening a record and coming back, and those of the
+ * registers are stored per project.
  */
 export const useRegisterFilters = create<FilterStoreState>(() => ({
   projectId: initialProjectId,

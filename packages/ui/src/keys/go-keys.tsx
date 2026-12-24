@@ -1,9 +1,9 @@
 import { useShortcut } from "@ui-sdk/react/shortcuts";
 
 import { useTranslation } from "../i18n";
-import type { NavView } from "../shell/nav";
 import { isDrafting } from "../state/app";
-import { navigate } from "../state/router";
+import { navigate, registerRoute } from "../state/router";
+import type { Route, ViewName } from "../state/router";
 import type { CommandId } from "./catalog";
 import {
   endGo,
@@ -15,29 +15,39 @@ import {
   useKeyHint,
 } from "./commands";
 
-/** "G, then …": where each second key leads, in the order of the sidebar. */
-export const GO_TARGETS: readonly { command: CommandId; view: NavView }[] = [
-  { command: "go.overview", view: "overview" },
-  { command: "go.tree", view: "tree" },
-  { command: "go.persons", view: "persons" },
-  { command: "go.families", view: "families" },
-  { command: "go.places", view: "places" },
-  { command: "go.sources", view: "sources" },
-  { command: "go.media", view: "media" },
-  { command: "go.kinship", view: "kinship" },
-  { command: "go.numbers", view: "numbers" },
-  { command: "go.sanity", view: "sanity" },
-  { command: "go.settings", view: "settings" },
+interface GoPlace {
+  command: CommandId;
+  to: Route;
+}
+
+/**
+ * "G, then …": where each second key leads, in the order of the sidebar.
+ * Persons and families are the two lists of "Familie", each one key away.
+ */
+export const GO_TARGETS: readonly GoPlace[] = [
+  { command: "go.overview", to: { view: "overview" } },
+  { command: "go.family", to: { view: "family" } },
+  { command: "go.persons", to: registerRoute("persons") },
+  { command: "go.families", to: registerRoute("families") },
+  { command: "go.places", to: { view: "places" } },
+  { command: "go.sources", to: { view: "sources" } },
+  { command: "go.media", to: { view: "media" } },
+  { command: "go.kinship", to: { view: "kinship" } },
+  { command: "go.numbers", to: { view: "numbers" } },
+  { command: "go.sanity", to: { view: "sanity" } },
+  { command: "go.settings", to: { view: "settings" } },
 ];
 
 /** The keys that lead to a section of the sidebar. */
-export const GO_COMMAND: ReadonlyMap<NavView, CommandId> = new Map(
-  GO_TARGETS.map((go) => [go.view, go.command])
+export const GO_COMMAND: ReadonlyMap<ViewName, CommandId> = new Map(
+  GO_TARGETS.flatMap(({ command, to }) =>
+    "mode" in to ? [] : [[to.view, command] as const]
+  )
 );
 
-const GoTarget = ({ command, view }: { command: CommandId; view: NavView }) => {
+const GoTarget = ({ command, to }: GoPlace) => {
   useCommand(command, () => {
-    navigate({ view });
+    navigate(to);
   });
   return null;
 };

@@ -8,7 +8,7 @@ import { updateRegisterFilter } from "../../components/filters/store";
 import { DrillSource, markDrill } from "../../components/morph";
 import { useLocale, useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
-import { formatRoute } from "../../state/router";
+import { registerRoute, formatRoute } from "../../state/router";
 import { PERSONS_REGISTER } from "../persons/filters";
 import { followTreeLink } from "../tree/root";
 import { clearPointedMark, usePointedMark } from "./point";
@@ -108,7 +108,7 @@ const yearsUnder = (band: FamilyBand): number[] => {
 const bandSlot = (group: BandGroup): string => `band:${group.key}`;
 
 /** Asked for anew each time: an address names the open project. */
-const personsHref = (): string => formatRoute({ view: "persons" });
+const personsHref = (): string => formatRoute(registerRoute("persons"));
 
 /**
  * Where the group leads: a line to its founder's tree, a name to the
@@ -135,6 +135,8 @@ const followGroup = (
 };
 
 interface FamilyBandProps {
+  /** Whose lives it shows, as a tree of their own; everybody when left out. */
+  of?: TreeSnapshot;
   /** Says how many persons lack a year of birth and so are missing. */
   showUndated?: boolean;
   /** Lower, for a band that stays in sight above other content. */
@@ -148,12 +150,14 @@ interface FamilyBandProps {
  * under the band leads to the line's tree or to the persons of that name.
  */
 export const FamilyBandChart = ({
+  of,
   showUndated = false,
   compact = false,
 }: FamilyBandProps) => {
   const { t } = useTranslation("shell");
   const locale = useLocale();
-  const snapshot = useSnapshot();
+  const everybody = useSnapshot();
+  const snapshot = of ?? everybody;
   const band = useMemo(() => familyBand(snapshot), [snapshot]);
   // The figure pointed at: its years shaded, its persons' births ticked.
   const mark = usePointedMark();
@@ -304,7 +308,7 @@ export const FamilyBandChart = ({
                   data-lit={hot === group.key ? "" : undefined}
                   href={
                     group.founderId
-                      ? formatRoute({ id: group.founderId, view: "tree" })
+                      ? formatRoute({ id: group.founderId, view: "family" })
                       : personsHref()
                   }
                   onBlur={() => {

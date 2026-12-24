@@ -93,6 +93,7 @@ export default {
       hasPortrait: "Tem retrato",
       hasSources: "Tem citações",
       kin: "Parentesco",
+      line: "Linha direta",
       private: "Privada",
       recent: "Alterada nos últimos 30 dias",
       sex: "Sexo",
@@ -104,6 +105,10 @@ export default {
       label: "Também escrito como",
       use_one: "Buscar {{spelling}}, {{count}} pessoa",
       use_other: "Buscar {{spelling}}, {{count}} pessoas",
+    },
+    line: {
+      ancestors: "Antepassados",
+      descendants: "Descendentes",
     },
     kin: {
       blood: "Parente",
@@ -118,6 +123,7 @@ export default {
     presets: {
       all: "Todas",
       circle: "Círculo social",
+      line: "Linha direta",
       living: "Vivas",
       noBirthDate: "Sem data de nascimento",
       noParents: "Sem pais",

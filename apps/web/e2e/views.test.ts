@@ -32,7 +32,7 @@ import { t } from "./harness/text";
 // request to another host, so "the title shows" covers more than it says.
 const VIEWS = [
   ["/overview", "shell:nav.overview"],
-  ["/tree", "shell:nav.tree"],
+  ["/family", "shell:nav.family"],
   ["/persons", "shell:nav.persons"],
   ["/families", "shell:nav.families"],
   ["/places", "shell:nav.places"],
@@ -101,7 +101,7 @@ e2e("a profile leads to the person's tree", async (app) => {
     "Johann Gottlieb Lindner"
   );
   await button(page, t("persons:detail.showInTree")).click();
-  await expect(pageTitle(page, t("shell:nav.tree"))).toBeVisible();
+  await expect(pageTitle(page, t("shell:nav.family"))).toBeVisible();
 });
 
 e2e("a profile leads to the family of the parents", async (app) => {
@@ -146,7 +146,7 @@ e2e(
   { viewport: PHONE },
   async (app) => {
     const { page } = app;
-    await openRoute(app, "/tree", t("shell:nav.tree"));
+    await openRoute(app, "/family", t("shell:nav.family"));
     const mode = (name: string) =>
       button(page, `${t("shell:tree.mode")}: ${t(`shell:tree.modes.${name}`)}`);
     await mode("graph").click();
@@ -158,8 +158,8 @@ e2e(
 e2e("a link to a fan chart shows the generations it names", async (app) => {
   const page = await openRoute(
     app,
-    `/tree/fan/${app.demo.personId("Sabine Wolf")}?generations=7`,
-    t("shell:nav.tree")
+    `/family/fan/${app.demo.personId("Sabine Wolf")}?generations=7`,
+    t("shell:nav.family")
   );
   await button(page, t("graph:toolbar.options")).click();
   const generations = combobox(page, t("fan:generations.label"));
@@ -241,8 +241,8 @@ e2e("the circle of a person is a kind of tree", async (app) => {
   const name = "Johann Gottlieb Lindner";
   await openRoute(
     app,
-    `/tree/graph/${app.demo.personId(name)}`,
-    t("shell:nav.tree")
+    `/family/graph/${app.demo.personId(name)}`,
+    t("shell:nav.family")
   );
   // In the graph, "Umfeld" puts dots under the cards of whoever has one.
   await button(page, t("graph:toolbar.options")).click();
@@ -285,8 +285,8 @@ e2e(
     const name = "Johann Gottlieb Lindner";
     await openRoute(
       app,
-      `/tree/circle/${app.demo.personId(name)}`,
-      t("shell:nav.tree")
+      `/family/circle/${app.demo.personId(name)}`,
+      t("shell:nav.family")
     );
     await byRoleStarting(page, "button", t("graph:panel.title")).click();
     await expect(dialog(page, t("graph:panel.title"))).toBeVisible();
@@ -486,8 +486,8 @@ e2e("only a link offers a new tab in the context menu", async (app) => {
   const name = "Friedrich Wilhelm Brandt";
   await openRoute(
     app,
-    `/tree/graph/${app.demo.personId(name)}`,
-    t("shell:nav.tree")
+    `/family/graph/${app.demo.personId(name)}`,
+    t("shell:nav.family")
   );
   await byRole(page, "group", t("graph:canvas.label", { name })).dispatchEvent(
     "contextmenu"

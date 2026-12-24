@@ -24,13 +24,13 @@ const FATHER = "Dieter Wolf";
 
 e2e("a tree fills the screen and leads on to other persons", async (app) => {
   const { page } = app;
-  const title = pageTitle(page, t("shell:nav.tree"));
+  const title = pageTitle(page, t("shell:nav.family"));
   const canvas = (name: string) =>
     byRole(page, "group", t("graph:canvas.label", { name }));
   await openRoute(
     app,
-    `/tree/graph/${app.demo.personId(SABINE)}`,
-    t("shell:nav.tree")
+    `/family/graph/${app.demo.personId(SABINE)}`,
+    t("shell:nav.family")
   );
   await button(page, t("common:canvas.fullView")).click();
   await expect(button(page, t("common:canvas.leaveFullView"))).toBeVisible();
@@ -55,8 +55,8 @@ e2e("the way to a profile ends the full view", async (app) => {
   const { page } = app;
   await openRoute(
     app,
-    `/tree/graph/${app.demo.personId(SABINE)}`,
-    t("shell:nav.tree")
+    `/family/graph/${app.demo.personId(SABINE)}`,
+    t("shell:nav.family")
   );
   // The key comes with the picture it is for.
   await expect(button(page, t("common:canvas.fullView"))).toBeVisible();

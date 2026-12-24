@@ -13,14 +13,14 @@ import { IconButton } from "../../components/icon-button";
 import { useTranslation } from "../../i18n";
 import { usePlayheadValue } from "../../lib/playhead";
 import type { Playhead } from "../../lib/playhead";
-import { livingCurve } from "./lives";
-import type { Life, Span } from "./lives";
+import { livingCurve } from "./years";
+import type { Span } from "./years";
 
 const CURVE_STEPS = 120;
 const CURVE_HEIGHT = 24;
 
 /** How many were alive over the years, as a hill above the slider. */
-const Curve = ({ lives, span }: { lives: readonly Life[]; span: Span }) => {
+const Curve = ({ lives, span }: { lives: readonly Span[]; span: Span }) => {
   const path = useMemo(() => {
     const counts = livingCurve(lives, span, CURVE_STEPS);
     const most = Math.max(1, ...counts);
@@ -44,23 +44,23 @@ const Curve = ({ lives, span }: { lives: readonly Life[]; span: Span }) => {
 interface TimeBarProps {
   playhead: Playhead;
   span: Span;
-  lives: readonly Life[];
-  /** Whether the map shows one year, not all times. */
+  lives: readonly Span[];
+  /** Whether one year is looked at, not all times. */
   timed: boolean;
-  /** What is on the map, in a few words. */
+  /** How many are seen, in a few words. */
   summary: string;
   onPlay: () => void;
   onPause: () => void;
   /** The hand is on the slider: every year on the way is shown. */
   onYear: (year: number) => void;
-  /** The hand let go: the map stays at this year. */
+  /** The hand let go: the lens stays at this year. */
   onYearChosen: (year: number) => void;
   onAllTimes: () => void;
 }
 
 /**
- * The years of a map, under it: play them, go to one, or see all times at
- * once. It belongs to the picture and stays with it in the full view.
+ * The years under a lens: play them, go to one, or see all times at once.
+ * They belong to the picture and stay with it in the full view.
  */
 export const TimeBar = ({
   playhead,

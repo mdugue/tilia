@@ -17,7 +17,7 @@ export default {
     sanity: "Checks",
     settings: "Settings",
     sources: "Sources",
-    tree: "Family tree",
+    family: "Family",
   },
   /** The title of the tab and the window, before the project's name. */
   pageTitle: {
@@ -27,6 +27,9 @@ export default {
   },
   numbers: {
     title: "The family in figures",
+    among: "Who is counted",
+    amongAll: "Everyone",
+    amongFiltered: "{{count, number}} filtered",
     life: "Lives",
     families: "Families",
     fromHome: "Seen from {{name}}",
@@ -276,7 +279,7 @@ export default {
       list: "In a list",
       record: "On a record’s page",
       edit: "While editing",
-      tree: "In the tree",
+      tree: "In Family",
       desktop: "In the desktop app’s menu",
     },
   },
@@ -297,7 +300,7 @@ export default {
     },
     go: {
       overview: "Overview",
-      tree: "Family tree",
+      family: "Family",
       persons: "People",
       families: "Families",
       places: "Places",
@@ -327,11 +330,14 @@ export default {
       cancel: "Discard",
     },
     tree: {
+      list: "List",
       graph: "Tree",
       fan: "Fan",
       pedigree: "Pedigree",
       circle: "Associates",
       map: "Map",
+      time: "Time",
+      all: "Show everyone as dots",
       move: "To the next person",
       root: "Make the root person",
       preview: "Show or hide preview",
@@ -349,12 +355,15 @@ export default {
       newProject: "New Project…",
       openFile: "Open File…",
       projects: "All Projects…",
-      views: "Sidebar sections, 1 to 8",
+      views: "Sidebar sections, 1 to 9",
       back: "Back",
       forward: "Forward",
       up: "Enclosing Level",
       quit: "Quit",
     },
+  },
+  lens: {
+    group: "Rows of the list",
   },
   recent: {
     kind: {
@@ -370,14 +379,16 @@ export default {
     editTitle: "Edit family tree",
     empty: "This project is still empty",
     emptyHint:
-      "Once there are people, the tree shows their ancestors, partners and descendants.",
+      "Once there are people, you see them here as a list, a tree, a map and on a timeline.",
     mode: "View",
     modes: {
       circle: "Associates",
       fan: "Fan",
       graph: "Tree",
+      list: "List",
       map: "Map",
       pedigree: "Pedigree",
+      time: "Time",
     },
   },
   redo: { nothing: "Nothing to redo" },

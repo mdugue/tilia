@@ -20,8 +20,8 @@ const EMILIE = "Emilie Auguste Lindner";
 e2e("the tree becomes a map, and the map leads back into it", async (app) => {
   const page = await openRoute(
     app,
-    `/tree/graph/${app.demo.personId(JOHANNA)}`,
-    t("shell:nav.tree")
+    `/family/graph/${app.demo.personId(JOHANNA)}`,
+    t("shell:nav.family")
   );
   await page.keyboard.press("5");
   await expect(byRole(page, "radio", t("shell:tree.modes.map"))).toBeChecked();
@@ -32,7 +32,7 @@ e2e("the tree becomes a map, and the map leads back into it", async (app) => {
   await linkStarting(map, "Sabine Wolf").click();
   await expect
     .poll(() => routeOf(page))
-    .toBe(`/tree/map/${app.demo.personId("Sabine Wolf")}`);
+    .toBe(`/family/map/${app.demo.personId("Sabine Wolf")}`);
   await page.keyboard.press("1");
   await expect(
     byRole(page, "radio", t("shell:tree.modes.graph"))
@@ -42,8 +42,8 @@ e2e("the tree becomes a map, and the map leads back into it", async (app) => {
 e2e("a year in the address shows who was alive, and where", async (app) => {
   const page = await openRoute(
     app,
-    `/tree/map/${app.demo.personId(JOHANNA)}?people=all&year=1850`,
-    t("shell:nav.tree")
+    `/family/map/${app.demo.personId(JOHANNA)}?people=all&year=1850`,
+    t("shell:nav.family")
   );
   const year = byRole(page, "slider", t("graph:map.year"));
   await expect(year).toHaveAttribute("aria-valuetext", "1850");

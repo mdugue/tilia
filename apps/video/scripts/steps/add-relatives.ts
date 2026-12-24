@@ -50,7 +50,7 @@ export const ADD_RELATIVES: Recording = {
   ready: async (session) => {
     await treeOf(session).waitFor();
   },
-  route: "/tree",
+  route: "/family",
   steps: async (session) => {
     const { click, mark, page, pause, stepAside, t } = session;
     await pause(2400);
@@ -83,7 +83,7 @@ export const ADD_RELATIVES: Recording = {
     );
     await stepAside("aside-save", QUIET_ON_TREE);
     await page
-      .getByRole("heading", { level: 1, name: t("shell:nav.tree") })
+      .getByRole("heading", { level: 1, name: t("shell:nav.family") })
       .waitFor();
     await mark("saved", treeOf(session));
     await pause(4600);
