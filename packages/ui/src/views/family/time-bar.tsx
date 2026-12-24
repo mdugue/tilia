@@ -92,7 +92,8 @@ export const TimeBar = ({ clock, span }: { clock: Clock; span: Span }) => {
           onValueChange={seek}
           onValueCommit={choose}
           step={1}
-          value={timed ? year : span.from}
+          // All times: everything up to today.
+          value={timed ? year : span.to}
         >
           <SliderControl>
             <SliderTrack>

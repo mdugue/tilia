@@ -13,6 +13,9 @@
 - **The filter of the family ends with the session.** A tree half pale because of last week's filter looks broken. Other registers keep theirs.
 - **"Alle" is the tree of everybody, each person a dot** (`views/everyone`): the net of the poster "Alle" with room for a dot. It is a switch in the tree, "Umgebung | Alle", not a lens of its own, since it answers the same question for more persons. The map uses the same dots where a place has more than twelve persons.
 - **The time** (`views/time`) shows lives as bars; the nearest to the person in the centre stand on top.
+- **One colour per surname** (`views/family/stems.ts`) wherever everybody is shown (Alle, map, time): the eight most frequent, taken from the whole project, so that a filter changes no colour. The names stand in the second line of the toolbar, are the legend and filter by a press.
+- **Nothing in the toolbar moves** from one lens to the next: lenses, search, filter, years, always in this order; what belongs to one lens has the second line, where the list has its views.
+- **Enter in the search goes to the next match** in every picture, Shift+Enter back.
 - **Nothing is edited in the list, the map and the time.** Tree, fan, pedigree and Umfeld keep their edit mode.
 - **One answer to "who lived then"** (`views/family/years.ts`): bars, map, list and pale persons ask it, so a number never differs between lenses.
 

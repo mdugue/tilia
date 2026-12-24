@@ -28,6 +28,7 @@ import type { LensChrome } from "../family/chrome";
 import { useFamilyClock } from "../family/clock";
 import type { Clock } from "../family/clock";
 import { useFamilyFilter } from "../family/filter";
+import { stemsOf } from "../family/stems";
 import { halfYearOf, today } from "../family/years";
 import { useCarried } from "../tree/carry";
 import { LifeCard } from "../tree/life-card";
@@ -42,7 +43,6 @@ import {
   originsOf,
   sceneAt,
   spotsOf,
-  straightLine,
   trailsOf,
 } from "./lives";
 import type { Life, YearScene } from "./lives";
@@ -189,10 +189,7 @@ const Persons = ({
   const drawing = useRef<HTMLSpanElement>(null);
   useCarried(drawing, REST);
   const { timed, playhead, wayYears } = years;
-  const line = useMemo(
-    () => straightLine(snapshot, rootId),
-    [snapshot, rootId]
-  );
+  const { rows } = useFamilyFilter();
   const nameOf = useCallback(
     (placeId: string) => snapshot.places.get(placeId)?.name ?? "",
     [snapshot]
@@ -204,10 +201,10 @@ const Persons = ({
       <PlaceMarks
         gatherings={timed ? scene.gatherings : data.origins}
         hrefOf={hrefOf}
-        line={line}
         nameOf={nameOf}
         onOpen={onOpen}
         rootId={rootId}
+        stemOf={stemsOf(rows).of}
         weight={data.weight}
       />
       {scene.ways.slice(0, WAY_FACES).map((life) => (

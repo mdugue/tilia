@@ -126,9 +126,13 @@ export default {
     reach: "Étendue affichée",
   },
   found: {
-    inside: "{{found}} sur {{count, number}} à l’écran correspondent",
-    outside_one: "{{count, number}} de plus en dehors",
-    outside_other: "{{count, number}} de plus en dehors",
+    inside: "{{found}} résultats sur {{count, number}} à l’écran",
+    next: "Résultat suivant",
+    previous: "Résultat précédent",
+    showAll: "Tout afficher",
+  },
+  stems: {
+    label: "Noms de famille",
   },
   time: {
     empty: "Pas encore d’années",

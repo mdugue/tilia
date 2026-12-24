@@ -16,8 +16,9 @@ import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
 import type { LensChrome } from "../family/chrome";
+import { useFamilyFilter } from "../family/filter";
 import { useHits } from "../family/lit";
-import { PictureTop } from "../family/picture-top";
+import { byStem, stemColour, stemsOf } from "../family/stems";
 import { straightLine } from "../tree-map/lives";
 import { useCarried } from "../tree/carry";
 import { LifeCard } from "../tree/life-card";
@@ -31,8 +32,8 @@ import { dotNear } from "./layout";
 import type { Dot, Everyone } from "./layout";
 import { useEveryone } from "./use-everyone";
 
-/** Room over the picture for the switch that stands there, as a share of it. */
-const HEADROOM = 0.08;
+/** Room around the picture, as a share of its height. */
+const HEADROOM = 0.03;
 /** From here the picture is close enough to tell one dot from the next. */
 const READ_ZOOM = 1.6;
 /** A small family is not blown up to fill the frame. */
@@ -48,23 +49,30 @@ const AROUND = 60;
 const dotPath = (dots: readonly Dot[]): string =>
   dots.map(({ x, y }) => `M${x.toFixed(1)} ${y.toFixed(1)}h0`).join("");
 
+/** The lines that join the persons of a straight line. */
+const threadsOf = (
+  threads: Everyone["threads"],
+  line: ReadonlySet<string>
+): string =>
+  threads
+    .filter(({ of, to }) => of !== null && line.has(of) && line.has(to))
+    .map(({ d }) => d)
+    .join("");
+
 /** The dots and lines in the few strokes they are drawn with. */
 const strokesOf = (
   { dots, threads }: Everyone,
   line: ReadonlySet<string>,
-  hits: ReadonlySet<string> | null
+  hits: ReadonlySet<string> | null,
+  stemOf: (personId: string) => number
 ) => {
   const isLit = ({ personId }: Dot): boolean => hits?.has(personId) ?? true;
   return {
-    lineDots: dotPath(
-      dots.filter((dot) => line.has(dot.personId) && isLit(dot))
+    lit: byStem(dots.filter(isLit), ({ personId }) => stemOf(personId)).map(
+      ({ items, stem }) => ({ d: dotPath(items), stem })
     ),
-    lit: dotPath(dots.filter((dot) => !line.has(dot.personId) && isLit(dot))),
     pale: dotPath(dots.filter((dot) => !isLit(dot))),
-    straight: threads
-      .filter(({ of, to }) => of !== null && line.has(of) && line.has(to))
-      .map(({ d }) => d)
-      .join(""),
+    straight: threadsOf(threads, line),
     threads: threads.map(({ d }) => d).join(""),
   };
 };
@@ -74,10 +82,13 @@ const DotLink = ({
   dot,
   href,
   isRoot,
+  named,
 }: {
   dot: Dot;
   href: string;
   isRoot: boolean;
+  /** Under the pointer: the name stands there before the card comes. */
+  named: boolean;
 }) => {
   const labels = useLabels();
   const { personId, x, y } = dot;
@@ -88,6 +99,7 @@ const DotLink = ({
       aria-current={isRoot ? "true" : undefined}
       aria-label={[name, dates].filter(Boolean).join(", ")}
       className="urahn-dot"
+      data-named={named ? "" : undefined}
       data-person-id={personId}
       draggable={false}
       lead={isRoot}
@@ -105,7 +117,7 @@ const DotLink = ({
       style={{ left: x, top: y }}
       value={personId}
     >
-      {isRoot ? <span className="urahn-dot-name">{name}</span> : null}
+      {isRoot || named ? <span className="urahn-dot-name">{name}</span> : null}
     </CanvasItem>
   );
 };
@@ -120,6 +132,8 @@ const EveryoneCanvas = ({
   const { t } = useTranslation("graph");
   const snapshot = useSnapshot();
   const hits = useHits();
+  const { rows } = useFamilyFilter();
+  const stems = stemsOf(rows);
   const hrefOf = useTreeHref();
   const { dots, height, width } = everyone;
   const drawing = useRef<SVGSVGElement>(null);
@@ -131,8 +145,16 @@ const EveryoneCanvas = ({
     [snapshot, rootId]
   );
   const strokes = useMemo(
-    () => strokesOf(everyone, line, hits),
-    [everyone, line, hits]
+    () => strokesOf(everyone, line, hits, stems.of),
+    [everyone, line, hits, stems]
+  );
+  // The ancestors and descendants of the person under the pointer.
+  const traced = useMemo(
+    () =>
+      pointed && pointed !== rootId
+        ? threadsOf(everyone.threads, straightLine(snapshot, pointed))
+        : "",
+    [everyone, pointed, rootId, snapshot]
   );
   const linked = useMemo(() => {
     const found = hits ? [...hits].slice(0, LINKS) : [];
@@ -213,6 +235,13 @@ const EveryoneCanvas = ({
         aria-hidden="true"
         className="urahn-everyone"
         onPointerDown={point}
+        onPointerLeave={(event) => {
+          // Onto the link that stands over the dot: still the same person.
+          const to = event.relatedTarget;
+          if (!(to instanceof Element && to.closest(".urahn-dot"))) {
+            setPointed(null);
+          }
+        }}
         onPointerMove={point}
         ref={drawing}
         style={{ height, width }}
@@ -221,12 +250,22 @@ const EveryoneCanvas = ({
         <rect data-ground="" height={height} width={width} />
         <g data-everyone="">
           <path d={strokes.threads} data-stroke="thread" />
+          <path
+            className="urahn-appear"
+            d={strokes.straight}
+            data-stroke="line"
+            key={rootId}
+          />
+          {traced ? <path d={traced} data-stroke="traced" /> : null}
           <path d={strokes.pale} data-stroke="pale" />
-          <path d={strokes.lit} data-stroke="lit" />
-        </g>
-        <g className="urahn-appear" data-everyone="" key={rootId}>
-          <path d={strokes.straight} data-stroke="line" />
-          <path d={strokes.lineDots} data-stroke="line-dot" />
+          {strokes.lit.map(({ d, stem }) => (
+            <path
+              d={d}
+              data-stroke="lit"
+              key={stem}
+              style={{ stroke: stemColour(stem) }}
+            />
+          ))}
         </g>
       </svg>
       {dots
@@ -237,6 +276,7 @@ const EveryoneCanvas = ({
             href={hrefOf(dot.personId)}
             isRoot={dot.personId === rootId}
             key={dot.personId}
+            named={dot.personId === pointed}
           />
         ))}
     </Canvas>
@@ -257,10 +297,6 @@ export const EveryonePage = ({
 }) => {
   const { t } = useTranslation("graph");
   const everyone = useEveryone();
-  const shown = useMemo(
-    () => new Set(everyone?.dots.map(({ personId }) => personId)),
-    [everyone]
-  );
   useTreeAhead(rootId);
   return (
     <Page {...chrome} variant="flush">
@@ -272,7 +308,6 @@ export const EveryonePage = ({
             {t("status.computing")}
           </output>
         )}
-        <PictureTop reach shown={shown} />
         <LifeCard personId={rootId} />
       </div>
     </Page>

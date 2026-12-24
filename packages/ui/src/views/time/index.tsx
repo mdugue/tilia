@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
-import type { RefObject } from "react";
+import type { CSSProperties, RefObject } from "react";
 
 import { prefersReducedMotion } from "../../components/canvas/canvas";
 import { useListVirtualizer } from "../../components/data-table/use-list-virtualizer";
@@ -30,6 +30,7 @@ import { useFamilyClock } from "../family/clock";
 import { useFamilyFilter } from "../family/filter";
 import { usePale } from "../family/lit";
 import { allYearsOf } from "../family/rows";
+import { stemColour, stemsOf } from "../family/stems";
 import { useCarried } from "../tree/carry";
 import { LifeCard } from "../tree/life-card";
 import { useTreeAhead, useTreeHref } from "../tree/root";
@@ -83,16 +84,23 @@ interface Scale {
   width: number;
 }
 
+const stemStyle = (stem: number): CSSProperties =>
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React's style type knows no custom properties
+  ({ "--stem": stemColour(stem) }) as CSSProperties;
+
 const LifeBar = ({
   bar,
   top,
   isRoot,
   href,
+  stem,
 }: {
   bar: Bar;
   top: number;
   isRoot: boolean;
   href: string;
+  /** The colour of their surname. */
+  stem: number;
 }) => {
   const labels = useLabels();
   const { personId, width, x, years } = bar;
@@ -119,6 +127,7 @@ const LifeBar = ({
           openPersonMenu(personId, event);
         }}
         payload={personId}
+        style={stemStyle(stem)}
       >
         <span className="truncate">{name}</span>
       </HoverCardTrigger>
@@ -184,7 +193,8 @@ const Lives = ({ rootId }: { rootId: string }) => {
   const snapshot = useSnapshot();
   const labels = useLabels();
   const hrefOf = useTreeHref();
-  const { matching } = useFamilyFilter();
+  const { matching, rows } = useFamilyFilter();
+  const stems = stemsOf(rows);
   const { span, timed } = useFamilyClock();
   const scrollRef = useRef<HTMLDivElement>(null);
   const drawing = useRef<HTMLSpanElement>(null);
@@ -279,6 +289,7 @@ const Lives = ({ rootId }: { rootId: string }) => {
                 href={hrefOf(bar.personId)}
                 isRoot={bar.personId === rootId}
                 key={bar.personId}
+                stem={stems.of(bar.personId)}
                 top={start}
               />
             ))

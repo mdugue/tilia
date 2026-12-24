@@ -125,9 +125,13 @@ export default {
     reach: "How much is shown",
   },
   found: {
-    inside: "{{found}} of {{count, number}} shown match",
-    outside_one: "{{count, number}} more outside",
-    outside_other: "{{count, number}} more outside",
+    inside: "{{found}} of {{count, number}} matches shown",
+    next: "Next match",
+    previous: "Previous match",
+    showAll: "Show all",
+  },
+  stems: {
+    label: "Surnames",
   },
   time: {
     empty: "No years yet",

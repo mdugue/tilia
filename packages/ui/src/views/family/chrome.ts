@@ -7,6 +7,8 @@ export interface LensChrome {
   subtitle?: string;
   /** The person in the centre. */
   lead: ReactNode;
+  /** The search has a sign in the toolbar. */
+  ownSearch: boolean;
   actions: ReactNode;
   /** The lenses, the search and the filter: at the same place in each. */
   toolbar: ReactNode;

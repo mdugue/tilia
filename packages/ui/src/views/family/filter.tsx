@@ -39,6 +39,8 @@ interface FamilyFilter {
   /** The search text as typed. */
   query: string;
   search: SearchResult | null;
+  /** Whether the matches are those of the text as it stands now. */
+  settled: boolean;
   context: FilterContext<PersonRow>;
   /** Whether there is anything to reset: a search, a filter. */
   canReset: boolean;
@@ -136,12 +138,14 @@ export const FamilyFilterProvider = ({
       reset,
       rows,
       search,
+      settled: query === deferred,
       visible: alive,
       year,
     }),
     [
       canReset,
       context,
+      deferred,
       glideKey,
       query,
       reset,

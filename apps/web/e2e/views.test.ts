@@ -1,6 +1,6 @@
 import type { Locator } from "@playwright/test";
 
-import { PHONE } from "./harness/app";
+import { PHONE, routeOf } from "./harness/app";
 import type { App } from "./harness/app";
 import { e2e, expect } from "./harness/e2e";
 import { DEMO_PERSONS } from "./harness/fixtures";
@@ -145,16 +145,15 @@ e2e("a person is edited on a phone", { viewport: PHONE }, async (app) => {
 });
 
 e2e(
-  "a phone picks the kind of tree from a menu",
+  "a phone changes the lens with one tap",
   { viewport: PHONE },
   async (app) => {
     const { page } = app;
     await openRoute(app, "/family", t("shell:nav.family"));
-    const mode = (name: string) =>
-      button(page, `${t("shell:tree.mode")}: ${t(`shell:tree.modes.${name}`)}`);
-    await mode("graph").click();
-    await byRole(page, "menuitemradio", t("shell:tree.modes.fan")).click();
-    await expect(mode("fan")).toBeVisible();
+    const fan = byRole(page, "radio", t("shell:tree.modes.fan"));
+    await fan.click();
+    await expect(fan).toBeChecked();
+    await expect.poll(() => routeOf(page)).toMatch(/^\/family\/fan/u);
   }
 );
 
@@ -504,9 +503,10 @@ e2e(
   { viewport: PHONE },
   async (app) => {
     const page = await openRoute(app, "/family/list", t("shell:nav.family"));
-    await byRole(page, "searchbox", t("registers:persons.search")).fill(
-      "Sabine Wolf"
-    );
+    await button(page, t("registers:persons.search")).click();
+    const search = byRole(page, "searchbox", t("registers:persons.search"));
+    await expect(search).toBeFocused();
+    await search.fill("Sabine Wolf");
     const row = linkStarting(
       byRole(page, "list", t("shell:nav.persons")),
       "Wolf, Sabine"

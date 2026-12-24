@@ -116,7 +116,7 @@ export const GraphPage = ({
               <GraphCanvas graph={graph} focusName={labels.person(focusId)} />
             </div>
           ) : null}
-          <PictureTop reach shown={shown} />
+          <PictureTop shown={shown} />
           {viewMenu.floating}
           <StatusNote status={status} onRetry={retry} />
           <GraphLifeCard focusId={focusId} />

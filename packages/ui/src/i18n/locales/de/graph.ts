@@ -126,9 +126,13 @@ export default {
     reach: "Wie viel zu sehen ist",
   },
   found: {
-    inside: "{{found}} von {{count, number}} im Bild passen",
-    outside_one: "{{count, number}} weitere Person außerhalb",
-    outside_other: "{{count, number}} weitere außerhalb",
+    inside: "{{found}} von {{count, number}} Treffern im Bild",
+    next: "Nächster Treffer",
+    previous: "Vorheriger Treffer",
+    showAll: "Alle zeigen",
+  },
+  stems: {
+    label: "Familiennamen",
   },
   time: {
     empty: "Noch keine Jahreszahlen",

@@ -1,14 +1,21 @@
 import { Toggle } from "@ui-sdk/react/toggle";
-import { CalendarRangeIcon, XIcon } from "lucide-react";
+import { CalendarRangeIcon, SearchIcon, XIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { flushSync } from "react-dom";
+import { create } from "zustand";
 
 import { SearchField } from "../../components/data-table/toolbar";
 import { FilterBar } from "../../components/filters/filter-bar";
 import { IconButton } from "../../components/icon-button";
 import { useTranslation } from "../../i18n";
+import { focusSearch } from "../../keys/targets";
+import { useIsMobile } from "../../lib/use-media-query";
+import { lensOf, useRoute } from "../../state/router";
 import { useTreeEditing } from "../tree/root";
 import { useFamilyClock } from "./clock";
 import { setFamilyQuery, useFamilyFilter } from "./filter";
+import { FindSteps, useFindSteps } from "./find-steps";
+import { LensRow, useStemsFilter } from "./lens-row";
 import { LensSwitch } from "./lens-switch";
 import { setFamilyYear } from "./year";
 import { useLivesByYears, useYearsOpen } from "./year-bar";
@@ -64,11 +71,14 @@ const YearsToggle = () => {
   const byYears = useLivesByYears();
   const open = useYearsOpen((state) => state.open);
   const { allTimes, span, timed } = useFamilyClock();
-  if (byYears || !span) {
+  if (!span) {
     return null;
   }
   return (
     <Toggle
+      // The map and the time have the years anyway; its place stays free, so
+      // that nothing in the bar moves from one lens to the next.
+      className={byYears ? "invisible max-md:hidden" : undefined}
       onPressedChange={(pressed) => {
         useYearsOpen.setState({ open: pressed });
         if (!pressed) {
@@ -83,11 +93,45 @@ const YearsToggle = () => {
   );
 };
 
+/** On a phone: whether the search has its line under the lenses. */
+const useSearchLine = create<{ open: boolean }>(() => ({ open: false }));
+
+const SearchLineToggle = ({
+  locked,
+  open,
+}: {
+  /** Something is searched for: then the line cannot be put away. */
+  locked: boolean;
+  open: boolean;
+}) => {
+  const { t } = useTranslation("registers");
+  return (
+    <Toggle
+      aria-label={t("persons.search")}
+      className="w-10 shrink-0 px-0"
+      disabled={locked}
+      onPressedChange={(next: boolean) => {
+        // Drawn at once: only a field focused within the tap gets the keyboard.
+        flushSync(() => {
+          useSearchLine.setState({ open: next });
+        });
+        if (next) {
+          focusSearch();
+        }
+      }}
+      pressed={open}
+    >
+      <SearchIcon aria-hidden="true" />
+    </Toggle>
+  );
+};
+
 /**
  * The bar under the header, the same in every lens: which one it is, the
- * search and the filter. While the tree is edited there is nothing to
- * search it for, only the places to fill. `filter` and `searchLabel` take
- * the place of the persons' where the rows are families.
+ * search and the filter, from the left in this order, so that nothing moves
+ * when the lens changes or a filter is added. While the tree is edited there
+ * is nothing to search it for, only the places to fill. `filter` and
+ * `searchLabel` take the place of the persons' where the rows are families.
  */
 export const FamilyBar = ({
   filter,
@@ -98,25 +142,49 @@ export const FamilyBar = ({
 }) => {
   const { t } = useTranslation("registers");
   const editing = useTreeEditing();
-  const { canReset, context, query, reset } = useFamilyFilter();
+  const mobile = useIsMobile();
+  const lens = lensOf(useRoute());
+  const { canReset, context, query, reset, year } = useFamilyFilter();
+  const inStems = useStemsFilter();
+  const steps = useFindSteps();
+  const wanted = useSearchLine((state) => state.open);
+  if (editing) {
+    return <LensSwitch />;
+  }
+  const narrowed = canReset || year !== null;
+  const open = !mobile || wanted || narrowed;
+  const inPicture = lens !== "list";
   return (
     <>
       <LensSwitch />
-      {editing ? null : (
+      {mobile ? <SearchLineToggle locked={narrowed} open={open} /> : null}
+      {open ? (
         <>
-          <SearchField
-            className="min-w-24 flex-1 md:ms-auto md:max-w-xs"
-            label={searchLabel ?? t("persons.search")}
-            onChange={setFamilyQuery}
-            value={query}
-          />
+          {/* One width for both, so that the steps push nothing aside. */}
+          <div className="flex min-w-0 items-center max-[359px]:basis-full max-md:flex-1 max-md:basis-[55%] md:max-w-80 md:flex-1 md:basis-52">
+            <SearchField
+              className="min-w-0 flex-1"
+              label={searchLabel ?? t("persons.search")}
+              onChange={setFamilyQuery}
+              onStep={inPicture && canReset ? steps.step : undefined}
+              value={query}
+            />
+            {inPicture && steps.searching ? <FindSteps steps={steps} /> : null}
+          </div>
           {filter ?? (
-            <FilterBar canReset={canReset} context={context} onReset={reset} />
+            <FilterBar
+              // The search field empties itself.
+              canReset={context.filters.length > (inStems ? 1 : 0)}
+              context={context}
+              onReset={reset}
+              shownElsewhere={inStems ? "surname" : undefined}
+            />
           )}
           <YearChip />
           <YearsToggle />
         </>
-      )}
+      ) : null}
+      <LensRow />
     </>
   );
 };

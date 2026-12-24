@@ -113,7 +113,7 @@ export const PersonsList = ({
       toolbar={
         <>
           {chrome.toolbar}
-          <div className="flex min-w-0 basis-full items-center gap-2 max-md:flex-wrap">
+          <div className="flex min-w-0 basis-full items-center gap-2">
             <ListGroup />
             <PresetBar context={context} presets={presets} />
           </div>

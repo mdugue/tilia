@@ -13,6 +13,8 @@ const DOT = 3.5;
 const MANY_TIES = 30;
 const LOUD = 0.55;
 const QUIET = 0.09;
+/** A line across the whole screen is quieter still: it says less. */
+const FAR = 420;
 
 /**
  * All times at once: from the places of the parents to those of their
@@ -36,13 +38,14 @@ export const overviewPaint =
     }
     context.lineCap = "round";
     context.strokeStyle = inks.quiet;
-    context.globalAlpha = Math.max(
-      QUIET,
-      LOUD * Math.min(1, MANY_TIES / ties.length)
-    );
+    const loud = Math.max(QUIET, LOUD * Math.min(1, MANY_TIES / ties.length));
     for (const { count, from, to } of ties) {
+      const start = at(from);
+      const end = at(to);
+      const length = Math.hypot(end.x - start.x, end.y - start.y);
+      context.globalAlpha = loud * Math.min(1, FAR / Math.max(length, 1));
       context.lineWidth = widthFor(count);
-      traceArc(context, arcUntil(arcBetween(at(from), at(to)), grown));
+      traceArc(context, arcUntil(arcBetween(start, end), grown));
     }
     context.globalAlpha = 1;
     let from = root?.origin;

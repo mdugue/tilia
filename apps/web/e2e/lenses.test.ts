@@ -39,7 +39,7 @@ e2e("a search goes along from the list into the tree", async (app) => {
   await expect(
     byRole(page, "group", t("graph:canvas.label", { name: SABINE }))
   ).toBeVisible();
-  await button(page, t("graph:found.outside", { count: 1 })).click();
+  await button(page, t("graph:found.showAll")).click();
   const everyone = byRole(
     page,
     "group",
@@ -70,6 +70,46 @@ e2e(
       .toBe(`/family/time/${app.demo.personId(JOHANNA)}`);
   }
 );
+
+e2e("Enter goes from one match to the next in the tree", async (app) => {
+  const page = await openRoute(
+    app,
+    `/family/graph/${app.demo.personId(SABINE)}`,
+    t("shell:nav.family")
+  );
+  const search = byRole(page, "searchbox", t("registers:persons.search"));
+  await search.fill("Engelhardt");
+  await expect(button(page, t("graph:found.next"))).toBeEnabled();
+  await search.press("Enter");
+  await expect
+    .poll(() => routeOf(page))
+    .not.toContain(app.demo.personId(SABINE));
+  const first = routeOf(page);
+  await search.press("Enter");
+  await expect.poll(() => routeOf(page)).not.toBe(first);
+  await search.press("Shift+Enter");
+  await expect.poll(() => routeOf(page)).toBe(first);
+});
+
+e2e("a surname of the legend shows only its persons", async (app) => {
+  const page = await openRoute(
+    app,
+    `/family/time/${app.demo.personId(SABINE)}`,
+    t("shell:nav.family")
+  );
+  const lives = region(page, t("graph:time.label"));
+  await expect(linkStarting(lives, SABINE)).toBeVisible();
+  const name = byRole(page, "group", t("graph:stems.label")).getByRole(
+    "button",
+    { name: /^Engelhardt/u }
+  );
+  await name.click();
+  await expect(name).toHaveAttribute("aria-pressed", "true");
+  await expect(linkStarting(lives, SABINE)).toHaveCount(0);
+  await expect(linkStarting(lives, JOHANNA)).toBeVisible();
+  await name.click();
+  await expect(linkStarting(lives, SABINE)).toBeVisible();
+});
 
 e2e("a year chosen in one lens counts in the list as well", async (app) => {
   const page = await openRoute(

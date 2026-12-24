@@ -126,9 +126,13 @@ export default {
     reach: "Quanto aparece",
   },
   found: {
-    inside: "{{found}} de {{count, number}} na tela correspondem",
-    outside_one: "mais {{count, number}} fora",
-    outside_other: "mais {{count, number}} fora",
+    inside: "{{found}} de {{count, number}} resultados na tela",
+    next: "Próximo resultado",
+    previous: "Resultado anterior",
+    showAll: "Mostrar todos",
+  },
+  stems: {
+    label: "Sobrenomes",
   },
   time: {
     empty: "Ainda não há anos",

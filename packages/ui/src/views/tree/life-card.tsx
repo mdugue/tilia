@@ -30,6 +30,7 @@ import { motionTokens } from "../../lib/css-token";
 import { useLabels } from "../../lib/labels";
 import { useMediaQuery } from "../../lib/use-media-query";
 import { useSnapshot } from "../../state/app";
+import { pictureOf, useRoute } from "../../state/router";
 import { STORAGE_KEYS } from "../../state/storage-keys";
 import { kindOfItem } from "../media/logic";
 import { useJourney, usePlaceVisits } from "../person/detail/life-path";
@@ -261,9 +262,11 @@ const PersonGlance = ({
   personId: string;
   glance: Glance;
 }) => {
-  // On the map the places are there already: here they are only named.
-  const onMap = useLens() === "map";
-  const mapped = journey.stops.length > 0 && !onMap;
+  // Where everybody is shown the picture needs the room (and on the map the
+  // places are there already): here they are only named.
+  const picture = pictureOf(useRoute());
+  const small = picture === "map" || picture === "time" || picture === "all";
+  const mapped = journey.stops.length > 0 && !small;
   return (
     <>
       {mapped ? <LifeMap journey={journey} personId={personId} /> : null}

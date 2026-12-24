@@ -194,13 +194,16 @@ const Lens = ({ rootId }: { rootId: string }) => {
         )}
       </>
     ),
-    lead: (
-      <RootPersonButton
-        label={t("tree.changeRoot")}
-        onChange={showInTree}
-        personId={rootId}
-      />
-    ),
+    // The list is built around nobody.
+    lead:
+      lens === "list" ? null : (
+        <RootPersonButton
+          label={t("tree.changeRoot")}
+          onChange={showInTree}
+          personId={rootId}
+        />
+      ),
+    ownSearch: true,
     // Save joins the header while editing: the person then keeps a line.
     stack: true,
     subtitle: editing ? session.status : count,

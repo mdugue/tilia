@@ -12,6 +12,7 @@ import { openPersonMenu } from "../../components/person-menu";
 import { useLocale, useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import type { Playhead } from "../../lib/playhead";
+import { byStem, stemColour } from "../family/stems";
 import { clustersOf, whereAt } from "./lives";
 import type { Cluster, Gathering, Life } from "./lives";
 
@@ -63,6 +64,8 @@ const CROWD = 12;
 const CROWD_REACH = 38;
 /** Dots stand no further apart than this. */
 const DOT_ROOM = 5;
+/** How much of its room a dot fills. */
+const DOT_SHARE = 1.15;
 /** The angle at which seeds lie in a sunflower: no gaps, no rows. */
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 
@@ -79,38 +82,58 @@ const seeds = (from: number, count: number, room: number): string => {
   return path.join("");
 };
 
+/** The dots of each colour, one colour around the other. */
+const ringsOf = (
+  personIds: readonly string[],
+  stemOf: (personId: string) => number,
+  room: number
+): { d: string; stem: number }[] => {
+  const rings: { d: string; stem: number }[] = [];
+  let from = 0;
+  for (const { items, stem } of byStem(personIds, stemOf)) {
+    rings.push({ d: seeds(from, items.length, room), stem });
+    from += items.length;
+  }
+  return rings;
+};
+
 /**
- * A place with many persons: everyone a dot, as in the tree of everybody.
- * Those of the straight line lie in the middle, in the colour of the lines.
+ * A place with many persons: everyone a dot, as in the tree of everybody,
+ * in the same colours; one name lies around the other like the rings of a
+ * tree, the most frequent in the middle.
  */
 const Crowd = ({
   personIds,
-  line,
+  stemOf,
   room,
 }: {
   personIds: readonly string[];
-  line: ReadonlySet<string>;
+  stemOf: (personId: string) => number;
   room: number;
 }) => {
-  const inLine = personIds.filter((id) => line.has(id)).length;
   const size = Math.ceil(room * Math.sqrt(personIds.length) + room) * 2;
+  const rings = useMemo(
+    () => ringsOf(personIds, stemOf, room),
+    [personIds, stemOf, room]
+  );
   return (
     <svg
       aria-hidden="true"
       className="urahn-map-crowd"
-      strokeWidth={room}
+      strokeWidth={room * DOT_SHARE}
       style={{ height: size, width: size }}
       viewBox={`${-size / 2} ${-size / 2} ${size} ${size}`}
     >
-      <path d={seeds(inLine, personIds.length - inLine, room)} />
-      <path d={seeds(0, inLine, room)} data-line="" />
+      {rings.map(({ d, stem }) => (
+        <path d={d} key={stem} style={{ stroke: stemColour(stem) }} />
+      ))}
     </svg>
   );
 };
 
 interface MarkProps {
-  /** The person in the centre, their ancestors and descendants. */
-  line: ReadonlySet<string>;
+  /** The colour of a person's surname. */
+  stemOf: (personId: string) => number;
   rootId: string;
   hrefOf: (personId: string) => string;
   nameOf: (placeId: string) => string;
@@ -122,7 +145,7 @@ const PlaceMark = ({
   cluster,
   rootId,
   hrefOf,
-  line,
+  stemOf,
   nameOf,
   onOpen,
   room,
@@ -173,7 +196,7 @@ const PlaceMark = ({
           value={`place:${main.placeId}`}
         >
           {crowded ? (
-            <Crowd line={line} personIds={personIds} room={room} />
+            <Crowd stemOf={stemOf} personIds={personIds} room={room} />
           ) : null}
           <span className="urahn-map-chip">
             <span className="max-w-44 truncate">{name}</span>
@@ -201,7 +224,7 @@ const SteadyMark = memo(
   ({ cluster: before, ...a }, { cluster: after, ...b }) =>
     a.rootId === b.rootId &&
     a.room === b.room &&
-    a.line === b.line &&
+    a.stemOf === b.stemOf &&
     a.hrefOf === b.hrefOf &&
     a.nameOf === b.nameOf &&
     a.onOpen === b.onOpen &&

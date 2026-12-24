@@ -125,9 +125,13 @@ export default {
     reach: "Cuánto se ve",
   },
   found: {
-    inside: "Coinciden {{found}} de {{count, number}} a la vista",
-    outside_one: "{{count, number}} más fuera",
-    outside_other: "{{count, number}} más fuera",
+    inside: "{{found}} de {{count, number}} resultados a la vista",
+    next: "Siguiente resultado",
+    previous: "Resultado anterior",
+    showAll: "Mostrar todos",
+  },
+  stems: {
+    label: "Apellidos",
   },
   time: {
     empty: "Todavía no hay años",
