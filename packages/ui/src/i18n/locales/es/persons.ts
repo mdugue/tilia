@@ -320,6 +320,7 @@ export default {
     mapLabel: "Lugares en la vida de {{name}}",
     noCoordinates:
       "Estos lugares aún no tienen coordenadas. Puedes introducirlas en la página de cada lugar.",
+    play: "Reproducir su vida",
     title: "Lugares de su vida",
   },
   ties: {

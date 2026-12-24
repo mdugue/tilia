@@ -1,16 +1,13 @@
 // A tutorial as a video and as its YouTube thumbnail. What it shows and
 // when comes from `plan`; the app part is the recording of
 // `bun run record --video <id>`.
-import { Video } from "@remotion/media";
 import { linearTiming, TransitionSeries } from "@remotion/transitions";
 import { fade } from "@remotion/transitions/fade";
-import { AbsoluteFill, staticFile, useVideoConfig } from "remotion";
+import { useVideoConfig } from "remotion";
 
 import { TUTORIALS } from "../videos";
-import { COLOR, DISPLAY, SANS } from "./brand";
 import type { Lang } from "./lang";
-import { Logo } from "./logo";
-import { Opener } from "./opener";
+import { PaperCover, PaperOpener } from "./paper-opener";
 import { Closing, Gains, Question } from "./scenes";
 import { Screen } from "./screen";
 import { Sound } from "./sound";
@@ -54,13 +51,11 @@ export const TutorialVideo = ({ video, lang }: TutorialProps) => {
           durationInFrames={span("title")}
           name="Title"
         >
-          <Opener
-            flight={tutorial.opener}
-            picture={`openers/${tutorial.id}.${lang}.jpg`}
+          <PaperOpener
+            id={tutorial.id}
             seconds={scene("title").to - scene("title").from}
-            subline={copy.subline}
-            title={copy.title}
             tone={tutorial.tone}
+            words={copy.thumb}
           />
         </TransitionSeries.Sequence>
         <TransitionSeries.Sequence
@@ -126,109 +121,8 @@ export const TutorialVideo = ({ video, lang }: TutorialProps) => {
 export const tutorialFrames = (tutorial: Tutorial, lang: Lang): number =>
   Math.round(plan(tutorial, lang).length * FPS);
 
-const THUMB_WINDOW = { height: 560, width: 600 };
-
-/**
- * The YouTube thumbnail: few words, large enough for a phone, and a part
- * of the recording beside them.
- */
+/** The YouTube thumbnail: where the opening shot lands, with the same words. */
 export const TutorialThumbnail = ({ video, lang }: TutorialProps) => {
-  const tutorial = byId(video);
-  // A still has its own frame rate (1), which `trimBefore` counts in.
-  const { fps } = useVideoConfig();
-  const { at, copy, marks } = plan(tutorial, lang);
-  const { thumb } = tutorial;
-  const page = marks.viewport;
-  return (
-    <AbsoluteFill style={{ background: COLOR.page }}>
-      <div
-        style={{
-          background: COLOR.raised,
-          border: `1px solid ${COLOR.line}`,
-          borderRadius: 22,
-          boxShadow: "0 30px 80px rgba(29, 28, 26, 0.18)",
-          height: THUMB_WINDOW.height,
-          left: 700,
-          overflow: "hidden",
-          position: "absolute",
-          top: 80,
-          width: THUMB_WINDOW.width,
-        }}
-      >
-        <div
-          style={{
-            height: page.height,
-            left: 0,
-            position: "absolute",
-            scale: String(thumb.scale),
-            top: 0,
-            transformOrigin: "0 0",
-            translate: `${THUMB_WINDOW.width / 2 - thumb.x * thumb.scale}px ${THUMB_WINDOW.height / 2 - thumb.y * thumb.scale}px`,
-            width: page.width,
-          }}
-        >
-          <Video
-            muted
-            src={staticFile(recordingOf(tutorial.id, lang))}
-            style={{ height: page.height, width: page.width }}
-            trimBefore={Math.round((at(thumb.at) + thumb.after) * fps)}
-          />
-        </div>
-      </div>
-      <div style={{ left: 72, position: "absolute", top: 150, width: 560 }}>
-        <div
-          style={{
-            color: COLOR.text,
-            fontFamily: DISPLAY,
-            fontSize: 96,
-            fontWeight: 700,
-            letterSpacing: -3,
-            lineHeight: 1,
-          }}
-        >
-          {copy.thumb.lines[0]}
-          <br />
-          {copy.thumb.lines[1]}
-        </div>
-        <div
-          style={{
-            background: COLOR.text,
-            borderRadius: 999,
-            color: COLOR.raised,
-            display: "inline-block",
-            fontFamily: SANS,
-            fontSize: 38,
-            fontWeight: 600,
-            marginTop: 40,
-            padding: "14px 34px",
-          }}
-        >
-          {copy.thumb.tag}
-        </div>
-      </div>
-      <div
-        style={{
-          alignItems: "center",
-          bottom: 56,
-          display: "flex",
-          gap: 16,
-          left: 72,
-          position: "absolute",
-        }}
-      >
-        <Logo size={52} />
-        <div
-          style={{
-            color: COLOR.text,
-            fontFamily: DISPLAY,
-            fontSize: 52,
-            fontWeight: 700,
-            letterSpacing: -1.5,
-          }}
-        >
-          Urahn
-        </div>
-      </div>
-    </AbsoluteFill>
-  );
+  const { copy } = plan(byId(video), lang);
+  return <PaperCover id={video} tone={byId(video).tone} words={copy.thumb} />;
 };

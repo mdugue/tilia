@@ -24,6 +24,20 @@ describe("the project in an address", () => {
     expect(formatRoute(parseRoute(hash))).toBe("#/tree/fan/p1?generations=7");
   });
 
+  test("names whose places the tree's map shows, and the year", () => {
+    const route = parseRoute("#/tree/map/p1?people=ancestors&year=1848");
+    expect(route).toMatchObject({
+      mode: "map",
+      people: "ancestors",
+      year: 1848,
+    });
+    expect(formatRoute(route)).toBe("#/tree/map/p1?people=ancestors&year=1848");
+    // The map shows; a place is changed where its event is.
+    expect(parseRoute("#/tree/map/p1/edit")).toEqual(
+      parseRoute("#/tree/map/p1")
+    );
+  });
+
   test("is in every address the app makes", async () => {
     const wrong: string[] = [];
     for await (const file of new Bun.Glob("**/*.{ts,tsx}").scan(SOURCES)) {

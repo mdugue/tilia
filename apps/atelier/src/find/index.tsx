@@ -43,7 +43,7 @@ interface FindRelativesProps {
 
 /**
  * Searches public sources for the person and compares the family there with
- * the tree (ADR 019). Only where the platform brings a search: that is
+ * the tree (Atelier ADR 001). Only where the platform brings a search: that is
  * Urahn Atelier. Nothing goes out without the click on the button, and the search
  * runs on the user's own key.
  */

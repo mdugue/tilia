@@ -18,7 +18,7 @@ import { WIKITREE } from "./wikitree.ts";
 import type { WikiTree } from "./wikitree.ts";
 
 /*
- * Four agents (ADR 019). The researcher looks for the person at WikiTree,
+ * Four agents (Atelier ADR 001). The researcher looks for the person at WikiTree,
  * the reader in old newspapers and the archivist among the files of German
  * archives, at the same time and without knowing of each other, so what
  * agrees in the end was found twice. The sceptic reads each find without

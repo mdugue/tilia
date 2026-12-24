@@ -155,7 +155,7 @@ const REVERT = /^Revert "(?<reverted>.+)"(?:\s+\(#(?<pr>\d+)\))?$/u;
 
 /**
  * Urahn Atelier has an address of its own and no part in Urahn's versions
- * (ADR 019), so its changes are no news of Urahn.
+ * (Atelier ADR 001), so its changes are no news of Urahn.
  */
 const ATELIER = "atelier";
 

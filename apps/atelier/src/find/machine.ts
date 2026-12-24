@@ -1,6 +1,6 @@
 import { createActor, createAsyncLogic, setup, types } from "xstate";
 
-// One search for relatives, as a state machine (ADR 018, ADR 019).
+// One search for relatives, as a state machine (ADR 018, Atelier ADR 001).
 //
 //   idle ──start──▶ searching ──▶ found
 //     ▲                │  ╲─────▶ failed

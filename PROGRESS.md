@@ -8,7 +8,7 @@ What exists, what is open, and where to look. The rules are in `AGENTS.md` and `
 - **Web app** (`apps/web`): SQLite WASM in OPFS through a worker (ADR 004), several tabs on one database (D-78), a project kept in a file through the File System Access API (D-62), PWA.
 - **Desktop app** (`apps/desktop`): Tauri v2 with its own `rusqlite` commands (ADR 006), native menu and window habits, files opened from the system, self-update (D-65), an MSIX package for the Microsoft Store (D-80), playback copies through `avconvert` or `ffmpeg`.
 - **UI** (`packages/ui`): registers for persons, families, places, sources and media with search over all text and filters (D-31, D-70); one page per record in two states with drafts (D-52, D-55); the tree as graph, fan chart, pedigree and Umfeld on one canvas, with an edit mode (ADR 010, ADR 013, ADR 015); overview with the "Zeitband" and figures (D-86), "Zahlen"; kinship calculator, plausibility checks, change history; keyboard throughout (D-79); five languages (D-49); phones (D-68); preview features (D-91); error reports and visit counts (D-67).
-- **Urahn Atelier** (`apps/atelier`, ADR 019): first piece "Verwandte finden" with WikiTree and the DDB's newspapers and archive files as its sources, and "Lohnende Suchen", the list of whom to search for; at atelier.urahn.app, for the Vercel team only.
+- **Urahn Atelier** (`apps/atelier`, Atelier ADR 001): first piece "Verwandte finden" with WikiTree and the DDB's newspapers and archive files as its sources, and "Lohnende Suchen", the list of whom to search for; at atelier.urahn.app, for the Vercel team only.
 - **Site** (`apps/site`): urahn.app in five languages, the lexicon, "Neu in Urahn" with a story per version (D-81).
 - **Tutorial videos** (`apps/video`): recorded with Playwright from the demo family, built with Remotion.
 
@@ -51,7 +51,7 @@ The participants and citations of an event on a person, dropping files onto a pa
 ## Where to look
 
 - Rules: `AGENTS.md` (hard rules, commands, commits, e2e), `packages/ui/AGENTS.md` (frontend).
-- Architecture: `docs/adr/` (001 storage ports, 002 historical dates, 003 GEDCOM round trip, 004 worker and OPFS, 005 graph layout, 006 Tauri storage, 007 navigation model, 008 maps, 009 view transitions, 010 tree canvas, 011 end-to-end tests, 012 GEDCOM places and standards, 013 no hidden steps and moving subjects, 014 events are edited where their principals live, 015 the picture is the page, 016 the proof standard made easy, 017 one voice and one look, 018 flows are state machines, 019 Atelier searches elsewhere and writes nothing itself).
+- Architecture: `docs/adr/` (001 storage ports, 002 historical dates, 003 GEDCOM round trip, 004 worker and OPFS, 005 graph layout, 006 Tauri storage, 007 navigation model, 008 maps, 009 view transitions, 010 tree canvas, 011 end-to-end tests, 012 GEDCOM places and standards, 013 no hidden steps and moving subjects, 014 events are edited where their principals live, 015 the picture is the page, 016 the proof standard made easy, 017 one voice and one look, 018 flows are state machines, 019 places and time are one map); Atelier's own: `apps/atelier/docs/adr/`.
 - History of decisions: `docs/DECISIONS.md`.
 - Domain: `docs/DOMAIN_ANALYSIS.md`, words of the interface: `docs/GLOSSARY.md`, demo data: `docs/DEMO_FAMILIES.md`.
 - Releases: `docs/RELEASING.md`.

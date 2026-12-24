@@ -9,7 +9,7 @@ import { createExtension } from "./extension";
 import { createResearch } from "./research/client";
 
 // The app of Urahn as it is, with a search the server of Atelier runs. Its
-// projects are this address's own: a tree comes over as a file (ADR 019).
+// projects are this address's own: a tree comes over as a file (Atelier ADR 001).
 const platform = createWebPlatform();
 extendApp(createExtension(createResearch()));
 

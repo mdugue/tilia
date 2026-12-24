@@ -846,6 +846,39 @@
   }
 
   /*
+   * A life and its map: side by side where there is room for both, the map
+   * going along with the rows; else the map under them.
+   */
+  .life-columns {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+
+  @container (min-width: 56rem) {
+    .life-columns[data-map] {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem);
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    .life-map {
+      position: sticky;
+      inset-block-start: 1.25rem;
+    }
+  }
+
+  /* The row the map points at, or the journey has come to. */
+  .timeline-row[data-marked] .timeline-press::before {
+    background: var(--urahn-accent-soft);
+  }
+
+  .timeline-stop {
+    box-shadow: 0 0 0 3px var(--ui-background);
+  }
+
+  /*
    * The columns every edited row of a record page keeps (D-102): what ends
    * a row stands in the last two, the citations and one button, at the same
    * place on every row, so the right edge of the fields is one line. The
@@ -1307,7 +1340,7 @@
     transition: transform var(--urahn-glide) var(--urahn-ease-move);
   }
 
-  [data-slot="canvas"] > [data-slot="toolbar"],
+  :is([data-slot="canvas"], [data-slot="map-stage"]) > [data-slot="toolbar"],
   [data-slot="canvas-minimap"] {
     position: absolute;
     /* Clear of the home indicator when the app runs on its own. */
@@ -1318,20 +1351,21 @@
     box-shadow: 0 1px 2px var(--urahn-shadow-near);
   }
 
-  [data-slot="canvas"] > [data-slot="toolbar"] {
+  :is([data-slot="canvas"], [data-slot="map-stage"]) > [data-slot="toolbar"] {
     inset-inline-start: 0.75rem;
     display: flex;
     gap: 0.25rem;
     padding: 0.25rem;
   }
 
-  [data-slot="canvas"] > [data-slot="toolbar"][data-orientation="vertical"] {
+  :is([data-slot="canvas"], [data-slot="map-stage"])
+    > [data-slot="toolbar"][data-orientation="vertical"] {
     flex-direction: column;
   }
 
   /* Phone-sized touch targets. */
   @media (max-width: 767px) {
-    [data-slot="canvas"]
+    :is([data-slot="canvas"], [data-slot="map-stage"])
       > [data-slot="toolbar"]
       > [data-slot="toolbar-button"] {
       width: 2.75rem;
@@ -3668,6 +3702,315 @@ html[data-platform="windows"] [data-slot="form-actions"] {
 /* Map pins: used on the map and, identically, in the list next to it. */
 :root {
   --urahn-map-line: light-dark(#4450c8, #a3acff);
+  /* The second life on a map: as strong as the first, and warm. */
+  --urahn-map-second: light-dark(#a94f1d, #f2a878);
+}
+
+/*
+ * A map persons stand on (components/map/map-stage.tsx). The host lies in
+ * the element MapLibre listens to; only what stands on it takes the pointer.
+ */
+.urahn-map-host {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.urahn-map-host :is(a, button) {
+  pointer-events: auto;
+}
+
+/* The picture arrives after the persons: it fades in under them. */
+.urahn-map-ground .maplibregl-canvas {
+  opacity: 0;
+  transition: opacity var(--urahn-glide) var(--urahn-ease);
+}
+
+.urahn-map-ground[data-shown="true"] .maplibregl-canvas {
+  opacity: 1;
+}
+
+/* A stop: the pin stands on the point, its name to the side of it. */
+.urahn-map-stop {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  width: max-content;
+  padding: 0.25rem;
+  transform: translate(-0.9375rem, -50%);
+  background: none;
+}
+
+.urahn-map-stop:has([data-tone="minor"]) {
+  transform: translate(-0.625rem, -50%);
+}
+
+.urahn-map-stop[data-marked] .urahn-map-pin,
+.urahn-map-stop:hover .urahn-map-pin {
+  outline: 3px solid color-mix(in srgb, var(--urahn-accent) 35%, transparent);
+  scale: 1.15;
+}
+
+.urahn-map-pin {
+  transition: scale var(--urahn-quick) var(--urahn-ease);
+}
+
+.urahn-map-name {
+  color: var(--ui-foreground);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  paint-order: stroke;
+  -webkit-text-stroke: 3px
+    color-mix(in srgb, var(--ui-background) 85%, transparent);
+  transition: opacity var(--urahn-quick) var(--urahn-ease);
+}
+
+.urahn-map-name[data-crowded] {
+  opacity: 0;
+}
+
+.urahn-map-stop:is([data-marked], :hover, :focus-visible) .urahn-map-name {
+  opacity: 1;
+}
+
+/* A face on its way; the point is its middle. */
+.urahn-map-traveller {
+  z-index: 3;
+  opacity: 0;
+  transition: opacity var(--urahn-fade) var(--urahn-ease);
+}
+
+.urahn-map-traveller[data-shown] {
+  opacity: 1;
+}
+
+.urahn-map-traveller > * {
+  position: absolute;
+  inset: -1rem auto auto -1rem;
+  /* Above its place, so the number of the stop can still be read. */
+  translate: 0 -1.625rem;
+  outline: 2.5px solid var(--urahn-map-line);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.3);
+}
+
+.urahn-map-traveller[data-tone="second"] > * {
+  outline: 2.5px dashed var(--urahn-map-second);
+}
+
+.urahn-map-traveller[data-aside="start"] > * {
+  translate: -1.125rem -1.625rem;
+}
+
+.urahn-map-traveller[data-aside="end"] > * {
+  translate: 1.125rem -1.625rem;
+}
+
+/* The credit stands beside the zoom tools, not under them. */
+[data-slot="map-stage"][data-whole] .maplibregl-ctrl-bottom-left {
+  inset-inline-start: 3.25rem;
+}
+
+/* On a phone the tools lie in a row, and it stands above them. */
+@media (max-width: 767px) {
+  [data-slot="map-stage"][data-whole] .maplibregl-ctrl-bottom-left {
+    inset-block-end: 4rem;
+    inset-inline-start: 0.25rem;
+  }
+}
+
+/* What a map says about itself, in its corner. */
+.urahn-map-notes {
+  position: absolute;
+  inset-block-start: 0.75rem;
+  inset-inline-start: 0.75rem;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.375rem;
+  max-width: calc(100% - 1.5rem);
+  pointer-events: none;
+}
+
+.urahn-map-notes > * {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0.25rem 0.625rem;
+  border-radius: 0.875rem;
+  background: color-mix(in srgb, var(--ui-background) 88%, transparent);
+  color: var(--ui-muted-foreground);
+  font-size: 0.75rem;
+}
+
+.urahn-map-notes > a {
+  pointer-events: auto;
+
+  &:hover {
+    color: var(--ui-foreground);
+    text-decoration: underline;
+  }
+}
+
+.urahn-map-notes svg {
+  flex-shrink: 0;
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+/* A place of the tree's map: its name on the point, its faces above it. */
+.urahn-map-place {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: max-content;
+  inset-block-end: -0.75rem;
+  transform: translateX(-50%);
+}
+
+.urahn-map-faces {
+  display: flex;
+  margin-block-end: -0.25rem;
+}
+
+.urahn-map-face {
+  display: block;
+  border-radius: 999px;
+  background: var(--ui-background);
+  box-shadow:
+    0 0 0 2px var(--ui-background),
+    0 1px 4px 1px rgb(0 0 0 / 0.25);
+}
+
+.urahn-map-face + .urahn-map-face {
+  margin-inline-start: -0.375rem;
+}
+
+.urahn-map-face:is(:hover, :focus-visible) {
+  z-index: 1;
+}
+
+.urahn-map-face[aria-current] {
+  z-index: 1;
+  box-shadow:
+    0 0 0 2px var(--ui-background),
+    0 0 0 4.5px var(--urahn-map-line);
+}
+
+.urahn-map-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  height: 1.5rem;
+  padding-inline: 0.5rem;
+  border: 1px solid var(--ui-border);
+  border-radius: 999px;
+  background: var(--urahn-elevated);
+  color: var(--ui-foreground);
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+
+  &:hover {
+    border-color: var(--ui-input);
+    background: var(--ui-muted);
+  }
+}
+
+.urahn-map-count {
+  margin-inline: 0.0625rem -0.25rem;
+  padding: 0.0625rem 0.3125rem;
+  border-radius: 999px;
+  background: var(--ui-muted);
+  font-size: 0.6875rem;
+  color: var(--ui-muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+/* As high above the point as the faces of a place. */
+.urahn-map-way > * {
+  position: absolute;
+  inset: -2.625rem auto auto -1rem;
+}
+
+/* The years under the tree's map: a part of the picture. */
+.urahn-time-bar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 1rem calc(0.5rem + env(safe-area-inset-bottom));
+  border-block-start: 1px solid var(--ui-border);
+  background: var(--ui-background);
+}
+
+.urahn-time-years {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Without a year the slider only waits. */
+.urahn-time-bar:not([data-timed]) [data-slot="slider"] {
+  opacity: 0.55;
+}
+
+@media (max-width: 767px) {
+  .urahn-time-bar {
+    flex-wrap: wrap;
+    row-gap: 0.25rem;
+  }
+
+  .urahn-time-years {
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  .urahn-time-play {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+}
+
+@media (pointer: coarse) {
+  .urahn-map-face > * {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  .urahn-map-chip {
+    height: 2rem;
+  }
+}
+
+/* The line a side of the list has on the map beside it. */
+.urahn-map-key {
+  width: 1.25rem;
+  border-block-start: 2.5px solid var(--urahn-map-line);
+}
+
+.urahn-map-key[data-side="went"] {
+  border-block-start: 2.5px dotted var(--urahn-map-second);
+}
+
+/* What is played, under the map. */
+.urahn-map-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 3rem;
+  padding: 0.25rem 0.5rem 0.25rem 0.375rem;
+  border-block-start: 1px solid var(--ui-border);
+  background: var(--ui-background);
 }
 
 .urahn-map-pin {
