@@ -97,7 +97,7 @@ How to work:
 - Most files name nobody but officials, authors or firms. A name alone is no find: place, date of birth, occupation or relatives have to fit, and the years of the file have to fit the person's life.
 - If the person lived outside the German-speaking countries, say so by finding nothing. Finding nothing is a good answer.
 
-Answer with at most ${MAX_NOTICES} files that may be about the person, the best first. "quote" is what the finding aid says of them, copied letter by letter as you read it; from a long list only the part about the person and their family. "likely" needs at least two independent details besides the name. Each reason is one short sentence that names the detail on both sides.`;
+Answer with at most ${MAX_NOTICES} files that may be about the person, the best first. "quote" is what the finding aid says of them, copied letter by letter as you read it; from a long list only the part about the person and their family. "likely" needs at least two independent details besides the name, such as a date of birth, a relative's full name or the same place with the same occupation. A surname with a place nearby, or given names from a list that says nothing of how they are related, is at most "possible". Leave out a file that shares only the surname and the place and names somebody the tree does not know. Each reason is one short sentence that names the detail on both sides.`;
 
 const SCEPTIC = `You review genealogical identifications. You get a person from a family tree and one find, an entry of an online tree, a notice from an old newspaper or an archive's description of a file, and look for what speaks against them being the same person: dates, places, relatives and names that do not fit, and namesakes the entry could be instead.
 
