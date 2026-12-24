@@ -1,6 +1,6 @@
 import { personToShow } from "@urahn/core";
 import { UserRoundPlusIcon } from "lucide-react";
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
 import type { MouseEvent } from "react";
 
 import type { MenuAction } from "../../components/context-menu";
@@ -18,13 +18,14 @@ import {
   formatRoute,
   isEditRoute,
   isTreeEdit,
+  lastingLook,
   navigate,
   parseRoute,
   readdress,
   lensOf,
   useRoute,
 } from "../../state/router";
-import type { Lens, Route, TreeLook } from "../../state/router";
+import type { Lens, Route } from "../../state/router";
 import { openNewPerson } from "../../state/ui";
 
 /**
@@ -79,11 +80,12 @@ export const useTreeRootId = (): string | null => {
 export const useTreeHref = (): ((personId: string) => string) => {
   const mode = useLens();
   const edit = useTreeEditing() || undefined;
-  const route = useRoute();
-  const look: TreeLook = route.view === "family" ? route : {};
-  const { all, year } = look;
-  return (personId) =>
-    formatRoute({ all, edit, id: personId, mode, view: "family", year });
+  const { all, year } = lastingLook(useRoute());
+  return useCallback(
+    (personId) =>
+      formatRoute({ all, edit, id: personId, mode, view: "family", year }),
+    [all, edit, mode, year]
+  );
 };
 
 /**

@@ -31,5 +31,5 @@ test("a poster has it, the start of Gestalten and the lists do not", () => {
     fullViewPlace({ kind: "tree", step: "register", view: "poster" })
   ).toBeNull();
   expect(fullViewPlace({ view: "media" })).toBeNull();
-  expect(fullViewPlace({ view: "persons" })).toBeNull();
+  expect(fullViewPlace({ mode: "list", view: "family" })).toBeNull();
 });

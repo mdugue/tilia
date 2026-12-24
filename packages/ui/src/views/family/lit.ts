@@ -27,7 +27,8 @@ export const usePale = (
   personId: string | null | undefined
 ): { "data-pale"?: "" } => {
   const pale = useLit(
-    ({ hits }) => hits !== null && Boolean(personId) && !hits.has(personId ?? "")
+    ({ hits }) =>
+      hits !== null && Boolean(personId) && !hits.has(personId ?? "")
   );
   return pale ? { "data-pale": "" } : {};
 };

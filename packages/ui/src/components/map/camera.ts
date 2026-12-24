@@ -199,18 +199,3 @@ export const arcUntil = (arc: Arc, t: number): Arc => {
   const [from, bend] = arc;
   return [from, mixed(from, bend, t), pointOnArc(arc, t)];
 };
-
-const EARTH_KM = 6371;
-
-/** The way between two points of the earth, in kilometres. */
-export const kilometres = (from: GeoPoint, to: GeoPoint): number => {
-  const radians = Math.PI / HALF_TURN;
-  const dLat = (to.lat - from.lat) * radians;
-  const dLng = (to.lng - from.lng) * radians;
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(from.lat * radians) *
-      Math.cos(to.lat * radians) *
-      Math.sin(dLng / 2) ** 2;
-  return 2 * EARTH_KM * Math.asin(Math.min(1, Math.sqrt(a)));
-};

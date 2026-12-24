@@ -134,7 +134,8 @@ export default {
     emptyHint: "Time shows people who have an event with a date.",
     label: "Lives on a timeline",
     missing_one: "{{count, number}} person without a year is not shown here.",
-    missing_other: "{{count, number}} people without a year are not shown here.",
+    missing_other:
+      "{{count, number}} people without a year are not shown here.",
   },
   years: {
     livedIn: "Alive in {{year}}",

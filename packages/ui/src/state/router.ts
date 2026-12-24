@@ -355,7 +355,8 @@ export const parseRoute = (hash: string): Route => {
     .replace(/^#?\/?/u, "")
     .split("?");
   const [view, id, other, last] = path.split("/").map(decoded);
-  if (view === "family") {
+  // "tree" and "persons" are in the bookmarks of those who had them.
+  if (view === "family" || view === "tree") {
     return isLens(id)
       ? familyRoute(id, other, query, last === EDIT)
       : familyRoute(undefined, id, query, other === EDIT);
@@ -754,6 +755,13 @@ export const goForward = (): void => {
     stepWhenAllowed(1);
   }
 };
+
+/**
+ * What a picture goes on showing when another person is put in its middle:
+ * everybody or those around them, and the year it stands at.
+ */
+export const lastingLook = (route: Route): TreeLook =>
+  route.view === "family" ? { all: route.all, year: route.year } : {};
 
 /** A record below a register; the tree and kinship take an id but have none. */
 export const isRecordPage = (

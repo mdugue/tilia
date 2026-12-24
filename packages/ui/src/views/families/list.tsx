@@ -165,7 +165,9 @@ export const FamiliesList = ({ chrome }: { chrome: LensChrome }) => {
                 {narrowed && persons ? (
                   <NarrowChip
                     label={tr("filters.clearAll")}
-                    onRemove={filter.reset}
+                    onRemove={() => {
+                      filter.reset();
+                    }}
                   >
                     {t("common:count.persons", { count: persons.size })}
                   </NarrowChip>

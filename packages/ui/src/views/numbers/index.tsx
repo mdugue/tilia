@@ -41,8 +41,8 @@ import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
 import { registerRoute, formatRoute } from "../../state/router";
 import type { Route } from "../../state/router";
-import { FamilyFilterProvider, useFamilyFilter } from "../family/filter";
 import { FAMILIES_REGISTER } from "../families/filters";
+import { FamilyFilterProvider, useFamilyFilter } from "../family/filter";
 import { FamilyBandChart } from "../overview/band";
 import {
   ancestorsLabel,
@@ -394,10 +394,7 @@ const COVERAGE = [
  * the register's own rows and fields, so each count is what its filter
  * lets through there.
  */
-const usePersonFigures = (
-  rows: readonly PersonRow[],
-  isNarrowed: boolean
-) => {
+const usePersonFigures = (rows: readonly PersonRow[], isNarrowed: boolean) => {
   const { t } = useTranslation("registers");
   const labels = useLabels();
   const locale = useLocale();

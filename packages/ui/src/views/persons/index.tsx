@@ -120,23 +120,23 @@ export const PersonsList = ({
     >
       <div className="absolute inset-0" ref={table}>
         <DataTable
-            glideKey={glideKey}
-            columns={columns}
-            findText={personName}
-            defaultSort={{ columnId: "name", direction: "asc" }}
-            empty={empty}
-            label={t("persons.title")}
-            minWidth="60rem"
-            onOrder={rememberPersons}
-            section="persons"
-            onRowContextMenu={(row, event) => {
-              openPersonMenu(row.id, event);
-            }}
-            rank={search?.rank}
-            rowId={rowId}
-            rows={visible}
-            selectedId={rootId}
-          />
+          glideKey={glideKey}
+          columns={columns}
+          findText={personName}
+          defaultSort={{ columnId: "name", direction: "asc" }}
+          empty={empty}
+          label={t("persons.title")}
+          minWidth="60rem"
+          onOrder={rememberPersons}
+          section="persons"
+          onRowContextMenu={(row, event) => {
+            openPersonMenu(row.id, event);
+          }}
+          rank={search?.rank}
+          rowId={rowId}
+          rows={visible}
+          selectedId={rootId}
+        />
       </div>
     </Page>
   );

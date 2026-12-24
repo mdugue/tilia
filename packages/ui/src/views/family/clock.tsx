@@ -9,8 +9,9 @@ import {
 import type { ReactNode } from "react";
 
 import { createPlayhead } from "../../lib/playhead";
+import type { Playhead } from "../../lib/playhead";
 import { useSnapshot } from "../../state/app";
-import { useRoute } from "../../state/router";
+import { lastingLook, useRoute } from "../../state/router";
 import { useFamilyFilter } from "./filter";
 import { allYearsOf } from "./rows";
 import { setFamilyYear } from "./year";
@@ -32,14 +33,12 @@ const WAY_SECONDS = 1.1;
 
 /** Whether the lenses look at a year, and the clock that says which. */
 const useClock = (span: Span | null) => {
-  const route = useRoute();
-  const asked = route.view === "family" ? route.year : undefined;
+  const { year: asked } = lastingLook(useRoute());
   const [timed, setTimed] = useState(asked !== undefined);
   const from = span?.from ?? 0;
   const to = span?.to ?? 0;
   const pace = Math.max(MIN_PACE, (to - from) / PLAY_SECONDS);
   const [seen, setSeen] = useState(asked);
-  const moment = useRef(asked);
   // Back, Forward and a link name another moment than the one shown.
   if (seen !== asked) {
     setSeen(asked);
@@ -59,62 +58,66 @@ const useClock = (span: Span | null) => {
       }),
     [from, to, pace]
   );
-  // Another person has other years; the moment stays.
+  const last = useRef<{ asked?: number; playhead: Playhead } | null>(null);
   useLayoutEffect(() => {
-    if (moment.current !== undefined) {
-      playhead.seek(moment.current);
-    }
-    return () => {
-      moment.current = playhead.now() > from ? playhead.now() : undefined;
-      playhead.pause();
-    };
-  }, [playhead, from]);
-  useLayoutEffect(() => {
-    if (playhead.isPlaying()) {
-      return;
-    }
-    if (asked === undefined) {
-      playhead.seek(from);
-    } else if (Math.floor(playhead.now()) !== asked) {
-      playhead.seek(asked);
-    }
-  }, [asked, playhead, from]);
-  return {
-    allTimes: () => {
-      playhead.pause();
-      playhead.seek(from);
-      setTimed(false);
-      setFamilyYear(null);
-    },
-    choose: (year: number) => {
-      setTimed(true);
-      playhead.seek(year);
-      if (!playhead.isPlaying()) {
-        setFamilyYear(year);
+    const before = last.current;
+    last.current = { asked, playhead };
+    if (before === null || before.asked !== asked) {
+      // The address says when; it also follows the clock (`setFamilyYear`).
+      if (asked === undefined || Math.floor(playhead.now()) !== asked) {
+        playhead.pause();
+        playhead.seek(asked ?? from);
       }
-    },
-    pause: () => {
-      playhead.pause();
+    } else if (before.playhead !== playhead && timed) {
+      // Another filter has other years; the moment stays.
+      playhead.seek(before.playhead.now());
       setFamilyYear(playhead.now());
+    }
+  }, [asked, playhead, from, timed]);
+  useLayoutEffect(
+    () => () => {
+      playhead.pause();
     },
-    play: () => {
-      if (!timed) {
-        playhead.seek(from);
-      }
-      setTimed(true);
-      playhead.play();
-    },
-    playhead,
-    seek: (year: number) => {
+    [playhead]
+  );
+  return useMemo(() => {
+    const seek = (year: number) => {
       setTimed(true);
       playhead.seek(year);
-    },
-    timed,
-    wayYears: pace * WAY_SECONDS,
-  };
+    };
+    return {
+      allTimes: () => {
+        playhead.pause();
+        playhead.seek(from);
+        setTimed(false);
+        setFamilyYear(null);
+      },
+      choose: (year: number) => {
+        seek(year);
+        if (!playhead.isPlaying()) {
+          setFamilyYear(year);
+        }
+      },
+      pause: () => {
+        playhead.pause();
+        setFamilyYear(playhead.now());
+      },
+      play: () => {
+        if (!timed) {
+          playhead.seek(from);
+        }
+        setTimed(true);
+        playhead.play();
+      },
+      playhead,
+      seek,
+      timed,
+      wayYears: pace * WAY_SECONDS,
+    };
+  }, [playhead, from, pace, timed]);
 };
 
-type Clock = ReturnType<typeof useClock> & {
+export type Clock = ReturnType<typeof useClock> & {
   /** `null` when nobody who matches has a date. */
   span: Span | null;
   /** The years of everybody who matches and has any. */
@@ -140,7 +143,9 @@ export const ClockProvider = ({ children }: { children: ReactNode }) => {
   }, [snapshot, matching]);
   const span = useMemo(() => spanOf(lives), [lives]);
   const clock = useClock(span);
-  return (
-    <ClockContext value={{ ...clock, lives, span }}>{children}</ClockContext>
+  const value = useMemo(
+    () => ({ ...clock, lives, span }),
+    [clock, lives, span]
   );
+  return <ClockContext value={value}>{children}</ClockContext>;
 };

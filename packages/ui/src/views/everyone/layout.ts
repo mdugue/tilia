@@ -67,7 +67,7 @@ const placed = (
   );
   const threads = net.lines.map(({ of, points, rail, to }): Thread => {
     const path = points.map(([x, y]) => [x, y] as [number, number]);
-    const first = path[0];
+    const [first] = path;
     const last = path.at(-1);
     if (first && last) {
       const level = path.length === 2 && first[1] === last[1];

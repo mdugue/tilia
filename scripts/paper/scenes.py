@@ -42,7 +42,7 @@ def fan(x, y, rings, quarters, card, missing=()):
             turn = math.degrees(gap / ((r0 + r1) / 2))
             shape = sector(x, y, r0 + gap, r1 - gap, a0 + turn, a1 - turn)
             if (g, k) in missing:
-                dashes(list(shape.buffer(-0.004).exterior.coords), lambda *_: card, "#8a93a5", 0.0016, 2, 4)
+                dashes(list(shape.buffer(-0.004).exterior.segmentize(0.003).coords), lambda *_: card, "#8a93a5", 0.0016, 2, 4)
                 continue
             quarter = quarters[3 - int((k + 0.5) * 4 / places)]
             sheet(shape, z, quarter[min(g, len(quarter) - 1)], thick=(top - g + 1) * 0.0022, bevel=0.0003)
@@ -79,18 +79,18 @@ def kinship():
 
 
 def views():
-    x, y = 0.215, -0.13
-    height = terraces([blob(x, y + 0.10, r, i + 11, 0.012, 1.14) for i, r in enumerate((0.335, 0.312, 0.29))], BLUE[:3] + [BLUE[4]])
+    x, y = 0.245, -0.12
+    height = terraces([blob(x, y + 0.092, r, i + 11, 0.011, 1.10) for i, r in enumerate((0.302, 0.281, 0.261))], BLUE[:3] + [BLUE[4]])
     card = height(x, y)
-    top = fan(x, y, [(0.066, 0.124, 2), (0.124, 0.182, 4), (0.182, 0.232, 8), (0.232, 0.268, 16)], QUARTERS, card)
-    portrait("f-1900-02.jpg", x, y, top, 0.054)
+    top = fan(x, y, [(0.061, 0.115, 2), (0.115, 0.168, 4), (0.168, 0.214, 8), (0.214, 0.247, 16)], QUARTERS, card)
+    portrait("f-1900-02.jpg", x, y, top, 0.050)
     for file, r, a in (
-        ("f-1880-01.jpg", 0.095, 42), ("m-1880-02.jpg", 0.095, 138),
-        ("fs-1850-02.jpg", 0.153, 18), ("m-1850-01.jpg", 0.153, 66),
-        ("f-1850-01.jpg", 0.153, 114), ("m-1850-02.jpg", 0.153, 162),
+        ("f-1880-01.jpg", 0.088, 42), ("m-1880-02.jpg", 0.088, 138),
+        ("fs-1850-02.jpg", 0.1415, 18), ("m-1850-01.jpg", 0.1415, 66),
+        ("f-1850-01.jpg", 0.1415, 114), ("m-1850-02.jpg", 0.1415, 162),
     ):
         a = math.radians(a)
-        portrait(file, x + r * math.cos(a), y + r * math.sin(a), top - (0 if r < 0.12 else 0.0022), 0.0205)
+        portrait(file, x + r * math.cos(a), y + r * math.sin(a), top - (0 if r < 0.11 else 0.0022), 0.019)
     return (x, y)
 
 
@@ -185,29 +185,39 @@ TUTORIALS = {
 }
 
 
-def tutorial(scene, out, flight):
-    start = TUTORIALS[scene]()
+def flight_of(start):
+    """Where the camera is at a time from 0 (close to `start`) to 1 (above it all)."""
     far_eye, far = Vector((0.0, -0.90, 1.98)), Vector((0.0, -0.005, 0))
     near = Vector((*start, -0.03))
     near_eye = near + Vector((0.035, -0.65, 0.39))
-    eye = camera(far_eye, far, 64)
+    close, wide = near_eye - near, far_eye - far
+
+    def at(t):
+        ease = 0.06 * t + 0.94 * t * t * t * (t * (6 * t - 15) + 10)
+        target = near.lerp(far, ease)
+        # Even to the eye: the distance grows by the same factor every frame.
+        distance = close.length ** (1 - ease) * wide.length**ease
+        away = close.normalized().lerp(wide.normalized(), ease).normalized() * distance
+        return target + away, target, 2.4 + 8.6 * ease
+
+    return at
+
+
+def tutorial(scene, out, flight):
+    """The still, or every `step`th frame of a flight of `frames`."""
+    at = flight_of(TUTORIALS[scene]())
+    eye, target, _ = at(1)
+    eye = camera(eye, target, 64)
     if not flight:
         render(out)
         return
-    first, last, frames = flight
+    first, last, frames, *step = flight
     cycles = bpy.context.scene.cycles
     cycles.max_bounces = cycles.diffuse_bounces = 2
     cycles.adaptive_threshold = 0.06
     cycles.denoising_prefilter = cycles.denoising_quality = "FAST"
-    for frame in range(first, last):
-        t = frame / (frames - 1)
-        ease = 0.06 * t + 0.94 * t * t * t * (t * (6 * t - 15) + 10)
-        target = near.lerp(far, ease)
-        close, wide = near_eye - near, far_eye - far
-        # Even to the eye: the distance grows by the same factor every frame.
-        distance = close.length ** (1 - ease) * wide.length**ease
-        away = close.normalized().lerp(wide.normalized(), ease).normalized() * distance
-        aim(eye, target + away, target, 2.4 + 8.6 * ease)
+    for frame in range(first, last, *step):
+        aim(eye, *at(frame / (frames - 1)))
         render(os.path.join(out, f"{frame:03d}.png"))
 
 
@@ -297,13 +307,13 @@ def centimorgan():
     words = {}
     for k, cm in enumerate(SHARED_CM):
         y = 0.27 - 0.108 * k
-        full, length = 0.60, max(0.012, 0.60 * cm / SHARED_CM[0])
+        full, length = 0.51, max(0.012, 0.51 * cm / SHARED_CM[0])
         sheet(rect(-0.15, y - 0.032, -0.15 + full, y + 0.032, 0.006), 0.0022, "#f8f7f1", thick=0.002)
         layers = 4 - min(3, k * 3 // 5)
         for i in range(layers):
             sheet(rect(-0.15, y - 0.032, -0.15 + length - 0.004 * i, y + 0.032, 0.005), 0.0048 + 0.0024 * i, PETROL[min(5, 6 - layers + i)], thick=0.0024)
         words[f"label{k + 1}"] = (-0.175, y)
-        words[f"value{k + 1}"] = (0.475, y)
+        words[f"value{k + 1}"] = (0.385, y)
     return words
 
 
@@ -465,4 +475,5 @@ def main():
         tutorial(scene, out, [int(value) for value in flight])
 
 
-main()
+if __name__ == "__main__":
+    main()

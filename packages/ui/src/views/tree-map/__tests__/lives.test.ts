@@ -1,9 +1,17 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 
-import { createDemoTree, openTreeStore } from "@urahn/core";
-import type { TreeSnapshot } from "@urahn/core";
+import {
+  createDemoTree,
+  dateToColumns,
+  fromCanonical,
+  openTreeStore,
+  placeChain,
+  principalEvent,
+} from "@urahn/core";
+import type { LifeEvent, TreeSnapshot } from "@urahn/core";
 import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 
+import { livingAt } from "../../family/years";
 import { movesOf } from "../../places/moves";
 import {
   clustersOf,
@@ -11,11 +19,10 @@ import {
   heartOf,
   lifeOf,
   livesByPlace,
-  livingCurve,
+  nearestFirst,
   originsOf,
-  peopleOf,
   sceneAt,
-  spanOf,
+  staysOf,
   trailsOf,
   whereAt,
 } from "../lives";
@@ -76,7 +83,8 @@ describe("where somebody is in a year", () => {
 
   test("everybody alive is at a place or on the way, nobody twice", () => {
     for (const year of [1750, 1848, 1900, 1990]) {
-      const { gatherings, living, ways } = sceneAt(lives, year, 4);
+      const { gatherings, ways } = sceneAt(lives, year, 4);
+      const living = livingAt(lives, year);
       const all = [
         ...gatherings.flatMap(({ personIds }) => personIds),
         ...ways.map(({ personId }) => personId),
@@ -105,15 +113,6 @@ describe("the map of all times", () => {
     }
   });
 
-  test("the span is in whole years, and the curve counts the living", () => {
-    const span = spanOf([MOVED, STAYED]);
-    expect(span).toEqual({ from: 1800, to: 1860 });
-    expect(livingCurve([MOVED, STAYED], { from: 1790, to: 1870 }, 4)).toEqual([
-      0, 2, 2, 2, 0,
-    ]);
-    expect(spanOf([])).toBeNull();
-  });
-
   test("one who went far does not decide what the map opens with", () => {
     const far: Life = {
       ...MOVED,
@@ -125,16 +124,18 @@ describe("the map of all times", () => {
   });
 });
 
-describe("whose places the map shows", () => {
-  test("the tree's person comes first, all are everybody once", () => {
+describe("who is a face where a place is full", () => {
+  test("the nearest to the person in the centre, everybody asked for once", () => {
     const [root = ""] = snapshot.persons.keys();
-    const all = peopleOf(snapshot, root, "all");
-    expect(all[0]).toBe(root);
-    expect(all.length).toBe(snapshot.persons.size);
-    const kin = new Set(peopleOf(snapshot, root, "kin"));
-    for (const id of peopleOf(snapshot, root, "ancestors")) {
-      expect(kin.has(id)).toBe(true);
-    }
+    const ids = [...snapshot.persons.keys()].toReversed();
+    const ordered = nearestFirst(snapshot, root, ids);
+    expect(ordered[0]).toBe(root);
+    expect(ordered.toSorted()).toEqual(ids.toSorted());
+  });
+
+  test("nobody the filter left out", () => {
+    const [root = "", other = ""] = snapshot.persons.keys();
+    expect(nearestFirst(snapshot, root, [other])).toEqual([other]);
   });
 });
 
@@ -193,5 +194,79 @@ describe("where the people of a place came from and went", () => {
     }
     const { came } = movesOf(snapshot, country);
     expect(came.map((move) => move.placeId)).not.toContain(placeId("Dresden"));
+  });
+});
+
+/** The tree with one event of a person said otherwise. */
+const withEvent = (
+  personId: string,
+  type: LifeEvent["type"],
+  change: Partial<LifeEvent>
+): TreeSnapshot => {
+  const event = principalEvent(snapshot, personId, [type]);
+  if (!event) {
+    throw new Error(`No ${type} of ${personId}`);
+  }
+  return {
+    ...snapshot,
+    events: new Map(snapshot.events).set(event.id, { ...event, ...change }),
+  };
+};
+
+const dated = (canonical: string): Partial<LifeEvent> => {
+  const columns = dateToColumns(fromCanonical(canonical));
+  return columns;
+};
+
+const EXACT_DAY = /^\d+ [A-Z]{3} \d{4}$/u;
+
+/** Somebody with a death at a place, and a life before it. */
+const someone = (): Life => {
+  const found = lives.find(({ personId, stations, to }) => {
+    const death = principalEvent(snapshot, personId, ["death"]);
+    const day = EXACT_DAY.test(death?.dateValue ?? "");
+    return day && death?.placeId && stations.length > 2 && to < 1950;
+  });
+  if (!found) {
+    throw new Error("Somebody in the demo family died somewhere");
+  }
+  return found;
+};
+
+describe("what an event does not say", () => {
+  test("a death that did not happen ends no life there", () => {
+    const { personId, to } = someone();
+    const other = withEvent(personId, "death", { isNegated: true });
+    const atEnd = (tree: TreeSnapshot) =>
+      staysOf(tree, personId).filter(({ year }) => year === to).length;
+    expect(atEnd(other)).toBe(atEnd(snapshot) - 1);
+  });
+
+  test("died after a year: alive at least until then", () => {
+    const { personId } = someone();
+    const other = withEvent(personId, "death", dated("AFT 1960"));
+    const life = lifeOf(other, personId, NOW);
+    expect(Math.floor(life?.to ?? 0)).toBeGreaterThanOrEqual(1960);
+    expect(life?.stations.every(({ year }) => year < 1960)).toBe(true);
+  });
+
+  test("nobody moves after their death", () => {
+    for (const { stations, to } of lives) {
+      expect(stations.every(({ year }) => year <= to)).toBe(true);
+    }
+  });
+
+  test("the country around a town is not another place", () => {
+    const dresden = snapshot.places.get(placeId("Dresden"));
+    if (!dresden) {
+      throw new Error("The demo family knows Dresden");
+    }
+    const around = new Set(
+      [...placeChain(snapshot, dresden.id)].map(({ id }) => id)
+    );
+    const { came, went } = movesOf(snapshot, dresden);
+    for (const move of [...came, ...went]) {
+      expect(around.has(move.placeId)).toBe(false);
+    }
   });
 });

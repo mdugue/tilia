@@ -1,19 +1,19 @@
-// Takes the picture the opening shot of a tutorial flies over
-// (`src/parts/opener.tsx`): a part of the app with the demo family, dark,
-// laid out large and drawn three times as sharp, since the shot looks at it
-// from very close. Writes `public/openers/<id>.<lang>.jpg`.
+// Takes the picture the video about the name flies over
+// (`src/parts/opener.tsx`): the tree of the demo family, dark, laid out large
+// and drawn three times as sharp, since the shot looks at it from very close.
+// Writes `public/openers/tree.<lang>.jpg`. The tutorials open on paper
+// (`scripts/flight.ts`).
 //
 //   bun run --filter @urahn/web build
-//   bun run --filter @urahn/video opener --video kinship   # English
-//   bun run --filter @urahn/video opener --video kinship --lang de
+//   bun run --filter @urahn/video opener
 import path from "node:path";
 
 import type { Locator } from "@playwright/test";
 
+import { TONES } from "../src/parts/brand";
 import type { Tone } from "../src/parts/brand";
 import { langFromArgs } from "../src/parts/lang";
 import { BLURRED_SCALE, blurredOf } from "../src/parts/opener";
-import { tutorialFromArgs } from "../src/videos";
 import { openApp } from "./recorder";
 import type { OpenApp } from "./recorder";
 
@@ -25,8 +25,6 @@ const JPEG_QUALITY = 90;
 /** Branches open one after the other; this many rounds is more than the demo has. */
 const MAX_ROUNDS = 12;
 const SETTLE_MS = 1600;
-/** Eight generations above Sabine Wolf, as in the kinship tutorial. */
-const ANCESTOR = { typed: "Gottfried", years: "1730" };
 /** In pixels of the smaller copy: about 10 px of the video at the focus. */
 const BLUR_SIGMA = 2.5;
 
@@ -73,88 +71,6 @@ const onlyTheDrawing = async ({ page, t }: OpenApp, canvas: Locator) => {
     });
 };
 
-/** A person on the tree becomes its root. */
-const rootOn = async (app: OpenApp, from: string, name: string) => {
-  const canvas = await wholeTree(app, from);
-  await canvas
-    .locator("[data-person-id]")
-    .filter({ hasText: name })
-    .first()
-    .click();
-  return await wholeTree(app, name);
-};
-
-interface Opener {
-  route: string;
-  /** Brings the app to what is shown and returns it. */
-  subject: (app: OpenApp) => Promise<Locator>;
-}
-
-const OPENERS: Record<string, Opener> = {
-  "add-relatives": {
-    route: "/family",
-    subject: async (app) => {
-      const canvas = await rootOn(app, "Sabine Wolf", "Renate Brandt");
-      await onlyTheDrawing(app, canvas);
-      return canvas;
-    },
-  },
-  backup: {
-    route: "/family",
-    subject: async (app) => {
-      const canvas = await rootOn(app, "Sabine Wolf", "Hans Friedrich Brandt");
-      await onlyTheDrawing(app, canvas);
-      return canvas;
-    },
-  },
-  kinship: {
-    route: "/kinship",
-    subject: async ({ page, t }) => {
-      await page
-        .getByRole("main")
-        .getByRole("button", {
-          name: new RegExp(`^${t("kinship:personB")}`, "u"),
-        })
-        .first()
-        .click();
-      const search = page.getByRole("dialog");
-      await search.getByRole("combobox").fill(ANCESTOR.typed);
-      // The search lists "Lindner, Johann Gottfried"; his years tell him apart.
-      await search
-        .getByRole("option")
-        .filter({ hasText: ANCESTOR.years })
-        .click();
-      await search.waitFor({ state: "hidden" });
-      await page.waitForTimeout(SETTLE_MS);
-      return page.getByRole("main");
-    },
-  },
-  "open-gedcom": {
-    route: "/family",
-    subject: async (app) => {
-      const canvas = await wholeTree(app, "Sabine Wolf");
-      await onlyTheDrawing(app, canvas);
-      return canvas;
-    },
-  },
-  views: {
-    route: "/family",
-    subject: async (app) => {
-      const { page, t } = app;
-      await wholeTree(app, "Sabine Wolf");
-      await page
-        .getByRole("radio", { exact: true, name: t("shell:tree.modes.fan") })
-        .click();
-      const main = page.getByRole("main");
-      await page.addStyleTag({
-        content: "aside { display: none !important; }",
-      });
-      await page.waitForTimeout(SETTLE_MS);
-      return main;
-    },
-  },
-};
-
 /**
  * The app in its dark look, but on the colour of the topic: the ground takes
  * the tone's middle, cards a darker step of it, so the light writing on
@@ -167,30 +83,23 @@ const toned = ({ mid, deep }: Tone): string => `:root {
   --ui-border: rgb(243 241 236 / 0.16) !important;
 }`;
 
-const { id, tone } = tutorialFromArgs(process.argv);
 const lang = langFromArgs(process.argv);
-const opener = OPENERS[id];
-if (!opener) {
-  throw new Error(`No opening shot for "${id}" in scripts/opener.ts.`);
-}
 const app = await openApp({
   colorScheme: "dark",
   demo: true,
   lang,
-  route: opener.route,
+  route: "/tree",
   scale: SCALE,
   viewport: VIEWPORT,
 });
 try {
-  await app.page.addStyleTag({ content: toned(tone) });
-  const subject = await opener.subject(app);
-  const file = path.join(ROOT, `public/openers/${id}.${lang}.jpg`);
+  await app.page.addStyleTag({ content: toned(TONES.forest) });
+  const subject = await wholeTree(app, "Sabine Wolf");
+  await onlyTheDrawing(app, subject);
+  const file = path.join(ROOT, `public/openers/tree.${lang}.jpg`);
   await subject.screenshot({ path: file, quality: JPEG_QUALITY, type: "jpeg" });
   // The copy out of focus: a quarter of the size, blurred once.
-  const blurred = path.join(
-    ROOT,
-    blurredOf(`public/openers/${id}.${lang}.jpg`)
-  );
+  const blurred = path.join(ROOT, blurredOf(`public/openers/tree.${lang}.jpg`));
   const ffmpeg = Bun.spawn(
     [
       "ffmpeg",

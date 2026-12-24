@@ -139,7 +139,18 @@ export const FamilyFilterProvider = ({
       visible: alive,
       year,
     }),
-    [canReset, context, glideKey, query, reset, rows, search, visible, alive, year]
+    [
+      canReset,
+      context,
+      glideKey,
+      query,
+      reset,
+      rows,
+      search,
+      visible,
+      alive,
+      year,
+    ]
   );
   return (
     <FamilyFilterContext value={filter}>

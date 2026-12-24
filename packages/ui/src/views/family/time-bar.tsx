@@ -12,8 +12,8 @@ import { useMemo } from "react";
 import { IconButton } from "../../components/icon-button";
 import { useTranslation } from "../../i18n";
 import { usePlayheadValue } from "../../lib/playhead";
-import type { Playhead } from "../../lib/playhead";
-import { livingCurve } from "./years";
+import type { Clock } from "./clock";
+import { livingAt, livingCurve } from "./years";
 import type { Span } from "./years";
 
 const CURVE_STEPS = 120;
@@ -41,39 +41,27 @@ const Curve = ({ lives, span }: { lives: readonly Span[]; span: Span }) => {
   );
 };
 
-interface TimeBarProps {
-  playhead: Playhead;
-  span: Span;
-  lives: readonly Span[];
-  /** Whether one year is looked at, not all times. */
-  timed: boolean;
-  /** How many are seen, in a few words. */
-  summary: string;
-  onPlay: () => void;
-  onPause: () => void;
-  /** The hand is on the slider: every year on the way is shown. */
-  onYear: (year: number) => void;
-  /** The hand let go: the lens stays at this year. */
-  onYearChosen: (year: number) => void;
-  onAllTimes: () => void;
-}
+/** How many match: of all times, or alive in the year. */
+const Summary = ({ lives, playhead, timed }: Clock) => {
+  const { t } = useTranslation("graph");
+  const living = usePlayheadValue(playhead, (head) =>
+    timed ? livingAt(lives, Math.floor(head.now())) : 0
+  );
+  return (
+    <span className="text-muted-foreground truncate text-xs tabular-nums">
+      {timed
+        ? t("map.summaryYear", { count: living })
+        : t("map.summary", { count: lives.length })}
+    </span>
+  );
+};
 
 /**
  * The years under a lens: play them, go to one, or see all times at once.
  * They belong to the picture and stay with it in the full view.
  */
-export const TimeBar = ({
-  playhead,
-  span,
-  lives,
-  timed,
-  summary,
-  onPlay,
-  onPause,
-  onYear,
-  onYearChosen,
-  onAllTimes,
-}: TimeBarProps) => {
+export const TimeBar = ({ clock, span }: { clock: Clock; span: Span }) => {
+  const { allTimes, choose, lives, pause, play, playhead, seek, timed } = clock;
   const { t } = useTranslation("graph");
   const playing = usePlayheadValue(playhead, (head) => head.isPlaying());
   const year = usePlayheadValue(playhead, (head) => Math.floor(head.now()));
@@ -83,8 +71,8 @@ export const TimeBar = ({
       <IconButton
         className="urahn-time-play"
         data-variant="solid"
-        label={playing ? t("map.pause") : t("map.play")}
-        onClick={playing ? onPause : onPlay}
+        label={playing ? t("common:map.journey.pause") : t("map.play")}
+        onClick={playing ? pause : play}
       >
         <Icon aria-hidden="true" />
       </IconButton>
@@ -92,9 +80,7 @@ export const TimeBar = ({
         <span className="font-display text-xl leading-tight font-semibold tracking-tight tabular-nums">
           {timed ? year : t("map.allTimes")}
         </span>
-        <span className="text-muted-foreground truncate text-xs tabular-nums">
-          {summary}
-        </span>
+        <Summary {...clock} />
       </div>
       <div className="urahn-time-years">
         <Curve lives={lives} span={span} />
@@ -103,8 +89,8 @@ export const TimeBar = ({
           format={String}
           max={span.to}
           min={span.from}
-          onValueChange={onYear}
-          onValueCommit={onYearChosen}
+          onValueChange={seek}
+          onValueCommit={choose}
           step={1}
           value={timed ? year : span.from}
         >
@@ -126,7 +112,7 @@ export const TimeBar = ({
       <Button
         className={`max-md:min-h-11 ${timed ? "" : "invisible"}`}
         data-variant="ghost"
-        onClick={onAllTimes}
+        onClick={allTimes}
       >
         <InfinityIcon aria-hidden="true" />
         <span>{t("map.allTimes")}</span>

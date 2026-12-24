@@ -42,7 +42,7 @@ describe("register filter store", () => {
 describe("persistence", () => {
   test("stores filters, not the search text", () => {
     const raw = serializeRegisters({
-      persons: {
+      places: {
         filters: [
           { field: "born", from: 1800, kind: "range", op: "after", to: null },
         ],
@@ -51,7 +51,7 @@ describe("persistence", () => {
     });
     expect(raw).not.toContain("secret");
     expect(parseRegisters(raw)).toEqual({
-      persons: {
+      places: {
         filters: [
           { field: "born", from: 1800, kind: "range", op: "after", to: null },
         ],
@@ -67,24 +67,34 @@ describe("persistence", () => {
     expect(
       parseRegisters(
         JSON.stringify({
-          persons: { filters: "x" },
-          places: 3,
+          places: { filters: "x" },
+          sources: 3,
         })
       )
-    ).toEqual({ persons: { filters: [], query: "" } });
+    ).toEqual({ places: { filters: [], query: "" } });
   });
 
   test("drops filters that were left incomplete", () => {
     const raw = JSON.stringify({
-      persons: {
+      places: {
         filters: [
           { field: "surname", kind: "values", op: "is", values: [] },
           { field: "sex", kind: "values", op: "is", values: ["F"] },
         ],
       },
     });
-    expect(parseRegisters(raw).persons?.filters).toEqual([
+    expect(parseRegisters(raw).places?.filters).toEqual([
       { field: "sex", kind: "values", op: "is", values: ["F"] },
     ]);
+  });
+
+  test("what narrows the family ends with the session", () => {
+    const raw = serializeRegisters({
+      persons: {
+        filters: [{ field: "sex", kind: "values", op: "is", values: ["F"] }],
+        query: "",
+      },
+    });
+    expect(parseRegisters(raw)).toEqual({});
   });
 });

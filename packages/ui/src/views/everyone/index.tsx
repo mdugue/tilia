@@ -18,6 +18,7 @@ import { useSnapshot } from "../../state/app";
 import type { LensChrome } from "../family/chrome";
 import { useHits } from "../family/lit";
 import { PictureTop } from "../family/picture-top";
+import { straightLine } from "../tree-map/lives";
 import { useCarried } from "../tree/carry";
 import { LifeCard } from "../tree/life-card";
 import {
@@ -26,7 +27,6 @@ import {
   useTreeAhead,
   useTreeHref,
 } from "../tree/root";
-import { straightLine } from "../tree-map/lives";
 import { dotNear } from "./layout";
 import type { Dot, Everyone } from "./layout";
 import { useEveryone } from "./use-everyone";
@@ -124,7 +124,10 @@ const EveryoneCanvas = ({
   const controller = useMemo(() => createCanvasController(), []);
   const [pointed, setPointed] = useState<string | null>(null);
   useCarried(drawing, "[data-everyone]");
-  const line = useMemo(() => straightLine(snapshot, rootId), [snapshot, rootId]);
+  const line = useMemo(
+    () => straightLine(snapshot, rootId),
+    [snapshot, rootId]
+  );
   const strokes = useMemo(
     () => strokesOf(everyone, line, hits),
     [everyone, line, hits]

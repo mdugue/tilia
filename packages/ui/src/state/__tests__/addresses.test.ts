@@ -15,7 +15,9 @@ describe("the project in an address", () => {
   test("is read, and the page it means is the same", () => {
     const hash = "#/@a%2Fb/tree/fan/p1?generations=7";
     expect(treeOf(hash)).toBe("a/b");
-    expect(parseRoute(hash)).toEqual(parseRoute("#/family/fan/p1?generations=7"));
+    expect(parseRoute(hash)).toEqual(
+      parseRoute("#/family/fan/p1?generations=7")
+    );
     expect(treeOf("#/person/p1")).toBeNull();
     expect(parseRoute("#/@a")).toEqual({ view: "overview" });
     nameTree("a/b");
@@ -24,18 +26,26 @@ describe("the project in an address", () => {
     expect(formatRoute(parseRoute(hash))).toBe("#/family/fan/p1?generations=7");
   });
 
-  test("names whose places the tree's map shows, and the year", () => {
-    const route = parseRoute("#/family/map/p1?people=ancestors&year=1848");
+  test("names everybody or those around a person, and the year", () => {
+    const route = parseRoute("#/family/map/p1?year=1848");
     expect(route).toMatchObject({
       mode: "map",
-      people: "ancestors",
       year: 1848,
     });
-    expect(formatRoute(route)).toBe("#/family/map/p1?people=ancestors&year=1848");
+    expect(formatRoute(route)).toBe("#/family/map/p1?year=1848");
     // The map shows; a place is changed where its event is.
     expect(parseRoute("#/family/map/p1/edit")).toEqual(
       parseRoute("#/family/map/p1")
     );
+  });
+
+  test("the tree of everybody and the list of families are places too", () => {
+    expect(parseRoute("#/family/graph/p1?all=1")).toMatchObject({ all: true });
+    expect(parseRoute("#/family/list?group=families")).toEqual({
+      group: "families",
+      mode: "list",
+      view: "family",
+    });
   });
 
   test("is in every address the app makes", async () => {

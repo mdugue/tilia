@@ -47,9 +47,14 @@ const sharedKeys = (
   snapshot: TreeSnapshot,
   familyId: string
 ): { events: Set<string>; children: string[] } => ({
-  children: (snapshot.childrenByFamily.get(familyId) ?? []).map(
-    ({ childId }) => childId
-  ),
+  // A stepchild or an adopted child was born elsewhere, without the two.
+  children: (snapshot.childrenByFamily.get(familyId) ?? [])
+    .filter((link) =>
+      [link.relationToPartner1, link.relationToPartner2].every(
+        (relation) => relation === "biological" || relation === "unknown"
+      )
+    )
+    .map(({ childId }) => childId),
   events: new Set(
     (snapshot.eventsByFamily.get(familyId) ?? []).map(({ id }) => id)
   ),
@@ -78,7 +83,7 @@ const useVisits = (
     const births = children.flatMap((childId): JourneyVisit[] => {
       const event = birthOf(snapshot, childId);
       const sort = event ? chronoKey(event) : null;
-      if (!event?.placeId || sort === null) {
+      if (!event?.placeId || event.isNegated || sort === null) {
         return [];
       }
       return [
@@ -110,31 +115,25 @@ const Ways = ({
   const { t } = useTranslation("families");
   const labels = useLabels();
   const visits = useVisits(familyId, partnerIds);
-  const { steps } = useJourney(visits);
-  const travellers = useMemo(
-    () => partnerIds.map((personId) => ({ personId })),
-    [partnerIds]
+  const journey = useJourney(visits);
+  const { steps } = journey;
+  const meet = steps.some(({ visit }) => visit.who === BOTH);
+  const bothTravel = [0, 1].every((who) =>
+    steps.some(({ visit }) => visit.who?.includes(who))
   );
-  const meet = visits.some(({ who }) => who === BOTH);
-  const starts = [0, 1].map((who) => {
-    const keys = new Set(
-      visits.filter((visit) => visit.who?.includes(who)).map(({ key }) => key)
-    );
-    return steps.find(({ visit }) => keys.has(visit.key))?.stop.placeId;
-  });
   const places = new Set(steps.map(({ stop }) => stop.placeId));
-  if (!meet || places.size < 2 || starts.includes(undefined)) {
+  if (!(meet && bothTravel) || places.size < 2) {
     return null;
   }
   return (
     <RecordSection title={t("page.ways.title")}>
       <JourneyStage
+        journey={journey}
         label={t("page.ways.label", {
           names: partnerIds.map((id) => labels.person(id, "short")).join(", "),
         })}
         playLabel={t("page.ways.play")}
-        travellers={travellers}
-        visits={visits}
+        personIds={partnerIds}
       />
     </RecordSection>
   );

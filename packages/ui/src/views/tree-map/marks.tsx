@@ -1,11 +1,11 @@
 import { HoverCardTrigger } from "@ui-sdk/react/hover-card";
-import { useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { memo, useCallback, useMemo, useSyncExternalStore } from "react";
 import type { MouseEvent } from "react";
 
 import { toWorld, worldSize } from "../../components/map/camera";
 import { MapItem } from "../../components/map/items";
 import { eased, spotBetween } from "../../components/map/journey-play";
-import { MapPin, useStage } from "../../components/map/map-stage";
+import { MapPin, usePlaced, useStage } from "../../components/map/map-stage";
 import { PersonAvatar } from "../../components/person-avatar";
 import { endPreview, personCard } from "../../components/person-card";
 import { openPersonMenu } from "../../components/person-menu";
@@ -108,6 +108,16 @@ const Crowd = ({
   );
 };
 
+interface MarkProps {
+  /** The person in the centre, their ancestors and descendants. */
+  line: ReadonlySet<string>;
+  rootId: string;
+  hrefOf: (personId: string) => string;
+  nameOf: (placeId: string) => string;
+  /** With no place: the ones that were open are put away. */
+  onOpen: (placeIds: readonly string[]) => void;
+}
+
 const PlaceMark = ({
   cluster,
   rootId,
@@ -116,17 +126,10 @@ const PlaceMark = ({
   nameOf,
   onOpen,
   room,
-}: {
+}: MarkProps & {
   cluster: Cluster;
-  /** The person in the centre, their ancestors and descendants. */
-  line: ReadonlySet<string>;
   /** How far apart the dots of a crowd stand, the same all over the map. */
   room: number;
-  rootId: string;
-  hrefOf: (personId: string) => string;
-  nameOf: (placeId: string) => string;
-  /** With no place: the ones that were open are put away. */
-  onOpen: (placeIds: readonly string[]) => void;
 }) => {
   const { t } = useTranslation("graph");
   const locale = useLocale();
@@ -145,7 +148,7 @@ const PlaceMark = ({
       view.show([main, ...others], { maxZoom: CLOSE_ZOOM });
       return;
     }
-    onOpen([main, ...others].map(({ placeId }) => placeId));
+    onOpen(placesIn(cluster));
   };
   return (
     <MapPin at={main} className={hasRoot ? "z-2" : "z-1"}>
@@ -173,18 +176,38 @@ const PlaceMark = ({
             <Crowd line={line} personIds={personIds} room={room} />
           ) : null}
           <span className="urahn-map-chip">
-          <span className="max-w-44 truncate">{name}</span>
-          {personIds.length > 1 ? (
-            <span className="urahn-map-count">
-              {personIds.length.toLocaleString(locale)}
-            </span>
-          ) : null}
+            <span className="max-w-44 truncate">{name}</span>
+            {personIds.length > 1 ? (
+              <span className="urahn-map-count">
+                {personIds.length.toLocaleString(locale)}
+              </span>
+            ) : null}
           </span>
         </MapItem>
       </div>
     </MapPin>
   );
 };
+
+const isSameList = (a: readonly string[], b: readonly string[]): boolean =>
+  a.length === b.length && a.every((id, index) => id === b[index]);
+
+const placesIn = ({ main, others }: Cluster): string[] =>
+  [main, ...others].map(({ placeId }) => placeId);
+
+/** Drawn anew only when somebody came or went, not twice every year. */
+const SteadyMark = memo(
+  PlaceMark,
+  ({ cluster: before, ...a }, { cluster: after, ...b }) =>
+    a.rootId === b.rootId &&
+    a.room === b.room &&
+    a.line === b.line &&
+    a.hrefOf === b.hrefOf &&
+    a.nameOf === b.nameOf &&
+    a.onOpen === b.onOpen &&
+    isSameList(before.personIds, after.personIds) &&
+    isSameList(placesIn(before), placesIn(after))
+);
 
 /** The zoom in steps of a half: often enough to put places together anew. */
 const useZoomStep = (): number => {
@@ -195,14 +218,9 @@ const useZoomStep = (): number => {
   );
 };
 
-interface PlaceMarksProps {
+interface PlaceMarksProps extends MarkProps {
   gatherings: readonly Gathering[];
   weight: (placeId: string) => number;
-  line: ReadonlySet<string>;
-  rootId: string;
-  hrefOf: (personId: string) => string;
-  nameOf: (placeId: string) => string;
-  onOpen: (placeIds: readonly string[]) => void;
 }
 
 export const PlaceMarks = ({
@@ -218,10 +236,13 @@ export const PlaceMarks = ({
       return { x: x * scale, y: y * scale };
     });
   }, [gatherings, weight, zoom]);
-  const most = Math.max(1, ...clusters.map(({ personIds }) => personIds.length));
+  const most = Math.max(
+    1,
+    ...clusters.map(({ personIds }) => personIds.length)
+  );
   const room = Math.min(DOT_ROOM, CROWD_REACH / Math.sqrt(most));
   return clusters.map((cluster) => (
-    <PlaceMark
+    <SteadyMark
       {...mark}
       cluster={cluster}
       key={cluster.main.placeId}
@@ -244,22 +265,17 @@ export const WayPin = ({
   href: string;
   isRoot: boolean;
 }) => {
-  const view = useStage();
-  const ref = useRef<HTMLDivElement>(null);
-  useLayoutEffect(
-    () =>
-      ref.current
-        ? view.place(ref.current, () => {
-            const where = whereAt(life, playhead.now(), wayYears);
-            if (!where) {
-              return life.origin;
-            }
-            return "at" in where
-              ? where.at
-              : spotBetween(where.from, where.to, eased(where.along));
-          })
-        : undefined,
-    [view, life, playhead, wayYears]
+  const ref = usePlaced(
+    useCallback(() => {
+      const where = whereAt(life, playhead.now(), wayYears);
+      if (!where) {
+        return life.origin;
+      }
+      return "at" in where
+        ? where.at
+        : spotBetween(where.from, where.to, eased(where.along));
+    }, [life, playhead, wayYears]),
+    true
   );
   return (
     <div className="urahn-map-way absolute top-0 left-0 z-3" ref={ref}>

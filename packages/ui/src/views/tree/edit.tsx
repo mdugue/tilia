@@ -117,7 +117,9 @@ export const useTreeEditSession = (): {
   const back = (): Route => {
     const shown = readTree();
     const dropped =
-      shown.view === "family" && shown.id !== undefined && waitsForSave(shown.id);
+      shown.view === "family" &&
+      shown.id !== undefined &&
+      waitsForSave(shown.id);
     return dropped ? { ...shown, id: entered.current } : shown;
   };
   // Without a draft there is nothing to count: the size is 0 while reading.

@@ -12,7 +12,12 @@ import {
 import { Page } from "../../components/page";
 import { useTranslation } from "../../i18n";
 import { setTreeRoot, useSnapshot } from "../../state/app";
-import { registerRoute, formatRoute, navigate, useRoute } from "../../state/router";
+import {
+  registerRoute,
+  formatRoute,
+  navigate,
+  useRoute,
+} from "../../state/router";
 import { PersonsCrumb } from "./breadcrumb";
 import { NewPersonView } from "./edit";
 import { PersonRecord } from "./record";

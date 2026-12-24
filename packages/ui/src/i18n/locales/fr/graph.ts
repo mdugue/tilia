@@ -135,7 +135,8 @@ export default {
     emptyHint: "Le temps montre les personnes dont un événement est daté.",
     label: "Les vies dans le temps",
     missing_one: "{{count, number}} personne sans année n’apparaît pas ici.",
-    missing_other: "{{count, number}} personnes sans année n’apparaissent pas ici.",
+    missing_other:
+      "{{count, number}} personnes sans année n’apparaissent pas ici.",
   },
   years: {
     livedIn: "En vie en {{year}}",

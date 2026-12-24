@@ -1,6 +1,7 @@
 import { MapPinOffIcon } from "lucide-react";
 import {
   createContext,
+  useCallback,
   lazy,
   Suspense,
   use,
@@ -15,10 +16,15 @@ import type {
   KeyboardEvent,
   MouseEvent,
   ReactNode,
+  RefObject,
 } from "react";
 import { createPortal } from "react-dom";
 
-import { useZoomActions, ZoomControls } from "../canvas/canvas-parts";
+import {
+  ITEM_OR_CONTROL,
+  useZoomActions,
+  ZoomControls,
+} from "../canvas/canvas-parts";
 import { openContextMenu } from "../context-menu";
 import type { MenuAction } from "../context-menu";
 import { toGeo, worldSize } from "./camera";
@@ -47,20 +53,32 @@ export const useStage = (): MapView => {
 export const useMapView = (padding?: number): MapView =>
   useMemo(() => createMapView(padding), [padding]);
 
+/**
+ * Keeps an element at a point of the map: the ref for it, which stands at
+ * the top left (`absolute top-0 left-0`). `point` is asked for again at
+ * every move of the camera and, when it `moves`, of the clock.
+ */
+export const usePlaced = (
+  point: () => GeoPoint,
+  moves = false
+): RefObject<HTMLDivElement | null> => {
+  const view = useStage();
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(
+    () => (ref.current ? view.place(ref.current, point, moves) : undefined),
+    [view, point, moves]
+  );
+  return ref;
+};
+
 interface MapPinProps extends ComponentProps<"div"> {
   at: GeoPoint;
 }
 
 /** Something that stands at a point of the map; its corner is the point. */
 export const MapPin = ({ at, className = "", ...props }: MapPinProps) => {
-  const view = useStage();
-  const ref = useRef<HTMLDivElement>(null);
   const { lat, lng } = at;
-  useLayoutEffect(
-    () =>
-      ref.current ? view.place(ref.current, () => ({ lat, lng })) : undefined,
-    [view, lat, lng]
-  );
+  const ref = usePlaced(useCallback(() => ({ lat, lng }), [lat, lng]));
   return (
     <div
       {...props}
@@ -137,23 +155,19 @@ const INKS = {
   second: "var(--urahn-map-second)",
 } as const satisfies Record<keyof Inks, string>;
 
-const isInk = (name: string | undefined): name is keyof Inks =>
-  name !== undefined && name in INKS;
-
 /** The colours as the browser works them out: a canvas knows no variables. */
-const readInks = (probe: Element): Inks => {
-  const inks = { ...NO_INKS };
-  for (const element of probe.querySelectorAll<HTMLElement>("[data-ink]")) {
-    const { ink } = element.dataset;
-    if (isInk(ink)) {
-      inks[ink] = getComputedStyle(element).color;
-    }
-  }
-  return inks;
+const readInks = (probe: HTMLElement): Inks => {
+  const read = (ink: keyof Inks): string => {
+    probe.style.color = INKS[ink];
+    return getComputedStyle(probe).color;
+  };
+  return {
+    line: read("line"),
+    paper: read("paper"),
+    quiet: read("quiet"),
+    second: read("second"),
+  };
 };
-
-const ITEM_OR_CONTROL =
-  "a, button, [role='button'], [data-slot='toolbar'], [data-map-item]";
 
 /** The keys that move the view; the arrows go from person to person. */
 const useViewKeys = (view: MapView) => (event: KeyboardEvent) => {
@@ -197,17 +211,10 @@ interface MapStageProps {
   children: ReactNode;
 }
 
-const Tools = ({ view, homeLabel }: { view: MapView; homeLabel?: string }) => (
-  <ZoomControls actions={useZoomActions(view, homeLabel)} />
-);
-
-const useStageMenu = (
-  view: MapView,
-  homeLabel: string | undefined,
-  menuActions: (() => MenuAction[]) | undefined
-) => {
-  const zoom = useZoomActions(view, homeLabel);
-  return (event: MouseEvent<HTMLElement>) => {
+/** The menu of the empty map; pins and controls have their own. */
+const menuOf =
+  (zoom: MenuAction[], menuActions: (() => MenuAction[]) | undefined) =>
+  (event: MouseEvent<HTMLElement>) => {
     const { target } = event;
     if (
       menuActions &&
@@ -216,6 +223,32 @@ const useStageMenu = (
       openContextMenu([...menuActions(), ...zoom], event);
     }
   };
+
+/** How far below the window a map is when its picture is fetched. */
+const AHEAD = "200px";
+
+/** Whether an element has come near the window; it stays so from then on. */
+const useSeen = (element: RefObject<HTMLElement | null>): boolean => {
+  const [seen, setSeen] = useState(false);
+  useEffect((): (() => void) | undefined => {
+    const node = element.current;
+    if (seen || !node) {
+      return undefined;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some(({ isIntersecting }) => isIntersecting)) {
+          setSeen(true);
+        }
+      },
+      { rootMargin: AHEAD }
+    );
+    observer.observe(node);
+    return () => {
+      observer.disconnect();
+    };
+  }, [element, seen]);
+  return seen;
 };
 
 /**
@@ -251,7 +284,8 @@ export const MapStage = ({
   const reason = useNoTiles(failed);
   const tiles = reason === null;
   const onKeyDown = useViewKeys(view);
-  const onContextMenu = useStageMenu(view, homeLabel, menuActions);
+  const zoom = useZoomActions(view, homeLabel);
+  const seen = useSeen(box);
 
   useLayoutEffect(() => {
     view.setHome(home);
@@ -307,16 +341,12 @@ export const MapStage = ({
       aria-label={label}
       className={`relative isolate overflow-hidden ${className}`}
       data-whole={whole ? "" : undefined}
-      onContextMenu={onContextMenu}
+      onContextMenu={menuOf(zoom, menuActions)}
       onKeyDown={onKeyDown}
     >
-      <span hidden ref={probe}>
-        {Object.entries(INKS).map(([ink, color]) => (
-          <span data-ink={ink} key={ink} style={{ color }} />
-        ))}
-      </span>
+      <span hidden ref={probe} />
       <div className="absolute inset-0" ref={box}>
-        {ready ? (
+        {ready && seen ? (
           <Suspense fallback={null}>
             <MapGround
               cooperative={!whole}
@@ -356,7 +386,7 @@ export const MapStage = ({
         </div>
       ) : null}
       {overlay}
-      {whole ? <Tools homeLabel={homeLabel} view={view} /> : null}
+      {whole ? <ZoomControls actions={zoom} /> : null}
     </MapStageRoot>
   );
 };

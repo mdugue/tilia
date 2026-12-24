@@ -3,8 +3,9 @@ import type { RefObject } from "react";
 
 import { prefersReducedMotion } from "../../components/canvas/canvas";
 import { PERSON_ATTRIBUTE } from "../../components/person-card";
+import { glide } from "../../lib/glide";
 import { currentRoute, pictureOf } from "../../state/router";
-import { appearing, glide, MOTION_LIMIT } from "./glide";
+import { appearing, MOTION_LIMIT } from "./glide";
 import type { Point } from "./glide";
 
 /*
@@ -22,8 +23,7 @@ const FRESH_MS = 3000;
 const NEAR = 1;
 
 /** Where the persons stood in the variant that was left for `to`. */
-let left: { at: number; to: string; places: Map<string, Point> } | null =
-  null;
+let left: { at: number; to: string; places: Map<string, Point> } | null = null;
 
 const centreOf = (element: Element): Point => {
   const box = element.getBoundingClientRect();

@@ -27,13 +27,17 @@ import { openNewPerson } from "../../state/ui";
 import { FamiliesList } from "../families/list";
 import { PersonsList } from "../persons";
 import type { PosterKind, PosterPart } from "../poster/kinds";
-import { TreeEditButton, TreeLinkDialog, useTreeEditSession } from "../tree/edit";
+import {
+  TreeEditButton,
+  TreeLinkDialog,
+  useTreeEditSession,
+} from "../tree/edit";
 import { TreeKeys } from "../tree/keys";
 import { showInTree, useTreeEditing, useTreeRootId } from "../tree/root";
 import type { LensChrome } from "./chrome";
+import { ClockProvider } from "./clock";
 import { FamilyBar } from "./family-bar";
 import { FamilyFilterProvider, useFamilyFilter } from "./filter";
-import { ClockProvider } from "./clock";
 import { LitPersons } from "./lit";
 import { YearBar } from "./year-bar";
 
@@ -132,14 +136,15 @@ const NobodyYet = () => {
 };
 
 /** The poster that shows what a picture shows; a map or an Umfeld has none. */
-const POSTER_OF: Partial<Record<string, { kind: PosterKind; part: PosterPart }>> =
-  {
-    all: { kind: "tree", part: "everyone" },
-    fan: { kind: "fan", part: "ancestors" },
-    graph: { kind: "tree", part: "both" },
-    pedigree: { kind: "tree", part: "ancestors" },
-    time: { kind: "timeline", part: "everyone" },
-  };
+const POSTER_OF: Partial<
+  Record<string, { kind: PosterKind; part: PosterPart }>
+> = {
+  all: { kind: "tree", part: "everyone" },
+  fan: { kind: "fan", part: "ancestors" },
+  graph: { kind: "tree", part: "both" },
+  pedigree: { kind: "tree", part: "ancestors" },
+  time: { kind: "timeline", part: "everyone" },
+};
 
 /** From a picture to the poster of it; a phone finds it in a person's menu. */
 const PosterLink = ({

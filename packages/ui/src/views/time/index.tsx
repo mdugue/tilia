@@ -56,7 +56,7 @@ const STEPS = [10, 20, 50, 100, 200] as const;
 
 const useWidth = (ref: RefObject<HTMLElement | null>): number => {
   const [width, setWidth] = useState(0);
-  useLayoutEffect(() => {
+  useLayoutEffect((): (() => void) | undefined => {
     const element = ref.current;
     if (!element) {
       return undefined;
@@ -149,7 +149,7 @@ const Axis = ({ from, scale, width }: Scale) => {
 
 /** The year that is looked at, moved with every frame of the clock. */
 const YearLine = ({ from, scale }: Scale) => {
-  const { playhead, timed } = useFamilyClock();
+  const { playhead } = useFamilyClock();
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const place = () => {
@@ -160,10 +160,8 @@ const YearLine = ({ from, scale }: Scale) => {
     };
     place();
     return playhead.subscribe(place);
-  }, [playhead, from, scale, timed]);
-  return timed ? (
-    <div aria-hidden="true" className="urahn-time-now" ref={ref} />
-  ) : null;
+  }, [playhead, from, scale]);
+  return <div aria-hidden="true" className="urahn-time-now" ref={ref} />;
 };
 
 const Lives = ({ rootId }: { rootId: string }) => {
@@ -172,14 +170,11 @@ const Lives = ({ rootId }: { rootId: string }) => {
   const labels = useLabels();
   const hrefOf = useTreeHref();
   const { matching } = useFamilyFilter();
-  const { span } = useFamilyClock();
+  const { span, timed } = useFamilyClock();
   const scrollRef = useRef<HTMLDivElement>(null);
   const drawing = useRef<HTMLSpanElement>(null);
   const frame = useWidth(scrollRef);
-  const steps = useMemo(
-    () => stepsFrom(snapshot, rootId),
-    [snapshot, rootId]
-  );
+  const steps = useMemo(() => stepsFrom(snapshot, rootId), [snapshot, rootId]);
   const from = span?.from ?? 0;
   const years = span ? span.to - span.from + 1 : 1;
   const scale = Math.max(MIN_SCALE, (frame - EDGE - END) / years);
@@ -252,7 +247,8 @@ const Lives = ({ rootId }: { rootId: string }) => {
       <div
         className="urahn-lives"
         style={{
-          backgroundPositionX: EDGE + (Math.ceil(from / 10) * 10 - from) * scale,
+          backgroundPositionX:
+            EDGE + (Math.ceil(from / 10) * 10 - from) * scale,
           backgroundSize: `${scale * 10}px 100%`,
           height: virtualizer.size,
           width,
@@ -272,7 +268,7 @@ const Lives = ({ rootId }: { rootId: string }) => {
             ))
           )}
         </ul>
-        <YearLine {...axis} />
+        {timed ? <YearLine {...axis} /> : null}
       </div>
       {missing > 0 ? (
         <p className="text-muted-foreground sticky start-0 m-0 w-max px-4 py-3 text-xs">

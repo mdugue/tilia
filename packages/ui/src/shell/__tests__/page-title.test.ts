@@ -75,8 +75,10 @@ describe("documentTitle", () => {
     const { ids, snapshot } = await tree();
     const title = (route: Parameters<typeof documentTitle>[0]) =>
       documentTitle(route, snapshot, "Meine Familie", translate);
-    expect(title({ view: "persons" })).toBe("persons – Meine Familie – Urahn");
-    expect(title({ view: "family" })).toBe("tree – Meine Familie – Urahn");
+    expect(title({ mode: "list", view: "family" })).toBe(
+      "persons – Meine Familie – Urahn"
+    );
+    expect(title({ view: "family" })).toBe("graph – Meine Familie – Urahn");
     expect(title({ id: ids.anna, mode: "fan", view: "family" })).toBe(
       "Anna Lindner – fan – Meine Familie – Urahn"
     );

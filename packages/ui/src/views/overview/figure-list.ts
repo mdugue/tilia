@@ -1,5 +1,5 @@
 import { treeFigures } from "@urahn/core";
-import type { FigureSpan, TreeFigures } from "@urahn/core";
+import type { FigureSpan, TreeFigures, TreeSnapshot } from "@urahn/core";
 import { useMemo } from "react";
 
 import { useLocale, useTranslation } from "../../i18n";
@@ -115,7 +115,9 @@ const homeFigures = (
   if (!homeId) {
     return list;
   }
-  const fan = { href: formatRoute({ id: homeId, mode: "fan", view: "family" }) };
+  const fan = {
+    href: formatRoute({ id: homeId, mode: "fan", view: "family" }),
+  };
   if (figures.ancestors) {
     list.push({
       ...plain,

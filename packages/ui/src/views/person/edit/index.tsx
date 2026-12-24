@@ -11,7 +11,12 @@ import { announceSaved } from "../../../lib/backup-action";
 import { run } from "../../../lib/run";
 import { draftSession, saveDraft, waitsForSave } from "../../../state/app";
 import { useSteppedChange } from "../../../state/draft-steps";
-import { registerRoute, leaveBack, leaveTo, navigate } from "../../../state/router";
+import {
+  registerRoute,
+  leaveBack,
+  leaveTo,
+  navigate,
+} from "../../../state/router";
 import type { Route } from "../../../state/router";
 import { PersonsCrumb } from "../breadcrumb";
 import {

@@ -1,5 +1,5 @@
 import { BAND_STEP, birthYears, familyBand } from "@urahn/core";
-import type { BandGroup, FamilyBand } from "@urahn/core";
+import type { BandGroup, FamilyBand, TreeSnapshot } from "@urahn/core";
 import { useEffect, useMemo, useState } from "react";
 import type { MouseEvent } from "react";
 

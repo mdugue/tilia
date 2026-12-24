@@ -131,7 +131,8 @@ export default {
   },
   time: {
     empty: "Todavía no hay años",
-    emptyHint: "El tiempo muestra a las personas que tienen algún evento con fecha.",
+    emptyHint:
+      "El tiempo muestra a las personas que tienen algún evento con fecha.",
     label: "Vidas en la línea de tiempo",
     missing_one: "Falta {{count, number}} persona sin año.",
     missing_other: "Faltan {{count, number}} personas sin año.",

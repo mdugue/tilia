@@ -31,7 +31,7 @@ const parts = createParts(canvas, {
 });
 
 /** What has a context menu of its own, or none at all. */
-const ITEM_OR_CONTROL =
+export const ITEM_OR_CONTROL =
   "a, button, [role='button'], [role='link'], [data-slot='toolbar']";
 
 /**
