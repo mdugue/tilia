@@ -42,7 +42,7 @@ def fan(x, y, rings, quarters, card, missing=()):
             turn = math.degrees(gap / ((r0 + r1) / 2))
             shape = sector(x, y, r0 + gap, r1 - gap, a0 + turn, a1 - turn)
             if (g, k) in missing:
-                dashes(list(shape.buffer(-0.004).exterior.coords), lambda *_: card, "#8a93a5", 0.0016, 2, 4)
+                dashes(list(shape.buffer(-0.004).exterior.segmentize(0.003).coords), lambda *_: card, "#8a93a5", 0.0016, 2, 4)
                 continue
             quarter = quarters[3 - int((k + 0.5) * 4 / places)]
             sheet(shape, z, quarter[min(g, len(quarter) - 1)], thick=(top - g + 1) * 0.0022, bevel=0.0003)
@@ -297,13 +297,13 @@ def centimorgan():
     words = {}
     for k, cm in enumerate(SHARED_CM):
         y = 0.27 - 0.108 * k
-        full, length = 0.60, max(0.012, 0.60 * cm / SHARED_CM[0])
+        full, length = 0.51, max(0.012, 0.51 * cm / SHARED_CM[0])
         sheet(rect(-0.15, y - 0.032, -0.15 + full, y + 0.032, 0.006), 0.0022, "#f8f7f1", thick=0.002)
         layers = 4 - min(3, k * 3 // 5)
         for i in range(layers):
             sheet(rect(-0.15, y - 0.032, -0.15 + length - 0.004 * i, y + 0.032, 0.005), 0.0048 + 0.0024 * i, PETROL[min(5, 6 - layers + i)], thick=0.0024)
         words[f"label{k + 1}"] = (-0.175, y)
-        words[f"value{k + 1}"] = (0.475, y)
+        words[f"value{k + 1}"] = (0.385, y)
     return words
 
 
