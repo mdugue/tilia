@@ -19,6 +19,8 @@ import type {
 export interface ResearchAsk {
   brief: ResearchBrief;
   key: string;
+  /** The persons of the tree behind `brief.relatives`, in the same order. */
+  relativeIds: readonly string[];
 }
 
 export interface FindContext {

@@ -6,6 +6,10 @@ export const es: Messages = {
     adopted: "{{name}}: se añadió al árbol",
     again: "Buscar otra vez",
     agrees: "Lo que coincide",
+    clues: {
+      hint: "Solo encaja una parte. También puede ser alguien con el mismo nombre.",
+      title: "Pistas por comprobar",
+    },
     complete: "Todos los parientes de esta entrada ya están en el árbol.",
     confidence: {
       likely: "Probablemente la misma persona en {{site}}",
@@ -43,6 +47,7 @@ export const es: Messages = {
         wording:
           "Así describe el archivo el expediente ({{site}}). Lo que contiene solo lo muestra el propio expediente.",
       },
+      check: "Qué lo aclararía",
       cited: "Citado en esta persona.",
       contradicts: "Lo que periódicos y expedientes dicen de otro modo",
       newspaper: {
@@ -51,8 +56,16 @@ export const es: Messages = {
         wording:
           "Texto leído por máquina ({{site}}). Comprueba las palabras en la imagen de la página.",
       },
+      next: "Esto lo aclararía: {{check}}",
       page: "pág. {{page}}",
+      relative: {
+        adopt: "Citar en {{name}}",
+        cited: "Citado en {{name}}.",
+        likely: "Probablemente {{name}} ({{relation}})",
+        possible: "Quizá {{name}} ({{relation}})",
+      },
       supports: "Lo que confirman periódicos y expedientes",
+      unsettled: "Aún no es seguro que sea la misma persona.",
     },
     objections: "Objeciones de la segunda revisión",
     relation: {

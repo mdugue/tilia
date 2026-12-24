@@ -21,7 +21,7 @@ const BRIEF: ResearchBrief = {
   },
   relatives: [],
 };
-const ASK = { brief: BRIEF, key: "own-key" };
+const ASK = { brief: BRIEF, key: "own-key", relativeIds: [] };
 const NOTHING: ResearchResult = { matches: [], notices: [], unreachable: [] };
 const REVIEW: ResearchStep = { kind: "review" };
 

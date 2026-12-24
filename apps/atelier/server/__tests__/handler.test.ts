@@ -22,7 +22,18 @@ const BRIEF: ResearchBrief = {
     sex: "M",
     surname: "Meier",
   },
-  relatives: [],
+  relatives: [
+    {
+      person: {
+        birth: { date: "1805", place: null },
+        death: nothing,
+        given: "Anna",
+        sex: "F",
+        surname: "Schäfer",
+      },
+      relation: "partner",
+    },
+  ],
 };
 
 const wikiTree = createWikiTree(async (_url, init) => {
@@ -200,12 +211,15 @@ const readMeier: Turn[] = [
   { input: { id: "Meier-1" }, tool: "readEntry" },
   { answer: { matches: [match("Meier-1")] } },
 ];
-const quoting = (quote: string): Turn[] => [
+/** Reads the page and quotes it, about the relative with this number. */
+const quoting = (quote: string, about = 0): Turn[] => [
   { input: { id: PAGE_ID, word: "Meier" }, tool: "readText" },
   {
     answer: {
       notices: [
         {
+          about,
+          check: "Der Sterbeeintrag.",
           agrees: ["Der Ort stimmt überein."],
           confidence: "likely",
           differs: [],
@@ -302,6 +316,20 @@ describe("handleResearch", () => {
     expect(prompts.join("")).not.toContain("Der Ort stimmt überein");
   });
 
+  test("a notice about a relative is held against them", async () => {
+    const turns: Turn[] = [
+      { answer: { matches: [] } },
+      { answer: { holds: true, objections: [] } },
+    ];
+    const ofRelative = await search(turns, { reading: quoting(NOTICE, 1) });
+    expect(ofRelative.notices[0]?.about).toBe(0);
+    expect(ofRelative.prompts.at(-1)).toContain("about a relative");
+    // A number the brief does not have is nobody: the person themselves.
+    const ofNobody = await search(turns, { reading: quoting(NOTICE, 99) });
+    expect(ofNobody.notices[0]?.about).toBeNull();
+    expect(ofNobody.prompts.at(-1)).not.toContain("about a relative");
+  });
+
   test("a notice can be quoted from the hit that showed it", async () => {
     const [, answer] = quoting(NOTICE);
     const { notices } = await search(
@@ -348,6 +376,8 @@ describe("handleResearch", () => {
             answer: {
               notices: [
                 {
+                  about: 0,
+                  check: "Der Sterbeeintrag.",
                   agrees: [],
                   confidence: "likely",
                   differs: [],

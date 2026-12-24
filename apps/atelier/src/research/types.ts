@@ -99,10 +99,14 @@ export interface ResearchNotice {
   /** The portal the passage comes from. */
   site: string;
   passage: Passage;
+  /** Whom it names: a place in the brief's relatives, `null` the person. */
+  about: number | null;
   confidence: "likely" | "possible";
   agrees: string[];
   differs: string[];
   objections: string[];
+  /** What would settle whether it is them, in one sentence. */
+  check: string | null;
 }
 
 /** One notice held against one entry of another source. */

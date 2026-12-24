@@ -57,17 +57,19 @@ const sourceFor = (
  * Cites a notice on the person, with its text as a machine read it or as the
  * archive describes the file: a derivative (ADR 016), so never taken for the
  * page or the file itself. What it says of births, deaths and relatives is entered by hand.
- * `page` is the page in the words of the user's language, or the reference.
+ * `page` is the page in the words of the user's language, or the reference;
+ * `note` says that a find is not certain yet, so the tree does not hide it.
  */
 export const adoptNotice = (
   tx: Tx,
   snapshot: TreeSnapshot,
   personId: string,
   passage: Passage,
-  page: string | null
+  { note, page }: { note: string | null; page: string | null }
 ): string =>
   addCitation(tx, {
     date: passage.date ? fromCanonical(passage.date) : null,
+    note,
     page,
     sourceId: sourceFor(tx, snapshot, passage),
     sourceKind: "derivative",

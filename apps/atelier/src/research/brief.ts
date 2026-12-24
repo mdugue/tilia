@@ -54,6 +54,24 @@ export const researchPersonOf = (
   };
 };
 
+const isOpen = (snapshot: TreeSnapshot, personId: string): boolean =>
+  snapshot.persons.get(personId)?.isPrivate === false;
+
+/** The relatives a search is told about, in the order of its brief. */
+export const briefRelativesOf = (
+  snapshot: TreeSnapshot,
+  personId: string
+): [ResearchRelation, string][] =>
+  [
+    ...relativesOf(snapshot, personId),
+    ...siblingsOf(snapshot, personId).map((id): [ResearchRelation, string] => [
+      "sibling",
+      id,
+    ]),
+  ]
+    .filter(([, id]) => isOpen(snapshot, id))
+    .slice(0, MAX_RELATIVES);
+
 /**
  * What a search is told about a person; `null` where there is too little to
  * search with, or where the person is kept private. Relatives kept private
@@ -64,27 +82,16 @@ export const researchBriefOf = (
   personId: string,
   language: Locale
 ): ResearchBrief | null => {
-  const isOpen = (id: string) => snapshot.persons.get(id)?.isPrivate === false;
   const person = researchPersonOf(snapshot, personId);
-  if (!(isOpen(personId) && person.surname)) {
+  if (!(isOpen(snapshot, personId) && person.surname)) {
     return null;
   }
-  const around: [ResearchRelation, string][] = [
-    ...relativesOf(snapshot, personId),
-    ...siblingsOf(snapshot, personId).map((id): [ResearchRelation, string] => [
-      "sibling",
-      id,
-    ]),
-  ];
   return {
     language,
     person,
-    relatives: around
-      .filter(([, id]) => isOpen(id))
-      .slice(0, MAX_RELATIVES)
-      .map(([relation, id]) => ({
-        person: researchPersonOf(snapshot, id),
-        relation,
-      })),
+    relatives: briefRelativesOf(snapshot, personId).map(([relation, id]) => ({
+      person: researchPersonOf(snapshot, id),
+      relation,
+    })),
   };
 };

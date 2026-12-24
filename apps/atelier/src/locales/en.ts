@@ -6,6 +6,10 @@ export const en: Messages = {
     adopted: "{{name}} added",
     again: "Search again",
     agrees: "What matches",
+    clues: {
+      hint: "Only part of this fits. It may be someone else of the same name.",
+      title: "Clues to check",
+    },
     complete: "All relatives in this entry are already in the tree.",
     confidence: {
       likely: "Probably the same person at {{site}}",
@@ -43,6 +47,7 @@ export const en: Messages = {
         wording:
           "This is how the archive describes the file ({{site}}). Only the file itself shows what is in it.",
       },
+      check: "What would settle it",
       cited: "Cited on this person.",
       contradicts: "What newspapers and files say differently",
       newspaper: {
@@ -51,8 +56,16 @@ export const en: Messages = {
         wording:
           "Text read by machine ({{site}}). Check the wording against the picture of the page.",
       },
+      next: "This would settle it: {{check}}",
       page: "p. {{page}}",
+      relative: {
+        adopt: "Cite on {{name}}",
+        cited: "Cited on {{name}}.",
+        likely: "Probably {{name}} ({{relation}})",
+        possible: "Perhaps {{name}} ({{relation}})",
+      },
       supports: "What newspapers and files confirm",
+      unsettled: "Not yet certain that this is the same person.",
     },
     objections: "Objections from the second check",
     relation: {

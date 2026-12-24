@@ -123,7 +123,18 @@ const researcherAnswer = z.object({
 const passagesAnswer = z.object({
   notices: z.array(
     z.object({
+      about: z
+        .number()
+        .int()
+        .describe(
+          "Whom the text is mainly about: 0 for the person sought, else the number of the relative."
+        ),
       agrees: reasons,
+      check: z
+        .string()
+        .describe(
+          "One short sentence: which record or detail would settle that it is them."
+        ),
       confidence: z.enum(["likely", "possible"]),
       differs: reasons,
       id: z.string().describe("The id of the page or file."),
@@ -156,7 +167,8 @@ const describeBrief = ({ person, relatives }: ResearchBrief): string =>
   [
     `Person: ${describePerson(person)}`,
     ...relatives.map(
-      (relative) => `${relative.relation}: ${describePerson(relative.person)}`
+      (relative, index) =>
+        `${index + 1}. ${relative.relation}: ${describePerson(relative.person)}`
     ),
   ].join("\n");
 
@@ -260,9 +272,18 @@ const reviewNotice = async (
   notice: ResearchNotice,
   deps: ResearchDeps
 ): Promise<ResearchNotice> => {
+  const relative =
+    notice.about === null ? undefined : brief.relatives[notice.about];
   const { holds, objections } = await review(
     brief,
-    `<notice>\n${describePassage(notice.passage)}\n</notice>`,
+    [
+      `<notice>\n${describePassage(notice.passage)}\n</notice>`,
+      ...(relative
+        ? [
+            `The notice is said to be about a relative of the person, not the person: ${describePerson(relative.person)}. Hold it against this relative.`,
+          ]
+        : []),
+    ].join("\n\n"),
     scepticAnswer,
     deps
   );
@@ -488,12 +509,15 @@ const searchPassages = async (
     prompt: taskFor(brief),
   });
   const found = new Map<string, ResearchNotice>();
-  for (const { agrees, confidence, differs, id, quote } of output.notices) {
+  for (const notice of output.notices) {
+    const { about, agrees, check, confidence, differs, id, quote } = notice;
     const known = read.get(id);
     const text = known && quoteIn(known.texts, quote);
     if (text && found.size < MAX_NOTICES) {
       found.set(id, {
+        about: brief.relatives[about - 1] ? about - 1 : null,
         agrees: agrees.slice(0, MAX_REASONS),
+        check: check.trim() || null,
         confidence,
         differs: differs.slice(0, MAX_REASONS),
         objections: [],
