@@ -81,10 +81,12 @@ export const TimelineList = ({
 interface TimelineMarkProps {
   /** The year to print; `null` where the row above already carries it. */
   year: number | null;
+  /** The number the row's place has on the map beside the timeline. */
+  stop?: number;
 }
 
 /** The first two columns of a row: the year and the point on the line. */
-export const TimelineMark = ({ year }: TimelineMarkProps) => (
+export const TimelineMark = ({ year, stop }: TimelineMarkProps) => (
   <>
     <span
       aria-hidden="true"
@@ -96,7 +98,11 @@ export const TimelineMark = ({ year }: TimelineMarkProps) => (
       aria-hidden="true"
       className="flex h-[var(--timeline-line)] items-center justify-center"
     >
-      <span className="timeline-point" />
+      {stop === undefined ? (
+        <span className="timeline-point" />
+      ) : (
+        <span className="urahn-map-pin timeline-stop">{stop}</span>
+      )}
     </span>
   </>
 );

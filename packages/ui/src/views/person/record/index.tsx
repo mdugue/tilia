@@ -23,7 +23,6 @@ import { showInTree, useTreeAhead } from "../../tree/root";
 import { PersonsCrumb } from "../breadcrumb";
 import { usePersonSuggestions } from "../claim-label";
 import { PlausibilityHints } from "../detail/hints";
-import { PlacesSection } from "../detail/places-section";
 import {
   applyDraft,
   draftFromSnapshot,
@@ -53,7 +52,8 @@ interface PersonRecordProps {
 /**
  * A person, for reading and for editing. Portrait and name lead the page
  * in both states, with birth and death; below them the families, the life
- * in order, the people around it, then media, places, citations and notes.
+ * in order with the map of its places beside it, the people around it, then
+ * media, citations and notes.
  */
 export const PersonRecord = ({ personId, editing }: PersonRecordProps) => {
   const { t } = useTranslation("persons");
@@ -194,7 +194,6 @@ export const PersonRecord = ({ personId, editing }: PersonRecordProps) => {
           personId={personId}
           readOnly={!editing}
         />
-        <PlacesSection personId={personId} />
         {counts.sources > 0 ? (
           <RecordSection count={counts.sources} title={t("panels.tab.sources")}>
             <SourcesSection personId={personId} />

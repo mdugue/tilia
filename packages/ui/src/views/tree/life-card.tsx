@@ -15,7 +15,7 @@ import type {
 import { create } from "zustand";
 
 import { IconButton } from "../../components/icon-button";
-import { buildJourney } from "../../components/map/geo";
+import type { Journey } from "../../components/map/geo";
 import type { MapPoint } from "../../components/map/map-canvas";
 import { MapFrame } from "../../components/map/map-frame";
 import {
@@ -32,7 +32,7 @@ import { useMediaQuery } from "../../lib/use-media-query";
 import { useSnapshot } from "../../state/app";
 import { STORAGE_KEYS } from "../../state/storage-keys";
 import { kindOfItem } from "../media/logic";
-import { usePlaceVisits } from "../person/detail/places-section";
+import { useJourney, usePlaceVisits } from "../person/detail/life-path";
 import {
   HomeRelationLine,
   PersonPanel,
@@ -112,10 +112,7 @@ const NARROW_PLACE = `max-w-[calc(100%-1.5rem)] max-md:bottom-[calc(4.75rem+env(
 const useGlance = (personId: string) => {
   const snapshot = useSnapshot();
   const visits = usePlaceVisits(personId);
-  const journey = useMemo(
-    () => buildJourney(snapshot, visits),
-    [snapshot, visits]
-  );
+  const journey = useJourney(visits);
   const media = useMemo(
     () => personMedia(snapshot, personId),
     [snapshot, personId]
@@ -154,7 +151,7 @@ const LifeMap = ({
   journey,
 }: {
   personId: string;
-  journey: ReturnType<typeof buildJourney>;
+  journey: Journey;
 }) => {
   const { t } = useTranslation("persons");
   const labels = useLabels();
@@ -277,11 +274,13 @@ const MediaGlance = ({
 const PersonGlance = ({
   personId,
   glance: { journey, media, placeIds, relation },
+  mapless,
 }: {
+  mapless: boolean;
   personId: string;
   glance: Glance;
 }) => {
-  const mapped = journey.stops.length > 0;
+  const mapped = journey.stops.length > 0 && !mapless;
   return (
     <>
       {mapped ? <LifeMap journey={journey} personId={personId} /> : null}
@@ -509,10 +508,12 @@ const FloatingCard = ({
   personId,
   children,
   corners,
+  mapless,
 }: {
   personId: string;
   children?: ReactNode;
   corners: readonly Corner[];
+  mapless: boolean;
 }) => {
   const { t } = useTranslation("graph");
   const labels = useLabels();
@@ -586,7 +587,9 @@ const FloatingCard = ({
             </IconButton>
           )}
         </div>
-        {children ?? <PersonGlance glance={glance} personId={personId} />}
+        {children ?? (
+          <PersonGlance glance={glance} mapless={mapless} personId={personId} />
+        )}
       </>
     );
   }
@@ -642,6 +645,8 @@ interface LifeCardProps {
   onClose?: () => void;
   /** Where the card may stand; a tree with chrome in a corner leaves it out. */
   corners?: readonly Corner[];
+  /** A tree that is a map itself: the places are named, not drawn again. */
+  mapless?: boolean;
 }
 
 /**
@@ -658,6 +663,7 @@ export const LifeCard = ({
   onOpen,
   onClose,
   corners = CORNERS,
+  mapless = false,
 }: LifeCardProps) => {
   const narrow = useMediaQuery(NARROW_QUERY);
   const editing = useTreeEditing();
@@ -697,7 +703,7 @@ export const LifeCard = ({
     );
   }
   return (
-    <FloatingCard corners={corners} personId={personId}>
+    <FloatingCard corners={corners} mapless={mapless} personId={personId}>
       {children}
     </FloatingCard>
   );

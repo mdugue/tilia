@@ -45,6 +45,7 @@ describe("buildJourney", () => {
       throw new Error(`Demo needs two located places, got ${located.length}`);
     }
     const visit = (placeId: string | null, sort: number | null) => ({
+      key: `${placeId}:${sort}`,
       placeId,
       sort,
       title: placeId ? placeLabel(snapshot, placeId) : "",

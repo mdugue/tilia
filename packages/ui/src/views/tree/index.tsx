@@ -36,6 +36,11 @@ const CirclePage = lazy(async () => {
   return { default: module.CirclePage };
 });
 
+const MapPage = lazy(async () => {
+  const module = await import("../tree-map");
+  return { default: module.MapPage };
+});
+
 /** Which page a variant is: the charts share one, so they can glide. */
 const paneOf = (mode: TreeMode): string =>
   mode === "fan" || mode === "pedigree" ? "chart" : mode;
@@ -65,10 +70,13 @@ const TreePane = ({
   if (mode === "circle") {
     return <CirclePage chrome={chrome} rootId={rootId} />;
   }
+  if (mode === "map") {
+    return <MapPage chrome={chrome} rootId={rootId} />;
+  }
   return <ChartPage chrome={chrome} mode={mode} rootId={rootId} />;
 };
 
-/** The tree of one person: family graph, fan chart, pedigree or circle. */
+/** The tree of one person: family graph, fan chart, pedigree, circle or map. */
 export const TreeView = () => {
   const { t } = useTranslation("shell");
   const mode = useTreeMode();
@@ -104,11 +112,8 @@ export const TreeView = () => {
     actions: (
       <>
         <TreeModeSwitch />
-        {editing ? (
-          <ActionBar actions={session.actions} label={title} />
-        ) : (
-          <TreeEditButton />
-        )}
+        {editing ? <ActionBar actions={session.actions} label={title} /> : null}
+        {editing || mode === "map" ? null : <TreeEditButton />}
       </>
     ),
     lead: (
