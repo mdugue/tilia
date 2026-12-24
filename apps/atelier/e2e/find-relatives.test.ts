@@ -12,7 +12,11 @@ import { openRoute } from "@urahn/web/e2e/steps";
 import { t } from "@urahn/web/e2e/text";
 
 import type { ResearchLine } from "../src/protocol";
-import type { RecordPerson, ResearchResult } from "../src/research/types";
+import type {
+  RecordPerson,
+  ResearchBrief,
+  ResearchResult,
+} from "../src/research/types";
 
 const JOHANN = "Johann Christoph Lindner";
 
@@ -32,6 +36,8 @@ const PAPER = "Dresdner Anzeiger";
 const ARCHIVE = "Sächsisches Staatsarchiv";
 const FONDS = "Amt Tannberg";
 const REFERENCE = "20118 Nr. 7";
+const CHECK = "Der Sterbeeintrag im Kirchenbuch Lindenau.";
+const WIFE = "Maria Elisabeth Kühn";
 const WITNESS = "Auch die Anzeige nennt ihn Schmied in Lindenau.";
 const NOTICE_TEXT =
   "Lindenau. Allhier verschied der Schmied Johann Chriftoph Lindner.";
@@ -74,7 +80,9 @@ const FOUND: ResearchResult = {
   ],
   notices: [
     {
+      about: null,
       agrees: ["Name, Beruf und Ort stimmen überein."],
+      check: null,
       confidence: "likely",
       differs: [],
       objections: [],
@@ -91,7 +99,9 @@ const FOUND: ResearchResult = {
       site: "DDB-Zeitungsportal",
     },
     {
+      about: null,
       agrees: ["Name und Ort stimmen überein."],
+      check: CHECK,
       confidence: "possible",
       differs: [],
       objections: [],
@@ -111,13 +121,32 @@ const FOUND: ResearchResult = {
   unreachable: [],
 };
 
-/** The server of Atelier answers with `FOUND`, in the lines it writes. */
-const answer = async ({ page }: App): Promise<void> => {
-  const lines: ResearchLine[] = [
-    { step: { kind: "review" }, type: "step" },
-    { result: FOUND, type: "result" },
-  ];
+/** Our own app sends it: a glance at the shape is enough. */
+const isBrief = (body: unknown): body is ResearchBrief =>
+  typeof body === "object" && body !== null && "relatives" in body;
+
+/** The place of his wife among the relatives a search was told about. */
+const wifeIn = ({ relatives }: ResearchBrief): number =>
+  relatives.findIndex(
+    ({ person }) => `${person.given} ${person.surname}` === WIFE
+  );
+
+/** The server of Atelier answers with `FOUND`, in the lines it writes; the archive's file is about whom `about` names. */
+const answer = async (
+  { page }: App,
+  about: (brief: ResearchBrief) => number | null = () => null
+): Promise<void> => {
   await page.route("**/api/research", async (route) => {
+    const brief: unknown = route.request().postDataJSON();
+    const notices = FOUND.notices.map((notice) =>
+      notice.passage.kind === "archive"
+        ? { ...notice, about: isBrief(brief) ? about(brief) : null }
+        : notice
+    );
+    const lines: ResearchLine[] = [
+      { step: { kind: "review" }, type: "step" },
+      { result: { ...FOUND, notices }, type: "result" },
+    ];
     await route.fulfill({
       body: lines.map((line) => `${JSON.stringify(line)}\n`).join(""),
       contentType: "application/x-ndjson",
@@ -204,6 +233,39 @@ e2e("a file in an archive is cited with its reference", async (app) => {
   await expect(file.getByText(t("atelier:find.notice.cited"))).toBeVisible();
 
   await app.reopen();
+  await expect(
+    region(page, t("persons:panels.tab.sources")).getByText(FONDS)
+  ).toBeVisible();
+});
+
+e2e("a clue about a relative is cited on them as uncertain", async (app) => {
+  await answer(app, wifeIn);
+  const route = `/person/${app.demo.personId(JOHANN)}`;
+  const page = await openRoute(app, route, JOHANN);
+  const find = region(page, t("atelier:find.title"));
+  await find.getByLabel(t("atelier:find.key.label")).fill("vck_own-key");
+  await button(find, t("atelier:find.key.save")).click();
+  await button(find, t("atelier:find.start")).click();
+
+  await expect(
+    find.getByRole("heading", { name: t("atelier:find.clues.title") })
+  ).toBeVisible();
+  const file = find.getByRole("region", { name: ARCHIVE });
+  await expect(
+    file.getByText(
+      t("atelier:find.notice.relative.possible", {
+        name: WIFE,
+        relation: t("atelier:find.relation.partner_F"),
+      })
+    )
+  ).toBeVisible();
+  await expect(file.getByText(CHECK)).toBeVisible();
+  await file.getByRole("button", { name: new RegExp(ARCHIVE, "u") }).click();
+  await expect(
+    file.getByText(t("atelier:find.notice.relative.cited", { name: WIFE }))
+  ).toBeVisible();
+
+  await app.goto(`/person/${app.demo.personId(WIFE)}`);
   await expect(
     region(page, t("persons:panels.tab.sources")).getByText(FONDS)
   ).toBeVisible();

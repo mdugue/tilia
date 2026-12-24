@@ -101,3 +101,51 @@ test("only the text around the word is read of a page", () => {
   expect(read.length).toBeLessThan(5000);
   expect(windowsAround(text, "Schulze")).toBe("");
 });
+
+/** An index that answers with these statuses, one after another. */
+const answeringWith = (...statuses: number[]) => {
+  const asked: string[] = [];
+  const newspapers = createNewspapers(async (url) => {
+    const status = statuses[asked.length] ?? 200;
+    asked.push(url);
+    return await Promise.resolve(
+      Response.json({ response: { docs: [], numFound: 7 } }, { status })
+    );
+  });
+  return { asked, newspapers };
+};
+
+describe("a crowded index", () => {
+  test("is asked again", async () => {
+    const { asked, newspapers } = answeringWith(500, 503);
+    const { total } = await newspapers.search({ surname: "Meier" });
+    expect(total).toBe(7);
+    expect(asked).toHaveLength(3);
+  });
+
+  test("is given up after three times", async () => {
+    const { asked, newspapers } = answeringWith(500, 500, 500);
+    await expect(newspapers.search({ surname: "Meier" })).rejects.toThrow(
+      "status 500"
+    );
+    expect(asked).toHaveLength(3);
+  });
+
+  test("is not asked again after a refusal", async () => {
+    const { asked, newspapers } = answeringWith(400);
+    await expect(newspapers.search({ surname: "Meier" })).rejects.toThrow(
+      "status 400"
+    );
+    expect(asked).toHaveLength(1);
+  });
+
+  test("is not asked again once the search has ended", async () => {
+    const ended = new AbortController();
+    ended.abort();
+    const { asked, newspapers } = answeringWith(500);
+    await expect(
+      newspapers.search({ surname: "Meier" }, ended.signal)
+    ).rejects.toThrow("status 500");
+    expect(asked).toHaveLength(1);
+  });
+});

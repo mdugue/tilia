@@ -11,6 +11,10 @@ export const pt: Messages = {
     adopted: "{{name}}: adição concluída",
     again: "Buscar de novo",
     agrees: "O que coincide",
+    clues: {
+      hint: "Só uma parte combina. Também pode ser alguém com o mesmo nome.",
+      title: "Pistas para verificar",
+    },
     complete: "Todos os parentes deste registro já estão na árvore.",
     confidence: {
       likely: "Provavelmente a mesma pessoa no {{site}}",
@@ -47,6 +51,7 @@ export const pt: Messages = {
         wording:
           "É assim que o arquivo descreve o processo ({{site}}). Só o próprio processo mostra o que há nele.",
       },
+      check: "O que esclareceria",
       cited: "Citado nesta pessoa.",
       contradicts: "O que jornais e processos dizem de outro modo",
       newspaper: {
@@ -55,8 +60,16 @@ export const pt: Messages = {
         wording:
           "Texto lido por máquina ({{site}}). Confira as palavras na imagem da página.",
       },
+      next: "Isto esclareceria: {{check}}",
       page: "p. {{page}}",
+      relative: {
+        adopt: "Citar em {{name}}",
+        cited: "Citado em {{name}}.",
+        likely: "Provavelmente {{name}} ({{relation}})",
+        possible: "Talvez {{name}} ({{relation}})",
+      },
       supports: "O que jornais e processos confirmam",
+      unsettled: "Ainda não é certo que seja a mesma pessoa.",
     },
     objections: "Objeções da segunda verificação",
     relation: {

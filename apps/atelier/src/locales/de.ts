@@ -11,6 +11,10 @@ export const de: Messages = {
     adopted: "{{name}} übernommen",
     again: "Noch einmal suchen",
     agrees: "Was übereinstimmt",
+    clues: {
+      hint: "Hier passt nur ein Teil. Es kann auch jemand mit demselben Namen sein.",
+      title: "Spuren zum Nachprüfen",
+    },
     complete: "Alle Verwandten aus diesem Eintrag stehen schon im Baum.",
     confidence: {
       likely: "Wahrscheinlich dieselbe Person bei {{site}}",
@@ -50,6 +54,7 @@ export const de: Messages = {
         wording:
           "So beschreibt das Archiv die Akte ({{site}}). Was darin steht, zeigt erst die Akte selbst.",
       },
+      check: "Was es klären würde",
       cited: "Steht als Fundstelle an dieser Person.",
       contradicts: "Was Zeitungen und Akten anders sagen",
       newspaper: {
@@ -58,8 +63,16 @@ export const de: Messages = {
         wording:
           "Maschinell gelesener Text ({{site}}). Prüf den Wortlaut am Bild der Seite.",
       },
+      next: "Das würde es klären: {{check}}",
       page: "S. {{page}}",
+      relative: {
+        adopt: "Bei {{name}} als Fundstelle angeben",
+        cited: "Steht als Fundstelle bei {{name}}.",
+        likely: "Wahrscheinlich {{name}} ({{relation}})",
+        possible: "Vielleicht {{name}} ({{relation}})",
+      },
       supports: "Was Zeitungen und Akten bestätigen",
+      unsettled: "Noch nicht gesichert, ob es dieselbe Person ist.",
     },
     objections: "Einwände der Gegenprüfung",
     relation: {

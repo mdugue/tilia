@@ -36,7 +36,13 @@ const NAME_DISTANCE = 4;
 /** Letters before and after a word that are read with it. */
 const AROUND = 1200;
 const MAX_WINDOWS = 3;
-const TIMEOUT_MS = 30_000;
+/**
+ * The index answers within two seconds or, when its server is crowded, with
+ * status 500 or not at all; asked again a moment later it usually answers.
+ */
+const TIMEOUT_MS = 10_000;
+const ATTEMPTS = 3;
+const PAUSE_MS = 400;
 export const GAP = " […] ";
 
 const SPACES = /\s+/gu;
@@ -113,6 +119,36 @@ export const windowsAround = (
 
 export type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 
+/** A refusal that asking again does not change. */
+class RefusedError extends Error {
+  override name = "RefusedError";
+}
+
+const askOnce = async (
+  request: Fetch,
+  url: string,
+  signal: AbortSignal | undefined
+): Promise<unknown> => {
+  const timeout = AbortSignal.timeout(TIMEOUT_MS);
+  const response = await request(url, {
+    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+  });
+  if (!response.ok) {
+    const message = `The index answered with status ${response.status}.`;
+    throw response.status < 500
+      ? new RefusedError(message)
+      : new Error(message);
+  }
+  return await response.json();
+};
+
+const pause = async (milliseconds: number): Promise<void> => {
+  // oxlint-disable-next-line promise/avoid-new -- a timer has no promise
+  await new Promise((resolve) => {
+    setTimeout(resolve, milliseconds);
+  });
+};
+
 /** Asks an index of the DDB; whoever asks checks the shape of the answer. */
 export const askIndex = async (
   request: Fetch,
@@ -120,13 +156,21 @@ export const askIndex = async (
   parameters: Record<string, string>,
   signal?: AbortSignal
 ): Promise<unknown> => {
-  const timeout = AbortSignal.timeout(TIMEOUT_MS);
-  const response = await request(
-    `https://api.deutsche-digitale-bibliothek.de/2/search/index/${index}/select?${new URLSearchParams({ ...parameters, wt: "json" }).toString()}`,
-    { signal: signal ? AbortSignal.any([signal, timeout]) : timeout }
-  );
-  if (!response.ok) {
-    throw new Error(`The index answered with status ${response.status}.`);
+  const url = `https://api.deutsche-digitale-bibliothek.de/2/search/index/${index}/select?${new URLSearchParams({ ...parameters, wt: "json" }).toString()}`;
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      // oxlint-disable-next-line no-await-in-loop -- one after another
+      return await askOnce(request, url, signal);
+    } catch (error) {
+      if (
+        attempt === ATTEMPTS ||
+        signal?.aborted ||
+        error instanceof RefusedError
+      ) {
+        throw error;
+      }
+      // oxlint-disable-next-line no-await-in-loop -- one after another
+      await pause(PAUSE_MS * attempt);
+    }
   }
-  return await response.json();
 };

@@ -31,6 +31,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { EmptyPicture } from "../components/empty-picture";
 import { FileDrop } from "../components/file-drop";
 import { IconButton } from "../components/icon-button";
 import { LanguageSelect } from "../components/language-select";
@@ -45,7 +46,6 @@ import { openDropped, pickAndOpen } from "../state/opening";
 import { navigate } from "../state/router";
 import { welcomePreference } from "../state/settings";
 import { useStorageKind } from "../state/storage";
-import { Logo } from "./logo";
 import {
   openCreateProject,
   DemoProgress,
@@ -125,7 +125,10 @@ const Task = ({
         </span>
       </span>
       {extra ? null : (
-        <ChevronRightIcon aria-hidden="true" className="size-4 shrink-0" />
+        <ChevronRightIcon
+          aria-hidden="true"
+          className="hidden size-4 shrink-0 sm:block"
+        />
       )}
     </button>
     {extra}
@@ -158,7 +161,7 @@ const Kept = () => {
         />
         <span className="text-pretty">
           {t(KEPT_LINE[storage])}{" "}
-          <CollapsibleTrigger className="text-foreground underline underline-offset-2">
+          <CollapsibleTrigger className="text-foreground text-[length:inherit] underline underline-offset-2">
             {t("kept.more")}
           </CollapsibleTrigger>
         </span>
@@ -216,21 +219,20 @@ const WelcomeBody = ({ head, demo, onCreate }: WelcomeBodyProps) => {
   // own slot, which the drop zone would otherwise take over.
   return (
     <FileDrop className="contents" onFiles={openDroppedAndClose}>
-      <div className="flex flex-col gap-3">
-        <div className="flex items-start justify-between gap-3">
-          <Logo className="size-9" detailed />
-          <div className="-me-2 flex items-center gap-1">
-            <LanguageSelect compact label={t("language")} />
-            <IconButton
-              label={t("common:actions.close")}
-              disabled={loading}
-              onClick={closeWelcome}
-            >
-              <XIcon aria-hidden="true" />
-            </IconButton>
-          </div>
+      <div className="flex flex-col items-center gap-4">
+        <div className="-mx-2 flex items-center justify-between self-stretch">
+          <LanguageSelect compact label={t("language")} />
+          <IconButton
+            label={t("common:actions.close")}
+            disabled={loading}
+            onClick={closeWelcome}
+          >
+            <XIcon aria-hidden="true" />
+          </IconButton>
         </div>
-        <div className="flex flex-col gap-1.5">{head}</div>
+        {/* Reaches up between the two controls, so it takes no line of its own. */}
+        <EmptyPicture className="-mt-12 w-40 sm:w-48" motif="tree" />
+        <div className="flex max-w-sm flex-col gap-2 text-center">{head}</div>
       </div>
       {loading ? (
         <div className="py-6">
@@ -286,9 +288,13 @@ const WelcomeBody = ({ head, demo, onCreate }: WelcomeBodyProps) => {
         >
           {t("videos.title")}
         </h3>
-        <ul className="m-0 grid list-none grid-cols-3 gap-3 p-0">
+        {/* On a phone they go on to the side, large enough to read their titles. */}
+        <ul
+          className="-mx-4 flex scroll-px-4 list-none gap-3 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0"
+          data-slot="welcome-videos"
+        >
           {WELCOME_TUTORIALS.map((id) => (
-            <li className="min-w-0" key={id}>
+            <li className="w-40 shrink-0 sm:w-auto sm:min-w-0" key={id}>
               <TutorialTile id={id} />
             </li>
           ))}

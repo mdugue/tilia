@@ -19,7 +19,7 @@ import type { Tx } from "@urahn/core";
 import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 
 import { adoptRelative } from "../adopt";
-import { researchBriefOf } from "../brief";
+import { briefRelativesOf, researchBriefOf } from "../brief";
 import { findingsOf } from "../compare";
 import { researchLeadsOf } from "../leads";
 import { adoptNotice, noticeCitationOf } from "../notice";
@@ -143,7 +143,8 @@ describe("researchBriefOf", () => {
       const family = addFamily(tx, { partner1Id: johann, partner2Id: wife });
       addChild(tx, family, child);
     });
-    const brief = researchBriefOf(await store.snapshot(), johann, "de");
+    const snapshot = await store.snapshot();
+    const brief = researchBriefOf(snapshot, johann, "de");
     expect(brief?.person).toEqual({
       birth: { date: "12 MAR 1801", place: "Lindenau, Sachsen" },
       death: { date: null, place: null },
@@ -153,6 +154,13 @@ describe("researchBriefOf", () => {
     });
     expect(
       brief?.relatives.map(({ relation, person }) => [relation, person.given])
+    ).toEqual([["partner", "Anna"]]);
+    // Who they are in the tree, in the same order.
+    expect(
+      briefRelativesOf(snapshot, johann).map(([relation, id]) => [
+        relation,
+        snapshot.namesByPerson.get(id)?.[0]?.given,
+      ])
     ).toEqual([["partner", "Anna"]]);
   });
 
@@ -424,13 +432,19 @@ test("a notice is cited on the person, its paper once", async () => {
     const snapshot = await store.snapshot();
     expect(noticeCitationOf(snapshot, johann, each)).toBeNull();
     // oxlint-disable-next-line no-await-in-loop -- as above
-    await store.write((tx) => adoptNotice(tx, snapshot, johann, each, "S. 4"));
+    await store.write((tx) =>
+      adoptNotice(tx, snapshot, johann, each, {
+        note: "Unsicher.",
+        page: "S. 4",
+      })
+    );
   }
   const snapshot = await store.snapshot();
   expect(snapshot.sources.size).toBe(1);
   const id = noticeCitationOf(snapshot, johann, passage);
   expect(snapshot.citations.get(id ?? "")).toMatchObject({
     dateValue: "14 DEC 1857",
+    note: "Unsicher.",
     page: "S. 4",
     sourceKind: "derivative",
     transcription: passage.text,
@@ -460,7 +474,7 @@ test("a file is cited with its fonds, and the archive that keeps it", async () =
     const snapshot = await store.snapshot();
     // oxlint-disable-next-line no-await-in-loop -- as above
     await store.write((tx) =>
-      adoptNotice(tx, snapshot, johann, each, each.page)
+      adoptNotice(tx, snapshot, johann, each, { note: null, page: each.page })
     );
   }
   const snapshot = await store.snapshot();

@@ -11,6 +11,10 @@ export const fr: Messages = {
     adopted: "{{name}} dans l’arbre",
     again: "Chercher à nouveau",
     agrees: "Ce qui concorde",
+    clues: {
+      hint: "Seule une partie concorde. Il peut aussi s’agir d’un homonyme.",
+      title: "Pistes à vérifier",
+    },
     complete: "Tous les proches de cette fiche sont déjà dans l’arbre.",
     confidence: {
       likely: "Probablement la même personne sur {{site}}",
@@ -48,6 +52,7 @@ export const fr: Messages = {
         wording:
           "C’est ainsi que les archives décrivent le dossier ({{site}}). Seul le dossier lui-même montre ce qu’il contient.",
       },
+      check: "Ce qui permettrait de trancher",
       cited: "Cité pour cette personne.",
       contradicts: "Ce que journaux et dossiers disent autrement",
       newspaper: {
@@ -56,8 +61,17 @@ export const fr: Messages = {
         wording:
           "Texte lu par une machine ({{site}}). Vérifiez les mots sur l’image de la page.",
       },
+      next: "Pour trancher : {{check}}",
       page: "p. {{page}}",
+      relative: {
+        adopt: "Citer pour {{name}}",
+        cited: "Cité pour {{name}}.",
+        likely: "Probablement {{name}} ({{relation}})",
+        possible: "Peut-être {{name}} ({{relation}})",
+      },
       supports: "Ce que journaux et dossiers confirment",
+      unsettled:
+        "Il n’est pas encore certain qu’il s’agisse de la même personne.",
     },
     objections: "Objections de la contre-vérification",
     relation: {
