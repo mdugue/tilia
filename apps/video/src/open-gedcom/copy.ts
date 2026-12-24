@@ -51,9 +51,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
         say: "Und da ist deine Familie. Klapp Zweige auf und stöbere in Ruhe.",
       },
     },
-    subline: "kostenlos und ohne Anmeldung",
     thumb: { lines: ["GEDCOM-Datei", "öffnen"], tag: "Kostenlos · ohne Konto" },
-    title: "GEDCOM-Datei öffnen",
   },
   en: {
     chips: [
@@ -101,9 +99,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
         say: "There's your family. Open up branches and take your time.",
       },
     },
-    subline: "free, no sign-up",
     thumb: { lines: ["Open a", "GEDCOM file"], tag: "Free · no account" },
-    title: "Open a GEDCOM file",
   },
   es: {
     chips: [
@@ -154,12 +150,10 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
         say: "Ahí está tu familia. Despliega las ramas y explora con calma.",
       },
     },
-    subline: "gratis y sin registro",
     thumb: {
       lines: ["Abrir un", "archivo GEDCOM"],
       tag: "Gratis · sin cuenta",
     },
-    title: "Abrir un archivo GEDCOM",
   },
   fr: {
     chips: ["Ancestry", "MyHeritage", "Geneanet", "Heredis", "Gramps"],
@@ -204,12 +198,10 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
         say: "Voici votre famille. Dépliez les branches et explorez à votre rythme.",
       },
     },
-    subline: "gratuit, sans inscription",
     thumb: {
       lines: ["Ouvrir un", "fichier GEDCOM"],
       tag: "Gratuit · sans compte",
     },
-    title: "Ouvrir un fichier GEDCOM",
   },
   pt: {
     chips: [
@@ -260,11 +252,9 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
         say: "Aí está sua família. Abra os ramos e explore com calma.",
       },
     },
-    subline: "de graça e sem cadastro",
     thumb: {
       lines: ["Abrir um", "arquivo GEDCOM"],
       tag: "Grátis · sem conta",
     },
-    title: "Abrir um arquivo GEDCOM",
   },
 };

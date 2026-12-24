@@ -15,7 +15,6 @@ export const VIEWS: Tutorial<StepId> = {
   copy: COPY,
   id: "views",
   marks: { de, en, es, fr, pt },
-  opener: { from: { x: 1240, y: 760 }, to: { x: 1500, y: 420 }, turn: 28 },
   shots: (at) => [
     // Charts are about how things lie to each other: they stay whole.
     { at: 0, x: 640, y: 360, zoom: "wide" },
@@ -30,7 +29,6 @@ export const VIEWS: Tutorial<StepId> = {
     { from: "root", id: "root" },
     { from: "tree", id: "back" },
   ],
-  thumb: { after: 1.5, at: "tree-shown", scale: 1.05, x: 690, y: 400 },
   tone: TONES.blue,
   track: TRACKS.chill,
 };
