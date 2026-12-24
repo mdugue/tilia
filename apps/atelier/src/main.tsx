@@ -28,9 +28,9 @@ const language = detectLocale();
 const texts = signInTexts(language);
 
 /**
- * The app of Urahn as it is, with a search the server of Atelier runs (ADR
- * 019) and, where the deployment has accounts, projects in the account of
- * whoever is signed in (ADR 020).
+ * The app of Urahn as it is, with a search the server of Atelier runs
+ * (Atelier ADR 001) and, where the deployment has accounts, projects in the
+ * account of whoever is signed in (Atelier ADR 002).
  */
 const pageFor = async (current: Session): Promise<ReactNode> => {
   if (current.kind === "signed-out") {

@@ -102,6 +102,12 @@ export default {
     description: "No place and no historical name matches the search.",
     title: "No place found",
   },
+  moves: {
+    from: "Came from",
+    label: "Where people came to {{place}} from, and where they went",
+    title: "From and to",
+    to: "Went to",
+  },
   page: {
     withinNote:
       "What lies in this place is set on the page of each of those places.",

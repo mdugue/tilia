@@ -77,3 +77,9 @@ export const lineTimes = (lines: Omit<Line, "until">[], end: number): Line[] =>
     ...line,
     until: (lines[index + 1]?.at ?? end) - GAP_S,
   }));
+
+/**
+ * The opening shot flies for this share of the title scene and then rests on
+ * the picture of the thumbnail, so the words can be read on empty paper.
+ */
+export const FLIGHT_SHARE = 0.7;

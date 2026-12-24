@@ -1,4 +1,4 @@
-# ADR 020 — Atelier keeps trees in accounts, one database for each
+# Atelier ADR 002 — Atelier keeps trees in accounts, one database for each
 
 **Context.** Searches that run overnight, several devices and a family working on one tree all need the tree on a server. Manuel considered on 2026-12-23 keeping all data of Atelier there, persons included, and asked for accounts to be built. Urahn itself stays as it is: local, without an account.
 

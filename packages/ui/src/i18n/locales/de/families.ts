@@ -108,6 +108,12 @@ export default {
       yearsIn_one: "nach {{count}} Jahr",
       yearsIn_other: "nach {{count}} Jahren",
     },
+    ways: {
+      birth: "Geburt von {{name}}",
+      label: "Die Wege von {{names}}",
+      play: "Beide Wege abspielen",
+      title: "Zwei Wege, die sich treffen",
+    },
   },
   register: {
     children: "Kinder",

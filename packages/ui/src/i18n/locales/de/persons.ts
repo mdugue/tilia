@@ -316,6 +316,7 @@ export default {
     mapLabel: "Lebensorte von {{name}}",
     noCoordinates:
       "Diese Orte haben noch keine Koordinaten. Du trägst sie auf der Seite des Ortes ein.",
+    play: "Lebensweg abspielen",
     title: "Lebensorte",
   },
   ties: {

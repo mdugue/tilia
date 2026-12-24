@@ -53,6 +53,13 @@ export default {
   },
   map: {
     failed: "The map could not be loaded.",
+    journey: {
+      goOn: "Continue",
+      pause: "Pause",
+      summary_one: "{{count, number}} place",
+      summary_other:
+        "{{count, number}} places · {{km, number}} km as the crow flies",
+    },
     off: "Maps are switched off in the settings.",
     offline: "The map needs an internet connection.",
     unplaced_one: "{{count}} event is at a place without coordinates.",

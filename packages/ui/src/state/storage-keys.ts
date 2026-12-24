@@ -46,6 +46,8 @@ export const STORAGE_KEYS = {
   /** Width of the sidebar (`autoSaveId` in `shell/project-shell.tsx`). */
   sidebar: "tilia.sidebar",
   theme: "tilia.theme",
+  /** Whose places the tree's map shows. */
+  treeMap: "tilia.tree-map",
   welcome: "tilia.welcome",
 } as const;
 

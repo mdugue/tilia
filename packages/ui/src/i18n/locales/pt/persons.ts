@@ -319,6 +319,7 @@ export default {
     mapLabel: "Lugares na vida de {{name}}",
     noCoordinates:
       "Estes lugares ainda não têm coordenadas. Você pode informá-las na página de cada lugar.",
+    play: "Ver a trajetória",
     title: "Lugares da vida",
   },
   ties: {

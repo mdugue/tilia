@@ -120,7 +120,7 @@ const leadColumns = (t: TFunction<"atelier">): DataTableColumn<LeadRow>[] => [
 
 /**
  * The persons a search for relatives is worth starting for, the most
- * promising first (ADR 019). The tree alone says so, and nothing is asked
+ * promising first (Atelier ADR 001). The tree alone says so, and nothing is asked
  * of a source here: a row leads to the person, where the search starts.
  */
 const LeadsPage = () => {

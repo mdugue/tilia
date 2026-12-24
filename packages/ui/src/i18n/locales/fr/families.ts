@@ -130,5 +130,11 @@ export default {
       yearsIn_one: "après {{count}} an",
       yearsIn_other: "après {{count}} ans",
     },
+    ways: {
+      birth: "Naissance\u00A0: {{name}}",
+      label: "Les parcours de {{names}}",
+      play: "Voir les deux parcours",
+      title: "Deux chemins qui se croisent",
+    },
   },
 } as const;

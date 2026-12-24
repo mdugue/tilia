@@ -129,5 +129,11 @@ export default {
       yearsIn_one: "tras {{count}} año",
       yearsIn_other: "tras {{count}} años",
     },
+    ways: {
+      birth: "Nacimiento de {{name}}",
+      label: "Los caminos de {{names}}",
+      play: "Reproducir ambos caminos",
+      title: "Dos caminos que se encuentran",
+    },
   },
 } as const;

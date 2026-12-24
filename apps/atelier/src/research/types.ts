@@ -1,7 +1,7 @@
 import type { Locale, Sex } from "@urahn/core";
 /*
  * What a research run is asked and what it brings back. Plain JSON, because
- * it travels between the app and the server that searches (ADR 019).
+ * it travels between the app and the server that searches (Atelier ADR 001).
  */
 
 /** One dated and placed fact, as it stands in the tree or in a record. */

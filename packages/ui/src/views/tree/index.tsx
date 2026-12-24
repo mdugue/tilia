@@ -15,6 +15,7 @@ import { PaneSwap } from "../../components/morph";
 import { Page } from "../../components/page";
 import { RootPersonButton } from "../../components/person-picker/root-button";
 import { useTranslation } from "../../i18n";
+import { isEditableTree } from "../../state/router";
 import type { TreeMode } from "../../state/router";
 import { openNewPerson } from "../../state/ui";
 import { TreeEditButton, TreeLinkDialog, useTreeEditSession } from "./edit";
@@ -34,6 +35,11 @@ const ChartPage = lazy(async () => {
 const CirclePage = lazy(async () => {
   const module = await import("../circle");
   return { default: module.CirclePage };
+});
+
+const MapPage = lazy(async () => {
+  const module = await import("../tree-map");
+  return { default: module.MapPage };
 });
 
 /** Which page a variant is: the charts share one, so they can glide. */
@@ -65,10 +71,13 @@ const TreePane = ({
   if (mode === "circle") {
     return <CirclePage chrome={chrome} rootId={rootId} />;
   }
+  if (mode === "map") {
+    return <MapPage chrome={chrome} rootId={rootId} />;
+  }
   return <ChartPage chrome={chrome} mode={mode} rootId={rootId} />;
 };
 
-/** The tree of one person: family graph, fan chart, pedigree or circle. */
+/** The tree of one person: family graph, fan chart, pedigree, circle or map. */
 export const TreeView = () => {
   const { t } = useTranslation("shell");
   const mode = useTreeMode();
@@ -104,11 +113,8 @@ export const TreeView = () => {
     actions: (
       <>
         <TreeModeSwitch />
-        {editing ? (
-          <ActionBar actions={session.actions} label={title} />
-        ) : (
-          <TreeEditButton />
-        )}
+        {editing ? <ActionBar actions={session.actions} label={title} /> : null}
+        {!editing && isEditableTree(mode) ? <TreeEditButton /> : null}
       </>
     ),
     lead: (
