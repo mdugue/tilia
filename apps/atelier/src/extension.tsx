@@ -8,7 +8,7 @@ import { texts } from "./texts";
 const FindRelatives = lazy(async () => await import("./find"));
 const LeadsPage = lazy(async () => await import("./leads"));
 
-/** What Atelier puts into Urahn, and where (D-176). */
+/** What Atelier puts into Urahn, and where (A-09). */
 export const createExtension = (research: ResearchAdapter): AppExtension => ({
   PersonSection: ({ personId }) => (
     <FindRelatives adapter={research} personId={personId} />

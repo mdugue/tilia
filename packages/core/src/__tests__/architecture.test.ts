@@ -6,7 +6,7 @@ import { readProductionSources } from "../testing";
 const repoRoot = path.join(import.meta.dir, "..", "..", "..", "..");
 
 /**
- * Urahn Atelier builds on Urahn and never the other way round (D-176).
+ * Urahn Atelier builds on Urahn and never the other way round (A-09).
  */
 const ATELIER = "apps/atelier/src";
 const ATELIER_IMPORT = /["'](?:@urahn\/atelier|[./]*\/atelier)[/"']/u;

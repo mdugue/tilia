@@ -5,7 +5,7 @@ import { addTexts } from "../i18n";
 import type { AddedTexts } from "../i18n";
 
 /*
- * Where an app built on Urahn puts what only it has (D-176). Urahn's own
+ * Where an app built on Urahn puts what only it has (A-09). Urahn's own
  * apps add nothing, and shared code knows none of those apps: it shows what
  * stands here, wherever it comes from.
  */
