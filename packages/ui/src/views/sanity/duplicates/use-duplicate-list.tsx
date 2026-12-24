@@ -1,6 +1,6 @@
 import { Button } from "@ui-sdk/react/button";
 import type { SanityIssue } from "@urahn/core";
-import { CircleCheckIcon, FilterXIcon } from "lucide-react";
+import { FilterXIcon } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -9,9 +9,9 @@ import {
   Empty,
   EmptyContent,
   EmptyHeader,
-  EmptyMedia,
   EmptyTitle,
 } from "../../../components/empty";
+import { EmptyPicture } from "../../../components/empty-picture";
 import { PresetBar } from "../../../components/filters/filter-bar";
 import { valueIs } from "../../../components/filters/model";
 import {
@@ -163,9 +163,7 @@ export const useDuplicateList = ({
     body = (
       <Empty>
         <EmptyHeader>
-          <EmptyMedia>
-            <CircleCheckIcon />
-          </EmptyMedia>
+          <EmptyPicture motif="checked" />
           <EmptyTitle>{t("empty.title")}</EmptyTitle>
         </EmptyHeader>
       </Empty>

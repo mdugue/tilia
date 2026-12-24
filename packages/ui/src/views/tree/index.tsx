@@ -1,5 +1,5 @@
 import { Button } from "@ui-sdk/react/button";
-import { NetworkIcon, UserPlusIcon } from "lucide-react";
+import { UserPlusIcon } from "lucide-react";
 import { lazy } from "react";
 
 import { ActionBar } from "../../components/action-bar";
@@ -8,9 +8,9 @@ import {
   EmptyContent,
   EmptyDescription,
   EmptyHeader,
-  EmptyMedia,
   EmptyTitle,
 } from "../../components/empty";
+import { EmptyPicture } from "../../components/empty-picture";
 import { PaneSwap } from "../../components/morph";
 import { Page } from "../../components/page";
 import { RootPersonButton } from "../../components/person-picker/root-button";
@@ -80,9 +80,7 @@ export const TreeView = () => {
       <Page title={t("nav.tree")}>
         <Empty>
           <EmptyHeader>
-            <EmptyMedia>
-              <NetworkIcon />
-            </EmptyMedia>
+            <EmptyPicture motif="tree" />
             <EmptyTitle>{t("tree.empty")}</EmptyTitle>
             <EmptyDescription>{t("tree.emptyHint")}</EmptyDescription>
           </EmptyHeader>
