@@ -1,0 +1,121 @@
+import { routeOf } from "./harness/app";
+import { e2e, expect } from "./harness/e2e";
+import { DEMO_PERSONS } from "./harness/fixtures";
+import {
+  button,
+  byRole,
+  linkStarting,
+  pageTitle,
+  region,
+  status,
+} from "./harness/query";
+import { openRoute } from "./harness/steps";
+import { t } from "./harness/text";
+
+// "Familie": the list, the trees, the map and the time are ways to look at
+// the same persons. What is searched, the person in the centre and the year
+// go along from one to the next.
+
+const SABINE = "Sabine Wolf";
+const JOHANNA = "Johanna Engelhardt";
+const EMILIE = "Emilie Auguste Lindner";
+
+e2e("a search goes along from the list into the tree", async (app) => {
+  const page = await openRoute(app, "/family/list", t("shell:nav.family"));
+  const search = byRole(page, "searchbox", t("registers:persons.search"));
+  await search.fill(EMILIE);
+  const row = page.getByRole("row").filter({ hasText: "Lindner, Emilie" });
+  await expect(row).toBeVisible();
+  await expect(
+    status(
+      page,
+      t("registers:persons.count", { shown: 1, total: DEMO_PERSONS })
+    )
+  ).toBeVisible();
+
+  await byRole(page, "radio", t("shell:tree.modes.graph")).click();
+  await expect(search).toHaveValue(EMILIE);
+  // The tree keeps those who were not searched for, and says who is further away.
+  await expect(
+    byRole(page, "group", t("graph:canvas.label", { name: SABINE }))
+  ).toBeVisible();
+  await button(page, t("graph:found.outside", { count: 1 })).click();
+  const everyone = byRole(
+    page,
+    "group",
+    t("graph:all.label", { count: DEMO_PERSONS })
+  );
+  await linkStarting(everyone, EMILIE).click();
+  await expect.poll(() => routeOf(page)).toContain(app.demo.personId(EMILIE));
+});
+
+e2e(
+  "the time shows a life beside others, and who is searched for alone",
+  async (app) => {
+    const page = await openRoute(
+      app,
+      `/family/time/${app.demo.personId(SABINE)}`,
+      t("shell:nav.family")
+    );
+    const lives = region(page, t("graph:time.label"));
+    await expect(linkStarting(lives, SABINE)).toBeVisible();
+    await expect(linkStarting(lives, JOHANNA)).toBeVisible();
+    await byRole(page, "searchbox", t("registers:persons.search")).fill(
+      JOHANNA
+    );
+    await expect(linkStarting(lives, SABINE)).toHaveCount(0);
+    await linkStarting(lives, JOHANNA).click();
+    await expect
+      .poll(() => routeOf(page))
+      .toBe(`/family/time/${app.demo.personId(JOHANNA)}`);
+  }
+);
+
+e2e("a year chosen in one lens counts in the list as well", async (app) => {
+  const page = await openRoute(
+    app,
+    `/family/time/${app.demo.personId(EMILIE)}?year=1850`,
+    t("shell:nav.family")
+  );
+  await expect(byRole(page, "slider", t("graph:map.year"))).toHaveAttribute(
+    "aria-valuetext",
+    "1850"
+  );
+  await byRole(page, "radio", t("shell:tree.modes.list")).click();
+  const rows = page.getByRole("row");
+  await expect(rows.filter({ hasText: "Lindner, Emilie" })).toBeVisible();
+  await expect(rows.filter({ hasText: "Engelhardt, Johanna" })).toHaveCount(0);
+  await button(
+    page,
+    t("registers:filters.remove", {
+      label: t("graph:years.livedIn", { year: "1850" }),
+    })
+  ).click();
+  await expect(rows.filter({ hasText: "Engelhardt, Johanna" })).toBeVisible();
+});
+
+e2e("the families are the same list, grouped", async (app) => {
+  const page = await openRoute(app, "/family/list", t("shell:nav.family"));
+  await byRole(page, "searchbox", t("registers:persons.search")).fill(SABINE);
+  await byRole(page, "radio", t("shell:nav.families")).click();
+  const row = page.getByRole("row").filter({ hasText: "Engelhardt, Martin" });
+  await expect(row).toBeVisible();
+  await row.getByRole("link").first().click();
+  await expect(pageTitle(page, `Martin Engelhardt ∞ ${SABINE}`)).toBeVisible();
+});
+
+e2e("the numbers count whom the filter lets through", async (app) => {
+  const page = await openRoute(app, "/family/list", t("shell:nav.family"));
+  await byRole(page, "searchbox", t("registers:persons.search")).fill("Wolf");
+  await expect(
+    page.getByRole("row").filter({ hasText: "Wolf, Sabine" })
+  ).toBeVisible();
+  await byRole(page, "link", t("shell:nav.numbers")).click();
+  await expect(pageTitle(page, t("shell:numbers.title"))).toBeVisible();
+  const among = byRole(page, "radiogroup", t("shell:numbers.among"));
+  await expect(
+    byRole(among, "radio", t("shell:numbers.amongAll"))
+  ).toBeChecked();
+  await among.getByRole("radio").nth(1).click();
+  await expect(among.getByRole("radio").nth(1)).toBeChecked();
+});

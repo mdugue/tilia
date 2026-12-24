@@ -390,7 +390,7 @@ const openNewPerson = async (app: App): Promise<Page> => {
 
 e2e(
   "saving a new person with nothing entered says what is missing",
-  { route: "/persons" },
+  { route: "/family/list" },
   async (app) => {
     const page = await openNewPerson(app);
     await button(page, t("persons:edit.save")).click();
@@ -401,7 +401,7 @@ e2e(
 
 e2e(
   "a file added to a new person is stored with the person",
-  { route: "/persons" },
+  { route: "/family/list" },
   async (app) => {
     const page = await openNewPerson(app);
     await textbox(page, t("persons:name.given")).fill("Greta");
@@ -425,7 +425,7 @@ e2e(
 // person: the way to it creates the person first.
 e2e(
   "a file added to a new person opens once the person is created",
-  { route: "/persons" },
+  { route: "/family/list" },
   async (app) => {
     const page = await openNewPerson(app);
     await textbox(page, t("persons:name.given")).fill("Greta");
@@ -443,7 +443,7 @@ e2e(
 
 e2e(
   "a file added to a new person is not kept with Cancel",
-  { fixture: "lindner-media", route: "/persons" },
+  { fixture: "lindner-media", route: "/family/list" },
   async (app) => {
     const page = await openNewPerson(app);
     await addPicture(page, "greta-1990");

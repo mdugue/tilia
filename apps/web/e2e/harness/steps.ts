@@ -98,7 +98,7 @@ export const expectNoChanges = async (page: Page): Promise<void> => {
 
 /** Opens the register of persons and expects this many, none filtered. */
 export const expectPersons = async (app: App, count: number): Promise<Page> => {
-  const page = await openRoute(app, "/persons", t("registers:persons.title"));
+  const page = await openRoute(app, "/family/list", t("shell:nav.family"));
   await expect(
     status(page, t("common:count.persons", { count }))
   ).toBeVisible();

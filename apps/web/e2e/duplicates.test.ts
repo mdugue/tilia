@@ -333,7 +333,7 @@ e2e("two persons are merged from the page of one of them", async (app) => {
   await expect(button(comparison, t("sanity:merge.different"))).toHaveCount(0);
   await button(comparison, t("sanity:merge.action")).click();
   await expect(comparison).toHaveCount(0);
-  await openRoute(app, "/persons", t("shell:nav.persons"));
+  await openRoute(app, "/family/list", t("shell:nav.family"));
   await expect(
     page.getByText(
       t("common:count.persons", { count: app.demo.snapshot.persons.size - 1 })
@@ -388,7 +388,7 @@ e2e("a child told in two ways is asked about before merging", async (app) => {
   await expect(asked).toHaveCount(0);
   await expect(merge).toHaveCount(0);
 
-  await openRoute(app, "/persons", t("shell:nav.persons"));
+  await openRoute(app, "/family/list", t("shell:nav.family"));
   await linkStarting(page, "Tannfeld, Paul").click();
   await expect(pageTitle(page, "Paul Tannfeld")).toBeVisible();
   await expect(page.locator("main").getByText(adopted)).toHaveCount(2);

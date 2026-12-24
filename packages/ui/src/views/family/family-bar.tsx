@@ -42,14 +42,18 @@ export const NarrowChip = ({
 const YearChip = () => {
   const { t } = useTranslation("graph");
   const { year } = useFamilyFilter();
-  return year === null ? null : (
+  if (year === null) {
+    return null;
+  }
+  const label = t("years.livedIn", { year: String(year) });
+  return (
     <NarrowChip
-      label={t("map.allTimes")}
+      label={t("registers:filters.remove", { label })}
       onRemove={() => {
         setFamilyYear(null);
       }}
     >
-      {t("years.livedIn", { year: String(year) })}
+      {label}
     </NarrowChip>
   );
 };
@@ -95,7 +99,7 @@ export const FamilyBar = ({ filter }: { filter?: ReactNode }) => {
       {editing ? null : (
         <>
           <SearchField
-            className="min-w-40 flex-1 md:ms-auto md:max-w-xs"
+            className="min-w-24 flex-1 md:ms-auto md:max-w-xs"
             label={t("persons.search")}
             onChange={setFamilyQuery}
             value={query}

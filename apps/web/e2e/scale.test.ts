@@ -35,7 +35,7 @@ const somePerson = (app: App): { id: string; name: string } => {
 };
 
 const openRegister = async (app: App): Promise<Page> =>
-  await openRoute(app, "/persons", t("shell:nav.persons"));
+  await openRoute(app, "/family/list", t("shell:nav.family"));
 
 e2e.alone(
   "the person register of a large tree opens and searches quickly",

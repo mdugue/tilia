@@ -987,7 +987,7 @@ e2e("a title in a surname is set apart, or left as written", async (app) => {
   );
   await expect(split).toBeChecked();
 
-  await app.goto("/persons");
+  await app.goto("/family/list");
   await expect(report).toBeVisible();
   await expect(page.getByText("Tannfeld, Kuno von")).toBeVisible();
 
@@ -1134,7 +1134,7 @@ e2e("two tabs work on the same project at once", async (app) => {
 });
 
 e2e("a link opens its new tab in the project of its own tab", async (app) => {
-  const first = await openRoute(app, "/persons", t("shell:nav.persons"));
+  const first = await openRoute(app, "/family/list", t("shell:nav.family"));
   const second = await first.context().newPage();
   await second.goto(`${new URL(first.url()).origin}/`);
   await createProject(second, "Familie Vogel");
@@ -1219,14 +1219,14 @@ e2e("a tree page keeps its address when another project opens", async (app) => {
 });
 
 e2e("a link to a project that is not here says so", async (app) => {
-  const page = await openRoute(app, "/persons", t("shell:nav.persons"));
+  const page = await openRoute(app, "/family/list", t("shell:nav.family"));
   const here = page.url();
   const said = toast(page, t("common:problems.project-not-here.title"));
   await page.evaluate(() => {
     location.hash = "/@somewhere-else/person/nobody";
   });
   await expect(said).toBeVisible();
-  await expect(pageTitle(page, t("shell:nav.persons"))).toBeVisible();
+  await expect(pageTitle(page, t("shell:nav.family"))).toBeVisible();
   await expect(page).toHaveURL(here);
 
   const second = await page.context().newPage();

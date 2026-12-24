@@ -33,8 +33,11 @@ import { t } from "./harness/text";
 const VIEWS = [
   ["/overview", "shell:nav.overview"],
   ["/family", "shell:nav.family"],
-  ["/persons", "shell:nav.persons"],
-  ["/families", "shell:nav.families"],
+  ["/family/list", "shell:nav.family"],
+  ["/family/list?group=families", "shell:nav.family"],
+  ["/family/map", "shell:nav.family"],
+  ["/family/time", "shell:nav.family"],
+  ["/family/graph?all=1", "shell:nav.family"],
   ["/places", "shell:nav.places"],
   ["/sources", "shell:nav.sources"],
   ["/media", "shell:nav.media"],
@@ -124,8 +127,8 @@ e2e("a profile leads to the family of the parents", async (app) => {
 e2e("a person is edited on a phone", { viewport: PHONE }, async (app) => {
   const { page } = app;
   await button(page, t("shell:sidebar.open")).click();
-  await byRole(page, "link", t("shell:nav.persons")).click();
-  await expect(pageTitle(page, t("shell:nav.persons"))).toBeVisible();
+  await byRole(page, "link", t("shell:nav.family")).click();
+  await expect(pageTitle(page, t("shell:nav.family"))).toBeVisible();
 
   await openEditPage(
     app,
@@ -321,7 +324,7 @@ e2e("a name on the figures page shows its bearers", async (app) => {
   const row = (await first.textContent()) ?? "";
   const count = Number(row.slice(name.length));
   await link.click();
-  await expect(pageTitle(page, t("registers:persons.title"))).toBeVisible();
+  await expect(pageTitle(page, t("shell:nav.family"))).toBeVisible();
   await expect(
     page
       .getByText(
@@ -333,7 +336,7 @@ e2e("a name on the figures page shows its bearers", async (app) => {
 });
 
 e2e("find in page reaches persons the register has not drawn", async (app) => {
-  const page = await openRoute(app, "/persons", t("shell:nav.persons"));
+  const page = await openRoute(app, "/family/list", t("shell:nav.family"));
   // A person far down the register stands in for the browser's find in
   // page, though no row of theirs is drawn yet.
   const standIn = page
@@ -412,7 +415,7 @@ e2e("the tab names the page and its record", async (app) => {
 const REGISTER_ROWS: readonly {
   name: string;
   route: string;
-  title: "places:title" | "shell:nav.families" | "shell:nav.persons";
+  title: "places:title" | "shell:nav.family";
   record: (app: App) => string;
   row: (page: App["page"]) => Locator;
 }[] = [
@@ -420,19 +423,19 @@ const REGISTER_ROWS: readonly {
     name: "a person",
     record: ({ demo }) =>
       `#/person/${demo.personId("Friedrich Wilhelm Brandt")}`,
-    route: "/persons",
+    route: "/family/list",
     row: (page) =>
       page.getByRole("row").filter({ hasText: "Brandt, Friedrich Wilhelm" }),
-    title: "shell:nav.persons",
+    title: "shell:nav.family",
   },
   {
     name: "a family",
     record: ({ demo }) =>
       `#/families/${demo.familyId("Friedrich Wilhelm Brandt", "Elsa Marie Lindner")}`,
-    route: "/families",
+    route: "/family/list?group=families",
     row: (page) =>
       page.getByRole("row").filter({ hasText: "Brandt, Friedrich Wilhelm" }),
-    title: "shell:nav.families",
+    title: "shell:nav.family",
   },
   {
     name: "a place in the tree",
@@ -471,7 +474,7 @@ for (const { name, record, route, row, title } of REGISTER_ROWS) {
 }
 
 e2e("only a link offers a new tab in the context menu", async (app) => {
-  const page = await openRoute(app, "/persons", t("shell:nav.persons"));
+  const page = await openRoute(app, "/family/list", t("shell:nav.family"));
   const newTab = menuItem(page, t("common:actions.newTab"));
   // The keyboard opens the menu on the row, which holds its links.
   await page
@@ -500,7 +503,7 @@ e2e(
   "a row of the persons on a phone is a link",
   { viewport: PHONE },
   async (app) => {
-    const page = await openRoute(app, "/persons", t("shell:nav.persons"));
+    const page = await openRoute(app, "/family/list", t("shell:nav.family"));
     await byRole(page, "searchbox", t("registers:persons.search")).fill(
       "Sabine Wolf"
     );

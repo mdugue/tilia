@@ -52,6 +52,8 @@ const AROUND_NAME = 20;
 const LONGEST_NAME = 200;
 /** Years named on the axis stand at least this far apart, in pixels. */
 const LABEL_ROOM = 56;
+/** The line of the year keeps this far from the edges, in pixels. */
+const MARGIN = 48;
 const STEPS = [10, 20, 50, 100, 200] as const;
 
 const useWidth = (ref: RefObject<HTMLElement | null>): number => {
@@ -148,19 +150,32 @@ const Axis = ({ from, scale, width }: Scale) => {
 };
 
 /** The year that is looked at, moved with every frame of the clock. */
-const YearLine = ({ from, scale }: Scale) => {
+const YearLine = ({
+  from,
+  scale,
+  scrollRef,
+}: Scale & { scrollRef: RefObject<HTMLElement | null> }) => {
   const { playhead } = useFamilyClock();
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const place = () => {
+      const x = EDGE + (playhead.now() - from) * scale;
       if (ref.current) {
-        const x = EDGE + (playhead.now() - from) * scale;
         ref.current.style.transform = `translateX(${x}px)`;
+      }
+      // Where the years are wider than the screen, the view goes along.
+      const view = scrollRef.current;
+      if (
+        view &&
+        (x < view.scrollLeft + MARGIN ||
+          x > view.scrollLeft + view.clientWidth - MARGIN)
+      ) {
+        view.scrollLeft = x - view.clientWidth / 2;
       }
     };
     place();
     return playhead.subscribe(place);
-  }, [playhead, from, scale]);
+  }, [playhead, from, scale, scrollRef]);
   return <div aria-hidden="true" className="urahn-time-now" ref={ref} />;
 };
 
@@ -227,10 +242,11 @@ const Lives = ({ rootId }: { rootId: string }) => {
     centred.current = rootId;
     scrollRef.current?.scrollTo({
       behavior: isFirst || prefersReducedMotion() ? "auto" : "smooth",
-      left: middle - frame / 2,
+      // At a year the view stays there; the bar is found in its row.
+      ...(timed ? {} : { left: middle - frame / 2 }),
       top: 0,
     });
-  }, [rootId, middle, frame]);
+  }, [rootId, middle, frame, timed]);
   const missing = matching.length - lives.length;
   const axis = { from, scale, width };
   return (
@@ -268,7 +284,7 @@ const Lives = ({ rootId }: { rootId: string }) => {
             ))
           )}
         </ul>
-        {timed ? <YearLine {...axis} /> : null}
+        {timed ? <YearLine {...axis} scrollRef={scrollRef} /> : null}
       </div>
       {missing > 0 ? (
         <p className="text-muted-foreground sticky start-0 m-0 w-max px-4 py-3 text-xs">

@@ -50,7 +50,7 @@ e2e("G, then P leads to the persons", async (app) => {
   await page.keyboard.press("g");
   await expect(byRole(page, "status", t("shell:keys.goBar"))).toBeVisible();
   await page.keyboard.press("p");
-  await expect(pageTitle(page, t("shell:nav.persons"))).toBeVisible();
+  await expect(pageTitle(page, t("shell:nav.family"))).toBeVisible();
 });
 
 e2e("G and N rest while a page is edited", async (app) => {
@@ -73,7 +73,7 @@ e2e("G and N rest while a page is edited", async (app) => {
 });
 
 e2e("slash and Arrow Down lead from the search into the list", async (app) => {
-  const page = await openRoute(app, "/persons", t("shell:nav.persons"));
+  const page = await openRoute(app, "/family/list", t("shell:nav.family"));
 
   await page.keyboard.press("/");
   const search = byRole(page, "searchbox", t("registers:persons.search"));
@@ -101,7 +101,7 @@ e2e("E edits a record and Escape leads back to the list", async (app) => {
   await page.keyboard.press("Escape");
   await expect(button(page, t("registers:record.edit"))).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(pageTitle(page, t("shell:nav.persons"))).toBeVisible();
+  await expect(pageTitle(page, t("shell:nav.family"))).toBeVisible();
 });
 
 e2e("the palette offers what the page can do", async (app) => {
@@ -132,7 +132,7 @@ e2e("the overview lists the keys of the page", async (app) => {
 });
 
 e2e("single keys can be switched off, held keys stay", async (app) => {
-  const page = await openRoute(app, "/persons", t("shell:nav.persons"));
+  const page = await openRoute(app, "/family/list", t("shell:nav.family"));
 
   await page.keyboard.press("?");
   const help = dialog(page, t("shell:shortcuts.title"));
@@ -143,16 +143,16 @@ e2e("single keys can be switched off, held keys stay", async (app) => {
   await page.keyboard.press("n");
   await page.keyboard.press("ControlOrMeta+k");
   await expect(dialog(page, t("shell:palette.title"))).toBeVisible();
-  await expect(pageTitle(page, t("shell:nav.persons"))).toBeVisible();
+  await expect(pageTitle(page, t("shell:nav.family"))).toBeVisible();
 });
 
-e2e("the kinds of tree carry their keys, and 2 picks the fan", async (app) => {
+e2e("the kinds of tree carry their keys, and 3 picks the fan", async (app) => {
   const { page } = app;
   await openRoute(app, "/family", t("shell:nav.family"));
   const fan = byRole(page, "radio", t("shell:tree.modes.fan"));
-  await expect(fan).toHaveAttribute("aria-keyshortcuts", "2");
+  await expect(fan).toHaveAttribute("aria-keyshortcuts", "3");
 
-  await page.keyboard.press("2");
+  await page.keyboard.press("3");
   await expect(fan).toBeChecked();
 });
 

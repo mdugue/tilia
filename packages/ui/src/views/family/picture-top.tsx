@@ -36,7 +36,7 @@ const ReachSwitch = () => {
   return (
     <SegmentedControl
       aria-label={t("all.reach")}
-      className="bg-elevated pointer-events-auto shadow-sm"
+      className="pointer-events-auto bg-[color-mix(in_srgb,var(--ui-muted),var(--ui-background))]! shadow-sm"
       onValueChange={(value) => {
         showAll(value === "all", rootId);
       }}
@@ -108,7 +108,7 @@ export const PictureTop = ({
   }
 
   return (
-    <div className="pointer-events-none absolute start-1/2 top-3 z-10 flex -translate-x-1/2 flex-col items-center gap-2 max-md:top-14">
+    <div className="pointer-events-none absolute start-1/2 top-3 z-10 flex -translate-x-1/2 flex-col items-center gap-2 max-md:start-3 max-md:translate-x-0 max-md:items-start">
       {reach ? <ReachSwitch /> : null}
       <FoundNote shown={shown} />
     </div>

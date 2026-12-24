@@ -88,7 +88,7 @@ const app = await openApp({
   colorScheme: "dark",
   demo: true,
   lang,
-  route: "/tree",
+  route: "/family",
   scale: SCALE,
   viewport: VIEWPORT,
 });

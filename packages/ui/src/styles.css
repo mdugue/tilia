@@ -3881,7 +3881,7 @@ html[data-platform="windows"] [data-slot="form-actions"] {
 }
 
 .urahn-map-face {
-  display: block;
+  display: flex;
   border-radius: 999px;
   background: var(--ui-background);
   box-shadow:

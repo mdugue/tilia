@@ -70,6 +70,9 @@ const leftPlaces = (): Map<string, Point> | null => {
   return left && fresh && left.to === variantNow() ? left.places : null;
 };
 
+/** Whether somebody comes from another view of the same persons. */
+export const isCarried = (): boolean => leftPlaces() !== null;
+
 /** How many pixels one unit of the element's own space takes on screen. */
 const scaleOf = (element: Element): number => {
   if (element instanceof SVGGraphicsElement) {

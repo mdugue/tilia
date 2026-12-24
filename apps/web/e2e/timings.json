@@ -16,6 +16,7 @@
     "place-edit.test.ts": 12335,
     "full-view.test.ts": 6689,
     "keyboard.test.ts": 4985,
+    "lenses.test.ts": 4600,
     "tree-edit.test.ts": 4431,
     "map.test.ts": 3246
   }

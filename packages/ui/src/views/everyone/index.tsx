@@ -31,6 +31,8 @@ import { dotNear } from "./layout";
 import type { Dot, Everyone } from "./layout";
 import { useEveryone } from "./use-everyone";
 
+/** Room over the picture for the switch that stands there, as a share of it. */
+const HEADROOM = 0.08;
 /** From here the picture is close enough to tell one dot from the next. */
 const READ_ZOOM = 1.6;
 /** A small family is not blown up to fill the frame. */
@@ -176,7 +178,12 @@ const EveryoneCanvas = ({
   };
   return (
     <Canvas
-      bounds={{ bottom: height, left: 0, right: width, top: 0 }}
+      bounds={{
+        bottom: height,
+        left: 0,
+        right: width,
+        top: -height * HEADROOM,
+      }}
       controller={controller}
       description={t("canvas.keyboardHint")}
       fitMaxZoom={FIT_ZOOM}

@@ -207,7 +207,7 @@ e2e("names in another script are shown in Latin letters", async (app) => {
 
   await openRoute(app, "/settings", t("settings:title"));
   await byRole(page, "radio", t("settings:nameScript.latin")).click();
-  await app.goto("/persons");
+  await app.goto("/family/list");
   await expect(byRole(page, "cell", "Lindner, Walter")).toBeVisible();
   await expect(byRole(page, "cell", "Линднер, Вальтер")).toHaveCount(0);
 
@@ -925,7 +925,7 @@ e2e.alone(
 
     // One record fewer; the name of the other stays with the one kept.
     const left = app.demo.snapshot.persons.size - 1;
-    await openRoute(app, "/persons", t("shell:nav.persons"));
+    await openRoute(app, "/family/list", t("shell:nav.family"));
     await expect(
       status(page, t("common:count.persons", { count: left }))
     ).toBeVisible();

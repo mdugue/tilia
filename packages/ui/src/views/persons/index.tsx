@@ -1,6 +1,6 @@
 import { Button } from "@ui-sdk/react/button";
 import { UserPlusIcon, UsersIcon } from "lucide-react";
-import { useDeferredValue, useMemo, useRef } from "react";
+import { useDeferredValue, useMemo, useRef, useState } from "react";
 
 import { DataTable } from "../../components/data-table/data-table";
 import {
@@ -23,7 +23,7 @@ import { openNewPerson } from "../../state/ui";
 import type { LensChrome } from "../family/chrome";
 import { useFamilyFilter } from "../family/filter";
 import { ListGroup } from "../family/list-group";
-import { useCarried } from "../tree/carry";
+import { isCarried, useCarried } from "../tree/carry";
 import { personColumns } from "./columns";
 import { personPresets } from "./filters";
 import type { PersonRow } from "./rows";
@@ -57,6 +57,10 @@ export const PersonsList = ({
     useFamilyFilter();
   const table = useRef<HTMLDivElement>(null);
   useCarried(table, "[data-glide]");
+  // Out of a picture the list goes to the person in its middle, and to
+  // another one put there; opened by itself it begins at the top.
+  // oxlint-disable-next-line react/hook-use-state -- how the list was opened, never set again
+  const [opened] = useState(() => (isCarried() ? null : rootId));
   const searched = useDeferredValue(query);
   const presets = useMemo(() => personPresets(t), [t]);
   const columns = useMemo(() => personColumns(t, labels), [t, labels]);
@@ -135,6 +139,7 @@ export const PersonsList = ({
           rank={search?.rank}
           rowId={rowId}
           rows={visible}
+          reveal={rootId !== opened}
           selectedId={rootId}
         />
       </div>
