@@ -16,6 +16,7 @@ import {
 import { DISPLAY, SANS } from "./brand";
 import type { Tone } from "./brand";
 import { Logo } from "./logo";
+import { FLIGHT_SHARE } from "./timing";
 
 export interface CoverWords {
   lines: readonly [string, string];
@@ -31,10 +32,10 @@ interface PaperProps {
 
 /** The words are laid out on a thumbnail and grow with the frame. */
 const THUMBNAIL_WIDTH = 1280;
-/** The words come once the scene has been seen alone, and the tag after them. */
-const TITLE_AFTER_S = 0.5;
-const TAG_AFTER_S = 0.9;
-const RISE_S = 0.7;
+/** The words come once the flight has left them empty paper, the tag after them. */
+const TITLE_AFTER = 0.6 * FLIGHT_SHARE;
+const TAG_LATER_S = 0.25;
+const RISE_S = 0.5;
 const RISE_PX = 26;
 
 const slowingDown = (part: number): number => 1 - (1 - part) ** 3;
@@ -54,17 +55,20 @@ const useArrival = (after: number, moving: boolean): number => {
 };
 
 const Words = ({
-  moving,
+  seconds,
   tone,
   words,
 }: {
-  moving: boolean;
+  /** How long the scene lasts; a still has none, and all words stand. */
+  seconds?: number;
   tone: Tone;
   words: CoverWords;
 }) => {
   const { width } = useVideoConfig();
-  const title = useArrival(TITLE_AFTER_S, moving);
-  const tag = useArrival(TAG_AFTER_S, moving);
+  const moving = seconds !== undefined;
+  const after = (seconds ?? 0) * TITLE_AFTER;
+  const title = useArrival(after, moving);
+  const tag = useArrival(after + TAG_LATER_S, moving);
   return (
     <div
       style={{
@@ -86,6 +90,7 @@ const Words = ({
           gap: 12,
           left: 64,
           letterSpacing: -0.6,
+          opacity: title,
           position: "absolute",
           top: 50,
         }}
@@ -136,18 +141,23 @@ const FULL = { height: "100%", objectFit: "cover", width: "100%" } as const;
 export const PaperCover = ({ id, tone, words }: PaperProps) => (
   <AbsoluteFill>
     <Img src={staticFile(`paper/${id}.jpg`)} style={FULL} />
-    <Words moving={false} tone={tone} words={words} />
+    <Words tone={tone} words={words} />
   </AbsoluteFill>
 );
 
 /** The shot under the title of a video. The clip is as long as the scene. */
-export const PaperOpener = ({ id, tone, words }: PaperProps) => (
+export const PaperOpener = ({
+  id,
+  seconds,
+  tone,
+  words,
+}: PaperProps & { seconds: number }) => (
   <AbsoluteFill>
     {/* Behind the clip, for a scene that is a frame longer than it. */}
     <Img src={staticFile(`paper/${id}.jpg`)} style={FULL} />
     <AbsoluteFill>
       <Video muted src={staticFile(`paper/${id}.mp4`)} style={FULL} />
     </AbsoluteFill>
-    <Words moving tone={tone} words={words} />
+    <Words seconds={seconds} tone={tone} words={words} />
   </AbsoluteFill>
 );

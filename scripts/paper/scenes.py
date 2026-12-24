@@ -185,29 +185,39 @@ TUTORIALS = {
 }
 
 
-def tutorial(scene, out, flight):
-    start = TUTORIALS[scene]()
+def flight_of(start):
+    """Where the camera is at a time from 0 (close to `start`) to 1 (above it all)."""
     far_eye, far = Vector((0.0, -0.90, 1.98)), Vector((0.0, -0.005, 0))
     near = Vector((*start, -0.03))
     near_eye = near + Vector((0.035, -0.65, 0.39))
-    eye = camera(far_eye, far, 64)
+    close, wide = near_eye - near, far_eye - far
+
+    def at(t):
+        ease = 0.06 * t + 0.94 * t * t * t * (t * (6 * t - 15) + 10)
+        target = near.lerp(far, ease)
+        # Even to the eye: the distance grows by the same factor every frame.
+        distance = close.length ** (1 - ease) * wide.length**ease
+        away = close.normalized().lerp(wide.normalized(), ease).normalized() * distance
+        return target + away, target, 2.4 + 8.6 * ease
+
+    return at
+
+
+def tutorial(scene, out, flight):
+    """The still, or every `step`th frame of a flight of `frames`."""
+    at = flight_of(TUTORIALS[scene]())
+    eye, target, _ = at(1)
+    eye = camera(eye, target, 64)
     if not flight:
         render(out)
         return
-    first, last, frames = flight
+    first, last, frames, *step = flight
     cycles = bpy.context.scene.cycles
     cycles.max_bounces = cycles.diffuse_bounces = 2
     cycles.adaptive_threshold = 0.06
     cycles.denoising_prefilter = cycles.denoising_quality = "FAST"
-    for frame in range(first, last):
-        t = frame / (frames - 1)
-        ease = 0.06 * t + 0.94 * t * t * t * (t * (6 * t - 15) + 10)
-        target = near.lerp(far, ease)
-        close, wide = near_eye - near, far_eye - far
-        # Even to the eye: the distance grows by the same factor every frame.
-        distance = close.length ** (1 - ease) * wide.length**ease
-        away = close.normalized().lerp(wide.normalized(), ease).normalized() * distance
-        aim(eye, target + away, target, 2.4 + 8.6 * ease)
+    for frame in range(first, last, *step):
+        aim(eye, *at(frame / (frames - 1)))
         render(os.path.join(out, f"{frame:03d}.png"))
 
 
@@ -465,4 +475,5 @@ def main():
         tutorial(scene, out, [int(value) for value in flight])
 
 
-main()
+if __name__ == "__main__":
+    main()

@@ -53,6 +53,7 @@ export const TutorialVideo = ({ video, lang }: TutorialProps) => {
         >
           <PaperOpener
             id={tutorial.id}
+            seconds={scene("title").to - scene("title").from}
             tone={tutorial.tone}
             words={copy.thumb}
           />

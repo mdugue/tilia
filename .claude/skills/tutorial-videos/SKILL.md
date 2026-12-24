@@ -28,13 +28,13 @@ Where the rules come from: screen-recording tools (Screen Studio, Screenify, 240
 Every tutorial opens with one shot over a small landscape of cut paper that says what it is about (Manuel, 2026-12-24, D-170): the camera starts low and close to a face, rises, and comes to rest on the picture of the thumbnail, while the title appears. Before that the videos flew over the app's own drawing in the dark; that shot stays in the video about the name.
 
 1. **One per video**, at the opening. It is the one moment of mood; the app part stays calm.
-2. **Short**: the title scene, one or two bars (3 to 5.3 s). The camera eases out of rest and rests again for the last third of a second, then a hard cut on the bar into the dark question scene.
+2. **Short**: the title scene, one or two bars (3 to 5.3 s). The camera eases out of rest and has landed after 70 % of the scene (`FLIGHT_SHARE`), so the words, which come when their paper is empty, can be read; then a hard cut on the bar into the dark question scene.
 3. **It ends on the thumbnail.** Same picture, same words in the same place, so the video begins with what people clicked on.
 4. **A thing with a meaning, not a pattern**: the scene answers the question of the video. open-gedcom: a family comes out of an envelope; add-relatives: three people and an empty place with a plus; views: a fan chart; kinship: a gold thread from two people to their common ancestor; backup: a tree and its copy.
 5. **No words in the scene.** One rendering serves all five languages; the title lies as text on the empty left third, in the topic's dark tone (`tone.mid`).
 6. **Quiet paper**: thin sheets, small steps, soft wide light, muted tones of the topic, at most one gold thread, faces only from the demo family. How it is made: `scripts/paper/README.md`.
 
-A new tutorial gets a scene in `scripts/paper/scenes.py` (what is told right of the middle, the left third empty) and names the place where the camera starts. Look at a draft (960 × 540, 12 samples) with the longest title of the five languages over it before rendering the flight, which takes about a quarter of an hour. Then `bun run flight --video <id> --frames … --still …`.
+A new tutorial gets a scene in `scripts/paper/scenes.py` (what is told right of the middle, the left third empty) and names the place where the camera starts. Look at a draft (960 × 540, 12 samples) with the longest title of the five languages over it before rendering the flight, which takes about ten minutes. Then `bun run flight --video <id> --frames … --still …`.
 
 An already finished video gets a new opening without a new recording: render only the frames of the title scene and put them before the rest, since the scene ends with a hard cut and the sound stays.
 

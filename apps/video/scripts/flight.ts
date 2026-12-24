@@ -1,22 +1,20 @@
 // Makes the opening shot of a tutorial (`src/parts/paper-opener.tsx`) from
-// the frames and the still that `scripts/paper` at the root rendered. Writes
+// the frames and the still that `scripts/paper` at the root made. Writes
 // `public/paper/<id>.mp4`, as long as the title scene, and `<id>.jpg`, the
 // ground of the YouTube thumbnail. Neither holds a word, so one pair serves
 // every language.
 //
 //   bun run --filter @urahn/video flight --video kinship \
-//     --frames <folder with 000.png …> --still <kinship.png>
+//     --frames <folder with 000.png …, 1920 × 1080> --still <kinship.png>
 import { readdir } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
-import { FPS } from "../src/parts/timing";
+import { FLIGHT_SHARE, FPS } from "../src/parts/timing";
 import { langsOf, plan } from "../src/parts/tutorial";
 import { tutorialFromArgs } from "../src/videos";
 
 const TARGET = path.join(import.meta.dir, "../public/paper");
-/** The camera rests on the still for the end of the scene. */
-const REST_S = 0.35;
 /** The last frames melt into the still, which is rendered more finely. */
 const MELT_S = 0.25;
 
@@ -52,13 +50,14 @@ if (!lang) {
 const { to } = plan(tutorial, lang).scene("title");
 const pictures = await readdir(frames);
 const count = pictures.filter((name) => name.endsWith(".png")).length;
-const flying = to - REST_S;
-// The flight is stretched to its time, and what lies between two frames is
-// worked out from how the picture moves.
-const rate = count / flying;
+const wanted = Math.round(to * FLIGHT_SHARE * FPS);
+const flying = wanted / FPS;
+if (count !== wanted) {
+  throw new Error(`The flight has ${count} frames, the scene takes ${wanted}.`);
+}
 await run([
   "-framerate",
-  rate.toFixed(4),
+  String(FPS),
   "-i",
   path.join(frames, "%03d.png"),
   "-loop",
@@ -69,7 +68,7 @@ await run([
   still,
   "-filter_complex",
   [
-    `[0]scale=1920:1080:flags=lanczos,minterpolate=fps=${FPS}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,tpad=stop_mode=clone:stop_duration=1,format=yuv444p,settb=AVTB[flight]`,
+    `[0]tpad=stop_mode=clone:stop_duration=${to},format=yuv444p,settb=AVTB[flight]`,
     `[1]scale=1920:1080:flags=lanczos,fps=${FPS},format=yuv444p,settb=AVTB[still]`,
     `[flight][still]xfade=duration=${MELT_S}:offset=${(flying - MELT_S).toFixed(3)},trim=duration=${to},format=yuv420p`,
   ].join(";"),
