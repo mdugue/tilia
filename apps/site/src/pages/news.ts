@@ -15,7 +15,13 @@ import { crumbs } from "./crumbs";
 import { longDate } from "./guides";
 import { titled } from "./layout";
 import type { PageContent } from "./layout";
-import { shot, shotUrl, versionHero, versionHeroUrl } from "./shot";
+import {
+  shot,
+  shotUrl,
+  versionHero,
+  versionHeroUrl,
+  versionShareUrl,
+} from "./shot";
 
 /** Fills `{name}` in a text of the page. */
 const fill = (template: string, values: Record<string, string>): string =>
@@ -407,6 +413,13 @@ export const versionPage =
       `,
       description: versionDescription(entry, text, locale),
       parent: "news",
+      shareImage:
+        entry.story?.hero === undefined
+          ? undefined
+          : {
+              alt: entry.story.hero[locale],
+              path: versionShareUrl(entry.version),
+            },
       structured: versionData(entry, text, locale),
       title: versionTitle(entry, text, locale),
     };

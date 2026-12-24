@@ -1,14 +1,17 @@
 /**
- * Draws the pictures a shared link shows, `public/og-<locale>.jpg`: the name
+ * Draws the pictures a shared link shows. `public/og-<locale>.jpg`: the name
  * and the headline of the start page on its circles of paper, in the styles
- * of the site. Run it after the headline (`hero.title`), the logo or the look
- * of the circles has changed, with `bun scripts/og-images.ts` from apps/site
- * (needs Bun.WebView).
+ * of the site. `public/heroes/<version>-share.jpg`: the picture of a version
+ * in the shape of a link preview. Run it after the headline (`hero.title`),
+ * the logo, the look of the circles or the picture of a version has changed,
+ * with `bun scripts/og-images.ts` from apps/site (needs Bun.WebView).
  */
 import path from "node:path";
 
+import { STORIES } from "../src/content/stories";
 import { headline } from "../src/headline";
 import { rings } from "../src/pages/rings";
+import { versionHeroUrl, versionShareUrl } from "../src/pages/shot";
 import { TEXTS } from "../src/site";
 import { SITE_LOCALES } from "../src/site-locales";
 
@@ -48,25 +51,53 @@ const page = (title: string): string => `<!doctype html><meta charset="utf-8">
 </style>
 ${rings().markup}<p><img src="${mark}">Urahn</p><h1>${headline(title).markup}</h1>`;
 
+/** How large a picture of 1920 × 1200 stands in the preview: nearly whole. */
+const HERO_WIDTH = 1120;
+const HERO_HEIGHT = 700;
+
+/**
+ * The picture of a version, wider than it is: its plain ground goes on at
+ * both sides as its own mirror image, so that nothing on it is cut off.
+ */
+const heroPage = (
+  hero: string
+): string => `<!doctype html><meta charset="utf-8">
+<style>
+  body { align-items: center; display: flex; height: ${HEIGHT}px; justify-content: center; margin: 0; overflow: hidden; width: ${WIDTH}px; }
+  img { flex: none; height: ${HERO_HEIGHT}px; width: ${HERO_WIDTH}px; }
+  .mirror { transform: scaleX(-1); }
+</style>
+<img class="mirror" src="${hero}"><img src="${hero}"><img class="mirror" src="${hero}">`;
+
 const view = new Bun.WebView({ height: HEIGHT, width: WIDTH });
+
+/** Draws a page and writes it as a file of the site. */
+const draw = async (html: string, file: string): Promise<void> => {
+  await view.navigate(
+    `data:text/html;base64,${Buffer.from(html).toString("base64")}`
+  );
+  await view.evaluate(
+    "Promise.all([document.fonts.ready, ...[...document.images].map((image) => image.decode())]).then(() => true)"
+  );
+  await Bun.write(
+    path.join(PUBLIC, file),
+    await view.screenshot({ format: "jpeg", quality: 90 })
+  );
+  console.info(`wrote ${file}`);
+};
+
 try {
   // The size given above includes Chrome's own bars, this one does not.
   await view.navigate("data:text/html,<p></p>");
   await view.resize(WIDTH, HEIGHT);
   for (const locale of SITE_LOCALES) {
-    const html = page(TEXTS[locale].hero.title);
-    await view.navigate(
-      `data:text/html;base64,${Buffer.from(html).toString("base64")}`
-    );
-    await view.evaluate(
-      "Promise.all([document.fonts.ready, ...[...document.images].map((image) => image.decode())]).then(() => true)"
-    );
-    const file = `og-${locale}.jpg`;
-    await Bun.write(
-      path.join(PUBLIC, file),
-      await view.screenshot({ format: "jpeg", quality: 90 })
-    );
-    console.info(`wrote ${file}`);
+    await draw(page(TEXTS[locale].hero.title), `og-${locale}.jpg`);
+  }
+  for (const { hero, version } of STORIES) {
+    if (hero !== undefined) {
+      const picture = await dataUrl(versionHeroUrl(version), "image/webp");
+      await draw(heroPage(picture), versionShareUrl(version));
+    }
   }
 } finally {
   view.close();
