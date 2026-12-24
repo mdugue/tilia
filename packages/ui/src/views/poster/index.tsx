@@ -8,7 +8,7 @@ import {
 import { toast } from "@ui-sdk/react/toast";
 import { descendantsOf, personToShow } from "@urahn/core";
 import type { NameStyle } from "@urahn/core";
-import { FrameIcon, LoaderCircleIcon, PrinterIcon } from "lucide-react";
+import { LoaderCircleIcon, PrinterIcon } from "lucide-react";
 import {
   memo,
   startTransition,
@@ -31,9 +31,9 @@ import {
   Empty,
   EmptyDescription,
   EmptyHeader,
-  EmptyMedia,
   EmptyTitle,
 } from "../../components/empty";
+import { EmptyPicture } from "../../components/empty-picture";
 import { ActionLabel, Page } from "../../components/page";
 import { PrintSheet, printNow } from "../../components/print";
 import { Crumb } from "../../components/record-page";
@@ -722,9 +722,7 @@ const NoOne = () => {
   return (
     <Empty>
       <EmptyHeader>
-        <EmptyMedia>
-          <FrameIcon />
-        </EmptyMedia>
+        <EmptyPicture motif="poster" />
         <EmptyTitle>{t("empty")}</EmptyTitle>
         <EmptyDescription>{t("emptyHint")}</EmptyDescription>
       </EmptyHeader>

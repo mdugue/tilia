@@ -42,6 +42,8 @@ export interface PageContent {
   lexicon?: boolean;
   /** The section the page stands below, for its trail of pages. */
   parent?: CrumbParent;
+  /** What a shared link shows in place of the picture of the site, 1200 × 630. */
+  shareImage?: { alt: string; path: string };
   /** Data for search engines (schema.org), where a page has some. */
   structured?: object;
   title: string;
@@ -120,10 +122,14 @@ const jsonLd = (data: object): Markup =>
 /** Where a page lives and what a shared link to it shows. */
 const addressTags = (
   address: Address,
-  { description, locale, text, title }: PageInput
+  { description, locale, shareImage, text, title }: PageInput
 ): Markup => {
   const url = `${SITE_ORIGIN}${address[locale]}`;
-  const image = `${SITE_ORIGIN}${socialImagePath(locale)}`;
+  const { alt, path } = shareImage ?? {
+    alt: text.meta.imageAlt,
+    path: socialImagePath(locale),
+  };
+  const image = `${SITE_ORIGIN}${path}`;
   return html`
     <link rel="canonical" href="${url}" />
     ${alternates(address).map(
@@ -140,12 +146,12 @@ const addressTags = (
     <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:width" content="${IMAGE_WIDTH}" />
     <meta property="og:image:height" content="${IMAGE_HEIGHT}" />
-    <meta property="og:image:alt" content="${text.meta.imageAlt}" />
+    <meta property="og:image:alt" content="${alt}" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${title}" />
     <meta name="twitter:description" content="${description}" />
     <meta name="twitter:image" content="${image}" />
-    <meta name="twitter:image:alt" content="${text.meta.imageAlt}" />
+    <meta name="twitter:image:alt" content="${alt}" />
   `;
 };
 
