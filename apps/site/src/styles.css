@@ -1835,6 +1835,95 @@ main {
   overflow: visible;
 }
 
+/* The scenes of paper; their words are text, as large as the picture allows. */
+.term-picture {
+  position: relative;
+  max-width: 30rem;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  container-type: inline-size;
+}
+
+.term-picture img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.term-picture span {
+  position: absolute;
+  width: max-content;
+  color: #2a2521;
+  font-size: 3.6cqw;
+  font-weight: 500;
+  line-height: 1.15;
+  text-align: center;
+  text-wrap: balance;
+  translate: -50% -50%;
+}
+
+[data-figure="centimorgan"] [data-place^="label"] {
+  left: auto !important;
+  right: 65%;
+  text-align: end;
+  translate: 0 -50%;
+}
+
+[data-figure="centimorgan"] [data-place^="value"] {
+  white-space: nowrap;
+  translate: 0 -50%;
+}
+
+/* Beside the portraits: the own side to the left, the other to the right. */
+[data-figure="cousin2"] span {
+  font-size: 3.4cqw;
+}
+
+[data-figure="cousin2"] [data-place="top"] {
+  margin-block-start: -9.5cqw;
+  color: #fff;
+}
+
+[data-figure="cousin2"] [data-place^="left"] {
+  max-width: 20cqw;
+  margin-inline-start: -6.2cqw;
+  text-align: end;
+  translate: -100% -50%;
+}
+
+[data-figure="cousin2"] [data-place^="right"] {
+  max-width: 17cqw;
+  margin-inline-start: 5.8cqw;
+  text-align: start;
+  translate: 0 -50%;
+}
+
+/* Further up there is more room at the side. */
+[data-figure="cousin2"] :is([data-place="left1"], [data-place="right1"]) {
+  max-width: 26cqw;
+}
+
+[data-figure="kekule"] span,
+[data-figure="ahnenschwund"] span {
+  font-family: var(--display);
+  font-size: 4.4cqw;
+}
+
+[data-figure="kekule"] [data-place="1"],
+[data-figure="ahnenschwund"] :is([data-place="9"], [data-place="13"]) {
+  color: #fff;
+}
+
+[data-figure="ahnenschwund"] span {
+  font-size: 3.4cqw;
+}
+
+@media (prefers-color-scheme: dark) {
+  .term-picture img {
+    filter: brightness(0.9);
+  }
+}
+
 .term-figure figcaption {
   margin-block-start: 0.5rem;
   color: var(--muted);
@@ -1908,7 +1997,7 @@ main {
   margin: 0;
 }
 
-.term-card .term-drawing {
+.term-card .term-picture {
   max-width: none;
 }
 
