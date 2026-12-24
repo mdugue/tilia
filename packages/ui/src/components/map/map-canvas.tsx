@@ -8,6 +8,10 @@ import type { LngLat, MapMouseEvent } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { useLocale } from "../../i18n";
+import { STYLE_URL } from "./tiles";
+import { nameInWords } from "./words";
+
 export interface MapPoint {
   key: string;
   lat: number;
@@ -39,11 +43,6 @@ export interface MapCanvasProps {
   onError: () => void;
   label: string;
 }
-
-const STYLE_URL = {
-  dark: "https://tiles.openfreemap.org/styles/dark",
-  light: "https://tiles.openfreemap.org/styles/positron",
-} as const;
 
 // The bundler cannot follow MapLibre's own relative worker path.
 setWorkerUrl(workerUrl);
@@ -242,6 +241,7 @@ const MapCanvas = ({
   label,
 }: MapCanvasProps) => {
   const container = useRef<HTMLElement>(null);
+  const locale = useLocale();
   const [map, setMap] = useState<MapLibreMap | null>(null);
   const latest = useRef({ onError, onSelect, put, selectedKey });
   /** What the view was framed on last; the same again leaves it alone. */
@@ -287,6 +287,12 @@ const MapCanvas = ({
       instance.remove();
     };
   }, [scheme]);
+
+  useEffect(() => {
+    if (map) {
+      nameInWords(map, locale);
+    }
+  }, [map, locale]);
 
   const putKey = put?.key ?? null;
   const isPut = points.some((point) => isMovablePin(point, putKey));

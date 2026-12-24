@@ -38,8 +38,8 @@ const ITEM_OR_CONTROL =
  * Zoom in, zoom out, fit, the way home and the full view: once for the
  * buttons and the menu, where they are a group of their own after the view's entries.
  */
-const useZoomActions = (
-  controller: CanvasController,
+export const useZoomActions = (
+  controller: Pick<CanvasController, "fit" | "home" | "zoomIn" | "zoomOut">,
   homeLabel: string | undefined
 ): MenuAction[] => {
   const { t } = useTranslation("common");
@@ -110,7 +110,7 @@ const ZoomButton = ({
   );
 };
 
-const ZoomControls = ({ actions }: { actions: MenuAction[] }) => {
+export const ZoomControls = ({ actions }: { actions: MenuAction[] }) => {
   const { t } = useTranslation("common");
   const mobile = useIsMobile();
   return (

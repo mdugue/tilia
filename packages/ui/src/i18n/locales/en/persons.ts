@@ -315,6 +315,7 @@ export default {
     mapLabel: "Places in the life of {{name}}",
     noCoordinates:
       "These places have no coordinates yet. You can add them on the place page.",
+    play: "Play this life",
     title: "Places",
   },
   ties: {

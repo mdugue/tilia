@@ -117,6 +117,12 @@ export default {
   tree: {
     label: "Todos os lugares",
   },
+  moves: {
+    from: "Vieram de",
+    label: "De onde as pessoas vieram para {{place}} e para onde foram",
+    title: "De onde e para onde",
+    to: "Foram para",
+  },
   page: {
     withinNote:
       "O que fica neste lugar é definido na página de cada um desses lugares.",
