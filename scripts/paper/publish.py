@@ -40,10 +40,11 @@ def lexicon(folder):
             suffix = "" if width == LEXICON_WIDTHS[0] else f"-{width}"
             small.save(os.path.join(target, f"{name}{suffix}.webp"), quality=80, method=6)
         with open(os.path.join(folder, f"{name}.json"), encoding="utf-8") as file:
-            places[name] = json.load(file)
-    with open(os.path.join(ROOT, "apps/site/src/pages/figure-places.json"), "w", encoding="utf-8") as file:
-        json.dump(places, file, indent=2)
-        file.write("\n")
+            places[name] = {k: [round(100 * v, 1) for v in at] for k, at in json.load(file).items()}
+    with open(os.path.join(ROOT, "apps/site/src/pages/figure-places.ts"), "w", encoding="utf-8") as file:
+        file.write("// Written by `scripts/paper/publish.py lexicon`; `bun fmt` lays it out.\n\n")
+        file.write("/** Where the words of each picture stand, in percent of its width and height. */\n")
+        file.write(f"export const FIGURE_PLACES = {json.dumps(places)};\n")
 
 
 {"app": app, "lexicon": lexicon}[sys.argv[1]](sys.argv[2])
