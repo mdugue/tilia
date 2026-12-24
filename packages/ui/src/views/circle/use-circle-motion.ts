@@ -3,7 +3,8 @@ import type { RefObject } from "react";
 
 import { prefersReducedMotion } from "../../components/canvas/canvas";
 import type { CanvasController } from "../../components/canvas/canvas";
-import { appearing, byData, glide, mix } from "../tree/glide";
+import { glide } from "../../lib/glide";
+import { appearing, byData, mix } from "../tree/glide";
 import type { Point } from "../tree/glide";
 import type { CircleLayout } from "./layout";
 

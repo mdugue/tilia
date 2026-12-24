@@ -104,6 +104,12 @@ export default {
     description: "Kein Ort und kein historischer Name passt zur Suche.",
     title: "Kein Ort gefunden",
   },
+  moves: {
+    from: "Kamen aus",
+    label: "Woher Menschen nach {{place}} kamen und wohin sie gingen",
+    title: "Woher und wohin",
+    to: "Gingen nach",
+  },
   page: {
     withinNote:
       "Was in diesem Ort liegt, legst du auf der Seite des jeweiligen Ortes fest.",

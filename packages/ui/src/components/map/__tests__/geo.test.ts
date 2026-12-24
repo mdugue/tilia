@@ -45,6 +45,7 @@ describe("buildJourney", () => {
       throw new Error(`Demo needs two located places, got ${located.length}`);
     }
     const visit = (placeId: string | null, sort: number | null) => ({
+      key: `${placeId}:${sort}`,
       placeId,
       sort,
       title: placeId ? placeLabel(snapshot, placeId) : "",
@@ -65,11 +66,7 @@ describe("buildJourney", () => {
     ]);
     expect(journey.stops[0]?.visits).toHaveLength(3);
     expect(journey.stops[1]?.visits).toHaveLength(2);
-    expect(journey.path).toEqual([
-      [a.lng ?? 0, a.lat ?? 0],
-      [b.lng ?? 0, b.lat ?? 0],
-      [a.lng ?? 0, a.lat ?? 0],
-    ]);
+    expect(journey.steps.map(({ stop }) => stop.number)).toEqual([1, 1, 2, 1]);
     expect(journey.unplaced).toBe(1);
   });
 });

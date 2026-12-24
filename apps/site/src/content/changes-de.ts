@@ -126,4 +126,5 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   209: "Logo und App-Icon sind in jeder Größe schärfer, von der Taskleiste bis zum Startbildschirm",
   213: "Die Beispielfamilie spricht die Sprache der App: Berufe, Rollen, Notizen und Bildtitel stehen auf Englisch, Spanisch, Französisch und Portugiesisch da, wenn Urahn in dieser Sprache läuft",
   216: "Das Willkommen ist ruhiger und passt besser aufs Handy, und leere Seiten zeigen mit einem kleinen Bild aus Papier, was dort zu finden sein wird",
+  221: "Orte werden lebendig: Der Stammbaum hat eine Karte, auf der du Jahr für Jahr siehst, wer wo lebte. Einen Lebensweg kannst du abspielen, bei einer Familie siehst du, wie sich zwei Wege treffen, und bei einem Ort, woher die Menschen kamen und wohin sie gingen",
 };

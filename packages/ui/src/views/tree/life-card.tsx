@@ -15,9 +15,9 @@ import type {
 import { create } from "zustand";
 
 import { IconButton } from "../../components/icon-button";
-import { buildJourney } from "../../components/map/geo";
-import type { MapPoint } from "../../components/map/map-canvas";
-import { MapFrame } from "../../components/map/map-frame";
+import type { Journey } from "../../components/map/geo";
+import { JourneyStage } from "../../components/map/journey-stage";
+import type { JourneyVisit } from "../../components/map/journey-stage";
 import {
   Morph,
   MorphLink,
@@ -32,7 +32,7 @@ import { useMediaQuery } from "../../lib/use-media-query";
 import { useSnapshot } from "../../state/app";
 import { STORAGE_KEYS } from "../../state/storage-keys";
 import { kindOfItem } from "../media/logic";
-import { usePlaceVisits } from "../person/detail/places-section";
+import { useJourney, usePlaceVisits } from "../person/detail/life-path";
 import {
   HomeRelationLine,
   PersonPanel,
@@ -112,10 +112,7 @@ const NARROW_PLACE = `max-w-[calc(100%-1.5rem)] max-md:bottom-[calc(4.75rem+env(
 const useGlance = (personId: string) => {
   const snapshot = useSnapshot();
   const visits = usePlaceVisits(personId);
-  const journey = useMemo(
-    () => buildJourney(snapshot, visits),
-    [snapshot, visits]
-  );
+  const journey = useJourney(visits);
   const media = useMemo(
     () => personMedia(snapshot, personId),
     [snapshot, personId]
@@ -154,33 +151,16 @@ const LifeMap = ({
   journey,
 }: {
   personId: string;
-  journey: ReturnType<typeof buildJourney>;
+  journey: Journey<JourneyVisit>;
 }) => {
   const { t } = useTranslation("persons");
   const labels = useLabels();
-  const points = useMemo(
-    () =>
-      journey.stops.map((stop): MapPoint => ({
-        approximate: stop.approximate,
-        badge: String(stop.number),
-        key: stop.placeId,
-        lat: stop.lat,
-        lng: stop.lng,
-        title: `${stop.number}. ${labels.place(stop.placeId, 2)}`,
-        tone: "main",
-      })),
-    [journey, labels]
-  );
   return (
-    <MapFrame
+    <JourneyStage
       className="h-32"
+      journey={journey}
       label={t("places.mapLabel", { name: labels.person(personId) })}
-      onSelect={() => {
-        // The card is a glance; the stops are listed on the profile.
-      }}
-      path={journey.path}
-      points={points}
-      selectedKey={null}
+      personIds={[personId]}
     />
   );
 };
@@ -281,7 +261,9 @@ const PersonGlance = ({
   personId: string;
   glance: Glance;
 }) => {
-  const mapped = journey.stops.length > 0;
+  // On the map the places are there already: here they are only named.
+  const onMap = useTreeMode() === "map";
+  const mapped = journey.stops.length > 0 && !onMap;
   return (
     <>
       {mapped ? <LifeMap journey={journey} personId={personId} /> : null}

@@ -95,6 +95,7 @@ export const COMMANDS = {
   "tree.fan": { group: "tree", keys: "2" },
   "tree.pedigree": { group: "tree", keys: "3" },
   "tree.circle": { group: "tree", keys: "4" },
+  "tree.map": { group: "tree", keys: "5" },
   "tree.move": {
     group: "tree",
     hintOnly: true,

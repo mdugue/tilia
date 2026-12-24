@@ -107,6 +107,12 @@ export default {
       yearsIn_one: "after {{count}} year",
       yearsIn_other: "after {{count}} years",
     },
+    ways: {
+      birth: "Birth of {{name}}",
+      label: "The paths of {{names}}",
+      play: "Play both paths",
+      title: "Two paths that meet",
+    },
   },
   register: {
     children: "Children",

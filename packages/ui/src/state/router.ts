@@ -67,13 +67,34 @@ export interface TreeLook {
   circle?: boolean;
   /** Generations of the ancestor charts; each chart keeps to its range. */
   generations?: number;
+  /** Whose places the map shows. */
+  people?: MapPeople;
+  /** The year the map stands still at; all times without one. */
+  year?: number;
 }
+
+/** Whose places the tree's map can show. */
+export const MAP_PEOPLE = ["kin", "ancestors", "descendants", "all"] as const;
+export type MapPeople = (typeof MAP_PEOPLE)[number];
+
+export const isMapPeople = (value: unknown): value is MapPeople =>
+  MAP_PEOPLE.some((people) => people === value);
 
 export type ViewName = Route["view"];
 
 /** The family graph and its ancestor-chart variants share one page. */
-export const TREE_MODES = ["graph", "fan", "pedigree", "circle"] as const;
+export const TREE_MODES = [
+  "graph",
+  "fan",
+  "pedigree",
+  "circle",
+  "map",
+] as const;
 export type TreeMode = (typeof TREE_MODES)[number];
+
+/** The map only shows: a place is changed at its event. */
+export const isEditableTree = (mode: TreeMode | undefined): boolean =>
+  mode !== "map";
 
 export const isTreeMode = (value: unknown): value is TreeMode =>
   TREE_MODES.some((mode) => mode === value);
@@ -129,6 +150,8 @@ const SWITCHES = ["siblings", "partners", "circle"] as const;
 
 /** A whole number of generations; anything else is left out. */
 const GENERATIONS_PATTERN = /^[1-9]\d?$/u;
+/** A year as a map's address names it. */
+const YEAR_PATTERN = /^\d{1,4}$/u;
 
 /** `?open=up:<id>,down:<id>&siblings=1&partners=0&circle=1&generations=6` */
 const treeLook = (query: string | undefined): TreeLook => {
@@ -148,6 +171,14 @@ const treeLook = (query: string | undefined): TreeLook => {
   if (GENERATIONS_PATTERN.test(generations)) {
     look.generations = Number(generations);
   }
+  const people = params.get("people");
+  if (isMapPeople(people)) {
+    look.people = people;
+  }
+  const year = params.get("year") ?? "";
+  if (YEAR_PATTERN.test(year)) {
+    look.year = Number(year);
+  }
   return look;
 };
 
@@ -166,6 +197,12 @@ const formatLook = (look: TreeLook): string => {
   }
   if (look.generations !== undefined) {
     params.push(`generations=${look.generations}`);
+  }
+  if (look.people !== undefined) {
+    params.push(`people=${look.people}`);
+  }
+  if (look.year !== undefined) {
+    params.push(`year=${look.year}`);
   }
   return params.length > 0 ? `?${params.join("&")}` : "";
 };
@@ -187,7 +224,7 @@ const treeRoute = (
   }
   if (id) {
     route.id = id;
-    if (edit) {
+    if (edit && isEditableTree(route.mode)) {
       route.edit = true;
     }
   }
@@ -695,6 +732,13 @@ export const goForward = (): void => {
   }
 };
 
+/**
+ * What a tree goes on showing when another person is put in its middle:
+ * whose places the map shows, and the year it stands at.
+ */
+export const lastingLook = (route: Route): TreeLook =>
+  route.view === "tree" ? { people: route.people, year: route.year } : {};
+
 /** A record below a register; the tree and kinship take an id but have none. */
 export const isRecordPage = (
   route: Route
@@ -715,7 +759,9 @@ export const editStateOf = (route: Route): Route | null => {
   if (isRecordPage(route)) {
     return route.id === "new" ? null : { ...route, edit: true };
   }
-  return route.view === "tree" && route.id ? { ...route, edit: true } : null;
+  return route.view === "tree" && route.id && isEditableTree(route.mode)
+    ? { ...route, edit: true }
+    : null;
 };
 
 /** The page one level up in the hierarchy, or `null` at a section's top. */

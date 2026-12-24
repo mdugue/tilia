@@ -1,40 +1,12 @@
-import { usePreference } from "@ui-sdk/react/preferences";
 import { MapPinOffIcon } from "lucide-react";
-import { lazy, Suspense, useState, useSyncExternalStore } from "react";
+import { lazy, Suspense, useState } from "react";
 
-import { useTranslation } from "../../i18n";
-import { useMediaQuery } from "../../lib/use-media-query";
-import { mapsPreference, themePreference } from "../../state/settings";
 import type { MapCanvasProps } from "./map-canvas";
+import { useNoTiles, useScheme } from "./tiles";
 
 // MapLibre is large; only pages that show a map pay for it.
 // oxlint-disable-next-line promise/prefer-await-to-then -- React.lazy takes a promise factory
 const MapCanvas = lazy(async () => await import("./map-canvas"));
-
-const subscribeOnline = (onChange: () => void): (() => void) => {
-  globalThis.addEventListener("online", onChange);
-  globalThis.addEventListener("offline", onChange);
-  return () => {
-    globalThis.removeEventListener("online", onChange);
-    globalThis.removeEventListener("offline", onChange);
-  };
-};
-
-const useOnline = (): boolean =>
-  useSyncExternalStore(
-    subscribeOnline,
-    () => globalThis.navigator.onLine,
-    () => true
-  );
-
-const useScheme = (): "light" | "dark" => {
-  const { value } = usePreference(themePreference);
-  const systemDark = useMediaQuery("(prefers-color-scheme: dark)");
-  if (value === "system") {
-    return systemDark ? "dark" : "light";
-  }
-  return value === "dark" ? "dark" : "light";
-};
 
 type MapFrameProps = Omit<MapCanvasProps, "scheme" | "onError"> & {
   /** Tailwind height classes; the frame fills its width. */
@@ -53,20 +25,9 @@ export const MapFrame = ({
   hint,
   ...canvas
 }: MapFrameProps) => {
-  const { t } = useTranslation();
-  const { value: maps } = usePreference(mapsPreference);
-  const online = useOnline();
   const scheme = useScheme();
   const [failed, setFailed] = useState(false);
-
-  let reason: string | null = null;
-  if (maps === "off") {
-    reason = t("map.off");
-  } else if (!online) {
-    reason = t("map.offline");
-  } else if (failed) {
-    reason = t("map.failed");
-  }
+  const reason = useNoTiles(failed);
 
   return (
     <>
