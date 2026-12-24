@@ -1,6 +1,6 @@
 import { personToShow } from "@urahn/core";
 import { UserRoundPlusIcon } from "lucide-react";
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
 import type { MouseEvent } from "react";
 
 import type { MenuAction } from "../../components/context-menu";
@@ -18,6 +18,7 @@ import {
   formatRoute,
   isEditRoute,
   isTreeEdit,
+  lastingLook,
   navigate,
   parseRoute,
   readdress,
@@ -72,7 +73,12 @@ export const useTreeRootId = (): string | null => {
 export const useTreeHref = (): ((personId: string) => string) => {
   const mode = useTreeMode();
   const edit = useTreeEditing() || undefined;
-  return (personId) => formatRoute({ edit, id: personId, mode, view: "tree" });
+  const { people, year } = lastingLook(useRoute());
+  return useCallback(
+    (personId) =>
+      formatRoute({ edit, id: personId, mode, people, view: "tree", year }),
+    [edit, mode, people, year]
+  );
 };
 
 /**
@@ -184,6 +190,7 @@ export const showInTree = (personId: string, mode?: TreeMode): void => {
   const current = route.view === "tree" ? route : undefined;
   const shown = mode ?? current?.mode;
   const tree: Route = {
+    ...lastingLook(route),
     edit: current?.edit,
     id: personId,
     mode: shown,

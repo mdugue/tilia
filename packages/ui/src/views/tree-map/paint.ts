@@ -1,4 +1,4 @@
-import { traceArc, widthFor } from "../../components/map/arcs";
+import { traceArc, traceLife, widthFor } from "../../components/map/arcs";
 import { arcBetween, arcUntil, pointOnArc } from "../../components/map/camera";
 import { eased } from "../../components/map/journey-play";
 import type { DrawMap } from "../../components/map/view";
@@ -6,8 +6,6 @@ import type { Playhead } from "../../lib/playhead";
 import { whereAt } from "./lives";
 import type { Life, Tie, Trail } from "./lives";
 
-/** The lines of the map of all times grow this long. */
-export const REVEAL_MS = 900;
 /** A move is seen this long after it, in seconds of playing. */
 const FADE_WAYS = 9;
 const DOT = 3.5;
@@ -44,12 +42,7 @@ export const overviewPaint =
     for (const to of root?.stations ?? []) {
       if (from && from.placeId !== to.placeId) {
         const arc = arcUntil(arcBetween(at(from), at(to)), grown);
-        context.strokeStyle = inks.paper;
-        context.lineWidth = 5.5;
-        traceArc(context, arc);
-        context.strokeStyle = inks.line;
-        context.lineWidth = 2.5;
-        traceArc(context, arc);
+        traceLife(context, arc, inks);
       }
       from = to;
     }

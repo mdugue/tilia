@@ -130,7 +130,6 @@ export default {
     more_one: "und {{count, number}} weitere Person",
     more_other: "und {{count, number}} weitere Personen",
     openPlace: "Ort anzeigen",
-    pause: "Anhalten",
     people: {
       all: "Ganzer Stammbaum",
       ancestors: "Nur Vorfahren",

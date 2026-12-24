@@ -3792,17 +3792,14 @@ html[data-platform="windows"] [data-slot="form-actions"] {
 .urahn-map-traveller > * {
   position: absolute;
   inset: -1rem auto auto -1rem;
+  /* Above its place, so the number of the stop can still be read. */
+  translate: 0 -1.625rem;
   outline: 2.5px solid var(--urahn-map-line);
   box-shadow: 0 2px 8px rgb(0 0 0 / 0.3);
 }
 
 .urahn-map-traveller[data-tone="second"] > * {
   outline: 2.5px dashed var(--urahn-map-second);
-}
-
-/* Above its place, so the number of the stop can still be read. */
-.urahn-map-traveller > * {
-  translate: 0 -1.625rem;
 }
 
 .urahn-map-traveller[data-aside="start"] > * {
@@ -3890,7 +3887,6 @@ html[data-platform="windows"] [data-slot="form-actions"] {
   box-shadow:
     0 0 0 2px var(--ui-background),
     0 1px 4px 1px rgb(0 0 0 / 0.25);
-  transition: translate var(--urahn-quick) var(--urahn-ease);
 }
 
 .urahn-map-face + .urahn-map-face {

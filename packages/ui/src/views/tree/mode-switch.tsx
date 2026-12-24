@@ -20,7 +20,13 @@ import { useCommand } from "../../keys/commands";
 import { KeyTip } from "../../keys/key-tip";
 import { Keys } from "../../keys/keys";
 import { useIsMobile } from "../../lib/use-media-query";
-import { isTreeMode, navigate, TREE_MODES, useRoute } from "../../state/router";
+import {
+  isEditableTree,
+  isTreeMode,
+  navigate,
+  TREE_MODES,
+  useRoute,
+} from "../../state/router";
 import type { TreeMode } from "../../state/router";
 import { useTreeEditing, useTreeMode } from "./root";
 
@@ -74,10 +80,9 @@ export const TreeModeSwitch = () => {
       navigate({ ...route, mode: next });
     }
   };
-  // The map has nothing to edit: while the tree is edited it is not offered.
   const editing = useTreeEditing();
   const modes = editing
-    ? TREE_MODES.filter((option) => option !== "map")
+    ? TREE_MODES.filter((option) => isEditableTree(option))
     : TREE_MODES;
   const keys = modes.map((option) => (
     <ModeKey choose={choose} key={option} mode={option} />

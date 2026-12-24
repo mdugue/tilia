@@ -92,6 +92,10 @@ export const TREE_MODES = [
 ] as const;
 export type TreeMode = (typeof TREE_MODES)[number];
 
+/** The map only shows: a place is changed at its event. */
+export const isEditableTree = (mode: TreeMode | undefined): boolean =>
+  mode !== "map";
+
 export const isTreeMode = (value: unknown): value is TreeMode =>
   TREE_MODES.some((mode) => mode === value);
 
@@ -220,8 +224,7 @@ const treeRoute = (
   }
   if (id) {
     route.id = id;
-    // The map only shows: a place is changed at its event.
-    if (edit && mode !== "map") {
+    if (edit && isEditableTree(route.mode)) {
       route.edit = true;
     }
   }
@@ -729,6 +732,13 @@ export const goForward = (): void => {
   }
 };
 
+/**
+ * What a tree goes on showing when another person is put in its middle:
+ * whose places the map shows, and the year it stands at.
+ */
+export const lastingLook = (route: Route): TreeLook =>
+  route.view === "tree" ? { people: route.people, year: route.year } : {};
+
 /** A record below a register; the tree and kinship take an id but have none. */
 export const isRecordPage = (
   route: Route
@@ -749,7 +759,9 @@ export const editStateOf = (route: Route): Route | null => {
   if (isRecordPage(route)) {
     return route.id === "new" ? null : { ...route, edit: true };
   }
-  return route.view === "tree" && route.id ? { ...route, edit: true } : null;
+  return route.view === "tree" && route.id && isEditableTree(route.mode)
+    ? { ...route, edit: true }
+    : null;
 };
 
 /** The page one level up in the hierarchy, or `null` at a section's top. */

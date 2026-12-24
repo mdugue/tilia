@@ -1,4 +1,5 @@
 import { motionTokens } from "../../lib/css-token";
+import { glide } from "../../lib/glide";
 import { prefersReducedMotion } from "../canvas/canvas";
 import { cameraBetween, frameOn, project, toWorld, zoomedAt } from "./camera";
 import type { Camera, GeoPoint, ScreenPoint, Size } from "./camera";
@@ -33,17 +34,17 @@ interface Ground {
   jump: (camera: Camera) => Camera;
 }
 
-export interface GlideOptions {
+interface GlideOptions {
   /** How long the way takes, in ms; a little longer than a page's glide. */
   duration?: number;
 }
 
-export interface ShowOptions extends GlideOptions {
+interface ShowOptions extends GlideOptions {
   maxZoom?: number;
 }
 
 /** Ways across a map are long: twice the glide of a page. */
-const flightMs = (): number => motionTokens().glide * 2;
+export const flightMs = (): number => motionTokens().glide * 2;
 const ZOOM_STEP = 1;
 /** Room around what is shown whole: pins and their names reach out. */
 const DEFAULT_PADDING = 64;
@@ -53,7 +54,6 @@ export interface MapView {
   size: () => Size;
   /** False until the picture has a size and a camera. */
   isReady: () => boolean;
-  at: (point: GeoPoint) => ScreenPoint;
   /** After every move of the camera and every `refresh`. */
   subscribe: (listener: () => void) => () => void;
   /** Says how large the picture is; the first time it lays the camera. */
@@ -65,19 +65,24 @@ export interface MapView {
   frame: (points: readonly GeoPoint[], start?: readonly GeoPoint[]) => void;
   /** The point "home" leads to. */
   setHome: (point: GeoPoint | null) => void;
-  glideTo: (camera: Camera, options?: GlideOptions) => void;
   show: (points: readonly GeoPoint[], options?: ShowOptions) => void;
   fit: () => void;
   home: () => void;
   zoomIn: () => void;
   zoomOut: () => void;
-  /** Keeps an element at a point; the point is asked for again each time. */
-  place: (element: HTMLElement, point: () => GeoPoint) => () => void;
+  /** Keeps an element at a point; one that `moves` goes with the clock too. */
+  place: (
+    element: HTMLElement,
+    point: () => GeoPoint,
+    moves?: boolean
+  ) => () => void;
   /** Draws lines, in the order they were added. */
   draw: (paint: DrawMap) => () => void;
   setCanvas: (canvas: HTMLCanvasElement | null, inks: () => Inks) => void;
   /** Moves the pins and draws the lines again where the camera stands. */
   refresh: () => void;
+  /** Another moment under the same camera: only what moves by itself. */
+  tick: () => void;
   setGround: (ground: Ground | null) => void;
   /** The ground was moved by hand. */
   follow: (camera: Camera, byHand: boolean) => void;
@@ -98,12 +103,18 @@ export const createMapView = (padding = DEFAULT_PADDING): MapView => {
   let held = false;
   let framed: readonly GeoPoint[] = [];
   let opening: readonly GeoPoint[] = [];
+  /** What the view was last put on; another size shows the same. */
+  let shown: { points: readonly GeoPoint[]; maxZoom?: number } | null = null;
   let homePoint: GeoPoint | null = null;
   let ground: Ground | null = null;
   let canvas: HTMLCanvasElement | null = null;
   let inksNow: (() => Inks) | null = null;
-  let frame = 0;
-  const pins = new Map<HTMLElement, () => GeoPoint>();
+  /** Breaks off the way the camera is on. */
+  let end: (() => void) | null = null;
+  const pins = new Map<
+    HTMLElement,
+    { moves: boolean; point: () => GeoPoint }
+  >();
   const paints = new Set<DrawMap>();
   const listeners = new Set<() => void>();
 
@@ -140,7 +151,7 @@ export const createMapView = (padding = DEFAULT_PADDING): MapView => {
     if (!ready) {
       return;
     }
-    for (const [element, point] of pins) {
+    for (const [element, { point }] of pins) {
       put(element, point);
     }
     paint();
@@ -149,9 +160,21 @@ export const createMapView = (padding = DEFAULT_PADDING): MapView => {
     }
   };
 
+  const tick = (): void => {
+    if (!ready) {
+      return;
+    }
+    for (const [element, { moves, point }] of pins) {
+      if (moves) {
+        put(element, point);
+      }
+    }
+    paint();
+  };
+
   const stop = (): void => {
-    cancelAnimationFrame(frame);
-    frame = 0;
+    end?.();
+    end = null;
   };
 
   const room = (): number => Math.min(padding, size.width * EDGE);
@@ -168,21 +191,23 @@ export const createMapView = (padding = DEFAULT_PADDING): MapView => {
       setCamera(to);
       return;
     }
-    const duration = options.duration ?? flightMs();
-    const ease = motionTokens().moveAt;
-    const start = performance.now();
-    const step = (now: number): void => {
-      const time = Math.min(1, Math.max(0, now - start) / duration);
-      frame = time < 1 ? requestAnimationFrame(step) : 0;
-      setCamera(cameraBetween(from, to, ease(time)));
-    };
-    frame = requestAnimationFrame(step);
+    end = glide(
+      (progress) => {
+        setCamera(cameraBetween(from, to, progress));
+      },
+      () => {
+        end = null;
+        setCamera(to);
+      },
+      options.duration ?? flightMs()
+    );
   };
 
   const show = (
     points: readonly GeoPoint[],
     { maxZoom, ...options }: ShowOptions = {}
   ): void => {
+    shown = { maxZoom, points };
     glideTo(frameOn(points, size, { maxZoom, padding: room() }), options);
   };
 
@@ -199,7 +224,6 @@ export const createMapView = (padding = DEFAULT_PADDING): MapView => {
   };
 
   return {
-    at,
     camera: () => camera,
     draw: (added) => {
       paints.add(added);
@@ -231,7 +255,6 @@ export const createMapView = (padding = DEFAULT_PADDING): MapView => {
         show(opening);
       }
     },
-    glideTo,
     home: () => {
       if (homePoint) {
         held = true;
@@ -241,8 +264,8 @@ export const createMapView = (padding = DEFAULT_PADDING): MapView => {
     },
     isHeld: () => held,
     isReady: () => ready,
-    place: (element, point) => {
-      pins.set(element, point);
+    place: (element, point, moves = false) => {
+      pins.set(element, { moves, point });
       if (ready) {
         put(element, point);
       }
@@ -258,8 +281,9 @@ export const createMapView = (padding = DEFAULT_PADDING): MapView => {
       const first = !ready;
       size = next;
       ready = true;
-      if (first || !(held || frame)) {
-        setCamera(frameOn(opening, size, { padding: room() }));
+      if (first || !(held || end)) {
+        const { maxZoom, points } = shown ?? { points: opening };
+        setCamera(frameOn(points, size, { maxZoom, padding: room() }));
       } else {
         refresh();
       }
@@ -285,6 +309,7 @@ export const createMapView = (padding = DEFAULT_PADDING): MapView => {
         listeners.delete(listener);
       };
     },
+    tick,
     zoomIn: () => {
       zoomBy(ZOOM_STEP);
     },

@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { traceArc, widthFor } from "../../components/map/arcs";
 import { arcBetween } from "../../components/map/camera";
 import type { GeoPoint } from "../../components/map/camera";
-import { settlementOf } from "../../components/map/geo";
+import { settlementOf, spotOf } from "../../components/map/geo";
 import { MapInk, MapStage, useMapView } from "../../components/map/map-stage";
 import { NamedPins } from "../../components/map/named-pins";
 import type { NamedPin } from "../../components/map/named-pins";
@@ -18,7 +18,6 @@ import { yearsText } from "../../lib/event-year";
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
 import { navigate } from "../../state/router";
-import { spotOf } from "../tree-map/lives";
 import { movesOf } from "./moves";
 import type { PlaceMove, PlaceMoves } from "./moves";
 
@@ -136,7 +135,8 @@ const MovesMap = ({ place, moves }: { place: Place; moves: PlaceMoves }) => {
       const spot = spotOf(snapshot, placeId);
       return spot ? [{ came, count: personIds.length, spot }] : [];
     });
-    return here ? { here, lines: lines.slice(0, DRAWN) } : null;
+    const most = lines.toSorted((a, b) => b.count - a.count);
+    return here ? { here, lines: most.slice(0, DRAWN) } : null;
   }, [snapshot, place.id, moves]);
   const paint = useMemo(
     () => (shown ? linesPaint(shown.here, shown.lines) : null),

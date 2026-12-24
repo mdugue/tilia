@@ -1,4 +1,6 @@
-import { arcBetween, kilometres, pointOnArc, toGeo, toWorld } from "./camera";
+import { kilometres } from "@urahn/core";
+
+import { arcBetween, pointOnArc, toGeo, toWorld } from "./camera";
 import type { GeoPoint } from "./camera";
 
 /*

@@ -15,6 +15,7 @@ import { PaneSwap } from "../../components/morph";
 import { Page } from "../../components/page";
 import { RootPersonButton } from "../../components/person-picker/root-button";
 import { useTranslation } from "../../i18n";
+import { isEditableTree } from "../../state/router";
 import type { TreeMode } from "../../state/router";
 import { openNewPerson } from "../../state/ui";
 import { TreeEditButton, TreeLinkDialog, useTreeEditSession } from "./edit";
@@ -113,7 +114,7 @@ export const TreeView = () => {
       <>
         <TreeModeSwitch />
         {editing ? <ActionBar actions={session.actions} label={title} /> : null}
-        {editing || mode === "map" ? null : <TreeEditButton />}
+        {!editing && isEditableTree(mode) ? <TreeEditButton /> : null}
       </>
     ),
     lead: (

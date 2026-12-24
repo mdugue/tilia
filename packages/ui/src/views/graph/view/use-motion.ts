@@ -3,10 +3,10 @@ import type { RefObject } from "react";
 
 import { prefersReducedMotion } from "../../../components/canvas/canvas";
 import type { CanvasController } from "../../../components/canvas/canvas";
+import { glide } from "../../../lib/glide";
 import {
   appearing,
   byData,
-  glide,
   MOTION_LIMIT,
   mixPoint,
   mixRoute,
