@@ -8,15 +8,16 @@ import {
   fromCanonical,
   isTreatedAsLiving,
   isWideDate,
+  kilometres,
+  momentOfJdn,
   parentsOf,
   partnersOf,
   principalEvent,
 } from "@urahn/core";
-import type { LifeEvent, TreeSnapshot } from "@urahn/core";
+import type { HistoricalDate, LifeEvent, TreeSnapshot } from "@urahn/core";
 
-import { kilometres } from "../../components/map/camera";
 import type { GeoPoint } from "../../components/map/camera";
-import { coordinatesOf, settlementOf } from "../../components/map/geo";
+import { spotOf } from "../../components/map/geo";
 import type { MapPeople } from "../../state/router";
 import { chronoKey } from "../person/timeline";
 
@@ -45,35 +46,38 @@ export interface Life {
   to: number;
 }
 
-const YEAR_DAYS = 365.2425;
-/** The Julian Day Number of the first day of the year 0. */
-const YEAR_ZERO = 1_721_060;
+const dateOf = (event: LifeEvent | undefined): HistoricalDate | null =>
+  event?.dateValue && !event.isNegated ? fromCanonical(event.dateValue) : null;
 
-const yearAt = (jdn: number): number => (jdn - YEAR_ZERO) / YEAR_DAYS;
-
-/** The moment of an event; `null` where its date names no year. */
-const momentOf = (event: LifeEvent | undefined): number | null => {
-  if (!event?.dateValue || isWideDate(fromCanonical(event.dateValue))) {
-    return null;
-  }
+const yearsOf = (event: LifeEvent): number | null => {
   const jdn = chronoKey(event);
-  return jdn === null ? null : yearAt(jdn);
+  return jdn === null ? null : momentOfJdn(jdn);
 };
 
-export const spotOf = (
-  snapshot: TreeSnapshot,
-  eventPlaceId: string | null | undefined
-): Spot | null => {
-  if (!eventPlaceId) {
-    return null;
-  }
-  const placeId = settlementOf(snapshot, eventPlaceId);
-  const own = coordinatesOf(snapshot, placeId);
-  const at = own?.approximate
-    ? (coordinatesOf(snapshot, eventPlaceId) ?? own)
-    : (own ?? coordinatesOf(snapshot, eventPlaceId));
-  return at ? { lat: at.lat, lng: at.lng, placeId } : null;
+/** "Before", "after", "until": a bound, and not when it happened. */
+const isBound = (date: HistoricalDate): boolean =>
+  date.kind === "before" ||
+  date.kind === "after" ||
+  (date.kind === "period" && !date.from);
+
+/**
+ * The moment of an event; `null` where its date names no year, and for one
+ * that did not happen.
+ */
+const momentOf = (event: LifeEvent | undefined): number | null => {
+  const date = dateOf(event);
+  return !event || !date || isBound(date) || isWideDate(date)
+    ? null
+    : yearsOf(event);
 };
+
+/** Until when somebody lived at least: "died after 1900" names no year. */
+const livedUntil = (death: LifeEvent | undefined): number | null =>
+  death && dateOf(death)?.kind === "after" ? yearsOf(death) : null;
+
+/** The place of an event that happened. */
+const placeOf = (event: LifeEvent | undefined): string | null =>
+  event && !event.isNegated ? event.placeId : null;
 
 /** A place somebody was at, and when, whether or not it is on a map. */
 export interface Stay {
@@ -82,7 +86,11 @@ export interface Stay {
   year: number;
 }
 
-/** The dated places of a life: its own events and the births of children. */
+/**
+ * The dated places of a life: its own events and the births of children.
+ * What came after the death (a burial elsewhere, a child born later) moved
+ * nobody.
+ */
 export const staysOf = (snapshot: TreeSnapshot, personId: string): Stay[] => {
   const events: (LifeEvent | undefined)[] = [];
   for (const { event, role } of eventsOfPerson(snapshot, personId)) {
@@ -95,11 +103,13 @@ export const staysOf = (snapshot: TreeSnapshot, personId: string): Stay[] => {
       events.push(birthOf(snapshot, childId));
     }
   }
+  const died = momentOf(deathOf(snapshot, personId));
   return events
     .flatMap((event): Stay[] => {
+      const placeId = placeOf(event);
       const year = momentOf(event);
-      return event?.placeId && !event.isNegated && year !== null
-        ? [{ placeId: event.placeId, year }]
+      return placeId && year !== null && (died === null || year <= died)
+        ? [{ placeId, year }]
         : [];
     })
     .toSorted((a, b) => a.year - b.year);
@@ -121,8 +131,8 @@ export const lifeOf = (
   const born = birthOf(snapshot, personId);
   const baptised = principalEvent(snapshot, personId, ["baptism"]);
   const origin =
-    spotOf(snapshot, born?.placeId) ??
-    spotOf(snapshot, baptised?.placeId) ??
+    spotOf(snapshot, placeOf(born)) ??
+    spotOf(snapshot, placeOf(baptised)) ??
     stations[0];
   if (!origin) {
     return null;
@@ -130,14 +140,18 @@ export const lifeOf = (
   const first = stations[0]?.year;
   const last = stations.at(-1)?.year;
   const from = momentOf(born) ?? momentOf(baptised) ?? first ?? now;
-  const died = momentOf(deathOf(snapshot, personId));
-  const living = isTreatedAsLiving(snapshot, personId) ? now : (last ?? from);
+  const death = deathOf(snapshot, personId);
+  const end =
+    momentOf(death) ??
+    (isTreatedAsLiving(snapshot, personId)
+      ? now
+      : Math.max(last ?? from, livedUntil(death) ?? from));
   return {
     from,
     origin,
     personId,
     stations,
-    to: Math.max(from, died ?? living),
+    to: Math.max(from, end),
   };
 };
 
@@ -177,13 +191,6 @@ export const peopleOf = (
 /** Persons at one place. */
 export interface Gathering extends Spot {
   personIds: string[];
-}
-
-/** Somebody between two places. */
-export interface Way {
-  personId: string;
-  from: Spot;
-  to: Spot;
 }
 
 const gather = (
@@ -237,8 +244,7 @@ export const whereAt = (
 export interface YearScene {
   gatherings: Gathering[];
   /** Who is on the way, the nearest to the tree's person first. */
-  ways: Way[];
-  living: number;
+  ways: Life[];
 }
 
 export const sceneAt = (
@@ -247,24 +253,18 @@ export const sceneAt = (
   wayYears: number
 ): YearScene => {
   const all = new Map<string, Gathering>();
-  const ways: Way[] = [];
-  let living = 0;
+  const ways: Life[] = [];
   for (const life of lives) {
     const where = whereAt(life, year, wayYears);
     if (where) {
-      living += 1;
       if ("at" in where) {
         gather(all, where.at, life.personId);
       } else {
-        ways.push({
-          from: where.from,
-          personId: life.personId,
-          to: where.to,
-        });
+        ways.push(life);
       }
     }
   }
-  return { gatherings: [...all.values()], living, ways };
+  return { gatherings: [...all.values()], ways };
 };
 
 /** A line between two places, and how many it stands for. */
@@ -346,22 +346,26 @@ export const spanOf = (lives: readonly Life[]): Span | null => {
   return to > from ? { from: Math.floor(from), to: Math.floor(to) } : null;
 };
 
+/** How many are alive at a moment. */
+export const livingAt = (lives: readonly Life[], year: number): number => {
+  let count = 0;
+  for (const { from, to } of lives) {
+    if (from <= year && to >= year) {
+      count += 1;
+    }
+  }
+  return count;
+};
+
 /** How many are alive over the span, in `steps` equal parts of it. */
 export const livingCurve = (
   lives: readonly Life[],
   { from, to }: Span,
   steps: number
 ): number[] =>
-  Array.from({ length: steps + 1 }, (_unused, step) => {
-    const year = from + ((to - from) * step) / steps;
-    let count = 0;
-    for (const life of lives) {
-      if (life.from <= year && life.to >= year) {
-        count += 1;
-      }
-    }
-    return count;
-  });
+  Array.from({ length: steps + 1 }, (_unused, step) =>
+    livingAt(lives, from + ((to - from) * step) / steps)
+  );
 
 /** Places so near on the screen that they are shown as one. */
 export interface Cluster {
@@ -412,6 +416,19 @@ export const clustersOf = (
   return clusters.map(({ cluster }) => cluster);
 };
 
+/** Every place the lives touch, once. */
+export const spotsOf = (lives: readonly Life[]): Spot[] => {
+  const spots = new Map<string, Spot>();
+  for (const { origin, stations } of lives) {
+    for (const spot of [origin, ...stations]) {
+      if (!spots.has(spot.placeId)) {
+        spots.set(spot.placeId, spot);
+      }
+    }
+  }
+  return [...spots.values()];
+};
+
 /** Beyond this from the middle of the family a place is far away. */
 const FAR_KM = 1200;
 /** Home is a picture of its own when this share of the persons is there. */
@@ -432,7 +449,7 @@ export const heartOf = (lives: readonly Life[]): Spot[] => {
     lng: median(origins.map(({ lng }) => lng)),
   };
   const isNear = (spot: Spot) => kilometres(middle, spot) <= FAR_KM;
-  const all = lives.flatMap(({ origin, stations }) => [origin, ...stations]);
+  const all = spotsOf(lives);
   return origins.filter(isNear).length >= origins.length * MOST
     ? all.filter(isNear)
     : all;

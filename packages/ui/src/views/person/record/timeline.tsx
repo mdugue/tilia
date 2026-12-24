@@ -399,7 +399,6 @@ const useLifeMap = (personId: string) => {
         onMark={setChosen}
         onVisit={setVisited}
         personId={personId}
-        visits={visits}
       />
     ) : null;
   return { map, stopOf };

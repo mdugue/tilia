@@ -139,12 +139,7 @@ const Places = ({ personId }: { personId: string }) => {
   }
   return (
     <Section title={t("places.title")}>
-      <LifePath
-        className="h-52"
-        journey={journey}
-        personId={personId}
-        visits={visits}
-      />
+      <LifePath className="h-52" journey={journey} personId={personId} />
     </Section>
   );
 };

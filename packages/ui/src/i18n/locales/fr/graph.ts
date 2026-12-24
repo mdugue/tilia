@@ -130,7 +130,6 @@ export default {
     more_one: "et {{count, number}} autre personne",
     more_other: "et {{count, number}} autres personnes",
     openPlace: "Afficher le lieu",
-    pause: "Mettre en pause",
     people: {
       all: "Tout l’arbre",
       ancestors: "Ancêtres seulement",

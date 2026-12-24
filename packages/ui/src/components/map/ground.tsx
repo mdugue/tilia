@@ -1,21 +1,14 @@
-import {
-  AttributionControl,
-  Map as MapLibreMap,
-  setWorkerUrl,
-} from "maplibre-gl";
+import { AttributionControl, Map as MapLibreMap } from "maplibre-gl";
 import type { StyleSpecification } from "maplibre-gl";
-import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { useEffect, useRef, useState } from "react";
 
 import { useLocale } from "../../i18n";
 import { MAX_ZOOM, toGeo, toWorld } from "./camera";
 import type { Camera } from "./camera";
+import { FLAT, foldCredit } from "./maplibre";
 import { STYLE_URL } from "./tiles";
 import type { MapView } from "./view";
 import { nameInWords } from "./words";
-
-// The bundler cannot follow MapLibre's own relative worker path.
-setWorkerUrl(workerUrl);
 
 /** No picture at all, and no request: the paper the persons stand on. */
 const PAPER: StyleSpecification = { layers: [], sources: {}, version: 8 };
@@ -59,6 +52,8 @@ const MapGround = ({
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibreMap | null>(null);
   const locale = useLocale();
+  /** The style is there; its tiles may still be on their way. */
+  const styled = useRef(false);
   const [loaded, setLoaded] = useState(false);
   const fail = useRef(onFail);
   useEffect(() => {
@@ -75,13 +70,12 @@ const MapGround = ({
     let instance: MapLibreMap;
     try {
       instance = new MapLibreMap({
+        ...FLAT,
         attributionControl: false,
         center: toGeo(start),
         container: node,
         cooperativeGestures: cooperative,
-        dragRotate: false,
         maxZoom: MAX_ZOOM,
-        pitchWithRotate: false,
         zoom: start.zoom,
       });
     } catch {
@@ -124,6 +118,7 @@ const MapGround = ({
     if (!map) {
       return undefined;
     }
+    styled.current = false;
     if (!tiles) {
       map.setStyle(PAPER, { diff: false });
       return undefined;
@@ -131,13 +126,9 @@ const MapGround = ({
     let began = false;
     const ready = () => {
       began = true;
+      styled.current = true;
       setLoaded(true);
-      // The credit starts folded behind its (i) button.
-      const credits = map
-        .getContainer()
-        .querySelector(".maplibregl-ctrl-attrib");
-      credits?.classList.remove("maplibregl-compact-show");
-      credits?.removeAttribute("open");
+      foldCredit(map);
     };
     // A failing tile is survivable; a style that never loads is not.
     const failed = () => {
@@ -161,7 +152,7 @@ const MapGround = ({
     const speak = () => {
       nameInWords(map, locale, names);
     };
-    if (map.isStyleLoaded()) {
+    if (styled.current) {
       speak();
     }
     map.on("style.load", speak);

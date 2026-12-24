@@ -49,7 +49,9 @@ export const usePlaceVisits = (personId: string): JourneyVisit[] => {
 };
 
 /** The person's places as the map numbers them. */
-export const useJourney = (visits: readonly JourneyVisit[]): Journey => {
+export const useJourney = (
+  visits: readonly JourneyVisit[]
+): Journey<JourneyVisit> => {
   const snapshot = useSnapshot();
   return useMemo(() => buildJourney(snapshot, visits), [snapshot, visits]);
 };
@@ -64,8 +66,7 @@ export const stopsByEvent = ({ stops }: Journey): Map<string, MapStop> =>
 
 interface LifePathProps {
   personId: string;
-  visits: readonly JourneyVisit[];
-  journey: Journey;
+  journey: Journey<JourneyVisit>;
   className?: string;
   marked?: string | null;
   onMark?: (placeId: string | null) => void;
@@ -76,28 +77,19 @@ interface LifePathProps {
  * Where a life took place, and in which order: the same events as the
  * timeline, on a map that can be played.
  */
-export const LifePath = ({
-  personId,
-  visits,
-  journey,
-  ...stage
-}: LifePathProps) => {
+export const LifePath = ({ personId, journey, ...stage }: LifePathProps) => {
   const { t } = useTranslation("persons");
   const labels = useLabels();
-  const travellers = useMemo(() => [{ personId }], [personId]);
-  if (visits.length === 0) {
-    return null;
-  }
   const none = journey.stops.length === 0;
   return (
     <div className="flex min-w-0 flex-col gap-2">
       {none ? null : (
         <JourneyStage
           {...stage}
+          journey={journey}
           label={t("places.mapLabel", { name: labels.person(personId) })}
+          personIds={[personId]}
           playLabel={t("places.play")}
-          travellers={travellers}
-          visits={visits}
         />
       )}
       {none || journey.unplaced > 0 ? (

@@ -1,9 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
+import { kilometres } from "@urahn/core";
+
 import {
   arcBetween,
   frameOn,
-  kilometres,
   pointOnArc,
   project,
   toGeo,

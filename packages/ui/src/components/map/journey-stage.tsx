@@ -1,24 +1,16 @@
 import { Button } from "@ui-sdk/react/button";
 import { PauseIcon, PlayIcon } from "lucide-react";
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-} from "react";
+import { useCallback, useEffect, useMemo } from "react";
 
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { createPlayhead, usePlayheadValue } from "../../lib/playhead";
 import type { Playhead } from "../../lib/playhead";
-import { useSnapshot } from "../../state/app";
 import { prefersReducedMotion } from "../canvas/canvas";
 import { PersonAvatar } from "../person-avatar";
-import { traceArc } from "./arcs";
+import { LIFE_WIDTH, traceArc, traceLife } from "./arcs";
 import { arcBetween, arcUntil } from "./camera";
 import type { Arc, GeoPoint } from "./camera";
-import { buildJourney } from "./geo";
 import type { Journey, PlaceVisit } from "./geo";
 import {
   eased,
@@ -30,15 +22,10 @@ import {
   TURN,
 } from "./journey-play";
 import type { JourneyPlan } from "./journey-play";
-import { MapInk, MapStage, useMapView, useStage } from "./map-stage";
+import { MapInk, MapStage, useMapView, usePlaced } from "./map-stage";
 import { NamedPins } from "./named-pins";
 import type { NamedPin } from "./named-pins";
 import type { DrawMap, Inks, MapView } from "./view";
-
-/** Somebody whose way the map shows. */
-interface Traveller {
-  personId: string;
-}
 
 export interface JourneyVisit extends PlaceVisit {
   /** Which of the travellers were there; the only one when left out. */
@@ -48,12 +35,13 @@ export interface JourneyVisit extends PlaceVisit {
 }
 
 interface JourneyStageProps {
-  travellers: readonly Traveller[];
-  visits: readonly JourneyVisit[];
+  /** Whose ways the map shows. */
+  personIds: readonly string[];
+  journey: Journey<JourneyVisit>;
   /** Accessible name of the map. */
   label: string;
-  /** What the button that plays the ways says. */
-  playLabel: string;
+  /** What the button that plays the ways says; without it they rest. */
+  playLabel?: string;
   className?: string;
   /** The stop something else on the page points at. */
   marked?: string | null;
@@ -65,8 +53,6 @@ interface JourneyStageProps {
 
 /** The line of a life, and the second one beside it. */
 const TONES = ["line", "second"] as const satisfies readonly (keyof Inks)[];
-const LINE_WIDTH = 2.5;
-const HALO = 3;
 const DASH = [1, 7];
 const AHEAD = 0.35;
 
@@ -82,55 +68,47 @@ const waysOf = ({ steps }: JourneyPlan<unknown>): Way[] =>
     ways.map(({ from, who }) => ({ from, step, to: spot, who }))
   );
 
+/** Whether the ways are being travelled, moving or held on the way. */
+const isUnderWay = (
+  { duration }: JourneyPlan<unknown>,
+  playhead: Playhead
+): boolean => playhead.now() > 0 && playhead.now() < duration;
+
 /** The ways: drawn behind the traveller, dotted ahead and while at rest. */
-const waysPaint = (
-  plan: JourneyPlan<unknown>,
-  playhead: Playhead,
-  isActive: () => boolean
-): DrawMap => {
+const waysPaint = (plan: JourneyPlan<unknown>, playhead: Playhead): DrawMap => {
   const ways = waysOf(plan);
   return (context, at, inks) => {
-    const active = isActive();
+    const active = isUnderWay(plan, playhead);
     const { index, along } = momentAt(plan, playhead.now());
     context.lineCap = "round";
-    const stroke = (
-      arc: Arc,
-      who: number,
-      look: { alpha: number; dash: number[] }
-    ) => {
-      context.globalAlpha = look.alpha;
-      context.setLineDash([]);
-      context.strokeStyle = inks.paper;
-      context.lineWidth = LINE_WIDTH + HALO;
-      if (look.dash.length === 0) {
-        traceArc(context, arc);
-      }
-      context.setLineDash(look.dash);
+    const dashed = (arc: Arc, who: number) => {
+      context.setLineDash(DASH);
       context.strokeStyle = inks[TONES[who] ?? "line"];
-      context.lineWidth = LINE_WIDTH;
+      context.lineWidth = LIFE_WIDTH;
       traceArc(context, arc);
+      context.setLineDash([]);
     };
     for (const { from, step, to, who } of ways) {
       const arc = arcBetween(at(from), at(to));
-      if (!active) {
-        stroke(arc, who, { alpha: 1, dash: DASH });
-      } else if (step < index) {
-        stroke(arc, who, { alpha: 1, dash: [] });
-      } else {
-        stroke(arc, who, { alpha: AHEAD, dash: DASH });
-        if (step === index && along > 0) {
-          const share = prefersReducedMotion() ? 1 : eased(along);
-          stroke(arcUntil(arc, share), who, { alpha: 1, dash: [] });
-        }
+      const share = prefersReducedMotion() ? 1 : eased(along);
+      if (active && step < index) {
+        traceLife(context, arc, inks, TONES[who]);
+        continue;
+      }
+      context.globalAlpha = active ? AHEAD : 1;
+      dashed(arc, who);
+      context.globalAlpha = 1;
+      if (active && step === index && along > 0) {
+        traceLife(context, arcUntil(arc, share), inks, TONES[who]);
       }
     }
   };
 };
 
-/** The face that travels; it stands at the last place it has reached. */
 /** Two who are at one place stand beside each other. */
 const SIDES = ["start", "end"] as const;
 
+/** The face that travels; it stands at the last place it has reached. */
 const TravellerPin = ({
   personId,
   who,
@@ -147,21 +125,18 @@ const TravellerPin = ({
   /** Two who are at one place stand side by side. */
   aside: boolean;
 }) => {
-  const view = useStage();
-  const ref = useRef<HTMLDivElement>(null);
-  useLayoutEffect((): (() => void) | undefined => {
-    const element = ref.current;
-    if (!element) {
-      return undefined;
-    }
-    const start = plan.steps.find((step) => step.who.includes(who))?.spot;
-    return view.place(
-      element,
+  const ref = usePlaced(
+    useCallback(
       () =>
         spotAt(plan, playhead.now(), who, prefersReducedMotion()) ??
-        start ?? { lat: 0, lng: 0 }
-    );
-  }, [view, plan, playhead, who]);
+        plan.steps.find((step) => step.who.includes(who))?.spot ?? {
+          lat: 0,
+          lng: 0,
+        },
+      [plan, playhead, who]
+    ),
+    true
+  );
   return (
     <div
       aria-hidden="true"
@@ -188,7 +163,7 @@ const useShots = (
   useEffect(() => {
     let shown = -1;
     return playhead.subscribe(() => {
-      view.refresh();
+      view.tick();
       if (still || !playhead.isPlaying()) {
         shown = -1;
         return;
@@ -215,21 +190,23 @@ const PlayBar = ({
   plan,
   playhead,
   journey,
+  index,
   active,
+  onStart,
 }: {
   playLabel: string;
   plan: JourneyPlan<JourneyVisit>;
   playhead: Playhead;
   journey: Journey;
+  /** The step that is on. */
+  index: number;
   active: boolean;
+  /** Before the first step. */
+  onStart: () => void;
 }) => {
   const { t } = useTranslation();
   const labels = useLabels();
   const playing = usePlayheadValue(playhead, (head) => head.isPlaying());
-  const index = usePlayheadValue(
-    playhead,
-    (head) => momentAt(plan, head.now()).index
-  );
   const step = plan.steps[index];
   const { stop } = journey.steps[index] ?? {};
   let button = playLabel;
@@ -247,6 +224,9 @@ const PlayBar = ({
           if (playing) {
             playhead.pause();
           } else {
+            if (!active) {
+              onStart();
+            }
             playhead.play();
           }
         }}
@@ -284,8 +264,8 @@ const PlayBar = ({
  * reduced motion the journey goes from place to place in steps.
  */
 export const JourneyStage = ({
-  travellers,
-  visits,
+  personIds,
+  journey,
   label,
   playLabel,
   className = "h-72",
@@ -293,40 +273,27 @@ export const JourneyStage = ({
   onMark,
   onVisit,
 }: JourneyStageProps) => {
-  const snapshot = useSnapshot();
   const view = useMapView();
-  const journey = useMemo(
-    () => buildJourney(snapshot, visits),
-    [snapshot, visits]
+  const plan = useMemo(
+    () =>
+      planJourney(
+        journey.steps.map(({ stop, visit }) => ({
+          spot: stop,
+          visit,
+          who: visit.who,
+        }))
+      ),
+    [journey]
   );
-  const plan = useMemo(() => {
-    const who = new Map(visits.map((visit) => [visit.key, visit]));
-    return planJourney<JourneyVisit>(
-      journey.steps.map(({ stop, visit }) => ({
-        spot: stop,
-        visit: who.get(visit.key) ?? visit,
-        who: who.get(visit.key)?.who,
-      }))
-    );
-  }, [journey, visits]);
   const playhead = useMemo(
     () => createPlayhead({ from: 0, perSecond: 1, to: plan.duration }),
     [plan]
   );
-  const active = usePlayheadValue(
-    playhead,
-    (head) => head.now() > 0 && head.now() < plan.duration
-  );
-  const isActive = useCallback(
-    () => playhead.now() > 0 && playhead.now() < plan.duration,
-    [playhead, plan]
-  );
-  const paint = useMemo(
-    () => waysPaint(plan, playhead, isActive),
-    [plan, playhead, isActive]
-  );
+  const active = usePlayheadValue(playhead, (head) => isUnderWay(plan, head));
+  const paint = useMemo(() => waysPaint(plan, playhead), [plan, playhead]);
   const hasWays = plan.steps.some((step) => step.ways.length > 0);
-  const single = travellers.length === 1;
+  const plays = hasWays && playLabel !== undefined;
+  const single = personIds.length === 1;
   // Two at once are seen together only from where both are in the picture.
   useShots(view, plan, playhead, !single);
 
@@ -362,7 +329,7 @@ export const JourneyStage = ({
     onVisit?.(current);
   }, [onVisit, current]);
 
-  // Begun or over: the whole journey in view, whoever held the map before.
+  // Over: the whole journey in view again.
   useEffect(() => {
     if (!active) {
       view.fit();
@@ -390,8 +357,8 @@ export const JourneyStage = ({
           pins={pins}
           toggles={onMark !== undefined}
         />
-        {hasWays
-          ? travellers.map(({ personId }, who) => (
+        {plays
+          ? personIds.map((personId, who) => (
               <TravellerPin
                 aside={!single}
                 key={personId}
@@ -404,10 +371,15 @@ export const JourneyStage = ({
             ))
           : null}
       </MapStage>
-      {hasWays ? (
+      {plays ? (
         <PlayBar
           active={active}
+          index={index}
           journey={journey}
+          // Whoever held the map before: the journey leads the view now.
+          onStart={() => {
+            view.fit();
+          }}
           plan={plan}
           playLabel={playLabel}
           playhead={playhead}

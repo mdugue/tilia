@@ -1,5 +1,5 @@
 import { Button } from "@ui-sdk/react/button";
-import { NetworkIcon, UserPlusIcon } from "lucide-react";
+import { UserPlusIcon } from "lucide-react";
 import { lazy } from "react";
 
 import { ActionBar } from "../../components/action-bar";
@@ -8,13 +8,14 @@ import {
   EmptyContent,
   EmptyDescription,
   EmptyHeader,
-  EmptyMedia,
   EmptyTitle,
 } from "../../components/empty";
+import { EmptyPicture } from "../../components/empty-picture";
 import { PaneSwap } from "../../components/morph";
 import { Page } from "../../components/page";
 import { RootPersonButton } from "../../components/person-picker/root-button";
 import { useTranslation } from "../../i18n";
+import { isEditableTree } from "../../state/router";
 import type { TreeMode } from "../../state/router";
 import { openNewPerson } from "../../state/ui";
 import { TreeEditButton, TreeLinkDialog, useTreeEditSession } from "./edit";
@@ -88,9 +89,7 @@ export const TreeView = () => {
       <Page title={t("nav.tree")}>
         <Empty>
           <EmptyHeader>
-            <EmptyMedia>
-              <NetworkIcon />
-            </EmptyMedia>
+            <EmptyPicture motif="tree" />
             <EmptyTitle>{t("tree.empty")}</EmptyTitle>
             <EmptyDescription>{t("tree.emptyHint")}</EmptyDescription>
           </EmptyHeader>
@@ -115,7 +114,7 @@ export const TreeView = () => {
       <>
         <TreeModeSwitch />
         {editing ? <ActionBar actions={session.actions} label={title} /> : null}
-        {editing || mode === "map" ? null : <TreeEditButton />}
+        {!editing && isEditableTree(mode) ? <TreeEditButton /> : null}
       </>
     ),
     lead: (

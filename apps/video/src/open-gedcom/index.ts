@@ -15,7 +15,6 @@ export const OPEN_GEDCOM: Tutorial<StepId> = {
   copy: COPY,
   id: "open-gedcom",
   marks: { de, en, es, fr, pt },
-  opener: { from: { x: 1080, y: 1240 }, to: { x: 1040, y: 900 }, turn: -10 },
   shots: (at) => [
     { at: 0, x: 640, y: 360, zoom: "wide" },
     // The file arrives and the summary of what it holds: one frame for
@@ -34,7 +33,6 @@ export const OPEN_GEDCOM: Tutorial<StepId> = {
     { from: "tree", id: "tree" },
   ],
   // The tree once the branch has opened and settled.
-  thumb: { after: 1.5, at: "opened", scale: 1.45, x: 596, y: 290 },
   tone: TONES.forest,
   track: TRACKS.galaxies,
 };

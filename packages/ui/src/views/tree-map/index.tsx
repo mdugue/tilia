@@ -1,6 +1,8 @@
 import { Button } from "@ui-sdk/react/button";
+import { momentOfJdn, todayAsJdn } from "@urahn/core";
+import type { TreeSnapshot } from "@urahn/core";
 import { MapPinIcon, XIcon } from "lucide-react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { prefersReducedMotion } from "../../components/canvas/canvas";
 import { FilterSelect } from "../../components/data-table/toolbar";
@@ -9,20 +11,23 @@ import {
   EmptyContent,
   EmptyDescription,
   EmptyHeader,
-  EmptyMedia,
   EmptyTitle,
 } from "../../components/empty";
+import { EmptyPicture } from "../../components/empty-picture";
 import { IconButton } from "../../components/icon-button";
 import { MapInk, MapStage, useMapView } from "../../components/map/map-stage";
+import { flightMs } from "../../components/map/view";
 import type { MapView } from "../../components/map/view";
 import { Page } from "../../components/page";
 import { PersonChip } from "../../components/person-chip";
 import { useTranslation } from "../../i18n";
+import { glide } from "../../lib/glide";
 import { useLabels } from "../../lib/labels";
-import { createPlayhead, usePlayheadValue } from "../../lib/playhead";
+import { usePlayheadValue } from "../../lib/playhead";
 import { useSnapshot } from "../../state/app";
 import {
   formatRoute,
+  lastingLook,
   MAP_PEOPLE,
   navigate,
   useRoute,
@@ -32,7 +37,7 @@ import type { TreeChrome } from "../tree";
 import { useCarried } from "../tree/carry";
 import { LifeCard } from "../tree/life-card";
 import { TOUCH } from "../tree/life-card-parts";
-import { treeSurfaceActions, useTreeAhead } from "../tree/root";
+import { treeSurfaceActions, useTreeAhead, useTreeHref } from "../tree/root";
 import { useViewMenu } from "../tree/view-menu";
 import {
   generationTies,
@@ -43,20 +48,17 @@ import {
   peopleOf,
   sceneAt,
   spanOf,
+  spotsOf,
   trailsOf,
 } from "./lives";
-import type { Gathering, Life, Span, YearScene } from "./lives";
+import type { Life, YearScene } from "./lives";
 import { PlaceMarks, WayPin } from "./marks";
-import { overviewPaint, REVEAL_MS, yearPaint } from "./paint";
-import { setMapPeople, setMapYear, useMapSettings } from "./settings";
+import { overviewPaint, yearPaint } from "./paint";
+import { setMapPeople, useMapSettings } from "./settings";
 import { TimeBar } from "./time-bar";
+import { halfYearOf, useYears } from "./years";
+import type { Years } from "./years";
 
-/** The whole time of a family takes about this long to play, in seconds. */
-const PLAY_SECONDS = 40;
-/** A short time is not stretched: at least so many years a second. */
-const MIN_PACE = 4;
-/** How long somebody is on the way, in seconds of playing. */
-const WAY_SECONDS = 1.1;
 /** Faces on the way at one moment; everybody else is a dot. */
 const WAY_FACES = 12;
 /** Persons a place names in the card; its page has them all. */
@@ -65,21 +67,14 @@ const LISTED = 40;
 /** Faces and names reach this far from their place, in pixels. */
 const PADDING = 96;
 
-const NOBODY: YearScene = { gatherings: [], living: 0, ways: [] };
-
-const DAY_MS = 86_400_000;
-const YEAR_DAYS = 365.2425;
-/** The unix epoch, in years. */
-const EPOCH = 1970;
-/** Today, in years: 2026.5 is the middle of 2026. */
-const today = (): number => EPOCH + Date.now() / DAY_MS / YEAR_DAYS;
+const NOBODY: YearScene = { gatherings: [], ways: [] };
 
 /** Which part of the family the map is asked for. */
 const usePeople = (rootId: string) => {
   const snapshot = useSnapshot();
-  const route = useRoute();
+  const asked = lastingLook(useRoute()).people;
   const stored = useMapSettings((state) => state.people);
-  const who = (route.view === "tree" ? route.people : undefined) ?? stored;
+  const who = asked ?? stored;
   const people = useMemo(
     () => peopleOf(snapshot, rootId, who),
     [snapshot, rootId, who]
@@ -87,13 +82,26 @@ const usePeople = (rootId: string) => {
   return { people, who };
 };
 
+/** Another person in the middle of the tree changes nobody's life. */
+const known = new WeakMap<TreeSnapshot, Map<string, Life | null>>();
+
+const knownLifeOf = (snapshot: TreeSnapshot, personId: string): Life | null => {
+  const lives = known.get(snapshot) ?? new Map<string, Life | null>();
+  known.set(snapshot, lives);
+  let life = lives.get(personId);
+  if (life === undefined) {
+    life = lifeOf(snapshot, personId, momentOfJdn(todayAsJdn()));
+    lives.set(personId, life);
+  }
+  return life;
+};
+
 /** The lives of any persons, the first ones first where a place is full. */
 const useLives = (people: readonly string[], rootId: string) => {
   const snapshot = useSnapshot();
   return useMemo(() => {
-    const now = today();
     const lives = people.flatMap((id) => {
-      const life = lifeOf(snapshot, id, now);
+      const life = knownLifeOf(snapshot, id);
       return life ? [life] : [];
     });
     const visits = livesByPlace(lives);
@@ -105,7 +113,7 @@ const useLives = (people: readonly string[], rootId: string) => {
       origins: originsOf(lives),
       root: root ?? null,
       span: spanOf(lives),
-      spots: lives.flatMap(({ origin, stations }) => [origin, ...stations]),
+      spots: spotsOf(lives),
       ties: generationTies(snapshot, lives),
       trails: trailsOf(lives),
       weight: (placeId: string) => visits.get(placeId) ?? 0,
@@ -115,99 +123,10 @@ const useLives = (people: readonly string[], rootId: string) => {
 
 type Lives = ReturnType<typeof useLives>;
 
-/** Whether the map shows a year, and the clock that says which. */
-const useYears = (span: Span | null) => {
-  const route = useRoute();
-  const asked = route.view === "tree" ? route.year : undefined;
-  const [timed, setTimed] = useState(asked !== undefined);
-  const from = span?.from ?? 0;
-  const to = span?.to ?? 0;
-  const pace = Math.max(MIN_PACE, (to - from) / PLAY_SECONDS);
-  const [seen, setSeen] = useState(asked);
-  const moment = useRef(asked);
-  // Back, Forward and a link name another moment than the one shown.
-  if (seen !== asked) {
-    setSeen(asked);
-    setTimed(asked !== undefined);
-  }
-  const playhead = useMemo(
-    () =>
-      createPlayhead({
-        from,
-        // The years are over: what they added up to is the map of all times.
-        onEnd: () => {
-          setTimed(false);
-          setMapYear(null);
-        },
-        perSecond: pace,
-        to,
-      }),
-    [from, to, pace]
-  );
-  // Another person has other years; the moment stays.
-  useLayoutEffect(() => {
-    if (moment.current !== undefined) {
-      playhead.seek(moment.current);
-    }
-    return () => {
-      moment.current = playhead.now() > from ? playhead.now() : undefined;
-      playhead.pause();
-    };
-  }, [playhead, from]);
-  useLayoutEffect(() => {
-    if (playhead.isPlaying()) {
-      return;
-    }
-    if (asked === undefined) {
-      playhead.seek(from);
-    } else if (Math.floor(playhead.now()) !== asked) {
-      playhead.seek(asked);
-    }
-  }, [asked, playhead, from]);
-  return {
-    allTimes: () => {
-      playhead.pause();
-      playhead.seek(from);
-      setTimed(false);
-      setMapYear(null);
-    },
-    choose: (year: number) => {
-      setTimed(true);
-      playhead.seek(year);
-      if (!playhead.isPlaying()) {
-        setMapYear(year);
-      }
-    },
-    pause: () => {
-      playhead.pause();
-      setMapYear(playhead.now());
-    },
-    play: () => {
-      if (!timed) {
-        playhead.seek(from);
-      }
-      setTimed(true);
-      playhead.play();
-    },
-    playhead,
-    seek: (year: number) => {
-      setTimed(true);
-      playhead.seek(year);
-    },
-    timed,
-    wayYears: pace * WAY_SECONDS,
-  };
-};
-
-type Years = ReturnType<typeof useYears>;
-
 /** The persons of the moment; drawn anew twice a year, not every frame. */
 const useScene = (lives: readonly Life[], years: Years): YearScene => {
   const { playhead, timed, wayYears } = years;
-  const half = usePlayheadValue(
-    playhead,
-    (head) => Math.floor(head.now() * 2) / 2
-  );
+  const half = usePlayheadValue(playhead, halfYearOf);
   return useMemo(
     () => (timed ? sceneAt(lives, half, wayYears) : NOBODY),
     [lives, half, timed, wayYears]
@@ -216,17 +135,14 @@ const useScene = (lives: readonly Life[], years: Years): YearScene => {
 
 const REST = ".urahn-map-chip, canvas";
 
-/** The lines grow out of the places once, when the map of all times comes. */
-const createReveal = () => {
-  let began = 0;
+/** How much of the lines has grown, 0 to 1. */
+const createShare = () => {
+  let share = 0;
   return {
-    restart: () => {
-      began = performance.now();
+    now: () => share,
+    set: (next: number) => {
+      share = next;
     },
-    share: () =>
-      prefersReducedMotion()
-        ? 1
-        : Math.min(1, (performance.now() - began) / REVEAL_MS),
   };
 };
 
@@ -242,66 +158,64 @@ const Lines = ({
 }) => {
   const { playhead, timed, wayYears } = years;
   const { lives, root, ties, trails } = data;
-  const reveal = useMemo(() => createReveal(), []);
-  const paint = useMemo(() => {
+  const grown = useMemo(() => createShare(), []);
+  const paint = useMemo(
+    () =>
+      timed
+        ? yearPaint({ lives, playhead, trails, wayYears })
+        : overviewPaint({ root, share: grown.now, ties }),
+    [timed, lives, playhead, root, ties, trails, wayYears, grown]
+  );
+  useEffect((): (() => void) | undefined => {
     if (timed) {
-      return yearPaint({ lives, playhead, trails, wayYears });
+      return playhead.subscribe(view.tick);
     }
-    return overviewPaint({
-      root,
-      share: reveal.share,
-      ties,
-    });
-  }, [timed, lives, playhead, root, ties, trails, wayYears, reveal]);
-  useEffect(() => {
-    if (timed) {
-      return playhead.subscribe(view.refresh);
+    const grow = (share: number) => {
+      grown.set(share);
+      view.tick();
+    };
+    if (prefersReducedMotion()) {
+      grow(1);
+      return undefined;
     }
-    reveal.restart();
-    let frame = 0;
-    const step = () => {
-      view.refresh();
-      if (reveal.share() < 1) {
-        frame = requestAnimationFrame(step);
-      }
-    };
-    step();
-    return () => {
-      cancelAnimationFrame(frame);
-    };
+    return glide(
+      (_progress, time) => {
+        grow(time);
+      },
+      () => {
+        grow(1);
+      },
+      flightMs()
+    );
     // Another paint is another map of all times, which grows anew.
     // oxlint-disable-next-line react/exhaustive-deps, react/exhaustive-effect-dependencies
-  }, [view, playhead, timed, paint, reveal]);
+  }, [view, playhead, timed, paint, grown]);
   return <MapInk paint={paint} />;
 };
 
 /** Everything that stands on the map. */
 const Persons = ({
   data,
-  scene,
   years,
   rootId,
   view,
   onOpen,
 }: {
   data: Lives;
-  scene: YearScene;
   years: Years;
   rootId: string;
   view: MapView;
   onOpen: (placeIds: readonly string[]) => void;
 }) => {
   const snapshot = useSnapshot();
-  const route = useRoute();
+  const hrefOf = useTreeHref();
+  const scene = useScene(data.lives, years);
   const drawing = useRef<HTMLSpanElement>(null);
   useCarried(drawing, REST);
   const { timed, playhead, wayYears } = years;
-  const year = route.view === "tree" ? route.year : undefined;
-  const hrefOf = (personId: string) =>
-    formatRoute({ id: personId, mode: "map", view: "tree", year });
-  const byId = useMemo(
-    () => new Map(data.lives.map((life) => [life.personId, life])),
-    [data.lives]
+  const nameOf = useCallback(
+    (placeId: string) => snapshot.places.get(placeId)?.name ?? "",
+    [snapshot]
   );
   return (
     <>
@@ -310,24 +224,21 @@ const Persons = ({
       <PlaceMarks
         gatherings={timed ? scene.gatherings : data.origins}
         hrefOf={hrefOf}
-        nameOf={(placeId) => snapshot.places.get(placeId)?.name ?? ""}
+        nameOf={nameOf}
         onOpen={onOpen}
         rootId={rootId}
         weight={data.weight}
       />
-      {scene.ways.slice(0, WAY_FACES).map(({ personId }) => {
-        const life = byId.get(personId);
-        return life ? (
-          <WayPin
-            href={hrefOf(personId)}
-            isRoot={personId === rootId}
-            key={personId}
-            life={life}
-            playhead={playhead}
-            wayYears={wayYears}
-          />
-        ) : null;
-      })}
+      {scene.ways.slice(0, WAY_FACES).map((life) => (
+        <WayPin
+          href={hrefOf(life.personId)}
+          isRoot={life.personId === rootId}
+          key={life.personId}
+          life={life}
+          playhead={playhead}
+          wayYears={wayYears}
+        />
+      ))}
     </>
   );
 };
@@ -335,18 +246,20 @@ const Persons = ({
 /** Who is at a place that was pressed, in the life card's place. */
 const PlaceDetails = ({
   placeIds,
-  gatherings,
+  data,
+  years,
   onClose,
 }: {
   placeIds: readonly string[];
-  gatherings: readonly Gathering[];
+  data: Lives;
+  years: Years;
   onClose: () => void;
 }) => {
   const { t } = useTranslation("graph");
   const labels = useLabels();
-  const route = useRoute();
-  const year = route.view === "tree" ? route.year : undefined;
-  const people = gatherings
+  const hrefOf = useTreeHref();
+  const scene = useScene(data.lives, years);
+  const people = (years.timed ? scene.gatherings : data.origins)
     .filter(({ placeId }) => placeIds.includes(placeId))
     .flatMap(({ personIds }) => personIds);
   const [placeId = ""] = placeIds;
@@ -370,12 +283,7 @@ const PlaceDetails = ({
           <li key={personId}>
             <PersonChip
               className="w-full"
-              href={formatRoute({
-                id: personId,
-                mode: "map",
-                view: "tree",
-                year,
-              })}
+              href={hrefOf(personId)}
               personId={personId}
             />
           </li>
@@ -421,9 +329,7 @@ const NoPlaces = () => {
   return (
     <Empty>
       <EmptyHeader>
-        <EmptyMedia>
-          <MapPinIcon />
-        </EmptyMedia>
+        <EmptyPicture motif="places" />
         <EmptyTitle>{t("map.empty")}</EmptyTitle>
         <EmptyDescription>{t("map.emptyHint")}</EmptyDescription>
       </EmptyHeader>
@@ -440,20 +346,13 @@ const NoPlaces = () => {
   );
 };
 
-const FamilyMap = ({
-  data,
-  rootId,
-  span,
-}: {
-  data: Lives;
-  rootId: string;
-  span: Span | null;
-}) => {
+const FamilyMap = ({ data, rootId }: { data: Lives; rootId: string }) => {
   const { t } = useTranslation("graph");
   const labels = useLabels();
   const view = useMapView(PADDING);
+  const { span } = data;
   const years = useYears(span);
-  const { allTimes, choose, pause, play, seek, timed } = years;
+  const { timed } = years;
   const snapshot = useSnapshot();
   // While the years run, the picture keeps its names: nobody is there yet.
   const names = useMemo(
@@ -465,8 +364,6 @@ const FamilyMap = ({
           ),
     [data.origins, snapshot, timed]
   );
-  const scene = useScene(data.lives, years);
-  const shown = timed ? scene.gatherings : data.origins;
   /** The places that were pressed, for the person they were pressed at. */
   const [opened, setOpened] = useState<{
     placeIds: readonly string[];
@@ -474,6 +371,12 @@ const FamilyMap = ({
   } | null>(null);
   const [sheet, setSheet] = useState<string | null>(null);
   const placeIds = opened?.rootId === rootId ? opened.placeIds : null;
+  const open = useCallback(
+    (ids: readonly string[]) => {
+      setOpened(ids.length > 0 ? { placeIds: ids, rootId } : null);
+    },
+    [rootId]
+  );
   const close = () => {
     setOpened(null);
     setSheet(null);
@@ -503,17 +406,13 @@ const FamilyMap = ({
         >
           <Persons
             data={data}
-            onOpen={(ids) => {
-              setOpened(ids.length > 0 ? { placeIds: ids, rootId } : null);
-            }}
+            onOpen={open}
             rootId={rootId}
-            scene={scene}
             view={view}
             years={years}
           />
         </MapStage>
         <LifeCard
-          mapless
           onClose={close}
           onOpen={() => {
             setSheet(rootId);
@@ -523,31 +422,15 @@ const FamilyMap = ({
         >
           {placeIds ? (
             <PlaceDetails
-              gatherings={shown}
+              data={data}
               onClose={close}
               placeIds={placeIds}
+              years={years}
             />
           ) : null}
         </LifeCard>
       </div>
-      {span ? (
-        <TimeBar
-          lives={data.lives}
-          onAllTimes={allTimes}
-          onPause={pause}
-          onPlay={play}
-          onYear={seek}
-          onYearChosen={choose}
-          playhead={years.playhead}
-          span={span}
-          summary={
-            timed
-              ? t("map.summaryYear", { count: scene.living })
-              : t("map.summary", { count: data.lives.length })
-          }
-          timed={timed}
-        />
-      ) : null}
+      {span ? <TimeBar lives={data.lives} span={span} years={years} /> : null}
     </div>
   );
 };
@@ -572,7 +455,7 @@ export const MapPage = ({
   return (
     <Page {...chrome} actions={viewMenu.actions} variant="flush">
       {data.lives.length > 0 ? (
-        <FamilyMap data={data} rootId={rootId} span={data.span} />
+        <FamilyMap data={data} rootId={rootId} />
       ) : (
         <NoPlaces />
       )}

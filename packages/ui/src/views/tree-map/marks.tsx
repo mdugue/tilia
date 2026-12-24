@@ -1,11 +1,11 @@
 import { HoverCardTrigger } from "@ui-sdk/react/hover-card";
-import { useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { memo, useCallback, useMemo, useSyncExternalStore } from "react";
 import type { MouseEvent } from "react";
 
 import { toWorld, worldSize } from "../../components/map/camera";
 import { MapItem } from "../../components/map/items";
 import { eased, spotBetween } from "../../components/map/journey-play";
-import { MapPin, useStage } from "../../components/map/map-stage";
+import { MapPin, usePlaced, useStage } from "../../components/map/map-stage";
 import { PersonAvatar } from "../../components/person-avatar";
 import { endPreview, personCard } from "../../components/person-card";
 import { openPersonMenu } from "../../components/person-menu";
@@ -57,20 +57,21 @@ const Face = ({
   );
 };
 
+interface MarkProps {
+  rootId: string;
+  hrefOf: (personId: string) => string;
+  nameOf: (placeId: string) => string;
+  /** With no place: the ones that were open are put away. */
+  onOpen: (placeIds: readonly string[]) => void;
+}
+
 const PlaceMark = ({
   cluster,
   rootId,
   hrefOf,
   nameOf,
   onOpen,
-}: {
-  cluster: Cluster;
-  rootId: string;
-  hrefOf: (personId: string) => string;
-  nameOf: (placeId: string) => string;
-  /** With no place: the ones that were open are put away. */
-  onOpen: (placeIds: readonly string[]) => void;
-}) => {
+}: MarkProps & { cluster: Cluster }) => {
   const { t } = useTranslation("graph");
   const locale = useLocale();
   const view = useStage();
@@ -88,7 +89,7 @@ const PlaceMark = ({
       view.show([main, ...others], { maxZoom: CLOSE_ZOOM });
       return;
     }
-    onOpen([main, ...others].map(({ placeId }) => placeId));
+    onOpen(placesIn(cluster));
   };
   return (
     <MapPin at={main} className={hasRoot ? "z-2" : "z-1"}>
@@ -124,6 +125,24 @@ const PlaceMark = ({
   );
 };
 
+const isSameList = (a: readonly string[], b: readonly string[]): boolean =>
+  a.length === b.length && a.every((id, index) => id === b[index]);
+
+const placesIn = ({ main, others }: Cluster): string[] =>
+  [main, ...others].map(({ placeId }) => placeId);
+
+/** Drawn anew only when somebody came or went, not twice every year. */
+const SteadyMark = memo(
+  PlaceMark,
+  ({ cluster: before, ...a }, { cluster: after, ...b }) =>
+    a.rootId === b.rootId &&
+    a.hrefOf === b.hrefOf &&
+    a.nameOf === b.nameOf &&
+    a.onOpen === b.onOpen &&
+    isSameList(before.personIds, after.personIds) &&
+    isSameList(placesIn(before), placesIn(after))
+);
+
 /** The zoom in steps of a half: often enough to put places together anew. */
 const useZoomStep = (): number => {
   const view = useStage();
@@ -133,13 +152,9 @@ const useZoomStep = (): number => {
   );
 };
 
-interface PlaceMarksProps {
+interface PlaceMarksProps extends MarkProps {
   gatherings: readonly Gathering[];
   weight: (placeId: string) => number;
-  rootId: string;
-  hrefOf: (personId: string) => string;
-  nameOf: (placeId: string) => string;
-  onOpen: (placeIds: readonly string[]) => void;
 }
 
 export const PlaceMarks = ({
@@ -156,7 +171,7 @@ export const PlaceMarks = ({
     });
   }, [gatherings, weight, zoom]);
   return clusters.map((cluster) => (
-    <PlaceMark {...mark} cluster={cluster} key={cluster.main.placeId} />
+    <SteadyMark {...mark} cluster={cluster} key={cluster.main.placeId} />
   ));
 };
 
@@ -174,22 +189,17 @@ export const WayPin = ({
   href: string;
   isRoot: boolean;
 }) => {
-  const view = useStage();
-  const ref = useRef<HTMLDivElement>(null);
-  useLayoutEffect(
-    () =>
-      ref.current
-        ? view.place(ref.current, () => {
-            const where = whereAt(life, playhead.now(), wayYears);
-            if (!where) {
-              return life.origin;
-            }
-            return "at" in where
-              ? where.at
-              : spotBetween(where.from, where.to, eased(where.along));
-          })
-        : undefined,
-    [view, life, playhead, wayYears]
+  const ref = usePlaced(
+    useCallback(() => {
+      const where = whereAt(life, playhead.now(), wayYears);
+      if (!where) {
+        return life.origin;
+      }
+      return "at" in where
+        ? where.at
+        : spotBetween(where.from, where.to, eased(where.along));
+    }, [life, playhead, wayYears]),
+    true
   );
   return (
     <div className="urahn-map-way absolute top-0 left-0 z-3" ref={ref}>

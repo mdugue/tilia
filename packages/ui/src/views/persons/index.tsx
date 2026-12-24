@@ -12,6 +12,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "../../components/empty";
+import { EmptyPicture } from "../../components/empty-picture";
 import { FilterBar, PresetBar } from "../../components/filters/filter-bar";
 import {
   updateRegisterFilter,
@@ -111,9 +112,7 @@ export const PersonsView = () => {
     rows.length === 0 ? (
       <Empty>
         <EmptyHeader>
-          <EmptyMedia>
-            <UsersIcon />
-          </EmptyMedia>
+          <EmptyPicture motif="persons" />
           <EmptyTitle>{t("persons.empty.title")}</EmptyTitle>
           <EmptyDescription>{t("persons.empty.description")}</EmptyDescription>
         </EmptyHeader>

@@ -708,6 +708,32 @@
     }
   }
 
+  /*
+   * On a page that has nothing yet a picture of paper says what belongs
+   * here (`EmptyPicture`), and in the welcome too. In the dark it is
+   * dimmed, so that the paper does not glow.
+   */
+  [data-slot="empty-picture"] {
+    max-width: 100%;
+    height: auto;
+    pointer-events: none;
+
+    [data-slot="empty"] & {
+      width: 13rem;
+      margin-block: -0.5rem 0.25rem;
+    }
+
+    :root[data-theme="dark"] & {
+      filter: brightness(0.86);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) & {
+        filter: brightness(0.86);
+      }
+    }
+  }
+
   [data-slot="empty-title"] {
     font-family: var(--font-display);
     font-size: 1.25rem;
@@ -2414,13 +2440,6 @@ button[data-size="term"] {
   [data-slot="dialog-content"],
   [data-slot="drawer-content"]
 )[data-size="welcome"] {
-  /* A warm light from the top corner, in the accent of the system. */
-  background-image: radial-gradient(
-    110% 55% at 0% 0%,
-    var(--urahn-accent-soft),
-    transparent 70%
-  );
-
   & :is([data-slot="dialog-title"], [data-slot="drawer-title"]) {
     font-family: var(--urahn-font-display);
     font-size: clamp(1.625rem, 4vw, 2rem);
@@ -2429,14 +2448,16 @@ button[data-size="term"] {
   }
 
   & :is([data-slot="dialog-description"], [data-slot="drawer-description"]) {
+    margin: 0;
     font-size: 0.9375rem;
+    text-wrap: balance;
   }
 }
 
 [data-slot="dialog-content"][data-size="welcome"] {
   width: min(40rem, calc(100vw - 2rem));
   gap: 1.75rem;
-  padding: 2rem 2.25rem 1.5rem;
+  padding: 1.5rem 2.25rem;
 }
 
 /* What lies behind the welcome only hints that the app is there. */
@@ -2451,8 +2472,11 @@ button[data-size="term"] {
 
   padding: 0.75rem 1rem 0;
 
+  /* As wide as the sheet, so that what reaches its edge is not cut off. */
   & [data-slot="welcome-scroll"] {
     gap: 1.5rem;
+    margin-inline: -1rem;
+    padding-inline: 1rem;
     padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));
   }
 }
@@ -2574,8 +2598,18 @@ button[data-size="term"] {
     }
   }
 
+  /* Under a finger it would hide the title for good: the time says it. */
+  @media (hover: none) {
+    & [data-slot="tutorial-play"] {
+      display: none;
+    }
+  }
+
   & [data-slot="tutorial-duration"] {
     position: absolute;
+    display: flex;
+    align-items: center;
+    gap: 0.1875rem;
     right: 0.375rem;
     bottom: 0.375rem;
     padding: 0.0625rem 0.3125rem;
@@ -3758,17 +3792,14 @@ html[data-platform="windows"] [data-slot="form-actions"] {
 .urahn-map-traveller > * {
   position: absolute;
   inset: -1rem auto auto -1rem;
+  /* Above its place, so the number of the stop can still be read. */
+  translate: 0 -1.625rem;
   outline: 2.5px solid var(--urahn-map-line);
   box-shadow: 0 2px 8px rgb(0 0 0 / 0.3);
 }
 
 .urahn-map-traveller[data-tone="second"] > * {
   outline: 2.5px dashed var(--urahn-map-second);
-}
-
-/* Above its place, so the number of the stop can still be read. */
-.urahn-map-traveller > * {
-  translate: 0 -1.625rem;
 }
 
 .urahn-map-traveller[data-aside="start"] > * {
@@ -3856,7 +3887,6 @@ html[data-platform="windows"] [data-slot="form-actions"] {
   box-shadow:
     0 0 0 2px var(--ui-background),
     0 1px 4px 1px rgb(0 0 0 / 0.25);
-  transition: translate var(--urahn-quick) var(--urahn-ease);
 }
 
 .urahn-map-face + .urahn-map-face {

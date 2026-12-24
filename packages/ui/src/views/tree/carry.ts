@@ -3,9 +3,10 @@ import type { RefObject } from "react";
 
 import { prefersReducedMotion } from "../../components/canvas/canvas";
 import { PERSON_ATTRIBUTE } from "../../components/person-card";
+import { glide } from "../../lib/glide";
 import { currentRoute, treeModeOf } from "../../state/router";
 import type { TreeMode } from "../../state/router";
-import { appearing, glide, MOTION_LIMIT } from "./glide";
+import { appearing, MOTION_LIMIT } from "./glide";
 import type { Point } from "./glide";
 
 /*
