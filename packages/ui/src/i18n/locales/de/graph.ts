@@ -135,6 +135,10 @@ export default {
     label: "Familiennamen",
   },
   time: {
+    apart: "Ohne Verbindung zu {{name}}",
+    fewer: "Weniger zeigen",
+    more: "{{count, number}} weitere",
+    own: "Generation von {{name}}",
     empty: "Noch keine Jahreszahlen",
     emptyHint: "Die Zeit zeigt Personen, bei denen ein Ereignis ein Datum hat.",
     label: "Leben auf der Zeitachse",

@@ -134,6 +134,10 @@ export default {
     label: "Surnames",
   },
   time: {
+    apart: "Not connected to {{name}}",
+    fewer: "Show fewer",
+    more: "{{count, number}} more",
+    own: "{{name}}’s generation",
     empty: "No years yet",
     emptyHint: "Time shows people who have an event with a date.",
     label: "Lives on a timeline",

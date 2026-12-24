@@ -12,7 +12,7 @@
 - **The person in the centre** is whoever was chosen or opened last. The home person is untouched. In the list a row opens the profile; in a picture a press puts the person in the centre. Nobody is recentred by a filter.
 - **The filter of the family ends with the session.** A tree half pale because of last week's filter looks broken. Other registers keep theirs.
 - **"Alle" is the tree of everybody, each person a dot** (`views/everyone`): the net of the poster "Alle" with room for a dot. It is a switch in the tree, "Umgebung | Alle", not a lens of its own, since it answers the same question for more persons. The map uses the same dots where a place has more than twelve persons.
-- **The time** (`views/time`) shows lives as bars; the nearest to the person in the centre stand on top.
+- **The time** (`views/time`) gives each life a row of its own, as long as it was, a generation under the other as seen from the person in the centre, whose own years stand as a light behind everybody. All years fit the screen. Of a large generation only the straight line, its partners and siblings have a row; the others are dots over the year of their birth, which open on a press.
 - **One colour per surname** (`views/family/stems.ts`) wherever everybody is shown (Alle, map, time): the eight most frequent, taken from the whole project, so that a filter changes no colour. The names stand in the second line of the toolbar, are the legend and filter by a press.
 - **Nothing in the toolbar moves** from one lens to the next: lenses, search, filter, years, always in this order; what belongs to one lens has the second line, where the list has its views.
 - **Enter in the search goes to the next match** in every picture, Shift+Enter back.

@@ -71,6 +71,25 @@ e2e(
   }
 );
 
+e2e(
+  "the many of a generation are dots until they are asked for",
+  async (app) => {
+    const page = await openRoute(
+      app,
+      `/family/time/${app.demo.personId("Tobias Hahn")}`,
+      t("shell:nav.family")
+    );
+    const lives = region(page, t("graph:time.label"));
+    await expect(linkStarting(lives, "Tobias Hahn")).toBeVisible();
+    await expect(lives.getByRole("link")).toHaveCount(1);
+    const heading = t("graph:time.apart", { name: "Tobias Hahn" });
+    await lives.getByRole("button", { name: heading }).click();
+    await expect(lives.getByRole("link")).not.toHaveCount(1);
+    await button(lives, t("graph:time.fewer")).click();
+    await expect(lives.getByRole("link")).toHaveCount(1);
+  }
+);
+
 e2e("Enter goes from one match to the next in the tree", async (app) => {
   const page = await openRoute(
     app,

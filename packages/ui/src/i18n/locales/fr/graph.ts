@@ -135,6 +135,10 @@ export default {
     label: "Noms de famille",
   },
   time: {
+    apart: "Sans lien avec {{name}}",
+    fewer: "Afficher moins",
+    more: "{{count, number}} de plus",
+    own: "Génération de {{name}}",
     empty: "Pas encore d’années",
     emptyHint: "Le temps montre les personnes dont un événement est daté.",
     label: "Les vies dans le temps",

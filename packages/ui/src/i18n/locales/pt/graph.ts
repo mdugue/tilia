@@ -135,6 +135,10 @@ export default {
     label: "Sobrenomes",
   },
   time: {
+    apart: "Sem ligação com {{name}}",
+    fewer: "Mostrar menos",
+    more: "Mais {{count, number}}",
+    own: "Geração de {{name}}",
     empty: "Ainda não há anos",
     emptyHint: "O tempo mostra as pessoas que têm um evento com data.",
     label: "Vidas na linha do tempo",

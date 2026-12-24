@@ -134,6 +134,10 @@ export default {
     label: "Apellidos",
   },
   time: {
+    apart: "Sin conexión con {{name}}",
+    fewer: "Mostrar menos",
+    more: "{{count, number}} más",
+    own: "Generación de {{name}}",
     empty: "Todavía no hay años",
     emptyHint:
       "El tiempo muestra a las personas que tienen algún evento con fecha.",
