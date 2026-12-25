@@ -63,13 +63,20 @@ import { run } from "../lib/run";
 import { searchWords } from "../lib/search";
 import { namePartsWithForms } from "../lib/search-texts";
 import { stepWithKeys } from "../lib/undo-keys";
-import { useSnapshot, useTreeStore } from "../state/app";
+import { useApp, useSnapshot, useTreeStore } from "../state/app";
 import { addedPages } from "../state/extension";
 import { liveVisits, routeOfVisit, useHistory } from "../state/history";
 import type { VisitKind } from "../state/history";
 import { pickAndImport } from "../state/merging";
 import { pickAndOpen } from "../state/opening";
-import { navigate } from "../state/router";
+import {
+  formatRoute,
+  LENSES,
+  lensOf,
+  navigate,
+  registerRoute,
+  useRoute,
+} from "../state/router";
 import type { Route } from "../state/router";
 import { nameScriptPreference, themePreference } from "../state/settings";
 import { openNewPerson, openPalette, useUi } from "../state/ui";
@@ -476,6 +483,42 @@ const EntryGroup = ({ label, entries }: { label: string; entries: Entry[] }) =>
     </CommandGroup>
   );
 
+/**
+ * The lenses of "Familie", found by their names from anywhere; on the page
+ * itself they are among its commands. Only once something is typed: they
+ * are one entry of the sidebar.
+ */
+const useLensEntries = (query: string): Entry[] => {
+  const { t } = useTranslation("shell");
+  const inFamily = lensOf(useRoute()) !== null;
+  const rootId = useApp((state) => state.treeRootId) ?? undefined;
+  if (query.trim() === "") {
+    return [];
+  }
+  const entryOf = (label: string, route: Route, keywords?: string): Entry => ({
+    icon: UsersRoundIcon,
+    keywords,
+    label: `${t("nav.family")}: ${label}`,
+    run: () => {
+      navigate(route);
+    },
+    value: `lens:${formatRoute(route)}`,
+  });
+  return [
+    ...(inFamily
+      ? []
+      : LENSES.map((mode) =>
+          entryOf(
+            t(`tree.modes.${mode}`),
+            // Whoever is chosen stays so; a list names nobody.
+            { id: mode === "list" ? undefined : rootId, mode, view: "family" },
+            mode === "list" ? t("nav.persons") : undefined
+          )
+        )),
+    entryOf(t("nav.families"), registerRoute("families")),
+  ].filter((entry) => matchesQuery(entry, query));
+};
+
 const PaletteBody = () => {
   const { t } = useTranslation("shell");
   const shownItems = useShownNavItems(NAV_ITEMS);
@@ -496,7 +539,8 @@ const PaletteBody = () => {
     matchesQuery(entry, query)
   );
   const page = usePageEntries().filter((entry) => matchesQuery(entry, query));
-  const views = shownItems
+  const lenses = useLensEntries(query);
+  const sections = shownItems
     .map((item): Entry => ({
       command: GO_COMMAND.get(item.view),
       icon: item.icon,
@@ -517,7 +561,7 @@ const PaletteBody = () => {
       value: `extra:${id}`,
     }))
     .filter((entry) => matchesQuery(entry, query));
-  const places = [...views, ...added];
+  const places = [...sections, ...lenses, ...added];
 
   const all = [...page, ...recent, ...persons, ...hits, ...places, ...actions];
   return (
@@ -555,7 +599,7 @@ const PaletteBody = () => {
           <EntryGroup entries={recent} label={t("recent.title")} />
           <EntryGroup entries={persons} label={t("nav.persons")} />
           <EntryGroup entries={hits} label={t("palette.results")} />
-          <EntryGroup entries={views} label={t("palette.goTo")} />
+          <EntryGroup entries={places} label={t("palette.goTo")} />
           <EntryGroup entries={actions} label={t("palette.actions")} />
         </CommandList>
       </SearchHighlight>

@@ -6,10 +6,8 @@ import {
   ImagesIcon,
   LayoutDashboardIcon,
   MapPinIcon,
-  NetworkIcon,
   SettingsIcon,
   SplitIcon,
-  UsersIcon,
   UsersRoundIcon,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -22,7 +20,7 @@ import {
 import type { PreviewFeature } from "../state/preview-features";
 import type { Route, ViewName } from "../state/router";
 
-export type NavView = Exclude<ViewName, "person" | "extra">;
+export type NavView = Exclude<ViewName, "person" | "families" | "extra">;
 
 export interface NavItem {
   view: NavView;
@@ -38,14 +36,12 @@ export const NAV_GROUPS: {
   {
     items: [
       { icon: LayoutDashboardIcon, view: "overview" },
-      { icon: NetworkIcon, view: "tree" },
+      { icon: UsersRoundIcon, view: "family" },
     ],
     key: "groupTree",
   },
   {
     items: [
-      { icon: UsersIcon, view: "persons" },
-      { icon: UsersRoundIcon, view: "families" },
       { icon: MapPinIcon, view: "places" },
       { icon: BookOpenTextIcon, view: "sources" },
       { icon: ImagesIcon, view: "media" },

@@ -1,8 +1,11 @@
+import { useMemo } from "react";
+
 import { PaneSwap } from "../../components/morph";
 import { Page } from "../../components/page";
 import { useIsMobile } from "../../lib/use-media-query";
 import { useRoute } from "../../state/router";
-import type { TreeChrome } from "../tree";
+import type { LensChrome } from "../family/chrome";
+import { PictureTop } from "../family/picture-top";
 import { LifeCard } from "../tree/life-card";
 import { useTreeAhead } from "../tree/root";
 import { useViewMenu } from "../tree/view-menu";
@@ -13,7 +16,7 @@ import { ChartOptions } from "./toolbar";
 import { useChart } from "./use-chart";
 
 interface ChartPageProps {
-  chrome: TreeChrome;
+  chrome: LensChrome;
   mode: ChartMode;
   rootId: string;
 }
@@ -25,10 +28,15 @@ export const ChartPage = ({ chrome, mode, rootId }: ChartPageProps) => {
   const storedGenerations = useFanSettings((state) => state.generations);
   // The address first, then the viewer's setting.
   const asked =
-    (route.view === "tree" ? route.generations : undefined) ??
+    (route.view === "family" ? route.generations : undefined) ??
     storedGenerations;
   const generations = effectiveGenerations(asked, mode, isMobile);
   const chart = useChart({ generations, mode, rootId });
+  const { nodes } = chart.scene;
+  const shown = useMemo(
+    () => new Set(nodes.flatMap(({ personId }) => personId ?? [])),
+    [nodes]
+  );
   // The family graph is one press away: it is laid out by then.
   useTreeAhead(rootId);
 
@@ -52,6 +60,7 @@ export const ChartPage = ({ chrome, mode, rootId }: ChartPageProps) => {
             <ChartCanvas noteOf={chart.noteOf} scene={chart.scene} />
           </div>
         </PaneSwap>
+        <PictureTop shown={shown} />
         {viewMenu.floating}
         <LifeCard personId={rootId} />
       </div>

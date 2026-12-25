@@ -1,12 +1,11 @@
-import { useEffect, useLayoutEffect } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import type { RefObject } from "react";
 
 import { prefersReducedMotion } from "../../components/canvas/canvas";
 import { PERSON_ATTRIBUTE } from "../../components/person-card";
 import { glide } from "../../lib/glide";
-import { currentRoute, treeModeOf } from "../../state/router";
-import type { TreeMode } from "../../state/router";
-import { appearing, MOTION_LIMIT } from "./glide";
+import { currentRoute, pictureOf } from "../../state/router";
+import { appearing, mix, MOTION_LIMIT } from "./glide";
 import type { Point } from "./glide";
 
 /*
@@ -15,7 +14,9 @@ import type { Point } from "./glide";
  * old picture and glides to its place in the new one, and what only the
  * new one has appears as they arrive (docs/adr/009). The pictures are
  * drawn in different ways, so this goes by where a person is on screen
- * and by nothing else.
+ * and by nothing else. Where a person is only a dot, or a row of the list
+ * that would be cut off on its way, their face flies there instead
+ * (`CARRIES`), in a layer above both pictures.
  */
 
 /** A picture that is older than this is no longer where one came from. */
@@ -23,22 +24,51 @@ const FRESH_MS = 3000;
 /** Less than this is no way at all. */
 const NEAR = 1;
 
-/** Where the persons stood in the variant that was left for `to`. */
-let left: { at: number; to: TreeMode; places: Map<string, Point> } | null =
-  null;
+/**
+ * Marks the place of a person who does not move there themselves: a row of
+ * the list, a dot in a crowd. Their face flies to it and from it.
+ */
+export const CARRIES = "data-carries";
+/** A crowd up to this size knows the place of each of its persons. */
+export const PLACED = 150;
 
+/** Where a person stands, and their face if the picture shows it. */
+interface Place extends Point {
+  /** Marked by `CARRIES`: from here the face flies. */
+  carries: boolean;
+  face: Element | null;
+  size: number;
+}
+
+/** Where the persons stood in the variant that was left for `to`. */
+let left: { to: string; places: Map<string, Place> } | null = null;
+
+const faceIn = (element: Element): Element | null =>
+  element.querySelector("[data-face]");
+
+/** The middle of the face, where there is one: the eye follows it. */
 const centreOf = (element: Element): Point => {
-  const box = element.getBoundingClientRect();
+  const box = (faceIn(element) ?? element).getBoundingClientRect();
   return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
 };
+
+/** As large as a face is where none was shown before. */
+const FACE = 32;
+/** A face that arrives at a dot is this small then. */
+const SPECK = 6;
+
+const sizeOf = (element: Element | null, other: number): number =>
+  element ? element.getBoundingClientRect().width : other;
 
 /** Each person once, where the picture shows them first. */
 const personsIn = (root: Element): Map<string, Element> => {
   const persons = new Map<string, Element>();
-  for (const element of root.querySelectorAll(`[${PERSON_ATTRIBUTE}]`)) {
-    const personId = element.getAttribute(PERSON_ATTRIBUTE);
-    if (personId && !persons.has(personId)) {
-      persons.set(personId, element);
+  for (const attribute of [CARRIES, PERSON_ATTRIBUTE]) {
+    for (const element of root.querySelectorAll(`[${attribute}]`)) {
+      const personId = element.getAttribute(attribute);
+      if (personId && !persons.has(personId)) {
+        persons.set(personId, element);
+      }
     }
   }
   return persons;
@@ -48,28 +78,58 @@ const personsIn = (root: Element): Map<string, Element> => {
 const inSight = ({ x, y }: Point): boolean =>
   x >= 0 && y >= 0 && x <= window.innerWidth && y <= window.innerHeight;
 
-const remember = (root: Element, to: TreeMode): void => {
-  const places = new Map<string, Point>();
+const remember = (root: Element, to: string): void => {
+  const places = new Map<string, Place>();
   for (const [personId, element] of personsIn(root)) {
     const place = centreOf(element);
     if (inSight(place)) {
-      places.set(personId, place);
+      const face = faceIn(element);
+      places.set(personId, {
+        ...place,
+        carries: element.hasAttribute(CARRIES),
+        face,
+        size: sizeOf(face, SPECK),
+      });
     }
   }
-  left = { at: performance.now(), places, to };
+  const mine = { places, to };
+  left = mine;
+  // The faces hold on to the whole picture they were in.
+  setTimeout(() => {
+    if (left === mine) {
+      left = null;
+    }
+  }, FRESH_MS);
 };
 
 /** The variant the address names; `null` away from the tree. */
-const variantNow = (): TreeMode | null => treeModeOf(currentRoute());
+const variantNow = (): string | null => pictureOf(currentRoute());
 
 /**
  * Where the persons stood in the variant that was just left for this
  * one. Not used up by asking: an effect may run twice (StrictMode); the
  * next change of address forgets it.
  */
-const leftPlaces = (): Map<string, Point> | null => {
-  const fresh = left !== null && performance.now() - left.at < FRESH_MS;
-  return left && fresh && left.to === variantNow() ? left.places : null;
+const leftPlaces = (): Map<string, Place> | null =>
+  left?.to === variantNow() ? left.places : null;
+
+/** Whether somebody comes from another view of the same persons. */
+export const isCarried = (): boolean => leftPlaces() !== null;
+
+const NOBODY: ReadonlySet<string> = new Set();
+
+/**
+ * Who was in sight in the view somebody comes from, for a picture that
+ * draws its persons in a few strokes: it marks the places of these
+ * (`CARRIES`) without an element for each of thousands.
+ */
+export const useArriving = (): ReadonlySet<string> => {
+  // oxlint-disable-next-line react/hook-use-state -- those of the arrival, never set again
+  const [arriving] = useState<ReadonlySet<string>>(() => {
+    const places = leftPlaces();
+    return places ? new Set(places.keys()) : NOBODY;
+  });
+  return arriving;
 };
 
 /** How many pixels one unit of the element's own space takes on screen. */
@@ -81,6 +141,10 @@ const scaleOf = (element: Element): number => {
   return width > 0 ? element.getBoundingClientRect().width / width : 1;
 };
 
+/** Whether the face goes alone, above both pictures. */
+const isFlight = (person: Element, old: Place): boolean =>
+  old.carries || person.hasAttribute(CARRIES);
+
 interface Carried {
   element: HTMLElement | SVGElement;
   /** How far from its place it starts, in its own units. */
@@ -90,13 +154,16 @@ interface Carried {
 const isStyled = (element: Element): element is HTMLElement | SVGElement =>
   element instanceof HTMLElement || element instanceof SVGElement;
 
-const planCarry = (root: Element, places: Map<string, Point>): Carried[] => {
+const planCarry = (
+  persons: Map<string, Element>,
+  places: Map<string, Place>
+): Carried[] => {
   const carried: Carried[] = [];
-  for (const [personId, person] of personsIn(root)) {
+  for (const [personId, person] of persons) {
     const old = places.get(personId);
     // A node of the graph moves as a whole, with the room around it.
     const element = person.closest("[data-motion-id]") ?? person;
-    if (old && isStyled(element)) {
+    if (old && !isFlight(person, old) && isStyled(element)) {
       const now = centreOf(person);
       const scale = scaleOf(element);
       const from = { x: (old.x - now.x) / scale, y: (old.y - now.y) / scale };
@@ -115,6 +182,96 @@ const pageChange = async (): Promise<void> => {
   } catch {
     // Skipped: the picture is simply there.
   }
+};
+
+interface Flight {
+  /** The face on its way, in the layer above. */
+  ghost: HTMLElement;
+  /** The face it becomes; none where the person is a dot. */
+  target: HTMLElement | SVGElement | null;
+  from: Point & { size: number };
+  to: Point & { size: number };
+}
+
+/** The faces of those whose place is marked, each with its way. */
+const planFlights = (
+  persons: Map<string, Element>,
+  places: Map<string, Place>
+): Flight[] => {
+  const flights: Flight[] = [];
+  for (const [personId, person] of persons) {
+    const old = places.get(personId);
+    if (!old || !isFlight(person, old)) {
+      continue;
+    }
+    const face = faceIn(person);
+    const ghost =
+      (face ?? old.face)?.cloneNode(true) ?? document.createElement("span");
+    if (ghost instanceof HTMLElement) {
+      // A bar of the time has no face: a dot goes for it.
+      const isDot = !(face ?? old.face);
+      ghost.classList.add(isDot ? "urahn-flight-dot" : "urahn-flight-face");
+      flights.push({
+        from: { size: old.size, x: old.x, y: old.y },
+        ghost,
+        target: face && isStyled(face) ? face : null,
+        to: { ...centreOf(person), size: sizeOf(face, SPECK) },
+      });
+    }
+  }
+  return flights;
+};
+
+/** Longer than a glide: these cross the whole screen. */
+const FLIGHT_MS = 420;
+/** From here on a face that becomes a dot dissolves into it. */
+const DISSOLVE = 0.6;
+
+const fly = (flights: readonly Flight[]): (() => void) => {
+  const layer = document.createElement("div");
+  layer.className = "urahn-flight";
+  layer.setAttribute("aria-hidden", "true");
+  layer.append(...flights.map(({ ghost }) => ghost));
+  document.body.append(layer);
+  // Read once: between two moves each reading would lay the page out.
+  const widths = flights.map(({ ghost }) => ghost.offsetWidth || FACE);
+  const show = (progress: number, time: number): void => {
+    for (const [index, { from, ghost, target, to }] of flights.entries()) {
+      const x = mix(from.x, to.x, progress);
+      const y = mix(from.y, to.y, progress);
+      const size = mix(from.size, to.size, progress);
+      const own = widths[index] ?? FACE;
+      ghost.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${size / own})`;
+      if (!target) {
+        const gone = Math.max(0, time - DISSOLVE) / (1 - DISSOLVE);
+        ghost.style.opacity = String(1 - gone);
+      }
+    }
+  };
+  const land = (): void => {
+    layer.remove();
+    for (const { target } of flights) {
+      target?.style.removeProperty("visibility");
+    }
+  };
+  for (const { target } of flights) {
+    target?.style.setProperty("visibility", "hidden");
+  }
+  show(0, 0);
+  let cancel: (() => void) | null = null;
+  let over = false;
+  const start = async (): Promise<void> => {
+    await pageChange();
+    if (!over) {
+      cancel = glide(show, land, FLIGHT_MS);
+    }
+  };
+  void start();
+  return () => {
+    over = true;
+    cancel?.();
+    land();
+  };
 };
 
 /** The second beat, what is only around the persons, takes this long. */
@@ -195,9 +352,19 @@ const carryInto = (
   if (others.length > MOTION_LIMIT) {
     return undefined;
   }
-  const carried = planCarry(root, places);
+  const persons = personsIn(root);
+  const carried = planCarry(persons, places);
+  const flights = planFlights(persons, places);
   const afterwards = later ? [...root.querySelectorAll(later)] : [];
-  return carried.length > 0 ? run(carried, others, afterwards) : undefined;
+  const stops = [
+    carried.length > 0 ? run(carried, others, afterwards) : null,
+    flights.length > 0 ? fly(flights) : null,
+  ];
+  return () => {
+    for (const stop of stops) {
+      stop?.();
+    }
+  };
 };
 
 /**
@@ -218,8 +385,17 @@ export const useCarried = (
   // Once, for the picture this variant starts with.
   useLayoutEffect(() => {
     const root = drawing.current?.parentElement;
-    const stop = root ? carryInto(root, rest, later) : undefined;
+    let stop: (() => void) | undefined;
+    let over = false;
+    // A list measures itself first: its rows in view come one render later,
+    // which is still before anything is painted.
+    queueMicrotask(() => {
+      if (root && !over) {
+        stop = carryInto(root, rest, later);
+      }
+    });
     return () => {
+      over = true;
       stop?.();
     };
   }, [drawing, rest, later]);

@@ -146,6 +146,11 @@ export interface CanvasOptions {
    * otherwise what was in the middle stays there.
    */
   full?: boolean;
+  /**
+   * The view opens with everything in it, however small that is: for a
+   * picture of the whole, where a person to read is not the point.
+   */
+  startsWhole?: boolean;
   controller?: CanvasController;
   /**
    * What scrolling does: `auto` zooms with a mouse wheel and pans with a
@@ -477,6 +482,10 @@ export const canvas = definePrimitive({
     const startNow = (): void => {
       const { bounds, frame } = context.store.get();
       const options = context.options();
+      if (options.startsWhole === true) {
+        fitNow();
+        return;
+      }
       const start = startView({
         bounds,
         fitMaxZoom: options.fitMaxZoom ?? options.maxZoom ?? DEFAULT_MAX_ZOOM,
@@ -845,6 +854,7 @@ export const canvas = definePrimitive({
     picture: "boolean",
     wheelZooms: "boolean",
     scroll: "value",
+    startsWhole: "boolean",
     zoomMessage: "action",
   },
   slots: (slot) => ({

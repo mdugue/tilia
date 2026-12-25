@@ -14,6 +14,8 @@ interface PageProps {
   subtitle?: ReactNode;
   /** A control that belongs to the title, e.g. whose tree this is. */
   lead?: ReactNode;
+  /** The toolbar has a sign for its search: no second one in the header. */
+  ownSearch?: boolean;
   /** Buttons on the right of the header. */
   actions?: ReactNode;
   /** Filters / search row under the header. */
@@ -44,6 +46,7 @@ export const Page = ({
   breadcrumb,
   subtitle,
   lead,
+  ownSearch,
   actions,
   toolbar,
   stack = false,
@@ -91,7 +94,7 @@ export const Page = ({
             className="ms-auto flex shrink-0 items-center gap-1.5 empty:hidden"
             data-no-drag
           >
-            {reachedFromNav && !lead ? <PhoneSearchButton /> : null}
+            {reachedFromNav && !ownSearch ? <PhoneSearchButton /> : null}
             {actions}
           </div>
         </header>

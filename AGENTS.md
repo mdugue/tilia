@@ -72,7 +72,7 @@ Lint gotchas: every `.ts` file must belong to a tsconfig `include` (otherwise ty
 
 `bun run e2e` (`bun test` under the hood) drives the production build in headless Chromium through Playwright. Each test gets its own browser context with a copy of the demo family, imported from an archive (`?e2e=<fixture>`). **Before writing or repairing one, follow the `e2e-tests` skill** (`.claude/skills/e2e-tests/SKILL.md`). The short form:
 
-- A change to something a user can edit comes with an e2e test, in the file of its record (`person-edit`, `person-relatives`, `family-edit`, `place-edit`, `source-edit`, `media-edit`, `tree-edit`, `edit-sessions`, `history`, `project`, `views`, `full-view`, `poster`, `duplicates`, `keyboard`, `scale`).
+- A change to something a user can edit comes with an e2e test, in the file of its record (`person-edit`, `person-relatives`, `family-edit`, `place-edit`, `source-edit`, `media-edit`, `tree-edit`, `edit-sessions`, `history`, `project`, `views`, `lenses`, `full-view`, `poster`, `duplicates`, `keyboard`, `scale`).
 - Data comes from the demo family, found by name (`app.demo.personId("Sabine Wolf")`); nothing is clicked together first, and no test relies on another.
 - Elements by role and exact name (`harness/query.ts`), texts by i18n key (`t("common:actions.save")`). No test ids, no `waitForTimeout`, no `.skip`, no retries. `bun run lint` checks the suite with eslint-plugin-playwright (D-130).
 - After anything that navigates, expect the title of where it lands. Saved means a page opened anew shows it (`app.reopen()`); `app.reload()` only where data must outlive the session.

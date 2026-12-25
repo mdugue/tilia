@@ -3,6 +3,11 @@ import {
   CollapsiblePanel,
   CollapsibleTrigger,
 } from "@ui-sdk/react/collapsible";
+import {
+  SegmentedControl,
+  SegmentedControlIndicator,
+  SegmentedControlItem,
+} from "@ui-sdk/react/segmented-control";
 import { homePersonOf, SEXES } from "@urahn/core";
 import type { Sex } from "@urahn/core";
 import { ChevronRightIcon } from "lucide-react";
@@ -26,7 +31,7 @@ import {
 import type { ActiveFilter, FilterField } from "../../components/filters/model";
 import {
   resetRegisterFilter,
-  updateRegisterFilter,
+  narrowRegister,
 } from "../../components/filters/store";
 import { DrillSource, markDrill, MorphLink } from "../../components/morph";
 import { Page, Section } from "../../components/page";
@@ -34,9 +39,10 @@ import { PersonChip } from "../../components/person-chip";
 import { useLocale, useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
-import { formatRoute } from "../../state/router";
+import { registerRoute, formatRoute } from "../../state/router";
 import type { Route } from "../../state/router";
 import { FAMILIES_REGISTER } from "../families/filters";
+import { FamilyFilterProvider, useFamilyFilter } from "../family/filter";
 import { FamilyBandChart } from "../overview/band";
 import {
   ancestorsLabel,
@@ -46,8 +52,9 @@ import {
 import { lifeMark, pointHandlers } from "../overview/point";
 import type { BandMark } from "../overview/point";
 import { personFilterFields, PERSONS_REGISTER } from "../persons/filters";
-import { buildPersonRows } from "../persons/rows";
 import type { PersonRow } from "../persons/rows";
+import { useTreeRootId } from "../tree/root";
+import { narrowedTo } from "./narrowed";
 
 const SLOT = "numbers";
 const PERCENT = 100;
@@ -124,28 +131,38 @@ interface FigureLink {
   field?: string;
 }
 
-/** The persons register, narrowed to exactly what a figure counts. */
-const personsWith = (filters: ActiveFilter[]): FigureLink => ({
-  to: { view: "persons" },
+/**
+ * The list of persons, narrowed to exactly what a figure counts. Counted
+ * among those the filter of "Familie" lets through, it is narrowed further.
+ */
+const personsWith = (
+  filters: ActiveFilter[],
+  isNarrowed: boolean
+): FigureLink => ({
+  to: registerRoute("persons"),
   field: filters[0]?.field,
   before: () => {
-    updateRegisterFilter(PERSONS_REGISTER, { filters, query: "" });
+    narrowRegister(PERSONS_REGISTER, filters, isNarrowed);
   },
 });
 
 const ALL_PERSONS: FigureLink = {
-  to: { view: "persons" },
+  to: registerRoute("persons"),
   before: () => {
     resetRegisterFilter(PERSONS_REGISTER);
   },
 };
 
-const ALL_FAMILIES: FigureLink = {
-  to: { view: "families" },
+/** The list of families, of everybody or of those who are counted. */
+const familiesOf = (isNarrowed: boolean): FigureLink => ({
+  to: registerRoute("families"),
   before: () => {
     resetRegisterFilter(FAMILIES_REGISTER);
+    if (!isNarrowed) {
+      resetRegisterFilter(PERSONS_REGISTER);
+    }
   },
-};
+});
 
 /** A link that makes its whole row (the nearest `relative`) clickable. */
 const RowLink = ({
@@ -241,7 +258,7 @@ interface Bar {
   /** How full the bar is, 0 to 1. */
   share: number;
   value: string;
-  link: FigureLink;
+  link: FigureLink | undefined;
   mark: BandMark | null;
 }
 
@@ -257,9 +274,13 @@ const Bars = ({ rows, label }: { rows: readonly Bar[]; label: string }) => (
             {...pointHandlers(row.mark)}
           >
             <span className="truncate" title={row.fullLabel}>
-              <RowLink link={row.link} slot={slot}>
-                {row.label}
-              </RowLink>
+              {row.link ? (
+                <RowLink link={row.link} slot={slot}>
+                  {row.label}
+                </RowLink>
+              ) : (
+                row.label
+              )}
             </span>
             <span aria-hidden="true" className="bg-muted h-1.5 rounded-full">
               <span
@@ -329,7 +350,8 @@ const KeyFigures = ({
  */
 interface Counted {
   count: number;
-  link: FigureLink;
+  /** None where the list cannot be asked for exactly these. */
+  link: FigureLink | undefined;
   mark: BandMark;
 }
 
@@ -370,14 +392,16 @@ const COVERAGE = [
  * the register's own rows and fields, so each count is what its filter
  * lets through there.
  */
-const usePersonFigures = () => {
+const usePersonFigures = (rows: readonly PersonRow[], isNarrowed: boolean) => {
+  const { filters: active } = useFamilyFilter().context;
+  // Somebody has several given names, and the list is asked for one set of
+  // them: "Maria" among the Annas would show every Maria.
+  const isNameTaken =
+    isNarrowed && active.some(({ field }) => field === "givenName");
   const { t } = useTranslation("registers");
-  const snapshot = useSnapshot();
   const labels = useLabels();
   const locale = useLocale();
-  const unnamed = t("common:unnamedPerson");
   return useMemo(() => {
-    const rows = buildPersonRows(snapshot, unnamed);
     const fields = personFilterFields(
       t,
       (placeId) => labels.place(placeId),
@@ -387,7 +411,7 @@ const usePersonFigures = () => {
       const found = applyFilters(rows, fields, filters);
       return {
         count: found.length,
-        link: personsWith(filters),
+        link: personsWith(filters, isNarrowed),
         mark: { personIds: found.map((row) => row.id), span: null },
       };
     };
@@ -406,7 +430,9 @@ const usePersonFigures = () => {
         label,
         ...counted([{ field, kind: "flag", value: true }]),
       })),
-      givenNames: ranked("givenName"),
+      givenNames: ranked("givenName").map((name) =>
+        isNameTaken ? { ...name, link: undefined } : name
+      ),
       living: counted(valueIs("status", "living")),
       places: ranked("birthPlace", (row) => row.birthPlaceId),
       persons: rows.length,
@@ -416,7 +442,7 @@ const usePersonFigures = () => {
       })).filter((entry) => entry.count > 0),
       surnames: ranked("surname"),
     };
-  }, [snapshot, unnamed, t, labels, locale]);
+  }, [rows, isNarrowed, isNameTaken, t, labels, locale]);
 };
 
 /** Ranked values as bars of one scale, the most frequent filling its bar. */
@@ -487,22 +513,36 @@ const aboutPerson = (personId: string, slot: string) => (
  * Everything the tree lets count, in one place: how large the family is,
  * the band through time, lives and families, names and places, how much is
  * recorded, and the ancestry of the home person. Each figure that counts
- * persons leads to the register showing exactly those persons.
+ * persons leads to the list showing exactly those persons. While "Familie"
+ * is narrowed by a search or a filter, the same can be counted for those it
+ * lets through; opened, the page counts everybody.
  */
 // The page is one long list of blocks; splitting it would only move it.
 // oxlint-disable-next-line max-lines-per-function, complexity
-export const NumbersView = () => {
+const Numbers = () => {
   const { t } = useTranslation("shell");
   const locale = useLocale();
   const labels = useLabels();
-  const snapshot = useSnapshot();
-  const homeId = homePersonOf(snapshot);
-  const figures = useTreeFigures(homeId);
-  const people = usePersonFigures();
+  const everybody = useSnapshot();
+  const { matching, rows } = useFamilyFilter();
+  const [asked, setAsked] = useState(false);
+  const isFiltered = matching.length < rows.length;
+  const isNarrowed = asked && isFiltered;
+  const snapshot = useMemo(
+    () =>
+      isNarrowed
+        ? narrowedTo(everybody, new Set(matching.map(({ id }) => id)))
+        : everybody,
+    [everybody, isNarrowed, matching]
+  );
+  // Seen from one person, everybody counts: a filter would tear holes.
+  const homeId = isNarrowed ? null : homePersonOf(snapshot);
+  const figures = useTreeFigures(snapshot, homeId);
+  const people = usePersonFigures(isNarrowed ? matching : rows, isNarrowed);
   const number = (value: number) => value.toLocaleString(locale);
   const years = (count: number) => t("numbers.years", { count });
 
-  if (snapshot.persons.size === 0) {
+  if (everybody.persons.size === 0) {
     return (
       <Page title={t("numbers.title")}>
         <Empty>
@@ -544,20 +584,41 @@ export const NumbersView = () => {
   const { living, sexes } = people;
 
   return (
-    <Page title={t("numbers.title")}>
+    <Page
+      actions={
+        isFiltered ? (
+          <SegmentedControl
+            aria-label={t("numbers.among")}
+            onValueChange={(value) => {
+              setAsked(value === "filtered");
+            }}
+            value={isNarrowed ? "filtered" : "all"}
+          >
+            <SegmentedControlIndicator />
+            <SegmentedControlItem value="all">
+              {t("numbers.amongAll")}
+            </SegmentedControlItem>
+            <SegmentedControlItem value="filtered">
+              {t("numbers.amongFiltered", { count: matching.length })}
+            </SegmentedControlItem>
+          </SegmentedControl>
+        ) : null
+      }
+      title={t("numbers.title")}
+    >
       <div className="mx-auto flex w-full max-w-4xl flex-col gap-14 pb-12">
         <KeyFigures
           figures={[
             {
               key: "persons",
               label: t("numbers.persons"),
-              link: ALL_PERSONS,
+              link: isNarrowed ? personsWith([], true) : ALL_PERSONS,
               value: number(snapshot.persons.size),
             },
             {
               key: "families",
               label: t("numbers.familyCount"),
-              link: ALL_FAMILIES,
+              link: familiesOf(isNarrowed),
               value: number(snapshot.families.size),
             },
             {
@@ -577,7 +638,12 @@ export const NumbersView = () => {
             any figure below still shows its persons in time. */}
         <StickyBand>
           <Section title={t("numbers.band")}>
-            <FamilyBandChart compact showUndated />
+            <FamilyBandChart
+              compact
+              isNarrowed={isNarrowed}
+              of={snapshot}
+              showUndated
+            />
           </Section>
         </StickyBand>
         <div className="grid gap-x-14 gap-y-14 md:grid-cols-2">
@@ -702,7 +768,7 @@ export const NumbersView = () => {
                   <Row
                     label={ancestorsLabel(t, ancestors.generation)}
                     link={{
-                      to: { id: homeId, mode: "fan", view: "tree" },
+                      to: { id: homeId, mode: "fan", view: "family" },
                     }}
                     mark={{
                       personIds: ancestors.personIds,
@@ -758,5 +824,14 @@ export const NumbersView = () => {
         </div>
       </div>
     </Page>
+  );
+};
+
+export const NumbersView = () => {
+  const rootId = useTreeRootId();
+  return (
+    <FamilyFilterProvider rootId={rootId}>
+      <Numbers />
+    </FamilyFilterProvider>
   );
 };

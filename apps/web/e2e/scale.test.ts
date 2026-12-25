@@ -35,7 +35,7 @@ const somePerson = (app: App): { id: string; name: string } => {
 };
 
 const openRegister = async (app: App): Promise<Page> =>
-  await openRoute(app, "/persons", t("shell:nav.persons"));
+  await openRoute(app, "/family/list", t("shell:nav.family"));
 
 e2e.alone(
   "the person register of a large tree opens and searches quickly",
@@ -100,8 +100,8 @@ e2e.alone("a large family is open in time", LARGE, async (app) => {
 
 e2e.alone("the tree of a large family opens", LARGE, async (app) => {
   const opening = await timed(async () => {
-    await app.goto("/tree");
-    await expect(pageTitle(app.page, t("shell:nav.tree"))).toBeVisible();
+    await app.goto("/family");
+    await expect(pageTitle(app.page, t("shell:nav.family"))).toBeVisible();
     await expect(
       app.page.getByRole("main").getByRole("button").first()
     ).toBeVisible({ timeout: OPEN_BUDGET_MS });

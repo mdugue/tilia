@@ -1,25 +1,19 @@
 import {
   ancestorsOf,
   birthOf,
-  childrenOf,
   deathOf,
   descendantsOf,
-  eventsOfPerson,
-  fromCanonical,
-  isTreatedAsLiving,
-  isWideDate,
   kilometres,
-  momentOfJdn,
   parentsOf,
   partnersOf,
   principalEvent,
 } from "@urahn/core";
-import type { HistoricalDate, LifeEvent, TreeSnapshot } from "@urahn/core";
+import type { LifeEvent, TreeSnapshot } from "@urahn/core";
 
 import type { GeoPoint } from "../../components/map/camera";
 import { spotOf } from "../../components/map/geo";
-import type { MapPeople } from "../../state/router";
-import { chronoKey } from "../person/timeline";
+import { eventsPlacing, livedIn, momentOf } from "../family/years";
+import type { Years } from "../family/years";
 
 /*
  * Where the persons of a tree were, and when. Nothing here is a claim of its
@@ -46,35 +40,6 @@ export interface Life {
   to: number;
 }
 
-const dateOf = (event: LifeEvent | undefined): HistoricalDate | null =>
-  event?.dateValue && !event.isNegated ? fromCanonical(event.dateValue) : null;
-
-const yearsOf = (event: LifeEvent): number | null => {
-  const jdn = chronoKey(event);
-  return jdn === null ? null : momentOfJdn(jdn);
-};
-
-/** "Before", "after", "until": a bound, and not when it happened. */
-const isBound = (date: HistoricalDate): boolean =>
-  date.kind === "before" ||
-  date.kind === "after" ||
-  (date.kind === "period" && !date.from);
-
-/**
- * The moment of an event; `null` where its date names no year, and for one
- * that did not happen.
- */
-const momentOf = (event: LifeEvent | undefined): number | null => {
-  const date = dateOf(event);
-  return !event || !date || isBound(date) || isWideDate(date)
-    ? null
-    : yearsOf(event);
-};
-
-/** Until when somebody lived at least: "died after 1900" names no year. */
-const livedUntil = (death: LifeEvent | undefined): number | null =>
-  death && dateOf(death)?.kind === "after" ? yearsOf(death) : null;
-
 /** The place of an event that happened. */
 const placeOf = (event: LifeEvent | undefined): string | null =>
   event && !event.isNegated ? event.placeId : null;
@@ -92,19 +57,8 @@ export interface Stay {
  * nobody.
  */
 export const staysOf = (snapshot: TreeSnapshot, personId: string): Stay[] => {
-  const events: (LifeEvent | undefined)[] = [];
-  for (const { event, role } of eventsOfPerson(snapshot, personId)) {
-    if (role === "principal") {
-      events.push(event);
-    }
-  }
-  for (const { childId, relation } of childrenOf(snapshot, personId)) {
-    if (relation === "biological" || relation === "unknown") {
-      events.push(birthOf(snapshot, childId));
-    }
-  }
   const died = momentOf(deathOf(snapshot, personId));
-  return events
+  return eventsPlacing(snapshot, personId)
     .flatMap((event): Stay[] => {
       const placeId = placeOf(event);
       const year = momentOf(event);
@@ -125,6 +79,8 @@ const stationsOf = (snapshot: TreeSnapshot, personId: string): Station[] =>
 export const lifeOf = (
   snapshot: TreeSnapshot,
   personId: string,
+  /** The years they lived; without any they count as of today. */
+  years: Years | undefined,
   now: number
 ): Life | null => {
   const stations = stationsOf(snapshot, personId);
@@ -137,21 +93,12 @@ export const lifeOf = (
   if (!origin) {
     return null;
   }
-  const first = stations[0]?.year;
-  const last = stations.at(-1)?.year;
-  const from = momentOf(born) ?? momentOf(baptised) ?? first ?? now;
-  const death = deathOf(snapshot, personId);
-  const end =
-    momentOf(death) ??
-    (isTreatedAsLiving(snapshot, personId)
-      ? now
-      : Math.max(last ?? from, livedUntil(death) ?? from));
   return {
-    from,
+    from: years?.from ?? now,
     origin,
     personId,
     stations,
-    to: Math.max(from, end),
+    to: years?.to ?? now,
   };
 };
 
@@ -161,32 +108,41 @@ const nearest = (found: Map<string, number[]>): string[] =>
     .map(([id]) => id);
 
 /**
- * Whose places the map shows, the nearest first: they are the faces seen
- * where a place has more persons than room.
+ * `ids` with the nearest to the person in the centre first: they are the
+ * faces seen where a place has more persons than room.
  */
-export const peopleOf = (
+export const nearestFirst = (
   snapshot: TreeSnapshot,
   rootId: string,
-  who: MapPeople
+  ids: readonly string[]
 ): string[] => {
-  const people = new Set([rootId]);
-  if (who !== "ancestors") {
-    for (const { partnerId } of partnersOf(snapshot, rootId)) {
-      if (partnerId) {
-        people.add(partnerId);
-      }
+  const wanted = new Set(ids);
+  const ordered = new Set([rootId]);
+  for (const { partnerId } of partnersOf(snapshot, rootId)) {
+    if (partnerId) {
+      ordered.add(partnerId);
     }
   }
-  const kin = [
-    ...(who === "descendants" ? [] : nearest(ancestorsOf(snapshot, rootId))),
-    ...(who === "ancestors" ? [] : nearest(descendantsOf(snapshot, rootId))),
-    ...(who === "all" ? snapshot.persons.keys() : []),
-  ];
-  for (const id of kin) {
-    people.add(id);
+  for (const id of [
+    ...nearest(ancestorsOf(snapshot, rootId)),
+    ...nearest(descendantsOf(snapshot, rootId)),
+    ...ids,
+  ]) {
+    ordered.add(id);
   }
-  return [...people];
+  return [...ordered].filter((id) => wanted.has(id));
 };
+
+/** The person in the centre with their ancestors and descendants. */
+export const straightLine = (
+  snapshot: TreeSnapshot,
+  rootId: string
+): ReadonlySet<string> =>
+  new Set([
+    rootId,
+    ...ancestorsOf(snapshot, rootId).keys(),
+    ...descendantsOf(snapshot, rootId).keys(),
+  ]);
 
 /** Persons at one place. */
 export interface Gathering extends Spot {
@@ -221,7 +177,7 @@ export const whereAt = (
   year: number,
   wayYears: number
 ): { at: Spot } | { from: Spot; to: Spot; along: number } | null => {
-  if (year < life.from || year > life.to) {
+  if (!livedIn(life, Math.floor(year))) {
     return null;
   }
   let at: Station | Spot = life.origin;
@@ -327,45 +283,6 @@ export const trailsOf = (lives: readonly Life[]): Trail[] => {
   }
   return trails.toSorted((a, b) => a.year - b.year);
 };
-
-export interface Span {
-  from: number;
-  to: number;
-}
-
-/** The years the lives cover, whole years; `null` when there are none. */
-export const spanOf = (lives: readonly Life[]): Span | null => {
-  let from = Number.POSITIVE_INFINITY;
-  let to = Number.NEGATIVE_INFINITY;
-  for (const life of lives) {
-    if (life.stations.length > 0) {
-      from = Math.min(from, life.from);
-      to = Math.max(to, life.to);
-    }
-  }
-  return to > from ? { from: Math.floor(from), to: Math.floor(to) } : null;
-};
-
-/** How many are alive at a moment. */
-export const livingAt = (lives: readonly Life[], year: number): number => {
-  let count = 0;
-  for (const { from, to } of lives) {
-    if (from <= year && to >= year) {
-      count += 1;
-    }
-  }
-  return count;
-};
-
-/** How many are alive over the span, in `steps` equal parts of it. */
-export const livingCurve = (
-  lives: readonly Life[],
-  { from, to }: Span,
-  steps: number
-): number[] =>
-  Array.from({ length: steps + 1 }, (_unused, step) =>
-    livingAt(lives, from + ((to - from) * step) / steps)
-  );
 
 /** Places so near on the screen that they are shown as one. */
 export interface Cluster {

@@ -12,6 +12,7 @@ import {
   pageTitle,
 } from "./harness/query";
 import {
+  chooseTreeForm,
   createPerson,
   discardChanges,
   expectChanges,
@@ -28,7 +29,7 @@ const PAUL = "Paul Wolf";
 type Kind = "graph" | "fan" | "pedigree" | "circle";
 
 const treeRoute = (app: App, kind: Kind, name: string): string =>
-  `/tree/${kind}/${app.demo.personId(name)}`;
+  `/family/${kind}/${app.demo.personId(name)}`;
 
 /** The tree of a person in its edit mode, known by Save in its header. */
 const openTreeEdit = async (
@@ -71,7 +72,7 @@ e2e("a parent added in the tree is stored with Save", async (app) => {
   await expectChanges(page, 1);
   await button(page, t("registers:record.done")).click();
 
-  await expect(pageTitle(page, t("shell:nav.tree"))).toBeVisible();
+  await expect(pageTitle(page, t("shell:nav.family"))).toBeVisible();
   await expect(button(page, t("registers:record.edit"))).toBeVisible();
   await expect(linkStarting(graph(page, PAUL), "Erika Wolf")).toBeVisible();
   await expectPersons(app, DEMO_PERSONS + 1);
@@ -86,7 +87,7 @@ e2e(
     await createPerson(page, t("families:link.title.parent"), "Erika Wolf");
     await expectChanges(page, 1);
 
-    await byRole(page, "radio", t("shell:tree.modes.pedigree")).click();
+    await chooseTreeForm(page, "pedigree");
     await expectChanges(page, 1);
     await chartPerson(page, "Erika Wolf").click();
     await expect(parentPlace(page, "Erika Wolf")).toHaveCount(2);
@@ -142,7 +143,7 @@ e2e("a fan shows empty places only while the tree is edited", async (app) => {
   const page = await openRoute(
     app,
     treeRoute(app, "fan", SABINE),
-    t("shell:nav.tree")
+    t("shell:nav.family")
   );
   await expect(chartPerson(page, PAUL)).toBeVisible();
   await expect(parentPlace(page, PAUL)).toHaveCount(0);

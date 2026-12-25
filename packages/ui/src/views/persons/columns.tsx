@@ -40,7 +40,13 @@ const signed = (sign: string, value: DateAndPlaceProps) =>
 
 const NameCell = ({ row }: { row: PersonRow }) => (
   <span className="flex min-w-0 items-center gap-3">
-    <PersonAvatar morph={{ slot: REGISTER_SLOT }} personId={row.id} size="md" />
+    <span className="contents" data-carries={row.id}>
+      <PersonAvatar
+        morph={{ slot: REGISTER_SLOT }}
+        personId={row.id}
+        size="md"
+      />
+    </span>
     <span className="flex min-w-0 flex-col">
       <PersonTextView
         morph={{ id: row.id, section: "persons", slot: REGISTER_SLOT }}

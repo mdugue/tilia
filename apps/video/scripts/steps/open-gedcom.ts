@@ -4,6 +4,7 @@
 import { COPY } from "../../src/open-gedcom/copy";
 import { demoGedcom } from "../demo";
 import type { Recording } from "../recorder";
+import { openTreeOf } from "../tree";
 
 /** Where the pointer waits without touching anything: beside the project title, on the empty canvas. */
 const QUIET_ON_OVERVIEW = { x: 1000, y: 110 };
@@ -83,10 +84,11 @@ export const OPEN_GEDCOM: Recording = {
     await click("to-tree", toTree);
     await stepAside("aside-tree", QUIET_ON_TREE);
 
+    // The whole family first; a press on somebody opens their tree.
+    await openTreeOf({ page, t }, "Sabine Wolf");
     const tree = page.getByRole("group", {
       name: t("graph:canvas.label", { name: "Sabine Wolf" }),
     });
-    await tree.waitFor();
     await mark("tree", tree);
     await pause(2600);
 

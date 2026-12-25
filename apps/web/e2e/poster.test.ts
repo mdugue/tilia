@@ -789,7 +789,7 @@ e2e(
 
     // The plan is kept as it was left, until its section is taken back.
     await dedications.fill("Für Oma Inge");
-    await openRoute(app, "/persons", t("shell:nav.persons"));
+    await openRoute(app, "/family/list", t("shell:nav.family"));
     await openGestalten(app, "/poster");
     await linkStarting(page, t("poster:start.resume")).click();
     await openTab(page, "paper");
@@ -1050,7 +1050,7 @@ e2e(
     await expect(families).toContainText(without);
 
     // After a look at the register, Gestalten leads back to the poster.
-    await openRoute(app, "/persons", t("shell:nav.persons"));
+    await openRoute(app, "/family/list", t("shell:nav.family"));
     await openGestalten(app, "/poster");
     await linkStarting(page, t("poster:start.resume")).click();
     await expect(byRole(kinds, "radio", t("poster:kind.stems"))).toBeChecked();
@@ -1062,7 +1062,7 @@ e2e(
     await expect(toast(page, t("poster:reset.done"))).toBeVisible();
     await expect(families).not.toContainText(without);
     // The way back outlives the page it was offered on.
-    await openRoute(app, "/persons", t("shell:nav.persons"));
+    await openRoute(app, "/family/list", t("shell:nav.family"));
     await button(page, t("common:actions.undo")).click();
     await openGestalten(app, "/poster");
     await linkStarting(page, t("poster:start.resume")).click();
@@ -1122,14 +1122,14 @@ e2e("undoing a reset leaves another person's poster alone", async (app) => {
   await button(page, t("poster:reset.section")).click();
   await expect(toast(page, t("poster:reset.done"))).toBeVisible();
 
-  await openRoute(app, "/persons", t("shell:nav.persons"));
+  await openRoute(app, "/family/list", t("shell:nav.family"));
   await openGestalten(app, route("Jürgen Peschel"));
   await leaveOut("Renate Brandt", "Renate");
   await button(page, t("common:actions.undo")).click();
   await expect(section).toContainText(
     t("poster:kin.withoutFamily", { name: "Renate Brandt" })
   );
-  await openRoute(app, "/persons", t("shell:nav.persons"));
+  await openRoute(app, "/family/list", t("shell:nav.family"));
   await openGestalten(app, route("Renate Brandt"));
   await expect(section).toContainText(
     t("poster:kin.withoutFamily", { name: "Dieter Wolf" })
@@ -1555,7 +1555,7 @@ e2e(
     const page = await openGestalten(app, "/poster?kind=tree");
     await button(page, t("poster:designs.keep")).click();
     await expect(toast(page, t("poster:designs.kept"))).toBeVisible();
-    await openRoute(app, "/persons", t("shell:nav.persons"));
+    await openRoute(app, "/family/list", t("shell:nav.family"));
     await openGestalten(app, "/poster");
     const designs = page
       .getByRole("region", { name: t("poster:designs.title") })

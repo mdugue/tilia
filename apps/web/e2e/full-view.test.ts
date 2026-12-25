@@ -24,23 +24,23 @@ const FATHER = "Dieter Wolf";
 
 e2e("a tree fills the screen and leads on to other persons", async (app) => {
   const { page } = app;
-  const title = pageTitle(page, t("shell:nav.tree"));
+  const title = pageTitle(page, t("shell:nav.family"));
   const canvas = (name: string) =>
     byRole(page, "group", t("graph:canvas.label", { name }));
   await openRoute(
     app,
-    `/tree/graph/${app.demo.personId(SABINE)}`,
-    t("shell:nav.tree")
+    `/family/graph/${app.demo.personId(SABINE)}`,
+    t("shell:nav.family")
   );
   await button(page, t("common:canvas.fullView")).click();
   await expect(button(page, t("common:canvas.leaveFullView"))).toBeVisible();
   await expect(title).toBeHidden();
-  await expect(byRole(page, "link", t("shell:nav.persons"))).toBeHidden();
+  await expect(byRole(page, "link", t("shell:nav.family"))).toBeHidden();
 
   // Another person's tree and another kind of tree stay in the full view.
   await linkStarting(canvas(SABINE), FATHER).click();
   await expect(canvas(FATHER)).toBeVisible();
-  await page.keyboard.press("2");
+  await page.keyboard.press("7");
   await expect(
     byRole(page, "group", t("fan:chart.fanTitle", { name: FATHER }))
   ).toBeVisible();
@@ -55,8 +55,8 @@ e2e("the way to a profile ends the full view", async (app) => {
   const { page } = app;
   await openRoute(
     app,
-    `/tree/graph/${app.demo.personId(SABINE)}`,
-    t("shell:nav.tree")
+    `/family/graph/${app.demo.personId(SABINE)}`,
+    t("shell:nav.family")
   );
   // The key comes with the picture it is for.
   await expect(button(page, t("common:canvas.fullView"))).toBeVisible();
