@@ -148,6 +148,18 @@ export default {
       text: "Another tab with Urahn was closed just now. Check whether your change is there, and make it again if not.",
       title: "The change may not have been saved",
     },
+    "changed-elsewhere": {
+      text: "The latest version is loaded. Take a quick look, then save again.",
+      title: "The project has been changed somewhere else",
+    },
+    "server-unreachable": {
+      text: "Check your internet connection and try again.",
+      title: "Your account can’t be reached right now",
+    },
+    "signed-out": {
+      text: "Reload the page and sign in again.",
+      title: "You’re no longer signed in",
+    },
     "tab-unresponsive": {
       text: "Reload or close the other tabs with Urahn, then reload this one.",
       title: "Another tab with Urahn is not responding",

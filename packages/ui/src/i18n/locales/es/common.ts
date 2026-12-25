@@ -149,6 +149,18 @@ export default {
       text: "Se acaba de cerrar otra pestaña con Urahn. Comprueba si tu cambio está ahí y, si no, hazlo de nuevo.",
       title: "Puede que el cambio no se haya guardado",
     },
+    "changed-elsewhere": {
+      text: "Ya se ha cargado la última versión. Échale un vistazo y guarda de nuevo.",
+      title: "El proyecto se ha cambiado en otro lugar",
+    },
+    "server-unreachable": {
+      text: "Comprueba tu conexión a internet e inténtalo de nuevo.",
+      title: "Ahora mismo no se puede acceder a tu cuenta",
+    },
+    "signed-out": {
+      text: "Recarga la página e inicia sesión de nuevo.",
+      title: "Tu sesión ha terminado",
+    },
     "tab-unresponsive": {
       text: "Recarga o cierra las otras pestañas con Urahn y luego recarga esta.",
       title: "Otra pestaña con Urahn no responde",

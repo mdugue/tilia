@@ -1,6 +1,11 @@
 import type { Messages } from "@urahn/ui/extension";
 
 export const en: Messages = {
+  account: {
+    as: "Signed in as {{email}}",
+    section: "Account",
+    signOut: "Sign out",
+  },
   find: {
     adoptLabel: "Add {{name}}",
     adopted: "{{name}} added",

@@ -313,6 +313,8 @@ export default {
     volatile: "Rien n’est conservé durablement",
   },
   where: {
+    account:
+      "Se trouve dans votre compte. Pour l’instant, les photos et les documents ne sont que dans ce navigateur.",
     browserRisk:
       "Enregistré comme fichier, le projet est conservé même si les données du navigateur sont un jour effacées.",
     browser:

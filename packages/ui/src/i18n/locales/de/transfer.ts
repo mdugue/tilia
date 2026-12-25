@@ -304,6 +304,8 @@ export default {
     volatile: "Wird nicht dauerhaft gespeichert",
   },
   where: {
+    account:
+      "Liegt in deinem Konto. Fotos und Dokumente liegen vorerst nur in diesem Browser.",
     browserRisk:
       "Als Datei gespeichert, bleibt das Projekt auch erhalten, wenn die Browserdaten einmal gelöscht werden.",
     browser:

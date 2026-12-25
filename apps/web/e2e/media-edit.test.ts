@@ -591,3 +591,36 @@ e2e("a picture is zoomed by a pinch", FIXTURE, async (app) => {
     byRole(page, "group", FAMILY_PICTURE).getByRole("img")
   );
 });
+
+e2e(
+  "a picture stays in place when its original has loaded, and with it the zoom",
+  FIXTURE,
+  async (app) => {
+    // The thumbnail stands there for a moment only, so what leaves the page is
+    // noted from before it opens.
+    await app.page.evaluate(() => {
+      const replaced: string[] = [];
+      Reflect.set(globalThis, "urahnReplaced", replaced);
+      new MutationObserver((changes) => {
+        for (const node of changes.flatMap((change) => [
+          ...change.removedNodes,
+        ])) {
+          const picture =
+            node instanceof Element && node.querySelector("[data-picture]");
+          if (picture) {
+            replaced.push(picture.outerHTML.slice(0, 80));
+          }
+        }
+      }).observe(document, { childList: true, subtree: true });
+    });
+    const page = await openPage(app, FAMILY_PICTURE);
+    await expect(
+      byRole(page, "group", FAMILY_PICTURE).getByRole("img")
+    ).toHaveAttribute("src", /^blob:/u);
+    expect(
+      await page.evaluate(() =>
+        String(Reflect.get(globalThis, "urahnReplaced"))
+      )
+    ).toBe("");
+  }
+);

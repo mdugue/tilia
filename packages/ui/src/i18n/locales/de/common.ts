@@ -147,6 +147,18 @@ export default {
       text: "Ein anderer Tab mit Urahn wurde gerade geschlossen. Schau nach, ob deine Änderung da ist, und mach sie sonst noch einmal.",
       title: "Die Änderung ist vielleicht nicht gespeichert",
     },
+    "changed-elsewhere": {
+      text: "Der neue Stand ist geladen. Sieh kurz nach und speichere dann noch einmal.",
+      title: "Das Projekt wurde inzwischen anderswo geändert",
+    },
+    "server-unreachable": {
+      text: "Prüfe deine Internetverbindung und versuche es noch einmal.",
+      title: "Dein Konto ist gerade nicht erreichbar",
+    },
+    "signed-out": {
+      text: "Lade die Seite neu und melde dich wieder an.",
+      title: "Du bist nicht mehr angemeldet",
+    },
     "tab-unresponsive": {
       text: "Lade die anderen Tabs mit Urahn neu oder schließe sie, dann lade diesen Tab neu.",
       title: "Ein anderer Tab mit Urahn antwortet nicht",

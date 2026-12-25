@@ -1,5 +1,7 @@
 export default {
   backup: {
+    account:
+      "Speichere dein Projekt ab und zu als Datei, dann hast du auch ohne dein Konto eine Kopie.",
     browser:
       "Speichere dein Projekt als Datei auf deinem Computer. In Chrome und Edge hält Urahn diese Datei danach von selbst aktuell; in anderen Browsern speicherst du sie am Ende jeder Sitzung neu.",
     desktop:
@@ -8,6 +10,8 @@ export default {
       "Speichere dein Projekt als Datei, bevor du den Tab schließt oder neu lädst. Sonst geht es verloren.",
   },
   data: {
+    account:
+      "Neue Projekte liegen in deinem Konto. Fotos und Dokumente bleiben vorerst auf dem Gerät, auf dem du sie hinzufügst.",
     browser:
       "In diesem Browser auf diesem Gerät, nicht in einer Cloud und nicht auf deinen anderen Geräten. Löschst du die Website-Daten des Browsers, sind auch deine Projekte gelöscht.",
     desktop:
@@ -21,6 +25,7 @@ export default {
     persisted: "Der Browser hat zugesagt, sie nicht von sich aus zu entfernen.",
   },
   kept: {
+    account: "Deine Projekte liegen in deinem Konto.",
     line: "Alles bleibt auf deinem Gerät, ohne Konto und ohne Cloud.",
     memory:
       "Dieser Browser behält gerade nichts: Speichere dein Projekt als Datei, bevor du den Tab schließt.",

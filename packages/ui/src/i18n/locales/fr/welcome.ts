@@ -1,5 +1,7 @@
 export default {
   backup: {
+    account:
+      "Enregistrez votre projet comme fichier de temps en temps\u00A0: vous en aurez une copie même sans votre compte.",
     browser:
       "Enregistrez votre projet comme fichier sur votre ordinateur. Dans Chrome et Edge, Urahn tient ensuite ce fichier à jour de lui-même\u00A0; dans les autres navigateurs, enregistrez-le à nouveau à la fin de chaque séance.",
     desktop:
@@ -8,6 +10,8 @@ export default {
       "Enregistrez votre projet comme fichier avant de fermer ou de recharger l’onglet. Sinon, il sera perdu.",
   },
   data: {
+    account:
+      "Les nouveaux projets se trouvent dans votre compte. Pour l’instant, les photos et les documents restent sur l’appareil où vous les ajoutez.",
     browser:
       "Dans ce navigateur, sur cet appareil\u00A0: ni dans un cloud ni sur vos autres appareils. Si vous effacez les données de sites web du navigateur, vos projets sont effacés eux aussi.",
     desktop:
@@ -21,6 +25,7 @@ export default {
     persisted: "Le navigateur s’est engagé à ne pas les supprimer de lui-même.",
   },
   kept: {
+    account: "Vos projets se trouvent dans votre compte.",
     line: "Tout reste sur votre appareil, sans compte et sans cloud.",
     memory:
       "Ce navigateur ne conserve rien pour l’instant\u00A0: enregistrez votre projet comme fichier avant de fermer l’onglet.",

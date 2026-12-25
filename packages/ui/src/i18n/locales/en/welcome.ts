@@ -1,5 +1,7 @@
 export default {
   backup: {
+    account:
+      "Save your project as a file now and then, so you have a copy without your account too.",
     browser:
       "Save your project as a file on your computer. In Chrome and Edge, Urahn then keeps that file up to date by itself; in other browsers, save it again at the end of each session.",
     desktop:
@@ -8,6 +10,8 @@ export default {
       "Save your project as a file before you close or reload the tab. Otherwise it will be lost.",
   },
   data: {
+    account:
+      "New projects are kept in your account. For now, photos and documents stay on the device you add them on.",
     browser:
       "In this browser on this device, not in a cloud and not on your other devices. If you clear the browser’s site data, your projects are deleted too.",
     desktop:
@@ -21,6 +25,7 @@ export default {
     persisted: "The browser has agreed not to remove them on its own.",
   },
   kept: {
+    account: "Your projects are kept in your account.",
     line: "Everything stays on your device, with no account and no cloud.",
     memory:
       "This browser keeps nothing right now: save your project as a file before you close the tab.",

@@ -55,6 +55,8 @@ export interface WebPlatform extends UrahnPlatform {
   readonly persistenceReason: string;
   /** Resolves once the SQLite worker runs, here or in another tab. */
   ready: () => Promise<Persistence>;
+  /** Where the media of a project lie here, also one whose data is elsewhere. */
+  mediaOf: (projectId: string) => Promise<MediaStoreAdapter>;
 }
 
 export interface WebPlatformOptions {
@@ -323,6 +325,11 @@ export const createWebPlatform = (
       return await openStored(backend, id, name);
     },
     kind: "web",
+    mediaOf: async (projectId) => {
+      const backend = await backendPromise;
+      persistOnce(backend);
+      return backend.mediaFor(projectId);
+    },
     ...linkedFilesOf(options.fileHost),
     openDatabaseCopy: async (sqlite) => {
       const connectionId = allocateConnectionId();

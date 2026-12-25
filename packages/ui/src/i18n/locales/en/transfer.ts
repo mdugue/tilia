@@ -303,6 +303,8 @@ export default {
     volatile: "Not stored permanently",
   },
   where: {
+    account:
+      "Kept in your account. For now, photos and documents are only in this browser.",
     browserRisk:
       "Saved as a file, the project stays safe even if the browser’s data is ever cleared.",
     browser:

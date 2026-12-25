@@ -109,32 +109,21 @@ interface PreviewProps {
   onSaveCopy: () => void;
 }
 
-interface ReadyProps extends PreviewProps {
+interface ReadyProps extends Omit<PreviewProps, "links"> {
   kind: MediaKind;
   isCopy: boolean;
   original: Extract<Original, { status: "ready" }>;
 }
 
-/** The viewer for a loaded original, by kind. */
+/** The viewer for a loaded original, by kind; an image has its own. */
 const ReadyPreview = ({
   item,
   isCopy,
   kind,
-  links,
   onSaveCopy,
   original,
 }: ReadyProps) => {
   const player = { item, onSaveCopy, url: original.url };
-  if (kind === "image") {
-    return (
-      <ImagePreview
-        item={item}
-        links={links}
-        note={null}
-        source={original.url}
-      />
-    );
-  }
   if (kind === "video") {
     return (
       // Keyed by source: a fresh player (and error state) for the copy.
@@ -187,13 +176,32 @@ export const Preview = ({ item, links, onSaveCopy }: PreviewProps) => {
       </PreviewNotice>
     );
   }
+  const missing = hasMediaFile(item)
+    ? t("preview.missing")
+    : t("missing.preview", { name: fileNameOfPath(item.originalName ?? "") });
+  const note = original.status === "missing" ? missing : t("preview.loading");
+  const isReady = original.status === "ready";
+  const picture = isReady ? original.url : item.thumbnailDataUrl;
+  if (kind === "image" && picture && original.status !== "deferred") {
+    // One stage for the thumbnail and the original that takes its place, so
+    // what is zoomed into meanwhile stays. Only a file whose row does not say
+    // how large it is starts anew: the thumbnail has told its own size.
+    return (
+      <ImagePreview
+        item={item}
+        key={item.width && item.height ? item.id : picture}
+        links={links}
+        note={isReady ? null : note}
+        source={picture}
+      />
+    );
+  }
   if (original.status === "ready") {
     return (
       <ReadyPreview
         isCopy={copy !== null}
         item={item}
         kind={kind}
-        links={links}
         onSaveCopy={onSaveCopy}
         original={original}
       />
@@ -216,20 +224,6 @@ export const Preview = ({ item, links, onSaveCopy }: PreviewProps) => {
           {t("preview.large", { size: formatBytes(item.byteSize, locale) })}
         </p>
       </PreviewNotice>
-    );
-  }
-  const missing = hasMediaFile(item)
-    ? t("preview.missing")
-    : t("missing.preview", { name: fileNameOfPath(item.originalName ?? "") });
-  const note = original.status === "missing" ? missing : t("preview.loading");
-  if (kind === "image" && item.thumbnailDataUrl) {
-    return (
-      <ImagePreview
-        item={item}
-        links={links}
-        note={note}
-        source={item.thumbnailDataUrl}
-      />
     );
   }
   return (

@@ -303,6 +303,8 @@ export default {
     volatile: "Nada é guardado de forma permanente",
   },
   where: {
+    account:
+      "Fica na sua conta. Por enquanto, fotos e documentos ficam só neste navegador.",
     browserRisk:
       "Salvo como arquivo, o projeto fica guardado mesmo que os dados do navegador sejam apagados algum dia.",
     browser:

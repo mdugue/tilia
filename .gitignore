@@ -32,3 +32,6 @@ apps/desktop/src-tauri/gen
 # End-to-end tests: screenshots and accessibility trees of failed tests
 apps/web/e2e/.artifacts
 .vercel
+
+# Urahn Atelier: the databases of `vite dev`
+apps/atelier/.data

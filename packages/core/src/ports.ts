@@ -99,7 +99,7 @@ export interface ProjectRef {
   /** What its folder is called, where that is not the project's name. */
   folderName?: string;
   /** Where the project lives; shown to the user. */
-  location: "opfs" | "folder";
+  location: "opfs" | "folder" | "account";
   updatedAt?: number;
 }
 
@@ -212,9 +212,10 @@ export interface UrahnPlatform {
   kind: "web" | "desktop";
   /**
    * Where browser-managed projects are kept. `memory` means nothing
-   * survives a reload (e.g. private browsing); absent until known.
+   * survives a reload (e.g. private browsing), `account` that new ones go to
+   * an account on a server (Urahn Atelier); absent until known.
    */
-  persistence?: "opfs" | "memory";
+  persistence?: "opfs" | "memory" | "account";
   /**
    * Whether the browser has promised not to evict this origin's storage on
    * its own (`navigator.storage.persisted()`). Absent where the question
