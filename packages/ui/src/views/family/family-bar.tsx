@@ -149,7 +149,12 @@ export const FamilyBar = ({
   const steps = useFindSteps();
   const wanted = useSearchLine((state) => state.open);
   if (editing) {
-    return <LensSwitch />;
+    return (
+      <>
+        <LensSwitch />
+        <LensRow />
+      </>
+    );
   }
   const narrowed = canReset || year !== null;
   const open = !mobile || wanted || narrowed;

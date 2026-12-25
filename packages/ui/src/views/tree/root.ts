@@ -1,4 +1,3 @@
-import { personToShow } from "@urahn/core";
 import { UserRoundPlusIcon } from "lucide-react";
 import { useCallback, useEffect } from "react";
 import type { MouseEvent } from "react";
@@ -16,10 +15,12 @@ import { setTreeRoot, useApp, useSnapshot } from "../../state/app";
 import {
   currentRoute,
   formatRoute,
+  isEditableLens,
   isEditRoute,
   isTreeEdit,
   lastingLook,
   navigate,
+  needsPerson,
   parseRoute,
   readdress,
   lensOf,
@@ -39,38 +40,44 @@ export const useTreeEditing = (): boolean => isTreeEdit(useRoute());
 export const useLens = (): Lens => lensOf(useRoute()) ?? "graph";
 
 /**
- * The person the tree page is built around: the one the link names, else
- * the one last shown, else the home person. A linked person becomes the
- * remembered one, so the page reopens where it was left.
+ * The person chosen in "Familie", or `null` for everybody (ADR 020): the one
+ * the address of a picture names. A list has nobody in its address and marks
+ * whoever was chosen last, and so does every page outside. Nobody is ever
+ * put in the centre who was not chosen.
  */
 export const useTreeRootId = (): string | null => {
   const snapshot = useSnapshot();
   const route = useRoute();
   const stored = useApp((state) => state.treeRootId);
   const linked = route.view === "family" ? route.id : undefined;
-  const linkedId = linked && snapshot.persons.has(linked) ? linked : null;
+  const known = (id: string | null | undefined): string | null =>
+    id && snapshot.persons.has(id) ? id : null;
+  const linkedId = known(linked);
+  const chosenId = known(stored);
+  const lens = lensOf(route);
+  const inPicture =
+    route.view === "family" && route.mode !== undefined && lens !== "list";
   useEffect(() => {
-    if (linkedId && linkedId !== stored) {
+    if (inPicture && linkedId !== stored) {
       setTreeRoot(linkedId);
     }
-  }, [linkedId, stored]);
-  const rootId = personToShow(snapshot, linkedId, stored);
-  // An address without a person gets the one that is shown: Back from the
-  // next person's tree then leads to this one, not to whoever was last.
-  // A list names nobody, only which lens it is.
-  const lens = lensOf(route);
+  }, [inPicture, linkedId, stored]);
+  // `#/family` gets the lens and the person it opens with, so that Back
+  // leads to them again. A person who is gone leaves the address.
   const bare =
     route.view === "family" &&
-    (route.mode === undefined || (lens !== "list" && linkedId === null))
+    (route.mode === undefined || (linked && linkedId === null))
       ? route
       : null;
   useEffect(() => {
-    if (bare && lens && rootId) {
-      const id = lens === "list" ? undefined : rootId;
-      readdress(bare, { ...bare, id, mode: lens });
+    if (bare && lens) {
+      const id = lens === "list" ? null : (linkedId ?? chosenId);
+      // Opened anew it shows everybody, not a question for a person.
+      const mode = id === null && needsPerson(lens) ? "graph" : lens;
+      readdress(bare, { ...bare, id: id ?? undefined, mode });
     }
-  }, [bare, lens, rootId]);
-  return rootId;
+  }, [bare, lens, linkedId, chosenId]);
+  return inPicture ? linkedId : (linkedId ?? chosenId);
 };
 
 /**
@@ -85,6 +92,16 @@ export const useTreeHref = (): ((personId: string) => string) => {
     (personId) =>
       formatRoute({ all, edit, id: personId, mode, view: "family", year }),
     [all, edit, mode, year]
+  );
+};
+
+/** The way out of the whole family: to the tree around one person. */
+export const useTreeAround = (): ((personId: string) => string) => {
+  const { year } = lastingLook(useRoute());
+  return useCallback(
+    (personId) =>
+      formatRoute({ id: personId, mode: "graph", view: "family", year }),
+    [year]
   );
 };
 
@@ -194,6 +211,7 @@ export const followTreeLink = (event: MouseEvent<HTMLAnchorElement>): void => {
 /** Builds the tree around a person, in the given or the current variant. */
 export const showInTree = (personId: string, mode?: Lens): void => {
   const route = currentRoute();
+  const look = lastingLook(route);
   const current = route.view === "family" ? route : undefined;
   if (current && !mode && lensOf(current) === "list") {
     // The list has no picture to build anew: it marks and shows the row.
@@ -203,12 +221,12 @@ export const showInTree = (personId: string, mode?: Lens): void => {
   const shown = mode ?? current?.mode;
   const tree: Route = {
     // Asked for by name, the tree is the one around the person.
-    all: mode ? undefined : current?.all,
+    all: mode ? undefined : look.all,
     edit: current?.edit,
     id: personId,
     mode: shown,
     view: "family",
-    year: current?.year,
+    year: look.year,
   };
   const place = treePlace(shown);
   const fromProfile =
@@ -221,6 +239,21 @@ export const showInTree = (personId: string, mode?: Lens): void => {
     void openTree(tree, personId, place);
   } else {
     closeIntoTree(tree, personId, place);
+  }
+};
+
+/** Back to everybody, through the lens that is looked through. */
+export const showEverybody = (): void => {
+  const route = currentRoute();
+  const lens = lensOf(route);
+  if (route.view === "family" && lens && lens !== "list") {
+    navigate({
+      mode: isEditableLens(lens) ? "graph" : lens,
+      view: "family",
+      year: route.year,
+    });
+  } else {
+    setTreeRoot(null);
   }
 };
 

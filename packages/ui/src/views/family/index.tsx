@@ -16,10 +16,12 @@ import { PaneSwap } from "../../components/morph";
 import { Page } from "../../components/page";
 import { RootPersonButton } from "../../components/person-picker/root-button";
 import { useTranslation } from "../../i18n";
+import { useSnapshot } from "../../state/app";
 import {
   isEditableLens,
   lensOf,
   navigate,
+  needsPerson,
   pictureOf,
   useRoute,
 } from "../../state/router";
@@ -33,7 +35,13 @@ import {
   useTreeEditSession,
 } from "../tree/edit";
 import { TreeKeys } from "../tree/keys";
-import { showInTree, useTreeEditing, useTreeRootId } from "../tree/root";
+import {
+  showEverybody,
+  showInTree,
+  useTreeEditing,
+  useTreeRootId,
+} from "../tree/root";
+import { ChoosePerson } from "./choose-person";
 import type { LensChrome } from "./chrome";
 import { ClockProvider } from "./clock";
 import { FamilyBar } from "./family-bar";
@@ -74,10 +82,31 @@ const paneOf = (picture: string): string =>
 interface LensProps {
   chrome: LensChrome;
   picture: string;
-  rootId: string;
+  /** The chosen person; everybody without one. */
+  rootId: string | null;
 }
 
-const LensPane = ({ chrome, picture, rootId }: LensProps) => {
+/** The forms of the tree that are drawn around a person. */
+const AroundPerson = ({ chrome, picture, rootId }: LensProps) => {
+  if (picture === "circle" || picture === "fan" || picture === "pedigree") {
+    if (rootId === null) {
+      return <ChoosePerson chrome={chrome} form={picture} />;
+    }
+    return picture === "circle" ? (
+      <CirclePage chrome={chrome} rootId={rootId} />
+    ) : (
+      <ChartPage chrome={chrome} mode={picture} rootId={rootId} />
+    );
+  }
+  return rootId === null ? (
+    <EveryonePage chrome={chrome} rootId={null} />
+  ) : (
+    <GraphPage chrome={chrome} focusId={rootId} />
+  );
+};
+
+const LensPane = (props: LensProps) => {
+  const { chrome, picture, rootId } = props;
   const route = useRoute();
   switch (picture) {
     case "list": {
@@ -90,21 +119,14 @@ const LensPane = ({ chrome, picture, rootId }: LensProps) => {
     case "all": {
       return <EveryonePage chrome={chrome} rootId={rootId} />;
     }
-    case "circle": {
-      return <CirclePage chrome={chrome} rootId={rootId} />;
-    }
     case "map": {
       return <MapPage chrome={chrome} rootId={rootId} />;
     }
     case "time": {
       return <TimePage chrome={chrome} rootId={rootId} />;
     }
-    case "fan":
-    case "pedigree": {
-      return <ChartPage chrome={chrome} mode={picture} rootId={rootId} />;
-    }
     default: {
-      return <GraphPage chrome={chrome} focusId={rootId} />;
+      return <AroundPerson {...props} />;
     }
   }
 };
@@ -152,7 +174,7 @@ const PosterLink = ({
   rootId,
 }: {
   picture: string;
-  rootId: string;
+  rootId: string | null;
 }) => {
   const { t } = useTranslation("persons");
   const poster = POSTER_OF[picture];
@@ -161,7 +183,7 @@ const PosterLink = ({
       className="max-md:hidden"
       label={t("detail.showAsPoster")}
       onClick={() => {
-        navigate({ ...poster, id: rootId, view: "poster" });
+        navigate({ ...poster, id: rootId ?? undefined, view: "poster" });
       }}
     >
       <FrameIcon aria-hidden="true" />
@@ -170,7 +192,7 @@ const PosterLink = ({
 };
 
 /** One lens under the header they share. */
-const Lens = ({ rootId }: { rootId: string }) => {
+const Lens = ({ rootId }: { rootId: string | null }) => {
   const { t } = useTranslation("shell");
   const { t: tr } = useTranslation("registers");
   const route = useRoute();
@@ -179,6 +201,7 @@ const Lens = ({ rootId }: { rootId: string }) => {
   const { rows, visible } = useFamilyFilter();
   const picture = pictureOf(route) ?? "graph";
   const lens = lensOf(route) ?? "graph";
+  const asks = rootId === null && needsPerson(lens);
   const title = editing ? t("tree.editTitle") : t("nav.family");
   const count =
     visible.length < rows.length
@@ -188,25 +211,40 @@ const Lens = ({ rootId }: { rootId: string }) => {
     actions: (
       <>
         {editing ? <ActionBar actions={session.actions} label={title} /> : null}
-        {editing ? null : <PosterLink picture={picture} rootId={rootId} />}
-        {editing || !isEditableLens(lens) || picture === "all" ? null : (
+        {editing || asks ? null : (
+          <PosterLink picture={picture} rootId={rootId} />
+        )}
+        {editing ||
+        asks ||
+        !isEditableLens(lens) ||
+        picture === "all" ? null : (
           <TreeEditButton />
         )}
       </>
     ),
-    // The list is built around nobody.
-    lead:
-      lens === "list" ? null : (
-        <RootPersonButton
-          label={t("tree.changeRoot")}
-          onChange={showInTree}
-          personId={rootId}
-        />
-      ),
+    // Whoever was chosen, in every lens, and the way back to everybody.
+    lead: rootId ? (
+      <RootPersonButton
+        className="urahn-appear"
+        clear={
+          editing
+            ? undefined
+            : { label: t("tree.everybody"), handleClear: showEverybody }
+        }
+        label={t("tree.changeRoot")}
+        onChange={showInTree}
+        personId={rootId}
+      />
+    ) : null,
     ownSearch: true,
     // Save joins the header while editing: the person then keeps a line.
     stack: true,
-    subtitle: editing ? session.status : count,
+    subtitle: editing ? (
+      session.status
+    ) : (
+      // A phone has room for the count or for the chosen person.
+      <span className={rootId ? "max-md:sr-only" : undefined}>{count}</span>
+    ),
     title,
     toolbar: <FamilyBar />,
   };
@@ -216,7 +254,7 @@ const Lens = ({ rootId }: { rootId: string }) => {
   return (
     <div className="flex h-full flex-col">
       <LitPersons />
-      <PaneSwap key={paneOf(picture)}>
+      <PaneSwap key={asks ? "choose" : paneOf(picture)}>
         <div className="relative min-h-0 flex-1">
           <LensPane chrome={chrome} picture={picture} rootId={rootId} />
         </div>
@@ -229,14 +267,15 @@ const Lens = ({ rootId }: { rootId: string }) => {
 };
 
 /**
- * "Familie": everybody in the project, seen through one of the lenses (list,
- * tree, fan, pedigree, circle, map, time). They share the person in the
- * centre, the filter and the year, so changing the lens changes the view and
- * nothing else (ADR 020).
+ * "Familie": everybody in the project, seen as a list, a tree, a map or
+ * through time. They share the chosen person, the filter and the year, so
+ * changing the lens changes the view and nothing else (ADR 020). Nobody is
+ * chosen at the start; the forms of the tree that need a person ask.
  */
 export const FamilyView = () => {
   const rootId = useTreeRootId();
-  if (!rootId) {
+  const { persons } = useSnapshot();
+  if (persons.size === 0) {
     return <NobodyYet />;
   }
   return (

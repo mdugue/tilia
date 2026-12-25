@@ -118,11 +118,8 @@ export default {
     retry: "Try again",
   },
   all: {
-    everyone: "Everyone",
     label_one: "The whole tree, {{count, number}} person",
     label_other: "The whole tree, {{count, number}} people",
-    near: "Nearby",
-    reach: "How much is shown",
   },
   found: {
     inside: "{{found}} of {{count, number}} matches shown",
@@ -135,6 +132,7 @@ export default {
   },
   time: {
     apart: "Not connected to {{name}}",
+    born: "Born {{from}} to {{to}}",
     fewer: "Show fewer",
     more: "{{count, number}} more",
     own: "{{name}}’s generation",
@@ -150,6 +148,8 @@ export default {
     show: "Years",
   },
   map: {
+    atPlace: "At this place",
+    labelAll: "Map of the family",
     around: "{{place}} and nearby",
     allTimes: "All times",
     empty: "No places on the map yet",

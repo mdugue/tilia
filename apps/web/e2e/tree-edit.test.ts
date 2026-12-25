@@ -12,6 +12,7 @@ import {
   pageTitle,
 } from "./harness/query";
 import {
+  chooseTreeForm,
   createPerson,
   discardChanges,
   expectChanges,
@@ -86,7 +87,7 @@ e2e(
     await createPerson(page, t("families:link.title.parent"), "Erika Wolf");
     await expectChanges(page, 1);
 
-    await byRole(page, "radio", t("shell:tree.modes.pedigree")).click();
+    await chooseTreeForm(page, "pedigree");
     await expectChanges(page, 1);
     await chartPerson(page, "Erika Wolf").click();
     await expect(parentPlace(page, "Erika Wolf")).toHaveCount(2);

@@ -163,7 +163,7 @@ export default {
     noPersons: "Dieses Projekt ist noch leer.",
     noPersonsHint:
       "Füge die erste Person hinzu oder importiere eine GEDCOM-Datei.",
-    openTree: "Im Stammbaum zeigen",
+    openTree: "Stammbaum ansehen",
     quickAdd: "Erste Person hinzufügen",
     stats: {
       families: "Familien",
@@ -338,7 +338,8 @@ export default {
       circle: "Umfeld",
       map: "Karte",
       time: "Zeit",
-      all: "Alle als Punkte zeigen",
+      all: "Ganze Familie zeigen",
+      around: "Stammbaum einer Person",
       move: "Zur nächsten Person",
       root: "Zur Ausgangsperson machen",
       preview: "Vorschau ein- oder ausblenden",
@@ -376,6 +377,31 @@ export default {
     title: "Zuletzt angesehen",
   },
   tree: {
+    choose: "Um wen soll es gehen?",
+    everybody: "Wieder alle zeigen",
+    form: "Form des Baums",
+    forms: {
+      all: {
+        hint: "Alle auf einem Bild",
+        name: "Ganze Familie",
+      },
+      circle: {
+        hint: "Paten, Trauzeugen, Freunde und Nachbarn einer Person",
+        name: "Umfeld",
+      },
+      fan: {
+        hint: "Die Vorfahren einer Person im Halbkreis",
+        name: "Fächer",
+      },
+      graph: {
+        hint: "Eltern, Geschwister, Partner und Kinder einer Person",
+        name: "Stammbaum",
+      },
+      pedigree: {
+        hint: "Die Vorfahren einer Person, Generation für Generation",
+        name: "Ahnentafel",
+      },
+    },
     changeRoot: "Ausgangsperson wechseln",
     editTitle: "Stammbaum bearbeiten",
     empty: "Dieses Projekt ist noch leer",

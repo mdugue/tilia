@@ -1,7 +1,7 @@
 import { useLocale, useTranslation } from "../../i18n";
 import { useTreeEditing, useTreeRootId } from "../tree/root";
 import { useHits } from "./lit";
-import { showAll } from "./reach";
+import { showTreeForm } from "./reach";
 
 /**
  * Over a picture around a person: how many of those searched for are in it,
@@ -36,7 +36,7 @@ export const PictureTop = ({
         <button
           className="text-foreground font-medium underline-offset-2 hover:underline"
           onClick={() => {
-            showAll(true, rootId);
+            showTreeForm("all", rootId);
           }}
           type="button"
         >

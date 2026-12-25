@@ -7,26 +7,58 @@ import type { Groups } from "../poster/everyone/groups";
 import { kinOf } from "../poster/everyone/kin";
 
 /*
- * Everybody of a tree as dots (ADR 020): the net the poster "Alle" draws
- * (`views/poster/everyone`), with room for a dot instead of a name. Partners
+ * Everybody of a tree (ADR 020): the net the poster "Alle" draws
+ * (`views/poster/everyone`). A small family stands there by face and name, a
+ * large one as dots. Partners
  * without a family of their own stand under the one they married.
  */
 
-/** The room of one person, in canvas units; a dot is smaller. */
-const CELL = 12;
-/** Where the dot stands in it: on the line that joins partners. */
-const MIDDLE = 8.5;
-/** From a person to the partner under them. */
-const NEXT = 9;
-const ROW_GAP = 20;
-/** Brothers and sisters without a family, one under the other. */
-const PILE = 8;
-/** Between two families that are not joined. */
-const NET_GAP = 48;
-/** Between persons who are joined to nobody. */
-const LONE_GAP = 8;
-/** About how much wider than high the frame is. */
-const SHAPE = 1.7;
+/** The room things take, in canvas units. */
+interface Room {
+  /** The width of one person; a dot or a face is smaller. */
+  cell: number;
+  /** The height of one, with the name below a face. */
+  high: number;
+  /** Where the dot stands in it: on the line that joins partners. */
+  middle: number;
+  /** From a person to the partner under them. */
+  next: number;
+  rowGap: number;
+  /** Brothers and sisters without a family, one under the other. */
+  pile: number;
+  /** Between two families that are not joined. */
+  netGap: number;
+  /** Between persons who are joined to nobody. */
+  loneGap: number;
+}
+
+const DOTS: Room = {
+  cell: 12,
+  high: 12,
+  loneGap: 8,
+  middle: 8.5,
+  netGap: 48,
+  next: 9,
+  pile: 8,
+  rowGap: 20,
+};
+/** A small family has room for faces, each with a name under it. */
+const FACES: Room = {
+  cell: 104,
+  high: 90,
+  loneGap: 12,
+  middle: 20,
+  netGap: 72,
+  next: 92,
+  pile: 3,
+  rowGap: 34,
+};
+/** Up to so many persons are shown by face and name. */
+const NAMED = 150;
+
+/** About how much wider than high the frame is: a window, and a phone. */
+export const WIDE_SHAPE = 1.7;
+export const PHONE_SHAPE = 0.6;
 /** So many of the largest nets are tried side by side. */
 const TRIES = 24;
 
@@ -49,20 +81,23 @@ export interface Everyone {
   threads: Thread[];
   width: number;
   height: number;
+  /** Whether there is room for faces and names instead of dots. */
+  named: boolean;
 }
 
 /** A net at its place, its lines led into the middle of the dots. */
 const placed = (
   net: Net,
   groups: Groups,
+  room: Room,
   left: number,
   top: number
 ): Pick<Everyone, "dots" | "threads"> => {
   const dots = net.boxes.flatMap(({ id, x, y }) =>
     [id, ...(groups.boxes.get(id)?.partners ?? [])].map((personId, index) => ({
       personId,
-      x: left + x + CELL / 2,
-      y: top + y + MIDDLE + index * NEXT,
+      x: left + x + room.cell / 2,
+      y: top + y + room.middle + index * room.next,
     }))
   );
   const threads = net.lines.map(({ of, points, rail, to }): Thread => {
@@ -73,12 +108,12 @@ const placed = (
       const level = path.length === 2 && first[1] === last[1];
       if (level && !rail) {
         // Between two partners who stand side by side.
-        first[0] -= CELL / 2;
-        last[0] += CELL / 2;
+        first[0] -= room.cell / 2;
+        last[0] += room.cell / 2;
       } else if (rail) {
-        last[0] += CELL / 2;
+        last[0] += room.cell / 2;
       } else {
-        last[1] += MIDDLE;
+        last[1] += room.middle;
       }
     }
     return {
@@ -97,7 +132,11 @@ interface Shelf {
 }
 
 /** The nets side by side in rows no wider than `most`, in the order given. */
-const inShelves = (nets: readonly Net[], most: number): Shelf => {
+const inShelves = (
+  nets: readonly Net[],
+  most: number,
+  { loneGap, netGap }: Room
+): Shelf => {
   const shelf: Shelf = { height: 0, spots: [], width: 0 };
   let left = 0;
   let top = 0;
@@ -110,7 +149,7 @@ const inShelves = (nets: readonly Net[], most: number): Shelf => {
     shelf.spots.push({ left, net, top });
     shelf.width = Math.max(shelf.width, left + net.width);
     shelf.height = Math.max(shelf.height, top + net.height);
-    const gap = net.boxes.length > 1 ? NET_GAP : LONE_GAP;
+    const gap = net.boxes.length > 1 ? netGap : loneGap;
     left += net.width + gap;
     foot = Math.max(foot, top + net.height + gap);
   }
@@ -118,26 +157,31 @@ const inShelves = (nets: readonly Net[], most: number): Shelf => {
 };
 
 /** How large it can be shown in a frame of the usual shape. */
-const sizeOf = ({ width, height }: Shelf): number =>
-  Math.min(SHAPE / Math.max(width, 1), 1 / Math.max(height, 1));
+const sizeOf = ({ width, height }: Shelf, shape: number): number =>
+  Math.min(shape / Math.max(width, 1), 1 / Math.max(height, 1));
 
 /** The largest net first, the others beside and below it as it suits the frame. */
-const packed = (nets: readonly Net[], groups: Groups): Everyone => {
+const packed = (
+  nets: readonly Net[],
+  groups: Groups,
+  room: Room,
+  shape: number
+): Omit<Everyone, "named"> => {
   const ordered = nets
     .filter(({ boxes }) => boxes.length > 0)
     .toSorted((a, b) => b.width * b.height - a.width * a.height);
   let most = 0;
   let best: Shelf | null = null;
   for (const net of ordered.slice(0, TRIES)) {
-    most += net.width + NET_GAP;
-    const shelf = inShelves(ordered, most);
-    if (!best || sizeOf(shelf) > sizeOf(best)) {
+    most += net.width + room.netGap;
+    const shelf = inShelves(ordered, most, room);
+    if (!best || sizeOf(shelf, shape) > sizeOf(best, shape)) {
       best = shelf;
     }
   }
-  const { height, spots, width } = best ?? inShelves(ordered, most);
+  const { height, spots, width } = best ?? inShelves(ordered, most, room);
   const parts = spots.map(({ left, net, top }) =>
-    placed(net, groups, left, top)
+    placed(net, groups, room, left, top)
   );
   return {
     dots: parts.flatMap(({ dots }) => dots),
@@ -151,11 +195,25 @@ export const groupsOfTree = (snapshot: TreeSnapshot): Groups =>
   groupsOf(kinOf(snapshot));
 
 /** Takes about half a second for 3,000 persons: large trees ask the worker. */
-export const layoutGroups = (groups: Groups): Everyone => {
-  const heightOf = (boxId: string): number =>
-    CELL + (groups.boxes.get(boxId)?.partners.length ?? 0) * NEXT;
-  const nets = netsOf(groups, { boxWidth: CELL, heightOf, rowGap: ROW_GAP });
-  return packed(nets(PILE), groups);
+export const layoutGroups = (
+  groups: Groups,
+  /** How much wider than high the frame is it should suit. */
+  shape = WIDE_SHAPE
+): Everyone => {
+  const partnersIn = (boxId: string): number =>
+    groups.boxes.get(boxId)?.partners.length ?? 0;
+  let persons = 0;
+  for (const boxId of groups.boxes.keys()) {
+    persons += 1 + partnersIn(boxId);
+  }
+  const named = persons <= NAMED;
+  const room = named ? FACES : DOTS;
+  const nets = netsOf(groups, {
+    boxWidth: room.cell,
+    heightOf: (boxId) => room.high + partnersIn(boxId) * room.next,
+    rowGap: room.rowGap,
+  });
+  return { ...packed(nets(room.pile), groups, room, shape), named };
 };
 
 /** The dot nearest to a point, no further away than `reach`. */

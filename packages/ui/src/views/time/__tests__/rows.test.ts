@@ -68,6 +68,28 @@ describe("lives by generation", () => {
     );
   });
 
+  test("by birth while nobody is chosen, and everybody has a row", async () => {
+    const { lives, names, snapshot } = await treeWithIds(FAMILIES, BORN);
+    const rows = rowsOf(snapshot, null, lives, new Set());
+    expect(
+      rows.map((row) =>
+        row.kind === "life" ? names.get(row.personId) : row.generation
+      )
+    ).toEqual([
+      1800,
+      "Otto",
+      1850,
+      "Emma",
+      "Karl",
+      "Lena",
+      "Rosa",
+      1900,
+      "Fremd",
+      "Paul",
+      "Kind",
+    ]);
+  });
+
   test("many who are far away stand together until they are asked for", async () => {
     const cousins = Array.from({ length: 12 }, (_, index) => `Vetter${index}`);
     const { idOf, lives, snapshot } = await treeWithIds(

@@ -89,8 +89,6 @@ const PROJECT_KEY_PREFIXES = {
   firstSteps: "tilia.firstSteps.",
   /** The filters of the registers. */
   filters: "tilia.filters.",
-  /** The person the tree was last built around. */
-  focus: "tilia.focus.",
   /** The project's name as it was last seen, for lists of projects. */
   name: "tilia.name.",
   /** Persons recently chosen in a picker. */

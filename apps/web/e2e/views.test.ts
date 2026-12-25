@@ -19,6 +19,7 @@ import {
 } from "./harness/query";
 import {
   choose,
+  chooseTreeForm,
   openEditPage,
   openRoute,
   pickPerson,
@@ -145,15 +146,19 @@ e2e("a person is edited on a phone", { viewport: PHONE }, async (app) => {
 });
 
 e2e(
-  "a phone changes the lens with one tap",
+  "a phone changes the lens with one tap, and a fan asks whom it is about",
   { viewport: PHONE },
   async (app) => {
     const { page } = app;
     await openRoute(app, "/family", t("shell:nav.family"));
-    const fan = byRole(page, "radio", t("shell:tree.modes.fan"));
-    await fan.click();
-    await expect(fan).toBeChecked();
-    await expect.poll(() => routeOf(page)).toMatch(/^\/family\/fan/u);
+    const time = byRole(page, "radio", t("shell:tree.modes.time"));
+    await time.click();
+    await expect(time).toBeChecked();
+    await expect.poll(() => routeOf(page)).toBe("/family/time");
+    await byRole(page, "radio", t("shell:tree.modes.graph")).click();
+    await chooseTreeForm(page, "fan");
+    await expect(byRole(page, "heading", t("shell:tree.choose"))).toBeVisible();
+    await expect.poll(() => routeOf(page)).toBe("/family/fan");
   }
 );
 
@@ -258,7 +263,7 @@ e2e("the circle of a person is a kind of tree", async (app) => {
     page.getByText(t("graph:circle.size", { count: 3 })).first()
   ).toBeAttached();
 
-  await byRole(page, "radio", t("shell:tree.modes.circle")).click();
+  await chooseTreeForm(page, "circle");
   const circle = byRole(page, "group", t("graph:circle.label", { name }));
   await expect(circle).toBeVisible();
   // The neighbour of the marriage entry has no person yet: a name only.

@@ -9,7 +9,7 @@ import {
   region,
   status,
 } from "./harness/query";
-import { openRoute } from "./harness/steps";
+import { chooseTreeForm, openRoute } from "./harness/steps";
 import { t } from "./harness/text";
 
 // "Familie": the list, the trees, the map and the time are ways to look at
@@ -35,18 +35,48 @@ e2e("a search goes along from the list into the tree", async (app) => {
 
   await byRole(page, "radio", t("shell:tree.modes.graph")).click();
   await expect(search).toHaveValue(EMILIE);
-  // The tree keeps those who were not searched for, and says who is further away.
-  await expect(
-    byRole(page, "group", t("graph:canvas.label", { name: SABINE }))
-  ).toBeVisible();
-  await button(page, t("graph:found.showAll")).click();
+  // Everybody stays in the tree; whoever is pressed there gets one of their own.
   const everyone = byRole(
     page,
     "group",
     t("graph:all.label", { count: DEMO_PERSONS })
   );
   await linkStarting(everyone, EMILIE).click();
-  await expect.poll(() => routeOf(page)).toContain(app.demo.personId(EMILIE));
+  await expect
+    .poll(() => routeOf(page))
+    .toBe(`/family/graph/${app.demo.personId(EMILIE)}`);
+});
+
+e2e("the family opens with everybody, and nobody is chosen", async (app) => {
+  const page = await openRoute(app, "/family/graph", t("shell:nav.family"));
+  await expect(
+    byRole(page, "group", t("graph:all.label", { count: DEMO_PERSONS }))
+  ).toBeVisible();
+  const everybody = button(page, t("shell:tree.everybody"));
+  await expect(everybody).toHaveCount(0);
+  await byRole(page, "radio", t("shell:tree.modes.time")).click();
+  const lives = region(page, t("graph:time.label"));
+  await expect(linkStarting(lives, EMILIE)).toBeVisible();
+  await expect(everybody).toHaveCount(0);
+});
+
+e2e("a pedigree asks for its person, who can be let go again", async (app) => {
+  const page = await openRoute(app, "/family/graph", t("shell:nav.family"));
+  await chooseTreeForm(page, "pedigree");
+  await expect(byRole(page, "heading", t("shell:tree.choose"))).toBeVisible();
+  await page.getByRole("combobox").fill(EMILIE);
+  await page.getByRole("option", { name: /Lindner, Emilie/u }).click();
+  await expect
+    .poll(() => routeOf(page))
+    .toBe(`/family/pedigree/${app.demo.personId(EMILIE)}`);
+
+  // The person goes along until somebody wants to see everybody again.
+  await byRole(page, "radio", t("shell:tree.modes.time")).click();
+  await expect
+    .poll(() => routeOf(page))
+    .toBe(`/family/time/${app.demo.personId(EMILIE)}`);
+  await button(page, t("shell:tree.everybody")).click();
+  await expect.poll(() => routeOf(page)).toBe("/family/time");
 });
 
 e2e(

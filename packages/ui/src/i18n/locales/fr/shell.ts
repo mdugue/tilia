@@ -164,7 +164,7 @@ export default {
     noPersons: "Ce projet est encore vide.",
     noPersonsHint:
       "Ajoutez une première personne ou importez un fichier GEDCOM.",
-    openTree: "Afficher dans l’arbre",
+    openTree: "Voir l’arbre",
     quickAdd: "Ajouter la première personne",
     stats: {
       families: "Familles",
@@ -341,7 +341,8 @@ export default {
       circle: "Entourage",
       map: "Carte",
       time: "Temps",
-      all: "Afficher tout le monde en points",
+      all: "Afficher toute la famille",
+      around: "Arbre d’une personne",
       move: "Vers la personne suivante",
       root: "Choisir comme personne de départ",
       preview: "Afficher ou masquer l’aperçu",
@@ -379,6 +380,31 @@ export default {
     title: "Consultés récemment",
   },
   tree: {
+    choose: "De qui s’agit-il ?",
+    everybody: "Afficher à nouveau tout le monde",
+    form: "Forme de l’arbre",
+    forms: {
+      all: {
+        hint: "Tout le monde sur une seule image",
+        name: "Toute la famille",
+      },
+      circle: {
+        hint: "Parrains, témoins, amis et voisins d’une personne",
+        name: "Entourage",
+      },
+      fan: {
+        hint: "Les ancêtres d’une personne en demi-cercle",
+        name: "Éventail",
+      },
+      graph: {
+        hint: "Parents, frères et sœurs, partenaires et enfants d’une personne",
+        name: "Arbre généalogique",
+      },
+      pedigree: {
+        hint: "Les ancêtres d’une personne, génération par génération",
+        name: "Ascendance",
+      },
+    },
     changeRoot: "Changer de personne de départ",
     editTitle: "Modifier l’arbre",
     empty: "Ce projet est encore vide",

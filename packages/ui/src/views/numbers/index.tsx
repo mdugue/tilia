@@ -820,7 +820,7 @@ const Numbers = () => {
 export const NumbersView = () => {
   const rootId = useTreeRootId();
   return (
-    <FamilyFilterProvider rootId={rootId ?? ""}>
+    <FamilyFilterProvider rootId={rootId}>
       <Numbers />
     </FamilyFilterProvider>
   );

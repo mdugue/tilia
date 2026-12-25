@@ -119,11 +119,8 @@ export default {
     retry: "Erneut versuchen",
   },
   all: {
-    everyone: "Alle",
     label_one: "Der ganze Stammbaum, {{count, number}} Person",
     label_other: "Der ganze Stammbaum, {{count, number}} Personen",
-    near: "Umgebung",
-    reach: "Wie viel zu sehen ist",
   },
   found: {
     inside: "{{found}} von {{count, number}} Treffern im Bild",
@@ -136,6 +133,7 @@ export default {
   },
   time: {
     apart: "Ohne Verbindung zu {{name}}",
+    born: "Geboren {{from}} bis {{to}}",
     fewer: "Weniger zeigen",
     more: "{{count, number}} weitere",
     own: "Generation von {{name}}",
@@ -150,6 +148,8 @@ export default {
     show: "Jahre",
   },
   map: {
+    atPlace: "An diesem Ort",
+    labelAll: "Karte der Familie",
     around: "{{place}} und Umgebung",
     allTimes: "Alle Zeiten",
     empty: "Noch keine Orte auf der Karte",

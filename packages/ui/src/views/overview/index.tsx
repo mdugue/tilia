@@ -31,7 +31,7 @@ import { formatRoute, navigate, registerRoute } from "../../state/router";
 import type { ListSection } from "../../state/router";
 import { openNewPerson } from "../../state/ui";
 import { FirstSteps, ImportOffer, useFirstSteps } from "../first-steps";
-import { followTreeLink, showInTree, useTreeAhead } from "../tree/root";
+import { followTreeLink } from "../tree/root";
 import { FamilyBandChart } from "./band";
 import { Figures } from "./figures";
 import { Upcoming } from "./upcoming";
@@ -162,7 +162,6 @@ export const OverviewView = () => {
   );
   const firstSteps = useFirstSteps();
   // "Im Stammbaum zeigen" is the way on from here: its tree is laid out ahead.
-  useTreeAhead(homeId);
 
   if (snapshot.persons.size === 0 && firstSteps) {
     return (
@@ -243,11 +242,7 @@ export const OverviewView = () => {
             <div className="flex pt-1">
               <Button
                 onClick={() => {
-                  if (homeId) {
-                    showInTree(homeId, "graph");
-                  } else {
-                    navigate({ view: "family" });
-                  }
+                  navigate({ mode: "graph", view: "family" });
                 }}
               >
                 <NetworkIcon aria-hidden="true" />

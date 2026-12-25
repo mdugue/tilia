@@ -22,6 +22,27 @@ import {
 } from "./query";
 import { t } from "./text";
 
+type TreeForm = "all" | "circle" | "fan" | "graph" | "pedigree";
+export const treeForm = (page: Page, form: TreeForm): Locator =>
+  button(
+    page,
+    `${t("shell:tree.form")}: ${t(`shell:tree.forms.${form}.name`)}`
+  );
+
+/** Another form of the tree, from the button that names the one in effect. */
+export const chooseTreeForm = async (
+  page: Page,
+  form: TreeForm
+): Promise<void> => {
+  await byRoleStarting(page, "button", t("shell:tree.form")).click();
+  await byRole(
+    page,
+    "menuitemradio",
+    t(`shell:tree.forms.${form}.name`)
+  ).click();
+  await expect(treeForm(page, form)).toBeVisible();
+};
+
 /** Goes to a route and waits for the page that belongs there. */
 export const openRoute = async (
   app: App,

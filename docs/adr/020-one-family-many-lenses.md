@@ -6,13 +6,15 @@
 
 **Decision.**
 
-- **One section, "Familie"** (`views/family`, `#/family/<lens>/<person>`). List, tree, fan, pedigree, Umfeld, map and time are lenses on it. Families are a grouping of the list. The sidebar leads to the lens looked through last.
-- **Three things are shared and go along:** the search with its filters, the person in the centre, and the year.
+- **One section, "Familie"** (`views/family`, `#/family/<lens>/<person>`). It is seen in four ways: list, tree, map, time. Families are a grouping of the list. The sidebar leads to the lens looked through last.
+- **Everybody comes first; nobody is chosen by the app.** List, tree, map and time show the whole family until somebody is chosen (D-175). The home person never takes that place by itself: in a large tree it is a stranger to whoever looks.
+- **The tree has five forms,** chosen from one button below the four names: the whole family, and around a person the tree, fan, pedigree and Umfeld. The last three mean nothing without a person, so they ask "Um wen soll es gehen?" where the picture will stand.
+- **Three things are shared and go along:** the search with its filters, the chosen person, and the year.
 - **A lens that shows everybody leaves out** who does not match (list, map, time). **A picture around a person keeps them, pale**, and says how many who match are in it and how many are not: a tree with holes would be a wrong tree.
-- **The person in the centre** is whoever was chosen or opened last. The home person is untouched. In the list a row opens the profile; in a picture a press puts the person in the centre. Nobody is recentred by a filter.
+- **The chosen person** stands in the header of every lens, with a cross that leads back to everybody. The choice ends with the session. The home person is untouched. In the list a row opens the profile; in a picture a press puts the person in the centre. Nobody is recentred by a filter.
 - **The filter of the family ends with the session.** A tree half pale because of last week's filter looks broken. Other registers keep theirs.
-- **"Alle" is the tree of everybody, each person a dot** (`views/everyone`): the net of the poster "Alle" with room for a dot. It is a switch in the tree, "Umgebung | Alle", not a lens of its own, since it answers the same question for more persons. The map uses the same dots where a place has more than twelve persons.
-- **The time** (`views/time`) gives each life a row of its own, as long as it was, a generation under the other as seen from the person in the centre, whose own years stand as a light behind everybody. All years fit the screen. Of a large generation only the straight line, its partners and siblings have a row; the others are dots over the year of their birth, which open on a press.
+- **The whole family is one picture** (`views/everyone`): the net of the poster "Alle". Up to 150 persons have a face and a name there and it opens at its top, large enough to read; more are dots and fit the screen. The map uses the same dots where a place has more than twelve persons.
+- **The time** (`views/time`) gives each life a row of its own, as long as it was, a generation under the other as seen from the chosen person (by birth, in steps of 50 or 25 years, while nobody is chosen), whose own years stand as a light behind everybody. All years fit the screen. Of a large generation only the straight line, its partners and siblings have a row; the others are dots over the year of their birth, which open on a press.
 - **One colour per surname** (`views/family/stems.ts`) wherever everybody is shown (Alle, map, time): the eight most frequent, taken from the whole project, so that a filter changes no colour. The names stand in the second line of the toolbar, are the legend and filter by a press.
 - **Nothing in the toolbar moves** from one lens to the next: lenses, search, filter, years, always in this order; what belongs to one lens has the second line, where the list has its views.
 - **Enter in the search goes to the next match** in every picture, Shift+Enter back.

@@ -134,7 +134,7 @@ const Crowd = ({
 interface MarkProps {
   /** The colour of a person's surname. */
   stemOf: (personId: string) => number;
-  rootId: string;
+  rootId: string | null;
   hrefOf: (personId: string) => string;
   nameOf: (placeId: string) => string;
   /** With no place: the ones that were open are put away. */
@@ -158,7 +158,7 @@ const PlaceMark = ({
   const locale = useLocale();
   const view = useStage();
   const { main, others, personIds } = cluster;
-  const hasRoot = personIds.includes(rootId);
+  const hasRoot = rootId !== null && personIds.includes(rootId);
   // The tree's person is always among the faces, wherever they are merged.
   const crowded = personIds.length > CROWD;
   const around = crowded ? [] : personIds.filter((id) => id !== rootId);

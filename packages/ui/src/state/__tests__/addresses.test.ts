@@ -1,7 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import path from "node:path";
 
-import { formatRoute, nameTree, parseRoute, treeOf } from "../router";
+import {
+  formatRoute,
+  mainLensOf,
+  nameTree,
+  parseRoute,
+  pictureOf,
+  treeOf,
+} from "../router";
 
 const SOURCES = path.join(import.meta.dir, "..", "..");
 /** Where addresses are made. */
@@ -46,6 +53,14 @@ describe("the project in an address", () => {
       mode: "list",
       view: "family",
     });
+  });
+
+  test("without a person the tree is that of everybody", () => {
+    expect(pictureOf(parseRoute("#/family/graph"))).toBe("all");
+    expect(pictureOf(parseRoute("#/family/graph/p1"))).toBe("graph");
+    expect(pictureOf(parseRoute("#/family/graph/p1?all=1"))).toBe("all");
+    expect(mainLensOf("fan")).toBe("graph");
+    expect(mainLensOf("time")).toBe("time");
   });
 
   test("is in every address the app makes", async () => {

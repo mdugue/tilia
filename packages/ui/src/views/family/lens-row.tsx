@@ -1,47 +1,13 @@
-import {
-  SegmentedControl,
-  SegmentedControlIndicator,
-  SegmentedControlItem,
-} from "@ui-sdk/react/segmented-control";
 import { Toggle } from "@ui-sdk/react/toggle";
 
 import { filterOf, toggleValue } from "../../components/filters/model";
 import type { ActiveFilter } from "../../components/filters/model";
 import { useLocale, useTranslation } from "../../i18n";
-import { useCommand } from "../../keys/commands";
-import { KeyTip } from "../../keys/key-tip";
-import { pictureOf, useRoute } from "../../state/router";
-import { useTreeEditing, useTreeRootId } from "../tree/root";
+import { isTreeForm, pictureOf, useRoute } from "../../state/router";
+import { useTreeEditing } from "../tree/root";
 import { useFamilyFilter } from "./filter";
-import { showAll } from "./reach";
 import { stemColour, stemsOf } from "./stems";
-
-/** The tree around the person in the centre, or everybody as a dot. */
-const ReachSwitch = ({ all }: { all: boolean }) => {
-  const { t } = useTranslation("graph");
-  const rootId = useTreeRootId();
-  useCommand("tree.all", () => {
-    showAll(!all, rootId);
-  });
-  return (
-    <SegmentedControl
-      aria-label={t("all.reach")}
-      className="shrink-0"
-      onValueChange={(value) => {
-        showAll(value === "all", rootId);
-      }}
-      value={all ? "all" : "near"}
-    >
-      <SegmentedControlIndicator />
-      <SegmentedControlItem value="near">{t("all.near")}</SegmentedControlItem>
-      <KeyTip command="tree.all" label={t("all.everyone")} side="bottom">
-        <SegmentedControlItem value="all">
-          {t("all.everyone")}
-        </SegmentedControlItem>
-      </KeyTip>
-    </SegmentedControl>
-  );
-};
+import { TreeFormMenu } from "./tree-form";
 
 /** Whether the lens shows everybody, in the colours of the surnames. */
 const useEverybody = (): boolean => {
@@ -122,19 +88,19 @@ const StemBar = () => {
 
 /**
  * The second line of the toolbar: what belongs to the lens itself, where
- * the list has its groups and views. Pictures of one person have none.
+ * the list has its groups and views: the form of the tree, the surnames.
  */
 export const LensRow = () => {
   const picture = pictureOf(useRoute());
   const editing = useTreeEditing();
-  const inTree = picture === "graph" || picture === "all";
-  const everybody = useEverybody();
-  if (editing || !(inTree || everybody)) {
+  const inTree = isTreeForm(picture);
+  const everybody = useEverybody() && !editing;
+  if (!(inTree || everybody)) {
     return null;
   }
   return (
     <div className="flex min-w-0 basis-full items-center gap-2">
-      {inTree ? <ReachSwitch all={picture === "all"} /> : null}
+      {inTree ? <TreeFormMenu /> : null}
       {everybody ? <StemBar /> : null}
     </div>
   );

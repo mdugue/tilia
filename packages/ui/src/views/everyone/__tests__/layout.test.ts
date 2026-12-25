@@ -4,7 +4,7 @@ import { createDemoTree, openTreeStore } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 
-import { dotNear, groupsOfTree, layoutGroups } from "../layout";
+import { dotNear, groupsOfTree, layoutGroups, PHONE_SHAPE } from "../layout";
 import type { Everyone } from "../layout";
 
 let snapshot: TreeSnapshot;
@@ -30,6 +30,13 @@ describe("everybody as dots", () => {
       expect(dot.x).toBeWithin(0, picture.width + 1);
       expect(dot.y).toBeWithin(0, picture.height + 1);
     }
+  });
+
+  test("a small family has room for names, and a phone's picture is no wider", () => {
+    const phone = layoutGroups(groupsOfTree(snapshot), PHONE_SHAPE);
+    expect(picture.named).toBe(true);
+    expect(phone.width).toBeLessThanOrEqual(picture.width);
+    expect(phone.dots).toHaveLength(picture.dots.length);
   });
 
   test("the dot nearest to the pointer, none where it is empty", () => {

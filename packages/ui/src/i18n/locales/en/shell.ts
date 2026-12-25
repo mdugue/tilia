@@ -163,7 +163,7 @@ export default {
     lineages: "Branches",
     noPersons: "This project is still empty.",
     noPersonsHint: "Add the first person or import a GEDCOM file.",
-    openTree: "Show in family tree",
+    openTree: "View the family tree",
     quickAdd: "Add the first person",
     stats: {
       families: "Families",
@@ -337,7 +337,8 @@ export default {
       circle: "Associates",
       map: "Map",
       time: "Time",
-      all: "Show everyone as dots",
+      all: "Show the whole family",
+      around: "Family tree of one person",
       move: "To the next person",
       root: "Make the root person",
       preview: "Show or hide preview",
@@ -375,6 +376,31 @@ export default {
     title: "Recently viewed",
   },
   tree: {
+    choose: "Who should it be about?",
+    everybody: "Show everyone again",
+    form: "Form of the tree",
+    forms: {
+      all: {
+        hint: "Everyone in one picture",
+        name: "Whole family",
+      },
+      circle: {
+        hint: "One person’s godparents, witnesses, friends and neighbors",
+        name: "Associates",
+      },
+      fan: {
+        hint: "One person’s ancestors in a half circle",
+        name: "Fan",
+      },
+      graph: {
+        hint: "Parents, siblings, partners and children of one person",
+        name: "Family tree",
+      },
+      pedigree: {
+        hint: "One person’s ancestors, generation by generation",
+        name: "Pedigree",
+      },
+    },
     changeRoot: "Change the root person",
     editTitle: "Edit family tree",
     empty: "This project is still empty",

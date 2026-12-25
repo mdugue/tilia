@@ -17,18 +17,34 @@ export type LineSide = (typeof LINE_SIDES)[number];
 
 const RECENT_DAYS = 30;
 
-const onNoLine = (): readonly LineSide[] => [];
+const lineField = (
+  t: TFunction<"registers">,
+  lineOf: (personId: string) => readonly LineSide[]
+): FilterField<PersonRow> => ({
+  id: "line",
+  kind: "values",
+  label: t("persons.fields.line"),
+  options: LINE_SIDES,
+  valueLabel: (value) => {
+    const side = LINE_SIDES.find((entry) => entry === value);
+    return side ? t(`persons.line.${side}`) : value;
+  },
+  valuesOf: (row) => {
+    const sides = lineOf(row.id);
+    return sides.length > 0 ? sides : EMPTY_VALUE;
+  },
+});
 
 /**
  * Everything the persons register can be filtered by. `now` anchors
  * "recently changed", so the fields stay pure; `lineOf` says where somebody
- * stands to the person in the centre.
+ * stands to the chosen person, if there is one.
  */
 export const personFilterFields = (
   t: TFunction<"registers">,
   placeLabel: (placeId: string) => string,
   now: number,
-  lineOf: (personId: string) => readonly LineSide[] = onNoLine
+  lineOf: ((personId: string) => readonly LineSide[]) | null = null
 ): FilterField<PersonRow>[] => {
   const recentSince = now - RECENT_DAYS * DAY_MS;
   return [
@@ -77,20 +93,7 @@ export const personFilterFields = (
       },
       valuesOf: (row) => row.kin ?? EMPTY_VALUE,
     },
-    {
-      id: "line",
-      kind: "values",
-      label: t("persons.fields.line"),
-      options: LINE_SIDES,
-      valueLabel: (value) => {
-        const side = LINE_SIDES.find((entry) => entry === value);
-        return side ? t(`persons.line.${side}`) : value;
-      },
-      valuesOf: (row) => {
-        const sides = lineOf(row.id);
-        return sides.length > 0 ? sides : EMPTY_VALUE;
-      },
-    },
+    ...(lineOf ? [lineField(t, lineOf)] : []),
     {
       id: "birthYear",
       kind: "range",

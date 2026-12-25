@@ -492,10 +492,12 @@ const SummaryPill = ({
 
 const FloatingCard = ({
   personId,
+  title,
   children,
   corners,
 }: {
   personId: string;
+  title?: string;
   children?: ReactNode;
   corners: readonly Corner[];
 }) => {
@@ -554,7 +556,7 @@ const FloatingCard = ({
             />
             <Morph at={at} part="title">
               <span className="truncate">
-                {labels.person(personId, "short")}
+                {title ?? labels.person(personId, "short")}
               </span>
             </Morph>
           </button>
@@ -613,8 +615,10 @@ const CardPill = ({
 };
 
 interface LifeCardProps {
-  /** The person the tree is built around. */
-  personId: string;
+  /** The chosen person; without one only `children` make a card. */
+  personId: string | null;
+  /** On the handle in place of the person's name, for `children`. */
+  title?: string;
   /** Shown instead of the person, such as a union that was pressed. */
   children?: ReactNode;
   /**
@@ -638,6 +642,7 @@ interface LifeCardProps {
  */
 export const LifeCard = ({
   personId,
+  title,
   children,
   open,
   onOpen,
@@ -651,7 +656,7 @@ export const LifeCard = ({
     // Put away for good: it does not come back with that person's tree.
     setOpenFor(null);
   }
-  if (editing && !children) {
+  if (editing && personId && !children) {
     // While the tree is edited the tree is what is worked on: of the
     // person only the way to their fields stays.
     return (
@@ -671,19 +676,21 @@ export const LifeCard = ({
   if (narrow) {
     return (
       <>
-        <CardPill onOpen={onOpen ?? openOwn} personId={personId} />
+        {personId ? (
+          <CardPill onOpen={onOpen ?? openOwn} personId={personId} />
+        ) : null}
         <TreeSheet
           onClose={onClose ?? closeOwn}
-          open={open ?? openFor === personId}
+          open={open ?? (openFor !== null && openFor === personId)}
         >
-          {children ?? <PersonPanel personId={personId} />}
+          {children ?? (personId ? <PersonPanel personId={personId} /> : null)}
         </TreeSheet>
       </>
     );
   }
-  return (
-    <FloatingCard corners={corners} personId={personId}>
+  return personId || children ? (
+    <FloatingCard corners={corners} personId={personId ?? ""} title={title}>
       {children}
     </FloatingCard>
-  );
+  ) : null;
 };

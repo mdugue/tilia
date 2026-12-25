@@ -74,7 +74,7 @@ const knownLifeOf = (snapshot: TreeSnapshot, personId: string): Life | null => {
 };
 
 /** The lives of any persons, the first ones first where a place is full. */
-const useLives = (people: readonly string[], rootId: string) => {
+const useLives = (people: readonly string[], rootId: string | null) => {
   const snapshot = useSnapshot();
   return useMemo(() => {
     const lives = people.flatMap((id) => {
@@ -179,7 +179,7 @@ const Persons = ({
 }: {
   data: Lives;
   years: Clock;
-  rootId: string;
+  rootId: string | null;
   view: MapView;
   onOpen: (placeIds: readonly string[]) => void;
 }) => {
@@ -309,7 +309,13 @@ const NoPlaces = () => {
   );
 };
 
-const FamilyMap = ({ data, rootId }: { data: Lives; rootId: string }) => {
+const FamilyMap = ({
+  data,
+  rootId,
+}: {
+  data: Lives;
+  rootId: string | null;
+}) => {
   const { t } = useTranslation("graph");
   const labels = useLabels();
   const view = useMapView(PADDING);
@@ -329,7 +335,7 @@ const FamilyMap = ({ data, rootId }: { data: Lives; rootId: string }) => {
   /** The places that were pressed, for the person they were pressed at. */
   const [opened, setOpened] = useState<{
     placeIds: readonly string[];
-    rootId: string;
+    rootId: string | null;
   } | null>(null);
   const [sheet, setSheet] = useState<string | null>(null);
   const placeIds = opened?.rootId === rootId ? opened.placeIds : null;
@@ -350,7 +356,11 @@ const FamilyMap = ({ data, rootId }: { data: Lives; rootId: string }) => {
         description={t("canvas.keyboardHint")}
         home={data.root?.origin}
         homeLabel={data.root ? t("canvas.home") : undefined}
-        label={t("map.label", { name: labels.person(rootId) })}
+        label={
+          rootId
+            ? t("map.label", { name: labels.person(rootId) })
+            : t("map.labelAll")
+        }
         menuActions={treeSurfaceActions}
         names={names}
         note={
@@ -378,8 +388,9 @@ const FamilyMap = ({ data, rootId }: { data: Lives; rootId: string }) => {
         onOpen={() => {
           setSheet(rootId);
         }}
-        open={placeIds !== null || sheet === rootId}
+        open={placeIds !== null || (sheet !== null && sheet === rootId)}
         personId={rootId}
+        title={placeIds ? t("map.atPlace") : undefined}
       >
         {placeIds ? (
           <PlaceDetails
@@ -405,20 +416,15 @@ export const MapPage = ({
   rootId,
 }: {
   chrome: LensChrome;
-  rootId: string;
+  rootId: string | null;
 }) => {
   useTreeAhead(rootId);
   const snapshot = useSnapshot();
   const { matching } = useFamilyFilter();
-  const people = useMemo(
-    () =>
-      nearestFirst(
-        snapshot,
-        rootId,
-        matching.map(({ id }) => id)
-      ),
-    [snapshot, rootId, matching]
-  );
+  const people = useMemo(() => {
+    const ids = matching.map(({ id }) => id);
+    return rootId ? nearestFirst(snapshot, rootId, ids) : ids;
+  }, [snapshot, rootId, matching]);
   const data = useLives(people, rootId);
   return (
     <Page {...chrome} variant="flush">

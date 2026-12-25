@@ -6,14 +6,19 @@ import { straightLine } from "../tree-map/lives";
 
 /*
  * Lives as rows, one for each person, a generation under the other as seen
- * from the person in the centre. Since a generation is born after the one
- * above it, the lives run down the page like stairs. Of a large family the
- * nearest have a row; the others of a generation stand together as dots
- * until they are asked for.
+ * from the chosen person, or, while nobody is chosen, one stretch of years
+ * under the other by birth. Either way the later ones are below, and the
+ * lives run down the page like stairs. Of a large family the nearest have a
+ * row; the others of a group stand together as dots until they are asked for.
  */
 
 /** So many more in a generation still get a row each. */
 const FEW = 8;
+/** A family up to this size has a row for everybody while nobody is chosen. */
+const SMALL = 150;
+/** The years of a group by birth: a large family has enough for shorter ones. */
+const PERIOD = 50;
+const SHORT_PERIOD = 25;
 
 export interface Life {
   personId: string;
@@ -23,7 +28,10 @@ export interface Life {
 export type TimeRow =
   | {
       kind: "head";
-      /** 1 for parents, -1 for children; `null` without a tie to the centre. */
+      /**
+       * 1 for parents, -1 for children; `null` without a tie to the centre.
+       * While nobody is chosen, the first year of the group.
+       */
       generation: number | null;
       /** Everybody of the generation, shown or not. */
       count: number;
@@ -118,18 +126,50 @@ const inOrder = (
 const downwards = (a: number | null, b: number | null): number =>
   (b ?? Number.NEGATIVE_INFINITY) - (a ?? Number.NEGATIVE_INFINITY);
 
+/** How many years a group by birth spans among so many persons. */
+export const periodOf = (count: number): number =>
+  count > SMALL ? SHORT_PERIOD : PERIOD;
+
+/** How lives fall into groups, and who of them always has a row. */
+interface Grouping {
+  groupOf: (life: Life) => number | null;
+  isNear: (personId: string) => boolean;
+  order: (a: number | null, b: number | null) => number;
+}
+
+const aroundPerson = (snapshot: TreeSnapshot, rootId: string): Grouping => {
+  const generations = generationsFrom(snapshot, rootId);
+  const near = nearestTo(snapshot, rootId);
+  return {
+    groupOf: ({ personId }) => generations.get(personId) ?? null,
+    isNear: (personId) => near.has(personId),
+    order: (a, b) => (a === b ? 0 : downwards(a, b)),
+  };
+};
+
+const byBirth = (count: number): Grouping => {
+  const period = periodOf(count);
+  return {
+    groupOf: ({ years }) => Math.floor(years.from / period) * period,
+    isNear: () => count <= SMALL,
+    order: (a, b) => (a ?? 0) - (b ?? 0),
+  };
+};
+
 export const rowsOf = (
   snapshot: TreeSnapshot,
-  rootId: string,
+  /** The chosen person; everybody by birth without one. */
+  rootId: string | null,
   lives: readonly Life[],
   /** The generations of which everybody has a row. */
   open: ReadonlySet<number | null>
 ): TimeRow[] => {
-  const generations = generationsFrom(snapshot, rootId);
-  const near = nearestTo(snapshot, rootId);
+  const { groupOf, isNear, order } = rootId
+    ? aroundPerson(snapshot, rootId)
+    : byBirth(lives.length);
   const groups = new Map<number | null, Life[]>();
   for (const life of lives) {
-    const generation = generations.get(life.personId) ?? null;
+    const generation = groupOf(life);
     const group = groups.get(generation);
     if (group) {
       group.push(life);
@@ -138,14 +178,14 @@ export const rowsOf = (
     }
   }
   return [...groups]
-    .toSorted(([a], [b]) => (a === b ? 0 : downwards(a, b)))
+    .toSorted(([a], [b]) => order(a, b))
     .flatMap(([generation, group]): TimeRow[] => {
-      const others = group.filter(({ personId }) => !near.has(personId));
+      const others = group.filter(({ personId }) => !isNear(personId));
       const isLarge = others.length > FEW;
       const isOpen = open.has(generation);
       const shown =
         isLarge && !isOpen
-          ? group.filter(({ personId }) => near.has(personId))
+          ? group.filter(({ personId }) => isNear(personId))
           : group;
       return [
         {

@@ -119,11 +119,8 @@ export default {
     retry: "Tentar de novo",
   },
   all: {
-    everyone: "Todos",
     label_one: "A árvore inteira, {{count, number}} pessoa",
     label_other: "A árvore inteira, {{count, number}} pessoas",
-    near: "Próximos",
-    reach: "Quanto aparece",
   },
   found: {
     inside: "{{found}} de {{count, number}} resultados na tela",
@@ -136,6 +133,7 @@ export default {
   },
   time: {
     apart: "Sem ligação com {{name}}",
+    born: "Nascidos de {{from}} a {{to}}",
     fewer: "Mostrar menos",
     more: "Mais {{count, number}}",
     own: "Geração de {{name}}",
@@ -150,6 +148,8 @@ export default {
     show: "Anos",
   },
   map: {
+    atPlace: "Neste lugar",
+    labelAll: "Mapa da família",
     around: "{{place}} e arredores",
     allTimes: "Todas as épocas",
     empty: "Ainda não há lugares no mapa",

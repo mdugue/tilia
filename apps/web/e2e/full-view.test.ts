@@ -40,7 +40,7 @@ e2e("a tree fills the screen and leads on to other persons", async (app) => {
   // Another person's tree and another kind of tree stay in the full view.
   await linkStarting(canvas(SABINE), FATHER).click();
   await expect(canvas(FATHER)).toBeVisible();
-  await page.keyboard.press("3");
+  await page.keyboard.press("7");
   await expect(
     byRole(page, "group", t("fan:chart.fanTitle", { name: FATHER }))
   ).toBeVisible();

@@ -2639,14 +2639,17 @@ button[data-size="term"] {
 /* The search field is the palette itself: no ring that the panel would clip. */
 [data-slot="dialog-content"][data-size="palette"] [data-slot="command-input"],
 [data-slot="dialog-content"][data-size="palette"]
-  [data-slot="command-input"]:focus-visible {
+  [data-slot="command-input"]:focus-visible,
+.urahn-choose [data-slot="command-input"],
+.urahn-choose [data-slot="command-input"]:focus-visible {
   border: 0;
   outline: none;
   box-shadow: none;
   background: transparent;
 }
 
-[data-slot="dialog-content"][data-size="palette"] [data-slot="command"] {
+[data-slot="dialog-content"][data-size="palette"] [data-slot="command"],
+.urahn-choose [data-slot="command"] {
   width: 100%;
   max-width: none;
   border: 0;
@@ -4379,29 +4382,20 @@ html[data-reveal-keys] [data-keys]::after {
   }
 }
 
-@media (min-width: 768px) and (max-width: 1399px) {
-  .urahn-lenses svg {
-    display: none;
-  }
-}
-
 @media (max-width: 767px) {
   .urahn-lenses {
     /* The line but for the search's sign: what opens gets a line below. */
     flex: 1 0 calc(100% - 3.5rem);
 
     & > [data-slot="segmented-control-item"] {
-      flex: 1 0 auto;
+      flex: 1 1 0;
       height: 2.5rem;
-      padding-inline: 0.375rem;
+      padding-inline: 0.25rem;
+    }
 
-      &:not([data-checked]) [data-lens-name] {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-      }
+    /* Four words read faster than four signs with words. */
+    & svg {
+      display: none;
     }
   }
 }
@@ -4441,6 +4435,11 @@ html[data-reveal-keys] [data-keys]::after {
   & [data-stroke="thread"] {
     stroke: var(--ui-border);
     stroke-width: 1;
+  }
+
+  &[data-faces] [data-stroke="thread"] {
+    stroke: color-mix(in srgb, var(--ui-foreground) 28%, var(--ui-background));
+    stroke-width: 1.5;
   }
 
   & [data-stroke="line"] {
@@ -4489,6 +4488,64 @@ html[data-reveal-keys] [data-keys]::after {
     scale: max(1, calc(1 / var(--canvas-zoom)));
     background: var(--urahn-accent);
     box-shadow: 0 0 0 3px var(--urahn-accent-soft);
+  }
+}
+
+/* A form of the tree in its menu: a sign, a name, a few words. */
+.urahn-form-item[data-slot="menu-radio-item"] {
+  align-items: start;
+  gap: 0.75rem;
+  height: auto;
+  padding: 0.5rem 0.625rem;
+}
+
+/* A small family: everybody by face and name, on the lines of the net. */
+.urahn-face {
+  display: flex;
+  position: absolute;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1875rem;
+  width: 6.25rem;
+  margin: -1.25rem 0 0 -3.125rem;
+  color: var(--ui-foreground);
+  text-align: center;
+}
+
+.urahn-face-ring {
+  display: flex;
+  padding: 2px;
+  border: 2px solid;
+  border-radius: 999px;
+  background: var(--ui-background);
+  transition: scale var(--urahn-quick) var(--urahn-ease);
+
+  .urahn-face[aria-current] & {
+    box-shadow: 0 0 0 3px var(--urahn-accent);
+  }
+}
+
+@media (hover: hover) {
+  .urahn-face:hover .urahn-face-ring {
+    scale: 1.08;
+  }
+}
+
+.urahn-face-name {
+  display: -webkit-box;
+  overflow: hidden;
+  padding-inline: 0.1875rem;
+  border-radius: 0.25rem;
+  background: var(--ui-background);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.15;
+  text-wrap: balance;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+
+  .urahn-face[aria-current] & {
+    font-weight: 700;
   }
 }
 

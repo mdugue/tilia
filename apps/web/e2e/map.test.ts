@@ -23,7 +23,7 @@ e2e("the tree becomes a map, and the map leads back into it", async (app) => {
     `/family/graph/${app.demo.personId(JOHANNA)}`,
     t("shell:nav.family")
   );
-  await page.keyboard.press("6");
+  await page.keyboard.press("3");
   await expect(byRole(page, "radio", t("shell:tree.modes.map"))).toBeChecked();
   const map = byRole(page, "group", t("graph:map.label", { name: JOHANNA }));
   await expect(map).toBeVisible();

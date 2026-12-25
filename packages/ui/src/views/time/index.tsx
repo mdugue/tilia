@@ -40,7 +40,14 @@ import type { Years } from "../family/years";
 import { useCarried } from "../tree/carry";
 import { LifeCard } from "../tree/life-card";
 import { useTreeAhead, useTreeHref } from "../tree/root";
-import { isNameBefore, keyOf, namesBefore, rowsOf, stacked } from "./rows";
+import {
+  isNameBefore,
+  keyOf,
+  namesBefore,
+  periodOf,
+  rowsOf,
+  stacked,
+} from "./rows";
 import type { Life, TimeRow } from "./rows";
 
 /** The heights of the rows, and of the axis above them, in pixels. */
@@ -171,10 +178,18 @@ const LifeBar = ({
   );
 };
 
-const useGenerationName = (rootId: string) => {
+/** What stands above a group: a generation, or the years of the births. */
+const useGroupName = (rootId: string | null, count: number) => {
   const { t } = useTranslation("graph");
   const labels = useLabels();
   return (generation: number | null): string => {
+    if (rootId === null) {
+      const from = generation ?? 0;
+      return t("time.born", {
+        from: String(from),
+        to: String(from + periodOf(count) - 1),
+      });
+    }
     const name = labels.person(rootId);
     if (generation === null) {
       return t("time.apart", { name });
@@ -360,12 +375,11 @@ const OwnTime = ({ axis, years }: { axis: Scale; years: Years }) => (
 
 const NONE: ReadonlySet<number | null> = new Set();
 
-const Lives = ({ rootId }: { rootId: string }) => {
+const Lives = ({ rootId }: { rootId: string | null }) => {
   const { t } = useTranslation("graph");
   const snapshot = useSnapshot();
   const labels = useLabels();
   const hrefOf = useTreeHref();
-  const nameOf = useGenerationName(rootId);
   const { matching, rows: everybody } = useFamilyFilter();
   const stems = stemsOf(everybody);
   const { span, timed } = useFamilyClock();
@@ -373,7 +387,10 @@ const Lives = ({ rootId }: { rootId: string }) => {
   const drawing = useRef<HTMLSpanElement>(null);
   const frame = useWidth(scrollRef);
   // Whose generations are open: with another person in the centre they are others.
-  const [opened, setOpened] = useState({ generations: NONE, rootId });
+  const [opened, setOpened] = useState<{
+    generations: ReadonlySet<number | null>;
+    rootId: string | null;
+  }>({ generations: NONE, rootId });
   const open = opened.rootId === rootId ? opened.generations : NONE;
   const toggle = (generation: number | null) => {
     const next = new Set(open);
@@ -394,6 +411,7 @@ const Lives = ({ rootId }: { rootId: string }) => {
       return own ? [{ personId: id, years: own }] : [];
     });
   }, [snapshot, matching]);
+  const nameOf = useGroupName(rootId, lives.length);
   const rows = useMemo(
     () => rowsOf(snapshot, rootId, lives, open),
     [snapshot, rootId, lives, open]
@@ -449,10 +467,16 @@ const Lives = ({ rootId }: { rootId: string }) => {
   const at = rows.findIndex(
     (row) => row.kind === "life" && row.personId === rootId
   );
-  const centred = useRef<{ lives: unknown; rootId: string } | null>(null);
+  const centred = useRef<{ lives: unknown; rootId: string | null } | null>(
+    null
+  );
   useEffect(() => {
     const last = centred.current;
     if (at === -1) {
+      if (last !== null && rootId === null) {
+        // Back to everybody, who are read from the top.
+        scrollRef.current?.scrollTo({ top: 0 });
+      }
       // Filtered out: once back, they are gone to anew.
       centred.current = null;
       return;
@@ -472,7 +496,7 @@ const Lives = ({ rootId }: { rootId: string }) => {
   }, [rootId, at, frame, heights, lives]);
   const missing = matching.length - lives.length;
   const axis = { from, scale, width };
-  const own = all.get(rootId);
+  const own = rootId ? all.get(rootId) : undefined;
   const draw = (row: TimeRow) => {
     if (row.kind === "life") {
       return (
@@ -563,7 +587,7 @@ export const TimePage = ({
   rootId,
 }: {
   chrome: LensChrome;
-  rootId: string;
+  rootId: string | null;
 }) => {
   const { t } = useTranslation("graph");
   const { lives } = useFamilyClock();

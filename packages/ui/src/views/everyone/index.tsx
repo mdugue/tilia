@@ -6,6 +6,7 @@ import { createCanvasController } from "../../components/canvas/canvas";
 import type { ScreenPoint } from "../../components/canvas/canvas";
 import { Canvas, CanvasItem } from "../../components/canvas/canvas-parts";
 import { Page } from "../../components/page";
+import { PersonAvatar } from "../../components/person-avatar";
 import {
   endPreview,
   personCard,
@@ -17,7 +18,7 @@ import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
 import type { LensChrome } from "../family/chrome";
 import { useFamilyFilter } from "../family/filter";
-import { useHits } from "../family/lit";
+import { useHits, usePale } from "../family/lit";
 import { byStem, stemColour, stemsOf } from "../family/stems";
 import { straightLine } from "../tree-map/lives";
 import { useCarried } from "../tree/carry";
@@ -26,6 +27,7 @@ import {
   showInTree,
   treeSurfaceActions,
   useTreeAhead,
+  useTreeAround,
   useTreeHref,
 } from "../tree/root";
 import { dotNear } from "./layout";
@@ -42,6 +44,7 @@ const FIT_ZOOM = 1.2;
 const NEAR = 16;
 /** Persons who can be reached with the arrow keys, beside the straight line. */
 const LINKS = 150;
+const NOBODY: ReadonlySet<string> = new Set();
 /** Half the room around the person in the centre that a move shows. */
 const AROUND = 60;
 
@@ -75,6 +78,57 @@ const strokesOf = (
     straight: threadsOf(threads, line),
     threads: threads.map(({ d }) => d).join(""),
   };
+};
+
+/** One person of a small family: their face, and the name under it. */
+const FaceLink = ({
+  dot: { personId, x, y },
+  href,
+  isRoot,
+  stem,
+}: {
+  dot: Dot;
+  href: string;
+  isRoot: boolean;
+  /** The colour of their surname, around the face. */
+  stem: number;
+}) => {
+  const labels = useLabels();
+  const pale = usePale(personId);
+  const name = labels.person(personId);
+  const dates = labels.lifespan(personId);
+  return (
+    <CanvasItem
+      {...pale}
+      aria-current={isRoot ? "true" : undefined}
+      aria-label={[name, dates].filter(Boolean).join(", ")}
+      className="urahn-face"
+      data-person-id={personId}
+      draggable={false}
+      lead={isRoot}
+      onClick={endPreview}
+      onContextMenu={(event: MouseEvent) => {
+        openPersonMenu(personId, event);
+      }}
+      render={
+        <HoverCardTrigger
+          controller={personCard}
+          href={href}
+          payload={personId}
+        />
+      }
+      style={{ left: x, top: y }}
+      value={personId}
+    >
+      <span
+        className="urahn-face-ring"
+        style={{ borderColor: stemColour(stem) }}
+      >
+        <PersonAvatar personId={personId} size="md" />
+      </span>
+      <span className="urahn-face-name">{name}</span>
+    </CanvasItem>
+  );
 };
 
 /** One person who can be pressed, focused and rested on. */
@@ -127,7 +181,7 @@ const EveryoneCanvas = ({
   rootId,
 }: {
   everyone: Everyone;
-  rootId: string;
+  rootId: string | null;
 }) => {
   const { t } = useTranslation("graph");
   const snapshot = useSnapshot();
@@ -135,13 +189,14 @@ const EveryoneCanvas = ({
   const { rows } = useFamilyFilter();
   const stems = stemsOf(rows);
   const hrefOf = useTreeHref();
-  const { dots, height, width } = everyone;
+  const treeOf = useTreeAround();
+  const { dots, height, named, width } = everyone;
   const drawing = useRef<SVGSVGElement>(null);
   const controller = useMemo(() => createCanvasController(), []);
   const [pointed, setPointed] = useState<string | null>(null);
   useCarried(drawing, "[data-everyone]");
   const line = useMemo(
-    () => straightLine(snapshot, rootId),
+    () => (rootId ? straightLine(snapshot, rootId) : NOBODY),
     [snapshot, rootId]
   );
   const strokes = useMemo(
@@ -158,27 +213,45 @@ const EveryoneCanvas = ({
   );
   const linked = useMemo(() => {
     const found = hits ? [...hits].slice(0, LINKS) : [];
-    return new Set([rootId, ...[...line].slice(0, LINKS), ...found]);
-  }, [hits, line, rootId]);
+    // While nobody is chosen or found, the first ones: the keyboard needs a
+    // way in.
+    const first =
+      rootId || hits
+        ? []
+        : dots.slice(0, LINKS).map(({ personId }) => personId);
+    return new Set([
+      ...(rootId ? [rootId] : first),
+      ...[...line].slice(0, LINKS),
+      ...found,
+    ]);
+  }, [dots, hits, line, rootId]);
   const home = useMemo(() => {
-    const root = dots.find(({ personId }) => personId === rootId);
-    return root
+    // While nobody is chosen, a tree by face and name is read from its top.
+    const [first] = dots;
+    const lead = rootId
+      ? dots.find(({ personId }) => personId === rootId)
+      : named && first;
+    return lead
       ? {
-          bottom: root.y + AROUND,
-          left: root.x - AROUND,
-          right: root.x + AROUND,
-          top: root.y - AROUND,
+          bottom: lead.y + AROUND,
+          left: lead.x - AROUND,
+          right: lead.x + AROUND,
+          top: lead.y - AROUND,
         }
       : undefined;
-  }, [dots, rootId]);
+  }, [dots, named, rootId]);
   // Another person in the centre: the picture is the same, the view goes there.
   const centred = useRef(rootId);
   useEffect(() => {
-    if (centred.current !== rootId && home) {
+    if (centred.current !== rootId) {
       centred.current = rootId;
-      controller.show(home, READ_ZOOM);
+      if (rootId && home) {
+        controller.show(home, named ? 1 : READ_ZOOM);
+      } else {
+        controller.fit();
+      }
     }
-  }, [rootId, home, controller]);
+  }, [rootId, home, named, controller]);
 
   const nearestTo = (at: ScreenPoint): Dot | null => {
     const box = drawing.current?.getBoundingClientRect();
@@ -210,7 +283,7 @@ const EveryoneCanvas = ({
       description={t("canvas.keyboardHint")}
       fitMaxZoom={FIT_ZOOM}
       home={home}
-      homeLabel={t("canvas.home")}
+      homeLabel={rootId ? t("canvas.home") : undefined}
       label={t("all.label", { count: dots.length })}
       maxZoom={4}
       menuActions={treeSurfaceActions}
@@ -225,15 +298,16 @@ const EveryoneCanvas = ({
       }}
       onWorldPress={(_target, at) => {
         const dot = nearestTo(at);
-        if (dot) {
+        if (dot && !named) {
           showInTree(dot.personId);
         }
       }}
-      startsWhole
+      startsWhole={!named}
     >
       <svg
         aria-hidden="true"
         className="urahn-everyone"
+        data-faces={named ? "" : undefined}
         onPointerDown={point}
         onPointerLeave={(event) => {
           // Onto the link that stands over the dot: still the same person.
@@ -257,23 +331,43 @@ const EveryoneCanvas = ({
             key={rootId}
           />
           {traced ? <path d={traced} data-stroke="traced" /> : null}
-          <path d={strokes.pale} data-stroke="pale" />
-          {strokes.lit.map(({ d, stem }) => (
-            <path
-              d={d}
-              data-stroke="lit"
-              key={stem}
-              style={{ stroke: stemColour(stem) }}
-            />
-          ))}
+          {named ? null : (
+            <>
+              <path d={strokes.pale} data-stroke="pale" />
+              {strokes.lit.map(({ d, stem }) => (
+                <path
+                  d={d}
+                  data-stroke="lit"
+                  key={stem}
+                  style={{ stroke: stemColour(stem) }}
+                />
+              ))}
+            </>
+          )}
         </g>
       </svg>
-      {dots
+      {named
+        ? dots.map((dot) => (
+            <FaceLink
+              dot={dot}
+              href={treeOf(dot.personId)}
+              isRoot={dot.personId === rootId}
+              key={dot.personId}
+              stem={stems.of(dot.personId)}
+            />
+          ))
+        : null}
+      {(named ? [] : dots)
         .filter(({ personId }) => linked.has(personId) || personId === pointed)
         .map((dot) => (
           <DotLink
             dot={dot}
-            href={hrefOf(dot.personId)}
+            // A dot first says who it is; pressed again, it opens their tree.
+            href={
+              dot.personId === rootId
+                ? treeOf(dot.personId)
+                : hrefOf(dot.personId)
+            }
             isRoot={dot.personId === rootId}
             key={dot.personId}
             named={dot.personId === pointed}
@@ -284,16 +378,17 @@ const EveryoneCanvas = ({
 };
 
 /**
- * Everybody in the project at once, each a dot, joined as in the tree: for
- * seeing how large the family is, how its parts hang together and where
- * those who match a search stand. A press puts a person in the centre.
+ * Everybody in the project at once, joined as in the tree: for seeing how
+ * large the family is, how its parts hang together and where those who match
+ * a search stand. In a small family each has a face and a name, and a press
+ * opens their tree; in a large one each is a dot, and a press marks them.
  */
 export const EveryonePage = ({
   chrome,
   rootId,
 }: {
   chrome: LensChrome;
-  rootId: string;
+  rootId: string | null;
 }) => {
   const { t } = useTranslation("graph");
   const everyone = useEveryone();

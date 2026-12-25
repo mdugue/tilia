@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 export interface LensChrome {
   title: string;
   /** How many the filter lets through; while editing, how many changes wait. */
-  subtitle?: string;
+  subtitle?: ReactNode;
   /** The person in the centre. */
   lead: ReactNode;
   /** The search has a sign in the toolbar. */

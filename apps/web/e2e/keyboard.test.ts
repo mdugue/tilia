@@ -8,7 +8,7 @@ import {
   escapeRegExp,
   pageTitle,
 } from "./harness/query";
-import { openEditPage, openRoute } from "./harness/steps";
+import { openEditPage, openRoute, treeForm } from "./harness/steps";
 import { t } from "./harness/text";
 
 // The app by keyboard (D-79): the keys of the catalog, the palette that
@@ -146,14 +146,19 @@ e2e("single keys can be switched off, held keys stay", async (app) => {
   await expect(pageTitle(page, t("shell:nav.family"))).toBeVisible();
 });
 
-e2e("the kinds of tree carry their keys, and 3 picks the fan", async (app) => {
+e2e("the kinds of tree carry their keys, and 7 picks the fan", async (app) => {
   const { page } = app;
-  await openRoute(app, "/family", t("shell:nav.family"));
-  const fan = byRole(page, "radio", t("shell:tree.modes.fan"));
-  await expect(fan).toHaveAttribute("aria-keyshortcuts", "3");
+  await openRoute(
+    app,
+    `/family/graph/${app.demo.personId(SABINE)}`,
+    t("shell:nav.family")
+  );
+  await expect(
+    byRole(page, "radio", t("shell:tree.modes.map"))
+  ).toHaveAttribute("aria-keyshortcuts", "3");
 
-  await page.keyboard.press("3");
-  await expect(fan).toBeChecked();
+  await page.keyboard.press("7");
+  await expect(treeForm(page, "fan")).toBeVisible();
 });
 
 e2e("the arrow keys go through the generations of a fan", async (app) => {

@@ -3,59 +3,42 @@ import {
   SegmentedControlIndicator,
   SegmentedControlItem,
 } from "@ui-sdk/react/segmented-control";
-import {
-  ChartGanttIcon,
-  ListIcon,
-  ListTreeIcon,
-  MapIcon,
-  NetworkIcon,
-  OrbitIcon,
-  RainbowIcon,
-} from "lucide-react";
+import { ChartGanttIcon, ListIcon, MapIcon, NetworkIcon } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 import { useTranslation } from "../../i18n";
 import type { CommandId } from "../../keys/catalog";
 import { useCommand } from "../../keys/commands";
 import { KeyTip } from "../../keys/key-tip";
-import {
-  isLens,
-  LENSES,
-  navigate,
-  throughLens,
-  useRoute,
-} from "../../state/router";
-import type { Lens } from "../../state/router";
+import { MAIN_LENSES, mainLensOf } from "../../state/router";
 import { useLens, useTreeRootId } from "../tree/root";
+import { showMainLens } from "./reach";
+import { TreeFormKeys } from "./tree-form";
 
-export const LENS_COMMAND: Record<Lens, CommandId> = {
-  circle: "tree.circle",
-  fan: "tree.fan",
+type MainLens = (typeof MAIN_LENSES)[number];
+
+const LENS_COMMAND: Record<MainLens, CommandId> = {
   graph: "tree.graph",
   list: "tree.list",
   map: "tree.map",
-  pedigree: "tree.pedigree",
   time: "tree.time",
 };
 
 /** What each picture looks like, small. */
-const LENS_ICON: Record<Lens, LucideIcon> = {
-  circle: OrbitIcon,
-  fan: RainbowIcon,
+const LENS_ICON: Record<MainLens, LucideIcon> = {
   graph: NetworkIcon,
   list: ListIcon,
   map: MapIcon,
-  pedigree: ListTreeIcon,
   time: ChartGanttIcon,
 };
 
-/** 1 to 7 choose the lens, in the order the switch shows them. */
+/** 1 to 4 choose the lens, in the order the switch shows them. */
 const LensKey = ({
   mode,
   choose,
 }: {
-  mode: Lens;
-  choose: (next: Lens) => void;
+  mode: MainLens;
+  choose: (next: MainLens) => void;
 }) => {
   useCommand(LENS_COMMAND[mode], () => {
     choose(mode);
@@ -63,8 +46,8 @@ const LensKey = ({
   return null;
 };
 
-/** A lens whose key (1 to 7) its tooltip names. */
-const LensItem = ({ mode }: { mode: Lens }) => {
+/** A lens whose key (1 to 4) its tooltip names. */
+const LensItem = ({ mode }: { mode: MainLens }) => {
   const { t } = useTranslation("shell");
   const label = t(`tree.modes.${mode}`);
   const Icon = LENS_ICON[mode];
@@ -72,34 +55,36 @@ const LensItem = ({ mode }: { mode: Lens }) => {
     <KeyTip command={LENS_COMMAND[mode]} label={label} side="bottom">
       <SegmentedControlItem value={mode}>
         <Icon aria-hidden="true" />
-        <span data-lens-name="">{label}</span>
+        {label}
       </SegmentedControlItem>
     </KeyTip>
   );
 };
 
 /**
- * The ways to look at the family, one press apart, on a phone as well: there
- * only the one in effect has its name beside its sign. The list, the map
- * and the time have nothing to edit: going there from the tree's edit mode
- * stores what was added, as every way on does (D-130).
+ * The four ways to look at the family, one press apart and each with its
+ * name, on a phone as well. How the tree is drawn is chosen below them
+ * (`TreeFormMenu`). The list, the map and the time have nothing to edit:
+ * going there from the tree's edit mode stores what was added, as every way
+ * on does (D-130).
  */
 export const LensSwitch = () => {
   const { t } = useTranslation("shell");
-  const route = useRoute();
-  const mode = useLens();
+  const mode = mainLensOf(useLens());
   const rootId = useTreeRootId();
 
   const choose = (next: unknown) => {
-    if (isLens(next) && next !== mode && route.view === "family") {
-      navigate(throughLens(route, next, rootId));
+    const lens = MAIN_LENSES.find((main) => main === next);
+    if (lens) {
+      showMainLens(lens, rootId);
     }
   };
   return (
     <>
-      {LENSES.map((option) => (
+      {MAIN_LENSES.map((option) => (
         <LensKey choose={choose} key={option} mode={option} />
       ))}
+      <TreeFormKeys />
       <SegmentedControl
         aria-label={t("tree.mode")}
         className="urahn-lenses"
@@ -107,7 +92,7 @@ export const LensSwitch = () => {
         value={mode}
       >
         <SegmentedControlIndicator />
-        {LENSES.map((option) => (
+        {MAIN_LENSES.map((option) => (
           <LensItem key={option} mode={option} />
         ))}
       </SegmentedControl>

@@ -1,17 +1,24 @@
 import type { TreeSnapshot } from "@urahn/core";
 import { useEffect, useState } from "react";
 
+import { useIsMobile } from "../../lib/use-media-query";
 import { useSnapshot } from "../../state/app";
-import type { Groups } from "../poster/everyone/groups";
-import { groupsOfTree, layoutGroups } from "./layout";
+import type { EveryoneTask } from "./everyone.worker";
+import { groupsOfTree, layoutGroups, PHONE_SHAPE, WIDE_SHAPE } from "./layout";
 import type { Everyone } from "./layout";
 
 /** Up to so many persons are laid out before the picture is drawn. */
 const AT_ONCE = 600;
 
-const known = new WeakMap<TreeSnapshot, Everyone>();
+/** What was laid out already, for a window and for a phone. */
+const known = {
+  phone: new WeakMap<TreeSnapshot, Everyone>(),
+  wide: new WeakMap<TreeSnapshot, Everyone>(),
+};
+type Frame = keyof typeof known;
+const SHAPES: Record<Frame, number> = { phone: PHONE_SHAPE, wide: WIDE_SHAPE };
 
-const inWorker = async (groups: Groups): Promise<Everyone> => {
+const inWorker = async (task: EveryoneTask): Promise<Everyone> => {
   const worker = new Worker(new URL("everyone.worker.ts", import.meta.url), {
     type: "module",
   });
@@ -25,50 +32,56 @@ const inWorker = async (groups: Groups): Promise<Everyone> => {
         reject(new Error(event.message || "The layout worker failed"));
       });
       // oxlint-disable-next-line unicorn/require-post-message-target-origin -- Worker.postMessage has no target origin
-      worker.postMessage(groups);
+      worker.postMessage(task);
     });
   } finally {
     worker.terminate();
   }
 };
 
-const layOut = async (snapshot: TreeSnapshot): Promise<Everyone> => {
+const layOut = async (
+  snapshot: TreeSnapshot,
+  shape: number
+): Promise<Everyone> => {
   const groups = groupsOfTree(snapshot);
   try {
-    return await inWorker(groups);
+    return await inWorker({ groups, shape });
   } catch {
     // No worker to be had: the page waits for it instead.
-    return layoutGroups(groups);
+    return layoutGroups(groups, shape);
   }
 };
 
-const atOnce = (snapshot: TreeSnapshot): Everyone | null => {
-  const done = known.get(snapshot);
+const atOnce = (snapshot: TreeSnapshot, frame: Frame): Everyone | null => {
+  const done = known[frame].get(snapshot);
   if (done || snapshot.persons.size > AT_ONCE) {
     return done ?? null;
   }
-  const everyone = layoutGroups(groupsOfTree(snapshot));
-  known.set(snapshot, everyone);
+  const everyone = layoutGroups(groupsOfTree(snapshot), SHAPES[frame]);
+  known[frame].set(snapshot, everyone);
   return everyone;
 };
 
 /** Where everybody stands; `null` while a large tree is worked out. */
 export const useEveryone = (): Everyone | null => {
   const snapshot = useSnapshot();
+  const frame: Frame = useIsMobile() ? "phone" : "wide";
   const [late, setLate] = useState<{
     of: TreeSnapshot;
+    frame: Frame;
     everyone: Everyone;
   } | null>(null);
   const ready =
-    (late?.of === snapshot ? late.everyone : null) ?? atOnce(snapshot);
+    (late?.of === snapshot && late.frame === frame ? late.everyone : null) ??
+    atOnce(snapshot, frame);
   const waits = ready === null;
   useEffect(() => {
     let over = false;
     const start = async () => {
-      const everyone = await layOut(snapshot);
-      known.set(snapshot, everyone);
+      const everyone = await layOut(snapshot, SHAPES[frame]);
+      known[frame].set(snapshot, everyone);
       if (!over) {
-        setLate({ everyone, of: snapshot });
+        setLate({ everyone, frame, of: snapshot });
       }
     };
     if (waits) {
@@ -77,7 +90,7 @@ export const useEveryone = (): Everyone | null => {
     return () => {
       over = true;
     };
-  }, [snapshot, waits]);
+  }, [snapshot, frame, waits]);
   // A tree that changed keeps its old picture until the new one is there.
   return ready ?? late?.everyone ?? null;
 };

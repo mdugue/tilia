@@ -67,7 +67,10 @@ export interface TreeLook {
   circle?: boolean;
   /** Generations of the ancestor charts; each chart keeps to its range. */
   generations?: number;
-  /** Everyone as a dot, in the tree lens: the whole family on one picture. */
+  /**
+   * The whole family in the tree lens though a person is chosen, who is
+   * marked in it. Without a person the tree is that of everybody anyway.
+   */
   all?: boolean;
   /** The year every lens looks at; all times without one. */
   year?: number;
@@ -105,10 +108,39 @@ const EDITABLE: ReadonlySet<Lens> = new Set([
 ]);
 export const isEditableLens = (lens: Lens): boolean => EDITABLE.has(lens);
 
+/**
+ * What the switch offers: four ways to see everybody. The tree has forms of
+ * its own (`TREE_FORMS`), chosen beside it.
+ */
+export const MAIN_LENSES = ["list", "graph", "map", "time"] as const;
+
+/** The entry of the switch a lens belongs to: every tree is "Baum". */
+export const mainLensOf = (lens: Lens): (typeof MAIN_LENSES)[number] =>
+  MAIN_LENSES.find((main) => main === lens) ?? "graph";
+
+/** The forms of the tree: everybody, or one of those around a person. */
+export const TREE_FORMS = [
+  "all",
+  "graph",
+  "fan",
+  "pedigree",
+  "circle",
+] as const;
+export type TreeForm = (typeof TREE_FORMS)[number];
+export const isTreeForm = (value: unknown): value is TreeForm =>
+  TREE_FORMS.some((form) => form === value);
+
+/** These are drawn around somebody and show nothing without a person. */
+export const needsPerson = (lens: Lens): boolean =>
+  isEditableLens(lens) && lens !== "graph";
+
 const LENS_STORAGE = createLocalStorage(STORAGE_KEYS.lens);
 const storedLens = LENS_STORAGE.get();
 /** The lens somebody looked through last: "Familie" opens with it. */
 let lastLens: Lens = isLens(storedLens) ? storedLens : "graph";
+/** The form of the tree somebody saw last: "Baum" comes back with it. */
+let lastForm: TreeForm = "graph";
+export const lastTreeForm = (): TreeForm => lastForm;
 
 const VIEWS: readonly ViewName[] = [
   "overview",
@@ -218,8 +250,9 @@ const formatLook = (look: TreeLook): string => {
 
 /**
  * `#/family` (the lens used last), `#/family/fan/<id>`,
- * `#/family/graph/<id>?open=…`, `#/family/list`: a list has no person in its
- * address, it only marks the one in the centre. `#/family/graph/<id>/edit`
+ * `#/family/graph/<id>?open=…`. Without a person a lens shows everybody:
+ * `#/family/graph`. A list has none in its address, it only marks whoever is
+ * chosen. `#/family/graph/<id>/edit`
  * is the same tree with its empty places, like the edit page of a record.
  */
 const familyRoute = (
@@ -756,12 +789,31 @@ export const goForward = (): void => {
   }
 };
 
+/** The lens an address looks through; `null` away from the family. */
+export const lensOf = (route: Route): Lens | null =>
+  route.view === "family"
+    ? (route.mode ?? (route.id ? "graph" : lastLens))
+    : null;
+
+/**
+ * The picture a lens shows: the tree of everybody is another one than the
+ * tree around a person, though both are the tree lens.
+ */
+export const pictureOf = (route: Route): string | null =>
+  route.view === "family" &&
+  lensOf(route) === "graph" &&
+  (route.all || !route.id)
+    ? "all"
+    : lensOf(route);
+
 /**
  * What a picture goes on showing when another person is put in its middle:
  * everybody or those around them, and the year it stands at.
  */
 export const lastingLook = (route: Route): TreeLook =>
-  route.view === "family" ? { all: route.all, year: route.year } : {};
+  route.view === "family"
+    ? { all: pictureOf(route) === "all" || undefined, year: route.year }
+    : {};
 
 /** A record below a register; the tree and kinship take an id but have none. */
 export const isRecordPage = (
@@ -978,6 +1030,11 @@ const getRoute = (): Route => {
     if (cachedRoute.view === "family" && cachedRoute.mode) {
       lastLens = cachedRoute.mode;
       LENS_STORAGE.set(lastLens);
+      const picture = pictureOf(cachedRoute);
+      // Without a person it is the whole family whatever was seen before.
+      if (cachedRoute.id && isTreeForm(picture)) {
+        lastForm = picture;
+      }
     }
   }
   return cachedRoute;
@@ -1125,21 +1182,6 @@ export const RouteProvider = ({ children }: { children: ReactNode }) => {
 };
 
 export const useRoute = (): Route => use(RouteContext);
-
-/** The lens an address looks through; `null` away from the family. */
-export const lensOf = (route: Route): Lens | null =>
-  route.view === "family"
-    ? (route.mode ?? (route.id ? "graph" : lastLens))
-    : null;
-
-/**
- * The picture a lens shows: everyone as dots is another one than the tree
- * around a person, though both are the tree lens.
- */
-export const pictureOf = (route: Route): string | null =>
-  route.view === "family" && route.all && lensOf(route) === "graph"
-    ? "all"
-    : lensOf(route);
 
 /**
  * The same family through another lens: the person and the year stay, and

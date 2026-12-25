@@ -49,7 +49,7 @@ export const PersonsList = ({
   rootId,
 }: {
   chrome: LensChrome;
-  rootId: string;
+  rootId: string | null;
 }) => {
   const { t } = useTranslation("registers");
   const labels = useLabels();

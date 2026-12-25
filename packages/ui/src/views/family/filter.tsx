@@ -1,5 +1,11 @@
 import { ancestorsOf, descendantsOf } from "@urahn/core";
-import { createContext, use, useDeferredValue, useMemo } from "react";
+import {
+  createContext,
+  use,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+} from "react";
 import type { ReactNode } from "react";
 
 import type { FilterContext } from "../../components/filters/model";
@@ -70,12 +76,26 @@ export const setFamilyQuery = (query: string): void => {
   updateRegisterFilter(PERSONS_REGISTER, { query });
 };
 
-/** Where everybody stands to the straight line of the person in the centre. */
+/**
+ * Where everybody stands to the straight line of the chosen person. Without
+ * one there is no line to filter by, and such a filter goes.
+ */
 const useLineOf = (
-  rootId: string
-): ((personId: string) => readonly LineSide[]) => {
+  rootId: string | null
+): ((personId: string) => readonly LineSide[]) | null => {
   const snapshot = useSnapshot();
+  useEffect(() => {
+    if (rootId === null) {
+      updateRegisterFilter(PERSONS_REGISTER, ({ filters }) => {
+        const others = filters.filter(({ field }) => field !== "line");
+        return { filters: others.length < filters.length ? others : filters };
+      });
+    }
+  }, [rootId]);
   return useMemo(() => {
+    if (rootId === null) {
+      return null;
+    }
     const up = ancestorsOf(snapshot, rootId);
     const down = descendantsOf(snapshot, rootId);
     return (personId) =>
@@ -91,7 +111,7 @@ export const FamilyFilterProvider = ({
   rootId,
   children,
 }: {
-  rootId: string;
+  rootId: string | null;
   children: ReactNode;
 }) => {
   const { t } = useTranslation("registers");
