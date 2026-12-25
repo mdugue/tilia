@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { partnerSlots } from "../components/editors/family-label";
 import { useTranslation } from "../i18n";
 import { projectName, useApp, useSnapshot } from "../state/app";
+import { addedPage } from "../state/extension";
 import { lensOf } from "../state/router";
 import type { Route } from "../state/router";
 import { mediaTitleOf } from "../views/media/thumb";
@@ -187,6 +188,10 @@ export const pageTitleParts = (
   }
   if (route.view === "merge") {
     return [translate("shell:pageTitle.merge")];
+  }
+  if (route.view === "extra") {
+    const page = addedPage(route.page);
+    return page ? [translate(page.label)] : [];
   }
   if (isRecordView(route)) {
     return recordPage(route, snapshot, translate);

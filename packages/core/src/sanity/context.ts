@@ -74,7 +74,13 @@ export interface Span {
   proxy: boolean;
 }
 
-export const spanOfEvent = (event: LifeEvent): Span | null => {
+/** What `spanOfEvent` reads of an event. */
+export type DatedEvent = Pick<
+  LifeEvent,
+  "id" | "dateValue" | "dateSortMin" | "dateSortMax" | "isNegated"
+>;
+
+export const spanOfEvent = (event: DatedEvent): Span | null => {
   const min = event.dateSortMin ?? event.dateSortMax;
   const max = event.dateSortMax ?? event.dateSortMin;
   if (min === null || max === null || event.isNegated) {

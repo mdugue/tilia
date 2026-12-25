@@ -1,6 +1,6 @@
 import { homePersonOf } from "@urahn/core";
 import { FrameIcon, HouseIcon, NetworkIcon } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 
 import { mergeFields } from "../../../components/edit-session";
 import type { FieldDraft } from "../../../components/edit-session";
@@ -17,6 +17,7 @@ import { useLocale, useTranslation } from "../../../i18n";
 import { useLabels } from "../../../lib/labels";
 import { useSnapshot, useStoredSnapshot } from "../../../state/app";
 import { useSteppedChange } from "../../../state/draft-steps";
+import { addedSections } from "../../../state/extension";
 import { navigate } from "../../../state/router";
 import { personOrder } from "../../persons/rows";
 import { showInTree, useTreeAhead } from "../../tree/root";
@@ -123,6 +124,7 @@ export const PersonRecord = ({ personId, editing }: PersonRecordProps) => {
   const suggestions = usePersonSuggestions(personId);
   const isHome = homePersonOf(snapshot) === personId;
   const target = { id: personId, kind: "person" } as const;
+  const added = addedSections();
 
   return (
     <RecordPage
@@ -200,6 +202,11 @@ export const PersonRecord = ({ personId, editing }: PersonRecordProps) => {
           </RecordSection>
         ) : null}
         <RecordNotes target={target} />
+        {added.PersonSection && !editing ? (
+          <Suspense fallback={null}>
+            <added.PersonSection personId={personId} />
+          </Suspense>
+        ) : null}
         <PersonResearch draft={draft} />
       </EvidenceSuggestions>
     </RecordPage>

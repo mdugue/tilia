@@ -64,6 +64,7 @@ import { searchWords } from "../lib/search";
 import { namePartsWithForms } from "../lib/search-texts";
 import { stepWithKeys } from "../lib/undo-keys";
 import { useApp, useSnapshot, useTreeStore } from "../state/app";
+import { addedPages } from "../state/extension";
 import { liveVisits, routeOfVisit, useHistory } from "../state/history";
 import type { VisitKind } from "../state/history";
 import { pickAndImport } from "../state/merging";
@@ -550,9 +551,19 @@ const PaletteBody = () => {
       value: `view:${item.view}`,
     }))
     .filter((entry) => matchesQuery(entry, query));
-  const views = [...sections, ...lenses];
+  const added = addedPages()
+    .map(({ icon, id, label }): Entry => ({
+      icon,
+      label: t(label),
+      run: () => {
+        navigate({ page: id, view: "extra" });
+      },
+      value: `extra:${id}`,
+    }))
+    .filter((entry) => matchesQuery(entry, query));
+  const places = [...sections, ...lenses, ...added];
 
-  const all = [...page, ...recent, ...persons, ...hits, ...views, ...actions];
+  const all = [...page, ...recent, ...persons, ...hits, ...places, ...actions];
   return (
     <Command
       filter={false}
@@ -588,7 +599,7 @@ const PaletteBody = () => {
           <EntryGroup entries={recent} label={t("recent.title")} />
           <EntryGroup entries={persons} label={t("nav.persons")} />
           <EntryGroup entries={hits} label={t("palette.results")} />
-          <EntryGroup entries={views} label={t("palette.goTo")} />
+          <EntryGroup entries={places} label={t("palette.goTo")} />
           <EntryGroup entries={actions} label={t("palette.actions")} />
         </CommandList>
       </SearchHighlight>

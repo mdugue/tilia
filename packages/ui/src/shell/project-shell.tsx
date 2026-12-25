@@ -43,6 +43,7 @@ import {
   ShareIcon,
   TriangleAlertIcon,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import {
   Suspense,
   useEffect,
@@ -68,6 +69,7 @@ import { PersonCard, personCard } from "../components/person-card";
 import { InFileIcon, STORAGE_ICON } from "../components/storage-info";
 import { TutorialPlayer } from "../components/tutorials/tutorial-video";
 import { useTranslation } from "../i18n";
+import type { CommandId } from "../keys/catalog";
 import { isBound, useCommand, useKeyHint } from "../keys/commands";
 import { GO_COMMAND, GoKeys } from "../keys/go-keys";
 import { KeyTip } from "../keys/key-tip";
@@ -81,6 +83,7 @@ import { stepWithKeys } from "../lib/undo-keys";
 import { useIsMobile } from "../lib/use-media-query";
 import { byRecent, projectName, useApp } from "../state/app";
 import type { BackupLevel } from "../state/backup";
+import { addedPages } from "../state/extension";
 import {
   followFullView,
   leaveFullView,
@@ -93,7 +96,13 @@ import { pickAndImport } from "../state/merging";
 import { pickAndOpen } from "../state/opening";
 import { useOtherTabs } from "../state/other-tabs";
 import { usePreviewFeatures } from "../state/preview-features";
-import { navigate, sectionHref, sectionOf, useRoute } from "../state/router";
+import {
+  formatRoute,
+  navigate,
+  sectionHref,
+  sectionOf,
+  useRoute,
+} from "../state/router";
 import type { Route } from "../state/router";
 import { useStorageKind } from "../state/storage";
 import { STORAGE_KEYS } from "../state/storage-keys";
@@ -135,40 +144,75 @@ import {
 } from "./sidebar-layout";
 import { WelcomeDialog } from "./welcome-dialog";
 
+interface NavEntryProps {
+  active: boolean;
+  command?: CommandId;
+  href: string;
+  icon: LucideIcon;
+  label: string;
+}
+
+const NavEntry = ({
+  active,
+  command,
+  href,
+  icon: Icon,
+  label,
+}: NavEntryProps) => (
+  <KeyTip command={command} inline label={label} side="right">
+    <a
+      aria-current={active ? "page" : undefined}
+      // A slot of its own, or KeyTip gives it the trigger's button look.
+      data-slot="nav-link"
+      className="text-muted-foreground hover:text-foreground aria-[current=page]:text-foreground relative isolate flex h-7 w-full items-center gap-2.5 rounded-md px-2 text-left no-underline transition-colors aria-[current=page]:font-medium pointer-coarse:h-9"
+      href={href}
+    >
+      {active ? (
+        <ViewTransition name="nav-indicator" share="indicator">
+          <span
+            aria-hidden="true"
+            className="bg-control-hover absolute inset-0 -z-10 rounded-md"
+          />
+        </ViewTransition>
+      ) : null}
+      <Icon
+        aria-hidden="true"
+        className="size-[0.9375rem] shrink-0 stroke-[1.75]"
+      />
+      <span className="flex-1 truncate">{label}</span>
+      {/* "G, then P" takes room only while Cmd/Ctrl is held. */}
+      <span className="hidden in-[html[data-reveal-keys]]:contents">
+        <Keys className="text-muted-foreground" command={command} />
+      </span>
+    </a>
+  </KeyTip>
+);
+
 const NavLink = ({ item, route }: { item: NavItem; route: Route }) => {
-  const active = sectionOf(route) === item.view;
   const { t } = useTranslation("shell");
-  const command = GO_COMMAND.get(item.view);
-  const label = t(`nav.${item.view}`);
   return (
-    <KeyTip command={command} inline label={label} side="right">
-      <a
-        aria-current={active ? "page" : undefined}
-        // A slot of its own, or KeyTip gives it the trigger's button look.
-        data-slot="nav-link"
-        className="text-muted-foreground hover:text-foreground aria-[current=page]:text-foreground relative isolate flex h-7 w-full items-center gap-2.5 rounded-md px-2 text-left no-underline transition-colors aria-[current=page]:font-medium pointer-coarse:h-9"
-        href={sectionHref(item.view, route)}
-      >
-        {active ? (
-          <ViewTransition name="nav-indicator" share="indicator">
-            <span
-              aria-hidden="true"
-              className="bg-control-hover absolute inset-0 -z-10 rounded-md"
-            />
-          </ViewTransition>
-        ) : null}
-        <item.icon
-          aria-hidden="true"
-          className="size-[0.9375rem] shrink-0 stroke-[1.75]"
-        />
-        <span className="flex-1 truncate">{label}</span>
-        {/* "G, then P" takes room only while Cmd/Ctrl is held. */}
-        <span className="hidden in-[html[data-reveal-keys]]:contents">
-          <Keys className="text-muted-foreground" command={command} />
-        </span>
-      </a>
-    </KeyTip>
+    <NavEntry
+      active={sectionOf(route) === item.view}
+      command={GO_COMMAND.get(item.view)}
+      href={sectionHref(item.view, route)}
+      icon={item.icon}
+      label={t(`nav.${item.view}`)}
+    />
   );
+};
+
+/** The pages of an app built on Urahn, at the end of the tools. */
+const AddedNavLinks = ({ route }: { route: Route }) => {
+  const { t } = useTranslation("shell");
+  return addedPages().map(({ icon, id, label }) => (
+    <NavEntry
+      active={route.view === "extra" && route.page === id}
+      href={formatRoute({ page: id, view: "extra" })}
+      icon={icon}
+      key={id}
+      label={t(label)}
+    />
+  ));
 };
 
 /** How many other projects the project menu offers directly. */
@@ -588,6 +632,9 @@ const Sidebar = ({ route }: { route: Route }) => {
             {group.items.filter(navItemShown).map((item) => (
               <NavLink item={item} key={item.view} route={route} />
             ))}
+            {group.key === "groupTools" ? (
+              <AddedNavLinks route={route} />
+            ) : null}
           </div>
         ))}
       </nav>

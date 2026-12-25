@@ -33,6 +33,8 @@ export type Route =
   | { view: "numbers" }
   | { view: "sanity"; part?: "duplicates" }
   | { view: "merge" }
+  /** A page an app built on Urahn adds (`state/extension.ts`). */
+  | { view: "extra"; page?: string }
   | { view: "settings" }
   | {
       view: "poster";
@@ -163,6 +165,7 @@ const VIEWS: readonly ViewName[] = [
   "settings",
   "poster",
   "merge",
+  "extra",
 ];
 
 const DEFAULT_ROUTE: Route = { view: "overview" };
@@ -413,6 +416,9 @@ export const parseRoute = (hash: string): Route => {
   if (view === "sanity") {
     return id === DUPLICATES ? { part: DUPLICATES, view } : { view };
   }
+  if (view === "extra") {
+    return { page: id || undefined, view };
+  }
   if (view === "poster") {
     return posterRoute(id, other, query);
   }
@@ -454,6 +460,8 @@ export const formatRoute = (route: Route): string => {
     }
   } else if (route.view === "sanity" && route.part) {
     parts.push(route.part);
+  } else if (route.view === "extra" && route.page) {
+    parts.push(route.page);
   } else if ("id" in route && route.id) {
     parts.push(route.id);
     if ("other" in route && route.other) {
