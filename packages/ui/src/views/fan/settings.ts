@@ -7,7 +7,7 @@ import type { Lens } from "../../state/router";
 import { STORAGE_KEYS } from "../../state/storage-keys";
 
 /** The ancestor charts among the tree page's variants. */
-export type ChartMode = Exclude<Lens, "graph" | "circle" | "map">;
+export type ChartMode = Extract<Lens, "fan" | "pedigree">;
 
 export const FAN_GENERATIONS = { max: 8, min: 3 } as const;
 export const PEDIGREE_GENERATIONS = { max: 6, min: 4 } as const;

@@ -25,6 +25,7 @@ import {
   pictureOf,
   useRoute,
 } from "../../state/router";
+import type { Picture } from "../../state/router";
 import { openNewPerson } from "../../state/ui";
 import { FamiliesList } from "../families/list";
 import { PersonsList } from "../persons";
@@ -38,6 +39,7 @@ import { TreeKeys } from "../tree/keys";
 import {
   showEverybody,
   showInTree,
+  useFamilyAddress,
   useTreeEditing,
   useTreeRootId,
 } from "../tree/root";
@@ -76,37 +78,17 @@ const TimePage = lazy(async () => {
 });
 
 /** Which page a picture is: the charts share one, so they can glide. */
-const paneOf = (picture: string): string =>
+const paneOf = (picture: Picture): string =>
   picture === "fan" || picture === "pedigree" ? "chart" : picture;
 
 interface LensProps {
   chrome: LensChrome;
-  picture: string;
+  picture: Picture;
   /** The chosen person; everybody without one. */
   rootId: string | null;
 }
 
-/** The forms of the tree that are drawn around a person. */
-const AroundPerson = ({ chrome, picture, rootId }: LensProps) => {
-  if (picture === "circle" || picture === "fan" || picture === "pedigree") {
-    if (rootId === null) {
-      return <ChoosePerson chrome={chrome} form={picture} />;
-    }
-    return picture === "circle" ? (
-      <CirclePage chrome={chrome} rootId={rootId} />
-    ) : (
-      <ChartPage chrome={chrome} mode={picture} rootId={rootId} />
-    );
-  }
-  return rootId === null ? (
-    <EveryonePage chrome={chrome} rootId={null} />
-  ) : (
-    <GraphPage chrome={chrome} focusId={rootId} />
-  );
-};
-
-const LensPane = (props: LensProps) => {
-  const { chrome, picture, rootId } = props;
+const LensPane = ({ chrome, picture, rootId }: LensProps) => {
   const route = useRoute();
   switch (picture) {
     case "list": {
@@ -119,16 +101,36 @@ const LensPane = (props: LensProps) => {
     case "all": {
       return <EveryonePage chrome={chrome} rootId={rootId} />;
     }
+    case "graph": {
+      // A person who is gone leaves everybody.
+      return rootId === null ? (
+        <EveryonePage chrome={chrome} rootId={null} />
+      ) : (
+        <GraphPage chrome={chrome} focusId={rootId} />
+      );
+    }
     case "map": {
       return <MapPage chrome={chrome} rootId={rootId} />;
     }
     case "time": {
       return <TimePage chrome={chrome} rootId={rootId} />;
     }
-    default: {
-      return <AroundPerson {...props} />;
+    case "circle":
+    case "fan":
+    case "pedigree": {
+      break;
     }
+    // no default
   }
+  // The forms of the tree that are drawn around a person.
+  if (rootId === null) {
+    return <ChoosePerson chrome={chrome} form={picture} />;
+  }
+  return picture === "circle" ? (
+    <CirclePage chrome={chrome} rootId={rootId} />
+  ) : (
+    <ChartPage chrome={chrome} mode={picture} rootId={rootId} />
+  );
 };
 
 const NobodyYet = () => {
@@ -159,7 +161,7 @@ const NobodyYet = () => {
 
 /** The poster that shows what a picture shows; a map or an Umfeld has none. */
 const POSTER_OF: Partial<
-  Record<string, { kind: PosterKind; part: PosterPart }>
+  Record<Picture, { kind: PosterKind; part: PosterPart }>
 > = {
   all: { kind: "tree", part: "everyone" },
   fan: { kind: "fan", part: "ancestors" },
@@ -173,7 +175,7 @@ const PosterLink = ({
   picture,
   rootId,
 }: {
-  picture: string;
+  picture: Picture;
   rootId: string | null;
 }) => {
   const { t } = useTranslation("persons");
@@ -273,6 +275,7 @@ const Lens = ({ rootId }: { rootId: string | null }) => {
  * chosen at the start; the forms of the tree that need a person ask.
  */
 export const FamilyView = () => {
+  useFamilyAddress();
   const rootId = useTreeRootId();
   const { persons } = useSnapshot();
   if (persons.size === 0) {

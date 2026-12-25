@@ -1,3 +1,4 @@
+import { groupBy } from "../../lib/group-by";
 import type { PersonRow } from "../persons/rows";
 
 /*
@@ -61,20 +62,9 @@ export const stemColour = (stem: number): string =>
 export const byStem = <Item>(
   items: readonly Item[],
   stemOf: (item: Item) => number
-): { items: Item[]; stem: number }[] => {
-  const groups = new Map<number, Item[]>();
-  for (const item of items) {
-    const stem = stemOf(item);
-    const group = groups.get(stem);
-    if (group) {
-      group.push(item);
-    } else {
-      groups.set(stem, [item]);
-    }
-  }
-  return [...groups]
+): { items: Item[]; stem: number }[] =>
+  [...groupBy(items, stemOf)]
     .map(([stem, group]) => ({ items: group, stem }))
     .toSorted(
       (a, b) => Number(a.stem < 0) - Number(b.stem < 0) || a.stem - b.stem
     );
-};

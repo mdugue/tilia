@@ -4,6 +4,7 @@ import {
   deathOf,
   eventsOfPerson,
   fromCanonical,
+  isBiological,
   isTreatedAsLiving,
   isWideDate,
   momentOfJdn,
@@ -62,6 +63,19 @@ export interface Years {
   ends: boolean;
 }
 
+/** What places somebody: their own events, and the births of their children. */
+export const eventsPlacing = (
+  snapshot: TreeSnapshot,
+  personId: string
+): LifeEvent[] => [
+  ...eventsOfPerson(snapshot, personId).flatMap(({ event, role }) =>
+    role === "principal" ? [event] : []
+  ),
+  ...childrenOf(snapshot, personId).flatMap(({ childId, relation }) =>
+    isBiological(relation) ? (birthOf(snapshot, childId) ?? []) : []
+  ),
+];
+
 /** The first and the last moment the entries place somebody at. */
 const seenOf = (
   snapshot: TreeSnapshot,
@@ -69,21 +83,11 @@ const seenOf = (
 ): { first: number; last: number } | null => {
   let first = Number.POSITIVE_INFINITY;
   let last = Number.NEGATIVE_INFINITY;
-  const note = (event: LifeEvent | undefined): void => {
+  for (const event of eventsPlacing(snapshot, personId)) {
     const at = momentOf(event);
     if (at !== null) {
       first = Math.min(first, at);
       last = Math.max(last, at);
-    }
-  };
-  for (const { event, role } of eventsOfPerson(snapshot, personId)) {
-    if (role === "principal") {
-      note(event);
-    }
-  }
-  for (const { childId, relation } of childrenOf(snapshot, personId)) {
-    if (relation === "biological" || relation === "unknown") {
-      note(birthOf(snapshot, childId));
     }
   }
   return first <= last ? { first, last } : null;
@@ -101,12 +105,16 @@ export const yearsOf = (
   const died = deathOf(snapshot, personId);
   const death = momentOf(died);
   const until = livedUntil(died);
-  const seen = seenOf(snapshot, personId);
+  const living = death === null && isTreatedAsLiving(snapshot, personId);
+  // The other events only matter where the beginning or the end is missing.
+  const seen =
+    birth !== null && (death !== null || living)
+      ? null
+      : seenOf(snapshot, personId);
   const from = birth ?? seen?.first ?? until;
   if (from === null || from === undefined) {
     return null;
   }
-  const living = death === null && isTreatedAsLiving(snapshot, personId);
   const last = Math.max(seen?.last ?? from, until ?? from);
   const to = death ?? (living ? now : last);
   return {

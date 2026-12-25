@@ -6,6 +6,7 @@ import type { MenuAction } from "../../components/context-menu";
 import { hashLinkOf } from "../../components/edit-guards";
 import {
   markMorphOn,
+  openPerson,
   TREE_PANEL_SLOT,
   TREE_ROOT_SLOT,
 } from "../../components/morph";
@@ -22,6 +23,7 @@ import {
   navigate,
   needsPerson,
   parseRoute,
+  pictureOf,
   readdress,
   lensOf,
   useRoute,
@@ -39,6 +41,25 @@ export const useTreeEditing = (): boolean => isTreeEdit(useRoute());
 /** The kind of tree shown. */
 export const useLens = (): Lens => lensOf(useRoute()) ?? "graph";
 
+/** Who the address and the choice made before name, as far as they exist. */
+const useNamedPersons = () => {
+  const snapshot = useSnapshot();
+  const route = useRoute();
+  const stored = useApp((state) => state.treeRootId);
+  const known = (id: string | null | undefined): string | null =>
+    id && snapshot.persons.has(id) ? id : null;
+  const lens = lensOf(route);
+  return {
+    chosenId: known(stored),
+    inPicture:
+      route.view === "family" && route.mode !== undefined && lens !== "list",
+    lens,
+    linkedId: known(route.view === "family" ? route.id : undefined),
+    route,
+    stored,
+  };
+};
+
 /**
  * The person chosen in "Familie", or `null` for everybody (ADR 020): the one
  * the address of a picture names. A list has nobody in its address and marks
@@ -46,17 +67,14 @@ export const useLens = (): Lens => lensOf(useRoute()) ?? "graph";
  * put in the centre who was not chosen.
  */
 export const useTreeRootId = (): string | null => {
-  const snapshot = useSnapshot();
-  const route = useRoute();
-  const stored = useApp((state) => state.treeRootId);
-  const linked = route.view === "family" ? route.id : undefined;
-  const known = (id: string | null | undefined): string | null =>
-    id && snapshot.persons.has(id) ? id : null;
-  const linkedId = known(linked);
-  const chosenId = known(stored);
-  const lens = lensOf(route);
-  const inPicture =
-    route.view === "family" && route.mode !== undefined && lens !== "list";
+  const { chosenId, inPicture, linkedId } = useNamedPersons();
+  return inPicture ? linkedId : (linkedId ?? chosenId);
+};
+
+/** Keeps the choice and the address in step, once for the whole page. */
+export const useFamilyAddress = (): void => {
+  const { chosenId, inPicture, lens, linkedId, route, stored } =
+    useNamedPersons();
   useEffect(() => {
     if (inPicture && linkedId !== stored) {
       setTreeRoot(linkedId);
@@ -66,7 +84,7 @@ export const useTreeRootId = (): string | null => {
   // leads to them again. A person who is gone leaves the address.
   const bare =
     route.view === "family" &&
-    (route.mode === undefined || (linked && linkedId === null))
+    (route.mode === undefined || (route.id && linkedId === null))
       ? route
       : null;
   useEffect(() => {
@@ -77,7 +95,6 @@ export const useTreeRootId = (): string | null => {
       readdress(bare, { ...bare, id: id ?? undefined, mode });
     }
   }, [bare, lens, linkedId, chosenId]);
-  return inPicture ? linkedId : (linkedId ?? chosenId);
 };
 
 /**
@@ -107,11 +124,16 @@ export const useTreeAround = (): ((personId: string) => string) => {
 
 /**
  * Where the person a tree is built around stands as the place their
- * profile opens from: their box in the graph, and beside a chart, whose
- * drawing has no boxes of its own, their head in the panel.
+ * profile opens from: their box in the graph, and in every other
+ * picture, which has no boxes, their head in the card beside it.
  */
-export const treePlace = (mode: Lens | undefined): string =>
-  (mode ?? "graph") === "graph" ? TREE_ROOT_SLOT : TREE_PANEL_SLOT;
+const treePlace = (route: Route): string =>
+  pictureOf(route) === "graph" ? TREE_ROOT_SLOT : TREE_PANEL_SLOT;
+
+/** Opens the profile of the person in the centre out of their place. */
+export const openRootPerson = (personId: string): void => {
+  openPerson(personId, treePlace(currentRoute()));
+};
 
 /** How long a profile waits for the tree it closes into before it goes. */
 const PREPARE_MS = 200;
@@ -153,9 +175,6 @@ export const useTreeAhead = (personId: string | null): void => {
 
 /** Goes to the tree as the place the person's profile closes into. */
 const closeIntoTree = (tree: Route, personId: string, place: string): void => {
-  // Now, not when the tree arrives: a store that changes under a page on
-  // its way in cuts the way short.
-  setTreeRoot(personId);
   markMorphOn("persons", personId, place, tree);
   navigate(tree);
 };
@@ -228,7 +247,7 @@ export const showInTree = (personId: string, mode?: Lens): void => {
     view: "family",
     year: look.year,
   };
-  const place = treePlace(shown);
+  const place = treePlace(tree);
   const fromProfile =
     route.view === "person" && route.id === personId && !isEditRoute(route);
   if (!fromProfile) {

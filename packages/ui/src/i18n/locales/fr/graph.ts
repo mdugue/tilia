@@ -162,7 +162,6 @@ export default {
     more_one: "et {{count, number}} autre personne",
     more_other: "et {{count, number}} autres personnes",
     openPlace: "Afficher le lieu",
-    pause: "Mettre en pause",
     placeLabel_one: "{{place}}, {{count, number}} personne",
     placeLabel_other: "{{place}}, {{count, number}} personnes",
     play: "Faire défiler les années",

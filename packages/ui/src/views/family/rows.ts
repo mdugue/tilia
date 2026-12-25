@@ -1,14 +1,26 @@
 import type { TreeSnapshot } from "@urahn/core";
 
+import { useSnapshot, useStoredSnapshot } from "../../state/app";
 import { buildPersonRows } from "../persons/rows";
 import type { PersonRow } from "../persons/rows";
-import { yearsOf } from "./years";
+import { useTreeEditing } from "../tree/root";
+import { livedIn, yearsOf } from "./years";
 import type { Years } from "./years";
 
 /*
  * What the lenses know of every person, worked out once per state of the
  * tree: changing from one lens to the next builds nothing anew.
  */
+
+/**
+ * The tree the search, the filter and the years go by. While it is edited
+ * they are out of sight: every step of the draft would build them anew.
+ */
+export const useFamilySnapshot = (): TreeSnapshot => {
+  const shown = useSnapshot();
+  const stored = useStoredSnapshot();
+  return useTreeEditing() ? stored : shown;
+};
 
 const rows = new WeakMap<
   TreeSnapshot,
@@ -48,3 +60,22 @@ export const allYearsOf = (
   years.set(snapshot, built);
   return built;
 };
+
+/** Those of them who lived in a year; everybody without one. */
+export const livingIn = (
+  snapshot: TreeSnapshot,
+  persons: readonly PersonRow[],
+  year: number | null
+): readonly PersonRow[] => {
+  if (year === null) {
+    return persons;
+  }
+  const lived = allYearsOf(snapshot);
+  return persons.filter(({ id }) => livedIn(lived.get(id), year));
+};
+
+/** Somebody of whom the years are known. */
+export interface Life {
+  personId: string;
+  years: Years;
+}

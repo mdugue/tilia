@@ -23,10 +23,9 @@ import { useSnapshot } from "../../state/app";
 import { navigate } from "../../state/router";
 import type { LensChrome } from "../family/chrome";
 import { FamilyBar, NarrowChip } from "../family/family-bar";
-import { useFamilyFilter } from "../family/filter";
+import { useFamilyFilter, useFamilyQuery } from "../family/filter";
 import { ListGroup } from "../family/list-group";
-import { allYearsOf } from "../family/rows";
-import { livedIn } from "../family/years";
+import { livingIn } from "../family/rows";
 import { FamilyRegister } from "./family-register";
 import {
   FAMILIES_REGISTER,
@@ -59,19 +58,14 @@ const withPartnerIn = (
  */
 const usePersonsChosen = (): ReadonlySet<string> | null => {
   const snapshot = useSnapshot();
-  const { context, year } = useFamilyFilter();
-  const { fields, filters, rows } = context;
+  const { context, rows, year } = useFamilyFilter();
+  const { fields, filters } = context;
   return useMemo(() => {
     const chosen = applyFilters(rows, fields, filters);
     if (chosen === rows && year === null) {
       return null;
     }
-    const years = allYearsOf(snapshot);
-    return new Set(
-      chosen.flatMap(({ id }) =>
-        year === null || livedIn(years.get(id), year) ? [id] : []
-      )
-    );
+    return new Set(livingIn(snapshot, chosen, year).map(({ id }) => id));
   }, [rows, fields, filters, year, snapshot]);
 };
 
@@ -86,7 +80,7 @@ export const FamiliesList = ({ chrome }: { chrome: LensChrome }) => {
   const snapshot = useSnapshot();
   const labels = useLabels();
   const filter = useFamilyFilter();
-  const query = useDeferredValue(filter.query);
+  const query = useDeferredValue(useFamilyQuery().query);
   const [creating, setCreating] = useState(false);
   const all = useMemo(() => buildFamilyRows(snapshot), [snapshot]);
   const persons = usePersonsChosen();

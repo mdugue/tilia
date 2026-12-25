@@ -134,6 +134,13 @@ export const isTreeForm = (value: unknown): value is TreeForm =>
 export const needsPerson = (lens: Lens): boolean =>
   isEditableLens(lens) && lens !== "graph";
 
+/** What is on the page: a lens, or the tree of everybody. */
+export type Picture = Lens | "all";
+
+/** Whether it shows everybody, each in the colour of their surname. */
+export const showsEverybody = (picture: Picture | null): boolean =>
+  picture === "all" || picture === "map" || picture === "time";
+
 const LENS_STORAGE = createLocalStorage(STORAGE_KEYS.lens);
 const storedLens = LENS_STORAGE.get();
 /** The lens somebody looked through last: "Familie" opens with it. */
@@ -799,7 +806,7 @@ export const lensOf = (route: Route): Lens | null =>
  * The picture a lens shows: the tree of everybody is another one than the
  * tree around a person, though both are the tree lens.
  */
-export const pictureOf = (route: Route): string | null =>
+export const pictureOf = (route: Route): Picture | null =>
   route.view === "family" &&
   lensOf(route) === "graph" &&
   (route.all || !route.id)
@@ -1189,7 +1196,7 @@ export const useRoute = (): Route => use(RouteContext);
  */
 export const throughLens = (
   route: Extract<Route, { view: "family" }>,
-  lens: Lens,
+  lens: Picture,
   personId: string | null
 ): Route => {
   const { year } = route;
@@ -1197,6 +1204,11 @@ export const throughLens = (
     return { mode: lens, view: "family", year };
   }
   const id = route.id ?? personId ?? undefined;
+  if (lens === "all") {
+    // Without a person the tree is that of everybody already.
+    const all = id ? true : undefined;
+    return { all, id, mode: "graph", view: "family", year };
+  }
   return isEditableLens(lens)
     ? {
         ...route,

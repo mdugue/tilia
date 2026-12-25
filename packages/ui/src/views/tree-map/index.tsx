@@ -28,6 +28,7 @@ import type { LensChrome } from "../family/chrome";
 import { useFamilyClock } from "../family/clock";
 import type { Clock } from "../family/clock";
 import { useFamilyFilter } from "../family/filter";
+import { allYearsOf } from "../family/rows";
 import { stemsOf } from "../family/stems";
 import { halfYearOf, today } from "../family/years";
 import { useCarried } from "../tree/carry";
@@ -67,7 +68,12 @@ const knownLifeOf = (snapshot: TreeSnapshot, personId: string): Life | null => {
   known.set(snapshot, lives);
   let life = lives.get(personId);
   if (life === undefined) {
-    life = lifeOf(snapshot, personId, today());
+    life = lifeOf(
+      snapshot,
+      personId,
+      allYearsOf(snapshot).get(personId),
+      today()
+    );
     lives.set(personId, life);
   }
   return life;

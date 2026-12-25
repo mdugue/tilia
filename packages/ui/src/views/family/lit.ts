@@ -2,12 +2,10 @@ import { useEffect, useMemo } from "react";
 import { create } from "zustand";
 
 import { usePlayheadValue } from "../../lib/playhead";
-import { useSnapshot } from "../../state/app";
 import { useTreeEditing } from "../tree/root";
 import { useFamilyClock } from "./clock";
 import { useFamilyFilter } from "./filter";
-import { allYearsOf } from "./rows";
-import { livedIn } from "./years";
+import { livingIn, useFamilySnapshot } from "./rows";
 
 /*
  * Who stands out in a picture around a person: those the shared filter and
@@ -35,7 +33,7 @@ export const usePale = (
 
 /** Works out who is lit, for every picture; none while the tree is edited. */
 export const LitPersons = () => {
-  const snapshot = useSnapshot();
+  const snapshot = useFamilySnapshot();
   const editing = useTreeEditing();
   const { matching, rows } = useFamilyFilter();
   const { playhead, timed } = useFamilyClock();
@@ -45,12 +43,7 @@ export const LitPersons = () => {
     if (editing || (matching.length === rows.length && year === null)) {
       return null;
     }
-    const years = allYearsOf(snapshot);
-    return new Set(
-      matching.flatMap(({ id }) =>
-        year === null || livedIn(years.get(id), year) ? [id] : []
-      )
-    );
+    return new Set(livingIn(snapshot, matching, year).map(({ id }) => id));
   }, [editing, matching, rows, year, snapshot]);
   useEffect(() => {
     useLit.setState({ hits });

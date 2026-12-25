@@ -94,9 +94,7 @@ export const Page = ({
             className="ms-auto flex shrink-0 items-center gap-1.5 empty:hidden"
             data-no-drag
           >
-            {reachedFromNav && !lead && !ownSearch ? (
-              <PhoneSearchButton />
-            ) : null}
+            {reachedFromNav && !ownSearch ? <PhoneSearchButton /> : null}
             {actions}
           </div>
         </header>

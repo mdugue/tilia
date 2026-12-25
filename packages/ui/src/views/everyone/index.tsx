@@ -1,20 +1,14 @@
-import { HoverCardTrigger } from "@ui-sdk/react/hover-card";
-import { useEffect, useMemo, useRef, useState } from "react";
-import type { MouseEvent, PointerEvent } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
+import type { PointerEvent } from "react";
 
 import { createCanvasController } from "../../components/canvas/canvas";
 import type { ScreenPoint } from "../../components/canvas/canvas";
 import { Canvas, CanvasItem } from "../../components/canvas/canvas-parts";
 import { Page } from "../../components/page";
 import { PersonAvatar } from "../../components/person-avatar";
-import {
-  endPreview,
-  personCard,
-  previewHeld,
-} from "../../components/person-card";
-import { openPersonMenu } from "../../components/person-menu";
+import { previewHeld } from "../../components/person-card";
+import { usePersonLink } from "../../components/person-link";
 import { useTranslation } from "../../i18n";
-import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
 import type { LensChrome } from "../family/chrome";
 import { useFamilyFilter } from "../family/filter";
@@ -63,10 +57,9 @@ const threadsOf = (
     .map(({ d }) => d)
     .join("");
 
-/** The dots and lines in the few strokes they are drawn with. */
+/** The dots in the few strokes they are drawn with. */
 const strokesOf = (
-  { dots, threads }: Everyone,
-  line: ReadonlySet<string>,
+  { dots }: Everyone,
   hits: ReadonlySet<string> | null,
   stemOf: (personId: string) => number
 ) => {
@@ -76,48 +69,34 @@ const strokesOf = (
       ({ items, stem }) => ({ d: dotPath(items), stem })
     ),
     pale: dotPath(dots.filter((dot) => !isLit(dot))),
-    straight: threadsOf(threads, line),
-    threads: threads.map(({ d }) => d).join(""),
   };
 };
 
+interface PersonDotProps {
+  dot: Dot;
+  href: string;
+  isRoot: boolean;
+}
+
 /** One person of a small family: their face, and the name under it. */
-const FaceLink = ({
+const FaceLinkView = ({
   dot: { personId, x, y },
   href,
   isRoot,
   stem,
-}: {
-  dot: Dot;
-  href: string;
-  isRoot: boolean;
+}: PersonDotProps & {
   /** The colour of their surname, around the face. */
   stem: number;
 }) => {
-  const labels = useLabels();
   const pale = usePale(personId);
-  const name = labels.person(personId);
-  const dates = labels.lifespan(personId);
+  const { link, name, trigger } = usePersonLink(personId, href, isRoot);
   return (
     <CanvasItem
+      {...link}
       {...pale}
-      aria-current={isRoot ? "true" : undefined}
-      aria-label={[name, dates].filter(Boolean).join(", ")}
       className="urahn-face"
-      data-person-id={personId}
-      draggable={false}
       lead={isRoot}
-      onClick={endPreview}
-      onContextMenu={(event: MouseEvent) => {
-        openPersonMenu(personId, event);
-      }}
-      render={
-        <HoverCardTrigger
-          controller={personCard}
-          href={href}
-          payload={personId}
-        />
-      }
+      render={trigger}
       style={{ left: x, top: y }}
       value={personId}
     >
@@ -131,44 +110,26 @@ const FaceLink = ({
     </CanvasItem>
   );
 };
+const FaceLink = memo(FaceLinkView);
 
 /** One person who can be pressed, focused and rested on. */
-const DotLink = ({
-  dot,
+const DotLinkView = ({
+  dot: { personId, x, y },
   href,
   isRoot,
   named,
-}: {
-  dot: Dot;
-  href: string;
-  isRoot: boolean;
+}: PersonDotProps & {
   /** Under the pointer: the name stands there before the card comes. */
   named: boolean;
 }) => {
-  const labels = useLabels();
-  const { personId, x, y } = dot;
-  const name = labels.person(personId);
-  const dates = labels.lifespan(personId);
+  const { link, name, trigger } = usePersonLink(personId, href, isRoot);
   return (
     <CanvasItem
-      aria-current={isRoot ? "true" : undefined}
-      aria-label={[name, dates].filter(Boolean).join(", ")}
+      {...link}
       className="urahn-dot"
       data-named={named ? "" : undefined}
-      data-person-id={personId}
-      draggable={false}
       lead={isRoot}
-      onClick={endPreview}
-      onContextMenu={(event: MouseEvent) => {
-        openPersonMenu(personId, event);
-      }}
-      render={
-        <HoverCardTrigger
-          controller={personCard}
-          href={href}
-          payload={personId}
-        />
-      }
+      render={trigger}
       style={{ left: x, top: y }}
       value={personId}
     >
@@ -176,6 +137,7 @@ const DotLink = ({
     </CanvasItem>
   );
 };
+const DotLink = memo(DotLinkView);
 
 const EveryoneCanvas = ({
   everyone,
@@ -202,8 +164,17 @@ const EveryoneCanvas = ({
     [snapshot, rootId]
   );
   const strokes = useMemo(
-    () => strokesOf(everyone, line, hits, stems.of),
-    [everyone, line, hits, stems]
+    () => strokesOf(everyone, hits, stems.of),
+    [everyone, hits, stems]
+  );
+  // Apart from the dots, which change with every year that is played.
+  const threads = useMemo(
+    () => everyone.threads.map(({ d }) => d).join(""),
+    [everyone]
+  );
+  const straight = useMemo(
+    () => threadsOf(everyone.threads, line),
+    [everyone, line]
   );
   // The ancestors and descendants of the person under the pointer.
   const traced = useMemo(
@@ -325,10 +296,10 @@ const EveryoneCanvas = ({
       >
         <rect data-ground="" height={height} width={width} />
         <g data-everyone="">
-          <path d={strokes.threads} data-stroke="thread" />
+          <path d={threads} data-stroke="thread" />
           <path
             className="urahn-appear"
-            d={strokes.straight}
+            d={straight}
             data-stroke="line"
             key={rootId}
           />

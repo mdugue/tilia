@@ -41,7 +41,7 @@ interface Place extends Point {
 }
 
 /** Where the persons stood in the variant that was left for `to`. */
-let left: { at: number; to: string; places: Map<string, Place> } | null = null;
+let left: { to: string; places: Map<string, Place> } | null = null;
 
 const faceIn = (element: Element): Element | null =>
   element.querySelector("[data-face]");
@@ -92,7 +92,14 @@ const remember = (root: Element, to: string): void => {
       });
     }
   }
-  left = { at: performance.now(), places, to };
+  const mine = { places, to };
+  left = mine;
+  // The faces hold on to the whole picture they were in.
+  setTimeout(() => {
+    if (left === mine) {
+      left = null;
+    }
+  }, FRESH_MS);
 };
 
 /** The variant the address names; `null` away from the tree. */
@@ -103,10 +110,8 @@ const variantNow = (): string | null => pictureOf(currentRoute());
  * one. Not used up by asking: an effect may run twice (StrictMode); the
  * next change of address forgets it.
  */
-const leftPlaces = (): Map<string, Place> | null => {
-  const fresh = left !== null && performance.now() - left.at < FRESH_MS;
-  return left && fresh && left.to === variantNow() ? left.places : null;
-};
+const leftPlaces = (): Map<string, Place> | null =>
+  left?.to === variantNow() ? left.places : null;
 
 /** Whether somebody comes from another view of the same persons. */
 export const isCarried = (): boolean => leftPlaces() !== null;
@@ -149,9 +154,12 @@ interface Carried {
 const isStyled = (element: Element): element is HTMLElement | SVGElement =>
   element instanceof HTMLElement || element instanceof SVGElement;
 
-const planCarry = (root: Element, places: Map<string, Place>): Carried[] => {
+const planCarry = (
+  persons: Map<string, Element>,
+  places: Map<string, Place>
+): Carried[] => {
   const carried: Carried[] = [];
-  for (const [personId, person] of personsIn(root)) {
+  for (const [personId, person] of persons) {
     const old = places.get(personId);
     // A node of the graph moves as a whole, with the room around it.
     const element = person.closest("[data-motion-id]") ?? person;
@@ -186,14 +194,20 @@ interface Flight {
 }
 
 /** The faces of those whose place is marked, each with its way. */
-const planFlights = (root: Element, places: Map<string, Place>): Flight[] => {
+const planFlights = (
+  persons: Map<string, Element>,
+  places: Map<string, Place>
+): Flight[] => {
   const flights: Flight[] = [];
-  for (const [personId, person] of personsIn(root)) {
+  for (const [personId, person] of persons) {
     const old = places.get(personId);
+    if (!old || !isFlight(person, old)) {
+      continue;
+    }
     const face = faceIn(person);
     const ghost =
-      (face ?? old?.face)?.cloneNode(true) ?? document.createElement("span");
-    if (old && isFlight(person, old) && ghost instanceof HTMLElement) {
+      (face ?? old.face)?.cloneNode(true) ?? document.createElement("span");
+    if (ghost instanceof HTMLElement) {
       // A bar of the time has no face: a dot goes for it.
       const isDot = !(face ?? old.face);
       ghost.classList.add(isDot ? "urahn-flight-dot" : "urahn-flight-face");
@@ -217,12 +231,16 @@ const fly = (flights: readonly Flight[]): (() => void) => {
   const layer = document.createElement("div");
   layer.className = "urahn-flight";
   layer.setAttribute("aria-hidden", "true");
+  layer.append(...flights.map(({ ghost }) => ghost));
+  document.body.append(layer);
+  // Read once: between two moves each reading would lay the page out.
+  const widths = flights.map(({ ghost }) => ghost.offsetWidth || FACE);
   const show = (progress: number, time: number): void => {
-    for (const { from, ghost, target, to } of flights) {
+    for (const [index, { from, ghost, target, to }] of flights.entries()) {
       const x = mix(from.x, to.x, progress);
       const y = mix(from.y, to.y, progress);
       const size = mix(from.size, to.size, progress);
-      const own = ghost.offsetWidth || FACE;
+      const own = widths[index] ?? FACE;
       ghost.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${size / own})`;
       if (!target) {
         const gone = Math.max(0, time - DISSOLVE) / (1 - DISSOLVE);
@@ -236,8 +254,6 @@ const fly = (flights: readonly Flight[]): (() => void) => {
       target?.style.removeProperty("visibility");
     }
   };
-  layer.append(...flights.map(({ ghost }) => ghost));
-  document.body.append(layer);
   for (const { target } of flights) {
     target?.style.setProperty("visibility", "hidden");
   }
@@ -336,8 +352,9 @@ const carryInto = (
   if (others.length > MOTION_LIMIT) {
     return undefined;
   }
-  const carried = planCarry(root, places);
-  const flights = planFlights(root, places);
+  const persons = personsIn(root);
+  const carried = planCarry(persons, places);
+  const flights = planFlights(persons, places);
   const afterwards = later ? [...root.querySelectorAll(later)] : [];
   const stops = [
     carried.length > 0 ? run(carried, others, afterwards) : null,

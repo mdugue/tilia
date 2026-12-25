@@ -20,7 +20,6 @@ import { useLabels } from "../../lib/labels";
 import { foundRows } from "../../lib/search";
 import type { SearchResult } from "../../lib/search";
 import { useRegisterSearch } from "../../lib/use-register-search";
-import { useSnapshot } from "../../state/app";
 import { useRoute } from "../../state/router";
 import {
   LINE_SIDES,
@@ -30,8 +29,7 @@ import {
 import type { LineSide } from "../persons/filters";
 import type { PersonRow } from "../persons/rows";
 import { buildPersonSearchIndex } from "../persons/search";
-import { allYearsOf, personRowsOf } from "./rows";
-import { livedIn } from "./years";
+import { livingIn, personRowsOf, useFamilySnapshot } from "./rows";
 
 /** Anchor of "changed in the last 30 days"; a session is short enough. */
 const OPENED_AT = Date.now();
@@ -42,11 +40,7 @@ const OPENED_AT = Date.now();
  * around a person keep them, pale, since a tree with holes is no tree.
  */
 interface FamilyFilter {
-  /** The search text as typed. */
-  query: string;
   search: SearchResult | null;
-  /** Whether the matches are those of the text as it stands now. */
-  settled: boolean;
   context: FilterContext<PersonRow>;
   /** Whether there is anything to reset: a search, a filter. */
   canReset: boolean;
@@ -61,6 +55,21 @@ interface FamilyFilter {
   /** Of those, who lived in the year. */
   visible: readonly PersonRow[];
 }
+
+/** What is typed, apart: it changes with each letter, the matches after. */
+interface FamilyQuery {
+  /** The search text as typed. */
+  query: string;
+  /** Whether the matches are those of the text as it stands now. */
+  settled: boolean;
+}
+
+const FamilyQueryContext = createContext<FamilyQuery>({
+  query: "",
+  settled: true,
+});
+
+export const useFamilyQuery = (): FamilyQuery => use(FamilyQueryContext);
 
 const FamilyFilterContext = createContext<FamilyFilter | null>(null);
 
@@ -83,7 +92,7 @@ export const setFamilyQuery = (query: string): void => {
 const useLineOf = (
   rootId: string | null
 ): ((personId: string) => readonly LineSide[]) | null => {
-  const snapshot = useSnapshot();
+  const snapshot = useFamilySnapshot();
   useEffect(() => {
     if (rootId === null) {
       updateRegisterFilter(PERSONS_REGISTER, ({ filters }) => {
@@ -115,7 +124,7 @@ export const FamilyFilterProvider = ({
   children: ReactNode;
 }) => {
   const { t } = useTranslation("registers");
-  const snapshot = useSnapshot();
+  const snapshot = useFamilySnapshot();
   const labels = useLabels();
   const route = useRoute();
   const { query } = useRegisterFilter(PERSONS_REGISTER);
@@ -141,44 +150,31 @@ export const FamilyFilterProvider = ({
     searched
   );
   const year = (route.view === "family" ? route.year : undefined) ?? null;
-  const alive = useMemo(() => {
-    if (year === null) {
-      return visible;
-    }
-    const years = allYearsOf(snapshot);
-    return visible.filter((row) => livedIn(years.get(row.id), year));
-  }, [visible, year, snapshot]);
+  const alive = useMemo(
+    () => livingIn(snapshot, visible, year),
+    [visible, year, snapshot]
+  );
+  const settled = query === deferred;
+  const typed = useMemo(() => ({ query, settled }), [query, settled]);
   const filter = useMemo<FamilyFilter>(
     () => ({
       canReset,
       context,
       glideKey,
       matching: visible,
-      query,
       reset,
       rows,
       search,
-      settled: query === deferred,
       visible: alive,
       year,
     }),
-    [
-      canReset,
-      context,
-      deferred,
-      glideKey,
-      query,
-      reset,
-      rows,
-      search,
-      visible,
-      alive,
-      year,
-    ]
+    [canReset, context, glideKey, reset, rows, search, visible, alive, year]
   );
   return (
     <FamilyFilterContext value={filter}>
-      <SearchHighlight search={search}>{children}</SearchHighlight>
+      <FamilyQueryContext value={typed}>
+        <SearchHighlight search={search}>{children}</SearchHighlight>
+      </FamilyQueryContext>
     </FamilyFilterContext>
   );
 };

@@ -1,5 +1,5 @@
 import { createLocalStorage } from "@ui-sdk/core";
-import { useCallback, useDeferredValue, useMemo } from "react";
+import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import { create } from "zustand";
 
 import { isRecord } from "../../lib/stored";
@@ -66,7 +66,7 @@ export const parseRegisters = (raw: string | null | undefined): Registers => {
   }
   const registers: Registers = {};
   for (const [register, value] of Object.entries(parsed)) {
-    if (isRecord(value) && !SESSION_ONLY.has(register)) {
+    if (isRecord(value)) {
       registers[register] = {
         filters: completeFilters(parseFilters(value.filters)),
         query: "",
@@ -166,10 +166,19 @@ export const useFilteredRows = <Row>(
   const reset = useCallback(() => {
     resetRegisterFilter(register);
   }, [register]);
-  const visible = useMemo(
+  const found = useMemo(
     () => applyFilters(rows, fields, filters),
     [rows, fields, filters]
   );
+  // The same rows are the same list, whatever they were worked out for:
+  // what is drawn from them then stays as it is.
+  const [visible, setVisible] = useState(found);
+  const isSame =
+    found.length === visible.length &&
+    found.every((row, index) => row === visible[index]);
+  if (!isSame) {
+    setVisible(found);
+  }
   const context = useMemo<FilterContext<Row>>(
     () => ({ fields, filters: state.filters, onChange, rows }),
     [fields, state.filters, onChange, rows]
@@ -181,6 +190,6 @@ export const useFilteredRows = <Row>(
     /** For `glideKey`: the filters the rows were narrowed by. */
     glideKey: filters,
     reset,
-    visible,
+    visible: isSame ? visible : found,
   };
 };

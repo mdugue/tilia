@@ -17,7 +17,7 @@ import { FileTextIcon, PencilIcon } from "lucide-react";
 import { useMemo } from "react";
 import type { ReactNode } from "react";
 
-import { Morph, openPerson, TREE_PANEL_SLOT } from "../../components/morph";
+import { Morph, TREE_PANEL_SLOT } from "../../components/morph";
 import type { MorphAt } from "../../components/morph";
 import { Section } from "../../components/page";
 import { MediaTiles, personMedia } from "../../components/panels/media-gallery";
@@ -33,7 +33,7 @@ import {
   useJourney,
   usePlaceVisits,
 } from "../person/detail/life-path";
-import { treePlace, useTreeEditing, useLens } from "./root";
+import { openRootPerson, useTreeEditing } from "./root";
 
 /** Phone-sized touch targets; no effect from `md` upwards. */
 export const TOUCH = "max-md:min-h-11";
@@ -152,7 +152,6 @@ const Places = ({ personId }: { personId: string }) => {
 export const ProfileLink = ({ personId }: { personId: string }) => {
   const { t } = useTranslation("persons");
   const editing = useTreeEditing();
-  const mode = useLens();
   const labels = useLabels();
   if (editing) {
     // Whoever the tree is built around is edited on their profile; what
@@ -179,7 +178,7 @@ export const ProfileLink = ({ personId }: { personId: string }) => {
         className={TOUCH}
         data-variant="solid"
         onClick={() => {
-          openPerson(personId, treePlace(mode));
+          openRootPerson(personId);
         }}
       >
         <FileTextIcon aria-hidden="true" />

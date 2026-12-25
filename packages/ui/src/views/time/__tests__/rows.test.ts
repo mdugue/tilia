@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
 
+import type { Life } from "../../family/rows";
 import { treeOf } from "../../poster/__tests__/family-tree";
 import type { TestFamily } from "../../poster/__tests__/family-tree";
 import { generationsFrom, isNameBefore, rowsOf, stacked } from "../rows";
-import type { Life } from "../rows";
 
 const FAMILIES: readonly TestFamily[] = [
   [

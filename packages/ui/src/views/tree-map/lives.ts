@@ -1,10 +1,8 @@
 import {
   ancestorsOf,
   birthOf,
-  childrenOf,
   deathOf,
   descendantsOf,
-  eventsOfPerson,
   kilometres,
   parentsOf,
   partnersOf,
@@ -14,7 +12,8 @@ import type { LifeEvent, TreeSnapshot } from "@urahn/core";
 
 import type { GeoPoint } from "../../components/map/camera";
 import { spotOf } from "../../components/map/geo";
-import { livedIn, momentOf, yearsOf } from "../family/years";
+import { eventsPlacing, livedIn, momentOf } from "../family/years";
+import type { Years } from "../family/years";
 
 /*
  * Where the persons of a tree were, and when. Nothing here is a claim of its
@@ -58,19 +57,8 @@ export interface Stay {
  * nobody.
  */
 export const staysOf = (snapshot: TreeSnapshot, personId: string): Stay[] => {
-  const events: (LifeEvent | undefined)[] = [];
-  for (const { event, role } of eventsOfPerson(snapshot, personId)) {
-    if (role === "principal") {
-      events.push(event);
-    }
-  }
-  for (const { childId, relation } of childrenOf(snapshot, personId)) {
-    if (relation === "biological" || relation === "unknown") {
-      events.push(birthOf(snapshot, childId));
-    }
-  }
   const died = momentOf(deathOf(snapshot, personId));
-  return events
+  return eventsPlacing(snapshot, personId)
     .flatMap((event): Stay[] => {
       const placeId = placeOf(event);
       const year = momentOf(event);
@@ -91,6 +79,8 @@ const stationsOf = (snapshot: TreeSnapshot, personId: string): Station[] =>
 export const lifeOf = (
   snapshot: TreeSnapshot,
   personId: string,
+  /** The years they lived; without any they count as of today. */
+  years: Years | undefined,
   now: number
 ): Life | null => {
   const stations = stationsOf(snapshot, personId);
@@ -103,15 +93,12 @@ export const lifeOf = (
   if (!origin) {
     return null;
   }
-  const years = yearsOf(snapshot, personId, now);
-  const from = years?.from ?? now;
-  const to = years?.to ?? now;
   return {
-    from,
+    from: years?.from ?? now,
     origin,
     personId,
     stations,
-    to,
+    to: years?.to ?? now,
   };
 };
 

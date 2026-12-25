@@ -13,7 +13,7 @@ import { useIsMobile } from "../../lib/use-media-query";
 import { lensOf, useRoute } from "../../state/router";
 import { useTreeEditing } from "../tree/root";
 import { useFamilyClock } from "./clock";
-import { setFamilyQuery, useFamilyFilter } from "./filter";
+import { setFamilyQuery, useFamilyFilter, useFamilyQuery } from "./filter";
 import { FindSteps, useFindSteps } from "./find-steps";
 import { LensRow, useStemsFilter } from "./lens-row";
 import { LensSwitch } from "./lens-switch";
@@ -144,7 +144,8 @@ export const FamilyBar = ({
   const editing = useTreeEditing();
   const mobile = useIsMobile();
   const lens = lensOf(useRoute());
-  const { canReset, context, query, reset, year } = useFamilyFilter();
+  const { canReset, context, reset, year } = useFamilyFilter();
+  const { query } = useFamilyQuery();
   const inStems = useStemsFilter();
   const steps = useFindSteps();
   const wanted = useSearchLine((state) => state.open);

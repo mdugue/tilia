@@ -11,7 +11,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "../../components/empty";
-import { EmptyPicture } from "../../components/empty-picture";
 import { PresetBar } from "../../components/filters/filter-bar";
 import { ActionLabel, Page } from "../../components/page";
 import { openPersonMenu } from "../../components/person-menu";
@@ -21,7 +20,7 @@ import { useLabels } from "../../lib/labels";
 import { rememberOrder } from "../../state/lists";
 import { openNewPerson } from "../../state/ui";
 import type { LensChrome } from "../family/chrome";
-import { useFamilyFilter } from "../family/filter";
+import { useFamilyFilter, useFamilyQuery } from "../family/filter";
 import { ListGroup } from "../family/list-group";
 import { isCarried, useCarried } from "../tree/carry";
 import { personColumns } from "./columns";
@@ -53,8 +52,9 @@ export const PersonsList = ({
 }) => {
   const { t } = useTranslation("registers");
   const labels = useLabels();
-  const { canReset, context, glideKey, query, reset, rows, search, visible } =
+  const { canReset, context, glideKey, reset, search, visible } =
     useFamilyFilter();
+  const { query } = useFamilyQuery();
   const table = useRef<HTMLDivElement>(null);
   useCarried(table, "[data-glide]");
   // Out of a picture the list goes to the person in its middle, and to
@@ -77,34 +77,22 @@ export const PersonsList = ({
     </CommandButton>
   );
 
-  const empty =
-    rows.length === 0 ? (
-      <Empty>
-        <EmptyHeader>
-          <EmptyPicture motif="persons" />
-          <EmptyTitle>{t("persons.empty.title")}</EmptyTitle>
-          <EmptyDescription>{t("persons.empty.description")}</EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent>{newPerson}</EmptyContent>
-      </Empty>
-    ) : (
-      <Empty>
-        <EmptyHeader>
-          <EmptyMedia>
-            <UsersIcon />
-          </EmptyMedia>
-          <EmptyTitle>{t("persons.noMatch.title")}</EmptyTitle>
-          <EmptyDescription>
-            {t("persons.noMatch.description")}
-          </EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent>
-          {canReset ? (
-            <Button onClick={reset}>{t("table.resetFilters")}</Button>
-          ) : null}
-        </EmptyContent>
-      </Empty>
-    );
+  const empty = (
+    <Empty>
+      <EmptyHeader>
+        <EmptyMedia>
+          <UsersIcon />
+        </EmptyMedia>
+        <EmptyTitle>{t("persons.noMatch.title")}</EmptyTitle>
+        <EmptyDescription>{t("persons.noMatch.description")}</EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        {canReset ? (
+          <Button onClick={reset}>{t("table.resetFilters")}</Button>
+        ) : null}
+      </EmptyContent>
+    </Empty>
+  );
 
   return (
     <Page

@@ -1,7 +1,8 @@
 import { childrenOf, parentsOf, partnersOf } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 
-import type { Years } from "../family/years";
+import { groupBy } from "../../lib/group-by";
+import type { Life } from "../family/rows";
 import { straightLine } from "../tree-map/lives";
 
 /*
@@ -19,11 +20,6 @@ const SMALL = 150;
 /** The years of a group by birth: a large family has enough for shorter ones. */
 const PERIOD = 50;
 const SHORT_PERIOD = 25;
-
-export interface Life {
-  personId: string;
-  years: Years;
-}
 
 export type TimeRow =
   | {
@@ -167,17 +163,7 @@ export const rowsOf = (
   const { groupOf, isNear, order } = rootId
     ? aroundPerson(snapshot, rootId)
     : byBirth(lives.length);
-  const groups = new Map<number | null, Life[]>();
-  for (const life of lives) {
-    const generation = groupOf(life);
-    const group = groups.get(generation);
-    if (group) {
-      group.push(life);
-    } else {
-      groups.set(generation, [life]);
-    }
-  }
-  return [...groups]
+  return [...groupBy(lives, groupOf)]
     .toSorted(([a], [b]) => order(a, b))
     .flatMap(([generation, group]): TimeRow[] => {
       const others = group.filter(({ personId }) => !isNear(personId));

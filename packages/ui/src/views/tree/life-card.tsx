@@ -18,19 +18,14 @@ import { IconButton } from "../../components/icon-button";
 import type { Journey } from "../../components/map/geo";
 import { JourneyStage } from "../../components/map/journey-stage";
 import type { JourneyVisit } from "../../components/map/journey-stage";
-import {
-  Morph,
-  MorphLink,
-  openPerson,
-  TREE_PANEL_SLOT,
-} from "../../components/morph";
+import { Morph, MorphLink, TREE_PANEL_SLOT } from "../../components/morph";
 import { personMedia } from "../../components/panels/media-gallery";
 import { useTranslation } from "../../i18n";
 import { motionTokens } from "../../lib/css-token";
 import { useLabels } from "../../lib/labels";
 import { useMediaQuery } from "../../lib/use-media-query";
 import { useSnapshot } from "../../state/app";
-import { pictureOf, useRoute } from "../../state/router";
+import { pictureOf, showsEverybody, useRoute } from "../../state/router";
 import { STORAGE_KEYS } from "../../state/storage-keys";
 import { kindOfItem } from "../media/logic";
 import { useJourney, usePlaceVisits } from "../person/detail/life-path";
@@ -41,7 +36,7 @@ import {
   TreeSheet,
   useHomeRelation,
 } from "./life-card-parts";
-import { treePlace, useTreeEditing, useLens } from "./root";
+import { openRootPerson, useTreeEditing } from "./root";
 
 /*
  * Beside a tree the person it is built around needs only a glance: where
@@ -198,7 +193,6 @@ const MediaGlance = ({
   media: readonly MediaItem[];
 }) => {
   const { t } = useTranslation("persons");
-  const mode = useLens();
   const shown = media.slice(0, MEDIA_SHOWN);
   const more = media.length - shown.length;
   return (
@@ -242,7 +236,7 @@ const MediaGlance = ({
           <button
             className="text-muted-foreground hover:text-foreground px-1 text-sm"
             onClick={() => {
-              openPerson(personId, treePlace(mode));
+              openRootPerson(personId);
             }}
             type="button"
           >
@@ -265,7 +259,7 @@ const PersonGlance = ({
   // Where everybody is shown the picture needs the room (and on the map the
   // places are there already): here they are only named.
   const picture = pictureOf(useRoute());
-  const small = picture === "map" || picture === "time" || picture === "all";
+  const small = showsEverybody(picture);
   const mapped = journey.stops.length > 0 && !small;
   return (
     <>

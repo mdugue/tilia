@@ -1,4 +1,3 @@
-import { openPerson, TREE_ROOT_SLOT } from "../../components/morph";
 import {
   PERSON_ATTRIBUTE,
   personCard,
@@ -6,6 +5,7 @@ import {
 } from "../../components/person-card";
 import { useCommand, useCommandHint } from "../../keys/commands";
 import { navigate } from "../../state/router";
+import { openRootPerson } from "./root";
 
 /** The person whose box or slot on the tree has focus. */
 const focusedPerson = (): { element: Element; id: string } | null => {
@@ -47,7 +47,7 @@ export const TreeKeys = ({ rootId }: { rootId: string | null }) => {
     () => {
       const id = focusedPerson()?.id ?? rootId;
       if (id && id === rootId) {
-        openPerson(id, TREE_ROOT_SLOT);
+        openRootPerson(id);
       } else if (id) {
         navigate({ id, view: "person" });
       }

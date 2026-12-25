@@ -10,13 +10,13 @@ import type { ReactNode } from "react";
 
 import { createPlayhead } from "../../lib/playhead";
 import type { Playhead } from "../../lib/playhead";
-import { useSnapshot } from "../../state/app";
 import { lastingLook, useRoute } from "../../state/router";
 import { useFamilyFilter } from "./filter";
-import { allYearsOf } from "./rows";
+import { allYearsOf, useFamilySnapshot } from "./rows";
+import type { Life } from "./rows";
 import { setFamilyYear } from "./year";
 import { spanOf } from "./years";
-import type { Span, Years } from "./years";
+import type { Span } from "./years";
 
 /*
  * One year for every lens (ADR 020): the clock the bar of years plays, the
@@ -120,8 +120,10 @@ const useClock = (span: Span | null) => {
 export type Clock = ReturnType<typeof useClock> & {
   /** `null` when nobody who matches has a date. */
   span: Span | null;
-  /** The years of everybody who matches and has any. */
-  lives: readonly Years[];
+  /** Everybody who matches and has any years. */
+  dated: readonly Life[];
+  /** Their years alone. */
+  lives: readonly Span[];
 };
 
 const ClockContext = createContext<Clock | null>(null);
@@ -135,17 +137,21 @@ export const useFamilyClock = (): Clock => {
 };
 
 export const ClockProvider = ({ children }: { children: ReactNode }) => {
-  const snapshot = useSnapshot();
+  const snapshot = useFamilySnapshot();
   const { matching } = useFamilyFilter();
-  const lives = useMemo(() => {
-    const years = allYearsOf(snapshot);
-    return matching.flatMap(({ id }) => years.get(id) ?? []);
+  const dated = useMemo(() => {
+    const all = allYearsOf(snapshot);
+    return matching.flatMap(({ id }) => {
+      const years = all.get(id);
+      return years ? [{ personId: id, years }] : [];
+    });
   }, [snapshot, matching]);
+  const lives = useMemo(() => dated.map(({ years }) => years), [dated]);
   const span = useMemo(() => spanOf(lives), [lives]);
   const clock = useClock(span);
   const value = useMemo(
-    () => ({ ...clock, lives, span }),
-    [clock, lives, span]
+    () => ({ ...clock, dated, lives, span }),
+    [clock, dated, lives, span]
   );
   return <ClockContext value={value}>{children}</ClockContext>;
 };

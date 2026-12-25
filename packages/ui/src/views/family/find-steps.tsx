@@ -5,7 +5,7 @@ import { IconButton } from "../../components/icon-button";
 import { useLocale, useTranslation } from "../../i18n";
 import { currentRoute } from "../../state/router";
 import { showInTree, useTreeRootId } from "../tree/root";
-import { useFamilyFilter } from "./filter";
+import { useFamilyFilter, useFamilyQuery } from "./filter";
 
 type Step = 1 | -1;
 
@@ -15,7 +15,8 @@ type Step = 1 | -1;
  */
 export const useFindSteps = () => {
   const rootId = useTreeRootId();
-  const { canReset, settled, visible, year } = useFamilyFilter();
+  const { canReset, visible, year } = useFamilyFilter();
+  const { settled } = useFamilyQuery();
   const waiting = useRef<Step | null>(null);
   const at = visible.findIndex(({ id }) => id === rootId);
   const go = (by: Step) => {

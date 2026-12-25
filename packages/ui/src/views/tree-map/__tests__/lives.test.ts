@@ -11,7 +11,7 @@ import {
 import type { LifeEvent, TreeSnapshot } from "@urahn/core";
 import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 
-import { livingAt } from "../../family/years";
+import { livingAt, yearsOf } from "../../family/years";
 import { movesOf } from "../../places/moves";
 import {
   clustersOf,
@@ -47,7 +47,12 @@ beforeAll(async () => {
   await createDemoTree(store);
   snapshot = await store.snapshot();
   lives = [...snapshot.persons.keys()].flatMap((id) => {
-    const life = lifeOf(snapshot, id, NOW);
+    const life = lifeOf(
+      snapshot,
+      id,
+      yearsOf(snapshot, id, NOW) ?? undefined,
+      NOW
+    );
     return life ? [life] : [];
   });
 });
@@ -245,7 +250,12 @@ describe("what an event does not say", () => {
   test("died after a year: alive at least until then", () => {
     const { personId } = someone();
     const other = withEvent(personId, "death", dated("AFT 1960"));
-    const life = lifeOf(other, personId, NOW);
+    const life = lifeOf(
+      other,
+      personId,
+      yearsOf(other, personId, NOW) ?? undefined,
+      NOW
+    );
     expect(Math.floor(life?.to ?? 0)).toBeGreaterThanOrEqual(1960);
     expect(life?.stations.every(({ year }) => year < 1960)).toBe(true);
   });

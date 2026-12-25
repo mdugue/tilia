@@ -1,19 +1,26 @@
 import { Toggle } from "@ui-sdk/react/toggle";
 
-import { filterOf, toggleValue } from "../../components/filters/model";
+import {
+  completeFilters,
+  filterOf,
+  removeFilter,
+  toggleValue,
+} from "../../components/filters/model";
 import type { ActiveFilter } from "../../components/filters/model";
 import { useLocale, useTranslation } from "../../i18n";
-import { isTreeForm, pictureOf, useRoute } from "../../state/router";
+import {
+  isTreeForm,
+  pictureOf,
+  showsEverybody,
+  useRoute,
+} from "../../state/router";
 import { useTreeEditing } from "../tree/root";
 import { useFamilyFilter } from "./filter";
 import { stemColour, stemsOf } from "./stems";
 import { TreeFormMenu } from "./tree-form";
 
 /** Whether the lens shows everybody, in the colours of the surnames. */
-const useEverybody = (): boolean => {
-  const picture = pictureOf(useRoute());
-  return picture === "all" || picture === "map" || picture === "time";
-};
+const useEverybody = (): boolean => showsEverybody(pictureOf(useRoute()));
 
 /** The surnames filtered for, where the filter names what to show. */
 const namesIn = (filters: readonly ActiveFilter[]): readonly string[] => {
@@ -55,19 +62,15 @@ const StemBar = () => {
           className="shrink-0 rounded-full max-md:h-7 max-md:px-2.5"
           key={surname}
           onPressedChange={() => {
-            context.onChange((filters) => {
-              const next = toggleValue(
-                names.length > 0
-                  ? filters
-                  : filters.filter(({ field }) => field !== "surname"),
-                "surname",
-                surname
-              );
-              const own = filterOf(next, "surname");
-              return own?.kind === "values" && own.values.length === 0
-                ? next.filter((filter) => filter !== own)
-                : next;
-            });
+            context.onChange((filters) =>
+              completeFilters(
+                toggleValue(
+                  names.length > 0 ? filters : removeFilter(filters, "surname"),
+                  "surname",
+                  surname
+                )
+              )
+            );
           }}
           pressed={names.includes(surname)}
         >

@@ -25,8 +25,8 @@ import {
   EmptyTitle,
 } from "../../components/empty";
 import { Page } from "../../components/page";
-import { endPreview, personCard } from "../../components/person-card";
-import { openPersonMenu } from "../../components/person-menu";
+import { personCard } from "../../components/person-card";
+import { usePersonLink } from "../../components/person-link";
 import { useLocale, useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
@@ -35,6 +35,7 @@ import { useFamilyClock } from "../family/clock";
 import { useFamilyFilter } from "../family/filter";
 import { useHits, usePale } from "../family/lit";
 import { allYearsOf } from "../family/rows";
+import type { Life } from "../family/rows";
 import { byStem, stemColour, stemsOf } from "../family/stems";
 import type { Years } from "../family/years";
 import { CarriedDot } from "../tree/carried-dot";
@@ -49,7 +50,7 @@ import {
   rowsOf,
   stacked,
 } from "./rows";
-import type { Life, TimeRow } from "./rows";
+import type { TimeRow } from "./rows";
 
 /** The heights of the rows, and of the axis above them, in pixels. */
 const LIFE = 30;
@@ -129,10 +130,8 @@ const LifeBar = ({
   /** The colour of their surname. */
   stem: number;
 }) => {
-  const labels = useLabels();
   const pale = usePale(personId);
-  const name = labels.person(personId);
-  const dates = labels.lifespan(personId);
+  const { dates, link, name } = usePersonLink(personId, href, isRoot);
   const x = EDGE + (years.from - from) * scale;
   const width = Math.max(LEAST, (years.to - years.from) * scale);
   const shown = whole >= WIDE && dates ? dates : null;
@@ -144,19 +143,12 @@ const LifeBar = ({
   );
   return (
     <HoverCardTrigger
+      {...link}
       {...pale}
-      aria-current={isRoot ? "true" : undefined}
-      aria-label={[name, dates].filter(Boolean).join(", ")}
       className="urahn-life"
       controller={personCard}
       data-name-before={isBefore ? "" : undefined}
-      data-person-id={personId}
-      draggable={false}
       href={href}
-      onClick={endPreview}
-      onContextMenu={(event) => {
-        openPersonMenu(personId, event);
-      }}
       payload={personId}
       style={{
         ...stemStyle(stem),
@@ -396,7 +388,7 @@ const Lives = ({ rootId }: { rootId: string | null }) => {
   const hrefOf = useTreeHref();
   const { matching, rows: everybody } = useFamilyFilter();
   const stems = stemsOf(everybody);
-  const { span, timed } = useFamilyClock();
+  const { dated: lives, span, timed } = useFamilyClock();
   const scrollRef = useRef<HTMLDivElement>(null);
   const drawing = useRef<HTMLSpanElement>(null);
   const frame = useWidth(scrollRef);
@@ -418,13 +410,6 @@ const Lives = ({ rootId }: { rootId: string | null }) => {
   const scale = Math.max(MIN_SCALE, (frame - EDGE * 2) / count);
   const width = Math.max(frame, count * scale + EDGE * 2);
   const all = allYearsOf(snapshot);
-  const lives = useMemo(() => {
-    const years = allYearsOf(snapshot);
-    return matching.flatMap(({ id }) => {
-      const own = years.get(id);
-      return own ? [{ personId: id, years: own }] : [];
-    });
-  }, [snapshot, matching]);
   const nameOf = useGroupName(rootId, lives.length);
   const rows = useMemo(
     () => rowsOf(snapshot, rootId, lives, open),

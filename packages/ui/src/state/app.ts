@@ -129,7 +129,7 @@ export interface AppState {
   /**
    * The person chosen in "Familie"; `null` shows everybody. Nobody is chosen
    * for the user: it begins without one in each session, and only pressing a
-   * person there or "show in tree" sets it.
+   * person there, "show in tree" or reading a profile sets it.
    */
   treeRootId: string | null;
   /** Result of the most recent GEDCOM import, for the summary dialog. */

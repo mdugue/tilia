@@ -80,11 +80,6 @@ export default {
       relatives: "Parents / conjoint",
     },
     count: "{{shown, number}} sur {{total, number}}",
-    empty: {
-      description:
-        "Ajoutez une première personne ou importez un fichier GEDCOM.",
-      title: "Pas encore de personnes",
-    },
     fields: {
       birthDate: "Date de naissance connue",
       birthPlace: "Lieu de naissance",

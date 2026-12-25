@@ -66,14 +66,8 @@ const atOnce = (snapshot: TreeSnapshot, frame: Frame): Everyone | null => {
 export const useEveryone = (): Everyone | null => {
   const snapshot = useSnapshot();
   const frame: Frame = useIsMobile() ? "phone" : "wide";
-  const [late, setLate] = useState<{
-    of: TreeSnapshot;
-    frame: Frame;
-    everyone: Everyone;
-  } | null>(null);
-  const ready =
-    (late?.of === snapshot && late.frame === frame ? late.everyone : null) ??
-    atOnce(snapshot, frame);
+  const [late, setLate] = useState<Everyone | null>(null);
+  const ready = atOnce(snapshot, frame);
   const waits = ready === null;
   useEffect(() => {
     let over = false;
@@ -81,7 +75,7 @@ export const useEveryone = (): Everyone | null => {
       const everyone = await layOut(snapshot, SHAPES[frame]);
       known[frame].set(snapshot, everyone);
       if (!over) {
-        setLate({ everyone, frame, of: snapshot });
+        setLate(everyone);
       }
     };
     if (waits) {
@@ -92,5 +86,5 @@ export const useEveryone = (): Everyone | null => {
     };
   }, [snapshot, frame, waits]);
   // A tree that changed keeps its old picture until the new one is there.
-  return ready ?? late?.everyone ?? null;
+  return ready ?? late;
 };

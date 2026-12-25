@@ -161,7 +161,6 @@ export default {
     more_one: "y {{count, number}} persona más",
     more_other: "y {{count, number}} personas más",
     openPlace: "Ver lugar",
-    pause: "Pausar",
     placeLabel_one: "{{place}}, {{count, number}} persona",
     placeLabel_other: "{{place}}, {{count, number}} personas",
     play: "Reproducir los años",

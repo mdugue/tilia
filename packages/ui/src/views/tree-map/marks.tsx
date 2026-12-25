@@ -1,16 +1,12 @@
-import { HoverCardTrigger } from "@ui-sdk/react/hover-card";
 import { memo, useCallback, useMemo, useSyncExternalStore } from "react";
-import type { MouseEvent } from "react";
 
 import { toWorld, worldSize } from "../../components/map/camera";
 import { MapItem } from "../../components/map/items";
 import { eased, spotBetween } from "../../components/map/journey-play";
 import { MapPin, usePlaced, useStage } from "../../components/map/map-stage";
 import { PersonAvatar } from "../../components/person-avatar";
-import { endPreview, personCard } from "../../components/person-card";
-import { openPersonMenu } from "../../components/person-menu";
+import { usePersonLink } from "../../components/person-link";
 import { useLocale, useTranslation } from "../../i18n";
-import { useLabels } from "../../lib/labels";
 import type { Playhead } from "../../lib/playhead";
 import { byStem, stemColour } from "../family/stems";
 import { CarriedDot } from "../tree/carried-dot";
@@ -32,27 +28,13 @@ const Face = ({
   href: string;
   isRoot: boolean;
 }) => {
-  const labels = useLabels();
-  const dates = labels.lifespan(personId);
+  const { link, trigger } = usePersonLink(personId, href, isRoot);
   return (
     <MapItem
-      aria-current={isRoot ? "true" : undefined}
-      aria-label={[labels.person(personId), dates].filter(Boolean).join(", ")}
+      {...link}
       className="urahn-map-face"
-      data-person-id={personId}
-      draggable={false}
       lead={isRoot}
-      onClick={endPreview}
-      onContextMenu={(event: MouseEvent) => {
-        openPersonMenu(personId, event);
-      }}
-      render={
-        <HoverCardTrigger
-          controller={personCard}
-          href={href}
-          payload={personId}
-        />
-      }
+      render={trigger}
       value={personId}
     >
       <PersonAvatar personId={personId} size="md" />
@@ -283,7 +265,9 @@ export const PlaceMarks = ({
     1,
     ...clusters.map(({ personIds }) => personIds.length)
   );
-  const room = Math.min(DOT_ROOM, CROWD_REACH / Math.sqrt(most));
+  // In steps, so that one more person redraws one place and not the map.
+  const step = 2 ** (Math.ceil(Math.log2(most) * 2) / 2);
+  const room = Math.min(DOT_ROOM, CROWD_REACH / Math.sqrt(step));
   return clusters.map((cluster) => (
     <SteadyMark
       {...mark}
