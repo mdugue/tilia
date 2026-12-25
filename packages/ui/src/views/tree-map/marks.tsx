@@ -13,6 +13,8 @@ import { useLocale, useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import type { Playhead } from "../../lib/playhead";
 import { byStem, stemColour } from "../family/stems";
+import { CarriedDot } from "../tree/carried-dot";
+import { PLACED, useArriving } from "../tree/carry";
 import { clustersOf, whereAt } from "./lives";
 import type { Cluster, Gathering, Life } from "./lives";
 
@@ -69,15 +71,19 @@ const DOT_SHARE = 1.15;
 /** The angle at which seeds lie in a sunflower: no gaps, no rows. */
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 
+/** The place of one dot, counted from the middle. */
+const seedAt = (index: number, room: number): { x: number; y: number } => {
+  const away = room * Math.sqrt(index);
+  const angle = index * GOLDEN_ANGLE;
+  return { x: Math.cos(angle) * away, y: Math.sin(angle) * away };
+};
+
 /** Persons as dots around a middle, each with the same room. */
 const seeds = (from: number, count: number, room: number): string => {
   const path: string[] = [];
   for (let index = from; index < from + count; index += 1) {
-    const away = room * Math.sqrt(index);
-    const angle = index * GOLDEN_ANGLE;
-    path.push(
-      `M${(Math.cos(angle) * away).toFixed(1)} ${(Math.sin(angle) * away).toFixed(1)}h0`
-    );
+    const { x, y } = seedAt(index, room);
+    path.push(`M${x.toFixed(1)} ${y.toFixed(1)}h0`);
   }
   return path.join("");
 };
@@ -116,6 +122,17 @@ const Crowd = ({
     () => ringsOf(personIds, stemOf, room),
     [personIds, stemOf, room]
   );
+  const arriving = useArriving();
+  const placed = useMemo(
+    () =>
+      byStem(personIds, stemOf)
+        .flatMap(({ items }) => items)
+        .map((personId, index) => ({ ...seedAt(index, room), personId }))
+        .filter(
+          ({ personId }) => personIds.length <= PLACED || arriving.has(personId)
+        ),
+    [arriving, personIds, stemOf, room]
+  );
   return (
     <svg
       aria-hidden="true"
@@ -126,6 +143,9 @@ const Crowd = ({
     >
       {rings.map(({ d, stem }) => (
         <path d={d} key={stem} style={{ stroke: stemColour(stem) }} />
+      ))}
+      {placed.map(({ personId, x, y }) => (
+        <CarriedDot key={personId} personId={personId} x={x} y={y} />
       ))}
     </svg>
   );

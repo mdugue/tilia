@@ -1,4 +1,4 @@
-import { routeOf } from "./harness/app";
+import { PHONE, routeOf } from "./harness/app";
 import { e2e, expect } from "./harness/e2e";
 import { DEMO_PERSONS } from "./harness/fixtures";
 import {
@@ -208,3 +208,37 @@ e2e("the numbers count whom the filter lets through", async (app) => {
   await among.getByRole("radio").nth(1).click();
   await expect(among.getByRole("radio").nth(1)).toBeChecked();
 });
+
+e2e(
+  "faces fly from the list to their place, and a phone keeps its width",
+  { viewport: PHONE },
+  async (app) => {
+    const { page } = app;
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await openRoute(app, "/family/list", t("shell:nav.family"));
+    await expect(page.getByRole("listitem").first()).toBeVisible();
+    // The layer of the faces is there for less than half a second.
+    const flew = page.evaluate(async () => {
+      const { promise, resolve } = Promise.withResolvers<number>();
+      new MutationObserver((changes, observer) => {
+        for (const node of changes.flatMap(({ addedNodes }) => [
+          ...addedNodes,
+        ])) {
+          if (node instanceof Element && node.matches(".urahn-flight")) {
+            observer.disconnect();
+            resolve(node.childElementCount);
+          }
+        }
+      }).observe(document.body, { childList: true });
+      return await promise;
+    });
+    await byRole(page, "radio", t("shell:tree.modes.map")).click();
+    expect(await flew).toBeGreaterThan(5);
+    await expect(byRole(page, "slider", t("graph:map.year"))).toBeVisible();
+    // Wider than the screen, a phone breaks the transition off.
+    const width = await page.evaluate(
+      () => document.documentElement.scrollWidth
+    );
+    expect(width).toBe(PHONE.width);
+  }
+);

@@ -99,7 +99,7 @@ const Face = ({
   const shape = `relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full ${SIZE_CLASS[size]} ${className}`;
   if (portrait) {
     return (
-      <span aria-hidden="true" className={shape}>
+      <span aria-hidden="true" className={shape} data-face="">
         {/* A data URL from the project database, not a remote image. */}
         <FaceImage frame={frame} source={portrait} />
       </span>
@@ -109,6 +109,7 @@ const Face = ({
     <span
       aria-hidden="true"
       className={`${shape} bg-muted text-muted-foreground font-semibold`}
+      data-face=""
     >
       {initials}
     </span>

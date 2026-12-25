@@ -1,3 +1,4 @@
+import { ViewTransition } from "react";
 import { create } from "zustand";
 
 import { lensOf, useRoute } from "../../state/router";
@@ -24,5 +25,10 @@ export const YearBar = () => {
   if (editing || !span || !(byYears || open || timed)) {
     return null;
   }
-  return <TimeBar clock={clock} span={span} />;
+  // It comes and goes with the picture it belongs to, not before it.
+  return (
+    <ViewTransition default="none" enter="page-lateral" exit="page-lateral">
+      <TimeBar clock={clock} span={span} />
+    </ViewTransition>
+  );
 };

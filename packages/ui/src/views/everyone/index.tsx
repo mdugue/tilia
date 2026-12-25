@@ -21,7 +21,8 @@ import { useFamilyFilter } from "../family/filter";
 import { useHits, usePale } from "../family/lit";
 import { byStem, stemColour, stemsOf } from "../family/stems";
 import { straightLine } from "../tree-map/lives";
-import { useCarried } from "../tree/carry";
+import { CarriedDot } from "../tree/carried-dot";
+import { useArriving, useCarried } from "../tree/carry";
 import { LifeCard } from "../tree/life-card";
 import {
   showInTree,
@@ -194,6 +195,7 @@ const EveryoneCanvas = ({
   const drawing = useRef<SVGSVGElement>(null);
   const controller = useMemo(() => createCanvasController(), []);
   const [pointed, setPointed] = useState<string | null>(null);
+  const arriving = useArriving();
   useCarried(drawing, "[data-everyone]");
   const line = useMemo(
     () => (rootId ? straightLine(snapshot, rootId) : NOBODY),
@@ -345,6 +347,13 @@ const EveryoneCanvas = ({
             </>
           )}
         </g>
+        {named
+          ? null
+          : dots
+              .filter(({ personId }) => arriving.has(personId))
+              .map(({ personId, x, y }) => (
+                <CarriedDot key={personId} personId={personId} x={x} y={y} />
+              ))}
       </svg>
       {named
         ? dots.map((dot) => (

@@ -37,7 +37,8 @@ import { useHits, usePale } from "../family/lit";
 import { allYearsOf } from "../family/rows";
 import { byStem, stemColour, stemsOf } from "../family/stems";
 import type { Years } from "../family/years";
-import { useCarried } from "../tree/carry";
+import { CarriedDot } from "../tree/carried-dot";
+import { PLACED, useArriving, useCarried } from "../tree/carry";
 import { LifeCard } from "../tree/life-card";
 import { useTreeAhead, useTreeHref } from "../tree/root";
 import {
@@ -266,6 +267,7 @@ const Crowd = ({
       ),
     [lives, stemOf, from, scale]
   );
+  const arriving = useArriving();
   const count = t("time.more", { count: lives.length });
   const first = Math.min(...dots.map(({ x }) => x));
   const last = Math.max(...dots.map(({ x }) => x));
@@ -294,6 +296,18 @@ const Crowd = ({
             />
           )
         )}
+        {dots
+          .filter(
+            ({ personId }) => dots.length <= PLACED || arriving.has(personId)
+          )
+          .map(({ personId, x, y }) => (
+            <CarriedDot
+              key={personId}
+              personId={personId}
+              x={x}
+              y={height - y - DOT / 2}
+            />
+          ))}
       </svg>
       <span
         style={
@@ -545,7 +559,9 @@ const Lives = ({ rootId }: { rootId: string | null }) => {
         <span hidden ref={drawing} />
         {own ? <OwnTime axis={axis} years={own} /> : null}
         <ul>
-          {virtualizer.items.flatMap(({ index, start }) => {
+          {/* Without a width everybody would have a wrong place, and glide
+              from it to the right one. */}
+          {(frame > 0 ? virtualizer.items : []).flatMap(({ index, start }) => {
             const row = rows[index];
             return row ? (
               <li
