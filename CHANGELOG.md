@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.7.0](https://github.com/mdugue/tilia/compare/v0.6.0...v0.7.0) (2026-12-25)
+
+
+### New
+
+* a calmer welcome, and empty pages show in paper what will be found there ([#216](https://github.com/mdugue/tilia/issues/216)) ([ada5171](https://github.com/mdugue/tilia/commit/ada51713aa0e6d8656723978f6d6cde782c7ff3a))
+* list, tree, map and time are views of one family with one search ([#222](https://github.com/mdugue/tilia/issues/222)) ([cae8693](https://github.com/mdugue/tilia/commit/cae869369b94c71797a72689c000483742b3360c))
+* places come alive: a map in the tree, and lives you can play ([#221](https://github.com/mdugue/tilia/issues/221)) ([5380e93](https://github.com/mdugue/tilia/commit/5380e936adce63a0aff6fe5b8088c7871434f5de))
+* the demo family speaks the app's language ([#213](https://github.com/mdugue/tilia/issues/213)) ([36395ee](https://github.com/mdugue/tilia/commit/36395ee235cd70f3c0c88ffabace11c7693f6277))
+
+
+### Fixed
+
+* a sharper logo and app icon at every size ([#209](https://github.com/mdugue/tilia/issues/209)) ([572d6d4](https://github.com/mdugue/tilia/commit/572d6d457cd0e11c429ca75356a7a4a7b230e19b))
+
 ## [0.6.0](https://github.com/mdugue/tilia/compare/v0.5.0...v0.6.0) (2026-12-23)
 
 
