@@ -67,6 +67,11 @@ describe("the years of many", () => {
   test("the span is in whole years", () => {
     expect(spanOf(LIVES)).toEqual({ from: 1800, to: 1870 });
     expect(spanOf([])).toBeNull();
+    // Known by one moment alone: there is still something to draw.
+    expect(spanOf([{ from: 1850.5, to: 1850.5 }])).toEqual({
+      from: 1850,
+      to: 1851,
+    });
   });
 
   test("a year counts whoever lived in it, however short", () => {

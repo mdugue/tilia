@@ -31,7 +31,7 @@ import {
 import type { ActiveFilter, FilterField } from "../../components/filters/model";
 import {
   resetRegisterFilter,
-  updateRegisterFilter,
+  narrowRegister,
 } from "../../components/filters/store";
 import { DrillSource, markDrill, MorphLink } from "../../components/morph";
 import { Page, Section } from "../../components/page";
@@ -142,18 +142,7 @@ const personsWith = (
   to: registerRoute("persons"),
   field: filters[0]?.field,
   before: () => {
-    updateRegisterFilter(PERSONS_REGISTER, (current) =>
-      isNarrowed
-        ? {
-            filters: [
-              ...current.filters.filter(
-                ({ field }) => !filters.some((next) => next.field === field)
-              ),
-              ...filters,
-            ],
-          }
-        : { filters, query: "" }
-    );
+    narrowRegister(PERSONS_REGISTER, filters, isNarrowed);
   },
 });
 
@@ -164,12 +153,16 @@ const ALL_PERSONS: FigureLink = {
   },
 };
 
-const ALL_FAMILIES: FigureLink = {
+/** The list of families, of everybody or of those who are counted. */
+const familiesOf = (isNarrowed: boolean): FigureLink => ({
   to: registerRoute("families"),
   before: () => {
     resetRegisterFilter(FAMILIES_REGISTER);
+    if (!isNarrowed) {
+      resetRegisterFilter(PERSONS_REGISTER);
+    }
   },
-};
+});
 
 /** A link that makes its whole row (the nearest `relative`) clickable. */
 const RowLink = ({
@@ -265,7 +258,7 @@ interface Bar {
   /** How full the bar is, 0 to 1. */
   share: number;
   value: string;
-  link: FigureLink;
+  link: FigureLink | undefined;
   mark: BandMark | null;
 }
 
@@ -281,9 +274,13 @@ const Bars = ({ rows, label }: { rows: readonly Bar[]; label: string }) => (
             {...pointHandlers(row.mark)}
           >
             <span className="truncate" title={row.fullLabel}>
-              <RowLink link={row.link} slot={slot}>
-                {row.label}
-              </RowLink>
+              {row.link ? (
+                <RowLink link={row.link} slot={slot}>
+                  {row.label}
+                </RowLink>
+              ) : (
+                row.label
+              )}
             </span>
             <span aria-hidden="true" className="bg-muted h-1.5 rounded-full">
               <span
@@ -353,7 +350,8 @@ const KeyFigures = ({
  */
 interface Counted {
   count: number;
-  link: FigureLink;
+  /** None where the list cannot be asked for exactly these. */
+  link: FigureLink | undefined;
   mark: BandMark;
 }
 
@@ -395,6 +393,11 @@ const COVERAGE = [
  * lets through there.
  */
 const usePersonFigures = (rows: readonly PersonRow[], isNarrowed: boolean) => {
+  const { filters: active } = useFamilyFilter().context;
+  // Somebody has several given names, and the list is asked for one set of
+  // them: "Maria" among the Annas would show every Maria.
+  const isNameTaken =
+    isNarrowed && active.some(({ field }) => field === "givenName");
   const { t } = useTranslation("registers");
   const labels = useLabels();
   const locale = useLocale();
@@ -427,7 +430,9 @@ const usePersonFigures = (rows: readonly PersonRow[], isNarrowed: boolean) => {
         label,
         ...counted([{ field, kind: "flag", value: true }]),
       })),
-      givenNames: ranked("givenName"),
+      givenNames: ranked("givenName").map((name) =>
+        isNameTaken ? { ...name, link: undefined } : name
+      ),
       living: counted(valueIs("status", "living")),
       places: ranked("birthPlace", (row) => row.birthPlaceId),
       persons: rows.length,
@@ -437,7 +442,7 @@ const usePersonFigures = (rows: readonly PersonRow[], isNarrowed: boolean) => {
       })).filter((entry) => entry.count > 0),
       surnames: ranked("surname"),
     };
-  }, [rows, isNarrowed, t, labels, locale]);
+  }, [rows, isNarrowed, isNameTaken, t, labels, locale]);
 };
 
 /** Ranked values as bars of one scale, the most frequent filling its bar. */
@@ -613,7 +618,7 @@ const Numbers = () => {
             {
               key: "families",
               label: t("numbers.familyCount"),
-              link: ALL_FAMILIES,
+              link: familiesOf(isNarrowed),
               value: number(snapshot.families.size),
             },
             {
@@ -633,7 +638,12 @@ const Numbers = () => {
             any figure below still shows its persons in time. */}
         <StickyBand>
           <Section title={t("numbers.band")}>
-            <FamilyBandChart compact of={snapshot} showUndated />
+            <FamilyBandChart
+              compact
+              isNarrowed={isNarrowed}
+              of={snapshot}
+              showUndated
+            />
           </Section>
         </StickyBand>
         <div className="grid gap-x-14 gap-y-14 md:grid-cols-2">

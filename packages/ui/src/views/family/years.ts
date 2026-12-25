@@ -136,7 +136,7 @@ export const livedIn = (years: Span | undefined, year: number): boolean =>
   Math.floor(years.from) <= year &&
   Math.floor(years.to) >= year;
 
-/** The whole years the lives cover; `null` when there are none. */
+/** The whole years the lives cover, two at least; `null` without any. */
 export const spanOf = (lives: Iterable<Span>): Span | null => {
   let from = Number.POSITIVE_INFINITY;
   let to = Number.NEGATIVE_INFINITY;
@@ -144,7 +144,10 @@ export const spanOf = (lives: Iterable<Span>): Span | null => {
     from = Math.min(from, life.from);
     to = Math.max(to, life.to);
   }
-  return to > from ? { from: Math.floor(from), to: Math.floor(to) } : null;
+  const first = Math.floor(from);
+  return to >= from
+    ? { from: first, to: Math.max(first + 1, Math.floor(to)) }
+    : null;
 };
 
 /** How many are alive in a year. */

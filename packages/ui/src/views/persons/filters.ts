@@ -161,7 +161,11 @@ export const personFilterFields = (
 };
 
 /** Ready-made views a genealogist reaches for; plain filter sets. */
-export const personPresets = (t: TFunction<"registers">): FilterPreset[] => [
+export const personPresets = (
+  t: TFunction<"registers">,
+  /** Whether a person is chosen, whose line can be asked for. */
+  hasLine: boolean
+): FilterPreset[] => [
   { filters: [], id: "all", label: t("persons.presets.all") },
   {
     filters: [
@@ -170,13 +174,22 @@ export const personPresets = (t: TFunction<"registers">): FilterPreset[] => [
     id: "living",
     label: t("persons.presets.living"),
   },
-  {
-    filters: [
-      { field: "line", kind: "values", op: "is", values: [...LINE_SIDES] },
-    ],
-    id: "line",
-    label: t("persons.presets.line"),
-  },
+  ...(hasLine
+    ? [
+        {
+          filters: [
+            {
+              field: "line",
+              kind: "values" as const,
+              op: "is" as const,
+              values: [...LINE_SIDES],
+            },
+          ],
+          id: "line",
+          label: t("persons.presets.line"),
+        },
+      ]
+    : []),
   {
     filters: [{ field: "hasSources", kind: "flag", value: false }],
     id: "noSources",

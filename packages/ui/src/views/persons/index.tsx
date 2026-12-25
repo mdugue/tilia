@@ -62,7 +62,8 @@ export const PersonsList = ({
   // oxlint-disable-next-line react/hook-use-state -- how the list was opened, never set again
   const [opened] = useState(() => (isCarried() ? null : rootId));
   const searched = useDeferredValue(query);
-  const presets = useMemo(() => personPresets(t), [t]);
+  const hasLine = rootId !== null;
+  const presets = useMemo(() => personPresets(t, hasLine), [t, hasLine]);
   const columns = useMemo(() => personColumns(t, labels), [t, labels]);
 
   const newPerson = (

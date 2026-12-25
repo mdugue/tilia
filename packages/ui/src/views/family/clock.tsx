@@ -35,6 +35,7 @@ const WAY_SECONDS = 1.1;
 const useClock = (span: Span | null) => {
   const { year: asked } = lastingLook(useRoute());
   const [timed, setTimed] = useState(asked !== undefined);
+  const hasYears = span !== null;
   const from = span?.from ?? 0;
   const to = span?.to ?? 0;
   const pace = Math.max(MIN_PACE, (to - from) / PLAY_SECONDS);
@@ -61,6 +62,10 @@ const useClock = (span: Span | null) => {
   const last = useRef<{ asked?: number; playhead: Playhead } | null>(null);
   useLayoutEffect(() => {
     const before = last.current;
+    if (before?.asked === asked && !hasYears) {
+      // Nobody with a date matches: the moment waits for those who come back.
+      return;
+    }
     last.current = { asked, playhead };
     if (before === null || before.asked !== asked) {
       // The address says when; it also follows the clock (`setFamilyYear`).
@@ -73,7 +78,7 @@ const useClock = (span: Span | null) => {
       playhead.seek(before.playhead.now());
       setFamilyYear(playhead.now());
     }
-  }, [asked, playhead, from, timed]);
+  }, [asked, playhead, from, hasYears, timed]);
   useLayoutEffect(
     () => () => {
       playhead.pause();
@@ -147,7 +152,15 @@ export const ClockProvider = ({ children }: { children: ReactNode }) => {
     });
   }, [snapshot, matching]);
   const lives = useMemo(() => dated.map(({ years }) => years), [dated]);
-  const span = useMemo(() => spanOf(lives), [lives]);
+  const { year: asked } = lastingLook(useRoute());
+  // The year that is looked at stays on the clock: who is searched for next
+  // may have lived at another time.
+  const span = useMemo(() => {
+    const own = spanOf(lives);
+    return own && asked !== undefined
+      ? { from: Math.min(own.from, asked), to: Math.max(own.to, asked) }
+      : own;
+  }, [lives, asked]);
   const clock = useClock(span);
   const value = useMemo(
     () => ({ ...clock, dated, lives, span }),

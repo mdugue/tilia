@@ -183,6 +183,42 @@ e2e("a year chosen in one lens counts in the list as well", async (app) => {
   await expect(rows.filter({ hasText: "Engelhardt, Johanna" })).toBeVisible();
 });
 
+e2e("the year stays, whoever is searched for meanwhile", async (app) => {
+  const page = await openRoute(
+    app,
+    "/family/time?year=1850",
+    t("shell:nav.family")
+  );
+  const search = byRole(page, "searchbox", t("registers:persons.search"));
+  const lives = region(page, t("graph:time.label"));
+  await search.fill("qqqq");
+  await expect(page.getByText(t("graph:time.empty"))).toBeVisible();
+  // Born long after that year.
+  await search.fill(JOHANNA);
+  await expect(linkStarting(lives, JOHANNA)).toBeVisible();
+  await search.fill("");
+  await expect(linkStarting(lives, EMILIE)).toBeVisible();
+  expect(routeOf(page)).toBe("/family/time?year=1850");
+});
+
+e2e("whoever was read is chosen in the lens the palette opens", async (app) => {
+  const page = await openRoute(
+    app,
+    `/person/${app.demo.personId(EMILIE)}`,
+    EMILIE
+  );
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.getByRole("combobox").fill(t("shell:tree.modes.time"));
+  await byRole(
+    page,
+    "option",
+    `${t("shell:nav.family")}: ${t("shell:tree.modes.time")}`
+  ).click();
+  await expect
+    .poll(() => routeOf(page))
+    .toBe(`/family/time/${app.demo.personId(EMILIE)}`);
+});
+
 e2e("the families are the same list, grouped", async (app) => {
   const page = await openRoute(app, "/family/list", t("shell:nav.family"));
   await byRole(page, "searchbox", t("registers:persons.search")).fill(SABINE);

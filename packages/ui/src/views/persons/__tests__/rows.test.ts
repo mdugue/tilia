@@ -385,7 +385,11 @@ describe("person filters", () => {
   test("offers presets that are plain filter sets over known fields", async () => {
     const { rows, snapshot } = await loadDemo();
     const fields = await loadFields(snapshot);
-    const presets = personPresets(i18n.getFixedT("de", "registers"));
+    const t = i18n.getFixedT("de", "registers");
+    const presets = personPresets(t, true);
+    expect(personPresets(t, false)).toEqual(
+      presets.filter(({ id }) => id !== "line")
+    );
     // The one of a person's line is offered only where a person is chosen.
     const ids = new Set([...fields.map((field) => field.id), "line"]);
     expect(presets[0]?.filters).toEqual([]);

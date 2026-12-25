@@ -7,7 +7,7 @@ import {
   SliderTrack,
 } from "@ui-sdk/react/slider";
 import { InfinityIcon, PauseIcon, PlayIcon } from "lucide-react";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 
 import { IconButton } from "../../components/icon-button";
 import { useTranslation } from "../../i18n";
@@ -60,22 +60,38 @@ const Summary = ({ lives, playhead, timed }: Clock) => {
  * The years under a lens: play them, go to one, or see all times at once.
  * They belong to the picture and stay with it in the full view.
  */
-export const TimeBar = ({ clock, span }: { clock: Clock; span: Span }) => {
+export const TimeBar = ({
+  clock,
+  isPlayable,
+  span,
+}: {
+  clock: Clock;
+  /** A list stands still at a year: rows that come and go cannot be read. */
+  isPlayable: boolean;
+  span: Span;
+}) => {
   const { allTimes, choose, lives, pause, play, playhead, seek, timed } = clock;
   const { t } = useTranslation("graph");
   const playing = usePlayheadValue(playhead, (head) => head.isPlaying());
   const year = usePlayheadValue(playhead, (head) => Math.floor(head.now()));
   const Icon = playing ? PauseIcon : PlayIcon;
+  useEffect(() => {
+    if (!isPlayable && playhead.isPlaying()) {
+      pause();
+    }
+  }, [isPlayable, pause, playhead]);
   return (
     <div className="urahn-time-bar" data-timed={timed ? "" : undefined}>
-      <IconButton
-        className="urahn-time-play"
-        data-variant="solid"
-        label={playing ? t("common:map.journey.pause") : t("map.play")}
-        onClick={playing ? pause : play}
-      >
-        <Icon aria-hidden="true" />
-      </IconButton>
+      {isPlayable ? (
+        <IconButton
+          className="urahn-time-play"
+          data-variant="solid"
+          label={playing ? t("common:map.journey.pause") : t("map.play")}
+          onClick={playing ? pause : play}
+        >
+          <Icon aria-hidden="true" />
+        </IconButton>
+      ) : null}
       <div className="flex w-36 shrink-0 flex-col max-md:w-auto max-md:flex-1">
         <span className="font-display text-xl leading-tight font-semibold tracking-tight tabular-nums">
           {timed ? year : t("map.allTimes")}

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { MouseEvent } from "react";
 
 import { hashLinkOf } from "../../components/edit-guards";
-import { updateRegisterFilter } from "../../components/filters/store";
+import { narrowRegister } from "../../components/filters/store";
 import { DrillSource, markDrill } from "../../components/morph";
 import { useLocale, useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
@@ -116,6 +116,7 @@ const personsHref = (): string => formatRoute(registerRoute("persons"));
  */
 const followGroup = (
   group: BandGroup,
+  isNarrowed: boolean,
   event: MouseEvent<HTMLAnchorElement>
 ) => {
   if (group.founderId) {
@@ -126,17 +127,18 @@ const followGroup = (
     return;
   }
   markDrill(bandSlot(group), personsHref(), "surname");
-  updateRegisterFilter(PERSONS_REGISTER, {
-    filters: [
-      { field: "surname", kind: "values", op: "is", values: [group.label] },
-    ],
-    query: "",
-  });
+  narrowRegister(
+    PERSONS_REGISTER,
+    [{ field: "surname", kind: "values", op: "is", values: [group.label] }],
+    isNarrowed
+  );
 };
 
 interface FamilyBandProps {
   /** Whose lives it shows, as a tree of their own; everybody when left out. */
   of?: TreeSnapshot;
+  /** `of` are those the filter of "Familie" lets through. */
+  isNarrowed?: boolean;
   /** Says how many persons lack a year of birth and so are missing. */
   showUndated?: boolean;
   /** Lower, for a band that stays in sight above other content. */
@@ -151,6 +153,7 @@ interface FamilyBandProps {
  */
 export const FamilyBandChart = ({
   of,
+  isNarrowed = false,
   showUndated = false,
   compact = false,
 }: FamilyBandProps) => {
@@ -315,7 +318,7 @@ export const FamilyBandChart = ({
                     setHot(null);
                   }}
                   onClick={(event) => {
-                    followGroup(group, event);
+                    followGroup(group, isNarrowed, event);
                   }}
                   onFocus={() => {
                     setHot(group.key);

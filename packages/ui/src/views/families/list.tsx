@@ -168,6 +168,7 @@ export const FamiliesList = ({ chrome }: { chrome: LensChrome }) => {
                 ) : null}
               </>
             }
+            isFiltered={canReset}
             searchLabel={t("register.search")}
           />
           <div className="flex min-w-0 basis-full items-center gap-2">

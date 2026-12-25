@@ -63,7 +63,7 @@ import { run } from "../lib/run";
 import { searchWords } from "../lib/search";
 import { namePartsWithForms } from "../lib/search-texts";
 import { stepWithKeys } from "../lib/undo-keys";
-import { useSnapshot, useTreeStore } from "../state/app";
+import { useApp, useSnapshot, useTreeStore } from "../state/app";
 import { liveVisits, routeOfVisit, useHistory } from "../state/history";
 import type { VisitKind } from "../state/history";
 import { pickAndImport } from "../state/merging";
@@ -490,6 +490,7 @@ const EntryGroup = ({ label, entries }: { label: string; entries: Entry[] }) =>
 const useLensEntries = (query: string): Entry[] => {
   const { t } = useTranslation("shell");
   const inFamily = lensOf(useRoute()) !== null;
+  const rootId = useApp((state) => state.treeRootId) ?? undefined;
   if (query.trim() === "") {
     return [];
   }
@@ -508,7 +509,8 @@ const useLensEntries = (query: string): Entry[] => {
       : LENSES.map((mode) =>
           entryOf(
             t(`tree.modes.${mode}`),
-            { mode, view: "family" },
+            // Whoever is chosen stays so; a list names nobody.
+            { id: mode === "list" ? undefined : rootId, mode, view: "family" },
             mode === "list" ? t("nav.persons") : undefined
           )
         )),

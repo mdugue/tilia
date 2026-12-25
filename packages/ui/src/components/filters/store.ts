@@ -66,7 +66,7 @@ export const parseRegisters = (raw: string | null | undefined): Registers => {
   }
   const registers: Registers = {};
   for (const [register, value] of Object.entries(parsed)) {
-    if (isRecord(value)) {
+    if (isRecord(value) && !SESSION_ONLY.has(register)) {
       registers[register] = {
         filters: completeFilters(parseFilters(value.filters)),
         query: "",
@@ -137,6 +137,29 @@ export const updateRegisterFilter = (
   if (changes.filters !== undefined) {
     write(projectId, next);
   }
+};
+
+/**
+ * Narrows a register to `filters`: from everything, or, for a figure that
+ * was counted among what is let through already, further than it is.
+ */
+export const narrowRegister = (
+  register: string,
+  filters: readonly ActiveFilter[],
+  isFurther: boolean
+): void => {
+  updateRegisterFilter(register, (current) =>
+    isFurther
+      ? {
+          filters: [
+            ...current.filters.filter(
+              ({ field }) => !filters.some((next) => next.field === field)
+            ),
+            ...filters,
+          ],
+        }
+      : { filters: [...filters], query: "" }
+  );
 };
 
 /** Clears search and filters of a register. */

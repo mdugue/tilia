@@ -135,9 +135,12 @@ const SearchLineToggle = ({
  */
 export const FamilyBar = ({
   filter,
+  isFiltered = false,
   searchLabel,
 }: {
   filter?: ReactNode;
+  /** Whether `filter` narrows the rows: then it stays in sight. */
+  isFiltered?: boolean;
   searchLabel?: string;
 }) => {
   const { t } = useTranslation("registers");
@@ -157,7 +160,7 @@ export const FamilyBar = ({
       </>
     );
   }
-  const narrowed = canReset || year !== null;
+  const narrowed = canReset || isFiltered || year !== null;
   const open = !mobile || wanted || narrowed;
   const inPicture = lens !== "list";
   return (

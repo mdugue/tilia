@@ -18,6 +18,7 @@ export const useLivesByYears = (): boolean => {
 /** The years, under every lens at the same place: one year for all of them. */
 export const YearBar = () => {
   const editing = useTreeEditing();
+  const isPlayable = lensOf(useRoute()) !== "list";
   const byYears = useLivesByYears();
   const open = useYearsOpen((state) => state.open);
   const clock = useFamilyClock();
@@ -28,7 +29,7 @@ export const YearBar = () => {
   // It comes and goes with the picture it belongs to, not before it.
   return (
     <ViewTransition default="none" enter="page-lateral" exit="page-lateral">
-      <TimeBar clock={clock} span={span} />
+      <TimeBar clock={clock} isPlayable={isPlayable} span={span} />
     </ViewTransition>
   );
 };
