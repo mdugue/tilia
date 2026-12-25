@@ -20,17 +20,15 @@ const KEPT = /^(?:export )?const \w+ = formatRoute\(/mu;
 
 describe("the project in an address", () => {
   test("is read, and the page it means is the same", () => {
-    const hash = "#/@a%2Fb/tree/fan/p1?generations=7";
+    const hash = "#/@a%2Fb/tree/fan/p1?year=1850";
     expect(treeOf(hash)).toBe("a/b");
-    expect(parseRoute(hash)).toEqual(
-      parseRoute("#/family/fan/p1?generations=7")
-    );
+    expect(parseRoute(hash)).toEqual(parseRoute("#/family/fan/p1?year=1850"));
     expect(treeOf("#/person/p1")).toBeNull();
     expect(parseRoute("#/@a")).toEqual({ view: "overview" });
     nameTree("a/b");
     expect(formatRoute(parseRoute("#/person/p1"))).toBe("#/@a%2Fb/person/p1");
     nameTree(null);
-    expect(formatRoute(parseRoute(hash))).toBe("#/family/fan/p1?generations=7");
+    expect(formatRoute(parseRoute(hash))).toBe("#/family/fan/p1?year=1850");
   });
 
   test("names everybody or those around a person, and the year", () => {

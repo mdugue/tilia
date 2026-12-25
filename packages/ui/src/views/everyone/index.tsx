@@ -1,8 +1,9 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
-import type { PointerEvent } from "react";
+import type { CSSProperties, PointerEvent } from "react";
 
+import { isIn } from "../../components/canvas/ahead";
 import { createCanvasController } from "../../components/canvas/canvas";
-import type { ScreenPoint } from "../../components/canvas/canvas";
+import type { CanvasView, ScreenPoint } from "../../components/canvas/canvas";
 import { Canvas, CanvasItem } from "../../components/canvas/canvas-parts";
 import { Page } from "../../components/page";
 import { PersonAvatar } from "../../components/person-avatar";
@@ -27,14 +28,12 @@ import {
 } from "../tree/root";
 import { dotNear } from "./layout";
 import type { Dot, Everyone } from "./layout";
+import { CHOSEN, CLOSEST, FITTING, seenIn } from "./near";
+import type { Nearness, Seen } from "./near";
 import { useEveryone } from "./use-everyone";
 
 /** Room around the picture, as a share of its height. */
 const HEADROOM = 0.03;
-/** From here the picture is close enough to tell one dot from the next. */
-const READ_ZOOM = 1.6;
-/** A small family is not blown up to fill the frame. */
-const FIT_ZOOM = 1.2;
 /** A press or the pointer finds the dot this near, in pixels. */
 const NEAR = 16;
 /** Persons who can be reached with the arrow keys, beside the straight line. */
@@ -78,39 +77,53 @@ interface PersonDotProps {
   isRoot: boolean;
 }
 
-/** One person of a small family: their face, and the name under it. */
-const FaceLinkView = ({
+/** One person who is near enough to be seen: a face, then a name under it. */
+const PersonNearView = ({
   dot: { personId, x, y },
   href,
   isRoot,
+  nearness,
   stem,
 }: PersonDotProps & {
+  nearness: Nearness;
   /** The colour of their surname, around the face. */
   stem: number;
 }) => {
   const pale = usePale(personId);
-  const { link, name, trigger } = usePersonLink(personId, href, isRoot);
+  const { called, dates, link, name, trigger } = usePersonLink(
+    personId,
+    href,
+    isRoot
+  );
   return (
     <CanvasItem
       {...link}
       {...pale}
-      className="urahn-face"
+      className="urahn-near"
       lead={isRoot}
       render={trigger}
-      style={{ left: x, top: y }}
+      // Moved there, not laid out there: a place is rounded to whole units of
+      // the picture, which are many pixels close up.
+      style={{
+        borderColor: stemColour(stem),
+        transform: `translate(${x}px, ${y}px) scale(calc(1 / var(--canvas-zoom)))`,
+      }}
       value={personId}
     >
-      <span
-        className="urahn-face-ring"
-        style={{ borderColor: stemColour(stem) }}
-      >
-        <PersonAvatar personId={personId} size="md" />
-      </span>
-      <span className="urahn-face-name">{name}</span>
+      <PersonAvatar className="urahn-near-face" personId={personId} />
+      {nearness === "face" ? null : (
+        <span
+          className="urahn-near-name"
+          data-whole={nearness === "name" || undefined}
+        >
+          <span>{nearness === "name" ? name : called}</span>
+          {nearness === "name" && dates ? <small>{dates}</small> : null}
+        </span>
+      )}
     </CanvasItem>
   );
 };
-const FaceLink = memo(FaceLinkView);
+const PersonNear = memo(PersonNearView);
 
 /** One person who can be pressed, focused and rested on. */
 const DotLinkView = ({
@@ -139,6 +152,11 @@ const DotLinkView = ({
 };
 const DotLink = memo(DotLinkView);
 
+/** How much room each person has, for the size of the faces and names. */
+const roomStyle = ({ next, width }: Everyone["person"]): CSSProperties =>
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React's style type knows no custom properties
+  ({ "--next": next, "--wide": width / next }) as CSSProperties;
+
 const EveryoneCanvas = ({
   everyone,
   rootId,
@@ -153,10 +171,11 @@ const EveryoneCanvas = ({
   const stems = stemsOf(rows);
   const hrefOf = useTreeHref();
   const treeOf = useTreeAround();
-  const { dots, height, named, width } = everyone;
+  const { dots, height, person, small, width } = everyone;
   const drawing = useRef<SVGSVGElement>(null);
   const controller = useMemo(() => createCanvasController(), []);
   const [pointed, setPointed] = useState<string | null>(null);
+  const [seen, setSeen] = useState<Seen | null>(null);
   const arriving = useArriving();
   useCarried(drawing, "[data-everyone]");
   const line = useMemo(
@@ -203,7 +222,7 @@ const EveryoneCanvas = ({
     const [first] = dots;
     const lead = rootId
       ? dots.find(({ personId }) => personId === rootId)
-      : named && first;
+      : small && first;
     return lead
       ? {
           bottom: lead.y + AROUND,
@@ -212,19 +231,32 @@ const EveryoneCanvas = ({
           top: lead.y - AROUND,
         }
       : undefined;
-  }, [dots, named, rootId]);
+  }, [dots, rootId, small]);
   // Another person in the centre: the picture is the same, the view goes there.
   const centred = useRef(rootId);
   useEffect(() => {
     if (centred.current !== rootId) {
       centred.current = rootId;
       if (rootId && home) {
-        controller.show(home, named ? 1 : READ_ZOOM);
+        controller.show(home, small ? 1 : CHOSEN / person.next);
       } else {
         controller.fit();
       }
     }
-  }, [rootId, home, named, controller]);
+  }, [rootId, home, small, person, controller]);
+
+  // Who has a face: as many as the window holds, however large the family.
+  const near = useMemo(() => {
+    const box = seen?.box;
+    return box ? dots.filter((dot) => isIn(dot, box)) : [];
+  }, [dots, seen]);
+  const faces = useMemo(
+    () => new Set(near.map(({ personId }) => personId)),
+    [near]
+  );
+  const look = (view: CanvasView): void => {
+    setSeen((before) => seenIn(view, person.next, before));
+  };
 
   const nearestTo = (at: ScreenPoint): Dot | null => {
     const box = drawing.current?.getBoundingClientRect();
@@ -254,11 +286,11 @@ const EveryoneCanvas = ({
       }}
       controller={controller}
       description={t("canvas.keyboardHint")}
-      fitMaxZoom={FIT_ZOOM}
+      fitMaxZoom={FITTING / person.next}
       home={home}
       homeLabel={rootId ? t("canvas.home") : undefined}
       label={t("all.label", { count: dots.length })}
-      maxZoom={4}
+      maxZoom={CLOSEST / person.next}
       menuActions={treeSurfaceActions}
       minZoom={0.05}
       onHold={(target) => {
@@ -271,88 +303,88 @@ const EveryoneCanvas = ({
       }}
       onWorldPress={(_target, at) => {
         const dot = nearestTo(at);
-        if (dot && !named) {
+        if (dot) {
           showInTree(dot.personId);
         }
       }}
-      startsWhole={!named}
+      onView={look}
+      startsWhole={!small}
     >
-      <svg
-        aria-hidden="true"
-        className="urahn-everyone"
-        data-faces={named ? "" : undefined}
-        onPointerDown={point}
-        onPointerLeave={(event) => {
-          // Onto the link that stands over the dot: still the same person.
-          const to = event.relatedTarget;
-          if (!(to instanceof Element && to.closest(".urahn-dot"))) {
-            setPointed(null);
-          }
-        }}
-        onPointerMove={point}
-        ref={drawing}
-        style={{ height, width }}
-        viewBox={`0 0 ${width} ${height}`}
-      >
-        <rect data-ground="" height={height} width={width} />
-        <g data-everyone="">
-          <path d={threads} data-stroke="thread" />
-          <path
-            className="urahn-appear"
-            d={straight}
-            data-stroke="line"
-            key={rootId}
-          />
-          {traced ? <path d={traced} data-stroke="traced" /> : null}
-          {named ? null : (
-            <>
-              <path d={strokes.pale} data-stroke="pale" />
-              {strokes.lit.map(({ d, stem }) => (
-                <path
-                  d={d}
-                  data-stroke="lit"
-                  key={stem}
-                  style={{ stroke: stemColour(stem) }}
-                />
-              ))}
-            </>
-          )}
-        </g>
-        {named
-          ? null
-          : dots
-              .filter(({ personId }) => arriving.has(personId))
-              .map(({ personId, x, y }) => (
-                <CarriedDot key={personId} personId={personId} x={x} y={y} />
-              ))}
-      </svg>
-      {named
-        ? dots.map((dot) => (
-            <FaceLink
-              dot={dot}
-              href={treeOf(dot.personId)}
-              isRoot={dot.personId === rootId}
-              key={dot.personId}
-              stem={stems.of(dot.personId)}
-            />
-          ))
-        : null}
-      {(named ? [] : dots)
-        .filter(({ personId }) => linked.has(personId) || personId === pointed)
-        .map((dot) => (
-          <DotLink
-            dot={dot}
-            // A dot first says who it is; pressed again, it opens their tree.
-            href={
-              dot.personId === rootId
-                ? treeOf(dot.personId)
-                : hrefOf(dot.personId)
+      <div className="urahn-everyone" style={roomStyle(person)}>
+        <svg
+          aria-hidden="true"
+          onPointerDown={point}
+          onPointerLeave={(event) => {
+            // Onto the link that stands over the dot: still the same person.
+            const to = event.relatedTarget;
+            if (!(to instanceof Element && to.closest("[data-person-id]"))) {
+              setPointed(null);
             }
+          }}
+          onPointerMove={point}
+          ref={drawing}
+          style={{ height, width }}
+          viewBox={`0 0 ${width} ${height}`}
+        >
+          <rect data-ground="" height={height} width={width} />
+          <g data-everyone="">
+            <path d={threads} data-stroke="thread" />
+            <path
+              className="urahn-appear"
+              d={straight}
+              data-stroke="line"
+              key={rootId}
+            />
+            {traced ? <path d={traced} data-stroke="traced" /> : null}
+            <path d={strokes.pale} data-stroke="pale" />
+            {strokes.lit.map(({ d, stem }) => (
+              <path
+                d={d}
+                data-stroke="lit"
+                key={stem}
+                style={{ stroke: stemColour(stem) }}
+              />
+            ))}
+          </g>
+          {dots
+            .filter(
+              ({ personId }) => arriving.has(personId) && !faces.has(personId)
+            )
+            .map(({ personId, x, y }) => (
+              <CarriedDot key={personId} personId={personId} x={x} y={y} />
+            ))}
+        </svg>
+        {near.map((dot) => (
+          <PersonNear
+            dot={dot}
+            href={treeOf(dot.personId)}
             isRoot={dot.personId === rootId}
             key={dot.personId}
-            named={dot.personId === pointed}
+            nearness={seen?.nearness ?? "face"}
+            stem={stems.of(dot.personId)}
           />
         ))}
+        {dots
+          .filter(
+            ({ personId }) =>
+              !faces.has(personId) &&
+              (linked.has(personId) || personId === pointed)
+          )
+          .map((dot) => (
+            <DotLink
+              dot={dot}
+              // A dot first says who it is; pressed again, it opens their tree.
+              href={
+                dot.personId === rootId
+                  ? treeOf(dot.personId)
+                  : hrefOf(dot.personId)
+              }
+              isRoot={dot.personId === rootId}
+              key={dot.personId}
+              named={dot.personId === pointed}
+            />
+          ))}
+      </div>
     </Canvas>
   );
 };
@@ -360,8 +392,8 @@ const EveryoneCanvas = ({
 /**
  * Everybody in the project at once, joined as in the tree: for seeing how
  * large the family is, how its parts hang together and where those who match
- * a search stand. In a small family each has a face and a name, and a press
- * opens their tree; in a large one each is a dot, and a press marks them.
+ * a search stand. From afar each is a dot, and a press marks them; closer
+ * there are faces, then names, and a press opens their tree (`near.ts`).
  */
 export const EveryonePage = ({
   chrome,

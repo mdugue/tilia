@@ -24,8 +24,6 @@ export const STORAGE_KEYS = {
   e2eSeeded: "tilia.e2e.seeded",
   /** `urahn.*` from before the rule: kept so the setting survives. */
   errorReports: "urahn.error-reports",
-  /** Generations of the ancestor charts. */
-  fan: "tilia.fan",
   /** The switches of the family graph. */
   graphSettings: "tilia.graph.settings",
   lastProject: "tilia.lastProject",

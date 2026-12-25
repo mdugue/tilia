@@ -10,18 +10,18 @@ import { occurrencesOf, summarizeImplex } from "./layout/implex";
 import { ROOT_SOSA, slotGeneration } from "./layout/nav";
 import { computePedigreeLayout } from "./layout/pedigree";
 import { buildChartLabels } from "./model";
+import { generationsIn, MOST_GENERATIONS } from "./reach";
+import type { ChartMode } from "./reach";
 import { buildFanScene } from "./scene/fan-scene";
 import { buildPedigreeScene } from "./scene/pedigree-scene";
-import type { ChartMode } from "./settings";
 
 interface ChartRequest {
   rootId: string;
-  generations: number;
   mode: ChartMode;
 }
 
 /** Everything the chart modes show, derived from the snapshot. */
-export const useChart = ({ rootId, generations, mode }: ChartRequest) => {
+export const useChart = ({ rootId, mode }: ChartRequest) => {
   const { t } = useTranslation("fan");
   const snapshot = useSnapshot();
   const labels = useLabels();
@@ -31,10 +31,11 @@ export const useChart = ({ rootId, generations, mode }: ChartRequest) => {
   // Only while the tree is edited a chart shows where a parent is missing.
   const places = useTreeEditing();
 
-  const slots = useMemo(
-    () => ahnentafel(snapshot, rootId, generations),
-    [snapshot, rootId, generations]
-  );
+  const { generations, slots } = useMemo(() => {
+    const all = ahnentafel(snapshot, rootId, MOST_GENERATIONS);
+    const reach = generationsIn(all, places);
+    return { generations: reach, slots: all.slice(0, 2 ** (reach + 1)) };
+  }, [snapshot, rootId, places]);
   // The labels hold every circle, so the edit mode's empty places do not
   // build them again.
   const chartLabels = useMemo(

@@ -78,7 +78,7 @@ const personsIn = (root: Element): Map<string, Element> => {
 const inSight = ({ x, y }: Point): boolean =>
   x >= 0 && y >= 0 && x <= window.innerWidth && y <= window.innerHeight;
 
-const remember = (root: Element, to: string): void => {
+const placesIn = (root: Element): Map<string, Place> => {
   const places = new Map<string, Place>();
   for (const [personId, element] of personsIn(root)) {
     const place = centreOf(element);
@@ -92,7 +92,11 @@ const remember = (root: Element, to: string): void => {
       });
     }
   }
-  const mine = { places, to };
+  return places;
+};
+
+const remember = (root: Element, to: string): void => {
+  const mine = { places: placesIn(root), to };
   left = mine;
   // The faces hold on to the whole picture they were in.
   setTimeout(() => {
@@ -132,13 +136,18 @@ export const useArriving = (): ReadonlySet<string> => {
   return arriving;
 };
 
-/** How many pixels one unit of the element's own space takes on screen. */
+/**
+ * How many pixels one unit takes on screen of the space the element is moved
+ * in: that of its parent, since it may keep its own size at every zoom.
+ */
 const scaleOf = (element: Element): number => {
   if (element instanceof SVGGraphicsElement) {
     return element.getScreenCTM()?.a ?? 1;
   }
-  const width = element instanceof HTMLElement ? element.offsetWidth : 0;
-  return width > 0 ? element.getBoundingClientRect().width / width : 1;
+  const parent = element.parentElement;
+  const around = parent && parent.offsetWidth > 0 ? parent : element;
+  const width = around instanceof HTMLElement ? around.offsetWidth : 0;
+  return width > 0 ? around.getBoundingClientRect().width / width : 1;
 };
 
 /** Whether the face goes alone, above both pictures. */
@@ -334,6 +343,20 @@ const run = (
     cancel?.();
     settle();
     after.arrive();
+  };
+};
+
+/**
+ * For a picture that shows its persons in another way from one moment to the
+ * next: call it while the old one stands, and what it returns once the new
+ * one does.
+ */
+export const carryWithin = (root: Element): (() => void) => {
+  const places = placesIn(root);
+  return () => {
+    const persons = personsIn(root);
+    run(planCarry(persons, places), [], []);
+    fly(planFlights(persons, places));
   };
 };
 

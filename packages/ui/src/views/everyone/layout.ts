@@ -8,9 +8,10 @@ import { kinOf } from "../poster/everyone/kin";
 
 /*
  * Everybody of a tree (ADR 020): the net the poster "Alle" draws
- * (`views/poster/everyone`). A small family stands there by face and name, a
- * large one as dots. Partners
- * without a family of their own stand under the one they married.
+ * (`views/poster/everyone`). A small family stands there closely enough to be
+ * read at once, a large one so that it is seen whole; how much of a person
+ * there is to see is a matter of the zoom (`near.ts`). Partners without a
+ * family of their own stand under the one they married.
  */
 
 /** The room things take, in canvas units. */
@@ -42,7 +43,7 @@ const DOTS: Room = {
   pile: 8,
   rowGap: 20,
 };
-/** A small family has room for faces, each with a name under it. */
+/** A small family: a name under a face takes more of the width. */
 const FACES: Room = {
   cell: 104,
   high: 90,
@@ -53,8 +54,8 @@ const FACES: Room = {
   pile: 3,
   rowGap: 34,
 };
-/** Up to so many persons are shown by face and name. */
-const NAMED = 150;
+/** Up to so many persons are laid out with room for their names. */
+const SMALL = 150;
 
 /** About how much wider than high the frame is: a window, and a phone. */
 export const WIDE_SHAPE = 1.7;
@@ -81,8 +82,10 @@ export interface Everyone {
   threads: Thread[];
   width: number;
   height: number;
-  /** Whether there is room for faces and names instead of dots. */
-  named: boolean;
+  /** Whether it is a small family, laid out with room for its names. */
+  small: boolean;
+  /** The room of one person: its width, and the way to a partner below. */
+  person: { next: number; width: number };
 }
 
 /** A net at its place, its lines led into the middle of the dots. */
@@ -166,7 +169,7 @@ const packed = (
   groups: Groups,
   room: Room,
   shape: number
-): Omit<Everyone, "named"> => {
+): Omit<Everyone, "person" | "small"> => {
   const ordered = nets
     .filter(({ boxes }) => boxes.length > 0)
     .toSorted((a, b) => b.width * b.height - a.width * a.height);
@@ -206,14 +209,18 @@ export const layoutGroups = (
   for (const boxId of groups.boxes.keys()) {
     persons += 1 + partnersIn(boxId);
   }
-  const named = persons <= NAMED;
-  const room = named ? FACES : DOTS;
+  const small = persons <= SMALL;
+  const room = small ? FACES : DOTS;
   const nets = netsOf(groups, {
     boxWidth: room.cell,
     heightOf: (boxId) => room.high + partnersIn(boxId) * room.next,
     rowGap: room.rowGap,
   });
-  return { ...packed(nets(room.pile), groups, room, shape), named };
+  return {
+    ...packed(nets(room.pile), groups, room, shape),
+    person: { next: room.next, width: room.cell },
+    small,
+  };
 };
 
 /** The dot nearest to a point, no further away than `reach`. */

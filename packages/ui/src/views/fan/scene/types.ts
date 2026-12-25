@@ -15,6 +15,8 @@ export interface SlotLabel {
   sex: Sex;
   /** Who stands around them beyond the family, if anyone does. */
   circle: CircleSize | null;
+  /** Whether there is a portrait to show close up. */
+  hasFace: boolean;
   /** Accessible name, e.g. "Urgroßvater: Johann Lindner, 1730–1801". */
   aria: string;
 }
@@ -72,6 +74,12 @@ export interface SceneBadge {
   text: string;
 }
 
+/** What a slot shows once it is large on screen: more, in smaller letters. */
+export interface SceneCloseUp {
+  avatar: SceneAvatar | null;
+  texts: SceneText[];
+}
+
 /** One drawable, selectable slot of a chart. */
 export interface SceneNode {
   sosa: number;
@@ -89,6 +97,10 @@ export interface SceneNode {
   circle: SceneCircle | null;
   avatar: SceneAvatar | null;
   texts: SceneText[];
+  /** Worked out when it is asked for; `null` where there is no more to show. */
+  closeUp: (() => SceneCloseUp) | null;
+  /** How large its text and its lines are: 1 near the root. */
+  scale: number;
   label: string;
 }
 
@@ -100,12 +112,6 @@ export interface SceneNode {
 export interface ChartScene {
   kind: "fan" | "pedigree";
   bounds: Bounds;
-  /**
-   * The coordinate system the chart is drawn in: two scenes with the same
-   * frame place a slot comparably, so who both show can move between them.
-   * A chart of another kind or with more generations has another one.
-   */
-  frame: string;
   title: string;
   description: string;
   nodes: SceneNode[];
@@ -116,6 +122,8 @@ export interface ChartScene {
 export interface SceneLink {
   id: string;
   d: string;
+  /** As fine as the slot it leads to. */
+  scale?: number;
   /** Pedigree: the slot the line leads to and its four corner points. */
   toSosa?: number;
   points?: Point[];

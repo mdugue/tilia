@@ -60,6 +60,11 @@ const PAN_KEYS: ReadonlyMap<string, ScreenPoint> = new Map([
 ]);
 const ZOOM_KEYS: ReadonlySet<string> = new Set(["+", "=", "-", "_", "0"]);
 
+/** What the frame shows, in canvas units. */
+export interface CanvasView extends CanvasRect {
+  zoom: number;
+}
+
 export interface CanvasController {
   /** Glides to show the whole `bounds`. */
   fit: () => void;
@@ -151,6 +156,12 @@ export interface CanvasOptions {
    * picture of the whole, where a person to read is not the point.
    */
   startsWhole?: boolean;
+  /**
+   * Told what the frame shows, with every move and from the first size on:
+   * for a picture that shows more of a person the closer they are. While the
+   * view glides it is where the glide ends.
+   */
+  onView?: (view: CanvasView) => void;
   controller?: CanvasController;
   /**
    * What scrolling does: `auto` zooms with a mouse wheel and pans with a
@@ -516,6 +527,25 @@ export const canvas = definePrimitive({
       })
     );
 
+    let shown: Pick<CanvasState, "frame" | "viewport"> | null = null;
+    context.onDestroy(
+      context.store.subscribe(() => {
+        const { frame, viewport: view } = context.store.get();
+        const same = shown?.viewport === view && shown.frame === frame;
+        if (same || !placed || frame.width === 0 || frame.height === 0) {
+          return;
+        }
+        shown = { frame, viewport: view };
+        context.options().onView?.({
+          bottom: (frame.height - view.y) / view.zoom,
+          left: -view.x / view.zoom,
+          right: (frame.width - view.x) / view.zoom,
+          top: -view.y / view.zoom,
+          zoom: view.zoom,
+        });
+      })
+    );
+
     const lay = (how: () => void): void => {
       laid = how;
       how();
@@ -851,6 +881,7 @@ export const canvas = definePrimitive({
     onBackgroundPress: "callback",
     onWorldPress: "callback",
     onHold: "callback",
+    onView: "callback",
     picture: "boolean",
     wheelZooms: "boolean",
     scroll: "value",

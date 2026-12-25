@@ -19,6 +19,7 @@ export const usePersonLink = (
   const name = labels.person(personId);
   const dates = labels.lifespan(personId);
   return {
+    called: labels.called(personId),
     dates,
     link: {
       "aria-current": isRoot ? ("true" as const) : undefined,

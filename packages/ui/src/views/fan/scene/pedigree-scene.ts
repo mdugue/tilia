@@ -1,3 +1,4 @@
+import { PEDIGREE_DEFAULTS } from "../layout/pedigree";
 import { estimateTextWidth, fitText } from "../layout/text";
 import type { PedigreeBox, PedigreeLayout } from "../layout/types";
 import { BADGE_RADIUS } from "../paint";
@@ -27,30 +28,40 @@ const PLUS_FONT = 16;
 const PLUS_SHIFT = 5;
 const HALF = 2;
 
-const shapeOf = ({ x, y, width, height }: PedigreeBox): SceneShape => ({
+const shapeOf = ({ x, y, width, height, scale }: PedigreeBox): SceneShape => ({
   height,
   kind: "box",
+  scale,
   width,
   x,
   y,
 });
 
+/** A line of text in a box, placed and sized as in one of full size. */
 const plain = (
-  box: PedigreeBox,
+  { scale, sosa, x, y }: PedigreeBox,
   part: string,
   text: string,
-  options: Partial<Extract<SceneText, { kind: "plain" }>>
+  {
+    at = TEXT_START,
+    baseline = YEARS_BASELINE,
+    fontSize = SMALL_FONT,
+    ...options
+  }: Partial<Extract<SceneText, { kind: "plain" }>> & {
+    at?: number;
+    baseline?: number;
+  }
 ): SceneText => ({
   anchor: "start",
   bold: false,
-  fontSize: SMALL_FONT,
-  id: `t${box.sosa}-${part}`,
+  fontSize: fontSize * scale,
+  id: `t${sosa}-${part}`,
   kind: "plain",
   muted: true,
   rotate: 0,
   text,
-  x: box.x + TEXT_START,
-  y: box.y + YEARS_BASELINE,
+  x: x + at * scale,
+  y: y + baseline * scale,
   ...options,
 });
 
@@ -76,8 +87,14 @@ const circleAt = (box: PedigreeBox, label: SlotLabel): SceneCircle | null => {
   return {
     ...row,
     rotate: 0,
-    x: box.x + box.width - CIRCLE_CLEAR_OF_BADGE - row.width / HALF,
-    y: box.y + box.height + CIRCLE_BELOW - CIRCLE_TAB_HEIGHT / HALF,
+    x:
+      box.x +
+      box.width -
+      (CIRCLE_CLEAR_OF_BADGE + row.width / HALF) * box.scale,
+    y:
+      box.y +
+      box.height +
+      (CIRCLE_BELOW - CIRCLE_TAB_HEIGHT / HALF) * box.scale,
   };
 };
 
@@ -87,18 +104,19 @@ const personTexts = (
 ): SceneText[] => {
   const number = String(box.sosa);
   const numberWidth = estimateTextWidth(number, SMALL_FONT) + NUMBER_GAP;
-  const room = box.width - TEXT_START - INSET;
+  const { boxWidth } = PEDIGREE_DEFAULTS;
+  const room = boxWidth - TEXT_START - INSET;
   return [
     plain(box, "name", fitText(name, room - numberWidth, NAME_FONT), {
+      baseline: NAME_BASELINE,
       bold: true,
       fontSize: NAME_FONT,
       muted: false,
-      y: box.y + NAME_BASELINE,
     }),
     plain(box, "sosa", number, {
       anchor: "end",
-      x: box.x + box.width - INSET,
-      y: box.y + NAME_BASELINE,
+      at: boxWidth - INSET,
+      baseline: NAME_BASELINE,
     }),
     // The dot follows the name even when no dates are known.
     plain(box, "years", fitText(years, room, SMALL_FONT), { dot: true }),
@@ -108,9 +126,9 @@ const personTexts = (
 const plusText = (box: PedigreeBox): SceneText[] => [
   plain(box, "add", "+", {
     anchor: "middle",
+    at: PEDIGREE_DEFAULTS.boxWidth / HALF,
+    baseline: PEDIGREE_DEFAULTS.boxHeight / HALF + PLUS_SHIFT,
     fontSize: PLUS_FONT,
-    x: box.x + box.width / HALF,
-    y: box.y + box.height / HALF + PLUS_SHIFT,
   }),
 ];
 
@@ -122,25 +140,27 @@ const toNode = (box: PedigreeBox, labels: ChartLabels): SceneNode => {
     circle: filled ? circleAt(box, label) : null,
     avatar: filled
       ? {
-          size: AVATAR,
-          x: box.x + AVATAR_INSET,
-          y: box.y + (box.height - AVATAR) / HALF,
+          size: AVATAR * box.scale,
+          x: box.x + AVATAR_INSET * box.scale,
+          y: box.y + (box.height - AVATAR * box.scale) / HALF,
         }
       : null,
     badge:
       box.implex?.primary === true
         ? {
             text: `${box.implex.occurrences}×`,
-            x: box.x + box.width - BOX_RADIUS,
+            x: box.x + box.width - BOX_RADIUS * box.scale,
             y: box.y,
           }
         : null,
+    closeUp: null,
     childId: box.personId === null ? box.childId : null,
     d: shapePath(shape),
     implexGroup: box.implex?.group ?? null,
     label: filled ? label.aria : labels.addParent(box.childId),
     personId: box.personId,
     sex: filled ? label.sex : null,
+    scale: box.scale,
     shape,
     sosa: box.sosa,
     texts: filled ? personTexts(box, label) : plusText(box),
@@ -160,11 +180,10 @@ export const buildPedigreeScene = (
   const boxes = places
     ? layout.boxes
     : layout.boxes.filter((box) => box.personId !== null);
-  const drawn = new Set(boxes.map((box) => box.sosa));
+  const drawn = new Map(boxes.map((box) => [box.sosa, box.scale]));
   return {
     bounds: layout.bounds,
     description: labels.description,
-    frame: `pedigree-${layout.generations}`,
     kind: "pedigree",
     links: layout.links
       .filter((link) => drawn.has(link.toSosa))
@@ -172,6 +191,7 @@ export const buildPedigreeScene = (
         d: elbowPath(link.points),
         id: `l${link.toSosa}`,
         points: link.points,
+        scale: drawn.get(link.toSosa) ?? 1,
         toSosa: link.toSosa,
       })),
     nodes: boxes.map((box) => toNode(box, labels)),

@@ -120,6 +120,49 @@ e2e(
   }
 );
 
+e2e("going nearer gives everybody a life, going back dots", async (app) => {
+  const page = await openRoute(
+    app,
+    `/family/time/${app.demo.personId("Tobias Hahn")}`,
+    t("shell:nav.family")
+  );
+  const lives = region(page, t("graph:time.label"));
+  await expect(lives.getByRole("link")).toHaveCount(1);
+  const others = lives.getByRole("button", {
+    name: t("graph:time.apart", { name: "Tobias Hahn" }),
+  });
+  await expect(others).toBeVisible();
+  const nearer = button(page, t("common:canvas.zoomIn"));
+  for (let step = 0; step < 4; step += 1) {
+    await nearer.click();
+  }
+  await expect(others).toHaveCount(0);
+  await expect(lives.getByRole("link")).not.toHaveCount(1);
+  // Whoever was in view still is.
+  await expect(linkStarting(lives, "Tobias Hahn")).toBeInViewport();
+
+  await button(page, t("common:canvas.fit")).click();
+  await expect(others).toBeVisible();
+  await expect(lives.getByRole("link")).toHaveCount(1);
+});
+
+e2e("the whole family has names close up and none from afar", async (app) => {
+  const page = await openRoute(app, "/family/graph", t("shell:nav.family"));
+  const everyone = byRole(
+    page,
+    "group",
+    t("graph:all.label", { count: DEMO_PERSONS })
+  );
+  const names = everyone.getByText(/^Johann/u);
+  await expect(names).not.toHaveCount(0);
+  const further = button(page, t("common:canvas.zoomOut"));
+  for (let step = 0; step < 8; step += 1) {
+    await further.click();
+  }
+  await expect(names).toHaveCount(0);
+  await expect(linkStarting(everyone, SABINE)).toBeAttached();
+});
+
 e2e("Enter goes from one match to the next in the tree", async (app) => {
   const page = await openRoute(
     app,

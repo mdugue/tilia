@@ -10,9 +10,11 @@ import {
   useRef,
   useState,
 } from "react";
-import type { MouseEvent } from "react";
+import type { CSSProperties, MouseEvent } from "react";
 
+import { boxAhead, isIn } from "../../components/canvas/ahead";
 import { createCanvasController } from "../../components/canvas/canvas";
+import type { CanvasView } from "../../components/canvas/canvas";
 import { Canvas, CanvasItem } from "../../components/canvas/canvas-parts";
 import { sameRect } from "../../components/canvas/placement";
 import { missingParent } from "../../components/editors/family-plan";
@@ -28,11 +30,15 @@ import {
 import { openPersonMenu } from "../../components/person-menu";
 import { SEX_TONE } from "../../components/person-text";
 import { useSnapshot } from "../../state/app";
+import { useFamilyFilter } from "../family/filter";
 import { usePale } from "../family/lit";
+import { stemColour, stemsOf } from "../family/stems";
 import { useCarried } from "../tree/carry";
 import { openSlot } from "../tree/edit";
 import { LEAVING } from "../tree/glide";
 import { treeSurfaceActions, useTreeEditing, useTreeHref } from "../tree/root";
+import { LETTERS } from "./layout/fan";
+import { polar } from "./layout/geometry";
 import { moveSlot, ROOT_SOSA } from "./layout/nav";
 import type { SlotMove } from "./layout/nav";
 import {
@@ -67,7 +73,16 @@ import { useChartMotion, useStagedScene } from "./use-chart-motion";
 const ID_PREFIX = "urahn-chart-";
 /** The root and the parents' slots: where a chart too large to read starts. */
 const HOME_SLOTS = 3;
-const MAX_ZOOM = 8;
+/** A small chart is not blown up to fill the frame. */
+const FIT_ZOOM = 2;
+/** Every chart can be looked at this closely, and one far out more so. */
+const CLOSE_ZOOM = 5;
+/** Letters this high, in pixels, can be made out; smaller ones are left out. */
+const LEGIBLE = 5;
+/** Letters this high are larger than needed: smaller ones say more. */
+const LARGE = 19;
+/** The smallest slots grow until their letters are this high. */
+const COMFORTABLE = 10;
 
 const AVATAR_CLIP = `${ID_PREFIX}avatar`;
 const INITIALS_SCALE = 0.4;
@@ -81,7 +96,7 @@ const RELATED_CLASS = "fill-accent/10 stroke-accent/60";
  * round the box of a fan's arc. Same tokens as the ring everywhere else.
  */
 const RING_CLASS =
-  "pointer-events-none fill-none stroke-(--urahn-ring-color) [stroke-width:var(--urahn-ring-width)] opacity-0 group-focus-visible:opacity-100";
+  "pointer-events-none fill-none stroke-(--urahn-ring-color) [stroke-width:calc(var(--urahn-ring-width)*var(--scale,1))] opacity-0 group-focus-visible:opacity-100";
 
 const KEY_MOVES: Record<ChartScene["kind"], Record<string, SlotMove>> = {
   fan: {
@@ -128,6 +143,7 @@ const ChartText = ({ text, sex }: { text: SceneText; sex: Sex | null }) => {
   if (text.kind === "path") {
     return (
       <text className={className} fontSize={text.fontSize} textAnchor="middle">
+        <path d={text.path} fill="none" id={`${ID_PREFIX}${text.id}`} />
         <textPath href={`#${ID_PREFIX}${text.id}`} startOffset="50%">
           {dot}
           {text.text}
@@ -154,7 +170,12 @@ const ChartText = ({ text, sex }: { text: SceneText; sex: Sex | null }) => {
   );
 };
 
-const ChartDefs = ({ nodes }: { nodes: SceneNode[] }) => (
+const ChartDefs = ({
+  hair,
+}: {
+  /** The hatching is equally fine at every zoom. */
+  hair: number;
+}) => (
   <defs>
     <clipPath clipPathUnits="objectBoundingBox" id={AVATAR_CLIP}>
       <circle cx={0.5} cy={0.5} r={0.5} />
@@ -164,7 +185,7 @@ const ChartDefs = ({ nodes }: { nodes: SceneNode[] }) => (
         height={HATCH_SIZE}
         id={`${ID_PREFIX}hatch-${variant}`}
         key={variant}
-        patternTransform={`rotate(${hatchRotation(variant)})`}
+        patternTransform={`rotate(${hatchRotation(variant)}) scale(${hair})`}
         patternUnits="userSpaceOnUse"
         width={HATCH_SIZE}
       >
@@ -179,18 +200,18 @@ const ChartDefs = ({ nodes }: { nodes: SceneNode[] }) => (
         />
       </pattern>
     ))}
-    {nodes.flatMap((node) =>
-      node.texts.map((text) =>
-        text.kind === "path" ? (
-          <path d={text.path} id={`${ID_PREFIX}${text.id}`} key={text.id} />
-        ) : null
-      )
-    )}
   </defs>
 );
 
 /** A slot is a card like a tree node; the root carries the accent. */
-const NodeShape = ({ node }: { node: SceneNode }) => {
+const NodeShape = ({
+  node,
+  isField = false,
+}: {
+  node: SceneNode;
+  /** Too small to be read: only a field in a colour. */
+  isField?: boolean;
+}) => {
   if (node.sex === null) {
     return (
       <path
@@ -198,6 +219,7 @@ const NodeShape = ({ node }: { node: SceneNode }) => {
         d={node.d}
         data-outline=""
         strokeDasharray="4 3"
+        strokeWidth={node.scale}
       />
     );
   }
@@ -207,14 +229,14 @@ const NodeShape = ({ node }: { node: SceneNode }) => {
         className={
           node.sosa === ROOT_SOSA
             ? "fill-accent-soft stroke-accent"
-            : "fill-elevated stroke-border"
+            : "urahn-slot"
         }
         d={node.d}
         data-outline=""
       />
-      {node.implexGroup === null ? null : (
+      {node.implexGroup === null || isField ? null : (
         <path
-          className="stroke-warning stroke-[1.5]"
+          className="urahn-slot-repeated"
           d={node.d}
           data-outline=""
           fill={`url(#${ID_PREFIX}hatch-${node.implexGroup % HATCH_VARIANTS})`}
@@ -283,14 +305,20 @@ const NodeAvatar = ({
  * `CircleDots` under a card of the tree: filled dots for who is known,
  * hollow ones for names, the number of all when there are more.
  */
-const NodeCircle = ({ circle }: { circle: SceneCircle }) => {
+const NodeCircle = ({
+  circle,
+  scale,
+}: {
+  circle: SceneCircle;
+  scale: number;
+}) => {
   const left = -circle.width / HALF;
   const first = -circle.content / HALF + CIRCLE_DOT_RADIUS;
   const last = first + (circle.dots.length - 1) * CIRCLE_STEP;
   return (
     <g
       aria-hidden="true"
-      transform={`translate(${num(circle.x)} ${num(circle.y)}) rotate(${num(circle.rotate)})`}
+      transform={`translate(${num(circle.x)} ${num(circle.y)}) rotate(${num(circle.rotate)}) scale(${scale})`}
     >
       <rect
         className="fill-elevated stroke-border"
@@ -326,20 +354,26 @@ const NodeCircle = ({ circle }: { circle: SceneCircle }) => {
   );
 };
 
-const NodeBadge = ({ badge }: { badge: NonNullable<SceneNode["badge"]> }) => (
+const NodeBadge = ({
+  badge,
+  scale,
+}: {
+  badge: NonNullable<SceneNode["badge"]>;
+  scale: number;
+}) => (
   <>
     <circle
       className="fill-warning"
       cx={badge.x}
       cy={badge.y}
-      r={BADGE_RADIUS}
+      r={BADGE_RADIUS * scale}
     />
     <text
       className="fill-background font-semibold"
-      fontSize={BADGE_FONT}
+      fontSize={BADGE_FONT * scale}
       textAnchor="middle"
       x={badge.x}
-      y={badge.y + BADGE_TEXT_SHIFT}
+      y={badge.y + BADGE_TEXT_SHIFT * scale}
     >
       {badge.text}
     </text>
@@ -361,6 +395,87 @@ const addParent = (node: SceneNode): void => {
 const byTouch = (event: Event): boolean =>
   "pointerType" in event && event.pointerType === "touch";
 
+/**
+ * How much of a person a slot shows: only the colour of their surname, their
+ * name, or, large on screen, the whole of it in smaller letters and a face.
+ */
+type Detail = "field" | "name" | "close";
+
+/** What is near enough to be read, and what is nearer than that. */
+interface Near {
+  /** Slots of at least this scale have letters that can be made out. */
+  legible: number;
+  /** Slots of at least this scale have more of them than needed. */
+  large: number;
+  box: CanvasRect | null;
+  /** About one pixel in canvas units, for lines no heavier close up. */
+  hair: number;
+}
+
+const NOTHING_NEAR: Near = {
+  box: null,
+  hair: 1,
+  large: Infinity,
+  legible: Infinity,
+};
+
+/** The same object as before while nothing would be drawn otherwise. */
+const nearIn = (
+  view: CanvasView,
+  /** The scales there are in the chart, the smallest first. */
+  scales: readonly number[],
+  before: Near
+): Near => {
+  const from = (height: number): number =>
+    scales.find((scale) => scale * LETTERS * view.zoom >= height) ?? Infinity;
+  const near = {
+    box: boxAhead(view, before.box),
+    hair: 2 ** -Math.floor(Math.log2(Math.max(1, view.zoom))),
+    large: from(LARGE),
+    legible: from(LEGIBLE),
+  };
+  return near.box === before.box &&
+    near.hair === before.hair &&
+    near.large === before.large &&
+    near.legible === before.legible
+    ? before
+    : near;
+};
+
+/** Whether a slot is in the part that is drawn; those near the root always. */
+const isSlotIn = ({ scale, shape }: SceneNode, box: CanvasRect): boolean => {
+  if (shape.kind === "box") {
+    return (
+      shape.x <= box.right &&
+      shape.x + shape.width >= box.left &&
+      shape.y <= box.bottom &&
+      shape.y + shape.height >= box.top
+    );
+  }
+  const middle = (shape.innerRadius + shape.outerRadius) / HALF;
+  const angle = (shape.startAngle + shape.endAngle) / HALF;
+  return scale === 1 || isIn(polar(middle, angle), box);
+};
+
+const detailOf = (node: SceneNode, near: Near): Detail => {
+  if (node.scale < near.legible || !near.box || !isSlotIn(node, near.box)) {
+    return "field";
+  }
+  return node.scale >= near.large ? "close" : "name";
+};
+
+const scaleStyle = (scale: number): CSSProperties =>
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React's style type knows no custom properties
+  ({ "--scale": scale }) as CSSProperties;
+
+const hairStyle = (hair: number): CSSProperties =>
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React's style type knows no custom properties
+  ({ "--hair": `${hair}px` }) as CSSProperties;
+
+const slotStyle = (stem: number, scale: number): CSSProperties =>
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React's style type knows no custom properties
+  ({ ...scaleStyle(scale), "--stem": stemColour(stem) }) as CSSProperties;
+
 interface NodeHandlers {
   /** The slot of this person was pressed: their chart is next. */
   onFollow: (personId: string) => void;
@@ -380,6 +495,10 @@ interface ChartNodeProps {
   editing: boolean;
   /** The next chart no longer shows this slot's person. */
   leaving: boolean;
+  /** How much of the person there is to see at this zoom. */
+  detail: Detail;
+  /** The colour of their surname. */
+  stem: number;
   handlers: NodeHandlers;
 }
 
@@ -389,10 +508,16 @@ const ChartNodeView = ({
   related,
   editing,
   leaving,
+  detail,
+  stem,
   handlers,
 }: ChartNodeProps) => {
   const { personId } = node;
   const pale = usePale(personId);
+  const shown = useMemo(
+    () => (detail === "close" && node.closeUp ? node.closeUp() : node),
+    [detail, node]
+  );
   if (personId === null && !editing) {
     // Outside the edit mode a chart has no empty slots; one is still
     // seen here while it fades after the mode was left.
@@ -415,6 +540,7 @@ const ChartNodeView = ({
   const slot = {
     "aria-label": node.label,
     className: `group outline-none ${leaving ? LEAVING : ""}`,
+    "data-field": detail === "field" ? "" : undefined,
     "data-sosa": node.sosa,
     lead: node.sosa === ROOT_SOSA,
     onBlur: () => {
@@ -431,24 +557,37 @@ const ChartNodeView = ({
     onPointerLeave: () => {
       handlers.onHoverChange(null);
     },
+    style: slotStyle(stem, node.scale),
     value: String(node.sosa),
   };
   const content = (
     <>
-      <NodeShape node={node} />
+      <NodeShape isField={detail === "field"} node={node} />
       {related ? (
         <path className={RELATED_CLASS} d={node.d} data-outline="" />
       ) : null}
       <path className={RING_CLASS} d={node.d} data-outline="" />
       <g className="pointer-events-none" data-content="">
-        {node.avatar && node.personId !== null ? (
-          <NodeAvatar avatar={node.avatar} personId={node.personId} />
-        ) : null}
-        {node.texts.map((text) => (
-          <ChartText key={text.id} sex={node.sex} text={text} />
-        ))}
-        {node.circle ? <NodeCircle circle={node.circle} /> : null}
-        {node.badge ? <NodeBadge badge={node.badge} /> : null}
+        {detail === "field" ? null : (
+          <g className="urahn-appear" key={detail}>
+            {shown.avatar && node.personId !== null ? (
+              <NodeAvatar avatar={shown.avatar} personId={node.personId} />
+            ) : null}
+            {shown.texts.map((text) => (
+              <ChartText key={text.id} sex={node.sex} text={text} />
+            ))}
+            {node.circle ? (
+              <NodeCircle
+                circle={node.circle}
+                // A slot of the fan shows it only where it has the room.
+                scale={node.shape.kind === "box" ? node.scale : 1}
+              />
+            ) : null}
+            {node.badge ? (
+              <NodeBadge badge={node.badge} scale={node.scale} />
+            ) : null}
+          </g>
+        )}
       </g>
     </>
   );
@@ -540,7 +679,6 @@ interface ChartCanvasProps {
  * be read whole (a phone, many generations) starts there.
  */
 const homeOf = (scene: ChartScene): CanvasRect | undefined => {
-  const { minX, minY } = scene.bounds;
   const home = {
     bottom: -Infinity,
     left: Infinity,
@@ -561,10 +699,10 @@ const homeOf = (scene: ChartScene): CanvasRect | undefined => {
             x: -shape.outerRadius,
             y: -shape.outerRadius,
           };
-    home.left = Math.min(home.left, box.x - minX);
-    home.top = Math.min(home.top, box.y - minY);
-    home.right = Math.max(home.right, box.x + box.width - minX);
-    home.bottom = Math.max(home.bottom, box.y + box.height - minY);
+    home.left = Math.min(home.left, box.x);
+    home.top = Math.min(home.top, box.y);
+    home.right = Math.max(home.right, box.x + box.width);
+    home.bottom = Math.max(home.bottom, box.y + box.height);
   }
   // A scene without its root has no home; the chart then stays fitted.
   return Number.isFinite(home.left) ? home : undefined;
@@ -624,7 +762,19 @@ export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
   const { kind } = scene;
   const hrefOf = useTreeHref();
   const { minX, minY, width, height } = scene.bounds;
-  // The canvas of a chart in another frame is a new one; the handle stays.
+  const { rows } = useFamilyFilter();
+  const stems = stemsOf(rows);
+  const [near, setNear] = useState<Near>(NOTHING_NEAR);
+  const scales = useMemo(
+    () =>
+      [...new Set(scene.nodes.map((node) => node.scale))].toSorted(
+        (a, b) => a - b
+      ),
+    [scene]
+  );
+  const look = (view: CanvasView): void => {
+    setNear((before) => nearIn(view, scales, before));
+  };
   const controller = useMemo(() => createCanvasController(), []);
   /** Whose chart the view was last fitted to. */
   const fittedRootId = useRef(rootId);
@@ -700,8 +850,13 @@ export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
   );
 
   const bounds = useMemo(
-    () => ({ bottom: height, left: 0, right: width, top: 0 }),
-    [width, height]
+    () => ({
+      bottom: minY + height,
+      left: minX,
+      right: minX + width,
+      top: minY,
+    }),
+    [minX, minY, width, height]
   );
 
   return (
@@ -709,15 +864,15 @@ export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
       menuActions={treeSurfaceActions}
       bounds={bounds}
       controller={controller}
-      fitMaxZoom={MAX_ZOOM}
+      fitMaxZoom={FIT_ZOOM}
       home={home}
       itemMove={itemMove}
-      // A chart of another kind or with more generations starts afresh;
-      // another person's chart glides within the same canvas.
-      key={scene.frame}
+      // A chart of another kind starts afresh; another person's chart glides
+      // within the same canvas, where every chart has its root at one place.
+      key={kind}
       keyStrip
       label={scene.title}
-      maxZoom={MAX_ZOOM}
+      maxZoom={Math.max(CLOSE_ZOOM, COMFORTABLE / (LETTERS * (scales[0] ?? 1)))}
       onBackgroundPress={() => {
         setHeldSosa(null);
       }}
@@ -725,6 +880,7 @@ export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
         setHeldSosa(slotOf(target));
         return previewHeld(target);
       }}
+      onView={look}
       overlay={
         note === null ? null : (
           <p className="border-border bg-elevated text-muted-foreground pointer-events-none absolute start-3 top-3 max-w-[calc(100%-1.5rem)] rounded-full border px-3 py-1 text-xs">
@@ -735,20 +891,26 @@ export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
     >
       <svg
         aria-label={scene.title}
-        className="block max-w-none"
+        className="absolute block max-w-none"
         onPointerDown={() => {
           // The next press, wherever: the held slot is let go.
           setHeldSosa(null);
         }}
         ref={svgRef}
-        style={{ height, width }}
+        style={{
+          ...hairStyle(near.hair),
+          height,
+          left: minX,
+          top: minY,
+          width,
+        }}
         viewBox={`${minX} ${minY} ${width} ${height}`}
       >
         <title>{scene.title}</title>
         <desc>{scene.description}</desc>
-        <ChartDefs nodes={scene.nodes} />
+        <ChartDefs hair={near.hair} />
         <g
-          className="stroke-input fill-none"
+          className="urahn-chart-lines"
           strokeOpacity={kind === "fan" ? GUIDE_OPACITY : undefined}
         >
           {scene.links.map((link) => (
@@ -757,11 +919,15 @@ export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
               d={link.d}
               data-link={link.id}
               key={link.id}
+              style={
+                link.scale === undefined ? undefined : scaleStyle(link.scale)
+              }
             />
           ))}
         </g>
         {nodes.map((node) => (
           <ChartNode
+            detail={detailOf(node, near)}
             editing={editing}
             handlers={handlers}
             href={node.personId === null ? undefined : hrefOf(node.personId)}
@@ -769,6 +935,7 @@ export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
             key={node.sosa}
             node={node}
             related={isRelated(node, focused, relatedPersonId)}
+            stem={node.personId === null ? -1 : stems.of(node.personId)}
           />
         ))}
       </svg>

@@ -65,8 +65,6 @@ export interface TreeLook {
   partners?: boolean;
   /** The circle of each person: dots on their card, threads between them. */
   circle?: boolean;
-  /** Generations of the ancestor charts; each chart keeps to its range. */
-  generations?: number;
   /**
    * The whole family in the tree lens though a person is chosen, who is
    * marked in it. Without a person the tree is that of everybody anyway.
@@ -197,12 +195,10 @@ export type PosterStep = (typeof POSTER_STEPS)[number];
 /** The switches of a tree's look, in the order its address names them. */
 const SWITCHES = ["siblings", "partners", "circle", "all"] as const;
 
-/** A whole number of generations; anything else is left out. */
-const GENERATIONS_PATTERN = /^[1-9]\d?$/u;
 /** A year as an address names it. */
 const YEAR_PATTERN = /^\d{1,4}$/u;
 
-/** `?open=up:<id>,down:<id>&siblings=1&partners=0&circle=1&generations=6` */
+/** `?open=up:<id>,down:<id>&siblings=1&partners=0&circle=1&year=1850` */
 const treeLook = (query: string | undefined): TreeLook => {
   const params = new URLSearchParams(query ?? "");
   const open = (params.get("open") ?? "").split(",").filter(Boolean);
@@ -215,10 +211,6 @@ const treeLook = (query: string | undefined): TreeLook => {
     if (value !== null) {
       look[name] = value === "1";
     }
-  }
-  const generations = params.get("generations") ?? "";
-  if (GENERATIONS_PATTERN.test(generations)) {
-    look.generations = Number(generations);
   }
   const year = params.get("year") ?? "";
   if (YEAR_PATTERN.test(year)) {
@@ -242,9 +234,6 @@ const formatLook = (look: TreeLook): string => {
     if (value !== undefined) {
       params.push(`${name}=${value ? "1" : "0"}`);
     }
-  }
-  if (look.generations !== undefined) {
-    params.push(`generations=${look.generations}`);
   }
   if (look.year !== undefined) {
     params.push(`year=${look.year}`);

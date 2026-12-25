@@ -1,4 +1,5 @@
 import { arc } from "d3-shape";
+import type { DefaultArcObject } from "d3-shape";
 
 import { FAN_GAP, sideGap } from "../layout/fan";
 import type { Point } from "../layout/types";
@@ -15,8 +16,17 @@ export type SceneShape =
       endAngle: number;
       innerRadius: number;
       outerRadius: number;
+      /** 1 near the root; the thin slots far out keep less room and corner. */
+      scale: number;
     }
-  | { kind: "box"; x: number; y: number; width: number; height: number };
+  | {
+      kind: "box";
+      x: number;
+      y: number;
+      width: number;
+      height: number;
+      scale: number;
+    };
 
 const HALF = 2;
 
@@ -29,17 +39,20 @@ const PAD_RADIUS = 100;
 /** `rounded-xl`, like every other person frame. */
 export const BOX_RADIUS = 12;
 
-const outline = arc().cornerRadius(CORNER).padRadius(PAD_RADIUS);
+const outline = arc<DefaultArcObject & { corner: number }>()
+  .cornerRadius(({ corner }) => corner)
+  .padRadius(PAD_RADIUS);
 
 const arcPath = (shape: Extract<SceneShape, { kind: "arc" }>): string => {
   const middle = (shape.innerRadius + shape.outerRadius) / HALF;
   const arcLength = (shape.endAngle - shape.startAngle) * middle;
+  const gap = FAN_GAP * shape.scale;
   return (
     outline({
+      corner: CORNER * shape.scale,
       endAngle: shape.endAngle,
-      innerRadius:
-        shape.innerRadius === 0 ? 0 : shape.innerRadius + FAN_GAP / HALF,
-      outerRadius: shape.outerRadius - FAN_GAP / HALF,
+      innerRadius: shape.innerRadius === 0 ? 0 : shape.innerRadius + gap / HALF,
+      outerRadius: shape.outerRadius - gap / HALF,
       padAngle: sideGap(arcLength) / PAD_RADIUS,
       startAngle: shape.startAngle,
     }) ?? ""
@@ -51,19 +64,21 @@ const boxPath = ({
   y,
   width,
   height,
+  scale,
 }: Extract<SceneShape, { kind: "box" }>): string => {
-  const r = num(BOX_RADIUS);
+  const radius = BOX_RADIUS * scale;
+  const r = num(radius);
   const corner = (dx: number, dy: number) =>
-    `a${r},${r} 0 0 1 ${num(dx * BOX_RADIUS)},${num(dy * BOX_RADIUS)}`;
+    `a${r},${r} 0 0 1 ${num(dx * radius)},${num(dy * radius)}`;
   return [
-    `M${num(x + BOX_RADIUS)},${num(y)}`,
-    `h${num(width - BOX_RADIUS * HALF)}`,
+    `M${num(x + radius)},${num(y)}`,
+    `h${num(width - radius * HALF)}`,
     corner(1, 1),
-    `v${num(height - BOX_RADIUS * HALF)}`,
+    `v${num(height - radius * HALF)}`,
     corner(-1, 1),
-    `h${num(BOX_RADIUS * HALF - width)}`,
+    `h${num(radius * HALF - width)}`,
     corner(-1, -1),
-    `v${num(BOX_RADIUS * HALF - height)}`,
+    `v${num(radius * HALF - height)}`,
     corner(1, -1),
     "Z",
   ].join("");

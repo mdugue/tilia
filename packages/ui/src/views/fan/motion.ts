@@ -71,8 +71,8 @@ const lineage = (
   return (sosa) => sosa;
 };
 
-const sameFrame = (before: ChartScene, after: ChartScene): boolean =>
-  before.frame === after.frame;
+const isSameKind = (before: ChartScene, after: ChartScene): boolean =>
+  before.kind === after.kind;
 
 const slotsByPerson = (scene: ChartScene): Map<string, number[]> => {
   const slots = new Map<string, number[]>();
@@ -92,15 +92,15 @@ const slotsByPerson = (scene: ChartScene): Map<string, number[]> => {
 /**
  * For the slots of the new chart, the slot of the old one that showed the
  * same person: first along the lineage, then wherever else they stood
- * (cousins, pedigree collapse). Charts of another kind or size share
- * nothing that could move.
+ * (cousins, pedigree collapse). Charts of another kind share nothing that
+ * could move.
  */
 export const counterparts = (
   before: ChartScene,
   after: ChartScene
 ): Map<number, number> => {
   const pairs = new Map<number, number>();
-  if (!sameFrame(before, after)) {
+  if (!isSameKind(before, after)) {
     return pairs;
   }
   const old = new Map(before.nodes.map((node) => [node.sosa, node]));
@@ -243,6 +243,7 @@ export const mixShape = (
       innerRadius: mix(from.innerRadius, to.innerRadius, progress),
       kind: "arc",
       outerRadius: mix(from.outerRadius, to.outerRadius, progress),
+      scale: mix(from.scale, to.scale, progress),
       startAngle: mix(from.startAngle, to.startAngle, progress),
     };
   }
@@ -250,6 +251,7 @@ export const mixShape = (
     return {
       height: mix(from.height, to.height, progress),
       kind: "box",
+      scale: mix(from.scale, to.scale, progress),
       width: mix(from.width, to.width, progress),
       x: mix(from.x, to.x, progress),
       y: mix(from.y, to.y, progress),

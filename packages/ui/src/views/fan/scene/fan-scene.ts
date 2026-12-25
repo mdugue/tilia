@@ -1,4 +1,4 @@
-import { FAN_GAP } from "../layout/fan";
+import { closeUp, FAN_GAP } from "../layout/fan";
 import { polar, toDegrees } from "../layout/geometry";
 import { fitText } from "../layout/text";
 import type {
@@ -16,6 +16,7 @@ import type {
   ChartLabels,
   ChartScene,
   SceneCircle,
+  SceneCloseUp,
   SceneNode,
   SceneText,
   SlotLabel,
@@ -40,6 +41,7 @@ const shapeOf = (segment: FanSegment): SceneShape => ({
   innerRadius: segment.innerRadius,
   kind: "arc",
   outerRadius: segment.outerRadius,
+  scale: segment.scale,
   startAngle: segment.startAngle,
 });
 
@@ -55,10 +57,13 @@ const rawText = (label: SlotLabel, line: TextLine): string =>
 const arcTextPath = (
   segment: FanSegment,
   radius: number,
-  flipped: boolean
+  { flipped, shift }: TextPlacement
 ): string => {
-  const from = polar(radius, flipped ? segment.endAngle : segment.startAngle);
-  const to = polar(radius, flipped ? segment.startAngle : segment.endAngle);
+  const { endAngle, startAngle } = segment;
+  // A face stands before the text, as it is read.
+  const face = shift / radius;
+  const from = polar(radius, flipped ? endAngle - face : startAngle + face);
+  const to = polar(radius, flipped ? startAngle : endAngle);
   const sweep = flipped ? 0 : 1;
   const size = num(radius);
   // A slot spans half a turn at most, so the arc is never the large one.
@@ -73,10 +78,11 @@ interface Anchor {
 
 const radialAnchor = (
   segment: FanSegment,
-  flipped: boolean,
+  { flipped, shift }: TextPlacement,
   offset: number
 ): Anchor => {
-  const { angle, radius } = middleOf(segment);
+  const { angle, radius: middle } = middleOf(segment);
+  const radius = middle + shift / HALF;
   const rotate = toDegrees(angle) + (flipped ? QUARTER_TURN : -QUARTER_TURN);
   const center = polar(radius, angle);
   const across = flipped ? -1 : 1;
@@ -93,16 +99,16 @@ const anchorOf = (
   line: TextLine
 ): Anchor =>
   placement.mode === "radial"
-    ? radialAnchor(segment, placement.flipped, line.position)
+    ? radialAnchor(segment, placement, line.position)
     : { rotate: 0, x: 0, y: line.position };
 
 const lineText = (
   segment: FanSegment,
+  placement: TextPlacement,
   line: TextLine,
   text: string,
   dot: boolean
 ): SceneText => {
-  const placement = segment.textPlacement;
   const base = {
     bold: line.role === "name" || line.role === "surname",
     dot,
@@ -115,7 +121,7 @@ const lineText = (
     return {
       ...base,
       kind: "path",
-      path: arcTextPath(segment, line.position, placement.flipped),
+      path: arcTextPath(segment, line.position, placement),
     };
   }
   return {
@@ -126,8 +132,12 @@ const lineText = (
   };
 };
 
-const personTexts = (segment: FanSegment, label: SlotLabel): SceneText[] => {
-  const lines = segment.textPlacement.lines
+const personTexts = (
+  segment: FanSegment,
+  placement: TextPlacement,
+  label: SlotLabel
+): SceneText[] => {
+  const lines = placement.lines
     .map((line) => ({ line, raw: rawText(label, line) }))
     .filter((entry) => entry.raw);
   // The dot leads the dates, or the last line when no dates are shown.
@@ -136,7 +146,13 @@ const personTexts = (segment: FanSegment, label: SlotLabel): SceneText[] => {
   return lines.map(({ line, raw }, position) => {
     const dot = position === dotAt;
     const room = line.maxLength - (dot ? line.fontSize * DOT_WIDTH : 0);
-    return lineText(segment, line, fitText(raw, room, line.fontSize), dot);
+    return lineText(
+      segment,
+      placement,
+      line,
+      fitText(raw, room, line.fontSize),
+      dot
+    );
   });
 };
 
@@ -213,6 +229,18 @@ const circleAt = (
   };
 };
 
+const closeUpOf = (segment: FanSegment, label: SlotLabel): SceneCloseUp => {
+  const { face, placement } = closeUp(segment, label.hasFace);
+  return {
+    avatar: face && {
+      size: face.size,
+      x: face.x - face.size / HALF,
+      y: face.y - face.size / HALF,
+    },
+    texts: personTexts(segment, placement, label),
+  };
+};
+
 const toNode = (segment: FanSegment, labels: ChartLabels): SceneNode => {
   const label =
     segment.personId === null ? undefined : labels.slots.get(segment.sosa);
@@ -225,14 +253,18 @@ const toNode = (segment: FanSegment, labels: ChartLabels): SceneNode => {
         : null,
     childId: segment.personId === null ? segment.childId : null,
     circle: circleAt(segment, label),
+    closeUp: label ? () => closeUpOf(segment, label) : null,
     d: shapePath(shape),
     implexGroup: segment.implex?.group ?? null,
     label: label?.aria ?? labels.addParent(segment.childId),
     personId: segment.personId,
     sex: label?.sex ?? null,
+    scale: segment.scale,
     shape,
     sosa: segment.sosa,
-    texts: label ? personTexts(segment, label) : plusText(segment),
+    texts: label
+      ? personTexts(segment, segment.textPlacement, label)
+      : plusText(segment),
   };
 };
 
@@ -300,8 +332,6 @@ export const buildFanScene = (
 ): ChartScene => ({
   bounds: layout.bounds,
   description: labels.description,
-  // A fan of another size has more generations.
-  frame: `fan-${layout.bounds.width}x${layout.bounds.height}`,
   kind: "fan",
   links: guides(layout, places),
   nodes: layout.segments

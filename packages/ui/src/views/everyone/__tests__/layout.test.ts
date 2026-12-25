@@ -34,7 +34,7 @@ describe("everybody as dots", () => {
 
   test("a small family has room for names, and a phone's picture is no wider", () => {
     const phone = layoutGroups(groupsOfTree(snapshot), PHONE_SHAPE);
-    expect(picture.named).toBe(true);
+    expect(picture.small).toBe(true);
     expect(phone.width).toBeLessThanOrEqual(picture.width);
     expect(phone.dots).toHaveLength(picture.dots.length);
   });

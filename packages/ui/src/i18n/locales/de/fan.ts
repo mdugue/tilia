@@ -9,11 +9,6 @@ export default {
     occurrences: "Kommt {{count}}× vor (Kekulé-Nr.\u00A0{{numbers}})",
     sosa: "Kekulé-Nr.",
   },
-  generations: {
-    label: "Generationen",
-    option_one: "{{count}} Generation",
-    option_other: "{{count}} Generationen",
-  },
   implex: {
     distinct: "verschieden",
     generation: "Gen.",

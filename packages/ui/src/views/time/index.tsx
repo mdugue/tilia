@@ -1,10 +1,6 @@
+import type { CanvasRect } from "@ui-sdk/core";
 import { Button } from "@ui-sdk/react/button";
-import { HoverCardTrigger } from "@ui-sdk/react/hover-card";
-import {
-  CalendarRangeIcon,
-  ChevronDownIcon,
-  ChevronUpIcon,
-} from "lucide-react";
+import { CalendarRangeIcon, ChevronUpIcon } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -15,7 +11,12 @@ import {
 } from "react";
 import type { CSSProperties, RefObject } from "react";
 
+import { boxAhead } from "../../components/canvas/ahead";
 import { prefersReducedMotion } from "../../components/canvas/canvas";
+import {
+  useZoomActions,
+  ZoomControls,
+} from "../../components/canvas/canvas-parts";
 import { useListVirtualizer } from "../../components/data-table/use-list-virtualizer";
 import {
   Empty,
@@ -25,61 +26,44 @@ import {
   EmptyTitle,
 } from "../../components/empty";
 import { Page } from "../../components/page";
-import { personCard } from "../../components/person-card";
-import { usePersonLink } from "../../components/person-link";
 import { useLocale, useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
 import type { LensChrome } from "../family/chrome";
 import { useFamilyClock } from "../family/clock";
 import { useFamilyFilter } from "../family/filter";
-import { useHits, usePale } from "../family/lit";
 import { allYearsOf } from "../family/rows";
-import type { Life } from "../family/rows";
-import { byStem, stemColour, stemsOf } from "../family/stems";
+import { byStem, stemsOf } from "../family/stems";
 import type { Years } from "../family/years";
-import { CarriedDot } from "../tree/carried-dot";
-import { PLACED, useArriving, useCarried } from "../tree/carry";
+import { useCarried } from "../tree/carry";
 import { LifeCard } from "../tree/life-card";
 import { useTreeAhead, useTreeHref } from "../tree/root";
+import { Crowd } from "./crowd";
 import {
-  isNameBefore,
-  keyOf,
-  namesBefore,
-  periodOf,
-  rowsOf,
-  stacked,
-} from "./rows";
+  ALL_LIVES,
+  AXIS,
+  crowdLayout,
+  EDGE,
+  FACED_CROWD,
+  FACED_LIVES,
+  HEAD,
+  layoutAt,
+} from "./layout";
+import type { Scale } from "./layout";
+import { LEAST, LifeBar } from "./life-bar";
+import { keyOf, namesBefore, periodOf, rowsOf } from "./rows";
 import type { TimeRow } from "./rows";
+import { useDrawn, useTimeZoom } from "./zoom";
 
-/** The heights of the rows, and of the axis above them, in pixels. */
-const LIFE = 30;
-const HEAD = 44;
-const AXIS = 32;
-/** A dot of the crowd with the room around it, and the room around them all. */
-const DOT = 5;
-const AROUND_CROWD = 16;
-/** The room for "120 more" beside the dots, and for a line of it below. */
-const WORDS = 128;
-const WORDS_LINE = 26;
 /** So little a year may take before the years are wider than the screen. */
 const MIN_SCALE = 0.7;
-/** A life of a few days is still to be seen. */
-const LEAST = 4;
 /** So many generations up and down have a name of their own. */
 const NAMED = 4;
-/** Room at both ends, so that a line at the first year is not at the edge. */
-const EDGE = 20;
-/** About as wide as one letter of a name, and what stands around it. */
-const LETTER = 7;
-const AROUND_NAME = 24;
-/** From here on there is room for the dates as well. */
-const WIDE = 640;
 /** Years named on the axis stand at least this far apart, in pixels. */
 const LABEL_ROOM = 56;
 /** The line of the year keeps this far from the edges, in pixels. */
 const MARGIN = 48;
-const STEPS = [10, 20, 50, 100, 200] as const;
+const STEPS = [1, 2, 5, 10, 20, 50, 100, 200] as const;
 
 const useWidth = (ref: RefObject<HTMLElement | null>): number => {
   const [width, setWidth] = useState(0);
@@ -99,76 +83,6 @@ const useWidth = (ref: RefObject<HTMLElement | null>): number => {
     };
   }, [ref]);
   return width;
-};
-
-interface Scale {
-  from: number;
-  /** Pixels one year takes. */
-  scale: number;
-  width: number;
-}
-
-const stemStyle = (stem: number): CSSProperties =>
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React's style type knows no custom properties
-  ({ "--stem": stemColour(stem) }) as CSSProperties;
-
-/** One life: as long as it was, with the name beside it. */
-const LifeBar = ({
-  life: { personId, years },
-  axis: { from, scale, width: whole },
-  before,
-  isRoot,
-  href,
-  stem,
-}: {
-  life: Life;
-  axis: Scale;
-  /** The side the names of this generation stand on. */
-  before: boolean;
-  isRoot: boolean;
-  href: string;
-  /** The colour of their surname. */
-  stem: number;
-}) => {
-  const pale = usePale(personId);
-  const { dates, link, name } = usePersonLink(personId, href, isRoot);
-  const x = EDGE + (years.from - from) * scale;
-  const width = Math.max(LEAST, (years.to - years.from) * scale);
-  const shown = whole >= WIDE && dates ? dates : null;
-  const isBefore = isNameBefore(
-    { width, x },
-    (name.length + (shown?.length ?? 0)) * LETTER + AROUND_NAME,
-    whole,
-    before
-  );
-  return (
-    <HoverCardTrigger
-      {...link}
-      {...pale}
-      className="urahn-life"
-      controller={personCard}
-      data-name-before={isBefore ? "" : undefined}
-      href={href}
-      payload={personId}
-      style={{
-        ...stemStyle(stem),
-        ...(isBefore
-          ? { insetInlineEnd: whole - x - width }
-          : { insetInlineStart: x }),
-      }}
-    >
-      <span
-        className="urahn-life-bar"
-        data-open-end={years.ends ? undefined : ""}
-        data-open-start={years.born ? undefined : ""}
-        style={{ width }}
-      />
-      <span className="urahn-life-name">
-        {name}
-        {shown ? <span>{shown}</span> : null}
-      </span>
-    </HoverCardTrigger>
-  );
 };
 
 /** What stands above a group: a generation, or the years of the births. */
@@ -227,94 +141,6 @@ const Head = ({
   );
 };
 
-/** Whether there is room for the words neither before nor after the dots. */
-const isWideCrowd = (dots: readonly { x: number }[], width: number): boolean =>
-  dots.some(({ x }) => x < WORDS) && dots.some(({ x }) => x > width - WORDS);
-
-/** The others of a generation, each a dot over the year of their birth. */
-const Crowd = ({
-  axis: { from, scale, width },
-  label,
-  lives,
-  onOpen,
-  stemOf,
-}: {
-  axis: Scale;
-  label: string;
-  lives: readonly Life[];
-  onOpen: () => void;
-  stemOf: (personId: string) => number;
-}) => {
-  const { t } = useTranslation("graph");
-  const hits = useHits();
-  const { dots, height } = useMemo(
-    () =>
-      stacked(
-        // One name on the other, the rest on top: layers, not confetti.
-        byStem(lives, ({ personId }) => stemOf(personId)).flatMap(
-          ({ items }) => items
-        ),
-        (year) => EDGE + (year - from) * scale,
-        DOT
-      ),
-    [lives, stemOf, from, scale]
-  );
-  const arriving = useArriving();
-  const count = t("time.more", { count: lives.length });
-  const first = Math.min(...dots.map(({ x }) => x));
-  const last = Math.max(...dots.map(({ x }) => x));
-  const isBefore = first > width - last;
-  // Dots over all the years leave no side for the words: they stand below.
-  const isBelow = isWideCrowd(dots, width);
-  const draw = (some: typeof dots) =>
-    some.map(({ x, y }) => `M${x} ${height - y - DOT / 2}h0`).join("");
-  const isLit = ({ personId }: { personId: string }) =>
-    !hits || hits.has(personId);
-  return (
-    <button
-      aria-label={`${label}: ${count}`}
-      className="urahn-time-crowd"
-      onClick={onOpen}
-      type="button"
-    >
-      <svg aria-hidden="true" height={height} width={width}>
-        <path d={draw(dots.filter((dot) => !isLit(dot)))} data-pale="" />
-        {byStem(dots.filter(isLit), ({ personId }) => stemOf(personId)).map(
-          ({ items, stem }) => (
-            <path
-              d={draw(items)}
-              key={stem}
-              style={{ stroke: stemColour(stem) }}
-            />
-          )
-        )}
-        {dots
-          .filter(
-            ({ personId }) => dots.length <= PLACED || arriving.has(personId)
-          )
-          .map(({ personId, x, y }) => (
-            <CarriedDot
-              key={personId}
-              personId={personId}
-              x={x}
-              y={height - y - DOT / 2}
-            />
-          ))}
-      </svg>
-      <span
-        style={
-          isBefore && !isBelow
-            ? { insetInlineEnd: width - first + DOT * 2 }
-            : { insetInlineStart: isBelow ? EDGE : last + DOT * 2 }
-        }
-      >
-        {count}
-        <ChevronDownIcon aria-hidden="true" />
-      </span>
-    </button>
-  );
-};
-
 /** The years above the lives, with a line down at each. */
 const Axis = ({ from, scale, width }: Scale) => {
   const step = STEPS.find((one) => one * scale >= LABEL_ROOM) ?? 500;
@@ -346,15 +172,20 @@ const YearLine = ({
 }: Scale & { scrollRef: RefObject<HTMLElement | null> }) => {
   const { playhead } = useFamilyClock();
   const ref = useRef<HTMLDivElement>(null);
+  const shown = useRef<number | null>(null);
   useLayoutEffect(() => {
     const place = () => {
       const x = EDGE + (playhead.now() - from) * scale;
       if (ref.current) {
         ref.current.style.transform = `translateX(${x}px)`;
       }
-      // Where the years are wider than the screen, the view goes along.
+      // Where the years are wider than the screen, the view goes along with
+      // the year, but not when a zoom moves the line.
+      const isOther = shown.current !== playhead.now();
+      shown.current = playhead.now();
       const view = scrollRef.current;
       if (
+        isOther &&
         view &&
         (x < view.scrollLeft + MARGIN ||
           x > view.scrollLeft + view.clientWidth - MARGIN)
@@ -379,7 +210,46 @@ const OwnTime = ({ axis, years }: { axis: Scale; years: Years }) => (
   />
 );
 
+const livesStyle = (
+  width: number,
+  height: number,
+  zoom: number
+): CSSProperties =>
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React's style type knows no custom properties
+  ({ "--zoom": zoom, height, width }) as CSSProperties;
+
 const NONE: ReadonlySet<number | null> = new Set();
+
+/** The part of the lives in view, with some around it, as the view moves. */
+const useSeen = (scrollRef: RefObject<HTMLElement | null>) => {
+  const [seen, setSeen] = useState<CanvasRect | null>(null);
+  useLayoutEffect((): (() => void) | undefined => {
+    const view = scrollRef.current;
+    if (!view) {
+      return undefined;
+    }
+    const read = () => {
+      const { clientHeight, clientWidth, scrollLeft, scrollTop } = view;
+      setSeen((before) =>
+        boxAhead(
+          {
+            bottom: scrollTop + clientHeight - AXIS,
+            left: scrollLeft,
+            right: scrollLeft + clientWidth,
+            top: scrollTop - AXIS,
+          },
+          before
+        )
+      );
+    };
+    read();
+    view.addEventListener("scroll", read, { passive: true });
+    return () => {
+      view.removeEventListener("scroll", read);
+    };
+  }, [scrollRef]);
+  return seen;
+};
 
 const Lives = ({ rootId }: { rootId: string | null }) => {
   const { t } = useTranslation("graph");
@@ -390,8 +260,10 @@ const Lives = ({ rootId }: { rootId: string | null }) => {
   const stems = stemsOf(everybody);
   const { dated: lives, span, timed } = useFamilyClock();
   const scrollRef = useRef<HTMLDivElement>(null);
+  const livesRef = useRef<HTMLDivElement>(null);
   const drawing = useRef<HTMLSpanElement>(null);
   const frame = useWidth(scrollRef);
+  const { controller, zoom } = useTimeZoom(scrollRef, livesRef);
   // Whose generations are open: with another person in the centre they are others.
   const [opened, setOpened] = useState<{
     generations: ReadonlySet<number | null>;
@@ -407,37 +279,56 @@ const Lives = ({ rootId }: { rootId: string | null }) => {
   };
   const from = span?.from ?? 0;
   const count = span ? span.to - span.from + 1 : 1;
-  const scale = Math.max(MIN_SCALE, (frame - EDGE * 2) / count);
-  const width = Math.max(frame, count * scale + EDGE * 2);
+  const afar = useMemo<Scale>(() => {
+    const scale = Math.max(MIN_SCALE, (frame - EDGE * 2) / count);
+    return { from, scale, width: Math.max(frame, count * scale + EDGE * 2) };
+  }, [frame, from, count]);
+  const axis = useMemo<Scale>(
+    () => ({
+      from,
+      scale: afar.scale * zoom,
+      width: (afar.width - EDGE * 2) * zoom + EDGE * 2,
+    }),
+    [from, afar, zoom]
+  );
   const all = allYearsOf(snapshot);
   const nameOf = useGroupName(rootId, lives.length);
+  const isAll = zoom >= ALL_LIVES;
   const rows = useMemo(
-    () => rowsOf(snapshot, rootId, lives, open),
-    [snapshot, rootId, lives, open]
+    () => rowsOf(snapshot, rootId, lives, isAll ? "all" : open),
+    [snapshot, rootId, lives, isAll, open]
   );
   const before = useMemo(
     () => namesBefore(rows, from + count / 2),
     [rows, from, count]
   );
-  const heights = useMemo(
+  const crowds = useMemo(
     () =>
-      rows.map((row) => {
-        if (row.kind === "crowd") {
-          const { dots, height } = stacked(
-            row.lives,
-            (year) => EDGE + (year - from) * scale,
-            DOT
-          );
-          const below = isWideCrowd(dots, width) ? WORDS_LINE : 0;
-          return height + AROUND_CROWD + below;
-        }
-        return row.kind === "head" ? HEAD : LIFE;
-      }),
-    [rows, from, scale, width]
+      new Map(
+        rows.flatMap((row) =>
+          row.kind === "crowd"
+            ? [
+                [
+                  keyOf(row),
+                  crowdLayout(
+                    // One name on the other, the rest on top: layers, not confetti.
+                    byStem(row.lives, ({ personId }) =>
+                      stems.of(personId)
+                    ).flatMap(({ items }) => items),
+                    afar
+                  ),
+                ] as const,
+              ]
+            : []
+        )
+      ),
+    [rows, stems, afar]
   );
-  // Known with the rows, and not a render later as the virtualizer has it:
-  // the view can go to a row of theirs at once.
-  const total = heights.reduce((sum, height) => sum + height, 0);
+  const layout = useMemo(
+    () => layoutAt(rows, crowds, zoom),
+    [rows, crowds, zoom]
+  );
+  const { heights, tops } = layout;
   const findText = useCallback(
     (row: TimeRow) => {
       if (row.kind === "head") {
@@ -449,7 +340,7 @@ const Lives = ({ rootId }: { rootId: string | null }) => {
     [labels]
   );
   const virtualizer = useListVirtualizer({
-    estimateSize: (index) => heights[index] ?? LIFE,
+    estimateSize: (index) => heights[index] ?? HEAD,
     findText,
     items: rows,
     offset: AXIS,
@@ -461,11 +352,16 @@ const Lives = ({ rootId }: { rootId: string | null }) => {
     scrollRef,
     sizes: heights,
   });
+  useDrawn(controller, layout, axis);
+  const around = useSeen(scrollRef);
+  const seen = zoom >= FACED_CROWD ? around : null;
   useCarried(drawing, "[data-time-part]");
   // The person in the centre stands in the middle, whoever that becomes.
   const at = rows.findIndex(
     (row) => row.kind === "life" && row.personId === rootId
   );
+  const own = rootId ? all.get(rootId) : undefined;
+  const ownMiddle = own ? (own.from + own.to) / 2 : from;
   const centred = useRef<{ lives: unknown; rootId: string | null } | null>(
     null
   );
@@ -487,21 +383,26 @@ const Lives = ({ rootId }: { rootId: string | null }) => {
     const isWay = last !== null && last.lives === lives;
     centred.current = { lives, rootId };
     const view = scrollRef.current;
-    const above = heights.slice(0, at).reduce((sum, height) => sum + height, 0);
+    const middle = EDGE + (ownMiddle - axis.from) * axis.scale;
     view?.scrollTo({
       behavior: isWay && !prefersReducedMotion() ? "smooth" : "auto",
-      top: above + (AXIS + LIFE - view.clientHeight) / 2,
+      left: middle - view.clientWidth / 2,
+      top:
+        (tops[at] ?? 0) + (AXIS + (heights[at] ?? 0) - view.clientHeight) / 2,
     });
-  }, [rootId, at, frame, heights, lives]);
+  }, [rootId, at, frame, heights, tops, axis, ownMiddle, lives]);
+  const zoomActions = useZoomActions(
+    { ...controller, home: controller.fit },
+    undefined
+  );
   const missing = matching.length - lives.length;
-  const axis = { from, scale, width };
-  const own = rootId ? all.get(rootId) : undefined;
-  const draw = (row: TimeRow) => {
+  const draw = (row: TimeRow, index: number) => {
     if (row.kind === "life") {
       return (
         <LifeBar
           axis={axis}
           before={before.has(row.generation)}
+          faced={zoom >= FACED_LIVES}
           href={hrefOf(row.personId)}
           isRoot={row.personId === rootId}
           life={row}
@@ -513,68 +414,82 @@ const Lives = ({ rootId }: { rootId: string | null }) => {
     const change = () => {
       toggle(row.generation);
     };
-    return row.kind === "head" ? (
-      <Head
-        count={row.count}
-        label={label}
-        onClose={row.open ? change : undefined}
-      />
-    ) : (
+    if (row.kind === "head") {
+      return (
+        <Head
+          count={row.count}
+          label={label}
+          onClose={row.open ? change : undefined}
+        />
+      );
+    }
+    const crowd = crowds.get(keyOf(row));
+    return crowd ? (
       <Crowd
-        axis={axis}
         label={label}
-        lives={row.lives}
+        layout={crowd}
         onOpen={change}
+        seen={seen}
         stemOf={stems.of}
+        top={tops[index] ?? 0}
+        width={axis.width}
+        zoom={zoom}
       />
-    );
+    ) : null;
   };
   return (
-    <section
-      aria-label={t("time.label")}
-      className="urahn-scroll absolute inset-0 overflow-auto"
-      data-ring="inset"
-      ref={scrollRef}
-      // A place to scroll with the keyboard.
-      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-      tabIndex={0}
-    >
-      <Axis {...axis} />
-      <div className="urahn-lives" style={{ height: total, width }}>
-        <span hidden ref={drawing} />
-        {own ? <OwnTime axis={axis} years={own} /> : null}
-        <ul>
-          {/* Without a width everybody would have a wrong place, and glide
+    <div className="urahn-time">
+      <section
+        aria-label={t("time.label")}
+        className="urahn-scroll absolute inset-0 overflow-auto"
+        data-ring="inset"
+        ref={scrollRef}
+        // A place to scroll with the keyboard.
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+        tabIndex={0}
+      >
+        <Axis {...axis} />
+        <div
+          className="urahn-lives"
+          ref={livesRef}
+          style={livesStyle(axis.width, tops.at(-1) ?? 0, zoom)}
+        >
+          <span hidden ref={drawing} />
+          {own ? <OwnTime axis={axis} years={own} /> : null}
+          <ul>
+            {/* Without a width everybody would have a wrong place, and glide
               from it to the right one. */}
-          {(frame > 0 ? virtualizer.items : []).flatMap(({ index, start }) => {
-            const row = rows[index];
-            return row ? (
-              <li
-                className={
-                  open.has(row.generation) ? "urahn-appear" : undefined
-                }
-                data-time-part=""
-                key={keyOf(row)}
-                style={{
-                  height: heights[index],
-                  transform: `translateY(${start}px)`,
-                }}
-              >
-                {draw(row)}
-              </li>
-            ) : (
-              []
-            );
-          })}
-        </ul>
-        {timed ? <YearLine {...axis} scrollRef={scrollRef} /> : null}
-      </div>
-      {missing > 0 ? (
-        <p className="text-muted-foreground sticky start-0 m-0 w-max px-4 py-3 text-xs">
-          {t("time.missing", { count: missing })}
-        </p>
-      ) : null}
-    </section>
+            {(frame > 0 ? virtualizer.items : []).flatMap(({ index }) => {
+              const row = rows[index];
+              return row ? (
+                <li
+                  className={
+                    open.has(row.generation) ? "urahn-appear" : undefined
+                  }
+                  data-time-part=""
+                  key={keyOf(row)}
+                  style={{
+                    height: heights[index],
+                    transform: `translateY(${tops[index] ?? 0}px)`,
+                  }}
+                >
+                  {draw(row, index)}
+                </li>
+              ) : (
+                []
+              );
+            })}
+          </ul>
+          {timed ? <YearLine {...axis} scrollRef={scrollRef} /> : null}
+        </div>
+        {missing > 0 ? (
+          <p className="text-muted-foreground sticky start-0 m-0 w-max px-4 py-3 text-xs">
+            {t("time.missing", { count: missing })}
+          </p>
+        ) : null}
+      </section>
+      <ZoomControls actions={zoomActions} />
+    </div>
   );
 };
 

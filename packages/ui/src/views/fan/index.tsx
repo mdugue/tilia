@@ -2,17 +2,16 @@ import { useMemo } from "react";
 
 import { PaneSwap } from "../../components/morph";
 import { Page } from "../../components/page";
-import { useIsMobile } from "../../lib/use-media-query";
-import { useRoute } from "../../state/router";
+import { TermHint } from "../../components/term-hint";
+import { useTranslation } from "../../i18n";
 import type { LensChrome } from "../family/chrome";
 import { PictureTop } from "../family/picture-top";
 import { LifeCard } from "../tree/life-card";
 import { useTreeAhead } from "../tree/root";
 import { useViewMenu } from "../tree/view-menu";
 import { ChartCanvas } from "./chart-canvas";
-import { effectiveGenerations, useFanSettings } from "./settings";
-import type { ChartMode } from "./settings";
-import { ChartOptions } from "./toolbar";
+import { ImplexLegend } from "./implex-legend";
+import type { ChartMode } from "./reach";
 import { useChart } from "./use-chart";
 
 interface ChartPageProps {
@@ -21,17 +20,14 @@ interface ChartPageProps {
   rootId: string;
 }
 
-/** Ancestor charts: fan chart and compact pedigree. */
+/**
+ * Ancestor charts: fan chart and compact pedigree, with every ancestor who is
+ * known. What is too small to be read is a field in the colour of its
+ * surname; closer there are names, and closer still faces and whole names.
+ */
 export const ChartPage = ({ chrome, mode, rootId }: ChartPageProps) => {
-  const isMobile = useIsMobile();
-  const route = useRoute();
-  const storedGenerations = useFanSettings((state) => state.generations);
-  // The address first, then the viewer's setting.
-  const asked =
-    (route.view === "family" ? route.generations : undefined) ??
-    storedGenerations;
-  const generations = effectiveGenerations(asked, mode, isMobile);
-  const chart = useChart({ generations, mode, rootId });
+  const { t } = useTranslation("fan");
+  const chart = useChart({ mode, rootId });
   const { nodes } = chart.scene;
   const shown = useMemo(
     () => new Set(nodes.flatMap(({ personId }) => personId ?? [])),
@@ -44,11 +40,18 @@ export const ChartPage = ({ chrome, mode, rootId }: ChartPageProps) => {
   const hasImplex = chart.implex.summary.known > chart.implex.summary.distinct;
 
   const viewMenu = useViewMenu(
-    <ChartOptions
-      generations={generations}
-      implex={hasImplex ? chart.implex : null}
-      mode={mode}
-    />,
+    hasImplex ? (
+      <>
+        <div className="flex items-center text-sm font-medium">
+          {t("implex.title")}
+          <TermHint term="ahnenschwund" />
+        </div>
+        <ImplexLegend
+          stats={chart.implex.stats}
+          summary={chart.implex.summary}
+        />
+      </>
+    ) : null,
     chrome.actions
   );
 

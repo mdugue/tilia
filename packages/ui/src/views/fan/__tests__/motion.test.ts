@@ -35,6 +35,7 @@ const labelsFor = (slots: readonly (string | null)[]): ChartLabels => ({
                 aria: id,
                 circle: null,
                 given: id,
+                hasFace: false,
                 name: id,
                 sex: "U" as const,
                 surname: "",

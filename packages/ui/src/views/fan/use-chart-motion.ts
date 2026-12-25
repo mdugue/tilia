@@ -87,7 +87,7 @@ const run = (motion: ChartMotion, svg: SVGSVGElement): (() => void) => {
       if (shape.kind === "box" && to.kind === "box") {
         slot.content?.setAttribute(
           "transform",
-          `translate(${shape.x - to.x} ${shape.y - to.y})`
+          `translate(${shape.x} ${shape.y}) scale(${shape.scale / to.scale}) translate(${-to.x} ${-to.y})`
         );
       }
     }

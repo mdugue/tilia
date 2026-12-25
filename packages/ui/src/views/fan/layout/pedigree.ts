@@ -1,5 +1,4 @@
 import { childSlot, computeImplex } from "./implex";
-import { slotGeneration } from "./nav";
 import type {
   AhnentafelSlots,
   PedigreeBox,
@@ -16,6 +15,14 @@ export const PEDIGREE_DEFAULTS = {
 
 const HALF = 2;
 const MARGIN = 8;
+/**
+ * So many boxes stand under each other in full size: about a window full.
+ * A generation with more of them has smaller ones, so that a chart of twelve
+ * generations is hardly higher than one of five, and is read by going nearer.
+ */
+const FULL_SIZE = 16;
+/** Smaller than this no box gets, however many there are. */
+const LEAST_SCALE = 0.1;
 
 const isDrawn = (
   slots: AhnentafelSlots,
@@ -24,6 +31,26 @@ const isDrawn = (
 ): boolean =>
   (slots[sosa] ?? null) !== null ||
   (places && (slots[childSlot(sosa)] ?? null) !== null);
+
+/** How large the boxes of each generation are, never larger than nearer ones. */
+const scalesOf = (
+  slots: AhnentafelSlots,
+  generations: number,
+  places: boolean
+): number[] => {
+  const scales: number[] = [];
+  let scale = 1;
+  for (let generation = 0; generation <= generations; generation += 1) {
+    const first = HALF ** generation;
+    let count = 0;
+    for (let sosa = first; sosa < first * HALF; sosa += 1) {
+      count += isDrawn(slots, sosa, places) ? 1 : 0;
+    }
+    scale = Math.max(LEAST_SCALE, Math.min(scale, FULL_SIZE / count));
+    scales.push(scale);
+  }
+  return scales;
+};
 
 const linkBetween = (child: PedigreeBox, parent: PedigreeBox): PedigreeLink => {
   const from = { x: child.x + child.width, y: child.y + child.height / HALF };
@@ -40,7 +67,7 @@ const linkBetween = (child: PedigreeBox, parent: PedigreeBox): PedigreeLink => {
  * the father above the mother. Every box is centred on its parents, and a
  * branch takes only the rows it needs: an ancestor without known parents
  * leaves no room for them, so a tree that is known on one side only is not
- * twice as tall as what it shows. With `places` (the tree is being edited)
+ * twice as tall as what it shows. A generation of many has smaller boxes. With `places` (the tree is being edited)
  * an empty slot next to a known child is drawn too, so it can be filled.
  */
 export const computePedigreeLayout = (
@@ -49,7 +76,17 @@ export const computePedigreeLayout = (
   places: boolean
 ): PedigreeLayout => {
   const sizes = PEDIGREE_DEFAULTS;
-  const rowHeight = sizes.boxHeight + sizes.rowGap;
+  const scales = scalesOf(slots, generations, places);
+  const scaleOf = (generation: number): number => scales[generation] ?? 1;
+  /** Where each column begins. */
+  const columns = [0];
+  for (const [generation, scale] of scales.entries()) {
+    columns.push(
+      (columns[generation] ?? 0) + (sizes.boxWidth + sizes.columnGap) * scale
+    );
+  }
+  const rowHeight = (generation: number): number =>
+    (sizes.boxHeight + sizes.rowGap) * scaleOf(generation);
   const implex = computeImplex(slots);
   const boxes = new Map<number, PedigreeBox>();
   /** The first free place in each column. */
@@ -61,7 +98,10 @@ export const computePedigreeLayout = (
       return;
     }
     box.y += by;
-    free[generation] = Math.max(free[generation] ?? 0, box.y + rowHeight);
+    free[generation] = Math.max(
+      free[generation] ?? 0,
+      box.y + rowHeight(generation)
+    );
     moveDown(sosa * HALF, generation + 1, by);
     moveDown(sosa * HALF + 1, generation + 1, by);
   };
@@ -80,22 +120,28 @@ export const computePedigreeLayout = (
       place(parent, generation + 1);
     }
     // The father comes first, so the first and the last parent span them.
-    const first = boxes.get(parents[0] ?? 0)?.y ?? 0;
-    const last = boxes.get(parents.at(-1) ?? 0)?.y ?? 0;
-    const wanted = (first + last) / HALF;
+    const scale = scaleOf(generation);
+    const height = sizes.boxHeight * scale;
+    const middleOf = (parent: number | undefined): number => {
+      const box = boxes.get(parent ?? 0);
+      return box ? box.y + box.height / HALF : height / HALF;
+    };
+    const wanted =
+      (middleOf(parents[0]) + middleOf(parents.at(-1)) - height) / HALF;
     const floor = free[generation] ?? 0;
     const y = Math.max(wanted, floor);
     boxes.set(sosa, {
       childId: slots[childSlot(sosa)] ?? null,
-      height: sizes.boxHeight,
+      height,
       implex: implex.get(sosa) ?? null,
       personId: slots[sosa] ?? null,
+      scale,
       sosa,
-      width: sizes.boxWidth,
-      x: generation * (sizes.boxWidth + sizes.columnGap),
+      width: sizes.boxWidth * scale,
+      x: columns[generation] ?? 0,
       y,
     });
-    free[generation] = y + rowHeight;
+    free[generation] = y + rowHeight(generation);
     if (y > wanted) {
       for (const parent of parents) {
         moveDown(parent, generation + 1, y - wanted);
@@ -105,17 +151,16 @@ export const computePedigreeLayout = (
   place(1, 0);
 
   const links: PedigreeLink[] = [];
-  let columns = 1;
   let height = 0;
+  let width = 0;
   for (const box of boxes.values()) {
     const child = boxes.get(childSlot(box.sosa));
     if (box.sosa > 1 && child) {
       links.push(linkBetween(child, box));
     }
-    columns = Math.max(columns, slotGeneration(box.sosa) + 1);
+    width = Math.max(width, box.x + box.width);
     height = Math.max(height, box.y + box.height);
   }
-  const width = columns * sizes.boxWidth + (columns - 1) * sizes.columnGap;
   return {
     bounds: {
       height: height + MARGIN * HALF,

@@ -1340,7 +1340,8 @@
     transition: transform var(--urahn-glide) var(--urahn-ease-move);
   }
 
-  :is([data-slot="canvas"], [data-slot="map-stage"]) > [data-slot="toolbar"],
+  :is([data-slot="canvas"], [data-slot="map-stage"], .urahn-time)
+    > [data-slot="toolbar"],
   [data-slot="canvas-minimap"] {
     position: absolute;
     /* Clear of the home indicator when the app runs on its own. */
@@ -1351,21 +1352,22 @@
     box-shadow: 0 1px 2px var(--urahn-shadow-near);
   }
 
-  :is([data-slot="canvas"], [data-slot="map-stage"]) > [data-slot="toolbar"] {
+  :is([data-slot="canvas"], [data-slot="map-stage"], .urahn-time)
+    > [data-slot="toolbar"] {
     inset-inline-start: 0.75rem;
     display: flex;
     gap: 0.25rem;
     padding: 0.25rem;
   }
 
-  :is([data-slot="canvas"], [data-slot="map-stage"])
+  :is([data-slot="canvas"], [data-slot="map-stage"], .urahn-time)
     > [data-slot="toolbar"][data-orientation="vertical"] {
     flex-direction: column;
   }
 
   /* Phone-sized touch targets. */
   @media (max-width: 767px) {
-    :is([data-slot="canvas"], [data-slot="map-stage"])
+    :is([data-slot="canvas"], [data-slot="map-stage"], .urahn-time)
       > [data-slot="toolbar"]
       > [data-slot="toolbar-button"] {
       width: 2.75rem;
@@ -4440,17 +4442,32 @@ html[data-reveal-keys] [data-keys]::after {
   opacity: 0.28;
 }
 
-/* Everybody as a dot. */
+/*
+ * Everybody, from a dot to a face with a name (`views/everyone/near.ts`).
+ * `--next` is the room of a person in units of the picture; from it and the
+ * zoom comes how large they are on screen: as large as there is room for, but
+ * a face stops growing where there is a name to read.
+ */
 .urahn-everyone {
   --canvas-zoom: inherit;
+  --room: calc(var(--canvas-zoom) * var(--next));
+  --face: max(
+    3.25,
+    min(0.92 * var(--room), 28),
+    min(28 + 0.4 * (var(--room) - 50), 42)
+  );
 
-  display: block;
-  max-width: none;
-  overflow: visible;
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  cursor: inherit;
+  & > svg {
+    --canvas-zoom: inherit;
+
+    display: block;
+    max-width: none;
+    overflow: visible;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    cursor: inherit;
+  }
 
   & [data-ground] {
     pointer-events: all;
@@ -4463,34 +4480,159 @@ html[data-reveal-keys] [data-keys]::after {
     pointer-events: none;
   }
 
+  /* The lines are no heavier close up than from afar. */
   & [data-stroke="thread"] {
-    stroke: var(--ui-border);
-    stroke-width: 1;
-  }
-
-  &[data-faces] [data-stroke="thread"] {
-    stroke: color-mix(in srgb, var(--ui-foreground) 28%, var(--ui-background));
-    stroke-width: 1.5;
+    stroke: color-mix(in srgb, var(--ui-foreground) 22%, var(--ui-background));
+    stroke-width: min(1px, calc(1.5px / var(--canvas-zoom)));
   }
 
   & [data-stroke="line"] {
     stroke: var(--urahn-accent);
-    stroke-width: 2;
+    stroke-width: min(2px, calc(2.5px / var(--canvas-zoom)));
   }
 
   & [data-stroke="traced"] {
     stroke: var(--ui-foreground);
-    stroke-width: max(1.5px, calc(1px / var(--canvas-zoom)));
+    stroke-width: calc(1.5px / var(--canvas-zoom));
   }
 
   & [data-stroke="lit"],
   & [data-stroke="pale"] {
     /* However small a large family is shown, a person stays a dot. */
-    stroke-width: max(9px, calc(3.25px / var(--canvas-zoom)));
+    stroke-width: calc(var(--face) * 1px / var(--canvas-zoom));
   }
 
   & [data-stroke="pale"] {
     stroke: color-mix(in srgb, var(--ui-foreground) 16%, var(--ui-background));
+  }
+}
+
+/* The zoom moves with the glide, so that who is drawn in it keeps their size. */
+[data-slot="canvas-world"][data-gliding]:has(> .urahn-everyone) {
+  transition:
+    transform var(--urahn-glide) var(--urahn-ease-move),
+    --canvas-zoom var(--urahn-glide) var(--urahn-ease-move);
+}
+
+/* Near enough for a face: it lies on the dot, which stays as its rim. */
+.urahn-near {
+  --canvas-zoom: inherit;
+
+  position: absolute;
+  box-sizing: border-box;
+  width: calc(var(--face) * 1px);
+  height: calc(var(--face) * 1px);
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  margin: calc(var(--face) * -0.5px);
+  border: calc(var(--face) * 0.06px) solid;
+  border-radius: 999px;
+  background: var(--ui-background);
+  color: var(--ui-foreground);
+  text-align: center;
+  animation: urahn-near var(--urahn-fade) var(--urahn-ease);
+
+  &[data-pale] {
+    animation: none;
+  }
+
+  &[aria-current] {
+    z-index: 1;
+    box-shadow: 0 0 0 3px var(--urahn-accent);
+  }
+
+  &:hover {
+    z-index: 2;
+  }
+}
+
+.urahn-near-face {
+  width: 100%;
+  height: 100%;
+  font-size: calc(var(--face) * 0.34px);
+}
+
+.urahn-near-name {
+  position: absolute;
+  inset-block-start: calc(100% + 0.1875rem);
+  inset-inline-start: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: calc(var(--room) * var(--wide) * 1px - 4px);
+  translate: -50% 0;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1.15;
+  animation: urahn-near var(--urahn-fade) var(--urahn-ease);
+
+  & > * {
+    max-width: 100%;
+    overflow: hidden;
+    padding-inline: 0.1875rem;
+    border-radius: 0.25rem;
+    background: var(--ui-background);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  & > small {
+    color: var(--ui-muted-foreground);
+    font-size: 0.625rem;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &[data-whole] {
+    font-size: 0.75rem;
+
+    & > span {
+      display: -webkit-box;
+      text-wrap: balance;
+      white-space: normal;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+    }
+  }
+
+  .urahn-near[aria-current] & {
+    font-weight: 700;
+  }
+}
+
+@keyframes urahn-near {
+  from {
+    opacity: 0;
+  }
+}
+
+/*
+ * A slot of an ancestor chart: a card, and while it is too small to be read
+ * a field in the colour of the surname. Its lines are as fine as it is.
+ */
+.urahn-slot {
+  fill: color-mix(in srgb, var(--stem) 7%, var(--urahn-elevated));
+  stroke: color-mix(in srgb, var(--stem) 40%, var(--ui-border));
+  stroke-width: min(1px * var(--scale), 1.25 * var(--hair));
+  transition: fill var(--urahn-fade) var(--urahn-ease);
+
+  [data-field] > & {
+    fill: color-mix(in srgb, var(--stem) 62%, var(--ui-background));
+  }
+}
+
+/* Somebody who is among the ancestors more than once. */
+.urahn-slot-repeated {
+  stroke: var(--color-warning);
+  stroke-width: min(1.5px * var(--scale), 1.5 * var(--hair));
+}
+
+.urahn-chart-lines {
+  fill: none;
+  stroke: var(--ui-input);
+
+  & > path {
+    stroke-width: min(1px * var(--scale, 1), 1.25 * var(--hair));
   }
 }
 
@@ -4530,56 +4672,6 @@ html[data-reveal-keys] [data-keys]::after {
   padding: 0.5rem 0.625rem;
 }
 
-/* A small family: everybody by face and name, on the lines of the net. */
-.urahn-face {
-  display: flex;
-  position: absolute;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.1875rem;
-  width: 6.25rem;
-  margin: -1.25rem 0 0 -3.125rem;
-  color: var(--ui-foreground);
-  text-align: center;
-}
-
-.urahn-face-ring {
-  display: flex;
-  padding: 2px;
-  border: 2px solid;
-  border-radius: 999px;
-  background: var(--ui-background);
-  transition: scale var(--urahn-quick) var(--urahn-ease);
-
-  .urahn-face[aria-current] & {
-    box-shadow: 0 0 0 3px var(--urahn-accent);
-  }
-}
-
-@media (hover: hover) {
-  .urahn-face:hover .urahn-face-ring {
-    scale: 1.08;
-  }
-}
-
-.urahn-face-name {
-  display: -webkit-box;
-  overflow: hidden;
-  padding-inline: 0.1875rem;
-  border-radius: 0.25rem;
-  background: var(--ui-background);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  line-height: 1.15;
-  text-wrap: balance;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-
-  .urahn-face[aria-current] & {
-    font-weight: 700;
-  }
-}
-
 .urahn-dot-name {
   position: absolute;
   inset-block-end: calc(100% + 0.375rem);
@@ -4596,6 +4688,16 @@ html[data-reveal-keys] [data-keys]::after {
 }
 
 /* Lives as bars on the years. */
+.urahn-time {
+  position: absolute;
+  inset: 0;
+
+  & > section {
+    /* Two fingers zoom the years, and not the page. */
+    touch-action: pan-x pan-y;
+  }
+}
+
 .urahn-time-axis {
   position: sticky;
   z-index: 3;
@@ -4614,12 +4716,24 @@ html[data-reveal-keys] [data-keys]::after {
   }
 }
 
+@media (min-width: 768px) {
+  /* The names stay clear of the zoom buttons. */
+  .urahn-lives.urahn-lives {
+    --life-edge: 3.5rem;
+  }
+}
+
 .urahn-lives {
   position: relative;
   box-sizing: content-box;
   /* The last lives can be scrolled out from under the life card. */
   padding-block-end: 14rem;
-  overflow: hidden;
+  /* Not `hidden`: what sticks to the edge sticks to that of the view. */
+  overflow: clip;
+  /* How large a face in a crowd is, and how thick a life. */
+  --face: calc(var(--zoom) * 4.6px);
+  --life-edge: 0;
+  --life: clamp(14px, 2px + var(--zoom) * 13px, 30px);
   /* With reduced motion every property gets a moment to change, the height
      as well, and the view could not go to a row at once. */
   transition: none;
@@ -4636,6 +4750,11 @@ html[data-reveal-keys] [data-keys]::after {
     inset-block-start: 0;
     inset-inline: 0;
     transition: transform var(--urahn-glide) var(--urahn-ease-move);
+  }
+
+  /* While it zooms, everything is where the hand puts it. */
+  &[data-still] :is(li, .urahn-time-own) {
+    transition: none;
   }
 }
 
@@ -4694,18 +4813,45 @@ html[data-reveal-keys] [data-keys]::after {
 }
 
 .urahn-life-name {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
   padding-inline: 0.5rem;
 
-  & > span {
-    margin-inline-start: 0.375rem;
+  & > small {
     color: var(--ui-muted-foreground);
+    font-size: inherit;
     font-weight: 400;
     font-variant-numeric: tabular-nums;
+  }
+
+  /* In the bar, and in view for as long as any of it is. */
+  .urahn-life[data-inside] > & {
+    position: sticky;
+    inset-inline: var(--life-edge) 0;
+    padding-inline: 0.25rem 0.75rem;
+    animation: urahn-near var(--urahn-fade) var(--urahn-ease);
+
+    & > small {
+      color: color-mix(in srgb, var(--ui-foreground) 72%, transparent);
+    }
   }
 }
 
 .urahn-life-bar {
-  height: 0.875rem;
+  flex: none;
+  height: var(--life);
+
+  .urahn-life[data-inside] > & {
+    position: absolute;
+    inset-inline-start: 0;
+    background: color-mix(in srgb, var(--stem) 30%, var(--ui-background));
+  }
+
+  .urahn-life[data-inside]:hover > & {
+    background: color-mix(in srgb, var(--stem) 42%, var(--ui-background));
+  }
+
   border-radius: 0.25rem;
   background: color-mix(in srgb, var(--stem) 48%, var(--ui-background));
 
@@ -4739,7 +4885,7 @@ html[data-reveal-keys] [data-keys]::after {
 .urahn-time-crowd {
   position: absolute;
   inset: 0;
-  padding: 0.375rem 0;
+  padding: 0.5rem 0;
   border: 0;
   background: none;
   color: var(--ui-muted-foreground);
@@ -4777,6 +4923,37 @@ html[data-reveal-keys] [data-keys]::after {
       width: 0.875rem;
       height: 0.875rem;
     }
+  }
+}
+
+.urahn-crowd-faces {
+  position: absolute;
+  inset-block-start: 0.5rem;
+  inset-inline-start: 1.25rem;
+  inset-inline-end: 0;
+}
+
+.urahn-crowd-face {
+  position: absolute;
+  display: flex;
+  box-sizing: border-box;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  width: var(--face);
+  height: var(--face);
+  margin: calc(var(--face) * -0.5);
+  padding: calc(var(--face) * 0.07);
+  border-radius: 999px;
+  color: var(--ui-foreground);
+  animation: urahn-near var(--urahn-fade) var(--urahn-ease);
+
+  & > .urahn-near-face {
+    font-size: calc(var(--face) * 0.34);
+  }
+
+  &:hover {
+    z-index: 1;
+    box-shadow: 0 0 0 2px var(--ui-foreground);
   }
 }
 
