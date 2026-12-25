@@ -16,6 +16,7 @@ import { langFromArgs } from "../src/parts/lang";
 import { BLURRED_SCALE, blurredOf } from "../src/parts/opener";
 import { openApp } from "./recorder";
 import type { OpenApp } from "./recorder";
+import { openTreeOf } from "./tree";
 
 const ROOT = path.join(import.meta.dir, "..");
 /** Laid out large, so a tree has room, and sharp enough to come close. */
@@ -88,12 +89,13 @@ const app = await openApp({
   colorScheme: "dark",
   demo: true,
   lang,
-  route: "/tree",
+  route: "/family",
   scale: SCALE,
   viewport: VIEWPORT,
 });
 try {
   await app.page.addStyleTag({ content: toned(TONES.forest) });
+  await openTreeOf(app, "Sabine Wolf");
   const subject = await wholeTree(app, "Sabine Wolf");
   await onlyTheDrawing(app, subject);
   const file = path.join(ROOT, `public/openers/tree.${lang}.jpg`);

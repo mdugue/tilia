@@ -1,9 +1,8 @@
 import { Button } from "@ui-sdk/react/button";
 import { UserPlusIcon, UsersIcon } from "lucide-react";
-import { useDeferredValue, useMemo } from "react";
+import { useDeferredValue, useMemo, useRef, useState } from "react";
 
 import { DataTable } from "../../components/data-table/data-table";
-import { SearchField } from "../../components/data-table/toolbar";
 import {
   Empty,
   EmptyContent,
@@ -12,34 +11,22 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "../../components/empty";
-import { EmptyPicture } from "../../components/empty-picture";
-import { FilterBar, PresetBar } from "../../components/filters/filter-bar";
-import {
-  updateRegisterFilter,
-  useFilteredRows,
-  useRegisterFilter,
-} from "../../components/filters/store";
-import { SearchHighlight } from "../../components/highlight";
+import { PresetBar } from "../../components/filters/filter-bar";
 import { ActionLabel, Page } from "../../components/page";
 import { openPersonMenu } from "../../components/person-menu";
 import { useTranslation } from "../../i18n";
 import { CommandButton } from "../../keys/command-button";
 import { useLabels } from "../../lib/labels";
-import { foundRows } from "../../lib/search";
-import { useRegisterSearch } from "../../lib/use-register-search";
-import { useSnapshot } from "../../state/app";
-import { useHistory } from "../../state/history";
 import { rememberOrder } from "../../state/lists";
 import { openNewPerson } from "../../state/ui";
+import type { LensChrome } from "../family/chrome";
+import { useFamilyFilter, useFamilyQuery } from "../family/filter";
+import { ListGroup } from "../family/list-group";
+import { isCarried, useCarried } from "../tree/carry";
 import { personColumns } from "./columns";
-import { personFilterFields, personPresets, PERSONS_REGISTER } from "./filters";
-import { buildPersonRows } from "./rows";
+import { personPresets } from "./filters";
 import type { PersonRow } from "./rows";
-import { buildPersonSearchIndex } from "./search";
 import { SpellingHints } from "./spelling-hints";
-
-/** Anchor of "changed in the last 30 days"; a session is short enough. */
-const OPENED_AT = Date.now();
 
 const rowId = (row: PersonRow): string => row.id;
 const personName = (row: PersonRow): string => row.name;
@@ -52,49 +39,32 @@ const rememberPersons = (rows: readonly PersonRow[]): void => {
 };
 
 /**
- * Register of all persons: instant search, preset views, composable
- * filters and a sortable table.
+ * The list of everybody: the shared search and filters, preset views and a
+ * sortable table. The person in the centre is marked, and a row opens its
+ * person's page.
  */
-export const PersonsView = () => {
+export const PersonsList = ({
+  chrome,
+  rootId,
+}: {
+  chrome: LensChrome;
+  rootId: string | null;
+}) => {
   const { t } = useTranslation("registers");
-  const snapshot = useSnapshot();
   const labels = useLabels();
-  // Kept in a store (and per project in localStorage), so search, filters
-  // and the last opened person are still there when the user comes back.
-  const state = useRegisterFilter(PERSONS_REGISTER);
-  const lastOpenedId = useHistory(
-    (history) =>
-      history.visits.find((visit) => visit.kind === "person")?.id ?? null
-  );
-  const deferred = useDeferredValue(state);
-
-  const unnamed = t("common:unnamedPerson");
-  const rows = useMemo(
-    () => buildPersonRows(snapshot, unnamed),
-    [snapshot, unnamed]
-  );
-  const fields = useMemo(
-    () => personFilterFields(t, (placeId) => labels.place(placeId), OPENED_AT),
-    [t, labels]
-  );
-  const presets = useMemo(() => personPresets(t), [t]);
-  const search = useRegisterSearch(
-    snapshot,
-    deferred.query,
-    buildPersonSearchIndex
-  );
-  const searched = useMemo(() => foundRows(rows, search), [rows, search]);
-  const { canReset, context, glideKey, reset, visible } = useFilteredRows(
-    PERSONS_REGISTER,
-    fields,
-    searched
-  );
+  const { canReset, context, glideKey, reset, search, visible } =
+    useFamilyFilter();
+  const { query } = useFamilyQuery();
+  const table = useRef<HTMLDivElement>(null);
+  useCarried(table, "[data-glide]");
+  // Out of a picture the list goes to the person in its middle, and to
+  // another one put there; opened by itself it begins at the top.
+  // oxlint-disable-next-line react/hook-use-state -- how the list was opened, never set again
+  const [opened] = useState(() => (isCarried() ? null : rootId));
+  const searched = useDeferredValue(query);
+  const hasLine = rootId !== null;
+  const presets = useMemo(() => personPresets(t, hasLine), [t, hasLine]);
   const columns = useMemo(() => personColumns(t, labels), [t, labels]);
-  // The number stands once, in the header: "412 von 2.963" only when narrowed.
-  const countLabel =
-    visible.length === rows.length
-      ? t("common:count.persons", { count: rows.length })
-      : t("persons.count", { shown: visible.length, total: rows.length });
 
   const newPerson = (
     <CommandButton
@@ -108,77 +78,59 @@ export const PersonsView = () => {
     </CommandButton>
   );
 
-  const empty =
-    rows.length === 0 ? (
-      <Empty>
-        <EmptyHeader>
-          <EmptyPicture motif="persons" />
-          <EmptyTitle>{t("persons.empty.title")}</EmptyTitle>
-          <EmptyDescription>{t("persons.empty.description")}</EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent>{newPerson}</EmptyContent>
-      </Empty>
-    ) : (
-      <Empty>
-        <EmptyHeader>
-          <EmptyMedia>
-            <UsersIcon />
-          </EmptyMedia>
-          <EmptyTitle>{t("persons.noMatch.title")}</EmptyTitle>
-          <EmptyDescription>
-            {t("persons.noMatch.description")}
-          </EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent>
-          {canReset ? (
-            <Button onClick={reset}>{t("table.resetFilters")}</Button>
-          ) : null}
-        </EmptyContent>
-      </Empty>
-    );
+  const empty = (
+    <Empty>
+      <EmptyHeader>
+        <EmptyMedia>
+          <UsersIcon />
+        </EmptyMedia>
+        <EmptyTitle>{t("persons.noMatch.title")}</EmptyTitle>
+        <EmptyDescription>{t("persons.noMatch.description")}</EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        {canReset ? (
+          <Button onClick={reset}>{t("table.resetFilters")}</Button>
+        ) : null}
+      </EmptyContent>
+    </Empty>
+  );
 
   return (
     <Page
+      {...chrome}
       actions={newPerson}
-      subtitle={countLabel}
-      title={t("persons.title")}
       toolbar={
         <>
-          <PresetBar context={context} presets={presets} />
-          <SearchField
-            label={t("persons.search")}
-            onChange={(query) => {
-              updateRegisterFilter(PERSONS_REGISTER, { query });
-            }}
-            value={state.query}
-          />
-          <FilterBar canReset={canReset} context={context} onReset={reset} />
-          <SpellingHints query={deferred.query} />
+          {chrome.toolbar}
+          <div className="flex min-w-0 basis-full items-center gap-2">
+            <ListGroup />
+            <PresetBar context={context} presets={presets} />
+          </div>
+          <SpellingHints query={searched} />
         </>
       }
       variant="flush"
     >
-      <div className="absolute inset-0">
-        <SearchHighlight search={search}>
-          <DataTable
-            glideKey={glideKey}
-            columns={columns}
-            findText={personName}
-            defaultSort={{ columnId: "name", direction: "asc" }}
-            empty={empty}
-            label={t("persons.title")}
-            minWidth="60rem"
-            onOrder={rememberPersons}
-            section="persons"
-            onRowContextMenu={(row, event) => {
-              openPersonMenu(row.id, event);
-            }}
-            rank={search?.rank}
-            rowId={rowId}
-            rows={visible}
-            selectedId={lastOpenedId}
-          />
-        </SearchHighlight>
+      <div className="absolute inset-0" ref={table}>
+        <DataTable
+          glideKey={glideKey}
+          columns={columns}
+          findText={personName}
+          defaultSort={{ columnId: "name", direction: "asc" }}
+          empty={empty}
+          label={t("persons.title")}
+          minWidth="60rem"
+          onOrder={rememberPersons}
+          section="persons"
+          onRowContextMenu={(row, event) => {
+            openPersonMenu(row.id, event);
+          }}
+          rank={search?.rank}
+          rowId={rowId}
+          rows={visible}
+          reveal={rootId !== opened}
+          selectedId={rootId}
+        />
       </div>
     </Page>
   );

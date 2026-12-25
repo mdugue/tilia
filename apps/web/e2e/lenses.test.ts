@@ -1,0 +1,280 @@
+import { PHONE, routeOf } from "./harness/app";
+import { e2e, expect } from "./harness/e2e";
+import { DEMO_PERSONS } from "./harness/fixtures";
+import {
+  button,
+  byRole,
+  linkStarting,
+  pageTitle,
+  region,
+  status,
+} from "./harness/query";
+import { chooseTreeForm, openRoute } from "./harness/steps";
+import { t } from "./harness/text";
+
+// "Familie": the list, the trees, the map and the time are ways to look at
+// the same persons. What is searched, the person in the centre and the year
+// go along from one to the next.
+
+const SABINE = "Sabine Wolf";
+const JOHANNA = "Johanna Engelhardt";
+const EMILIE = "Emilie Auguste Lindner";
+
+e2e("a search goes along from the list into the tree", async (app) => {
+  const page = await openRoute(app, "/family/list", t("shell:nav.family"));
+  const search = byRole(page, "searchbox", t("registers:persons.search"));
+  await search.fill(EMILIE);
+  const row = page.getByRole("row").filter({ hasText: "Lindner, Emilie" });
+  await expect(row).toBeVisible();
+  await expect(
+    status(
+      page,
+      t("registers:persons.count", { shown: 1, total: DEMO_PERSONS })
+    )
+  ).toBeVisible();
+
+  await byRole(page, "radio", t("shell:tree.modes.graph")).click();
+  await expect(search).toHaveValue(EMILIE);
+  // Everybody stays in the tree; whoever is pressed there gets one of their own.
+  const everyone = byRole(
+    page,
+    "group",
+    t("graph:all.label", { count: DEMO_PERSONS })
+  );
+  await linkStarting(everyone, EMILIE).click();
+  await expect
+    .poll(() => routeOf(page))
+    .toBe(`/family/graph/${app.demo.personId(EMILIE)}`);
+});
+
+e2e("the family opens with everybody, and nobody is chosen", async (app) => {
+  const page = await openRoute(app, "/family/graph", t("shell:nav.family"));
+  await expect(
+    byRole(page, "group", t("graph:all.label", { count: DEMO_PERSONS }))
+  ).toBeVisible();
+  const everybody = button(page, t("shell:tree.everybody"));
+  await expect(everybody).toHaveCount(0);
+  await byRole(page, "radio", t("shell:tree.modes.time")).click();
+  const lives = region(page, t("graph:time.label"));
+  await expect(linkStarting(lives, EMILIE)).toBeVisible();
+  await expect(everybody).toHaveCount(0);
+});
+
+e2e("a pedigree asks for its person, who can be let go again", async (app) => {
+  const page = await openRoute(app, "/family/graph", t("shell:nav.family"));
+  await chooseTreeForm(page, "pedigree");
+  await expect(byRole(page, "heading", t("shell:tree.choose"))).toBeVisible();
+  await page.getByRole("combobox").fill(EMILIE);
+  await page.getByRole("option", { name: /Lindner, Emilie/u }).click();
+  await expect
+    .poll(() => routeOf(page))
+    .toBe(`/family/pedigree/${app.demo.personId(EMILIE)}`);
+
+  // The person goes along until somebody wants to see everybody again.
+  await byRole(page, "radio", t("shell:tree.modes.time")).click();
+  await expect
+    .poll(() => routeOf(page))
+    .toBe(`/family/time/${app.demo.personId(EMILIE)}`);
+  await button(page, t("shell:tree.everybody")).click();
+  await expect.poll(() => routeOf(page)).toBe("/family/time");
+});
+
+e2e(
+  "the time shows a life beside others, and who is searched for alone",
+  async (app) => {
+    const page = await openRoute(
+      app,
+      `/family/time/${app.demo.personId(SABINE)}`,
+      t("shell:nav.family")
+    );
+    const lives = region(page, t("graph:time.label"));
+    await expect(linkStarting(lives, SABINE)).toBeVisible();
+    await expect(linkStarting(lives, JOHANNA)).toBeVisible();
+    await byRole(page, "searchbox", t("registers:persons.search")).fill(
+      JOHANNA
+    );
+    await expect(linkStarting(lives, SABINE)).toHaveCount(0);
+    await linkStarting(lives, JOHANNA).click();
+    await expect
+      .poll(() => routeOf(page))
+      .toBe(`/family/time/${app.demo.personId(JOHANNA)}`);
+  }
+);
+
+e2e(
+  "the many of a generation are dots until they are asked for",
+  async (app) => {
+    const page = await openRoute(
+      app,
+      `/family/time/${app.demo.personId("Tobias Hahn")}`,
+      t("shell:nav.family")
+    );
+    const lives = region(page, t("graph:time.label"));
+    await expect(linkStarting(lives, "Tobias Hahn")).toBeVisible();
+    await expect(lives.getByRole("link")).toHaveCount(1);
+    const heading = t("graph:time.apart", { name: "Tobias Hahn" });
+    await lives.getByRole("button", { name: heading }).click();
+    await expect(lives.getByRole("link")).not.toHaveCount(1);
+    await button(lives, t("graph:time.fewer")).click();
+    await expect(lives.getByRole("link")).toHaveCount(1);
+  }
+);
+
+e2e("Enter goes from one match to the next in the tree", async (app) => {
+  const page = await openRoute(
+    app,
+    `/family/graph/${app.demo.personId(SABINE)}`,
+    t("shell:nav.family")
+  );
+  const search = byRole(page, "searchbox", t("registers:persons.search"));
+  await search.fill("Engelhardt");
+  await expect(button(page, t("graph:found.next"))).toBeEnabled();
+  await search.press("Enter");
+  await expect
+    .poll(() => routeOf(page))
+    .not.toContain(app.demo.personId(SABINE));
+  const first = routeOf(page);
+  await search.press("Enter");
+  await expect.poll(() => routeOf(page)).not.toBe(first);
+  await search.press("Shift+Enter");
+  await expect.poll(() => routeOf(page)).toBe(first);
+});
+
+e2e("a surname of the legend shows only its persons", async (app) => {
+  const page = await openRoute(
+    app,
+    `/family/time/${app.demo.personId(SABINE)}`,
+    t("shell:nav.family")
+  );
+  const lives = region(page, t("graph:time.label"));
+  await expect(linkStarting(lives, SABINE)).toBeVisible();
+  const name = byRole(page, "group", t("graph:stems.label")).getByRole(
+    "button",
+    { name: /^Engelhardt/u }
+  );
+  await name.click();
+  await expect(name).toHaveAttribute("aria-pressed", "true");
+  await expect(linkStarting(lives, SABINE)).toHaveCount(0);
+  await expect(linkStarting(lives, JOHANNA)).toBeVisible();
+  await name.click();
+  await expect(linkStarting(lives, SABINE)).toBeVisible();
+});
+
+e2e("a year chosen in one lens counts in the list as well", async (app) => {
+  const page = await openRoute(
+    app,
+    `/family/time/${app.demo.personId(EMILIE)}?year=1850`,
+    t("shell:nav.family")
+  );
+  await expect(byRole(page, "slider", t("graph:map.year"))).toHaveAttribute(
+    "aria-valuetext",
+    "1850"
+  );
+  await byRole(page, "radio", t("shell:tree.modes.list")).click();
+  const rows = page.getByRole("row");
+  await expect(rows.filter({ hasText: "Lindner, Emilie" })).toBeVisible();
+  await expect(rows.filter({ hasText: "Engelhardt, Johanna" })).toHaveCount(0);
+  await button(
+    page,
+    t("registers:filters.remove", {
+      label: t("graph:years.livedIn", { year: "1850" }),
+    })
+  ).click();
+  await expect(rows.filter({ hasText: "Engelhardt, Johanna" })).toBeVisible();
+});
+
+e2e("the year stays, whoever is searched for meanwhile", async (app) => {
+  const page = await openRoute(
+    app,
+    "/family/time?year=1850",
+    t("shell:nav.family")
+  );
+  const search = byRole(page, "searchbox", t("registers:persons.search"));
+  const lives = region(page, t("graph:time.label"));
+  await search.fill("qqqq");
+  await expect(page.getByText(t("graph:time.empty"))).toBeVisible();
+  // Born long after that year.
+  await search.fill(JOHANNA);
+  await expect(linkStarting(lives, JOHANNA)).toBeVisible();
+  await search.fill("");
+  await expect(linkStarting(lives, EMILIE)).toBeVisible();
+  expect(routeOf(page)).toBe("/family/time?year=1850");
+});
+
+e2e("whoever was read is chosen in the lens the palette opens", async (app) => {
+  const page = await openRoute(
+    app,
+    `/person/${app.demo.personId(EMILIE)}`,
+    EMILIE
+  );
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.getByRole("combobox").fill(t("shell:tree.modes.time"));
+  await byRole(
+    page,
+    "option",
+    `${t("shell:nav.family")}: ${t("shell:tree.modes.time")}`
+  ).click();
+  await expect
+    .poll(() => routeOf(page))
+    .toBe(`/family/time/${app.demo.personId(EMILIE)}`);
+});
+
+e2e("the families are the same list, grouped", async (app) => {
+  const page = await openRoute(app, "/family/list", t("shell:nav.family"));
+  await byRole(page, "searchbox", t("registers:persons.search")).fill(SABINE);
+  await byRole(page, "radio", t("shell:nav.families")).click();
+  const row = page.getByRole("row").filter({ hasText: "Engelhardt, Martin" });
+  await expect(row).toBeVisible();
+  await row.getByRole("link").first().click();
+  await expect(pageTitle(page, `Martin Engelhardt ∞ ${SABINE}`)).toBeVisible();
+});
+
+e2e("the numbers count whom the filter lets through", async (app) => {
+  const page = await openRoute(app, "/family/list", t("shell:nav.family"));
+  await byRole(page, "searchbox", t("registers:persons.search")).fill("Wolf");
+  await expect(
+    page.getByRole("row").filter({ hasText: "Wolf, Sabine" })
+  ).toBeVisible();
+  await byRole(page, "link", t("shell:nav.numbers")).click();
+  await expect(pageTitle(page, t("shell:numbers.title"))).toBeVisible();
+  const among = byRole(page, "radiogroup", t("shell:numbers.among"));
+  await expect(
+    byRole(among, "radio", t("shell:numbers.amongAll"))
+  ).toBeChecked();
+  await among.getByRole("radio").nth(1).click();
+  await expect(among.getByRole("radio").nth(1)).toBeChecked();
+});
+
+e2e(
+  "faces fly from the list to their place, and a phone keeps its width",
+  { viewport: PHONE },
+  async (app) => {
+    const { page } = app;
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await openRoute(app, "/family/list", t("shell:nav.family"));
+    await expect(page.getByRole("listitem").first()).toBeVisible();
+    // The layer of the faces is there for less than half a second.
+    const flew = page.evaluate(async () => {
+      const { promise, resolve } = Promise.withResolvers<number>();
+      new MutationObserver((changes, observer) => {
+        for (const node of changes.flatMap(({ addedNodes }) => [
+          ...addedNodes,
+        ])) {
+          if (node instanceof Element && node.matches(".urahn-flight")) {
+            observer.disconnect();
+            resolve(node.childElementCount);
+          }
+        }
+      }).observe(document.body, { childList: true });
+      return await promise;
+    });
+    await byRole(page, "radio", t("shell:tree.modes.map")).click();
+    expect(await flew).toBeGreaterThan(5);
+    await expect(byRole(page, "slider", t("graph:map.year"))).toBeVisible();
+    // Wider than the screen, a phone breaks the transition off.
+    const width = await page.evaluate(
+      () => document.documentElement.scrollWidth
+    );
+    expect(width).toBe(PHONE.width);
+  }
+);

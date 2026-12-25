@@ -22,7 +22,6 @@ import {
   isGenealogyFile,
   KnownProblemError,
   mediaItems,
-  personToShow,
   META_KEYS,
   NO_DIFF,
   openTreeStore,
@@ -94,7 +93,7 @@ import {
   treeOf,
 } from "./router";
 import { nameScriptPreference } from "./settings";
-import { forgetProjectKeys, projectKey, STORAGE_KEYS } from "./storage-keys";
+import { forgetProjectKeys, STORAGE_KEYS } from "./storage-keys";
 import { rememberTree } from "./trees";
 
 export type AppPhase = "start" | "opening" | "ready";
@@ -128,9 +127,9 @@ export interface AppState {
   undoDepth: number;
   redoDepth: number;
   /**
-   * Root person of the tree views (graph, ancestor charts). It is its own
-   * piece of state: opening a person elsewhere never changes it, only an
-   * explicit "show in tree" / "make root" action does.
+   * The person chosen in "Familie"; `null` shows everybody. Nobody is chosen
+   * for the user: it begins without one in each session, and only pressing a
+   * person there, "show in tree" or reading a profile sets it.
    */
   treeRootId: string | null;
   /** Result of the most recent GEDCOM import, for the summary dialog. */
@@ -180,8 +179,6 @@ const depthsOf = async (store: TreeStore) => {
   return { redoDepth, undoDepth };
 };
 
-const treeRootOf = (projectId: string) =>
-  createLocalStorage(projectKey("focus", projectId));
 const lastProject = createLocalStorage(STORAGE_KEYS.lastProject);
 /** The empty project the app made by itself, so that it always has one. */
 const blankProject = createLocalStorage(STORAGE_KEYS.blankProject);
@@ -298,11 +295,6 @@ export const refresh = async (): Promise<void> => {
     revision: state.revision + 1,
   }));
 };
-
-const pickTreeRoot = (
-  snapshot: TreeSnapshot,
-  projectId: string
-): string | null => personToShow(snapshot, treeRootOf(projectId).get());
 
 const closing = new Set<() => Promise<void>>();
 
@@ -456,7 +448,7 @@ const replaceProject = async <T>(
       ...snapshots,
       designs,
       draft: null,
-      treeRootId: pickTreeRoot(snapshots.stored, project.ref.id),
+      treeRootId: null,
       phase: "ready",
       project,
       ...depths,
@@ -1407,11 +1399,7 @@ export const splitImportedSurnames = async (
   await refresh();
 };
 
-export const setTreeRoot = (personId: string): void => {
-  const { project } = useApp.getState();
-  if (project) {
-    treeRootOf(project.ref.id).set(personId);
-  }
+export const setTreeRoot = (personId: string | null): void => {
   useApp.setState({ treeRootId: personId });
 };
 

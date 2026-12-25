@@ -6,41 +6,40 @@ import { usePreviewFeatures } from "../state/preview-features";
 import { formatRoute, isRecordPage, navigate } from "../state/router";
 import type { Route, ViewName } from "../state/router";
 import { FamiliesView } from "./families";
+import { FamilyView } from "./family";
 import { KinshipView } from "./kinship";
 import { MediaView } from "./media";
 import { MergeView } from "./merge";
 import { NumbersView } from "./numbers";
 import { OverviewView } from "./overview";
 import { PersonView } from "./person";
-import { PersonsView } from "./persons";
 import { PlacesView } from "./places";
 import { PosterView } from "./poster";
 import { SanityView } from "./sanity";
 import { SettingsView } from "./settings";
 import { SourcesView } from "./sources";
-import { TreeView } from "./tree";
 
 /** Every view reads its parameters from `useRoute()`; none takes props. */
 const VIEWS: Record<ViewName, ComponentType> = {
   families: FamiliesView,
+  family: FamilyView,
   kinship: KinshipView,
   media: MediaView,
   merge: MergeView,
   numbers: NumbersView,
   overview: OverviewView,
   person: PersonView,
-  persons: PersonsView,
   places: PlacesView,
   poster: PosterView,
   sanity: SanityView,
   settings: SettingsView,
   sources: SourcesView,
-  tree: TreeView,
 };
 
 /**
  * A page that is replaced as a whole gets a new key and so leaves and
- * enters: every register and every record. Reading a record and editing
+ * enters: every register and every record. The lenses of the family are one
+ * page. Reading a record and editing
  * it are two states of one page, so both share a key and the page stays
  * where it is. The tree and the kinship calculator only re-centre and
  * stay mounted.

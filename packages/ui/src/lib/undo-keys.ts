@@ -11,7 +11,7 @@ import {
 } from "../state/app";
 import type { Stepped } from "../state/app";
 import { isGone } from "../state/history";
-import { currentRoute, leaveTo, sectionOf } from "../state/router";
+import { currentRoute, leaveTo, topOf } from "../state/router";
 import type { Route } from "../state/router";
 import { run } from "./run";
 
@@ -117,7 +117,7 @@ const leaveWhatIsGone = (from?: Route): void => {
   const route = currentRoute();
   const { snapshot } = useApp.getState();
   if (snapshot && isGone(snapshot, route)) {
-    leaveTo(from ?? { view: sectionOf(route) }, { force: true });
+    leaveTo(from ?? topOf(route), { force: true });
   }
 };
 

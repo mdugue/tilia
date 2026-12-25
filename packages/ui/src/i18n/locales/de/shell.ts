@@ -17,7 +17,7 @@ export default {
     sanity: "Prüfung",
     settings: "Einstellungen",
     sources: "Quellen",
-    tree: "Stammbaum",
+    family: "Familie",
   },
   /** The title of the tab and the window, before the project's name. */
   pageTitle: {
@@ -27,6 +27,9 @@ export default {
   },
   numbers: {
     title: "Familie in Zahlen",
+    among: "Wer gezählt wird",
+    amongAll: "Alle",
+    amongFiltered: "{{count, number}} gefilterte",
     life: "Leben",
     families: "Familien",
     fromHome: "Von {{name}} aus",
@@ -160,7 +163,7 @@ export default {
     noPersons: "Dieses Projekt ist noch leer.",
     noPersonsHint:
       "Füge die erste Person hinzu oder importiere eine GEDCOM-Datei.",
-    openTree: "Im Stammbaum zeigen",
+    openTree: "Stammbaum ansehen",
     quickAdd: "Erste Person hinzufügen",
     stats: {
       families: "Familien",
@@ -277,7 +280,7 @@ export default {
       list: "In der Liste",
       record: "Auf der Seite eines Eintrags",
       edit: "Beim Bearbeiten",
-      tree: "Im Stammbaum",
+      tree: "In „Familie“",
       desktop: "Im Menü der Desktop-App",
     },
   },
@@ -298,7 +301,7 @@ export default {
     },
     go: {
       overview: "Übersicht",
-      tree: "Stammbaum",
+      family: "Familie",
       persons: "Personen",
       families: "Familien",
       places: "Orte",
@@ -328,11 +331,15 @@ export default {
       cancel: "Verwerfen",
     },
     tree: {
+      list: "Liste",
       graph: "Baum",
       fan: "Fächer",
       pedigree: "Ahnentafel",
       circle: "Umfeld",
       map: "Karte",
+      time: "Zeit",
+      all: "Ganze Familie zeigen",
+      around: "Stammbaum einer Person",
       move: "Zur nächsten Person",
       root: "Zur Ausgangsperson machen",
       preview: "Vorschau ein- oder ausblenden",
@@ -350,12 +357,15 @@ export default {
       newProject: "Neues Projekt …",
       openFile: "Datei öffnen …",
       projects: "Alle Projekte …",
-      views: "Bereiche der Seitenleiste, 1 bis 8",
+      views: "Bereiche der Seitenleiste, 1 bis 9",
       back: "Zurück",
       forward: "Vorwärts",
       up: "Übergeordnete Ebene",
       quit: "Beenden",
     },
+  },
+  lens: {
+    group: "Zeilen der Liste",
   },
   recent: {
     kind: {
@@ -367,18 +377,45 @@ export default {
     title: "Zuletzt angesehen",
   },
   tree: {
+    choose: "Um wen soll es gehen?",
+    everybody: "Wieder alle zeigen",
+    form: "Form des Baums",
+    forms: {
+      all: {
+        hint: "Alle auf einem Bild",
+        name: "Ganze Familie",
+      },
+      circle: {
+        hint: "Paten, Trauzeugen, Freunde und Nachbarn einer Person",
+        name: "Umfeld",
+      },
+      fan: {
+        hint: "Die Vorfahren einer Person im Halbkreis",
+        name: "Fächer",
+      },
+      graph: {
+        hint: "Eltern, Geschwister, Partner und Kinder einer Person",
+        name: "Stammbaum",
+      },
+      pedigree: {
+        hint: "Die Vorfahren einer Person, Generation für Generation",
+        name: "Ahnentafel",
+      },
+    },
     changeRoot: "Ausgangsperson wechseln",
     editTitle: "Stammbaum bearbeiten",
     empty: "Dieses Projekt ist noch leer",
     emptyHint:
-      "Sobald es Personen gibt, zeigt der Stammbaum ihre Vorfahren, Partner und Nachkommen.",
+      "Sobald es Personen gibt, siehst du sie hier als Liste, Baum, Karte und auf der Zeitachse.",
     mode: "Darstellung",
     modes: {
       circle: "Umfeld",
       fan: "Fächer",
       graph: "Baum",
+      list: "Liste",
       map: "Karte",
       pedigree: "Ahnentafel",
+      time: "Zeit",
     },
   },
   redo: { nothing: "Nichts zu wiederholen" },

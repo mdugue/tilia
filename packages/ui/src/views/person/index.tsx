@@ -11,8 +11,13 @@ import {
 } from "../../components/empty";
 import { Page } from "../../components/page";
 import { useTranslation } from "../../i18n";
-import { useSnapshot } from "../../state/app";
-import { formatRoute, navigate, useRoute } from "../../state/router";
+import { setTreeRoot, useSnapshot } from "../../state/app";
+import {
+  registerRoute,
+  formatRoute,
+  navigate,
+  useRoute,
+} from "../../state/router";
 import { PersonsCrumb } from "./breadcrumb";
 import { NewPersonView } from "./edit";
 import { PersonRecord } from "./record";
@@ -35,7 +40,7 @@ const NotFound = () => {
         <EmptyContent>
           <a
             className="text-primary text-sm font-medium"
-            href={formatRoute({ view: "persons" })}
+            href={formatRoute(registerRoute("persons"))}
           >
             {t("detail.backToPersons")}
           </a>
@@ -62,10 +67,18 @@ export const PersonView = () => {
     }
   }, [creating, editing]);
 
+  // Whoever is read is the person in the centre of every lens (ADR 020).
+  const known = personId !== null && snapshot.persons.has(personId);
+  useEffect(() => {
+    if (known) {
+      setTreeRoot(personId);
+    }
+  }, [known, personId]);
+
   if (creating) {
     return <NewPersonView />;
   }
-  if (!(personId && snapshot.persons.has(personId))) {
+  if (!known) {
     return <NotFound />;
   }
   return <PersonRecord editing={editing} key={personId} personId={personId} />;

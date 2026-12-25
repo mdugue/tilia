@@ -18,18 +18,14 @@ import { IconButton } from "../../components/icon-button";
 import type { Journey } from "../../components/map/geo";
 import { JourneyStage } from "../../components/map/journey-stage";
 import type { JourneyVisit } from "../../components/map/journey-stage";
-import {
-  Morph,
-  MorphLink,
-  openPerson,
-  TREE_PANEL_SLOT,
-} from "../../components/morph";
+import { Morph, MorphLink, TREE_PANEL_SLOT } from "../../components/morph";
 import { personMedia } from "../../components/panels/media-gallery";
 import { useTranslation } from "../../i18n";
 import { motionTokens } from "../../lib/css-token";
 import { useLabels } from "../../lib/labels";
 import { useMediaQuery } from "../../lib/use-media-query";
 import { useSnapshot } from "../../state/app";
+import { pictureOf, showsEverybody, useRoute } from "../../state/router";
 import { STORAGE_KEYS } from "../../state/storage-keys";
 import { kindOfItem } from "../media/logic";
 import { useJourney, usePlaceVisits } from "../person/detail/life-path";
@@ -40,7 +36,7 @@ import {
   TreeSheet,
   useHomeRelation,
 } from "./life-card-parts";
-import { treePlace, useTreeEditing, useTreeMode } from "./root";
+import { openRootPerson, useTreeEditing } from "./root";
 
 /*
  * Beside a tree the person it is built around needs only a glance: where
@@ -197,7 +193,6 @@ const MediaGlance = ({
   media: readonly MediaItem[];
 }) => {
   const { t } = useTranslation("persons");
-  const mode = useTreeMode();
   const shown = media.slice(0, MEDIA_SHOWN);
   const more = media.length - shown.length;
   return (
@@ -241,7 +236,7 @@ const MediaGlance = ({
           <button
             className="text-muted-foreground hover:text-foreground px-1 text-sm"
             onClick={() => {
-              openPerson(personId, treePlace(mode));
+              openRootPerson(personId);
             }}
             type="button"
           >
@@ -261,9 +256,11 @@ const PersonGlance = ({
   personId: string;
   glance: Glance;
 }) => {
-  // On the map the places are there already: here they are only named.
-  const onMap = useTreeMode() === "map";
-  const mapped = journey.stops.length > 0 && !onMap;
+  // Where everybody is shown the picture needs the room (and on the map the
+  // places are there already): here they are only named.
+  const picture = pictureOf(useRoute());
+  const small = showsEverybody(picture);
+  const mapped = journey.stops.length > 0 && !small;
   return (
     <>
       {mapped ? <LifeMap journey={journey} personId={personId} /> : null}
@@ -489,10 +486,12 @@ const SummaryPill = ({
 
 const FloatingCard = ({
   personId,
+  title,
   children,
   corners,
 }: {
   personId: string;
+  title?: string;
   children?: ReactNode;
   corners: readonly Corner[];
 }) => {
@@ -551,7 +550,7 @@ const FloatingCard = ({
             />
             <Morph at={at} part="title">
               <span className="truncate">
-                {labels.person(personId, "short")}
+                {title ?? labels.person(personId, "short")}
               </span>
             </Morph>
           </button>
@@ -610,8 +609,10 @@ const CardPill = ({
 };
 
 interface LifeCardProps {
-  /** The person the tree is built around. */
-  personId: string;
+  /** The chosen person; without one only `children` make a card. */
+  personId: string | null;
+  /** On the handle in place of the person's name, for `children`. */
+  title?: string;
   /** Shown instead of the person, such as a union that was pressed. */
   children?: ReactNode;
   /**
@@ -635,6 +636,7 @@ interface LifeCardProps {
  */
 export const LifeCard = ({
   personId,
+  title,
   children,
   open,
   onOpen,
@@ -648,7 +650,7 @@ export const LifeCard = ({
     // Put away for good: it does not come back with that person's tree.
     setOpenFor(null);
   }
-  if (editing && !children) {
+  if (editing && personId && !children) {
     // While the tree is edited the tree is what is worked on: of the
     // person only the way to their fields stays.
     return (
@@ -668,19 +670,21 @@ export const LifeCard = ({
   if (narrow) {
     return (
       <>
-        <CardPill onOpen={onOpen ?? openOwn} personId={personId} />
+        {personId ? (
+          <CardPill onOpen={onOpen ?? openOwn} personId={personId} />
+        ) : null}
         <TreeSheet
           onClose={onClose ?? closeOwn}
-          open={open ?? openFor === personId}
+          open={open ?? (openFor !== null && openFor === personId)}
         >
-          {children ?? <PersonPanel personId={personId} />}
+          {children ?? (personId ? <PersonPanel personId={personId} /> : null)}
         </TreeSheet>
       </>
     );
   }
-  return (
-    <FloatingCard corners={corners} personId={personId}>
+  return personId || children ? (
+    <FloatingCard corners={corners} personId={personId ?? ""} title={title}>
       {children}
     </FloatingCard>
-  );
+  ) : null;
 };

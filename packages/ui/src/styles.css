@@ -2639,14 +2639,17 @@ button[data-size="term"] {
 /* The search field is the palette itself: no ring that the panel would clip. */
 [data-slot="dialog-content"][data-size="palette"] [data-slot="command-input"],
 [data-slot="dialog-content"][data-size="palette"]
-  [data-slot="command-input"]:focus-visible {
+  [data-slot="command-input"]:focus-visible,
+.urahn-choose [data-slot="command-input"],
+.urahn-choose [data-slot="command-input"]:focus-visible {
   border: 0;
   outline: none;
   box-shadow: none;
   background: transparent;
 }
 
-[data-slot="dialog-content"][data-size="palette"] [data-slot="command"] {
+[data-slot="dialog-content"][data-size="palette"] [data-slot="command"],
+.urahn-choose [data-slot="command"] {
   width: 100%;
   max-width: none;
   border: 0;
@@ -2851,6 +2854,35 @@ html[data-full-view] {
 
 ::view-transition {
   pointer-events: none;
+}
+
+/* Faces on their way from one view of the family to another (`carry.ts`). */
+.urahn-flight {
+  position: fixed;
+  z-index: 40;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+  view-transition-name: flight;
+}
+
+.urahn-flight-dot {
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 999px;
+  background: var(--ui-muted-foreground);
+}
+
+:is(.urahn-flight-face, .urahn-flight-dot) {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  will-change: transform;
+}
+
+/* It is above both pictures from the first frame on. */
+::view-transition-new(flight) {
+  animation: none;
 }
 
 @keyframes vt-fade-in {
@@ -3881,7 +3913,7 @@ html[data-platform="windows"] [data-slot="form-actions"] {
 }
 
 .urahn-map-face {
-  display: block;
+  display: flex;
   border-radius: 999px;
   background: var(--ui-background);
   box-shadow:
@@ -3935,6 +3967,35 @@ html[data-platform="windows"] [data-slot="form-actions"] {
   font-variant-numeric: tabular-nums;
 }
 
+/* The name of a place, with everybody there as dots over it. */
+.urahn-map-press {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border-radius: 1rem;
+
+  &:hover .urahn-map-chip {
+    border-color: var(--ui-input);
+    background: var(--ui-muted);
+  }
+}
+
+.urahn-map-crowd {
+  margin-block-end: -0.25rem;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+}
+
+/* The person in the centre stands in front of the crowd they are in. */
+.urahn-map-faces[data-crowded] {
+  position: absolute;
+  z-index: 1;
+  inset-block-end: 2rem;
+  margin: 0;
+}
+
 /* As high above the point as the faces of a place. */
 .urahn-map-way > * {
   position: absolute;
@@ -3944,6 +4005,8 @@ html[data-platform="windows"] [data-slot="form-actions"] {
 /* The years under the tree's map: a part of the picture. */
 .urahn-time-bar {
   display: flex;
+  /* The slider's handle reaches past its end: a phone would widen the page. */
+  overflow-x: clip;
   flex-shrink: 0;
   align-items: center;
   gap: 0.75rem;
@@ -4314,5 +4377,424 @@ html[data-reveal-keys] [data-keys]::after {
 @media (prefers-reduced-motion: no-preference) {
   [data-slot="key-strip"] {
     animation: urahn-go-bar-in var(--urahn-quick) var(--urahn-ease);
+  }
+}
+
+/* --- One family, many lenses (ADR 020) ----------------------------------- */
+
+/*
+ * A colour for each of the most frequent surnames, the same wherever
+ * everybody is shown (`views/family/stems.ts`): near to the poster's "earth",
+ * lighter on a dark ground.
+ */
+:root {
+  --urahn-stem-0: light-dark(#3b6ea8, color-mix(in oklab, #3b6ea8, #fff 26%));
+  --urahn-stem-1: light-dark(#c0703a, color-mix(in oklab, #c0703a, #fff 26%));
+  --urahn-stem-2: light-dark(#2f8f8a, color-mix(in oklab, #2f8f8a, #fff 26%));
+  --urahn-stem-3: light-dark(#b84a5a, color-mix(in oklab, #b84a5a, #fff 26%));
+  --urahn-stem-4: light-dark(#7a62b0, color-mix(in oklab, #7a62b0, #fff 26%));
+  --urahn-stem-5: light-dark(#c39a35, color-mix(in oklab, #c39a35, #fff 26%));
+  --urahn-stem-6: light-dark(#6fa3cc, color-mix(in oklab, #6fa3cc, #fff 26%));
+  --urahn-stem-7: light-dark(#97617f, color-mix(in oklab, #97617f, #fff 26%));
+  --urahn-stem-other: color-mix(
+    in srgb,
+    var(--ui-foreground) 34%,
+    var(--ui-background)
+  );
+}
+
+/* The lenses: a sign beside each name, the name alone where it is narrow. */
+.urahn-lenses {
+  flex: none;
+
+  & svg {
+    width: 1rem;
+    height: 1rem;
+  }
+}
+
+@media (max-width: 767px) {
+  .urahn-lenses {
+    /* The line but for the search's sign: what opens gets a line below. */
+    flex: 1 0 calc(100% - 3.5rem);
+
+    & > [data-slot="segmented-control-item"] {
+      flex: 1 1 0;
+      height: 2.5rem;
+      padding-inline: 0.25rem;
+    }
+
+    /* Four words read faster than four signs with words. */
+    & svg {
+      display: none;
+    }
+  }
+}
+
+/* In a picture around a person: who does not match what is looked for. */
+:where([data-person-id]) {
+  transition: opacity var(--urahn-quick) var(--urahn-ease);
+}
+
+[data-person-id][data-pale] {
+  opacity: 0.28;
+}
+
+/* Everybody as a dot. */
+.urahn-everyone {
+  --canvas-zoom: inherit;
+
+  display: block;
+  max-width: none;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  cursor: inherit;
+
+  & [data-ground] {
+    pointer-events: all;
+  }
+
+  & g,
+  & path {
+    --canvas-zoom: inherit;
+
+    pointer-events: none;
+  }
+
+  & [data-stroke="thread"] {
+    stroke: var(--ui-border);
+    stroke-width: 1;
+  }
+
+  &[data-faces] [data-stroke="thread"] {
+    stroke: color-mix(in srgb, var(--ui-foreground) 28%, var(--ui-background));
+    stroke-width: 1.5;
+  }
+
+  & [data-stroke="line"] {
+    stroke: var(--urahn-accent);
+    stroke-width: 2;
+  }
+
+  & [data-stroke="traced"] {
+    stroke: var(--ui-foreground);
+    stroke-width: max(1.5px, calc(1px / var(--canvas-zoom)));
+  }
+
+  & [data-stroke="lit"],
+  & [data-stroke="pale"] {
+    /* However small a large family is shown, a person stays a dot. */
+    stroke-width: max(9px, calc(3.25px / var(--canvas-zoom)));
+  }
+
+  & [data-stroke="pale"] {
+    stroke: color-mix(in srgb, var(--ui-foreground) 16%, var(--ui-background));
+  }
+}
+
+.urahn-dot {
+  --canvas-zoom: inherit;
+
+  position: absolute;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin: -0.375rem;
+  border-radius: 999px;
+
+  &:is(:hover, :focus-visible) {
+    background: var(--ui-foreground);
+  }
+
+  &[data-named] {
+    z-index: 2;
+    scale: max(1, calc(1 / var(--canvas-zoom)));
+    background: var(--ui-foreground);
+  }
+
+  &[aria-current] {
+    z-index: 1;
+    /* Found at once in the whole, and never larger than life. */
+    scale: max(1, calc(1 / var(--canvas-zoom)));
+    background: var(--urahn-accent);
+    box-shadow: 0 0 0 3px var(--urahn-accent-soft);
+  }
+}
+
+/* A form of the tree in its menu: a sign, a name, a few words. */
+.urahn-form-item[data-slot="menu-radio-item"] {
+  align-items: start;
+  gap: 0.75rem;
+  height: auto;
+  padding: 0.5rem 0.625rem;
+}
+
+/* A small family: everybody by face and name, on the lines of the net. */
+.urahn-face {
+  display: flex;
+  position: absolute;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1875rem;
+  width: 6.25rem;
+  margin: -1.25rem 0 0 -3.125rem;
+  color: var(--ui-foreground);
+  text-align: center;
+}
+
+.urahn-face-ring {
+  display: flex;
+  padding: 2px;
+  border: 2px solid;
+  border-radius: 999px;
+  background: var(--ui-background);
+  transition: scale var(--urahn-quick) var(--urahn-ease);
+
+  .urahn-face[aria-current] & {
+    box-shadow: 0 0 0 3px var(--urahn-accent);
+  }
+}
+
+@media (hover: hover) {
+  .urahn-face:hover .urahn-face-ring {
+    scale: 1.08;
+  }
+}
+
+.urahn-face-name {
+  display: -webkit-box;
+  overflow: hidden;
+  padding-inline: 0.1875rem;
+  border-radius: 0.25rem;
+  background: var(--ui-background);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.15;
+  text-wrap: balance;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+
+  .urahn-face[aria-current] & {
+    font-weight: 700;
+  }
+}
+
+.urahn-dot-name {
+  position: absolute;
+  inset-block-end: calc(100% + 0.375rem);
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  padding: 0.0625rem 0.5rem;
+  border: 1px solid var(--ui-border);
+  border-radius: 999px;
+  background: var(--urahn-elevated);
+  color: var(--ui-foreground);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* Lives as bars on the years. */
+.urahn-time-axis {
+  position: sticky;
+  z-index: 3;
+  inset-block-start: 0;
+  height: 2rem;
+  border-block-end: 1px solid var(--ui-border);
+  background: var(--ui-background);
+  color: var(--ui-muted-foreground);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+
+  & > span {
+    position: absolute;
+    inset-block-start: 0.5rem;
+    transform: translateX(-50%);
+  }
+}
+
+.urahn-lives {
+  position: relative;
+  box-sizing: content-box;
+  /* The last lives can be scrolled out from under the life card. */
+  padding-block-end: 14rem;
+  overflow: hidden;
+  /* With reduced motion every property gets a moment to change, the height
+     as well, and the view could not go to a row at once. */
+  transition: none;
+
+  & > ul {
+    position: relative;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  & li {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 0;
+    transition: transform var(--urahn-glide) var(--urahn-ease-move);
+  }
+}
+
+/* The years the person in the centre lived, light behind everybody. */
+.urahn-time-own {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 1px;
+  transform-origin: 0 0;
+  background: color-mix(in srgb, var(--ui-foreground) 5%, transparent);
+  transition: transform var(--urahn-glide) var(--urahn-ease-move);
+}
+
+.urahn-time-head {
+  position: sticky;
+  inset-inline-start: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: max-content;
+  height: 100%;
+  padding-inline: 1.25rem;
+  padding-block-start: 0.75rem;
+  font-size: 0.8125rem;
+
+  & > h2 {
+    margin: 0;
+    font-size: inherit;
+    font-weight: 600;
+  }
+
+  & > button {
+    height: 1.75rem;
+    font-size: inherit;
+  }
+}
+
+.urahn-life {
+  position: absolute;
+  inset-block: 0;
+  display: flex;
+  align-items: center;
+  color: var(--ui-foreground);
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+
+  &[data-name-before] {
+    flex-direction: row-reverse;
+  }
+
+  &[aria-current] {
+    font-weight: 650;
+  }
+}
+
+.urahn-life-name {
+  padding-inline: 0.5rem;
+
+  & > span {
+    margin-inline-start: 0.375rem;
+    color: var(--ui-muted-foreground);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.urahn-life-bar {
+  height: 0.875rem;
+  border-radius: 0.25rem;
+  background: color-mix(in srgb, var(--stem) 48%, var(--ui-background));
+
+  .urahn-life:hover > & {
+    background: color-mix(in srgb, var(--stem) 70%, var(--ui-background));
+  }
+
+  .urahn-life[aria-current] > & {
+    box-shadow: inset 0 0 0 1.5px var(--urahn-accent);
+  }
+
+  /* No birth or no death is known: the bar has no edge there. */
+  &[data-open-start] {
+    mask-image: linear-gradient(to right, transparent, #000 60%);
+  }
+
+  &[data-open-end] {
+    mask-image: linear-gradient(to left, transparent, #000 60%);
+  }
+
+  &[data-open-start][data-open-end] {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 40% 60%,
+      transparent
+    );
+  }
+}
+
+.urahn-time-crowd {
+  position: absolute;
+  inset: 0;
+  padding: 0.375rem 0;
+  border: 0;
+  background: none;
+  color: var(--ui-muted-foreground);
+  font-size: 0.75rem;
+  text-align: start;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--ui-foreground);
+  }
+
+  & > svg {
+    display: block;
+    stroke-width: 4;
+    stroke-linecap: round;
+
+    & > [data-pale] {
+      stroke: color-mix(
+        in srgb,
+        var(--ui-foreground) 12%,
+        var(--ui-background)
+      );
+    }
+  }
+
+  & > span {
+    position: absolute;
+    inset-block-end: 0.375rem;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    white-space: nowrap;
+
+    & > svg {
+      width: 0.875rem;
+      height: 0.875rem;
+    }
+  }
+}
+
+.urahn-time-now {
+  position: absolute;
+  z-index: 2;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 2px;
+  margin-inline-start: -1px;
+  background: var(--urahn-accent);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .urahn-lives li,
+  .urahn-time-own,
+  :where([data-person-id]) {
+    transition: none;
   }
 }

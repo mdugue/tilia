@@ -7,21 +7,20 @@ import {
   SliderTrack,
 } from "@ui-sdk/react/slider";
 import { InfinityIcon, PauseIcon, PlayIcon } from "lucide-react";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 
 import { IconButton } from "../../components/icon-button";
 import { useTranslation } from "../../i18n";
 import { usePlayheadValue } from "../../lib/playhead";
-import { livingAt, livingCurve } from "./lives";
-import type { Life, Span } from "./lives";
-import { halfYearOf } from "./years";
-import type { Years } from "./years";
+import type { Clock } from "./clock";
+import { livingAt, livingCurve } from "./years";
+import type { Span } from "./years";
 
 const CURVE_STEPS = 120;
 const CURVE_HEIGHT = 24;
 
 /** How many were alive over the years, as a hill above the slider. */
-const Curve = ({ lives, span }: { lives: readonly Life[]; span: Span }) => {
+const Curve = ({ lives, span }: { lives: readonly Span[]; span: Span }) => {
   const path = useMemo(() => {
     const counts = livingCurve(lives, span, CURVE_STEPS);
     const most = Math.max(1, ...counts);
@@ -42,18 +41,11 @@ const Curve = ({ lives, span }: { lives: readonly Life[]; span: Span }) => {
   );
 };
 
-/** How many are on the map: of all times, or alive at the moment. */
-const Summary = ({
-  lives,
-  years,
-}: {
-  lives: readonly Life[];
-  years: Years;
-}) => {
+/** How many match: of all times, or alive in the year. */
+const Summary = ({ lives, playhead, timed }: Clock) => {
   const { t } = useTranslation("graph");
-  const { playhead, timed } = years;
   const living = usePlayheadValue(playhead, (head) =>
-    timed ? livingAt(lives, halfYearOf(head)) : 0
+    timed ? livingAt(lives, Math.floor(head.now())) : 0
   );
   return (
     <span className="text-muted-foreground truncate text-xs tabular-nums">
@@ -65,38 +57,46 @@ const Summary = ({
 };
 
 /**
- * The years of a map, under it: play them, go to one, or see all times at
- * once. It belongs to the picture and stays with it in the full view.
+ * The years under a lens: play them, go to one, or see all times at once.
+ * They belong to the picture and stay with it in the full view.
  */
 export const TimeBar = ({
-  lives,
+  clock,
+  isPlayable,
   span,
-  years,
 }: {
-  lives: readonly Life[];
+  clock: Clock;
+  /** A list stands still at a year: rows that come and go cannot be read. */
+  isPlayable: boolean;
   span: Span;
-  years: Years;
 }) => {
-  const { allTimes, choose, pause, play, playhead, seek, timed } = years;
+  const { allTimes, choose, lives, pause, play, playhead, seek, timed } = clock;
   const { t } = useTranslation("graph");
   const playing = usePlayheadValue(playhead, (head) => head.isPlaying());
   const year = usePlayheadValue(playhead, (head) => Math.floor(head.now()));
   const Icon = playing ? PauseIcon : PlayIcon;
+  useEffect(() => {
+    if (!isPlayable && playhead.isPlaying()) {
+      pause();
+    }
+  }, [isPlayable, pause, playhead]);
   return (
     <div className="urahn-time-bar" data-timed={timed ? "" : undefined}>
-      <IconButton
-        className="urahn-time-play"
-        data-variant="solid"
-        label={playing ? t("common:map.journey.pause") : t("map.play")}
-        onClick={playing ? pause : play}
-      >
-        <Icon aria-hidden="true" />
-      </IconButton>
+      {isPlayable ? (
+        <IconButton
+          className="urahn-time-play"
+          data-variant="solid"
+          label={playing ? t("common:map.journey.pause") : t("map.play")}
+          onClick={playing ? pause : play}
+        >
+          <Icon aria-hidden="true" />
+        </IconButton>
+      ) : null}
       <div className="flex w-36 shrink-0 flex-col max-md:w-auto max-md:flex-1">
         <span className="font-display text-xl leading-tight font-semibold tracking-tight tabular-nums">
           {timed ? year : t("map.allTimes")}
         </span>
-        <Summary lives={lives} years={years} />
+        <Summary {...clock} />
       </div>
       <div className="urahn-time-years">
         <Curve lives={lives} span={span} />
@@ -108,7 +108,8 @@ export const TimeBar = ({
           onValueChange={seek}
           onValueCommit={choose}
           step={1}
-          value={timed ? year : span.from}
+          // All times: everything up to today.
+          value={timed ? year : span.to}
         >
           <SliderControl>
             <SliderTrack>

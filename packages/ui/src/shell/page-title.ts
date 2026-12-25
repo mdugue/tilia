@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { partnerSlots } from "../components/editors/family-label";
 import { useTranslation } from "../i18n";
 import { projectName, useApp, useSnapshot } from "../state/app";
+import { lensOf } from "../state/router";
 import type { Route } from "../state/router";
 import { mediaTitleOf } from "../views/media/thumb";
 import { isPosterStart, posterShownOf } from "../views/poster/look";
@@ -94,19 +95,18 @@ const recordPage = (
 };
 
 const treePage = (
-  route: Extract<Route, { view: "tree" }>,
+  route: Extract<Route, { view: "family" }>,
   snapshot: TreeSnapshot,
   translate: Translate
 ): string[] => {
   if (route.edit) {
     return [translate("shell:tree.editTitle")];
   }
-  const mode = route.mode ?? "graph";
-  // The family graph is "the tree" as the sidebar names it.
-  const view =
-    mode === "graph"
-      ? translate("shell:nav.tree")
-      : translate(`shell:tree.modes.${mode}`);
+  const lens = lensOf(route) ?? "graph";
+  if (lens === "list") {
+    return [translate(`shell:nav.${route.group ?? "persons"}`)];
+  }
+  const view = translate(`shell:tree.modes.${lens}`);
   return route.id && snapshot.persons.has(route.id)
     ? [personLabel(snapshot, route.id, translate), view]
     : [view];
@@ -176,7 +176,7 @@ export const pageTitleParts = (
   translate: Translate,
   design: string | null = null
 ): string[] => {
-  if (route.view === "tree") {
+  if (route.view === "family") {
     return treePage(route, snapshot, translate);
   }
   if (route.view === "kinship") {

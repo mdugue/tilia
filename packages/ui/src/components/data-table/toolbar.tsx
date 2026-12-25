@@ -21,6 +21,8 @@ interface SearchFieldProps {
   label: string;
   value: string;
   onChange: (value: string) => void;
+  /** Enter, or Shift and Enter: to the next find, or the one before. */
+  onStep?: (by: 1 | -1) => void;
   className?: string;
 }
 
@@ -33,6 +35,7 @@ export const SearchField = ({
   label,
   value,
   onChange,
+  onStep,
   className = "min-w-40 flex-1 md:max-w-xs",
 }: SearchFieldProps) => {
   const ref = useRef<HTMLInputElement>(null);
@@ -43,6 +46,13 @@ export const SearchField = ({
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "ArrowDown" && focusList()) {
       event.preventDefault();
+    } else if (
+      event.key === "Enter" &&
+      onStep &&
+      !event.nativeEvent.isComposing
+    ) {
+      event.preventDefault();
+      onStep(event.shiftKey ? -1 : 1);
     } else if (event.key === "Escape") {
       event.preventDefault();
       if (value === "") {

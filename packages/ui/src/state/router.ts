@@ -1,3 +1,4 @@
+import { createLocalStorage } from "@ui-sdk/core";
 import {
   addTransitionType,
   createContext,
@@ -18,14 +19,13 @@ import {
   spendDrill,
 } from "./morph-sources";
 import type { DrillKind, MorphPage } from "./morph-sources";
-import { sessionValue } from "./storage-keys";
+import { sessionValue, STORAGE_KEYS } from "./storage-keys";
 
 export type Route =
   | { view: "overview" }
-  | ({ view: "tree"; mode?: TreeMode; id?: string; edit?: boolean } & TreeLook)
-  | { view: "persons" }
+  | ({ view: "family"; mode?: Lens; id?: string; edit?: boolean } & TreeLook)
   | { view: "person"; id: string; edit?: boolean }
-  | { view: "families"; id?: string; edit?: boolean }
+  | { view: "families"; id: string; edit?: boolean }
   | { view: "places"; id?: string; edit?: boolean }
   | { view: "sources"; id?: string; edit?: boolean }
   | { view: "media"; id?: string; edit?: boolean }
@@ -67,42 +67,91 @@ export interface TreeLook {
   circle?: boolean;
   /** Generations of the ancestor charts; each chart keeps to its range. */
   generations?: number;
-  /** Whose places the map shows. */
-  people?: MapPeople;
-  /** The year the map stands still at; all times without one. */
+  /**
+   * The whole family in the tree lens though a person is chosen, who is
+   * marked in it. Without a person the tree is that of everybody anyway.
+   */
+  all?: boolean;
+  /** The year every lens looks at; all times without one. */
   year?: number;
+  /** What the rows of the list are; persons when left out. */
+  group?: "families";
 }
-
-/** Whose places the tree's map can show. */
-export const MAP_PEOPLE = ["kin", "ancestors", "descendants", "all"] as const;
-export type MapPeople = (typeof MAP_PEOPLE)[number];
-
-export const isMapPeople = (value: unknown): value is MapPeople =>
-  MAP_PEOPLE.some((people) => people === value);
 
 export type ViewName = Route["view"];
 
-/** The family graph and its ancestor-chart variants share one page. */
-export const TREE_MODES = [
+/**
+ * The ways to look at the family (ADR 020). All of them show the same
+ * persons, share the filter, the person in the centre and the year, and are
+ * one section of the app.
+ */
+export const LENSES = [
+  "list",
   "graph",
   "fan",
   "pedigree",
   "circle",
   "map",
+  "time",
 ] as const;
-export type TreeMode = (typeof TREE_MODES)[number];
+export type Lens = (typeof LENSES)[number];
 
-/** The map only shows: a place is changed at its event. */
-export const isEditableTree = (mode: TreeMode | undefined): boolean =>
-  mode !== "map";
+export const isLens = (value: unknown): value is Lens =>
+  LENSES.some((mode) => mode === value);
 
-export const isTreeMode = (value: unknown): value is TreeMode =>
-  TREE_MODES.some((mode) => mode === value);
+/** The lenses whose picture can be edited, with its empty places. */
+const EDITABLE: ReadonlySet<Lens> = new Set([
+  "graph",
+  "fan",
+  "pedigree",
+  "circle",
+]);
+export const isEditableLens = (lens: Lens): boolean => EDITABLE.has(lens);
+
+/**
+ * What the switch offers: four ways to see everybody. The tree has forms of
+ * its own (`TREE_FORMS`), chosen beside it.
+ */
+export const MAIN_LENSES = ["list", "graph", "map", "time"] as const;
+
+/** The entry of the switch a lens belongs to: every tree is "Baum". */
+export const mainLensOf = (lens: Lens): (typeof MAIN_LENSES)[number] =>
+  MAIN_LENSES.find((main) => main === lens) ?? "graph";
+
+/** The forms of the tree: everybody, or one of those around a person. */
+export const TREE_FORMS = [
+  "all",
+  "graph",
+  "fan",
+  "pedigree",
+  "circle",
+] as const;
+export type TreeForm = (typeof TREE_FORMS)[number];
+export const isTreeForm = (value: unknown): value is TreeForm =>
+  TREE_FORMS.some((form) => form === value);
+
+/** These are drawn around somebody and show nothing without a person. */
+export const needsPerson = (lens: Lens): boolean =>
+  isEditableLens(lens) && lens !== "graph";
+
+/** What is on the page: a lens, or the tree of everybody. */
+export type Picture = Lens | "all";
+
+/** Whether it shows everybody, each in the colour of their surname. */
+export const showsEverybody = (picture: Picture | null): boolean =>
+  picture === "all" || picture === "map" || picture === "time";
+
+const LENS_STORAGE = createLocalStorage(STORAGE_KEYS.lens);
+const storedLens = LENS_STORAGE.get();
+/** The lens somebody looked through last: "Familie" opens with it. */
+let lastLens: Lens = isLens(storedLens) ? storedLens : "graph";
+/** The form of the tree somebody saw last: "Baum" comes back with it. */
+let lastForm: TreeForm = "graph";
+export const lastTreeForm = (): TreeForm => lastForm;
 
 const VIEWS: readonly ViewName[] = [
   "overview",
-  "tree",
-  "persons",
+  "family",
   "person",
   "families",
   "places",
@@ -146,11 +195,11 @@ export const POSTER_STEPS = ["print", "register"] as const;
 export type PosterStep = (typeof POSTER_STEPS)[number];
 
 /** The switches of a tree's look, in the order its address names them. */
-const SWITCHES = ["siblings", "partners", "circle"] as const;
+const SWITCHES = ["siblings", "partners", "circle", "all"] as const;
 
 /** A whole number of generations; anything else is left out. */
 const GENERATIONS_PATTERN = /^[1-9]\d?$/u;
-/** A year as a map's address names it. */
+/** A year as an address names it. */
 const YEAR_PATTERN = /^\d{1,4}$/u;
 
 /** `?open=up:<id>,down:<id>&siblings=1&partners=0&circle=1&generations=6` */
@@ -171,13 +220,12 @@ const treeLook = (query: string | undefined): TreeLook => {
   if (GENERATIONS_PATTERN.test(generations)) {
     look.generations = Number(generations);
   }
-  const people = params.get("people");
-  if (isMapPeople(people)) {
-    look.people = people;
-  }
   const year = params.get("year") ?? "";
   if (YEAR_PATTERN.test(year)) {
     look.year = Number(year);
+  }
+  if (params.get("group") === "families") {
+    look.group = "families";
   }
   return look;
 };
@@ -198,37 +246,52 @@ const formatLook = (look: TreeLook): string => {
   if (look.generations !== undefined) {
     params.push(`generations=${look.generations}`);
   }
-  if (look.people !== undefined) {
-    params.push(`people=${look.people}`);
-  }
   if (look.year !== undefined) {
     params.push(`year=${look.year}`);
+  }
+  if (look.group) {
+    params.push(`group=${look.group}`);
   }
   return params.length > 0 ? `?${params.join("&")}` : "";
 };
 
 /**
- * `#/tree`, `#/tree/fan/<id>`, `#/tree/graph/<id>?open=…`; a missing mode
- * is the family graph. `#/tree/graph/<id>/edit` is the same tree with its
- * empty places, like the edit page of a record.
+ * `#/family` (the lens used last), `#/family/fan/<id>`,
+ * `#/family/graph/<id>?open=…`. Without a person a lens shows everybody:
+ * `#/family/graph`. A list has none in its address, it only marks whoever is
+ * chosen. `#/family/graph/<id>/edit`
+ * is the same tree with its empty places, like the edit page of a record.
  */
-const treeRoute = (
-  mode: string | undefined,
+const familyRoute = (
+  lens: string | undefined,
   id: string | undefined,
   query?: string,
   edit = false
 ): Route => {
-  const route: Route = { view: "tree", ...treeLook(query) };
-  if (isTreeMode(mode) && mode !== "graph") {
-    route.mode = mode;
+  const route: Route = { view: "family", ...treeLook(query) };
+  if (isLens(lens)) {
+    route.mode = lens;
+  } else if (id) {
+    route.mode = "graph";
   }
-  if (id) {
+  if (id && route.mode && route.mode !== "list") {
     route.id = id;
-    if (edit && isEditableTree(route.mode)) {
+    // The map and the time only show: a place or a date is changed at its event.
+    if (edit && isEditableLens(route.mode)) {
       route.edit = true;
     }
   }
   return route;
+};
+
+/** The register a section's records are listed in. */
+export const registerRoute = (section: ListSection): Route => {
+  if (section === "persons") {
+    return { mode: "list", view: "family" };
+  }
+  return section === "families"
+    ? { group: "families", mode: "list", view: "family" }
+    : { view: section };
 };
 
 type PosterRoute = Extract<Route, { view: "poster" }>;
@@ -332,14 +395,14 @@ export const parseRoute = (hash: string): Route => {
     .replace(/^#?\/?/u, "")
     .split("?");
   const [view, id, other, last] = path.split("/").map(decoded);
-  if (view === "tree") {
-    return isTreeMode(id)
-      ? treeRoute(id, other, query, last === EDIT)
-      : treeRoute(undefined, id, query, other === EDIT);
+  // "tree" and "persons" are in the bookmarks of those who had them.
+  if (view === "family" || view === "tree") {
+    return isLens(id)
+      ? familyRoute(id, other, query, last === EDIT)
+      : familyRoute(undefined, id, query, other === EDIT);
   }
-  // Links from before the tree views shared a page.
-  if (view === "graph" || view === "fan") {
-    return treeRoute(view, id);
+  if (view === "persons") {
+    return registerRoute("persons");
   }
   if (!isView(view)) {
     return DEFAULT_ROUTE;
@@ -355,7 +418,7 @@ export const parseRoute = (hash: string): Route => {
   }
   if (view === "person" || isRecordSection(view)) {
     if (!id) {
-      return { view: view === "person" ? "persons" : view };
+      return registerRoute(view === "person" ? "persons" : view);
     }
     return other === EDIT ? { edit: true, id, view } : { id, view };
   }
@@ -381,11 +444,12 @@ export const formatRoute = (route: Route): string => {
     return formatPoster(route);
   }
   const parts: string[] = [route.view];
-  if (route.view === "tree") {
-    if (route.id || (route.mode && route.mode !== "graph")) {
-      parts.push(route.mode ?? "graph");
+  if (route.view === "family") {
+    const lens = route.mode ?? (route.id ? "graph" : null);
+    if (lens) {
+      parts.push(lens);
     }
-    if (route.id) {
+    if (route.id && lens !== "list") {
       parts.push(route.id);
     }
   } else if (route.view === "sanity" && route.part) {
@@ -403,7 +467,7 @@ export const formatRoute = (route: Route): string => {
   const path = addressOf(
     parts.map((part) => encodeURIComponent(part)).join("/")
   );
-  return route.view === "tree" ? `${path}${formatLook(route)}` : path;
+  return route.view === "family" ? `${path}${formatLook(route)}` : path;
 };
 
 /*
@@ -732,17 +796,38 @@ export const goForward = (): void => {
   }
 };
 
+/** The lens an address looks through; `null` away from the family. */
+export const lensOf = (route: Route): Lens | null =>
+  route.view === "family"
+    ? (route.mode ?? (route.id ? "graph" : lastLens))
+    : null;
+
 /**
- * What a tree goes on showing when another person is put in its middle:
- * whose places the map shows, and the year it stands at.
+ * The picture a lens shows: the tree of everybody is another one than the
+ * tree around a person, though both are the tree lens.
+ */
+export const pictureOf = (route: Route): Picture | null =>
+  route.view === "family" &&
+  lensOf(route) === "graph" &&
+  (route.all || !route.id)
+    ? "all"
+    : lensOf(route);
+
+/**
+ * What a picture goes on showing when another person is put in its middle:
+ * everybody or those around them, and the year it stands at.
  */
 export const lastingLook = (route: Route): TreeLook =>
-  route.view === "tree" ? { people: route.people, year: route.year } : {};
+  route.view === "family"
+    ? { all: pictureOf(route) === "all" || undefined, year: route.year }
+    : {};
 
 /** A record below a register; the tree and kinship take an id but have none. */
 export const isRecordPage = (
   route: Route
-): route is Extract<Route, { edit?: boolean }> & { id: string } =>
+): route is Extract<Route, { view: "person" | RecordSectionName }> & {
+  id: string;
+} =>
   "id" in route &&
   Boolean(route.id) &&
   (route.view === "person" || isRecordSection(route.view));
@@ -759,14 +844,16 @@ export const editStateOf = (route: Route): Route | null => {
   if (isRecordPage(route)) {
     return route.id === "new" ? null : { ...route, edit: true };
   }
-  return route.view === "tree" && route.id && isEditableTree(route.mode)
-    ? { ...route, edit: true }
+  return route.view === "family" &&
+    route.id &&
+    isEditableLens(route.mode ?? "graph")
+    ? { ...route, all: undefined, edit: true }
     : null;
 };
 
 /** The page one level up in the hierarchy, or `null` at a section's top. */
 export const parentRoute = (route: Route): Route | null => {
-  if (route.view === "tree") {
+  if (route.view === "family") {
     // Above the tree with its empty places is the tree itself.
     return route.edit ? { ...route, edit: undefined } : null;
   }
@@ -776,7 +863,7 @@ export const parentRoute = (route: Route): Route | null => {
   // A person that does not exist yet has no page to go back up to.
   return route.edit && route.id !== "new"
     ? { id: route.id, view: route.view }
-    : { view: sectionOf(route) };
+    : registerRoute(recordSectionOf(route));
 };
 
 /** "Up": to the parent page (Finder's Cmd+↑), not back in time. */
@@ -835,7 +922,7 @@ const whenAllowed = (
 
 /** Whether a place is the tree's edit mode, whoever it shows and how. */
 export const isTreeEdit = (route: Route): boolean =>
-  route.view === "tree" && route.edit === true;
+  route.view === "family" && route.edit === true;
 
 /**
  * The tree's edit mode is one step in the history, whoever it shows by
@@ -912,15 +999,27 @@ const applyNavigation = (route: Route, replace: boolean): void => {
 let cachedHash = "";
 let cachedRoute: Route = DEFAULT_ROUTE;
 
-/** The sidebar section a route belongs to (a person page is "persons"). */
-export type Section = Exclude<ViewName, "person">;
+/** The sidebar section a route belongs to. */
+export type Section = Exclude<ViewName, "person" | "families">;
 
+/** Persons and families are pages of "Familie", as its lenses are. */
 export const sectionOf = (route: Route): Section =>
-  route.view === "person" ? "persons" : route.view;
+  route.view === "person" || route.view === "families" ? "family" : route.view;
+
+/** The kind of record a record's page shows. */
+export const recordSectionOf = (route: {
+  view: "person" | RecordSectionName;
+}): ListSection => (route.view === "person" ? "persons" : route.view);
+
+/** Where a page belongs to: its record's register, or its section. */
+export const topOf = (route: Route): Route =>
+  isRecordPage(route)
+    ? registerRoute(recordSectionOf(route))
+    : { view: sectionOf(route) };
 
 /**
  * Every section keeps its own place: where the user last was inside
- * "Personen" is independent of what they look at in "Stammbaum".
+ * "Familie" is independent of what they look at in "Orte".
  */
 const lastRouteBySection = new Map<Section, Route>();
 
@@ -934,6 +1033,15 @@ const getRoute = (): Route => {
     cachedRoute = parseRoute(hash);
     if (!isTransient(cachedRoute)) {
       lastRouteBySection.set(sectionOf(cachedRoute), cachedRoute);
+    }
+    if (cachedRoute.view === "family" && cachedRoute.mode) {
+      lastLens = cachedRoute.mode;
+      LENS_STORAGE.set(lastLens);
+      const picture = pictureOf(cachedRoute);
+      // Without a person it is the whole family whatever was seen before.
+      if (cachedRoute.id && isTreeForm(picture)) {
+        lastForm = picture;
+      }
     }
   }
   return cachedRoute;
@@ -1001,7 +1109,7 @@ const morphPage = (route: Route): MorphPage => ({
   address: formatRoute(route),
   record:
     isRecordPage(route) && !route.edit
-      ? morphKey(sectionOf(route), route.id)
+      ? morphKey(recordSectionOf(route), route.id)
       : null,
 });
 
@@ -1082,6 +1190,32 @@ export const RouteProvider = ({ children }: { children: ReactNode }) => {
 
 export const useRoute = (): Route => use(RouteContext);
 
-/** The kind of tree an address shows (the family graph unless it names one); `null` away from the tree. */
-export const treeModeOf = (route: Route): TreeMode | null =>
-  route.view === "tree" ? (route.mode ?? "graph") : null;
+/**
+ * The same family through another lens: the person and the year stay, and
+ * each lens keeps of the look what means something to it.
+ */
+export const throughLens = (
+  route: Extract<Route, { view: "family" }>,
+  lens: Picture,
+  personId: string | null
+): Route => {
+  const { year } = route;
+  if (lens === "list") {
+    return { mode: lens, view: "family", year };
+  }
+  const id = route.id ?? personId ?? undefined;
+  if (lens === "all") {
+    // Without a person the tree is that of everybody already.
+    const all = id ? true : undefined;
+    return { all, id, mode: "graph", view: "family", year };
+  }
+  return isEditableLens(lens)
+    ? {
+        ...route,
+        all: undefined,
+        group: undefined,
+        id,
+        mode: lens,
+      }
+    : { id, mode: lens, view: "family", year };
+};

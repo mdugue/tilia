@@ -41,7 +41,7 @@ The tests run against `apps/web/dist`. After a change to the app, `bun run e2e` 
 
 ## Where a test goes
 
-One file per kind of record and concern: `person-edit`, `person-relatives`, `family-edit`, `place-edit`, `source-edit`, `media-edit`, `tree-edit` (the tree's edit mode), `edit-sessions` (every address ending in `/edit`: one change, Cancel, nothing stored; a new edit address gets a row there), `history` (undo), `project` (settings, welcome, projects, export, import), `views` (every view opens, phone), `keyboard` (keys, the palette, the overview of keys), `scale` (the large family). A new editable thing gets a test in the file of its record; a new kind of record gets a file.
+One file per kind of record and concern: `person-edit`, `person-relatives`, `family-edit`, `place-edit`, `source-edit`, `media-edit`, `tree-edit` (the tree's edit mode), `lenses` (what goes along between list, tree, map and time), `edit-sessions` (every address ending in `/edit`: one change, Cancel, nothing stored; a new edit address gets a row there), `history` (undo), `project` (settings, welcome, projects, export, import), `views` (every view opens, phone), `keyboard` (keys, the palette, the overview of keys), `scale` (the large family). A new editable thing gets a test in the file of its record; a new kind of record gets a file.
 
 Name a test as a sentence about the app: "a death before the birth is pointed out", not "test date validation".
 

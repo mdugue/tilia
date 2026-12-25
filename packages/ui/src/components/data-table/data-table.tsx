@@ -63,6 +63,8 @@ export interface DataTableProps<Row> {
   /** Right-click, or the context-menu key, on a row. */
   onRowContextMenu?: (row: Row, event: MouseEvent<HTMLElement>) => void;
   selectedId?: string | null;
+  /** Whether the list moves to the selected row; it is marked in any case. */
+  reveal?: boolean;
   defaultSort?: SortState;
   /** Shown instead of the rows when there are none. */
   empty?: ReactNode;
@@ -196,6 +198,8 @@ interface BodyProps<Row> {
   rowId: (row: Row) => string;
   onRowContextMenu?: (row: Row, event: MouseEvent<HTMLElement>) => void;
   selectedId?: string | null;
+  /** Whether the list moves to the selected row; it is marked in any case. */
+  reveal?: boolean;
   sort: SortState | null;
   onSort: (columnId: string) => void;
   minWidth?: string;
@@ -253,6 +257,7 @@ const DesktopTable = <Row,>({
   rowId,
   onRowContextMenu,
   selectedId,
+  reveal = true,
   sort,
   onSort,
   minWidth,
@@ -283,7 +288,7 @@ const DesktopTable = <Row,>({
   const revealed = useRef<string | null>(null);
   const restored = useRef(listPlace(label));
   useEffect(() => {
-    if (!selectedId || revealed.current === selectedId) {
+    if (!reveal || !selectedId || revealed.current === selectedId) {
       return;
     }
     const index = rows.findIndex((row) => rowId(row) === selectedId);
@@ -301,7 +306,7 @@ const DesktopTable = <Row,>({
     if (!inView) {
       virtualizer.scrollToIndex(index, { align: "center" });
     }
-  }, [selectedId, rows, rowId, virtualizer]);
+  }, [reveal, selectedId, rows, rowId, virtualizer]);
 
   // Arrow Down from the search, Escape on an empty one: on to the rows.
   const [, refocus] = useReducer((count: number) => count + 1, 0);
@@ -572,6 +577,7 @@ export const DataTable = <Row,>({
   rowId,
   onRowContextMenu,
   selectedId,
+  reveal,
   defaultSort,
   empty,
   minWidth,
@@ -615,6 +621,7 @@ export const DataTable = <Row,>({
           onSort={onSort}
           rowId={rowId}
           rows={sorted}
+          reveal={reveal}
           selectedId={selectedId}
           sort={sort}
         />
