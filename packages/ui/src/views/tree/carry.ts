@@ -236,10 +236,41 @@ const planCarry = (
   return carried;
 };
 
-/** Waits for the page change the picture arrives with, where there is one. */
+/** What the browser animates of the page change that is running. */
+const pageMotions = (part: string): Animation[] =>
+  document.getAnimations().filter(({ effect }) => {
+    const layer =
+      effect instanceof KeyframeEffect ? effect.pseudoElement : null;
+    return layer?.startsWith(`::view-transition${part}`) ?? false;
+  });
+
+/** The mark in the menu glides on for longer, and is nearly there by then. */
+const BRIEF_MS = 150;
+const isBrief = ({ effect }: Animation): boolean =>
+  Number(effect?.getTiming().duration ?? 0) <= BRIEF_MS;
+
+/**
+ * Waits for the page change the picture arrives with, where there is one. A
+ * picture that had to be laid out first comes when the page change is under
+ * way, whose images lie over everything: once the old page is gone it ends,
+ * so that those who fly are seen.
+ */
 const pageChange = async (): Promise<void> => {
+  const change = document.activeViewTransition;
+  if (!change) {
+    return;
+  }
+  const isLate = pageMotions("").length > 0;
   try {
-    await document.activeViewTransition?.ready;
+    await change.ready;
+    if (isLate) {
+      await Promise.all(
+        pageMotions("-old")
+          .filter(isBrief)
+          .map(async (motion) => await motion.finished)
+      );
+      change.skipTransition();
+    }
   } catch {
     // Skipped: the picture is simply there.
   }
@@ -396,6 +427,31 @@ const carryInto = (
 };
 
 /**
+ * Calls `then` once somebody is drawn under `root`, before they are painted:
+ * a list measures itself first, and a large tree is laid out first. Returns
+ * how to stop waiting.
+ */
+const whenDrawn = (
+  root: Element,
+  then: () => void
+): (() => void) | undefined => {
+  if (personsIn(root).size > 0) {
+    then();
+    return undefined;
+  }
+  const observer = new MutationObserver(() => {
+    if (personsIn(root).size > 0) {
+      observer.disconnect();
+      then();
+    }
+  });
+  observer.observe(root, { childList: true, subtree: true });
+  return () => {
+    observer.disconnect();
+  };
+};
+
+/**
  * For a tree variant: `drawing` is an element of its picture (its parent
  * holds everything that is drawn, each person marked with
  * `data-person-id`), `rest` selects whatever else in it is drawn per
@@ -413,15 +469,20 @@ export const useCarried = (
   order?: RefObject<readonly string[]>
 ): void => {
   // Once, for the picture this variant starts with.
-  useLayoutEffect(() => {
+  useLayoutEffect((): (() => void) | undefined => {
     const root = drawing.current?.parentElement;
     let stop: (() => void) | undefined;
     let over = false;
-    // A list measures itself first: its rows in view come one render later,
-    // which is still before anything is painted.
+    // Whoever comes from nowhere waits for nobody.
+    if (!(root && isCarried())) {
+      return undefined;
+    }
     queueMicrotask(() => {
-      if (root && !over) {
-        stop = carryInto(root, rest, later, order?.current ?? NO_ORDER);
+      if (!over) {
+        const wait = whenDrawn(root, () => {
+          stop = carryInto(root, rest, later, order?.current ?? NO_ORDER);
+        });
+        stop ??= wait;
       }
     });
     return () => {

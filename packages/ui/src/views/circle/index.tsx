@@ -6,7 +6,7 @@ import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useIsMobile } from "../../lib/use-media-query";
 import { useSnapshot } from "../../state/app";
-import { PERSON_BOX } from "../family/person-size";
+import { closestZoom, OPENING, PERSON_BOX } from "../family/person-size";
 import { THREAD_DASH } from "../graph/view/circle";
 import { personKey, rectOf } from "../tree/picture/types";
 import type { Part, TreePicture } from "../tree/picture/types";
@@ -18,8 +18,7 @@ import { circleLayout, ORBITS } from "./layout";
 import type { CircleLayout, CircleMember, Orbit } from "./layout";
 import { useRoleLine } from "./role-line";
 
-const MIN_ZOOM = 0.1;
-const MAX_ZOOM = 2;
+const MIN_ZOOM = 0.05;
 
 /** A name from an entry that no person stands for yet. */
 const NameOnly = ({ line, phrase }: { line: string; phrase: string }) => (
@@ -257,10 +256,14 @@ const useCirclePicture = (
 ): TreePicture => {
   const { t } = useTranslation("graph");
   const labels = useLabels();
+  const mobile = useIsMobile();
   const parts = usePartsOf(layout, rootId);
   const emptyWords = useEmptyWords(layout, rootId);
   return useMemo(() => {
     const { members, radii, reach } = layout;
+    // On a phone the persons fill the width: the outer ring may lead out of
+    // it where nobody stands on it at the side.
+    const across = mobile ? layout.widest : reach.x;
     const middle = personKey(rootId);
     const hint = t("canvas.keyboardHint");
     const [root] = parts;
@@ -291,8 +294,8 @@ const useCirclePicture = (
       view: {
         bounds: {
           bottom: reach.y,
-          left: -reach.x,
-          right: reach.x,
+          left: -across,
+          right: across,
           top: -reach.y,
         },
         description: emptyWords === null ? hint : `${emptyWords}. ${hint}`,
@@ -300,11 +303,12 @@ const useCirclePicture = (
         home: root && rectOf(root),
         homeLabel: t("canvas.home"),
         label: t("circle.label", { name: labels.person(rootId) }),
-        maxZoom: MAX_ZOOM,
+        maxZoom: closestZoom(),
         minZoom: MIN_ZOOM,
+        opening: OPENING,
       },
     };
-  }, [editing, emptyWords, labels, layout, parts, rootId, t]);
+  }, [editing, emptyWords, labels, layout, mobile, parts, rootId, t]);
 };
 
 /**

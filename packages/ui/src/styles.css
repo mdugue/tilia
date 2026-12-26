@@ -2868,6 +2868,21 @@ html[data-full-view] {
   view-transition-name: flight;
 }
 
+/* Whoever flies is not yet where they fly to. */
+[data-away] {
+  visibility: hidden;
+}
+
+/* The ground of the face stays: it lies over the dot. */
+.urahn-near:not(.urahn-card)[data-away] {
+  border-color: transparent;
+  visibility: visible;
+
+  & > * {
+    visibility: hidden;
+  }
+}
+
 .urahn-flight-shape {
   position: absolute;
   inset-block-start: 0;
@@ -2877,7 +2892,7 @@ html[data-full-view] {
   will-change: transform;
 }
 
-:is(.urahn-flight-frame, .urahn-flight-fill) {
+:is(.urahn-flight-frame, .urahn-flight-fill, .urahn-flight-ring) {
   position: absolute;
   inset: 0;
   border-radius: inherit;
@@ -2890,6 +2905,10 @@ html[data-full-view] {
 
 .urahn-flight-fill {
   background: var(--person-full);
+}
+
+.urahn-flight-ring {
+  border: 0 solid var(--person-rim);
 }
 
 /* What stood in the box, without the box. */
@@ -2911,6 +2930,10 @@ html[data-full-view] {
 }
 
 /* It is above both pictures from the first frame on. */
+::view-transition-group(flight) {
+  z-index: 20;
+}
+
 ::view-transition-new(flight) {
   animation: none;
 }
@@ -5152,6 +5175,11 @@ html[data-reveal-keys] [data-keys]::after {
   padding-inline: 1.25rem;
   padding-block-start: 0.75rem;
   font-size: 0.8125rem;
+
+  /* Beside the zoom tools, which stand over the left edge of a window. */
+  @media (width >= 48rem) {
+    padding-inline-start: 4rem;
+  }
 
   & > h2 {
     margin: 0;

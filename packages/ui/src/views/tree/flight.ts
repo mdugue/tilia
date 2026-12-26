@@ -35,6 +35,8 @@ export interface Shape {
   face: { box: Box; look: Look } | null;
   /** The element that is this shape; none for a dot, which is only a stroke. */
   part: Element | null;
+  /** A ring in their colour, round a face that stands without a box. */
+  ringed?: boolean;
   tint: string;
 }
 
@@ -90,6 +92,19 @@ export const shapeOf = (element: Element): Shape => {
       tint,
     };
   }
+  if (face && element.matches(".urahn-near")) {
+    // Its ring goes with it, and none is left standing empty until then.
+    const box = boxOf(element);
+    return {
+      box,
+      face,
+      kind: "face",
+      look: face.look,
+      part: element,
+      ringed: true,
+      tint,
+    };
+  }
   if (face) {
     const { box, look } = face;
     return { box, face, kind: "face", look, part: look.element, tint };
@@ -121,6 +136,10 @@ const cornerOf = ({ box, kind }: Shape): number => {
 const isFilled = ({ kind }: Shape): number =>
   kind === "bar" || kind === "dot" ? 1 : 0;
 
+const isRinged = ({ ringed }: Shape): number => (ringed ? 1 : 0);
+/** Of the height of a face (`.urahn-near`). */
+const RING = 0.06;
+
 const isFramed = ({ kind }: Shape): number => (kind === "card" ? 1 : 0);
 
 const layerOf = (className: string): HTMLElement => {
@@ -142,6 +161,8 @@ const copyOf = (look: Look | null): HTMLElement | null => {
   copy.style.width = `${look.width + 1}px`;
   copy.style.height = `${look.height}px`;
   copy.style.maxWidth = "none";
+  // Its letters go by the size of the picture they were in.
+  copy.style.fontSize = getComputedStyle(look.element).fontSize;
   return copy;
 };
 
@@ -174,6 +195,8 @@ const NEW_FROM = 0.1;
 const NEW_THERE = 0.55;
 /** From here on somebody who becomes a dot dissolves into it. */
 const DISSOLVE = 0.6;
+/** A ring is only seen while the shape is about round. */
+const ROUND_FROM = 0.75;
 
 const between = (from: number, to: number, time: number): number =>
   Math.min(1, Math.max(0, (time - from) / (to - from)));
@@ -221,9 +244,7 @@ const faceBetween = ({ from, to }: Flight) => {
     return null;
   }
   const { look } = to.face;
-  // Its letters go by the size of the picture they were in.
   copy.style.width = `${look.width}px`;
-  copy.style.fontSize = getComputedStyle(look.element).fontSize;
   const old = spotIn(from.box, from.face.box);
   const next = spotIn(to.box, to.face.box);
   const show = (progress: number): FaceSpot => {
@@ -244,6 +265,7 @@ const ghostOf = (flight: Flight) => {
   const ghost = layerOf("urahn-flight-shape");
   const frame = layerOf("urahn-flight-frame");
   const fill = layerOf("urahn-flight-fill");
+  const ring = layerOf("urahn-flight-ring");
   const face = faceBetween(flight);
   const before = wordsOf(from.look, face !== null);
   const after = wordsOf(to.look, face !== null);
@@ -254,7 +276,8 @@ const ghostOf = (flight: Flight) => {
   ghost.append(
     frame,
     fill,
-    ...[before, after, face?.copy ?? null].filter((copy) => copy !== null)
+    ...[before, after, face?.copy ?? null].filter((copy) => copy !== null),
+    ring
   );
   const corners = { from: cornerOf(from), to: cornerOf(to) };
   const show = (progress: number, time: number): void => {
@@ -267,6 +290,14 @@ const ghostOf = (flight: Flight) => {
     ghost.style.borderRadius = `${mix(corners.from, corners.to, progress)}px`;
     frame.style.opacity = String(mix(isFramed(from), isFramed(to), progress));
     fill.style.opacity = String(mix(isFilled(from), isFilled(to), progress));
+    ring.style.opacity = String(
+      mix(
+        isRinged(from) * (1 - between(0, 1 - ROUND_FROM, progress)),
+        isRinged(to) * between(ROUND_FROM, 1, progress),
+        progress
+      )
+    );
+    ring.style.borderWidth = `${height * RING}px`;
     const spot = face?.show(progress) ?? null;
     // A box that leaves the view for its row out of sight stays as it is.
     const gone = after || isFilled(to) ? between(0, OLD_GONE, time) : 0;
@@ -321,11 +352,11 @@ export const fly = (
   const land = (): void => {
     layer.remove();
     for (const target of targets) {
-      target.style.removeProperty("visibility");
+      delete target.dataset.away;
     }
   };
   for (const target of targets) {
-    target.style.setProperty("visibility", "hidden");
+    target.dataset.away = "";
   }
   show(0, 0);
   let cancel: (() => void) | null = null;

@@ -95,6 +95,8 @@ export interface BentSlot extends SlotContent {
   circle: SceneCircle | null;
   /** Worked out when it is asked for; none on an empty place. */
   closeUp: (() => SlotContent) | null;
+  /** The one name they are called by, large. */
+  fromAfar: (() => SlotContent) | null;
 }
 
 /** A slot of the fan: a person, or a place for a parent. */

@@ -56,7 +56,7 @@ const WAY_FACES = 12;
 const LISTED = 40;
 
 /** Faces and names reach this far from their place, in pixels. */
-const PADDING = 96;
+const PADDING = 120;
 
 const NOBODY: YearScene = { gatherings: [], ways: [] };
 
@@ -90,7 +90,8 @@ const useLives = (people: readonly string[], rootId: string | null) => {
     const visits = livesByPlace(lives);
     const root = lives.find((life) => life.personId === rootId);
     return {
-      heart: heartOf(lives),
+      // Whoever is chosen is on it, however far from the others they began.
+      heart: root ? [...heartOf(lives), root.origin] : heartOf(lives),
       lives,
       missing: people.length - lives.length,
       origins: originsOf(lives),

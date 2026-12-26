@@ -65,6 +65,8 @@ const lineOffset = (index: number, count: number): number =>
  * that is large on screen, smaller, so that whole names and a face fit in.
  */
 interface Setting {
+  /** What stands there, whatever there is room for. */
+  roles?: TextRole[];
   /** The size of letters and lines: 1, or less close up. */
   unit: number;
   /** The width of a face beside the text, or none. */
@@ -82,9 +84,8 @@ const ROOT_FACE = 38;
 
 const centerPlacement = (
   radius: number,
-  { face, unit }: Setting
+  { face, roles = rolesFor(MAX_LINES), unit }: Setting
 ): TextPlacement => {
-  const roles = rolesFor(MAX_LINES);
   const down = face === 0 ? 0 : (face + FACE_GAP) / HALF;
   return {
     flipped: false,
@@ -126,16 +127,18 @@ type Room = Pick<Ring, "innerRadius" | "outerRadius" | "scale" | "slotAngle">;
 const arcPlacement = (
   ring: Room,
   midAngle: number,
-  { face, unit }: Setting
+  { face, roles: only, unit }: Setting
 ): TextPlacement => {
   const flipped = isArcFlipped(midAngle);
   const middle = (ring.innerRadius + ring.outerRadius) / HALF;
-  const roles = rolesFor(
-    Math.floor(
-      (ring.outerRadius - ring.innerRadius - FAN_GAP - PADDING) /
-        (LINE_HEIGHT * unit)
-    )
-  );
+  const roles =
+    only ??
+    rolesFor(
+      Math.floor(
+        (ring.outerRadius - ring.innerRadius - FAN_GAP - PADDING) /
+          (LINE_HEIGHT * unit)
+      )
+    );
   const gap = sideGap(ring.slotAngle * middle);
   const direction = flipped ? 1 : -1;
   const beside = face === 0 ? 0 : face + FACE_GAP;
@@ -161,13 +164,13 @@ const arcPlacement = (
 const radialPlacement = (
   ring: Room,
   midAngle: number,
-  { face, unit }: Setting
+  { face, roles: only, unit }: Setting
 ): TextPlacement => {
   const middle = (ring.innerRadius + ring.outerRadius) / HALF;
   const fullLength = ring.slotAngle * middle;
   const arcLength = fullLength - sideGap(fullLength);
   const scale = ring.scale * unit;
-  const roles = rolesFor(Math.floor(arcLength / (LINE_HEIGHT * scale)));
+  const roles = only ?? rolesFor(Math.floor(arcLength / (LINE_HEIGHT * scale)));
   const beside = face === 0 ? 0 : face + FACE_GAP * ring.scale;
   return {
     flipped: isRadialFlipped(midAngle),
@@ -196,6 +199,37 @@ const segmentRoom = (segment: FanSegment): Room => ({
   scale: segment.scale,
   slotAngle: segment.endAngle - segment.startAngle,
 });
+
+/** The name they are called by, from afar: larger than all other letters. */
+const CALLED_UNIT = 2;
+
+/** A slot from afar: one name, as large as there is room for it. */
+export const fromAfar = (
+  segment: FanSegment,
+  /** How long the name is in letters of one unit. */
+  length: number
+): TextPlacement => {
+  const { endAngle, startAngle } = segment;
+  const { mode } = segment.textPlacement;
+  const midAngle = (startAngle + endAngle) / HALF;
+  const place = (unit: number): TextPlacement => {
+    const setting: Setting = { face: 0, roles: ["called"], unit };
+    if (mode === "center") {
+      return centerPlacement(segment.outerRadius, setting);
+    }
+    return mode === "arc"
+      ? arcPlacement(segmentRoom(segment), midAngle, setting)
+      : radialPlacement(segmentRoom(segment), midAngle, setting);
+  };
+  const [line] = place(1).lines;
+  const wide = line ? line.maxLength / (length * line.fontSize) : 1;
+  const across =
+    mode === "radial"
+      ? ((endAngle - startAngle) * segment.innerRadius * TIGHT_FILL) /
+        (NAME_FONT * segment.scale)
+      : CALLED_UNIT;
+  return place(Math.max(1, Math.min(CALLED_UNIT, wide, across)));
+};
 
 /** A slot close up: its text set smaller, and a face where there is one. */
 export const closeUp = (

@@ -170,12 +170,14 @@ e2e("the whole family has names close up and none from afar", async (app) => {
     "group",
     t("graph:all.label", { count: DEMO_PERSONS })
   );
-  const names = everyone.getByText(/^Johann/u);
-  await expect(names).not.toHaveCount(0);
-  const further = button(page, t("common:canvas.zoomOut"));
-  for (let step = 0; step < 8; step += 1) {
-    await further.click();
+  const names = everyone.getByText(/^(?:Johann|Sabine|Otto|Kurt)/u);
+  await expect(names).toHaveCount(0);
+  const nearer = button(page, t("common:canvas.zoomIn"));
+  for (let step = 0; step < 3; step += 1) {
+    await nearer.click();
   }
+  await expect(names).not.toHaveCount(0);
+  await button(page, t("common:canvas.fit")).click();
   await expect(names).toHaveCount(0);
   await expect(linkStarting(everyone, SABINE)).toBeAttached();
 });

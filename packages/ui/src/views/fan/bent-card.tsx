@@ -49,6 +49,24 @@ const INITIALS_SCALE = 0.4;
 const INITIALS_SHIFT = 0.14;
 const HALF = 2;
 
+/**
+ * Chromium may lay a text out before the path that came with it, and then
+ * leaves it undrawn for good. Told of its path again on the first frame,
+ * the text follows it.
+ */
+const followPath = (text: SVGTextPathElement | null): (() => void) => {
+  const frame = requestAnimationFrame(() => {
+    const href = text?.getAttribute("href");
+    if (text && href) {
+      text.removeAttribute("href");
+      text.setAttribute("href", href);
+    }
+  });
+  return () => {
+    cancelAnimationFrame(frame);
+  };
+};
+
 const ChartText = ({ text, sex }: { text: SceneText; sex: Sex | null }) => {
   // The dot of `SexDot`, drawn as a glyph in front of the dates.
   const dot =
@@ -61,15 +79,24 @@ const ChartText = ({ text, sex }: { text: SceneText; sex: Sex | null }) => {
     text.muted ? "fill-muted-foreground" : "fill-foreground",
     text.bold ? "font-semibold" : "",
   ].join(" ");
+  // Not the slot's own: on the way between two pictures it is there twice,
+  // and a text whose path leaves with the other one is not drawn any more.
+  const path = useId();
   if (text.kind === "path") {
     return (
-      <text className={className} fontSize={text.fontSize} textAnchor="middle">
-        <path d={text.path} fill="none" id={`${ID_PREFIX}${text.id}`} />
-        <textPath href={`#${ID_PREFIX}${text.id}`} startOffset="50%">
-          {dot}
-          {text.text}
-        </textPath>
-      </text>
+      <>
+        <path d={text.path} fill="none" id={path} />
+        <text
+          className={className}
+          fontSize={text.fontSize}
+          textAnchor="middle"
+        >
+          <textPath href={`#${path}`} ref={followPath} startOffset="50%">
+            {dot}
+            {text.text}
+          </textPath>
+        </text>
+      </>
     );
   }
   return (
@@ -272,11 +299,16 @@ const BentCardView = ({
   personId: string;
   detail: Detail;
 }) => {
-  const { badge, circle, closeUp, d, implexGroup, sex, shape } = slot;
-  const shown = useMemo(
-    () => (detail === "close" && closeUp ? closeUp() : slot),
-    [closeUp, detail, slot]
-  );
+  const { badge, circle, closeUp, d, fromAfar, implexGroup, sex, shape } = slot;
+  const shown = useMemo(() => {
+    const other = {
+      called: fromAfar,
+      close: closeUp,
+      field: null,
+      whole: null,
+    };
+    return other[detail]?.() ?? slot;
+  }, [closeUp, detail, fromAfar, slot]);
   return (
     <svg
       aria-hidden="true"
@@ -302,7 +334,9 @@ const BentCardView = ({
             {shown.texts.map((text) => (
               <ChartText key={text.id} sex={sex} text={text} />
             ))}
-            {circle ? <NodeCircle circle={circle} /> : null}
+            {circle && detail !== "called" ? (
+              <NodeCircle circle={circle} />
+            ) : null}
             {badge ? <NodeBadge badge={badge} scale={shape.scale} /> : null}
           </g>
         )}

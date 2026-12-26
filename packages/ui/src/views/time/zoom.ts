@@ -7,6 +7,7 @@ import {
   wheelZoomFactor,
 } from "../../components/canvas/gestures";
 import { bindTrackpadPinch } from "../../components/canvas/trackpad-pinch";
+import { ZOOM_STEP } from "../../components/canvas/zoom-step";
 import { glide } from "../../lib/glide";
 import { carryWithin } from "../tree/carry";
 import type { Point } from "../tree/glide";
@@ -27,7 +28,6 @@ import type { Held, Scale, TimeLayout } from "./layout";
  * lies under the fingers stays there however the rows grow around it.
  */
 
-const STEP = 1.6;
 /** A wheel event with Ctrl of so many pixels is a notch and not a pinch. */
 const NOTCH = 50;
 /** What is held stays so far from the sides, in pixels. */
@@ -239,10 +239,10 @@ const createZoom = (show: (zoom: number) => void) => {
     },
     byHand,
     zoomIn: (): void => {
-      glideTo(goal * STEP);
+      glideTo(goal * ZOOM_STEP);
     },
     zoomOut: (): void => {
-      glideTo(goal / STEP);
+      glideTo(goal / ZOOM_STEP);
     },
   };
 };

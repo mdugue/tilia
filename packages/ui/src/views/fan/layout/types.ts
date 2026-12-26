@@ -1,7 +1,7 @@
 /** Ancestor table by Sosa / Kekulé number, as returned by `ahnentafel()`. */
 export type AhnentafelSlots = readonly (string | null)[];
 
-export type TextRole = "given" | "surname" | "name" | "years";
+export type TextRole = "called" | "given" | "surname" | "name" | "years";
 
 export interface TextLine {
   role: TextRole;

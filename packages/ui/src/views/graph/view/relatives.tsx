@@ -1,11 +1,15 @@
+import type { CanvasRect } from "@ui-sdk/core";
+import type { TreeSnapshot } from "@urahn/core";
 import { useMemo } from "react";
 
 import { useTranslation } from "../../../i18n";
 import { useLabels } from "../../../lib/labels";
 import { useIsMobile } from "../../../lib/use-media-query";
 import { useSnapshot } from "../../../state/app";
+import { closestZoom, OPENING } from "../../family/person-size";
+import { familyOf } from "../../person/circle";
 import type { CircleSize } from "../../person/circle";
-import { rectOf } from "../../tree/picture/types";
+import { isPerson, rectOf } from "../../tree/picture/types";
 import type { Part, TreeLine, TreePicture } from "../../tree/picture/types";
 import { placedNodes, routedEdges } from "../layout/scene";
 import type { GraphNode } from "../layout/scene";
@@ -23,7 +27,6 @@ import { UnionNode } from "./union-node";
 import type { LaidOutGraph } from "./use-graph-layout";
 
 const MIN_ZOOM = 0.05;
-const MAX_ZOOM = 2;
 const NO_THREADS: CircleThread[] = [];
 
 /** The words a tree of relatives needs beyond its model. */
@@ -113,6 +116,32 @@ const linesOf = (model: GraphModel, graph: LaidOutGraph): TreeLine[] => {
   );
 };
 
+/** The person and who stands beside, above and below them. */
+const nearestTo = (
+  snapshot: TreeSnapshot,
+  rootId: string,
+  parts: readonly Part[]
+): CanvasRect | undefined => {
+  const kin = new Set([
+    rootId,
+    ...familyOf(snapshot, rootId)
+      .filter(({ kin: role }) => role !== "sibling")
+      .map(({ id }) => id),
+  ]);
+  const boxes = parts
+    .filter(isPerson)
+    .filter(({ personId }) => kin.has(personId))
+    .map(rectOf);
+  return boxes.length > 0
+    ? {
+        bottom: Math.max(...boxes.map(({ bottom }) => bottom)),
+        left: Math.min(...boxes.map(({ left }) => left)),
+        right: Math.max(...boxes.map(({ right }) => right)),
+        top: Math.min(...boxes.map(({ top }) => top)),
+      }
+    : undefined;
+};
+
 /** The tree of a person's relatives as a picture, once it is laid out. */
 export const useRelatives = (
   graph: LaidOutGraph | null
@@ -176,11 +205,13 @@ export const useRelatives = (
         fitMaxZoom: 1,
         home: root && rectOf(root),
         homeLabel: t("canvas.home"),
+        near: focus && nearestTo(snapshot, focus.personId, parts),
         label: t("canvas.label", {
           name: focus ? labels.person(focus.personId) : "",
         }),
-        maxZoom: MAX_ZOOM,
+        maxZoom: closestZoom(),
         minZoom: MIN_ZOOM,
+        opening: OPENING,
       },
     };
   }, [graph, includeCircle, labels, mobile, snapshot, t]);

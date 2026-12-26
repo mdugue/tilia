@@ -87,6 +87,16 @@ const outlineOf = ({
   };
 };
 
+/** Where somebody is drawn: as they are now, and as they were before. */
+interface Drawn {
+  guest: Element | undefined;
+  layer: Element;
+  shell: Element;
+}
+
+/** Halfway the outline takes on what the new picture shows of them. */
+const HALFWAY = 0.5;
+
 /**
  * The outline of somebody who leaves the bent form or takes it on: drawn
  * under the persons, in their colour, while their own is hidden. Between
@@ -94,8 +104,7 @@ const outlineOf = ({
  */
 const outlineFor = (
   move: Move<Stand>,
-  shell: Element,
-  layer: Element
+  { layer, guest, shell }: Drawn
 ): ((progress: number) => void) | null => {
   const { from, to } = move;
   if (sameArc(from.arc, to.arc)) {
@@ -108,13 +117,15 @@ const outlineFor = (
   path.style.setProperty("--scale", String(to.scale));
   path.toggleAttribute("data-root", own?.hasAttribute("aria-current") ?? false);
   layer.append(path);
+  const old = guest?.querySelector<HTMLElement>("[data-person-id]") ?? own;
   /** How near it is seen may still change after the first moment. */
-  const fill = (): void => {
-    path.toggleAttribute("data-field", own?.dataset.detail === "field");
+  const fill = (progress: number): void => {
+    const like = progress < HALFWAY ? old : own;
+    path.toggleAttribute("data-field", like?.dataset.detail === "field");
   };
   if (from.arc && to.arc) {
     return (progress) => {
-      fill();
+      fill(progress);
       const { arc, seen } = mixStand(move, progress);
       path.setAttribute("d", arc ? arcPath(arc) : "");
       path.setAttribute(
@@ -126,7 +137,7 @@ const outlineFor = (
   const start = outlinePoints(outlineOf(from));
   const end = outlinePoints(outlineOf(to));
   return (progress) => {
-    fill();
+    fill(progress);
     path.setAttribute(
       "d",
       closedPath(mixRoute({ from: start, to: end }, progress))
@@ -202,7 +213,7 @@ const run = (
     const guest = guests.get(key);
     const shell = shells.get(key);
     const drawn = shell ?? guest;
-    const outline = drawn && outlineFor(move, drawn, layer);
+    const outline = drawn && outlineFor(move, { guest, layer, shell: drawn });
     if (outline) {
       outlines.set(key, outline);
       // The words are set anew: the old ones go, the new ones come with the
@@ -318,7 +329,13 @@ const run = (
       }
     }
     for (const person of byData<Styled>(world, "near").values()) {
-      person.style.removeProperty("animation");
+      if (person.style.animation !== "") {
+        person.style.removeProperty("animation");
+        // They are there already: they do not appear once more.
+        for (const appearance of person.getAnimations()) {
+          appearance.finish();
+        }
+      }
     }
     layer.replaceChildren();
     layer.style.removeProperty("opacity");

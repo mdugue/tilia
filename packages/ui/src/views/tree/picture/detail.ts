@@ -11,21 +11,17 @@ import type { Part, PersonPart } from "./types";
 /** `close`: a bent card so large that it has room for a face. */
 export type Detail = BoxDetail | "close";
 
-/** Letters this high, in pixels, can be made out; smaller ones are left out. */
-const LEGIBLE = 5;
-/** Letters this high are larger than needed: smaller ones say more. */
-const LARGE = 19;
+/** Letters this high, in pixels, are larger than needed: smaller ones say more. */
+const LARGE = 16;
 
-/** A box goes by its width, a bent card by its letters. */
+/** A bent card shows as much as a box of its scale, and close up a face. */
 const detailAt = (isBent: boolean, size: number): Detail => {
   if (!isBent) {
     return boxDetailAt(size * PERSON_BOX.width);
   }
-  const letters = size * LETTERS;
-  if (letters >= LARGE) {
-    return "close";
-  }
-  return letters >= LEGIBLE ? "whole" : "field";
+  return size * LETTERS >= LARGE
+    ? "close"
+    : boxDetailAt(size * PERSON_BOX.width);
 };
 
 /** What is near enough to be read, and in which part of the picture. */

@@ -1,6 +1,7 @@
 import type { CanvasRect } from "@ui-sdk/core";
 import type { ReactNode } from "react";
 
+import { closestZoom, OPENING } from "../family/person-size";
 import { personKey, rectOf } from "../tree/picture/types";
 import type {
   OtherPart,
@@ -26,11 +27,9 @@ import type { ChartLabels, FanScene, SlotLabel } from "./scene/types";
 
 /** The root and the parents' slots: where a chart too large to read starts. */
 const HOME_SLOTS = 3;
-/** A small chart is not blown up to fill the frame. */
-const FIT_ZOOM = 2;
-const MIN_ZOOM = 0.1;
-/** Every chart can be looked at this closely, and one far out more so. */
-const CLOSE_ZOOM = 5;
+const MIN_ZOOM = 0.05;
+/** A fan has smaller letters than a box: it can be looked at more closely. */
+const CLOSE_FAN = 2;
 /** The smallest slots grow until their letters are this high. */
 const COMFORTABLE = 10;
 
@@ -300,6 +299,7 @@ export const chartPicture = (
   { description, title }: Pick<ChartLabels, "description" | "title">,
   /** What a slot says beyond its person. */
   noteOf: (sosa: number) => string | null,
+  homeLabel: string,
   options: ReactNode
 ): TreePicture => {
   const { bounds, keys, lines, mode, parts, under } = drawing;
@@ -339,12 +339,17 @@ export const chartPicture = (
     view: {
       bounds,
       description,
-      fitMaxZoom: FIT_ZOOM,
+      fitMaxZoom: 1,
       home: homeOf(drawing),
+      homeLabel,
       itemMove,
       label: title,
-      maxZoom: Math.max(CLOSE_ZOOM, COMFORTABLE / (LETTERS * smallest)),
+      maxZoom:
+        mode === "fan"
+          ? Math.max(CLOSE_FAN, COMFORTABLE / (LETTERS * smallest))
+          : closestZoom(smallest),
       minZoom: MIN_ZOOM,
+      opening: OPENING,
     },
   };
 };

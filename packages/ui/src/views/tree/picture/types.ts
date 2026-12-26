@@ -2,6 +2,7 @@ import type { CanvasRect } from "@ui-sdk/core";
 import type { Sex } from "@urahn/core";
 import type { ReactNode } from "react";
 
+import type { OpeningZoom } from "../../../components/canvas/placement";
 import type { TreeForm } from "../../../state/router";
 import type { Everyone } from "../../everyone/layout";
 import type { BentSlot } from "../../fan/scene/types";
@@ -93,11 +94,14 @@ export interface TreeLine {
 export interface PictureView {
   bounds: CanvasRect;
   home?: CanvasRect;
+  near?: CanvasRect;
   homeLabel?: string;
   label: string;
   description?: string;
   fitMaxZoom: number;
-  minZoom: number;
+  /** How small it may be to open whole, and how close it opens else. */
+  opening?: OpeningZoom;
+  minZoom?: number;
   maxZoom: number;
   startsWhole?: boolean;
   itemMove?: (event: KeyboardEvent, from: string) => string | undefined;

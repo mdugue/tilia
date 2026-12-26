@@ -1,3 +1,4 @@
+import type { CanvasRect } from "@ui-sdk/core";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 
@@ -5,7 +6,10 @@ import {
   createCanvasController,
   prefersReducedMotion,
 } from "../../../components/canvas/canvas";
-import type { CanvasView } from "../../../components/canvas/canvas";
+import type {
+  CanvasView,
+  ScreenPoint,
+} from "../../../components/canvas/canvas";
 import { Canvas } from "../../../components/canvas/canvas-parts";
 import { previewHeld } from "../../../components/person-card";
 import { chosenZoom, Crowd, useCrowdPointer } from "../../everyone/crowd";
@@ -67,6 +71,67 @@ const Around = ({
   children: ReactNode;
 }) =>
   children ? <div className={leaving ? LEAVING : ""}>{children}</div> : null;
+
+/** What lies over a tree: the card, and at the foot of a phone the tools. */
+const COVERS =
+  "[data-slot='life-card'], [data-slot='life-card-pill'], [data-slot='toolbar'][aria-orientation='horizontal']";
+
+const coversOf = (world: Element | null): readonly Element[] => {
+  const page = world?.closest("[data-slot='page-body']");
+  return page ? [...page.querySelectorAll(COVERS)] : [];
+};
+
+const isWithin = ({ x, y }: ScreenPoint, view: CanvasView): boolean =>
+  x >= view.left && x <= view.right && y >= view.top && y <= view.bottom;
+
+/** A dot has no size of its own; a box and a bent card have theirs. */
+interface Held extends ScreenPoint {
+  personId: string;
+  height?: number;
+  scale?: number;
+  width?: number;
+}
+
+const roomOf = ({
+  height = 0,
+  scale = 1,
+  width = 0,
+  x,
+  y,
+}: Held): CanvasRect => ({
+  bottom: y + (height * scale) / 2,
+  left: x - (width * scale) / 2,
+  right: x + (width * scale) / 2,
+  top: y - (height * scale) / 2,
+});
+
+/**
+ * What stays in its place while the buttons zoom: the person the tree is
+ * built around as long as they are in view, else whoever is nearest to the
+ * middle.
+ */
+const heldIn = (
+  { crowd, parts, rootId }: TreePicture,
+  view: CanvasView
+): CanvasRect | null => {
+  const persons: readonly Held[] = crowd?.dots ?? parts.filter(isPerson);
+  const root = persons.find(({ personId }) => personId === rootId);
+  if (root && isWithin(root, view)) {
+    return roomOf(root);
+  }
+  const x = (view.left + view.right) / 2;
+  const y = (view.top + view.bottom) / 2;
+  let nearest: Held | null = null;
+  let least = Number.POSITIVE_INFINITY;
+  for (const person of persons) {
+    const away = Math.hypot(person.x - x, person.y - y);
+    if (away < least) {
+      nearest = person;
+      least = away;
+    }
+  }
+  return nearest && roomOf(nearest);
+};
 
 const isBent = ({ parts }: TreePicture): boolean =>
   parts.some((part) => isPerson(part) && part.bent !== undefined);
@@ -131,7 +196,7 @@ export const TreeCanvas = ({ picture: latest }: { picture: TreePicture }) => {
   usePictureMotion(picture, controller, worldRef, layerRef, look, sendHome);
   useCarried(
     layerRef,
-    "[data-part], [data-line], [data-enter]",
+    "[data-part], [data-line], [data-enter], [data-near]",
     "[data-later]"
   );
 
@@ -170,6 +235,7 @@ export const TreeCanvas = ({ picture: latest }: { picture: TreePicture }) => {
     <Canvas
       bounds={view.bounds}
       controller={controller}
+      covers={() => coversOf(worldRef.current)}
       description={view.description}
       fitMaxZoom={view.fitMaxZoom}
       home={view.home}
@@ -180,6 +246,9 @@ export const TreeCanvas = ({ picture: latest }: { picture: TreePicture }) => {
       maxZoom={view.maxZoom}
       menuActions={treeSurfaceActions}
       minZoom={view.minZoom}
+      near={view.near}
+      opening={view.opening}
+      zoomAround={(shown) => heldIn(picture, shown)}
       onBackgroundPress={letGo}
       onHold={(target) => {
         const held = pointer.held(target);

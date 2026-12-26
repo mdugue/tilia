@@ -13,7 +13,7 @@ import type { CanvasView } from "../../components/canvas/canvas";
 export type Nearness = "dot" | "face" | "first-name" | "name" | "box";
 
 /** From so much room on, in pixels, there is that much to see. */
-const FACE = 26;
+const FACE = 18;
 const FIRST_NAME = 44;
 const NAME = 82;
 /** The box of a person as in every other tree (`family/person-box.tsx`). */
@@ -23,8 +23,8 @@ const BOX = 150;
 export const CLOSEST = 170;
 /** The room a small family opens with at most, and is fitted into. */
 export const FITTING = 110;
-/** The room around somebody who was just chosen: they have a face. */
-export const CHOSEN = 32;
+/** The room around somebody who was just chosen: they have a face and a name. */
+export const CHOSEN = 48;
 
 export const nearnessOf = (room: number): Nearness => {
   if (room >= BOX) {

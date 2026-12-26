@@ -56,6 +56,7 @@ const slot = (startAngle: number): BentSlot => ({
   circle: null,
   closeUp: null,
   d: "",
+  fromAfar: null,
   implexGroup: null,
   sex: "U",
   shape: {

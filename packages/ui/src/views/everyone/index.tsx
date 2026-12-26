@@ -11,7 +11,6 @@ import { useEveryone } from "./use-everyone";
 const HEADROOM = 0.03;
 /** Half the room around the person in the centre that a move shows. */
 const AROUND = 60;
-const MIN_ZOOM = 0.05;
 const NO_LINES: ReadonlySet<string> = new Set();
 
 const usePictureOfAll = (rootId: string | null): TreePicture | null => {
@@ -21,12 +20,8 @@ const usePictureOfAll = (rootId: string | null): TreePicture | null => {
     if (!everyone) {
       return null;
     }
-    const { dots, height, person, small, width } = everyone;
-    // While nobody is chosen, a tree by face and name is read from its top.
-    const [first] = dots;
-    const lead = rootId
-      ? dots.find(({ personId }) => personId === rootId)
-      : small && first;
+    const { dots, height, person, width } = everyone;
+    const lead = dots.find(({ personId }) => personId === rootId);
     return {
       crowd: everyone,
       editing: false,
@@ -55,10 +50,8 @@ const usePictureOfAll = (rootId: string | null): TreePicture | null => {
         homeLabel: rootId ? t("canvas.home") : undefined,
         label: t("all.label", { count: dots.length }),
         maxZoom: CLOSEST / person.next,
-        minZoom: MIN_ZOOM,
-        // Among everybody they are seen from afar first: that is where the
-        // way out of their own tree leads.
-        startsWhole: !small || rootId !== null,
+        // Everybody is what this picture is of, however small they are.
+        startsWhole: true,
       },
     };
   }, [everyone, rootId, t]);

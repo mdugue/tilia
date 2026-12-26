@@ -30,9 +30,9 @@ const NEAR = 16;
 const LINKS = 150;
 const NOBODY: ReadonlySet<string> = new Set();
 
-/** The zoom at which somebody who was just chosen has a face. */
-export const chosenZoom = ({ person, small }: Everyone): number =>
-  small ? 1 : CHOSEN / person.next;
+/** The zoom at which somebody who was just chosen has a face and a name. */
+export const chosenZoom = ({ person }: Everyone): number =>
+  CHOSEN / person.next;
 
 /** Dots as one path: a line of no length with round ends. */
 const dotPath = (dots: readonly Dot[]): string =>

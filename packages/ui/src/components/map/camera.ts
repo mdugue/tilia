@@ -85,6 +85,13 @@ export interface FrameOptions {
   maxZoom?: number;
 }
 
+/** Names are wide and low: above and below they need less room. */
+const LOWER = 0.7;
+
+/** A small picture keeps at least half of itself for the points. */
+const roomIn = (whole: number, around: number): number =>
+  Math.max(whole / 2, whole - 2 * around);
+
 /** The camera that shows all the points. */
 export const frameOn = (
   points: readonly GeoPoint[],
@@ -104,11 +111,14 @@ export const frameOn = (
     top = Math.min(top, y);
     bottom = Math.max(bottom, y);
   }
-  // A small picture keeps at least half of itself for the points.
-  const room = (whole: number) => Math.max(whole / 2, whole - 2 * padding);
   const zoom = Math.min(
-    Math.log2(room(size.width) / (WORLD * Math.max(right - left, 1e-9))),
-    Math.log2(room(size.height) / (WORLD * Math.max(bottom - top, 1e-9)))
+    Math.log2(
+      roomIn(size.width, padding) / (WORLD * Math.max(right - left, 1e-9))
+    ),
+    Math.log2(
+      roomIn(size.height, padding * LOWER) /
+        (WORLD * Math.max(bottom - top, 1e-9))
+    )
   );
   return {
     x: (left + right) / 2,

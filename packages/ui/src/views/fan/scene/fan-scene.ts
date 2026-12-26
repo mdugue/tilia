@@ -1,6 +1,6 @@
-import { closeUp, FAN_GAP } from "../layout/fan";
+import { closeUp, FAN_GAP, fromAfar } from "../layout/fan";
 import { polar, toDegrees } from "../layout/geometry";
-import { fitText } from "../layout/text";
+import { estimateTextWidth, fitText } from "../layout/text";
 import type {
   Bounds,
   FanLayout,
@@ -48,6 +48,7 @@ const shapeOf = (segment: FanSegment): ArcShape => ({
 
 const rawText = (label: SlotLabel, line: TextLine): string =>
   ({
+    called: label.called,
     given: label.given || label.name,
     name: label.name,
     surname: label.given ? label.surname : "",
@@ -111,7 +112,7 @@ const lineText = (
   dot: boolean
 ): SceneText => {
   const base = {
-    bold: line.role === "name" || line.role === "surname",
+    bold: line.role !== "given" && line.role !== "years",
     dot,
     fontSize: line.fontSize,
     id: `t${segment.sosa}-${line.role}`,
@@ -145,7 +146,7 @@ const personTexts = (
   const years = lines.findIndex((entry) => entry.line.role === "years");
   const dotAt = years === -1 ? lines.length - 1 : years;
   return lines.map(({ line, raw }, position) => {
-    const dot = position === dotAt;
+    const dot = position === dotAt && line.role !== "called";
     const room = line.maxLength - (dot ? line.fontSize * DOT_WIDTH : 0);
     return lineText(
       segment,
@@ -242,6 +243,15 @@ const closeUpOf = (segment: FanSegment, label: SlotLabel): SlotContent => {
   };
 };
 
+const fromAfarOf = (segment: FanSegment, label: SlotLabel): SlotContent => ({
+  avatar: null,
+  texts: personTexts(
+    segment,
+    fromAfar(segment, estimateTextWidth(label.called, 1)),
+    label
+  ),
+});
+
 /** The box around a slot: its corners, and where its edge is furthest out. */
 const boundsOf = ({
   endAngle,
@@ -291,6 +301,7 @@ const toNode = (segment: FanSegment, labels: ChartLabels): SceneNode => {
       circle: circleAt(segment, label),
       closeUp: label ? () => closeUpOf(segment, label) : null,
       d: arcPath(shape),
+      fromAfar: label ? () => fromAfarOf(segment, label) : null,
       implexGroup: segment.implex?.group ?? null,
       sex: label?.sex ?? null,
       shape,

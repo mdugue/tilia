@@ -3,7 +3,7 @@ import { Button } from "@ui-sdk/react/button";
 import { CalendarRangeIcon, ChevronUpIcon } from "lucide-react";
 import {
   useCallback,
-  useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -365,7 +365,20 @@ const Lives = ({ rootId }: { rootId: string | null }) => {
   const centred = useRef<{ lives: unknown; rootId: string | null } | null>(
     null
   );
-  useEffect(() => {
+  const goToRoot = (behavior: ScrollBehavior) => {
+    const view = scrollRef.current;
+    const middle = EDGE + (ownMiddle - axis.from) * axis.scale;
+    view?.scrollTo({
+      behavior,
+      left: middle - view.clientWidth / 2,
+      top:
+        (tops[at] ?? 0) + (AXIS + (heights[at] ?? 0) - view.clientHeight) / 2,
+    });
+  };
+  const goHome = useEffectEvent(goToRoot);
+  // Before anything is seen: who comes from another view goes to where they
+  // stand once the person in the centre is in the middle (`useCarried`).
+  useLayoutEffect(() => {
     const last = centred.current;
     if (at === -1) {
       if (last !== null && rootId === null) {
@@ -382,18 +395,20 @@ const Lives = ({ rootId }: { rootId: string | null }) => {
     // Searched for or no longer: other rows, and no way between them.
     const isWay = last !== null && last.lives === lives;
     centred.current = { lives, rootId };
-    const view = scrollRef.current;
-    const middle = EDGE + (ownMiddle - axis.from) * axis.scale;
-    view?.scrollTo({
-      behavior: isWay && !prefersReducedMotion() ? "smooth" : "auto",
-      left: middle - view.clientWidth / 2,
-      top:
-        (tops[at] ?? 0) + (AXIS + (heights[at] ?? 0) - view.clientHeight) / 2,
-    });
-  }, [rootId, at, frame, heights, tops, axis, ownMiddle, lives]);
+    goHome(isWay && !prefersReducedMotion() ? "smooth" : "auto");
+    if (!isWay) {
+      // The event itself comes with the next frame, and the rows with it.
+      scrollRef.current?.dispatchEvent(new Event("scroll"));
+    }
+  }, [rootId, at, frame, lives]);
   const zoomActions = useZoomActions(
-    { ...controller, home: controller.fit },
-    undefined
+    {
+      ...controller,
+      home: () => {
+        goToRoot(prefersReducedMotion() ? "auto" : "smooth");
+      },
+    },
+    at === -1 ? undefined : t("canvas.home")
   );
   const missing = matching.length - lives.length;
   const draw = (row: TimeRow, index: number) => {

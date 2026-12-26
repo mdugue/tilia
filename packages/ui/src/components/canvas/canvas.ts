@@ -1,4 +1,5 @@
 import {
+  announce,
   bindDrag,
   createController,
   createRovingFocus,
@@ -25,12 +26,17 @@ import type { DragSample, Velocity, WheelMemory } from "./gestures";
 import {
   closeView,
   homeView,
+  freeFrame,
   homeZoom,
+  inFrame,
+  keepIn,
   sameRect,
   startView,
   zoomToFit,
 } from "./placement";
+import type { FreeFrame, OpeningZoom } from "./placement";
 import { bindTrackpadPinch } from "./trackpad-pinch";
+import { ZOOM_STEP } from "./zoom-step";
 
 const DEFAULT_MIN_ZOOM = 0.1;
 const DEFAULT_MAX_ZOOM = 4;
@@ -38,8 +44,6 @@ const DEFAULT_MAX_ZOOM = 4;
 const FIT_PADDING = 24;
 /** Room kept around a revealed box, clear of the chrome at the edges. */
 const REVEAL_PADDING = 56;
-const ZOOM_STEP = 1.25;
-const DOUBLE_PRESS_ZOOM = 1.6;
 /** A double press on a picture brings it close enough to read at once. */
 const PICTURE_PRESS_ZOOM = 2.5;
 /** Let go this much smaller than whole, a picture is left (`onZoomedOut`). */
@@ -48,6 +52,10 @@ const LEFT_BELOW = 0.65;
 const WHOLE_SLACK = 1.001;
 /** Going home ends at a zoom at which the person can be read. */
 const HOME_ZOOM = { max: 1, min: 0.75 } as const;
+/** The same for a view that opens, unless its content says otherwise. */
+const OPENING_ZOOM: OpeningZoom = { around: 0.75, whole: 0.75 };
+/** A picture of the whole gets a little smaller than whole, and no more. */
+const WHOLE_LEAST = 0.8;
 /** Samples of a drag kept to tell how fast it is let go. */
 const DRAG_MEMORY = 8;
 const PERCENT = 100;
@@ -112,6 +120,8 @@ export interface CanvasOptions {
   bounds: CanvasRect;
   /** What the view is built around, in canvas units: Home goes there. */
   home?: CanvasRect;
+  /** Home and who belongs to it: a view that cannot open whole shows them. */
+  near?: CanvasRect;
   minZoom?: number;
   maxZoom?: number;
   /** Fitting zooms in no further than this. */
@@ -120,6 +130,19 @@ export interface CanvasOptions {
   fitPadding?: number;
   /** What screen readers hear after a zoom key. */
   zoomMessage: (percent: number) => string;
+  /** From which zoom on it opens whole, and how close it does else. */
+  opening?: OpeningZoom;
+  /**
+   * What lies over the canvas, such as a card or the tools of a phone. What
+   * is shown whole, or gone to, finds its place beside it.
+   */
+  covers?: () => readonly Element[];
+  /**
+   * What the buttons and keys hold in its place as they zoom, in canvas
+   * units, for the middle of what is in view: they go nearer to somebody,
+   * not into the empty room between them.
+   */
+  zoomAround?: (view: CanvasView) => CanvasRect | null;
   /** A press on empty space that was not a drag. */
   onBackgroundPress?: () => void;
   /**
@@ -256,6 +279,21 @@ const pressesByKey = (event: KeyboardEvent, el: Element): boolean =>
 const isDrag = (from: ScreenPoint, event: MouseEvent): boolean =>
   Math.hypot(event.clientX - from.x, event.clientY - from.y) >= dragThreshold;
 
+/** What a frame shows of the canvas. */
+/** How far from the edge somebody stays whom the buttons hold. */
+const HELD_PADDING = 16;
+
+const viewOf = (
+  frame: CanvasState["frame"],
+  { x, y, zoom }: Viewport
+): CanvasView => ({
+  bottom: (frame.height - y) / zoom,
+  left: -x / zoom,
+  right: (frame.width - x) / zoom,
+  top: -y / zoom,
+  zoom,
+});
+
 const share = (part: number, whole: number): string =>
   `${(part / whole) * PERCENT}%`;
 
@@ -353,9 +391,26 @@ export const canvas = definePrimitive({
     const fitPadding = (): number =>
       context.options().fitPadding ?? FIT_PADDING;
     const isPicture = (): boolean => context.options().picture === true;
+    /** The part of the frame that is free for this content. */
+    const freeFor = (content: CanvasRect): FreeFrame => {
+      const { frame } = context.store.get();
+      const root = context.element("root")?.getBoundingClientRect();
+      const covers = root ? (context.options().covers?.() ?? []) : [];
+      const rects = covers
+        .map((cover) => cover.getBoundingClientRect())
+        .filter(({ height, width }) => height > 0 && width > 0)
+        .map(({ bottom, left, right, top }) => ({
+          bottom: bottom - (root?.top ?? 0),
+          left: left - (root?.left ?? 0),
+          right: right - (root?.left ?? 0),
+          top: top - (root?.top ?? 0),
+        }));
+      return freeFrame(frame, rects, content, fitPadding());
+    };
     /** The zoom at which a picture shows whole: it never gets smaller. */
     const wholeZoom = (): number => {
-      const { bounds, frame } = context.store.get();
+      const { bounds } = context.store.get();
+      const frame = freeFor(bounds);
       return Math.min(
         context.options().fitMaxZoom ?? 1,
         Math.max(zoomToFit(bounds, frame, fitPadding()), Number.EPSILON)
@@ -396,10 +451,15 @@ export const canvas = definePrimitive({
       maxZoom: () => context.options().maxZoom ?? DEFAULT_MAX_ZOOM,
       message: (zoom) =>
         context.options().zoomMessage(Math.round(zoom * PERCENT)),
-      minZoom: () =>
-        isPicture()
-          ? wholeZoom()
-          : (context.options().minZoom ?? DEFAULT_MIN_ZOOM),
+      minZoom: () => {
+        const { minZoom, startsWhole } = context.options();
+        if (isPicture()) {
+          return wholeZoom();
+        }
+        return startsWhole && minZoom === undefined
+          ? wholeZoom() * WHOLE_LEAST
+          : (minZoom ?? DEFAULT_MIN_ZOOM);
+      },
       set: (value, details) => {
         const byUser = details.reason !== "imperative";
         if (details.reason === "drag" && coasting === 0) {
@@ -497,10 +557,17 @@ export const canvas = definePrimitive({
     const fitNow = (): void => {
       const { bounds } = context.store.get();
       if (bounds.right > bounds.left && bounds.bottom > bounds.top) {
-        viewport.fit(bounds, {
-          maxZoom: context.options().fitMaxZoom,
-          padding: fitPadding(),
-        });
+        const free = freeFor(bounds);
+        const padding = fitPadding();
+        const zoom = Math.min(
+          context.options().fitMaxZoom ??
+            context.options().maxZoom ??
+            DEFAULT_MAX_ZOOM,
+          zoomToFit(bounds, free, padding)
+        );
+        viewport.setViewport(
+          inFrame(homeView(bounds, bounds, free, zoom, padding), free)
+        );
       }
     };
 
@@ -509,20 +576,24 @@ export const canvas = definePrimitive({
       if (!home) {
         return;
       }
-      const { bounds, frame } = context.store.get();
+      const { bounds } = context.store.get();
+      const free = freeFor(home);
       const zoom = homeZoom(
         home,
-        frame,
+        free,
         viewport.get().zoom,
         HOME_ZOOM,
         fitPadding(),
         { minZoom: context.options().minZoom ?? DEFAULT_MIN_ZOOM }
       );
-      viewport.setViewport(homeView(bounds, home, frame, zoom, fitPadding()));
+      viewport.setViewport(
+        inFrame(homeView(bounds, home, free, zoom, fitPadding()), free)
+      );
     };
 
     const startNow = (): void => {
-      const { bounds, frame } = context.store.get();
+      const { bounds } = context.store.get();
+      const frame = freeFor(bounds);
       const options = context.options();
       if (options.startsWhole === true) {
         fitNow();
@@ -533,12 +604,13 @@ export const canvas = definePrimitive({
         fitMaxZoom: options.fitMaxZoom ?? options.maxZoom ?? DEFAULT_MAX_ZOOM,
         frame,
         home: options.home,
+        near: options.near,
         minZoom: options.minZoom ?? DEFAULT_MIN_ZOOM,
+        opening: options.opening ?? OPENING_ZOOM,
         padding: fitPadding(),
-        reading: HOME_ZOOM,
       });
       if (start) {
-        viewport.setViewport(start);
+        viewport.setViewport(inFrame(start, frame));
       } else {
         fitNow();
       }
@@ -567,13 +639,7 @@ export const canvas = definePrimitive({
           return;
         }
         shown = { frame, viewport: view };
-        context.options().onView?.({
-          bottom: (frame.height - view.y) / view.zoom,
-          left: -view.x / view.zoom,
-          right: (frame.width - view.x) / view.zoom,
-          top: -view.y / view.zoom,
-          zoom: view.zoom,
-        });
+        context.options().onView?.(viewOf(frame, view));
       })
     );
 
@@ -626,6 +692,33 @@ export const canvas = definePrimitive({
       watchOut();
     };
 
+    /**
+     * A button or a key holds somebody in their place, and brings them in
+     * whole where they would grow over the edge.
+     */
+    const zoomHeld = (factor: number): void => {
+      const { frame, viewport: view } = context.store.get();
+      const root = context.element("root")?.getBoundingClientRect();
+      const held = context.options().zoomAround?.(viewOf(frame, view));
+      if (!(root && held)) {
+        zoomBy(factor);
+        return;
+      }
+      const x = (held.left + held.right) / 2;
+      const y = (held.top + held.bottom) / 2;
+      laid = null;
+      glide(() => {
+        viewport.zoomBy(factor, {
+          x: root.left + x * view.zoom + view.x,
+          y: root.top + y * view.zoom + view.y,
+        });
+        viewport.setViewport(
+          keepIn(viewport.get(), held, freeFor(held), HELD_PADDING)
+        );
+      });
+      watchOut();
+    };
+
     const coast = (velocity: Velocity): void => {
       let speed: Velocity | null = velocity;
       let before = performance.now();
@@ -642,6 +735,32 @@ export const canvas = definePrimitive({
         coasting = requestAnimationFrame(frame);
       };
       coasting = requestAnimationFrame(frame);
+    };
+
+    const zoomIn = (): void => {
+      zoomHeld(ZOOM_STEP);
+    };
+    const zoomOut = (): void => {
+      const { onZoomedOut } = context.options();
+      const isWhole = viewport.get().zoom <= wholeZoom() * WHOLE_SLACK;
+      if (onZoomedOut && isWhole) {
+        onZoomedOut();
+        return;
+      }
+      zoomHeld(1 / ZOOM_STEP);
+    };
+    const fit = (): void => {
+      glide(() => {
+        lay(fitNow);
+      });
+    };
+    /** The keys of the buttons; a picture has its own (`viewport.keydown`). */
+    const byKey: Partial<Record<string, () => void>> = {
+      "+": zoomIn,
+      "-": zoomOut,
+      "0": fit,
+      "=": zoomIn,
+      _: zoomOut,
     };
 
     return {
@@ -682,11 +801,7 @@ export const canvas = definePrimitive({
         // Placed, not thrown: letting go of the minimap does not run out.
         dragTrail = [];
       },
-      fit: () => {
-        glide(() => {
-          lay(fitNow);
-        });
-      },
+      fit,
       start: () => {
         glide(() => {
           lay(startNow);
@@ -794,7 +909,8 @@ export const canvas = definePrimitive({
       },
       roving,
       reveal: (rect: CanvasRect): void => {
-        const { frame } = context.store.get();
+        const { frame: all } = context.store.get();
+        const frame = freeFor(rect);
         const { zoom } = viewport.get();
         const fits =
           (rect.right - rect.left) * zoom + 2 * REVEAL_PADDING <= frame.width &&
@@ -805,14 +921,22 @@ export const canvas = definePrimitive({
             // Not a move of the user's: those end a glide.
             viewport.reveal(
               rect,
-              { padding: REVEAL_PADDING },
+              {
+                padding: {
+                  bottom:
+                    all.height - frame.top - frame.height + REVEAL_PADDING,
+                  left: frame.left + REVEAL_PADDING,
+                  right: all.width - frame.left - frame.width + REVEAL_PADDING,
+                  top: frame.top + REVEAL_PADDING,
+                },
+              },
               { reason: "imperative" }
             );
           });
         }
       },
       show: (rect: CanvasRect, zoom: number): void => {
-        const { frame } = context.store.get();
+        const frame = freeFor(rect);
         const { maxZoom = DEFAULT_MAX_ZOOM } = context.options();
         // Whoever is closer already stays there, if the box fits.
         const now = Math.min(
@@ -821,9 +945,10 @@ export const canvas = definePrimitive({
         );
         const near = Math.min(maxZoom, Math.max(zoom, now));
         glide(() => {
-          viewport.setViewport(closeView(rect, frame, near, REVEAL_PADDING), {
-            reason: "imperative",
-          });
+          viewport.setViewport(
+            inFrame(closeView(rect, frame, near, REVEAL_PADDING), frame),
+            { reason: "imperative" }
+          );
         });
       },
       settle: () => {
@@ -904,7 +1029,7 @@ export const canvas = definePrimitive({
       },
       zoomAt: (at: ScreenPoint): void => {
         if (!isPicture()) {
-          zoomBy(DOUBLE_PRESS_ZOOM, at);
+          zoomBy(ZOOM_STEP, at);
         } else if (context.store.get().whole) {
           zoomBy(PICTURE_PRESS_ZOOM, at);
         } else {
@@ -913,18 +1038,26 @@ export const canvas = definePrimitive({
           });
         }
       },
-      zoomIn: () => {
-        zoomBy(ZOOM_STEP);
-      },
-      zoomOut: () => {
-        const { onZoomedOut } = context.options();
-        const isWhole = viewport.get().zoom <= wholeZoom() * WHOLE_SLACK;
-        if (onZoomedOut && isWhole) {
-          onZoomedOut();
-          return;
+      /** `+`, `−` and `0` do what the buttons do, and say so. */
+      zoomByKey: (event: KeyboardEvent): boolean => {
+        const run = byKey[event.key];
+        const isOurs =
+          !(event.defaultPrevented || isPicture()) &&
+          !(event.altKey || event.ctrlKey || event.metaKey) &&
+          (event.target === context.element("root") || inWorld(event.target));
+        if (!run || !isOurs) {
+          return false;
         }
-        zoomBy(1 / ZOOM_STEP);
+        run();
+        announce(
+          context
+            .options()
+            .zoomMessage(Math.round(viewport.get().zoom * PERCENT))
+        );
+        return true;
       },
+      zoomIn,
+      zoomOut,
     };
   },
   live: ["viewport", "bounds", "frame", "gliding", "moving"],
@@ -932,13 +1065,17 @@ export const canvas = definePrimitive({
   options: {
     bounds: "value",
     controller: "value",
+    covers: "action",
     fitMaxZoom: "number",
     fitPadding: "number",
     full: "boolean",
     home: "value",
+    near: "value",
     itemMove: "action",
     maxZoom: "number",
     minZoom: "number",
+    opening: "value",
+    zoomAround: "action",
     onBackgroundPress: "callback",
     onWorldPress: "callback",
     onHold: "callback",
@@ -1186,6 +1323,8 @@ export const canvas = definePrimitive({
             event.preventDefault();
             api.home();
           } else if (event.target === el && api.panByKey(event)) {
+            event.preventDefault();
+          } else if (api.zoomByKey(event)) {
             event.preventDefault();
           } else if (event.target === el || api.isZoomKey(event)) {
             api.viewport.keydown(event);

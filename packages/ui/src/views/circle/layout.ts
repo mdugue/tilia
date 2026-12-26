@@ -54,6 +54,8 @@ export interface CircleLayout {
   extent: number;
   /** How far the cards reach from the person, sideways and up and down. */
   reach: { x: number; y: number };
+  /** The same sideways, for the cards alone and not the rings. */
+  widest: number;
 }
 
 /**
@@ -245,5 +247,6 @@ export const circleLayout = (
   }
   // The outermost orbit, with the cards on it, is where the drawing ends.
   const reach = { x: rx + CARD_HALF, y: rx / ASPECT + CARD_HALF_HEIGHT };
-  return { extent: reach.x, members: placed, radii, reach };
+  const widest = Math.max(0, ...placed.map(({ x }) => Math.abs(x))) + CARD_HALF;
+  return { extent: reach.x, members: placed, radii, reach, widest };
 };

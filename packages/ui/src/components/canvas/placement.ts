@@ -6,6 +6,20 @@ export interface Frame {
   width: number;
 }
 
+/** The part of the frame that nothing lies over, from its corner. */
+export interface FreeFrame extends Frame {
+  left: number;
+  top: number;
+}
+
+/** How a view opens whose content may be too large to be read whole. */
+export interface OpeningZoom {
+  /** Around the home box, where the whole would be too small. */
+  around: number;
+  /** The least zoom at which the whole can be read. */
+  whole: number;
+}
+
 /** Zooms between which a person on a canvas can be read. */
 export interface ReadingZoom {
   max: number;
@@ -38,6 +52,100 @@ export const zoomToFit = (
     (frame.width - HALF * padding) / Math.max(widthOf(rect), 1),
     (frame.height - HALF * padding) / Math.max(heightOf(rect), 1)
   );
+
+/**
+ * What is left of the frame beside or above what lies over it (a card, the
+ * tools at the foot of a phone): of the sides there are, the one where the
+ * content gets largest. `covers` are measured from the corner of the frame.
+ */
+export const freeFrame = (
+  frame: Frame,
+  covers: readonly CanvasRect[],
+  content: CanvasRect,
+  padding: number
+): FreeFrame => {
+  let free: FreeFrame = { ...frame, left: 0, top: 0 };
+  for (const cover of covers) {
+    const { height, left, top, width } = free;
+    const right = left + width;
+    const bottom = top + height;
+    const isClear =
+      cover.left >= right ||
+      cover.right <= left ||
+      cover.top >= bottom ||
+      cover.bottom <= top;
+    if (isClear) {
+      continue;
+    }
+    const sides: FreeFrame[] = [
+      { height, left, top, width: cover.left - left },
+      { height, left: cover.right, top, width: right - cover.right },
+      { height: cover.top - top, left, top, width },
+      { height: bottom - cover.bottom, left, top: cover.bottom, width },
+    ];
+    let best = free;
+    let largest = 0;
+    for (const side of sides) {
+      const zoom = zoomToFit(content, side, padding);
+      if (zoom > largest) {
+        best = side;
+        largest = zoom;
+      }
+    }
+    free = best;
+  }
+  return free;
+};
+
+/** A view of the free part, told from the corner of the frame. */
+export const inFrame = (
+  { x, y, zoom }: Viewport,
+  { left, top }: FreeFrame
+): Viewport => ({ x: x + left, y: y + top, zoom });
+
+/** The offset along one axis that brings `from` to `to` in, if it fits. */
+const bringIn = (
+  offset: number,
+  from: number,
+  to: number,
+  zoom: number,
+  start: number,
+  size: number
+): number => {
+  if ((to - from) * zoom > size) {
+    return start + size / HALF - ((from + to) / HALF) * zoom;
+  }
+  return Math.max(
+    start - from * zoom,
+    Math.min(start + size - to * zoom, offset)
+  );
+};
+
+/** The view moved just so far that `rect` is free in it, `padding` apart. */
+export const keepIn = (
+  { x, y, zoom }: Viewport,
+  rect: CanvasRect,
+  { height, left, top, width }: FreeFrame,
+  padding: number
+): Viewport => ({
+  x: bringIn(
+    x,
+    rect.left,
+    rect.right,
+    zoom,
+    left + padding,
+    width - HALF * padding
+  ),
+  y: bringIn(
+    y,
+    rect.top,
+    rect.bottom,
+    zoom,
+    top + padding,
+    height - HALF * padding
+  ),
+  zoom,
+});
 
 /**
  * The offset along one axis at which content from `from` to `to` (canvas
@@ -147,16 +255,18 @@ export interface StartOptions {
   bounds: CanvasRect;
   frame: Frame;
   home?: CanvasRect;
+  /** Who belongs to it: in view as well, as long as they can be read. */
+  near?: CanvasRect;
   /** Fitting the whole content zooms in no further than this. */
   fitMaxZoom: number;
   minZoom: number;
   padding: number;
-  reading: ReadingZoom;
+  opening: OpeningZoom;
 }
 
 /**
  * Where a view starts when the whole content is too large to be read
- * (many generations, a phone): at a zoom at which the persons can be read,
+ * (many generations, a phone): at a zoom at which the persons have names,
  * with the home box whole and as much of the rest of the tree as fits
  * around it. `null` when the view starts with the whole content fitted.
  */
@@ -166,8 +276,9 @@ export const startView = ({
   frame,
   home,
   minZoom,
+  near,
+  opening,
   padding,
-  reading,
 }: StartOptions): Viewport | null => {
   // A frame without room inside its padding has nothing to place in yet.
   const room = frame.width > HALF * padding && frame.height > HALF * padding;
@@ -175,12 +286,15 @@ export const startView = ({
     return null;
   }
   const whole = Math.min(fitMaxZoom, zoomToFit(bounds, frame, padding));
-  if (!home || whole >= reading.min) {
+  if (!home || whole >= opening.whole) {
     return null;
   }
+  const middle =
+    near && zoomToFit(near, frame, padding) >= opening.whole ? near : home;
   const zoom = Math.max(
     whole,
-    homeZoom(home, frame, reading.min, reading, padding, { minZoom })
+    minZoom,
+    Math.min(opening.around, zoomToFit(middle, frame, padding))
   );
-  return homeView(bounds, home, frame, zoom, padding);
+  return homeView(bounds, middle, frame, zoom, padding);
 };

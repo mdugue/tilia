@@ -13,7 +13,7 @@ const viewAt = (left: number, zoom: number): CanvasView => ({
 
 describe("how much of a person there is to see", () => {
   test("more room shows more, step by step", () => {
-    expect([5, 30, 60, 100].map(nearnessOf)).toEqual([
+    expect([5, 20, 60, 100].map(nearnessOf)).toEqual([
       "dot",
       "face",
       "first-name",

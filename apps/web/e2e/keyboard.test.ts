@@ -181,6 +181,25 @@ e2e("the arrow keys go through the generations of a fan", async (app) => {
   await expect(chartPerson(chart, SABINE)).toBeFocused();
 });
 
+e2e("+ holds the person in the middle, 0 shows everybody", async (app) => {
+  const page = await openRoute(
+    app,
+    `/family/pedigree/${app.demo.personId(SABINE)}`,
+    t("shell:nav.family")
+  );
+  const chart = await chartOfSabine(page, "fan:chart.pedigreeTitle");
+  const eldest = chart.getByRole("link").last();
+  await expect(eldest).toBeInViewport({ ratio: 0.99 });
+
+  for (let step = 0; step < 4; step += 1) {
+    await page.keyboard.press("+");
+  }
+  await expect(eldest).not.toBeInViewport();
+  await expect(chartPerson(chart, SABINE)).toBeInViewport({ ratio: 0.99 });
+  await page.keyboard.press("0");
+  await expect(eldest).toBeInViewport({ ratio: 0.99 });
+});
+
 e2e("the arrow keys go through the generations of a pedigree", async (app) => {
   const page = await openRoute(
     app,

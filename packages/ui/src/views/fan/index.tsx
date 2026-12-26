@@ -62,6 +62,7 @@ export const ChartSource = ({
         places,
         labels,
         noteOf,
+        tg("canvas.home"),
         // Pedigree collapse is the exception; it is only shown where it occurs.
         implex.summary.known > implex.summary.distinct ? (
           <>
@@ -73,7 +74,7 @@ export const ChartSource = ({
           </>
         ) : null
       ),
-    [drawing, implex, labels, noteOf, places, rootId, t]
+    [drawing, implex, labels, noteOf, places, rootId, t, tg]
   );
   usePicture(picture, onPicture);
   return null;

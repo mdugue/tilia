@@ -7,6 +7,7 @@ import { usePale } from "../family/lit";
 import { tintStyle } from "../family/person-box";
 import type { Life } from "../family/rows";
 import type { Tint } from "../family/tints";
+import { CARRIES } from "../tree/carry";
 import { EDGE } from "./layout";
 import type { Scale } from "./layout";
 import { isNameBefore } from "./rows";
@@ -59,6 +60,7 @@ export const LifeBar = ({
     <HoverCardTrigger
       {...link}
       {...pale}
+      {...{ [CARRIES]: personId }}
       className="urahn-life"
       controller={personCard}
       data-inside={isInside ? "" : undefined}
