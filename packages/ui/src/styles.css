@@ -4668,7 +4668,8 @@ html[data-reveal-keys] [data-keys]::after {
 :is([data-around="called"], [data-around="field"]) .urahn-union {
   width: 0.625rem;
   height: 0.625rem;
-  margin: 0.8125rem;
+  /* In the middle of its place, which stays as it is for the handle below. */
+  inset: 0.8125rem;
   border: 0;
   background: var(--ui-input);
 
