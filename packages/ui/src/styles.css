@@ -3313,9 +3313,13 @@ html[data-full-view] {
   display: none;
 }
 
-/* Content that is worked out after its page is there (a tree layout). */
+/*
+ * Content that is worked out after its page is there (a tree layout). It must
+ * not hold its last frame: Chromium then sometimes leaves the names of the fan
+ * undrawn, where the box around them faded in at the same time.
+ */
 .urahn-appear {
-  animation: var(--urahn-fade) var(--vt-ease-out) both vt-fade-in;
+  animation: var(--urahn-fade) var(--vt-ease-out) backwards vt-fade-in;
 }
 
 /* A note about work that is usually over before anyone could read it. */
