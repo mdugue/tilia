@@ -24,10 +24,6 @@ interface GraphViewState extends GraphSettings {
   unionId: string | null;
   /** The person of the tree's address the union was picked on. */
   unionOf: string | null;
-  /** The person node under the pointer. */
-  hoveredId: string | null;
-  /** The person node that holds the keyboard focus. */
-  focusedId: string | null;
   /** Phone: the focus person whose details sheet is up. */
   detailsOf: string | null;
 }
@@ -86,8 +82,6 @@ export const useGraphView = create<GraphViewState>(() => ({
   ...parseSettings(settingsStorage.get()),
   anchorNodeId: null,
   detailsOf: null,
-  focusedId: null,
-  hoveredId: null,
   unionId: null,
   unionOf: null,
 }));
@@ -214,18 +208,16 @@ export const resetBranches = (): void => {
 
 /**
  * The tree of `rootId` is shown now. What was of the moment on another
- * person's tree (the pressed union, the open sheet, the pointed node, the
+ * person's tree (the pressed union, the open sheet, the
  * node to hold in place) is forgotten, so it does not come back when
  * that tree is shown again.
  */
-export const startTree = (rootId: string): void => {
+export const startTree = (rootId: string | null): void => {
   const { detailsOf, unionId, unionOf } = useGraphView.getState();
-  const same = unionOf === rootId;
+  const same = rootId !== null && unionOf === rootId;
   useGraphView.setState({
     anchorNodeId: null,
     detailsOf: detailsOf === rootId ? detailsOf : null,
-    focusedId: null,
-    hoveredId: null,
     unionId: same ? unionId : null,
     unionOf: same ? unionOf : null,
   });
@@ -261,31 +253,3 @@ export const useSelectedUnion = (): string | null => {
 export const setDetailsOpen = (detailsOf: string | null): void => {
   useGraphView.setState({ detailsOf });
 };
-
-type Pointing = "hoveredId" | "focusedId";
-
-/**
- * Marks the node the pointer (`hoveredId`) or the keyboard (`focusedId`)
- * is on, or takes that back when it leaves. The two are kept apart, so
- * the pointer passing by does not take the mark from the focused node.
- */
-export const setPointed = (by: Pointing, nodeId: string, on: boolean): void => {
-  if (on) {
-    useGraphView.setState({ [by]: nodeId });
-  } else if (useGraphView.getState()[by] === nodeId) {
-    // Otherwise it was left after the next one was already entered.
-    useGraphView.setState({ [by]: null });
-  }
-};
-
-const among = (shown: ReadonlySet<string>, id: string | null): string | null =>
-  id !== null && shown.has(id) ? id : null;
-
-/**
- * The node among `shown` that is pointed at: the pointer comes before the
- * keyboard.
- */
-export const usePointed = (shown: ReadonlySet<string>): string | null =>
-  useGraphView(
-    (state) => among(shown, state.hoveredId) ?? among(shown, state.focusedId)
-  );

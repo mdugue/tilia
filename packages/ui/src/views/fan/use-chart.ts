@@ -1,26 +1,22 @@
 import { ahnentafel, ancestorTerm, implexStats } from "@urahn/core";
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 
 import { useLocale, useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
 import { useTreeEditing } from "../tree/root";
-import { computeFanLayout } from "./layout/fan";
 import { occurrencesOf, summarizeImplex } from "./layout/implex";
 import { ROOT_SOSA, slotGeneration } from "./layout/nav";
-import { computePedigreeLayout } from "./layout/pedigree";
 import { buildChartLabels } from "./model";
 import { generationsIn, MOST_GENERATIONS } from "./reach";
 import type { ChartMode } from "./reach";
-import { buildFanScene } from "./scene/fan-scene";
-import { buildPedigreeScene } from "./scene/pedigree-scene";
 
 interface ChartRequest {
   rootId: string;
   mode: ChartMode;
 }
 
-/** Everything the chart modes show, derived from the snapshot. */
+/** What the ancestor charts show, derived from the snapshot. */
 export const useChart = ({ rootId, mode }: ChartRequest) => {
   const { t } = useTranslation("fan");
   const snapshot = useSnapshot();
@@ -56,21 +52,6 @@ export const useChart = ({ rootId, mode }: ChartRequest) => {
       }),
     [snapshot, slots, generations, pedigree, rootName, locale, t]
   );
-  const scene = useMemo(
-    () =>
-      pedigree
-        ? buildPedigreeScene(
-            computePedigreeLayout(slots, generations, places),
-            chartLabels,
-            places
-          )
-        : buildFanScene(
-            computeFanLayout(slots, generations),
-            chartLabels,
-            places
-          ),
-    [slots, generations, pedigree, places, chartLabels]
-  );
   const implex = useMemo(
     () => ({
       stats: implexStats(snapshot, rootId, generations),
@@ -85,26 +66,29 @@ export const useChart = ({ rootId, mode }: ChartRequest) => {
    * to the root, and where else they appear. `null` for the root and for
    * an empty slot.
    */
-  const noteOf = (sosa: number): string | null => {
-    const personId = slots[sosa] ?? null;
-    if (personId === null || sosa === ROOT_SOSA) {
-      return null;
-    }
-    const sex = snapshot.persons.get(personId)?.sex ?? "U";
-    const numbers = occurrences.get(personId) ?? [sosa];
-    return [
-      `${t("detail.sosa")}\u00A0${sosa}`,
-      ancestorTerm(slotGeneration(sosa), sex, locale),
-      numbers.length > 1
-        ? t("detail.occurrences", {
-            count: numbers.length,
-            numbers: numbers.join(", "),
-          })
-        : "",
-    ]
-      .filter(Boolean)
-      .join(" · ");
-  };
+  const noteOf = useCallback(
+    (sosa: number): string | null => {
+      const personId = slots[sosa] ?? null;
+      if (personId === null || sosa === ROOT_SOSA) {
+        return null;
+      }
+      const sex = snapshot.persons.get(personId)?.sex ?? "U";
+      const numbers = occurrences.get(personId) ?? [sosa];
+      return [
+        `${t("detail.sosa")}\u00A0${sosa}`,
+        ancestorTerm(slotGeneration(sosa), sex, locale),
+        numbers.length > 1
+          ? t("detail.occurrences", {
+              count: numbers.length,
+              numbers: numbers.join(", "),
+            })
+          : "",
+      ]
+        .filter(Boolean)
+        .join(" · ");
+    },
+    [locale, occurrences, slots, snapshot, t]
+  );
 
-  return { implex, noteOf, scene };
+  return { generations, implex, labels: chartLabels, noteOf, places, slots };
 };

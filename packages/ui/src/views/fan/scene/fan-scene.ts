@@ -2,6 +2,7 @@ import { closeUp, FAN_GAP } from "../layout/fan";
 import { polar, toDegrees } from "../layout/geometry";
 import { fitText } from "../layout/text";
 import type {
+  Bounds,
   FanLayout,
   FanSegment,
   TextLine,
@@ -10,15 +11,16 @@ import type {
 import { BADGE_RADIUS } from "../paint";
 import { CIRCLE_TAB_HEIGHT, circleRow } from "./circle";
 import { num } from "./format";
-import { shapePath } from "./shape";
-import type { SceneShape } from "./shape";
+import { arcPath } from "./shape";
+import type { ArcShape } from "./shape";
 import type {
   ChartLabels,
-  ChartScene,
+  FanScene,
   SceneCircle,
-  SceneVariant,
+  SceneGuide,
   SceneNode,
   SceneText,
+  SlotContent,
   SlotLabel,
 } from "./types";
 
@@ -36,10 +38,9 @@ const middleOf = (segment: FanSegment) => ({
   radius: (segment.innerRadius + segment.outerRadius) / HALF,
 });
 
-const shapeOf = (segment: FanSegment): SceneShape => ({
+const shapeOf = (segment: FanSegment): ArcShape => ({
   endAngle: segment.endAngle,
   innerRadius: segment.innerRadius,
-  kind: "arc",
   outerRadius: segment.outerRadius,
   scale: segment.scale,
   startAngle: segment.startAngle,
@@ -229,7 +230,7 @@ const circleAt = (
   };
 };
 
-const closeUpOf = (segment: FanSegment, label: SlotLabel): SceneVariant => {
+const closeUpOf = (segment: FanSegment, label: SlotLabel): SlotContent => {
   const { face, placement } = closeUp(segment, label.hasFace);
   return {
     avatar: face && {
@@ -241,31 +242,63 @@ const closeUpOf = (segment: FanSegment, label: SlotLabel): SceneVariant => {
   };
 };
 
+/** The box around a slot: its corners, and where its edge is furthest out. */
+const boundsOf = ({
+  endAngle,
+  innerRadius,
+  outerRadius,
+  startAngle,
+}: ArcShape): Bounds => {
+  const corners = [startAngle, endAngle].flatMap((angle) => [
+    polar(innerRadius, angle),
+    polar(outerRadius, angle),
+  ]);
+  const quarter = Math.PI / HALF;
+  for (
+    let turn = Math.ceil(startAngle / quarter);
+    turn * quarter <= endAngle;
+    turn += 1
+  ) {
+    corners.push(polar(outerRadius, turn * quarter));
+  }
+  const xs = corners.map(({ x }) => x);
+  const ys = corners.map(({ y }) => y);
+  const minX = Math.min(...xs);
+  const minY = Math.min(...ys);
+  return {
+    height: Math.max(...ys) - minY,
+    minX,
+    minY,
+    width: Math.max(...xs) - minX,
+  };
+};
+
 const toNode = (segment: FanSegment, labels: ChartLabels): SceneNode => {
   const label =
     segment.personId === null ? undefined : labels.slots.get(segment.sosa);
   const shape = shapeOf(segment);
   return {
-    avatar: null,
-    badge:
-      segment.badge && segment.implex
-        ? { ...segment.badge, text: `${segment.implex.occurrences}×` }
-        : null,
+    box: boundsOf(shape),
     childId: segment.personId === null ? segment.childId : null,
-    circle: circleAt(segment, label),
-    closeUp: label ? () => closeUpOf(segment, label) : null,
-    fromAfar: null,
-    d: shapePath(shape),
-    implexGroup: segment.implex?.group ?? null,
     label: label?.aria ?? labels.addParent(segment.childId),
     personId: segment.personId,
-    sex: label?.sex ?? null,
-    scale: segment.scale,
-    shape,
+    slot: {
+      avatar: null,
+      badge:
+        segment.badge && segment.implex
+          ? { ...segment.badge, text: `${segment.implex.occurrences}×` }
+          : null,
+      circle: circleAt(segment, label),
+      closeUp: label ? () => closeUpOf(segment, label) : null,
+      d: arcPath(shape),
+      implexGroup: segment.implex?.group ?? null,
+      sex: label?.sex ?? null,
+      shape,
+      texts: label
+        ? personTexts(segment, segment.textPlacement, label)
+        : plusText(segment),
+    },
     sosa: segment.sosa,
-    texts: label
-      ? personTexts(segment, segment.textPlacement, label)
-      : plusText(segment),
   };
 };
 
@@ -295,7 +328,7 @@ interface GuideRun {
 }
 
 /** One guide per stretch of left-out slots, along the outer edge of the cards. */
-const guides = (layout: FanLayout, places: boolean): ChartScene["links"] => {
+const guides = (layout: FanLayout, places: boolean): SceneGuide[] => {
   const runs: GuideRun[] = [];
   let open = false;
   for (const segment of layout.segments) {
@@ -330,13 +363,10 @@ export const buildFanScene = (
   layout: FanLayout,
   labels: ChartLabels,
   places: boolean
-): ChartScene => ({
+): FanScene => ({
   bounds: layout.bounds,
-  description: labels.description,
-  kind: "fan",
-  links: guides(layout, places),
+  guides: guides(layout, places),
   nodes: layout.segments
     .filter((segment) => isDrawn(segment, places))
     .map((segment) => toNode(segment, labels)),
-  title: labels.title,
 });

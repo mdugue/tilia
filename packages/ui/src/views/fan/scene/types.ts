@@ -1,9 +1,9 @@
 import type { Sex } from "@urahn/core";
 
 import type { CircleSize } from "../../person/circle";
-import type { Bounds, Point } from "../layout/types";
+import type { Bounds } from "../layout/types";
 import type { CircleRow } from "./circle";
-import type { SceneShape } from "./shape";
+import type { ArcShape } from "./shape";
 
 /** Display strings of one filled slot, by Sosa number. */
 export interface SlotLabel {
@@ -37,8 +37,6 @@ interface SceneTextBase {
   fontSize: number;
   bold: boolean;
   muted: boolean;
-  /** As the name in the box of a person: neither light nor bold. */
-  medium?: boolean;
   /** The sex dot leads this line, as it follows the name everywhere. */
   dot?: boolean;
 }
@@ -78,61 +76,50 @@ export interface SceneBadge {
   text: string;
 }
 
-/** What a slot shows instead when it is large or small on screen. */
-export interface SceneVariant {
+/** What a slot shows of its person: close up more, in smaller letters. */
+export interface SlotContent {
   avatar: SceneAvatar | null;
   texts: SceneText[];
 }
 
-/** One drawable, selectable slot of a chart. */
-export interface SceneNode {
-  sosa: number;
-  personId: string | null;
-  /** Set on empty slots: the person a new parent would be added to. */
-  childId: string | null;
+/** A bent card of the fan: what a person's box is in the other trees. */
+export interface BentSlot extends SlotContent {
   /** Outline as SVG path data. */
   d: string;
-  /** The same outline as numbers: what a change of the root person moves. */
-  shape: SceneShape;
+  /** The same outline as numbers: what a motion bends. */
+  shape: ArcShape;
   sex: Sex | null;
   /** Index of the pedigree-collapse group, `null` for unique ancestors. */
   implexGroup: number | null;
   badge: SceneBadge | null;
   circle: SceneCircle | null;
-  avatar: SceneAvatar | null;
-  texts: SceneText[];
-  /** Worked out when it is asked for; `null` where there is no more to show. */
-  closeUp: (() => SceneVariant) | null;
-  /** The same for a box too small for all of its lines. */
-  fromAfar: (() => SceneVariant) | null;
-  /** How large its text and its lines are: 1 near the root. */
-  scale: number;
+  /** Worked out when it is asked for; none on an empty place. */
+  closeUp: (() => SlotContent) | null;
+}
+
+/** A slot of the fan: a person, or a place for a parent. */
+export interface SceneNode {
+  sosa: number;
+  personId: string | null;
+  /** Set on empty slots: the person a new parent would be added to. */
+  childId: string | null;
+  slot: BentSlot;
+  /** The box around it, in canvas units. */
+  box: Bounds;
   label: string;
 }
 
-/**
- * Renderer-independent description of a chart: everything is resolved to
- * path data and positioned, truncated text. The chart canvas draws exactly
- * this.
- */
-export interface ChartScene {
-  kind: "fan" | "pedigree";
+/** Renderer-independent description of a fan, positioned and truncated. */
+export interface FanScene {
   bounds: Bounds;
-  title: string;
-  description: string;
   nodes: SceneNode[];
-  /** Connector lines as path data. */
-  links: SceneLink[];
+  /** Ring stretches without a slot, as path data. */
+  guides: SceneGuide[];
 }
 
-export interface SceneLink {
+export interface SceneGuide {
   id: string;
   d: string;
-  /** As fine as the slot it leads to. */
-  scale?: number;
-  /** Pedigree: the slot the line leads to and its four corner points. */
-  toSosa?: number;
-  points?: Point[];
 }
 
 export const HATCH_VARIANTS = 4;

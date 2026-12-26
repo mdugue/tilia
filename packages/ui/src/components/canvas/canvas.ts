@@ -78,6 +78,13 @@ export interface CanvasController {
    * (`startView`): a tree that grows to one side has its person at the edge.
    */
   start: () => void;
+  /** The same at once, for a picture that moves its own parts there. */
+  place: () => void;
+  /**
+   * What the frame shows this very moment, also while a glide is under way;
+   * `x` and `y` are where the picture's origin is in the frame, in pixels.
+   */
+  view: () => CanvasView & ScreenPoint;
   /** Glides to the `home` box, if the canvas has one. */
   home: () => void;
   /**
@@ -684,6 +691,29 @@ export const canvas = definePrimitive({
         glide(() => {
           lay(startNow);
         });
+      },
+      place: () => {
+        stopCoast();
+        context.store.set({ gliding: false });
+        lay(startNow);
+      },
+      view: () => {
+        const { frame, gliding } = context.store.get();
+        const world = context.element("world");
+        const at = { ...viewport.get() };
+        if (gliding && world) {
+          const now = new DOMMatrix(getComputedStyle(world).transform);
+          at.x = now.e;
+          at.y = now.f;
+          at.zoom = now.a;
+        }
+        return {
+          ...at,
+          bottom: (frame.height - at.y) / at.zoom,
+          left: -at.x / at.zoom,
+          right: (frame.width - at.x) / at.zoom,
+          top: -at.y / at.zoom,
+        };
       },
       /** A press takes hold of the view: whatever still moved it stops. */
       grab: (): void => {

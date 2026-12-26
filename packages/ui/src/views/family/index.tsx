@@ -19,6 +19,7 @@ import { useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
 import {
   isEditableLens,
+  isTreeForm,
   lensOf,
   navigate,
   needsPerson,
@@ -51,22 +52,10 @@ import { FamilyFilterProvider, useFamilyFilter } from "./filter";
 import { LitPersons } from "./lit";
 import { YearBar } from "./year-bar";
 
-// ELK on one side, D3 on the other: each loads on demand.
-const GraphPage = lazy(async () => {
-  const module = await import("../graph");
-  return { default: module.GraphPage };
-});
-const EveryonePage = lazy(async () => {
-  const module = await import("../everyone");
-  return { default: module.EveryonePage };
-});
-const ChartPage = lazy(async () => {
-  const module = await import("../fan");
-  return { default: module.ChartPage };
-});
-const CirclePage = lazy(async () => {
-  const module = await import("../circle");
-  return { default: module.CirclePage };
+// The pictures load on demand.
+const TreePage = lazy(async () => {
+  const module = await import("../tree/page");
+  return { default: module.TreePage };
 });
 const MapPage = lazy(async () => {
   const module = await import("../tree-map");
@@ -77,9 +66,9 @@ const TimePage = lazy(async () => {
   return { default: module.TimePage };
 });
 
-/** Which page a picture is: the charts share one, so they can glide. */
+/** Which page a picture is: all of the trees share one, so they can glide. */
 const paneOf = (picture: Picture): string =>
-  picture === "fan" || picture === "pedigree" ? "chart" : picture;
+  isTreeForm(picture) ? "tree" : picture;
 
 interface LensProps {
   chrome: LensChrome;
@@ -98,38 +87,30 @@ const LensPane = ({ chrome, picture, rootId }: LensProps) => {
         <PersonsList chrome={chrome} rootId={rootId} />
       );
     }
-    case "all": {
-      return <EveryonePage chrome={chrome} rootId={rootId} />;
-    }
-    case "graph": {
-      // A person who is gone leaves everybody.
-      return rootId === null ? (
-        <EveryonePage chrome={chrome} rootId={null} />
-      ) : (
-        <GraphPage chrome={chrome} focusId={rootId} />
-      );
-    }
     case "map": {
       return <MapPage chrome={chrome} rootId={rootId} />;
     }
     case "time": {
       return <TimePage chrome={chrome} rootId={rootId} />;
     }
+    case "all":
     case "circle":
     case "fan":
+    case "graph":
     case "pedigree": {
       break;
     }
     // no default
   }
-  // The forms of the tree that are drawn around a person.
-  if (rootId === null) {
-    return <ChoosePerson chrome={chrome} form={picture} />;
+  if (rootId !== null) {
+    return <TreePage chrome={chrome} kind={picture} rootId={rootId} />;
   }
-  return picture === "circle" ? (
-    <CirclePage chrome={chrome} rootId={rootId} />
+  // The forms that are drawn around a person ask for one; a person who is
+  // gone leaves everybody.
+  return picture === "all" || picture === "graph" ? (
+    <TreePage chrome={chrome} kind="all" rootId={null} />
   ) : (
-    <ChartPage chrome={chrome} mode={picture} rootId={rootId} />
+    <ChoosePerson chrome={chrome} form={picture} />
   );
 };
 

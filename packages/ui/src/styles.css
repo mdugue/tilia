@@ -4538,6 +4538,82 @@ html[data-reveal-keys] [data-keys]::after {
 }
 
 /*
+ * What a tree is drawn in (ADR 021): one unit of the picture large, at its
+ * origin, so that a place on screen can be read off it.
+ */
+.urahn-picture {
+  --canvas-zoom: inherit;
+
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+}
+
+/*
+ * On the way between a box and a bent card a person is neither: their
+ * outline is drawn beneath (`picture/use-motion.ts`), their own is not.
+ */
+[data-morphing] {
+  content-visibility: visible;
+
+  & .urahn-card {
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+    transition: none;
+  }
+
+  & .urahn-bent :is(.urahn-slot, .urahn-slot-repeated) {
+    visibility: hidden;
+  }
+}
+
+/* Somebody who is among the ancestors more than once. */
+.urahn-hatched {
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid var(--color-warning);
+  border-radius: 0.75rem;
+  background: repeating-linear-gradient(
+    var(--hatch, 45deg),
+    transparent 0 4.6px,
+    color-mix(in srgb, var(--color-warning) 45%, transparent) 4.6px 6px
+  );
+  pointer-events: none;
+
+  &[data-group="1"] {
+    --hatch: 90deg;
+  }
+
+  &[data-group="2"] {
+    --hatch: 135deg;
+  }
+
+  &[data-group="3"] {
+    --hatch: 0deg;
+  }
+}
+
+/* How often, where their lines meet. */
+.urahn-times {
+  position: absolute;
+  inset-block-start: -0.5rem;
+  inset-inline-end: 0.25rem;
+  min-width: 1rem;
+  padding-inline: 0.1875rem;
+  border-radius: 999px;
+  background: var(--color-warning);
+  color: var(--ui-background);
+  font-size: 0.5625rem;
+  font-weight: 600;
+  line-height: 1rem;
+  text-align: center;
+  pointer-events: none;
+}
+
+/*
  * The lines of every tree: as heavy as the picture is large, and no heavier
  * close up than at full size.
  */
@@ -4547,10 +4623,20 @@ html[data-reveal-keys] [data-keys]::after {
   fill: none;
   stroke: var(--ui-input);
   stroke-width: min(1.5px, calc(1.5px / var(--canvas-zoom)));
+
+  /* As fine as the small box it leads to. */
+  & [style*="--scale"] {
+    stroke-width: min(1.5px * var(--scale), 1.5 * var(--hair));
+  }
+}
+
+/* The rings of the fan where nobody stands. */
+.urahn-guides {
+  stroke-opacity: 0.35;
 }
 
 /* On the way between two persons, or in somebody's straight line. */
-.urahn-line-marked {
+.urahn-lines .urahn-line-marked {
   --canvas-zoom: inherit;
 
   stroke: var(--urahn-accent);
@@ -4625,7 +4711,9 @@ html[data-reveal-keys] [data-keys]::after {
 }
 
 /* The zoom moves with the glide, so that who is drawn in it keeps their size. */
-[data-slot="canvas-world"][data-gliding]:has(> .urahn-everyone) {
+[data-slot="canvas-world"][data-gliding]:has(
+    > .urahn-picture > .urahn-everyone
+  ) {
   transition:
     transform var(--urahn-glide) var(--urahn-ease-move),
     --canvas-zoom var(--urahn-glide) var(--urahn-ease-move);
@@ -4759,33 +4847,79 @@ html[data-reveal-keys] [data-keys]::after {
 }
 
 /*
- * A slot of an ancestor chart: a card, and while it is too small to be read
- * a field in the person's colour. Its lines are as fine as it is.
+ * A person in the fan: the card of every tree, bent round the middle
+ * (`fan/bent-card.tsx`). Only its outline takes the pointer.
  */
+.urahn-bent {
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+  pointer-events: none;
+
+  & path {
+    pointer-events: auto;
+  }
+}
+
 .urahn-slot {
   fill: var(--box-fill);
   stroke: var(--box-edge);
   stroke-width: min(1px * var(--scale), 1.25 * var(--hair));
   transition: fill var(--urahn-fade) var(--urahn-ease);
 
-  [data-field] > & {
+  &[data-field],
+  [data-detail="field"] & {
     fill: var(--box-field);
+  }
+
+  .urahn-bent:hover & {
+    stroke: var(--tint);
+  }
+
+  &[data-root],
+  .urahn-bent[aria-current] & {
+    fill: var(--urahn-accent-soft);
+    stroke: var(--urahn-accent);
   }
 }
 
-/* Somebody who is among the ancestors more than once. */
+/* A place for a parent. */
+.urahn-slot-empty {
+  fill: transparent;
+  stroke: var(--ui-input);
+  stroke-width: min(1px * var(--scale), 1.25 * var(--hair));
+  stroke-dasharray: 4 3;
+}
+
 .urahn-slot-repeated {
   stroke: var(--color-warning);
   stroke-width: min(1.5px * var(--scale), 1.5 * var(--hair));
 }
 
-.urahn-chart-lines {
+/*
+ * Drawn along the card, since an outline would go round its box: the focus,
+ * and another place of the person who is pointed at.
+ */
+.urahn-bent .urahn-slot-ring {
   fill: none;
-  stroke: var(--ui-input);
+  stroke: var(--urahn-ring-color);
+  stroke-width: calc(var(--urahn-ring-width) * var(--scale));
+  opacity: 0;
+  pointer-events: none;
+}
 
-  & > path {
-    stroke-width: min(1.5px * var(--scale, 1), 1.5 * var(--hair));
-  }
+.urahn-bent:focus-visible .urahn-slot-ring,
+.urahn-bent[data-elsewhere] .urahn-slot-ring {
+  opacity: 1;
+}
+
+.urahn-bent[data-elsewhere]:not(:focus-visible) .urahn-slot-ring {
+  stroke: var(--urahn-accent);
+}
+
+.urahn-card[data-elsewhere] {
+  border-color: var(--urahn-accent);
 }
 
 .urahn-dot {

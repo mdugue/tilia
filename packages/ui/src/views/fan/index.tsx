@@ -1,71 +1,80 @@
 import { useMemo } from "react";
 
-import { PaneSwap } from "../../components/morph";
-import { Page } from "../../components/page";
+import { missingParent } from "../../components/editors/family-plan";
 import { TermHint } from "../../components/term-hint";
 import { useTranslation } from "../../i18n";
-import type { LensChrome } from "../family/chrome";
-import { PictureTop } from "../family/picture-top";
-import { LifeCard } from "../tree/life-card";
-import { useTreeAhead } from "../tree/root";
-import { useViewMenu } from "../tree/view-menu";
-import { ChartCanvas } from "./chart-canvas";
+import { openSlot } from "../tree/edit";
+import { EmptyPlace } from "../tree/picture/empty-place";
+import { usePicture } from "../tree/picture/use-picture";
+import type { PictureSource } from "../tree/picture/use-picture";
 import { ImplexLegend } from "./implex-legend";
+import { computeFanLayout } from "./layout/fan";
+import { computePedigreeLayout } from "./layout/pedigree";
+import { chartPicture, fanDrawing, pedigreeDrawing } from "./picture";
 import type { ChartMode } from "./reach";
+import { buildFanScene } from "./scene/fan-scene";
 import { useChart } from "./use-chart";
 
-interface ChartPageProps {
-  chrome: LensChrome;
-  mode: ChartMode;
-  rootId: string;
-}
-
 /**
- * Ancestor charts: fan chart and compact pedigree, with every ancestor who is
- * known. What is too small to be read is a field in the person's colour; closer there are names, and closer still faces and whole names.
+ * The ancestors, as a fan or in columns, with everyone who is known. What is
+ * too small to be read is a field in the person's colour; closer there are
+ * names, and closer still faces and whole names.
  */
-export const ChartPage = ({ chrome, mode, rootId }: ChartPageProps) => {
+export const ChartSource = ({
+  mode,
+  onPicture,
+  rootId,
+}: PictureSource & { mode: ChartMode }) => {
   const { t } = useTranslation("fan");
-  const chart = useChart({ mode, rootId });
-  const { nodes } = chart.scene;
-  const shown = useMemo(
-    () => new Set(nodes.flatMap(({ personId }) => personId ?? [])),
-    [nodes]
+  const { t: tg } = useTranslation("graph");
+  const { generations, implex, labels, noteOf, places, slots } = useChart({
+    mode,
+    rootId,
+  });
+  const drawing = useMemo(() => {
+    if (mode === "fan") {
+      const layout = computeFanLayout(slots, generations);
+      return fanDrawing(buildFanScene(layout, labels, places), slots, labels);
+    }
+    return pedigreeDrawing(
+      computePedigreeLayout(slots, generations, places),
+      slots,
+      labels,
+      places
+        ? (key, childId, label) => (
+            <EmptyPlace
+              label={label}
+              onFill={() => {
+                openSlot(missingParent(childId));
+              }}
+              value={key}
+              word={tg("slot.parent")}
+            />
+          )
+        : null
+    );
+  }, [mode, slots, generations, labels, places, tg]);
+  const picture = useMemo(
+    () =>
+      chartPicture(
+        drawing,
+        rootId,
+        places,
+        labels,
+        noteOf,
+        // Pedigree collapse is the exception; it is only shown where it occurs.
+        implex.summary.known > implex.summary.distinct ? (
+          <>
+            <div className="flex items-center text-sm font-medium">
+              {t("implex.title")}
+              <TermHint term="ahnenschwund" />
+            </div>
+            <ImplexLegend stats={implex.stats} summary={implex.summary} />
+          </>
+        ) : null
+      ),
+    [drawing, implex, labels, noteOf, places, rootId, t]
   );
-  // The family graph is one press away: it is laid out by then.
-  useTreeAhead(rootId);
-
-  // Pedigree collapse is the exception; it is only shown where it occurs.
-  const hasImplex = chart.implex.summary.known > chart.implex.summary.distinct;
-
-  const viewMenu = useViewMenu(
-    hasImplex ? (
-      <>
-        <div className="flex items-center text-sm font-medium">
-          {t("implex.title")}
-          <TermHint term="ahnenschwund" />
-        </div>
-        <ImplexLegend
-          stats={chart.implex.stats}
-          summary={chart.implex.summary}
-        />
-      </>
-    ) : null,
-    chrome.actions
-  );
-
-  return (
-    <Page {...chrome} actions={viewMenu.actions} variant="flush">
-      <div className="absolute inset-0 flex">
-        <PaneSwap key={mode}>
-          <div className="relative min-w-0 flex-1">
-            <ChartCanvas noteOf={chart.noteOf} scene={chart.scene} />
-          </div>
-        </PaneSwap>
-        <PictureTop shown={shown} />
-        {viewMenu.floating}
-        <LifeCard personId={rootId} />
-      </div>
-    </Page>
-  );
+  usePicture(picture, onPicture);
+  return null;
 };

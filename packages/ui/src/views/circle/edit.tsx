@@ -7,12 +7,9 @@ import {
   principalEvent,
 } from "@urahn/core";
 import type { ParticipantRole, TreeSnapshot } from "@urahn/core";
-import { PlusIcon } from "lucide-react";
 import { useEffect, useMemo } from "react";
-import type { CSSProperties } from "react";
 import { create } from "zustand";
 
-import { CanvasItem } from "../../components/canvas/canvas-parts";
 import { namesFromText } from "../../components/person-picker/create";
 import { PersonPickerDialog } from "../../components/person-picker/dialog";
 import { useTranslation } from "../../i18n";
@@ -20,6 +17,7 @@ import { yearOfEvent } from "../../lib/event-year";
 import { useLabels } from "../../lib/labels";
 import { change } from "../../lib/run";
 import { useSnapshot } from "../../state/app";
+import { EmptyPlace } from "../tree/picture/empty-place";
 import { useTreeEditing } from "../tree/root";
 
 /*
@@ -202,35 +200,25 @@ const useSlotLabel = (rootId: string) => {
   };
 };
 
-/** A dashed place on the Umfeld's ring: a press opens the person search. */
+/** An empty place on the Umfeld's ring: a press opens the person search. */
 export const SlotCard = ({
   slot,
   rootId,
-  style,
 }: {
   slot: CircleSlot;
   rootId: string;
-  style: CSSProperties;
 }) => {
   const word = useSlotWord()(slot);
   const label = useSlotLabel(rootId)(slot);
   return (
-    <CanvasItem
-      aria-haspopup="dialog"
-      aria-label={label}
-      className="border-input text-muted-foreground hover:border-foreground/50 hover:text-foreground absolute flex items-center justify-center gap-1.5 rounded-xl border border-dashed bg-transparent px-3 text-sm"
-      data-circle-key={slot.key}
-      data-orbit="known"
-      onClick={() => {
+    <EmptyPlace
+      label={label}
+      onFill={() => {
         usePicking.setState({ slot });
       }}
-      style={style}
-      type="button"
       value={slot.key}
-    >
-      <PlusIcon aria-hidden="true" className="size-4 shrink-0" />
-      <span className="truncate">{word}</span>
-    </CanvasItem>
+      word={word}
+    />
   );
 };
 

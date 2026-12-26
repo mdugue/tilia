@@ -69,21 +69,32 @@ const GRAPH_CORNERS = ["bottom-end", "top-end"] as const;
  * union that was pressed. The partners and children of a union stand in
  * the tree beside it and are not repeated.
  */
-export const GraphLifeCard = ({ focusId }: { focusId: string }) => {
+export const TreeLifeCard = ({
+  hasUnions,
+  rootId,
+}: {
+  /** The tree shows unions that can be pressed. */
+  hasUnions: boolean;
+  rootId: string | null;
+}) => {
   const snapshot = useSnapshot();
   const selected = useSelectedUnion();
-  const detailsOpen = useGraphView((state) => state.detailsOf === focusId);
+  const detailsOpen = useGraphView(
+    (state) => rootId !== null && state.detailsOf === rootId
+  );
   const unionId =
-    selected !== null && snapshot.families.has(selected) ? selected : null;
+    hasUnions && selected !== null && snapshot.families.has(selected)
+      ? selected
+      : null;
   return (
     <LifeCard
       corners={GRAPH_CORNERS}
       onClose={closeSheet}
       onOpen={() => {
-        setDetailsOpen(focusId);
+        setDetailsOpen(rootId);
       }}
       open={unionId !== null || detailsOpen}
-      personId={focusId}
+      personId={rootId}
     >
       {unionId === null ? null : <UnionDetails familyId={unionId} />}
     </LifeCard>

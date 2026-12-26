@@ -4,12 +4,12 @@ import type { RefObject } from "react";
 import { prefersReducedMotion } from "../../components/canvas/canvas";
 import { PERSON_ATTRIBUTE } from "../../components/person-card";
 import { glide } from "../../lib/glide";
-import { currentRoute, pictureOf } from "../../state/router";
+import { currentRoute, isTreeForm, pictureOf } from "../../state/router";
 import { appearing, mix, MOTION_LIMIT } from "./glide";
 import type { Point } from "./glide";
 
 /*
- * From one kind of tree to another (family graph, fan chart, pedigree) the
+ * From one view of the family to another (list, tree, map, time) the
  * persons both show keep their identity: each starts where it stood in the
  * old picture and glides to its place in the new one, and what only the
  * new one has appears as they arrive (docs/adr/009). The pictures are
@@ -106,8 +106,14 @@ const remember = (root: Element, to: string): void => {
   }, FRESH_MS);
 };
 
-/** The variant the address names; `null` away from the tree. */
-const variantNow = (): string | null => pictureOf(currentRoute());
+/**
+ * The view the address names; `null` away from the family. All trees are one:
+ * between them `tree/picture/use-motion.ts` moves everybody.
+ */
+const variantNow = (): string | null => {
+  const picture = pictureOf(currentRoute());
+  return picture && isTreeForm(picture) ? "tree" : picture;
+};
 
 /**
  * Where the persons stood in the variant that was just left for this
@@ -170,8 +176,8 @@ const planCarry = (
   const carried: Carried[] = [];
   for (const [personId, person] of persons) {
     const old = places.get(personId);
-    // A node of the graph moves as a whole, with the room around it.
-    const element = person.closest("[data-motion-id]") ?? person;
+    // A person of a tree moves as a whole, with the room around them.
+    const element = person.closest("[data-part]") ?? person;
     if (old && !isFlight(person, old) && isStyled(element)) {
       const now = centreOf(person);
       const scale = scaleOf(element);
