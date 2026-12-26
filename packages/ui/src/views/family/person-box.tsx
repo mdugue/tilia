@@ -1,5 +1,5 @@
 import type { Sex } from "@urahn/core";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import { Morph } from "../../components/morph";
 import type { MorphAt } from "../../components/morph";
@@ -29,9 +29,10 @@ export const PersonBox = ({
   detail = "whole",
   at,
   number,
+  found,
 }: {
   personId: string;
-  name: string;
+  name: ReactNode;
   sex: Sex | undefined;
   /** Their dates, or what they are to somebody. */
   facts: string;
@@ -40,6 +41,8 @@ export const PersonBox = ({
   at?: MorphAt;
   /** Their Kekulé number, in the pictures that count. */
   number?: number;
+  /** Takes the place of the dates, where there is something to say. */
+  found?: ReactNode;
 }) => {
   const labels = useLabels();
   if (detail === "field") {
@@ -59,8 +62,8 @@ export const PersonBox = ({
           </span>
         </Morph>
         {detail === "called" ? null : (
-          <span className="flex items-baseline gap-2">
-            <DatesLine sex={sex} text={facts} />
+          <span className="flex min-w-0 items-baseline gap-2">
+            {found ?? <DatesLine sex={sex} text={facts} />}
             {number === undefined ? null : (
               <span className="text-muted-foreground ms-auto text-[0.625rem] leading-none tabular-nums">
                 {number}

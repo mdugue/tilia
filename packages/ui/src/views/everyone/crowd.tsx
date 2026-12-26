@@ -15,7 +15,6 @@ import { straightLine } from "../tree-map/lives";
 import { CarriedDot } from "../tree/carried-dot";
 import { useArriving } from "../tree/carry";
 import { LEAVING } from "../tree/glide";
-import { useNamed } from "../tree/picture/pointed";
 import { personKey } from "../tree/picture/types";
 import { showInTree, useTreeAround, useTreeHref } from "../tree/root";
 import { dotNear } from "./layout";
@@ -81,14 +80,11 @@ interface PersonDotProps {
 const PersonNearView = ({
   dot: { personId, x, y },
   href,
-  isNamed,
   isRoot,
   leaving,
   nearness,
   tint,
 }: PersonDotProps & {
-  /** Their name is pointed at in the list beside the picture. */
-  isNamed: boolean;
   /** The next picture does not have them. */
   leaving: boolean;
   nearness: Nearness;
@@ -107,7 +103,6 @@ const PersonNearView = ({
       {...link}
       {...pale}
       className={`urahn-near ${nearness === "box" ? "urahn-card" : ""} ${leaving ? LEAVING : ""}`}
-      data-elsewhere={isNamed ? "" : undefined}
       data-near={personKey(personId)}
       lead={isRoot}
       render={trigger}
@@ -267,8 +262,7 @@ export const Crowd = ({
   const treeOf = useTreeAround();
   const arriving = useArriving();
   const { dots, height, width } = crowd;
-  const named = useNamed();
-  const pointed = pointer.pointed ?? named;
+  const { pointed } = pointer;
   const goes = leaving.size > 0;
   const line = useMemo(
     () => (rootId ? straightLine(snapshot, rootId) : NOBODY),
@@ -361,14 +355,19 @@ export const Crowd = ({
             ({ personId }) => arriving.has(personId) && !faces.has(personId)
           )
           .map(({ personId, x, y }) => (
-            <CarriedDot key={personId} personId={personId} x={x} y={y} />
+            <CarriedDot
+              key={personId}
+              personId={personId}
+              tint={tintOf(personId)}
+              x={x}
+              y={y}
+            />
           ))}
       </svg>
       {near.map((dot) => (
         <PersonNear
           dot={dot}
           href={treeOf(dot.personId)}
-          isNamed={dot.personId === named}
           isRoot={dot.personId === rootId}
           key={dot.personId}
           leaving={leaving.has(personKey(dot.personId))}

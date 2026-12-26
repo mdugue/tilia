@@ -7,7 +7,6 @@ import { usePersonLink } from "../../components/person-link";
 import { usePale } from "../family/lit";
 import type { Life } from "../family/rows";
 import type { Tint } from "../family/tints";
-import { useNamed } from "../tree/picture/pointed";
 import { EDGE } from "./layout";
 import type { Scale } from "./layout";
 import { isNameBefore } from "./rows";
@@ -50,7 +49,6 @@ export const LifeBar = ({
   tint: Tint;
 }) => {
   const pale = usePale(personId);
-  const named = useNamed() === personId;
   const { dates, link, name } = usePersonLink(personId, href, isRoot);
   const x = EDGE + (years.from - from) * scale;
   const width = Math.max(LEAST, (years.to - years.from) * scale);
@@ -67,7 +65,6 @@ export const LifeBar = ({
       {...pale}
       className="urahn-life"
       controller={personCard}
-      data-elsewhere={named ? "" : undefined}
       data-inside={isInside ? "" : undefined}
       data-name-before={isBefore ? "" : undefined}
       href={href}

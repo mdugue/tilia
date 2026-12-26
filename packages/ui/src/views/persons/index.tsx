@@ -1,6 +1,12 @@
 import { Button } from "@ui-sdk/react/button";
 import { UserPlusIcon, UsersIcon } from "lucide-react";
-import { useDeferredValue, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useDeferredValue,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import { DataTable } from "../../components/data-table/data-table";
 import {
@@ -22,7 +28,6 @@ import { openNewPerson } from "../../state/ui";
 import type { LensChrome } from "../family/chrome";
 import { useFamilyFilter, useFamilyQuery } from "../family/filter";
 import { ListGroup } from "../family/list-group";
-import { NamesMorph } from "../family/names-beside";
 import { isCarried, useCarried } from "../tree/carry";
 import { personColumns } from "./columns";
 import { personPresets } from "./filters";
@@ -31,13 +36,6 @@ import { SpellingHints } from "./spelling-hints";
 
 const rowId = (row: PersonRow): string => row.id;
 const personName = (row: PersonRow): string => row.name;
-
-const rememberPersons = (rows: readonly PersonRow[]): void => {
-  rememberOrder(
-    "persons",
-    rows.map((row) => row.id)
-  );
-};
 
 /**
  * The list of everybody: the shared search and filters, preset views and a
@@ -57,7 +55,12 @@ export const PersonsList = ({
     useFamilyFilter();
   const { query } = useFamilyQuery();
   const table = useRef<HTMLDivElement>(null);
-  useCarried(table, "[data-glide]");
+  const order = useRef<readonly string[]>([]);
+  const noteOrder = useCallback((rows: readonly PersonRow[]) => {
+    order.current = rows.map((row) => row.id);
+    rememberOrder("persons", order.current);
+  }, []);
+  useCarried(table, "[data-glide]", undefined, order);
   // Out of a picture the list goes to the person in its middle, and to
   // another one put there; opened by itself it begins at the top.
   // oxlint-disable-next-line react/hook-use-state -- how the list was opened, never set again
@@ -112,29 +115,28 @@ export const PersonsList = ({
       }
       variant="flush"
     >
-      <NamesMorph>
-        <div className="absolute inset-0" ref={table}>
-          <DataTable
-            glideKey={glideKey}
-            columns={columns}
-            findText={personName}
-            defaultSort={{ columnId: "name", direction: "asc" }}
-            empty={empty}
-            label={t("persons.title")}
-            minWidth="60rem"
-            onOrder={rememberPersons}
-            section="persons"
-            onRowContextMenu={(row, event) => {
-              openPersonMenu(row.id, event);
-            }}
-            rank={search?.rank}
-            rowId={rowId}
-            rows={visible}
-            reveal={rootId !== opened}
-            selectedId={rootId}
-          />
-        </div>
-      </NamesMorph>
+      <div className="absolute inset-0" ref={table}>
+        <DataTable
+          glideKey={glideKey}
+          columns={columns}
+          findText={personName}
+          defaultSort={{ columnId: "name", direction: "asc" }}
+          empty={empty}
+          label={t("persons.title")}
+          minWidth="60rem"
+          isBoxed
+          onOrder={noteOrder}
+          section="persons"
+          onRowContextMenu={(row, event) => {
+            openPersonMenu(row.id, event);
+          }}
+          rank={search?.rank}
+          rowId={rowId}
+          rows={visible}
+          reveal={rootId !== opened}
+          selectedId={rootId}
+        />
+      </div>
     </Page>
   );
 };

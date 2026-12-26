@@ -13,6 +13,4 @@ export interface LensChrome {
   /** The lenses, the search and the filter: at the same place in each. */
   toolbar: ReactNode;
   stack: boolean;
-  /** The names beside a picture; the list has none, it is them. */
-  beside: ReactNode;
 }

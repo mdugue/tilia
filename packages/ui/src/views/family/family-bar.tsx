@@ -1,5 +1,5 @@
 import { Toggle } from "@ui-sdk/react/toggle";
-import { CalendarRangeIcon, ListIcon, SearchIcon, XIcon } from "lucide-react";
+import { CalendarRangeIcon, SearchIcon, XIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { create } from "zustand";
@@ -16,7 +16,6 @@ import { useFamilyClock } from "./clock";
 import { setFamilyQuery, useFamilyFilter, useFamilyQuery } from "./filter";
 import { FindSteps, useFindSteps } from "./find-steps";
 import { LensSwitch } from "./lens-switch";
-import { useNames } from "./names-beside";
 import { TreeReach } from "./tree-form";
 import { setFamilyYear } from "./year";
 import { useLivesByYears, useYearsOpen } from "./year-bar";
@@ -92,25 +91,6 @@ const YearsToggle = () => {
       <span className="max-md:sr-only">{t("years.show")}</span>
     </Toggle>
   );
-};
-
-/** Puts the names beside the picture, and away again. */
-const NamesToggle = () => {
-  const { t } = useTranslation("graph");
-  const inList = lensOf(useRoute()) === "list";
-  const { fits, open, setOpen } = useNames();
-  return fits ? (
-    <Toggle
-      // The list is the names. At the end of the bar, where its coming and
-      // going leaves no gap.
-      className={`ms-auto ${inList ? "invisible" : ""}`}
-      onPressedChange={setOpen}
-      pressed={open}
-    >
-      <ListIcon aria-hidden="true" />
-      {t("names.show")}
-    </Toggle>
-  ) : null;
 };
 
 /** On a phone: whether the search has its line under the lenses. */
@@ -209,7 +189,6 @@ export const FamilyBar = ({
           )}
           <YearChip />
           <YearsToggle />
-          <NamesToggle />
         </>
       ) : null}
       <TreeReach />

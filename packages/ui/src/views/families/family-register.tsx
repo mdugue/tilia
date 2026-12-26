@@ -1,17 +1,16 @@
-import { useCallback, useMemo } from "react";
-import type { ReactNode } from "react";
+import { Fragment, useCallback, useMemo } from "react";
 
 import { openContextMenu } from "../../components/context-menu";
 import { DataTable } from "../../components/data-table/data-table";
 import type { DataTableColumn } from "../../components/data-table/data-table";
 import { FoundText } from "../../components/found-text";
 import { Highlight } from "../../components/highlight";
-import { Morph, registerMorph } from "../../components/morph";
-import { PersonAvatar } from "../../components/person-avatar";
 import { recordMenuActions } from "../../components/record-actions";
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
+import { useSnapshot } from "../../state/app";
 import { rememberOrder } from "../../state/lists";
+import { RowBox } from "../family/row-box";
 import { partnersSortValue } from "./register";
 import type { FamilyRow } from "./register";
 
@@ -30,58 +29,76 @@ const rememberFamilies = (rows: readonly FamilyRow[]): void => {
   );
 };
 
-/** Both partners' faces, overlapping, in front of their names. */
-const partnersCell = (row: FamilyRow, names: ReactNode, kind: string) => (
-  <span className="flex min-w-0 items-center gap-3">
-    <Morph at={registerMorph("families", row.id)} part="figure">
-      <span className="flex shrink-0 -space-x-2">
-        {row.partnerIds.map((personId, slot) =>
-          personId ? (
-            <PersonAvatar
-              className="ring-background ring-2"
-              key={personId}
-              personId={personId}
-              size="md"
-            />
-          ) : (
-            <span
-              aria-hidden="true"
-              className="bg-muted text-muted-foreground ring-background inline-flex size-9 items-center justify-center rounded-full text-sm ring-2"
-              // oxlint-disable-next-line react/no-array-index-key -- the two partner slots are positional
-              key={slot}
-            >
-              ?
-            </span>
-          )
-        )}
-      </span>
-    </Morph>
-    <span className="flex min-w-0 flex-col">
-      <span className="flex min-w-0 items-baseline gap-2">
-        <Morph at={registerMorph("families", row.id)} part="title">
-          <span className="min-w-0 truncate font-medium">{names}</span>
-        </Morph>
-        {kind ? (
-          <span className="text-muted-foreground shrink-0 text-xs">{kind}</span>
-        ) : null}
-      </span>
-      <FoundText id={row.id} />
+/** Both partners as in the trees: two boxes and the line between them. */
+const Couple = ({
+  names,
+  row,
+}: {
+  names: readonly string[];
+  row: FamilyRow;
+}) => {
+  const { persons } = useSnapshot();
+  return (
+    <span className="urahn-couple">
+      {row.partnerIds.map((personId, slot) => {
+        const name = <Highlight text={names[slot] ?? ""} />;
+        return (
+          // oxlint-disable-next-line react/no-array-index-key -- the two partner slots are positional
+          <Fragment key={slot}>
+            {slot > 0 ? <span data-joint="">∞</span> : null}
+            {personId ? (
+              <RowBox
+                name={name}
+                personId={personId}
+                sex={persons.get(personId)?.sex}
+              />
+            ) : (
+              <span className="urahn-card" data-name-only="" data-row="">
+                <span className="text-muted-foreground urahn-card-name">
+                  {name}
+                </span>
+              </span>
+            )}
+          </Fragment>
+        );
+      })}
     </span>
+  );
+};
+
+/** What a row shows, and under it by what the search found it. */
+const PlaceCell = ({ row }: { row: FamilyRow }) => (
+  <span className="flex min-w-0 flex-col">
+    {row.place ? (
+      <span className="truncate">
+        <Highlight text={row.place} />
+      </span>
+    ) : null}
+    <FoundText id={row.id} />
   </span>
 );
 
-/** On a phone each partner has a line, so that neither name is cut short. */
-const partnerLines = (names: readonly string[]) =>
-  names.map((name, slot) => (
-    // oxlint-disable-next-line react/no-array-index-key -- the two partner slots are positional
-    <span className="block truncate leading-tight" key={slot}>
-      {slot > 0 ? <span className="text-muted-foreground">∞ </span> : null}
-      <Highlight text={name} />
-    </span>
-  ));
+/** The wedding, and under it what they are where that is not a marriage. */
+const WeddingCell = ({ date, kind }: { date: string; kind: string }) => (
+  <span className="flex min-w-0 flex-col">
+    {date ? <span className="tabular-nums">{date}</span> : null}
+    {kind ? (
+      <span className="text-muted-foreground truncate text-xs" title={kind}>
+        {kind}
+      </span>
+    ) : null}
+  </span>
+);
 
-const placeCell = (row: FamilyRow) =>
-  row.place ? <Highlight text={row.place} /> : null;
+const coupleCell = (names: readonly string[], row: FamilyRow) => (
+  <Couple names={names} row={row} />
+);
+
+const weddingCell = (date: string, kind: string) => (
+  <WeddingCell date={date} kind={kind} />
+);
+
+const placeCell = (row: FamilyRow) => <PlaceCell row={row} />;
 
 /** Sortable, virtualised list of all families. */
 export const FamilyRegister = ({
@@ -117,23 +134,21 @@ export const FamilyRegister = ({
   const columns = useMemo(
     (): DataTableColumn<FamilyRow>[] => [
       {
-        cell: (row) =>
-          partnersCell(row, <Highlight text={partners(row)} />, kindOf(row)),
+        cell: (row) => coupleCell(names(row), row),
         header: t("register.partners"),
         id: "partners",
-        mobileCell: (row) => partnersCell(row, partnerLines(names(row)), ""),
         sortValue: partnersSortValue,
       },
       {
-        cell: (row) => labels.date(row.marriage?.dateValue, "short"),
+        cell: (row) =>
+          weddingCell(
+            labels.date(row.marriage?.dateValue, "short"),
+            kindOf(row)
+          ),
         header: t("register.marriage"),
         id: "marriage",
-        mobileCell: (row) =>
-          [kindOf(row), labels.date(row.marriage?.dateValue, "short")]
-            .filter(Boolean)
-            .join(" "),
         sortValue: (row) => row.marriage?.dateSortMin,
-        width: "8rem",
+        width: "11rem",
       },
       {
         cell: placeCell,
@@ -142,7 +157,7 @@ export const FamilyRegister = ({
         sortValue: (row) => row.place || null,
         // The village stands in the cell, the whole chain of places here.
         title: (row) => labels.place(row.marriage?.placeId) || undefined,
-        width: "16rem",
+        width: "14rem",
       },
       {
         align: "end",
@@ -155,7 +170,7 @@ export const FamilyRegister = ({
         width: "6.5rem",
       },
     ],
-    [t, labels, partners, names, kindOf]
+    [t, labels, names, kindOf]
   );
 
   return (
@@ -170,8 +185,9 @@ export const FamilyRegister = ({
         </p>
       }
       label={t("title")}
-      minWidth="50rem"
-      mobileRowHeight={88}
+      isBoxed
+      minWidth="60rem"
+      mobileRowHeight={137}
       section="families"
       onOrder={rememberFamilies}
       onRowContextMenu={(row, event) => {

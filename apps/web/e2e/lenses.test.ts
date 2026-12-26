@@ -1,3 +1,5 @@
+import type { Page } from "@playwright/test";
+
 import { PHONE, routeOf } from "./harness/app";
 import { e2e, expect } from "./harness/e2e";
 import { DEMO_PERSONS } from "./harness/fixtures";
@@ -19,6 +21,21 @@ import { t } from "./harness/text";
 const SABINE = "Sabine Wolf";
 const JOHANNA = "Johanna Engelhardt";
 const EMILIE = "Emilie Auguste Lindner";
+
+/** How many persons the next change of view lets fly. Their layer is there for less than half a second. */
+const personsInFlight = async (page: Page): Promise<number> =>
+  await page.evaluate(async () => {
+    const { promise, resolve } = Promise.withResolvers<number>();
+    new MutationObserver((changes, observer) => {
+      for (const node of changes.flatMap(({ addedNodes }) => [...addedNodes])) {
+        if (node instanceof Element && node.matches(".urahn-flight")) {
+          observer.disconnect();
+          resolve(node.childElementCount);
+        }
+      }
+    }).observe(document.body, { childList: true });
+    return await promise;
+  });
 
 e2e("a search goes along from the list into the tree", async (app) => {
   const page = await openRoute(app, "/family/list", t("shell:nav.family"));
@@ -252,6 +269,19 @@ e2e("the families are the same list, grouped", async (app) => {
   await expect(pageTitle(page, `Martin Engelhardt ∞ ${SABINE}`)).toBeVisible();
 });
 
+e2e("persons fly from the list to its families", async (app) => {
+  const { page } = app;
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await openRoute(app, "/family/list", t("shell:nav.family"));
+  await expect(page.getByRole("row").nth(1)).toBeVisible();
+  const flew = personsInFlight(page);
+  await byRole(page, "radio", t("shell:nav.families")).click();
+  expect(await flew).toBeGreaterThan(5);
+  await expect(
+    page.getByRole("row").filter({ hasText: "Engelhardt, Martin" })
+  ).toBeVisible();
+});
+
 e2e("the numbers count whom the filter lets through", async (app) => {
   const page = await openRoute(app, "/family/list", t("shell:nav.family"));
   await byRole(page, "searchbox", t("registers:persons.search")).fill("Wolf");
@@ -269,28 +299,14 @@ e2e("the numbers count whom the filter lets through", async (app) => {
 });
 
 e2e(
-  "faces fly from the list to their place, and a phone keeps its width",
+  "persons fly from the list to their place, and a phone keeps its width",
   { viewport: PHONE },
   async (app) => {
     const { page } = app;
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await openRoute(app, "/family/list", t("shell:nav.family"));
     await expect(page.getByRole("listitem").first()).toBeVisible();
-    // The layer of the faces is there for less than half a second.
-    const flew = page.evaluate(async () => {
-      const { promise, resolve } = Promise.withResolvers<number>();
-      new MutationObserver((changes, observer) => {
-        for (const node of changes.flatMap(({ addedNodes }) => [
-          ...addedNodes,
-        ])) {
-          if (node instanceof Element && node.matches(".urahn-flight")) {
-            observer.disconnect();
-            resolve(node.childElementCount);
-          }
-        }
-      }).observe(document.body, { childList: true });
-      return await promise;
-    });
+    const flew = personsInFlight(page);
     await byRole(page, "radio", t("shell:tree.modes.map")).click();
     expect(await flew).toBeGreaterThan(5);
     await expect(byRole(page, "slider", t("graph:map.year"))).toBeVisible();
@@ -339,47 +355,3 @@ e2e("zooming out of a person's tree leads to everybody", async (app) => {
     byRole(page, "group", t("graph:all.label", { count: DEMO_PERSONS }))
   ).toBeVisible();
 });
-
-e2e(
-  "the names of the list stand beside every picture",
-  { viewport: { height: 900, width: 1440 } },
-  async (app) => {
-    const id = app.demo.personId(SABINE);
-    const page = await openRoute(
-      app,
-      `/family/graph/${id}`,
-      t("shell:nav.family")
-    );
-    const names = byRole(page, "table", t("registers:persons.title"));
-    // The chosen person is marked, and the list has gone to them.
-    const own = names.getByRole("row", { name: /^Wolf, Sabine/u });
-    await expect(own).toHaveAttribute("aria-current", "true");
-    await expect(own).toBeInViewport();
-
-    // Searching narrows the names; pointing at one marks them in the tree.
-    await byRole(page, "searchbox", t("registers:persons.search")).fill(
-      JOHANNA
-    );
-    const found = names.getByRole("row", { name: /^Engelhardt, Johanna/u });
-    await expect(own).toHaveCount(0);
-    await found.hover();
-    await expect(linkStarting(page, JOHANNA)).toHaveAttribute(
-      "data-elsewhere",
-      ""
-    );
-
-    // Pressed, they are in the centre, in whichever picture is shown.
-    await byRole(page, "radio", t("shell:tree.modes.time")).click();
-    await found.getByRole("link").click();
-    await expect
-      .poll(() => routeOf(page))
-      .toBe(`/family/time/${app.demo.personId(JOHANNA)}`);
-    await expect(found).toHaveAttribute("aria-current", "true");
-
-    // Put away, they stay away.
-    await button(page, t("graph:names.show")).click();
-    await expect(names).toHaveCount(0);
-    await app.reopen();
-    await expect(names).toHaveCount(0);
-  }
-);

@@ -1,10 +1,8 @@
 import { create } from "zustand";
 
-import { personKey } from "./types";
-
 /*
- * Which part of a tree is pointed at: by the pointer, by the keyboard, by a
- * finger that rested on it, or from the list of names beside it. A store, so that pointing draws only the lines
+ * Which part of a tree is pointed at: by the pointer, by the keyboard, or by
+ * a finger that rested on it. A store, so that pointing draws only the lines
  * and notes anew that change with it.
  */
 
@@ -13,16 +11,9 @@ interface Pointed {
   focused: string | null;
   /** Touch has no hover: the part a finger rested on, until the next touch. */
   held: string | null;
-  /** Their name is pointed at in the list beside the picture. */
-  named: string | null;
 }
 
-const NOTHING: Pointed = {
-  focused: null,
-  held: null,
-  hovered: null,
-  named: null,
-};
+const NOTHING: Pointed = { focused: null, held: null, hovered: null };
 
 const usePointing = create<Pointed>(() => NOTHING);
 
@@ -54,8 +45,7 @@ export const letGo = (): void => {
 
 /** Another tree: nothing on it is pointed at yet. */
 export const clearPointed = (): void => {
-  // The name beside the picture was pressed, and is still pointed at.
-  usePointing.setState(({ named }) => ({ ...NOTHING, named }));
+  usePointing.setState(NOTHING);
 };
 
 /**
@@ -66,33 +56,14 @@ export const usePointed = (shown: {
   has: (key: string) => boolean;
 }): string | null =>
   usePointing(
-    ({ focused, held, hovered, named }) =>
-      [hovered, held, named === null ? null : personKey(named), focused].find(
-        (key) => key !== null && shown.has(key)
-      ) ?? null
+    ({ focused, held, hovered }) =>
+      [hovered, held, focused].find((key) => key !== null && shown.has(key)) ??
+      null
   );
 
-/** The name that is pointed at in the list beside the picture. */
-export const setNamed = (personId: string | null): void => {
-  usePointing.setState({ named: personId });
-};
-
-/** Whose name is pointed at in the list beside the picture. */
-export const useNamed = (): string | null => usePointing(({ named }) => named);
-
-/** Whether one of these is the person whose name is pointed at. */
-export const useIsNamed = (personIds: readonly string[]): boolean =>
-  usePointing(({ named }) => named !== null && personIds.includes(named));
-
-/**
- * Whether this is another place of the person who is pointed at, or any
- * place of the one whose name is.
- */
+/** Whether this is another place of the person who is pointed at. */
 export const usePointedElsewhere = (key: string, personId: string): boolean =>
-  usePointing(({ focused, held, hovered, named }) => {
-    if (named === personId) {
-      return true;
-    }
+  usePointing(({ focused, held, hovered }) => {
     const at = hovered ?? held ?? focused;
     const same =
       at !== null && at !== key && (at.split("#")[0] ?? "") === `p:${personId}`;

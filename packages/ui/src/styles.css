@@ -2868,18 +2868,46 @@ html[data-full-view] {
   view-transition-name: flight;
 }
 
-.urahn-flight-dot {
-  width: 0.375rem;
-  height: 0.375rem;
-  border-radius: 999px;
-  background: var(--ui-muted-foreground);
-}
-
-:is(.urahn-flight-face, .urahn-flight-dot) {
+.urahn-flight-shape {
   position: absolute;
   inset-block-start: 0;
-  inset-inline-start: 0;
+  left: 0;
+  overflow: clip;
+  contain: strict;
   will-change: transform;
+}
+
+:is(.urahn-flight-frame, .urahn-flight-fill) {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.urahn-flight-frame {
+  border: 1px solid color-mix(in srgb, var(--tint) 40%, var(--ui-border));
+  background: color-mix(in srgb, var(--tint) 7%, var(--urahn-elevated));
+}
+
+.urahn-flight-fill {
+  background: color-mix(in srgb, var(--tint) 62%, var(--ui-background));
+}
+
+/* What stood in the box, without the box. */
+.urahn-flight-shape > .urahn-flight-look {
+  position: absolute;
+  inset-block-start: 0;
+  left: 0;
+  margin: 0;
+  transform-origin: 0 0;
+  visibility: visible;
+  transition: none;
+  animation: none;
+
+  &.urahn-card {
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+  }
 }
 
 /* It is above both pictures from the first frame on. */
@@ -2955,39 +2983,6 @@ html[data-full-view] {
 }
 
 ::view-transition-new(.chrome) {
-  animation: 120ms linear both vt-fade-in;
-}
-
-/*
- * The table of the list narrows to the names beside a picture and widens
- * again: both keep their size and stay at the leading edge, so the names
- * hold still while the columns after them are covered and uncovered.
- */
-::view-transition-group(.names) {
-  z-index: 4;
-  animation-duration: var(--vt-travel);
-  animation-timing-function: var(--vt-ease-travel);
-}
-
-::view-transition-image-pair(.names) {
-  overflow: clip;
-  background: var(--ui-background);
-}
-
-::view-transition-old(.names),
-::view-transition-new(.names) {
-  width: 100%;
-  height: 100%;
-  object-fit: none;
-  object-position: left top;
-}
-
-::view-transition-old(.names) {
-  animation: var(--vt-travel) linear both vt-fade-out;
-}
-
-/* Soon over the old one, so that no name is read twice. */
-::view-transition-new(.names) {
   animation: 120ms linear both vt-fade-in;
 }
 
@@ -4552,7 +4547,7 @@ html[data-reveal-keys] [data-keys]::after {
     background: var(--ui-background);
   }
 
-  &[aria-current] {
+  &:is([aria-current], [data-chosen]) {
     border-color: var(--urahn-accent);
     background: var(--urahn-accent-soft);
     box-shadow: 0 0 0 1px var(--urahn-accent);
@@ -4951,43 +4946,75 @@ html[data-reveal-keys] [data-keys]::after {
   stroke: var(--urahn-accent);
 }
 
-.urahn-near[data-elsewhere] {
-  outline: 2px solid var(--urahn-accent);
-  outline-offset: 2px;
-}
+/* In the list: the box of the trees, as wide as its column. */
+.urahn-card[data-row] {
+  width: 100%;
+  height: 2.75rem;
+  font-weight: 400;
 
-.urahn-life[data-elsewhere] {
-  color: var(--urahn-accent);
-}
+  /* Drawn inwards: a cell cuts off what stands out of it. */
+  &[data-chosen] {
+    box-shadow: inset 0 0 0 1px var(--urahn-accent);
+  }
 
-.urahn-time-crowd [data-named] {
-  stroke: var(--ui-foreground);
-  stroke-width: 12;
-}
+  & .urahn-card-name {
+    display: block;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 
-.urahn-map-place[data-elsewhere] .urahn-map-chip {
-  border-color: var(--urahn-accent);
-}
+  @media (max-width: 767px) {
+    height: 3.75rem;
 
-/* The names beside a picture: a column that makes room, and takes it back. */
-.urahn-names {
-  --names: 18rem;
-
-  flex: none;
-  width: 0;
-  overflow: clip;
-  transition: width var(--urahn-glide) var(--urahn-ease-move);
-
-  &[data-open] {
-    width: var(--names);
+    & .urahn-card-name {
+      display: -webkit-box;
+      white-space: normal;
+    }
   }
 }
 
-.urahn-names-list {
-  width: var(--names);
-  height: 100%;
-  border-inline-end: 1px solid var(--ui-border);
-  background: var(--ui-background);
+/* A couple in the list, joined as in the trees. */
+.urahn-couple {
+  display: flex;
+  align-items: center;
+
+  & > .urahn-card {
+    flex: 1;
+    min-width: 0;
+  }
+
+  & > [data-joint] {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.125rem;
+    width: 2.25rem;
+    color: var(--ui-muted-foreground);
+    font-size: 0.75rem;
+    line-height: 1;
+
+    &::before,
+    &::after {
+      content: "";
+      flex: 1;
+      height: 1.5px;
+      background: var(--ui-input);
+    }
+  }
+
+  @media (max-width: 767px) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.25rem;
+
+    & > .urahn-card {
+      flex: none;
+    }
+
+    & > [data-joint] {
+      display: none;
+    }
+  }
 }
 
 .urahn-card[data-elsewhere] {

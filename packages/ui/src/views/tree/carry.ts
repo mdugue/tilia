@@ -5,7 +5,9 @@ import { prefersReducedMotion } from "../../components/canvas/canvas";
 import { PERSON_ATTRIBUTE } from "../../components/person-card";
 import { glide } from "../../lib/glide";
 import { currentRoute, isTreeForm, pictureOf } from "../../state/router";
-import { appearing, mix, MOTION_LIMIT } from "./glide";
+import { fly, FLIGHT_MS, shapeOf } from "./flight";
+import type { Flight, Shape } from "./flight";
+import { appearing, MOTION_LIMIT } from "./glide";
 import type { Point } from "./glide";
 
 /*
@@ -14,9 +16,10 @@ import type { Point } from "./glide";
  * old picture and glides to its place in the new one, and what only the
  * new one has appears as they arrive (docs/adr/009). The pictures are
  * drawn in different ways, so this goes by where a person is on screen
- * and by nothing else. Where a person is only a dot, or a row of the list
- * that would be cut off on its way, their face flies there instead
- * (`CARRIES`), in a layer above both pictures.
+ * and by nothing else. Where a person is only a dot, or stands in a list
+ * that would cut them off on their way, they fly there in a layer above both
+ * views (`CARRIES`, `flight.ts`): the box of the tree becomes the box in the
+ * list, the face on the map, the bar in the time.
  */
 
 /** A picture that is older than this is no longer where one came from. */
@@ -26,18 +29,19 @@ const NEAR = 1;
 
 /**
  * Marks the place of a person who does not move there themselves: a row of
- * the list, a dot in a crowd. Their face flies to it and from it.
+ * the list, a dot in a crowd. They fly to it and from it.
  */
 export const CARRIES = "data-carries";
+/** From one box of the list to the next, in heights of a box. */
+const ROW_SHARE = 1.15;
 /** A crowd up to this size knows the place of each of its persons. */
 export const PLACED = 150;
 
-/** Where a person stands, and their face if the picture shows it. */
+/** Where a person stands, and how they look there. */
 interface Place extends Point {
-  /** Marked by `CARRIES`: from here the face flies. */
+  /** Marked by `CARRIES`: from here they fly. */
   carries: boolean;
-  face: Element | null;
-  size: number;
+  shape: Shape;
 }
 
 /** Where the persons stood in the variant that was left for `to`. */
@@ -51,14 +55,6 @@ const centreOf = (element: Element): Point => {
   const box = (faceIn(element) ?? element).getBoundingClientRect();
   return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
 };
-
-/** As large as a face is where none was shown before. */
-const FACE = 32;
-/** A face that arrives at a dot is this small then. */
-const SPECK = 6;
-
-const sizeOf = (element: Element | null, other: number): number =>
-  element ? element.getBoundingClientRect().width : other;
 
 /** Each person once, where the picture shows them first. */
 const personsIn = (root: Element): Map<string, Element> => {
@@ -78,27 +74,70 @@ const personsIn = (root: Element): Map<string, Element> => {
 const inSight = ({ x, y }: Point): boolean =>
   x >= 0 && y >= 0 && x <= window.innerWidth && y <= window.innerHeight;
 
-const placesIn = (root: Element): Map<string, Place> => {
-  const places = new Map<string, Place>();
-  for (const [personId, element] of personsIn(root)) {
+/**
+ * A list has room for a few of its persons only. The others stand in it all
+ * the same, above and below: this is where, as far as somebody just out of
+ * sight would be. Not for thousands, who would only be a flurry.
+ */
+const placesBeyond = (
+  persons: ReadonlyMap<string, Element>,
+  order: readonly string[]
+): Map<string, Place> => {
+  const beyond = new Map<string, Place>();
+  const [first] = persons;
+  const at = first ? order.indexOf(first[0]) : -1;
+  if (!first || at === -1 || order.length > PLACED) {
+    return beyond;
+  }
+  const shape = shapeOf(first[1]);
+  const { height, top } = shape.box;
+  for (const [index, personId] of order.entries()) {
+    if (!persons.has(personId)) {
+      const row = top + (index - at) * height * ROW_SHARE;
+      // As far as a window away: from further off they would only flash by.
+      const far = window.innerHeight;
+      const box = {
+        ...shape.box,
+        top: Math.min(far * 2, Math.max(-far, row)),
+      };
+      beyond.set(personId, {
+        carries: true,
+        shape: { ...shape, box, look: null, part: null, tint: "" },
+        x: box.left + box.width / 2,
+        y: box.top + height / 2,
+      });
+    }
+  }
+  return beyond;
+};
+
+const placesIn = (
+  root: Element,
+  order: readonly string[]
+): Map<string, Place> => {
+  const persons = personsIn(root);
+  const places = placesBeyond(persons, order);
+  for (const [personId, element] of persons) {
     const place = centreOf(element);
     if (inSight(place)) {
-      const face = faceIn(element);
       places.set(personId, {
         ...place,
         carries: element.hasAttribute(CARRIES),
-        face,
-        size: sizeOf(face, SPECK),
+        shape: shapeOf(element),
       });
     }
   }
   return places;
 };
 
-const remember = (root: Element, to: string): void => {
-  const mine = { places: placesIn(root), to };
+const remember = (
+  root: Element,
+  to: string,
+  order: readonly string[]
+): void => {
+  const mine = { places: placesIn(root, order), to };
   left = mine;
-  // The faces hold on to the whole picture they were in.
+  // Their looks hold on to the whole picture they were in.
   setTimeout(() => {
     if (left === mine) {
       left = null;
@@ -108,10 +147,17 @@ const remember = (root: Element, to: string): void => {
 
 /**
  * The view the address names; `null` away from the family. All trees are one:
- * between them `tree/picture/use-motion.ts` moves everybody.
+ * between them `tree/picture/use-motion.ts` moves everybody. The list by
+ * persons and by families are two.
  */
 const variantNow = (): string | null => {
-  const picture = pictureOf(currentRoute());
+  const route = currentRoute();
+  const picture = pictureOf(route);
+  if (picture === "list") {
+    return route.view === "family" && route.group === "families"
+      ? "families"
+      : "list";
+  }
   return picture && isTreeForm(picture) ? "tree" : picture;
 };
 
@@ -156,7 +202,7 @@ const scaleOf = (element: Element): number => {
   return width > 0 ? around.getBoundingClientRect().width / width : 1;
 };
 
-/** Whether the face goes alone, above both pictures. */
+/** Whether they fly, above both views. */
 const isFlight = (person: Element, old: Place): boolean =>
   old.carries || person.hasAttribute(CARRIES);
 
@@ -199,95 +245,34 @@ const pageChange = async (): Promise<void> => {
   }
 };
 
-interface Flight {
-  /** The face on its way, in the layer above. */
-  ghost: HTMLElement;
-  /** The face it becomes; none where the person is a dot. */
-  target: HTMLElement | SVGElement | null;
-  from: Point & { size: number };
-  to: Point & { size: number };
-}
-
-/** The faces of those whose place is marked, each with its way. */
+/** Those whose place is marked, each with their way. */
 const planFlights = (
-  persons: Map<string, Element>,
-  places: Map<string, Place>
+  persons: ReadonlyMap<string, Element>,
+  places: ReadonlyMap<string, Place>,
+  beyond: ReadonlyMap<string, Place>
 ): Flight[] => {
   const flights: Flight[] = [];
   for (const [personId, person] of persons) {
     const old = places.get(personId);
-    if (!old || !isFlight(person, old)) {
-      continue;
+    if (old && isFlight(person, old)) {
+      flights.push({ from: old.shape, to: shapeOf(person) });
     }
-    const face = faceIn(person);
-    const ghost =
-      (face ?? old.face)?.cloneNode(true) ?? document.createElement("span");
-    if (ghost instanceof HTMLElement) {
-      // A bar of the time has no face: a dot goes for it.
-      const isDot = !(face ?? old.face);
-      ghost.classList.add(isDot ? "urahn-flight-dot" : "urahn-flight-face");
-      flights.push({
-        from: { size: old.size, x: old.x, y: old.y },
-        ghost,
-        target: face && isStyled(face) ? face : null,
-        to: { ...centreOf(person), size: sizeOf(face, SPECK) },
-      });
+  }
+  // Out of sight in the list, they leave the old picture for there.
+  for (const [personId, { shape }] of beyond) {
+    const old = places.get(personId);
+    if (old) {
+      flights.push({ from: old.shape, to: shape });
     }
   }
   return flights;
 };
 
-/** Longer than a glide: these cross the whole screen. */
-const FLIGHT_MS = 420;
-/** From here on a face that becomes a dot dissolves into it. */
-const DISSOLVE = 0.6;
+const NOWHERE: ReadonlyMap<string, Place> = new Map();
+const NO_ORDER: readonly string[] = [];
 
-const fly = (flights: readonly Flight[]): (() => void) => {
-  const layer = document.createElement("div");
-  layer.className = "urahn-flight";
-  layer.setAttribute("aria-hidden", "true");
-  layer.append(...flights.map(({ ghost }) => ghost));
-  document.body.append(layer);
-  // Read once: between two moves each reading would lay the page out.
-  const widths = flights.map(({ ghost }) => ghost.offsetWidth || FACE);
-  const show = (progress: number, time: number): void => {
-    for (const [index, { from, ghost, target, to }] of flights.entries()) {
-      const x = mix(from.x, to.x, progress);
-      const y = mix(from.y, to.y, progress);
-      const size = mix(from.size, to.size, progress);
-      const own = widths[index] ?? FACE;
-      ghost.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${size / own})`;
-      if (!target) {
-        const gone = Math.max(0, time - DISSOLVE) / (1 - DISSOLVE);
-        ghost.style.opacity = String(1 - gone);
-      }
-    }
-  };
-  const land = (): void => {
-    layer.remove();
-    for (const { target } of flights) {
-      target?.style.removeProperty("visibility");
-    }
-  };
-  for (const { target } of flights) {
-    target?.style.setProperty("visibility", "hidden");
-  }
-  show(0, 0);
-  let cancel: (() => void) | null = null;
-  let over = false;
-  const start = async (): Promise<void> => {
-    await pageChange();
-    if (!over) {
-      cancel = glide(show, land, FLIGHT_MS);
-    }
-  };
-  void start();
-  return () => {
-    over = true;
-    cancel?.();
-    land();
-  };
-};
+const paneOf = (root: Element): Element | null =>
+  root.closest('[data-slot="page-body"]');
 
 /** The second beat, what is only around the persons, takes this long. */
 const LATER_MS = 420;
@@ -295,7 +280,8 @@ const LATER_MS = 420;
 const run = (
   carried: Carried[],
   rest: readonly Element[],
-  later: readonly Element[]
+  later: readonly Element[],
+  duration?: number
 ): (() => void) => {
   const moving = new Set<Element>(carried.map(({ element }) => element));
   const waiting = new Set(later.filter((element) => !moving.has(element)));
@@ -328,19 +314,23 @@ const run = (
   const start = async (): Promise<void> => {
     await pageChange();
     if (!over) {
-      cancel = glide(show, () => {
-        settle();
-        cancel =
-          waiting.size > 0
-            ? glide(
-                (_, time) => {
-                  after.at(time);
-                },
-                after.arrive,
-                LATER_MS
-              )
-            : null;
-      });
+      cancel = glide(
+        show,
+        () => {
+          settle();
+          cancel =
+            waiting.size > 0
+              ? glide(
+                  (_, time) => {
+                    after.at(time);
+                  },
+                  after.arrive,
+                  LATER_MS
+                )
+              : null;
+        },
+        duration
+      );
     }
   };
   void start();
@@ -358,11 +348,11 @@ const run = (
  * one does.
  */
 export const carryWithin = (root: Element): (() => void) => {
-  const places = placesIn(root);
+  const places = placesIn(root, NO_ORDER);
   return () => {
     const persons = personsIn(root);
     run(planCarry(persons, places), [], []);
-    fly(planFlights(persons, places));
+    fly(planFlights(persons, places, NOWHERE), paneOf(root), pageChange);
   };
 };
 
@@ -370,7 +360,8 @@ export const carryWithin = (root: Element): (() => void) => {
 const carryInto = (
   root: Element,
   rest: string,
-  later: string | undefined
+  later: string | undefined,
+  order: readonly string[]
 ): (() => void) | undefined => {
   const places = prefersReducedMotion() ? null : leftPlaces();
   if (!places) {
@@ -383,11 +374,19 @@ const carryInto = (
   }
   const persons = personsIn(root);
   const carried = planCarry(persons, places);
-  const flights = planFlights(persons, places);
+  const flights = planFlights(persons, places, placesBeyond(persons, order));
   const afterwards = later ? [...root.querySelectorAll(later)] : [];
   const stops = [
-    carried.length > 0 ? run(carried, others, afterwards) : null,
-    flights.length > 0 ? fly(flights) : null,
+    // What is around those who fly waits until they are nearly there.
+    carried.length > 0 || flights.length > 0
+      ? run(
+          carried,
+          others,
+          afterwards,
+          flights.length > 0 ? FLIGHT_MS : undefined
+        )
+      : null,
+    flights.length > 0 ? fly(flights, paneOf(root), pageChange) : null,
   ];
   return () => {
     for (const stop of stops) {
@@ -404,12 +403,14 @@ const carryInto = (
  * glide over from where they stood; this variant in turn remembers where
  * its persons stand when it is left for another. `later` selects what
  * comes only once the persons have arrived, one after another (the outer
- * rings of the Umfeld), so the picture opens in two beats.
+ * rings of the Umfeld), so the picture opens in two beats. `order` is who
+ * stands in a list, from its top, also out of sight.
  */
 export const useCarried = (
   drawing: RefObject<Element | null>,
   rest: string,
-  later?: string
+  later?: string,
+  order?: RefObject<readonly string[]>
 ): void => {
   // Once, for the picture this variant starts with.
   useLayoutEffect(() => {
@@ -420,14 +421,14 @@ export const useCarried = (
     // which is still before anything is painted.
     queueMicrotask(() => {
       if (root && !over) {
-        stop = carryInto(root, rest, later);
+        stop = carryInto(root, rest, later, order?.current ?? NO_ORDER);
       }
     });
     return () => {
       over = true;
       stop?.();
     };
-  }, [drawing, rest, later]);
+  }, [drawing, rest, later, order]);
 
   useEffect(() => {
     // The variant this one is: the address when it came.
@@ -439,7 +440,7 @@ export const useCarried = (
       const root = drawing.current?.parentElement;
       const next = variantNow();
       if (root && own && next && next !== own) {
-        remember(root, next);
+        remember(root, next, order?.current ?? NO_ORDER);
       } else {
         left = null;
       }
@@ -448,5 +449,5 @@ export const useCarried = (
     return () => {
       globalThis.removeEventListener("hashchange", note);
     };
-  }, [drawing]);
+  }, [drawing, order]);
 };

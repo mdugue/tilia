@@ -27,8 +27,6 @@ interface PageProps {
   stack?: boolean;
   /** `flush` removes the padding, for canvases and full-height tables. */
   variant?: "padded" | "flush";
-  /** A column at the start of the body, under the header and the toolbar. */
-  beside?: ReactNode;
   children: ReactNode;
 }
 
@@ -53,23 +51,10 @@ export const Page = ({
   toolbar,
   stack = false,
   variant = "padded",
-  beside,
   children,
 }: PageProps) => {
   // A page reached from another one has its back arrow where the menu goes.
   const reachedFromNav = !breadcrumb;
-  const body = (
-    <div
-      className={
-        variant === "flush"
-          ? "relative min-h-0 min-w-0 flex-1"
-          : "urahn-scroll urahn-page min-h-0 flex-1 px-4 pt-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:px-8 md:py-8"
-      }
-      data-slot="page-body"
-    >
-      {children}
-    </div>
-  );
   return (
     <section className="flex h-full min-h-0 flex-col" aria-label={title}>
       <ViewTransition
@@ -122,14 +107,16 @@ export const Page = ({
           {toolbar}
         </div>
       ) : null}
-      {beside ? (
-        <div className="flex min-h-0 flex-1">
-          {beside}
-          {body}
-        </div>
-      ) : (
-        body
-      )}
+      <div
+        className={
+          variant === "flush"
+            ? "relative min-h-0 flex-1"
+            : "urahn-scroll urahn-page min-h-0 flex-1 px-4 pt-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:px-8 md:py-8"
+        }
+        data-slot="page-body"
+      >
+        {children}
+      </div>
     </section>
   );
 };
