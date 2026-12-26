@@ -6,7 +6,7 @@ import { personCard } from "../../components/person-card";
 import { usePersonLink } from "../../components/person-link";
 import { usePale } from "../family/lit";
 import type { Life } from "../family/rows";
-import { stemColour } from "../family/stems";
+import type { Tint } from "../family/tints";
 import { EDGE } from "./layout";
 import type { Scale } from "./layout";
 import { isNameBefore } from "./rows";
@@ -21,9 +21,9 @@ const FACE = 32;
 /** From here on there is room for the dates as well. */
 const WIDE = 640;
 
-const stemStyle = (stem: number): CSSProperties =>
+const tintStyle = (tint: Tint): CSSProperties =>
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React's style type knows no custom properties
-  ({ "--stem": stemColour(stem) }) as CSSProperties;
+  ({ "--tint": tint }) as CSSProperties;
 
 /**
  * One life: as long as it was, with the name beside it. Close up the bar has
@@ -36,7 +36,7 @@ export const LifeBar = ({
   faced,
   isRoot,
   href,
-  stem,
+  tint,
 }: {
   life: Life;
   axis: Scale;
@@ -46,8 +46,7 @@ export const LifeBar = ({
   faced: boolean;
   isRoot: boolean;
   href: string;
-  /** The colour of their surname. */
-  stem: number;
+  tint: Tint;
 }) => {
   const pale = usePale(personId);
   const { dates, link, name } = usePersonLink(personId, href, isRoot);
@@ -71,7 +70,7 @@ export const LifeBar = ({
       href={href}
       payload={personId}
       style={{
-        ...stemStyle(stem),
+        ...tintStyle(tint),
         width: isInside ? width : undefined,
         ...(isBefore
           ? { insetInlineEnd: whole - x - width }

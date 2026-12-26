@@ -9,14 +9,13 @@ import { personCard } from "../../components/person-card";
 import { usePersonLink } from "../../components/person-link";
 import { useTranslation } from "../../i18n";
 import { useHits, usePale } from "../family/lit";
-import { byStem, stemColour } from "../family/stems";
+import { byTint } from "../family/tints";
+import type { Tint, TintOf } from "../family/tints";
 import { CarriedDot } from "../tree/carried-dot";
 import { PLACED, useArriving } from "../tree/carry";
 import { useTreeHref } from "../tree/root";
 import { AROUND_CROWD, DOT, EDGE } from "./layout";
 import type { CrowdLayout, Dot } from "./layout";
-
-type StemOf = (personId: string) => number;
 
 const pathOf = (dots: readonly Dot[]): string =>
   dots.map(({ x, y }) => `M${x} ${y}h0`).join("");
@@ -24,10 +23,10 @@ const pathOf = (dots: readonly Dot[]): string =>
 /** All dots of a crowd in a few strokes, drawn once for every zoom. */
 const DotsView = ({
   dots,
-  stemOf,
+  tintOf,
 }: {
   dots: readonly Dot[];
-  stemOf: StemOf;
+  tintOf: TintOf;
 }) => {
   const hits = useHits();
   const arriving = useArriving();
@@ -35,13 +34,9 @@ const DotsView = ({
   return (
     <>
       <path d={pathOf(dots.filter((dot) => !isLit(dot)))} data-pale="" />
-      {byStem(dots.filter(isLit), ({ personId }) => stemOf(personId)).map(
-        ({ items, stem }) => (
-          <path
-            d={pathOf(items)}
-            key={stem}
-            style={{ stroke: stemColour(stem) }}
-          />
+      {byTint(dots.filter(isLit), ({ personId }) => tintOf(personId)).map(
+        ({ items, tint }) => (
+          <path d={pathOf(items)} key={tint} style={{ stroke: tint }} />
         )
       )}
       {dots
@@ -60,12 +55,12 @@ const Dots = memo(DotsView);
 const CrowdFaceView = ({
   dot: { personId, x, y },
   href,
-  stem,
+  tint,
 }: {
   dot: Dot;
   href: string;
-  /** The colour of their surname, around the face. */
-  stem: number;
+  /** Their colour, around the face. */
+  tint: Tint;
 }) => {
   const pale = usePale(personId);
   const { link, name } = usePersonLink(personId, href, false);
@@ -79,7 +74,7 @@ const CrowdFaceView = ({
       href={href}
       payload={personId}
       style={{
-        background: stemColour(stem),
+        background: tint,
         transform: `translate(calc(${x}px * var(--zoom)), calc(${y}px * var(--zoom)))`,
       }}
     >
@@ -95,7 +90,7 @@ export const Crowd = ({
   label,
   onOpen,
   seen,
-  stemOf,
+  tintOf,
   top,
   width,
   zoom,
@@ -105,7 +100,7 @@ export const Crowd = ({
   onOpen: () => void;
   /** The part of the time in view, once there are faces to be seen. */
   seen: CanvasRect | null;
-  stemOf: StemOf;
+  tintOf: TintOf;
   /** Where the crowd begins in it. */
   top: number;
   width: number;
@@ -143,7 +138,7 @@ export const Crowd = ({
       >
         <svg aria-hidden="true" height={height * zoom} width={width}>
           <g transform={`translate(${EDGE} 0) scale(${zoom})`}>
-            <Dots dots={dots} stemOf={stemOf} />
+            <Dots dots={dots} tintOf={tintOf} />
           </g>
         </svg>
         <span style={below ? { insetInlineStart: EDGE } : side}>
@@ -158,7 +153,7 @@ export const Crowd = ({
               dot={dot}
               href={hrefOf(dot.personId)}
               key={dot.personId}
-              stem={stemOf(dot.personId)}
+              tint={tintOf(dot.personId)}
             />
           ))}
         </div>

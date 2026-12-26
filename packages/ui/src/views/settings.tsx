@@ -33,6 +33,7 @@ import {
   errorReportsPreference,
   mapsPreference,
   nameScriptPreference,
+  personTintPreference,
   themePreference,
 } from "../state/settings";
 import { AboutSection, BetaSection, PlusSection } from "./settings-about";
@@ -163,6 +164,19 @@ const OnOffSetting = (props: OnOffSettingProps) => {
   return <ChoiceSetting {...props} text={(value) => t(`switch.${value}`)} />;
 };
 
+/** What the colour of a person says in the views of the family. */
+const TintSetting = () => {
+  const { t } = useTranslation("settings");
+  return (
+    <ChoiceSetting
+      hint={t("tint.hint")}
+      label={t("tint.label")}
+      preference={personTintPreference}
+      text={(value) => t(`tint.${value}`)}
+    />
+  );
+};
+
 /** What scrolling does on a tree: told by the device, or always zoom or pan. */
 const ScrollSetting = () => {
   const { t } = useTranslation("settings");
@@ -278,6 +292,7 @@ export const SettingsView = () => {
               label={t("maps.label")}
               preference={mapsPreference}
             />
+            <TintSetting />
             <ScrollSetting />
             <KeysSetting />
             <OnOffSetting

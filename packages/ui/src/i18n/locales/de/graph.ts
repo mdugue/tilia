@@ -128,9 +128,6 @@ export default {
     previous: "Vorheriger Treffer",
     showAll: "Alle zeigen",
   },
-  stems: {
-    label: "Familiennamen",
-  },
   time: {
     apart: "Ohne Verbindung zu {{name}}",
     born: "Geboren {{from}} bis {{to}}",

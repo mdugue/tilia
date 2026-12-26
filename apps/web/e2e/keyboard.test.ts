@@ -8,7 +8,7 @@ import {
   escapeRegExp,
   pageTitle,
 } from "./harness/query";
-import { openEditPage, openRoute, treeForm } from "./harness/steps";
+import { openEditPage, openRoute, treeReach } from "./harness/steps";
 import { t } from "./harness/text";
 
 // The app by keyboard (D-79): the keys of the catalog, the palette that
@@ -158,7 +158,11 @@ e2e("the kinds of tree carry their keys, and 7 picks the fan", async (app) => {
   ).toHaveAttribute("aria-keyshortcuts", "3");
 
   await page.keyboard.press("7");
-  await expect(treeForm(page, "fan")).toBeVisible();
+  await expect(treeReach(page, "ancestors")).toBeChecked();
+  await expect(button(page, t("shell:tree.asFan"))).toHaveAttribute(
+    "aria-pressed",
+    "true"
+  );
 });
 
 e2e("the arrow keys go through the generations of a fan", async (app) => {

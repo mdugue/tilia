@@ -22,8 +22,7 @@ interface ChartPageProps {
 
 /**
  * Ancestor charts: fan chart and compact pedigree, with every ancestor who is
- * known. What is too small to be read is a field in the colour of its
- * surname; closer there are names, and closer still faces and whole names.
+ * known. What is too small to be read is a field in the person's colour; closer there are names, and closer still faces and whole names.
  */
 export const ChartPage = ({ chrome, mode, rootId }: ChartPageProps) => {
   const { t } = useTranslation("fan");

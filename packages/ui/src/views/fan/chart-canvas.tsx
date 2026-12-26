@@ -30,13 +30,18 @@ import {
 import { openPersonMenu } from "../../components/person-menu";
 import { SEX_TONE } from "../../components/person-text";
 import { useSnapshot } from "../../state/app";
-import { useFamilyFilter } from "../family/filter";
 import { usePale } from "../family/lit";
-import { stemColour, stemsOf } from "../family/stems";
+import { NO_TINT, useTints } from "../family/tints";
+import type { Tint } from "../family/tints";
 import { useCarried } from "../tree/carry";
 import { openSlot } from "../tree/edit";
 import { LEAVING } from "../tree/glide";
-import { treeSurfaceActions, useTreeEditing, useTreeHref } from "../tree/root";
+import {
+  showAmongAll,
+  treeSurfaceActions,
+  useTreeEditing,
+  useTreeHref,
+} from "../tree/root";
 import { LETTERS } from "./layout/fan";
 import { polar } from "./layout/geometry";
 import { moveSlot, ROOT_SOSA } from "./layout/nav";
@@ -472,9 +477,9 @@ const hairStyle = (hair: number): CSSProperties =>
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React's style type knows no custom properties
   ({ "--hair": `${hair}px` }) as CSSProperties;
 
-const slotStyle = (stem: number, scale: number): CSSProperties =>
+const slotStyle = (tint: Tint, scale: number): CSSProperties =>
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React's style type knows no custom properties
-  ({ ...scaleStyle(scale), "--stem": stemColour(stem) }) as CSSProperties;
+  ({ ...scaleStyle(scale), "--tint": tint }) as CSSProperties;
 
 interface NodeHandlers {
   /** The slot of this person was pressed: their chart is next. */
@@ -498,7 +503,7 @@ interface ChartNodeProps {
   /** How much of the person there is to see at this zoom. */
   detail: Detail;
   /** The colour of their surname. */
-  stem: number;
+  tint: Tint;
   handlers: NodeHandlers;
 }
 
@@ -509,7 +514,7 @@ const ChartNodeView = ({
   editing,
   leaving,
   detail,
-  stem,
+  tint,
   handlers,
 }: ChartNodeProps) => {
   const { personId } = node;
@@ -557,7 +562,7 @@ const ChartNodeView = ({
     onPointerLeave: () => {
       handlers.onHoverChange(null);
     },
-    style: slotStyle(stem, node.scale),
+    style: slotStyle(tint, node.scale),
     value: String(node.sosa),
   };
   const content = (
@@ -762,8 +767,7 @@ export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
   const { kind } = scene;
   const hrefOf = useTreeHref();
   const { minX, minY, width, height } = scene.bounds;
-  const { rows } = useFamilyFilter();
-  const stems = stemsOf(rows);
+  const tintOf = useTints();
   const [near, setNear] = useState<Near>(NOTHING_NEAR);
   const scales = useMemo(
     () =>
@@ -881,6 +885,7 @@ export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
         return previewHeld(target);
       }}
       onView={look}
+      onZoomedOut={editing ? undefined : showAmongAll}
       overlay={
         note === null ? null : (
           <p className="border-border bg-elevated text-muted-foreground pointer-events-none absolute start-3 top-3 max-w-[calc(100%-1.5rem)] rounded-full border px-3 py-1 text-xs">
@@ -935,7 +940,7 @@ export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
             key={node.sosa}
             node={node}
             related={isRelated(node, focused, relatedPersonId)}
-            stem={node.personId === null ? -1 : stems.of(node.personId)}
+            tint={node.personId === null ? NO_TINT : tintOf(node.personId)}
           />
         ))}
       </svg>

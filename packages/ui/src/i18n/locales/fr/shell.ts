@@ -382,28 +382,18 @@ export default {
   tree: {
     choose: "De qui s’agit-il ?",
     everybody: "Afficher à nouveau tout le monde",
-    form: "Forme de l’arbre",
-    forms: {
-      all: {
-        hint: "Tout le monde sur une seule image",
-        name: "Toute la famille",
-      },
-      circle: {
-        hint: "Parrains, témoins, amis et voisins d’une personne",
-        name: "Entourage",
-      },
-      fan: {
-        hint: "Les ancêtres d’une personne en demi-cercle",
-        name: "Éventail",
-      },
-      graph: {
-        hint: "Parents, frères et sœurs, partenaires et enfants d’une personne",
-        name: "Arbre généalogique",
-      },
-      pedigree: {
-        hint: "Les ancêtres d’une personne, génération par génération",
-        name: "Ascendance",
-      },
+    asFan: "En éventail",
+    asks: {
+      circle: "Parrains, témoins, amis et voisins d’une personne",
+      fan: "Les ancêtres d’une personne en demi-cercle",
+      pedigree: "Les ancêtres d’une personne, génération par génération",
+    },
+    reach: "Qui l’arbre montre",
+    reaches: {
+      all: "Tous",
+      ancestors: "Ancêtres",
+      circle: "Entourage",
+      relatives: "Parenté",
     },
     changeRoot: "Changer de personne de départ",
     editTitle: "Modifier l’arbre",

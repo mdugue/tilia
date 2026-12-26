@@ -8,7 +8,7 @@ import { useIsMobile } from "../../../lib/use-media-query";
 import { useSnapshot } from "../../../state/app";
 import type { CircleSize } from "../../person/circle";
 import { useCarried } from "../../tree/carry";
-import { treeSurfaceActions, useTreeHref } from "../../tree/root";
+import { showAmongAll, treeSurfaceActions, useTreeHref } from "../../tree/root";
 import { placedNodes, routedEdges } from "../layout/scene";
 import type { GraphNode } from "../layout/scene";
 import { circleOverlay, CircleThreads, threadArcs } from "./circle";
@@ -147,6 +147,7 @@ export const GraphCanvas = ({ graph: latest, focusName }: GraphCanvasProps) => {
       menuActions={treeSurfaceActions}
       minZoom={MIN_ZOOM}
       onHold={previewHeld}
+      onZoomedOut={model.slots ? undefined : showAmongAll}
       overlay={
         <>
           <div className="absolute start-3 top-3">

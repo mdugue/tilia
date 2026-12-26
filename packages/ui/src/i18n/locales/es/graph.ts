@@ -127,9 +127,6 @@ export default {
     previous: "Resultado anterior",
     showAll: "Mostrar todos",
   },
-  stems: {
-    label: "Apellidos",
-  },
   time: {
     apart: "Sin conexión con {{name}}",
     born: "Nacidos de {{from}} a {{to}}",

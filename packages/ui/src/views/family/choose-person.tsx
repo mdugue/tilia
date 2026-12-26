@@ -3,7 +3,7 @@ import { PersonPickerPanel } from "../../components/person-picker/dialog";
 import { useTranslation } from "../../i18n";
 import { showInTree } from "../tree/root";
 import type { LensChrome } from "./chrome";
-import { FORM_ICON } from "./tree-form";
+import { ASK_ICON } from "./tree-form";
 
 /**
  * A form of the tree that is drawn around somebody, before anybody is
@@ -18,7 +18,7 @@ export const ChoosePerson = ({
   form: "circle" | "fan" | "pedigree";
 }) => {
   const { t } = useTranslation("shell");
-  const Icon = FORM_ICON[form];
+  const Icon = ASK_ICON[form];
   return (
     <Page {...chrome} variant="flush">
       <div className="urahn-scroll absolute inset-0 overflow-y-auto">
@@ -32,7 +32,7 @@ export const ChoosePerson = ({
               {t("tree.choose")}
             </h2>
             <p className="text-muted-foreground m-0 text-sm">
-              {t(`tree.forms.${form}.hint`)}
+              {t(`tree.asks.${form}`)}
             </p>
           </div>
           <div className="urahn-choose border-border bg-elevated overflow-hidden rounded-2xl border">

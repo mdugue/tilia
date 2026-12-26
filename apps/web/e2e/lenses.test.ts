@@ -9,7 +9,7 @@ import {
   region,
   status,
 } from "./harness/query";
-import { chooseTreeForm, openRoute } from "./harness/steps";
+import { chooseTreeReach, openRoute, treeReach } from "./harness/steps";
 import { t } from "./harness/text";
 
 // "Familie": the list, the trees, the map and the time are ways to look at
@@ -62,7 +62,7 @@ e2e("the family opens with everybody, and nobody is chosen", async (app) => {
 
 e2e("a pedigree asks for its person, who can be let go again", async (app) => {
   const page = await openRoute(app, "/family/graph", t("shell:nav.family"));
-  await chooseTreeForm(page, "pedigree");
+  await page.keyboard.press("8");
   await expect(byRole(page, "heading", t("shell:tree.choose"))).toBeVisible();
   await page.getByRole("combobox").fill(EMILIE);
   await page.getByRole("option", { name: /Lindner, Emilie/u }).click();
@@ -183,26 +183,6 @@ e2e("Enter goes from one match to the next in the tree", async (app) => {
   await expect.poll(() => routeOf(page)).toBe(first);
 });
 
-e2e("a surname of the legend shows only its persons", async (app) => {
-  const page = await openRoute(
-    app,
-    `/family/time/${app.demo.personId(SABINE)}`,
-    t("shell:nav.family")
-  );
-  const lives = region(page, t("graph:time.label"));
-  await expect(linkStarting(lives, SABINE)).toBeVisible();
-  const name = byRole(page, "group", t("graph:stems.label")).getByRole(
-    "button",
-    { name: /^Engelhardt/u }
-  );
-  await name.click();
-  await expect(name).toHaveAttribute("aria-pressed", "true");
-  await expect(linkStarting(lives, SABINE)).toHaveCount(0);
-  await expect(linkStarting(lives, JOHANNA)).toBeVisible();
-  await name.click();
-  await expect(linkStarting(lives, SABINE)).toBeVisible();
-});
-
 e2e("a year chosen in one lens counts in the list as well", async (app) => {
   const page = await openRoute(
     app,
@@ -321,3 +301,41 @@ e2e(
     expect(width).toBe(PHONE.width);
   }
 );
+
+e2e("one tree: everybody, the relatives, the ancestors", async (app) => {
+  const id = app.demo.personId(SABINE);
+  const page = await openRoute(
+    app,
+    `/family/graph/${id}`,
+    t("shell:nav.family")
+  );
+  await expect(treeReach(page, "relatives")).toBeChecked();
+  await chooseTreeReach(page, "ancestors");
+  const fan = button(page, t("shell:tree.asFan"));
+  await fan.click();
+  await expect.poll(() => routeOf(page)).toBe(`/family/fan/${id}`);
+
+  // The ancestors come back the way they were looked at.
+  await chooseTreeReach(page, "all");
+  await expect(fan).toHaveCount(0);
+  await expect(
+    byRole(page, "group", t("graph:all.label", { count: DEMO_PERSONS }))
+  ).toBeVisible();
+  await chooseTreeReach(page, "ancestors");
+  await expect(fan).toHaveAttribute("aria-pressed", "true");
+});
+
+e2e("zooming out of a person's tree leads to everybody", async (app) => {
+  const page = await openRoute(
+    app,
+    `/family/graph/${app.demo.personId(SABINE)}`,
+    t("shell:nav.family")
+  );
+  await expect(treeReach(page, "relatives")).toBeChecked();
+  await button(page, t("common:canvas.fit")).click();
+  await button(page, t("common:canvas.zoomOut")).click();
+  await expect(treeReach(page, "all")).toBeChecked();
+  await expect(
+    byRole(page, "group", t("graph:all.label", { count: DEMO_PERSONS }))
+  ).toBeVisible();
+});

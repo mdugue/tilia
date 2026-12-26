@@ -128,5 +128,5 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   216: "Das Willkommen ist ruhiger und passt besser aufs Handy, und leere Seiten zeigen mit einem kleinen Bild aus Papier, was dort zu finden sein wird",
   221: "Orte werden lebendig: Der Stammbaum hat eine Karte, auf der du Jahr für Jahr siehst, wer wo lebte. Einen Lebensweg kannst du abspielen, bei einer Familie siehst du, wie sich zwei Wege treffen, und bei einem Ort, woher die Menschen kamen und wohin sie gingen",
   222: "Liste, Baum, Karte und die neue Zeitachse zeigen jetzt dieselbe Familie, und zwar zuerst alle. Wen du suchst, filterst oder auswählst, der bleibt beim Wechsel dabei. Der Baum zeigt die ganze Familie auf einem Bild, kleine Familien mit Gesichtern und Namen, große als Punkte, jeder häufige Name in seiner Farbe",
-  223: "Näher heran zeigt mehr: In Baum, Fächer, Ahnentafel und Zeit werden aus Punkten Gesichter, dann Namen und Lebensdaten. Fächer und Ahnentafel zeigen alle bekannten Vorfahren, und in der Zeit ziehst du die Jahre auseinander",
+  223: "Ein Baum für alles: Er zeigt alle, die Verwandten oder die Vorfahren einer Person, auch als Fächer. Näher heran werden aus Punkten Gesichter, dann Namen und Lebensdaten, und in der Zeit ziehst du die Jahre auseinander",
 };

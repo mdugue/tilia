@@ -17,7 +17,7 @@ import {
   textbox,
 } from "./harness/query";
 import {
-  chooseTreeForm,
+  chooseTreeReach,
   openEditPage,
   openRoute,
   pickPerson,
@@ -154,7 +154,7 @@ e2e(
     await expect(time).toBeChecked();
     await expect.poll(() => routeOf(page)).toBe("/family/time");
     await byRole(page, "radio", t("shell:tree.modes.graph")).click();
-    await chooseTreeForm(page, "fan");
+    await page.keyboard.press("7");
     await expect(byRole(page, "heading", t("shell:tree.choose"))).toBeVisible();
     await expect.poll(() => routeOf(page)).toBe("/family/fan");
   }
@@ -256,7 +256,7 @@ e2e("the circle of a person is a kind of tree", async (app) => {
     page.getByText(t("graph:circle.size", { count: 3 })).first()
   ).toBeAttached();
 
-  await chooseTreeForm(page, "circle");
+  await chooseTreeReach(page, "circle");
   const circle = byRole(page, "group", t("graph:circle.label", { name }));
   await expect(circle).toBeVisible();
   // The neighbour of the marriage entry has no person yet: a name only.

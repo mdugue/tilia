@@ -127,9 +127,6 @@ export default {
     previous: "Previous match",
     showAll: "Show all",
   },
-  stems: {
-    label: "Surnames",
-  },
   time: {
     apart: "Not connected to {{name}}",
     born: "Born {{from}} to {{to}}",

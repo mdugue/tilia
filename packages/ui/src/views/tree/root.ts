@@ -26,6 +26,7 @@ import {
   pictureOf,
   readdress,
   lensOf,
+  throughLens,
   useRoute,
 } from "../../state/router";
 import type { Lens, Route } from "../../state/router";
@@ -273,6 +274,14 @@ export const showEverybody = (): void => {
     });
   } else {
     setTreeRoot(null);
+  }
+};
+
+/** From a tree around a person out to everybody, among whom they are marked. */
+export const showAmongAll = (): void => {
+  const route = currentRoute();
+  if (route.view === "family" && !isTreeEdit(route)) {
+    navigate(throughLens(route, "all", route.id ?? null));
   }
 };
 

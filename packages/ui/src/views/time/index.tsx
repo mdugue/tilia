@@ -33,7 +33,7 @@ import type { LensChrome } from "../family/chrome";
 import { useFamilyClock } from "../family/clock";
 import { useFamilyFilter } from "../family/filter";
 import { allYearsOf } from "../family/rows";
-import { byStem, stemsOf } from "../family/stems";
+import { byTint, useTints } from "../family/tints";
 import type { Years } from "../family/years";
 import { useCarried } from "../tree/carry";
 import { LifeCard } from "../tree/life-card";
@@ -256,8 +256,8 @@ const Lives = ({ rootId }: { rootId: string | null }) => {
   const snapshot = useSnapshot();
   const labels = useLabels();
   const hrefOf = useTreeHref();
-  const { matching, rows: everybody } = useFamilyFilter();
-  const stems = stemsOf(everybody);
+  const { matching } = useFamilyFilter();
+  const tintOf = useTints();
   const { dated: lives, span, timed } = useFamilyClock();
   const scrollRef = useRef<HTMLDivElement>(null);
   const livesRef = useRef<HTMLDivElement>(null);
@@ -311,9 +311,9 @@ const Lives = ({ rootId }: { rootId: string | null }) => {
                 [
                   keyOf(row),
                   crowdLayout(
-                    // One name on the other, the rest on top: layers, not confetti.
-                    byStem(row.lives, ({ personId }) =>
-                      stems.of(personId)
+                    // One colour on the other: layers, not confetti.
+                    byTint(row.lives, ({ personId }) =>
+                      tintOf(personId)
                     ).flatMap(({ items }) => items),
                     afar
                   ),
@@ -322,7 +322,7 @@ const Lives = ({ rootId }: { rootId: string | null }) => {
             : []
         )
       ),
-    [rows, stems, afar]
+    [rows, tintOf, afar]
   );
   const layout = useMemo(
     () => layoutAt(rows, crowds, zoom),
@@ -406,7 +406,7 @@ const Lives = ({ rootId }: { rootId: string | null }) => {
           href={hrefOf(row.personId)}
           isRoot={row.personId === rootId}
           life={row}
-          stem={stems.of(row.personId)}
+          tint={tintOf(row.personId)}
         />
       );
     }
@@ -430,7 +430,7 @@ const Lives = ({ rootId }: { rootId: string | null }) => {
         layout={crowd}
         onOpen={change}
         seen={seen}
-        stemOf={stems.of}
+        tintOf={tintOf}
         top={tops[index] ?? 0}
         width={axis.width}
         zoom={zoom}

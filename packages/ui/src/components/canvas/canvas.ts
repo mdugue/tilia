@@ -42,6 +42,8 @@ const ZOOM_STEP = 1.25;
 const DOUBLE_PRESS_ZOOM = 1.6;
 /** A double press on a picture brings it close enough to read at once. */
 const PICTURE_PRESS_ZOOM = 2.5;
+/** Let go this much smaller than whole, a picture is left (`onZoomedOut`). */
+const LEFT_BELOW = 0.65;
 /** A zoom this near to the whole picture is the whole picture. */
 const WHOLE_SLACK = 1.001;
 /** Going home ends at a zoom at which the person can be read. */
@@ -162,6 +164,12 @@ export interface CanvasOptions {
    * view glides it is where the glide ends.
    */
   onView?: (view: CanvasView) => void;
+  /**
+   * Somebody goes on zooming out though all of the picture is in view: there
+   * is a larger one to go to. Told once the hand rests, so that the picture
+   * does not change under it.
+   */
+  onZoomedOut?: () => void;
   controller?: CanvasController;
   /**
    * What scrolling does: `auto` zooms with a mouse wheel and pans with a
@@ -347,6 +355,21 @@ export const canvas = definePrimitive({
       );
     };
 
+    let leaving = 0;
+    context.onDestroy(() => {
+      clearTimeout(leaving);
+    });
+    /** Tells of a picture that was zoomed out of, once the hand rests. */
+    const watchOut = (): void => {
+      clearTimeout(leaving);
+      leaving = window.setTimeout(() => {
+        const { zoom } = context.store.get().viewport;
+        if (zoom < wholeZoom() * LEFT_BELOW) {
+          context.options().onZoomedOut?.();
+        }
+      }, REST_TIME);
+    };
+
     /** Puts the view where the content allows it. */
     const place = (value: Viewport): void => {
       const kept = overContent(
@@ -383,6 +406,7 @@ export const canvas = definePrimitive({
         if (byUser) {
           laid = null;
           context.store.set({ gliding: false });
+          watchOut();
         }
         place(value);
         // Only a surface of `wheelZooms` keeps its picture while it moves.
@@ -592,6 +616,7 @@ export const canvas = definePrimitive({
       glide(() => {
         viewport.zoomBy(factor, at);
       });
+      watchOut();
     };
 
     const coast = (velocity: Velocity): void => {
@@ -862,6 +887,12 @@ export const canvas = definePrimitive({
         zoomBy(ZOOM_STEP);
       },
       zoomOut: () => {
+        const { onZoomedOut } = context.options();
+        const isWhole = viewport.get().zoom <= wholeZoom() * WHOLE_SLACK;
+        if (onZoomedOut && isWhole) {
+          onZoomedOut();
+          return;
+        }
         zoomBy(1 / ZOOM_STEP);
       },
     };
@@ -882,6 +913,7 @@ export const canvas = definePrimitive({
     onWorldPress: "callback",
     onHold: "callback",
     onView: "callback",
+    onZoomedOut: "callback",
     picture: "boolean",
     wheelZooms: "boolean",
     scroll: "value",

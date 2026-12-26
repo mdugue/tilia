@@ -12,9 +12,9 @@ import { usePersonLink } from "../../components/person-link";
 import { useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
 import type { LensChrome } from "../family/chrome";
-import { useFamilyFilter } from "../family/filter";
 import { useHits, usePale } from "../family/lit";
-import { byStem, stemColour, stemsOf } from "../family/stems";
+import { byTint, useTints } from "../family/tints";
+import type { Tint, TintOf } from "../family/tints";
 import { straightLine } from "../tree-map/lives";
 import { CarriedDot } from "../tree/carried-dot";
 import { useArriving, useCarried } from "../tree/carry";
@@ -60,12 +60,12 @@ const threadsOf = (
 const strokesOf = (
   { dots }: Everyone,
   hits: ReadonlySet<string> | null,
-  stemOf: (personId: string) => number
+  tintOf: TintOf
 ) => {
   const isLit = ({ personId }: Dot): boolean => hits?.has(personId) ?? true;
   return {
-    lit: byStem(dots.filter(isLit), ({ personId }) => stemOf(personId)).map(
-      ({ items, stem }) => ({ d: dotPath(items), stem })
+    lit: byTint(dots.filter(isLit), ({ personId }) => tintOf(personId)).map(
+      ({ items, tint }) => ({ d: dotPath(items), tint })
     ),
     pale: dotPath(dots.filter((dot) => !isLit(dot))),
   };
@@ -83,11 +83,11 @@ const PersonNearView = ({
   href,
   isRoot,
   nearness,
-  stem,
+  tint,
 }: PersonDotProps & {
   nearness: Nearness;
-  /** The colour of their surname, around the face. */
-  stem: number;
+  /** Their colour, around the face. */
+  tint: Tint;
 }) => {
   const pale = usePale(personId);
   const { called, dates, link, name, trigger } = usePersonLink(
@@ -105,7 +105,7 @@ const PersonNearView = ({
       // Moved there, not laid out there: a place is rounded to whole units of
       // the picture, which are many pixels close up.
       style={{
-        borderColor: stemColour(stem),
+        borderColor: tint,
         transform: `translate(${x}px, ${y}px) scale(calc(1 / var(--canvas-zoom)))`,
       }}
       value={personId}
@@ -167,8 +167,7 @@ const EveryoneCanvas = ({
   const { t } = useTranslation("graph");
   const snapshot = useSnapshot();
   const hits = useHits();
-  const { rows } = useFamilyFilter();
-  const stems = stemsOf(rows);
+  const tintOf = useTints();
   const hrefOf = useTreeHref();
   const treeOf = useTreeAround();
   const { dots, height, person, small, width } = everyone;
@@ -183,8 +182,8 @@ const EveryoneCanvas = ({
     [snapshot, rootId]
   );
   const strokes = useMemo(
-    () => strokesOf(everyone, hits, stems.of),
-    [everyone, hits, stems]
+    () => strokesOf(everyone, hits, tintOf),
+    [everyone, hits, tintOf]
   );
   // Apart from the dots, which change with every year that is played.
   const threads = useMemo(
@@ -308,7 +307,9 @@ const EveryoneCanvas = ({
         }
       }}
       onView={look}
-      startsWhole={!small}
+      // Among everybody they are seen from afar first: that is where the
+      // way out of their own tree leads.
+      startsWhole={!small || rootId !== null}
     >
       <div className="urahn-everyone" style={roomStyle(person)}>
         <svg
@@ -337,12 +338,12 @@ const EveryoneCanvas = ({
             />
             {traced ? <path d={traced} data-stroke="traced" /> : null}
             <path d={strokes.pale} data-stroke="pale" />
-            {strokes.lit.map(({ d, stem }) => (
+            {strokes.lit.map(({ d, tint }) => (
               <path
                 d={d}
                 data-stroke="lit"
-                key={stem}
-                style={{ stroke: stemColour(stem) }}
+                key={tint}
+                style={{ stroke: tint }}
               />
             ))}
           </g>
@@ -361,7 +362,7 @@ const EveryoneCanvas = ({
             isRoot={dot.personId === rootId}
             key={dot.personId}
             nearness={seen?.nearness ?? "face"}
-            stem={stems.of(dot.personId)}
+            tint={tintOf(dot.personId)}
           />
         ))}
         {dots

@@ -116,7 +116,10 @@ export const MAIN_LENSES = ["list", "graph", "map", "time"] as const;
 export const mainLensOf = (lens: Lens): (typeof MAIN_LENSES)[number] =>
   MAIN_LENSES.find((main) => main === lens) ?? "graph";
 
-/** The forms of the tree: everybody, or one of those around a person. */
+/**
+ * The forms of the tree: the family tree, which is that of everybody (`all`)
+ * or the one around a person (`graph`), and those that need a person.
+ */
 export const TREE_FORMS = [
   "all",
   "graph",
@@ -135,7 +138,7 @@ export const needsPerson = (lens: Lens): boolean =>
 /** What is on the page: a lens, or the tree of everybody. */
 export type Picture = Lens | "all";
 
-/** Whether it shows everybody, each in the colour of their surname. */
+/** Whether it shows everybody. */
 export const showsEverybody = (picture: Picture | null): boolean =>
   picture === "all" || picture === "map" || picture === "time";
 
@@ -146,6 +149,9 @@ let lastLens: Lens = isLens(storedLens) ? storedLens : "graph";
 /** The form of the tree somebody saw last: "Baum" comes back with it. */
 let lastForm: TreeForm = "graph";
 export const lastTreeForm = (): TreeForm => lastForm;
+/** Whether the ancestors were last seen as a fan: they come back as one. */
+let lastAncestors: "fan" | "pedigree" = "pedigree";
+export const lastAncestorsForm = (): "fan" | "pedigree" => lastAncestors;
 
 const VIEWS: readonly ViewName[] = [
   "overview",
@@ -1030,6 +1036,9 @@ const getRoute = (): Route => {
       // Without a person it is the whole family whatever was seen before.
       if (cachedRoute.id && isTreeForm(picture)) {
         lastForm = picture;
+      }
+      if (picture === "fan" || picture === "pedigree") {
+        lastAncestors = picture;
       }
     }
   }
