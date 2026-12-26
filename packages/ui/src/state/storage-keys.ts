@@ -37,6 +37,8 @@ export const STORAGE_KEYS = {
   maps: "tilia.maps",
   /** Names as entered, or in Latin letters where they have such a form. */
   nameScript: "tilia.name-script",
+  /** Whether the names stand beside the pictures of the family. */
+  names: "tilia.names",
   /** What a person's colour says: their sex, or their surname. */
   personTint: "tilia.person-tint",
   /** Posters are shown framed on a wall while their format is chosen. */

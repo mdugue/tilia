@@ -50,6 +50,7 @@ import { ClockProvider } from "./clock";
 import { FamilyBar } from "./family-bar";
 import { FamilyFilterProvider, useFamilyFilter } from "./filter";
 import { LitPersons } from "./lit";
+import { NamesBeside } from "./names-beside";
 import { YearBar } from "./year-bar";
 
 // The pictures load on demand.
@@ -205,6 +206,7 @@ const Lens = ({ rootId }: { rootId: string | null }) => {
         )}
       </>
     ),
+    beside: picture === "list" ? null : <NamesBeside />,
     // Whoever was chosen, in every lens, and the way back to everybody.
     lead: rootId ? (
       <RootPersonButton

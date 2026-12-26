@@ -88,6 +88,13 @@ export interface DataTableProps<Row> {
    */
   section: ListSection;
   /**
+   * Where a row leads instead of to the page of its record: to its person
+   * in the picture beside it.
+   */
+  hrefOf?: (row: Row) => string;
+  /** The row that is pointed at, or has the focus; `null` once it is left. */
+  onPoint?: (row: Row | null) => void;
+  /**
    * Changes when somebody narrows the rows by a click (a filter, a view):
    * the rows that stay glide to their new places, as they do when a column
    * is sorted. Never the search text, which stays still while it is typed.
@@ -205,6 +212,8 @@ interface BodyProps<Row> {
   minWidth?: string;
   mobileRowHeight?: number;
   section: ListSection;
+  hrefOf?: (row: Row) => string;
+  onPoint?: (row: Row | null) => void;
   glideKey: unknown;
   findText?: (row: Row) => string;
 }
@@ -262,6 +271,8 @@ const DesktopTable = <Row,>({
   onSort,
   minWidth,
   section,
+  hrefOf,
+  onPoint,
   glideKey,
   findText,
 }: BodyProps<Row>) => {
@@ -283,10 +294,13 @@ const DesktopTable = <Row,>({
     scrollRef,
   });
 
-  // List–detail: the selected record is brought into view. A list that was
-  // open before stays where it was left as long as that shows the record.
+  // List–detail: the selected record is brought into view. The list stays
+  // where it is, or was left, as long as that shows the record.
   const revealed = useRef<string | null>(null);
-  const restored = useRef(listPlace(label));
+  /** Where the list was left; `null` once it has moved by itself. */
+  const restored = useRef<ReturnType<typeof listPlace> | null>(
+    listPlace(label)
+  );
   useEffect(() => {
     if (!reveal || !selectedId || revealed.current === selectedId) {
       return;
@@ -296,8 +310,14 @@ const DesktopTable = <Row,>({
       return;
     }
     revealed.current = selectedId;
-    const place = restored.current;
-    restored.current = undefined;
+    const view = scrollRef.current;
+    const isFirst = restored.current !== null;
+    const place =
+      restored.current ??
+      (view && !isFirst
+        ? { height: view.clientHeight, offset: view.scrollTop }
+        : undefined);
+    restored.current = null;
     const top = index * ROW_HEIGHT;
     const inView =
       place !== undefined &&
@@ -394,13 +414,13 @@ const DesktopTable = <Row,>({
             }
             const id = rowId(row);
             const at = registerMorph(section, id);
-            const href = formatRoute(recordRoute(section, id));
+            const href = hrefOf?.(row) ?? formatRoute(recordRoute(section, id));
             return (
               <Fragment key={id}>
                 {gap ? (
                   <SpacerRow height={gap.height} span={columns.length} />
                 ) : null}
-                <Morph at={at} part="surface">
+                <Morph at={hrefOf ? undefined : at} part="surface">
                   <tr
                     aria-current={id === selectedId ? "true" : undefined}
                     aria-rowindex={item.index + 2}
@@ -411,7 +431,21 @@ const DesktopTable = <Row,>({
                     data-glide={id}
                     onClick={(event) => {
                       setActiveIndex(item.index);
-                      markFollowed(event, at);
+                      if (!hrefOf) {
+                        markFollowed(event, at);
+                      }
+                    }}
+                    onBlur={() => {
+                      onPoint?.(null);
+                    }}
+                    onFocus={() => {
+                      onPoint?.(row);
+                    }}
+                    onPointerEnter={() => {
+                      onPoint?.(row);
+                    }}
+                    onPointerLeave={() => {
+                      onPoint?.(null);
                     }}
                     onContextMenu={(event) => {
                       onRowContextMenu?.(row, event);
@@ -586,7 +620,9 @@ export const DataTable = <Row,>({
   section,
   glideKey,
   findText,
+  hrefOf,
   mobileRowHeight,
+  onPoint,
 }: DataTableProps<Row>) => {
   const locale = useLocale();
   const isMobile = useIsMobile();
@@ -616,6 +652,8 @@ export const DataTable = <Row,>({
           label={label}
           mobileRowHeight={mobileRowHeight}
           minWidth={minWidth}
+          hrefOf={hrefOf}
+          onPoint={onPoint}
           section={section}
           onRowContextMenu={onRowContextMenu}
           onSort={onSort}

@@ -2959,6 +2959,39 @@ html[data-full-view] {
 }
 
 /*
+ * The table of the list narrows to the names beside a picture and widens
+ * again: both keep their size and stay at the leading edge, so the names
+ * hold still while the columns after them are covered and uncovered.
+ */
+::view-transition-group(.names) {
+  z-index: 4;
+  animation-duration: var(--vt-travel);
+  animation-timing-function: var(--vt-ease-travel);
+}
+
+::view-transition-image-pair(.names) {
+  overflow: clip;
+  background: var(--ui-background);
+}
+
+::view-transition-old(.names),
+::view-transition-new(.names) {
+  width: 100%;
+  height: 100%;
+  object-fit: none;
+  object-position: left top;
+}
+
+::view-transition-old(.names) {
+  animation: var(--vt-travel) linear both vt-fade-out;
+}
+
+/* Soon over the old one, so that no name is read twice. */
+::view-transition-new(.names) {
+  animation: 120ms linear both vt-fade-in;
+}
+
+/*
  * A record opens out of the place it was pressed in: a row, a chip, a box.
  * That place is a surface that grows into the page and covers what was
  * there, so the page under it holds still and never shows through. The
@@ -4916,6 +4949,45 @@ html[data-reveal-keys] [data-keys]::after {
 
 .urahn-bent[data-elsewhere]:not(:focus-visible) .urahn-slot-ring {
   stroke: var(--urahn-accent);
+}
+
+.urahn-near[data-elsewhere] {
+  outline: 2px solid var(--urahn-accent);
+  outline-offset: 2px;
+}
+
+.urahn-life[data-elsewhere] {
+  color: var(--urahn-accent);
+}
+
+.urahn-time-crowd [data-named] {
+  stroke: var(--ui-foreground);
+  stroke-width: 12;
+}
+
+.urahn-map-place[data-elsewhere] .urahn-map-chip {
+  border-color: var(--urahn-accent);
+}
+
+/* The names beside a picture: a column that makes room, and takes it back. */
+.urahn-names {
+  --names: 18rem;
+
+  flex: none;
+  width: 0;
+  overflow: clip;
+  transition: width var(--urahn-glide) var(--urahn-ease-move);
+
+  &[data-open] {
+    width: var(--names);
+  }
+}
+
+.urahn-names-list {
+  width: var(--names);
+  height: 100%;
+  border-inline-end: 1px solid var(--ui-border);
+  background: var(--ui-background);
 }
 
 .urahn-card[data-elsewhere] {

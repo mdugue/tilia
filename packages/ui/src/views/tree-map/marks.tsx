@@ -12,6 +12,7 @@ import { byTint } from "../family/tints";
 import type { Tint, TintOf } from "../family/tints";
 import { CarriedDot } from "../tree/carried-dot";
 import { PLACED, useArriving } from "../tree/carry";
+import { useIsNamed } from "../tree/picture/pointed";
 import { clustersOf, whereAt } from "./lives";
 import type { Cluster, Gathering, Life } from "./lives";
 
@@ -160,6 +161,7 @@ const PlaceMark = ({
   const view = useStage();
   const { main, others, personIds } = cluster;
   const hasRoot = rootId !== null && personIds.includes(rootId);
+  const isNamed = useIsNamed(personIds);
   // The tree's person is always among the faces, wherever they are merged.
   const crowded = personIds.length > CROWD;
   const around = crowded ? [] : personIds.filter((id) => id !== rootId);
@@ -176,7 +178,10 @@ const PlaceMark = ({
   };
   return (
     <MapPin at={main} className={hasRoot ? "z-2" : "z-1"}>
-      <div className="urahn-map-place">
+      <div
+        className="urahn-map-place"
+        data-elsewhere={isNamed ? "" : undefined}
+      >
         <span className="urahn-map-faces" data-crowded={crowded || undefined}>
           {faces.map((personId) => (
             <Face

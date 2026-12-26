@@ -140,6 +140,9 @@ export default {
     missing_other:
       "{{count, number}} people without a year are not shown here.",
   },
+  names: {
+    show: "Names",
+  },
   years: {
     livedIn: "Alive in {{year}}",
     show: "Years",

@@ -339,3 +339,47 @@ e2e("zooming out of a person's tree leads to everybody", async (app) => {
     byRole(page, "group", t("graph:all.label", { count: DEMO_PERSONS }))
   ).toBeVisible();
 });
+
+e2e(
+  "the names of the list stand beside every picture",
+  { viewport: { height: 900, width: 1440 } },
+  async (app) => {
+    const id = app.demo.personId(SABINE);
+    const page = await openRoute(
+      app,
+      `/family/graph/${id}`,
+      t("shell:nav.family")
+    );
+    const names = byRole(page, "table", t("registers:persons.title"));
+    // The chosen person is marked, and the list has gone to them.
+    const own = names.getByRole("row", { name: /^Wolf, Sabine/u });
+    await expect(own).toHaveAttribute("aria-current", "true");
+    await expect(own).toBeInViewport();
+
+    // Searching narrows the names; pointing at one marks them in the tree.
+    await byRole(page, "searchbox", t("registers:persons.search")).fill(
+      JOHANNA
+    );
+    const found = names.getByRole("row", { name: /^Engelhardt, Johanna/u });
+    await expect(own).toHaveCount(0);
+    await found.hover();
+    await expect(linkStarting(page, JOHANNA)).toHaveAttribute(
+      "data-elsewhere",
+      ""
+    );
+
+    // Pressed, they are in the centre, in whichever picture is shown.
+    await byRole(page, "radio", t("shell:tree.modes.time")).click();
+    await found.getByRole("link").click();
+    await expect
+      .poll(() => routeOf(page))
+      .toBe(`/family/time/${app.demo.personId(JOHANNA)}`);
+    await expect(found).toHaveAttribute("aria-current", "true");
+
+    // Put away, they stay away.
+    await button(page, t("graph:names.show")).click();
+    await expect(names).toHaveCount(0);
+    await app.reopen();
+    await expect(names).toHaveCount(0);
+  }
+);

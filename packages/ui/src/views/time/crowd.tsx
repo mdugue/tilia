@@ -13,6 +13,7 @@ import { byTint } from "../family/tints";
 import type { Tint, TintOf } from "../family/tints";
 import { CarriedDot } from "../tree/carried-dot";
 import { PLACED, useArriving } from "../tree/carry";
+import { useNamed } from "../tree/picture/pointed";
 import { useTreeHref } from "../tree/root";
 import { AROUND_CROWD, DOT, EDGE } from "./layout";
 import type { CrowdLayout, Dot } from "./layout";
@@ -50,6 +51,13 @@ const DotsView = ({
   );
 };
 const Dots = memo(DotsView);
+
+/** The dot of the person whose name is pointed at beside the time. */
+const NamedDot = ({ dots }: { dots: readonly Dot[] }) => {
+  const named = useNamed();
+  const dot = named && dots.find(({ personId }) => personId === named);
+  return dot ? <path d={`M${dot.x} ${dot.y}h0`} data-named="" /> : null;
+};
 
 /** A dot that has grown into a face. */
 const CrowdFaceView = ({
@@ -139,6 +147,7 @@ export const Crowd = ({
         <svg aria-hidden="true" height={height * zoom} width={width}>
           <g transform={`translate(${EDGE} 0) scale(${zoom})`}>
             <Dots dots={dots} tintOf={tintOf} />
+            <NamedDot dots={dots} />
           </g>
         </svg>
         <span style={below ? { insetInlineStart: EDGE } : side}>

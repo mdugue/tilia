@@ -22,6 +22,7 @@ import { openNewPerson } from "../../state/ui";
 import type { LensChrome } from "../family/chrome";
 import { useFamilyFilter, useFamilyQuery } from "../family/filter";
 import { ListGroup } from "../family/list-group";
+import { NamesMorph } from "../family/names-beside";
 import { isCarried, useCarried } from "../tree/carry";
 import { personColumns } from "./columns";
 import { personPresets } from "./filters";
@@ -111,27 +112,29 @@ export const PersonsList = ({
       }
       variant="flush"
     >
-      <div className="absolute inset-0" ref={table}>
-        <DataTable
-          glideKey={glideKey}
-          columns={columns}
-          findText={personName}
-          defaultSort={{ columnId: "name", direction: "asc" }}
-          empty={empty}
-          label={t("persons.title")}
-          minWidth="60rem"
-          onOrder={rememberPersons}
-          section="persons"
-          onRowContextMenu={(row, event) => {
-            openPersonMenu(row.id, event);
-          }}
-          rank={search?.rank}
-          rowId={rowId}
-          rows={visible}
-          reveal={rootId !== opened}
-          selectedId={rootId}
-        />
-      </div>
+      <NamesMorph>
+        <div className="absolute inset-0" ref={table}>
+          <DataTable
+            glideKey={glideKey}
+            columns={columns}
+            findText={personName}
+            defaultSort={{ columnId: "name", direction: "asc" }}
+            empty={empty}
+            label={t("persons.title")}
+            minWidth="60rem"
+            onOrder={rememberPersons}
+            section="persons"
+            onRowContextMenu={(row, event) => {
+              openPersonMenu(row.id, event);
+            }}
+            rank={search?.rank}
+            rowId={rowId}
+            rows={visible}
+            reveal={rootId !== opened}
+            selectedId={rootId}
+          />
+        </div>
+      </NamesMorph>
     </Page>
   );
 };

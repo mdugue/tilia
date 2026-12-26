@@ -100,3 +100,15 @@ export const personTintPreference = createPreference({
   storage: createLocalStorage(STORAGE_KEYS.personTint),
   values: ["sex", "surname"],
 });
+
+/**
+ * The names beside a picture of the family: `auto` shows them where the
+ * window has the room, until somebody opens or closes them.
+ */
+export const namesPreference = createPreference({
+  attribute: "data-names",
+  defaultValue: "auto",
+  global: true,
+  storage: createLocalStorage(STORAGE_KEYS.names),
+  values: ["auto", "open", "closed"],
+});
