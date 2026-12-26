@@ -2,6 +2,7 @@ import type { CanvasRect } from "@ui-sdk/core";
 import type { ReactNode } from "react";
 
 import { closestZoom, OPENING } from "../family/person-size";
+import { isBeside } from "../graph/layout/route";
 import { partnerEdgeId } from "../graph/model/build";
 import type { ChildEdge, GraphUnion } from "../graph/model/types";
 import { UnionNode } from "../graph/view/union-node";
@@ -252,7 +253,8 @@ export const pedigreeDrawing = (
       ? `e:${from}`
       : partnerEdgeId(family.union.familyId, personId) + markAt(child);
     const to = family.union.id + markAt(child);
-    return [{ from, id, pending, points, scale, to }];
+    const beside = !pending && isBeside(points);
+    return [{ beside, from, id, pending, points, scale, to }];
   };
 
   /** From the union of both parents down to their child. */

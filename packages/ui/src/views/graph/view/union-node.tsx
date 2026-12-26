@@ -44,19 +44,13 @@ const UnionGlyph = ({ type }: { type: FamilyType }) => (
 );
 
 const FRAME =
-  "urahn-union border-border bg-elevated text-muted-foreground hover:border-input aria-pressed:text-foreground relative flex size-full items-center justify-center gap-1 rounded-full border before:absolute before:-inset-2 before:content-['']";
+  "urahn-union border-border bg-elevated text-muted-foreground hover:border-input aria-pressed:text-foreground relative flex size-full flex-col items-center justify-center gap-0.5 rounded-xl border before:absolute before:-inset-1.5 before:content-['']";
 
 /** A union, with the handle of its children. */
 export const UnionNode = ({
-  drop,
-  isAside = false,
   partners,
   union,
 }: {
-  /** How far below it the block of the partners ends. */
-  drop?: number;
-  /** Another marriage stands below: the handle keeps beside the rings. */
-  isAside?: boolean;
   /** The partners' names, joined; empty when none is in the tree. */
   partners: string;
   /** Where children can be hidden, how many are. */
@@ -91,7 +85,7 @@ export const UnionNode = ({
       >
         <UnionGlyph type={union.type} />
         {union.marriageYear === null ? null : (
-          <span className="text-[0.6875rem] leading-none tabular-nums">
+          <span className="text-[0.625rem] leading-none tabular-nums">
             {union.marriageYear}
           </span>
         )}
@@ -100,14 +94,12 @@ export const UnionNode = ({
         <BranchHandle
           count={hiddenChildren}
           direction="down"
-          drop={drop}
           name={names}
           nodeId={union.id}
           onToggle={(open) => {
             setUnionBranch(union.familyId, open);
           }}
           opened={childrenOpened}
-          side={isAside ? "start" : "middle"}
         />
       ) : null}
     </>

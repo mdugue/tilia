@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
 
-import { childSlot } from "../implex";
 import { moveSlot, slotGeneration } from "../nav";
 import { computePedigreeLayout, PEDIGREE_DEFAULTS } from "../pedigree";
 import type { PedigreeBox } from "../types";
@@ -37,18 +36,14 @@ const expectApart = (boxes: ReadonlyMap<number, PedigreeBox>): void => {
       const isLater =
         a.sosa < b.sosa && slotGeneration(a.sosa) === slotGeneration(b.sosa);
       if (isLater) {
-        const isCouple = childSlot(a.sosa) === childSlot(b.sosa);
-        const [end, start] = isCouple
-          ? [a.y + a.height, b.y]
-          : [a.x + a.width, b.x];
-        expect(end).toBeLessThanOrEqual(start);
+        expect(a.x + a.width).toBeLessThan(b.x);
       }
     }
   }
 };
 
 describe("computePedigreeLayout", () => {
-  test("older is above, a couple is one block with the father on top", () => {
+  test("older is above, a couple is one block with the father at the left", () => {
     const boxes = boxesOf(fullSlots(4), 4);
     expect(boxes.size).toBe(31);
     expectApart(boxes);
@@ -56,7 +51,7 @@ describe("computePedigreeLayout", () => {
       const child = boxes.get(sosa);
       const father = boxes.get(sosa * 2);
       const mother = boxes.get(sosa * 2 + 1);
-      expect(father?.x).toBeCloseTo(mother?.x ?? Number.NaN, 9);
+      expect(father?.y).toBe(mother?.y ?? Number.NaN);
       expect((mother?.y ?? 0) + (mother?.height ?? 0)).toBeLessThan(
         child?.y ?? Number.NaN
       );
@@ -65,12 +60,11 @@ describe("computePedigreeLayout", () => {
 
   test("a couple is in the middle under the parents of both", () => {
     const boxes = boxesOf(fullSlots(4), 4);
+    const between = (father: number): number =>
+      (centreOf(boxes.get(father)) + centreOf(boxes.get(father + 1))) / 2;
     for (let father = 2; father < 16; father += 2) {
-      const above =
-        (centreOf(boxes.get(father * 2)) +
-          centreOf(boxes.get((father + 1) * 2))) /
-        2;
-      expect(centreOf(boxes.get(father))).toBeCloseTo(above, 9);
+      const above = (between(father * 2) + between((father + 1) * 2)) / 2;
+      expect(between(father)).toBeCloseTo(above, 9);
     }
   });
 
@@ -134,7 +128,7 @@ describe("a chart with gaps", () => {
       5,
       false
     );
-    expect(layout.bounds.width).toBeLessThan(2 * PEDIGREE_DEFAULTS.boxWidth);
+    expect(layout.bounds.width).toBeLessThan(4 * PEDIGREE_DEFAULTS.boxWidth);
     // No row is kept for the empty fifth generation.
     const top = Math.min(...layout.boxes.map(({ y }) => y));
     expect(layout.bounds.minY).toBeGreaterThan(top - 20);

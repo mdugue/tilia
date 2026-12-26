@@ -1,3 +1,4 @@
+import { boxDetailAt, PERSON_BOX } from "../../family/person-size";
 import type { ArcShape } from "../../fan/scene/shape";
 import type { Move, Point } from "../glide";
 import { mix } from "../glide";
@@ -18,7 +19,7 @@ import type { Part, TreeLine, TreePicture } from "./types";
 /** Where everything stands in a picture, by its key. */
 export const standsOf = (
   picture: TreePicture,
-  /** The zoom it is seen at: dots and faces of a crowd keep their size. */
+  /** The zoom it is seen at: from afar everybody is a dot. */
   zoom: number
 ): Map<string, Stand> => {
   if (picture.crowd) {
@@ -29,6 +30,9 @@ export const standsOf = (
       part.key,
       {
         arc: isPerson(part) ? part.bent?.shape : undefined,
+        dot:
+          boxDetailAt(part.scale * zoom * PERSON_BOX.width) === "field" ||
+          undefined,
         height: part.height,
         scale: part.scale,
         seen: AS_IS,

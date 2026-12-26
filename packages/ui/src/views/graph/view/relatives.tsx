@@ -11,6 +11,7 @@ import { familyOf } from "../../person/circle";
 import type { CircleSize } from "../../person/circle";
 import { isPerson, rectOf } from "../../tree/picture/types";
 import type { Part, TreeLine, TreePicture } from "../../tree/picture/types";
+import { isBeside } from "../layout/route";
 import { placedNodes, routedEdges } from "../layout/scene";
 import type { GraphNode } from "../layout/scene";
 import type { LayoutNode } from "../layout/types";
@@ -61,7 +62,7 @@ const partOf = (
       facts: lifespan,
       handles: (
         <PersonBranches
-          among={node.box.among}
+          hasFoot={node.box.hasFoot}
           name={name}
           person={node.person}
         />
@@ -97,14 +98,7 @@ const partOf = (
     ...placed,
     kind: "other",
     rides: union.partnerIds,
-    view: (
-      <UnionNode
-        drop={node.box.drop}
-        isAside={node.box.isPassed === true}
-        partners={names.join(" & ")}
-        union={union}
-      />
-    ),
+    view: <UnionNode partners={names.join(" & ")} union={union} />,
   };
 };
 
@@ -127,6 +121,7 @@ export const linesOf = (
       return edge
         ? [
             {
+              beside: edge.kind === "partner" && isBeside(points),
               from: edge.source,
               id,
               pending,

@@ -154,30 +154,11 @@ describe("ELK layout of the demo tree", () => {
     }
   });
 
-  /** Whoever stands on top in the block of `id`. */
-  const topOf = (id: string): LayoutNode | undefined => {
-    const [first] = asOne(id).map((member) => boxes.get(member));
-    return first;
-  };
-
-  /** A union's partners who stand on top of each other, the upper one first. */
-  const asOne = (id: string): string[] => {
-    const own = boxes.get(id);
-    return model.persons
-      .filter(
-        (person) =>
-          person.rank === model.persons.find((one) => one.id === id)?.rank &&
-          boxes.get(person.id)?.x === own?.x
-      )
-      .map((person) => person.id)
-      .toSorted((a, b) => (boxes.get(a)?.y ?? 0) - (boxes.get(b)?.y ?? 0));
-  };
-
-  test("the blocks of a generation begin on one line, older above", () => {
+  test("a generation stands on one line, older above", () => {
     const rows = new Map<number, Set<number>>();
     for (const { id, rank } of model.persons) {
       const row = rows.get(rank) ?? new Set();
-      row.add(topOf(id)?.y ?? Number.NaN);
+      row.add(boxes.get(id)?.y ?? Number.NaN);
       rows.set(rank, row);
     }
     const tops = [...rows.keys()]
@@ -193,13 +174,13 @@ describe("ELK layout of the demo tree", () => {
   test("a union lies between its partners and over its children", () => {
     for (const { childIds, id, partnerIds } of model.unions) {
       const y = boxes.get(id)?.y ?? Number.NaN;
-      const [upper, lower, ...others] = placedIn(boxes, partnerIds).toSorted(
-        (a, b) => a.y - b.y
+      const [left, right, ...others] = placedIn(boxes, partnerIds).toSorted(
+        (a, b) => a.x - b.x
       );
       expect(others).toEqual([]);
-      if (upper && lower) {
-        expect(y).toBeWithin(upper.y, lower.y);
-        expect(upper.x).toBe(lower.x);
+      if (left && right) {
+        expect(x(id)).toBeWithin(left.x + left.width, right.x);
+        expect(left.y).toBe(right.y);
       }
       for (const child of placedIn(boxes, childIds)) {
         expect(child.y).toBeGreaterThan(y);
@@ -219,13 +200,20 @@ describe("ELK layout of the demo tree", () => {
       cousins?.childIds.map(
         (id) => model.persons.find((person) => person.id === id)?.name
       )
-    ).toEqual(["Johann Gottfried Lindner", "Anna Dorothea Lindner"]);
+    ).toEqual(["Johann Gottlieb Lindner", "Johanna Christiana Lindner"]);
     // A person with two unions stands between the two partners.
     const names = new Map(model.persons.map(({ id, name }) => [id, name]));
     const carl = model.persons.find(
       ({ name }) => name === "Carl August Lindner"
     );
-    expect(asOne(carl?.id ?? "").map((id) => names.get(id))).toEqual([
+    const partners = model.unions
+      .filter(({ partnerIds }) => partnerIds.includes(carl?.id ?? ""))
+      .flatMap(({ partnerIds }) => partnerIds);
+    expect(
+      [...new Set(partners)]
+        .toSorted((a, b) => x(a) - x(b))
+        .map((id) => names.get(id))
+    ).toEqual([
       "Louise Bertha Franke",
       "Carl August Lindner",
       "Clara Therese Neumann",

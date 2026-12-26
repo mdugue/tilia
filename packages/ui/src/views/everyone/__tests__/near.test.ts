@@ -4,7 +4,7 @@ import type { CanvasView } from "../../../components/canvas/canvas";
 import { boxDetailAt, OPENING, PERSON_BOX } from "../../family/person-size";
 import { chosenZoom, seenDetail, seenIn } from "../near";
 
-const CROWD = { person: { next: 8, width: 20 } };
+const CROWD = { person: { width: 20 } };
 
 const viewAt = (left: number, zoom: number): CanvasView => ({
   bottom: 100,

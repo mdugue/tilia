@@ -47,9 +47,8 @@ const BRANCH_CLOSED =
 const BRANCH_OPEN =
   "text-muted-foreground hover:bg-muted hover:text-foreground size-5 rounded-full";
 
-/** Where at its edge a handle sits: a partner's lines pass at the sides. */
+/** Where at its edge a handle sits: beside a union that stands there. */
 const SIDE = {
-  end: "left-5/6",
   middle: "left-1/2",
   start: "left-1/6",
 } as const;
@@ -71,10 +70,8 @@ interface BranchHandleProps {
   /** Who the branch belongs to, for its label. */
   name: string;
   onToggle: (open: boolean) => void;
-  /** Aside in a block of partners, where the middle is the union's. */
+  /** Aside where the middle is the union's. */
   side?: keyof typeof SIDE;
-  /** So far below its node it sits, in canvas units: under the partner. */
-  drop?: number;
 }
 
 /**
@@ -94,7 +91,6 @@ export const BranchHandle = ({
   name,
   onToggle,
   side = "middle",
-  drop,
 }: BranchHandleProps) => {
   const { t } = useTranslation("graph");
   const hidden = closed ?? count > 0;
@@ -112,7 +108,6 @@ export const BranchHandle = ({
         onClick={() => {
           onToggle(hidden);
         }}
-        style={drop ? { marginTop: drop } : undefined}
         render={<CanvasItem of={nodeId} value={`${nodeId}:${direction}`} />}
       >
         <Icon

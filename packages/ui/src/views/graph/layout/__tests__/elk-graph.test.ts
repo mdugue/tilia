@@ -12,7 +12,6 @@ import {
   toElkGraph,
   toElkPack,
 } from "../elk-graph";
-import { SEAM } from "../stack";
 import { SIZES } from "../types";
 
 const person = (id: string, rank: number, isFocus = false) => ({
@@ -71,8 +70,10 @@ const MODEL: GraphModel = {
   ],
 };
 
-/** The parents' block: both, with the union as the seam between them. */
-const COUPLE = SIZES.person.height * 2 + SEAM;
+/** The room between two partners, for their union. */
+const SEAM = 52;
+/** The parents' block: both, with the union between them. */
+const COUPLE = SIZES.person.width * 2 + SEAM;
 
 describe("toElkGraph", () => {
   const graph = toElkGraph(MODEL);
@@ -85,11 +86,11 @@ describe("toElkGraph", () => {
     expect(graph.layoutOptions?.["elk.partitioning.activate"]).toBe("true");
   });
 
-  test("a couple is one node, as high as both boxes with their seam", () => {
+  test("a couple is one node, as wide as both boxes with their union", () => {
     expect(graph.children?.map(({ id }) => id)).toEqual(["p:dad", "p:kid"]);
     expect(graph.children?.[0]).toMatchObject({
-      height: COUPLE,
-      width: SIZES.person.width,
+      height: SIZES.person.height,
+      width: COUPLE,
     });
     expect(graph.children?.[1]).toMatchObject(SIZES.person);
   });
@@ -100,30 +101,38 @@ describe("toElkGraph", () => {
     ]);
     const [couple] = graph.children ?? [];
     const foot = couple?.ports?.find(({ id }) => id === southPort("u:f"));
-    expect(foot?.y).toBe(COUPLE);
+    expect(foot).toMatchObject({
+      x: (COUPLE - 1) / 2,
+      y: SIZES.person.height,
+    });
   });
 
-  test("whoever the couple's parents belong to, their lines end over the middle", () => {
+  test("the line of each partner's own parents ends over their box", () => {
     const [couple] = graph.children ?? [];
-    const top = couple?.ports?.find(({ id }) => id === northPort("p:dad"));
-    expect(top).toMatchObject({ x: (SIZES.person.width - 1) / 2 });
+    const portOf = (partner: string) =>
+      couple?.ports?.find(({ id }) => id === northPort(partner));
+    const middle = (SIZES.person.width - 1) / 2;
+    expect(portOf("p:dad")).toMatchObject({ x: middle });
+    expect(portOf("p:mum")).toMatchObject({
+      x: SIZES.person.width + SEAM + middle,
+    });
   });
 });
 
 /** What ELK would send back for `MODEL` (hand-made). */
 const LAID_OUT: ElkNode = {
   children: [
-    { ...SIZES.person, height: COUPLE, id: "p:dad", x: 24, y: 24 },
-    { ...SIZES.person, id: "p:kid", x: 24, y: 236 },
+    { ...SIZES.person, id: "p:dad", width: COUPLE, x: 24, y: 24 },
+    { ...SIZES.person, id: "p:kid", x: 144, y: 116 },
   ],
   edges: [
     {
       id: "e:f:c:kid",
       sections: [
         {
-          endPoint: { x: 118, y: 236 },
+          endPoint: { x: 238, y: 116 },
           id: "s1",
-          startPoint: { x: 118, y: 24 + COUPLE },
+          startPoint: { x: 238, y: 24 + SIZES.person.height },
         },
       ],
       sources: ["u:f:s"],
@@ -139,24 +148,27 @@ describe("fromElkGraph", () => {
   const layout = fromElkGraph(LAID_OUT, MODEL);
   const nodes = new Map(layout.nodes.map((node) => [node.id, node]));
 
-  test("takes the block apart: him on top, her below, the union between", () => {
+  test("takes the block apart: him, the union, her, on one line", () => {
     expect(layout).toMatchObject({ height: 320, width: 452 });
     expect(nodes.get("p:dad")).toMatchObject({ x: 24, y: 24 });
     expect(nodes.get("p:mum")).toMatchObject({
-      x: 24,
-      y: 24 + SIZES.person.height + SEAM,
+      x: 24 + SIZES.person.width + SEAM,
+      y: 24,
     });
     const union = nodes.get("u:f");
-    expect((union?.y ?? 0) + (union?.height ?? 0) / 2).toBe(24 + COUPLE / 2);
+    expect((union?.x ?? 0) + (union?.width ?? 0) / 2).toBe(24 + COUPLE / 2);
   });
 
-  test("draws the partners' lines itself, from each box to the union", () => {
+  test("draws the partners' lines itself, and the child's out of the union", () => {
     const dad = layout.edges.find(({ id }) => id === "e:f:p:dad");
     const mum = layout.edges.find(({ id }) => id === "e:f:p:mum");
-    const x = 24 + SIZES.person.width / 2;
-    const joint = { x, y: 24 + COUPLE / 2 };
-    expect(dad?.points).toEqual([{ x, y: 24 + SIZES.person.height }, joint]);
+    const kid = layout.edges.find(({ id }) => id === "e:f:c:kid");
+    const y = 24 + SIZES.person.height / 2;
+    const joint = { x: 24 + COUPLE / 2, y };
+    // From the middle of the box: from afar there is a dot.
+    expect(dad?.points).toEqual([{ x: 24 + SIZES.person.width / 2, y }, joint]);
     expect(mum?.points.at(-1)).toEqual(joint);
+    expect(kid?.points).toEqual([joint, { x: 238, y: 116 }]);
   });
 });
 

@@ -4648,8 +4648,14 @@ html[data-reveal-keys] [data-keys]::after {
     background: none;
     box-shadow: none;
     transition: none;
+
+    /* The dot from afar is the outline, too. */
+    &::before {
+      display: none;
+    }
   }
 
+  & :is(.urahn-hatched, .urahn-times),
   & .urahn-bent :is(.urahn-slot, .urahn-slot-repeated) {
     visibility: hidden;
   }
@@ -4660,9 +4666,11 @@ html[data-reveal-keys] [data-keys]::after {
  * are too small to be read: its year would be, too.
  */
 :is([data-around="called"], [data-around="field"]) .urahn-union {
-  width: 0.875rem;
-  height: 0.875rem;
-  margin: 0.25rem auto;
+  width: 0.625rem;
+  height: 0.625rem;
+  margin: 0.8125rem;
+  border: 0;
+  background: var(--ui-input);
 
   & > * {
     display: none;
@@ -4729,6 +4737,24 @@ html[data-reveal-keys] [data-keys]::after {
   }
 }
 
+/*
+ * Partners stand beside each other: the line comes from the middle of the box,
+ * where the dot is from afar, and is seen from the edge on once there is a
+ * box (48 pixels wide). Else it would run through somebody who is pale.
+ */
+.urahn-line-beside {
+  --canvas-zoom: inherit;
+  --half: calc(94px * var(--scale, 1));
+
+  stroke-dasharray: 0
+    clamp(
+      0px,
+      calc((188 * var(--scale, 1) * var(--canvas-zoom) - 47.5) * 94px),
+      var(--half)
+    )
+    99999px;
+}
+
 /* The rings of the fan where nobody stands. */
 .urahn-guides {
   stroke-opacity: 0.35;
@@ -4744,7 +4770,7 @@ html[data-reveal-keys] [data-keys]::after {
 
 /*
  * Everybody of a large family: dots, and close up the box of every tree
- * (`views/everyone/near.ts`). `--next` is the room of a person in units of
+ * (`views/everyone/near.ts`). `--next` is the width of a person in units of
  * the picture, `--box` the scale of their box. A dot grows no larger than
  * the box that takes its place.
  */

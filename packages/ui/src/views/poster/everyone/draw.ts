@@ -1,8 +1,8 @@
 import type { Anchor, JoinLine, Point } from "../joins";
 import type { Hop } from "./hops";
 import type { KinUnion } from "./kin";
-import { asideOf, leftOf, nearerOf, RAIL } from "./standing";
-import type { PlacedPair, Standing } from "./standing";
+import { asideOf, headIn, leftOf, nearerOf, RAIL } from "./standing";
+import type { PlacedPair, Standing, Widths } from "./standing";
 import { tracksOf } from "./tracks";
 import type { Bar } from "./tracks";
 
@@ -12,6 +12,8 @@ import type { Bar } from "./tracks";
 
 export interface NetBox {
   id: string;
+  /** The middle of whose box it is, from its left edge. */
+  head: number;
   x: number;
   y: number;
   rank: number;
@@ -43,8 +45,7 @@ export interface Net {
 }
 
 /** The measures of the boxes and the room around them, in mm. */
-export interface Sizes {
-  boxWidth: number;
+export interface Sizes extends Widths {
   heightOf: (boxId: string) => number;
   /** Room between two generations, at least. */
   rowGap: number;
@@ -138,23 +139,24 @@ const coupleLine = (
   item: Standing,
   pair: PlacedPair,
   row: Row,
-  { boxWidth, heightOf }: Sizes
+  { heightOf, widthOf }: Sizes
 ): { line: NetLine; couple: NetCouple } => {
   const { first, second } = pair;
   const [left, right] = [first, second]
     .map((id) => ({
       foot: row.top + heightOf(id),
+      head: item.x + headIn(item, id),
       id,
       x: item.x + leftOf(item, id),
     }))
     .toSorted((a, b) => a.x - b.x);
-  const start = left ?? { foot: row.top, id: first, x: item.x };
+  const start = left ?? { foot: row.top, head: item.x, id: first, x: item.x };
   const end = right ?? start;
   const level = levelOf(row, pair);
   const { lane } = pair;
   const from =
-    start.x + (lane === null ? boxWidth : boxWidth / 2 + asideOf(lane));
-  const to = end.x + (lane === null ? 0 : boxWidth / 2 - asideOf(lane));
+    lane === null ? start.x + widthOf(start.id) : start.head + asideOf(lane);
+  const to = lane === null ? end.x : end.head - asideOf(lane);
   const points: Point[] =
     lane === null
       ? [
@@ -246,7 +248,7 @@ export const drawNet = (
   unions: readonly KinUnion[],
   sizes: Sizes
 ): Net => {
-  const { boxWidth, heightOf } = sizes;
+  const { heightOf, widthOf } = sizes;
   const levels = levelled(rows, bars, sizes);
   const rowOf = ({ rank }: Standing): Row =>
     levels[rank] ?? { foot: 0, top: 0 };
@@ -258,7 +260,14 @@ export const drawNet = (
     const row = rowOf(item);
     let y = row.top;
     for (const [index, id] of item.boxes.entries()) {
-      boxes.push({ id, rank: item.rank, x: item.x + (item.at[index] ?? 0), y });
+      const left = item.at[index] ?? 0;
+      boxes.push({
+        head: (item.heads[index] ?? 0) - left,
+        id,
+        rank: item.rank,
+        x: item.x + left,
+        y,
+      });
       topOf.set(id, y);
       if (item.pile) {
         y += heightOf(id) + PILE_GAP;
@@ -308,6 +317,6 @@ export const drawNet = (
     couples,
     height: Math.max(0, ...boxes.map(({ id, y }) => y + heightOf(id))),
     lines,
-    width: Math.max(0, ...boxes.map(({ x }) => x + boxWidth)),
+    width: Math.max(0, ...boxes.map(({ id, x }) => x + widthOf(id))),
   };
 };

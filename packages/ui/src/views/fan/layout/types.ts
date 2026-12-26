@@ -93,7 +93,7 @@ export interface PedigreeBox {
   implex: ImplexMark | null;
 }
 
-/** The seam between two parents, or the foot of one: their family. */
+/** Between two parents, or below the only one: their family. */
 export interface PedigreeUnion {
   /** The child whose parents it joins. */
   childSosa: number;

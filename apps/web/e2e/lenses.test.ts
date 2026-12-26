@@ -182,13 +182,11 @@ e2e("the whole family has names close up and none from afar", async (app) => {
     await nearer.click();
   }
   await expect(fullName).toBeAttached();
+  // Everybody on a phone: there is no room for names.
+  await page.setViewportSize(PHONE);
   await button(page, t("common:canvas.fit")).click();
-  const farther = button(page, t("common:canvas.zoomOut"));
-  for (let step = 0; step < 2; step += 1) {
-    await farther.click();
-  }
-  await expect(fullName).toHaveCount(0);
   await expect(calledBy).toHaveCount(0);
+  await expect(fullName).toHaveCount(0);
   await expect(linkStarting(everyone, SABINE)).toBeAttached();
 });
 

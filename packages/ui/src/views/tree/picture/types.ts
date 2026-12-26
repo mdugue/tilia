@@ -88,6 +88,8 @@ export interface TreeLine {
   relation?: ChildEdge | null;
   /** Leads to an empty place: nothing is joined yet. */
   pending?: boolean;
+  /** Out at the side of a box, from its middle: under the box it is left out. */
+  beside?: boolean;
 }
 
 /** How the canvas shows it. */

@@ -2310,12 +2310,15 @@ const everyoneIn = (
     ])
   );
   const nets = netsOf(groups, {
-    boxWidth,
+    // Room for the year they married.
+    coupleGap: 15,
+    headOf: () => boxWidth / 2,
     heightOf: (id) => {
       const node = nodes.get(id);
       return node ? heightOf(node) : BASE_HEIGHT;
     },
     rowGap: GAP_Y,
+    widthOf: () => boxWidth,
   });
   /** Each family by itself, the largest first. */
   const drawn = (most: number): Drawing[] =>

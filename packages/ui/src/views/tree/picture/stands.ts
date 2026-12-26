@@ -17,6 +17,8 @@ export interface Stand extends Point {
   height: number;
   width: number;
   scale: number;
+  /** From afar: a dot in the middle of the box, as high as it. */
+  dot?: boolean;
   /** Only the face of the box is to be seen. */
   face?: boolean;
   /** The bent card, in the units of its own picture. */
@@ -61,7 +63,7 @@ export const standsInCrowd = (
   const { dots, person } = crowd;
   const isBox = seenDetail(crowd, zoom) !== "field";
   const scale = boxScale(crowd);
-  const size = dotSize(zoom * person.next) / zoom;
+  const size = dotSize(zoom * person.width) / zoom;
   return new Map(
     dots.map(({ personId, x, y }) => [
       personKey(personId),

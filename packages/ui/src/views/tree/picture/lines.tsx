@@ -13,6 +13,8 @@ import type { TreeLine, TreePicture } from "./types";
 const HOVER_WIDTH = 14;
 /** On the way from the pointed person to the one the tree is built around. */
 const MARKED = "urahn-line-marked";
+/** From one partner to the other: left out where it lies under a box. */
+const BESIDE = "urahn-line-beside";
 /** The line of an empty place, dashed like the place itself. */
 const PENDING_DASH = "4 3";
 const NO_LINES: ReadonlySet<string> = new Set();
@@ -50,7 +52,7 @@ const LineView = ({
   marked: boolean;
 }) => {
   const d = routePath(line.points);
-  const tone = `${leaving ? LEAVING : ""} ${marked ? MARKED : ""}`;
+  const tone = `${leaving ? LEAVING : ""} ${marked ? MARKED : ""} ${line.beside ? BESIDE : ""}`;
   const { relation } = line;
   if (!relation) {
     return (

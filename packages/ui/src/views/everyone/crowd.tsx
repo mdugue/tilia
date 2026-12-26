@@ -151,7 +151,7 @@ const roomStyle = (crowd: Everyone): CSSProperties =>
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React's style type knows no custom properties
   ({
     "--box": boxScale(crowd),
-    "--next": crowd.person.next,
+    "--next": crowd.person.width,
   }) as CSSProperties;
 
 /** What the hand does over a crowd, whose persons are no elements each. */

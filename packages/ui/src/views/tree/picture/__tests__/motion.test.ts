@@ -44,7 +44,7 @@ const plan = (before: TreePicture, after: TreePicture, seen = AS_IS) =>
 const everyone = (...ids: string[]): Everyone => ({
   dots: ids.map((personId, index) => ({ personId, x: index * 10, y: 0 })),
   height: 100,
-  person: { next: 10, width: 10 },
+  person: { width: 10 },
   threads: [],
   width: 100,
 });

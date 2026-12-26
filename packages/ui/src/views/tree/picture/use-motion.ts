@@ -52,6 +52,7 @@ const clipAt = ({ from, to }: Move<Stand>, progress: number): string => {
 
 const outlineOf = ({
   arc,
+  dot,
   face,
   height,
   scale,
@@ -78,8 +79,8 @@ const outlineOf = ({
   return {
     box: {
       height: height * scale,
-      radius: RADIUS * scale,
-      width: width * scale,
+      radius: dot ? (height * scale) / 2 : RADIUS * scale,
+      width: (dot ? height : width) * scale,
       x,
       y,
     },

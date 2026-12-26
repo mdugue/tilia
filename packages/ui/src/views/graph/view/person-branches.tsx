@@ -8,20 +8,18 @@ interface PersonBranchProps {
   person: GraphPerson;
   /** The person's name as their card shows it. */
   name: string;
-  /** Who stands over and under them in the block of their partners. */
-  among: LayoutNode["among"];
+  /** A union with an unknown partner stands right below them. */
+  hasFoot: LayoutNode["hasFoot"];
 }
 
 /** A person's parents' or children's handle. */
 const PersonBranch = ({
-  among,
+  hasFoot,
   direction,
   person,
   name,
 }: PersonBranchProps) => {
   const up = direction === "up";
-  const isAside = Boolean(among?.over) || (!up && Boolean(among?.under));
-  const aside = up || among?.over ? "end" : "start";
   const count = up
     ? person.hiddenParents
     : person.hiddenChildren + person.hiddenPartners;
@@ -35,7 +33,7 @@ const PersonBranch = ({
       onToggle={(open) => {
         setBranch(direction, person.personId, open);
       }}
-      side={isAside ? aside : "middle"}
+      side={!up && hasFoot ? "start" : "middle"}
       opened={up ? person.parentsOpened : person.childrenOpened}
       text={!up && person.hiddenPartners > 0 ? FAMILY : undefined}
     />

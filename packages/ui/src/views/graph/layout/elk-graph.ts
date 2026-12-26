@@ -7,11 +7,11 @@ import type {
 
 import { EMPTY } from "../model/types";
 import type { GraphModel } from "../model/types";
-import { tidy } from "./route";
-import { asidesOf, blocksOf } from "./stack";
+import { middleOf, partnerWay, tidy } from "./route";
+import { blocksOf, seamsOf } from "./stack";
 import type { Block } from "./stack";
 import { SIZES } from "./types";
-import type { GraphLayout, LayoutEdge, Point } from "./types";
+import type { GraphLayout, LayoutEdge, LayoutNode, Point } from "./types";
 
 /**
  * Root options; the reasoning for each one is in docs/adr/005-graph-layout.md.
@@ -38,7 +38,7 @@ export const ELK_ROOT_OPTIONS: LayoutOptions = {
 const ROOT_ID = "root";
 export const northPort = (nodeId: string): string => `${nodeId}:n`;
 export const southPort = (nodeId: string): string => `${nodeId}:s`;
-/** The port of one partner's line into a union that is no seam of a block. */
+/** The port of one partner's line into a union outside a block. */
 export const partnerPort = (unionId: string, sourceId: string): string =>
   `${northPort(unionId)}:${sourceId}`;
 
@@ -66,31 +66,25 @@ const lowestRank = (model: GraphModel): number =>
     )
   );
 
-const middleOf = (block: Block): number =>
-  block.entries.get(block.id)?.x ?? block.width / 2;
-
 /** A block of partners, or somebody alone: one node with a port per line. */
 const blockNode = (block: Block, partition: number): ElkNode => ({
   height: block.height,
   id: block.id,
   layoutOptions: {
-    // Whoever stands first in the blocks of a generation is on one line.
+    // The boxes of a generation are on one line.
     "elk.alignment": "TOP",
     "elk.partitioning.partition": String(partition),
     "elk.portConstraints": "FIXED_POS",
   },
-  ports: [
-    // One port for all of them: their lines meet over the middle.
-    portAt(northPort(block.id), "NORTH", middleOf(block), block.height),
-    ...[...block.exits].map(([id, { x }]) =>
-      portAt(southPort(id), "SOUTH", x, block.height)
-    ),
-  ],
+  ports: [...block.middles].flatMap(([id, x]) => [
+    portAt(northPort(id), "NORTH", x, block.height),
+    portAt(southPort(id), "SOUTH", x, block.height),
+  ]),
   width: block.width,
 });
 
 /**
- * A union that is no seam takes each partner's line at a port of its own, all
+ * A union outside a block takes each partner's line at a port of its own, all
  * at the middle of its top: ELK merges every line that meets at one port into
  * one hyperedge with one horizontal track, so with a shared port a person
  * with several unions drew all partners' lines on a single track, where
@@ -185,58 +179,35 @@ const rowNodes = (model: GraphModel, base: number): ElkNode[] => {
   const inOrder = [
     ...new Set(inRowOrder(model).flatMap((id) => home.get(id) ?? [])),
   ];
-  for (const { person, place } of asidesOf(model)) {
-    const from = inOrder.findIndex(({ id }) => id === place);
-    const [moved] = from === -1 ? [] : inOrder.splice(from, 1);
-    const at = inOrder.findIndex(({ ids }) => ids.includes(person));
-    if (moved) {
-      inOrder.splice(at + 1, 0, moved);
-    }
-  }
   return inOrder.map((block) =>
     blockNode(block, ((ranks.get(block.id) ?? 0) - base) * 2)
   );
 };
 
-/** The union each seam and foot of a block is. */
-const seamsOf = (model: GraphModel): ReadonlySet<string> =>
-  new Set(blocksOf(model).flatMap(({ unions }) => unions));
-
 /**
  * The model as ELK JSON. Every generation is one partition (persons on even
- * rows, the unions that are no seam on the odd row below), all edges run port
+ * rows, the unions outside a block on the odd row below), all edges run port
  * to port from a south side to a north side. A line within a block is not
  * ELK's to draw.
  */
 export const toElkGraph = (model: GraphModel): ElkNode => {
   const base = lowestRank(model);
   const seams = seamsOf(model);
-  const homes = blockOf(model);
-  const aside = new Set(asidesOf(model).map(({ union }) => union));
   const loose = new Set(
-    model.unions
-      .map(({ id }) => id)
-      .filter((id) => !(seams.has(id) || aside.has(id)))
+    model.unions.map(({ id }) => id).filter((id) => !seams.has(id))
   );
-  const unions = new Set(model.unions.map(({ id }) => id));
   const sourcesOf = new Map<string, string[]>();
   const edges: ElkExtendedEdge[] = [];
   for (const { id, source, target } of model.edges) {
-    if (aside.has(target)) {
-      continue;
-    }
-    const isSeam = unions.has(target) && !loose.has(target);
     if (loose.has(target)) {
       sourcesOf.set(target, [...(sourcesOf.get(target) ?? EMPTY), source]);
     }
-    if (!isSeam) {
+    if (!seams.has(target)) {
       edges.push({
         id,
         sources: [southPort(source)],
         targets: [
-          loose.has(target)
-            ? partnerPort(target, source)
-            : northPort(homes.get(target)?.id ?? target),
+          loose.has(target) ? partnerPort(target, source) : northPort(target),
         ],
       });
     }
@@ -268,29 +239,10 @@ const routeOf = (edge: ElkExtendedEdge | undefined): Point[] =>
     )
   );
 
-/** So far under a union a line that is led aside turns into its lane. */
-const TURN = 10;
-
-/** The route to the middle of a block, led into a lane beside it instead. */
-const intoLane = (route: readonly Point[], lane: number): Point[] => {
-  const [first] = route;
-  const last = route.at(-1);
-  if (!(first && last)) {
-    return [];
-  }
-  const track = route.length > 2 ? route.at(-2) : undefined;
-  const y = track?.y ?? first.y + TURN;
-  const start = track ? route.slice(0, -2) : [first, { x: first.x, y }];
-  return [...start, { x: lane, y }, { x: lane, y: last.y }];
-};
-
-/** Where a line into a block begins, for the side it comes from. */
-const comesFrom = (route: readonly Point[]): number | undefined => route[0]?.x;
-
 /**
  * Reads positions and edge routes back from a laid-out ELK graph: the blocks
- * taken apart into their members, each line led on through the block's margin
- * to the member it belongs to.
+ * taken apart into their members, and the lines led on from the edge of a
+ * block to the one they belong to.
  */
 export const fromElkGraph = (
   graph: ElkNode,
@@ -307,19 +259,15 @@ export const fromElkGraph = (
       },
     ])
   );
-  const nodes = new Map<string, GraphLayout["nodes"][number]>();
-  const home = new Map<string, { block: Block; corner: Point }>();
+  const nodes = new Map<string, LayoutNode>();
   for (const block of blocksOf(model)) {
     const corner = corners.get(block.id);
-    if (corner) {
-      for (const node of block.nodes) {
-        nodes.set(node.id, {
-          ...node,
-          x: node.x + corner.x,
-          y: node.y + corner.y,
-        });
-        home.set(node.id, { block, corner });
-      }
+    for (const node of corner ? block.nodes : EMPTY) {
+      nodes.set(node.id, {
+        ...node,
+        x: node.x + (corner?.x ?? 0),
+        y: node.y + (corner?.y ?? 0),
+      });
     }
   }
   for (const { id } of model.unions) {
@@ -328,90 +276,28 @@ export const fromElkGraph = (
       nodes.set(id, { ...corner, id });
     }
   }
-  // A further partner would stand beside the person, on the same height.
-  for (const { person, place, union } of asidesOf(model)) {
-    const from = nodes.get(person);
-    const to = nodes.get(place);
-    if (from && to) {
-      const { height, width } = SIZES.joint;
-      nodes.set(union, {
-        height,
-        id: union,
-        width,
-        x: (from.x + from.width + to.x - width) / 2,
-        y: to.y + (to.height - height) / 2,
-      });
-    }
-  }
-  const beside = new Set(asidesOf(model).map(({ union }) => union));
-  const wayAt = (id: string, side: "entries" | "exits"): Point[] => {
-    const at = home.get(id);
-    return (at?.block[side].get(id)?.way ?? []).map(({ x, y }) => ({
-      x: x + (at?.corner.x ?? 0),
-      y: y + (at?.corner.y ?? 0),
-    }));
-  };
+  const seams = seamsOf(model);
   const routes = new Map((graph.edges ?? []).map((edge) => [edge.id, edge]));
-  /** Where the line to the first in each block begins. */
-  const startOf = new Map(
-    model.edges.flatMap(({ id, target }) => {
-      const x = comesFrom(routeOf(routes.get(id)));
-      return x === undefined ? [] : [[target, x] as const];
-    })
-  );
-  /** A line on its last stretch, into the block of whom it leads to. */
-  const ledInto = (target: string, route: Point[]): Point[] => {
-    const way = wayAt(target, "entries");
-    const at = home.get(target);
-    const gate = at?.block.entries.get(target);
-    if (!at || gate?.lane === undefined) {
-      return [...route, ...way];
-    }
-    const { block, corner } = at;
-    const middle = corner.x + gate.x;
-    const top = startOf.get(block.id) ?? middle;
-    // Parents further left than those of the partner on top: the lane is on
-    // that side too, or the two lines would cross.
-    const isLeft =
-      (block.nodes[0]?.x ?? 0) === 0 && (comesFrom(route) ?? middle) < top;
-    const side = (x: number): number => (isLeft ? 2 * middle - x : x);
-    return [
-      ...intoLane(route, side(corner.x + gate.lane)),
-      ...way.map(({ x, y }) => ({ x: side(x), y })),
-    ];
-  };
-  const edges = model.edges.map(({ id, source, target }): LayoutEdge => {
+  const edges = model.edges.map(({ id, kind, source, target }): LayoutEdge => {
     const from = nodes.get(source);
     const to = nodes.get(target);
-    const block = home.get(target)?.block;
-    if (from && to && beside.has(target)) {
-      const y = to.y + to.height / 2;
-      const isBefore = from.x < to.x;
-      return {
-        id,
-        points: [
-          { x: isBefore ? from.x + from.width : from.x, y },
-          { x: to.x + to.width / 2, y },
-        ],
-      };
+    if (from && to && seams.has(target)) {
+      return { id, points: partnerWay(from, to, kind === "slot") };
     }
-    if (from && to && block && block === home.get(source)?.block) {
-      const isBelow = from.y > to.y;
-      const x = from.x + from.width / 2;
-      return {
-        id,
-        points: [
-          { x, y: isBelow ? from.y : from.y + from.height },
-          // To its middle: from afar the union is only a joint.
-          { x, y: to.y + to.height / 2 },
-        ],
-      };
+    const route = routeOf(routes.get(id));
+    const [first] = route;
+    const last = route.at(-1);
+    if (!(from && to && first && last)) {
+      return { id, points: route };
     }
+    // Out of the middle of a union, and as far as a place lower than a box.
+    const start = seams.has(source) ? middleOf(from).y : from.y + from.height;
     return {
       id,
       points: tidy([
-        ...wayAt(source, "exits").toReversed(),
-        ...ledInto(target, routeOf(routes.get(id))),
+        { x: first.x, y: start },
+        ...route,
+        { x: last.x, y: to.y },
       ]),
     };
   });

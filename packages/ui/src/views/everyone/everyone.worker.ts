@@ -1,9 +1,8 @@
-import type { Groups } from "../poster/everyone/groups";
 import { layoutGroups } from "./layout";
-import type { Everyone } from "./layout";
+import type { Crowd, Everyone } from "./layout";
 
 export interface EveryoneTask {
-  groups: Groups;
+  groups: Crowd;
   shape: number;
 }
 

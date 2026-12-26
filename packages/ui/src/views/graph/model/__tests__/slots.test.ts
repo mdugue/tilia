@@ -142,8 +142,8 @@ describe("empty places of a tree that is being edited", () => {
       // The partner's parent opens right of what stands above the kid.
       "s:parent:partner",
       "s:sibling:parents",
-      // In this block also the partner.
-      "p:kid",
+      // In this block also the kid and the partner: a further one has their
+      // place at the far side of the kid.
       "s:partner:kid",
       "p:grandchild",
       "s:child:own",

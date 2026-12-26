@@ -5,9 +5,8 @@ import { boxDetailAt, closestZoom, OPENING, PERSON_BOX } from "../person-size";
 describe("how a tree is zoomed (D-181)", () => {
   test("it opens whole only where each box has a name to be read", () => {
     expect(boxDetailAt(OPENING.whole * PERSON_BOX.width)).toBe("called");
-    expect(boxDetailAt((OPENING.whole - 0.02) * PERSON_BOX.width)).toBe(
-      "field"
-    );
+    expect(boxDetailAt(OPENING.around * PERSON_BOX.width)).toBe("called");
+    expect(OPENING.whole).toBeLessThan(OPENING.around);
   });
 
   test("going closer ends at one size, or where the smallest is read", () => {

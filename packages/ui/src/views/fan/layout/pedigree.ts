@@ -1,5 +1,5 @@
 import { PERSON_BOX } from "../../family/person-size";
-import { tidy } from "../../graph/layout/route";
+import { partnerWay, tidy } from "../../graph/layout/route";
 import { measured } from "../../graph/layout/stack";
 import type { Block } from "../../graph/layout/stack";
 import { SIZES } from "../../graph/layout/types";
@@ -26,11 +26,12 @@ export const PEDIGREE_DEFAULTS = {
 const HALF = 2;
 const MARGIN = 8;
 /**
- * So many couples stand beside each other in full size: about a window full.
+ * So many couples stand beside each other in full size, about a window full:
+ * everybody up to the great-grandparents.
  * A generation with more of them has smaller ones, so that a chart of twelve
  * generations is hardly wider than one of four, and is read by going nearer.
  */
-const FULL_SIZE = 6;
+const FULL_SIZE = 4;
 /** Smaller than this no box gets, however many there are. */
 const LEAST_SCALE = 0.1;
 
@@ -73,21 +74,25 @@ const couplesOf = (
       : [];
   const build = (members: number[], child: number): Couple => {
     const isKnown = members.some((sosa) => (slots[sosa] ?? null) !== null);
-    const unions = child > 0 && isKnown ? [unionId(child)] : [];
+    const union = child > 0 && isKnown ? unionId(child) : null;
     const ids = members.map(String);
+    const [only = ""] = ids;
+    const isLone = ids.length === 1;
     const above = members
       .map((sosa) => ({ parents: parentsOf(sosa), sosa }))
       .filter(({ parents }) => parents.length > 0);
     const block = measured(
-      { ids, unions },
+      {
+        feet: new Map(union !== null && isLone ? [[only, union]] : []),
+        ids,
+        unions: union === null || isLone ? [] : [union],
+      },
       (id) => {
         if (id.startsWith("u")) {
           return SIZES.union;
         }
         return (slots[Number(id)] ?? null) === null ? SIZES.slot : SIZES.person;
-      },
-      new Set(above.map(({ sosa }) => String(sosa))),
-      new Set()
+      }
     );
     const generation = slotGeneration(members[0] ?? ROOT_SOSA);
     const couple: Couple = { block, child, generation, parents: [], x: 0 };
@@ -111,9 +116,19 @@ const scalesOf = (rows: readonly Couple[][]): number[] => {
   return scales;
 };
 
-/** The middle of a couple's boxes, without the lanes beside them. */
-const middleOf = ({ block }: Couple): number =>
-  block.entries.get(block.id)?.x ?? block.width / HALF;
+/** Where the line to the child leaves a couple: in the middle between them. */
+const middleOf = ({ block }: Couple): number => block.width / HALF;
+
+const middleOfMember = ({ block }: Couple, sosa: number): number =>
+  block.middles.get(String(sosa)) ?? block.width / HALF;
+
+const mean = (values: readonly number[]): number => {
+  let sum = 0;
+  for (const value of values) {
+    sum += value;
+  }
+  return sum / values.length;
+};
 
 /**
  * Parents first, then the child's couple in the middle under them. Where
@@ -140,13 +155,17 @@ const placeAll = (root: Couple, scaleOf: (generation: number) => number) => {
     for (const above of parents) {
       place(above);
     }
-    const [first] = parents;
-    const last = parents.at(-1);
     const floor = free[generation] ?? 0;
+    // Each of the two right under their own parents, as far as that goes.
     const wanted =
-      first && last
-        ? (axisOf(first) + axisOf(last)) / HALF -
-          middleOf(couple) * scaleOf(generation)
+      parents.length > 0
+        ? mean(
+            parents.map(
+              (above) =>
+                axisOf(above) -
+                middleOfMember(couple, above.child) * scaleOf(generation)
+            )
+          )
         : floor;
     couple.x = Math.max(wanted, floor);
     free[generation] = couple.x + room(couple);
@@ -178,8 +197,8 @@ const topsOf = (
 
 /**
  * The ancestors upright, as the relatives stand: older generations above,
- * each couple one block with the father on top (ADR 024). A couple is in the
- * middle under the parents of both, and a branch takes only the room it
+ * each couple one block with the father at the left (ADR 024). A couple is in
+ * the middle under the parents of both, and a branch takes only the room it
  * needs. A generation of many is smaller. With `places` (the tree is being
  * edited) a missing parent of a known child is drawn too, so it can be
  * filled.
@@ -227,31 +246,27 @@ export const computePedigreeLayout = (
           sosa,
         });
         if (seam) {
-          const x = node.x + node.width / HALF;
-          const isBelow = node.y > seam.y;
           links.push({
             kind: "partner",
-            points: [
-              { x, y: isBelow ? node.y : node.y + node.height },
-              { x, y: seam.y + seam.height / HALF },
-            ].map(at),
+            points: partnerWay(node, seam, (slots[sosa] ?? null) === null).map(
+              at
+            ),
             scale,
             sosa,
           });
         }
       }
     }
-    const gate = below?.block.entries.get(String(child));
-    if (below && gate) {
-      // Down from the foot of both, over to the child, and into its block.
+    if (below) {
+      // Out of the union, over to the child, and down to their box.
       const size = scaleOf(below.generation);
-      const floor = tops[below.generation] ?? 0;
-      const isLone = seam !== undefined && block.ids.length === 1;
+      const box = below.block.nodes.find(({ id }) => id === String(child));
       const from = at({
         x: middleOf(couple),
-        y: isLone ? seam.y + seam.height / HALF : block.height,
+        y: seam ? seam.y + seam.height / HALF : block.height,
       });
-      const x = below.x + (gate.lane ?? gate.x) * size;
+      const x = below.x + middleOfMember(below, child) * size;
+      const floor = tops[below.generation] ?? 0;
       const track = floor - (PEDIGREE_DEFAULTS.rowGap * scale) / HALF;
       links.push({
         kind: "child",
@@ -259,11 +274,7 @@ export const computePedigreeLayout = (
           from,
           { x: from.x, y: track },
           { x, y: track },
-          { x, y: floor },
-          ...gate.way.map((point) => ({
-            x: below.x + point.x * size,
-            y: floor + point.y * size,
-          })),
+          { x, y: floor + (box?.y ?? 0) * size },
         ]),
         scale,
         sosa: child,
