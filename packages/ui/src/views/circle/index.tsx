@@ -5,7 +5,7 @@ import type { MouseEvent, RefObject } from "react";
 import { createCanvasController } from "../../components/canvas/canvas";
 import { Canvas, CanvasItem } from "../../components/canvas/canvas-parts";
 import { Page } from "../../components/page";
-import { NameMark, PersonAvatar } from "../../components/person-avatar";
+import { NameMark } from "../../components/person-avatar";
 import {
   endPreview,
   personCard,
@@ -20,12 +20,18 @@ import { useIsMobile } from "../../lib/use-media-query";
 import { useSnapshot } from "../../state/app";
 import type { LensChrome } from "../family/chrome";
 import { usePale } from "../family/lit";
+import { PersonBox, tintStyle, useBoxDetail } from "../family/person-box";
+import { PERSON_BOX } from "../family/person-size";
+import type { BoxDetail } from "../family/person-size";
 import { PictureTop } from "../family/picture-top";
+import { NO_TINT, useTints } from "../family/tints";
+import type { Tint } from "../family/tints";
 import { THREAD_DASH } from "../graph/view/circle";
 import { useCarried } from "../tree/carry";
 import { LEAVING, useStaged } from "../tree/glide";
 import { LifeCard } from "../tree/life-card";
 import {
+  showAmongAll,
   treeSurfaceActions,
   useTreeAhead,
   useTreeEditing,
@@ -37,17 +43,7 @@ import type { CircleLayout, CircleMember, Orbit } from "./layout";
 import { CENTER_KEY, goneFrom, useCircleMotion } from "./use-circle-motion";
 import type { CircleScene } from "./use-circle-motion";
 
-const CARD_WIDTH = 200;
-const CARD_HEIGHT = 52;
-/** Half the box of the person in the middle. */
-const CENTER_WIDTH = 88;
-const CENTER_HEIGHT = 64;
-
-const CARD =
-  "absolute flex items-center gap-2 rounded-xl border ps-2 pe-3 text-start";
-const PLAIN = "border-border bg-elevated hover:border-input";
-/** A name from an entry, no person yet: dashed like an empty place. */
-const NAME_ONLY = "border-border bg-background border-dashed";
+const { height: CARD_HEIGHT, width: CARD_WIDTH } = PERSON_BOX;
 
 /** What a member is to the person in the middle, in a word or two. */
 export const useRoleLine = () => {
@@ -99,10 +95,10 @@ export const useRoleLine = () => {
   );
 };
 
-const placeOf = (member: CircleMember, extent: number) => ({
+const placeOf = ({ x, y }: { x: number; y: number }, extent: number) => ({
   height: CARD_HEIGHT,
-  left: extent + member.x - CARD_WIDTH / 2,
-  top: extent + member.y - CARD_HEIGHT / 2,
+  left: extent + x - CARD_WIDTH / 2,
+  top: extent + y - CARD_HEIGHT / 2,
   width: CARD_WIDTH,
 });
 
@@ -112,8 +108,13 @@ const MemberCard = ({
   extent,
   href,
   leaving,
+  detail,
+  tint,
 }: {
   member: CircleMember;
+  /** How much of a person there is to see at this zoom. */
+  detail: BoxDetail;
+  tint: Tint;
   /** Fades before the next circle, which does not have them. */
   leaving: boolean;
   /** The person in the middle. */
@@ -136,17 +137,16 @@ const MemberCard = ({
     return (
       <div
         aria-label={`${phrase}, ${line}`}
-        className={`${CARD} ${NAME_ONLY} ${leaving ? LEAVING : ""}`}
+        data-name-only=""
+        className={`urahn-card absolute ${leaving ? LEAVING : ""}`}
         data-circle-key={member.key}
         data-orbit={member.orbit}
         role="note"
         style={style}
       >
         <NameMark />
-        <span className="flex min-w-0 flex-col">
-          <span className="truncate text-sm leading-tight font-medium">
-            {phrase}
-          </span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="urahn-card-name">{phrase}</span>
           <DatesLine text={line} />
         </span>
       </div>
@@ -158,7 +158,7 @@ const MemberCard = ({
     <CanvasItem
       {...pale}
       aria-label={line ? `${name}, ${line}` : name}
-      className={`${CARD} ${PLAIN} ${leaving ? LEAVING : ""}`}
+      className={`urahn-card absolute ${leaving ? LEAVING : ""}`}
       data-circle-key={member.key}
       data-orbit={member.orbit}
       data-person-id={personId}
@@ -174,19 +174,17 @@ const MemberCard = ({
           payload={personId}
         />
       }
-      style={style}
+      data-detail={detail}
+      style={{ ...style, ...tintStyle(tint) }}
       value={member.key}
     >
-      <PersonAvatar personId={personId} size="md" />
-      <span className="flex min-w-0 flex-col">
-        <span className="truncate text-sm leading-tight font-medium">
-          {name}
-        </span>
-        <DatesLine
-          sex={snapshot.persons.get(personId)?.sex}
-          text={[line, labels.lifespan(personId)].filter(Boolean).join(" · ")}
-        />
-      </span>
+      <PersonBox
+        detail={detail}
+        facts={[line, labels.lifespan(personId)].filter(Boolean).join(" · ")}
+        name={name}
+        personId={personId}
+        sex={snapshot.persons.get(personId)?.sex}
+      />
     </CanvasItem>
   );
 };
@@ -294,7 +292,7 @@ const Orbits = ({
     <svg
       aria-hidden="true"
       ref={ref}
-      className="stroke-input pointer-events-none absolute top-0 left-0 overflow-visible fill-none"
+      className="urahn-lines pointer-events-none absolute top-0 left-0 overflow-visible"
       height={size}
       width={size}
     >
@@ -314,17 +312,14 @@ const Orbits = ({
           ry={ry}
           strokeDasharray={ORBIT_LOOK[orbit].dash}
           strokeLinecap="round"
-          strokeWidth={1.5}
         />
       ))}
       {members
         .filter((member) => member.orbit === "family")
         .map((member) => (
           <line
-            className="stroke-border"
             data-circle-part="spoke"
             key={member.key}
-            strokeWidth={1.5}
             x1={extent}
             x2={extent + member.x}
             y1={extent}
@@ -398,6 +393,7 @@ const CircleCanvas = ({
   const labels = useLabels();
   const snapshot = useSnapshot();
   const hrefOf = useTreeHref();
+  const editing = useTreeEditing();
   const controller = useMemo(() => createCanvasController(), []);
   const orbitsRef = useRef<SVGSVGElement>(null);
   useCircleMotion(scene, controller, orbitsRef);
@@ -405,12 +401,15 @@ const CircleCanvas = ({
   const emptyWords = useEmptyWords(layout, rootId);
   const { extent, reach } = layout;
   const name = labels.person(rootId);
+  const place = placeOf({ x: 0, y: 0 }, extent);
   const center = {
-    bottom: extent + CENTER_HEIGHT,
-    left: extent - CENTER_WIDTH,
-    right: extent + CENTER_WIDTH,
-    top: extent - CENTER_HEIGHT,
+    bottom: place.top + place.height,
+    left: place.left,
+    right: place.left + place.width,
+    top: place.top,
   };
+  const { detail, onView } = useBoxDetail();
+  const tintOf = useTints();
   return (
     <Canvas
       bounds={{
@@ -433,13 +432,15 @@ const CircleCanvas = ({
       menuActions={treeSurfaceActions}
       minZoom={0.1}
       onHold={previewHeld}
+      onView={onView}
+      onZoomedOut={editing ? undefined : showAmongAll}
     >
       <Orbits emptyWords={emptyWords} layout={layout} ref={orbitsRef} />
       <OrbitLabels layout={layout} />
       <CanvasItem
         aria-current="true"
         aria-label={name}
-        className={`border-accent bg-accent-soft absolute flex flex-col items-center justify-center gap-1 rounded-xl border ${leaving.has(CENTER_KEY(rootId)) ? LEAVING : ""}`}
+        className={`urahn-card absolute ${leaving.has(CENTER_KEY(rootId)) ? LEAVING : ""}`}
         {...pale}
         data-circle-key={CENTER_KEY(rootId)}
         data-person-id={rootId}
@@ -453,33 +454,28 @@ const CircleCanvas = ({
             payload={rootId}
           />
         }
-        style={{
-          height: CENTER_HEIGHT * 2,
-          left: extent - CENTER_WIDTH,
-          top: extent - CENTER_HEIGHT,
-          width: CENTER_WIDTH * 2,
-        }}
+        data-detail={detail}
+        style={{ ...place, ...tintStyle(tintOf(rootId)) }}
         value={`root:${rootId}`}
       >
-        <PersonAvatar personId={rootId} size="lg" />
-        <span className="flex max-w-40 flex-col items-center px-2">
-          <span className="line-clamp-2 text-center text-sm leading-tight font-medium">
-            {name}
-          </span>
-          <DatesLine
-            sex={snapshot.persons.get(rootId)?.sex}
-            text={labels.lifespan(rootId)}
-          />
-        </span>
+        <PersonBox
+          detail={detail}
+          facts={labels.lifespan(rootId)}
+          name={name}
+          personId={rootId}
+          sex={snapshot.persons.get(rootId)?.sex}
+        />
       </CanvasItem>
       {layout.members.map((member) => (
         <MemberCard
+          detail={detail}
           extent={extent}
           href={member.personId ? hrefOf(member.personId) : null}
           key={member.key}
           leaving={leaving.has(member.key)}
           member={member}
           middle={rootId}
+          tint={member.personId ? tintOf(member.personId) : NO_TINT}
         />
       ))}
     </Canvas>

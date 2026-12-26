@@ -31,6 +31,7 @@ import { openPersonMenu } from "../../components/person-menu";
 import { SEX_TONE } from "../../components/person-text";
 import { useSnapshot } from "../../state/app";
 import { usePale } from "../family/lit";
+import { CALLED_FROM, PERSON_BOX, WHOLE_FROM } from "../family/person-size";
 import { NO_TINT, useTints } from "../family/tints";
 import type { Tint } from "../family/tints";
 import { useCarried } from "../tree/carry";
@@ -72,6 +73,7 @@ import type {
   SceneCircle,
   SceneNode,
   SceneText,
+  SceneVariant,
 } from "./scene/types";
 import { useChartMotion, useStagedScene } from "./use-chart-motion";
 
@@ -144,6 +146,7 @@ const ChartText = ({ text, sex }: { text: SceneText; sex: Sex | null }) => {
   const className = [
     text.muted ? "fill-muted-foreground" : "fill-foreground",
     text.bold ? "font-semibold" : "",
+    text.medium ? "font-medium" : "",
   ].join(" ");
   if (text.kind === "path") {
     return (
@@ -401,15 +404,18 @@ const byTouch = (event: Event): boolean =>
   "pointerType" in event && event.pointerType === "touch";
 
 /**
- * How much of a person a slot shows: only the colour of their surname, their
- * name, or, large on screen, the whole of it in smaller letters and a face.
+ * How much of a person a slot shows: only their colour, in a box the name
+ * they are called by, their name, or, large on screen, the whole of it in
+ * smaller letters and a face.
  */
-type Detail = "field" | "name" | "close";
+type Detail = "field" | "called" | "name" | "close";
 
 /** What is near enough to be read, and what is nearer than that. */
 interface Near {
   /** Slots of at least this scale have letters that can be made out. */
   legible: number;
+  /** Slots of at least this scale have all of their lines. */
+  whole: number;
   /** Slots of at least this scale have more of them than needed. */
   large: number;
   box: CanvasRect | null;
@@ -422,6 +428,7 @@ const NOTHING_NEAR: Near = {
   hair: 1,
   large: Infinity,
   legible: Infinity,
+  whole: Infinity,
 };
 
 /** The same object as before while nothing would be drawn otherwise. */
@@ -429,20 +436,27 @@ const nearIn = (
   view: CanvasView,
   /** The scales there are in the chart, the smallest first. */
   scales: readonly number[],
+  kind: ChartScene["kind"],
   before: Near
 ): Near => {
-  const from = (height: number): number =>
-    scales.find((scale) => scale * LETTERS * view.zoom >= height) ?? Infinity;
+  const least = (size: number, wanted: number): number =>
+    scales.find((scale) => scale * size * view.zoom >= wanted) ?? Infinity;
+  // A box goes by its width, as in every tree; a bent card by its letters.
+  const isBox = kind === "pedigree";
   const near = {
     box: boxAhead(view, before.box),
     hair: 2 ** -Math.floor(Math.log2(Math.max(1, view.zoom))),
-    large: from(LARGE),
-    legible: from(LEGIBLE),
+    large: least(LETTERS, LARGE),
+    legible: isBox
+      ? least(PERSON_BOX.width, CALLED_FROM)
+      : least(LETTERS, LEGIBLE),
+    whole: isBox ? least(PERSON_BOX.width, WHOLE_FROM) : 0,
   };
   return near.box === before.box &&
     near.hair === before.hair &&
     near.large === before.large &&
-    near.legible === before.legible
+    near.legible === before.legible &&
+    near.whole === before.whole
     ? before
     : near;
 };
@@ -466,7 +480,17 @@ const detailOf = (node: SceneNode, near: Near): Detail => {
   if (node.scale < near.legible || !near.box || !isSlotIn(node, near.box)) {
     return "field";
   }
+  if (node.scale < near.whole) {
+    return "called";
+  }
   return node.scale >= near.large ? "close" : "name";
+};
+
+const variantOf = (node: SceneNode, detail: Detail): SceneVariant => {
+  if (detail === "called") {
+    return node.fromAfar?.() ?? node;
+  }
+  return detail === "close" ? (node.closeUp?.() ?? node) : node;
 };
 
 const scaleStyle = (scale: number): CSSProperties =>
@@ -502,7 +526,7 @@ interface ChartNodeProps {
   leaving: boolean;
   /** How much of the person there is to see at this zoom. */
   detail: Detail;
-  /** The colour of their surname. */
+  /** Their colour. */
   tint: Tint;
   handlers: NodeHandlers;
 }
@@ -519,10 +543,7 @@ const ChartNodeView = ({
 }: ChartNodeProps) => {
   const { personId } = node;
   const pale = usePale(personId);
-  const shown = useMemo(
-    () => (detail === "close" && node.closeUp ? node.closeUp() : node),
-    [detail, node]
-  );
+  const shown = useMemo(() => variantOf(node, detail), [detail, node]);
   if (personId === null && !editing) {
     // Outside the edit mode a chart has no empty slots; one is still
     // seen here while it fades after the mode was left.
@@ -581,7 +602,7 @@ const ChartNodeView = ({
             {shown.texts.map((text) => (
               <ChartText key={text.id} sex={node.sex} text={text} />
             ))}
-            {node.circle ? (
+            {node.circle && detail !== "called" ? (
               <NodeCircle
                 circle={node.circle}
                 // A slot of the fan shows it only where it has the room.
@@ -777,7 +798,7 @@ export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
     [scene]
   );
   const look = (view: CanvasView): void => {
-    setNear((before) => nearIn(view, scales, before));
+    setNear((before) => nearIn(view, scales, kind, before));
   };
   const controller = useMemo(() => createCanvasController(), []);
   /** Whose chart the view was last fitted to. */

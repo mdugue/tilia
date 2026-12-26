@@ -5,16 +5,17 @@ import type { MouseEvent } from "react";
 import { CanvasItem } from "../../../components/canvas/canvas-parts";
 import { Morph, TREE_ROOT_SLOT } from "../../../components/morph";
 import type { MorphAt } from "../../../components/morph";
-import { PersonAvatar } from "../../../components/person-avatar";
 import {
   endPreview,
   notePreview,
   personCard,
 } from "../../../components/person-card";
 import { openPersonMenu } from "../../../components/person-menu";
-import { DatesLine } from "../../../components/person-text";
 import { useTranslation } from "../../../i18n";
 import { usePale } from "../../family/lit";
+import { PersonBox, tintStyle } from "../../family/person-box";
+import type { BoxDetail } from "../../family/person-size";
+import type { Tint } from "../../family/tints";
 import type { CircleSize } from "../../person/circle";
 import type { BranchDirection, GraphPerson } from "../model/types";
 import { BranchHandle, FAMILY } from "./branch-handle";
@@ -52,21 +53,24 @@ const PersonBranch = ({ direction, person, name }: PersonBranchProps) => {
   );
 };
 
-const FRAME =
-  "flex size-full items-center gap-2.5 rounded-xl border ps-2.5 pe-3 text-start";
-/** The person the tree is built around: the accent surface and edge. */
-const FOCUS_TONE =
-  "border-accent bg-accent-soft shadow-[0_0_0_1px_var(--urahn-accent)]";
-const PLAIN_TONE = "border-border bg-elevated hover:border-input";
-
 interface PersonNodeProps extends NodeProps<"person"> {
   /** The person's own tree. */
   href: string;
   /** Their circle, while the tree shows it. */
   circle?: CircleSize;
+  /** How much of a person there is to see at this zoom. */
+  detail: BoxDetail;
+  tint: Tint;
 }
 
-const PersonNodeView = ({ node, leaving, href, circle }: PersonNodeProps) => {
+const PersonNodeView = ({
+  node,
+  leaving,
+  href,
+  circle,
+  detail,
+  tint,
+}: PersonNodeProps) => {
   const { t } = useTranslation("graph");
   const { person } = node;
   const { personId } = person;
@@ -96,8 +100,9 @@ const PersonNodeView = ({ node, leaving, href, circle }: PersonNodeProps) => {
         <CanvasItem
           aria-current={person.isFocus ? "true" : undefined}
           aria-label={label}
-          className={`${FRAME} ${person.isFocus ? FOCUS_TONE : PLAIN_TONE}`}
+          className="urahn-card size-full"
           {...pale}
+          data-detail={detail}
           data-person-id={personId}
           draggable={false}
           lead={person.isFocus}
@@ -126,25 +131,20 @@ const PersonNodeView = ({ node, leaving, href, circle }: PersonNodeProps) => {
               payload={personId}
             />
           }
+          style={tintStyle(tint)}
           value={node.id}
         >
-          <PersonAvatar
-            morph={at ? { slot: at.slot } : undefined}
+          <PersonBox
+            at={at}
+            detail={detail}
+            facts={person.lifespan}
+            name={name}
             personId={personId}
-            size="md"
+            sex={person.sex}
           />
-          <span className="flex min-w-0 flex-1 flex-col">
-            {/* Two lines: given names and surname rarely fit on one. */}
-            <Morph at={at} part="title">
-              <span className="line-clamp-2 text-sm leading-tight font-medium text-balance">
-                {name}
-              </span>
-            </Morph>
-            <DatesLine sex={person.sex} text={person.lifespan} />
-          </span>
         </CanvasItem>
       </Morph>
-      {circle ? <CircleDots size={circle} /> : null}
+      {circle && detail === "whole" ? <CircleDots size={circle} /> : null}
       <PersonBranch direction="up" name={name} person={person} />
       <PersonBranch direction="down" name={name} person={person} />
     </NodeShell>

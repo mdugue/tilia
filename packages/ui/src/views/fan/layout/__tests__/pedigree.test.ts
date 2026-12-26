@@ -14,6 +14,9 @@ const sparse = (generations: number, known: number[]): (string | null)[] =>
     known.includes(sosa) ? `p${sosa}` : null
   );
 
+const middleOf = (box: { height: number; y: number } | undefined): number =>
+  box ? box.y + box.height / 2 : Number.NaN;
+
 describe("computePedigreeLayout", () => {
   test("one column per generation, parents centred around the child", () => {
     const layout = computePedigreeLayout(fullSlots(4), 4, true);
@@ -30,8 +33,9 @@ describe("computePedigreeLayout", () => {
       const father = bySosa.get(sosa * 2);
       const mother = bySosa.get(sosa * 2 + 1);
       expect(father?.y).toBeLessThan(mother?.y ?? 0);
-      expect(((father?.y ?? 0) + (mother?.y ?? 0)) / 2).toBeCloseTo(
-        child?.y ?? Number.NaN,
+      // A generation of many has smaller boxes: their middles say it.
+      expect((middleOf(father) + middleOf(mother)) / 2).toBeCloseTo(
+        middleOf(child),
         9
       );
     }

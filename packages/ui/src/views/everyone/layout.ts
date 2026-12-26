@@ -1,5 +1,6 @@
 import type { TreeSnapshot } from "@urahn/core";
 
+import { routePath } from "../graph/layout/path";
 import { netsOf } from "../poster/everyone";
 import type { Net } from "../poster/everyone/draw";
 import { groupsOf } from "../poster/everyone/groups";
@@ -29,11 +30,14 @@ interface Room {
   pile: number;
   /** Between two families that are not joined. */
   netGap: number;
+  /** How round a line bends. */
+  bend: number;
   /** Between persons who are joined to nobody. */
   loneGap: number;
 }
 
 const DOTS: Room = {
+  bend: 2,
   cell: 12,
   high: 12,
   loneGap: 8,
@@ -45,6 +49,7 @@ const DOTS: Room = {
 };
 /** A small family: a name under a face takes more of the width. */
 const FACES: Room = {
+  bend: 6,
   cell: 104,
   high: 90,
   loneGap: 12,
@@ -118,14 +123,35 @@ const placed = (
       } else {
         last[1] += room.middle;
       }
+      if (!level) {
+        // Out of the last of the partners, not from under their name.
+        first[1] -= room.high - room.middle;
+      }
     }
     return {
-      d: `M${path.map(([x, y]) => `${(left + x).toFixed(1)} ${(top + y).toFixed(1)}`).join("L")}`,
+      d: routePath(
+        path.map(([x, y]) => ({ x: left + x, y: top + y })),
+        room.bend
+      ),
       of,
       to,
     };
   });
-  return { dots, threads };
+  // Partners who stand under each other hang on one line.
+  const couples = net.boxes.flatMap(({ id, x, y }) =>
+    (groups.boxes.get(id)?.partners ?? []).map((to, index): Thread => {
+      const from = {
+        x: left + x + room.cell / 2,
+        y: top + y + room.middle + index * room.next,
+      };
+      return {
+        d: routePath([from, { x: from.x, y: from.y + room.next }]),
+        of: id,
+        to,
+      };
+    })
+  );
+  return { dots, threads: [...couples, ...threads] };
 };
 
 interface Shelf {

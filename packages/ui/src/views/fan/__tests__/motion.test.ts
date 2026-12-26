@@ -33,6 +33,7 @@ const labelsFor = (slots: readonly (string | null)[]): ChartLabels => ({
               sosa,
               {
                 aria: id,
+                called: id,
                 circle: null,
                 given: id,
                 hasFace: false,

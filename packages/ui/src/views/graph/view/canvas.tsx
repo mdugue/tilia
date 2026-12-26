@@ -6,6 +6,10 @@ import { previewHeld } from "../../../components/person-card";
 import { useTranslation } from "../../../i18n";
 import { useIsMobile } from "../../../lib/use-media-query";
 import { useSnapshot } from "../../../state/app";
+import { useBoxDetail } from "../../family/person-box";
+import type { BoxDetail } from "../../family/person-size";
+import { useTints } from "../../family/tints";
+import type { TintOf } from "../../family/tints";
 import type { CircleSize } from "../../person/circle";
 import { useCarried } from "../../tree/carry";
 import { showAmongAll, treeSurfaceActions, useTreeHref } from "../../tree/root";
@@ -34,6 +38,8 @@ interface NodeLook {
   selectedUnion: string | null;
   /** Display names by person node id, to name a union by its partners. */
   names: ReadonlyMap<string, string>;
+  detail: BoxDetail;
+  tintOf: TintOf;
   /** Circle sizes by person id, while the tree shows them. */
   circles: ReadonlyMap<string, CircleSize> | null;
 }
@@ -48,10 +54,12 @@ const nodeElement = (node: GraphNode, leaving: boolean, look: NodeLook) => {
     return (
       <PersonNode
         circle={look.circles?.get(personId)}
+        detail={look.detail}
         href={look.hrefOf(personId)}
         key={node.id}
         leaving={leaving}
         node={node}
+        tint={look.tintOf(personId)}
       />
     );
   }
@@ -122,11 +130,14 @@ export const GraphCanvas = ({ graph: latest, focusName }: GraphCanvasProps) => {
   const circles = overlay?.sizes ?? null;
   const threads = overlay?.threads ?? NO_THREADS;
   const arcs = useMemo(() => threadArcs(threads, nodes), [threads, nodes]);
+  const { detail, onView } = useBoxDetail();
   const look: NodeLook = {
     circles,
+    detail,
     hrefOf: useTreeHref(),
     names,
     selectedUnion: useSelectedUnion(),
+    tintOf: useTints(),
   };
   useMotion(scene, focusId, model.slots !== undefined, controller, edgesRef);
   useCarried(edgesRef, "[data-motion-id]");
@@ -147,6 +158,7 @@ export const GraphCanvas = ({ graph: latest, focusName }: GraphCanvasProps) => {
       menuActions={treeSurfaceActions}
       minZoom={MIN_ZOOM}
       onHold={previewHeld}
+      onView={onView}
       onZoomedOut={model.slots ? undefined : showAmongAll}
       overlay={
         <>

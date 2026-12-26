@@ -13,6 +13,7 @@ import { useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
 import type { LensChrome } from "../family/chrome";
 import { useHits, usePale } from "../family/lit";
+import { PersonBox, tintStyle } from "../family/person-box";
 import { byTint, useTints } from "../family/tints";
 import type { Tint, TintOf } from "../family/tints";
 import { straightLine } from "../tree-map/lives";
@@ -90,6 +91,7 @@ const PersonNearView = ({
   tint: Tint;
 }) => {
   const pale = usePale(personId);
+  const snapshot = useSnapshot();
   const { called, dates, link, name, trigger } = usePersonLink(
     personId,
     href,
@@ -99,19 +101,28 @@ const PersonNearView = ({
     <CanvasItem
       {...link}
       {...pale}
-      className="urahn-near"
+      className={nearness === "box" ? "urahn-near urahn-card" : "urahn-near"}
       lead={isRoot}
       render={trigger}
       // Moved there, not laid out there: a place is rounded to whole units of
       // the picture, which are many pixels close up.
       style={{
-        borderColor: tint,
+        ...tintStyle(tint),
         transform: `translate(${x}px, ${y}px) scale(calc(1 / var(--canvas-zoom)))`,
       }}
       value={personId}
     >
-      <PersonAvatar className="urahn-near-face" personId={personId} />
-      {nearness === "face" ? null : (
+      {nearness === "box" ? (
+        <PersonBox
+          facts={dates}
+          name={name}
+          personId={personId}
+          sex={snapshot.persons.get(personId)?.sex}
+        />
+      ) : (
+        <PersonAvatar className="urahn-near-face" personId={personId} />
+      )}
+      {nearness === "first-name" || nearness === "name" ? (
         <span
           className="urahn-near-name"
           data-whole={nearness === "name" || undefined}
@@ -119,7 +130,7 @@ const PersonNearView = ({
           <span>{nearness === "name" ? name : called}</span>
           {nearness === "name" && dates ? <small>{dates}</small> : null}
         </span>
-      )}
+      ) : null}
     </CanvasItem>
   );
 };
@@ -153,9 +164,17 @@ const DotLinkView = ({
 const DotLink = memo(DotLinkView);
 
 /** How much room each person has, for the size of the faces and names. */
-const roomStyle = ({ next, width }: Everyone["person"]): CSSProperties =>
+const roomStyle = ({
+  person: { next, width },
+  small,
+}: Everyone): CSSProperties =>
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React's style type knows no custom properties
-  ({ "--next": next, "--wide": width / next }) as CSSProperties;
+  ({
+    // Where the persons are dots, the lines are as fine.
+    "--line": small ? "1.5px" : "0.5px",
+    "--next": next,
+    "--wide": width / next,
+  }) as CSSProperties;
 
 const EveryoneCanvas = ({
   everyone,
@@ -311,7 +330,7 @@ const EveryoneCanvas = ({
       // way out of their own tree leads.
       startsWhole={!small || rootId !== null}
     >
-      <div className="urahn-everyone" style={roomStyle(person)}>
+      <div className="urahn-everyone" style={roomStyle(everyone)}>
         <svg
           aria-hidden="true"
           onPointerDown={point}

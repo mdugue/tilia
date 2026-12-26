@@ -12,7 +12,7 @@ import { usePointed } from "./state";
 
 const HOVER_WIDTH = 14;
 /** On the way from the pointed person to the one the tree is built around. */
-const MARKED = "stroke-accent stroke-2";
+const MARKED = "urahn-line-marked";
 /** The line of an empty place, dashed like the place itself. */
 const PENDING_DASH = "4 3";
 
@@ -120,7 +120,7 @@ const EdgesView = ({
   return (
     <svg
       aria-hidden="true"
-      className="stroke-input pointer-events-none absolute top-0 left-0 overflow-visible fill-none stroke-[1.5]"
+      className="urahn-lines pointer-events-none absolute top-0 left-0 overflow-visible"
       height={height}
       ref={ref}
       width={width}

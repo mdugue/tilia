@@ -1,3 +1,4 @@
+import { PERSON_BOX } from "../../family/person-size";
 import { childSlot, computeImplex } from "./implex";
 import type {
   AhnentafelSlots,
@@ -7,9 +8,9 @@ import type {
 } from "./types";
 
 export const PEDIGREE_DEFAULTS = {
-  boxHeight: 44,
-  boxWidth: 208,
-  columnGap: 28,
+  boxHeight: PERSON_BOX.height,
+  boxWidth: PERSON_BOX.width,
+  columnGap: 32,
   rowGap: 8,
 } as const;
 
@@ -20,7 +21,7 @@ const MARGIN = 8;
  * A generation with more of them has smaller ones, so that a chart of twelve
  * generations is hardly higher than one of five, and is read by going nearer.
  */
-const FULL_SIZE = 16;
+const FULL_SIZE = 14;
 /** Smaller than this no box gets, however many there are. */
 const LEAST_SCALE = 0.1;
 

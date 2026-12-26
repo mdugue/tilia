@@ -4461,6 +4461,103 @@ html[data-reveal-keys] [data-keys]::after {
 }
 
 /*
+ * A person in every tree (D-178): one box, in their colour, and the same
+ * mark for whoever the tree is built around. A bent card of the fan and a
+ * box of the ancestors (`.urahn-slot`) are drawn with the same colours.
+ */
+.urahn-card,
+.urahn-slot {
+  --box-fill: color-mix(in srgb, var(--tint) 7%, var(--urahn-elevated));
+  --box-edge: color-mix(in srgb, var(--tint) 40%, var(--ui-border));
+  --box-field: color-mix(in srgb, var(--tint) 62%, var(--ui-background));
+}
+
+.urahn-card {
+  --tint: var(--urahn-tint-none);
+
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding-inline: 0.625rem 0.75rem;
+  border: 1px solid var(--box-edge);
+  border-radius: 0.75rem;
+  background: var(--box-fill);
+  color: var(--ui-foreground);
+  text-align: start;
+  transition:
+    background-color var(--urahn-fade) var(--urahn-ease),
+    border-color var(--urahn-quick) var(--urahn-ease),
+    opacity var(--urahn-quick) var(--urahn-ease);
+
+  &:hover {
+    border-color: var(--tint);
+  }
+
+  &[data-detail="field"] {
+    background: var(--box-field);
+  }
+
+  &[data-detail="called"] {
+    & [data-face] {
+      width: 2.5rem;
+      height: 2.5rem;
+    }
+
+    & .urahn-card-name {
+      display: block;
+      overflow: hidden;
+      font-size: 1.625rem;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  /* A name from an entry, no person yet. */
+  &[data-name-only] {
+    border-style: dashed;
+    background: var(--ui-background);
+  }
+
+  &[aria-current] {
+    border-color: var(--urahn-accent);
+    background: var(--urahn-accent-soft);
+    box-shadow: 0 0 0 1px var(--urahn-accent);
+  }
+}
+
+.urahn-card-name {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25;
+  text-wrap: balance;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/*
+ * The lines of every tree: as heavy as the picture is large, and no heavier
+ * close up than at full size.
+ */
+.urahn-lines {
+  --canvas-zoom: inherit;
+
+  fill: none;
+  stroke: var(--ui-input);
+  stroke-width: min(1.5px, calc(1.5px / var(--canvas-zoom)));
+}
+
+/* On the way between two persons, or in somebody's straight line. */
+.urahn-line-marked {
+  --canvas-zoom: inherit;
+
+  stroke: var(--urahn-accent);
+  stroke-width: min(2.25px, calc(2.25px / var(--canvas-zoom)));
+}
+
+/*
  * Everybody, from a dot to a face with a name (`views/everyone/near.ts`).
  * `--next` is the room of a person in units of the picture; from it and the
  * zoom comes how large they are on screen: as large as there is room for, but
@@ -4499,13 +4596,16 @@ html[data-reveal-keys] [data-keys]::after {
 
   /* The lines are no heavier close up than from afar. */
   & [data-stroke="thread"] {
-    stroke: color-mix(in srgb, var(--ui-foreground) 22%, var(--ui-background));
-    stroke-width: min(1px, calc(1.5px / var(--canvas-zoom)));
+    stroke: var(--ui-input);
+    stroke-width: min(var(--line, 1.5px), calc(1.5px / var(--canvas-zoom)));
   }
 
   & [data-stroke="line"] {
     stroke: var(--urahn-accent);
-    stroke-width: min(2px, calc(2.5px / var(--canvas-zoom)));
+    stroke-width: min(
+      1.5 * var(--line, 1.5px),
+      calc(2.25px / var(--canvas-zoom))
+    );
   }
 
   & [data-stroke="traced"] {
@@ -4542,7 +4642,7 @@ html[data-reveal-keys] [data-keys]::after {
   inset-block-start: 0;
   inset-inline-start: 0;
   margin: calc(var(--face) * -0.5px);
-  border: calc(var(--face) * 0.06px) solid;
+  border: calc(var(--face) * 0.06px) solid var(--tint);
   border-radius: 999px;
   background: var(--ui-background);
   color: var(--ui-foreground);
@@ -4560,6 +4660,41 @@ html[data-reveal-keys] [data-keys]::after {
 
   &:hover {
     z-index: 2;
+  }
+}
+
+/* The box of every tree, where the dot was. */
+.urahn-near.urahn-card {
+  --wide-box: min(var(--room) * var(--wide) - 10, 188);
+
+  width: calc(var(--wide-box) * 1px);
+  height: 60px;
+  margin: -30px 0 0 calc(var(--wide-box) * -0.5px);
+  border: 1px solid var(--box-edge);
+  border-radius: 0.75rem;
+  background: var(--box-fill);
+  text-align: start;
+  animation: urahn-box var(--urahn-glide) var(--urahn-ease-move);
+
+  &:hover {
+    border-color: var(--tint);
+  }
+
+  &[aria-current] {
+    border-color: var(--urahn-accent);
+    background: var(--urahn-accent-soft);
+    box-shadow: 0 0 0 1px var(--urahn-accent);
+  }
+}
+
+/* It unfolds out of the face. */
+@keyframes urahn-box {
+  from {
+    clip-path: inset(9px calc(50% - 21px) round 21px);
+  }
+
+  to {
+    clip-path: inset(-2px round 0.875rem);
   }
 }
 
@@ -4628,13 +4763,13 @@ html[data-reveal-keys] [data-keys]::after {
  * a field in the person's colour. Its lines are as fine as it is.
  */
 .urahn-slot {
-  fill: color-mix(in srgb, var(--tint) 7%, var(--urahn-elevated));
-  stroke: color-mix(in srgb, var(--tint) 40%, var(--ui-border));
+  fill: var(--box-fill);
+  stroke: var(--box-edge);
   stroke-width: min(1px * var(--scale), 1.25 * var(--hair));
   transition: fill var(--urahn-fade) var(--urahn-ease);
 
   [data-field] > & {
-    fill: color-mix(in srgb, var(--tint) 62%, var(--ui-background));
+    fill: var(--box-field);
   }
 }
 
@@ -4649,7 +4784,7 @@ html[data-reveal-keys] [data-keys]::after {
   stroke: var(--ui-input);
 
   & > path {
-    stroke-width: min(1px * var(--scale, 1), 1.25 * var(--hair));
+    stroke-width: min(1.5px * var(--scale, 1), 1.5 * var(--hair));
   }
 }
 
@@ -4681,7 +4816,6 @@ html[data-reveal-keys] [data-keys]::after {
   }
 }
 
-/* A form of the tree in its menu: a sign, a name, a few words. */
 .urahn-dot-name {
   position: absolute;
   inset-block-end: calc(100% + 0.375rem);

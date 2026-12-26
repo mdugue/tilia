@@ -8,6 +8,8 @@ import type { SceneShape } from "./shape";
 /** Display strings of one filled slot, by Sosa number. */
 export interface SlotLabel {
   given: string;
+  /** The one name they are called by. */
+  called: string;
   surname: string;
   /** Full display name. */
   name: string;
@@ -35,6 +37,8 @@ interface SceneTextBase {
   fontSize: number;
   bold: boolean;
   muted: boolean;
+  /** As the name in the box of a person: neither light nor bold. */
+  medium?: boolean;
   /** The sex dot leads this line, as it follows the name everywhere. */
   dot?: boolean;
 }
@@ -74,8 +78,8 @@ export interface SceneBadge {
   text: string;
 }
 
-/** What a slot shows once it is large on screen: more, in smaller letters. */
-export interface SceneCloseUp {
+/** What a slot shows instead when it is large or small on screen. */
+export interface SceneVariant {
   avatar: SceneAvatar | null;
   texts: SceneText[];
 }
@@ -98,7 +102,9 @@ export interface SceneNode {
   avatar: SceneAvatar | null;
   texts: SceneText[];
   /** Worked out when it is asked for; `null` where there is no more to show. */
-  closeUp: (() => SceneCloseUp) | null;
+  closeUp: (() => SceneVariant) | null;
+  /** The same for a box too small for all of its lines. */
+  fromAfar: (() => SceneVariant) | null;
   /** How large its text and its lines are: 1 near the root. */
   scale: number;
   label: string;

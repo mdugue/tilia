@@ -2,7 +2,6 @@ import { arc } from "d3-shape";
 import type { DefaultArcObject } from "d3-shape";
 
 import { FAN_GAP, sideGap } from "../layout/fan";
-import type { Point } from "../layout/types";
 import { num } from "./format";
 
 /**
@@ -87,12 +86,3 @@ const boxPath = ({
 /** The outline as SVG path data. */
 export const shapePath = (shape: SceneShape): string =>
   shape.kind === "arc" ? arcPath(shape) : boxPath(shape);
-
-/** An elbow connector of the pedigree: across, along the column gap, across. */
-export const elbowPath = (points: readonly Point[]): string => {
-  const [from, bend, turn, to] = points;
-  if (!(from && bend && turn && to)) {
-    return "";
-  }
-  return `M${num(from.x)},${num(from.y)}H${num(bend.x)}V${num(turn.y)}H${num(to.x)}`;
-};

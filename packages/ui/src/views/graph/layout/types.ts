@@ -1,3 +1,5 @@
+import { PERSON_BOX } from "../../family/person-size";
+
 export interface Size {
   width: number;
   height: number;
@@ -17,7 +19,7 @@ export interface Point {
  */
 export const SIZES = {
   joint: { height: 12, width: 12 },
-  person: { height: 64, width: 188 },
+  person: PERSON_BOX,
   slot: { height: 44, width: 188 },
   union: { height: 44, width: 44 },
 } satisfies Record<string, Size>;

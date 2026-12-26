@@ -3,11 +3,12 @@ import type { RefObject } from "react";
 
 import { prefersReducedMotion } from "../../components/canvas/canvas";
 import { glide } from "../../lib/glide";
+import { routePath } from "../graph/layout/path";
 import { appearing, byData, mixRoute, useStaged } from "../tree/glide";
 import type { Move } from "../tree/glide";
 import { isStill, leavingOf, mixShape, planChartMotion } from "./motion";
 import type { ChartMotion, Leaving } from "./motion";
-import { elbowPath, shapePath } from "./scene/shape";
+import { shapePath } from "./scene/shape";
 import type { SceneShape } from "./scene/shape";
 import type { ChartScene } from "./scene/types";
 
@@ -92,7 +93,7 @@ const run = (motion: ChartMotion, svg: SVGSVGElement): (() => void) => {
       }
     }
     for (const { move, path } of links) {
-      path?.setAttribute("d", elbowPath(mixRoute(move, progress)));
+      path?.setAttribute("d", routePath(mixRoute(move, progress)));
     }
     entering.at(time);
   };
@@ -107,7 +108,7 @@ const run = (motion: ChartMotion, svg: SVGSVGElement): (() => void) => {
       slot.content?.removeAttribute("transform");
     }
     for (const { move, path } of links) {
-      path?.setAttribute("d", elbowPath(move.to));
+      path?.setAttribute("d", routePath(move.to));
     }
     entering.arrive();
     slots.length = 0;

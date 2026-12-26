@@ -16,7 +16,7 @@ import type {
   ChartLabels,
   ChartScene,
   SceneCircle,
-  SceneCloseUp,
+  SceneVariant,
   SceneNode,
   SceneText,
   SlotLabel,
@@ -229,7 +229,7 @@ const circleAt = (
   };
 };
 
-const closeUpOf = (segment: FanSegment, label: SlotLabel): SceneCloseUp => {
+const closeUpOf = (segment: FanSegment, label: SlotLabel): SceneVariant => {
   const { face, placement } = closeUp(segment, label.hasFace);
   return {
     avatar: face && {
@@ -254,6 +254,7 @@ const toNode = (segment: FanSegment, labels: ChartLabels): SceneNode => {
     childId: segment.personId === null ? segment.childId : null,
     circle: circleAt(segment, label),
     closeUp: label ? () => closeUpOf(segment, label) : null,
+    fromAfar: null,
     d: shapePath(shape),
     implexGroup: segment.implex?.group ?? null,
     label: label?.aria ?? labels.addParent(segment.childId),
