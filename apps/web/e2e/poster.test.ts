@@ -879,8 +879,8 @@ e2e(
       const now = await plan.boundingBox();
       return now?.width ?? 0;
     };
-    // Both steps of the zoom have arrived.
-    await expect.poll(width).toBeCloseTo((box?.width ?? 0) * 1.25 ** 2, 0);
+    // Both steps of the zoom have arrived (ZOOM_STEP of the canvas).
+    await expect.poll(width).toBeCloseTo((box?.width ?? 0) * 1.6 ** 2, 0);
     const before = await left();
     await drag();
     await expect.poll(left).toBeGreaterThan(before + 50);
