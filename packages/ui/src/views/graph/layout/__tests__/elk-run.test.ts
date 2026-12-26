@@ -20,7 +20,7 @@ import type { GraphLayout, LayoutNode } from "../types";
 const elk = new ELK();
 
 const run = async (model: GraphModel): Promise<GraphLayout> =>
-  fromElkGraph(await elk.layout(toElkGraph(model)));
+  fromElkGraph(await elk.layout(toElkGraph(model)), model);
 
 const overlaps = (a: LayoutNode, b: LayoutNode): boolean =>
   a.x < b.x + b.width &&
@@ -74,6 +74,11 @@ const sharedRuns = (model: GraphModel, layout: GraphLayout): string[] => {
   }
   return shared;
 };
+
+const placedIn = (
+  boxes: ReadonlyMap<string, LayoutNode>,
+  ids: readonly string[]
+): LayoutNode[] => ids.flatMap((id) => boxes.get(id) ?? []);
 
 describe("ELK layout of a woman married three times", () => {
   // Katharina's first two husbands each gave her a son; her third husband
@@ -149,45 +154,78 @@ describe("ELK layout of the demo tree", () => {
     }
   });
 
-  test("puts each generation on one row, unions on the row below", () => {
-    const personRows = new Map<number, Set<number>>();
-    for (const person of model.persons) {
-      const rows = personRows.get(person.rank) ?? new Set();
-      rows.add(boxes.get(person.id)?.y ?? Number.NaN);
-      personRows.set(person.rank, rows);
+  /** Whoever stands on top in the block of `id`. */
+  const topOf = (id: string): LayoutNode | undefined => {
+    const [first] = asOne(id).map((member) => boxes.get(member));
+    return first;
+  };
+
+  /** A union's partners who stand on top of each other, the upper one first. */
+  const asOne = (id: string): string[] => {
+    const own = boxes.get(id);
+    return model.persons
+      .filter(
+        (person) =>
+          person.rank === model.persons.find((one) => one.id === id)?.rank &&
+          boxes.get(person.id)?.x === own?.x
+      )
+      .map((person) => person.id)
+      .toSorted((a, b) => (boxes.get(a)?.y ?? 0) - (boxes.get(b)?.y ?? 0));
+  };
+
+  test("the blocks of a generation begin on one line, older above", () => {
+    const rows = new Map<number, Set<number>>();
+    for (const { id, rank } of model.persons) {
+      const row = rows.get(rank) ?? new Set();
+      row.add(topOf(id)?.y ?? Number.NaN);
+      rows.set(rank, row);
     }
-    const ranks = [...personRows.keys()].toSorted((a, b) => a - b);
-    expect(ranks.length).toBeGreaterThan(4);
-    const rowY = ranks.map((rank) => {
-      const rows = [...(personRows.get(rank) ?? [])];
-      expect(rows).toHaveLength(1);
-      const [y] = rows;
-      return y ?? Number.NaN;
-    });
-    expect(rowY).toEqual(rowY.toSorted((a, b) => a - b));
-    expect(new Set(rowY).size).toBe(rowY.length);
-    for (const union of model.unions) {
-      const y = boxes.get(union.id)?.y ?? Number.NaN;
-      const above = rowY[ranks.indexOf(union.rank)] ?? Number.NaN;
-      const below = rowY[ranks.indexOf(union.rank + 1)];
-      expect(y).toBeGreaterThan(above);
-      if (below !== undefined) {
-        expect(y).toBeLessThan(below);
+    const tops = [...rows.keys()]
+      .toSorted((a, b) => a - b)
+      .map((rank) => [...(rows.get(rank) ?? [])]);
+    expect(tops.length).toBeGreaterThan(4);
+    for (const [index, row] of tops.entries()) {
+      expect(row).toHaveLength(1);
+      expect(row[0]).toBeGreaterThan(tops[index - 1]?.[0] ?? -1);
+    }
+  });
+
+  test("a union lies between its partners and over its children", () => {
+    for (const { childIds, id, partnerIds } of model.unions) {
+      const y = boxes.get(id)?.y ?? Number.NaN;
+      const [upper, lower, ...others] = placedIn(boxes, partnerIds).toSorted(
+        (a, b) => a.y - b.y
+      );
+      expect(others).toEqual([]);
+      if (upper && lower) {
+        expect(y).toBeWithin(upper.y, lower.y);
+        expect(upper.x).toBe(lower.x);
+      }
+      for (const child of placedIn(boxes, childIds)) {
+        expect(child.y).toBeGreaterThan(y);
       }
     }
   });
 
-  test("keeps siblings in family order, partners adjacent, nothing overlapping", () => {
-    for (const union of model.unions) {
-      const xs = union.childIds.map(x);
-      expect(xs).toEqual(xs.toSorted((a, b) => a - b));
-    }
+  test("keeps siblings in family order, nothing overlapping", () => {
+    // But where their own children married each other: two lines would cross.
+    const swapped = model.unions.filter(({ childIds }) => {
+      const xs = childIds.map((id) => x(id));
+      return xs.some((at, index) => at > (xs[index + 1] ?? at));
+    });
+    const [cousins] = swapped;
+    expect(swapped).toHaveLength(1);
+    expect(
+      cousins?.childIds.map(
+        (id) => model.persons.find((person) => person.id === id)?.name
+      )
+    ).toEqual(["Johann Gottfried Lindner", "Anna Dorothea Lindner"]);
     // A person with two unions stands between the two partners.
-    const row = model.persons
-      .filter((person) => person.rank === 1)
-      .toSorted((a, b) => x(a.id) - x(b.id))
-      .map((person) => person.name);
-    expect(row.slice(0, 3)).toEqual([
+    const names = new Map(model.persons.map(({ id, name }) => [id, name]));
+    const carl = model.persons.find(
+      ({ name }) => name === "Carl August Lindner"
+    );
+    expect(asOne(carl?.id ?? "").map((id) => names.get(id))).toEqual([
       "Louise Bertha Franke",
       "Carl August Lindner",
       "Clara Therese Neumann",
@@ -203,17 +241,18 @@ describe("ELK layout of the demo tree", () => {
     expect(sharedRuns(model, layout)).toEqual([]);
   });
 
-  test("routes edges orthogonally from a south port to a north port", () => {
-    for (const edge of layout.edges) {
-      for (const [index, point] of edge.points.entries()) {
-        const next = edge.points[index + 1];
+  test("every line runs upright or level, to a child always down", () => {
+    const kinds = new Map(model.edges.map(({ id, kind }) => [id, kind]));
+    for (const { id, points } of layout.edges) {
+      for (const [index, point] of points.entries()) {
+        const next = points[index + 1];
         if (next) {
           expect(point.x === next.x || point.y === next.y).toBe(true);
         }
       }
-      const [first] = edge.points;
-      const last = edge.points.at(-1);
-      expect(last?.y ?? 0).toBeGreaterThan(first?.y ?? 0);
+      if (kinds.get(id) === "child") {
+        expect(points.at(-1)?.y).toBeGreaterThan(points[0]?.y ?? Number.NaN);
+      }
     }
   });
 });

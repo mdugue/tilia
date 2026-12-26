@@ -1,4 +1,4 @@
-import { orderByKey } from "@urahn/core";
+import { orderByKey, partnersInOrder } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 
 import type { Selection } from "./select";
@@ -30,7 +30,7 @@ interface Placer {
 
 interface PartnerRef {
   personId: string;
-  /** The partner sits in the lower slot, i.e. to the left. */
+  /** The partner comes first in their union, i.e. to the left. */
   before: boolean;
 }
 
@@ -58,17 +58,16 @@ const shownUnionsOf = (placer: Placer, personId: string): string[] =>
 const unplacedPartners = (placer: Placer, personId: string): PartnerRef[] => {
   const result: PartnerRef[] = [];
   for (const familyId of shownUnionsOf(placer, personId)) {
-    const partners = placer.snapshot.partnersByFamily.get(familyId) ?? EMPTY;
-    const ownSlot =
-      partners.find((partner) => partner.personId === personId)?.slot ?? 0;
-    for (const partner of partners) {
+    const partners = partnersInOrder(placer.snapshot, familyId);
+    const own = partners.findIndex((partner) => partner.personId === personId);
+    for (const [index, partner] of partners.entries()) {
       const open =
         partner.personId !== personId &&
         placer.selection.visits.has(partner.personId) &&
         !placer.placed.has(partner.personId);
       if (open) {
         result.push({
-          before: partner.slot < ownSlot,
+          before: index < own,
           personId: partner.personId,
         });
       }
@@ -88,7 +87,7 @@ const appendChain = (placer: Placer, personId: string): void => {
 };
 
 /**
- * Places a person next to their partners: slot 1 left of slot 2, and a
+ * Places a person next to their partners: the man on the left, and a
  * person with several unions between the first partner and the others.
  */
 const placeRow = (placer: Placer, personId: string): void => {
@@ -135,7 +134,7 @@ const placeChildrenOfUnion = (placer: Placer, familyId: string): void => {
 };
 
 /**
- * Pedigree order: the ancestors of slot 1 left of those of slot 2, then
+ * Pedigree order: the father's ancestors left of the mother's, then
  * each sibling group in family (birth) order.
  */
 const placeAncestry = (placer: Placer, personId: string): void => {
@@ -148,9 +147,7 @@ const placeAncestry = (placer: Placer, personId: string): void => {
       placer.selection.families.has(link.familyId) &&
       !placer.unionsDone.has(link.familyId)
     ) {
-      for (const partner of placer.snapshot.partnersByFamily.get(
-        link.familyId
-      ) ?? EMPTY) {
+      for (const partner of partnersInOrder(placer.snapshot, link.familyId)) {
         placeAncestry(placer, partner.personId);
       }
       placeChildrenOfUnion(placer, link.familyId);

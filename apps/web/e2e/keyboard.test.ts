@@ -208,10 +208,12 @@ e2e("the arrow keys go through the generations of a pedigree", async (app) => {
   );
   const chart = await chartOfSabine(page, "fan:chart.pedigreeTitle");
 
-  await page.keyboard.press("ArrowRight");
-  await expect(chartPerson(chart, FATHER)).toBeFocused();
-  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowUp");
+  // He stands over her, their union between them, both above their child.
   await expect(chartPerson(chart, MOTHER)).toBeFocused();
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("ArrowUp");
+  await expect(chartPerson(chart, FATHER)).toBeFocused();
   await page.keyboard.press("Home");
   await expect(chartPerson(chart, SABINE)).toBeFocused();
 });

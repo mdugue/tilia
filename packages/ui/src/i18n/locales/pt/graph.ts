@@ -2,7 +2,7 @@ export default {
   canvas: {
     home: "Ir para a pessoa de partida",
     keyboardHint:
-      "Tab entra na árvore e as setas levam à pessoa ou união mais próxima. Enter torna uma pessoa a pessoa de partida e Home volta para ela.",
+      "Tab entra na árvore e as setas levam à pessoa ou união mais próxima. Enter escolhe uma pessoa e, pressionado de novo, abre o perfil dela. Home volta para ela.",
     label: "Árvore genealógica de {{name}}",
   },
   card: {

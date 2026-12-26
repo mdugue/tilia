@@ -12,14 +12,15 @@ import type {
 } from "../../../components/canvas/canvas";
 import { Canvas } from "../../../components/canvas/canvas-parts";
 import { previewHeld } from "../../../components/person-card";
-import { chosenZoom, Crowd, useCrowdPointer } from "../../everyone/crowd";
-import { seenIn } from "../../everyone/near";
+import { Crowd, useCrowdPointer } from "../../everyone/crowd";
+import { chosenZoom, seenIn } from "../../everyone/near";
 import type { Seen } from "../../everyone/near";
+import { OPENING } from "../../family/person-size";
 import { useTints } from "../../family/tints";
 import { BentDefs } from "../../fan/bent-card";
 import { useCarried } from "../carry";
 import { LEAVING, useStaged } from "../glide";
-import { showAmongAll, treeSurfaceActions, useTreeHref } from "../root";
+import { treeSurfaceActions, useTreeHref } from "../root";
 import { detailOf, NOTHING_NEAR, nearIn } from "./detail";
 import type { Detail, Near } from "./detail";
 import { Lines } from "./lines";
@@ -72,9 +73,9 @@ const Around = ({
 }) =>
   children ? <div className={leaving ? LEAVING : ""}>{children}</div> : null;
 
-/** What lies over a tree: the card, and at the foot of a phone the tools. */
+/** What lies over a tree: the card, and the tools at its edge. */
 const COVERS =
-  "[data-slot='life-card'], [data-slot='life-card-pill'], [data-slot='toolbar'][aria-orientation='horizontal']";
+  "[data-slot='life-card'], [data-slot='life-card-pill'], [data-slot='toolbar']";
 
 const coversOf = (world: Element | null): readonly Element[] => {
   const page = world?.closest("[data-slot='page-body']");
@@ -177,7 +178,7 @@ export const TreeCanvas = ({ picture: latest }: { picture: TreePicture }) => {
     TreePicture,
     ReadonlySet<string>
   >(latest, NONE, goneFrom);
-  const { crowd, editing, kind, parts, rootId, view } = picture;
+  const { crowd, kind, parts, rootId, view } = picture;
   const controller = useMemo(() => createCanvasController(), []);
   const worldRef = useRef<HTMLDivElement>(null);
   const layerRef = useRef<SVGSVGElement>(null);
@@ -188,7 +189,7 @@ export const TreeCanvas = ({ picture: latest }: { picture: TreePicture }) => {
   const tintOf = useTints();
   const look = (now: CanvasView): void => {
     if (crowd) {
-      setSeen((before) => seenIn(now, crowd.person.next, before));
+      setSeen((before) => seenIn(now, crowd, before));
     } else {
       setNear((before) => nearIn(now, parts, before));
     }
@@ -205,14 +206,17 @@ export const TreeCanvas = ({ picture: latest }: { picture: TreePicture }) => {
   useEffect(() => {
     const before = centred.current;
     centred.current = picture;
-    if (picture.crowd && before.crowd && before.rootId !== rootId) {
+    if (kind === "all" && before.kind === "all" && before.rootId !== rootId) {
       if (rootId && view.home) {
-        controller.show(view.home, chosenZoom(picture.crowd));
+        controller.show(
+          view.home,
+          picture.crowd ? chosenZoom(picture.crowd) : OPENING.around
+        );
       } else {
         controller.fit();
       }
     }
-  }, [picture, rootId, view, controller]);
+  }, [picture, kind, rootId, view, controller]);
 
   /** Whose box was pressed last: the keyboard stays with them. */
   const followed = useRef<string | null>(null);
@@ -262,7 +266,6 @@ export const TreeCanvas = ({ picture: latest }: { picture: TreePicture }) => {
       onWorldPress={(_target, at) => {
         pointer.press(at);
       }}
-      onZoomedOut={crowd || editing ? undefined : showAmongAll}
       overlay={
         <>
           {picture.chrome}
@@ -304,7 +307,7 @@ export const TreeCanvas = ({ picture: latest }: { picture: TreePicture }) => {
             <PersonPartView
               detail={detailOf(part, near)}
               href={hrefOf(part.personId)}
-              isPlace={kind === "graph"}
+              isPlace={kind === "graph" || kind === "pedigree"}
               key={part.key}
               leaving={leaving.has(part.key)}
               onFollow={onFollow}
@@ -313,6 +316,7 @@ export const TreeCanvas = ({ picture: latest }: { picture: TreePicture }) => {
             />
           ) : (
             <PartShell
+              detail={near.levels.get(part.scale)}
               isBent={part.isBent}
               key={part.key}
               leaving={leaving.has(part.key)}

@@ -2,7 +2,7 @@ export default {
   canvas: {
     home: "Aller à la personne de départ",
     keyboardHint:
-      "Tab entre dans l’arbre, les touches fléchées mènent à la personne ou à l’union la plus proche. Entrée fait d’une personne la personne de départ, Origine y ramène.",
+      "Tab entre dans l’arbre, les touches fléchées mènent à la personne ou à l’union la plus proche. Entrée choisit une personne, une seconde fois ouvre son profil. Origine ramène à elle.",
     label: "Arbre généalogique de {{name}}",
   },
   card: {

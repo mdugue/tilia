@@ -4,11 +4,11 @@ import type { CSSProperties, PointerEvent, RefObject } from "react";
 import { isIn } from "../../components/canvas/ahead";
 import type { ScreenPoint } from "../../components/canvas/canvas";
 import { CanvasItem } from "../../components/canvas/canvas-parts";
-import { PersonAvatar } from "../../components/person-avatar";
 import { usePersonLink } from "../../components/person-link";
 import { useSnapshot } from "../../state/app";
 import { useHits, usePale } from "../family/lit";
 import { PersonBox, tintStyle } from "../family/person-box";
+import type { BoxDetail } from "../family/person-size";
 import { byTint, useTints } from "../family/tints";
 import type { Tint, TintOf } from "../family/tints";
 import { straightLine } from "../tree-map/lives";
@@ -16,11 +16,11 @@ import { CarriedDot } from "../tree/carried-dot";
 import { useArriving } from "../tree/carry";
 import { LEAVING } from "../tree/glide";
 import { personKey } from "../tree/picture/types";
-import { showInTree, useTreeAround, useTreeHref } from "../tree/root";
+import { showInTree, useTreeHref } from "../tree/root";
 import { dotNear } from "./layout";
 import type { Dot, Everyone } from "./layout";
-import { CHOSEN } from "./near";
-import type { Nearness, Seen } from "./near";
+import { boxScale } from "./near";
+import type { Seen } from "./near";
 
 /** Room around the picture for a press, as a share of its height. */
 const HEADROOM = 0.03;
@@ -29,10 +29,6 @@ const NEAR = 16;
 /** Persons who can be reached with the arrow keys, beside the straight line. */
 const LINKS = 150;
 const NOBODY: ReadonlySet<string> = new Set();
-
-/** The zoom at which somebody who was just chosen has a face and a name. */
-export const chosenZoom = ({ person }: Everyone): number =>
-  CHOSEN / person.next;
 
 /** Dots as one path: a line of no length with round ends. */
 const dotPath = (dots: readonly Dot[]): string =>
@@ -76,33 +72,29 @@ interface PersonDotProps {
   isRoot: boolean;
 }
 
-/** One person who is near enough to be seen: a face, then a name under it. */
+/** Somebody near enough to be read: the box they have in every tree. */
 const PersonNearView = ({
   dot: { personId, x, y },
   href,
   isRoot,
   leaving,
-  nearness,
+  detail,
   tint,
 }: PersonDotProps & {
   /** The next picture does not have them. */
   leaving: boolean;
-  nearness: Nearness;
-  /** Their colour, around the face. */
+  detail: BoxDetail;
   tint: Tint;
 }) => {
   const pale = usePale(personId);
   const snapshot = useSnapshot();
-  const { called, dates, link, name, trigger } = usePersonLink(
-    personId,
-    href,
-    isRoot
-  );
+  const { dates, link, name, trigger } = usePersonLink(personId, href, isRoot);
   return (
     <CanvasItem
       {...link}
       {...pale}
-      className={`urahn-near ${nearness === "box" ? "urahn-card" : ""} ${leaving ? LEAVING : ""}`}
+      className={`urahn-near urahn-card ${leaving ? LEAVING : ""}`}
+      data-detail={detail}
       data-near={personKey(personId)}
       lead={isRoot}
       render={trigger}
@@ -110,29 +102,17 @@ const PersonNearView = ({
       // the picture, which are many pixels close up.
       style={{
         ...tintStyle(tint),
-        transform: `translate(${x}px, ${y}px) scale(calc(1 / var(--canvas-zoom)))`,
+        transform: `translate(${x}px, ${y}px) scale(var(--box))`,
       }}
       value={personId}
     >
-      {nearness === "box" ? (
-        <PersonBox
-          facts={dates}
-          name={name}
-          personId={personId}
-          sex={snapshot.persons.get(personId)?.sex}
-        />
-      ) : (
-        <PersonAvatar className="urahn-near-face" personId={personId} />
-      )}
-      {nearness === "first-name" || nearness === "name" ? (
-        <span
-          className="urahn-near-name"
-          data-whole={nearness === "name" || undefined}
-        >
-          <span>{nearness === "name" ? name : called}</span>
-          {nearness === "name" && dates ? <small>{dates}</small> : null}
-        </span>
-      ) : null}
+      <PersonBox
+        detail={detail}
+        facts={dates}
+        name={name}
+        personId={personId}
+        sex={snapshot.persons.get(personId)?.sex}
+      />
     </CanvasItem>
   );
 };
@@ -166,17 +146,12 @@ const DotLinkView = ({
 };
 const DotLink = memo(DotLinkView);
 
-/** How much room each person has, for the size of the faces and names. */
-const roomStyle = ({
-  person: { next, width },
-  small,
-}: Everyone): CSSProperties =>
+/** How much room each person has, for the size of the dots and boxes. */
+const roomStyle = (crowd: Everyone): CSSProperties =>
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React's style type knows no custom properties
   ({
-    // Where the persons are dots, the lines are as fine.
-    "--line": small ? "1.5px" : "0.5px",
-    "--next": next,
-    "--wide": width / next,
+    "--box": boxScale(crowd),
+    "--next": crowd.person.next,
   }) as CSSProperties;
 
 /** What the hand does over a crowd, whose persons are no elements each. */
@@ -239,7 +214,7 @@ export const useCrowdPointer = (
 
 /**
  * Everybody at once: from afar each is a dot of a few strokes, and only who
- * is near enough for a face, or has to be reached, is an element.
+ * is near enough for a box, or has to be reached, is an element.
  */
 export const Crowd = ({
   crowd,
@@ -259,7 +234,6 @@ export const Crowd = ({
   const hits = useHits();
   const tintOf = useTints();
   const hrefOf = useTreeHref();
-  const treeOf = useTreeAround();
   const arriving = useArriving();
   const { dots, height, width } = crowd;
   const { pointed } = pointer;
@@ -300,12 +274,12 @@ export const Crowd = ({
       ...found,
     ]);
   }, [dots, hits, line, rootId]);
-  // Who has a face: as many as the window holds, however large the family.
+  // Who has a box: as many as the window holds, however large the family.
   const near = useMemo(() => {
     const box = seen?.box;
     return box ? dots.filter((dot) => isIn(dot, box)) : [];
   }, [dots, seen]);
-  const faces = useMemo(
+  const boxes = useMemo(
     () => new Set(near.map(({ personId }) => personId)),
     [near]
   );
@@ -313,7 +287,7 @@ export const Crowd = ({
     ? []
     : dots.filter(
         ({ personId }) =>
-          !faces.has(personId) && (linked.has(personId) || personId === pointed)
+          !boxes.has(personId) && (linked.has(personId) || personId === pointed)
       );
   return (
     <div className="urahn-everyone" style={roomStyle(crowd)}>
@@ -352,7 +326,7 @@ export const Crowd = ({
         </g>
         {dots
           .filter(
-            ({ personId }) => arriving.has(personId) && !faces.has(personId)
+            ({ personId }) => arriving.has(personId) && !boxes.has(personId)
           )
           .map(({ personId, x, y }) => (
             <CarriedDot
@@ -367,23 +341,18 @@ export const Crowd = ({
       {near.map((dot) => (
         <PersonNear
           dot={dot}
-          href={treeOf(dot.personId)}
+          href={hrefOf(dot.personId)}
           isRoot={dot.personId === rootId}
           key={dot.personId}
           leaving={leaving.has(personKey(dot.personId))}
-          nearness={seen?.nearness ?? "face"}
+          detail={seen?.detail ?? "called"}
           tint={tintOf(dot.personId)}
         />
       ))}
       {links.map((dot) => (
         <DotLink
           dot={dot}
-          // A dot first says who it is; pressed again, it opens their tree.
-          href={
-            dot.personId === rootId
-              ? treeOf(dot.personId)
-              : hrefOf(dot.personId)
-          }
+          href={hrefOf(dot.personId)}
           isRoot={dot.personId === rootId}
           key={dot.personId}
           named={dot.personId === pointed}

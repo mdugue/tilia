@@ -2,6 +2,9 @@ import type { CanvasRect } from "@ui-sdk/core";
 import type { ReactNode } from "react";
 
 import { closestZoom, OPENING } from "../family/person-size";
+import { partnerEdgeId } from "../graph/model/build";
+import type { ChildEdge, GraphUnion } from "../graph/model/types";
+import { UnionNode } from "../graph/view/union-node";
 import { personKey, rectOf } from "../tree/picture/types";
 import type {
   OtherPart,
@@ -16,13 +19,19 @@ import { LETTERS } from "./layout/fan";
 import { childSlot } from "./layout/implex";
 import { moveSlot, ROOT_SOSA } from "./layout/nav";
 import type { SlotMove } from "./layout/nav";
-import type { AhnentafelSlots, Bounds, PedigreeLayout } from "./layout/types";
+import type {
+  AhnentafelSlots,
+  Bounds,
+  PedigreeLayout,
+  PedigreeLink,
+  PedigreeUnion,
+} from "./layout/types";
 import type { ChartMode } from "./reach";
 import type { ChartLabels, FanScene, SlotLabel } from "./scene/types";
 
 /*
- * The ancestors as a picture (ADR 021): their boxes in columns with the lines
- * between them, or bent round the person in the middle.
+ * The ancestors as a picture (ADR 021): in couples with the older ones above,
+ * like the relatives, or bent round the person in the middle.
  */
 
 /** The root and the parents' slots: where a chart too large to read starts. */
@@ -33,20 +42,19 @@ const CLOSE_FAN = 2;
 /** The smallest slots grow until their letters are this high. */
 const COMFORTABLE = 10;
 
-const KEY_MOVES: Record<ChartMode, Record<string, SlotMove>> = {
-  fan: {
-    ArrowDown: "child",
-    ArrowLeft: "previous",
-    ArrowRight: "next",
-    ArrowUp: "parent",
-  },
-  pedigree: {
-    ArrowDown: "next",
-    ArrowLeft: "child",
-    ArrowRight: "parent",
-    ArrowUp: "previous",
-  },
+/** The fan is walked by generation, not to the nearest slot on screen. */
+const FAN_MOVES: Record<string, SlotMove> = {
+  ArrowDown: "child",
+  ArrowLeft: "previous",
+  ArrowRight: "next",
+  ArrowUp: "parent",
 };
+
+/** The parents of a slot as a family: their union, and the line down. */
+export interface ChartFamily {
+  union: Pick<GraphUnion, "familyId" | "id" | "marriageYear" | "type">;
+  line: ChildEdge;
+}
 
 /** The parts and lines of a chart, before the page's words are added. */
 export interface ChartDrawing {
@@ -57,7 +65,12 @@ export interface ChartDrawing {
   under?: ReactNode;
   /** The key of each slot that is drawn, by its number. */
   keys: ReadonlyMap<number, string>;
+  /** The lines each slot is reached by from its child. */
+  ways: ReadonlyMap<number, readonly string[]>;
 }
+
+/** Tells those apart who are there more than once, from the second on. */
+const markOf = (time: number): string => (time === 1 ? "" : `#${time}`);
 
 /**
  * The key of each slot: that of its person, so that they are the same one in
@@ -79,7 +92,7 @@ export const slotKeys = (
       const time = (times.get(personId) ?? 0) + 1;
       times.set(personId, time);
       const key = personKey(personId);
-      keys.set(sosa, time === 1 ? key : `${key}#${time}`);
+      keys.set(sosa, key + markOf(time));
     }
   }
   return keys;
@@ -110,24 +123,35 @@ const personOf = (
   sex: label.sex,
 });
 
-/** The ancestors in columns. */
-export const pedigreeDrawing = (
-  layout: PedigreeLayout,
-  slots: AhnentafelSlots,
+const NO_WAYS: ReadonlyMap<number, readonly string[]> = new Map();
+
+/**
+ * What tells a family that is there twice from itself: cousins who married
+ * have the same grandparents, in two places.
+ */
+const familyMarks = (
+  families: ReadonlyMap<number, ChartFamily>
+): ReadonlyMap<number, string> => {
+  const times = new Map<string, number>();
+  const marks = new Map<number, string>();
+  for (const [sosa, { union }] of families) {
+    const time = (times.get(union.id) ?? 0) + 1;
+    times.set(union.id, time);
+    marks.set(sosa, markOf(time));
+  }
+  return marks;
+};
+
+type PlaceOf = (key: string, childId: string, label: string) => ReactNode;
+
+/** Everybody of a chart, and the places of missing parents. */
+const boxParts = (
+  { boxes }: PedigreeLayout,
   labels: ChartLabels,
-  /** What stands in the place of a missing parent; `null` to leave it out. */
-  placeOf: ((key: string, childId: string, label: string) => ReactNode) | null
-): ChartDrawing => {
-  const boxes = layout.boxes.filter(
-    (box) => box.personId !== null || placeOf !== null
-  );
-  const keys = slotKeys(
-    slots,
-    boxes.map(({ sosa }) => sosa)
-  );
-  const scales = new Map<number, number>();
-  const parts: Part[] = [];
-  for (const box of boxes) {
+  keys: ReadonlyMap<number, string>,
+  placeOf: PlaceOf | null
+): Part[] =>
+  boxes.flatMap((box): Part[] => {
     const { childId, implex, personId, scale, sosa } = box;
     const label = labels.slots.get(sosa);
     const key = keys.get(sosa) ?? "";
@@ -139,49 +163,138 @@ export const pedigreeDrawing = (
       x: box.x + box.width / 2,
       y: box.y + box.height / 2,
     };
-    scales.set(sosa, scale);
     if (personId !== null && label) {
-      parts.push({
-        ...placed,
-        ...personOf(sosa, personId, label),
-        number: sosa,
-        repeated: implex
-          ? {
-              badge: implex.primary ? `${implex.occurrences}×` : null,
-              group: implex.group,
-            }
-          : undefined,
-      });
-    } else if (childId !== null) {
-      parts.push({
-        ...placed,
-        kind: "other",
-        view: placeOf?.(key, childId, labels.addParent(childId)),
-      });
+      const repeated = implex
+        ? {
+            badge: implex.primary ? `${implex.occurrences}×` : null,
+            group: implex.group,
+          }
+        : undefined;
+      return [
+        {
+          ...placed,
+          ...personOf(sosa, personId, label),
+          number: sosa,
+          repeated,
+        },
+      ];
     }
-  }
-  const lines = layout.links.flatMap(({ points, toSosa }): TreeLine[] => {
-    const from = keys.get(childSlot(toSosa));
-    const to = keys.get(toSosa);
-    return from && to
-      ? [
-          {
-            from,
-            id: `${from}>${to}`,
-            pending: (slots[toSosa] ?? null) === null,
-            points,
-            scale: scales.get(toSosa),
-            to,
-          },
-        ]
-      : [];
+    if (childId === null) {
+      return [];
+    }
+    const view = placeOf?.(key, childId, labels.addParent(childId));
+    return [{ ...placed, kind: "other", view }];
+  });
+
+/** The ancestors upright, in couples. */
+export const pedigreeDrawing = (
+  layout: PedigreeLayout,
+  slots: AhnentafelSlots,
+  labels: ChartLabels,
+  families: ReadonlyMap<number, ChartFamily>,
+  /** What stands in the place of a missing parent; `null` to leave it out. */
+  placeOf: PlaceOf | null
+): ChartDrawing => {
+  const keys = slotKeys(
+    slots,
+    layout.boxes.map(({ sosa }) => sosa)
+  );
+  const keyOf = (sosa: number): string => keys.get(sosa) ?? "";
+  const marks = familyMarks(families);
+  const markAt = (child: number): string => marks.get(child) ?? "";
+  const unionKey = (child: number): string | undefined => {
+    const family = families.get(child);
+    return family && family.union.id + markAt(child);
+  };
+
+  const unionPart = (at: PedigreeUnion): Part[] => {
+    const { childSosa, height, scale, width, x, y } = at;
+    const family = families.get(childSosa);
+    if (!family) {
+      return [];
+    }
+    const key = family.union.id + markAt(childSosa);
+    const partners = [childSosa * 2, childSosa * 2 + 1].filter(
+      (parent) => slots[parent]
+    );
+    const names = partners.map((sosa) => labels.slots.get(sosa)?.name ?? "");
+    return [
+      {
+        height: height / scale,
+        key,
+        kind: "other",
+        rides: partners.map(keyOf),
+        scale,
+        view: (
+          <UnionNode
+            partners={names.join(" & ")}
+            union={{ ...family.union, id: key }}
+          />
+        ),
+        width: width / scale,
+        x: x + width / 2,
+        y: y + height / 2,
+      },
+    ];
+  };
+
+  /** From a parent to the union with the other one. */
+  const partnerLine = ({ points, scale, sosa }: PedigreeLink): TreeLine[] => {
+    const child = childSlot(sosa);
+    const family = families.get(child);
+    if (!family) {
+      return [];
+    }
+    const from = keyOf(sosa);
+    const personId = slots[sosa] ?? null;
+    const pending = personId === null;
+    const id = pending
+      ? `e:${from}`
+      : partnerEdgeId(family.union.familyId, personId) + markAt(child);
+    const to = family.union.id + markAt(child);
+    return [{ from, id, pending, points, scale, to }];
+  };
+
+  /** From the union of both parents down to their child. */
+  const childLine = ({ points, scale, sosa }: PedigreeLink): TreeLine => {
+    const union = unionKey(sosa);
+    // Nobody is known yet: the line comes from the two empty places.
+    const from = union ?? keyOf(sosa * 2);
+    const relation = families.get(sosa)?.line;
+    return {
+      from,
+      id: relation ? relation.id + markAt(sosa) : `e:${from}`,
+      pending: union === undefined,
+      points,
+      relation: relation?.relation === "biological" ? null : relation,
+      scale,
+      to: keyOf(sosa),
+    };
+  };
+
+  const ways = new Map<number, string[]>();
+  const lines = layout.links.flatMap((link) => {
+    if (link.kind === "child") {
+      return [childLine(link)];
+    }
+    const drawn = partnerLine(link);
+    const child = childSlot(link.sosa);
+    const down = families.get(child)?.line.id;
+    if (down !== undefined) {
+      ways.set(link.sosa, [...drawn.map(({ id }) => id), down + markAt(child)]);
+    }
+    return drawn;
   });
   return {
     bounds: boundsAround(layout.bounds),
     keys,
     lines,
     mode: "pedigree",
-    parts,
+    parts: [
+      ...boxParts(layout, labels, keys, placeOf),
+      ...layout.unions.flatMap(unionPart),
+    ],
+    ways,
   };
 };
 
@@ -246,38 +359,39 @@ export const fanDrawing = (
         ))}
       </svg>
     ),
+    ways: NO_WAYS,
   };
 };
 
-/**
- * The root person and their parents: a chart too large to be read whole (a
- * phone, many generations) starts there.
- */
-const homeOf = ({
-  keys,
-  mode,
-  parts,
-}: ChartDrawing): CanvasRect | undefined => {
+/** The root person, and as far as their parents. */
+const reachOf = (
+  { keys, parts }: ChartDrawing,
+  last: number
+): CanvasRect | undefined => {
   const near = new Set<string>();
-  for (let sosa = ROOT_SOSA; sosa <= HOME_SLOTS; sosa += 1) {
+  for (let sosa = ROOT_SOSA; sosa <= last; sosa += 1) {
     near.add(keys.get(sosa) ?? "");
   }
   const boxes = parts.filter(({ key }) => near.has(key)).map(rectOf);
-  if (boxes.length === 0) {
-    return undefined;
-  }
-  const home = {
-    bottom: Math.max(...boxes.map(({ bottom }) => bottom)),
-    left: Math.min(...boxes.map(({ left }) => left)),
-    right: Math.max(...boxes.map(({ right }) => right)),
-    top: Math.min(...boxes.map(({ top }) => top)),
-  };
-  if (mode === "pedigree") {
-    return home;
+  return boxes.length === 0
+    ? undefined
+    : {
+        bottom: Math.max(...boxes.map(({ bottom }) => bottom)),
+        left: Math.min(...boxes.map(({ left }) => left)),
+        right: Math.max(...boxes.map(({ right }) => right)),
+        top: Math.min(...boxes.map(({ top }) => top)),
+      };
+};
+
+/** Where a chart too large to be read whole starts (a phone, many of them). */
+const startOf = (drawing: ChartDrawing): Pick<PictureView, "home" | "near"> => {
+  const near = reachOf(drawing, HOME_SLOTS);
+  if (drawing.mode === "pedigree" || !near) {
+    return { home: reachOf(drawing, ROOT_SOSA), near };
   }
   // The whole ring of the parents, so that the root is in its middle.
-  const reach = Math.max(-home.left, -home.top, home.right, home.bottom);
-  return { bottom: reach, left: -reach, right: reach, top: -reach };
+  const reach = Math.max(-near.left, -near.top, near.right, near.bottom);
+  return { home: { bottom: reach, left: -reach, right: reach, top: -reach } };
 };
 
 const sosaOf = (
@@ -302,12 +416,11 @@ export const chartPicture = (
   homeLabel: string,
   options: ReactNode
 ): TreePicture => {
-  const { bounds, keys, lines, mode, parts, under } = drawing;
+  const { bounds, keys, lines, mode, parts, under, ways } = drawing;
   const smallest = Math.min(1, ...parts.map(({ scale }) => scale));
   const exists = (sosa: number): boolean => keys.has(sosa);
-  // The arrow keys go by generation, not to the nearest slot on screen.
   const itemMove: PictureView["itemMove"] = (event, from) => {
-    const move = KEY_MOVES[mode][event.key];
+    const move = FAN_MOVES[event.key];
     const sosa = sosaOf(keys, from);
     return event.ctrlKey || event.metaKey || !move || sosa === null
       ? undefined
@@ -329,9 +442,10 @@ export const chartPicture = (
       const trail = new Set<string>();
       let sosa = sosaOf(keys, key) ?? ROOT_SOSA;
       while (sosa > ROOT_SOSA) {
-        const child = childSlot(sosa);
-        trail.add(`${keys.get(child)}>${keys.get(sosa)}`);
-        sosa = child;
+        for (const id of ways.get(sosa) ?? []) {
+          trail.add(id);
+        }
+        sosa = childSlot(sosa);
       }
       return trail;
     },
@@ -340,9 +454,9 @@ export const chartPicture = (
       bounds,
       description,
       fitMaxZoom: 1,
-      home: homeOf(drawing),
+      ...startOf(drawing),
       homeLabel,
-      itemMove,
+      itemMove: mode === "fan" ? itemMove : undefined,
       label: title,
       maxZoom:
         mode === "fan"

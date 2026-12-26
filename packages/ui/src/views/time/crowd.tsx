@@ -84,7 +84,7 @@ const CrowdFaceView = ({
         transform: `translate(calc(${x}px * var(--zoom)), calc(${y}px * var(--zoom)))`,
       }}
     >
-      <PersonAvatar className="urahn-near-face" personId={personId} />
+      <PersonAvatar personId={personId} />
     </HoverCardTrigger>
   );
 };

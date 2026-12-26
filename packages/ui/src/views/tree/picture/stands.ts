@@ -1,5 +1,5 @@
 import type { Everyone } from "../../everyone/layout";
-import { nearnessOf } from "../../everyone/near";
+import { boxScale, seenDetail } from "../../everyone/near";
 import { PERSON_BOX } from "../../family/person-size";
 import type { ArcShape } from "../../fan/scene/shape";
 import type { Point } from "../glide";
@@ -8,8 +8,8 @@ import type { Seen } from "./outline";
 import { personKey } from "./types";
 
 /*
- * How somebody stands in a picture: a box with a face at its left, only that
- * face (a dot is a very small one), or a bent card.
+ * How somebody stands in a picture: a box with a face at its left, a dot (all
+ * that is left of the box is the round of that face), or a bent card.
  */
 
 export interface Stand extends Point {
@@ -47,33 +47,26 @@ export const boxAround = (
   };
 };
 
-/** The size of a dot or a face, in pixels: `--face` in styles.css. */
-export const faceIn = (room: number): number =>
-  Math.max(2, Math.min(0.92 * room, 28 + 0.4 * Math.max(0, room - 50), 42));
+/** No dot is larger than the box that takes its place, in pixels. */
+const LARGEST_DOT = 15;
 
-/** The gap to the next box, in pixels: `--wide-box` in styles.css. */
-const BESIDE = 10;
+/** The size of a dot, in pixels: `--dot` in styles.css. */
+export const dotSize = (room: number): number =>
+  Math.max(2, Math.min(0.92 * room, LARGEST_DOT));
 
 export const standsInCrowd = (
-  { dots, person: { next, width } }: Everyone,
+  crowd: Everyone,
   zoom: number
 ): Map<string, Stand> => {
-  const room = zoom * next;
-  const isBox = nearnessOf(room) === "box";
-  const wide = Math.min(zoom * width - BESIDE, PERSON_BOX.width);
-  const size = faceIn(room) / zoom;
+  const { dots, person } = crowd;
+  const isBox = seenDetail(crowd, zoom) !== "field";
+  const scale = boxScale(crowd);
+  const size = dotSize(zoom * person.next) / zoom;
   return new Map(
     dots.map(({ personId, x, y }) => [
       personKey(personId),
       isBox
-        ? {
-            height: PERSON_BOX.height,
-            scale: 1 / zoom,
-            seen: AS_IS,
-            width: wide,
-            x,
-            y,
-          }
+        ? { ...PERSON_BOX, scale, seen: AS_IS, x, y }
         : boxAround({ x, y }, size),
     ])
   );

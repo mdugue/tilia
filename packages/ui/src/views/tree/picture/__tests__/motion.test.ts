@@ -45,7 +45,6 @@ const everyone = (...ids: string[]): Everyone => ({
   dots: ids.map((personId, index) => ({ personId, x: index * 10, y: 0 })),
   height: 100,
   person: { next: 10, width: 10 },
-  small: true,
   threads: [],
   width: 100,
 });

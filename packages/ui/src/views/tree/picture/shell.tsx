@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { LEAVING } from "../glide";
+import type { Detail } from "./detail";
 import type { Placed } from "./types";
 
 /**
@@ -33,6 +34,7 @@ export const PartShell = ({
   isGuest = false,
   leaving = false,
   rendered = false,
+  detail,
   children,
 }: {
   part: Placed;
@@ -49,11 +51,14 @@ export const PartShell = ({
    * in view: what a page closes into must be there when the page arrives.
    */
   rendered?: boolean;
+  /** How much there is to see of a person drawn at its scale. */
+  detail?: Detail;
   children: ReactNode;
 }) => (
   <div
     aria-hidden={isGuest ? "true" : undefined}
     className={`pointer-events-none absolute top-0 left-0 ${rendered || isGuest ? "" : "[content-visibility:auto]"} ${leaving ? LEAVING : ""}`}
+    data-around={detail}
     data-guest={isGuest ? part.key : undefined}
     data-later={part.later ? "" : undefined}
     data-part={isGuest ? undefined : part.key}

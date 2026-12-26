@@ -29,7 +29,7 @@ import type { LaidOutGraph } from "./use-graph-layout";
 const MIN_ZOOM = 0.05;
 const NO_THREADS: CircleThread[] = [];
 
-/** The words a tree of relatives needs beyond its model. */
+/** The words a tree of boxes needs beyond its model. */
 interface Words {
   unnamed: string;
   /** Read out after the name of the person the tree is built around. */
@@ -59,7 +59,13 @@ const partOf = (
       ...placed,
       circle: circles?.get(personId),
       facts: lifespan,
-      handles: <PersonBranches name={name} person={node.person} />,
+      handles: (
+        <PersonBranches
+          among={node.box.among}
+          name={name}
+          person={node.person}
+        />
+      ),
       isRoot: isFocus,
       kind: "person",
       label: [name, lifespan, isFocus ? words.focus : ""]
@@ -91,11 +97,29 @@ const partOf = (
     ...placed,
     kind: "other",
     rides: union.partnerIds,
-    view: <UnionNode partners={names.join(" & ")} union={union} />,
+    view: (
+      <UnionNode
+        drop={node.box.drop}
+        isAside={node.box.isPassed === true}
+        partners={names.join(" & ")}
+        union={union}
+      />
+    ),
   };
 };
 
-const linesOf = (model: GraphModel, graph: LaidOutGraph): TreeLine[] => {
+/** Everybody, their unions and the empty places as parts of a picture. */
+export const partsOf = (
+  nodes: readonly GraphNode[],
+  model: GraphModel,
+  circles: ReadonlyMap<string, CircleSize> | null,
+  words: Words
+): Part[] => nodes.map((node) => partOf(node, model, circles, words));
+
+export const linesOf = (
+  model: GraphModel,
+  graph: Pick<LaidOutGraph, "layout">
+): TreeLine[] => {
   const ends = new Map(model.edges.map((edge) => [edge.id, edge]));
   return routedEdges(model, graph.layout).flatMap(
     ({ id, pending, points, relation }) => {
@@ -165,12 +189,10 @@ export const useRelatives = (
       : null;
     const threads = overlay?.threads ?? NO_THREADS;
     const focus = model.persons.find(({ isFocus }) => isFocus);
-    const parts = nodes.map((node) =>
-      partOf(node, model, overlay?.sizes ?? null, {
-        focus: t("node.focusSuffix"),
-        unnamed: t("common:unnamedPerson"),
-      })
-    );
+    const parts = partsOf(nodes, model, overlay?.sizes ?? null, {
+      focus: t("node.focusSuffix"),
+      unnamed: t("common:unnamedPerson"),
+    });
     const root = parts.find(({ key }) => key === focus?.id);
     const ties = {
       arcs: threadArcs(threads, nodes),

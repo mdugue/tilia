@@ -93,16 +93,33 @@ export interface PedigreeBox {
   implex: ImplexMark | null;
 }
 
+/** The seam between two parents, or the foot of one: their family. */
+export interface PedigreeUnion {
+  /** The child whose parents it joins. */
+  childSosa: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  scale: number;
+}
+
 export interface PedigreeLink {
-  toSosa: number;
-  /** Elbow connector: child's right edge to the parent's left edge. */
-  points: [Point, Point, Point, Point];
+  /**
+   * `partner`: from a parent to the union of both. `child`: from both down
+   * to the child, whose slot it names.
+   */
+  kind: "child" | "partner";
+  sosa: number;
+  points: Point[];
+  scale: number;
 }
 
 export interface PedigreeLayout {
   /** How many generations were asked for, whether or not all are known. */
   generations: number;
   boxes: PedigreeBox[];
+  unions: PedigreeUnion[];
   links: PedigreeLink[];
   bounds: Bounds;
 }

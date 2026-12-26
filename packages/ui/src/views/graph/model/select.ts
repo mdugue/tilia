@@ -205,3 +205,43 @@ export const selectNeighbourhood = (
   }
   return { families: ctx.families, visits: ctx.visits };
 };
+
+/** Everybody who can be reached from a person, with all of their families. */
+export const selectConnected = (
+  snapshot: TreeSnapshot,
+  startId: string
+): Selection => {
+  const families = new Set<string>();
+  const visits = new Map<string, Visit>();
+  const reach = (personId: string, rank: number): void => {
+    if (snapshot.persons.has(personId) && !visits.has(personId)) {
+      visits.set(personId, { down: 0, rank, up: 0 });
+    }
+  };
+  const gather = (familyId: string, rank: number): void => {
+    if (families.has(familyId)) {
+      return;
+    }
+    families.add(familyId);
+    for (const { personId } of snapshot.partnersByFamily.get(familyId) ??
+      EMPTY) {
+      reach(personId, rank);
+    }
+    for (const { childId } of snapshot.childrenByFamily.get(familyId) ??
+      EMPTY) {
+      reach(childId, rank + 1);
+    }
+  };
+  reach(startId, 0);
+  // Those who are found are walked through in turn.
+  for (const [personId, { rank }] of visits) {
+    for (const { familyId } of snapshot.familiesByChild.get(personId) ??
+      EMPTY) {
+      gather(familyId, rank - 1);
+    }
+    for (const familyId of snapshot.familiesByPartner.get(personId) ?? EMPTY) {
+      gather(familyId, rank);
+    }
+  }
+  return { families, visits };
+};

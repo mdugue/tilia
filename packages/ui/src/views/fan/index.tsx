@@ -16,7 +16,7 @@ import { buildFanScene } from "./scene/fan-scene";
 import { useChart } from "./use-chart";
 
 /**
- * The ancestors, as a fan or in columns, with everyone who is known. What is
+ * The ancestors, as a fan or upright in couples, with everyone who is known. What is
  * too small to be read is a field in the person's colour; closer there are
  * names, and closer still faces and whole names.
  */
@@ -27,10 +27,8 @@ export const ChartSource = ({
 }: PictureSource & { mode: ChartMode }) => {
   const { t } = useTranslation("fan");
   const { t: tg } = useTranslation("graph");
-  const { generations, implex, labels, noteOf, places, slots } = useChart({
-    mode,
-    rootId,
-  });
+  const { families, generations, implex, labels, noteOf, places, slots } =
+    useChart({ mode, rootId });
   const drawing = useMemo(() => {
     if (mode === "fan") {
       const layout = computeFanLayout(slots, generations);
@@ -40,6 +38,7 @@ export const ChartSource = ({
       computePedigreeLayout(slots, generations, places),
       slots,
       labels,
+      families,
       places
         ? (key, childId, label) => (
             <EmptyPlace
@@ -53,7 +52,7 @@ export const ChartSource = ({
           )
         : null
     );
-  }, [mode, slots, generations, labels, places, tg]);
+  }, [mode, slots, families, generations, labels, places, tg]);
   const picture = useMemo(
     () =>
       chartPicture(

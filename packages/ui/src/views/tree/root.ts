@@ -5,6 +5,7 @@ import type { MouseEvent } from "react";
 import type { MenuAction } from "../../components/context-menu";
 import { hashLinkOf } from "../../components/edit-guards";
 import {
+  markMorph,
   markMorphOn,
   openPerson,
   TREE_PANEL_SLOT,
@@ -26,7 +27,6 @@ import {
   pictureOf,
   readdress,
   lensOf,
-  throughLens,
   useRoute,
 } from "../../state/router";
 import type { Lens, Route } from "../../state/router";
@@ -99,37 +99,42 @@ export const useFamilyAddress = (): void => {
 };
 
 /**
- * Where a person leads on the tree page: to their own tree, in the same
- * variant and, while the tree is being edited, still with its empty places.
+ * Where a person leads in every picture (ADR 024): the first press chooses
+ * them, in the same view and, while the tree is being edited, still with its
+ * empty places; who is chosen already leads to their profile.
  */
 export const useTreeHref = (): ((personId: string) => string) => {
   const mode = useLens();
   const edit = useTreeEditing() || undefined;
   const { all, year } = lastingLook(useRoute());
+  const rootId = useTreeRootId();
   return useCallback(
     (personId) =>
-      formatRoute({ all, edit, id: personId, mode, view: "family", year }),
-    [all, edit, mode, year]
-  );
-};
-
-/** The way out of the whole family: to the tree around one person. */
-export const useTreeAround = (): ((personId: string) => string) => {
-  const { year } = lastingLook(useRoute());
-  return useCallback(
-    (personId) =>
-      formatRoute({ id: personId, mode: "graph", view: "family", year }),
-    [year]
+      formatRoute(
+        personId === rootId
+          ? { id: personId, view: "person" }
+          : { all, edit, id: personId, mode, view: "family", year }
+      ),
+    [all, edit, mode, rootId, year]
   );
 };
 
 /**
  * Where the person a tree is built around stands as the place their
- * profile opens from: their box in the graph, and in every other
- * picture, which has no boxes, their head in the card beside it.
+ * profile opens from: their box among the relatives and the ancestors, and in
+ * every other picture their head in the card beside it.
  */
-const treePlace = (route: Route): string =>
-  pictureOf(route) === "graph" ? TREE_ROOT_SLOT : TREE_PANEL_SLOT;
+const treePlace = (route: Route): string => {
+  const picture = pictureOf(route);
+  return picture === "graph" || picture === "pedigree"
+    ? TREE_ROOT_SLOT
+    : TREE_PANEL_SLOT;
+};
+
+/** Before the link of the chosen person is followed: out of their place. */
+export const markRootPlace = (personId: string): void => {
+  markMorph("persons", personId, treePlace(currentRoute()));
+};
 
 /** Opens the profile of the person in the centre out of their place. */
 export const openRootPerson = (personId: string): void => {
@@ -274,14 +279,6 @@ export const showEverybody = (): void => {
     });
   } else {
     setTreeRoot(null);
-  }
-};
-
-/** From a tree around a person out to everybody, among whom they are marked. */
-export const showAmongAll = (): void => {
-  const route = currentRoute();
-  if (route.view === "family" && !isTreeEdit(route)) {
-    navigate(throughLens(route, "all", route.id ?? null));
   }
 };
 

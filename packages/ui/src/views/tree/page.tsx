@@ -108,7 +108,10 @@ export const TreePage = ({
         {kind === "all" ? null : <PictureTop shown={shown} />}
         {floating}
         <Source kind={kind} onPicture={onPicture} rootId={rootId} />
-        <TreeLifeCard hasUnions={kind === "graph"} rootId={rootId} />
+        <TreeLifeCard
+          hasUnions={kind === "graph" || kind === "pedigree"}
+          rootId={rootId}
+        />
       </div>
     </Page>
   );

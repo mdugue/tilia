@@ -43,13 +43,70 @@ export const previewHeld = (target: Element): boolean => {
   return false;
 };
 
+interface PressEvent {
+  clientX: number;
+  clientY: number;
+  currentTarget: Element;
+}
+
+const ENTERS = ["pointerover", "pointerenter"] as const;
+/** So far, in pixels, a hand moves that only pressed. */
+const TREMBLE = 3;
+const swallow = (event: Event): void => {
+  event.stopImmediatePropagation();
+};
+
+let stopKeeping: (() => void) | null = null;
+
+/**
+ * After a press the tree glides under a pointer that rests: whoever comes to
+ * lie under it was not pointed at, so nothing opens for them until the hand
+ * moves.
+ */
+const keepStill = ({ clientX, clientY }: PressEvent): void => {
+  stopKeeping?.();
+  const watch = (event: PointerEvent): void => {
+    const way = Math.hypot(event.clientX - clientX, event.clientY - clientY);
+    if (way <= TREMBLE) {
+      return;
+    }
+    stopKeeping?.();
+    // Whoever is under the pointer now is told, having been kept from it.
+    const under = document
+      .elementFromPoint(event.clientX, event.clientY)
+      ?.closest(`[${PERSON_ATTRIBUTE}]`);
+    for (const type of ENTERS) {
+      under?.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: type === "pointerover",
+          clientX: event.clientX,
+          clientY: event.clientY,
+          pointerType: event.pointerType,
+        })
+      );
+    }
+  };
+  stopKeeping = () => {
+    stopKeeping = null;
+    window.removeEventListener("pointermove", watch, true);
+    for (const type of ENTERS) {
+      window.removeEventListener(type, swallow, true);
+    }
+  };
+  window.addEventListener("pointermove", watch, true);
+  for (const type of ENTERS) {
+    window.addEventListener(type, swallow, true);
+  }
+};
+
 /**
  * `onClick` of a person link: following it ends resting on it. Without
  * this the preview would still open after its delay, over the next page,
  * when the link is gone before the pointer could leave it.
  */
-export const endPreview = (event: { currentTarget: Element }): void => {
+export const endPreview = (event: PressEvent): void => {
   event.currentTarget.dispatchEvent(new PointerEvent("pointerleave"));
+  keepStill(event);
 };
 
 /** The place whose preview was asked for last, and the page it is on. */

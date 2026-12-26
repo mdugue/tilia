@@ -2,48 +2,38 @@ import type { CanvasRect } from "@ui-sdk/core";
 
 import { boxAhead } from "../../components/canvas/ahead";
 import type { CanvasView } from "../../components/canvas/canvas";
+import { boxDetailAt, OPENING, PERSON_BOX } from "../family/person-size";
+import type { BoxDetail } from "../family/person-size";
+import type { Everyone } from "./layout";
 
 /*
- * How much of a person there is to see, by how much room they have on screen
- * (ADR 020): a dot, a face in its place, the first name under it, the
- * whole name and the years, at last the box every tree has. Nobody moves for it. A person's room is the way
- * down to the partner below them, the narrowest there is in the picture.
+ * How much of a person of a large family there is to see (ADR 020, ADR 024):
+ * a dot, then the box every tree has, first with the name they are called by
+ * and then with all of it. The steps are those of every other tree; only the
+ * box is smaller, as large as the place of one dot.
  */
 
-export type Nearness = "dot" | "face" | "first-name" | "name" | "box";
+/** The share of its place that a box takes. */
+const FILLED = 0.92;
 
-/** From so much room on, in pixels, there is that much to see. */
-const FACE = 18;
-const FIRST_NAME = 44;
-const NAME = 82;
-/** The box of a person as in every other tree (`family/person-box.tsx`). */
-const BOX = 150;
+/** How large a box is drawn among the dots, in units of the picture. */
+export const boxScale = ({ person }: Pick<Everyone, "person">): number =>
+  (person.width * FILLED) / PERSON_BOX.width;
 
-/** The room at which a person is large enough: no picture zooms in further. */
-export const CLOSEST = 170;
-/** The room a small family opens with at most, and is fitted into. */
-export const FITTING = 110;
-/** The room around somebody who was just chosen: they have a face and a name. */
-export const CHOSEN = 48;
+export const seenDetail = (
+  crowd: Pick<Everyone, "person">,
+  zoom: number
+): BoxDetail => boxDetailAt(zoom * boxScale(crowd) * PERSON_BOX.width);
 
-export const nearnessOf = (room: number): Nearness => {
-  if (room >= BOX) {
-    return "box";
-  }
-  if (room >= NAME) {
-    return "name";
-  }
-  if (room >= FIRST_NAME) {
-    return "first-name";
-  }
-  return room >= FACE ? "face" : "dot";
-};
+/** The zoom at which somebody who was just chosen can be read. */
+export const chosenZoom = (crowd: Pick<Everyone, "person">): number =>
+  OPENING.around / boxScale(crowd);
 
 /** What is drawn of the people of a picture: how, and in which part of it. */
 export interface Seen {
   /** None while everybody is a dot: those are drawn all at once. */
   box: CanvasRect | null;
-  nearness: Nearness;
+  detail: BoxDetail;
 }
 
 /**
@@ -52,13 +42,12 @@ export interface Seen {
  */
 export const seenIn = (
   view: CanvasView,
-  /** The room of a person in canvas units. */
-  next: number,
+  crowd: Pick<Everyone, "person">,
   before: Seen | null
 ): Seen => {
-  const nearness = nearnessOf(view.zoom * next);
-  const box = nearness === "dot" ? null : boxAhead(view, before?.box ?? null);
-  return before?.nearness === nearness && before.box === box
+  const detail = seenDetail(crowd, view.zoom);
+  const box = detail === "field" ? null : boxAhead(view, before?.box ?? null);
+  return before?.detail === detail && before.box === box
     ? before
-    : { box, nearness };
+    : { box, detail };
 };

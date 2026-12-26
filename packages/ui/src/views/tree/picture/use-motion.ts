@@ -145,11 +145,9 @@ const outlineFor = (
   };
 };
 
-/** Somebody near in a crowd is as large at every zoom, around their face. */
-const nearTransform = (at: Stand, to: Stand): string => {
-  const x = to.face ? at.x + FACE_AT * at.scale : at.x;
-  return `translate(${x}px, ${at.y}px) scale(calc(${at.scale / to.scale} / var(--canvas-zoom)))`;
-};
+/** Somebody near in a crowd is moved around their own middle. */
+const nearTransform = ({ scale, x, y }: Stand): string =>
+  `translate(${x}px, ${y}px) scale(${scale})`;
 
 const setRoute = (group: Element, points: readonly Point[]): void => {
   const d = routePath(points);
@@ -288,7 +286,7 @@ const run = (
         person.style.setProperty("animation", "none");
         person.style.setProperty(
           "transform",
-          nearTransform(mixStand(move, progress), move.to)
+          nearTransform(mixStand(move, progress))
         );
       }
     }

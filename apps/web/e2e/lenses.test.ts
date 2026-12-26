@@ -52,7 +52,8 @@ e2e("a search goes along from the list into the tree", async (app) => {
 
   await byRole(page, "radio", t("shell:tree.modes.graph")).click();
   await expect(search).toHaveValue(EMILIE);
-  // Everybody stays in the tree; whoever is pressed there gets one of their own.
+  // Everybody stays in the tree. The first press chooses somebody among them,
+  // the next one on the same person opens their profile.
   const everyone = byRole(
     page,
     "group",
@@ -61,7 +62,10 @@ e2e("a search goes along from the list into the tree", async (app) => {
   await linkStarting(everyone, EMILIE).click();
   await expect
     .poll(() => routeOf(page))
-    .toBe(`/family/graph/${app.demo.personId(EMILIE)}`);
+    .toBe(`/family/graph/${app.demo.personId(EMILIE)}?all=1`);
+  await expect(treeReach(page, "all")).toBeChecked();
+  await linkStarting(everyone, EMILIE).click();
+  await expect(pageTitle(page, EMILIE)).toBeVisible();
 });
 
 e2e("the family opens with everybody, and nobody is chosen", async (app) => {
@@ -170,15 +174,21 @@ e2e("the whole family has names close up and none from afar", async (app) => {
     "group",
     t("graph:all.label", { count: DEMO_PERSONS })
   );
-  const names = everyone.getByText(/^(?:Johann|Sabine|Otto|Kurt)/u);
-  await expect(names).toHaveCount(0);
+  const fullName = everyone.getByText(SABINE, { exact: true });
+  const calledBy = everyone.getByText("Sabine", { exact: true });
+  await expect(calledBy).toBeVisible();
   const nearer = button(page, t("common:canvas.zoomIn"));
   for (let step = 0; step < 3; step += 1) {
     await nearer.click();
   }
-  await expect(names).not.toHaveCount(0);
+  await expect(fullName).toBeAttached();
   await button(page, t("common:canvas.fit")).click();
-  await expect(names).toHaveCount(0);
+  const farther = button(page, t("common:canvas.zoomOut"));
+  for (let step = 0; step < 2; step += 1) {
+    await farther.click();
+  }
+  await expect(fullName).toHaveCount(0);
+  await expect(calledBy).toHaveCount(0);
   await expect(linkStarting(everyone, SABINE)).toBeAttached();
 });
 
@@ -343,17 +353,19 @@ e2e("one tree: everybody, the relatives, the ancestors", async (app) => {
   await expect(fan).toHaveAttribute("aria-pressed", "true");
 });
 
-e2e("zooming out of a person's tree leads to everybody", async (app) => {
+e2e("zooming out shows the same persons, only smaller", async (app) => {
   const page = await openRoute(
     app,
     `/family/graph/${app.demo.personId(SABINE)}`,
     t("shell:nav.family")
   );
-  await expect(treeReach(page, "relatives")).toBeChecked();
   await button(page, t("common:canvas.fit")).click();
-  await button(page, t("common:canvas.zoomOut")).click();
-  await expect(treeReach(page, "all")).toBeChecked();
+  const farther = button(page, t("common:canvas.zoomOut"));
+  for (let step = 0; step < 3; step += 1) {
+    await farther.click();
+  }
+  await expect(treeReach(page, "relatives")).toBeChecked();
   await expect(
     byRole(page, "group", t("graph:all.label", { count: DEMO_PERSONS }))
-  ).toBeVisible();
+  ).toHaveCount(0);
 });

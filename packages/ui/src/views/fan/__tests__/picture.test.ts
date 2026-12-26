@@ -7,6 +7,7 @@ import type { TreePicture } from "../../tree/picture/types";
 import { computeFanLayout } from "../layout/fan";
 import { computePedigreeLayout } from "../layout/pedigree";
 import { fanDrawing, pedigreeDrawing, slotKeys } from "../picture";
+import type { ChartFamily } from "../picture";
 import { buildFanScene } from "../scene/fan-scene";
 import type { ChartLabels } from "../scene/types";
 
@@ -45,6 +46,36 @@ const labelsFor = (slots: readonly (string | null)[]): ChartLabels => ({
   title: "",
 });
 
+/** The parents' family of everybody whose father or mother is known. */
+const familiesIn = (
+  slots: readonly (string | null)[]
+): Map<number, ChartFamily> =>
+  new Map(
+    slots.flatMap((id, sosa) => {
+      if (id === null || !(slots[sosa * 2] ?? slots[sosa * 2 + 1])) {
+        return [];
+      }
+      const familyId = `of-${id}`;
+      const family: ChartFamily = {
+        line: {
+          appliesToPersonId: null,
+          id: `e:${familyId}:c:${id}`,
+          kind: "child",
+          relation: "biological",
+          source: `u:${familyId}`,
+          target: `p:${id}`,
+        },
+        union: {
+          familyId,
+          id: `u:${familyId}`,
+          marriageYear: null,
+          type: "marriage",
+        },
+      };
+      return [[sosa, family] as const];
+    })
+  );
+
 const pedigree = (
   persons: Record<number, string>,
   places = true
@@ -54,6 +85,7 @@ const pedigree = (
     computePedigreeLayout(slots, GENERATIONS, places),
     slots,
     labelsFor(slots),
+    familiesIn(slots),
     places ? () => null : null
   );
   return picture(parts, lines, { kind: "pedigree" });
@@ -76,6 +108,8 @@ const KID = { 1: "kid", 2: "dad", 3: "mum", 4: "grandpa", 5: "grandma" };
 const DAD = { 1: "dad", 2: "grandpa", 3: "grandma" };
 
 const PERSONS = ["p:dad", "p:grandma", "p:grandpa", "p:kid", "p:mum"];
+/** The couples among them; a fan draws none. */
+const UNIONS = ["u:of-dad", "u:of-kid"];
 /** Whose father or mother is missing, two for each of the last persons. */
 const PLACES = ["grandma", "grandpa", "mum"].flatMap((id) => [
   `s:father:p:${id}`,
@@ -110,16 +144,26 @@ describe("slotKeys", () => {
 
 describe("places for missing parents", () => {
   test("a chart that is read shows persons and the lines to them", () => {
-    expect(keysOf(pedigree(KID, false))).toEqual(PERSONS);
+    expect(keysOf(pedigree(KID, false))).toEqual([...PERSONS, ...UNIONS]);
     expect(keysOf(fan(KID, false))).toEqual(PERSONS);
-    expect(pedigree(KID, false).lines.map(({ id }) => id)).toContain(
-      "p:kid>p:dad"
-    );
-    expect(pedigree(KID, false).lines).toHaveLength(4);
+    expect(
+      pedigree(KID, false)
+        .lines.map(({ id }) => id)
+        .toSorted()
+    ).toEqual([
+      "e:of-dad:c:dad",
+      "e:of-dad:p:grandma",
+      "e:of-dad:p:grandpa",
+      "e:of-kid:c:kid",
+      "e:of-kid:p:dad",
+      "e:of-kid:p:mum",
+    ]);
   });
 
   test("while the tree is edited every missing parent has a place", () => {
-    expect(keysOf(pedigree(KID))).toEqual([...PERSONS, ...PLACES].toSorted());
+    expect(keysOf(pedigree(KID))).toEqual(
+      [...PERSONS, ...PLACES, ...UNIONS].toSorted()
+    );
     expect(keysOf(fan(KID))).toEqual([...PERSONS, ...PLACES].toSorted());
   });
 });
@@ -129,15 +173,34 @@ describe("from one chart to another", () => {
     const motion = plan(pedigree(KID), pedigree(DAD));
     expect(motion.entering.size).toBe(0);
     expect([...motion.parts.keys()]).toContain("p:dad");
-    expect([...motion.lines.keys()]).toContain("p:dad>p:grandpa");
+    expect([...motion.lines.keys()]).toContain("e:of-dad:p:grandpa");
   });
 
-  test("columns bend into a fan with the same persons", () => {
+  test("boxes bend into a fan with the same persons", () => {
     const motion = plan(pedigree(KID, false), fan(KID, false));
     expect([...motion.parts.keys()].toSorted()).toEqual(PERSONS);
     const dad = motion.parts.get("p:dad");
     expect(dad?.from.arc).toBeUndefined();
     expect(dad?.to.arc).toBeDefined();
+  });
+
+  test("a family that is there twice has a mark of its own each time", () => {
+    const cousins = { 1: "kid", 2: "dad", 3: "mum", 4: "one", 6: "two" };
+    const slots = slotsOf({ ...cousins, 8: "old", 12: "old" });
+    const families = familiesIn(slots);
+    const shared = families.get(4);
+    if (shared) {
+      families.set(6, shared);
+    }
+    const { parts } = pedigreeDrawing(
+      computePedigreeLayout(slots, GENERATIONS, false),
+      slots,
+      labelsFor(slots),
+      families,
+      null
+    );
+    const keys = parts.map(({ key }) => key);
+    expect(new Set(keys).size).toBe(keys.length);
   });
 
   test("the same chart again is no motion", () => {

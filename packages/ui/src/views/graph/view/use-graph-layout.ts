@@ -37,7 +37,7 @@ const layOut = async (model: GraphModel): Promise<LaidOutGraph> => {
   client ??= new LayoutClient();
   try {
     const result = await client.layout(toElkGraph(model));
-    const done = { layout: fromElkGraph(result), model };
+    const done = { layout: fromElkGraph(result, model), model };
     laidOut.set(model, done);
     return done;
   } finally {

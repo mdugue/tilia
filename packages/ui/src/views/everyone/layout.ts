@@ -9,10 +9,10 @@ import { kinOf } from "../poster/everyone/kin";
 
 /*
  * Everybody of a tree (ADR 020): the net the poster "Alle" draws
- * (`views/poster/everyone`). A small family stands there closely enough to be
- * read at once, a large one so that it is seen whole; how much of a person
- * there is to see is a matter of the zoom (`near.ts`). Partners without a
- * family of their own stand under the one they married.
+ * (`views/poster/everyone`), so close that a large family is seen whole; how
+ * much of a person there is to see is a matter of the zoom (`near.ts`).
+ * Partners stand under each other, as in every tree. A small family is laid
+ * out like the relatives (`use-whole.ts`).
  */
 
 /** The room things take, in canvas units. */
@@ -36,7 +36,7 @@ interface Room {
   loneGap: number;
 }
 
-const DOTS: Room = {
+const ROOM: Room = {
   bend: 2,
   cell: 12,
   high: 12,
@@ -47,21 +47,6 @@ const DOTS: Room = {
   pile: 8,
   rowGap: 20,
 };
-/** A small family: a name under a face takes more of the width. */
-const FACES: Room = {
-  bend: 6,
-  cell: 104,
-  high: 90,
-  loneGap: 12,
-  middle: 20,
-  netGap: 72,
-  next: 92,
-  pile: 3,
-  rowGap: 34,
-};
-/** Up to so many persons are laid out with room for their names. */
-const SMALL = 150;
-
 /** About how much wider than high the frame is: a window, and a phone. */
 export const WIDE_SHAPE = 1.7;
 export const PHONE_SHAPE = 0.6;
@@ -87,8 +72,6 @@ export interface Everyone {
   threads: Thread[];
   width: number;
   height: number;
-  /** Whether it is a small family, laid out with room for its names. */
-  small: boolean;
   /** The room of one person: its width, and the way to a partner below. */
   person: { next: number; width: number };
 }
@@ -195,7 +178,7 @@ const packed = (
   groups: Groups,
   room: Room,
   shape: number
-): Omit<Everyone, "person" | "small"> => {
+): Omit<Everyone, "person"> => {
   const ordered = nets
     .filter(({ boxes }) => boxes.length > 0)
     .toSorted((a, b) => b.width * b.height - a.width * a.height);
@@ -231,12 +214,7 @@ export const layoutGroups = (
 ): Everyone => {
   const partnersIn = (boxId: string): number =>
     groups.boxes.get(boxId)?.partners.length ?? 0;
-  let persons = 0;
-  for (const boxId of groups.boxes.keys()) {
-    persons += 1 + partnersIn(boxId);
-  }
-  const small = persons <= SMALL;
-  const room = small ? FACES : DOTS;
+  const room = ROOM;
   const nets = netsOf(groups, {
     boxWidth: room.cell,
     heightOf: (boxId) => room.high + partnersIn(boxId) * room.next,
@@ -245,7 +223,6 @@ export const layoutGroups = (
   return {
     ...packed(nets(room.pile), groups, room, shape),
     person: { next: room.next, width: room.cell },
-    small,
   };
 };
 

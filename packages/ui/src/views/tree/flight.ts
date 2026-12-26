@@ -33,10 +33,8 @@ export interface Shape {
   look: Look | null;
   /** The face in it, and where that is on screen. */
   face: { box: Box; look: Look } | null;
-  /** The element that is this shape; none for a dot, which is only a stroke. */
+  /** The element that is this shape; none for a dot that is only a stroke. */
   part: Element | null;
-  /** A ring in their colour, round a face that stands without a box. */
-  ringed?: boolean;
   tint: string;
 }
 
@@ -68,6 +66,18 @@ const tintOf = (element: Element): string =>
 /** How the person of `element` looks where they stand now. */
 export const shapeOf = (element: Element): Shape => {
   const tint = tintOf(element);
+  if (element.matches('.urahn-card[data-detail="field"]')) {
+    // From afar a box is the dot in its middle.
+    const { height, left, top, width } = boxOf(element);
+    return {
+      box: { height, left: left + (width - height) / 2, top, width: height },
+      face: null,
+      kind: "dot",
+      look: null,
+      part: element,
+      tint,
+    };
+  }
   const face = facesOf(element);
   for (const kind of ["card", "line"] as const) {
     if (element.matches(`.urahn-${kind}`)) {
@@ -89,19 +99,6 @@ export const shapeOf = (element: Element): Shape => {
       kind: "bar",
       look: null,
       part: bar,
-      tint,
-    };
-  }
-  if (face && element.matches(".urahn-near")) {
-    // Its ring goes with it, and none is left standing empty until then.
-    const box = boxOf(element);
-    return {
-      box,
-      face,
-      kind: "face",
-      look: face.look,
-      part: element,
-      ringed: true,
       tint,
     };
   }
@@ -135,10 +132,6 @@ const cornerOf = ({ box, kind }: Shape): number => {
 
 const isFilled = ({ kind }: Shape): number =>
   kind === "bar" || kind === "dot" ? 1 : 0;
-
-const isRinged = ({ ringed }: Shape): number => (ringed ? 1 : 0);
-/** Of the height of a face (`.urahn-near`). */
-const RING = 0.06;
 
 const isFramed = ({ kind }: Shape): number => (kind === "card" ? 1 : 0);
 
@@ -193,10 +186,8 @@ export const FLIGHT_MS = 420;
 const OLD_GONE = 0.45;
 const NEW_FROM = 0.1;
 const NEW_THERE = 0.55;
-/** From here on somebody who becomes a dot dissolves into it. */
+/** From here on somebody who becomes a stroke dissolves into it. */
 const DISSOLVE = 0.6;
-/** A ring is only seen while the shape is about round. */
-const ROUND_FROM = 0.75;
 
 const between = (from: number, to: number, time: number): number =>
   Math.min(1, Math.max(0, (time - from) / (to - from)));
@@ -262,10 +253,13 @@ const faceBetween = ({ from, to }: Flight) => {
 /** One person in the air, and how they look at a moment of the way. */
 const ghostOf = (flight: Flight) => {
   const { from, to } = flight;
+  const kinds = new Set([from.kind, to.kind]);
   const ghost = layerOf("urahn-flight-shape");
   const frame = layerOf("urahn-flight-frame");
   const fill = layerOf("urahn-flight-fill");
-  const ring = layerOf("urahn-flight-ring");
+  if (kinds.has("dot") && !kinds.has("bar")) {
+    fill.style.background = "var(--person-rim)";
+  }
   const face = faceBetween(flight);
   const before = wordsOf(from.look, face !== null);
   const after = wordsOf(to.look, face !== null);
@@ -276,8 +270,7 @@ const ghostOf = (flight: Flight) => {
   ghost.append(
     frame,
     fill,
-    ...[before, after, face?.copy ?? null].filter((copy) => copy !== null),
-    ring
+    ...[before, after, face?.copy ?? null].filter((copy) => copy !== null)
   );
   const corners = { from: cornerOf(from), to: cornerOf(to) };
   const show = (progress: number, time: number): void => {
@@ -290,14 +283,6 @@ const ghostOf = (flight: Flight) => {
     ghost.style.borderRadius = `${mix(corners.from, corners.to, progress)}px`;
     frame.style.opacity = String(mix(isFramed(from), isFramed(to), progress));
     fill.style.opacity = String(mix(isFilled(from), isFilled(to), progress));
-    ring.style.opacity = String(
-      mix(
-        isRinged(from) * (1 - between(0, 1 - ROUND_FROM, progress)),
-        isRinged(to) * between(ROUND_FROM, 1, progress),
-        progress
-      )
-    );
-    ring.style.borderWidth = `${height * RING}px`;
     const spot = face?.show(progress) ?? null;
     // A box that leaves the view for its row out of sight stays as it is.
     const gone = after || isFilled(to) ? between(0, OLD_GONE, time) : 0;
@@ -311,7 +296,7 @@ const ghostOf = (flight: Flight) => {
         before ? between(NEW_FROM, NEW_THERE, time) : between(0, OLD_GONE, time)
       );
     }
-    if (to.kind === "dot") {
+    if (to.kind === "dot" && !to.part) {
       ghost.style.opacity = String(1 - between(DISSOLVE, 1, time));
     }
   };

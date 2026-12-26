@@ -1,3 +1,4 @@
+import type { LayoutNode } from "../layout/types";
 import type { BranchDirection, GraphPerson } from "../model/types";
 import { BranchHandle, FAMILY } from "./branch-handle";
 import { setBranch } from "./state";
@@ -7,11 +8,20 @@ interface PersonBranchProps {
   person: GraphPerson;
   /** The person's name as their card shows it. */
   name: string;
+  /** Who stands over and under them in the block of their partners. */
+  among: LayoutNode["among"];
 }
 
 /** A person's parents' or children's handle. */
-const PersonBranch = ({ direction, person, name }: PersonBranchProps) => {
+const PersonBranch = ({
+  among,
+  direction,
+  person,
+  name,
+}: PersonBranchProps) => {
   const up = direction === "up";
+  const isAside = Boolean(among?.over) || (!up && Boolean(among?.under));
+  const aside = up || among?.over ? "end" : "start";
   const count = up
     ? person.hiddenParents
     : person.hiddenChildren + person.hiddenPartners;
@@ -25,6 +35,7 @@ const PersonBranch = ({ direction, person, name }: PersonBranchProps) => {
       onToggle={(open) => {
         setBranch(direction, person.personId, open);
       }}
+      side={isAside ? aside : "middle"}
       opened={up ? person.parentsOpened : person.childrenOpened}
       text={!up && person.hiddenPartners > 0 ? FAMILY : undefined}
     />

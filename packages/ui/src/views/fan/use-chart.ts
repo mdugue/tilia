@@ -1,13 +1,20 @@
-import { ahnentafel, ancestorTerm, implexStats } from "@urahn/core";
+import {
+  ahnentafel,
+  ancestorTerm,
+  ancestralFamilyId,
+  implexStats,
+} from "@urahn/core";
 import { useCallback, useMemo } from "react";
 
 import { useLocale, useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
+import { toChildEdge, unionOf } from "../graph/model/build";
 import { useTreeEditing } from "../tree/root";
 import { occurrencesOf, summarizeImplex } from "./layout/implex";
 import { ROOT_SOSA, slotGeneration } from "./layout/nav";
 import { buildChartLabels } from "./model";
+import type { ChartFamily } from "./picture";
 import { generationsIn, MOST_GENERATIONS } from "./reach";
 import type { ChartMode } from "./reach";
 
@@ -59,6 +66,28 @@ export const useChart = ({ rootId, mode }: ChartRequest) => {
     }),
     [snapshot, rootId, generations, slots]
   );
+  /** The parents' family of each slot whose father or mother is known. */
+  const families = useMemo(() => {
+    const known = new Map<number, ChartFamily>();
+    for (const [sosa, personId] of slots.entries()) {
+      const hasParent =
+        (slots[sosa * 2] ?? slots[sosa * 2 + 1] ?? null) !== null;
+      const familyId =
+        personId !== null && hasParent
+          ? ancestralFamilyId(snapshot, personId)
+          : null;
+      const link = snapshot.familiesByChild
+        .get(personId ?? "")
+        ?.find((child) => child.familyId === familyId);
+      if (familyId !== null && link) {
+        known.set(sosa, {
+          line: toChildEdge(snapshot, link),
+          union: unionOf(snapshot, familyId),
+        });
+      }
+    }
+    return known;
+  }, [slots, snapshot]);
   const occurrences = useMemo(() => occurrencesOf(slots), [slots]);
 
   /**
@@ -90,5 +119,13 @@ export const useChart = ({ rootId, mode }: ChartRequest) => {
     [locale, occurrences, slots, snapshot, t]
   );
 
-  return { generations, implex, labels: chartLabels, noteOf, places, slots };
+  return {
+    families,
+    generations,
+    implex,
+    labels: chartLabels,
+    noteOf,
+    places,
+    slots,
+  };
 };

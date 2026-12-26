@@ -40,11 +40,15 @@ export const standsOf = (
   );
 };
 
-/** Another person, another arrangement or its empty places: a new picture. */
+/**
+ * Another person, another arrangement or its empty places: a new picture.
+ * Everybody stays everybody, whoever is chosen among them.
+ */
 export const isRebuilt = (before: TreePicture, now: TreePicture): boolean =>
-  before.kind !== now.kind ||
-  before.rootId !== now.rootId ||
-  before.editing !== now.editing;
+  !(before.kind === "all" && now.kind === "all") &&
+  (before.kind !== now.kind ||
+    before.rootId !== now.rootId ||
+    before.editing !== now.editing);
 
 const seenPoint = ({ x, y }: Point, { dx, dy, k }: Seen): Point => ({
   x: x * k + dx,

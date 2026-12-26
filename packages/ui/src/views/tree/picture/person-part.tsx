@@ -20,6 +20,7 @@ import { PersonBox, tintStyle } from "../../family/person-box";
 import type { Tint } from "../../family/tints";
 import { BentCard } from "../../fan/bent-card";
 import { CircleDots } from "../../graph/view/circle";
+import { markRootPlace } from "../root";
 import type { Detail } from "./detail";
 import { setPointed, usePointedElsewhere } from "./pointed";
 import { PartShell } from "./shell";
@@ -108,7 +109,9 @@ const PersonPartCard = ({
           event.shiftKey ||
           event.altKey
         );
-        if (here) {
+        if (isRoot) {
+          markRootPlace(personId);
+        } else if (here) {
           onFollow(personId);
         }
       }}

@@ -44,22 +44,30 @@ const UnionGlyph = ({ type }: { type: FamilyType }) => (
 );
 
 const FRAME =
-  "border-border bg-elevated text-muted-foreground hover:border-input aria-pressed:text-foreground flex size-full flex-col items-center justify-center rounded-full border";
+  "urahn-union border-border bg-elevated text-muted-foreground hover:border-input aria-pressed:text-foreground relative flex size-full items-center justify-center gap-1 rounded-full border before:absolute before:-inset-2 before:content-['']";
 
 /** A union, with the handle of its children. */
 export const UnionNode = ({
+  drop,
+  isAside = false,
   partners,
   union,
 }: {
+  /** How far below it the block of the partners ends. */
+  drop?: number;
+  /** Another marriage stands below: the handle keeps beside the rings. */
+  isAside?: boolean;
   /** The partners' names, joined; empty when none is in the tree. */
   partners: string;
-  union: GraphUnion;
+  /** Where children can be hidden, how many are. */
+  union: Pick<GraphUnion, "familyId" | "id" | "marriageYear" | "type"> &
+    Partial<Pick<GraphUnion, "childrenOpened" | "hiddenChildren">>;
 }) => {
   // Shown in the life card.
   const selected = useSelectedUnion() === union.familyId;
   const { t } = useTranslation("graph");
   const names = partners || t("node.unknownPartner");
-  const hasHandle = union.hiddenChildren > 0 || union.childrenOpened;
+  const { childrenOpened = false, hiddenChildren = 0 } = union;
   return (
     <>
       <CanvasItem
@@ -83,21 +91,23 @@ export const UnionNode = ({
       >
         <UnionGlyph type={union.type} />
         {union.marriageYear === null ? null : (
-          <span className="text-[0.625rem] leading-none tabular-nums">
+          <span className="text-[0.6875rem] leading-none tabular-nums">
             {union.marriageYear}
           </span>
         )}
       </CanvasItem>
-      {hasHandle ? (
+      {hiddenChildren > 0 || childrenOpened ? (
         <BranchHandle
-          count={union.hiddenChildren}
+          count={hiddenChildren}
           direction="down"
+          drop={drop}
           name={names}
           nodeId={union.id}
           onToggle={(open) => {
             setUnionBranch(union.familyId, open);
           }}
-          opened={union.childrenOpened}
+          opened={childrenOpened}
+          side={isAside ? "start" : "middle"}
         />
       ) : null}
     </>

@@ -62,13 +62,13 @@ const atOnce = (snapshot: TreeSnapshot, frame: Frame): Everyone | null => {
   return everyone;
 };
 
-/** Where everybody stands; `null` while a large tree is worked out. */
-export const useEveryone = (): Everyone | null => {
+/** Where everybody stands as dots; `null` while it is worked out. */
+export const useEveryone = (wanted: boolean): Everyone | null => {
   const snapshot = useSnapshot();
   const frame: Frame = useIsMobile() ? "phone" : "wide";
   const [late, setLate] = useState<Everyone | null>(null);
-  const ready = atOnce(snapshot, frame);
-  const waits = ready === null;
+  const ready = wanted ? atOnce(snapshot, frame) : null;
+  const waits = wanted && ready === null;
   useEffect(() => {
     let over = false;
     const start = async () => {
@@ -86,5 +86,5 @@ export const useEveryone = (): Everyone | null => {
     };
   }, [snapshot, frame, waits]);
   // A tree that changed keeps its old picture until the new one is there.
-  return ready ?? late;
+  return ready ?? (wanted ? late : null);
 };
