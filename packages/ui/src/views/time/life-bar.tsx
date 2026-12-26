@@ -1,10 +1,10 @@
 import { HoverCardTrigger } from "@ui-sdk/react/hover-card";
-import type { CSSProperties } from "react";
 
 import { PersonAvatar } from "../../components/person-avatar";
 import { personCard } from "../../components/person-card";
 import { usePersonLink } from "../../components/person-link";
 import { usePale } from "../family/lit";
+import { tintStyle } from "../family/person-box";
 import type { Life } from "../family/rows";
 import type { Tint } from "../family/tints";
 import { EDGE } from "./layout";
@@ -20,10 +20,6 @@ const AROUND_NAME = 24;
 const FACE = 32;
 /** From here on there is room for the dates as well. */
 const WIDE = 640;
-
-const tintStyle = (tint: Tint): CSSProperties =>
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React's style type knows no custom properties
-  ({ "--tint": tint }) as CSSProperties;
 
 /**
  * One life: as long as it was, with the name beside it. Close up the bar has

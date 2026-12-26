@@ -209,9 +209,8 @@ e2e("names in another script are shown in Latin letters", async (app) => {
   await byRole(page, "radio", t("settings:nameScript.latin")).click();
   await app.goto("/family/list");
   await byRole(page, "searchbox", t("registers:persons.search")).fill("Walter");
-  const rows = page.getByRole("row");
-  await expect(rows.filter({ hasText: "Lindner, Walter" })).toBeVisible();
-  await expect(rows.filter({ hasText: "Линднер, Вальтер" })).toHaveCount(0);
+  await expect(byRole(page, "cell", "Lindner, Walter")).toBeVisible();
+  await expect(byRole(page, "cell", "Линднер, Вальтер")).toHaveCount(0);
 
   // The person's own record keeps the name as it was entered.
   await app.goto(`/person/${app.demo.personId(WALTER)}`);

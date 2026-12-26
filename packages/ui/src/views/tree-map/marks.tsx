@@ -8,7 +8,8 @@ import { PersonAvatar } from "../../components/person-avatar";
 import { usePersonLink } from "../../components/person-link";
 import { useLocale, useTranslation } from "../../i18n";
 import type { Playhead } from "../../lib/playhead";
-import { byTint } from "../family/tints";
+import { tintStyle } from "../family/person-box";
+import { byTint, useTints } from "../family/tints";
 import type { Tint, TintOf } from "../family/tints";
 import { CarriedDot } from "../tree/carried-dot";
 import { PLACED, useArriving } from "../tree/carry";
@@ -30,15 +31,17 @@ const Face = ({
   isRoot: boolean;
 }) => {
   const { link, trigger } = usePersonLink(personId, href, isRoot);
+  const tintOf = useTints();
   return (
     <MapItem
       {...link}
       className="urahn-map-face"
       lead={isRoot}
       render={trigger}
+      style={tintStyle(tintOf(personId))}
       value={personId}
     >
-      <PersonAvatar personId={personId} size="md" />
+      <PersonAvatar className="urahn-rim" personId={personId} />
     </MapItem>
   );
 };

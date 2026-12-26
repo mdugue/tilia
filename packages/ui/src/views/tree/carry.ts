@@ -18,7 +18,7 @@ import type { Point } from "./glide";
  * drawn in different ways, so this goes by where a person is on screen
  * and by nothing else. Where a person is only a dot, or stands in a list
  * that would cut them off on their way, they fly there in a layer above both
- * views (`CARRIES`, `flight.ts`): the box of the tree becomes the box in the
+ * views (`CARRIES`, `flight.ts`): the box of the tree becomes the row of the
  * list, the face on the map, the bar in the time.
  */
 
@@ -102,7 +102,7 @@ const placesBeyond = (
       };
       beyond.set(personId, {
         carries: true,
-        shape: { ...shape, box, look: null, part: null, tint: "" },
+        shape: { ...shape, box, face: null, look: null, part: null, tint: "" },
         x: box.left + box.width / 2,
         y: box.top + height / 2,
       });

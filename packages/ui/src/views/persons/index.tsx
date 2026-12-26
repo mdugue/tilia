@@ -124,7 +124,6 @@ export const PersonsList = ({
           empty={empty}
           label={t("persons.title")}
           minWidth="60rem"
-          isBoxed
           onOrder={noteOrder}
           section="persons"
           onRowContextMenu={(row, event) => {

@@ -68,8 +68,6 @@ export interface DataTableProps<Row> {
   defaultSort?: SortState;
   /** Shown instead of the rows when there are none. */
   empty?: ReactNode;
-  /** The first cell draws a box, and on a phone the others stand beside it. */
-  isBoxed?: boolean;
   /** Height of a row of the phone's list, where its first cell has two lines. */
   mobileRowHeight?: number;
   /** CSS min-width of the desktop table before it scrolls sideways. */
@@ -103,8 +101,6 @@ export interface DataTableProps<Row> {
 }
 
 const ROW_HEIGHT = 48;
-/** A row whose first cell is a box, with the room between two of them. */
-const BOXED_ROW_HEIGHT = 52;
 const HEADER_HEIGHT = 44;
 const MOBILE_ROW_HEIGHT = 68;
 const OVERSCAN = 12;
@@ -207,7 +203,6 @@ interface BodyProps<Row> {
   sort: SortState | null;
   onSort: (columnId: string) => void;
   minWidth?: string;
-  isBoxed?: boolean;
   mobileRowHeight?: number;
   section: ListSection;
   glideKey: unknown;
@@ -269,9 +264,7 @@ const DesktopTable = <Row,>({
   section,
   glideKey,
   findText,
-  isBoxed = false,
 }: BodyProps<Row>) => {
-  const rowHeight = isBoxed ? BOXED_ROW_HEIGHT : ROW_HEIGHT;
   const scrollRef = useRef<HTMLDivElement>(null);
   useRowGlide(scrollRef, glideKey);
   const focusPending = useRef(false);
@@ -279,7 +272,7 @@ const DesktopTable = <Row,>({
   const active = Math.min(activeIndex, rows.length - 1);
 
   const virtualizer = useListVirtualizer({
-    estimateSize: () => rowHeight,
+    estimateSize: () => ROW_HEIGHT,
     findText,
     items: rows,
     // Keeps the row with the tab stop mounted while it is scrolled away.
@@ -305,15 +298,15 @@ const DesktopTable = <Row,>({
     revealed.current = selectedId;
     const place = restored.current;
     restored.current = undefined;
-    const top = index * rowHeight;
+    const top = index * ROW_HEIGHT;
     const inView =
       place !== undefined &&
       top >= place.offset &&
-      top + rowHeight <= place.offset + place.height - HEADER_HEIGHT;
+      top + ROW_HEIGHT <= place.offset + place.height - HEADER_HEIGHT;
     if (!inView) {
       virtualizer.scrollToIndex(index, { align: "center" });
     }
-  }, [reveal, selectedId, rows, rowId, rowHeight, virtualizer]);
+  }, [reveal, selectedId, rows, rowId, virtualizer]);
 
   // Arrow Down from the search, Escape on an empty one: on to the rows.
   const [, refocus] = useReducer((count: number) => count + 1, 0);
@@ -352,7 +345,7 @@ const DesktopTable = <Row,>({
     }
     const page = Math.max(
       1,
-      Math.floor((scrollRef.current?.clientHeight ?? 0) / rowHeight) - 1
+      Math.floor((scrollRef.current?.clientHeight ?? 0) / ROW_HEIGHT) - 1
     );
     const next = moveRowIndex(event.key, index, rows.length, page);
     if (next === null) {
@@ -424,7 +417,7 @@ const DesktopTable = <Row,>({
                       onRowContextMenu?.(row, event);
                     }}
                     onKeyDown={handleKeyDown}
-                    style={{ height: rowHeight }}
+                    style={{ height: ROW_HEIGHT }}
                     tabIndex={item.index === active ? 0 : -1}
                   >
                     {columns.map((column, position) => (
@@ -450,23 +443,10 @@ const DesktopTable = <Row,>({
   );
 };
 
-/** On a phone: the name over the rest, or the box with the rest beside it. */
-const LINES_LOOK = {
-  first: "block w-full truncate font-medium",
-  rest: "w-full items-center gap-x-2",
-  row: "aria-[current]:bg-accent-soft flex-col justify-center gap-1 px-4",
-} as const;
-const BOXED_LOOK = {
-  first: "block w-[188px] shrink-0",
-  rest: "min-w-0 flex-1 flex-col gap-1",
-  row: "items-center gap-3 px-3",
-} as const;
-
 interface MobileRowProps<Row> {
   row: Row;
   columns: readonly DataTableColumn<Row>[];
   selected: boolean;
-  isBoxed: boolean;
   section: ListSection;
   id: string;
 }
@@ -475,26 +455,22 @@ const MobileRow = <Row,>({
   row,
   columns,
   selected,
-  isBoxed,
   section,
   id,
 }: MobileRowProps<Row>) => {
   const [primary, ...rest] = columns;
-  const look = isBoxed ? BOXED_LOOK : LINES_LOOK;
   return (
     <MorphLink
       aria-current={selected ? "true" : undefined}
-      className={`border-border/70 hover:bg-muted/70 active:bg-muted flex h-full w-full border-b text-start ${look.row}`}
+      className="border-border/70 hover:bg-muted/70 active:bg-muted aria-[current]:bg-accent-soft flex h-full w-full flex-col justify-center gap-1 border-b px-4 text-start"
       id={id}
       section={section}
       slot={REGISTER_SLOT}
     >
-      <span className={look.first}>
+      <span className="block w-full truncate font-medium">
         {(primary?.mobileCell ?? primary?.cell)?.(row)}
       </span>
-      <span
-        className={`text-muted-foreground flex overflow-hidden text-xs whitespace-nowrap ${look.rest}`}
-      >
+      <span className="text-muted-foreground flex w-full items-center gap-x-2 overflow-hidden text-xs whitespace-nowrap">
         {rest.map((column) => (
           <span className="truncate empty:hidden" key={column.id}>
             {(column.mobileCell ?? column.cell)(row)}
@@ -559,7 +535,6 @@ const MobileList = <Row,>({
   section,
   glideKey,
   findText,
-  isBoxed = false,
   mobileRowHeight = MOBILE_ROW_HEIGHT,
 }: BodyProps<Row>) => {
   const visible = useMemo(
@@ -579,7 +554,6 @@ const MobileList = <Row,>({
         label={label}
         renderItem={(row) => (
           <MobileRow
-            isBoxed={isBoxed}
             columns={visible}
             id={rowId(row)}
             row={row}
@@ -612,7 +586,6 @@ export const DataTable = <Row,>({
   section,
   glideKey,
   findText,
-  isBoxed,
   mobileRowHeight,
 }: DataTableProps<Row>) => {
   const locale = useLocale();
@@ -641,7 +614,6 @@ export const DataTable = <Row,>({
           // A new sort glides as a new filter does.
           glideKey={[glideKey, sort]}
           label={label}
-          isBoxed={isBoxed}
           mobileRowHeight={mobileRowHeight}
           minWidth={minWidth}
           section={section}

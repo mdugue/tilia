@@ -2884,12 +2884,12 @@ html[data-full-view] {
 }
 
 .urahn-flight-frame {
-  border: 1px solid color-mix(in srgb, var(--tint) 40%, var(--ui-border));
-  background: color-mix(in srgb, var(--tint) 7%, var(--urahn-elevated));
+  border: 1px solid var(--person-edge);
+  background: var(--person-wash);
 }
 
 .urahn-flight-fill {
-  background: color-mix(in srgb, var(--tint) 62%, var(--ui-background));
+  background: var(--person-full);
 }
 
 /* What stood in the box, without the box. */
@@ -4489,17 +4489,49 @@ html[data-reveal-keys] [data-keys]::after {
 }
 
 /*
- * A person in every tree (D-178): one box, in their colour, and the same
- * mark for whoever the tree is built around. A bent card of the fan and a
- * box of the ancestors (`.urahn-slot`) are drawn with the same colours.
+ * What a person is drawn with, in whichever view (ADR 022): four steps of
+ * their colour, a rim, and the mark of whoever is chosen. Each view takes
+ * what it needs of it.
  */
-.urahn-card,
-.urahn-slot {
-  --box-fill: color-mix(in srgb, var(--tint) 7%, var(--urahn-elevated));
-  --box-edge: color-mix(in srgb, var(--tint) 40%, var(--ui-border));
-  --box-field: color-mix(in srgb, var(--tint) 62%, var(--ui-background));
+:is(
+  .urahn-card,
+  .urahn-slot,
+  .urahn-near,
+  .urahn-line,
+  .urahn-partner,
+  .urahn-life,
+  .urahn-map-face,
+  .urahn-flight-shape
+) {
+  /* A ground to read on. */
+  --person-wash: color-mix(in srgb, var(--tint) 7%, var(--urahn-elevated));
+  /* A ground for a few words. */
+  --person-soft: color-mix(in srgb, var(--tint) 30%, var(--ui-background));
+  /* A shape that says something by its size. */
+  --person-mid: color-mix(in srgb, var(--tint) 48%, var(--ui-background));
+  /* All there is to see of somebody. */
+  --person-full: color-mix(in srgb, var(--tint) 62%, var(--ui-background));
+  --person-edge: color-mix(in srgb, var(--tint) 40%, var(--ui-border));
+  --person-rim: var(--tint);
+
+  &:is([aria-current], [data-chosen]) {
+    --person-rim: var(--urahn-accent);
+  }
 }
 
+/* The colour round a face that stands without a box. */
+.urahn-rim::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 0.125rem solid var(--person-rim);
+  border-radius: inherit;
+}
+
+/*
+ * A person in every tree (D-178): one box, in their colour. A bent card of
+ * the fan and a box of the ancestors (`.urahn-slot`) are drawn alike.
+ */
 .urahn-card {
   --tint: var(--urahn-tint-none);
 
@@ -4508,9 +4540,9 @@ html[data-reveal-keys] [data-keys]::after {
   align-items: center;
   gap: 0.625rem;
   padding-inline: 0.625rem 0.75rem;
-  border: 1px solid var(--box-edge);
+  border: 1px solid var(--person-edge);
   border-radius: 0.75rem;
-  background: var(--box-fill);
+  background: var(--person-wash);
   color: var(--ui-foreground);
   text-align: start;
   transition:
@@ -4523,7 +4555,7 @@ html[data-reveal-keys] [data-keys]::after {
   }
 
   &[data-detail="field"] {
-    background: var(--box-field);
+    background: var(--person-full);
   }
 
   &[data-detail="called"] {
@@ -4547,7 +4579,7 @@ html[data-reveal-keys] [data-keys]::after {
     background: var(--ui-background);
   }
 
-  &:is([aria-current], [data-chosen]) {
+  &[aria-current] {
     border-color: var(--urahn-accent);
     background: var(--urahn-accent-soft);
     box-shadow: 0 0 0 1px var(--urahn-accent);
@@ -4758,7 +4790,7 @@ html[data-reveal-keys] [data-keys]::after {
   inset-block-start: 0;
   inset-inline-start: 0;
   margin: calc(var(--face) * -0.5px);
-  border: calc(var(--face) * 0.06px) solid var(--tint);
+  border: calc(var(--face) * 0.06px) solid var(--person-rim);
   border-radius: 999px;
   background: var(--ui-background);
   color: var(--ui-foreground);
@@ -4786,9 +4818,9 @@ html[data-reveal-keys] [data-keys]::after {
   width: calc(var(--wide-box) * 1px);
   height: 60px;
   margin: -30px 0 0 calc(var(--wide-box) * -0.5px);
-  border: 1px solid var(--box-edge);
+  border: 1px solid var(--person-edge);
   border-radius: 0.75rem;
-  background: var(--box-fill);
+  background: var(--person-wash);
   text-align: start;
   animation: urahn-box var(--urahn-glide) var(--urahn-ease-move);
 
@@ -4891,14 +4923,14 @@ html[data-reveal-keys] [data-keys]::after {
 }
 
 .urahn-slot {
-  fill: var(--box-fill);
-  stroke: var(--box-edge);
+  fill: var(--person-wash);
+  stroke: var(--person-edge);
   stroke-width: min(1px * var(--scale), 1.25 * var(--hair));
   transition: fill var(--urahn-fade) var(--urahn-ease);
 
   &[data-field],
   [data-detail="field"] & {
-    fill: var(--box-field);
+    fill: var(--person-full);
   }
 
   .urahn-bent:hover & {
@@ -4946,73 +4978,36 @@ html[data-reveal-keys] [data-keys]::after {
   stroke: var(--urahn-accent);
 }
 
-/* In the list: the box of the trees, as wide as its column. */
-.urahn-card[data-row] {
-  width: 100%;
-  height: 2.75rem;
-  font-weight: 400;
-
-  /* Drawn inwards: a cell cuts off what stands out of it. */
-  &[data-chosen] {
-    box-shadow: inset 0 0 0 1px var(--urahn-accent);
-  }
-
-  & .urahn-card-name {
-    display: block;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  @media (max-width: 767px) {
-    height: 3.75rem;
-
-    & .urahn-card-name {
-      display: -webkit-box;
-      white-space: normal;
-    }
-  }
+/* A person in a row: read, not looked at, so nothing is framed. */
+.urahn-line {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: fit-content;
+  max-width: 100%;
 }
 
-/* A couple in the list, joined as in the trees. */
+.urahn-partner {
+  display: flex;
+}
+
+/* A couple: the line that joins them in the trees, between two faces. */
 .urahn-couple {
   display: flex;
   align-items: center;
 
-  & > .urahn-card {
-    flex: 1;
-    min-width: 0;
-  }
+  & > * + * {
+    position: relative;
+    margin-inline-start: 0.625rem;
 
-  & > [data-joint] {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: 0.125rem;
-    width: 2.25rem;
-    color: var(--ui-muted-foreground);
-    font-size: 0.75rem;
-    line-height: 1;
-
-    &::before,
-    &::after {
+    &::before {
       content: "";
-      flex: 1;
+      position: absolute;
+      inset-block-start: calc(50% - 0.75px);
+      inset-inline-end: 100%;
+      width: 0.625rem;
       height: 1.5px;
       background: var(--ui-input);
-    }
-  }
-
-  @media (max-width: 767px) {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0.25rem;
-
-    & > .urahn-card {
-      flex: none;
-    }
-
-    & > [data-joint] {
-      display: none;
     }
   }
 }
@@ -5222,18 +5217,18 @@ html[data-reveal-keys] [data-keys]::after {
   .urahn-life[data-inside] > & {
     position: absolute;
     inset-inline-start: 0;
-    background: color-mix(in srgb, var(--tint) 30%, var(--ui-background));
+    background: var(--person-soft);
   }
 
   .urahn-life[data-inside]:hover > & {
-    background: color-mix(in srgb, var(--tint) 42%, var(--ui-background));
+    background: var(--person-mid);
   }
 
   border-radius: 0.25rem;
-  background: color-mix(in srgb, var(--tint) 48%, var(--ui-background));
+  background: var(--person-mid);
 
   .urahn-life:hover > & {
-    background: color-mix(in srgb, var(--tint) 70%, var(--ui-background));
+    background: var(--person-full);
   }
 
   .urahn-life[aria-current] > & {

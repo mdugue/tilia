@@ -2,9 +2,8 @@ import type { TFunction } from "i18next";
 
 import type { DataTableColumn } from "../../components/data-table/data-table";
 import { Highlight } from "../../components/highlight";
-import { registerMorph } from "../../components/morph";
 import type { useLabels } from "../../lib/labels";
-import { RowBox } from "../family/row-box";
+import { PersonLine } from "../family/person-line";
 import { formatAge } from "./rows";
 import type { PersonRow } from "./rows";
 
@@ -53,19 +52,12 @@ export const personColumns = (
   const death = (row: PersonRow) => at(row.deathDate, row.deathPlaceId);
   return [
     {
-      cell: (row) => (
-        <RowBox
-          at={registerMorph("persons", row.id)}
-          name={<Highlight text={row.name} />}
-          personId={row.id}
-          sex={row.sex}
-        />
-      ),
+      cell: (row) => <PersonLine row={row} />,
       header: t("persons.columns.name"),
       id: "name",
       sortValue: (row) => row.name,
       // Room for a long name; the relatives take what is left.
-      width: "27%",
+      width: "25%",
     },
     {
       cell: (row) => <DateAndPlace {...birth(row)} />,
