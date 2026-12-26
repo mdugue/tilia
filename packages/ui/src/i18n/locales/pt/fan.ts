@@ -9,11 +9,6 @@ export default {
     occurrences: "Aparece {{count}}× (n.º\u00A0Sosa {{numbers}})",
     sosa: "N.º Sosa",
   },
-  generations: {
-    label: "Gerações",
-    option_one: "{{count}} geração",
-    option_other: "{{count}} gerações",
-  },
   implex: {
     distinct: "distintos",
     generation: "Ger.",

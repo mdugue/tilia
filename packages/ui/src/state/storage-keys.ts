@@ -24,8 +24,6 @@ export const STORAGE_KEYS = {
   e2eSeeded: "tilia.e2e.seeded",
   /** `urahn.*` from before the rule: kept so the setting survives. */
   errorReports: "urahn.error-reports",
-  /** Generations of the ancestor charts. */
-  fan: "tilia.fan",
   /** The switches of the family graph. */
   graphSettings: "tilia.graph.settings",
   lastProject: "tilia.lastProject",
@@ -39,6 +37,8 @@ export const STORAGE_KEYS = {
   maps: "tilia.maps",
   /** Names as entered, or in Latin letters where they have such a form. */
   nameScript: "tilia.name-script",
+  /** What a person's colour says: their sex, or their surname. */
+  personTint: "tilia.person-tint",
   /** Posters are shown framed on a wall while their format is chosen. */
   posterWall: "tilia.poster-wall",
   /** The project list of the web app (`apps/web/src/platform/registry.ts`). */

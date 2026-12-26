@@ -1,5 +1,5 @@
 import { PlusIcon } from "lucide-react";
-import { useDeferredValue, useMemo, useState } from "react";
+import { useDeferredValue, useMemo, useRef, useState } from "react";
 
 import {
   Empty,
@@ -26,6 +26,7 @@ import { FamilyBar, NarrowChip } from "../family/family-bar";
 import { useFamilyFilter, useFamilyQuery } from "../family/filter";
 import { ListGroup } from "../family/list-group";
 import { livingIn } from "../family/rows";
+import { useCarried } from "../tree/carry";
 import { FamilyRegister } from "./family-register";
 import {
   FAMILIES_REGISTER,
@@ -97,6 +98,8 @@ export const FamiliesList = ({ chrome }: { chrome: LensChrome }) => {
     fields,
     searched
   );
+  const table = useRef<HTMLDivElement>(null);
+  useCarried(table, "[data-glide]");
   const narrowed = filter.context.filters.length > 0;
 
   const dialog = (
@@ -179,7 +182,7 @@ export const FamiliesList = ({ chrome }: { chrome: LensChrome }) => {
       }
       variant="flush"
     >
-      <div className="absolute inset-0">
+      <div className="absolute inset-0" ref={table}>
         {empty ?? (
           <SearchHighlight search={search}>
             <FamilyRegister

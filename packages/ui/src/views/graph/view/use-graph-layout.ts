@@ -1,4 +1,4 @@
-import { startTransition, useEffect, useRef, useState } from "react";
+import { startTransition, useEffect, useState } from "react";
 
 import { LayoutClient } from "../layout/client";
 import { fromElkGraph, toElkGraph } from "../layout/elk-graph";
@@ -18,8 +18,6 @@ interface GraphLayoutState {
   /** The latest finished layout; kept on screen while a newer one runs. */
   graph: LaidOutGraph | null;
   status: LayoutStatus;
-  /** The first layout came after the page was there. */
-  late: boolean;
   retry: () => void;
 }
 
@@ -39,7 +37,7 @@ const layOut = async (model: GraphModel): Promise<LaidOutGraph> => {
   client ??= new LayoutClient();
   try {
     const result = await client.layout(toElkGraph(model));
-    const done = { layout: fromElkGraph(result), model };
+    const done = { layout: fromElkGraph(result, model), model };
     laidOut.set(model, done);
     return done;
   } finally {
@@ -97,14 +95,10 @@ export const useGraphLayout = (model: GraphModel): GraphLayoutState => {
   const [graph, setGraph] = useState<LaidOutGraph | null>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [late, setLate] = useState(false);
-  // Whether this page has shown a tree yet.
-  const seen = useRef(false);
 
   useEffect(() => {
     let stale = false;
     const compute = async (): Promise<void> => {
-      const waited = !laidOut.has(model);
       try {
         // Kept as the latest, for the time the next one is worked out.
         const done = await prepareLayout(model);
@@ -112,9 +106,7 @@ export const useGraphLayout = (model: GraphModel): GraphLayoutState => {
           // A tree that comes while its page arrives must not cut the way.
           startTransition(() => {
             setGraph(done);
-            setLate(waited && !seen.current);
           });
-          seen.current = true;
         }
       } catch (error) {
         if (stale) {
@@ -141,7 +133,6 @@ export const useGraphLayout = (model: GraphModel): GraphLayoutState => {
   const shown = laidOut.get(model) ?? graph;
   return {
     graph: shown,
-    late,
     retry: () => {
       setAttempt((value) => value + 1);
     },

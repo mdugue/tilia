@@ -1,28 +1,18 @@
-import { Button } from "@ui-sdk/react/button";
 import {
-  Menu,
-  MenuContent,
-  MenuRadioGroup,
-  MenuRadioItem,
-  MenuTrigger,
-} from "@ui-sdk/react/menu";
-import {
-  CheckIcon,
-  ChevronDownIcon,
-  ListTreeIcon,
-  NetworkIcon,
-  OrbitIcon,
-  RainbowIcon,
-  UsersRoundIcon,
-} from "lucide-react";
+  SegmentedControl,
+  SegmentedControlIndicator,
+  SegmentedControlItem,
+} from "@ui-sdk/react/segmented-control";
+import { Toggle } from "@ui-sdk/react/toggle";
+import { ListTreeIcon, OrbitIcon, RainbowIcon } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 import { useTranslation } from "../../i18n";
 import type { CommandId } from "../../keys/catalog";
 import { useCommand } from "../../keys/commands";
-import { Keys } from "../../keys/keys";
+import { KeyTip } from "../../keys/key-tip";
 import {
-  isTreeForm,
+  lastAncestorsForm,
   pictureOf,
   TREE_FORMS,
   useRoute,
@@ -39,16 +29,14 @@ const FORM_COMMAND: Record<TreeForm, CommandId> = {
   pedigree: "tree.pedigree",
 };
 
-/** What each form looks like, small. */
-export const FORM_ICON: Record<TreeForm, LucideIcon> = {
-  all: UsersRoundIcon,
+/** The pictures that ask for a person, small. */
+export const ASK_ICON: Record<"circle" | "fan" | "pedigree", LucideIcon> = {
   circle: OrbitIcon,
   fan: RainbowIcon,
-  graph: NetworkIcon,
   pedigree: ListTreeIcon,
 };
 
-/** The key of a form works in every lens, not only while its menu is open. */
+/** The key of a form works in every lens, not only in the tree. */
 const FormKey = ({ form }: { form: TreeForm }) => {
   const rootId = useTreeRootId();
   const editing = useTreeEditing();
@@ -66,67 +54,90 @@ export const TreeFormKeys = () =>
   TREE_FORMS.map((form) => <FormKey form={form} key={form} />);
 
 /**
- * How the tree is drawn: the whole family, or one of the four forms around
- * a person. One button that names the form in effect, so that the bar above
- * it stays short; each entry says in a few words what it shows.
+ * Whom the one tree shows (D-177), from all of them to the few around a
+ * person. How it is drawn follows from that; only the ancestors can be
+ * looked at in two ways.
  */
-export const TreeFormMenu = () => {
+const REACHES = ["all", "relatives", "ancestors", "circle"] as const;
+type Reach = (typeof REACHES)[number];
+
+const REACH_OF: Record<TreeForm, Reach> = {
+  all: "all",
+  circle: "circle",
+  fan: "ancestors",
+  graph: "relatives",
+  pedigree: "ancestors",
+};
+
+const formOf = (reach: Reach): TreeForm => {
+  if (reach === "ancestors") {
+    return lastAncestorsForm();
+  }
+  return reach === "relatives" ? "graph" : reach;
+};
+
+const ReachItem = ({ reach }: { reach: Reach }) => {
+  const { t } = useTranslation("shell");
+  const label = t(`tree.reaches.${reach}`);
+  return (
+    <KeyTip command={FORM_COMMAND[formOf(reach)]} label={label} side="bottom">
+      <SegmentedControlItem value={reach}>{label}</SegmentedControlItem>
+    </KeyTip>
+  );
+};
+
+/**
+ * Whom the tree shows, once somebody is chosen. While nobody is, it is
+ * everybody and there is nothing to ask. The edit mode has no "everybody":
+ * from afar there are no empty places.
+ */
+export const TreeReach = () => {
   const { t } = useTranslation("shell");
   const rootId = useTreeRootId();
   const editing = useTreeEditing();
   const picture = pictureOf(useRoute());
-  const current = isTreeForm(picture) ? picture : "all";
-  const Icon = FORM_ICON[current];
-  // Only what is around a person has places to fill.
-  const forms = TREE_FORMS.filter((form) => !(editing && form === "all"));
+  const form = TREE_FORMS.find((one) => one === picture);
+  if (!form || (form === "all" && rootId === null)) {
+    return null;
+  }
+  const reaches = editing ? REACHES.filter((one) => one !== "all") : REACHES;
   return (
-    <Menu>
-      <MenuTrigger
-        aria-label={`${t("tree.form")}: ${t(`tree.forms.${current}.name`)}`}
-        render={<Button className="shrink-0" />}
+    <div className="flex min-w-0 basis-full items-center gap-2">
+      <SegmentedControl
+        aria-label={t("tree.reach")}
+        className="urahn-reaches"
+        onValueChange={(next: unknown) => {
+          const reach = REACHES.find((one) => one === next);
+          if (reach && reach !== REACH_OF[form]) {
+            showTreeForm(formOf(reach), rootId);
+          }
+        }}
+        value={REACH_OF[form]}
       >
-        <Icon aria-hidden="true" />
-        {t(`tree.forms.${current}.name`)}
-        <ChevronDownIcon aria-hidden="true" className="text-muted-foreground" />
-      </MenuTrigger>
-      <MenuContent align="start" className="w-80 max-w-[calc(100vw-1.5rem)]">
-        <MenuRadioGroup
-          onValueChange={(next: string) => {
-            if (isTreeForm(next)) {
-              showTreeForm(next, rootId);
-            }
-          }}
-          value={current}
+        <SegmentedControlIndicator />
+        {reaches.map((reach) => (
+          <ReachItem key={reach} reach={reach} />
+        ))}
+      </SegmentedControl>
+      {REACH_OF[form] === "ancestors" ? (
+        <KeyTip
+          command={FORM_COMMAND[form === "fan" ? "pedigree" : "fan"]}
+          label={t("tree.asFan")}
+          side="bottom"
         >
-          {forms.map((form) => {
-            const FormIcon = FORM_ICON[form];
-            const name = t(`tree.forms.${form}.name`);
-            return (
-              <MenuRadioItem
-                aria-label={name}
-                className="urahn-form-item"
-                closeOnSelect
-                key={form}
-                label={name}
-                value={form}
-              >
-                <FormIcon aria-hidden="true" className="mt-0.5" />
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="font-medium">{name}</span>
-                  <span className="text-muted-foreground text-xs leading-snug whitespace-normal">
-                    {t(`tree.forms.${form}.hint`)}
-                  </span>
-                </span>
-                {form === current ? (
-                  <CheckIcon aria-hidden="true" className="mt-0.5" />
-                ) : (
-                  <Keys command={FORM_COMMAND[form]} />
-                )}
-              </MenuRadioItem>
-            );
-          })}
-        </MenuRadioGroup>
-      </MenuContent>
-    </Menu>
+          <Toggle
+            aria-label={t("tree.asFan")}
+            className="urahn-appear shrink-0"
+            onPressedChange={(pressed: boolean) => {
+              showTreeForm(pressed ? "fan" : "pedigree", rootId);
+            }}
+            pressed={form === "fan"}
+          >
+            <RainbowIcon aria-hidden="true" />
+            <span className="max-md:hidden">{t("tree.asFan")}</span>
+          </Toggle>
+        </KeyTip>
+      ) : null}
+    </div>
   );
 };

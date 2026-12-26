@@ -1,6 +1,12 @@
 import { Button } from "@ui-sdk/react/button";
 import { UserPlusIcon, UsersIcon } from "lucide-react";
-import { useDeferredValue, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useDeferredValue,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import { DataTable } from "../../components/data-table/data-table";
 import {
@@ -31,13 +37,6 @@ import { SpellingHints } from "./spelling-hints";
 const rowId = (row: PersonRow): string => row.id;
 const personName = (row: PersonRow): string => row.name;
 
-const rememberPersons = (rows: readonly PersonRow[]): void => {
-  rememberOrder(
-    "persons",
-    rows.map((row) => row.id)
-  );
-};
-
 /**
  * The list of everybody: the shared search and filters, preset views and a
  * sortable table. The person in the centre is marked, and a row opens its
@@ -56,7 +55,12 @@ export const PersonsList = ({
     useFamilyFilter();
   const { query } = useFamilyQuery();
   const table = useRef<HTMLDivElement>(null);
-  useCarried(table, "[data-glide]");
+  const order = useRef<readonly string[]>([]);
+  const noteOrder = useCallback((rows: readonly PersonRow[]) => {
+    order.current = rows.map((row) => row.id);
+    rememberOrder("persons", order.current);
+  }, []);
+  useCarried(table, "[data-glide]", undefined, order);
   // Out of a picture the list goes to the person in its middle, and to
   // another one put there; opened by itself it begins at the top.
   // oxlint-disable-next-line react/hook-use-state -- how the list was opened, never set again
@@ -120,7 +124,7 @@ export const PersonsList = ({
           empty={empty}
           label={t("persons.title")}
           minWidth="60rem"
-          onOrder={rememberPersons}
+          onOrder={noteOrder}
           section="persons"
           onRowContextMenu={(row, event) => {
             openPersonMenu(row.id, event);

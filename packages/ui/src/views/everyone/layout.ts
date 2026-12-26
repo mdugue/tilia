@@ -1,16 +1,19 @@
 import type { TreeSnapshot } from "@urahn/core";
 
+import { routePath } from "../graph/layout/path";
 import { netsOf } from "../poster/everyone";
 import type { Net } from "../poster/everyone/draw";
 import { groupsOf } from "../poster/everyone/groups";
 import type { Groups } from "../poster/everyone/groups";
 import { kinOf } from "../poster/everyone/kin";
+import type { Place } from "../poster/everyone/standing";
 
 /*
  * Everybody of a tree (ADR 020): the net the poster "Alle" draws
- * (`views/poster/everyone`). A small family stands there by face and name, a
- * large one as dots. Partners
- * without a family of their own stand under the one they married.
+ * (`views/poster/everyone`), so close that a large family is seen whole; how
+ * much of a person there is to see is a matter of the zoom (`near.ts`).
+ * Partners stand beside each other, as in every tree. A small family is laid
+ * out like the relatives (`use-whole.ts`).
  */
 
 /** The room things take, in canvas units. */
@@ -21,41 +24,30 @@ interface Room {
   high: number;
   /** Where the dot stands in it: on the line that joins partners. */
   middle: number;
-  /** From a person to the partner under them. */
+  /** From a person to the partner beside them. */
   next: number;
   rowGap: number;
   /** Brothers and sisters without a family, one under the other. */
   pile: number;
   /** Between two families that are not joined. */
   netGap: number;
+  /** How round a line bends. */
+  bend: number;
   /** Between persons who are joined to nobody. */
   loneGap: number;
 }
 
-const DOTS: Room = {
+const ROOM: Room = {
+  bend: 2,
   cell: 12,
   high: 12,
   loneGap: 8,
   middle: 8.5,
   netGap: 48,
-  next: 9,
+  next: 16,
   pile: 8,
   rowGap: 20,
 };
-/** A small family has room for faces, each with a name under it. */
-const FACES: Room = {
-  cell: 104,
-  high: 90,
-  loneGap: 12,
-  middle: 20,
-  netGap: 72,
-  next: 92,
-  pile: 3,
-  rowGap: 34,
-};
-/** Up to so many persons are shown by face and name. */
-const NAMED = 150;
-
 /** About how much wider than high the frame is: a window, and a phone. */
 export const WIDE_SHAPE = 1.7;
 export const PHONE_SHAPE = 0.6;
@@ -81,9 +73,25 @@ export interface Everyone {
   threads: Thread[];
   width: number;
   height: number;
-  /** Whether there is room for faces and names instead of dots. */
-  named: boolean;
+  /** The room of one person. */
+  person: { width: number };
 }
+
+/** The families, and who stands at the right of their partner. */
+export interface Crowd extends Groups {
+  right: ReadonlySet<string>;
+}
+
+/** Everybody in a box from left to right, `null` for whose box it is. */
+const rowOf = (
+  partners: readonly string[],
+  /** How many stand at their left. */
+  before: number
+): (string | null)[] => [
+  ...partners.slice(0, before),
+  null,
+  ...partners.slice(before),
+];
 
 /** A net at its place, its lines led into the middle of the dots. */
 const placed = (
@@ -93,36 +101,62 @@ const placed = (
   left: number,
   top: number
 ): Pick<Everyone, "dots" | "threads"> => {
-  const dots = net.boxes.flatMap(({ id, x, y }) =>
-    [id, ...(groups.boxes.get(id)?.partners ?? [])].map((personId, index) => ({
-      personId,
-      x: left + x + room.cell / 2,
-      y: top + y + room.middle + index * room.next,
+  const heads = new Map(net.boxes.map(({ head, id }) => [id, head]));
+  const rows = net.boxes.map(({ head, id, x, y }) =>
+    rowOf(
+      groups.boxes.get(id)?.partners ?? [],
+      Math.round((head - room.cell / 2) / room.next)
+    ).map((partner, index): Dot => ({
+      personId: partner ?? id,
+      x: left + x + room.cell / 2 + index * room.next,
+      y: top + y + room.middle,
     }))
   );
-  const threads = net.lines.map(({ of, points, rail, to }): Thread => {
+  const threads = net.lines.map(({ from, of, points, rail, to }): Thread => {
     const path = points.map(([x, y]) => [x, y] as [number, number]);
+    const isCouple = "boxes" in from && from.boxes.length === 2;
+    /** From their names up to the line that joins partners. */
+    const foot = room.high - room.middle;
     const [first] = path;
     const last = path.at(-1);
     if (first && last) {
-      const level = path.length === 2 && first[1] === last[1];
-      if (level && !rail) {
-        // Between two partners who stand side by side.
+      if (rail) {
+        last[0] += heads.get(to) ?? 0;
+      } else if (path.length === 2 && first[1] === last[1]) {
+        // Between two partners who each have a family of their own.
         first[0] -= room.cell / 2;
         last[0] += room.cell / 2;
-      } else if (rail) {
-        last[0] += room.cell / 2;
       } else {
-        last[1] += room.middle;
+        // From above, or to a partner further off from below.
+        const isBelow = (path.at(-2)?.[1] ?? 0) > last[1];
+        last[1] += isBelow ? -foot : room.middle;
+      }
+      if (first[1] !== last[1] && !isCouple) {
+        // Out of the line that joins the partners, not from under their names.
+        first[1] -= foot;
       }
     }
     return {
-      d: `M${path.map(([x, y]) => `${(left + x).toFixed(1)} ${(top + y).toFixed(1)}`).join("L")}`,
+      d: routePath(
+        path.map(([x, y]) => ({ x: left + x, y: top + y })),
+        room.bend
+      ),
       of,
       to,
     };
   });
-  return { dots, threads };
+  // Everybody in a box stands on one line.
+  const couples = net.boxes.flatMap(({ id }, box): Thread[] => {
+    const row = rows[box] ?? [];
+    return row.slice(1).flatMap((dot, index) => {
+      const before = row[index];
+      const to = dot.personId === id ? before?.personId : dot.personId;
+      return before && to !== undefined
+        ? [{ d: routePath([before, dot]), of: id, to }]
+        : [];
+    });
+  });
+  return { dots: rows.flat(), threads: [...couples, ...threads] };
 };
 
 interface Shelf {
@@ -166,7 +200,7 @@ const packed = (
   groups: Groups,
   room: Room,
   shape: number
-): Omit<Everyone, "named"> => {
+): Omit<Everyone, "person"> => {
   const ordered = nets
     .filter(({ boxes }) => boxes.length > 0)
     .toSorted((a, b) => b.width * b.height - a.width * a.height);
@@ -191,29 +225,49 @@ const packed = (
   };
 };
 
-export const groupsOfTree = (snapshot: TreeSnapshot): Groups =>
-  groupsOf(kinOf(snapshot));
+export const groupsOfTree = (snapshot: TreeSnapshot): Crowd => {
+  const groups = groupsOf(kinOf(snapshot));
+  const sexOf = (id: string | undefined) => snapshot.persons.get(id ?? "")?.sex;
+  const right = [...groups.boxes.values()].filter(
+    ({ id, partners: [partner] }) =>
+      partner !== undefined &&
+      ((sexOf(id) === "F" && sexOf(partner) !== "F") ||
+        (sexOf(partner) === "M" && sexOf(id) !== "M"))
+  );
+  return { ...groups, right: new Set(right.map(({ id }) => id)) };
+};
 
 /** Takes about half a second for 3,000 persons: large trees ask the worker. */
 export const layoutGroups = (
-  groups: Groups,
+  groups: Crowd,
   /** How much wider than high the frame is it should suit. */
   shape = WIDE_SHAPE
 ): Everyone => {
   const partnersIn = (boxId: string): number =>
     groups.boxes.get(boxId)?.partners.length ?? 0;
-  let persons = 0;
-  for (const boxId of groups.boxes.keys()) {
-    persons += 1 + partnersIn(boxId);
-  }
-  const named = persons <= NAMED;
-  const room = named ? FACES : DOTS;
+  const room = ROOM;
+  /** How many partners stand at the left of whose box it is. */
+  const before = (boxId: string, place: Place): number => {
+    const count = partnersIn(boxId);
+    if (count > 1) {
+      return Math.floor(count / 2);
+    }
+    // Next to a partner with a family of their own, nobody stands between.
+    const isRight =
+      place === "alone" ? groups.right.has(boxId) : place === "first";
+    return isRight ? count : 0;
+  };
   const nets = netsOf(groups, {
-    boxWidth: room.cell,
-    heightOf: (boxId) => room.high + partnersIn(boxId) * room.next,
+    coupleGap: room.next - room.cell,
+    headOf: (boxId, place) => room.cell / 2 + before(boxId, place) * room.next,
+    heightOf: () => room.high,
     rowGap: room.rowGap,
+    widthOf: (boxId) => room.cell + partnersIn(boxId) * room.next,
   });
-  return { ...packed(nets(room.pile), groups, room, shape), named };
+  return {
+    ...packed(nets(room.pile), groups, room, shape),
+    person: { width: room.cell },
+  };
 };
 
 /** The dot nearest to a point, no further away than `reach`. */

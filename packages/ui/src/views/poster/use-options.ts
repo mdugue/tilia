@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
-import { useRoleLine } from "../circle/index";
+import { useRoleLine } from "../circle/role-line";
 import type { ArtWords } from "./art-words";
 import type { Include } from "./include";
 import type { PosterKind, PosterPart } from "./kinds";

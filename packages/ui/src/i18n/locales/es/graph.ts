@@ -2,7 +2,7 @@ export default {
   canvas: {
     home: "Ir a la persona de partida",
     keyboardHint:
-      "Tab entra en el árbol y las flechas llevan a la persona o unión más cercana. Intro convierte a una persona en la persona de partida e Inicio vuelve a ella.",
+      "Tab entra en el árbol y las flechas llevan a la persona o unión más cercana. Intro elige a una persona y, si lo pulsas otra vez, abre su perfil. Inicio vuelve a ella.",
     label: "Árbol genealógico de {{name}}",
   },
   card: {
@@ -126,9 +126,6 @@ export default {
     next: "Siguiente resultado",
     previous: "Resultado anterior",
     showAll: "Mostrar todos",
-  },
-  stems: {
-    label: "Apellidos",
   },
   time: {
     apart: "Sin conexión con {{name}}",

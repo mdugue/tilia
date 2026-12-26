@@ -1,6 +1,6 @@
 # ADR 005 — Family graph: model and ELK layout in a worker
 
-**Status:** accepted; the renderer is described in ADR 010 (2026-12-01).
+**Status:** accepted; the renderer is described in ADR 010 (2026-12-01). Since ADR 024 a couple with its union is one node for ELK, and only unions that have no place in such a block have a row of their own.
 
 **Context.** The graph must draw a DAG (several unions per person, pedigree collapse, adoption), stay interactive with ~1,000 persons and be reusable for print/PDF. ELK (GWT, ~1.5 MB) blocks for 0.1–1 s per layout.
 

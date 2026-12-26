@@ -1,6 +1,7 @@
 import { motionTokens } from "../../lib/css-token";
 import { glide } from "../../lib/glide";
 import { prefersReducedMotion } from "../canvas/canvas";
+import { ZOOM_STEP } from "../canvas/zoom-step";
 import { cameraBetween, frameOn, project, toWorld, zoomedAt } from "./camera";
 import type { Camera, GeoPoint, ScreenPoint, Size } from "./camera";
 
@@ -45,7 +46,8 @@ interface ShowOptions extends GlideOptions {
 
 /** Ways across a map are long: twice the glide of a page. */
 export const flightMs = (): number => motionTokens().glide * 2;
-const ZOOM_STEP = 1;
+/** A map counts in doublings. */
+const STEP = Math.log2(ZOOM_STEP);
 /** Room around what is shown whole: pins and their names reach out. */
 const DEFAULT_PADDING = 64;
 
@@ -94,7 +96,7 @@ const keyOf = (points: readonly GeoPoint[]): string =>
   points.map(({ lat, lng }) => `${lat},${lng}`).join(";");
 
 /** A phone spends no more than this part of its width on each edge. */
-const EDGE = 1 / 6;
+const EDGE = 1 / 4;
 
 export const createMapView = (padding = DEFAULT_PADDING): MapView => {
   let camera: Camera = frameOn([], { height: 1, width: 1 }, { padding: 0 });
@@ -311,10 +313,10 @@ export const createMapView = (padding = DEFAULT_PADDING): MapView => {
     },
     tick,
     zoomIn: () => {
-      zoomBy(ZOOM_STEP);
+      zoomBy(STEP);
     },
     zoomOut: () => {
-      zoomBy(-ZOOM_STEP);
+      zoomBy(-STEP);
     },
   };
 };

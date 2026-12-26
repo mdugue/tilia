@@ -88,3 +88,15 @@ export const nameScriptPreference = createPreference({
   storage: createLocalStorage(STORAGE_KEYS.nameScript),
   values: ["as-entered", "latin"],
 });
+
+/**
+ * What the colour of a person says where the family is shown as dots, faces
+ * and bars (`views/family/tints.ts`): their sex, or their surname.
+ */
+export const personTintPreference = createPreference({
+  attribute: "data-person-tint",
+  defaultValue: "sex",
+  global: true,
+  storage: createLocalStorage(STORAGE_KEYS.personTint),
+  values: ["sex", "surname"],
+});

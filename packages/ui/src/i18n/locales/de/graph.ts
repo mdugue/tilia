@@ -2,7 +2,7 @@ export default {
   canvas: {
     home: "Zur Ausgangsperson",
     keyboardHint:
-      "Tab führt in den Stammbaum, die Pfeiltasten gehen zur nächsten Person oder Partnerschaft. Enter macht eine Person zur Ausgangsperson, Pos1 führt zu ihr zurück.",
+      "Tab führt in den Stammbaum, die Pfeiltasten gehen zur nächsten Person oder Partnerschaft. Enter wählt eine Person aus, ein zweites Enter öffnet ihr Profil. Pos1 führt zu ihr zurück.",
     label: "Stammbaum von {{name}}",
   },
   card: {
@@ -127,9 +127,6 @@ export default {
     next: "Nächster Treffer",
     previous: "Vorheriger Treffer",
     showAll: "Alle zeigen",
-  },
-  stems: {
-    label: "Familiennamen",
   },
   time: {
     apart: "Ohne Verbindung zu {{name}}",

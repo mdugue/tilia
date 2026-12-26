@@ -7,8 +7,6 @@ import type { Item } from "./order";
  * sisters, or a line on its way to a row further down.
  */
 
-/** Between partners, with room for the year they married. */
-const COUPLE_GAP = 15;
 /** Between brothers and sisters, and between families. */
 const NEAR = 6;
 const APART = 10;
@@ -27,6 +25,18 @@ const LEAST_ASIDE = 1.5;
 /** Children of such partners hang this far from where the line turns up to the box: clear of the bend, and with room to be moved straight. */
 const FROM_BEND = 8;
 
+/** Where in its row a box stands: beside its partners, it has a side to them. */
+export type Place = "alone" | "first" | "later";
+
+/** How wide a box is, and where in it the person stands whose box it is. */
+export interface Widths {
+  /** Between partners. */
+  coupleGap: number;
+  /** The middle of the person, from the box's left edge. */
+  headOf: (boxId: string, place: Place) => number;
+  widthOf: (boxId: string) => number;
+}
+
 /** A pair in its item. */
 export interface PlacedPair extends Pair {
   /** Partners who are not neighbours: how many lines of others run between theirs and the row; else null. */
@@ -38,6 +48,10 @@ export interface Standing extends Item {
   boxes: string[];
   /** Left edge of each box, from the item's. */
   at: number[];
+  /** The middle of whose box it is, from the item's left edge. */
+  heads: number[];
+  /** The middle of each box, which holds their partners too. */
+  middles: number[];
   /** Its boxes stand one under the other. */
   pile: boolean;
   /** No boxes: a line passing the row. */
@@ -50,6 +64,8 @@ const newItem = (rank: number, more: Partial<Standing>): Standing => ({
   boxes: [],
   downs: [],
   flip: null,
+  heads: [],
+  middles: [],
   order: 0,
   pairs: [],
   passes: false,
@@ -64,13 +80,26 @@ const newItem = (rank: number, more: Partial<Standing>): Standing => ({
 export const passingItem = (rank: number): Standing =>
   newItem(rank, { passes: true });
 
-const pileItem = (boxes: string[], rank: number, boxWidth: number): Standing =>
+const pileItem = (
+  boxes: string[],
+  rank: number,
+  { headOf, widthOf }: Widths
+): Standing =>
   newItem(rank, {
     at: boxes.map(() => RAIL),
     boxes,
+    heads: boxes.map((id) => RAIL + headOf(id, "alone")),
+    middles: boxes.map((id) => RAIL + widthOf(id) / 2),
     pile: true,
-    width: RAIL + boxWidth,
+    width: RAIL + Math.max(...boxes.map(widthOf)),
   });
+
+const placeAt = (index: number, count: number): Place => {
+  if (count === 1) {
+    return "alone";
+  }
+  return index === 0 ? "first" : "later";
+};
 
 /**
  * Gives the lines of partners who are not neighbours a level each where
@@ -100,12 +129,12 @@ const inLanes = (
   return placed.map(({ pair }) => pair);
 };
 
-/** Partners side by side: room for their year between two who are married. */
+/** Partners side by side, with their own gap between two who are married. */
 const groupItem = (
   boxes: string[],
   rank: number,
   pairs: Pair[],
-  boxWidth: number
+  { coupleGap, headOf, widthOf }: Widths
 ): Standing => {
   const married = (a: string, b: string) =>
     pairs.some(
@@ -113,24 +142,34 @@ const groupItem = (
         (first === a && second === b) || (first === b && second === a)
     );
   const at: number[] = [];
+  const heads: number[] = [];
+  const middles: number[] = [];
   let width = 0;
   for (const [index, id] of boxes.entries()) {
     const before = boxes[index - 1];
     if (before !== undefined) {
-      width += married(before, id) ? COUPLE_GAP : NEAR;
+      width += married(before, id) ? coupleGap : NEAR;
     }
     at.push(width);
-    width += boxWidth;
+    heads.push(width + headOf(id, placeAt(index, boxes.length)));
+    middles.push(width + widthOf(id) / 2);
+    width += widthOf(id);
   }
   const item = newItem(rank, {
     at,
     boxes,
+    heads,
+    middles,
     pairs: inLanes(boxes, pairs),
     width,
   });
   if (boxes.length > 1) {
     item.flip = () => {
-      item.at = item.at.map((left) => width - left - boxWidth);
+      item.at = item.at.map(
+        (left, index) => width - left - widthOf(boxes[index] ?? "")
+      );
+      item.heads = item.heads.map((x) => width - x);
+      item.middles = item.middles.map((x) => width - x);
       for (const tie of item.ups) {
         tie.lowerAt = width - tie.lowerAt;
       }
@@ -145,6 +184,10 @@ const groupItem = (
 /** Where a box of an item begins, from the item's left edge. */
 export const leftOf = (item: Standing, boxId: string): number =>
   item.at[item.boxes.indexOf(boxId)] ?? 0;
+
+/** The middle of whose box it is, from the item's left edge. */
+export const headIn = (item: Standing, boxId: string): number =>
+  item.heads[item.boxes.indexOf(boxId)] ?? 0;
 
 /** How far beside the middle of their boxes the line of two partners in `lane` begins and ends. */
 export const asideOf = (lane: number): number =>
@@ -169,18 +212,17 @@ export const nearerOf = (
 export const footOf = (
   item: Standing,
   union: number,
-  parent: string | undefined,
-  boxWidth: number
+  parent: string | undefined
 ): number => {
   if (parent === undefined) {
     return 0;
   }
   const pair = item.pairs.find((entry) => entry.union === union);
   if (!pair) {
-    return leftOf(item, parent) + boxWidth / 2;
+    return item.middles[item.boxes.indexOf(parent)] ?? 0;
   }
-  const a = leftOf(item, pair.first) + boxWidth / 2;
-  const b = leftOf(item, pair.second) + boxWidth / 2;
+  const a = headIn(item, pair.first);
+  const b = headIn(item, pair.second);
   if (pair.lane === null) {
     return (a + b) / 2;
   }
@@ -248,7 +290,8 @@ export const itemsOf = (
   part: readonly number[],
   links: readonly ChildLink[],
   ranks: readonly number[],
-  { boxWidth, most }: { boxWidth: number; most: number }
+  most: number,
+  widths: Widths
 ): Map<number, Standing> => {
   const items = new Map<number, Standing>();
   for (const pile of pilesOf(groups, links, ranks, most)) {
@@ -256,7 +299,7 @@ export const itemsOf = (
     const item = pileItem(
       pile.map(({ childId }) => childId),
       rank,
-      boxWidth
+      widths
     );
     for (const { link } of pile) {
       items.set(link[1], item);
@@ -265,10 +308,7 @@ export const itemsOf = (
   for (const group of part) {
     if (!items.has(group)) {
       const { boxes = [], pairs = [] } = groups.groups[group] ?? {};
-      items.set(
-        group,
-        groupItem([...boxes], ranks[group] ?? 0, pairs, boxWidth)
-      );
+      items.set(group, groupItem([...boxes], ranks[group] ?? 0, pairs, widths));
     }
   }
   return items;

@@ -157,8 +157,8 @@ export const rowsOf = (
   /** The chosen person; everybody by birth without one. */
   rootId: string | null,
   lives: readonly Life[],
-  /** The generations of which everybody has a row. */
-  open: ReadonlySet<number | null>
+  /** The generations of which everybody has a row, or all of them. */
+  open: ReadonlySet<number | null> | "all"
 ): TimeRow[] => {
   const { groupOf, isNear, order } = rootId
     ? aroundPerson(snapshot, rootId)
@@ -168,7 +168,7 @@ export const rowsOf = (
     .flatMap(([generation, group]): TimeRow[] => {
       const others = group.filter(({ personId }) => !isNear(personId));
       const isLarge = others.length > FEW;
-      const isOpen = open.has(generation);
+      const isOpen = open === "all" || open.has(generation);
       const shown =
         isLarge && !isOpen
           ? group.filter(({ personId }) => isNear(personId))
@@ -178,7 +178,7 @@ export const rowsOf = (
           count: group.length,
           generation,
           kind: "head",
-          open: isLarge && isOpen,
+          open: isLarge && isOpen && open !== "all",
         },
         ...inOrder(snapshot, shown).map((life): TimeRow => ({
           ...life,

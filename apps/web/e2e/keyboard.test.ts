@@ -8,7 +8,7 @@ import {
   escapeRegExp,
   pageTitle,
 } from "./harness/query";
-import { openEditPage, openRoute, treeForm } from "./harness/steps";
+import { openEditPage, openRoute, treeReach } from "./harness/steps";
 import { t } from "./harness/text";
 
 // The app by keyboard (D-79): the keys of the catalog, the palette that
@@ -158,7 +158,11 @@ e2e("the kinds of tree carry their keys, and 7 picks the fan", async (app) => {
   ).toHaveAttribute("aria-keyshortcuts", "3");
 
   await page.keyboard.press("7");
-  await expect(treeForm(page, "fan")).toBeVisible();
+  await expect(treeReach(page, "ancestors")).toBeChecked();
+  await expect(button(page, t("shell:tree.asFan"))).toHaveAttribute(
+    "aria-pressed",
+    "true"
+  );
 });
 
 e2e("the arrow keys go through the generations of a fan", async (app) => {
@@ -177,6 +181,25 @@ e2e("the arrow keys go through the generations of a fan", async (app) => {
   await expect(chartPerson(chart, SABINE)).toBeFocused();
 });
 
+e2e("+ holds the person in the middle, 0 shows everybody", async (app) => {
+  const page = await openRoute(
+    app,
+    `/family/pedigree/${app.demo.personId(SABINE)}`,
+    t("shell:nav.family")
+  );
+  const chart = await chartOfSabine(page, "fan:chart.pedigreeTitle");
+  const eldest = chart.getByRole("link").last();
+  await expect(eldest).toBeInViewport({ ratio: 0.99 });
+
+  for (let step = 0; step < 4; step += 1) {
+    await page.keyboard.press("+");
+  }
+  await expect(eldest).not.toBeInViewport();
+  await expect(chartPerson(chart, SABINE)).toBeInViewport({ ratio: 0.99 });
+  await page.keyboard.press("0");
+  await expect(eldest).toBeInViewport({ ratio: 0.99 });
+});
+
 e2e("the arrow keys go through the generations of a pedigree", async (app) => {
   const page = await openRoute(
     app,
@@ -185,10 +208,13 @@ e2e("the arrow keys go through the generations of a pedigree", async (app) => {
   );
   const chart = await chartOfSabine(page, "fan:chart.pedigreeTitle");
 
+  await page.keyboard.press("ArrowUp");
+  // Their union stands between the two, right above their child.
   await page.keyboard.press("ArrowRight");
-  await expect(chartPerson(chart, FATHER)).toBeFocused();
-  await page.keyboard.press("ArrowDown");
   await expect(chartPerson(chart, MOTHER)).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowLeft");
+  await expect(chartPerson(chart, FATHER)).toBeFocused();
   await page.keyboard.press("Home");
   await expect(chartPerson(chart, SABINE)).toBeFocused();
 });

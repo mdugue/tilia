@@ -1340,7 +1340,8 @@
     transition: transform var(--urahn-glide) var(--urahn-ease-move);
   }
 
-  :is([data-slot="canvas"], [data-slot="map-stage"]) > [data-slot="toolbar"],
+  :is([data-slot="canvas"], [data-slot="map-stage"], .urahn-time)
+    > [data-slot="toolbar"],
   [data-slot="canvas-minimap"] {
     position: absolute;
     /* Clear of the home indicator when the app runs on its own. */
@@ -1351,21 +1352,22 @@
     box-shadow: 0 1px 2px var(--urahn-shadow-near);
   }
 
-  :is([data-slot="canvas"], [data-slot="map-stage"]) > [data-slot="toolbar"] {
+  :is([data-slot="canvas"], [data-slot="map-stage"], .urahn-time)
+    > [data-slot="toolbar"] {
     inset-inline-start: 0.75rem;
     display: flex;
     gap: 0.25rem;
     padding: 0.25rem;
   }
 
-  :is([data-slot="canvas"], [data-slot="map-stage"])
+  :is([data-slot="canvas"], [data-slot="map-stage"], .urahn-time)
     > [data-slot="toolbar"][data-orientation="vertical"] {
     flex-direction: column;
   }
 
   /* Phone-sized touch targets. */
   @media (max-width: 767px) {
-    :is([data-slot="canvas"], [data-slot="map-stage"])
+    :is([data-slot="canvas"], [data-slot="map-stage"], .urahn-time)
       > [data-slot="toolbar"]
       > [data-slot="toolbar-button"] {
       width: 2.75rem;
@@ -2866,21 +2868,58 @@ html[data-full-view] {
   view-transition-name: flight;
 }
 
-.urahn-flight-dot {
-  width: 0.375rem;
-  height: 0.375rem;
-  border-radius: 999px;
-  background: var(--ui-muted-foreground);
+/* Whoever flies is not yet where they fly to. */
+[data-away] {
+  visibility: hidden;
 }
 
-:is(.urahn-flight-face, .urahn-flight-dot) {
+.urahn-flight-shape {
   position: absolute;
   inset-block-start: 0;
-  inset-inline-start: 0;
+  left: 0;
+  overflow: clip;
+  contain: strict;
   will-change: transform;
 }
 
+:is(.urahn-flight-frame, .urahn-flight-fill) {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.urahn-flight-frame {
+  border: 1px solid var(--person-edge);
+  background: var(--person-wash);
+}
+
+.urahn-flight-fill {
+  background: var(--person-full);
+}
+
+/* What stood in the box, without the box. */
+.urahn-flight-shape > .urahn-flight-look {
+  position: absolute;
+  inset-block-start: 0;
+  left: 0;
+  margin: 0;
+  transform-origin: 0 0;
+  visibility: visible;
+  transition: none;
+  animation: none;
+
+  &.urahn-card {
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+  }
+}
+
 /* It is above both pictures from the first frame on. */
+::view-transition-group(flight) {
+  z-index: 20;
+}
+
 ::view-transition-new(flight) {
   animation: none;
 }
@@ -3274,9 +3313,13 @@ html[data-full-view] {
   display: none;
 }
 
-/* Content that is worked out after its page is there (a tree layout). */
+/*
+ * Content that is worked out after its page is there (a tree layout). It must
+ * not hold its last frame: Chromium then sometimes leaves the names of the fan
+ * undrawn, where the box around them faded in at the same time.
+ */
 .urahn-appear {
-  animation: var(--urahn-fade) var(--vt-ease-out) both vt-fade-in;
+  animation: var(--urahn-fade) var(--vt-ease-out) backwards vt-fade-in;
 }
 
 /* A note about work that is usually over before anyone could read it. */
@@ -4383,20 +4426,20 @@ html[data-reveal-keys] [data-keys]::after {
 /* --- One family, many lenses (ADR 020) ----------------------------------- */
 
 /*
- * A colour for each of the most frequent surnames, the same wherever
- * everybody is shown (`views/family/stems.ts`): near to the poster's "earth",
+ * The colours of surnames, where the settings ask for them instead of those
+ * of the sexes (`views/family/tints.ts`): near to the poster's "earth",
  * lighter on a dark ground.
  */
 :root {
-  --urahn-stem-0: light-dark(#3b6ea8, color-mix(in oklab, #3b6ea8, #fff 26%));
-  --urahn-stem-1: light-dark(#c0703a, color-mix(in oklab, #c0703a, #fff 26%));
-  --urahn-stem-2: light-dark(#2f8f8a, color-mix(in oklab, #2f8f8a, #fff 26%));
-  --urahn-stem-3: light-dark(#b84a5a, color-mix(in oklab, #b84a5a, #fff 26%));
-  --urahn-stem-4: light-dark(#7a62b0, color-mix(in oklab, #7a62b0, #fff 26%));
-  --urahn-stem-5: light-dark(#c39a35, color-mix(in oklab, #c39a35, #fff 26%));
-  --urahn-stem-6: light-dark(#6fa3cc, color-mix(in oklab, #6fa3cc, #fff 26%));
-  --urahn-stem-7: light-dark(#97617f, color-mix(in oklab, #97617f, #fff 26%));
-  --urahn-stem-other: color-mix(
+  --urahn-tint-0: light-dark(#3b6ea8, color-mix(in oklab, #3b6ea8, #fff 26%));
+  --urahn-tint-1: light-dark(#c0703a, color-mix(in oklab, #c0703a, #fff 26%));
+  --urahn-tint-2: light-dark(#2f8f8a, color-mix(in oklab, #2f8f8a, #fff 26%));
+  --urahn-tint-3: light-dark(#b84a5a, color-mix(in oklab, #b84a5a, #fff 26%));
+  --urahn-tint-4: light-dark(#7a62b0, color-mix(in oklab, #7a62b0, #fff 26%));
+  --urahn-tint-5: light-dark(#c39a35, color-mix(in oklab, #c39a35, #fff 26%));
+  --urahn-tint-6: light-dark(#6fa3cc, color-mix(in oklab, #6fa3cc, #fff 26%));
+  --urahn-tint-7: light-dark(#97617f, color-mix(in oklab, #97617f, #fff 26%));
+  --urahn-tint-none: color-mix(
     in srgb,
     var(--ui-foreground) 34%,
     var(--ui-background)
@@ -4431,6 +4474,24 @@ html[data-reveal-keys] [data-keys]::after {
   }
 }
 
+/* Whom the tree shows: smaller than the lenses, whose second line it is. */
+.urahn-reaches {
+  flex: none;
+}
+
+@media (max-width: 767px) {
+  .urahn-reaches {
+    flex: 1 1 auto;
+    min-width: 0;
+
+    & > [data-slot="segmented-control-item"] {
+      flex: 1 1 auto;
+      min-width: 0;
+      padding-inline: 0.375rem;
+    }
+  }
+}
+
 /* In a picture around a person: who does not match what is looked for. */
 :where([data-person-id]) {
   transition: opacity var(--urahn-quick) var(--urahn-ease);
@@ -4440,17 +4501,295 @@ html[data-reveal-keys] [data-keys]::after {
   opacity: 0.28;
 }
 
-/* Everybody as a dot. */
-.urahn-everyone {
+/*
+ * What a person is drawn with, in whichever view (ADR 022): four steps of
+ * their colour, a rim, and the mark of whoever is chosen. Each view takes
+ * what it needs of it.
+ */
+:is(
+  .urahn-card,
+  .urahn-slot,
+  .urahn-line,
+  .urahn-partner,
+  .urahn-life,
+  .urahn-map-face,
+  .urahn-flight-shape
+) {
+  /* A ground to read on. */
+  --person-wash: color-mix(in srgb, var(--tint) 7%, var(--urahn-elevated));
+  /* A ground for a few words. */
+  --person-soft: color-mix(in srgb, var(--tint) 30%, var(--ui-background));
+  /* A shape that says something by its size. */
+  --person-mid: color-mix(in srgb, var(--tint) 48%, var(--ui-background));
+  /* All there is to see of somebody. */
+  --person-full: color-mix(in srgb, var(--tint) 62%, var(--ui-background));
+  --person-edge: color-mix(in srgb, var(--tint) 40%, var(--ui-border));
+  --person-rim: var(--tint);
+
+  &:is([aria-current], [data-chosen]) {
+    --person-rim: var(--urahn-accent);
+  }
+}
+
+/* The colour round a face that stands without a box. */
+.urahn-rim::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 0.125rem solid var(--person-rim);
+  border-radius: inherit;
+}
+
+/*
+ * A person in every tree (D-178): one box, in their colour. A bent card of
+ * the fan and a box of the ancestors (`.urahn-slot`) are drawn alike.
+ */
+.urahn-card {
+  --tint: var(--urahn-tint-none);
+
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding-inline: 0.625rem 0.75rem;
+  border: 1px solid var(--person-edge);
+  border-radius: 0.75rem;
+  background: var(--person-wash);
+  color: var(--ui-foreground);
+  text-align: start;
+  transition:
+    background-color var(--urahn-fade) var(--urahn-ease),
+    border-color var(--urahn-quick) var(--urahn-ease),
+    opacity var(--urahn-quick) var(--urahn-ease);
+
+  &:hover {
+    border-color: var(--tint);
+  }
+
+  /* From afar a dot, as among everybody (`views/everyone`). */
+  &[data-detail="field"] {
+    justify-content: center;
+    padding: 0;
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+
+    &::before {
+      content: "";
+      height: 100%;
+      aspect-ratio: 1;
+      border-radius: 999px;
+      background: var(--person-rim);
+    }
+  }
+
+  &[data-detail="called"] {
+    & [data-face] {
+      width: 2.5rem;
+      height: 2.5rem;
+    }
+
+    & .urahn-card-name {
+      display: block;
+      overflow: hidden;
+      font-size: 1.625rem;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  /* A name from an entry, no person yet. */
+  &[data-name-only] {
+    border-style: dashed;
+    background: var(--ui-background);
+  }
+
+  &[aria-current] {
+    border-color: var(--urahn-accent);
+    background: var(--urahn-accent-soft);
+    box-shadow: 0 0 0 1px var(--urahn-accent);
+  }
+}
+
+.urahn-card-name {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25;
+  text-wrap: balance;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/*
+ * What a tree is drawn in (ADR 021): one unit of the picture large, at its
+ * origin, so that a place on screen can be read off it.
+ */
+.urahn-picture {
   --canvas-zoom: inherit;
 
-  display: block;
-  max-width: none;
-  overflow: visible;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+}
+
+/*
+ * On the way between a box and a bent card a person is neither: their
+ * outline is drawn beneath (`picture/use-motion.ts`), their own is not.
+ */
+[data-morphing] {
+  content-visibility: visible;
+
+  & .urahn-card {
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+    transition: none;
+
+    /* The dot from afar is the outline, too. */
+    &::before {
+      display: none;
+    }
+  }
+
+  & :is(.urahn-hatched, .urahn-times),
+  & .urahn-bent :is(.urahn-slot, .urahn-slot-repeated) {
+    visibility: hidden;
+  }
+}
+
+/*
+ * A union is a joint on the line of its partners for as long as their dates
+ * are too small to be read: its year would be, too.
+ */
+:is([data-around="called"], [data-around="field"]) .urahn-union {
+  width: 0.625rem;
+  height: 0.625rem;
+  /* In the middle of its place, which stays as it is for the handle below. */
+  inset: 0.8125rem;
+  border: 0;
+  background: var(--ui-input);
+
+  & > * {
+    display: none;
+  }
+}
+
+/* Somebody who is among the ancestors more than once. */
+.urahn-hatched {
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid var(--color-warning);
+  border-radius: 0.75rem;
+  background: repeating-linear-gradient(
+    var(--hatch, 45deg),
+    transparent 0 4.6px,
+    color-mix(in srgb, var(--color-warning) 45%, transparent) 4.6px 6px
+  );
+  pointer-events: none;
+
+  &[data-group="1"] {
+    --hatch: 90deg;
+  }
+
+  &[data-group="2"] {
+    --hatch: 135deg;
+  }
+
+  &[data-group="3"] {
+    --hatch: 0deg;
+  }
+}
+
+/* How often, where their lines meet. */
+.urahn-times {
+  position: absolute;
+  inset-block-start: -0.5rem;
+  inset-inline-end: 0.25rem;
+  min-width: 1rem;
+  padding-inline: 0.1875rem;
+  border-radius: 999px;
+  background: var(--color-warning);
+  color: var(--ui-background);
+  font-size: 0.5625rem;
+  font-weight: 600;
+  line-height: 1rem;
+  text-align: center;
+  pointer-events: none;
+}
+
+/*
+ * The lines of every tree: as heavy as the picture is large, and no heavier
+ * close up than at full size.
+ */
+.urahn-lines {
+  --canvas-zoom: inherit;
+
   fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  cursor: inherit;
+  stroke: var(--ui-input);
+  stroke-width: min(1.5px, calc(1.5px / var(--canvas-zoom)));
+
+  /* As fine as the small box it leads to. */
+  & [style*="--scale"] {
+    stroke-width: min(1.5px * var(--scale), 1.5 * var(--hair));
+  }
+}
+
+/*
+ * Partners stand beside each other: the line comes from the middle of the box,
+ * where the dot is from afar, and is seen from the edge on once there is a
+ * box (48 pixels wide). Else it would run through somebody who is pale.
+ */
+.urahn-line-beside {
+  --canvas-zoom: inherit;
+  --half: calc(94px * var(--scale, 1));
+
+  stroke-dasharray: 0
+    clamp(
+      0px,
+      calc((188 * var(--scale, 1) * var(--canvas-zoom) - 47.5) * 94px),
+      var(--half)
+    )
+    99999px;
+}
+
+/* The rings of the fan where nobody stands. */
+.urahn-guides {
+  stroke-opacity: 0.35;
+}
+
+/* On the way between two persons, or in somebody's straight line. */
+.urahn-lines .urahn-line-marked {
+  --canvas-zoom: inherit;
+
+  stroke: var(--urahn-accent);
+  stroke-width: min(2.25px, calc(2.25px / var(--canvas-zoom)));
+}
+
+/*
+ * Everybody of a large family: dots, and close up the box of every tree
+ * (`views/everyone/near.ts`). `--next` is the width of a person in units of
+ * the picture, `--box` the scale of their box. A dot grows no larger than
+ * the box that takes its place.
+ */
+.urahn-everyone {
+  --canvas-zoom: inherit;
+  --dot: max(2, min(0.92 * var(--canvas-zoom) * var(--next), 15));
+
+  & > svg {
+    --canvas-zoom: inherit;
+
+    display: block;
+    max-width: none;
+    overflow: visible;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    cursor: inherit;
+  }
 
   & [data-ground] {
     pointer-events: all;
@@ -4463,35 +4802,186 @@ html[data-reveal-keys] [data-keys]::after {
     pointer-events: none;
   }
 
+  /* The lines are no heavier close up than from afar. */
   & [data-stroke="thread"] {
-    stroke: var(--ui-border);
-    stroke-width: 1;
-  }
-
-  &[data-faces] [data-stroke="thread"] {
-    stroke: color-mix(in srgb, var(--ui-foreground) 28%, var(--ui-background));
-    stroke-width: 1.5;
+    stroke: var(--ui-input);
+    stroke-width: min(0.5px, calc(1.5px / var(--canvas-zoom)));
   }
 
   & [data-stroke="line"] {
     stroke: var(--urahn-accent);
-    stroke-width: 2;
+    stroke-width: min(0.75px, calc(2.25px / var(--canvas-zoom)));
   }
 
   & [data-stroke="traced"] {
     stroke: var(--ui-foreground);
-    stroke-width: max(1.5px, calc(1px / var(--canvas-zoom)));
+    stroke-width: calc(1.5px / var(--canvas-zoom));
   }
 
   & [data-stroke="lit"],
   & [data-stroke="pale"] {
-    /* However small a large family is shown, a person stays a dot. */
-    stroke-width: max(9px, calc(3.25px / var(--canvas-zoom)));
+    /* As small as the room is: larger, one colour would lie on the others. */
+    stroke-width: calc(var(--dot) * 1px / var(--canvas-zoom));
   }
 
   & [data-stroke="pale"] {
     stroke: color-mix(in srgb, var(--ui-foreground) 16%, var(--ui-background));
   }
+}
+
+/* The zoom moves with the glide, so that who is drawn in it keeps their size. */
+[data-slot="canvas-world"][data-gliding]:has(
+    > .urahn-picture > .urahn-everyone
+  ) {
+  transition:
+    transform var(--urahn-glide) var(--urahn-ease-move),
+    --canvas-zoom var(--urahn-glide) var(--urahn-ease-move);
+}
+
+/* Near enough to be read: the box of every tree, where the dot was. */
+.urahn-near {
+  position: absolute;
+  width: 188px;
+  height: 60px;
+  margin: -30px -94px;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  animation: urahn-box var(--urahn-fade) var(--urahn-ease);
+
+  &[data-pale] {
+    animation: none;
+  }
+
+  &:is([aria-current], :hover) {
+    z-index: 1;
+  }
+}
+
+/* It unfolds out of the dot. */
+@keyframes urahn-box {
+  from {
+    clip-path: inset(0 64px round 30px);
+  }
+
+  to {
+    clip-path: inset(-2px round 0.875rem);
+  }
+}
+
+@keyframes urahn-near {
+  from {
+    opacity: 0;
+  }
+}
+
+/*
+ * A person in the fan: the card of every tree, bent round the middle
+ * (`fan/bent-card.tsx`). Only its outline takes the pointer.
+ */
+.urahn-bent {
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+  pointer-events: none;
+
+  & path {
+    pointer-events: auto;
+  }
+}
+
+.urahn-slot {
+  fill: var(--person-wash);
+  stroke: var(--person-edge);
+  stroke-width: min(1px * var(--scale), 1.25 * var(--hair));
+  transition: fill var(--urahn-fade) var(--urahn-ease);
+
+  &[data-field],
+  [data-detail="field"] & {
+    fill: var(--person-full);
+  }
+
+  .urahn-bent:hover & {
+    stroke: var(--tint);
+  }
+
+  &[data-root],
+  .urahn-bent[aria-current] & {
+    fill: var(--urahn-accent-soft);
+    stroke: var(--urahn-accent);
+  }
+}
+
+/* A place for a parent. */
+.urahn-slot-empty {
+  fill: transparent;
+  stroke: var(--ui-input);
+  stroke-width: min(1px * var(--scale), 1.25 * var(--hair));
+  stroke-dasharray: 4 3;
+}
+
+.urahn-slot-repeated {
+  stroke: var(--color-warning);
+  stroke-width: min(1.5px * var(--scale), 1.5 * var(--hair));
+}
+
+/*
+ * Drawn along the card, since an outline would go round its box: the focus,
+ * and another place of the person who is pointed at.
+ */
+.urahn-bent .urahn-slot-ring {
+  fill: none;
+  stroke: var(--urahn-ring-color);
+  stroke-width: calc(var(--urahn-ring-width) * var(--scale));
+  opacity: 0;
+  pointer-events: none;
+}
+
+.urahn-bent:focus-visible .urahn-slot-ring,
+.urahn-bent[data-elsewhere] .urahn-slot-ring {
+  opacity: 1;
+}
+
+.urahn-bent[data-elsewhere]:not(:focus-visible) .urahn-slot-ring {
+  stroke: var(--urahn-accent);
+}
+
+/* A person in a row: read, not looked at, so nothing is framed. */
+.urahn-line {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.urahn-partner {
+  display: flex;
+}
+
+/* A couple: the line that joins them in the trees, between two faces. */
+.urahn-couple {
+  display: flex;
+  align-items: center;
+
+  & > * + * {
+    position: relative;
+    margin-inline-start: 0.625rem;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset-block-start: calc(50% - 0.75px);
+      inset-inline-end: 100%;
+      width: 0.625rem;
+      height: 1.5px;
+      background: var(--ui-input);
+    }
+  }
+}
+
+.urahn-card[data-elsewhere] {
+  border-color: var(--urahn-accent);
 }
 
 .urahn-dot {
@@ -4509,74 +4999,16 @@ html[data-reveal-keys] [data-keys]::after {
 
   &[data-named] {
     z-index: 2;
-    scale: max(1, calc(1 / var(--canvas-zoom)));
+    scale: calc(1 / var(--canvas-zoom));
     background: var(--ui-foreground);
   }
 
   &[aria-current] {
     z-index: 1;
-    /* Found at once in the whole, and never larger than life. */
-    scale: max(1, calc(1 / var(--canvas-zoom)));
+    /* Found at once in the whole, and as large at every zoom. */
+    scale: calc(1 / var(--canvas-zoom));
     background: var(--urahn-accent);
     box-shadow: 0 0 0 3px var(--urahn-accent-soft);
-  }
-}
-
-/* A form of the tree in its menu: a sign, a name, a few words. */
-.urahn-form-item[data-slot="menu-radio-item"] {
-  align-items: start;
-  gap: 0.75rem;
-  height: auto;
-  padding: 0.5rem 0.625rem;
-}
-
-/* A small family: everybody by face and name, on the lines of the net. */
-.urahn-face {
-  display: flex;
-  position: absolute;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.1875rem;
-  width: 6.25rem;
-  margin: -1.25rem 0 0 -3.125rem;
-  color: var(--ui-foreground);
-  text-align: center;
-}
-
-.urahn-face-ring {
-  display: flex;
-  padding: 2px;
-  border: 2px solid;
-  border-radius: 999px;
-  background: var(--ui-background);
-  transition: scale var(--urahn-quick) var(--urahn-ease);
-
-  .urahn-face[aria-current] & {
-    box-shadow: 0 0 0 3px var(--urahn-accent);
-  }
-}
-
-@media (hover: hover) {
-  .urahn-face:hover .urahn-face-ring {
-    scale: 1.08;
-  }
-}
-
-.urahn-face-name {
-  display: -webkit-box;
-  overflow: hidden;
-  padding-inline: 0.1875rem;
-  border-radius: 0.25rem;
-  background: var(--ui-background);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  line-height: 1.15;
-  text-wrap: balance;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-
-  .urahn-face[aria-current] & {
-    font-weight: 700;
   }
 }
 
@@ -4596,6 +5028,16 @@ html[data-reveal-keys] [data-keys]::after {
 }
 
 /* Lives as bars on the years. */
+.urahn-time {
+  position: absolute;
+  inset: 0;
+
+  & > section {
+    /* Two fingers zoom the years, and not the page. */
+    touch-action: pan-x pan-y;
+  }
+}
+
 .urahn-time-axis {
   position: sticky;
   z-index: 3;
@@ -4614,12 +5056,24 @@ html[data-reveal-keys] [data-keys]::after {
   }
 }
 
+@media (min-width: 768px) {
+  /* The names stay clear of the zoom buttons. */
+  .urahn-lives.urahn-lives {
+    --life-edge: 3.5rem;
+  }
+}
+
 .urahn-lives {
   position: relative;
   box-sizing: content-box;
   /* The last lives can be scrolled out from under the life card. */
   padding-block-end: 14rem;
-  overflow: hidden;
+  /* Not `hidden`: what sticks to the edge sticks to that of the view. */
+  overflow: clip;
+  /* How large a face in a crowd is, and how thick a life. */
+  --face: calc(var(--zoom) * 4.6px);
+  --life-edge: 0;
+  --life: clamp(14px, 2px + var(--zoom) * 13px, 30px);
   /* With reduced motion every property gets a moment to change, the height
      as well, and the view could not go to a row at once. */
   transition: none;
@@ -4636,6 +5090,11 @@ html[data-reveal-keys] [data-keys]::after {
     inset-block-start: 0;
     inset-inline: 0;
     transition: transform var(--urahn-glide) var(--urahn-ease-move);
+  }
+
+  /* While it zooms, everything is where the hand puts it. */
+  &[data-still] :is(li, .urahn-time-own) {
+    transition: none;
   }
 }
 
@@ -4661,6 +5120,11 @@ html[data-reveal-keys] [data-keys]::after {
   padding-inline: 1.25rem;
   padding-block-start: 0.75rem;
   font-size: 0.8125rem;
+
+  /* Beside the zoom tools, which stand over the left edge of a window. */
+  @media (width >= 48rem) {
+    padding-inline-start: 4rem;
+  }
 
   & > h2 {
     margin: 0;
@@ -4694,23 +5158,50 @@ html[data-reveal-keys] [data-keys]::after {
 }
 
 .urahn-life-name {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
   padding-inline: 0.5rem;
 
-  & > span {
-    margin-inline-start: 0.375rem;
+  & > small {
     color: var(--ui-muted-foreground);
+    font-size: inherit;
     font-weight: 400;
     font-variant-numeric: tabular-nums;
+  }
+
+  /* In the bar, and in view for as long as any of it is. */
+  .urahn-life[data-inside] > & {
+    position: sticky;
+    inset-inline: var(--life-edge) 0;
+    padding-inline: 0.25rem 0.75rem;
+    animation: urahn-near var(--urahn-fade) var(--urahn-ease);
+
+    & > small {
+      color: color-mix(in srgb, var(--ui-foreground) 72%, transparent);
+    }
   }
 }
 
 .urahn-life-bar {
-  height: 0.875rem;
+  flex: none;
+  height: var(--life);
+
+  .urahn-life[data-inside] > & {
+    position: absolute;
+    inset-inline-start: 0;
+    background: var(--person-soft);
+  }
+
+  .urahn-life[data-inside]:hover > & {
+    background: var(--person-mid);
+  }
+
   border-radius: 0.25rem;
-  background: color-mix(in srgb, var(--stem) 48%, var(--ui-background));
+  background: var(--person-mid);
 
   .urahn-life:hover > & {
-    background: color-mix(in srgb, var(--stem) 70%, var(--ui-background));
+    background: var(--person-full);
   }
 
   .urahn-life[aria-current] > & {
@@ -4739,7 +5230,7 @@ html[data-reveal-keys] [data-keys]::after {
 .urahn-time-crowd {
   position: absolute;
   inset: 0;
-  padding: 0.375rem 0;
+  padding: 0.5rem 0;
   border: 0;
   background: none;
   color: var(--ui-muted-foreground);
@@ -4777,6 +5268,39 @@ html[data-reveal-keys] [data-keys]::after {
       width: 0.875rem;
       height: 0.875rem;
     }
+  }
+}
+
+.urahn-crowd-faces {
+  position: absolute;
+  inset-block-start: 0.5rem;
+  inset-inline-start: 1.25rem;
+  inset-inline-end: 0;
+}
+
+.urahn-crowd-face {
+  position: absolute;
+  display: flex;
+  box-sizing: border-box;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  width: var(--face);
+  height: var(--face);
+  margin: calc(var(--face) * -0.5);
+  padding: calc(var(--face) * 0.07);
+  border-radius: 999px;
+  color: var(--ui-foreground);
+  animation: urahn-near var(--urahn-fade) var(--urahn-ease);
+
+  & > [data-face] {
+    width: 100%;
+    height: 100%;
+    font-size: calc(var(--face) * 0.34);
+  }
+
+  &:hover {
+    z-index: 1;
+    box-shadow: 0 0 0 2px var(--ui-foreground);
   }
 }
 

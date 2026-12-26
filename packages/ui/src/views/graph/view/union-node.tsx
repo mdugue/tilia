@@ -1,12 +1,10 @@
 import type { FamilyType } from "@urahn/core";
-import { memo } from "react";
 
 import { CanvasItem } from "../../../components/canvas/canvas-parts";
 import { useTranslation } from "../../../i18n";
+import type { GraphUnion } from "../model/types";
 import { BranchHandle } from "./branch-handle";
-import { NodeShell } from "./node-shell";
-import type { NodeProps } from "./node-shell";
-import { selectUnion, setUnionBranch } from "./state";
+import { selectUnion, setUnionBranch, useSelectedUnion } from "./state";
 
 type Glyph = "rings" | "pair" | "dot";
 
@@ -46,27 +44,26 @@ const UnionGlyph = ({ type }: { type: FamilyType }) => (
 );
 
 const FRAME =
-  "border-border bg-elevated text-muted-foreground hover:border-input aria-pressed:text-foreground flex size-full flex-col items-center justify-center rounded-full border";
+  "urahn-union border-border bg-elevated text-muted-foreground hover:border-input aria-pressed:text-foreground relative flex size-full flex-col items-center justify-center gap-0.5 rounded-xl border before:absolute before:-inset-1.5 before:content-['']";
 
-interface UnionNodeProps extends NodeProps<"union"> {
+/** A union, with the handle of its children. */
+export const UnionNode = ({
+  partners,
+  union,
+}: {
   /** The partners' names, joined; empty when none is in the tree. */
   partners: string;
-  /** Shown in the side panel. */
-  selected: boolean;
-}
-
-const UnionNodeView = ({
-  node,
-  partners,
-  selected,
-  leaving,
-}: UnionNodeProps) => {
+  /** Where children can be hidden, how many are. */
+  union: Pick<GraphUnion, "familyId" | "id" | "marriageYear" | "type"> &
+    Partial<Pick<GraphUnion, "childrenOpened" | "hiddenChildren">>;
+}) => {
+  // Shown in the life card.
+  const selected = useSelectedUnion() === union.familyId;
   const { t } = useTranslation("graph");
-  const { union } = node;
   const names = partners || t("node.unknownPartner");
-  const hasHandle = union.hiddenChildren > 0 || union.childrenOpened;
+  const { childrenOpened = false, hiddenChildren = 0 } = union;
   return (
-    <NodeShell box={node.box} leaving={leaving}>
+    <>
       <CanvasItem
         aria-label={t(
           union.marriageYear === null
@@ -84,7 +81,7 @@ const UnionNodeView = ({
           selectUnion(selected ? null : union.familyId);
         }}
         type="button"
-        value={node.id}
+        value={union.id}
       >
         <UnionGlyph type={union.type} />
         {union.marriageYear === null ? null : (
@@ -93,20 +90,18 @@ const UnionNodeView = ({
           </span>
         )}
       </CanvasItem>
-      {hasHandle ? (
+      {hiddenChildren > 0 || childrenOpened ? (
         <BranchHandle
-          count={union.hiddenChildren}
+          count={hiddenChildren}
           direction="down"
           name={names}
-          nodeId={node.id}
+          nodeId={union.id}
           onToggle={(open) => {
             setUnionBranch(union.familyId, open);
           }}
-          opened={union.childrenOpened}
+          opened={childrenOpened}
         />
       ) : null}
-    </NodeShell>
+    </>
   );
 };
-
-export const UnionNode = memo(UnionNodeView);

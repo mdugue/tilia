@@ -31,11 +31,8 @@ const netOf = (
 ): Net => {
   const inPart = new Set(part);
   const links = groups.links.filter(({ link }) => inPart.has(link[0]));
-  const items = itemsOf(groups, part, links, ranks, {
-    boxWidth: sizes.boxWidth,
-    most,
-  });
-  const lines = hopsOf(links, groups.unions, items, sizes.boxWidth);
+  const items = itemsOf(groups, part, links, ranks, most, sizes);
+  const lines = hopsOf(links, groups.unions, items);
   const all = [...new Set(items.values()), ...lines.passing];
   orderItems(all);
   const rows = inRows(all);

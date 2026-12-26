@@ -15,8 +15,8 @@ import { useTreeEditing } from "../tree/root";
 import { useFamilyClock } from "./clock";
 import { setFamilyQuery, useFamilyFilter, useFamilyQuery } from "./filter";
 import { FindSteps, useFindSteps } from "./find-steps";
-import { LensRow, useStemsFilter } from "./lens-row";
 import { LensSwitch } from "./lens-switch";
+import { TreeReach } from "./tree-form";
 import { setFamilyYear } from "./year";
 import { useLivesByYears, useYearsOpen } from "./year-bar";
 
@@ -149,14 +149,13 @@ export const FamilyBar = ({
   const lens = lensOf(useRoute());
   const { canReset, context, reset, year } = useFamilyFilter();
   const { query } = useFamilyQuery();
-  const inStems = useStemsFilter();
   const steps = useFindSteps();
   const wanted = useSearchLine((state) => state.open);
   if (editing) {
     return (
       <>
         <LensSwitch />
-        <LensRow />
+        <TreeReach />
       </>
     );
   }
@@ -183,17 +182,16 @@ export const FamilyBar = ({
           {filter ?? (
             <FilterBar
               // The search field empties itself.
-              canReset={context.filters.length > (inStems ? 1 : 0)}
+              canReset={context.filters.length > 0}
               context={context}
               onReset={reset}
-              shownElsewhere={inStems ? "surname" : undefined}
             />
           )}
           <YearChip />
           <YearsToggle />
         </>
       ) : null}
-      <LensRow />
+      <TreeReach />
     </>
   );
 };

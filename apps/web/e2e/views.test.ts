@@ -9,7 +9,6 @@ import {
   dialog,
   byRole,
   byRoleStarting,
-  combobox,
   escapeRegExp,
   linkStarting,
   menuItem,
@@ -18,8 +17,7 @@ import {
   textbox,
 } from "./harness/query";
 import {
-  choose,
-  chooseTreeForm,
+  chooseTreeReach,
   openEditPage,
   openRoute,
   pickPerson,
@@ -156,29 +154,24 @@ e2e(
     await expect(time).toBeChecked();
     await expect.poll(() => routeOf(page)).toBe("/family/time");
     await byRole(page, "radio", t("shell:tree.modes.graph")).click();
-    await chooseTreeForm(page, "fan");
+    await page.keyboard.press("7");
     await expect(byRole(page, "heading", t("shell:tree.choose"))).toBeVisible();
     await expect.poll(() => routeOf(page)).toBe("/family/fan");
   }
 );
 
-e2e("a link to a fan chart shows the generations it names", async (app) => {
-  const page = await openRoute(
-    app,
-    `/family/fan/${app.demo.personId("Sabine Wolf")}?generations=7`,
-    t("shell:nav.family")
-  );
-  await button(page, t("graph:toolbar.options")).click();
-  const generations = combobox(page, t("fan:generations.label"));
-  await expect(generations).toHaveText(
-    t("fan:generations.option", { count: 7 })
-  );
-  // Another choice goes into the address, so a link shows it as well.
-  await choose(generations, t("fan:generations.option", { count: 4 }));
-  await expect(generations).toHaveText(
-    t("fan:generations.option", { count: 4 })
-  );
-  await expect(page).toHaveURL(/[?&]generations=4(?:&|$)/u);
+e2e("a fan and a pedigree show every ancestor who is known", async (app) => {
+  // Nobody in the demo is further from her: seven times "great".
+  const furthest = "Johann Christoph Lindner";
+  for (const lens of ["fan", "pedigree"]) {
+    const page = await openRoute(
+      app,
+      `/family/${lens}/${app.demo.personId("Sabine Wolf")}`,
+      t("shell:nav.family")
+    );
+    // He is among them twice, by two of his children.
+    await expect(page.getByRole("link", { name: furthest })).toHaveCount(2);
+  }
 });
 
 e2e(
@@ -263,7 +256,7 @@ e2e("the circle of a person is a kind of tree", async (app) => {
     page.getByText(t("graph:circle.size", { count: 3 })).first()
   ).toBeAttached();
 
-  await chooseTreeForm(page, "circle");
+  await chooseTreeReach(page, "circle");
   const circle = byRole(page, "group", t("graph:circle.label", { name }));
   await expect(circle).toBeVisible();
   // The neighbour of the marriage entry has no person yet: a name only.

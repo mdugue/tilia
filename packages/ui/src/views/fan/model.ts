@@ -2,6 +2,8 @@ import { ancestorTerm, displayName, primaryName, shownForm } from "@urahn/core";
 import type { KinLocale, TreeSnapshot } from "@urahn/core";
 
 import { lifespanOf } from "../../lib/event-year";
+import { portraitOf } from "../../lib/face-frame";
+import { calledName } from "../../lib/labels";
 import { circleSizeOf } from "../person/circle";
 import type { CircleSize } from "../person/circle";
 import { occurrencesOf } from "./layout/implex";
@@ -52,7 +54,9 @@ const slotLabel = (
     .join(", ");
   return {
     aria: `${term}: ${facts}`,
+    called: calledName(snapshot, personId) || texts.unnamed,
     circle,
+    hasFace: portraitOf(snapshot, personId) !== null,
     given: joinParts([name?.given ?? name?.callName]),
     name: full,
     sex,

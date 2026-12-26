@@ -74,6 +74,12 @@ export default {
     name: "Project name",
     section: "Project",
   },
+  tint: {
+    hint: "Applies to Tree, Map, Time, Fan and Pedigree.",
+    label: "Colors in the family views",
+    sex: "Sex",
+    surname: "Surname",
+  },
   scroll: {
     auto: "Automatic",
     hint: "Does your mouse move the picture instead of zooming? Then choose “Zoom”.",

@@ -1,3 +1,5 @@
+import type { Page } from "@playwright/test";
+
 import { PHONE, routeOf } from "./harness/app";
 import { e2e, expect } from "./harness/e2e";
 import { DEMO_PERSONS } from "./harness/fixtures";
@@ -9,7 +11,7 @@ import {
   region,
   status,
 } from "./harness/query";
-import { chooseTreeForm, openRoute } from "./harness/steps";
+import { chooseTreeReach, openRoute, treeReach } from "./harness/steps";
 import { t } from "./harness/text";
 
 // "Familie": the list, the trees, the map and the time are ways to look at
@@ -19,6 +21,21 @@ import { t } from "./harness/text";
 const SABINE = "Sabine Wolf";
 const JOHANNA = "Johanna Engelhardt";
 const EMILIE = "Emilie Auguste Lindner";
+
+/** How many persons the next change of view lets fly. Their layer is there for less than half a second. */
+const personsInFlight = async (page: Page): Promise<number> =>
+  await page.evaluate(async () => {
+    const { promise, resolve } = Promise.withResolvers<number>();
+    new MutationObserver((changes, observer) => {
+      for (const node of changes.flatMap(({ addedNodes }) => [...addedNodes])) {
+        if (node instanceof Element && node.matches(".urahn-flight")) {
+          observer.disconnect();
+          resolve(node.childElementCount);
+        }
+      }
+    }).observe(document.body, { childList: true });
+    return await promise;
+  });
 
 e2e("a search goes along from the list into the tree", async (app) => {
   const page = await openRoute(app, "/family/list", t("shell:nav.family"));
@@ -35,7 +52,8 @@ e2e("a search goes along from the list into the tree", async (app) => {
 
   await byRole(page, "radio", t("shell:tree.modes.graph")).click();
   await expect(search).toHaveValue(EMILIE);
-  // Everybody stays in the tree; whoever is pressed there gets one of their own.
+  // Everybody stays in the tree. The first press chooses somebody among them,
+  // the next one on the same person opens their profile.
   const everyone = byRole(
     page,
     "group",
@@ -44,7 +62,10 @@ e2e("a search goes along from the list into the tree", async (app) => {
   await linkStarting(everyone, EMILIE).click();
   await expect
     .poll(() => routeOf(page))
-    .toBe(`/family/graph/${app.demo.personId(EMILIE)}`);
+    .toBe(`/family/graph/${app.demo.personId(EMILIE)}?all=1`);
+  await expect(treeReach(page, "all")).toBeChecked();
+  await linkStarting(everyone, EMILIE).click();
+  await expect(pageTitle(page, EMILIE)).toBeVisible();
 });
 
 e2e("the family opens with everybody, and nobody is chosen", async (app) => {
@@ -62,7 +83,7 @@ e2e("the family opens with everybody, and nobody is chosen", async (app) => {
 
 e2e("a pedigree asks for its person, who can be let go again", async (app) => {
   const page = await openRoute(app, "/family/graph", t("shell:nav.family"));
-  await chooseTreeForm(page, "pedigree");
+  await page.keyboard.press("8");
   await expect(byRole(page, "heading", t("shell:tree.choose"))).toBeVisible();
   await page.getByRole("combobox").fill(EMILIE);
   await page.getByRole("option", { name: /Lindner, Emilie/u }).click();
@@ -120,6 +141,55 @@ e2e(
   }
 );
 
+e2e("going nearer gives everybody a life, going back dots", async (app) => {
+  const page = await openRoute(
+    app,
+    `/family/time/${app.demo.personId("Tobias Hahn")}`,
+    t("shell:nav.family")
+  );
+  const lives = region(page, t("graph:time.label"));
+  await expect(lives.getByRole("link")).toHaveCount(1);
+  const others = lives.getByRole("button", {
+    name: t("graph:time.apart", { name: "Tobias Hahn" }),
+  });
+  await expect(others).toBeVisible();
+  const nearer = button(page, t("common:canvas.zoomIn"));
+  for (let step = 0; step < 4; step += 1) {
+    await nearer.click();
+  }
+  await expect(others).toHaveCount(0);
+  await expect(lives.getByRole("link")).not.toHaveCount(1);
+  // Whoever was in view still is.
+  await expect(linkStarting(lives, "Tobias Hahn")).toBeInViewport();
+
+  await button(page, t("common:canvas.fit")).click();
+  await expect(others).toBeVisible();
+  await expect(lives.getByRole("link")).toHaveCount(1);
+});
+
+e2e("the whole family has names close up and none from afar", async (app) => {
+  const page = await openRoute(app, "/family/graph", t("shell:nav.family"));
+  const everyone = byRole(
+    page,
+    "group",
+    t("graph:all.label", { count: DEMO_PERSONS })
+  );
+  const fullName = everyone.getByText(SABINE, { exact: true });
+  const calledBy = everyone.getByText("Sabine", { exact: true });
+  await expect(calledBy).toBeVisible();
+  const nearer = button(page, t("common:canvas.zoomIn"));
+  for (let step = 0; step < 3; step += 1) {
+    await nearer.click();
+  }
+  await expect(fullName).toBeAttached();
+  // Everybody on a phone: there is no room for names.
+  await page.setViewportSize(PHONE);
+  await button(page, t("common:canvas.fit")).click();
+  await expect(calledBy).toHaveCount(0);
+  await expect(fullName).toHaveCount(0);
+  await expect(linkStarting(everyone, SABINE)).toBeAttached();
+});
+
 e2e("Enter goes from one match to the next in the tree", async (app) => {
   const page = await openRoute(
     app,
@@ -138,26 +208,6 @@ e2e("Enter goes from one match to the next in the tree", async (app) => {
   await expect.poll(() => routeOf(page)).not.toBe(first);
   await search.press("Shift+Enter");
   await expect.poll(() => routeOf(page)).toBe(first);
-});
-
-e2e("a surname of the legend shows only its persons", async (app) => {
-  const page = await openRoute(
-    app,
-    `/family/time/${app.demo.personId(SABINE)}`,
-    t("shell:nav.family")
-  );
-  const lives = region(page, t("graph:time.label"));
-  await expect(linkStarting(lives, SABINE)).toBeVisible();
-  const name = byRole(page, "group", t("graph:stems.label")).getByRole(
-    "button",
-    { name: /^Engelhardt/u }
-  );
-  await name.click();
-  await expect(name).toHaveAttribute("aria-pressed", "true");
-  await expect(linkStarting(lives, SABINE)).toHaveCount(0);
-  await expect(linkStarting(lives, JOHANNA)).toBeVisible();
-  await name.click();
-  await expect(linkStarting(lives, SABINE)).toBeVisible();
 });
 
 e2e("a year chosen in one lens counts in the list as well", async (app) => {
@@ -229,6 +279,19 @@ e2e("the families are the same list, grouped", async (app) => {
   await expect(pageTitle(page, `Martin Engelhardt ∞ ${SABINE}`)).toBeVisible();
 });
 
+e2e("persons fly from the list to its families", async (app) => {
+  const { page } = app;
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await openRoute(app, "/family/list", t("shell:nav.family"));
+  await expect(page.getByRole("row").nth(1)).toBeVisible();
+  const flew = personsInFlight(page);
+  await byRole(page, "radio", t("shell:nav.families")).click();
+  expect(await flew).toBeGreaterThan(5);
+  await expect(
+    page.getByRole("row").filter({ hasText: "Engelhardt, Martin" })
+  ).toBeVisible();
+});
+
 e2e("the numbers count whom the filter lets through", async (app) => {
   const page = await openRoute(app, "/family/list", t("shell:nav.family"));
   await byRole(page, "searchbox", t("registers:persons.search")).fill("Wolf");
@@ -246,28 +309,14 @@ e2e("the numbers count whom the filter lets through", async (app) => {
 });
 
 e2e(
-  "faces fly from the list to their place, and a phone keeps its width",
+  "persons fly from the list to their place, and a phone keeps its width",
   { viewport: PHONE },
   async (app) => {
     const { page } = app;
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await openRoute(app, "/family/list", t("shell:nav.family"));
     await expect(page.getByRole("listitem").first()).toBeVisible();
-    // The layer of the faces is there for less than half a second.
-    const flew = page.evaluate(async () => {
-      const { promise, resolve } = Promise.withResolvers<number>();
-      new MutationObserver((changes, observer) => {
-        for (const node of changes.flatMap(({ addedNodes }) => [
-          ...addedNodes,
-        ])) {
-          if (node instanceof Element && node.matches(".urahn-flight")) {
-            observer.disconnect();
-            resolve(node.childElementCount);
-          }
-        }
-      }).observe(document.body, { childList: true });
-      return await promise;
-    });
+    const flew = personsInFlight(page);
     await byRole(page, "radio", t("shell:tree.modes.map")).click();
     expect(await flew).toBeGreaterThan(5);
     await expect(byRole(page, "slider", t("graph:map.year"))).toBeVisible();
@@ -278,3 +327,43 @@ e2e(
     expect(width).toBe(PHONE.width);
   }
 );
+
+e2e("one tree: everybody, the relatives, the ancestors", async (app) => {
+  const id = app.demo.personId(SABINE);
+  const page = await openRoute(
+    app,
+    `/family/graph/${id}`,
+    t("shell:nav.family")
+  );
+  await expect(treeReach(page, "relatives")).toBeChecked();
+  await chooseTreeReach(page, "ancestors");
+  const fan = button(page, t("shell:tree.asFan"));
+  await fan.click();
+  await expect.poll(() => routeOf(page)).toBe(`/family/fan/${id}`);
+
+  // The ancestors come back the way they were looked at.
+  await chooseTreeReach(page, "all");
+  await expect(fan).toHaveCount(0);
+  await expect(
+    byRole(page, "group", t("graph:all.label", { count: DEMO_PERSONS }))
+  ).toBeVisible();
+  await chooseTreeReach(page, "ancestors");
+  await expect(fan).toHaveAttribute("aria-pressed", "true");
+});
+
+e2e("zooming out shows the same persons, only smaller", async (app) => {
+  const page = await openRoute(
+    app,
+    `/family/graph/${app.demo.personId(SABINE)}`,
+    t("shell:nav.family")
+  );
+  await button(page, t("common:canvas.fit")).click();
+  const farther = button(page, t("common:canvas.zoomOut"));
+  for (let step = 0; step < 3; step += 1) {
+    await farther.click();
+  }
+  await expect(treeReach(page, "relatives")).toBeChecked();
+  await expect(
+    byRole(page, "group", t("graph:all.label", { count: DEMO_PERSONS }))
+  ).toHaveCount(0);
+});

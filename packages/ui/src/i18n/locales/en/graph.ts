@@ -2,7 +2,7 @@ export default {
   canvas: {
     home: "Go to the root person",
     keyboardHint:
-      "Tab enters the family tree, the arrow keys go to the nearest person or union. Enter makes a person the root person, Home goes back to them.",
+      "Tab enters the family tree, the arrow keys go to the nearest person or union. Enter chooses a person, Enter again opens their profile. Home goes back to them.",
     label: "Family tree of {{name}}",
   },
   card: {
@@ -126,9 +126,6 @@ export default {
     next: "Next match",
     previous: "Previous match",
     showAll: "Show all",
-  },
-  stems: {
-    label: "Surnames",
   },
   time: {
     apart: "Not connected to {{name}}",

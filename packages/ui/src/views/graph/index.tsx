@@ -1,5 +1,5 @@
 import { Button } from "@ui-sdk/react/button";
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 
 import {
   Empty,
@@ -8,19 +8,14 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "../../components/empty";
-import { Page } from "../../components/page";
-import { useTranslation } from "../../i18n";
-import { useLabels } from "../../lib/labels";
+import { useLocale, useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
-import type { LensChrome } from "../family/chrome";
-import { PictureTop } from "../family/picture-top";
+import { usePicture } from "../tree/picture/use-picture";
+import type { PictureSource } from "../tree/picture/use-picture";
 import { useTreeEditing } from "../tree/root";
-import { useViewMenu } from "../tree/view-menu";
 import { graphModelOf } from "./model/remember";
-import { GraphCanvas } from "./view/canvas";
-import { GraphLifeCard } from "./view/graph-life-card";
-import { graphOptions, startTree, useGraphLook } from "./view/state";
-import { ViewOptions } from "./view/toolbar";
+import { useRelatives } from "./view/relatives";
+import { graphOptions, useGraphLook } from "./view/state";
 import { useGraphLayout } from "./view/use-graph-layout";
 import type { LayoutStatus } from "./view/use-graph-layout";
 
@@ -60,29 +55,18 @@ const StatusNote = ({
   );
 };
 
-/** The family graph around one person: ancestors, partners, descendants. */
-export const GraphPage = ({
-  chrome,
-  focusId,
-}: {
-  chrome: LensChrome;
-  focusId: string;
-}) => {
+/** The relatives around one person: ancestors, partners, descendants. */
+export const RelativesSource = ({ onPicture, rootId }: PictureSource) => {
   const snapshot = useSnapshot();
-  const labels = useLabels();
+  const locale = useLocale();
   const { expanded, includeSiblings, includePartners } = useGraphLook();
   const editing = useTreeEditing();
-  const { locale } = labels;
-  useEffect(() => {
-    startTree(focusId);
-  }, [focusId]);
-
   const model = useMemo(
     () =>
       graphModelOf(
         snapshot,
         graphOptions(
-          focusId,
+          rootId,
           { expanded, includePartners, includeSiblings },
           editing,
           locale
@@ -90,7 +74,7 @@ export const GraphPage = ({
       ),
     [
       snapshot,
-      focusId,
+      rootId,
       expanded,
       includeSiblings,
       includePartners,
@@ -98,30 +82,7 @@ export const GraphPage = ({
       locale,
     ]
   );
-  const shown = useMemo(
-    () => new Set(model.persons.map(({ personId }) => personId)),
-    [model]
-  );
-  const { graph, status, retry, late } = useGraphLayout(model);
-  const viewMenu = useViewMenu(<ViewOptions />, chrome.actions);
-
-  return (
-    <Page {...chrome} actions={viewMenu.actions} variant="flush">
-      <div className="absolute inset-0 flex">
-        <div className="relative min-w-0 flex-1">
-          {graph ? (
-            // A layout that arrives after the page fades in, it does not pop.
-            // One that is known stands there with the page (ADR 009).
-            <div className={`absolute inset-0 ${late ? "urahn-appear" : ""}`}>
-              <GraphCanvas graph={graph} focusName={labels.person(focusId)} />
-            </div>
-          ) : null}
-          <PictureTop shown={shown} />
-          {viewMenu.floating}
-          <StatusNote status={status} onRetry={retry} />
-          <GraphLifeCard focusId={focusId} />
-        </div>
-      </div>
-    </Page>
-  );
+  const { graph, status, retry } = useGraphLayout(model);
+  usePicture(useRelatives(graph), onPicture);
+  return <StatusNote onRetry={retry} status={status} />;
 };

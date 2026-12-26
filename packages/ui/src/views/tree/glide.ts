@@ -6,9 +6,8 @@ import { motionTokens } from "../../lib/css-token";
 /*
  * How every tree variant gets from one picture to the next: what leaves
  * fades first, the rest glides, and what is new appears as it arrives.
- * A variant plans what moves (`graph/layout/motion.ts`, `fan/motion.ts`)
- * and says how one moment of the way looks; the beats and the clock are
- * the same for all of them.
+ * `picture/motion.ts` plans what moves and `picture/use-motion.ts` draws
+ * one moment of the way; the beats and the clock are here.
  */
 
 /**

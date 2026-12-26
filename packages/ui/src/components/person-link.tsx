@@ -2,6 +2,7 @@ import { HoverCardTrigger } from "@ui-sdk/react/hover-card";
 import type { MouseEvent } from "react";
 
 import { useLabels } from "../lib/labels";
+import { markRootPlace } from "../views/tree/root";
 import { endPreview, personCard } from "./person-card";
 import { openPersonMenu } from "./person-menu";
 
@@ -25,7 +26,12 @@ export const usePersonLink = (
       "aria-label": [name, dates].filter(Boolean).join(", "),
       "data-person-id": personId,
       draggable: false,
-      onClick: endPreview,
+      onClick: (event: MouseEvent) => {
+        endPreview(event);
+        if (isRoot) {
+          markRootPlace(personId);
+        }
+      },
       onContextMenu: (event: MouseEvent) => {
         openPersonMenu(personId, event);
       },

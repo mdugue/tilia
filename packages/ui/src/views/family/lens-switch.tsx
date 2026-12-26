@@ -63,8 +63,8 @@ const LensItem = ({ mode }: { mode: MainLens }) => {
 
 /**
  * The four ways to look at the family, one press apart and each with its
- * name, on a phone as well. How the tree is drawn is chosen below them
- * (`TreeFormMenu`). The list, the map and the time have nothing to edit:
+ * name, on a phone as well. Whom the tree shows is chosen below them
+ * (`TreeReach`). The list, the map and the time have nothing to edit:
  * going there from the tree's edit mode stores what was added, as every way
  * on does (D-130).
  */
