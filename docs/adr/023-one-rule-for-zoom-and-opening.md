@@ -17,7 +17,7 @@ The views of the family share their persons (ADR 020), their drawing (ADR 021) a
 7. **What lies over a picture counts** (`covers`, `freeFrame`): whatever is fitted, opened or gone to finds its place beside the life card and above the tools of a phone.
 8. **The map opens with the place of the chosen person in it**, however far off that is.
 
-**From one view to the next there are three beats:** the old page fades, whoever is in both views stands still until it is gone and then moves, and what is new comes as they arrive (`carry.ts`). A picture that has to be laid out first ends the page change of the browser early, because its images would lie over those who fly.
+_(Replaced by ADR 025: they lift off at the press, and no page change of the browser takes part.)_ **From one view to the next there are three beats:** the old page fades, whoever is in both views stands still until it is gone and then moves, and what is new comes as they arrive (`carry.ts`). A picture that has to be laid out first ends the page change of the browser early, because its images would lie over those who fly.
 
 ## Consequences
 

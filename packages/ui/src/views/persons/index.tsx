@@ -18,14 +18,14 @@ import {
   EmptyTitle,
 } from "../../components/empty";
 import { PresetBar } from "../../components/filters/filter-bar";
-import { ActionLabel, Page } from "../../components/page";
+import { ActionLabel } from "../../components/page";
 import { openPersonMenu } from "../../components/person-menu";
 import { useTranslation } from "../../i18n";
 import { CommandButton } from "../../keys/command-button";
 import { useLabels } from "../../lib/labels";
 import { rememberOrder } from "../../state/lists";
 import { openNewPerson } from "../../state/ui";
-import type { LensChrome } from "../family/chrome";
+import { InBar } from "../family/bar-slot";
 import { useFamilyFilter, useFamilyQuery } from "../family/filter";
 import { ListGroup } from "../family/list-group";
 import { isCarried, useCarried } from "../tree/carry";
@@ -42,13 +42,7 @@ const personName = (row: PersonRow): string => row.name;
  * sortable table. The person in the centre is marked, and a row opens its
  * person's page.
  */
-export const PersonsList = ({
-  chrome,
-  rootId,
-}: {
-  chrome: LensChrome;
-  rootId: string | null;
-}) => {
+export const PersonsList = ({ rootId }: { rootId: string | null }) => {
   const { t } = useTranslation("registers");
   const labels = useLabels();
   const { canReset, context, glideKey, reset, search, visible } =
@@ -60,7 +54,7 @@ export const PersonsList = ({
     order.current = rows.map((row) => row.id);
     rememberOrder("persons", order.current);
   }, []);
-  useCarried(table, "[data-glide]", undefined, order);
+  useCarried(table, order);
   // Out of a picture the list goes to the person in its middle, and to
   // another one put there; opened by itself it begins at the top.
   // oxlint-disable-next-line react/hook-use-state -- how the list was opened, never set again
@@ -100,21 +94,14 @@ export const PersonsList = ({
   );
 
   return (
-    <Page
-      {...chrome}
-      actions={newPerson}
-      toolbar={
-        <>
-          {chrome.toolbar}
-          <div className="flex min-w-0 basis-full items-center gap-2">
-            <ListGroup />
-            <PresetBar context={context} presets={presets} />
-          </div>
-          <SpellingHints query={searched} />
-        </>
-      }
-      variant="flush"
-    >
+    <>
+      <InBar slot="actions">{newPerson}</InBar>
+      <InBar slot="rows">
+        <ListGroup>
+          <PresetBar context={context} presets={presets} />
+        </ListGroup>
+        <SpellingHints query={searched} />
+      </InBar>
       <div className="absolute inset-0" ref={table}>
         <DataTable
           glideKey={glideKey}
@@ -136,6 +123,6 @@ export const PersonsList = ({
           selectedId={rootId}
         />
       </div>
-    </Page>
+    </>
   );
 };

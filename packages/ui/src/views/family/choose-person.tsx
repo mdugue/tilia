@@ -1,8 +1,7 @@
-import { Page } from "../../components/page";
 import { PersonPickerPanel } from "../../components/person-picker/dialog";
 import { useTranslation } from "../../i18n";
+import { useNobodyCarried } from "../tree/carry";
 import { showInTree } from "../tree/root";
-import type { LensChrome } from "./chrome";
 import { ASK_ICON } from "./tree-form";
 
 /**
@@ -11,40 +10,37 @@ import { ASK_ICON } from "./tree-form";
  * stand, and never takes a person by itself.
  */
 export const ChoosePerson = ({
-  chrome,
   form,
 }: {
-  chrome: LensChrome;
   form: "circle" | "fan" | "pedigree";
 }) => {
   const { t } = useTranslation("shell");
+  useNobodyCarried();
   const Icon = ASK_ICON[form];
   return (
-    <Page {...chrome} variant="flush">
-      <div className="urahn-scroll absolute inset-0 overflow-y-auto">
-        <div className="mx-auto flex max-w-lg flex-col gap-5 px-4 py-[min(4rem,8%)]">
-          <div className="flex flex-col items-center gap-2 text-center">
-            <Icon
-              aria-hidden="true"
-              className="text-muted-foreground size-8 stroke-[1.5]"
-            />
-            <h2 className="font-display text-xl font-semibold">
-              {t("tree.choose")}
-            </h2>
-            <p className="text-muted-foreground m-0 text-sm">
-              {t(`tree.asks.${form}`)}
-            </p>
-          </div>
-          <div className="urahn-choose border-border bg-elevated overflow-hidden rounded-2xl border">
-            <PersonPickerPanel
-              onPick={(personId) => {
-                showInTree(personId);
-              }}
-              title={t("tree.choose")}
-            />
-          </div>
+    <div className="urahn-scroll absolute inset-0 overflow-y-auto">
+      <div className="mx-auto flex max-w-lg flex-col gap-5 px-4 py-[min(4rem,8%)]">
+        <div className="flex flex-col items-center gap-2 text-center">
+          <Icon
+            aria-hidden="true"
+            className="text-muted-foreground size-8 stroke-[1.5]"
+          />
+          <h2 className="font-display text-xl font-semibold">
+            {t("tree.choose")}
+          </h2>
+          <p className="text-muted-foreground m-0 text-sm">
+            {t(`tree.asks.${form}`)}
+          </p>
+        </div>
+        <div className="urahn-choose border-border bg-elevated overflow-hidden rounded-2xl border">
+          <PersonPickerPanel
+            onPick={(personId) => {
+              showInTree(personId);
+            }}
+            title={t("tree.choose")}
+          />
         </div>
       </div>
-    </Page>
+    </div>
   );
 };

@@ -71,6 +71,15 @@ const arranged = (
   return now;
 };
 
+export const prepareWhole = async (
+  snapshot: TreeSnapshot,
+  locale: Locale,
+  isPhone: boolean
+): Promise<void> => {
+  const now = arranged(snapshot, locale, isPhone);
+  now.whole = await now.run;
+};
+
 /** Where everybody of a small family stands, once it is worked out. */
 export const useWhole = (
   snapshot: TreeSnapshot,

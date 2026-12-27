@@ -62,6 +62,15 @@ const atOnce = (snapshot: TreeSnapshot, frame: Frame): Everyone | null => {
   return everyone;
 };
 
+export const prepareCrowd = async (
+  snapshot: TreeSnapshot,
+  frame: Frame
+): Promise<void> => {
+  if (!known[frame].has(snapshot)) {
+    known[frame].set(snapshot, await layOut(snapshot, SHAPES[frame]));
+  }
+};
+
 /** Where everybody stands as dots; `null` while it is worked out. */
 export const useEveryone = (wanted: boolean): Everyone | null => {
   const snapshot = useSnapshot();

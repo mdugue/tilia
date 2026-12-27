@@ -20,6 +20,7 @@ import type {
 } from "react";
 import { createPortal } from "react-dom";
 
+import { whenArrived } from "../../lib/arrival";
 import {
   ITEM_OR_CONTROL,
   useZoomActions,
@@ -235,10 +236,15 @@ const useSeen = (element: RefObject<HTMLElement | null>): boolean => {
     if (seen || !node) {
       return undefined;
     }
+    // Its picture takes a moment to start: not while somebody flies here.
+    const begin = async (): Promise<void> => {
+      await whenArrived();
+      setSeen(true);
+    };
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some(({ isIntersecting }) => isIntersecting)) {
-          setSeen(true);
+          void begin();
         }
       },
       { rootMargin: AHEAD }

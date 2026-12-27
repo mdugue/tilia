@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { ReactNode } from "react";
 
-import { Page } from "../../components/page";
 import { CircleSource } from "../circle";
 import { EveryoneSource } from "../everyone";
-import type { LensChrome } from "../family/chrome";
+import { InBar } from "../family/bar-slot";
 import { PictureTop } from "../family/picture-top";
 import { ChartSource } from "../fan";
 import { RelativesSource } from "../graph";
@@ -15,7 +15,6 @@ import { clearPointed } from "./picture/pointed";
 import { isPerson } from "./picture/types";
 import type { PictureKind, TreePicture } from "./picture/types";
 import type { PictureSource } from "./picture/use-picture";
-import { useTreeAhead } from "./root";
 import { useViewMenu } from "./view-menu";
 
 /** The one who works out this kind of picture. */
@@ -50,11 +49,12 @@ const NOTHING_YET: Drawn = { late: false, picture: null };
  * picture is another one.
  */
 export const TreePage = ({
-  chrome,
+  actions: shared,
   kind,
   rootId,
 }: {
-  chrome: LensChrome;
+  /** What the header offers beside what this picture has to set. */
+  actions: ReactNode;
   kind: PictureKind;
   rootId: string | null;
 }) => {
@@ -81,8 +81,6 @@ export const TreePage = ({
     clearPointed();
     startTree(rootId);
   }, [rootId]);
-  // The relatives are one press away: they are laid out by then.
-  useTreeAhead(rootId);
   const shown = useMemo(
     () =>
       new Set(
@@ -93,10 +91,11 @@ export const TreePage = ({
   const own = picture?.kind === kind ? picture.options : null;
   const { actions, floating } = useViewMenu(
     kind === "graph" ? <ViewOptions /> : own,
-    chrome.actions
+    shared
   );
   return (
-    <Page {...chrome} actions={actions} variant="flush">
+    <>
+      <InBar slot="actions">{actions}</InBar>
       <div className="absolute inset-0">
         {picture ? (
           // A picture that arrives after the page fades in, it does not pop.
@@ -113,6 +112,6 @@ export const TreePage = ({
           rootId={rootId}
         />
       </div>
-    </Page>
+    </>
   );
 };

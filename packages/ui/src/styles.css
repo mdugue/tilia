@@ -2865,11 +2865,10 @@ html[data-full-view] {
   inset: 0;
   overflow: clip;
   pointer-events: none;
-  view-transition-name: flight;
 }
 
 /* Whoever flies is not yet where they fly to. */
-[data-away] {
+[data-flies] {
   visibility: hidden;
 }
 
@@ -2877,24 +2876,17 @@ html[data-full-view] {
   position: absolute;
   inset-block-start: 0;
   left: 0;
-  overflow: clip;
-  contain: strict;
-  will-change: transform;
 }
 
-:is(.urahn-flight-frame, .urahn-flight-fill) {
+/* A dot by itself; a box and a bar bring their own look (`skinOf`). */
+.urahn-flight-ground {
   position: absolute;
-  inset: 0;
-  border-radius: inherit;
-}
-
-.urahn-flight-frame {
-  border: 1px solid var(--person-edge);
-  background: var(--person-wash);
-}
-
-.urahn-flight-fill {
-  background: var(--person-full);
+  inset-block-start: 0;
+  left: 0;
+  box-sizing: border-box;
+  transform-origin: 0 0;
+  border-radius: 999px;
+  background: var(--person-rim);
 }
 
 /* What stood in the box, without the box. */
@@ -2913,15 +2905,6 @@ html[data-full-view] {
     background: none;
     box-shadow: none;
   }
-}
-
-/* It is above both pictures from the first frame on. */
-::view-transition-group(flight) {
-  z-index: 20;
-}
-
-::view-transition-new(flight) {
-  animation: none;
 }
 
 @keyframes vt-fade-in {
@@ -3320,6 +3303,14 @@ html[data-full-view] {
  */
 .urahn-appear {
   animation: var(--urahn-fade) var(--vt-ease-out) backwards vt-fade-in;
+}
+
+/*
+ * The next view of the family comes while its persons fly to their places in
+ * it (`flight.ts`); the old one is gone by then.
+ */
+.urahn-lens-in {
+  animation: var(--urahn-glide) var(--vt-ease-out) 60ms backwards vt-fade-in;
 }
 
 /* A note about work that is usually over before anyone could read it. */

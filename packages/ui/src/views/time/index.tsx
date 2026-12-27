@@ -25,19 +25,17 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "../../components/empty";
-import { Page } from "../../components/page";
 import { useLocale, useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
-import type { LensChrome } from "../family/chrome";
 import { useFamilyClock } from "../family/clock";
 import { useFamilyFilter } from "../family/filter";
 import { allYearsOf } from "../family/rows";
 import { byTint, useTints } from "../family/tints";
 import type { Years } from "../family/years";
-import { useCarried } from "../tree/carry";
+import { useCarried, useNobodyCarried } from "../tree/carry";
 import { LifeCard } from "../tree/life-card";
-import { useTreeAhead, useTreeHref } from "../tree/root";
+import { useTreeHref } from "../tree/root";
 import { Crowd } from "./crowd";
 import {
   ALL_LIVES,
@@ -355,7 +353,7 @@ const Lives = ({ rootId }: { rootId: string | null }) => {
   useDrawn(controller, layout, axis);
   const around = useSeen(scrollRef);
   const seen = zoom >= FACED_CROWD ? around : null;
-  useCarried(drawing, "[data-time-part]");
+  useCarried(drawing);
   // The person in the centre stands in the middle, whoever that becomes.
   const at = rows.findIndex(
     (row) => row.kind === "life" && row.personId === rootId
@@ -481,7 +479,6 @@ const Lives = ({ rootId }: { rootId: string | null }) => {
                   className={
                     open.has(row.generation) ? "urahn-appear" : undefined
                   }
-                  data-time-part=""
                   key={keyOf(row)}
                   style={{
                     height: heights[index],
@@ -508,39 +505,33 @@ const Lives = ({ rootId }: { rootId: string | null }) => {
   );
 };
 
+const NoLives = () => {
+  useNobodyCarried();
+  const { t } = useTranslation("graph");
+  return (
+    <Empty>
+      <EmptyHeader>
+        <EmptyMedia>
+          <CalendarRangeIcon />
+        </EmptyMedia>
+        <EmptyTitle>{t("time.empty")}</EmptyTitle>
+        <EmptyDescription>{t("time.emptyHint")}</EmptyDescription>
+      </EmptyHeader>
+    </Empty>
+  );
+};
+
 /**
  * Everybody's life as a bar on the years, a generation under the other: who
  * lived at the same time, who never met. The light behind them is the life
  * of the person in the centre; the year below runs through all of them.
  */
-export const TimePage = ({
-  chrome,
-  rootId,
-}: {
-  chrome: LensChrome;
-  rootId: string | null;
-}) => {
-  const { t } = useTranslation("graph");
+export const TimePage = ({ rootId }: { rootId: string | null }) => {
   const { lives } = useFamilyClock();
-  useTreeAhead(rootId);
   return (
-    <Page {...chrome} variant="flush">
-      <div className="absolute inset-0">
-        {lives.length > 0 ? (
-          <Lives rootId={rootId} />
-        ) : (
-          <Empty>
-            <EmptyHeader>
-              <EmptyMedia>
-                <CalendarRangeIcon />
-              </EmptyMedia>
-              <EmptyTitle>{t("time.empty")}</EmptyTitle>
-              <EmptyDescription>{t("time.emptyHint")}</EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        )}
-        <LifeCard personId={rootId} />
-      </div>
-    </Page>
+    <div className="absolute inset-0">
+      {lives.length > 0 ? <Lives rootId={rootId} /> : <NoLives />}
+      <LifeCard personId={rootId} />
+    </div>
   );
 };

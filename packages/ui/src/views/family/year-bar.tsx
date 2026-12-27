@@ -1,4 +1,3 @@
-import { ViewTransition } from "react";
 import { create } from "zustand";
 
 import { lensOf, useRoute } from "../../state/router";
@@ -27,9 +26,10 @@ export const YearBar = () => {
     return null;
   }
   // It comes and goes with the picture it belongs to, not before it.
+  const belongs = open || timed ? "list families tree map time" : "map time";
   return (
-    <ViewTransition default="none" enter="page-lateral" exit="page-lateral">
+    <div className="urahn-appear" data-lens={belongs}>
       <TimeBar clock={clock} isPlayable={isPlayable} span={span} />
-    </ViewTransition>
+    </div>
   );
 };

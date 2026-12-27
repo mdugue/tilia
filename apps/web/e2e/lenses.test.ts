@@ -30,7 +30,7 @@ const personsInFlight = async (page: Page): Promise<number> =>
       for (const node of changes.flatMap(({ addedNodes }) => [...addedNodes])) {
         if (node instanceof Element && node.matches(".urahn-flight")) {
           observer.disconnect();
-          resolve(node.childElementCount);
+          resolve(node.querySelectorAll(".urahn-flight-shape").length);
         }
       }
     }).observe(document.body, { childList: true });
@@ -277,6 +277,23 @@ e2e("the families are the same list, grouped", async (app) => {
   await expect(row).toBeVisible();
   await row.getByRole("link").first().click();
   await expect(pageTitle(page, `Martin Engelhardt ∞ ${SABINE}`)).toBeVisible();
+});
+
+e2e("whoever goes on before the persons have landed arrives", async (app) => {
+  const { page } = app;
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await openRoute(app, "/family/list", t("shell:nav.family"));
+  await expect(page.getByRole("row").nth(1)).toBeVisible();
+  const flew = personsInFlight(page);
+  for (const lens of ["map", "time", "graph", "list", "graph"] as const) {
+    await byRole(page, "radio", t(`shell:tree.modes.${lens}`)).click();
+  }
+  expect(await flew).toBeGreaterThan(5);
+  await byRole(page, "radio", t("shell:tree.modes.list")).click();
+  // Everybody is there again, and nobody is left in the air.
+  await expect(page.locator(".urahn-flight")).toHaveCount(0);
+  await expect(page.locator("[data-flies]")).toHaveCount(0);
+  await expect(linkStarting(page, "Berger, Christiana").first()).toBeVisible();
 });
 
 e2e("persons fly from the list to its families", async (app) => {

@@ -195,11 +195,7 @@ export const TreeCanvas = ({ picture: latest }: { picture: TreePicture }) => {
     }
   };
   usePictureMotion(picture, controller, worldRef, layerRef, look, sendHome);
-  useCarried(
-    layerRef,
-    "[data-part], [data-line], [data-enter], [data-near]",
-    "[data-later]"
-  );
+  useCarried(layerRef);
 
   // Another person among everybody: the picture stays, the view goes there.
   const centred = useRef(picture);
