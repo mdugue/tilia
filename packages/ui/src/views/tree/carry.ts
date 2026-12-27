@@ -145,8 +145,8 @@ const liftFrom = (root: Element, order: readonly string[]) => {
     }
   }
   // Read first, and only then moved: each reading lays the page out.
-  const crossing = lift(persons, paneOf(root));
   flying?.end();
+  const crossing = lift(persons, paneOf(root));
   flying = crossing;
   return { crossing, persons: new Set(persons.keys()) };
 };

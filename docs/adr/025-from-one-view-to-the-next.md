@@ -22,7 +22,7 @@ At most 160 persons fly, 90 on a phone; the others go and come with their view. 
 
 ## Consequences
 
-- On a desktop persons lift off within about 10 ms of the press and have arrived after about 0.6 s, also in the family of 1,578. On the slowed phone they arrive after about one second, 1.4 s at worst in the large family.
+- On a desktop persons lift off within about 10 ms of the press and have arrived after about 0.6 s, also in the family of 2,963. On the slowed phone they arrive after about one second, 1.4 s at worst in the large family.
 - A lens cannot be a page of its own any more; what it needs in the header goes through the slots.
 - While persons are in the air their places in the new view are hidden (`data-flies`). Whatever ends a flight has to show them again (`Crossing.end`).
 - Nothing changes for citations, conflicting values and search.

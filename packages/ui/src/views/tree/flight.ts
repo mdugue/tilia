@@ -576,12 +576,23 @@ export const lift = (
     ...covers.map(({ copy }) => copy)
   );
   document.body.append(layer);
+  // Seen twice, a name would grow bold for a moment.
+  const left = [...persons.values()].map(({ part }) => part).filter(isStyled);
+  for (const element of left) {
+    element.dataset.flies = "";
+  }
+  const showLeft = (): void => {
+    for (const element of left) {
+      delete element.dataset.flies;
+    }
+  };
   let clock: Animation | null = null;
   let targets: Styled[] = [];
   let over = false;
   const end = (): void => {
     over = true;
     layer.remove();
+    showLeft();
     for (const target of targets) {
       delete target.dataset.flies;
     }
@@ -639,6 +650,8 @@ export const lift = (
       .filter(([personId]) => ghosts.has(personId))
       .map(([, { part }]) => part)
       .filter(isStyled);
+    // The same element may be where somebody left and where somebody arrives.
+    showLeft();
     for (const target of targets) {
       target.dataset.flies = "";
     }
