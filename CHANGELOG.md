@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/mdugue/tilia/compare/v0.7.0...v0.8.0) (2026-12-29)
+
+
+### New
+
+* enter since when a couple is together, and with whom a step-child grew up ([#227](https://github.com/mdugue/tilia/issues/227)) ([279d6b4](https://github.com/mdugue/tilia/commit/279d6b472cf539ca09ca887789567727fe3c175f))
+
 ## [0.7.0](https://github.com/mdugue/tilia/compare/v0.6.0...v0.7.0) (2026-12-29)
 
 
