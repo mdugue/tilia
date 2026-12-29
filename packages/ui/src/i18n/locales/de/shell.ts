@@ -379,28 +379,18 @@ export default {
   tree: {
     choose: "Um wen soll es gehen?",
     everybody: "Wieder alle zeigen",
-    form: "Form des Baums",
-    forms: {
-      all: {
-        hint: "Alle auf einem Bild",
-        name: "Ganze Familie",
-      },
-      circle: {
-        hint: "Paten, Trauzeugen, Freunde und Nachbarn einer Person",
-        name: "Umfeld",
-      },
-      fan: {
-        hint: "Die Vorfahren einer Person im Halbkreis",
-        name: "Fächer",
-      },
-      graph: {
-        hint: "Eltern, Geschwister, Partner und Kinder einer Person",
-        name: "Stammbaum",
-      },
-      pedigree: {
-        hint: "Die Vorfahren einer Person, Generation für Generation",
-        name: "Ahnentafel",
-      },
+    asFan: "Als Fächer",
+    asks: {
+      circle: "Paten, Trauzeugen, Freunde und Nachbarn einer Person",
+      fan: "Die Vorfahren einer Person im Halbkreis",
+      pedigree: "Die Vorfahren einer Person, Generation für Generation",
+    },
+    reach: "Wen der Baum zeigt",
+    reaches: {
+      all: "Alle",
+      ancestors: "Vorfahren",
+      circle: "Umfeld",
+      relatives: "Verwandte",
     },
     changeRoot: "Ausgangsperson wechseln",
     editTitle: "Stammbaum bearbeiten",

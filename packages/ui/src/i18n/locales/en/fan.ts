@@ -9,11 +9,6 @@ export default {
     occurrences: "Appears {{count}}× (Ahnentafel no. {{numbers}})",
     sosa: "Ahnentafel no.",
   },
-  generations: {
-    label: "Generations",
-    option_one: "{{count}} generation",
-    option_other: "{{count}} generations",
-  },
   implex: {
     distinct: "distinct",
     generation: "Gen.",

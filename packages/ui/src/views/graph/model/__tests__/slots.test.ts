@@ -120,7 +120,7 @@ describe("empty places of a tree that is being edited", () => {
     expect(ids).toContain(slotNodeId("parent", "partner"));
   });
 
-  test("every place stands in its row next to who it belongs to", () => {
+  test("every place stands in its row, partners as one block", () => {
     const snapshot = syntheticSnapshot(
       ["mum", "kid", "partner", "grandchild"],
       [
@@ -137,13 +137,13 @@ describe("empty places of a tree that is being edited", () => {
     expect(rowOrder(model)).toEqual([
       // mum's own parent first: nobody stands left of her.
       "s:parent:mum",
+      // In her block also the place of the other parent.
       "p:mum",
-      "s:parent:parents",
       // The partner's parent opens right of what stands above the kid.
       "s:parent:partner",
       "s:sibling:parents",
-      "p:kid",
-      "p:partner",
+      // In this block also the kid and the partner: a further one has their
+      // place at the far side of the kid.
       "s:partner:kid",
       "p:grandchild",
       "s:child:own",

@@ -1,6 +1,7 @@
 import { Button } from "@ui-sdk/react/button";
 import { FrameIcon, UserPlusIcon } from "lucide-react";
-import { lazy } from "react";
+import { lazy, useState } from "react";
+import type { ReactNode } from "react";
 
 import { ActionBar } from "../../components/action-bar";
 import {
@@ -12,16 +13,17 @@ import {
 } from "../../components/empty";
 import { EmptyPicture } from "../../components/empty-picture";
 import { IconButton } from "../../components/icon-button";
-import { PaneSwap } from "../../components/morph";
 import { Page } from "../../components/page";
 import { RootPersonButton } from "../../components/person-picker/root-button";
 import { useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
 import {
+  isByFamilies,
   isEditableLens,
   lensOf,
   navigate,
   needsPerson,
+  paneOf,
   pictureOf,
   useRoute,
 } from "../../state/router";
@@ -43,93 +45,81 @@ import {
   useTreeEditing,
   useTreeRootId,
 } from "../tree/root";
+import { loadMap, loadTime, loadTree, useLensesAhead } from "./ahead";
+import { BarPlace, BarSlots, InBar } from "./bar-slot";
 import { ChoosePerson } from "./choose-person";
-import type { LensChrome } from "./chrome";
 import { ClockProvider } from "./clock";
 import { FamilyBar } from "./family-bar";
 import { FamilyFilterProvider, useFamilyFilter } from "./filter";
 import { LitPersons } from "./lit";
 import { YearBar } from "./year-bar";
 
-// ELK on one side, D3 on the other: each loads on demand.
-const GraphPage = lazy(async () => {
-  const module = await import("../graph");
-  return { default: module.GraphPage };
-});
-const EveryonePage = lazy(async () => {
-  const module = await import("../everyone");
-  return { default: module.EveryonePage };
-});
-const ChartPage = lazy(async () => {
-  const module = await import("../fan");
-  return { default: module.ChartPage };
-});
-const CirclePage = lazy(async () => {
-  const module = await import("../circle");
-  return { default: module.CirclePage };
+// The pictures load on demand.
+const TreePage = lazy(async () => {
+  const module = await loadTree();
+  return { default: module.TreePage };
 });
 const MapPage = lazy(async () => {
-  const module = await import("../tree-map");
+  const module = await loadMap();
   return { default: module.MapPage };
 });
 const TimePage = lazy(async () => {
-  const module = await import("../time");
+  const module = await loadTime();
   return { default: module.TimePage };
 });
 
-/** Which page a picture is: the charts share one, so they can glide. */
-const paneOf = (picture: Picture): string =>
-  picture === "fan" || picture === "pedigree" ? "chart" : picture;
-
 interface LensProps {
-  chrome: LensChrome;
+  /** The buttons every picture has. */
+  actions: ReactNode;
   picture: Picture;
   /** The chosen person; everybody without one. */
   rootId: string | null;
 }
 
-const LensPane = ({ chrome, picture, rootId }: LensProps) => {
+const LensPane = ({ actions, picture, rootId }: LensProps) => {
   const route = useRoute();
   switch (picture) {
     case "list": {
       return route.view === "family" && route.group === "families" ? (
-        <FamiliesList chrome={chrome} />
+        <FamiliesList />
       ) : (
-        <PersonsList chrome={chrome} rootId={rootId} />
-      );
-    }
-    case "all": {
-      return <EveryonePage chrome={chrome} rootId={rootId} />;
-    }
-    case "graph": {
-      // A person who is gone leaves everybody.
-      return rootId === null ? (
-        <EveryonePage chrome={chrome} rootId={null} />
-      ) : (
-        <GraphPage chrome={chrome} focusId={rootId} />
+        <PersonsList rootId={rootId} />
       );
     }
     case "map": {
-      return <MapPage chrome={chrome} rootId={rootId} />;
+      return (
+        <>
+          <InBar slot="actions">{actions}</InBar>
+          <MapPage rootId={rootId} />
+        </>
+      );
     }
     case "time": {
-      return <TimePage chrome={chrome} rootId={rootId} />;
+      return (
+        <>
+          <InBar slot="actions">{actions}</InBar>
+          <TimePage rootId={rootId} />
+        </>
+      );
     }
+    case "all":
     case "circle":
     case "fan":
+    case "graph":
     case "pedigree": {
       break;
     }
     // no default
   }
-  // The forms of the tree that are drawn around a person.
-  if (rootId === null) {
-    return <ChoosePerson chrome={chrome} form={picture} />;
+  if (rootId !== null) {
+    return <TreePage actions={actions} kind={picture} rootId={rootId} />;
   }
-  return picture === "circle" ? (
-    <CirclePage chrome={chrome} rootId={rootId} />
+  // The forms that are drawn around a person ask for one; a person who is
+  // gone leaves everybody.
+  return picture === "all" || picture === "graph" ? (
+    <TreePage actions={actions} kind="all" rootId={null} />
   ) : (
-    <ChartPage chrome={chrome} mode={picture} rootId={rootId} />
+    <ChoosePerson form={picture} />
   );
 };
 
@@ -193,8 +183,42 @@ const PosterLink = ({
   ) : null;
 };
 
+/** Whoever was chosen, in every lens, and the way back to everybody. */
+const Chosen = ({
+  editing,
+  personId,
+}: {
+  editing: boolean;
+  personId: string;
+}) => {
+  const { t } = useTranslation("shell");
+  return (
+    <RootPersonButton
+      className="urahn-appear"
+      clear={
+        editing
+          ? undefined
+          : { label: t("tree.everybody"), handleClear: showEverybody }
+      }
+      label={t("tree.changeRoot")}
+      onChange={showInTree}
+      personId={personId}
+    />
+  );
+};
+
+/** The first pane comes with the page, the others under a header that stays. */
+const useIsLater = (pane: string): boolean => {
+  const [seen, setSeen] = useState({ isLater: false, pane });
+  if (seen.pane !== pane) {
+    setSeen({ isLater: true, pane });
+  }
+  return seen.isLater;
+};
+
 /** One lens under the header they share. */
 const Lens = ({ rootId }: { rootId: string | null }) => {
+  useLensesAhead(rootId);
   const { t } = useTranslation("shell");
   const { t: tr } = useTranslation("registers");
   const route = useRoute();
@@ -209,58 +233,56 @@ const Lens = ({ rootId }: { rootId: string | null }) => {
     visible.length < rows.length
       ? tr("persons.count", { shown: visible.length, total: rows.length })
       : t("common:count.persons", { count: rows.length });
-  const chrome: LensChrome = {
-    actions: (
-      <>
-        {editing ? <ActionBar actions={session.actions} label={title} /> : null}
-        {editing || asks ? null : (
-          <PosterLink picture={picture} rootId={rootId} />
-        )}
-        {editing ||
-        asks ||
-        !isEditableLens(lens) ||
-        picture === "all" ? null : (
-          <TreeEditButton />
-        )}
-      </>
-    ),
-    // Whoever was chosen, in every lens, and the way back to everybody.
-    lead: rootId ? (
-      <RootPersonButton
-        className="urahn-appear"
-        clear={
-          editing
-            ? undefined
-            : { label: t("tree.everybody"), handleClear: showEverybody }
-        }
-        label={t("tree.changeRoot")}
-        onChange={showInTree}
-        personId={rootId}
-      />
-    ) : null,
-    ownSearch: true,
-    // Save joins the header while editing: the person then keeps a line.
-    stack: true,
-    subtitle: editing ? (
-      session.status
-    ) : (
-      // A phone has room for the count or for the chosen person.
-      <span className={rootId ? "max-md:sr-only" : undefined}>{count}</span>
-    ),
-    title,
-    toolbar: <FamilyBar />,
-  };
-  // The lenses are different pages under one header: the header stays
-  // (every `Page` header does), what is below it changes. A chart stays
-  // mounted when its person changes, so it can move to the new one.
+  const actions = (
+    <>
+      {editing ? <ActionBar actions={session.actions} label={title} /> : null}
+      {editing || asks ? null : (
+        <PosterLink picture={picture} rootId={rootId} />
+      )}
+      {editing || asks || !isEditableLens(lens) || picture === "all" ? null : (
+        <TreeEditButton />
+      )}
+    </>
+  );
+  // A chart stays mounted when its person changes, so it can move to the new
+  // one; the list by persons and by families are two.
+  const pane = asks ? "choose" : (paneOf(route) ?? picture);
+  const isLater = useIsLater(pane);
+  // The header and the toolbar belong to all lenses: they stay as they are
+  // while what is below them changes (`BarSlots`).
   return (
     <div className="flex h-full flex-col">
       <LitPersons />
-      <PaneSwap key={asks ? "choose" : paneOf(picture)}>
-        <div className="relative min-h-0 flex-1">
-          <LensPane chrome={chrome} picture={picture} rootId={rootId} />
-        </div>
-      </PaneSwap>
+      <div className="relative min-h-0 flex-1">
+        <Page
+          actions={<BarPlace slot="actions" />}
+          lead={rootId ? <Chosen editing={editing} personId={rootId} /> : null}
+          ownSearch
+          // Save joins the header while editing: the person then keeps a line.
+          stack
+          subtitle={
+            editing ? (
+              session.status
+            ) : (
+              // A phone has room for the count or for the chosen person.
+              <span className={rootId ? "max-md:sr-only" : undefined}>
+                {isByFamilies(route) ? <BarPlace slot="count" /> : count}
+              </span>
+            )
+          }
+          title={title}
+          toolbar={<FamilyBar />}
+          variant="flush"
+        >
+          <div
+            className={`absolute inset-0 ${isLater ? "urahn-lens-in" : ""}`}
+            data-lens={pane}
+            key={pane}
+          >
+            <LensPane actions={actions} picture={picture} rootId={rootId} />
+          </div>
+        </Page>
+      </div>
       <YearBar />
       <TreeLinkDialog />
       <TreeKeys rootId={rootId} />
@@ -284,7 +306,9 @@ export const FamilyView = () => {
   return (
     <FamilyFilterProvider rootId={rootId}>
       <ClockProvider>
-        <Lens rootId={rootId} />
+        <BarSlots>
+          <Lens rootId={rootId} />
+        </BarSlots>
       </ClockProvider>
     </FamilyFilterProvider>
   );

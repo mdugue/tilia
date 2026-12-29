@@ -4,6 +4,7 @@ mod packaged;
 mod playback;
 mod question;
 mod system_look;
+mod takeover;
 
 use std::path::PathBuf;
 
@@ -76,6 +77,8 @@ pub fn run() {
         builder.plugin(tauri_plugin_updater::Builder::new().build())
     };
     builder
+        // Before the window-state plugin, which reads a file it fetches.
+        .plugin(takeover::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_notification::init())

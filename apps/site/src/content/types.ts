@@ -599,8 +599,8 @@ export interface SiteText {
     browser: { link: string; text: string; title: string };
     guides: { mac: InstallGuide; windows: InstallGuide };
     intro: string;
+    signed: string;
     title: string;
-    unsigned: string;
   };
   facts: { items: readonly Feature[]; title: string };
   faq: {

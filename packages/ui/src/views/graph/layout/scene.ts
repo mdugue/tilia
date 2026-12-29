@@ -2,12 +2,12 @@ import type { ParentRelation } from "@urahn/core";
 
 import type {
   ChildEdge,
+  GraphEdge,
   GraphModel,
   GraphPerson,
   GraphSlot,
   GraphUnion,
 } from "../model/types";
-import { routePath } from "./path";
 import type { GraphLayout, LayoutNode, Point } from "./types";
 
 export type GraphNode =
@@ -57,15 +57,11 @@ export const DASH_PATTERNS: Record<ParentRelation, string | undefined> = {
 };
 
 export interface RoutedEdge {
-  id: string;
+  edge: GraphEdge;
   /** The route in canvas units: start, bends, end. */
   points: Point[];
-  /** The route as SVG path data. */
-  d: string;
   /** Set for child links that are not biological: dashed, with a tooltip. */
   relation: ChildEdge | null;
-  /** The line of an empty place: nothing is connected there yet. */
-  pending: boolean;
 }
 
 /** Without a route (should not happen): bottom of the source to top of the target. */
@@ -74,7 +70,7 @@ const straight = (source: LayoutNode, target: LayoutNode): Point[] => [
   { x: target.x + target.width / 2, y: target.y },
 ];
 
-/** Edges whose two ends were placed, with their ELK routes as path data. */
+/** Edges whose two ends were placed, with their ELK routes. */
 export const routedEdges = (
   model: GraphModel,
   layout: GraphLayout
@@ -90,9 +86,7 @@ export const routedEdges = (
       const points = route.length > 1 ? route : straight(source, target);
       const special = edge.kind === "child" && edge.relation !== "biological";
       edges.push({
-        d: routePath(points),
-        id: edge.id,
-        pending: edge.kind === "slot",
+        edge,
         points,
         relation: special ? edge : null,
       });

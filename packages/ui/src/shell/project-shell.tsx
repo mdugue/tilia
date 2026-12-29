@@ -168,7 +168,12 @@ const NavEntry = ({
       href={href}
     >
       {active ? (
-        <ViewTransition name="nav-indicator" share="indicator">
+        <ViewTransition
+          // Within a section it stands still, and nothing is taken of it.
+          default="none"
+          name="nav-indicator"
+          share="indicator"
+        >
           <span
             aria-hidden="true"
             className="bg-control-hover absolute inset-0 -z-10 rounded-md"

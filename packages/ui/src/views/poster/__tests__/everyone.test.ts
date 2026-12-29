@@ -20,9 +20,11 @@ const drawn = async (families: readonly TestFamily[], most = 1) => {
     snapshot.namesByPerson.get(id)?.[0]?.given ?? "";
   const groups = groupsOf(kinOf(snapshot));
   const nets = netsOf(groups, {
-    boxWidth: WIDTH,
+    coupleGap: 15,
+    headOf: () => WIDTH / 2,
     heightOf: () => HEIGHT,
     rowGap: 20,
+    widthOf: () => WIDTH,
   })(most);
   const boxes = nets.flatMap((net) => net.boxes);
   const lineTo = (name: string) => {

@@ -1,6 +1,6 @@
 # ADR 010 — One canvas for every tree view, without React Flow
 
-**Status:** accepted · 2026-12-01 · replaces the renderer part of ADR 005
+**Status:** accepted · 2026-12-01 · replaces the renderer part of ADR 005 · since 2026-12-26 persons, lines and motion of all trees are drawn as ADR 021 says; the files named below for them are gone, the canvas stays
 
 **Context.** React Flow drew the family graph, but Urahn used little of it: ELK already computes positions and edge routes, nodes are neither dragged nor connected. What remained was pan and zoom, a node container, a minimap and culling, paid for with invisible handles, a second stylesheet with its own variables, DOM queries on library class names and special rules for unmeasured nodes. The fan chart and the pedigree had a different, simpler zoom (a scroll container with buttons). `@ui-sdk/core` ships `createViewport`, the same pan and zoom as a behavior.
 

@@ -227,18 +227,6 @@ export const MorphLink = ({
   </Morph>
 );
 
-/**
- * A pane whose content is replaced. Give it the record as `key`: the old
- * pane fades and the new one settles in. The child is the pane's own
- * element; React only animates a boundary that has no DOM node around it
- * in the part of the page that changed.
- */
-export const PaneSwap = ({ children }: { children: ReactNode }) => (
-  <ViewTransition default="none" enter="page-lateral" exit="page-lateral">
-    {children}
-  </ViewTransition>
-);
-
 /*
  * A figure that counts records leads into their register, narrowed to
  * exactly them (docs/adr/009). The figure's row is the place: it becomes

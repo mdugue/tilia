@@ -16,7 +16,6 @@ import { IconButton } from "../../components/icon-button";
 import { MapInk, MapStage, useMapView } from "../../components/map/map-stage";
 import { flightMs } from "../../components/map/view";
 import type { MapView } from "../../components/map/view";
-import { Page } from "../../components/page";
 import { PersonChip } from "../../components/person-chip";
 import { useTranslation } from "../../i18n";
 import { glide } from "../../lib/glide";
@@ -24,17 +23,16 @@ import { useLabels } from "../../lib/labels";
 import { usePlayheadValue } from "../../lib/playhead";
 import { useSnapshot } from "../../state/app";
 import { formatRoute, navigate } from "../../state/router";
-import type { LensChrome } from "../family/chrome";
 import { useFamilyClock } from "../family/clock";
 import type { Clock } from "../family/clock";
 import { useFamilyFilter } from "../family/filter";
 import { allYearsOf } from "../family/rows";
-import { stemsOf } from "../family/stems";
+import { useTints } from "../family/tints";
 import { halfYearOf, today } from "../family/years";
-import { useCarried } from "../tree/carry";
+import { useCarried, useNobodyCarried } from "../tree/carry";
 import { LifeCard } from "../tree/life-card";
 import { TOUCH } from "../tree/life-card-parts";
-import { treeSurfaceActions, useTreeAhead, useTreeHref } from "../tree/root";
+import { treeSurfaceActions, useTreeHref } from "../tree/root";
 import {
   generationTies,
   heartOf,
@@ -56,7 +54,7 @@ const WAY_FACES = 12;
 const LISTED = 40;
 
 /** Faces and names reach this far from their place, in pixels. */
-const PADDING = 96;
+const PADDING = 120;
 
 const NOBODY: YearScene = { gatherings: [], ways: [] };
 
@@ -90,7 +88,8 @@ const useLives = (people: readonly string[], rootId: string | null) => {
     const visits = livesByPlace(lives);
     const root = lives.find((life) => life.personId === rootId);
     return {
-      heart: heartOf(lives),
+      // Whoever is chosen is on it, however far from the others they began.
+      heart: root ? [...heartOf(lives), root.origin] : heartOf(lives),
       lives,
       missing: people.length - lives.length,
       origins: originsOf(lives),
@@ -114,8 +113,6 @@ const useScene = (lives: readonly Life[], years: Clock): YearScene => {
     [lives, half, timed, wayYears]
   );
 };
-
-const REST = ".urahn-map-chip, canvas";
 
 /** How much of the lines has grown, 0 to 1. */
 const createShare = () => {
@@ -193,9 +190,9 @@ const Persons = ({
   const hrefOf = useTreeHref();
   const scene = useScene(data.lives, years);
   const drawing = useRef<HTMLSpanElement>(null);
-  useCarried(drawing, REST);
+  useCarried(drawing);
   const { timed, playhead, wayYears } = years;
-  const { rows } = useFamilyFilter();
+  const tintOf = useTints();
   const nameOf = useCallback(
     (placeId: string) => snapshot.places.get(placeId)?.name ?? "",
     [snapshot]
@@ -210,7 +207,7 @@ const Persons = ({
         nameOf={nameOf}
         onOpen={onOpen}
         rootId={rootId}
-        stemOf={stemsOf(rows).of}
+        tintOf={tintOf}
         weight={data.weight}
       />
       {scene.ways.slice(0, WAY_FACES).map((life) => (
@@ -294,6 +291,7 @@ const PlaceDetails = ({
 };
 
 const NoPlaces = () => {
+  useNobodyCarried();
   const { t } = useTranslation("graph");
   return (
     <Empty>
@@ -417,14 +415,7 @@ const FamilyMap = ({
  * from the parents' places to the children's; with one, the map shows who
  * was alive and where, and the years can be played.
  */
-export const MapPage = ({
-  chrome,
-  rootId,
-}: {
-  chrome: LensChrome;
-  rootId: string | null;
-}) => {
-  useTreeAhead(rootId);
+export const MapPage = ({ rootId }: { rootId: string | null }) => {
   const snapshot = useSnapshot();
   const { matching } = useFamilyFilter();
   const people = useMemo(() => {
@@ -432,13 +423,9 @@ export const MapPage = ({
     return rootId ? nearestFirst(snapshot, rootId, ids) : ids;
   }, [snapshot, rootId, matching]);
   const data = useLives(people, rootId);
-  return (
-    <Page {...chrome} variant="flush">
-      {data.lives.length > 0 ? (
-        <FamilyMap data={data} rootId={rootId} />
-      ) : (
-        <NoPlaces />
-      )}
-    </Page>
+  return data.lives.length > 0 ? (
+    <FamilyMap data={data} rootId={rootId} />
+  ) : (
+    <NoPlaces />
   );
 };

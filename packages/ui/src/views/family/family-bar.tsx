@@ -1,5 +1,6 @@
 import { Toggle } from "@ui-sdk/react/toggle";
 import { CalendarRangeIcon, SearchIcon, XIcon } from "lucide-react";
+import { useEffect } from "react";
 import type { ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { create } from "zustand";
@@ -10,13 +11,14 @@ import { IconButton } from "../../components/icon-button";
 import { useTranslation } from "../../i18n";
 import { focusSearch } from "../../keys/targets";
 import { useIsMobile } from "../../lib/use-media-query";
-import { lensOf, useRoute } from "../../state/router";
+import { isByFamilies, lensOf, useRoute } from "../../state/router";
 import { useTreeEditing } from "../tree/root";
+import { BarPlace } from "./bar-slot";
 import { useFamilyClock } from "./clock";
 import { setFamilyQuery, useFamilyFilter, useFamilyQuery } from "./filter";
 import { FindSteps, useFindSteps } from "./find-steps";
-import { LensRow, useStemsFilter } from "./lens-row";
 import { LensSwitch } from "./lens-switch";
+import { TreeReach } from "./tree-form";
 import { setFamilyYear } from "./year";
 import { useLivesByYears, useYearsOpen } from "./year-bar";
 
@@ -126,37 +128,45 @@ const SearchLineToggle = ({
   );
 };
 
+/** Whether the list narrows its rows by filters of its own. */
+const useRowsNarrowed = create<{ narrowed: boolean }>(() => ({
+  narrowed: false,
+}));
+
+/** Keeps the filters in sight on a phone while they narrow the rows. */
+export const useNarrowsRows = (narrowed: boolean): void => {
+  useEffect(() => {
+    useRowsNarrowed.setState({ narrowed });
+    return () => {
+      useRowsNarrowed.setState({ narrowed: false });
+    };
+  }, [narrowed]);
+};
+
 /**
  * The bar under the header, the same in every lens: which one it is, the
  * search and the filter, from the left in this order, so that nothing moves
  * when the lens changes or a filter is added. While the tree is edited there
- * is nothing to search it for, only the places to fill. `filter` and
- * `searchLabel` take the place of the persons' where the rows are families.
+ * is nothing to search it for, only the places to fill. Families as rows
+ * bring their own filter.
  */
-export const FamilyBar = ({
-  filter,
-  isFiltered = false,
-  searchLabel,
-}: {
-  filter?: ReactNode;
-  /** Whether `filter` narrows the rows: then it stays in sight. */
-  isFiltered?: boolean;
-  searchLabel?: string;
-}) => {
+export const FamilyBar = () => {
   const { t } = useTranslation("registers");
   const editing = useTreeEditing();
   const mobile = useIsMobile();
-  const lens = lensOf(useRoute());
+  const route = useRoute();
+  const lens = lensOf(route);
+  const byFamilies = isByFamilies(route);
+  const isFiltered = useRowsNarrowed((state) => state.narrowed);
   const { canReset, context, reset, year } = useFamilyFilter();
   const { query } = useFamilyQuery();
-  const inStems = useStemsFilter();
   const steps = useFindSteps();
   const wanted = useSearchLine((state) => state.open);
   if (editing) {
     return (
       <>
         <LensSwitch />
-        <LensRow />
+        <TreeReach />
       </>
     );
   }
@@ -173,27 +183,31 @@ export const FamilyBar = ({
           <div className="flex min-w-0 items-center max-[359px]:basis-full max-md:flex-1 max-md:basis-[55%] md:max-w-80 md:flex-1 md:basis-52">
             <SearchField
               className="min-w-0 flex-1"
-              label={searchLabel ?? t("persons.search")}
+              label={
+                byFamilies ? t("families:register.search") : t("persons.search")
+              }
               onChange={setFamilyQuery}
               onStep={inPicture && canReset ? steps.step : undefined}
               value={query}
             />
             {inPicture && steps.searching ? <FindSteps steps={steps} /> : null}
           </div>
-          {filter ?? (
+          {byFamilies ? (
+            <BarPlace slot="filter" />
+          ) : (
             <FilterBar
               // The search field empties itself.
-              canReset={context.filters.length > (inStems ? 1 : 0)}
+              canReset={context.filters.length > 0}
               context={context}
               onReset={reset}
-              shownElsewhere={inStems ? "surname" : undefined}
             />
           )}
           <YearChip />
           <YearsToggle />
         </>
       ) : null}
-      <LensRow />
+      <TreeReach />
+      <BarPlace slot="rows" />
     </>
   );
 };

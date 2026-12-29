@@ -1,4 +1,4 @@
-import type { ParentRelation } from "../schema";
+import type { ParentRelation, Sex } from "../schema";
 import type {
   FamilyChild,
   FamilyPartner,
@@ -24,7 +24,7 @@ const biologicalCount = (link: FamilyChild): number =>
  * with the most biological relations, so a family the person grew up in
  * as a step-child yields to the one they were born into.
  */
-const preferredFamilyId = (
+export const ancestralFamilyId = (
   snapshot: TreeSnapshot,
   personId: string
 ): string | null => {
@@ -64,16 +64,14 @@ const loneParent = (
 };
 
 /**
- * A male partner takes the even number, a female one the odd number; when
- * that does not decide it (same or unknown sexes) the family slot does.
+ * Whether the first of two partners stands second, by their sexes: the man
+ * takes the even number and the left side, the woman the other; when that does
+ * not decide it (same or unknown sexes) they stay in their order.
  */
-const swapsSlots = (
-  snapshot: TreeSnapshot,
-  first: FamilyPartner,
-  second: FamilyPartner
+export const standsSecond = (
+  firstSex: Sex | undefined,
+  secondSex: Sex | undefined
 ): boolean => {
-  const firstSex = sexOf(snapshot, first);
-  const secondSex = sexOf(snapshot, second);
   if (firstSex === secondSex) {
     return false;
   }
@@ -83,20 +81,35 @@ const swapsSlots = (
   return firstSex === "F";
 };
 
+/**
+ * The partners of a family in the order every tree shows them: whoever has
+ * the even number, the father, comes first, so nobody changes sides from one
+ * picture to the next.
+ */
+export const partnersInOrder = (
+  snapshot: TreeSnapshot,
+  familyId: string
+): readonly FamilyPartner[] => {
+  const partners = snapshot.partnersByFamily.get(familyId) ?? [];
+  const [first, second] = partners;
+  return first &&
+    second &&
+    standsSecond(sexOf(snapshot, first), sexOf(snapshot, second))
+    ? [second, first]
+    : partners;
+};
+
 const parentSlots = (snapshot: TreeSnapshot, personId: string): ParentSlots => {
-  const familyId = preferredFamilyId(snapshot, personId);
+  const familyId = ancestralFamilyId(snapshot, personId);
   const [first, second] =
-    (familyId === null ? undefined : snapshot.partnersByFamily.get(familyId)) ??
-    [];
+    familyId === null ? [] : partnersInOrder(snapshot, familyId);
   if (!first) {
     return { even: null, odd: null };
   }
   if (!second) {
     return loneParent(snapshot, first);
   }
-  return swapsSlots(snapshot, first, second)
-    ? { even: second.personId, odd: first.personId }
-    : { even: first.personId, odd: second.personId };
+  return { even: first.personId, odd: second.personId };
 };
 
 const clampGenerations = (generations: number): number =>

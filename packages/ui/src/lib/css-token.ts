@@ -1,7 +1,14 @@
+import type { CSSProperties } from "react";
+
 /*
  * Motion that runs in script (the Web Animations API) still takes its
  * lengths and curves from the tokens in styles.css, read where it starts.
  */
+
+/** Custom properties as the style of an element. */
+export const cssVars = (
+  vars: Record<`--${string}`, number | string>
+): CSSProperties => vars;
 
 const MS = /ms$/u;
 
