@@ -7,7 +7,7 @@ import {
   removeChild,
   unionEndOf,
 } from "@urahn/core";
-import type { FamilyChild, LifeEvent, TreeSnapshot } from "@urahn/core";
+import type { FamilyChild, LifeEvent } from "@urahn/core";
 import { ChevronRightIcon } from "lucide-react";
 import { Fragment, useId, useMemo, useState } from "react";
 import type { ReactNode } from "react";
@@ -36,7 +36,7 @@ import { useLabels } from "../../../lib/labels";
 import { listOf } from "../../../lib/lists";
 import { contextOf, sexOf } from "../../../lib/roles";
 import { change } from "../../../lib/run";
-import { useSnapshot, useStoredSnapshot } from "../../../state/app";
+import { useSnapshot, waitsForSave } from "../../../state/app";
 import { formatRoute, recordRoute } from "../../../state/router";
 import { useAgeLabel } from "../detail/age-label";
 import { relationKey } from "../edit/draft";
@@ -44,19 +44,22 @@ import type { PersonDraft } from "../edit/draft";
 import {
   ADULT_YEARS,
   ageAtUnion,
-  birthSort,
   parentFamiliesOf,
-  raisedIn,
   raisedLink,
   raisedTieOf,
   siblingGroupsOf,
-  stepParentsOf,
-  stepChildrenOf,
   stepSiblingsOf,
   stepTiesOf,
+  unionChildrenOf,
   unionsOf,
 } from "../relatives";
-import type { ParentFamily, SiblingGroups, StepTie, Union } from "../relatives";
+import type {
+  ParentFamily,
+  SiblingGroups,
+  StepTie,
+  Union,
+  UnionChildren,
+} from "../relatives";
 
 export interface DraftProps {
   draft: PersonDraft;
@@ -229,7 +232,7 @@ export const KinList = ({ stacked = false, children }: KinListProps) => (
  * those columns to its rows, so a row's own button stands there too.
  */
 const ROW =
-  "grid min-w-0 grid-cols-[minmax(0,1fr)_auto_auto] @2xl:grid-cols-[8rem_minmax(0,1fr)_var(--row-evidence)_var(--row-end)] @2xl:items-start";
+  "grid min-w-0 grid-cols-[minmax(0,1fr)_auto_auto] @2xl:grid-cols-[var(--row-label)_minmax(0,1fr)_var(--row-evidence)_var(--row-end)] @2xl:items-start";
 const ROW_LABEL = "col-start-1 row-start-1 flex min-w-0 flex-col @2xl:pe-6";
 const ROW_PERSONS =
   "col-span-3 col-start-1 row-start-2 flex min-w-0 flex-col @2xl:col-start-2 @2xl:row-start-1";
@@ -252,7 +255,7 @@ const KIN_ROW_END =
  * partner's name (`UNION_LEAD`), then each group.
  */
 const HAIRLINE = "before:bg-border relative before:absolute before:w-px";
-const NESTED = `${HAIRLINE} ps-8 before:-top-1 before:bottom-0 before:left-3 @2xl:ps-0 @2xl:before:left-[8.75rem]`;
+const NESTED = `${HAIRLINE} ps-8 before:-top-1 before:bottom-0 before:left-3 @2xl:ps-0 @2xl:before:left-[calc(var(--row-label)+0.75rem)]`;
 const NESTED_PERSONS = "@2xl:ps-8";
 const UNION_LEAD = `${HAIRLINE} before:top-1 before:-bottom-2 before:-left-5`;
 
@@ -461,11 +464,6 @@ const useRaisedWords = (familyId: string): string => {
   });
 };
 
-const isStored = (stored: TreeSnapshot, link: FamilyChild): boolean =>
-  (stored.childrenByFamily.get(link.familyId) ?? []).some(
-    (child) => child.id === link.id
-  );
-
 /**
  * Where a child grew up: with one parent and that parent's partner. The
  * same words on the pages of the child, the parent and the step-parent, and
@@ -483,7 +481,6 @@ const RaisedWith = ({
   const editing = useEditing();
   const labels = useLabels();
   const snapshot = useSnapshot();
-  const saved = useStoredSnapshot();
   const { familyId, link, personId: stepParentId } = tie;
   const words = useRaisedWords(familyId);
   if (!editing) {
@@ -498,12 +495,10 @@ const RaisedWith = ({
       </MorphLink>
     ) : null;
   }
-  const setRaised = (raised: boolean) => {
-    if (link && isStored(saved, link)) {
+  const setRaised = () => {
+    if (link && !waitsForSave(link.id)) {
       patch({
-        removedChildLinks: raised
-          ? draft.removedChildLinks.filter((id) => id !== link.id)
-          : [...draft.removedChildLinks, link.id],
+        removedChildLinks: toggled(draft.removedChildLinks, link.id),
       });
       return;
     }
@@ -594,17 +589,13 @@ const StepParentRow = ({
   const { t } = useTranslation("persons");
   const editing = useEditing();
   const labels = useLabels();
-  const snapshot = useSnapshot();
   const { link } = tie;
   const removed = link !== null && draft.removedChildLinks.includes(link.id);
   const evidence = useClaimEvidence(
     link && !removed ? { id: link.id, kind: "family_child" } : null,
     t("evidence.claim.parents")
   );
-  const partner = snapshot.partnersByFamily
-    .get(tie.familyId)
-    ?.find((entry) => entry.personId === tie.personId);
-  const slot = partner?.slot === 2 ? 2 : 1;
+  const slot = link && relationIn(link, 1) === "step" ? 1 : 2;
   const key = link ? relationKey(link.id, slot) : "";
   return (
     <KinRow
@@ -633,7 +624,7 @@ const StepParentRow = ({
           onChange={(next) => {
             patch({ relations: { ...draft.relations, [key]: next } });
           }}
-          value={draft.relations[key] ?? relationIn(link, slot)}
+          value={draft.relations[key] ?? "step"}
         />
       ) : null}
     </KinRow>
@@ -778,7 +769,7 @@ const UnionBlock = ({ familyId, children }: UnionBlockProps) => {
       <div className={BLOCK}>
         {children}
         {editing ? null : (
-          <div className="@2xl:ps-32">
+          <div className="@2xl:ps-(--row-label)">
             <FamilyLink familyId={familyId} />
           </div>
         )}
@@ -798,43 +789,9 @@ const UnionOf = ({ personId, union, draft, patch, ask }: UnionProps) => {
   const editing = useEditing();
   const labels = useLabels();
   const snapshot = useSnapshot();
-  const stepChildren = useMemo(
-    () => stepChildrenOf(snapshot, personId, union),
+  const { kids, raised, steps } = useMemo(
+    () => unionChildrenOf(snapshot, personId, union),
     [snapshot, personId, union]
-  );
-  // A child with a family of its own elsewhere stands there, not here too:
-  // with the step-parent as a step-child, with the parent among the
-  // children of that union.
-  const [raised, kids, ties] = useMemo(() => {
-    const step = raisedIn(union);
-    const tied = new Map(
-      union.children.flatMap((child) => {
-        const tie = raisedTieOf(snapshot, child);
-        return tie ? [[child.childId, tie] as const] : [];
-      })
-    );
-    return [
-      step.filter((child) => !tied.has(child.childId)),
-      union.children.filter(
-        (child) => !(step.includes(child) || tied.has(child.childId))
-      ),
-      step.flatMap((child) => tied.get(child.childId) ?? []),
-    ];
-  }, [snapshot, union]);
-  // In one order, so a row stays where it is when its switch is pressed.
-  const stepRows = [
-    ...ties.map((tie) => ({ childId: tie.link.childId, tie: tie as StepTie })),
-    ...stepChildren.map((childId) => ({
-      childId,
-      tie: {
-        familyId: union.familyId,
-        link: null,
-        personId,
-        viaParentIds: union.partnerId ? [union.partnerId] : [],
-      } satisfies StepTie,
-    })),
-  ].toSorted(
-    (a, b) => birthSort(snapshot, a.childId) - birthSort(snapshot, b.childId)
   );
   const raisedWords = useRaisedWords(union.familyId);
   const otherSlot = union.slot === 1 ? 2 : 1;
@@ -874,35 +831,39 @@ const UnionOf = ({ personId, union, draft, patch, ask }: UnionProps) => {
       />
     );
   };
+  // Whether the draft takes the person out of a union: nobody is added there.
+  const leaves = (familyId: string): boolean =>
+    (snapshot.partnersByFamily.get(familyId) ?? []).some(
+      (row) =>
+        row.personId === personId && draft.removedPartnerRows.includes(row.id)
+    );
   // A child's relation to the person, and a line where they are the
   // partner's step-child.
-  const kidRow = (child: FamilyChild) => {
+  const kidRow = ({ child, elsewhere }: UnionChildren["kids"][number]) => {
     const own = relationIn(child, union.slot);
+    const gone = draft.removedChildLinks.includes(child.id);
     const stepOfPartner =
       union.partnerId && relationIn(child, otherSlot) === "step" ? (
         <p className="m-0 -mt-1">{t("family.stepOf", { name: partner })}</p>
       ) : null;
     const detail =
       own === "biological" ? undefined : t(`domain:parentRelation.${own}`);
-    // The other families of the person this child grew up in, or could have.
-    const elsewhere = stepTiesOf(snapshot, child.childId).filter(
-      (tie) =>
-        tie.familyId !== union.familyId && tie.viaParentIds.includes(personId)
-    );
     return linkRow(
       child,
       stepOfPartner || elsewhere.length > 0 ? (
         <>
           {stepOfPartner}
-          {elsewhere.map((tie) => (
-            <RaisedWith
-              childId={child.childId}
-              draft={draft}
-              key={tie.familyId}
-              patch={patch}
-              tie={tie}
-            />
-          ))}
+          {elsewhere
+            .filter((tie) => !(gone || leaves(tie.familyId)))
+            .map((tie) => (
+              <RaisedWith
+                childId={child.childId}
+                draft={draft}
+                key={tie.familyId}
+                patch={patch}
+                tie={tie}
+              />
+            ))}
         </>
       ) : null,
       detail
@@ -926,7 +887,7 @@ const UnionOf = ({ personId, union, draft, patch, ask }: UnionProps) => {
       )}
     </div>
   );
-  const hasNested = showChildren || stepRows.length > 0 || raised.length > 0;
+  const hasNested = showChildren || steps.length > 0 || raised.length > 0;
   const evidence = useClaimEvidence(
     left ? null : { id: union.familyId, kind: "family" },
     t("evidence.claim.union", { name: partner })
@@ -983,13 +944,13 @@ const UnionOf = ({ personId, union, draft, patch, ask }: UnionProps) => {
           </KinList>
         </KinGroup>
       ) : null}
-      {stepRows.length > 0 || raised.length > 0 ? (
+      {steps.length > 0 || raised.length > 0 ? (
         <KinGroup nested title={t("family.stepChildren")}>
           <KinList stacked>
             {raised.map((child) =>
               linkRow(child, <p className="m-0 -mt-1">{raisedWords}</p>)
             )}
-            {stepRows.map(({ childId, tie }) => (
+            {steps.map(({ childId, tie }) => (
               <KinRow
                 below={
                   <>
@@ -1052,17 +1013,13 @@ export const PersonKin = ({
     () => unionsOf(snapshot, personId),
     [snapshot, personId]
   );
-  const stepParents = useMemo(
-    () => stepParentsOf(snapshot, personId),
-    [snapshot, personId]
-  );
   const stepTies = useMemo(
     () => stepTiesOf(snapshot, personId),
     [snapshot, personId]
   );
   const stepSiblings = useMemo(
-    () => stepSiblingsOf(snapshot, personId, stepParents, siblings),
-    [snapshot, personId, stepParents, siblings]
+    () => stepSiblingsOf(snapshot, personId, stepTies, siblings),
+    [snapshot, personId, stepTies, siblings]
   );
   // The unions the draft keeps: beside them a child is of another one.
   const kept = unions.filter(

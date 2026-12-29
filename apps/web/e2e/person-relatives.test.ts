@@ -405,6 +405,20 @@ e2e(
   }
 );
 
+// Whoever leaves a union adds nobody to it in the same step.
+e2e("a union being left offers no step-child", async (app) => {
+  const words = t("persons:family.raisedWith", {
+    names: `${JURGEN} und ${RENATE}`,
+  });
+  const page = await openEdit(app, RENATE);
+  await expect(raisedSwitch(page, words)).toBeVisible();
+  await button(
+    page,
+    t("persons:edit.family.leaveUnion", { name: JURGEN })
+  ).click();
+  await expect(raisedSwitch(page, words)).toHaveCount(0);
+});
+
 // A brother or sister is most likely called like the family: a given name
 // alone is offered with the parents' surnames, the father's first.
 e2e("a new sibling is offered the family's surnames", async (app) => {

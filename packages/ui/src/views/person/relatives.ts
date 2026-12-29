@@ -88,7 +88,7 @@ export interface SiblingGroups {
 }
 
 /** Where a birth puts a person in an order; last without a date. */
-export const birthSort = (snapshot: TreeSnapshot, personId: string): number =>
+const birthSort = (snapshot: TreeSnapshot, personId: string): number =>
   birthOf(snapshot, personId)?.dateSortMin ?? Number.MAX_SAFE_INTEGER;
 
 /**
@@ -200,7 +200,7 @@ const unionMetChild = (
 /**
  * The partner's children from their other unions, who are no children of
  * the person: step-children through the union by marriage alone, by birth.
- * A child recorded in the union itself (`raisedIn`) is left out here.
+ * A child recorded in the union itself is left out here (`unionChildrenOf`).
  */
 export const stepChildrenOf = (
   snapshot: TreeSnapshot,
@@ -229,13 +229,6 @@ export const stepChildrenOf = (
     (a, b) => birthSort(snapshot, a) - birthSort(snapshot, b)
   );
 };
-
-/**
- * Children recorded in a union as the step-child of the person: they grew
- * up in it. Those children are left out of `stepChildrenOf`.
- */
-export const raisedIn = (union: Union): FamilyChild[] =>
-  union.children.filter((child) => relationIn(child, union.slot) === "step");
 
 /**
  * How old a child was at the wedding of a union, where the dates tell;
@@ -358,10 +351,11 @@ const hasStepParent = (snapshot: TreeSnapshot, link: FamilyChild): boolean =>
 
 /**
  * What a link says when it only records where a child grew up: with one of
- * its parents and that parent's partner, while it has a family of its own
- * with the same parent elsewhere. `null` for every other link, also for the
- * only one a child has to the parent, which cannot be taken off without
- * taking the child from them.
+ * its parents and that parent's partner, while the family that makes it a
+ * child of that parent is another one. That family is the one without a
+ * step-parent, else the first recorded (ids are in order of time). `null`
+ * for every other link, also for the only one a child has to the parent,
+ * which cannot be taken off without taking the child from them.
  */
 export const raisedTieOf = (
   snapshot: TreeSnapshot,
@@ -377,15 +371,17 @@ export const raisedTieOf = (
   if (!(step && parent)) {
     return null;
   }
-  const hasOwnFamily = (snapshot.familiesByChild.get(link.childId) ?? []).some(
+  const isElsewhere = (snapshot.familiesByChild.get(link.childId) ?? []).some(
     (other) =>
       other.familyId !== link.familyId &&
-      !hasStepParent(snapshot, other) &&
       (snapshot.partnersByFamily.get(other.familyId) ?? []).some(
-        (partner) => partner.personId === parent.personId
-      )
+        (partner) =>
+          partner.personId === parent.personId &&
+          relationIn(other, partner.slot) !== "step"
+      ) &&
+      (!hasStepParent(snapshot, other) || other.id < link.id)
   );
-  return hasOwnFamily
+  return isElsewhere
     ? {
         familyId: link.familyId,
         link,
@@ -414,6 +410,68 @@ export const stepTiesOf = (
   ].toSorted(
     (a, b) => birthSort(snapshot, a.personId) - birthSort(snapshot, b.personId)
   );
+
+export interface UnionChildren {
+  /** Children of the person, with where else each grew up or could have. */
+  kids: { child: FamilyChild; elsewhere: StepTie[] }[];
+  /** Step-children who have no other family with the partner. */
+  raised: FamilyChild[];
+  /** The partner's children by birth: grown up here, or by marriage alone. */
+  steps: { childId: string; tie: StepTie }[];
+}
+
+/**
+ * Who stands under a union on a person's page. A child with a family of
+ * its own elsewhere stands once: with the step-parent as a step-child, with
+ * the parent among the children of that other union. The step-children keep
+ * one order, so a row stays where it is when its switch is pressed.
+ */
+export const unionChildrenOf = (
+  snapshot: TreeSnapshot,
+  personId: string,
+  union: Union
+): UnionChildren => {
+  const { familyId, partnerId, slot } = union;
+  const kids: UnionChildren["kids"] = [];
+  const raised: FamilyChild[] = [];
+  const steps: UnionChildren["steps"] = stepChildrenOf(
+    snapshot,
+    personId,
+    union
+  ).map((childId) => ({
+    childId,
+    tie: {
+      familyId,
+      link: null,
+      personId,
+      viaParentIds: partnerId ? [partnerId] : [],
+    },
+  }));
+  for (const child of union.children) {
+    const { childId } = child;
+    const tie = raisedTieOf(snapshot, child);
+    if (relationIn(child, slot) === "step") {
+      if (tie) {
+        steps.push({ childId, tie });
+      } else {
+        raised.push(child);
+      }
+    } else if (!tie) {
+      const elsewhere = stepTiesOf(snapshot, childId).filter(
+        (other) =>
+          other.familyId !== familyId && other.viaParentIds.includes(personId)
+      );
+      kids.push({ child, elsewhere });
+    }
+  }
+  return {
+    kids,
+    raised,
+    steps: steps.toSorted(
+      (a, b) => birthSort(snapshot, a.childId) - birthSort(snapshot, b.childId)
+    ),
+  };
+};
 
 /**
  * Children of a step-parent who share no parent with the person: step

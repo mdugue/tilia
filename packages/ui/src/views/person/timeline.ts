@@ -10,6 +10,7 @@ import {
   parentsOf,
   partnersOf,
   targetKey,
+  isBiological,
 } from "@urahn/core";
 import type {
   EventParticipant,
@@ -196,8 +197,8 @@ const otherParentOf = (
   childId: string,
   personId: string
 ): string | null => {
-  const byBirth = parentsOf(snapshot, childId).filter(
-    ({ relation }) => relation === "biological" || relation === "unknown"
+  const byBirth = parentsOf(snapshot, childId).filter(({ relation }) =>
+    isBiological(relation)
   );
   const families = new Set(
     byBirth

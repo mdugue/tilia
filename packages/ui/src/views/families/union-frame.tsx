@@ -41,7 +41,7 @@ const END_OMITS = othersThan(UNION_END_TYPES);
 /** The ids of the events the frame shows, which the time below leaves out. */
 export const framedIds = (story: FamilyStory): ReadonlySet<string> =>
   new Set(
-    [story.together?.id, story.start?.id, story.ending?.id].filter(
+    [story.partnership?.id, story.wedding?.id, story.ending?.id].filter(
       (id) => id !== undefined
     )
   );
@@ -74,9 +74,9 @@ export const UnionFacts = ({ story }: { story: FamilyStory }) => {
   const { t } = useTranslation("families");
   const labels = useLabels();
   const snapshot = useSnapshot();
-  const { ending, end, together } = story;
+  const { ending, end, partnership } = story;
   // A union known only from its banns or engagement begins with them.
-  const start = story.start ?? story.marriage;
+  const wedding = story.wedding ?? (partnership ? undefined : story.marriage);
   const deathId = end?.reason === "death" ? end.personId : null;
   const death = deathId ? deathOf(snapshot, deathId) : undefined;
   let endLine = null;
@@ -95,13 +95,13 @@ export const UnionFacts = ({ story }: { story: FamilyStory }) => {
   }
   return (
     <>
-      <Fact empty={!(start ?? together)} label={t("detail.frame.start")}>
-        {together ? (
+      <Fact empty={!(partnership ?? wedding)} label={t("detail.frame.start")}>
+        {partnership ? (
           <span className="block">
-            <EventLine event={together} slot="union-together" />
+            <EventLine event={partnership} slot="union-together" />
           </span>
         ) : null}
-        {start ? <EventLine event={start} slot="union-start" /> : null}
+        {wedding ? <EventLine event={wedding} slot="union-start" /> : null}
       </Fact>
       <Fact empty={!endLine} label={t("detail.frame.end")}>
         {endLine}
@@ -111,7 +111,6 @@ export const UnionFacts = ({ story }: { story: FamilyStory }) => {
 };
 
 interface FrameSlot {
-  key: "together" | "start" | "end";
   event: LifeEvent | undefined;
   /** The kind a new one gets. */
   kind: EventType;
@@ -142,35 +141,27 @@ export const UnionFrame = ({ familyId, story, edits }: UnionFrameProps) => {
   const kinds = unionTypesOf(familyType);
   const named = (type: EventType): string =>
     eventTitle({ customLabel: null, type }, t, familyType);
-  // One recorded start may be either of the two; the other is still open.
-  const onlyTogether =
-    kinds.start === "marriage" && story.start?.type === "partnership";
-  const together = onlyTogether ? story.start : story.together;
-  const start = onlyTogether ? undefined : story.start;
   const title = t("detail.frame.title");
   const slots: FrameSlot[] = [
-    ...(kinds.start === "marriage" || start?.type === "marriage" || together
+    {
+      add: named("partnership"),
+      event: story.partnership,
+      kind: "partnership",
+      omit: START_OMITS,
+    },
+    ...(kinds.start === "marriage" || story.wedding
       ? [
           {
-            add: named("partnership"),
-            event: together,
-            key: "together" as const,
-            kind: "partnership" as const,
+            add: named("marriage"),
+            event: story.wedding,
+            kind: "marriage" as const,
             omit: START_OMITS,
           },
         ]
       : []),
     {
-      add: named(kinds.start),
-      event: start,
-      key: "start",
-      kind: kinds.start,
-      omit: START_OMITS,
-    },
-    {
       add: t("detail.frame.addEnd"),
       event: story.ending,
-      key: "end",
       kind: kinds.end,
       omit: END_OMITS,
     },
@@ -186,7 +177,7 @@ export const UnionFrame = ({ familyId, story, edits }: UnionFrameProps) => {
               <UnionEventRow
                 edits={edits}
                 event={slot.event}
-                key={slot.key}
+                key={slot.event.id}
                 omit={slot.omit}
               />
             ))}
@@ -196,7 +187,7 @@ export const UnionFrame = ({ familyId, story, edits }: UnionFrameProps) => {
           <div className={`flex flex-wrap gap-x-4 ${TIMELINE_INDENT}`}>
             {missing.map((slot) => (
               <Add
-                key={slot.key}
+                key={slot.kind}
                 label={slot.add}
                 onAdd={() => {
                   void change((tx) =>

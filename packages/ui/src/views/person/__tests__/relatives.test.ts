@@ -16,7 +16,6 @@ import {
 import {
   ADULT_YEARS,
   ageAtUnion,
-  raisedIn,
   raisedLink,
   raisedTieOf,
   siblingGroupsOf,
@@ -24,6 +23,7 @@ import {
   stepSiblingsOf,
   stepChildrenOf,
   stepTiesOf,
+  unionChildrenOf,
   unionsOf,
 } from "../relatives";
 
@@ -131,9 +131,31 @@ describe("step relatives", () => {
     const withFather = unionsOf(snapshot, ids.secondWife).find(
       (union) => union.partnerId === ids.father
     );
-    expect(withFather && raisedIn(withFather).map((c) => c.childId)).toEqual([
-      ids.anna,
+    const shown =
+      withFather && unionChildrenOf(snapshot, ids.secondWife, withFather);
+    // Anna, who grew up here, and Karl, by marriage alone, in one order.
+    expect(
+      shown?.steps.map(({ childId, tie }) => [childId, tie.link !== null])
+    ).toEqual([
+      [ids.anna, true],
+      [ids.karl, false],
     ]);
+    expect(shown?.raised).toEqual([]);
+    expect(shown?.kids.map(({ child }) => child.childId)).toEqual([ids.half]);
+    // With her father she stands among the children of his first marriage.
+    const [first, second] = unionsOf(snapshot, ids.father).map((union) =>
+      unionChildrenOf(snapshot, ids.father, union)
+    );
+    expect(
+      first?.kids.map(({ child, elsewhere }) => [
+        child.childId,
+        elsewhere.map((tie) => tie.link !== null),
+      ])
+    ).toEqual([
+      [ids.anna, [true]],
+      [ids.karl, [false]],
+    ]);
+    expect(second?.kids.map(({ child }) => child.childId)).toEqual([ids.half]);
     expect(
       withFather && stepChildrenOf(snapshot, ids.secondWife, withFather)
     ).toEqual([ids.karl]);
@@ -191,6 +213,47 @@ describe("step relatives", () => {
     const snapshot = await store.snapshot();
     const [link] = snapshot.familiesByChild.get(child) ?? [];
     expect(link && raisedTieOf(snapshot, link)).toBeNull();
+  });
+
+  test("a second step-parent is a tie beside a family with the first", async () => {
+    const { store, ids } = await seededStore();
+    const { child, third } = await store.write((tx) => {
+      const paul = addPerson(tx, { name: { given: "Paul" } });
+      addChild(tx, ids.secondFamily, paul, {
+        relationToPartner1: "biological",
+        relationToPartner2: "step",
+      });
+      const wife = addPerson(tx, { name: { given: "Ida" } });
+      return {
+        child: paul,
+        third: addFamily(tx, { partner1Id: ids.father, partner2Id: wife }),
+      };
+    });
+    const before = await store.snapshot();
+    // The father's first wife is offered too; she stays as she is.
+    const open = stepTiesOf(before, child).find(
+      (tie) => tie.familyId === third
+    );
+    expect(open?.link).toBeNull();
+    await store.write((tx) => {
+      addChild(
+        tx,
+        third,
+        child,
+        raisedLink(before, third, child, open?.personId ?? "")
+      );
+    });
+    const snapshot = await store.snapshot();
+    const recorded = stepTiesOf(snapshot, child).filter((tie) => tie.link);
+    expect(recorded.map((tie) => tie.familyId)).toEqual([third]);
+    // The first family stays the one that makes him his father's child.
+    const shown = unionsOf(snapshot, ids.father).flatMap((union) =>
+      unionChildrenOf(snapshot, ids.father, union).kids.filter(
+        (kid) => kid.child.childId === child
+      )
+    );
+    expect(shown).toHaveLength(1);
+    expect(shown[0]?.child.familyId).toBe(ids.secondFamily);
   });
 
   test("a couple before their wedding were a step-family already", async () => {

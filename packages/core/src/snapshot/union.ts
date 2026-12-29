@@ -103,6 +103,14 @@ export const unionEndOf = (
   return isEnd(event) ? event : undefined;
 };
 
+const MARRIAGE_TYPES: readonly EventType[] = ["marriage"];
+
+/** The wedding itself, not what announced it (`marriageOf`). */
+export const weddingOf = (
+  snapshot: TreeSnapshot,
+  familyId: string
+): LifeEvent | undefined => unionEvent(snapshot, familyId, MARRIAGE_TYPES);
+
 /** The wedding of a union: its marriage, else the banns or the engagement. */
 export const marriageOf = (
   snapshot: TreeSnapshot,

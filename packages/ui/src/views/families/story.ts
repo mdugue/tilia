@@ -7,6 +7,7 @@ import {
   unionEndOf,
   unionSinceOf,
   unionStartOf,
+  weddingOf,
 } from "@urahn/core";
 import type { LifeEvent, TreeSnapshot, UnionEndType } from "@urahn/core";
 
@@ -33,11 +34,11 @@ export interface StoryRow {
 
 export interface FamilyStory {
   partnerIds: [string | null, string | null];
+  /** The wedding, else what announced it. */
   marriage: LifeEvent | undefined;
-  /** What the union began with (D-113): its marriage, else its beginning. */
-  start: LifeEvent | undefined;
-  /** The beginning of the partnership, where the start is a wedding. */
-  together: LifeEvent | undefined;
+  /** How the union began (D-113, D-186): as a couple, and by the wedding. */
+  partnership: LifeEvent | undefined;
+  wedding: LifeEvent | undefined;
   /** What it ended with while both lived: divorce, annulment, separation. */
   ending: (LifeEvent & { type: UnionEndType }) | undefined;
   /** What the two were: married, in a civil union, or a couple. */
@@ -92,15 +93,13 @@ const endOfUnion = (
 const bondOf = (
   snapshot: TreeSnapshot,
   familyId: string,
-  start: LifeEvent | undefined
+  wedding: LifeEvent | undefined
 ): UnionBond => {
   const type = snapshot.families.get(familyId)?.type;
   if (type === "civil_union") {
     return "civil";
   }
-  return type === "marriage" || start?.type === "marriage"
-    ? "married"
-    : "together";
+  return type === "marriage" || wedding ? "married" : "together";
 };
 
 const ageAtWedding = (
@@ -154,12 +153,16 @@ export const buildFamilyStory = (
 ): FamilyStory => {
   const partnerIds = partnerSlots(snapshot, familyId);
   const marriage = marriageOf(snapshot, familyId);
-  const began = unionStartOf(snapshot, familyId);
+  const wedding = weddingOf(snapshot, familyId);
+  const bond = bondOf(snapshot, familyId, wedding);
   const ending = unionEndOf(snapshot, familyId);
+  // Years married count from the wedding only: a couple of 1998 whose
+  // wedding has no date was not married since 1998.
+  const began =
+    bond === "together" ? unionStartOf(snapshot, familyId) : wedding;
   const startYear = yearOfEvent(began ?? marriage);
   // The years as a couple count from the first day, not from the wedding.
   const sinceYear = yearOfEvent(unionSinceOf(snapshot, familyId)) ?? startYear;
-  const partnership = partnershipOf(snapshot, familyId);
   const ended = endOfUnion(snapshot, ending, partnerIds, startYear);
   // Whoever only grew up here is no child of the union.
   const childIds = (snapshot.childrenByFamily.get(familyId) ?? [])
@@ -206,7 +209,7 @@ export const buildFamilyStory = (
       ageAtWedding(snapshot, partnerIds[0], marriage),
       ageAtWedding(snapshot, partnerIds[1], marriage),
     ],
-    bond: bondOf(snapshot, familyId, began),
+    bond,
     childIds,
     childSpan:
       births.length > 1 ? Math.max(...births) - Math.min(...births) : null,
@@ -215,9 +218,9 @@ export const buildFamilyStory = (
     ending,
     marriage,
     partnerIds,
+    partnership: partnershipOf(snapshot, familyId),
     rows,
-    start: began,
-    together: partnership?.id === began?.id ? undefined : partnership,
+    wedding,
     years: difference(startYear, ended?.year ?? null),
   };
 };
