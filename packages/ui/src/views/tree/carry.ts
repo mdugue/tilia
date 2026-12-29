@@ -6,9 +6,12 @@ import { PERSON_ATTRIBUTE } from "../../components/person-card";
 import { motionTokens } from "../../lib/css-token";
 import { MOBILE_QUERY } from "../../lib/use-media-query";
 import { currentRoute, paneOf } from "../../state/router";
+import { AT_ONCE, courseOf, hold, setScene } from "./choreography";
 import { pageOf } from "./covers";
-import { boxOf, lift, shapeOf } from "./flight";
-import type { Box, Crossing, Shape } from "./flight";
+import { lift } from "./flight";
+import type { Crossing } from "./flight";
+import { boxOf, shapeOf } from "./shapes";
+import type { Box, Shape } from "./shapes";
 
 /*
  * From one view of the family to another (list, tree, map, time) the
@@ -109,19 +112,19 @@ const beyondIn = (
         look: null,
         part: null,
         tint: "",
+        words: [],
       });
     }
   }
   return beyond;
 };
 
-/** Those of `crossing` who are under `root`, and how they look there. */
-const placesIn = (
-  root: Element,
+/** Those of `crossing` among `persons`, and how they look there. */
+const placesOf = (
+  persons: ReadonlyMap<string, Element>,
   order: readonly string[],
   crossing: Crossing
 ): Map<string, Shape> => {
-  const persons = personsIn(root);
   const places = beyondIn(persons, order);
   for (const [personId, element] of persons) {
     // Reading how somebody looks takes its time: not for who does not fly.
@@ -130,6 +133,42 @@ const placesIn = (
     }
   }
   return places;
+};
+
+/**
+ * The parts of the window that change with the view; `data-lens` names the
+ * variants a part belongs to, where it is there for more than one.
+ */
+const LENS = "[data-lens]";
+
+/** Whoever is chosen, as each view marks them in its own way. */
+const LEAD = `:is([${CARRIES}], [${PERSON_ATTRIBUTE}]):is([aria-current], [data-chosen])`;
+
+/** Everybody flies to their place in the view under `root`, and the rest of it comes along. */
+const arriveIn = (
+  root: Element,
+  order: readonly string[],
+  crossing: Crossing
+): void => {
+  const persons = personsIn(root);
+  const places = placesOf(persons, order, crossing);
+  const lead = [...root.querySelectorAll(LEAD)].map(boxOf).find(inSight);
+  const drawn = [...places.values()].filter(({ part }) => part !== null);
+  const course =
+    drawn.length > 0
+      ? courseOf(
+          drawn.map(({ box }) => box),
+          lead ?? null,
+          window.innerHeight
+        )
+      : AT_ONCE;
+  setScene({
+    course,
+    flying: new Set(drawn.map(({ part }) => part)),
+    persons: persons.values(),
+    view: root.closest(LENS) ?? root,
+  });
+  crossing.land(places, pageOf(root), course.wave);
 };
 
 /** Lifts off whoever is in sight; who is in the air already goes on from there. */
@@ -167,12 +206,6 @@ const forget = (): void => {
   left?.stay();
   left = null;
 };
-
-/**
- * The parts of the window that change with the view; `data-lens` names the
- * variants a part belongs to, where it is there for more than one.
- */
-const LENS = "[data-lens]";
 
 const goesFor = (element: HTMLElement, to: string): boolean =>
   !element.dataset.lens?.split(" ").includes(to);
@@ -285,7 +318,7 @@ const NO_ORDER: readonly string[] = [];
 export const carryWithin = (root: Element): (() => void) => {
   const { crossing } = liftFrom(root, NO_ORDER);
   return () => {
-    crossing.land(placesIn(root, NO_ORDER, crossing), pageOf(root));
+    crossing.land(placesOf(personsIn(root), NO_ORDER, crossing), pageOf(root));
   };
 };
 
@@ -335,21 +368,24 @@ export const useCarried = (
     }
     let stop: (() => void) | undefined;
     let over = false;
-    const patience = setTimeout(crossing.end, PATIENCE_MS);
+    const show = hold(root);
+    const patience = setTimeout(() => {
+      crossing.end();
+      show();
+    }, PATIENCE_MS);
     queueMicrotask(() => {
       if (!over) {
         stop = whenDrawn(root, () => {
           clearTimeout(patience);
-          crossing.land(
-            placesIn(root, order?.current ?? NO_ORDER, crossing),
-            pageOf(root)
-          );
+          arriveIn(root, order?.current ?? NO_ORDER, crossing);
+          show();
         });
       }
     });
     return () => {
       over = true;
       clearTimeout(patience);
+      show();
       stop?.();
     };
   }, [drawing, order]);

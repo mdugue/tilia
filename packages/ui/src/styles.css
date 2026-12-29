@@ -2876,6 +2876,16 @@ html[data-full-view] {
   position: absolute;
   inset-block-start: 0;
   left: 0;
+  font-size: 0.875rem;
+}
+
+/* One word of a name, as high as its letters are. */
+.urahn-flight-word {
+  position: absolute;
+  inset-block-start: 0;
+  left: 0;
+  transform-origin: 0 0;
+  white-space: pre;
 }
 
 /* A dot by itself; a box and a bar bring their own look (`skinOf`). */
@@ -3310,7 +3320,13 @@ html[data-full-view] {
  * it (`flight.ts`); the old one is gone by then.
  */
 .urahn-lens-in {
-  animation: var(--urahn-glide) var(--vt-ease-out) 60ms backwards vt-fade-in;
+  animation: var(--urahn-glide) var(--vt-ease-out) 40ms backwards vt-fade-in;
+
+  /* Not before its persons set off for it. */
+  &[data-held] {
+    opacity: 0;
+    animation: none;
+  }
 }
 
 /* A note about work that is usually over before anyone could read it. */
@@ -5238,7 +5254,7 @@ html[data-reveal-keys] [data-keys]::after {
     stroke-width: 4;
     stroke-linecap: round;
 
-    & > [data-pale] {
+    & [data-pale] {
       stroke: color-mix(
         in srgb,
         var(--ui-foreground) 12%,

@@ -77,6 +77,7 @@ export const UnionNode = ({
         )}
         aria-pressed={selected}
         className={FRAME}
+        data-scene="last"
         onClick={() => {
           selectUnion(selected ? null : union.familyId);
         }}

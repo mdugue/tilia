@@ -1,6 +1,10 @@
+import { useCallback } from "react";
+
 import { tintStyle } from "../family/person-box";
 import type { TintOf } from "../family/tints";
 import { PLACED, useArriving } from "./carry";
+import { LEAVING } from "./glide";
+import { POINT } from "./shapes";
 
 /** One person of many who are drawn in a few strokes. */
 export interface Spot {
@@ -13,40 +17,48 @@ export interface Spot {
 export const dotPath = (dots: readonly Spot[]): string =>
   dots.map(({ x, y }) => `M${x.toFixed(2)} ${y.toFixed(2)}h0`).join("");
 
-const NOBODY: ReadonlySet<string> = new Set();
-
 /**
- * The places of the persons in such a drawing: nothing to see, but they know
- * where to fly (`CARRIES` in `carry.ts`). Of a large one only for those who
- * are on their way to it.
+ * Which dots of a drawing are elements of their own: somebody may fly to them
+ * (`CARRIES` in `carry.ts`), and until they are there nothing is seen of them.
+ * Of a large drawing that is only who is on their way to it.
  */
-export const CarriedDots = ({
+export const useOwnDots = (
+  dots: readonly Spot[]
+): ((spot: Spot) => boolean) => {
+  const arriving = useArriving();
+  const isSmall = dots.length <= PLACED;
+  return useCallback(
+    ({ personId }) => isSmall || arriving.has(personId),
+    [arriving, isSmall]
+  );
+};
+
+/** Dots of their own, drawn like those of a path: a stroke of nearly no length. */
+export const OwnDots = ({
   dots,
-  except = NOBODY,
+  isPale,
+  leaving,
   tintOf,
 }: {
   dots: readonly Spot[];
-  /** Those who are drawn as elements of their own. */
-  except?: ReadonlySet<string>;
-  /** Their colour, in which they leave. */
+  isPale?: (spot: Spot) => boolean;
+  /** Those the next picture does not have. */
+  leaving?: (spot: Spot) => boolean;
   tintOf: TintOf;
-}) => {
-  const arriving = useArriving();
-  return dots
-    .filter(
-      ({ personId }) =>
-        (dots.length <= PLACED || arriving.has(personId)) &&
-        !except.has(personId)
-    )
-    .map(({ personId, x, y }) => (
-      <circle
-        cx={x}
-        cy={y}
+}) =>
+  dots.map((dot) => {
+    const { personId, x, y } = dot;
+    const pale = isPale?.(dot) ?? false;
+    const tint = tintOf(personId);
+    return (
+      <path
+        className={leaving?.(dot) ? LEAVING : undefined}
+        d={`M${x - POINT / 2} ${y}h${POINT}`}
         data-carries={personId}
-        fill="none"
+        data-pale={pale ? "" : undefined}
+        data-stroke={pale ? "pale" : "lit"}
         key={personId}
-        r={1}
-        style={tintStyle(tintOf(personId))}
+        style={{ ...tintStyle(tint), stroke: pale ? undefined : tint }}
       />
-    ));
-};
+    );
+  });

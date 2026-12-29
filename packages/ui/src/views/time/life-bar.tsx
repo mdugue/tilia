@@ -81,7 +81,7 @@ export const LifeBar = ({
       {/* Another element inside than beside: it comes, and does not jump. */}
       <span className="urahn-life-name" key={isInside ? "inside" : "beside"}>
         {faced ? <PersonAvatar personId={personId} size="xs" /> : null}
-        <span>{name}</span>
+        <span data-name="">{name}</span>
         {shown ? <small>{shown}</small> : null}
       </span>
     </HoverCardTrigger>

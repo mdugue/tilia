@@ -14,7 +14,7 @@ import type { BoxDetail } from "../family/person-size";
 import { byTint, useTints } from "../family/tints";
 import type { Tint, TintOf } from "../family/tints";
 import { straightLine } from "../tree-map/lives";
-import { CarriedDots, dotPath } from "../tree/carried-dot";
+import { OwnDots, dotPath, useOwnDots } from "../tree/carried-dot";
 import { LEAVING } from "../tree/glide";
 import { personKey } from "../tree/picture/types";
 import { showInTree, useTreeHref } from "../tree/root";
@@ -43,7 +43,7 @@ const threadsOf = (
 
 /** The dots in the few strokes they are drawn with. */
 const strokesOf = (
-  { dots }: Everyone,
+  dots: readonly Dot[],
   hits: ReadonlySet<string> | null,
   tintOf: TintOf,
   leaving: ReadonlySet<string>
@@ -233,9 +233,16 @@ export const Crowd = ({
     () => (rootId ? straightLine(snapshot, rootId) : NOBODY),
     [snapshot, rootId]
   );
+  const isOwn = useOwnDots(dots);
   const strokes = useMemo(
-    () => strokesOf(crowd, hits, tintOf, leaving),
-    [crowd, hits, tintOf, leaving]
+    () =>
+      strokesOf(
+        dots.filter((dot) => !isOwn(dot)),
+        hits,
+        tintOf,
+        leaving
+      ),
+    [dots, hits, isOwn, tintOf, leaving]
   );
   // Apart from the dots, which change with every year that is played.
   const threads = useMemo(
@@ -297,7 +304,7 @@ export const Crowd = ({
           y={-height * HEADROOM}
         />
         <g className={goes ? LEAVING : undefined} data-enter="">
-          <path d={threads} data-stroke="thread" />
+          <path d={threads} data-scene="lines" data-stroke="thread" />
           <path
             className="urahn-appear"
             d={straight}
@@ -314,8 +321,13 @@ export const Crowd = ({
           {strokes.lit.map(({ d, tint }) => (
             <path d={d} data-stroke="lit" key={tint} style={{ stroke: tint }} />
           ))}
+          <OwnDots
+            dots={dots.filter((dot) => isOwn(dot) && !boxes.has(dot.personId))}
+            isPale={({ personId }) => hits !== null && !hits.has(personId)}
+            leaving={({ personId }) => leaving.has(personKey(personId))}
+            tintOf={tintOf}
+          />
         </g>
-        <CarriedDots dots={dots} except={boxes} tintOf={tintOf} />
       </svg>
       {near.map((dot) => (
         <PersonNear

@@ -361,6 +361,7 @@ export const MapStage = ({
           <canvas
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 size-full"
+            data-scene="last"
             ref={canvas}
           />
           {ready ? children : null}

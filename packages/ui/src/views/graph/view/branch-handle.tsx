@@ -105,6 +105,7 @@ export const BranchHandle = ({
       <TooltipTrigger
         aria-label={t(hidden ? text.expand : text.collapse, { name })}
         className={`${BRANCH_BUTTON} ${text.position} ${SIDE[side]} ${hidden ? BRANCH_CLOSED : BRANCH_OPEN}`}
+        data-scene="last"
         onClick={() => {
           onToggle(hidden);
         }}

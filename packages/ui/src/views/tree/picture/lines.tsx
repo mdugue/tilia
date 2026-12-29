@@ -101,6 +101,7 @@ const LinesView = ({
     <svg
       aria-hidden="true"
       className="urahn-lines pointer-events-none absolute top-0 left-0 size-px overflow-visible"
+      data-scene="lines"
     >
       {ordered.map((line) => (
         <Line

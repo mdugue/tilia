@@ -309,6 +309,28 @@ e2e("whoever goes on before the persons have landed arrives", async (app) => {
   await expect(linkStarting(page, "Berger, Christiana").first()).toBeVisible();
 });
 
+for (const [where, viewport] of [
+  ["on a phone", { height: 780, width: 390 }],
+  ["in a window", { height: 800, width: 1280 }],
+] as const) {
+  e2e(
+    `the list opens ${where} at whoever is chosen`,
+    { viewport },
+    async (app) => {
+      const { page } = app;
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      const sabine = `/family/graph/${app.demo.personId(SABINE)}`;
+      await openRoute(app, sabine, t("shell:nav.family"));
+      await expect(linkStarting(page, SABINE).first()).toBeVisible();
+      await byRole(page, "radio", t("shell:tree.modes.list")).click();
+      const line = page.locator("[data-carries][data-chosen]");
+      await expect(line).toBeInViewport({ ratio: 0.99 });
+      await expect(page.locator("[data-flies]")).toHaveCount(0);
+      await expect(line).toContainText("Wolf, Sabine");
+    }
+  );
+}
+
 e2e("persons fly from the list to its families", async (app) => {
   const { page } = app;
   await page.emulateMedia({ reducedMotion: "no-preference" });

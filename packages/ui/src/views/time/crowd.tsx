@@ -10,7 +10,8 @@ import { useTranslation } from "../../i18n";
 import { useHits, usePale } from "../family/lit";
 import { byTint } from "../family/tints";
 import type { Tint, TintOf } from "../family/tints";
-import { CarriedDots, dotPath } from "../tree/carried-dot";
+import { OwnDots, dotPath, useOwnDots } from "../tree/carried-dot";
+import type { Spot } from "../tree/carried-dot";
 import { useTreeHref } from "../tree/root";
 import { AROUND_CROWD, DOT, EDGE } from "./layout";
 import type { CrowdLayout, Dot } from "./layout";
@@ -24,16 +25,19 @@ const DotsView = ({
   tintOf: TintOf;
 }) => {
   const hits = useHits();
-  const isLit = ({ personId }: Dot) => !hits || hits.has(personId);
+  const isPale = ({ personId }: Spot) => hits !== null && !hits.has(personId);
+  const isOwn = useOwnDots(dots);
+  const many = dots.filter((dot) => !isOwn(dot));
   return (
     <>
-      <path d={dotPath(dots.filter((dot) => !isLit(dot)))} data-pale="" />
-      {byTint(dots.filter(isLit), ({ personId }) => tintOf(personId)).map(
-        ({ items, tint }) => (
-          <path d={dotPath(items)} key={tint} style={{ stroke: tint }} />
-        )
-      )}
-      <CarriedDots dots={dots} tintOf={tintOf} />
+      <path d={dotPath(many.filter(isPale))} data-pale="" />
+      {byTint(
+        many.filter((dot) => !isPale(dot)),
+        ({ personId }) => tintOf(personId)
+      ).map(({ items, tint }) => (
+        <path d={dotPath(items)} key={tint} style={{ stroke: tint }} />
+      ))}
+      <OwnDots dots={dots.filter(isOwn)} isPale={isPale} tintOf={tintOf} />
     </>
   );
 };
@@ -127,7 +131,10 @@ export const Crowd = ({
             <Dots dots={dots} tintOf={tintOf} />
           </g>
         </svg>
-        <span style={below ? { insetInlineStart: EDGE } : side}>
+        <span
+          data-scene="last"
+          style={below ? { insetInlineStart: EDGE } : side}
+        >
           {count}
           <ChevronDownIcon aria-hidden="true" />
         </span>

@@ -1,6 +1,6 @@
 # ADR 025: From one view of the family to the next
 
-Status: accepted (2026-12-27); replaces the three beats of ADR 023 and, between the lenses, the view transition of ADR 009
+Status: accepted (2026-12-27); what flies and in which order is now ADR 026; replaces the three beats of ADR 023 and, between the lenses, the view transition of ADR 009
 
 ## Context
 

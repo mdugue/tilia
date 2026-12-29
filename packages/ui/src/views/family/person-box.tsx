@@ -54,7 +54,7 @@ export const PersonBox = ({
       />
       <span className="flex min-w-0 flex-1 flex-col">
         <Morph at={at} part="title">
-          <span className="urahn-card-name">
+          <span className="urahn-card-name" data-name="">
             {detail === "called" ? labels.called(personId) : name}
           </span>
         </Morph>

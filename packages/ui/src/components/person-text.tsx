@@ -86,7 +86,9 @@ export const PersonTextView = ({
 }: PersonTextViewProps) => (
   <span className={`flex min-w-0 items-center gap-1.5 ${className}`}>
     <Morph at={morph} part="title">
-      <span className="min-w-0 truncate font-medium">{name}</span>
+      <span className="min-w-0 truncate font-medium" data-name="">
+        {name}
+      </span>
     </Morph>
     <DatesLine className="shrink-0" sex={sex} text={facts} />
   </span>

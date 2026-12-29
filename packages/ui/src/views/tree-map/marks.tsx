@@ -11,7 +11,7 @@ import type { Playhead } from "../../lib/playhead";
 import { tintStyle } from "../family/person-box";
 import { byTint, useTints } from "../family/tints";
 import type { Tint, TintOf } from "../family/tints";
-import { CarriedDots, dotPath } from "../tree/carried-dot";
+import { OwnDots, dotPath, useOwnDots } from "../tree/carried-dot";
 import type { Spot } from "../tree/carried-dot";
 import { clustersOf, whereAt } from "./lives";
 import type { Cluster, Gathering, Life } from "./lives";
@@ -88,10 +88,13 @@ const ringsOf = (
  * in the same colours; one lies around the other like the rings of a tree.
  */
 const Crowd = ({
+  faces,
   personIds,
   tintOf,
   room,
 }: {
+  /** Those who stand in front of it with their face. */
+  faces: readonly string[];
   personIds: readonly string[];
   tintOf: TintOf;
   room: number;
@@ -102,6 +105,9 @@ const Crowd = ({
     [personIds, tintOf, room]
   );
   const dots = useMemo(() => rings.flatMap((ring) => ring.dots), [rings]);
+  const isOwn = useOwnDots(dots);
+  // Under a face there is no dot to fly to.
+  const isAlone = (dot: Spot) => isOwn(dot) && !faces.includes(dot.personId);
   return (
     <svg
       aria-hidden="true"
@@ -112,12 +118,12 @@ const Crowd = ({
     >
       {rings.map((ring) => (
         <path
-          d={dotPath(ring.dots)}
+          d={dotPath(ring.dots.filter((dot) => !isAlone(dot)))}
           key={ring.tint}
           style={{ stroke: ring.tint }}
         />
       ))}
-      <CarriedDots dots={dots} tintOf={tintOf} />
+      <OwnDots dots={dots.filter(isAlone)} tintOf={tintOf} />
     </svg>
   );
 };
@@ -186,9 +192,14 @@ const PlaceMark = ({
           value={`place:${main.placeId}`}
         >
           {crowded ? (
-            <Crowd tintOf={tintOf} personIds={personIds} room={room} />
+            <Crowd
+              faces={faces}
+              personIds={personIds}
+              room={room}
+              tintOf={tintOf}
+            />
           ) : null}
-          <span className="urahn-map-chip">
+          <span className="urahn-map-chip" data-scene="last">
             <span className="max-w-44 truncate">{name}</span>
             {personIds.length > 1 ? (
               <span className="urahn-map-count">
