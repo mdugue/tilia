@@ -7,6 +7,7 @@ The paper world of the version pictures as code: small landscapes of cut paper w
 | `app-*` | the empty pages and the welcome of the app (`packages/ui/src/assets/paper`), transparent with their shadow |
 | `ahnenschwund`, `centimorgan`, `cousin2`, `faecher`, `forms`, `kekule` | the drawings of the lexicon (`apps/site/public/lexicon`) |
 | `add-relatives`, `backup`, `kinship`, `open-gedcom`, `views` | opening and thumbnail of the tutorials (`apps/video/public/paper`) |
+| `0.7.0` | the picture at the top of a version (`apps/site/public/heroes`), 1920 × 1200 |
 
 No picture holds a word: one rendering serves all five languages. The scenes of the lexicon write beside their picture where the words belong (`<name>.json`, shares of width and height), and the page sets them as text.
 
