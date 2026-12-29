@@ -311,9 +311,7 @@ export const fr: SiteText = {
         requirement: "Pour les Mac avec puce Apple et avec processeur Intel",
         steps: [
           "Ouvrez le fichier téléchargé et faites glisser Urahn dans le dossier Applications.",
-          "Lancez Urahn. macOS indique qu’il n’a pas pu vérifier l’app. Fermez le message avec « OK ».",
-          "Ouvrez Réglages Système, allez dans « Confidentialité et sécurité » et cliquez plus bas sur « Ouvrir quand même » à côté d’Urahn.",
-          "Jusqu’à macOS 14, il existe un chemin plus court : clic droit sur Urahn, puis « Ouvrir ».",
+          "Lancez Urahn. La première fois, macOS demande si vous voulez ouvrir une app téléchargée sur Internet. Cliquez sur « Ouvrir ».",
         ],
         stepsTitle: "Lancer Urahn pour la première fois",
       },
@@ -331,9 +329,9 @@ export const fr: SiteText = {
     },
     intro:
       "Urahn est en bêta. Vous pouvez travailler avec, mais des choses changent encore. Enregistrez donc votre arbre dans un fichier de temps en temps.",
+    signed:
+      "L’app pour Mac est signée auprès d’Apple, et Apple l’a contrôlée automatiquement contre les logiciels malveillants. Dans le Microsoft Store, Microsoft a vérifié et signé Urahn.",
     title: "Télécharger Urahn",
-    unsigned:
-      "La bêta pour Mac n’est pas encore signée auprès d’Apple, macOS demande donc une confirmation au premier lancement. Les étapes figurent sous le téléchargement. Dans le Microsoft Store, Microsoft a vérifié et signé Urahn.",
   },
   explainers: {
     ahnentafel: {
@@ -918,12 +916,13 @@ export const fr: SiteText = {
             parts: [
               {
                 kind: "text",
-                text: "macOS demande donc une confirmation au premier lancement. Les étapes se trouvent sur la page d’accueil, sous le téléchargement. Sous Windows, seul le programme d’installation hors du Store affiche un avertissement ; Urahn depuis le Microsoft Store est signé par Microsoft.",
+                text: "Cliquez sur « Informations complémentaires », puis sur « Exécuter quand même », ou installez Urahn depuis le Microsoft Store. Il y est signé par Microsoft et le message n’apparaît pas. L’app pour Mac est signée auprès d’Apple.",
               },
             ],
-            short: "La bêta pour Mac n’est pas encore signée auprès d’Apple.",
+            short:
+              "Le programme d’installation hors du Store n’est pas signé, Windows demande donc une confirmation avant l’installation.",
             title:
-              "Pourquoi macOS affiche-t-il un avertissement à l’installation ?",
+              "Pourquoi Windows affiche-t-il un avertissement pour le programme d’installation ?",
           },
           {
             parts: [

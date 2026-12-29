@@ -92,15 +92,9 @@ It takes a paid membership in the Apple Developer Program, and the certificate c
 
 The certificate belongs to the account and not to the app: no App ID has to be registered at Apple for it, and it does not depend on `identifier` in `tauri.conf.json`.
 
-### With the first signed release
+### Renewing the certificate
 
-These texts still say that the Mac app is not signed. They change together with that release, not before, in all five languages (`apps/site/src/content/{de,en,es,fr,pt}.ts`):
-
-- `download.guides.mac.steps`: the steps through System Settings go, dragging the app into "Applications" stays.
-- `download.unsigned`: the sentence about the Mac beta.
-- the question "Warum warnt macOS bei der Installation?" and its counterparts.
-
-The first signed version also needs its line for users in "Neu in Urahn".
+The certificate runs out on 28 January 2028 (membership: every December). Make a new one before that, steps 1 to 3 and the first two secrets again. Versions already released go on starting, because their signatures carry a time stamp; only new builds need the new certificate.
 
 ## Updates
 
