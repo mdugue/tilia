@@ -66,8 +66,12 @@ const RepositoryForm = ({
     setDraft((current) => ({ ...current, ...changes }));
   };
 
-  const store = async () =>
-    await run(
+  // A second press while the tree is read again would make it twice.
+  const [busy, setBusy] = useState(false);
+
+  const store = async () => {
+    setBusy(true);
+    const id = await run(
       async () =>
         await mutate((tx) => {
           if (repository) {
@@ -77,6 +81,9 @@ const RepositoryForm = ({
           return addRepository(tx, valuesOf(draft));
         })
     );
+    setBusy(false);
+    return id;
+  };
   const save = async () => {
     const id = await store();
     if (id) {
@@ -120,6 +127,8 @@ const RepositoryForm = ({
   return (
     <form
       className="flex flex-col gap-4"
+      // "www.archiv.de" from a file is kept as it is, and blocks nothing.
+      noValidate
       onSubmit={(event) => {
         event.preventDefault();
         void save();
@@ -194,7 +203,7 @@ const RepositoryForm = ({
         </Button>
       ) : null}
       <DialogFooter
-        canSubmit={draft.name.trim() !== ""}
+        canSubmit={!busy && draft.name.trim() !== ""}
         onDelete={
           repository
             ? () => {

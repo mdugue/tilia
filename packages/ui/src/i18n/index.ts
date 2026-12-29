@@ -91,9 +91,16 @@ const addBundle = (locale: Locale, bundle: Bundle): void => {
   }
 };
 
+/** The language asked for last: one that loads longer must not win over it. */
+let wanted: Locale = SOURCE_LOCALE;
+
 const applyLocale = async (locale: Locale): Promise<void> => {
+  wanted = locale;
   if (!i18n.hasResourceBundle(locale, "common")) {
     addBundle(locale, await loadBundle(locale));
+  }
+  if (wanted !== locale) {
+    return;
   }
   await i18n.changeLanguage(locale);
   globalThis.document?.documentElement.setAttribute("lang", locale);

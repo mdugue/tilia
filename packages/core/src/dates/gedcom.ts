@@ -1,4 +1,4 @@
-import { bodyToString, parseCanonicalBody } from "./canonical";
+import { bodyToString, fromCanonical, toCanonical } from "./canonical";
 import { parseDate } from "./parse";
 import type { DateBody, DatePoint, HistoricalDate } from "./types";
 
@@ -30,12 +30,10 @@ const toGedcom551 = (date: DateBody): { value: string; phrase?: string } => {
 
 const toGedcom7 = (date: DateBody): { value: string; phrase?: string } => {
   const value = bodyToString(date, "7.0");
-  if (date.phrase !== undefined) {
-    return { phrase: date.phrase, value };
+  if (hasDualYear(date)) {
+    return { phrase: toCanonical(date), value };
   }
-  return hasDualYear(date)
-    ? { phrase: bodyToString(date, "canonical"), value }
-    : { value };
+  return date.phrase === undefined ? { value } : { phrase: date.phrase, value };
 };
 
 /**
@@ -49,8 +47,9 @@ const toGedcom7 = (date: DateBody): { value: string; phrase?: string } => {
  *
  * 7.0: calendar keywords ("JULIAN", "FRENCH_R", "HEBREW"), "BCE", and the
  * phrase always separately, for the PHRASE substructure. GEDCOM 7 has no
- * dual years, so the value carries the New Style year and, unless the date
- * has its own phrase, the double-dated original becomes the phrase.
+ * dual years, so the value carries the New Style year and the double-dated
+ * original becomes the phrase, followed by the date's own one in
+ * parentheses: "11 FEB 1731/32 (Old Style)".
  */
 export const toGedcom = (
   date: HistoricalDate,
@@ -66,9 +65,9 @@ export const toGedcom = (
 
 /** Undoes the dual-year phrase that `toGedcom` writes for GEDCOM 7. */
 const restoreDualYear = (value: string, phrase: string): DateBody | null => {
-  const original = parseCanonicalBody(phrase);
+  const original = fromCanonical(phrase);
   const matches =
-    original !== null &&
+    original.kind !== "text" &&
     hasDualYear(original) &&
     bodyToString(original, "7.0") === value;
   return matches ? original : null;

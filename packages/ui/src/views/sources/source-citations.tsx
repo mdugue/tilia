@@ -64,6 +64,7 @@ import { RecordLink, useRecordWording } from "./record-link";
 import { describeRecord, groupProved } from "./record-ref";
 import type { ProvedClaim } from "./record-ref";
 import type { SourceScans } from "./use-source-scans";
+import { webAddressOf } from "./web-address";
 
 /** What a citation holds itself, as the fields of its row. */
 export interface CitationFields {
@@ -555,6 +556,7 @@ const CitationRow = memo(
       fields.transcriptionStatus === "manual" ||
       fields.url.trim() === "" ||
       fields.note.trim() === "";
+    const address = webAddressOf(fields.url);
 
     return (
       <li
@@ -629,14 +631,18 @@ const CitationRow = memo(
                 />
               ) : (
                 <Value>
-                  <a
-                    className="text-primary hover:underline"
-                    href={fields.url}
-                    rel="noopener noreferrer"
-                    target="_blank"
-                  >
-                    {fields.url}
-                  </a>
+                  {address ? (
+                    <a
+                      className="text-primary hover:underline"
+                      href={address}
+                      rel="noopener noreferrer"
+                      target="_blank"
+                    >
+                      {fields.url}
+                    </a>
+                  ) : (
+                    fields.url
+                  )}
                 </Value>
               )}
             </OptionalFact>

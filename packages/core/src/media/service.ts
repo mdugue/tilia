@@ -193,7 +193,9 @@ export const importMedia = async (
   return { deduplicated: false, mediaId, sha256: staged.sha256 };
 };
 
-const waitingKey = (path: string): string => fileNameOfPath(path).toLowerCase();
+/** A Mac hands out "ü" as "u" and its dots; the file may name it as one. */
+const waitingKey = (path: string): string =>
+  fileNameOfPath(path).toLowerCase().normalize("NFC");
 
 /** The items that wait for a file, by the name of that file. */
 export type WaitingMedia = Map<string, string[]>;

@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
   closeView,
+  fitView,
   freeFrame,
   homeView,
   keepIn,
@@ -105,6 +106,26 @@ describe("homeView", () => {
   test("leaves no empty room at an edge while content lies past the other", () => {
     const view = homeView(PEDIGREE, PEDIGREE_HOME, FRAME, 1, PADDING);
     expect(onScreen(PEDIGREE, view).left).toBeCloseTo(PADDING);
+  });
+});
+
+describe("fitView", () => {
+  const limits = { max: 1, min: 0.05 };
+
+  test("shows all of it", () => {
+    const { x, zoom } = fitView(PEDIGREE, FRAME, limits, PADDING);
+    expect(PEDIGREE.left * zoom + x).toBeGreaterThanOrEqual(PADDING);
+    expect(PEDIGREE.right * zoom + x).toBeLessThanOrEqual(
+      FRAME.width - PADDING
+    );
+  });
+
+  test("shows the middle of what no zoom allowed shows whole", () => {
+    const wide = { bottom: 1000, left: 0, right: 30_000, top: 0 };
+    const { x, y, zoom } = fitView(wide, FRAME, limits, PADDING);
+    expect(zoom).toBe(limits.min);
+    expect((FRAME.width / 2 - x) / zoom).toBeCloseTo(15_000);
+    expect((FRAME.height / 2 - y) / zoom).toBeCloseTo(500);
   });
 });
 

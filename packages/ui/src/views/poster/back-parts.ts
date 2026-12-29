@@ -306,6 +306,11 @@ const factLines = (
   if (shortened) {
     kept.splice(-LAST_FACTS, 0, [LEFT_OUT]);
   }
+  // Still too long by a single endless fact: the longest ends early.
+  while (kept.flat().length > MOST_LIFE_LINES) {
+    const [longest = []] = kept.toSorted((a, b) => b.length - a.length);
+    longest.splice(-2, 2, `${longest.at(-2)}${LEFT_OUT}`);
+  }
   return kept.flat();
 };
 

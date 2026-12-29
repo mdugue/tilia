@@ -165,6 +165,25 @@ describe("the back's panels", () => {
     expect(entry?.lines.slice(-3)).toEqual(["…", "3 Kinder", "† 1870"]);
   });
 
+  test("one endless fact keeps no later life off the back", () => {
+    const long = Array.from({ length: 200 }, (_, at) => `Beruf${at}`).join(" ");
+    const [first, ...others] = entries(4);
+    const lives = {
+      ...part(4, false),
+      entries: first
+        ? [{ ...first, lines: ["* 1801", long, "† 1870"] }, ...others]
+        : [],
+    };
+    const content = back(5, { lives });
+    const placed = placeBack(content, PANELS, A4, measure);
+    expect(countsOf(content, placed).lives).toEqual({ held: 4, of: 4 });
+    const told = placed.lives?.entries[0]?.lines ?? [];
+    expect(told).toHaveLength(9);
+    expect(told[0]).toBe("* 1801");
+    expect(told.at(-2)).toEndWith("…");
+    expect(told.at(-1)).toBe("† 1870");
+  });
+
   test("someone in many panels keeps a readable name, their squares below it", () => {
     const squares = "A1, B1, C1, D1, E1, F1, G1, H1, I1";
     const content = back(3);

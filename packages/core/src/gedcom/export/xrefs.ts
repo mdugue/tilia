@@ -59,6 +59,8 @@ const isExcludedFamily = (
 export interface XrefTable {
   xrefs: Record<XrefKind, Map<string, string>>;
   used: Set<string>;
+  /** The number the search for a free xref goes on from, per kind. */
+  next: Map<XrefKind, number>;
   excluded: Set<string>;
 }
 
@@ -82,10 +84,11 @@ const withoutExcluded = <T extends XrefRow>(
 /** Next free generated xref of a kind: I1, I2, ... */
 export const nextXref = (table: XrefTable, kind: XrefKind): string => {
   const prefix = PREFIXES[kind];
-  for (let index = 1; ; index += 1) {
+  for (let index = table.next.get(kind) ?? 1; ; index += 1) {
     const candidate = `@${prefix}${index}@`;
     if (!table.used.has(candidate)) {
       table.used.add(candidate);
+      table.next.set(kind, index + 1);
       return candidate;
     }
   }
@@ -119,6 +122,7 @@ export const allocateXrefs = (
 ): XrefTable => {
   const table: XrefTable = {
     excluded: new Set(),
+    next: new Map(),
     used: new Set(),
     xrefs: {
       family: new Map(),

@@ -309,7 +309,10 @@ const familyFields = (
       return other === null || !withPartner.has(other);
     });
     for (const kid of alone) {
-      visit(kid, depth + 1, branch ?? kid);
+      // A child of the person's own child has its field under that one.
+      if (!seen.has(kid)) {
+        visit(kid, depth + 1, branch ?? kid);
+      }
     }
     if (alone.length === 0 && partners.length === 0 && kids.length === 0) {
       slots += 1;

@@ -335,6 +335,18 @@ export const openTreeStore = async (
     return rows;
   };
 
+  let lastTurn: Promise<unknown> = Promise.resolve();
+  /**
+   * Undoes and redoes one after the other. Two at once would take the same
+   * action for the latest, and the second would note the state the first
+   * has already gone back to as the one to redo: the change would be gone.
+   */
+  const inTurn = async (step: () => Promise<boolean>): Promise<boolean> => {
+    const turn = lastTurn.then(step);
+    lastTurn = turn.catch(() => null);
+    return await turn;
+  };
+
   const undoStep = async (
     transactionId: string,
     time: number
@@ -353,7 +365,7 @@ export const openTreeStore = async (
     ];
   };
 
-  const undo: TreeStore["undo"] = async (steps = 1) => {
+  const undoLatest = async (steps: number): Promise<boolean> => {
     const latest = await adapter.query({
       params: [steps],
       sql: `SELECT DISTINCT transaction_id FROM change_log
@@ -389,7 +401,7 @@ export const openTreeStore = async (
     return rows.length > 0;
   };
 
-  const redo: TreeStore["redo"] = async () => {
+  const redoEarliest = async (): Promise<boolean> => {
     const earliest = await adapter.query({
       sql: "SELECT min(transaction_id) FROM change_log WHERE undone_at IS NOT NULL",
     });
@@ -474,16 +486,17 @@ export const openTreeStore = async (
     rebuildSearchIndex: async () => {
       await adapter.batch(rebuildSearchStatements());
     },
+    redo: async () => await inTurn(redoEarliest),
     search: async (input, searchOptions) =>
       await searchTree(adapter, input, searchOptions),
     history,
     isInEffect,
-    redo,
     redoDepth,
     rows: async () => await loadRows(db),
     snapshot: async () => await loadSnapshot(db),
     stepsAfter,
-    undo,
+    undo: async (steps = 1) =>
+      await inTurn(async () => await undoLatest(steps)),
     undoDepth,
     write,
   };

@@ -110,10 +110,15 @@ export const beginMerge = async (file: PickedFile): Promise<boolean> => {
   if (!(await mayLeaveProject())) {
     return false;
   }
+  const { store } = useApp.getState();
   const [{ family, incoming }, bases] = await Promise.all([
     readToMerge(file),
     storedMergeBases(),
   ]);
+  if (useApp.getState().store !== store) {
+    // Another project was opened meanwhile: the file was not meant for it.
+    return false;
+  }
   useMerging.setState({
     imported: null,
     merging: {

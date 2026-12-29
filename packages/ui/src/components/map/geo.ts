@@ -8,6 +8,16 @@ export interface Coordinates {
   approximate: boolean;
 }
 
+const MAX_LAT = 90;
+const MAX_LNG = 180;
+
+/** A file may name a place beyond the poles: that is nowhere on a map. */
+export const isOnEarth = ({
+  lat,
+  lng,
+}: Pick<Coordinates, "lat" | "lng">): boolean =>
+  Math.abs(lat) <= MAX_LAT && Math.abs(lng) <= MAX_LNG;
+
 /**
  * Where a place is: its own coordinates, else those of the nearest
  * enclosing place (a farm without coordinates is shown at its village).
@@ -17,7 +27,7 @@ export const coordinatesOf = (
   placeId: string | null | undefined
 ): Coordinates | null => {
   for (const { id, lat, lng } of placeId ? placeChain(snapshot, placeId) : []) {
-    if (lat !== null && lng !== null) {
+    if (lat !== null && lng !== null && isOnEarth({ lat, lng })) {
       return { approximate: id !== placeId, lat, lng };
     }
   }

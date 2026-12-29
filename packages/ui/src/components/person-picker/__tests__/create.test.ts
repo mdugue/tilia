@@ -31,6 +31,14 @@ test("a name with geb. gives the birth name first and the married name", () => {
     { given: "Marie", surname: "Martin", type: "birth" },
     { given: "Marie", surname: "Dupont", type: "married" },
   ]);
+  // With a comma or in brackets, as it is written just as often.
+  for (const text of [
+    "Maria Schröder, geb. Müller",
+    "Maria Schröder (geb. Müller)",
+    "Schröder, Maria (geborene Müller)",
+  ]) {
+    expect(namesFromText(text)).toEqual([born, married]);
+  }
   expect(namesFromText("Anna Wolf")).toEqual([
     { given: "Anna", surname: "Wolf" },
   ]);

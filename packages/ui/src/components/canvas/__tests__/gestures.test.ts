@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
   coastStep,
+  isLetGo,
   keepAtEdges,
   keepInView,
   rowStep,
@@ -122,6 +123,17 @@ describe("wheelZoomFactor", () => {
     expect(wheelZoomFactor(wheel({ deltaY: -900 }))).toBeCloseTo(1.2);
     expect(wheelZoomFactor(wheel({ deltaY: -4 }))).toBeGreaterThan(1.05);
     expect(wheelZoomFactor(wheel({ deltaY: 0 }))).toBe(1);
+  });
+});
+
+describe("isLetGo", () => {
+  test("a mouse without a button holds nobody any more", () => {
+    expect(isLetGo({ buttons: 0, pointerType: "mouse" })).toBe(true);
+    expect(isLetGo({ buttons: 1, pointerType: "mouse" })).toBe(false);
+  });
+
+  test("a finger on the glass is never let go", () => {
+    expect(isLetGo({ buttons: 0, pointerType: "touch" })).toBe(false);
   });
 });
 

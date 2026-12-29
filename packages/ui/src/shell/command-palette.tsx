@@ -79,6 +79,7 @@ import {
 import type { Route } from "../state/router";
 import { nameScriptPreference, themePreference } from "../state/settings";
 import { openNewPerson, openPalette, useUi } from "../state/ui";
+import { mediaTitleOf } from "../views/media/thumb";
 import { useRecordWording } from "../views/sources/record-link";
 import { describeRecord } from "../views/sources/record-ref";
 import { openExport } from "./export-dialog";
@@ -142,7 +143,10 @@ const useRecentEntries = (query: string): Entry[] => {
         (snapshot.partnersByFamily.get(id) ?? [])
           .map((partner) => labels.person(partner.personId, "short"))
           .join(" ∞ ") || t("common:unnamed"),
-      media: (id) => snapshot.media.get(id)?.title ?? t("common:unnamed"),
+      media: (id) => {
+        const item = snapshot.media.get(id);
+        return item ? mediaTitleOf(item) : t("common:unnamed");
+      },
       person: (id) => labels.person(id, "surname-first"),
       place: (id) => labels.place(id),
       source: (id) => snapshot.sources.get(id)?.title ?? t("common:unnamed"),

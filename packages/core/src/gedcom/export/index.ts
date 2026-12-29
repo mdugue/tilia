@@ -140,7 +140,11 @@ export const exportGedcom = (
     ...extraRecords,
   ];
   const body = options.excludeLiving
-    ? withoutUnreached(ctx, all, sharedNotes)
+    ? withoutUnreached(ctx, all, {
+        foreign: extraRecords,
+        header: headerRecord(ctx, all, submitter.pointer),
+        sharedNotes,
+      })
     : all;
   if (options.version === "7.0") {
     modernTags(body);

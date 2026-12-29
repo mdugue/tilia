@@ -60,6 +60,9 @@ describe("kinship terms", () => {
     [3, 1, "M", "Großonkel", "great-uncle"],
     [2, 3, "M", "Neffe 2. Grades", "first cousin once removed"],
     [3, 0, "F", "Urgroßmutter", "great-grandmother"],
+    [4, 0, "F", "Ururgroßmutter", "great-great-grandmother"],
+    [5, 1, "M", "Ururgroßonkel", "3rd great-uncle"],
+    [0, 4, "M", "Ururenkel", "great-great-grandson"],
     [5, 0, "M", "3×-Urgroßvater", "3rd great-grandfather"],
     [1, 1, "M", "Bruder", "brother"],
     [0, 2, "F", "Enkelin", "granddaughter"],
@@ -81,6 +84,8 @@ describe("approximate dates", () => {
   test.each([
     ["um 1702", "ABT 1702"],
     ["vor 3. Mai 1768", "BEF 3 MAY 1768"],
+    ["vor dem 3. Mai 1768", "BEF 3 MAY 1768"],
+    ["nach dem 3. Mai 1768", "AFT 3 MAY 1768"],
     ["zwischen 1740 und 1742", "BET 1740 AND 1742"],
     ["errechnet 1706", "CAL 1706"],
     ["nach 1788", "AFT 1788"],
@@ -115,6 +120,17 @@ describe("approximate dates", () => {
       year: 1768,
     });
     expect(before && sortRange(before).min.year).toBe(1743);
+  });
+
+  test("writes the days in British English, as the rest of the site", () => {
+    const { markup } = widgetView(
+      "dates",
+      { date: "before 3 May 1768" },
+      glossaryEn.widgets.dates,
+      "en",
+      2026
+    );
+    expect(markup).toContain("between 4 May 1743 and 2 May 1768");
   });
 
   test("reads nothing it does not understand", () => {

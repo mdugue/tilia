@@ -167,10 +167,9 @@ const groupBySeverity = (
     severity,
   })).filter((group) => group.issues.length > 0);
 
-const worstRank = (group: IssueGroup): number =>
-  Math.min(
-    ...group.issues.map((issue) => rank(SEVERITY_ORDER, issue.severity))
-  );
+/** How bad the worst finding is; it stands first in its group. */
+const worstRank = ({ issues: [worst] }: IssueGroup): number =>
+  worst ? rank(SEVERITY_ORDER, worst.severity) : SEVERITY_ORDER.size;
 
 const groupByPerson = (
   issues: readonly SanityIssue[],
@@ -204,10 +203,18 @@ export const groupIssues = (
   mode: GroupMode,
   nameOf: NameOf,
   locale = "de"
-): IssueGroup[] =>
-  mode === "severity"
-    ? groupBySeverity(issues, nameOf, locale)
-    : groupByPerson(issues, nameOf, locale);
+): IssueGroup[] => {
+  // Sorting thousands of findings asks for each name many times.
+  const names = new Map<string, string>();
+  const nameOnce: NameOf = (personId) => {
+    const name = names.get(personId) ?? nameOf(personId);
+    names.set(personId, name);
+    return name;
+  };
+  return mode === "severity"
+    ? groupBySeverity(issues, nameOnce, locale)
+    : groupByPerson(issues, nameOnce, locale);
+};
 
 export type ListRow =
   | { kind: "lead"; key: string }

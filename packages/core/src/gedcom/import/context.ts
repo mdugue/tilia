@@ -1,3 +1,5 @@
+import { fromGedcom } from "../../dates";
+import type { HistoricalDate } from "../../dates";
 import { uuidv7 } from "../../ids";
 import {
   citationLinks,
@@ -30,6 +32,7 @@ import { toExtension } from "../shared/extensions.ts";
 import { countKept } from "../shared/kept-nodes.ts";
 import { isOwnSubmitter } from "../shared/meta.ts";
 import { readStamp } from "../shared/stamps.ts";
+import { childValue } from "../syntax/index.ts";
 import type {
   GedcomDocument,
   GedcomNode,
@@ -298,6 +301,14 @@ export const createContext = (
 });
 
 export const newId = (): string => uuidv7();
+
+/** The date of a `DATE` with nothing below it but its `PHRASE`, else null. */
+export const plainDateOf = (date: GedcomNode): HistoricalDate | null =>
+  date.children.every(
+    (child) => child.tag === "PHRASE" && child.children.length === 0
+  )
+    ? fromGedcom(date.value ?? "", childValue(date, "PHRASE"))
+    : null;
 
 /** Whether Family Tree Maker wrote the file, whose habits are its own. */
 export const isFamilyTreeMaker = (ctx: ImportContext): boolean =>

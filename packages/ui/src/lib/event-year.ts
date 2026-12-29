@@ -76,6 +76,10 @@ export const filterYearOfEvent = (
   return yearOf(date) ?? (span ? Math.floor((span.from + span.to) / 2) : null);
 };
 
+/** The date of what happened: none for a "NO DEAT", which says it did not. */
+const datePassed = (event: LifeEvent | undefined): HistoricalDate | null =>
+  event?.isNegated ? null : dateOf(event);
+
 /**
  * "1743–1810", "* 1743", "† 1810" or "". A date that names only a century
  * gives the century: "19. Jh.–20. Jh.", and "18. Jh." alone for a life
@@ -86,8 +90,8 @@ export const lifespanOf = (
   personId: string,
   locale: Locale
 ): string => {
-  const birth = dateOf(birthOf(snapshot, personId));
-  const death = dateOf(deathOf(snapshot, personId));
+  const birth = datePassed(birthOf(snapshot, personId));
+  const death = datePassed(deathOf(snapshot, personId));
   const born = formatYears(birth, locale);
   const died = formatYears(death, locale);
   if (born && died) {

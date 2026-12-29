@@ -173,7 +173,11 @@ export const planAddParent = (
     return planJoinFamily(snapshot, familyId, parentId);
   }
   for (const link of links) {
-    const slot = freeSlotOf(snapshot, link.familyId);
+    // An elder sister who took the child in is no partner in the family
+    // she is a child of herself.
+    const slot = isChildIn(snapshot, link.familyId, parentId)
+      ? null
+      : freeSlotOf(snapshot, link.familyId);
     if (slot) {
       return fillPlace(snapshot, link.familyId, parentId, slot, true);
     }

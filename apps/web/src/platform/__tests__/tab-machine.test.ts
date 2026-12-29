@@ -202,3 +202,30 @@ test("a tab that keeps its own databases passes the lock on", () => {
   expect(state().matches("alone")).toBe(true);
   expect(did).toEqual(["move to worker", "let go"]);
 });
+
+test("a tab that gets in line while the leader looks is seen", async () => {
+  const answers: ((wanted: boolean) => void)[] = [];
+  const { state, tab } = createTab({
+    lockWanted: async () => {
+      const { promise, resolve } = Promise.withResolvers<boolean>();
+      answers.push(resolve);
+      return await promise;
+    },
+    shown: false,
+  });
+  tab.send({ takeover: false, type: "granted" });
+  await settle();
+  tab.send(SEEN_B);
+  await settle();
+  expect(state().matches({ leading: "checking" })).toBe(true);
+
+  // The other tab got in line after the first question was asked.
+  tab.send(SEEN_B);
+  await settle();
+  expect(answers).toHaveLength(2);
+  answers[0]?.(false);
+  await settle();
+  answers[1]?.(true);
+  await settle();
+  expect(state().matches("leading")).toBe(false);
+});

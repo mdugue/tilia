@@ -30,6 +30,28 @@ const textsOf = (form: HTMLFormElement): unknown => {
   }
 };
 
+/**
+ * Shows a new answer. The `<output>` stays in the page and only its content
+ * changes: a screen reader announces a change in a live region it knows, but
+ * may miss one that arrives with its words already in it.
+ */
+const show = (view: Element, markup: string): void => {
+  const next = document.createElement("template");
+  next.innerHTML = markup;
+  const shown = view.querySelector("output");
+  const answer = next.content.querySelector("output");
+  if (!(shown && answer)) {
+    view.innerHTML = markup;
+    return;
+  }
+  shown.replaceChildren(...answer.childNodes);
+  answer.remove();
+  while (shown.nextSibling) {
+    shown.nextSibling.remove();
+  }
+  shown.after(next.content);
+};
+
 const redraw = (form: HTMLFormElement): void => {
   const name = form.dataset.widget;
   const view = form.querySelector(".widget-view");
@@ -47,13 +69,14 @@ const redraw = (form: HTMLFormElement): void => {
       shown.value = input.value;
     }
   }
-  view.innerHTML = widgetView(
+  const { markup } = widgetView(
     name,
     values,
     textsOf(form),
     document.documentElement.lang,
     new Date().getFullYear()
-  ).markup;
+  );
+  show(view, markup);
 };
 
 const formOf = (target: EventTarget | null): HTMLFormElement | null => {

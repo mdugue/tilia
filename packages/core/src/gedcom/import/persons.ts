@@ -13,6 +13,7 @@ import {
   newId,
   orNull,
   preserve,
+  preserveShell,
   readAndKept,
   readExtension,
   stampField,
@@ -41,11 +42,14 @@ import { attachCitation } from "./sources.ts";
 const RESTRICTION_SEPARATOR = /[\s,]+/u;
 const BAPTISM_WITNESS_PREFIX = "taufzeug";
 
-const readSex: Handler<PersonState> = (_ctx, state, sex) => {
-  if (sex.children.length > 0) {
-    return false;
+const readSex: Handler<PersonState> = (ctx, state, sex) => {
+  const known = decodeSex(sex.value);
+  state.row.sex = known ?? "U";
+  if (!known && sex.value) {
+    state.extensions.push(readExtension("SEX", sex.value));
   }
-  state.row.sex = decodeSex(sex.value);
+  // What stands below it, a citation say, goes back under it.
+  state.extensions.push(...preserveShell(ctx, sex, sex.children));
   return true;
 };
 
@@ -58,7 +62,9 @@ const readRestriction: Handler<PersonState> = (_ctx, state, resn) => {
   if (flags.length === 0 || resn.children.length > 0) {
     return false;
   }
-  state.row.isPrivate = flags.some((flag) => PRIVATE_RESTRICTIONS.has(flag));
+  if (flags.some((flag) => PRIVATE_RESTRICTIONS.has(flag))) {
+    state.row.isPrivate = true;
+  }
   if (flags.join(",") !== "PRIVACY") {
     state.extensions.push(readExtension("RESN", flags.join(", ")));
   }

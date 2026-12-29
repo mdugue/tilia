@@ -1,4 +1,4 @@
-import { memo, useMemo, useState } from "react";
+import { memo, useCallback, useMemo, useState } from "react";
 import type { PointerEvent, RefObject } from "react";
 
 import { isIn } from "../../components/canvas/ahead";
@@ -18,7 +18,7 @@ import { OwnDots, dotPath, useOwnDots } from "../tree/carried-dot";
 import { LEAVING } from "../tree/glide";
 import { personKey } from "../tree/picture/types";
 import { showInTree, useTreeHref } from "../tree/root";
-import { CELL, HEADROOM } from "./layout";
+import { CELL, dotKey, HEADROOM } from "./layout";
 import type { Dot, Everyone } from "./layout";
 import { BOX_SCALE } from "./near";
 import type { Seen } from "./near";
@@ -69,7 +69,7 @@ interface PersonDotProps {
 
 /** Somebody near enough to be read: the box they have in every tree. */
 const PersonNearView = ({
-  dot: { personId, x, y },
+  dot,
   href,
   isRoot,
   leaving,
@@ -81,6 +81,7 @@ const PersonNearView = ({
   detail: BoxDetail;
   tint: Tint;
 }) => {
+  const { personId, x, y } = dot;
   const pale = usePale(personId);
   const snapshot = useSnapshot();
   const { dates, link, name, trigger } = usePersonLink(personId, href, isRoot);
@@ -99,7 +100,7 @@ const PersonNearView = ({
         ...tintStyle(tint),
         transform: `translate(${x}px, ${y}px) scale(var(--box))`,
       }}
-      value={personId}
+      value={dotKey(dot)}
     >
       <PersonBox
         detail={detail}
@@ -115,7 +116,7 @@ const PersonNear = memo(PersonNearView);
 
 /** One person who can be pressed, focused and rested on. */
 const DotLinkView = ({
-  dot: { personId, x, y },
+  dot,
   href,
   isRoot,
   named,
@@ -123,6 +124,7 @@ const DotLinkView = ({
   /** Under the pointer: the name stands there before the card comes. */
   named: boolean;
 }) => {
+  const { personId, x, y } = dot;
   const { link, name, trigger } = usePersonLink(personId, href, isRoot);
   return (
     <CanvasItem
@@ -133,7 +135,7 @@ const DotLinkView = ({
       lead={isRoot}
       render={trigger}
       style={{ left: x, top: y }}
-      value={personId}
+      value={dotKey(dot)}
     >
       {isRoot || named ? <span className="urahn-dot-name">{name}</span> : null}
     </CanvasItem>
@@ -231,7 +233,12 @@ export const Crowd = ({
     () => (rootId ? straightLine(snapshot, rootId) : NOBODY),
     [snapshot, rootId]
   );
-  const isOwn = useOwnDots(dots);
+  const isOwnDot = useOwnDots(dots);
+  // Whoever flies here flies to their own place.
+  const isOwn = useCallback(
+    (dot: Dot) => dot.beside === undefined && isOwnDot(dot),
+    [isOwnDot]
+  );
   const strokes = useMemo(
     () =>
       strokesOf(
@@ -332,7 +339,7 @@ export const Crowd = ({
           dot={dot}
           href={hrefOf(dot.personId)}
           isRoot={dot.personId === rootId}
-          key={dot.personId}
+          key={dotKey(dot)}
           leaving={leaving.has(personKey(dot.personId))}
           detail={seen?.detail ?? "called"}
           tint={tintOf(dot.personId)}
@@ -343,7 +350,7 @@ export const Crowd = ({
           dot={dot}
           href={hrefOf(dot.personId)}
           isRoot={dot.personId === rootId}
-          key={dot.personId}
+          key={dotKey(dot)}
           named={dot.personId === pointed}
         />
       ))}

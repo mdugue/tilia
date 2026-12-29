@@ -1,6 +1,11 @@
 import { describe, expect, test } from "bun:test";
 
-import { exportGedcom } from "../index.ts";
+import type { PersonName } from "../../snapshot/types";
+import { addPerson } from "../../store/commands";
+import type { NameInput } from "../../store/commands";
+import { openTreeStore } from "../../store/store";
+import { createBunSqliteTestAdapter } from "../../testing";
+import { exportGedcom, pathValue } from "../index.ts";
 import type { GedcomVersion } from "../index.ts";
 import { AHNENBLATT_GED } from "./fixtures/ahnenblatt.ts";
 import { FAMILY_HISTORIAN_GED } from "./fixtures/family-historian.ts";
@@ -110,4 +115,127 @@ describe("GEDCOM round trip", () => {
       expect(comparable).toBe(direct.text);
     }
   );
+});
+
+const partsOf = ({ given, prefix, suffix, surname }: PersonName) => ({
+  given,
+  prefix,
+  suffix,
+  surname,
+});
+
+const NAMES: NameInput[] = [
+  { given: "Anna/Anne", surname: "Müller" },
+  { given: "Hans", surname: "Müller/Meier" },
+  { prefix: "Dr.", surname: "Müller" },
+  { given: "Imre", prefix: "Dr.", surname: "Nagy", surnameFirst: true },
+  { suffix: "jun." },
+];
+
+describe("names entered in Urahn come back as they were", () => {
+  test.each(
+    NAMES.flatMap((name) =>
+      VERSIONS.map((version): [NameInput, GedcomVersion] => [name, version])
+    )
+  )("%j (%s)", async (name, version) => {
+    const store = await openTreeStore(createBunSqliteTestAdapter());
+    await store.write((tx) => {
+      addPerson(tx, { name });
+    });
+    const before = await store.snapshot();
+    const exported = exportGedcom(before, { now: fixedNow, version });
+    const { snapshot } = await importBytes(exported.bytes);
+    expect([...snapshot.names.values()].map(partsOf)).toEqual(
+      [...before.names.values()].map(partsOf)
+    );
+  });
+});
+
+const HEADER = "0 HEAD\n1 GEDC\n2 VERS 5.5.1\n1 CHAR UTF-8\n";
+
+const objectTitled = (title: string): string =>
+  `1 OBJE\n2 FILE foto.jpg\n2 FORM jpg\n2 TITL ${title}\n`;
+
+const personCiting = (id: number, answer: string): string =>
+  `0 @I${id}@ INDI\n1 SOUR @S1@\n2 PAGE 7\n${answer}`;
+
+describe("details a file may carry", () => {
+  test("a date in words stays the date of a picture and a name", async () => {
+    const first = await importText(
+      `${HEADER}0 @I1@ INDI\n1 NAME Karl /Alt/\n2 _DATE (nach der Taufe)\n1 OBJE @O1@\n0 @O1@ OBJE\n1 FILE a.jpg\n1 _DATE (im Sommer 1950)\n0 TRLR\n`
+    );
+    const { bytes } = exportGedcom(first.snapshot, {
+      now: fixedNow,
+      version: "7.0",
+    });
+    const { report, snapshot } = await importBytes(bytes);
+    expect([...snapshot.media.values()][0]?.dateValue).toBe("(im Sommer 1950)");
+    expect([...snapshot.names.values()][0]?.dateValue).toBe("(nach der Taufe)");
+    expect(report.preservedTags).toEqual({});
+  });
+
+  test("a sex is read with a source below it, an unknown one is kept", async () => {
+    const lines = [
+      "1 SEX F\n2 SOUR @S1@\n3 PAGE 7\n",
+      "1 SEX N\n",
+      "1 RESN privacy\n1 RESN locked\n",
+    ];
+    const { snapshot } = await importText(
+      `${HEADER}${lines.map((line, index) => `0 @I${index + 1}@ INDI\n${line}`).join("")}0 @S1@ SOUR\n1 TITL Buch\n0 TRLR\n`
+    );
+    const persons = [...snapshot.persons.values()].toSorted((a, b) =>
+      a.id.localeCompare(b.id)
+    );
+    expect(persons.map((person) => person.sex)).toEqual(["F", "U", "U"]);
+    expect(persons[2]?.isPrivate).toBe(true);
+    const { text } = exportGedcom(snapshot, {
+      now: fixedNow,
+      version: "5.5.1",
+    });
+    expect(text).toContain(lines[0] ?? "");
+    expect(text).toContain(lines[1] ?? "");
+  });
+
+  test("what stands below a title or an age is kept", async () => {
+    const participant =
+      "2 _SHAN Berta\n3 ROLE Midwife\n3 _AGE 40\n4 NOTE geschätzt\n";
+    const file = "1 FILE a.jpg\n2 FORM jpg\n2 TITL Foto\n3 _TONE sepia\n";
+    const { snapshot } = await importText(
+      `${HEADER}0 @I1@ INDI\n1 BIRT\n2 DATE 1900\n${participant}0 @O1@ OBJE\n${file}0 TRLR\n`
+    );
+    const { text } = exportGedcom(snapshot, {
+      now: fixedNow,
+      version: "5.5.1",
+    });
+    expect(text).toContain(participant);
+    expect(text).toContain(file);
+  });
+
+  test("a picture named twice keeps its second title at that use", async () => {
+    const { snapshot } = await importText(
+      `${HEADER}0 @I1@ INDI\n${objectTitled("Hochzeit")}0 @I2@ INDI\n${objectTitled("Hochzeit")}0 @I3@ INDI\n${objectTitled("Anna als Braut")}0 TRLR\n`
+    );
+    expect([...snapshot.media.values()].map((item) => item.title)).toEqual([
+      "Hochzeit",
+    ]);
+    const captions = [...snapshot.mediaLinksByMedia.values()]
+      .flat()
+      .map((link) => link.caption);
+    expect(captions).toEqual([null, null, "Anna als Braut"]);
+  });
+
+  test("a use without QUAY does not take the one of the next use", async () => {
+    const { snapshot } = await importText(
+      `${HEADER}${personCiting(1, "2 QUAY 2\n2 _INFO PRIMARY\n")}${personCiting(2, "")}${personCiting(3, "2 QUAY 1\n")}0 @S1@ SOUR\n1 TITL Buch\n0 TRLR\n`
+    );
+    const { records } = exportGedcom(snapshot, {
+      now: fixedNow,
+      version: "7.0",
+    });
+    expect(
+      records
+        .filter((record) => record.tag === "INDI")
+        .map((record) => pathValue(record, "SOUR", "QUAY"))
+    ).toEqual(["2", undefined, "1"]);
+  });
 });

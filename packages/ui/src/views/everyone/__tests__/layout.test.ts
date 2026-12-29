@@ -5,7 +5,8 @@ import type { TreeSnapshot } from "@urahn/core";
 import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 
 import { nearestTo } from "../../../components/canvas/placement";
-import { groupsOfTree, layoutGroups, PHONE_SHAPE } from "../layout";
+import { syntheticSnapshot } from "../../graph/model/__tests__/fixtures";
+import { dotKey, groupsOfTree, layoutGroups, PHONE_SHAPE } from "../layout";
 import type { Everyone } from "../layout";
 
 let snapshot: TreeSnapshot;
@@ -48,5 +49,34 @@ describe("everybody as dots", () => {
       first
     );
     expect(nearestTo(picture.dots, { x: -500, y: -500 }, 6)).toBeNull();
+  });
+
+  test("who stands beside a partner of a later generation too is told apart", () => {
+    // Father and son marry daughter and mother.
+    const { dots } = layoutGroups(
+      groupsOfTree(
+        syntheticSnapshot(
+          ["father", "first", "son", "mother", "late", "daughter"],
+          [
+            { children: ["son"], id: "f1", partners: ["father", "first"] },
+            { children: ["daughter"], id: "f2", partners: ["late", "mother"] },
+            { children: [], id: "f3", partners: ["father", "daughter"] },
+            { children: [], id: "f4", partners: ["son", "mother"] },
+          ]
+        )
+      )
+    );
+    const keys = dots.map(dotKey);
+    expect(new Set(keys).size).toBe(keys.length);
+    const own = dots.filter(({ beside }) => beside === undefined);
+    expect(own.map(({ personId }) => personId).toSorted()).toEqual([
+      "daughter",
+      "father",
+      "first",
+      "late",
+      "mother",
+      "son",
+    ]);
+    expect(dots.length).toBeGreaterThan(own.length);
   });
 });

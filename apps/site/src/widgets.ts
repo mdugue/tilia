@@ -1,3 +1,4 @@
+import { dateLocale } from "./calendar";
 import { SABINE_ANCESTORS, demoName, numbersOf } from "./demo-family";
 import { gedcomDate, parseFuzzy, sortRange, yearPoint } from "./fuzzy-date";
 import type { DayOf } from "./fuzzy-date";
@@ -303,7 +304,7 @@ export interface DatesTexts {
 }
 
 const dayText = (day: DayOf, locale: string): string =>
-  new Intl.DateTimeFormat(locale, {
+  new Intl.DateTimeFormat(dateLocale(locale), {
     day: "numeric",
     month: "long",
     timeZone: "UTC",

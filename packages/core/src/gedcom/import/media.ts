@@ -1,5 +1,5 @@
 import { pushTo } from "../../collections";
-import { dateToColumns, fromGedcom } from "../../dates";
+import { dateToColumns } from "../../dates";
 import { mimeTypeOf } from "../../media/service";
 import type { CropRect } from "../../ports";
 import type { GedcomExtensionNode, mediaItems } from "../../schema";
@@ -12,6 +12,7 @@ import {
   dispatch,
   newId,
   orNull,
+  plainDateOf,
   preserve,
   preserveShell,
   shellNode,
@@ -58,10 +59,11 @@ const OBJECT_HANDLERS: Handlers<ItemState> = new Map([
   [
     "_DATE",
     (_ctx, state, date) => {
-      if (state.patch.dateValue || date.children.length > 0) {
+      const parsed = plainDateOf(date);
+      if (state.patch.dateValue || !parsed) {
         return false;
       }
-      Object.assign(state.patch, dateToColumns(fromGedcom(date.value ?? "")));
+      Object.assign(state.patch, dateToColumns(parsed));
       return true;
     },
   ],
@@ -113,8 +115,10 @@ const readFile = (
   for (const child of file.children) {
     if (child.tag === "TITL" && child.value && !patch.title) {
       patch.title = child.value;
+      inner.push(...preserveShell(ctx, child, child.children));
     } else if (child.tag === "_ONAME" && child.value) {
       patch.originalName = child.value;
+      inner.push(...preserveShell(ctx, child, child.children));
     } else if (child.tag === "FORM") {
       inner.push(...formShell(ctx, child, file.value ?? ""));
     } else {
@@ -228,9 +232,14 @@ const mapMediaObject = (
     if (isClaimable) {
       describeItem(ctx, entry, extras, index === 0 ? object.xref : undefined);
     } else {
+      // A title the item does not have yet belongs to this use of it.
+      const title = ctx.mediaUpdates.get(entry.media.mediaId)?.title;
+      const titles = index === 0 ? findChildren(entry.file, "TITL") : [];
       unclaimed.push(
-        ...extras.filter(
-          (child) => child.tag !== "FORM" && child.tag !== "TITL"
+        ...[...extras, ...titles].filter(
+          (child) =>
+            child.tag !== "FORM" &&
+            !(child.tag === "TITL" && child.value === title)
         )
       );
     }

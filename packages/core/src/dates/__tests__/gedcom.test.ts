@@ -65,7 +65,7 @@ const CASES: readonly (readonly [
   [
     "11 FEB 1731/32 (Old Style)",
     { value: "INT 11 FEB 1731/32 (Old Style)" },
-    { phrase: "Old Style", value: "11 FEB 1732" },
+    { phrase: "11 FEB 1731/32 (Old Style)", value: "11 FEB 1732" },
   ],
   ["FROM TO (unklar)", { value: "(unklar)" }, { phrase: "unklar", value: "" }],
 ];
@@ -132,11 +132,7 @@ describe("fromGedcom", () => {
       const date = randomDate(generator);
       for (const version of ["5.5.1", "7.0"] as const) {
         const { value, phrase } = toGedcom(date, version);
-        const hasOwnPhrase = "phrase" in date && date.phrase !== undefined;
-        const losesDualYear = version === "7.0" && hasOwnPhrase;
-        if (!losesDualYear) {
-          expect(fromGedcom(value, phrase)).toEqual(date);
-        }
+        expect(fromGedcom(value, phrase)).toEqual(date);
       }
     }
   });

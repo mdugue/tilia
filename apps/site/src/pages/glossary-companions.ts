@@ -1199,9 +1199,9 @@ const geburtsname = ({ words }: Context): Markup =>
       [
         { from: 1938, label: "Renate Brandt", to: 1962, tone: "mark" },
         { from: 1962, label: "Renate Wolf", to: 1975 },
-        { from: 1975, label: "Renate Peschel", to: 2026 },
+        { from: 1975, label: "Renate Peschel", to: NOW },
       ],
-      [1935, 2026],
+      [1935, NOW],
       [1938, 1962, 1975, 2000]
     ),
     words.caption,

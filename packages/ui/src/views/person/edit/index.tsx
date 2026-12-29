@@ -23,6 +23,7 @@ import {
   createFromDraft,
   differsFrom,
   emptyDraft,
+  hasUnnamedEvent,
   patchDraft,
   changedFields,
 } from "./draft";
@@ -87,6 +88,12 @@ export const NewPersonView = () => {
       storing.current = false;
       setSaving(false);
       toast.error(t("edit.nothingYet"));
+      return;
+    }
+    if (hasUnnamedEvent(latest.current)) {
+      storing.current = false;
+      setSaving(false);
+      toast.error(t("edit.events.labelMissing"));
       return;
     }
     const savedId = await run(

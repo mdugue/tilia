@@ -510,6 +510,30 @@ const partnersAndChildren = (snapshot: TreeSnapshot, personId: string) => {
   return { children, partners };
 };
 
+/** Who is drawn in a tree so far: in a box of their own, or in a partner's. */
+interface Seen {
+  own: Set<string>;
+  beside: Set<string>;
+}
+
+/**
+ * Whether a child gets a box at `depth`. A person met twice (cousins who
+ * married) is drawn once, but for one who stands in the cousin's box and
+ * has children with someone else: those hang from a box of their own.
+ */
+const getsBox = (
+  snapshot: TreeSnapshot,
+  personId: string,
+  depth: number,
+  { own, beside }: Seen
+): boolean =>
+  !own.has(personId) &&
+  (!beside.has(personId) ||
+    (depth > 1 &&
+      partnersAndChildren(snapshot, personId).children.some(
+        ({ id }) => !(own.has(id) || beside.has(id))
+      )));
+
 /**
  * A person's descendants. Below the person each child begins a branch of
  * its own colour, `branchOf`; deeper down a branch keeps it.
@@ -518,14 +542,14 @@ const descendantTree = (
   snapshot: TreeSnapshot,
   personId: string,
   depth: number,
-  seen: Set<string>,
+  seen: Seen,
   hue = OTHER,
   branchOf: ((childId: string) => number) | null = null
 ): TreeNode => {
-  seen.add(personId);
+  seen.own.add(personId);
   const { partners, children } = partnersAndChildren(snapshot, personId);
   for (const partner of partners) {
-    seen.add(partner);
+    seen.beside.add(partner);
   }
   const node: TreeNode = {
     children: [],
@@ -538,8 +562,7 @@ const descendantTree = (
     return node;
   }
   for (const { id, from } of children) {
-    // A person met twice (cousins who married) is drawn once.
-    if (!seen.has(id)) {
+    if (getsBox(snapshot, id, depth - 1, seen)) {
       const branch = branchOf ? branchOf(id) : hue;
       node.children.push({
         ...descendantTree(snapshot, id, depth - 1, seen, branch),
@@ -561,16 +584,36 @@ const twoParents = (snapshot: TreeSnapshot, personId: string) =>
     })
     .slice(0, 2);
 
+/** How many generations up each ancestor stands, by the shortest way. */
+const generationsUp = (
+  snapshot: TreeSnapshot,
+  personId: string
+): Map<string, number> => {
+  const up = new Map([[personId, 0]]);
+  // A map also hands out what is added while it is walked, here in the
+  // order of the generations.
+  for (const [id, generation] of up) {
+    for (const { parentId } of twoParents(snapshot, id)) {
+      if (!up.has(parentId)) {
+        up.set(parentId, generation + 1);
+      }
+    }
+  }
+  return up;
+};
+
 /**
  * A person's ancestors, by Kekulé number: each grandparent's line takes
  * the colour of its side (as on the fan), a parent the blend of the two
- * sides above.
+ * sides above. An ancestor met twice is drawn once, where they are nearest
+ * (`nearest`), so that as many generations as possible stand above them.
  */
 const ancestorTree = (
   snapshot: TreeSnapshot,
   personId: string,
   depth: number,
-  seen: Set<string>,
+  nearest: ReadonlyMap<string, number>,
+  seen = new Set<string>(),
   sosa = 1,
   generation = 0
 ): TreeNode => {
@@ -592,12 +635,16 @@ const ancestorTree = (
       parents.length === 1
         ? snapshot.persons.get(parent.parentId)?.sex === "F"
         : order === 1;
-    if (!seen.has(parent.parentId)) {
+    if (
+      !seen.has(parent.parentId) &&
+      nearest.get(parent.parentId) === generation + 1
+    ) {
       node.children.push(
         ancestorTree(
           snapshot,
           parent.parentId,
           depth - 1,
+          nearest,
           seen,
           sosa * 2 + (mother ? 1 : 0),
           generation + 1
@@ -1584,13 +1631,30 @@ const spreadOut = (
   return spread;
 };
 
+const tallestIn = (row: readonly PlacedBox[]): number =>
+  Math.max(...row.map((box) => box.height));
+
+/**
+ * The turn between two neighbours on a ring of `radius` that keeps their
+ * upright boxes apart: side by side at its top, and corner to corner where
+ * they stand aslant of each other.
+ */
+const turnBetween = (radius: number, tallest: number): number => {
+  const aslant = Math.hypot(BOX_WIDTH, tallest) + 1;
+  return Math.max(
+    (BOX_WIDTH + SLOT_GAP) / radius,
+    2 * Math.asin(Math.min(1, aslant / (2 * radius)))
+  );
+};
+
 /**
  * Sets the generations on half circles round the person: ancestors above,
  * descendants below, each generation further out, the boxes upright. A row
  * becomes an arc, which is longer than the row under it, so the outer
- * generations find room without the sheet growing as wide.
+ * generations find room without the sheet growing as wide. With
+ * `siblings` the ends of the arcs keep clear of the person's row.
  */
-const onArcs = (drawing: Drawing): Drawing => {
+const onArcs = (drawing: Drawing, siblings: boolean): Drawing => {
   const root = drawing.boxes.find((box) => box.role === "root");
   if (!root) {
     return drawing;
@@ -1610,6 +1674,17 @@ const onArcs = (drawing: Drawing): Drawing => {
     const high = Math.max(rootX, ...xs);
     return { middle: (low + high) / 2, wide: (high - low) / sweep };
   };
+  // How far to either side a ring's boxes may turn: brothers and sisters
+  // stand level with the person's top, and nobody may lie over them.
+  const edgeOf = (sign: number, radius: number, tallest: number): number => {
+    const half = root.height / 2;
+    const row = sign > 0 ? half : BASE_HEIGHT - half;
+    const clear = siblings ? tallest / 2 + row + SLOT_GAP : 0;
+    return Math.min(
+      sweep / 2,
+      Math.PI / 2 - Math.asin(Math.min(1, clear / radius))
+    );
+  };
   // Each generation's radius: a steady step further out, so the rings stay
   // evenly apart however uneven the tree, and long enough for its boxes.
   const radiiOf = (sign: number) => {
@@ -1617,12 +1692,18 @@ const onArcs = (drawing: Drawing): Drawing => {
     let radius = root.height / 2;
     for (let generation = sign; rows.has(generation); generation += sign) {
       const row = drawing.boxes.filter((box) => box.generation === generation);
-      const tallest = Math.max(...row.map((box) => box.height));
+      const tallest = tallestIn(row);
       radius = Math.max(
         radius + STEP,
         radius + tallest + GAP_Y,
         ((row.length - 1) * (BOX_WIDTH + SLOT_GAP)) / sweep
       );
+      while (
+        (row.length - 1) * turnBetween(radius, tallest) >
+        2 * edgeOf(sign, radius, tallest)
+      ) {
+        radius += 1;
+      }
       found.push([generation, radius]);
     }
     return found;
@@ -1654,10 +1735,12 @@ const onArcs = (drawing: Drawing): Drawing => {
       .filter((box) => box.generation === generation)
       .toSorted((a, b) => centreX(a) - centreX(b));
     const wanted = row.map((box) => turnOf(centreX(box), generation > 0));
+    const radius = radii.get(generation) ?? 1;
+    const tallest = tallestIn(row);
     const given = spreadOut(
       wanted,
-      (BOX_WIDTH + SLOT_GAP) / (radii.get(generation) ?? 1),
-      sweep / 2
+      turnBetween(radius, tallest),
+      edgeOf(generation, radius, tallest)
     );
     const knotsOfRow = row.map((box, index): [number, number] => [
       centreX(box),
@@ -2421,7 +2504,12 @@ const treePoster = (snapshot: TreeSnapshot, options: BuildOptions): Built => {
     part === "descendants"
       ? null
       : roomForNames(
-          ancestorTree(snapshot, rootId, generations, new Set()),
+          ancestorTree(
+            snapshot,
+            rootId,
+            generations,
+            generationsUp(snapshot, rootId)
+          ),
           words,
           portraitOf,
           BOX_WIDTH
@@ -2440,7 +2528,7 @@ const treePoster = (snapshot: TreeSnapshot, options: BuildOptions): Built => {
             snapshot,
             rootId,
             generations,
-            new Set(),
+            { beside: new Set(), own: new Set() },
             OTHER,
             (id) => firstBranch + children.indexOf(id)
           ),
@@ -2460,18 +2548,22 @@ const treePoster = (snapshot: TreeSnapshot, options: BuildOptions): Built => {
       box.generation === 0 ? { ...box, role: "root" as const } : box
     ),
   };
-  // On arcs the person stays in the middle with their siblings in a row.
-  const shaped = form === "arc" ? onArcs(marked) : marked;
-  const withKin =
+  const besideKin = (drawn: Drawing): Drawing =>
     up && up.children.length > 0
       ? withSiblings(
-          shaped,
+          drawn,
           snapshot,
           rootId,
           options.siblings,
           options.otherParents && form !== "arc"
         )
-      : shaped;
+      : drawn;
+  const beside = besideKin(marked);
+  // On arcs the person stays in the middle with their siblings in a row.
+  const withKin =
+    form === "arc"
+      ? besideKin(onArcs(marked, beside.boxes.length > marked.boxes.length))
+      : beside;
   const spreads = !options.card && (form === "classic" || form === "staggered");
   const roomy = spreads ? aired(withKin) : withKin;
   const { drawing, rows, bands } = laidOut(roomy, form, words);

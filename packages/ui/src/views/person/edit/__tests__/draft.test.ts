@@ -1,9 +1,11 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  addCitation,
   addEvent,
   addName,
   addNote,
+  addSource,
   birthOf,
   createDemoTree,
   deathOf,
@@ -26,6 +28,7 @@ import {
 import { personMedia } from "../../../../components/panels/media-gallery";
 import {
   applyDraft,
+  clearedVital,
   createFromDraft,
   diesBeforeBirth,
   differsFrom,
@@ -40,6 +43,7 @@ import {
   planDraft,
   rebaseDraft,
   relationKey,
+  removesVital,
   suggestedEventTypes,
   vitalEventOf,
   withAddedMedia,
@@ -187,6 +191,14 @@ describe("person draft: names", () => {
     ]);
   });
 
+  test("a call name that is none of the new primary's given names stays", () => {
+    const born = { ...newNameEntry(true), callName: "Peter", given: "Peter" };
+    const changed = { ...newNameEntry(false), given: "Petra Maria" };
+    const [primary, former] = withPrimaryName([born, changed], changed.key);
+    expect(primary?.callName).toBe("");
+    expect(former?.callName).toBe("Peter");
+  });
+
   test("removing a further name deletes only that row", async () => {
     const { store, ids } = await seededStore();
     await store.write((tx) =>
@@ -199,6 +211,39 @@ describe("person draft: names", () => {
       names: draft.names.slice(0, 1),
     });
     expect(plan.map((op) => op.op)).toEqual(["remove-name"]);
+  });
+
+  test("a further name that is nothing but its citation stays", async () => {
+    const { store, ids } = await seededStore();
+    // "1 NAME" with a source and nothing else, as a file may bring it.
+    await store.write((tx) => {
+      const id = addName(tx, ids.mother, { sortOrder: 1 });
+      const sourceId = addSource(tx, { title: "Taufbuch" });
+      addCitation(tx, { sourceId, targets: [{ id, kind: "name" }] });
+    });
+    const before = await store.snapshot();
+    const draft = draftFromSnapshot(before, ids.mother);
+    expect(planDraft(before, ids.mother, draft)).toEqual([]);
+    const after = await save(store, ids.mother, renamed(draft, "Wagner"));
+    expect(after.namesByPerson.get(ids.mother)).toHaveLength(2);
+  });
+
+  test("a name written only in another script is stored", async () => {
+    const { store, ids } = await seededStore();
+    const draft = draftFromSnapshot(await store.snapshot(), ids.mother);
+    const after = await save(store, ids.mother, {
+      ...draft,
+      names: [
+        ...draft.names,
+        {
+          ...newNameEntry(false),
+          forms: [{ given: "德庸", language: "zh", surname: "孔" }],
+        },
+      ],
+    });
+    expect(after.namesByPerson.get(ids.mother)?.[1]?.forms).toMatchObject([
+      { given: "德庸", surname: "孔" },
+    ]);
   });
 
   test("the primary name stays in front when further names move", () => {
@@ -235,6 +280,45 @@ describe("person draft: vital events", () => {
     expect(after.events.has(birthId)).toBe(false);
     expect(birthOf(after, ids.karl)).toBeUndefined();
     expect(after.participationsByPerson.get(ids.karl) ?? []).toEqual([]);
+  });
+
+  test("a birth without its date keeps its citation until it is removed", async () => {
+    const { store, ids } = await seededStore();
+    const id = birthOf(await store.snapshot(), ids.karl)?.id ?? "";
+    await store.write((tx) => {
+      const sourceId = addSource(tx, { title: "Taufbuch" });
+      addCitation(tx, { sourceId, targets: [{ id, kind: "event" }] });
+    });
+    const before = await store.snapshot();
+    const draft = draftFromSnapshot(before, ids.karl);
+    const undated: PersonDraft = {
+      ...draft,
+      vitals: { ...draft.vitals, birth: clearedVital(draft.vitals.birth) },
+    };
+    expect(removesVital(before, ids.karl, undated, "birth")).toBe(false);
+    expect(planDraft(before, ids.karl, undated)).toEqual([
+      { eventId: id, op: "update-event", patch: { date: null } },
+    ]);
+    const removed = { ...undated, removedEvents: [id] };
+    expect(removesVital(before, ids.karl, removed, "birth")).toBe(true);
+    expect(planDraft(before, ids.karl, removed)).toEqual([
+      { eventId: id, op: "delete-event" },
+    ]);
+  });
+
+  test("a death that says nothing but that it happened can be removed", async () => {
+    const { store, ids } = await seededStore();
+    // "1 DEAT Y" in a GEDCOM file.
+    const id = await store.write((tx) => fact(tx, ids.karl, "death"));
+    const before = await store.snapshot();
+    const draft = draftFromSnapshot(before, ids.karl);
+    expect(removesVital(before, ids.karl, draft, "death")).toBe(false);
+    expect(planDraft(before, ids.karl, draft)).toEqual([]);
+    const after = await save(store, ids.karl, {
+      ...draft,
+      removedEvents: [id],
+    });
+    expect(deathOf(after, ids.karl)).toBeUndefined();
   });
 
   test("adding a death creates the event with its principal", async () => {
@@ -341,6 +425,22 @@ describe("person draft: vital events", () => {
         },
       })
     ).toBe(true);
+  });
+
+  test("an open date does not speak against the other", () => {
+    const { vitals } = emptyDraft();
+    const flagged = (born: string, died: string) =>
+      diesBeforeBirth({
+        ...emptyDraft(),
+        vitals: {
+          birth: { ...vitals.birth, date: date(born) },
+          death: { ...vitals.death, date: date(died) },
+        },
+      });
+    expect(flagged("1860", "nach 1820")).toBe(false);
+    expect(flagged("vor 1860", "1820")).toBe(false);
+    expect(flagged("nach 1860", "1820")).toBe(true);
+    expect(flagged("1860", "vor 1820")).toBe(true);
   });
 });
 
@@ -801,6 +901,8 @@ describe("person draft: events beyond birth and death", () => {
       fact(tx, ids.karl, "bat_mitzvah", "1743");
       fact(tx, ids.father, "residence");
       fact(tx, ids.father, "burial", "1760");
+      // An engagement on the person's own record, as a file may bring it.
+      fact(tx, ids.father, "engagement", "1724");
     });
     const snapshot = await store.snapshot();
     const forMother = suggestedEventTypes(
@@ -812,6 +914,7 @@ describe("person draft: events beyond birth and death", () => {
     expect(forMother).not.toContain("birth");
     expect(forMother).not.toContain("death");
     expect(forMother).not.toContain("marriage");
+    expect(forMother).not.toContain("engagement");
     expect(forMother.length).toBeLessThanOrEqual(5);
     const forFather = suggestedEventTypes(
       snapshot,

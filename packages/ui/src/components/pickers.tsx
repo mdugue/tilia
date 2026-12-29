@@ -11,6 +11,7 @@ import {
   ComboboxList,
 } from "@ui-sdk/react/combobox";
 import { collatorFor, normalizeName, placeLabel } from "@urahn/core";
+import type { TreeSnapshot } from "@urahn/core";
 import { MapPinPlusIcon, XIcon } from "lucide-react";
 import { useMemo } from "react";
 import type { ReactElement } from "react";
@@ -158,6 +159,35 @@ const NewPlaceEntry = ({ query }: { query: string }) => {
   );
 };
 
+const placesByTree = new WeakMap<TreeSnapshot, Map<string, Option[]>>();
+
+/**
+ * Every place with its whole chain, sorted: made once for a tree, since the
+ * edit page of a long life holds a picker for each of its events.
+ */
+const placeOptions = (snapshot: TreeSnapshot, locale: string): Option[] => {
+  const known = placesByTree.get(snapshot) ?? new Map<string, Option[]>();
+  placesByTree.set(snapshot, known);
+  const options =
+    known.get(locale) ??
+    [...snapshot.places.values()]
+      .map((place) => {
+        const label = placeLabel(snapshot, place.id);
+        const alternative = (snapshot.placeNamesByPlace.get(place.id) ?? [])
+          .map((name) => name.name)
+          .join(" ");
+        return {
+          detail: "",
+          keywords: [normalizeName(`${label} ${alternative}`)],
+          label,
+          value: place.id,
+        };
+      })
+      .toSorted(byLabel(locale));
+  known.set(locale, options);
+  return options;
+};
+
 /**
  * Searchable place selector showing the full hierarchy. A place the tree
  * does not know yet is made from what was typed ("Neustadt, Bayern" inside
@@ -175,22 +205,11 @@ export const PlacePicker = ({
   const locale = useLocale();
   const snapshot = useSnapshot();
   const options = useMemo(() => {
+    const all = placeOptions(snapshot, locale);
     const hidden = new Set(exclude);
-    return [...snapshot.places.values()]
-      .filter((place) => !hidden.has(place.id))
-      .map((place) => {
-        const label = placeLabel(snapshot, place.id);
-        const alternative = (snapshot.placeNamesByPlace.get(place.id) ?? [])
-          .map((name) => name.name)
-          .join(" ");
-        return {
-          detail: "",
-          keywords: [normalizeName(`${label} ${alternative}`)],
-          label,
-          value: place.id,
-        };
-      })
-      .toSorted(byLabel(locale));
+    return hidden.size === 0
+      ? all
+      : all.filter((option) => !hidden.has(option.value));
   }, [snapshot, exclude, locale]);
   const offer: CreateOffer | undefined = canCreate
     ? {

@@ -1,6 +1,7 @@
 import { gregorianSystem } from "../dates/calendar-civil";
 import { fromCanonical } from "../dates/canonical";
 import { todayAsJdn } from "../sanity/context";
+import { principalEvent } from "../snapshot/selectors";
 import type { LifeEvent, TreeSnapshot } from "../snapshot/types";
 import { isAlive } from "./life";
 
@@ -93,7 +94,14 @@ export const upcomingAnniversaries = (
     }
     const personIds = peopleOf(snapshot, event);
     const [first] = personIds;
-    if (!first) {
+    // Nobody was born twice: of two dates that disagree the preferred counts.
+    const preferred =
+      first && event.type !== "marriage"
+        ? principalEvent(snapshot, first, [event.type])
+        : undefined;
+    const isOvershadowed =
+      preferred !== undefined && preferred !== event && !preferred.isNegated;
+    if (!first || isOvershadowed) {
       continue;
     }
     found.push({

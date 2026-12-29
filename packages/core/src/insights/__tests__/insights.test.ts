@@ -211,6 +211,38 @@ test("anniversaries come soonest first, only for days known exactly", async () =
   );
 });
 
+test("a birth with two dates has one birthday, the preferred one", async () => {
+  const store = await openTreeStore(createBunSqliteTestAdapter());
+  await store.write((tx) => {
+    const person = addPerson(tx, { isLiving: true, name: { given: "A" } });
+    born(tx, person, "14 DEC 1965");
+    addEvent(tx, {
+      date: parseDate("12 DEC 1965"),
+      isPrimary: true,
+      principalId: person,
+      type: "birth",
+    });
+  });
+  const today = gregorianSystem.toJdn(2026, 12, 9);
+  const found = upcomingAnniversaries(await store.snapshot(), 30, today);
+  expect(found.map(({ day }) => day)).toEqual([12]);
+});
+
+test("ages are completed years, not the difference of two years", async () => {
+  const store = await openTreeStore(createBunSqliteTestAdapter());
+  await store.write((tx) => {
+    const gone = addPerson(tx, { name: { given: "Gone" } });
+    born(tx, gone, "31 DEC 1800");
+    died(tx, gone, "1 JAN 1890");
+    const old = addPerson(tx, { isLiving: true, name: { given: "Old" } });
+    born(tx, old, "24 DEC 1933");
+  });
+  const today = gregorianSystem.toJdn(2026, 12, 10);
+  const figures = treeFigures(await store.snapshot(), null, "de", today);
+  expect(figures.longestLife?.years).toBe(89);
+  expect(figures.oldestLiving?.years).toBe(92);
+});
+
 test("the living are counted with the oldest and the youngest", async () => {
   const store = await openTreeStore(createBunSqliteTestAdapter());
   const ids = await store.write((tx) => {

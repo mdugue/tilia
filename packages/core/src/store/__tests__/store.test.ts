@@ -154,6 +154,23 @@ describe("TreeStore", () => {
     expect(await store.search("   ")).toEqual([]);
   });
 
+  test.each([
+    ["İstanbul", "İstanbul"],
+    ["istanbul", "İstanbul"],
+    ["München", "München"],
+    ["München", "Mu\u0308nchen"],
+  ])(
+    "search finds a name however its accents are written: %s",
+    async (input, name) => {
+      const { store } = await setup();
+      await store.write((tx) => {
+        addPlace(tx, { name });
+      });
+      const hits = await store.search(input.normalize("NFD"));
+      expect(hits.map((hit) => hit.title)).toEqual([name]);
+    }
+  );
+
   test("search falls back to phonetic matches", async () => {
     const { store } = await setup();
     const ids = await seedFamily(store);
@@ -333,6 +350,22 @@ describe("TreeStore", () => {
     expect(empty.persons.size).toBe(0);
     expect(empty.sources.size).toBe(0);
     expect(await store.undo()).toBe(false);
+  });
+
+  test("undoing or redoing twice at once goes over two actions", async () => {
+    const { store } = await setup();
+    const id = await store.write((tx) => addPlace(tx, { name: "Alt" }));
+    await store.write((tx) => {
+      tx.update(places, id, { name: "Neu" });
+    });
+    const nameNow = async () => {
+      const snapshot = await store.snapshot();
+      return snapshot.places.get(id)?.name;
+    };
+    await Promise.all([store.undo(), store.undo()]);
+    expect(await nameNow()).toBeUndefined();
+    await Promise.all([store.redo(), store.redo()]);
+    expect(await nameNow()).toBe("Neu");
   });
 
   test("several actions are undone at once and redone one by one", async () => {

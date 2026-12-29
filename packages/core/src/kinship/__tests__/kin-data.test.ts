@@ -106,6 +106,24 @@ describe("toKinData", () => {
     });
   });
 
+  test("a wedding day that does not exist still makes a couple", () => {
+    const tree = createTree()
+      .person("a", "M")
+      .person("b", "F")
+      .family("f", ["a", "b"], "marriage");
+    dated(tree.event({ familyId: "f", type: "marriage" }), {
+      date: { calendar: "GREGORIAN", day: 29, month: 2, year: 1900 },
+      kind: "point",
+      qualifier: "ABOUT",
+    });
+    expect(toKinData(tree.build()).couples[0]?.start).toEqual({
+      approx: "about",
+      on: { day: 1, month: 3, year: 1900 },
+    });
+    expect(kinGraphOf(tree.build()).issues).toEqual([]);
+    expect(termFor(tree, "a", "b")).toBe("Ehefrau");
+  });
+
   test("keeps the closest bond when a pair is linked in two families", () => {
     const tree = createTree()
       .person("parent", "F")

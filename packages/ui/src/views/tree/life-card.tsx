@@ -19,7 +19,10 @@ import type { Journey } from "../../components/map/geo";
 import { JourneyStage } from "../../components/map/journey-stage";
 import type { JourneyVisit } from "../../components/map/journey-stage";
 import { Morph, MorphLink, TREE_PANEL_SLOT } from "../../components/morph";
-import { personMedia } from "../../components/panels/media-gallery";
+import {
+  personMedia,
+  useMediaTitle,
+} from "../../components/panels/media-gallery";
 import { useTranslation } from "../../i18n";
 import { motionTokens } from "../../lib/css-token";
 import { useLabels } from "../../lib/labels";
@@ -193,13 +196,13 @@ const MediaGlance = ({
   media: readonly MediaItem[];
 }) => {
   const { t } = useTranslation("persons");
+  const titleOf = useMediaTitle();
   const shown = media.slice(0, MEDIA_SHOWN);
   const more = media.length - shown.length;
   return (
     <ul className="m-0 flex list-none items-center gap-1.5 p-0">
       {shown.map((item) => {
-        const title =
-          item.title ?? item.originalName ?? t("panels.media.untitled");
+        const title = titleOf(item);
         return (
           <li key={item.id}>
             <MorphLink

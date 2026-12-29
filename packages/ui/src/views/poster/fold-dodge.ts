@@ -870,7 +870,7 @@ const boxesAside = (
   };
   const cutDown = (box: PosterBox): boolean => {
     const middle = box.x + box.width / 2;
-    const half = (halves.get(box.personId) ?? 0) + clear;
+    const half = (halves.get(box.key) ?? 0) + clear;
     return down.some((crease) => Math.abs(crease - middle) < half);
   };
   const aside =
@@ -1026,7 +1026,7 @@ export const onFoldedSheet = (
     return { crossed: namesOnCreases(asLaid, fit, measure), layout: asLaid };
   }
   const halves = new Map(
-    layout.boxes.map((box) => [box.personId, halfTextOf(box, measure)])
+    layout.boxes.map((box) => [box.key, halfTextOf(box, measure)])
   );
   const links = linksOf(layout);
   const piled = new Set(

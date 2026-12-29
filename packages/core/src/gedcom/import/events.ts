@@ -106,12 +106,13 @@ export const buildParticipant = (
   let hasRole = false;
   for (const child of holder.children) {
     const note = plainNoteText(child);
+    const text = child.children.length === 0 ? child.value : undefined;
     if (isRoleNode(child) && !hasRole) {
       hasRole = true;
-    } else if (child.tag === "PHRASE" && !row.personPhrase && child.value) {
-      row.personPhrase = child.value;
-    } else if (child.tag === "_AGE" && !row.age && child.value) {
-      row.age = child.value;
+    } else if (child.tag === "PHRASE" && !row.personPhrase && text) {
+      row.personPhrase = text;
+    } else if (child.tag === "_AGE" && !row.age && text) {
+      row.age = text;
     } else if (note !== undefined && !row.note) {
       row.note = note;
     } else {

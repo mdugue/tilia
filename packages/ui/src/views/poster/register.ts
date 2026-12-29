@@ -147,17 +147,28 @@ const placesOf = (layout: PosterLayout): Place[] => {
   }
   if (layout.fan) {
     const { centre, segments } = layout.fan;
-    places.push([centre.personId, centre.x, centre.y]);
+    // The fan moves aside for the ring of who stood by the person.
+    const { entries = [], shift = { x: 0, y: 0 } } = layout.umfeld ?? {};
+    const at = (personId: string, x: number, y: number) => {
+      places.push([personId, x + shift.x, y + shift.y]);
+    };
+    at(centre.personId, centre.x, centre.y);
     if (centre.partnerId) {
-      places.push([centre.partnerId, centre.x, centre.y]);
+      at(centre.partnerId, centre.x, centre.y);
     }
     for (const segment of segments) {
-      places.push([segment.personId, segment.x, segment.y]);
+      at(segment.personId, segment.x, segment.y);
+    }
+    for (const { labelX, labelY, personId } of entries) {
+      if (personId) {
+        at(personId, labelX, labelY);
+      }
     }
   }
   for (const fan of layout.sun?.fans ?? []) {
     places.push([fan.founderId, fan.x, fan.y]);
-    for (const partner of fan.partnerIds) {
+    // Of a founder's partners the disc names only the first.
+    for (const partner of fan.partnerIds.slice(0, 1)) {
       places.push([partner, fan.x, fan.y]);
     }
     for (const segment of fan.segments) {

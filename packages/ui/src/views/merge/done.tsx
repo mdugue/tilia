@@ -96,12 +96,19 @@ const OpenPairs = ({ pairs }: { pairs: readonly OpenPair[] }) => {
   );
 };
 
-const Persons = ({ ids, title }: { ids: readonly string[]; title: string }) =>
-  ids.length > 0 ? (
+const Persons = ({ ids, title }: { ids: readonly string[]; title: string }) => {
+  const { person } = useMergeWords();
+  const snapshot = useStoredSnapshot();
+  const findText = useCallback(
+    (id: string) => person(snapshot, id),
+    [person, snapshot]
+  );
+  return ids.length > 0 ? (
     <Section title={title}>
       {ids.length > LONG_LIST ? (
         <div className="h-96">
           <VirtualList
+            findText={findText}
             itemHeight={ROW_HEIGHT}
             itemKey={(id: string) => id}
             items={ids}
@@ -120,6 +127,7 @@ const Persons = ({ ids, title }: { ids: readonly string[]; title: string }) =>
       )}
     </Section>
   ) : null;
+};
 
 /** So many are shown here; the rest is in the list of all duplicates. */
 const KNOWN_SHOWN = 20;

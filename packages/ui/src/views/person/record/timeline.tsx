@@ -43,6 +43,7 @@ import {
   eventFieldsOf,
   isVitalEmpty,
   otherEventsOf,
+  removesVital,
   suggestedEventTypes,
   VITAL_TYPES,
 } from "../edit/draft";
@@ -117,6 +118,7 @@ const EditList = ({
 }: EditListProps) => {
   const { t } = useTranslation("persons");
   const labels = useLabels();
+  const snapshot = useSnapshot();
   const saved = useStoredSnapshot();
   const fieldsOf = (event: LifeEvent): EventFields =>
     draft.eventEdits[event.id] ?? eventFieldsOf(event);
@@ -144,12 +146,17 @@ const EditList = ({
     const setVital = (next: VitalDraft) => {
       patch({ vitals: { ...draft.vitals, [entry.type]: next } });
     };
-    if (isVitalEmpty(vital) && !isVitalEmpty(before)) {
+    if (removesVital(snapshot, personId, draft, entry.type)) {
       return (
         <TimelineGone
           key={entry.key}
           restore={() => {
-            setVital(before);
+            patch({
+              removedEvents: draft.removedEvents.filter(
+                (id) => id !== vital.eventId
+              ),
+              vitals: { ...draft.vitals, [entry.type]: before },
+            });
           }}
         >
           {t(`domain:eventType.${entry.type}`)}
@@ -187,7 +194,12 @@ const EditList = ({
           });
         }}
         onRemove={() => {
-          setVital(clearedVital(vital));
+          patch({
+            removedEvents: vital.eventId
+              ? [...draft.removedEvents, vital.eventId]
+              : draft.removedEvents,
+            vitals: { ...draft.vitals, [entry.type]: clearedVital(vital) },
+          });
           onDismiss(entry.type);
         }}
         state={state}

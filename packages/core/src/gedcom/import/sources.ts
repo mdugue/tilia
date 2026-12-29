@@ -1,4 +1,4 @@
-import { dateToColumns, fromGedcom } from "../../dates";
+import { dateToColumns } from "../../dates";
 import { CITATION_SOURCE_KINDS, INFORMANT_KINDS } from "../../schema";
 import type {
   CitationSourceKind,
@@ -15,7 +15,6 @@ import {
   encodeSourceType,
 } from "../shared/vocabulary.ts";
 import {
-  childValue,
   findChild,
   findChildren,
   pathValue,
@@ -26,6 +25,7 @@ import {
   dispatch,
   newId,
   orNull,
+  plainDateOf,
   preserve,
   preserveShell,
   readAndKept,
@@ -318,9 +318,8 @@ const DATA_HANDLERS: Handlers<CitationState> = new Map([
   [
     "DATE",
     (_ctx, state, date) => {
-      const parsed = fromGedcom(date.value ?? "", childValue(date, "PHRASE"));
-      const isPlain = date.children.every((child) => child.tag === "PHRASE");
-      if (state.row.dateValue || !isPlain || !parsed) {
+      const parsed = plainDateOf(date);
+      if (state.row.dateValue || !parsed) {
         return false;
       }
       Object.assign(state.row, dateToColumns(parsed));
@@ -488,13 +487,11 @@ export const attachCitation = (
     // answers: a use that kept the file's QUAY may still bring it.
     const answered = ctx.answeredCitations.get(baseKey);
     const fileQuality = plainQuality(withoutInfo);
-    if (
-      answered &&
-      (answered.quality ?? null) === null &&
-      fileQuality !== undefined
-    ) {
+    if (answered && fileQuality !== undefined) {
       answered.quality = fileQuality;
       citationId = answered.id;
+      // Settled, also by a use without QUAY: the next one may say another.
+      ctx.answeredCitations.delete(baseKey);
     } else {
       const row = createCitation(ctx, sourceId, assessed ? base : withoutInfo);
       citationId = row.id;

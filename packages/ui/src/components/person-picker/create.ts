@@ -18,8 +18,12 @@ export const nameFromText = (text: string): NameInput => {
   return { given: words.join(" ") || null, surname: surname ?? null };
 };
 
-/** "geb.", "geborene", "née", "nascida": the birth name follows. */
-const BORN = /\s+(?:geb\.?|geborene|gebor\.|n[ée]e|nascida)\s+/iu;
+/**
+ * "geb.", "geborene", "née", "nascida": the birth name follows, also after
+ * a comma or in brackets ("Maria Schröder (geb. Müller)").
+ */
+const BORN = /[\s,(]+(?:geb\.?|geborene|gebor\.|n[ée]e|nascida)\s+/iu;
+const CLOSING_BRACKET = /\)\s*$/u;
 
 /** The text with its "geb." taken out, so the names on both sides are read. */
 export const withoutBornMarker = (text: string): string =>
@@ -32,7 +36,7 @@ export const withoutBornMarker = (text: string): string =>
  */
 export const namesFromText = (text: string): NameInput[] => {
   const [used = "", born, ...rest] = text.split(BORN);
-  const birthSurname = born?.trim();
+  const birthSurname = born?.replace(CLOSING_BRACKET, "").trim();
   if (!birthSurname || rest.length > 0) {
     return [nameFromText(text)];
   }

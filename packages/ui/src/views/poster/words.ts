@@ -34,7 +34,8 @@ export interface PosterWordsData {
 export const SLOT = "\u{E000}";
 
 const fill = (template: string, value: string | number): string =>
-  template.replace(SLOT, String(value));
+  // As a function: "$&" in a name would else stand for the slot.
+  template.replace(SLOT, () => String(value));
 
 /** What a template says before its name, where the name comes last. */
 const leadOf = (template: string): string[] =>

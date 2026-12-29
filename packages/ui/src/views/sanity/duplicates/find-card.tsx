@@ -99,8 +99,14 @@ export const InsideCard = ({ inside }: { inside: InsideFind }) => {
   const snapshot = useSnapshot();
   const words = useRecordWords();
   const { insideId, placeId } = inside;
-  const place = snapshot.places.get(insideId)?.name ?? "";
-  const name = snapshot.places.get(placeId)?.name ?? "";
+  const outer = snapshot.places.get(insideId);
+  const inner = snapshot.places.get(placeId);
+  // After a merge the list is searched anew; until then one may be gone.
+  if (!(outer && inner)) {
+    return null;
+  }
+  const place = outer.name;
+  const { name } = inner;
   const putInside = async () => {
     const done = await run(async () => {
       await mutate((tx) => {

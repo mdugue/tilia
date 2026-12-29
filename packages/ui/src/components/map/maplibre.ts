@@ -1,5 +1,5 @@
-import { setWorkerUrl } from "maplibre-gl";
-import type { Map as MapLibreMap } from "maplibre-gl";
+import { Map as MapLibreMap, setWorkerUrl } from "maplibre-gl";
+import type { MapOptions } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 
 /*
@@ -12,6 +12,15 @@ setWorkerUrl(workerUrl);
 
 /** North stays up: a map here is a picture, not a flight. */
 export const FLAT = { dragRotate: false, pitchWithRotate: false } as const;
+
+/** A map in its container; `null` where none can start (no WebGL). */
+export const startMap = (options: MapOptions): MapLibreMap | null => {
+  try {
+    return new MapLibreMap(options);
+  } catch {
+    return null;
+  }
+};
 
 /** Folds the names of the map's makers behind their (i) button. */
 export const foldCredit = (map: MapLibreMap): void => {

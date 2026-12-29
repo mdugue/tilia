@@ -63,6 +63,20 @@ describe("step relatives", () => {
     expect(stepParentsOf(snapshot, ids.half)).toEqual([]);
   });
 
+  test("a partner who died some time after a year may have lived at the birth", async () => {
+    const { store, ids } = await seededStore();
+    const late = await store.write((tx) => {
+      fact(tx, ids.secondWife, "death", "nach 1750");
+      const child = addPerson(tx, { name: { given: "Paul" } });
+      fact(tx, child, "birth", "1790");
+      addChild(tx, ids.family, child);
+      return child;
+    });
+    expect(
+      stepParentsOf(await store.snapshot(), late).map((tie) => tie.personId)
+    ).toEqual([ids.secondWife]);
+  });
+
   test("a union that ended before the birth makes none", async () => {
     const { store, ids } = await seededStore();
     await store.write((tx) => {

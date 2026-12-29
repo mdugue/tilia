@@ -1,4 +1,4 @@
-import { targetKey } from "@urahn/core";
+import { fileNameOfPath, targetKey } from "@urahn/core";
 import type { MediaItem, TreeSnapshot } from "@urahn/core";
 import { FileTextIcon, ImagePlusIcon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -7,6 +7,15 @@ import { useTranslation } from "../../i18n";
 import { FileDrop } from "../file-drop";
 import { Morph, MorphLink } from "../morph";
 import type { Target } from "./target";
+
+/** What a file is called: its title, else its name without the folders. */
+export const useMediaTitle = (): ((item: MediaItem) => string) => {
+  const { t } = useTranslation("persons");
+  return (item) =>
+    item.title ||
+    fileNameOfPath(item.originalName ?? "") ||
+    t("panels.media.untitled");
+};
 
 interface MediaTileProps {
   item: MediaItem;
@@ -29,7 +38,7 @@ export const MediaTile = ({
   place = "rail",
 }: MediaTileProps) => {
   const { t } = useTranslation("persons");
-  const title = item.title ?? item.originalName ?? t("panels.media.untitled");
+  const title = useMediaTitle()(item);
   return (
     <li className="flex shrink-0 flex-col gap-1.5">
       <div className="relative">

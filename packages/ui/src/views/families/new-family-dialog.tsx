@@ -8,7 +8,7 @@ import {
 import { toast } from "@ui-sdk/react/toast";
 import { addFamily, FAMILY_TYPES, familiesOfCouple } from "@urahn/core";
 import type { FamilyType } from "@urahn/core";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import {
   DialogFooter,
@@ -51,8 +51,14 @@ const NewFamilyForm = ({ onDone }: { onDone: (familyId: string) => void }) => {
 
   const snapshot = useSnapshot();
   const labels = useLabels();
+  const isStoring = useRef(false);
 
   const submit = async () => {
+    // Pressed twice while the first press is being stored: one couple, one
+    // family.
+    if (isStoring.current) {
+      return;
+    }
     // A couple is one family: theirs opens instead of a second one.
     const [existing] =
       partner1Id && partner2Id
@@ -68,10 +74,12 @@ const NewFamilyForm = ({ onDone }: { onDone: (familyId: string) => void }) => {
       onDone(existing);
       return;
     }
+    isStoring.current = true;
     const familyId = await run(
       async () =>
         await mutate((tx) => addFamily(tx, { partner1Id, partner2Id, type }))
     );
+    isStoring.current = false;
     if (familyId) {
       onDone(familyId);
     }

@@ -81,13 +81,18 @@ const usePictureOfCrowd = (
   crowd: Everyone | null,
   rootId: string | null
 ): TreePicture | null => {
-  const words = useWords(rootId, crowd?.dots.length ?? 0);
+  // Who stands beside a partner as well is still one person.
+  const own = useMemo(
+    () => (crowd?.dots ?? []).filter(({ beside }) => beside === undefined),
+    [crowd]
+  );
+  const words = useWords(rootId, own.length);
   return useMemo(() => {
     if (!crowd) {
       return null;
     }
-    const { dots, height, width } = crowd;
-    const lead = dots.find(({ personId }) => personId === rootId);
+    const { height, width } = crowd;
+    const lead = own.find(({ personId }) => personId === rootId);
     return {
       crowd,
       editing: false,
@@ -116,7 +121,7 @@ const usePictureOfCrowd = (
         maxZoom: closestZoom(BOX_SCALE),
       },
     };
-  }, [crowd, rootId, words]);
+  }, [crowd, own, rootId, words]);
 };
 
 /**

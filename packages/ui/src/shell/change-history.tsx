@@ -14,6 +14,7 @@ import { KeyTip } from "../keys/key-tip";
 import { relativeTime } from "../lib/relative-time";
 import { run } from "../lib/run";
 import {
+  recentHistory,
   redo,
   stepHistory,
   undo,
@@ -23,7 +24,6 @@ import {
 } from "../state/app";
 import { describeChange } from "./change-labels";
 
-const HISTORY_LENGTH = 40;
 interface LoadedHistory {
   entries: ChangeEntry[];
   /** When the list was read; relative times are computed against it. */
@@ -45,7 +45,7 @@ const useChangeHistory = (open: boolean): LoadedHistory => {
       if (!open) {
         return;
       }
-      const entries = await store.history(HISTORY_LENGTH);
+      const entries = await recentHistory(store);
       if (!cancelled) {
         setHistory({ entries, loadedAt: Date.now(), revision });
       }

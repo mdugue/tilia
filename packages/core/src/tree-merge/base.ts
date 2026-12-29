@@ -1,3 +1,4 @@
+import { DEATH_TYPES } from "../gedcom/shared/events.ts";
 import { partnerTags } from "../gedcom/shared/partners.ts";
 import { findChild, findChildren, node } from "../gedcom/syntax/index.ts";
 import type { GedcomNode } from "../gedcom/syntax/index.ts";
@@ -9,6 +10,14 @@ import { targetKey } from "../snapshot/types";
 import type { TreeSnapshot } from "../snapshot/types";
 import { isNameWithheld } from "../snapshot/withheld";
 import { parseStoredList } from "../store/meta-keys";
+import {
+  CITATION_DETAILS,
+  EVENT_DETAILS,
+  MEDIA_LINK_DETAILS,
+  NAME_DETAILS,
+  PARTICIPANT_DETAILS,
+  saidIn,
+} from "./fill";
 import { eventKey, nameKey, norm } from "./keys";
 
 /**
@@ -81,6 +90,16 @@ const extensionsKey = (
   );
 };
 
+/** What a row says beyond the words it is told by, and only what it says. */
+const further = <T extends object>(
+  row: T,
+  columns: readonly (keyof T)[]
+): string[] =>
+  columns.flatMap((column) => {
+    const said = saidIn(row[column]);
+    return said ? [`${String(column)}=${said}`] : [];
+  });
+
 /**
  * Reads a record the same way in any copy: rows it owns by what they say,
  * records it points at by their identity, so an unchanged record has the
@@ -120,7 +139,11 @@ class Reader {
       (link) => {
         const citation = this.snapshot.citations.get(link.citationId);
         return citation
-          ? `c|${this.identity("source", citation.sourceId)}|${norm(citation.page)}|${norm(citation.dateValue)}`
+          ? [
+              `c|${this.identity("source", citation.sourceId)}|${norm(citation.page)}|${norm(citation.dateValue)}`,
+              ...further(citation, CITATION_DETAILS),
+              ...further(link, ["informant"]),
+            ].join("|")
           : "c|";
       }
     );
@@ -130,7 +153,10 @@ class Reader {
     const media = (this.snapshot.mediaLinksByTarget.get(key) ?? []).map(
       (link) => {
         const item = this.snapshot.media.get(link.mediaId);
-        return `m|${item ? identityOf(item) : ""}`;
+        return [
+          `m|${item ? identityOf(item) : ""}`,
+          ...further(link, MEDIA_LINK_DETAILS),
+        ].join("|");
       }
     );
     return [...citations, ...notes, ...media].toSorted();
@@ -143,14 +169,17 @@ class Reader {
     }
     const others = (this.snapshot.participantsByEvent.get(eventId) ?? [])
       .filter((participant) => participant.role !== "principal")
-      .map(
-        (participant) =>
-          `${participant.role}|${this.identity("person", participant.personId)}|${norm(participant.personPhrase)}|${norm(participant.roleDetail)}|${norm(participant.age)}`
+      .map((participant) =>
+        [
+          participant.role,
+          this.identity("person", participant.personId),
+          ...further(participant, PARTICIPANT_DETAILS),
+        ].join("|")
       )
       .toSorted();
     return [
       eventKey(event, this.identity("place", event.placeId)),
-      norm(event.description),
+      ...further(event, EVENT_DETAILS),
       ...others,
       ...this.attached("event", eventId),
     ].join("~");
@@ -165,7 +194,11 @@ class Reader {
     const names = (this.snapshot.namesByPerson.get(personId) ?? [])
       .filter((name) => !isNameWithheld(this.snapshot, name))
       .map((name) =>
-        [nameKey(name), ...this.attached("name", name.id)].join("~")
+        [
+          nameKey(name),
+          ...further(name, NAME_DETAILS),
+          ...this.attached("name", name.id),
+        ].join("~")
       )
       .toSorted();
     const events = (this.snapshot.participationsByPerson.get(personId) ?? [])
@@ -184,8 +217,22 @@ class Reader {
     const portrait = person.primaryMediaId
       ? this.snapshot.media.get(person.primaryMediaId)
       : undefined;
+    const hasDied = (
+      this.snapshot.participationsByPerson.get(personId) ?? []
+    ).some(({ eventId, role }) => {
+      const event = this.snapshot.events.get(eventId);
+      return (
+        role === "principal" &&
+        event &&
+        !event.isNegated &&
+        DEATH_TYPES.has(event.type)
+      );
+    });
+    // A file says it only where a recorded death does not.
+    const saysLiving = person.isLiving === true || !hasDied;
     return JSON.stringify([
       person.sex,
+      ...(saysLiving ? further(person, ["isLiving"]) : []),
       person.isPrivate,
       norm(person.lineage),
       portrait ? identityOf(portrait) : "",

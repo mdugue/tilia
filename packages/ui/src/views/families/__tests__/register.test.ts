@@ -3,8 +3,10 @@ import { describe, expect, test } from "bun:test";
 import {
   addEvent,
   addNote,
+  addPlace,
   citationLinks,
   citations,
+  events,
   researchNotes,
   sources,
 } from "@urahn/core";
@@ -76,6 +78,31 @@ describe("family register", () => {
     expect(byNote).toBe(ids.secondFamily);
     expect(note?.rank).toBe(RANK.remarkStart);
     expect(note?.text?.origin).toBe("note");
+  });
+
+  test("says why it finds a wedding by what its place lies in", async () => {
+    const { store, ids } = await seededStore();
+    await store.write((tx) => {
+      const land = addPlace(tx, { name: "Niedersachsen", type: "state" });
+      const placeId = addPlace(tx, {
+        name: "Celle",
+        parentId: land,
+        type: "city",
+      });
+      tx.update(events, ids.marriage, { placeId });
+    });
+    const snapshot = await store.snapshot();
+    const row = buildFamilyRows(snapshot).find(({ id }) => id === ids.family);
+    expect(row?.place).toBe("Celle");
+    const index = buildFamilySearchIndex(snapshot);
+    const find = (query: string) =>
+      searchEntries(index, query)?.finds.get(ids.family);
+    // The row names the town; the line under it the state it lies in.
+    expect(find("celle")?.text).toBeNull();
+    expect(find("niedersachsen")?.text).toMatchObject({
+      originId: ids.marriage,
+      text: "Celle, Niedersachsen",
+    });
   });
 
   test("pages in the order the register shows by default", async () => {

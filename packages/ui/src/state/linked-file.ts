@@ -134,8 +134,16 @@ const writeNow = async (): Promise<void> => {
   const startedAt = Date.now();
   const mark = behindMark(projectId).get() ?? markBehind(projectId);
   let outcome: LinkedFileWrite = "failed";
+  const bytes = async (): Promise<Uint8Array> => {
+    // The file is opened first, and another project may be open by then:
+    // its tree must not go into this one's file.
+    if (openProjectId() !== projectId) {
+      throw new Error("The project of the file is not open any more");
+    }
+    return await projectFileBytes();
+  };
   try {
-    outcome = await files.write(projectId, projectFileBytes, { force });
+    outcome = await files.write(projectId, bytes, { force });
   } catch {
     // Shown like a file that could not be written: the next stored change
     // tries again. A project closed meanwhile failed for that reason alone.

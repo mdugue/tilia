@@ -265,7 +265,10 @@ const stemOf = (
       profile[bin % BINS] = Math.max(profile[bin % BINS] ?? 0, outer);
     }
   }
-  const partners = marriedIn.get(founderId) ?? [];
+  // A partner whose own turn came first has a fan already.
+  const partners = (marriedIn.get(founderId) ?? []).filter(
+    (partner) => !seen.has(partner)
+  );
   for (const partner of partners) {
     seen.add(partner);
   }

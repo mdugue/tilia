@@ -103,7 +103,8 @@ const isLinkMessage = (value: unknown): value is LinkMessage =>
 
 /**
  * Where a request runs: in the worker of the tab that leads, which holds
- * the databases, or in the tab's own (media files kept in the browser).
+ * the databases, or in the tab's own (media files kept in the browser, and
+ * whatever concerns a copy that is open there, see `copies`).
  */
 const RUNS_IN: Record<WorkerRequest["type"], "leader" | "here"> = {
   batch: "leader",
@@ -119,9 +120,6 @@ const RUNS_IN: Record<WorkerRequest["type"], "leader" | "here"> = {
   release: "leader",
   writeFile: "here",
 };
-
-const staysHere = (request: WorkerRequest): boolean =>
-  RUNS_IN[request.type] === "here";
 
 /**
  * A batch sent to a tab that then closed may or may not have been stored;
@@ -164,6 +162,14 @@ export const createTabLink = ({
 
   /** How this tab opened its connections, to open them again elsewhere. */
   const opened = new Map<number, WorkerRequest>();
+  /**
+   * The database copies in this tab's own worker. They lie in memory and
+   * need no pool, so they neither move nor end with the tab that leads.
+   */
+  const copies = new Set<number>();
+  const staysHere = (request: WorkerRequest): boolean =>
+    RUNS_IN[request.type] === "here" ||
+    ("db" in request && copies.has(request.db));
   /** Sent to the leading tab and not answered yet. */
   const sent = new Map<number, RequestEnvelope>();
   /** Waiting for a tab to lead. */
@@ -448,6 +454,9 @@ export const createTabLink = ({
           return;
         }
         queueForLock();
+        // A hidden leader looks for a tab in line when it hears of one on
+        // screen, and it may have heard of this one before it stood there.
+        sayShown();
       });
     } catch {
       // Web Locks that refuse (a sandboxed page): this tab simply leads.
@@ -560,7 +569,12 @@ export const createTabLink = ({
     },
     postMessage: (envelope, transfer) => {
       const state = tabs.getSnapshot();
-      if (staysHere(envelope.request) || state.hasTag("here")) {
+      const { request } = envelope;
+      // Where the worker of this tab does not start, the leader makes them.
+      if (request.type === "openCopy" && state.context.able) {
+        copies.add(request.db);
+      }
+      if (staysHere(request) || state.hasTag("here")) {
         toWorker(envelope, null, transfer);
       } else if (state.matches("following")) {
         ask(envelope);

@@ -323,6 +323,28 @@ describe("names and creases", () => {
     expect(gone).toBeGreaterThan(0);
   });
 
+  test("a person in two boxes is kept off the creases by the width of each", () => {
+    const { fit, plain } = folded("descendants", elder, 5);
+    const [first] = plain.boxes;
+    const last = plain.boxes.at(-1);
+    const boxes = plain.boxes.map((box) =>
+      box === last
+        ? { ...box, text: { name: "Ida", partners: [], years: "" } }
+        : box
+    );
+    const placesOf = (all: PosterBox[]) =>
+      onFoldedSheet(
+        { ...plain, boxes: all },
+        fit,
+        NAMED.width
+      ).layout.boxes.map(({ key, x, y }) => `${key} ${x} ${y}`);
+    expect(
+      placesOf(
+        boxes.map((box) => ({ ...box, personId: first?.personId ?? "" }))
+      )
+    ).toEqual(placesOf(boxes));
+  });
+
   test("no line gets a bend the poster does not have, and names still keep off the creases", () => {
     const layouts = [
       ...FORMS.map((form) => tree("both", elder, 4, form)),

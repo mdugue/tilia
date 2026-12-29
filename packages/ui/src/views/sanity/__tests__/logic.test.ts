@@ -95,6 +95,17 @@ describe("groupIssues", () => {
     expect(groupIssues([], "severity", nameOf)).toEqual([]);
   });
 
+  test("each name is worked out once, however many findings there are", () => {
+    for (const mode of ["severity", "person"] as const) {
+      const asked: string[] = [];
+      groupIssues([...ISSUES, ...ISSUES], mode, (personId) => {
+        asked.push(personId);
+        return nameOf(personId);
+      });
+      expect(asked).toHaveLength(new Set(asked).size);
+    }
+  });
+
   test("names stand in the order of the app's language", () => {
     const names = ["Zorn", "Öz", "Olsen"];
     const issues = ISSUES.slice(0, names.length).map((finding, index) => ({

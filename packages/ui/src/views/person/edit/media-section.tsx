@@ -321,8 +321,8 @@ export const MediaSection = ({
   }
 
   const drop = async (files: File[]) => {
-    const dropped = await readDroppedMedia(files);
-    await add(dropped.files);
+    const dropped = await run(async () => await readDroppedMedia(files));
+    await add(dropped?.files ?? []);
   };
   const shown = rows.filter((row) => !row.removed).length;
 

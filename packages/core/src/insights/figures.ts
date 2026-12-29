@@ -1,5 +1,7 @@
 import { collatorFor } from "../collator";
 import { groupBy } from "../collections";
+import { fromJdn } from "../dates";
+import type { HistoricalDate } from "../dates";
 import { ahnentafel } from "../kinship/ahnentafel";
 import { todayAsJdn, yearOfJdn } from "../sanity/context";
 import { outdatedRecordYearOf } from "../snapshot/living";
@@ -12,7 +14,7 @@ import {
   primaryName,
 } from "../snapshot/selectors";
 import type { TreeSnapshot } from "../snapshot/types";
-import { isAlive, yearOfEvent } from "./life";
+import { ageOn, isAlive, yearOfEvent } from "./life";
 
 /** How far back the overview looks for repeated ancestors. */
 const IMPLEX_GENERATIONS = 10;
@@ -149,13 +151,15 @@ const lifeFigures = (
   let total = 0;
   let lives = 0;
   for (const personId of snapshot.persons.keys()) {
-    const born = yearOfEvent(birthOf(snapshot, personId));
+    const birth = birthOf(snapshot, personId);
+    const born = yearOfEvent(birth);
     if (born === null) {
       continue;
     }
-    const died = yearOfEvent(deathOf(snapshot, personId));
-    if (died !== null && died >= born) {
-      const years = died - born;
+    const death = deathOf(snapshot, personId);
+    const died = yearOfEvent(death);
+    const years = ageOn(birth, death);
+    if (years !== null && died !== null && died >= born) {
       total += years;
       lives += 1;
       if (!longestLife || years > longestLife.years) {
@@ -216,21 +220,24 @@ const livingFigures = (
   today: number
 ): Pick<TreeFigures, "oldestLiving" | "youngestLiving"> => {
   const year = yearOfJdn(today);
+  const todayDate: HistoricalDate = {
+    date: fromJdn(today),
+    kind: "point",
+    qualifier: "EXACT",
+  };
   let oldestLiving: PersonYears | null = null;
   let youngestLiving: PersonYears | null = null;
   for (const personId of snapshot.persons.keys()) {
     if (!isAlive(snapshot, personId, today)) {
       continue;
     }
-    const born = yearOfEvent(birthOf(snapshot, personId));
-    if (born === null || born > year) {
+    const birth = birthOf(snapshot, personId);
+    const born = yearOfEvent(birth);
+    const years = ageOn(birth, todayDate);
+    if (born === null || years === null || born > year) {
       continue;
     }
-    const entry: PersonYears = {
-      personId,
-      span: [born, year],
-      years: year - born,
-    };
+    const entry: PersonYears = { personId, span: [born, year], years };
     if (!oldestLiving || entry.years > oldestLiving.years) {
       oldestLiving = entry;
     }

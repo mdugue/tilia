@@ -111,11 +111,11 @@ describe("preferredEntry", () => {
         words: ["anna", "lang", "wolf"],
       },
     ];
-    const { hits } = searchPersons(index, "Anna Wolf geb. Lang", {
-      limit: 10,
-    });
-    expect(hits).toEqual([{ exact: true, id: "anna", match: "name" }]);
-    expect(preferredEntry(hits, "+")).toBe("anna");
+    for (const typed of ["Anna Wolf geb. Lang", "Anna Wolf (geb. Lang)"]) {
+      const { hits } = searchPersons(index, typed, { limit: 10 });
+      expect(hits).toEqual([{ exact: true, id: "anna", match: "name" }]);
+      expect(preferredEntry(hits, "+")).toBe("anna");
+    }
   });
 
   test("one of the two names is enough to find her", () => {

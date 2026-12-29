@@ -51,7 +51,16 @@ export interface Dot {
   personId: string;
   x: number;
   y: number;
+  /**
+   * Whose box they stand in as a partner, for somebody who has a place of
+   * their own as well: the partner belongs to a later generation.
+   */
+  beside?: string;
 }
+
+/** Tells the dots of a picture apart: a person's own place has their id. */
+export const dotKey = ({ beside, personId }: Dot): string =>
+  beside === undefined ? personId : `${personId}#${beside}`;
 
 /** A line of a family, and the box it leads to: a child, or a partner. */
 interface Thread {
@@ -97,6 +106,7 @@ const placed = (
       groups.boxes.get(id)?.partners ?? [],
       Math.round((head - CELL / 2) / NEXT)
     ).map((partner, index): Dot => ({
+      ...(partner !== null && groups.boxes.has(partner) && { beside: id }),
       personId: partner ?? id,
       x: left + x + CELL / 2 + index * NEXT,
       y: top + y + MIDDLE,

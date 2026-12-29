@@ -646,6 +646,96 @@ describe("export: excludeLiving", () => {
     }
   );
 
+  const FOREIGN_GED = `0 HEAD
+1 GEDC
+2 VERS 5.5.1
+1 CHAR UTF-8
+1 SUBM @U1@
+0 @U1@ SUBM
+1 NAME Frieda Forscherin
+0 @U2@ SUBM
+1 NAME Lenas Cousine
+0 @I1@ INDI
+1 NAME Karl /Alt/
+1 DEAT Y
+1 SUBM @U1@
+1 SEX M
+2 SOUR @S1@
+1 _FOTO @O1@
+0 @I2@ INDI
+1 NAME Lena /Lebend/
+2 OBJE @O2@
+1 RESN confidential
+1 SUBM @U1@
+1 SUBM @U2@
+1 SEX F
+2 SOUR @S2@
+1 OBJE @O3@
+0 @S1@ SOUR
+1 TITL Sterbebuch
+1 REPO @R1@
+0 @S2@ SOUR
+1 TITL Geburtsurkunde der Tochter
+1 REPO @R2@
+0 @R1@ REPO
+1 NAME Stadtarchiv
+0 @R2@ REPO
+1 NAME Bei Tante Erna
+1 PHON 030 1234
+0 @O1@ OBJE
+1 FILE https://example.org/karl.jpg
+0 @O2@ OBJE
+1 FILE strand.jpg
+0 @O3@ OBJE
+1 FILE https://example.org/lena.jpg
+0 @T1@ _TASK
+1 _WHAT Lena anrufen
+1 _PERS @I2@
+2 _FOLDER @X1@
+0 @X1@ _FOLDER
+1 _NAME Nur wegen Lena
+0 @T2@ _TASK
+1 _WHAT Grab suchen
+1 _PERS @I1@
+0 TRLR
+`;
+
+  test.each(VERSIONS)(
+    "leaves out what other programs keep about the left-out people (%s)",
+    async (version) => {
+      const { snapshot } = await importText(FOREIGN_GED);
+      const { records, text } = exportGedcom(snapshot, {
+        excludeLiving: true,
+        now: fixedNow,
+        version,
+      });
+      for (const secret of [
+        "Lena",
+        "Geburtsurkunde",
+        "Tante Erna",
+        "030 1234",
+        "strand.jpg",
+      ]) {
+        expect(text).not.toContain(secret);
+      }
+      for (const kept of [
+        "Frieda Forscherin",
+        "Sterbebuch",
+        "Stadtarchiv",
+        "karl.jpg",
+        "Grab suchen",
+      ]) {
+        expect(text).toContain(kept);
+      }
+      const known = new Set(xrefList(records));
+      expect(
+        [...pointersOf(records)].filter((pointer) => !known.has(pointer))
+      ).toEqual([]);
+      const full = exportGedcom(snapshot, { now: fixedNow, version }).text;
+      expect(full).toContain("Lena anrufen");
+    }
+  );
+
   test("a GEDZIP leaves out the pictures of the left-out people", async () => {
     const store = await openTreeStore(createBunSqliteTestAdapter());
     const files = createMemoryMediaStore();

@@ -140,7 +140,8 @@ export const FamiliesList = () => {
       <InBar slot="count">{countLabel}</InBar>
       <InBar slot="filter">
         <FilterBar
-          canReset={canReset || filter.canReset}
+          // The search field empties itself.
+          canReset={canReset || narrowed}
           context={context}
           onReset={() => {
             reset();

@@ -18,6 +18,7 @@ import type {
 } from "@urahn/core";
 
 import { nextChildOrder } from "../../components/editors/family-plan";
+import { earliest, isBefore, latest } from "./days";
 import { ageAt } from "./timeline";
 import type { TimelineAge } from "./timeline";
 
@@ -161,15 +162,6 @@ export interface Union {
 }
 
 // --- Step relatives ---------------------------------------------------------
-
-/** Earliest and latest day a fact can fall on, `null` where it is open. */
-const earliest = (event: LifeEvent | undefined): number | null =>
-  event?.dateSortMin ?? null;
-const latest = (event: LifeEvent | undefined): number | null =>
-  event?.dateSortMax ?? null;
-
-const isBefore = (first: number | null, second: number | null): boolean =>
-  first !== null && second !== null && first < second;
 
 /**
  * Whether the partner of a parent in `familyId` was a step-parent of

@@ -71,7 +71,15 @@ export const umfeldRing = (
     return null;
   }
   const { x: cx, y: cy, radius: from } = fan.centre;
-  const outer = Math.max(cx, fan.width - cx, cy, fan.height - cy) - MARGIN;
+  // As far as the last field, whichever way it lies: a fan held tight may
+  // reach further aslant than its box is wide.
+  const outer = Math.max(
+    cx - MARGIN,
+    fan.width - cx - MARGIN,
+    cy - MARGIN,
+    fan.height - cy - MARGIN,
+    ...fan.segments.map(({ sector }) => sector.outer)
+  );
   const radius = outer + GAP;
   const step = (2 * Math.PI) / members.length;
   const placed = members.map((member, index) => {

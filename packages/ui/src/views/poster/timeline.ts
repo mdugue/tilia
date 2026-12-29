@@ -304,6 +304,24 @@ const sideKeys = (family: Family, rootId: string): Map<string, string> => {
   return keys;
 };
 
+/**
+ * Who married into the families shown: on a poster of descendants everyone
+ * who is none of them, whatever the tree knows of their own parents; else
+ * whoever has no parents in the tree.
+ */
+const marriedInto = (
+  family: Family,
+  part: TimelinePart,
+  rootId: string
+): ((id: string) => boolean) => {
+  if (part === "descendants") {
+    const line = descendantsFrom(family, rootId);
+    return (id) => !line.has(id);
+  }
+  return (id) =>
+    id !== rootId && !(family.father.has(id) || family.mother.has(id));
+};
+
 /** Each descendant goes by the child of the root they descend from. */
 const branchKeys = (family: Family, rootId: string): Map<string, string> => {
   const keys = new Map<string, string>();
@@ -387,8 +405,7 @@ const keysOf = (
   if (part === "descendants") {
     // Who married in takes the branch of their partner.
     const inSet = new Set(ids);
-    const marriedIn = (id: string) =>
-      id !== rootId && !(family.father.has(id) || family.mother.has(id));
+    const marriedIn = marriedInto(family, part, rootId);
     for (const id of ids) {
       if (marriedIn(id)) {
         const partner = (family.partners.get(id) ?? []).find(
@@ -1104,6 +1121,7 @@ export const layoutTimeline = (
   // Following both, no parent's row comes first when a child is placed.
   const placing: Family = both ? { ...family, line: new Map() } : family;
   const names = namesOf(snapshot, words);
+  const marriedIn = marriedInto(family, part, rootId);
   const lives = livesOf(snapshot, family, ids, now);
   // Everyone with a person chosen: that person's ancestors and descendants
   // stand out; otherwise the person's ancestors are set bold.
@@ -1140,9 +1158,7 @@ export const layoutTimeline = (
           ...(pair ? { pair } : {}),
           fadeIn: life.fadeIn,
           fadeOut: life.fadeOut,
-          married:
-            life.id !== rootId &&
-            !(family.father.has(life.id) || family.mother.has(life.id)),
+          married: marriedIn(life.id),
           personId: life.id,
           reach: Math.max(
             xOf(life.end),

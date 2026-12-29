@@ -93,6 +93,18 @@ describe("life timeline", () => {
     ]);
   });
 
+  test("a death some time after a year ends no life at that year", async () => {
+    const { store, ids } = await seededStore();
+    await store.write((tx) => {
+      fact(tx, ids.anna, "death", "nach 1730");
+      fact(tx, ids.anna, "residence", "1770");
+    });
+    const { dated } = buildTimeline(await store.snapshot(), ids.anna);
+    expect(dated.map(summary)).toContain("residence@44");
+    // The father died in 1760, 29 years after 1731.
+    expect(dated.map((row) => row.key)).toContain(`parent_death:${ids.father}`);
+  });
+
   test("a date that only names its century stands with the undated", async () => {
     const { store, ids } = await seededStore();
     await store.write((tx) => {

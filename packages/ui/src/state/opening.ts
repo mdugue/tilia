@@ -15,8 +15,10 @@ import {
   asFamilyFileProblem,
   deleteProject,
   IMPORT_EXTENSIONS,
+  importAsked,
   importFile,
   isArchiveFile,
+  mayLeaveProject,
   openProject,
   othersOn,
   pickImportFile,
@@ -120,7 +122,7 @@ const takeFileState = async (
   old: ProjectRef,
   file: PickedFile,
   at: Place | null
-): Promise<boolean> => {
+): Promise<void> => {
   const { project } = useApp.getState();
   // Refused before anything is made: another tab works on the project.
   if (project?.ref.id === old.id && othersOn(project) > 0) {
@@ -133,15 +135,18 @@ const takeFileState = async (
     (await requirePlatform()
       .linkedFiles?.read(old.id)
       .catch(() => null));
-  if (!(await importFile(file))) {
-    return false;
-  }
+  const { revision } = useApp.getState();
+  await importAsked(file);
+  // The import itself counts one; anything more was stored in the old
+  // project while the file was read in.
+  const isWorkedOn = useApp.getState().revision !== revision + 1;
   if (kept) {
     // The project's own file may hold an older state than the one taken.
     await tieOpenedFile(kept.place, { behind: at === null });
   }
-  await deleteProject(old);
-  return true;
+  if (!isWorkedOn) {
+    await deleteProject(old);
+  }
 };
 
 /**
@@ -181,11 +186,17 @@ const openKnown = async (
   // A file ahead of the project holds its whole state and more: opening
   // it means its state, as with any document (D-127).
   if (relation === "newer") {
-    const taken = await takeFileState(ref, file, at);
-    if (taken) {
-      toast.success(i18n.t("transfer:fileState.took", { name: file.name }));
+    const { revision } = useApp.getState();
+    if (!(await mayLeaveProject())) {
+      return false;
     }
-    return taken;
+    if (useApp.getState().revision !== revision) {
+      // The page that was edited is stored now, so the project went on too.
+      return await openKnown(ref, file, at);
+    }
+    await takeFileState(ref, file, at);
+    toast.success(i18n.t("transfer:fileState.took", { name: file.name }));
+    return true;
   }
   // The project went on from the file: it stays, and the file's state is
   // one click away as a project of its own ("Importieren …" takes in what it

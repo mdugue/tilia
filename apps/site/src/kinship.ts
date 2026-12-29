@@ -15,12 +15,12 @@ export interface KinSteps {
   up: number;
 }
 
-/** Repeated up to two times, counted from three on. */
+/** "Ur", "Urur", from three on counted: "3×-Ur". */
 const urDe = (count: number): string => {
   if (count <= 0) {
     return "";
   }
-  return count <= 2 ? "Ur".repeat(count) : `${count}×-Ur`;
+  return count <= 2 ? `Ur${"ur".repeat(count - 1)}` : `${count}×-Ur`;
 };
 
 const lowerFirst = (text: string): string =>

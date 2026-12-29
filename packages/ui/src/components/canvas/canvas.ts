@@ -15,6 +15,7 @@ import type { CanvasRect, Viewport } from "@ui-sdk/core";
 import { holds } from "./ahead";
 import {
   coastStep,
+  isLetGo,
   keepAtEdges,
   keepInView,
   releaseVelocity,
@@ -26,8 +27,9 @@ import {
 import type { DragSample, Velocity, WheelMemory } from "./gestures";
 import {
   closeView,
-  homeView,
+  fitView,
   freeFrame,
+  homeView,
   homeZoom,
   inFrame,
   keepIn,
@@ -412,6 +414,17 @@ export const canvas = definePrimitive({
       return zoom;
     };
 
+    /** The furthest away the view goes. */
+    const leastZoom = (): number => {
+      const { minZoom, startsWhole } = context.options();
+      if (isPicture()) {
+        return wholeZoom();
+      }
+      return startsWhole && minZoom === undefined
+        ? wholeZoom() * WHOLE_LEAST
+        : (minZoom ?? DEFAULT_MIN_ZOOM);
+    };
+
     /** Puts the view where the content allows it. */
     const place = (value: Viewport): void => {
       const kept = overContent(
@@ -431,15 +444,7 @@ export const canvas = definePrimitive({
       maxZoom: () => context.options().maxZoom ?? DEFAULT_MAX_ZOOM,
       message: (zoom) =>
         context.options().zoomMessage(Math.round(zoom * PERCENT)),
-      minZoom: () => {
-        const { minZoom, startsWhole } = context.options();
-        if (isPicture()) {
-          return wholeZoom();
-        }
-        return startsWhole && minZoom === undefined
-          ? wholeZoom() * WHOLE_LEAST
-          : (minZoom ?? DEFAULT_MIN_ZOOM);
-      },
+      minZoom: leastZoom,
       set: (value, details) => {
         const byUser = details.reason !== "imperative";
         if (details.reason === "drag" && coasting === 0) {
@@ -537,15 +542,10 @@ export const canvas = definePrimitive({
       const { bounds } = context.store.get();
       if (bounds.right > bounds.left && bounds.bottom > bounds.top) {
         const free = freeFor(bounds);
-        const padding = fitPadding();
-        const zoom = Math.min(
-          context.options().fitMaxZoom ??
-            context.options().maxZoom ??
-            DEFAULT_MAX_ZOOM,
-          zoomToFit(bounds, free, padding)
-        );
+        const { fitMaxZoom, maxZoom = DEFAULT_MAX_ZOOM } = context.options();
+        const limits = { max: fitMaxZoom ?? maxZoom, min: leastZoom() };
         viewport.setViewport(
-          inFrame(homeView(bounds, bounds, free, zoom, padding), free)
+          inFrame(fitView(bounds, free, limits, fitPadding()), free)
         );
       }
     };
@@ -776,8 +776,11 @@ export const canvas = definePrimitive({
         const at = { ...viewport.get() };
         if (gliding && world) {
           const now = new DOMMatrix(getComputedStyle(world).transform);
-          at.x = now.e;
-          at.y = now.f;
+          // The pane rests scrolled away from its corner, for find in page,
+          // and the world is moved by as much (`bindFindable`).
+          const pane = context.element("pane");
+          at.x = now.e - (pane?.scrollLeft ?? 0);
+          at.y = now.f - (pane?.scrollTop ?? 0);
           at.zoom = now.a;
         }
         return { ...at, ...viewOf(frame, at) };
@@ -895,6 +898,7 @@ export const canvas = definePrimitive({
           zoomToFit(rect, frame, REVEAL_PADDING)
         );
         const near = Math.min(maxZoom, Math.max(zoom, now));
+        laid = null;
         glide(() => {
           viewport.setViewport(
             inFrame(closeView(rect, frame, near, REVEAL_PADDING), frame),
@@ -1202,6 +1206,9 @@ export const canvas = definePrimitive({
           }
         };
         const move = (event: PointerEvent): void => {
+          if (isLetGo(event)) {
+            waiting.delete(event.pointerId);
+          }
           const from = waiting.get(event.pointerId);
           if (from && isDrag({ x: from.clientX, y: from.clientY }, event)) {
             handOver(event, { x: event.clientX, y: event.clientY });

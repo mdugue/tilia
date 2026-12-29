@@ -35,8 +35,11 @@ const NewSourceForm = ({ onDone }: { onDone: () => void }) => {
     setDraft((current) => ({ ...current, ...changes }));
   };
   const repositories = useRepositoryOptions();
+  // A second press while the tree is read again would make it twice.
+  const [busy, setBusy] = useState(false);
 
   const create = async () => {
+    setBusy(true);
     const id = await run(
       async () =>
         await mutate((tx) =>
@@ -47,6 +50,7 @@ const NewSourceForm = ({ onDone }: { onDone: () => void }) => {
           })
         )
     );
+    setBusy(false);
     if (id) {
       onDone();
       navigate({ id, view: "sources" });
@@ -99,7 +103,7 @@ const NewSourceForm = ({ onDone }: { onDone: () => void }) => {
         <DialogClose>{t("common:actions.cancel")}</DialogClose>
         <Button
           data-variant="solid"
-          disabled={draft.title.trim() === ""}
+          disabled={busy || draft.title.trim() === ""}
           type="submit"
         >
           {t("common:actions.create")}

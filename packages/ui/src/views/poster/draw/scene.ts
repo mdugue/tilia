@@ -328,6 +328,9 @@ const anchorShift = (anchor: State["anchor"], width: number): number => {
   return anchor === "end" ? -width : 0;
 };
 
+/** Letters as one reads them: an accent of its own stays on its letter. */
+export const LETTERS = new Intl.Segmenter();
+
 /** A text as letters along the path it is set on, around the path's middle. */
 const glyphsAlong = (
   text: string,
@@ -346,7 +349,7 @@ const glyphsAlong = (
   const box = emptyBox();
   let before = "";
   let done = 0;
-  for (const letter of text) {
+  for (const { segment: letter } of LETTERS.segment(text)) {
     before += letter;
     // Measured with what stands before it, so pairs keep their kerning.
     const end = building.measure(face, before);

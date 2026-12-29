@@ -1,4 +1,5 @@
 import type { Box, Matrix } from "./matrix";
+import { LETTERS } from "./scene";
 import type {
   GlyphOp,
   ImageOp,
@@ -167,8 +168,6 @@ const setSpacing = (context: Context, spacing: number): void => {
     context.letterSpacing = `${spacing}px`;
   }
 };
-
-const LETTERS = new Intl.Segmenter();
 
 /** Where each part of `text` goes: letter by letter where the canvas cannot space them. */
 const spaced = (

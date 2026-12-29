@@ -101,8 +101,15 @@ const ESCAPES: Readonly<Record<string, string>> = {
 };
 const SPECIAL = /["&'<>]/gu;
 
+/** Signs no XML file may hold, not even escaped; pasted from a PDF, a name can bring one along. */
+const FORBIDDEN =
+  // oxlint-disable-next-line no-control-regex -- these characters are the point
+  /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/gu;
+
 export const escaped = (text: string): string =>
-  text.replaceAll(SPECIAL, (sign) => ESCAPES[sign] ?? sign);
+  text
+    .replaceAll(FORBIDDEN, "")
+    .replaceAll(SPECIAL, (sign) => ESCAPES[sign] ?? sign);
 
 /** The attributes SVG writes with a capital, as React does. */
 const CAPITALS: ReadonlySet<string> = new Set([

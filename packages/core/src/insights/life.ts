@@ -1,18 +1,31 @@
-import { yearOf } from "../dates";
+import { ageBetween, yearOf } from "../dates";
+import type { HistoricalDate } from "../dates";
 import { fromCanonical } from "../dates/canonical";
 import { livingStatusOf } from "../snapshot/living";
 import { birthOf } from "../snapshot/selectors";
 import type { LifeEvent, TreeSnapshot } from "../snapshot/types";
 
+const dateOfEvent = (event: LifeEvent | undefined): HistoricalDate | null =>
+  event?.dateValue && !event.isNegated ? fromCanonical(event.dateValue) : null;
+
 /**
  * The year of a dated event that happened; null otherwise, and for a date
  * that names no year ("between 1800 and 1899", `isWideDate`).
  */
-export const yearOfEvent = (event: LifeEvent | undefined): number | null => {
-  if (!event?.dateValue || event.isNegated) {
-    return null;
-  }
-  return yearOf(fromCanonical(event.dateValue));
+export const yearOfEvent = (event: LifeEvent | undefined): number | null =>
+  yearOf(dateOfEvent(event));
+
+/**
+ * Completed years from a birth to a death or a day, as the person's page
+ * counts them; null where one is not known or the birth comes later.
+ */
+export const ageOn = (
+  birth: LifeEvent | undefined,
+  end: LifeEvent | HistoricalDate | undefined
+): number | null => {
+  const from = dateOfEvent(birth);
+  const to = end && "kind" in end ? end : dateOfEvent(end);
+  return from && to ? (ageBetween(from, to)?.years ?? null) : null;
 };
 
 /** Alive on `today`: known to be, or presumed from the dates around them. */

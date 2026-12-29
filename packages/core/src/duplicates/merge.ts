@@ -255,12 +255,16 @@ const JOINED = {
 
 const PARAGRAPH = "\n\n";
 
+/** Every word of `said` stands in `text`; "Nr. 1" does not in "Nr. 12". */
+const isSaidIn = (said: string, text: string): boolean =>
+  ` ${norm(text)} `.includes(` ${norm(said)} `);
+
 /** The texts below each other, each that says something new once. */
 const joinedText = (texts: readonly (string | null)[]): string | null => {
   const kept: string[] = [];
   for (const text of texts) {
     const said = text?.trim();
-    if (said && !kept.some((other) => norm(other).includes(norm(said)))) {
+    if (said && !kept.some((other) => isSaidIn(said, other))) {
       kept.push(said);
     }
   }

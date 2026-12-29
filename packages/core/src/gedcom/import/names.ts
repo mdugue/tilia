@@ -1,4 +1,4 @@
-import { fromGedcom, toCanonical } from "../../dates";
+import { toCanonical } from "../../dates";
 import type {
   GedcomExtensionNode,
   NameForm,
@@ -24,6 +24,7 @@ import {
   isFamilyTreeMaker,
   newId,
   orNull,
+  plainDateOf,
   preserve,
   preserveShell,
   readExtension,
@@ -83,6 +84,24 @@ const orderOf = (
   return parsed;
 };
 
+/**
+ * The given names of a NAME value whose file names no `GIVN`: a title and a
+ * suffix it names as pieces ("Dr. /Müller/" with `NPFX Dr.`) are not theirs.
+ */
+const givenOf = (
+  given: string | null,
+  { prefix, suffix }: NamePieces
+): string | null => {
+  let words = ` ${given ?? ""} `;
+  if (prefix && words.startsWith(` ${prefix} `)) {
+    words = words.slice(prefix.length + 1);
+  }
+  if (suffix && words.endsWith(` ${suffix} `)) {
+    words = words.slice(0, -(suffix.length + 1));
+  }
+  return words.trim() || null;
+};
+
 interface NameState {
   row: NameRow;
   target: Target;
@@ -96,7 +115,7 @@ interface NameState {
 }
 
 const isPlainValue = (candidate: GedcomNode): boolean =>
-  candidate.value !== undefined && candidate.children.length === 0;
+  Boolean(candidate.value?.trim()) && candidate.children.length === 0;
 
 const piece =
   (key: PieceKey): Handler<NameState> =>
@@ -186,7 +205,7 @@ const readForm =
     const order = orderOf(parsed, pieces);
     const fromMethod = read.method ? languageOfMethod(read.method) : undefined;
     const form: NameForm = {
-      given: pieces.given ?? order.given,
+      given: pieces.given ?? givenOf(order.given, pieces),
       language: read.language ?? fromMethod ?? null,
       nickname: pieces.nickname ?? null,
       prefix: pieces.prefix ?? null,
@@ -207,8 +226,8 @@ const readForm =
   };
 
 const readDate: Handler<NameState> = (_ctx, state, date) => {
-  const parsed = fromGedcom(date.value ?? "");
-  if (!parsed || state.row.dateValue || date.children.length > 0) {
+  const parsed = plainDateOf(date);
+  if (!parsed || state.row.dateValue) {
     return false;
   }
   state.row.dateValue = toCanonical(parsed);
@@ -286,7 +305,7 @@ const applyValue = (
   const { pieces, row } = state;
   const order = orderOf(parsed, pieces);
   row.surnameFirst = order.surnameFirst;
-  row.given = pieces.given ?? order.given;
+  row.given = pieces.given ?? givenOf(order.given, pieces);
   row.surname = pieces.surname ?? parsed.surname;
   row.suffix = pieces.suffix ?? order.suffix;
   // Not when the file names the pieces itself.

@@ -402,7 +402,7 @@ export const companionsDe: Pick<Glossary, "companions" | "kit" | "widgets"> = {
       },
       gedcom: "In GEDCOM: {gedcom}",
       invalid:
-        "Das kann Urahn so nicht lesen. Versuch etwa „um 1702“, „vor 3. Mai 1768“ oder „zwischen 1740 und 1742“.",
+        "Das kann dieses Feld nicht lesen. Versuch etwa „um 1702“, „vor 3. Mai 1768“ oder „zwischen 1740 und 1742“.",
       kinds: {
         about: "Ein ungefähres Jahr. Urahn sortiert es in dieses Jahr ein.",
         after:

@@ -164,10 +164,17 @@ const restrictionNode = (
   return node("RESN", isModern(ctx) ? value : value.toLowerCase());
 };
 
-/** 5.5.1 has no X: written as U plus `_SEX X`. */
-const sexNodes = (ctx: ExportContext, person: Person): GedcomNode[] => {
+/**
+ * 5.5.1 has no X: written as U plus `_SEX X`. A value of the file that names
+ * no known sex goes back as it was while the sex is unknown.
+ */
+const sexNodes = (
+  ctx: ExportContext,
+  person: Person,
+  preserved: string | undefined
+): GedcomNode[] => {
   if (person.sex === "U") {
-    return [];
+    return present([piece("SEX", preserved)]);
   }
   if (person.sex === "X" && !isModern(ctx)) {
     return [node("SEX", "U"), node("_SEX", "X")];
@@ -319,6 +326,9 @@ const lineageNode = (person: Person): GedcomNode | undefined =>
     ? node("FACT", person.lineage, [node("TYPE", LINEAGE_TYPE)])
     : undefined;
 
+/** Values kept beside the field they were read into, which may have changed. */
+const FIELD_TAGS: ReadonlySet<string> = new Set(["RESN", "SEX"]);
+
 export const personRecord = (
   ctx: ExportContext,
   person: Person
@@ -326,8 +336,11 @@ export const personRecord = (
   const { id } = person;
   const { rest, taken } = takeExtensions(
     person.extensions,
-    (extension) => extension.tag === "RESN" && extension.value !== undefined
+    (extension) =>
+      FIELD_TAGS.has(extension.tag) && extension.value !== undefined
   );
+  const preserved = (tag: string): string | undefined =>
+    taken.find((extension) => extension.tag === tag)?.value;
   const events = eventsOf(ctx, id);
   const names = (ctx.snapshot.namesByPerson.get(id) ?? []).filter(
     (name) => !isNameWithheld(ctx.snapshot, name, ctx.todayJdn)
@@ -340,8 +353,8 @@ export const personRecord = (
   );
   const children = present([
     ...names.map((name) => nameNode(ctx, name)),
-    ...sexNodes(ctx, person),
-    restrictionNode(ctx, person, taken[0]?.value),
+    ...sexNodes(ctx, person, preserved("SEX")),
+    restrictionNode(ctx, person, preserved("RESN")),
     uidNode(person),
     livingNode(person, events),
     lineageNode(person),

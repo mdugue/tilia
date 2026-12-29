@@ -1,11 +1,10 @@
 import { targetKey } from "@urahn/core";
-import type { MediaItem } from "@urahn/core";
 
 import { useTranslation } from "../../i18n";
 import { useSnapshot, useStoredSnapshot } from "../../state/app";
 import { RemoveButton, RestoreButton, useGone } from "../record-field";
 import { unlinkMedia, useLinkMedia } from "./link-media";
-import { MediaAdd, MediaRail, MediaTile } from "./media-gallery";
+import { MediaAdd, MediaRail, MediaTile, useMediaTitle } from "./media-gallery";
 import type { Target } from "./target";
 
 interface MediaStripProps {
@@ -29,8 +28,7 @@ export const MediaStrip = ({ target }: MediaStripProps) => {
     "mediaLinks",
     (row) => row.targetKind === target.kind && row.targetId === target.id
   );
-  const titleOf = (item: MediaItem): string =>
-    item.title ?? item.originalName ?? t("panels.media.untitled");
+  const titleOf = useMediaTitle();
 
   return (
     <MediaRail>

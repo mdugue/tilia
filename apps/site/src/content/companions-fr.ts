@@ -415,7 +415,7 @@ export const companionsFr: Pick<Glossary, "companions" | "kit" | "widgets"> = {
       },
       gedcom: "En GEDCOM : {gedcom}",
       invalid:
-        "Urahn ne peut pas lire cette date telle quelle. Essayez « vers 1702 », « avant le 3 mai 1768 » ou « entre 1740 et 1742 ».",
+        "Ce champ ne peut pas lire cette date. Essayez « vers 1702 », « avant le 3 mai 1768 » ou « entre 1740 et 1742 ».",
       kinds: {
         about: "Une année approximative. Urahn la classe dans cette année.",
         after:

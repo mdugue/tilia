@@ -14,6 +14,7 @@ import { CORE, nameMiddle, point } from "../rings";
 import type { RingSegment } from "../rings";
 import { layoutSun } from "../sun";
 import type { SunFan } from "../sun";
+import { treeOf } from "./family-tree";
 import { WORDS } from "./words";
 
 test(
@@ -276,3 +277,18 @@ test("a place is written behind the fans only where no legend names it", async (
     plain.labels.filter((label) => !inLegend.has(label.group))
   );
 }, 60_000);
+
+test("nobody has a fan of their own and a place in another's disc", async () => {
+  // Anna comes first; her husband was married to Clara before her.
+  const family = await treeOf([
+    [["Anna"], []],
+    [["Bert", "Clara"], []],
+    [["Anna", "Bert"], []],
+  ]);
+  const [person = ""] = family.persons.keys();
+  const { fans, shown } = layoutSun(family, person, WORDS);
+  const drawn = fans.flatMap((fan) => [fan.founderId, ...fan.partnerIds]);
+  expect(drawn).toHaveLength(family.persons.size);
+  expect(new Set(drawn).size).toBe(family.persons.size);
+  expect(shown).toBe(family.persons.size);
+});

@@ -66,12 +66,18 @@ const add = (map: Map<string, string[]>, key: string, value: string) => {
   map.set(key, list);
 };
 
+/** The partners of a person who are in the tree: a reach may leave out an earlier one. */
 const partnersIn = (snapshot: TreeSnapshot, id: string): string[] => {
   const own: string[] = [];
   for (const familyId of snapshot.familiesByPartner.get(id) ?? []) {
     for (const partner of snapshot.partnersByFamily.get(familyId) ?? []) {
-      if (partner.personId !== id && !own.includes(partner.personId)) {
-        own.push(partner.personId);
+      const { personId } = partner;
+      if (
+        personId !== id &&
+        snapshot.persons.has(personId) &&
+        !own.includes(personId)
+      ) {
+        own.push(personId);
       }
     }
   }
@@ -150,7 +156,9 @@ export interface Field {
 /**
  * The descendants of `rootId` as fields, each as wide as the descendants
  * it leads to; a partner from `partnersOf` takes one slot beside the
- * person. Persons in `seen` are left out, so nobody is drawn twice.
+ * person. Persons in `seen` are left out, so nobody is drawn twice, but
+ * for a descendant who stands beside the cousin they married and has
+ * children with someone else: those need a field of theirs to stand over.
  */
 export const fieldsBelow = (
   rootId: string,
@@ -161,16 +169,27 @@ export const fieldsBelow = (
   otherParentOf: (kid: string, parent: string) => string | null = () => null
 ): Field[] => {
   const fields: Field[] = [];
+  /** Who has a place only beside a partner so far. */
+  const beside = new Set<string>();
   let slots = 0;
+  const isOpen = (id: string, depth: number): boolean =>
+    !seen.has(id) ||
+    (beside.has(id) &&
+      depth < maxDepth &&
+      childrenOf(id).some((kid) => !seen.has(kid)));
   const visit = (id: string, depth: number, branch: string | null): void => {
     seen.add(id);
+    beside.delete(id);
     const start = slots;
     const kids =
-      depth >= maxDepth ? [] : childrenOf(id).filter((kid) => !seen.has(kid));
+      depth >= maxDepth
+        ? []
+        : childrenOf(id).filter((kid) => isOpen(kid, depth + 1));
     const partners =
       depth === 0 ? [] : partnersOf(id).filter((partner) => !seen.has(partner));
     for (const partner of partners) {
       seen.add(partner);
+      beside.add(partner);
     }
     // Patchwork: the children of each partner stand together, in the order
     // of the partners after them; children with no partner drawn come first.
@@ -182,7 +201,7 @@ export const fieldsBelow = (
       ),
     ];
     for (const kid of ordered) {
-      if (!seen.has(kid)) {
+      if (isOpen(kid, depth + 1)) {
         visit(kid, depth + 1, branch ?? kid);
       }
     }

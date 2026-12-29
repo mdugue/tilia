@@ -63,6 +63,10 @@ interface UnionEnd {
   end: NonNullable<FamilyStory["end"]>;
 }
 
+/** A person's birth or death, unless the entry says that it did not happen. */
+const happened = (event: LifeEvent | undefined): LifeEvent | undefined =>
+  event?.isNegated ? undefined : event;
+
 /** The earlier of the recorded end and a partner's death, after the start. */
 const endOfUnion = (
   snapshot: TreeSnapshot,
@@ -75,11 +79,16 @@ const endOfUnion = (
   if (ending && year !== null) {
     candidates.push({ end: { reason: ending.type }, year });
   }
-  for (const personId of partnerIds) {
-    const died = personId ? yearOfEvent(deathOf(snapshot, personId)) : null;
-    if (personId && died !== null) {
-      candidates.push({ end: { personId, reason: "death" }, year: died });
-    }
+  const deaths = partnerIds.flatMap((personId) => {
+    const death = personId && happened(deathOf(snapshot, personId));
+    return death ? [{ personId, year: yearOfEvent(death) }] : [];
+  });
+  const dated = deaths.flatMap(({ personId, year: died }): UnionEnd[] =>
+    died === null ? [] : [{ end: { personId, reason: "death" }, year: died }]
+  );
+  // Two are dead and one death names no year: who died first is not known.
+  if (dated.length === deaths.length) {
+    candidates.push(...dated);
   }
   const after = candidates.filter(
     (candidate) => start === null || candidate.year >= start
@@ -114,8 +123,8 @@ const childRows = (
   childIds: readonly string[]
 ): Omit<StoryRow, "yearsIn">[] =>
   childIds.flatMap((personId) => {
-    const birth = birthOf(snapshot, personId);
-    const death = deathOf(snapshot, personId);
+    const birth = happened(birthOf(snapshot, personId));
+    const death = happened(deathOf(snapshot, personId));
     const age = death ? (ageAt(birth, death, death)?.years ?? null) : null;
     const rows: Omit<StoryRow, "yearsIn">[] = [];
     if (birth) {
@@ -177,8 +186,8 @@ export const buildFamilyStory = (
     })),
     ...children,
     ...partnerIds.flatMap((personId) => {
-      const death = personId ? deathOf(snapshot, personId) : undefined;
-      return personId && death
+      const death = personId && happened(deathOf(snapshot, personId));
+      return death
         ? [
             {
               event: death,

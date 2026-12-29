@@ -1,10 +1,11 @@
 import { pushTo } from "@urahn/core";
-import { LngLatBounds, Map as MapLibreMap, Marker } from "maplibre-gl";
-import type { LngLat, MapMouseEvent } from "maplibre-gl";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { LngLatBounds, Marker } from "maplibre-gl";
+import type { LngLat, Map as MapLibreMap, MapMouseEvent } from "maplibre-gl";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useLocale } from "../../i18n";
-import { FLAT, foldCredit } from "./maplibre";
+import { isOnEarth } from "./geo";
+import { FLAT, foldCredit, startMap } from "./maplibre";
 import { STYLE_URL } from "./tiles";
 import { nameInWords } from "./words";
 
@@ -177,7 +178,7 @@ const markSelected = (
  * demand through `MapFrame`; never import this module eagerly.
  */
 const MapCanvas = ({
-  points,
+  points: given,
   scheme,
   selectedKey = null,
   frameKeys,
@@ -186,6 +187,8 @@ const MapCanvas = ({
   onError,
   label,
 }: MapCanvasProps) => {
+  // MapLibre throws at any other place, and the page with it.
+  const points = useMemo(() => given.filter(isOnEarth), [given]);
   const container = useRef<HTMLElement>(null);
   const locale = useLocale();
   const [map, setMap] = useState<MapLibreMap | null>(null);
@@ -198,13 +201,13 @@ const MapCanvas = ({
     latest.current = { onError, onSelect, put, selectedKey };
   });
 
-  useEffect(() => {
+  useEffect((): (() => void) | undefined => {
     const node = container.current;
     if (!node) {
       throw new Error("The map container is not mounted");
     }
     let loaded = false;
-    const instance = new MapLibreMap({
+    const instance = startMap({
       ...FLAT,
       attributionControl: { compact: true },
       container: node,
@@ -212,6 +215,10 @@ const MapCanvas = ({
       style: STYLE_URL[scheme],
       ...WORLD_VIEW,
     });
+    if (!instance) {
+      latest.current.onError();
+      return undefined;
+    }
     instance.touchZoomRotate.disableRotation();
     instance.on("load", () => {
       loaded = true;

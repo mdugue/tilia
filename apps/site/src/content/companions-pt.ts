@@ -409,13 +409,13 @@ export const companionsPt: Pick<Glossary, "companions" | "kit" | "widgets"> = {
           { label: "calculada 1706", values: { date: "calculada 1706" } },
           { label: "depois de 1788", values: { date: "depois de 1788" } },
         ],
-        chipsLabel: "Datas da família de demonstração, em inglês",
+        chipsLabel: "Datas da família de demonstração",
         fields: { date: "Data como a fonte a traz" },
         title: "Inserir uma data aproximada",
       },
       gedcom: "Em GEDCOM: {gedcom}",
       invalid:
-        "O Urahn não consegue ler essa data assim. Tente “por volta de 1702”, “antes de 3 de maio de 1768” ou “entre 1740 e 1742”.",
+        "Este campo não consegue ler essa data. Tente “por volta de 1702”, “antes de 3 de maio de 1768” ou “entre 1740 e 1742”.",
       kinds: {
         about: "Um ano aproximado. O Urahn o ordena dentro desse ano.",
         after:

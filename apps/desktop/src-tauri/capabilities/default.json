@@ -22,6 +22,7 @@
     "core:window:allow-destroy",
     "notification:default",
     "opener:allow-open-url",
+    "opener:allow-default-urls",
     "dialog:allow-open",
     "dialog:allow-save",
     "dialog:allow-ask",

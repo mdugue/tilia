@@ -46,6 +46,11 @@ describe("sanitizeProjectName", () => {
     expect(sanitizeProjectName("Tree. . ")).toBe("Tree");
   });
 
+  test("does not cut a character in half", () => {
+    const name = `${"x".repeat(79)}\u{1F333}`;
+    expect(sanitizeProjectName(name)).toBe("x".repeat(79));
+  });
+
   test("falls back for empty and reserved names", () => {
     expect(sanitizeProjectName(" /// ")).toBe("Urahn");
     expect(sanitizeProjectName("CON")).toBe("CON project");

@@ -162,7 +162,29 @@ const decodeSingleByte = (
   return done(bytes, declared, notes);
 };
 
-const SINGLE_BYTE = new Set<GedcomEncoding>(["ANSEL", "ANSI", "ASCII"]);
+const UTF16 = new Set<GedcomEncoding>(["UTF-16LE", "UTF-16BE"]);
+const REPLACEMENT_CHARACTER = "\uFFFD";
+/** A character beyond ASCII that is not the mark of an unreadable byte. */
+const READ_BEYOND_ASCII = /[\u0080-\uFFFC\u{10000}-\u{10FFFF}]/u;
+
+/**
+ * Declared UTF-8. Single broken bytes stay marked as unreadable; where not
+ * one byte beyond ASCII reads as UTF-8, the label is wrong and not the file.
+ */
+const decodeDeclaredUtf8 = (
+  bytes: Uint8Array,
+  notes: string[]
+): DecodedGedcom => {
+  const decoded = done(bytes, "UTF-8", notes);
+  const isMislabelled =
+    decoded.text.includes(REPLACEMENT_CHARACTER) &&
+    !READ_BEYOND_ASCII.test(decoded.text);
+  if (!isMislabelled) {
+    return decoded;
+  }
+  notes.push("HEAD.CHAR says UTF-8 but the bytes are not; using ANSI");
+  return done(bytes, "ANSI", notes);
+};
 
 /** Like `decodeGedcomBytes`, plus notes about the decisions taken. */
 export const decodeGedcomBytesDetailed = (bytes: Uint8Array): DecodedGedcom => {
@@ -176,8 +198,13 @@ export const decodeGedcomBytesDetailed = (bytes: Uint8Array): DecodedGedcom => {
   }
   const notes: string[] = [];
   const declared = readDeclaration(header, notes)?.encoding;
-  if (declared !== undefined && !SINGLE_BYTE.has(declared)) {
-    return done(bytes, declared, notes);
+  if (declared === "UTF-8") {
+    return decodeDeclaredUtf8(bytes, notes);
+  }
+  if (declared !== undefined && UTF16.has(declared)) {
+    // The header was just read byte by byte, so the file is not UTF-16.
+    notes.push(`HEAD.CHAR says ${declared} but the file is 8-bit text`);
+    return decodeSingleByte(bytes, undefined, notes);
   }
   return decodeSingleByte(bytes, declared, notes);
 };

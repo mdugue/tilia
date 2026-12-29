@@ -84,7 +84,11 @@ const placeholderId = (familyId: string, slot: number): string =>
 export const isPlaceholderId = (personId: string): boolean =>
   personId.startsWith(PLACEHOLDER_PREFIX);
 
-/** A Gregorian point as is; `null` when it has to be converted by day. */
+/**
+ * A Gregorian point as is; `null` when it has to be converted by day. A full
+ * date always is: the library leaves a couple out whose wedding day does not
+ * exist ("31 FEB 1850"), and with it the couple itself.
+ */
 const plainPoint = (point: DatePoint): KinDatePoint | null => {
   if (point.calendar !== "GREGORIAN" || point.bce) {
     return null;
@@ -93,10 +97,7 @@ const plainPoint = (point: DatePoint): KinDatePoint | null => {
   if (point.month === undefined) {
     return { year };
   }
-  if (point.day === undefined) {
-    return { month: point.month, year };
-  }
-  return { day: point.day, month: point.month, year };
+  return point.day === undefined ? { month: point.month, year } : null;
 };
 
 const earliest = (point: DatePoint): KinDatePoint =>
@@ -106,14 +107,13 @@ const latest = (point: DatePoint): KinDatePoint =>
   plainPoint(point) ?? gregorianFromJdn(toJdn(point).max);
 
 const pointSpec = (point: DatePoint, qualifier: DateQualifier): DateSpec => {
-  const plain = plainPoint(point);
+  const range = toJdn(point);
+  const plain =
+    plainPoint(point) ??
+    (range.min === range.max ? gregorianFromJdn(range.min) : null);
   if (plain) {
     const approx = APPROXIMATIONS[qualifier];
     return approx ? { approx, on: plain } : { on: plain };
-  }
-  const range = toJdn(point);
-  if (range.min === range.max) {
-    return { on: gregorianFromJdn(range.min) };
   }
   return {
     between: [gregorianFromJdn(range.min), gregorianFromJdn(range.max)],
