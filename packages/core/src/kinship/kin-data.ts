@@ -163,6 +163,37 @@ const toPerson = (
 const closerLink = (a: ParentLink, b: ParentLink): ParentLink =>
   LINK_ORDER.indexOf(a) <= LINK_ORDER.indexOf(b) ? a : b;
 
+/** The library drops all parents of a kind once a child has more of it. */
+const PARENTS_PER_LINK = 2;
+
+/** Both count as descent by birth; one takes in what the other has no room for. */
+const OTHER_BIRTH_LINK: Partial<Record<ParentLink, ParentLink>> = {
+  biological: "unknown",
+  unknown: "biological",
+};
+
+/**
+ * At most two parents of a kind for each child. Sources that disagree name a
+ * third biological parent: at most two of them are right, so the further ones
+ * are parents whose bond is not known, and all of them are still related.
+ */
+const withinLimits = (
+  links: Iterable<ParentChildInput<string>>
+): ParentChildInput<string>[] => {
+  const taken = new Map<string, number>();
+  return [...links].flatMap(({ child, parent, type: recorded }) => {
+    const type = [recorded, OTHER_BIRTH_LINK[recorded]].find(
+      (each) => each && (taken.get(`${child}|${each}`) ?? 0) < PARENTS_PER_LINK
+    );
+    if (!type) {
+      return [];
+    }
+    const key = `${child}|${type}`;
+    taken.set(key, (taken.get(key) ?? 0) + 1);
+    return [{ child, parent, type }];
+  });
+};
+
 /**
  * One link per child and parent. A pair recorded in several families (for
  * example as a step-child in one and adopted in another) keeps the closest
@@ -200,7 +231,7 @@ const collectParentLinks = (
       }
     }
   }
-  return [...links.values()];
+  return withinLimits(links.values());
 };
 
 const collectCouples = (snapshot: TreeSnapshot): CoupleInput<string>[] => {

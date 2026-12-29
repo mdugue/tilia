@@ -5,6 +5,7 @@ import {
   decodeSex,
   isLineageType,
   PRIVATE_RESTRICTIONS,
+  restrictionsOf,
 } from "../shared/vocabulary.ts";
 import { findChild } from "../syntax/index.ts";
 import type { GedcomNode } from "../syntax/index.ts";
@@ -39,7 +40,6 @@ import { addNameVariant, mapName } from "./names.ts";
 import { attachNote } from "./notes.ts";
 import { attachCitation } from "./sources.ts";
 
-const RESTRICTION_SEPARATOR = /[\s,]+/u;
 const BAPTISM_WITNESS_PREFIX = "taufzeug";
 
 const readSex: Handler<PersonState> = (ctx, state, sex) => {
@@ -59,10 +59,7 @@ const readSex: Handler<PersonState> = (ctx, state, sex) => {
 
 /** `RESN` as an upper-case list; only non-trivial values are kept. */
 const readRestriction: Handler<PersonState> = (_ctx, state, resn) => {
-  const flags = (resn.value ?? "")
-    .toUpperCase()
-    .split(RESTRICTION_SEPARATOR)
-    .filter(Boolean);
+  const flags = restrictionsOf(resn.value);
   if (flags.length === 0 || resn.children.length > 0) {
     return false;
   }

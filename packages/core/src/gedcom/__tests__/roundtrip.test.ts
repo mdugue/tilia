@@ -160,6 +160,9 @@ const objectTitled = (title: string): string =>
 const pictureRecord = (id: string, title: string, rest = ""): string =>
   `0 @${id}@ OBJE\n1 FILE a.jpg\n2 FORM jpg\n3 TYPE photo\n2 TITL ${title}\n1 NOTE Atelier Schmidt\n${rest}`;
 
+const scan = (id: string, uid: string): string =>
+  pictureRecord(id, "Scan", `1 _UID ${uid}\n`);
+
 const personCiting = (id: number, answer: string): string =>
   `0 @I${id}@ INDI\n1 SOUR @S1@\n2 PAGE 7\n${answer}`;
 
@@ -255,6 +258,25 @@ describe("details a file may carry", () => {
       describeTree(first.snapshot)
     );
   });
+
+  test.each(VERSIONS)(
+    "two pictures without their files are two, whatever they are called (%s)",
+    async (version) => {
+      const first = await importText(
+        `${HEADER}0 @I1@ INDI\n1 OBJE @O1@\n0 @I2@ INDI\n1 OBJE @O2@\n${scan("O1", "A")}${scan("O2", "B")}${scan("O3", "B")}0 TRLR\n`
+      );
+      const uids = (snapshot: typeof first.snapshot) =>
+        new Set([...snapshot.media.values()].map((item) => item.uid));
+      expect(uids(first.snapshot)).toEqual(new Set(["A", "B"]));
+      const { bytes } = exportGedcom(first.snapshot, {
+        now: fixedNow,
+        version,
+      });
+      const second = await importBytes(bytes);
+      expect(uids(second.snapshot)).toEqual(new Set(["A", "B"]));
+      expect(second.report.missingMediaFiles).toBe(2);
+    }
+  );
 
   test.each(VERSIONS)(
     "a second value of what a person has once is kept (%s)",

@@ -42,6 +42,7 @@ import { createContext, keepRecord, newId, warn } from "./context.ts";
 import type {
   ImportContext,
   ImportRows,
+  MissingMedia,
   ResolvedMedia,
   Row,
 } from "./context.ts";
@@ -277,12 +278,15 @@ const writeMeta = (
   }
 };
 
+const missingMediaOf = (ctx: ImportContext): MissingMedia[] =>
+  [...ctx.missingMedia.values()].flat();
+
 /** Rows for the items whose file did not come along: they are new. */
 const missingMediaRows = (ctx: ImportContext): Row<typeof mediaItems>[] =>
-  [...ctx.missingMedia].map(([path, { mediaId }]) => ({
+  missingMediaOf(ctx).map(({ mediaId, missingPath }) => ({
     byteSize: 0,
-    fileExtension: extensionOf(path),
-    mimeType: mimeTypeOf(path),
+    fileExtension: extensionOf(missingPath),
+    mimeType: mimeTypeOf(missingPath),
     sha256: MISSING_FILE,
     ...ctx.mediaUpdates.get(mediaId),
     id: mediaId,
@@ -353,7 +357,7 @@ const buildReport = (
     citations: ctx.rows.citations.length,
     events: ctx.rows.events.length,
     families: ctx.rows.families.length,
-    media: mediaCount + ctx.missingMedia.size,
+    media: mediaCount + missingMediaOf(ctx).length,
     notes: ctx.rows.notes.length,
     persons: ctx.rows.persons.length,
     places: ctx.rows.places.length,
@@ -362,7 +366,7 @@ const buildReport = (
   },
   encoding: document.encoding,
   homePersonId: ctx.homePersonId,
-  missingMediaFiles: ctx.missingMedia.size,
+  missingMediaFiles: missingMediaOf(ctx).length,
   preservedTags: Object.fromEntries(
     Object.entries(ctx.preserved).toSorted(([left], [right]) =>
       left.localeCompare(right)

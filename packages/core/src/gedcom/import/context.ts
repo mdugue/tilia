@@ -81,6 +81,12 @@ export interface ResolvedMedia {
   isNew: boolean;
 }
 
+/** An item whose file did not come along, with the identities it was given. */
+export interface MissingMedia extends ResolvedMedia {
+  missingPath: string;
+  uids: Set<string>;
+}
+
 /** One child-to-family link while both sides of it are being collected. */
 export interface ChildLink {
   id: string;
@@ -154,7 +160,7 @@ export interface ImportContext {
   /** Structures read and still kept as written (`readAndKept`). */
   readAndKept: Set<GedcomNode>;
   /** Items for files that are named but did not come along, by path. */
-  missingMedia: Map<string, ResolvedMedia>;
+  missingMedia: Map<string, MissingMedia[]>;
   skippedMedia: number;
   /** The program that wrote the file (`HEAD.SOUR`), upper case. */
   sourceSystem: string;

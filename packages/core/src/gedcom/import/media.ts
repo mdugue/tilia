@@ -22,6 +22,7 @@ import {
 import type {
   Handlers,
   ImportContext,
+  MissingMedia,
   ResolvedMedia,
   Target,
 } from "./context.ts";
@@ -153,25 +154,43 @@ interface ResolvedFile {
   media: ResolvedMedia;
 }
 
+/** Two records of one file with identities of their own are two pictures. */
+const isSamePicture = (known: MissingMedia, uids: readonly string[]): boolean =>
+  uids.length === 0 ||
+  known.uids.size === 0 ||
+  uids.some((uid) => known.uids.has(uid));
+
 /**
  * The item of a file that is named but did not come along: it is
  * catalogued without its bytes, so its title, its links and the portraits
- * it is are there, and the file can be handed in later.
+ * it is are there, and the file can be handed in later. Without the bytes
+ * a name says little: a tree has many a "Scan 1.jpg".
  */
-const missingItem = (ctx: ImportContext, path: string): ResolvedMedia => {
+const missingItem = (
+  ctx: ImportContext,
+  path: string,
+  object: GedcomNode
+): ResolvedMedia => {
   const key = mediaPathKey(path);
-  const known = ctx.missingMedia.get(key);
+  const uids = findChildren(object, "UID").flatMap(({ value }) => value ?? []);
+  const known = ctx.missingMedia
+    .get(key)
+    ?.find((item) => isSamePicture(item, uids));
   if (known) {
+    for (const uid of uids) {
+      known.uids.add(uid);
+    }
     return known;
   }
-  const media: ResolvedMedia = {
+  const media: MissingMedia = {
     height: null,
     isNew: true,
     mediaId: newId(),
     missingPath: path,
+    uids: new Set(uids),
     width: null,
   };
-  ctx.missingMedia.set(key, media);
+  pushTo(ctx.missingMedia, key, media);
   return media;
 };
 
@@ -191,7 +210,7 @@ const resolveFiles = (
     } else if (path === "" || isRemotePath(written)) {
       missing.push(file);
     } else {
-      resolved.push({ file, media: missingItem(ctx, path) });
+      resolved.push({ file, media: missingItem(ctx, path, object) });
     }
   }
   return { missing, resolved };

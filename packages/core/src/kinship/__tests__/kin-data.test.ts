@@ -139,6 +139,41 @@ describe("toKinData", () => {
   });
 });
 
+describe("more parents than two", () => {
+  test("a child of three biological parents is related to all of them", () => {
+    const tree = createTree()
+      .person("mother", "F")
+      .person("one", "M")
+      .person("other", "M")
+      .person("child", "F")
+      .person("grandfather", "M")
+      .family("f1", ["one", "mother"])
+      .family("f2", ["other", "mother"])
+      .family("f3", ["grandfather"])
+      .child("f1", "child")
+      .child("f2", "child")
+      .child("f3", "other");
+    expect(kinGraphOf(tree.build()).issues).toEqual([]);
+    expect(
+      ["mother", "one", "other", "grandfather"].map((id) =>
+        termFor(tree, "child", id)
+      )
+    ).toEqual(["Mutter", "Vater", "Vater", "Großvater"]);
+  });
+
+  test("a third adoptive parent does not take the first two away", () => {
+    const tree = createTree().person("child", "F");
+    for (const id of ["one", "two", "three"]) {
+      tree
+        .person(id, "M")
+        .family(`f-${id}`, [id])
+        .child(`f-${id}`, "child", "adopted");
+    }
+    expect(termFor(tree, "child", "one")).toBe("Adoptivvater");
+    expect(termFor(tree, "child", "two")).toBe("Adoptivvater");
+  });
+});
+
 describe("siblings without recorded parents", () => {
   const tree = createTree()
     .person("anna", "F")
