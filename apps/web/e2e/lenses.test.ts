@@ -37,6 +37,19 @@ const personsInFlight = async (page: Page): Promise<number> =>
     return await promise;
   });
 
+e2e("a marriage among everybody says when it was", async (app) => {
+  const page = await openRoute(app, "/family/graph", t("shell:nav.family"));
+  await button(
+    page,
+    "Ehe 1755: Georg Heinrich Richter & Anna Dorothea Lindner"
+  ).click();
+  // Nobody is chosen: the card is about the two alone.
+  await expect(button(page, t("persons:family.openFamily"))).toBeVisible();
+  await expect(
+    page.getByText("Georg Heinrich Richter ∞ Anna Dorothea Lindner")
+  ).toBeVisible();
+});
+
 e2e("a search goes along from the list into the tree", async (app) => {
   const page = await openRoute(app, "/family/list", t("shell:nav.family"));
   const search = byRole(page, "searchbox", t("registers:persons.search"));

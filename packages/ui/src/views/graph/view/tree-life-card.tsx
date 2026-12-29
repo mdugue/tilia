@@ -2,6 +2,7 @@ import { Button } from "@ui-sdk/react/button";
 import { marriageOf } from "@urahn/core";
 import { XIcon } from "lucide-react";
 
+import { useFamilyLabel } from "../../../components/editors/family-label";
 import { IconButton } from "../../../components/icon-button";
 import { useTranslation } from "../../../i18n";
 import { useSnapshot } from "../../../state/app";
@@ -78,6 +79,7 @@ export const TreeLifeCard = ({
   rootId: string | null;
 }) => {
   const snapshot = useSnapshot();
+  const familyLabel = useFamilyLabel();
   const selected = useSelectedUnion();
   const detailsOpen = useGraphView(
     (state) => rootId !== null && state.detailsOf === rootId
@@ -95,6 +97,7 @@ export const TreeLifeCard = ({
       }}
       open={unionId !== null || detailsOpen}
       personId={rootId}
+      title={unionId === null ? undefined : familyLabel(unionId)}
     >
       {unionId === null ? null : <UnionDetails familyId={unionId} />}
     </LifeCard>
