@@ -52,11 +52,29 @@ const STATE = "+";
 const COUNTY = "-";
 const NO_NAMES: readonly string[] = [];
 
-/** The names of a country in the languages of the app, in their order. */
-export const countryNames = (code: string): string[] =>
-  LOCALES.map(
+/** What people write for a country besides its name. */
+const ALSO_CALLED: Readonly<Record<string, readonly string[]>> = {
+  CZ: ["Tschechische Republik", "Czech Republic", "Česko"],
+  DE: ["Bundesrepublik Deutschland", "BRD"],
+  GB: ["UK", "Großbritannien", "Great Britain"],
+  NL: ["Holland"],
+  PL: ["Polska"],
+  US: [
+    "USA",
+    "U.S.A.",
+    "US",
+    "Vereinigte Staaten von Amerika",
+    "United States of America",
+  ],
+};
+
+/** The names of a country: in the languages of the app, in their order; others. */
+export const countryNames = (code: string): string[] => [
+  ...LOCALES.map(
     (locale) => new Intl.DisplayNames(locale, { type: "region" }).of(code) ?? ""
-  );
+  ),
+  ...(ALSO_CALLED[code] ?? []),
+];
 
 const positionOf = (lat?: string, lng?: string) => ({
   lat: Number(lat) / SCALE,

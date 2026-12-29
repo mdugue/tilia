@@ -887,8 +887,12 @@ export const mutateMany = async (build: (tx: Tx) => void): Promise<void> => {
   }
   const store = requireStore();
   await store.write(build, { reindex: false });
-  await store.rebuildSearchIndex();
-  await refresh();
+  try {
+    await store.rebuildSearchIndex();
+  } finally {
+    // It is stored already, so the app shows it.
+    await refresh();
+  }
 };
 
 /**

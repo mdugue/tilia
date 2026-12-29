@@ -1,7 +1,13 @@
-import { describe, expect, test } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import path from "node:path";
 
-import { addEvent, addPerson, addPlace, openTreeStore } from "@urahn/core";
+import {
+  addEvent,
+  addPerson,
+  addPlace,
+  openTreeStore,
+  placeLabel,
+} from "@urahn/core";
 import type { PlaceInput, TreeSnapshot, Tx } from "@urahn/core";
 import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 
@@ -269,17 +275,109 @@ describe("completing places", () => {
   });
 });
 
-test("the directory that comes with the app can be read", async () => {
-  const packed = await Bun.file(
-    path.join(import.meta.dir, "..", "gazetteer.bin")
-  ).bytes();
-  const text = new TextDecoder().decode(Bun.gunzipSync(packed));
-  const found = findNamed(text, new Set(["freital", "breslau", "tschechien"]));
-  expect(found.get("freital")?.[0]).toMatchObject({
-    country: "DE",
-    name: "Freital",
-    type: "city",
+const PACKED = path.join(import.meta.dir, "..", "gazetteer.bin");
+
+const groupsOf = (completions: readonly Completion[]) =>
+  Object.fromEntries(
+    completions.map(({ group, place }) => [place.name, group])
+  );
+
+/** `["Freital", "Sachsen"]`: a place, what it lies in, and so on. */
+const treeWith = async (...chains: string[][]) =>
+  await treeOf((tx) => {
+    const made = new Map<string, string>();
+    for (const chain of chains) {
+      let parentId: string | null = null;
+      for (const [index, name] of [...chain.entries()].toReversed()) {
+        const key = chain.slice(index).join(",");
+        const id: string =
+          made.get(key) ?? addPlace(tx, { name, parentId, type: "other" });
+        made.set(key, id);
+        parentId = id;
+      }
+    }
   });
-  expect(found.get("breslau")?.map(({ name }) => name)).toContain("Wrocław");
-  expect(found.get("tschechien")?.[0]?.type).toBe("country");
-}, 20_000);
+
+describe("with the directory that comes with the app", () => {
+  let text = "";
+  beforeAll(async () => {
+    const packed = await Bun.file(PACKED).bytes();
+    text = new TextDecoder().decode(Bun.gunzipSync(packed));
+  });
+
+  const lookUp = (snapshot: TreeSnapshot): Completion[] =>
+    completionsOf(
+      snapshot,
+      findNamed(text, new Set(namesToAsk(snapshot))),
+      "de"
+    );
+  const completed = async (...chains: string[][]) => {
+    const { snapshot, store } = await treeWith(...chains);
+    await store.write((tx) => {
+      completePlaces(tx, snapshot, chosenOf(lookUp(snapshot)));
+    });
+    const after = await store.snapshot();
+    return [...after.places.values()]
+      .map((place) => `${placeLabel(after, place.id)} (${place.type})`)
+      .toSorted();
+  };
+
+  test("a parent that says otherwise needs a look", async () => {
+    const { snapshot } = await treeWith(
+      ["Löbau", "Westpreußen", "Deutschland"],
+      ["Freystadt", "Schlesien", "Deutschland"],
+      ["Köln, Mecklenburg, Deutschland"],
+      ["Freital", "Sachsen", "Deutschland"]
+    );
+    expect(groupsOf(lookUp(snapshot))).toMatchObject({
+      Freital: "certain",
+      Freystadt: "choice",
+      "Köln, Mecklenburg, Deutschland": "choice",
+      Löbau: "choice",
+    });
+  });
+
+  test("the state written after a town decides between two", async () => {
+    const { snapshot } = await treeWith(["Essen, Niedersachsen, Deutschland"]);
+    const [first] = lookUp(snapshot);
+    expect(first?.candidates[0]?.levels.map(({ name }) => name)).toContain(
+      "Niedersachsen"
+    );
+  });
+
+  test("a region is not the hamlet once called alike", async () => {
+    const { snapshot } = await treeWith(["Böhmen"]);
+    expect(groupsOf(lookUp(snapshot))).toEqual({ Böhmen: "choice" });
+  });
+
+  test("a state that is one town is not made around it", async () => {
+    expect(await completed(["Praha"], ["Luxemburg-Stadt"])).toContain(
+      "Praha, Tschechien (city)"
+    );
+    expect(await completed(["Hamburg", "Hamburg", "Deutschland"])).toEqual([
+      "Deutschland (country)",
+      "Hamburg, Deutschland (state)",
+      "Hamburg, Hamburg, Deutschland (city)",
+    ]);
+  });
+
+  test("a country is known by its short name", async () => {
+    const { snapshot } = await treeWith(["USA"]);
+    expect(lookUp(snapshot)[0]?.candidates[0]?.found.type).toBe("country");
+    expect(await completed(["Alabama", "USA"], ["Chicago"])).toContain(
+      "Chicago, Illinois, USA (city)"
+    );
+  });
+
+  test("a district lies in its town, whatever the tree calls that", async () => {
+    expect(await completed(["Cologne"], ["Köln-Ehrenfeld"])).toEqual([
+      "Cologne, Nordrhein-Westfalen, Deutschland (city)",
+      "Deutschland (country)",
+      "Köln-Ehrenfeld, Cologne, Nordrhein-Westfalen, Deutschland (district)",
+      "Nordrhein-Westfalen, Deutschland (state)",
+    ]);
+    expect(await completed(["Stettin"], ["Podejuch"])).toContain(
+      "Podejuch, Stettin, Woiwodschaft Westpommern, Polen (district)"
+    );
+  });
+});

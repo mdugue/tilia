@@ -120,6 +120,18 @@ const towns = new Map<string, { name: string; population: number }>();
 const townCode = (row: readonly string[]): string =>
   [countyCode(row), row[COLUMN.admin4]].join(".");
 
+/** Prague is a state and no municipality. */
+const PRAGUE = "CZ.52";
+/** In Poland a town that is its own county has no level below it. */
+const POLISH_COUNTY = /^powiat /iu;
+
+/** The code of the municipality a place lies in, as `towns` holds it. */
+const townKey = (row: readonly string[]): string => {
+  const state = [row[COLUMN.country], row[COLUMN.admin1]].join(".");
+  const codes = [countyCode(row), townCode(row), state];
+  return codes.find((code) => towns.has(code)) ?? "";
+};
+
 for (const file of [...WHOLE, "cities500"]) {
   for await (const line of linesOf(path.join(folder, `${file}.txt`))) {
     const row = line.split("\t");
@@ -130,7 +142,10 @@ for (const file of [...WHOLE, "cities500"]) {
     if (code === "ADM1") {
       states.set(`${row[COLUMN.country]}.${row[COLUMN.admin1]}`, { id, name });
     } else if (isCounty) {
-      if (!TOWN_COUNTY.test(name)) {
+      if (row[COLUMN.country] === "PL" && !POLISH_COUNTY.test(name)) {
+        const population = Number(row[COLUMN.population]);
+        towns.set(countyCode(row), { name, population });
+      } else if (!TOWN_COUNTY.test(name)) {
         counties.set(countyCode(row), name);
       }
     } else if (code === "ADM4") {
@@ -149,6 +164,7 @@ for (const file of [...WHOLE, "cities500"]) {
     }
   }
 }
+towns.set(PRAGUE, { name: "Praha", population: CITY_SIZE });
 // The states of the other countries come from a list of their own.
 for await (const line of linesOf(path.join(folder, "admin1.txt"))) {
   const [code = "", name = "", , id = ""] = line.split("\t");
@@ -227,7 +243,7 @@ const positionOf = (row: readonly string[]): string[] => {
 /** The place a municipality is called after: where the town is. */
 const centres = new Map<string, readonly string[]>();
 for (const row of places.values()) {
-  const code = townCode(row);
+  const code = townKey(row);
   const town = towns.get(code);
   const size = (of: readonly string[] | undefined): number =>
     of ? Number(cellOf(of)("population")) : -1;
@@ -244,7 +260,7 @@ const cellsOf = (row: readonly string[]): string => {
   const cell = cellOf(row);
   const [name = "", ...others] = namesOf(row);
   const population = Number(cell("population"));
-  const around = towns.get(townCode(row));
+  const around = towns.get(townKey(row));
   const isItself =
     !around || [name, ...others].some((said) => said === around.name);
   const kind = kindOf(
@@ -252,7 +268,7 @@ const cellsOf = (row: readonly string[]): string => {
     population,
     !isItself && around.population >= CITY_SIZE
   );
-  const centre = kind === "D" ? centres.get(townCode(row)) : undefined;
+  const centre = kind === "D" ? centres.get(townKey(row)) : undefined;
   const town = isItself
     ? ""
     : [around.name, ...(centre ? positionOf(centre) : [])].join("|");
