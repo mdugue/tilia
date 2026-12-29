@@ -116,6 +116,17 @@ export const STORY_0_7_0: Story = {
   ],
   more: [
     {
+      area: "profile",
+      pr: 227,
+      text: {
+        de: "Seit wann zwei ein Paar sind, trägst du auch neben der Hochzeit ein, und ein Schalter sagt, bei wem ein Stiefkind aufgewachsen ist",
+        en: "Say since when two people are a couple, even if they married much later, and set with one switch who a stepchild grew up with",
+        es: "Anota desde cuándo dos personas son pareja, aunque se casaran mucho después, e indica con un interruptor con quién se crio un hijastro",
+        fr: "Notez depuis quand deux personnes sont en couple, même mariées bien plus tard, et indiquez d'un geste avec qui un bel-enfant a grandi",
+        pt: "Registre desde quando duas pessoas estão juntas, mesmo casadas bem depois, e indique com um botão com quem um enteado cresceu",
+      },
+    },
+    {
       area: "help",
       pr: 216,
       text: {
