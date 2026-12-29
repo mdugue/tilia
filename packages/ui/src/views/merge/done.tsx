@@ -170,7 +170,7 @@ export const DonePage = ({ imported }: { imported: Imported }) => {
   const { t } = useTranslation("transfer");
   const snapshot = useStoredSnapshot();
   const { persons } = snapshot;
-  const { changedIds, fileName, newIds, removed } = imported;
+  const { changedIds, fileName, newIds, recordsChanged, removed } = imported;
   const [query, setQuery] = useState("");
   const found = useRegisterSearch(snapshot, query, buildNameIndex);
   const foundIn = (ids: readonly string[]) =>
@@ -180,6 +180,9 @@ export const DonePage = ({ imported }: { imported: Imported }) => {
     newIds.length > 0 ? t("merge.done.new", { count: newIds.length }) : "",
     changedIds.length > 0
       ? t("merge.done.changed", { count: changedIds.length })
+      : "",
+    recordsChanged > 0
+      ? t("merge.done.records", { count: recordsChanged })
       : "",
     removed > 0 ? t("merge.done.removed", { count: removed }) : "",
   ].filter(Boolean);

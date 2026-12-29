@@ -16,7 +16,7 @@ import { addNote, addPlaceName } from "../store/commands";
 import { extensionsTakingIn, identitiesOf } from "../store/merge";
 import { citationLinkForBoth, foldInto, LinkMover } from "../store/merge-links";
 import type { Tx } from "../store/tx";
-import { norm } from "../tree-merge/keys";
+import { joinedText, norm } from "../tree-merge/keys";
 import { carryKeptApart, keptApart, pairKey } from "./apart";
 import {
   compareRecords,
@@ -252,24 +252,6 @@ const JOINED = {
   repository: ["note"],
   source: ["text", "note"],
 } as const satisfies Record<MergeKind, readonly string[]>;
-
-const PARAGRAPH = "\n\n";
-
-/** Every word of `said` stands in `text`; "Nr. 1" does not in "Nr. 12". */
-const isSaidIn = (said: string, text: string): boolean =>
-  ` ${norm(text)} `.includes(` ${norm(said)} `);
-
-/** The texts below each other, each that says something new once. */
-const joinedText = (texts: readonly (string | null)[]): string | null => {
-  const kept: string[] = [];
-  for (const text of texts) {
-    const said = text?.trim();
-    if (said && !kept.some((other) => isSaidIn(said, other))) {
-      kept.push(said);
-    }
-  }
-  return kept.length > 0 ? kept.join(PARAGRAPH) : null;
-};
 
 /** A row that says nothing beyond its fields can give way to its double. */
 const isPlain = ({

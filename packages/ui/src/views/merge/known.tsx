@@ -144,7 +144,13 @@ const KnownRow = ({ known, here, incoming, answers }: KnownRowProps) => {
             ? t("merge.gains.isApart")
             : [
                 t(`merge.basis.${basis}`),
-                change?.isTaken ? t("merge.gains.changedInFile") : "",
+                change?.isTaken
+                  ? t(
+                      change.isOnBoth
+                        ? "merge.gains.changedOnBoth"
+                        : "merge.gains.changedInFile"
+                    )
+                  : "",
               ]
                 .filter(Boolean)
                 .join(" · ")}

@@ -27,7 +27,13 @@ export const buildNameIndex = (snapshot: TreeSnapshot): SearchEntry[] =>
 /** The lists of the page, each with the persons a search leaves in it. */
 type Listed = Pick<
   MergeModel,
-  "assigned" | "branches" | "deletedIds" | "known" | "questions" | "same"
+  | "assigned"
+  | "branches"
+  | "deletedIds"
+  | "differing"
+  | "known"
+  | "questions"
+  | "same"
 >;
 
 /** Narrows the lists to the persons found on either side. */
@@ -53,6 +59,9 @@ const listedIn = (
       }))
       .filter(({ ids }) => ids.length > 0),
     deletedIds: model.deletedIds.filter((id) => isFound(null, id)),
+    differing: model.differing.filter(({ personIds }) =>
+      isFound(null, ...personIds)
+    ),
     known: model.known.filter(({ pair }) =>
       isFound(pair.incomingId, pair.hereId)
     ),

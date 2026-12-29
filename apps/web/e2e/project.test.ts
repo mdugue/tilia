@@ -952,6 +952,36 @@ e2e("GEDCOM 7 is exported, with and without the living", async (app) => {
   expect(withoutLiving).not.toContain("Sabine /Wolf/");
 });
 
+// The people are left out, but not what a title says of them: it is named
+// before the file is there.
+e2e(
+  "titles that name the living are shown before an export without them",
+  { fixture: "lindner-media" },
+  async (app) => {
+    const page = await openOverview(app);
+    const exporting = await openExport(page);
+    const without = byRole(
+      page,
+      "checkbox",
+      t("transfer:export.excludeLiving")
+    );
+    await without.check();
+    await button(exporting, t("transfer:export.action")).click();
+    const wedding = exporting.getByText(
+      "Hochzeit Dieter Wolf und Renate Brandt, 1962"
+    );
+    await expect(wedding).toBeVisible();
+    // Another choice asks anew.
+    await without.uncheck();
+    await expect(wedding).toHaveCount(0);
+    await without.check();
+    await button(exporting, t("transfer:export.action")).click();
+    const file = await saveFile(button(exporting, t("transfer:export.anyway")));
+    expect(await Bun.file(file).text()).not.toContain("Renate /Brandt/");
+    await expect(exporting).toHaveCount(0);
+  }
+);
+
 e2e("a file for older programs comes back as a new project", async (app) => {
   const page = await openOverview(app);
   const exporting = await openExport(page);
@@ -1582,6 +1612,52 @@ e2e("a doubtful person is settled before the import", async (app) => {
   await expect(page.getByText(/27\. Juni 1965/u).first()).toBeVisible();
   await openOverview(app);
   await expect(personCount(page, DEMO_PERSONS)).toBeVisible();
+});
+
+// Only one tie of a child to a father can hold: it stays as it is here unless
+// the file is chosen, and what was not chosen is kept in a note.
+e2e("a differing tie is asked about and the other one kept", async (app) => {
+  const page = await openOverview(app);
+  const cousin = cousinFileWith(1965, FATHER);
+  const adopted = {
+    ...cousin,
+    buffer: Buffer.from(
+      cousin.buffer
+        .toString()
+        .replace("1 FAMC @F2@", "1 FAMC @F2@\n2 PEDI adopted")
+    ),
+  };
+  await importInto(page, adopted);
+  await expect(
+    page.getByText(t("transfer:merge.summary.differs", { count: 1 }))
+  ).toBeVisible();
+  await importTab(page, t("transfer:merge.tabs.differs"));
+  const label = t("persons:family.relationTo", { name: "Dieter Wolf" });
+  const tie = page.getByRole("radiogroup", { exact: true, name: label });
+  const [ours, theirs] = [
+    t("domain:parentRelation.biological"),
+    t("domain:parentRelation.adopted"),
+  ];
+  await expect(
+    tie.getByRole("radio", { name: `${t("transfer:merge.here")}: ${ours}` })
+  ).toBeChecked();
+  await tie
+    .getByRole("radio", { name: `${t("transfer:merge.fromFile")}: ${theirs}` })
+    .click();
+  await finishImport(page, "wolf.ged");
+
+  await linkStarting(page, "Sabine Wolf").click();
+  await expect(pageTitle(page, "Sabine Wolf")).toBeVisible();
+  await expect(
+    page.getByText(
+      t("transfer:merge.differs.note", { value: `${label}: ${ours}` })
+    )
+  ).toBeVisible();
+  // Asked once: the same file has nothing to settle any more.
+  await importInto(page, adopted);
+  await expect(
+    page.getByText(t("transfer:merge.summary.nothing"))
+  ).toBeVisible();
 });
 
 // The search goes over every list and leads to where it finds somebody. A

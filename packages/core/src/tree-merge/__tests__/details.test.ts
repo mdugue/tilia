@@ -1,10 +1,12 @@
 import { describe, expect, test } from "bun:test";
 
+import { parseDate } from "../../dates";
 import { createDemoTree } from "../../demo";
 import { exportGedcom, importGedcom } from "../../gedcom";
 import { identityOf } from "../../ids";
 import {
   citations,
+  eventParticipants,
   familyChildren,
   familyPartners,
   persons,
@@ -313,6 +315,33 @@ describe("details of the file on what is here already (D-106)", () => {
       callNumber: null,
       repositoryId: ids.repositoryId,
     });
+  });
+
+  test("an event of two who are no couple is the one here", async () => {
+    const store = await openStore();
+    await store.write((tx) => {
+      const [karl, emil] = ["Karl", "Emil"].map((given) =>
+        addPerson(tx, { name: { given, surname: "Kern" } })
+      );
+      const journey = addEvent(tx, {
+        date: parseDate("1880"),
+        principalId: karl,
+        type: "emigration",
+      });
+      tx.insert(eventParticipants, {
+        eventId: journey,
+        personId: emil,
+        role: "principal",
+      });
+    });
+    const { bytes } = exportGedcom(await store.snapshot(), { version: "7.0" });
+    const same = await merge(store, bytes);
+    expect(same.plan.rows.events).toEqual([]);
+    expect(same.after.events.size).toBe(1);
+
+    const later = new TextDecoder().decode(bytes).replace("1880", "1881");
+    const other = await merge(store, encoder.encode(later));
+    expect(other.after.events.size).toBe(2);
   });
 
   test("a union nobody gave a type gets the one of the file", async () => {

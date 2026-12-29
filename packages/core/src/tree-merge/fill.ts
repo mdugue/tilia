@@ -73,6 +73,21 @@ export const saidIn = (value: unknown): string => {
   return typeof value === "string" ? norm(value) : JSON.stringify(value);
 };
 
+/** The columns the version of the file says otherwise, emptied ones too. */
+export const replacedBy = <Row extends object>(
+  ours: Partial<Row>,
+  theirs: Partial<Row>,
+  columns: readonly (keyof Row)[]
+): Partial<Row> => {
+  const patch: Partial<Row> = {};
+  for (const column of columns) {
+    if (saidIn(theirs[column]) !== saidIn(ours[column])) {
+      Object.assign(patch, { [column]: theirs[column] ?? null });
+    }
+  }
+  return patch;
+};
+
 /**
  * The columns `ours` takes in from `theirs`, none where it says all of it
  * already; `null` where the two contradict each other.
@@ -115,12 +130,13 @@ interface FiledRecord extends Extended {
 
 /**
  * Fills records here from those of the file they were found to be, one
- * after the other. A record is not told twice, so what it says stays, and
- * only what it says nothing of is taken.
+ * after the other, with what they say nothing of. A record is not told
+ * twice: `settle` says what is taken where the two differ.
  */
 export const recordFiller = <Row extends FiledRecord>(
   groups: readonly (readonly (keyof Row)[])[],
-  write: (id: string, patch: Partial<Row>) => void
+  write: (id: string, patch: Partial<Row>) => void,
+  settle: (ours: Row, theirs: Partial<Row>) => Partial<Row>
 ): ((here: Row | undefined, theirs: Partial<Row>) => void) => {
   const filled = new Map<string, Row>();
   return (here, theirs) => {
@@ -146,6 +162,7 @@ export const recordFiller = <Row extends FiledRecord>(
     if (extensions !== ours.extensions) {
       patch.extensions = extensions;
     }
+    Object.assign(patch, settle({ ...ours, ...patch }, theirs));
     if (!isNothing(patch)) {
       filled.set(here.id, { ...ours, ...patch });
       write(here.id, patch);

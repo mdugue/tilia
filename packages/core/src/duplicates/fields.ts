@@ -232,6 +232,15 @@ const saidBy = (
   }));
 };
 
+/** The columns a field of a record takes. */
+export const columnsOf = (
+  kind: MergeKind,
+  field: MergeField
+): readonly string[] =>
+  specsOf(kind)
+    .find(([name]) => name === field)?.[1]
+    .columns.map(String) ?? [];
+
 /** What one record says in each of its fields; empty where nothing. */
 export const saysOf = <K extends MergeKind>(
   snapshot: TreeSnapshot,

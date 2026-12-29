@@ -37,14 +37,17 @@ export const STAND_FROM_TAG = "_FROM";
 /** Where the project keeps the fingerprints of its last stands. */
 export const MERGE_BASES_META_KEY = "merge_bases";
 
-/** How many stands a project keeps: each is about 50 bytes a record. */
+/** How many stands a project keeps: each is about 100 bytes a record. */
 const KEPT_BASES = 3;
 
 /** One stand: when it was written, and a fingerprint per record. */
 export interface MergeBase {
   stand: string;
   at: number;
-  /** `person:<identity>` / `family:<identity>` → fingerprint. */
+  /**
+   * `person:<identity>` / `family:<identity>` → fingerprint: a hash of the
+   * whole record, then a shorter one of each of its rows.
+   */
   records: Record<string, string>;
 }
 
@@ -75,6 +78,12 @@ const hashOf = (text: string): string => {
   );
 };
 
+/** Enough to tell the rows of one record from each other. */
+const ROW_HASH_LENGTH = 7;
+
+const rowHashOf = (words: string): string =>
+  hashOf(words).slice(-ROW_HASH_LENGTH);
+
 /** What a record's own GEDCOM structures say, without its identities. */
 const extensionsKey = (
   extensions: readonly GedcomExtensionNode[] | null
@@ -99,6 +108,12 @@ const further = <T extends object>(
     const said = saidIn(row[column]);
     return said ? [`${String(column)}=${said}`] : [];
   });
+
+/** The id of a row, and what it says in any copy. */
+type RowInWords = [id: string, words: string];
+
+/** The kinds of record a base keeps a fingerprint of. */
+export type BaseRecordKind = "person" | "family";
 
 /**
  * Reads a record the same way in any copy: rows it owns by what they say,
@@ -162,6 +177,37 @@ class Reader {
     return [...citations, ...notes, ...media].toSorted();
   }
 
+  /** What a person says of themselves, without their names and events. */
+  self(personId: string): string {
+    const person = this.snapshot.persons.get(personId);
+    if (!person) {
+      return "";
+    }
+    const portrait = person.primaryMediaId
+      ? this.snapshot.media.get(person.primaryMediaId)
+      : undefined;
+    const hasDied = (
+      this.snapshot.participationsByPerson.get(personId) ?? []
+    ).some(({ eventId, role }) => {
+      const event = this.snapshot.events.get(eventId);
+      return (
+        role === "principal" &&
+        event &&
+        !event.isNegated &&
+        DEATH_TYPES.has(event.type)
+      );
+    });
+    // A file says it only where a recorded death does not.
+    const saysLiving = person.isLiving === true || !hasDied;
+    return JSON.stringify([
+      person.sex,
+      ...(saysLiving ? further(person, ["isLiving"]) : []),
+      person.isPrivate,
+      norm(person.lineage),
+      portrait ? identityOf(portrait) : "",
+    ]);
+  }
+
   event(eventId: string): string {
     const event = this.snapshot.events.get(eventId);
     if (!event) {
@@ -185,101 +231,97 @@ class Reader {
     ].join("~");
   }
 
-  person(personId: string): string {
-    const person = this.snapshot.persons.get(personId);
-    if (!person) {
-      return "";
-    }
-    // As the file has them: without the names it leaves out (D-112).
+  /**
+   * The rows a person consists of, by id, in words: the record itself, its
+   * names and its own events, without the names a file leaves out (D-112).
+   */
+  rowsOfPerson(personId: string): RowInWords[] {
     const names = (this.snapshot.namesByPerson.get(personId) ?? [])
       .filter((name) => !isNameWithheld(this.snapshot, name))
-      .map((name) =>
+      .map((name): RowInWords => [
+        name.id,
         [
+          "name",
           nameKey(name),
           ...further(name, NAME_DETAILS),
           ...this.attached("name", name.id),
-        ].join("~")
-      )
-      .toSorted();
+        ].join("~"),
+      ]);
     const events = (this.snapshot.participationsByPerson.get(personId) ?? [])
       .filter((participation) => participation.role === "principal")
-      .flatMap((participation) => {
-        const event = this.snapshot.events.get(participation.eventId);
-        return event && !event.familyId ? [this.event(event.id)] : [];
-      })
-      .toSorted();
-    const ties = (this.snapshot.associationsByPerson.get(personId) ?? [])
+      .flatMap(({ eventId }): RowInWords[] => {
+        const event = this.snapshot.events.get(eventId);
+        return event && !event.familyId
+          ? [[eventId, `event~${this.event(eventId)}`]]
+          : [];
+      });
+    return [[personId, this.self(personId)], ...names, ...events];
+  }
+
+  /** The rows a family consists of: itself, partners, children, events. */
+  rowsOfFamily(familyId: string): RowInWords[] {
+    const partners = (this.snapshot.partnersByFamily.get(familyId) ?? []).map(
+      (partner): RowInWords => [
+        partner.id,
+        `partner~${this.identity("person", partner.personId)}`,
+      ]
+    );
+    // In the order a file has the partners in, whichever place they have here.
+    const [firstTag] = partnerTags(this.snapshot, familyId);
+    const slots = firstTag === "HUSB" ? [1, 2] : [2, 1];
+    const children = (this.snapshot.childrenByFamily.get(familyId) ?? []).map(
+      (link): RowInWords => [
+        link.id,
+        [
+          `child~${this.identity("person", link.childId)}`,
+          ...slots.map((slot) => relationIn(link, slot)),
+          ...this.attached("family_child", link.id),
+        ].join("|"),
+      ]
+    );
+    const events = (this.snapshot.eventsByFamily.get(familyId) ?? []).map(
+      ({ id }): RowInWords => [id, `event~${this.event(id)}`]
+    );
+    const type = this.snapshot.families.get(familyId)?.type ?? "";
+    return [[familyId, type], ...partners, ...children, ...events];
+  }
+
+  rowsOf(kind: BaseRecordKind, id: string): RowInWords[] {
+    return kind === "person" ? this.rowsOfPerson(id) : this.rowsOfFamily(id);
+  }
+
+  /** What a record says beyond its rows. */
+  beyondRows(kind: BaseRecordKind, id: string): string[] {
+    if (kind === "family") {
+      const family = this.snapshot.families.get(id);
+      return [
+        extensionsKey(family?.extensions ?? null),
+        ...this.attached("family", id),
+      ];
+    }
+    const ties = (this.snapshot.associationsByPerson.get(id) ?? [])
       .map(
         (tie) =>
           `${tie.role}|${norm(tie.roleDetail)}|${this.identity("person", tie.associateId)}`
       )
       .toSorted();
-    const portrait = person.primaryMediaId
-      ? this.snapshot.media.get(person.primaryMediaId)
-      : undefined;
-    const hasDied = (
-      this.snapshot.participationsByPerson.get(personId) ?? []
-    ).some(({ eventId, role }) => {
-      const event = this.snapshot.events.get(eventId);
-      return (
-        role === "principal" &&
-        event &&
-        !event.isNegated &&
-        DEATH_TYPES.has(event.type)
-      );
-    });
-    // A file says it only where a recorded death does not.
-    const saysLiving = person.isLiving === true || !hasDied;
-    return JSON.stringify([
-      person.sex,
-      ...(saysLiving ? further(person, ["isLiving"]) : []),
-      person.isPrivate,
-      norm(person.lineage),
-      portrait ? identityOf(portrait) : "",
-      extensionsKey(person.extensions),
-      names,
-      events,
-      ties,
-      this.attached("person", personId),
-    ]);
+    return [
+      extensionsKey(this.snapshot.persons.get(id)?.extensions ?? null),
+      ...ties,
+      ...this.attached("person", id),
+    ];
   }
 
-  family(familyId: string): string {
-    const family = this.snapshot.families.get(familyId);
-    if (!family) {
-      return "";
-    }
-    const partners = (this.snapshot.partnersByFamily.get(familyId) ?? [])
-      .map((partner) => this.identity("person", partner.personId))
+  fingerprint(kind: BaseRecordKind, id: string): string {
+    const rows = this.rowsOf(kind, id)
+      .map(([, words]) => words)
       .toSorted();
-    // In the order a file has the partners in, whichever place they have here.
-    const [firstTag] = partnerTags(this.snapshot, familyId);
-    const slots = firstTag === "HUSB" ? [1, 2] : [2, 1];
-    const children = (this.snapshot.childrenByFamily.get(familyId) ?? [])
-      .map((link) =>
-        [
-          this.identity("person", link.childId),
-          ...slots.map((slot) => relationIn(link, slot)),
-          ...this.attached("family_child", link.id),
-        ].join("|")
-      )
-      .toSorted();
-    const events = (this.snapshot.eventsByFamily.get(familyId) ?? [])
-      .map((event) => this.event(event.id))
-      .toSorted();
-    return JSON.stringify([
-      family.type,
-      extensionsKey(family.extensions),
-      partners,
-      children,
-      events,
-      this.attached("family", familyId),
-    ]);
+    return [
+      hashOf(JSON.stringify([rows, this.beyondRows(kind, id)])),
+      ...rows.map(rowHashOf),
+    ].join(" ");
   }
 }
-
-/** The kinds of record a base keeps a fingerprint of. */
-export type BaseRecordKind = "person" | "family";
 
 /** The key of a record in a base: its kind and its identity. */
 export const recordKey = (kind: BaseRecordKind, row: Identified): string =>
@@ -292,12 +334,50 @@ export const fingerprintsOf = (
   const reader = new Reader(snapshot);
   const records: Record<string, string> = {};
   for (const person of snapshot.persons.values()) {
-    records[recordKey("person", person)] = hashOf(reader.person(person.id));
+    records[recordKey("person", person)] = reader.fingerprint(
+      "person",
+      person.id
+    );
   }
   for (const family of snapshot.families.values()) {
-    records[recordKey("family", family)] = hashOf(reader.family(family.id));
+    records[recordKey("family", family)] = reader.fingerprint(
+      "family",
+      family.id
+    );
   }
   return records;
+};
+
+/**
+ * The rows of these records of a tree, by id, that say just what one of
+ * the record said in the base.
+ */
+export const rowsAsInBase = (
+  snapshot: TreeSnapshot,
+  base: MergeBase,
+  keys: ReadonlySet<string>
+): Set<string> => {
+  const reader = new Reader(snapshot);
+  const found = new Set<string>();
+  const look = (kind: BaseRecordKind, row: Identified): void => {
+    const key = recordKey(kind, row);
+    if (!keys.has(key)) {
+      return;
+    }
+    const before = new Set(base.records[key]?.split(" "));
+    for (const [id, words] of reader.rowsOf(kind, row.id)) {
+      if (before.has(rowHashOf(words))) {
+        found.add(id);
+      }
+    }
+  };
+  for (const person of snapshot.persons.values()) {
+    look("person", person);
+  }
+  for (const family of snapshot.families.values()) {
+    look("family", family);
+  }
+  return found;
 };
 
 const isBase = (value: unknown): value is MergeBase =>
